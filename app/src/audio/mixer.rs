@@ -38,17 +38,6 @@ const TAP_SIGNAL_RMS_FLOOR: f32 = 0.0005;
 const TAP_AEC_RMS_THRESHOLD: f32 = 0.008;
 const TAP_RMS_ATTACK: f32 = 0.3;
 const TAP_RMS_DECAY: f32 = 0.9;
-/// Pre-gain RMS ceiling below which post-AEC residual signal can be gated as
-/// single-talk echo tail before engine `mic_gain` (e.g. 3.0x) amplifies it.
-const RESIDUAL_ECHO_GATE_MAX_RMS: f32 = 0.018;
-/// Maximum ratio of post-AEC RMS to `tap_rms_ema` for residual echo gating.
-const RESIDUAL_ECHO_GATE_TAP_RATIO: f32 = 0.15;
-/// Maximum ratio of post-AEC RMS to pre-AEC `raw` mic RMS indicating that the
-/// linear FDAF actively cancelled correlated far-end echo (single-talk) rather
-/// than passing through uncorrelated near-end speech.
-const RESIDUAL_ECHO_MAX_RETENTION: f32 = 0.55;
-/// Pre-AEC mic RMS floor below which capture is effectively ambient silence.
-const RESIDUAL_ECHO_SILENCE_RMS: f32 = 0.003;
 
 pub struct MeetingMixer {
     mic: HeapCons<f32>,
@@ -65,8 +54,8 @@ pub struct MeetingMixer {
     mic_fifo: Vec<f32>,
     tap_fifo: Vec<f32>,
     scratch: Vec<f32>,
-    /// Echo cancellation, active only when the output routes to speakers
-    /// (headphones can't leak into the mic).
+    /// Echo cancellation, active only when the output routes to the
+    /// built-in speakers (headphones can't leak into the mic).
     aec: Option<Aec>,
     /// Tap samples discarded to bound drift; logged at session end.
     tap_discarded: u64,
@@ -410,26 +399,6 @@ impl MeetingMixer {
         tap
     }
 
-    fn frame_rms(samples: &[f32]) -> f32 {
-        if samples.is_empty() {
-            return 0.0;
-        }
-        let mean_sq = samples.iter().map(|s| s * s).sum::<f32>() / samples.len() as f32;
-        mean_sq.sqrt()
-    }
-
-    /// True when the post-AEC capture frame is small residual far-end echo
-    /// left behind during single-talk (FDAF cancelled the majority of the raw
-    /// capture energy, or raw capture is already below ambient silence).
-    /// Double-talk and quiet uncorrelated near-end speech are preserved.
-    fn is_single_talk_residual_echo(&self, raw_rms: f32, cancelled_rms: f32) -> bool {
-        let within_residual_floor = cancelled_rms <= RESIDUAL_ECHO_GATE_MAX_RMS
-            && cancelled_rms <= self.tap_rms_ema * RESIDUAL_ECHO_GATE_TAP_RATIO;
-        let correlated_cancellation = raw_rms <= RESIDUAL_ECHO_SILENCE_RMS
-            || cancelled_rms <= raw_rms * RESIDUAL_ECHO_MAX_RETENTION;
-        within_residual_floor && correlated_cancellation
-    }
-
     /// Drain one frame from each leg and echo-cancel the mic, but return the
     /// two legs separately (mic, tap) rather than summed. `tap` is zero-padded
     /// to `n` so the two are always the same length.
@@ -460,14 +429,6 @@ impl MeetingMixer {
             let mut cancelled = mic;
             aec.process_capture(&mut cancelled);
 
-            if target > 0.5 {
-                let raw_rms = Self::frame_rms(&raw);
-                let cancelled_rms = Self::frame_rms(&cancelled);
-                if self.is_single_talk_residual_echo(raw_rms, cancelled_rms) {
-                    cancelled.fill(0.0);
-                }
-            }
-
             if (self.aec_apply_mix - target).abs() < f32::EPSILON {
                 mic = if target > 0.5 { cancelled } else { raw };
             } else {
@@ -483,7 +444,7 @@ impl MeetingMixer {
             }
         }
 
-        if (self.mic_gain - 1.0).abs() > f32::EPSILON {
+        if self.mic_gain != 1.0 {
             for sample in &mut mic {
                 *sample = (*sample * self.mic_gain).clamp(-1.0, 1.0);
             }
@@ -1135,36 +1096,237 @@ mod tests {
     }
 
     #[test]
-    fn mic_gain_scales_post_aec_and_preserves_near_end_speech() {
-        let (mut mic_prod, mic_cons) = HeapRb::<f32>::new(48_000 * 2).split();
-        let (_tap_prod, tap_cons) = HeapRb::<f32>::new(48_000 * 2).split();
-        let mut mixer = MeetingMixer::new(mic_cons, 48_000, 1, 3.0, tap_cons, 48_000, 48_000);
-        mixer.set_aec(Some(Aec::new(MIX_RATE)));
+    fn mic_gain_without_aec_matches_previous_resampler_in_both_layouts() {
+        for mic_rate in [44_100, MIX_RATE] {
+            for gain in [1.0, f32::from_bits(1.0f32.to_bits() + 1), 3.0] {
+                for split in [false, true] {
+                    let capture: Vec<f32> = (0..1501)
+                        .flat_map(|i| {
+                            let sample = (i as f32 * 0.047).sin() * 0.6;
+                            [sample, sample * 0.8]
+                        })
+                        .collect();
+                    // The previous mic resampler is the compatibility oracle,
+                    // including its gain/clamp and its zero-padded FFT tail.
+                    let mut previous = Resampler::new(mic_rate, 2, MIX_RATE, gain);
+                    let mut expected_mic = previous.process(&capture);
+                    let tap_samples = vec![-0.2; expected_mic.len()];
+                    expected_mic.extend(previous.flush());
+                    let mut expected_tap = tap_samples.clone();
+                    expected_tap.resize(expected_mic.len(), 0.0);
+                    let (mut mic, mic_cons) = HeapRb::<f32>::new(8192).split();
+                    let (mut tap, tap_cons) = HeapRb::<f32>::new(8192).split();
+                    let mut mixer =
+                        MeetingMixer::new(mic_cons, mic_rate, 2, gain, tap_cons, MIX_RATE, 24_000);
+                    mic.push_slice(&capture);
+                    tap.push_slice(&tap_samples);
 
-        mic_prod.push_slice(&vec![0.2f32; FRAME_SAMPLES * 4]);
-        let (me, _them) = mixer.tick_split();
-        let mid = me[me.len() / 2];
-        assert!(
-            (mid - 0.6).abs() < 0.05,
-            "expected 3.0x post-AEC gain (~0.6), got {mid}"
-        );
+                    let mut engine = Resampler::new(MIX_RATE, 1, 24_000, 1.0);
+                    if split {
+                        let (mut me, mut them) = mixer.tick_split();
+                        let (me_tail, them_tail) = mixer.flush_split();
+                        me.extend(me_tail);
+                        them.extend(them_tail);
+                        let mut expected = engine.process(&expected_mic);
+                        expected.extend(engine.flush());
+                        assert_eq!(me, expected, "mic_rate={mic_rate}, gain={gain}");
+                        let mut tap_engine = Resampler::new(MIX_RATE, 1, 24_000, 1.0);
+                        let mut expected = tap_engine.process(&expected_tap);
+                        expected.extend(tap_engine.flush());
+                        assert_eq!(them, expected);
+                    } else {
+                        let mixed: Vec<f32> = expected_mic
+                            .iter()
+                            .zip(&expected_tap)
+                            .map(|(mic, tap)| (mic + tap).clamp(-1.0, 1.0))
+                            .collect();
+                        let mut expected = engine.process(&mixed);
+                        expected.extend(engine.flush());
+                        let mut actual = mixer.tick();
+                        actual.extend(mixer.flush());
+                        assert_eq!(actual, expected, "mic_rate={mic_rate}, gain={gain}");
+                    }
+                }
+            }
+        }
     }
 
     #[test]
-    fn single_talk_residual_echo_gate_distinguishes_echo_from_near_end_speech() {
-        let (_mic_prod, mic_cons) = HeapRb::<f32>::new(48_000).split();
-        let (_tap_prod, tap_cons) = HeapRb::<f32>::new(48_000).split();
-        let mut mixer = MeetingMixer::new(mic_cons, 48_000, 1, 3.0, tap_cons, 48_000, 48_000);
-        mixer.tap_rms_ema = 0.20;
+    fn mic_gain_follows_linear_aec_without_gating_local_double_talk() {
+        for voice_level in [0.008, 0.4] {
+            for gain in [1.0, 3.0] {
+                for split in [false, true] {
+                    let (mut mic, mic_cons) = HeapRb::<f32>::new(4096).split();
+                    let (mut tap, tap_cons) = HeapRb::<f32>::new(4096).split();
+                    let mut mixer = MeetingMixer::new(
+                        mic_cons, MIX_RATE, 1, gain, tap_cons, MIX_RATE, MIX_RATE,
+                    );
+                    mixer.set_aec(Some(Aec::new(MIX_RATE)));
+                    let mut reference = Aec::new(MIX_RATE);
+                    let mut would_clip_before_aec = false;
+                    let mut speech_samples = 0;
+                    for frame in 0..400 {
+                        let render: Vec<f32> = (0..FRAME_SAMPLES)
+                            .map(|i| ((frame * FRAME_SAMPLES + i) as f32 * 0.071).sin() * 0.6)
+                            .collect();
+                        let capture: Vec<f32> = render
+                            .iter()
+                            .enumerate()
+                            .map(|(i, far)| {
+                                let near = ((frame * FRAME_SAMPLES + i) as f32 * 0.023).sin()
+                                    * voice_level;
+                                far * 0.35 + near
+                            })
+                            .collect();
+                        would_clip_before_aec |= capture.iter().any(|s| (s * gain).abs() > 1.0);
+                        reference.process_render(&render);
+                        let mut expected = capture.clone();
+                        reference.process_capture(&mut expected);
+                        // The production apply decision ramps over its first
+                        // frame, then stays on while playback is audible.
+                        for (i, sample) in expected.iter_mut().enumerate() {
+                            if frame == 0 {
+                                let blend = (i + 1) as f32 / FRAME_SAMPLES as f32;
+                                *sample = *sample * blend + capture[i] * (1.0 - blend);
+                            }
+                            if gain != 1.0 {
+                                *sample = (*sample * gain).clamp(-1.0, 1.0);
+                            }
+                        }
+                        if frame > 10 {
+                            speech_samples += expected.iter().filter(|s| s.abs() > 0.001).count();
+                        }
+                        mic.push_slice(&capture);
+                        tap.push_slice(&render);
+                        let actual = if split {
+                            let (me, them) = mixer.tick_split();
+                            assert_eq!(them, render, "gain must never change the render lane");
+                            me
+                        } else {
+                            for (sample, far) in expected.iter_mut().zip(&render) {
+                                *sample = (*sample + far).clamp(-1.0, 1.0);
+                            }
+                            mixer.tick()
+                        };
+                        assert_eq!(
+                            actual, expected,
+                            "frame={frame}, voice={voice_level}, gain={gain}, split={split}"
+                        );
+                    }
+                    assert!(
+                        speech_samples > FRAME_SAMPLES,
+                        "local speech must remain audible"
+                    );
+                    if gain == 3.0 && voice_level == 0.4 {
+                        assert!(
+                            would_clip_before_aec,
+                            "fixture must exercise pre-AEC clipping"
+                        );
+                    }
+                }
+            }
+        }
+    }
 
-        // Correlated single-talk echo: raw RMS 0.072 cancelled down to 0.008 -> gated.
-        assert!(mixer.is_single_talk_residual_echo(0.072, 0.008));
+    #[test]
+    fn mic_gain_with_silent_reference_preserves_capture_and_short_flush_tail() {
+        for split in [false, true] {
+            let (mut mic, mic_cons) = HeapRb::<f32>::new(4096).split();
+            let (_tap, tap_cons) = HeapRb::<f32>::new(4096).split();
+            let mut mixer =
+                MeetingMixer::new(mic_cons, MIX_RATE, 1, 3.0, tap_cons, MIX_RATE, MIX_RATE);
+            mixer.set_aec(Some(Aec::new(MIX_RATE)));
+            let capture: Vec<f32> = (0..FRAME_SAMPLES * 5 + 17)
+                .map(|i| (i as f32 * 0.037).sin() * 0.6)
+                .collect();
+            mic.push_slice(&capture);
+            let actual = if split {
+                let (mut me, _) = mixer.tick_split();
+                me.extend(mixer.flush_split().0);
+                me
+            } else {
+                let mut mixed = mixer.tick();
+                mixed.extend(mixer.flush());
+                mixed
+            };
+            let expected: Vec<f32> = capture.iter().map(|s| (s * 3.0).clamp(-1.0, 1.0)).collect();
+            assert_eq!(actual, expected, "split={split}");
+            assert!(
+                mixer.aec.is_some(),
+                "a quiet reference keeps convergence state"
+            );
+        }
+    }
 
-        // Uncorrelated quiet near-end speech: raw RMS 0.012, post-AEC RMS 0.011 -> preserved.
-        assert!(!mixer.is_single_talk_residual_echo(0.012, 0.011));
+    #[test]
+    fn mic_gain_applies_once_to_rebuild_tail_and_replacement_capture() {
+        for split in [false, true] {
+            let (mut old_mic, mic_cons) = HeapRb::<f32>::new(8192).split();
+            let (_tap, tap_cons) = HeapRb::<f32>::new(8192).split();
+            let mut mixer =
+                MeetingMixer::new(mic_cons, 44_100, 1, 3.0, tap_cons, MIX_RATE, MIX_RATE);
+            let capture = vec![0.2; 1000];
+            old_mic.push_slice(&capture);
+            assert!(
+                mixer.tick().is_empty(),
+                "exercise buffered outgoing FFT input"
+            );
+            let mut previous = Resampler::new(44_100, 1, MIX_RATE, 3.0);
+            let mut expected = previous.process(&capture);
+            expected.extend(previous.flush());
 
-        // Double-talk: post-AEC RMS 0.14 exceeds residual floor -> preserved.
-        assert!(!mixer.is_single_talk_residual_echo(0.16, 0.14));
+            let (mut replacement, consumer) = HeapRb::<f32>::new(8192).split();
+            let replacement_capture = [0.25; FRAME_SAMPLES + 17];
+            replacement.push_slice(&replacement_capture);
+            mixer.replace_mic(consumer, MIX_RATE, 1, 3.0);
+            expected.extend(replacement_capture.map(|s| s * 3.0));
+            let actual = if split {
+                let (mut me, _) = mixer.tick_split();
+                me.extend(mixer.flush_split().0);
+                me
+            } else {
+                let mut mixed = mixer.tick();
+                mixed.extend(mixer.flush());
+                mixed
+            };
+            assert_eq!(actual, expected, "split={split}");
+        }
+    }
+
+    #[test]
+    fn mic_gain_applies_once_to_aec_pending_after_route_flip() {
+        let (mut mic, mut tap, mut unity) = make_mixer(MIX_RATE, MIX_RATE, MIX_RATE);
+        let (mut amplified_mic, mic_cons) = HeapRb::<f32>::new(8192).split();
+        let (mut amplified_tap, tap_cons) = HeapRb::<f32>::new(8192).split();
+        let mut amplified =
+            MeetingMixer::new(mic_cons, MIX_RATE, 1, 3.0, tap_cons, MIX_RATE, MIX_RATE);
+        unity.set_aec(Some(Aec::new(MIX_RATE)));
+        amplified.set_aec(Some(Aec::new(MIX_RATE)));
+        for frame in 0..10 {
+            let capture: Vec<f32> = (0..FRAME_SAMPLES)
+                .map(|i| ((frame * FRAME_SAMPLES + i) as f32 * 0.043).sin() * 0.2)
+                .collect();
+            mic.push_slice(&capture);
+            amplified_mic.push_slice(&capture);
+            tap.push_slice(&[0.2; FRAME_SAMPLES]);
+            amplified_tap.push_slice(&[0.2; FRAME_SAMPLES]);
+            unity.tick_split();
+            amplified.tick_split();
+        }
+        unity.set_aec(None);
+        amplified.set_aec(None);
+        assert!(
+            !unity.mic_fifo.is_empty(),
+            "exercise real delay-line pending audio"
+        );
+        let (expected, expected_tap) = unity.flush_split();
+        let (actual, actual_tap) = amplified.flush_split();
+        let expected: Vec<f32> = expected
+            .iter()
+            .map(|s| (s * 3.0).clamp(-1.0, 1.0))
+            .collect();
+        assert_eq!(actual, expected);
+        assert_eq!(actual_tap, expected_tap);
     }
 }
 
