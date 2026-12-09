@@ -47,6 +47,9 @@ souffle-typography = { path = "../souffle-typography" }
 # Iterate the exported Slint enums for fixed settings option lists.
 strum = { version = "0.28", features = ["derive"] }
 slint-kit = "=0.10.0"
+# Same grapheme segmentation Slint's `character-count` uses; the live
+# transcript selection indexes characters with it.
+unicode-segmentation = "1"
 souffle_lib = { path = "..", package = "souffle" }
 # SOU-137: the paragraph grouper and its pause threshold, declared once for
 # the export, the summary, this UI and the MCP sidecar.

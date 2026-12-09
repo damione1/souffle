@@ -7510,6 +7510,7 @@ dependencies = [
  "strum",
  "tempfile",
  "tokio",
+ "unicode-segmentation",
  "uuid",
 ]
 
@@ -7529,6 +7530,7 @@ dependencies = [
  "sha2",
  "tempfile",
  "ttf-parser",
+ "unicode-segmentation",
 ]
 
 [[package]]
