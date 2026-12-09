@@ -1,7 +1,7 @@
 import { AppText, AppNumericText, Typography } from "@typography";
 import { Theme } from "../theme.slint";
 import { TranscriptBlock, SpeakerLabels } from "transcript_section.slint";
-import { TranscriptWordFlow } from "transcript_words.slint";
+import { SelectionPoint, TranscriptWordFlow } from "transcript_words.slint";
 import { ThemedButton, ThemedButtonKind } from "themed_button.slint";
 
 // The card tracks the pointer once; repeated rows do not add TouchAreas
@@ -12,8 +12,17 @@ export component LiveTranscriptParagraph inherits VerticalLayout {
     in property <bool> pointer-active;
     in property <length> pointer-x;
     in property <length> pointer-y;
+    // Character selection shared by every paragraph of the live card.
+    in property <int> block-index: 0;
+    in property <bool> selection-enabled: false;
+    in property <bool> selection-pressed: false;
+    in property <SelectionPoint> selection-start: { block: 0, word: 0, character: 0 };
+    in property <SelectionPoint> selection-end: { block: 0, word: 0, character: 0 };
     callback edit-requested();
     callback word-clicked(string, length, length);
+    callback selection-started(SelectionPoint);
+    callback selection-extended(SelectionPoint);
+    callback selection-ended();
 
     property <bool> hovered: root.pointer-active
         && root.pointer-x >= root.absolute-position.x
@@ -55,5 +64,16 @@ export component LiveTranscriptParagraph inherits VerticalLayout {
         typography: Typography.action-body;
         color: Theme.text-secondary;
         word-clicked(word, at-x, at-y) => { root.word-clicked(word, at-x, at-y); }
+        selection-enabled: root.selection-enabled;
+        block-index: root.block-index;
+        selection-pressed: root.selection-pressed;
+        selection-start: root.selection-start;
+        selection-end: root.selection-end;
+        pointer-x: root.pointer-x;
+        pointer-y: root.pointer-y;
+        pointer-active: root.pointer-active;
+        selection-started(point) => { root.selection-started(point); }
+        selection-extended(point) => { root.selection-extended(point); }
+        selection-ended => { root.selection-ended(); }
     }
 }

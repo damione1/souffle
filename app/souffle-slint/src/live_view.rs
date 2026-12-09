@@ -99,6 +99,21 @@ pub fn push_live_blocks(window: &MainWindow, live_state: &LiveTranscriptState) {
     let blocks = live.build_blocks();
     drop(live);
     let current = window.get_live_transcript_blocks();
+    // Eviction renumbers every row; a held selection would point at other
+    // words. Clear it before the model shifts.
+    let shifted = blocks.len() < current.row_count()
+        || match (current.row_data(0), blocks.first()) {
+            (Some(previous), Some(next)) => {
+                previous.timestamp != next.timestamp || previous.start_time != next.start_time
+            }
+            (Some(_), None) => true,
+            _ => false,
+        };
+    if shifted {
+        window.set_live_selection_reset_token(
+            window.get_live_selection_reset_token().wrapping_add(1),
+        );
+    }
     match current.as_any().downcast_ref::<VecModel<TranscriptBlock>>() {
         Some(model) => sync_blocks(model, blocks),
         None => window.set_live_transcript_blocks(ModelRc::new(VecModel::from(blocks))),
@@ -659,6 +674,40 @@ mod tests {
         );
     }
 
+    // A plain click on a word opens the dictionary alias popover; it must
+    // not silently stop the transcript from following new text.
+    #[test]
+    fn clicking_a_word_keeps_new_text_following() {
+        let window = meeting_window();
+        let live_state: LiveTranscriptState = Arc::new(Mutex::new(LiveTranscript::new()));
+        let long = "Une phrase assez longue pour occuper plusieurs lignes dans la zone de transcription en direct pendant la réunion.";
+        for i in 0..24 {
+            apply_live_segment(
+                &window,
+                &live_state,
+                &final_seg(&format!("{long} n{i}"), f64::from(i) * 10.0, Speaker::Me),
+            );
+            settle();
+        }
+
+        click(&window, &text_element(&window, "n23"));
+        apply_live_segment(
+            &window,
+            &live_state,
+            &final_seg(&format!("{long} n24"), 240.0, Speaker::Me),
+        );
+        settle();
+
+        let scroll = element(&window, "RecordingView::live-scroll");
+        let newest = text_element(&window, "n24");
+        let bottom = scroll.absolute_position().y + scroll.size().height;
+        assert!(
+            newest.absolute_position().y >= scroll.absolute_position().y
+                && newest.absolute_position().y + newest.size().height <= bottom + 1.0,
+            "clicking a word stopped the transcript from following new text"
+        );
+    }
+
     #[test]
     fn transcript_separators_start_after_the_word_without_overlap() {
         let window = meeting_window();
@@ -680,6 +729,238 @@ mod tests {
                 "separator {separator:?} at x={trailing_start} must follow word ending at x={word_end}"
             );
         }
+    }
+
+    fn live_meeting() -> MainWindow {
+        let window = meeting_window();
+        let live_state: LiveTranscriptState = Arc::new(Mutex::new(LiveTranscript::new()));
+        apply_live_segment(
+            &window,
+            &live_state,
+            &final_seg("Bonjour le monde", 0.0, Speaker::Me),
+        );
+        settle();
+        window
+    }
+
+    fn collect_copy(window: &MainWindow) -> Rc<std::cell::RefCell<Option<String>>> {
+        let copied = Rc::new(std::cell::RefCell::new(None));
+        let sink = copied.clone();
+        let weak = window.as_weak();
+        window.on_live_transcript_copy_selection_requested(
+            move |start_block, start_word, start_character, end_block, end_word, end_character| {
+                let Some(window) = weak.upgrade() else {
+                    return;
+                };
+                let point =
+                    |block: i32, word: i32, character: i32| crate::live_selection::SelectionPoint {
+                        block: block.max(0) as usize,
+                        word: word.max(0) as usize,
+                        character: character.max(0) as usize,
+                    };
+                *sink.borrow_mut() = crate::live_selection::selection_text(
+                    &window.get_live_transcript_blocks(),
+                    point(start_block, start_word, start_character),
+                    point(end_block, end_word, end_character),
+                );
+            },
+        );
+        copied
+    }
+
+    fn drag_between(window: &MainWindow, from: &str, to: &str) {
+        let start = center_of(&text_element(window, from));
+        let end = center_of(&text_element(window, to));
+        let button = slint::platform::PointerEventButton::Left;
+        window
+            .window()
+            .dispatch_event(slint::platform::WindowEvent::PointerMoved { position: start });
+        window
+            .window()
+            .dispatch_event(slint::platform::WindowEvent::PointerPressed {
+                position: start,
+                button,
+            });
+        for step in 1..=12 {
+            let t = step as f32 / 12.0;
+            window
+                .window()
+                .dispatch_event(slint::platform::WindowEvent::PointerMoved {
+                    position: slint::LogicalPosition::new(
+                        start.x + (end.x - start.x) * t,
+                        start.y + (end.y - start.y) * t,
+                    ),
+                });
+        }
+        window
+            .window()
+            .dispatch_event(slint::platform::WindowEvent::PointerReleased {
+                position: end,
+                button,
+            });
+        settle();
+    }
+
+    fn center_of(element: &ElementHandle) -> slint::LogicalPosition {
+        slint::LogicalPosition::new(
+            element.absolute_position().x + element.size().width / 2.0,
+            element.absolute_position().y + element.size().height / 2.0,
+        )
+    }
+
+    fn press_command_c(window: &MainWindow) {
+        // Slint maps Command to the control modifier on Apple platforms.
+        let control: slint::SharedString = "\u{11}".into();
+        for event in [
+            slint::platform::WindowEvent::KeyPressed {
+                text: control.clone(),
+            },
+            slint::platform::WindowEvent::KeyPressed { text: "c".into() },
+            slint::platform::WindowEvent::KeyReleased { text: "c".into() },
+            slint::platform::WindowEvent::KeyReleased { text: control },
+        ] {
+            window.window().dispatch_event(event);
+        }
+    }
+
+    // Character selection is wired through the live card: a drag extends it,
+    // Cmd+C hands the exact character endpoints to Rust.
+    #[test]
+    fn dragging_live_transcript_selects_characters_and_command_c_copies_them() {
+        let window = live_meeting();
+        let copied = collect_copy(&window);
+        drag_between(&window, "Bonjour", "monde");
+        press_command_c(&window);
+
+        let copied = copied.borrow().clone().expect("Command+C copied nothing");
+        assert!(copied.contains("le"), "copied {copied:?}");
+        assert!(
+            "Bonjour le monde".contains(&copied),
+            "copied {copied:?} is not a contiguous transcript slice"
+        );
+        assert!(
+            !copied.starts_with('B') && !copied.ends_with('e'),
+            "drag centres must cut inside words, got {copied:?}"
+        );
+    }
+
+    #[test]
+    fn a_reset_clears_the_selection_before_the_next_copy() {
+        let window = live_meeting();
+        let copied = collect_copy(&window);
+        drag_between(&window, "Bonjour", "monde");
+        window.set_live_selection_reset_token(window.get_live_selection_reset_token() + 1);
+        settle();
+        press_command_c(&window);
+        assert!(copied.borrow().is_none(), "a reset selection still copied");
+    }
+
+    #[test]
+    fn clicking_outside_the_selection_clears_it() {
+        let window = live_meeting();
+        let copied = collect_copy(&window);
+        drag_between(&window, "Bonjour", "monde");
+
+        let scroll = element(&window, "RecordingView::live-scroll");
+        let position = slint::LogicalPosition::new(
+            scroll.absolute_position().x + scroll.size().width / 2.0,
+            scroll.absolute_position().y + scroll.size().height - 10.0,
+        );
+        let button = slint::platform::PointerEventButton::Left;
+        window
+            .window()
+            .dispatch_event(slint::platform::WindowEvent::PointerMoved { position });
+        window
+            .window()
+            .dispatch_event(slint::platform::WindowEvent::PointerPressed { position, button });
+        window
+            .window()
+            .dispatch_event(slint::platform::WindowEvent::PointerReleased { position, button });
+        settle();
+
+        press_command_c(&window);
+        assert!(
+            copied.borrow().is_none(),
+            "clicking the empty transcript area still copied"
+        );
+    }
+
+    // A drag must map characters for the word under the pointer, not run
+    // the font measurement for every mounted word on every pointer move.
+    #[test]
+    fn a_pointer_move_maps_only_the_word_under_it() {
+        use crate::Typography;
+
+        let window = meeting_window();
+        let live_state: LiveTranscriptState = Arc::new(Mutex::new(LiveTranscript::new()));
+        let words = (0..60)
+            .map(|i| format!("mot{i}"))
+            .collect::<Vec<_>>()
+            .join(" ");
+        apply_live_segment(&window, &live_state, &final_seg(&words, 0.0, Speaker::Me));
+        settle();
+
+        let calls = Rc::new(std::cell::Cell::new(0usize));
+        let counter = calls.clone();
+        window
+            .global::<Typography>()
+            .on_char_index_at_x(move |_text, _x, _width, _style| {
+                counter.set(counter.get() + 1);
+                0
+            });
+
+        let first = text_element(&window, "mot0");
+        let position = slint::LogicalPosition::new(
+            first.absolute_position().x + first.size().width / 2.0,
+            first.absolute_position().y + first.size().height / 2.0,
+        );
+        let button = slint::platform::PointerEventButton::Left;
+        window
+            .window()
+            .dispatch_event(slint::platform::WindowEvent::PointerMoved { position });
+        window
+            .window()
+            .dispatch_event(slint::platform::WindowEvent::PointerPressed { position, button });
+        let before = calls.get();
+        window
+            .window()
+            .dispatch_event(slint::platform::WindowEvent::PointerMoved {
+                position: slint::LogicalPosition::new(position.x + 1.0, position.y),
+            });
+        let mapped = calls.get() - before;
+        window
+            .window()
+            .dispatch_event(slint::platform::WindowEvent::PointerReleased { position, button });
+        assert!(
+            (1..=3).contains(&mapped),
+            "one pointer move mapped {mapped} words"
+        );
+    }
+
+    // A held selection points at row/word indices; eviction renumbers them.
+    #[test]
+    fn a_shifted_live_window_clears_the_selection() {
+        let window = meeting_window();
+        let live_state: LiveTranscriptState = Arc::new(Mutex::new(LiveTranscript::new()));
+        let before = window.get_live_selection_reset_token();
+        for i in 0..=crate::live_transcript::LIVE_PARAGRAPH_WINDOW {
+            apply_live_segment(
+                &window,
+                &live_state,
+                &final_seg(
+                    &format!("Paragraph {i}"),
+                    f64::from(i as u32) * 10.0,
+                    Speaker::Me,
+                ),
+            );
+            settle();
+        }
+        assert!(window.get_live_selection_reset_token() > before);
+
+        let before_clear = window.get_live_selection_reset_token();
+        live_state.lock().unwrap().clear();
+        push_live_blocks(&window, &live_state);
+        assert!(window.get_live_selection_reset_token() > before_clear);
     }
 
     // SOU-256 AC4: dictation shares the view; its single text surface must

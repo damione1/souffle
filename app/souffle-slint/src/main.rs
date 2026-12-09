@@ -15,6 +15,7 @@ mod ia_ui;
 mod keyboard_layout;
 mod lists_ui;
 mod live_edit;
+mod live_selection;
 mod markdown;
 mod meeting_idle_ui;
 mod mic_stall_ui;
@@ -153,6 +154,33 @@ fn copy_to_clipboard(text: &str) {
         Err(e) => eprintln!("Failed to open clipboard: {e}"),
     }
 }
+
+/// Native counterpart of `with_movable_by_window_background`: while the live
+/// meeting view is on screen, a drag over the transcript must select text
+/// instead of moving the window. The header's `WindowMoveArea` keeps the
+/// window movable in that view.
+#[cfg(target_os = "macos")]
+fn set_background_window_drag(window: &MainWindow, enabled: bool) {
+    use slint::winit_030::WinitWindowAccessor;
+    use slint::winit_030::winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
+    window.window().with_winit_window(|winit_window| {
+        let Ok(handle) = winit_window.window_handle() else {
+            return;
+        };
+        let RawWindowHandle::AppKit(handle) = handle.as_raw() else {
+            return;
+        };
+        let view = handle.ns_view.as_ptr().cast::<objc2::runtime::AnyObject>();
+        let ns_window: *mut objc2::runtime::AnyObject = unsafe { objc2::msg_send![view, window] };
+        if !ns_window.is_null() {
+            let _: () =
+                unsafe { objc2::msg_send![ns_window, setMovableByWindowBackground: enabled] };
+        }
+    });
+}
+
+#[cfg(not(target_os = "macos"))]
+fn set_background_window_drag(_window: &MainWindow, _enabled: bool) {}
 
 fn choose_archive_export_folder() -> Result<Option<String>, String> {
     let output = std::process::Command::new("osascript")
@@ -5002,6 +5030,42 @@ fn wire_callbacks(
     let handle = tauri_handle.clone();
     window.on_live_transcript_alias_save_requested(move |term, pronunciation| {
         save_dictionary_alias(&handle, &term, &pronunciation);
+    });
+
+    let weak = window.as_weak();
+    window.on_live_transcript_copy_selection_requested(
+        move |start_block, start_word, start_character, end_block, end_word, end_character| {
+            let Some(window) = weak.upgrade() else {
+                return;
+            };
+            let block = |value: i32| value.max(0) as usize;
+            let start = live_selection::SelectionPoint {
+                block: block(start_block),
+                word: block(start_word),
+                character: block(start_character),
+            };
+            let end = live_selection::SelectionPoint {
+                block: block(end_block),
+                word: block(end_word),
+                character: block(end_character),
+            };
+            let Some(text) =
+                live_selection::selection_text(&window.get_live_transcript_blocks(), start, end)
+            else {
+                return;
+            };
+            if let Err(e) = souffle_lib::commands::copy_text(text) {
+                eprintln!("Failed to copy transcript selection: {e}");
+            }
+        },
+    );
+
+    let weak = window.as_weak();
+    window.on_live_transcript_hover_changed(move |hovered| {
+        let Some(window) = weak.upgrade() else {
+            return;
+        };
+        set_background_window_drag(&window, !hovered);
     });
 
     let weak = window.as_weak();

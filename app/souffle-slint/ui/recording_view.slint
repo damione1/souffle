@@ -8,7 +8,7 @@ import { ThemedButton, ThemedButtonKind } from "components/themed_button.slint";
 import { MicStallBanner } from "components/mic_stall_banner.slint";
 import { StatusBanner } from "components/status_banner.slint";
 import { TranscriptBlock } from "components/transcript_section.slint";
-import { TranscriptWord, TranscriptWordFlow, DictionaryAliasPopover } from "components/transcript_words.slint";
+import { SelectionPoint, SelectionRules, TranscriptWord, TranscriptWordFlow, DictionaryAliasPopover } from "components/transcript_words.slint";
 import { LiveTranscriptParagraph } from "components/live_transcript_paragraph.slint";
 
 // LiveSessionCard.svelte parity surface. The two modes deliberately share
@@ -68,6 +68,69 @@ export component RecordingView inherits Rectangle {
     // same handler as the post-meeting transcript's.
     callback alias-save-requested(string, string);
     callback paragraph-edit-requested(int);
+    // Character selection over the live transcript (see TranscriptWordFlow).
+    // The card owns it so one drag can cross paragraph rows.
+    in property <int> selection-reset-token: 0;
+    property <SelectionPoint> selection-anchor: { block: 0, word: 0, character: 0 };
+    property <SelectionPoint> selection-focus: { block: 0, word: 0, character: 0 };
+    property <bool> selection-pressed: false;
+    property <SelectionPoint> selection-start: SelectionRules.before(root.selection-anchor, root.selection-focus)
+        ? root.selection-anchor : root.selection-focus;
+    property <SelectionPoint> selection-end: SelectionRules.before(root.selection-anchor, root.selection-focus)
+        ? root.selection-focus : root.selection-anchor;
+    property <length> live-pointer-x: live-pointer.absolute-position.x + live-pointer.mouse-x;
+    property <length> live-pointer-y: live-pointer.absolute-position.y + live-pointer.mouse-y;
+    // Native window dragging by the background would steal the transcript
+    // drag; main.rs turns it off while the pointer is over this card.
+    property <bool> transcript-hovered: live-pointer.has-hover;
+    changed transcript-hovered => { root.transcript-hover-changed(root.transcript-hovered); }
+    callback transcript-hover-changed(bool);
+    callback copy-selection-requested(int, int, int, int, int, int);
+
+    function clear-live-selection() {
+        root.selection-pressed = false;
+        root.selection-anchor = { block: 0, word: 0, character: 0 };
+        root.selection-focus = root.selection-anchor;
+    }
+    changed selection-reset-token => { root.clear-live-selection(); }
+
+    function start-selection(point: SelectionPoint) {
+        root.selection-anchor = point;
+        root.selection-focus = point;
+        root.selection-pressed = true;
+        transcript-focus.focus();
+    }
+
+    function extend-selection(point: SelectionPoint) {
+        if (root.selection-pressed) {
+            // A plain click stays a click (dictionary alias) and keeps
+            // following; only a real drag stops the view moving under it.
+            if (!SelectionRules.same(point, root.selection-anchor)) {
+                root.live-follow = false;
+            }
+            root.selection-focus = point;
+        }
+    }
+
+    function finish-selection() {
+        root.selection-pressed = false;
+    }
+
+    transcript-focus := FocusScope {
+        key-pressed(event) => {
+            if (event.modifiers.control
+                    && (event.text == "c" || event.text == "C")
+                    && !SelectionRules.same(root.selection-start, root.selection-end)) {
+                root.copy-selection-requested(root.selection-start.block,
+                    root.selection-start.word, root.selection-start.character,
+                    root.selection-end.block, root.selection-end.word,
+                    root.selection-end.character);
+                accept
+            } else {
+                reject
+            }
+        }
+    }
 
     // Live meeting autoscroll (LiveSessionCard.svelte's scheduleAutoscroll),
     // done here rather than from Rust: follow the bottom while the reader
@@ -481,6 +544,7 @@ export component RecordingView inherits Rectangle {
             // One hover tracker for the card; the repeated paragraphs keep
             // their own word/action hitboxes instead of nesting row trackers.
             live-pointer := TouchArea {
+                clicked => { root.clear-live-selection(); }
                 VerticalLayout {
                     padding-left: 18px;
                     padding-right: 18px;
@@ -554,6 +618,9 @@ export component RecordingView inherits Rectangle {
                     // alignment - SOU-256).
                     live-scroll := ScrollView {
                         vertical-stretch: 1;
+                        // A mouse drag over the transcript selects text;
+                        // wheel, trackpad and the scrollbar still scroll.
+                        mouse-drag-pan-enabled: false;
 
                         changed content-height => {
                             if root.live-follow {
@@ -593,18 +660,26 @@ export component RecordingView inherits Rectangle {
 
                             for block[i] in root.live-transcript-blocks: LiveTranscriptParagraph {
                                 block: block;
+                                block-index: i;
                                 editing-enabled: !root.starting && !root.stop-pending;
+                                selection-enabled: true;
+                                selection-pressed: root.selection-pressed;
+                                selection-start: root.selection-start;
+                                selection-end: root.selection-end;
                                 // Clipped rows must not react to the fixed
                                 // card header while their top is scrolled away.
                                 pointer-active: live-pointer.has-hover
-                                    && live-pointer.absolute-position.x + live-pointer.mouse-x >= live-scroll.absolute-position.x
-                                    && live-pointer.absolute-position.x + live-pointer.mouse-x < live-scroll.absolute-position.x + live-scroll.width
-                                    && live-pointer.absolute-position.y + live-pointer.mouse-y >= live-scroll.absolute-position.y
-                                    && live-pointer.absolute-position.y + live-pointer.mouse-y < live-scroll.absolute-position.y + live-scroll.height;
-                                pointer-x: live-pointer.absolute-position.x + live-pointer.mouse-x;
-                                pointer-y: live-pointer.absolute-position.y + live-pointer.mouse-y;
+                                    && root.live-pointer-x >= live-scroll.absolute-position.x
+                                    && root.live-pointer-x < live-scroll.absolute-position.x + live-scroll.width
+                                    && root.live-pointer-y >= live-scroll.absolute-position.y
+                                    && root.live-pointer-y < live-scroll.absolute-position.y + live-scroll.height;
+                                pointer-x: root.live-pointer-x;
+                                pointer-y: root.live-pointer-y;
                                 edit-requested => { root.paragraph-edit-requested(i); }
                                 word-clicked(word, at-x, at-y) => { live-alias.open(word, at-x, at-y); }
+                                selection-started(point) => { root.start-selection(point); }
+                                selection-extended(point) => { root.extend-selection(point); }
+                                selection-ended => { root.finish-selection(); }
                             }
                         }
                     }
