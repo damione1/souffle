@@ -104,6 +104,10 @@ export component MainWindow inherits Window {
     in-out property <string> dictation-recovery-text;
     in property <[TranscriptBlock]> live-transcript-blocks;
     in property <bool> live-transcript-empty: true;
+    // Bumped by Rust when the live window shifts (old paragraphs evicted)
+    // or the transcript is cleared, so a held selection cannot point at
+    // words that moved to different rows.
+    in-out property <int> live-selection-reset-token: 0;
     in property <bool> live-edit-open;
     in property <bool> live-edit-busy;
     in property <bool> live-edit-failed;
@@ -557,6 +561,12 @@ export component MainWindow inherits Window {
     callback meeting-detail-transcript-alias-save-requested(string, string);
     // Same save as above, from a word clicked in the live meeting view.
     callback live-transcript-alias-save-requested(string, string);
+    // Selected live-transcript characters: (start block, word, character,
+    // end block, word, character).
+    callback live-transcript-copy-selection-requested(int, int, int, int, int, int);
+    // main.rs disables native window dragging by the background while the
+    // pointer is over the transcript card, so its drag selects text.
+    callback live-transcript-hover-changed(bool);
     callback live-paragraph-edit-requested(int);
     callback live-paragraph-edit-saved(string);
     callback live-paragraph-edit-cancelled();
@@ -815,6 +825,7 @@ export component MainWindow inherits Window {
         live-dictation-words: root.live-dictation-words;
         live-transcript-blocks: root.live-transcript-blocks;
         live-transcript-empty: root.live-transcript-empty;
+        selection-reset-token: root.live-selection-reset-token;
         live-elapsed-offset-seconds: root.live-elapsed-offset-seconds;
         audio-level: root.audio-level;
         window-visible: root.window-visible;
@@ -833,6 +844,10 @@ export component MainWindow inherits Window {
         wake-resume-notice-dismissed => { root.wake-resume-notice-dismissed(); }
         stop-requested => { root.stop-requested(); }
         alias-save-requested(term, pronunciation) => { root.live-transcript-alias-save-requested(term, pronunciation); }
+        copy-selection-requested(start-block, start-word, start-character, end-block, end-word, end-character) => {
+            root.live-transcript-copy-selection-requested(start-block, start-word, start-character, end-block, end-word, end-character);
+        }
+        transcript-hover-changed(hovered) => { root.live-transcript-hover-changed(hovered); }
         paragraph-edit-requested(row) => { root.live-paragraph-edit-requested(row); }
     }
 

@@ -4,6 +4,7 @@ use sha2::{Digest, Sha256};
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 pub use ttf_parser::name_id::POST_SCRIPT_NAME;
+use unicode_segmentation::UnicodeSegmentation;
 
 pub const FAMILY: &str = "Inter";
 pub const VERSION: &str = "4.1";
@@ -779,7 +780,7 @@ pub fn slint_projection() -> String {
     for weight in Weight::ALL {
         write!(out, "{},", weight.slint_name()).unwrap();
     }
-    out.push_str("}\nexport struct TypographyStyle { family: string, size: length, weight: int, face-weight: TypefaceWeight, spacing: length, italic: bool }\nexport struct NumericGlyph { text: string, width: length, offset: length }\nexport global Typography {\n    pure callback numeric-cells(string, TypographyStyle) -> [NumericGlyph];\n    pure callback numeric-width(string, TypographyStyle) -> length;\n");
+    out.push_str("}\nexport struct TypographyStyle { family: string, size: length, weight: int, face-weight: TypefaceWeight, spacing: length, italic: bool }\nexport struct NumericGlyph { text: string, width: length, offset: length }\nexport global Typography {\n    pure callback numeric-cells(string, TypographyStyle) -> [NumericGlyph];\n    pure callback numeric-width(string, TypographyStyle) -> length;\n    pure callback char-index-at-x(string, length, length, TypographyStyle) -> int;\n    pure callback char-offset-x(string, int, length, TypographyStyle) -> length;\n");
     for style in STYLES {
         writeln!(out, "    out property <TypographyStyle> {}: {{family: \"{FAMILY}\", size: {}px, weight: {}, face-weight: TypefaceWeight.{}, spacing: {}px, italic: false}};", style.name, style.size, style.weight.number(), style.weight.slint_name(), style.spacing).unwrap();
     }
@@ -863,6 +864,106 @@ pub fn numeric_cells(text: &str, size: f32, weight: Weight, italic: bool) -> Vec
             cell
         })
         .collect()
+}
+
+/// Cumulative x offset of every boundary in `text`, starting at 0. A
+/// boundary is one grapheme cluster, the same unit Slint's `character-count`
+/// uses. Advances come from the embedded face, so they ignore kerning and
+/// ligatures the renderer may apply; callers scale the result to the width
+/// the renderer actually measured. `None` means a cluster has no glyph in
+/// the face and a uniform fallback is needed.
+fn measured_boundaries(
+    text: &str,
+    size: f32,
+    weight: Weight,
+    italic: bool,
+    spacing: f32,
+) -> Option<Vec<f32>> {
+    let asset = FONTS
+        .iter()
+        .find(|asset| asset.weight == weight && asset.slant.italic() == italic)?;
+    let face = ttf_parser::Face::parse(asset.bytes, 0).ok()?;
+    let scale = size / f32::from(face.units_per_em());
+    let mut boundaries = Vec::with_capacity(text.graphemes(true).count() + 1);
+    let mut offset = 0.;
+    boundaries.push(0.);
+    for cluster in text.graphemes(true) {
+        let mut advance = 0.;
+        for ch in cluster.chars() {
+            let glyph = face.glyph_index(ch)?;
+            advance += f32::from(face.glyph_hor_advance(glyph)?) * scale;
+        }
+        offset += advance + spacing;
+        boundaries.push(offset);
+    }
+    Some(boundaries)
+}
+
+/// Character index under `x` within a run the renderer measured as
+/// `actual_width`. The measured scale is stretched to that width, so the
+/// mapping matches the laid-out text even with kerning or ligatures.
+pub fn char_index_at_x(
+    text: &str,
+    x: f32,
+    actual_width: f32,
+    size: f32,
+    weight: Weight,
+    italic: bool,
+    spacing: f32,
+) -> usize {
+    let count = text.graphemes(true).count();
+    if count == 0 || actual_width <= 0. || x <= 0. {
+        return 0;
+    }
+    if x >= actual_width {
+        return count;
+    }
+    match measured_boundaries(text, size, weight, italic, spacing) {
+        Some(boundaries) => {
+            let measured = boundaries.last().copied().unwrap_or(0.);
+            if measured <= 0. {
+                return 0;
+            }
+            let scaled_x = x * measured / actual_width;
+            boundaries
+                .iter()
+                .position(|boundary| *boundary > scaled_x)
+                .map_or(count, |index| index - 1)
+        }
+        None => {
+            let width = actual_width / count as f32;
+            ((x / width) as usize).min(count - 1)
+        }
+    }
+}
+
+/// X offset of character boundary `index` within a run the renderer
+/// measured as `actual_width`, the inverse of [`char_index_at_x`].
+pub fn char_offset_x(
+    text: &str,
+    index: usize,
+    actual_width: f32,
+    size: f32,
+    weight: Weight,
+    italic: bool,
+    spacing: f32,
+) -> f32 {
+    let count = text.graphemes(true).count();
+    let index = index.min(count);
+    if index == 0 || actual_width <= 0. {
+        return 0.;
+    }
+    match measured_boundaries(text, size, weight, italic, spacing) {
+        Some(boundaries) => {
+            let measured = boundaries.last().copied().unwrap_or(0.);
+            if measured <= 0. {
+                0.
+            } else {
+                boundaries[index] * actual_width / measured
+            }
+        }
+        None => actual_width * index as f32 / count as f32,
+    }
 }
 
 pub fn swift_projection() -> String {
@@ -1247,5 +1348,104 @@ mod tests {
                     .collect::<Vec<_>>()
             );
         }
+    }
+
+    #[test]
+    fn character_offsets_are_monotonic_and_span_the_actual_width() {
+        let text = "Привет, мир";
+        let count = text.chars().count();
+        let mut previous = -1.;
+        for index in 0..=count {
+            let offset = char_offset_x(text, index, 200., 15., Weight::Regular, false, 0.);
+            assert!(offset >= previous, "{index}: {offset} after {previous}");
+            previous = offset;
+        }
+        assert_eq!(
+            char_offset_x(text, 0, 200., 15., Weight::Regular, false, 0.),
+            0.
+        );
+        assert!(
+            (char_offset_x(text, count, 200., 15., Weight::Regular, false, 0.) - 200.).abs()
+                < 0.001
+        );
+    }
+
+    #[test]
+    fn character_index_round_trips_through_offsets() {
+        let text = "Kubernetes flag";
+        let count = text.chars().count();
+        for index in 0..count {
+            let start = char_offset_x(text, index, 240., 15., Weight::Regular, false, 0.);
+            let end = char_offset_x(text, index + 1, 240., 15., Weight::Regular, false, 0.);
+            let middle = (start + end) / 2.;
+            assert_eq!(
+                char_index_at_x(text, middle, 240., 15., Weight::Regular, false, 0.),
+                index,
+                "cell {index}"
+            );
+        }
+        assert_eq!(
+            char_index_at_x(text, -5., 240., 15., Weight::Regular, false, 0.),
+            0
+        );
+        assert_eq!(
+            char_index_at_x(text, 240., 240., 15., Weight::Regular, false, 0.),
+            count
+        );
+        assert_eq!(
+            char_index_at_x(text, 5000., 240., 15., Weight::Regular, false, 0.),
+            count
+        );
+    }
+
+    #[test]
+    fn grapheme_clusters_count_as_one_character() {
+        // One decomposed accent and one flag (two regional indicators).
+        let text = "e\u{301}🇫🇷x";
+        assert_eq!(
+            char_index_at_x(text, 1000., 100., 15., Weight::Regular, false, 0.),
+            3
+        );
+        let first = char_offset_x(text, 1, 100., 15., Weight::Regular, false, 0.);
+        let second = char_offset_x(text, 2, 100., 15., Weight::Regular, false, 0.);
+        assert!(first > 0. && second > first);
+        assert!(
+            (char_offset_x(text, 3, 100., 15., Weight::Regular, false, 0.) - 100.).abs() < 0.001
+        );
+    }
+
+    #[test]
+    fn characters_missing_from_the_face_fall_back_to_even_cells() {
+        let text = "\u{10FFFF}\u{10FFFE}";
+        let offset = char_offset_x(text, 1, 40., 15., Weight::Regular, false, 0.);
+        assert!((offset - 20.).abs() < 0.001);
+        assert_eq!(
+            char_index_at_x(text, 10., 40., 15., Weight::Regular, false, 0.),
+            0
+        );
+        assert_eq!(
+            char_index_at_x(text, 30., 40., 15., Weight::Regular, false, 0.),
+            1
+        );
+    }
+
+    #[test]
+    fn empty_or_unmeasured_runs_stay_at_the_start() {
+        assert_eq!(
+            char_index_at_x("", 5., 10., 15., Weight::Regular, false, 0.),
+            0
+        );
+        assert_eq!(
+            char_offset_x("", 0, 10., 15., Weight::Regular, false, 0.),
+            0.
+        );
+        assert_eq!(
+            char_index_at_x("abc", 5., 0., 15., Weight::Regular, false, 0.),
+            0
+        );
+        assert_eq!(
+            char_offset_x("abc", 2, 0., 15., Weight::Regular, false, 0.),
+            0.
+        );
     }
 }

@@ -43,7 +43,7 @@ fn live_words(finalized: &str, provisional: Option<&str>) -> slint::ModelRc<Tran
 
 /// Paragraphs shown in the live view. One preceding paragraph is retained
 /// as grouping context when the oldest visible paragraph follows a handoff.
-const LIVE_PARAGRAPH_WINDOW: usize = 30;
+pub(crate) const LIVE_PARAGRAPH_WINDOW: usize = 30;
 
 /// One paragraph produced by the shared grouping policy.
 struct LivePara {

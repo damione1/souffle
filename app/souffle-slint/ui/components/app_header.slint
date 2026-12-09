@@ -20,7 +20,9 @@ import { LucideIcon, IconSet } from "lucide_icon.slint";
 // edge at their standard native position, same as the reference.
 // `with_movable_by_window_background` (also set in main.rs) makes the whole
 // window draggable from any empty background, covering this bar's
-// `data-tauri-drag-region` role without a Slint-side drag handler.
+// `data-tauri-drag-region` role without a Slint-side drag handler. main.rs
+// turns it off only while the pointer is over the live transcript card, so a
+// drag there selects text instead of moving the window.
 export component AppHeader inherits Rectangle {
     in property <bool> settings-open: false;
     in property <TranscriptionPhase> model-phase;

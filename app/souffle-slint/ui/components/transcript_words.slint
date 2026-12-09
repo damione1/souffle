@@ -27,6 +27,31 @@ export struct TranscriptWord {
     provisional: bool,
 }
 
+// Character position in the live transcript: a word item and a character
+// (grapheme cluster, as `character-count` counts) within that item's
+// `text + trailing-text`.
+export struct SelectionPoint {
+    block: int,
+    word: int,
+    character: int,
+}
+
+export global SelectionRules {
+    public pure function before(a: SelectionPoint, b: SelectionPoint) -> bool {
+        return a.block < b.block
+            || (a.block == b.block && (a.word < b.word
+                || (a.word == b.word && a.character < b.character)));
+    }
+
+    public pure function same(a: SelectionPoint, b: SelectionPoint) -> bool {
+        return a.block == b.block && a.word == b.word && a.character == b.character;
+    }
+
+    public pure function item-before(block-a: int, word-a: int, block-b: int, word-b: int) -> bool {
+        return block-a < block-b || (block-a == block-b && word-a < word-b);
+    }
+}
+
 // SOU-223: a paragraph as a wrapping `FlexboxLayout` of `Text` items, a
 // clickable word being a plain `Text` in a `TouchArea` - no link styling,
 // no underline (see `TranscriptBlock.words` in transcript_section.slint for
@@ -39,12 +64,121 @@ export component TranscriptWordFlow inherits FlexboxLayout {
     // of its bottom-left corner (where the alias popover opens).
     callback word-clicked(string, length, length);
 
+    // Character selection for the live transcript. Off by default so the
+    // post-meeting transcript and the dictation surface keep their
+    // click-only word areas.
+    in property <bool> selection-enabled: false;
+    in property <int> block-index: 0;
+    in property <bool> selection-pressed: false;
+    in property <SelectionPoint> selection-start: { block: 0, word: 0, character: 0 };
+    in property <SelectionPoint> selection-end: { block: 0, word: 0, character: 0 };
+    // Window pointer position and whether it is inside the transcript
+    // viewport; the item under it owns the drag focus.
+    in property <length> pointer-x: 0px;
+    in property <length> pointer-y: 0px;
+    in property <bool> pointer-active: false;
+    callback selection-started(SelectionPoint);
+    callback selection-extended(SelectionPoint);
+    callback selection-ended();
+
+    // Character x within a word item: `text` then `trailing`. The global
+    // measures Inter's advances and stretches them to the width Slint laid
+    // out, so the mapping follows the rendered text.
+    pure function run-offset(text: string, text-width: length,
+            trailing: string, trailing-width: length, character: int) -> length {
+        if character <= text.character-count {
+            return Typography.char-offset-x(text, character, text-width, root.typography);
+        }
+        return text-width + Typography.char-offset-x(trailing, character - text.character-count,
+            trailing-width, root.typography);
+    }
+
+    pure function run-character(x: length, text: string, text-width: length,
+            trailing: string, trailing-width: length) -> int {
+        if x <= text-width {
+            return Typography.char-index-at-x(text, x, text-width, root.typography);
+        }
+        return text.character-count + Typography.char-index-at-x(trailing, x - text-width,
+            trailing-width, root.typography);
+    }
+
     flex-wrap: wrap;
     spacing: 0px;
 
-    for word in root.words: Rectangle {
+    for word[i] in root.words: item := Rectangle {
         width: word-label.preferred-width + trailing-label.preferred-width;
         height: max(word-label.preferred-height, trailing-label.preferred-height);
+
+        private property <length> local-pointer-x: root.pointer-x - self.absolute-position.x;
+        private property <bool> pointer-inside: root.selection-enabled
+            && root.selection-pressed
+            && root.pointer-active
+            && self.local-pointer-x >= 0px
+            && self.local-pointer-x < self.width
+            && root.pointer-y >= self.absolute-position.y
+            && root.pointer-y < self.absolute-position.y + self.height;
+        private property <int> pointer-character: self.pointer-inside
+            ? run-character(self.local-pointer-x, word.text, word-label.preferred-width,
+                word.trailing-text, trailing-label.preferred-width)
+            : -1;
+        changed pointer-character => {
+            if (self.pointer-character >= 0) {
+                root.selection-extended({ block: root.block-index, word: i,
+                    character: self.pointer-character });
+            }
+        }
+
+        private property <bool> selected: root.selection-enabled
+            && !SelectionRules.item-before(root.block-index, i,
+                root.selection-start.block, root.selection-start.word)
+            && !SelectionRules.item-before(root.selection-end.block, root.selection-end.word,
+                root.block-index, i);
+        private property <int> selected-from: !self.selected ? -1
+            : (root.block-index == root.selection-start.block && i == root.selection-start.word
+                ? root.selection-start.character : 0);
+        private property <int> selected-to: !self.selected ? -1
+            : (root.block-index == root.selection-end.block && i == root.selection-end.word
+                ? root.selection-end.character
+                : word.text.character-count + word.trailing-text.character-count);
+        private property <bool> selection-visible: self.selected-to > self.selected-from;
+        private property <length> selection-x-from: self.selection-visible
+            ? run-offset(word.text, word-label.preferred-width, word.trailing-text,
+                trailing-label.preferred-width, self.selected-from)
+            : 0px;
+        private property <length> selection-x-to: self.selection-visible
+            ? run-offset(word.text, word-label.preferred-width, word.trailing-text,
+                trailing-label.preferred-width, self.selected-to)
+            : 0px;
+
+        Rectangle {
+            visible: item.selection-visible;
+            x: item.selection-x-from;
+            width: item.selection-x-to - item.selection-x-from;
+            height: parent.height;
+            background: Theme.accent.with-alpha(0.28);
+        }
+
+        // Selection can start on the trailing run as well; this area sits
+        // behind the word area, so word presses keep their click handling.
+        TouchArea {
+            x: 0px;
+            width: item.width;
+            height: parent.height;
+            enabled: root.selection-enabled;
+            mouse-cursor: root.selection-enabled ? text : default;
+            pointer-event(event) => {
+                if (event.button == PointerEventButton.left
+                        && event.kind == PointerEventKind.down) {
+                    root.selection-started({ block: root.block-index, word: i,
+                        character: run-character(self.mouse-x, word.text,
+                            word-label.preferred-width, word.trailing-text,
+                            trailing-label.preferred-width) });
+                }
+                if (event.kind == PointerEventKind.up || event.kind == PointerEventKind.cancel) {
+                    root.selection-ended();
+                }
+            }
+        }
 
         word-area := TouchArea {
             // The item also reserves the trailing text's width. Slint
@@ -52,11 +186,34 @@ export component TranscriptWordFlow inherits FlexboxLayout {
             // it overlap the punctuation drawn at word-area.width.
             x: 0px;
             width: word-label.preferred-width;
-            enabled: word.clickable;
-            mouse-cursor: word.clickable ? pointer : default;
+            enabled: root.selection-enabled || word.clickable;
+            mouse-cursor: root.selection-enabled ? text : (word.clickable ? pointer : default);
             clicked => {
-                if word.clickable {
-                    root.word-clicked(word.text, self.absolute-position.x, self.absolute-position.y + self.height);
+                if (root.selection-enabled) {
+                    if (SelectionRules.same(root.selection-start, root.selection-end)
+                            && word.clickable) {
+                        root.word-clicked(word.text, self.absolute-position.x,
+                            self.absolute-position.y + self.height);
+                    }
+                    root.selection-ended();
+                } else if (word.clickable) {
+                    root.word-clicked(word.text, self.absolute-position.x,
+                        self.absolute-position.y + self.height);
+                }
+            }
+            pointer-event(event) => {
+                if (!root.selection-enabled) {
+                    return;
+                }
+                if (event.button == PointerEventButton.left
+                        && event.kind == PointerEventKind.down) {
+                    root.selection-started({ block: root.block-index, word: i,
+                        character: run-character(self.mouse-x, word.text,
+                            word-label.preferred-width, word.trailing-text,
+                            trailing-label.preferred-width) });
+                }
+                if (event.kind == PointerEventKind.up || event.kind == PointerEventKind.cancel) {
+                    root.selection-ended();
                 }
             }
 
