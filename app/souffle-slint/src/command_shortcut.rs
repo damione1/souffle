@@ -9,7 +9,7 @@ use slint::winit_030::winit::keyboard::ModifiersState;
 use slint::winit_030::winit::platform::modifier_supplement::KeyEventExtModifierSupplement;
 
 /// The command character, when it differs from the layout character.
-pub fn replacement<'a>(event: &'a KeyEvent, modifiers: ModifiersState) -> Option<&'a str> {
+pub fn replacement(event: &KeyEvent, modifiers: ModifiersState) -> Option<&str> {
     choose(
         event.state,
         modifiers,
