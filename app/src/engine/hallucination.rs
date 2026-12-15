@@ -31,12 +31,22 @@ const CREDIT_PREFIXES: &[&str] = &[
     "translated by",
     "amara org",
     "radio canada",
+];
+
+/// Video sign-offs. Credits only when alone or when what follows names a
+/// video or a channel: followed by anything else they are speech ("Merci
+/// d'avoir regardé mon document").
+const VIDEO_SIGN_OFFS: &[&str] = &[
     "merci d avoir regardé",
     "merci d avoir regarde",
     "thanks for watching",
     "thank you for watching",
     "please subscribe",
     "like and subscribe",
+];
+
+const VIDEO_WORDS: &[&str] = &[
+    "vidéo", "video", "vidéos", "videos", "chaîne", "chaine", "channel",
 ];
 
 /// Invented credits are short. A longer sentence that happens to start with
@@ -91,11 +101,21 @@ fn starts_with_words(key: &str, prefix: &str) -> bool {
         .is_some_and(|rest| rest.is_empty() || rest.starts_with(' '))
 }
 
+fn is_video_sign_off(key: &str, phrase: &str) -> bool {
+    key.strip_prefix(phrase).is_some_and(|rest| {
+        rest.is_empty()
+            || (rest.starts_with(' ') && rest.split(' ').any(|word| VIDEO_WORDS.contains(&word)))
+    })
+}
+
 fn is_credit(key: &str) -> bool {
     key.split(' ').count() <= MAX_CREDIT_WORDS
-        && CREDIT_PREFIXES
+        && (CREDIT_PREFIXES
             .iter()
             .any(|prefix| starts_with_words(key, prefix))
+            || VIDEO_SIGN_OFFS
+                .iter()
+                .any(|phrase| is_video_sign_off(key, phrase)))
 }
 
 fn is_sign_off(text: &str) -> bool {
@@ -308,6 +328,26 @@ mod tests {
             "Hier, Radio-Canada a diffusé le reportage. Je l'ai trouvé très bien.",
         ] {
             assert_eq!(strip_hallucination(text).as_deref(), Some(text), "{text:?}");
+        }
+    }
+
+    #[test]
+    fn video_sign_off_about_something_else_is_speech() {
+        for text in [
+            "Merci d'avoir regardé mon document.",
+            "Bien reçu. Merci d'avoir regardé le dossier.",
+            "Thank you for watching the kids.",
+            "Thanks for watching the dog this weekend.",
+            "Please subscribe me to the list.",
+        ] {
+            assert_eq!(strip_hallucination(text).as_deref(), Some(text), "{text:?}");
+        }
+        for text in [
+            "Merci d'avoir regardé la vidéo",
+            "Thanks for watching this video!",
+            "Please subscribe to my channel.",
+        ] {
+            assert_eq!(strip_hallucination(text), None, "{text:?}");
         }
     }
 
