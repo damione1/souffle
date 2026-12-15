@@ -1,6 +1,7 @@
 pub mod apple_speech;
 mod batch_session;
 pub mod batch_windows;
+mod hallucination;
 pub mod kyutai;
 pub mod parakeet;
 pub mod whisper;

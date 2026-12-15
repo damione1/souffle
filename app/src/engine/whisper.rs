@@ -5,6 +5,7 @@ use whisper_rs::{FullParams, SamplingStrategy, WhisperContext, WhisperContextPar
 
 use super::batch_session::BatchSession;
 use super::batch_windows::{CHUNK_SAMPLES, SAMPLE_RATE as WHISPER_SAMPLE_RATE, pcm_rms};
+use super::hallucination::drop_hallucinations;
 use super::{
     AudioInputRequirements, EngineError, TranscriptionEngine, TranscriptionSegment,
     collapse_whitespace,
@@ -20,7 +21,7 @@ const MIN_INFERENCE_SAMPLES: usize = WHISPER_SAMPLE_RATE as usize;
 const NO_SPEECH_PROB_THRESHOLD: f32 = 0.6;
 
 /// Digital-silence / near-zero RMS. Room tone sits well above this; those
-/// windows are dropped via [`is_known_hallucination`] instead.
+/// windows are cleaned by [`drop_hallucinations`] instead.
 const SILENCE_RMS_FLOOR: f32 = 5e-4;
 
 /// Strip whisper special tokens: [_BEG_], [_TT_xxx], [_SOT_], [_EOT_], [_LANG_xx], etc.
@@ -58,44 +59,8 @@ fn strip_special_tokens(text: &str) -> String {
     collapse_whitespace(&result)
 }
 
-/// Alphanumeric-only lowercase key so `"Thank you."` / `". . Thank you."`
-/// collapse to the same token.
-fn hallucination_key(text: &str) -> String {
-    let lowered = text.to_lowercase();
-    let spaced: String = lowered
-        .chars()
-        .map(|c| if c.is_alphanumeric() { c } else { ' ' })
-        .collect();
-    collapse_whitespace(&spaced)
-}
-
-/// True when `text` is *only* a known Whisper hallucination, not real
-/// speech that happens to include "thank you" or mention Amara.
-fn is_known_hallucination(text: &str) -> bool {
-    let key = hallucination_key(text);
-    if key.is_empty() {
-        return false;
-    }
-    matches!(
-        key.as_str(),
-        "thank you" | "thank you thank you" | "merci" | "amara" | "amara org"
-    ) || is_subtitle_credit(&key)
-}
-
-/// Whole-utterance subtitle watermarks. Prefixes, not substrings, so
-/// "I spoke to Amara yesterday" / "the subtitles are ready" survive.
-fn is_subtitle_credit(key: &str) -> bool {
-    const CREDIT_PREFIXES: &[&str] = &[
-        "sous titres réalisés par",
-        "sous titres par amara",
-        "subtitles by",
-        "subtitles made",
-    ];
-    CREDIT_PREFIXES.iter().any(|prefix| key.starts_with(prefix))
-}
-
-/// Drop a window that is digital silence, or whose sole segment is a
-/// known hallucination. Real speech that mentions "thank you" is kept.
+/// Drop a window that is digital silence, then every invented credit or
+/// sign-off. Real speech that mentions "thank you" is kept.
 fn drop_silent_or_hallucinated_window(
     segments: Vec<TranscriptionSegment>,
     audio: &[f32],
@@ -103,10 +68,7 @@ fn drop_silent_or_hallucinated_window(
     if pcm_rms(audio) < SILENCE_RMS_FLOOR {
         return Vec::new();
     }
-    if segments.len() == 1 && is_known_hallucination(&segments[0].text) {
-        return Vec::new();
-    }
-    segments
+    drop_hallucinations(segments)
 }
 
 struct LoadedWhisperModel {
@@ -433,31 +395,6 @@ mod tests {
     fn strip_special_tokens_cleans_extra_spaces() {
         let input = "[_BEG_]  Hello  [_TT_100]  world  [_TT_200]";
         assert_eq!(strip_special_tokens(input), "Hello world");
-    }
-
-    #[test]
-    fn known_hallucinations_are_dropped() {
-        for text in [
-            "Thank you.",
-            "Thank you. Thank you.",
-            ". . Thank you.",
-            "Merci.",
-            "Sous-titres réalisés par Amara.org",
-        ] {
-            assert!(
-                is_known_hallucination(text),
-                "expected hallucination: {text:?}"
-            );
-        }
-    }
-
-    #[test]
-    fn real_speech_with_thank_you_is_kept() {
-        assert!(!is_known_hallucination("Thank you for the update."));
-        assert!(!is_known_hallucination("Please thank you later today"));
-        assert!(!is_known_hallucination("Merci beaucoup à toute l'équipe"));
-        assert!(!is_known_hallucination("I spoke to Amara yesterday"));
-        assert!(!is_known_hallucination("The subtitles are ready"));
     }
 
     #[test]

@@ -5,6 +5,7 @@ use tracing::{debug, info};
 
 use super::batch_session::BatchSession;
 use super::batch_windows::{CHUNK_SAMPLES, SAMPLE_RATE as PARAKEET_SAMPLE_RATE};
+use super::hallucination::drop_hallucinations;
 use super::{
     AudioInputRequirements, EngineError, TranscriptionEngine, TranscriptionSegment,
     collapse_whitespace,
@@ -93,7 +94,7 @@ impl ParakeetEngine {
             });
         }
 
-        Ok(segments)
+        Ok(drop_hallucinations(segments))
     }
 }
 
