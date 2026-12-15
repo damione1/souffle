@@ -19,6 +19,17 @@ const WHISPER_N_THREADS: i32 = 4;
 /// than this is padded back with digital silence.
 const MIN_INFERENCE_SAMPLES: usize = WHISPER_SAMPLE_RATE as usize;
 
+/// Dictation decoding thresholds. A decode fails, and is retried at a higher
+/// temperature, when its text is repetitive (entropy below the threshold, for
+/// results longer than 32 tokens) or unlikely (mean log-probability below the
+/// threshold while the no-speech probability is low). whisper.cpp defaults
+/// are 2.4 and -1.0: the entropy check is stricter here, the log-probability
+/// one looser, the pair other dictation apps report against invented tails.
+/// The encoder runs once; each retry is one more decoder pass, at most five
+/// (temperatures 0.2 to 1.0) with greedy sampling and `best_of` 1.
+const DICTATION_ENTROPY_THRESHOLD: f32 = 2.8;
+const DICTATION_LOGPROB_THRESHOLD: f32 = -1.25;
+
 /// Segments with no-speech probability above this are discarded.
 const NO_SPEECH_PROB_THRESHOLD: f32 = 0.6;
 
@@ -83,6 +94,7 @@ struct LoadedWhisperModel {
 pub struct WhisperEngine {
     model: Option<LoadedWhisperModel>,
     session: BatchSession,
+    dictation_decoding: bool,
 }
 
 impl Default for WhisperEngine {
@@ -96,6 +108,7 @@ impl WhisperEngine {
         Self {
             model: None,
             session: BatchSession::default(),
+            dictation_decoding: false,
         }
     }
 
@@ -104,6 +117,7 @@ impl WhisperEngine {
     /// times stay relative to the start of `window`.
     fn run_inference(
         ctx: &WhisperContext,
+        dictation_decoding: bool,
         window: &[f32],
         language: Option<&str>,
     ) -> Result<(Vec<TranscriptionSegment>, Option<String>), EngineError> {
@@ -123,6 +137,13 @@ impl WhisperEngine {
         params.set_print_progress(false);
         params.set_print_realtime(false);
         params.set_print_timestamps(false);
+        if dictation_decoding {
+            // Also bans the non-speech symbol tokens (music notes, brackets,
+            // quotes, colon, semicolon, slash), as the reference decoder does.
+            params.set_suppress_nst(true);
+            params.set_entropy_thold(DICTATION_ENTROPY_THRESHOLD);
+            params.set_logprob_thold(DICTATION_LOGPROB_THRESHOLD);
+        }
 
         // IMPORTANT: do NOT use set_detect_language(true) — in whisper.cpp that
         // flag means "detect language and return WITHOUT transcribing" (early return 0).
@@ -243,9 +264,10 @@ impl TranscriptionEngine for WhisperEngine {
         language: Option<&str>,
     ) -> Result<Vec<TranscriptionSegment>, EngineError> {
         let loaded = self.model.as_ref().ok_or(EngineError::NotInitialized)?;
+        let dictation_decoding = self.dictation_decoding;
         self.session
             .transcribe(audio, language, |_, window, language| {
-                Self::run_inference(&loaded.ctx, window, language)
+                Self::run_inference(&loaded.ctx, dictation_decoding, window, language)
             })
     }
 
@@ -255,16 +277,18 @@ impl TranscriptionEngine for WhisperEngine {
         system: &[f32],
     ) -> Result<Vec<TranscriptionSegment>, EngineError> {
         let loaded = self.model.as_ref().ok_or(EngineError::NotInitialized)?;
+        let dictation_decoding = self.dictation_decoding;
         self.session.dual(mic, system, |_, window, language| {
-            Self::run_inference(&loaded.ctx, window, language)
+            Self::run_inference(&loaded.ctx, dictation_decoding, window, language)
         })
     }
 
     fn flush(&mut self) -> Result<Vec<TranscriptionSegment>, EngineError> {
         let loaded = self.model.as_ref().ok_or(EngineError::NotInitialized)?;
+        let dictation_decoding = self.dictation_decoding;
         self.session
             .flush(MIN_INFERENCE_SAMPLES, |_, window, language| {
-                Self::run_inference(&loaded.ctx, window, language)
+                Self::run_inference(&loaded.ctx, dictation_decoding, window, language)
             })
     }
 
@@ -273,6 +297,9 @@ impl TranscriptionEngine for WhisperEngine {
     }
     fn set_diarization(&mut self, enabled: bool) {
         self.session.set_dual(enabled);
+    }
+    fn set_dictation_decoding(&mut self, enabled: bool) {
+        self.dictation_decoding = enabled;
     }
     fn reset_state(&mut self) -> Result<(), EngineError> {
         self.session.reset(false);
@@ -430,6 +457,16 @@ mod tests {
         }];
         remember_detected_language(&mut cached, Some("fr"), Some("en".into()), &speech);
         assert!(cached.is_none());
+    }
+
+    #[test]
+    fn dictation_decoding_is_off_until_a_session_asks_for_it() {
+        let mut engine = WhisperEngine::new();
+        assert!(!engine.dictation_decoding);
+        engine.set_dictation_decoding(true);
+        assert!(engine.dictation_decoding);
+        engine.set_dictation_decoding(false);
+        assert!(!engine.dictation_decoding);
     }
 
     #[test]

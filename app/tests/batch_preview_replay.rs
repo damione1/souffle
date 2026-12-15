@@ -467,6 +467,7 @@ fn production_batch_preview_replay() {
                 session_terms: vec![],
                 session_corrections: vec![],
                 diarize: dual,
+                dictation: false,
                 idle_config: None,
             },
             Box::new(move |s| {

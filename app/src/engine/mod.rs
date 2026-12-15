@@ -298,6 +298,9 @@ pub trait TranscriptionEngine {
     /// Optional batch snapshots are suppressed during catch-up and stop.
     /// All inference still runs synchronously on the existing actor thread.
     fn set_preview_enabled(&mut self, _enabled: bool) {}
+    /// Dictation sessions may use a stricter, slower decoding than meetings.
+    /// Set at every session start; engines without such a mode ignore it.
+    fn set_dictation_decoding(&mut self, _enabled: bool) {}
     /// Retention floor independent of delivery hop. Batch engines preserve
     /// their pre-preview VAD drain/lookback duration when feeding smaller hops.
     fn minimum_vad_hold_seconds(&self) -> f64 {

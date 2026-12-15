@@ -469,6 +469,7 @@ fn start_pipeline_blocking(
         session_terms,
         session_corrections: vec![],
         diarize,
+        dictation: mode == PipelineMode::Dictation,
         idle_config,
     };
 

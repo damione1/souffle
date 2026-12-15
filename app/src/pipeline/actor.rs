@@ -74,6 +74,9 @@ pub struct SessionConfig {
     /// Diarized meeting: run a second engine so the mic (Me) and system audio
     /// (Them) legs are transcribed separately and segments are speaker-tagged.
     pub diarize: bool,
+    /// Dictation session: engines may trade decode time for a cleaner end of
+    /// sentence. Meetings keep the engine's default decoding.
+    pub dictation: bool,
     /// Meeting-only auto-stop detection (silence + max duration). `None` for
     /// dictation sessions, where "meeting is over" doesn't apply.
     pub idle_config: Option<MeetingIdleConfig>,
@@ -865,6 +868,7 @@ impl EngineActor {
         let diarize = config.diarize && engine.supports_diarization();
 
         engine.set_diarization(diarize);
+        engine.set_dictation_decoding(config.dictation);
 
         // The idle pre-warm (see `prewarm_single_stream`) keeps the engine
         // state reset for dictation between sessions; skip the reset here
@@ -2332,6 +2336,7 @@ mod tests {
             session_terms: vec![],
             session_corrections: vec![],
             diarize: false,
+            dictation: false,
             idle_config: None,
         }
     }
@@ -3278,6 +3283,29 @@ mod tests {
     }
 
     #[test]
+    fn engine_is_told_at_each_start_whether_the_session_is_a_dictation() {
+        let mock = MockEngine::new();
+        let decoding = mock.dictation_decoding_handle();
+        let (actor, audio_tx) = spawn_with_mock(mock);
+
+        for (session_id, dictation) in [(1, true), (2, false)] {
+            let cfg = SessionConfig {
+                dictation,
+                ..session_config()
+            };
+            actor
+                .start_session(session_id, cfg, Box::new(|_| {}))
+                .expect("start session");
+            audio_tx.send(end_of_stream(session_id)).unwrap();
+            actor
+                .stop_session(Duration::from_secs(2))
+                .expect("stop session");
+        }
+
+        assert_eq!(*decoding.lock().unwrap(), [true, false]);
+    }
+
+    #[test]
     fn diarized_session_tags_segments_by_source() {
         // One batched engine (MockEngine reports supports_diarization() = true).
         let (actor, audio_tx) = spawn_with_mock(MockEngine::new());
@@ -3289,6 +3317,7 @@ mod tests {
             session_terms: vec![],
             session_corrections: vec![],
             diarize: true,
+            dictation: false,
             idle_config: None,
         };
         actor.start_session(1, cfg, cb).expect("start diarized");
@@ -3416,6 +3445,7 @@ mod tests {
             session_terms: vec![],
             session_corrections: vec![],
             diarize: true,
+            dictation: false,
             idle_config: None,
         };
         actor.start_session(1, cfg, cb).expect("start diarized");
