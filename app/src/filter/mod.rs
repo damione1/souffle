@@ -1,5 +1,5 @@
 mod audio_vad;
-pub use audio_vad::SharedVadEngine;
+pub use audio_vad::{SharedVadEngine, speech_span};
 pub(crate) mod learned_pair;
 pub mod session_terms;
 pub mod soundex;

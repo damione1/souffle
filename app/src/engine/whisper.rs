@@ -6,7 +6,7 @@ use whisper_rs::{FullParams, SamplingStrategy, WhisperContext, WhisperContextPar
 use super::batch_session::BatchSession;
 use super::batch_windows::{CHUNK_SAMPLES, SAMPLE_RATE as WHISPER_SAMPLE_RATE};
 use super::hallucination::drop_hallucinations;
-use super::speech_window::energy_span;
+use super::speech_window::SpeechDetector;
 use super::{
     AudioInputRequirements, EngineError, TranscriptionEngine, TranscriptionSegment,
     collapse_whitespace,
@@ -71,8 +71,8 @@ fn strip_special_tokens(text: &str) -> String {
 /// The part of `window` worth decoding, padded back to the decoder minimum,
 /// and the time of its first sample inside the window. `None` when the
 /// window holds no speech.
-fn speech_audio(window: &[f32]) -> Option<(Vec<f32>, f64)> {
-    let span = energy_span(window)?;
+fn speech_audio(detector: &SpeechDetector, window: &[f32]) -> Option<(Vec<f32>, f64)> {
+    let span = detector.speech_span(window)?;
     let lead_seconds = span.start as f64 / WHISPER_SAMPLE_RATE as f64;
     let mut audio = window[span].to_vec();
     if audio.len() < MIN_INFERENCE_SAMPLES {
@@ -83,6 +83,7 @@ fn speech_audio(window: &[f32]) -> Option<(Vec<f32>, f64)> {
 
 struct LoadedWhisperModel {
     ctx: WhisperContext,
+    detector: SpeechDetector,
     #[allow(dead_code)]
     model_path: PathBuf,
 }
@@ -116,16 +117,17 @@ impl WhisperEngine {
     /// detected language code alongside the transcription segments, whose
     /// times stay relative to the start of `window`.
     fn run_inference(
-        ctx: &WhisperContext,
+        model: &LoadedWhisperModel,
         dictation_decoding: bool,
         window: &[f32],
         language: Option<&str>,
     ) -> Result<(Vec<TranscriptionSegment>, Option<String>), EngineError> {
-        let Some((audio, lead_seconds)) = speech_audio(window) else {
+        let Some((audio, lead_seconds)) = speech_audio(&model.detector, window) else {
             return Ok((vec![], None));
         };
 
-        let mut state = ctx
+        let mut state = model
+            .ctx
             .create_state()
             .map_err(|e| EngineError::InferenceError(format!("Whisper state creation: {e}")))?;
 
@@ -243,6 +245,7 @@ impl TranscriptionEngine for WhisperEngine {
 
         self.model = Some(LoadedWhisperModel {
             ctx,
+            detector: SpeechDetector::load(),
             model_path: bin_path,
         });
 
@@ -267,7 +270,7 @@ impl TranscriptionEngine for WhisperEngine {
         let dictation_decoding = self.dictation_decoding;
         self.session
             .transcribe(audio, language, |_, window, language| {
-                Self::run_inference(&loaded.ctx, dictation_decoding, window, language)
+                Self::run_inference(loaded, dictation_decoding, window, language)
             })
     }
 
@@ -279,7 +282,7 @@ impl TranscriptionEngine for WhisperEngine {
         let loaded = self.model.as_ref().ok_or(EngineError::NotInitialized)?;
         let dictation_decoding = self.dictation_decoding;
         self.session.dual(mic, system, |_, window, language| {
-            Self::run_inference(&loaded.ctx, dictation_decoding, window, language)
+            Self::run_inference(loaded, dictation_decoding, window, language)
         })
     }
 
@@ -288,7 +291,7 @@ impl TranscriptionEngine for WhisperEngine {
         let dictation_decoding = self.dictation_decoding;
         self.session
             .flush(MIN_INFERENCE_SAMPLES, |_, window, language| {
-                Self::run_inference(&loaded.ctx, dictation_decoding, window, language)
+                Self::run_inference(loaded, dictation_decoding, window, language)
             })
     }
 
@@ -471,8 +474,8 @@ mod tests {
 
     #[test]
     fn silent_window_is_not_decoded() {
-        assert!(speech_audio(&vec![0.0f32; 16_000]).is_none());
-        assert!(speech_audio(&[]).is_none());
+        assert!(speech_audio(&SpeechDetector::default(), &vec![0.0f32; 16_000]).is_none());
+        assert!(speech_audio(&SpeechDetector::default(), &[]).is_none());
     }
 
     #[test]
@@ -480,7 +483,7 @@ mod tests {
         let mut window = vec![0.0f32; 2 * 16_000];
         window.extend((0..3 * 16_000).map(|i| (i as f32 * 0.05).sin() * 0.3));
         window.resize(7 * 16_000, 0.0);
-        let (audio, lead_seconds) = speech_audio(&window).unwrap();
+        let (audio, lead_seconds) = speech_audio(&SpeechDetector::default(), &window).unwrap();
         assert!((1.69..=1.71).contains(&lead_seconds), "{lead_seconds}");
         let decoded_seconds = audio.len() as f64 / 16_000.0;
         assert!(
@@ -493,7 +496,7 @@ mod tests {
     fn short_tail_is_padded_back_to_the_decoder_minimum() {
         // SOU-075: a short remainder is still decoded, never discarded.
         let tail: Vec<f32> = (0..800).map(|i| (i as f32 * 0.1).sin() * 0.01).collect();
-        let (audio, lead_seconds) = speech_audio(&tail).unwrap();
+        let (audio, lead_seconds) = speech_audio(&SpeechDetector::default(), &tail).unwrap();
         assert_eq!(lead_seconds, 0.0);
         assert_eq!(audio.len(), MIN_INFERENCE_SAMPLES);
         assert_eq!(&audio[..tail.len()], &tail[..]);
@@ -507,7 +510,7 @@ mod tests {
         let room: Vec<f32> = (0..16_000)
             .map(|i| ((i % 17) as f32 / 17.0 - 0.5) * 0.04)
             .collect();
-        assert!(energy_span(&room).is_some());
+        assert!(SpeechDetector::default().speech_span(&room).is_some());
         let segs = vec![TranscriptionSegment {
             text: "Thank you.".into(),
             start_time: 0.0,

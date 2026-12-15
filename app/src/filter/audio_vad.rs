@@ -1,3 +1,4 @@
+use std::ops::Range;
 use std::path::Path;
 use std::sync::{Arc, Mutex};
 
@@ -36,6 +37,47 @@ pub fn load_engine(model_path: &Path) -> Result<SharedVadEngine, String> {
     let engine = Vad::new(model_path, VAD_SAMPLE_RATE as usize)
         .map_err(|e| format!("Silero VAD init: {e}"))?;
     Ok(Arc::new(Mutex::new(engine)))
+}
+
+/// Sample range from the first to the last frame Silero scores as speech in
+/// a 16 kHz buffer, `None` when no frame does. The recurrent state is reset
+/// first, so the verdict depends on `pcm` alone.
+///
+/// The range is bounded by runs of at least [`ONSET_FRAMES`] speech frames,
+/// so an isolated click after the last word does not stretch it. When only
+/// isolated frames score as speech they bound the range instead: a doubtful
+/// buffer is reported as speech, never as silence.
+pub fn speech_span(engine: &SharedVadEngine, pcm: &[f32]) -> Result<Option<Range<usize>>, String> {
+    let mut vad = engine
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    vad.reset();
+    let mut sustained: Option<Range<usize>> = None;
+    let mut isolated: Option<Range<usize>> = None;
+    let mut run = 0usize;
+    for (index, frame) in pcm.chunks(VAD_FRAME_SAMPLES).enumerate() {
+        let scored = if frame.len() == VAD_FRAME_SAMPLES {
+            vad.compute(frame)
+        } else {
+            let mut padded = frame.to_vec();
+            padded.resize(VAD_FRAME_SAMPLES, 0.0);
+            vad.compute(&padded)
+        };
+        let prob = scored.map_err(|e| format!("Silero VAD compute: {e}"))?.prob;
+        if prob < SPEECH_THRESHOLD {
+            run = 0;
+            continue;
+        }
+        run += 1;
+        let end = ((index + 1) * VAD_FRAME_SAMPLES).min(pcm.len());
+        let start = index * VAD_FRAME_SAMPLES;
+        isolated = Some(isolated.map_or(start, |span| span.start)..end);
+        if run >= ONSET_FRAMES as usize {
+            let run_start = (index + 1 - run) * VAD_FRAME_SAMPLES;
+            sustained = Some(sustained.map_or(run_start, |span| span.start)..end);
+        }
+    }
+    Ok(sustained.or(isolated))
 }
 
 pub struct SileroVadFilter {
