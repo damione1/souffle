@@ -2,7 +2,7 @@
 //! recording, network, permissions or user preferences are accessed.
 //! SOU276_SURFACE=home|settings-{transcription,ai,audio,interface,meetings,system}
 //! |onboarding-{permissions,microphone,model,shortcut}[-<state>] (typography_qa/wizard.rs)|detail|meeting|dictation
-//! |permissions|update|whats-new|specimen|hud-{dictation,meeting,polishing}[-compact]
+//! |permissions|update|whats-new|specimen|hud-{dictation,meeting,polishing,loading,finalizing}[-compact]
 //! |empty|error|loading|detail-{empty,error,loading}
 //! |alerts|search-empty|detail-{transcript,no-summary,no-provider,no-audio}|update-{downloading,failed}
 //! |live-editor[-error|-loading]|settings-suggestions[-empty|-error|-loading]
@@ -534,6 +534,10 @@ fn main() {
                 PillPanelMode::Meeting
             } else if surface.starts_with("hud-polishing") {
                 PillPanelMode::Polishing
+            } else if surface.starts_with("hud-loading") {
+                PillPanelMode::Loading
+            } else if surface.starts_with("hud-finalizing") {
+                PillPanelMode::Finalizing
             } else {
                 PillPanelMode::Dictation
             };
@@ -543,13 +547,22 @@ fn main() {
                 (PillPanelMode::Meeting, _) => "",
                 (PillPanelMode::Polishing, true) => "Reformulation…",
                 (PillPanelMode::Polishing, false) => "Reformulating…",
+                (PillPanelMode::Loading, true) => {
+                    "Chargement du modèle, vous pouvez commencer à parler"
+                }
+                (PillPanelMode::Loading, false) => "Loading the model, you can start speaking",
+                (PillPanelMode::Finalizing, true) => "Finalisation…",
+                (PillPanelMode::Finalizing, false) => "Finalizing…",
             })
             .unwrap();
             let a11y = match mode {
                 PillPanelMode::Meeting => {
                     CString::new(if lang == "fr" { "Réunion" } else { "Meeting" }).unwrap()
                 }
-                PillPanelMode::Dictation | PillPanelMode::Polishing => title.clone(),
+                PillPanelMode::Dictation
+                | PillPanelMode::Polishing
+                | PillPanelMode::Loading
+                | PillPanelMode::Finalizing => title.clone(),
             };
             let stop = CString::new(if lang == "en" {
                 "Stop recording"
@@ -558,12 +571,16 @@ fn main() {
             })
             .unwrap();
             let live = CString::new(match mode {
-                PillPanelMode::Dictation if !surface.ends_with("-compact") => {
+                PillPanelMode::Dictation | PillPanelMode::Finalizing
+                    if !surface.ends_with("-compact") =>
+                {
                     format!("{text} {text} {text} Dernière ligne récente & conservée.")
                 }
-                PillPanelMode::Dictation | PillPanelMode::Meeting | PillPanelMode::Polishing => {
-                    String::new()
-                }
+                PillPanelMode::Dictation
+                | PillPanelMode::Meeting
+                | PillPanelMode::Polishing
+                | PillPanelMode::Loading
+                | PillPanelMode::Finalizing => String::new(),
             })
             .unwrap();
             unsafe {

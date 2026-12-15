@@ -498,7 +498,53 @@ fn start_pipeline_blocking(
     // chunks when they arrive.
     let pending = engine_actor.begin_session(session_id, config, on_segment)?;
     let capture_started_at = chrono::Utc::now();
-    let started = capture_start.start_capture(
+    let started = start_session_capture(
+        capture_start,
+        audio_cmd_sender,
+        session_id,
+        &info,
+        CaptureLegs {
+            capture_system_audio: actual_capture_system_audio,
+            diarize,
+            record_path,
+            meeting_audio_diagnostic: aec_diagnostic,
+            meeting_lease: recording_target
+                .as_ref()
+                .and_then(|t| t.write_lease.clone()),
+        },
+    );
+
+    let ready = started.and_then(|()| engine_actor_ready(pending, &info));
+    finish_capture_start(
+        ready,
+        audio_cmd_sender,
+        session_id,
+        diagnostic_start_confirmation,
+    )?;
+    Ok(capture_started_at)
+}
+
+/// What a session captures besides the microphone. A dictation has none of it.
+#[derive(Default)]
+struct CaptureLegs {
+    capture_system_audio: bool,
+    diarize: bool,
+    record_path: Option<std::path::PathBuf>,
+    meeting_audio_diagnostic: bool,
+    meeting_lease: Option<crate::meeting_access::MeetingLease>,
+}
+
+/// Ask the audio thread to capture `session_id` for an engine with the
+/// requirements `info`, through the start gate so a stop that already
+/// landed ends capture right after it began.
+fn start_session_capture(
+    capture_start: &CaptureStartGate,
+    audio_cmd_sender: &Sender<AudioCommand>,
+    session_id: u64,
+    info: &crate::pipeline::EngineInfo,
+    legs: CaptureLegs,
+) -> Result<(), String> {
+    capture_start.start_capture(
         session_id,
         || {
             audio_cmd_sender
@@ -506,15 +552,14 @@ fn start_pipeline_blocking(
                     session_id,
                     target_sample_rate: info.audio.sample_rate_hz,
                     mic_gain: info.mic_gain,
-                    capture_system_audio: actual_capture_system_audio,
-                    diarize,
-                    record_path,
-                    meeting_audio_diagnostic: aec_diagnostic,
-                    meeting_lease: recording_target
-                        .as_ref()
-                        .and_then(|t| t.write_lease.clone()),
+                    capture_system_audio: legs.capture_system_audio,
+                    diarize: legs.diarize,
+                    record_path: legs.record_path,
+                    meeting_audio_diagnostic: legs.meeting_audio_diagnostic,
+                    meeting_lease: legs.meeting_lease,
                     // No pre-spawned tap: start_meeting opens the mic first,
-                    // then the tap (see the disposable probe above).
+                    // then the tap (see the disposable probe in
+                    // `start_pipeline_blocking`).
                     #[cfg(target_os = "macos")]
                     tap: None,
                     #[cfg(target_os = "macos")]
@@ -527,16 +572,52 @@ fn start_pipeline_blocking(
         || {
             let _ = audio_cmd_sender.send(AudioCommand::Stop);
         },
-    );
+    )
+}
 
-    let ready = started.and_then(|()| engine_actor_ready(pending, &info));
-    finish_capture_start(
-        ready,
+/// Blocking core of starting a dictation whose model was unloaded (SOU-326).
+///
+/// The same buffering as a start on a loaded engine (SOU-260), begun
+/// earlier: capture starts first, at the rate `expected` the model had when
+/// it was last loaded, then `load` runs, then the session is handed to the
+/// actor. Nothing reads the capture-to-engine queue while the actor loads,
+/// so what is said meanwhile waits there in order, and the session claims
+/// it as its backlog once it starts.
+#[allow(clippy::too_many_arguments)]
+fn start_dictation_loading_blocking(
+    engine_actor: &EngineActorHandle,
+    audio_cmd_sender: &Sender<AudioCommand>,
+    db: &Database,
+    capture_start: &CaptureStartGate,
+    vad_model_path: Option<std::path::PathBuf>,
+    session_id: u64,
+    expected: &crate::pipeline::EngineInfo,
+    load: impl FnOnce() -> Result<(), String>,
+    on_segment: SegmentCallback,
+) -> Result<(), String> {
+    crate::audio::capture::begin_system_audio_session(session_id);
+    let started = start_session_capture(
+        capture_start,
         audio_cmd_sender,
         session_id,
-        diagnostic_start_confirmation,
-    )?;
-    Ok(capture_started_at)
+        expected,
+        CaptureLegs::default(),
+    );
+    let ready = started.and_then(|()| load()).and_then(|()| {
+        let settings = crate::settings::AppSettings::load(db)?;
+        let config = SessionConfig {
+            pipeline_config: settings.pipeline_config(vad_model_path),
+            dictionary_entries: db.list_dictionary_entries()?,
+            session_terms: Vec::new(),
+            session_corrections: vec![],
+            diarize: false,
+            dictation: true,
+            idle_config: None,
+        };
+        let pending = engine_actor.begin_session(session_id, config, on_segment)?;
+        engine_actor_ready(pending, expected)
+    });
+    finish_capture_start(ready, audio_cmd_sender, session_id, false)
 }
 
 /// Capture may already have stopped while the engine was starting. Its raw
@@ -629,12 +710,10 @@ fn stop_pipeline_blocking(
 }
 
 /// Running accumulation for the pill's live-text preview: the cumulative
-/// final-segment text (mirrors the frontend's own transcript join logic) and
-/// when it was last emitted, for throttling.
+/// final-segment text (mirrors the frontend's own transcript join logic).
 #[derive(Default)]
 struct DictationLiveTextState {
     accumulated: String,
-    last_emit: Option<std::time::Instant>,
 }
 
 /// Confirmed text plus the current pending word, for the pill preview only.
@@ -682,19 +761,10 @@ fn build_dictation_on_segment(
             state.accumulated.push(' ');
         }
         state.accumulated.push_str(&text);
-
-        let now = std::time::Instant::now();
-        if crate::pill::should_emit_live_text(
-            state.last_emit,
-            now,
-            crate::pill::LIVE_TEXT_MIN_INTERVAL,
-        ) {
-            state.last_emit = Some(now);
-            let tail =
-                crate::pill::live_text_tail(&state.accumulated, crate::pill::LIVE_TEXT_MAX_CHARS);
-            drop(state);
-            crate::pill::push_live_text(&tail);
-        }
+        let tail =
+            crate::pill::live_text_tail(&state.accumulated, crate::pill::LIVE_TEXT_MAX_CHARS);
+        drop(state);
+        crate::pill::offer_live_text(tail);
     })
 }
 
@@ -725,6 +795,7 @@ pub async fn start_transcription(
     let session_id = next_audio_session_id(&state)?;
     state.compression.recording_started();
     state.capture_start.begin(session_id);
+    crate::pill::reset_live_text();
 
     let on_segment: SegmentCallback = build_dictation_on_segment(channel);
 
@@ -752,20 +823,114 @@ pub async fn start_transcription(
         return Err(error);
     }
 
+    dictation_session_started(&state, session_id, cancel_on_escape)?;
+    play_dictation_start_feedback(&state);
+
+    info!("Streaming transcription active");
+    Ok(())
+}
+
+/// The engine answered for `session_id`: the machine records, and a stop
+/// goes the normal way from here.
+fn dictation_session_started(
+    state: &AppState,
+    session_id: u64,
+    cancel_on_escape: bool,
+) -> Result<(), String> {
     state.apply_transition(StateAction::StartDictation { session_id })?;
     state.capture_start.settle(session_id);
     crate::dictation_cancel::set_wanted(cancel_on_escape);
     if let Ok(machine) = state.current_machine_state() {
-        crate::dictation_cancel::sync(&state, &machine);
+        crate::dictation_cancel::sync(state, &machine);
     }
+    Ok(())
+}
 
+fn play_dictation_start_feedback(state: &AppState) {
     if let Ok(settings) = AppSettings::load(&state.db) {
         crate::audio::feedback::play_dictation_feedback(
             &settings,
             crate::audio::feedback::DictationFeedbackKind::Start,
         );
     }
+}
 
+/// Whether a dictation started now would be captured while `selection`
+/// loads (SOU-326): only a model this process already loaded once has known
+/// capture requirements. Otherwise the start loads first and captures after.
+pub fn dictation_captures_while_loading(
+    state: &AppState,
+    selection: &crate::engine::TranscriptionProfileSelection,
+) -> bool {
+    crate::engine::resolve_transcription_selection(selection).is_ok_and(|profile| {
+        state
+            .engine_actor
+            .remembered_engine_info(&profile)
+            .is_some()
+    })
+}
+
+/// Start a dictation whose model is not loaded (SOU-326), typically after
+/// the idle timeout unloaded it. Capture starts at once and the model loads
+/// meanwhile: what is said during the load is transcribed once the engine
+/// is ready, and a stop during the load ends capture there and then
+/// (`halt_starting_capture`), to be replayed by the caller once this
+/// returns. When the model's capture requirements are not known yet
+/// (see [`dictation_captures_while_loading`]), the model loads first.
+pub async fn start_transcription_loading_model(
+    state: Arc<AppState>,
+    selection: crate::engine::TranscriptionProfileSelection,
+    channel: ProgressChannel<crate::engine::TranscriptionSegment>,
+    cancel_on_escape: bool,
+) -> Result<(), String> {
+    let profile = crate::engine::resolve_transcription_selection(&selection)?;
+    let Some(expected) = state.engine_actor.remembered_engine_info(&profile) else {
+        let load_state = Arc::clone(&state);
+        crate::async_runtime::spawn_blocking(move || {
+            crate::commands::load_model(load_state, selection)
+        })
+        .await
+        .map_err(|e| format!("Join load task: {e}"))??;
+        return start_transcription(state, channel, cancel_on_escape).await;
+    };
+    info!("Starting streaming transcription while the model loads");
+
+    if state.current_machine_state()?.is_recording() {
+        return Err("Already recording".into());
+    }
+    let session_id = next_audio_session_id(&state)?;
+    state.compression.recording_started();
+    state.capture_start.begin(session_id);
+    crate::pill::reset_live_text();
+    // The cue means "listening": it plays when capture starts, not once the
+    // model has loaded and the user is mid-sentence.
+    play_dictation_start_feedback(&state);
+
+    let on_segment: SegmentCallback = build_dictation_on_segment(channel);
+    let pipeline_state = Arc::clone(&state);
+    let started = crate::async_runtime::spawn_blocking(move || {
+        let load_state = Arc::clone(&pipeline_state);
+        start_dictation_loading_blocking(
+            &pipeline_state.engine_actor,
+            &pipeline_state.audio_cmd_sender,
+            &pipeline_state.db,
+            &pipeline_state.capture_start,
+            pipeline_state.vad_model_path.clone(),
+            session_id,
+            &expected,
+            move || crate::commands::load_model(load_state, selection),
+            on_segment,
+        )
+    })
+    .await
+    .map_err(|e| format!("Join start task: {e}"))
+    .and_then(|res| res);
+    if let Err(error) = started {
+        state.capture_start.abandon(session_id);
+        return Err(error);
+    }
+
+    dictation_session_started(&state, session_id, cancel_on_escape)?;
     info!("Streaming transcription active");
     Ok(())
 }
@@ -819,12 +984,10 @@ pub async fn stop_transcription(state: Arc<AppState>) -> Result<(), String> {
     // Transition to Ready even if pipeline stop failed
     state.apply_transition(StateAction::StopComplete)?;
 
-    // Clear the pill's live-text preview now that the session is over — the
-    // dictation on_segment closure (and its accumulated text) is dropped
-    // with the session, so nothing else will do this.
-    if is_dictation {
-        crate::pill::push_live_text("");
-    }
+    // The last words of the final pass may have been held back by the
+    // live-text throttle: show them now if the pill is still up for the
+    // paste (SOU-326).
+    crate::pill::flush_live_text();
 
     if is_dictation && let Ok(settings) = AppSettings::load(&state.db) {
         crate::audio::feedback::play_dictation_feedback(
@@ -2060,5 +2223,266 @@ mod tests {
         });
         assert_eq!(result, Err("engine start failed".into()));
         assert!(cmd_rx.is_empty());
+    }
+
+    // ---- SOU-326: a dictation started while its model is unloaded ----
+
+    const LOAD: std::time::Duration = std::time::Duration::from_millis(400);
+    /// 20 ms of audio at the mock engine's 24 kHz: not a divisor of its
+    /// frame, so frames straddle chunks.
+    const TICK: usize = 480;
+
+    /// An actor whose model was loaded once, then unloaded by the idle
+    /// timeout. Loading it again takes [`LOAD`]; the returned log is what
+    /// that reloaded engine is fed.
+    fn actor_with_unloaded_model() -> (
+        crate::pipeline::EngineActorHandle,
+        crossbeam_channel::Sender<crate::audio::AudioMessage>,
+        Arc<Mutex<Vec<f32>>>,
+    ) {
+        use crate::engine::mock::MockEngine;
+        let reloaded = MockEngine::new();
+        let fed = reloaded.fed_audio_handle();
+        let engines = Mutex::new(std::collections::VecDeque::from([
+            (std::time::Duration::ZERO, MockEngine::new()),
+            (LOAD, reloaded),
+        ]));
+        let (audio_tx, audio_rx) = crossbeam_channel::unbounded();
+        let actor = crate::pipeline::EngineActorHandle::spawn(
+            audio_rx,
+            Arc::new(std::sync::atomic::AtomicU64::new(0)),
+            Arc::new(Mutex::new(None)),
+            Box::new(move |_| {
+                let (delay, engine) = engines
+                    .lock()
+                    .unwrap()
+                    .pop_front()
+                    .ok_or_else(|| "no engine left".to_string())?;
+                std::thread::sleep(delay);
+                Ok(Box::new(engine) as Box<dyn crate::engine::TranscriptionEngine>)
+            }),
+        )
+        .unwrap();
+        load_mock_model(&actor).unwrap();
+        actor.unload_model().unwrap();
+        (actor, audio_tx, fed)
+    }
+
+    fn load_mock_model(actor: &crate::pipeline::EngineActorHandle) -> Result<(), String> {
+        actor
+            .load_model(
+                default_transcription_profile(),
+                std::path::PathBuf::from("/tmp"),
+            )
+            .map(|_| ())
+    }
+
+    /// Chunk `index` of session 7: its samples are their own position in
+    /// the recording, counted from 1 so padding cannot pass for audio.
+    fn spoken_chunk(index: usize) -> crate::audio::AudioMessage {
+        crate::audio::AudioMessage::Chunk(crate::audio::AudioChunk {
+            queue_permit: None,
+            session_id: 7,
+            samples: (index * TICK..(index + 1) * TICK)
+                .map(|sample| (sample + 1) as f32)
+                .collect(),
+            captured_at: std::time::Instant::now(),
+            speaker: None,
+        })
+    }
+
+    fn spoken(chunks: usize) -> Vec<f32> {
+        (0..chunks * TICK)
+            .map(|sample| (sample + 1) as f32)
+            .collect()
+    }
+
+    #[test]
+    fn a_dictation_on_an_unloaded_model_is_captured_from_the_shortcut() {
+        use crate::audio::start_gate::CaptureStartGate;
+        use crate::state::AudioCommand;
+        use std::time::{Duration, Instant};
+
+        let _guard = crate::audio::capture::status_test_support::LOCK
+            .lock()
+            .unwrap();
+        let (db, _dir) = test_db();
+        let (actor, audio_tx, fed) = actor_with_unloaded_model();
+        let expected = actor
+            .remembered_engine_info(&default_transcription_profile())
+            .expect("requirements of the model the idle timeout unloaded");
+        assert!(actor.loaded_engine_info().is_none());
+
+        let (cmd_tx, cmd_rx) = crossbeam_channel::unbounded::<AudioCommand>();
+        let gate = CaptureStartGate::new();
+        gate.begin(7);
+        let pressed = Instant::now();
+        let result = std::thread::scope(|scope| {
+            let start = scope.spawn(|| {
+                super::start_dictation_loading_blocking(
+                    &actor,
+                    &cmd_tx,
+                    &db,
+                    &gate,
+                    None,
+                    7,
+                    &expected,
+                    || load_mock_model(&actor),
+                    Box::new(|_| {}),
+                )
+            });
+            let first = cmd_rx
+                .recv_timeout(LOAD)
+                .expect("capture is started before the model has loaded");
+            assert!(matches!(
+                first,
+                AudioCommand::Start {
+                    session_id: 7,
+                    target_sample_rate: crate::constants::SAMPLE_RATE,
+                    capture_system_audio: false,
+                    diarize: false,
+                    record_path: None,
+                    ..
+                }
+            ));
+            assert!(pressed.elapsed() < LOAD);
+            // Said while the model loads: nothing reads the queue yet.
+            for index in 0..25 {
+                audio_tx.send(spoken_chunk(index)).unwrap();
+            }
+            assert!(!start.is_finished(), "the model is still loading");
+            start.join().unwrap()
+        });
+        assert!(result.is_ok(), "{result:?}");
+        assert!(pressed.elapsed() >= LOAD);
+        assert!(actor.loaded_engine_info().is_some());
+
+        // Live audio once the engine caught up, then the stop.
+        for index in 25..50 {
+            audio_tx.send(spoken_chunk(index)).unwrap();
+        }
+        audio_tx
+            .send(crate::audio::AudioMessage::EndOfStream { session_id: 7 })
+            .unwrap();
+        actor.stop_session(Duration::from_secs(5)).unwrap();
+        assert_eq!(
+            *fed.lock().unwrap(),
+            spoken(50),
+            "every sample exactly once, in the order it was said"
+        );
+    }
+
+    /// SOU-045: push-to-talk released before the model has loaded. Capture
+    /// ends at the release, and what was said until then is transcribed in
+    /// full once the engine is there.
+    #[test]
+    fn a_stop_while_the_model_loads_still_transcribes_everything_that_was_said() {
+        use crate::audio::start_gate::CaptureStartGate;
+        use crate::state::AudioCommand;
+        use std::time::Duration;
+
+        let _guard = crate::audio::capture::status_test_support::LOCK
+            .lock()
+            .unwrap();
+        let (db, _dir) = test_db();
+        let (actor, audio_tx, fed) = actor_with_unloaded_model();
+        let expected = actor
+            .remembered_engine_info(&default_transcription_profile())
+            .unwrap();
+
+        let (cmd_tx, cmd_rx) = crossbeam_channel::unbounded::<AudioCommand>();
+        let gate = CaptureStartGate::new();
+        gate.begin(7);
+        let result = std::thread::scope(|scope| {
+            let start = scope.spawn(|| {
+                super::start_dictation_loading_blocking(
+                    &actor,
+                    &cmd_tx,
+                    &db,
+                    &gate,
+                    None,
+                    7,
+                    &expected,
+                    || load_mock_model(&actor),
+                    Box::new(|_| {}),
+                )
+            });
+            assert!(matches!(
+                cmd_rx.recv_timeout(LOAD).unwrap(),
+                AudioCommand::Start { session_id: 7, .. }
+            ));
+            for index in 0..10 {
+                audio_tx.send(spoken_chunk(index)).unwrap();
+            }
+            // The release: the microphone stops now, not after the load.
+            assert!(gate.halt(|| {
+                cmd_tx.send(AudioCommand::Stop).unwrap();
+            }));
+            assert!(matches!(cmd_rx.recv().unwrap(), AudioCommand::Stop));
+            audio_tx
+                .send(crate::audio::AudioMessage::EndOfStream { session_id: 7 })
+                .unwrap();
+            assert!(!start.is_finished(), "released while the model loads");
+            start.join().unwrap()
+        });
+        assert!(result.is_ok(), "{result:?}");
+        assert!(gate.start_in_flight(), "the caller replays the stop");
+
+        // The replayed stop.
+        actor.stop_session(Duration::from_secs(5)).unwrap();
+        assert_eq!(*fed.lock().unwrap(), spoken(10));
+    }
+
+    #[test]
+    fn a_failed_load_discards_what_was_captured_meanwhile() {
+        use crate::audio::start_gate::CaptureStartGate;
+        use crate::state::AudioCommand;
+
+        let _guard = crate::audio::capture::status_test_support::LOCK
+            .lock()
+            .unwrap();
+        let (db, _dir) = test_db();
+        let (actor, _audio_tx, _fed) = actor_with_unloaded_model();
+        let expected = actor
+            .remembered_engine_info(&default_transcription_profile())
+            .unwrap();
+
+        let (cmd_tx, cmd_rx) = crossbeam_channel::unbounded::<AudioCommand>();
+        let gate = CaptureStartGate::new();
+        gate.begin(7);
+        let result = std::thread::scope(|scope| {
+            let start = scope.spawn(|| {
+                super::start_dictation_loading_blocking(
+                    &actor,
+                    &cmd_tx,
+                    &db,
+                    &gate,
+                    None,
+                    7,
+                    &expected,
+                    || Err("model load failed".into()),
+                    Box::new(|_| {}),
+                )
+            });
+            assert!(matches!(
+                cmd_rx.recv_timeout(LOAD).unwrap(),
+                AudioCommand::Start { session_id: 7, .. }
+            ));
+            match cmd_rx.recv_timeout(LOAD).unwrap() {
+                AudioCommand::Discard { session_id, done } => {
+                    assert_eq!(session_id, 7);
+                    done.send(()).unwrap();
+                }
+                AudioCommand::Start { .. }
+                | AudioCommand::ConfirmStart { .. }
+                | AudioCommand::Stop
+                | AudioCommand::SetClamshellDevice(_)
+                | AudioCommand::SetInputPolicy { .. }
+                | AudioCommand::RefreshInputRoute => panic!("expected the capture to be discarded"),
+            }
+            start.join().unwrap()
+        });
+        assert_eq!(result, Err("model load failed".into()));
+        assert!(actor.loaded_engine_info().is_none());
     }
 }

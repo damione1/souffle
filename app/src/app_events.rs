@@ -217,14 +217,21 @@ pub struct InputRouteNotice {
     pub transport: Option<crate::audio::TransportType>,
 }
 
-/// Reasons the floating pill must stay visible even though the state machine
-/// already left a recording state. Only "polishing" today: dictation's
-/// optional LLM reformulation pass runs for a few seconds after the
-/// transcript is finalized, and the user should see that it's still working
-/// before the paste lands.
+/// Why a dictation holds the floating pill on screen while the state
+/// machine is not recording (SOU-326): before its session exists, and from
+/// the user's stop to the paste.
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum PillHoldKind {
+    /// The engine is loaded and the session is starting.
+    Starting,
+    /// The model is loading and capture already runs: the user can speak.
+    LoadingModelListening,
+    /// The model is loading; capture only starts once it has.
+    LoadingModel,
+    /// The user stopped: the last words are transcribed, then pasted.
+    Finalizing,
+    /// The optional LLM reformulation runs before the paste.
     Polishing,
 }
 

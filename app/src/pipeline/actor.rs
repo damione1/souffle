@@ -131,6 +131,8 @@ pub struct EngineActorHandle {
     /// actor. The requirements are a property of the loaded engine, not of
     /// the session mode, so they cannot change between load and start.
     engine_info: Arc<Mutex<Option<EngineInfo>>>,
+    /// See [`EngineActorHandle::remembered_engine_info`].
+    remembered_info: Arc<Mutex<Option<(TranscriptionProfile, EngineInfo)>>>,
     /// See [`EngineActorHandle::delete_engine_input_capture_after_sessions`].
     engine_input_capture: Arc<OnceLock<PathBuf>>,
 }
@@ -205,6 +207,8 @@ impl EngineActorHandle {
         let (cmd_tx, cmd_rx) = crossbeam_channel::unbounded::<EngineCommand>();
         let engine_info = Arc::new(Mutex::new(None));
         let actor_engine_info = Arc::clone(&engine_info);
+        let remembered_info = Arc::new(Mutex::new(None));
+        let actor_remembered_info = Arc::clone(&remembered_info);
         let engine_input_capture = Arc::new(OnceLock::new());
         let actor_engine_input_capture = Arc::clone(&engine_input_capture);
 
@@ -226,6 +230,7 @@ impl EngineActorHandle {
                     idle_since: None,
                     state_fresh_for: None,
                     engine_info: actor_engine_info,
+                    remembered_info: actor_remembered_info,
                     vad_engine: None,
                     engine_input_capture: actor_engine_input_capture,
                 }
@@ -237,6 +242,7 @@ impl EngineActorHandle {
             cmd_tx,
             handle: Mutex::new(Some(handle)),
             engine_info,
+            remembered_info,
             engine_input_capture,
         })
     }
@@ -253,6 +259,19 @@ impl EngineActorHandle {
     /// resetting the engine for a session (SOU-260).
     pub fn loaded_engine_info(&self) -> Option<EngineInfo> {
         self.engine_info.lock().ok().and_then(|info| info.clone())
+    }
+
+    /// Requirements `profile` had the last time it was loaded in this
+    /// process, kept after it is unloaded. SOU-326: a dictation that finds
+    /// its model unloaded starts capture at this rate while the model loads
+    /// again. `None` when another profile, or none, was loaded last: the
+    /// requirements of an engine are only known once it has loaded.
+    pub fn remembered_engine_info(&self, profile: &TranscriptionProfile) -> Option<EngineInfo> {
+        let remembered = self.remembered_info.lock().ok()?;
+        remembered
+            .as_ref()
+            .filter(|(loaded, _)| loaded == profile)
+            .map(|(_, info)| info.clone())
     }
 
     fn request<T>(
@@ -443,6 +462,8 @@ struct EngineActor {
     state_fresh_for: Option<bool>,
     /// Shared with [`EngineActorHandle::loaded_engine_info`].
     engine_info: Arc<Mutex<Option<EngineInfo>>>,
+    /// Shared with [`EngineActorHandle::remembered_engine_info`].
+    remembered_info: Arc<Mutex<Option<(TranscriptionProfile, EngineInfo)>>>,
     /// Silero VAD session kept across dictations, keyed by the model path
     /// and source sample rate it was built for (SOU-286). Rebuilding it cost
     /// 190-290 ms per dictation; it is released with the model so an
@@ -780,6 +801,9 @@ impl EngineActor {
         };
         self.engine = Some(engine);
         self.publish_engine_info(Some(info.clone()));
+        if let Ok(mut remembered) = self.remembered_info.lock() {
+            *remembered = Some((profile.clone(), info.clone()));
+        }
         // No session is active right after a load: start the idle clock.
         self.idle_since = Some(Instant::now());
         // build_loaded_model always constructs single-stream (batch size 1)
@@ -2946,6 +2970,7 @@ mod tests {
             cmd_tx,
             handle: Mutex::new(Some(worker)),
             engine_info: Arc::new(Mutex::new(None)),
+            remembered_info: Arc::new(Mutex::new(None)),
             engine_input_capture: Arc::new(std::sync::OnceLock::new()),
         });
         let first_actor = Arc::clone(&actor);
@@ -5246,5 +5271,99 @@ mod tests {
         assert_eq!(info.audio.sample_rate_hz, crate::constants::SAMPLE_RATE);
         actor.unload_model().expect("unload");
         assert!(actor.loaded_engine_info().is_none());
+    }
+
+    // ---- SOU-326: capture from the shortcut, buffered through the model load ----
+
+    #[test]
+    fn the_requirements_of_an_unloaded_model_are_remembered_for_its_profile() {
+        let (actor, _audio_tx) = spawn_with_mock(MockEngine::new());
+        let profile = default_transcription_profile();
+        actor.unload_model().expect("unload");
+
+        let remembered = actor
+            .remembered_engine_info(&profile)
+            .expect("known from the last load");
+        assert_eq!(
+            remembered.audio.sample_rate_hz,
+            crate::constants::SAMPLE_RATE
+        );
+        let other = crate::engine::TranscriptionProfile {
+            model_id: "another-model".into(),
+            ..profile
+        };
+        assert!(
+            actor.remembered_engine_info(&other).is_none(),
+            "another model may want another capture rate"
+        );
+    }
+
+    #[test]
+    fn audio_captured_while_the_model_loads_reaches_the_engine_sample_exact() {
+        const LOAD: Duration = Duration::from_millis(300);
+        let reloaded = MockEngine::new();
+        let fed = reloaded.fed_audio_handle();
+        let engines = Mutex::new(std::collections::VecDeque::from([
+            (Duration::ZERO, MockEngine::new()),
+            (LOAD, reloaded),
+        ]));
+        let (audio_tx, audio_rx) = unbounded();
+        let actor = Arc::new(
+            EngineActorHandle::spawn(
+                audio_rx,
+                Arc::new(std::sync::atomic::AtomicU64::new(0)),
+                Arc::new(Mutex::new(None)),
+                Box::new(move |_profile| {
+                    let (delay, engine) = engines
+                        .lock()
+                        .unwrap()
+                        .pop_front()
+                        .ok_or_else(|| "no engine left".to_string())?;
+                    std::thread::sleep(delay);
+                    Ok(Box::new(engine) as Box<dyn crate::engine::TranscriptionEngine>)
+                }),
+            )
+            .expect("spawn actor"),
+        );
+        let profile = default_transcription_profile();
+        actor
+            .load_model(profile.clone(), PathBuf::from("/tmp"))
+            .expect("first load");
+        // The idle timeout unloaded it; a previous session left audio behind.
+        actor.unload_model().expect("unload");
+        audio_tx.send(numbered_chunk(1, 0, TICK, None)).unwrap();
+        audio_tx.send(end_of_stream(1)).unwrap();
+
+        // The shortcut: capture runs from here, the model only starts loading.
+        let loading = {
+            let actor = Arc::clone(&actor);
+            std::thread::spawn(move || actor.load_model(profile, PathBuf::from("/tmp")))
+        };
+        let buffered = 25;
+        for n in 0..buffered {
+            audio_tx
+                .send(numbered_chunk(2, n * TICK, TICK, None))
+                .unwrap();
+        }
+        assert!(!loading.is_finished(), "said while the model was loading");
+        loading.join().unwrap().expect("reload");
+        let (_collected, cb) = collecting_callback();
+        actor
+            .start_session(2, session_config(), cb)
+            .expect("session");
+        let total = 50;
+        for n in buffered..total {
+            audio_tx
+                .send(numbered_chunk(2, n * TICK, TICK, None))
+                .unwrap();
+        }
+        audio_tx.send(end_of_stream(2)).unwrap();
+        actor.stop_session(Duration::from_secs(5)).expect("stop");
+
+        assert_eq!(
+            *fed.lock().unwrap(),
+            numbered(total * TICK),
+            "every sample exactly once, in capture order, across the load"
+        );
     }
 }

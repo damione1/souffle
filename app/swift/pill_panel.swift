@@ -36,6 +36,22 @@ private let kAccent = NSColor(red: 233 / 255, green: 174 / 255, blue: 85 / 255, 
     case dictation = 0
     case meeting = 1
     case polishing = 2
+    case loading = 3
+    case finalizing = 4
+
+    /// The live tail stays readable after the stop, until the paste.
+    var showsLiveText: Bool {
+        self == .dictation || self == .finalizing || self == .polishing
+    }
+
+    /// A spinner stands for work the user waits on.
+    var showsSpinner: Bool {
+        self == .polishing || self == .loading || self == .finalizing
+    }
+
+    var showsWaveform: Bool {
+        self == .dictation || self == .meeting
+    }
 }
 
 /// Cached "Reduce motion" preference (SOU-280). The waveform used to ask
@@ -429,14 +445,14 @@ private final class PillContentView: NSView {
     /// live-text push re-armed everything, which happened to pick the new
     /// preference up within a word; now nothing else would.
     private func startAnimationsForCurrentMode() {
-        waveform.setActive(currentMode == .dictation || currentMode == .meeting)
+        waveform.setActive(currentMode.showsWaveform)
         if reduceMotionEnabled() {
             recordingDot.layer?.removeAnimation(forKey: "pulse")
             recordingDot.layer?.opacity = 1
         } else if !recordingDot.isHidden, recordingDot.layer?.animation(forKey: "pulse") == nil {
             animateDot()
         }
-        if currentMode == .polishing && !reduceMotionEnabled() {
+        if currentMode.showsSpinner && !reduceMotionEnabled() {
             spinner.startAnimation(nil)
         } else {
             spinner.stopAnimation(nil)
@@ -470,7 +486,7 @@ private final class PillContentView: NSView {
         let compact = (mode == .meeting && !expanded)
         applyCompact(compact)
 
-        recordingDot.isHidden = (mode == .polishing)
+        recordingDot.isHidden = mode.showsSpinner
         // Leave a running pulse alone: restarting it resets its phase.
         if !recordingDot.isHidden, panelVisible,
            recordingDot.layer?.animation(forKey: "pulse") == nil {
@@ -479,12 +495,12 @@ private final class PillContentView: NSView {
 
         modeLabel.stringValue = title
 
-        let showWave = (mode == .dictation || mode == .meeting)
+        let showWave = mode.showsWaveform
         waveform.setBarCount(mode == .meeting ? kMeetingWaveformBars : kDictationWaveformBars)
         waveform.isHidden = !showWave
         waveform.setActive(showWave && panelVisible)
-        spinner.isHidden = (mode != .polishing)
-        if mode == .polishing && panelVisible {
+        spinner.isHidden = !mode.showsSpinner
+        if mode.showsSpinner && panelVisible {
             if reduceMotionEnabled() {
                 spinner.stopAnimation(nil)
             } else {
@@ -494,8 +510,8 @@ private final class PillContentView: NSView {
             spinner.stopAnimation(nil)
         }
 
-        liveLabel.isHidden = !expanded || mode != .dictation
-        stopButton.isHidden = (mode == .polishing)
+        liveLabel.isHidden = !expanded || !mode.showsLiveText
+        stopButton.isHidden = mode.showsSpinner
         stopButton.setAccessibilityLabel(stopLabel)
 
         setAccessibilityElement(true)
@@ -509,7 +525,7 @@ private final class PillContentView: NSView {
     /// waveform, the pulse and the spinner untouched (SOU-280).
     private func applyExpanded(_ expanded: Bool) {
         isExpanded = expanded
-        liveLabel.isHidden = !expanded || currentMode != .dictation
+        liveLabel.isHidden = !expanded || !currentMode.showsLiveText
         applyCompact(currentMode == .meeting && !expanded)
         needsLayout = true
     }
@@ -626,6 +642,26 @@ private final class PillContentView: NSView {
                 width: waveW,
                 height: waveH
             )
+        } else if currentMode == .loading {
+            // One sentence across the pill: the spinner takes the place of
+            // the recording dot, and nothing else shares the row.
+            let spinnerSize: CGFloat = 16
+            spinner.frame = CGRect(
+                x: hPad,
+                y: headerY + (rowH - spinnerSize) / 2,
+                width: spinnerSize,
+                height: spinnerSize
+            )
+            let labelX = hPad + spinnerSize + 8
+            let labelH: CGFloat = 16
+            modeLabel.frame = CGRect(
+                x: labelX,
+                y: headerY + (rowH - labelH) / 2,
+                width: max(0, w - labelX - hPad),
+                height: labelH
+            )
+            waveform.frame = .zero
+            liveLabel.frame = .zero
         } else {
             let labelX = hPad + dotSize + 8
             let labelW: CGFloat = 96
@@ -833,7 +869,11 @@ private final class PillPanel {
             sessionMaxHeight = kMeetingHeight
             return CGSize(width: kMeetingWidth, height: kMeetingHeight)
         }
-        if expanded, mode == .dictation {
+        if mode == .loading {
+            sessionMaxHeight = kCompactHeight
+            return CGSize(width: kExpandedWidth, height: kCompactHeight)
+        }
+        if expanded, mode.showsLiveText {
             let liveW = liveTextColumnWidth()
             let liveH = contentView?.liveTextHeight(forWidth: liveW) ?? 0
             // Header (64) + separator padding + wrapped tail. Grow only when

@@ -45,6 +45,7 @@ mod wake_resume_ui;
 
 use settings_values::SettingsCache;
 use slint::Model;
+use souffle_lib::app_events::PillHoldKind;
 use souffle_lib::audio::AudioInputDevice;
 use souffle_lib::calendar::CalendarEvent;
 use souffle_lib::commands::SettingsSaveOutcome;
@@ -1710,6 +1711,22 @@ fn open_meeting_detail(
 /// triggering a real (multi-GB, network-bound) download from here - that
 /// flow belongs to SOU-190 (onboarding/dialogs), not this ticket.
 async fn ensure_model_ready(handle: &AppHandle) -> Result<(), String> {
+    let Some(selection) = model_load_required(handle).await? else {
+        return Ok(());
+    };
+    let worker_handle = handle.clone();
+    souffle_lib::async_runtime::spawn_blocking(move || {
+        souffle_lib::commands::load_model(worker_handle, selection)
+    })
+    .await
+    .map_err(|error| format!("Join ensure_model_ready task: {error}"))?
+}
+
+/// The model a recording must load before it can start, `None` when the
+/// selected one is ready. Any other state refuses the recording.
+async fn model_load_required(
+    handle: &AppHandle,
+) -> Result<Option<souffle_lib::engine::TranscriptionProfileSelection>, String> {
     let worker_handle = handle.clone();
     souffle_lib::async_runtime::spawn_blocking(move || {
         if let failure @ souffle_lib::state_machine::AppStateMachine::Error {
@@ -1732,10 +1749,8 @@ async fn ensure_model_ready(handle: &AppHandle) -> Result<(), String> {
         let status =
             souffle_lib::commands::get_model_status(worker_handle.clone(), selection.clone())?;
         match status.phase {
-            TranscriptionRuntimePhase::Ready => Ok(()),
-            TranscriptionRuntimePhase::LoadRequired => {
-                souffle_lib::commands::load_model(worker_handle, selection)
-            }
+            TranscriptionRuntimePhase::Ready => Ok(None),
+            TranscriptionRuntimePhase::LoadRequired => Ok(Some(selection)),
             TranscriptionRuntimePhase::DownloadRequired => {
                 Err("Modèle non téléchargé - ouvrez Réglages pour le télécharger.".into())
             }
@@ -1756,7 +1771,7 @@ async fn ensure_model_ready(handle: &AppHandle) -> Result<(), String> {
         }
     })
     .await
-    .map_err(|error| format!("Join ensure_model_ready task: {error}"))?
+    .map_err(|error| format!("Join model_load_required task: {error}"))?
 }
 
 /// Marshal actor segments onto Slint, retaining the originating session's
@@ -2436,24 +2451,115 @@ where
     rx.await.expect("main-thread task dropped its result")
 }
 
+/// One dictation's hold on the native HUD, from the shortcut to the paste
+/// (SOU-326): the pill shows before the session exists, says what it waits
+/// for, and only hides when this is dropped, whichever way the dictation
+/// ends. Only used from worker tasks (see `commands::pill_hold_begin`).
+struct DictationHud {
+    handle: AppHandle,
+    hold: u64,
+}
+
+impl DictationHud {
+    fn show(handle: &AppHandle, kind: PillHoldKind) -> Option<Self> {
+        match souffle_lib::commands::pill_hold_begin(handle, kind) {
+            Ok(hold) => Some(Self {
+                handle: handle.clone(),
+                hold,
+            }),
+            Err(error) => {
+                eprintln!("Failed to show the dictation HUD: {error}");
+                None
+            }
+        }
+    }
+
+    fn set(&self, kind: PillHoldKind) {
+        if let Err(error) = souffle_lib::commands::pill_hold_update(&self.handle, self.hold, kind) {
+            eprintln!("Failed to update the dictation HUD: {error}");
+        }
+    }
+}
+
+impl Drop for DictationHud {
+    fn drop(&mut self) {
+        if let Err(error) = souffle_lib::commands::pill_hold_end(&self.handle, self.hold) {
+            eprintln!("Failed to release the dictation HUD: {error}");
+        }
+    }
+}
+
+/// The HUD of the dictation in progress, shared by its start, its stop and
+/// its cancel, which run in different tasks.
+type DictationHudSlot = Arc<Mutex<Option<DictationHud>>>;
+
+fn put_dictation_hud(slot: &DictationHudSlot, hud: Option<DictationHud>) {
+    let previous = std::mem::replace(
+        &mut *slot.lock().unwrap_or_else(|poisoned| poisoned.into_inner()),
+        hud,
+    );
+    drop(previous);
+}
+
+fn take_dictation_hud(slot: &DictationHudSlot) -> Option<DictationHud> {
+    slot.lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+        .take()
+}
+
+/// What the HUD says while a dictation starts: nothing special on a loaded
+/// model; on an unloaded one, whether the user can already speak.
+fn dictation_start_hold(loads_model: bool, captures_while_loading: bool) -> PillHoldKind {
+    match (loads_model, captures_while_loading) {
+        (false, _) => PillHoldKind::Starting,
+        (true, true) => PillHoldKind::LoadingModelListening,
+        (true, false) => PillHoldKind::LoadingModel,
+    }
+}
+
 async fn start_dictation(
     handle: AppHandle,
     weak: slint::Weak<MainWindow>,
     live_state: LiveTranscriptState,
+    hud: DictationHudSlot,
 ) -> Result<(), String> {
     edit_learning::cancel_pending();
-    ensure_model_ready(&handle).await?;
+    let load = model_load_required(&handle).await?;
+    let captures_while_loading = load.as_ref().is_some_and(|selection| {
+        souffle_lib::commands::dictation_captures_while_loading(&handle, selection)
+    });
+    put_dictation_hud(
+        &hud,
+        DictationHud::show(
+            &handle,
+            dictation_start_hold(load.is_some(), captures_while_loading),
+        ),
+    );
     // Off the UI thread (SOU-258): the engine start (~250 ms of VAD setup,
-    // more on a cold engine) used to run inside `block_on` on the main
-    // thread. Only the Escape-cancel binding needs the main thread - the
-    // global hot-key registration is AppKit/Carbon work - so it is armed
-    // there right after, as `start_transcription(.., true)` did inline.
-    souffle_lib::commands::start_transcription(
-        Arc::clone(&handle),
-        live_segment_channel(weak, live_state),
-        false,
-    )
-    .await?;
+    // seconds when the model has to load first) used to run inside
+    // `block_on` on the main thread. Only the Escape-cancel binding needs
+    // the main thread - the global hot-key registration is AppKit/Carbon
+    // work - so it is armed there right after, as
+    // `start_transcription(.., true)` did inline.
+    let channel = live_segment_channel(weak, live_state);
+    let started = match load {
+        None => {
+            souffle_lib::commands::start_transcription(Arc::clone(&handle), channel, false).await
+        }
+        Some(selection) => {
+            souffle_lib::commands::start_transcription_loading_model(
+                Arc::clone(&handle),
+                selection,
+                channel,
+                false,
+            )
+            .await
+        }
+    };
+    if let Err(error) = started {
+        put_dictation_hud(&hud, None);
+        return Err(error);
+    }
     run_on_main_thread(move || {
         souffle_lib::dictation_cancel::set_wanted(true);
         if let Ok(machine) = handle.current_machine_state() {
@@ -2584,6 +2690,7 @@ async fn finalize_dictation(
     handle: AppHandle,
     raw_text: String,
     focused_app: Option<String>,
+    hud: Option<&DictationHud>,
 ) -> Result<(), String> {
     let raw_text = raw_text.trim().to_string();
     if raw_text.is_empty() {
@@ -2602,7 +2709,9 @@ async fn finalize_dictation(
     });
     let final_text = match souffle_lib::db::snippets::apply_snippet(&raw_text, &snippets) {
         Some(expanded) => expanded,
-        None => polish_dictation_text(&handle, &settings, &raw_text, focused_app.clone()).await,
+        None => {
+            polish_dictation_text(&handle, &settings, &raw_text, focused_app.clone(), hud).await
+        }
     };
     if final_text != raw_text {
         souffle_lib::commands::update_dictation_entry(
@@ -2646,15 +2755,15 @@ async fn polish_dictation_text(
     settings: &AppSettings,
     raw_text: &str,
     focused_app: Option<String>,
+    hud: Option<&DictationHud>,
 ) -> String {
-    // The Polishing pill only makes sense when a polish actually runs:
+    // The HUD only says "reformulating" when a polish actually runs:
     // polish_dictation returns immediately (skipped) when the setting is
-    // off, which would otherwise flash the pill for nothing.
-    if settings.dictation_polish_enabled {
-        let _ = souffle_lib::commands::pill_hold(
-            Arc::clone(handle),
-            souffle_lib::app_events::PillHoldKind::Polishing,
-        );
+    // off. It keeps saying so until the paste, when it hides.
+    if settings.dictation_polish_enabled
+        && let Some(hud) = hud
+    {
+        hud.set(PillHoldKind::Polishing);
     }
     let polished = match tokio::time::timeout(
         Duration::from_secs(25),
@@ -2676,9 +2785,6 @@ async fn polish_dictation_text(
             String::new()
         }
     };
-    if settings.dictation_polish_enabled {
-        let _ = souffle_lib::commands::pill_release(Arc::clone(handle));
-    }
     if polished.is_empty() {
         raw_text.to_string()
     } else {
@@ -4101,6 +4207,8 @@ fn wire_callbacks(
     let handle = tauri_handle.clone();
     let live_state_dict = live_state.clone();
     let pending_stop_dict = Arc::clone(&pending_stop);
+    let dictation_hud: DictationHudSlot = Arc::new(Mutex::new(None));
+    let dictation_hud_for_start = Arc::clone(&dictation_hud);
     window.on_dictate_requested(move || {
         let Some(window) = weak.upgrade() else {
             return;
@@ -4119,8 +4227,9 @@ fn wire_callbacks(
         let handle = handle.clone();
         let live_state = live_state_dict.clone();
         let pending_stop = Arc::clone(&pending_stop_dict);
+        let hud = Arc::clone(&dictation_hud_for_start);
         souffle_lib::async_runtime::spawn(async move {
-            let result = start_dictation(handle, weak.clone(), live_state).await;
+            let result = start_dictation(handle, weak.clone(), live_state, hud).await;
             if let Err(e) = weak.upgrade_in_event_loop(move |window| {
                 match settle_recording_start(&window, result) {
                     Ok(()) => replay_pending_stop(&window, &pending_stop),
@@ -4192,6 +4301,7 @@ fn wire_callbacks(
     let value_stop = live_state.clone();
     let pending_stop_for_request = Arc::clone(&pending_stop);
     let handle_for_stop_request = tauri_handle.clone();
+    let dictation_hud_for_stop = Arc::clone(&dictation_hud);
     window.on_stop_requested(move || {
         // The session does not exist yet: stopping now would fail and
         // leave the start to complete into a recording nobody asked for.
@@ -4204,6 +4314,18 @@ fn wire_callbacks(
             souffle_lib::commands::halt_starting_capture(&handle_for_stop_request);
             pending_stop_for_request.store(true, Ordering::Release);
             current.set_recording_stop_pending(true);
+            if current.get_recording_mode() == RecordingMode::Dictation {
+                // The HUD stops inviting the user to speak right away, and
+                // stays up while the model finishes loading and what was
+                // said is transcribed (SOU-326).
+                let hud = Arc::clone(&dictation_hud_for_stop);
+                souffle_lib::async_runtime::spawn(async move {
+                    let slot = hud.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+                    if let Some(hud) = slot.as_ref() {
+                        hud.set(PillHoldKind::Finalizing);
+                    }
+                });
+            }
             return;
         }
         if stop_in_flight_for_request.swap(true, Ordering::AcqRel) {
@@ -4220,6 +4342,7 @@ fn wire_callbacks(
         let handle = handle.clone();
         let stop_in_flight = Arc::clone(&stop_in_flight_for_request);
         let live_state_for_closure = value_stop.clone();
+        let dictation_hud = Arc::clone(&dictation_hud_for_stop);
         souffle_lib::async_runtime::spawn(async move {
             let handle_for_refresh = handle.clone();
             if mode == RecordingMode::Meeting {
@@ -4273,6 +4396,13 @@ fn wire_callbacks(
                 // over. The polish that follows can take several seconds, so
                 // the window leaves the recording view now instead of
                 // looking frozen on a recording that already ended.
+                // The HUD is another matter (SOU-326): it stays up, saying
+                // "finalizing" under the last words, until the text is
+                // pasted or the dictation fails, when `hud` is dropped.
+                let hud = take_dictation_hud(&dictation_hud);
+                if let Some(hud) = &hud {
+                    hud.set(PillHoldKind::Finalizing);
+                }
                 let stopped = stop_dictation(handle.clone()).await;
                 let raw_text = match stopped {
                     Ok(()) => read_live_dictation_text(weak.clone()).await,
@@ -4322,7 +4452,9 @@ fn wire_callbacks(
                 if stop_failed {
                     return;
                 }
-                let result = finalize_dictation(handle, raw_text.clone(), focused_app).await;
+                let result =
+                    finalize_dictation(handle, raw_text.clone(), focused_app, hud.as_ref()).await;
+                drop(hud);
                 if finalizing {
                     DICTATIONS_FINALIZING.fetch_sub(1, Ordering::AcqRel);
                 }
@@ -4349,6 +4481,7 @@ fn wire_callbacks(
     let handle = tauri_handle.clone();
     let stop_in_flight_for_cancel = Arc::clone(&stop_in_flight);
     let value_cancel = live_state.clone();
+    let dictation_hud_for_cancel = Arc::clone(&dictation_hud);
     window.on_cancel_dictation_requested(move || {
         if stop_in_flight_for_cancel.swap(true, Ordering::AcqRel) {
             return;
@@ -4365,7 +4498,11 @@ fn wire_callbacks(
         let handle = handle.clone();
         let stop_in_flight = Arc::clone(&stop_in_flight_for_cancel);
         let live_state_for_closure = value_cancel.clone();
+        let dictation_hud = Arc::clone(&dictation_hud_for_cancel);
         souffle_lib::async_runtime::spawn(async move {
+            // A cancelled dictation pastes nothing: the HUD goes with the
+            // recording.
+            drop(take_dictation_hud(&dictation_hud));
             let result = stop_dictation(handle).await;
             if let Err(error) = weak.upgrade_in_event_loop(move |window| {
                 match dictation_transcript_disposition(DictationEndIntent::Cancel, result.is_ok()) {
@@ -8448,6 +8585,24 @@ mod tests {
             );
             assert_eq!(result, Ok(None));
         }
+    }
+
+    #[test]
+    fn the_hud_only_invites_to_speak_when_capture_runs_during_the_load() {
+        use souffle_lib::app_events::PillHoldKind;
+        assert_eq!(
+            super::dictation_start_hold(false, false),
+            PillHoldKind::Starting,
+            "a loaded model shows no loading message"
+        );
+        assert_eq!(
+            super::dictation_start_hold(true, true),
+            PillHoldKind::LoadingModelListening
+        );
+        assert_eq!(
+            super::dictation_start_hold(true, false),
+            PillHoldKind::LoadingModel
+        );
     }
 
     // SOU-258 AC1/AC3: the recording view is up on the click, in its
