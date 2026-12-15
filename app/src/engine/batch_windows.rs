@@ -136,7 +136,7 @@ const MAX_CUT_SAMPLES: usize = SAMPLE_RATE as usize * 7;
 /// 10 ms frames at 16 kHz.
 const FRAME_SAMPLES: usize = SAMPLE_RATE as usize / 100;
 /// RMS below this in a 10 ms frame counts as silence.
-const SILENCE_FRAME_RMS: f32 = 0.01;
+pub(super) const SILENCE_FRAME_RMS: f32 = 0.01;
 /// Need this many consecutive silent frames (200 ms) to accept a gap.
 const MIN_GAP_FRAMES: usize = 20;
 

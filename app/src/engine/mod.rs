@@ -4,6 +4,7 @@ pub mod batch_windows;
 mod hallucination;
 pub mod kyutai;
 pub mod parakeet;
+mod speech_window;
 pub mod whisper;
 
 #[cfg(any(test, feature = "test-support"))]

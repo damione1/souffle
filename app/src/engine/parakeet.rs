@@ -6,6 +6,7 @@ use tracing::{debug, info};
 use super::batch_session::BatchSession;
 use super::batch_windows::{CHUNK_SAMPLES, SAMPLE_RATE as PARAKEET_SAMPLE_RATE};
 use super::hallucination::drop_hallucinations;
+use super::speech_window::energy_span;
 use super::{
     AudioInputRequirements, EngineError, TranscriptionEngine, TranscriptionSegment,
     collapse_whitespace,
@@ -44,7 +45,7 @@ impl ParakeetEngine {
         audio: Vec<f32>,
         offset: f64,
     ) -> Result<Vec<TranscriptionSegment>, EngineError> {
-        if audio.is_empty() || audio.iter().all(|s| *s == 0.0) {
+        if energy_span(&audio).is_none() {
             return Ok(vec![]);
         }
 

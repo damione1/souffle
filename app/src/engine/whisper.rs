@@ -4,8 +4,9 @@ use tracing::{debug, info};
 use whisper_rs::{FullParams, SamplingStrategy, WhisperContext, WhisperContextParameters};
 
 use super::batch_session::BatchSession;
-use super::batch_windows::{CHUNK_SAMPLES, SAMPLE_RATE as WHISPER_SAMPLE_RATE, pcm_rms};
+use super::batch_windows::{CHUNK_SAMPLES, SAMPLE_RATE as WHISPER_SAMPLE_RATE};
 use super::hallucination::drop_hallucinations;
+use super::speech_window::energy_span;
 use super::{
     AudioInputRequirements, EngineError, TranscriptionEngine, TranscriptionSegment,
     collapse_whitespace,
@@ -14,15 +15,12 @@ use super::{
 /// Number of CPU threads for whisper.cpp inference.
 const WHISPER_N_THREADS: i32 = 4;
 
-/// Minimum audio for meaningful inference (1 second).
+/// Minimum audio for meaningful inference (1 second). A trimmed span shorter
+/// than this is padded back with digital silence.
 const MIN_INFERENCE_SAMPLES: usize = WHISPER_SAMPLE_RATE as usize;
 
 /// Segments with no-speech probability above this are discarded.
 const NO_SPEECH_PROB_THRESHOLD: f32 = 0.6;
-
-/// Digital-silence / near-zero RMS. Room tone sits well above this; those
-/// windows are cleaned by [`drop_hallucinations`] instead.
-const SILENCE_RMS_FLOOR: f32 = 5e-4;
 
 /// Strip whisper special tokens: [_BEG_], [_TT_xxx], [_SOT_], [_EOT_], [_LANG_xx], etc.
 fn strip_special_tokens(text: &str) -> String {
@@ -59,16 +57,17 @@ fn strip_special_tokens(text: &str) -> String {
     collapse_whitespace(&result)
 }
 
-/// Drop a window that is digital silence, then every invented credit or
-/// sign-off. Real speech that mentions "thank you" is kept.
-fn drop_silent_or_hallucinated_window(
-    segments: Vec<TranscriptionSegment>,
-    audio: &[f32],
-) -> Vec<TranscriptionSegment> {
-    if pcm_rms(audio) < SILENCE_RMS_FLOOR {
-        return Vec::new();
+/// The part of `window` worth decoding, padded back to the decoder minimum,
+/// and the time of its first sample inside the window. `None` when the
+/// window holds no speech.
+fn speech_audio(window: &[f32]) -> Option<(Vec<f32>, f64)> {
+    let span = energy_span(window)?;
+    let lead_seconds = span.start as f64 / WHISPER_SAMPLE_RATE as f64;
+    let mut audio = window[span].to_vec();
+    if audio.len() < MIN_INFERENCE_SAMPLES {
+        audio.resize(MIN_INFERENCE_SAMPLES, 0.0);
     }
-    drop_hallucinations(segments)
+    Some((audio, lead_seconds))
 }
 
 struct LoadedWhisperModel {
@@ -100,17 +99,17 @@ impl WhisperEngine {
         }
     }
 
-    /// Run inference on a chunk of audio. Returns detected language code
-    /// alongside the transcription segments.
+    /// Run inference on the speech span of one captured window. Returns the
+    /// detected language code alongside the transcription segments, whose
+    /// times stay relative to the start of `window`.
     fn run_inference(
         ctx: &WhisperContext,
-        audio: &[f32],
-        rms_audio: &[f32],
+        window: &[f32],
         language: Option<&str>,
     ) -> Result<(Vec<TranscriptionSegment>, Option<String>), EngineError> {
-        if audio.is_empty() || pcm_rms(rms_audio) < SILENCE_RMS_FLOOR {
+        let Some((audio, lead_seconds)) = speech_audio(window) else {
             return Ok((vec![], None));
-        }
+        };
 
         let mut state = ctx
             .create_state()
@@ -135,7 +134,7 @@ impl WhisperEngine {
         }
 
         state
-            .full(params, audio)
+            .full(params, &audio)
             .map_err(|e| EngineError::InferenceError(format!("Whisper inference: {e}")))?;
 
         // Extract detected language from state (works for both auto-detect and explicit)
@@ -180,8 +179,8 @@ impl WhisperEngine {
 
             segments.push(TranscriptionSegment {
                 text,
-                start_time: seg.start_timestamp() as f64 / 100.0,
-                end_time: seg.end_timestamp() as f64 / 100.0,
+                start_time: lead_seconds + seg.start_timestamp() as f64 / 100.0,
+                end_time: lead_seconds + seg.end_timestamp() as f64 / 100.0,
                 is_final: true,
                 language: detected_lang.clone().or_else(|| language.map(String::from)),
                 confidence: Some(1.0 - no_speech),
@@ -189,9 +188,7 @@ impl WhisperEngine {
             });
         }
 
-        segments = drop_silent_or_hallucinated_window(segments, rms_audio);
-
-        Ok((segments, detected_lang))
+        Ok((drop_hallucinations(segments), detected_lang))
     }
 }
 
@@ -247,8 +244,8 @@ impl TranscriptionEngine for WhisperEngine {
     ) -> Result<Vec<TranscriptionSegment>, EngineError> {
         let loaded = self.model.as_ref().ok_or(EngineError::NotInitialized)?;
         self.session
-            .transcribe(audio, language, |pcm, original, language| {
-                Self::run_inference(&loaded.ctx, pcm, original, language)
+            .transcribe(audio, language, |_, window, language| {
+                Self::run_inference(&loaded.ctx, window, language)
             })
     }
 
@@ -258,16 +255,16 @@ impl TranscriptionEngine for WhisperEngine {
         system: &[f32],
     ) -> Result<Vec<TranscriptionSegment>, EngineError> {
         let loaded = self.model.as_ref().ok_or(EngineError::NotInitialized)?;
-        self.session.dual(mic, system, |pcm, original, language| {
-            Self::run_inference(&loaded.ctx, pcm, original, language)
+        self.session.dual(mic, system, |_, window, language| {
+            Self::run_inference(&loaded.ctx, window, language)
         })
     }
 
     fn flush(&mut self) -> Result<Vec<TranscriptionSegment>, EngineError> {
         let loaded = self.model.as_ref().ok_or(EngineError::NotInitialized)?;
         self.session
-            .flush(MIN_INFERENCE_SAMPLES, |pcm, original, language| {
-                Self::run_inference(&loaded.ctx, pcm, original, language)
+            .flush(MIN_INFERENCE_SAMPLES, |_, window, language| {
+                Self::run_inference(&loaded.ctx, window, language)
             })
     }
 
@@ -436,28 +433,44 @@ mod tests {
     }
 
     #[test]
-    fn silent_buffer_drops_any_segment() {
-        let silent = vec![0.0f32; 16_000];
-        assert!(pcm_rms(&silent) < SILENCE_RMS_FLOOR);
-        let segs = vec![TranscriptionSegment {
-            text: "Hello".into(),
-            start_time: 0.0,
-            end_time: 1.0,
-            is_final: true,
-            language: Some("en".into()),
-            confidence: Some(0.9),
-            speaker: None,
-        }];
-        assert!(drop_silent_or_hallucinated_window(segs, &silent).is_empty());
+    fn silent_window_is_not_decoded() {
+        assert!(speech_audio(&vec![0.0f32; 16_000]).is_none());
+        assert!(speech_audio(&[]).is_none());
+    }
+
+    #[test]
+    fn silence_around_speech_is_trimmed_and_times_keep_the_window_origin() {
+        let mut window = vec![0.0f32; 2 * 16_000];
+        window.extend((0..3 * 16_000).map(|i| (i as f32 * 0.05).sin() * 0.3));
+        window.resize(7 * 16_000, 0.0);
+        let (audio, lead_seconds) = speech_audio(&window).unwrap();
+        assert!((1.69..=1.71).contains(&lead_seconds), "{lead_seconds}");
+        let decoded_seconds = audio.len() as f64 / 16_000.0;
+        assert!(
+            (3.59..=3.62).contains(&decoded_seconds),
+            "{decoded_seconds}"
+        );
+    }
+
+    #[test]
+    fn short_tail_is_padded_back_to_the_decoder_minimum() {
+        // SOU-075: a short remainder is still decoded, never discarded.
+        let tail: Vec<f32> = (0..800).map(|i| (i as f32 * 0.1).sin() * 0.01).collect();
+        let (audio, lead_seconds) = speech_audio(&tail).unwrap();
+        assert_eq!(lead_seconds, 0.0);
+        assert_eq!(audio.len(), MIN_INFERENCE_SAMPLES);
+        assert_eq!(&audio[..tail.len()], &tail[..]);
+        assert!(audio[tail.len()..].iter().all(|s| *s == 0.0));
     }
 
     #[test]
     fn sole_thank_you_on_room_tone_is_dropped() {
-        // Brown-ish noise above the digital-silence floor.
+        // Room tone is loud enough to be decoded: the text filter is what
+        // removes the sign-off the decoder invents on it.
         let room: Vec<f32> = (0..16_000)
             .map(|i| ((i % 17) as f32 / 17.0 - 0.5) * 0.04)
             .collect();
-        assert!(pcm_rms(&room) >= SILENCE_RMS_FLOOR);
+        assert!(energy_span(&room).is_some());
         let segs = vec![TranscriptionSegment {
             text: "Thank you.".into(),
             start_time: 0.0,
@@ -467,49 +480,7 @@ mod tests {
             confidence: Some(0.4),
             speaker: None,
         }];
-        assert!(drop_silent_or_hallucinated_window(segs, &room).is_empty());
-    }
-
-    #[test]
-    fn speech_window_with_thank_you_in_a_sentence_is_kept() {
-        let speech: Vec<f32> = (0..16_000).map(|i| (i as f32 * 0.05).sin() * 0.3).collect();
-        let segs = vec![TranscriptionSegment {
-            text: "Thank you for joining the call.".into(),
-            start_time: 0.0,
-            end_time: 1.0,
-            is_final: true,
-            language: Some("en".into()),
-            confidence: Some(0.9),
-            speaker: None,
-        }];
-        let kept = drop_silent_or_hallucinated_window(segs, &speech);
-        assert_eq!(kept.len(), 1);
-        assert!(kept[0].text.contains("joining"));
-    }
-
-    #[test]
-    fn silence_gate_on_flush_uses_unpadded_samples() {
-        // Quiet speech tail above the floor; zero-padding to 1s dilutes RMS below it.
-        let speech: Vec<f32> = (0..800).map(|i| (i as f32 * 0.1).sin() * 0.001).collect();
-        assert!(pcm_rms(&speech) >= SILENCE_RMS_FLOOR);
-        let mut padded = speech.clone();
-        padded.resize(MIN_INFERENCE_SAMPLES, 0.0);
-        assert!(pcm_rms(&padded) < SILENCE_RMS_FLOOR);
-
-        let segs = vec![TranscriptionSegment {
-            text: "okay".into(),
-            start_time: 0.0,
-            end_time: 0.05,
-            is_final: true,
-            language: Some("en".into()),
-            confidence: Some(0.8),
-            speaker: None,
-        }];
-        assert_eq!(
-            drop_silent_or_hallucinated_window(segs.clone(), &speech).len(),
-            1
-        );
-        assert!(drop_silent_or_hallucinated_window(segs, &padded).is_empty());
+        assert!(drop_hallucinations(segs).is_empty());
     }
 
     #[test]
