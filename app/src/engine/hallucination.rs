@@ -98,10 +98,8 @@ fn is_credit(key: &str) -> bool {
             .any(|prefix| starts_with_words(key, prefix))
 }
 
-/// True when `text` is only a sign-off or a credit.
-fn is_hallucination(text: &str) -> bool {
-    let key = key(text);
-    !key.is_empty() && (SIGN_OFFS.contains(&key.as_str()) || is_credit(&key))
+fn is_sign_off(text: &str) -> bool {
+    SIGN_OFFS.contains(&key(text).as_str())
 }
 
 /// Byte offset where the last sentence of `text` starts, when it has more
@@ -139,11 +137,8 @@ fn unpunctuated_credit_start(text: &str) -> Option<usize> {
 }
 
 /// Remove invented credits from one decoded segment. `None` means nothing
-/// but a credit or a sign-off was decoded.
-pub(super) fn strip_hallucination(text: &str) -> Option<String> {
-    if is_hallucination(text) {
-        return None;
-    }
+/// but credits was decoded.
+fn strip_credits(text: &str) -> Option<String> {
     let mut kept = text.trim_end();
     loop {
         let cut = match last_sentence_start(kept) {
@@ -155,7 +150,8 @@ pub(super) fn strip_hallucination(text: &str) -> Option<String> {
         };
         kept = kept[..cut].trim_end_matches(|c: char| c.is_whitespace() || c == ',' || c == '-');
     }
-    if key(kept).is_empty() {
+    let kept_key = key(kept);
+    if kept_key.is_empty() || is_credit(&kept_key) {
         return None;
     }
     Some(if kept.len() == text.trim_end().len() {
@@ -165,17 +161,23 @@ pub(super) fn strip_hallucination(text: &str) -> Option<String> {
     })
 }
 
-/// Apply [`strip_hallucination`] to every segment of a decoded window.
+/// Clean one decoded window. Credits are removed from every segment. A short
+/// sign-off is ordinary speech next to other words, so sign-off segments are
+/// dropped only when nothing else was decoded in the window.
 pub(super) fn drop_hallucinations(
     segments: Vec<TranscriptionSegment>,
 ) -> Vec<TranscriptionSegment> {
-    segments
+    let kept: Vec<TranscriptionSegment> = segments
         .into_iter()
         .filter_map(|mut segment| {
-            segment.text = strip_hallucination(&segment.text)?;
+            segment.text = strip_credits(&segment.text)?;
             Some(segment)
         })
-        .collect()
+        .collect();
+    if kept.iter().all(|segment| is_sign_off(&segment.text)) {
+        return Vec::new();
+    }
+    kept
 }
 
 #[cfg(test)]
@@ -192,6 +194,13 @@ mod tests {
             confidence: Some(0.9),
             speaker: None,
         }
+    }
+
+    /// Text left from a window that decoded to this single segment.
+    fn strip_hallucination(text: &str) -> Option<String> {
+        drop_hallucinations(vec![segment(text)])
+            .pop()
+            .map(|segment| segment.text)
     }
 
     const CREDITS: &[&str] = &[
@@ -306,6 +315,36 @@ mod tests {
     fn long_sentence_starting_with_a_credit_word_is_kept() {
         let text = "Radio-Canada a annoncé hier soir que le budget de la culture serait réduit de moitié dès janvier.";
         assert_eq!(strip_hallucination(text).as_deref(), Some(text));
+    }
+
+    #[test]
+    fn segment_made_of_several_credits_is_dropped() {
+        assert_eq!(
+            strip_hallucination(
+                "Sous-titrage FR 2021. Merci d'avoir regardé cette vidéo. Thanks for watching!"
+            ),
+            None
+        );
+    }
+
+    #[test]
+    fn sign_off_segment_next_to_speech_is_kept() {
+        let kept = drop_hallucinations(vec![segment("On en reparle demain."), segment("Merci.")]);
+        let texts: Vec<&str> = kept.iter().map(|s| s.text.as_str()).collect();
+        assert_eq!(texts, ["On en reparle demain.", "Merci."]);
+    }
+
+    #[test]
+    fn window_of_sign_off_segments_only_is_dropped() {
+        assert!(drop_hallucinations(vec![segment("Thank you."), segment("Thank you.")]).is_empty());
+        assert!(
+            drop_hallucinations(vec![
+                segment("Merci."),
+                segment("Sous-titrage Radio-Canada")
+            ])
+            .is_empty()
+        );
+        assert!(drop_hallucinations(Vec::new()).is_empty());
     }
 
     #[test]
