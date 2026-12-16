@@ -68,7 +68,6 @@ const KNOWN_CREDITS: &[&str] = &[
     "sous titrage fr #",
     "sous titres réalisés par la communauté d amara org",
     "sous titres réalisés par amara org",
-    "amara org",
     "merci d avoir regardé cette vidéo",
     "thanks for watching",
     "thank you for watching",
@@ -121,17 +120,19 @@ fn word_matches(word: &str, expected: &str) -> bool {
 }
 
 fn is_known_credit(key: &str) -> bool {
-    KNOWN_CREDITS.iter().any(|credit| {
-        let mut expected = credit.split(' ');
-        let mut words = key.split(' ');
-        loop {
-            match (words.next(), expected.next()) {
-                (Some(word), Some(expected)) if word_matches(word, expected) => {}
-                (None, None) => return true,
-                _ => return false,
+    // Alone only: at the end of a sentence it is where something was found.
+    key == ATTRIBUTION_SOURCE
+        || KNOWN_CREDITS.iter().any(|credit| {
+            let mut expected = credit.split(' ');
+            let mut words = key.split(' ');
+            loop {
+                match (words.next(), expected.next()) {
+                    (Some(word), Some(expected)) if word_matches(word, expected) => {}
+                    (None, None) => return true,
+                    _ => return false,
+                }
             }
-        }
-    })
+        })
 }
 
 fn is_attribution(key: &str) -> bool {
@@ -305,6 +306,8 @@ mod tests {
         "Captions by default are off.",
         "Transcribed by the intern last week.",
         "Subtitles by default are in English.",
+        "Je l'ai trouvé sur Amara.org.",
+        "The file is on Amara.org",
     ];
 
     #[test]
