@@ -169,6 +169,9 @@ pub(crate) fn perm_state_to_slint(state: PermState) -> AccessState {
         PermState::Unknown => AccessState::Unknown,
         PermState::Unsupported => AccessState::Unsupported,
         PermState::NoDevice => AccessState::NoDevice,
+        // TCC already grants it: "refused" would send the user to a switch
+        // that is on. The repair notice carries the relaunch instead.
+        PermState::GrantedStale => AccessState::Unknown,
     }
 }
 

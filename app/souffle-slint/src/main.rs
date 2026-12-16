@@ -3459,7 +3459,10 @@ fn wire_onboarding_callbacks(
                         settings.auto_paste = onboarding_flags::decide_auto_paste_on_finish(
                             recovery_only,
                             settings.auto_paste,
-                            souffle_lib::permissions::accessibility_granted(),
+                            // A grant this process has not caught up with is
+                            // still the user's yes: the relaunch the wizard
+                            // offers makes it effective (SOU-329).
+                            souffle_lib::permissions::accessibility_allowed_by_tcc(),
                         );
                     },
                     move |_, outcome| {
