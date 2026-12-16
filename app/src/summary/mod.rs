@@ -29,8 +29,8 @@ pub use ollama::{OllamaPullProgress, RECOMMENDED_MODEL as RECOMMENDED_OLLAMA_MOD
 pub use polish::{
     AppBranchFallback, AppBranchResolution, DictationPolishResult, TEMPLATE_BULLETS, TEMPLATE_CHAT,
     TEMPLATE_CLEAN, TEMPLATE_CODE, TEMPLATE_EMAIL, TEMPLATE_NO_FILLERS, default_polish_templates,
-    early_polish_dictation_result, merge_polish_templates, polish_dictation_text,
-    resolve_app_branch,
+    dictation_polish_applies, early_polish_dictation_result, effective_template_prompt,
+    merge_polish_templates, polish_dictation_text, resolve_app_branch,
 };
 pub use prompts::{
     build_reduce_prompt, build_structured_extract_prompt, build_summarize_prompt,

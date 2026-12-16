@@ -1764,8 +1764,8 @@ msgstr "Per-app rules"
 
 #: ui/components/settings/app_branches_section.slint:42
 msgctxt "AppBranchesSection"
-msgid "La première règle active valide gagne. Le nom de l'application contient le motif, sans tenir compte de la casse. Par défaut suit le gabarit global ; les instructions sont partagées."
-msgstr "The first valid active rule wins. The application name contains the pattern, ignoring case. Default follows the global template; instructions are shared."
+msgid "La première règle active valide gagne. Le nom de l'application contient le motif, sans tenir compte de la casse. Chaque règle peut suivre le réglage global, toujours retoucher, ou coller le texte tel quel sans appel à l'IA."
+msgstr "The first valid active rule wins. The application name contains the pattern, ignoring case. Each rule can follow the global setting, always polish, or paste the text as is without calling the AI."
 
 #: ui/components/settings/app_branches_section.slint:53
 msgctxt "AppBranchesSection"
@@ -2130,8 +2130,8 @@ msgstr "Polish dictation with AI"
 
 #: ui/components/settings/dictation_polish_section.slint:32
 msgctxt "DictationPolishSection"
-msgid "Après la dictée, le moteur IA (Apple Intelligence ou Ollama) retouche le texte transcrit en suivant le gabarit de retouche."
-msgstr "After dictation, the AI engine (Apple Intelligence or Ollama) polishes the transcribed text following the polishing template."
+msgid "Après la dictée, le moteur IA (Apple Intelligence ou Ollama) retouche le texte transcrit en suivant le gabarit de retouche. Les règles par application peuvent forcer ou couper la retouche."
+msgstr "After dictation, the AI engine (Apple Intelligence or Ollama) polishes the transcribed text following the polishing template. Rules per application can force or turn off polishing."
 
 #: ui/components/settings/dictation_polish_section.slint:58
 #: ui/components/settings/dictation_polish_section.slint:58
@@ -3664,3 +3664,78 @@ msgstr "Relaunch Soufflé"
 msgctxt "PermissionsStep"
 msgid "Une autre copie de Soufflé est installée ({}). macOS peut lui attribuer l'autorisation Accessibilité : supprimez-la si vous ne l'utilisez pas."
 msgstr "Another copy of Soufflé is installed ({}). macOS may give it the Accessibility permission: delete it if you do not use it."
+msgctxt "AppBranchesSection"
+msgid "Retouche IA pour {}"
+msgstr "AI polishing for {}"
+
+msgctxt "DictationPolishSection"
+msgid "Utilisé quand aucune règle d'application ne choisit un autre gabarit."
+msgstr "Used when no application rule picks another template."
+
+msgctxt "DictationPolishSection"
+msgid "Modifier"
+msgstr "Edit"
+
+msgctxt "DictationPolishSection"
+msgid "Gabarit intégré : le prompt peut être personnalisé mais pas supprimé."
+msgstr "Built-in template: the prompt can be customized but not deleted."
+
+msgctxt "DictationPolishSection"
+msgid "Utilisé par : {}. Si vous le supprimez, ces règles reprennent le gabarit de retouche par défaut."
+msgstr "Used by: {}. If you delete it, these rules go back to the default polishing template."
+
+msgctxt "DictationPolishSection"
+msgid "Gabarit de retouche à modifier"
+msgstr "Polishing template to edit"
+
+msgctxt "DictationPolishSection"
+msgid "Supprimer"
+msgstr "Delete"
+
+msgctxt "DictationPolishSection"
+msgid "Gabarit supprimé. Ces règles utilisent maintenant le gabarit de retouche par défaut : {}."
+msgstr "Template deleted. These rules now use the default polishing template: {}."
+
+msgctxt "DictationPolishSection"
+msgid "Nom"
+msgstr "Name"
+
+msgctxt "DictationPolishSection"
+msgid "Nom du gabarit de retouche"
+msgstr "Polishing template name"
+
+msgctxt "DictationPolishSection"
+msgid "Nouveau gabarit de retouche"
+msgstr "New polishing template"
+
+msgctxt "DictationPolishSection"
+msgid "Il part de l'instruction Nettoyage. Associez-le ensuite à une application dans les règles ci-dessous."
+msgstr "It starts from the Clean up instruction. Then link it to an application in the rules below."
+
+msgctxt "DictationPolishSection"
+msgid "Nombre maximal de gabarits atteint. Supprimez-en un pour en ajouter un autre."
+msgstr "Maximum number of templates reached. Delete one to add another."
+
+msgctxt "DictationPolishSection"
+msgid "Nom du nouveau gabarit"
+msgstr "New template name"
+
+msgctxt "DictationPolishSection"
+msgid "Nom du nouveau gabarit de retouche"
+msgstr "New polishing template name"
+
+msgctxt "DictationPolishSection"
+msgid "Ajouter"
+msgstr "Add"
+
+msgctxt "PickerLabels"
+msgid "Selon le réglage global"
+msgstr "Follow the global setting"
+
+msgctxt "PickerLabels"
+msgid "Toujours retoucher"
+msgstr "Always polish"
+
+msgctxt "PickerLabels"
+msgid "Coller tel quel"
+msgstr "Paste as is"

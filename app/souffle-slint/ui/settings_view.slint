@@ -123,9 +123,19 @@ export component SettingsView inherits KitAppShell {
     in property <bool> dictation-polish-enabled;
     in property <[string]> dictation-polish-template-ids;
     in property <[string]> dictation-polish-template-labels;
+    in property <string> dictation-polish-default-id;
     in property <string> active-dictation-polish-id;
     in-out property <string> active-dictation-polish-prompt;
+    in property <bool> active-dictation-polish-is-builtin: true;
+    in-out property <string> active-dictation-polish-name;
+    in property <string> active-dictation-polish-linked-apps;
+    in property <bool> dictation-polish-can-add: true;
+    in property <string> dictation-polish-deleted-linked-apps;
+    in-out property <string> new-dictation-polish-draft: "";
     in property <[AppBranchRow]> app-branch-rules;
+    // An active rule forces polishing on, so the engine rows stay relevant.
+    in property <bool> dictation-polish-forced-by-app;
+    in property <[string]> app-branch-target-ids;
     in property <[string]> app-branch-target-labels;
     in property <[string]> summary-template-ids;
     in property <[string]> summary-template-labels;
@@ -235,11 +245,16 @@ export component SettingsView inherits KitAppShell {
     callback dictation-polish-enabled-changed(bool);
     callback dictation-polish-template-changed(string);
     callback dictation-polish-prompt-changed(string);
-    callback app-branch-added(string, int);
+    callback dictation-polish-edit-target-changed(string);
+    callback dictation-polish-name-committed(string);
+    callback dictation-polish-delete-requested();
+    callback dictation-polish-add-requested(string);
+    callback app-branch-added(string, string);
     callback app-branch-deleted(string);
     callback app-branch-enabled(string, bool);
     callback app-branch-pattern-changed(string, string);
-    callback app-branch-target-changed(string, int);
+    callback app-branch-target-changed(string, string);
+    callback app-branch-polish-changed(string, string);
     callback app-branch-moved(string, int);
     callback summary-template-default-changed(string);
     callback summary-template-edit-target-changed(string);
@@ -416,7 +431,7 @@ export component SettingsView inherits KitAppShell {
 
                                 if ai-page.mounted: SummarizationSection { }
 
-                                if ai-page.mounted && (SummarizationUi.enabled || root.dictation-polish-enabled): IntelligenceSection {
+                                if ai-page.mounted && (SummarizationUi.enabled || root.dictation-polish-enabled || root.dictation-polish-forced-by-app): IntelligenceSection {
                                     summary-provider: root.summary-provider;
                                     effective-engine: root.summary-effective-engine;
                                     apple-intelligence-available: root.apple-intelligence-available;
@@ -450,11 +465,22 @@ export component SettingsView inherits KitAppShell {
                                     enabled: root.dictation-polish-enabled;
                                     template-ids: root.dictation-polish-template-ids;
                                     template-labels: root.dictation-polish-template-labels;
+                                    default-template-id: root.dictation-polish-default-id;
                                     active-template-id: root.active-dictation-polish-id;
                                     active-prompt <=> root.active-dictation-polish-prompt;
+                                    active-is-builtin: root.active-dictation-polish-is-builtin;
+                                    active-name <=> root.active-dictation-polish-name;
+                                    active-linked-apps: root.active-dictation-polish-linked-apps;
+                                    can-add: root.dictation-polish-can-add;
+                                    deleted-linked-apps: root.dictation-polish-deleted-linked-apps;
+                                    new-template-draft <=> root.new-dictation-polish-draft;
                                     enabled-changed(value) => { root.dictation-polish-enabled-changed(value); }
                                     template-changed(value) => { root.dictation-polish-template-changed(value); }
                                     prompt-changed(value) => { root.dictation-polish-prompt-changed(value); }
+                                    edit-target-changed(value) => { root.dictation-polish-edit-target-changed(value); }
+                                    name-committed(value) => { root.dictation-polish-name-committed(value); }
+                                    delete-requested => { root.dictation-polish-delete-requested(); }
+                                    add-requested(name) => { root.dictation-polish-add-requested(name); }
                                 }
 
                                 if ai-page.mounted && SummarizationUi.enabled: SummaryTemplatesSection {
@@ -474,14 +500,16 @@ export component SettingsView inherits KitAppShell {
                                     add-requested(name) => { root.summary-template-add-requested(name); }
                                 }
 
-                                if ai-page.mounted && root.dictation-polish-enabled: AppBranchesSection {
+                                if ai-page.mounted: AppBranchesSection {
                                     rules: root.app-branch-rules;
+                                    target-ids: root.app-branch-target-ids;
                                     target-labels: root.app-branch-target-labels;
                                     rule-added(pattern, target) => { root.app-branch-added(pattern, target); }
                                     rule-deleted(id) => { root.app-branch-deleted(id); }
                                     rule-enabled(id, value) => { root.app-branch-enabled(id, value); }
                                     rule-pattern-changed(id, value) => { root.app-branch-pattern-changed(id, value); }
                                     rule-target-changed(id, target) => { root.app-branch-target-changed(id, target); }
+                                    rule-polish-changed(id, mode) => { root.app-branch-polish-changed(id, mode); }
                                     rule-moved(id, index) => { root.app-branch-moved(id, index); }
                                 }
                         }

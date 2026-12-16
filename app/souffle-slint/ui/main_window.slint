@@ -298,9 +298,20 @@ export component MainWindow inherits Window {
     in property <bool> settings-dictation-polish-enabled;
     in property <[string]> settings-dictation-polish-template-ids;
     in property <[string]> settings-dictation-polish-template-labels;
+    in property <string> settings-dictation-polish-default-id;
     in property <string> settings-active-dictation-polish-id;
     in-out property <string> settings-active-dictation-polish-prompt;
+    in property <bool> settings-active-dictation-polish-is-builtin: true;
+    in-out property <string> settings-active-dictation-polish-name;
+    in property <string> settings-active-dictation-polish-linked-apps;
+    // The prompt the user picked to edit; empty follows the global default.
+    in-out property <string> settings-dictation-polish-editing-id;
+    in property <bool> settings-dictation-polish-can-add: true;
+    in property <string> settings-dictation-polish-deleted-linked-apps;
+    in-out property <string> settings-new-dictation-polish-draft: "";
     in property <[AppBranchRow]> settings-app-branch-rules;
+    in property <bool> settings-dictation-polish-forced-by-app;
+    in property <[string]> settings-app-branch-target-ids;
     in property <[string]> settings-app-branch-target-labels;
     in property <[string]> settings-summary-template-ids;
     in property <[string]> settings-summary-template-labels;
@@ -436,11 +447,16 @@ export component MainWindow inherits Window {
     callback settings-dictation-polish-enabled-changed(bool);
     callback settings-dictation-polish-template-changed(string);
     callback settings-dictation-polish-prompt-changed(string);
-    callback settings-app-branch-added(string, int);
+    callback settings-dictation-polish-edit-target-changed(string);
+    callback settings-dictation-polish-name-committed(string);
+    callback settings-dictation-polish-delete-requested();
+    callback settings-dictation-polish-add-requested(string);
+    callback settings-app-branch-added(string, string);
     callback settings-app-branch-deleted(string);
     callback settings-app-branch-enabled(string, bool);
     callback settings-app-branch-pattern-changed(string, string);
-    callback settings-app-branch-target-changed(string, int);
+    callback settings-app-branch-target-changed(string, string);
+    callback settings-app-branch-polish-changed(string, string);
     callback settings-app-branch-moved(string, int);
     callback settings-summary-template-default-changed(string);
     callback settings-summary-template-edit-target-changed(string);
@@ -921,9 +937,18 @@ export component MainWindow inherits Window {
                 dictation-polish-enabled: root.settings-dictation-polish-enabled;
                 dictation-polish-template-ids: root.settings-dictation-polish-template-ids;
                 dictation-polish-template-labels: root.settings-dictation-polish-template-labels;
+                dictation-polish-default-id: root.settings-dictation-polish-default-id;
                 active-dictation-polish-id: root.settings-active-dictation-polish-id;
                 active-dictation-polish-prompt <=> root.settings-active-dictation-polish-prompt;
+                active-dictation-polish-is-builtin: root.settings-active-dictation-polish-is-builtin;
+                active-dictation-polish-name <=> root.settings-active-dictation-polish-name;
+                active-dictation-polish-linked-apps: root.settings-active-dictation-polish-linked-apps;
+                dictation-polish-can-add: root.settings-dictation-polish-can-add;
+                dictation-polish-deleted-linked-apps: root.settings-dictation-polish-deleted-linked-apps;
+                new-dictation-polish-draft <=> root.settings-new-dictation-polish-draft;
                 app-branch-rules: root.settings-app-branch-rules;
+                dictation-polish-forced-by-app: root.settings-dictation-polish-forced-by-app;
+                app-branch-target-ids: root.settings-app-branch-target-ids;
                 app-branch-target-labels: root.settings-app-branch-target-labels;
                 summary-template-ids: root.settings-summary-template-ids;
                 summary-template-labels: root.settings-summary-template-labels;
@@ -1037,11 +1062,16 @@ export component MainWindow inherits Window {
                 dictation-polish-enabled-changed(value) => { root.settings-dictation-polish-enabled-changed(value); }
                 dictation-polish-template-changed(value) => { root.settings-dictation-polish-template-changed(value); }
                 dictation-polish-prompt-changed(value) => { root.settings-dictation-polish-prompt-changed(value); }
+                dictation-polish-edit-target-changed(value) => { root.settings-dictation-polish-edit-target-changed(value); }
+                dictation-polish-name-committed(value) => { root.settings-dictation-polish-name-committed(value); }
+                dictation-polish-delete-requested => { root.settings-dictation-polish-delete-requested(); }
+                dictation-polish-add-requested(name) => { root.settings-dictation-polish-add-requested(name); }
                 app-branch-added(pattern, target) => { root.settings-app-branch-added(pattern, target); }
                 app-branch-deleted(id) => { root.settings-app-branch-deleted(id); }
                 app-branch-enabled(id, value) => { root.settings-app-branch-enabled(id, value); }
                 app-branch-pattern-changed(id, value) => { root.settings-app-branch-pattern-changed(id, value); }
                 app-branch-target-changed(id, target) => { root.settings-app-branch-target-changed(id, target); }
+                app-branch-polish-changed(id, mode) => { root.settings-app-branch-polish-changed(id, mode); }
                 app-branch-moved(id, index) => { root.settings-app-branch-moved(id, index); }
                 summary-template-default-changed(value) => { root.settings-summary-template-default-changed(value); }
                 summary-template-edit-target-changed(value) => { root.settings-summary-template-edit-target-changed(value); }

@@ -7,21 +7,28 @@ export struct AppBranchRow {
     id: string,
     app-pattern: string,
     enabled: bool,
+    target-id: string,
     target-label: string,
+    // "inherit", "always" or "never" (`AppBranchPolish`).
+    polish: string,
     pattern-rollback-revision: int,
 }
 
 export component AppBranchesSection inherits VerticalLayout {
     in property <[AppBranchRow]> rules;
+    in property <[string]> target-ids;
     in property <[string]> target-labels;
-    private property <int> new-target-index: 0;
+    private property <string> new-target-id: root.target-ids.length > 0 ? root.target-ids[0] : "";
     private property <string> new-pattern;
+    private property <[string]> polish-modes: ["inherit", "always", "never"];
+    private property <[string]> polish-labels: ["__POLISH_INHERIT__", "__POLISH_ALWAYS__", "__POLISH_NEVER__"];
 
-    callback rule-added(string, int);
+    callback rule-added(string, string);
     callback rule-deleted(string);
     callback rule-enabled(string, bool);
     callback rule-pattern-changed(string, string);
-    callback rule-target-changed(string, int);
+    callback rule-target-changed(string, string);
+    callback rule-polish-changed(string, string);
     callback rule-moved(string, int);
 
     spacing: 20px;
@@ -36,7 +43,7 @@ export component AppBranchesSection inherits VerticalLayout {
         SettingsFieldRow {
             theme: KitThemeContext.current;
             label: @tr("Règles par application");
-            description: @tr("La première règle active valide gagne. Le nom de l'application contient le motif, sans tenir compte de la casse. Par défaut suit le gabarit global ; les instructions sont partagées.");
+            description: @tr("La première règle active valide gagne. Le nom de l'application contient le motif, sans tenir compte de la casse. Chaque règle peut suivre le réglage global, toujours retoucher, ou coller le texte tel quel sans appel à l'IA.");
         }
 
         HorizontalLayout {
@@ -53,15 +60,16 @@ export component AppBranchesSection inherits VerticalLayout {
             CatalogPicker {
                 control-label: @tr("Gabarit de la nouvelle règle");
                 model: root.target-labels;
-                current-value: root.target-labels[root.new-target-index];
-                selected-index(index) => { root.new-target-index = index; }
+                option-values: root.target-ids;
+                current-value: root.new-target-id;
+                value-chosen(id) => { root.new-target-id = id; }
             }
             KitButton {
                 text: @tr("Ajouter");
                 intent: ButtonIntent.primary;
                 disabled: root.new-pattern == "";
                 activated => {
-                    root.rule-added(root.new-pattern, root.new-target-index);
+                    root.rule-added(root.new-pattern, root.new-target-id);
                     root.new-pattern = "";
                 }
             }
@@ -99,13 +107,22 @@ export component AppBranchesSection inherits VerticalLayout {
                     CatalogPicker {
                         control-label: @tr("Gabarit partagé de la règle");
                         model: root.target-labels;
-                        current-value: rule.target-label;
-                        selected-index(value) => { root.rule-target-changed(rule.id, value); }
+                        option-values: root.target-ids;
+                        current-value: rule.target-id;
+                        enabled: rule.polish != "never";
+                        value-chosen(value) => { root.rule-target-changed(rule.id, value); }
                     }
                 }
                 HorizontalLayout {
                     spacing: 8px;
-                    alignment: end;
+                    CatalogPicker {
+                        control-label: @tr("Retouche IA pour {}", rule.app-pattern);
+                        model: root.polish-labels;
+                        option-values: root.polish-modes;
+                        current-value: rule.polish;
+                        value-chosen(value) => { root.rule-polish-changed(rule.id, value); }
+                    }
+                    Rectangle { horizontal-stretch: 1; }
                     CompactButton {
                         intent: ButtonIntent.quiet;
                         text: @tr("Monter");

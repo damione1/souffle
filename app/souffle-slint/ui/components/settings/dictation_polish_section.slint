@@ -1,18 +1,35 @@
-import { FieldSetAppearance, FieldRowAppearance, FieldRowAlignment, ChoiceLabelPosition, ControlWidth, KitFieldRow, KitFieldSet, KitSwitch, KitTextArea, KitThemeContext, KitThemes, Ownership, ResizePolicy } from "@kit";
+import { FieldSetAppearance, FieldRowAppearance, FieldRowAlignment, ButtonIntent, ChoiceLabelPosition, ControlWidth, KitFieldRow, KitFieldSet, KitForm, KitSwitch, KitText, KitTextArea, KitTextField, KitThemeContext, KitThemes, KitWrap, Ownership, ResizePolicy, TypographyRole } from "@kit";
 import { CatalogPicker } from "../catalog_picker.slint";
 import { Theme } from "../../theme.slint";
-import { SettingsFieldRow } from "../app_controls.slint";
+import { CompactButton, SettingsFieldRow } from "../app_controls.slint";
+import { SettingsNoticeRow } from "settings_notice_row.slint";
 
+// The default prompt and the prompt being edited are separate, as in
+// SummaryTemplatesSection: a prompt made for one app is edited without
+// becoming the global default. Rust tracks the edited one.
 export component DictationPolishSection inherits KitFieldSet {
     in property <bool> enabled;
     in property <[string]> template-ids;
     in property <[string]> template-labels;
+    in property <string> default-template-id;
     in property <string> active-template-id;
     in-out property <string> active-prompt;
+    in property <bool> active-is-builtin: true;
+    in-out property <string> active-name;
+    // Comma-separated app patterns whose rules use the edited prompt.
+    in property <string> active-linked-apps;
+    in property <bool> can-add: true;
+    // Apps moved to the default prompt by the last delete, for the notice.
+    in property <string> deleted-linked-apps;
+    in-out property <string> new-template-draft: "";
 
     callback enabled-changed(bool);
     callback template-changed(string);
     callback prompt-changed(string);
+    callback edit-target-changed(string);
+    callback name-committed(string);
+    callback delete-requested();
+    callback add-requested(string);
 
     theme: KitThemeContext.current;
     legend: @tr("POLISH DE LA DICTÉE");
@@ -26,7 +43,7 @@ export component DictationPolishSection inherits KitFieldSet {
             if self.control-focused { self.ensure-visible(KitThemes.scroll-behavior(self.theme)); }
         }
         label: @tr("Nettoyer la dictée avec l'IA");
-        description: @tr("Après la dictée, le moteur IA (Apple Intelligence ou Ollama) retouche le texte transcrit en suivant le gabarit de retouche.");
+        description: @tr("Après la dictée, le moteur IA (Apple Intelligence ou Ollama) retouche le texte transcrit en suivant le gabarit de retouche. Les règles par application peuvent forcer ou couper la retouche.");
 
         polish-switch := KitSwitch {
             theme: KitThemeContext.current;
@@ -40,7 +57,7 @@ export component DictationPolishSection inherits KitFieldSet {
         }
     }
 
-    if root.enabled && root.template-labels.length > 0: SettingsFieldRow {
+    if root.template-labels.length > 0: SettingsFieldRow {
         theme: KitThemeContext.current;
         focus-requested => { model-picker.take-focus(); }
         private property <bool> control-focused: model-picker.has-focus;
@@ -48,18 +65,79 @@ export component DictationPolishSection inherits KitFieldSet {
             if self.control-focused { self.ensure-visible(KitThemes.scroll-behavior(self.theme)); }
         }
         label: @tr("Gabarit de retouche");
+        description: @tr("Utilisé quand aucune règle d'application ne choisit un autre gabarit.");
 
         model-picker := CatalogPicker {
             theme: KitThemeContext.current;
             control-label: @tr("Gabarit de retouche");
             model: root.template-labels;
             option-values: root.template-ids;
-            current-value: root.active-template-id;
+            current-value: root.default-template-id;
             value-chosen(id) => { root.template-changed(id); }
         }
     }
 
-    if root.enabled && root.template-labels.length > 0: instruction-row := KitFieldRow {
+    if root.template-labels.length > 0: edit-target-row := SettingsFieldRow {
+        theme: KitThemeContext.current;
+        focus-requested => { edit-picker.take-focus(); }
+        private property <bool> control-focused: edit-picker.has-focus;
+        changed control-focused => {
+            if self.control-focused { self.ensure-visible(KitThemes.scroll-behavior(self.theme)); }
+        }
+        label: @tr("Modifier");
+        description: root.active-is-builtin ? @tr("Gabarit intégré : le prompt peut être personnalisé mais pas supprimé.")
+            : root.active-linked-apps != "" ? @tr("Utilisé par : {}. Si vous le supprimez, ces règles reprennent le gabarit de retouche par défaut.", root.active-linked-apps)
+            : "";
+
+        KitWrap {
+            cross-axis-alignment: center;
+            horizontal-stretch: 0;
+
+            edit-picker := CatalogPicker {
+                theme: KitThemeContext.current;
+                control-label: @tr("Gabarit de retouche à modifier");
+                model: root.template-labels;
+                option-values: root.template-ids;
+                current-value: root.active-template-id;
+                value-chosen(id) => { root.edit-target-changed(id); }
+            }
+            if !root.active-is-builtin: CompactButton {
+                text: @tr("Supprimer");
+                focus-observed(focused) => {
+                    if focused { edit-target-row.ensure-visible(KitThemes.scroll-behavior(root.theme)); }
+                }
+                activated => { root.delete-requested(); }
+            }
+        }
+    }
+
+    if root.deleted-linked-apps != "": SettingsNoticeRow {
+        KitText {
+            theme: KitThemeContext.current;
+            text: @tr("Gabarit supprimé. Ces règles utilisent maintenant le gabarit de retouche par défaut : {}.", root.deleted-linked-apps);
+            role: TypographyRole.caption;
+        }
+    }
+
+    if root.template-labels.length > 0 && !root.active-is-builtin: SettingsFieldRow {
+        theme: KitThemeContext.current;
+        focus-requested => { name-editor.take-focus(); }
+        private property <bool> control-focused: name-editor.has-focus;
+        changed control-focused => {
+            if self.control-focused { self.ensure-visible(KitThemes.scroll-behavior(self.theme)); }
+        }
+        label: @tr("Nom");
+
+        name-editor := KitTextField {
+            theme: KitThemeContext.current;
+            width: Theme.settings-control-width;
+            accessible-name: @tr("Nom du gabarit de retouche");
+            text <=> root.active-name;
+            committed(result) => { root.name-committed(result.value.text); }
+        }
+    }
+
+    if root.template-labels.length > 0: instruction-row := KitFieldRow {
         theme: KitThemeContext.current;
         orientation: self.width < 600px ? Orientation.vertical : Orientation.horizontal;
         row-alignment: FieldRowAlignment.top;
@@ -86,6 +164,53 @@ export component DictationPolishSection inherits KitFieldSet {
             placeholder: @tr("Instruction de retouche");
             accessible-name: @tr("Instruction de retouche");
             edited(value) => { root.prompt-changed(value); }
+        }
+    }
+
+    add-form := KitForm {
+        accessible-name: add-button.text;
+        implicit-submit: false;
+        valid: root.can-add && root.new-template-draft != "";
+        validation-requested => { return self.valid; }
+        submit-requested => {
+            root.add-requested(root.new-template-draft);
+            root.new-template-draft = "";
+        }
+
+        add-row := SettingsFieldRow {
+            label: @tr("Nouveau gabarit de retouche");
+            description: root.can-add ? @tr("Il part de l'instruction Nettoyage. Associez-le ensuite à une application dans les règles ci-dessous.")
+                : @tr("Nombre maximal de gabarits atteint. Supprimez-en un pour en ajouter un autre.");
+            focus-requested => { new-name-editor.take-focus(); }
+
+            HorizontalLayout {
+                // Wider than a settings control so the placeholder fits beside the button.
+                width: 280px;
+                spacing: 8px;
+                new-name-editor := KitTextField {
+                    text <=> root.new-template-draft;
+                    placeholder: @tr("Nom du nouveau gabarit");
+                    accessible-name: @tr("Nom du nouveau gabarit de retouche");
+                    horizontal-stretch: 1;
+                    focus-observed(focused) => {
+                        if focused { add-row.ensure-visible(KitThemes.scroll-behavior(root.theme)); }
+                    }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    horizontal-stretch: 0;
+
+                    add-button := CompactButton {
+                        text: @tr("Ajouter");
+                        intent: ButtonIntent.primary;
+                        disabled: !add-form.valid;
+                        focus-observed(focused) => {
+                            if focused { add-row.ensure-visible(KitThemes.scroll-behavior(root.theme)); }
+                        }
+                        activated => { add-form.submit(); }
+                    }
+                }
+            }
         }
     }
 }

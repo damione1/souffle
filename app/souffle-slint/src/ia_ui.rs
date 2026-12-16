@@ -194,12 +194,30 @@ pub fn populate_dictation_polish(window: &MainWindow, settings: &AppSettings) {
         .collect();
     window.set_settings_dictation_polish_template_ids(shared_string_vec(&ids));
     window.set_settings_dictation_polish_template_labels(shared_string_vec(&labels));
+    window.set_settings_dictation_polish_default_id(
+        settings.dictation_polish_template_id.as_str().into(),
+    );
+    window.set_settings_dictation_polish_can_add(souffle_lib::settings::can_add_polish_template(
+        settings,
+    ));
+    project_dictation_polish_editor(window, settings);
+}
 
-    let active = settings
-        .dictation_polish_templates
+/// The edited prompt is the one picked under "Modifier", else the global
+/// default. A pick that is not (yet) in `settings` is kept, not cleared: an
+/// add publishes its pick before the snapshot that contains it.
+pub fn project_dictation_polish_editor(window: &MainWindow, settings: &AppSettings) {
+    let picked = window.get_settings_dictation_polish_editing_id();
+    let templates = &settings.dictation_polish_templates;
+    let active = templates
         .iter()
-        .find(|t| t.id == settings.dictation_polish_template_id)
-        .or_else(|| settings.dictation_polish_templates.first());
+        .find(|t| !picked.is_empty() && t.id == picked.as_str())
+        .or_else(|| {
+            templates
+                .iter()
+                .find(|t| t.id == settings.dictation_polish_template_id)
+        })
+        .or_else(|| templates.first());
     // Prompt edits belong to this displayed template even when an
     // intermediate save has already advanced the observed settings cache.
     window.set_settings_active_dictation_polish_id(
@@ -207,6 +225,17 @@ pub fn populate_dictation_polish(window: &MainWindow, settings: &AppSettings) {
     );
     window.set_settings_active_dictation_polish_prompt(
         active.map(|t| t.prompt.as_str()).unwrap_or("").into(),
+    );
+    let custom = active.filter(|t| !souffle_lib::settings::is_builtin_polish_template(&t.id));
+    window.set_settings_active_dictation_polish_is_builtin(custom.is_none());
+    window.set_settings_active_dictation_polish_name(
+        custom.map(|t| t.label.as_str()).unwrap_or("").into(),
+    );
+    window.set_settings_active_dictation_polish_linked_apps(
+        custom
+            .map(|t| souffle_lib::settings::rules_using_polish_template(settings, &t.id).join(", "))
+            .unwrap_or_default()
+            .into(),
     );
 }
 

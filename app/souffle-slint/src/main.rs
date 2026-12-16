@@ -1096,7 +1096,8 @@ fn refresh_summary_providers(
         };
         ia_ui::populate_intelligence(&window, settings, &status);
         ia_ui::populate_dictation_polish(&window, settings);
-        settings_drafts.reapply_polish_prompt(&window, &settings.dictation_polish_template_id);
+        let displayed_polish_id = window.get_settings_active_dictation_polish_id();
+        settings_drafts.reapply_polish_prompt(&window, displayed_polish_id.as_str());
         let current_editing_id = summary_template_editing.borrow().clone();
         let editing_id = settings_drafts::summary_editing_id(&current_editing_id, settings);
         *summary_template_editing.borrow_mut() = editing_id.clone();
@@ -2818,9 +2819,9 @@ async fn polish_dictation_text(
     hud: Option<&DictationHud>,
 ) -> String {
     // The HUD only says "reformulating" when a polish actually runs:
-    // polish_dictation returns immediately (skipped) when the setting is
-    // off. It keeps saying so until the paste, when it hides.
-    if settings.dictation_polish_enabled
+    // polish_dictation returns immediately (skipped) when it does not apply
+    // to the focused app. It keeps saying so until the paste, when it hides.
+    if souffle_lib::summary::dictation_polish_applies(settings, focused_app.as_deref())
         && let Some(hud) = hud
     {
         hud.set(PillHoldKind::Polishing);
@@ -4475,8 +4476,14 @@ fn wire_callbacks(
                 };
                 let finalizing = stopped.is_ok()
                     && !raw_text.trim().is_empty()
-                    && souffle_lib::commands::get_settings(Arc::clone(&handle))
-                        .is_ok_and(|settings| settings.dictation_polish_enabled);
+                    && souffle_lib::commands::get_settings(Arc::clone(&handle)).is_ok_and(
+                        |settings| {
+                            souffle_lib::summary::dictation_polish_applies(
+                                &settings,
+                                focused_app.as_deref(),
+                            )
+                        },
+                    );
                 if finalizing {
                     DICTATIONS_FINALIZING.fetch_add(1, Ordering::AcqRel);
                 }

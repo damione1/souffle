@@ -1773,8 +1773,8 @@ msgstr "Règles par application"
 
 #: ui/components/settings/app_branches_section.slint:42
 msgctxt "AppBranchesSection"
-msgid "La première règle active valide gagne. Le nom de l'application contient le motif, sans tenir compte de la casse. Par défaut suit le gabarit global ; les instructions sont partagées."
-msgstr "La première règle active valide gagne. Le nom de l'application contient le motif, sans tenir compte de la casse. Par défaut suit le gabarit global ; les instructions sont partagées."
+msgid "La première règle active valide gagne. Le nom de l'application contient le motif, sans tenir compte de la casse. Chaque règle peut suivre le réglage global, toujours retoucher, ou coller le texte tel quel sans appel à l'IA."
+msgstr "La première règle active valide gagne. Le nom de l'application contient le motif, sans tenir compte de la casse. Chaque règle peut suivre le réglage global, toujours retoucher, ou coller le texte tel quel sans appel à l'IA."
 
 #: ui/components/settings/app_branches_section.slint:53
 msgctxt "AppBranchesSection"
@@ -2143,8 +2143,8 @@ msgstr "Nettoyer la dictée avec l'IA"
 
 #: ui/components/settings/dictation_polish_section.slint:32
 msgctxt "DictationPolishSection"
-msgid "Après la dictée, le moteur IA (Apple Intelligence ou Ollama) retouche le texte transcrit en suivant le gabarit de retouche."
-msgstr "Après la dictée, le moteur IA (Apple Intelligence ou Ollama) retouche le texte transcrit en suivant le gabarit de retouche."
+msgid "Après la dictée, le moteur IA (Apple Intelligence ou Ollama) retouche le texte transcrit en suivant le gabarit de retouche. Les règles par application peuvent forcer ou couper la retouche."
+msgstr "Après la dictée, le moteur IA (Apple Intelligence ou Ollama) retouche le texte transcrit en suivant le gabarit de retouche. Les règles par application peuvent forcer ou couper la retouche."
 
 #: ui/components/settings/dictation_polish_section.slint:58
 #: ui/components/settings/dictation_polish_section.slint:58
@@ -3681,3 +3681,78 @@ msgstr "Relancer Soufflé"
 msgctxt "PermissionsStep"
 msgid "Une autre copie de Soufflé est installée ({}). macOS peut lui attribuer l'autorisation Accessibilité : supprimez-la si vous ne l'utilisez pas."
 msgstr "Une autre copie de Soufflé est installée ({}). macOS peut lui attribuer l'autorisation Accessibilité : supprimez-la si vous ne l'utilisez pas."
+msgctxt "AppBranchesSection"
+msgid "Retouche IA pour {}"
+msgstr "Retouche IA pour {}"
+
+msgctxt "DictationPolishSection"
+msgid "Utilisé quand aucune règle d'application ne choisit un autre gabarit."
+msgstr "Utilisé quand aucune règle d'application ne choisit un autre gabarit."
+
+msgctxt "DictationPolishSection"
+msgid "Modifier"
+msgstr "Modifier"
+
+msgctxt "DictationPolishSection"
+msgid "Gabarit intégré : le prompt peut être personnalisé mais pas supprimé."
+msgstr "Gabarit intégré : le prompt peut être personnalisé mais pas supprimé."
+
+msgctxt "DictationPolishSection"
+msgid "Utilisé par : {}. Si vous le supprimez, ces règles reprennent le gabarit de retouche par défaut."
+msgstr "Utilisé par : {}. Si vous le supprimez, ces règles reprennent le gabarit de retouche par défaut."
+
+msgctxt "DictationPolishSection"
+msgid "Gabarit de retouche à modifier"
+msgstr "Gabarit de retouche à modifier"
+
+msgctxt "DictationPolishSection"
+msgid "Supprimer"
+msgstr "Supprimer"
+
+msgctxt "DictationPolishSection"
+msgid "Gabarit supprimé. Ces règles utilisent maintenant le gabarit de retouche par défaut : {}."
+msgstr "Gabarit supprimé. Ces règles utilisent maintenant le gabarit de retouche par défaut : {}."
+
+msgctxt "DictationPolishSection"
+msgid "Nom"
+msgstr "Nom"
+
+msgctxt "DictationPolishSection"
+msgid "Nom du gabarit de retouche"
+msgstr "Nom du gabarit de retouche"
+
+msgctxt "DictationPolishSection"
+msgid "Nouveau gabarit de retouche"
+msgstr "Nouveau gabarit de retouche"
+
+msgctxt "DictationPolishSection"
+msgid "Il part de l'instruction Nettoyage. Associez-le ensuite à une application dans les règles ci-dessous."
+msgstr "Il part de l'instruction Nettoyage. Associez-le ensuite à une application dans les règles ci-dessous."
+
+msgctxt "DictationPolishSection"
+msgid "Nombre maximal de gabarits atteint. Supprimez-en un pour en ajouter un autre."
+msgstr "Nombre maximal de gabarits atteint. Supprimez-en un pour en ajouter un autre."
+
+msgctxt "DictationPolishSection"
+msgid "Nom du nouveau gabarit"
+msgstr "Nom du nouveau gabarit"
+
+msgctxt "DictationPolishSection"
+msgid "Nom du nouveau gabarit de retouche"
+msgstr "Nom du nouveau gabarit de retouche"
+
+msgctxt "DictationPolishSection"
+msgid "Ajouter"
+msgstr "Ajouter"
+
+msgctxt "PickerLabels"
+msgid "Selon le réglage global"
+msgstr "Selon le réglage global"
+
+msgctxt "PickerLabels"
+msgid "Toujours retoucher"
+msgstr "Toujours retoucher"
+
+msgctxt "PickerLabels"
+msgid "Coller tel quel"
+msgstr "Coller tel quel"

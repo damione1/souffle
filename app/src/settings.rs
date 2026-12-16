@@ -119,12 +119,42 @@ pub enum AppBranchTarget {
     Template(PolishTemplateId),
 }
 
+/// Whether a matching app rule polishes. `Inherit` follows the global switch;
+/// the other two override it for that app only.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum AppBranchPolish {
+    #[default]
+    Inherit,
+    Always,
+    Never,
+}
+
+impl AppBranchPolish {
+    pub const ALL: [Self; 3] = [Self::Inherit, Self::Always, Self::Never];
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Inherit => "inherit",
+            Self::Always => "always",
+            Self::Never => "never",
+        }
+    }
+
+    pub fn from_str_value(value: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|mode| mode.as_str() == value)
+    }
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct AppBranchRule {
     pub id: AppBranchId,
     pub app_pattern: String,
     pub enabled: bool,
     pub target: AppBranchTarget,
+    /// Absent from rules saved before 0.19, which keeps them on `Inherit`.
+    #[serde(default)]
+    pub polish: AppBranchPolish,
 }
 
 impl AppBranchRule {
@@ -134,8 +164,124 @@ impl AppBranchRule {
             app_pattern: app_pattern.trim().to_string(),
             enabled: false,
             target,
+            polish: AppBranchPolish::Inherit,
         }
     }
+}
+
+/// Upper bound on the polish prompt catalogue (built-ins included). Only
+/// adding is refused past it: a longer stored list is never truncated.
+pub const MAX_DICTATION_POLISH_TEMPLATES: usize = 50;
+
+/// Whether the user may add one more polish prompt.
+pub fn can_add_polish_template(settings: &AppSettings) -> bool {
+    settings.dictation_polish_templates.len() < MAX_DICTATION_POLISH_TEMPLATES
+}
+
+/// Add a user prompt seeded with the shipped Clean up instruction and return
+/// its id, or `None` for a blank name or a full catalogue.
+pub fn add_polish_template(settings: &mut AppSettings, label: &str) -> Option<String> {
+    let id = new_polish_template_id();
+    add_polish_template_with_id(settings, &id, label).then_some(id)
+}
+
+pub fn new_polish_template_id() -> String {
+    format!("custom-{}", uuid::Uuid::new_v4())
+}
+
+/// [`add_polish_template`] with an id chosen by the caller, so the UI knows
+/// which prompt to open before the save completes. Refuses a taken id.
+pub fn add_polish_template_with_id(settings: &mut AppSettings, id: &str, label: &str) -> bool {
+    let label = label.trim();
+    let id = id.trim();
+    if label.is_empty()
+        || id.is_empty()
+        || !can_add_polish_template(settings)
+        || settings
+            .dictation_polish_templates
+            .iter()
+            .any(|template| template.id == id)
+    {
+        return false;
+    }
+    let prompt = settings
+        .dictation_polish_templates
+        .iter()
+        .find(|template| template.id == crate::summary::TEMPLATE_CLEAN)
+        .and_then(|template| crate::summary::effective_template_prompt(template).ok())
+        .unwrap_or_default();
+    settings
+        .dictation_polish_templates
+        .push(DictationPolishTemplate {
+            id: id.to_string(),
+            label: label.to_string(),
+            prompt,
+        });
+    true
+}
+
+/// Rename a user prompt. Built-in names are translated by the UI and stay.
+pub fn rename_polish_template(settings: &mut AppSettings, id: &str, label: &str) -> bool {
+    let label = label.trim();
+    if label.is_empty() || is_builtin_polish_template(id) {
+        return false;
+    }
+    match settings
+        .dictation_polish_templates
+        .iter_mut()
+        .find(|template| template.id == id)
+    {
+        Some(template) => {
+            template.label = label.to_string();
+            true
+        }
+        None => false,
+    }
+}
+
+/// Built-in prompts come back on every load, so only user prompts can go.
+pub fn is_builtin_polish_template(id: &str) -> bool {
+    crate::summary::default_polish_templates()
+        .iter()
+        .any(|template| template.id == id)
+}
+
+/// Remove a user prompt. Rules that used it switch to the default prompt and
+/// keep their app and override; the global default falls back to Clean up.
+/// Returns the patterns of the retargeted rules, or `None` when nothing was
+/// removed (built-in or unknown id).
+pub fn delete_polish_template(settings: &mut AppSettings, id: &str) -> Option<Vec<String>> {
+    if is_builtin_polish_template(id) {
+        return None;
+    }
+    let before = settings.dictation_polish_templates.len();
+    settings
+        .dictation_polish_templates
+        .retain(|template| template.id != id);
+    if settings.dictation_polish_templates.len() == before {
+        return None;
+    }
+    if settings.dictation_polish_template_id == id {
+        settings.dictation_polish_template_id = crate::summary::TEMPLATE_CLEAN.to_string();
+    }
+    let mut retargeted = Vec::new();
+    for rule in &mut settings.dictation_app_branches {
+        if matches!(&rule.target, AppBranchTarget::Template(target) if target.0 == id) {
+            rule.target = AppBranchTarget::Global;
+            retargeted.push(rule.app_pattern.clone());
+        }
+    }
+    Some(retargeted)
+}
+
+/// Patterns of the rules that use `id`, shown before a delete.
+pub fn rules_using_polish_template(settings: &AppSettings, id: &str) -> Vec<String> {
+    settings
+        .dictation_app_branches
+        .iter()
+        .filter(|rule| matches!(&rule.target, AppBranchTarget::Template(target) if target.0 == id))
+        .map(|rule| rule.app_pattern.clone())
+        .collect()
 }
 
 /// Offered only when the setting does not yet exist. An explicitly empty
@@ -157,6 +303,7 @@ pub fn default_app_branches() -> Vec<AppBranchRule> {
         app_pattern: pattern.into(),
         enabled: false,
         target: AppBranchTarget::Template(PolishTemplateId(template.into())),
+        polish: AppBranchPolish::Inherit,
     })
     .collect()
 }
@@ -2128,6 +2275,177 @@ mod tests {
             .map(|rule| &rule.id)
             .collect();
         assert_eq!(ids.len(), saved.dictation_app_branches.len());
+    }
+
+    #[test]
+    fn app_branch_rules_stored_by_0_18_inherit_and_keep_their_prompts() {
+        use super::{AppBranchPolish, AppBranchTarget, PolishTemplateId};
+        let (db, _dir) = test_db();
+        // Literal rows as 0.18.1 wrote them: no `polish` key.
+        db.set_setting("dictation_polish_enabled", "true").unwrap();
+        db.set_setting("dictation_polish_template_id", "\"custom-a\"")
+            .unwrap();
+        db.set_setting(
+            "dictation_polish_templates",
+            r#"[{"id":"custom-a","label":"Terminal","prompt":"Keep commands"}]"#,
+        )
+        .unwrap();
+        db.set_setting(
+            "dictation_app_branches",
+            r#"[{"id":"seed-mail","app_pattern":"Mail","enabled":true,"target":{"kind":"template","template_id":"email"}},{"id":"r2","app_pattern":"Terminal","enabled":true,"target":{"kind":"template","template_id":"custom-a"}},{"id":"r3","app_pattern":"Notes","enabled":false,"target":{"kind":"global"}}]"#,
+        )
+        .unwrap();
+        let loaded = AppSettings::load(&db).unwrap();
+        assert_eq!(loaded.dictation_app_branches.len(), 3);
+        assert!(
+            loaded
+                .dictation_app_branches
+                .iter()
+                .all(|rule| rule.polish == AppBranchPolish::Inherit)
+        );
+        assert_eq!(
+            loaded.dictation_app_branches[1].target,
+            AppBranchTarget::Template(PolishTemplateId("custom-a".into()))
+        );
+        assert_eq!(loaded.dictation_polish_template_id, "custom-a");
+        assert_eq!(
+            crate::summary::resolve_app_branch(&loaded, Some("Terminal"))
+                .template()
+                .unwrap()
+                .prompt,
+            "Keep commands"
+        );
+        assert!(crate::summary::dictation_polish_applies(
+            &loaded,
+            Some("Terminal")
+        ));
+        loaded.save(&db).unwrap();
+        let resaved = AppSettings::load(&db).unwrap();
+        assert_eq!(
+            resaved.dictation_app_branches,
+            loaded.dictation_app_branches
+        );
+        assert_eq!(
+            resaved.dictation_polish_templates,
+            loaded.dictation_polish_templates
+        );
+    }
+
+    #[test]
+    fn polish_template_catalogue_grows_past_builtins_up_to_the_cap() {
+        let mut settings = AppSettings::default();
+        let builtins = settings.dictation_polish_templates.len();
+        assert!(super::add_polish_template(&mut settings, "   ").is_none());
+        let first = super::add_polish_template(&mut settings, " Terminal ").unwrap();
+        let added = settings.dictation_polish_templates.last().unwrap();
+        assert_eq!(added.id, first);
+        assert_eq!(added.label, "Terminal");
+        assert!(!added.prompt.is_empty());
+        assert!(!super::add_polish_template_with_id(
+            &mut settings,
+            &first,
+            "Taken id"
+        ));
+        assert!(super::rename_polish_template(
+            &mut settings,
+            &first,
+            " Shell "
+        ));
+        assert!(!super::rename_polish_template(&mut settings, &first, "  "));
+        assert!(!super::rename_polish_template(
+            &mut settings,
+            crate::summary::TEMPLATE_CLEAN,
+            "Renamed built-in"
+        ));
+        assert_eq!(
+            settings.dictation_polish_templates.last().unwrap().label,
+            "Shell"
+        );
+        while super::can_add_polish_template(&settings) {
+            super::add_polish_template(&mut settings, "More").unwrap();
+        }
+        assert_eq!(
+            settings.dictation_polish_templates.len(),
+            super::MAX_DICTATION_POLISH_TEMPLATES
+        );
+        assert!(super::MAX_DICTATION_POLISH_TEMPLATES > builtins);
+        assert!(super::add_polish_template(&mut settings, "Too many").is_none());
+
+        let (db, _dir) = test_db();
+        settings.save(&db).unwrap();
+        let mut loaded = AppSettings::load(&db).unwrap();
+        assert_eq!(
+            loaded.dictation_polish_templates.len(),
+            super::MAX_DICTATION_POLISH_TEMPLATES
+        );
+        // A longer list stored some other way is never truncated.
+        loaded
+            .dictation_polish_templates
+            .push(super::DictationPolishTemplate {
+                id: "overflow".into(),
+                label: "Overflow".into(),
+                prompt: "Kept".into(),
+            });
+        loaded.save(&db).unwrap();
+        assert_eq!(
+            AppSettings::load(&db)
+                .unwrap()
+                .dictation_polish_templates
+                .len(),
+            super::MAX_DICTATION_POLISH_TEMPLATES + 1
+        );
+    }
+
+    #[test]
+    fn deleting_a_linked_polish_template_falls_back_to_the_default_prompt() {
+        use super::{AppBranchPolish, AppBranchRule, AppBranchTarget, PolishTemplateId};
+        let mut settings = AppSettings::default();
+        let id = super::add_polish_template(&mut settings, "Terminal").unwrap();
+        settings.dictation_polish_template_id = id.clone();
+        let mut linked = AppBranchRule::new(
+            "Terminal".into(),
+            AppBranchTarget::Template(PolishTemplateId(id.clone())),
+        );
+        linked.enabled = true;
+        linked.polish = AppBranchPolish::Always;
+        settings.dictation_app_branches.push(linked);
+        assert_eq!(
+            super::rules_using_polish_template(&settings, &id),
+            ["Terminal"]
+        );
+
+        assert_eq!(
+            super::delete_polish_template(&mut settings, crate::summary::TEMPLATE_CLEAN),
+            None,
+            "built-ins cannot be deleted"
+        );
+        assert_eq!(
+            super::delete_polish_template(&mut settings, "unknown"),
+            None
+        );
+        let retargeted = super::delete_polish_template(&mut settings, &id).unwrap();
+        assert_eq!(retargeted, ["Terminal"]);
+        assert!(
+            !settings
+                .dictation_polish_templates
+                .iter()
+                .any(|template| template.id == id)
+        );
+        assert_eq!(
+            settings.dictation_polish_template_id,
+            crate::summary::TEMPLATE_CLEAN
+        );
+        let rule = settings.dictation_app_branches.last().unwrap();
+        assert_eq!(rule.target, AppBranchTarget::Global);
+        assert_eq!(rule.polish, AppBranchPolish::Always);
+        assert!(rule.enabled);
+        assert_eq!(
+            crate::summary::resolve_app_branch(&settings, Some("Terminal"))
+                .template()
+                .unwrap()
+                .id,
+            crate::summary::TEMPLATE_CLEAN
+        );
     }
 
     #[test]

@@ -10,7 +10,7 @@ use crate::{AppBranchRow, MainWindow, ia_ui};
 use slint::{ComponentHandle, Model, ModelRc, VecModel};
 use souffle_lib::commands::SettingsSaveLane;
 use souffle_lib::settings::{
-    AppBranchId, AppBranchRule, AppBranchTarget, AppSettings, PolishTemplateId,
+    AppBranchId, AppBranchPolish, AppBranchRule, AppBranchTarget, AppSettings, PolishTemplateId,
 };
 
 fn sync_model<T: Clone + PartialEq + 'static>(current: ModelRc<T>, rows: Vec<T>) -> ModelRc<T> {
@@ -31,6 +31,10 @@ fn sync_model<T: Clone + PartialEq + 'static>(current: ModelRc<T>, rows: Vec<T>)
     }
 }
 
+/// Picker value of [`AppBranchTarget::Global`]. Template ids never take it:
+/// built-ins are fixed words and user prompts start with `custom-`.
+const GLOBAL_TARGET_ID: &str = "__global__";
+
 fn targets(settings: &AppSettings) -> Vec<AppBranchTarget> {
     std::iter::once(AppBranchTarget::Global)
         .chain(
@@ -42,10 +46,19 @@ fn targets(settings: &AppSettings) -> Vec<AppBranchTarget> {
         .collect()
 }
 
-fn target_at(settings: &AppSettings, index: i32) -> Option<AppBranchTarget> {
-    usize::try_from(index)
-        .ok()
-        .and_then(|index| targets(settings).get(index).cloned())
+fn target_id(target: &AppBranchTarget) -> &str {
+    match target {
+        AppBranchTarget::Global => GLOBAL_TARGET_ID,
+        AppBranchTarget::Template(id) => &id.0,
+    }
+}
+
+/// Pickers answer with an id, not a row index: a delete or a duplicate user
+/// label must not shift a rule onto another prompt.
+fn target_from_id(settings: &AppSettings, id: &str) -> Option<AppBranchTarget> {
+    targets(settings)
+        .into_iter()
+        .find(|target| target_id(target) == id)
 }
 
 fn target_label(settings: &AppSettings, target: &AppBranchTarget) -> String {
@@ -61,10 +74,19 @@ fn target_label(settings: &AppSettings, target: &AppBranchTarget) -> String {
 }
 
 pub(crate) fn populate(window: &MainWindow, settings: &AppSettings) {
-    let labels: Vec<slint::SharedString> = targets(settings)
+    let all_targets = targets(settings);
+    let ids: Vec<slint::SharedString> = all_targets
+        .iter()
+        .map(|target| target_id(target).into())
+        .collect();
+    let labels: Vec<slint::SharedString> = all_targets
         .iter()
         .map(|target| target_label(settings, target).into())
         .collect();
+    window.set_settings_app_branch_target_ids(sync_model(
+        window.get_settings_app_branch_target_ids(),
+        ids,
+    ));
     window.set_settings_app_branch_target_labels(sync_model(
         window.get_settings_app_branch_target_labels(),
         labels,
@@ -81,7 +103,9 @@ pub(crate) fn populate(window: &MainWindow, settings: &AppSettings) {
             id: rule.id.0.as_str().into(),
             app_pattern: rule.app_pattern.as_str().into(),
             enabled: rule.enabled,
+            target_id: target_id(&rule.target).into(),
             target_label: target_label(settings, &rule.target).into(),
+            polish: rule.polish.as_str().into(),
             pattern_rollback_revision: rollback_revisions
                 .get(&rule.id.0)
                 .copied()
@@ -89,6 +113,12 @@ pub(crate) fn populate(window: &MainWindow, settings: &AppSettings) {
         })
         .collect();
     window.set_settings_app_branch_rules(sync_model(window.get_settings_app_branch_rules(), rows));
+    window.set_settings_dictation_polish_forced_by_app(
+        settings
+            .dictation_app_branches
+            .iter()
+            .any(|rule| rule.enabled && rule.polish == AppBranchPolish::Always),
+    );
 }
 
 fn restore_rendered_pattern(window: &MainWindow, id: &AppBranchId) {
@@ -247,14 +277,142 @@ pub(crate) fn wire_polish_routing_callbacks(window: &MainWindow, editor: Rc<Edit
                 .edit_polish_prompt(active_id, text.to_string());
         }
     });
+    let current = editor.clone();
     window.on_settings_dictation_polish_template_changed(move |template_id| {
         let template_id = template_id.to_string();
-        if !editor.cache.borrow().as_ref().is_some_and(|settings| {
+        if !current.cache.borrow().as_ref().is_some_and(|settings| {
             ia_ui::contains_dictation_polish_id(&settings.dictation_polish_templates, &template_id)
         }) {
             return;
         }
-        editor.save(move |settings| settings.dictation_polish_template_id = template_id);
+        // Picking the default also brings it into the editor, as before
+        // prompts could be edited separately.
+        if let Some(window) = current.window.upgrade() {
+            window.set_settings_dictation_polish_editing_id("".into());
+            window.set_settings_dictation_polish_deleted_linked_apps("".into());
+        }
+        current.save(move |settings| settings.dictation_polish_template_id = template_id);
+    });
+    wire_polish_catalogue_callbacks(window, editor);
+}
+
+impl Editor {
+    /// Re-render the prompt editor from the known snapshot, pending prompt
+    /// drafts included.
+    fn project_polish_editor(&self, window: &MainWindow) {
+        if let Some(settings) = self.cache.borrow().as_ref() {
+            ia_ui::project_dictation_polish_editor(window, settings);
+        }
+        let displayed = window.get_settings_active_dictation_polish_id();
+        self.drafts
+            .reapply_polish_prompt(window, displayed.as_str());
+    }
+}
+
+fn committed(outcome: &souffle_lib::commands::SettingsSaveOutcome) -> bool {
+    use crate::settings_values::{SettingsCommitStatus, save_outcome_commit_status};
+    matches!(
+        save_outcome_commit_status(outcome),
+        SettingsCommitStatus::Committed
+    )
+}
+
+/// Add, rename, pick and delete polish prompts. Linking a prompt to an app
+/// stays in the rule rows, whose pickers list every prompt.
+fn wire_polish_catalogue_callbacks(window: &MainWindow, editor: Rc<Editor>) {
+    let current = editor.clone();
+    window.on_settings_dictation_polish_edit_target_changed(move |id| {
+        let Some(window) = current.window.upgrade() else {
+            return;
+        };
+        if !current.cache.borrow().as_ref().is_some_and(|settings| {
+            ia_ui::contains_dictation_polish_id(&settings.dictation_polish_templates, &id)
+        }) {
+            return;
+        }
+        window.set_settings_dictation_polish_editing_id(id);
+        window.set_settings_dictation_polish_deleted_linked_apps("".into());
+        current.project_polish_editor(&window);
+    });
+
+    let current = editor.clone();
+    window.on_settings_dictation_polish_name_committed(move |name| {
+        let Some(window) = current.window.upgrade() else {
+            return;
+        };
+        let id = window.get_settings_active_dictation_polish_id().to_string();
+        let name = name.trim().to_string();
+        if name.is_empty() || souffle_lib::settings::is_builtin_polish_template(&id) {
+            // Restore the stored name instead of keeping a blank field.
+            current.project_polish_editor(&window);
+            return;
+        }
+        current.save(move |settings| {
+            souffle_lib::settings::rename_polish_template(settings, &id, &name);
+        });
+    });
+
+    let current = editor.clone();
+    window.on_settings_dictation_polish_add_requested(move |name| {
+        let name = name.trim().to_string();
+        let can_add = current
+            .cache
+            .borrow()
+            .as_ref()
+            .is_some_and(souffle_lib::settings::can_add_polish_template);
+        if name.is_empty() || !can_add {
+            return;
+        }
+        let id = souffle_lib::settings::new_polish_template_id();
+        let picked = id.clone();
+        current.save_then(
+            move |settings| {
+                souffle_lib::settings::add_polish_template_with_id(settings, &id, &name);
+            },
+            move |editor, _, outcome| {
+                if !committed(outcome) {
+                    return;
+                }
+                if let Some(window) = editor.window.upgrade() {
+                    window.set_settings_dictation_polish_editing_id(picked.into());
+                    window.set_settings_dictation_polish_deleted_linked_apps("".into());
+                    editor.project_polish_editor(&window);
+                }
+            },
+        );
+    });
+
+    window.on_settings_dictation_polish_delete_requested(move || {
+        let Some(window) = editor.window.upgrade() else {
+            return;
+        };
+        let id = window.get_settings_active_dictation_polish_id().to_string();
+        if id.is_empty() || souffle_lib::settings::is_builtin_polish_template(&id) {
+            return;
+        }
+        let linked = editor
+            .cache
+            .borrow()
+            .as_ref()
+            .map(|settings| souffle_lib::settings::rules_using_polish_template(settings, &id))
+            .unwrap_or_default();
+        editor.save_then(
+            move |settings| {
+                souffle_lib::settings::delete_polish_template(settings, &id);
+            },
+            move |editor, _, outcome| {
+                if !committed(outcome) {
+                    return;
+                }
+                if let Some(window) = editor.window.upgrade() {
+                    window.set_settings_dictation_polish_editing_id("".into());
+                    window.set_settings_dictation_polish_deleted_linked_apps(
+                        linked.join(", ").into(),
+                    );
+                    editor.project_polish_editor(&window);
+                }
+            },
+        );
     });
 }
 
@@ -273,13 +431,14 @@ pub(crate) fn register(
         pattern_rollbacks: RefCell::new(HashMap::new()),
     });
     let current = editor.clone();
-    window.on_settings_app_branch_added(move |pattern, target_index| {
+    window.on_settings_app_branch_added(move |pattern, target| {
         let pattern = pattern.trim().to_string();
         if pattern.is_empty() {
             return;
         }
+        let target = target.to_string();
         current.save(move |settings| {
-            if let Some(target) = target_at(settings, target_index) {
+            if let Some(target) = target_from_id(settings, &target) {
                 settings
                     .dictation_app_branches
                     .push(AppBranchRule::new(pattern, target));
@@ -377,16 +536,33 @@ pub(crate) fn register(
         );
     });
     let current = editor.clone();
-    window.on_settings_app_branch_target_changed(move |id, index| {
+    window.on_settings_app_branch_target_changed(move |id, target| {
         let id = AppBranchId(id.to_string());
+        let target = target.to_string();
         current.save(move |settings| {
-            if let Some(target) = target_at(settings, index)
+            if let Some(target) = target_from_id(settings, &target)
                 && let Some(rule) = settings
                     .dictation_app_branches
                     .iter_mut()
                     .find(|rule| rule.id == id)
             {
                 rule.target = target;
+            }
+        });
+    });
+    let current = editor.clone();
+    window.on_settings_app_branch_polish_changed(move |id, mode| {
+        let id = AppBranchId(id.to_string());
+        let Some(mode) = AppBranchPolish::from_str_value(mode.as_str()) else {
+            return;
+        };
+        current.save(move |settings| {
+            if let Some(rule) = settings
+                .dictation_app_branches
+                .iter_mut()
+                .find(|rule| rule.id == id)
+            {
+                rule.polish = mode;
             }
         });
     });
@@ -1109,7 +1285,10 @@ mod tests {
                 .unwrap()
                 .enabled
         );
-        window.invoke_settings_app_branch_target_changed(original.id.clone(), 2);
+        window.invoke_settings_app_branch_target_changed(
+            original.id.clone(),
+            souffle_lib::summary::TEMPLATE_EMAIL.into(),
+        );
         settle(&io);
         assert_eq!(
             window
@@ -1120,7 +1299,8 @@ mod tests {
             "__PROFESSIONAL_EMAIL__"
         );
         let old_count = window.get_settings_app_branch_rules().row_count();
-        window.invoke_settings_app_branch_added("Immediate addition".into(), 0);
+        window
+            .invoke_settings_app_branch_added("Immediate addition".into(), GLOBAL_TARGET_ID.into());
         settle(&io);
         assert_eq!(
             window.get_settings_app_branch_rules().row_count(),
@@ -1147,7 +1327,10 @@ mod tests {
                 .enabled
         );
         assert_eq!(window.get_settings_paste_delay_ms(), 600);
-        window.invoke_settings_app_branch_target_changed(original.id.clone(), 2);
+        window.invoke_settings_app_branch_target_changed(
+            original.id.clone(),
+            souffle_lib::summary::TEMPLATE_EMAIL.into(),
+        );
         window.invoke_settings_paste_delay_changed(paste_delay);
         settle(&io);
         assert_eq!(
@@ -1224,8 +1407,11 @@ mod tests {
             SettingsDraftController::new(&window, io.clone()),
         );
         populate(&window, &initial);
-        window.invoke_settings_app_branch_added("Mail".into(), 0);
-        window.invoke_settings_app_branch_added("mail".into(), 2);
+        window.invoke_settings_app_branch_added("Mail".into(), GLOBAL_TARGET_ID.into());
+        window.invoke_settings_app_branch_added(
+            "mail".into(),
+            souffle_lib::summary::TEMPLATE_EMAIL.into(),
+        );
         settle(&io);
         let first = window.get_settings_app_branch_rules().row_data(0).unwrap();
         let second = window.get_settings_app_branch_rules().row_data(1).unwrap();
@@ -1241,11 +1427,12 @@ mod tests {
                 assert_eq!(rule.app_pattern, "Apple Mail");
                 assert_eq!(template.id, "email");
             }
-            AppBranchResolution::Global { reason, .. } => {
-                panic!("the moved rule must win, got {reason:?}")
+            other @ (AppBranchResolution::Raw { .. } | AppBranchResolution::Global { .. }) => {
+                panic!("the moved rule must win, got {other:?}")
             }
         }
-        window.invoke_settings_app_branch_target_changed(second.id.clone(), 0);
+        window
+            .invoke_settings_app_branch_target_changed(second.id.clone(), GLOBAL_TARGET_ID.into());
         settle(&io);
         let durable = AppSettings::load(&db).unwrap();
         assert_eq!(
@@ -1256,7 +1443,7 @@ mod tests {
             "clean"
         );
         window.invoke_settings_app_branch_pattern_changed(first.id.clone(), "   ".into());
-        window.invoke_settings_app_branch_added("   ".into(), 0);
+        window.invoke_settings_app_branch_added("   ".into(), GLOBAL_TARGET_ID.into());
         window.invoke_settings_app_branch_deleted(first.id.clone());
         settle(&io);
         assert_eq!(
@@ -1877,20 +2064,20 @@ mod tests {
                 label: "My shared template".into(),
                 prompt: "Custom instruction".into(),
             });
-        assert_eq!(target_at(&settings, 0), Some(AppBranchTarget::Global));
+        assert_eq!(
+            target_from_id(&settings, GLOBAL_TARGET_ID),
+            Some(AppBranchTarget::Global)
+        );
         assert_eq!(
             targets(&settings).len(),
             settings.dictation_polish_templates.len() + 1
         );
-        assert_eq!(target_at(&settings, -1), None);
-        assert_eq!(target_at(&settings, 100), None);
-        for (index, template) in settings.dictation_polish_templates.iter().enumerate() {
-            assert_eq!(
-                target_at(&settings, (index + 1) as i32),
-                Some(AppBranchTarget::Template(PolishTemplateId(
-                    template.id.clone()
-                )))
-            );
+        assert_eq!(target_from_id(&settings, ""), None);
+        assert_eq!(target_from_id(&settings, "deleted"), None);
+        for template in &settings.dictation_polish_templates {
+            let target = AppBranchTarget::Template(PolishTemplateId(template.id.clone()));
+            assert_eq!(target_id(&target), template.id);
+            assert_eq!(target_from_id(&settings, &template.id), Some(target));
         }
         assert_eq!(
             target_label(
@@ -1911,5 +2098,173 @@ mod tests {
         move_rule(&mut settings, &first.id, -1);
         move_rule(&mut settings, &AppBranchId("missing".into()), 0);
         assert_eq!(settings.dictation_app_branches, before);
+    }
+
+    #[test]
+    fn rule_polish_mode_persists_and_forces_raw_paste_for_its_app() {
+        let (window, io, db, _dir, _editor) = isolated_editor();
+        window.invoke_settings_app_branch_added("Terminal".into(), "code".into());
+        settle(&io);
+        let rows = window.get_settings_app_branch_rules();
+        let terminal = rows.row_data(rows.row_count() - 1).unwrap();
+        assert_eq!(terminal.polish, "inherit");
+        assert_eq!(terminal.target_id, "code");
+        window.invoke_settings_app_branch_enabled(terminal.id.clone(), true);
+        window.invoke_settings_app_branch_polish_changed(terminal.id.clone(), "never".into());
+        window.invoke_settings_app_branch_polish_changed(terminal.id.clone(), "bogus".into());
+        settle(&io);
+        let durable = AppSettings::load(&db).unwrap();
+        let rule = durable.dictation_app_branches.last().unwrap();
+        assert_eq!(rule.polish, AppBranchPolish::Never);
+        assert!(matches!(
+            resolve_app_branch(&durable, Some("Terminal")),
+            AppBranchResolution::Raw { .. }
+        ));
+        let rows = window.get_settings_app_branch_rules();
+        assert_eq!(rows.row_data(rows.row_count() - 1).unwrap().polish, "never");
+
+        window.invoke_settings_dictation_polish_enabled_changed(false);
+        assert!(!window.get_settings_dictation_polish_forced_by_app());
+        window.invoke_settings_app_branch_polish_changed(terminal.id.clone(), "always".into());
+        settle(&io);
+        assert!(window.get_settings_dictation_polish_forced_by_app());
+        let durable = AppSettings::load(&db).unwrap();
+        assert!(souffle_lib::summary::dictation_polish_applies(
+            &durable,
+            Some("Terminal")
+        ));
+        assert!(!souffle_lib::summary::dictation_polish_applies(
+            &durable,
+            Some("Notes")
+        ));
+        window.invoke_settings_app_branch_enabled(terminal.id, false);
+        settle(&io);
+        assert!(!window.get_settings_dictation_polish_forced_by_app());
+    }
+
+    #[test]
+    fn added_prompt_is_edited_linked_renamed_then_deleted_back_to_default() {
+        let (window, io, db, _dir, editor) = isolated_editor();
+        let builtins = AppSettings::load(&db)
+            .unwrap()
+            .dictation_polish_templates
+            .len();
+        window.invoke_settings_dictation_polish_add_requested("  ".into());
+        window.invoke_settings_dictation_polish_add_requested("Terminal".into());
+        settle(&io);
+        let durable = AppSettings::load(&db).unwrap();
+        assert_eq!(durable.dictation_polish_templates.len(), builtins + 1);
+        let added = durable.dictation_polish_templates.last().unwrap().clone();
+        assert_eq!(added.label, "Terminal");
+        // The new prompt opens in the editor; the global default stays.
+        assert_eq!(durable.dictation_polish_template_id, "clean");
+        assert_eq!(window.get_settings_dictation_polish_default_id(), "clean");
+        assert_eq!(
+            window.get_settings_active_dictation_polish_id().as_str(),
+            added.id
+        );
+        assert!(!window.get_settings_active_dictation_polish_is_builtin());
+        assert_eq!(
+            window.get_settings_active_dictation_polish_name(),
+            "Terminal"
+        );
+        assert!(
+            window
+                .get_settings_app_branch_target_ids()
+                .iter()
+                .any(|id| id.as_str() == added.id)
+        );
+
+        window.set_settings_active_dictation_polish_prompt("Keep shell commands".into());
+        window.invoke_settings_dictation_polish_prompt_changed("Keep shell commands".into());
+        editor.drafts.flush_explicit(|result| {
+            assert_eq!(result, crate::settings_drafts::DraftFlushResult::Committed)
+        });
+        window.invoke_settings_app_branch_added("iTerm".into(), added.id.as_str().into());
+        window.invoke_settings_dictation_polish_name_committed(" Shell ".into());
+        settle(&io);
+        let durable = AppSettings::load(&db).unwrap();
+        let stored = durable
+            .dictation_polish_templates
+            .iter()
+            .find(|template| template.id == added.id)
+            .unwrap();
+        assert_eq!(stored.prompt, "Keep shell commands");
+        assert_eq!(stored.label, "Shell");
+        let clean = durable
+            .dictation_polish_templates
+            .iter()
+            .find(|template| template.id == "clean")
+            .unwrap();
+        assert_ne!(clean.prompt, "Keep shell commands");
+        assert_eq!(
+            window.get_settings_active_dictation_polish_linked_apps(),
+            "iTerm"
+        );
+        let rows = window.get_settings_app_branch_rules();
+        let linked = rows.row_data(rows.row_count() - 1).unwrap();
+        assert_eq!(linked.target_id.as_str(), added.id);
+        assert_eq!(linked.target_label, "Shell");
+
+        window.invoke_settings_dictation_polish_delete_requested();
+        settle(&io);
+        let durable = AppSettings::load(&db).unwrap();
+        assert_eq!(durable.dictation_polish_templates.len(), builtins);
+        assert_eq!(
+            durable.dictation_app_branches.last().unwrap().target,
+            AppBranchTarget::Global
+        );
+        assert_eq!(
+            window.get_settings_dictation_polish_deleted_linked_apps(),
+            "iTerm"
+        );
+        assert_eq!(window.get_settings_active_dictation_polish_id(), "clean");
+        assert!(window.get_settings_active_dictation_polish_is_builtin());
+        let rows = window.get_settings_app_branch_rules();
+        assert_eq!(
+            rows.row_data(rows.row_count() - 1).unwrap().target_id,
+            GLOBAL_TARGET_ID
+        );
+    }
+
+    #[test]
+    fn built_in_prompts_can_be_edited_without_becoming_default_but_not_deleted() {
+        let (window, io, db, _dir, editor) = isolated_editor();
+        ia_ui::populate_dictation_polish(&window, &AppSettings::load(&db).unwrap());
+        window.invoke_settings_dictation_polish_edit_target_changed("missing".into());
+        assert_eq!(window.get_settings_active_dictation_polish_id(), "clean");
+        window.invoke_settings_dictation_polish_edit_target_changed(
+            souffle_lib::summary::TEMPLATE_CODE.into(),
+        );
+        assert_eq!(
+            window.get_settings_active_dictation_polish_id(),
+            souffle_lib::summary::TEMPLATE_CODE
+        );
+        window.set_settings_active_dictation_polish_prompt("Edited code prompt".into());
+        window.invoke_settings_dictation_polish_prompt_changed("Edited code prompt".into());
+        editor.drafts.flush_explicit(|_| {});
+        window.invoke_settings_dictation_polish_delete_requested();
+        settle(&io);
+        let durable = AppSettings::load(&db).unwrap();
+        assert_eq!(durable.dictation_polish_template_id, "clean");
+        assert!(
+            durable
+                .dictation_polish_templates
+                .iter()
+                .any(
+                    |template| template.id == souffle_lib::summary::TEMPLATE_CODE
+                        && template.prompt == "Edited code prompt"
+                )
+        );
+        // Picking a global default brings the editor back to it.
+        window.invoke_settings_dictation_polish_template_changed(
+            souffle_lib::summary::TEMPLATE_EMAIL.into(),
+        );
+        settle(&io);
+        assert_eq!(
+            window.get_settings_active_dictation_polish_id(),
+            souffle_lib::summary::TEMPLATE_EMAIL
+        );
+        assert_polish_controls_match(&window, &AppSettings::load(&db).unwrap());
     }
 }
