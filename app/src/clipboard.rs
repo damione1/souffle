@@ -1,3 +1,4 @@
+use std::ffi::c_void;
 use std::sync::Mutex;
 use std::thread;
 use std::time::Duration;
@@ -250,12 +251,10 @@ fn paste_via_cmd_v(text: &str, delay_ms: u64, enigo: &mut Enigo) -> Result<(), S
 }
 
 fn send_paste_keys(enigo: &mut Enigo) -> Result<(), String> {
-    // Key::Unicode resolves the current layout through Carbon's TIS APIs.
-    // macOS asserts the main dispatch queue for that lookup (SIGTRAP, not a
-    // catchable Rust error). Resolve before pressing Meta and send the raw
-    // keycode on the calling worker, keeping paste delays and Enigo's drop
-    // wait off the UI thread. A physical ANSI V constant would be wrong for
-    // layouts such as Dvorak.
+    // Carbon's TIS lookup asserts the main dispatch queue (SIGTRAP, not a
+    // catchable error), so resolve before pressing Meta and send the raw
+    // keycode from this worker. A physical ANSI V constant would be wrong
+    // for layouts such as Dvorak.
     let keycode = paste_keycode()?;
     enigo
         .key(Key::Meta, Direction::Press)
@@ -270,10 +269,101 @@ fn send_paste_keys(enigo: &mut Enigo) -> Result<(), String> {
 }
 
 fn paste_keycode() -> Result<u16, String> {
-    crate::main_thread::on_main(|| {
-        u16::try_from(Key::Unicode('v'))
-            .map_err(|()| "The current keyboard layout has no paste key".to_string())
-    })
+    crate::main_thread::on_main(|| ascii_layout_keycode('v'))
+}
+
+/// `kUCKeyActionDisplay` (UnicodeUtilities.h): the key's label, not typing.
+const UC_KEY_ACTION_DISPLAY: u16 = 3;
+/// `kUCKeyTranslateNoDeadKeysMask`: a dead key returns its own mark.
+const UC_KEY_TRANSLATE_NO_DEAD_KEYS_MASK: u32 = 1;
+
+// Mirrors keyboard_layout.rs in souffle-slint; keep the two in sync.
+#[link(name = "Carbon", kind = "framework")]
+unsafe extern "C" {
+    /// +1 reference; the caller releases it.
+    fn TISCopyCurrentASCIICapableKeyboardLayoutInputSource() -> *mut c_void;
+    /// Owned by `source` (Get rule).
+    fn TISGetInputSourceProperty(source: *mut c_void, key: *const c_void) -> *mut c_void;
+    static kTISPropertyUnicodeKeyLayoutData: *const c_void;
+    fn LMGetKbdType() -> u8;
+    fn UCKeyTranslate(
+        layout: *const c_void,
+        virtual_key_code: u16,
+        key_action: u16,
+        modifier_key_state: u32,
+        keyboard_type: u32,
+        key_translate_options: u32,
+        dead_key_state: *mut u32,
+        max_string_length: usize,
+        actual_string_length: *mut usize,
+        unicode_string: *mut u16,
+    ) -> i32;
+}
+
+#[link(name = "CoreFoundation", kind = "framework")]
+unsafe extern "C" {
+    fn CFDataGetBytePtr(data: *const c_void) -> *const u8;
+    fn CFRelease(cf: *const c_void);
+}
+
+/// Keycode for `ch` on the ASCII-capable layout, the one macOS uses for
+/// Command combinations. Enigo's `Key::Unicode` searches the current layout,
+/// where Russian has no `v` and keycode 0 (physical A) turns ⌘V into ⌘A.
+fn ascii_layout_keycode(ch: char) -> Result<u16, String> {
+    // SAFETY: main thread; the result is a +1 reference released below.
+    let source = unsafe { TISCopyCurrentASCIICapableKeyboardLayoutInputSource() };
+    if source.is_null() {
+        return Err("No ASCII-capable keyboard layout is available.".to_string());
+    }
+    let result = (|| {
+        // SAFETY: live source and the framework's own constant; the data is
+        // owned by `source`, which outlives this closure.
+        let data = unsafe { TISGetInputSourceProperty(source, kTISPropertyUnicodeKeyLayoutData) };
+        if data.is_null() {
+            return Err("The keyboard layout has no key data.".to_string());
+        }
+        // SAFETY: non-null CFDataRef holding a `UCKeyboardLayout`.
+        let layout = unsafe { CFDataGetBytePtr(data) };
+        if layout.is_null() {
+            return Err("The keyboard layout has no key data.".to_string());
+        }
+        let keyboard_type = unsafe { LMGetKbdType() };
+        for keycode in 0..128u16 {
+            let mut dead_key_state = 0u32;
+            let mut buffer = [0u16; 4];
+            let mut length = 0usize;
+            // SAFETY: `layout` points into live `data`; every out pointer is
+            // a local of the right size.
+            let status = unsafe {
+                UCKeyTranslate(
+                    layout.cast(),
+                    keycode,
+                    UC_KEY_ACTION_DISPLAY,
+                    0,
+                    u32::from(keyboard_type),
+                    UC_KEY_TRANSLATE_NO_DEAD_KEYS_MASK,
+                    &mut dead_key_state,
+                    buffer.len(),
+                    &mut length,
+                    buffer.as_mut_ptr(),
+                )
+            };
+            if status != 0 {
+                continue;
+            }
+            let produced = String::from_utf16(&buffer[..length.min(buffer.len())]).ok();
+            if produced
+                .as_deref()
+                .is_some_and(|produced| produced.chars().eq(std::iter::once(ch)))
+            {
+                return Ok(keycode);
+            }
+        }
+        Err("The keyboard layout has no paste key.".to_string())
+    })();
+    // SAFETY: balances the Copy; `source` is unused afterwards.
+    unsafe { CFRelease(source) };
+    result
 }
 
 /// Exercises the production layout lookup from the native run-loop test

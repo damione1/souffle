@@ -11,6 +11,8 @@ fn main() {
 
     assert!(objc2::MainThreadMarker::new().is_some());
     let expected = souffle_lib::clipboard::test_paste_keycode().expect("main-thread layout");
+    // Keycode 0 is physical A: a non-Latin layout used to send ⌘A here.
+    assert_ne!(expected, 0, "paste keycode fell back to physical A");
     let (tx, rx) = channel();
     let worker = std::thread::spawn(move || {
         assert!(objc2::MainThreadMarker::new().is_none());

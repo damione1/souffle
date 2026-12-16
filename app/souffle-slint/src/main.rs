@@ -9,6 +9,7 @@ mod action_guards;
 mod app_branch_ui;
 mod audio_player;
 mod audio_ui;
+mod command_shortcut;
 mod data_ui;
 mod edit_learning;
 mod ia_ui;
@@ -7463,13 +7464,17 @@ impl WindowActivity {
 
 /// Wires the single winit window-event handler (Slint keeps only one):
 /// `Occluded` updates the visibility, `Focused(true)` refreshes the
-/// permission rows as soon as the user comes back from System Settings.
+/// permission rows as soon as the user comes back from System Settings, and
+/// Command presses are re-texted for Slint's shortcuts.
 fn wire_window_activity(
     window: &MainWindow,
     activity: &Rc<WindowActivity>,
     permissions: &Rc<permissions_ui::PermissionController>,
 ) {
-    use slint::winit_030::{EventResult, WinitWindowAccessor, winit::event::WindowEvent};
+    use slint::winit_030::{
+        EventResult, WinitWindowAccessor,
+        winit::{event::WindowEvent, keyboard::ModifiersState},
+    };
 
     let weak = window.as_weak();
     activity.subscribe(move |visible| {
@@ -7496,11 +7501,26 @@ fn wire_window_activity(
     let weak_activity = Rc::downgrade(activity);
     let weak_permissions = Rc::downgrade(permissions);
     let weak_window = window.as_weak();
+    let modifiers = std::cell::Cell::new(ModifiersState::empty());
     window.window().on_winit_window_event(move |_, event| {
+        if let WindowEvent::ModifiersChanged(changed) = event {
+            modifiers.set(changed.state());
+        }
         // #360: the shortcut recorder reads the physical key of this event,
         // which Slint's `KeyEvent` does not carry.
         if let WindowEvent::KeyboardInput { event, .. } = event {
             shortcut_capture::observe_key_event(event);
+            if let Some(text) = command_shortcut::replacement(event, modifiers.get()) {
+                let text = slint::SharedString::from(text);
+                if let Some(window) = weak_window.upgrade() {
+                    window.window().dispatch_event(if event.repeat {
+                        slint::platform::WindowEvent::KeyPressRepeated { text }
+                    } else {
+                        slint::platform::WindowEvent::KeyPressed { text }
+                    });
+                }
+                return EventResult::PreventDefault;
+            }
         }
         if let WindowEvent::Occluded(occluded) = event
             && let Some(activity) = weak_activity.upgrade()
