@@ -18,20 +18,24 @@ const SIGN_OFFS: &[&str] = &[
     "amara org",
 ];
 
-/// A segment or trailing sentence starting with one of these is a credit.
-/// Both spellings of an accented prefix are listed because the key keeps
-/// accents.
-const CREDIT_PREFIXES: &[&str] = &[
-    "sous titrage",
-    "sous titres",
+/// Openings of an attribution. A sentence starting with one of these is a
+/// credit only when it then names [`ATTRIBUTION_SOURCE`] or holds a name of at
+/// most [`MAX_ATTRIBUTION_NAME_WORDS`] words: "Translated by hand, it took
+/// two days." is speech. Both spellings of an accented opening are listed
+/// because the key keeps accents.
+const ATTRIBUTION_OPENINGS: &[&str] = &[
+    "sous titres réalisés par",
+    "sous titres realises par",
     "subtitles by",
-    "subtitles made",
+    "subtitles made by",
     "captions by",
     "transcribed by",
     "translated by",
-    "amara org",
-    "radio canada",
 ];
+
+const ATTRIBUTION_SOURCE: &str = "amara org";
+
+const MAX_ATTRIBUTION_NAME_WORDS: usize = 2;
 
 /// Video sign-offs. Credits only when alone or when what follows names a
 /// video or a channel: followed by anything else they are speech ("Merci
@@ -49,17 +53,22 @@ const VIDEO_WORDS: &[&str] = &[
     "vidéo", "video", "vidéos", "videos", "chaîne", "chaine", "channel",
 ];
 
-/// Invented credits are short. A longer sentence that happens to start with
-/// one of the prefixes is treated as real speech.
+/// Invented credits are short. A longer sentence is treated as real speech.
 const MAX_CREDIT_WORDS: usize = 12;
 
-/// Credits recognised at the end of a segment even without punctuation in
-/// front of them, provided they start with a capital letter.
+/// Full credit forms, matched word for word: as a whole sentence, or at the
+/// end of a segment without punctuation in front of them provided they start
+/// with a capital letter. `#` stands for a number. A sentence that merely
+/// starts with "Sous-titrage" or "Radio-Canada" is speech.
 const KNOWN_CREDITS: &[&str] = &[
     "sous titrage société radio canada",
+    "sous titrage societe radio canada",
     "sous titrage radio canada",
-    "sous titrage st 501",
+    "sous titrage st #",
+    "sous titrage fr #",
     "sous titres réalisés par la communauté d amara org",
+    "sous titres réalisés par amara org",
+    "amara org",
     "merci d avoir regardé cette vidéo",
     "thanks for watching",
     "thank you for watching",
@@ -96,11 +105,6 @@ fn key(text: &str) -> String {
         .join(" ")
 }
 
-fn starts_with_words(key: &str, prefix: &str) -> bool {
-    key.strip_prefix(prefix)
-        .is_some_and(|rest| rest.is_empty() || rest.starts_with(' '))
-}
-
 fn is_video_sign_off(key: &str, phrase: &str) -> bool {
     key.strip_prefix(phrase).is_some_and(|rest| {
         rest.is_empty()
@@ -108,11 +112,44 @@ fn is_video_sign_off(key: &str, phrase: &str) -> bool {
     })
 }
 
+fn word_matches(word: &str, expected: &str) -> bool {
+    if expected == "#" {
+        word.chars().all(|c| c.is_ascii_digit())
+    } else {
+        word == expected
+    }
+}
+
+fn is_known_credit(key: &str) -> bool {
+    KNOWN_CREDITS.iter().any(|credit| {
+        let mut expected = credit.split(' ');
+        let mut words = key.split(' ');
+        loop {
+            match (words.next(), expected.next()) {
+                (Some(word), Some(expected)) if word_matches(word, expected) => {}
+                (None, None) => return true,
+                _ => return false,
+            }
+        }
+    })
+}
+
+fn is_attribution(key: &str) -> bool {
+    ATTRIBUTION_OPENINGS.iter().any(|opening| {
+        key.strip_prefix(opening).is_some_and(|rest| {
+            rest.is_empty()
+                || (rest.starts_with(' ')
+                    && (rest.split_whitespace().count() <= MAX_ATTRIBUTION_NAME_WORDS
+                        || format!("{rest} ").contains(&format!(" {ATTRIBUTION_SOURCE} "))))
+        })
+    })
+}
+
+/// Whether one sentence, given as its key, is an invented credit.
 fn is_credit(key: &str) -> bool {
     key.split(' ').count() <= MAX_CREDIT_WORDS
-        && (CREDIT_PREFIXES
-            .iter()
-            .any(|prefix| starts_with_words(key, prefix))
+        && (is_known_credit(key)
+            || is_attribution(key)
             || VIDEO_SIGN_OFFS
                 .iter()
                 .any(|phrase| is_video_sign_off(key, phrase)))
@@ -149,7 +186,7 @@ fn unpunctuated_credit_start(text: &str) -> Option<usize> {
         let matches = words[first..]
             .iter()
             .zip(&credit)
-            .all(|((_, word), expected)| word == *expected);
+            .all(|((_, word), expected)| word_matches(word, expected));
         let start = words[first].0;
         let capitalised = text[start..].chars().next().is_some_and(char::is_uppercase);
         (matches && capitalised).then_some(start)
@@ -171,7 +208,9 @@ fn strip_credits(text: &str) -> Option<String> {
         kept = kept[..cut].trim_end_matches(|c: char| c.is_whitespace() || c == ',' || c == '-');
     }
     let kept_key = key(kept);
-    if kept_key.is_empty() || is_credit(&kept_key) {
+    // Several sentences left: the last one is speech, so the segment stays.
+    let single_sentence = last_sentence_start(kept).is_none();
+    if kept_key.is_empty() || (single_sentence && is_credit(&kept_key)) {
         return None;
     }
     Some(if kept.len() == text.trim_end().len() {
@@ -237,6 +276,13 @@ mod tests {
         "Thank you for watching.",
         "Please subscribe",
         "Subtitles by the Amara.org community",
+        "Subtitles made by the Amara.org community",
+        "Sous-titrage FR 2021",
+        "Transcribed by ESO",
+        "Transcribed by ...",
+        "Translated by Releska.",
+        "Captions by GetTranscribed",
+        "Amara.org",
     ];
 
     const REAL_SPEECH: &[&str] = &[
@@ -250,6 +296,15 @@ mod tests {
         "Thank you for joining the call.",
         "On en reparle demain. Merci.",
         "J'ai écouté l'émission sur Radio-Canada hier soir.",
+        "Radio-Canada a annoncé ça.",
+        "Radio-Canada en parle. C'est intéressant.",
+        "Sous-titres en anglais, s'il vous plaît.",
+        "Sous-titrage et doublage sont prévus pour mars.",
+        "Sous-titrage Radio-Canada en retard.",
+        "Translated by hand, it took two days.",
+        "Captions by default are off.",
+        "Transcribed by the intern last week.",
+        "Subtitles by default are in English.",
     ];
 
     #[test]
@@ -296,6 +351,29 @@ mod tests {
     }
 
     #[test]
+    fn real_speech_after_a_sentence_is_kept() {
+        for speech in REAL_SPEECH {
+            let text = format!("Je termine le rapport ce soir. {speech}");
+            assert_eq!(
+                strip_hallucination(&text).as_deref(),
+                Some(text.as_str()),
+                "{text:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_credit_is_judged_sentence_by_sentence() {
+        let text = "Radio-Canada en parle. Sous-titrage Société Radio-Canada";
+        assert_eq!(
+            strip_hallucination(text).as_deref(),
+            Some("Radio-Canada en parle.")
+        );
+        let text = "Translated by hand. It took two days.";
+        assert_eq!(strip_hallucination(text).as_deref(), Some(text));
+    }
+
+    #[test]
     fn repeated_trailing_credits_are_all_stripped() {
         assert_eq!(
             strip_hallucination(
@@ -316,6 +394,10 @@ mod tests {
         assert_eq!(
             strip_hallucination("See you on Monday, Thanks for watching!").as_deref(),
             Some("See you on Monday")
+        );
+        assert_eq!(
+            strip_hallucination("Je termine le rapport ce soir Sous-titrage ST' 501").as_deref(),
+            Some("Je termine le rapport ce soir")
         );
     }
 
