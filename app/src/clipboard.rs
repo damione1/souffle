@@ -9,7 +9,7 @@ use objc2_app_kit::{NSPasteboard, NSPasteboardItem, NSPasteboardWriting};
 use objc2_foundation::{NSArray, NSData, NSString};
 
 use arboard::Clipboard;
-use enigo::{Direction, Enigo, Key, Keyboard, Settings};
+use enigo::{Direction, Enigo, Key, Keyboard, NewConError, Settings};
 
 use crate::permissions;
 use crate::settings::PasteMethod;
@@ -49,7 +49,7 @@ pub fn paste_text(text: &str, delay_ms: u64, method: PasteMethod) -> Result<(), 
         // ⌘V. Do not snapshot/restore — restoring would wipe the only copy
         // they have. Accessibility still cannot restore rich pasteboard
         // contents because we never took a snapshot.
-        return copy_instead_of_paste(text, copy_text);
+        return Err(copy_instead_of_paste(text, copy_text));
     }
 
     // Never let a background paste pop the OS permission pane on its own;
@@ -59,7 +59,7 @@ pub fn paste_text(text: &str, delay_ms: u64, method: PasteMethod) -> Result<(), 
         open_prompt_to_get_permissions: false,
         ..Default::default()
     };
-    let mut enigo = Enigo::new(&settings).map_err(|e| format!("Enigo init: {e}"))?;
+    let mut enigo = enigo_or_copy(Enigo::new(&settings), text, copy_text)?;
 
     match method {
         PasteMethod::Ax => {
@@ -299,13 +299,26 @@ struct RestoreBurst {
 /// Accessibility is missing: write `text` for a manual ⌘V and return the
 /// distinctive error the UI matches on. The copy error is appended so a
 /// dead pasteboard is still visible, but the accessibility cause stays first.
-fn copy_instead_of_paste(
+fn copy_instead_of_paste(text: &str, copy: impl FnOnce(&str) -> Result<(), String>) -> String {
+    match copy(text) {
+        Ok(()) => ACCESSIBILITY_STALE_ERROR.to_string(),
+        Err(copy_err) => format!("{ACCESSIBILITY_STALE_ERROR} ({copy_err})"),
+    }
+}
+
+/// Enigo runs its own `AXIsProcessTrustedWithOptions` check, which can
+/// refuse right after the gate in `paste_text` let the paste through (the
+/// trust changed in between). Same cause, same fallback: the text is copied
+/// and the error names Accessibility, so the UI offers the repair (SOU-329).
+fn enigo_or_copy<T>(
+    init: Result<T, NewConError>,
     text: &str,
     copy: impl FnOnce(&str) -> Result<(), String>,
-) -> Result<(), String> {
-    match copy(text) {
-        Ok(()) => Err(ACCESSIBILITY_STALE_ERROR.to_string()),
-        Err(copy_err) => Err(format!("{ACCESSIBILITY_STALE_ERROR} ({copy_err})")),
+) -> Result<T, String> {
+    match init {
+        Ok(enigo) => Ok(enigo),
+        Err(NewConError::NoPermission) => Err(copy_instead_of_paste(text, copy)),
+        Err(error) => Err(format!("Enigo init: {error}")),
     }
 }
 
@@ -438,17 +451,43 @@ mod tests {
     #[test]
     fn copy_instead_of_paste_leaves_the_transcription_and_errors() {
         let mut copied = None;
-        let result = copy_instead_of_paste("hello", |text| {
+        let error = copy_instead_of_paste("hello", |text| {
             copied = Some(text.to_string());
             Ok(())
         });
-        assert_eq!(result.unwrap_err(), ACCESSIBILITY_STALE_ERROR);
+        assert_eq!(error, ACCESSIBILITY_STALE_ERROR);
+        assert_eq!(copied.as_deref(), Some("hello"));
+    }
+
+    // SOU-329: Enigo's own trust check refused after the gate passed, and
+    // the raw "Enigo init" error left nothing copied and no repair offered.
+    #[test]
+    fn enigo_refusing_permission_copies_the_text_and_names_accessibility() {
+        let mut copied = None;
+        let error = enigo_or_copy::<()>(Err(NewConError::NoPermission), "hello", |text| {
+            copied = Some(text.to_string());
+            Ok(())
+        })
+        .unwrap_err();
+        assert_eq!(error, ACCESSIBILITY_STALE_ERROR);
         assert_eq!(copied.as_deref(), Some("hello"));
     }
 
     #[test]
+    fn other_enigo_failures_keep_their_cause_and_copy_nothing() {
+        let error = enigo_or_copy::<()>(
+            Err(NewConError::EstablishCon("no event source")),
+            "hello",
+            |_| panic!("only a permission refusal falls back to a copy"),
+        )
+        .unwrap_err();
+        assert!(error.starts_with("Enigo init:"), "{error}");
+        assert_eq!(enigo_or_copy(Ok(7), "hello", |_| panic!()), Ok(7));
+    }
+
+    #[test]
     fn copy_instead_of_paste_still_reports_accessibility_when_copy_fails() {
-        let err = copy_instead_of_paste("hello", |_| Err("no pasteboard".into())).unwrap_err();
+        let err = copy_instead_of_paste("hello", |_| Err("no pasteboard".into()));
         assert_ne!(
             err.as_str(),
             ACCESSIBILITY_STALE_ERROR,

@@ -1440,19 +1440,19 @@ fn paste_failure_notification_text(
     let accessibility_copied = error == crate::clipboard::ACCESSIBILITY_STALE_ERROR;
     match (french, accessibility_copied, saved_to_history) {
         (false, true, true) => (
-            "Copied — press ⌘V",
+            "Copied. Press ⌘V",
             "Accessibility permission is needed to paste automatically. Your dictation was saved to history.",
         ),
         (false, true, false) => (
-            "Copied — press ⌘V",
+            "Copied. Press ⌘V",
             "Accessibility permission is needed to paste automatically.",
         ),
         (true, true, true) => (
-            "Copié — presse ⌘V",
+            "Copié. Appuyez sur ⌘V",
             "L'autorisation Accessibilité est nécessaire pour coller automatiquement. Votre dictée a été enregistrée dans l'historique.",
         ),
         (true, true, false) => (
-            "Copié — presse ⌘V",
+            "Copié. Appuyez sur ⌘V",
             "L'autorisation Accessibilité est nécessaire pour coller automatiquement.",
         ),
         (false, false, true) => (
@@ -1923,7 +1923,7 @@ mod tests {
             crate::clipboard::ACCESSIBILITY_STALE_ERROR,
             true,
         );
-        assert_eq!(title, "Copied — press ⌘V");
+        assert_eq!(title, "Copied. Press ⌘V");
         assert!(body.contains("Accessibility permission"));
         assert!(body.contains("saved to history"));
 
@@ -1932,7 +1932,7 @@ mod tests {
             crate::clipboard::ACCESSIBILITY_STALE_ERROR,
             false,
         );
-        assert_eq!(title_not_saved, "Copied — press ⌘V");
+        assert_eq!(title_not_saved, "Copied. Press ⌘V");
         assert!(body_not_saved.contains("Accessibility permission"));
         assert!(!body_not_saved.contains("saved to history"));
     }
@@ -1971,7 +1971,7 @@ mod tests {
             crate::clipboard::ACCESSIBILITY_STALE_ERROR,
             true,
         );
-        assert_eq!(title, "Copié — presse ⌘V");
+        assert_eq!(title, "Copié. Appuyez sur ⌘V");
         assert!(body.contains("Accessibilité"));
         assert!(body.contains("l'historique"));
 
@@ -1980,7 +1980,7 @@ mod tests {
             crate::clipboard::ACCESSIBILITY_STALE_ERROR,
             false,
         );
-        assert_eq!(title_not_saved, "Copié — presse ⌘V");
+        assert_eq!(title_not_saved, "Copié. Appuyez sur ⌘V");
         assert!(body_not_saved.contains("Accessibilité"));
         assert!(!body_not_saved.contains("l'historique"));
     }
