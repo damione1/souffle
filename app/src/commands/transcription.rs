@@ -903,8 +903,11 @@ pub async fn start_transcription_loading_model(
     state.capture_start.begin(session_id);
     crate::pill::reset_live_text();
     // The cue means "listening": it plays when capture starts, not once the
-    // model has loaded and the user is mid-sentence.
-    play_dictation_start_feedback(&state);
+    // model has loaded and the user is mid-sentence. Already stopped (a
+    // release before the gate opened): nothing will be listened to.
+    if !state.capture_start.stop_requested() {
+        play_dictation_start_feedback(&state);
+    }
 
     let on_segment: SegmentCallback = build_dictation_on_segment(channel);
     let pipeline_state = Arc::clone(&state);
@@ -1283,6 +1286,26 @@ pub fn halt_starting_capture(state: &AppState) -> bool {
         info!("Stop during the recording start: capture stopped, the engine will catch up");
     }
     halted
+}
+
+/// The user asked for a dictation and the start path is about to run: a
+/// stop that lands before that path opens the capture gate (it first looks
+/// up the model) is kept for it, instead of leaving the microphone open
+/// until the stop is replayed (SOU-045). Pair with
+/// [`dictation_start_finished`]. Quick, fine on the UI thread.
+pub fn announce_dictation_start(state: &AppState) {
+    state.capture_start.announce();
+}
+
+/// The announced dictation start returned, whatever its result.
+pub fn dictation_start_finished(state: &AppState) {
+    state.capture_start.withdraw_announcement();
+}
+
+/// Whether the start in flight was already stopped by the user: its HUD
+/// says so instead of inviting speech.
+pub fn starting_capture_stop_requested(state: &AppState) -> bool {
+    state.capture_start.stop_requested()
 }
 
 /// SOU-260 AC4: end whatever is recording before the app quits, the way a
@@ -2431,6 +2454,132 @@ mod tests {
         // The replayed stop.
         actor.stop_session(Duration::from_secs(5)).unwrap();
         assert_eq!(*fed.lock().unwrap(), spoken(10));
+    }
+
+    /// SOU-045: push-to-talk released before the start path opened the gate
+    /// (it was still looking up the model). The microphone is cut as soon as
+    /// it opens, not after the load, and the session ends with nothing said.
+    #[test]
+    fn a_stop_before_the_gate_opens_cuts_capture_before_the_model_loads() {
+        use crate::audio::start_gate::CaptureStartGate;
+        use crate::state::AudioCommand;
+        use std::time::{Duration, Instant};
+
+        let _guard = crate::audio::capture::status_test_support::LOCK
+            .lock()
+            .unwrap();
+        let (db, _dir) = test_db();
+        let (actor, audio_tx, fed) = actor_with_unloaded_model();
+        let expected = actor
+            .remembered_engine_info(&default_transcription_profile())
+            .unwrap();
+
+        let (cmd_tx, cmd_rx) = crossbeam_channel::unbounded::<AudioCommand>();
+        let gate = CaptureStartGate::new();
+        gate.announce();
+        // The release: no session yet, so nothing to stop, but it is kept.
+        assert!(gate.halt(|| panic!("capture has not started")));
+        assert!(cmd_rx.is_empty());
+        gate.begin(7);
+        assert!(gate.stop_requested(), "the HUD must not invite speech");
+
+        let pressed = Instant::now();
+        let result = std::thread::scope(|scope| {
+            let start = scope.spawn(|| {
+                super::start_dictation_loading_blocking(
+                    &actor,
+                    &cmd_tx,
+                    &db,
+                    &gate,
+                    None,
+                    7,
+                    &expected,
+                    || load_mock_model(&actor),
+                    Box::new(|_| {}),
+                )
+            });
+            assert!(matches!(
+                cmd_rx.recv_timeout(LOAD).unwrap(),
+                AudioCommand::Start { session_id: 7, .. }
+            ));
+            assert!(matches!(
+                cmd_rx.recv_timeout(LOAD).unwrap(),
+                AudioCommand::Stop
+            ));
+            assert!(
+                pressed.elapsed() < LOAD,
+                "the microphone closed before the model loaded"
+            );
+            audio_tx
+                .send(crate::audio::AudioMessage::EndOfStream { session_id: 7 })
+                .unwrap();
+            start.join().unwrap()
+        });
+        assert!(result.is_ok(), "{result:?}");
+        assert!(pressed.elapsed() >= LOAD, "the model still loads");
+        assert!(gate.start_in_flight(), "the caller replays the stop");
+
+        // The replayed stop: nothing was said, nothing is transcribed.
+        actor.stop_session(Duration::from_secs(5)).unwrap();
+        assert!(fed.lock().unwrap().is_empty());
+        assert!(cmd_rx.is_empty(), "no second stop, no discard");
+    }
+
+    /// A stop once the model has loaded and the session exists is not the
+    /// gate's any more: capture runs until the normal stop.
+    #[test]
+    fn a_stop_after_the_model_loaded_goes_the_normal_way() {
+        use crate::audio::start_gate::CaptureStartGate;
+        use crate::state::AudioCommand;
+        use std::time::Duration;
+
+        let _guard = crate::audio::capture::status_test_support::LOCK
+            .lock()
+            .unwrap();
+        let (db, _dir) = test_db();
+        let (actor, audio_tx, fed) = actor_with_unloaded_model();
+        let expected = actor
+            .remembered_engine_info(&default_transcription_profile())
+            .unwrap();
+
+        let (cmd_tx, cmd_rx) = crossbeam_channel::unbounded::<AudioCommand>();
+        let gate = CaptureStartGate::new();
+        gate.announce();
+        gate.begin(7);
+        for index in 0..10 {
+            audio_tx.send(spoken_chunk(index)).unwrap();
+        }
+        super::start_dictation_loading_blocking(
+            &actor,
+            &cmd_tx,
+            &db,
+            &gate,
+            None,
+            7,
+            &expected,
+            || load_mock_model(&actor),
+            Box::new(|_| {}),
+        )
+        .unwrap();
+        gate.settle(7);
+        gate.withdraw_announcement();
+        assert!(matches!(
+            cmd_rx.try_recv().unwrap(),
+            AudioCommand::Start { session_id: 7, .. }
+        ));
+
+        assert!(!gate.halt(|| panic!("the session stops the normal way")));
+        assert!(!gate.stop_requested());
+        assert!(cmd_rx.is_empty(), "capture is still running");
+
+        for index in 10..20 {
+            audio_tx.send(spoken_chunk(index)).unwrap();
+        }
+        audio_tx
+            .send(crate::audio::AudioMessage::EndOfStream { session_id: 7 })
+            .unwrap();
+        actor.stop_session(Duration::from_secs(5)).unwrap();
+        assert_eq!(*fed.lock().unwrap(), spoken(20));
     }
 
     #[test]

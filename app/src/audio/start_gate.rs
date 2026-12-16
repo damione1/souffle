@@ -10,6 +10,10 @@
 //! moment the user asked, whichever of "capture started" and "stop asked"
 //! comes first, and remembers when that was so the meeting's duration ends
 //! there too.
+//!
+//! A stop can land earlier still, before the start path has opened the gate
+//! with [`CaptureStartGate::begin`] (it is still looking up the model). A
+//! start the UI announced keeps such a stop, and `begin` takes it over.
 
 use std::sync::Mutex;
 
@@ -19,6 +23,9 @@ use chrono::{DateTime, Utc};
 #[derive(Default)]
 pub struct CaptureStartGate {
     state: Mutex<Option<StartingSession>>,
+    /// A start was announced and has not begun: whether a stop landed since.
+    /// Locked after `state` when both are held.
+    announced_stop: Mutex<Option<bool>>,
     /// Long Settings effects exclude capture without blocking the UI's halt.
     boundary: Mutex<()>,
 }
@@ -45,13 +52,36 @@ impl CaptureStartGate {
         }
     }
 
-    /// A start for `session_id` is under way. Forgets any previous one.
+    fn with_announced_stop<T>(&self, f: impl FnOnce(&mut Option<bool>) -> T) -> T {
+        match self.announced_stop.lock() {
+            Ok(mut guard) => f(&mut guard),
+            Err(poisoned) => f(&mut poisoned.into_inner()),
+        }
+    }
+
+    /// The user asked for a recording and its start path has not reached
+    /// [`Self::begin`] yet: from here a [`Self::halt`] is remembered for it.
+    /// Forgets a stop left by an earlier announcement.
+    pub fn announce(&self) {
+        self.with_announced_stop(|announced| *announced = Some(false));
+    }
+
+    /// The announced start is over, begun or not. A start that failed before
+    /// `begin` must not leave its stop to the next one.
+    pub fn withdraw_announcement(&self) {
+        self.with_announced_stop(|announced| *announced = None);
+    }
+
+    /// A start for `session_id` is under way. Forgets any previous one. A
+    /// stop that landed since the announcement already halts this session:
+    /// its capture is cut right after it starts.
     pub fn begin(&self, session_id: u64) {
         self.with_state(|state| {
+            let stopped = self.with_announced_stop(|announced| announced.take()) == Some(true);
             *state = Some(StartingSession {
                 session_id,
                 capture_running: false,
-                halted_at: None,
+                halted_at: stopped.then(Utc::now),
                 settled: false,
             });
         });
@@ -90,12 +120,15 @@ impl CaptureStartGate {
     }
 
     /// The user stopped while a start is in flight: stop capture now (or as
-    /// soon as it starts). Returns whether a starting session took the stop;
-    /// `false` means there is none, and the caller stops the normal way.
+    /// soon as it starts). Returns whether a starting session took the stop,
+    /// or an announced start that has not begun kept it; `false` means there
+    /// is neither, and the caller stops the normal way.
     pub fn halt(&self, stop: impl FnOnce()) -> bool {
         self.with_state(|state| {
             let Some(session) = state.as_mut().filter(|s| !s.settled) else {
-                return false;
+                return self.with_announced_stop(|announced| {
+                    announced.as_mut().map(|stopped| *stopped = true).is_some()
+                });
             };
             if session.halted_at.is_none() {
                 session.halted_at = Some(Utc::now());
@@ -130,6 +163,16 @@ impl CaptureStartGate {
     /// the gate either way.
     pub fn take_halted_at(&self) -> Option<DateTime<Utc>> {
         self.with_state(|state| state.take().and_then(|s| s.halted_at))
+    }
+
+    /// The user already stopped the start in flight, begun or only announced.
+    pub fn stop_requested(&self) -> bool {
+        self.with_state(|state| {
+            state
+                .as_ref()
+                .is_some_and(|s| !s.settled && s.halted_at.is_some())
+                || self.with_announced_stop(|announced| *announced == Some(true))
+        })
     }
 
     /// A start is under way and the engine has not answered yet.
@@ -303,6 +346,70 @@ mod tests {
         start_capture(&gate, 2, &log);
         assert_eq!(*log.borrow(), vec![Sent::Start]);
         assert!(gate.take_halted_at().is_none());
+    }
+
+    #[test]
+    fn a_stop_before_the_gate_opens_halts_the_announced_start() {
+        let gate = CaptureStartGate::new();
+        let log = RefCell::new(Vec::new());
+        gate.announce();
+        assert!(!gate.stop_requested());
+
+        assert!(gate.halt(|| panic!("no capture to stop yet")));
+        assert!(gate.stop_requested());
+        assert!(!gate.start_in_flight(), "the session does not exist yet");
+
+        gate.begin(1);
+        assert!(gate.stop_requested());
+        start_capture(&gate, 1, &log);
+        assert_eq!(*log.borrow(), vec![Sent::Start, Sent::Stop]);
+        assert!(gate.take_halted_at().is_some());
+    }
+
+    #[test]
+    fn a_stop_without_an_announced_start_is_not_remembered() {
+        let gate = CaptureStartGate::new();
+        let log = RefCell::new(Vec::new());
+        assert!(!gate.halt(|| panic!("nothing to stop")));
+        gate.begin(1);
+        start_capture(&gate, 1, &log);
+        assert_eq!(*log.borrow(), vec![Sent::Start]);
+        assert!(!gate.stop_requested());
+    }
+
+    #[test]
+    fn a_start_that_failed_before_the_gate_leaves_no_stop_to_the_next_one() {
+        let gate = CaptureStartGate::new();
+        let log = RefCell::new(Vec::new());
+        gate.announce();
+        assert!(gate.halt(|| {}));
+        gate.withdraw_announcement();
+        assert!(!gate.stop_requested());
+        assert!(!gate.halt(|| panic!("nothing to stop")));
+
+        // A stop kept by an announcement that was never withdrawn does not
+        // reach the next announced start either.
+        gate.announce();
+        assert!(gate.halt(|| {}));
+        gate.announce();
+        gate.begin(2);
+        start_capture(&gate, 2, &log);
+        assert_eq!(*log.borrow(), vec![Sent::Start]);
+    }
+
+    #[test]
+    fn a_stop_after_the_announced_start_settled_goes_the_normal_way() {
+        let gate = CaptureStartGate::new();
+        let log = RefCell::new(Vec::new());
+        gate.announce();
+        gate.begin(1);
+        start_capture(&gate, 1, &log);
+        gate.settle(1);
+        gate.withdraw_announcement();
+
+        assert!(!gate.halt(|| log.borrow_mut().push(Sent::Stop)));
+        assert!(!gate.stop_requested());
+        assert_eq!(*log.borrow(), vec![Sent::Start]);
     }
 
     #[test]

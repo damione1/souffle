@@ -2507,6 +2507,22 @@ fn take_dictation_hud(slot: &DictationHudSlot) -> Option<DictationHud> {
         .take()
 }
 
+/// Shows the HUD of a starting dictation. A stop that already landed (a
+/// shortcut released during the model lookup) makes it say "finalizing"
+/// rather than invite speech. The stop handler records the stop before it
+/// locks the slot and this reads it under the lock, so whichever comes
+/// first the HUD ends on "finalizing".
+fn show_dictation_start_hud(slot: &DictationHudSlot, handle: &AppHandle, start: PillHoldKind) {
+    let mut slot = slot.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+    let kind = if souffle_lib::commands::starting_capture_stop_requested(handle) {
+        PillHoldKind::Finalizing
+    } else {
+        start
+    };
+    let previous = std::mem::replace(&mut *slot, DictationHud::show(handle, kind));
+    drop(previous);
+}
+
 /// What the HUD says while a dictation starts: nothing special on a loaded
 /// model; on an unloaded one, whether the user can already speak.
 fn dictation_start_hold(loads_model: bool, captures_while_loading: bool) -> PillHoldKind {
@@ -2528,12 +2544,10 @@ async fn start_dictation(
     let captures_while_loading = load.as_ref().is_some_and(|selection| {
         souffle_lib::commands::dictation_captures_while_loading(&handle, selection)
     });
-    put_dictation_hud(
+    show_dictation_start_hud(
         &hud,
-        DictationHud::show(
-            &handle,
-            dictation_start_hold(load.is_some(), captures_while_loading),
-        ),
+        &handle,
+        dictation_start_hold(load.is_some(), captures_while_loading),
     );
     // Off the UI thread (SOU-258): the engine start (~250 ms of VAD setup,
     // seconds when the model has to load first) used to run inside
@@ -4223,13 +4237,15 @@ fn wire_callbacks(
             &pending_stop_dict,
             live_notes_autosave(handle.clone()),
         );
+        souffle_lib::commands::announce_dictation_start(&handle);
         let weak = weak.clone();
         let handle = handle.clone();
         let live_state = live_state_dict.clone();
         let pending_stop = Arc::clone(&pending_stop_dict);
         let hud = Arc::clone(&dictation_hud_for_start);
         souffle_lib::async_runtime::spawn(async move {
-            let result = start_dictation(handle, weak.clone(), live_state, hud).await;
+            let result = start_dictation(handle.clone(), weak.clone(), live_state, hud).await;
+            souffle_lib::commands::dictation_start_finished(&handle);
             if let Err(e) = weak.upgrade_in_event_loop(move |window| {
                 match settle_recording_start(&window, result) {
                     Ok(()) => replay_pending_stop(&window, &pending_stop),
