@@ -3507,11 +3507,6 @@ msgctxt "PermissionsStep"
 msgid "Vérification…"
 msgstr "Vérification…"
 
-#: ui/components/onboarding/permissions_step.slint:171
-msgctxt "PermissionsStep"
-msgid "Réparation effectuée, en attente de confirmation macOS."
-msgstr "Réparation effectuée, en attente de confirmation macOS."
-
 #: ui/components/onboarding/permissions_step.slint:172
 msgctxt "PermissionsStep"
 msgid "Un problème persiste ? Réparez l'entrée Accessibilité."
@@ -3646,3 +3641,33 @@ msgstr "Attendez la fin de l'opération sur le modèle avant de le supprimer."
 msgctxt "OnboardingView"
 msgid "Le modèle est en erreur."
 msgstr "Le modèle est en erreur."
+
+#: ui/components/onboarding/permissions_step.slint
+msgctxt "PermissionsStep"
+msgid "L'Accessibilité fonctionne, rien à réparer."
+msgstr "L'Accessibilité fonctionne, rien à réparer."
+
+#: ui/components/onboarding/permissions_step.slint
+msgctxt "PermissionsStep"
+msgid "Activez Soufflé dans Réglages Système > Confidentialité > Accessibilité."
+msgstr "Activez Soufflé dans Réglages Système > Confidentialité > Accessibilité."
+
+#: ui/components/onboarding/permissions_step.slint
+msgctxt "PermissionsStep"
+msgid "macOS n'a pas réinscrit Soufflé. Ajoutez-le dans Réglages Système > Confidentialité > Accessibilité."
+msgstr "macOS n'a pas réinscrit Soufflé. Ajoutez-le dans Réglages Système > Confidentialité > Accessibilité."
+
+#: ui/components/onboarding/permissions_step.slint
+msgctxt "PermissionsStep"
+msgid "Autorisation accordée, relancez Soufflé."
+msgstr "Autorisation accordée, relancez Soufflé."
+
+#: ui/components/onboarding/permissions_step.slint
+msgctxt "PermissionsStep"
+msgid "Relancer Soufflé"
+msgstr "Relancer Soufflé"
+
+#: ui/components/onboarding/permissions_step.slint
+msgctxt "PermissionsStep"
+msgid "Une autre copie de Soufflé est installée ({}). macOS peut lui attribuer l'autorisation Accessibilité : supprimez-la si vous ne l'utilisez pas."
+msgstr "Une autre copie de Soufflé est installée ({}). macOS peut lui attribuer l'autorisation Accessibilité : supprimez-la si vous ne l'utilisez pas."

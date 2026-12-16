@@ -8,7 +8,7 @@ import { LucideMultimedia } from "@kit-icons/multimedia.slint";
 import { LucideDevices } from "@kit-icons/devices.slint";
 import { LucideTime } from "@kit-icons/time.slint";
 import { AppText, Typography } from "@typography";
-import { AccessState, PermissionKind } from "../../types.slint";
+import { AccessState, AccessibilityRepairNotice, PermissionKind } from "../../types.slint";
 import { Theme } from "../../theme.slint";
 import { BannerAlert, CompactButton } from "../app_controls.slint";
 
@@ -56,6 +56,13 @@ export component PermissionsStep inherits VerticalLayout {
         if kind == PermissionKind.microphone && state == AccessState.no-device { return @tr("Aucun microphone détecté."); }
         return "";
     }
+    pure function repair-text(notice: AccessibilityRepairNotice) -> string {
+        if notice == AccessibilityRepairNotice.healthy { return @tr("L'Accessibilité fonctionne, rien à réparer."); }
+        if notice == AccessibilityRepairNotice.enable-in-settings { return @tr("Activez Soufflé dans Réglages Système > Confidentialité > Accessibilité."); }
+        if notice == AccessibilityRepairNotice.not-registered { return @tr("macOS n'a pas réinscrit Soufflé. Ajoutez-le dans Réglages Système > Confidentialité > Accessibilité."); }
+        if notice == AccessibilityRepairNotice.relaunch { return @tr("Autorisation accordée, relancez Soufflé."); }
+        return @tr("Un problème persiste ? Réparez l'entrée Accessibilité.");
+    }
     pure function row-hint-action-label(kind: PermissionKind, state: AccessState) -> string {
         if kind == PermissionKind.microphone && state == AccessState.denied { return @tr("Réglages Système"); }
         return "";
@@ -64,12 +71,16 @@ export component PermissionsStep inherits VerticalLayout {
     in property <[PermissionRow]> rows;
     in property <string> error-message;
     in property <bool> repair-busy;
-    in property <bool> repair-success;
+    in property <AccessibilityRepairNotice> repair-notice;
     in property <bool> repair-cooldown;
+    // Another bundle with this app's identifier, which macOS may resolve the
+    // Accessibility row to. Empty when there is none.
+    in property <string> duplicate-app;
 
     callback grant-requested(PermissionKind);
     callback hint-action-requested(PermissionKind);
     callback repair-requested();
+    callback relaunch-requested();
 
     private property <length> unit: KitThemeContext.current.spacing.unit;
 
@@ -163,22 +174,42 @@ export component PermissionsStep inherits VerticalLayout {
         spacing: root.unit * 3;
 
         AppText {
-            text: root.repair-success
-                ? @tr("Réparation effectuée, en attente de confirmation macOS.")
-                : @tr("Un problème persiste ? Réparez l'entrée Accessibilité.");
+            text: repair-text(root.repair-notice);
             typography: Typography.hint;
             color: Theme.text-muted;
             wrap: word-wrap;
             horizontal-stretch: 1;
             vertical-alignment: center;
         }
-        CompactButton {
+        if root.repair-notice == AccessibilityRepairNotice.enable-in-settings
+            || root.repair-notice == AccessibilityRepairNotice.not-registered: CompactButton {
+            modal-layer: root.modal-layer;
+            intent: ButtonIntent.link;
+            text: @tr("Ouvrir les Réglages");
+            activated => { root.hint-action-requested(PermissionKind.accessibility); }
+        }
+        // Resetting cannot help a grant this process has not caught up
+        // with, so the relaunch takes the Repair button's place.
+        if root.repair-notice == AccessibilityRepairNotice.relaunch: CompactButton {
+            modal-layer: root.modal-layer;
+            intent: ButtonIntent.secondary;
+            text: @tr("Relancer Soufflé");
+            activated => { root.relaunch-requested(); }
+        }
+        if root.repair-notice != AccessibilityRepairNotice.relaunch: CompactButton {
             modal-layer: root.modal-layer;
             intent: ButtonIntent.quiet;
             text: root.repair-busy ? @tr("Vérification…") : @tr("Réparer");
             disabled: root.repair-busy || root.repair-cooldown;
             activated => { root.repair-requested(); }
         }
+    }
+
+    if root.duplicate-app != "": AppText {
+        text: @tr("Une autre copie de Soufflé est installée ({}). macOS peut lui attribuer l'autorisation Accessibilité : supprimez-la si vous ne l'utilisez pas.", root.duplicate-app);
+        typography: Typography.hint;
+        color: Theme.text-muted;
+        wrap: word-wrap;
     }
 
     if root.error-message != "": KitAlert { bordered: false;

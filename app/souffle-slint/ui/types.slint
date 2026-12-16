@@ -112,6 +112,9 @@ export enum AudioRetention { off, keep-7d, keep-30d, keep-forever }
 
 export enum AccessState { granted, denied, unknown, unsupported, no-device }
 
+// What the Accessibility repair line says, decided in `permissions_ui.rs`.
+export enum AccessibilityRepairNotice { none, healthy, enable-in-settings, not-registered, relaunch }
+
 // Mirrors souffle_lib::permissions::PermissionKind at the UI boundary.
 export enum PermissionKind { microphone, system-audio, accessibility, calendar }
 

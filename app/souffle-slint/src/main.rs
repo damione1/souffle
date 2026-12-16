@@ -7259,6 +7259,7 @@ fn main() {
         settings_drafts.clone(),
     );
     let mic_stall_banner = wire_mic_stall_banner(&window, handle.clone(), settings_drafts.clone());
+    wire_accessibility_relaunch(&window, handle.clone(), settings_drafts.clone());
     MIC_STALL_BANNER.with(|slot| *slot.borrow_mut() = Some(mic_stall_banner));
     wire_callbacks(
         &window,
@@ -7602,16 +7603,7 @@ fn wire_mic_stall_banner(
     });
 
     window.on_mic_stall_restart_requested(move || {
-        let handle = handle.clone();
-        let restart: Rc<dyn Fn()> = Rc::new(move || {
-            if let Err(e) = souffle_lib::native::relaunch::relaunch_after_exit() {
-                // Quitting anyway: the user asked to leave this process, and
-                // reopening by hand frees the device just the same.
-                eprintln!("Could not schedule the relaunch: {e}");
-            }
-            quit_after_finalizing_recording(&handle);
-        });
-        settings_drafts.flush_before_exit(restart);
+        relaunch_after_flush(handle.clone(), &settings_drafts);
     });
 
     banner.borrow_mut().project(
@@ -7619,6 +7611,36 @@ fn wire_mic_stall_banner(
         souffle_lib::commands::get_mic_stall_notice().as_ref(),
     );
     banner
+}
+
+/// Restart through the same flush barrier and recording finalization as
+/// Quit, after arranging for the bundle to be reopened once this process is
+/// gone (`native::relaunch`).
+fn relaunch_after_flush(
+    handle: AppHandle,
+    settings_drafts: &Rc<settings_drafts::SettingsDraftController>,
+) {
+    let restart: Rc<dyn Fn()> = Rc::new(move || {
+        if let Err(e) = souffle_lib::native::relaunch::relaunch_after_exit() {
+            // Quitting anyway: the user asked to leave this process, and
+            // reopening by hand works just the same.
+            eprintln!("Could not schedule the relaunch: {e}");
+        }
+        quit_after_finalizing_recording(&handle);
+    });
+    settings_drafts.flush_before_exit(restart);
+}
+
+/// A process that missed its Accessibility grant only sees it after a
+/// relaunch (SOU-329), offered from the Permissions surfaces.
+fn wire_accessibility_relaunch(
+    window: &MainWindow,
+    handle: AppHandle,
+    settings_drafts: Rc<settings_drafts::SettingsDraftController>,
+) {
+    window.on_onboarding_relaunch_requested(move || {
+        relaunch_after_flush(handle.clone(), &settings_drafts);
+    });
 }
 
 /// How long a quit waits for an active recording to finish saving. A

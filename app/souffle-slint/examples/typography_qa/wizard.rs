@@ -131,7 +131,7 @@ pub(super) fn apply(window: &MainWindow, surface: &str) {
         }
         (OnboardingStep::Permissions, "repair-busy") => window.set_onboarding_repair_busy(true),
         (OnboardingStep::Permissions, "repair-done") => {
-            window.set_onboarding_repair_success(true);
+            window.set_onboarding_repair_notice(AccessibilityRepairNotice::EnableInSettings);
             window.set_onboarding_repair_cooldown(true);
         }
         (OnboardingStep::Permissions, "error") => window.set_onboarding_permissions_error(
@@ -265,7 +265,7 @@ pub(super) fn interactive(window: &MainWindow) -> Interactive {
         after(900, move || {
             let window = weak.unwrap();
             window.set_onboarding_repair_busy(false);
-            window.set_onboarding_repair_success(true);
+            window.set_onboarding_repair_notice(AccessibilityRepairNotice::EnableInSettings);
         });
     });
 

@@ -251,6 +251,81 @@ fn register_current_bundle_with_launch_services() {
     }
 }
 
+/// Other installed copies of this app (same bundle identifier) that macOS
+/// may resolve the Accessibility row to. An ad hoc copy can rewrite the row
+/// with a requirement this build does not meet. A mounted disk image is
+/// where an install comes from, and the Trash is on its way out: neither
+/// counts.
+pub fn duplicate_app_bundles() -> Vec<PathBuf> {
+    let Some(current) = current_app_bundle_path() else {
+        return Vec::new();
+    };
+    let bundle_id = crate::constants::running_app_identifier();
+    other_app_bundles(&current, &registered_app_bundles(&bundle_id), same_file)
+}
+
+/// `same` compares on-disk identity: Launch Services and the running
+/// executable may spell "é" in different Unicode forms.
+fn other_app_bundles(
+    current: &Path,
+    candidates: &[PathBuf],
+    same: impl Fn(&Path, &Path) -> bool,
+) -> Vec<PathBuf> {
+    candidates
+        .iter()
+        .filter(|candidate| {
+            !candidate.starts_with("/Volumes")
+                && !candidate
+                    .components()
+                    .any(|part| part.as_os_str() == ".Trash")
+                && !same(current, candidate)
+        })
+        .cloned()
+        .collect()
+}
+
+fn same_file(a: &Path, b: &Path) -> bool {
+    use std::os::unix::fs::MetadataExt;
+    match (std::fs::metadata(a), std::fs::metadata(b)) {
+        (Ok(a), Ok(b)) => a.dev() == b.dev() && a.ino() == b.ino(),
+        _ => a == b,
+    }
+}
+
+#[cfg(target_os = "macos")]
+fn registered_app_bundles(bundle_id: &str) -> Vec<PathBuf> {
+    use core_foundation::array::{CFArray, CFArrayRef};
+    use core_foundation::base::TCFType;
+    use core_foundation::error::CFErrorRef;
+    use core_foundation::string::{CFString, CFStringRef};
+    use core_foundation::url::CFURL;
+
+    #[link(name = "CoreServices", kind = "framework")]
+    unsafe extern "C" {
+        fn LSCopyApplicationURLsForBundleIdentifier(
+            bundle_id: CFStringRef,
+            error: *mut CFErrorRef,
+        ) -> CFArrayRef;
+    }
+    let id = CFString::new(bundle_id);
+    let raw = unsafe {
+        LSCopyApplicationURLsForBundleIdentifier(id.as_concrete_TypeRef(), std::ptr::null_mut())
+    };
+    if raw.is_null() {
+        return Vec::new();
+    }
+    let urls: CFArray<CFURL> = unsafe { CFArray::wrap_under_create_rule(raw) };
+    urls.iter()
+        .filter_map(|url| url.to_path())
+        .filter(|path| path.exists())
+        .collect()
+}
+
+#[cfg(not(target_os = "macos"))]
+fn registered_app_bundles(_bundle_id: &str) -> Vec<PathBuf> {
+    Vec::new()
+}
+
 fn wait_for_tcc_insert() {
     if cfg!(test) {
         return;
@@ -1363,6 +1438,36 @@ mod tests {
                 "before = {before:?}"
             );
         }
+    }
+
+    // SOU-329 risk: an ad hoc /Applications/Souffle.app next to the signed
+    // Soufflé.app, both com.souffle.desktop.
+    #[test]
+    fn a_second_installed_copy_is_reported_but_not_the_running_one() {
+        let current = Path::new("/Applications/Soufflé.app");
+        let candidates = [
+            PathBuf::from("/Applications/Soufflé.app"),
+            PathBuf::from("/Applications/Souffle.app"),
+            PathBuf::from("/Volumes/Soufflé/Soufflé.app"),
+            PathBuf::from("/Users/me/.Trash/Soufflé.app"),
+        ];
+        assert_eq!(
+            other_app_bundles(current, &candidates, |a, b| a == b),
+            [PathBuf::from("/Applications/Souffle.app")]
+        );
+        assert!(other_app_bundles(current, &candidates[..1], |a, b| a == b).is_empty());
+    }
+
+    #[test]
+    fn the_running_copy_is_recognised_by_identity_not_spelling() {
+        let dir = tempfile::tempdir().unwrap();
+        let bundle = dir.path().join("Souffl\u{e9}.app");
+        std::fs::create_dir(&bundle).unwrap();
+        let alias = dir.path().join("alias.app");
+        std::os::unix::fs::symlink(&bundle, &alias).unwrap();
+        assert!(same_file(&bundle, &alias));
+        assert!(!same_file(&bundle, dir.path()));
+        assert!(other_app_bundles(&bundle, &[alias], same_file).is_empty());
     }
 
     #[test]

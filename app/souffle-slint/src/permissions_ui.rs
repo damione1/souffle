@@ -7,15 +7,66 @@
 
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use slint::ComponentHandle;
-use souffle_lib::permissions::{PermState, PermissionKind, PermissionStatus};
+use souffle_lib::permissions::{
+    PermState, PermissionKind, PermissionStatus, RepairAccessibilityResult,
+};
 
-use crate::{MainWindow, onboarding_ui};
+use crate::{AccessibilityRepairNotice, MainWindow, onboarding_ui};
 
 const PERMISSION_POLL_INTERVAL: Duration = Duration::from_millis(600);
-const REPAIR_COOLDOWN: Duration = Duration::from_millis(2500);
+/// Each repair ends in a `tccutil reset`. Resets chained a few seconds
+/// apart left macOS no time to recreate the row (SOU-329), and the repair
+/// itself already waits for it, so the button stays off well past that.
+const REPAIR_COOLDOWN: Duration = Duration::from_secs(10);
+/// A grant this process has not seen yet usually catches up on its own
+/// within a poll or two. Only one that lasts is worth a relaunch.
+const RELAUNCH_NOTICE_DELAY: Duration = Duration::from_secs(3);
+
+/// What the last repair found, kept for the notice under the rows.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum RepairReport {
+    NothingToRepair,
+    ProcessBehind,
+    EntryRegistered,
+    EntryMissing,
+}
+
+fn repair_report(result: &RepairAccessibilityResult) -> RepairReport {
+    match result.skipped_because {
+        Some(PermState::GrantedStale) => RepairReport::ProcessBehind,
+        Some(_) => RepairReport::NothingToRepair,
+        None if result.entry_registered => RepairReport::EntryRegistered,
+        None => RepairReport::EntryMissing,
+    }
+}
+
+/// The repair line under the rows. A live Granted retires every repair
+/// instruction; a grant this process has missed asks for a relaunch once it
+/// has lasted, or at once when a repair has just found exactly that.
+fn repair_notice(
+    accessibility: PermState,
+    stale_for: Option<Duration>,
+    last_repair: Option<RepairReport>,
+) -> AccessibilityRepairNotice {
+    if accessibility == PermState::GrantedStale
+        && (stale_for.is_some_and(|stale| stale >= RELAUNCH_NOTICE_DELAY)
+            || last_repair == Some(RepairReport::ProcessBehind))
+    {
+        return AccessibilityRepairNotice::Relaunch;
+    }
+    let granted = accessibility == PermState::Granted;
+    match last_repair {
+        Some(RepairReport::NothingToRepair) if granted => AccessibilityRepairNotice::Healthy,
+        Some(RepairReport::EntryRegistered) if !granted => {
+            AccessibilityRepairNotice::EnableInSettings
+        }
+        Some(RepairReport::EntryMissing) if !granted => AccessibilityRepairNotice::NotRegistered,
+        _ => AccessibilityRepairNotice::None,
+    }
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum PollTransition {
@@ -104,6 +155,9 @@ pub(crate) struct PermissionController {
     cooldown_active: Cell<bool>,
     observation_revision: Cell<u64>,
     applied_revision: Cell<u64>,
+    last_repair: Cell<Option<RepairReport>>,
+    /// Since when every observation has read `GrantedStale`.
+    stale_since: Cell<Option<Instant>>,
     /// SOU-282: the main window's visibility, shared with
     /// `WindowActivity` in main.rs. A Settings panel left open behind a
     /// closed or fully covered window must not keep polling TCC.
@@ -123,6 +177,8 @@ impl PermissionController {
             cooldown_active: Cell::new(false),
             observation_revision: Cell::new(0),
             applied_revision: Cell::new(0),
+            last_repair: Cell::new(None),
+            stale_since: Cell::new(None),
             window_visible,
         })
     }
@@ -139,6 +195,44 @@ impl PermissionController {
         onboarding_ui::populate_permission_rows(&window, &state.status, state.busy);
         window
             .set_onboarding_accessibility_granted(state.status.accessibility == PermState::Granted);
+        window.set_onboarding_repair_notice(repair_notice(
+            state.status.accessibility,
+            self.stale_since.get().map(|since| since.elapsed()),
+            self.last_repair.get(),
+        ));
+    }
+
+    fn track_staleness(&self, accessibility: PermState) {
+        let since = (accessibility == PermState::GrantedStale)
+            .then(|| self.stale_since.get().unwrap_or_else(Instant::now));
+        self.stale_since.set(since);
+    }
+
+    /// Another copy of the app can take over the Accessibility row; looked
+    /// up once each time a permission surface opens, off the UI thread.
+    fn refresh_duplicate_app(&self) {
+        let window = self.window.clone();
+        let lookup = slint::spawn_local(async move {
+            let duplicates = souffle_lib::async_runtime::spawn_blocking(
+                souffle_lib::permissions::duplicate_app_bundles,
+            )
+            .await
+            .unwrap_or_default();
+            // One path is enough to act on: Launch Services can list dozens
+            // of stale build copies.
+            let text = duplicates
+                .first()
+                .map(|path| path.display().to_string())
+                .unwrap_or_default();
+            if let Some(window) = window.upgrade() {
+                window.set_onboarding_duplicate_app(text.into());
+            }
+        });
+        // Advisory only: without an event loop (unit tests) there is no
+        // surface to warn on.
+        if let Err(error) = lookup {
+            eprintln!("Duplicate app lookup not scheduled: {error}");
+        }
     }
 
     fn surface_active(&self) -> bool {
@@ -176,6 +270,7 @@ impl PermissionController {
                     window.set_onboarding_repair_busy(self.repair_in_flight.get());
                     window.set_onboarding_repair_cooldown(self.cooldown_active.get());
                 }
+                self.refresh_duplicate_app();
                 self.refresh();
             }
             PollTransition::Stop => {
@@ -186,8 +281,11 @@ impl PermissionController {
                 if let Some(window) = self.window.upgrade() {
                     window.set_onboarding_repair_busy(false);
                     window.set_onboarding_repair_cooldown(false);
-                    window.set_onboarding_repair_success(false);
                 }
+                // The notice is display-only: it must not reappear stale on
+                // the next open.
+                self.last_repair.set(None);
+                self.project();
             }
             PollTransition::Unchanged => {}
         }
@@ -238,6 +336,7 @@ impl PermissionController {
         };
         match result {
             Ok(status) => {
+                self.track_staleness(status.accessibility);
                 self.state.borrow_mut().observe(status);
                 window.set_onboarding_permissions_error("".into());
                 self.project();
@@ -280,7 +379,8 @@ impl PermissionController {
             return;
         };
         window.set_onboarding_repair_busy(true);
-        window.set_onboarding_repair_success(false);
+        self.last_repair.set(None);
+        self.project();
         self.repair_in_flight.set(true);
         let revision = self.begin_observation();
         let controller = Rc::downgrade(self);
@@ -297,19 +397,19 @@ impl PermissionController {
                 return;
             };
             window.set_onboarding_repair_busy(false);
-            controller.apply_observation(revision, observation);
             match repair {
-                Ok(_) => {
-                    // The success banner is display-only: it must not reappear
-                    // stale on the next open when the surface closed before
-                    // the repair finished.
+                Ok(result) => {
+                    // A surface closed before the repair finished keeps no
+                    // notice for the next open.
                     if controller.surface_active() {
-                        window.set_onboarding_repair_success(true);
+                        controller.last_repair.set(Some(repair_report(&result)));
                     }
                     controller.start_repair_cooldown();
                 }
                 Err(error) => window.set_onboarding_permissions_error(error.into()),
             }
+            controller.apply_observation(revision, observation);
+            controller.project();
         })
         .expect("slint event loop not running");
     }
@@ -419,6 +519,120 @@ mod tests {
         view.observe(status(PermState::Granted));
         view.observe(status(PermState::Denied));
         assert_eq!(view.status.accessibility, PermState::Denied);
+    }
+
+    fn repair(skipped_because: Option<PermState>, entry_registered: bool) -> RepairReport {
+        repair_report(&RepairAccessibilityResult {
+            reset_performed: skipped_because.is_none(),
+            prompt_shown: skipped_because.is_none(),
+            entry_registered,
+            skipped_because,
+        })
+    }
+
+    #[test]
+    fn each_repair_result_maps_to_its_report() {
+        assert_eq!(
+            repair(Some(PermState::Granted), true),
+            RepairReport::NothingToRepair
+        );
+        assert_eq!(
+            repair(Some(PermState::GrantedStale), true),
+            RepairReport::ProcessBehind
+        );
+        assert_eq!(repair(None, true), RepairReport::EntryRegistered);
+        assert_eq!(repair(None, false), RepairReport::EntryMissing);
+    }
+
+    // SOU-329: a registered row means "turn it on", a missing one means
+    // "add it by hand", a grant this process missed means "relaunch".
+    #[test]
+    fn the_repair_notice_follows_the_repair_and_the_live_state() {
+        use AccessibilityRepairNotice as Notice;
+        let denied = PermState::Denied;
+        assert_eq!(repair_notice(denied, None, None), Notice::None);
+        assert_eq!(
+            repair_notice(denied, None, Some(RepairReport::EntryRegistered)),
+            Notice::EnableInSettings
+        );
+        assert_eq!(
+            repair_notice(denied, None, Some(RepairReport::EntryMissing)),
+            Notice::NotRegistered
+        );
+        assert_eq!(
+            repair_notice(
+                PermState::Granted,
+                None,
+                Some(RepairReport::NothingToRepair)
+            ),
+            Notice::Healthy
+        );
+        assert_eq!(
+            repair_notice(
+                PermState::Granted,
+                None,
+                Some(RepairReport::EntryRegistered)
+            ),
+            Notice::None,
+            "a live grant retires the instruction"
+        );
+    }
+
+    #[test]
+    fn a_grant_this_process_missed_asks_for_a_relaunch_only_once_it_lasts() {
+        use AccessibilityRepairNotice as Notice;
+        let stale = PermState::GrantedStale;
+        assert_eq!(
+            repair_notice(stale, Some(Duration::ZERO), None),
+            Notice::None
+        );
+        assert_eq!(
+            repair_notice(
+                stale,
+                Some(RELAUNCH_NOTICE_DELAY - Duration::from_millis(1)),
+                None
+            ),
+            Notice::None
+        );
+        assert_eq!(
+            repair_notice(stale, Some(RELAUNCH_NOTICE_DELAY), None),
+            Notice::Relaunch
+        );
+        assert_eq!(
+            repair_notice(
+                stale,
+                Some(Duration::ZERO),
+                Some(RepairReport::ProcessBehind)
+            ),
+            Notice::Relaunch,
+            "the repair already established it"
+        );
+        assert_eq!(
+            repair_notice(
+                PermState::Granted,
+                Some(RELAUNCH_NOTICE_DELAY),
+                Some(RepairReport::ProcessBehind)
+            ),
+            Notice::None
+        );
+    }
+
+    #[test]
+    fn repairs_cannot_be_chained_faster_than_macos_recreates_the_row() {
+        assert!(REPAIR_COOLDOWN >= Duration::from_secs(10));
+    }
+
+    #[test]
+    fn staleness_is_timed_from_the_first_stale_reading_and_cleared_by_any_other() {
+        i_slint_backend_testing::init_no_event_loop();
+        let window = crate::settings_kit::new_window().unwrap();
+        let controller = PermissionController::new(&window, Rc::new(Cell::new(true)));
+        controller.track_staleness(PermState::GrantedStale);
+        let first = controller.stale_since.get().expect("stale since");
+        controller.track_staleness(PermState::GrantedStale);
+        assert_eq!(controller.stale_since.get(), Some(first));
+        controller.track_staleness(PermState::Granted);
+        assert_eq!(controller.stale_since.get(), None);
     }
 
     #[test]

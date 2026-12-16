@@ -295,6 +295,12 @@ fn the_permissions_step_needs_no_scrolling_in_an_860px_window() {
         let overflow = overflow();
         assert!(overflow <= 0.5, "{name} overflows by {overflow}px");
     }
+    // SOU-329: the longest repair line and the duplicate-copy warning.
+    window.set_onboarding_permissions_error("".into());
+    window.set_onboarding_repair_notice(crate::AccessibilityRepairNotice::NotRegistered);
+    window.set_onboarding_duplicate_app("/Applications/Souffle.app".into());
+    let overflow = overflow();
+    assert!(overflow <= 0.5, "repair notice overflows by {overflow}px");
 }
 
 #[test]
@@ -336,4 +342,108 @@ fn the_last_wizard_step_needs_no_scrolling_in_an_860px_window() {
             );
         }
     }
+}
+
+fn count_labelled(window: &MainWindow, role: AccessibleRole, label: &str) -> usize {
+    let label = label.to_string();
+    window
+        .root_element()
+        .query_descendants()
+        .match_predicate(move |element| {
+            element.accessible_role() == Some(role)
+                && element
+                    .accessible_label()
+                    .is_some_and(|text| text == label.as_str())
+        })
+        .find_all()
+        .len()
+}
+
+// SOU-329: the repair line under the rows says what the last repair found
+// and offers the one action that fits it.
+#[test]
+fn the_accessibility_repair_line_names_each_state_and_its_action() {
+    use crate::{AccessState, AccessibilityRepairNotice as Notice, PermissionKind, PermissionRow};
+    let window = main_window();
+    slint::select_bundled_translation("fr").expect("bundled translation");
+    let rows = vec![PermissionRow {
+        kind: PermissionKind::Accessibility,
+        state: AccessState::Denied,
+        busy: false,
+    }];
+    window.set_onboarding_permission_rows(slint::ModelRc::new(slint::VecModel::from(rows)));
+    window.set_settings_permissions_dialog_open(true);
+    let relaunched = Rc::new(std::cell::Cell::new(false));
+    window.on_onboarding_relaunch_requested({
+        let relaunched = relaunched.clone();
+        move || relaunched.set(true)
+    });
+
+    let text = AccessibleRole::Text;
+    let button = AccessibleRole::Button;
+    for (notice, line, settings_links, repair, relaunch) in [
+        (
+            Notice::None,
+            "Un problème persiste ? Réparez l'entrée Accessibilité.",
+            1,
+            1,
+            0,
+        ),
+        (
+            Notice::EnableInSettings,
+            "Activez Soufflé dans Réglages Système > Confidentialité > Accessibilité.",
+            2,
+            1,
+            0,
+        ),
+        (
+            Notice::NotRegistered,
+            "macOS n'a pas réinscrit Soufflé. Ajoutez-le dans Réglages Système > Confidentialité > Accessibilité.",
+            2,
+            1,
+            0,
+        ),
+        (
+            Notice::Relaunch,
+            "Autorisation accordée, relancez Soufflé.",
+            1,
+            0,
+            1,
+        ),
+        (
+            Notice::Healthy,
+            "L'Accessibilité fonctionne, rien à réparer.",
+            1,
+            1,
+            0,
+        ),
+    ] {
+        window.set_onboarding_repair_notice(notice);
+        settle();
+        assert_eq!(count_labelled(&window, text, line), 1, "{notice:?}");
+        // The row's own button is the first "Ouvrir les Réglages".
+        assert_eq!(
+            count_labelled(&window, button, "Ouvrir les Réglages"),
+            settings_links,
+            "{notice:?}"
+        );
+        assert_eq!(
+            count_labelled(&window, button, "Réparer"),
+            repair,
+            "{notice:?}"
+        );
+        assert_eq!(
+            count_labelled(&window, button, "Relancer Soufflé"),
+            relaunch,
+            "{notice:?}"
+        );
+    }
+
+    window.set_onboarding_repair_notice(Notice::Relaunch);
+    settle();
+    click(&window, &labelled(&window, button, &["Relancer Soufflé"]));
+    assert!(
+        relaunched.get(),
+        "the relaunch button reaches the Rust side"
+    );
 }

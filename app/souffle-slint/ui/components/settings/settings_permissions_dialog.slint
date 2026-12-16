@@ -1,5 +1,5 @@
 import { PermissionRow, PermissionsStep } from "../onboarding/permissions_step.slint";
-import { PermissionKind } from "../../types.slint";
+import { AccessibilityRepairNotice, PermissionKind } from "../../types.slint";
 import { ControlSize, DialogTabPolicy, KitDialog, DialogSize, ButtonIntent } from "@kit";
 import { Typography } from "@typography";
 
@@ -7,12 +7,14 @@ export component SettingsPermissionsDialog inherits KitDialog {
     in property <[PermissionRow]> rows;
     in property <string> error-message;
     in property <bool> repair-busy;
-    in property <bool> repair-success;
+    in property <AccessibilityRepairNotice> repair-notice;
+    in property <string> duplicate-app;
     in property <bool> repair-cooldown;
 
     callback grant-requested(PermissionKind);
     callback hint-action-requested(PermissionKind);
     callback repair-requested();
+    callback relaunch-requested();
 
     callback close-requested();
     title: @tr("Permissions macOS");
@@ -41,10 +43,12 @@ export component SettingsPermissionsDialog inherits KitDialog {
         rows: root.rows;
         error-message: root.error-message;
         repair-busy: root.repair-busy;
-        repair-success: root.repair-success;
+        repair-notice: root.repair-notice;
+        duplicate-app: root.duplicate-app;
         repair-cooldown: root.repair-cooldown;
         grant-requested(kind) => { root.grant-requested(kind); }
         hint-action-requested(kind) => { root.hint-action-requested(kind); }
         repair-requested => { root.repair-requested(); }
+        relaunch-requested => { root.relaunch-requested(); }
     }
 }

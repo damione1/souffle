@@ -7,7 +7,7 @@ import { LucideSecurity } from "@kit-icons/security.slint";
 import { CatalogPicker } from "components/catalog_picker.slint";
 import { PermissionsStep, PermissionRow } from "components/onboarding/permissions_step.slint";
 import { ShortcutRecorderButton, ShortcutNoticeText, ShortcutPresentation } from "components/settings/interface_section.slint";
-import { AppLocale, ModelPhase, OnboardingStep, PermissionKind, ShortcutNotice } from "types.slint";
+import { AccessibilityRepairNotice, AppLocale, ModelPhase, OnboardingStep, PermissionKind, ShortcutNotice } from "types.slint";
 import { Theme } from "theme.slint";
 import { BannerAlert, CompactButton } from "./components/app_controls.slint";
 
@@ -28,7 +28,8 @@ export component OnboardingView inherits Rectangle {
     in property <[PermissionRow]> permission-rows;
     in property <string> permissions-error;
     in property <bool> repair-busy;
-    in property <bool> repair-success;
+    in property <AccessibilityRepairNotice> repair-notice;
+    in property <string> duplicate-app;
     in property <bool> repair-cooldown;
 
     in property <[string]> device-labels;
@@ -60,6 +61,7 @@ export component OnboardingView inherits Rectangle {
     callback grant-requested(PermissionKind);
     callback hint-action-requested(PermissionKind);
     callback repair-requested();
+    callback relaunch-requested();
     callback device-changed(int);
     callback refresh-devices-requested();
     callback model-picked(int);
@@ -282,11 +284,13 @@ export component OnboardingView inherits Rectangle {
                                 rows: root.permission-rows;
                                 error-message: root.permissions-error;
                                 repair-busy: root.repair-busy;
-                                repair-success: root.repair-success;
+                                repair-notice: root.repair-notice;
+                                duplicate-app: root.duplicate-app;
                                 repair-cooldown: root.repair-cooldown;
                                 grant-requested(kind) => { root.grant-requested(kind); }
                                 hint-action-requested(kind) => { root.hint-action-requested(kind); }
                                 repair-requested => { root.repair-requested(); }
+                                relaunch-requested => { root.relaunch-requested(); }
                             }
 
                             if root.step == OnboardingStep.microphone: VerticalLayout {

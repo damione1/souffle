@@ -3490,11 +3490,6 @@ msgctxt "PermissionsStep"
 msgid "Vérification…"
 msgstr "Checking..."
 
-#: ui/components/onboarding/permissions_step.slint:171
-msgctxt "PermissionsStep"
-msgid "Réparation effectuée, en attente de confirmation macOS."
-msgstr "Repair done, waiting for macOS confirmation."
-
 #: ui/components/onboarding/permissions_step.slint:172
 msgctxt "PermissionsStep"
 msgid "Un problème persiste ? Réparez l'entrée Accessibilité."
@@ -3629,3 +3624,33 @@ msgstr "Wait for the model operation to finish before deleting it."
 msgctxt "OnboardingView"
 msgid "Le modèle est en erreur."
 msgstr "Model error."
+
+#: ui/components/onboarding/permissions_step.slint
+msgctxt "PermissionsStep"
+msgid "L'Accessibilité fonctionne, rien à réparer."
+msgstr "Accessibility works, nothing to repair."
+
+#: ui/components/onboarding/permissions_step.slint
+msgctxt "PermissionsStep"
+msgid "Activez Soufflé dans Réglages Système > Confidentialité > Accessibilité."
+msgstr "Turn on Soufflé in System Settings > Privacy > Accessibility."
+
+#: ui/components/onboarding/permissions_step.slint
+msgctxt "PermissionsStep"
+msgid "macOS n'a pas réinscrit Soufflé. Ajoutez-le dans Réglages Système > Confidentialité > Accessibilité."
+msgstr "macOS did not list Soufflé again. Add it in System Settings > Privacy > Accessibility."
+
+#: ui/components/onboarding/permissions_step.slint
+msgctxt "PermissionsStep"
+msgid "Autorisation accordée, relancez Soufflé."
+msgstr "Permission granted, relaunch Soufflé."
+
+#: ui/components/onboarding/permissions_step.slint
+msgctxt "PermissionsStep"
+msgid "Relancer Soufflé"
+msgstr "Relaunch Soufflé"
+
+#: ui/components/onboarding/permissions_step.slint
+msgctxt "PermissionsStep"
+msgid "Une autre copie de Soufflé est installée ({}). macOS peut lui attribuer l'autorisation Accessibilité : supprimez-la si vous ne l'utilisez pas."
+msgstr "Another copy of Soufflé is installed ({}). macOS may give it the Accessibility permission: delete it if you do not use it."
