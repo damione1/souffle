@@ -140,9 +140,8 @@ impl WhisperEngine {
         params.set_print_realtime(false);
         params.set_print_timestamps(false);
         if dictation_decoding {
-            // Also bans the non-speech symbol tokens (music notes, brackets,
-            // quotes, colon, semicolon, slash), as the reference decoder does.
-            params.set_suppress_nst(true);
+            // `suppress_nst` stays off: its token list holds the colon,
+            // parentheses, quotes, semicolon and slash a dictation needs.
             params.set_entropy_thold(DICTATION_ENTROPY_THRESHOLD);
             params.set_logprob_thold(DICTATION_LOGPROB_THRESHOLD);
         }
