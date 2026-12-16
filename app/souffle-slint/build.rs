@@ -37,14 +37,9 @@ fn main() {
     let out_dir = PathBuf::from(std::env::var_os("OUT_DIR").expect("OUT_DIR"));
     let typography = out_dir.join("typography.slint");
     let projection = souffle_typography::slint_projection();
-    slint_kit_pro_build::write_generated(&typography, &projection, &ui.join("main_window.slint"))
+    slint_kit_build::write_generated(&typography, &projection, &ui.join("main_window.slint"))
         .expect("Typography projection failed");
-    let pro = slint_kit_pro_build::ui_directory().join("kit-pro.slint");
-    let library = HashMap::from([
-        ("typography".to_string(), typography),
-        ("kit-pro".to_string(), pro.clone()),
-        ("kit_pro".to_string(), pro),
-    ]);
+    let library = HashMap::from([("typography".to_string(), typography)]);
     // Element ids are only kept with debug info; the layout tests in
     // `live_view.rs` look elements up by id (SOU-256). Debug builds only, so
     // release binaries stay exactly as before.
@@ -52,7 +47,7 @@ fn main() {
     let config = slint_kit_build::config_with_libraries(library)
         .with_bundled_translations("lang")
         .with_debug_info(debug_build);
-    slint_kit_pro_build::compile_with_config("ui/main_window.slint", config)
+    slint_kit_build::compile_with_config("ui/main_window.slint", config)
         .expect("Slint build failed");
     println!("cargo:rerun-if-changed=lang");
 }

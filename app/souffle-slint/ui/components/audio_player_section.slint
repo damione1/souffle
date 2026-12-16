@@ -1,7 +1,6 @@
 import { AppText, Typography } from "@typography";
-import { ButtonIntent, ControlSize, IconGlyph, KitCard, KitIcon, KitIconButton, KitStack, SurfaceLevel } from "@kit";
+import { ButtonIntent, ControlSize, IconGlyph, KitCard, KitIcon, KitIconButton, KitStack, SurfaceLevel, KitWaveformSeek } from "@kit";
 import { Theme } from "../theme.slint";
-import { ProWaveformSeek } from "@kit-pro";
 import { LucideMultimedia } from "@kit-icons/multimedia.slint";
 
 export component AudioPlayerSection inherits KitStack {
@@ -87,7 +86,7 @@ export component AudioPlayerSection inherits KitStack {
                 }
             }
 
-            ProWaveformSeek {
+            KitWaveformSeek {
                 accessible-name: @tr("Position de lecture");
                 commands: root.waveform-commands;
                 bars: root.waveform-bars;

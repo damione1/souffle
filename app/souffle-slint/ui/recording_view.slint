@@ -1,6 +1,5 @@
 import { AppText, AppNumericText, Typography } from "@typography";
-import { AlertActions, AlertSeverity, ButtonIntent, IconGlyph, KitBadge, KitButton, KitCard, KitDivider, KitIcon, KitInline, KitScrollArea, KitSurface, KitTextArea, KitThemeContext, SurfaceLevel, Tone } from "@kit";
-import { ProLevelWaveform } from "@kit-pro";
+import { AlertActions, AlertSeverity, ButtonIntent, IconGlyph, KitBadge, KitButton, KitCard, KitDivider, KitIcon, KitInline, KitScrollArea, KitSurface, KitTextArea, KitThemeContext, SurfaceLevel, Tone, KitLevelWaveform } from "@kit";
 import { LucideDesign } from "@kit-icons/design.slint";
 import { LucideText } from "@kit-icons/text.slint";
 import { RecordingMode, SpeakerRole, LiveSystemAudio, MicStall, MeetingIdleBanner, WakeResumeNotice } from "types.slint";
@@ -173,7 +172,7 @@ export component RecordingView inherits Rectangle {
                     alignment: center;
                     horizontal-stretch: 1;
 
-                    waveform := ProLevelWaveform {
+                    waveform := KitLevelWaveform {
                         running: root.mode != RecordingMode.idle && root.window-visible;
                         level: root.audio-level;
                         // The kit fades quiet bars, so the ink is darker than

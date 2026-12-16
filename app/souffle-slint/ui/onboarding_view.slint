@@ -1,7 +1,6 @@
 import { AppText, AppTextInput, Typography, TypographyStyle } from "@typography";
-import { ChoiceLabelPosition, ControlWidth, ElevationLevel, FieldAccess, KitFieldRow, KitSwitch, KitThemes, Ownership, AlertSeverity, AvatarShape, ButtonIntent, KitAvatar, KitBadge, KitButton, KitCard, KitIcon, KitImage, KitInline, KitLayoutMetrics, KitThemeContext, KitProgress, KitScrollArea, KitStack, KitSurface, KitText, LayoutSpace, ProgressMode, SurfaceBorder, SurfaceLevel, Tone } from "@kit";
+import { ChoiceLabelPosition, ControlWidth, ElevationLevel, FieldAccess, KitFieldRow, KitSwitch, KitThemes, Ownership, AlertSeverity, AvatarShape, ButtonIntent, KitAvatar, KitBadge, KitButton, KitCard, KitIcon, KitImage, KitInline, KitLayoutMetrics, KitThemeContext, KitProgress, KitScrollArea, KitStack, KitSurface, KitText, LayoutSpace, ProgressMode, SurfaceBorder, SurfaceLevel, Tone, KitLevelMeter, KitPager } from "@kit";
 import { LucideArrows } from "@kit-icons/arrows.slint";
-import { ProLevelMeter, ProPager } from "@kit-pro";
 import { LucideDevelopment } from "@kit-icons/development.slint";
 import { LucideCommunication } from "@kit-icons/communication.slint";
 import { LucideSecurity } from "@kit-icons/security.slint";
@@ -232,7 +231,7 @@ export component OnboardingView inherits Rectangle {
                         }
                     }
 
-                    if root.step-count > 1: ProPager {
+                    if root.step-count > 1: KitPager {
                         count: root.step-count;
                         index: root.step-index;
                         accessible-name: @tr("Étape {} sur {}", root.step-index + 1, root.step-count);
@@ -350,7 +349,7 @@ export component OnboardingView inherits Rectangle {
                                                 wrap: word-wrap;
                                             }
                                         }
-                                        ProLevelMeter {
+                                        KitLevelMeter {
                                             levels: root.audio-levels;
                                             level: root.audio-level;
                                             accessible-name: @tr("Niveau d'entrée");

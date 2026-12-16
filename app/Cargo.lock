@@ -1750,7 +1750,7 @@ version = "0.5.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ab8ecd87370524b461f8557c119c405552c396ed91fc0a8eec68679eab26f94a"
 dependencies = [
- "libloading 0.7.4",
+ "libloading 0.8.9",
 ]
 
 [[package]]
@@ -2958,7 +2958,7 @@ dependencies = [
  "log",
  "presser",
  "thiserror 2.0.18",
- "windows 0.58.0",
+ "windows 0.62.2",
 ]
 
 [[package]]
@@ -3580,7 +3580,7 @@ dependencies = [
  "js-sys",
  "log",
  "wasm-bindgen",
- "windows-core 0.58.0",
+ "windows-core 0.62.2",
 ]
 
 [[package]]
@@ -5779,34 +5779,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b4596b6d070b27117e987119b4dac604f3c58cfb0b191112e24771b2faeac1a6"
 
 [[package]]
-name = "plotters"
-version = "0.3.7"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5aeb6f403d7a4911efb1e33402027fc44f29b5bf6def3effcc22d7bb75f2b747"
-dependencies = [
- "num-traits",
- "plotters-backend",
- "plotters-bitmap",
- "wasm-bindgen",
- "web-sys",
-]
-
-[[package]]
-name = "plotters-backend"
-version = "0.3.7"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "df42e13c12958a16b3f7f4386b9ab1f3e7933914ecea48da7139435263a4172a"
-
-[[package]]
-name = "plotters-bitmap"
-version = "0.3.7"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "72ce181e3f6bf82d6c1dc569103ca7b1bd964c60ba03d7e6cdfbb3e3eb7f7405"
-dependencies = [
- "plotters-backend",
-]
-
-[[package]]
 name = "png"
 version = "0.18.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -7151,8 +7123,9 @@ dependencies = [
 
 [[package]]
 name = "slint-kit"
-version = "0.9.0"
-source = "git+https://github.com/damione1/slint-kit.git?rev=dd0a10fbeecc84b9d668678d6a0b14198c5e8dce#dd0a10fbeecc84b9d668678d6a0b14198c5e8dce"
+version = "0.9.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "68a927e37d575a9b70ab2f1ba1cb8f0e88885ea3b916b37a7ebf088d33edb74a"
 dependencies = [
  "slint",
  "slint-build",
@@ -7162,8 +7135,9 @@ dependencies = [
 
 [[package]]
 name = "slint-kit-build"
-version = "0.9.0"
-source = "git+https://github.com/damione1/slint-kit.git?rev=dd0a10fbeecc84b9d668678d6a0b14198c5e8dce#dd0a10fbeecc84b9d668678d6a0b14198c5e8dce"
+version = "0.9.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1a429f93ac55e6360d040281a95740226cf31a31a8488ba09c959aba1acbd70c"
 dependencies = [
  "slint-build",
  "slint-kit-core",
@@ -7172,8 +7146,9 @@ dependencies = [
 
 [[package]]
 name = "slint-kit-core"
-version = "0.9.0"
-source = "git+https://github.com/damione1/slint-kit.git?rev=dd0a10fbeecc84b9d668678d6a0b14198c5e8dce#dd0a10fbeecc84b9d668678d6a0b14198c5e8dce"
+version = "0.9.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2a0baa2074572b36d1f6dce261e42ae8d63a6580c4876dbf8c852ee8252ac435"
 dependencies = [
  "chrono",
  "chrono-tz",
@@ -7188,31 +7163,10 @@ dependencies = [
 ]
 
 [[package]]
-name = "slint-kit-pro"
-version = "0.1.0"
-source = "git+https://github.com/damione1/slint-kit-pro.git?rev=a4d80e4dad8d564a59e487e37cac2e24ab6aff53#a4d80e4dad8d564a59e487e37cac2e24ab6aff53"
-dependencies = [
- "plotters",
- "slint",
- "slint-build",
- "slint-kit",
- "slint-kit-build",
- "slint-kit-pro-build",
-]
-
-[[package]]
-name = "slint-kit-pro-build"
-version = "0.1.0"
-source = "git+https://github.com/damione1/slint-kit-pro.git?rev=a4d80e4dad8d564a59e487e37cac2e24ab6aff53#a4d80e4dad8d564a59e487e37cac2e24ab6aff53"
-dependencies = [
- "slint-build",
- "slint-kit-build",
-]
-
-[[package]]
 name = "slint-kit-slint"
-version = "0.9.0"
-source = "git+https://github.com/damione1/slint-kit.git?rev=dd0a10fbeecc84b9d668678d6a0b14198c5e8dce#dd0a10fbeecc84b9d668678d6a0b14198c5e8dce"
+version = "0.9.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "39906b07b77c12615d653c35c76f8274734c87a964f1e2cab04a832e26e0988a"
 dependencies = [
  "paste",
  "slint",
@@ -7550,8 +7504,6 @@ dependencies = [
  "slint",
  "slint-kit",
  "slint-kit-build",
- "slint-kit-pro",
- "slint-kit-pro-build",
  "souffle",
  "souffle-schema",
  "souffle-typography",
