@@ -7123,9 +7123,9 @@ dependencies = [
 
 [[package]]
 name = "slint-kit"
-version = "0.9.1"
+version = "0.10.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "68a927e37d575a9b70ab2f1ba1cb8f0e88885ea3b916b37a7ebf088d33edb74a"
+checksum = "239cd908242f6f058ac47fbe67a9807af3e2b7bfaea37e5ae825cbbe5280ce42"
 dependencies = [
  "slint",
  "slint-build",
@@ -7135,9 +7135,9 @@ dependencies = [
 
 [[package]]
 name = "slint-kit-build"
-version = "0.9.1"
+version = "0.10.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1a429f93ac55e6360d040281a95740226cf31a31a8488ba09c959aba1acbd70c"
+checksum = "f81b5a3b038a4531a2afc6a3e31a5386b2b4ceddafd185359f2c97b633d178d0"
 dependencies = [
  "slint-build",
  "slint-kit-core",
@@ -7146,9 +7146,9 @@ dependencies = [
 
 [[package]]
 name = "slint-kit-core"
-version = "0.9.1"
+version = "0.10.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2a0baa2074572b36d1f6dce261e42ae8d63a6580c4876dbf8c852ee8252ac435"
+checksum = "a347e973ab9eb60d6104aec23866eb2f04e439c8c3db9f209bfb1de54a9d1279"
 dependencies = [
  "chrono",
  "chrono-tz",
@@ -7164,9 +7164,9 @@ dependencies = [
 
 [[package]]
 name = "slint-kit-slint"
-version = "0.9.1"
+version = "0.10.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "39906b07b77c12615d653c35c76f8274734c87a964f1e2cab04a832e26e0988a"
+checksum = "535dabbc5a711a287860c91c2576cb63234bcaa3e8a6da1bf4d6c2b2c9df9f75"
 dependencies = [
  "paste",
  "slint",

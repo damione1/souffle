@@ -46,7 +46,7 @@ slint = { version = "=1.19.0", default-features = false, features = ["std", "com
 souffle-typography = { path = "../souffle-typography" }
 # Iterate the exported Slint enums for fixed settings option lists.
 strum = { version = "0.28", features = ["derive"] }
-slint-kit = "=0.9.1"
+slint-kit = "=0.10.0"
 souffle_lib = { path = "..", package = "souffle" }
 # SOU-137: the paragraph grouper and its pause threshold, declared once for
 # the export, the summary, this UI and the MCP sidecar.
@@ -85,7 +85,7 @@ harness = false
 
 [build-dependencies]
 souffle-typography = { path = "../souffle-typography" }
-slint-kit-build = "=0.9.1"
+slint-kit-build = "=0.10.0"
 
 [dev-dependencies]
 souffle_lib = { path = "..", package = "souffle", features = ["test-support"] }
