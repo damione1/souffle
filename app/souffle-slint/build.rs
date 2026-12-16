@@ -49,5 +49,12 @@ fn main() {
         .with_debug_info(debug_build);
     slint_kit_build::compile_with_config("ui/main_window.slint", config)
         .expect("Slint build failed");
+    // Slint registers the kit's generated wrapper as a build input; a freshly
+    // written one is newer than this run and would rebuild the crate on the
+    // next cargo command. Date it like its stable input.
+    let wrapper = out_dir.join("kit-app.slint");
+    let contents = std::fs::read_to_string(&wrapper).expect("Slint Kit wrapper missing");
+    slint_kit_build::write_generated(&wrapper, &contents, &ui.join("main_window.slint"))
+        .expect("Slint Kit wrapper dating failed");
     println!("cargo:rerun-if-changed=lang");
 }
