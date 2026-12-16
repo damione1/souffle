@@ -2697,6 +2697,56 @@ async fn read_live_dictation_text(weak: slint::Weak<MainWindow>) -> String {
     .await
 }
 
+/// Status code `idle_view.slint` translates and pairs with the action that
+/// opens the Permissions dialog.
+const PASTE_ACCESSIBILITY_MISSING: &str = "PASTE_ACCESSIBILITY_MISSING";
+
+/// Why a finished dictation still needs the user: the banner text (or a code
+/// the view translates), plus the raw paste error when the paste is what
+/// failed, which also goes out as a system notification.
+#[derive(Debug, PartialEq, Eq)]
+struct DictationFinalizeError {
+    status: String,
+    paste_error: Option<String>,
+}
+
+impl From<String> for DictationFinalizeError {
+    fn from(status: String) -> Self {
+        Self {
+            status,
+            paste_error: None,
+        }
+    }
+}
+
+/// When Accessibility is the cause the clipboard layer has already copied
+/// the text, and the banner offers the repair. Any other paste failure
+/// still needs the copy here.
+fn paste_failure(
+    paste_error: String,
+    copy: impl FnOnce() -> Result<(), String>,
+) -> DictationFinalizeError {
+    let status = if paste_error == souffle_lib::clipboard::ACCESSIBILITY_STALE_ERROR {
+        PASTE_ACCESSIBILITY_MISSING.to_string()
+    } else {
+        match copy() {
+            Ok(()) => format!(
+                "Collage impossible. Le texte a été copié dans le presse-papiers : {paste_error}"
+            ),
+            Err(copy_error) => {
+                eprintln!("Dictation fallback copy failed: {copy_error}");
+                format!(
+                    "Collage et copie impossibles. Récupérez le texte ci-dessous : {paste_error}; {copy_error}"
+                )
+            }
+        }
+    };
+    DictationFinalizeError {
+        status,
+        paste_error: Some(paste_error),
+    }
+}
+
 /// Persist raw text before the optional network polish, then insert the final
 /// text using the exact settings-owned paste contract. A polish failure never
 /// loses the raw dictation; insertion failures remain visible to the caller.
@@ -2705,7 +2755,7 @@ async fn finalize_dictation(
     raw_text: String,
     focused_app: Option<String>,
     hud: Option<&DictationHud>,
-) -> Result<(), String> {
+) -> Result<(), DictationFinalizeError> {
     let raw_text = raw_text.trim().to_string();
     if raw_text.is_empty() {
         return Ok(());
@@ -2741,14 +2791,9 @@ async fn finalize_dictation(
             settings.paste_delay_ms,
             settings.paste_method,
         ) {
-            return match souffle_lib::commands::copy_text(final_text) {
-                Ok(()) => Err(format!(
-                    "Collage impossible. Le texte a été copié dans le presse-papiers : {error}"
-                )),
-                Err(copy_error) => Err(format!(
-                    "Collage et copie impossibles. Récupérez le texte ci-dessous : {error}; {copy_error}"
-                )),
-            };
+            return Err(paste_failure(error, || {
+                souffle_lib::commands::copy_text(final_text)
+            }));
         }
         edit_learning::schedule(
             handle,
@@ -4471,17 +4516,33 @@ fn wire_callbacks(
                 if stop_failed {
                     return;
                 }
+                let notify_handle = Arc::clone(&handle);
                 let result =
                     finalize_dictation(handle, raw_text.clone(), focused_app, hud.as_ref()).await;
                 drop(hud);
+                // A shortcut dictation runs from another app, where the
+                // banner below goes unseen (SOU-053). The notification only
+                // informs: its action buttons are unreliable on macOS.
+                if let Err(DictationFinalizeError {
+                    paste_error: Some(error),
+                    ..
+                }) = &result
+                    && let Err(e) = souffle_lib::commands::notify_paste_failed(
+                        notify_handle,
+                        error.clone(),
+                        true,
+                    )
+                {
+                    eprintln!("Paste failure notification failed: {e}");
+                }
                 if finalizing {
                     DICTATIONS_FINALIZING.fetch_sub(1, Ordering::AcqRel);
                 }
                 if let Err(e) = weak.upgrade_in_event_loop(move |window| {
                     sync_dictation_finalizing(&window);
                     if let Err(e) = result {
-                        eprintln!("Failed to finalize dictation: {e}");
-                        window.set_transcription_status_message(e.into());
+                        eprintln!("Failed to finalize dictation: {}", e.status);
+                        window.set_transcription_status_message(e.status.into());
                         let recovery =
                             merge_recovery_text(&window.get_dictation_recovery_text(), &raw_text);
                         window.set_dictation_recovery_text(recovery.into());
@@ -9470,5 +9531,59 @@ mod live_system_audio_tests {
                 LiveSystemAudio::Unavailable
             );
         }
+    }
+}
+
+#[cfg(test)]
+mod paste_failure_tests {
+    use super::{DictationFinalizeError, PASTE_ACCESSIBILITY_MISSING, paste_failure};
+    use souffle_lib::clipboard::ACCESSIBILITY_STALE_ERROR;
+
+    // SOU-329: the cause survives to the banner (which then offers the
+    // repair) and to the notification, and the text is not copied twice.
+    #[test]
+    fn an_accessibility_refusal_notifies_and_offers_the_repair() {
+        let failure = paste_failure(ACCESSIBILITY_STALE_ERROR.to_string(), || {
+            panic!("the clipboard layer already copied the text")
+        });
+        assert_eq!(
+            failure,
+            DictationFinalizeError {
+                status: PASTE_ACCESSIBILITY_MISSING.to_string(),
+                paste_error: Some(ACCESSIBILITY_STALE_ERROR.to_string()),
+            }
+        );
+    }
+
+    #[test]
+    fn any_other_paste_failure_copies_here_and_still_notifies() {
+        let copied = std::cell::Cell::new(false);
+        let failure = paste_failure("Key press Meta: boom".to_string(), || {
+            copied.set(true);
+            Ok(())
+        });
+        assert!(copied.get());
+        assert!(
+            failure.status.starts_with("Collage impossible."),
+            "{}",
+            failure.status
+        );
+        assert_eq!(failure.paste_error.as_deref(), Some("Key press Meta: boom"));
+
+        let failure = paste_failure(
+            format!("{ACCESSIBILITY_STALE_ERROR} (no pasteboard)"),
+            || Err("still no pasteboard".into()),
+        );
+        assert!(
+            failure.status.starts_with("Collage et copie impossibles."),
+            "a failed fallback copy is a different problem: {}",
+            failure.status
+        );
+    }
+
+    #[test]
+    fn a_failure_before_the_paste_sends_no_notification() {
+        let failure = DictationFinalizeError::from("Database locked".to_string());
+        assert_eq!(failure.paste_error, None);
     }
 }

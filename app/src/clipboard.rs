@@ -301,8 +301,14 @@ struct RestoreBurst {
 /// dead pasteboard is still visible, but the accessibility cause stays first.
 fn copy_instead_of_paste(text: &str, copy: impl FnOnce(&str) -> Result<(), String>) -> String {
     match copy(text) {
-        Ok(()) => ACCESSIBILITY_STALE_ERROR.to_string(),
-        Err(copy_err) => format!("{ACCESSIBILITY_STALE_ERROR} ({copy_err})"),
+        Ok(()) => {
+            tracing::info!("Accessibility missing; dictation copied for a manual paste");
+            ACCESSIBILITY_STALE_ERROR.to_string()
+        }
+        Err(copy_err) => {
+            tracing::warn!(error = %copy_err, "Accessibility missing and the fallback copy failed");
+            format!("{ACCESSIBILITY_STALE_ERROR} ({copy_err})")
+        }
     }
 }
 

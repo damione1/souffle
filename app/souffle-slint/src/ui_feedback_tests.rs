@@ -447,3 +447,39 @@ fn the_accessibility_repair_line_names_each_state_and_its_action() {
         "the relaunch button reaches the Rust side"
     );
 }
+
+// SOU-329: a paste refused for Accessibility says so, keeps the copy, and
+// leads to the Permissions dialog instead of a raw Enigo error.
+#[test]
+fn a_paste_refused_for_accessibility_offers_the_repair() {
+    let window = main_window();
+    slint::select_bundled_translation("fr").expect("bundled translation");
+    window.set_transcription_status_message("PASTE_ACCESSIBILITY_MISSING".into());
+    settle();
+    assert_eq!(
+        count_labelled(
+            &window,
+            AccessibleRole::Text,
+            "Collage impossible : Soufflé n'a pas l'autorisation Accessibilité. Le texte a été copié dans le presse-papiers."
+        ),
+        1
+    );
+    assert!(!window.get_settings_permissions_dialog_open());
+    click(
+        &window,
+        &labelled(
+            &window,
+            AccessibleRole::Button,
+            &["Réparer l'accessibilité"],
+        ),
+    );
+    assert!(window.get_settings_permissions_dialog_open());
+
+    window.set_transcription_status_message("Collage impossible. Autre cause".into());
+    settle();
+    assert_eq!(
+        count_labelled(&window, AccessibleRole::Button, "Réparer l'accessibilité"),
+        0,
+        "only the Accessibility cause offers the repair"
+    );
+}

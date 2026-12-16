@@ -56,9 +56,13 @@ export component IdleView inherits Rectangle {
     callback timeline-item-removed(TimelineKind, string);
     callback timeline-item-copy-requested(string);
     callback calendar-setup-requested();
+    callback accessibility-repair-requested();
     callback calendar-event-start-requested(string);
 
     pure function translate-error(error: string) -> string {
+        if error == "PASTE_ACCESSIBILITY_MISSING" {
+            return @tr("Collage impossible : Soufflé n'a pas l'autorisation Accessibilité. Le texte a été copié dans le presse-papiers.");
+        }
         if error == "MODEL_NOT_DOWNLOADED" {
             return @tr("Modèle non téléchargé - ouvrez Réglages pour le télécharger.");
         }
@@ -124,6 +128,8 @@ export component IdleView inherits Rectangle {
                     if root.transcription-status-message != "": StatusBanner {
                         vertical-stretch: 0;
                         message: root.translate-error(root.transcription-status-message);
+                        action-label: root.transcription-status-message == "PASTE_ACCESSIBILITY_MISSING" ? @tr("Réparer l'accessibilité") : "";
+                        action-triggered => { root.accessibility-repair-requested(); }
                         dismissed => { root.dismiss-transcription-status(); }
                     }
                     if root.mic-stall-visible: MicStallBanner {

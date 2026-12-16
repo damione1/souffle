@@ -3625,6 +3625,16 @@ msgctxt "OnboardingView"
 msgid "Le modèle est en erreur."
 msgstr "Model error."
 
+#: ui/idle_view.slint
+msgctxt "IdleView"
+msgid "Collage impossible : Soufflé n'a pas l'autorisation Accessibilité. Le texte a été copié dans le presse-papiers."
+msgstr "Paste failed: Soufflé does not have the Accessibility permission. The text was copied to the clipboard."
+
+#: ui/idle_view.slint
+msgctxt "IdleView"
+msgid "Réparer l'accessibilité"
+msgstr "Repair Accessibility"
+
 #: ui/components/onboarding/permissions_step.slint
 msgctxt "PermissionsStep"
 msgid "L'Accessibilité fonctionne, rien à réparer."

@@ -681,6 +681,7 @@ export component MainWindow inherits Window {
                 mic-stall-device: root.mic-stall-device;
                 mic-stall-restart-requested => { root.mic-stall-restart-requested(); }
                 mic-stall-dismissed => { root.mic-stall-dismissed(); }
+                accessibility-repair-requested => { root.settings-permissions-dialog-open = true; }
                 timeline-groups: root.timeline-groups;
                 timeline-page: root.timeline-page;
                 timeline-page-count: root.timeline-page-count;
