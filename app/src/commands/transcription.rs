@@ -855,18 +855,31 @@ fn play_dictation_start_feedback(state: &AppState) {
     }
 }
 
+/// Capture requirements of `profile` while its model is not loaded: what it
+/// had at its last load in this process, else what its engine declares
+/// without loading (first load after launch or after a model switch).
+/// `None` when the engine only learns them by loading (Apple Speech).
+fn capture_requirements_before_load(
+    engine_actor: &EngineActorHandle,
+    profile: &crate::engine::TranscriptionProfile,
+) -> Option<crate::pipeline::EngineInfo> {
+    engine_actor.remembered_engine_info(profile).or_else(|| {
+        crate::engine::declared_capture(profile).map(|declared| crate::pipeline::EngineInfo {
+            audio: declared.audio,
+            mic_gain: declared.mic_gain,
+            supports_diarization: declared.supports_diarization,
+        })
+    })
+}
+
 /// Whether a dictation started now would be captured while `selection`
-/// loads (SOU-326): only a model this process already loaded once has known
-/// capture requirements. Otherwise the start loads first and captures after.
+/// loads (SOU-326). Otherwise the start loads first and captures after.
 pub fn dictation_captures_while_loading(
     state: &AppState,
     selection: &crate::engine::TranscriptionProfileSelection,
 ) -> bool {
     crate::engine::resolve_transcription_selection(selection).is_ok_and(|profile| {
-        state
-            .engine_actor
-            .remembered_engine_info(&profile)
-            .is_some()
+        capture_requirements_before_load(&state.engine_actor, &profile).is_some()
     })
 }
 
@@ -875,8 +888,8 @@ pub fn dictation_captures_while_loading(
 /// meanwhile: what is said during the load is transcribed once the engine
 /// is ready, and a stop during the load ends capture there and then
 /// (`halt_starting_capture`), to be replayed by the caller once this
-/// returns. When the model's capture requirements are not known yet
-/// (see [`dictation_captures_while_loading`]), the model loads first.
+/// returns. When the engine cannot tell its capture requirements before
+/// loading (see [`capture_requirements_before_load`]), the model loads first.
 pub async fn start_transcription_loading_model(
     state: Arc<AppState>,
     selection: crate::engine::TranscriptionProfileSelection,
@@ -884,7 +897,7 @@ pub async fn start_transcription_loading_model(
     cancel_on_escape: bool,
 ) -> Result<(), String> {
     let profile = crate::engine::resolve_transcription_selection(&selection)?;
-    let Some(expected) = state.engine_actor.remembered_engine_info(&profile) else {
+    let Some(expected) = capture_requirements_before_load(&state.engine_actor, &profile) else {
         let load_state = Arc::clone(&state);
         crate::async_runtime::spawn_blocking(move || {
             crate::commands::load_model(load_state, selection)
@@ -2580,6 +2593,97 @@ mod tests {
             .unwrap();
         actor.stop_session(Duration::from_secs(5)).unwrap();
         assert_eq!(*fed.lock().unwrap(), spoken(20));
+    }
+
+    /// First load in the process (after launch or a model switch): nothing
+    /// is remembered, the engine's declaration opens capture all the same.
+    #[test]
+    fn a_first_load_is_captured_from_the_shortcut_too() {
+        use crate::audio::start_gate::CaptureStartGate;
+        use crate::engine::mock::MockEngine;
+        use crate::state::AudioCommand;
+        use std::time::{Duration, Instant};
+
+        let _guard = crate::audio::capture::status_test_support::LOCK
+            .lock()
+            .unwrap();
+        let (db, _dir) = test_db();
+        let engine = MockEngine::new();
+        let fed = engine.fed_audio_handle();
+        let engine = Mutex::new(Some(engine));
+        let (audio_tx, audio_rx) = crossbeam_channel::unbounded();
+        let actor = crate::pipeline::EngineActorHandle::spawn(
+            audio_rx,
+            Arc::new(std::sync::atomic::AtomicU64::new(0)),
+            Arc::new(Mutex::new(None)),
+            Box::new(move |_| {
+                std::thread::sleep(LOAD);
+                engine
+                    .lock()
+                    .unwrap()
+                    .take()
+                    .map(|m| Box::new(m) as Box<dyn crate::engine::TranscriptionEngine>)
+                    .ok_or_else(|| "taken".to_string())
+            }),
+        )
+        .unwrap();
+        let profile = default_transcription_profile();
+        assert!(actor.remembered_engine_info(&profile).is_none());
+        let expected = super::capture_requirements_before_load(&actor, &profile)
+            .expect("declared by the engine without a load");
+
+        let (cmd_tx, cmd_rx) = crossbeam_channel::unbounded::<AudioCommand>();
+        let gate = CaptureStartGate::new();
+        gate.begin(7);
+        let pressed = Instant::now();
+        let result = std::thread::scope(|scope| {
+            let start = scope.spawn(|| {
+                super::start_dictation_loading_blocking(
+                    &actor,
+                    &cmd_tx,
+                    &db,
+                    &gate,
+                    None,
+                    7,
+                    &expected,
+                    || load_mock_model(&actor),
+                    Box::new(|_| {}),
+                )
+            });
+            assert!(matches!(
+                cmd_rx.recv_timeout(LOAD).unwrap(),
+                AudioCommand::Start {
+                    session_id: 7,
+                    target_sample_rate: crate::constants::SAMPLE_RATE,
+                    ..
+                }
+            ));
+            assert!(pressed.elapsed() < LOAD);
+            for index in 0..25 {
+                audio_tx.send(spoken_chunk(index)).unwrap();
+            }
+            start.join().unwrap()
+        });
+        assert!(result.is_ok(), "{result:?}");
+        audio_tx
+            .send(crate::audio::AudioMessage::EndOfStream { session_id: 7 })
+            .unwrap();
+        actor.stop_session(Duration::from_secs(5)).unwrap();
+        assert_eq!(*fed.lock().unwrap(), spoken(25));
+    }
+
+    /// Apple Speech learns its rate from the system assets: no capture
+    /// before they are loaded, the HUD only says the model is loading.
+    #[test]
+    fn an_engine_that_declares_nothing_is_not_captured_before_its_first_load() {
+        let (actor, _audio_tx, _fed) = actor_with_unloaded_model();
+        let apple = crate::engine::TranscriptionProfile {
+            engine_id: crate::engine::APPLE_SPEECH_ENGINE_ID.into(),
+            backend_id: crate::engine::APPLE_SPEECH_BACKEND_ID.into(),
+            model_id: crate::engine::APPLE_SPEECH_MODEL_ID.into(),
+            ..default_transcription_profile()
+        };
+        assert!(super::capture_requirements_before_load(&actor, &apple).is_none());
     }
 
     #[test]

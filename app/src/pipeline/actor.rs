@@ -265,7 +265,7 @@ impl EngineActorHandle {
     /// process, kept after it is unloaded. SOU-326: a dictation that finds
     /// its model unloaded starts capture at this rate while the model loads
     /// again. `None` when another profile, or none, was loaded last: the
-    /// requirements of an engine are only known once it has loaded.
+    /// caller then falls back on `crate::engine::declared_capture`.
     pub fn remembered_engine_info(&self, profile: &TranscriptionProfile) -> Option<EngineInfo> {
         let remembered = self.remembered_info.lock().ok()?;
         remembered
