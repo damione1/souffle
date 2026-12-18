@@ -109,6 +109,32 @@ pub fn initialize(window: &MainWindow) -> Result<Vec<String>, String> {
             .map_or(0., |cell| cell.offset + cell.width)
         });
     project_kit_typography(window);
+    window
+        .global::<Typography>()
+        .on_char_index_at_x(|text, x, actual_width, style| {
+            souffle_typography::char_index_at_x(
+                &text,
+                x,
+                actual_width,
+                style.size,
+                weight_from_ui(style.face_weight),
+                style.italic,
+                style.spacing,
+            ) as i32
+        });
+    window
+        .global::<Typography>()
+        .on_char_offset_x(|text, index, actual_width, style| {
+            souffle_typography::char_offset_x(
+                &text,
+                index.max(0) as usize,
+                actual_width,
+                style.size,
+                weight_from_ui(style.face_weight),
+                style.italic,
+                style.spacing,
+            )
+        });
     Ok(proof)
 }
 
