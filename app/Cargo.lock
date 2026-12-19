@@ -7407,6 +7407,7 @@ dependencies = [
  "opus",
  "ort",
  "parakeet-rs",
+ "realfft",
  "regex",
  "reqwest",
  "ringbuf",

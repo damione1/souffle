@@ -1,6 +1,7 @@
 pub mod apple_speech;
 mod batch_session;
 pub mod batch_windows;
+pub mod gigaam;
 mod hallucination;
 pub mod kyutai;
 pub mod parakeet;
@@ -19,6 +20,8 @@ pub const WHISPER_ENGINE_ID: &str = "whisper";
 pub const WHISPER_MODEL_TURBO_ID: &str = "turbo";
 pub const PARAKEET_ENGINE_ID: &str = "parakeet";
 pub const PARAKEET_MODEL_TDT_06B_V3_ID: &str = "parakeet-tdt-0.6b-v3";
+pub const GIGAAM_ENGINE_ID: &str = "gigaam";
+pub const GIGAAM_MODEL_V4_E2E_RNNT_ID: &str = "gigaam-v4-e2e-rnnt";
 pub const CANDLE_BACKEND_ID: &str = "candle";
 pub const WHISPER_RS_BACKEND_ID: &str = "whisper-rs";
 pub const CTRANSLATE2_BACKEND_ID: &str = "ctranslate2";
@@ -31,6 +34,9 @@ const KYUTAI_1B_CANDLE_ARTIFACT_ID: &str = "hf-candle-stt-1b-en-fr";
 const KYUTAI_2_6B_CANDLE_ARTIFACT_ID: &str = "hf-candle-stt-2-6b-en";
 const WHISPER_TURBO_GGML_ARTIFACT_ID: &str = "hf-ggml-large-v3-turbo";
 const PARAKEET_TDT_06B_V3_ONNX_ARTIFACT_ID: &str = "hf-onnx-parakeet-tdt-0-6b-v3";
+const GIGAAM_V4_RNNT_STREAM_ARTIFACT_ID: &str = "hf-onnx-gigaam-v4-rnnt-stream-fp32";
+const GIGAAM_V4_RNNT_STREAM_REPOSITORY: &str = "maxsyomin/gigaam-v4-e2e-rnnt-stream-fp32-onnx";
+const GIGAAM_V4_RNNT_STREAM_REVISION: &str = "5304a2130e749c7587136047cc3783297d939b0a";
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize, PartialEq, Eq)]
 pub struct TranscriptionProfileSelection {
@@ -294,6 +300,10 @@ pub trait TranscriptionEngine {
         audio: &[f32],
         language: Option<&str>,
     ) -> Result<Vec<TranscriptionSegment>, EngineError>;
+    /// True if the last single or dual call only buffered audio without running inference.
+    fn buffered_only(&self) -> bool {
+        false
+    }
     fn flush(&mut self) -> Result<Vec<TranscriptionSegment>, EngineError>;
     /// Optional batch snapshots are suppressed during catch-up and stop.
     /// All inference still runs synchronously on the existing actor thread.
@@ -504,6 +514,12 @@ pub fn transcription_engine_catalog() -> Vec<TranscriptionEngineDescriptor> {
             models: vec![parakeet_tdt_06b_v3_model_descriptor()],
         },
         TranscriptionEngineDescriptor {
+            id: GIGAAM_ENGINE_ID.to_string(),
+            label: "GigaAM".to_string(),
+            description: "Streaming speech recognition for Russian and English.".to_string(),
+            models: vec![gigaam_v4_e2e_rnnt_model_descriptor()],
+        },
+        TranscriptionEngineDescriptor {
             id: APPLE_SPEECH_ENGINE_ID.into(), label: "Apple Speech".into(),
             description: "On-device transcription using system-managed SpeechAnalyzer assets.".into(),
             models: vec![apple_speech_model_descriptor()],
@@ -654,6 +670,7 @@ pub fn create_engine(
         (KYUTAI_ENGINE_ID, CANDLE_BACKEND_ID) => Ok(Box::new(kyutai::KyutaiEngine::new())),
         (WHISPER_ENGINE_ID, WHISPER_RS_BACKEND_ID) => Ok(Box::new(whisper::WhisperEngine::new())),
         (PARAKEET_ENGINE_ID, ORT_BACKEND_ID) => Ok(Box::new(parakeet::ParakeetEngine::new())),
+        (GIGAAM_ENGINE_ID, ORT_BACKEND_ID) => Ok(Box::new(gigaam::GigaAmEngine::new())),
         (APPLE_SPEECH_ENGINE_ID, APPLE_SPEECH_BACKEND_ID) => {
             resolve_transcription_selection(&profile.selection())?;
             Ok(Box::new(apple_speech::AppleSpeechEngine::default()))
@@ -686,6 +703,7 @@ pub fn declared_capture(profile: &TranscriptionProfile) -> Option<DeclaredCaptur
     };
     let audio = match (profile.engine_id.as_str(), profile.backend_id.as_str()) {
         (KYUTAI_ENGINE_ID, CANDLE_BACKEND_ID) => kyutai_audio_requirements(),
+        (GIGAAM_ENGINE_ID, ORT_BACKEND_ID) => gigaam_audio_requirements(),
         (WHISPER_ENGINE_ID, WHISPER_RS_BACKEND_ID) | (PARAKEET_ENGINE_ID, ORT_BACKEND_ID) => batch,
         _ => return None,
     };
@@ -970,6 +988,71 @@ fn parakeet_ort_backend() -> TranscriptionRuntimeBackendDescriptor {
     }
 }
 
+fn gigaam_audio_requirements() -> AudioInputRequirements {
+    AudioInputRequirements {
+        sample_rate_hz: gigaam::SAMPLE_RATE,
+        channels: 1,
+        chunk_size_samples: gigaam::CHUNK_SAMPLES as u32,
+    }
+}
+
+fn gigaam_v4_e2e_rnnt_model_descriptor() -> TranscriptionModelDescriptor {
+    TranscriptionModelDescriptor {
+        id: GIGAAM_MODEL_V4_E2E_RNNT_ID.to_string(),
+        label: "GigaAM-v4 E2E RNNT".to_string(),
+        localized_labels: Default::default(),
+        description:
+            "Russian and English with punctuation and capitalization. FP32, CPU inference."
+                .to_string(),
+        download_size_bytes: Some(958_682_940),
+        recommended_memory_bytes: Some(2_000_000_000),
+        supported_languages: vec!["ru".to_string(), "en".to_string()],
+        capabilities: TranscriptionCapabilities {
+            supports_streaming: true,
+            supports_batch_transcription: false,
+            supports_language_auto_detect: true,
+            supports_word_timestamps: true,
+            supports_partial_results: true,
+        },
+        audio_input: gigaam_audio_requirements(),
+        available_in_app: true,
+        availability_note: None,
+        unavailable_reason: None,
+        backends: vec![gigaam_ort_backend()],
+        recommended_backend_id: ORT_BACKEND_ID.to_string(),
+    }
+}
+
+fn gigaam_ort_backend() -> TranscriptionRuntimeBackendDescriptor {
+    TranscriptionRuntimeBackendDescriptor {
+        id: ORT_BACKEND_ID.to_string(),
+        label: "ONNX Runtime".to_string(),
+        description: "CPU inference with the bundled ONNX Runtime.".to_string(),
+        recommended: true,
+        available_in_app: true,
+        availability_note: None,
+        assets: ModelAssetSource::Files {
+            artifacts: vec![ModelArtifactDescriptor {
+                id: GIGAAM_V4_RNNT_STREAM_ARTIFACT_ID.to_string(),
+                label: "Hugging Face".to_string(),
+                description: "Streaming FP32 export of ai-sage/GigaAM-v4 RNN-T.".to_string(),
+                provider: "huggingface".to_string(),
+                repository: GIGAAM_V4_RNNT_STREAM_REPOSITORY.to_string(),
+                revision: Some(GIGAAM_V4_RNNT_STREAM_REVISION.to_string()),
+                file_format: "onnx".to_string(),
+                download_size_bytes: Some(958_682_940),
+                required_files: vec![
+                    "frontend.onnx".to_string(),
+                    "step.onnx".to_string(),
+                    "decoder.onnx".to_string(),
+                    "joint.onnx".to_string(),
+                    "pieces.txt".to_string(),
+                ],
+            }],
+        },
+    }
+}
+
 fn unavailable_profile_error(
     engine: &TranscriptionEngineDescriptor,
     model: &TranscriptionModelDescriptor,
@@ -1098,6 +1181,7 @@ mod tests {
         assert!(kyutai.models.iter().any(|m| m.id == KYUTAI_MODEL_2_6B_ID));
         assert!(cat.iter().any(|e| e.id == WHISPER_ENGINE_ID));
         assert!(cat.iter().any(|e| e.id == PARAKEET_ENGINE_ID));
+        assert!(cat.iter().any(|e| e.id == GIGAAM_ENGINE_ID));
     }
 
     #[test]
@@ -1201,6 +1285,44 @@ mod tests {
         assert_eq!(p.engine_id, PARAKEET_ENGINE_ID);
         assert_eq!(p.model_id, PARAKEET_MODEL_TDT_06B_V3_ID);
         assert_eq!(p.backend_id, ORT_BACKEND_ID);
+    }
+
+    #[test]
+    fn resolve_profile_gigaam_v4_e2e_rnnt() {
+        let p = resolve_transcription_profile(
+            Some(GIGAAM_ENGINE_ID),
+            Some(GIGAAM_MODEL_V4_E2E_RNNT_ID),
+            Some(ORT_BACKEND_ID),
+        )
+        .unwrap();
+        assert_eq!(p.engine_id, GIGAAM_ENGINE_ID);
+        assert_eq!(p.model_id, GIGAAM_MODEL_V4_E2E_RNNT_ID);
+        assert_eq!(p.backend_id, ORT_BACKEND_ID);
+    }
+
+    #[test]
+    fn gigaam_artifact_has_streaming_graphs() {
+        let profile = resolve_transcription_profile(Some(GIGAAM_ENGINE_ID), None, None).unwrap();
+        let artifact = resolve_transcription_artifact(&profile).unwrap();
+        assert_eq!(artifact.file_format, "onnx");
+        assert_eq!(artifact.repository, GIGAAM_V4_RNNT_STREAM_REPOSITORY);
+        assert_eq!(
+            artifact.revision.as_deref(),
+            Some(GIGAAM_V4_RNNT_STREAM_REVISION)
+        );
+        for file in [
+            "frontend.onnx",
+            "step.onnx",
+            "decoder.onnx",
+            "joint.onnx",
+            "pieces.txt",
+        ] {
+            assert!(
+                artifact.required_files.iter().any(|f| f == file),
+                "missing {file}"
+            );
+        }
+        assert!(!artifact.required_files.iter().any(|f| f == "config.json"));
     }
 
     #[test]
@@ -1414,6 +1536,7 @@ mod tests {
     fn declared_capture_matches_what_each_engine_reports() {
         let profiles = [
             default_transcription_profile(),
+            resolve_transcription_profile(Some(GIGAAM_ENGINE_ID), None, None).unwrap(),
             resolve_transcription_profile(
                 Some(KYUTAI_ENGINE_ID),
                 Some(KYUTAI_MODEL_2_6B_ID),

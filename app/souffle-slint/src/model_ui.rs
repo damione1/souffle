@@ -72,7 +72,12 @@ pub fn list_available_model_options(catalog: &TranscriptionCatalog) -> Vec<FlatM
                         label: if engine.id == souffle_lib::engine::APPLE_SPEECH_ENGINE_ID {
                             "__APPLE_SPEECH_SYSTEM__".into()
                         } else {
-                            format!("{} \u{2014} {}", engine.label, model.label)
+                            let name = model
+                                .label
+                                .strip_prefix(&engine.label)
+                                .and_then(|suffix| suffix.strip_prefix('-'))
+                                .unwrap_or(&model.label);
+                            format!("{} \u{2014} {name}", engine.label)
                         },
                     })
                 })
@@ -265,6 +270,23 @@ pub fn populate_options(
 mod tests {
     use super::*;
     use souffle_lib::models::DownloadStatus;
+
+    #[test]
+    fn gigaam_picker_shows_the_engine_once_and_keeps_the_full_header() {
+        let catalog = souffle_lib::commands::transcription_catalog_from_settings(
+            &souffle_lib::settings::AppSettings::default(),
+        )
+        .unwrap();
+        let option = list_available_model_options(&catalog)
+            .into_iter()
+            .find(|option| option.engine_id == souffle_lib::engine::GIGAAM_ENGINE_ID)
+            .unwrap();
+        assert_eq!(option.label, "GigaAM \u{2014} v4 E2E RNNT");
+        assert_eq!(
+            model_short_label(&catalog, &option.engine_id, &option.model_id),
+            "GigaAM-v4 E2E RNNT"
+        );
+    }
 
     #[test]
     fn speech_settings_project_locale_in_both_languages_and_preserve_timeout() {

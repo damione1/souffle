@@ -574,6 +574,7 @@ fn run_transcription(
 fn join_segments(engine: &dyn TranscriptionEngine, segments: &[TranscriptionSegment]) -> String {
     let parts: Vec<String> = segments
         .iter()
+        .filter(|segment| segment.is_final)
         .map(|s| engine.normalize_text(&s.text))
         .filter(|s| !s.trim().is_empty())
         .collect();
@@ -1073,6 +1074,20 @@ mod tests {
         assert_eq!(outcome.runs.len(), 1);
         assert!(outcome.runs[0].wall_ms >= 0.0);
         assert!(outcome.audio_seconds > 0.0);
+    }
+
+    #[test]
+    fn run_transcription_excludes_previews_from_frames_and_flush() {
+        let preview = |text| TranscriptionSegment {
+            is_final: false,
+            ..segment(text)
+        };
+        let mut engine = MockEngine::new()
+            .with_transcribe_response(Ok(vec![preview("hel"), segment("hello"), preview("w")]), 1)
+            .with_flush_response(Ok(vec![preview("worl"), segment("world")]));
+
+        let outcome = run_transcription(&mut engine, &[0.0; 320], 1).unwrap();
+        assert_eq!(outcome.text, "hello world");
     }
 
     #[test]

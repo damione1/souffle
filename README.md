@@ -35,7 +35,7 @@
 
 ## Meetings that know who is talking
 
-System-audio capture separates **Me** from **Them** in the live transcript, with no virtual audio device to install. Kyutai, Whisper and Parakeet all support separate meeting lanes. The recording looks after itself: it notifies you when a calendar meeting begins (today's events also get a start button on Home), notices when the meeting seems over and stops on its own after warning you, closes cleanly when the Mac sleeps and offers to resume on wake, and recovers or salvages the session if the engine stalls or the microphone disappears. If a microphone stops responding, a banner offers *Restart Soufflé*.
+System-audio capture separates **Me** from **Them** in the live transcript, with no virtual audio device to install. Kyutai, Whisper, Parakeet and GigaAM all support separate meeting lanes. The recording looks after itself: it notifies you when a calendar meeting begins (today's events also get a start button on Home), notices when the meeting seems over and stops on its own after warning you, closes cleanly when the Mac sleeps and offers to resume on wake, and recovers or salvages the session if the engine stalls or the microphone disappears. If a microphone stops responding, a banner offers *Restart Soufflé*.
 
 - **Live transcript** with editable notes, and the calendar's participants, beside it. Click a word to add a dictionary alias for it.
 - **Resume recording** on a stopped meeting adds another session to the same meeting.
@@ -133,6 +133,7 @@ The binary runs headless only when the command line contains one of the six acti
 souffle --transcribe-file audio.wav
 souffle --transcribe-file audio.wav --json
 souffle --transcribe-file audio.wav --engine whisper --repeat 5
+souffle --transcribe-file audio.wav --engine gigaam --model gigaam-v4-e2e-rnnt
 souffle --list-models --json    # [{"engine":…,"model":…,"backend":…,"installed":…}]
 ```
 
@@ -315,8 +316,9 @@ All models run locally and are downloaded on first use from HuggingFace:
 - [Kyutai STT 2.6B](https://huggingface.co/kyutai/stt-2.6b-en-candle): English only, higher quality, ~5.6 GB. Streams text while you speak. It has no pause detector, so long speech without a quiet gap can lose about 2.5 seconds every 28 seconds.
 - [Whisper Large V3 Turbo](https://huggingface.co/ggerganov/whisper.cpp): multilingual, ~1.6 GB, Metal GPU. Supports progressive transcription and separate Me/Them meeting lanes.
 - [Parakeet TDT 0.6B v3](https://huggingface.co/istupakov/parakeet-tdt-0.6b-v3-onnx): 25 languages with punctuation and capitalization, ~670 MB int8, CPU inference. Supports progressive transcription and separate Me/Them meeting lanes.
+- [GigaAM-v4 E2E RNNT](https://huggingface.co/maxsyomin/gigaam-v4-e2e-rnnt-stream-fp32-onnx): Russian and English, ~960 MB FP32, CPU.
 
-Kyutai streams words as you speak. Whisper and Parakeet show progressive previews and finalize the transcript when you stop.
+Kyutai and GigaAM stream words as you speak. Whisper and Parakeet show progressive previews and finalize the transcript when you stop.
 
 ## Requirements
 

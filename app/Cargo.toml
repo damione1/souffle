@@ -106,6 +106,7 @@ unicode-normalization = "0.1"
 vad-rs = { git = "https://github.com/cjpais/vad-rs", default-features = false, features = ["load-dynamic"] }
 ort = { version = "=2.0.0-rc.12", default-features = false, features = ["load-dynamic"] }
 parakeet-rs = { version = "=0.3.6", default-features = false, features = ["load-dynamic"] }
+realfft = "3.5"
 strsim = "0.11"
 regex = "1"
 

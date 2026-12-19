@@ -2037,7 +2037,9 @@ fn run_session_loop(
                             continue;
                         }
                         Ok(Some(segments)) => {
-                            consecutive_errors = 0;
+                            if !engine.buffered_only() {
+                                consecutive_errors = 0;
+                            }
                             for seg in segments {
                                 if crate::debug::transcription_debug_enabled() {
                                     debug!(target: crate::logging::TRANSCRIPT_TARGET, "Segment: {:?} final={}", seg.text, seg.is_final);
@@ -3845,12 +3847,33 @@ mod tests {
             )),
             super::MAX_CONSECUTIVE_FRAME_ERRORS as usize,
         );
+        assert_abort_and_recovery(mock);
+    }
+
+    #[test]
+    fn buffering_between_failed_inferences_does_not_clear_the_error_streak() {
+        let mut mock =
+            MockEngine::new().with_silence_handling(crate::engine::SilenceHandling::Continuous);
+        mock.buffered_only = true;
+        for _ in 0..super::MAX_CONSECUTIVE_FRAME_ERRORS {
+            mock.transcribe_responses
+                .extend([Ok(vec![]), Ok(vec![]), Ok(vec![])]);
+            mock.transcribe_responses
+                .push_back(Err(crate::engine::EngineError::InferenceError(
+                    "failed step".into(),
+                )));
+        }
+        assert_abort_and_recovery(mock);
+    }
+
+    fn assert_abort_and_recovery(mock: MockEngine) {
+        let frames = mock.transcribe_responses.len();
         let (actor, audio_tx) = spawn_with_mock(mock);
 
         actor
             .start_session(1, session_config(), Box::new(|_| {}))
             .expect("start");
-        for _ in 0..super::MAX_CONSECUTIVE_FRAME_ERRORS {
+        for _ in 0..frames {
             audio_tx.send(audio_chunk(1)).unwrap();
         }
         audio_tx.send(end_of_stream(1)).unwrap();
