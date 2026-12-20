@@ -1183,6 +1183,15 @@
         "blocks": [
           {
             "p": "Si quelque chose ne fonctionne pas comme cette documentation le décrit, <a href=\"https://github.com/damione1/souffle/issues\">ouvrez un ticket</a>. Indiquez votre version de macOS, votre modèle de Mac, les périphériques audio impliqués, et joignez un journal du dossier <code>logs/</code>."
+          },
+          {
+            "p": "Le plus utile est <em>Copier les diagnostics</em> dans Paramètres → Système → Diagnostics. Il copie la version de l'app, l'état du pipeline, l'état de la journalisation détaillée, les chemins des données et des journaux, ainsi que les dernières lignes du journal. Les lignes de transcription sont retirées et votre dossier personnel est écrit <code>~</code>. Collez-le dans le ticket."
+          },
+          {
+            "p": "L'option <em>Journalisation détaillée</em>, sur la même page, passe le journal en niveau Debug et écrit le texte reconnu dans le fichier journal sur votre Mac ; ces lignes sont retirées du diagnostic copié. Tant qu'elle est active, les 3 premières secondes du micro d'une dictée ou d'une réunion peuvent aussi être écrites dans un fichier du dossier de données, supprimé à la fin de la session. Les développeurs peuvent définir <code>SOUFFLE_LOG</code> (par exemple <code>SOUFFLE_LOG=souffle=trace,warn</code>) pour choisir le filtre de journalisation d'un lancement ; il prime sur l'option."
+          },
+          {
+            "p": "L'enregistrement d'annulation d'écho écrit avec <code>SOUFFLE_AEC_DIAGNOSTIC=1</code> occupe environ 1,38 Go par heure et s'arrête au bout d'une heure. Il contient l'audio de la réunion : gardez-le privé."
           }
         ]
       },

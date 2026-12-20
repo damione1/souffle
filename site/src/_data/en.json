@@ -1183,6 +1183,15 @@
         "blocks": [
           {
             "p": "If something does not work the way this documentation describes, <a href=\"https://github.com/damione1/souffle/issues\">open an issue</a>. Include your macOS version, your Mac model, the audio devices involved, and a log from the <code>logs/</code> folder."
+          },
+          {
+            "p": "The quickest useful report is <em>Copy diagnostics</em> in Settings → System → Diagnostics. It copies the app version, the pipeline state, whether detailed logging is on, the data and log paths, and the last lines of the log. Transcript lines are removed and your home folder is written as <code>~</code>. Paste it into the issue."
+          },
+          {
+            "p": "The <em>Detailed logging</em> switch on the same page raises the log to Debug level and writes the recognised text to the log file on your Mac; those lines are removed from the copied diagnostics. While it is on, the first 3 seconds of microphone input of a dictation or meeting can also be written to a file in the data folder, which is deleted when the session ends. Developers can set <code>SOUFFLE_LOG</code> (for example <code>SOUFFLE_LOG=souffle=trace,warn</code>) to choose the log filter for one launch; it takes precedence over the switch."
+          },
+          {
+            "p": "The echo-cancellation recording written with <code>SOUFFLE_AEC_DIAGNOSTIC=1</code> uses about 1.38 GB per hour and stops after one hour. It contains the meeting audio, so keep it private."
           }
         ]
       },
