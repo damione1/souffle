@@ -7349,6 +7349,11 @@ fn main() {
         objc2::MainThreadMarker::new().expect("UI must start on main"),
     )
     .expect("could not install safe native quit routing");
+    #[cfg(target_os = "macos")]
+    souffle_lib::native::reopen::install(
+        objc2::MainThreadMarker::new().expect("UI must start on main"),
+    )
+    .expect("could not install Dock reopen handling");
 
     window.set_settings_app_version(souffle_lib::commands::get_app_version().version.into());
 
@@ -7558,8 +7563,8 @@ fn wire_window_activity(
             permissions.sync_activity();
         }
     });
-    // SOU-284: back on screen after a close (`show_main_window`, or AppKit
-    // re-showing it on a Dock click): reload the audio parked on close.
+    // SOU-284: back on screen after a close (`show_main_window`, from the
+    // menu bar or a Dock click): reload the audio parked on close.
     // An occlusion alone parks nothing, so its end is a no-op here.
     let weak = window.as_weak();
     activity.subscribe(move |visible| {
