@@ -42,7 +42,7 @@
       "mock": "home",
       "flip": false,
       "title": "Meeting transcripts: your voice, separated from the others.",
-      "body": "System-audio capture separates <em class=\"me\">Me</em> from <em class=\"them\">Them</em> in the live transcript on a Kyutai model, with no virtual audio device to install. Recording stays hands-off: it notifies you when a calendar meeting begins, notices when the meeting seems over, and picks back up where it left off when your Mac wakes.",
+      "body": "System-audio capture separates <em class=\"me\">Me</em> from <em class=\"them\">Them</em> with Kyutai, Whisper, Parakeet or available Apple Speech, without a virtual audio device. Recording notifies you when a calendar meeting begins, notices when the meeting seems over, and offers to resume after your Mac wakes.",
       "bullets": [
         "Optional Opus audio with a retention policy, replayable by clicking the transcript",
         "Stop, then Resume later: one meeting can hold several sessions",
@@ -102,7 +102,7 @@
   },
   "models": {
     "title": "Choose your local speech model.",
-    "sub": "All four run locally, downloaded on first use. The two Kyutai models stream text as you speak; the other two transcribe once you stop.",
+    "sub": "Four downloadable checkpoints run locally. Kyutai streams text directly; Whisper and Parakeet show revisable live previews and finalize on stop. Apple Speech is another local option on compatible macOS 26 Macs, using system-managed language assets.",
     "cards": [
       {
         "name": "Kyutai STT 1B",
@@ -128,10 +128,10 @@
       },
       {
         "name": "Whisper Large V3 Turbo",
-        "desc": "Multilingual and familiar, through whisper.cpp on the GPU. Transcribes once you stop.",
+        "desc": "Multilingual, through whisper.cpp on the GPU. Shows live previews and finalizes the transcript when you stop.",
         "chips": [
           "1.6 GB",
-          "On stop",
+          "Live previews",
           "Metal · whisper.cpp",
           "Multilingual"
         ]
@@ -139,10 +139,10 @@
       {
         "name": "Parakeet TDT 0.6B v3",
         "tag": "Smallest",
-        "desc": "25 languages with punctuation and capitalization, fast on the CPU alone. Transcribes once you stop.",
+        "desc": "25 languages with punctuation and capitalization, fast on the CPU. Shows live previews and finalizes when you stop.",
         "chips": [
           "670 MB int8",
-          "On stop",
+          "Live previews",
           "CPU · ONNX",
           "25 languages"
         ]
@@ -589,7 +589,7 @@
         "h": "Meetings",
         "blocks": [
           {
-            "p": "A meeting records your microphone and, on macOS 14.4+, the system audio, so the live transcript separates <em>Me</em> from <em>Them</em> as it goes. That separation needs a Kyutai model; Whisper and Parakeet transcribe the meeting as one mixed stream."
+            "p": "A meeting records your microphone and, on macOS 14.4+, system audio. Kyutai, Whisper, Parakeet and available Apple Speech keep <em>Me</em> and <em>Them</em> separate. This is source separation, not identification of individual remote speakers. Whisper and Parakeet display previews that can be revised before the final text."
           },
           {
             "p": "The lifecycle is meant to be hands-off: the app notifies you when a calendar meeting begins, and today's events have a start button on Home. It detects when the meeting seems over and stops on its own after warning you, and recovers or salvages the session if the engine stalls or the microphone disappears. When the Mac goes to sleep the recording is closed cleanly, and Soufflé offers to resume it on wake. A stopped meeting can also be picked up by hand with <em>Resume recording</em>, which adds another session to the same meeting. If a microphone stops responding, a banner says so and offers <em>Restart Soufflé</em>."
@@ -607,40 +607,90 @@
       },
       {
         "id": "summaries",
-        "h": "Summaries and compaction — experimental",
+        "icon": "checks",
+        "h": "What to expect",
         "blocks": [
           {
-            "p": "<strong>This feature is experimental and off by default.</strong> Enable <strong>Summarization</strong> in Settings → AI to reveal provider and model selection, prompt templates, the compaction switch and generation actions in meetings. Turning it off hides those controls while keeping your preferences and saved results. Transcription, exports and read-only MCP access remain available. Dictation polish has its own switch; its AI provider can still be configured when polish is enabled."
+            "p": "A summary can help you find the topics discussed, decisions and next steps without rereading the whole meeting. The original transcript remains your reference."
           },
           {
-            "p": "Accurately transcribing a meeting locally is already demanding. Producing a faithful summary of a long transcript with a local model is harder still: decisions, conditions, negations, owners and deadlines all need to survive. Soufflé prioritizes a useful transcript across supported Apple Silicon Macs, including modest configurations, rather than assuming everyone owns a large machine."
+            "p": "Start with a short meeting, around 15 minutes. Long discussions are harder for local AI to summarize faithfully: qualifications, conditions and commitments can be lost."
           },
           {
-            "p": "A meeting of around 15 minutes is generally a more approachable starting point for summary experiments. This is neither an automatic cutoff nor a quality guarantee: speaking density, language and model also matter. Longer meetings introduce more text and relationships to preserve. A Mac with 48 GB or more of unified memory can run larger models and may obtain better results; that hardware should not become a requirement for using Soufflé."
+            "p": "A more powerful Mac can run larger models, but does not guarantee a better summary. Soufflé is exploring options for different Apple Silicon configurations, including modest machines."
+          }
+        ]
+      },
+      {
+        "id": "summary-activation",
+        "icon": "sliders",
+        "h": "Turn summaries on",
+        "blocks": [
+          {
+            "p": "In <strong>Settings → AI</strong>, enable <strong>Summarization</strong>. Then choose Apple Intelligence, if offered, or an Ollama model."
           },
           {
-            "p": "Apple Intelligence's local model has a <a href=\"https://developer.apple.com/documentation/foundationmodels/managing-the-context-window\">4,096-token context window per session</a>, shared by instructions, input and output. A long transcript cannot simply be handed to it in one pass. Models around 7–8B that fit on more Macs have varying context windows: parameter count alone does not determine context size. Even when a model advertises a large window, memory, processing time and faithfulness over long text remain constraints. Soufflé uses intermediate stages for long sources, but those stages can also lose information."
+            "p": "Open a completed meeting to generate its summary. You can adjust the instructions to focus on decisions and next steps, for example."
           },
           {
-            "p": "<strong>The LLMLingua-2 experiment.</strong> Microsoft's <code>llmlingua-2-bert-base-multilingual-cased-meetingbank</code> ranks words to retain fragments of the original transcript. It shortens the input; it does not write a summary or enlarge the summary model's actual context window. The target is fixed: it retains <strong>65% of the text</strong>, removing roughly a third of the words. Protected content may increase the retained percentage. A compact saved earlier below 65% shows “A low value omits words.” in its preview until it is regenerated. Compaction can still lose details or relationships, so keep the original transcript as your reference."
+            "p": "This option is off by default. Turning it off again keeps your settings and saved results; transcription, exports and read-only MCP access remain available. Dictation polish has its own switch."
+          }
+        ]
+      },
+      {
+        "id": "summary-compaction",
+        "icon": "layers",
+        "h": "Keep a shorter version",
+        "blocks": [
+          {
+            "p": "Compaction prepares a shorter version of the transcript. It can help prepare a summary or give you compact text to read separately, without running a summary."
           },
           {
-            "p": "One switch, <strong>compress long transcripts before summarizing</strong>, reduces intermediate-stage input and saves the readable compact text beside the source. It keeps a fixed 65% of the text. Short summaries use the original text and create no compact. You can also generate or regenerate a compact version from a meeting without running a summary. The first download is about 713 MB, followed by local preparation of about 355 MB of fp16 weights. After installation, this processing is local and offline. Editing the source marks an existing compact as stale. Settings → AI also lets you remove the compression model, even with Summarization disabled. Saved compacts and preferences are kept; removal is refused while the model is busy."
+            "p": "The target is fixed: Soufflé retains <strong>65% of the text</strong>, removing roughly a third of the words, and there is no setting to change it. Protected content may increase the retained percentage. A compact saved earlier with a lower value shows “A low value omits words.” in its preview until it is regenerated. Compaction can still lose details or relationships, so keep the original transcript as your reference."
           },
           {
-            "p": "Experimental summaries use Apple Intelligence when available on macOS 26 or later, or Ollama. To try Ollama, install the server and download a chat model; availability alone does not establish long-summary quality:"
+            "p": "One switch, <strong>compress long transcripts before summarizing</strong>, shortens the input of the intermediate stages and saves the readable compact text beside the source. Short summaries use the original text and create no compact. You can also generate or regenerate a compact version from a meeting without running a summary."
+          },
+          {
+            "p": "The first download is about 713 MB, followed by local preparation of about 355 MB of fp16 weights. After installation, this processing is local and offline. Settings → AI also lets you remove the compression model, even with Summarization disabled. Saved compacts and preferences are kept; removal is refused while the model is busy."
+          },
+          {
+            "p": "The original is kept. If you correct the transcript, regenerate the compact version to include those changes."
+          }
+        ]
+      },
+      {
+        "id": "summary-ollama",
+        "icon": "server",
+        "h": "Install Ollama",
+        "blocks": [
+          {
+            "p": "If Apple Intelligence is available, you can select it directly in Soufflé. To use Ollama, install it and download a first model. With Homebrew:"
           },
           {
             "code": "brew install ollama\nbrew services start ollama\nollama pull qwen2.5:7b"
           },
           {
-            "p": "After enabling Summarization in Settings → AI, leave the server at <code>http://localhost:11434</code> and select your model. <code>qwen2.5:7b</code> is a starting option offered by the app, not a quality endorsement for long meetings. Edit prompt templates and compare the output with the transcript. The provider is shared with dictation polish, which remains usable without enabling meeting summaries."
+            "p": "In <strong>Settings → AI</strong>, select Ollama, keep <code>http://localhost:11434</code> as the server address and choose the downloaded model. The provider is shared with dictation polish, which stays usable without enabling summaries."
           },
           {
-            "p": "With Apple Intelligence or Ollama on <code>localhost</code>, text is processed on your Mac. If you change the address to a remote Ollama server, Soufflé sends it the text needed for summaries or dictation polish. Choose that server accordingly."
+            "p": "With this address, processing stays on your Mac. If you choose a remote server, it receives the text you send to it."
+          }
+        ]
+      },
+      {
+        "id": "summary-cloud",
+        "icon": "plug",
+        "h": "Use your usual AI assistant",
+        "blocks": [
+          {
+            "p": "You can also use Claude, ChatGPT or another assistant with your transcripts through a client compatible with <strong>Soufflé’s MCP server</strong>. This works without enabling built-in summaries."
           },
           {
-            "p": "<strong>Your cloud LLM is another option.</strong> Soufflé's local MCP server lets a compatible client read original transcripts even when built-in summaries are disabled. You can use Claude, ChatGPT or another cloud LLM, with an MCP connection appropriate to that client, to produce a more capable summary and feed your second brain. Soufflé ships a local, read-only stdio server; setup depends on the client, and not every client accepts that transport directly. Soufflé supplies no direct integration with those services or automatic cloud synchronization. If you choose this workflow, the external client sends text to your chosen provider and manages your notes under its own settings. See <a href=\"/docs/privacy-and-data/#mcp\">MCP setup</a>."
+            "p": "You configure this connection yourself and choose what data the service receives. Soufflé does not enable cloud sharing or synchronization automatically."
+          },
+          {
+            "p": "Learn more: <a href=\"/docs/privacy-and-data/#mcp\">connect an MCP client to your transcripts</a>."
           }
         ]
       },
@@ -649,7 +699,7 @@
         "h": "Speech models",
         "blocks": [
           {
-            "p": "All models run locally and are downloaded on first use from HuggingFace. Switch at any time in Settings → Transcription."
+            "p": "Speech recognition runs locally. Downloadable checkpoints come from Hugging Face; Apple Speech uses language assets installed and managed by macOS. Choose an engine in Settings → Transcription when no recording is active."
           },
           {
             "table": [
@@ -663,16 +713,23 @@
               ],
               [
                 "Whisper Large V3 Turbo",
-                "Multilingual, ~1.6 GB, Metal via whisper.cpp. Transcribes once you stop."
+                "Multilingual, ~1.6 GB, Metal via whisper.cpp. Revisable live previews, then final text when you stop; separate Me/Them in meetings."
               ],
               [
                 "Parakeet TDT 0.6B v3",
-                "25 languages with punctuation and capitalization, ~670 MB int8, fast CPU inference via ONNX Runtime. Transcribes once you stop."
+                "25 languages with punctuation and capitalization, ~670 MB int8, CPU inference via ONNX Runtime. Revisable live previews, then final text on stop; separate Me/Them in meetings."
+              ],
+              [
+                "Apple Speech",
+                "Optional on supported macOS 26 Macs and locales. On-device recognition with macOS-managed language assets, progressive text and separate microphone/system-audio results. Availability and installation guidance appear in Settings → Transcription."
               ]
             ]
           },
           {
-            "p": "The two Kyutai models are the streaming ones: text appears while you are still talking. Whisper and Parakeet transcribe the whole recording once you stop, which is fine for a meeting you read afterwards but changes how dictation feels."
+            "p": "Kyutai streams text directly. Whisper and Parakeet decode audio windows while recording, so previews may change as more context arrives; stopping finalizes the remaining audio. Apple Speech provides progressive recognition on supported systems. All use the same Me/Them source distinction for meetings."
+          },
+          {
+            "p": "Apple Speech transcribes audio. It is separate from Apple Intelligence, which is used for optional dictation polish and experimental meeting summaries."
           },
           {
             "p": "A loaded model is unloaded after an hour of inactivity to give the RAM back, and reloaded on the next recording. Change or disable that in Settings → Transcription."
@@ -1214,7 +1271,8 @@
     "nextSteps": "Next steps",
     "updated": "Updated",
     "updatedDate": "November 26, 2026",
-    "readGuide": "Guide:"
+    "readGuide": "Guide:",
+    "experimental": "Experimental"
   },
   "privacy": {
     "title": "Private by design, not by promise.",
