@@ -35,7 +35,17 @@
 brew install --cask damione1/tap/souffle
 ```
 
-Or download the signed `.dmg` from [Releases](https://github.com/damione1/souffle/releases/latest). Apple Silicon only. Usage, settings, the CLI and the MCP server are documented on [usesouffle.app](https://usesouffle.app/docs/).
+Or download the signed `.dmg` from [Releases](https://github.com/damione1/souffle/releases/latest). Apple Silicon only.
+## Documentation
+
+On [usesouffle.app/docs](https://usesouffle.app/docs/), in English and French:
+
+- [Get started](https://usesouffle.app/docs/getting-started/): install, requirements, permissions, first run
+- [Dictation](https://usesouffle.app/docs/dictation/) and [meetings](https://usesouffle.app/docs/meetings/)
+- [Speech models](https://usesouffle.app/docs/models/)
+- [Summaries and compaction](https://usesouffle.app/docs/summaries/) (experimental)
+- [Privacy and data](https://usesouffle.app/docs/privacy-and-data/): network connections, data location, export, [MCP server](https://usesouffle.app/docs/privacy-and-data/#mcp) and [command line](https://usesouffle.app/docs/privacy-and-data/#cli)
+- [Troubleshooting](https://usesouffle.app/docs/troubleshooting/) and [reporting a problem](https://usesouffle.app/docs/troubleshooting/#issues)
 
 ## Repository layout
 
