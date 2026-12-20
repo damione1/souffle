@@ -299,7 +299,15 @@
         return;
       }
       i += 1;
-      self.target.textContent = all.slice(0, i).join("");
+      // The newest words stay dimmed until they settle, like the app's partial text.
+      var commitTo = i >= all.length ? i : Math.max(0, i - 5);
+      self.target.textContent = all.slice(0, commitTo).join("");
+      if (commitTo < i) {
+        var tail = document.createElement("span");
+        tail.className = "dict-tentative";
+        tail.textContent = all.slice(commitTo, i).join("");
+        self.target.appendChild(tail);
+      }
     });
   };
   Dictation.prototype.stop = function () {

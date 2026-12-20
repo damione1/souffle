@@ -1,35 +1,42 @@
 {% from "icons.njk" import icon %}
 
 {# Window chrome. `anim` names the behaviour mocks.js drives inside it.
-   The right-hand cluster mirrors the app header: the model
-   status pill and the settings button. #}
-{% macro win(title, t, anim = "") %}
-<div class="mock win"{% if anim %} data-mock="{{ anim }}"{% endif %}>
+   The bar mirrors the app header: logo and wordmark on the left, then the
+   model name, the status pill and the settings button. While a session is
+   recording the pill turns into the red "Recording" state and the model
+   name steps aside, as in the app. #}
+{% macro win(title, t, anim = "", recording = false) %}
+<div class="mock win"{% if anim %} data-mock="{{ anim }}"{% endif %} role="group" aria-label="{{ title }}">
   <div class="win-bar">
     <span class="win-dot red"></span><span class="win-dot amber"></span><span class="win-dot green"></span>
-    <span class="win-title">{{ title }}</span>
+    <span class="win-brand"><img src="/souffle-logo.svg" width="20" height="20" alt=""><span>{{ title.split(" · ") | first }}</span></span>
     <span class="win-bar-right">
-      <span class="win-status"><span class="win-status-dot"></span>{{ t.mock.statusReady }}<span class="win-status-model">{{ t.mock.statusModel }}</span></span>
-      <span class="win-icon-btn">{{ icon("sliders", 13) }}</span>
+      {%- if recording %}
+      <span class="win-status is-rec"><span class="win-status-dot"></span>{{ t.mock.statusRecording }}</span>
+      {%- else %}
+      <span class="win-status-model">{{ t.mock.statusModel }}</span>
+      <span class="win-status"><span class="win-status-dot"></span>{{ t.mock.statusReady }}</span>
+      {%- endif %}
+      <span class="win-icon-btn">{{ icon("sliders", 14) }}</span>
     </span>
   </div>
   <div class="win-body">{{ caller() }}</div>
 </div>
 {% endmacro %}
 
-{# LiveSessionCard's header row: badge + pulsing dot, waveform, running clock, stop. #}
+{# The recording bar card: badge + pulsing dot, waveform, running clock, stop. #}
 {% macro liveHead(label, stop, start) %}
-<div class="live-head">
+<div class="m-card live-head">
   <span class="live-badge"><span class="rec-dot"></span>{{ label }}</span>
   <div class="wave"><canvas data-wave height="46" aria-hidden="true"></canvas></div>
-  <span class="live-time mono" data-timer data-start="{{ start }}">{{ start }}</span>
-  <span class="live-stop">{{ icon("square", 13) }}{{ stop }}</span>
+  <span class="live-time" data-timer data-start="{{ start }}">{{ start }}</span>
+  <span class="live-stop">{{ icon("square", 11) }}{{ stop }}</span>
 </div>
 {% endmacro %}
 
 {# ── Live meeting: transcript streams in, then the notes card ── #}
 {% macro meeting(t) %}
-{% call win(t.mock.winMeeting, t, "meeting") %}
+{% call win(t.mock.winMeeting, t, "meeting", true) %}
   <div class="m-stack">
     {{ liveHead(t.mock.liveMeeting, t.mock.stop, t.mock.meetingElapsed) }}
     <div class="m-card tr-card">
@@ -37,7 +44,6 @@
         <p class="mock-title">{{ t.mock.liveTranscript }}</p>
         <span class="tr-audio"><i></i>{{ t.mock.systemAudio }}</span>
       </div>
-      <p class="tr-hint">{{ t.mock.editHint }}</p>
       <div class="tr-body" data-nosnippet data-transcript>
         {%- for p in t.mock.transcript %}
         <template data-para data-who="{{ p.who }}" data-at="{{ p.at }}"
@@ -45,10 +51,9 @@
         {%- endfor %}
       </div>
     </div>
-    <section class="m-card-sm notes">
+    <section class="m-card notes">
       <div class="notes-head">
-        <p class="mock-title">{{ icon("pencil", 14) }}{{ t.mock.notesTitle }}</p>
-        <span class="notes-state">{{ t.mock.notesSaved }}</span>
+        <p class="mock-title">{{ icon("pencil", 13) }}{{ t.mock.notesTitle }}</p>
       </div>
       <div class="notes-field" data-nosnippet>{{ t.mock.notesText }}</div>
     </section>
@@ -58,22 +63,22 @@
 
 {# ── Dictation: text types itself in, caret blinks, auto-paste footer ── #}
 {% macro dictation(t) %}
-{% call win(t.mock.winDictation, t, "dictation") %}
+{% call win(t.mock.winDictation, t, "dictation", true) %}
   <div class="m-stack">
     {{ liveHead(t.mock.liveDictation, t.mock.stop, "0:00") }}
     <div class="m-card dict-card">
       <p class="dict-text" data-nosnippet><span data-typed data-text="{{ t.mock.dictationText }}"></span><span class="caret"></span></p>
       <div style="flex:1"></div>
-      <div class="dict-foot">{{ icon("clipboard", 15) }}{{ t.mock.autopaste }}</div>
+      <div class="dict-foot">{{ icon("clipboard", 14) }}{{ t.mock.autopaste }}</div>
     </div>
   </div>
 {% endcall %}
 {% endmacro %}
 
-{# ── Home: action cards, search, today's calendar, the timeline ── #}
+{# ── Home: action cards, search and filters, today's calendar, the timeline ── #}
 {% macro home(t) %}
 {% call win(t.mock.winHome, t) %}
-  <div style="display:flex;flex-direction:column;gap:26px">
+  <div class="m-stack home-stack">
     <div class="hero-grid">
       <div class="action">
         <span class="action-icon accent">{{ icon("mic", 20) }}</span>
@@ -91,21 +96,28 @@
       </div>
     </div>
 
-    <div class="m-search">{{ icon("search", 16) }}{{ t.mock.search }}</div>
+    <div class="m-searchrow">
+      <div class="m-search">{{ icon("search", 15) }}<span>{{ t.mock.search }}</span></div>
+      <div class="m-chips">
+        <span class="m-chip is-on">{{ t.mock.filterAll }}</span>
+        <span class="m-chip">{{ t.mock.filterMeetings }}</span>
+        <span class="m-chip">{{ t.mock.filterDictations }}</span>
+      </div>
+    </div>
 
     <section class="m-section">
       <p class="mock-subtitle">{{ t.mock.upcoming }}</p>
-      <div class="m-list" data-nosnippet>
+      <div class="m-card m-list" data-nosnippet>
         {%- for e in t.mock.events %}
         <div class="m-row{% if e.now %} is-now{% endif %}">
           <span class="m-row-icon secondary">{{ icon("calendar", 15) }}</span>
-          <span style="display:flex;min-width:0;flex:1;align-items:center;gap:9px">
+          <span class="m-row-main">
             <span class="m-row-title">{{ e.title }}</span>
-            {%- if e.now %}<span class="now-tag">{{ t.mock.now }}</span>{% endif %}
+            {%- if e.now %}<span class="now-tag"><i></i>{{ t.mock.now }}</span>{% endif %}
           </span>
           {%- if e.people %}<span class="m-row-meta">{{ icon("users", 13) }}{{ e.people }}</span>{% endif %}
-          <span class="m-row-meta"><span class="mono">{{ e.time }}</span></span>
-          <span class="m-play">{{ icon("play", 13) }}</span>
+          <span class="m-row-meta"><span class="mono">{{ e.time | replace("–", " – ") }}</span></span>
+          <span class="m-play">{{ icon("play", 12) }}</span>
         </div>
         {%- endfor %}
       </div>
@@ -113,17 +125,17 @@
 
     <section class="m-section">
       <p class="mock-subtitle">{{ t.mock.today }}</p>
-      <div class="m-list" data-nosnippet>
+      <div class="m-card m-list" data-nosnippet>
         {%- for i in t.mock.timeline %}
         <div class="m-row">
           <span class="m-row-icon {{ 'accent' if i.kind == 'meeting' else 'muted' }}">
             {{ icon("users", 15) if i.kind == "meeting" else icon("file", 15) }}
           </span>
-          <span class="m-row-title dim">{{ i.title }}</span>
+          <span class="m-row-title">{{ i.title }}</span>
           <span class="m-row-meta">
-            {%- if i.summary %}<span style="display:flex;color:var(--m-accent)">{{ icon("sparkle", 14) }}</span>{% endif %}
+            {%- if i.summary %}<span class="m-spark">{{ icon("sparkle", 14) }}</span>{% endif %}
             <span class="mono">{{ i.duration }}</span><span class="mono">{{ i.at }}</span>
-            {%- if i.kind == "meeting" %}{{ icon("chevron", 15) }}{% endif %}
+            <span class="m-chev">{{ icon("chevron", 14) }}</span>
           </span>
         </div>
         {%- endfor %}
@@ -133,31 +145,84 @@
 {% endcall %}
 {% endmacro %}
 
-{# ── Outcomes ── #}
+{# ── Meeting reading view: summary first, notes, transcript excerpt ── #}
 {% macro outcomes(t) %}
 {% call win(t.mock.winOutcomes, t) %}
-  <div class="m-card-sm out" data-nosnippet>
-    <p class="mock-title">{{ icon("checks", 15) }}{{ t.mock.outcomes }}</p>
-    <div class="out-group">
-      <p class="mock-subtitle">{{ icon("target", 13) }}{{ t.mock.decisions }}</p>
-      <div class="out-wrap">
-        {%- for d in t.mock.outcomeDecisions %}<span class="out-chip decision">{{ d }}</span>{% endfor %}
-      </div>
+  <div class="rv" data-nosnippet>
+    <span class="rv-back"><span class="rv-back-ico">{{ icon("arrow", 13) }}</span>{{ t.mock.history }}</span>
+    <div class="rv-top">
+      <h3 class="rv-title">{{ t.mock.winOutcomes.split(" · ") | last }}</h3>
+      <span class="rv-actions">
+        <span class="m-btn is-primary">{{ icon("mic", 12) }}{{ t.mock.resume }}</span>
+        <span class="m-btn">{{ icon("download", 12) }}{{ t.mock.export }}</span>
+      </span>
     </div>
-    <div class="out-group">
-      <p class="mock-subtitle">{{ t.mock.actionItems }}</p>
-      <div class="out-grid">
-        {%- for a in t.mock.outcomeActions %}
-        <div class="out-item"><p>{{ a.text }}</p><span class="out-owner mono">{{ t.mock.owner }}: {{ a.owner }}</span></div>
-        {%- endfor %}
-      </div>
+    <p class="rv-meta">
+      {%- for m in t.mock.meta %}<span{% if loop.first or loop.index == 2 %} class="mono"{% endif %}>{{ m }}</span>{% endfor -%}
+      <span class="rv-model mono">{{ t.mock.statusModel }}</span>
+    </p>
+    <div class="rv-people">
+      <span class="rv-people-ico">{{ icon("users", 14) }}</span>
+      {%- for p in t.mock.participants %}<span class="rv-chip">{{ p }}</span>{% endfor %}
     </div>
-    <div class="out-group">
-      <p class="mock-subtitle">{{ icon("help", 13) }}{{ t.mock.openQuestions }}</p>
-      <div class="out-wrap">
-        {%- for q in t.mock.outcomeQuestions %}<span class="out-chip question">{{ q }}</span>{% endfor %}
+    <div class="rv-seg"><span class="is-on">{{ t.mock.reading }}</span><span>{{ t.mock.transcription }}</span></div>
+
+    <div class="m-card rv-player">
+      <span class="rv-play">{{ icon("play", 14) }}</span>
+      <div class="rv-bars" aria-hidden="true">
+        {%- for i in range(0, 64) %}{% set h = 7 + ((i * 7) % 13) * 1.9 + ((i * 3) % 5) * 1.4 %}<i{% if i < 24 %} class="is-played"{% endif %} style="height:{{ h }}px"></i>{% endfor %}
       </div>
+      <span class="rv-time mono">{{ t.mock.playerAt }}</span>
     </div>
+
+    <section class="m-card rv-summary">
+      <div class="rv-sum-head">
+        <p class="rv-sum-title"><span class="m-spark">{{ icon("sparkle", 15) }}</span>{{ t.mock.summary }}</p>
+        <span class="rv-copy">{{ icon("copy", 13) }}{{ t.mock.copy }}</span>
+      </div>
+      <p class="mock-subtitle">{{ t.mock.keyPoints }}</p>
+      <ol class="rv-points">
+        {%- for k in t.mock.keyPointsList %}<li>{{ k }}</li>{% endfor %}
+      </ol>
+      <div class="rv-cols">
+        <div class="rv-col">
+          <p class="mock-subtitle">{{ t.mock.decisions }}</p>
+          <ul class="rv-bullets">
+            {%- for d in t.mock.outcomeDecisions %}<li>{{ d }}</li>{% endfor %}
+          </ul>
+        </div>
+        <div class="rv-col">
+          <p class="mock-subtitle">{{ t.mock.actionItems }}</p>
+          <div class="rv-actionlist">
+            {%- for a in t.mock.outcomeActions %}
+            <p>{{ a.text }}<span class="rv-owner mono">→ {{ a.owner }}</span></p>
+            {%- endfor %}
+          </div>
+        </div>
+        <div class="rv-col">
+          <p class="mock-subtitle">{{ t.mock.openQuestions }}</p>
+          <ul class="rv-bullets">
+            {%- for q in t.mock.outcomeQuestions %}<li>{{ q }}</li>{% endfor %}
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="m-card rv-notes">
+      <div class="notes-head">
+        <p class="rv-card-title">{{ icon("pencil", 13) }}{{ t.mock.notesTitle }}</p>
+        <span class="notes-state">{{ t.mock.notesSaved }}</span>
+      </div>
+      <div class="notes-field">{{ t.mock.notesText }}</div>
+    </section>
+
+    <section class="m-card rv-excerpt">
+      <div class="notes-head">
+        <p class="rv-card-title">{{ t.mock.transcription }}</p>
+        <span class="m-btn">{{ t.mock.viewTranscript }}</span>
+      </div>
+      <p class="rv-excerpt-text">{% for p in t.mock.transcript %}{{ p.text }} {% endfor %}</p>
+    </section>
   </div>
 {% endcall %}
 {% endmacro %}
