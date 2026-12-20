@@ -1,12 +1,10 @@
-import { AppText, AppTextInput, Typography, TypographyStyle } from "@typography";
-import { SettingsField } from "settings_field.slint";
-import { SettingsGroup } from "settings_group.slint";
+import { FieldSetAppearance, AlertActions, AlertSeverity, ChoiceLabelPosition, ButtonIntent, ControlSize, KitText, TypographyRole, CheckState, ControlWidth, KitCheckbox, KitNumberStepper, KitSwitch, Ownership, KitFieldSet, KitThemeContext, KitThemes, KitFieldSeparator, KitOverline, StepperAppearance, TextViewFont } from "@kit";
+import { AppText, Typography } from "@typography";
+import { LucideArrows } from "@kit-icons/arrows.slint";
+import { SettingsNoticeRow } from "settings_notice_row.slint";
 import { Theme } from "../../theme.slint";
-import { ThemedSwitch } from "../themed_switch.slint";
-import { ThemedButton, ThemedButtonKind } from "../themed_button.slint";
-import { ThemedSpinBox } from "../themed_spin.slint";
-import { ThemedCheckbox } from "../themed_checkbox.slint";
 import { AccessState } from "../../types.slint";
+import { BannerAlert, CompactButton, SettingsFieldRow } from "../app_controls.slint";
 
 export struct CalendarRow {
     id: string,
@@ -16,138 +14,156 @@ export struct CalendarRow {
     show-header: bool,
 }
 
-// Port of CalendarSettingsSection.svelte.
 export component CalendarSection inherits VerticalLayout {
     in property <bool> enabled;
     in property <AccessState> permission;
-    in property <bool> autostart-enabled;
     in property <int> reminder-minutes;
     in property <int> reminder-minutes-min;
     in property <int> reminder-minutes-max;
     in property <[CalendarRow]> calendars;
 
     callback enabled-changed(bool);
-    callback autostart-enabled-changed(bool);
     callback reminder-minutes-changed(int);
     callback calendar-toggled(string);
     callback open-system-settings-requested();
 
-    spacing: 22px;
+    spacing: 20px;
     alignment: start;
 
-    SettingsGroup {
-        title: @tr("CALENDRIER");
+    KitFieldSet {
+        theme: KitThemeContext.current;
+        legend: @tr("CALENDRIER");
+        appearance: FieldSetAppearance.card;
 
-        SettingsField {
-            show-divider: false;
+        SettingsFieldRow {
+            theme: KitThemeContext.current;
+            focus-requested => { calendar-switch.take-focus(); }
+            private property <bool> control-focused: calendar-switch.has-focus;
+            changed control-focused => {
+                if self.control-focused { self.ensure-visible(KitThemes.scroll-behavior(self.theme)); }
+            }
             label: @tr("Intégration du calendrier");
-            description: @tr("Afficher les réunions du jour sur l'accueil et rappeler avant qu'elles commencent.");
+            description: @tr("Afficher les réunions du jour sur l'accueil, rappeler avant qu'elles commencent et proposer de les enregistrer si le micro est utilisé après leur début.");
 
-            ThemedSwitch {
-                control-label: @tr("Intégration du calendrier");
+            calendar-switch := KitSwitch {
+                theme: KitThemeContext.current;
+                label-position: ChoiceLabelPosition.start;
+                padding-inline: 0px;
+                ownership: Ownership.controlled;
+                control-width: ControlWidth.intrinsic;
+                accessible-label: @tr("Intégration du calendrier");
                 checked: root.enabled;
                 toggled(new) => { root.enabled-changed(new); }
             }
         }
 
-        if root.permission == AccessState.denied: Rectangle {
-            background: Theme.danger.with-alpha(0.1);
+        if root.permission == AccessState.denied: SettingsNoticeRow {
+            BannerAlert { actions-placement: AlertActions.trailing;
+                severity: AlertSeverity.warning;
+                message: @tr("L'accès au calendrier a été refusé.");
+                vertical-stretch: 0;
 
-            HorizontalLayout {
-                padding: 12px;
-                spacing: 16px;
-                alignment: space-between;
-
-                AppText {
-                    text: @tr("L'accès au calendrier a été refusé.");
-                    color: Theme.text-primary;
-                    typography: Typography.field-label;
-                    wrap: word-wrap;
-                    vertical-alignment: center;
-                    horizontal-stretch: 1;
-                }
-
-                ThemedButton {
+                CompactButton {
                     text: @tr("Ouvrir les Réglages Système");
-                    kind: ThemedButtonKind.primary;
-                    clicked => { root.open-system-settings-requested(); }
+                    intent: ButtonIntent.secondary;
+                    activated => { root.open-system-settings-requested(); }
                 }
             }
         }
 
-        if root.enabled && root.permission == AccessState.granted: SettingsField {
-            label: @tr("Proposer au début de la réunion");
-            description: @tr("Quand un événement commence et que l'audio système est actif, proposer de démarrer l'enregistrement.");
-
-            ThemedSwitch {
-                control-label: @tr("Proposer au début de la réunion");
-                checked: root.autostart-enabled;
-                toggled(new) => { root.autostart-enabled-changed(new); }
+        if root.enabled && root.permission == AccessState.granted: SettingsFieldRow {
+            theme: KitThemeContext.current;
+            focus-requested => { delay-stepper.take-focus(); }
+            private property <bool> control-focused: delay-stepper.has-focus;
+            changed control-focused => {
+                if self.control-focused { self.ensure-visible(KitThemes.scroll-behavior(self.theme)); }
             }
-        }
+            label: @tr("Rappel avant la réunion");
+            description: @tr("Nombre de minutes entre le rappel et le début de l'événement.");
 
-        if root.enabled && root.permission == AccessState.granted: SettingsField {
-            label: @tr("Délai du rappel");
-            description: @tr("Minutes avant un événement pour proposer de démarrer une transcription.");
-
-            ThemedSpinBox {
-                control-label: @tr("Délai du rappel en minutes");
-                value: root.reminder-minutes;
-                minimum: root.reminder-minutes-min;
-                maximum: root.reminder-minutes-max;
+            delay-stepper := KitNumberStepper {
+                theme: KitThemeContext.current;
+                appearance: StepperAppearance.compact;
+                value-font: TextViewFont.monospace;
+                // Keeps the editor slack before the value, next to the unit and buttons.
+                text-alignment: TextHorizontalAlignment.right;
+                control-size: ControlSize.compact;
+                decrement-glyph: LucideArrows.chevron-down();
+                increment-glyph: LucideArrows.chevron-up();
+                increment-label: @tr("Augmenter");
+                decrement-label: @tr("Diminuer");
+                accessible-name: @tr("Rappel avant la réunion, en minutes");
+                suffix: " min";
+                affix-in-value-ink: true;
+                // The editor's end padding adds to this gap.
+                value-button-gap: 4px;
+                // Only the caret room: the suffix's own space gives "5 min".
+                suffix-gap: 8px;
+                text: root.reminder-minutes;
+                min: root.reminder-minutes-min;
+                max: root.reminder-minutes-max;
                 step: 1;
-                edited(value) => { root.reminder-minutes-changed(value); }
+                committed(result) => { root.reminder-minutes-changed(result.value.text.to-float()); }
             }
         }
 
         if root.enabled && root.permission == AccessState.granted && root.calendars.length > 0: VerticalLayout {
-            padding-top: 15px;
-            padding-bottom: 15px;
-            padding-left: Theme.settings-inset;
-            padding-right: Theme.settings-inset;
-            spacing: 8px;
             alignment: start;
 
-            AppText {
-                text: @tr("Calendriers");
-                typography: Typography.field-label;
-                color: Theme.text-secondary;
-            }
-            AppText {
-                text: @tr("Tous les calendriers sont inclus ; décochez ceux à masquer.");
-                typography: Typography.secondary;
-                color: Theme.text-muted;
-                wrap: word-wrap;
-            }
+            KitFieldSeparator { }
 
-            for row in root.calendars: VerticalLayout {
+            VerticalLayout {
+                padding-left: 20px;
+                padding-right: 20px;
+                padding-top: 12px;
+                padding-bottom: 12px;
                 alignment: start;
-                spacing: 4px;
 
-                if row.show-header && row.source-title != "": VerticalLayout {
-                    padding-top: 10px;
+                VerticalLayout {
+                    spacing: 2px;
                     padding-bottom: 4px;
                     AppText {
-                        text: row.source-title;
-                        typography: Typography.table-heading;
-
-                        color: Theme.text-tertiary;
+                        text: @tr("Calendriers");
+                        typography: Typography.field-heading;
+                        color: Theme.text-primary;
+                    }
+                    KitText {
+                        text: @tr("Tous les calendriers sont inclus ; décochez ceux à masquer.");
+                        role: TypographyRole.caption;
+                        wrap: word-wrap;
                     }
                 }
 
-                HorizontalLayout {
-                    spacing: 8px;
+                for row in root.calendars: VerticalLayout {
                     alignment: start;
 
-                    ThemedCheckbox {
-                        checked: row.selected;
-                        toggled(_) => { root.calendar-toggled(row.id); }
+                    if row.show-header && row.source-title != "": VerticalLayout {
+                        padding-top: 4px;
+                        padding-bottom: 4px;
+                        KitOverline { label: row.source-title; }
                     }
-                    AppText {
-                        text: row.title;
-                        typography: Typography.field-label;
-                        color: Theme.text-secondary;
-                        vertical-alignment: center;
+
+                    HorizontalLayout {
+                        spacing: 12px;
+                        padding-top: 3px;
+                        padding-bottom: 3px;
+
+                        KitCheckbox {
+                            ownership: Ownership.controlled;
+                            control-size: ControlSize.compact;
+                            padding-inline: 0px;
+                            text-size: Typography.field-label.size;
+                            text-weight: Typography.field-label.weight;
+                            label: row.title;
+                            state: row.selected ? CheckState.checked : CheckState.unchecked;
+                            horizontal-stretch: 1;
+                            toggled(_) => { root.calendar-toggled(row.id); }
+                        }
+                        if row.source-title != "": KitText {
+                            text: row.source-title;
+                            role: TypographyRole.caption;
+                            vertical-alignment: center;
+                        }
                     }
                 }
             }

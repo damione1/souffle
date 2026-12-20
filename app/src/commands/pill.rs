@@ -1,24 +1,31 @@
-use std::sync::Arc;
-
 use crate::app_events::PillHoldKind;
 use crate::state::AppState;
 
-/// Ask the floating pill to stay visible even though the state machine left
-/// a recording state — used while dictation polish reformulates in the
-/// background after transcription stops. Called *before* stop, while still
-/// recording; `pill::sync` must not drop a hold just because the machine is
-/// currently in a recording state (it only clears leftover holds when a
-/// *new* session starts).
-pub fn pill_hold(state: Arc<AppState>, kind: PillHoldKind) -> Result<(), String> {
-    crate::pill::set_hold(kind);
-    crate::pill::sync(&state, &state.current_machine_state()?);
+/// Claim the floating pill for a dictation that is starting (SOU-326), so
+/// it shows from the shortcut on, before the state machine records. Returns
+/// the id to pass to [`pill_hold_update`] and [`pill_hold_end`].
+///
+/// These three must be called off the main thread: there the panel call
+/// would run at once, ahead of the ones other threads already queued for
+/// the main thread, and the pill could end up in the older state.
+pub fn pill_hold_begin(state: &AppState, kind: PillHoldKind) -> Result<u64, String> {
+    let id = crate::pill::begin_hold(kind);
+    crate::pill::sync(state, &state.current_machine_state()?);
+    Ok(id)
+}
+
+/// Change what a held pill says, e.g. to `Finalizing` just before the stop.
+/// No effect once a later dictation has claimed the pill.
+pub fn pill_hold_update(state: &AppState, id: u64, kind: PillHoldKind) -> Result<(), String> {
+    crate::pill::update_hold(id, kind);
+    crate::pill::sync(state, &state.current_machine_state()?);
     Ok(())
 }
 
-/// Release a hold set by `pill_hold`. Safe to call with nothing held (e.g.
-/// paste succeeded without dictation polish ever engaging a hold).
-pub fn pill_release(state: Arc<AppState>) -> Result<(), String> {
-    crate::pill::clear_hold();
-    crate::pill::sync(&state, &state.current_machine_state()?);
+/// Release a hold: the pill hides unless the machine records or a later
+/// dictation holds it. Safe to call for a hold that is already gone.
+pub fn pill_hold_end(state: &AppState, id: u64) -> Result<(), String> {
+    crate::pill::end_hold(id);
+    crate::pill::sync(state, &state.current_machine_state()?);
     Ok(())
 }

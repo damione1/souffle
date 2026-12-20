@@ -9,25 +9,28 @@ mod action_guards;
 mod app_branch_ui;
 mod audio_player;
 mod audio_ui;
+mod command_shortcut;
 mod data_ui;
 mod edit_learning;
 mod ia_ui;
 mod keyboard_layout;
 mod lists_ui;
 mod live_edit;
+mod live_selection;
 mod markdown;
 mod meeting_idle_ui;
 mod mic_stall_ui;
 mod microphone_list;
 mod model_ui;
 mod onboarding_flags;
+mod onboarding_level;
 mod onboarding_ui;
 mod permissions_ui;
 mod quit_shutdown;
 mod settings_drafts;
 mod settings_instrumentation;
 mod settings_io;
-mod settings_log;
+mod settings_kit;
 mod settings_ui;
 mod settings_values;
 mod shortcut_capture;
@@ -35,12 +38,16 @@ mod shortcut_label;
 mod summary;
 mod timeline;
 mod transcript;
+mod transcript_window;
 mod typography;
+#[cfg(test)]
+mod ui_feedback_tests;
 mod update_ui;
 mod wake_resume_ui;
 
 use settings_values::SettingsCache;
 use slint::Model;
+use souffle_lib::app_events::PillHoldKind;
 use souffle_lib::audio::AudioInputDevice;
 use souffle_lib::calendar::CalendarEvent;
 use souffle_lib::commands::SettingsSaveOutcome;
@@ -65,6 +72,7 @@ use std::sync::{
     atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering},
 };
 use std::time::Duration;
+use transcript_window::{TranscriptState, filter_transcript, mount_transcript, unmount_transcript};
 
 /// `AppHandle` was Tauri's cloneable, 'static, `Send`+`Sync` handle used to
 /// reach `AppState` from any thread/task. `Arc<AppState>` has exactly the
@@ -76,28 +84,7 @@ type AppHandle = Arc<AppState>;
 /// features/meeting/controller.svelte.ts.
 const NOTES_DEBOUNCE: Duration = Duration::from_millis(800);
 
-/// Matches `TranscriptSection`'s fixed `height: 260px` Rectangle - the
-/// windowing math below only needs to be approximately right (it pads with
-/// `TRANSCRIPT_SCROLL_MARGIN` on each side), not pixel-exact.
-const TRANSCRIPT_VIEWPORT_HEIGHT: f32 = 260.0;
-const TRANSCRIPT_SCROLL_MARGIN: f32 = 3.0 * TRANSCRIPT_VIEWPORT_HEIGHT;
-
-/// Matches `DiagnosticsSettingsSection.svelte`'s `TAIL_LINES`/`POLL_MS`.
-const SETTINGS_LOG_TAIL_LINES: u32 = 80;
-const SETTINGS_LOG_POLL: Duration = Duration::from_millis(2000);
 const ARCHIVE_EXPORT_POLL: Duration = Duration::from_millis(150);
-
-/// Backing data for the virtualized transcript list: the full block list
-/// plus precomputed cumulative height estimates (see
-/// `transcript::compute_offsets`). `MeetingDetail`'s `transcript-blocks`
-/// property only ever holds the current visible slice of this, never the
-/// whole thing - that's the actual virtualization.
-struct TranscriptState {
-    blocks: Vec<TranscriptBlock>,
-    offsets: Vec<f32>,
-    mounted_start: usize,
-    mounted_end: usize,
-}
 
 /// What the shortcut recorder says about a refused key press (#360).
 fn rejection_notice(rejection: shortcut_capture::Rejection) -> ShortcutNotice {
@@ -154,6 +141,32 @@ fn copy_to_clipboard(text: &str) {
     }
 }
 
+/// Native counterpart of `with_movable_by_window_background`: disabled while
+/// the pointer is over the live transcript card, so a drag there selects text
+/// instead of moving the window.
+#[cfg(target_os = "macos")]
+fn set_background_window_drag(window: &MainWindow, enabled: bool) {
+    use slint::winit_030::WinitWindowAccessor;
+    use slint::winit_030::winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
+    window.window().with_winit_window(|winit_window| {
+        let Ok(handle) = winit_window.window_handle() else {
+            return;
+        };
+        let RawWindowHandle::AppKit(handle) = handle.as_raw() else {
+            return;
+        };
+        let view = handle.ns_view.as_ptr().cast::<objc2::runtime::AnyObject>();
+        let ns_window: *mut objc2::runtime::AnyObject = unsafe { objc2::msg_send![view, window] };
+        if !ns_window.is_null() {
+            let _: () =
+                unsafe { objc2::msg_send![ns_window, setMovableByWindowBackground: enabled] };
+        }
+    });
+}
+
+#[cfg(not(target_os = "macos"))]
+fn set_background_window_drag(_window: &MainWindow, _enabled: bool) {}
+
 fn choose_archive_export_folder() -> Result<Option<String>, String> {
     let output = std::process::Command::new("osascript")
         .arg("-e")
@@ -201,9 +214,7 @@ fn monitor_archive_export(weak: slint::Weak<MainWindow>, destination: String) {
                     window.set_settings_data_export_status_is_error(true);
                 }
                 None => {
-                    window.set_settings_data_export_status(
-                        format!("Export terminé vers {destination}.").into(),
-                    );
+                    window.set_settings_data_export_status(destination.into());
                     window.set_settings_data_export_status_is_error(false);
                 }
             },
@@ -279,11 +290,12 @@ fn capture_and_submit_window_geometry(
 /// Switches the bundled Slint translation to the given locale. Called from
 /// `settings_values.rs` whenever the user changes the language in the
 /// Interface settings tab.
-pub(crate) fn select_app_locale(locale: AppLocale) {
+pub(crate) fn select_app_locale(window: &MainWindow, locale: AppLocale) {
     let locale_str = settings_ui::locale_from_slint(locale);
     if let Err(e) = slint::select_bundled_translation(locale_str) {
         eprintln!("Translation error: {:?}", e);
     } else {
+        window.global::<SettingsOptions>().invoke_localize();
         eprintln!("Translation selected: {}", locale_str);
     }
 }
@@ -411,7 +423,7 @@ fn refresh_timeline(window: &MainWindow, tauri_handle: &AppHandle) {
     let is_empty = dictations.is_empty() && meetings.is_empty();
     let groups = timeline::build_groups(&dictations, &meetings, kind_filter, &search_query);
     window.set_timeline_has_matches(!groups.is_empty());
-    window.set_timeline_groups(std::rc::Rc::new(slint::VecModel::from(groups)).into());
+    timeline::show_history(window, groups);
     window.set_timeline_is_empty(is_empty);
 }
 
@@ -542,6 +554,7 @@ fn populate_meeting_detail(window: &MainWindow, handle: &AppHandle, meeting: &Me
         .into_iter()
         .map(Into::into)
         .collect();
+    window.set_meeting_detail_summary_body(summary::body_without_key_points(&summary_text).into());
     window.set_meeting_detail_summary(summary_text.into());
     window.set_meeting_detail_summary_is_stale(meeting.summary_is_stale);
     window.set_meeting_detail_summary_model_label(summary_model_label(
@@ -595,13 +608,6 @@ fn load_meeting_summary_models(window_weak: slint::Weak<MainWindow>, state: Arc<
                     Ok(id) => id,
                     Err(_) => "".to_string(),
                 };
-            let default_label = providers
-                .models
-                .iter()
-                .find(|m| m.id == default_id)
-                .map(|m| m.label.clone())
-                .unwrap_or_else(|| default_id.clone());
-
             let _ = slint::invoke_from_event_loop(move || {
                 if let Some(w) = window_weak.upgrade() {
                     w.set_meeting_detail_summary_available_models(
@@ -620,7 +626,6 @@ fn load_meeting_summary_models(window_weak: slint::Weak<MainWindow>, state: Arc<
                     let current = w.get_meeting_detail_summary_selected_model_id();
                     if current.is_empty() {
                         w.set_meeting_detail_summary_selected_model_id(default_id.into());
-                        w.set_meeting_detail_summary_selected_model_label(default_label.into());
                     }
                 }
             });
@@ -628,10 +633,7 @@ fn load_meeting_summary_models(window_weak: slint::Weak<MainWindow>, state: Arc<
     });
 }
 
-/// Sets `transcript_state` to `meeting`'s full block list + offsets, mounts
-/// the initial (scroll-top) slice. Later slices follow the user's scroll
-/// through `MainWindow.transcript-scroll-changed` (SOU-283), which only
-/// fires when the Flickable actually moves. Separate from
+/// Builds `meeting`'s paragraphs and shows them from the top. Separate from
 /// `populate_meeting_detail` because it owns mutable shared state the
 /// header/notes population doesn't need.
 fn load_meeting_transcript_window(
@@ -641,64 +643,7 @@ fn load_meeting_transcript_window(
 ) {
     let blocks =
         transcript::build_transcript_blocks(&meeting.segments, &meeting.recording_sessions);
-    let offsets = transcript::compute_offsets(&blocks);
-    *transcript_state.borrow_mut() = Some(TranscriptState {
-        blocks,
-        offsets,
-        mounted_start: usize::MAX,
-        mounted_end: usize::MAX,
-    });
-    window.invoke_reset_meeting_detail_transcript_scroll();
-    update_transcript_window(window, transcript_state, 0.0);
-}
-
-/// Recomputes which slice of `transcript_state`'s blocks should be mounted
-/// for `scroll_top` (px scrolled down from the top) and pushes it into
-/// `MeetingDetail`'s properties, but only when the slice actually changed -
-/// small scroll steps inside the pre-mounted margin must not rebuild the
-/// Slint model.
-fn update_transcript_window(
-    window: &MainWindow,
-    transcript_state: &Rc<RefCell<Option<TranscriptState>>>,
-    scroll_top: f32,
-) {
-    let mut guard = transcript_state.borrow_mut();
-    let Some(state) = guard.as_mut() else {
-        return;
-    };
-    let win = transcript::visible_window(
-        &state.offsets,
-        scroll_top,
-        TRANSCRIPT_VIEWPORT_HEIGHT,
-        TRANSCRIPT_SCROLL_MARGIN,
-    );
-    if win.start == state.mounted_start && win.end == state.mounted_end {
-        return;
-    }
-    state.mounted_start = win.start;
-    state.mounted_end = win.end;
-    let slice = state.blocks[win.start..win.end].to_vec();
-    let mounted = slice.len();
-    let total = state.blocks.len();
-    window.set_meeting_detail_transcript_blocks(
-        std::rc::Rc::new(slint::VecModel::from(slice)).into(),
-    );
-    window.set_meeting_detail_transcript_spacer_before(win.spacer_before);
-    window.set_meeting_detail_transcript_spacer_after(win.spacer_after);
-    // AC15's "active node counter" evidence: this stays small and bounded
-    // even for a meeting with thousands of paragraphs - see
-    // `transcript::tests::visible_window_slices_a_huge_transcript_to_a_bounded_count`
-    // for the automated version of this same claim.
-    eprintln!("transcript window: {mounted}/{total} blocks mounted (SOU-187 AC15)");
-}
-
-/// Drops the transcript window state - mirrors `stop_audio_player`.
-/// Called before loading a different meeting's transcript and when leaving
-/// MeetingDetail, so a stale huge block list never lingers in memory and a
-/// late scroll change never re-windows a slice that no longer applies
-/// (`update_transcript_window` is a no-op on `None`).
-fn stop_transcript_window(transcript_state: &Rc<RefCell<Option<TranscriptState>>>) {
-    *transcript_state.borrow_mut() = None;
+    mount_transcript(window, blocks, transcript_state);
 }
 
 /// Stops and drops any currently loaded audio player/progress timer -
@@ -737,7 +682,7 @@ fn wire_meeting_detail_delete(
                 if stopped_by_sleep(&handle, &id) {
                     handle.clear_sleep_paused_meeting();
                 }
-                stop_transcript_window(&transcript_state);
+                unmount_transcript(&window, &transcript_state);
                 window.set_meeting_detail_delete_error("".into());
                 window.set_active_meeting_id("".into());
                 refresh_timeline(&window, &handle);
@@ -864,6 +809,8 @@ fn restore_meeting_audio_on_show(window: &MainWindow) {
 /// tick only runs during playback (SOU-284).
 fn project_audio_position(window: &MainWindow, p: &audio_player::AudioPlayer) {
     window.set_meeting_detail_audio_progress(p.progress());
+    window.set_meeting_detail_audio_position_seconds(p.position_seconds() as f32);
+    window.set_meeting_detail_audio_session_index(p.session_index() as i32);
     window.set_meeting_detail_audio_position_label(
         timeline::format_duration(p.position_seconds()).into(),
     );
@@ -917,136 +864,6 @@ fn stop_audio_progress_timer(progress_timer: &Rc<RefCell<Option<slint::Timer>>>)
     if let Some(timer) = progress_timer.borrow().as_ref() {
         timer.stop();
     }
-}
-
-/// Pushes a freshly fetched log tail into the virtualized state + window
-/// (SOU-224). A tick where the tail did not change is a full no-op. When it
-/// did change, the mounted slice is only rebuilt if the lines inside the
-/// current window actually differ - a poll that merely appends lines past
-/// the viewport leaves the rendered rows and the scroll position untouched
-/// (AC2), only the trailing spacer/line count grow.
-fn apply_settings_log_tail(
-    window: &MainWindow,
-    log_state: &Rc<RefCell<settings_log::SettingsLogState>>,
-    tail: &str,
-) {
-    let mut state = log_state.borrow_mut();
-    let lines = settings_log::split_tail(tail);
-    if lines == state.lines {
-        return;
-    }
-    let scroll_top = -window.get_settings_log_scroll_top_px();
-    let offsets = settings_log::compute_offsets(&lines);
-    let win = settings_log::visible_window(&offsets, scroll_top);
-    let slice_unchanged = win.start == state.mounted_start
-        && win.end == state.mounted_end
-        && state.mounted_end <= state.lines.len()
-        && lines[win.start..win.end] == state.lines[state.mounted_start..state.mounted_end];
-    state.lines = lines;
-    state.offsets = offsets;
-    state.mounted_start = win.start;
-    state.mounted_end = win.end;
-    window.set_settings_log_line_count(state.lines.len() as i32);
-    window.set_settings_log_spacer_before(win.spacer_before);
-    window.set_settings_log_spacer_after(win.spacer_after);
-    if !slice_unchanged {
-        window.set_settings_log_lines(
-            std::rc::Rc::new(slint::VecModel::from(
-                state.lines[win.start..win.end].to_vec(),
-            ))
-            .into(),
-        );
-    }
-}
-
-/// Re-windows the mounted log slice for a new scroll position - the log
-/// counterpart of `update_transcript_window`, and equally a no-op while the
-/// slice indices are unchanged.
-fn update_settings_log_window(
-    window: &MainWindow,
-    log_state: &Rc<RefCell<settings_log::SettingsLogState>>,
-    scroll_top: f32,
-) {
-    let mut state = log_state.borrow_mut();
-    let win = settings_log::visible_window(&state.offsets, scroll_top);
-    if win.start == state.mounted_start && win.end == state.mounted_end {
-        return;
-    }
-    state.mounted_start = win.start;
-    state.mounted_end = win.end;
-    window.set_settings_log_lines(
-        std::rc::Rc::new(slint::VecModel::from(
-            state.lines[win.start..win.end].to_vec(),
-        ))
-        .into(),
-    );
-    window.set_settings_log_spacer_before(win.spacer_before);
-    window.set_settings_log_spacer_after(win.spacer_after);
-}
-
-/// Re-fetches the log tail and pushes it into the Settings window - mirrors
-/// `DiagnosticsSettingsSection.svelte`'s `refreshTail()`.
-fn refresh_settings_log_tail(
-    window: &MainWindow,
-    settings_io: Rc<settings_io::SettingsIoCoordinator>,
-    log_state: Rc<RefCell<settings_log::SettingsLogState>>,
-) {
-    let Some(token) = settings_io.current_load_token() else {
-        return;
-    };
-    let weak = window.as_weak();
-    let worker = souffle_lib::async_runtime::spawn_blocking(move || {
-        souffle_lib::commands::get_log_tail(SETTINGS_LOG_TAIL_LINES)
-    });
-    slint::spawn_local(async move {
-        match worker.await {
-            Ok(Ok(tail)) => {
-                if settings_io.accepts_load(token)
-                    && let Some(window) = weak.upgrade()
-                {
-                    apply_settings_log_tail(&window, &log_state, &tail);
-                }
-            }
-            Ok(Err(error)) => eprintln!("Failed to read log tail: {error}"),
-            Err(error) => eprintln!("Failed to join log tail worker: {error}"),
-        }
-    })
-    .expect("slint event loop not running");
-}
-
-/// Starts or stops the live-log tail poll to match reality: it runs only
-/// while the Settings sheet is open AND the Système tab is the active one
-/// (SOU-224 AC5) - not for the whole life of the sheet, since the other
-/// five tabs are keep-alive and would otherwise relayout the log rows on
-/// every real tail change while invisible. Entering the tab also does one
-/// immediate refresh so the module is not blank for up to 2s.
-fn sync_settings_log_timers(
-    window: &MainWindow,
-    timers: &Rc<RefCell<Option<slint::Timer>>>,
-    settings_io: &Rc<settings_io::SettingsIoCoordinator>,
-    log_state: &Rc<RefCell<settings_log::SettingsLogState>>,
-) {
-    let active = window.get_settings_open() && window.get_settings_tab() == SettingsTab::System;
-    let mut slot = timers.borrow_mut();
-    if !active {
-        *slot = None;
-        return;
-    }
-    if slot.is_some() {
-        return;
-    }
-    refresh_settings_log_tail(window, settings_io.clone(), log_state.clone());
-    let weak = window.as_weak();
-    let tail_io = settings_io.clone();
-    let tail_state = log_state.clone();
-    let tail = slint::Timer::default();
-    tail.start(slint::TimerMode::Repeated, SETTINGS_LOG_POLL, move || {
-        let Some(window) = weak.upgrade() else {
-            return;
-        };
-        refresh_settings_log_tail(&window, tail_io.clone(), tail_state.clone());
-    });
-    *slot = Some(tail);
 }
 
 fn spawn_settings_load_stage<T: Send + 'static>(
@@ -1194,11 +1011,6 @@ async fn start_meeting_from_event(
     .await
 }
 
-/// Refreshes the audio device list, both device pickers, and the
-/// microphone priority list, then kicks off an async sample-rate fetch for
-/// whichever device `resolve_sample_rate_device_uid` picks - mirrors
-/// `refreshDevices()` + the `$effect` that calls `refreshInputSampleRate()`
-/// on device/selection change in controller.svelte.ts.
 /// Runs the real `check_summary_providers()` network/availability check and
 /// repopulates the whole IA tab from the result - shared by settings-open
 /// and the "Retry" button, since both need the same round trip. `slint::
@@ -1310,9 +1122,9 @@ fn refresh_summary_providers(
             return;
         };
         ia_ui::populate_intelligence(&window, settings, &status);
-        let provider_available = window.get_settings_summary_unusable_message().is_empty();
-        ia_ui::populate_dictation_polish(&window, settings, provider_available);
-        settings_drafts.reapply_polish_prompt(&window, &settings.dictation_polish_template_id);
+        ia_ui::populate_dictation_polish(&window, settings);
+        let displayed_polish_id = window.get_settings_active_dictation_polish_id();
+        settings_drafts.reapply_polish_prompt(&window, displayed_polish_id.as_str());
         let current_editing_id = summary_template_editing.borrow().clone();
         let editing_id = settings_drafts::summary_editing_id(&current_editing_id, settings);
         *summary_template_editing.borrow_mut() = editing_id.clone();
@@ -1562,221 +1374,188 @@ fn settle_model_selection_save(
     Ok(())
 }
 
-enum AudioDeviceSaveSettlement {
-    Committed {
-        uid: String,
-        canonical: Option<Box<AppSettings>>,
-    },
-    Rejected {
-        canonical: Option<Box<AppSettings>>,
-    },
+/// Orders the asynchronous steps of the microphone list refreshes, which
+/// overlap freely: Settings opening, a list edit, a device plugged in.
+#[derive(Default)]
+struct AudioDeviceLoadState {
+    load: Cell<u64>,
+    rate_request: Cell<u64>,
+    /// The microphone whose sample rate the page shows; the reset targets it.
+    rate_device: RefCell<Option<String>>,
+    reload_pending: Cell<bool>,
+    reload_again: Cell<bool>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-enum AudioDeviceProjectionState {
-    Canonical { generation: u64 },
-    PendingSave { generation: u64, uid: String },
-    CommittedUnknown { generation: u64, uid: String },
-}
+impl AudioDeviceLoadState {
+    fn begin_load(&self) -> u64 {
+        let load = self.load.get().wrapping_add(1);
+        self.load.set(load);
+        load
+    }
 
-impl AudioDeviceProjectionState {
-    fn generation(&self) -> u64 {
-        match self {
-            Self::Canonical { generation }
-            | Self::PendingSave { generation, .. }
-            | Self::CommittedUnknown { generation, .. } => *generation,
+    fn is_latest_load(&self, load: u64) -> bool {
+        self.load.get() == load
+    }
+
+    /// Starts a rate reading for `uid`. The flag tells whether the rate on
+    /// screen belongs to another microphone and must be cleared meanwhile.
+    fn begin_rate_reading(&self, uid: Option<&str>) -> (u64, bool) {
+        let request = self.rate_request.get().wrapping_add(1);
+        self.rate_request.set(request);
+        let mut shown = self.rate_device.borrow_mut();
+        let changed = shown.as_deref() != uid;
+        *shown = uid.map(String::from);
+        (request, changed)
+    }
+
+    fn accepts_rate_reading(&self, request: u64) -> bool {
+        self.rate_request.get() == request
+    }
+
+    fn rate_device(&self) -> Option<String> {
+        self.rate_device.borrow().clone()
+    }
+
+    /// Whether a finished reset of `uid` may publish its rate. Accepting it
+    /// retires any reading started before the reset.
+    fn accepts_rate_reset(&self, uid: &str) -> bool {
+        if self.rate_device.borrow().as_deref() != Some(uid) {
+            return false;
         }
-    }
-
-    fn begin_pending(&mut self, uid: String) {
-        *self = Self::PendingSave {
-            generation: self.generation().wrapping_add(1),
-            uid,
-        };
-    }
-
-    fn commit_unknown(&mut self, uid: String) {
-        let generation = match self {
-            Self::PendingSave { generation, .. } => *generation,
-            Self::Canonical { .. } | Self::CommittedUnknown { .. } => {
-                self.generation().wrapping_add(1)
-            }
-        };
-        *self = Self::CommittedUnknown { generation, uid };
-    }
-
-    fn observe_canonical(&mut self) {
-        *self = Self::Canonical {
-            generation: self.generation().wrapping_add(1),
-        };
-    }
-}
-
-impl AudioDeviceSaveSettlement {
-    fn has_observed_canonical(&self) -> bool {
-        match self {
-            Self::Committed { canonical, .. } | Self::Rejected { canonical } => canonical.is_some(),
-        }
-    }
-}
-
-fn apply_audio_device_projection_settlement(
-    settlement: &AudioDeviceSaveSettlement,
-    projection: &mut AudioDeviceProjectionState,
-) {
-    match settlement {
-        AudioDeviceSaveSettlement::Committed {
-            uid,
-            canonical: None,
-        } => projection.commit_unknown(uid.clone()),
-        AudioDeviceSaveSettlement::Committed {
-            canonical: Some(_), ..
-        }
-        | AudioDeviceSaveSettlement::Rejected { .. } => projection.observe_canonical(),
-    }
-}
-
-fn settle_audio_device_save(
-    outcome: &SettingsSaveOutcome,
-    fallback: &Option<AppSettings>,
-    submitted_uid: &str,
-) -> AudioDeviceSaveSettlement {
-    match (
-        outcome,
-        settings_values::save_outcome_commit_status(outcome),
-    ) {
-        (
-            SettingsSaveOutcome::Observed { settings, .. },
-            settings_values::SettingsCommitStatus::Committed,
-        ) => AudioDeviceSaveSettlement::Committed {
-            uid: settings.audio_device.clone().unwrap_or_default(),
-            canonical: Some(settings.clone()),
-        },
-        (
-            SettingsSaveOutcome::Unavailable { .. },
-            settings_values::SettingsCommitStatus::Committed,
-        ) => AudioDeviceSaveSettlement::Committed {
-            uid: submitted_uid.to_string(),
-            canonical: None,
-        },
-        (
-            SettingsSaveOutcome::Observed { settings, .. },
-            settings_values::SettingsCommitStatus::NotCommitted,
-        ) => AudioDeviceSaveSettlement::Rejected {
-            canonical: Some(settings.clone()),
-        },
-        (
-            SettingsSaveOutcome::Unavailable { .. },
-            settings_values::SettingsCommitStatus::NotCommitted,
-        ) => AudioDeviceSaveSettlement::Rejected {
-            canonical: fallback.clone().map(Box::new),
-        },
+        self.rate_request
+            .set(self.rate_request.get().wrapping_add(1));
+        true
     }
 }
 
 fn audio_device_load_configuration(
     settings_state: &SettingsCache,
-    projection_state: &Rc<RefCell<AudioDeviceProjectionState>>,
-) -> Option<(
-    u64,
-    String,
-    Option<String>,
-    souffle_lib::audio::InputPriority,
-)> {
-    let known = settings_state.known_snapshot();
-    let last_observed = settings_state.borrow().clone();
-    let settings = known.as_ref().or(last_observed.as_ref())?;
-    let mut projection = projection_state.borrow_mut();
-    let selected = match projection.clone() {
-        AudioDeviceProjectionState::Canonical { .. } => {
-            settings.audio_device.clone().unwrap_or_default()
-        }
-        AudioDeviceProjectionState::PendingSave { uid, .. } => uid,
-        AudioDeviceProjectionState::CommittedUnknown { uid, .. } => {
-            if known.is_some() {
-                projection.observe_canonical();
-                settings.audio_device.clone().unwrap_or_default()
-            } else {
-                uid
-            }
-        }
-    };
+) -> Option<(Option<String>, souffle_lib::audio::InputPriority)> {
+    let settings = settings_state.borrow();
+    let settings = settings.as_ref()?;
     Some((
-        projection.generation(),
-        selected,
         settings.clamshell_audio_device.clone(),
         settings.input_priority.clone(),
     ))
 }
 
+/// Rebuilds the clamshell picker and the microphone order from the connected
+/// devices, then reads the sample rate of the microphone a capture would use.
 fn load_audio_devices(
     window: &MainWindow,
     settings_state: &SettingsCache,
     audio_devices_state: &Rc<RefCell<Vec<AudioInputDevice>>>,
-    projection_state: &Rc<RefCell<AudioDeviceProjectionState>>,
+    load_state: &Rc<AudioDeviceLoadState>,
     settings_io: Rc<settings_io::SettingsIoCoordinator>,
 ) {
     let Some(token) = settings_io.current_load_token() else {
         return;
     };
+    let load = load_state.begin_load();
     let weak = window.as_weak();
     let devices_state = audio_devices_state.clone();
     let settings_state = settings_state.clone();
-    let projection_state = projection_state.clone();
-    let worker =
-        souffle_lib::async_runtime::spawn_blocking(souffle_lib::commands::list_audio_devices);
+    let load_state = load_state.clone();
+    let worker = souffle_lib::async_runtime::spawn_blocking(|| {
+        (
+            souffle_lib::commands::list_audio_devices(),
+            souffle_lib::commands::is_clamshell(),
+        )
+    });
     slint::spawn_local(async move {
-        let devices = match worker.await {
-            Ok(Ok(devices)) => devices,
-            Ok(Err(error)) => {
+        let (devices, lid_closed) = match worker.await {
+            Ok((Ok(devices), lid_closed)) => (devices, lid_closed),
+            Ok((Err(error), lid_closed)) => {
                 eprintln!("Failed to list audio devices: {error}");
-                Vec::new()
+                (Vec::new(), lid_closed)
             }
             Err(error) => {
                 eprintln!("Failed to join audio device worker: {error}");
-                Vec::new()
+                (Vec::new(), false)
             }
         };
-        if !settings_io.accepts_load(token) {
+        if !settings_io.accepts_load(token) || !load_state.is_latest_load(load) {
             return;
         }
-        // Resolve the selected UID only after the CoreAudio wait. A device
-        // save may have settled while the worker was blocked; capturing this
-        // before `await` would let the old UID overwrite the newer picker.
-        let Some((generation, selected, clamshell, priority)) =
-            audio_device_load_configuration(&settings_state, &projection_state)
-        else {
+        // Read the settings only after the CoreAudio wait: a save may have
+        // settled while the worker was blocked.
+        let Some((clamshell, priority)) = audio_device_load_configuration(&settings_state) else {
             return;
         };
         let Some(window) = weak.upgrade() else {
             return;
         };
-        audio_ui::populate_device_pickers(&window, &devices, &selected, clamshell.as_deref());
+        audio_ui::populate_clamshell_picker(&window, &devices, clamshell.as_deref());
         let list = microphone_list::build_microphone_list(&devices, &priority);
         audio_ui::populate_microphones(&window, &list);
-        let rate_uid =
-            audio_ui::resolve_sample_rate_device_uid(&selected, &devices).map(String::from);
+        let rate_uid = souffle_lib::commands::resolve_capture_device(
+            &devices,
+            clamshell.as_deref(),
+            lid_closed,
+            &priority,
+        );
         *devices_state.borrow_mut() = devices;
-        window.set_settings_sample_rate_label("".into());
-        window.set_settings_sample_rate_high(false);
+        let (request, rate_device_changed) = load_state.begin_rate_reading(rate_uid.as_deref());
+        // Kept while the same microphone is re-read, so the alert does not
+        // flicker on every device event.
+        if rate_device_changed {
+            project_sample_rate(&window, None);
+        }
         drop(window);
-        if let Some(uid) = rate_uid {
-            let rate = souffle_lib::commands::get_input_sample_rate(uid).await;
-            if !settings_io.accepts_load(token) {
-                return;
-            }
-            if projection_state.borrow().generation() != generation {
-                return;
-            }
-            if let Ok(hz) = rate
-                && let Some(window) = weak.upgrade()
-            {
-                window.set_settings_sample_rate_label(audio_ui::format_sample_rate_hz(hz).into());
-                window.set_settings_sample_rate_high(audio_ui::sample_rate_blocks_conferencing(hz));
-            }
+        let Some(uid) = rate_uid else {
+            return;
+        };
+        let rate = souffle_lib::commands::get_input_sample_rate(uid).await;
+        if !settings_io.accepts_load(token) || !load_state.accepts_rate_reading(request) {
+            return;
+        }
+        if let Some(window) = weak.upgrade() {
+            project_sample_rate(&window, rate.ok());
         }
     })
     .expect("slint event loop not running");
+}
+
+fn project_sample_rate(window: &MainWindow, hz: Option<u32>) {
+    window.set_settings_sample_rate_label(
+        hz.map(audio_ui::format_sample_rate_hz)
+            .unwrap_or_default()
+            .into(),
+    );
+    window.set_settings_sample_rate_high(hz.is_some_and(audio_ui::sample_rate_blocks_conferencing));
+}
+
+/// A microphone was plugged in or removed. The input-route thread stored the
+/// known devices outside the Settings worker, so its snapshot is re-read
+/// first: the list would otherwise be rebuilt, and the next save written,
+/// from a copy that predates the event. Bursts collapse into one more pass.
+fn reload_input_devices(
+    weak: slint::Weak<MainWindow>,
+    settings_state: SettingsCache,
+    audio_devices_state: Rc<RefCell<Vec<AudioInputDevice>>>,
+    load_state: Rc<AudioDeviceLoadState>,
+    settings_io: Rc<settings_io::SettingsIoCoordinator>,
+) {
+    if load_state.reload_pending.replace(true) {
+        load_state.reload_again.set(true);
+        return;
+    }
+    let io = settings_io.clone();
+    settings_io.reload_stored_snapshot(move |_order, _outcome| {
+        load_state.reload_pending.set(false);
+        if let Some(window) = weak.upgrade() {
+            load_audio_devices(
+                &window,
+                &settings_state,
+                &audio_devices_state,
+                &load_state,
+                io.clone(),
+            );
+        }
+        if load_state.reload_again.replace(false) {
+            reload_input_devices(weak, settings_state, audio_devices_state, load_state, io);
+        }
+    });
 }
 
 /// Bumped by every [`stop_audio_player`] (UI thread only). A background
@@ -1847,6 +1626,8 @@ fn reset_meeting_audio_labels(window: &MainWindow) {
     window.set_meeting_detail_audio_duration_label("".into());
     window.set_meeting_detail_audio_position_label(timeline::format_duration(0.0).into());
     window.set_meeting_detail_audio_progress(0.0);
+    window.set_meeting_detail_audio_position_seconds(0.0);
+    window.set_meeting_detail_audio_session_index(-1);
     window.set_meeting_detail_audio_is_playing(false);
 }
 
@@ -1941,7 +1722,7 @@ fn open_meeting_detail(
     weak: slint::Weak<MainWindow>,
 ) {
     stop_audio_player(player, progress_timer);
-    stop_transcript_window(transcript_state);
+    unmount_transcript(window, transcript_state);
     let state = Arc::clone(handle);
     match souffle_lib::commands::get_meeting(state, meeting_id.to_string()) {
         Ok(meeting) => {
@@ -1959,6 +1740,22 @@ fn open_meeting_detail(
 /// triggering a real (multi-GB, network-bound) download from here - that
 /// flow belongs to SOU-190 (onboarding/dialogs), not this ticket.
 async fn ensure_model_ready(handle: &AppHandle) -> Result<(), String> {
+    let Some(selection) = model_load_required(handle).await? else {
+        return Ok(());
+    };
+    let worker_handle = handle.clone();
+    souffle_lib::async_runtime::spawn_blocking(move || {
+        souffle_lib::commands::load_model(worker_handle, selection)
+    })
+    .await
+    .map_err(|error| format!("Join ensure_model_ready task: {error}"))?
+}
+
+/// The model a recording must load before it can start, `None` when the
+/// selected one is ready. Any other state refuses the recording.
+async fn model_load_required(
+    handle: &AppHandle,
+) -> Result<Option<souffle_lib::engine::TranscriptionProfileSelection>, String> {
     let worker_handle = handle.clone();
     souffle_lib::async_runtime::spawn_blocking(move || {
         if let failure @ souffle_lib::state_machine::AppStateMachine::Error {
@@ -1981,10 +1778,8 @@ async fn ensure_model_ready(handle: &AppHandle) -> Result<(), String> {
         let status =
             souffle_lib::commands::get_model_status(worker_handle.clone(), selection.clone())?;
         match status.phase {
-            TranscriptionRuntimePhase::Ready => Ok(()),
-            TranscriptionRuntimePhase::LoadRequired => {
-                souffle_lib::commands::load_model(worker_handle, selection)
-            }
+            TranscriptionRuntimePhase::Ready => Ok(None),
+            TranscriptionRuntimePhase::LoadRequired => Ok(Some(selection)),
             TranscriptionRuntimePhase::DownloadRequired => {
                 Err("Modèle non téléchargé - ouvrez Réglages pour le télécharger.".into())
             }
@@ -2005,7 +1800,7 @@ async fn ensure_model_ready(handle: &AppHandle) -> Result<(), String> {
         }
     })
     .await
-    .map_err(|error| format!("Join ensure_model_ready task: {error}"))?
+    .map_err(|error| format!("Join model_load_required task: {error}"))?
 }
 
 /// Marshal actor segments onto Slint, retaining the originating session's
@@ -2644,11 +2439,8 @@ fn model_download_channel(
                         load_model_in_background(weak.clone(), handle.clone(), transition.clone());
                     } else {
                         window.set_settings_model_download_progress_label(
-                            format!(
-                                "{} / {} fichiers",
-                                progress.completed_files, progress.total_files
-                            )
-                            .into(),
+                            format!("{} / {}", progress.completed_files, progress.total_files)
+                                .into(),
                         );
                     }
                 }
@@ -2688,24 +2480,129 @@ where
     rx.await.expect("main-thread task dropped its result")
 }
 
+/// One dictation's hold on the native HUD, from the shortcut to the paste
+/// (SOU-326): the pill shows before the session exists, says what it waits
+/// for, and only hides when this is dropped, whichever way the dictation
+/// ends. Only used from worker tasks (see `commands::pill_hold_begin`).
+struct DictationHud {
+    handle: AppHandle,
+    hold: u64,
+}
+
+impl DictationHud {
+    fn show(handle: &AppHandle, kind: PillHoldKind) -> Option<Self> {
+        match souffle_lib::commands::pill_hold_begin(handle, kind) {
+            Ok(hold) => Some(Self {
+                handle: handle.clone(),
+                hold,
+            }),
+            Err(error) => {
+                eprintln!("Failed to show the dictation HUD: {error}");
+                None
+            }
+        }
+    }
+
+    fn set(&self, kind: PillHoldKind) {
+        if let Err(error) = souffle_lib::commands::pill_hold_update(&self.handle, self.hold, kind) {
+            eprintln!("Failed to update the dictation HUD: {error}");
+        }
+    }
+}
+
+impl Drop for DictationHud {
+    fn drop(&mut self) {
+        if let Err(error) = souffle_lib::commands::pill_hold_end(&self.handle, self.hold) {
+            eprintln!("Failed to release the dictation HUD: {error}");
+        }
+    }
+}
+
+/// The HUD of the dictation in progress, shared by its start, its stop and
+/// its cancel, which run in different tasks.
+type DictationHudSlot = Arc<Mutex<Option<DictationHud>>>;
+
+fn put_dictation_hud(slot: &DictationHudSlot, hud: Option<DictationHud>) {
+    let previous = std::mem::replace(
+        &mut *slot.lock().unwrap_or_else(|poisoned| poisoned.into_inner()),
+        hud,
+    );
+    drop(previous);
+}
+
+fn take_dictation_hud(slot: &DictationHudSlot) -> Option<DictationHud> {
+    slot.lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+        .take()
+}
+
+/// Shows the HUD of a starting dictation. A stop that already landed (a
+/// shortcut released during the model lookup) makes it say "finalizing"
+/// rather than invite speech. The stop handler records the stop before it
+/// locks the slot and this reads it under the lock, so whichever comes
+/// first the HUD ends on "finalizing".
+fn show_dictation_start_hud(slot: &DictationHudSlot, handle: &AppHandle, start: PillHoldKind) {
+    let mut slot = slot.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+    let kind = if souffle_lib::commands::starting_capture_stop_requested(handle) {
+        PillHoldKind::Finalizing
+    } else {
+        start
+    };
+    let previous = std::mem::replace(&mut *slot, DictationHud::show(handle, kind));
+    drop(previous);
+}
+
+/// What the HUD says while a dictation starts: nothing special on a loaded
+/// model; on an unloaded one, whether the user can already speak.
+fn dictation_start_hold(loads_model: bool, captures_while_loading: bool) -> PillHoldKind {
+    match (loads_model, captures_while_loading) {
+        (false, _) => PillHoldKind::Starting,
+        (true, true) => PillHoldKind::LoadingModelListening,
+        (true, false) => PillHoldKind::LoadingModel,
+    }
+}
+
 async fn start_dictation(
     handle: AppHandle,
     weak: slint::Weak<MainWindow>,
     live_state: LiveTranscriptState,
+    hud: DictationHudSlot,
 ) -> Result<(), String> {
     edit_learning::cancel_pending();
-    ensure_model_ready(&handle).await?;
+    let load = model_load_required(&handle).await?;
+    let captures_while_loading = load.as_ref().is_some_and(|selection| {
+        souffle_lib::commands::dictation_captures_while_loading(&handle, selection)
+    });
+    show_dictation_start_hud(
+        &hud,
+        &handle,
+        dictation_start_hold(load.is_some(), captures_while_loading),
+    );
     // Off the UI thread (SOU-258): the engine start (~250 ms of VAD setup,
-    // more on a cold engine) used to run inside `block_on` on the main
-    // thread. Only the Escape-cancel binding needs the main thread - the
-    // global hot-key registration is AppKit/Carbon work - so it is armed
-    // there right after, as `start_transcription(.., true)` did inline.
-    souffle_lib::commands::start_transcription(
-        Arc::clone(&handle),
-        live_segment_channel(weak, live_state),
-        false,
-    )
-    .await?;
+    // seconds when the model has to load first) used to run inside
+    // `block_on` on the main thread. Only the Escape-cancel binding needs
+    // the main thread - the global hot-key registration is AppKit/Carbon
+    // work - so it is armed there right after, as
+    // `start_transcription(.., true)` did inline.
+    let channel = live_segment_channel(weak, live_state);
+    let started = match load {
+        None => {
+            souffle_lib::commands::start_transcription(Arc::clone(&handle), channel, false).await
+        }
+        Some(selection) => {
+            souffle_lib::commands::start_transcription_loading_model(
+                Arc::clone(&handle),
+                selection,
+                channel,
+                false,
+            )
+            .await
+        }
+    };
+    if let Err(error) = started {
+        put_dictation_hud(&hud, None);
+        return Err(error);
+    }
     run_on_main_thread(move || {
         souffle_lib::dictation_cancel::set_wanted(true);
         if let Ok(machine) = handle.current_machine_state() {
@@ -2829,6 +2726,56 @@ async fn read_live_dictation_text(weak: slint::Weak<MainWindow>) -> String {
     .await
 }
 
+/// Status code `idle_view.slint` translates and pairs with the action that
+/// opens the Permissions dialog.
+const PASTE_ACCESSIBILITY_MISSING: &str = "PASTE_ACCESSIBILITY_MISSING";
+
+/// Why a finished dictation still needs the user: the banner text (or a code
+/// the view translates), plus the raw paste error when the paste is what
+/// failed, which also goes out as a system notification.
+#[derive(Debug, PartialEq, Eq)]
+struct DictationFinalizeError {
+    status: String,
+    paste_error: Option<String>,
+}
+
+impl From<String> for DictationFinalizeError {
+    fn from(status: String) -> Self {
+        Self {
+            status,
+            paste_error: None,
+        }
+    }
+}
+
+/// When Accessibility is the cause the clipboard layer has already copied
+/// the text, and the banner offers the repair. Any other paste failure
+/// still needs the copy here.
+fn paste_failure(
+    paste_error: String,
+    copy: impl FnOnce() -> Result<(), String>,
+) -> DictationFinalizeError {
+    let status = if paste_error == souffle_lib::clipboard::ACCESSIBILITY_STALE_ERROR {
+        PASTE_ACCESSIBILITY_MISSING.to_string()
+    } else {
+        match copy() {
+            Ok(()) => format!(
+                "Collage impossible. Le texte a été copié dans le presse-papiers : {paste_error}"
+            ),
+            Err(copy_error) => {
+                eprintln!("Dictation fallback copy failed: {copy_error}");
+                format!(
+                    "Collage et copie impossibles. Récupérez le texte ci-dessous : {paste_error}; {copy_error}"
+                )
+            }
+        }
+    };
+    DictationFinalizeError {
+        status,
+        paste_error: Some(paste_error),
+    }
+}
+
 /// Persist raw text before the optional network polish, then insert the final
 /// text using the exact settings-owned paste contract. A polish failure never
 /// loses the raw dictation; insertion failures remain visible to the caller.
@@ -2836,7 +2783,8 @@ async fn finalize_dictation(
     handle: AppHandle,
     raw_text: String,
     focused_app: Option<String>,
-) -> Result<(), String> {
+    hud: Option<&DictationHud>,
+) -> Result<(), DictationFinalizeError> {
     let raw_text = raw_text.trim().to_string();
     if raw_text.is_empty() {
         return Ok(());
@@ -2854,7 +2802,9 @@ async fn finalize_dictation(
     });
     let final_text = match souffle_lib::db::snippets::apply_snippet(&raw_text, &snippets) {
         Some(expanded) => expanded,
-        None => polish_dictation_text(&handle, &settings, &raw_text, focused_app.clone()).await,
+        None => {
+            polish_dictation_text(&handle, &settings, &raw_text, focused_app.clone(), hud).await
+        }
     };
     if final_text != raw_text {
         souffle_lib::commands::update_dictation_entry(
@@ -2870,14 +2820,9 @@ async fn finalize_dictation(
             settings.paste_delay_ms,
             settings.paste_method,
         ) {
-            return match souffle_lib::commands::copy_text(final_text) {
-                Ok(()) => Err(format!(
-                    "Collage impossible. Le texte a été copié dans le presse-papiers : {error}"
-                )),
-                Err(copy_error) => Err(format!(
-                    "Collage et copie impossibles. Récupérez le texte ci-dessous : {error}; {copy_error}"
-                )),
-            };
+            return Err(paste_failure(error, || {
+                souffle_lib::commands::copy_text(final_text)
+            }));
         }
         edit_learning::schedule(
             handle,
@@ -2898,15 +2843,15 @@ async fn polish_dictation_text(
     settings: &AppSettings,
     raw_text: &str,
     focused_app: Option<String>,
+    hud: Option<&DictationHud>,
 ) -> String {
-    // The Polishing pill only makes sense when a polish actually runs:
-    // polish_dictation returns immediately (skipped) when the setting is
-    // off, which would otherwise flash the pill for nothing.
-    if settings.dictation_polish_enabled {
-        let _ = souffle_lib::commands::pill_hold(
-            Arc::clone(handle),
-            souffle_lib::app_events::PillHoldKind::Polishing,
-        );
+    // The HUD only says "reformulating" when a polish actually runs:
+    // polish_dictation returns immediately (skipped) when it does not apply
+    // to the focused app. It keeps saying so until the paste, when it hides.
+    if souffle_lib::summary::dictation_polish_applies(settings, focused_app.as_deref())
+        && let Some(hud) = hud
+    {
+        hud.set(PillHoldKind::Polishing);
     }
     let polished = match tokio::time::timeout(
         Duration::from_secs(25),
@@ -2928,9 +2873,6 @@ async fn polish_dictation_text(
             String::new()
         }
     };
-    if settings.dictation_polish_enabled {
-        let _ = souffle_lib::commands::pill_release(Arc::clone(handle));
-    }
     if polished.is_empty() {
         raw_text.to_string()
     } else {
@@ -2954,6 +2896,18 @@ struct OnboardingState {
     selected_model_index: Option<usize>,
     toggle_shortcut: String,
     pending_modifier: Option<String>,
+    level: onboarding_level::LevelMonitor,
+}
+
+/// The microphone the wizard preselects: the top of the preference order, or
+/// the automatic entry when nothing is ranked yet.
+fn preferred_microphone(settings: &AppSettings) -> String {
+    settings
+        .input_priority
+        .priorities
+        .first()
+        .cloned()
+        .unwrap_or_default()
 }
 
 fn project_startup_settings(
@@ -2966,9 +2920,9 @@ fn project_startup_settings(
     window.set_settings_calendar_enabled(settings.calendar_integration_enabled);
     let locale = settings_ui::locale_to_slint(settings.locale.as_str());
     window.set_settings_locale(locale);
-    select_app_locale(locale);
+    select_app_locale(window, locale);
     let mut onboarding = onboarding.borrow_mut();
-    onboarding.selected_device = settings.audio_device.clone().unwrap_or_default();
+    onboarding.selected_device = preferred_microphone(settings);
     dark
 }
 
@@ -2979,6 +2933,8 @@ struct StartupRuntimeSnapshot {
     setup_flags: onboarding_flags::SetupFlags,
     devices: Vec<AudioInputDevice>,
     shortcuts: ShortcutSettings,
+    /// The login item as macOS reports it, read only for the wizard's switch.
+    login_item_enabled: bool,
 }
 
 fn load_startup_runtime_snapshot(
@@ -2994,6 +2950,9 @@ fn load_startup_runtime_snapshot(
     .unwrap_or(TranscriptionRuntimePhase::DownloadRequired);
     let setup_flags = onboarding_flags::read_setup_flags();
     let should_show = onboarding_flags::decide_show_setup_wizard(model_phase, setup_flags);
+    let login_item_enabled = should_show
+        && souffle_lib::commands::get_settings(handle.clone())
+            .is_ok_and(|settings| settings.autostart_enabled);
     let shortcuts = souffle_lib::commands::get_shortcuts(handle).unwrap_or_default();
     let devices = if should_show {
         souffle_lib::commands::list_audio_devices().unwrap_or_default()
@@ -3007,6 +2966,7 @@ fn load_startup_runtime_snapshot(
         setup_flags,
         devices,
         shortcuts,
+        login_item_enabled,
     })
 }
 
@@ -3027,7 +2987,7 @@ fn initialize_onboarding(
     guard.steps = onboarding_flags::wizard_steps(startup.setup_flags);
     guard.recovery_only = startup.setup_flags.setup_done;
     guard.devices = startup.devices.clone();
-    guard.selected_device = startup.settings.audio_device.clone().unwrap_or_default();
+    guard.selected_device = preferred_microphone(&startup.settings);
     guard.model_options = model_ui::list_available_model_options(&startup.catalog);
     guard.selected_model_index = guard.model_options.iter().position(|option| {
         option.engine_id == startup.catalog.selected_engine_id
@@ -3036,18 +2996,11 @@ fn initialize_onboarding(
     guard.toggle_shortcut = startup.shortcuts.toggle.clone();
     drop(guard);
 
+    window.set_onboarding_autostart_enabled(startup.login_item_enabled);
     window.set_onboarding_open(true);
     show_onboarding_step(window, handle, ob, permissions);
     permissions.sync_activity();
     true
-}
-
-fn device_option_label(device: &AudioInputDevice) -> String {
-    if device.is_default {
-        format!("{} (par défaut)", device.name)
-    } else {
-        device.name.clone()
-    }
 }
 
 /// Renders whatever step `ob.step_index` currently points at - shared by
@@ -3077,11 +3030,19 @@ fn show_onboarding_step(
     window.set_onboarding_step(step);
     window.set_onboarding_step_index(step_index);
     window.set_onboarding_step_count(step_count);
+    {
+        let mut guard = ob.borrow_mut();
+        let uid = guard.selected_device.clone();
+        guard
+            .level
+            .sync(window, step == OnboardingStep::Microphone, &uid);
+    }
     window.set_onboarding_busy(false);
     window.set_onboarding_continue_enabled(true);
     // Otherwise an error from a previous step (e.g. a failed download)
     // stays pinned to the banner forever, since nothing else clears it.
     window.set_onboarding_status_message("".into());
+    window.set_onboarding_autostart_failed(false);
 
     match step {
         OnboardingStep::Permissions => {
@@ -3089,18 +3050,31 @@ fn show_onboarding_step(
         }
         OnboardingStep::Microphone => {
             let guard = ob.borrow();
-            let mut labels: Vec<slint::SharedString> = vec!["Automatique".into()];
-            labels.extend(guard.devices.iter().map(|d| device_option_label(d).into()));
+            let mut labels: Vec<slint::SharedString> = vec![audio_ui::AUTOMATIC_LABEL.into()];
+            window
+                .set_onboarding_default_device_index(audio_ui::default_input_index(&guard.devices));
+            labels.extend(
+                guard
+                    .devices
+                    .iter()
+                    .map(|device| device.name.as_str().into()),
+            );
+            window.set_onboarding_device_ids(slint::VecModel::from_slice(
+                &std::iter::once(slint::SharedString::default())
+                    .chain(guard.devices.iter().map(|d| d.uid.as_str().into()))
+                    .collect::<Vec<_>>(),
+            ));
             window.set_onboarding_device_labels(
                 std::rc::Rc::new(slint::VecModel::from(labels)).into(),
             );
-            let selected_label = guard
+            let selected_index = guard
                 .devices
                 .iter()
-                .find(|d| d.uid == guard.selected_device)
-                .map(device_option_label)
-                .unwrap_or_else(|| "Automatique".to_string());
-            window.set_onboarding_selected_device_label(selected_label.into());
+                .position(|d| d.uid == guard.selected_device)
+                .map_or(0, |index| index + 1);
+            window.set_onboarding_selected_device_index(
+                i32::try_from(selected_index).expect("device index fits Slint"),
+            );
         }
         OnboardingStep::Model => {
             let guard = ob.borrow();
@@ -3109,16 +3083,20 @@ fn show_onboarding_step(
                 .iter()
                 .map(|o| o.label.as_str().into())
                 .collect();
+            window.set_onboarding_model_ids(slint::VecModel::from_slice(
+                &guard
+                    .model_options
+                    .iter()
+                    .map(|o| o.key().into())
+                    .collect::<Vec<_>>(),
+            ));
             window.set_onboarding_model_labels(
                 std::rc::Rc::new(slint::VecModel::from(labels)).into(),
             );
             let selected_index = guard.selected_model_index.unwrap_or(0);
-            let selected_label = guard
-                .model_options
-                .get(selected_index)
-                .map(|o| o.label.clone())
-                .unwrap_or_default();
-            window.set_onboarding_selected_model_label(selected_label.into());
+            window.set_onboarding_selected_model_index(
+                i32::try_from(selected_index).expect("model index fits Slint"),
+            );
             let selection = guard
                 .model_options
                 .get(selected_index)
@@ -3200,8 +3178,8 @@ fn wire_onboarding_callbacks(
     window.on_onboarding_locale_changed(move |locale| {
         if let Some(window) = weak.upgrade() {
             window.set_settings_locale(locale);
+            select_app_locale(&window, locale);
         }
-        select_app_locale(locale);
         let locale_value = settings_ui::locale_from_slint(locale).to_string();
         settings_io_for_locale.submit(
             souffle_lib::commands::SettingsSaveLane::General,
@@ -3227,18 +3205,24 @@ fn wire_onboarding_callbacks(
     });
 
     let ob_for_device = ob.clone();
-    window.on_onboarding_device_changed(move |label| {
-        let mut guard = ob_for_device.borrow_mut();
-        guard.selected_device = if label == "Automatique" {
-            String::new()
-        } else {
-            guard
-                .devices
-                .iter()
-                .find(|d| device_option_label(d) == label.as_str())
-                .map(|d| d.uid.clone())
-                .unwrap_or_default()
+    let weak = window.as_weak();
+    window.on_onboarding_device_changed(move |index| {
+        let Ok(position) = usize::try_from(index) else {
+            return;
         };
+        let mut guard = ob_for_device.borrow_mut();
+        let uid = if position == 0 {
+            String::new()
+        } else if let Some(device) = guard.devices.get(position - 1) {
+            device.uid.clone()
+        } else {
+            return;
+        };
+        guard.selected_device = uid.clone();
+        if let Some(window) = weak.upgrade() {
+            window.set_onboarding_selected_device_index(index);
+            guard.level.sync(&window, true, &uid);
+        }
     });
 
     let weak = window.as_weak();
@@ -3249,8 +3233,11 @@ fn wire_onboarding_callbacks(
         let Some(window) = weak.upgrade() else {
             return;
         };
-        ob_for_refresh.borrow_mut().devices =
-            souffle_lib::commands::list_audio_devices().unwrap_or_default();
+        {
+            let mut guard = ob_for_refresh.borrow_mut();
+            guard.devices = souffle_lib::commands::list_audio_devices().unwrap_or_default();
+            guard.level.stop(&window);
+        }
         show_onboarding_step(
             &window,
             &handle,
@@ -3263,14 +3250,18 @@ fn wire_onboarding_callbacks(
     let weak = window.as_weak();
     let handle = tauri_handle.clone();
     let permissions_for_model_pick = permissions.clone();
-    window.on_onboarding_model_picked(move |label| {
+    window.on_onboarding_model_picked(move |index| {
+        let Ok(position) = usize::try_from(index) else {
+            return;
+        };
         let mut guard = ob_for_model_pick.borrow_mut();
-        guard.selected_model_index = guard
-            .model_options
-            .iter()
-            .position(|o| o.label == label.as_str());
+        if position >= guard.model_options.len() {
+            return;
+        }
+        guard.selected_model_index = Some(position);
         drop(guard);
         if let Some(window) = weak.upgrade() {
+            window.set_onboarding_selected_model_index(index);
             show_onboarding_step(
                 &window,
                 &handle,
@@ -3367,6 +3358,14 @@ fn wire_onboarding_callbacks(
         }
     });
 
+    let weak = window.as_weak();
+    let settings_io_for_autostart = settings_io.clone();
+    window.on_onboarding_autostart_changed(move |enabled| {
+        if let Some(window) = weak.upgrade() {
+            submit_onboarding_autostart(&window, &settings_io_for_autostart, enabled);
+        }
+    });
+
     let permissions_for_accessibility_review = permissions.clone();
     window.on_onboarding_review_accessibility_requested(move || {
         permissions_for_accessibility_review.open_settings(DomainPermissionKind::Accessibility);
@@ -3410,9 +3409,18 @@ fn wire_onboarding_callbacks(
             }
             OnboardingStep::Microphone => {
                 let uid = ob_for_continue.borrow().selected_device.clone();
+                // The automatic entry leaves the preference order as it is.
+                if uid.is_empty() {
+                    advance_onboarding_step(
+                        &window,
+                        &handle,
+                        &ob_for_continue,
+                        &permissions_for_continue,
+                    );
+                    return;
+                }
                 window.set_onboarding_busy(true);
                 window.set_onboarding_continue_enabled(false);
-                let uid_for_save = uid.clone();
                 let completion_weak = weak.clone();
                 let retained_weak = weak.clone();
                 let completion_handle = handle.clone();
@@ -3420,36 +3428,19 @@ fn wire_onboarding_callbacks(
                 let completion_permissions = permissions_for_continue.clone();
                 settings_io_for_continue.submit(
                     souffle_lib::commands::SettingsSaveLane::General,
-                    move |settings| {
-                        settings.audio_device = if uid_for_save.is_empty() {
-                            None
-                        } else {
-                            Some(uid_for_save)
-                        };
-                    },
+                    move |settings| settings.input_priority.promote(&uid),
                     move |_, outcome| {
-                        log_settings_save_outcome("onboarding audio device", outcome);
+                        log_settings_save_outcome("onboarding microphone", outcome);
                         settle_onboarding_completion(
                             outcome,
                             move || {
-                                let Some(window) = completion_weak.upgrade() else {
-                                    return;
-                                };
-                                match souffle_lib::commands::select_audio_device(
-                                    completion_handle.clone(),
-                                    uid,
-                                ) {
-                                    Ok(()) => advance_onboarding_step(
+                                if let Some(window) = completion_weak.upgrade() {
+                                    advance_onboarding_step(
                                         &window,
                                         &completion_handle,
                                         &completion_ob,
                                         &completion_permissions,
-                                    ),
-                                    Err(error) => {
-                                        window.set_onboarding_busy(false);
-                                        window.set_onboarding_continue_enabled(true);
-                                        window.set_onboarding_status_message(error.into());
-                                    }
+                                    );
                                 }
                             },
                             move |message| {
@@ -3531,21 +3522,21 @@ fn wire_onboarding_callbacks(
             }
             OnboardingStep::Shortcut => {
                 let recovery_only = ob_for_continue.borrow().recovery_only;
+                window.set_onboarding_autostart_failed(false);
                 window.set_onboarding_busy(true);
                 window.set_onboarding_continue_enabled(false);
                 let completion_weak = weak.clone();
                 let completion_permissions = permissions_for_continue.clone();
                 settings_io_for_continue.submit(
-                    souffle_lib::commands::SettingsSaveLane::Autostart,
+                    souffle_lib::commands::SettingsSaveLane::General,
                     move |settings| {
                         settings.auto_paste = onboarding_flags::decide_auto_paste_on_finish(
                             recovery_only,
                             settings.auto_paste,
-                            souffle_lib::permissions::accessibility_granted(),
-                        );
-                        settings.autostart_enabled = onboarding_flags::decide_autostart_on_finish(
-                            recovery_only,
-                            settings.autostart_enabled,
+                            // A grant this process has not caught up with is
+                            // still the user's yes: the relaunch the wizard
+                            // offers makes it effective (SOU-329).
+                            souffle_lib::permissions::accessibility_allowed_by_tcc(),
                         );
                     },
                     move |_, outcome| {
@@ -3576,6 +3567,40 @@ fn wire_onboarding_callbacks(
     });
 
     ob
+}
+
+/// Applies the wizard's launch-at-login switch through the same lane as the
+/// Settings switch. The wizard stays busy until macOS has answered, and the
+/// switch then shows the real state, so a refusal cannot pass unnoticed.
+fn submit_onboarding_autostart(
+    window: &MainWindow,
+    settings_io: &Rc<settings_io::SettingsIoCoordinator>,
+    enabled: bool,
+) {
+    window.set_onboarding_autostart_enabled(enabled);
+    window.set_onboarding_autostart_failed(false);
+    window.set_onboarding_busy(true);
+    window.set_onboarding_continue_enabled(false);
+    let weak = window.as_weak();
+    settings_io.submit(
+        souffle_lib::commands::SettingsSaveLane::Autostart,
+        move |settings| settings.autostart_enabled = enabled,
+        move |_, outcome| {
+            log_settings_save_outcome("onboarding launch at login", outcome);
+            let Some(window) = weak.upgrade() else {
+                return;
+            };
+            let applied = match outcome {
+                SettingsSaveOutcome::Observed { settings, .. } => settings.autostart_enabled,
+                SettingsSaveOutcome::Unavailable { result: Ok(()), .. } => enabled,
+                SettingsSaveOutcome::Unavailable { result: Err(_), .. } => !enabled,
+            };
+            window.set_onboarding_autostart_enabled(applied);
+            window.set_onboarding_autostart_failed(applied != enabled);
+            window.set_onboarding_busy(false);
+            window.set_onboarding_continue_enabled(true);
+        },
+    );
 }
 
 /// Advances to the next step, stopping/starting the permissions poll timer
@@ -3750,7 +3775,7 @@ fn start_onboarding_model_transition(
             TranscriptionRuntimePhase::Failed => {
                 window.set_onboarding_busy(false);
                 window.set_onboarding_continue_enabled(true);
-                window.set_onboarding_status_message("Le modèle est en erreur.".into());
+                window.set_onboarding_status_message("MODEL_ERROR".into());
             }
             TranscriptionRuntimePhase::AudioFailed => {
                 window.set_onboarding_busy(false);
@@ -3804,11 +3829,8 @@ fn onboarding_model_download_channel(
                         );
                     } else if !globally_complete {
                         window.set_onboarding_download_progress_label(
-                            format!(
-                                "{} / {} fichiers",
-                                progress.completed_files, progress.total_files
-                            )
-                            .into(),
+                            format!("{} / {}", progress.completed_files, progress.total_files)
+                                .into(),
                         );
                     }
                 }
@@ -4256,16 +4278,13 @@ fn wire_callbacks(
             parked: RefCell::new(None),
         }));
     });
-    // Same sharing pattern, for the virtualized transcript list (AC15).
+    // Same sharing pattern, for the transcript list (AC15).
     let transcript_state: Rc<RefCell<Option<TranscriptState>>> = Rc::new(RefCell::new(None));
-    // SOU-283: re-window on actual scroll changes instead of an 80ms poll.
-    // Flickable's content-y is negative-going-down; `update_transcript_window`
-    // takes the positive "distance scrolled from the top".
     let weak = window.as_weak();
-    let transcript_state_for_scroll = transcript_state.clone();
-    window.on_transcript_scroll_changed(move |scroll_top_px| {
+    let transcript_state_for_search = transcript_state.clone();
+    window.on_transcript_search_changed(move |query| {
         if let Some(window) = weak.upgrade() {
-            update_transcript_window(&window, &transcript_state_for_scroll, -scroll_top_px);
+            filter_transcript(&window, &transcript_state_for_search, &query);
         }
     });
     let upcoming_cache: Rc<RefCell<Vec<CalendarEvent>>> = Rc::new(RefCell::new(Vec::new()));
@@ -4279,6 +4298,8 @@ fn wire_callbacks(
     let handle = tauri_handle.clone();
     let live_state_dict = live_state.clone();
     let pending_stop_dict = Arc::clone(&pending_stop);
+    let dictation_hud: DictationHudSlot = Arc::new(Mutex::new(None));
+    let dictation_hud_for_start = Arc::clone(&dictation_hud);
     window.on_dictate_requested(move || {
         let Some(window) = weak.upgrade() else {
             return;
@@ -4293,12 +4314,15 @@ fn wire_callbacks(
             &pending_stop_dict,
             live_notes_autosave(handle.clone()),
         );
+        souffle_lib::commands::announce_dictation_start(&handle);
         let weak = weak.clone();
         let handle = handle.clone();
         let live_state = live_state_dict.clone();
         let pending_stop = Arc::clone(&pending_stop_dict);
+        let hud = Arc::clone(&dictation_hud_for_start);
         souffle_lib::async_runtime::spawn(async move {
-            let result = start_dictation(handle, weak.clone(), live_state).await;
+            let result = start_dictation(handle.clone(), weak.clone(), live_state, hud).await;
+            souffle_lib::commands::dictation_start_finished(&handle);
             if let Err(e) = weak.upgrade_in_event_loop(move |window| {
                 match settle_recording_start(&window, result) {
                     Ok(()) => replay_pending_stop(&window, &pending_stop),
@@ -4370,6 +4394,7 @@ fn wire_callbacks(
     let value_stop = live_state.clone();
     let pending_stop_for_request = Arc::clone(&pending_stop);
     let handle_for_stop_request = tauri_handle.clone();
+    let dictation_hud_for_stop = Arc::clone(&dictation_hud);
     window.on_stop_requested(move || {
         // The session does not exist yet: stopping now would fail and
         // leave the start to complete into a recording nobody asked for.
@@ -4382,6 +4407,18 @@ fn wire_callbacks(
             souffle_lib::commands::halt_starting_capture(&handle_for_stop_request);
             pending_stop_for_request.store(true, Ordering::Release);
             current.set_recording_stop_pending(true);
+            if current.get_recording_mode() == RecordingMode::Dictation {
+                // The HUD stops inviting the user to speak right away, and
+                // stays up while the model finishes loading and what was
+                // said is transcribed (SOU-326).
+                let hud = Arc::clone(&dictation_hud_for_stop);
+                souffle_lib::async_runtime::spawn(async move {
+                    let slot = hud.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+                    if let Some(hud) = slot.as_ref() {
+                        hud.set(PillHoldKind::Finalizing);
+                    }
+                });
+            }
             return;
         }
         if stop_in_flight_for_request.swap(true, Ordering::AcqRel) {
@@ -4398,6 +4435,7 @@ fn wire_callbacks(
         let handle = handle.clone();
         let stop_in_flight = Arc::clone(&stop_in_flight_for_request);
         let live_state_for_closure = value_stop.clone();
+        let dictation_hud = Arc::clone(&dictation_hud_for_stop);
         souffle_lib::async_runtime::spawn(async move {
             let handle_for_refresh = handle.clone();
             if mode == RecordingMode::Meeting {
@@ -4451,6 +4489,13 @@ fn wire_callbacks(
                 // over. The polish that follows can take several seconds, so
                 // the window leaves the recording view now instead of
                 // looking frozen on a recording that already ended.
+                // The HUD is another matter (SOU-326): it stays up, saying
+                // "finalizing" under the last words, until the text is
+                // pasted or the dictation fails, when `hud` is dropped.
+                let hud = take_dictation_hud(&dictation_hud);
+                if let Some(hud) = &hud {
+                    hud.set(PillHoldKind::Finalizing);
+                }
                 let stopped = stop_dictation(handle.clone()).await;
                 let raw_text = match stopped {
                     Ok(()) => read_live_dictation_text(weak.clone()).await,
@@ -4458,8 +4503,14 @@ fn wire_callbacks(
                 };
                 let finalizing = stopped.is_ok()
                     && !raw_text.trim().is_empty()
-                    && souffle_lib::commands::get_settings(Arc::clone(&handle))
-                        .is_ok_and(|settings| settings.dictation_polish_enabled);
+                    && souffle_lib::commands::get_settings(Arc::clone(&handle)).is_ok_and(
+                        |settings| {
+                            souffle_lib::summary::dictation_polish_applies(
+                                &settings,
+                                focused_app.as_deref(),
+                            )
+                        },
+                    );
                 if finalizing {
                     DICTATIONS_FINALIZING.fetch_add(1, Ordering::AcqRel);
                 }
@@ -4500,15 +4551,33 @@ fn wire_callbacks(
                 if stop_failed {
                     return;
                 }
-                let result = finalize_dictation(handle, raw_text.clone(), focused_app).await;
+                let notify_handle = Arc::clone(&handle);
+                let result =
+                    finalize_dictation(handle, raw_text.clone(), focused_app, hud.as_ref()).await;
+                drop(hud);
+                // A shortcut dictation runs from another app, where the
+                // banner below goes unseen (SOU-053). The notification only
+                // informs: its action buttons are unreliable on macOS.
+                if let Err(DictationFinalizeError {
+                    paste_error: Some(error),
+                    ..
+                }) = &result
+                    && let Err(e) = souffle_lib::commands::notify_paste_failed(
+                        notify_handle,
+                        error.clone(),
+                        true,
+                    )
+                {
+                    eprintln!("Paste failure notification failed: {e}");
+                }
                 if finalizing {
                     DICTATIONS_FINALIZING.fetch_sub(1, Ordering::AcqRel);
                 }
                 if let Err(e) = weak.upgrade_in_event_loop(move |window| {
                     sync_dictation_finalizing(&window);
                     if let Err(e) = result {
-                        eprintln!("Failed to finalize dictation: {e}");
-                        window.set_transcription_status_message(e.into());
+                        eprintln!("Failed to finalize dictation: {}", e.status);
+                        window.set_transcription_status_message(e.status.into());
                         let recovery =
                             merge_recovery_text(&window.get_dictation_recovery_text(), &raw_text);
                         window.set_dictation_recovery_text(recovery.into());
@@ -4527,6 +4596,7 @@ fn wire_callbacks(
     let handle = tauri_handle.clone();
     let stop_in_flight_for_cancel = Arc::clone(&stop_in_flight);
     let value_cancel = live_state.clone();
+    let dictation_hud_for_cancel = Arc::clone(&dictation_hud);
     window.on_cancel_dictation_requested(move || {
         if stop_in_flight_for_cancel.swap(true, Ordering::AcqRel) {
             return;
@@ -4543,7 +4613,11 @@ fn wire_callbacks(
         let handle = handle.clone();
         let stop_in_flight = Arc::clone(&stop_in_flight_for_cancel);
         let live_state_for_closure = value_cancel.clone();
+        let dictation_hud = Arc::clone(&dictation_hud_for_cancel);
         souffle_lib::async_runtime::spawn(async move {
+            // A cancelled dictation pastes nothing: the HUD goes with the
+            // recording.
+            drop(take_dictation_hud(&dictation_hud));
             let result = stop_dictation(handle).await;
             if let Err(error) = weak.upgrade_in_event_loop(move |window| {
                 match dictation_transcript_disposition(DictationEndIntent::Cancel, result.is_ok()) {
@@ -4580,6 +4654,15 @@ fn wire_callbacks(
     let weak = window.as_weak();
     let handle = tauri_handle.clone();
     window.on_search_changed(move |_query| {
+        if let Some(window) = weak.upgrade() {
+            refresh_timeline(&window, &handle);
+        }
+    });
+
+    // The window already moved to the page: only its rows are missing.
+    let weak = window.as_weak();
+    let handle = tauri_handle.clone();
+    window.on_timeline_page_changed(move |_page| {
         if let Some(window) = weak.upgrade() {
             refresh_timeline(&window, &handle);
         }
@@ -4626,9 +4709,9 @@ fn wire_callbacks(
             // Without this, a just-finished meeting doesn't appear until
             // the next unrelated refresh (filter change, search, restart).
             refresh_timeline(&window, &handle);
+            unmount_transcript(&window, &transcript_state_for_back);
         }
         stop_audio_player(&player_for_back, &progress_timer_for_back);
-        stop_transcript_window(&transcript_state_for_back);
     });
 
     wire_meeting_detail_delete(
@@ -5005,6 +5088,42 @@ fn wire_callbacks(
     });
 
     let weak = window.as_weak();
+    window.on_live_transcript_copy_selection_requested(
+        move |start_block, start_word, start_character, end_block, end_word, end_character| {
+            let Some(window) = weak.upgrade() else {
+                return;
+            };
+            let block = |value: i32| value.max(0) as usize;
+            let start = live_selection::SelectionPoint {
+                block: block(start_block),
+                word: block(start_word),
+                character: block(start_character),
+            };
+            let end = live_selection::SelectionPoint {
+                block: block(end_block),
+                word: block(end_word),
+                character: block(end_character),
+            };
+            let Some(text) =
+                live_selection::selection_text(&window.get_live_transcript_blocks(), start, end)
+            else {
+                return;
+            };
+            if let Err(e) = souffle_lib::commands::copy_text(text) {
+                eprintln!("Failed to copy transcript selection: {e}");
+            }
+        },
+    );
+
+    let weak = window.as_weak();
+    window.on_live_transcript_hover_changed(move |hovered| {
+        let Some(window) = weak.upgrade() else {
+            return;
+        };
+        set_background_window_drag(&window, !hovered);
+    });
+
+    let weak = window.as_weak();
     let handle = tauri_handle.clone();
     window.on_meeting_detail_rename(move |new_title| {
         let Some(window) = weak.upgrade() else {
@@ -5146,22 +5265,6 @@ fn wire_callbacks(
     // `wire_update_dialogs` (SOU-226) so the updater's "Install and restart"
     // flushes through the same controller instance as quit, rather than a
     // second one that could drift out of sync.
-    let settings_log_timer: Rc<RefCell<Option<slint::Timer>>> = Rc::new(RefCell::new(None));
-    // Full line list + window bookkeeping behind the virtualized live log
-    // (SOU-224) - `MainWindow.settings-log-lines` only ever holds the
-    // visible slice of this.
-    let settings_log_state: Rc<RefCell<settings_log::SettingsLogState>> =
-        Rc::new(RefCell::new(settings_log::SettingsLogState::default()));
-    // SOU-283: re-window the log on actual scroll changes, not an 80ms
-    // poll. Flickable's content-y is negative-going-down, same as the
-    // transcript's `transcript-scroll-changed`.
-    let weak_log_scroll = window.as_weak();
-    let log_state_for_scroll = settings_log_state.clone();
-    window.on_settings_log_scroll_changed(move |scroll_top_px| {
-        if let Some(window) = weak_log_scroll.upgrade() {
-            update_settings_log_window(&window, &log_state_for_scroll, -scroll_top_px);
-        }
-    });
     let settings_drafts_for_quit = settings_drafts.clone();
     let weak_quit = window.as_weak();
     let io_quit = settings_io.clone();
@@ -5180,13 +5283,10 @@ fn wire_callbacks(
     // a real key (-> that combo wins instead) - mirrors `modifierDownEvent`
     // in controller.svelte.ts's `handleKeyDown`/`handleKeyUp`.
     let pending_modifier: Rc<RefCell<Option<String>>> = Rc::new(RefCell::new(None));
-    // Cached so device-picker/microphone-list callbacks (move/hide/remove,
-    // label->uid resolution) don't each re-query CoreAudio.
+    // Cached so the clamshell picker and microphone list callbacks don't
+    // each re-query CoreAudio.
     let audio_devices_state: Rc<RefCell<Vec<AudioInputDevice>>> = Rc::new(RefCell::new(Vec::new()));
-    let audio_device_projection_state =
-        Rc::new(RefCell::new(AudioDeviceProjectionState::Canonical {
-            generation: 0,
-        }));
+    let audio_device_load_state = Rc::new(AudioDeviceLoadState::default());
     // Cached so the model picker/download button don't each re-query Ollama.
     let summary_status_state: Rc<RefCell<Option<souffle_lib::summary::SummaryProvidersStatus>>> =
         Rc::new(RefCell::new(None));
@@ -5222,20 +5322,17 @@ fn wire_callbacks(
     let settings_state_for_open = settings_state.clone();
     let shortcuts_state_for_open = shortcuts_state.clone();
     let audio_devices_state_for_open = audio_devices_state.clone();
-    let audio_device_projection_for_open = audio_device_projection_state.clone();
+    let audio_device_load_for_open = audio_device_load_state.clone();
     let summary_refresh_state_for_open = summary_refresh_state.clone();
     let summary_template_editing_for_open = summary_template_editing.clone();
     let model_options_state_for_open = model_options_state.clone();
     let snippets_list_state_for_open = snippets_list_state.clone();
     let snippet_editing_for_open = snippet_editing.clone();
-    let settings_log_timer_for_open = settings_log_timer.clone();
-    let settings_log_state_for_open = settings_log_state.clone();
     let settings_drafts_for_open = settings_drafts.clone();
     let settings_io_for_open = settings_io.clone();
     let settings_values_for_open = settings_values.clone();
     let permissions_for_open = permissions.clone();
     let lists_models_for_open = lists_models.clone();
-    let app_branches_for_open = app_branches.clone();
     window.on_settings_requested(move || {
         settings_instrumentation::handler(settings_instrumentation::SettingsScenario::Open);
         let Some(window) = weak.upgrade() else {
@@ -5244,9 +5341,9 @@ fn wire_callbacks(
         reset_stale_save_error(&window);
         summary_refresh_state_for_open.begin_session();
         let token = settings_io_for_open.begin_open();
-        app_branches_for_open.cancel_test();
         if let Some(settings) = settings_state_for_open.known_snapshot() {
             summary_refresh_state_for_open.project_url_if_pristine(&window, &settings.ollama_url);
+            ia_ui::project_explicit_engine(&window, settings.summary_provider);
             settings_ui::populate(&window, &settings);
             data_ui::populate(&window, &settings);
             settings_values_for_open.observe_loaded(&settings);
@@ -5260,15 +5357,6 @@ fn wire_callbacks(
         window.set_settings_open(true);
         window.set_settings_model_delete_error("".into());
         permissions_for_open.sync_activity();
-        // Only starts the live-log timers if the sheet opened straight onto
-        // the Système tab (AC5) - the usual Transcription/Meetings entry
-        // points leave them off until the user actually visits that tab.
-        sync_settings_log_timers(
-            &window,
-            &settings_log_timer_for_open,
-            &settings_io_for_open,
-            &settings_log_state_for_open,
-        );
         drop(window);
 
         let core_weak = weak.clone();
@@ -5276,7 +5364,7 @@ fn wire_callbacks(
         let core_io = settings_io_for_open.clone();
         let core_state = settings_state_for_open.clone();
         let core_devices = audio_devices_state_for_open.clone();
-        let core_device_projection = audio_device_projection_for_open.clone();
+        let core_device_load = audio_device_load_for_open.clone();
         let core_summary_refresh = summary_refresh_state_for_open.clone();
         let core_editing = summary_template_editing_for_open.clone();
         let core_models = model_options_state_for_open.clone();
@@ -5297,13 +5385,12 @@ fn wire_callbacks(
             settings_ui::populate(&window, &settings);
             data_ui::populate(&window, &settings);
             core_values.observe_loaded(&settings);
-            core_device_projection.borrow_mut().observe_canonical();
             load_calendars_if_enabled(&window, &core_state, finish_core_io.clone());
             load_audio_devices(
                 &window,
                 &core_state,
                 &core_devices,
-                &core_device_projection,
+                &core_device_load,
                 finish_core_io.clone(),
             );
             refresh_summary_providers(
@@ -5430,21 +5517,15 @@ fn wire_callbacks(
     });
 
     let weak = window.as_weak();
-    let settings_log_timer_for_close = settings_log_timer.clone();
     let settings_drafts_for_close = settings_drafts.clone();
-    let pending_modifier_for_close = pending_modifier.clone();
     let upcoming_for_close = upcoming_cache.clone();
     let handle_for_close = tauri_handle.clone();
     let settings_io_for_close = settings_io.clone();
     let permissions_for_close = permissions.clone();
-    let app_branches_for_close = app_branches.clone();
     window.on_settings_closed(move || {
-        app_branches_for_close.cancel_test();
         permissions_for_close.sync_activity();
         let close_token = settings_io_for_close.close();
         let weak = weak.clone();
-        let settings_log_timer = settings_log_timer_for_close.clone();
-        let pending_modifier = pending_modifier_for_close.clone();
         let upcoming = upcoming_for_close.clone();
         let handle = handle_for_close.clone();
         let io = settings_io_for_close.clone();
@@ -5463,8 +5544,6 @@ fn wire_callbacks(
                 }
                 settings_drafts::DraftFlushResult::NothingPending
                 | settings_drafts::DraftFlushResult::Committed => {
-                    *settings_log_timer.borrow_mut() = None;
-                    *pending_modifier.borrow_mut() = None;
                     if let Some(window) = weak.upgrade() {
                         window.set_settings_recording_field(ShortcutField::None);
                         window.set_settings_shortcut_error("".into());
@@ -5478,23 +5557,12 @@ fn wire_callbacks(
 
     window.on_settings_instrument_input(settings_instrumentation::input);
     let weak = window.as_weak();
-    let settings_log_timer_for_tab = settings_log_timer.clone();
-    let settings_log_state_for_tab = settings_log_state.clone();
-    let settings_io_for_tab = settings_io.clone();
     window.on_settings_tab_changed(move || {
         settings_instrumentation::handler(settings_instrumentation::SettingsScenario::Tab);
         settings_instrumentation::snapshot_without_persistence(
             settings_instrumentation::SettingsScenario::Tab,
         );
         if let Some(window) = weak.upgrade() {
-            // AC5 (SOU-224): the live-log poll follows the Système tab, it
-            // does not run for the whole life of the sheet.
-            sync_settings_log_timers(
-                &window,
-                &settings_log_timer_for_tab,
-                &settings_io_for_tab,
-                &settings_log_state_for_tab,
-            );
             window.window().request_redraw();
         }
     });
@@ -5580,30 +5648,15 @@ fn wire_callbacks(
     });
 
     let weak = window.as_weak();
-    let settings_io_for_debug = settings_io.clone();
-    window.on_settings_debug_transcription_changed(move |enabled| {
+    let settings_io_for_logging = settings_io.clone();
+    window.on_settings_detailed_logging_changed(move |enabled| {
         save_settings_field(
-            &settings_io_for_debug,
+            &settings_io_for_logging,
             souffle_lib::commands::SettingsSaveLane::General,
-            move |settings| settings.debug_transcription = enabled,
+            move |settings| settings.detailed_logging = enabled,
         );
         if let Some(window) = weak.upgrade() {
-            window.set_settings_debug_transcription(enabled);
-        }
-    });
-
-    let weak = window.as_weak();
-    let settings_io_for_log_level = settings_io.clone();
-    window.on_settings_log_level_changed(move |value| {
-        settings_instrumentation::handler(settings_instrumentation::SettingsScenario::Menu);
-        let level = settings_ui::log_level_from_slint(value);
-        save_settings_field(
-            &settings_io_for_log_level,
-            souffle_lib::commands::SettingsSaveLane::General,
-            move |settings| settings.log_level = level,
-        );
-        if let Some(window) = weak.upgrade() {
-            window.set_settings_log_level(settings_ui::log_level_to_slint(level));
+            window.set_settings_detailed_logging(enabled);
         }
     });
 
@@ -5630,19 +5683,6 @@ fn wire_callbacks(
         );
         if let Some(window) = weak.upgrade() {
             window.set_settings_pill_hidden(hidden);
-        }
-    });
-
-    let weak = window.as_weak();
-    let settings_io_for_pill_hidden_in_captures = settings_io.clone();
-    window.on_settings_pill_hidden_in_captures_changed(move |hidden| {
-        save_settings_field(
-            &settings_io_for_pill_hidden_in_captures,
-            souffle_lib::commands::SettingsSaveLane::General,
-            move |settings| settings.pill_hidden_in_captures = hidden,
-        );
-        if let Some(window) = weak.upgrade() {
-            window.set_settings_pill_hidden_in_captures(hidden);
         }
     });
 
@@ -5755,19 +5795,6 @@ fn wire_callbacks(
     });
 
     let weak = window.as_weak();
-    let settings_io_for_calendar_autostart = settings_io.clone();
-    window.on_settings_calendar_autostart_enabled_changed(move |enabled| {
-        save_settings_field(
-            &settings_io_for_calendar_autostart,
-            souffle_lib::commands::SettingsSaveLane::General,
-            move |settings| settings.calendar_autostart_enabled = enabled,
-        );
-        if let Some(window) = weak.upgrade() {
-            window.set_settings_calendar_autostart_enabled(enabled);
-        }
-    });
-
-    let weak = window.as_weak();
     let settings_io_for_calendar_toggle = settings_io.clone();
     let settings_state_for_calendar_toggle = settings_state.clone();
     window.on_settings_calendar_toggled(move |id| {
@@ -5829,145 +5856,20 @@ fn wire_callbacks(
     });
 
     let weak = window.as_weak();
-    let handle = tauri_handle.clone();
-    let settings_state_for_device = settings_state.clone();
-    let settings_io_for_device = settings_io.clone();
-    let audio_devices_state_for_device = audio_devices_state.clone();
-    let audio_device_projection_for_device = audio_device_projection_state.clone();
-    let device_selection_revision = Arc::new(std::sync::atomic::AtomicU64::new(0));
-    let device_effect_lock = Arc::new(Mutex::new(()));
-    window.on_settings_device_changed(move |label| {
-        let uid = audio_ui::resolve_device_uid(&audio_devices_state_for_device.borrow(), &label)
-            .unwrap_or_default();
-        let revision = device_selection_revision.fetch_add(1, Ordering::AcqRel) + 1;
-        audio_device_projection_for_device
-            .borrow_mut()
-            .begin_pending(uid.clone());
-        let uid_for_save = uid.clone();
-        let weak = weak.clone();
-        let settings_state = settings_state_for_device.clone();
-        let devices = audio_devices_state_for_device.clone();
-        let publication_io = settings_io_for_device.clone();
-        let selection_handle = handle.clone();
-        let projection_state = audio_device_projection_for_device.clone();
-        let latest_revision = Arc::clone(&device_selection_revision);
-        let effect_lock = Arc::clone(&device_effect_lock);
-        save_settings_field_then(
-            &settings_io_for_device,
-            souffle_lib::commands::SettingsSaveLane::General,
-            move |settings| {
-                settings.audio_device = if uid_for_save.is_empty() {
-                    None
-                } else {
-                    Some(uid_for_save)
-                };
-            },
-            move |_order, outcome| {
-                if revision != latest_revision.load(Ordering::Acquire) {
-                    return;
-                }
-                let fallback = settings_state.borrow().clone();
-                let settlement = settle_audio_device_save(outcome, &fallback, &uid);
-                // An unavailable reread deliberately leaves the actor cache
-                // marked unknown while preserving its last observed value.
-                // Never reload the picker from that stale snapshot after the
-                // native effect; the user's submitted label remains visible
-                // until a later serialized refresh observes persistence.
-                let reload_after_effect = settlement.has_observed_canonical();
-                apply_audio_device_projection_settlement(
-                    &settlement,
-                    &mut projection_state.borrow_mut(),
-                );
-                let (target_uid, canonical) = match settlement {
-                    AudioDeviceSaveSettlement::Committed { uid, canonical } => {
-                        (Some(uid), canonical)
-                    }
-                    AudioDeviceSaveSettlement::Rejected { canonical } => {
-                        let uid = canonical
-                            .as_ref()
-                            .map(|settings| settings.audio_device.clone().unwrap_or_default());
-                        (uid, canonical)
-                    }
-                };
-                if let Some(window) = weak.upgrade()
-                    && window.get_settings_open()
-                    && let Some(settings) = canonical.as_deref()
-                {
-                    audio_ui::populate_device_pickers(
-                        &window,
-                        &devices.borrow(),
-                        settings.audio_device.as_deref().unwrap_or_default(),
-                        settings.clamshell_audio_device.as_deref(),
-                    );
-                }
-                let Some(target_uid) = target_uid else {
-                    return;
-                };
-                let worker_revision = Arc::clone(&latest_revision);
-                let worker = souffle_lib::async_runtime::spawn_blocking(move || {
-                    let _guard = effect_lock
-                        .lock()
-                        .unwrap_or_else(|error| error.into_inner());
-                    if revision != worker_revision.load(Ordering::Acquire) {
-                        return Ok(());
-                    }
-                    souffle_lib::commands::select_audio_device(selection_handle, target_uid)
-                });
-                slint::spawn_local(async move {
-                    match worker.await {
-                        Ok(Ok(())) => {}
-                        Ok(Err(error)) => eprintln!("Failed to select audio device: {error}"),
-                        Err(error) => {
-                            eprintln!("Failed to join audio device selection worker: {error}")
-                        }
-                    }
-                    if reload_after_effect
-                        && revision == latest_revision.load(Ordering::Acquire)
-                        && let Some(window) = weak.upgrade()
-                        && window.get_settings_open()
-                    {
-                        load_audio_devices(
-                            &window,
-                            &settings_state,
-                            &devices,
-                            &projection_state,
-                            publication_io,
-                        );
-                    }
-                })
-                .expect("slint event loop not running");
-            },
-        );
-    });
-
-    let weak = window.as_weak();
-    let settings_state_for_refresh = settings_state.clone();
-    let audio_devices_state_for_refresh = audio_devices_state.clone();
-    let audio_device_projection_for_refresh = audio_device_projection_state.clone();
-    let settings_io_for_refresh = settings_io.clone();
-    window.on_settings_refresh_devices_requested(move || {
-        if let Some(window) = weak.upgrade() {
-            load_audio_devices(
-                &window,
-                &settings_state_for_refresh,
-                &audio_devices_state_for_refresh,
-                &audio_device_projection_for_refresh,
-                settings_io_for_refresh.clone(),
+    let settings_state_for_devices_changed = settings_state.clone();
+    let audio_devices_state_for_devices_changed = audio_devices_state.clone();
+    let audio_device_load_for_devices_changed = audio_device_load_state.clone();
+    let settings_io_for_devices_changed = settings_io.clone();
+    INPUT_DEVICES_CHANGED.with(|slot| {
+        *slot.borrow_mut() = Some(Box::new(move || {
+            reload_input_devices(
+                weak.clone(),
+                settings_state_for_devices_changed.clone(),
+                audio_devices_state_for_devices_changed.clone(),
+                audio_device_load_for_devices_changed.clone(),
+                settings_io_for_devices_changed.clone(),
             );
-        }
-    });
-
-    let weak = window.as_weak();
-    let settings_io_for_bt = settings_io.clone();
-    window.on_settings_allow_bluetooth_mic_changed(move |allowed| {
-        save_settings_field(
-            &settings_io_for_bt,
-            souffle_lib::commands::SettingsSaveLane::General,
-            move |settings| settings.allow_bluetooth_mic = allowed,
-        );
-        if let Some(window) = weak.upgrade() {
-            window.set_settings_allow_bluetooth_mic(allowed);
-        }
+        }));
     });
 
     let weak = window.as_weak();
@@ -5997,19 +5899,6 @@ fn wire_callbacks(
     });
 
     let weak = window.as_weak();
-    let settings_io_for_vad = settings_io.clone();
-    window.on_settings_vad_enabled_changed(move |enabled| {
-        save_settings_field(
-            &settings_io_for_vad,
-            souffle_lib::commands::SettingsSaveLane::General,
-            move |settings| settings.vad_enabled = enabled,
-        );
-        if let Some(window) = weak.upgrade() {
-            window.set_settings_vad_enabled(enabled);
-        }
-    });
-
-    let weak = window.as_weak();
     let settings_io_for_filler = settings_io.clone();
     window.on_settings_filler_removal_changed(move |enabled| {
         save_settings_field(
@@ -6019,19 +5908,6 @@ fn wire_callbacks(
         );
         if let Some(window) = weak.upgrade() {
             window.set_settings_filler_removal(enabled);
-        }
-    });
-
-    let weak = window.as_weak();
-    let settings_io_for_stutter = settings_io.clone();
-    window.on_settings_stutter_collapse_changed(move |enabled| {
-        save_settings_field(
-            &settings_io_for_stutter,
-            souffle_lib::commands::SettingsSaveLane::General,
-            move |settings| settings.stutter_collapse = enabled,
-        );
-        if let Some(window) = weak.upgrade() {
-            window.set_settings_stutter_collapse(enabled);
         }
     });
 
@@ -6051,7 +5927,7 @@ fn wire_callbacks(
     let weak = window.as_weak();
     let settings_state_for_move = settings_state.clone();
     let audio_devices_state_for_move = audio_devices_state.clone();
-    let audio_device_projection_for_move = audio_device_projection_state.clone();
+    let audio_device_load_for_move = audio_device_load_state.clone();
     let settings_io_for_move = settings_io.clone();
     window.on_settings_move_device_requested(move |uid, direction| {
         let devices = audio_devices_state_for_move.borrow().clone();
@@ -6059,7 +5935,7 @@ fn wire_callbacks(
         let weak = weak.clone();
         let state = settings_state_for_move.clone();
         let device_state = audio_devices_state_for_move.clone();
-        let projection_state = audio_device_projection_for_move.clone();
+        let load_state = audio_device_load_for_move.clone();
         let publication_io = settings_io_for_move.clone();
         save_settings_field_then(
             &settings_io_for_move,
@@ -6077,52 +5953,7 @@ fn wire_callbacks(
                     return;
                 }
                 if let Some(window) = weak.upgrade() {
-                    load_audio_devices(
-                        &window,
-                        &state,
-                        &device_state,
-                        &projection_state,
-                        publication_io,
-                    );
-                }
-            },
-        );
-    });
-
-    let weak = window.as_weak();
-    let settings_state_for_hide = settings_state.clone();
-    let audio_devices_state_for_hide = audio_devices_state.clone();
-    let audio_device_projection_for_hide = audio_device_projection_state.clone();
-    let settings_io_for_hide = settings_io.clone();
-    window.on_settings_toggle_hidden_requested(move |uid, hidden| {
-        let uid = uid.to_string();
-        let weak = weak.clone();
-        let state = settings_state_for_hide.clone();
-        let devices = audio_devices_state_for_hide.clone();
-        let projection_state = audio_device_projection_for_hide.clone();
-        let publication_io = settings_io_for_hide.clone();
-        save_settings_field_then(
-            &settings_io_for_hide,
-            souffle_lib::commands::SettingsSaveLane::General,
-            move |settings| {
-                let hidden_set = &mut settings.input_priority.hidden;
-                hidden_set.retain(|existing| existing != &uid);
-                if hidden {
-                    hidden_set.push(uid);
-                }
-            },
-            move |order, _outcome| {
-                if !order.publishes_to_open_window() {
-                    return;
-                }
-                if let Some(window) = weak.upgrade() {
-                    load_audio_devices(
-                        &window,
-                        &state,
-                        &devices,
-                        &projection_state,
-                        publication_io,
-                    );
+                    load_audio_devices(&window, &state, &device_state, &load_state, publication_io);
                 }
             },
         );
@@ -6131,14 +5962,14 @@ fn wire_callbacks(
     let weak = window.as_weak();
     let settings_state_for_remove = settings_state.clone();
     let audio_devices_state_for_remove = audio_devices_state.clone();
-    let audio_device_projection_for_remove = audio_device_projection_state.clone();
+    let audio_device_load_for_remove = audio_device_load_state.clone();
     let settings_io_for_remove = settings_io.clone();
     window.on_settings_remove_device_requested(move |uid| {
         let uid = uid.to_string();
         let weak = weak.clone();
         let state = settings_state_for_remove.clone();
         let devices = audio_devices_state_for_remove.clone();
-        let projection_state = audio_device_projection_for_remove.clone();
+        let load_state = audio_device_load_for_remove.clone();
         let publication_io = settings_io_for_remove.clone();
         save_settings_field_then(
             &settings_io_for_remove,
@@ -6146,9 +5977,6 @@ fn wire_callbacks(
             move |settings| {
                 settings.input_priority =
                     microphone_list::remove_known_device(&settings.input_priority, &uid);
-                if settings.audio_device.as_deref() == Some(uid.as_str()) {
-                    settings.audio_device = None;
-                }
                 if settings.clamshell_audio_device.as_deref() == Some(uid.as_str()) {
                     settings.clamshell_audio_device = None;
                 }
@@ -6158,92 +5986,14 @@ fn wire_callbacks(
                     return;
                 }
                 if let Some(window) = weak.upgrade() {
-                    load_audio_devices(
-                        &window,
-                        &state,
-                        &devices,
-                        &projection_state,
-                        publication_io,
-                    );
+                    load_audio_devices(&window, &state, &devices, &load_state, publication_io);
                 }
             },
         );
     });
 
     let weak = window.as_weak();
-    let settings_state_for_reset_devices = settings_state.clone();
-    let audio_devices_state_for_reset_devices = audio_devices_state.clone();
-    let audio_device_projection_for_reset_devices = audio_device_projection_state.clone();
-    let settings_io_for_reset_devices = settings_io.clone();
-    window.on_settings_reset_devices_requested(move || {
-        let weak = weak.clone();
-        let state = settings_state_for_reset_devices.clone();
-        let devices = audio_devices_state_for_reset_devices.clone();
-        let projection_state = audio_device_projection_for_reset_devices.clone();
-        let io = settings_io_for_reset_devices.clone();
-        let Some(token) = io.current_load_token() else {
-            return;
-        };
-        let worker =
-            souffle_lib::async_runtime::spawn_blocking(souffle_lib::commands::list_audio_devices);
-        slint::spawn_local(async move {
-            let connected = match worker.await {
-                Ok(Ok(connected)) => connected,
-                Ok(Err(error)) => {
-                    eprintln!("Failed to list connected devices for reset: {error}");
-                    return;
-                }
-                Err(error) => {
-                    eprintln!("Failed to join connected device reset worker: {error}");
-                    return;
-                }
-            };
-            if !io.accepts_load(token) {
-                return;
-            }
-            let connected_uids: Vec<String> =
-                connected.iter().map(|device| device.uid.clone()).collect();
-            let publication_io = io.clone();
-            save_settings_field_then(
-                &io,
-                souffle_lib::commands::SettingsSaveLane::General,
-                move |settings| {
-                    settings
-                        .input_priority
-                        .priorities
-                        .retain(|uid| connected_uids.contains(uid));
-                    settings
-                        .input_priority
-                        .hidden
-                        .retain(|uid| connected_uids.contains(uid));
-                    settings
-                        .input_priority
-                        .known
-                        .retain(|entry| connected_uids.contains(&entry.uid));
-                },
-                move |order, _outcome| {
-                    if !order.publishes_to_open_window() {
-                        return;
-                    }
-                    if let Some(window) = weak.upgrade() {
-                        load_audio_devices(
-                            &window,
-                            &state,
-                            &devices,
-                            &projection_state,
-                            publication_io,
-                        );
-                    }
-                },
-            );
-        })
-        .expect("slint event loop not running");
-    });
-
-    let weak = window.as_weak();
-    let settings_state_for_reset_rate = settings_state.clone();
-    let audio_devices_state_for_reset_rate = audio_devices_state.clone();
-    let audio_device_projection_for_reset_rate = audio_device_projection_state;
+    let audio_device_load_for_reset_rate = audio_device_load_state;
     let handle_for_reset_rate = tauri_handle.clone();
     window.on_settings_reset_sample_rate_requested(move || {
         let Some(window) = weak.upgrade() else {
@@ -6252,43 +6002,27 @@ fn wire_callbacks(
         if !settings_capture_action_allowed(&handle_for_reset_rate) {
             return;
         }
-        let Some((generation, selected, _, _)) = audio_device_load_configuration(
-            &settings_state_for_reset_rate,
-            &audio_device_projection_for_reset_rate,
-        ) else {
-            return;
-        };
-        let devices = audio_devices_state_for_reset_rate.borrow().clone();
-        let Some(uid) =
-            audio_ui::resolve_sample_rate_device_uid(&selected, &devices).map(String::from)
-        else {
+        // The write goes to the microphone whose rate the alert shows.
+        let Some(uid) = audio_device_load_for_reset_rate.rate_device() else {
             return;
         };
         window.set_settings_resetting_sample_rate(true);
         let weak = weak.clone();
-        let projection_state = audio_device_projection_for_reset_rate.clone();
+        let load_state = audio_device_load_for_reset_rate.clone();
         let state = handle_for_reset_rate.clone();
         slint::spawn_local(async move {
-            let result = souffle_lib::commands::reset_input_sample_rate(state, uid).await;
-            if projection_state.borrow().generation() != generation {
-                if let Some(window) = weak.upgrade() {
-                    window.set_settings_resetting_sample_rate(false);
-                }
+            let result = souffle_lib::commands::reset_input_sample_rate(state, uid.clone()).await;
+            let Some(window) = weak.upgrade() else {
                 return;
-            }
-            if let Some(window) = weak.upgrade() {
-                window.set_settings_resetting_sample_rate(false);
-                match result {
-                    Ok(hz) => {
-                        window.set_settings_sample_rate_label(
-                            audio_ui::format_sample_rate_hz(hz).into(),
-                        );
-                        window.set_settings_sample_rate_high(
-                            audio_ui::sample_rate_blocks_conferencing(hz),
-                        );
+            };
+            window.set_settings_resetting_sample_rate(false);
+            match result {
+                Ok(hz) => {
+                    if load_state.accepts_rate_reset(&uid) {
+                        project_sample_rate(&window, Some(hz));
                     }
-                    Err(e) => eprintln!("Failed to reset sample rate: {e}"),
                 }
+                Err(e) => eprintln!("Failed to reset sample rate: {e}"),
             }
         })
         .expect("slint event loop not running");
@@ -6330,9 +6064,7 @@ fn wire_callbacks(
 
             match souffle_lib::commands::export_archive(state, directory.clone()) {
                 Ok(()) => {
-                    window.set_settings_data_export_status(
-                        format!("Export en cours vers {directory}…").into(),
-                    );
+                    window.set_settings_data_export_status(directory.clone().into());
                     monitor_archive_export(weak, directory);
                 }
                 Err(error) => {
@@ -6368,34 +6100,6 @@ fn wire_callbacks(
     });
 
     let weak = window.as_weak();
-    window.on_settings_mcp_test_requested(move || {
-        let Some(window) = weak.upgrade() else {
-            return;
-        };
-        window.set_settings_testing_mcp(true);
-        window.set_settings_mcp_test_status("".into());
-        let weak = weak.clone();
-        let worker =
-            souffle_lib::async_runtime::spawn_blocking(souffle_lib::commands::test_mcp_connection);
-        slint::spawn_local(async move {
-            let result = worker
-                .await
-                .map_err(|error| format!("Test MCP interrompu : {error}"))
-                .and_then(|result| result);
-            let Some(window) = weak.upgrade() else {
-                return;
-            };
-            match result {
-                Ok(tools) => window
-                    .set_settings_mcp_test_status(format!("Connexion réussie ({tools}).").into()),
-                Err(error) => window.set_settings_mcp_test_status(error.into()),
-            }
-            window.set_settings_testing_mcp(false);
-        })
-        .expect("slint event loop not running");
-    });
-
-    let weak = window.as_weak();
     let settings_io_for_auto_update = settings_io.clone();
     window.on_settings_auto_update_check_changed(move |enabled| {
         save_settings_field(
@@ -6418,6 +6122,9 @@ fn wire_callbacks(
     window.on_settings_summary_provider_changed(move |value| {
         let submitted_generation = summary_refresh_state_for_provider.invalidate();
         let provider = ia_ui::summary_provider_from_slint(value);
+        if let Some(window) = weak.upgrade() {
+            ia_ui::project_explicit_engine(&window, provider);
+        }
         let weak = weak.clone();
         let handle = handle.clone();
         let state = settings_state_for_provider.clone();
@@ -6449,8 +6156,8 @@ fn wire_callbacks(
     let settings_drafts_for_ollama_url = settings_drafts.clone();
     window.on_settings_ollama_url_changed(move |value| {
         let submitted_generation = summary_refresh_state_for_ollama_url.mark_url_edited();
-        // Keep the draft on the window when the experimental toggle moves the
-        // shared provider editor between summary and dictation settings.
+        // Keep the draft on the window while the engine card is unmounted
+        // and mounted again by the summaries and polish switches.
         if let Some(window) = weak.upgrade() {
             window.set_settings_ollama_url(value.clone());
         }
@@ -6849,18 +6556,22 @@ fn wire_callbacks(
         );
     });
 
-    // Delete-model "danger zone" (SOU-195-slice, Système tab). Synchronous
-    // and main-thread-only like `rename_meeting` - a filesystem removal, no
-    // save panel involved, so no `run_on_main_thread` needed here.
+    // Delete the selected model's files. The permission check stays on this
+    // thread so a refusal is immediate; the command itself unloads a loaded
+    // model through the engine actor, so it runs on a worker.
     // `commands::model::delete_model` is the sole guard against deleting a
-    // loaded or mid-transition model; a refusal surfaces its error text
-    // verbatim rather than re-deciding the state machine in the UI.
+    // recording or mid-transition model; a refusal is projected as received
+    // rather than re-deciding the state machine in the UI.
     let weak_delete_model = window.as_weak();
     let handle_delete_model = tauri_handle.clone();
+    let deleting_model = Rc::new(Cell::new(false));
     window.on_settings_delete_model_requested(move || {
         let Some(window) = weak_delete_model.upgrade() else {
             return;
         };
+        if deleting_model.get() {
+            return;
+        }
         let handle = handle_delete_model.clone();
         let catalog = match souffle_lib::commands::get_transcription_catalog(handle.clone()) {
             Ok(catalog) => catalog,
@@ -6874,13 +6585,31 @@ fn wire_callbacks(
             settings_ui::project_model_deletion_error(&window, &error);
             return;
         }
-        match souffle_lib::commands::delete_model(handle.clone(), selection) {
-            Ok(()) => {
-                window.set_settings_model_delete_error("".into());
-                refresh_model_runtime(weak_delete_model.clone(), handle);
+        deleting_model.set(true);
+        window.set_settings_model_deleting(true);
+        window.set_settings_model_delete_error("".into());
+        let worker_handle = handle.clone();
+        let worker = souffle_lib::async_runtime::spawn_blocking(move || {
+            souffle_lib::commands::delete_model(worker_handle, selection)
+        });
+        let weak = weak_delete_model.clone();
+        let deleting = deleting_model.clone();
+        slint::spawn_local(async move {
+            let result = worker
+                .await
+                .map_err(|error| format!("Join model deletion task: {error}").into())
+                .and_then(|result| result);
+            deleting.set(false);
+            let Some(window) = weak.upgrade() else {
+                return;
+            };
+            window.set_settings_model_deleting(false);
+            if let Err(error) = result {
+                settings_ui::project_model_deletion_error(&window, &error);
             }
-            Err(e) => settings_ui::project_model_deletion_error(&window, &e),
-        }
+            refresh_model_runtime(weak, handle);
+        })
+        .expect("slint event loop not running");
     });
 
     let weak = window.as_weak();
@@ -7241,25 +6970,16 @@ fn wire_callbacks(
         );
     });
 
-    let weak = window.as_weak();
-    let pending_modifier_for_cancel = pending_modifier.clone();
-    window.on_settings_shortcut_cancelled(move || {
-        *pending_modifier_for_cancel.borrow_mut() = None;
-        if let Some(window) = weak.upgrade() {
-            window.set_settings_recording_field(ShortcutField::None);
-            window.set_settings_shortcut_error("".into());
-            window.set_settings_shortcut_notice(ShortcutNotice::None);
-        }
-    });
+    wire_settings_capture_cancel(window, pending_modifier);
 
     let weak = window.as_weak();
-    let permissions_for_review = permissions.clone();
+    let permissions_for_dialog = permissions.clone();
+    window.on_permissions_dialog_changed(move || permissions_for_dialog.sync_activity());
     window.on_settings_permissions_review_requested(move || {
         let Some(window) = weak.upgrade() else {
             return;
         };
         window.set_settings_permissions_dialog_open(true);
-        permissions_for_review.refresh();
     });
 
     let weak = window.as_weak();
@@ -7387,8 +7107,7 @@ fn finish_startup_presentation(window: &MainWindow, gate: &StartupPresentationGa
     match gate.finish() {
         Some(AppView::Home) => {
             if window.get_settings_open() {
-                window.set_settings_open(false);
-                window.invoke_settings_closed();
+                window.invoke_close_settings();
             }
         }
         Some(AppView::Settings) if !window.get_settings_open() => {
@@ -7453,8 +7172,7 @@ fn dispatch_native_action(
                 return;
             }
             if window.get_settings_open() {
-                window.set_settings_open(false);
-                window.invoke_settings_closed();
+                window.invoke_close_settings();
             }
         }
         NativeAction::Navigate(AppView::Settings) => {
@@ -7481,6 +7199,11 @@ fn dispatch_native_action(
             window.invoke_settings_tab_changed();
             let _ = show_main_window(window);
         }
+        NativeAction::InputDevicesChanged => INPUT_DEVICES_CHANGED.with(|slot| {
+            if let Some(reload) = slot.borrow().as_ref() {
+                reload();
+            }
+        }),
         NativeAction::MicStallChanged => MIC_STALL_BANNER.with(|slot| {
             if let Some(banner) = slot.borrow().as_ref() {
                 banner.borrow_mut().project(
@@ -7607,7 +7330,7 @@ fn main() {
         selector.select().expect("failed to select winit backend");
     }
 
-    let window = MainWindow::new().expect("failed to create Slint window");
+    let window = crate::settings_kit::new_window().expect("failed to create Slint window");
     compression_ui::populate_settings(&window, &initial_settings);
     typography::initialize(&window).expect("Inter renderer font resolution failed");
     action_guards::install(&window, &handle);
@@ -7639,20 +7362,7 @@ fn main() {
     let live_state: LiveTranscriptState = Arc::new(Mutex::new(LiveTranscript::new()));
 
     let window_activity = WindowActivity::new();
-    let weak_close = window.as_weak();
-    let io_close = settings_io.clone();
-    window.window().on_close_requested(move || {
-        if let Some(w) = weak_close.upgrade() {
-            capture_and_submit_window_geometry(&w, &io_close);
-        }
-        // SOU-284: release the open meeting's decoded audio and output.
-        if let Some(w) = weak_close.upgrade() {
-            release_meeting_audio_on_hide(&w);
-        }
-        // SOU-282: hidden, so the waveform tick and the permission poll stop.
-        set_main_window_visible(false);
-        slint::CloseRequestResponse::HideWindow
-    });
+    wire_main_window_close(&window, settings_io.clone());
     let permissions =
         permissions_ui::PermissionController::new(&window, window_activity.visible_cell());
     wire_window_activity(&window, &window_activity, &permissions);
@@ -7681,6 +7391,7 @@ fn main() {
         settings_drafts.clone(),
     );
     let mic_stall_banner = wire_mic_stall_banner(&window, handle.clone(), settings_drafts.clone());
+    wire_accessibility_relaunch(&window, handle.clone(), settings_drafts.clone());
     MIC_STALL_BANNER.with(|slot| *slot.borrow_mut() = Some(mic_stall_banner));
     wire_callbacks(
         &window,
@@ -7823,13 +7534,17 @@ impl WindowActivity {
 
 /// Wires the single winit window-event handler (Slint keeps only one):
 /// `Occluded` updates the visibility, `Focused(true)` refreshes the
-/// permission rows as soon as the user comes back from System Settings.
+/// permission rows as soon as the user comes back from System Settings, and
+/// Command presses are re-texted for Slint's shortcuts.
 fn wire_window_activity(
     window: &MainWindow,
     activity: &Rc<WindowActivity>,
     permissions: &Rc<permissions_ui::PermissionController>,
 ) {
-    use slint::winit_030::{EventResult, WinitWindowAccessor, winit::event::WindowEvent};
+    use slint::winit_030::{
+        EventResult, WinitWindowAccessor,
+        winit::{event::WindowEvent, keyboard::ModifiersState},
+    };
 
     let weak = window.as_weak();
     activity.subscribe(move |visible| {
@@ -7856,11 +7571,26 @@ fn wire_window_activity(
     let weak_activity = Rc::downgrade(activity);
     let weak_permissions = Rc::downgrade(permissions);
     let weak_window = window.as_weak();
+    let modifiers = std::cell::Cell::new(ModifiersState::empty());
     window.window().on_winit_window_event(move |_, event| {
+        if let WindowEvent::ModifiersChanged(changed) = event {
+            modifiers.set(changed.state());
+        }
         // #360: the shortcut recorder reads the physical key of this event,
         // which Slint's `KeyEvent` does not carry.
         if let WindowEvent::KeyboardInput { event, .. } = event {
             shortcut_capture::observe_key_event(event);
+            if let Some(text) = command_shortcut::replacement(event, modifiers.get()) {
+                let text = slint::SharedString::from(text);
+                if let Some(window) = weak_window.upgrade() {
+                    window.window().dispatch_event(if event.repeat {
+                        slint::platform::WindowEvent::KeyPressRepeated { text }
+                    } else {
+                        slint::platform::WindowEvent::KeyPressed { text }
+                    });
+                }
+                return EventResult::PreventDefault;
+            }
         }
         if let WindowEvent::Occluded(occluded) = event
             && let Some(activity) = weak_activity.upgrade()
@@ -7928,6 +7658,36 @@ fn wire_unusable_key_monitor(window: &MainWindow) {
     std::mem::forget(monitor);
 }
 
+fn wire_settings_capture_cancel(
+    window: &MainWindow,
+    pending_modifier: Rc<RefCell<Option<String>>>,
+) {
+    let weak = window.as_weak();
+    window.on_settings_shortcut_cancelled(move || {
+        *pending_modifier.borrow_mut() = None;
+        if let Some(window) = weak.upgrade() {
+            window.set_settings_recording_field(ShortcutField::None);
+            window.set_settings_shortcut_error("".into());
+            window.set_settings_shortcut_notice(ShortcutNotice::None);
+        }
+    });
+}
+
+fn wire_main_window_close(window: &MainWindow, io_close: Rc<settings_io::SettingsIoCoordinator>) {
+    let weak_close = window.as_weak();
+    window.window().on_close_requested(move || {
+        if let Some(w) = weak_close.upgrade() {
+            capture_and_submit_window_geometry(&w, &io_close);
+            // SOU-284: release the open meeting's decoded audio and output.
+            release_meeting_audio_on_hide(&w);
+            w.invoke_cancel_settings_capture();
+        }
+        // SOU-282: hidden, so the waveform tick and the permission poll stop.
+        set_main_window_visible(false);
+        slint::CloseRequestResponse::HideWindow
+    });
+}
+
 /// Shows the main window and marks it visible: winit does not reliably send
 /// `Occluded(false)` when a hidden window comes back. Every `window.show()`
 /// goes through here.
@@ -7960,6 +7720,9 @@ thread_local! {
     // loop runs, so no action is dispatched before it exists.
     static MIC_STALL_BANNER: RefCell<Option<Rc<RefCell<mic_stall_ui::MicStallBanner>>>> =
         const { RefCell::new(None) };
+    // Run on each `NativeAction::InputDevicesChanged`. Set once by the
+    // Settings wiring.
+    static INPUT_DEVICES_CHANGED: RefCell<Option<Box<dyn Fn()>>> = const { RefCell::new(None) };
 }
 
 /// SOU-126 AC5: name a microphone stuck inside CoreAudio and offer to
@@ -7991,16 +7754,7 @@ fn wire_mic_stall_banner(
     });
 
     window.on_mic_stall_restart_requested(move || {
-        let handle = handle.clone();
-        let restart: Rc<dyn Fn()> = Rc::new(move || {
-            if let Err(e) = souffle_lib::native::relaunch::relaunch_after_exit() {
-                // Quitting anyway: the user asked to leave this process, and
-                // reopening by hand frees the device just the same.
-                eprintln!("Could not schedule the relaunch: {e}");
-            }
-            quit_after_finalizing_recording(&handle);
-        });
-        settings_drafts.flush_before_exit(restart);
+        relaunch_after_flush(handle.clone(), &settings_drafts);
     });
 
     banner.borrow_mut().project(
@@ -8008,6 +7762,36 @@ fn wire_mic_stall_banner(
         souffle_lib::commands::get_mic_stall_notice().as_ref(),
     );
     banner
+}
+
+/// Restart through the same flush barrier and recording finalization as
+/// Quit, after arranging for the bundle to be reopened once this process is
+/// gone (`native::relaunch`).
+fn relaunch_after_flush(
+    handle: AppHandle,
+    settings_drafts: &Rc<settings_drafts::SettingsDraftController>,
+) {
+    let restart: Rc<dyn Fn()> = Rc::new(move || {
+        if let Err(e) = souffle_lib::native::relaunch::relaunch_after_exit() {
+            // Quitting anyway: the user asked to leave this process, and
+            // reopening by hand works just the same.
+            eprintln!("Could not schedule the relaunch: {e}");
+        }
+        quit_after_finalizing_recording(&handle);
+    });
+    settings_drafts.flush_before_exit(restart);
+}
+
+/// A process that missed its Accessibility grant only sees it after a
+/// relaunch (SOU-329), offered from the Permissions surfaces.
+fn wire_accessibility_relaunch(
+    window: &MainWindow,
+    handle: AppHandle,
+    settings_drafts: Rc<settings_drafts::SettingsDraftController>,
+) {
+    window.on_onboarding_relaunch_requested(move || {
+        relaunch_after_flush(handle.clone(), &settings_drafts);
+    });
 }
 
 /// How long a quit waits for an active recording to finish saving. A
@@ -8060,19 +7844,17 @@ fn quit_after_finalizing_recording(handle: &AppHandle) {
 #[cfg(test)]
 mod tests {
     use super::{
-        AudioDeviceProjectionState, AudioDeviceSaveSettlement, DictationEndIntent,
-        DictationTextBuffers, DictationTranscriptDisposition, MainWindow, OnboardingState,
-        SettingsCache, StartupPresentationGate, SummaryRefreshState, Theme, TimelineDayGroup,
-        TimelineKind, TranscriptState, apply_audio_device_projection_settlement,
-        audio_device_load_configuration, capture_and_submit_window_geometry,
-        clear_committed_summary_add_draft, dictation_transcript_disposition,
+        AudioDeviceLoadState, DictationEndIntent, DictationTextBuffers,
+        DictationTranscriptDisposition, MainWindow, OnboardingState, SettingsCache,
+        StartupPresentationGate, SummaryRefreshState, Theme, TimelineDayGroup, TimelineKind,
+        TranscriptState, clear_committed_summary_add_draft, dictation_transcript_disposition,
         finish_startup_presentation, merge_recovery_text, model_selection_matches_settings,
         persist_shortcut_candidate, prime_summary_template_editor,
         project_model_selection_snapshot, project_startup_settings, reset_live_buffers,
-        reset_stale_save_error, run_current_model_task, settle_audio_device_save,
-        settle_model_selection_save, settle_onboarding_completion,
-        should_clear_committed_summary_add_draft, wire_meeting_detail_delete,
-        wire_summary_template_edit_callbacks, wire_timeline_item_removed,
+        reset_stale_save_error, run_current_model_task, settle_model_selection_save,
+        settle_onboarding_completion, should_clear_committed_summary_add_draft,
+        wire_meeting_detail_delete, wire_summary_template_edit_callbacks,
+        wire_timeline_item_removed,
     };
     use super::{
         DICTATIONS_FINALIZING, LiveNotesAutosave, LiveSystemAudio, LiveTranscript,
@@ -8111,7 +7893,7 @@ mod tests {
 
     fn test_window() -> MainWindow {
         let _ = slint::platform::set_platform(Box::new(TestPlatform));
-        MainWindow::new().unwrap()
+        crate::settings_kit::new_window().unwrap()
     }
 
     #[test]
@@ -8135,7 +7917,6 @@ mod tests {
             C::Deleted,
             C::Ongoing,
             C::EmptyTranscript,
-            C::InvalidRate,
             C::ModelUnavailable,
             C::AlreadyRunning,
             C::ModelBusy,
@@ -8215,8 +7996,7 @@ mod tests {
                 });
             }
             let rows: Vec<_> =
-                ElementHandle::find_by_element_id(&window, "CompactTranscriptSection::row-text")
-                    .collect();
+                ElementHandle::find_by_element_id(&window, "CompactLine::row-text").collect();
             assert!(!rows.is_empty(), "compact rows must be rendered");
             for row in rows {
                 assert!(
@@ -8260,7 +8040,7 @@ mod tests {
                 renderer.render(&mut pixels, 1200);
             });
         }
-        let button = ElementHandle::find_by_element_id(&window, "AboutSection::update-action")
+        let button = ElementHandle::find_by_element_id(&window, "AboutSection::update-button")
             .next()
             .expect("Settings update action");
         assert_eq!(button.accessible_enabled(), Some(true));
@@ -8472,6 +8252,9 @@ mod tests {
                 window.get_settings_model_delete_error_kind(),
                 super::ModelDeletionError::ActiveModel
             );
+            // A refusal comes before the command, which would resolve the
+            // real model directory: no state of this fixture may reach it.
+            assert!(!window.get_settings_model_deleting());
             assert_eq!(window.get_settings_recording_field(), ShortcutField::Toggle);
             assert_eq!(window.get_settings_shortcut_error(), "retained error");
             assert_eq!(
@@ -8511,6 +8294,7 @@ mod tests {
                 window.get_settings_model_delete_error_kind(),
                 super::ModelDeletionError::TransitionBusy
             );
+            assert!(!window.get_settings_model_deleting());
             assert_eq!(db.get_all_settings().unwrap(), before);
         }
 
@@ -8557,6 +8341,7 @@ mod tests {
             window.get_settings_model_delete_error_kind(),
             super::ModelDeletionError::TransitionBusy
         );
+        assert!(!window.get_settings_model_deleting());
         assert!(!window.get_settings_resetting_sample_rate());
         assert!(io.is_idle_for_test());
         assert_eq!(db.get_all_settings().unwrap(), before);
@@ -8772,12 +8557,7 @@ mod tests {
         let state = Arc::new(state);
         let player = Rc::new(RefCell::new(None));
         let timer = Rc::new(RefCell::new(Some(slint::Timer::default())));
-        let transcript = Rc::new(RefCell::new(Some(TranscriptState {
-            blocks: vec![],
-            offsets: vec![],
-            mounted_start: 0,
-            mounted_end: 0,
-        })));
+        let transcript = Rc::new(RefCell::new(Some(TranscriptState { source: vec![] })));
         wire_meeting_detail_delete(
             &window,
             Arc::clone(&state),
@@ -8825,6 +8605,8 @@ mod tests {
                     .downcast_ref::<slint::VecModel<TimelineDayGroup>>()
                     .unwrap()
             ));
+            // A refresh keeps the model and changes its rows.
+            assert_eq!(model.row_count(), 1);
             assert!(timer.borrow().is_some());
             assert!(transcript.borrow().is_some());
         }
@@ -8995,6 +8777,24 @@ mod tests {
             );
             assert_eq!(result, Ok(None));
         }
+    }
+
+    #[test]
+    fn the_hud_only_invites_to_speak_when_capture_runs_during_the_load() {
+        use souffle_lib::app_events::PillHoldKind;
+        assert_eq!(
+            super::dictation_start_hold(false, false),
+            PillHoldKind::Starting,
+            "a loaded model shows no loading message"
+        );
+        assert_eq!(
+            super::dictation_start_hold(true, true),
+            PillHoldKind::LoadingModelListening
+        );
+        assert_eq!(
+            super::dictation_start_hold(true, false),
+            PillHoldKind::LoadingModel
+        );
     }
 
     // SOU-258 AC1/AC3: the recording view is up on the click, in its
@@ -9175,6 +8975,33 @@ mod tests {
         assert_eq!(stops.get(), 1);
     }
 
+    #[test]
+    fn closing_settings_cancels_the_pending_modifier_before_a_same_turn_reopen() {
+        let window = test_window();
+        let modifier = Rc::new(RefCell::new(Some("Shift".to_owned())));
+        super::wire_settings_capture_cancel(&window, modifier.clone());
+        let weak = window.as_weak();
+        window.on_settings_closed(move || {
+            let window = weak.unwrap();
+            assert_eq!(window.get_settings_recording_field(), ShortcutField::None);
+            assert_eq!(
+                window
+                    .global::<slint_kit::ui::KitFieldService>()
+                    .get_shortcut_session(),
+                0
+            );
+            window.set_settings_open(true);
+        });
+        window.set_settings_open(true);
+        window.set_settings_recording_field(ShortcutField::Toggle);
+        let fields = window.global::<slint_kit::ui::KitFieldService>();
+        let ticket = fields.invoke_begin_shortcut_session();
+        window.invoke_close_settings();
+        assert!(window.get_settings_open());
+        assert!(modifier.borrow().is_none());
+        assert_ne!(ticket, fields.invoke_begin_shortcut_session());
+    }
+
     // SOU-226 AC2: a save-error banner from a closed Settings session must
     // not resurface just because Settings is reopened without any new save
     // attempt.
@@ -9195,7 +9022,7 @@ mod tests {
     // physical size would truncate to 500x300 instead of 501x301) and the
     // rounded value is what actually reaches the settings save.
     #[test]
-    fn window_geometry_capture_rounds_logical_size_and_submits_it() {
+    fn accepted_window_close_saves_geometry_and_expires_capture_across_immediate_show() {
         let window = test_window();
         let cache = SettingsCache::with_observed(&window, AppSettings::default());
         let durable = Arc::new(Mutex::new(AppSettings::default()));
@@ -9223,7 +9050,19 @@ mod tests {
             .window()
             .set_size(slint::PhysicalSize::new(1001, 601));
 
-        capture_and_submit_window_geometry(&window, &io);
+        window.show().unwrap();
+        super::wire_main_window_close(&window, io.clone());
+        let fields = window.global::<slint_kit::ui::KitFieldService>();
+        let ticket = fields.invoke_begin_shortcut_session();
+        assert!(ticket > 0);
+        window
+            .window()
+            .dispatch_event(slint::platform::WindowEvent::CloseRequested);
+        assert!(!window.window().is_visible());
+        super::show_main_window(&window).unwrap();
+        assert!(window.window().is_visible());
+        assert_eq!(fields.get_shortcut_session(), 0);
+        assert_ne!(fields.invoke_begin_shortcut_session(), ticket);
 
         let deadline = Instant::now() + Duration::from_secs(1);
         while !io.is_idle_for_test() {
@@ -9344,6 +9183,68 @@ mod tests {
     }
 
     #[test]
+    fn the_onboarding_launch_at_login_switch_shows_what_macos_applied() {
+        let window = test_window();
+        let cache = SettingsCache::with_observed(&window, AppSettings::default());
+        // macOS accepts the first request, refuses the second (the login item
+        // stays registered) and leaves the third waiting for approval.
+        let calls = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let requested = std::sync::Arc::new(Mutex::new(Vec::new()));
+        let requested_worker = requested.clone();
+        let io = SettingsIoCoordinator::with_functions(
+            cache,
+            || Ok(AppSettings::default()),
+            || Ok(AppSettings::default()),
+            |_| panic!("launch at login must use the autostart lane"),
+            move |mut settings| {
+                requested_worker
+                    .lock()
+                    .unwrap()
+                    .push(settings.autostart_enabled);
+                let (registered, result) = match calls.fetch_add(1, Ordering::SeqCst) {
+                    0 => (true, Ok(())),
+                    1 => (
+                        true,
+                        Err(SettingsSaveError::EffectFailedAfterCommit {
+                            cause: souffle_lib::commands::SettingsEffectFailure::Autostart {
+                                message: "injected ServiceManagement failure".into(),
+                            },
+                        }),
+                    ),
+                    _ => (false, Ok(())),
+                };
+                settings.autostart_enabled = registered;
+                SettingsSaveOutcome::Observed {
+                    settings: Box::new(settings),
+                    result,
+                }
+            },
+        );
+        assert!(!window.get_onboarding_autostart_enabled());
+
+        for (enabled, shown, failed) in [
+            (true, true, false),
+            (false, true, true),
+            (true, false, true),
+        ] {
+            crate::submit_onboarding_autostart(&window, &io, enabled);
+            assert!(window.get_onboarding_busy());
+            assert!(!window.get_onboarding_continue_enabled());
+            let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+            while !io.is_idle_for_test() {
+                assert!(std::time::Instant::now() < deadline, "save timed out");
+                io.drain_one_for_test();
+                std::thread::yield_now();
+            }
+            assert_eq!(window.get_onboarding_autostart_enabled(), shown);
+            assert_eq!(window.get_onboarding_autostart_failed(), failed);
+            assert!(!window.get_onboarding_busy());
+            assert!(window.get_onboarding_continue_enabled());
+        }
+        assert_eq!(*requested.lock().unwrap(), [true, false, true]);
+    }
+
+    #[test]
     fn committed_summary_add_clears_only_the_matching_latest_draft() {
         assert!(should_clear_committed_summary_add_draft(
             7, 7, "Team", "Team"
@@ -9367,7 +9268,10 @@ mod tests {
         let settings = AppSettings {
             theme: souffle_lib::settings::Theme::Light,
             locale: "fr".into(),
-            audio_device: Some("mic-1".into()),
+            input_priority: souffle_lib::audio::InputPriority {
+                priorities: vec!["mic-1".into(), "mic-2".into()],
+                known: Vec::new(),
+            },
             calendar_integration_enabled: true,
             ..AppSettings::default()
         };
@@ -9487,149 +9391,42 @@ mod tests {
     }
 
     #[test]
-    fn device_effect_settlement_ignores_global_visibility_order_and_rolls_back_rejections() {
-        let committed = AppSettings {
-            audio_device: Some("mic-b".into()),
-            ..AppSettings::default()
-        };
-        let committed_outcome = SettingsSaveOutcome::Observed {
-            settings: Box::new(committed),
-            result: Ok(()),
-        };
-        for order in [
-            crate::settings_io::SettingsResponseOrder::Intermediate,
-            crate::settings_io::SettingsResponseOrder::LatestHidden,
-        ] {
-            assert!(!order.publishes_to_open_window());
-            match settle_audio_device_save(&committed_outcome, &None, "mic-b") {
-                AudioDeviceSaveSettlement::Committed { uid, .. } => assert_eq!(uid, "mic-b"),
-                AudioDeviceSaveSettlement::Rejected { .. } => {
-                    panic!("committed device save was classified as rejected")
-                }
-            }
-        }
+    fn an_overtaken_microphone_refresh_publishes_neither_its_list_nor_its_rate() {
+        let state = AudioDeviceLoadState::default();
+        let first = state.begin_load();
+        let (first_reading, _) = state.begin_rate_reading(Some("mic-a"));
+        let second = state.begin_load();
+        assert!(!state.is_latest_load(first));
+        assert!(state.is_latest_load(second));
 
-        let previous = AppSettings {
-            audio_device: Some("mic-a".into()),
-            ..AppSettings::default()
-        };
-        let rejected = SettingsSaveOutcome::Observed {
-            settings: Box::new(previous),
-            result: Err(SettingsSaveError::Rejected {
-                message: "device rejected".into(),
-            }),
-        };
-        match settle_audio_device_save(&rejected, &None, "mic-b") {
-            AudioDeviceSaveSettlement::Rejected { canonical } => assert_eq!(
-                canonical
-                    .expect("observed rejection has canonical settings")
-                    .audio_device
-                    .as_deref(),
-                Some("mic-a")
-            ),
-            AudioDeviceSaveSettlement::Committed { .. } => {
-                panic!("rejected device save was classified as committed")
-            }
-        }
+        let (second_reading, _) = state.begin_rate_reading(Some("mic-a"));
+        assert!(!state.accepts_rate_reading(first_reading));
+        assert!(state.accepts_rate_reading(second_reading));
     }
 
     #[test]
-    fn blocked_device_load_cannot_publish_stale_uid_after_unavailable_commit() {
-        let window = test_window();
-        window.set_settings_selected_device_label("Microphone B".into());
-        let fallback = AppSettings {
-            audio_device: Some("mic-a".into()),
-            ..AppSettings::default()
-        };
-        let outcome = SettingsSaveOutcome::Unavailable {
-            result: Ok(()),
-            read_error: "controlled reread failure".into(),
-        };
-        let cache = SettingsCache::with_observed(&window, fallback.clone());
-        let projection = Rc::new(RefCell::new(AudioDeviceProjectionState::Canonical {
-            generation: 0,
-        }));
-        let (load_started_tx, load_started_rx) = std::sync::mpsc::sync_channel(1);
-        let (release_load_tx, release_load_rx) = std::sync::mpsc::sync_channel(1);
-        let blocked_load = std::thread::spawn(move || {
-            load_started_tx.send(()).unwrap();
-            release_load_rx.recv().unwrap();
-        });
-        load_started_rx
-            .recv_timeout(Duration::from_secs(1))
-            .expect("controlled device load started with cached mic-a");
+    fn the_shown_rate_is_cleared_only_when_the_microphone_changes() {
+        let state = AudioDeviceLoadState::default();
+        assert!(state.begin_rate_reading(Some("mic-a")).1);
+        assert!(!state.begin_rate_reading(Some("mic-a")).1);
+        assert!(state.begin_rate_reading(Some("mic-b")).1);
+        assert_eq!(state.rate_device().as_deref(), Some("mic-b"));
+        assert!(state.begin_rate_reading(None).1);
+        assert_eq!(state.rate_device(), None);
+    }
 
-        // While CoreAudio is blocked, B commits but the actor cannot reread
-        // persistence. This is the ordering that previously let captured A
-        // overwrite the picker when the old load completed.
-        projection.borrow_mut().begin_pending("mic-b".into());
-        cache.observe_save_outcome_silent(&outcome);
-        let settlement = settle_audio_device_save(&outcome, &Some(fallback), "mic-b");
-        assert!(!settlement.has_observed_canonical());
-        apply_audio_device_projection_settlement(&settlement, &mut projection.borrow_mut());
-        match &settlement {
-            AudioDeviceSaveSettlement::Committed { uid, canonical } => {
-                assert_eq!(uid, "mic-b");
-                assert!(canonical.is_none());
-            }
-            AudioDeviceSaveSettlement::Rejected { .. } => {
-                panic!("committed device save was classified as rejected")
-            }
-        }
-        release_load_tx.send(()).unwrap();
-        blocked_load.join().unwrap();
-        let (_, selected, _, _) = audio_device_load_configuration(&cache, &projection)
-            .expect("unknown cache still has a pending selection");
-
-        // Both the post-effect path and a manual Refresh use the pending
-        // unknown selection instead of the stale preserved cache snapshot.
-        assert_eq!(selected, "mic-b");
-        assert_eq!(
-            window.get_settings_selected_device_label().as_str(),
-            "Microphone B"
+    #[test]
+    fn a_rate_reset_publishes_only_for_the_microphone_still_shown() {
+        let state = AudioDeviceLoadState::default();
+        let (reading, _) = state.begin_rate_reading(Some("mic-a"));
+        assert!(state.accepts_rate_reset("mic-a"));
+        assert!(
+            !state.accepts_rate_reading(reading),
+            "a reading older than the reset must not overwrite its rate"
         );
-    }
 
-    #[test]
-    fn later_observed_device_mutation_supersedes_committed_unknown_selection() {
-        let window = test_window();
-        let initial = AppSettings {
-            audio_device: Some("mic-a".into()),
-            ..AppSettings::default()
-        };
-        let cache = SettingsCache::with_observed(&window, initial.clone());
-        let projection = Rc::new(RefCell::new(AudioDeviceProjectionState::Canonical {
-            generation: 0,
-        }));
-
-        projection.borrow_mut().begin_pending("mic-b".into());
-        let unavailable = SettingsSaveOutcome::Unavailable {
-            result: Ok(()),
-            read_error: "controlled reread failure".into(),
-        };
-        cache.observe_save_outcome_silent(&unavailable);
-        let settlement = settle_audio_device_save(&unavailable, &Some(initial), "mic-b");
-        apply_audio_device_projection_settlement(&settlement, &mut projection.borrow_mut());
-        let (_, selected, _, _) = audio_device_load_configuration(&cache, &projection)
-            .expect("unknown cache preserves the committed selection");
-        assert_eq!(selected, "mic-b");
-
-        let later = AppSettings {
-            audio_device: None,
-            ..AppSettings::default()
-        };
-        cache.observe_save_outcome_silent(&SettingsSaveOutcome::Observed {
-            settings: Box::new(later),
-            result: Ok(()),
-        });
-        let (_, selected, _, _) = audio_device_load_configuration(&cache, &projection)
-            .expect("later observed settings remain available");
-
-        assert!(selected.is_empty());
-        assert!(matches!(
-            *projection.borrow(),
-            AudioDeviceProjectionState::Canonical { .. }
-        ));
+        state.begin_rate_reading(Some("mic-b"));
+        assert!(!state.accepts_rate_reset("mic-a"));
     }
 
     #[test]
@@ -9824,5 +9621,59 @@ mod live_system_audio_tests {
                 LiveSystemAudio::Unavailable
             );
         }
+    }
+}
+
+#[cfg(test)]
+mod paste_failure_tests {
+    use super::{DictationFinalizeError, PASTE_ACCESSIBILITY_MISSING, paste_failure};
+    use souffle_lib::clipboard::ACCESSIBILITY_STALE_ERROR;
+
+    // SOU-329: the cause survives to the banner (which then offers the
+    // repair) and to the notification, and the text is not copied twice.
+    #[test]
+    fn an_accessibility_refusal_notifies_and_offers_the_repair() {
+        let failure = paste_failure(ACCESSIBILITY_STALE_ERROR.to_string(), || {
+            panic!("the clipboard layer already copied the text")
+        });
+        assert_eq!(
+            failure,
+            DictationFinalizeError {
+                status: PASTE_ACCESSIBILITY_MISSING.to_string(),
+                paste_error: Some(ACCESSIBILITY_STALE_ERROR.to_string()),
+            }
+        );
+    }
+
+    #[test]
+    fn any_other_paste_failure_copies_here_and_still_notifies() {
+        let copied = std::cell::Cell::new(false);
+        let failure = paste_failure("Key press Meta: boom".to_string(), || {
+            copied.set(true);
+            Ok(())
+        });
+        assert!(copied.get());
+        assert!(
+            failure.status.starts_with("Collage impossible."),
+            "{}",
+            failure.status
+        );
+        assert_eq!(failure.paste_error.as_deref(), Some("Key press Meta: boom"));
+
+        let failure = paste_failure(
+            format!("{ACCESSIBILITY_STALE_ERROR} (no pasteboard)"),
+            || Err("still no pasteboard".into()),
+        );
+        assert!(
+            failure.status.starts_with("Collage et copie impossibles."),
+            "a failed fallback copy is a different problem: {}",
+            failure.status
+        );
+    }
+
+    #[test]
+    fn a_failure_before_the_paste_sends_no_notification() {
+        let failure = DictationFinalizeError::from("Database locked".to_string());
+        assert_eq!(failure.paste_error, None);
     }
 }

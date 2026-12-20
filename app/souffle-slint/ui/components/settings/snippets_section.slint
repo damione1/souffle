@@ -1,10 +1,7 @@
-import { AppText, AppTextInput, Typography, TypographyStyle } from "@typography";
+import { AppText, Typography } from "@typography";
+import { FieldSetAppearance, FieldRowAppearance, ButtonIntent, KitButton, KitFieldError, KitFieldRow, KitFieldSeparator, KitFieldSet, KitTextArea, KitTextField, KitThemeContext, ListView, ResizePolicy, KitOverline } from "@kit";
 import { Theme } from "../../theme.slint";
-import { SettingsFieldVertical } from "settings_field_vertical.slint";
-import { SettingsGroup } from "settings_group.slint";
-import { ThemedButton } from "../themed_button.slint";
-import { ThemedLineEdit } from "../themed_line_edit.slint";
-import { ThemedTextArea } from "../themed_text_area.slint";
+import { CompactButton } from "../app_controls.slint";
 
 // Port of SnippetsSettingsSection.svelte. Which row is being edited is
 // tracked in Rust (`snippets_editing` in main.rs), not local `.slint`
@@ -18,15 +15,12 @@ export struct SnippetRow {
 }
 
 export component SnippetsSection inherits VerticalLayout {
-    // Only the currently visible slice of the snippet list (SOU-229) -
-    // `lists_ui.rs` owns the full row list and windows it with the same
-    // spacer-before/spacer-after pattern as `transcript_section.slint`; see
-    // `dictionary_section.slint` for the full rationale.
+    // The whole snippet list (SOU-229), virtualized by the kit list below; see
+    // `dictionary_section.slint`. Row heights must match the constants in
+    // `lists_ui.rs`.
     in property <[SnippetRow]> entries;
     in property <int> entry-count: 0;
     in property <float> list-content-height: 0.0;
-    in property <float> list-spacer-before: 0.0;
-    in property <float> list-spacer-after: 0.0;
     in-out property <length> list-scroll-top: 0px;
     in-out property <string> new-trigger-draft: "";
     in-out property <string> new-expansion-draft: "";
@@ -43,173 +37,187 @@ export component SnippetsSection inherits VerticalLayout {
     callback cancel-edit-requested();
     callback save-edit-requested(int, string, string);
 
-    spacing: 22px;
+    spacing: 20px;
     alignment: start;
 
-    SettingsGroup {
-        title: @tr("EXTRAITS VOCAUX");
+    KitFieldSet {
+        theme: KitThemeContext.current;
+        legend: @tr("EXTRAITS VOCAUX");
+        appearance: FieldSetAppearance.card;
 
-    VerticalLayout {
-        padding-left: Theme.settings-inset;
-        padding-right: Theme.settings-inset;
-        padding-top: 15px;
-        padding-bottom: 15px;
-        spacing: 8px;
-
-        AppText {
-            text: @tr("Dites une phrase déclencheur au début d'une dictée pour insérer un bloc de texte. La comparaison ignore la casse et les accents ; aucune retouche IA n'est appliquée quand un extrait correspond.");
-            typography: Typography.secondary;
-            color: Theme.text-muted;
-            wrap: word-wrap;
+        KitFieldRow {
+            theme: KitThemeContext.current;
+            appearance: FieldRowAppearance.inset;
+            show-divider: true;
+            label: @tr("Dites une phrase déclencheur au début d'une dictée");
+            description: @tr("La comparaison ignore la casse et les accents ; aucune retouche IA n'est appliquée quand un extrait correspond.");
         }
 
-        AppText { text: @tr("DÉCLENCHEUR"); typography: Typography.table-heading; color: Theme.text-tertiary;   }
-        ThemedLineEdit {
-            text <=> root.new-trigger-draft;
-            placeholder: @tr("Phrase déclencheur");
-            control-label: @tr("Phrase déclencheur");
-        }
-        AppText { text: @tr("EXPANSION"); typography: Typography.table-heading; color: Theme.text-tertiary;   }
-        ThemedTextArea {
-            text <=> root.new-expansion-draft;
-            area-height: 72px;
-            placeholder: @tr("Texte à insérer");
-            control-label: @tr("Texte de l'extrait vocal");
-        }
+        VerticalLayout {
+            padding-left: 20px;
+            padding-right: 20px;
+            padding-bottom: 16px;
+            spacing: 12px;
 
-        HorizontalLayout {
-            alignment: end;
-            ThemedButton {
-                text: @tr("Ajouter un extrait");
-                enabled: root.new-trigger-draft != "" && root.new-expansion-draft != "";
-                clicked => {
-                    root.add-requested(root.new-trigger-draft, root.new-expansion-draft);
+            HorizontalLayout {
+                spacing: 12px;
+                alignment: stretch;
+
+                VerticalLayout {
+                    spacing: 6px;
+                    alignment: start;
+                    width: 220px;
+                    horizontal-stretch: 0;
+                    KitOverline { label: @tr("DÉCLENCHEUR"); }
+                    KitTextField {
+                        text <=> root.new-trigger-draft;
+                        placeholder: @tr("Phrase déclencheur");
+                        accessible-name: @tr("Phrase déclencheur");
+                    }
                 }
+                VerticalLayout {
+                    spacing: 6px;
+                    alignment: start;
+                    horizontal-stretch: 1;
+                    KitOverline { label: @tr("EXPANSION"); }
+                    KitTextArea {
+                        text <=> root.new-expansion-draft;
+                        placeholder: @tr("Texte à insérer");
+                        accessible-name: @tr("Texte de l'extrait vocal");
+                        resize-policy: ResizePolicy.fixed;
+                        padding-block-start: 11px;
+                        // Enough lines to ask for more than 72px, so the editor fills it.
+                        min-lines: 4;
+                        height: 72px;
+                    }
+                }
+            }
+
+            HorizontalLayout {
+                alignment: start;
+                KitButton {
+                    text: @tr("Ajouter un extrait");
+                    intent: ButtonIntent.primary;
+                    disabled: root.new-trigger-draft == "" || root.new-expansion-draft == "";
+                    activated => {
+                        root.add-requested(root.new-trigger-draft, root.new-expansion-draft);
+                    }
+                }
+            }
+
+            if root.add-error != "": KitFieldError { text: root.add-error; }
+
+            if root.entry-count == 0: AppText {
+                text: @tr("Aucun extrait.");
+                color: Theme.text-muted;
+                typography: Typography.secondary;
             }
         }
 
-        if root.add-error != "": AppText {
-            text: root.add-error;
-            color: Theme.danger;
-            typography: Typography.caption;
-        }
+        snippets-list := ListView {
+            // Rows pad their own trailing edge, so their dividers reach the card's.
+            overlay-scrollbars: true;
+            // Seven whole rows, as in the dictionary list.
+            height: min(root.list-content-height * 1px, 406px);
+            visible: root.entry-count > 0;
+            horizontal-scrollbar-policy: always-off;
+            content-y <=> root.list-scroll-top;
 
-        if root.entry-count == 0: AppText {
-            text: @tr("Aucune formule.");
-            color: Theme.text-muted;
-            typography: Typography.secondary;
-        }
-    }
+            for row in root.entries: VerticalLayout {
+                width: snippets-list.visible-width;
+                height: row.editing ? 236px : (root.delete-error != "" && root.delete-error-id == row.id ? 80px : 58px);
+                alignment: start;
 
-    snippets-list := Flickable {
-        height: min(root.list-content-height * 1px, 420px);
-        visible: root.entry-count > 0;
-        content-width: self.width;
-        content-height: root.list-content-height * 1px;
-        content-y <=> root.list-scroll-top;
-
-        VerticalLayout {
-        width: snippets-list.width;
-        alignment: start;
-
-        Rectangle { height: root.list-spacer-before * 1px; }
-
-        for row in root.entries: Rectangle {
-            height: row.editing ? 236px : (root.delete-error != "" && root.delete-error-id == row.id ? 116px : 96px);
-
-            Rectangle {
-                x: Theme.settings-inset;
-                width: parent.width - 2 * Theme.settings-inset;
-                height: parent.height - 6px;
-                border-width: 1px;
-                border-color: Theme.border-soft;
-                border-radius: 6px;
+                KitFieldSeparator { theme: KitThemeContext.current; }
 
                 VerticalLayout {
-                    padding: 8px;
+                    padding-left: 20px;
+                    padding-right: 20px;
+                    padding-top: 12px;
+                    padding-bottom: 12px;
                     spacing: 6px;
+                    alignment: start;
 
-                    if !row.editing: VerticalLayout {
-                        spacing: 4px;
+                    if !row.editing: HorizontalLayout {
+                        spacing: 12px;
+                        alignment: stretch;
 
-                        HorizontalLayout {
-                            alignment: space-between;
-                            AppText {
-                                text: row.trigger;
-                                typography: Typography.hint-emphasis;
-
-                                color: Theme.text-primary;
-                                overflow: elide;
-                            }
-                            HorizontalLayout {
-                                spacing: 4px;
-                                ThemedButton {
-                                    text: @tr("Modifier");
-                                    clicked => { root.edit-requested(row.id); }
-                                }
-                                ThemedButton {
-                                    text: @tr("Supprimer");
-                                    clicked => { root.delete-requested(row.id); }
-                                }
-                            }
+                        AppText {
+                            text: row.trigger;
+                            typography: Typography.field-heading;
+                            color: Theme.text-primary;
+                            overflow: elide;
+                            width: 200px;
+                            horizontal-stretch: 0;
+                            vertical-alignment: center;
                         }
                         AppText {
                             text: row.expansion;
-                            typography: Typography.caption;
+                            typography: Typography.content;
                             color: Theme.text-muted;
-                            max-height: 38px;
+                            max-height: 32px;
                             wrap: word-wrap;
                             overflow: elide;
+                            horizontal-stretch: 1;
+                            vertical-alignment: center;
+                        }
+                        HorizontalLayout {
+                            spacing: 6px;
+                            horizontal-stretch: 0;
+                            alignment: start;
+                            CompactButton {
+                                text: @tr("Modifier");
+                                intent: ButtonIntent.quiet;
+                                activated => { root.edit-requested(row.id); }
+                            }
+                            CompactButton {
+                                text: @tr("Supprimer");
+                                intent: ButtonIntent.quiet;
+                                activated => { root.delete-requested(row.id); }
+                            }
                         }
                     }
 
                     if row.editing: VerticalLayout {
-                        spacing: 4px;
+                        spacing: 6px;
 
-                        AppText { text: @tr("DÉCLENCHEUR"); typography: Typography.table-heading; color: Theme.text-tertiary;   }
-                        ThemedLineEdit {
+                        KitOverline { label: @tr("DÉCLENCHEUR"); }
+                        KitTextField {
                             text <=> root.edit-trigger-draft;
-                            control-label: @tr("Phrase déclencheur");
+                            accessible-name: @tr("Phrase déclencheur");
                         }
-                        AppText { text: @tr("EXPANSION"); typography: Typography.table-heading; color: Theme.text-tertiary;   }
-                        ThemedTextArea {
+                        KitOverline { label: @tr("EXPANSION"); }
+                        KitTextArea {
                             text <=> root.edit-expansion-draft;
-                            area-height: 72px;
-                            control-label: @tr("Texte de l'extrait vocal");
+                            accessible-name: @tr("Texte de l'extrait vocal");
+                            resize-policy: ResizePolicy.fixed;
+                            min-lines: 4;
+                            height: 72px;
                         }
-                        if root.update-error != "": AppText {
-                            text: root.update-error;
-                            color: Theme.danger;
-                            typography: Typography.caption;
-                            overflow: elide;
-                        }
+                        if root.update-error != "": KitFieldError { text: root.update-error; overflow: elide; }
                         HorizontalLayout {
                             alignment: end;
-                            spacing: 4px;
-                            ThemedButton {
+                            spacing: 6px;
+                            CompactButton {
                                 text: @tr("Annuler");
-                                clicked => { root.cancel-edit-requested(); }
+                                intent: ButtonIntent.quiet;
+                                activated => { root.cancel-edit-requested(); }
                             }
-                            ThemedButton {
+                            CompactButton {
                                 text: @tr("Enregistrer");
-                                enabled: root.edit-trigger-draft != "" && root.edit-expansion-draft != "";
-                                clicked => { root.save-edit-requested(row.id, root.edit-trigger-draft, root.edit-expansion-draft); }
+                                intent: ButtonIntent.primary;
+                                disabled: root.edit-trigger-draft == "" || root.edit-expansion-draft == "";
+                                activated => { root.save-edit-requested(row.id, root.edit-trigger-draft, root.edit-expansion-draft); }
                             }
                         }
                     }
 
-                    if root.delete-error != "" && root.delete-error-id == row.id: AppText {
+                    if root.delete-error != "" && root.delete-error-id == row.id: KitFieldError {
                         text: root.delete-error;
-                        color: Theme.danger;
-                        typography: Typography.caption;
                         overflow: elide;
                     }
                 }
             }
         }
-
-        Rectangle { height: root.list-spacer-after * 1px; }
-        }
-    }
     }
 }

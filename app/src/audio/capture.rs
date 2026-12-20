@@ -1325,7 +1325,7 @@ fn opened_device_replaced(opened_id: Option<u32>, current_id: Option<u32>) -> bo
 }
 
 /// Whether the capture leg should be torn down and reopened. UID-only
-/// comparison misses dock reboots: the pin still resolves, the stream is
+/// comparison misses dock reboots: the UID still resolves, the stream is
 /// just bound to a dead HAL object.
 fn should_rebuild_mic(
     stream_failed: bool,
@@ -2205,7 +2205,7 @@ mod meeting_backend_tests {
             .unwrap(),
             "webcam"
         );
-        // The normal resolver deliberately falls back when a pin or clamshell
+        // The normal resolver deliberately falls back when the clamshell
         // preference disappears. Apple QA must reject that different input.
         assert!(
             native_input_uid(
@@ -2407,7 +2407,7 @@ fn cpal_device_uid(device: &Device) -> Option<String> {
 }
 
 /// Locate a cpal device by UID without probing supported configs.
-fn find_cpal_device_by_uid(host: &cpal::Host, uid: &str) -> Option<Device> {
+pub(super) fn find_cpal_device_by_uid(host: &cpal::Host, uid: &str) -> Option<Device> {
     host.devices()
         .ok()?
         .find(|device| cpal_device_uid(device).as_deref() == Some(uid))
@@ -2451,16 +2451,12 @@ pub struct AudioCapture {
     native_owner: super::native_voice::owner::Owner,
     audio_sender: Sender<AudioMessage>,
     audio_budget: Arc<AudioQueueBudget>,
-    /// Pinned input device UID (or legacy name during migration).
-    selected_device: Option<String>,
     /// Preferred microphone UID while the lid is closed with an external display
     /// attached (clamshell mode); `None` disables the override entirely, so
     /// `find_device` never pays for the `is_clamshell()` probe.
     clamshell_device: Option<String>,
     /// Ordered input preferences and remembered devices.
     input_priority: InputPriority,
-    /// When false, skip Bluetooth inputs during automatic device selection.
-    allow_bluetooth_mic: bool,
     active_session_id: Arc<AtomicU64>,
     audio_rms: Arc<AtomicU32>,
     /// Shared with the cpal callback so stop() can flush the resampler tail
@@ -2584,10 +2580,8 @@ impl AudioCapture {
                     native_owner: super::native_voice::owner::Owner::default(),
                     audio_sender: audio_tx,
                     audio_budget,
-                    selected_device: None,
                     clamshell_device: None,
                     input_priority: InputPriority::default(),
-                    allow_bluetooth_mic: false,
                     active_session_id: Arc::new(AtomicU64::new(0)),
                     audio_rms,
                     resampler: None,
@@ -2732,18 +2726,6 @@ impl AudioCapture {
                             capture.discard(session_id);
                             let _ = done.send(());
                         }
-                        AudioCommand::SelectDevice(uid) => {
-                            if uid.is_empty() {
-                                info!("Cleared explicit input device pin");
-                                capture.selected_device = None;
-                            } else {
-                                info!("Selected input device UID: {uid}");
-                                capture.selected_device = Some(uid);
-                            }
-                            if capture.refresh_input_route() {
-                                break;
-                            }
-                        }
                         AudioCommand::SetClamshellDevice(uid) => {
                             if let Some(ref uid) = uid {
                                 info!("Clamshell-mode microphone preference UID: {uid}");
@@ -2755,12 +2737,8 @@ impl AudioCapture {
                                 break;
                             }
                         }
-                        AudioCommand::SetInputPolicy {
-                            priority,
-                            allow_bluetooth_mic,
-                        } => {
+                        AudioCommand::SetInputPolicy { priority } => {
                             capture.input_priority = priority;
-                            capture.allow_bluetooth_mic = allow_bluetooth_mic;
                             if capture.refresh_input_route() {
                                 break;
                             }
@@ -2789,21 +2767,17 @@ impl AudioCapture {
         Ok((cmd_tx, audio_receiver))
     }
 
-    /// Which device UID `find_device` should target, given the user's pin,
-    /// clamshell preference, priority list, and anti-Bluetooth policy.
+    /// Which device UID `find_device` should target, given the clamshell
+    /// preference and priority list.
     fn resolved_input_uid(&self, connected: &[AudioInputDevice]) -> Option<String> {
-        let clamshell_active = self.selected_device.is_none()
-            && self.clamshell_device.is_some()
-            && crate::power::is_clamshell();
+        let clamshell_active = self.clamshell_device.is_some() && crate::power::is_clamshell();
 
         resolve_input(
             connected,
             ResolveInputParams {
-                pin: self.selected_device.as_deref(),
                 clamshell_pref: self.clamshell_device.as_deref(),
                 clamshell_active,
                 priority: &self.input_priority,
-                allow_bluetooth_mic: self.allow_bluetooth_mic,
             },
         )
     }
@@ -2825,23 +2799,9 @@ impl AudioCapture {
                 return Ok(device);
             }
 
-            // Legacy pin stored as a display name: map through our snapshot
-            // (cheap CoreAudio list) then look up by UID. Never cpal name().
-            if let Some(mapped) = known_devices.iter().find(|d| d.name == uid)
-                && mapped.uid != uid
-                && let Some(device) = find_cpal_device_by_uid(&host, &mapped.uid)
-            {
-                return Ok(device);
-            }
-
             warn!("Input device '{uid}' not found, falling back to default");
         }
 
-        // Also reached when `resolve_input` found no auto-eligible device
-        // (every connected mic hidden, or Bluetooth-only with the Bluetooth
-        // preference off): recording on the OS default, even an excluded
-        // one, beats not recording at all. The policy only steers the
-        // automatic choice among alternatives.
         host.default_input_device()
             .ok_or_else(|| "No input device available".to_string())
     }
@@ -3080,11 +3040,10 @@ impl AudioCapture {
                 MeetingBackend::Software => {}
                 #[cfg(all(target_os = "macos", feature = "experimental-native-aec"))]
                 MeetingBackend::Apple => {
-                    let explicit = self.selected_device.as_deref().or_else(|| {
-                        self.clamshell_device
-                            .as_deref()
-                            .filter(|_| crate::power::is_clamshell())
-                    });
+                    let explicit = self
+                        .clamshell_device
+                        .as_deref()
+                        .filter(|_| crate::power::is_clamshell());
                     let uid = native_input_uid(
                         &known_devices,
                         explicit,
@@ -3746,8 +3705,8 @@ impl AudioCapture {
             .is_some_and(|id| !mic_device_is_alive(id));
 
         // Two guards keep UID-change rebuilds from looping every interval:
-        // - `None` (no auto-eligible device under the current policy) never
-        //   tears down a healthy stream; a dead one is caught above.
+        // - `None` (no device connected) never tears down a healthy stream; a
+        //   dead one is caught above.
         // - A target already attempted without converging is parked in
         //   `route_attempt_uid` until an explicit route event retries it.
         let resolved = self.resolved_input_uid(&list_input_devices_impl());
@@ -4573,7 +4532,7 @@ impl AudioCapture {
         }
     }
 
-    fn preferred_config(device: &Device) -> Result<StreamConfig, String> {
+    pub(super) fn preferred_config(device: &Device) -> Result<StreamConfig, String> {
         let supported: Vec<_> = device
             .supported_input_configs()
             .map_err(|e| format!("Failed to get supported configs: {e}"))?

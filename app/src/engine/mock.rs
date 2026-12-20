@@ -208,6 +208,9 @@ pub struct MockEngine {
     /// Every `transcribe_dual()` frame pair, in order. Shared with tests via
     /// `fed_dual_handle()` (the mock itself moves into the actor).
     fed_dual: DualFrameLog,
+    /// Every `set_dictation_decoding()` value, in order. Shared with tests
+    /// via `dictation_decoding_handle()`.
+    dictation_decoding: Arc<Mutex<Vec<bool>>>,
 }
 
 impl Default for MockEngine {
@@ -237,6 +240,7 @@ impl MockEngine {
             reset_barrier: None,
             fed_audio: Arc::new(Mutex::new(Vec::new())),
             fed_dual: Arc::new(Mutex::new(Vec::new())),
+            dictation_decoding: Arc::new(Mutex::new(Vec::new())),
         }
     }
 
@@ -260,6 +264,12 @@ impl MockEngine {
     /// before the mock is moved into the actor's factory closure.
     pub fn fed_audio_handle(&self) -> Arc<Mutex<Vec<f32>>> {
         Arc::clone(&self.fed_audio)
+    }
+
+    /// Clone of the log of every `set_dictation_decoding()` value; call
+    /// before the mock is moved into the actor's factory closure.
+    pub fn dictation_decoding_handle(&self) -> Arc<Mutex<Vec<bool>>> {
+        Arc::clone(&self.dictation_decoding)
     }
 
     /// Clone of the log of every `transcribe_dual()` frame pair; call
@@ -419,6 +429,10 @@ impl TranscriptionEngine for MockEngine {
 
     fn set_diarization(&mut self, enabled: bool) {
         self.diarize = enabled;
+    }
+
+    fn set_dictation_decoding(&mut self, enabled: bool) {
+        self.dictation_decoding.lock().unwrap().push(enabled);
     }
 
     /// Emit a speaker-tagged segment for each lane that carries non-silent

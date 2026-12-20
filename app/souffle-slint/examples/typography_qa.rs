@@ -1,14 +1,76 @@
 //! SOU-276: real UI / native HUD typography fixture. No bootstrap, DB,
 //! recording, network, permissions or user preferences are accessed.
 //! SOU276_SURFACE=home|settings-{transcription,ai,audio,interface,meetings,system}
-//! |onboarding-{permissions,microphone,model,shortcut}|detail|meeting|dictation
-//! |permissions|update|whats-new|specimen|hud-{dictation,meeting,polishing}[-compact]
+//! |onboarding-{permissions,microphone,model,shortcut}[-<state>] (typography_qa/wizard.rs)|detail|meeting|dictation
+//! |permissions|update|whats-new|specimen|hud-{dictation,meeting,polishing,loading,finalizing}[-compact]
 //! |empty|error|loading|detail-{empty,error,loading}
+//! |alerts|search-empty|detail-{transcript,no-summary,no-provider,no-audio}|update-{downloading,failed}
 //! |live-editor[-error|-loading]|settings-suggestions[-empty|-error|-loading]
-//! SOU276_LANG=fr|en, SOU276_DARK=0|1, SOU276_WIDTH=680|1040.
+//! SOU276_LANG=fr|en, SOU276_DARK=0|1, SOU276_WIDTH=680|1040, SOU276_HEIGHT=820.
+//! SOU276_MOCKUP=1 applies the design board data (typography_qa/mockup.rs).
+//! SOU276_INPUT="click:520,40;key:right" replays pointer clicks and keys
+//! (left, right, tab, escape, enter) before the snapshot, one every 400 ms;
+//! "wait:0" skips a slot.
+//! SOU276_SNAPSHOT=<png path> renders the settled window to a file and exits
+//! (see capture_mockup_surfaces.sh; use SLINT_SCALE_FACTOR=1 to match the mockups).
+//!
+//! Load, with SOU276_MOCKUP=1: SOU276_TRANSCRIPT_MINUTES=<n> (a synthetic
+//! meeting on detail-transcript-long, SOU276_TRANSCRIPT_LAYOUT=text for the
+//! text layout), SOU276_LIST_ROWS=<n> (settings-transcription-long),
+//! SOU276_HISTORY_DAYS=<n> (home), SOU276_COMPACT_LINES=<n> (detail),
+//! SOU276_DICTATION_WORDS=<n> (dictation, streamed).
+//! SOU276_SCROLL_BENCH=1 scrolls that list and prints the cost of each step
+//! (typography_qa/scroll_bench.rs): SOU276_SCROLL_BENCH_FRAMES=<steps a pass>,
+//! SOU276_SCROLL_BENCH_INTERVAL_MS=<ms>, SOU276_SCROLL_BENCH_WHEEL=1 (wheel
+//! events instead of the scroll position), SOU276_BENCH_LIST=snippets,
+//! SOU276_HISTORY_REFRESH=1 (refresh the history instead of scrolling it,
+//! SOU276_HISTORY_REFRESH_SEARCH=1 to alternate a search and its clearing,
+//! SOU276_HISTORY_REFRESH_PAGES=1 to alternate two pages).
+//! SOU276_HISTORY_PAGE_SIZE=<n> and SOU276_HISTORY_PAGE=<n> override the page.
 use souffle_slint::*;
+#[allow(dead_code)]
+#[path = "../src/audio_ui.rs"]
+mod audio_ui;
+#[allow(dead_code)]
+#[path = "../src/ia_ui.rs"]
+mod ia_ui;
+#[allow(dead_code)]
+#[path = "../src/lists_ui.rs"]
+mod lists_ui;
+#[allow(dead_code)]
+#[path = "../src/live_transcript.rs"]
+mod live_transcript;
+#[allow(dead_code)]
+#[path = "../src/live_view.rs"]
+mod live_view;
+#[allow(dead_code)]
+#[path = "../src/microphone_list.rs"]
+mod microphone_list;
+#[allow(dead_code)]
+#[path = "../src/settings_kit.rs"]
+mod settings_kit;
+#[allow(dead_code)]
+#[path = "../src/timeline.rs"]
+mod timeline;
+#[allow(dead_code)]
+#[path = "../src/transcript.rs"]
+mod transcript;
+#[allow(dead_code)]
+#[path = "../src/transcript_window.rs"]
+mod transcript_window;
 #[path = "../src/typography.rs"]
 mod typography;
+// The app rule projection needs the live settings I/O stack.
+mod app_branch_ui {
+    pub(crate) fn populate(_: &super::MainWindow, _: &souffle_lib::settings::AppSettings) {}
+}
+#[path = "typography_qa/mockup.rs"]
+mod mockup;
+#[path = "typography_qa/scroll_bench.rs"]
+mod scroll_bench;
+#[path = "typography_qa/wizard.rs"]
+mod wizard;
+use slint::winit_030::WinitWindowAccessor;
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 use std::ffi::CString;
 
@@ -44,8 +106,59 @@ fn remove_fixture_suggestion(window: &MainWindow, id: i32) {
         .filter(|row| row.id != id)
         .collect::<Vec<_>>();
     window.set_settings_dictionary_suggestion_count(remaining.len() as i32);
-    window.set_settings_dictionary_suggestion_content_height(remaining.len() as f32 * 64.0);
+    window.set_settings_dictionary_suggestion_content_height(remaining.len() as f32 * 52.0);
     window.set_settings_dictionary_suggestions(model(remaining));
+}
+fn save_png(window: &MainWindow, path: &std::path::Path) {
+    let frame = window.window().take_snapshot().unwrap();
+    image::save_buffer(
+        path,
+        frame.as_bytes(),
+        frame.width(),
+        frame.height(),
+        image::ExtendedColorType::Rgba8,
+    )
+    .unwrap();
+}
+/// One step of SOU276_INPUT, dispatched through the window like real input.
+fn replay(window: &MainWindow, step: &str) {
+    use slint::platform::{Key, PointerEventButton, WindowEvent};
+    let (kind, value) = step.split_once(':').expect("kind:value");
+    let events = match kind {
+        "click" => {
+            let (x, y) = value.split_once(',').expect("click:x,y");
+            let position =
+                slint::LogicalPosition::new(x.parse().expect("x"), y.parse().expect("y"));
+            let button = PointerEventButton::Left;
+            vec![
+                WindowEvent::PointerMoved { position },
+                WindowEvent::PointerPressed { position, button },
+                WindowEvent::PointerReleased { position, button },
+                // Leave the target so the capture shows no hover.
+                WindowEvent::PointerExited,
+            ]
+        }
+        // Skips a slot, to let a simulated download finish.
+        "wait" => Vec::new(),
+        "key" => {
+            let key = match value {
+                "left" => Key::LeftArrow,
+                "right" => Key::RightArrow,
+                "tab" => Key::Tab,
+                "escape" => Key::Escape,
+                "enter" => Key::Return,
+                other => panic!("unknown key {other}"),
+            };
+            vec![
+                WindowEvent::KeyPressed { text: key.into() },
+                WindowEvent::KeyReleased { text: key.into() },
+            ]
+        }
+        other => panic!("unknown input {other}"),
+    };
+    for event in events {
+        window.window().dispatch_event(event);
+    }
 }
 fn main() {
     let lang = std::env::var("SOU276_LANG").unwrap_or_else(|_| "fr".into());
@@ -55,14 +168,20 @@ fn main() {
         .ok()
         .and_then(|value| value.parse::<f32>().ok())
         .unwrap_or(1040.);
+    let height = std::env::var("SOU276_HEIGHT")
+        .ok()
+        .and_then(|value| value.parse::<f32>().ok())
+        .unwrap_or(820.);
+    let snapshot = std::env::var_os("SOU276_SNAPSHOT").map(std::path::PathBuf::from);
     slint::BackendSelector::new()
         .renderer_name("skia".into())
         .require_metal()
         .select()
         .unwrap();
     souffle_lib::native::appearance::apply_resolved(dark);
-    let window = MainWindow::new().unwrap();
+    let window = settings_kit::new_window().unwrap();
     slint::select_bundled_translation(&lang).unwrap();
+    window.global::<SettingsOptions>().invoke_localize();
     let proof = typography::initialize(&window).unwrap();
     for row in proof {
         println!("Skia {row}");
@@ -80,13 +199,13 @@ fn main() {
     souffle_lib::pill::register_fonts().unwrap();
     assert_eq!(unsafe { pill_typography_verify() }, 0);
     println!(
-        "QA sha={} profile={} surface={surface} locale={lang} dark={dark} size={width}x820 renderer=Skia/Metal no-bootstrap no-DB no-network",
+        "QA sha={} profile={} surface={surface} locale={lang} dark={dark} size={width}x{height} renderer=Skia/Metal no-bootstrap no-DB no-network",
         env!("SOUFFLE_BUILD_GIT_SHA"),
         env!("SOUFFLE_BUILD_PROFILE")
     );
     window
         .window()
-        .set_size(slint::LogicalSize::new(width, 820.));
+        .set_size(slint::LogicalSize::new(width, height));
     window.global::<Theme>().set_dark(dark);
     window.set_settings_theme(if dark {
         AppTheme::Dark
@@ -110,14 +229,13 @@ fn main() {
         "Apple Intelligence",
         "Local — Inter & français",
     ]));
-    window.set_settings_about_summary_label("Inter 4.1 — 100–900 & vrais italiques".into());
     window.set_settings_app_version("SOU-276 QA".into());
     window.set_settings_open(surface.starts_with("settings-"));
     window.set_settings_tab(match surface.as_str() {
-        "settings-ai" => SettingsTab::Ai,
+        "settings-ai" | "settings-ai-ollama" => SettingsTab::Ai,
         "settings-audio" => SettingsTab::Audio,
         "settings-interface" => SettingsTab::Interface,
-        "settings-meetings" => SettingsTab::Meetings,
+        "settings-meetings" | "settings-meetings-denied" => SettingsTab::Meetings,
         "settings-system" => SettingsTab::System,
         _ => SettingsTab::Transcription,
     });
@@ -165,7 +283,7 @@ fn main() {
             ]
         };
         window.set_settings_dictionary_suggestion_count(rows.len() as i32);
-        window.set_settings_dictionary_suggestion_content_height(rows.len() as f32 * 64.0);
+        window.set_settings_dictionary_suggestion_content_height(rows.len() as f32 * 52.0);
         window.set_settings_dictionary_suggestions(model(rows));
         window.set_settings_dictionary_suggestion_busy(surface == "settings-suggestions-loading");
         if surface == "settings-suggestions-error" {
@@ -207,7 +325,7 @@ fn main() {
     window.set_timeline_is_empty(false);
     window.set_timeline_groups(model(vec![TimelineDayGroup {
         day: TimelineDay::Today,
-        entries: model(vec![TimelineEntry {
+        entries: model(vec![HistoryEntry {
             id: "fixture".into(),
             kind: TimelineKind::Meeting,
             title: "Équipe & « œufs » — accès ⌘ ⌥ ⇧".into(),
@@ -231,12 +349,7 @@ fn main() {
         window.set_transcription_status_message("MODEL_PREPARING".into());
     }
     window.set_onboarding_open(surface.starts_with("onboarding-"));
-    window.set_onboarding_step(match surface.as_str() {
-        "onboarding-microphone" => OnboardingStep::Microphone,
-        "onboarding-model" => OnboardingStep::Model,
-        "onboarding-shortcut" => OnboardingStep::Shortcut,
-        _ => OnboardingStep::Permissions,
-    });
+    window.set_onboarding_step(wizard::step_for(&surface));
     window.set_onboarding_step_count(4);
     window.set_onboarding_permission_rows(model(vec![
         PermissionRow {
@@ -254,19 +367,14 @@ fn main() {
             state: AccessState::Denied,
             busy: false,
         },
-        PermissionRow {
-            kind: PermissionKind::Calendar,
-            state: AccessState::Unknown,
-            busy: false,
-        },
     ]));
     window.set_onboarding_device_labels(strings(&["Microphone — Équipe & USB"]));
-    window.set_onboarding_selected_device_label("Microphone — Équipe & USB".into());
+    window.set_onboarding_selected_device_index(0);
     window.set_onboarding_model_labels(strings(&[
         "Apple Speech — Français & English",
         "Whisper — Large v3",
     ]));
-    window.set_onboarding_selected_model_label("Apple Speech — Français & English".into());
+    window.set_onboarding_selected_model_index(0);
     window.set_onboarding_toggle_shortcut_label("⌘ ⌥ ⇧ D".into());
     let text = "Équipe & œufs : « Bonjour ! » é è ê ë à ç Œ É ’ … € 0123456789. La dernière ligne reste lisible & accessible.";
     let blocks = model(vec![TranscriptBlock {
@@ -306,10 +414,10 @@ fn main() {
         });
         window.set_meeting_detail_transcript_blocks(blocks.clone());
         window.set_meeting_detail_transcript_segment_count(1);
-        window.set_meeting_detail_summary(
-            format!("# Résumé & décisions\n\n{text}\n\n- Dernière ligne : accès clavier & ⌘ ⌥ ⇧")
-                .into(),
-        );
+        let summary =
+            format!("# Résumé & décisions\n\n{text}\n\n- Dernière ligne : accès clavier & ⌘ ⌥ ⇧");
+        window.set_meeting_detail_summary_body(summary.as_str().into());
+        window.set_meeting_detail_summary(summary.into());
         window.set_meeting_detail_summary_key_points(strings(&[text]));
         window.set_meeting_detail_notes(text.into());
         if surface == "detail-empty" {
@@ -408,6 +516,9 @@ fn main() {
             ..Default::default()
         }]));
     }
+    if std::env::var("SOU276_MOCKUP").as_deref() == Ok("1") {
+        mockup::apply(&window, &surface);
+    }
     if surface == "specimen" {
         let specimen = TypographySpecimen::new().unwrap();
         specimen.set_foreground(window.global::<Theme>().get_text_primary().into());
@@ -423,6 +534,10 @@ fn main() {
                 PillPanelMode::Meeting
             } else if surface.starts_with("hud-polishing") {
                 PillPanelMode::Polishing
+            } else if surface.starts_with("hud-loading") {
+                PillPanelMode::Loading
+            } else if surface.starts_with("hud-finalizing") {
+                PillPanelMode::Finalizing
             } else {
                 PillPanelMode::Dictation
             };
@@ -432,13 +547,22 @@ fn main() {
                 (PillPanelMode::Meeting, _) => "",
                 (PillPanelMode::Polishing, true) => "Reformulation…",
                 (PillPanelMode::Polishing, false) => "Reformulating…",
+                (PillPanelMode::Loading, true) => {
+                    "Chargement du modèle, vous pouvez commencer à parler"
+                }
+                (PillPanelMode::Loading, false) => "Loading the model, you can start speaking",
+                (PillPanelMode::Finalizing, true) => "Finalisation…",
+                (PillPanelMode::Finalizing, false) => "Finalizing…",
             })
             .unwrap();
             let a11y = match mode {
                 PillPanelMode::Meeting => {
                     CString::new(if lang == "fr" { "Réunion" } else { "Meeting" }).unwrap()
                 }
-                PillPanelMode::Dictation | PillPanelMode::Polishing => title.clone(),
+                PillPanelMode::Dictation
+                | PillPanelMode::Polishing
+                | PillPanelMode::Loading
+                | PillPanelMode::Finalizing => title.clone(),
             };
             let stop = CString::new(if lang == "en" {
                 "Stop recording"
@@ -447,12 +571,16 @@ fn main() {
             })
             .unwrap();
             let live = CString::new(match mode {
-                PillPanelMode::Dictation if !surface.ends_with("-compact") => {
+                PillPanelMode::Dictation | PillPanelMode::Finalizing
+                    if !surface.ends_with("-compact") =>
+                {
                     format!("{text} {text} {text} Dernière ligne récente & conservée.")
                 }
-                PillPanelMode::Dictation | PillPanelMode::Meeting | PillPanelMode::Polishing => {
-                    String::new()
-                }
+                PillPanelMode::Dictation
+                | PillPanelMode::Meeting
+                | PillPanelMode::Polishing
+                | PillPanelMode::Loading
+                | PillPanelMode::Finalizing => String::new(),
             })
             .unwrap();
             unsafe {
@@ -462,6 +590,60 @@ fn main() {
                 pill_panel_set_live_text(live.as_ptr(), 0);
                 pill_panel_set_visible(1);
             }
+        }
+        let clickable = snapshot.is_none() || std::env::var_os("SOU276_INPUT").is_some();
+        let _wizard =
+            (clickable && surface.starts_with("onboarding-")).then(|| wizard::interactive(&window));
+        // The real app loads the settings before it opens them.
+        let weak = window.as_weak();
+        window.on_settings_requested(move || weak.unwrap().set_settings_open(true));
+        let steps: Vec<String> = std::env::var("SOU276_INPUT")
+            .map(|input| input.split_terminator(';').map(str::to_owned).collect())
+            .unwrap_or_default();
+        for (index, step) in steps.into_iter().enumerate() {
+            let weak = window.as_weak();
+            slint::Timer::single_shot(
+                std::time::Duration::from_millis(800 + 400 * index as u64),
+                move || replay(&weak.unwrap(), &step),
+            );
+        }
+        let unclamp = slint::Timer::default();
+        let capture = slint::Timer::default();
+        if let Some(path) = snapshot {
+            // macOS clamps a shown window to the screen height and the settings
+            // boards are taller. Raising the minimum size lifts that clamp.
+            let weak = window.as_weak();
+            unclamp.start(
+                slint::TimerMode::SingleShot,
+                std::time::Duration::from_millis(300),
+                move || {
+                    let window = weak.unwrap();
+                    window.window().with_winit_window(|winit| {
+                        let size = slint::winit_030::winit::dpi::PhysicalSize::new(
+                            width as u32,
+                            height as u32,
+                        );
+                        winit.set_min_inner_size(Some(size));
+                    });
+                    window
+                        .window()
+                        .set_size(slint::LogicalSize::new(width, height));
+                },
+            );
+            let weak = window.as_weak();
+            capture.start(
+                slint::TimerMode::SingleShot,
+                std::time::Duration::from_millis(
+                    std::env::var("SOU276_SNAPSHOT_DELAY_MS")
+                        .ok()
+                        .and_then(|value| value.parse().ok())
+                        .unwrap_or(1500),
+                ),
+                move || {
+                    save_png(&weak.unwrap(), &path);
+                    slint::quit_event_loop().unwrap();
+                },
+            );
         }
         window.run().unwrap();
     }

@@ -198,11 +198,12 @@ fn run_modifier_tap(state: Arc<AppState>) {
         // forever. `sync_modifier_tap` wakes this up when a single-key
         // shortcut comes back.
         wait_until_tap_wanted();
-        // `AXIsProcessTrusted` is a snapshot read, `CGEventTap::new` is a
-        // TCC request. Reading first is what keeps the wait from raising a
+        // The permission read never prompts, `CGEventTap::new` is a TCC
+        // request. Reading first is what keeps the wait from raising a
         // prompt every couple of seconds; the banner carries the news
         // instead (SOU-116).
-        if crate::permissions::accessibility_granted() && install_and_run(Arc::clone(&state)) {
+        if crate::permissions::accessibility_allowed_by_tcc() && install_and_run(Arc::clone(&state))
+        {
             return;
         }
         store_modifier_tap_status(false);

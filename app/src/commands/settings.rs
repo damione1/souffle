@@ -165,15 +165,13 @@ fn save_settings_in_lane(
     result
 }
 
-/// Remember subordinate preferences while opted out, but only an explicit
+/// Remember the compression preference while opted out, but only an explicit
 /// enabled change can authorize an installation. Startup never calls this.
 fn compression_install_requested(previous: Option<&AppSettings>, next: &AppSettings) -> bool {
     next.meeting_summaries_enabled
-        && (next.summary_compression_enabled || next.compact_transcript_enabled)
+        && next.summary_compression_enabled
         && previous.is_some_and(|previous| {
-            !previous.meeting_summaries_enabled
-                || (!previous.summary_compression_enabled && next.summary_compression_enabled)
-                || (!previous.compact_transcript_enabled && next.compact_transcript_enabled)
+            !previous.meeting_summaries_enabled || !previous.summary_compression_enabled
         })
 }
 
@@ -221,8 +219,8 @@ fn apply_settings_effects(
     #[cfg(not(target_os = "macos"))]
     let _ = lane;
 
-    crate::debug::set_transcription_debug(settings.debug_transcription);
-    crate::logging::set_level(settings.log_level)
+    crate::debug::set_transcription_debug(settings.detailed_logging);
+    crate::logging::set_detailed(settings.detailed_logging)
         .map_err(|message| SettingsEffectFailure::Logging { message })?;
     state
         .engine_actor
@@ -236,10 +234,8 @@ fn apply_settings_effects(
         .audio_cmd_sender
         .send(crate::state::AudioCommand::SetInputPolicy {
             priority: settings.input_priority.clone(),
-            allow_bluetooth_mic: settings.allow_bluetooth_mic,
         });
     crate::pill::set_hidden(settings.pill_hidden);
-    crate::pill::set_hidden_in_captures(settings.pill_hidden_in_captures);
     // Toggling the calendar integration (or its lead time, or the selected
     // calendars) takes effect now: the scheduler parks between passes.
     crate::calendar::scheduler::wake();
@@ -391,7 +387,7 @@ mod tests {
     };
     use crate::audio::InputPriority;
     use crate::engine::default_transcription_profile;
-    use crate::settings::{AppSettings, MeetingTranscriptionLanguage, ShortcutSettings, Theme};
+    use crate::settings::{AppSettings, ShortcutSettings, Theme};
     use crate::state_machine::AppStateMachine;
     use crate::test_helpers::fixtures::test_db;
 
@@ -420,7 +416,6 @@ mod tests {
             &next
         ));
         next.summary_compression_enabled = false;
-        next.compact_transcript_enabled = false;
         previous = next.clone();
         next.meeting_summaries_enabled = true;
         assert!(!super::compression_install_requested(
@@ -428,7 +423,7 @@ mod tests {
             &next
         ));
         previous = next.clone();
-        next.compact_transcript_enabled = true;
+        next.summary_compression_enabled = true;
         assert!(super::compression_install_requested(Some(&previous), &next));
     }
 
@@ -521,7 +516,6 @@ mod tests {
             AppSettings {
                 theme: Theme::Dark,
                 locale: "fr".into(),
-                allow_bluetooth_mic: true,
                 ..initial
             },
             &gate,
@@ -535,7 +529,6 @@ mod tests {
         let stored = AppSettings::load(&db).unwrap();
         assert_eq!(stored.theme, Theme::Dark);
         assert_eq!(stored.locale, "fr");
-        assert!(stored.allow_bluetooth_mic);
     }
 
     #[test]
@@ -616,7 +609,7 @@ mod tests {
     }
 
     #[test]
-    fn recording_allows_theme_locale_language_and_microphone_policy_changes() {
+    fn recording_allows_theme_locale_and_microphone_policy_changes() {
         let (db, _dir) = test_db();
         // A model selection is persisted before its asynchronous load starts.
         // Hot settings must remain writable if recording begins on the still
@@ -629,8 +622,6 @@ mod tests {
         let candidate = AppSettings {
             theme: Theme::Dark,
             locale: "fr".into(),
-            meeting_transcription_language: MeetingTranscriptionLanguage::Fr,
-            allow_bluetooth_mic: true,
             input_priority: InputPriority {
                 priorities: vec!["preferred-mic".into()],
                 ..InputPriority::default()
@@ -649,11 +640,6 @@ mod tests {
         let stored = AppSettings::load(&db).expect("load hot settings");
         assert_eq!(stored.theme, Theme::Dark);
         assert_eq!(stored.locale, "fr");
-        assert_eq!(
-            stored.meeting_transcription_language,
-            MeetingTranscriptionLanguage::Fr
-        );
-        assert!(stored.allow_bluetooth_mic);
         assert_eq!(stored.input_priority.priorities, ["preferred-mic"]);
         assert_eq!(stored.transcription_model_id, "stt-2.6b-en");
     }

@@ -1,26 +1,23 @@
 import { AppText, AppTextInput, Typography, TypographyStyle } from "@typography";
-import { ThemedComboBox } from "components/themed_combo.slint";
+import { ChoiceLabelPosition, ControlWidth, ElevationLevel, FieldAccess, KitFieldRow, KitSwitch, KitThemes, Ownership, AlertSeverity, AvatarShape, ButtonIntent, KitAvatar, KitBadge, KitButton, KitCard, KitIcon, KitImage, KitInline, KitLayoutMetrics, KitThemeContext, KitProgress, KitScrollArea, KitStack, KitSurface, KitText, LayoutSpace, ProgressMode, SurfaceBorder, SurfaceLevel, Tone, KitLevelMeter, KitPager } from "@kit";
+import { LucideArrows } from "@kit-icons/arrows.slint";
+import { LucideDevelopment } from "@kit-icons/development.slint";
+import { LucideCommunication } from "@kit-icons/communication.slint";
+import { LucideSecurity } from "@kit-icons/security.slint";
+import { CatalogPicker } from "components/catalog_picker.slint";
 import { PermissionsStep, PermissionRow } from "components/onboarding/permissions_step.slint";
-import { ShortcutRecorderButton, ShortcutNoticeText } from "components/settings/interface_section.slint";
-import { LucideIcon, IconSet } from "components/lucide_icon.slint";
-import { StatusBanner } from "components/status_banner.slint";
-import { AppLocale, ModelPhase, OnboardingStep, PermissionKind, ShortcutNotice } from "types.slint";
+import { ShortcutRecorderButton, ShortcutNoticeText, ShortcutPresentation } from "components/settings/interface_section.slint";
+import { AccessibilityRepairNotice, AppLocale, ModelPhase, OnboardingStep, PermissionKind, ShortcutNotice } from "types.slint";
 import { Theme } from "theme.slint";
-import { ThemedButton, ThemedButtonKind } from "components/themed_button.slint";
+import { BannerAlert, CompactButton } from "./components/app_controls.slint";
 
-// Port of OnboardingView.svelte (+ PermissionsStep.svelte inlined as the
-// first step). Model download and shortcut capture reuse the same Rust
-// modules (`model_ui.rs`, `shortcut_capture.rs`) the Settings tab uses, but
-// through their own `onboarding-*` window properties - this overlay and the
-// Settings overlay are never visible at the same time, but keeping their
-// state separate avoids one leaking into the other's fields.
+// First-run wizard. Model download and shortcut capture reuse the same Rust
+// modules the Settings tab uses, through their own `onboarding-*` window
+// properties so the two overlays never leak state into each other.
 //
-// Layout follows the reference's `flex h-screen items-center justify-center
-// p-8` > `w-full max-w-lg gap-6` card: a Slint `VerticalLayout` child that
-// only has a `max-width` is pinned to the layout's left edge (there is no
-// cross-axis alignment), which is what made the wizard hug the left of a
-// wide window - the card takes an explicit width and a `HorizontalLayout {
-// alignment: center }` centers it.
+// The card takes an explicit width and is centered by hand: a layout child
+// with only a `max-width` would hug the left edge of a wide window.
+
 export component OnboardingView inherits Rectangle {
     in property <AppLocale> locale;
     in property <int> step-index;
@@ -31,15 +28,21 @@ export component OnboardingView inherits Rectangle {
     in property <[PermissionRow]> permission-rows;
     in property <string> permissions-error;
     in property <bool> repair-busy;
-    in property <bool> repair-success;
+    in property <AccessibilityRepairNotice> repair-notice;
+    in property <string> duplicate-app;
     in property <bool> repair-cooldown;
 
     in property <[string]> device-labels;
-    in property <string> selected-device-label;
+    in property <[string]> device-ids;
+    in property <int> default-device-index: -1;
+    in property <int> selected-device-index;
+    in property <float> audio-level;
+    in property <[float]> audio-levels;
 
     in property <ModelPhase> model-phase: ModelPhase.pick;
     in property <[string]> model-labels;
-    in property <string> selected-model-label;
+    in property <[string]> model-ids;
+    in property <int> selected-model-index;
     in property <string> download-progress-label;
     in property <float> download-progress-fraction;
 
@@ -48,6 +51,8 @@ export component OnboardingView inherits Rectangle {
     in property <string> shortcut-error;
     in property <ShortcutNotice> shortcut-notice;
     in property <bool> accessibility-granted;
+    in property <bool> autostart-enabled;
+    in property <bool> autostart-failed;
 
     in property <bool> busy;
     in property <bool> continue-enabled: true;
@@ -56,18 +61,24 @@ export component OnboardingView inherits Rectangle {
     callback grant-requested(PermissionKind);
     callback hint-action-requested(PermissionKind);
     callback repair-requested();
-    callback device-changed(string);
+    callback relaunch-requested();
+    callback device-changed(int);
     callback refresh-devices-requested();
-    callback model-picked(string);
+    callback model-picked(int);
     callback shortcut-record-requested();
     callback shortcut-captured(string, bool, bool, bool, bool);
     callback shortcut-released(string, bool, bool, bool, bool);
     callback shortcut-cleared();
     callback shortcut-cancelled();
     callback review-accessibility-requested();
+    callback autostart-changed(bool);
     callback back-requested();
     callback continue-requested();
 
+    pure function status-text(message: string) -> string {
+        if message == "MODEL_ERROR" { return @tr("Le modèle est en erreur."); }
+        return message;
+    }
     pure function step-title(step: OnboardingStep) -> string {
         if step == OnboardingStep.permissions { return @tr("Permissions"); }
         if step == OnboardingStep.microphone { return @tr("Choisissez votre microphone"); }
@@ -83,310 +94,452 @@ export component OnboardingView inherits Rectangle {
         return "";
     }
 
+    // The scroll viewport extends this far past the column so the card
+    // shadow is not clipped; its content is inset by the same amount.
+    private property <length> shadow-bleed: 20px;
+
+    // The device list always starts with the Automatic entry.
+    property <bool> has-microphone: root.device-labels.length > 1;
+    property <bool> microphone-missing: root.step == OnboardingStep.microphone && !root.has-microphone;
     property <bool> is-last-step: root.step-index == root.step-count - 1;
     property <string> continue-label: root.step == OnboardingStep.model && root.model-phase != ModelPhase.ready ? @tr("Télécharger et continuer")
         : root.is-last-step ? @tr("Terminer")
         : @tr("Continuer");
 
     background: Theme.canvas;
+    clip: true;
 
-    VerticalLayout {
-        alignment: center;
-        padding: 32px;
+    changed step => { viewport.content-y = 0px; }
 
-        HorizontalLayout {
-            alignment: center;
+    // Warm wash fading from the top edge, as in the artboards.
+    Rectangle {
+        width: 1100px;
+        height: 1100px;
+        x: (root.width - self.width) / 2;
+        y: -self.height / 2;
+        background: @radial-gradient(circle, Theme.accent-tint 0%, transparent 55%);
+    }
 
-            card := VerticalLayout {
-                width: min(root.width - 64px, 512px);
-                spacing: 24px;
+    wizard := VerticalLayout {
+        width: min(root.width - 64px, 540px);
+        x: (root.width - self.width) / 2;
+        height: min(root.height - 56px, content.preferred-height - root.shadow-bleed + self.spacing + actions.preferred-height);
+        y: (root.height - self.height) / 2;
+        spacing: 22px;
 
-                // Header: icon, name, tagline, privacy note, locale toggle.
-                VerticalLayout {
-                    alignment: center;
-                    spacing: 10px;
+        Rectangle {
+            vertical-stretch: 1;
 
-                    HorizontalLayout {
-                        alignment: center;
-                        Image {
-                            source: @image-url("assets/icon.png");
-                            width: 64px;
-                            height: 64px;
-                        }
-                    }
-                    AppText {
-                        text: @tr("Soufflé");
-                        typography: Typography.title;
+            viewport := KitScrollArea {
+                x: -root.shadow-bleed;
+                y: 0px;
+                width: parent.width + 2 * root.shadow-bleed;
+                // Overlaps the gap above the actions to leave room for the shadow.
+                height: parent.height + root.shadow-bleed;
+                overlay-scrollbars: true;
+                focusable: self.scrollable;
+                label: root.step-title(root.step);
 
-                        color: Theme.text-primary;
-                        horizontal-alignment: center;
-                    }
-                    AppText {
-                        text: @tr("Transcription vocale locale pour la dictée et les meetings.");
-                        typography: Typography.body;
-                        color: Theme.text-secondary;
-                        horizontal-alignment: center;
-                        wrap: word-wrap;
-                    }
-                    HorizontalLayout {
-                        alignment: center;
-                        spacing: 6px;
-                        LucideIcon {
-                            icon: IconSet.Lock;
-                            size: 12px;
-                            icon-color: Theme.text-muted;
-                            y: (parent.height - self.height) / 2;
-                        }
-                        AppText {
-                            text: @tr("100 % local — rien ne quitte votre Mac. Pas de compte, pas de cloud.");
-                            typography: Typography.secondary;
-                            color: Theme.text-muted;
-                            vertical-alignment: center;
-                            wrap: word-wrap;
-                        }
-                    }
+                content := VerticalLayout {
+                    width: viewport.visible-width;
+                    padding-left: root.shadow-bleed;
+                    padding-right: root.shadow-bleed;
+                    padding-bottom: root.shadow-bleed;
+                    spacing: 22px;
 
-                    if root.step-index == 0: HorizontalLayout {
-                        alignment: center;
-                        spacing: 4px;
-                        ThemedButton {
-                            text: @tr("English");
-                            compact: true;
-                            kind: root.locale == AppLocale.en ? ThemedButtonKind.active : ThemedButtonKind.default;
-                            clicked => { root.locale-changed(AppLocale.en); }
-                        }
-                        ThemedButton {
-                            text: @tr("Français");
-                            compact: true;
-                            kind: root.locale == AppLocale.fr ? ThemedButtonKind.active : ThemedButtonKind.default;
-                            clicked => { root.locale-changed(AppLocale.fr); }
-                        }
-                    }
-                }
+                    KitStack {
+                        gap: compact;
 
-                if root.step-count > 1: HorizontalLayout {
-                    alignment: center;
-                    spacing: 6px;
-                    for i in root.step-count: Rectangle {
-                        width: 24px;
-                        height: 6px;
-                        background: i == root.step-index ? Theme.accent : Theme.surface-3;
-                    }
-                }
-
-                VerticalLayout {
-                    spacing: 4px;
-                    AppText {
-                        text: step-title(root.step);
-                        typography: Typography.dialog-title;
-
-                        color: Theme.text-primary;
-                    }
-                    AppText {
-                        text: step-subtitle(root.step);
-                        typography: Typography.body;
-                        color: Theme.text-muted;
-                        wrap: word-wrap;
-                    }
-                }
-
-                // Rust clears this on every step change and only ever puts a
-                // real error message here (a failed save/download/load), so
-                // the banner has no dismiss action of its own.
-                if root.status-message != "": StatusBanner {
-                    message: root.status-message;
-                    dismissible: false;
-                }
-
-                if root.step == OnboardingStep.permissions: PermissionsStep {
-                    rows: root.permission-rows;
-                    error-message: root.permissions-error;
-                    repair-busy: root.repair-busy;
-                    repair-success: root.repair-success;
-                    repair-cooldown: root.repair-cooldown;
-                    grant-requested(kind) => { root.grant-requested(kind); }
-                    hint-action-requested(kind) => { root.hint-action-requested(kind); }
-                    repair-requested => { root.repair-requested(); }
-                }
-
-                if root.step == OnboardingStep.microphone: VerticalLayout {
-                    spacing: 10px;
-                    HorizontalLayout {
-                        spacing: 8px;
-                        LucideIcon {
-                            icon: IconSet.Mic;
-                            size: 16px;
-                            icon-color: Theme.text-muted;
-                            y: (parent.height - self.height) / 2;
-                        }
-                        // Explicit arithmetic rather than `horizontal-stretch`: the
-                        // combo carries its own `width:` binding, which a layout
-                        // treats as a fixed constraint (see the status-pill note in
-                        // `app_header.slint`).
-                        ThemedComboBox {
-                            width: parent.width - 16px - 8px - 8px - refresh-btn.width;
-                            model: root.device-labels;
-                            current-value: root.selected-device-label;
-                            control-label: @tr("Choisissez votre microphone");
-                            selected(value) => { root.device-changed(value); }
-                        }
-                        refresh-btn := ThemedButton {
-                            width: 110px;
-                            text: @tr("Actualiser");
-                            clicked => { root.refresh-devices-requested(); }
-                        }
-                    }
-                    AppText {
-                        text: @tr("Le microphone peut être changé plus tard dans les Réglages.");
-                        typography: Typography.secondary;
-                        color: Theme.text-muted;
-                        wrap: word-wrap;
-                    }
-                }
-
-                if root.step == OnboardingStep.model: VerticalLayout {
-                    spacing: 8px;
-
-                    if root.model-phase == ModelPhase.downloading: VerticalLayout {
-                        spacing: 6px;
-                        AppText { text: @tr("Téléchargement du modèle…"); typography: Typography.body; color: Theme.text-secondary; }
-                        Rectangle {
-                            height: 6px;
-                            border-radius: 3px;
-                            background: Theme.ghost-border;
-                            Rectangle {
-                                x: 0;
-                                width: parent.width * max(0.02, root.download-progress-fraction);
-                                height: 100%;
-                                border-radius: 3px;
-                                background: Theme.accent;
+                        // The permissions step is the tallest one: its icon sits
+                        // beside the name so the step fits without scrolling.
+                        if root.step != OnboardingStep.permissions: VerticalLayout {
+                            spacing: KitLayoutMetrics.space(KitThemeContext.current, LayoutSpace.compact);
+                            HorizontalLayout {
+                                alignment: center;
+                                KitImage {
+                                    source: @image-url("assets/icon.png");
+                                    width: 72px;
+                                }
                             }
-                        }
-                        AppText { text: root.download-progress-label; typography: Typography.secondary; color: Theme.text-muted; }
-                    }
-                    if root.model-phase == ModelPhase.loading: AppText {
-                        text: @tr("Chargement du modèle…");
-                        typography: Typography.body;
-                        color: Theme.text-secondary;
-                        horizontal-alignment: center;
-                    }
-                    if root.model-phase == ModelPhase.ready: AppText {
-                        text: @tr("Modèle prêt.");
-                        typography: Typography.body;
-                        color: Theme.text-secondary;
-                    }
-                    if root.model-phase == ModelPhase.pick: AppText {
-                        text: @tr("Modèle de transcription");
-                        typography: Typography.caption-emphasis;
-
-                        color: Theme.text-muted;
-                    }
-                    if root.model-phase == ModelPhase.pick: ThemedComboBox {
-                        width: parent.width;
-                        model: root.model-labels;
-                        current-value: root.selected-model-label;
-                        control-label: @tr("Modèle de transcription");
-                        enabled: !root.busy;
-                        selected(value) => { root.model-picked(value); }
-                    }
-                }
-
-                if root.step == OnboardingStep.shortcut: VerticalLayout {
-                    spacing: 16px;
-
-                    HorizontalLayout {
-                        spacing: 12px;
-                        LucideIcon {
-                            icon: IconSet.Keyboard;
-                            size: 16px;
-                            icon-color: Theme.text-muted;
-                            y: (parent.height - self.height) / 2;
-                        }
-                        ShortcutRecorderButton {
-                            horizontal-stretch: 1;
-                            shortcut-label: root.toggle-shortcut-label;
-                            recording: root.shortcut-recording;
-                            record-requested => { root.shortcut-record-requested(); }
-                            captured(text, ctrl, shift, alt, meta) => { root.shortcut-captured(text, ctrl, shift, alt, meta); }
-                            released(text, ctrl, shift, alt, meta) => { root.shortcut-released(text, ctrl, shift, alt, meta); }
-                            cleared => { root.shortcut-cleared(); }
-                            cancelled => { root.shortcut-cancelled(); }
-                        }
-                    }
-
-                    AppText {
-                        text: @tr("Cliquez sur le raccourci, puis appuyez sur les touches voulues. Échap annule.");
-                        typography: Typography.secondary;
-                        color: Theme.text-muted;
-                        wrap: word-wrap;
-                    }
-
-                    if root.shortcut-error != "": AppText {
-                        text: root.shortcut-error;
-                        color: Theme.danger;
-                        typography: Typography.secondary;
-                        wrap: word-wrap;
-                    }
-
-                    if root.shortcut-notice != ShortcutNotice.none: AppText {
-                        text: ShortcutNoticeText.text(root.shortcut-notice);
-                        color: ShortcutNoticeText.is-warning(root.shortcut-notice) ? Theme.warning : Theme.danger;
-                        typography: Typography.secondary;
-                        wrap: word-wrap;
-                    }
-
-                    if !root.accessibility-granted: Rectangle {
-                        border-width: 1px;
-                        border-color: Theme.warning.with-alpha(0.4);
-                        border-radius: 4px;
-                        VerticalLayout {
-                            padding-left: 12px;
-                            padding-right: 12px;
-                            padding-top: 8px;
-                            padding-bottom: 8px;
+                            VerticalLayout {
+                                padding-top: 6px;
+                                AppText {
+                                    text: @tr("Soufflé");
+                                    typography: Typography.onboarding-title;
+                                    color: Theme.text-primary;
+                                    horizontal-alignment: center;
+                                }
+                            }
                             AppText {
-                                text: @tr("Le collage automatique a besoin de l'Accessibilité, qui n'est pas encore accordée. Le texte ira dans votre historique à la place.");
-                                color: Theme.warning;
-                                typography: Typography.content;
+                                text: @tr("Transcription vocale locale pour la dictée et les réunions.");
+                                typography: Typography.reading;
+                                color: Theme.text-muted;
+                                horizontal-alignment: center;
                                 wrap: word-wrap;
                             }
                         }
+                        if root.step == OnboardingStep.permissions: HorizontalLayout {
+                            alignment: center;
+                            spacing: 14px;
+                            KitImage {
+                                source: @image-url("assets/icon.png");
+                                width: 52px;
+                                height: 52px;
+                                y: (parent.height - self.height) / 2;
+                            }
+                            VerticalLayout {
+                                alignment: center;
+                                spacing: 2px;
+                                AppText {
+                                    text: @tr("Soufflé");
+                                    typography: Typography.onboarding-title;
+                                    color: Theme.text-primary;
+                                }
+                                AppText {
+                                    text: @tr("Transcription vocale locale pour la dictée et les réunions.");
+                                    typography: Typography.reading;
+                                    color: Theme.text-muted;
+                                }
+                            }
+                        }
+                        HorizontalLayout {
+                            padding-top: 4px;
+                            alignment: center;
+                            KitBadge {
+                                text: @tr("Votre audio est transcrit sur ce Mac. Pas de compte.");
+                                tone: Tone.accent;
+                                subtle: true;
+                                leading-icon: LucideSecurity.lock();
+                            }
+                        }
+
+                        if root.step-index == 0: VerticalLayout {
+                            padding-top: 4px;
+
+                            KitInline {
+                                alignment: center;
+                                gap: compact;
+                                CompactButton {
+                                    text: "English";
+                                    intent: root.locale == AppLocale.en ? ButtonIntent.primary : ButtonIntent.secondary;
+                                    activated => { root.locale-changed(AppLocale.en); }
+                                }
+                                CompactButton {
+                                    text: "Français";
+                                    intent: root.locale == AppLocale.fr ? ButtonIntent.primary : ButtonIntent.secondary;
+                                    activated => { root.locale-changed(AppLocale.fr); }
+                                }
+                            }
+                        }
                     }
-                    if !root.accessibility-granted: HorizontalLayout {
-                        alignment: end;
-                        ThemedButton {
-                            text: @tr("Vérifier les permissions");
-                            compact: true;
-                            clicked => { root.review-accessibility-requested(); }
+
+                    if root.step-count > 1: KitPager {
+                        count: root.step-count;
+                        index: root.step-index;
+                        accessible-name: @tr("Étape {} sur {}", root.step-index + 1, root.step-count);
+                        page-template: @tr("Étape {{current}} sur {{total}}");
+                        current-label: @tr("Étape en cours");
+                    }
+
+                    KitCard {
+                        width: viewport.visible-width - 2 * root.shadow-bleed;
+                        level: SurfaceLevel.raised;
+                        inset: LayoutSpace.none;
+                        gap: LayoutSpace.none;
+
+                        VerticalLayout {
+                            padding: 28px;
+                            // The permission rows sit closer to the subtitle.
+                            spacing: root.step == OnboardingStep.permissions && root.status-message == "" ? 12px : 18px;
+
+                            KitStack {
+                                gap: tight;
+                                AppText {
+                                    text: @tr("Étape {} sur {}", root.step-index + 1, root.step-count).to-uppercase();
+                                    typography: Typography.timeline-heading;
+                                    color: Theme.text-muted;
+                                }
+                                AppText {
+                                    text: step-title(root.step);
+                                    typography: Typography.settings-title;
+                                    color: Theme.text-primary;
+                                }
+                                AppText {
+                                    text: step-subtitle(root.step);
+                                    typography: Typography.body;
+                                    color: Theme.text-muted;
+                                    wrap: word-wrap;
+                                }
+                            }
+
+                            // Rust clears this on every step change and only ever puts a
+                            // real error message here (a failed save/download/load), so
+                            // the banner has no dismiss action of its own.
+                            if root.status-message != "": BannerAlert {
+                                severity: AlertSeverity.error;
+                                message: root.status-text(root.status-message);
+                            }
+
+                            if root.step == OnboardingStep.permissions: PermissionsStep {
+                                rows: root.permission-rows;
+                                error-message: root.permissions-error;
+                                repair-busy: root.repair-busy;
+                                repair-notice: root.repair-notice;
+                                duplicate-app: root.duplicate-app;
+                                repair-cooldown: root.repair-cooldown;
+                                grant-requested(kind) => { root.grant-requested(kind); }
+                                hint-action-requested(kind) => { root.hint-action-requested(kind); }
+                                repair-requested => { root.repair-requested(); }
+                                relaunch-requested => { root.relaunch-requested(); }
+                            }
+
+                            if root.step == OnboardingStep.microphone: VerticalLayout {
+                                spacing: 10px;
+                                HorizontalLayout {
+                                    spacing: 10px;
+                                    KitAvatar {
+                                        shape: AvatarShape.rounded;
+                                        size: 32px;
+                                        bordered: false;
+                                        decorative: true;
+                                        glyph-size: 16px;
+                                        fallback-icon: LucideCommunication.mic();
+                                        y: (parent.height - self.height) / 2;
+                                    }
+                                    // Explicit arithmetic rather than `horizontal-stretch`: the
+                                    // combo carries its own `width:` binding, which a layout
+                                    // treats as a fixed constraint (see the status-pill note in
+                                    // `app_header.slint`).
+                                    CatalogPicker {
+                                        width: parent.width - 32px - 10px - 10px - refresh-btn.preferred-width;
+                                        model: root.device-labels;
+                                        option-values: root.device-ids;
+                                        default-device-index: root.default-device-index;
+                                        selection: self.selection-at(root.selected-device-index);
+                                        control-label: @tr("Choisissez votre microphone");
+                                        selected-index(index) => { root.device-changed(index); }
+                                    }
+                                    VerticalLayout {
+                                        alignment: center;
+                                        horizontal-stretch: 0;
+                                        refresh-btn := CompactButton {
+                                            text: @tr("Actualiser");
+                                            activated => { root.refresh-devices-requested(); }
+                                        }
+                                    }
+                                }
+                                KitSurface {
+                                    level: SurfaceLevel.inset;
+                                    border: SurfaceBorder.none;
+                                    corner-radius: 12px;
+                                    inset: regular;
+
+                                    HorizontalLayout {
+                                        spacing: 12px;
+                                        alignment: stretch;
+
+                                        KitStack {
+                                            gap: tight;
+                                            horizontal-stretch: 1;
+                                            AppText {
+                                                text: @tr("Niveau d'entrée").to-uppercase();
+                                                typography: Typography.timeline-heading;
+                                                color: Theme.text-muted;
+                                            }
+                                            AppText {
+                                                text: @tr("Parlez pour vérifier que le micro capte votre voix.");
+                                                typography: Typography.hint;
+                                                color: Theme.text-muted;
+                                                wrap: word-wrap;
+                                            }
+                                        }
+                                        KitLevelMeter {
+                                            levels: root.audio-levels;
+                                            level: root.audio-level;
+                                            accessible-name: @tr("Niveau d'entrée");
+                                        }
+                                    }
+                                }
+                                if !root.has-microphone: AppText {
+                                    text: @tr("Aucun microphone détecté. Branchez-en un puis actualisez.");
+                                    typography: Typography.hint;
+                                    color: Theme.text-muted;
+                                    wrap: word-wrap;
+                                }
+                            }
+
+                            if root.step == OnboardingStep.model: KitStack {
+                                gap: regular;
+
+                                if root.model-phase == ModelPhase.ready: AppText {
+                                    text: @tr("Modèle prêt.");
+                                    typography: Typography.body;
+                                    color: Theme.text-secondary;
+                                }
+                                if root.model-phase != ModelPhase.ready: KitStack {
+                                    gap: tight;
+                                    AppText {
+                                        text: @tr("Modèle de transcription").to-uppercase();
+                                        typography: Typography.timeline-heading;
+                                        color: Theme.text-muted;
+                                    }
+                                    CatalogPicker {
+                                        width: parent.width;
+                                        model: root.model-labels;
+                                        option-values: root.model-ids;
+                                        selection: self.selection-at(root.selected-model-index);
+                                        control-label: @tr("Modèle de transcription");
+                                        enabled: !root.busy && root.model-phase == ModelPhase.pick;
+                                        full-ink-when-disabled: true;
+                                        trigger-elevation: ElevationLevel.xs;
+                                        selected-index(index) => { root.model-picked(index); }
+                                    }
+                                }
+                                if root.model-phase == ModelPhase.downloading: KitSurface {
+                                    level: SurfaceLevel.inset;
+                                    border: SurfaceBorder.none;
+                                    corner-radius: 12px;
+                                    inset: regular;
+                                    gap: compact;
+                                    KitProgress {
+                                        label: @tr("Téléchargement du modèle…");
+                                        value: root.download-progress-fraction;
+                                        value-text: root.download-progress-label;
+                                    }
+                                    AppText {
+                                        text: @tr("Une seule fois. Tout tourne ensuite hors ligne.");
+                                        typography: Typography.secondary;
+                                        color: Theme.text-muted;
+                                        wrap: word-wrap;
+                                    }
+                                }
+                                if root.model-phase == ModelPhase.loading: KitSurface {
+                                    level: SurfaceLevel.inset;
+                                    border: SurfaceBorder.none;
+                                    corner-radius: 12px;
+                                    inset: regular;
+                                    KitProgress {
+                                        mode: ProgressMode.indeterminate;
+                                        label: @tr("Chargement du modèle…");
+                                    }
+                                }
+                            }
+
+                            if root.step == OnboardingStep.shortcut: KitStack {
+                                gap: regular;
+
+                                VerticalLayout {
+                                    padding-top: 8px;
+                                    padding-bottom: 8px;
+                                    spacing: 14px;
+                                    HorizontalLayout {
+                                        alignment: center;
+                                        spacing: 8px;
+                                        KitIcon {
+                                            glyph: LucideDevelopment.keyboard();
+                                            width: 20px; height: 20px;
+                                            ink: Theme.accent;
+                                            y: (parent.height - self.height) / 2;
+                                        }
+                                        ShortcutRecorderButton {
+                                            presentation: ShortcutPresentation.keycap;
+                                            shortcut-label: root.toggle-shortcut-label;
+                                            recording: root.shortcut-recording;
+                                            record-requested => { root.shortcut-record-requested(); }
+                                            captured(text, ctrl, shift, alt, meta) => { root.shortcut-captured(text, ctrl, shift, alt, meta); }
+                                            released(text, ctrl, shift, alt, meta) => { root.shortcut-released(text, ctrl, shift, alt, meta); }
+                                            cleared => { root.shortcut-cleared(); }
+                                            cancelled => { root.shortcut-cancelled(); }
+                                        }
+                                    }
+                                    AppText {
+                                        text: @tr("Cliquez sur le raccourci, puis appuyez sur les touches voulues. Échap annule.");
+                                        typography: Typography.hint;
+                                        color: Theme.text-muted;
+                                        horizontal-alignment: center;
+                                        wrap: word-wrap;
+                                    }
+                                }
+
+                                if root.shortcut-error != "": KitText {
+                                    text: root.shortcut-error;
+                                    role: caption;
+                                    tone: Tone.danger;
+                                }
+
+                                if root.shortcut-notice != ShortcutNotice.none: KitText {
+                                    text: ShortcutNoticeText.text(root.shortcut-notice);
+                                    role: caption;
+                                    tone: ShortcutNoticeText.is-warning(root.shortcut-notice) ? Tone.warning : Tone.danger;
+                                }
+
+                                if !root.accessibility-granted: BannerAlert {
+                                    severity: AlertSeverity.warning;
+                                    message: @tr("Le collage automatique a besoin de l'Accessibilité, qui n'est pas encore accordée. Le texte ira dans votre historique à la place.");
+                                    CompactButton {
+                                        text: @tr("Vérifier les permissions");
+                                        activated => { root.review-accessibility-requested(); }
+                                    }
+                                }
+
+                                KitFieldRow {
+                                    theme: KitThemeContext.current;
+                                    focus-requested => { autostart-switch.take-focus(); }
+                                    private property <bool> control-focused: autostart-switch.has-focus;
+                                    changed control-focused => {
+                                        if self.control-focused { self.ensure-visible(KitThemes.scroll-behavior(self.theme)); }
+                                    }
+                                    label: @tr("Lancer à l'ouverture de session");
+                                    description: @tr("Ouvrir Soufflé automatiquement au démarrage du Mac.");
+
+                                    autostart-switch := KitSwitch {
+                                        theme: KitThemeContext.current;
+                                        label-position: ChoiceLabelPosition.start;
+                                        padding-inline: 0px;
+                                        ownership: Ownership.controlled;
+                                        control-width: ControlWidth.intrinsic;
+                                        access: root.busy ? FieldAccess.disabled : FieldAccess.editable;
+                                        accessible-label: @tr("Lancer Soufflé à l'ouverture de session");
+                                        checked: root.autostart-enabled;
+                                        toggled(new) => { root.autostart-changed(new); }
+                                    }
+                                }
+
+                                if root.autostart-failed: BannerAlert {
+                                    severity: AlertSeverity.error;
+                                    message: @tr("macOS n'a pas appliqué ce choix. L'interrupteur montre l'état actuel.");
+                                }
+                            }
                         }
                     }
                 }
+            }
+        }
 
-                HorizontalLayout {
-                    spacing: 12px;
+        actions := HorizontalLayout {
+            spacing: 12px;
 
-                    if root.step-index > 0: ThemedButton {
-                        text: @tr("Retour");
-                        kind: ThemedButtonKind.ghost;
-                        enabled: !root.busy;
-                        clicked => { root.back-requested(); }
-                    }
-                    if root.step-index == 0 && root.step == OnboardingStep.permissions: AppText {
-                        text: @tr("Vous pourrez les accorder plus tard.");
-                        typography: Typography.secondary;
-                        color: Theme.text-muted;
-                        vertical-alignment: center;
-                    }
+            if root.step-index > 0: KitButton {
+                text: @tr("Retour");
+                leading-icon: LucideArrows.arrow-left();
+                intent: ButtonIntent.quiet;
+                disabled: root.busy;
+                activated => { root.back-requested(); }
+            }
+            if root.step-index == 0 && root.step == OnboardingStep.permissions: AppText {
+                text: @tr("Vous pourrez les accorder plus tard.");
+                typography: Typography.hint;
+                color: Theme.text-muted;
+                vertical-alignment: center;
+            }
 
-                    Rectangle { horizontal-stretch: 1; }
+            Rectangle { horizontal-stretch: 1; }
 
-                    ThemedButton {
-                        text: root.continue-label;
-                        kind: ThemedButtonKind.primary;
-                        enabled: !root.busy && root.continue-enabled;
-                        clicked => { root.continue-requested(); }
-                    }
-                }
+            KitButton {
+                text: root.continue-label;
+                intent: ButtonIntent.primary;
+                disabled: root.busy || !root.continue-enabled || root.microphone-missing;
+                activated => { root.continue-requested(); }
             }
         }
     }

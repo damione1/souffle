@@ -6,9 +6,10 @@
 //! the only in-process signal that carries a fresh answer. System audio is
 //! read through TCC's `TCCAccessPreflight` SPI and asked for by mounting the
 //! tap. Accessibility (needed for the synthesized Cmd+V paste and for the
-//! native single-key shortcut tap) is read through the same SPI, and any
-//! answer short of "granted" is re-read in a fresh process: both in-process
-//! reads are cached and can miss the first grant (SOU-298, SOU-308). It is
+//! native single-key shortcut tap) is granted only when this process's own
+//! `AXIsProcessTrusted` says so, since that is what paste checks; when it
+//! says no, a fresh process reads TCC to tell a refusal from a grant this
+//! process has not caught up with (SOU-298, SOU-308, SOU-329). It is
 //! granted only via System Settings: its "request" raises macOS's alert, or
 //! opens the pane once macOS no longer shows it.
 //!
@@ -61,6 +62,11 @@ pub enum PermState {
     /// Kept distinct from `Denied` because the fix isn't the same: plug in
     /// or pick a device, not open System Settings.
     NoDevice,
+    /// Accessibility only: TCC grants it, read from a fresh process, but
+    /// this process's own `AXIsProcessTrusted` still says no. Paste and the
+    /// AX reads need the in-process answer, so System Settings has nothing
+    /// left to fix; the cache usually catches up, and a relaunch always does.
+    GrantedStale,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -89,6 +95,13 @@ pub enum PermissionKind {
 pub struct RepairAccessibilityResult {
     pub reset_performed: bool,
     pub prompt_shown: bool,
+    /// After the reset, TCC holds a row for this app again, so the
+    /// Accessibility pane lists it ready to toggle. True when it could not
+    /// be checked (no fresh reader), since the pane is still the next step.
+    pub entry_registered: bool,
+    /// Set when the repair stopped before any reset: `Granted` (nothing to
+    /// repair) or `GrantedStale` (TCC is fine, only this process is behind).
+    pub skipped_because: Option<PermState>,
 }
 
 /// Cheap, non-prompting snapshot for the initial onboarding render. No
@@ -103,11 +116,7 @@ pub fn snapshot() -> PermissionStatus {
             MICROPHONE_GRANT_OBSERVED.load(Ordering::Relaxed),
         ),
         system_audio: system_audio_status(),
-        accessibility: if accessibility_granted() {
-            PermState::Granted
-        } else {
-            PermState::Denied
-        },
+        accessibility: accessibility_status(),
         // EventKit has a real read-only status API, so the snapshot is truthful
         // here (no probe needed).
         calendar: crate::calendar::authorization_state(),
@@ -163,7 +172,8 @@ pub fn microphone_snapshot_state(live: PermState, observed_grant: bool) -> PermS
         | PermState::Granted
         | PermState::Denied
         | PermState::Unsupported
-        | PermState::NoDevice => live,
+        | PermState::NoDevice
+        | PermState::GrantedStale => live,
     }
 }
 
@@ -241,6 +251,81 @@ fn register_current_bundle_with_launch_services() {
     }
 }
 
+/// Other installed copies of this app (same bundle identifier) that macOS
+/// may resolve the Accessibility row to. An ad hoc copy can rewrite the row
+/// with a requirement this build does not meet. A mounted disk image is
+/// where an install comes from, and the Trash is on its way out: neither
+/// counts.
+pub fn duplicate_app_bundles() -> Vec<PathBuf> {
+    let Some(current) = current_app_bundle_path() else {
+        return Vec::new();
+    };
+    let bundle_id = crate::constants::running_app_identifier();
+    other_app_bundles(&current, &registered_app_bundles(&bundle_id), same_file)
+}
+
+/// `same` compares on-disk identity: Launch Services and the running
+/// executable may spell "é" in different Unicode forms.
+fn other_app_bundles(
+    current: &Path,
+    candidates: &[PathBuf],
+    same: impl Fn(&Path, &Path) -> bool,
+) -> Vec<PathBuf> {
+    candidates
+        .iter()
+        .filter(|candidate| {
+            !candidate.starts_with("/Volumes")
+                && !candidate
+                    .components()
+                    .any(|part| part.as_os_str() == ".Trash")
+                && !same(current, candidate)
+        })
+        .cloned()
+        .collect()
+}
+
+fn same_file(a: &Path, b: &Path) -> bool {
+    use std::os::unix::fs::MetadataExt;
+    match (std::fs::metadata(a), std::fs::metadata(b)) {
+        (Ok(a), Ok(b)) => a.dev() == b.dev() && a.ino() == b.ino(),
+        _ => a == b,
+    }
+}
+
+#[cfg(target_os = "macos")]
+fn registered_app_bundles(bundle_id: &str) -> Vec<PathBuf> {
+    use core_foundation::array::{CFArray, CFArrayRef};
+    use core_foundation::base::TCFType;
+    use core_foundation::error::CFErrorRef;
+    use core_foundation::string::{CFString, CFStringRef};
+    use core_foundation::url::CFURL;
+
+    #[link(name = "CoreServices", kind = "framework")]
+    unsafe extern "C" {
+        fn LSCopyApplicationURLsForBundleIdentifier(
+            bundle_id: CFStringRef,
+            error: *mut CFErrorRef,
+        ) -> CFArrayRef;
+    }
+    let id = CFString::new(bundle_id);
+    let raw = unsafe {
+        LSCopyApplicationURLsForBundleIdentifier(id.as_concrete_TypeRef(), std::ptr::null_mut())
+    };
+    if raw.is_null() {
+        return Vec::new();
+    }
+    let urls: CFArray<CFURL> = unsafe { CFArray::wrap_under_create_rule(raw) };
+    urls.iter()
+        .filter_map(|url| url.to_path())
+        .filter(|path| path.exists())
+        .collect()
+}
+
+#[cfg(not(target_os = "macos"))]
+fn registered_app_bundles(_bundle_id: &str) -> Vec<PathBuf> {
+    Vec::new()
+}
+
 fn wait_for_tcc_insert() {
     if cfg!(test) {
         return;
@@ -282,39 +367,97 @@ fn prompt_then_open_settings(prompt: impl FnOnce(), wait: impl FnOnce(), open: i
 
 // --- Accessibility (synthesized Cmd+V paste) ---
 
-/// Whether this process is trusted for Accessibility.
+/// Whether this process can paste and read other apps through Accessibility.
 ///
-/// Neither in-process read can be trusted to see the first grant.
-/// `AXIsProcessTrusted` answers from a HIServices cache, and libTCC keeps
-/// every `TCCAccessPreflight` reply that tccd does not mark `do_not_cache`;
-/// tccd marks only "allowed" replies, so a "denied" or "not determined" is
-/// served from memory. Both are refilled when `com.apple.accessibility.api`
-/// arrives, which System Settings posts on the click, before tccd commits.
-/// The first toggle waits for Touch ID or a password, so the refill reads
-/// the old "denied" and keeps it: the row stays "To be granted", paste is
-/// refused, until an off/on whose commit is instant (SOU-298, SOU-308).
-/// A fresh process starts with an empty cache, so it decides every answer
-/// short of "granted".
+/// Only `AXIsProcessTrusted` answers that: Enigo and every AX call check it,
+/// not TCC. A TCC "granted" (fresh, since tccd marks it `do_not_cache`) can
+/// sit next to an in-process "no": HIServices refills its cache when System
+/// Settings posts `com.apple.accessibility.api`, on the click and before tccd
+/// commits, so a first toggle behind Touch ID leaves the old "no" there
+/// (SOU-308). Trusting TCC here let paste past this gate into Enigo's
+/// refusal, with nothing copied (SOU-329). [`accessibility_status`] tells
+/// that case apart for the UI.
 #[cfg(target_os = "macos")]
 pub fn accessibility_granted() -> bool {
-    accessibility_trust(accessibility_state(), ax_is_process_trusted)
+    ax_is_process_trusted()
 }
+
+/// Accessibility as the UI shows it: `Granted` only when this process is
+/// trusted, `GrantedStale` when TCC says yes but this process does not see
+/// it yet, `Denied` otherwise.
+pub fn accessibility_status() -> PermState {
+    accessibility_status_with(
+        ax_trusted_now,
+        fresh_accessibility_preflight,
+        ACCESSIBILITY_RESET_OBSERVED.load(Ordering::Relaxed),
+    )
+}
+
+/// When the process is trusted no helper runs: the steady state costs
+/// nothing. Otherwise only a fresh process can tell a refusal from a grant
+/// this process missed. The in-process preflight is not asked: a cached
+/// "no" is what makes the fresh read necessary, and a "granted" is TCC's
+/// verdict, not this process's trust. A helper that cannot answer reads as
+/// `Denied`, which keeps the pane and the Repair action on offer.
+///
+/// After a reset in this process, a cached AX "yes" may describe the deleted
+/// row, so it also needs the helper not to say otherwise.
+fn accessibility_status_with(
+    ax_trusted: impl FnOnce() -> bool,
+    fresh: impl FnOnce() -> Option<PermState>,
+    reset_observed: bool,
+) -> PermState {
+    if ax_trusted() {
+        if !reset_observed {
+            return PermState::Granted;
+        }
+        return match fresh() {
+            Some(PermState::Granted) | None => PermState::Granted,
+            Some(_) => PermState::Denied,
+        };
+    }
+    if fresh() == Some(PermState::Granted) {
+        PermState::GrantedStale
+    } else {
+        PermState::Denied
+    }
+}
+
+/// Whether TCC lets this app install the native shortcut tap.
+/// `CGEventTap::new` makes its own request to tccd, so a TCC grant is
+/// enough there even while the in-process AX cache is behind (SOU-308 AC6).
+pub fn accessibility_allowed_by_tcc() -> bool {
+    accessibility_status() != PermState::Denied
+}
+
+/// Set once this process has run `tccutil reset` on its Accessibility row.
+/// Past that point an in-process TCC answer describes a row that no longer
+/// exists, so every TCC read goes through a fresh process.
+static ACCESSIBILITY_RESET_OBSERVED: AtomicBool = AtomicBool::new(false);
 
 /// TCC's Accessibility answer for this app, re-read in a fresh process
 /// whenever the in-process one could be stale.
 fn accessibility_state() -> Option<PermState> {
-    accessibility_state_with(accessibility_preflight(), fresh_accessibility_preflight)
+    accessibility_state_with(
+        accessibility_preflight(),
+        fresh_accessibility_preflight,
+        ACCESSIBILITY_RESET_OBSERVED.load(Ordering::Relaxed),
+    )
 }
 
-/// A "granted" reply is never cached by libTCC, so it is already fresh and
-/// no helper runs: the steady state once the user has said yes costs
-/// nothing. Any other answer may be a cached leftover, and a fresh process
-/// decides; a helper that could not answer leaves the in-process value, the
-/// behavior before SOU-308. With no SPI (`None`) the helper has none either.
+/// A "granted" reply is never cached by libTCC, so before any reset it is
+/// already fresh and no helper runs. Any other answer may be a cached
+/// leftover, and a fresh process decides; a helper that could not answer
+/// leaves the in-process value. After a reset only the helper is believed.
+/// With no SPI (`None`) the helper has none either.
 fn accessibility_state_with(
     in_process: Option<PermState>,
     fresh: impl FnOnce() -> Option<PermState>,
+    reset_observed: bool,
 ) -> Option<PermState> {
+    if reset_observed {
+        return in_process.and_then(|_| fresh());
+    }
     match in_process {
         Some(PermState::Granted) | None => in_process,
         Some(_) => fresh().or(in_process),
@@ -430,19 +573,12 @@ fn ax_is_process_trusted() -> bool {
     unsafe { AXIsProcessTrusted() }
 }
 
-fn accessibility_preflight() -> Option<PermState> {
-    tcc_preflight("kTCCServiceAccessibility")
+fn ax_trusted_now() -> bool {
+    accessibility_granted()
 }
 
-/// A TCC verdict wins over the cached AX answer. `AXIsProcessTrusted` is
-/// only consulted when TCC has nothing to say: the SPI is missing, or no
-/// record exists yet (it can still be trusted through a profile).
-fn accessibility_trust(preflight: Option<PermState>, ax_trusted: impl FnOnce() -> bool) -> bool {
-    match preflight {
-        Some(PermState::Granted) => true,
-        Some(PermState::Denied) => false,
-        _ => ax_trusted(),
-    }
+fn accessibility_preflight() -> Option<PermState> {
+    tcc_preflight("kTCCServiceAccessibility")
 }
 
 /// Whether Grant must open the Accessibility pane itself, given TCC's answer
@@ -530,8 +666,9 @@ fn accessibility_trusted_with_prompt(_prompt: bool) -> bool {
 /// Overwriting the .app bundle in place (e.g. an in-place update) or
 /// reinstalling a differently-signed build can leave a stale entry that
 /// still shows as "checked" in System Settings but no longer matches, so
-/// `AXIsProcessTrusted` keeps returning false. Resetting the TCC entry and
-/// re-prompting lets macOS create a fresh, correctly-keyed one.
+/// TCC refuses this binary. Resetting the TCC entry and re-prompting lets
+/// macOS create a fresh, correctly-keyed one. A row TCC still grants is
+/// left alone (see `repair_accessibility_with`).
 ///
 /// Returns what the repair *did*, not a permission verdict. The AX check
 /// after a successful reset is almost always false (the user hasn't ticked
@@ -543,13 +680,95 @@ pub fn repair_accessibility() -> Result<RepairAccessibilityResult, String> {
     // and a repair that runs and changes nothing look identical from the
     // outside, and both are reported as "the button does nothing".
     tracing::info!(bundle_id, "Repairing the Accessibility permission");
-    tccutil_reset_service("Accessibility", &bundle_id)?;
-    tracing::info!("Accessibility TCC entry reset; asking macOS to prompt");
-    let _ = accessibility_trusted_with_prompt(true);
+    let result = repair_accessibility_with(
+        &bundle_id,
+        ax_trusted_now,
+        fresh_accessibility_preflight,
+        |id| {
+            tccutil_reset_service("Accessibility", id)?;
+            ACCESSIBILITY_RESET_OBSERVED.store(true, Ordering::Relaxed);
+            tracing::info!("Accessibility TCC entry reset; asking macOS to prompt");
+            Ok(())
+        },
+        || {
+            let _ = accessibility_trusted_with_prompt(true);
+        },
+        std::thread::sleep,
+    );
+    tracing::info!(?result, "Accessibility repair finished");
+    result
+}
+
+/// How long the repair waits for macOS to recreate the row after a prompt.
+/// The alert's helper writes it about 100 ms after the reset when it works;
+/// a row still missing past this is not coming (SOU-329: 59 s without one).
+const REPAIR_ENTRY_BUDGET: Duration = Duration::from_secs(3);
+const REPAIR_ENTRY_POLL: Duration = Duration::from_millis(200);
+
+/// Reset only what is broken. TCC granting Accessibility means the row is
+/// sound: resetting it destroyed a working grant (SOU-329), and when only
+/// this process is behind, a relaunch is the fix. After the reset and the
+/// prompt, wait until TCC holds a row again; if none appears, prompt once
+/// more, then report it so the UI can point to the pane instead.
+fn repair_accessibility_with(
+    bundle_id: &str,
+    ax_trusted: impl FnOnce() -> bool,
+    mut fresh: impl FnMut() -> Option<PermState>,
+    reset: impl FnOnce(&str) -> Result<(), String>,
+    mut prompt: impl FnMut(),
+    mut sleep: impl FnMut(Duration),
+) -> Result<RepairAccessibilityResult, String> {
+    let before = fresh();
+    let trusted = ax_trusted();
+    let skipped_because = match (before, trusted) {
+        (Some(PermState::Granted), true) | (None, true) => Some(PermState::Granted),
+        (Some(PermState::Granted), false) => Some(PermState::GrantedStale),
+        _ => None,
+    };
+    if skipped_because.is_some() {
+        return Ok(RepairAccessibilityResult {
+            reset_performed: false,
+            prompt_shown: false,
+            entry_registered: true,
+            skipped_because,
+        });
+    }
+
+    reset(bundle_id)?;
+    // Always ask macOS to show the prompt. The trust it returns is the
+    // *current* one, not whether the user accepted, so it is no verdict.
+    prompt();
+    let mut registered = wait_for_accessibility_entry(&mut fresh, &mut sleep);
+    if registered == Some(false) {
+        tracing::warn!("No Accessibility row after the prompt; prompting once more");
+        prompt();
+        registered = wait_for_accessibility_entry(&mut fresh, &mut sleep);
+    }
     Ok(RepairAccessibilityResult {
         reset_performed: true,
         prompt_shown: true,
+        entry_registered: registered != Some(false),
+        skipped_because: None,
     })
+}
+
+/// `Some(true)` once TCC answers anything but "not determined", `Some(false)`
+/// when it still has no row at the end of the budget, `None` when the fresh
+/// reader cannot answer at all (no SPI, no bundle): that is no verdict.
+fn wait_for_accessibility_entry(
+    fresh: &mut impl FnMut() -> Option<PermState>,
+    sleep: &mut impl FnMut(Duration),
+) -> Option<bool> {
+    let polls = REPAIR_ENTRY_BUDGET.as_millis() / REPAIR_ENTRY_POLL.as_millis();
+    for poll in 0..=polls {
+        if fresh()? != PermState::Unknown {
+            return Some(true);
+        }
+        if poll < polls {
+            sleep(REPAIR_ENTRY_POLL);
+        }
+    }
+    Some(false)
 }
 
 fn tccutil_reset_service(service: &str, bundle_id: &str) -> Result<(), String> {
@@ -567,22 +786,6 @@ fn tccutil_reset_service(service: &str, bundle_id: &str) -> Result<(), String> {
         format!("tccutil reset {service} failed (exit {code})")
     } else {
         format!("tccutil reset {service} failed (exit {code}): {stderr}")
-    })
-}
-
-#[cfg(test)]
-fn repair_accessibility_with(
-    bundle_id: &str,
-    reset: impl FnOnce(&str) -> Result<(), String>,
-    prompt: impl FnOnce(bool) -> bool,
-) -> Result<RepairAccessibilityResult, String> {
-    reset(bundle_id)?;
-    // Always ask macOS to show the prompt. The boolean it returns is the
-    // *current* trust, not whether the user accepted — ignore it as a verdict.
-    let _trusted = prompt(true);
-    Ok(RepairAccessibilityResult {
-        reset_performed: true,
-        prompt_shown: true,
     })
 }
 
@@ -642,13 +845,14 @@ fn request_microphone_with(
             open_settings();
             PermState::Denied
         }
-        PermState::Unknown | PermState::Unsupported | PermState::NoDevice => {
-            match request_access() {
-                Some(true) => granted_or_no_device(has_device),
-                Some(false) => PermState::Denied,
-                None => PermState::Unknown,
-            }
-        }
+        PermState::Unknown
+        | PermState::Unsupported
+        | PermState::NoDevice
+        | PermState::GrantedStale => match request_access() {
+            Some(true) => granted_or_no_device(has_device),
+            Some(false) => PermState::Denied,
+            None => PermState::Unknown,
+        },
     }
 }
 
@@ -731,7 +935,9 @@ fn request_microphone_access() -> Option<bool> {
 /// every call: libTCC keeps each reply tccd does not mark `do_not_cache`,
 /// and tccd marks only "allowed" ones, so a "denied" or "not determined"
 /// can be served from this process's memory long after it changed
-/// (measured on macOS 27, SOU-308). A "granted" answer is fresh.
+/// (measured on macOS 27, SOU-308). A "granted" answer is fresh, but it is
+/// TCC's verdict for the app, not this process's AX trust: for
+/// Accessibility the two can disagree (SOU-329, see `accessibility_granted`).
 #[cfg(all(target_os = "macos", feature = "private-tcc"))]
 fn tcc_preflight(service: &str) -> Option<PermState> {
     use objc2_core_foundation::{CFRetained, CFString};
@@ -957,11 +1163,7 @@ pub fn request(kind: PermissionKind) -> PermState {
         PermissionKind::SystemAudio => request_system_audio(),
         PermissionKind::Accessibility => {
             open_accessibility_settings();
-            if accessibility_granted() {
-                PermState::Granted
-            } else {
-                PermState::Denied
-            }
+            accessibility_status()
         }
         PermissionKind::Calendar => crate::calendar::request_access(),
     }
@@ -1027,31 +1229,69 @@ mod tests {
         );
     }
 
-    // SOU-298: the TCC verdict beats the cached AX answer, which can keep a
-    // stale "denied" after the first System Settings toggle.
-    #[test]
-    fn accessibility_trust_prefers_the_live_tcc_verdict() {
-        let ax_calls = Cell::new(0);
-        let ax = |value: bool| {
-            let calls = &ax_calls;
-            move || {
-                calls.set(calls.get() + 1);
-                value
-            }
-        };
-        assert!(accessibility_trust(Some(PermState::Granted), ax(false)));
-        assert!(!accessibility_trust(Some(PermState::Denied), ax(true)));
-        assert_eq!(
-            ax_calls.get(),
-            0,
-            "a TCC verdict must not read the AX cache"
-        );
+    fn counted<'a, T: Copy + 'a>(calls: &'a Cell<u32>, value: T) -> impl FnOnce() -> T + 'a {
+        move || {
+            calls.set(calls.get() + 1);
+            value
+        }
+    }
 
-        assert!(accessibility_trust(None, ax(true)));
-        assert!(!accessibility_trust(None, ax(false)));
-        assert!(accessibility_trust(Some(PermState::Unknown), ax(true)));
-        assert!(!accessibility_trust(Some(PermState::Unknown), ax(false)));
-        assert_eq!(ax_calls.get(), 4);
+    // SOU-329: paste goes through Enigo, which checks this process's AX
+    // trust. A TCC grant alone must never read as Granted.
+    #[test]
+    fn a_tcc_grant_without_in_process_trust_is_not_granted() {
+        assert_eq!(
+            accessibility_status_with(|| false, || Some(PermState::Granted), false),
+            PermState::GrantedStale
+        );
+        for fresh in [Some(PermState::Denied), Some(PermState::Unknown), None] {
+            assert_eq!(
+                accessibility_status_with(|| false, || fresh, false),
+                PermState::Denied,
+                "fresh {fresh:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_trusted_process_is_granted_without_spawning_the_helper() {
+        let helper_calls = Cell::new(0);
+        assert_eq!(
+            accessibility_status_with(
+                || true,
+                counted(&helper_calls, Some(PermState::Denied)),
+                false
+            ),
+            PermState::Granted
+        );
+        assert_eq!(helper_calls.get(), 0);
+    }
+
+    #[test]
+    fn after_a_reset_a_cached_ax_yes_needs_the_helper_to_agree() {
+        assert_eq!(
+            accessibility_status_with(|| true, || Some(PermState::Unknown), true),
+            PermState::Denied,
+            "the row was deleted"
+        );
+        assert_eq!(
+            accessibility_status_with(|| true, || Some(PermState::Granted), true),
+            PermState::Granted
+        );
+        assert_eq!(
+            accessibility_status_with(|| true, || None, true),
+            PermState::Granted,
+            "no reader, no reason to doubt AX"
+        );
+    }
+
+    // SOU-308 AC6: the tap makes its own TCC request, so it follows TCC
+    // even while the in-process AX cache is behind.
+    #[test]
+    fn the_shortcut_tap_follows_tcc_while_paste_follows_ax() {
+        let stale = accessibility_status_with(|| false, || Some(PermState::Granted), false);
+        assert_ne!(stale, PermState::Denied, "the tap may install");
+        assert_ne!(stale, PermState::Granted, "paste must not run");
     }
 
     // SOU-308: libTCC never caches a "granted" reply, so it needs no helper;
@@ -1060,20 +1300,20 @@ mod tests {
     #[test]
     fn accessibility_state_rereads_every_answer_short_of_granted() {
         let helper_calls = Cell::new(0);
-        let fresh = |value: Option<PermState>| {
-            let calls = &helper_calls;
-            move || {
-                calls.set(calls.get() + 1);
-                value
-            }
-        };
-
         assert_eq!(
-            accessibility_state_with(Some(PermState::Granted), fresh(Some(PermState::Denied))),
+            accessibility_state_with(
+                Some(PermState::Granted),
+                counted(&helper_calls, Some(PermState::Denied)),
+                false
+            ),
             Some(PermState::Granted)
         );
         assert_eq!(
-            accessibility_state_with(None, fresh(Some(PermState::Granted))),
+            accessibility_state_with(
+                None,
+                counted(&helper_calls, Some(PermState::Granted)),
+                false
+            ),
             None,
             "no SPI in process means none in the helper either"
         );
@@ -1081,13 +1321,21 @@ mod tests {
 
         for cached in [PermState::Denied, PermState::Unknown] {
             assert_eq!(
-                accessibility_state_with(Some(cached), fresh(Some(PermState::Granted))),
+                accessibility_state_with(
+                    Some(cached),
+                    counted(&helper_calls, Some(PermState::Granted)),
+                    false
+                ),
                 Some(PermState::Granted),
                 "cached {cached:?}"
             );
         }
         assert_eq!(
-            accessibility_state_with(Some(PermState::Unknown), fresh(Some(PermState::Denied))),
+            accessibility_state_with(
+                Some(PermState::Unknown),
+                counted(&helper_calls, Some(PermState::Denied)),
+                false
+            ),
             Some(PermState::Denied)
         );
         assert_eq!(helper_calls.get(), 3);
@@ -1097,18 +1345,31 @@ mod tests {
     fn a_helper_that_cannot_answer_keeps_the_in_process_value() {
         for cached in [PermState::Denied, PermState::Unknown] {
             assert_eq!(
-                accessibility_state_with(Some(cached), || None),
+                accessibility_state_with(Some(cached), || None, false),
                 Some(cached)
             );
         }
     }
 
-    // The regression itself: the first toggle leaves "denied" in libTCC's
-    // cache, the fresh process sees the grant, and the row and paste follow.
+    // SOU-329: after a reset the in-process answer describes a deleted row,
+    // so only the helper is believed, even for "granted".
     #[test]
-    fn a_stale_cached_denial_no_longer_hides_the_first_grant() {
-        let state = accessibility_state_with(Some(PermState::Denied), || Some(PermState::Granted));
-        assert!(accessibility_trust(state, || false));
+    fn the_in_process_preflight_is_ignored_after_a_reset() {
+        let helper_calls = Cell::new(0);
+        assert_eq!(
+            accessibility_state_with(
+                Some(PermState::Granted),
+                counted(&helper_calls, Some(PermState::Unknown)),
+                true
+            ),
+            Some(PermState::Unknown)
+        );
+        assert_eq!(
+            accessibility_state_with(Some(PermState::Denied), || None, true),
+            None,
+            "a helper with no answer leaves no verdict, not the stale one"
+        );
+        assert_eq!(helper_calls.get(), 1);
     }
 
     #[test]
@@ -1177,6 +1438,36 @@ mod tests {
                 "before = {before:?}"
             );
         }
+    }
+
+    // SOU-329 risk: an ad hoc /Applications/Souffle.app next to the signed
+    // Soufflé.app, both com.souffle.desktop.
+    #[test]
+    fn a_second_installed_copy_is_reported_but_not_the_running_one() {
+        let current = Path::new("/Applications/Soufflé.app");
+        let candidates = [
+            PathBuf::from("/Applications/Soufflé.app"),
+            PathBuf::from("/Applications/Souffle.app"),
+            PathBuf::from("/Volumes/Soufflé/Soufflé.app"),
+            PathBuf::from("/Users/me/.Trash/Soufflé.app"),
+        ];
+        assert_eq!(
+            other_app_bundles(current, &candidates, |a, b| a == b),
+            [PathBuf::from("/Applications/Souffle.app")]
+        );
+        assert!(other_app_bundles(current, &candidates[..1], |a, b| a == b).is_empty());
+    }
+
+    #[test]
+    fn the_running_copy_is_recognised_by_identity_not_spelling() {
+        let dir = tempfile::tempdir().unwrap();
+        let bundle = dir.path().join("Souffl\u{e9}.app");
+        std::fs::create_dir(&bundle).unwrap();
+        let alias = dir.path().join("alias.app");
+        std::os::unix::fs::symlink(&bundle, &alias).unwrap();
+        assert!(same_file(&bundle, &alias));
+        assert!(!same_file(&bundle, dir.path()));
+        assert!(other_app_bundles(&bundle, &[alias], same_file).is_empty());
     }
 
     #[test]
@@ -1321,63 +1612,166 @@ mod tests {
         assert_eq!(result, PermState::Granted);
     }
 
-    #[test]
-    fn repair_reports_reset_not_denied_when_ax_is_still_false() {
-        let prompted = Cell::new(false);
+    /// Runs `repair_accessibility_with` against scripted helper answers and
+    /// records every side effect, without sleeping.
+    struct RepairRun {
+        result: Result<RepairAccessibilityResult, String>,
+        resets: Vec<String>,
+        prompts: u32,
+        slept: Duration,
+        helper_reads: usize,
+    }
+
+    fn run_repair(
+        ax_trusted: bool,
+        helper: &[Option<PermState>],
+        reset_result: Result<(), String>,
+    ) -> RepairRun {
+        let resets = std::cell::RefCell::new(Vec::new());
+        let prompts = Cell::new(0);
+        let slept = Cell::new(Duration::ZERO);
+        let reads = Cell::new(0usize);
         let result = repair_accessibility_with(
             APP_IDENTIFIER,
+            || ax_trusted,
+            || {
+                let index = reads.get();
+                reads.set(index + 1);
+                // The last scripted answer repeats, like a row that stays put.
+                helper[index.min(helper.len() - 1)]
+            },
             |id| {
-                assert_eq!(id, APP_IDENTIFIER);
-                Ok(())
+                resets.borrow_mut().push(id.to_string());
+                reset_result
             },
-            |prompt| {
-                assert!(prompt, "repair must request the system prompt");
-                prompted.set(true);
-                false
-            },
-        )
-        .expect("successful tccutil must not become an error");
+            || prompts.set(prompts.get() + 1),
+            |pause| slept.set(slept.get() + pause),
+        );
+        RepairRun {
+            result,
+            resets: resets.into_inner(),
+            prompts: prompts.get(),
+            slept: slept.get(),
+            helper_reads: reads.get(),
+        }
+    }
 
+    // SOU-329 P1: the first repair reset a row tccd was still granting.
+    #[test]
+    fn a_healthy_permission_is_not_reset() {
+        let run = run_repair(true, &[Some(PermState::Granted)], Ok(()));
+        let result = run.result.unwrap();
+        assert!(!result.reset_performed);
+        assert!(!result.prompt_shown);
+        assert_eq!(result.skipped_because, Some(PermState::Granted));
+        assert!(run.resets.is_empty());
+        assert_eq!(run.prompts, 0);
+    }
+
+    #[test]
+    fn a_grant_this_process_has_not_seen_asks_for_a_relaunch_not_a_reset() {
+        let run = run_repair(false, &[Some(PermState::Granted)], Ok(()));
+        let result = run.result.unwrap();
+        assert!(!result.reset_performed);
+        assert_eq!(result.skipped_because, Some(PermState::GrantedStale));
+        assert!(run.resets.is_empty());
+    }
+
+    #[test]
+    fn repair_reports_reset_not_denied_when_ax_is_still_false() {
+        // The row is back (as "off") on the first read after the prompt.
+        let run = run_repair(
+            false,
+            &[Some(PermState::Denied), Some(PermState::Denied)],
+            Ok(()),
+        );
+        let result = run
+            .result
+            .expect("successful tccutil must not become an error");
         assert!(result.reset_performed);
         assert!(result.prompt_shown);
-        assert!(prompted.get());
+        assert!(result.entry_registered);
+        assert_eq!(result.skipped_because, None);
+        assert_eq!(run.resets, [APP_IDENTIFIER]);
+        assert_eq!(run.prompts, 1);
+        assert_eq!(run.slept, Duration::ZERO);
+    }
+
+    #[test]
+    fn repair_waits_for_the_row_and_stops_as_soon_as_it_appears() {
+        let run = run_repair(
+            false,
+            &[
+                Some(PermState::Denied),
+                Some(PermState::Unknown),
+                Some(PermState::Unknown),
+                Some(PermState::Denied),
+            ],
+            Ok(()),
+        );
+        assert!(run.result.unwrap().entry_registered);
+        assert_eq!(run.prompts, 1, "a row that shows up needs no second prompt");
+        assert_eq!(run.slept, REPAIR_ENTRY_POLL * 2);
+    }
+
+    // SOU-329 P3: once macOS did not recreate the row for a whole minute.
+    #[test]
+    fn a_row_that_never_comes_back_is_reported_after_exactly_one_reprompt() {
+        let run = run_repair(
+            false,
+            &[Some(PermState::Denied), Some(PermState::Unknown)],
+            Ok(()),
+        );
+        let result = run.result.unwrap();
+        assert!(result.reset_performed);
+        assert!(!result.entry_registered);
+        assert_eq!(run.prompts, 2, "one prompt, then exactly one more");
+        assert_eq!(run.resets.len(), 1, "never a second reset");
+        assert_eq!(run.slept, REPAIR_ENTRY_BUDGET * 2, "bounded by two budgets");
+    }
+
+    #[test]
+    fn a_reader_that_cannot_answer_is_no_verdict_and_no_reprompt() {
+        let run = run_repair(false, &[None], Ok(()));
+        let result = run.result.unwrap();
+        assert!(
+            result.reset_performed,
+            "without TCC's view, keep the old repair"
+        );
+        assert!(result.entry_registered);
+        assert_eq!(run.prompts, 1);
+        assert_eq!(run.helper_reads, 2, "one read before, one after");
+        assert_eq!(run.slept, Duration::ZERO);
+    }
+
+    #[test]
+    fn a_trusted_process_without_a_reader_has_nothing_to_repair() {
+        let run = run_repair(true, &[None], Ok(()));
+        assert_eq!(
+            run.result.unwrap().skipped_because,
+            Some(PermState::Granted)
+        );
+        assert!(run.resets.is_empty());
     }
 
     #[test]
     fn repair_surfaces_tccutil_failure_and_skips_the_prompt() {
-        let prompted = Cell::new(false);
-        let result = repair_accessibility_with(
-            "com.example.unknown",
-            |id| {
-                Err(format!(
-                    "tccutil reset Accessibility failed (exit 64): No such bundle identifier \"{id}\""
-                ))
-            },
-            |_| {
-                prompted.set(true);
-                false
-            },
+        let run = run_repair(
+            false,
+            &[Some(PermState::Denied)],
+            Err("tccutil reset Accessibility failed (exit 64): No such bundle identifier".into()),
         );
-
-        assert!(result.is_err(), "a failed reset must not look like success");
-        let err = result.unwrap_err();
+        let err = run
+            .result
+            .expect_err("a failed reset must not look like success");
         assert!(err.contains("64"), "{err}");
-        assert!(err.contains("com.example.unknown"), "{err}");
-        assert!(!prompted.get(), "do not prompt after a failed reset");
+        assert_eq!(run.prompts, 0, "do not prompt after a failed reset");
     }
 
     #[test]
     fn repair_uses_the_app_bundle_id() {
-        let mut seen = None;
-        let _ = repair_accessibility_with(
-            APP_IDENTIFIER,
-            |id| {
-                seen = Some(id.to_string());
-                Ok(())
-            },
-            |_| false,
-        );
-        assert_eq!(seen.as_deref(), Some(APP_IDENTIFIER));
+        let run = run_repair(false, &[Some(PermState::Denied)], Ok(()));
+        assert_eq!(run.resets, [APP_IDENTIFIER]);
         assert_eq!(APP_IDENTIFIER, "com.souffle.desktop");
     }
 

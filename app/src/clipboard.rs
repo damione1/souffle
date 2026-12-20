@@ -1,3 +1,4 @@
+use std::ffi::c_void;
 use std::sync::Mutex;
 use std::thread;
 use std::time::Duration;
@@ -9,7 +10,7 @@ use objc2_app_kit::{NSPasteboard, NSPasteboardItem, NSPasteboardWriting};
 use objc2_foundation::{NSArray, NSData, NSString};
 
 use arboard::Clipboard;
-use enigo::{Direction, Enigo, Key, Keyboard, Settings};
+use enigo::{Direction, Enigo, Key, Keyboard, NewConError, Settings};
 
 use crate::permissions;
 use crate::settings::PasteMethod;
@@ -49,7 +50,7 @@ pub fn paste_text(text: &str, delay_ms: u64, method: PasteMethod) -> Result<(), 
         // ⌘V. Do not snapshot/restore — restoring would wipe the only copy
         // they have. Accessibility still cannot restore rich pasteboard
         // contents because we never took a snapshot.
-        return copy_instead_of_paste(text, copy_text);
+        return Err(copy_instead_of_paste(text, copy_text));
     }
 
     // Never let a background paste pop the OS permission pane on its own;
@@ -59,7 +60,7 @@ pub fn paste_text(text: &str, delay_ms: u64, method: PasteMethod) -> Result<(), 
         open_prompt_to_get_permissions: false,
         ..Default::default()
     };
-    let mut enigo = Enigo::new(&settings).map_err(|e| format!("Enigo init: {e}"))?;
+    let mut enigo = enigo_or_copy(Enigo::new(&settings), text, copy_text)?;
 
     match method {
         PasteMethod::Ax => {
@@ -250,12 +251,10 @@ fn paste_via_cmd_v(text: &str, delay_ms: u64, enigo: &mut Enigo) -> Result<(), S
 }
 
 fn send_paste_keys(enigo: &mut Enigo) -> Result<(), String> {
-    // Key::Unicode resolves the current layout through Carbon's TIS APIs.
-    // macOS asserts the main dispatch queue for that lookup (SIGTRAP, not a
-    // catchable Rust error). Resolve before pressing Meta and send the raw
-    // keycode on the calling worker, keeping paste delays and Enigo's drop
-    // wait off the UI thread. A physical ANSI V constant would be wrong for
-    // layouts such as Dvorak.
+    // Carbon's TIS lookup asserts the main dispatch queue (SIGTRAP, not a
+    // catchable error), so resolve before pressing Meta and send the raw
+    // keycode from this worker. A physical ANSI V constant would be wrong
+    // for layouts such as Dvorak.
     let keycode = paste_keycode()?;
     enigo
         .key(Key::Meta, Direction::Press)
@@ -270,10 +269,101 @@ fn send_paste_keys(enigo: &mut Enigo) -> Result<(), String> {
 }
 
 fn paste_keycode() -> Result<u16, String> {
-    crate::main_thread::on_main(|| {
-        u16::try_from(Key::Unicode('v'))
-            .map_err(|()| "The current keyboard layout has no paste key".to_string())
-    })
+    crate::main_thread::on_main(|| ascii_layout_keycode('v'))
+}
+
+/// `kUCKeyActionDisplay` (UnicodeUtilities.h): the key's label, not typing.
+const UC_KEY_ACTION_DISPLAY: u16 = 3;
+/// `kUCKeyTranslateNoDeadKeysMask`: a dead key returns its own mark.
+const UC_KEY_TRANSLATE_NO_DEAD_KEYS_MASK: u32 = 1;
+
+// Mirrors keyboard_layout.rs in souffle-slint; keep the two in sync.
+#[link(name = "Carbon", kind = "framework")]
+unsafe extern "C" {
+    /// +1 reference; the caller releases it.
+    fn TISCopyCurrentASCIICapableKeyboardLayoutInputSource() -> *mut c_void;
+    /// Owned by `source` (Get rule).
+    fn TISGetInputSourceProperty(source: *mut c_void, key: *const c_void) -> *mut c_void;
+    static kTISPropertyUnicodeKeyLayoutData: *const c_void;
+    fn LMGetKbdType() -> u8;
+    fn UCKeyTranslate(
+        layout: *const c_void,
+        virtual_key_code: u16,
+        key_action: u16,
+        modifier_key_state: u32,
+        keyboard_type: u32,
+        key_translate_options: u32,
+        dead_key_state: *mut u32,
+        max_string_length: usize,
+        actual_string_length: *mut usize,
+        unicode_string: *mut u16,
+    ) -> i32;
+}
+
+#[link(name = "CoreFoundation", kind = "framework")]
+unsafe extern "C" {
+    fn CFDataGetBytePtr(data: *const c_void) -> *const u8;
+    fn CFRelease(cf: *const c_void);
+}
+
+/// Keycode for `ch` on the ASCII-capable layout, the one macOS uses for
+/// Command combinations. Enigo's `Key::Unicode` searches the current layout,
+/// where Russian has no `v` and keycode 0 (physical A) turns ⌘V into ⌘A.
+fn ascii_layout_keycode(ch: char) -> Result<u16, String> {
+    // SAFETY: main thread; the result is a +1 reference released below.
+    let source = unsafe { TISCopyCurrentASCIICapableKeyboardLayoutInputSource() };
+    if source.is_null() {
+        return Err("No ASCII-capable keyboard layout is available.".to_string());
+    }
+    let result = (|| {
+        // SAFETY: live source and the framework's own constant; the data is
+        // owned by `source`, which outlives this closure.
+        let data = unsafe { TISGetInputSourceProperty(source, kTISPropertyUnicodeKeyLayoutData) };
+        if data.is_null() {
+            return Err("The keyboard layout has no key data.".to_string());
+        }
+        // SAFETY: non-null CFDataRef holding a `UCKeyboardLayout`.
+        let layout = unsafe { CFDataGetBytePtr(data) };
+        if layout.is_null() {
+            return Err("The keyboard layout has no key data.".to_string());
+        }
+        let keyboard_type = unsafe { LMGetKbdType() };
+        for keycode in 0..128u16 {
+            let mut dead_key_state = 0u32;
+            let mut buffer = [0u16; 4];
+            let mut length = 0usize;
+            // SAFETY: `layout` points into live `data`; every out pointer is
+            // a local of the right size.
+            let status = unsafe {
+                UCKeyTranslate(
+                    layout.cast(),
+                    keycode,
+                    UC_KEY_ACTION_DISPLAY,
+                    0,
+                    u32::from(keyboard_type),
+                    UC_KEY_TRANSLATE_NO_DEAD_KEYS_MASK,
+                    &mut dead_key_state,
+                    buffer.len(),
+                    &mut length,
+                    buffer.as_mut_ptr(),
+                )
+            };
+            if status != 0 {
+                continue;
+            }
+            let produced = String::from_utf16(&buffer[..length.min(buffer.len())]).ok();
+            if produced
+                .as_deref()
+                .is_some_and(|produced| produced.chars().eq(std::iter::once(ch)))
+            {
+                return Ok(keycode);
+            }
+        }
+        Err("The keyboard layout has no paste key.".to_string())
+    })();
+    // SAFETY: balances the Copy; `source` is unused afterwards.
+    unsafe { CFRelease(source) };
+    result
 }
 
 /// Exercises the production layout lookup from the native run-loop test
@@ -299,13 +389,32 @@ struct RestoreBurst {
 /// Accessibility is missing: write `text` for a manual ⌘V and return the
 /// distinctive error the UI matches on. The copy error is appended so a
 /// dead pasteboard is still visible, but the accessibility cause stays first.
-fn copy_instead_of_paste(
+fn copy_instead_of_paste(text: &str, copy: impl FnOnce(&str) -> Result<(), String>) -> String {
+    match copy(text) {
+        Ok(()) => {
+            tracing::info!("Accessibility missing; dictation copied for a manual paste");
+            ACCESSIBILITY_STALE_ERROR.to_string()
+        }
+        Err(copy_err) => {
+            tracing::warn!(error = %copy_err, "Accessibility missing and the fallback copy failed");
+            format!("{ACCESSIBILITY_STALE_ERROR} ({copy_err})")
+        }
+    }
+}
+
+/// Enigo runs its own `AXIsProcessTrustedWithOptions` check, which can
+/// refuse right after the gate in `paste_text` let the paste through (the
+/// trust changed in between). Same cause, same fallback: the text is copied
+/// and the error names Accessibility, so the UI offers the repair (SOU-329).
+fn enigo_or_copy<T>(
+    init: Result<T, NewConError>,
     text: &str,
     copy: impl FnOnce(&str) -> Result<(), String>,
-) -> Result<(), String> {
-    match copy(text) {
-        Ok(()) => Err(ACCESSIBILITY_STALE_ERROR.to_string()),
-        Err(copy_err) => Err(format!("{ACCESSIBILITY_STALE_ERROR} ({copy_err})")),
+) -> Result<T, String> {
+    match init {
+        Ok(enigo) => Ok(enigo),
+        Err(NewConError::NoPermission) => Err(copy_instead_of_paste(text, copy)),
+        Err(error) => Err(format!("Enigo init: {error}")),
     }
 }
 
@@ -438,17 +547,43 @@ mod tests {
     #[test]
     fn copy_instead_of_paste_leaves_the_transcription_and_errors() {
         let mut copied = None;
-        let result = copy_instead_of_paste("hello", |text| {
+        let error = copy_instead_of_paste("hello", |text| {
             copied = Some(text.to_string());
             Ok(())
         });
-        assert_eq!(result.unwrap_err(), ACCESSIBILITY_STALE_ERROR);
+        assert_eq!(error, ACCESSIBILITY_STALE_ERROR);
+        assert_eq!(copied.as_deref(), Some("hello"));
+    }
+
+    // SOU-329: Enigo's own trust check refused after the gate passed, and
+    // the raw "Enigo init" error left nothing copied and no repair offered.
+    #[test]
+    fn enigo_refusing_permission_copies_the_text_and_names_accessibility() {
+        let mut copied = None;
+        let error = enigo_or_copy::<()>(Err(NewConError::NoPermission), "hello", |text| {
+            copied = Some(text.to_string());
+            Ok(())
+        })
+        .unwrap_err();
+        assert_eq!(error, ACCESSIBILITY_STALE_ERROR);
         assert_eq!(copied.as_deref(), Some("hello"));
     }
 
     #[test]
+    fn other_enigo_failures_keep_their_cause_and_copy_nothing() {
+        let error = enigo_or_copy::<()>(
+            Err(NewConError::EstablishCon("no event source")),
+            "hello",
+            |_| panic!("only a permission refusal falls back to a copy"),
+        )
+        .unwrap_err();
+        assert!(error.starts_with("Enigo init:"), "{error}");
+        assert_eq!(enigo_or_copy(Ok(7), "hello", |_| panic!()), Ok(7));
+    }
+
+    #[test]
     fn copy_instead_of_paste_still_reports_accessibility_when_copy_fails() {
-        let err = copy_instead_of_paste("hello", |_| Err("no pasteboard".into())).unwrap_err();
+        let err = copy_instead_of_paste("hello", |_| Err("no pasteboard".into()));
         assert_ne!(
             err.as_str(),
             ACCESSIBILITY_STALE_ERROR,

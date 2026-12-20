@@ -1,8 +1,10 @@
 pub mod apple_speech;
 mod batch_session;
 pub mod batch_windows;
+mod hallucination;
 pub mod kyutai;
 pub mod parakeet;
+mod speech_window;
 pub mod whisper;
 
 #[cfg(any(test, feature = "test-support"))]
@@ -296,6 +298,9 @@ pub trait TranscriptionEngine {
     /// Optional batch snapshots are suppressed during catch-up and stop.
     /// All inference still runs synchronously on the existing actor thread.
     fn set_preview_enabled(&mut self, _enabled: bool) {}
+    /// Dictation sessions may use a stricter, slower decoding than meetings.
+    /// Set at every session start; engines without such a mode ignore it.
+    fn set_dictation_decoding(&mut self, _enabled: bool) {}
     /// Retention floor independent of delivery hop. Batch engines preserve
     /// their pre-preview VAD drain/lookback duration when feeding smaller hops.
     fn minimum_vad_hold_seconds(&self) -> f64 {
@@ -362,14 +367,6 @@ pub trait TranscriptionEngine {
     /// `reset_state` (which rebuilds the engine's streaming state with the right
     /// batch size). No-op for engines that don't support diarization.
     fn set_diarization(&mut self, _enabled: bool) {}
-
-    /// Heuristic meeting-language prior for LID and lane resets (Kyutai only).
-    /// Never passed to the engine as a forced decode language.
-    fn set_meeting_language_prior(
-        &mut self,
-        _prior: crate::settings::MeetingTranscriptionLanguage,
-    ) {
-    }
 
     /// Transcribe one paired frame from both streams (mic = Me, system = Them),
     /// returning segments already tagged with their speaker. Only valid after
@@ -666,6 +663,37 @@ pub fn create_engine(
             profile.engine_id, profile.backend_id
         )),
     }
+}
+
+/// What capture must deliver for an engine, as far as it is fixed by the
+/// engine itself and not by the model it loads.
+#[derive(Debug, Clone, PartialEq)]
+pub struct DeclaredCapture {
+    pub audio: AudioInputRequirements,
+    pub mic_gain: f32,
+    pub supports_diarization: bool,
+}
+
+/// Capture requirements of `profile` known before its model has loaded, so
+/// capture can start while it loads (SOU-326). `None` for Apple Speech: its
+/// sample rate is the one the system analyzer reports once its assets are
+/// loaded, and capturing at a guessed rate would cost the whole dictation.
+pub fn declared_capture(profile: &TranscriptionProfile) -> Option<DeclaredCapture> {
+    let batch = AudioInputRequirements {
+        sample_rate_hz: batch_windows::SAMPLE_RATE,
+        channels: 1,
+        chunk_size_samples: batch_windows::CHUNK_SAMPLES as u32,
+    };
+    let audio = match (profile.engine_id.as_str(), profile.backend_id.as_str()) {
+        (KYUTAI_ENGINE_ID, CANDLE_BACKEND_ID) => kyutai_audio_requirements(),
+        (WHISPER_ENGINE_ID, WHISPER_RS_BACKEND_ID) | (PARAKEET_ENGINE_ID, ORT_BACKEND_ID) => batch,
+        _ => return None,
+    };
+    Some(DeclaredCapture {
+        audio,
+        mic_gain: 1.0,
+        supports_diarization: true,
+    })
 }
 
 fn apple_speech_model_descriptor() -> TranscriptionModelDescriptor {
@@ -1378,6 +1406,62 @@ mod tests {
             reqs.chunk_size_samples,
             crate::constants::MIMI_FRAME_SIZE as u32
         );
+    }
+
+    /// The declaration made before a load must be what the engine itself
+    /// reports, or capture would start at a rate the session then refuses.
+    #[test]
+    fn declared_capture_matches_what_each_engine_reports() {
+        let profiles = [
+            default_transcription_profile(),
+            resolve_transcription_profile(
+                Some(KYUTAI_ENGINE_ID),
+                Some(KYUTAI_MODEL_2_6B_ID),
+                Some(CANDLE_BACKEND_ID),
+            )
+            .unwrap(),
+            resolve_transcription_profile(
+                Some(WHISPER_ENGINE_ID),
+                Some(WHISPER_MODEL_TURBO_ID),
+                Some(WHISPER_RS_BACKEND_ID),
+            )
+            .unwrap(),
+            resolve_transcription_profile(
+                Some(PARAKEET_ENGINE_ID),
+                Some(PARAKEET_MODEL_TDT_06B_V3_ID),
+                Some(ORT_BACKEND_ID),
+            )
+            .unwrap(),
+        ];
+        for profile in profiles {
+            let engine = create_engine(&profile).unwrap();
+            assert_eq!(
+                declared_capture(&profile),
+                Some(DeclaredCapture {
+                    audio: engine.audio_requirements(),
+                    mic_gain: engine.mic_gain(),
+                    supports_diarization: engine.supports_diarization(),
+                }),
+                "{}",
+                profile.engine_id
+            );
+        }
+    }
+
+    #[test]
+    fn apple_speech_declares_no_capture_before_its_assets_load() {
+        let profile = TranscriptionProfile {
+            engine_id: APPLE_SPEECH_ENGINE_ID.into(),
+            backend_id: APPLE_SPEECH_BACKEND_ID.into(),
+            model_id: APPLE_SPEECH_MODEL_ID.into(),
+            ..default_transcription_profile()
+        };
+        assert_eq!(declared_capture(&profile), None);
+        let unknown = TranscriptionProfile {
+            engine_id: "another-engine".into(),
+            ..default_transcription_profile()
+        };
+        assert_eq!(declared_capture(&unknown), None);
     }
 
     #[test]

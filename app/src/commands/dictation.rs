@@ -58,7 +58,7 @@ pub async fn polish_dictation(
     focused_app: Option<String>,
 ) -> Result<DictationPolishResult, String> {
     let settings = AppSettings::load(&state.db)?;
-    if let Some(result) = early_polish_dictation_result(&settings, &text) {
+    if let Some(result) = early_polish_dictation_result(&settings, &text, focused_app.as_deref()) {
         return Ok(result);
     }
 

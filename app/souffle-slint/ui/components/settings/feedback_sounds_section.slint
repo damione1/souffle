@@ -1,62 +1,33 @@
-import { AppText, AppTextInput, Typography, TypographyStyle } from "@typography";
-import { SettingsField } from "settings_field.slint";
-import { SettingsGroup } from "settings_group.slint";
+import { FieldSetAppearance, ChoiceLabelPosition, ControlWidth, KitSwitch, Ownership, KitFieldSet, KitThemeContext, KitThemes } from "@kit";
 import { Theme } from "../../theme.slint";
-import { ThemedSwitch } from "../themed_switch.slint";
-import { ThemedSlider } from "../themed_slider.slint";
+import { SettingsFieldRow } from "../app_controls.slint";
 
-// Port of FeedbackSoundsSettingsSection.svelte.
-export component FeedbackSoundsSection inherits VerticalLayout {
+export component FeedbackSoundsSection inherits KitFieldSet {
     in property <bool> enabled;
-    in property <int> volume;
-    in property <int> volume-min;
-    in property <int> volume-max;
 
     callback enabled-changed(bool);
-    callback volume-changed(int);
 
-    spacing: 22px;
-    alignment: start;
+    theme: KitThemeContext.current;
+    legend: @tr("SONS DE DICTÉE");
+    appearance: FieldSetAppearance.card;
 
-    SettingsGroup {
-        title: @tr("SONS DE DICTÉE");
-
-        SettingsField {
-            show-divider: false;
-            label: @tr("Activer les sons");
-            description: @tr("Jouer un son au démarrage et à l'arrêt de l'enregistrement.");
-
-            ThemedSwitch {
-                control-label: @tr("Activer les sons");
-                checked: root.enabled;
-                toggled(new) => { root.enabled-changed(new); }
-            }
+    SettingsFieldRow {
+        focus-requested => { sounds-switch.take-focus(); }
+        private property <bool> control-focused: sounds-switch.has-focus;
+        changed control-focused => {
+            if self.control-focused { self.ensure-visible(KitThemes.scroll-behavior(self.theme)); }
         }
+        label: @tr("Activer les sons");
+        description: @tr("Jouer un son au démarrage et à l'arrêt de l'enregistrement.");
 
-        if root.enabled: SettingsField {
-            label: @tr("Volume");
-
-            HorizontalLayout {
-                spacing: 10px;
-                alignment: center;
-                horizontal-stretch: 0;
-
-                ThemedSlider {
-                    control-label: @tr("Volume des sons de dictée");
-                    value: root.volume;
-                    minimum: root.volume-min;
-                    maximum: root.volume-max;
-                    changed(value) => { root.volume-changed(value); }
-                }
-
-                AppText {
-                    text: @tr("{}%", root.volume);
-                    color: Theme.text-muted;
-                    typography: Typography.secondary;
-                    vertical-alignment: center;
-                    width: 34px;
-                }
-            }
+        sounds-switch := KitSwitch {
+            label-position: ChoiceLabelPosition.start;
+            padding-inline: 0px;
+            ownership: Ownership.controlled;
+            control-width: ControlWidth.intrinsic;
+            accessible-label: @tr("Activer les sons");
+            checked: root.enabled;
+            toggled(new) => { root.enabled-changed(new); }
         }
     }
 }

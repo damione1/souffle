@@ -1,16 +1,21 @@
-import { AppText, AppTextInput, AppNumericText, Typography, TypographyStyle } from "@typography";
+import { AppText, Typography } from "@typography";
+import { ButtonIntent, ChatBubbleTone, ChatSide, ControlSize, ControlWidth, FieldDecoration, KitCard, KitChatBubble, KitLayoutMetrics, KitPressable, KitSearchField, KitSegmentedControl, KitText, KitThemeContext, LayoutSpace, ListView, OptionRow, Ownership, SegmentedAppearance, SurfaceLevel, TypographyRole } from "@kit";
+import { LucideText } from "@kit-icons/text.slint";
+import { LucideNotifications } from "@kit-icons/notifications.slint";
 import { Theme } from "../theme.slint";
-import { TranscriptWord, TranscriptWordFlow, DictionaryAliasPopover } from "transcript_words.slint";
+import { TranscriptWord, TranscriptWordFlow, DictionaryAliasPopover, TranscriptNaturalWidth } from "transcript_words.slint";
 export { TranscriptWord }
-import { LucideIcon, IconSet } from "lucide_icon.slint";
 import { SpeakerRole } from "../types.slint";
+import { CompactButton } from "./app_controls.slint";
 
 // Port of MeetingTranscriptSection.svelte - paragraph grouping with speaker
 // labels and session-break dividers, click-to-seek on a paragraph's
-// timestamp, virtualized scrolling (AC15), and per-word dictionary-alias
+// timestamp, virtualized scrolling (the kit list), and per-word dictionary-alias
 // popover (TranscriptWordLine.svelte, milestone 8d). Not yet ported: bulk
 // edit mode (the "Edit" affordance next to this title) - copying and
 // exporting the transcript (SOU-195-slice) don't need it.
+
+export enum TranscriptLayout { conversation, text }
 
 // Display names of the Me/Them lanes, shared by this post-meeting view
 // and the live view (recording_view.slint).
@@ -49,53 +54,28 @@ export struct TranscriptBlock {
     // -1 when the paragraph isn't attributed to any recorded audio session.
     recording-session-index: int,
     start-time: float,
+    end-time: float,
     end-label: string,
     start-label: string,
 }
 
-export component TranscriptSection inherits VerticalLayout {
-    // Only the currently visible slice of the transcript, not the whole
-    // thing - `main.rs` owns the full block list and pushes a new slice in
-    // whenever `scroll-top` moves far enough (AC15: only on-screen rows +
-    // margin are ever mounted here, verifiable by `blocks.length` staying
-    // small regardless of how many total paragraphs the meeting has).
-    in property <[TranscriptBlock]> blocks;
-    in property <int> segment-count;
-    in property <bool> has-audio: false;
-    // Estimated height in px (`main.rs`, see `transcript::compute_offsets`)
-    // of everything scrolled past above/below the current slice - plain
-    // `float`, not `length`, since `main.rs` only has access to Slint's
-    // stable `set_*`/`get_*` API, not the `length`-wrapping type used
-    // internally by generated component code. Rendered as blank spacers so
-    // the scrollbar/drag physics feel like a real list of `segment-count`
-    // items instead of just `blocks.length` of them.
-    in property <float> spacer-before: 0.0;
-    in property <float> spacer-after: 0.0;
-    // Two-way bound down from `MeetingDetail`/`MainWindow` to
-    // `flick.content-y` below, so `main.rs` can react to the real scroll
-    // position and decide the next slice - see the doc comment on
-    // `visible_window` in `transcript.rs` for why this can't be pure Slint
-    // (variable-height rows need real text layout to size precisely, which
-    // only the already-mounted rows have; the rest are estimates).
-    in-out property <length> scroll-top: 0px;
+// The search, layout and copy controls of the transcript view. They sit above
+// the page's scroll region, so they stay on screen while the list scrolls.
+export component TranscriptToolbar inherits KitCard {
+    in-out property <string> search;
+    in-out property <TranscriptLayout> layout: TranscriptLayout.conversation;
+    in property <bool> can-copy: true;
 
-    // (recording-session-index, start-time) of the clicked paragraph.
-    callback paragraph-clicked(int, float);
-    // (term, pronunciation) once the user saves the alias popover.
-    callback alias-save-requested(string, string);
-    // A click on the transcript that no word or timestamp handled - lets
-    // the page drop keyboard focus from the title/notes fields (a Flickable
-    // keeps unhandled presses, so the page could never see them).
-    callback background-clicked();
-    // Copy the transcript text to the pasteboard (SOU-195-slice). Rust
-    // renders it fresh from the full, un-windowed meeting - `blocks` above
-    // is only the on-screen slice (AC15), never a safe source for a full
-    // copy.
+    callback search-changed(string);
+    // Rust renders the text fresh from the whole meeting, whatever the search
+    // currently shows.
     callback copy-requested();
 
-    // "Copié" feedback for 1.5s after a copy, like the Tauri CopyButton
-    // (and the summary's Copy, summary_section.slint).
     property <bool> just-copied: false;
+    property <[OptionRow]> layout-options: [
+        { token: 0, generation: 0, label: @tr("Conversation"), description: "", disabled: false },
+        { token: 1, generation: 0, label: @tr("Texte"), description: "", disabled: false },
+    ];
     function copy-transcript() {
         root.copy-requested();
         root.just-copied = true;
@@ -106,237 +86,317 @@ export component TranscriptSection inherits VerticalLayout {
         triggered => { root.just-copied = false; }
     }
 
-    // SOU-243: this component now sits in the page's single scroll flow
-    // (meeting_detail.slint) instead of a fixed-height column, so it can no
-    // longer rely on `vertical-stretch: 1` to fill leftover window space -
-    // there is no bounded "leftover" inside a Flickable's own content, only
-    // a preferred-height. It gets an explicit height instead: the smaller of
-    // its natural content height (so a short transcript never reserves dead
-    // space or an internal scrollbar it doesn't need, AC3) and this cap (so
-    // a long transcript still gets a bounded box for `flick` below to
-    // virtualize inside, AC2/AC15, rather than expanding to its full
-    // unvirtualized height inside the page scroll). The cap is a
-    // placeholder: chosen to read as clearly the primary section without
-    // crowding Notes/Audio/Résumé out of view, but not visually verified
-    // (see SOU-243 PR) - a value Damien should confirm/adjust on screen.
-    property <length> max-visible-height: 440px;
-
-    spacing: 8px;
+    level: SurfaceLevel.raised;
+    inset: none;
+    gap: none;
 
     HorizontalLayout {
-        vertical-stretch: 0;
-        alignment: space-between;
+        padding: 10px;
+        spacing: 14px;
 
-        AppText {
-            text: @tr("Transcription");
-            typography: Typography.section;
+        VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 1;
 
-            color: Theme.text-primary;
-            vertical-alignment: center;
+            KitSearchField {
+                control-size: ControlSize.compact;
+                decoration: FieldDecoration.bare;
+                leading-icon-ink: Theme.text-muted;
+                padding-inline: 4px;
+                clear-label: @tr("Effacer");
+                accessible-name: @tr("Rechercher dans la transcription");
+                placeholder: @tr("Rechercher dans la transcription");
+                text <=> root.search;
+                edited(text) => { root.search-changed(text); }
+            }
         }
 
-        if root.segment-count > 0: copy-btn := Rectangle {
-            width: copy-content.preferred-width + 16px;
-            height: 22px;
+        KitSegmentedControl {
+            ownership: Ownership.controlled;
+            appearance: SegmentedAppearance.raised;
+            control-width: ControlWidth.intrinsic;
             horizontal-stretch: 0;
-            border-radius: 4px;
-            border-width: copy-focus.has-focus ? 2px : 0px;
-            border-color: Theme.accent;
-            background: copy-area.pressed ? Theme.surface-4 : copy-area.has-hover ? Theme.surface-3 : transparent;
+            control-size: ControlSize.compact;
+            label: @tr("Affichage de la transcription");
+            options: root.layout-options;
+            selected: { present: true, token: root.layout == TranscriptLayout.text ? 1 : 0 };
+            chosen(row) => { root.layout = row.token == 1 ? TranscriptLayout.text : TranscriptLayout.conversation; }
+        }
 
-            accessible-role: button;
-            accessible-label: @tr("Copier la transcription");
-            accessible-action-default => { root.copy-transcript(); }
+        if root.can-copy: VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 0;
 
-            forward-focus: copy-focus;
-            copy-focus := FocusScope {
-                key-pressed(event) => {
-                    if event.text == Key.Return || event.text == Key.Space {
-                        root.copy-transcript();
-                        return accept;
-                    }
-                    return reject;
-                }
+            CompactButton {
+                accessible-name: @tr("Copier la transcription");
+                text: root.just-copied ? @tr("Copié") : @tr("Copier");
+                intent: ButtonIntent.quiet;
+                leading-icon: root.just-copied ? LucideNotifications.check() : LucideText.copy();
+                activated => { root.copy-transcript(); }
             }
+        }
+    }
+}
 
-            copy-area := TouchArea {
-                mouse-cursor: pointer;
-                clicked => {
-                    copy-focus.focus();
-                    root.copy-transcript();
-                }
-            }
+// The kit button takes no typography role, so the mono time is its own label.
+component TimestampButton inherits KitPressable {
+    in property <string> text;
 
-            copy-content := HorizontalLayout {
-                padding-left: 8px;
-                padding-right: 8px;
+    control-size: ControlSize.compact;
+    intent: ButtonIntent.quiet;
+    min-height: 24px;
+    padding-inline: 8px;
+    padding-block: 0px;
+    preferred-width: label.preferred-width + 2 * self.padding-inline;
+    min-width: self.preferred-width;
+
+    label := AppText {
+        text: root.text;
+        typography: Typography.mono-small;
+        color: root.disabled ? Theme.text-faint : Theme.text-secondary;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        accessible-role: none;
+    }
+}
+
+component TranscriptRowHeader inherits HorizontalLayout {
+    in property <TranscriptBlock> block;
+    in property <bool> has-audio;
+    in property <bool> mirrored;
+    callback seek-requested();
+
+    spacing: 2 * KitThemeContext.current.spacing.unit;
+    alignment: root.mirrored ? end : start;
+
+    if root.mirrored: TimestampButton {
+        accessible-name: @tr("Aller à {}", root.block.timestamp);
+        text: root.block.timestamp;
+        disabled: !root.has-audio;
+        activated => { root.seek-requested(); }
+    }
+
+    if root.block.has-speaker: AppText {
+        text: SpeakerLabels.of(root.block.speaker);
+        typography: Typography.secondary-emphasis;
+        color: root.block.speaker == SpeakerRole.me ? Theme.accent : Theme.secondary;
+        vertical-alignment: center;
+        wrap: no-wrap;
+    }
+
+    if !root.mirrored: TimestampButton {
+        accessible-name: @tr("Aller à {}", root.block.timestamp);
+        text: root.block.timestamp;
+        disabled: !root.has-audio;
+        activated => { root.seek-requested(); }
+    }
+}
+
+// One paragraph or session break of the list, with the gap below it. A direct
+// child of the list's repeater, so it is created only while it is on screen.
+component TranscriptRow inherits Rectangle {
+    in property <TranscriptBlock> block;
+    in property <bool> has-audio;
+    in property <TranscriptLayout> layout;
+    in property <bool> playing;
+    // The width of the centred reading column inside the full-width row.
+    in property <length> column-width;
+    in property <length> gap-above;
+    in property <length> gap-below;
+
+    callback seek-requested();
+    callback word-clicked(string, length, length);
+    callback background-clicked();
+
+    property <length> unit: KitThemeContext.current.spacing.unit;
+    property <length> ring-width: 2px;
+    // KitChatBubble pads its content slot by 3.5 units on every side.
+    property <length> bubble-padding: 3.5 * root.unit;
+    // `content-share` only splits spare space, so a long paragraph also needs a
+    // cap on its natural width to wrap.
+    property <float> bubble-share: 0.78;
+    property <length> bubble-text-limit: root.bubble-share * root.column-width - 2 * root.bubble-padding;
+    property <bool> mine: root.block.speaker == SpeakerRole.me && root.block.has-speaker;
+    // A paragraph this long is wider than the cap whatever its glyphs are (no
+    // text averages under 0.29 em a character), so its one-line width is not
+    // measured: that costs a second text per word.
+    property <bool> fills-bubble: root.block.text.character-count * Typography.reading.size * 0.29 >= root.bubble-text-limit;
+
+    // The list keeps unhandled presses, so the page could never see them.
+    TouchArea {
+        clicked => { root.background-clicked(); }
+    }
+
+    HorizontalLayout {
+        alignment: center;
+        padding-top: root.gap-above;
+        padding-bottom: root.gap-below;
+
+        VerticalLayout {
+            width: root.column-width;
+
+            if !root.block.is-session-break: VerticalLayout {
                 spacing: 5px;
-                alignment: center;
 
-                Rectangle {
-                    width: 13px;
-                    horizontal-stretch: 0;
+                TranscriptRowHeader {
+                    block: root.block;
+                    has-audio: root.has-audio;
+                    mirrored: root.layout == TranscriptLayout.conversation && root.mine;
+                    seek-requested => { root.seek-requested(); }
+                }
 
-                    LucideIcon {
-                        size: 13px;
-                        y: (parent.height - self.height) / 2;
-                        icon: root.just-copied ? IconSet.Check : IconSet.Copy;
-                        icon-color: root.just-copied ? Theme.accent : Theme.text-secondary;
+                // SOU-223: click-to-correct words, no underline and no
+                // link look. Always the word flow, never swapped for a
+                // wrapped Text on hover: the two break lines differently
+                // (SOU-258).
+                if root.layout == TranscriptLayout.conversation: KitChatBubble {
+                    side: root.mine ? ChatSide.end : ChatSide.start;
+                    tone: root.mine ? ChatBubbleTone.accent-subtle : ChatBubbleTone.muted;
+                    content-share: root.bubble-share;
+                    hug: true;
+
+                    Rectangle {
+                        preferred-width: root.fills-bubble ? root.bubble-text-limit : min(one-line.preferred-width, root.bubble-text-limit);
+                        preferred-height: bubble-flow.preferred-height;
+
+                        one-line := TranscriptNaturalWidth {
+                            // Positioned, so its unwrapped min-width does not
+                            // propagate to the bubble and defeat the cap.
+                            x: 0px;
+                            y: 0px;
+                            words: root.fills-bubble ? [] : root.block.words;
+                            typography: Typography.reading;
+                        }
+
+                        if root.playing: playing-ring := Rectangle {
+                            x: -root.bubble-padding - root.ring-width;
+                            y: -root.bubble-padding - root.ring-width;
+                            width: parent.width + 2 * (root.bubble-padding + root.ring-width);
+                            height: parent.height + 2 * (root.bubble-padding + root.ring-width);
+                            border-width: root.ring-width;
+                            border-color: Theme.brand;
+                            border-radius: KitThemeContext.current.shape.radius-container + root.ring-width;
+                        }
+
+                        bubble-flow := TranscriptWordFlow {
+                            width: parent.width;
+                            words: root.block.words;
+                            typography: Typography.reading;
+                            line-ratio: 1.55;
+                            word-clicked(word, at-x, at-y) => { root.word-clicked(word, at-x, at-y); }
+                        }
                     }
+                }
+
+                if root.layout == TranscriptLayout.text: TranscriptWordFlow {
+                    words: root.block.words;
+                    word-clicked(word, at-x, at-y) => { root.word-clicked(word, at-x, at-y); }
+                }
+            }
+
+            if root.block.is-session-break: HorizontalLayout {
+                spacing: 3 * root.unit;
+
+                VerticalLayout {
+                    alignment: center;
+                    Rectangle { height: 1px; background: Theme.line; }
                 }
                 AppText {
-                    text: root.just-copied ? @tr("Copié") : @tr("Copier");
-                    typography: Typography.small;
-                    color: Theme.text-secondary;
-                    vertical-alignment: center;
+                    // Keep the existing catalogue context when extracting this row.
+                    text: @tr("TranscriptSection" => "Fin de l'enregistrement précédent") + " · " + @tr("TranscriptSection" => "Nouvelle session d'enregistrement");
+                    typography: Typography.caption;
+                    color: Theme.text-faint;
+                    horizontal-stretch: 0;
+                }
+                VerticalLayout {
+                    alignment: center;
+                    Rectangle { height: 1px; background: Theme.line; }
                 }
             }
         }
     }
+}
 
-    if root.segment-count == 0: AppText {
-        text: @tr("Aucun texte transcrit pour cette r\u{e9}union.");
-        color: Theme.text-muted;
-        typography: Typography.secondary;
+// The transcript and its scroller. `blocks` is the whole (or searched)
+// transcript: the kit list creates a row only while it is on screen, lays it out
+// at its real height and estimates the rest for the scroll bar, so no height is
+// guessed here and scrolling costs the same whatever the meeting length.
+export component TranscriptSection inherits Rectangle {
+    in property <[TranscriptBlock]> blocks;
+    in property <int> segment-count;
+    in property <bool> has-audio: false;
+    in property <TranscriptLayout> layout: TranscriptLayout.conversation;
+    // True while a search narrows the list, so an empty list reads as "no
+    // match" and not as an empty meeting.
+    in property <bool> filtered: false;
+    // The paragraph holding the audio position gets the brand ring.
+    in property <float> audio-position-seconds: 0.0;
+    in property <int> audio-session-index: -1;
+    // The width of the reading column, centred in the list.
+    in property <length> column-width: 820px;
+    // Free space under the last paragraph.
+    in property <length> bottom-inset: 0px;
+    in-out property <length> scroll-top <=> list.content-y;
+    // How far the list can scroll, from its current height estimate.
+    out property <length> scroll-travel: max(0px, list.content-height - list.visible-height);
+
+    // (recording-session-index, start-time) of the clicked paragraph.
+    callback paragraph-clicked(int, float);
+    // (term, pronunciation) once the user saves the alias popover.
+    callback alias-save-requested(string, string);
+    // A click on the transcript that no word or timestamp handled - lets
+    // the page drop keyboard focus from the title field.
+    callback background-clicked();
+
+    property <length> row-gap: KitLayoutMetrics.space(KitThemeContext.current, LayoutSpace.regular);
+
+    pure function playing(block: TranscriptBlock) -> bool {
+        return root.has-audio
+            && (block.recording-session-index < 0 || block.recording-session-index == root.audio-session-index)
+            && root.audio-position-seconds >= block.start-time
+            && root.audio-position-seconds < block.end-time;
     }
 
-    if root.segment-count > 0: Rectangle {
-        height: min(flick-inner.preferred-height, root.max-visible-height);
-        border-width: 1px;
-        border-color: Theme.surface-4;
-        clip: true;
+    // One shared popover rather than one instance per word. Opens under
+    // the clicked word.
+    alias-popup := DictionaryAliasPopover {
+        save-requested(term, pronunciation) => { root.alias-save-requested(term, pronunciation); }
+    }
 
-        // One shared popover rather than one instance per word (there can
-        // be hundreds of words on screen at once even virtualized). Opens
-        // under the clicked word.
-        alias-popup := DictionaryAliasPopover {
-            save-requested(term, pronunciation) => { root.alias-save-requested(term, pronunciation); }
+    if root.segment-count == 0 || (root.filtered && root.blocks.length == 0): HorizontalLayout {
+        alignment: center;
+
+        VerticalLayout {
+            width: root.column-width;
+            alignment: start;
+
+            empty-note := KitText {
+                text: root.segment-count == 0
+                    ? @tr("Aucun texte transcrit pour cette r\u{e9}union.")
+                    : @tr("Aucun passage ne correspond à la recherche.");
+                role: TypographyRole.caption;
+            }
         }
+    }
 
-        flick := Flickable {
-            width: parent.width - 10px;
-            height: 100%;
-            content-width: self.width;
-            content-y <=> root.scroll-top;
+    list := ListView {
+        width: 100%;
+        height: 100%;
+        overlay-scrollbars: true;
+        horizontal-scrollbar-policy: always-off;
 
-            TouchArea {
-                width: parent.content-width;
-                height: parent.content-height;
-                clicked => { root.background-clicked(); }
-            }
-
-            flick-inner := VerticalLayout {
-                width: flick.width;
-                padding: 12px;
-                spacing: 12px;
-                alignment: start;
-
-                Rectangle { height: root.spacer-before * 1px; }
-
-                for block in root.blocks: VerticalLayout {
-                    if !block.is-session-break: VerticalLayout {
-                        spacing: 2px;
-
-                        HorizontalLayout {
-                            spacing: 8px;
-                            alignment: start;
-
-                            if block.has-speaker: AppText {
-                                text: SpeakerLabels.of(block.speaker);
-                                typography: Typography.caption-emphasis;
-
-                                color: Theme.accent;
-                                vertical-alignment: center;
-                            }
-
-                            ts-btn := Rectangle {
-                                width: 40px;
-                                height: 22px;
-                                border-radius: 3px;
-                                border-width: ts-focus.has-focus ? 2px : 0px;
-                                border-color: Theme.accent;
-                                background: ts-area.has-hover ? Theme.surface-2 : transparent;
-
-                                accessible-role: button;
-                                accessible-label: @tr("Aller \u{e0} {}", block.timestamp);
-                                accessible-enabled: root.has-audio;
-                                accessible-action-default => {
-                                    root.paragraph-clicked(block.recording-session-index, block.start-time);
-                                }
-
-                                forward-focus: ts-focus;
-                                ts-focus := FocusScope {
-                                    enabled: root.has-audio;
-                                    key-pressed(event) => {
-                                        if event.text == Key.Return || event.text == Key.Space {
-                                            root.paragraph-clicked(block.recording-session-index, block.start-time);
-                                            return accept;
-                                        }
-                                        return reject;
-                                    }
-                                }
-
-                                ts-area := TouchArea {
-                                    enabled: root.has-audio;
-                                    clicked => {
-                                        ts-focus.focus();
-                                        root.paragraph-clicked(block.recording-session-index, block.start-time);
-                                    }
-                                }
-
-                                AppNumericText {
-                                    text: block.timestamp;
-                                    typography: Typography.micro-detail;
-
-                                    text-color: Theme.text-faint;
-                                    vertical-alignment: center;
-                                }
-                            }
-                        }
-
-                        // SOU-223: click-to-correct (AC1/AC2/AC4) with no
-                        // underline and no web-link appearance (AC3) - see
-                        // the `words` doc comment on `TranscriptBlock` above.
-                        // Clickable words are plain `Text` in a `TouchArea`;
-                        // literal runs (whitespace/punctuation/short/numeric
-                        // tokens) are plain `Text` with no touch handling.
-                        // Always the word flow, never swapped for a cheaper
-                        // wrapped `Text` on hover: the two break lines
-                        // differently, so the text would jump under the
-                        // pointer. Virtualized, it costs ~12 ms on open in a
-                        // release build (SOU-258).
-                        TranscriptWordFlow {
-                            width: parent.width;
-                            words: block.words;
-                            word-clicked(word, at-x, at-y) => { alias-popup.open(word, at-x, at-y); }
-                        }
-                    }
-
-                    if block.is-session-break: HorizontalLayout {
-                        spacing: 8px;
-                        padding-top: 4px;
-                        padding-bottom: 4px;
-
-                        Rectangle {
-                            height: 1px;
-                            background: Theme.surface-4;
-                            vertical-stretch: 1;
-                        }
-                        AppText {
-                            text: @tr("Fin de l'enregistrement précédent") + " / " + @tr("Nouvelle session d'enregistrement");
-                            typography: Typography.micro;
-                            color: Theme.text-faint;
-                        }
-                        Rectangle {
-                            height: 1px;
-                            background: Theme.surface-4;
-                            vertical-stretch: 1;
-                        }
-                    }
-                }
-
-                Rectangle { height: root.spacer-after * 1px; }
-            }
+        for block[index] in root.blocks: TranscriptRow {
+            width: list.visible-width;
+            block: block;
+            has-audio: root.has-audio;
+            layout: root.layout;
+            playing: root.playing(block);
+            column-width: root.column-width;
+            gap-above: index == 0 ? root.row-gap : 0px;
+            gap-below: index + 1 == root.blocks.length ? root.row-gap + root.bottom-inset : root.row-gap;
+            seek-requested => { root.paragraph-clicked(block.recording-session-index, block.start-time); }
+            word-clicked(word, at-x, at-y) => { alias-popup.open(word, at-x, at-y); }
+            background-clicked => { root.background-clicked(); }
         }
     }
 }

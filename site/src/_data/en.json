@@ -80,13 +80,13 @@
       "body": "Faithfully summarizing a long meeting remains difficult for a small local model. Soufflé is experimenting with Apple Intelligence, Ollama and LLMLingua-2 compaction across Apple Silicon configurations. A useful transcript comes first; meeting summaries are not presented as a validated feature.",
       "bullets": [
         "Summaries and compaction are off by default; opt in under Settings → AI",
-        "Default target: retain 65% of the text before intermediate long-summary stages"
+        "Fixed target: retain 65% of the text before intermediate long-summary stages"
       ]
     }
   ],
   "overlay": {
     "title": "The same dictation, in every app you use.",
-    "body": "Soufflé is not a window you type into. Press the shortcut and a small overlay appears above whatever you are in, then the text lands in the field your cursor was already in. Chat, mail, an editor, a terminal: the overlay does not care which, and by default it is kept out of screen recordings.",
+    "body": "Soufflé is not a window you type into. Press the shortcut and a small overlay appears above whatever you are in, then the text lands in the field your cursor was already in. Chat, mail, an editor, a terminal: the overlay does not care which, and it is kept out of screen recordings.",
     "bullets": [
       "The text lands where your cursor already was, with no copy and paste",
       "Terminals and secure fields can get simulated keystrokes instead",
@@ -254,7 +254,7 @@
     "meeting": "Meeting",
     "meetingHint": "Live transcript · captures system audio",
     "search": "Search transcripts and meetings",
-    "upcoming": "Coming up today",
+    "upcoming": "Upcoming today",
     "today": "Today",
     "now": "Now",
     "autopaste": "Auto-pastes into your last app when you stop",
@@ -421,7 +421,36 @@
     ],
     "shortcutCaption": "Press the shortcut",
     "meetingElapsed": "12:40",
-    "demoLabel": "Demonstration — fictional data"
+    "demoLabel": "Demonstration — fictional data",
+    "statusRecording": "Recording",
+    "filterAll": "All",
+    "filterMeetings": "Meetings",
+    "filterDictations": "Dictations",
+    "history": "History",
+    "resume": "Resume",
+    "export": "Export",
+    "reading": "Reading",
+    "transcription": "Transcription",
+    "summary": "Summary",
+    "copy": "Copy",
+    "keyPoints": "Key points",
+    "keyPointsList": [
+      "The encrypted backup blocks the E Corp migration until the key rotation is done.",
+      "Elliot rotates the keys tonight, and the pentest review moves to Thursday.",
+      "The deploy is held until the rotation lands, a two-day slip."
+    ],
+    "viewTranscript": "View full transcript",
+    "meta": [
+      "Today 10:00",
+      "32:10",
+      "94 segments"
+    ],
+    "playerAt": "15:38 / 32:10",
+    "participants": [
+      "Angela Moss (organizer)",
+      "Tyrell Wellick",
+      "Elliot Alderson (you)"
+    ]
   },
   "docs": {
     "title": "Soufflé guides for Mac.",
@@ -494,7 +523,7 @@
               ],
               [
                 "Accessibility",
-                "Inserts the text into the app you were using, reads back your corrections when “learn from edits” is on, and installs the native event tap that lets a dictation shortcut bind to a single key (a lone modifier, or F5–F12)."
+                "Inserts the text into the app you were using, reads back your corrections after a paste when “Learn from corrections” is on, and installs the native event tap that lets a dictation shortcut bind to a single key (a lone modifier, or F5–F12)."
               ],
               [
                 "Calendar",
@@ -516,10 +545,10 @@
         "h": "First run",
         "blocks": [
           {
-            "p": "A setup wizard covers the permissions Soufflé needs, which microphone to use, the speech model to download, and the dictation shortcut. The default shortcut is <kbd>⌘⇧Space</kbd>."
+            "p": "A setup wizard covers the permissions Soufflé needs, which microphone to use (your pick goes to the top of the preference order), the speech model to download, and the dictation shortcut. The default shortcut is <kbd>⌘⇧Space</kbd>."
           },
           {
-            "p": "The shortcut step also offers auto-paste, off until you tick it: when it is on and you stop dictating, the text goes straight into the app you were in. Left off, the text is put on the clipboard instead. A fresh install finishes with Launch at login on; change that later in Settings → System. Everything here can be changed later in Settings."
+            "p": "When a first setup finishes, auto-paste is on if Accessibility is granted: when you stop dictating, the text goes straight into the app you were in. Without it, auto-paste stays off. The shortcut step also has a Launch at login switch, off by default. Everything here can be changed later in Settings."
           }
         ]
       },
@@ -531,10 +560,10 @@
             "p": "Press the shortcut anywhere, talk, press it again. The text is inserted into whatever app had focus, or copied to the clipboard while auto-paste is off. Press <kbd>Esc</kbd> during a toggle dictation to throw it away. If a paste fails, the text waits on Home under <em>Dictation to recover</em> until you copy or delete it."
           },
           {
-            "p": "Apps that reject a synthetic paste (terminals, secure fields) can receive simulated keystrokes instead. Settings → Interface offers three insertion methods: the clipboard and ⌘V, simulated typing, or a direct write to the focused field through Accessibility."
+            "p": "Apps that reject a synthetic paste (terminals, secure fields) can receive simulated keystrokes instead. While auto-paste is on, Settings → Interface → Advanced offers three insertion methods: the clipboard and ⌘V, simulated typing, or a direct write to the focused field through Accessibility."
           },
           {
-            "p": "Two passes run on the way out, and each can be turned off. <strong>Dictation polish</strong>, on by default when a provider is available, sends the raw transcript through a local LLM with an editable prompt template (clean up, professional email, bullet points, remove fillers) and needs Apple Intelligence or Ollama. <strong>Learn from edits</strong>, on by default, watches the field just after insertion: correct a misheard name by hand once and Soufflé keeps that spelling for next time, in the custom dictionary under Settings → Transcription."
+            "p": "Two passes run on the way out, and each can be turned off. <strong>Dictation polish</strong>, on by default when a provider is available, sends the raw transcript through a local LLM with an editable prompt template (clean up, professional email, bullet points, remove fillers) and needs Apple Intelligence or Ollama. <strong>Learn from corrections</strong>, set to Automatic by default, watches the field just after a paste: correct a misheard name by hand and Soufflé keeps that spelling for next time, in the custom dictionary under Settings → Transcription. This needs auto-paste to be on and the paste to succeed. The Suggestions mode asks before adding, and also offers corrections during a meeting."
           },
           {
             "p": "<strong>Voice snippets</strong> live under Settings → Transcription: say a trigger phrase at the start of a dictation and Soufflé pastes the expansion instead, case- and accent-insensitive, with no AI polish on that take. The menu bar also offers <em>Copy Last Transcription</em> when you need the previous take back, and <em>Pause Shortcut (1h)</em> when you need the key for something else."
@@ -577,7 +606,7 @@
             "p": "Dictation does not open a window. A small overlay, the pill, appears above whatever you are working in: a recording dot, the label, a live waveform and a stop button. It stays compact until there is text to show, then widens and grows line by line as you talk."
           },
           {
-            "p": "When you stop, the pill switches to <em>Reformulating…</em> while the local polish pass runs, then disappears as the text lands in the field you were already using. By default the window is excluded from screen capture, so it does not turn up in the meeting you are in; <em>Hide recording overlay in screen captures</em> in Settings → Interface turns that off."
+            "p": "When you stop, the pill switches to <em>Reformulating…</em> while the local polish pass runs, then disappears as the text lands in the field you were already using. The window is excluded from screen capture, so it does not turn up in the meeting you are in."
           },
           {
             "p": "You can hide the overlay in Settings → Interface; drag it when visible to move it. Position is remembered across display changes."
@@ -595,7 +624,7 @@
             "p": "The lifecycle is meant to be hands-off: the app notifies you when a calendar meeting begins, and today's events have a start button on Home. It detects when the meeting seems over and stops on its own after warning you, and recovers or salvages the session if the engine stalls or the microphone disappears. When the Mac goes to sleep the recording is closed cleanly, and Soufflé offers to resume it on wake. A stopped meeting can also be picked up by hand with <em>Resume recording</em>, which adds another session to the same meeting. If a microphone stops responding, a banner says so and offers <em>Restart Soufflé</em>."
           },
           {
-            "p": "A meeting stops on its own after 10 minutes without speech, with a 4-hour failsafe behind it. Both are adjustable in Settings → Audio, along with the microphone Soufflé should prefer."
+            "p": "After 10 minutes without speech, a meeting warns you and stops 2 minutes later unless you cancel, with a 4-hour failsafe behind it. One switch in Settings → Audio turns both off, next to the microphone Soufflé should prefer."
           },
           {
             "p": "Audio recording is off by default. Turn it on in Settings → System → Data and the meeting sound is kept as compact Opus files, for 7 days, 30 days or until you delete them, replayable with click-to-seek from any line of the transcript. With system audio the file is stereo, you on the left and the others on the right, at about 1.5x the disk of mono."
@@ -633,7 +662,7 @@
             "p": "Open a completed meeting to generate its summary. You can adjust the instructions to focus on decisions and next steps, for example."
           },
           {
-            "p": "This option is off by default. Turning it off again keeps your settings and saved results. Dictation polish has its own switch."
+            "p": "This option is off by default. Turning it off again keeps your settings and saved results; transcription, exports and read-only MCP access remain available. Dictation polish has its own switch."
           }
         ]
       },
@@ -646,7 +675,13 @@
             "p": "Compaction prepares a shorter version of the transcript. It can help prepare a summary or give you compact text to read separately, without running a summary."
           },
           {
-            "p": "The default setting aims to retain <strong>65% of the text</strong>. Start there: lowering it further can remove important details."
+            "p": "The target is fixed: Soufflé retains <strong>65% of the text</strong>, removing roughly a third of the words, and there is no setting to change it. Protected content may increase the retained percentage. A compact saved earlier with a lower value shows “A low value omits words.” in its preview until it is regenerated. Compaction can still lose details or relationships, so keep the original transcript as your reference."
+          },
+          {
+            "p": "One switch, <strong>compress long transcripts before summarizing</strong>, shortens the input of the intermediate stages and saves the readable compact text beside the source. Short summaries use the original text and create no compact. You can also generate or regenerate a compact version from a meeting without running a summary."
+          },
+          {
+            "p": "The first download is about 713 MB, followed by local preparation of about 355 MB of fp16 weights. After installation, this processing is local and offline. Settings → AI also lets you remove the compression model, even with Summarization disabled. Saved compacts and preferences are kept; removal is refused while the model is busy."
           },
           {
             "p": "The original is kept. If you correct the transcript, regenerate the compact version to include those changes."
@@ -665,7 +700,7 @@
             "code": "brew install ollama\nbrew services start ollama\nollama pull qwen2.5:7b"
           },
           {
-            "p": "In <strong>Settings → AI</strong>, select Ollama, keep <code>http://localhost:11434</code> as the server address and choose the downloaded model."
+            "p": "In <strong>Settings → AI</strong>, select Ollama, keep <code>http://localhost:11434</code> as the server address and choose the downloaded model. The provider is shared with dictation polish, which stays usable without enabling summaries."
           },
           {
             "p": "With this address, processing stays on your Mac. If you choose a remote server, it receives the text you send to it."
@@ -740,7 +775,7 @@
           {
             "table": [
               [
-                "Insertion method<br><span class=\"docs-tab\">Interface</span>",
+                "Insertion method<br><span class=\"docs-tab\">Interface › Advanced</span>",
                 "Clipboard and ⌘V, simulated typing, or a direct Accessibility write. Change it when an app refuses the paste."
               ],
               [
@@ -748,7 +783,7 @@
                 "On: the text goes into the app you were using. Off, the default: it is copied to the clipboard."
               ],
               [
-                "Paste delay<br><span class=\"docs-tab\">Interface</span>",
+                "Paste delay<br><span class=\"docs-tab\">Interface › Advanced</span>",
                 "How long to wait before pasting. Raise it if the text lands in the wrong app."
               ],
               [
@@ -757,11 +792,11 @@
               ],
               [
                 "Dictation sounds<br><span class=\"docs-tab\">Interface</span>",
-                "Start and stop cues, with a volume."
+                "Start and stop cues."
               ],
               [
                 "Hide recording overlay<br><span class=\"docs-tab\">Interface</span>",
-                "Hide the floating HUD while dictating or in a meeting. Drag it when visible to move it; the position is remembered. A second switch, on by default, keeps it out of screen captures."
+                "Hide the floating HUD while dictating or in a meeting. Drag it when visible to move it; the position is remembered. It never appears in screen captures."
               ],
               [
                 "Dictation polish<br><span class=\"docs-tab\">AI</span>",
@@ -777,15 +812,11 @@
               ],
               [
                 "Microphone priority<br><span class=\"docs-tab\">Audio</span>",
-                "An ordered list of preferred inputs, a separate choice for clamshell mode, and a switch that keeps Bluetooth headsets from being used as microphones so they stay in stereo."
+                "An ordered list of preferred inputs and a separate choice for clamshell mode."
               ],
               [
                 "Meeting auto-stop<br><span class=\"docs-tab\">Audio</span>",
-                "Stop after 5, 10, 15 or 30 minutes without speech, with a hard failsafe behind it."
-              ],
-              [
-                "Meeting transcription language<br><span class=\"docs-tab\">Audio</span>",
-                "A hint for language detection in meetings, never forced on the engine."
+                "One switch. On, a meeting stops after 10 minutes without speech, with 2 more minutes to cancel, and after 4 hours at the latest. Off, neither limit applies."
               ],
               [
                 "Model unload<br><span class=\"docs-tab\">Transcription</span>",
@@ -797,23 +828,23 @@
               ],
               [
                 "Summarization — experimental<br><span class=\"docs-tab\">AI</span>",
-                "Off by default. Enables provider and Ollama model selection, summary prompt templates and compaction options. Dictation polish remains independent."
+                "Off by default. Enables summary prompt templates, the compression switch and meeting actions. The AI engine card, shared with dictation polish, appears when either is on and shows only the engine in use: Apple Intelligence, or Ollama with its URL and model. Dictation polish remains independent."
               ],
               [
                 "Launch at login<br><span class=\"docs-tab\">System</span>",
-                "Open Soufflé automatically when you start your Mac. On by default after a fresh setup wizard."
+                "Open Soufflé automatically when you start your Mac. Off by default; the last step of the setup wizard has the same switch."
               ],
               [
                 "Meeting audio<br><span class=\"docs-tab\">System</span>",
                 "Off, keep 7 days, keep 30 days, or keep until you delete it."
               ],
               [
-                "Model storage<br><span class=\"docs-tab\">System</span>",
-                "Deletes the selected speech model from disk, once it is downloaded and not loaded."
+                "Delete downloaded model<br><span class=\"docs-tab\">Transcription</span>",
+                "Deletes the selected speech model from disk. A loaded model is unloaded first; not available while recording. While that model stays selected, Soufflé downloads it again at next launch."
               ],
               [
                 "Update check<br><span class=\"docs-tab\">System</span>",
-                "Asks GitHub once a day whether a newer release exists. Turn it off in About. An update is downloaded only when you press <em>Download update</em>, and installed with <em>Install and restart</em>, which asks you to stop a running meeting first."
+                "Asks GitHub at launch, then about once a day, whether a newer release exists. Turn it off in About. An update is downloaded only when you press <em>Download update</em>, and installed with <em>Install and restart</em>, which asks you to stop a running meeting first."
               ]
             ]
           }
@@ -834,7 +865,7 @@
               ],
               [
                 "api.github.com",
-                "Once a day, and whenever you press <em>Check for updates</em>, asks whether a newer release exists, and fetches the release notes for What's New. It sends nothing but the request: no identifier, no account, no usage data. Turn the daily check off in Settings → System → About."
+                "At launch, about once a day, and whenever you press <em>Check for updates</em>, asks whether a newer release exists, and fetches the release notes for What's New. It sends nothing but the request: no identifier, no account, no usage data. Turn the automatic checks off in Settings → System → About."
               ],
               [
                 "github.com",
@@ -866,7 +897,7 @@
               ],
               [
                 "<code>models/</code>",
-                "Downloaded speech models, filed by engine and backend. Deleting one frees the disk; it is downloaded again if you select that model later."
+                "Downloaded speech models, filed by engine and backend. Deleting one frees the disk; it is downloaded again if you select that model later, or at the next launch if it stays selected."
               ],
               [
                 "<code>recordings/</code>",
@@ -900,28 +931,128 @@
         "h": "MCP server",
         "blocks": [
           {
-            "p": "The bundled <code>souffle-mcp</code> sidecar lets Claude Desktop, Claude Code or any MCP client search and read your transcripts. It is read-only, fully local, and works even when the app is closed."
+            "p": "The bundled <code>souffle-mcp</code> sidecar lets Claude Desktop, Claude Code or any MCP client search and read your meetings and your dictation history. It talks over stdio, opens the database read-only and works even when the app is closed. The server makes no network connection of its own, but the client you connect can send what it reads to its own AI provider, under that client's privacy settings. It takes no arguments. Settings → System → MCP server shows both setup snippets with the path of your installation filled in."
           },
           {
-            "p": "For Claude Code:"
+            "p": "<strong>Claude Code.</strong> The first command registers the server for you in the current project only. The second registers it in all your projects. Check with <code>claude mcp list</code> or <code>/mcp</code>; remove it with <code>claude mcp remove souffle</code>."
           },
           {
-            "code": "claude mcp add souffle \"/Applications/Soufflé.app/Contents/MacOS/souffle-mcp\""
+            "code": "claude mcp add souffle '/Applications/Soufflé.app/Contents/MacOS/souffle-mcp'\n\n# Or, for all your projects\nclaude mcp add --scope user souffle -- '/Applications/Soufflé.app/Contents/MacOS/souffle-mcp'"
           },
           {
-            "p": "For Claude Desktop, in <code>claude_desktop_config.json</code>:"
+            "p": "<strong>Claude Desktop.</strong> In the Claude menu of the macOS menu bar, open Settings…, then Developer → Edit Config. The file is <code>~/Library/Application Support/Claude/claude_desktop_config.json</code>. Add the entry below; if the file already has an <code>mcpServers</code> object, add only <code>souffle</code> to it. Then quit Claude Desktop completely and reopen it. If the server does not appear, read <code>mcp.log</code> and <code>mcp-server-souffle.log</code> in <code>~/Library/Logs/Claude</code>."
           },
           {
             "code": "{\n  \"mcpServers\": {\n    \"souffle\": {\n      \"command\": \"/Applications/Soufflé.app/Contents/MacOS/souffle-mcp\"\n    }\n  }\n}"
           },
           {
-            "p": "Five tools are exposed: <code>list_meetings</code>, <code>get_meeting</code>, <code>search_meetings</code>, <code>get_latest_meeting</code> and <code>list_dictations</code>. Settings → System → Data carries the same snippets with the path already filled in, plus a button that tests the connection."
+            "p": "<strong>Database.</strong> The server reads <code>~/Library/Application Support/com.souffle.desktop/souffle.db</code>; the sidecar inside the Soufflé Nightly bundle reads the Nightly database. The <code>SOUFFLE_DB</code> environment variable overrides both: set it in an <code>env</code> object next to <code>command</code> in Claude Desktop, or with Claude Code:"
           },
           {
-            "p": "Soufflé's MCP server is local and read-only. A client you connect can then use the transcripts with its own AI provider; that client's privacy settings apply to that use."
+            "code": "claude mcp add --env SOUFFLE_DB=/path/to/souffle.db --transport stdio souffle -- '/Applications/Soufflé.app/Contents/MacOS/souffle-mcp'"
           },
           {
-            "p": "Use <code>include: [\"compact\"]</code> on <code>get_meeting</code> or <code>get_latest_meeting</code> for an economical, lossy first pass. The response includes freshness, model provenance and approximate token count; <code>list_meetings</code> includes <code>has_compact</code>. Use the transcript for exact citations."
+            "p": "<strong>Tools.</strong> There are five. <code>limit</code> defaults to 20 and is kept between 1 and 200. There is no pagination."
+          },
+          {
+            "table": [
+              [
+                "<code>list_meetings</code>",
+                "Meetings, newest first. All parameters are optional: <code>query</code>, <code>from</code>, <code>to</code>, <code>limit</code>. Returns <code>meetings</code>, each with <code>id</code>, <code>title</code>, <code>started_at</code>, <code>ended_at</code>, <code>is_ongoing</code>, <code>duration_seconds</code>, <code>participants</code> (names), <code>has_summary</code>, <code>has_compact</code> and <code>has_notes</code>."
+              ],
+              [
+                "<code>get_meeting</code>",
+                "One meeting. <code>id</code> is required, <code>include</code> is optional. Returns the meeting fields and the requested sections, described below."
+              ],
+              [
+                "<code>search_meetings</code>",
+                "Full-text search over meeting transcripts only. <code>query</code> is required, <code>limit</code> optional; a blank query returns nothing. Returns <code>results</code> ranked by relevance, each with <code>id</code>, <code>title</code>, <code>started_at</code> and a <code>snippet</code> where matches are wrapped in <code>**</code> and cuts marked <code>...</code>."
+              ],
+              [
+                "<code>get_latest_meeting</code>",
+                "The meeting that started last. Takes the optional <code>include</code> and returns the same fields as <code>get_meeting</code>."
+              ],
+              [
+                "<code>list_dictations</code>",
+                "Dictation history, newest first. Optional <code>limit</code>. Returns <code>entries</code> with <code>id</code>, <code>text</code> and <code>timestamp</code>. No search or date filter."
+              ]
+            ]
+          },
+          {
+            "p": "<strong>Search and date parameters.</strong>"
+          },
+          {
+            "table": [
+              [
+                "<code>query</code>",
+                "<a href=\"https://www.sqlite.org/fts5.html#full_text_query_syntax\">FTS5 syntax</a>, applied to transcript text only: titles, notes, summaries and dictations are not searched. Quote a phrase or a hyphenated word, such as <code>\"follow-up\"</code>. In <code>list_meetings</code> a blank value means no filter. A bare term also matches the index's internal type and id fields, so <code>meeting</code> matches every meeting: write <code>content:meeting</code> to match the transcript text only."
+              ],
+              [
+                "<code>from</code>",
+                "Earliest start time, inclusive: an ISO 8601 date or date-time, read as UTC without an offset."
+              ],
+              [
+                "<code>to</code>",
+                "Latest start time, inclusive. A date alone means midnight at the start of that day, so it leaves out meetings later that day: pass the next day. A date that cannot be parsed matches nothing."
+              ],
+              [
+                "<code>include</code>",
+                "Any of <code>transcript</code>, <code>summary</code>, <code>notes</code>, <code>metadata</code>, <code>compact</code>. Omitted or empty means everything; an unknown value is rejected."
+              ]
+            ]
+          },
+          {
+            "p": "<strong>Meeting sections.</strong> <code>get_meeting</code> always returns <code>id</code>, <code>title</code>, <code>started_at</code>, <code>ended_at</code>, <code>is_ongoing</code> and <code>duration_seconds</code>. The fields below are <code>null</code> when not requested or absent. Use the summary for an overview, the compact for an economical but lossy first pass (check <code>is_stale</code>), and the transcript for exact quotes. <code>list_meetings</code> exposes <code>has_compact</code>."
+          },
+          {
+            "table": [
+              [
+                "<code>transcript</code>",
+                "The edited transcript if you edited it, otherwise paragraphs prefixed with <code>Me:</code> or <code>Them:</code> when the speaker lane is known, without timestamps."
+              ],
+              [
+                "<code>summary</code>, <code>structured_summary</code>",
+                "Both selected by <code>summary</code>. The structured one has <code>decisions</code>, <code>action_items</code> (<code>text</code>, <code>owner</code>) and <code>open_questions</code>."
+              ],
+              [
+                "<code>notes</code>",
+                "Your meeting notes."
+              ],
+              [
+                "<code>metadata</code>",
+                "<code>calendar_event_id</code>, <code>participants</code> (<code>name</code>, <code>email</code>, <code>is_organizer</code>), <code>summary_model</code>, <code>summary_generated_at</code>, <code>segment_count</code>."
+              ],
+              [
+                "<code>compact_transcript</code>",
+                "Selected by <code>compact</code>: <code>text</code>, <code>model</code>, <code>rate</code> (share of text it aimed to keep), <code>generated_at</code>, <code>is_stale</code>, <code>source_sha256</code>, <code>approx_tokens</code> (an estimate)."
+              ]
+            ]
+          },
+          {
+            "p": "<strong>Meeting resource.</strong> Each meeting is also a resource, <code>souffle://meeting/{id}</code>. Listing returns the 200 most recent meetings, named by title, without a next page; any meeting id can be read. Reading one returns Markdown with the title, start time, summary, decisions, action items, open questions (each section only when present) and the transcript. Notes and the compact transcript are not included: use <code>get_meeting</code>. No resource templates are advertised."
+          },
+          {
+            "p": "<strong>Ongoing meetings</strong> can be read live: <code>ended_at</code> is <code>null</code> and <code>is_ongoing</code> is <code>true</code>. Segments are saved in batches, so the latest ones (up to about 15) may be missing, and newly saved live text is generally not searchable until the session ends."
+          },
+          {
+            "table": [
+              [
+                "The server exits at startup: <em>Souffle database not found</em>",
+                "Launch Soufflé at least once, or fix <code>SOUFFLE_DB</code>."
+              ],
+              [
+                "Every call reports a newer schema version",
+                "A newer Soufflé wrote the database. Update the app and restart the MCP client."
+              ],
+              [
+                "<em>Query failed</em> on a search",
+                "Invalid FTS5 syntax: quote the terms."
+              ],
+              [
+                "<em>Meeting not found</em>, <em>No meetings found</em>",
+                "Unknown id, or no meeting recorded yet."
+              ]
+            ]
           }
         ]
       },
@@ -930,44 +1061,124 @@
         "h": "Headless CLI",
         "blocks": [
           {
-            "p": "The <code>souffle</code> binary transcribes a file without launching the app. It ships inside the app bundle and is not added to your <code>PATH</code>, so invoke it by full path or symlink it once."
+            "p": "The <code>souffle</code> binary can transcribe a file, benchmark a model, and summarize or compact a stored meeting without opening the app. It ships inside the app bundle and is not added to your <code>PATH</code>, so invoke it by full path or symlink it once."
           },
           {
-            "code": "# Run directly\n\"/Applications/Soufflé.app/Contents/MacOS/souffle\" --list-engines\n\n# Or expose it as a `souffle` command\nln -s \"/Applications/Soufflé.app/Contents/MacOS/souffle\" /usr/local/bin/souffle\n\n# Transcribe a file, JSON on stdout\nsouffle --transcribe-file audio.wav --json"
+            "code": "# Run directly\n\"/Applications/Soufflé.app/Contents/MacOS/souffle\" --list-engines\n\n# Or expose it as a `souffle` command\nln -s \"/Applications/Soufflé.app/Contents/MacOS/souffle\" /usr/local/bin/souffle"
+          },
+          {
+            "p": "It runs headless only when the command line contains one of the six actions below. Anything else <strong>opens the app</strong>, including a bare <code>souffle --help</code> or an unknown flag on its own. To print the help, add an action: <code>souffle --list-engines --help</code>. There are no subcommands and no <code>--version</code>."
           },
           {
             "table": [
               [
-                "<code>--transcribe-file &lt;WAV&gt;</code>",
-                "Transcribe a WAV file and exit."
-              ],
-              [
-                "<code>--json</code>",
-                "Emit one machine-readable JSON object instead of text."
-              ],
-              [
-                "<code>--repeat N</code>",
-                "Run the same file N times. The model loads once, so this doubles as a benchmark harness for comparing models on your machine."
-              ],
-              [
                 "<code>--list-engines</code>",
-                "List the available engines."
+                "List the engine ids and labels."
               ],
               [
                 "<code>--list-models</code>",
                 "List every engine, model and backend combination with its install status."
               ],
               [
-                "<code>--engine, --model, --backend</code>",
-                "Override what is saved in Settings for this run."
+                "<code>--transcribe-file &lt;WAV&gt;</code>",
+                "Transcribe a WAV file and print the text."
+              ],
+              [
+                "<code>--summarize-meeting &lt;ID&gt;</code>",
+                "Summarize a stored meeting, save the summary with it and print the meeting."
+              ],
+              [
+                "<code>--compact-meeting &lt;ID&gt;</code>",
+                "Save and print a compact transcript of a stopped meeting (experimental)."
+              ],
+              [
+                "<code>--aec-replay &lt;WAV&gt;</code>",
+                "Developer tool for echo cancellation. Replays a lossless stereo float32 48 kHz recording (microphone left, system audio right) and always prints JSON metrics. The app writes such a file only when started with <code>SOUFFLE_AEC_DIAGNOSTIC=1</code> while meeting audio retention is on."
               ]
             ]
           },
           {
-            "p": "It reads the same database and the same downloaded models as the app, so anything already installed is reused."
+            "p": "<code>--compact-meeting</code> and <code>--summarize-meeting</code> cannot be combined with each other or with any other action. <code>--aec-replay</code> cannot be combined with <code>--transcribe-file</code> or a list. If both lists are given, <code>--list-engines</code> wins, and a list takes precedence over <code>--transcribe-file</code>. An option that does not apply to the action is ignored."
           },
           {
-            "code": "souffle --compact-meeting MEETING_ID --compression-rate 0.65 --json\nsouffle --summarize-meeting MEETING_ID --summary-compression on --summary-model qwen2.5:7b --json\n# --database /path/to/fixture.db"
+            "p": "<strong>Transcription.</strong> The WAV must be mono, 16-bit PCM or 32-bit float; any sample rate is resampled. Convert other sources first, for example with <code>ffmpeg -i input.m4a -ac 1 output.wav</code>. The speech model must already be downloaded. The text is the engine's own output, without the app's dictionary or filler filters."
+          },
+          {
+            "code": "souffle --list-models --json\nsouffle --transcribe-file audio.wav\nsouffle --transcribe-file audio.wav --json\nsouffle --transcribe-file audio.wav --engine whisper --repeat 5"
+          },
+          {
+            "table": [
+              [
+                "<code>--engine, --model, --backend</code>",
+                "Ids from <code>--list-engines</code> and <code>--list-models</code>. Without any of them, the model selected in the app is used (the default model, with a warning, if the settings cannot be read). With any of them, the saved selection is ignored: the engine defaults to <code>kyutai</code>, the model to the engine's first one, the backend to the recommended one."
+              ],
+              [
+                "<code>--repeat N</code>",
+                "Transcribe the file N times (default 1, 0 counts as 1). The model loads once and the engine state is reset between runs, so this is a benchmark."
+              ],
+              [
+                "<code>--json</code>",
+                "Print JSON instead of text and only log warnings."
+              ]
+            ]
+          },
+          {
+            "p": "Transcription always reads the app's own database: <code>--database</code> and <code>SOUFFLE_DB</code> do not apply to it. With <code>--json</code> it prints one object on one line (wrapped here). <code>profile_source</code> is <code>flags</code>, <code>persisted_settings</code> or <code>default</code>; <code>rtf</code> is audio duration divided by processing time, so higher is faster; with several runs, <code>text</code> comes from the last one."
+          },
+          {
+            "code": "{\"text\":\"…\",\"audio_seconds\":12.5,\"engine\":\"…\",\"model\":\"…\",\"backend\":\"…\",\n \"profile_source\":\"persisted_settings\",\"runs\":[{\"wall_ms\":900.0,\"rtf\":13.9}]}"
+          },
+          {
+            "p": "<strong>Meeting actions.</strong> Meeting ids come from the MCP tool <code>list_meetings</code>. Both actions are experimental and work whether or not Summarization is enabled in the app. Overrides apply to one run and are not saved."
+          },
+          {
+            "code": "souffle --summarize-meeting MEETING_ID\nsouffle --summarize-meeting MEETING_ID --summary-provider ollama --json\nsouffle --summarize-meeting MEETING_ID --summary-model qwen2.5:7b --summary-compression on\nsouffle --compact-meeting MEETING_ID --json\nsouffle --summarize-meeting MEETING_ID --database /path/to/copy.db"
+          },
+          {
+            "table": [
+              [
+                "<code>--summary-provider auto|apple-intelligence|ollama</code>",
+                "Picks the model when <code>--summary-model</code> is absent. <code>auto</code> prefers Apple Intelligence, then Ollama. For Ollama, the saved model if available, otherwise the first one listed. Defaults to the saved choice."
+              ],
+              [
+                "<code>--summary-model &lt;ID&gt;</code>",
+                "<code>apple-intelligence</code> or an Ollama model name; the id then decides the provider."
+              ],
+              [
+                "<code>--summary-compression on|off</code>",
+                "Overrides the switch that compresses long transcripts before summarizing. It only matters when the transcript needs intermediate stages. A summary never downloads the compression model: without a current compact or an installed model, the original is summarized."
+              ],
+              [
+                "<code>--database &lt;PATH&gt;</code>",
+                "Meeting actions only. Without it, <code>SOUFFLE_DB</code> is used, then the app's database. Settings such as the Ollama address and the default summary template come from that database. It is opened for writing: a missing file is created and an older one is migrated, so use a copy if it must not change."
+              ],
+              [
+                "<code>--json</code>",
+                "Print the result on one line and only log warnings."
+              ]
+            ]
+          },
+          {
+            "p": "<code>--summarize-meeting</code> prints the saved meeting as JSON (indented without <code>--json</code>). <code>--compact-meeting</code> needs a stopped meeting. It returns the current compact if there is one, otherwise it generates it, downloading the compression model first if missing (about 713 MB). It prints the compact text, or with <code>--json</code> an object with <code>text</code>, <code>model</code>, <code>rate</code>, <code>generated_at</code>, <code>is_stale</code>, <code>source_sha256</code> and <code>approx_tokens</code>."
+          },
+          {
+            "p": "<strong>Logs and exit codes.</strong> Results go to stdout, logs to stderr. <code>SOUFFLE_LOG</code> sets the log filter; the default is <code>souffle=info,warn</code>, or <code>souffle=warn,warn</code> with <code>--json</code>."
+          },
+          {
+            "table": [
+              [
+                "<code>0</code>",
+                "Success, or help printed."
+              ],
+              [
+                "<code>1</code>",
+                "Invalid arguments, a setup problem (unknown profile, model not downloaded, unreadable WAV, model load failure), or a failed meeting action or replay."
+              ],
+              [
+                "<code>2</code>",
+                "The transcription itself failed."
+              ]
+            ]
           }
         ]
       },
@@ -994,11 +1205,11 @@
               ],
               [
                 "One app refuses the paste",
-                "Terminals and secure fields often reject a synthetic ⌘V. Switch the insertion method to simulated typing in Settings → Interface."
+                "Terminals and secure fields often reject a synthetic ⌘V. Switch the insertion method to simulated typing in Settings → Interface → Advanced."
               ],
               [
                 "The wrong microphone is picked",
-                "Pin an input, and a separate one for clamshell mode, in Settings → Audio. Bluetooth headsets are left out of automatic selection by default: using one as a microphone switches it to HFP and costs you stereo sound."
+                "Move the microphone you want to the top of the preference order, and pick a separate one for clamshell mode, in Settings → Audio."
               ],
               [
                 "Polish or summaries do nothing",
@@ -1033,7 +1244,7 @@
             "p": "Either way your data stays. To remove it too, quit Soufflé and delete <code>~/Library/Application&nbsp;Support/com.souffle.desktop/</code>: meetings, dictations, recorded audio and models all live there."
           },
           {
-            "p": "To reclaim disk without uninstalling, select a speech model you no longer use and delete it under Settings → System → Model storage. It has to be downloaded and not loaded."
+            "p": "To reclaim disk without uninstalling, select a speech model you no longer use and delete it under Settings → Transcription → Delete downloaded model, then select the model you want to keep: a deleted model that stays selected is downloaded again at next launch."
           }
         ]
       },
@@ -1058,6 +1269,15 @@
         "blocks": [
           {
             "p": "If something does not work the way this documentation describes, <a href=\"https://github.com/damione1/souffle/issues\">open an issue</a>. Include your macOS version, your Mac model, the audio devices involved, and a log from the <code>logs/</code> folder."
+          },
+          {
+            "p": "The quickest useful report is <em>Copy diagnostics</em> in Settings → System → Diagnostics. It copies the app version, the pipeline state, whether detailed logging is on, the data and log paths, and the last lines of the log. Transcript lines are removed and your home folder is written as <code>~</code>. Paste it into the issue."
+          },
+          {
+            "p": "The <em>Detailed logging</em> switch on the same page raises the log to Debug level and writes the recognised text to the log file on your Mac; those lines are removed from the copied diagnostics. While it is on, the first 3 seconds of microphone input of a dictation or meeting can also be written to a file in the data folder, which is deleted when the session ends. Developers can set <code>SOUFFLE_LOG</code> (for example <code>SOUFFLE_LOG=souffle=trace,warn</code>) to choose the log filter for one launch; it takes precedence over the switch."
+          },
+          {
+            "p": "The echo-cancellation recording written with <code>SOUFFLE_AEC_DIAGNOSTIC=1</code> uses about 1.38 GB per hour and stops after one hour. It contains the meeting audio, so keep it private."
           }
         ]
       },
@@ -1079,7 +1299,7 @@
     "quickStart": "Start here",
     "nextSteps": "Next steps",
     "updated": "Updated",
-    "updatedDate": "November 7, 2026",
+    "updatedDate": "November 26, 2026",
     "readGuide": "Guide:",
     "experimental": "Experimental"
   },

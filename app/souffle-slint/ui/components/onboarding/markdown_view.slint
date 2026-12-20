@@ -1,32 +1,37 @@
-import { AppText, AppTextInput, Typography, TypographyStyle } from "@typography";
-import { ScrollView } from "std-widgets.slint";
+import { AppText, Typography } from "@typography";
+import { ButtonIntent, ButtonRecipe, ControlSize, KitThemeContext, KitThemes } from "@kit";
 import { MarkdownBlock } from "markdown_block.slint";
 import { MarkdownBlockKind } from "../../types.slint";
 import { Theme } from "../../theme.slint";
+import { CompactButton } from "../app_controls.slint";
 
 export component MarkdownView inherits VerticalLayout {
+    in property <int> modal-layer;
     in property <[MarkdownBlock]> blocks;
 
     callback link-clicked(string);
 
-    alignment: start;
-    spacing: 6px;
+    private property <ButtonRecipe> link-base: KitThemes.button-recipe(KitThemeContext.current, ButtonIntent.link, ControlSize.compact);
 
-    for block in root.blocks: VerticalLayout {
+    alignment: start;
+    spacing: 12px;
+
+    for block[index] in root.blocks: VerticalLayout {
+        padding-top: index > 0 && block.kind == MarkdownBlockKind.heading ? 4px : 0px;
+
         if block.kind == MarkdownBlockKind.heading: AppText {
             text: block.text;
-            typography: Typography.field-strong;
-
+            typography: Typography.body-emphasis;
             color: Theme.text-primary;
             wrap: word-wrap;
         }
         if block.kind == MarkdownBlockKind.bullet: HorizontalLayout {
-            spacing: 6px;
-            AppText { text: @tr("•"); color: Theme.text-muted; typography: Typography.secondary; }
+            spacing: 8px;
+            AppText { text: @tr("•"); color: Theme.accent; typography: Typography.content; }
             AppText {
                 text: block.text;
                 color: Theme.text-secondary;
-                typography: Typography.secondary;
+                typography: Typography.content;
                 wrap: word-wrap;
                 horizontal-stretch: 1;
             }
@@ -34,44 +39,39 @@ export component MarkdownView inherits VerticalLayout {
         if block.kind == MarkdownBlockKind.paragraph: AppText {
             text: block.text;
             color: Theme.text-secondary;
-            typography: Typography.secondary;
+            typography: Typography.content;
             wrap: word-wrap;
         }
-        if block.kind == MarkdownBlockKind.link: TouchArea {
-            clicked => { root.link-clicked(block.url); }
-            AppText {
-                text: block.text;
-                color: Theme.accent;
-                typography: Typography.small;
-                wrap: word-wrap;
-            }
-        }
-    }
-}
-
-// The scrollable notes box both update dialogs share - Tauri's
-// `.release-notes` (`rounded-default p-4 outline-1 outline-ghost-border`).
-// A stock `ScrollView` is acceptable here: the scrollbar is not the visual
-// identity, the bordered box around it is.
-export component ReleaseNotesBox inherits Rectangle {
-    in property <[MarkdownBlock]> blocks;
-
-    callback link-clicked(string);
-
-    vertical-stretch: 1;
-    border-width: 1px;
-    border-color: Theme.ghost-border;
-    border-radius: 4px;
-    clip: true;
-
-    VerticalLayout {
-        padding: 12px;
-
-        ScrollView {
-            MarkdownView {
-                blocks: root.blocks;
-                link-clicked(url) => { root.link-clicked(url); }
-            }
+        if block.kind == MarkdownBlockKind.link: CompactButton {
+            modal-layer: root.modal-layer;
+            text: block.text;
+            intent: ButtonIntent.link;
+            // The kit link recipe without its underline.
+            recipe: {
+                fill: root.link-base.fill,
+                hover-fill: root.link-base.hover-fill,
+                pressed-fill: root.link-base.pressed-fill,
+                disabled-fill: root.link-base.disabled-fill,
+                foreground: root.link-base.foreground,
+                disabled-foreground: root.link-base.disabled-foreground,
+                border: root.link-base.border,
+                radius: root.link-base.radius,
+                padding-inline: root.link-base.padding-inline,
+                padding-block: root.link-base.padding-block,
+                border-width: root.link-base.border-width,
+                height: root.link-base.height,
+                underline: false,
+                busy-mark-size: root.link-base.busy-mark-size,
+                busy-mark-stroke: root.link-base.busy-mark-stroke,
+                elevation: root.link-base.elevation,
+                shadow: root.link-base.shadow,
+                focus: root.link-base.focus,
+            };
+            text-size: Typography.content.size;
+            text-weight: Typography.secondary-emphasis.weight;
+            text-alignment: TextHorizontalAlignment.left;
+            text-wrap: word-wrap;
+            activated => { root.link-clicked(block.url); }
         }
     }
 }

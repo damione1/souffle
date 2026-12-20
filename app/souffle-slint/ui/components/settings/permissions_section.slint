@@ -1,26 +1,29 @@
-import { SettingsField } from "settings_field.slint";
-import { SettingsGroup } from "settings_group.slint";
-import { ThemedButton } from "../themed_button.slint";
+import { Theme } from "../../theme.slint";
+import { FieldSetAppearance,
+    ButtonIntent, KitFieldSet, KitThemeContext, KitThemes
+} from "@kit";
+import { CompactButton, SettingsFieldRow } from "../app_controls.slint";
 
-// Port of PermissionsSettingsSection.svelte.
-export component PermissionsSection inherits VerticalLayout {
+export component PermissionsSection inherits KitFieldSet {
     callback review-requested();
 
-    spacing: 22px;
-    alignment: start;
+    theme: KitThemeContext.current;
+    legend: @tr("PERMISSIONS");
+    appearance: FieldSetAppearance.card;
 
-    SettingsGroup {
-        title: @tr("PERMISSIONS");
+    SettingsFieldRow {
+        focus-requested => { permissions-button.take-focus(); }
+        private property <bool> control-focused: permissions-button.has-focus;
+        changed control-focused => {
+            if self.control-focused { self.ensure-visible(KitThemes.scroll-behavior(self.theme)); }
+        }
+        label: @tr("Permissions");
+        description: @tr("Revérifier les permissions macOS si le collage ou l'enregistrement cesse de fonctionner.");
 
-        SettingsField {
-            show-divider: false;
-            label: @tr("Permissions");
-            description: @tr("Revérifier les permissions macOS si le collage ou l'enregistrement cesse de fonctionner.");
-
-            ThemedButton {
-                text: @tr("Vérifier les permissions");
-                clicked => { root.review-requested(); }
-            }
+        permissions-button := CompactButton {
+            intent: ButtonIntent.secondary;
+            text: @tr("Vérifier les permissions");
+            activated => { root.review-requested(); }
         }
     }
 }

@@ -1,30 +1,125 @@
-import { AppText, AppTextInput, Typography, TypographyStyle } from "@typography";
+import { AppText, Typography } from "@typography";
+import { AlertActions, AlertSeverity, ButtonIntent, CardBorderStyle, ElevationLevel, IconGlyph, KitAlert, KitButton, KitCard, KitDivider, KitIcon, KitInline, KitProgress, KitStack, KitThemeContext, ProgressMode, SurfaceLevel } from "@kit";
+import { LucideArrows } from "@kit-icons/arrows.slint";
 import { Theme } from "../theme.slint";
-import { ThemedComboBox } from "themed_combo.slint";
-import { LucideIcon, IconSet } from "lucide_icon.slint";
+import { LucideCursors } from "@kit-icons/cursors.slint";
+import { LucideText } from "@kit-icons/text.slint";
+import { LucideNotifications } from "@kit-icons/notifications.slint";
+import { CatalogPicker } from "catalog_picker.slint";
+import { BannerAlert, CompactButton } from "./app_controls.slint";
 
-// Port of MeetingSummarySection.svelte + MeetingStructuredSummarySection.svelte
-// (SOU-187 milestone 9, SOU-221/SOU-233): display, model picker and
-// generation ("Générer"/"Régénérer" -> `generate-requested`, handled by
-// `on_meeting_detail_summarize` in main.rs). Not ported: the template
-// picker (generation always uses the Settings default template).
 export struct StructuredActionItem {
     text: string,
     owner: string, // empty when there's no owner
 }
 
-export component SummarySection inherits VerticalLayout {
+component SummaryTitle inherits KitInline {
+    in property <string> model-label;
+    // The mockup's single four-point star, which the kit icon set lacks.
+    private property <IconGlyph> sparkle-glyph: { stroke: "M 12 3 l -1.9 5.8 a 2 2 0 0 1 -1.3 1.3 L 3 12 l 5.8 1.9 a 2 2 0 0 1 1.3 1.3 L 12 21 l 1.9 -5.8 a 2 2 0 0 1 1.3 -1.3 L 21 12 l -5.8 -1.9 a 2 2 0 0 1 -1.3 -1.3 Z", fill: "", viewbox: 24 };
+    gap: compact;
+    alignment: stretch;
+
+    KitIcon {
+        glyph: root.sparkle-glyph;
+        ink: KitThemeContext.current.accent-ink;
+        y: (parent.height - self.height) / 2;
+    }
+    AppText {
+        text: @tr("Résumé");
+        typography: Typography.hero-title;
+        color: Theme.text-primary;
+        vertical-alignment: center;
+    }
+    if root.model-label != "": AppText {
+        text: root.model-label;
+        typography: Typography.mono;
+        color: Theme.text-muted;
+        vertical-alignment: center;
+    }
+    Rectangle { horizontal-stretch: 1; }
+    @children
+}
+
+component SummaryModelRow inherits KitInline {
+    in property <[string]> models;
+    in property <[string]> model-ids;
+    in-out property <string> selected-id;
+    in property <string> action-label;
+    in property <string> action-name;
+    callback action-triggered();
+
+    gap: compact;
+
+    CatalogPicker {
+        combo-width: 250px;
+        model: root.models;
+        option-values: root.model-ids;
+        current-value: root.selected-id;
+        value-chosen(id) => { root.selected-id = id; }
+    }
+    VerticalLayout {
+        alignment: center;
+
+        CompactButton {
+            accessible-name: root.action-name;
+            text: root.action-label;
+            intent: ButtonIntent.secondary;
+            leading-icon: LucideArrows.refresh-cw();
+            activated => { root.action-triggered(); }
+        }
+    }
+}
+
+component SummaryColumn inherits KitStack {
+    in property <string> title;
+    gap: compact;
+    horizontal-stretch: 1;
+    // Equal columns whatever their text.
+    min-width: 0px;
+    preferred-width: 0px;
+
+    AppText {
+        text: root.title.to-uppercase();
+        accessible-label: root.title;
+        typography: Typography.timeline-heading;
+        color: Theme.text-muted;
+        wrap: word-wrap;
+    }
+    @children
+}
+
+component SummaryBullet inherits KitInline {
+    in property <string> text;
+    gap: none;
+    spacing: 4px;
+    alignment: stretch;
+
+    AppText {
+        text: "\u{2022}";
+        typography: Typography.field-strong;
+        color: Theme.accent;
+        horizontal-stretch: 0;
+        vertical-alignment: top;
+    }
+    AppText {
+        text: root.text;
+        typography: Typography.field-label;
+        line-height-factor: 1.24;
+        color: Theme.text-primary;
+        horizontal-stretch: 1;
+        wrap: word-wrap;
+    }
+}
+
+export component SummarySection inherits KitStack {
     in property <string> summary; // empty means "no summary yet"
+    in property <string> summary-body; // `summary` without the lines listed in `key-points`
     in property <bool> summary-is-stale: false;
     in property <string> summary-model-label;
     in property <[string]> available-models;
     in property <[string]> available-model-ids;
     in-out property <string> selected-model-id;
-    // Display label for `selected-model-id`. Rust seeds this alongside the
-    // id when it picks the default model; the picker below keeps it in sync
-    // on user selection via `selected-index` (id and label can differ, e.g.
-    // "apple-intelligence" vs "Apple Intelligence").
-    in-out property <string> selected-model-label;
 
     in property <[string]> key-points;
     in property <[string]> decisions;
@@ -32,18 +127,14 @@ export component SummarySection inherits VerticalLayout {
     in property <[string]> open-questions;
     in property <bool> is-generating: false;
     in property <string> generation-progress: "";
-    // Last generation failure, empty when the last attempt succeeded or none
-    // was made. Kept apart from `generation-progress`, which is only
-    // rendered while `is-generating` - an error written there vanished the
-    // instant generation stopped, so a failed click looked like a no-op.
+    // Rendered while idle, unlike `generation-progress`, so a failed attempt stays visible.
     in property <string> generation-error: "";
 
     callback generate-requested();
-    // Copy `summary` to the pasteboard (Rust owns the pasteboard write).
     callback copy-requested();
 
-    // "Copié" feedback for 1.5s after a copy, like the Tauri CopyButton.
     property <bool> just-copied: false;
+    property <bool> has-structure: root.key-points.length > 0 || root.decisions.length > 0 || root.action-items.length > 0 || root.open-questions.length > 0;
     function copy-summary() {
         root.copy-requested();
         root.just-copied = true;
@@ -54,446 +145,246 @@ export component SummarySection inherits VerticalLayout {
         triggered => { root.just-copied = false; }
     }
 
-    spacing: 8px;
+    gap: compact;
 
-    // MeetingSummarySection.svelte's collapsed "generate" CTA card, with the
-    // model picker kept inline (SOU-233 AC4) instead of Tauri's picker-less
-    // one-click card.
-    if root.summary == "" && !root.is-generating: Rectangle {
-        border-width: 1px;
-        border-color: Theme.ghost-border;
+    if root.summary == "" && !root.is-generating && root.available-models.length == 0: BannerAlert {
+        severity: AlertSeverity.warning;
+        message: @tr("Aucun fournisseur de résumé disponible. Activez Apple Intelligence ou connectez Ollama dans Réglages › IA.");
+    }
 
-        VerticalLayout {
-        padding: 18px;
-        spacing: 14px;
+    if root.summary == "" && !root.is-generating && root.generation-error != "": BannerAlert {
+        actions-placement: AlertActions.inline;
+        severity: AlertSeverity.error;
+        message: @tr("La génération du résumé a échoué : {}", root.generation-error);
+        if root.available-models.length > 0: CompactButton {
+            text: @tr("Réessayer");
+            intent: ButtonIntent.secondary;
+            activated => { root.generate-requested(); }
+        }
+    }
+
+    if root.summary == "" && !root.is-generating && root.available-models.length > 0: KitCard {
+        level: SurfaceLevel.flat;
+        elevation: ElevationLevel.none;
+        border-style: CardBorderStyle.dashed;
+        border-color: Theme.line-strong;
+        inset: none;
+        gap: none;
 
         HorizontalLayout {
-            spacing: 13px;
-            alignment: start;
-
-            Rectangle {
-                width: 26px;
-                height: 34px;
-                horizontal-stretch: 0;
-
-                LucideIcon {
-                    size: 20px;
-                    x: (parent.width - self.width) / 2;
-                    y: (parent.height - self.height) / 2;
-                    icon: IconSet.WandSparkles;
-                    icon-color: Theme.accent;
-                }
-            }
+            padding-top: 20px;
+            padding-bottom: 20px;
+            padding-left: 22px;
+            padding-right: 22px;
+            spacing: 16px;
 
             VerticalLayout {
-                spacing: 2px;
                 alignment: center;
+                horizontal-stretch: 0;
+
+                Rectangle {
+                    width: 40px;
+                    height: 40px;
+                    border-radius: 12px;
+                    background: Theme.accent-tint;
+
+                    KitIcon {
+                        x: (parent.width - self.width) / 2;
+                        y: (parent.height - self.height) / 2;
+                        glyph: LucideCursors.wand-sparkles();
+                        ink: Theme.accent;
+                    }
+                }
+            }
+            VerticalLayout {
+                alignment: center;
+                spacing: 4px;
+                horizontal-stretch: 1;
 
                 AppText {
                     text: @tr("Générer le résumé (expérimental)");
-                    typography: Typography.body-emphasis;
-
+                    typography: Typography.body-strong;
                     color: Theme.text-primary;
+                    wrap: word-wrap;
                 }
                 AppText {
                     text: @tr("Points clés et actions, générés sur l’appareil");
-                    typography: Typography.secondary;
+                    typography: Typography.content;
                     color: Theme.text-muted;
                     wrap: word-wrap;
                 }
             }
-        }
+            VerticalLayout {
+                alignment: center;
+                horizontal-stretch: 0;
 
-        if root.available-models.length == 0: AppText {
-            text: @tr("Aucun fournisseur de résumé disponible. Activez Apple Intelligence ou connectez Ollama dans Réglages › IA.");
-            typography: Typography.secondary;
-            color: Theme.text-muted;
-            wrap: word-wrap;
-        }
-
-        if root.generation-error != "": AppText {
-            text: @tr("La génération du résumé a échoué : {}", root.generation-error);
-            typography: Typography.secondary;
-            color: Theme.danger;
-            wrap: word-wrap;
-        }
-
-        if root.available-models.length > 0: HorizontalLayout {
-            alignment: start;
-            spacing: 8px;
-
-            ThemedComboBox {
-                model: root.available-models;
-                option-values: root.available-model-ids;
-                current-value: root.selected-model-label;
-                combo-width: 250px;
-                selected(id) => { root.selected-model-id = id; }
-                selected-index(idx) => {
-                    root.selected-model-label = (idx >= 0 && idx < root.available-models.length)
-                        ? root.available-models[idx]
-                        : root.selected-model-id;
+                CatalogPicker {
+                    combo-width: 220px;
+                    model: root.available-models;
+                    option-values: root.available-model-ids;
+                    current-value: root.selected-model-id;
+                    value-chosen(id) => { root.selected-model-id = id; }
                 }
             }
+            VerticalLayout {
+                alignment: center;
+                horizontal-stretch: 0;
 
-            gen-btn := Rectangle {
-                width: gen-txt.preferred-width + 24px;
-                height: Theme.settings-control-height;
-                border-radius: 4px;
-                border-width: gen-focus.has-focus ? 2px : 0px;
-                border-color: Theme.text-primary;
-                background: gen-area.pressed ? Theme.accent.darker(0.2) : gen-area.has-hover ? Theme.accent.darker(0.1) : Theme.accent;
-
-                accessible-role: button;
-                accessible-label: @tr("Générer le résumé (expérimental)");
-                accessible-action-default => { root.generate-requested(); }
-
-                forward-focus: gen-focus;
-                gen-focus := FocusScope {
-                    key-pressed(event) => {
-                        if event.text == Key.Return || event.text == Key.Space {
-                            root.generate-requested();
-                            return accept;
-                        }
-                        return reject;
-                    }
-                }
-
-                gen-area := TouchArea {
-                    clicked => {
-                        gen-focus.focus();
-                        root.generate-requested();
-                    }
-                }
-
-                gen-txt := AppText {
+                KitButton {
+                    accessible-name: @tr("Générer le résumé (expérimental)");
                     text: @tr("Générer");
-                    typography: Typography.section;
-
-                    color: Theme.text-primary;
-                    horizontal-alignment: center;
-                    vertical-alignment: center;
+                    intent: ButtonIntent.primary;
+                    activated => { root.generate-requested(); }
                 }
             }
-        }
         }
     }
 
-    if root.is-generating: VerticalLayout {
-        spacing: 10px;
+    if root.is-generating: KitCard {
+        level: SurfaceLevel.flat;
+        inset: none;
+        gap: none;
 
-        HorizontalLayout {
-            height: 22px;
-            vertical-stretch: 0;
-            spacing: 8px;
+        VerticalLayout {
+            padding-top: 20px;
+            padding-bottom: 20px;
+            padding-left: 24px;
+            padding-right: 24px;
+            spacing: 14px;
 
-            Rectangle {
-                width: 15px;
-                horizontal-stretch: 0;
+            SummaryTitle { }
+            KitProgress {
+                mode: ProgressMode.indeterminate;
+                bar-fill: @linear-gradient(90deg, Theme.brand 0%, Theme.accent-tint 100%);
+                caption: root.generation-progress != "" ? root.generation-progress : @tr("Génération en cours...");
+                accessible-label: self.caption;
+            }
+        }
+    }
 
-                LucideIcon {
-                    size: 15px;
-                    y: (parent.height - self.height) / 2;
-                    icon: IconSet.Sparkles;
-                    icon-color: Theme.accent;
-                    filled: true;
+    if root.summary != "" && !root.is-generating: KitCard {
+        level: SurfaceLevel.flat;
+        inset: none;
+        gap: none;
+
+        VerticalLayout {
+            padding-top: 24px;
+            padding-bottom: 24px;
+            padding-left: 26px;
+            padding-right: 26px;
+            spacing: 20px;
+
+            SummaryTitle {
+                model-label: root.summary-model-label;
+
+                // MeetingSummarySection.svelte's CopyButton: copies the summary as stored.
+                CompactButton {
+                    accessible-name: @tr("Copier le résumé");
+                    text: root.just-copied ? @tr("Copié") : @tr("Copier");
+                    intent: ButtonIntent.quiet;
+                    leading-icon: root.just-copied ? LucideNotifications.check() : LucideText.copy();
+                    activated => { root.copy-summary(); }
                 }
             }
 
-            AppText {
-                text: @tr("R\u{e9}sum\u{e9}");
-                typography: Typography.section;
-
-                color: Theme.text-primary;
-                vertical-alignment: center;
+            if root.generation-error != "": BannerAlert {
+                severity: AlertSeverity.error;
+                message: @tr("La génération du résumé a échoué : {}", root.generation-error);
             }
-        }
 
-        Rectangle {
-            min-height: 80px;
-            border-width: 1px;
-            border-color: Theme.surface-4;
+            if root.summary-is-stale: KitAlert { bordered: false;
+                corner-radius: 12px;
+                inset: 9px;
+                message-size: Typography.hint.size;
+                severity: AlertSeverity.warning;
+                message: @tr("Résumé obsolète (audio ajouté depuis)");
+            }
 
-            VerticalLayout {
-                padding: 12px;
+            if root.key-points.length > 0: KitStack {
+                gap: none;
+                spacing: 12px;
 
                 AppText {
-                    text: root.generation-progress != "" ? root.generation-progress : @tr("Génération en cours...");
+                    text: @tr("Points clés").to-uppercase();
+                    accessible-label: @tr("Points clés");
+                    typography: Typography.timeline-heading;
                     color: Theme.text-muted;
-                    typography: Typography.hint;
-                    wrap: word-wrap;
                 }
-            }
-        }
-    }
+                for point[index] in root.key-points: HorizontalLayout {
+                    spacing: 12px;
 
-    if root.summary != "" && !root.is-generating: VerticalLayout {
-        spacing: 10px;
-
-        // Title row as in MeetingSummarySection.svelte: icon + title on the
-        // left, the model that produced it on the right. The picker and
-        // "Régénérer" live in their own row at the bottom (below), where a
-        // 36px combo no longer towers over a 24px button in the title line.
-        HorizontalLayout {
-            height: 22px;
-            vertical-stretch: 0;
-            spacing: 8px;
-
-            Rectangle {
-                width: 15px;
-                horizontal-stretch: 0;
-
-                LucideIcon {
-                    size: 15px;
-                    y: (parent.height - self.height) / 2;
-                    icon: IconSet.Sparkles;
-                    icon-color: Theme.accent;
-                    filled: true;
-                }
-            }
-
-            AppText {
-                text: @tr("R\u{e9}sum\u{e9}");
-                typography: Typography.section;
-
-                color: Theme.text-primary;
-                vertical-alignment: center;
-                horizontal-stretch: 1;
-            }
-
-            if root.summary-model-label != "": AppText {
-                text: root.summary-model-label;
-                typography: Typography.caption;
-
-                color: Theme.text-muted;
-                vertical-alignment: center;
-                horizontal-stretch: 0;
-            }
-
-            // MeetingSummarySection.svelte's CopyButton next to the model
-            // badge: copies the summary text as stored (`meeting.summary`).
-            copy-btn := Rectangle {
-                width: copy-content.preferred-width + 16px;
-                height: 22px;
-                horizontal-stretch: 0;
-                border-radius: 4px;
-                border-width: copy-focus.has-focus ? 2px : 0px;
-                border-color: Theme.accent;
-                background: copy-area.pressed ? Theme.surface-4 : copy-area.has-hover ? Theme.surface-3 : transparent;
-
-                accessible-role: button;
-                accessible-label: @tr("Copier le résumé");
-                accessible-action-default => { root.copy-summary(); }
-
-                forward-focus: copy-focus;
-                copy-focus := FocusScope {
-                    key-pressed(event) => {
-                        if event.text == Key.Return || event.text == Key.Space {
-                            root.copy-summary();
-                            return accept;
-                        }
-                        return reject;
-                    }
-                }
-
-                copy-area := TouchArea {
-                    mouse-cursor: pointer;
-                    clicked => {
-                        copy-focus.focus();
-                        root.copy-summary();
-                    }
-                }
-
-                copy-content := HorizontalLayout {
-                    padding-left: 8px;
-                    padding-right: 8px;
-                    spacing: 5px;
-                    alignment: center;
-
-                    Rectangle {
-                        width: 13px;
+                    AppText {
+                        text: (index + 1) + ".";
+                        typography: Typography.mono-emphasis;
+                        // The point's line box, so both first lines sit level.
+                        line-height-factor: 1.28;
+                        color: Theme.accent;
                         horizontal-stretch: 0;
-
-                        LucideIcon {
-                            size: 13px;
-                            y: (parent.height - self.height) / 2;
-                            icon: root.just-copied ? IconSet.Check : IconSet.Copy;
-                            icon-color: root.just-copied ? Theme.accent : Theme.text-secondary;
-                        }
+                        vertical-alignment: top;
                     }
                     AppText {
-                        text: root.just-copied ? @tr("Copié") : @tr("Copier");
-                        typography: Typography.small;
-                        color: Theme.text-secondary;
-                        vertical-alignment: center;
+                        text: point;
+                        typography: Typography.reading;
+                        line-height-factor: 1.28;
+                        color: Theme.text-primary;
+                        horizontal-stretch: 1;
+                        wrap: word-wrap;
                     }
                 }
             }
-        }
 
-        if root.generation-error != "": AppText {
-            text: @tr("La génération du résumé a échoué : {}", root.generation-error);
-            typography: Typography.secondary;
-            color: Theme.danger;
-            wrap: word-wrap;
-        }
-
-        if root.summary-is-stale: AppText {
-            text: @tr("R\u{e9}sum\u{e9} obsol\u{e8}te (audio ajout\u{e9} depuis)");
-            color: Theme.warning;
-            typography: Typography.caption;
-        }
-
-        if root.key-points.length > 0: VerticalLayout {
-            spacing: 6px;
-
-            for point[index] in root.key-points: HorizontalLayout {
-                spacing: 8px;
-
-                AppText {
-                    text: (index + 1) + ".";
-                    typography: Typography.caption;
-
-                    color: Theme.accent;
-                    width: 18px;
-                }
-                AppText {
-                    text: point;
-                    typography: Typography.secondary;
-                    wrap: word-wrap;
-                    horizontal-stretch: 1;
-                }
-            }
-        }
-
-        Rectangle {
-            border-width: 1px;
-            border-color: Theme.surface-4;
-
-            VerticalLayout {
-                padding: 12px;
-
-                AppText {
-                    text: root.summary;
-                    typography: Typography.hint;
-                    wrap: word-wrap;
-                }
-            }
-        }
-
-        if root.decisions.length > 0: VerticalLayout {
-            spacing: 6px;
-
-            AppText {
-                text: @tr("D\u{e9}cisions");
-                typography: Typography.caption-emphasis;
-
-                color: Theme.text-muted;
-            }
-            for decision in root.decisions: AppText {
-                text: @tr("\u{2022} {}", decision);
-                typography: Typography.secondary;
-                color: Theme.accent;
+            if root.summary-body != "": AppText {
+                text: root.summary-body;
+                typography: Typography.reading;
+                line-height-factor: 1.28;
+                color: Theme.text-primary;
                 wrap: word-wrap;
             }
-        }
 
-        if root.action-items.length > 0: VerticalLayout {
-            spacing: 6px;
+            if root.decisions.length > 0 || root.action-items.length > 0 || root.open-questions.length > 0: KitDivider { }
 
-            AppText {
-                text: @tr("Actions");
-                typography: Typography.caption-emphasis;
+            if root.decisions.length > 0 || root.action-items.length > 0 || root.open-questions.length > 0: KitInline {
+                gap: roomy;
+                alignment: stretch;
 
-                color: Theme.text-muted;
-            }
-            for item in root.action-items: VerticalLayout {
-                AppText {
-                    text: item.text;
-                    typography: Typography.secondary;
-                    wrap: word-wrap;
+                if root.decisions.length > 0: SummaryColumn {
+                    title: @tr("Décisions");
+                    for decision in root.decisions: SummaryBullet { text: decision; }
                 }
-                if item.owner != "": AppText {
-                    text: @tr("\u{2192} {}", item.owner);
-                    typography: Typography.micro-detail;
+                if root.action-items.length > 0: SummaryColumn {
+                    title: @tr("Actions");
+                    for item in root.action-items: KitStack {
+                        gap: none;
 
-                    color: Theme.text-faint;
-                }
-            }
-        }
-
-        if root.open-questions.length > 0: VerticalLayout {
-            spacing: 6px;
-
-            AppText {
-                text: @tr("Questions ouvertes");
-                typography: Typography.caption-emphasis;
-
-                color: Theme.text-muted;
-            }
-            for question in root.open-questions: AppText {
-                text: @tr("\u{2022} {}", question);
-                typography: Typography.secondary;
-                color: Theme.text-secondary;
-                wrap: word-wrap;
-            }
-        }
-
-        if root.available-models.length > 0: HorizontalLayout {
-            alignment: start;
-            spacing: 8px;
-
-            ThemedComboBox {
-                model: root.available-models;
-                option-values: root.available-model-ids;
-                current-value: root.selected-model-label;
-                combo-width: 250px;
-                selected(id) => { root.selected-model-id = id; }
-                selected-index(idx) => {
-                    root.selected-model-label = (idx >= 0 && idx < root.available-models.length)
-                        ? root.available-models[idx]
-                        : root.selected-model-id;
-                }
-            }
-
-            Rectangle {
-                width: regen-txt.preferred-width + 24px;
-                height: Theme.settings-control-height;
-                horizontal-stretch: 0;
-                border-radius: 4px;
-                border-width: regen-focus.has-focus ? 2px : 1px;
-                border-color: regen-focus.has-focus ? Theme.accent : Theme.ghost-border;
-                background: regen-area.pressed ? Theme.surface-2 : regen-area.has-hover ? Theme.surface-4 : Theme.surface-3;
-
-                accessible-role: button;
-                accessible-label: @tr("Régénérer");
-                accessible-action-default => { root.generate-requested(); }
-
-                forward-focus: regen-focus;
-                regen-focus := FocusScope {
-                    key-pressed(event) => {
-                        if event.text == Key.Return || event.text == Key.Space {
-                            root.generate-requested();
-                            return accept;
+                        AppText {
+                            text: item.text;
+                            typography: Typography.field-label;
+                            color: Theme.text-primary;
+                            wrap: word-wrap;
                         }
-                        return reject;
+                        if item.owner != "": AppText {
+                            text: @tr("→ {}", item.owner);
+                            typography: Typography.mono-small;
+                            color: Theme.text-muted;
+                            wrap: word-wrap;
+                        }
                     }
                 }
-
-                regen-area := TouchArea {
-                    clicked => {
-                        regen-focus.focus();
-                        root.generate-requested();
-                    }
+                if root.open-questions.length > 0: SummaryColumn {
+                    title: @tr("Questions ouvertes");
+                    for question in root.open-questions: SummaryBullet { text: question; }
                 }
+            }
 
-                regen-txt := AppText {
-                    text: @tr("Régénérer");
-                    typography: Typography.section;
+            if root.available-models.length > 0: KitDivider { }
 
-                    color: Theme.text-primary;
-                    horizontal-alignment: center;
-                    vertical-alignment: center;
-                }
+            if root.available-models.length > 0: SummaryModelRow {
+                models: root.available-models;
+                model-ids: root.available-model-ids;
+                selected-id <=> root.selected-model-id;
+                action-name: @tr("Régénérer");
+                action-label: @tr("Régénérer");
+                action-triggered => { root.generate-requested(); }
             }
         }
     }

@@ -300,7 +300,7 @@ impl SettingsValueController {
         let dark = canonical_dark_after_save(settings.theme, previous_theme, applied_dark, || {
             settings_ui::resolve_dark(SettingsTheme::System)
         });
-        crate::select_app_locale(settings_ui::locale_to_slint(&settings.locale));
+        crate::select_app_locale(window, settings_ui::locale_to_slint(&settings.locale));
         self.project(window, settings);
         // NSAppearance is AppKit-owned and stays on Slint's UI thread. The
         // worker runs only database/ServiceManagement/engine effects.
@@ -318,8 +318,14 @@ impl SettingsValueController {
         window.set_settings_locale(settings_ui::locale_to_slint(&settings.locale));
         window.set_settings_paste_method(settings_ui::paste_method_to_slint(settings.paste_method));
         window.set_settings_paste_delay_ms(settings.paste_delay_ms as i32);
-        window.set_settings_feedback_sounds_volume(settings.feedback_sounds_volume as i32);
         window.set_settings_calendar_reminder_minutes(settings.calendar_reminder_minutes as i32);
+        window.set_settings_clamshell_device_id(
+            settings
+                .clamshell_audio_device
+                .as_deref()
+                .unwrap_or_default()
+                .into(),
+        );
         window.set_settings_clamshell_device_label(
             audio_ui::clamshell_device_label(
                 &self.devices.borrow(),
@@ -327,27 +333,10 @@ impl SettingsValueController {
             )
             .into(),
         );
-        window.set_settings_meeting_transcription_language(settings_ui::meeting_language_to_slint(
-            settings.meeting_transcription_language,
-        ));
-        window.set_settings_meeting_autostop_label(
-            audio_ui::minute_label(settings.meeting_autostop_minutes).into(),
-        );
-        window.set_settings_meeting_max_duration_label(
-            audio_ui::minute_label(settings.meeting_max_duration_minutes).into(),
-        );
         window.set_settings_meeting_audio_retention(settings_ui::audio_retention_to_slint(
             settings.meeting_audio_retention,
         ));
-        window.set_settings_meeting_audio_diagnostic(settings.meeting_audio_diagnostic);
-        let summary = self.summary.borrow();
-        let models = summary
-            .as_ref()
-            .map(|status| status.models.as_slice())
-            .unwrap_or_default();
-        window.set_settings_selected_summary_model_label(
-            ia_ui::selected_summary_model_label(models, &settings.ollama_model).into(),
-        );
+        window.set_settings_selected_summary_model_id(settings.ollama_model.as_str().into());
         window.set_settings_unload_timeout_label(
             model_ui::unload_timeout_label(settings.model_unload_timeout_minutes).into(),
         );
@@ -371,22 +360,6 @@ pub(crate) fn wire(window: &MainWindow, controller: Rc<SettingsValueController>)
                 s.summary_compression_enabled = enabled
             })
         });
-    let c = controller.clone();
-    window
-        .global::<crate::CompressionUi>()
-        .on_alongside_changed(move |enabled| {
-            c.apply(SettingsSaveLane::General, move |s| {
-                s.compact_transcript_enabled = enabled
-            })
-        });
-    let c = controller.clone();
-    window
-        .global::<crate::CompressionUi>()
-        .on_rate_changed(move |percent| {
-            c.apply(SettingsSaveLane::General, move |s| {
-                s.summary_compression_rate = percent as f32 / 100.
-            })
-        });
     let weak_controller = Rc::downgrade(&controller);
     controller.io.set_save_projection(move |order, outcome| {
         if let Some(controller) = weak_controller.upgrade() {
@@ -402,22 +375,12 @@ pub(crate) fn wire(window: &MainWindow, controller: Rc<SettingsValueController>)
             s.theme = settings_ui::theme_from_slint(value)
         });
     });
-    // The header must obey the same durable-value contract as the Settings buttons.
     let c = controller.clone();
-    window.on_theme_toggle_requested(move || {
-        let Some(window) = c.window.upgrade() else {
-            return;
-        };
-        let theme = if window.global::<Theme>().get_dark() {
-            souffle_lib::settings::Theme::Light
-        } else {
-            souffle_lib::settings::Theme::Dark
-        };
-        c.apply(SettingsSaveLane::General, move |s| s.theme = theme);
-    });
-    let c = controller.clone();
+    let weak = window.as_weak();
     window.on_settings_locale_changed(move |value| {
-        crate::select_app_locale(value);
+        if let Some(window) = weak.upgrade() {
+            crate::select_app_locale(&window, value);
+        }
         c.apply(SettingsSaveLane::General, move |s| {
             s.locale = settings_ui::locale_from_slint(value).into()
         });
@@ -439,14 +402,6 @@ pub(crate) fn wire(window: &MainWindow, controller: Rc<SettingsValueController>)
     });
     let c = controller.clone();
     let options = SettingsOptions::current();
-    let volume_min = options.feedback_sounds_volume_min as i32;
-    let volume_max = options.feedback_sounds_volume_max as i32;
-    window.on_settings_feedback_sounds_volume_changed(move |value| {
-        c.apply(SettingsSaveLane::General, move |s| {
-            s.feedback_sounds_volume = value.clamp(volume_min, volume_max) as u32
-        });
-    });
-    let c = controller.clone();
     let reminder_min = options.calendar_reminder_minutes_min as i32;
     let reminder_max = options.calendar_reminder_minutes_max as i32;
     window.on_settings_calendar_reminder_minutes_changed(move |value| {
@@ -455,44 +410,18 @@ pub(crate) fn wire(window: &MainWindow, controller: Rc<SettingsValueController>)
         });
     });
     let c = controller.clone();
-    window.on_settings_clamshell_device_changed(move |label| {
-        let uid = audio_ui::resolve_device_uid(&c.devices.borrow(), &label);
+    window.on_settings_clamshell_device_changed(move |id| {
+        let Some(uid) = audio_ui::device_choice(&c.devices.borrow(), &id) else {
+            return;
+        };
         c.apply(SettingsSaveLane::General, move |s| {
             s.clamshell_audio_device = uid.clone()
         });
     });
     let c = controller.clone();
-    window.on_settings_meeting_transcription_language_changed(move |value| {
-        c.apply(SettingsSaveLane::General, move |s| {
-            s.meeting_transcription_language = settings_ui::meeting_language_from_slint(value)
-        });
-    });
-    let c = controller.clone();
-    window.on_settings_meeting_autostop_changed(move |label| {
-        if let Some(minutes) = audio_ui::parse_minute_label(&label) {
-            c.apply(SettingsSaveLane::General, move |s| {
-                s.meeting_autostop_minutes = minutes
-            });
-        }
-    });
-    let c = controller.clone();
-    window.on_settings_meeting_max_duration_changed(move |label| {
-        if let Some(minutes) = audio_ui::parse_minute_label(&label) {
-            c.apply(SettingsSaveLane::General, move |s| {
-                s.meeting_max_duration_minutes = minutes
-            });
-        }
-    });
-    let c = controller.clone();
     window.on_settings_meeting_audio_retention_changed(move |value| {
         c.apply(SettingsSaveLane::General, move |s| {
             s.meeting_audio_retention = settings_ui::audio_retention_from_slint(value)
-        });
-    });
-    let c = controller.clone();
-    window.on_settings_meeting_audio_diagnostic_changed(move |enabled| {
-        c.apply(SettingsSaveLane::General, move |s| {
-            s.meeting_audio_diagnostic = enabled
         });
     });
     let c = controller.clone();
@@ -525,7 +454,7 @@ mod tests {
     use slint::platform::{Platform, WindowAdapter, software_renderer::MinimalSoftwareWindow};
     use souffle_lib::audio::TransportType;
     use souffle_lib::db::Database;
-    use souffle_lib::settings::{MeetingAudioRetention, MeetingTranscriptionLanguage, PasteMethod};
+    use souffle_lib::settings::{MeetingAudioRetention, PasteMethod};
     use souffle_lib::summary::{SummaryModelDescriptor, SummaryProviderKind};
     use std::cell::Cell;
     use std::sync::Arc;
@@ -542,7 +471,7 @@ mod tests {
 
     fn test_window() -> MainWindow {
         let _ = slint::platform::set_platform(Box::new(TestPlatform));
-        MainWindow::new().unwrap()
+        crate::settings_kit::new_window().unwrap()
     }
 
     fn committed_result(result: Result<(), String>) -> Result<(), SettingsSaveError> {
@@ -659,14 +588,6 @@ mod tests {
 
     impl DatabaseHarness {
         fn new(initial: AppSettings) -> Self {
-            Self::with_settings_population(initial, true)
-        }
-
-        fn new_unopened(initial: AppSettings) -> Self {
-            Self::with_settings_population(initial, false)
-        }
-
-        fn with_settings_population(initial: AppSettings, populate_settings: bool) -> Self {
             let window = test_window();
             let directory = tempfile::tempdir().unwrap();
             let db = Rc::new(Database::open(&directory.path().join("settings.db")).unwrap());
@@ -675,13 +596,10 @@ mod tests {
             let devices = Rc::new(RefCell::new(vec![device("mic-1", "Studio Mic")]));
             let summary = Rc::new(RefCell::new(Some(summary_status())));
 
-            if populate_settings {
-                settings_ui::populate(&window, &initial);
-            }
-            audio_ui::populate_device_pickers(
+            settings_ui::populate(&window, &initial);
+            audio_ui::populate_clamshell_picker(
                 &window,
                 &devices.borrow(),
-                initial.audio_device.as_deref().unwrap_or_default(),
                 initial.clamshell_audio_device.as_deref(),
             );
             ia_ui::populate_intelligence(&window, &initial, summary.borrow().as_ref().unwrap());
@@ -757,8 +675,6 @@ mod tests {
         let harness = DatabaseHarness::new(AppSettings {
             dictation_polish_enabled: true,
             summary_compression_enabled: true,
-            compact_transcript_enabled: true,
-            summary_compression_rate: 0.7,
             ..AppSettings::default()
         });
         let ui = harness.window.global::<crate::SummarizationUi>();
@@ -777,8 +693,7 @@ mod tests {
         let settings = AppSettings::load_read_only(&harness.db).unwrap();
         assert!(!settings.meeting_summaries_enabled);
         assert!(settings.dictation_polish_enabled);
-        assert!(settings.summary_compression_enabled && settings.compact_transcript_enabled);
-        assert_eq!(settings.summary_compression_rate, 0.7);
+        assert!(settings.summary_compression_enabled);
     }
 
     #[test]
@@ -810,22 +725,15 @@ mod tests {
     }
 
     #[test]
-    fn volume_and_reminder_callbacks_clamp_to_backend_options() {
+    fn reminder_callback_clamps_to_backend_options() {
         let harness = DatabaseHarness::new(AppSettings::default());
         let options = SettingsOptions::current();
 
         harness
             .window
-            .invoke_settings_feedback_sounds_volume_changed(-1);
-        harness
-            .window
             .invoke_settings_calendar_reminder_minutes_changed(0);
-        harness.wait_for_saves(2);
+        harness.wait_for_saves(1);
         let lower = AppSettings::load(&harness.db).unwrap();
-        assert_eq!(
-            lower.feedback_sounds_volume,
-            options.feedback_sounds_volume_min
-        );
         assert_eq!(
             lower.calendar_reminder_minutes,
             options.calendar_reminder_minutes_min
@@ -833,16 +741,9 @@ mod tests {
 
         harness
             .window
-            .invoke_settings_feedback_sounds_volume_changed(i32::MAX);
-        harness
-            .window
             .invoke_settings_calendar_reminder_minutes_changed(i32::MAX);
-        harness.wait_for_saves(4);
+        harness.wait_for_saves(2);
         let upper = AppSettings::load(&harness.db).unwrap();
-        assert_eq!(
-            upper.feedback_sounds_volume,
-            options.feedback_sounds_volume_max
-        );
         assert_eq!(
             upper.calendar_reminder_minutes,
             options.calendar_reminder_minutes_max
@@ -921,7 +822,7 @@ mod tests {
     }
 
     #[test]
-    fn rejected_header_theme_toggle_rolls_back_while_settings_are_closed() {
+    fn rejected_theme_change_rolls_back_while_settings_are_closed() {
         let window = test_window();
         let initial = AppSettings {
             theme: SettingsTheme::Light,
@@ -964,7 +865,7 @@ mod tests {
         });
         wire(&window, controller);
 
-        window.invoke_theme_toggle_requested();
+        window.invoke_settings_theme_changed(crate::AppTheme::Dark);
         assert!(window.global::<Theme>().get_dark());
         drain_until(&io, &saves, 1);
 
@@ -1030,7 +931,7 @@ mod tests {
         });
         wire(&window, controller);
 
-        window.invoke_theme_toggle_requested();
+        window.invoke_settings_theme_changed(crate::AppTheme::Dark);
         assert!(window.global::<Theme>().get_dark());
         io.submit(
             SettingsSaveLane::General,
@@ -1110,32 +1011,7 @@ mod tests {
     }
 
     #[test]
-    fn all_thirteen_callbacks_publish_the_persisted_snapshot_without_reloading_catalogues() {
-        {
-            let harness = DatabaseHarness::new_unopened(AppSettings {
-                theme: SettingsTheme::Light,
-                ..AppSettings::default()
-            });
-            let window = &harness.window;
-
-            // Settings has not populated its enum yet, but startup has already
-            // applied the persisted light theme to the global palette.
-            assert_eq!(window.get_settings_theme(), crate::AppTheme::Dark);
-            assert!(!window.global::<Theme>().get_dark());
-            assert_eq!(harness.appearance.get(), None);
-
-            window.invoke_theme_toggle_requested();
-            harness.wait_for_saves(1);
-
-            assert_eq!(window.get_settings_theme(), crate::AppTheme::Dark);
-            assert!(window.global::<Theme>().get_dark());
-            assert_eq!(harness.appearance.get(), Some(true));
-            assert_eq!(
-                AppSettings::load(&harness.db).unwrap().theme,
-                SettingsTheme::Dark
-            );
-        }
-
+    fn all_value_callbacks_publish_the_persisted_snapshot_without_reloading_catalogues() {
         let initial = AppSettings {
             paste_delay_ms: 150,
             ollama_model: "model-a".into(),
@@ -1154,16 +1030,12 @@ mod tests {
         window.invoke_settings_paste_delay_changed(window.get_settings_paste_delay_ms() + 50);
         assert_eq!(window.get_settings_paste_delay_ms(), 200);
         window.invoke_settings_paste_delay_changed(window.get_settings_paste_delay_ms() + 50);
-        window.invoke_settings_feedback_sounds_volume_changed(16);
         window.invoke_settings_calendar_reminder_minutes_changed(5);
-        window.invoke_settings_clamshell_device_changed("Studio Mic".into());
-        window.invoke_settings_meeting_transcription_language_changed(crate::MeetingLanguage::En);
-        window.invoke_settings_meeting_autostop_changed("5 min".into());
-        window.invoke_settings_meeting_max_duration_changed("2 h".into());
+        window.invoke_settings_clamshell_device_changed("mic-1".into());
         window.invoke_settings_meeting_audio_retention_changed(crate::AudioRetention::Keep7d);
         window.invoke_settings_ollama_model_changed("model-b".into());
         window.invoke_settings_unload_timeout_changed("5 min".into());
-        harness.wait_for_saves(14);
+        harness.wait_for_saves(10);
 
         assert_eq!(window.get_settings_theme(), crate::AppTheme::Dark);
         assert!(window.global::<Theme>().get_dark());
@@ -1174,31 +1046,18 @@ mod tests {
             crate::PasteMethod::Typing
         );
         assert_eq!(window.get_settings_paste_delay_ms(), 250);
-        assert_eq!(window.get_settings_feedback_sounds_volume(), 16);
         assert_eq!(window.get_settings_calendar_reminder_minutes(), 5);
         assert_eq!(
             window.get_settings_clamshell_device_label().as_str(),
             "Studio Mic"
         );
         assert_eq!(
-            window.get_settings_meeting_transcription_language(),
-            crate::MeetingLanguage::En
-        );
-        assert_eq!(
-            window.get_settings_meeting_autostop_label().as_str(),
-            "5 min"
-        );
-        assert_eq!(
-            window.get_settings_meeting_max_duration_label().as_str(),
-            "2 h"
-        );
-        assert_eq!(
             window.get_settings_meeting_audio_retention(),
             crate::AudioRetention::Keep7d
         );
         assert_eq!(
-            window.get_settings_selected_summary_model_label().as_str(),
-            "Model B"
+            window.get_settings_selected_summary_model_id().as_str(),
+            "model-b"
         );
         assert_eq!(window.get_settings_unload_timeout_label().as_str(), "5 min");
         assert!(window.get_settings_save_error().is_empty());
@@ -1208,15 +1067,8 @@ mod tests {
         assert_eq!(stored.locale, "fr");
         assert_eq!(stored.paste_method, PasteMethod::Type);
         assert_eq!(stored.paste_delay_ms, 250);
-        assert_eq!(stored.feedback_sounds_volume, 16);
         assert_eq!(stored.calendar_reminder_minutes, 5);
         assert_eq!(stored.clamshell_audio_device.as_deref(), Some("mic-1"));
-        assert_eq!(
-            stored.meeting_transcription_language,
-            MeetingTranscriptionLanguage::En
-        );
-        assert_eq!(stored.meeting_autostop_minutes, 5);
-        assert_eq!(stored.meeting_max_duration_minutes, 120);
         assert_eq!(
             stored.meeting_audio_retention,
             MeetingAudioRetention::Keep7d
@@ -1224,7 +1076,7 @@ mod tests {
         assert_eq!(stored.ollama_model, "model-b");
         assert_eq!(stored.model_unload_timeout_minutes, 5);
 
-        assert_eq!(harness.saves.load(Ordering::SeqCst), 14);
+        assert_eq!(harness.saves.load(Ordering::SeqCst), 10);
         assert_eq!(harness.fallback_loads.load(Ordering::SeqCst), 0);
         assert_eq!(harness.devices.borrow()[0].uid, "mic-1");
         assert_eq!(
@@ -1238,9 +1090,8 @@ mod tests {
             assert_eq!(cached.summary_templates, drafts.1);
         }
 
-        // The header follows the same canonical theme round trip.
-        window.invoke_theme_toggle_requested();
-        harness.wait_for_saves(15);
+        window.invoke_settings_theme_changed(crate::AppTheme::Light);
+        harness.wait_for_saves(11);
         assert_eq!(window.get_settings_theme(), crate::AppTheme::Light);
         assert!(!window.global::<Theme>().get_dark());
         assert_eq!(harness.appearance.get(), Some(false));
@@ -1252,7 +1103,7 @@ mod tests {
         // A value accepted by the callback but normalized by AppSettings must
         // publish the persisted default, never the requested label.
         window.invoke_settings_unload_timeout_changed("7 min".into());
-        harness.wait_for_saves(16);
+        harness.wait_for_saves(12);
         assert_eq!(window.get_settings_unload_timeout_label().as_str(), "1 h");
         assert_eq!(
             AppSettings::load(&harness.db)
@@ -1260,7 +1111,7 @@ mod tests {
                 .model_unload_timeout_minutes,
             60
         );
-        assert_eq!(harness.saves.load(Ordering::SeqCst), 16);
+        assert_eq!(harness.saves.load(Ordering::SeqCst), 12);
 
         assert_failure_projection_contract();
     }
@@ -1271,8 +1122,20 @@ mod tests {
             ollama_model: "model-a".into(),
             ..AppSettings::default()
         };
-        let harness = DatabaseHarness::new(initial);
+        let harness = DatabaseHarness::new(initial.clone());
         harness.summary.borrow_mut().as_mut().unwrap().models[1].label = "Model A".into();
+        ia_ui::populate_intelligence(
+            &harness.window,
+            &initial,
+            harness.summary.borrow().as_ref().unwrap(),
+        );
+        assert_eq!(
+            harness
+                .window
+                .get_settings_selected_summary_model_id()
+                .as_str(),
+            "model-a"
+        );
 
         harness
             .window
@@ -1286,37 +1149,9 @@ mod tests {
         assert_eq!(
             harness
                 .window
-                .get_settings_selected_summary_model_label()
+                .get_settings_selected_summary_model_id()
                 .as_str(),
-            "Model A"
-        );
-    }
-
-    #[test]
-    fn diagnostic_switch_projects_and_persists_without_changing_retention() {
-        let harness = DatabaseHarness::new(AppSettings::default());
-        assert!(!harness.window.get_settings_meeting_audio_diagnostic());
-        harness
-            .window
-            .invoke_settings_meeting_audio_diagnostic_changed(true);
-        assert!(harness.window.get_settings_meeting_audio_diagnostic());
-        harness.wait_for_saves(1);
-        let stored = AppSettings::load(&harness.db).unwrap();
-        assert!(stored.meeting_audio_diagnostic);
-        assert_eq!(
-            stored.meeting_audio_retention,
-            souffle_lib::settings::MeetingAudioRetention::Off
-        );
-        settings_ui::populate(&harness.window, &stored);
-        assert!(harness.window.get_settings_meeting_audio_diagnostic());
-        harness
-            .window
-            .invoke_settings_meeting_audio_diagnostic_changed(false);
-        harness.wait_for_saves(2);
-        assert!(
-            !AppSettings::load(&harness.db)
-                .unwrap()
-                .meeting_audio_diagnostic
+            "model-b"
         );
     }
 
@@ -1466,13 +1301,13 @@ mod tests {
         assert!(!window.get_settings_save_error().contains("Stored settings"));
         assert!(window.get_settings_save_error_unavailable());
 
-        window.invoke_settings_feedback_sounds_volume_changed(23);
+        window.invoke_settings_calendar_reminder_minutes_changed(23);
         drain_until(&io, &step, 4);
         assert_eq!(window.get_settings_paste_delay_ms(), 250);
-        assert_eq!(window.get_settings_feedback_sounds_volume(), 23);
+        assert_eq!(window.get_settings_calendar_reminder_minutes(), 23);
         let recovered = AppSettings::load(&db).unwrap();
         assert_eq!(recovered.paste_delay_ms, 250);
-        assert_eq!(recovered.feedback_sounds_volume, 23);
+        assert_eq!(recovered.calendar_reminder_minutes, 23);
         assert!(cache.is_known());
         assert!(window.get_settings_save_error().is_empty());
         assert!(!window.get_settings_save_error_unavailable());

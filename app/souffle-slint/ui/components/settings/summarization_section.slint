@@ -1,21 +1,30 @@
 import { SummarizationUi } from "../../summarization.slint";
-import { SettingsGroup } from "settings_group.slint";
-import { SettingsField } from "settings_field.slint";
-import { ThemedSwitch } from "../themed_switch.slint";
+import { Theme } from "../../theme.slint";
+import { FieldSetAppearance, ChoiceLabelPosition, ControlWidth, KitFieldSet, KitSwitch, KitThemeContext, KitThemes, Ownership } from "@kit";
+import { SettingsFieldRow } from "../app_controls.slint";
 
-export component SummarizationSection inherits VerticalLayout {
-    vertical-stretch: 0;
-    SettingsGroup {
-        title: @tr("EXPÉRIMENTAL");
-        SettingsField {
-            show-divider: false;
-            label: @tr("Résumés de réunion");
-            description: @tr("Active les résumés de réunion et la compaction expérimentaux. La qualité des longs résumés locaux reste à évaluer.");
-            ThemedSwitch {
-                control-label: @tr("Résumés de réunion");
-                checked: SummarizationUi.enabled;
-                toggled(value) => { SummarizationUi.enabled-changed(value); }
-            }
+export component SummarizationSection inherits KitFieldSet {
+    theme: KitThemeContext.current;
+    legend: @tr("EXPÉRIMENTAL");
+    appearance: FieldSetAppearance.card;
+
+    SettingsFieldRow {
+        focus-requested => { summarization-switch.take-focus(); }
+        private property <bool> control-focused: summarization-switch.has-focus;
+        changed control-focused => {
+            if self.control-focused { self.ensure-visible(KitThemes.scroll-behavior(self.theme)); }
+        }
+        label: @tr("Résumés de réunion");
+        description: @tr("Active les résumés de réunion et la compaction expérimentaux. La qualité des longs résumés locaux reste à évaluer.");
+
+        summarization-switch := KitSwitch {
+            label-position: ChoiceLabelPosition.start;
+            padding-inline: 0px;
+            ownership: Ownership.controlled;
+            control-width: ControlWidth.intrinsic;
+            accessible-label: @tr("Résumés de réunion");
+            checked: SummarizationUi.enabled;
+            toggled(new) => { SummarizationUi.enabled-changed(new); }
         }
     }
 }

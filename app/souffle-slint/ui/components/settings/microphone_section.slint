@@ -1,354 +1,184 @@
-import { AppText, AppTextInput, Typography, TypographyStyle } from "@typography";
-import { SettingsField } from "settings_field.slint";
-import { SettingsGroup } from "settings_group.slint";
+import { FieldSetAppearance, AlertActions, AlertSeverity,
+    KitFieldRow, KitFieldSet, KitIconButton,
+    KitModalContext,
+    KitThemeContext, KitThemes, ListView, KitFieldSeparator, KitInline
+} from "@kit";
+import { LucideArrows } from "@kit-icons/arrows.slint";
+import { LucideFiles } from "@kit-icons/files.slint";
+import { PickerLabels } from "../picker_labels.slint";
+import { SettingsNoticeRow } from "settings_notice_row.slint";
 import { Theme } from "../../theme.slint";
-import { ThemedSwitch } from "../themed_switch.slint";
-import { ThemedButton } from "../themed_button.slint";
-import { ThemedComboBox } from "../themed_combo.slint";
-import { LucideIcon, IconSet } from "../lucide_icon.slint";
+import { BannerAlert, CompactButton } from "../app_controls.slint";
 
-enum MicIconKind { refresh, up, down, trash }
-
-component MicIconButton inherits Rectangle {
-    in property <MicIconKind> kind;
-    in property <bool> enabled: true;
-    in property <color> glyph-color: Theme.text-primary;
-    in property <string> control-label;
-    callback clicked();
-
-    width: Theme.settings-control-height;
-    height: Theme.settings-control-height;
-    horizontal-stretch: 0;
-    vertical-stretch: 0;
-    border-radius: 4px;
-    border-width: key-focus.has-focus ? 2px : 1px;
-    border-color: key-focus.has-focus ? Theme.accent : Theme.ghost-border;
-    background: area.pressed ? Theme.surface-2 : area.has-hover && root.enabled ? Theme.surface-4 : Theme.surface-3;
-    opacity: root.enabled ? 1.0 : 0.4;
-
-    accessible-role: button;
-    accessible-label: root.control-label;
-    accessible-enabled: root.enabled;
-    accessible-action-default => { if root.enabled { root.clicked(); } }
-
-    forward-focus: key-focus;
-    key-focus := FocusScope {
-        key-pressed(event) => {
-            if root.enabled && (event.text == Key.Return || event.text == Key.Space) {
-                root.clicked();
-                return accept;
-            }
-            return reject;
-        }
-    }
-
-    LucideIcon {
-        icon: root.kind == MicIconKind.refresh ? IconSet.RefreshCw
-            : (root.kind == MicIconKind.up ? IconSet.ChevronUp
-            : (root.kind == MicIconKind.down ? IconSet.ChevronDown
-            : IconSet.Trash2));
-        icon-color: root.glyph-color;
-        size: 14px;
-        x: (parent.width - self.width) / 2;
-        y: (parent.height - self.height) / 2;
-    }
-    area := TouchArea {
-        enabled: root.enabled;
-        clicked => {
-            key-focus.focus();
-            root.clicked();
-        }
-    }
-}
-
-// One row of the priority list. Fully precomputed by Rust
-// (`microphone_list.rs`, a port of `microphone-list.ts`'s pure functions) so
-// this stays a plain `for` repeater with no lookup logic in `.slint` - Slint
-// has no array-search construct usable inside a `pure function` body, only
-// as an item-tree repeater (confirmed against i-slint-compiler's grammar
-// while building this section).
+// microphone_list.rs merges the connected and remembered devices in priority order.
 export struct MicrophoneRow {
     uid: string,
     name: string,
     transport-label: string,
     is-default: bool,
     connected: bool,
-    hidden: bool,
     last-seen-age-seconds: int,
     is-first: bool,
     is-last: bool,
 }
 
-// Port of MicrophoneSettingsSection.svelte. Device pickers forward the
-// chosen *label* back to Rust (which already holds the device list used to
-// build that label array) rather than an index or uid resolved in `.slint` -
-// same reason as the `MicrophoneRow` precomputation above.
-export component MicrophoneSection inherits VerticalLayout {
+// A refresh can rebind a delegate between pointer/key down and activation.
+component MicrophoneActionButton inherits KitIconButton {
+    in property <string> device-uid;
+    private property <string> pressed-uid;
+    callback requested(string);
+
+    control-size: compact;
+    activation-started => { root.pressed-uid = root.device-uid; }
+    activation-allowed => { return root.device-uid == root.pressed-uid; }
+    changed device-uid => { root.cancel-press(); }
+    activated => { root.requested(root.pressed-uid); }
+}
+
+component MicrophonePriorityRow inherits KitFieldRow {
+    in property <MicrophoneRow> device;
+    in property <string> last-seen;
+    callback move-requested(string, int);
+    callback remove-requested(string);
+
+    orientation: Theme.settings-field-orientation(self.width);
+    padding-left: 20px;
+    padding-right: 20px;
+    padding-top: 10px;
+    padding-bottom: 10px;
+    show-divider: false;
+    // Dims the name only: every action on a disconnected device still runs.
+    label-opacity: root.device.connected ? 1 : 0.55;
+    label: root.device.name;
+    description: PickerLabels.display(root.device.transport-label)
+        + (root.device.is-default ? @tr("MicrophoneSection" => " · par défaut") : "")
+        + (root.last-seen == "" ? "" : @tr("MicrophoneSection" => " · débranché {}", root.last-seen));
+    accessible-role: list-item;
+    accessible-label: root.label;
+    accessible-description: root.description;
+    focus-requested => {
+        if root.device.is-first { down-button.take-focus(); } else { up-button.take-focus(); }
+    }
+
+    KitInline {
+        spacing: 2px;
+
+        up-button := MicrophoneActionButton {
+            modal-layer: root.modal-layer;
+            device-uid: root.device.uid;
+            glyph: LucideArrows.chevron-up();
+            accessible-name: @tr("MicrophoneSection" => "Monter {}", root.device.name);
+            disabled: root.device.is-first;
+            requested(uid) => { root.move-requested(uid, -1); }
+            focus-observed(focused) => { if focused { root.ensure-visible(KitThemes.scroll-behavior(root.theme)); } }
+        }
+        down-button := MicrophoneActionButton {
+            modal-layer: root.modal-layer;
+            device-uid: root.device.uid;
+            glyph: LucideArrows.chevron-down();
+            accessible-name: @tr("MicrophoneSection" => "Descendre {}", root.device.name);
+            disabled: root.device.is-last;
+            requested(uid) => { root.move-requested(uid, 1); }
+            focus-observed(focused) => { if focused { root.ensure-visible(KitThemes.scroll-behavior(root.theme)); } }
+        }
+        // Reserved on every row, so the chevrons keep one column whether or
+        // not a row can be removed.
+        trash-slot := Rectangle {
+            horizontal-stretch: 0;
+            width: down-button.preferred-width;
+            height: down-button.preferred-height;
+            if !root.device.connected: MicrophoneActionButton {
+                x: 0px; y: 0px;
+                modal-layer: root.modal-layer;
+                device-uid: root.device.uid;
+                glyph: LucideFiles.trash();
+                accessible-name: @tr("MicrophoneSection" => "Supprimer {}", root.device.name);
+                requested(uid) => { root.remove-requested(uid); }
+                focus-observed(focused) => { if focused { root.ensure-visible(KitThemes.scroll-behavior(root.theme)); } }
+            }
+        }
+    }
+}
+
+export component MicrophoneSection inherits KitFieldSet {
     pure function format-last-seen(age: int) -> string {
         if age < 0 { return ""; }
         if age < 60 { return @tr("à l'instant"); }
-        if age < 3600 { return @tr("il y a {} min", age / 60); }
-        if age < 86400 { return @tr("il y a {} h", age / 3600); }
-        return @tr("il y a {} j", age / 86400);
+        // A Slint integer division yields a fraction, which the text would show.
+        if age < 3600 { return @tr("il y a {} min", Math.floor(age / 60)); }
+        if age < 86400 { return @tr("il y a {} h", Math.floor(age / 3600)); }
+        return @tr("il y a {} j", Math.floor(age / 86400));
     }
 
-    in property <[string]> device-labels;
-    in property <string> selected-device-label;
-    in property <bool> pin-unavailable;
-    in property <string> sample-rate-label; // "" hides the row
+    in property <string> sample-rate-label; // shown by the high rate alert
     in property <bool> sample-rate-high;
     in property <bool> resetting-sample-rate;
     in property <bool> capture-busy;
-    in property <bool> allow-bluetooth-mic;
     in property <[MicrophoneRow]> microphones;
-    in property <bool> has-disconnected;
+    private property <length> device-row-height: 61px;
+    private property <string> rate-warning: @tr("Le microphone est réglé sur {}. Cette fréquence élevée peut perturber les appels en visioconférence pendant l'enregistrement.", root.sample-rate-label);
 
-    callback device-changed(string);
-    callback refresh-requested();
-    callback reset-devices-requested();
     callback reset-sample-rate-requested();
-    callback allow-bluetooth-mic-changed(bool);
     callback move-device-requested(string, int);
-    callback toggle-hidden-requested(string, bool);
     callback remove-device-requested(string);
 
-    spacing: 22px;
-    alignment: start;
+    theme: KitThemeContext.current;
+    legend: @tr("MICROPHONE");
+    appearance: FieldSetAppearance.card;
 
-    SettingsGroup {
-        title: @tr("MICROPHONE");
+    priority := KitFieldRow {
+        padding-left: 20px;
+        padding-right: 20px;
+        padding-top: 14px;
+        padding-bottom: 6px;
+        label: @tr("Ordre de préférence");
+        description: @tr("Soufflé écoute le premier micro branché de la liste. Descendez ceux que vous ne voulez pas utiliser.");
+    }
 
-    SettingsField {
-        show-divider: false;
-        label: @tr("Périphérique d'entrée");
-        description: @tr("Choisissez le microphone que Soufflé écoute et configurez le traitement audio.");
+    if root.microphones.length > 0: priority-list := ListView {
+        enabled: !KitModalContext.inert(0);
+        accessible-label: priority.label;
+        horizontal-scrollbar-policy: always-off;
+        overlay-scrollbars: true;
+        content-width: self.visible-width;
+        // The viewport shows three rows, sized from what a delegate measured.
+        height: min(root.microphones.length, 3) * root.device-row-height;
+        for row[index] in root.microphones: VerticalLayout {
+            private property <length> measured-height: self.preferred-height;
+            changed measured-height => { root.device-row-height = self.measured-height; }
+            init => { root.device-row-height = self.measured-height; }
+            width: priority-list.visible-width;
+            height: self.preferred-height;
 
-        HorizontalLayout {
-            spacing: 6px;
-            alignment: center;
-            horizontal-stretch: 0;
-
-            ThemedComboBox {
-                control-label: @tr("Microphone actif");
-                model: root.device-labels;
-                current-value: root.selected-device-label;
-                selected(value) => { root.device-changed(value); }
-            }
-            MicIconButton {
-                kind: MicIconKind.refresh;
-                control-label: @tr("Actualiser les microphones");
-                clicked => { root.refresh-requested(); }
-            }
-            if root.has-disconnected: ThemedButton {
-                text: @tr("Réinitialiser la liste");
-                clicked => { root.reset-devices-requested(); }
+            KitFieldSeparator { }
+            MicrophonePriorityRow {
+                device: row;
+                last-seen: !row.connected && row.last-seen-age-seconds >= 0
+                    ? root.format-last-seen(row.last-seen-age-seconds) : "";
+                accessible-item-index: index;
+                accessible-item-count: root.microphones.length;
+                move-requested(uid, direction) => { root.move-device-requested(uid, direction); }
+                remove-requested(uid) => { root.remove-device-requested(uid); }
             }
         }
     }
 
-    if root.pin-unavailable: AppText {
-        text: @tr("Le périphérique choisi n'est plus disponible ; un autre est utilisé en attendant.");
-        color: Theme.warning;
-        typography: Typography.small;
-        wrap: word-wrap;
-    }
+    if root.sample-rate-high: SettingsNoticeRow {
+        rate-alert := BannerAlert { actions-placement: AlertActions.trailing;
+            severity: AlertSeverity.warning;
+            message: root.capture-busy
+                ? root.rate-warning + " " + @tr("Terminez l'enregistrement avant de réinitialiser la fréquence du microphone.")
+                : root.rate-warning;
 
-    if root.sample-rate-label != "": SettingsField {
-        label: @tr("Fréquence d'échantillonnage");
-        description: @tr("Fréquence native du périphérique sélectionné.");
-
-        Rectangle {
-            height: Theme.settings-control-height;
-            width: sample-rate-text.width + 24px;
-            horizontal-stretch: 0;
-            vertical-stretch: 0;
-            border-radius: 4px;
-            border-width: 1px;
-            border-color: Theme.border-soft;
-            background: Theme.input;
-
-            sample-rate-text := AppText {
-                x: 12px;
-                height: parent.height;
-                text: root.sample-rate-label;
-                color: Theme.text-secondary;
-                typography: Typography.content;
-                vertical-alignment: center;
-            }
-        }
-    }
-
-    if root.sample-rate-high: VerticalLayout {
-        spacing: 6px;
-
-        AppText {
-            text: @tr("Cette fréquence élevée peut perturber les appels en visioconférence pendant l'enregistrement.");
-            color: Theme.warning;
-            typography: Typography.small;
-            wrap: word-wrap;
-        }
-
-        HorizontalLayout {
-            alignment: end;
-
-            ThemedButton {
+            CompactButton {
+                text-wrap: word-wrap;
                 text: root.resetting-sample-rate ? @tr("Réinitialisation…") : @tr("Réinitialiser à 48 kHz");
-                enabled: !root.resetting-sample-rate && !root.capture-busy;
-                clicked => { root.reset-sample-rate-requested(); }
-            }
-        }
-        if root.capture-busy: AppText {
-            text: @tr("Terminez l'enregistrement avant de réinitialiser la fréquence du microphone.");
-            color: Theme.text-muted;
-            typography: Typography.small;
-            wrap: word-wrap;
-        }
-    }
-
-    VerticalLayout {
-        padding-left: Theme.settings-inset;
-        padding-right: Theme.settings-inset;
-        padding-top: 15px;
-        padding-bottom: 8px;
-        spacing: 8px;
-
-        AppText {
-            text: @tr("Ordre de préférence");
-            typography: Typography.field-label;
-            color: Theme.text-secondary;
-        }
-        AppText {
-            text: @tr("Utilisé quand plusieurs micros sont branchés en même temps.");
-            typography: Typography.secondary;
-            color: Theme.text-muted;
-        }
-
-        Rectangle {
-            border-width: 1px;
-            border-color: Theme.border-soft;
-            border-radius: 6px;
-            clip: true;
-            background: Theme.surface-1;
-            vertical-stretch: 0;
-
-            VerticalLayout {
-                spacing: 0px;
-
-                for row in root.microphones: VerticalLayout {
-                    spacing: 0px;
-                    opacity: row.connected ? 1.0 : 0.7;
-
-                    HorizontalLayout {
-                        padding-left: 12px;
-                        padding-right: 10px;
-                        padding-top: 8px;
-                        padding-bottom: 8px;
-                        spacing: 8px;
-
-                        VerticalLayout {
-                            spacing: 1px;
-                            horizontal-stretch: 1;
-                            alignment: start;
-
-                            HorizontalLayout {
-                                spacing: 8px;
-                                AppText {
-                                    text: row.name;
-                                    typography: Typography.hint;
-                                    color: Theme.text-primary;
-                                    overflow: elide;
-                                    wrap: no-wrap;
-                                    horizontal-stretch: 1;
-                                    vertical-alignment: center;
-                                }
-                                AppText {
-                                    text: (row.transport-label == "__BUILTIN__" ? @tr("Intégré")
-                                        : row.transport-label == "__USB__" ? @tr("USB")
-                                        : row.transport-label == "__BLUETOOTH__" ? @tr("Bluetooth")
-                                        : row.transport-label == "__VIRTUAL__" ? @tr("Virtuel")
-                                        : row.transport-label == "__AGGREGATE__" ? @tr("Agrégé")
-                                        : row.transport-label == "__UNKNOWN__" ? @tr("Inconnu")
-                                        : row.transport-label) + (row.is-default ? @tr(" · par défaut") : "");
-                                    typography: Typography.caption;
-                                    color: Theme.text-muted;
-                                    vertical-alignment: center;
-                                    horizontal-stretch: 0;
-                                }
-                            }
-                            if !row.connected && row.last-seen-age-seconds >= 0: AppText {
-                                text: format-last-seen(row.last-seen-age-seconds);
-                                typography: Typography.caption;
-                                color: Theme.text-muted;
-                            }
-                        }
-
-                        HorizontalLayout {
-                            spacing: 6px;
-                            alignment: center;
-                            horizontal-stretch: 0;
-
-                            MicIconButton {
-                                kind: MicIconKind.up;
-                                control-label: @tr("Monter {}", row.name);
-                                enabled: !row.is-first;
-                                clicked => { root.move-device-requested(row.uid, -1); }
-                            }
-                            MicIconButton {
-                                kind: MicIconKind.down;
-                                control-label: @tr("Descendre {}", row.name);
-                                enabled: !row.is-last;
-                                clicked => { root.move-device-requested(row.uid, 1); }
-                            }
-                            HorizontalLayout {
-                                spacing: 6px;
-                                alignment: center;
-                                ThemedSwitch {
-                                    control-label: @tr("Masquer {}", row.name);
-                                    checked: row.hidden;
-                                    toggled(new) => { root.toggle-hidden-requested(row.uid, new); }
-                                }
-                                AppText {
-                                    text: @tr("Masquer");
-                                    typography: Typography.caption;
-                                    color: Theme.text-muted;
-                                    vertical-alignment: center;
-                                }
-                            }
-                            Rectangle {
-                                width: Theme.settings-control-height;
-                                height: Theme.settings-control-height;
-                                horizontal-stretch: 0;
-                                vertical-stretch: 0;
-
-                                if !row.connected: MicIconButton {
-                                    kind: MicIconKind.trash;
-                                    control-label: @tr("Supprimer {}", row.name);
-                                    glyph-color: Theme.danger;
-                                    clicked => { root.remove-device-requested(row.uid); }
-                                }
-                            }
-                        }
-                    }
-
-                    if !row.is-last: Rectangle {
-                        height: 1px;
-                        background: Theme.border-soft;
-                        vertical-stretch: 0;
-                    }
+                disabled: root.resetting-sample-rate || root.capture-busy;
+                activated => { root.reset-sample-rate-requested(); }
+                focus-observed(focused) => {
+                    if focused { rate-alert.ensure-visible(KitThemes.scroll-behavior(self.theme)); }
                 }
             }
         }
-    }
-
-    SettingsField {
-        label: @tr("Autoriser les micros Bluetooth");
-        description: @tr("Sinon, un casque Bluetooth n'est jamais sélectionné automatiquement (évite le mode mono basse qualité).");
-
-        ThemedSwitch {
-            control-label: @tr("Autoriser les micros Bluetooth");
-            checked: root.allow-bluetooth-mic;
-            toggled(new) => { root.allow-bluetooth-mic-changed(new); }
-        }
-    }
     }
 }

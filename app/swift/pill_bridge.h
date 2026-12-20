@@ -42,7 +42,8 @@ void pill_panel_set_capture_excluded(int excluded);
 // ---------------------------------------------------------------------------
 
 /// Update the mode, labels, and layout.
-/// `mode`: 0 = dictation, 1 = meeting (compact), 2 = polishing
+/// `mode`: 0 = dictation, 1 = meeting (compact), 2 = polishing,
+/// 3 = loading the model, 4 = finalizing after the stop
 /// `title` / `stop_label` / `a11y_label` are copied immediately (UTF-8);
 /// they may be NULL (treated as empty).
 void pill_panel_set_mode(int mode, const char* title, const char* stop_label, const char* a11y_label);

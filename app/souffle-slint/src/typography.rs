@@ -1,5 +1,5 @@
 //! Verify the renderer's shared font collection before showing any layout.
-use crate::{MainWindow, NumericGlyph, TypefaceWeight, Typography};
+use crate::{KitThemeContext, MainWindow, NumericGlyph, TypefaceWeight, Typography};
 fn weight_from_ui(weight: TypefaceWeight) -> souffle_typography::Weight {
     use souffle_typography::Weight;
     match weight {
@@ -14,7 +14,7 @@ fn weight_from_ui(weight: TypefaceWeight) -> souffle_typography::Weight {
         TypefaceWeight::Black => Weight::Black,
     }
 }
-use slint::fontique_011::fontique;
+use slint::fontique_012::fontique;
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 use souffle_typography::{FONTS, REFERENCE_GLYPHS};
 
@@ -76,7 +76,7 @@ pub fn verify_collection(collection: &mut fontique::Collection) -> Result<Vec<St
     Ok(evidence)
 }
 pub fn initialize(window: &MainWindow) -> Result<Vec<String>, String> {
-    let proof = verify_collection(&mut slint::fontique_011::shared_collection())?;
+    let proof = verify_collection(&mut slint::fontique_012::shared_collection())?;
     window
         .global::<Typography>()
         .on_numeric_cells(|text, style| {
@@ -108,7 +108,64 @@ pub fn initialize(window: &MainWindow) -> Result<Vec<String>, String> {
             .last()
             .map_or(0., |cell| cell.offset + cell.width)
         });
+    project_kit_typography(window);
+    window
+        .global::<Typography>()
+        .on_char_index_at_x(|text, x, actual_width, style| {
+            souffle_typography::char_index_at_x(
+                &text,
+                x,
+                actual_width,
+                style.size,
+                weight_from_ui(style.face_weight),
+                style.italic,
+                style.spacing,
+            ) as i32
+        });
+    window
+        .global::<Typography>()
+        .on_char_offset_x(|text, index, actual_width, style| {
+            souffle_typography::char_offset_x(
+                &text,
+                index.max(0) as usize,
+                actual_width,
+                style.size,
+                weight_from_ui(style.face_weight),
+                style.italic,
+                style.spacing,
+            )
+        });
     Ok(proof)
+}
+
+fn role(name: &str) -> &'static souffle_typography::TextStyle {
+    souffle_typography::STYLES
+        .iter()
+        .find(|style| style.name == name)
+        .unwrap_or_else(|| panic!("typography role {name} missing"))
+}
+
+/// Kit components read their text metrics from the Kit theme; project the
+/// shared contract into it so they follow the same Inter roles.
+fn project_kit_typography(window: &MainWindow) {
+    let context = window.global::<KitThemeContext>();
+    let mut theme = context.get_current();
+    let semibold = i32::from(souffle_typography::Weight::SemiBold.number());
+    let typography = &mut theme.typography;
+    typography.family = SharedString::from(souffle_typography::FAMILY);
+    typography.family_monospace = SharedString::from(souffle_typography::MONO_FAMILY);
+    typography.weight_regular = i32::from(souffle_typography::Weight::Regular.number());
+    typography.weight_medium = semibold;
+    typography.weight_semibold = semibold;
+    typography.weight_bold = i32::from(souffle_typography::Weight::Bold.number());
+    typography.weight_select = i32::from(souffle_typography::Weight::Medium.number());
+    typography.weight_keycap = semibold;
+    typography.size_caption = role("hint").size;
+    typography.size_control = role("content").size;
+    typography.size_body = souffle_typography::BODY.size;
+    typography.size_subtitle = role("settings-title").size;
+    typography.size_display = 34.0;
+    context.set_current(theme);
 }
 
 #[cfg(test)]

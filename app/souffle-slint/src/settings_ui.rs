@@ -7,8 +7,7 @@
 
 use crate::{
     AccessState, AppLocale, AppTheme, AudioRetention as SlintAudioRetention, CalendarRow,
-    LogLevel as SlintLogLevel, MainWindow, MeetingLanguage, PasteMethod as SlintPasteMethod,
-    PermissionKind as SlintPermissionKind,
+    MainWindow, PasteMethod as SlintPasteMethod, PermissionKind as SlintPermissionKind,
 };
 use souffle_lib::calendar::CalendarInfo;
 
@@ -42,11 +41,10 @@ pub(crate) fn capture_error_to_slint(
         }
     }
 }
-use souffle_lib::logging::LogLevel;
 use souffle_lib::permissions::{PermState, PermissionKind};
 use souffle_lib::settings::{
-    AppSettings, DictionaryLearningMode, MeetingAudioRetention, MeetingTranscriptionLanguage,
-    PasteMethod, SettingsOptions, ShortcutSettings, Theme,
+    AppSettings, DictionaryLearningMode, MeetingAudioRetention, PasteMethod, SettingsOptions,
+    ShortcutSettings, Theme,
 };
 
 /// Pushes `settings` into the Slint properties this shell currently wires.
@@ -55,8 +53,7 @@ use souffle_lib::settings::{
 /// "Interface" tabs' fields are populated so far.
 pub fn populate(window: &MainWindow, settings: &AppSettings) {
     window.set_settings_autostart_enabled(settings.autostart_enabled);
-    window.set_settings_debug_transcription(settings.debug_transcription);
-    window.set_settings_log_level(log_level_to_slint(settings.log_level));
+    window.set_settings_detailed_logging(settings.detailed_logging);
 
     window.set_settings_theme(theme_to_slint(settings.theme));
     window.set_settings_locale(locale_to_slint(&settings.locale));
@@ -76,50 +73,22 @@ pub fn populate(window: &MainWindow, settings: &AppSettings) {
     );
     window.set_settings_paste_delay_ms(settings.paste_delay_ms as i32);
     window.set_settings_pill_hidden(settings.pill_hidden);
-    window.set_settings_pill_hidden_in_captures(settings.pill_hidden_in_captures);
     window.set_settings_feedback_sounds_enabled(settings.feedback_sounds_enabled);
-    window.set_settings_feedback_sounds_volume(settings.feedback_sounds_volume as i32);
 
     window.set_settings_calendar_enabled(settings.calendar_integration_enabled);
-    window.set_settings_calendar_autostart_enabled(settings.calendar_autostart_enabled);
     window.set_settings_calendar_reminder_minutes(settings.calendar_reminder_minutes as i32);
 
-    window.set_settings_allow_bluetooth_mic(settings.allow_bluetooth_mic);
     window.set_settings_capture_system_audio(settings.capture_system_audio);
-    window.set_settings_meeting_audio_diagnostic(settings.meeting_audio_diagnostic);
-    window.set_settings_meeting_transcription_language(meeting_language_to_slint(
-        settings.meeting_transcription_language,
-    ));
     window.set_settings_meeting_autostop_enabled(settings.meeting_autostop_enabled);
-    window.set_settings_meeting_autostop_label(
-        crate::audio_ui::minute_label(settings.meeting_autostop_minutes).into(),
-    );
-    window.set_settings_meeting_max_duration_label(
-        crate::audio_ui::minute_label(settings.meeting_max_duration_minutes).into(),
-    );
-    window.set_settings_vad_enabled(settings.vad_enabled);
     window.set_settings_filler_removal(settings.filler_removal);
-    window.set_settings_stutter_collapse(settings.stutter_collapse);
     window.set_settings_dictionary_correction(settings.dictionary_correction);
 
     crate::compression_ui::populate_settings(window, settings);
     let bounds = SettingsOptions::current();
-    window.set_settings_diagnostic_max_minutes(bounds.meeting_diagnostic_max_minutes as i32);
-    window.set_settings_diagnostic_megabytes_per_hour(
-        bounds.meeting_diagnostic_megabytes_per_hour as i32,
-    );
     window.set_settings_paste_delay_min(bounds.paste_delay_ms_min as i32);
     window.set_settings_paste_delay_max(bounds.paste_delay_ms_max as i32);
-    window.set_settings_feedback_sounds_volume_min(bounds.feedback_sounds_volume_min as i32);
-    window.set_settings_feedback_sounds_volume_max(bounds.feedback_sounds_volume_max as i32);
     window.set_settings_calendar_reminder_minutes_min(bounds.calendar_reminder_minutes_min as i32);
     window.set_settings_calendar_reminder_minutes_max(bounds.calendar_reminder_minutes_max as i32);
-    window.set_settings_meeting_autostop_labels(shared_string_model(
-        &crate::audio_ui::minute_labels(&bounds.meeting_autostop_minutes),
-    ));
-    window.set_settings_meeting_max_duration_labels(shared_string_model(
-        &crate::audio_ui::minute_labels(&bounds.meeting_max_duration_minutes),
-    ));
 }
 
 pub fn populate_platform_capabilities(
@@ -129,11 +98,6 @@ pub fn populate_platform_capabilities(
 ) {
     window.set_settings_is_laptop(is_laptop);
     window.set_settings_system_audio_supported(system_audio_supported);
-}
-
-fn shared_string_model(values: &[String]) -> slint::ModelRc<slint::SharedString> {
-    let values: Vec<slint::SharedString> = values.iter().map(|v| v.as_str().into()).collect();
-    std::rc::Rc::new(slint::VecModel::from(values)).into()
 }
 
 pub fn dictionary_learning_to_slint(
@@ -153,22 +117,6 @@ pub fn dictionary_learning_from_slint(
         crate::DictionaryLearningMode::Disabled => DictionaryLearningMode::Disabled,
         crate::DictionaryLearningMode::Suggestions => DictionaryLearningMode::Suggestions,
         crate::DictionaryLearningMode::Automatic => DictionaryLearningMode::Automatic,
-    }
-}
-
-pub fn meeting_language_to_slint(value: MeetingTranscriptionLanguage) -> MeetingLanguage {
-    match value {
-        MeetingTranscriptionLanguage::Auto => MeetingLanguage::Auto,
-        MeetingTranscriptionLanguage::En => MeetingLanguage::En,
-        MeetingTranscriptionLanguage::Fr => MeetingLanguage::Fr,
-    }
-}
-
-pub fn meeting_language_from_slint(value: MeetingLanguage) -> MeetingTranscriptionLanguage {
-    match value {
-        MeetingLanguage::Auto => MeetingTranscriptionLanguage::Auto,
-        MeetingLanguage::En => MeetingTranscriptionLanguage::En,
-        MeetingLanguage::Fr => MeetingTranscriptionLanguage::Fr,
     }
 }
 
@@ -221,6 +169,9 @@ pub(crate) fn perm_state_to_slint(state: PermState) -> AccessState {
         PermState::Unknown => AccessState::Unknown,
         PermState::Unsupported => AccessState::Unsupported,
         PermState::NoDevice => AccessState::NoDevice,
+        // TCC already grants it: "refused" would send the user to a switch
+        // that is on. The repair notice carries the relaunch instead.
+        PermState::GrantedStale => AccessState::Unknown,
     }
 }
 
@@ -265,26 +216,6 @@ pub fn populate_shortcuts(
     let warning_visible = tap_installed == Some(false)
         && (native_bound(&shortcuts.toggle) || native_bound(&shortcuts.push_to_talk));
     window.set_settings_native_tap_warning_visible(warning_visible);
-}
-
-pub fn log_level_to_slint(value: LogLevel) -> SlintLogLevel {
-    match value {
-        LogLevel::Error => SlintLogLevel::Error,
-        LogLevel::Warn => SlintLogLevel::Warn,
-        LogLevel::Info => SlintLogLevel::Info,
-        LogLevel::Debug => SlintLogLevel::Debug,
-        LogLevel::Trace => SlintLogLevel::Trace,
-    }
-}
-
-pub fn log_level_from_slint(value: SlintLogLevel) -> LogLevel {
-    match value {
-        SlintLogLevel::Error => LogLevel::Error,
-        SlintLogLevel::Warn => LogLevel::Warn,
-        SlintLogLevel::Info => LogLevel::Info,
-        SlintLogLevel::Debug => LogLevel::Debug,
-        SlintLogLevel::Trace => LogLevel::Trace,
-    }
 }
 
 pub fn theme_to_slint(theme: Theme) -> AppTheme {
@@ -414,7 +345,7 @@ mod tests {
     #[test]
     fn shortcut_projection_updates_settings_and_the_home_hint_together() {
         let _ = slint::platform::set_platform(Box::new(TestPlatform));
-        let window = MainWindow::new().unwrap();
+        let window = crate::settings_kit::new_window().unwrap();
         let shortcuts = ShortcutSettings {
             toggle: "CommandOrControl+Shift+Space".into(),
             push_to_talk: "Alt+Space".into(),

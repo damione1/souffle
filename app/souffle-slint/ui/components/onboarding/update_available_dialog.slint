@@ -1,11 +1,9 @@
-import { AppText, AppTextInput, Typography, TypographyStyle } from "@typography";
+import { ControlSize, DialogTabPolicy, ButtonIntent, DialogAction, KitDialog, KitText, KitProgress, ProgressMode, TypographyRole, Tone } from "@kit";
 import { MarkdownBlock } from "markdown_block.slint";
-import { ReleaseNotesBox } from "markdown_view.slint";
-import { ModalDialog } from "../modal_dialog.slint";
-import { ThemedButton, ThemedButtonKind } from "../themed_button.slint";
+import { MarkdownView } from "markdown_view.slint";
 import { InstallBlockReason, UpdatePhase } from "../../types.slint";
-import { Theme } from "../../theme.slint";
 import { UpdateCopy } from "../update_copy.slint";
+import { Typography } from "@typography";
 
 // Port of UpdateAvailableDialog.svelte + UpdateAction.svelte. `download_update`/
 // `install_update` are real commands (`commands/updater.rs`). No live download
@@ -23,7 +21,20 @@ import { UpdateCopy } from "../update_copy.slint";
 // blocked, reason underneath); failed → error text, Réessayer, and the
 // GitHub fallback. Not ported: cancelling an in-flight download (no
 // `cancel_update_download` wiring in this shell yet).
-export component UpdateAvailableDialog inherits ModalDialog {
+export component UpdateAvailableDialog inherits KitDialog {
+    tab-policy: DialogTabPolicy.native;
+    modal-layer: 3;
+    quiet-initial-focus: true;
+    close-control-size: ControlSize.compact;
+    stacked-header: true;
+    panel-width: 470px;
+    inset: 26px;
+    content-gap: 16px;
+    overlay-body-scrollbar: true;
+    title-size: Typography.preview.size;
+    title-weight: Typography.dialog-strong.weight;
+    description-size: Typography.field-label.size;
+    close-label: @tr("SettingsPermissionsDialog" => "Fermer");
     in property <string> latest-version;
     in property <[MarkdownBlock]> release-notes-blocks;
     in property <UpdatePhase> phase: UpdatePhase.idle;
@@ -37,67 +48,48 @@ export component UpdateAvailableDialog inherits ModalDialog {
     callback dismiss-requested();
     callback link-clicked(string);
 
-    title: @tr("Mise à jour disponible");
-    subtitle: @tr("Version {}", root.latest-version);
-    panel-height: 440px;
-    close-requested => { root.dismiss-requested(); }
+    private property <DialogAction> later: {token: 1, text: @tr("Plus tard"), intent: ButtonIntent.quiet};
 
-    ReleaseNotesBox {
+    title: @tr("Mise à jour disponible");
+    description: @tr("Version {}", root.latest-version);
+    actions: root.phase == UpdatePhase.downloading
+        ? [root.later, {token: 2, text: @tr("Téléchargement…"), intent: ButtonIntent.primary, disabled: true}]
+        : root.phase == UpdatePhase.ready
+        ? [root.later, {token: 3, text: @tr("Installer et redémarrer"), intent: ButtonIntent.primary, disabled: root.install-blocked}]
+        : root.phase == UpdatePhase.failed
+        ? [root.later,
+           {token: 5, text: @tr("Ouvrir la page de release"), intent: ButtonIntent.quiet},
+           {token: 4, text: @tr("Réessayer"), intent: ButtonIntent.primary}]
+        : [root.later, {token: 2, text: @tr("Télécharger la mise à jour"), intent: ButtonIntent.primary}];
+
+    dismiss(reason) => { root.dismiss-requested(); }
+    action-activated(token) => {
+        if token == 1 { root.dismiss-requested(); }
+        else if token == 2 || token == 4 { root.download-requested(); }
+        else if token == 3 { root.install-requested(); }
+        else if token == 5 { root.open-release-requested(); }
+    }
+
+    MarkdownView {
+        modal-layer: root.modal-layer;
         blocks: root.release-notes-blocks;
         link-clicked(url) => { root.link-clicked(url); }
     }
 
-    if root.error-message != "": AppText {
+    if root.phase == UpdatePhase.downloading: KitProgress {
+        mode: ProgressMode.indeterminate;
+        caption: @tr("Téléchargement…");
+        accessible-label: self.caption;
+    }
+
+    if root.error-message != "": KitText {
         text: root.error-message;
-        color: Theme.danger-soft;
-        typography: Typography.secondary;
-        wrap: word-wrap;
-        vertical-stretch: 0;
+        role: TypographyRole.control;
+        tone: Tone.danger;
     }
 
-    if root.phase == UpdatePhase.ready && root.install-blocked: AppText {
+    if root.phase == UpdatePhase.ready && root.install-blocked: KitText {
         text: UpdateCopy.install-block-label(root.install-block-reason);
-        color: Theme.text-muted;
-        typography: Typography.secondary;
-        wrap: word-wrap;
-        vertical-stretch: 0;
-    }
-
-    HorizontalLayout {
-        alignment: end;
-        spacing: 8px;
-        vertical-stretch: 0;
-
-        ThemedButton {
-            text: @tr("Plus tard");
-            clicked => { root.dismiss-requested(); }
-        }
-
-        if root.phase == UpdatePhase.idle: ThemedButton {
-            text: @tr("Télécharger la mise à jour");
-            kind: ThemedButtonKind.active;
-            clicked => { root.download-requested(); }
-        }
-        if root.phase == UpdatePhase.downloading: ThemedButton {
-            text: @tr("Téléchargement…");
-            kind: ThemedButtonKind.active;
-            enabled: false;
-        }
-        if root.phase == UpdatePhase.ready: ThemedButton {
-            text: @tr("Installer et redémarrer");
-            kind: ThemedButtonKind.active;
-            enabled: !root.install-blocked;
-            clicked => { root.install-requested(); }
-        }
-        if root.phase == UpdatePhase.failed: ThemedButton {
-            text: @tr("Réessayer");
-            kind: ThemedButtonKind.active;
-            clicked => { root.download-requested(); }
-        }
-        if root.phase == UpdatePhase.failed: ThemedButton {
-            text: @tr("Ouvrir la page de release");
-            kind: ThemedButtonKind.ghost;
-            clicked => { root.open-release-requested(); }
-        }
+        role: TypographyRole.caption;
     }
 }

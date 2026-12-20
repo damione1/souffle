@@ -51,20 +51,18 @@ pub enum AudioCommand {
         session_id: u64,
         done: crossbeam_channel::Sender<()>,
     },
-    SelectDevice(String),
     /// Configure (or clear) the preferred microphone to use while the lid is
     /// closed with an external display attached (clamshell mode). Sent at
     /// startup and whenever the setting changes; `None` means "just follow
     /// the system default", the previous behavior.
     SetClamshellDevice(Option<String>),
-    /// Refresh input priority policy and anti-Bluetooth preference. Sent at
-    /// startup and whenever related settings change.
+    /// Refresh the input priority policy. Sent at startup and whenever
+    /// related settings change.
     SetInputPolicy {
         priority: crate::audio::InputPriority,
-        allow_bluetooth_mic: bool,
     },
     /// Re-run input resolution and hot-swap the mic leg when needed (device
-    /// list or default-input change, priority update, explicit pin change).
+    /// list or default-input change, priority update).
     RefreshInputRoute,
 }
 
@@ -175,6 +173,11 @@ pub struct AppState {
     /// Recording storage for this state/profile. Fixtures set it to their
     /// temporary directory before sharing AppState; production uses its bundle.
     pub recordings_root: std::path::PathBuf,
+    /// Silero model every session gates its audio with. Fixtures feeding
+    /// synthetic audio set it to `None` so nothing is gated.
+    pub vad_model_path: Option<std::path::PathBuf>,
+    /// Developer pre-AEC capture, read once from the environment.
+    pub aec_diagnostic: bool,
     /// Latest audio RMS level (0.0-1.0), stored as f32 bits in AtomicU32
     pub audio_rms: Arc<AtomicU32>,
     /// Unified state machine — the source of truth for app lifecycle
@@ -225,6 +228,8 @@ impl AppState {
             db,
             compression: crate::summary::compress::CompressionService::shared(),
             recordings_root: crate::audio::recorder::recordings_root(),
+            vad_model_path: crate::filter::resolve_vad_model_path(),
+            aec_diagnostic: crate::audio::diagnostic::enabled_by_env(),
             audio_rms,
             machine: Mutex::new(AppStateMachine::Idle),
             sleep_paused_meeting_id: Mutex::new(None),
@@ -270,24 +275,45 @@ impl AppState {
     /// just the transition itself, and the sync calls run after it is
     /// released.
     pub fn apply_transition(&self, action: StateAction) -> Result<AppStateMachine, String> {
-        let new_state = {
-            let mut machine = self.machine.acquire()?;
-            let new_state = machine.clone().transition(action)?;
-            debug!(
-                from = machine.variant_name(),
-                to = new_state.variant_name(),
-                "State transition"
-            );
-            *machine = new_state.clone();
-            new_state
-        };
+        self.apply_guarded_transition(|_| Ok(action))
+    }
 
-        crate::native::bridge::dispatch(crate::native::bridge::NativeAction::RefreshRuntime);
-        crate::pill::sync(self, &new_state);
-        crate::tray::sync(self, &new_state);
-        crate::dictation_cancel::sync(self, &new_state);
-
+    /// Runs `guard` under the machine lock and applies the action it returns,
+    /// so a check, its effect and the state change cannot be interleaved with
+    /// another transition. `guard` must not wait on the engine or touch
+    /// windows: the lock is held while it runs.
+    pub fn apply_guarded_transition<E: From<String>>(
+        &self,
+        guard: impl FnOnce(&AppStateMachine) -> Result<StateAction, E>,
+    ) -> Result<AppStateMachine, E> {
+        let new_state = self.transition_unsynced(guard)?;
+        self.sync_transition(&new_state);
         Ok(new_state)
+    }
+
+    /// The state change alone, for a caller that still holds another AppState
+    /// lock. It owes `sync_transition` once that lock is released.
+    pub(crate) fn transition_unsynced<E: From<String>>(
+        &self,
+        guard: impl FnOnce(&AppStateMachine) -> Result<StateAction, E>,
+    ) -> Result<AppStateMachine, E> {
+        let mut machine = self.machine.acquire()?;
+        let action = guard(&machine)?;
+        let new_state = machine.clone().transition(action)?;
+        debug!(
+            from = machine.variant_name(),
+            to = new_state.variant_name(),
+            "State transition"
+        );
+        *machine = new_state.clone();
+        Ok(new_state)
+    }
+
+    pub(crate) fn sync_transition(&self, new_state: &AppStateMachine) {
+        crate::native::bridge::dispatch(crate::native::bridge::NativeAction::RefreshRuntime);
+        crate::pill::sync(self, new_state);
+        crate::tray::sync(self, new_state);
+        crate::dictation_cancel::sync(self, new_state);
     }
 
     /// Get a clone of the current machine state.

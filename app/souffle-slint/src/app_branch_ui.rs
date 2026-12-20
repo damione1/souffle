@@ -2,49 +2,16 @@
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::rc::Rc;
-use std::sync::Arc;
-
-use slint::{ComponentHandle, Model, ModelRc, VecModel};
-use souffle_lib::commands::SettingsSaveLane;
-use souffle_lib::settings::{
-    AppBranchId, AppBranchRule, AppBranchTarget, AppSettings, PolishTemplateId,
-};
-use souffle_lib::summary::{
-    APP_BRANCH_TEST_DELAY, AppBranchFallback as DomainFallback, AppBranchResolution,
-    AppBranchTestPhase as DomainTestPhase, resolve_app_branch,
-};
 
 use crate::settings_drafts::SettingsDraftController;
 use crate::settings_io::{SettingsIoCoordinator, SettingsLoadToken};
 use crate::settings_values::SettingsCache;
-use crate::{AppBranchFallback, AppBranchRow, AppBranchTestPhase, MainWindow, ia_ui};
-
-fn phase_to_slint(phase: DomainTestPhase) -> AppBranchTestPhase {
-    match phase {
-        DomainTestPhase::Idle => AppBranchTestPhase::Idle,
-        DomainTestPhase::Waiting => AppBranchTestPhase::Waiting,
-        DomainTestPhase::Resolving => AppBranchTestPhase::Resolving,
-        DomainTestPhase::Result => AppBranchTestPhase::Result,
-    }
-}
-
-#[cfg(test)]
-fn phase_from_slint(phase: AppBranchTestPhase) -> DomainTestPhase {
-    match phase {
-        AppBranchTestPhase::Idle => DomainTestPhase::Idle,
-        AppBranchTestPhase::Waiting => DomainTestPhase::Waiting,
-        AppBranchTestPhase::Resolving => DomainTestPhase::Resolving,
-        AppBranchTestPhase::Result => DomainTestPhase::Result,
-    }
-}
-
-fn set_phase(window: &MainWindow, phase: DomainTestPhase) {
-    window.set_settings_app_branch_test_phase(phase_to_slint(phase));
-}
-
-fn result_visible(window: &MainWindow) -> bool {
-    window.get_settings_app_branch_test_phase() == AppBranchTestPhase::Result
-}
+use crate::{AppBranchRow, MainWindow, ia_ui};
+use slint::{ComponentHandle, Model, ModelRc, VecModel};
+use souffle_lib::commands::SettingsSaveLane;
+use souffle_lib::settings::{
+    AppBranchId, AppBranchPolish, AppBranchRule, AppBranchTarget, AppSettings, PolishTemplateId,
+};
 
 fn sync_model<T: Clone + PartialEq + 'static>(current: ModelRc<T>, rows: Vec<T>) -> ModelRc<T> {
     if let Some(model) = current.as_any().downcast_ref::<VecModel<T>>() {
@@ -64,6 +31,10 @@ fn sync_model<T: Clone + PartialEq + 'static>(current: ModelRc<T>, rows: Vec<T>)
     }
 }
 
+/// Picker value of [`AppBranchTarget::Global`]. Template ids never take it:
+/// built-ins are fixed words and user prompts start with `custom-`.
+const GLOBAL_TARGET_ID: &str = "__global__";
+
 fn targets(settings: &AppSettings) -> Vec<AppBranchTarget> {
     std::iter::once(AppBranchTarget::Global)
         .chain(
@@ -75,10 +46,19 @@ fn targets(settings: &AppSettings) -> Vec<AppBranchTarget> {
         .collect()
 }
 
-fn target_at(settings: &AppSettings, index: i32) -> Option<AppBranchTarget> {
-    usize::try_from(index)
-        .ok()
-        .and_then(|index| targets(settings).get(index).cloned())
+fn target_id(target: &AppBranchTarget) -> &str {
+    match target {
+        AppBranchTarget::Global => GLOBAL_TARGET_ID,
+        AppBranchTarget::Template(id) => &id.0,
+    }
+}
+
+/// Pickers answer with an id, not a row index: a delete or a duplicate user
+/// label must not shift a rule onto another prompt.
+fn target_from_id(settings: &AppSettings, id: &str) -> Option<AppBranchTarget> {
+    targets(settings)
+        .into_iter()
+        .find(|target| target_id(target) == id)
 }
 
 fn target_label(settings: &AppSettings, target: &AppBranchTarget) -> String {
@@ -93,34 +73,20 @@ fn target_label(settings: &AppSettings, target: &AppBranchTarget) -> String {
     }
 }
 
-fn fallback_to_slint(reason: DomainFallback) -> AppBranchFallback {
-    match reason {
-        DomainFallback::PolishDisabled => AppBranchFallback::PolishDisabled,
-        DomainFallback::AppUnavailable => AppBranchFallback::AppUnavailable,
-        DomainFallback::NoMatch => AppBranchFallback::NoMatch,
-        DomainFallback::InvalidPattern => AppBranchFallback::InvalidPattern,
-        DomainFallback::MissingTemplate => AppBranchFallback::MissingTemplate,
-    }
-}
-
-#[cfg(test)]
-fn fallback_from_slint(reason: AppBranchFallback) -> DomainFallback {
-    match reason {
-        AppBranchFallback::PolishDisabled => DomainFallback::PolishDisabled,
-        AppBranchFallback::AppUnavailable => DomainFallback::AppUnavailable,
-        AppBranchFallback::NoMatch => DomainFallback::NoMatch,
-        AppBranchFallback::InvalidPattern => DomainFallback::InvalidPattern,
-        AppBranchFallback::MissingTemplate => DomainFallback::MissingTemplate,
-    }
-}
-
 pub(crate) fn populate(window: &MainWindow, settings: &AppSettings) {
-    let tested_app =
-        result_visible(window).then(|| window.get_settings_app_branch_preview_app().to_string());
-    let labels: Vec<slint::SharedString> = targets(settings)
+    let all_targets = targets(settings);
+    let ids: Vec<slint::SharedString> = all_targets
+        .iter()
+        .map(|target| target_id(target).into())
+        .collect();
+    let labels: Vec<slint::SharedString> = all_targets
         .iter()
         .map(|target| target_label(settings, target).into())
         .collect();
+    window.set_settings_app_branch_target_ids(sync_model(
+        window.get_settings_app_branch_target_ids(),
+        ids,
+    ));
     window.set_settings_app_branch_target_labels(sync_model(
         window.get_settings_app_branch_target_labels(),
         labels,
@@ -137,7 +103,9 @@ pub(crate) fn populate(window: &MainWindow, settings: &AppSettings) {
             id: rule.id.0.as_str().into(),
             app_pattern: rule.app_pattern.as_str().into(),
             enabled: rule.enabled,
+            target_id: target_id(&rule.target).into(),
             target_label: target_label(settings, &rule.target).into(),
+            polish: rule.polish.as_str().into(),
             pattern_rollback_revision: rollback_revisions
                 .get(&rule.id.0)
                 .copied()
@@ -145,12 +113,12 @@ pub(crate) fn populate(window: &MainWindow, settings: &AppSettings) {
         })
         .collect();
     window.set_settings_app_branch_rules(sync_model(window.get_settings_app_branch_rules(), rows));
-    // Provider discovery can finish after Tester. Preserve that request's
-    // captured app and re-resolve against the canonical settings, rather than
-    // hiding its result because unrelated provider metadata arrived later.
-    if let Some(app) = tested_app {
-        preview(window, settings, Some(&app));
-    }
+    window.set_settings_dictation_polish_forced_by_app(
+        settings
+            .dictation_app_branches
+            .iter()
+            .any(|rule| rule.enabled && rule.polish == AppBranchPolish::Always),
+    );
 }
 
 fn restore_rendered_pattern(window: &MainWindow, id: &AppBranchId) {
@@ -166,30 +134,6 @@ fn restore_rendered_pattern(window: &MainWindow, id: &AppBranchId) {
             break;
         }
     }
-}
-
-fn preview(window: &MainWindow, settings: &AppSettings, app: Option<&str>) {
-    let resolution = resolve_app_branch(settings, app);
-    window.set_settings_app_branch_preview_app(app.unwrap_or_default().into());
-    window.set_settings_app_branch_preview_template(
-        resolution
-            .template()
-            .map(ia_ui::dictation_polish_label)
-            .unwrap_or_default()
-            .into(),
-    );
-    match resolution {
-        AppBranchResolution::Rule { rule, .. } => {
-            window.set_settings_app_branch_preview_matched(true);
-            window.set_settings_app_branch_preview_pattern(rule.app_pattern.as_str().into());
-        }
-        AppBranchResolution::Global { reason, .. } => {
-            window.set_settings_app_branch_preview_matched(false);
-            window.set_settings_app_branch_preview_pattern("".into());
-            window.set_settings_app_branch_preview_fallback(fallback_to_slint(reason));
-        }
-    }
-    set_phase(window, DomainTestPhase::Result);
 }
 
 fn move_rule(settings: &mut AppSettings, id: &AppBranchId, destination: i32) {
@@ -216,8 +160,6 @@ struct PatternRequest {
     value: String,
 }
 
-type CaptureApp = Arc<dyn Fn() -> Option<String> + Send + Sync>;
-
 pub(crate) struct Editor {
     window: slint::Weak<MainWindow>,
     io: Rc<SettingsIoCoordinator>,
@@ -225,15 +167,11 @@ pub(crate) struct Editor {
     drafts: Rc<SettingsDraftController>,
     patterns: RefCell<HashMap<AppBranchId, PatternRequest>>,
     pattern_rollbacks: RefCell<HashMap<AppBranchId, (SettingsLoadToken, u64)>>,
-    test_generation: Cell<u64>,
-    test_timer: RefCell<Option<slint::Timer>>,
-    capture_app: CaptureApp,
 }
 
 impl Editor {
     fn project_routing(&self, window: &MainWindow, settings: &AppSettings) {
-        let provider_available = window.get_settings_summary_unusable_message().is_empty();
-        ia_ui::populate_dictation_polish(window, settings, provider_available);
+        ia_ui::populate_dictation_polish(window, settings);
         let displayed_id = window.get_settings_active_dictation_polish_id();
         self.drafts
             .reapply_polish_prompt(window, displayed_id.as_str());
@@ -261,7 +199,6 @@ impl Editor {
         mutation: impl FnOnce(&mut AppSettings) + Send + 'static,
         completion: impl FnOnce(&Editor, u64, &souffle_lib::commands::SettingsSaveOutcome) + 'static,
     ) -> u64 {
-        self.cancel_test();
         let token = self.io.current_load_token();
         let callback_revision = Rc::new(Cell::new(0));
         let submitted_revision = callback_revision.clone();
@@ -300,79 +237,6 @@ impl Editor {
         }
     }
 
-    pub(crate) fn cancel_test(&self) {
-        self.test_generation
-            .set(self.test_generation.get().wrapping_add(1));
-        self.test_timer.borrow_mut().take();
-        if let Some(window) = self.window.upgrade() {
-            set_phase(&window, DomainTestPhase::Idle);
-        }
-    }
-
-    fn accepts_test(&self, token: SettingsLoadToken, generation: u64) -> bool {
-        self.io.accepts_load(token) && self.test_generation.get() == generation
-    }
-
-    fn request_test(self: &Rc<Self>) {
-        self.cancel_test();
-        let Some(token) = self.io.current_load_token() else {
-            return;
-        };
-        let generation = self.test_generation.get();
-        if let Some(window) = self.window.upgrade() {
-            set_phase(&window, DomainTestPhase::Waiting);
-        }
-        let weak = Rc::downgrade(self);
-        let timer = slint::Timer::default();
-        timer.start(
-            slint::TimerMode::SingleShot,
-            APP_BRANCH_TEST_DELAY,
-            move || {
-                if let Some(editor) = weak.upgrade() {
-                    editor.capture_test(token, generation);
-                }
-            },
-        );
-        *self.test_timer.borrow_mut() = Some(timer);
-    }
-
-    fn capture_test(self: &Rc<Self>, token: SettingsLoadToken, generation: u64) {
-        self.test_timer.borrow_mut().take();
-        if !self.accepts_test(token, generation) {
-            return;
-        }
-        if let Some(window) = self.window.upgrade() {
-            set_phase(&window, DomainTestPhase::Resolving);
-        }
-        let capture = self.capture_app.clone();
-        // Read NSWorkspace on a worker only after the focus-switch interval,
-        // then freeze the app before waiting for ordered Settings writes.
-        let worker = souffle_lib::async_runtime::spawn_blocking(move || capture());
-        let weak = Rc::downgrade(self);
-        slint::spawn_local(async move {
-            let app = worker.await.ok().flatten();
-            let Some(editor) = weak.upgrade() else { return };
-            if !editor.accepts_test(token, generation) {
-                return;
-            }
-            let weak = Rc::downgrade(&editor);
-            editor
-                .io
-                .observe_current_open_snapshot(token, move |settings| {
-                    let Some(editor) = weak.upgrade() else { return };
-                    if let Some(window) = editor.window.upgrade() {
-                        // Invalidating a test must still allow its terminal
-                        // snapshot to settle all canonical routing controls.
-                        editor.project_routing(&window, &settings);
-                        if editor.accepts_test(token, generation) {
-                            preview(&window, &settings, app.as_deref());
-                        }
-                    }
-                });
-        })
-        .expect("Slint event loop is unavailable for app rule capture");
-    }
-
     fn pattern_is_current(&self, id: &AppBranchId, pattern: &str) -> bool {
         let session = self.io.current_load_token();
         self.patterns.borrow_mut().retain(|_, request| {
@@ -394,8 +258,8 @@ impl Editor {
 }
 
 /// Wire the real global routing controls alongside the rule editor. Their
-/// changes invalidate capture requests, then settle all canonical routing
-/// controls/rows through the same terminal observation as rule mutations.
+/// changes settle all canonical routing controls/rows through the same
+/// terminal observation as rule mutations.
 pub(crate) fn wire_polish_routing_callbacks(window: &MainWindow, editor: Rc<Editor>) {
     let current = editor.clone();
     window.on_settings_dictation_polish_enabled_changed(move |enabled| {
@@ -413,14 +277,142 @@ pub(crate) fn wire_polish_routing_callbacks(window: &MainWindow, editor: Rc<Edit
                 .edit_polish_prompt(active_id, text.to_string());
         }
     });
+    let current = editor.clone();
     window.on_settings_dictation_polish_template_changed(move |template_id| {
         let template_id = template_id.to_string();
-        if !editor.cache.borrow().as_ref().is_some_and(|settings| {
+        if !current.cache.borrow().as_ref().is_some_and(|settings| {
             ia_ui::contains_dictation_polish_id(&settings.dictation_polish_templates, &template_id)
         }) {
             return;
         }
-        editor.save(move |settings| settings.dictation_polish_template_id = template_id);
+        // Picking the default also brings it into the editor, as before
+        // prompts could be edited separately.
+        if let Some(window) = current.window.upgrade() {
+            window.set_settings_dictation_polish_editing_id("".into());
+            window.set_settings_dictation_polish_deleted_linked_apps("".into());
+        }
+        current.save(move |settings| settings.dictation_polish_template_id = template_id);
+    });
+    wire_polish_catalogue_callbacks(window, editor);
+}
+
+impl Editor {
+    /// Re-render the prompt editor from the known snapshot, pending prompt
+    /// drafts included.
+    fn project_polish_editor(&self, window: &MainWindow) {
+        if let Some(settings) = self.cache.borrow().as_ref() {
+            ia_ui::project_dictation_polish_editor(window, settings);
+        }
+        let displayed = window.get_settings_active_dictation_polish_id();
+        self.drafts
+            .reapply_polish_prompt(window, displayed.as_str());
+    }
+}
+
+fn committed(outcome: &souffle_lib::commands::SettingsSaveOutcome) -> bool {
+    use crate::settings_values::{SettingsCommitStatus, save_outcome_commit_status};
+    matches!(
+        save_outcome_commit_status(outcome),
+        SettingsCommitStatus::Committed
+    )
+}
+
+/// Add, rename, pick and delete polish prompts. Linking a prompt to an app
+/// stays in the rule rows, whose pickers list every prompt.
+fn wire_polish_catalogue_callbacks(window: &MainWindow, editor: Rc<Editor>) {
+    let current = editor.clone();
+    window.on_settings_dictation_polish_edit_target_changed(move |id| {
+        let Some(window) = current.window.upgrade() else {
+            return;
+        };
+        if !current.cache.borrow().as_ref().is_some_and(|settings| {
+            ia_ui::contains_dictation_polish_id(&settings.dictation_polish_templates, &id)
+        }) {
+            return;
+        }
+        window.set_settings_dictation_polish_editing_id(id);
+        window.set_settings_dictation_polish_deleted_linked_apps("".into());
+        current.project_polish_editor(&window);
+    });
+
+    let current = editor.clone();
+    window.on_settings_dictation_polish_name_committed(move |name| {
+        let Some(window) = current.window.upgrade() else {
+            return;
+        };
+        let id = window.get_settings_active_dictation_polish_id().to_string();
+        let name = name.trim().to_string();
+        if name.is_empty() || souffle_lib::settings::is_builtin_polish_template(&id) {
+            // Restore the stored name instead of keeping a blank field.
+            current.project_polish_editor(&window);
+            return;
+        }
+        current.save(move |settings| {
+            souffle_lib::settings::rename_polish_template(settings, &id, &name);
+        });
+    });
+
+    let current = editor.clone();
+    window.on_settings_dictation_polish_add_requested(move |name| {
+        let name = name.trim().to_string();
+        let can_add = current
+            .cache
+            .borrow()
+            .as_ref()
+            .is_some_and(souffle_lib::settings::can_add_polish_template);
+        if name.is_empty() || !can_add {
+            return;
+        }
+        let id = souffle_lib::settings::new_polish_template_id();
+        let picked = id.clone();
+        current.save_then(
+            move |settings| {
+                souffle_lib::settings::add_polish_template_with_id(settings, &id, &name);
+            },
+            move |editor, _, outcome| {
+                if !committed(outcome) {
+                    return;
+                }
+                if let Some(window) = editor.window.upgrade() {
+                    window.set_settings_dictation_polish_editing_id(picked.into());
+                    window.set_settings_dictation_polish_deleted_linked_apps("".into());
+                    editor.project_polish_editor(&window);
+                }
+            },
+        );
+    });
+
+    window.on_settings_dictation_polish_delete_requested(move || {
+        let Some(window) = editor.window.upgrade() else {
+            return;
+        };
+        let id = window.get_settings_active_dictation_polish_id().to_string();
+        if id.is_empty() || souffle_lib::settings::is_builtin_polish_template(&id) {
+            return;
+        }
+        let linked = editor
+            .cache
+            .borrow()
+            .as_ref()
+            .map(|settings| souffle_lib::settings::rules_using_polish_template(settings, &id))
+            .unwrap_or_default();
+        editor.save_then(
+            move |settings| {
+                souffle_lib::settings::delete_polish_template(settings, &id);
+            },
+            move |editor, _, outcome| {
+                if !committed(outcome) {
+                    return;
+                }
+                if let Some(window) = editor.window.upgrade() {
+                    window.set_settings_dictation_polish_editing_id("".into());
+                    window.set_settings_dictation_polish_deleted_linked_apps(
+                        linked.join(", ").into(),
+                    );
+                    editor.project_polish_editor(&window);
+                }
+            },
+        );
     });
 }
 
@@ -430,25 +422,6 @@ pub(crate) fn register(
     cache: SettingsCache,
     drafts: Rc<SettingsDraftController>,
 ) -> Rc<Editor> {
-    register_with_capture(
-        window,
-        io,
-        cache,
-        drafts,
-        Arc::new(|| souffle_lib::commands::frontmost_app_name().unwrap_or(None)),
-    )
-}
-
-fn register_with_capture(
-    window: &MainWindow,
-    io: Rc<SettingsIoCoordinator>,
-    cache: SettingsCache,
-    drafts: Rc<SettingsDraftController>,
-    capture_app: CaptureApp,
-) -> Rc<Editor> {
-    window.set_settings_app_branch_test_delay_seconds(
-        i32::try_from(APP_BRANCH_TEST_DELAY.as_secs()).expect("app rule delay must fit Slint int"),
-    );
     let editor = Rc::new(Editor {
         window: window.as_weak(),
         io,
@@ -456,18 +429,16 @@ fn register_with_capture(
         drafts,
         patterns: RefCell::new(HashMap::new()),
         pattern_rollbacks: RefCell::new(HashMap::new()),
-        test_generation: Cell::new(0),
-        test_timer: RefCell::new(None),
-        capture_app,
     });
     let current = editor.clone();
-    window.on_settings_app_branch_added(move |pattern, target_index| {
+    window.on_settings_app_branch_added(move |pattern, target| {
         let pattern = pattern.trim().to_string();
         if pattern.is_empty() {
             return;
         }
+        let target = target.to_string();
         current.save(move |settings| {
-            if let Some(target) = target_at(settings, target_index) {
+            if let Some(target) = target_from_id(settings, &target) {
                 settings
                     .dictation_app_branches
                     .push(AppBranchRule::new(pattern, target));
@@ -565,10 +536,11 @@ fn register_with_capture(
         );
     });
     let current = editor.clone();
-    window.on_settings_app_branch_target_changed(move |id, index| {
+    window.on_settings_app_branch_target_changed(move |id, target| {
         let id = AppBranchId(id.to_string());
+        let target = target.to_string();
         current.save(move |settings| {
-            if let Some(target) = target_at(settings, index)
+            if let Some(target) = target_from_id(settings, &target)
                 && let Some(rule) = settings
                     .dictation_app_branches
                     .iter_mut()
@@ -579,12 +551,26 @@ fn register_with_capture(
         });
     });
     let current = editor.clone();
+    window.on_settings_app_branch_polish_changed(move |id, mode| {
+        let id = AppBranchId(id.to_string());
+        let Some(mode) = AppBranchPolish::from_str_value(mode.as_str()) else {
+            return;
+        };
+        current.save(move |settings| {
+            if let Some(rule) = settings
+                .dictation_app_branches
+                .iter_mut()
+                .find(|rule| rule.id == id)
+            {
+                rule.polish = mode;
+            }
+        });
+    });
+    let current = editor.clone();
     window.on_settings_app_branch_moved(move |id, destination| {
         let id = AppBranchId(id.to_string());
         current.save(move |settings| move_rule(settings, &id, destination));
     });
-    let current = editor.clone();
-    window.on_settings_app_branch_test_requested(move || current.request_test());
     editor
 }
 
@@ -595,12 +581,13 @@ mod tests {
     use slint::platform::{
         EventLoopProxy, Platform, WindowAdapter, software_renderer::MinimalSoftwareWindow,
     };
+    use souffle_lib::summary::{AppBranchFallback, AppBranchResolution, resolve_app_branch};
+    use std::sync::Arc;
     use std::sync::mpsc::{Receiver, Sender};
     use std::time::Duration;
 
     type UiEvent = Box<dyn FnOnce() + Send>;
     thread_local! {
-        static CLOCK: Cell<Duration> = const { Cell::new(Duration::ZERO) };
         static EVENTS: (Sender<UiEvent>, Receiver<UiEvent>) = std::sync::mpsc::channel();
         static SOFTWARE_WINDOW: RefCell<Option<Rc<MinimalSoftwareWindow>>> = const { RefCell::new(None) };
     }
@@ -635,8 +622,9 @@ mod tests {
             }
             Some(Box::new(TestProxy(EVENTS.with(|events| events.0.clone()))))
         }
+        // A frozen clock keeps draft debounce timers pending.
         fn duration_since_start(&self) -> Duration {
-            CLOCK.get()
+            Duration::ZERO
         }
     }
 
@@ -644,7 +632,7 @@ mod tests {
         let _ = slint::platform::set_platform(Box::new(TestPlatform {
             registering: Cell::new(true),
         }));
-        MainWindow::new().unwrap()
+        crate::settings_kit::new_window().unwrap()
     }
 
     fn pump() {
@@ -654,11 +642,6 @@ mod tests {
             let Some(event) = event else { break };
             event();
         }
-    }
-
-    fn advance(duration: Duration) {
-        CLOCK.set(CLOCK.get() + duration);
-        pump();
     }
 
     fn wait_until(mut done: impl FnMut() -> bool) {
@@ -673,10 +656,7 @@ mod tests {
         }
     }
 
-    fn settle(io: &SettingsIoCoordinator, window: &MainWindow) {
-        if window.get_settings_app_branch_test_phase() == AppBranchTestPhase::Waiting {
-            advance(APP_BRANCH_TEST_DELAY);
-        }
+    fn settle(io: &SettingsIoCoordinator) {
         let revision_limit = io.current_revision() + 16;
         wait_until(|| {
             assert!(
@@ -685,7 +665,6 @@ mod tests {
             );
             io.drain_one_for_test();
             io.is_idle_for_test()
-                && window.get_settings_app_branch_test_phase() != AppBranchTestPhase::Resolving
         });
     }
 
@@ -729,12 +708,11 @@ mod tests {
             Rc::new(std::cell::RefCell::new(None)),
         );
         crate::settings_values::wire(&window, values);
-        let editor = register_with_capture(
+        let editor = register(
             &window,
             io.clone(),
             cache,
             SettingsDraftController::new(&window, io.clone()),
-            Arc::new(|| Some("Terminal".into())),
         );
         wire_polish_routing_callbacks(&window, editor.clone());
         populate(&window, &initial);
@@ -748,8 +726,6 @@ mod tests {
         editor: Rc<Editor>,
         _dir: tempfile::TempDir,
         release: Sender<()>,
-        frontmost: Arc<std::sync::Mutex<Option<String>>>,
-        captures: Arc<std::sync::atomic::AtomicUsize>,
     }
 
     impl BlockedEditor {
@@ -795,19 +771,11 @@ mod tests {
                 |_| panic!("app rules must not use the autostart lane"),
             );
             io.begin_open();
-            let frontmost = Arc::new(Mutex::new(Some("Soufflé Nightly".into())));
-            let captures = Arc::new(AtomicUsize::new(0));
-            let app = frontmost.clone();
-            let count = captures.clone();
-            let editor = register_with_capture(
+            let editor = register(
                 &window,
                 io.clone(),
                 cache,
                 SettingsDraftController::new(&window, io.clone()),
-                Arc::new(move || {
-                    count.fetch_add(1, Ordering::SeqCst);
-                    app.lock().unwrap().clone()
-                }),
             );
             wire_polish_routing_callbacks(&window, editor.clone());
             populate(&window, &initial);
@@ -821,22 +789,12 @@ mod tests {
                 editor,
                 _dir: dir,
                 release,
-                frontmost,
-                captures,
             }
-        }
-
-        fn capture_terminal(&self) {
-            *self.frontmost.lock().unwrap() = Some("Terminal".into());
-            let before = self.io.current_open_snapshot_request_for_test();
-            self.window.invoke_settings_app_branch_test_requested();
-            advance(APP_BRANCH_TEST_DELAY);
-            wait_until(|| self.io.current_open_snapshot_request_for_test() > before);
         }
 
         fn finish(&self) {
             self.release.send(()).unwrap();
-            settle(&self.io, &self.window);
+            settle(&self.io);
             assert!(
                 self.window
                     .get_settings_app_branch_rules()
@@ -857,10 +815,6 @@ mod tests {
         assert_eq!(
             window.get_settings_active_dictation_polish_id().as_str(),
             active.id
-        );
-        assert_eq!(
-            window.get_settings_active_dictation_polish_label().as_str(),
-            ia_ui::dictation_polish_label(active)
         );
         assert_eq!(
             window
@@ -890,10 +844,10 @@ mod tests {
     #[test]
     fn global_template_then_rule_publishes_canonical_polish_controls() {
         let test = BlockedEditor::new();
-        ia_ui::populate_dictation_polish(&test.window, &AppSettings::load(&test.db).unwrap(), true);
+        ia_ui::populate_dictation_polish(&test.window, &AppSettings::load(&test.db).unwrap());
         assert_eq!(
-            test.window.get_settings_active_dictation_polish_label(),
-            "__CLEANUP__"
+            test.window.get_settings_active_dictation_polish_id(),
+            "clean"
         );
         test.window
             .invoke_settings_dictation_polish_template_changed(
@@ -915,35 +869,9 @@ mod tests {
     }
 
     #[test]
-    fn global_template_then_tester_publishes_canonical_polish_controls() {
-        let test = BlockedEditor::new();
-        ia_ui::populate_dictation_polish(&test.window, &AppSettings::load(&test.db).unwrap(), true);
-        test.window
-            .invoke_settings_dictation_polish_template_changed(
-                souffle_lib::summary::TEMPLATE_EMAIL.into(),
-            );
-        test.capture_terminal();
-        test.finish();
-        let canonical = AppSettings::load(&test.db).unwrap();
-        assert_eq!(
-            canonical.dictation_polish_template_id,
-            souffle_lib::summary::TEMPLATE_EMAIL
-        );
-        assert_polish_controls_match(&test.window, &canonical);
-        assert_eq!(
-            test.window.get_settings_app_branch_preview_app(),
-            "Terminal"
-        );
-        assert_eq!(
-            test.window.get_settings_app_branch_test_phase(),
-            AppBranchTestPhase::Result
-        );
-    }
-
-    #[test]
     fn polish_enabled_then_rule_publishes_canonical_polish_controls() {
         let test = BlockedEditor::new();
-        ia_ui::populate_dictation_polish(&test.window, &AppSettings::load(&test.db).unwrap(), true);
+        ia_ui::populate_dictation_polish(&test.window, &AppSettings::load(&test.db).unwrap());
         assert!(test.window.get_settings_dictation_polish_enabled());
         test.window
             .invoke_settings_dictation_polish_enabled_changed(false);
@@ -963,17 +891,17 @@ mod tests {
     fn coalesced_routing_preserves_shared_prompt_drafts_and_routes_visible_edits() {
         let (window, io, db, _dir, editor) = isolated_editor();
         let initial = AppSettings::load(&db).unwrap();
-        ia_ui::populate_dictation_polish(&window, &initial, true);
+        ia_ui::populate_dictation_polish(&window, &initial);
         window.invoke_settings_dictation_polish_template_changed(
             souffle_lib::summary::TEMPLATE_EMAIL.into(),
         );
-        settle(&io, &window);
+        settle(&io);
         window.set_settings_active_dictation_polish_prompt("Email draft".into());
         window.invoke_settings_dictation_polish_prompt_changed("Email draft".into());
         window.invoke_settings_dictation_polish_template_changed(
             souffle_lib::summary::TEMPLATE_CLEAN.into(),
         );
-        settle(&io, &window);
+        settle(&io);
         assert_polish_controls_match(&window, &AppSettings::load(&db).unwrap());
 
         // No mock-clock advance: the shared prompt is still a pending draft
@@ -983,10 +911,10 @@ mod tests {
         );
         let row = window.get_settings_app_branch_rules().row_data(0).unwrap();
         window.invoke_settings_app_branch_enabled(row.id.clone(), true);
-        settle(&io, &window);
+        settle(&io);
         assert_eq!(
-            window.get_settings_active_dictation_polish_label(),
-            "__PROFESSIONAL_EMAIL__"
+            window.get_settings_active_dictation_polish_id(),
+            souffle_lib::summary::TEMPLATE_EMAIL
         );
         assert_eq!(
             window.get_settings_active_dictation_polish_prompt(),
@@ -998,9 +926,9 @@ mod tests {
         editor.drafts.flush_explicit(|result| {
             assert_eq!(result, crate::settings_drafts::DraftFlushResult::Committed)
         });
-        settle(&io, &window);
+        settle(&io);
         window.invoke_settings_app_branch_enabled(row.id, false);
-        settle(&io, &window);
+        settle(&io);
         let canonical = AppSettings::load(&db).unwrap();
         let email = canonical
             .dictation_polish_templates
@@ -1076,15 +1004,14 @@ mod tests {
             |_| panic!("unexpected autostart save"),
         );
         io.begin_open();
-        let editor = register_with_capture(
+        let editor = register(
             &window,
             io.clone(),
             cache.clone(),
             SettingsDraftController::new(&window, io.clone()),
-            Arc::new(|| Some("Terminal".into())),
         );
         wire_polish_routing_callbacks(&window, editor.clone());
-        ia_ui::populate_dictation_polish(&window, &initial, true);
+        ia_ui::populate_dictation_polish(&window, &initial);
         window.invoke_settings_dictation_polish_template_changed(
             souffle_lib::summary::TEMPLATE_EMAIL.into(),
         );
@@ -1100,10 +1027,7 @@ mod tests {
             cache.known_snapshot().unwrap().dictation_polish_template_id,
             souffle_lib::summary::TEMPLATE_EMAIL
         );
-        assert_eq!(
-            window.get_settings_active_dictation_polish_label(),
-            "__CLEANUP__"
-        );
+        assert_eq!(window.get_settings_active_dictation_polish_id(), "clean");
         assert_eq!(
             AppSettings::load(&db).unwrap().dictation_polish_template_id,
             souffle_lib::summary::TEMPLATE_EMAIL
@@ -1114,7 +1038,7 @@ mod tests {
             assert_eq!(result, crate::settings_drafts::DraftFlushResult::Committed)
         });
         release_tx.send(()).unwrap();
-        settle(&io, &window);
+        settle(&io);
         let canonical = AppSettings::load(&db).unwrap();
         assert!(canonical.dictation_app_branches[0].enabled);
         assert_eq!(
@@ -1137,177 +1061,6 @@ mod tests {
     }
 
     #[test]
-    fn ordinary_tester_waits_for_focus_switch_and_freezes_captured_app() {
-        use std::sync::atomic::Ordering;
-        let test = BlockedEditor::new();
-        let before = test.io.current_open_snapshot_request_for_test();
-        test.window.invoke_settings_app_branch_test_requested();
-        assert_eq!(
-            test.window.get_settings_app_branch_test_phase(),
-            AppBranchTestPhase::Waiting
-        );
-        assert_eq!(
-            test.window.get_settings_app_branch_test_delay_seconds() as u64,
-            APP_BRANCH_TEST_DELAY.as_secs()
-        );
-        advance(APP_BRANCH_TEST_DELAY - Duration::from_millis(1));
-        assert_eq!(test.captures.load(Ordering::SeqCst), 0);
-        *test.frontmost.lock().unwrap() = Some("Terminal".into());
-        advance(Duration::from_millis(1));
-        wait_until(|| test.io.current_open_snapshot_request_for_test() > before);
-        assert_eq!(test.captures.load(Ordering::SeqCst), 1);
-        assert_eq!(
-            test.window.get_settings_app_branch_test_phase(),
-            AppBranchTestPhase::Resolving
-        );
-        // Frontmost changes while Settings writes still block; this request
-        // must retain Terminal and use the same canonical resolver as dictation.
-        *test.frontmost.lock().unwrap() = Some("Mail".into());
-        test.finish();
-        assert_eq!(
-            test.window.get_settings_app_branch_preview_app(),
-            "Terminal"
-        );
-        let canonical = AppSettings::load(&test.db).unwrap();
-        let resolution = resolve_app_branch(&canonical, Some("Terminal"));
-        assert_eq!(
-            test.window
-                .get_settings_app_branch_preview_template()
-                .as_str(),
-            ia_ui::dictation_polish_label(resolution.template().unwrap())
-        );
-        assert_eq!(
-            test.window.get_settings_app_branch_test_phase(),
-            AppBranchTestPhase::Result
-        );
-    }
-
-    #[test]
-    fn newer_tester_restarts_timer_and_supersedes_captured_request() {
-        use std::sync::atomic::Ordering;
-        let test = BlockedEditor::new();
-        test.window.invoke_settings_app_branch_test_requested();
-        advance(APP_BRANCH_TEST_DELAY / 2);
-        test.window.invoke_settings_app_branch_test_requested();
-        advance(APP_BRANCH_TEST_DELAY / 2);
-        assert_eq!(test.captures.load(Ordering::SeqCst), 0);
-        let before = test.io.current_open_snapshot_request_for_test();
-        *test.frontmost.lock().unwrap() = Some("Terminal".into());
-        advance(APP_BRANCH_TEST_DELAY / 2);
-        wait_until(|| test.io.current_open_snapshot_request_for_test() > before);
-        assert_eq!(test.captures.load(Ordering::SeqCst), 1);
-        *test.frontmost.lock().unwrap() = Some("Mail".into());
-        let before = test.io.current_open_snapshot_request_for_test();
-        test.window.invoke_settings_app_branch_test_requested();
-        advance(APP_BRANCH_TEST_DELAY);
-        wait_until(|| test.io.current_open_snapshot_request_for_test() > before);
-        test.finish();
-        assert_eq!(test.captures.load(Ordering::SeqCst), 2);
-        assert_eq!(test.window.get_settings_app_branch_preview_app(), "Mail");
-    }
-
-    #[test]
-    fn pending_tester_is_cancelled_by_actual_global_template_callback() {
-        let test = BlockedEditor::new();
-        test.capture_terminal();
-        test.window
-            .invoke_settings_dictation_polish_template_changed(
-                souffle_lib::summary::TEMPLATE_EMAIL.into(),
-            );
-        assert_eq!(
-            test.window.get_settings_app_branch_test_phase(),
-            AppBranchTestPhase::Idle
-        );
-        test.finish();
-        assert_eq!(
-            test.window.get_settings_app_branch_test_phase(),
-            AppBranchTestPhase::Idle
-        );
-        assert_eq!(
-            AppSettings::load(&test.db)
-                .unwrap()
-                .dictation_polish_template_id,
-            souffle_lib::summary::TEMPLATE_EMAIL
-        );
-        assert_eq!(
-            test.window.get_settings_active_dictation_polish_label(),
-            "__PROFESSIONAL_EMAIL__"
-        );
-    }
-
-    #[test]
-    fn pending_tester_is_cancelled_by_actual_polish_enabled_callback() {
-        let test = BlockedEditor::new();
-        test.capture_terminal();
-        test.window
-            .invoke_settings_dictation_polish_enabled_changed(false);
-        assert_eq!(
-            test.window.get_settings_app_branch_test_phase(),
-            AppBranchTestPhase::Idle
-        );
-        test.finish();
-        assert_eq!(
-            test.window.get_settings_app_branch_test_phase(),
-            AppBranchTestPhase::Idle
-        );
-        assert!(
-            !AppSettings::load(&test.db)
-                .unwrap()
-                .dictation_polish_enabled
-        );
-        assert!(!test.window.get_settings_dictation_polish_enabled());
-    }
-
-    #[test]
-    fn routing_callbacks_cancel_waiting_timer_without_capturing() {
-        use std::sync::atomic::Ordering;
-        let test = BlockedEditor::new();
-        test.window.invoke_settings_app_branch_test_requested();
-        test.window
-            .invoke_settings_dictation_polish_template_changed(
-                souffle_lib::summary::TEMPLATE_EMAIL.into(),
-            );
-        advance(APP_BRANCH_TEST_DELAY);
-        assert_eq!(test.captures.load(Ordering::SeqCst), 0);
-        test.window.invoke_settings_app_branch_test_requested();
-        test.window
-            .invoke_settings_dictation_polish_enabled_changed(false);
-        advance(APP_BRANCH_TEST_DELAY);
-        assert_eq!(test.captures.load(Ordering::SeqCst), 0);
-        test.finish();
-        assert_eq!(
-            test.window.get_settings_app_branch_test_phase(),
-            AppBranchTestPhase::Idle
-        );
-    }
-
-    #[test]
-    fn pending_tester_is_cancelled_by_rule_mutation_with_canonical_rows() {
-        let test = BlockedEditor::new();
-        test.capture_terminal();
-        let original = test
-            .window
-            .get_settings_app_branch_rules()
-            .row_data(0)
-            .unwrap();
-        test.window
-            .invoke_settings_app_branch_pattern_changed(original.id, "Messages".into());
-        test.finish();
-        assert_eq!(
-            test.window.get_settings_app_branch_test_phase(),
-            AppBranchTestPhase::Idle
-        );
-        assert_eq!(
-            test.window
-                .get_settings_app_branch_rules()
-                .row_data(0)
-                .unwrap()
-                .app_pattern,
-            "Messages"
-        );
-    }
-
-    #[test]
     fn reopened_pattern_editor_cannot_deduplicate_against_unsettled_old_session() {
         let test = BlockedEditor::new();
         let original = test
@@ -1317,10 +1070,8 @@ mod tests {
             .unwrap();
         test.window
             .invoke_settings_app_branch_pattern_changed(original.id.clone(), "Messages".into());
-        test.editor.cancel_test();
         test.io.close();
         test.io.begin_open();
-        test.editor.cancel_test();
         test.window
             .invoke_settings_app_branch_pattern_changed(original.id, original.app_pattern.clone());
         test.finish();
@@ -1336,95 +1087,6 @@ mod tests {
                 .app_pattern,
             original.app_pattern
         );
-    }
-
-    #[test]
-    fn closed_or_reopened_session_rejects_waiting_and_captured_tester() {
-        use std::sync::atomic::Ordering;
-        for captured in [false, true] {
-            let test = BlockedEditor::new();
-            if captured {
-                test.capture_terminal();
-            } else {
-                test.window.invoke_settings_app_branch_test_requested();
-            }
-            // Same explicit invalidation as the real main.rs open/close hooks.
-            test.editor.cancel_test();
-            test.io.close();
-            test.io.begin_open();
-            test.editor.cancel_test();
-            advance(APP_BRANCH_TEST_DELAY);
-            assert_eq!(test.captures.load(Ordering::SeqCst), usize::from(captured));
-            test.release.send(()).unwrap();
-            settle(&test.io, &test.window);
-            assert_eq!(
-                test.window.get_settings_app_branch_test_phase(),
-                AppBranchTestPhase::Idle
-            );
-            assert!(
-                !test
-                    .window
-                    .get_settings_app_branch_rules()
-                    .row_data(0)
-                    .unwrap()
-                    .enabled
-            );
-            assert!(AppSettings::load(&test.db).unwrap().dictation_app_branches[0].enabled);
-            // A request in the new session remains usable after rejection.
-            *test.frontmost.lock().unwrap() = Some("Mail".into());
-            test.window.invoke_settings_app_branch_test_requested();
-            settle(&test.io, &test.window);
-            assert_eq!(test.window.get_settings_app_branch_preview_app(), "Mail");
-            assert!(
-                test.window
-                    .get_settings_app_branch_rules()
-                    .row_data(0)
-                    .unwrap()
-                    .enabled
-            );
-        }
-    }
-
-    #[test]
-    fn capturing_worker_does_not_retain_window_and_late_completion_is_cancelled() {
-        use std::sync::Mutex;
-        let (window, io, _db, _dir, original_editor) = isolated_editor();
-        let (started_tx, started_rx) = std::sync::mpsc::channel();
-        let (release_tx, release_rx) = std::sync::mpsc::channel();
-        let release_rx = Mutex::new(release_rx);
-        let editor = register_with_capture(
-            &window,
-            io.clone(),
-            original_editor.cache.clone(),
-            original_editor.drafts.clone(),
-            Arc::new(move || {
-                started_tx.send(()).unwrap();
-                release_rx
-                    .lock()
-                    .unwrap()
-                    .recv_timeout(Duration::from_secs(2))
-                    .unwrap();
-                Some("Terminal".into())
-            }),
-        );
-        window.invoke_settings_app_branch_test_requested();
-        advance(APP_BRANCH_TEST_DELAY);
-        started_rx.recv_timeout(Duration::from_secs(2)).unwrap();
-        let before = io.current_open_snapshot_request_for_test();
-        let weak = window.as_weak();
-        drop(window);
-        assert!(
-            weak.upgrade().is_none(),
-            "an awaited capture must hold only a weak Window"
-        );
-        editor.cancel_test();
-        release_tx.send(()).unwrap();
-        // The worker wakes exactly this context's future. Drive that event,
-        // proving its late completion does not enqueue an observation.
-        let event = EVENTS.with(|events| events.1.recv_timeout(Duration::from_secs(2)).unwrap());
-        event();
-        pump();
-        assert_eq!(io.current_open_snapshot_request_for_test(), before);
     }
 
     #[test]
@@ -1507,7 +1169,7 @@ mod tests {
     }
 
     #[test]
-    fn delayed_open_and_immediate_rule_test_publish_one_terminal_snapshot() {
+    fn delayed_open_and_immediate_rule_edit_publish_one_terminal_snapshot() {
         use souffle_lib::commands::SettingsSaveOutcome;
         use std::cell::Cell;
         use std::sync::{Arc, Mutex};
@@ -1547,12 +1209,11 @@ mod tests {
             |_| panic!("app branches must not use the autostart lane"),
         );
         let token = io.begin_open();
-        register_with_capture(
+        register(
             &window,
             io.clone(),
             cache,
             SettingsDraftController::new(&window, io.clone()),
-            Arc::new(|| Some("Terminal".into())),
         );
         populate(&window, &initial);
         let opened = Rc::new(Cell::new(0));
@@ -1566,22 +1227,17 @@ mod tests {
         });
         started_rx.recv_timeout(Duration::from_secs(2)).unwrap();
 
-        // Invoke the actual editor callbacks without draining the worker.
+        // Invoke the actual editor callback while Open remains blocked;
+        // neither audience may restart the other.
         let original = window.get_settings_app_branch_rules().row_data(0).unwrap();
         window.invoke_settings_app_branch_enabled(original.id, true);
-        let before_test = io.current_open_snapshot_request_for_test();
-        window.invoke_settings_app_branch_test_requested();
-        advance(APP_BRANCH_TEST_DELAY);
-        // Allow the capture future to queue its terminal observation while
-        // Open remains blocked; neither audience may restart the other.
-        wait_until(|| io.current_open_snapshot_request_for_test() > before_test);
         release_tx.send(()).unwrap();
 
         let deadline = Instant::now() + Duration::from_secs(2);
         while !io.is_idle_for_test() {
             assert!(
                 io.current_revision() <= 32 && Instant::now() < deadline,
-                "Open and rule/Tester observations must settle: revision={}, open publications={}",
+                "Open and rule observations must settle: revision={}, open publications={}",
                 io.current_revision(),
                 opened.get(),
             );
@@ -1598,7 +1254,6 @@ mod tests {
                 .unwrap()
                 .enabled
         );
-        assert!(result_visible(&window));
         // Holding the coordinator must not hold a strong Window handle.
         let weak = window.as_weak();
         drop(window);
@@ -1606,52 +1261,11 @@ mod tests {
     }
 
     #[test]
-    fn provider_refresh_after_tester_preserves_result_until_rule_mutation() {
-        let (window, io, db, _dir, _editor) = isolated_editor();
-        window.invoke_settings_app_branch_test_requested();
-        settle(&io, &window);
-        let tested_app = window.get_settings_app_branch_preview_app();
-        let tested_template = window.get_settings_app_branch_preview_template();
-        let mut settings = AppSettings::load(&db).unwrap();
-        ia_ui::populate_dictation_polish(&window, &settings, true);
-        ia_ui::populate_dictation_polish(&window, &settings, false);
-        assert!(result_visible(&window));
-        assert_eq!(window.get_settings_app_branch_preview_app(), tested_app);
-        assert_eq!(
-            window.get_settings_app_branch_preview_template(),
-            tested_template
-        );
-
-        // If canonical routing itself changes, a late provider publication
-        // must re-resolve the captured app instead of retaining stale output.
-        settings.dictation_polish_template_id = souffle_lib::summary::TEMPLATE_EMAIL.into();
-        ia_ui::populate_dictation_polish(&window, &settings, true);
-        assert_eq!(
-            window.get_settings_app_branch_preview_template(),
-            "__PROFESSIONAL_EMAIL__"
-        );
-        settings.dictation_polish_enabled = false;
-        ia_ui::populate_dictation_polish(&window, &settings, true);
-        assert!(!window.get_settings_app_branch_preview_matched());
-        assert_eq!(
-            window.get_settings_app_branch_preview_fallback(),
-            AppBranchFallback::PolishDisabled
-        );
-
-        let original = window.get_settings_app_branch_rules().row_data(0).unwrap();
-        window.invoke_settings_app_branch_enabled(original.id, true);
-        assert!(!result_visible(&window));
-        settle(&io, &window);
-        assert!(!result_visible(&window));
-    }
-
-    #[test]
-    fn immediate_test_after_mutation_publishes_terminal_rule_rows() {
+    fn rule_mutations_publish_terminal_rule_rows() {
         let (window, io, db, _dir, _editor) = isolated_editor();
         let original = window.get_settings_app_branch_rules().row_data(0).unwrap();
         window.invoke_settings_app_branch_enabled(original.id.clone(), true);
-        window.invoke_settings_app_branch_test_requested();
-        settle(&io, &window);
+        settle(&io);
         assert!(AppSettings::load(&db).unwrap().dictation_app_branches[0].enabled);
         assert!(
             window
@@ -1659,12 +1273,11 @@ mod tests {
                 .row_data(0)
                 .unwrap()
                 .enabled,
-            "terminal test snapshot must refresh the rule switch"
+            "terminal snapshot must refresh the rule switch"
         );
 
         window.invoke_settings_app_branch_enabled(original.id.clone(), false);
-        window.invoke_settings_app_branch_test_requested();
-        settle(&io, &window);
+        settle(&io);
         assert!(
             !window
                 .get_settings_app_branch_rules()
@@ -1672,9 +1285,11 @@ mod tests {
                 .unwrap()
                 .enabled
         );
-        window.invoke_settings_app_branch_target_changed(original.id.clone(), 2);
-        window.invoke_settings_app_branch_test_requested();
-        settle(&io, &window);
+        window.invoke_settings_app_branch_target_changed(
+            original.id.clone(),
+            souffle_lib::summary::TEMPLATE_EMAIL.into(),
+        );
+        settle(&io);
         assert_eq!(
             window
                 .get_settings_app_branch_rules()
@@ -1684,14 +1299,13 @@ mod tests {
             "__PROFESSIONAL_EMAIL__"
         );
         let old_count = window.get_settings_app_branch_rules().row_count();
-        window.invoke_settings_app_branch_added("Immediate addition".into(), 0);
-        window.invoke_settings_app_branch_test_requested();
-        settle(&io, &window);
+        window
+            .invoke_settings_app_branch_added("Immediate addition".into(), GLOBAL_TARGET_ID.into());
+        settle(&io);
         assert_eq!(
             window.get_settings_app_branch_rules().row_count(),
             old_count + 1
         );
-        assert!(result_visible(&window));
     }
 
     #[test]
@@ -1701,7 +1315,7 @@ mod tests {
         let paste_delay = AppSettings::load(&db).unwrap().paste_delay_ms as i32;
         window.invoke_settings_app_branch_enabled(original.id.clone(), true);
         window.invoke_settings_paste_delay_changed(600);
-        settle(&io, &window);
+        settle(&io);
         let durable = AppSettings::load(&db).unwrap();
         assert!(durable.dictation_app_branches[0].enabled);
         assert_eq!(durable.paste_delay_ms, 600);
@@ -1713,14 +1327,12 @@ mod tests {
                 .enabled
         );
         assert_eq!(window.get_settings_paste_delay_ms(), 600);
-        window.invoke_settings_app_branch_test_requested();
-        window.invoke_settings_app_branch_target_changed(original.id.clone(), 2);
-        window.invoke_settings_paste_delay_changed(paste_delay);
-        settle(&io, &window);
-        assert!(
-            !result_visible(&window),
-            "superseded preview must not publish"
+        window.invoke_settings_app_branch_target_changed(
+            original.id.clone(),
+            souffle_lib::summary::TEMPLATE_EMAIL.into(),
         );
+        window.invoke_settings_paste_delay_changed(paste_delay);
+        settle(&io);
         assert_eq!(
             window
                 .get_settings_app_branch_rules()
@@ -1729,26 +1341,25 @@ mod tests {
                 .target_label,
             "__PROFESSIONAL_EMAIL__"
         );
-        window.invoke_settings_app_branch_test_requested();
-        settle(&io, &window);
-        assert!(result_visible(&window));
+        assert_eq!(
+            AppSettings::load(&db).unwrap().paste_delay_ms as i32,
+            paste_delay
+        );
     }
 
     #[test]
     fn rule_snapshots_do_not_publish_after_close_or_into_reopened_session() {
         for reopen in [false, true] {
-            let (window, io, db, _dir, editor) = isolated_editor();
+            let (window, io, db, _dir, _editor) = isolated_editor();
             let initial = AppSettings::load(&db).unwrap();
             let original = window.get_settings_app_branch_rules().row_data(0).unwrap();
             window.invoke_settings_app_branch_enabled(original.id.clone(), true);
-            window.invoke_settings_app_branch_test_requested();
-            editor.cancel_test();
             io.close();
             if reopen {
                 io.begin_open();
             }
             populate(&window, &initial);
-            settle(&io, &window);
+            settle(&io);
             assert!(AppSettings::load(&db).unwrap().dictation_app_branches[0].enabled);
             assert!(
                 !window
@@ -1757,12 +1368,11 @@ mod tests {
                     .unwrap()
                     .enabled
             );
-            assert!(!result_visible(&window));
         }
     }
 
     #[test]
-    fn rule_controls_persist_to_isolated_database_and_preview_matches_pipeline() {
+    fn rule_controls_persist_to_isolated_database_and_drive_the_pipeline_resolver() {
         use souffle_lib::commands::SettingsSaveOutcome;
         use std::sync::Arc;
         let dir = tempfile::tempdir().unwrap();
@@ -1797,9 +1407,12 @@ mod tests {
             SettingsDraftController::new(&window, io.clone()),
         );
         populate(&window, &initial);
-        window.invoke_settings_app_branch_added("Mail".into(), 0);
-        window.invoke_settings_app_branch_added("mail".into(), 2);
-        settle(&io, &window);
+        window.invoke_settings_app_branch_added("Mail".into(), GLOBAL_TARGET_ID.into());
+        window.invoke_settings_app_branch_added(
+            "mail".into(),
+            souffle_lib::summary::TEMPLATE_EMAIL.into(),
+        );
+        settle(&io);
         let first = window.get_settings_app_branch_rules().row_data(0).unwrap();
         let second = window.get_settings_app_branch_rules().row_data(1).unwrap();
         assert!(!first.enabled && !second.enabled);
@@ -1807,37 +1420,32 @@ mod tests {
         window.invoke_settings_app_branch_enabled(second.id.clone(), true);
         window.invoke_settings_app_branch_pattern_changed(second.id.clone(), "Apple Mail".into());
         window.invoke_settings_app_branch_moved(second.id.clone(), 0);
-        settle(&io, &window);
+        settle(&io);
         let durable = AppSettings::load(&db).unwrap();
-        preview(&window, &durable, Some("Apple Mail"));
-        assert!(window.get_settings_app_branch_preview_matched());
-        assert_eq!(
-            window.get_settings_app_branch_preview_pattern(),
-            "Apple Mail"
-        );
-        assert_eq!(
-            window.get_settings_app_branch_preview_template(),
-            "__PROFESSIONAL_EMAIL__"
-        );
+        match resolve_app_branch(&durable, Some("Apple Mail")) {
+            AppBranchResolution::Rule { rule, template } => {
+                assert_eq!(rule.app_pattern, "Apple Mail");
+                assert_eq!(template.id, "email");
+            }
+            other @ (AppBranchResolution::Raw { .. } | AppBranchResolution::Global { .. }) => {
+                panic!("the moved rule must win, got {other:?}")
+            }
+        }
+        window
+            .invoke_settings_app_branch_target_changed(second.id.clone(), GLOBAL_TARGET_ID.into());
+        settle(&io);
+        let durable = AppSettings::load(&db).unwrap();
         assert_eq!(
             resolve_app_branch(&durable, Some("Apple Mail"))
                 .template()
                 .unwrap()
                 .id,
-            "email"
-        );
-        window.invoke_settings_app_branch_target_changed(second.id.clone(), 0);
-        settle(&io, &window);
-        let durable = AppSettings::load(&db).unwrap();
-        preview(&window, &durable, Some("Apple Mail"));
-        assert_eq!(
-            window.get_settings_app_branch_preview_template(),
-            "__CLEANUP__"
+            "clean"
         );
         window.invoke_settings_app_branch_pattern_changed(first.id.clone(), "   ".into());
-        window.invoke_settings_app_branch_added("   ".into(), 0);
+        window.invoke_settings_app_branch_added("   ".into(), GLOBAL_TARGET_ID.into());
         window.invoke_settings_app_branch_deleted(first.id.clone());
-        settle(&io, &window);
+        settle(&io);
         assert_eq!(
             AppSettings::load(&db).unwrap().dictation_app_branches.len(),
             1
@@ -1852,37 +1460,13 @@ mod tests {
             restored.dictation_app_branches[0].target,
             AppBranchTarget::Global
         );
-        preview(&window, &restored, None);
-        assert_eq!(
-            window.get_settings_app_branch_preview_fallback(),
-            AppBranchFallback::AppUnavailable
-        );
-        assert!(!window.get_settings_app_branch_preview_matched());
-    }
-
-    #[test]
-    fn fallback_contract_round_trips_exhaustively() {
-        for reason in [
-            DomainFallback::PolishDisabled,
-            DomainFallback::AppUnavailable,
-            DomainFallback::NoMatch,
-            DomainFallback::InvalidPattern,
-            DomainFallback::MissingTemplate,
-        ] {
-            assert_eq!(fallback_from_slint(fallback_to_slint(reason)), reason);
-        }
-    }
-
-    #[test]
-    fn test_phase_contract_round_trips_exhaustively() {
-        for phase in [
-            DomainTestPhase::Idle,
-            DomainTestPhase::Waiting,
-            DomainTestPhase::Resolving,
-            DomainTestPhase::Result,
-        ] {
-            assert_eq!(phase_from_slint(phase_to_slint(phase)), phase);
-        }
+        assert!(matches!(
+            resolve_app_branch(&restored, None),
+            AppBranchResolution::Global {
+                reason: AppBranchFallback::AppUnavailable,
+                ..
+            }
+        ));
     }
 
     #[test]
@@ -1922,6 +1506,8 @@ mod tests {
 
     fn render_rules(window: &MainWindow) {
         crate::typography::initialize(window).unwrap();
+        // The rules section is mounted only while polish is on.
+        window.set_settings_dictation_polish_enabled(true);
         window
             .window()
             .set_size(slint::PhysicalSize::new(1280, 1400));
@@ -2014,7 +1600,7 @@ mod tests {
         clear_pattern_input(&test.window);
         pattern_key(&test.window, "Updated Mail".into());
         pattern_key(&test.window, slint::platform::Key::Return.into());
-        settle(&test.io, &test.window);
+        settle(&test.io);
         pump();
         assert_eq!(inputs[0].accessible_value().unwrap(), "Messages");
         assert_eq!(inputs[1].accessible_value().unwrap(), "Updated Mail");
@@ -2040,13 +1626,13 @@ mod tests {
         clear_pattern_input(&window);
         pattern_key(&window, "Messages".into());
         pattern_key(&window, slint::platform::Key::Return.into());
-        settle(&io, &window);
+        settle(&io);
         pump();
         if inputs.len() >= 3 {
             inputs[2].set_accessible_value("Unmoved unsaved draft");
         }
         window.invoke_settings_app_branch_moved(original.id.clone(), 1);
-        settle(&io, &window);
+        settle(&io);
         render_rules(&window);
         let moved_inputs = pattern_inputs(&window);
         assert_eq!(
@@ -2076,20 +1662,21 @@ mod tests {
                 "Unmoved unsaved draft"
             );
         }
-        let revision = io.current_revision();
         click_pattern_input(&window, &moved_inputs[1]);
+        settle(&io);
         pump();
-        assert_eq!(
-            io.current_revision(),
-            revision,
-            "blur must not save another rule's text"
-        );
         let canonical = AppSettings::load(&db).unwrap();
         assert_eq!(
             canonical.dictation_app_branches[0].app_pattern,
             next.app_pattern.as_str()
         );
         assert_eq!(canonical.dictation_app_branches[1].app_pattern, "Messages");
+        if inputs.len() >= 3 {
+            assert_eq!(
+                canonical.dictation_app_branches[2].app_pattern, "Unmoved unsaved draft",
+                "blur saves the draft to the rule that owns the field"
+            );
+        }
     }
 
     #[test]
@@ -2106,9 +1693,9 @@ mod tests {
         clear_pattern_input(&window);
         pattern_key(&window, "Messages".into());
         pattern_key(&window, slint::platform::Key::Return.into());
-        settle(&io, &window);
+        settle(&io);
         window.invoke_settings_app_branch_deleted(original.id);
-        settle(&io, &window);
+        settle(&io);
         render_rules(&window);
         let remaining_inputs = pattern_inputs(&window);
         assert_eq!(
@@ -2198,12 +1785,12 @@ mod tests {
         render_rules(&window);
         let inputs = pattern_inputs(&window);
         assert!(inputs.len() >= 2);
-        inputs[1].set_accessible_value("Another unsaved draft");
         click_pattern_input(&window, &inputs[0]);
         clear_pattern_input(&window);
         pattern_key(&window, "Messages".into());
         pattern_key(&window, slint::platform::Key::Return.into());
-        settle(&io, &window);
+        inputs[1].set_accessible_value("Another unsaved draft");
+        settle(&io);
         pump();
         assert!(cache.known_snapshot().is_none());
         assert!(window.get_settings_save_error_unavailable());
@@ -2221,17 +1808,25 @@ mod tests {
             initial.dictation_app_branches[0].app_pattern
         );
         read_failed.store(false, Ordering::SeqCst);
+        click_pattern_input(&window, &inputs[0]);
+        settle(&io);
+        render_rules(&window);
+        click_pattern_input(&window, &inputs[0]);
         clear_pattern_input(&window);
         pattern_key(&window, "Messages".into());
         pattern_key(&window, slint::platform::Key::Return.into());
-        settle(&io, &window);
+        settle(&io);
         pump();
         assert_eq!(inputs[0].accessible_value().unwrap(), "Messages");
         assert_eq!(
             inputs[1].accessible_value().unwrap(),
             "Another unsaved draft"
         );
-        assert_eq!(writes.load(Ordering::SeqCst), 2);
+        assert_eq!(
+            writes.load(Ordering::SeqCst),
+            3,
+            "leaving the draft field saves it once, then the retry saves the edit"
+        );
         assert!(!window.get_settings_save_error_unavailable());
         assert_eq!(
             AppSettings::load(&db).unwrap().dictation_app_branches[0].app_pattern,
@@ -2278,10 +1873,10 @@ mod tests {
         let revision = io.current_revision();
         let rules = window.get_settings_app_branch_rules();
         let labels = window.get_settings_app_branch_target_labels();
-        inputs[1].set_accessible_value("Other uncommitted draft");
-        click_pattern_input(&window, &inputs[1]);
         inputs[0].set_accessible_value("");
         assert_eq!(inputs[0].accessible_value().unwrap(), "");
+        inputs[1].set_accessible_value("Other uncommitted draft");
+        pump();
         window.invoke_settings_app_branch_pattern_changed(original.id.clone(), "".into());
         pump();
         assert_eq!(inputs[0].accessible_value().unwrap(), original.app_pattern);
@@ -2307,7 +1902,7 @@ mod tests {
             window.get_settings_app_branch_target_labels().as_any()
         ));
         assert_eq!(rules.row_data(1).unwrap().pattern_rollback_revision, 0);
-        ia_ui::populate_dictation_polish(&window, &AppSettings::load(&db).unwrap(), true);
+        ia_ui::populate_dictation_polish(&window, &AppSettings::load(&db).unwrap());
         pump();
         assert_eq!(
             inputs[1].accessible_value().unwrap(),
@@ -2412,11 +2007,10 @@ mod tests {
         render_rules(&window);
         let inputs = pattern_inputs(&window);
         assert!(inputs.len() >= 2);
-        inputs[1].set_accessible_value("Another unsaved draft");
         let original = window.get_settings_app_branch_rules().row_data(0).unwrap();
         inputs[0].set_accessible_value("Messages");
-        window.invoke_settings_app_branch_pattern_changed(original.id.clone(), "Messages".into());
-        settle(&io, &window);
+        inputs[1].set_accessible_value("Another unsaved draft");
+        settle(&io);
         pump();
         assert_eq!(inputs[0].accessible_value().unwrap(), original.app_pattern);
         assert_eq!(
@@ -2439,7 +2033,7 @@ mod tests {
         assert_eq!(io.current_revision(), revision);
         inputs[0].set_accessible_value("Messages");
         window.invoke_settings_app_branch_pattern_changed(original.id, "Messages".into());
-        settle(&io, &window);
+        settle(&io);
         pump();
         assert_eq!(inputs[0].accessible_value().unwrap(), "Messages");
         assert_eq!(
@@ -2470,20 +2064,20 @@ mod tests {
                 label: "My shared template".into(),
                 prompt: "Custom instruction".into(),
             });
-        assert_eq!(target_at(&settings, 0), Some(AppBranchTarget::Global));
+        assert_eq!(
+            target_from_id(&settings, GLOBAL_TARGET_ID),
+            Some(AppBranchTarget::Global)
+        );
         assert_eq!(
             targets(&settings).len(),
             settings.dictation_polish_templates.len() + 1
         );
-        assert_eq!(target_at(&settings, -1), None);
-        assert_eq!(target_at(&settings, 100), None);
-        for (index, template) in settings.dictation_polish_templates.iter().enumerate() {
-            assert_eq!(
-                target_at(&settings, (index + 1) as i32),
-                Some(AppBranchTarget::Template(PolishTemplateId(
-                    template.id.clone()
-                )))
-            );
+        assert_eq!(target_from_id(&settings, ""), None);
+        assert_eq!(target_from_id(&settings, "deleted"), None);
+        for template in &settings.dictation_polish_templates {
+            let target = AppBranchTarget::Template(PolishTemplateId(template.id.clone()));
+            assert_eq!(target_id(&target), template.id);
+            assert_eq!(target_from_id(&settings, &template.id), Some(target));
         }
         assert_eq!(
             target_label(
@@ -2504,5 +2098,173 @@ mod tests {
         move_rule(&mut settings, &first.id, -1);
         move_rule(&mut settings, &AppBranchId("missing".into()), 0);
         assert_eq!(settings.dictation_app_branches, before);
+    }
+
+    #[test]
+    fn rule_polish_mode_persists_and_forces_raw_paste_for_its_app() {
+        let (window, io, db, _dir, _editor) = isolated_editor();
+        window.invoke_settings_app_branch_added("Terminal".into(), "code".into());
+        settle(&io);
+        let rows = window.get_settings_app_branch_rules();
+        let terminal = rows.row_data(rows.row_count() - 1).unwrap();
+        assert_eq!(terminal.polish, "inherit");
+        assert_eq!(terminal.target_id, "code");
+        window.invoke_settings_app_branch_enabled(terminal.id.clone(), true);
+        window.invoke_settings_app_branch_polish_changed(terminal.id.clone(), "never".into());
+        window.invoke_settings_app_branch_polish_changed(terminal.id.clone(), "bogus".into());
+        settle(&io);
+        let durable = AppSettings::load(&db).unwrap();
+        let rule = durable.dictation_app_branches.last().unwrap();
+        assert_eq!(rule.polish, AppBranchPolish::Never);
+        assert!(matches!(
+            resolve_app_branch(&durable, Some("Terminal")),
+            AppBranchResolution::Raw { .. }
+        ));
+        let rows = window.get_settings_app_branch_rules();
+        assert_eq!(rows.row_data(rows.row_count() - 1).unwrap().polish, "never");
+
+        window.invoke_settings_dictation_polish_enabled_changed(false);
+        assert!(!window.get_settings_dictation_polish_forced_by_app());
+        window.invoke_settings_app_branch_polish_changed(terminal.id.clone(), "always".into());
+        settle(&io);
+        assert!(window.get_settings_dictation_polish_forced_by_app());
+        let durable = AppSettings::load(&db).unwrap();
+        assert!(souffle_lib::summary::dictation_polish_applies(
+            &durable,
+            Some("Terminal")
+        ));
+        assert!(!souffle_lib::summary::dictation_polish_applies(
+            &durable,
+            Some("Notes")
+        ));
+        window.invoke_settings_app_branch_enabled(terminal.id, false);
+        settle(&io);
+        assert!(!window.get_settings_dictation_polish_forced_by_app());
+    }
+
+    #[test]
+    fn added_prompt_is_edited_linked_renamed_then_deleted_back_to_default() {
+        let (window, io, db, _dir, editor) = isolated_editor();
+        let builtins = AppSettings::load(&db)
+            .unwrap()
+            .dictation_polish_templates
+            .len();
+        window.invoke_settings_dictation_polish_add_requested("  ".into());
+        window.invoke_settings_dictation_polish_add_requested("Terminal".into());
+        settle(&io);
+        let durable = AppSettings::load(&db).unwrap();
+        assert_eq!(durable.dictation_polish_templates.len(), builtins + 1);
+        let added = durable.dictation_polish_templates.last().unwrap().clone();
+        assert_eq!(added.label, "Terminal");
+        // The new prompt opens in the editor; the global default stays.
+        assert_eq!(durable.dictation_polish_template_id, "clean");
+        assert_eq!(window.get_settings_dictation_polish_default_id(), "clean");
+        assert_eq!(
+            window.get_settings_active_dictation_polish_id().as_str(),
+            added.id
+        );
+        assert!(!window.get_settings_active_dictation_polish_is_builtin());
+        assert_eq!(
+            window.get_settings_active_dictation_polish_name(),
+            "Terminal"
+        );
+        assert!(
+            window
+                .get_settings_app_branch_target_ids()
+                .iter()
+                .any(|id| id.as_str() == added.id)
+        );
+
+        window.set_settings_active_dictation_polish_prompt("Keep shell commands".into());
+        window.invoke_settings_dictation_polish_prompt_changed("Keep shell commands".into());
+        editor.drafts.flush_explicit(|result| {
+            assert_eq!(result, crate::settings_drafts::DraftFlushResult::Committed)
+        });
+        window.invoke_settings_app_branch_added("iTerm".into(), added.id.as_str().into());
+        window.invoke_settings_dictation_polish_name_committed(" Shell ".into());
+        settle(&io);
+        let durable = AppSettings::load(&db).unwrap();
+        let stored = durable
+            .dictation_polish_templates
+            .iter()
+            .find(|template| template.id == added.id)
+            .unwrap();
+        assert_eq!(stored.prompt, "Keep shell commands");
+        assert_eq!(stored.label, "Shell");
+        let clean = durable
+            .dictation_polish_templates
+            .iter()
+            .find(|template| template.id == "clean")
+            .unwrap();
+        assert_ne!(clean.prompt, "Keep shell commands");
+        assert_eq!(
+            window.get_settings_active_dictation_polish_linked_apps(),
+            "iTerm"
+        );
+        let rows = window.get_settings_app_branch_rules();
+        let linked = rows.row_data(rows.row_count() - 1).unwrap();
+        assert_eq!(linked.target_id.as_str(), added.id);
+        assert_eq!(linked.target_label, "Shell");
+
+        window.invoke_settings_dictation_polish_delete_requested();
+        settle(&io);
+        let durable = AppSettings::load(&db).unwrap();
+        assert_eq!(durable.dictation_polish_templates.len(), builtins);
+        assert_eq!(
+            durable.dictation_app_branches.last().unwrap().target,
+            AppBranchTarget::Global
+        );
+        assert_eq!(
+            window.get_settings_dictation_polish_deleted_linked_apps(),
+            "iTerm"
+        );
+        assert_eq!(window.get_settings_active_dictation_polish_id(), "clean");
+        assert!(window.get_settings_active_dictation_polish_is_builtin());
+        let rows = window.get_settings_app_branch_rules();
+        assert_eq!(
+            rows.row_data(rows.row_count() - 1).unwrap().target_id,
+            GLOBAL_TARGET_ID
+        );
+    }
+
+    #[test]
+    fn built_in_prompts_can_be_edited_without_becoming_default_but_not_deleted() {
+        let (window, io, db, _dir, editor) = isolated_editor();
+        ia_ui::populate_dictation_polish(&window, &AppSettings::load(&db).unwrap());
+        window.invoke_settings_dictation_polish_edit_target_changed("missing".into());
+        assert_eq!(window.get_settings_active_dictation_polish_id(), "clean");
+        window.invoke_settings_dictation_polish_edit_target_changed(
+            souffle_lib::summary::TEMPLATE_CODE.into(),
+        );
+        assert_eq!(
+            window.get_settings_active_dictation_polish_id(),
+            souffle_lib::summary::TEMPLATE_CODE
+        );
+        window.set_settings_active_dictation_polish_prompt("Edited code prompt".into());
+        window.invoke_settings_dictation_polish_prompt_changed("Edited code prompt".into());
+        editor.drafts.flush_explicit(|_| {});
+        window.invoke_settings_dictation_polish_delete_requested();
+        settle(&io);
+        let durable = AppSettings::load(&db).unwrap();
+        assert_eq!(durable.dictation_polish_template_id, "clean");
+        assert!(
+            durable
+                .dictation_polish_templates
+                .iter()
+                .any(
+                    |template| template.id == souffle_lib::summary::TEMPLATE_CODE
+                        && template.prompt == "Edited code prompt"
+                )
+        );
+        // Picking a global default brings the editor back to it.
+        window.invoke_settings_dictation_polish_template_changed(
+            souffle_lib::summary::TEMPLATE_EMAIL.into(),
+        );
+        settle(&io);
+        assert_eq!(
+            window.get_settings_active_dictation_polish_id(),
+            souffle_lib::summary::TEMPLATE_EMAIL
+        );
+        assert_polish_controls_match(&window, &AppSettings::load(&db).unwrap());
     }
 }

@@ -18,46 +18,56 @@ pub struct KnownDevice {
 pub struct InputPriority {
     /// Preferred device UIDs, highest priority first.
     pub priorities: Vec<String>,
-    /// Connected devices in this list are never auto-selected.
-    pub hidden: Vec<String>,
     /// Devices seen before, including ones currently disconnected.
     pub known: Vec<KnownDevice>,
+}
+
+impl InputPriority {
+    /// Trim every entry, then drop blank and repeated ones.
+    pub fn sanitize(&mut self) {
+        self.priorities = self
+            .priorities
+            .iter()
+            .map(|uid| uid.trim().to_string())
+            .filter(|uid| !uid.is_empty())
+            .collect();
+        self.priorities.dedup();
+        self.known = self
+            .known
+            .iter()
+            .filter_map(|entry| {
+                let uid = entry.uid.trim();
+                let name = entry.name.trim();
+                (!uid.is_empty() && !name.is_empty()).then(|| KnownDevice {
+                    uid: uid.to_string(),
+                    name: name.to_string(),
+                    last_seen: entry.last_seen,
+                })
+            })
+            .collect();
+        let mut seen = std::collections::HashSet::new();
+        self.known.retain(|entry| seen.insert(entry.uid.clone()));
+    }
+
+    /// Move `uid` to the top of the preference order.
+    pub fn promote(&mut self, uid: &str) {
+        self.priorities.retain(|entry| entry != uid);
+        self.priorities.insert(0, uid.to_string());
+    }
 }
 
 /// Parameters for [`resolve_input`]; kept separate so resolution stays pure.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ResolveInputParams<'a> {
-    /// Explicit user pin (settings `audio_device`), if any.
-    pub pin: Option<&'a str>,
     /// Clamshell-mode preference UID, if configured.
     pub clamshell_pref: Option<&'a str>,
     /// Whether clamshell mode is active right now.
     pub clamshell_active: bool,
     pub priority: &'a InputPriority,
-    /// When false, Bluetooth inputs are skipped unless explicitly pinned or
-    /// configured for clamshell (avoids waking HFP mono on headset output).
-    pub allow_bluetooth_mic: bool,
-}
-
-/// Whether `transport` is a Bluetooth headset input.
-pub fn is_bluetooth_transport(transport: TransportType) -> bool {
-    matches!(
-        transport,
-        TransportType::Bluetooth | TransportType::BluetoothLe
-    )
 }
 
 fn is_connected<'a>(devices: &'a [AudioInputDevice], uid: &str) -> Option<&'a AudioInputDevice> {
     devices.iter().find(|device| device.uid == uid)
-}
-
-fn is_auto_eligible(
-    device: &AudioInputDevice,
-    hidden: &[String],
-    allow_bluetooth_mic: bool,
-) -> bool {
-    !hidden.iter().any(|uid| uid == &device.uid)
-        && (allow_bluetooth_mic || !is_bluetooth_transport(device.transport))
 }
 
 /// Update `known` from the current connected-device snapshot.
@@ -87,27 +97,14 @@ pub fn touch_known(priority: &mut InputPriority, connected: &[AudioInputDevice])
 
 /// Pick the input UID to capture on, or `None` when no device is connected.
 ///
-/// Order: explicit pin (if connected) -> clamshell preference (when active and
-/// connected) -> first connected non-hidden priority entry -> system default
-/// (with anti-Bluetooth preference when `allow_bluetooth_mic` is false).
-///
-/// `None` is also returned when devices are connected but none is
-/// auto-eligible (all hidden, or Bluetooth-only with Bluetooth disallowed).
-/// The caller decides that fallback: capture opens the OS default anyway so
-/// recording still works, and never rebuilds toward a `None` resolution.
+/// Order: clamshell preference (when active and connected) -> first connected
+/// priority entry -> system default.
 pub fn resolve_input(
     connected: &[AudioInputDevice],
     params: ResolveInputParams<'_>,
 ) -> Option<String> {
     if connected.is_empty() {
         return None;
-    }
-
-    if let Some(pin) = params
-        .pin
-        .filter(|uid| is_connected(connected, uid).is_some())
-    {
-        return Some(pin.to_string());
     }
 
     if params.clamshell_active
@@ -119,45 +116,29 @@ pub fn resolve_input(
     }
 
     for uid in &params.priority.priorities {
-        if let Some(device) = is_connected(connected, uid)
-            && is_auto_eligible(device, &params.priority.hidden, params.allow_bluetooth_mic)
+        if let Some(device) = is_connected(connected, uid) {
+            return Some(device.uid.clone());
+        }
+    }
+
+    resolve_default(connected)
+}
+
+fn resolve_default(connected: &[AudioInputDevice]) -> Option<String> {
+    if let Some(device) = connected.iter().find(|device| device.is_default) {
+        return Some(device.uid.clone());
+    }
+
+    for preferred in [TransportType::BuiltIn, TransportType::Usb] {
+        if let Some(device) = connected
+            .iter()
+            .find(|device| device.transport == preferred)
         {
             return Some(device.uid.clone());
         }
     }
 
-    resolve_default(
-        connected,
-        &params.priority.hidden,
-        params.allow_bluetooth_mic,
-    )
-}
-
-fn resolve_default(
-    connected: &[AudioInputDevice],
-    hidden: &[String],
-    allow_bluetooth_mic: bool,
-) -> Option<String> {
-    let eligible: Vec<&AudioInputDevice> = connected
-        .iter()
-        .filter(|device| is_auto_eligible(device, hidden, allow_bluetooth_mic))
-        .collect();
-
-    if eligible.is_empty() {
-        return None;
-    }
-
-    if let Some(device) = eligible.iter().find(|device| device.is_default) {
-        return Some(device.uid.clone());
-    }
-
-    for preferred in [TransportType::BuiltIn, TransportType::Usb] {
-        if let Some(device) = eligible.iter().find(|device| device.transport == preferred) {
-            return Some(device.uid.clone());
-        }
-    }
-
-    Some(eligible[0].uid.clone())
+    connected.first().map(|device| device.uid.clone())
 }
 
 #[cfg(test)]
@@ -183,81 +164,30 @@ mod tests {
     }
 
     fn params<'a>(
-        pin: Option<&'a str>,
         clamshell_pref: Option<&'a str>,
         clamshell_active: bool,
         priority: &'a InputPriority,
-        allow_bluetooth_mic: bool,
     ) -> ResolveInputParams<'a> {
         ResolveInputParams {
-            pin,
             clamshell_pref,
             clamshell_active,
             priority,
-            allow_bluetooth_mic,
         }
     }
 
     #[test]
-    fn pin_wins_when_connected() {
-        let connected = vec![
-            device("builtin", "Built-in", TransportType::BuiltIn, true),
-            device("usb", "USB", TransportType::Usb, false),
-        ];
-        assert_eq!(
-            resolve_input(
-                &connected,
-                params(Some("usb"), None, false, &empty_priority(), false),
-            ),
-            Some("usb".into()),
-        );
-    }
-
-    #[test]
-    fn disconnected_pin_falls_through() {
-        let connected = vec![device("builtin", "Built-in", TransportType::BuiltIn, true)];
-        assert_eq!(
-            resolve_input(
-                &connected,
-                params(Some("ghost"), None, false, &empty_priority(), false),
-            ),
-            Some("builtin".into()),
-        );
-    }
-
-    #[test]
-    fn clamshell_applies_without_pin() {
+    fn clamshell_wins_over_the_order_when_active() {
         let connected = vec![
             device("builtin", "Built-in", TransportType::BuiltIn, true),
             device("webcam", "Webcam", TransportType::Usb, false),
         ];
+        let priority = InputPriority {
+            priorities: vec!["builtin".into()],
+            known: Vec::new(),
+        };
         assert_eq!(
-            resolve_input(
-                &connected,
-                params(None, Some("webcam"), true, &empty_priority(), false),
-            ),
+            resolve_input(&connected, params(Some("webcam"), true, &priority),),
             Some("webcam".into()),
-        );
-    }
-
-    #[test]
-    fn pin_wins_over_clamshell() {
-        let connected = vec![
-            device("builtin", "Built-in", TransportType::BuiltIn, true),
-            device("webcam", "Webcam", TransportType::Usb, false),
-        ];
-        assert_eq!(
-            resolve_input(
-                &connected,
-                params(
-                    Some("builtin"),
-                    Some("webcam"),
-                    true,
-                    &empty_priority(),
-                    false
-                ),
-            ),
-            Some("builtin".into()),
         );
     }
 
@@ -268,10 +198,7 @@ mod tests {
             device("webcam", "Webcam", TransportType::Usb, false),
         ];
         assert_eq!(
-            resolve_input(
-                &connected,
-                params(None, Some("webcam"), false, &empty_priority(), false),
-            ),
+            resolve_input(&connected, params(Some("webcam"), false, &empty_priority()),),
             Some("builtin".into()),
         );
     }
@@ -285,112 +212,75 @@ mod tests {
         ];
         let priority = InputPriority {
             priorities: vec!["missing".into(), "hdmi".into(), "usb".into()],
-            hidden: Vec::new(),
             known: Vec::new(),
         };
         assert_eq!(
-            resolve_input(&connected, params(None, None, false, &priority, true)),
+            resolve_input(&connected, params(None, false, &priority)),
             Some("hdmi".into()),
         );
     }
 
     #[test]
-    fn hidden_devices_are_skipped_in_priorities() {
+    fn saved_settings_with_a_hidden_list_still_load_and_follow_the_order() {
+        let priority: InputPriority =
+            serde_json::from_str(r#"{"priorities":["usb","builtin"],"hidden":["usb"],"known":[]}"#)
+                .expect("settings saved by earlier versions");
         let connected = vec![
-            device("usb", "USB", TransportType::Usb, false),
             device("builtin", "Built-in", TransportType::BuiltIn, true),
+            device("usb", "USB", TransportType::Usb, false),
         ];
-        let priority = InputPriority {
-            priorities: vec!["usb".into(), "builtin".into()],
-            hidden: vec!["usb".into()],
-            known: Vec::new(),
-        };
         assert_eq!(
-            resolve_input(&connected, params(None, None, false, &priority, true)),
-            Some("builtin".into()),
+            resolve_input(&connected, params(None, false, &priority)),
+            Some("usb".into()),
         );
     }
 
     #[test]
-    fn bluetooth_default_skipped_when_not_allowed() {
-        let connected = vec![
-            device("bt", "AirPods", TransportType::Bluetooth, true),
-            device("builtin", "Built-in", TransportType::BuiltIn, false),
-        ];
-        assert_eq!(
-            resolve_input(
-                &connected,
-                params(None, None, false, &empty_priority(), false),
-            ),
-            Some("builtin".into()),
-        );
-    }
-
-    #[test]
-    fn bluetooth_default_used_when_allowed() {
-        let connected = vec![
-            device("bt", "AirPods", TransportType::Bluetooth, true),
-            device("builtin", "Built-in", TransportType::BuiltIn, false),
-        ];
-        assert_eq!(
-            resolve_input(
-                &connected,
-                params(None, None, false, &empty_priority(), true),
-            ),
-            Some("bt".into()),
-        );
-    }
-
-    #[test]
-    fn pinned_bluetooth_still_used_when_not_allowed() {
-        let connected = vec![
-            device("bt", "AirPods", TransportType::Bluetooth, true),
-            device("builtin", "Built-in", TransportType::BuiltIn, false),
-        ];
-        assert_eq!(
-            resolve_input(
-                &connected,
-                params(Some("bt"), None, false, &empty_priority(), false),
-            ),
-            Some("bt".into()),
-        );
-    }
-
-    #[test]
-    fn bluetooth_skipped_in_priorities_when_not_allowed() {
+    fn a_bluetooth_microphone_ranked_first_wins() {
         let connected = vec![
             device("bt", "AirPods", TransportType::Bluetooth, false),
             device("usb", "USB", TransportType::Usb, true),
         ];
         let priority = InputPriority {
             priorities: vec!["bt".into(), "usb".into()],
-            hidden: Vec::new(),
             known: Vec::new(),
         };
         assert_eq!(
-            resolve_input(&connected, params(None, None, false, &priority, false)),
-            Some("usb".into()),
+            resolve_input(&connected, params(None, false, &priority)),
+            Some("bt".into()),
+        );
+    }
+
+    #[test]
+    fn a_bluetooth_system_default_wins_without_a_ranking() {
+        let connected = vec![
+            device("builtin", "Built-in", TransportType::BuiltIn, false),
+            device("bt", "AirPods", TransportType::Bluetooth, true),
+        ];
+        assert_eq!(
+            resolve_input(&connected, params(None, false, &empty_priority())),
+            Some("bt".into()),
         );
     }
 
     #[test]
     fn empty_connected_returns_none() {
         assert_eq!(
-            resolve_input(&[], params(None, None, false, &empty_priority(), false)),
+            resolve_input(&[], params(None, false, &empty_priority())),
             None,
         );
     }
 
     #[test]
-    fn bluetooth_only_returns_none_for_caller_fallback() {
-        let connected = vec![device("bt", "AirPods", TransportType::Bluetooth, true)];
-        assert_eq!(
-            resolve_input(
-                &connected,
-                params(None, None, false, &empty_priority(), false),
-            ),
-            None,
-        );
+    fn promote_moves_a_ranked_device_to_the_top_without_duplicating_it() {
+        let mut priority = InputPriority {
+            priorities: vec!["a".into(), "b".into(), "c".into()],
+            known: Vec::new(),
+        };
+        priority.promote("c");
+        assert_eq!(priority.priorities, ["c", "a", "b"]);
+        priority.promote("new");
+        assert_eq!(priority.priorities, ["new", "c", "a", "b"]);
     }
 
     #[test]

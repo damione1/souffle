@@ -12,6 +12,7 @@ use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::Arc;
 use std::sync::Mutex;
+use std::sync::OnceLock;
 use std::sync::atomic::{AtomicU8, AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
@@ -73,11 +74,12 @@ pub struct SessionConfig {
     /// Diarized meeting: run a second engine so the mic (Me) and system audio
     /// (Them) legs are transcribed separately and segments are speaker-tagged.
     pub diarize: bool,
+    /// Dictation session: engines may trade decode time for a cleaner end of
+    /// sentence. Meetings keep the engine's default decoding.
+    pub dictation: bool,
     /// Meeting-only auto-stop detection (silence + max duration). `None` for
     /// dictation sessions, where "meeting is over" doesn't apply.
     pub idle_config: Option<MeetingIdleConfig>,
-    /// Heuristic prior for meeting language stability (LID + lane resets).
-    pub meeting_transcription_language: crate::settings::MeetingTranscriptionLanguage,
 }
 
 pub enum EngineCommand {
@@ -129,6 +131,10 @@ pub struct EngineActorHandle {
     /// actor. The requirements are a property of the loaded engine, not of
     /// the session mode, so they cannot change between load and start.
     engine_info: Arc<Mutex<Option<EngineInfo>>>,
+    /// See [`EngineActorHandle::remembered_engine_info`].
+    remembered_info: Arc<Mutex<Option<(TranscriptionProfile, EngineInfo)>>>,
+    /// See [`EngineActorHandle::delete_engine_input_capture_after_sessions`].
+    engine_input_capture: Arc<OnceLock<PathBuf>>,
 }
 
 /// A `StartSession` that has been handed to the actor but not answered yet.
@@ -201,6 +207,10 @@ impl EngineActorHandle {
         let (cmd_tx, cmd_rx) = crossbeam_channel::unbounded::<EngineCommand>();
         let engine_info = Arc::new(Mutex::new(None));
         let actor_engine_info = Arc::clone(&engine_info);
+        let remembered_info = Arc::new(Mutex::new(None));
+        let actor_remembered_info = Arc::clone(&remembered_info);
+        let engine_input_capture = Arc::new(OnceLock::new());
+        let actor_engine_input_capture = Arc::clone(&engine_input_capture);
 
         let handle = std::thread::Builder::new()
             .name("engine-actor".into())
@@ -220,7 +230,9 @@ impl EngineActorHandle {
                     idle_since: None,
                     state_fresh_for: None,
                     engine_info: actor_engine_info,
+                    remembered_info: actor_remembered_info,
                     vad_engine: None,
+                    engine_input_capture: actor_engine_input_capture,
                 }
                 .run();
             })
@@ -230,7 +242,16 @@ impl EngineActorHandle {
             cmd_tx,
             handle: Mutex::new(Some(handle)),
             engine_info,
+            remembered_info,
+            engine_input_capture,
         })
+    }
+
+    /// Have the actor delete the engine input capture at `path` each time a
+    /// session ends, however it ends. Only the app sets it: an actor without
+    /// a path (CLI, tests) never touches the file. The first call wins.
+    pub fn delete_engine_input_capture_after_sessions(&self, path: PathBuf) {
+        let _ = self.engine_input_capture.set(path);
     }
 
     /// Requirements of the loaded engine, `None` when no model is loaded.
@@ -238,6 +259,19 @@ impl EngineActorHandle {
     /// resetting the engine for a session (SOU-260).
     pub fn loaded_engine_info(&self) -> Option<EngineInfo> {
         self.engine_info.lock().ok().and_then(|info| info.clone())
+    }
+
+    /// Requirements `profile` had the last time it was loaded in this
+    /// process, kept after it is unloaded. SOU-326: a dictation that finds
+    /// its model unloaded starts capture at this rate while the model loads
+    /// again. `None` when another profile, or none, was loaded last: the
+    /// caller then falls back on `crate::engine::declared_capture`.
+    pub fn remembered_engine_info(&self, profile: &TranscriptionProfile) -> Option<EngineInfo> {
+        let remembered = self.remembered_info.lock().ok()?;
+        remembered
+            .as_ref()
+            .filter(|(loaded, _)| loaded == profile)
+            .map(|(_, info)| info.clone())
     }
 
     fn request<T>(
@@ -428,11 +462,15 @@ struct EngineActor {
     state_fresh_for: Option<bool>,
     /// Shared with [`EngineActorHandle::loaded_engine_info`].
     engine_info: Arc<Mutex<Option<EngineInfo>>>,
+    /// Shared with [`EngineActorHandle::remembered_engine_info`].
+    remembered_info: Arc<Mutex<Option<(TranscriptionProfile, EngineInfo)>>>,
     /// Silero VAD session kept across dictations, keyed by the model path
     /// and source sample rate it was built for (SOU-286). Rebuilding it cost
     /// 190-290 ms per dictation; it is released with the model so an
     /// auto-unload still returns its memory.
     vad_engine: Option<(PathBuf, u32, SharedVadEngine)>,
+    /// Shared with [`EngineActorHandle::delete_engine_input_capture_after_sessions`].
+    engine_input_capture: Arc<OnceLock<PathBuf>>,
 }
 
 /// Mutable filter state for an active session; rebuilt when live corrections arrive.
@@ -552,6 +590,11 @@ impl EngineActor {
                             &mut pending_unload_timeout,
                         )
                     });
+                    // Before the stop reply and on every way out of a
+                    // session, so the excerpt never outlives it.
+                    if let Some(path) = self.engine_input_capture.get() {
+                        crate::debug::remove_engine_input_capture(path);
+                    }
                     // A SetUnloadTimeout received mid-session was consumed by
                     // the session loop's command drain; apply it now instead
                     // of losing it.
@@ -676,16 +719,13 @@ impl EngineActor {
 
     /// Silero engine for a single-stream session: the cached one when it was
     /// built for the same model path and sample rate, otherwise a newly
-    /// loaded one that replaces the cache. `None` when VAD is off or the load
+    /// loaded one that replaces the cache. `None` without a model path or when the load
     /// failed (the filter chain then retries and logs on its own).
     fn shared_vad_engine(
         &mut self,
         config: &PipelineConfig,
         sample_rate: u32,
     ) -> Option<SharedVadEngine> {
-        if !config.vad_enabled {
-            return None;
-        }
         let model_path = config.vad_model_path.as_ref()?;
         if let Some((cached_path, cached_rate, engine)) = &self.vad_engine
             && cached_path == model_path
@@ -761,6 +801,9 @@ impl EngineActor {
         };
         self.engine = Some(engine);
         self.publish_engine_info(Some(info.clone()));
+        if let Ok(mut remembered) = self.remembered_info.lock() {
+            *remembered = Some((profile.clone(), info.clone()));
+        }
         // No session is active right after a load: start the idle clock.
         self.idle_since = Some(Instant::now());
         // build_loaded_model always constructs single-stream (batch size 1)
@@ -849,7 +892,7 @@ impl EngineActor {
         let diarize = config.diarize && engine.supports_diarization();
 
         engine.set_diarization(diarize);
-        engine.set_meeting_language_prior(config.meeting_transcription_language);
+        engine.set_dictation_decoding(config.dictation);
 
         // The idle pre-warm (see `prewarm_single_stream`) keeps the engine
         // state reset for dictation between sessions; skip the reset here
@@ -2224,7 +2267,7 @@ fn emit_filtered(
 ) -> bool {
     // Step 1: engine-specific normalization (strip [_TT_], ▁, etc.)
     segment.text = engine.normalize_text(&segment.text);
-    // Step 2: shared text filter chain (filler, stutter, dictionary, whitespace)
+    // Step 2: shared text filter chain (filler, dictionary, whitespace)
     segment.text = text_filters.borrow().apply(&segment.text);
     if segment.text.is_empty() {
         // An empty revisable hypothesis retracts the previous preview. It
@@ -2304,10 +2347,8 @@ mod tests {
     /// Helper: create a disabled filter config for tests (no VAD, no text filters).
     fn noop_filter_config() -> PipelineConfig {
         PipelineConfig {
-            vad_enabled: false,
             vad_model_path: None,
             filler_removal_enabled: false,
-            stutter_collapse_enabled: false,
             dictionary_correction_enabled: false,
         }
     }
@@ -2319,8 +2360,8 @@ mod tests {
             session_terms: vec![],
             session_corrections: vec![],
             diarize: false,
+            dictation: false,
             idle_config: None,
-            meeting_transcription_language: crate::settings::MeetingTranscriptionLanguage::Auto,
         }
     }
 
@@ -2929,6 +2970,8 @@ mod tests {
             cmd_tx,
             handle: Mutex::new(Some(worker)),
             engine_info: Arc::new(Mutex::new(None)),
+            remembered_info: Arc::new(Mutex::new(None)),
+            engine_input_capture: Arc::new(std::sync::OnceLock::new()),
         });
         let first_actor = Arc::clone(&actor);
         let first = std::thread::spawn(move || first_actor.shutdown().unwrap());
@@ -3265,6 +3308,29 @@ mod tests {
     }
 
     #[test]
+    fn engine_is_told_at_each_start_whether_the_session_is_a_dictation() {
+        let mock = MockEngine::new();
+        let decoding = mock.dictation_decoding_handle();
+        let (actor, audio_tx) = spawn_with_mock(mock);
+
+        for (session_id, dictation) in [(1, true), (2, false)] {
+            let cfg = SessionConfig {
+                dictation,
+                ..session_config()
+            };
+            actor
+                .start_session(session_id, cfg, Box::new(|_| {}))
+                .expect("start session");
+            audio_tx.send(end_of_stream(session_id)).unwrap();
+            actor
+                .stop_session(Duration::from_secs(2))
+                .expect("stop session");
+        }
+
+        assert_eq!(*decoding.lock().unwrap(), [true, false]);
+    }
+
+    #[test]
     fn diarized_session_tags_segments_by_source() {
         // One batched engine (MockEngine reports supports_diarization() = true).
         let (actor, audio_tx) = spawn_with_mock(MockEngine::new());
@@ -3276,8 +3342,8 @@ mod tests {
             session_terms: vec![],
             session_corrections: vec![],
             diarize: true,
+            dictation: false,
             idle_config: None,
-            meeting_transcription_language: crate::settings::MeetingTranscriptionLanguage::Auto,
         };
         actor.start_session(1, cfg, cb).expect("start diarized");
 
@@ -3404,8 +3470,8 @@ mod tests {
             session_terms: vec![],
             session_corrections: vec![],
             diarize: true,
+            dictation: false,
             idle_config: None,
-            meeting_transcription_language: crate::settings::MeetingTranscriptionLanguage::Auto,
         };
         actor.start_session(1, cfg, cb).expect("start diarized");
 
@@ -3806,6 +3872,95 @@ mod tests {
         actor
             .stop_session(Duration::from_secs(2))
             .expect("stop recovered session");
+    }
+
+    fn planted_engine_input_capture() -> (tempfile::TempDir, PathBuf) {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let path = dir.path().join("capture.wav");
+        std::fs::write(&path, b"audio").expect("plant capture");
+        (dir, path)
+    }
+
+    #[test]
+    fn engine_input_capture_is_deleted_before_the_stop_reply() {
+        let (actor, audio_tx) = spawn_with_mock(MockEngine::new());
+        let (_dir, path) = planted_engine_input_capture();
+        actor.delete_engine_input_capture_after_sessions(path.clone());
+
+        actor
+            .start_session(1, session_config(), Box::new(|_| {}))
+            .expect("start");
+        assert!(path.exists(), "the capture lives while the session runs");
+        audio_tx.send(audio_chunk(1)).unwrap();
+        audio_tx.send(end_of_stream(1)).unwrap();
+        actor.stop_session(Duration::from_secs(2)).expect("stop");
+
+        assert!(!path.exists());
+    }
+
+    #[test]
+    fn engine_input_capture_is_deleted_when_a_session_aborts() {
+        let mock = MockEngine::new().with_transcribe_response(
+            Err(crate::engine::EngineError::InferenceError(
+                "gpu lost".into(),
+            )),
+            super::MAX_CONSECUTIVE_FRAME_ERRORS as usize,
+        );
+        let (actor, audio_tx) = spawn_with_mock(mock);
+        let (_dir, path) = planted_engine_input_capture();
+        actor.delete_engine_input_capture_after_sessions(path.clone());
+
+        actor
+            .start_session(1, session_config(), Box::new(|_| {}))
+            .expect("start");
+        for _ in 0..super::MAX_CONSECUTIVE_FRAME_ERRORS {
+            audio_tx.send(audio_chunk(1)).unwrap();
+        }
+
+        assert!(wait_for(|| !path.exists(), Duration::from_secs(3)));
+    }
+
+    #[test]
+    fn engine_input_capture_is_deleted_when_a_session_fails_to_start() {
+        let (actor, _audio_tx) = spawn_with_mock(MockEngine::new());
+        actor.unload_model().expect("unload");
+        let (_dir, path) = planted_engine_input_capture();
+        actor.delete_engine_input_capture_after_sessions(path.clone());
+
+        actor
+            .start_session(1, session_config(), Box::new(|_| {}))
+            .expect_err("no model loaded");
+
+        assert!(wait_for(|| !path.exists(), Duration::from_secs(3)));
+    }
+
+    #[test]
+    fn engine_input_capture_is_deleted_when_the_app_quits_mid_session() {
+        let (actor, _audio_tx) = spawn_with_mock(MockEngine::new());
+        let (_dir, path) = planted_engine_input_capture();
+        actor.delete_engine_input_capture_after_sessions(path.clone());
+
+        actor
+            .start_session(1, session_config(), Box::new(|_| {}))
+            .expect("start");
+        actor.shutdown().expect("shutdown");
+
+        assert!(!path.exists());
+    }
+
+    #[test]
+    fn an_actor_without_a_capture_path_deletes_nothing() {
+        let (actor, audio_tx) = spawn_with_mock(MockEngine::new());
+        let (_dir, path) = planted_engine_input_capture();
+
+        actor
+            .start_session(1, session_config(), Box::new(|_| {}))
+            .expect("start");
+        audio_tx.send(audio_chunk(1)).unwrap();
+        audio_tx.send(end_of_stream(1)).unwrap();
+        actor.stop_session(Duration::from_secs(2)).expect("stop");
+
+        assert!(path.exists());
     }
 
     #[test]
@@ -5116,5 +5271,99 @@ mod tests {
         assert_eq!(info.audio.sample_rate_hz, crate::constants::SAMPLE_RATE);
         actor.unload_model().expect("unload");
         assert!(actor.loaded_engine_info().is_none());
+    }
+
+    // ---- SOU-326: capture from the shortcut, buffered through the model load ----
+
+    #[test]
+    fn the_requirements_of_an_unloaded_model_are_remembered_for_its_profile() {
+        let (actor, _audio_tx) = spawn_with_mock(MockEngine::new());
+        let profile = default_transcription_profile();
+        actor.unload_model().expect("unload");
+
+        let remembered = actor
+            .remembered_engine_info(&profile)
+            .expect("known from the last load");
+        assert_eq!(
+            remembered.audio.sample_rate_hz,
+            crate::constants::SAMPLE_RATE
+        );
+        let other = crate::engine::TranscriptionProfile {
+            model_id: "another-model".into(),
+            ..profile
+        };
+        assert!(
+            actor.remembered_engine_info(&other).is_none(),
+            "another model may want another capture rate"
+        );
+    }
+
+    #[test]
+    fn audio_captured_while_the_model_loads_reaches_the_engine_sample_exact() {
+        const LOAD: Duration = Duration::from_millis(300);
+        let reloaded = MockEngine::new();
+        let fed = reloaded.fed_audio_handle();
+        let engines = Mutex::new(std::collections::VecDeque::from([
+            (Duration::ZERO, MockEngine::new()),
+            (LOAD, reloaded),
+        ]));
+        let (audio_tx, audio_rx) = unbounded();
+        let actor = Arc::new(
+            EngineActorHandle::spawn(
+                audio_rx,
+                Arc::new(std::sync::atomic::AtomicU64::new(0)),
+                Arc::new(Mutex::new(None)),
+                Box::new(move |_profile| {
+                    let (delay, engine) = engines
+                        .lock()
+                        .unwrap()
+                        .pop_front()
+                        .ok_or_else(|| "no engine left".to_string())?;
+                    std::thread::sleep(delay);
+                    Ok(Box::new(engine) as Box<dyn crate::engine::TranscriptionEngine>)
+                }),
+            )
+            .expect("spawn actor"),
+        );
+        let profile = default_transcription_profile();
+        actor
+            .load_model(profile.clone(), PathBuf::from("/tmp"))
+            .expect("first load");
+        // The idle timeout unloaded it; a previous session left audio behind.
+        actor.unload_model().expect("unload");
+        audio_tx.send(numbered_chunk(1, 0, TICK, None)).unwrap();
+        audio_tx.send(end_of_stream(1)).unwrap();
+
+        // The shortcut: capture runs from here, the model only starts loading.
+        let loading = {
+            let actor = Arc::clone(&actor);
+            std::thread::spawn(move || actor.load_model(profile, PathBuf::from("/tmp")))
+        };
+        let buffered = 25;
+        for n in 0..buffered {
+            audio_tx
+                .send(numbered_chunk(2, n * TICK, TICK, None))
+                .unwrap();
+        }
+        assert!(!loading.is_finished(), "said while the model was loading");
+        loading.join().unwrap().expect("reload");
+        let (_collected, cb) = collecting_callback();
+        actor
+            .start_session(2, session_config(), cb)
+            .expect("session");
+        let total = 50;
+        for n in buffered..total {
+            audio_tx
+                .send(numbered_chunk(2, n * TICK, TICK, None))
+                .unwrap();
+        }
+        audio_tx.send(end_of_stream(2)).unwrap();
+        actor.stop_session(Duration::from_secs(5)).expect("stop");
+
+        assert_eq!(
+            *fed.lock().unwrap(),
+            numbered(total * TICK),
+            "every sample exactly once, in capture order, across the load"
+        );
     }
 }

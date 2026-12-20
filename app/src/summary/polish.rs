@@ -4,7 +4,9 @@ use serde::{Deserialize, Serialize};
 use unicode_normalization::{UnicodeNormalization, char::is_combining_mark};
 
 use crate::filter::{DictionaryEntry, pronunciation_aliases};
-use crate::settings::{AppBranchRule, AppBranchTarget, AppSettings, DictationPolishTemplate};
+use crate::settings::{
+    AppBranchPolish, AppBranchRule, AppBranchTarget, AppSettings, DictationPolishTemplate,
+};
 
 use super::{
     SummarizeProgress, SummaryProviderKind, choose_summary_model, extract::extract_json_payload,
@@ -17,17 +19,6 @@ pub const TEMPLATE_BULLETS: &str = "bullets";
 pub const TEMPLATE_NO_FILLERS: &str = "no_fillers";
 pub const TEMPLATE_CHAT: &str = "chat";
 pub const TEMPLATE_CODE: &str = "code";
-
-/// Time to bring the intended app forward after pressing Tester in Settings.
-pub const APP_BRANCH_TEST_DELAY: std::time::Duration = std::time::Duration::from_secs(3);
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum AppBranchTestPhase {
-    Idle,
-    Waiting,
-    Resolving,
-    Result,
-}
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct DictationPolishResult {
@@ -195,6 +186,8 @@ pub enum AppBranchResolution<'a> {
         rule: &'a AppBranchRule,
         template: &'a DictationPolishTemplate,
     },
+    /// The winning rule pastes the dictation as-is, whatever the global switch.
+    Raw { rule: &'a AppBranchRule },
     Global {
         reason: AppBranchFallback,
         template: Option<&'a DictationPolishTemplate>,
@@ -205,25 +198,41 @@ impl<'a> AppBranchResolution<'a> {
     pub fn template(&self) -> Option<&'a DictationPolishTemplate> {
         match self {
             Self::Rule { template, .. } => Some(template),
+            Self::Raw { .. } => None,
             Self::Global { template, .. } => *template,
         }
+    }
+
+    /// False when nothing may reach the LLM, so callers skip provider
+    /// probing and the "reformulating" HUD as well.
+    pub fn polishes(&self) -> bool {
+        !matches!(
+            self,
+            Self::Raw { .. }
+                | Self::Global {
+                    reason: AppBranchFallback::PolishDisabled,
+                    ..
+                }
+        )
     }
 }
 
 /// Shared by settings preview and the finalization pipeline. Invalid rules
 /// cannot hide a later valid match; no valid winner always preserves global.
+/// A winning rule's `polish` overrides the global switch for that app.
 pub fn resolve_app_branch<'a>(
     settings: &'a AppSettings,
     focused_app: Option<&str>,
 ) -> AppBranchResolution<'a> {
     let global = resolve_active_template(settings);
     let fallback = |reason| AppBranchResolution::Global {
-        reason,
+        reason: if settings.dictation_polish_enabled {
+            reason
+        } else {
+            AppBranchFallback::PolishDisabled
+        },
         template: global,
     };
-    if !settings.dictation_polish_enabled {
-        return fallback(AppBranchFallback::PolishDisabled);
-    }
     let Some(app) = focused_app.map(str::trim).filter(|app| !app.is_empty()) else {
         return fallback(AppBranchFallback::AppUnavailable);
     };
@@ -242,6 +251,9 @@ pub fn resolve_app_branch<'a>(
         if !app.contains(&pattern.to_lowercase()) {
             continue;
         }
+        if rule.polish == AppBranchPolish::Never {
+            return AppBranchResolution::Raw { rule };
+        }
         let template = match &rule.target {
             AppBranchTarget::Global => global,
             AppBranchTarget::Template(id) => settings
@@ -249,23 +261,35 @@ pub fn resolve_app_branch<'a>(
                 .iter()
                 .find(|template| template.id == id.0),
         };
-        if let Some(template) = template {
-            return AppBranchResolution::Rule { rule, template };
+        let Some(template) = template else {
+            reason = AppBranchFallback::MissingTemplate;
+            continue;
+        };
+        if rule.polish == AppBranchPolish::Inherit && !settings.dictation_polish_enabled {
+            return fallback(AppBranchFallback::PolishDisabled);
         }
-        reason = AppBranchFallback::MissingTemplate;
+        return AppBranchResolution::Rule { rule, template };
     }
     fallback(reason)
 }
 
-/// Returns immediately when polish is disabled or the stripped input is blank.
-/// Callers can skip provider probing when this returns `Some`.
+/// The single "rewrite or paste as-is" decision for a dictation finalized
+/// while `focused_app` was frontmost.
+pub fn dictation_polish_applies(settings: &AppSettings, focused_app: Option<&str>) -> bool {
+    resolve_app_branch(settings, focused_app).polishes()
+}
+
+/// Returns immediately when polish does not apply to `focused_app` or the
+/// stripped input is blank. Callers can skip provider probing when this
+/// returns `Some`.
 pub fn early_polish_dictation_result(
     settings: &AppSettings,
     raw_text: &str,
+    focused_app: Option<&str>,
 ) -> Option<DictationPolishResult> {
     let stripped = strip_invisible_chars(raw_text);
 
-    if !settings.dictation_polish_enabled {
+    if !dictation_polish_applies(settings, focused_app) {
         return Some(DictationPolishResult {
             text: stripped.trim().to_string(),
             skipped: true,
@@ -1021,7 +1045,7 @@ pub async fn polish_dictation_text(
 ) -> DictationPolishResult {
     let stripped = strip_invisible_chars(raw_text);
 
-    if let Some(result) = early_polish_dictation_result(settings, raw_text) {
+    if let Some(result) = early_polish_dictation_result(settings, raw_text, focused_app) {
         return result;
     }
 
@@ -1029,6 +1053,9 @@ pub async fn polish_dictation_text(
     match &resolution {
         AppBranchResolution::Rule { rule, template } => {
             tracing::debug!(rule_id = %rule.id.0, template_id = %template.id, "App branch selected");
+        }
+        AppBranchResolution::Raw { rule } => {
+            tracing::debug!(rule_id = %rule.id.0, "App branch pastes raw text");
         }
         AppBranchResolution::Global { reason, .. } => {
             tracing::debug!(?reason, "App branch uses global polish template");
@@ -1321,10 +1348,152 @@ mod tests {
             }
         ));
         assert_eq!(
-            early_polish_dictation_result(&settings, "Raw dictation")
+            early_polish_dictation_result(&settings, "Raw dictation", Some(&captured_at_stop))
                 .unwrap()
                 .text,
             "Raw dictation"
+        );
+    }
+
+    fn branch_with(
+        pattern: &str,
+        template: &str,
+        polish: crate::settings::AppBranchPolish,
+    ) -> crate::settings::AppBranchRule {
+        let mut rule = branch(pattern, template, true);
+        rule.polish = polish;
+        rule
+    }
+
+    #[test]
+    fn app_override_decision_matrix_global_by_override_by_app() {
+        use crate::settings::AppBranchPolish::{Always, Inherit, Never};
+        for global in [true, false] {
+            for mode in [Inherit, Always, Never] {
+                let mut settings = AppSettings {
+                    dictation_polish_enabled: global,
+                    dictation_app_branches: vec![branch_with("Mail", "email", mode)],
+                    ..AppSettings::default()
+                };
+                let on_match = match mode {
+                    Inherit => global,
+                    Always => true,
+                    Never => false,
+                };
+                assert_eq!(
+                    super::dictation_polish_applies(&settings, Some("Apple Mail")),
+                    on_match,
+                    "global={global} mode={mode:?} matching app"
+                );
+                for other in [Some("Terminal"), Some("  "), None] {
+                    assert_eq!(
+                        super::dictation_polish_applies(&settings, other),
+                        global,
+                        "global={global} mode={mode:?} app={other:?}"
+                    );
+                }
+                settings.dictation_app_branches[0].enabled = false;
+                assert_eq!(
+                    super::dictation_polish_applies(&settings, Some("Apple Mail")),
+                    global,
+                    "an inactive rule never overrides"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn app_override_always_uses_rule_or_global_prompt_when_global_switch_is_off() {
+        let mut settings = AppSettings {
+            dictation_polish_enabled: false,
+            dictation_polish_template_id: "bullets".into(),
+            dictation_app_branches: vec![branch_with(
+                "Mail",
+                "email",
+                crate::settings::AppBranchPolish::Always,
+            )],
+            ..AppSettings::default()
+        };
+        assert_eq!(
+            super::resolve_app_branch(&settings, Some("Mail"))
+                .template()
+                .unwrap()
+                .id,
+            "email"
+        );
+        settings.dictation_app_branches[0].target = crate::settings::AppBranchTarget::Global;
+        assert_eq!(
+            super::resolve_app_branch(&settings, Some("Mail"))
+                .template()
+                .unwrap()
+                .id,
+            "bullets"
+        );
+        assert!(early_polish_dictation_result(&settings, "Hello", Some("Mail")).is_none());
+        assert!(early_polish_dictation_result(&settings, "Hello", Some("Notes")).is_some());
+    }
+
+    #[test]
+    fn app_override_first_matching_rule_decides_and_never_ignores_missing_prompt() {
+        use crate::settings::AppBranchPolish::{Always, Inherit, Never};
+        let mut settings = AppSettings {
+            dictation_app_branches: vec![
+                branch_with("Terminal", "deleted", Never),
+                branch_with("Term", "code", Always),
+            ],
+            ..AppSettings::default()
+        };
+        assert!(matches!(
+            super::resolve_app_branch(&settings, Some("Terminal")),
+            super::AppBranchResolution::Raw { .. }
+        ));
+        settings.dictation_app_branches.swap(0, 1);
+        assert_eq!(
+            super::resolve_app_branch(&settings, Some("Terminal"))
+                .template()
+                .unwrap()
+                .id,
+            "code"
+        );
+        // An inherit rule with a missing prompt stays invalid and cannot
+        // mask a later forced-off rule.
+        settings.dictation_app_branches = vec![
+            branch_with("Terminal", "deleted", Inherit),
+            branch_with("Terminal", "code", Never),
+        ];
+        assert!(!super::dictation_polish_applies(
+            &settings,
+            Some("Terminal")
+        ));
+    }
+
+    #[tokio::test]
+    async fn app_override_never_pastes_raw_without_reaching_a_provider() {
+        let settings = AppSettings {
+            // Nothing listens here: any provider call would yield a warning.
+            ollama_url: "http://127.0.0.1:9".into(),
+            dictation_app_branches: vec![branch_with(
+                "Terminal",
+                "code",
+                crate::settings::AppBranchPolish::Never,
+            )],
+            ..AppSettings::default()
+        };
+        let early = early_polish_dictation_result(&settings, " ls -la\u{200b} ", Some("Terminal"))
+            .expect("forced-off app skips before provider probing");
+        assert!(early.skipped);
+        assert_eq!(early.text, "ls -la");
+        assert_eq!(early.warning, None);
+        let result =
+            super::polish_dictation_text(&settings, "ls -la", &[], &[], Some("Terminal")).await;
+        assert!(result.skipped);
+        assert_eq!(result.text, "ls -la");
+        assert_eq!(result.warning, None);
+        let elsewhere =
+            super::polish_dictation_text(&settings, "ls -la", &[], &[], Some("Mail")).await;
+        assert!(
+            elsewhere.warning.is_some(),
+            "other apps still try to polish"
         );
     }
 
@@ -1349,6 +1518,7 @@ mod tests {
                     }
                     Err(error) => panic!("accept: {error}"),
                 };
+                stream.set_nonblocking(false).unwrap();
                 stream
                     .set_read_timeout(Some(Duration::from_secs(3)))
                     .unwrap();
@@ -1918,7 +2088,7 @@ mod tests {
             ..AppSettings::default()
         };
 
-        let result = early_polish_dictation_result(&settings, "hello world").unwrap();
+        let result = early_polish_dictation_result(&settings, "hello world", None).unwrap();
         assert!(result.skipped);
         assert_eq!(result.text, "hello world");
         assert!(result.warning.is_none());
@@ -1931,7 +2101,7 @@ mod tests {
             ..AppSettings::default()
         };
 
-        let result = early_polish_dictation_result(&settings, "   \u{200b}\n  ").unwrap();
+        let result = early_polish_dictation_result(&settings, "   \u{200b}\n  ", None).unwrap();
         assert!(result.skipped);
         assert!(result.text.is_empty());
         assert!(result.warning.is_none());
@@ -1944,7 +2114,7 @@ mod tests {
             ..AppSettings::default()
         };
 
-        assert!(early_polish_dictation_result(&settings, "hello").is_none());
+        assert!(early_polish_dictation_result(&settings, "hello", None).is_none());
     }
 
     #[test]

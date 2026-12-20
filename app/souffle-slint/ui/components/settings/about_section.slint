@@ -1,11 +1,8 @@
-import { AppText, AppTextInput, Typography, TypographyStyle } from "@typography";
-import { SettingsField } from "settings_field.slint";
-import { SettingsGroup } from "settings_group.slint";
+import { FieldSetAppearance, ButtonIntent, ChoiceLabelPosition, ControlWidth, KitSwitch, Ownership, KitFieldSet, KitText, KitThemeContext, KitThemes, TextViewFont, TypographyRole } from "@kit";
 import { Theme } from "../../theme.slint";
-import { ThemedSwitch } from "../themed_switch.slint";
-import { ThemedButton, ThemedButtonKind } from "../themed_button.slint";
 import { InstallBlockReason, UpdateRowStatus } from "../../types.slint";
 import { UpdateCopy } from "../update_copy.slint";
+import { CompactButton, SettingsFieldRow } from "../app_controls.slint";
 
 // Port of AboutSettingsSection.svelte, including `UpdateAction`: the
 // "Mises à jour" row walks check -> download (with progress) -> install and
@@ -13,10 +10,8 @@ import { UpdateCopy } from "../update_copy.slint";
 // and decides what a click does from it; this file only renders the
 // projected `UpdateRowStatus` and its payload properties, which are
 // meaningful only for the statuses that carry them.
-export component AboutSection inherits VerticalLayout {
+export component AboutSection inherits KitFieldSet {
     in property <string> app-version;
-    in property <string> transcription-label;
-    in property <string> summary-label;
     in property <bool> auto-update-check;
     in property <UpdateRowStatus> update-row: UpdateRowStatus.unchecked;
     in property <string> update-version;
@@ -77,97 +72,70 @@ export component AboutSection inherits VerticalLayout {
             && (root.update-row != UpdateRowStatus.ready || !root.update-blocked);
     }
 
-    pure function update-button-kind() -> ThemedButtonKind {
+    pure function update-button-intent() -> ButtonIntent {
         if root.update-row == UpdateRowStatus.available
             || root.update-row == UpdateRowStatus.ready
             || root.update-row == UpdateRowStatus.failed {
-            return ThemedButtonKind.active;
+            return ButtonIntent.primary;
         }
-        return ThemedButtonKind.default;
+        return ButtonIntent.secondary;
     }
 
-    spacing: 22px;
-    alignment: start;
-    SettingsGroup {
-        title: @tr("À PROPOS");
+    theme: KitThemeContext.current;
+    legend: @tr("À PROPOS");
+    appearance: FieldSetAppearance.card;
 
-        SettingsField {
-            show-divider: false;
-            label: @tr("Version");
+    SettingsFieldRow {
+        label: @tr("Version");
 
-            AppText {
-                text: root.app-version == "local build" ? @tr("Build local") : @tr("v{}", root.app-version);
-                typography: Typography.content;
-                color: Theme.text-secondary;
-                horizontal-alignment: right;
-                overflow: elide;
-                width: Theme.settings-control-width;
-                vertical-alignment: center;
-            }
+        KitText {
+            text: root.app-version == "local build" ? @tr("Build local") : @tr("v{}", root.app-version);
+            role: TypographyRole.body;
+            font: TextViewFont.monospace;
+            color: Theme.text-secondary;
+            horizontal-alignment: right;
+            overflow: elide;
+            width: Theme.settings-control-width;
+            vertical-alignment: center;
         }
+    }
 
-        SettingsField {
-            label: @tr("Transcription");
-
-            AppText {
-                text: root.transcription-label;
-                typography: Typography.content;
-                color: Theme.text-secondary;
-                horizontal-alignment: right;
-                overflow: elide;
-                width: Theme.settings-control-width;
-                vertical-alignment: center;
-            }
+    SettingsFieldRow {
+        focus-requested => { update-button.take-focus(); }
+        private property <bool> control-focused: update-button.has-focus;
+        changed control-focused => {
+            if self.control-focused { self.ensure-visible(KitThemes.scroll-behavior(self.theme)); }
         }
+        label: @tr("Mises à jour");
+        description: root.update-description();
 
-        SettingsField {
-            label: @tr("Résumés");
-
-            AppText {
-                text: root.summary-label;
-                typography: Typography.content;
-                color: Theme.text-secondary;
-                horizontal-alignment: right;
-                overflow: elide;
-                width: Theme.settings-control-width;
-                vertical-alignment: center;
-            }
+        update-button := CompactButton {
+            theme: KitThemeContext.current;
+            text: root.update-button-label();
+            intent: root.update-button-intent();
+            disabled: !root.update-button-enabled();
+            activated => { root.update-action-requested(); }
         }
+    }
 
-        SettingsField {
-            label: @tr("Confidentialité");
-
-            AppText {
-                text: @tr("100% local");
-                typography: Typography.content;
-                color: Theme.text-secondary;
-                horizontal-alignment: right;
-                width: Theme.settings-control-width;
-                vertical-alignment: center;
-            }
+    SettingsFieldRow {
+        focus-requested => { update-switch.take-focus(); }
+        private property <bool> control-focused: update-switch.has-focus;
+        changed control-focused => {
+            if self.control-focused { self.ensure-visible(KitThemes.scroll-behavior(self.theme)); }
         }
+        label: @tr("Vérification automatique");
+        description: @tr("Vérifier les mises à jour au lancement, puis environ une fois par jour.");
 
-        SettingsField {
-            label: @tr("Mises à jour");
-            description: root.update-description();
-
-            update-action := ThemedButton {
-                text: root.update-button-label();
-                kind: root.update-button-kind();
-                enabled: root.update-button-enabled();
-                clicked => { root.update-action-requested(); }
-            }
-        }
-
-        SettingsField {
-            label: @tr("Vérification automatique");
-            description: @tr("Vérifier les mises à jour au démarrage.");
-
-            ThemedSwitch {
-                control-label: @tr("Vérification automatique des mises à jour");
-                checked: root.auto-update-check;
-                toggled(new) => { root.auto-update-check-changed(new); }
-            }
+        update-switch := KitSwitch {
+            theme: KitThemeContext.current;
+            label-position: ChoiceLabelPosition.start;
+            padding-inline: 0px;
+            ownership: Ownership.controlled;
+            control-width: ControlWidth.intrinsic;
+            accessible-label: @tr("Vérification automatique des mises à jour");
+            checked: root.auto-update-check;
+            toggled(new) => { root.auto-update-check-changed(new); }
         }
     }
 }

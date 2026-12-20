@@ -459,19 +459,16 @@ fn production_batch_preview_replay() {
             273,
             SessionConfig {
                 pipeline_config: PipelineConfig {
-                    vad_enabled: true,
                     vad_model_path: Some(vad_path),
                     filler_removal_enabled: true,
-                    stutter_collapse_enabled: true,
                     dictionary_correction_enabled: false,
                 },
                 dictionary_entries: vec![],
                 session_terms: vec![],
                 session_corrections: vec![],
                 diarize: dual,
+                dictation: false,
                 idle_config: None,
-                meeting_transcription_language:
-                    souffle_lib::settings::MeetingTranscriptionLanguage::Auto,
             },
             Box::new(move |s| {
                 let elapsed = callback_started.lock().unwrap().elapsed().as_secs_f64();

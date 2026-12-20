@@ -1,16 +1,10 @@
-import { AppText, AppTextInput, Typography, TypographyStyle } from "@typography";
-import { SettingsField } from "settings_field.slint";
-import { SettingsGroup } from "settings_group.slint";
+import { AppText, Typography } from "@typography";
+import { FieldSetAppearance, ButtonIntent, ControlSize, KitBadge, KitButton, KitFieldSeparator, KitFieldSet, KitSegmentedControl, KitSurface, KitText, KitTextField, KitThemeContext, LayoutSpace, ListView, OptionRow, Ownership, SurfaceLevel, TypographyRole, TextViewFont, KitOverline, SegmentedAppearance, ControlWidth, SurfaceBorder } from "@kit";
+import { LucideFiles } from "@kit-icons/files.slint";
 import { Theme } from "../../theme.slint";
 import { DictionaryLearningMode } from "../../types.slint";
-import { ThemedButton, ThemedButtonKind } from "../themed_button.slint";
-import { ThemedLineEdit } from "../themed_line_edit.slint";
+import { CompactButton, SettingsFieldRow } from "../app_controls.slint";
 
-// Port of DictionarySettingsSection.svelte. Simplified: aliases (comma-
-// separated pronunciations) show as plain text per entry rather than
-// individually removable chips - add/delete/list are the real thing
-// against the dictionary DB, this only drops the one-alias-at-a-time
-// removal affordance (documented gap, not a placeholder).
 export struct DictionaryRow {
     id: int,
     term: string,
@@ -27,27 +21,19 @@ export component DictionarySection inherits VerticalLayout {
     in property <[DictionarySuggestionRow]> suggestions;
     in property <int> suggestion-count;
     in property <float> suggestion-content-height;
-    in property <float> suggestion-spacer-before;
-    in property <float> suggestion-spacer-after;
     in-out property <length> suggestion-scroll-top;
     in property <string> suggestion-error;
     in property <bool> suggestion-busy;
-    // Only the currently visible slice of the dictionary, not the whole
-    // thing (SOU-229) - `lists_ui.rs` owns the full row list and pushes a
-    // new slice in whenever `list-scroll-top` moves far enough, same
-    // spacer-before/spacer-after windowing as `transcript_section.slint`
-    // (Slint's `ListView` is a `ScrollView { @children }` that mounts every
-    // model row, so it can't bound instantiation itself).
+    // The whole dictionary (SOU-229). The kit list below creates a row only
+    // while it is on screen, so a long dictionary costs the same as a short one.
     in property <[DictionaryRow]> entries;
-    // Full entry count (for the empty state) and estimated px height of the
-    // whole list - plain `float`s because Rust's stable `set_*` API has no
-    // `length` type, see `transcript_section.slint`.
+    // Entry count (for the empty state) and px height of all the rows, which
+    // sizes the list while it is shorter than its maximum - plain `float`
+    // because `lists_ui.rs` adds up the row heights. They must match the row
+    // heights below.
     in property <int> entry-count: 0;
     in property <float> list-content-height: 0.0;
-    in property <float> list-spacer-before: 0.0;
-    in property <float> list-spacer-after: 0.0;
-    // Two-way bound up to `MainWindow` so `lists_ui.rs` can react to the real
-    // scroll position and decide the next slice.
+    // Exposed for the design fixture, which shows the list scrolled.
     in-out property <length> list-scroll-top: 0px;
     in-out property <string> new-term-draft: "";
     in-out property <string> new-pronunciation-draft: "";
@@ -62,153 +48,191 @@ export component DictionarySection inherits VerticalLayout {
     callback add-requested(string, string, string);
     callback delete-requested(int);
 
-    spacing: 22px;
+    pure function mode-token(mode: DictionaryLearningMode) -> int {
+        return mode == DictionaryLearningMode.disabled ? 0 : mode == DictionaryLearningMode.suggestions ? 1 : 2;
+    }
+    pure function token-mode(token: int) -> DictionaryLearningMode {
+        return token == 0 ? DictionaryLearningMode.disabled : token == 1 ? DictionaryLearningMode.suggestions : DictionaryLearningMode.automatic;
+    }
+    property <[OptionRow]> learning-rows: [
+        { token: 0, generation: 0, label: @tr("Désactivé") },
+        { token: 1, generation: 0, label: @tr("Suggestions") },
+        { token: 2, generation: 0, label: @tr("Automatique") },
+    ];
+
+    spacing: 20px;
     alignment: start;
 
-    SettingsGroup {
-        title: @tr("DICTIONNAIRE PERSONNALISÉ");
+    KitFieldSet {
+        theme: KitThemeContext.current;
+        legend: @tr("DICTIONNAIRE PERSONNALISÉ");
+        appearance: FieldSetAppearance.card;
 
-    SettingsField {
-        show-divider: false;
+    SettingsFieldRow {
+        theme: KitThemeContext.current;
         label: @tr("Apprentissage depuis les corrections");
-        description: @tr("Suggestions propose les corrections après collage et en réunion. Automatique apprend après collage. Les corrections de session restent immédiates.");
+        description: @tr("Suggestions propose des corrections après un collage et pendant une réunion. Automatique n'apprend qu'après un collage. L'apprentissage après collage demande que le collage automatique soit activé et réussisse. Quel que soit le mode, vos corrections en réunion s'appliquent à la suite de celle-ci si « Correction par dictionnaire » est activée.");
+    }
 
-        HorizontalLayout {
-            spacing: 6px;
+    HorizontalLayout {
+        padding-left: 20px;
+        padding-right: 20px;
+        padding-bottom: 14px;
+        alignment: start;
+        KitSegmentedControl {
+            ownership: Ownership.controlled;
+            control-size: ControlSize.compact;
+            appearance: SegmentedAppearance.raised;
+            control-width: ControlWidth.intrinsic;
             horizontal-stretch: 0;
-            for option in root.learning-options: ThemedButton {
-                text: option.mode == DictionaryLearningMode.disabled ? @tr("Désactivé") :
-                    option.mode == DictionaryLearningMode.suggestions ? @tr("Suggestions") :
-                    option.mode == DictionaryLearningMode.automatic ? @tr("Automatique") : "";
-                compact: true;
-                kind: root.learning-mode == option.mode ? ThemedButtonKind.active : ThemedButtonKind.default;
-                clicked => {
-                    if root.learning-mode != option.mode { root.learning-mode-changed(option.mode); }
-                }
+            label: @tr("Apprentissage depuis les corrections");
+            options: root.learning-rows;
+            selected: { present: true, token: root.mode-token(root.learning-mode) };
+            chosen(row) => {
+                if root.token-mode(row.token) != root.learning-mode { root.learning-mode-changed(root.token-mode(row.token)); }
             }
         }
     }
 
-    VerticalLayout {
-        padding-left: Theme.settings-inset;
-        padding-right: Theme.settings-inset;
-        spacing: 8px;
-        AppText { text: @tr("CORRECTIONS À VALIDER"); color: Theme.text-muted; typography: Typography.secondary; }
-        if root.suggestion-count == 0: AppText {
-            text: @tr("Aucune suggestion en attente."); color: Theme.text-muted; typography: Typography.secondary;
-        }
-        if root.suggestion-error != "": AppText {
-            text: root.suggestion-error; color: Theme.danger; typography: Typography.caption; wrap: word-wrap;
-        }
-        suggestion-list := Flickable {
-            height: min(root.suggestion-content-height * 1px, 240px);
-            content-width: self.width;
-            content-height: root.suggestion-content-height * 1px;
-            content-y <=> root.suggestion-scroll-top;
-            VerticalLayout {
-                width: suggestion-list.width;
-                alignment: start;
-                Rectangle { height: root.suggestion-spacer-before * 1px; }
+    if root.suggestion-count > 0 || root.suggestion-error != "": VerticalLayout {
+        KitFieldSeparator { }
+
+        VerticalLayout {
+            padding-left: 20px;
+            padding-right: 20px;
+            padding-top: 12px;
+            padding-bottom: 6px;
+            spacing: 8px;
+            KitOverline { label: @tr("CORRECTIONS À VALIDER"); }
+            if root.suggestion-error != "": AppText {
+                text: root.suggestion-error; color: Theme.danger; typography: Typography.caption; wrap: word-wrap;
+            }
+            suggestion-list := ListView {
+                // A reserved scrollbar gutter would shorten the correction strips.
+                overlay-scrollbars: true;
+                height: min(root.suggestion-content-height * 1px, 240px);
+                horizontal-scrollbar-policy: always-off;
+                content-y <=> root.suggestion-scroll-top;
+
                 for row in root.suggestions: Rectangle {
-                    height: 64px;
-                    HorizontalLayout {
-                        padding: 8px;
-                        spacing: 6px;
-                        AppText {
-                            text: @tr("Correction : {} → {}", row.misspelling, row.term);
-                            color: Theme.text-primary; typography: Typography.secondary;
-                            overflow: elide; horizontal-stretch: 1;
-                        }
-                        ThemedButton {
-                            text: @tr("Accepter");
-                            accessible-label: @tr("Accepter {} → {}", row.misspelling, row.term);
-                            enabled: !root.suggestion-busy;
-                            clicked => { root.suggestion-accept-requested(row.id); }
-                        }
-                        ThemedButton {
-                            text: @tr("Ignorer");
-                            accessible-label: @tr("Ignorer {} → {}", row.misspelling, row.term);
-                            enabled: !root.suggestion-busy;
-                            clicked => { root.suggestion-dismiss-requested(row.id); }
+                    width: suggestion-list.visible-width;
+                    height: 52px;
+                    KitSurface {
+                        y: 0px;
+                        height: 46px;
+                        level: SurfaceLevel.inset;
+                        border: SurfaceBorder.none;
+                        corner-radius: 10px;
+                        inset: LayoutSpace.none;
+                        HorizontalLayout {
+                            height: 46px;
+                            padding-left: 12px;
+                            padding-right: 12px;
+                            padding-top: 8px;
+                            padding-bottom: 8px;
+                            spacing: 10px;
+                            alignment: stretch;
+                            HorizontalLayout {
+                                spacing: 4px;
+                                alignment: start;
+                                horizontal-stretch: 1;
+                                AppText {
+                                    text: @tr("Correction :");
+                                    accessible-label: @tr("Correction : {} → {}", row.misspelling, row.term);
+                                    typography: Typography.content;
+                                    color: Theme.text-primary;
+                                    vertical-alignment: center;
+                                }
+                                KitText {
+                                    text: row.misspelling;
+                                    role: TypographyRole.control;
+                                    font: TextViewFont.monospace;
+                                    wrap: no-wrap;
+                                    overflow: elide;
+                                    vertical-alignment: center;
+                                }
+                                AppText {
+                                    text: "→";
+                                    typography: Typography.content;
+                                    color: Theme.text-primary;
+                                    vertical-alignment: center;
+                                    accessible-role: none;
+                                }
+                                AppText {
+                                    text: row.term;
+                                    typography: Typography.section;
+                                    color: Theme.text-primary;
+                                    overflow: elide;
+                                    vertical-alignment: center;
+                                    accessible-role: none;
+                                }
+                            }
+                            CompactButton {
+                                text: @tr("Ignorer");
+                                accessible-label: @tr("Ignorer {} → {}", row.misspelling, row.term);
+                                intent: ButtonIntent.quiet;
+                                disabled: root.suggestion-busy;
+                                activated => { root.suggestion-dismiss-requested(row.id); }
+                            }
+                            CompactButton {
+                                text: @tr("Accepter");
+                                accessible-label: @tr("Accepter {} → {}", row.misspelling, row.term);
+                                intent: ButtonIntent.primary;
+                                disabled: root.suggestion-busy;
+                                activated => { root.suggestion-accept-requested(row.id); }
+                            }
                         }
                     }
                 }
-                Rectangle { height: root.suggestion-spacer-after * 1px; }
             }
         }
     }
 
-    VerticalLayout {
-        padding-left: Theme.settings-inset;
-        padding-right: Theme.settings-inset;
-        padding-top: 4px;
-        padding-bottom: 8px;
-        spacing: 8px;
+    KitFieldSeparator { }
 
-        AppText {
-            text: @tr("Termes techniques, noms propres ou acronymes mal reconnus.");
-            typography: Typography.secondary;
-            color: Theme.text-muted;
-            wrap: word-wrap;
-        }
+    VerticalLayout {
+        padding-left: 20px;
+        padding-right: 20px;
+        padding-top: 14px;
+        padding-bottom: 14px;
+        spacing: 8px;
 
         VerticalLayout {
             spacing: 6px;
 
             HorizontalLayout {
-                spacing: 6px;
-                AppText {
-                    text: @tr("TERME");
-                    typography: Typography.table-heading;
-                    color: Theme.text-tertiary;
-
-                    horizontal-stretch: 1;
-                }
-                AppText {
-                    text: @tr("PRONONCIATION");
-                    typography: Typography.table-heading;
-                    color: Theme.text-tertiary;
-
-                    width: 110px;
-                }
-                AppText {
-                    text: @tr("CATÉGORIE");
-                    typography: Typography.table-heading;
-                    color: Theme.text-tertiary;
-
-                    width: 100px;
-                }
-                Rectangle {
-                    width: 88px;
-                    height: 1px;
-                    horizontal-stretch: 0;
-                }
+                spacing: 12px;
+                KitOverline { label: @tr("TERME"); horizontal-stretch: 1; min-width: 0px; preferred-width: 0px; }
+                KitOverline { label: @tr("PRONONCIATION"); horizontal-stretch: 1; min-width: 0px; preferred-width: 0px; }
+                KitOverline { label: @tr("CATÉGORIE"); width: 100px; }
+                Rectangle { width: 110px; height: 1px; horizontal-stretch: 0; }
             }
 
             HorizontalLayout {
-                spacing: 6px;
-                ThemedLineEdit {
+                spacing: 12px;
+                KitTextField {
                     text <=> root.new-term-draft;
                     placeholder: @tr("ex. Kubernetes");
-                    control-label: @tr("Terme");
+                    accessible-name: @tr("Terme");
                     horizontal-stretch: 1;
                 }
-                ThemedLineEdit {
+                KitTextField {
                     text <=> root.new-pronunciation-draft;
                     placeholder: @tr("ex. vaysix");
-                    control-label: @tr("Prononciation facultative");
-                    width: 110px;
+                    accessible-name: @tr("Prononciation facultative");
+                    horizontal-stretch: 1;
                 }
-                ThemedLineEdit {
+                KitTextField {
                     text <=> root.new-category-draft;
                     placeholder: @tr("ex. tech");
-                    control-label: @tr("Catégorie facultative");
+                    accessible-name: @tr("Catégorie facultative");
                     width: 100px;
                 }
-                ThemedButton {
+                KitButton {
                     text: @tr("Ajouter");
-                    enabled: root.new-term-draft != "";
-                    clicked => {
+                    intent: ButtonIntent.primary;
+                    disabled: root.new-term-draft == "";
+                    activated => {
                         root.add-requested(root.new-term-draft, root.new-pronunciation-draft, root.new-category-draft);
                     }
                 }
@@ -228,71 +252,74 @@ export component DictionarySection inherits VerticalLayout {
         }
     }
 
-    dictionary-list := Flickable {
-        height: min(root.list-content-height * 1px, 360px);
+    dictionary-list := ListView {
+        // Rows pad their own trailing edge, so their dividers reach the card's.
+        overlay-scrollbars: true;
+        // Seven whole rows, so the card edge never cuts one at either end.
+        height: min(root.list-content-height * 1px, 357px);
         visible: root.entry-count > 0;
-        content-width: self.width;
-        content-height: root.list-content-height * 1px;
+        horizontal-scrollbar-policy: always-off;
         content-y <=> root.list-scroll-top;
 
-        VerticalLayout {
-        width: dictionary-list.width;
-        alignment: start;
-
-        Rectangle { height: root.list-spacer-before * 1px; }
-
         for row in root.entries: Rectangle {
-            height: root.delete-error != "" && root.delete-error-id == row.id ? 88px : 64px;
+            width: dictionary-list.visible-width;
+            height: root.delete-error != "" && root.delete-error-id == row.id ? 72px : 51px;
 
-            Rectangle {
-                x: Theme.settings-inset;
-                width: parent.width - 2 * Theme.settings-inset;
-                height: parent.height - 6px;
-                border-width: 1px;
-                border-color: Theme.border-soft;
-                border-radius: 6px;
+            KitFieldSeparator { y: 0px; }
+            VerticalLayout {
+                padding-left: 20px;
+                padding-right: 20px;
+                padding-top: 10px;
+                padding-bottom: 10px;
+                spacing: 4px;
+                alignment: center;
 
-                VerticalLayout {
-                    padding: 8px;
-                    spacing: 6px;
-
+                HorizontalLayout {
+                    spacing: 12px;
+                    AppText {
+                        text: row.term;
+                        typography: Typography.field-heading;
+                        color: Theme.text-primary;
+                        overflow: elide;
+                        vertical-alignment: center;
+                        horizontal-stretch: 1;
+                        // Equal columns whatever the text, so they line up across rows.
+                        preferred-width: 0px;
+                    }
+                    KitText {
+                        text: row.aliases-display;
+                        role: TypographyRole.caption;
+                        font: TextViewFont.monospace;
+                        overflow: elide;
+                        vertical-alignment: center;
+                        horizontal-stretch: 1;
+                        preferred-width: 0px;
+                    }
+                    // Reserved even without a category.
                     HorizontalLayout {
-                        spacing: 8px;
-                        alignment: space-between;
-
-                        VerticalLayout {
-                            spacing: 1px;
-                            horizontal-stretch: 1;
-                            AppText {
-                                text: row.term + (row.aliases-display == "" ? "" : "  (" + row.aliases-display + ")");
-                                typography: Typography.hint;
-                                color: Theme.text-primary;
-                                overflow: elide;
-                            }
-                            if row.category != "": AppText {
-                                text: row.category;
-                                typography: Typography.micro-detail;
-                                color: Theme.text-muted;
-                                overflow: elide;
-                            }
-                        }
-                        ThemedButton {
-                            text: @tr("Supprimer");
-                            clicked => { root.delete-requested(row.id); }
+                        min-width: 100px;
+                        horizontal-stretch: 0;
+                        alignment: end;
+                        if row.category != "": VerticalLayout {
+                            alignment: center;
+                            KitBadge { text: row.category; subtle: true; }
                         }
                     }
-
-                    if root.delete-error != "" && root.delete-error-id == row.id: AppText {
-                        text: root.delete-error;
-                        color: Theme.danger;
-                        typography: Typography.caption;
-                        overflow: elide;
+                    CompactButton {
+                        text: @tr("Supprimer");
+                        intent: ButtonIntent.quiet;
+                        leading-icon: LucideFiles.trash();
+                        activated => { root.delete-requested(row.id); }
                     }
                 }
-            }
-        }
 
-        Rectangle { height: root.list-spacer-after * 1px; }
+                if root.delete-error != "" && root.delete-error-id == row.id: AppText {
+                    text: root.delete-error;
+                    color: Theme.danger;
+                    typography: Typography.caption;
+                    overflow: elide;
+                }
+            }
         }
     }
     }

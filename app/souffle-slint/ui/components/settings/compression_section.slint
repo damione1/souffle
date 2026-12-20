@@ -1,48 +1,69 @@
 import { AppText, Typography } from "@typography";
 import { CompressionUi } from "../../compression.slint";
 import { Theme } from "../../theme.slint";
-import { SettingsGroup } from "settings_group.slint";
-import { SettingsField } from "settings_field.slint";
-import { ThemedSwitch } from "../themed_switch.slint";
-import { ThemedSlider } from "../themed_slider.slint";
 import { CompressionStatus } from "../compression_status.slint";
+import { FieldSetAppearance, ChoiceLabelPosition, ControlWidth, KitFieldSet, KitSwitch, KitThemeContext, KitThemes, Ownership, KitFieldSeparator } from "@kit";
+import { SettingsFieldRow } from "../app_controls.slint";
+
 export component CompressionSection inherits VerticalLayout {
+    spacing: 20px;
+    alignment: start;
     vertical-stretch: 0;
-    SettingsGroup {
-        title: @tr("COMPRESSION DES TRANSCRIPTIONS");
-        SettingsField {
-            show-divider: false;
+
+    KitFieldSet {
+        theme: KitThemeContext.current;
+        legend: @tr("COMPRESSION DES TRANSCRIPTIONS");
+        appearance: FieldSetAppearance.card;
+
+        SettingsFieldRow {
+            theme: KitThemeContext.current;
+            focus-requested => { summary-switch.take-focus(); }
+            private property <bool> control-focused: summary-switch.has-focus;
+            changed control-focused => {
+                if self.control-focused { self.ensure-visible(KitThemes.scroll-behavior(self.theme)); }
+            }
             label: @tr("Compresser les longues transcriptions avant le résumé");
-            description: @tr("Réduit l'entrée des étapes intermédiaires. Les résumés courts utilisent le texte original.");
-            ThemedSwitch { control-label: @tr("Compresser avant le résumé"); checked: CompressionUi.summary-enabled; toggled(value) => { CompressionUi.summary-changed(value); } }
-        }
-        SettingsField {
-            label: @tr("Créer aussi une version compacte lors du résumé");
-            description: @tr("Conserve un texte compact consultable, indépendamment de l'entrée utilisée pour le résumé.");
-            ThemedSwitch { control-label: @tr("Créer aussi une version compacte"); checked: CompressionUi.alongside-enabled; toggled(value) => { CompressionUi.alongside-changed(value); } }
-        }
-        SettingsField {
-            label: @tr("Texte à conserver");
-            description: CompressionUi.rate < CompressionUi.rate-default ? @tr("Une valeur basse omet des mots.") : "";
-            HorizontalLayout {
-                horizontal-stretch: 0;
-                spacing: 10px;
-                ThemedSlider { control-label: @tr("Pourcentage de texte à conserver"); value: CompressionUi.rate; minimum: CompressionUi.rate-min; maximum: CompressionUi.rate-max; changed(value) => { CompressionUi.rate-changed(value); } }
-                AppText { text: @tr("{} %", CompressionUi.rate); typography: Typography.secondary; color: Theme.text-muted; vertical-alignment: center; }
+            description: @tr("Réduit l'entrée des étapes intermédiaires et enregistre la version compacte avec la réunion. Les résumés courts utilisent le texte original.");
+
+            summary-switch := KitSwitch {
+                theme: KitThemeContext.current;
+                label-position: ChoiceLabelPosition.start;
+                padding-inline: 0px;
+                ownership: Ownership.controlled;
+                control-width: ControlWidth.intrinsic;
+                accessible-label: @tr("Compresser avant le résumé");
+                checked: CompressionUi.summary-enabled;
+                toggled(new) => { CompressionUi.summary-changed(new); }
             }
         }
     }
 }
 
 export component CompressionStorageSection inherits VerticalLayout {
+    spacing: 20px;
+    alignment: start;
     vertical-stretch: 0;
-    SettingsGroup {
-        title: @tr("MODÈLE DE COMPRESSION LOCAL");
+
+    KitFieldSet {
+        theme: KitThemeContext.current;
+        legend: @tr("MODÈLE DE COMPRESSION LOCAL");
+        appearance: FieldSetAppearance.card;
+
+        KitFieldSeparator { }
+
         VerticalLayout {
-            padding: Theme.settings-inset;
+            padding-left: 20px;
+            padding-right: 20px;
+            padding-top: 14px;
+            padding-bottom: 14px;
             spacing: 8px;
             CompressionStatus { allow-removal: true; }
-            AppText { text: @tr("LLMLingua-2 de Microsoft, local et hors ligne après installation."); typography: Typography.secondary; color: Theme.text-muted; wrap: word-wrap; }
+            AppText {
+                text: @tr("LLMLingua-2 de Microsoft, local et hors ligne après installation.");
+                typography: Typography.secondary;
+                color: Theme.text-muted;
+                wrap: word-wrap;
+            }
         }
     }
 }

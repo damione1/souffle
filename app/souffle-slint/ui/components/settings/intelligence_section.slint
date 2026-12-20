@@ -1,40 +1,39 @@
-import { AppText, AppTextInput, Typography, TypographyStyle } from "@typography";
-import { SettingsField } from "settings_field.slint";
-import { SettingsGroup } from "settings_group.slint";
+import { FieldSetAppearance, AlertActions, KitBadge, KitFieldSet, KitTextField, KitThemeContext, KitThemes, KitWrap, Tone } from "@kit";
+import { SettingsOptions, ClosedSettingsPicker } from "settings_options.slint";
+import { CatalogPicker } from "../catalog_picker.slint";
+import { SettingsNoticeRow } from "settings_notice_row.slint";
 import { Theme } from "../../theme.slint";
-import { ThemedButton } from "../themed_button.slint";
-import { ThemedComboBox } from "../themed_combo.slint";
-import { ThemedLineEdit } from "../themed_line_edit.slint";
 import { AppleIntelligenceUnavailableReason, SummaryProvider } from "../../types.slint";
-import { StatusIndicator } from "status_indicator.slint";
+import { BannerAlert, CompactButton, SettingsFieldRow } from "../app_controls.slint";
 
-// Port of IntelligenceSettingsSection.svelte. The exact per-reason-code
-// wording (`KNOWN_REASON_KEYS`) and the fine-grained model-picker
-// visibility state machine (`ollamaModelPickerState`) are simplified to
-// generic messages/conditions here - functional parity (the real
-// check_summary_providers status drives everything), wording polish is a
-// follow-up pass. Summary models keep their open-set ids paired with labels
-// through the picker so duplicate labels remain distinct.
-export component IntelligenceSection inherits VerticalLayout {
-    in property <bool> for-dictation: false;
+// The one AI engine card, shared by summaries and dictation polish: engine
+// choice, then only the rows of the engine actually in use, and Retry only
+// when a check failed or the engine is unavailable. Rust projects the facts
+// (availability, per-reason enum, `provider-unavailable`, model catalogue);
+// every user-facing message is localized here with @tr, and the free-form
+// `refresh-error` from the service is shown as received. Ollama models keep
+// their open-set ids paired with labels through the picker so duplicate
+// labels remain distinct.
+export component IntelligenceSection inherits KitFieldSet {
     in property <SummaryProvider> summary-provider;
+    // `auto` until the automatic choice has been resolved by a provider check.
+    in property <SummaryProvider> effective-engine;
     in property <bool> apple-intelligence-available;
     in property <AppleIntelligenceUnavailableReason> apple-intelligence-reason;
     in property <string> ollama-url;
     in property <bool> ollama-available;
     in property <bool> ollama-checking;
-    in property <int> summary-model-count;
     in property <bool> model-picker-visible;
     in property <[string]> model-ids;
     in property <[string]> model-labels;
-    in property <string> selected-model-label;
+    in property <string> selected-model-id;
     in property <bool> show-ollama-setup;
     in property <bool> ollama-pulling;
     in property <string> ollama-pull-status;
     in property <string> ollama-pull-error;
     in property <string> recommended-model;
     in property <string> refresh-error;
-    in property <string> unusable-message; // "" when the chosen provider can run
+    in property <bool> provider-unavailable;
 
     callback summary-provider-changed(SummaryProvider);
     callback ollama-url-changed(string);
@@ -42,13 +41,6 @@ export component IntelligenceSection inherits VerticalLayout {
     callback retry-requested();
     callback download-recommended-requested();
     callback open-apple-intelligence-settings-requested();
-
-    pure function provider-label(value: SummaryProvider) -> string {
-        if value == SummaryProvider.apple-intelligence { return @tr("Apple Intelligence"); }
-        if value == SummaryProvider.ollama { return @tr("Ollama"); }
-        if value == SummaryProvider.auto { return @tr("Automatique"); }
-        return "";
-    }
 
     pure function apple-reason-label(value: AppleIntelligenceUnavailableReason) -> string {
         if value == AppleIntelligenceUnavailableReason.device-not-eligible { return @tr("Ce Mac ne prend pas en charge Apple Intelligence."); }
@@ -61,189 +53,150 @@ export component IntelligenceSection inherits VerticalLayout {
         return "";
     }
 
-    spacing: 22px;
-    alignment: start;
+    theme: KitThemeContext.current;
+    legend: @tr("MOTEUR IA");
+    appearance: FieldSetAppearance.card;
 
-    SettingsGroup {
-        title: root.for-dictation ? @tr("FOURNISSEUR IA DE LA DICTÉE") : @tr("RÉSUMÉS (EXPÉRIMENTAUX)");
-
-    SettingsField {
-        show-divider: false;
+    SettingsFieldRow {
+        theme: KitThemeContext.current;
+        focus-requested => { engine-picker.take-focus(); }
+        private property <bool> control-focused: engine-picker.has-focus;
+        changed control-focused => {
+            if self.control-focused { self.ensure-visible(KitThemes.scroll-behavior(self.theme)); }
+        }
         label: @tr("Moteur");
-        description: root.for-dictation ? @tr("Le moteur qui nettoie la dictée.") : @tr("Le moteur qui rédige les résumés et nettoie la dictée.");
+        description: @tr("Le moteur qui rédige les résumés et nettoie la dictée.");
 
-        ThemedComboBox {
-            control-label: root.for-dictation ? @tr("Moteur de dictée IA") : @tr("Moteur de résumé");
-            model: [
-                root.provider-label(SummaryProvider.auto),
-                root.provider-label(SummaryProvider.apple-intelligence),
-                root.provider-label(SummaryProvider.ollama),
-            ];
-            current-value: root.provider-label(root.summary-provider);
-            selected(value) => {
-                if value == root.provider-label(SummaryProvider.apple-intelligence) {
-                    root.summary-provider-changed(SummaryProvider.apple-intelligence);
+        engine-picker := ClosedSettingsPicker {
+            theme: KitThemeContext.current;
+            label: @tr("Moteur IA");
+            choices: SettingsOptions.provider-options(root.summary-provider);
+            chosen(row) => { root.summary-provider-changed(SettingsOptions.provider-value(row, root.summary-provider)); }
+        }
+    }
+
+    if root.provider-unavailable && root.effective-engine != SummaryProvider.auto: SettingsNoticeRow {
+        unavailable-notice := BannerAlert { actions-placement: AlertActions.trailing;
+            severity: warning;
+            message: root.effective-engine == SummaryProvider.apple-intelligence
+                ? @tr("Apple Intelligence n'est pas disponible sur cet appareil.")
+                : root.ollama-available ? @tr("Aucun modèle Ollama compatible n'est installé.")
+                : @tr("Le serveur Ollama ne répond pas à cette adresse.");
+            if root.refresh-error == "": CompactButton {
+                text: @tr("Réessayer");
+                disabled: root.ollama-checking || root.ollama-pulling;
+                focus-observed(focused) => {
+                    if focused { unavailable-notice.ensure-visible(KitThemes.scroll-behavior(root.theme)); }
                 }
-                if value == root.provider-label(SummaryProvider.ollama) {
-                    root.summary-provider-changed(SummaryProvider.ollama);
-                }
-                if value == root.provider-label(SummaryProvider.auto) {
-                    root.summary-provider-changed(SummaryProvider.auto);
-                }
+                activated => { root.retry-requested(); }
             }
         }
     }
 
-    if root.unusable-message != "": Rectangle {
-        border-width: 1px;
-        border-color: Theme.danger;
-        border-radius: 6px;
-        background: Theme.surface-2;
-
-        VerticalLayout {
-            padding: 10px;
-            AppText {
-                text: root.unusable-message;
-                color: Theme.danger;
-                typography: Typography.small;
-                wrap: word-wrap;
+    if root.refresh-error != "": SettingsNoticeRow {
+        error-notice := BannerAlert { actions-placement: AlertActions.trailing;
+            severity: error;
+            message: root.refresh-error;
+            CompactButton {
+                text: @tr("Réessayer");
+                disabled: root.ollama-checking || root.ollama-pulling;
+                focus-observed(focused) => {
+                    if focused { error-notice.ensure-visible(KitThemes.scroll-behavior(root.theme)); }
+                }
+                activated => { root.retry-requested(); }
             }
         }
     }
 
-    if root.refresh-error != "": Rectangle {
-        border-width: 1px;
-        border-color: Theme.danger;
-        border-radius: 6px;
-        background: Theme.surface-2;
-
-        VerticalLayout {
-            padding: 10px;
-            AppText {
-                text: root.refresh-error;
-                color: Theme.danger;
-                typography: Typography.small;
-                wrap: word-wrap;
-            }
-        }
-    }
-
-    SettingsField {
+    if root.effective-engine == SummaryProvider.apple-intelligence: apple-row := SettingsFieldRow {
+        theme: KitThemeContext.current;
         label: @tr("Apple Intelligence");
+        description: root.apple-intelligence-available ? "" : root.apple-reason-label(root.apple-intelligence-reason);
 
-        StatusIndicator {
-            text: root.apple-intelligence-available ? @tr("Disponible") : @tr("Non disponible");
-            indicator-color: root.apple-intelligence-available ? Theme.success : Theme.text-faint;
-        }
-    }
-
-    if !root.apple-intelligence-available: Rectangle {
-        border-width: 1px;
-        border-color: Theme.surface-4;
-        border-radius: 6px;
-
-        HorizontalLayout {
-            padding: 10px;
-            spacing: 10px;
-            alignment: space-between;
-
-            AppText {
-                text: root.apple-reason-label(root.apple-intelligence-reason);
-                color: Theme.text-muted;
-                typography: Typography.caption;
-                wrap: word-wrap;
-                horizontal-stretch: 1;
+        KitWrap {
+            cross-axis-alignment: center;
+            horizontal-stretch: 0;
+            KitBadge {
+                text: root.apple-intelligence-available ? @tr("Disponible") : @tr("Non disponible");
+                tone: root.apple-intelligence-available ? Tone.success : Tone.warning;
+                subtle: true;
+                preferred-height: 24px;
+                dot: root.apple-intelligence-available;
             }
-            if root.apple-intelligence-reason == AppleIntelligenceUnavailableReason.apple-intelligence-not-enabled: ThemedButton {
+            if !root.apple-intelligence-available && root.apple-intelligence-reason == AppleIntelligenceUnavailableReason.apple-intelligence-not-enabled: CompactButton {
                 text: @tr("Réglages Système");
-                clicked => { root.open-apple-intelligence-settings-requested(); }
+                text-wrap: word-wrap;
+                focus-observed(focused) => {
+                    if focused { apple-row.ensure-visible(KitThemes.scroll-behavior(root.theme)); }
+                }
+                activated => { root.open-apple-intelligence-settings-requested(); }
             }
         }
     }
 
-    SettingsField {
+    if root.effective-engine == SummaryProvider.ollama: url-row := SettingsFieldRow {
+        theme: KitThemeContext.current;
+        focus-requested => { url-editor.take-focus(); }
+        private property <bool> control-focused: url-editor.has-focus;
+        changed control-focused => {
+            if self.control-focused { self.ensure-visible(KitThemes.scroll-behavior(self.theme)); }
+        }
         label: @tr("URL Ollama");
         description: @tr("Adresse du serveur Ollama local ou distant.");
 
-        ThemedLineEdit {
+        url-editor := KitTextField {
+            theme: KitThemeContext.current;
             width: Theme.settings-control-width;
-            control-label: @tr("URL Ollama");
+            accessible-name: @tr("URL Ollama");
+            description: url-row.description;
+            show-description: false;
             placeholder: @tr("http://localhost:11434");
             text: root.ollama-url;
             edited(value) => { root.ollama-url-changed(value); }
         }
     }
 
-    SettingsField {
-        label: @tr("État de la connexion");
-        description: root.summary-model-count == 0 ? @tr("Aucun modèle trouvé.")
-            : root.summary-model-count == 1 ? @tr("1 modèle trouvé.")
-            : @tr("{} modèles trouvés.", root.summary-model-count);
-
-        Rectangle {
-            height: Theme.settings-control-height;
-            width: status.width + 12px + retry.width;
-            horizontal-stretch: 0;
-            vertical-stretch: 0;
-
-            status := StatusIndicator {
-                x: 0px;
-                y: (parent.height - self.height) / 2;
-                text: root.ollama-available ? @tr("Connecté") : @tr("Non disponible");
-                indicator-color: root.ollama-available ? Theme.success : Theme.text-faint;
-            }
-            retry := ThemedButton {
-                x: status.width + 12px;
-                y: 0px;
-                width: 92px;
-                text: @tr("Réessayer");
-                enabled: !root.ollama-checking && !root.ollama-pulling;
-                clicked => { root.retry-requested(); }
-            }
+    if root.effective-engine == SummaryProvider.ollama && root.model-picker-visible: SettingsFieldRow {
+        theme: KitThemeContext.current;
+        focus-requested => { model-picker.take-focus(); }
+        private property <bool> control-focused: model-picker.has-focus;
+        changed control-focused => {
+            if self.control-focused { self.ensure-visible(KitThemes.scroll-behavior(self.theme)); }
         }
-    }
+        label: @tr("Modèle Ollama");
 
-    if root.model-picker-visible: SettingsField {
-        label: root.for-dictation ? @tr("Modèle de dictée IA") : @tr("Modèle de résumé");
-
-        ThemedComboBox {
-            control-label: root.for-dictation ? @tr("Modèle de dictée IA") : @tr("Modèle de résumé");
+        model-picker := CatalogPicker {
+            theme: KitThemeContext.current;
+            control-label: @tr("Modèle Ollama");
             model: root.model-labels;
             option-values: root.model-ids;
-            current-value: root.selected-model-label;
-            selected(id) => { root.ollama-model-changed(id); }
+            current-value: root.selected-model-id;
+            value-chosen(id) => { root.ollama-model-changed(id); }
         }
     }
 
-    if root.show-ollama-setup: VerticalLayout {
-        spacing: 8px;
-
-        AppText {
-            text: @tr("Aucun modèle compatible installé.");
-            color: Theme.warning;
-            typography: Typography.small;
+    if root.effective-engine == SummaryProvider.ollama && root.show-ollama-setup && root.ollama-pull-error != "": SettingsNoticeRow {
+        BannerAlert { actions-placement: AlertActions.trailing;
+            severity: error;
+            message: @tr("Échec du téléchargement : {}", root.ollama-pull-error);
         }
+    }
 
-        if root.ollama-pull-error != "": AppText {
-            text: @tr("Échec du téléchargement : {}", root.ollama-pull-error);
-            color: Theme.danger;
-            typography: Typography.small;
-            wrap: word-wrap;
-        }
+    if root.effective-engine == SummaryProvider.ollama && root.show-ollama-setup: setup-row := SettingsFieldRow {
+        theme: KitThemeContext.current;
+        label: @tr("Aucun modèle compatible installé.");
+        description: root.ollama-pulling
+            ? (root.ollama-pull-status == "" ? @tr("Téléchargement de {}…", root.recommended-model) : root.ollama-pull-status)
+            : "";
 
-        if root.ollama-pulling: AppText {
-            text: root.ollama-pull-status == "" ? @tr("Téléchargement de {}…", root.recommended-model) : root.ollama-pull-status;
-            color: Theme.text-muted;
-            typography: Typography.small;
-        }
-
-        if !root.ollama-pulling: HorizontalLayout {
-            alignment: end;
-            ThemedButton {
-                text: @tr("Télécharger {}", root.recommended-model);
-                clicked => { root.download-recommended-requested(); }
+        if !root.ollama-pulling: CompactButton {
+            intent: primary;
+            text: @tr("Télécharger {}", root.recommended-model);
+            text-wrap: word-wrap;
+            focus-observed(focused) => {
+                if focused { setup-row.ensure-visible(KitThemes.scroll-behavior(root.theme)); }
             }
+            activated => { root.download-recommended-requested(); }
         }
-    }
     }
 }

@@ -1,14 +1,14 @@
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
-use crate::audio::InputPriority;
+use crate::audio::device::migrate_stored_device_id;
+use crate::audio::{AudioInputDevice, InputPriority};
 use crate::constants::OLLAMA_DEFAULT_URL;
 use crate::db::Database;
 use crate::engine::{
     CANDLE_BACKEND_ID, KYUTAI_ENGINE_ID, KYUTAI_MODEL_ID, TranscriptionProfileSelection,
     resolve_transcription_profile,
 };
-use crate::logging::LogLevel;
 use crate::summary::SummaryProviderChoice;
 
 const THEME_KEY: &str = "theme";
@@ -19,28 +19,22 @@ const PASTE_DELAY_MS_KEY: &str = "paste_delay_ms";
 const OLLAMA_URL_KEY: &str = "ollama_url";
 const OLLAMA_MODEL_KEY: &str = "ollama_model";
 const SUMMARY_PROVIDER_KEY: &str = "summary_provider";
-/// Read from `debug` as well, which is why this one is `pub`.
-pub const DEBUG_TRANSCRIPTION_KEY: &str = "debug_transcription";
-const AUDIO_DEVICE_KEY: &str = "audio_device";
+const DETAILED_LOGGING_KEY: &str = "detailed_logging";
+// Read once by `migrate_pinned_device`, then deleted.
+const PINNED_DEVICE_MIGRATION_KEY: &str = "audio_device";
 const CLAMSHELL_AUDIO_DEVICE_KEY: &str = "clamshell_audio_device";
 const INPUT_PRIORITY_KEY: &str = "input_priority";
-const ALLOW_BLUETOOTH_MIC_KEY: &str = "allow_bluetooth_mic";
 const TRANSCRIPTION_ENGINE_ID_KEY: &str = "transcription_engine_id";
 const TRANSCRIPTION_MODEL_ID_KEY: &str = "transcription_model_id";
 const TRANSCRIPTION_BACKEND_ID_KEY: &str = "transcription_backend_id";
-const VAD_ENABLED_KEY: &str = "vad_enabled";
 const FILLER_REMOVAL_KEY: &str = "filler_removal";
-const STUTTER_COLLAPSE_KEY: &str = "stutter_collapse";
 const DICTIONARY_CORRECTION_KEY: &str = "dictionary_correction";
 const CAPTURE_SYSTEM_AUDIO_KEY: &str = "capture_system_audio";
 const CALENDAR_INTEGRATION_ENABLED_KEY: &str = "calendar_integration_enabled";
 const CALENDAR_SELECTED_IDS_KEY: &str = "calendar_selected_ids";
 const CALENDAR_REMINDER_MINUTES_KEY: &str = "calendar_reminder_minutes";
-const CALENDAR_AUTOSTART_ENABLED_KEY: &str = "calendar_autostart_enabled";
 const FEEDBACK_SOUNDS_ENABLED_KEY: &str = "feedback_sounds_enabled";
 const PILL_HIDDEN_KEY: &str = "pill_hidden";
-const PILL_HIDDEN_IN_CAPTURES_KEY: &str = "pill_hidden_in_captures";
-const FEEDBACK_SOUNDS_VOLUME_KEY: &str = "feedback_sounds_volume";
 const MODEL_UNLOAD_TIMEOUT_MINUTES_KEY: &str = "model_unload_timeout_minutes";
 const AUTO_UPDATE_CHECK_ENABLED_KEY: &str = "auto_update_check_enabled";
 /// Unix seconds of the last completed check. Not part of `AppSettings`: it is
@@ -50,8 +44,6 @@ pub const LAST_UPDATE_CHECK_AT_KEY: &str = "last_update_check_at";
 /// preference: the overlay re-clamps it when the screen changes.
 pub const PILL_POSITION_KEY: &str = "pill_position";
 const MEETING_AUTOSTOP_ENABLED_KEY: &str = "meeting_autostop_enabled";
-const MEETING_AUTOSTOP_MINUTES_KEY: &str = "meeting_autostop_minutes";
-const MEETING_MAX_DURATION_MINUTES_KEY: &str = "meeting_max_duration_minutes";
 const AUTOSTART_ENABLED_KEY: &str = "autostart_enabled";
 const LOCALE_KEY: &str = "locale";
 const SHORTCUT_TOGGLE_KEY: &str = "shortcut_toggle";
@@ -62,7 +54,6 @@ const DICTATION_POLISH_TEMPLATES_KEY: &str = "dictation_polish_templates";
 const DICTATION_APP_BRANCHES_KEY: &str = "dictation_app_branches";
 const DEFAULT_SUMMARY_TEMPLATE_ID_KEY: &str = "default_summary_template_id";
 const SUMMARY_TEMPLATES_KEY: &str = "summary_templates";
-const LOG_LEVEL_KEY: &str = "log_level";
 const PASTE_METHOD_KEY: &str = "paste_method";
 const LAST_SEEN_VERSION_KEY: &str = "last_seen_version";
 
@@ -79,10 +70,7 @@ impl From<String> for PreparedSettingsSaveError {
 }
 const DICTATION_LEARN_FROM_EDIT_KEY: &str = "dictation_learn_from_edit";
 const DICTIONARY_LEARNING_MODE_KEY: &str = "dictionary_learning_mode";
-const DICTATION_CEILING_SECONDS_KEY: &str = "dictation_ceiling_seconds";
 const MEETING_AUDIO_RETENTION_KEY: &str = "meeting_audio_retention";
-const MEETING_AUDIO_DIAGNOSTIC_KEY: &str = "meeting_audio_diagnostic";
-const MEETING_TRANSCRIPTION_LANGUAGE_KEY: &str = "meeting_transcription_language";
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Default)]
 #[serde(rename_all = "snake_case")]
@@ -131,12 +119,42 @@ pub enum AppBranchTarget {
     Template(PolishTemplateId),
 }
 
+/// Whether a matching app rule polishes. `Inherit` follows the global switch;
+/// the other two override it for that app only.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum AppBranchPolish {
+    #[default]
+    Inherit,
+    Always,
+    Never,
+}
+
+impl AppBranchPolish {
+    pub const ALL: [Self; 3] = [Self::Inherit, Self::Always, Self::Never];
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Inherit => "inherit",
+            Self::Always => "always",
+            Self::Never => "never",
+        }
+    }
+
+    pub fn from_str_value(value: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|mode| mode.as_str() == value)
+    }
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct AppBranchRule {
     pub id: AppBranchId,
     pub app_pattern: String,
     pub enabled: bool,
     pub target: AppBranchTarget,
+    /// Absent from rules saved before 0.19, which keeps them on `Inherit`.
+    #[serde(default)]
+    pub polish: AppBranchPolish,
 }
 
 impl AppBranchRule {
@@ -146,8 +164,124 @@ impl AppBranchRule {
             app_pattern: app_pattern.trim().to_string(),
             enabled: false,
             target,
+            polish: AppBranchPolish::Inherit,
         }
     }
+}
+
+/// Upper bound on the polish prompt catalogue (built-ins included). Only
+/// adding is refused past it: a longer stored list is never truncated.
+pub const MAX_DICTATION_POLISH_TEMPLATES: usize = 50;
+
+/// Whether the user may add one more polish prompt.
+pub fn can_add_polish_template(settings: &AppSettings) -> bool {
+    settings.dictation_polish_templates.len() < MAX_DICTATION_POLISH_TEMPLATES
+}
+
+/// Add a user prompt seeded with the shipped Clean up instruction and return
+/// its id, or `None` for a blank name or a full catalogue.
+pub fn add_polish_template(settings: &mut AppSettings, label: &str) -> Option<String> {
+    let id = new_polish_template_id();
+    add_polish_template_with_id(settings, &id, label).then_some(id)
+}
+
+pub fn new_polish_template_id() -> String {
+    format!("custom-{}", uuid::Uuid::new_v4())
+}
+
+/// [`add_polish_template`] with an id chosen by the caller, so the UI knows
+/// which prompt to open before the save completes. Refuses a taken id.
+pub fn add_polish_template_with_id(settings: &mut AppSettings, id: &str, label: &str) -> bool {
+    let label = label.trim();
+    let id = id.trim();
+    if label.is_empty()
+        || id.is_empty()
+        || !can_add_polish_template(settings)
+        || settings
+            .dictation_polish_templates
+            .iter()
+            .any(|template| template.id == id)
+    {
+        return false;
+    }
+    let prompt = settings
+        .dictation_polish_templates
+        .iter()
+        .find(|template| template.id == crate::summary::TEMPLATE_CLEAN)
+        .and_then(|template| crate::summary::effective_template_prompt(template).ok())
+        .unwrap_or_default();
+    settings
+        .dictation_polish_templates
+        .push(DictationPolishTemplate {
+            id: id.to_string(),
+            label: label.to_string(),
+            prompt,
+        });
+    true
+}
+
+/// Rename a user prompt. Built-in names are translated by the UI and stay.
+pub fn rename_polish_template(settings: &mut AppSettings, id: &str, label: &str) -> bool {
+    let label = label.trim();
+    if label.is_empty() || is_builtin_polish_template(id) {
+        return false;
+    }
+    match settings
+        .dictation_polish_templates
+        .iter_mut()
+        .find(|template| template.id == id)
+    {
+        Some(template) => {
+            template.label = label.to_string();
+            true
+        }
+        None => false,
+    }
+}
+
+/// Built-in prompts come back on every load, so only user prompts can go.
+pub fn is_builtin_polish_template(id: &str) -> bool {
+    crate::summary::default_polish_templates()
+        .iter()
+        .any(|template| template.id == id)
+}
+
+/// Remove a user prompt. Rules that used it switch to the default prompt and
+/// keep their app and override; the global default falls back to Clean up.
+/// Returns the patterns of the retargeted rules, or `None` when nothing was
+/// removed (built-in or unknown id).
+pub fn delete_polish_template(settings: &mut AppSettings, id: &str) -> Option<Vec<String>> {
+    if is_builtin_polish_template(id) {
+        return None;
+    }
+    let before = settings.dictation_polish_templates.len();
+    settings
+        .dictation_polish_templates
+        .retain(|template| template.id != id);
+    if settings.dictation_polish_templates.len() == before {
+        return None;
+    }
+    if settings.dictation_polish_template_id == id {
+        settings.dictation_polish_template_id = crate::summary::TEMPLATE_CLEAN.to_string();
+    }
+    let mut retargeted = Vec::new();
+    for rule in &mut settings.dictation_app_branches {
+        if matches!(&rule.target, AppBranchTarget::Template(target) if target.0 == id) {
+            rule.target = AppBranchTarget::Global;
+            retargeted.push(rule.app_pattern.clone());
+        }
+    }
+    Some(retargeted)
+}
+
+/// Patterns of the rules that use `id`, shown before a delete.
+pub fn rules_using_polish_template(settings: &AppSettings, id: &str) -> Vec<String> {
+    settings
+        .dictation_app_branches
+        .iter()
+        .filter(|rule| matches!(&rule.target, AppBranchTarget::Template(target) if target.0 == id))
+        .map(|rule| rule.app_pattern.clone())
+        .collect()
 }
 
 /// Offered only when the setting does not yet exist. An explicitly empty
@@ -169,6 +303,7 @@ pub fn default_app_branches() -> Vec<AppBranchRule> {
         app_pattern: pattern.into(),
         enabled: false,
         target: AppBranchTarget::Template(PolishTemplateId(template.into())),
+        polish: AppBranchPolish::Inherit,
     })
     .collect()
 }
@@ -194,17 +329,6 @@ pub enum Theme {
 
 /// How long recorded meeting audio is kept on disk before the startup sweep
 /// deletes it. Opt-in: recording itself only happens when this is not `Off`.
-/// Heuristic prior for meeting language detection and mismatch resets.
-/// Never passed to the STT engine as a forced decode language.
-#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Default)]
-#[serde(rename_all = "snake_case")]
-pub enum MeetingTranscriptionLanguage {
-    #[default]
-    Auto,
-    En,
-    Fr,
-}
-
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Default)]
 #[serde(rename_all = "snake_case")]
 pub enum MeetingAudioRetention {
@@ -245,30 +369,19 @@ pub struct AppSettings {
     pub meeting_summaries_enabled: bool,
     #[serde(default)]
     pub summary_compression_enabled: bool,
-    #[serde(default)]
-    pub compact_transcript_enabled: bool,
-    #[serde(default = "default_compression_rate")]
-    pub summary_compression_rate: f32,
-    pub debug_transcription: bool,
-    /// Global tracing verbosity for the `souffle` crate.
-    pub log_level: LogLevel,
-    /// Pinned input device UID (`kAudioDevicePropertyDeviceUID`).
-    pub audio_device: Option<String>,
+    /// Debug level logging, transcript lines in the log, and the short
+    /// engine input capture that lives for the length of a session.
+    pub detailed_logging: bool,
     /// Preferred microphone UID while the lid is closed with an external display
     /// attached (clamshell mode). `None` means just follow whatever macOS
     /// reports as the default input, the previous behavior.
     pub clamshell_audio_device: Option<String>,
     /// Ordered input-device preferences and remembered devices.
     pub input_priority: InputPriority,
-    /// When false, Bluetooth headset microphones are avoided for automatic
-    /// selection to keep stereo output on A2DP instead of HFP mono.
-    pub allow_bluetooth_mic: bool,
     pub transcription_engine_id: String,
     pub transcription_model_id: String,
     pub transcription_backend_id: String,
-    pub vad_enabled: bool,
     pub filler_removal: bool,
-    pub stutter_collapse: bool,
     pub dictionary_correction: bool,
     /// Meeting mode: capture system audio (other participants) alongside
     /// the microphone via a Core Audio tap.
@@ -280,34 +393,21 @@ pub struct AppSettings {
     pub calendar_selected_ids: Vec<String>,
     /// How long before an event the "start transcription?" reminder fires.
     pub calendar_reminder_minutes: u32,
-    /// When a calendar event starts and system audio is active, suggest
-    /// starting a meeting transcription (nudge only, never auto-records).
-    pub calendar_autostart_enabled: bool,
-    /// Ask GitHub once a day whether a newer release exists, and show a
+    /// Ask GitHub at launch, then about once a day, whether a newer release exists, and show a
     /// dialog when there is one. Never downloads or installs anything.
     pub auto_update_check_enabled: bool,
     /// Audible start/stop cues for dictation sessions.
     pub feedback_sounds_enabled: bool,
     /// When true, the floating recording HUD is not shown.
     pub pill_hidden: bool,
-    /// When true, the HUD (while shown) is excluded from screenshots, screen
-    /// recordings and screen sharing. Independent of `pill_hidden`.
-    pub pill_hidden_in_captures: bool,
-    /// Feedback sound volume (0-100).
-    pub feedback_sounds_volume: u32,
     /// Unload the transcription model after this many idle minutes to
     /// reclaim RAM; 0 means never unload. The next recording reloads it
     /// through the normal load flow.
     pub model_unload_timeout_minutes: u32,
     /// Detect a meeting that has probably ended (no speech for a while, or
     /// the max-duration failsafe) and offer/auto-stop. A session snapshots
-    /// these settings at start; changes apply from the next meeting.
+    /// this setting at start; a change applies from the next meeting.
     pub meeting_autostop_enabled: bool,
-    /// Silence duration (minutes) before the meeting is considered idle.
-    pub meeting_autostop_minutes: u32,
-    /// Hard failsafe: stop the meeting after this many minutes regardless of
-    /// speech activity.
-    pub meeting_max_duration_minutes: u32,
     /// Launch Soufflé at login (SMAppService login item, SOU-036). The stored
     /// value is a fallback only: `get_settings` overwrites it with the state
     /// the system reports, and an absent key means "never asked", not "on".
@@ -315,13 +415,6 @@ pub struct AppSettings {
     /// Opt-in recording of meeting audio to compressed files on disk, and
     /// for how long they're kept. Off by default.
     pub meeting_audio_retention: MeetingAudioRetention,
-    /// Optional raw mic/tap capture for AEC replay. Effective only when
-    /// meeting audio retention is enabled; snapshotted at session start.
-    #[serde(default)]
-    pub meeting_audio_diagnostic: bool,
-    /// Heuristic prior for meeting language stability (LID + lane resets).
-    /// Does not force Kyutai/moshi decode language.
-    pub meeting_transcription_language: MeetingTranscriptionLanguage,
     /// Optional LLM post-processing applied to dictation before paste/history.
     pub dictation_polish_enabled: bool,
     /// Active polish template id (clean, email, bullets, no_fillers).
@@ -333,8 +426,6 @@ pub struct AppSettings {
     /// Ordered app rules. Their position is their persisted priority.
     #[serde(default = "default_app_branches")]
     pub dictation_app_branches: Vec<AppBranchRule>,
-    /// Hard failsafe: stop dictation after this many seconds.
-    pub dictation_ceiling_seconds: u32,
     /// Active default meeting-summary template id: used by the Generate
     /// button when the user doesn't pick another template, and by any
     /// automatic summarization.
@@ -349,17 +440,7 @@ pub struct AppSettings {
 /// options offered in the settings UI.
 const ALLOWED_UNLOAD_TIMEOUT_MINUTES: [u32; 4] = [0, 5, 15, 60];
 
-const MEETING_AUTOSTOP_MINUTES_RANGE: std::ops::RangeInclusive<u32> = 3..=60;
-const MEETING_MAX_DURATION_MINUTES_RANGE: std::ops::RangeInclusive<u32> = 60..=720;
 const CALENDAR_REMINDER_MINUTES_RANGE: std::ops::RangeInclusive<u32> = 1..=30;
-const FEEDBACK_SOUNDS_VOLUME_RANGE: std::ops::RangeInclusive<u32> = 0..=100;
-
-/// The discrete steps the settings UI offers inside the two ranges above.
-/// They live here, next to the bounds that validate them, so that narrowing a
-/// range breaks `offered_options_survive_sanitize` instead of silently
-/// folding the user's choice back to the default on the next save.
-const MEETING_AUTOSTOP_MINUTES_OPTIONS: [u32; 4] = [5, 10, 15, 30];
-const MEETING_MAX_DURATION_MINUTES_OPTIONS: [u32; 3] = [120, 240, 480];
 
 pub const MIN_PASTE_DELAY_MS: u64 = 50;
 pub const MAX_PASTE_DELAY_MS: u64 = 1000;
@@ -369,20 +450,11 @@ pub const MAX_PASTE_DELAY_MS: u64 = 1000;
 /// this is how the UI finds out instead of restating it.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct SettingsOptions {
-    pub meeting_diagnostic_max_minutes: u32,
-    pub meeting_diagnostic_megabytes_per_hour: u32,
     pub model_unload_timeout_minutes: Vec<u32>,
-    pub meeting_autostop_minutes: Vec<u32>,
-    pub meeting_max_duration_minutes: Vec<u32>,
     pub paste_delay_ms_min: u64,
     pub paste_delay_ms_max: u64,
     pub calendar_reminder_minutes_min: u32,
     pub calendar_reminder_minutes_max: u32,
-    pub feedback_sounds_volume_min: u32,
-    pub feedback_sounds_volume_max: u32,
-    pub compression_rate_min: f32,
-    pub compression_rate_max: f32,
-    pub compression_rate_default: f32,
     pub default_shortcuts: ShortcutSettings,
 }
 
@@ -390,27 +462,14 @@ impl SettingsOptions {
     /// Return the settings constraints and defaults exposed through the IPC contract.
     pub fn current() -> Self {
         Self {
-            meeting_diagnostic_max_minutes: crate::audio::diagnostic::MAX_MINUTES,
-            meeting_diagnostic_megabytes_per_hour: crate::audio::diagnostic::MEGABYTES_PER_HOUR,
             model_unload_timeout_minutes: ALLOWED_UNLOAD_TIMEOUT_MINUTES.to_vec(),
-            meeting_autostop_minutes: MEETING_AUTOSTOP_MINUTES_OPTIONS.to_vec(),
-            meeting_max_duration_minutes: MEETING_MAX_DURATION_MINUTES_OPTIONS.to_vec(),
             paste_delay_ms_min: MIN_PASTE_DELAY_MS,
             paste_delay_ms_max: MAX_PASTE_DELAY_MS,
             calendar_reminder_minutes_min: *CALENDAR_REMINDER_MINUTES_RANGE.start(),
             calendar_reminder_minutes_max: *CALENDAR_REMINDER_MINUTES_RANGE.end(),
-            feedback_sounds_volume_min: *FEEDBACK_SOUNDS_VOLUME_RANGE.start(),
-            feedback_sounds_volume_max: *FEEDBACK_SOUNDS_VOLUME_RANGE.end(),
-            compression_rate_min: crate::summary::compress::CompressionRate::MIN,
-            compression_rate_max: crate::summary::compress::CompressionRate::MAX,
-            compression_rate_default: default_compression_rate(),
             default_shortcuts: ShortcutSettings::default(),
         }
     }
-}
-
-fn default_compression_rate() -> f32 {
-    crate::summary::compress::CompressionRate::DEFAULT
 }
 
 impl Default for AppSettings {
@@ -436,45 +495,30 @@ impl Default for AppSettings {
             ollama_model: String::new(),
             meeting_summaries_enabled: false,
             summary_compression_enabled: false,
-            compact_transcript_enabled: false,
-            summary_compression_rate: default_compression_rate(),
-            debug_transcription: false,
-            log_level: LogLevel::default(),
-            audio_device: None,
+            detailed_logging: false,
             clamshell_audio_device: None,
             input_priority: InputPriority::default(),
-            allow_bluetooth_mic: false,
             transcription_engine_id: KYUTAI_ENGINE_ID.to_string(),
             transcription_model_id: KYUTAI_MODEL_ID.to_string(),
             transcription_backend_id: CANDLE_BACKEND_ID.to_string(),
-            vad_enabled: true,
             filler_removal: true,
-            stutter_collapse: false,
             dictionary_correction: true,
             capture_system_audio: true,
             calendar_integration_enabled: false,
             calendar_selected_ids: Vec::new(),
             calendar_reminder_minutes: 2,
-            calendar_autostart_enabled: true,
             auto_update_check_enabled: true,
             feedback_sounds_enabled: true,
             pill_hidden: false,
-            pill_hidden_in_captures: true,
-            feedback_sounds_volume: 70,
             model_unload_timeout_minutes: 60,
             meeting_autostop_enabled: true,
-            meeting_autostop_minutes: 10,
-            meeting_max_duration_minutes: 240,
             autostart_enabled: false,
             meeting_audio_retention: MeetingAudioRetention::default(),
-            meeting_audio_diagnostic: false,
-            meeting_transcription_language: MeetingTranscriptionLanguage::default(),
             dictation_polish_enabled: true,
             dictation_polish_template_id: crate::summary::TEMPLATE_CLEAN.to_string(),
             dictation_polish_templates: crate::summary::default_polish_templates(),
             dictionary_learning_mode: DictionaryLearningMode::Automatic,
             dictation_app_branches: default_app_branches(),
-            dictation_ceiling_seconds: 300,
             default_summary_template_id: crate::summary::TEMPLATE_SUMMARY_DEFAULT.to_string(),
             summary_templates: crate::summary::default_summary_templates(),
             last_seen_version: String::new(),
@@ -483,18 +527,15 @@ impl Default for AppSettings {
 }
 
 impl AppSettings {
-    pub fn pipeline_config(&self) -> crate::filter::PipelineConfig {
-        let vad_model_path = if self.vad_enabled {
-            crate::filter::resolve_vad_model_path()
-        } else {
-            None
-        };
-
+    /// `vad_model_path` is the Silero model the session gates audio with;
+    /// `None` runs the session without a voice gate.
+    pub fn pipeline_config(
+        &self,
+        vad_model_path: Option<std::path::PathBuf>,
+    ) -> crate::filter::PipelineConfig {
         crate::filter::PipelineConfig {
-            vad_enabled: self.vad_enabled,
             vad_model_path,
             filler_removal_enabled: self.filler_removal,
-            stutter_collapse_enabled: self.stutter_collapse,
             dictionary_correction_enabled: self.dictionary_correction,
         }
     }
@@ -545,22 +586,10 @@ impl AppSettings {
             read_json_setting(db, "meeting_summaries_enabled")?.unwrap_or(false);
         settings.summary_compression_enabled =
             read_json_setting(db, "summary_compression_enabled")?.unwrap_or(false);
-        settings.compact_transcript_enabled =
-            read_json_setting(db, "compact_transcript_enabled")?.unwrap_or(false);
-        settings.summary_compression_rate =
-            read_json_setting::<f32>(db, "summary_compression_rate")?
-                .filter(|rate| crate::summary::compress::CompressionRate::new(*rate).is_ok())
-                .unwrap_or_else(default_compression_rate);
         settings.summary_provider =
             SummaryProviderChoice::from_stored(stored_provider, &settings.ollama_model);
-        if let Some(debug_transcription) = read_json_setting::<bool>(db, DEBUG_TRANSCRIPTION_KEY)? {
-            settings.debug_transcription = debug_transcription;
-        }
-        if let Some(log_level) = read_json_setting::<LogLevel>(db, LOG_LEVEL_KEY)? {
-            settings.log_level = log_level;
-        }
-        if let Some(audio_device) = read_json_setting::<String>(db, AUDIO_DEVICE_KEY)? {
-            settings.audio_device = Some(audio_device);
+        if let Some(detailed_logging) = read_json_setting::<bool>(db, DETAILED_LOGGING_KEY)? {
+            settings.detailed_logging = detailed_logging;
         }
         if let Some(clamshell_audio_device) =
             read_json_setting::<String>(db, CLAMSHELL_AUDIO_DEVICE_KEY)?
@@ -569,9 +598,6 @@ impl AppSettings {
         }
         if let Some(input_priority) = read_json_setting::<InputPriority>(db, INPUT_PRIORITY_KEY)? {
             settings.input_priority = input_priority;
-        }
-        if let Some(allow_bluetooth_mic) = read_json_setting::<bool>(db, ALLOW_BLUETOOTH_MIC_KEY)? {
-            settings.allow_bluetooth_mic = allow_bluetooth_mic;
         }
         if let Some(transcription_engine_id) =
             read_json_setting::<String>(db, TRANSCRIPTION_ENGINE_ID_KEY)?
@@ -588,14 +614,8 @@ impl AppSettings {
         {
             settings.transcription_backend_id = transcription_backend_id;
         }
-        if let Some(vad_enabled) = read_json_setting::<bool>(db, VAD_ENABLED_KEY)? {
-            settings.vad_enabled = vad_enabled;
-        }
         if let Some(filler_removal) = read_json_setting::<bool>(db, FILLER_REMOVAL_KEY)? {
             settings.filler_removal = filler_removal;
-        }
-        if let Some(stutter_collapse) = read_json_setting::<bool>(db, STUTTER_COLLAPSE_KEY)? {
-            settings.stutter_collapse = stutter_collapse;
         }
         if let Some(dictionary_correction) =
             read_json_setting::<bool>(db, DICTIONARY_CORRECTION_KEY)?
@@ -621,11 +641,6 @@ impl AppSettings {
         {
             settings.calendar_reminder_minutes = calendar_reminder_minutes;
         }
-        if let Some(calendar_autostart_enabled) =
-            read_json_setting::<bool>(db, CALENDAR_AUTOSTART_ENABLED_KEY)?
-        {
-            settings.calendar_autostart_enabled = calendar_autostart_enabled;
-        }
         if let Some(feedback_sounds_enabled) =
             read_json_setting::<bool>(db, FEEDBACK_SOUNDS_ENABLED_KEY)?
         {
@@ -633,16 +648,6 @@ impl AppSettings {
         }
         if let Some(pill_hidden) = read_json_setting::<bool>(db, PILL_HIDDEN_KEY)? {
             settings.pill_hidden = pill_hidden;
-        }
-        if let Some(pill_hidden_in_captures) =
-            read_json_setting::<bool>(db, PILL_HIDDEN_IN_CAPTURES_KEY)?
-        {
-            settings.pill_hidden_in_captures = pill_hidden_in_captures;
-        }
-        if let Some(feedback_sounds_volume) =
-            read_json_setting::<u32>(db, FEEDBACK_SOUNDS_VOLUME_KEY)?
-        {
-            settings.feedback_sounds_volume = feedback_sounds_volume;
         }
         if let Some(auto_update_check_enabled) =
             read_json_setting::<bool>(db, AUTO_UPDATE_CHECK_ENABLED_KEY)?
@@ -659,16 +664,6 @@ impl AppSettings {
         {
             settings.meeting_autostop_enabled = meeting_autostop_enabled;
         }
-        if let Some(meeting_autostop_minutes) =
-            read_json_setting::<u32>(db, MEETING_AUTOSTOP_MINUTES_KEY)?
-        {
-            settings.meeting_autostop_minutes = meeting_autostop_minutes;
-        }
-        if let Some(meeting_max_duration_minutes) =
-            read_json_setting::<u32>(db, MEETING_MAX_DURATION_MINUTES_KEY)?
-        {
-            settings.meeting_max_duration_minutes = meeting_max_duration_minutes;
-        }
         if let Some(autostart_enabled) = read_json_setting::<bool>(db, AUTOSTART_ENABLED_KEY)? {
             settings.autostart_enabled = autostart_enabled;
         }
@@ -676,16 +671,6 @@ impl AppSettings {
             read_json_setting::<MeetingAudioRetention>(db, MEETING_AUDIO_RETENTION_KEY)?
         {
             settings.meeting_audio_retention = meeting_audio_retention;
-        }
-        if let Some(enabled) = read_json_setting::<bool>(db, MEETING_AUDIO_DIAGNOSTIC_KEY)? {
-            settings.meeting_audio_diagnostic = enabled;
-        }
-        if let Some(meeting_transcription_language) = read_json_setting::<
-            MeetingTranscriptionLanguage,
-        >(
-            db, MEETING_TRANSCRIPTION_LANGUAGE_KEY
-        )? {
-            settings.meeting_transcription_language = meeting_transcription_language;
         }
         if let Some(dictation_polish_enabled) =
             read_json_setting::<bool>(db, DICTATION_POLISH_ENABLED_KEY)?
@@ -716,11 +701,6 @@ impl AppSettings {
         {
             settings.dictation_app_branches = rules;
         }
-        if let Some(dictation_ceiling_seconds) =
-            read_json_setting::<u32>(db, DICTATION_CEILING_SECONDS_KEY)?
-        {
-            settings.dictation_ceiling_seconds = dictation_ceiling_seconds;
-        }
         if let Some(default_summary_template_id) =
             read_json_setting::<String>(db, DEFAULT_SUMMARY_TEMPLATE_ID_KEY)?
         {
@@ -738,42 +718,52 @@ impl AppSettings {
         Ok(settings.sanitized())
     }
 
-    /// Best-effort upgrade from legacy name pins to stable CoreAudio UIDs.
     fn migrate_audio_device_preferences(
         settings: &mut AppSettings,
         db: &Database,
     ) -> Result<(), String> {
-        #[cfg(target_os = "macos")]
-        {
-            use crate::audio::device::migrate_stored_device_id;
-            use crate::audio::device_watch::list_devices;
+        let devices = connected_input_devices();
+        Self::migrate_pinned_device(settings, db, &devices)?;
+        Self::migrate_clamshell_device_name(settings, db, &devices)
+    }
 
-            let devices = list_devices();
-            let mut changed = false;
+    /// One-shot upgrade from the retired pinned microphone: it becomes the
+    /// top of the preference order. The old row is deleted in the same
+    /// transaction, so a later load never promotes it again.
+    fn migrate_pinned_device(
+        settings: &mut AppSettings,
+        db: &Database,
+        devices: &[AudioInputDevice],
+    ) -> Result<(), String> {
+        let Some(stored) = read_json_setting::<String>(db, PINNED_DEVICE_MIGRATION_KEY)? else {
+            return Ok(());
+        };
+        let stored = stored.trim();
+        if !stored.is_empty() {
+            // Old pins can be display names.
+            let (uid, _) = migrate_stored_device_id(stored, devices);
+            settings.input_priority.promote(&uid);
+        }
+        let priority = &settings.input_priority;
+        db.with_settings_transaction(|transaction| {
+            write_json_setting_in_transaction(transaction, INPUT_PRIORITY_KEY, priority)?;
+            delete_setting_in_transaction(transaction, PINNED_DEVICE_MIGRATION_KEY)
+        })
+    }
 
-            if let Some(stored) = settings.audio_device.as_ref() {
-                let (migrated, did_change) = migrate_stored_device_id(stored, &devices);
-                if did_change {
-                    settings.audio_device = Some(migrated);
-                    changed = true;
-                }
-            }
-            if let Some(stored) = settings.clamshell_audio_device.as_ref() {
-                let (migrated, did_change) = migrate_stored_device_id(stored, &devices);
-                if did_change {
-                    settings.clamshell_audio_device = Some(migrated);
-                    changed = true;
-                }
-            }
-
-            if changed {
-                if let Some(audio_device) = settings.audio_device.as_ref() {
-                    write_json_setting(db, AUDIO_DEVICE_KEY, audio_device)?;
-                }
-                if let Some(clamshell_audio_device) = settings.clamshell_audio_device.as_ref() {
-                    write_json_setting(db, CLAMSHELL_AUDIO_DEVICE_KEY, clamshell_audio_device)?;
-                }
-            }
+    /// Best-effort upgrade from a legacy name to a stable CoreAudio UID.
+    fn migrate_clamshell_device_name(
+        settings: &mut AppSettings,
+        db: &Database,
+        devices: &[AudioInputDevice],
+    ) -> Result<(), String> {
+        let Some(stored) = settings.clamshell_audio_device.as_ref() else {
+            return Ok(());
+        };
+        let (migrated, changed) = migrate_stored_device_id(stored, devices);
+        if changed {
+            write_json_setting(db, CLAMSHELL_AUDIO_DEVICE_KEY, &migrated)?;
+            settings.clamshell_audio_device = Some(migrated);
         }
         Ok(())
     }
@@ -807,47 +797,18 @@ impl AppSettings {
         let mut normalized = self.clone();
         normalized.locale = normalized.locale.trim().to_string();
         normalized.ollama_url = normalized.ollama_url.trim().to_string();
-        normalized.summary_compression_rate =
-            crate::summary::compress::CompressionRate::new(normalized.summary_compression_rate)
-                .map(|r| r.get())
-                .unwrap_or_else(|_| default_compression_rate());
         normalized.ollama_model = normalized.ollama_model.trim().to_string();
         normalized.transcription_engine_id = normalized.transcription_engine_id.trim().to_string();
         normalized.transcription_model_id = normalized.transcription_model_id.trim().to_string();
         normalized.transcription_backend_id =
             normalized.transcription_backend_id.trim().to_string();
-        normalized.audio_device = normalized
-            .audio_device
-            .as_ref()
-            .map(|device| device.trim().to_string())
-            .filter(|device| !device.is_empty());
         normalized.clamshell_audio_device = normalized
             .clamshell_audio_device
             .as_ref()
             .map(|device| device.trim().to_string())
             .filter(|device| !device.is_empty());
 
-        normalized.input_priority.priorities =
-            sanitize_uid_list(&normalized.input_priority.priorities);
-        normalized.input_priority.hidden = sanitize_uid_list(&normalized.input_priority.hidden);
-        normalized.input_priority.known = normalized
-            .input_priority
-            .known
-            .iter()
-            .filter_map(|entry| {
-                let uid = entry.uid.trim();
-                let name = entry.name.trim();
-                if uid.is_empty() || name.is_empty() {
-                    return None;
-                }
-                Some(crate::audio::KnownDevice {
-                    uid: uid.to_string(),
-                    name: name.to_string(),
-                    last_seen: entry.last_seen,
-                })
-            })
-            .collect();
-        dedupe_known_devices(&mut normalized.input_priority.known);
+        normalized.input_priority.sanitize();
 
         if normalized.ollama_url.is_empty() {
             normalized.ollama_url = OLLAMA_DEFAULT_URL.to_string();
@@ -895,29 +856,9 @@ impl AppSettings {
         if !CALENDAR_REMINDER_MINUTES_RANGE.contains(&normalized.calendar_reminder_minutes) {
             normalized.calendar_reminder_minutes = Self::default().calendar_reminder_minutes;
         }
-        if !FEEDBACK_SOUNDS_VOLUME_RANGE.contains(&normalized.feedback_sounds_volume) {
-            normalized.feedback_sounds_volume = Self::default().feedback_sounds_volume;
-        }
 
         if !ALLOWED_UNLOAD_TIMEOUT_MINUTES.contains(&normalized.model_unload_timeout_minutes) {
             normalized.model_unload_timeout_minutes = Self::default().model_unload_timeout_minutes;
-        }
-
-        if !MEETING_AUTOSTOP_MINUTES_RANGE.contains(&normalized.meeting_autostop_minutes) {
-            normalized.meeting_autostop_minutes = Self::default().meeting_autostop_minutes;
-        }
-        if !MEETING_MAX_DURATION_MINUTES_RANGE.contains(&normalized.meeting_max_duration_minutes) {
-            normalized.meeting_max_duration_minutes = Self::default().meeting_max_duration_minutes;
-        }
-
-        if !matches!(
-            normalized.meeting_transcription_language,
-            MeetingTranscriptionLanguage::Auto
-                | MeetingTranscriptionLanguage::En
-                | MeetingTranscriptionLanguage::Fr
-        ) {
-            normalized.meeting_transcription_language =
-                Self::default().meeting_transcription_language;
         }
 
         normalized.dictation_polish_template_id =
@@ -989,33 +930,37 @@ impl AppSettings {
     /// Refresh `known` from the current connected-device snapshot and persist
     /// only the input-priority JSON. Used when CoreAudio reports a device
     /// list or default-input change.
-    pub fn sync_input_priority_from_devices(
-        db: &Database,
-    ) -> Result<(InputPriority, bool), String> {
-        let mut settings = Self::load(db)?;
-        #[cfg(target_os = "macos")]
-        {
-            use crate::audio::device_watch::list_devices;
-            use crate::audio::touch_known;
+    pub fn sync_input_priority_from_devices(db: &Database) -> Result<InputPriority, String> {
+        // Run the one-shot migrations before touching the key they write.
+        Self::load(db)?;
+        Self::touch_known_devices(db, &connected_input_devices())
+    }
 
-            touch_known(&mut settings.input_priority, &list_devices());
-        }
-        let normalized = settings.sanitize_for_save()?;
-        write_json_setting(db, INPUT_PRIORITY_KEY, &normalized.input_priority)?;
-        Ok((normalized.input_priority, normalized.allow_bluetooth_mic))
+    // The key is read and written inside one transaction: a preference order
+    // saved from Settings meanwhile must not be overwritten by a stale copy.
+    fn touch_known_devices(
+        db: &Database,
+        devices: &[AudioInputDevice],
+    ) -> Result<InputPriority, String> {
+        let mut synced = InputPriority::default();
+        db.with_settings_transaction(|transaction| {
+            let mut priority: InputPriority =
+                read_json_setting_in_transaction(transaction, INPUT_PRIORITY_KEY)?
+                    .unwrap_or_default();
+            crate::audio::touch_known(&mut priority, devices);
+            priority.sanitize();
+            write_json_setting_in_transaction(transaction, INPUT_PRIORITY_KEY, &priority)?;
+            synced = priority;
+            Ok::<(), String>(())
+        })?;
+        Ok(synced)
     }
 
     /// Fully validate and normalize the snapshot, including the current audio
     /// device catalogue, before any database or machine-state lock is held.
     pub(crate) fn prepare_for_save(&self) -> Result<Self, String> {
         let mut normalized = self.sanitize_for_save()?;
-        #[cfg(target_os = "macos")]
-        {
-            use crate::audio::device_watch::list_devices;
-            use crate::audio::touch_known;
-
-            touch_known(&mut normalized.input_priority, &list_devices());
-        }
+        crate::audio::touch_known(&mut normalized.input_priority, &connected_input_devices());
         Ok(normalized)
     }
 
@@ -1088,16 +1033,6 @@ impl AppSettings {
             )?;
             write_json_setting_in_transaction(
                 transaction,
-                "compact_transcript_enabled",
-                &normalized.compact_transcript_enabled,
-            )?;
-            write_json_setting_in_transaction(
-                transaction,
-                "summary_compression_rate",
-                &normalized.summary_compression_rate,
-            )?;
-            write_json_setting_in_transaction(
-                transaction,
                 SUMMARY_PROVIDER_KEY,
                 &normalized.summary_provider,
             )?;
@@ -1123,24 +1058,13 @@ impl AppSettings {
             )?;
             write_json_setting_in_transaction(
                 transaction,
-                DEBUG_TRANSCRIPTION_KEY,
-                &normalized.debug_transcription,
-            )?;
-            write_json_setting_in_transaction(transaction, LOG_LEVEL_KEY, &normalized.log_level)?;
-            write_json_setting_in_transaction(
-                transaction,
-                VAD_ENABLED_KEY,
-                &normalized.vad_enabled,
+                DETAILED_LOGGING_KEY,
+                &normalized.detailed_logging,
             )?;
             write_json_setting_in_transaction(
                 transaction,
                 FILLER_REMOVAL_KEY,
                 &normalized.filler_removal,
-            )?;
-            write_json_setting_in_transaction(
-                transaction,
-                STUTTER_COLLAPSE_KEY,
-                &normalized.stutter_collapse,
             )?;
             write_json_setting_in_transaction(
                 transaction,
@@ -1169,11 +1093,6 @@ impl AppSettings {
             )?;
             write_json_setting_in_transaction(
                 transaction,
-                CALENDAR_AUTOSTART_ENABLED_KEY,
-                &normalized.calendar_autostart_enabled,
-            )?;
-            write_json_setting_in_transaction(
-                transaction,
                 FEEDBACK_SOUNDS_ENABLED_KEY,
                 &normalized.feedback_sounds_enabled,
             )?;
@@ -1181,16 +1100,6 @@ impl AppSettings {
                 transaction,
                 PILL_HIDDEN_KEY,
                 &normalized.pill_hidden,
-            )?;
-            write_json_setting_in_transaction(
-                transaction,
-                PILL_HIDDEN_IN_CAPTURES_KEY,
-                &normalized.pill_hidden_in_captures,
-            )?;
-            write_json_setting_in_transaction(
-                transaction,
-                FEEDBACK_SOUNDS_VOLUME_KEY,
-                &normalized.feedback_sounds_volume,
             )?;
             write_json_setting_in_transaction(
                 transaction,
@@ -1209,16 +1118,6 @@ impl AppSettings {
             )?;
             write_json_setting_in_transaction(
                 transaction,
-                MEETING_AUTOSTOP_MINUTES_KEY,
-                &normalized.meeting_autostop_minutes,
-            )?;
-            write_json_setting_in_transaction(
-                transaction,
-                MEETING_MAX_DURATION_MINUTES_KEY,
-                &normalized.meeting_max_duration_minutes,
-            )?;
-            write_json_setting_in_transaction(
-                transaction,
                 AUTOSTART_ENABLED_KEY,
                 &normalized.autostart_enabled,
             )?;
@@ -1226,16 +1125,6 @@ impl AppSettings {
                 transaction,
                 MEETING_AUDIO_RETENTION_KEY,
                 &normalized.meeting_audio_retention,
-            )?;
-            write_json_setting_in_transaction(
-                transaction,
-                MEETING_AUDIO_DIAGNOSTIC_KEY,
-                &normalized.meeting_audio_diagnostic,
-            )?;
-            write_json_setting_in_transaction(
-                transaction,
-                MEETING_TRANSCRIPTION_LANGUAGE_KEY,
-                &normalized.meeting_transcription_language,
             )?;
             write_json_setting_in_transaction(
                 transaction,
@@ -1264,11 +1153,6 @@ impl AppSettings {
             )?;
             write_json_setting_in_transaction(
                 transaction,
-                DICTATION_CEILING_SECONDS_KEY,
-                &normalized.dictation_ceiling_seconds,
-            )?;
-            write_json_setting_in_transaction(
-                transaction,
                 DEFAULT_SUMMARY_TEMPLATE_ID_KEY,
                 &normalized.default_summary_template_id,
             )?;
@@ -1282,12 +1166,6 @@ impl AppSettings {
                 LAST_SEEN_VERSION_KEY,
                 &normalized.last_seen_version,
             )?;
-
-            if let Some(audio_device) = normalized.audio_device.as_ref() {
-                write_json_setting_in_transaction(transaction, AUDIO_DEVICE_KEY, audio_device)?;
-            } else {
-                delete_setting_in_transaction(transaction, AUDIO_DEVICE_KEY)?;
-            }
 
             if let Some(clamshell_audio_device) = normalized.clamshell_audio_device.as_ref() {
                 write_json_setting_in_transaction(
@@ -1304,11 +1182,6 @@ impl AppSettings {
                 INPUT_PRIORITY_KEY,
                 &normalized.input_priority,
             )?;
-            write_json_setting_in_transaction(
-                transaction,
-                ALLOW_BLUETOOTH_MIC_KEY,
-                &normalized.allow_bluetooth_mic,
-            )?;
             Ok(())
         })
     }
@@ -1322,19 +1195,15 @@ impl AppSettings {
     }
 }
 
-fn sanitize_uid_list(values: &[String]) -> Vec<String> {
-    let mut out: Vec<String> = values
-        .iter()
-        .map(|value| value.trim().to_string())
-        .filter(|value| !value.is_empty())
-        .collect();
-    out.dedup();
-    out
-}
-
-fn dedupe_known_devices(known: &mut Vec<crate::audio::KnownDevice>) {
-    let mut seen = std::collections::HashSet::new();
-    known.retain(|entry| seen.insert(entry.uid.clone()));
+fn connected_input_devices() -> Vec<AudioInputDevice> {
+    #[cfg(target_os = "macos")]
+    {
+        crate::audio::device_watch::list_devices()
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        Vec::new()
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
@@ -1566,12 +1435,12 @@ mod tests {
     }
 
     use super::{
-        AUDIO_DEVICE_KEY, AppSettings, CLAMSHELL_AUDIO_DEVICE_KEY, MeetingAudioRetention,
-        PasteMethod, SettingsOptions, ShortcutSettings, SummaryProviderChoice, Theme,
+        AppSettings, CLAMSHELL_AUDIO_DEVICE_KEY, INPUT_PRIORITY_KEY, MeetingAudioRetention,
+        PINNED_DEVICE_MIGRATION_KEY, PasteMethod, SettingsOptions, ShortcutSettings,
+        SummaryProviderChoice, Theme,
     };
     use crate::audio::InputPriority;
     use crate::constants::OLLAMA_DEFAULT_URL;
-    use crate::logging::LogLevel;
     use crate::test_helpers::fixtures::test_db;
 
     /// AC2: every step the settings UI is told to offer must survive
@@ -1591,26 +1460,6 @@ mod tests {
             .unwrap();
             assert_eq!(normalized.model_unload_timeout_minutes, minutes);
         }
-
-        for minutes in options.meeting_autostop_minutes {
-            let normalized = AppSettings {
-                meeting_autostop_minutes: minutes,
-                ..AppSettings::default()
-            }
-            .sanitize_for_save()
-            .unwrap();
-            assert_eq!(normalized.meeting_autostop_minutes, minutes);
-        }
-
-        for minutes in options.meeting_max_duration_minutes {
-            let normalized = AppSettings {
-                meeting_max_duration_minutes: minutes,
-                ..AppSettings::default()
-            }
-            .sanitize_for_save()
-            .unwrap();
-            assert_eq!(normalized.meeting_max_duration_minutes, minutes);
-        }
     }
 
     /// AC3: the menus the user sees are unchanged by this refactor.
@@ -1618,8 +1467,6 @@ mod tests {
     fn offered_options_are_unchanged() {
         let options = SettingsOptions::current();
         assert_eq!(options.model_unload_timeout_minutes, vec![0, 5, 15, 60]);
-        assert_eq!(options.meeting_autostop_minutes, vec![5, 10, 15, 30]);
-        assert_eq!(options.meeting_max_duration_minutes, vec![120, 240, 480]);
     }
 
     #[test]
@@ -1639,44 +1486,29 @@ mod tests {
             ollama_model: "qwen2.5".into(),
             meeting_summaries_enabled: true,
             summary_compression_enabled: false,
-            compact_transcript_enabled: false,
-            summary_compression_rate: super::default_compression_rate(),
-            debug_transcription: true,
-            log_level: LogLevel::Debug,
-            audio_device: Some("BlackHole".into()),
+            detailed_logging: true,
             clamshell_audio_device: Some("USB Mic".into()),
             input_priority: InputPriority::default(),
-            allow_bluetooth_mic: true,
             transcription_engine_id: "kyutai".into(),
             transcription_model_id: "stt-1b-en_fr".into(),
             transcription_backend_id: "candle".into(),
-            vad_enabled: true,
             filler_removal: true,
-            stutter_collapse: false,
             dictionary_correction: true,
             capture_system_audio: true,
             calendar_integration_enabled: true,
             calendar_selected_ids: vec!["cal-1".into(), "cal-2".into()],
             calendar_reminder_minutes: 5,
-            calendar_autostart_enabled: true,
             feedback_sounds_enabled: false,
             pill_hidden: true,
-            pill_hidden_in_captures: false,
-            feedback_sounds_volume: 40,
             model_unload_timeout_minutes: 15,
             meeting_autostop_enabled: false,
-            meeting_autostop_minutes: 15,
-            meeting_max_duration_minutes: 120,
             autostart_enabled: true,
             meeting_audio_retention: MeetingAudioRetention::Keep30d,
-            meeting_audio_diagnostic: true,
-            meeting_transcription_language: super::MeetingTranscriptionLanguage::Fr,
             dictation_polish_enabled: true,
             dictation_polish_template_id: "email".into(),
             dictation_polish_templates: crate::summary::default_polish_templates(),
             dictionary_learning_mode: DictionaryLearningMode::Automatic,
             dictation_app_branches: super::default_app_branches(),
-            dictation_ceiling_seconds: 120,
             default_summary_template_id: crate::summary::TEMPLATE_SUMMARY_BRIEF.into(),
             summary_templates: crate::summary::default_summary_templates(),
             last_seen_version: "0.0.9".into(),
@@ -1693,30 +1525,22 @@ mod tests {
     }
 
     #[test]
-    fn hud_activation_and_capture_exclusion_persist_independently() {
+    fn hud_activation_persists() {
         let (db, _dir) = test_db();
-        let defaults = AppSettings::default();
-        assert!(!defaults.pill_hidden, "the HUD is on by default");
         assert!(
-            defaults.pill_hidden_in_captures,
-            "the HUD stays out of screen captures by default"
+            !AppSettings::default().pill_hidden,
+            "the HUD is on by default"
         );
 
-        for (pill_hidden, pill_hidden_in_captures) in
-            [(false, false), (false, true), (true, false), (true, true)]
-        {
+        for pill_hidden in [true, false] {
             AppSettings {
                 pill_hidden,
-                pill_hidden_in_captures,
                 ..AppSettings::default()
             }
             .save(&db)
             .expect("save settings");
             let loaded = AppSettings::load(&db).expect("load settings");
-            assert_eq!(
-                (loaded.pill_hidden, loaded.pill_hidden_in_captures),
-                (pill_hidden, pill_hidden_in_captures)
-            );
+            assert_eq!(loaded.pill_hidden, pill_hidden);
         }
     }
 
@@ -1743,7 +1567,7 @@ mod tests {
         let candidate = AppSettings {
             theme: Theme::Dark,
             calendar_integration_enabled: true,
-            feedback_sounds_volume: 17,
+            calendar_reminder_minutes: 17,
             ..initial
         };
         let error = candidate.save(&db).expect_err("injected save must fail");
@@ -1757,8 +1581,8 @@ mod tests {
     #[test]
     fn read_only_snapshot_never_runs_audio_migration_writes() {
         let (db, _dir) = test_db();
-        db.set_setting(AUDIO_DEVICE_KEY, r#""Legacy Microphone""#)
-            .expect("save legacy audio device");
+        db.set_setting(PINNED_DEVICE_MIGRATION_KEY, r#""Legacy Microphone""#)
+            .expect("save legacy pinned device");
         db.set_setting(
             CLAMSHELL_AUDIO_DEVICE_KEY,
             r#""Legacy Clamshell Microphone""#,
@@ -1778,7 +1602,7 @@ mod tests {
         .expect("install read-only trigger");
 
         let settings = AppSettings::load_read_only(&db).expect("load read-only snapshot");
-        assert_eq!(settings.audio_device.as_deref(), Some("Legacy Microphone"));
+        assert!(settings.input_priority.priorities.is_empty());
         assert_eq!(
             settings.clamshell_audio_device.as_deref(),
             Some("Legacy Clamshell Microphone")
@@ -1790,7 +1614,7 @@ mod tests {
 
     // SOU-036: an install that never saw the setting has no key at all. That
     // must load as "off" — the login item is only ever registered after a
-    // deliberate gesture (toggle or fresh-install wizard), never by default.
+    // deliberate gesture (the Settings or wizard switch), never by default.
     #[test]
     fn autostart_absent_key_loads_as_disabled() {
         let (db, _dir) = test_db();
@@ -1827,17 +1651,143 @@ mod tests {
         assert!(!AppSettings::load(&db).expect("load").autostart_enabled);
     }
 
-    #[test]
-    fn blank_audio_device_is_removed_on_save() {
-        let (db, _dir) = test_db();
-        let settings = AppSettings {
-            audio_device: Some("   ".into()),
-            ..AppSettings::default()
+    fn input_device(uid: &str, name: &str) -> crate::audio::AudioInputDevice {
+        crate::audio::AudioInputDevice {
+            uid: uid.into(),
+            name: name.into(),
+            transport: crate::audio::TransportType::Usb,
+            is_default: false,
+        }
+    }
+
+    fn stored_priority(db: &crate::db::Database) -> InputPriority {
+        let raw = db
+            .get_setting(INPUT_PRIORITY_KEY)
+            .expect("read input priority")
+            .expect("input priority is stored");
+        serde_json::from_str(&raw).expect("parse input priority")
+    }
+
+    fn seed_pin(db: &crate::db::Database, pin: &str, priorities: &[&str]) {
+        db.set_setting(
+            PINNED_DEVICE_MIGRATION_KEY,
+            &serde_json::to_string(pin).unwrap(),
+        )
+        .expect("seed the pinned device");
+        seed_priorities(db, priorities);
+    }
+
+    fn seed_priorities(db: &crate::db::Database, priorities: &[&str]) {
+        let priority = InputPriority {
+            priorities: priorities.iter().map(|uid| uid.to_string()).collect(),
+            known: Vec::new(),
         };
+        db.set_setting(
+            INPUT_PRIORITY_KEY,
+            &serde_json::to_string(&priority).unwrap(),
+        )
+        .expect("seed the preference order");
+    }
 
-        settings.save(&db).expect("save settings");
+    fn migrate_pin(
+        db: &crate::db::Database,
+        devices: &[crate::audio::AudioInputDevice],
+    ) -> AppSettings {
+        let mut settings = AppSettings::load_read_only(db).expect("load stored settings");
+        AppSettings::migrate_pinned_device(&mut settings, db, devices).expect("migrate the pin");
+        settings
+    }
 
-        assert_eq!(db.get_setting("audio_device").expect("get setting"), None);
+    #[test]
+    fn the_microphone_chosen_in_the_wizard_is_saved_on_top_of_the_order() {
+        for ranked in [&[][..], &["builtin-uid", "usb-uid"][..]] {
+            let (db, _dir) = test_db();
+            seed_priorities(&db, ranked);
+            let mut settings = AppSettings::load(&db).expect("load");
+
+            settings.input_priority.promote("usb-uid");
+            settings
+                .prepare_for_save()
+                .expect("prepare")
+                .save(&db)
+                .expect("save");
+
+            let loaded = AppSettings::load(&db).expect("reload");
+            assert_eq!(loaded.input_priority.priorities.first().unwrap(), "usb-uid");
+            assert_eq!(loaded.input_priority.priorities.len(), ranked.len().max(1));
+        }
+    }
+
+    #[test]
+    fn a_pinned_microphone_becomes_the_top_of_the_preference_order() {
+        let (db, _dir) = test_db();
+        seed_pin(&db, "usb-uid", &["builtin-uid"]);
+
+        let settings = migrate_pin(&db, &[input_device("usb-uid", "USB Mic")]);
+
+        assert_eq!(
+            settings.input_priority.priorities,
+            ["usb-uid", "builtin-uid"]
+        );
+        assert_eq!(stored_priority(&db).priorities, ["usb-uid", "builtin-uid"]);
+        assert_eq!(db.get_setting(PINNED_DEVICE_MIGRATION_KEY).unwrap(), None);
+    }
+
+    #[test]
+    fn a_microphone_pinned_by_name_is_promoted_by_its_uid() {
+        let (db, _dir) = test_db();
+        seed_pin(&db, "USB Mic", &["builtin-uid"]);
+
+        migrate_pin(&db, &[input_device("usb-uid", "USB Mic")]);
+
+        assert_eq!(stored_priority(&db).priorities, ["usb-uid", "builtin-uid"]);
+    }
+
+    #[test]
+    fn a_pinned_microphone_already_ranked_moves_up_without_a_duplicate() {
+        let (db, _dir) = test_db();
+        seed_pin(&db, "usb-uid", &["builtin-uid", "usb-uid", "webcam-uid"]);
+
+        migrate_pin(&db, &[input_device("usb-uid", "USB Mic")]);
+
+        assert_eq!(
+            stored_priority(&db).priorities,
+            ["usb-uid", "builtin-uid", "webcam-uid"]
+        );
+    }
+
+    #[test]
+    fn the_pin_migration_runs_once() {
+        let (db, _dir) = test_db();
+        seed_pin(&db, "usb-uid", &["builtin-uid"]);
+        AppSettings::load(&db).expect("first load migrates");
+
+        // The user then ranks another microphone first.
+        let mut reordered = stored_priority(&db);
+        reordered.promote("builtin-uid");
+        db.set_setting(
+            INPUT_PRIORITY_KEY,
+            &serde_json::to_string(&reordered).unwrap(),
+        )
+        .unwrap();
+
+        let loaded = AppSettings::load(&db).expect("second load");
+        assert_eq!(loaded.input_priority.priorities, ["builtin-uid", "usb-uid"]);
+        assert_eq!(stored_priority(&db).priorities, ["builtin-uid", "usb-uid"]);
+    }
+
+    #[test]
+    fn a_device_event_keeps_an_order_saved_since_the_last_load() {
+        let (db, _dir) = test_db();
+        seed_priorities(&db, &["builtin-uid", "usb-uid"]);
+
+        let synced = AppSettings::touch_known_devices(&db, &[input_device("usb-uid", "USB Mic")])
+            .expect("sync known devices");
+
+        assert_eq!(synced.priorities, ["builtin-uid", "usb-uid"]);
+        assert_eq!(synced.known.len(), 1);
+        assert_eq!(synced.known[0].uid, "usb-uid");
+        assert_eq!(stored_priority(&db), synced);
     }
 
     #[test]
@@ -2045,52 +1995,6 @@ mod tests {
     }
 
     #[test]
-    fn meeting_autostop_minutes_out_of_range_falls_back_to_default() {
-        let (db, _dir) = test_db();
-        db.set_setting("meeting_autostop_minutes", "2")
-            .expect("save minutes");
-        let settings = AppSettings::load(&db).expect("load settings");
-        assert_eq!(settings.meeting_autostop_minutes, 10);
-
-        db.set_setting("meeting_autostop_minutes", "61")
-            .expect("save minutes");
-        let settings = AppSettings::load(&db).expect("load settings");
-        assert_eq!(settings.meeting_autostop_minutes, 10);
-
-        for minutes in [3, 30, 60] {
-            let s = AppSettings {
-                meeting_autostop_minutes: minutes,
-                ..AppSettings::default()
-            };
-            let clean = s.sanitize_for_save().unwrap();
-            assert_eq!(clean.meeting_autostop_minutes, minutes);
-        }
-    }
-
-    #[test]
-    fn meeting_max_duration_minutes_out_of_range_falls_back_to_default() {
-        let (db, _dir) = test_db();
-        db.set_setting("meeting_max_duration_minutes", "59")
-            .expect("save minutes");
-        let settings = AppSettings::load(&db).expect("load settings");
-        assert_eq!(settings.meeting_max_duration_minutes, 240);
-
-        db.set_setting("meeting_max_duration_minutes", "721")
-            .expect("save minutes");
-        let settings = AppSettings::load(&db).expect("load settings");
-        assert_eq!(settings.meeting_max_duration_minutes, 240);
-
-        for minutes in [60, 240, 480, 720] {
-            let s = AppSettings {
-                meeting_max_duration_minutes: minutes,
-                ..AppSettings::default()
-            };
-            let clean = s.sanitize_for_save().unwrap();
-            assert_eq!(clean.meeting_max_duration_minutes, minutes);
-        }
-    }
-
-    #[test]
     fn meeting_autostop_enabled_defaults_true() {
         assert!(AppSettings::default().meeting_autostop_enabled);
     }
@@ -2147,18 +2051,36 @@ mod tests {
     #[test]
     fn load_ignores_a_setting_key_that_no_longer_exists() {
         let (db, _dir) = test_db();
-        db.set_setting("dictionary_interview_done", "true")
-            .expect("seed the retired key");
+        let retired = [
+            ("dictionary_interview_done", "true"),
+            ("allow_bluetooth_mic", "true"),
+            ("vad_enabled", "false"),
+            ("stutter_collapse", "true"),
+            ("dictation_ceiling_seconds", "120"),
+            ("meeting_transcription_language", "\"fr\""),
+            ("meeting_autostop_minutes", "30"),
+            ("meeting_max_duration_minutes", "480"),
+            ("meeting_audio_diagnostic", "true"),
+            ("log_level", "\"debug\""),
+            ("debug_transcription", "true"),
+            ("compact_transcript_enabled", "true"),
+            ("summary_compression_rate", "0.7"),
+            ("calendar_autostart_enabled", "false"),
+            ("feedback_sounds_volume", "15"),
+            ("pill_hidden_in_captures", "false"),
+        ];
+        for (key, value) in retired {
+            db.set_setting(key, value).expect("seed the retired key");
+        }
 
         let loaded = AppSettings::load(&db).expect("load settings");
 
         assert_eq!(loaded, AppSettings::default());
-        // Saving does not resurrect the key, and leaves the stale row alone.
+        // Saving does not resurrect the keys, and leaves the stale rows alone.
         loaded.save(&db).expect("save settings");
-        assert_eq!(
-            db.get_setting("dictionary_interview_done").unwrap(),
-            Some("true".to_string()),
-        );
+        for (key, value) in retired {
+            assert_eq!(db.get_setting(key).unwrap(), Some(value.to_string()));
+        }
     }
 
     #[test]
@@ -2356,6 +2278,177 @@ mod tests {
     }
 
     #[test]
+    fn app_branch_rules_stored_by_0_18_inherit_and_keep_their_prompts() {
+        use super::{AppBranchPolish, AppBranchTarget, PolishTemplateId};
+        let (db, _dir) = test_db();
+        // Literal rows as 0.18.1 wrote them: no `polish` key.
+        db.set_setting("dictation_polish_enabled", "true").unwrap();
+        db.set_setting("dictation_polish_template_id", "\"custom-a\"")
+            .unwrap();
+        db.set_setting(
+            "dictation_polish_templates",
+            r#"[{"id":"custom-a","label":"Terminal","prompt":"Keep commands"}]"#,
+        )
+        .unwrap();
+        db.set_setting(
+            "dictation_app_branches",
+            r#"[{"id":"seed-mail","app_pattern":"Mail","enabled":true,"target":{"kind":"template","template_id":"email"}},{"id":"r2","app_pattern":"Terminal","enabled":true,"target":{"kind":"template","template_id":"custom-a"}},{"id":"r3","app_pattern":"Notes","enabled":false,"target":{"kind":"global"}}]"#,
+        )
+        .unwrap();
+        let loaded = AppSettings::load(&db).unwrap();
+        assert_eq!(loaded.dictation_app_branches.len(), 3);
+        assert!(
+            loaded
+                .dictation_app_branches
+                .iter()
+                .all(|rule| rule.polish == AppBranchPolish::Inherit)
+        );
+        assert_eq!(
+            loaded.dictation_app_branches[1].target,
+            AppBranchTarget::Template(PolishTemplateId("custom-a".into()))
+        );
+        assert_eq!(loaded.dictation_polish_template_id, "custom-a");
+        assert_eq!(
+            crate::summary::resolve_app_branch(&loaded, Some("Terminal"))
+                .template()
+                .unwrap()
+                .prompt,
+            "Keep commands"
+        );
+        assert!(crate::summary::dictation_polish_applies(
+            &loaded,
+            Some("Terminal")
+        ));
+        loaded.save(&db).unwrap();
+        let resaved = AppSettings::load(&db).unwrap();
+        assert_eq!(
+            resaved.dictation_app_branches,
+            loaded.dictation_app_branches
+        );
+        assert_eq!(
+            resaved.dictation_polish_templates,
+            loaded.dictation_polish_templates
+        );
+    }
+
+    #[test]
+    fn polish_template_catalogue_grows_past_builtins_up_to_the_cap() {
+        let mut settings = AppSettings::default();
+        let builtins = settings.dictation_polish_templates.len();
+        assert!(super::add_polish_template(&mut settings, "   ").is_none());
+        let first = super::add_polish_template(&mut settings, " Terminal ").unwrap();
+        let added = settings.dictation_polish_templates.last().unwrap();
+        assert_eq!(added.id, first);
+        assert_eq!(added.label, "Terminal");
+        assert!(!added.prompt.is_empty());
+        assert!(!super::add_polish_template_with_id(
+            &mut settings,
+            &first,
+            "Taken id"
+        ));
+        assert!(super::rename_polish_template(
+            &mut settings,
+            &first,
+            " Shell "
+        ));
+        assert!(!super::rename_polish_template(&mut settings, &first, "  "));
+        assert!(!super::rename_polish_template(
+            &mut settings,
+            crate::summary::TEMPLATE_CLEAN,
+            "Renamed built-in"
+        ));
+        assert_eq!(
+            settings.dictation_polish_templates.last().unwrap().label,
+            "Shell"
+        );
+        while super::can_add_polish_template(&settings) {
+            super::add_polish_template(&mut settings, "More").unwrap();
+        }
+        assert_eq!(
+            settings.dictation_polish_templates.len(),
+            super::MAX_DICTATION_POLISH_TEMPLATES
+        );
+        assert!(super::MAX_DICTATION_POLISH_TEMPLATES > builtins);
+        assert!(super::add_polish_template(&mut settings, "Too many").is_none());
+
+        let (db, _dir) = test_db();
+        settings.save(&db).unwrap();
+        let mut loaded = AppSettings::load(&db).unwrap();
+        assert_eq!(
+            loaded.dictation_polish_templates.len(),
+            super::MAX_DICTATION_POLISH_TEMPLATES
+        );
+        // A longer list stored some other way is never truncated.
+        loaded
+            .dictation_polish_templates
+            .push(super::DictationPolishTemplate {
+                id: "overflow".into(),
+                label: "Overflow".into(),
+                prompt: "Kept".into(),
+            });
+        loaded.save(&db).unwrap();
+        assert_eq!(
+            AppSettings::load(&db)
+                .unwrap()
+                .dictation_polish_templates
+                .len(),
+            super::MAX_DICTATION_POLISH_TEMPLATES + 1
+        );
+    }
+
+    #[test]
+    fn deleting_a_linked_polish_template_falls_back_to_the_default_prompt() {
+        use super::{AppBranchPolish, AppBranchRule, AppBranchTarget, PolishTemplateId};
+        let mut settings = AppSettings::default();
+        let id = super::add_polish_template(&mut settings, "Terminal").unwrap();
+        settings.dictation_polish_template_id = id.clone();
+        let mut linked = AppBranchRule::new(
+            "Terminal".into(),
+            AppBranchTarget::Template(PolishTemplateId(id.clone())),
+        );
+        linked.enabled = true;
+        linked.polish = AppBranchPolish::Always;
+        settings.dictation_app_branches.push(linked);
+        assert_eq!(
+            super::rules_using_polish_template(&settings, &id),
+            ["Terminal"]
+        );
+
+        assert_eq!(
+            super::delete_polish_template(&mut settings, crate::summary::TEMPLATE_CLEAN),
+            None,
+            "built-ins cannot be deleted"
+        );
+        assert_eq!(
+            super::delete_polish_template(&mut settings, "unknown"),
+            None
+        );
+        let retargeted = super::delete_polish_template(&mut settings, &id).unwrap();
+        assert_eq!(retargeted, ["Terminal"]);
+        assert!(
+            !settings
+                .dictation_polish_templates
+                .iter()
+                .any(|template| template.id == id)
+        );
+        assert_eq!(
+            settings.dictation_polish_template_id,
+            crate::summary::TEMPLATE_CLEAN
+        );
+        let rule = settings.dictation_app_branches.last().unwrap();
+        assert_eq!(rule.target, AppBranchTarget::Global);
+        assert_eq!(rule.polish, AppBranchPolish::Always);
+        assert!(rule.enabled);
+        assert_eq!(
+            crate::summary::resolve_app_branch(&settings, Some("Terminal"))
+                .template()
+                .unwrap()
+                .id,
+            crate::summary::TEMPLATE_CLEAN
+        );
+    }
+
+    #[test]
     fn summary_template_settings_round_trip_keeps_custom_templates() {
         let (db, _dir) = test_db();
         let settings = AppSettings {
@@ -2496,29 +2589,6 @@ mod tests {
         );
     }
 
-    #[test]
-    fn meeting_diagnostic_defaults_off_and_never_enables_primary_retention() {
-        let (db, _dir) = test_db();
-        let mut settings = AppSettings::load(&db).unwrap();
-        assert!(!settings.meeting_audio_diagnostic);
-        assert_eq!(settings.meeting_audio_retention, MeetingAudioRetention::Off);
-        settings.meeting_audio_diagnostic = true;
-        settings.save(&db).unwrap();
-        let loaded = AppSettings::load(&db).unwrap();
-        assert!(loaded.meeting_audio_diagnostic);
-        assert_eq!(loaded.meeting_audio_retention, MeetingAudioRetention::Off);
-        let mut old_payload = serde_json::to_value(AppSettings::default()).unwrap();
-        old_payload
-            .as_object_mut()
-            .unwrap()
-            .remove("meeting_audio_diagnostic");
-        assert!(
-            !serde_json::from_value::<AppSettings>(old_payload)
-                .unwrap()
-                .meeting_audio_diagnostic
-        );
-    }
-
     /// Ensure the frontend's published paste-delay limits match backend sanitization.
     #[test]
     fn paste_delay_bounds_match_settings_options() {
@@ -2546,7 +2616,7 @@ mod tests {
     }
 
     #[test]
-    fn volume_and_reminder_bounds_match_settings_options() {
+    fn reminder_bounds_match_settings_options() {
         let options = SettingsOptions::current();
         assert_eq!(
             options.calendar_reminder_minutes_min,
@@ -2555,14 +2625,6 @@ mod tests {
         assert_eq!(
             options.calendar_reminder_minutes_max,
             *super::CALENDAR_REMINDER_MINUTES_RANGE.end()
-        );
-        assert_eq!(
-            options.feedback_sounds_volume_min,
-            *super::FEEDBACK_SOUNDS_VOLUME_RANGE.start()
-        );
-        assert_eq!(
-            options.feedback_sounds_volume_max,
-            *super::FEEDBACK_SOUNDS_VOLUME_RANGE.end()
         );
     }
 
@@ -2595,48 +2657,24 @@ mod tests {
 mod compression_tests {
     use super::*;
     #[test]
-    fn compression_defaults_bounds_and_roundtrip() {
+    fn compression_defaults_and_roundtrip() {
         let (db, _dir) = crate::test_helpers::fixtures::test_db();
         let mut s = AppSettings::default();
-        assert!(
-            !s.meeting_summaries_enabled
-                && !s.summary_compression_enabled
-                && !s.compact_transcript_enabled
-        );
+        assert!(!s.meeting_summaries_enabled && !s.summary_compression_enabled);
         assert!(
             !AppSettings::load_read_only(&db)
                 .unwrap()
                 .meeting_summaries_enabled
         );
-        assert_eq!(s.summary_compression_rate, 0.65);
-        assert_eq!(
-            AppSettings::load_read_only(&db)
-                .unwrap()
-                .summary_compression_rate,
-            0.65
-        );
         s.meeting_summaries_enabled = true;
         s.summary_compression_enabled = true;
-        s.compact_transcript_enabled = true;
-        s.summary_compression_rate = 0.7;
         s.save(&db).unwrap();
         let loaded = AppSettings::load_read_only(&db).unwrap();
-        assert!(
-            loaded.meeting_summaries_enabled
-                && loaded.summary_compression_enabled
-                && loaded.compact_transcript_enabled
-        );
-        assert_eq!(loaded.summary_compression_rate, 0.7);
+        assert!(loaded.meeting_summaries_enabled && loaded.summary_compression_enabled);
         s.meeting_summaries_enabled = false;
         s.save(&db).unwrap();
         let disabled = AppSettings::load_read_only(&db).unwrap();
         assert!(!disabled.meeting_summaries_enabled);
-        assert!(disabled.summary_compression_enabled && disabled.compact_transcript_enabled);
-        assert_eq!(disabled.summary_compression_rate, 0.7);
-        s.summary_compression_rate = f32::NAN;
-        assert_eq!(
-            s.sanitize_for_save().unwrap().summary_compression_rate,
-            0.65
-        );
+        assert!(disabled.summary_compression_enabled);
     }
 }

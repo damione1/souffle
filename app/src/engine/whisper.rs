@@ -4,7 +4,9 @@ use tracing::{debug, info};
 use whisper_rs::{FullParams, SamplingStrategy, WhisperContext, WhisperContextParameters};
 
 use super::batch_session::BatchSession;
-use super::batch_windows::{CHUNK_SAMPLES, SAMPLE_RATE as WHISPER_SAMPLE_RATE, pcm_rms};
+use super::batch_windows::{CHUNK_SAMPLES, SAMPLE_RATE as WHISPER_SAMPLE_RATE};
+use super::hallucination::drop_hallucinations;
+use super::speech_window::SpeechDetector;
 use super::{
     AudioInputRequirements, EngineError, TranscriptionEngine, TranscriptionSegment,
     collapse_whitespace,
@@ -13,15 +15,23 @@ use super::{
 /// Number of CPU threads for whisper.cpp inference.
 const WHISPER_N_THREADS: i32 = 4;
 
-/// Minimum audio for meaningful inference (1 second).
+/// Minimum audio for meaningful inference (1 second). A trimmed span shorter
+/// than this is padded back with digital silence.
 const MIN_INFERENCE_SAMPLES: usize = WHISPER_SAMPLE_RATE as usize;
+
+/// Dictation decoding thresholds. A decode fails, and is retried at a higher
+/// temperature, when its text is repetitive (entropy below the threshold, for
+/// results longer than 32 tokens) or unlikely (mean log-probability below the
+/// threshold while the no-speech probability is low). whisper.cpp defaults
+/// are 2.4 and -1.0: the entropy check is stricter here, the log-probability
+/// one looser, the pair other dictation apps report against invented tails.
+/// The encoder runs once; each retry is one more decoder pass, at most five
+/// (temperatures 0.2 to 1.0) with greedy sampling and `best_of` 1.
+const DICTATION_ENTROPY_THRESHOLD: f32 = 2.8;
+const DICTATION_LOGPROB_THRESHOLD: f32 = -1.25;
 
 /// Segments with no-speech probability above this are discarded.
 const NO_SPEECH_PROB_THRESHOLD: f32 = 0.6;
-
-/// Digital-silence / near-zero RMS. Room tone sits well above this; those
-/// windows are dropped via [`is_known_hallucination`] instead.
-const SILENCE_RMS_FLOOR: f32 = 5e-4;
 
 /// Strip whisper special tokens: [_BEG_], [_TT_xxx], [_SOT_], [_EOT_], [_LANG_xx], etc.
 fn strip_special_tokens(text: &str) -> String {
@@ -58,59 +68,22 @@ fn strip_special_tokens(text: &str) -> String {
     collapse_whitespace(&result)
 }
 
-/// Alphanumeric-only lowercase key so `"Thank you."` / `". . Thank you."`
-/// collapse to the same token.
-fn hallucination_key(text: &str) -> String {
-    let lowered = text.to_lowercase();
-    let spaced: String = lowered
-        .chars()
-        .map(|c| if c.is_alphanumeric() { c } else { ' ' })
-        .collect();
-    collapse_whitespace(&spaced)
-}
-
-/// True when `text` is *only* a known Whisper hallucination, not real
-/// speech that happens to include "thank you" or mention Amara.
-fn is_known_hallucination(text: &str) -> bool {
-    let key = hallucination_key(text);
-    if key.is_empty() {
-        return false;
+/// The part of `window` worth decoding, padded back to the decoder minimum,
+/// and the time of its first sample inside the window. `None` when the
+/// window holds no speech.
+fn speech_audio(detector: &SpeechDetector, window: &[f32]) -> Option<(Vec<f32>, f64)> {
+    let span = detector.speech_span(window)?;
+    let lead_seconds = span.start as f64 / WHISPER_SAMPLE_RATE as f64;
+    let mut audio = window[span].to_vec();
+    if audio.len() < MIN_INFERENCE_SAMPLES {
+        audio.resize(MIN_INFERENCE_SAMPLES, 0.0);
     }
-    matches!(
-        key.as_str(),
-        "thank you" | "thank you thank you" | "merci" | "amara" | "amara org"
-    ) || is_subtitle_credit(&key)
-}
-
-/// Whole-utterance subtitle watermarks. Prefixes, not substrings, so
-/// "I spoke to Amara yesterday" / "the subtitles are ready" survive.
-fn is_subtitle_credit(key: &str) -> bool {
-    const CREDIT_PREFIXES: &[&str] = &[
-        "sous titres réalisés par",
-        "sous titres par amara",
-        "subtitles by",
-        "subtitles made",
-    ];
-    CREDIT_PREFIXES.iter().any(|prefix| key.starts_with(prefix))
-}
-
-/// Drop a window that is digital silence, or whose sole segment is a
-/// known hallucination. Real speech that mentions "thank you" is kept.
-fn drop_silent_or_hallucinated_window(
-    segments: Vec<TranscriptionSegment>,
-    audio: &[f32],
-) -> Vec<TranscriptionSegment> {
-    if pcm_rms(audio) < SILENCE_RMS_FLOOR {
-        return Vec::new();
-    }
-    if segments.len() == 1 && is_known_hallucination(&segments[0].text) {
-        return Vec::new();
-    }
-    segments
+    Some((audio, lead_seconds))
 }
 
 struct LoadedWhisperModel {
     ctx: WhisperContext,
+    detector: SpeechDetector,
     #[allow(dead_code)]
     model_path: PathBuf,
 }
@@ -122,6 +95,7 @@ struct LoadedWhisperModel {
 pub struct WhisperEngine {
     model: Option<LoadedWhisperModel>,
     session: BatchSession,
+    dictation_decoding: bool,
 }
 
 impl Default for WhisperEngine {
@@ -135,22 +109,25 @@ impl WhisperEngine {
         Self {
             model: None,
             session: BatchSession::default(),
+            dictation_decoding: false,
         }
     }
 
-    /// Run inference on a chunk of audio. Returns detected language code
-    /// alongside the transcription segments.
+    /// Run inference on the speech span of one captured window. Returns the
+    /// detected language code alongside the transcription segments, whose
+    /// times stay relative to the start of `window`.
     fn run_inference(
-        ctx: &WhisperContext,
-        audio: &[f32],
-        rms_audio: &[f32],
+        model: &LoadedWhisperModel,
+        dictation_decoding: bool,
+        window: &[f32],
         language: Option<&str>,
     ) -> Result<(Vec<TranscriptionSegment>, Option<String>), EngineError> {
-        if audio.is_empty() || pcm_rms(rms_audio) < SILENCE_RMS_FLOOR {
+        let Some((audio, lead_seconds)) = speech_audio(&model.detector, window) else {
             return Ok((vec![], None));
-        }
+        };
 
-        let mut state = ctx
+        let mut state = model
+            .ctx
             .create_state()
             .map_err(|e| EngineError::InferenceError(format!("Whisper state creation: {e}")))?;
 
@@ -162,6 +139,12 @@ impl WhisperEngine {
         params.set_print_progress(false);
         params.set_print_realtime(false);
         params.set_print_timestamps(false);
+        if dictation_decoding {
+            // `suppress_nst` stays off: its token list holds the colon,
+            // parentheses, quotes, semicolon and slash a dictation needs.
+            params.set_entropy_thold(DICTATION_ENTROPY_THRESHOLD);
+            params.set_logprob_thold(DICTATION_LOGPROB_THRESHOLD);
+        }
 
         // IMPORTANT: do NOT use set_detect_language(true) — in whisper.cpp that
         // flag means "detect language and return WITHOUT transcribing" (early return 0).
@@ -173,7 +156,7 @@ impl WhisperEngine {
         }
 
         state
-            .full(params, audio)
+            .full(params, &audio)
             .map_err(|e| EngineError::InferenceError(format!("Whisper inference: {e}")))?;
 
         // Extract detected language from state (works for both auto-detect and explicit)
@@ -218,8 +201,8 @@ impl WhisperEngine {
 
             segments.push(TranscriptionSegment {
                 text,
-                start_time: seg.start_timestamp() as f64 / 100.0,
-                end_time: seg.end_timestamp() as f64 / 100.0,
+                start_time: lead_seconds + seg.start_timestamp() as f64 / 100.0,
+                end_time: lead_seconds + seg.end_timestamp() as f64 / 100.0,
                 is_final: true,
                 language: detected_lang.clone().or_else(|| language.map(String::from)),
                 confidence: Some(1.0 - no_speech),
@@ -227,9 +210,7 @@ impl WhisperEngine {
             });
         }
 
-        segments = drop_silent_or_hallucinated_window(segments, rms_audio);
-
-        Ok((segments, detected_lang))
+        Ok((drop_hallucinations(segments), detected_lang))
     }
 }
 
@@ -263,6 +244,7 @@ impl TranscriptionEngine for WhisperEngine {
 
         self.model = Some(LoadedWhisperModel {
             ctx,
+            detector: SpeechDetector::load(),
             model_path: bin_path,
         });
 
@@ -284,9 +266,10 @@ impl TranscriptionEngine for WhisperEngine {
         language: Option<&str>,
     ) -> Result<Vec<TranscriptionSegment>, EngineError> {
         let loaded = self.model.as_ref().ok_or(EngineError::NotInitialized)?;
+        let dictation_decoding = self.dictation_decoding;
         self.session
-            .transcribe(audio, language, |pcm, original, language| {
-                Self::run_inference(&loaded.ctx, pcm, original, language)
+            .transcribe(audio, language, |_, window, language| {
+                Self::run_inference(loaded, dictation_decoding, window, language)
             })
     }
 
@@ -296,16 +279,18 @@ impl TranscriptionEngine for WhisperEngine {
         system: &[f32],
     ) -> Result<Vec<TranscriptionSegment>, EngineError> {
         let loaded = self.model.as_ref().ok_or(EngineError::NotInitialized)?;
-        self.session.dual(mic, system, |pcm, original, language| {
-            Self::run_inference(&loaded.ctx, pcm, original, language)
+        let dictation_decoding = self.dictation_decoding;
+        self.session.dual(mic, system, |_, window, language| {
+            Self::run_inference(loaded, dictation_decoding, window, language)
         })
     }
 
     fn flush(&mut self) -> Result<Vec<TranscriptionSegment>, EngineError> {
         let loaded = self.model.as_ref().ok_or(EngineError::NotInitialized)?;
+        let dictation_decoding = self.dictation_decoding;
         self.session
-            .flush(MIN_INFERENCE_SAMPLES, |pcm, original, language| {
-                Self::run_inference(&loaded.ctx, pcm, original, language)
+            .flush(MIN_INFERENCE_SAMPLES, |_, window, language| {
+                Self::run_inference(loaded, dictation_decoding, window, language)
             })
     }
 
@@ -314,6 +299,9 @@ impl TranscriptionEngine for WhisperEngine {
     }
     fn set_diarization(&mut self, enabled: bool) {
         self.session.set_dual(enabled);
+    }
+    fn set_dictation_decoding(&mut self, enabled: bool) {
+        self.dictation_decoding = enabled;
     }
     fn reset_state(&mut self) -> Result<(), EngineError> {
         self.session.reset(false);
@@ -436,31 +424,6 @@ mod tests {
     }
 
     #[test]
-    fn known_hallucinations_are_dropped() {
-        for text in [
-            "Thank you.",
-            "Thank you. Thank you.",
-            ". . Thank you.",
-            "Merci.",
-            "Sous-titres réalisés par Amara.org",
-        ] {
-            assert!(
-                is_known_hallucination(text),
-                "expected hallucination: {text:?}"
-            );
-        }
-    }
-
-    #[test]
-    fn real_speech_with_thank_you_is_kept() {
-        assert!(!is_known_hallucination("Thank you for the update."));
-        assert!(!is_known_hallucination("Please thank you later today"));
-        assert!(!is_known_hallucination("Merci beaucoup à toute l'équipe"));
-        assert!(!is_known_hallucination("I spoke to Amara yesterday"));
-        assert!(!is_known_hallucination("The subtitles are ready"));
-    }
-
-    #[test]
     fn filtered_leading_window_does_not_cache_language() {
         let mut cached = None;
         remember_detected_language(&mut cached, None, Some("en".into()), &[]);
@@ -499,28 +462,54 @@ mod tests {
     }
 
     #[test]
-    fn silent_buffer_drops_any_segment() {
-        let silent = vec![0.0f32; 16_000];
-        assert!(pcm_rms(&silent) < SILENCE_RMS_FLOOR);
-        let segs = vec![TranscriptionSegment {
-            text: "Hello".into(),
-            start_time: 0.0,
-            end_time: 1.0,
-            is_final: true,
-            language: Some("en".into()),
-            confidence: Some(0.9),
-            speaker: None,
-        }];
-        assert!(drop_silent_or_hallucinated_window(segs, &silent).is_empty());
+    fn dictation_decoding_is_off_until_a_session_asks_for_it() {
+        let mut engine = WhisperEngine::new();
+        assert!(!engine.dictation_decoding);
+        engine.set_dictation_decoding(true);
+        assert!(engine.dictation_decoding);
+        engine.set_dictation_decoding(false);
+        assert!(!engine.dictation_decoding);
+    }
+
+    #[test]
+    fn silent_window_is_not_decoded() {
+        assert!(speech_audio(&SpeechDetector::default(), &vec![0.0f32; 16_000]).is_none());
+        assert!(speech_audio(&SpeechDetector::default(), &[]).is_none());
+    }
+
+    #[test]
+    fn silence_around_speech_is_trimmed_and_times_keep_the_window_origin() {
+        let mut window = vec![0.0f32; 2 * 16_000];
+        window.extend((0..3 * 16_000).map(|i| (i as f32 * 0.05).sin() * 0.3));
+        window.resize(7 * 16_000, 0.0);
+        let (audio, lead_seconds) = speech_audio(&SpeechDetector::default(), &window).unwrap();
+        assert!((1.69..=1.71).contains(&lead_seconds), "{lead_seconds}");
+        let decoded_seconds = audio.len() as f64 / 16_000.0;
+        assert!(
+            (3.59..=3.62).contains(&decoded_seconds),
+            "{decoded_seconds}"
+        );
+    }
+
+    #[test]
+    fn short_tail_is_padded_back_to_the_decoder_minimum() {
+        // SOU-075: a short remainder is still decoded, never discarded.
+        let tail: Vec<f32> = (0..800).map(|i| (i as f32 * 0.1).sin() * 0.01).collect();
+        let (audio, lead_seconds) = speech_audio(&SpeechDetector::default(), &tail).unwrap();
+        assert_eq!(lead_seconds, 0.0);
+        assert_eq!(audio.len(), MIN_INFERENCE_SAMPLES);
+        assert_eq!(&audio[..tail.len()], &tail[..]);
+        assert!(audio[tail.len()..].iter().all(|s| *s == 0.0));
     }
 
     #[test]
     fn sole_thank_you_on_room_tone_is_dropped() {
-        // Brown-ish noise above the digital-silence floor.
+        // Room tone is loud enough to be decoded: the text filter is what
+        // removes the sign-off the decoder invents on it.
         let room: Vec<f32> = (0..16_000)
             .map(|i| ((i % 17) as f32 / 17.0 - 0.5) * 0.04)
             .collect();
-        assert!(pcm_rms(&room) >= SILENCE_RMS_FLOOR);
+        assert!(SpeechDetector::default().speech_span(&room).is_some());
         let segs = vec![TranscriptionSegment {
             text: "Thank you.".into(),
             start_time: 0.0,
@@ -530,49 +519,7 @@ mod tests {
             confidence: Some(0.4),
             speaker: None,
         }];
-        assert!(drop_silent_or_hallucinated_window(segs, &room).is_empty());
-    }
-
-    #[test]
-    fn speech_window_with_thank_you_in_a_sentence_is_kept() {
-        let speech: Vec<f32> = (0..16_000).map(|i| (i as f32 * 0.05).sin() * 0.3).collect();
-        let segs = vec![TranscriptionSegment {
-            text: "Thank you for joining the call.".into(),
-            start_time: 0.0,
-            end_time: 1.0,
-            is_final: true,
-            language: Some("en".into()),
-            confidence: Some(0.9),
-            speaker: None,
-        }];
-        let kept = drop_silent_or_hallucinated_window(segs, &speech);
-        assert_eq!(kept.len(), 1);
-        assert!(kept[0].text.contains("joining"));
-    }
-
-    #[test]
-    fn silence_gate_on_flush_uses_unpadded_samples() {
-        // Quiet speech tail above the floor; zero-padding to 1s dilutes RMS below it.
-        let speech: Vec<f32> = (0..800).map(|i| (i as f32 * 0.1).sin() * 0.001).collect();
-        assert!(pcm_rms(&speech) >= SILENCE_RMS_FLOOR);
-        let mut padded = speech.clone();
-        padded.resize(MIN_INFERENCE_SAMPLES, 0.0);
-        assert!(pcm_rms(&padded) < SILENCE_RMS_FLOOR);
-
-        let segs = vec![TranscriptionSegment {
-            text: "okay".into(),
-            start_time: 0.0,
-            end_time: 0.05,
-            is_final: true,
-            language: Some("en".into()),
-            confidence: Some(0.8),
-            speaker: None,
-        }];
-        assert_eq!(
-            drop_silent_or_hallucinated_window(segs.clone(), &speech).len(),
-            1
-        );
-        assert!(drop_silent_or_hallucinated_window(segs, &padded).is_empty());
+        assert!(drop_hallucinations(segs).is_empty());
     }
 
     #[test]

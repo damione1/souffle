@@ -3,12 +3,15 @@
 //! even when the main window is hidden.
 //!
 //! The panel is owned entirely by Swift (`pill_panel.swift`). This module
-//! holds the Rust-side state (HOLD, HIDDEN, position persistence) and drives
+//! holds the Rust-side state (hold, hidden, position persistence) and drives
 //! the Swift layer via the C bridge (`pill_bridge.h`).
 //!
 //! Key design invariants:
 //! - Visibility is driven by `pill::sync` — the single source of truth is the
-//!   `AppStateMachine` + the HOLD flag + the user's hide preference.
+//!   `AppStateMachine` + the dictation hold + the user's hide preference.
+//! - A dictation holds the pill from the shortcut to the paste (SOU-326):
+//!   it shows before the machine records (model loading, engine starting)
+//!   and stays, without hiding in between, until the text is pasted.
 //! - Sizing and positioning are computed inside Swift; Rust never calls
 //!   `setFrame:` — it only tells Swift what mode we're in.
 //! - The stop button invokes a C callback registered at startup. Dictation
@@ -40,6 +43,10 @@ pub enum PillPanelMode {
     Dictation = 0,
     Meeting = 1,
     Polishing = 2,
+    /// The model is loading: a spinner and a sentence, no level bars.
+    Loading = 3,
+    /// The recording ended, its last words are being transcribed and pasted.
+    Finalizing = 4,
 }
 
 type PillStopCallback = unsafe extern "C" fn(recording_mode: i32);
@@ -49,7 +56,6 @@ unsafe extern "C" {
     fn pill_typography_register(bytes: *const u8, count: usize, index: i32) -> i32;
     fn pill_panel_create();
     fn pill_panel_set_visible(visible: i32);
-    fn pill_panel_set_capture_excluded(excluded: i32);
     fn pill_panel_set_mode(
         mode: i32,
         title: *const std::ffi::c_char,
@@ -67,8 +73,6 @@ unsafe extern "C" {
 unsafe fn pill_panel_create() {}
 #[cfg(not(all(target_os = "macos", target_arch = "aarch64")))]
 unsafe fn pill_panel_set_visible(_visible: i32) {}
-#[cfg(not(all(target_os = "macos", target_arch = "aarch64")))]
-unsafe fn pill_panel_set_capture_excluded(_excluded: i32) {}
 #[cfg(not(all(target_os = "macos", target_arch = "aarch64")))]
 unsafe fn pill_panel_set_mode(
     _mode: i32,
@@ -94,26 +98,182 @@ unsafe fn pill_panel_set_stop_callback(_callback: Option<PillStopCallback>) {}
 // Module-level state
 // ---------------------------------------------------------------------------
 
-/// Frontend-driven hold on pill visibility, independent of the state machine
-/// (set/cleared via the `pill_hold` / `pill_release` commands).
-/// `sync` clears it only when *entering* a recording state, so a hold whose
-/// release call was somehow lost can never leave a zombie pill once the user
-/// starts a new session.
-static HOLD: Mutex<Option<PillHoldKind>> = Mutex::new(None);
+/// Everything `sync` decides from, behind one lock that is held across the
+/// panel calls it leads to: two threads syncing at once (a transition on a
+/// worker, a hold change on another) then reach Swift in the order they
+/// were decided. Swift only queues those calls for the main thread, so the
+/// lock is never held waiting on it.
+static MODEL: Mutex<PillModel> = Mutex::new(PillModel::new());
 
-/// Last `recording` value observed by `sync`. Used so the leftover-hold
-/// safety net only fires on a rising edge (idle → recording).
-static LAST_RECORDING: AtomicBool = AtomicBool::new(false);
+/// One dictation's claim on the pill (`begin_hold`), from the shortcut to
+/// the paste. A later dictation replaces it, so the release of an earlier
+/// one, still being polished, cannot hide the pill of the one in progress.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct Hold {
+    id: u64,
+    /// `None` once the session the hold waited for records: the machine
+    /// shows the pill, and the dictation still owns it for its stop.
+    kind: Option<PillHoldKind>,
+}
 
-/// Whether the previous `sync` left the pill on screen. The panel starts
-/// ordered out, so `false` matches it before the first sync.
-static LAST_SHOWN: AtomicBool = AtomicBool::new(false);
+/// What the pill shows, or would show if the user had not hidden it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum PillPresentation {
+    Dictation,
+    Meeting,
+    /// The model loads and capture already runs.
+    LoadingListening,
+    /// The model loads; capture starts once it has.
+    Loading,
+    Finalizing,
+    Polishing,
+}
+
+impl PillPresentation {
+    fn mode(self) -> PillPanelMode {
+        match self {
+            Self::Dictation => PillPanelMode::Dictation,
+            Self::Meeting => PillPanelMode::Meeting,
+            Self::LoadingListening | Self::Loading => PillPanelMode::Loading,
+            Self::Finalizing => PillPanelMode::Finalizing,
+            Self::Polishing => PillPanelMode::Polishing,
+        }
+    }
+}
+
+#[derive(Debug)]
+struct PillModel {
+    hold: Option<Hold>,
+    last_hold_id: u64,
+    /// Last `recording` value observed by `sync`, for its rising edge.
+    was_recording: bool,
+    /// Whether the previous `sync` left the pill on screen. The panel starts
+    /// ordered out, so `false` matches it before the first sync.
+    shown: bool,
+}
+
+impl PillModel {
+    const fn new() -> Self {
+        Self {
+            hold: None,
+            last_hold_id: 0,
+            was_recording: false,
+            shown: false,
+        }
+    }
+
+    fn begin_hold(&mut self, kind: PillHoldKind) -> u64 {
+        self.last_hold_id += 1;
+        self.hold = Some(Hold {
+            id: self.last_hold_id,
+            kind: Some(kind),
+        });
+        self.last_hold_id
+    }
+
+    /// `false` when `id` no longer owns the pill: a later dictation does.
+    fn update_hold(&mut self, id: u64, kind: PillHoldKind) -> bool {
+        match self.hold.as_mut().filter(|hold| hold.id == id) {
+            Some(hold) => {
+                hold.kind = Some(kind);
+                true
+            }
+            None => false,
+        }
+    }
+
+    fn end_hold(&mut self, id: u64) -> bool {
+        if self.hold.is_some_and(|hold| hold.id == id) {
+            self.hold = None;
+            true
+        } else {
+            false
+        }
+    }
+
+    /// One `sync`: what the pill presents now and what to send to Swift.
+    fn step(&mut self, machine: &AppStateMachine, hidden: bool) -> (SyncPlan, PillPresentation) {
+        let recording = recording_kind(machine);
+        let now_recording = recording.is_some();
+        if now_recording && !self.was_recording {
+            if recording == Some(Recording::Meeting) {
+                // A meeting never holds: whatever is left is stale.
+                self.hold = None;
+            } else if let Some(hold) = self.hold.as_mut()
+                && hold.kind.is_some_and(waits_for_recording)
+            {
+                // The session the hold waited for exists: what it said no
+                // longer applies, even if that session ends without the
+                // dictation releasing it (an abort, the system going to
+                // sleep). A hold already past that point (the user stopped
+                // while the model was loading) keeps its message.
+                hold.kind = None;
+            }
+        }
+        self.was_recording = now_recording;
+
+        let presentation = presentation(recording, self.hold.and_then(|hold| hold.kind));
+        let show = !hidden && presentation.is_some();
+        let plan = plan_sync(self.shown, show);
+        self.shown = show;
+        (plan, presentation.unwrap_or(PillPresentation::Dictation))
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Recording {
+    Dictation,
+    Meeting,
+}
+
+/// `Stopping` is not recording here: a meeting's pill goes when its stop is
+/// asked, and a dictation being stopped is held by its `Finalizing` hold.
+fn recording_kind(machine: &AppStateMachine) -> Option<Recording> {
+    match machine {
+        AppStateMachine::RecordingDictation { .. } => Some(Recording::Dictation),
+        AppStateMachine::RecordingMeeting { .. } => Some(Recording::Meeting),
+        AppStateMachine::Idle
+        | AppStateMachine::Downloading { .. }
+        | AppStateMachine::Downloaded { .. }
+        | AppStateMachine::Loading { .. }
+        | AppStateMachine::Ready { .. }
+        | AppStateMachine::Stopping { .. }
+        | AppStateMachine::Unloading { .. }
+        | AppStateMachine::Error { .. } => None,
+    }
+}
+
+/// Holds that cover the time before the machine records.
+fn waits_for_recording(kind: PillHoldKind) -> bool {
+    match kind {
+        PillHoldKind::Starting
+        | PillHoldKind::LoadingModelListening
+        | PillHoldKind::LoadingModel => true,
+        PillHoldKind::Finalizing | PillHoldKind::Polishing => false,
+    }
+}
+
+/// `None`: nothing to show. A hold set once the user stopped wins over a
+/// dictation the machine still records (it is set just before the stop).
+fn presentation(
+    recording: Option<Recording>,
+    hold: Option<PillHoldKind>,
+) -> Option<PillPresentation> {
+    match (recording, hold) {
+        (Some(Recording::Meeting), _) => Some(PillPresentation::Meeting),
+        (_, Some(PillHoldKind::Finalizing)) => Some(PillPresentation::Finalizing),
+        (_, Some(PillHoldKind::Polishing)) => Some(PillPresentation::Polishing),
+        (Some(Recording::Dictation), _) => Some(PillPresentation::Dictation),
+        (None, Some(PillHoldKind::Starting)) => Some(PillPresentation::Dictation),
+        (None, Some(PillHoldKind::LoadingModelListening)) => {
+            Some(PillPresentation::LoadingListening)
+        }
+        (None, Some(PillHoldKind::LoadingModel)) => Some(PillPresentation::Loading),
+        (None, None) => None,
+    }
+}
 
 static PILL_HIDDEN: AtomicBool = AtomicBool::new(false);
-/// Whether the HUD is excluded from screen captures / sharing. Independent of
-/// `PILL_HIDDEN`: one decides whether the HUD shows at all, the other whether
-/// a shown HUD appears in a capture.
-static PILL_HIDDEN_IN_CAPTURES: AtomicBool = AtomicBool::new(true);
 static CURRENT_RMS_BITS: std::sync::atomic::AtomicU32 =
     std::sync::atomic::AtomicU32::new(0.0f32.to_bits());
 
@@ -125,8 +285,45 @@ static CUSTOM_ORIGIN: Mutex<Option<(f64, f64)>> = Mutex::new(None);
 // Live-text constants (public — used by commands::transcription)
 // ---------------------------------------------------------------------------
 
-/// Minimum spacing between `DictationLiveText` emissions.
+/// Minimum spacing between two confirmed live-text tails sent to the panel.
 pub const LIVE_TEXT_MIN_INTERVAL: Duration = Duration::from_millis(120);
+
+static LIVE_TEXT: Mutex<LiveTextThrottle> = Mutex::new(LiveTextThrottle::new());
+
+/// Spaces out the confirmed tails sent to the panel without ever losing the
+/// newest one: a tail that came too soon waits for the next one or for
+/// [`flush_live_text`], which is how the last words of a dictation reach
+/// the pill.
+#[derive(Debug)]
+struct LiveTextThrottle {
+    last_emit: Option<Instant>,
+    pending: Option<String>,
+}
+
+impl LiveTextThrottle {
+    const fn new() -> Self {
+        Self {
+            last_emit: None,
+            pending: None,
+        }
+    }
+
+    /// The text to send now, if any.
+    fn offer(&mut self, text: String, now: Instant) -> Option<String> {
+        if should_emit_live_text(self.last_emit, now, LIVE_TEXT_MIN_INTERVAL) {
+            self.last_emit = Some(now);
+            self.pending = None;
+            Some(text)
+        } else {
+            self.pending = Some(text);
+            None
+        }
+    }
+
+    fn flush(&mut self) -> Option<String> {
+        self.pending.take()
+    }
+}
 
 /// Tail length (characters) sent to the pill.
 pub const LIVE_TEXT_MAX_CHARS: usize = 360;
@@ -251,43 +448,6 @@ fn is_hidden() -> bool {
     PILL_HIDDEN.load(Ordering::SeqCst)
 }
 
-/// Exclude (or include) the HUD from screenshots, screen recordings and
-/// screen sharing. Applied to the native panel immediately.
-pub fn set_hidden_in_captures(hidden: bool) {
-    PILL_HIDDEN_IN_CAPTURES.store(hidden, Ordering::SeqCst);
-    // SAFETY: Swift hops to the main thread internally.
-    unsafe { pill_panel_set_capture_excluded(i32::from(hidden)) };
-}
-
-#[cfg(test)]
-fn is_hidden_in_captures() -> bool {
-    PILL_HIDDEN_IN_CAPTURES.load(Ordering::SeqCst)
-}
-
-fn set_hold_state(kind: PillHoldKind) {
-    if let Ok(mut guard) = HOLD.lock() {
-        *guard = Some(kind);
-    }
-}
-
-fn clear_hold_state() -> bool {
-    HOLD.lock()
-        .map(|mut guard| guard.take().is_some())
-        .unwrap_or(false)
-}
-
-fn is_held() -> bool {
-    HOLD.lock().map(|guard| guard.is_some()).unwrap_or(false)
-}
-
-fn should_show_pill(recording: bool, held: bool, hidden: bool) -> bool {
-    !hidden && (recording || held)
-}
-
-fn should_clear_hold_on_sync(was_recording: bool, now_recording: bool) -> bool {
-    now_recording && !was_recording
-}
-
 fn store_custom_origin(origin: Option<(f64, f64)>) {
     if let Ok(mut guard) = CUSTOM_ORIGIN.lock() {
         *guard = origin;
@@ -303,13 +463,21 @@ fn locale_is_french() -> bool {
     crate::settings::ui_locale_is_french()
 }
 
-fn mode_title(mode: PillPanelMode, fr: bool) -> &'static str {
-    match (mode, fr) {
-        (PillPanelMode::Dictation, false) => "Dictating",
-        (PillPanelMode::Dictation, true) => "Dictée",
-        (PillPanelMode::Meeting, _) => "",
-        (PillPanelMode::Polishing, false) => "Reformulating…",
-        (PillPanelMode::Polishing, true) => "Reformulation…",
+fn title(presentation: PillPresentation, fr: bool) -> &'static str {
+    match (presentation, fr) {
+        (PillPresentation::Dictation, false) => "Dictating",
+        (PillPresentation::Dictation, true) => "Dictée",
+        (PillPresentation::Meeting, _) => "",
+        (PillPresentation::LoadingListening, false) => "Loading the model, you can start speaking",
+        (PillPresentation::LoadingListening, true) => {
+            "Chargement du modèle, vous pouvez commencer à parler"
+        }
+        (PillPresentation::Loading, false) => "Loading the model…",
+        (PillPresentation::Loading, true) => "Chargement du modèle…",
+        (PillPresentation::Finalizing, false) => "Finalizing…",
+        (PillPresentation::Finalizing, true) => "Finalisation…",
+        (PillPresentation::Polishing, false) => "Reformulating…",
+        (PillPresentation::Polishing, true) => "Reformulation…",
     }
 }
 
@@ -321,14 +489,22 @@ fn stop_label(fr: bool) -> &'static str {
     }
 }
 
-fn a11y_label(mode: PillPanelMode, fr: bool) -> &'static str {
-    match (mode, fr) {
-        (PillPanelMode::Dictation, false) => "Dictation in progress",
-        (PillPanelMode::Dictation, true) => "Dictée en cours",
-        (PillPanelMode::Meeting, false) => "Meeting recording in progress",
-        (PillPanelMode::Meeting, true) => "Enregistrement de meeting en cours",
-        (PillPanelMode::Polishing, false) => "Reformulating",
-        (PillPanelMode::Polishing, true) => "Reformulation",
+fn a11y_label(presentation: PillPresentation, fr: bool) -> &'static str {
+    match (presentation, fr) {
+        (PillPresentation::Dictation, false) => "Dictation in progress",
+        (PillPresentation::Dictation, true) => "Dictée en cours",
+        (PillPresentation::Meeting, false) => "Meeting recording in progress",
+        (PillPresentation::Meeting, true) => "Enregistrement de meeting en cours",
+        (PillPresentation::LoadingListening, false) => "Loading the model, you can start speaking",
+        (PillPresentation::LoadingListening, true) => {
+            "Chargement du modèle, vous pouvez commencer à parler"
+        }
+        (PillPresentation::Loading, false) => "Loading the model",
+        (PillPresentation::Loading, true) => "Chargement du modèle",
+        (PillPresentation::Finalizing, false) => "Finalizing the dictation",
+        (PillPresentation::Finalizing, true) => "Finalisation de la dictée",
+        (PillPresentation::Polishing, false) => "Reformulating",
+        (PillPresentation::Polishing, true) => "Reformulation",
     }
 }
 
@@ -336,18 +512,23 @@ fn to_cstring(s: &str) -> Option<std::ffi::CString> {
     std::ffi::CString::new(s).ok()
 }
 
-fn apply_mode(mode: PillPanelMode, fr: bool) {
-    let Some(title) = to_cstring(mode_title(mode, fr)) else {
+fn apply_presentation(presentation: PillPresentation, fr: bool) {
+    let Some(title) = to_cstring(title(presentation, fr)) else {
         return;
     };
     let Some(stop) = to_cstring(stop_label(fr)) else {
         return;
     };
-    let Some(a11y) = to_cstring(a11y_label(mode, fr)) else {
+    let Some(a11y) = to_cstring(a11y_label(presentation, fr)) else {
         return;
     };
     unsafe {
-        pill_panel_set_mode(mode as i32, title.as_ptr(), stop.as_ptr(), a11y.as_ptr());
+        pill_panel_set_mode(
+            presentation.mode() as i32,
+            title.as_ptr(),
+            stop.as_ptr(),
+            a11y.as_ptr(),
+        );
     }
 }
 
@@ -355,12 +536,26 @@ fn apply_mode(mode: PillPanelMode, fr: bool) {
 // Public hold API
 // ---------------------------------------------------------------------------
 
-pub fn set_hold(kind: PillHoldKind) {
-    set_hold_state(kind);
+fn model() -> std::sync::MutexGuard<'static, PillModel> {
+    MODEL
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
 }
 
-pub fn clear_hold() {
-    clear_hold_state();
+/// Claim the pill for a dictation that is starting. Returns the id its
+/// later [`update_hold`] and [`end_hold`] calls must pass. Callers follow
+/// each of the three with [`sync`].
+pub fn begin_hold(kind: PillHoldKind) -> u64 {
+    model().begin_hold(kind)
+}
+
+pub fn update_hold(id: u64, kind: PillHoldKind) {
+    model().update_hold(id, kind);
+}
+
+/// Safe to call for a hold that is already gone.
+pub fn end_hold(id: u64) {
+    model().end_hold(id);
 }
 
 // ---------------------------------------------------------------------------
@@ -369,22 +564,11 @@ pub fn clear_hold() {
 
 /// Show/hide the pill and update mode. Called on every state transition.
 pub fn sync(state: &AppState, machine: &AppStateMachine) {
-    let recording = matches!(
-        machine,
-        AppStateMachine::RecordingDictation { .. } | AppStateMachine::RecordingMeeting { .. }
-    );
-
-    let was_recording = LAST_RECORDING.swap(recording, Ordering::SeqCst);
-    if should_clear_hold_on_sync(was_recording, recording) {
-        clear_hold();
-    }
-
-    let show = should_show_pill(recording, is_held(), is_hidden());
-    let was_shown = LAST_SHOWN.swap(show, Ordering::SeqCst);
-    let plan = plan_sync(was_shown, show);
+    let mut model = model();
+    let (plan, presentation) = model.step(machine, is_hidden());
 
     if plan.apply_mode {
-        apply_mode(sync_mode(machine), locale_is_french());
+        apply_presentation(presentation, locale_is_french());
     }
 
     if plan.reset_on_hide {
@@ -418,28 +602,6 @@ fn plan_sync(was_shown: bool, show: bool) -> SyncPlan {
         apply_mode: show,
         reset_on_hide: was_shown && !show,
         set_visible: (was_shown != show).then_some(show),
-    }
-}
-
-fn sync_mode(machine: &AppStateMachine) -> PillPanelMode {
-    if is_held() {
-        PillPanelMode::Polishing
-    } else {
-        match machine {
-            AppStateMachine::RecordingMeeting { .. } => PillPanelMode::Meeting,
-            AppStateMachine::Stopping { was_recording, .. } => match was_recording {
-                crate::state_machine::RecordingKind::Meeting { .. } => PillPanelMode::Meeting,
-                crate::state_machine::RecordingKind::Dictation => PillPanelMode::Dictation,
-            },
-            AppStateMachine::Idle
-            | AppStateMachine::Downloading { .. }
-            | AppStateMachine::Downloaded { .. }
-            | AppStateMachine::Loading { .. }
-            | AppStateMachine::Ready { .. }
-            | AppStateMachine::RecordingDictation { .. }
-            | AppStateMachine::Unloading { .. }
-            | AppStateMachine::Error { .. } => PillPanelMode::Dictation,
-        }
     }
 }
 
@@ -481,6 +643,42 @@ fn provisional_utf16_len(text: &str, provisional: &str) -> i32 {
     i32::try_from(units).unwrap_or(i32::MAX)
 }
 
+/// A new confirmed tail: sent now, or kept for later when the previous one
+/// was sent less than [`LIVE_TEXT_MIN_INTERVAL`] ago.
+pub fn offer_live_text(text: String) {
+    let due = LIVE_TEXT
+        .lock()
+        .ok()
+        .and_then(|mut throttle| throttle.offer(text, Instant::now()));
+    if let Some(text) = due {
+        push_live_text(&text);
+    }
+}
+
+/// The session is over. While the pill is still up (a dictation holds it
+/// until its paste), send the confirmed tail the throttle held back, so the
+/// last words show. Otherwise clear the panel: segments of the final pass
+/// reached it after it hid, and it would show them the next time it appears.
+pub fn flush_live_text() {
+    let pending = LIVE_TEXT
+        .lock()
+        .ok()
+        .and_then(|mut throttle| throttle.flush());
+    if !model().shown {
+        push_live_text("");
+    } else if let Some(text) = pending {
+        push_live_text(&text);
+    }
+}
+
+/// A new dictation starts: nothing of the previous one is left to show.
+pub fn reset_live_text() {
+    if let Ok(mut throttle) = LIVE_TEXT.lock() {
+        *throttle = LiveTextThrottle::new();
+    }
+    push_live_text("");
+}
+
 /// Push a new RMS level (0.0–1.0) for the waveform animation.
 pub fn push_rms(level: f32) {
     CURRENT_RMS_BITS.store(level.clamp(0.0, 1.0).to_bits(), Ordering::Relaxed);
@@ -517,9 +715,8 @@ pub fn live_text_tail(text: &str, max_chars: usize) -> String {
 // Position persistence
 // ---------------------------------------------------------------------------
 
-pub(crate) fn restore_from_db(db: &Database, hidden: bool, hidden_in_captures: bool) {
+pub(crate) fn restore_from_db(db: &Database, hidden: bool) {
     set_hidden(hidden);
-    set_hidden_in_captures(hidden_in_captures);
     match db.get_setting(PILL_POSITION_KEY) {
         Ok(Some(raw)) => {
             if let Ok((x, y)) = serde_json::from_str::<(f64, f64)>(&raw) {
@@ -569,25 +766,317 @@ fn persist_position(state: &AppState) {
 mod tests {
     use super::*;
 
-    /// `HOLD` is process-global and tests run in parallel: every test that
-    /// touches it takes this guard so they cannot observe each other's hold.
-    fn hold_test_guard() -> std::sync::MutexGuard<'static, ()> {
+    /// The hidden flag and the stored origin are process-global and tests
+    /// run in parallel: the test that sets them takes this guard.
+    fn globals_test_guard() -> std::sync::MutexGuard<'static, ()> {
         static SERIAL: Mutex<()> = Mutex::new(());
         SERIAL
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner())
     }
 
+    fn profile() -> crate::engine::TranscriptionProfile {
+        crate::engine::TranscriptionProfile::default()
+    }
+
+    fn downloaded() -> AppStateMachine {
+        AppStateMachine::Downloaded { profile: profile() }
+    }
+
+    fn loading() -> AppStateMachine {
+        AppStateMachine::Loading { profile: profile() }
+    }
+
+    fn ready() -> AppStateMachine {
+        AppStateMachine::Ready { profile: profile() }
+    }
+
+    fn dictating() -> AppStateMachine {
+        AppStateMachine::RecordingDictation {
+            profile: profile(),
+            session_id: 1,
+        }
+    }
+
+    fn stopping() -> AppStateMachine {
+        AppStateMachine::Stopping {
+            profile: profile(),
+            was_recording: RecordingKind::Dictation,
+        }
+    }
+
+    fn in_meeting() -> AppStateMachine {
+        AppStateMachine::RecordingMeeting {
+            profile: profile(),
+            session_id: 2,
+            meeting_id: "m1".into(),
+        }
+    }
+
+    /// A pill model plus what the panel was told, as the user would see it:
+    /// `Some(presentation)` while it is on screen, `None` while it is not.
+    struct Hud {
+        model: PillModel,
+        on_screen: bool,
+        presenting: PillPresentation,
+        seen: Vec<Option<PillPresentation>>,
+    }
+
+    impl Hud {
+        fn new() -> Self {
+            Self {
+                model: PillModel::new(),
+                on_screen: false,
+                presenting: PillPresentation::Dictation,
+                seen: Vec::new(),
+            }
+        }
+
+        fn sync(&mut self, machine: &AppStateMachine) {
+            let (plan, presentation) = self.model.step(machine, false);
+            if plan.apply_mode {
+                self.presenting = presentation;
+            }
+            if let Some(visible) = plan.set_visible {
+                self.on_screen = visible;
+            }
+            let now = self.on_screen.then_some(self.presenting);
+            if self.seen.last() != Some(&now) {
+                self.seen.push(now);
+            }
+        }
+
+        fn begin(&mut self, kind: PillHoldKind, machine: &AppStateMachine) -> u64 {
+            let id = self.model.begin_hold(kind);
+            self.sync(machine);
+            id
+        }
+
+        fn update(&mut self, id: u64, kind: PillHoldKind, machine: &AppStateMachine) {
+            self.model.update_hold(id, kind);
+            self.sync(machine);
+        }
+
+        fn end(&mut self, id: u64, machine: &AppStateMachine) {
+            self.model.end_hold(id);
+            self.sync(machine);
+        }
+
+        /// The pill never left the screen between its first appearance and
+        /// its last: it was not hidden and shown again.
+        fn assert_shown_once(&self) {
+            let appearances = self
+                .seen
+                .iter()
+                .zip(std::iter::once(&None).chain(self.seen.iter()))
+                .filter(|(now, before)| now.is_some() && before.is_none())
+                .count();
+            assert_eq!(appearances, 1, "pill sequence: {:?}", self.seen);
+        }
+    }
+
+    use PillPresentation as P;
+
     #[test]
-    fn should_show_pill_when_recording_or_held() {
-        assert!(should_show_pill(true, false, false));
-        assert!(should_show_pill(false, true, false));
-        assert!(should_show_pill(true, true, false));
-        assert!(!should_show_pill(false, false, false));
-        assert!(
-            !should_show_pill(true, true, true),
-            "the hide option wins even while recording or held"
+    fn a_dictation_on_a_loaded_model_shows_one_pill_from_the_shortcut_to_the_paste() {
+        let mut hud = Hud::new();
+        hud.sync(&ready());
+        assert_eq!(hud.seen, vec![None]);
+
+        let hold = hud.begin(PillHoldKind::Starting, &ready());
+        hud.sync(&dictating());
+        hud.update(hold, PillHoldKind::Finalizing, &dictating());
+        hud.sync(&stopping());
+        hud.sync(&ready());
+        hud.end(hold, &ready());
+
+        assert_eq!(
+            hud.seen,
+            vec![None, Some(P::Dictation), Some(P::Finalizing), None]
         );
+        hud.assert_shown_once();
+    }
+
+    #[test]
+    fn a_dictation_on_an_unloaded_model_shows_the_loading_pill_at_once() {
+        let mut hud = Hud::new();
+        hud.sync(&downloaded());
+
+        let hold = hud.begin(PillHoldKind::LoadingModelListening, &downloaded());
+        assert_eq!(
+            hud.seen.last(),
+            Some(&Some(P::LoadingListening)),
+            "shown on the shortcut, before the load even starts"
+        );
+        hud.sync(&loading());
+        hud.sync(&ready());
+        hud.sync(&dictating());
+        hud.update(hold, PillHoldKind::Finalizing, &dictating());
+        hud.sync(&stopping());
+        hud.sync(&ready());
+        hud.update(hold, PillHoldKind::Polishing, &ready());
+        hud.end(hold, &ready());
+
+        assert_eq!(
+            hud.seen,
+            vec![
+                None,
+                Some(P::LoadingListening),
+                Some(P::Dictation),
+                Some(P::Finalizing),
+                Some(P::Polishing),
+                None
+            ]
+        );
+        hud.assert_shown_once();
+    }
+
+    #[test]
+    fn a_stop_during_the_load_keeps_the_pill_up_until_the_paste() {
+        let mut hud = Hud::new();
+        hud.sync(&downloaded());
+
+        let hold = hud.begin(PillHoldKind::LoadingModelListening, &downloaded());
+        hud.sync(&loading());
+        // Push-to-talk released while the model loads.
+        hud.update(hold, PillHoldKind::Finalizing, &loading());
+        hud.sync(&ready());
+        // The session starts only to transcribe what was captured: the
+        // rising edge must not take the hold away.
+        hud.sync(&dictating());
+        hud.sync(&stopping());
+        hud.sync(&ready());
+        hud.end(hold, &ready());
+
+        assert_eq!(
+            hud.seen,
+            vec![None, Some(P::LoadingListening), Some(P::Finalizing), None]
+        );
+        hud.assert_shown_once();
+    }
+
+    #[test]
+    fn a_model_whose_requirements_are_unknown_does_not_invite_to_speak() {
+        let mut hud = Hud::new();
+        hud.begin(PillHoldKind::LoadingModel, &downloaded());
+        assert_eq!(hud.seen, vec![Some(P::Loading)]);
+        assert_eq!(title(P::Loading, true), "Chargement du modèle…");
+        assert_eq!(P::Loading.mode(), P::LoadingListening.mode());
+    }
+
+    #[test]
+    fn a_failed_start_and_a_cancel_hide_the_pill() {
+        let mut hud = Hud::new();
+        let hold = hud.begin(PillHoldKind::LoadingModel, &downloaded());
+        hud.sync(&loading());
+        hud.end(hold, &downloaded());
+        assert_eq!(hud.seen, vec![Some(P::Loading), None]);
+
+        // Escape during the dictation: no hold is taken, the machine alone
+        // decides, as before.
+        let mut hud = Hud::new();
+        let hold = hud.begin(PillHoldKind::Starting, &ready());
+        hud.sync(&dictating());
+        hud.sync(&stopping());
+        hud.end(hold, &stopping());
+        hud.sync(&ready());
+        assert_eq!(hud.seen, vec![Some(P::Dictation), None]);
+    }
+
+    #[test]
+    fn a_dictation_that_ends_without_its_stop_leaves_no_pill_behind() {
+        // The session aborts (microphone lost) or the system goes to sleep:
+        // the dictation never reaches its stop, so nothing releases the
+        // hold. What it said before the recording must not come back.
+        let mut hud = Hud::new();
+        hud.begin(PillHoldKind::LoadingModelListening, &downloaded());
+        hud.sync(&loading());
+        hud.sync(&ready());
+        hud.sync(&dictating());
+        hud.sync(&AppStateMachine::Error {
+            source: crate::state_machine::FailureSource::AudioCapture,
+            message: "microphone lost".into(),
+            recovery: crate::state_machine::ErrorRecovery::RetryFromReady { profile: profile() },
+        });
+        hud.sync(&ready());
+        assert_eq!(
+            hud.seen,
+            vec![Some(P::LoadingListening), Some(P::Dictation), None]
+        );
+    }
+
+    #[test]
+    fn the_release_of_an_earlier_dictation_cannot_hide_the_next_one() {
+        let mut hud = Hud::new();
+        let first = hud.begin(PillHoldKind::Starting, &ready());
+        hud.sync(&dictating());
+        hud.update(first, PillHoldKind::Finalizing, &dictating());
+        hud.sync(&stopping());
+        hud.sync(&ready());
+        hud.update(first, PillHoldKind::Polishing, &ready());
+
+        // The next dictation starts while the first is still being polished.
+        let second = hud.begin(PillHoldKind::LoadingModelListening, &ready());
+        hud.end(first, &ready());
+        assert_eq!(
+            hud.seen.last(),
+            Some(&Some(P::LoadingListening)),
+            "the first dictation's paste must not hide the second's pill"
+        );
+        hud.update(first, PillHoldKind::Polishing, &ready());
+        assert_eq!(hud.seen.last(), Some(&Some(P::LoadingListening)));
+        hud.end(second, &ready());
+        assert_eq!(hud.seen.last(), Some(&None));
+    }
+
+    #[test]
+    fn a_meeting_drops_a_leftover_hold_and_hides_when_its_stop_is_asked() {
+        let mut hud = Hud::new();
+        hud.begin(PillHoldKind::Polishing, &ready());
+        hud.sync(&in_meeting());
+        hud.sync(&AppStateMachine::Stopping {
+            profile: profile(),
+            was_recording: RecordingKind::Meeting {
+                meeting_id: "m1".into(),
+            },
+        });
+        assert_eq!(
+            hud.seen,
+            vec![Some(P::Polishing), Some(P::Meeting), None],
+            "a hold whose release was lost cannot outlive the next meeting"
+        );
+    }
+
+    #[test]
+    fn the_hide_option_wins_even_while_recording_or_held() {
+        let mut model = PillModel::new();
+        model.begin_hold(PillHoldKind::Finalizing);
+        let (plan, _) = model.step(&dictating(), true);
+        assert_eq!(plan, plan_sync(false, false));
+    }
+
+    #[test]
+    fn the_last_confirmed_words_are_kept_for_the_flush() {
+        let mut throttle = LiveTextThrottle::new();
+        let t0 = Instant::now();
+        assert_eq!(throttle.offer("one".into(), t0), Some("one".into()));
+        assert_eq!(
+            throttle.offer("one two".into(), t0 + Duration::from_millis(10)),
+            None
+        );
+        assert_eq!(
+            throttle.offer("one two three".into(), t0 + Duration::from_millis(20)),
+            None,
+            "the final pass delivers its segments within a few milliseconds"
+        );
+        assert_eq!(throttle.flush(), Some("one two three".into()));
+        assert_eq!(throttle.flush(), None, "nothing is sent twice");
+
+        assert_eq!(
+            throttle.offer("later".into(), t0 + LIVE_TEXT_MIN_INTERVAL),
+            Some("later".into())
+        );
+        assert_eq!(throttle.flush(), None, "what was sent is not pending");
     }
 
     #[test]
@@ -636,40 +1125,6 @@ mod tests {
                 set_visible: Some(false),
             },
             "a drag during the dictation must still be persisted on hide"
-        );
-    }
-
-    #[test]
-    fn should_clear_hold_only_when_entering_recording() {
-        assert!(
-            should_clear_hold_on_sync(false, true),
-            "new session must drop a leftover hold"
-        );
-        assert!(
-            !should_clear_hold_on_sync(true, true),
-            "polish hold is set while still recording and must survive"
-        );
-        assert!(!should_clear_hold_on_sync(true, false));
-        assert!(!should_clear_hold_on_sync(false, false));
-
-        // SOU-073: the webview reloads while dictation polish holds the pill.
-        // The machine is already Ready and stays there, so `sync` sees no
-        // rising edge and never clears the hold: the pill stays up with no
-        // dictation controller left to release it.
-        let _serial = hold_test_guard();
-        set_hold_state(PillHoldKind::Polishing);
-        let cleared_by_sync = should_clear_hold_on_sync(false, false);
-        assert!(!cleared_by_sync);
-        assert!(
-            should_show_pill(false, is_held(), false),
-            "a hold left over from before the reload keeps the pill visible"
-        );
-        // Bootstrap calls `pill_release` when the machine is not recording,
-        // which is what finally hides it.
-        assert!(clear_hold_state());
-        assert!(
-            !should_show_pill(false, is_held(), false),
-            "after the explicit release the pill is hidden"
         );
     }
 
@@ -731,35 +1186,14 @@ mod tests {
     }
 
     #[test]
-    fn hold_state_lifecycle_is_failure_safe() {
-        let _serial = hold_test_guard();
-        assert!(!is_held(), "starts unheld");
-
-        set_hold_state(PillHoldKind::Polishing);
-        assert!(is_held());
-
-        assert!(
-            clear_hold_state(),
-            "release reports it actually released something"
-        );
-        assert!(!is_held());
-
-        assert!(
-            !clear_hold_state(),
-            "releasing with nothing held is a safe no-op"
-        );
-        assert!(!is_held());
-    }
-
-    #[test]
     fn restore_from_db_loads_a_saved_origin_and_hide_flag() {
-        let _guard = hold_test_guard();
+        let _guard = globals_test_guard();
         store_custom_origin(None);
         set_hidden(false);
         let (db, _dir) = crate::test_helpers::fixtures::test_db();
         db.set_setting(crate::settings::PILL_POSITION_KEY, "[100.5,200.25]")
             .unwrap();
-        restore_from_db(&db, true, true);
+        restore_from_db(&db, true);
         assert!(is_hidden());
         assert_eq!(custom_origin(), Some((100.5, 200.25)));
         set_hidden(false);
@@ -772,31 +1206,6 @@ mod tests {
         assert!(origin_changed(None, (10.0, 20.0)), "first origin is new");
         assert!(!origin_changed(Some((10.0, 20.0)), (10.0, 20.0)));
         assert!(origin_changed(Some((10.0, 20.0)), (10.0, 21.0)));
-    }
-
-    #[test]
-    fn hud_activation_and_capture_exclusion_are_independent() {
-        let _guard = hold_test_guard();
-        let (db, _dir) = crate::test_helpers::fixtures::test_db();
-
-        // HUD on, but shown in captures: it must still be shown.
-        restore_from_db(&db, false, false);
-        assert!(!is_hidden());
-        assert!(!is_hidden_in_captures());
-        assert!(should_show_pill(true, false, is_hidden()));
-
-        // HUD on and excluded from captures: still shown on screen.
-        set_hidden_in_captures(true);
-        assert!(!is_hidden());
-        assert!(should_show_pill(true, false, is_hidden()));
-
-        // HUD off: the capture preference survives untouched.
-        set_hidden(true);
-        assert!(is_hidden_in_captures());
-        assert!(!should_show_pill(true, false, is_hidden()));
-
-        set_hidden(false);
-        set_hidden_in_captures(true);
     }
 
     #[test]
@@ -841,19 +1250,23 @@ mod tests {
     }
 
     #[test]
-    fn mode_copy_matches_frontend_i18n() {
-        assert_eq!(mode_title(PillPanelMode::Dictation, false), "Dictating");
-        assert_eq!(mode_title(PillPanelMode::Dictation, true), "Dictée");
+    fn pill_copy_is_localized() {
+        assert_eq!(title(P::Dictation, false), "Dictating");
+        assert_eq!(title(P::Dictation, true), "Dictée");
+        assert_eq!(title(P::Polishing, false), "Reformulating…");
+        assert_eq!(title(P::Polishing, true), "Reformulation…");
+        assert_eq!(title(P::Meeting, false), "");
         assert_eq!(
-            mode_title(PillPanelMode::Polishing, false),
-            "Reformulating…"
+            title(P::LoadingListening, true),
+            "Chargement du modèle, vous pouvez commencer à parler"
         );
-        assert_eq!(mode_title(PillPanelMode::Polishing, true), "Reformulation…");
-        assert_eq!(mode_title(PillPanelMode::Meeting, false), "");
         assert_eq!(
-            a11y_label(PillPanelMode::Dictation, true),
-            "Dictée en cours"
+            title(P::LoadingListening, false),
+            "Loading the model, you can start speaking"
         );
+        assert_eq!(title(P::Finalizing, true), "Finalisation…");
+        assert_eq!(title(P::Finalizing, false), "Finalizing…");
+        assert_eq!(a11y_label(P::Dictation, true), "Dictée en cours");
         assert_eq!(stop_label(false), "Stop recording");
         assert_eq!(stop_label(true), "Arrêter l'enregistrement");
     }

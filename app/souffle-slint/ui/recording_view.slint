@@ -1,19 +1,50 @@
-import { AppText, AppTextInput, AppNumericText, Typography, TypographyStyle } from "@typography";
-import { ScrollView } from "std-widgets.slint";
+import { AppText, AppNumericText, Typography } from "@typography";
+import { AlertActions, AlertSeverity, ButtonIntent, IconGlyph, KitBadge, KitButton, KitCard, KitDivider, KitIcon, KitInline, KitScrollArea, KitSurface, KitTextArea, KitThemeContext, SurfaceLevel, Tone, KitLevelWaveform } from "@kit";
+import { LucideDesign } from "@kit-icons/design.slint";
+import { LucideText } from "@kit-icons/text.slint";
 import { RecordingMode, SpeakerRole, LiveSystemAudio, MicStall, MeetingIdleBanner, WakeResumeNotice } from "types.slint";
 import { Theme } from "theme.slint";
-import { LucideIcon, IconSet } from "components/lucide_icon.slint";
-import { ThemedTextArea } from "components/themed_text_area.slint";
-import { ThemedButton, ThemedButtonKind } from "components/themed_button.slint";
 import { MicStallBanner } from "components/mic_stall_banner.slint";
 import { StatusBanner } from "components/status_banner.slint";
 import { TranscriptBlock } from "components/transcript_section.slint";
-import { TranscriptWord, TranscriptWordFlow, DictionaryAliasPopover } from "components/transcript_words.slint";
+import { SelectionPoint, SelectionRules, TranscriptWord, TranscriptWordFlow, DictionaryAliasPopover } from "components/transcript_words.slint";
 import { LiveTranscriptParagraph } from "components/live_transcript_paragraph.slint";
+import { BannerAlert, CompactButton } from "./components/app_controls.slint";
 
-// LiveSessionCard.svelte parity surface. The two modes deliberately share
-// the session toolbar, while their bodies stay distinct: dictation is a
-// single writing surface; meetings add transcript context and live notes.
+// Vertical centring of a fixed-height control inside the toolbar row.
+component CenterY inherits VerticalLayout {
+    alignment: center;
+    horizontal-stretch: 0;
+    @children
+}
+
+// A raised kit surface that fills the slot its parent layout gives it, so a
+// scroll area inside can take the remaining height. KitCard and KitSurface
+// size to their content, which would collapse such a scroll area.
+component StretchCard inherits Rectangle {
+    in property <length> pad-x;
+    in property <length> pad-y;
+    in property <length> gap;
+
+    KitSurface {
+        width: parent.width;
+        height: parent.height;
+        level: SurfaceLevel.raised;
+    }
+
+    VerticalLayout {
+        padding-left: root.pad-x;
+        padding-right: root.pad-x;
+        padding-top: root.pad-y;
+        padding-bottom: root.pad-y;
+        spacing: root.gap;
+        @children
+    }
+}
+
+// The two modes share the session toolbar, while their bodies stay distinct:
+// dictation is a single writing surface; meetings add transcript context and
+// live notes.
 export component RecordingView inherits Rectangle {
     in property <RecordingMode> mode; // never idle - see main_window.slint
     // Dictation path - mono-lane flat buffer, unchanged (AC7).
@@ -68,6 +99,72 @@ export component RecordingView inherits Rectangle {
     // same handler as the post-meeting transcript's.
     callback alias-save-requested(string, string);
     callback paragraph-edit-requested(int);
+    // Character selection over the live transcript (see TranscriptWordFlow).
+    // The card owns it so one drag can cross paragraph rows.
+    in property <int> selection-reset-token: 0;
+    property <SelectionPoint> selection-anchor: { block: 0, word: 0, character: 0 };
+    property <SelectionPoint> selection-focus: { block: 0, word: 0, character: 0 };
+    property <bool> selection-pressed: false;
+    property <SelectionPoint> selection-start: SelectionRules.before(root.selection-anchor, root.selection-focus)
+        ? root.selection-anchor : root.selection-focus;
+    property <SelectionPoint> selection-end: SelectionRules.before(root.selection-anchor, root.selection-focus)
+        ? root.selection-focus : root.selection-anchor;
+    property <length> live-pointer-x: live-pointer.absolute-position.x + live-pointer.mouse-x;
+    property <length> live-pointer-y: live-pointer.absolute-position.y + live-pointer.mouse-y;
+    // Native window dragging by the background would steal the transcript
+    // drag; main.rs turns it off while the pointer is over this card.
+    property <bool> transcript-hovered: live-pointer.has-hover;
+    changed transcript-hovered => { root.transcript-hover-changed(root.transcript-hovered); }
+    callback transcript-hover-changed(bool);
+    callback copy-selection-requested(int, int, int, int, int, int);
+
+    function clear-live-selection() {
+        root.selection-pressed = false;
+        root.selection-anchor = { block: 0, word: 0, character: 0 };
+        root.selection-focus = root.selection-anchor;
+    }
+    changed selection-reset-token => { root.clear-live-selection(); }
+
+    function start-selection(point: SelectionPoint) {
+        root.selection-anchor = point;
+        root.selection-focus = point;
+        root.selection-pressed = true;
+        transcript-focus.focus();
+    }
+
+    function extend-selection(point: SelectionPoint) {
+        if (root.selection-pressed) {
+            // A plain click stays a click (dictionary alias) and keeps
+            // following; only a real drag stops the view moving under it.
+            if (!SelectionRules.same(point, root.selection-anchor)) {
+                root.live-follow = false;
+            }
+            root.selection-focus = point;
+        }
+    }
+
+    function finish-selection() {
+        root.selection-pressed = false;
+    }
+
+    transcript-focus := FocusScope {
+        key-pressed(event) => {
+            if (event.modifiers.control
+                    && (event.text == "c" || event.text == "C")
+                    && !SelectionRules.same(root.selection-start, root.selection-end)) {
+                root.copy-selection-requested(root.selection-start.block,
+                    root.selection-start.word, root.selection-start.character,
+                    root.selection-end.block, root.selection-end.word,
+                    root.selection-end.character);
+                accept
+            } else {
+                reject
+            }
+        }
+    }
+
+    // Lucide only ships the outlined square; Stop is a solid one.
+    private property <IconGlyph> stop-glyph: { stroke: "", fill: "M 6 6 L 18 6 L 18 18 L 6 18 Z", viewbox: 24 };
 
     // Live meeting autoscroll (LiveSessionCard.svelte's scheduleAutoscroll),
     // done here rather than from Rust: follow the bottom while the reader
@@ -104,568 +201,363 @@ export component RecordingView inherits Rectangle {
         triggered => { root.ticks-since-anchor += 1; }
     }
 
+
     VerticalLayout {
-        width: min(root.width - 52px, 720px);
+        width: min(root.width - KitThemeContext.current.spacing.unit * 13, Theme.page-column-width);
         height: root.height;
         x: (root.width - self.width) / 2;
-        padding-top: 26px;
-        padding-bottom: 34px;
-        spacing: 18px;
+        padding-top: Theme.page-top-padding;
+        spacing: KitThemeContext.current.spacing.unit * 4.5;
 
-        HorizontalLayout {
-            height: 38px;
-            vertical-stretch: 0;
-            spacing: 14px;
-
-            status := Rectangle {
-                width: status-label.preferred-width + 38px;
-                height: 38px;
-                horizontal-stretch: 0;
-                background: transparent;
-
-                Rectangle {
-                    y: (parent.height - self.height) / 2;
-                    height: 27px;
-                    background: Theme.danger;
-
-                    Rectangle {
-                        x: 11px;
-                        y: (parent.height - self.height) / 2;
-                        width: 8px;
-                        height: 8px;
-                        border-radius: 4px;
-                        background: Theme.on-danger;
-                    }
-                    status-label := AppText {
-                        x: 27px;
-                        width: self.preferred-width;
-                        height: parent.height;
-                        text: root.mode == RecordingMode.meeting ? @tr("Réunion en direct") : @tr("Dictée");
-                        typography: Typography.hint-emphasis;
-
-                        color: Theme.on-danger;
-                        vertical-alignment: center;
-                    }
-                }
-            }
-
-            // Waveform.svelte (variant "pill") parity: 48 bars of 3px with a
-            // 2px gap, centred in the space between the badge and the clock,
-            // always moving (two travelling sines) and pushed up by the live
-            // audio level. SOU-282: driven by a 33 ms Timer (~30 fps, the
-            // pill's rate) instead of `animation-tick()`, which redrew the
-            // whole window at the display rate (60-120 Hz) and kept waking
-            // it while occluded. The timer stops while the window is hidden.
-            waveform := Rectangle {
-                horizontal-stretch: 1;
-                height: 38px;
-                clip: true;
-
-                property <int> bar-count: 48;
-                property <length> bar-width: 3px;
-                property <length> bar-gap: 2px;
-                property <length> bars-height: 32px;
-                // Milliseconds of animation time, advanced by the tick below.
-                property <float> t: 0;
-                // The level arrives at ~15 Hz; ease towards it in the tick like
-                // the canvas did (bars += (target - bars) * 0.3 per frame).
-                property <float> level: 0;
-
-                Timer {
-                    interval: 33ms;
-                    running: root.mode != RecordingMode.idle && root.window-visible;
-                    triggered => {
-                        waveform.level += (root.audio-level - waveform.level) * 0.3;
-                        waveform.t += 33;
-                    }
-                }
-
-                for i in self.bar-count: Rectangle {
-                    // Same curve as the Svelte canvas: level + per-bar ripple,
-                    // clamped to [0.05, 1] of the strip height.
-                    property <float> level: max(0.05, min(1.0,
-                        waveform.level
-                        + Math.sin((waveform.t / 200 + i * 0.5) * 1rad) * 0.15
-                        + Math.sin((i * 0.3 + waveform.t / 300) * 1rad) * 0.1));
-                    x: (parent.width - (waveform.bar-count * (waveform.bar-width + waveform.bar-gap) - waveform.bar-gap)) / 2
-                        + i * (waveform.bar-width + waveform.bar-gap);
-                    width: waveform.bar-width;
-                    height: self.level * (waveform.bars-height - 4px);
-                    y: (parent.height - self.height) / 2;
-                    border-radius: 1.5px;
-                    background: Theme.accent;
-                    opacity: 0.4 + self.level * 0.6;
-                }
-            }
-
-            elapsed-counter := AppNumericText {
-                width: 46px;
-                horizontal-stretch: 0;
-                text: root.elapsed-label;
-                typography: Typography.body;
-
-                text-color: Theme.text-tertiary;
-                horizontal-alignment: right;
-                vertical-alignment: center;
-            }
-
-            stop-control := FocusScope {
-                width: 92px;
-                height: 38px;
-                horizontal-stretch: 0;
-                accessible-role: button;
-                accessible-label: @tr("Arrêter l'enregistrement");
-                accessible-enabled: !root.stop-pending;
-                accessible-action-default => { root.stop-requested(); }
-
-                key-pressed(event) => {
-                    if !root.stop-pending && (event.text == Key.Return || event.text == Key.Space) {
-                        root.stop-requested();
-                        return accept;
-                    }
-                    return reject;
-                }
-
-                Rectangle {
-                    border-radius: 4px;
-                    border-width: stop-control.has-focus ? 2px : 0px;
-                    border-color: Theme.text-primary;
-                    background: root.stop-pending ? Theme.danger.with-alpha(0.5) : stop-area.pressed ? Theme.danger-strong : stop-area.has-hover ? Theme.danger.with-alpha(0.9) : Theme.danger;
-
-                    stop-area := TouchArea {
-                        enabled: !root.stop-pending;
-                        clicked => {
-                            stop-control.focus();
-                            root.stop-requested();
-                        }
-                    }
-
-                    HorizontalLayout {
-                        padding-left: 16px;
-                        padding-right: 16px;
-                        spacing: 8px;
-                        alignment: center;
-
-                        Rectangle {
-                            width: 13px;
-                            height: parent.height;
-
-                            LucideIcon {
-                                x: 0px;
-                                y: (parent.height - self.height) / 2;
-                                width: 13px;
-                                height: 13px;
-                                icon: IconSet.Square;
-                                icon-color: Theme.on-danger;
-                                filled: true;
-                            }
-                        }
-                        AppText {
-                            text: @tr("Arrêter");
-                            typography: Typography.field-heading;
-
-                            color: Theme.on-danger;
-                            vertical-alignment: center;
-                        }
-                    }
-                }
-            }
-        }
-
-        if root.mic-stall-visible: MicStallBanner {
-            vertical-stretch: 0;
-            kind: root.mic-stall-kind;
-            device: root.mic-stall-device;
-            restart-requested => { root.mic-stall-restart-requested(); }
-            dismissed => { root.mic-stall-dismissed(); }
-        }
-
-        if root.mode == RecordingMode.meeting && root.wake-resume-notice == WakeResumeNotice.resumed: StatusBanner {
-            vertical-stretch: 0;
-            message: @tr("Enregistrement repris après la mise en veille.");
-            dismissed => { root.wake-resume-notice-dismissed(); }
-        }
-
-        if root.mode == RecordingMode.meeting && root.system-audio == LiveSystemAudio.unavailable: Rectangle {
-            min-height: 48px;
-            vertical-stretch: 0;
-            border-radius: 4px;
-            border-width: 1px;
-            border-color: Theme.warning.with-alpha(0.55);
-            background: Theme.warning.with-alpha(0.10);
-
-            accessible-role: text;
-            accessible-label: @tr("Attention. Seul votre microphone est enregistré. L'audio des autres participants est indisponible.");
+        KitCard {
+            level: SurfaceLevel.raised;
+            inset: none;
+            gap: none;
 
             HorizontalLayout {
-                padding-left: 14px;
-                padding-right: 14px;
+                height: 60px;
                 padding-top: 10px;
                 padding-bottom: 10px;
-                spacing: 10px;
-                alignment: start;
-
-                // A fixed-size child of a HorizontalLayout is top-aligned
-                // in its cell, not centred: wrap it and centre by hand, the
-                // same recipe as the Stop button icon above.
-                Rectangle {
-                    width: 17px;
-                    horizontal-stretch: 0;
-
-                    LucideIcon {
-                        size: 17px;
-                        y: (parent.height - self.height) / 2;
-                        icon: IconSet.TriangleAlert;
-                        icon-color: Theme.warning;
-                    }
-                }
-
-                AppText {
-                    text: @tr("Seul votre microphone est enregistré. L’audio des autres participants est indisponible.");
-                    typography: Typography.hint-emphasis;
-
-                    color: Theme.text-secondary;
-                    wrap: word-wrap;
-                    vertical-alignment: center;
-                    horizontal-stretch: 1;
-                }
-            }
-        }
-
-        // SOU-294: the silence episode offers to stop now or keep recording
-        // (the meeting stops by itself 2 min later otherwise); the
-        // max-duration guard is already stopping it, so no buttons.
-        if root.mode == RecordingMode.meeting && root.meeting-idle-banner != MeetingIdleBanner.hidden: Rectangle {
-            min-height: 48px;
-            vertical-stretch: 0;
-            border-radius: 4px;
-            border-width: 1px;
-            border-color: Theme.warning.with-alpha(0.3);
-
-            accessible-role: text;
-            accessible-label: idle-message.text;
-
-            HorizontalLayout {
                 padding-left: 16px;
                 padding-right: 12px;
-                padding-top: 10px;
-                padding-bottom: 10px;
-                spacing: 12px;
-                alignment: start;
+                spacing: 16px;
 
-                Rectangle {
-                    width: 16px;
-                    horizontal-stretch: 0;
-
-                    LucideIcon {
-                        size: 16px;
-                        y: (parent.height - self.height) / 2;
-                        icon: IconSet.AlarmClockOff;
-                        icon-color: Theme.warning;
+                CenterY {
+                    status := KitBadge {
+                        text: root.mode == RecordingMode.meeting ? @tr("Réunion en direct") : @tr("Dictée");
+                        tone: Tone.danger;
+                        subtle: true;
+                        dot: true;
                     }
                 }
 
-                idle-message := AppText {
-                    text: root.meeting-idle-banner == MeetingIdleBanner.max-duration
-                        ? @tr("Durée maximale de la réunion atteinte. Arrêt de l'enregistrement.")
-                        : @tr("Aucune parole détectée depuis {} min. L'enregistrement va bientôt s'arrêter.", root.meeting-idle-minutes);
-                    typography: Typography.content;
-                    color: Theme.warning;
-                    wrap: word-wrap;
-                    vertical-alignment: center;
-                    horizontal-stretch: 1;
-                }
-
-                if root.meeting-idle-banner == MeetingIdleBanner.silence: VerticalLayout {
-                    alignment: center;
-                    horizontal-stretch: 0;
-
-                    HorizontalLayout {
-                        spacing: 8px;
-
-                        ThemedButton {
-                            text: @tr("Arrêter maintenant");
-                            kind: ThemedButtonKind.danger;
-                            compact: true;
-                            enabled: !root.stop-pending;
-                            clicked => { root.stop-requested(); }
-                        }
-
-                        ThemedButton {
-                            text: @tr("Continuer l'enregistrement");
-                            compact: true;
-                            clicked => { root.meeting-idle-keep-recording(); }
-                        }
-                    }
-                }
-            }
-        }
-
-        if root.mode == RecordingMode.dictation: Rectangle {
-            min-height: 240px;
-            vertical-stretch: 1;
-            border-radius: 4px;
-            border-width: 1px;
-            border-color: Theme.border-soft;
-
-            VerticalLayout {
-                padding-left: 22px;
-                padding-right: 22px;
-                padding-top: 20px;
-                padding-bottom: 18px;
-                spacing: 14px;
-
-                // Stretched by this (default-alignment) layout over what the
-                // auto-paste row leaves - see live-scroll below for why there
-                // is no wrapper Rectangle or `height: 100%` (SOU-256).
-                dictation-scroll := ScrollView {
-                    vertical-stretch: 1;
-
-                    VerticalLayout {
-                        width: parent.width;
-                        alignment: start;
-                        // Gutter for the overlay scrollbar, so it never
-                        // sits on the last characters of a line.
-                        padding-right: 12px;
-                        if root.starting || root.combined-text == "": AppText {
-                            text: root.starting ? @tr("Démarrage…") : @tr("À l'écoute…");
-                            typography: Typography.body;
-                            color: Theme.text-muted;
-                            wrap: word-wrap;
-                        }
-                        if !root.starting && root.combined-text != "": TranscriptWordFlow {
-                            words: root.live-dictation-words;
-                            typography: Typography.preview;
-                            color: Theme.text-secondary;
-                        }
-                    }
-                }
-
-                if root.auto-paste: HorizontalLayout {
-                    height: 18px;
-                    vertical-stretch: 0;
-                    spacing: 9px;
-                    alignment: start;
-
-                    LucideIcon {
-                        icon: IconSet.ClipboardCheck;
-                        icon-color: Theme.accent;
-                        size: 15px;
-                    }
-                    AppText {
-                        text: @tr("Collé automatiquement dans votre dernière app à l’arrêt");
-                        typography: Typography.hint;
-                        color: Theme.text-muted;
-                        vertical-alignment: center;
-                    }
-                }
-            }
-        }
-
-        Rectangle {
-            visible: root.mode == RecordingMode.meeting;
-            min-height: root.mode == RecordingMode.meeting ? 170px : 0px;
-            vertical-stretch: root.mode == RecordingMode.meeting ? 1 : 0;
-
-            border-radius: 4px;
-            border-width: 1px;
-            border-color: Theme.border-soft;
-
-            // Click a finalized word -> add it to the dictionary, same popover
-            // as the post-meeting transcript (SOU-223). Shared by all rows,
-            // so rows updating or scrolling underneath never touch it.
-            live-alias := DictionaryAliasPopover {
-                save-requested(term, pronunciation) => { root.alias-save-requested(term, pronunciation); }
-            }
-
-            // One hover tracker for the card; the repeated paragraphs keep
-            // their own word/action hitboxes instead of nesting row trackers.
-            live-pointer := TouchArea {
                 VerticalLayout {
-                    padding-left: 18px;
-                    padding-right: 18px;
-                    padding-top: 16px;
-                    // Bottom padding is inside live-content, not here: text that
-                    // overflows scrolls to the card's border instead of stopping
-                    // on a blank 16px strip that reads as a clipped UI.
-                    spacing: 16px;
-                    // SOU-256: no `alignment` here, on purpose. Any alignment
-                    // other than the default `stretch` makes a layout give each
-                    // child its *preferred* height and ignore vertical-stretch.
-                    // That is what collapsed live-scroll to ~3 lines (its
-                    // preferred height), and once live-scroll was wrapped in a
-                    // Rectangle with `height: 100%` (#312) the wrapper's
-                    // preferred height was 0, so the whole transcript vanished
-                    // while recording. The header is fixed-height and
-                    // vertical-stretch:0, so the ScrollView takes all the rest.
+                    alignment: center;
+                    horizontal-stretch: 1;
 
-                    HorizontalLayout {
-                        height: 17px;
+                    waveform := KitLevelWaveform {
+                        running: root.mode != RecordingMode.idle && root.window-visible;
+                        level: root.audio-level;
+                        // The kit fades quiet bars, so the ink is darker than
+                        // the bar colour it should read as.
+                        ink: Theme.surface-4.mix(Theme.text-faint, 0.6);
+                        bar-count: 56;
+                    }
+                }
+
+                elapsed-counter := AppNumericText {
+                    width: 50px;
+                    horizontal-stretch: 0;
+                    text: root.elapsed-label;
+                    typography: Typography.action-title;
+                    text-color: Theme.text-primary;
+                    horizontal-alignment: right;
+                    vertical-alignment: center;
+                }
+
+                CenterY {
+                    stop-control := KitButton {
+                        accessible-name: @tr("Arrêter l'enregistrement");
+                        text: @tr("Arrêter");
+                        intent: ButtonIntent.destructive;
+                        disabled: root.stop-pending;
+                        leading-icon: root.stop-glyph;
+                        activated => { root.stop-requested(); }
+                    }
+                }
+            }
+        }
+
+        // Keep Stop in place. A stack of recording warnings can exceed the
+        // minimum window height, so the notes must be reachable below it.
+        capture-scroll := KitScrollArea {
+            focusable: self.scrollable;
+            label: status.text;
+            overlay-scrollbars: true;
+            Rectangle {
+                width: capture-scroll.visible-width;
+                height: max(capture-scroll.visible-height, sections.min-height);
+
+                sections := VerticalLayout {
+                    padding-bottom: KitThemeContext.current.spacing.unit * 10;
+                    spacing: KitThemeContext.current.spacing.unit * 4.5;
+                    // A meeting warns above the transcript; dictation keeps its
+                    // writing card first.
+                    if root.mic-stall-visible && root.mode != RecordingMode.dictation: MicStallBanner {
                         vertical-stretch: 0;
-                        alignment: space-between;
+                        kind: root.mic-stall-kind;
+                        device: root.mic-stall-device;
+                        restart-requested => { root.mic-stall-restart-requested(); }
+                        dismissed => { root.mic-stall-dismissed(); }
+                    }
 
-                        AppText {
-                            text: @tr("TRANSCRIPTION EN DIRECT");
-                            typography: Typography.caption-emphasis;
-                            color: Theme.text-muted;
-                            vertical-alignment: center;
+                    if root.mode == RecordingMode.meeting && root.wake-resume-notice == WakeResumeNotice.resumed: StatusBanner {
+                        vertical-stretch: 0;
+                        message: @tr("Enregistrement repris après la mise en veille.");
+                        actions-placement: AlertActions.trailing;
+                        dismissed => { root.wake-resume-notice-dismissed(); }
+                    }
+
+                    if root.mode == RecordingMode.meeting && root.system-audio == LiveSystemAudio.unavailable: BannerAlert {
+                        severity: AlertSeverity.warning;
+                        accessible-label: @tr("Attention. Seul votre microphone est enregistré. L'audio des autres participants est indisponible.");
+                        message: @tr("Seul votre microphone est enregistré. L’audio des autres participants est indisponible.");
+                    }
+
+                    // The silence episode offers to keep recording or stop now
+                    // (the meeting stops by itself 2 min later otherwise); the
+                    // max-duration guard is already stopping it, so no buttons.
+                    if root.mode == RecordingMode.meeting && root.meeting-idle-banner != MeetingIdleBanner.hidden: BannerAlert {
+                        actions-placement: AlertActions.trailing;
+                        severity: root.meeting-idle-banner == MeetingIdleBanner.max-duration
+                            ? AlertSeverity.warning : AlertSeverity.information;
+                        message: root.meeting-idle-banner == MeetingIdleBanner.max-duration
+                            ? @tr("Durée maximale de la réunion atteinte. Arrêt de l'enregistrement.")
+                            : @tr("Aucune parole détectée depuis {} min. L'enregistrement va bientôt s'arrêter.", root.meeting-idle-minutes);
+                        if root.meeting-idle-banner == MeetingIdleBanner.silence: CompactButton {
+                            text: @tr("Continuer l'enregistrement");
+                            intent: ButtonIntent.primary;
+                            activated => { root.meeting-idle-keep-recording(); }
                         }
+                        if root.meeting-idle-banner == MeetingIdleBanner.silence: CompactButton {
+                            text: @tr("Arrêter maintenant");
+                            intent: ButtonIntent.destructive-soft;
+                            disabled: root.stop-pending;
+                            activated => { root.stop-requested(); }
+                        }
+                    }
 
-                        HorizontalLayout {
-                            width: audio-label.preferred-width + 14px;
-                            horizontal-stretch: 0;
-                            spacing: 6px;
-                            alignment: center;
+                    if root.mode == RecordingMode.dictation: StretchCard {
+                        // Shorter under a stalled microphone, so its banner below
+                        // stays in view.
+                        min-height: KitThemeContext.current.spacing.unit * (root.mic-stall-visible ? 45 : 75);
+                        vertical-stretch: 1;
+                        pad-x: KitThemeContext.current.spacing.unit * 7.5;
+                        pad-y: KitThemeContext.current.spacing.unit * 7;
+                        gap: KitThemeContext.current.spacing.unit * 4.5;
 
-                            // Centred by hand for the same reason as the banner
-                            // icon above: a bare 6px dot sat on the top edge.
-                            Rectangle {
-                                width: 6px;
-                                horizontal-stretch: 0;
+                        // A plain stretched layout child: no wrapper Rectangle
+                        // or `height: 100%` (SOU-256).
+                        dictation-scroll := KitScrollArea {
+                            vertical-stretch: 1;
+                            overlay-scrollbars: true;
 
-                                Rectangle {
-                                    y: (parent.height - self.height) / 2;
-                                    width: 6px;
-                                    height: 6px;
-                                    border-radius: 3px;
-                                    // LiveSessionCard.svelte's SYSTEM_AUDIO_DOT.
-                                    background: root.system-audio == LiveSystemAudio.active ? Theme.accent
-                                        : root.system-audio == LiveSystemAudio.pending ? Theme.warning
-                                        : Theme.surface-4;
+                            VerticalLayout {
+                                width: parent.width;
+                                alignment: start;
+                                // Gutter for the overlay scrollbar, so it never
+                                // sits on the last characters of a line.
+                                padding-right: KitThemeContext.current.spacing.unit * 3;
+                                if root.starting || root.combined-text == "": AppText {
+                                    text: root.starting ? @tr("Démarrage…") : @tr("À l'écoute…");
+                                    typography: Typography.body;
+                                    color: Theme.text-muted;
+                                    wrap: word-wrap;
+                                }
+                                if !root.starting && root.combined-text != "": TranscriptWordFlow {
+                                    words: root.live-dictation-words;
+                                    typography: Typography.title-input;
+                                    line-ratio: 1.5;
+                                    color: Theme.text-primary;
+                                    caret: true;
                                 }
                             }
-                            audio-label := AppText {
-                                text: root.system-audio == LiveSystemAudio.active ? @tr("Audio système actif")
-                                    : root.system-audio == LiveSystemAudio.pending ? @tr("Vérification de l’audio système")
-                                    : @tr("Micro seul");
-                                typography: Typography.small;
-                                color: Theme.text-muted;
-                                vertical-alignment: center;
+                        }
+
+                        if root.auto-paste: VerticalLayout {
+                            vertical-stretch: 0;
+                            spacing: KitThemeContext.current.spacing.unit * 3.5;
+
+                            KitDivider { }
+                            HorizontalLayout {
+                                vertical-stretch: 0;
+                                spacing: KitThemeContext.current.spacing.unit * 2;
+                                alignment: start;
+
+                                KitIcon {
+                                    glyph: LucideText.clipboard-check();
+                                    ink: Theme.accent;
+                                }
+                                AppText {
+                                    text: @tr("Collé automatiquement dans votre dernière app à l’arrêt");
+                                    typography: Typography.hint;
+                                    color: Theme.text-muted;
+                                    vertical-alignment: center;
+                                }
                             }
                         }
                     }
 
-                    // A plain layout child: the parent VerticalLayout stretches
-                    // it over everything the header leaves. No `height: 100%`
-                    // (it would measure against the whole layout, header
-                    // included - 709afdd) and no wrapper Rectangle (a Rectangle
-                    // has no layout of its own, so it reports no preferred
-                    // height and hides whatever it holds under a non-stretch
-                    // alignment - SOU-256).
-                    live-scroll := ScrollView {
-                        vertical-stretch: 1;
+                    if root.mic-stall-visible && root.mode == RecordingMode.dictation: MicStallBanner {
+                        vertical-stretch: 0;
+                        kind: root.mic-stall-kind;
+                        device: root.mic-stall-device;
+                        restart-requested => { root.mic-stall-restart-requested(); }
+                        dismissed => { root.mic-stall-dismissed(); }
+                    }
 
-                        changed content-height => {
-                            if root.live-follow {
-                                root.live-pin-to-bottom();
+                    StretchCard {
+                        visible: root.mode == RecordingMode.meeting;
+                        min-height: root.mode == RecordingMode.meeting ? KitThemeContext.current.spacing.unit * 90 : 0px;
+                        max-height: root.mode == RecordingMode.meeting ? 100000px : 0px;
+                        vertical-stretch: root.mode == RecordingMode.meeting ? 1 : 0;
+                        pad-x: KitThemeContext.current.spacing.unit * 6.5;
+                        pad-y: KitThemeContext.current.spacing.unit * 5.5;
+                        gap: KitThemeContext.current.spacing.unit * 4.5;
+
+                        // One hover tracker for the card; the repeated paragraphs keep
+                        // their own word/action hitboxes instead of nesting row trackers.
+                        live-pointer := TouchArea {
+                            clicked => { root.clear-live-selection(); }
+                            // Click a finalized word -> add it to the dictionary, same popover
+                            // as the post-meeting transcript (SOU-223). It stays outside the
+                            // card's layout: the layout would give it a row and own its x/y.
+                            live-alias := DictionaryAliasPopover {
+                                save-requested(term, pronunciation) => { root.alias-save-requested(term, pronunciation); }
+                            }
+
+                            // SOU-256: no `alignment` here, on purpose. Any alignment
+                            // other than the default `stretch` makes a layout give each
+                            // child its preferred height and ignore vertical-stretch,
+                            // which collapsed live-scroll. The header is fixed-height
+                            // and vertical-stretch: 0, so the scroll area takes the rest.
+                            VerticalLayout {
+                                spacing: KitThemeContext.current.spacing.unit * 4.5;
+
+                                HorizontalLayout {
+                                    height: system-audio-badge.preferred-height;
+                                    vertical-stretch: 0;
+                                    alignment: space-between;
+
+                                    AppText {
+                                        text: @tr("TRANSCRIPTION EN DIRECT");
+                                        typography: Typography.timeline-heading;
+                                        color: Theme.text-muted;
+                                        vertical-alignment: center;
+                                    }
+
+                                    system-audio-badge := KitBadge {
+                                        text: root.system-audio == LiveSystemAudio.active ? @tr("Audio système actif")
+                                            : root.system-audio == LiveSystemAudio.pending ? @tr("Vérification de l’audio système")
+                                            : @tr("Micro seul");
+                                        tone: root.system-audio == LiveSystemAudio.active ? Tone.success
+                                            : root.system-audio == LiveSystemAudio.pending ? Tone.warning
+                                            : Tone.neutral;
+                                        subtle: true;
+                                        dot: true;
+                                    }
+                                }
+
+                                live-scroll := KitScrollArea {
+                                    vertical-stretch: 1;
+                                    overlay-scrollbars: true;
+                                    // A mouse drag over the transcript selects text;
+                                    // wheel, trackpad and the scrollbar still scroll.
+                                    mouse-drag-pan-enabled: false;
+                                    clicked => { root.clear-live-selection(); }
+
+                                    changed content-height => {
+                                        if root.live-follow {
+                                            root.live-pin-to-bottom();
+                                        }
+                                    }
+                                    changed visible-height => {
+                                        if root.live-follow {
+                                            root.live-pin-to-bottom();
+                                        }
+                                    }
+                                    // Only a scroll the reader made (wheel, trackpad or
+                                    // scrollbar drag) decides whether new text keeps
+                                    // following. Not `changed content-y`: that also fires
+                                    // for the pin above, and when the content grows again
+                                    // before it runs it would read the fresh pin as
+                                    // "scrolled up" and stop following for good.
+                                    scrolled => {
+                                        root.live-follow = self.content-y <= self.visible-height - self.content-height + root.live-follow-slack;
+                                    }
+
+                                    live-content := VerticalLayout {
+                                        width: parent.width;
+                                        alignment: start;
+                                        spacing: KitThemeContext.current.spacing.unit * 4.5;
+                                        // Gutter for the overlay scrollbar, so it never
+                                        // sits on the last characters of a line.
+                                        padding-right: KitThemeContext.current.spacing.unit * 3;
+
+                                        if root.live-transcript-empty: AppText {
+                                            text: root.starting ? @tr("Démarrage…") : @tr("À l'écoute…");
+                                            typography: Typography.body;
+                                            color: Theme.text-muted;
+                                        }
+
+                                        for block[i] in root.live-transcript-blocks: LiveTranscriptParagraph {
+                                            block: block;
+                                            block-index: i;
+                                            editing-enabled: !root.starting && !root.stop-pending;
+                                            selection-enabled: true;
+                                            selection-pressed: root.selection-pressed;
+                                            selection-start: root.selection-start;
+                                            selection-end: root.selection-end;
+                                            // Clipped rows must not react to the fixed
+                                            // card header while their top is scrolled away.
+                                            pointer-active: live-pointer.has-hover
+                                                && root.live-pointer-x >= live-scroll.absolute-position.x
+                                                && root.live-pointer-x < live-scroll.absolute-position.x + live-scroll.width
+                                                && root.live-pointer-y >= live-scroll.absolute-position.y
+                                                && root.live-pointer-y < live-scroll.absolute-position.y + live-scroll.height;
+                                            pointer-x: root.live-pointer-x;
+                                            pointer-y: root.live-pointer-y;
+                                            edit-requested => { root.paragraph-edit-requested(i); }
+                                            word-clicked(word, at-x, at-y) => { live-alias.open(word, at-x, at-y); }
+                                            selection-started(point) => { root.start-selection(point); }
+                                            selection-extended(point) => { root.extend-selection(point); }
+                                            selection-ended => { root.finish-selection(); }
+                                        }
+                                    }
+                                }
                             }
                         }
-                        changed visible-height => {
-                            if root.live-follow {
-                                root.live-pin-to-bottom();
-                            }
-                        }
-                        // Only a scroll the reader made (wheel, trackpad or
-                        // scrollbar drag) decides whether new text keeps
-                        // following. Not `changed content-y`: that also fires
-                        // for the pin above, and when the content grows again
-                        // before it runs (a long final wrapping onto more
-                        // lines) it would read the fresh pin as "scrolled up"
-                        // and stop following for good.
-                        scrolled => {
-                            root.live-follow = self.content-y <= self.visible-height - self.content-height + root.live-follow-slack;
-                        }
+                    }
 
-                        live-content := VerticalLayout {
-                            width: parent.width;
-                            alignment: start;
+                    if root.mode == RecordingMode.meeting: KitCard {
+                        level: SurfaceLevel.raised;
+                        inset: none;
+                        gap: none;
+
+                        VerticalLayout {
+                            padding-top: 18px;
+                            padding-bottom: 18px;
+                            padding-left: 22px;
+                            padding-right: 22px;
                             spacing: 10px;
-                            padding-bottom: 16px;
-                            // Gutter for the overlay scrollbar, so it never
-                            // sits on the last characters of a line.
-                            padding-right: 12px;
 
-                            if root.live-transcript-empty: AppText {
-                                text: root.starting ? @tr("Démarrage…") : @tr("À l'écoute…");
-                                typography: Typography.body;
-                                color: Theme.text-muted;
+                            KitInline {
+                                gap: compact;
+                                KitIcon {
+                                    glyph: LucideDesign.pen-line();
+                                    ink: Theme.text-muted;
+                                }
+                                AppText {
+                                    text: @tr("NOTES");
+                                    typography: Typography.timeline-heading;
+                                    color: Theme.text-muted;
+                                    vertical-alignment: center;
+                                }
                             }
 
-                            for block[i] in root.live-transcript-blocks: LiveTranscriptParagraph {
-                                block: block;
-                                editing-enabled: !root.starting && !root.stop-pending;
-                                // Clipped rows must not react to the fixed
-                                // card header while their top is scrolled away.
-                                pointer-active: live-pointer.has-hover
-                                    && live-pointer.absolute-position.x + live-pointer.mouse-x >= live-scroll.absolute-position.x
-                                    && live-pointer.absolute-position.x + live-pointer.mouse-x < live-scroll.absolute-position.x + live-scroll.width
-                                    && live-pointer.absolute-position.y + live-pointer.mouse-y >= live-scroll.absolute-position.y
-                                    && live-pointer.absolute-position.y + live-pointer.mouse-y < live-scroll.absolute-position.y + live-scroll.height;
-                                pointer-x: live-pointer.absolute-position.x + live-pointer.mouse-x;
-                                pointer-y: live-pointer.absolute-position.y + live-pointer.mouse-y;
-                                edit-requested => { root.paragraph-edit-requested(i); }
-                                word-clicked(word, at-x, at-y) => { live-alias.open(word, at-x, at-y); }
+                            notes-input := KitTextArea {
+                                padding-block-start: 13px;
+                                // Gives the added top space back, so the card keeps its height.
+                                padding-block: 1px;
+                                min-lines: 3;
+                                max-lines: 3;
+                                text <=> root.notes;
+                                placeholder: @tr("Notez décisions, actions, noms…");
+                                accessible-name: @tr("Notes de la réunion");
+                                edited(value) => { root.notes-changed(value); }
                             }
                         }
                     }
-                }
-            }
-        }
-
-        if root.mode == RecordingMode.meeting: Rectangle {
-            height: 132px;
-            vertical-stretch: 0;
-
-            // Same width as the transcript card above, like the Svelte
-            // MeetingNotesSection sibling: no side padding, and the text
-            // area sized by this layout (a `width: parent.width` here
-            // counted the padding too and pushed the box 12px past the
-            // card's right edge).
-            VerticalLayout {
-                spacing: 0px;
-
-                Rectangle {
-                    height: 1px;
-                    vertical-stretch: 0;
-                    background: Theme.rule;
-                }
-
-                Rectangle {
-                    height: 15px;
-                    vertical-stretch: 0;
-                }
-
-                HorizontalLayout {
-                    height: 18px;
-                    vertical-stretch: 0;
-                    spacing: 8px;
-                    alignment: start;
-
-                    LucideIcon {
-                        icon: IconSet.PenLine;
-                        icon-color: Theme.accent;
-                        size: 14px;
-                    }
-                    AppText {
-                        text: @tr("NOTES");
-                        typography: Typography.caption-emphasis;
-
-                        color: Theme.text-muted;
-                        vertical-alignment: center;
-                    }
-                }
-
-                Rectangle {
-                    height: 10px;
-                    vertical-stretch: 0;
-                }
-
-                notes-input := ThemedTextArea {
-                    area-height: 76px;
-                    text <=> root.notes;
-                    placeholder: @tr("Notez décisions, actions, noms…");
-                    control-label: @tr("Notes de la réunion");
-                    edited(value) => { root.notes-changed(value); }
                 }
             }
         }

@@ -1,33 +1,7 @@
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use crate::db::Database;
-
 static DEBUG_TRANSCRIPTION: AtomicBool = AtomicBool::new(false);
-
-fn parse_bool(value: &str) -> Option<bool> {
-    serde_json::from_str::<bool>(value)
-        .ok()
-        .or_else(|| match value.trim() {
-            "1" | "true" | "TRUE" | "on" | "ON" => Some(true),
-            "0" | "false" | "FALSE" | "off" | "OFF" => Some(false),
-            _ => None,
-        })
-}
-
-pub fn init_from_db(db: &Database) {
-    if let Ok(env_value) = std::env::var("SOUFFLE_DEBUG_TRANSCRIPTION")
-        && let Some(enabled) = parse_bool(&env_value)
-    {
-        set_transcription_debug(enabled);
-        return;
-    }
-
-    if let Ok(Some(value)) = db.get_setting(crate::settings::DEBUG_TRANSCRIPTION_KEY)
-        && let Some(enabled) = parse_bool(&value)
-    {
-        set_transcription_debug(enabled);
-    }
-}
 
 pub fn set_transcription_debug(enabled: bool) {
     DEBUG_TRANSCRIPTION.store(enabled, Ordering::Relaxed);
@@ -35,4 +9,38 @@ pub fn set_transcription_debug(enabled: bool) {
 
 pub fn transcription_debug_enabled() -> bool {
     DEBUG_TRANSCRIPTION.load(Ordering::Relaxed)
+}
+
+/// Where the engine writes the first seconds of a session's input while
+/// detailed logging is on. The file only lives for the length of the session.
+pub fn engine_input_capture_path() -> PathBuf {
+    crate::constants::app_data_dir().join("debug_engine_input.wav")
+}
+
+/// Delete the engine input capture at `path` and drop the samples still
+/// buffered for it. Runs whatever the debug flag says: the flag may have been
+/// turned off since the file was written.
+pub fn remove_engine_input_capture(path: &Path) {
+    crate::engine::kyutai::discard_debug_capture();
+    match std::fs::remove_file(path) {
+        Ok(()) => tracing::debug!("Removed the engine input capture"),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+        Err(error) => tracing::warn!("Failed to remove the engine input capture: {error}"),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::remove_engine_input_capture;
+
+    #[test]
+    fn removing_the_capture_deletes_the_file_and_tolerates_its_absence() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let path = dir.path().join("capture.wav");
+        std::fs::write(&path, b"audio").expect("plant capture");
+
+        remove_engine_input_capture(&path);
+        assert!(!path.exists());
+        remove_engine_input_capture(&path);
+    }
 }

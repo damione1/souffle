@@ -60,7 +60,10 @@ pub fn acquire_single_instance() -> bool {
 pub fn bootstrap() -> Arc<AppState> {
     // Must run before logging or the database open the data dir.
     constants::migrate_legacy_data_dir();
-    logging::init(logging::LogLevel::Info);
+    logging::init();
+    // A crash or a timed out quit can leave the excerpt of the last session.
+    let engine_input_capture = debug::engine_input_capture_path();
+    debug::remove_engine_input_capture(&engine_input_capture);
     install_panic_hook();
     crate::native::notifications::request_authorization();
 
@@ -92,6 +95,7 @@ pub fn bootstrap() -> Arc<AppState> {
             std::process::exit(1);
         }
     };
+    engine_actor.delete_engine_input_capture_after_sessions(engine_input_capture);
 
     let db_path = constants::app_data_dir().join(crate::constants::DB_FILENAME);
     let database = match db::Database::open(&db_path) {
@@ -101,7 +105,6 @@ pub fn bootstrap() -> Arc<AppState> {
             std::process::exit(1);
         }
     };
-    debug::init_from_db(&database);
     match database.recover_unfinished_meetings() {
         Ok(0) => {}
         Ok(n) => info!(
@@ -137,15 +140,11 @@ pub fn bootstrap() -> Arc<AppState> {
             // Before the pill panel and tray exist, so their first sync
             // already has the right language.
             settings::remember_ui_locale(&app_settings.locale);
-            debug::set_transcription_debug(app_settings.debug_transcription);
-            if let Err(e) = logging::set_level(app_settings.log_level) {
-                warn!("Failed to apply log level: {e}");
+            debug::set_transcription_debug(app_settings.detailed_logging);
+            if let Err(e) = logging::set_detailed(app_settings.detailed_logging) {
+                warn!("Failed to apply detailed logging: {e}");
             }
-            crate::pill::restore_from_db(
-                &state.db,
-                app_settings.pill_hidden,
-                app_settings.pill_hidden_in_captures,
-            );
+            crate::pill::restore_from_db(&state.db, app_settings.pill_hidden);
             state
                 .engine_actor
                 .set_unload_timeout(app_settings.model_unload_timeout_minutes);
@@ -156,7 +155,6 @@ pub fn bootstrap() -> Arc<AppState> {
                 ));
             let _ = state.audio_cmd_sender.send(AudioCommand::SetInputPolicy {
                 priority: app_settings.input_priority,
-                allow_bluetooth_mic: app_settings.allow_bluetooth_mic,
             });
             // Directory walk over recordings/ can take a moment with a large
             // history; never block startup on it.
@@ -206,6 +204,9 @@ pub fn bootstrap() -> Arc<AppState> {
                             {
                                 warn!("Input route refresh failed: {e}");
                             }
+                            crate::native::bridge::dispatch(
+                                crate::native::bridge::NativeAction::InputDevicesChanged,
+                            );
                         }
                         ChangeKind::DefaultOutput => {}
                     }

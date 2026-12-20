@@ -134,7 +134,10 @@ mod macos {
                 open_calendar_settings();
                 return PermState::Denied;
             }
-            PermState::Unknown | PermState::Unsupported | PermState::NoDevice => {}
+            PermState::Unknown
+            | PermState::Unsupported
+            | PermState::NoDevice
+            | PermState::GrantedStale => {}
         }
 
         let (tx, rx) = std::sync::mpsc::channel::<bool>();

@@ -1,8 +1,10 @@
-import { AppText, AppNumericText, Typography } from "@typography";
+import { AppText, Typography } from "@typography";
 import { Theme } from "../theme.slint";
+import { SpeakerRole } from "../types.slint";
 import { TranscriptBlock, SpeakerLabels } from "transcript_section.slint";
-import { TranscriptWordFlow } from "transcript_words.slint";
-import { ThemedButton, ThemedButtonKind } from "themed_button.slint";
+import { SelectionPoint, TranscriptWordFlow } from "transcript_words.slint";
+import { ButtonIntent } from "@kit";
+import { CompactButton } from "./app_controls.slint";
 
 // The card tracks the pointer once; repeated rows do not add TouchAreas
 // around their clickable words. Reserving the action prevents hover reflow.
@@ -12,8 +14,17 @@ export component LiveTranscriptParagraph inherits VerticalLayout {
     in property <bool> pointer-active;
     in property <length> pointer-x;
     in property <length> pointer-y;
+    // Character selection shared by every paragraph of the live card.
+    in property <int> block-index: 0;
+    in property <bool> selection-enabled: false;
+    in property <bool> selection-pressed: false;
+    in property <SelectionPoint> selection-start: { block: 0, word: 0, character: 0 };
+    in property <SelectionPoint> selection-end: { block: 0, word: 0, character: 0 };
     callback edit-requested();
     callback word-clicked(string, length, length);
+    callback selection-started(SelectionPoint);
+    callback selection-extended(SelectionPoint);
+    callback selection-ended();
 
     property <bool> hovered: root.pointer-active
         && root.pointer-x >= root.absolute-position.x
@@ -22,7 +33,7 @@ export component LiveTranscriptParagraph inherits VerticalLayout {
         && root.pointer-y < root.absolute-position.y + root.height;
 
     alignment: start;
-    spacing: 2px;
+    spacing: 5px;
 
     HorizontalLayout {
         alignment: start;
@@ -31,29 +42,42 @@ export component LiveTranscriptParagraph inherits VerticalLayout {
         AppText {
             text: root.block.has-speaker ? SpeakerLabels.of(root.block.speaker) : "";
             typography: Typography.small-emphasis;
-            color: Theme.accent;
+            vertical-alignment: center;
+            color: root.block.speaker == SpeakerRole.me ? Theme.accent : Theme.secondary;
         }
-        AppNumericText {
+        AppText {
             text: root.block.timestamp;
-            typography: Typography.micro-detail;
-            text-color: Theme.text-faint;
+            typography: Typography.mono-caption;
+            color: Theme.text-faint;
+            vertical-alignment: center;
         }
-        if root.block.can-edit: ThemedButton {
+        if root.block.can-edit: CompactButton {
             // Keep the existing catalogue context when extracting this row.
             text: @tr("RecordingView" => "Corriger");
-            kind: ThemedButtonKind.ghost;
-            compact: true;
-            enabled: root.editing-enabled;
+            intent: ButtonIntent.quiet;
+            disabled: !root.editing-enabled;
             opacity: root.hovered || self.has-focus
                 ? (root.editing-enabled ? 1.0 : 0.5) : 0.0;
-            clicked => { root.edit-requested(); }
+            activated => { root.edit-requested(); }
         }
     }
     TranscriptWordFlow {
         width: parent.width;
         words: root.block.words;
         typography: Typography.action-body;
-        color: Theme.text-secondary;
+        line-ratio: 1.6;
+        color: Theme.text-primary;
         word-clicked(word, at-x, at-y) => { root.word-clicked(word, at-x, at-y); }
+        selection-enabled: root.selection-enabled;
+        block-index: root.block-index;
+        selection-pressed: root.selection-pressed;
+        selection-start: root.selection-start;
+        selection-end: root.selection-end;
+        pointer-x: root.pointer-x;
+        pointer-y: root.pointer-y;
+        pointer-active: root.pointer-active;
+        selection-started(point) => { root.selection-started(point); }
+        selection-extended(point) => { root.selection-extended(point); }
+        selection-ended => { root.selection-ended(); }
     }
 }

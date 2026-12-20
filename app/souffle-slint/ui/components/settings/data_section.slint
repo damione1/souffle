@@ -1,44 +1,42 @@
-import { AppText, AppTextInput, Typography, TypographyStyle } from "@typography";
-import { SettingsField } from "settings_field.slint";
-import { SettingsGroup } from "settings_group.slint";
+import { AppText, Typography } from "@typography";
+import { SettingsOptions, ClosedSettingsPicker } from "settings_options.slint";
+import { FieldSetAppearance, KitTextArea, FieldAccess, KitFieldSet, KitThemeContext, KitThemes, KitFieldSeparator, FieldDecoration, AlertActions, AlertSeverity } from "@kit";
+import { LucideFiles } from "@kit-icons/files.slint";
+import { LucideText } from "@kit-icons/text.slint";
+import { SettingsNoticeRow } from "settings_notice_row.slint";
 import { Theme } from "../../theme.slint";
-import { ThemedButton } from "../themed_button.slint";
-import { ThemedComboBox } from "../themed_combo.slint";
 import { AudioRetention } from "../../types.slint";
+import { BannerAlert, CompactButton, SettingsFieldRow } from "../app_controls.slint";
 
 component CodeBlock inherits Rectangle {
     in property <string> body;
-
-    border-width: 1px;
-    border-color: Theme.border-soft;
-    border-radius: 6px;
     background: Theme.input;
-    clip: true;
+    border-width: 1px;
+    border-color: Theme.line;
+    border-radius: 10px;
     vertical-stretch: 0;
 
-    height: 88px;
-
-    Flickable {
-        x: 10px;
-        y: 10px;
-        width: parent.width - 20px;
-        height: parent.height - 20px;
-        content-width: self.width;
-
-        AppTextInput {
-            width: parent.width;
-            height: max(parent.height, self.preferred-height);
+    VerticalLayout {
+        KitTextArea {
             text: root.body;
-            typography: Typography.caption;
-
-            color: Theme.text-muted;
-            wrap: word-wrap;
-            single-line: false;
-            read-only: true;
-            selection-background-color: Theme.accent.with-alpha(0.28);
-            accessible-label: @tr("Bloc de code sélectionnable");
+            access: FieldAccess.read-only;
+            accessible-name: @tr("Bloc de code sélectionnable");
+            decoration: FieldDecoration.bare;
+            corner-radius: 10px;
+            padding-inline: 14px;
+            padding-block: 12px;
+            text-font-family: KitThemeContext.current.typography.family-monospace;
+            text-size: Typography.secondary.size;
+            min-lines: 1;
+            max-lines: 16;
         }
     }
+}
+
+component CopyButton inherits CompactButton {
+    theme: KitThemeContext.current;
+    leading-icon: LucideText.copy();
+    text: @tr("Copier");
 }
 
 // Port of DataSettingsSection.svelte. "Export archive" opens a native
@@ -57,106 +55,108 @@ export component DataSection inherits VerticalLayout {
     in property <bool> exporting;
     in property <string> export-status;
     in property <bool> export-status-is-error;
-    in property <string> mcp-binary-path;
     in property <bool> mcp-exists;
     in property <string> mcp-claude-desktop-snippet;
     in property <string> mcp-claude-code-command;
-    in property <bool> testing-mcp;
-    in property <string> mcp-test-status;
 
     callback retention-changed(AudioRetention);
     callback export-requested();
     callback reveal-requested();
     callback copy-desktop-snippet-requested();
     callback copy-code-command-requested();
-    callback test-mcp-requested();
 
-    pure function retention-label(value: AudioRetention) -> string {
-        if value == AudioRetention.keep-7d { return @tr("Conserver 7 jours"); }
-        if value == AudioRetention.keep-30d { return @tr("Conserver 30 jours"); }
-        if value == AudioRetention.keep-forever { return @tr("Conserver indéfiniment"); }
-        if value == AudioRetention.off { return @tr("Ne pas conserver"); }
-        return "";
-    }
-
-    spacing: 22px;
+    spacing: 20px;
     alignment: start;
 
-    SettingsGroup {
-        title: @tr("DONNÉES");
+    KitFieldSet {
+        theme: KitThemeContext.current;
+        legend: @tr("DONNÉES");
+        appearance: FieldSetAppearance.card;
 
-    if root.stats-line != "": VerticalLayout {
-        padding-left: Theme.settings-inset;
-        padding-right: Theme.settings-inset;
-        padding-top: 12px;
-        AppText {
-            text: root.stats-line;
-            typography: Typography.secondary;
-            color: Theme.text-muted;
-            wrap: word-wrap;
-        }
-    }
-    if root.recordings-line != "": VerticalLayout {
-        padding-left: Theme.settings-inset;
-        padding-right: Theme.settings-inset;
-        padding-bottom: 4px;
-        AppText {
-            text: root.recordings-line;
-            typography: Typography.secondary;
-            color: Theme.text-muted;
-            wrap: word-wrap;
-        }
-    }
-
-    SettingsField {
-        show-divider: root.stats-line != "" || root.recordings-line != "";
-        label: @tr("Conservation audio des réunions");
-        description: @tr("Durée de conservation des enregistrements audio bruts.");
-
-        ThemedComboBox {
-            control-label: @tr("Conservation audio des réunions");
-            model: [
-                root.retention-label(AudioRetention.off),
-                root.retention-label(AudioRetention.keep-7d),
-                root.retention-label(AudioRetention.keep-30d),
-                root.retention-label(AudioRetention.keep-forever),
-            ];
-            current-value: root.retention-label(root.retention);
-            selected(value) => {
-                if value == root.retention-label(AudioRetention.keep-7d) { root.retention-changed(AudioRetention.keep-7d); }
-                if value == root.retention-label(AudioRetention.keep-30d) { root.retention-changed(AudioRetention.keep-30d); }
-                if value == root.retention-label(AudioRetention.keep-forever) { root.retention-changed(AudioRetention.keep-forever); }
-                if value == root.retention-label(AudioRetention.off) { root.retention-changed(AudioRetention.off); }
+    if root.stats-line != "" || root.recordings-line != "": VerticalLayout {
+        KitFieldSeparator { }
+        VerticalLayout {
+            padding-left: 20px;
+            padding-right: 20px;
+            padding-top: 14px;
+            padding-bottom: 14px;
+            spacing: 4px;
+            if root.stats-line != "": AppText {
+                text: root.stats-line;
+                typography: Typography.secondary;
+                color: Theme.text-muted;
+                wrap: word-wrap;
+            }
+            if root.recordings-line != "": AppText {
+                text: root.recordings-line;
+                typography: Typography.secondary;
+                color: Theme.text-muted;
+                wrap: word-wrap;
             }
         }
     }
 
-    SettingsField {
-        label: @tr("Exporter les données");
-        description: @tr("Exporter réunions, dictées et journal dans un dossier.");
+    SettingsFieldRow {
+        theme: KitThemeContext.current;
+        focus-requested => { retention-picker.take-focus(); }
+        private property <bool> control-focused: retention-picker.has-focus;
+        changed control-focused => {
+            if self.control-focused { self.ensure-visible(KitThemes.scroll-behavior(self.theme)); }
+        }
+        label: @tr("Conservation audio des réunions");
+        description: @tr("Durée de conservation des enregistrements audio bruts.");
 
-        ThemedButton {
-            text: root.exporting ? @tr("Export en cours…") : @tr("Exporter…");
-            enabled: !root.exporting;
-            clicked => { root.export-requested(); }
+        retention-picker := ClosedSettingsPicker {
+            theme: KitThemeContext.current;
+            label: @tr("Conservation audio des réunions");
+            choices: SettingsOptions.retention-options(root.retention);
+            chosen(row) => { root.retention-changed(SettingsOptions.retention-value(row, root.retention)); }
         }
     }
 
-    SettingsField {
+    SettingsFieldRow {
+        theme: KitThemeContext.current;
+        focus-requested => { export-button.take-focus(); }
+        private property <bool> control-focused: export-button.has-focus;
+        changed control-focused => {
+            if self.control-focused { self.ensure-visible(KitThemes.scroll-behavior(self.theme)); }
+        }
+        label: @tr("Exporter les données");
+        description: @tr("Exporter réunions, dictées et journal dans un dossier.");
+
+        export-button := CompactButton {
+            theme: KitThemeContext.current;
+            text: root.exporting ? @tr("Export en cours…") : @tr("Exporter…");
+            disabled: root.exporting;
+            activated => { root.export-requested(); }
+        }
+    }
+
+    SettingsFieldRow {
+        theme: KitThemeContext.current;
+        focus-requested => { reveal-button.take-focus(); }
+        private property <bool> control-focused: reveal-button.has-focus;
+        changed control-focused => {
+            if self.control-focused { self.ensure-visible(KitThemes.scroll-behavior(self.theme)); }
+        }
         label: @tr("Afficher le dossier de données");
 
-        ThemedButton {
+        reveal-button := CompactButton {
+            theme: KitThemeContext.current;
+            leading-icon: LucideFiles.folder();
             text: @tr("Afficher dans le Finder");
-            clicked => { root.reveal-requested(); }
+            activated => { root.reveal-requested(); }
         }
     }
 
     if root.export-status != "": VerticalLayout {
-        padding-left: Theme.settings-inset;
-        padding-right: Theme.settings-inset;
+        padding-left: 20px;
+        padding-right: 20px;
         padding-bottom: 12px;
         AppText {
-            text: root.export-status-is-error ? root.export-status : @tr("Export terminé vers {}" , root.export-status);
+            text: root.export-status-is-error ? root.export-status
+                : root.exporting ? @tr("Export en cours vers {}…", root.export-status)
+                : @tr("Export terminé vers {}.", root.export-status);
             color: root.export-status-is-error ? Theme.danger : Theme.text-muted;
             typography: Typography.small;
             wrap: word-wrap;
@@ -164,56 +164,41 @@ export component DataSection inherits VerticalLayout {
     }
     }
 
-    SettingsGroup {
-        title: @tr("SERVEUR MCP");
+    KitFieldSet {
+        theme: KitThemeContext.current;
+        legend: @tr("SERVEUR MCP");
+        appearance: FieldSetAppearance.card;
+
+        KitFieldSeparator { }
 
         VerticalLayout {
-            padding-left: Theme.settings-inset;
-            padding-right: Theme.settings-inset;
-            padding-top: 15px;
-            padding-bottom: 8px;
+            padding-left: 20px;
+            padding-right: 20px;
+            padding-top: 14px;
+            padding-bottom: 14px;
             AppText {
-                text: @tr("Permet à Claude Desktop, Claude Code ou un autre client MCP de lire vos transcriptions et résumés. Tout reste sur ce Mac.");
+                text: @tr("Permet à Claude Desktop, Claude Code ou un autre client MCP de lire vos réunions et votre historique de dictées. Le serveur est local et en lecture seule, mais le client connecté peut envoyer ce qu'il lit à son propre fournisseur d'IA.");
                 typography: Typography.secondary;
                 color: Theme.text-muted;
                 wrap: word-wrap;
             }
         }
 
-        VerticalLayout {
-            padding-left: Theme.settings-inset;
-            padding-right: Theme.settings-inset;
-            padding-top: 8px;
-            padding-bottom: 12px;
-            spacing: 8px;
-
-            AppText {
-                text: @tr("Binaire sidecar");
-                typography: Typography.field-label;
-                color: Theme.text-secondary;
-            }
-            CodeBlock {
-                body: root.mcp-binary-path;
-            }
-            if !root.mcp-exists: AppText {
-                text: @tr("Binaire introuvable. Compilez souffle-mcp pour le développement local.");
-                color: Theme.warning;
-                typography: Typography.secondary;
-                wrap: word-wrap;
+        if !root.mcp-exists: SettingsNoticeRow {
+            BannerAlert { actions-placement: AlertActions.trailing;
+                theme: KitThemeContext.current;
+                severity: AlertSeverity.warning;
+                message: @tr("Le serveur MCP est absent de l'application. Réinstallez Soufflé.");
             }
         }
 
-        Rectangle {
-            height: 1px;
-            background: Theme.border-soft;
-            vertical-stretch: 0;
-        }
+        KitFieldSeparator { }
 
         VerticalLayout {
-            padding-left: Theme.settings-inset;
-            padding-right: Theme.settings-inset;
-            padding-top: 15px;
-            padding-bottom: 12px;
+            padding-left: 20px;
+            padding-right: 20px;
+            padding-top: 14px;
+            padding-bottom: 14px;
             spacing: 8px;
 
             HorizontalLayout {
@@ -223,8 +208,8 @@ export component DataSection inherits VerticalLayout {
                     horizontal-stretch: 1;
                     AppText {
                         text: @tr("Config Claude Desktop");
-                        typography: Typography.field-label;
-                        color: Theme.text-secondary;
+                        typography: Typography.field-heading;
+                        color: Theme.text-primary;
                     }
                     AppText {
                         text: @tr("À coller dans claude_desktop_config.json sous mcpServers.");
@@ -233,9 +218,8 @@ export component DataSection inherits VerticalLayout {
                         wrap: word-wrap;
                     }
                 }
-                ThemedButton {
-                    text: @tr("Copier");
-                    clicked => { root.copy-desktop-snippet-requested(); }
+                CopyButton {
+                    activated => { root.copy-desktop-snippet-requested(); }
                 }
             }
             CodeBlock {
@@ -243,17 +227,13 @@ export component DataSection inherits VerticalLayout {
             }
         }
 
-        Rectangle {
-            height: 1px;
-            background: Theme.border-soft;
-            vertical-stretch: 0;
-        }
+        KitFieldSeparator { }
 
         VerticalLayout {
-            padding-left: Theme.settings-inset;
-            padding-right: Theme.settings-inset;
-            padding-top: 15px;
-            padding-bottom: 12px;
+            padding-left: 20px;
+            padding-right: 20px;
+            padding-top: 14px;
+            padding-bottom: 14px;
             spacing: 8px;
 
             HorizontalLayout {
@@ -263,8 +243,8 @@ export component DataSection inherits VerticalLayout {
                     horizontal-stretch: 1;
                     AppText {
                         text: @tr("Claude Code");
-                        typography: Typography.field-label;
-                        color: Theme.text-secondary;
+                        typography: Typography.field-heading;
+                        color: Theme.text-primary;
                     }
                     AppText {
                         text: @tr("À exécuter une fois dans un terminal pour enregistrer le serveur.");
@@ -273,24 +253,12 @@ export component DataSection inherits VerticalLayout {
                         wrap: word-wrap;
                     }
                 }
-                ThemedButton {
-                    text: @tr("Copier");
-                    clicked => { root.copy-code-command-requested(); }
+                CopyButton {
+                    activated => { root.copy-code-command-requested(); }
                 }
             }
             CodeBlock {
                 body: root.mcp-claude-code-command;
-            }
-        }
-
-        SettingsField {
-            label: @tr("Tester la connexion");
-            description: root.mcp-test-status;
-
-            ThemedButton {
-                text: root.testing-mcp ? @tr("Test en cours…") : @tr("Tester la connexion");
-                enabled: root.mcp-exists && !root.testing-mcp;
-                clicked => { root.test-mcp-requested(); }
             }
         }
     }

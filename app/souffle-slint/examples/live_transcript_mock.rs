@@ -16,8 +16,15 @@
 //!
 //! `MOCK_SPEED` (default 1.0) scales the script's pace, `MOCK_WIDTH` /
 //! `MOCK_HEIGHT` the window's logical size.
+//!
+//! Dragging over the live transcript selects text by character and Command+C
+//! copies it to the clipboard; the copied text is also printed to stderr so
+//! a headless run can check it.
 
 use souffle_slint::*;
+
+#[path = "../src/settings_kit.rs"]
+mod settings_kit;
 
 #[allow(dead_code)]
 #[path = "../src/action_guards.rs"]
@@ -28,6 +35,9 @@ mod typography;
 
 // The live implementation stays in the app binary, so its modules are pulled
 // in by path. Only a fraction of timeline/transcript is used here.
+#[allow(dead_code)]
+#[path = "../src/live_selection.rs"]
+mod live_selection;
 #[allow(dead_code)]
 #[path = "../src/live_transcript.rs"]
 mod live_transcript;
@@ -109,7 +119,7 @@ fn main() {
         .select()
         .expect("failed to select the skia renderer");
 
-    let window = MainWindow::new().expect("failed to create the mock window");
+    let window = crate::settings_kit::new_window().expect("failed to create the mock window");
     typography::initialize(&window).expect("Inter renderer font resolution failed");
     window
         .window()
@@ -125,6 +135,30 @@ fn main() {
     window.on_live_transcript_alias_save_requested(|term, pronunciation| {
         eprintln!("alias saved: {term:?} <- {pronunciation:?}");
     });
+    let weak = window.as_weak();
+    window.on_live_transcript_copy_selection_requested(
+        move |start_block, start_word, start_character, end_block, end_word, end_character| {
+            let Some(window) = weak.upgrade() else {
+                return;
+            };
+            let point = |block: i32, word: i32, character: i32| live_selection::SelectionPoint {
+                block: block.max(0) as usize,
+                word: word.max(0) as usize,
+                character: character.max(0) as usize,
+            };
+            let Some(text) = live_selection::selection_text(
+                &window.get_live_transcript_blocks(),
+                point(start_block, start_word, start_character),
+                point(end_block, end_word, end_character),
+            ) else {
+                return;
+            };
+            eprintln!("copied: {text:?}");
+            if let Err(e) = souffle_lib::commands::copy_text(text) {
+                eprintln!("clipboard: {e}");
+            }
+        },
+    );
 
     let live_state: LiveTranscriptState = Arc::new(Mutex::new(LiveTranscript::new()));
 

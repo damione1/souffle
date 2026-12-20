@@ -10,8 +10,8 @@ from pathlib import Path
 # languages. An unchanged French sentence in the English catalogue is not a
 # translation; make any new exception an explicit review decision.
 UNCHANGED_ENGLISH = {
-    "100% local", "AUDIO", "Audio", "Claude Code", "DIAGNOSTICS",
-    "English", "EXPANSION", "INTERFACE", "Interface", "MICROPHONE",
+    "AUDIO", "Audio", "Claude Code", "DIAGNOSTICS",
+    "English", "EXPANSION", "Microphone", "Permissions", "INTERFACE", "Interface", "MICROPHONE",
     "NOTES", "Notes", "PERMISSIONS", "Soufflé", "Suggestions", "Transcription", "×", "✕",
     # Symbols, acronyms and placeholder-only templates: identical spelling
     # in both languages is correct, not a missed translation.
@@ -19,7 +19,7 @@ UNCHANGED_ENGLISH = {
     # Export file formats (MeetingDetail's Export menu): format names, not
     # prose - the same words in both languages.
     "Markdown (.md)", "JSON (.json)", "Audio (.ogg)",
-    " {}", " / {}", "• {}", "→ {}", "Version {}",
+    " {}", " / {}", "• {}", "→ {}", "Version {}", "{} segments", "{} sessions", "{} minute", "{} minutes",
     # Brand plus Foundation-localized open-set locale data.
     "Apple Speech", "Apple Speech ({})", "Apple Speech — {} [{}]",
 }

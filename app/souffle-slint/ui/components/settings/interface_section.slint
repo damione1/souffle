@@ -1,12 +1,11 @@
-import { AppText, AppTextInput, Typography, TypographyStyle } from "@typography";
-import { SettingsField } from "settings_field.slint";
-import { SettingsGroup } from "settings_group.slint";
+import { SettingsOptions, ClosedSettingsPicker } from "settings_options.slint";
+import { FieldSetAppearance, AlertActions, AlertSeverity, ButtonIntent, ChoiceLabelPosition, ControlSize, ControlWidth, KeycapSize, KitButton, KitFieldRow, KitFieldSet, KitKeycap, KitMetrics, KitModalContext, KitNumberStepper, KitSegmentedControl, KitSwitch, KitText, KitThemeContext, KitThemes, Ownership, TypographyRole, SegmentedAppearance, StepperAppearance, TextViewFont, KitTheme } from "@kit";
+import { LucideArrows } from "@kit-icons/arrows.slint";
+import { SettingsNoticeRow } from "settings_notice_row.slint";
+import { SettingsAdvancedBlock } from "settings_advanced_block.slint";
 import { Theme } from "../../theme.slint";
-import { ThemedSwitch } from "../themed_switch.slint";
-import { ThemedButton, ThemedButtonKind } from "../themed_button.slint";
-import { ThemedComboBox } from "../themed_combo.slint";
-import { ThemedSpinBox } from "../themed_spin.slint";
 import { AppTheme, AppLocale, PasteMethod, ShortcutField, ShortcutNotice, SettingsCaptureError } from "../../types.slint";
+import { BannerAlert, CompactButton, SettingsFieldRow } from "../app_controls.slint";
 
 // The recorder's message for each `ShortcutNotice`, declared once for Settings
 // and onboarding (#360).
@@ -33,7 +32,13 @@ export global ShortcutNoticeText {
 // component only owns focus/recording UI state. Exported so
 // `onboarding_view.slint`'s shortcut step (SOU-190) reuses it instead of a
 // second FocusScope implementation.
+// Both show the shortcut as a key cap; `keycap` is the large one.
+export enum ShortcutPresentation { button, keycap }
+
 export component ShortcutRecorderButton inherits FocusScope {
+    in property <ShortcutPresentation> presentation: ShortcutPresentation.button;
+    private property <string> display-label: root.recording ? @tr("Appuyez…") : (root.shortcut-label == "" ? @tr("Non défini") : root.shortcut-label);
+    enabled: !KitModalContext.inert(0);
     in property <string> shortcut-label;
     in property <bool> recording;
 
@@ -48,33 +53,47 @@ export component ShortcutRecorderButton inherits FocusScope {
     callback cleared();
     callback cancelled();
 
-    width: 128px;
-    height: Theme.settings-control-height;
+    private property <bool> large: root.presentation == ShortcutPresentation.keycap;
+    // Settings recorders draw a compact cap, padded past the regular key cap.
+    width: root.recording && !root.large ? 128px : cap-measure.preferred-width + (root.large ? 0px : 8px);
+    height: KitMetrics.control-height(KitThemeContext.current, root.large ? ControlSize.medium : ControlSize.compact);
+    horizontal-stretch: 0;
+    cap-measure := KitKeycap { visible: false; size: root.large ? KeycapSize.large : KeycapSize.regular; text: root.display-label; }
 
-    Rectangle {
-        border-width: 1px;
-        border-color: root.recording ? Theme.accent.with-alpha(0.4) : Theme.ghost-border;
-        border-radius: 4px;
-        background: root.recording ? Theme.accent.with-alpha(0.16) : Theme.input;
+    public function take-focus() { trigger.take-focus(); }
 
-        AppText {
-            text: root.recording ? @tr("Appuyez…") : (root.shortcut-label == "" ? @tr("Non défini") : root.shortcut-label);
-            color: root.recording ? Theme.accent : (root.shortcut-label == "" ? Theme.text-muted : Theme.text-secondary);
-            typography: Typography.label;
-
-            horizontal-alignment: center;
-            vertical-alignment: center;
-            width: 100%;
-            height: 100%;
-        }
-    }
-
-    TouchArea {
-        enabled: root.enabled;
-        clicked => {
+    trigger := KitButton {
+        width: parent.width;
+        height: parent.height;
+        control-size: root.large ? ControlSize.medium : ControlSize.compact;
+        text: root.recording ? root.display-label : "";
+        accessible-name: root.display-label;
+        disabled: !root.enabled;
+        intent: root.recording ? ButtonIntent.primary : ButtonIntent.quiet;
+        activated => {
             root.focus();
             root.record-requested();
         }
+    }
+
+    // An unset compact recorder takes a muted ink, which only the cap's theme
+    // can carry.
+    private property <KitTheme> base-theme: KitThemeContext.current;
+    private property <KitTheme> muted-theme;
+    function refresh-muted-theme() {
+        root.muted-theme = root.base-theme;
+        root.muted-theme.keycap-ink = Theme.text-muted;
+    }
+    init => { root.refresh-muted-theme(); }
+    changed base-theme => { root.refresh-muted-theme(); }
+
+    if !root.recording: KitKeycap {
+        theme: !root.large && root.shortcut-label == "" ? root.muted-theme : root.base-theme;
+        width: parent.width;
+        height: parent.height;
+        size: root.large ? KeycapSize.large : KeycapSize.regular;
+        text: root.display-label;
+        opacity: !root.enabled ? 0.45 : root.large && root.shortcut-label == "" ? 0.75 : 1;
     }
 
     key-pressed(event) => {
@@ -102,8 +121,6 @@ export component ShortcutRecorderButton inherits FocusScope {
     }
 }
 
-// Port of InterfaceSettingsSection.svelte. The locale is projected from the
-// same durable AppSettings value used by the onboarding selector.
 export component InterfaceSection inherits VerticalLayout {
     in property <bool> capture-busy;
     in property <AppTheme> theme;
@@ -121,7 +138,6 @@ export component InterfaceSection inherits VerticalLayout {
     in property <ShortcutNotice> shortcut-notice;
     in property <bool> native-tap-warning-visible;
     in property <bool> pill-hidden;
-    in property <bool> pill-hidden-in-captures;
 
     callback theme-changed(AppTheme);
     callback locale-changed(AppLocale);
@@ -129,7 +145,6 @@ export component InterfaceSection inherits VerticalLayout {
     callback paste-method-changed(PasteMethod);
     callback paste-delay-changed(int);
     callback pill-hidden-changed(bool);
-    callback pill-hidden-in-captures-changed(bool);
     callback shortcut-record-requested(ShortcutField);
     callback shortcut-captured(ShortcutField, string, bool, bool, bool, bool);
     callback shortcut-released(ShortcutField, string, bool, bool, bool, bool);
@@ -137,128 +152,91 @@ export component InterfaceSection inherits VerticalLayout {
     callback shortcut-cancelled();
     callback permissions-review-requested();
 
-    pure function locale-label(value: AppLocale) -> string {
-        if value == AppLocale.fr { return @tr("Français"); }
-        if value == AppLocale.en { return @tr("English"); }
-        return "";
-    }
-    pure function theme-label(value: AppTheme) -> string {
-        if value == AppTheme.dark { return @tr("Sombre"); }
-        if value == AppTheme.light { return @tr("Clair"); }
-        if value == AppTheme.system { return @tr("Système"); }
-        return "";
-    }
-    pure function paste-method-label(value: PasteMethod) -> string {
-        if value == PasteMethod.clipboard { return @tr("Presse-papiers (⌘V)"); }
-        if value == PasteMethod.typing { return @tr("Frappe simulée"); }
-        if value == PasteMethod.ax { return @tr("Champ ciblé"); }
-        return "";
-    }
-
-    spacing: 22px;
+    spacing: 20px;
     alignment: start;
 
-    SettingsGroup {
-        title: @tr("INTERFACE");
+    KitFieldSet {
+        theme: KitThemeContext.current;
+        legend: @tr("INTERFACE");
+        appearance: FieldSetAppearance.card;
 
-        SettingsField {
-            show-divider: false;
+        SettingsFieldRow {
+            theme: KitThemeContext.current;
+            focus-requested => { language-picker.take-focus(); }
+            private property <bool> control-focused: language-picker.has-focus;
+            changed control-focused => {
+                if self.control-focused { self.ensure-visible(KitThemes.scroll-behavior(self.theme)); }
+            }
             label: @tr("Langue");
             description: @tr("Choisissez la langue de l'interface.");
 
-            ThemedComboBox {
-                control-label: @tr("Langue de l'interface");
-                model: [root.locale-label(AppLocale.en), root.locale-label(AppLocale.fr)];
-                current-value: root.locale-label(root.locale);
-                selected(value) => {
-                    if value == root.locale-label(AppLocale.fr) {
-                        root.locale-changed(AppLocale.fr);
-                    }
-                    if value == root.locale-label(AppLocale.en) {
-                        root.locale-changed(AppLocale.en);
-                    }
-                }
+            language-picker := KitSegmentedControl {
+                theme: KitThemeContext.current;
+                horizontal-stretch: 0;
+                appearance: SegmentedAppearance.raised;
+                control-width: ControlWidth.intrinsic;
+                control-size: ControlSize.compact;
+                label: @tr("Langue de l'interface");
+                options: SettingsOptions.locale-options(root.locale).rows;
+                selected: SettingsOptions.locale-options(root.locale).selected;
+                ownership: Ownership.controlled;
+                chosen(row) => { root.locale-changed(SettingsOptions.locale-value(row, root.locale)); }
             }
         }
 
-        SettingsField {
+        SettingsFieldRow {
+            theme: KitThemeContext.current;
+            focus-requested => { theme-picker.take-focus(); }
+            private property <bool> control-focused: theme-picker.has-focus;
+            changed control-focused => {
+                if self.control-focused { self.ensure-visible(KitThemes.scroll-behavior(self.theme)); }
+            }
             label: @tr("Thème");
             description: @tr("Choisissez l'apparence de l'interface.");
 
-            ThemedComboBox {
-                control-label: @tr("Thème de l'interface");
-                model: [
-                    root.theme-label(AppTheme.dark),
-                    root.theme-label(AppTheme.light),
-                    root.theme-label(AppTheme.system),
-                ];
-                current-value: root.theme-label(root.theme);
-                selected(value) => {
-                    if value == root.theme-label(AppTheme.dark) {
-                        root.theme-changed(AppTheme.dark);
-                    }
-                    if value == root.theme-label(AppTheme.light) {
-                        root.theme-changed(AppTheme.light);
-                    }
-                    if value == root.theme-label(AppTheme.system) {
-                        root.theme-changed(AppTheme.system);
-                    }
-                }
+            theme-picker := KitSegmentedControl {
+                theme: KitThemeContext.current;
+                horizontal-stretch: 0;
+                appearance: SegmentedAppearance.raised;
+                control-width: ControlWidth.intrinsic;
+                control-size: ControlSize.compact;
+                label: @tr("Thème de l'interface");
+                options: SettingsOptions.theme-options(root.theme).rows;
+                selected: SettingsOptions.theme-options(root.theme).selected;
+                ownership: Ownership.controlled;
+                chosen(row) => { root.theme-changed(SettingsOptions.theme-value(row, root.theme)); }
             }
         }
 
-        SettingsField {
+        SettingsFieldRow {
+            theme: KitThemeContext.current;
+            focus-requested => { paste-switch.take-focus(); }
+            private property <bool> control-focused: paste-switch.has-focus;
+            changed control-focused => {
+                if self.control-focused { self.ensure-visible(KitThemes.scroll-behavior(self.theme)); }
+            }
             label: @tr("Collage automatique après dictée");
             description: @tr("Colle automatiquement la transcription à l'arrêt de l'enregistrement.");
 
-            ThemedSwitch {
-                control-label: @tr("Collage automatique après dictée");
+            paste-switch := KitSwitch {
+                theme: KitThemeContext.current;
+                label-position: ChoiceLabelPosition.start;
+                padding-inline: 0px;
+                ownership: Ownership.controlled;
+                control-width: ControlWidth.intrinsic;
+                accessible-label: @tr("Collage automatique après dictée");
                 checked: root.auto-paste;
                 toggled(new) => { root.auto-paste-changed(new); }
             }
         }
 
-        if root.auto-paste: SettingsField {
-            label: @tr("Méthode de collage");
-            description: @tr("Le champ ciblé utilise l'accessibilité pour insérer dans la sélection. Utilisez la frappe simulée si une app refuse le ⌘V synthétique (terminaux, champs sécurisés).");
-
-            ThemedComboBox {
-                control-label: @tr("Méthode de collage");
-                model: [
-                    root.paste-method-label(PasteMethod.clipboard),
-                    root.paste-method-label(PasteMethod.typing),
-                    root.paste-method-label(PasteMethod.ax),
-                ];
-                current-value: root.paste-method-label(root.paste-method);
-                selected(value) => {
-                    if value == root.paste-method-label(PasteMethod.clipboard) {
-                        root.paste-method-changed(PasteMethod.clipboard);
-                    }
-                    if value == root.paste-method-label(PasteMethod.typing) {
-                        root.paste-method-changed(PasteMethod.typing);
-                    }
-                    if value == root.paste-method-label(PasteMethod.ax) {
-                        root.paste-method-changed(PasteMethod.ax);
-                    }
-                }
+        SettingsFieldRow {
+            theme: KitThemeContext.current;
+            focus-requested => { toggle-recorder.take-focus(); }
+            private property <bool> control-focused: toggle-recorder.has-focus;
+            changed control-focused => {
+                if self.control-focused { self.ensure-visible(KitThemes.scroll-behavior(self.theme)); }
             }
-        }
-
-        if root.auto-paste: SettingsField {
-            label: @tr("Délai de collage (ms)");
-            description: @tr("Temps d'attente avant le collage. Augmentez si le texte arrive dans la mauvaise application.");
-
-            ThemedSpinBox {
-                control-label: @tr("Délai de collage en millisecondes");
-                value: root.paste-delay-ms;
-                minimum: root.paste-delay-min;
-                maximum: root.paste-delay-max;
-                step: 50;
-                edited(value) => { root.paste-delay-changed(value); }
-            }
-        }
-
-        SettingsField {
             label: @tr("Basculer l'enregistrement");
             description: @tr("Appuyez une fois pour démarrer ou arrêter la dictée.");
 
@@ -267,7 +245,7 @@ export component InterfaceSection inherits VerticalLayout {
                 alignment: center;
                 horizontal-stretch: 0;
 
-                ShortcutRecorderButton {
+                toggle-recorder := ShortcutRecorderButton {
                     shortcut-label: root.toggle-shortcut-label;
                     enabled: !root.capture-busy;
                     recording: root.recording-field == ShortcutField.toggle;
@@ -277,16 +255,22 @@ export component InterfaceSection inherits VerticalLayout {
                     cleared => { root.shortcut-cleared(ShortcutField.toggle); }
                     cancelled => { root.shortcut-cancelled(); }
                 }
-                if root.toggle-shortcut-label != "": ThemedButton {
+                if root.toggle-shortcut-label != "": CompactButton {
                     text: @tr("Effacer");
-                    enabled: !root.capture-busy;
-                    kind: ThemedButtonKind.ghost;
-                    clicked => { root.shortcut-cleared(ShortcutField.toggle); }
+                    intent: ButtonIntent.quiet;
+                    disabled: root.capture-busy;
+                    activated => { root.shortcut-cleared(ShortcutField.toggle); }
                 }
             }
         }
 
-        SettingsField {
+        SettingsFieldRow {
+            theme: KitThemeContext.current;
+            focus-requested => { ptt-recorder.take-focus(); }
+            private property <bool> control-focused: ptt-recorder.has-focus;
+            changed control-focused => {
+                if self.control-focused { self.ensure-visible(KitThemes.scroll-behavior(self.theme)); }
+            }
             label: @tr("Appuyer pour parler");
             description: @tr("Maintenez pour enregistrer, relâchez pour arrêter.");
 
@@ -295,7 +279,7 @@ export component InterfaceSection inherits VerticalLayout {
                 alignment: center;
                 horizontal-stretch: 0;
 
-                ShortcutRecorderButton {
+                ptt-recorder := ShortcutRecorderButton {
                     shortcut-label: root.ptt-shortcut-label;
                     enabled: !root.capture-busy;
                     recording: root.recording-field == ShortcutField.ptt;
@@ -305,98 +289,129 @@ export component InterfaceSection inherits VerticalLayout {
                     cleared => { root.shortcut-cleared(ShortcutField.ptt); }
                     cancelled => { root.shortcut-cancelled(); }
                 }
-                if root.ptt-shortcut-label != "": ThemedButton {
+                if root.ptt-shortcut-label != "": CompactButton {
                     text: @tr("Effacer");
-                    enabled: !root.capture-busy;
-                    kind: ThemedButtonKind.ghost;
-                    clicked => { root.shortcut-cleared(ShortcutField.ptt); }
+                    intent: ButtonIntent.quiet;
+                    disabled: root.capture-busy;
+                    activated => { root.shortcut-cleared(ShortcutField.ptt); }
                 }
             }
         }
 
-        if root.capture-busy: AppText {
-            text: @tr("Terminez l'enregistrement avant de modifier les raccourcis.");
-            color: Theme.text-muted;
-            typography: Typography.small;
-            wrap: word-wrap;
+        if root.capture-busy: SettingsNoticeRow {
+            show-divider: false;
+            KitText {
+                theme: KitThemeContext.current;
+                text: @tr("Terminez l'enregistrement avant de modifier les raccourcis.");
+                role: TypographyRole.caption;
+            }
         }
 
-        SettingsField {
+        if root.native-tap-warning-visible: SettingsNoticeRow {
+            BannerAlert { actions-placement: AlertActions.trailing;
+                theme: KitThemeContext.current;
+                severity: AlertSeverity.warning;
+                message: @tr("Votre raccourci sur une seule touche ne fonctionnera pas tant que l'Accessibilité n'est pas accordée.");
+                CompactButton {
+                    theme: KitThemeContext.current;
+                    text: @tr("Vérifier les permissions");
+                    intent: ButtonIntent.secondary;
+                    activated => { root.permissions-review-requested(); }
+                }
+            }
+        }
+
+        if root.shortcut-error != "": SettingsNoticeRow {
+            BannerAlert { actions-placement: AlertActions.trailing;
+                theme: KitThemeContext.current;
+                severity: AlertSeverity.error;
+                message: root.shortcut-error-kind == SettingsCaptureError.capture-busy ? @tr("Terminez l'enregistrement avant de modifier les raccourcis.")
+                    : root.shortcut-error-kind == SettingsCaptureError.runtime-busy ? @tr("Une opération est en cours. Réessayez dans un instant.")
+                    : root.shortcut-error;
+            }
+        }
+
+        if root.shortcut-notice != ShortcutNotice.none: SettingsNoticeRow {
+            BannerAlert { actions-placement: AlertActions.trailing;
+                theme: KitThemeContext.current;
+                severity: ShortcutNoticeText.is-warning(root.shortcut-notice) ? AlertSeverity.warning : AlertSeverity.error;
+                message: ShortcutNoticeText.text(root.shortcut-notice);
+            }
+        }
+
+        SettingsFieldRow {
+            theme: KitThemeContext.current;
+            focus-requested => { overlay-switch.take-focus(); }
+            private property <bool> control-focused: overlay-switch.has-focus;
+            changed control-focused => {
+                if self.control-focused { self.ensure-visible(KitThemes.scroll-behavior(self.theme)); }
+            }
             label: @tr("Masquer l'overlay d'enregistrement");
             description: @tr("Ne pas afficher le HUD flottant pendant une dictée ou une réunion. Déplacez-le par glisser-déposer ; la position est mémorisée et reste à l'écran si la résolution change.");
 
-            ThemedSwitch {
-                control-label: @tr("Masquer l'overlay d'enregistrement");
+            overlay-switch := KitSwitch {
+                theme: KitThemeContext.current;
+                label-position: ChoiceLabelPosition.start;
+                padding-inline: 0px;
+                ownership: Ownership.controlled;
+                control-width: ControlWidth.intrinsic;
+                accessible-label: @tr("Masquer l'overlay d'enregistrement");
                 checked: root.pill-hidden;
                 toggled(new) => { root.pill-hidden-changed(new); }
             }
         }
 
-        SettingsField {
-            label: @tr("Masquer l'overlay dans les captures d'écran");
-            description: @tr("Quand l'overlay est affiché, l'exclure des captures d'écran, des enregistrements et des partages d'écran.");
-
-            ThemedSwitch {
-                control-label: @tr("Masquer l'overlay dans les captures d'écran");
-                enabled: !root.pill-hidden;
-                checked: root.pill-hidden-in-captures;
-                toggled(new) => { root.pill-hidden-in-captures-changed(new); }
-            }
-        }
-
-        if root.native-tap-warning-visible: Rectangle {
-            background: Theme.warning.with-alpha(0.1);
-
-            HorizontalLayout {
-                padding: 12px;
-                spacing: 10px;
-                alignment: space-between;
-
-                AppText {
-                    text: @tr("Votre raccourci sur une seule touche ne fonctionnera pas tant que l'Accessibilité n'est pas accordée.");
-                    color: Theme.warning;
-                    typography: Typography.secondary;
-                    wrap: word-wrap;
-                    horizontal-stretch: 1;
-                    vertical-alignment: center;
+        if root.auto-paste: SettingsAdvancedBlock {
+            KitFieldRow {
+                theme: KitThemeContext.current;
+                orientation: Theme.settings-field-orientation(self.width);
+                focus-requested => { method-picker.take-focus(); }
+                private property <bool> control-focused: method-picker.has-focus;
+                changed control-focused => {
+                    if self.control-focused { self.ensure-visible(KitThemes.scroll-behavior(self.theme)); }
                 }
+                label: @tr("Méthode de collage");
+                description: @tr("Le champ ciblé utilise l'accessibilité pour insérer dans la sélection. Utilisez la frappe simulée si une app refuse le ⌘V synthétique (terminaux, champs sécurisés).");
 
-                ThemedButton {
-                    text: @tr("Vérifier les permissions");
-                    kind: ThemedButtonKind.ghost;
-                    clicked => { root.permissions-review-requested(); }
+                method-picker := ClosedSettingsPicker {
+                    theme: KitThemeContext.current;
+                    label: @tr("Méthode de collage");
+                    choices: SettingsOptions.paste-method-options(root.paste-method);
+                    chosen(row) => { root.paste-method-changed(SettingsOptions.paste-method-value(row, root.paste-method)); }
                 }
             }
-        }
 
-        if root.shortcut-error != "": Rectangle {
-            background: Theme.danger.with-alpha(0.1);
-
-            VerticalLayout {
-                padding: 12px;
-
-                AppText {
-                    text: root.shortcut-error-kind == SettingsCaptureError.capture-busy ? @tr("Terminez l'enregistrement avant de modifier les raccourcis.")
-                        : root.shortcut-error-kind == SettingsCaptureError.runtime-busy ? @tr("Une opération est en cours. Réessayez dans un instant.")
-                        : root.shortcut-error;
-                    color: Theme.danger;
-                    typography: Typography.secondary;
-                    wrap: word-wrap;
+            KitFieldRow {
+                theme: KitThemeContext.current;
+                orientation: Theme.settings-field-orientation(self.width);
+                show-divider: true;
+                focus-requested => { delay-stepper.take-focus(); }
+                private property <bool> control-focused: delay-stepper.has-focus;
+                changed control-focused => {
+                    if self.control-focused { self.ensure-visible(KitThemes.scroll-behavior(self.theme)); }
                 }
-            }
-        }
+                label: @tr("Délai de collage (ms)");
+                description: @tr("Temps d'attente avant le collage. Augmentez si le texte arrive dans la mauvaise application.");
 
-        if root.shortcut-notice != ShortcutNotice.none: Rectangle {
-            background: ShortcutNoticeText.is-warning(root.shortcut-notice) ? Theme.warning.with-alpha(0.1) : Theme.danger.with-alpha(0.1);
-
-            VerticalLayout {
-                padding: 12px;
-
-                AppText {
-                    text: ShortcutNoticeText.text(root.shortcut-notice);
-                    color: ShortcutNoticeText.is-warning(root.shortcut-notice) ? Theme.warning : Theme.danger;
-                    typography: Typography.secondary;
-                    wrap: word-wrap;
+                delay-stepper := KitNumberStepper {
+                    theme: KitThemeContext.current;
+                    appearance: StepperAppearance.compact;
+                    value-font: TextViewFont.monospace;
+                    // The editor's end padding adds to this gap.
+                    value-button-gap: 5px;
+                    // Keeps the editor slack before the value, next to the unit and buttons.
+                    text-alignment: TextHorizontalAlignment.right;
+                    control-size: ControlSize.compact;
+                    decrement-glyph: LucideArrows.chevron-down();
+                    increment-glyph: LucideArrows.chevron-up();
+                    increment-label: @tr("Augmenter");
+                    decrement-label: @tr("Diminuer");
+                    accessible-name: @tr("Délai de collage en millisecondes");
+                    text: root.paste-delay-ms;
+                    min: root.paste-delay-min;
+                    max: root.paste-delay-max;
+                    step: 50;
+                    committed(result) => { root.paste-delay-changed(result.value.text.to-float()); }
                 }
             }
         }

@@ -1,16 +1,14 @@
-//! Audio + Microphone tabs (SOU-188 milestone 4). Device pickers forward
-//! their chosen *label* back to Rust rather than a uid/index resolved in
-//! `.slint` - see `microphone_section.slint`'s doc comment for why. Minute
-//! dropdowns (autostop/max-duration) format their own labels from
-//! `SettingsOptions::current()`'s values (AC3: no bounds redeclared here)
-//! and parse them back deterministically, so no lookup table is needed on
+//! Audio + Microphone tabs (SOU-188 milestone 4). The clamshell picker forwards
+//! a chosen UID back to Rust, even when several devices share a name. The
+//! minute dropdown of the model unload delay formats its labels here and
+//! parses them back deterministically, so no lookup table is needed on
 //! either side of the round trip.
 
 use crate::microphone_list::{self, MicrophoneListEntry};
 use crate::{MainWindow, MicrophoneRow};
 use souffle_lib::audio::AudioInputDevice;
 
-const AUTOMATIC_LABEL: &str = "__AUTOMATIC__";
+pub(crate) const AUTOMATIC_LABEL: &str = "__AUTOMATIC__";
 const CLAMSHELL_FOLLOW_LABEL: &str = "__FOLLOW_DEFAULT__";
 // Distinct from `CLAMSHELL_FOLLOW_LABEL`: shown only when a *specific* device
 // was pinned for clamshell mode and it is not in the current catalogue
@@ -19,39 +17,31 @@ const CLAMSHELL_FOLLOW_LABEL: &str = "__FOLLOW_DEFAULT__";
 // otherwise silently lose (SOU-225).
 const CLAMSHELL_UNAVAILABLE_LABEL: &str = "__CLAMSHELL_DEVICE_UNAVAILABLE__";
 
-fn device_label(device: &AudioInputDevice) -> String {
-    if device.is_default {
-        format!("{} (par défaut)", device.name)
-    } else {
-        device.name.clone()
-    }
+// Index zero is the automatic/follow-system choice in both pickers.
+pub fn default_input_index(devices: &[AudioInputDevice]) -> i32 {
+    devices
+        .iter()
+        .position(|d| d.is_default)
+        .and_then(|index| i32::try_from(index + 1).ok())
+        .unwrap_or(-1)
 }
 
-/// Pushes the two device pickers' label lists + current selection. `selected`
-/// is the raw `audio_device` setting (may be empty for "automatic"),
-/// `clamshell` is `clamshell_audio_device` (`None` for "follow default").
-pub fn populate_device_pickers(
+/// Pushes the clamshell picker's catalogue and current selection. `clamshell`
+/// is `clamshell_audio_device` (`None` for "follow default").
+pub fn populate_clamshell_picker(
     window: &MainWindow,
     devices: &[AudioInputDevice],
-    selected: &str,
     clamshell: Option<&str>,
 ) {
-    let mut labels = vec![AUTOMATIC_LABEL.to_string()];
-    labels.extend(devices.iter().map(device_label));
-    let labels: Vec<slint::SharedString> = labels.into_iter().map(Into::into).collect();
-    window.set_settings_audio_device_labels(std::rc::Rc::new(slint::VecModel::from(labels)).into());
-    let selected_label = devices
-        .iter()
-        .find(|d| d.uid == selected)
-        .map(device_label)
-        .unwrap_or_else(|| AUTOMATIC_LABEL.to_string());
-    window.set_settings_selected_device_label(selected_label.into());
-    window.set_settings_pin_unavailable(
-        !selected.is_empty() && !devices.iter().any(|d| d.uid == selected),
-    );
+    let ids = std::iter::once(slint::SharedString::default())
+        .chain(devices.iter().map(|d| d.uid.as_str().into()))
+        .collect::<Vec<_>>();
+    window.set_settings_audio_device_ids(slint::VecModel::from_slice(&ids));
+    window.set_settings_clamshell_device_id(clamshell.unwrap_or_default().into());
+    window.set_settings_default_device_index(default_input_index(devices));
 
     let mut clamshell_labels = vec![CLAMSHELL_FOLLOW_LABEL.to_string()];
-    clamshell_labels.extend(devices.iter().map(device_label));
+    clamshell_labels.extend(devices.iter().map(|device| device.name.clone()));
     let clamshell_labels: Vec<slint::SharedString> =
         clamshell_labels.into_iter().map(Into::into).collect();
     window.set_settings_clamshell_device_labels(
@@ -67,42 +57,23 @@ pub fn populate_device_pickers(
 pub fn clamshell_device_label(devices: &[AudioInputDevice], clamshell: Option<&str>) -> String {
     clamshell
         .and_then(|uid| devices.iter().find(|d| d.uid == uid))
-        .map(device_label)
+        .map(|device| device.name.clone())
         .unwrap_or_else(|| match clamshell {
             Some(_) => CLAMSHELL_UNAVAILABLE_LABEL.to_string(),
             None => CLAMSHELL_FOLLOW_LABEL.to_string(),
         })
 }
 
-/// Inverse of `populate_device_pickers`' label building - `None` means the
-/// picker's "automatic"/"follow default" sentinel was chosen.
-pub fn resolve_device_uid(devices: &[AudioInputDevice], label: &str) -> Option<String> {
-    if label == AUTOMATIC_LABEL || label == CLAMSHELL_FOLLOW_LABEL {
-        return None;
-    }
-    devices
-        .iter()
-        .find(|d| device_label(d) == label)
-        .map(|d| d.uid.clone())
-}
-
-/// Port of `resolveSampleRateDeviceUid()`: the pin if connected, else the
-/// default input, else the first device.
-pub fn resolve_sample_rate_device_uid<'a>(
-    selected: &str,
-    devices: &'a [AudioInputDevice],
-) -> Option<&'a str> {
-    if !selected.is_empty() && devices.iter().any(|d| d.uid == selected) {
-        return devices
+/// An empty UID selects the system default. Ignore stale device IDs.
+pub fn device_choice(devices: &[AudioInputDevice], uid: &str) -> Option<Option<String>> {
+    if uid.is_empty() {
+        Some(None)
+    } else {
+        devices
             .iter()
-            .find(|d| d.uid == selected)
-            .map(|d| d.uid.as_str());
+            .find(|device| device.uid == uid)
+            .map(|device| Some(device.uid.clone()))
     }
-    devices
-        .iter()
-        .find(|d| d.is_default)
-        .or_else(|| devices.first())
-        .map(|d| d.uid.as_str())
 }
 
 const CONFERENCING_SAMPLE_RATE_HZ: u32 = 48_000;
@@ -132,10 +103,6 @@ pub fn minute_label(value: u32) -> String {
     }
 }
 
-pub fn minute_labels(values: &[u32]) -> Vec<String> {
-    values.iter().copied().map(minute_label).collect()
-}
-
 pub fn parse_minute_label(label: &str) -> Option<u32> {
     if let Some(h) = label.strip_suffix(" h") {
         h.trim().parse::<u32>().ok().map(|h| h * 60)
@@ -147,7 +114,6 @@ pub fn parse_minute_label(label: &str) -> Option<u32> {
 }
 
 pub fn populate_microphones(window: &MainWindow, list: &[MicrophoneListEntry]) {
-    let has_disconnected = list.iter().any(|e| !e.connected);
     let count = list.len();
     let rows: Vec<MicrophoneRow> = list
         .iter()
@@ -158,7 +124,6 @@ pub fn populate_microphones(window: &MainWindow, list: &[MicrophoneListEntry]) {
             transport_label: microphone_list::transport_label(entry.transport).into(),
             is_default: entry.is_default,
             connected: entry.connected,
-            hidden: entry.hidden,
             last_seen_age_seconds: entry
                 .last_seen
                 .map(|ts| (chrono::Utc::now().timestamp() - ts).max(0) as i32)
@@ -168,7 +133,6 @@ pub fn populate_microphones(window: &MainWindow, list: &[MicrophoneListEntry]) {
         })
         .collect();
     window.set_settings_microphones(std::rc::Rc::new(slint::VecModel::from(rows)).into());
-    window.set_settings_has_disconnected_devices(has_disconnected);
 }
 
 #[cfg(test)]
@@ -212,27 +176,23 @@ mod tests {
     }
 
     #[test]
-    fn resolve_sample_rate_device_prefers_the_pin_when_connected() {
-        let devices = vec![device("a", false), device("b", true)];
-        assert_eq!(resolve_sample_rate_device_uid("a", &devices), Some("a"));
-        assert_eq!(
-            resolve_sample_rate_device_uid("missing", &devices),
-            Some("b")
-        );
-        assert_eq!(resolve_sample_rate_device_uid("", &devices), Some("b"));
-    }
-
-    #[test]
-    fn resolve_device_uid_returns_none_for_sentinels() {
-        let devices = vec![device("a", false)];
-        assert_eq!(resolve_device_uid(&devices, AUTOMATIC_LABEL), None);
-        assert_eq!(resolve_device_uid(&devices, CLAMSHELL_FOLLOW_LABEL), None);
-        assert_eq!(resolve_device_uid(&devices, "a"), Some("a".to_string()));
+    fn device_choice_distinguishes_duplicate_names_default_and_missing() {
+        let mut devices = vec![device("a", false), device("b", false)];
+        devices[1].name = devices[0].name.clone();
+        assert_eq!(device_choice(&devices, ""), Some(None));
+        assert_eq!(device_choice(&devices, "b"), Some(Some("b".to_string())));
+        assert_eq!(device_choice(&devices, "missing"), None);
     }
 
     #[test]
     fn clamshell_device_label_shows_the_device_name_when_present() {
         let devices = vec![device("a", false), device("b", true)];
+        assert_eq!(clamshell_device_label(&devices, Some("a")), "a");
+    }
+
+    #[test]
+    fn clamshell_device_label_leaves_the_default_suffix_to_the_picker_catalogue() {
+        let devices = vec![device("a", true)];
         assert_eq!(clamshell_device_label(&devices, Some("a")), "a");
     }
 
