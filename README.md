@@ -318,6 +318,7 @@ All models run locally and are downloaded on first use from HuggingFace:
 
 Kyutai streams words as you speak. Whisper and Parakeet show progressive previews and finalize the transcript when you stop.
 
+Community fork: [MaxSiominDev/souffle](https://github.com/MaxSiominDev/souffle) adds GigaAM-v4, a streaming model tuned for Russian.
 ## Requirements
 
 - **Apple Silicon Mac.** There is no Intel build.
