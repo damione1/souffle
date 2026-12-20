@@ -254,7 +254,7 @@
     "meeting": "Meeting",
     "meetingHint": "Live transcript · captures system audio",
     "search": "Search transcripts and meetings",
-    "upcoming": "Coming up today",
+    "upcoming": "Upcoming today",
     "today": "Today",
     "now": "Now",
     "autopaste": "Auto-pastes into your last app when you stop",
@@ -421,7 +421,36 @@
     ],
     "shortcutCaption": "Press the shortcut",
     "meetingElapsed": "12:40",
-    "demoLabel": "Demonstration — fictional data"
+    "demoLabel": "Demonstration — fictional data",
+    "statusRecording": "Recording",
+    "filterAll": "All",
+    "filterMeetings": "Meetings",
+    "filterDictations": "Dictations",
+    "history": "History",
+    "resume": "Resume",
+    "export": "Export",
+    "reading": "Reading",
+    "transcription": "Transcription",
+    "summary": "Summary",
+    "copy": "Copy",
+    "keyPoints": "Key points",
+    "keyPointsList": [
+      "The encrypted backup blocks the E Corp migration until the key rotation is done.",
+      "Elliot rotates the keys tonight, and the pentest review moves to Thursday.",
+      "The deploy is held until the rotation lands, a two-day slip."
+    ],
+    "viewTranscript": "View full transcript",
+    "meta": [
+      "Today 10:00",
+      "32:10",
+      "94 segments"
+    ],
+    "playerAt": "15:38 / 32:10",
+    "participants": [
+      "Angela Moss (organizer)",
+      "Tyrell Wellick",
+      "Elliot Alderson (you)"
+    ]
   },
   "docs": {
     "title": "Soufflé guides for Mac.",

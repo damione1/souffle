@@ -254,7 +254,7 @@
     "meeting": "Réunion",
     "meetingHint": "Transcription en direct · capte l'audio système",
     "search": "Chercher dans les transcriptions et les réunions",
-    "upcoming": "Aujourd'hui",
+    "upcoming": "À venir aujourd'hui",
     "today": "Aujourd'hui",
     "now": "En cours",
     "autopaste": "Se colle dans votre app précédente à l'arrêt",
@@ -421,7 +421,36 @@
     ],
     "shortcutCaption": "Appuyez sur le raccourci",
     "meetingElapsed": "12:40",
-    "demoLabel": "Démonstration — données fictives"
+    "demoLabel": "Démonstration — données fictives",
+    "statusRecording": "Enregistrement",
+    "filterAll": "Tout",
+    "filterMeetings": "Réunions",
+    "filterDictations": "Dictées",
+    "history": "Historique",
+    "resume": "Reprendre",
+    "export": "Exporter",
+    "reading": "Lecture",
+    "transcription": "Transcription",
+    "summary": "Résumé",
+    "copy": "Copier",
+    "keyPoints": "Points clés",
+    "keyPointsList": [
+      "La sauvegarde chiffrée bloque la migration E Corp tant que la rotation des clés n'est pas faite.",
+      "Elliot fait tourner les clés ce soir, et la revue du pentest passe à jeudi.",
+      "Le déploiement attend la rotation, soit deux jours de décalage."
+    ],
+    "viewTranscript": "Voir la transcription complète",
+    "meta": [
+      "Aujourd'hui 10:00",
+      "32:10",
+      "94 segments"
+    ],
+    "playerAt": "15:38 / 32:10",
+    "participants": [
+      "Angela Moss (organisatrice)",
+      "Tyrell Wellick",
+      "Elliot Alderson (vous)"
+    ]
   },
   "docs": {
     "title": "Les guides Soufflé pour Mac.",
