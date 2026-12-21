@@ -469,6 +469,7 @@ fn production_batch_preview_replay() {
                 diarize: dual,
                 dictation: false,
                 idle_config: None,
+                on_step_end: None,
             },
             Box::new(move |s| {
                 let elapsed = callback_started.lock().unwrap().elapsed().as_secs_f64();

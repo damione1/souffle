@@ -299,43 +299,69 @@ static CUSTOM_ORIGIN: Mutex<Option<(f64, f64)>> = Mutex::new(None);
 // Live-text constants (public — used by commands::transcription)
 // ---------------------------------------------------------------------------
 
-/// Minimum spacing between two confirmed live-text tails sent to the panel.
+/// Minimum spacing between two live-text updates sent to the panel, confirmed
+/// and provisional alike: at most about 8 a second, enough to follow speech.
 pub const LIVE_TEXT_MIN_INTERVAL: Duration = Duration::from_millis(120);
 
 static LIVE_TEXT: Mutex<LiveTextThrottle> = Mutex::new(LiveTextThrottle::new());
 
-/// Spaces out the confirmed tails sent to the panel without ever losing the
-/// newest one: a tail that came too soon waits for the next one or for
+/// What the pill should show once a segment has been taken in.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LiveTextUpdate {
+    pub text: String,
+    /// The word ending `text` that the engine still holds, if it is drawn.
+    pub provisional: String,
+    /// The confirmed words alone: what the pill falls back to at the end of
+    /// the session when it is not already showing exactly that.
+    pub confirmed: String,
+}
+
+/// Spaces out the updates sent to the panel. The segments of one engine step
+/// are staged one after the other and only the last one is a candidate, so a
+/// word closing and the next one opening in the same step count once and
+/// the pill gets the newer of the two. An update that came too soon is not
+/// sent later by itself: its confirmed words wait for the next update or for
 /// [`flush_live_text`], which is how the last words of a dictation reach
 /// the pill.
 #[derive(Debug)]
-struct LiveTextThrottle {
+pub(crate) struct LiveTextThrottle {
     last_emit: Option<Instant>,
     pending: Option<String>,
+    staged: Option<LiveTextUpdate>,
 }
 
 impl LiveTextThrottle {
-    const fn new() -> Self {
+    pub(crate) const fn new() -> Self {
         Self {
             last_emit: None,
             pending: None,
+            staged: None,
         }
     }
 
-    /// The text to send now, if any.
-    fn offer(&mut self, text: String, now: Instant) -> Option<String> {
+    pub(crate) fn stage(&mut self, update: LiveTextUpdate) {
+        self.staged = Some(update);
+    }
+
+    /// The end of an engine step: the update to send now, if any.
+    pub(crate) fn commit(&mut self, now: Instant) -> Option<LiveTextUpdate> {
+        let update = self.staged.take()?;
         if should_emit_live_text(self.last_emit, now, LIVE_TEXT_MIN_INTERVAL) {
             self.last_emit = Some(now);
-            self.pending = None;
-            Some(text)
+            self.pending = (update.text != update.confirmed).then(|| update.confirmed.clone());
+            Some(update)
         } else {
-            self.pending = Some(text);
+            self.pending = Some(update.confirmed);
             None
         }
     }
 
-    fn flush(&mut self) -> Option<String> {
-        self.pending.take()
+    pub(crate) fn flush(&mut self) -> Option<String> {
+        let pending = self.pending.take();
+        self.staged
+            .take()
+            .map(|update| update.confirmed)
+            .or(pending)
     }
 }
 
@@ -741,20 +767,28 @@ fn provisional_utf16_len(text: &str, provisional: &str) -> i32 {
     i32::try_from(units).unwrap_or(i32::MAX)
 }
 
-/// A new confirmed tail: sent now, or kept for later when the previous one
-/// was sent less than [`LIVE_TEXT_MIN_INTERVAL`] ago.
-pub fn offer_live_text(text: String) {
+/// The pill's text after one more segment. Nothing is sent before
+/// [`commit_live_text`].
+pub fn stage_live_text(update: LiveTextUpdate) {
+    if let Ok(mut throttle) = LIVE_TEXT.lock() {
+        throttle.stage(update);
+    }
+}
+
+/// The engine step is over: send the last staged update, unless the previous
+/// one was sent less than [`LIVE_TEXT_MIN_INTERVAL`] ago.
+pub fn commit_live_text() {
     let due = LIVE_TEXT
         .lock()
         .ok()
-        .and_then(|mut throttle| throttle.offer(text, Instant::now()));
-    if let Some(text) = due {
-        push_live_text(&text);
+        .and_then(|mut throttle| throttle.commit(Instant::now()));
+    if let Some(update) = due {
+        push_live_text_with_provisional(&update.text, &update.provisional);
     }
 }
 
 /// The session is over. While the pill is still up (a dictation holds it
-/// until its paste), send the confirmed tail the throttle held back, so the
+/// until its paste), send the confirmed words the throttle held back, so the
 /// last words show. Otherwise clear the panel: segments of the final pass
 /// reached it after it hid, and it would show them the next time it appears.
 pub fn flush_live_text() {
@@ -793,9 +827,10 @@ pub fn live_echo() -> bool {
     LIVE_ECHO.load(Ordering::Relaxed)
 }
 
-/// The confirmed dictation as the pill shows it.
-pub fn hud_live_text(text: &str) -> String {
-    live_text_for(text, live_echo(), locale_is_french())
+/// The dictation as the pill shows it: its last words, or only their count
+/// when `echo` is off.
+pub fn hud_live_text(text: &str, echo: bool) -> String {
+    live_text_for(text, echo, locale_is_french())
 }
 
 fn live_text_for(text: &str, echo: bool, fr: bool) -> String {
@@ -1190,17 +1225,43 @@ mod tests {
         assert_eq!(plan, plan_sync(false, false));
     }
 
+    fn confirmed(text: &str) -> LiveTextUpdate {
+        LiveTextUpdate {
+            text: text.into(),
+            provisional: String::new(),
+            confirmed: text.into(),
+        }
+    }
+
+    fn preview(confirmed: &str, word: &str) -> LiveTextUpdate {
+        LiveTextUpdate {
+            text: format!("{confirmed} {word}").trim().to_string(),
+            provisional: word.into(),
+            confirmed: confirmed.into(),
+        }
+    }
+
+    /// One engine step that only closes a word.
+    fn offer(throttle: &mut LiveTextThrottle, text: &str, now: Instant) -> Option<String> {
+        throttle.stage(confirmed(text));
+        throttle.commit(now).map(|update| update.text)
+    }
+
     #[test]
     fn the_last_confirmed_words_are_kept_for_the_flush() {
         let mut throttle = LiveTextThrottle::new();
         let t0 = Instant::now();
-        assert_eq!(throttle.offer("one".into(), t0), Some("one".into()));
+        assert_eq!(offer(&mut throttle, "one", t0), Some("one".into()));
         assert_eq!(
-            throttle.offer("one two".into(), t0 + Duration::from_millis(10)),
+            offer(&mut throttle, "one two", t0 + Duration::from_millis(10)),
             None
         );
         assert_eq!(
-            throttle.offer("one two three".into(), t0 + Duration::from_millis(20)),
+            offer(
+                &mut throttle,
+                "one two three",
+                t0 + Duration::from_millis(20)
+            ),
             None,
             "the final pass delivers its segments within a few milliseconds"
         );
@@ -1208,10 +1269,117 @@ mod tests {
         assert_eq!(throttle.flush(), None, "nothing is sent twice");
 
         assert_eq!(
-            throttle.offer("later".into(), t0 + LIVE_TEXT_MIN_INTERVAL),
+            offer(&mut throttle, "later", t0 + LIVE_TEXT_MIN_INTERVAL),
             Some("later".into())
         );
         assert_eq!(throttle.flush(), None, "what was sent is not pending");
+    }
+
+    #[test]
+    fn the_first_update_of_a_session_is_sent_at_once() {
+        let mut throttle = LiveTextThrottle::new();
+        throttle.stage(preview("", "hello"));
+        assert_eq!(throttle.commit(Instant::now()), Some(preview("", "hello")));
+    }
+
+    #[test]
+    fn five_provisional_words_within_50_ms_send_once() {
+        let mut throttle = LiveTextThrottle::new();
+        let t0 = Instant::now();
+        let sent = (0..5u32)
+            .filter(|i| {
+                throttle.stage(preview("so far", "word"));
+                throttle
+                    .commit(t0 + Duration::from_millis(10) * *i)
+                    .is_some()
+            })
+            .count();
+        assert_eq!(sent, 1);
+    }
+
+    #[test]
+    fn provisional_and_confirmed_updates_share_one_interval() {
+        // SOU-084: 2 s of engine steps every 20 ms, alternating a word that
+        // closes and a word that opens.
+        let mut throttle = LiveTextThrottle::new();
+        let t0 = Instant::now();
+        let sent: Vec<Duration> = (0..100u32)
+            .map(|i| (i, Duration::from_millis(20) * i))
+            .filter(|(i, offset)| {
+                throttle.stage(if i % 2 == 0 {
+                    preview("so far", "word")
+                } else {
+                    confirmed("so far word")
+                });
+                throttle.commit(t0 + *offset).is_some()
+            })
+            .map(|(_, offset)| offset)
+            .collect();
+        assert_eq!(sent.first(), Some(&Duration::ZERO));
+        assert!(
+            sent.windows(2)
+                .all(|pair| pair[1] - pair[0] >= LIVE_TEXT_MIN_INTERVAL),
+            "{sent:?}"
+        );
+        assert_eq!(sent.len(), 17, "one update per 120 ms");
+    }
+
+    #[test]
+    fn a_step_sends_only_its_last_update() {
+        // The engine closes a word and opens the next one in the same step:
+        // the preview holds both, and the pair uses the interval once.
+        let mut throttle = LiveTextThrottle::new();
+        let t0 = Instant::now();
+        throttle.stage(confirmed("hello"));
+        throttle.stage(preview("hello", "world"));
+        assert_eq!(throttle.commit(t0), Some(preview("hello", "world")));
+        assert_eq!(throttle.commit(t0), None, "a step is sent once");
+
+        throttle.stage(confirmed("hello world"));
+        throttle.stage(preview("hello world", "again"));
+        assert_eq!(
+            throttle.commit(t0 + LIVE_TEXT_MIN_INTERVAL),
+            Some(preview("hello world", "again"))
+        );
+    }
+
+    #[test]
+    fn a_step_with_nothing_to_show_does_not_use_the_interval() {
+        let mut throttle = LiveTextThrottle::new();
+        let t0 = Instant::now();
+        assert_eq!(throttle.commit(t0), None);
+        throttle.stage(preview("", "hello"));
+        assert!(throttle.commit(t0 + Duration::from_millis(10)).is_some());
+    }
+
+    #[test]
+    fn the_flush_falls_back_to_the_confirmed_words() {
+        let mut throttle = LiveTextThrottle::new();
+        let t0 = Instant::now();
+        throttle.stage(preview("one", "two"));
+        assert!(throttle.commit(t0).is_some());
+        assert_eq!(
+            throttle.flush(),
+            Some("one".into()),
+            "a word shown as provisional and never confirmed does not stay"
+        );
+
+        throttle.stage(confirmed("one two"));
+        throttle.stage(preview("one two", "three"));
+        assert_eq!(throttle.commit(t0 + Duration::from_millis(10)), None);
+        assert_eq!(
+            throttle.flush(),
+            Some("one two".into()),
+            "a step that was not sent still leaves its confirmed words"
+        );
+
+        throttle.stage(confirmed("one two three"));
+        assert_eq!(
+            throttle.flush(),
+            Some("one two three".into()),
+            "a step whose end never came is not lost"
+        );
+        assert_eq!(throttle.flush(), None);
     }
 
     #[test]

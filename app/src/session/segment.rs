@@ -7,6 +7,7 @@ use tracing::warn;
 
 use crate::db::Database;
 use crate::engine::TranscriptionSegment;
+use crate::pill::LiveTextUpdate;
 use crate::pipeline::SegmentCallback;
 use crate::progress::ProgressChannel;
 use crate::state::MeetingAccumulator;
@@ -119,6 +120,38 @@ struct DictationLiveTextState {
     accumulated: String,
 }
 
+impl DictationLiveTextState {
+    /// Take a segment in and tell what the pill should show after it. A final
+    /// is accumulated here whether or not the pill ends up showing it.
+    fn absorb(&mut self, text: &str, is_final: bool, echo: bool) -> LiveTextUpdate {
+        if !is_final {
+            let preview = dictation_live_preview(&self.accumulated, text);
+            return LiveTextUpdate {
+                text: crate::pill::hud_live_text(&preview, echo),
+                provisional: if echo {
+                    text.to_string()
+                } else {
+                    String::new()
+                },
+                confirmed: crate::pill::hud_live_text(&self.accumulated, echo),
+            };
+        }
+        if !self.accumulated.is_empty()
+            && !self.accumulated.ends_with(' ')
+            && !text.starts_with(' ')
+        {
+            self.accumulated.push(' ');
+        }
+        self.accumulated.push_str(text);
+        let confirmed = crate::pill::hud_live_text(&self.accumulated, echo);
+        LiveTextUpdate {
+            text: confirmed.clone(),
+            provisional: String::new(),
+            confirmed,
+        }
+    }
+}
+
 /// Confirmed text plus the current pending word, for the pill preview only.
 /// Does not mutate `accumulated`, so paste still uses confirmed finals.
 fn dictation_live_preview(accumulated: &str, tentative: &str) -> String {
@@ -134,10 +167,11 @@ fn dictation_live_preview(accumulated: &str, tentative: &str) -> String {
 }
 
 /// The per-segment callback for dictation: forward every segment to the main
-/// window's channel as before, and additionally accumulate final segments'
-/// text to emit a throttled `DictationLiveText` sample (LiveSessionCard) and
-/// push the same tail to the native HUD. Meetings do not go through this
-/// path: their own `build_meeting_on_segment` never touches live text.
+/// window's channel as it arrives, accumulate the finals, and stage what the
+/// native HUD should show. The HUD is only updated at the end of the engine
+/// step, by `pill::commit_live_text`, with the last staged update. Meetings
+/// do not go through this path: their own `build_meeting_on_segment` never
+/// touches live text.
 pub(crate) fn build_dictation_on_segment(
     channel: ProgressChannel<TranscriptionSegment>,
 ) -> SegmentCallback {
@@ -150,38 +184,21 @@ pub(crate) fn build_dictation_on_segment(
         let Ok(mut state) = live_text.lock() else {
             return;
         };
-        if !is_final {
-            let preview = dictation_live_preview(&state.accumulated, &text);
-            drop(state);
-            if crate::pill::live_echo() {
-                let tail = crate::pill::live_text_tail(&preview, crate::pill::LIVE_TEXT_MAX_CHARS);
-                crate::pill::push_live_text_with_provisional(&tail, &text);
-            } else {
-                crate::pill::push_live_text(&crate::pill::hud_live_text(&preview));
-            }
-            return;
-        }
-        if !state.accumulated.is_empty()
-            && !state.accumulated.ends_with(' ')
-            && !text.starts_with(' ')
-        {
-            state.accumulated.push(' ');
-        }
-        state.accumulated.push_str(&text);
-        let shown = crate::pill::hud_live_text(&state.accumulated);
+        let update = state.absorb(&text, is_final, crate::pill::live_echo());
         drop(state);
-        crate::pill::offer_live_text(shown);
+        crate::pill::stage_live_text(update);
     })
 }
 
 #[cfg(test)]
 mod tests {
     use super::{
-        MEETING_FLUSH_THRESHOLD, build_dictation_on_segment, build_meeting_on_segment,
-        dictation_live_preview, persist_unflushed_segments,
+        DictationLiveTextState, MEETING_FLUSH_THRESHOLD, build_dictation_on_segment,
+        build_meeting_on_segment, dictation_live_preview, persist_unflushed_segments,
     };
     use crate::db::Database;
     use crate::engine::{TranscriptionSegment, default_transcription_profile};
+    use crate::pill::{LiveTextThrottle, LiveTextUpdate};
     use crate::pipeline::SegmentCallback;
     use crate::progress::ProgressChannel;
     use crate::session::start::meeting_header;
@@ -189,6 +206,7 @@ mod tests {
     use crate::test_helpers::fixtures::test_db;
     use chrono::Utc;
     use std::sync::{Arc, Mutex};
+    use std::time::{Duration, Instant};
 
     fn test_segment(text: &str, is_final: bool) -> TranscriptionSegment {
         TranscriptionSegment {
@@ -610,5 +628,82 @@ mod tests {
                 ("world", true)
             ]
         );
+    }
+
+    /// The dictation's segments, as (text, is_final, engine step).
+    const DICTATED: [(&str, bool, u32); 7] = [
+        ("hello", false, 0),
+        ("hello", true, 1),
+        ("world", false, 1),
+        ("world", true, 2),
+        ("again", false, 2),
+        ("again", true, 3),
+        ("", false, 3),
+    ];
+
+    /// Run [`DICTATED`] with `step` between two engine steps. Returns the
+    /// accumulated text and what the pill was sent.
+    fn dictate(step: Duration) -> (String, Vec<LiveTextUpdate>) {
+        let mut state = DictationLiveTextState::default();
+        let mut throttle = LiveTextThrottle::new();
+        let t0 = Instant::now();
+        let mut sent = Vec::new();
+        for index in 0..=3u32 {
+            for (text, is_final, _) in DICTATED.iter().filter(|(_, _, at)| *at == index) {
+                throttle.stage(state.absorb(text, *is_final, true));
+            }
+            sent.extend(throttle.commit(t0 + step * index));
+        }
+        (state.accumulated, sent)
+    }
+
+    #[test]
+    fn a_final_skipped_by_the_throttle_is_still_accumulated() {
+        // SOU-084: what is not shown is never dropped from the text.
+        let (spaced, shown_spaced) = dictate(Duration::from_millis(200));
+        let (rushed, shown_rushed) = dictate(Duration::from_millis(10));
+        assert_eq!(shown_spaced.len(), 4, "every step is shown when spaced");
+        assert_eq!(shown_rushed.len(), 1, "only the first step is shown");
+        assert_eq!(rushed, "hello world again");
+        assert_eq!(rushed, spaced);
+    }
+
+    #[test]
+    fn a_word_closing_and_the_next_opening_show_as_one_preview() {
+        // The engine emits the final of the previous word and the preview of
+        // the new one back to back (`KyutaiEngine::open_word`).
+        let mut state = DictationLiveTextState::default();
+        let mut throttle = LiveTextThrottle::new();
+        let t0 = Instant::now();
+        throttle.stage(state.absorb("hello", false, true));
+        let first = throttle.commit(t0).expect("the first word shows at once");
+        assert_eq!(
+            (first.text.as_str(), first.provisional.as_str()),
+            ("hello", "hello")
+        );
+
+        throttle.stage(state.absorb("hello", true, true));
+        throttle.stage(state.absorb("world", false, true));
+        let shown = throttle
+            .commit(t0 + Duration::from_millis(200))
+            .expect("the step is due");
+        assert_eq!(shown.text, "hello world");
+        assert_eq!(shown.provisional, "world");
+        assert_eq!(state.accumulated, "hello");
+    }
+
+    #[test]
+    fn with_the_echo_off_only_the_word_count_is_staged() {
+        let mut state = DictationLiveTextState::default();
+        state.absorb("hello", true, false);
+        let update = state.absorb("world", false, false);
+        assert_eq!(
+            update.text,
+            crate::pill::hud_live_text("hello world", false)
+        );
+        assert_eq!(update.confirmed, crate::pill::hud_live_text("hello", false));
+        assert!(update.provisional.is_empty());
+        assert!(!update.text.contains("hello"));
+        assert_eq!(state.accumulated, "hello");
     }
 }

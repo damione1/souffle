@@ -32,12 +32,12 @@ use crate::filter::{
 use crate::platform::with_autorelease_pool;
 use crate::state::AppState;
 
-use super::SegmentCallback;
 use super::health::{SessionHealth, StallAction, StallRecovery};
 use super::idle::{
     MeetingIdleConfig, MeetingIdleMonitor, clear_live_meeting_idle, publish_live_meeting_idle,
     publish_meeting_speech,
 };
+use super::{SegmentCallback, StepEndCallback};
 
 /// Creates engines ON the actor thread. Production uses `crate::engine::create_engine`;
 /// tests inject factories that produce mock engines.
@@ -80,6 +80,9 @@ pub struct SessionConfig {
     /// Meeting-only auto-stop detection (silence + max duration). `None` for
     /// dictation sessions, where "meeting is over" doesn't apply.
     pub idle_config: Option<MeetingIdleConfig>,
+    /// Called after the segments of one engine step have all reached the
+    /// segment callback, so a consumer can treat them as one batch.
+    pub on_step_end: Option<StepEndCallback>,
 }
 
 pub enum EngineCommand {
@@ -893,6 +896,7 @@ impl EngineActor {
 
         engine.set_diarization(diarize);
         engine.set_dictation_decoding(config.dictation);
+        let on_step_end = config.on_step_end;
 
         // The idle pre-warm (see `prewarm_single_stream`) keeps the engine
         // state reset for dictation between sessions; skip the reset here
@@ -1046,6 +1050,7 @@ impl EngineActor {
             &mut audio,
             engine.as_mut(),
             &on_segment,
+            on_step_end.as_ref(),
             session_id,
             &text_filters,
             &filter_state,
@@ -1759,6 +1764,7 @@ fn run_session_loop(
     audio: &mut SessionAudio<'_>,
     engine: &mut dyn TranscriptionEngine,
     on_segment: &SegmentCallback,
+    on_step_end: Option<&StepEndCallback>,
     session_id: u64,
     text_filters: &Rc<RefCell<TextFilterChain>>,
     filter_state: &Rc<RefCell<LiveFilterState>>,
@@ -1855,6 +1861,7 @@ fn run_session_loop(
                         audio,
                         engine,
                         on_segment,
+                        on_step_end,
                         session_id,
                         text_filters,
                         mode,
@@ -1911,6 +1918,7 @@ fn run_session_loop(
                 audio,
                 engine,
                 on_segment,
+                on_step_end,
                 session_id,
                 text_filters,
                 mode,
@@ -1936,6 +1944,7 @@ fn run_session_loop(
                     audio,
                     engine,
                     on_segment,
+                    on_step_end,
                     session_id,
                     text_filters,
                     mode,
@@ -1962,6 +1971,7 @@ fn run_session_loop(
                         audio,
                         engine,
                         on_segment,
+                        on_step_end,
                         session_id,
                         text_filters,
                         mode,
@@ -2050,6 +2060,7 @@ fn run_session_loop(
                                     publish_meeting_speech();
                                 }
                             }
+                            step_ended(on_step_end);
                         }
                         Err(e) => {
                             // A lone failure is skipped (and surfaced); a streak
@@ -2101,10 +2112,12 @@ fn run_session_loop(
 /// Drain remaining audio, run every buffered frame through the engine (no VAD
 /// gating: everything already captured must reach the engine), feed the
 /// tail(s), and flush. Every stage's segments go through `emit_filtered`.
+#[allow(clippy::too_many_arguments)]
 fn finish_session(
     audio: &mut SessionAudio<'_>,
     engine: &mut dyn TranscriptionEngine,
     on_segment: &SegmentCallback,
+    on_step_end: Option<&StepEndCallback>,
     session_id: u64,
     text_filters: &Rc<RefCell<TextFilterChain>>,
     mode: &mut dyn SessionMode,
@@ -2148,9 +2161,7 @@ fn finish_session(
     // withheld audio doesn't land behind newer audio in the engine's stream.
     match mode.drain_withheld(engine) {
         Ok(segments) => {
-            for seg in segments {
-                emit_filtered(engine, text_filters, seg, on_segment);
-            }
+            emit_step(engine, text_filters, segments, on_segment, on_step_end);
         }
         Err(e) => error!("Transcribe error draining withheld audio: {e}"),
     }
@@ -2165,6 +2176,7 @@ fn finish_session(
                     }
                     emit_filtered(engine, text_filters, seg, on_segment);
                 }
+                step_ended(on_step_end);
             }
             Err(e) => {
                 error!("Transcribe error during drain: {e}");
@@ -2176,9 +2188,7 @@ fn finish_session(
     // Process any remaining partial tail(s).
     match mode.finish_tail(engine) {
         Ok(segments) => {
-            for seg in segments {
-                emit_filtered(engine, text_filters, seg, on_segment);
-            }
+            emit_step(engine, text_filters, segments, on_segment, on_step_end);
         }
         Err(e) => error!("Transcribe error on partial frame: {e}"),
     }
@@ -2189,9 +2199,7 @@ fn finish_session(
             if crate::debug::transcription_debug_enabled() {
                 debug!("Flush: {} segments", segments.len());
             }
-            for seg in segments {
-                emit_filtered(engine, text_filters, seg, on_segment);
-            }
+            emit_step(engine, text_filters, segments, on_segment, on_step_end);
             match capture_failure {
                 Some(reason) => Err((crate::state_machine::FailureSource::AudioCapture, reason)),
                 None => Ok(()),
@@ -2205,9 +2213,7 @@ fn finish_session(
                 Ok::<_, crate::engine::EngineError>(engine.salvage_pending_after_flush_error())
             }) {
                 Ok(segments) => {
-                    for seg in segments {
-                        emit_filtered(engine, text_filters, seg, on_segment);
-                    }
+                    emit_step(engine, text_filters, segments, on_segment, on_step_end);
                 }
                 Err(salvage_error) => {
                     error!("Pending-word salvage error after flush failed: {salvage_error}")
@@ -2253,6 +2259,26 @@ fn catch_engine<T, E: std::string::ToString>(
         Ok(inner) => inner.map_err(|e| e.to_string()),
         Err(_) => Err("engine panicked".to_string()),
     }
+}
+
+fn step_ended(on_step_end: Option<&StepEndCallback>) {
+    if let Some(on_step_end) = on_step_end {
+        on_step_end();
+    }
+}
+
+/// Emit the segments of one engine step, then mark the end of the step.
+fn emit_step(
+    engine: &dyn TranscriptionEngine,
+    text_filters: &Rc<RefCell<TextFilterChain>>,
+    segments: Vec<TranscriptionSegment>,
+    on_segment: &SegmentCallback,
+    on_step_end: Option<&StepEndCallback>,
+) {
+    for seg in segments {
+        emit_filtered(engine, text_filters, seg, on_segment);
+    }
+    step_ended(on_step_end);
 }
 
 /// Normalize engine-specific tokens, then apply text filter chain before
@@ -2362,6 +2388,7 @@ mod tests {
             diarize: false,
             dictation: false,
             idle_config: None,
+            on_step_end: None,
         }
     }
 
@@ -2447,6 +2474,7 @@ mod tests {
                         &mut audio,
                         &mut engine,
                         &callback,
+                        None,
                         1,
                         &filters,
                         &mut mode,
@@ -2464,6 +2492,7 @@ mod tests {
                     &mut audio,
                     &mut engine,
                     &callback,
+                    None,
                     1,
                     &filters,
                     &state,
@@ -2535,6 +2564,7 @@ mod tests {
             &mut audio,
             &mut engine,
             &callback,
+            None,
             1,
             &filters,
             &state,
@@ -2592,6 +2622,7 @@ mod tests {
             &mut audio,
             &mut engine,
             &callback,
+            None,
             2,
             &filters,
             &state,
@@ -2632,6 +2663,7 @@ mod tests {
                 &mut audio,
                 &mut engine,
                 &callback,
+                None,
                 2,
                 &filters,
                 &mut DiarizedMode::new(),
@@ -3344,6 +3376,7 @@ mod tests {
             diarize: true,
             dictation: false,
             idle_config: None,
+            on_step_end: None,
         };
         actor.start_session(1, cfg, cb).expect("start diarized");
 
@@ -3472,6 +3505,7 @@ mod tests {
             diarize: true,
             dictation: false,
             idle_config: None,
+            on_step_end: None,
         };
         actor.start_session(1, cfg, cb).expect("start diarized");
 
@@ -3653,6 +3687,7 @@ mod tests {
                     &mut audio,
                     &mut engine,
                     &cb,
+                    None,
                     1,
                     &filters,
                     &mut mode,
@@ -3693,6 +3728,57 @@ mod tests {
             ["salvaged"]
         );
         actor.shutdown().unwrap();
+    }
+
+    #[test]
+    fn the_step_end_follows_the_segments_of_each_engine_step() {
+        // SOU-084: a consumer that batches by engine step must get the end of
+        // every step, including those of the final pass.
+        let mut closed = seg("closed");
+        closed.is_final = true;
+        let mock = MockEngine::new()
+            .with_transcribe_response(Ok(vec![closed, seg("opened")]), 3)
+            .with_flush_response(Ok(vec![seg("flushed")]));
+        let (actor, audio_tx) = spawn_with_mock(mock);
+
+        let events: Arc<Mutex<Vec<String>>> = Arc::new(Mutex::new(Vec::new()));
+        let segment_events = Arc::clone(&events);
+        let step_events = Arc::clone(&events);
+        let cfg = SessionConfig {
+            on_step_end: Some(Box::new(move || {
+                step_events.lock().unwrap().push("END".into());
+            })),
+            ..session_config()
+        };
+        actor
+            .start_session(
+                1,
+                cfg,
+                Box::new(move |s| segment_events.lock().unwrap().push(s.text)),
+            )
+            .expect("start");
+        for _ in 0..3 {
+            audio_tx.send(audio_chunk(1)).unwrap();
+        }
+        audio_tx.send(end_of_stream(1)).unwrap();
+        actor.stop_session(Duration::from_secs(2)).expect("stop");
+
+        let events = events.lock().unwrap();
+        let steps: Vec<&[String]> = events
+            .split(|event| event == "END")
+            .filter(|step| !step.is_empty())
+            .collect();
+        assert_eq!(
+            steps,
+            [
+                &["closed".to_string(), "opened".to_string()][..],
+                &["closed".to_string(), "opened".to_string()][..],
+                &["closed".to_string(), "opened".to_string()][..],
+                &["flushed".to_string()][..],
+            ],
+            "{events:?}"
+        );
+        assert_eq!(events.last().map(String::as_str), Some("END"));
     }
 
     #[test]
@@ -4708,6 +4794,7 @@ mod tests {
             &mut audio,
             &mut engine,
             &cb,
+            None,
             1,
             &text_filters,
             &mut mode,

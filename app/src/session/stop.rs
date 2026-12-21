@@ -93,6 +93,7 @@ mod tests {
             diarize: false,
             dictation: true,
             idle_config: None,
+            on_step_end: None,
         };
         actor
             .begin_session(SESSION, config, Box::new(|_| {}))
