@@ -43,6 +43,8 @@ export struct MeetingParticipantChip {
 export global MeetingExportMenu {
     in property <[MeetingExportFormat]> formats;
     pure callback rows(bool, string) -> [OptionRow];
+    // The text formats, then the audio row disabled with the given label.
+    pure callback live-rows(string) -> [OptionRow];
     public pure function label(value: MeetingExportFormat) -> string {
         if value == MeetingExportFormat.markdown { return @tr("MeetingDetail" => "Markdown (.md)"); }
         if value == MeetingExportFormat.json { return @tr("MeetingDetail" => "JSON (.json)"); }

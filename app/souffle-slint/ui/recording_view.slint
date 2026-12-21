@@ -1,8 +1,10 @@
 import { AppText, AppNumericText, Typography } from "@typography";
-import { AlertActions, AlertSeverity, ButtonIntent, IconGlyph, KitBadge, KitButton, KitCard, KitDivider, KitIcon, KitInline, KitScrollArea, KitSurface, KitTextArea, KitThemeContext, SurfaceLevel, Tone, KitLevelWaveform } from "@kit";
+import { AlertActions, AlertSeverity, ButtonIntent, ControlSize, IconGlyph, KitBadge, KitButton, KitCard, KitDivider, KitDropdownMenu, KitIcon, KitInline, KitScrollArea, KitSurface, KitTextArea, KitThemeContext, SurfaceLevel, Tone, KitLevelWaveform } from "@kit";
+import { LucideArrows } from "@kit-icons/arrows.slint";
 import { LucideDesign } from "@kit-icons/design.slint";
 import { LucideText } from "@kit-icons/text.slint";
-import { RecordingMode, SpeakerRole, LiveSystemAudio, MicStall, MeetingIdleBanner, WakeResumeNotice } from "types.slint";
+import { RecordingMode, SpeakerRole, LiveSystemAudio, MicStall, MeetingIdleBanner, WakeResumeNotice, MeetingExportFormat } from "types.slint";
+import { MeetingExportMenu } from "meeting_detail.slint";
 import { Theme } from "theme.slint";
 import { MicStallBanner } from "components/mic_stall_banner.slint";
 import { StatusBanner } from "components/status_banner.slint";
@@ -89,7 +91,12 @@ export component RecordingView inherits Rectangle {
     // SOU-295: only `resumed` is shown here (the detail shows the other).
     in property <WakeResumeNotice> wake-resume-notice: WakeResumeNotice.hidden;
 
+    // Why the last export of the meeting so far failed; empty otherwise.
+    in property <string> export-error;
+
     callback stop-requested();
+    // Text formats only: the audio stays refused until the recording stops.
+    callback export-requested(MeetingExportFormat);
     callback wake-resume-notice-dismissed();
     callback notes-changed(string);
     callback mic-stall-restart-requested();
@@ -255,6 +262,23 @@ export component RecordingView inherits Rectangle {
                     vertical-alignment: center;
                 }
 
+                if root.mode == RecordingMode.meeting: CenterY {
+                    KitDropdownMenu {
+                        control-size: ControlSize.compact;
+                        text: @tr("Exporter l'état actuel");
+                        accessible-name: @tr("Exporter l'état actuel de la réunion");
+                        leading-icon: LucideArrows.download();
+                        trailing-icon: { stroke: "", fill: "", viewbox: 24 };
+                        options: MeetingExportMenu.live-rows(@tr("Audio : disponible après l'arrêt"));
+                        disabled: root.starting || root.stop-pending;
+                        chosen(row) => {
+                            if row.token >= 0 && row.token < MeetingExportMenu.formats.length {
+                                root.export-requested(MeetingExportMenu.formats[row.token]);
+                            }
+                        }
+                    }
+                }
+
                 CenterY {
                     stop-control := KitButton {
                         accessible-name: @tr("Arrêter l'enregistrement");
@@ -296,6 +320,11 @@ export component RecordingView inherits Rectangle {
                         message: @tr("Enregistrement repris après la mise en veille.");
                         actions-placement: AlertActions.trailing;
                         dismissed => { root.wake-resume-notice-dismissed(); }
+                    }
+
+                    if root.mode == RecordingMode.meeting && root.export-error != "": BannerAlert {
+                        severity: AlertSeverity.error;
+                        message: root.export-error;
                     }
 
                     if root.mode == RecordingMode.meeting && root.system-audio == LiveSystemAudio.unavailable: BannerAlert {

@@ -81,6 +81,52 @@ pub fn ensure_meeting_released(
     }
 }
 
+/// A text export only reads, so a recording meeting can export its current
+/// state. Starting and finalizing still refuse: the stored meeting is then
+/// mid-rewrite.
+fn ensure_meeting_text_exportable(
+    state: &AppState,
+    id: &str,
+) -> Result<(), crate::meeting_access::MeetingDeleteError> {
+    use crate::meeting_access::{MeetingDeleteBlockReason, MeetingDeleteError};
+    match get_meeting_delete_block(state, id)? {
+        Some(
+            reason @ (MeetingDeleteBlockReason::Starting | MeetingDeleteBlockReason::Finalizing),
+        ) => Err(MeetingDeleteError::Blocked(reason)),
+        Some(MeetingDeleteBlockReason::Recording) | None => Ok(()),
+    }
+}
+
+/// The stored meeting, or for the meeting being recorded its state so far:
+/// every final segment flushed first, and the running session counted in the
+/// duration the header still holds at zero.
+fn load_meeting_for_export(
+    state: &AppState,
+    id: &str,
+) -> Result<crate::transcript::MeetingTranscript, String> {
+    use crate::lock_ext::MutexExt;
+    let live_session_start = state
+        .meeting_accumulator
+        .acquire()?
+        .as_ref()
+        .filter(|meeting| meeting.id == id)
+        .map(|meeting| meeting.session_started_at);
+    if live_session_start.is_some() {
+        crate::commands::flush_live_meeting_segments(state);
+    }
+    let mut meeting = state.db.load_meeting(id)?;
+    if let Some(started_at) = live_session_start {
+        let running = (chrono::Utc::now() - started_at).num_milliseconds().max(0) as f64 / 1000.0;
+        meeting.duration_seconds = meeting
+            .recording_sessions
+            .iter()
+            .map(|session| session.duration_seconds)
+            .sum::<f64>()
+            + running;
+    }
+    Ok(meeting)
+}
+
 #[cfg(test)]
 mod delete_guard {
     use super::*;
@@ -396,6 +442,68 @@ mod delete_guard {
     }
 
     #[test]
+    fn live_text_export_holds_the_meeting_so_far_without_duplicates() {
+        let (state, dir) = fixture();
+        *state.machine.lock().unwrap() = AppStateMachine::RecordingMeeting {
+            profile: default_transcription_profile(),
+            session_id: 1,
+            meeting_id: "active".into(),
+        };
+        let stored = state.db.load_meeting("active").unwrap();
+        *state.meeting_accumulator.lock().unwrap() = Some(crate::state::MeetingAccumulator {
+            write_lease: None,
+            id: stored.id.clone(),
+            title: stored.title.clone(),
+            existing_segments: stored.segments.clone(),
+            new_segments: vec![TranscriptionSegment {
+                text: "still speaking".into(),
+                start_time: 3.0,
+                end_time: 4.0,
+                is_final: true,
+                language: None,
+                confidence: None,
+                speaker: None,
+            }],
+            recording_sessions: stored.recording_sessions.clone(),
+            session_started_at: chrono::Utc::now() - chrono::Duration::seconds(30),
+            transcription_profile: stored.transcription_profile.clone(),
+            summary: None,
+            summary_is_stale: false,
+            summary_model: None,
+            summary_generated_at: None,
+            structured_summary: None,
+            notes: None,
+            calendar_event_id: None,
+            participants: Vec::new(),
+            persisted_new_count: 0,
+        });
+
+        for attempt in ["first.md", "second.md"] {
+            let export = dir.path().join(attempt);
+            export_meeting_to_file(
+                state.clone(),
+                "active".into(),
+                ExportFormat::Markdown,
+                export.to_string_lossy().into_owned(),
+            )
+            .unwrap();
+            let rendered = std::fs::read_to_string(&export).unwrap();
+            assert_eq!(rendered.matches("Hello world").count(), 1);
+            assert_eq!(rendered.matches("still speaking").count(), 1);
+            assert!(rendered.contains("- **Duration:** 1m 3"), "{rendered}");
+        }
+
+        let audio = dir.path().join("active.ogg");
+        let refused = export_meeting_audio_to_file(
+            state.clone(),
+            "active".into(),
+            audio.to_string_lossy().into_owned(),
+        );
+        assert_eq!(refused, Err("This meeting is recording".to_string()));
+        assert!(!audio.exists());
+    }
+
+    #[test]
     fn snapshot_commands_refuse_the_owned_meeting_and_serve_other_meetings() {
         let owned = [
             AppStateMachine::RecordingMeeting {
@@ -412,6 +520,7 @@ mod delete_guard {
         ];
         for machine in owned.into_iter().map(Some).chain([None]) {
             let (state, dir) = fixture();
+            let recording = matches!(machine, Some(AppStateMachine::RecordingMeeting { .. }));
             let lease = match machine {
                 Some(machine) => {
                     *state.machine.lock().unwrap() = machine;
@@ -427,14 +536,15 @@ mod delete_guard {
                 save_edited_transcript(state.clone(), "active".into(), Some("edited".into()))
                     .is_err()
             );
-            assert!(
+            assert_eq!(
                 export_meeting_to_file(
                     state.clone(),
                     "active".into(),
                     ExportFormat::Markdown,
                     export.to_string_lossy().into_owned(),
                 )
-                .is_err()
+                .is_ok(),
+                recording
             );
             assert!(
                 export_meeting_audio_to_file(
@@ -460,7 +570,7 @@ mod delete_guard {
                         | MeetingDeleteBlockReason::Finalizing
                 })
             ));
-            assert!(!export.exists());
+            assert_eq!(export.exists(), recording);
             assert!(!audio.exists());
             assert_eq!(
                 serde_json::to_value(state.db.load_meeting("active").unwrap()).unwrap(),
@@ -851,8 +961,8 @@ pub fn export_meeting_to_file(
     format: ExportFormat,
     path: String,
 ) -> Result<(), String> {
-    ensure_meeting_released(&state, &id).map_err(|e| e.to_string())?;
-    let meeting = state.db.load_meeting(&id)?;
+    ensure_meeting_text_exportable(&state, &id).map_err(|e| e.to_string())?;
+    let meeting = load_meeting_for_export(&state, &id)?;
     let rendered = export::render_meeting(&meeting, format)?;
     std::fs::write(&path, rendered).map_err(|e| format!("Write export file: {e}"))
 }
@@ -866,8 +976,8 @@ pub async fn save_meeting_export(
     id: String,
     format: ExportFormat,
 ) -> Result<(), String> {
-    ensure_meeting_released(&state, &id).map_err(|e| e.to_string())?;
-    let meeting = state.db.load_meeting(&id)?;
+    ensure_meeting_text_exportable(&state, &id).map_err(|e| e.to_string())?;
+    let meeting = load_meeting_for_export(&state, &id)?;
     let filename = export::export_default_filename(&meeting, format);
     let extension = export::export_extension(format).to_string();
     let rendered = export::render_meeting(&meeting, format)?;
