@@ -799,6 +799,10 @@
                 "Hide the floating HUD while dictating or in a meeting. Drag it when visible to move it; the position is remembered. It never appears in screen captures."
               ],
               [
+                "Show dictated text in the overlay<br><span class=\"docs-tab\">Interface</span>",
+                "On by default. Turn it off for passwords and sensitive notes: the overlay then shows only the word count, never the words."
+              ],
+              [
                 "Dictation polish<br><span class=\"docs-tab\">AI</span>",
                 "The local LLM pass and its prompt templates, which you can edit. On by default when Apple Intelligence or Ollama is available."
               ],
