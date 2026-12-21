@@ -13,7 +13,7 @@ use crate::audio::start_gate::CaptureStartGate;
 use crate::db::Database;
 use crate::engine::TranscriptionSegment;
 use crate::lock_ext::MutexExt;
-use crate::pipeline::{EngineActorHandle, SegmentCallback, SessionConfig};
+use crate::pipeline::{EngineActorHandle, SegmentCallback, SessionConfig, StepEndCallback};
 use crate::progress::ProgressChannel;
 use crate::state::{AppState, AudioCommand, MeetingAccumulator};
 use crate::transcript::MeetingTranscript;
@@ -355,6 +355,7 @@ pub(crate) fn start_pipeline_blocking(
         diarize,
         dictation: mode == PipelineMode::Dictation,
         idle_config,
+        on_step_end: (mode == PipelineMode::Dictation).then(dictation_step_end),
     };
 
     // SOU-260: capture starts now, not once the engine is ready, so the
@@ -459,6 +460,12 @@ fn start_session_capture(
     )
 }
 
+/// A dictation's segments are staged for the pill one by one and shown once
+/// per engine step (see `build_dictation_on_segment`).
+fn dictation_step_end() -> StepEndCallback {
+    Box::new(crate::pill::commit_live_text)
+}
+
 /// Blocking core of starting a dictation whose model was unloaded (SOU-326).
 ///
 /// The same buffering as a start on a loaded engine (SOU-260), begun
@@ -497,6 +504,7 @@ pub(crate) fn start_dictation_loading_blocking(
             diarize: false,
             dictation: true,
             idle_config: None,
+            on_step_end: Some(dictation_step_end()),
         };
         let pending = engine_actor.begin_session(session_id, config, on_segment)?;
         engine_actor_ready(pending, expected)
