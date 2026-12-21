@@ -60,10 +60,14 @@ export component ParticipantsEditor inherits KitStack {
         gap: compact;
         alignment: stretch;
 
-        KitIcon {
-            glyph: LucideAccount.users();
-            ink: Theme.text-muted;
-            vertical-stretch: 0;
+        VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 0;
+
+            KitIcon {
+                glyph: LucideAccount.users();
+                ink: Theme.text-muted;
+            }
         }
 
         if !root.editing: KitWrap {
