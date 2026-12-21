@@ -39,3 +39,32 @@ pub fn system_audio_capture_supported() -> bool {
 pub fn system_audio_capture_supported() -> bool {
     false
 }
+
+#[cfg(test)]
+mod tests {
+    use super::with_autorelease_pool;
+
+    #[test]
+    fn autorelease_pool_passes_the_closure_result_through() {
+        let ok: Result<u32, String> = with_autorelease_pool(|| Ok(7));
+        assert_eq!(ok, Ok(7));
+        let err: Result<(), String> = with_autorelease_pool(|| Err("reset failed".to_string()));
+        assert_eq!(err, Err("reset failed".to_string()));
+    }
+
+    #[test]
+    fn nested_autorelease_pools_keep_the_inner_error_and_mutations() {
+        let mut steps = Vec::new();
+        let result: Result<(), String> = with_autorelease_pool(|| {
+            steps.push("outer");
+            with_autorelease_pool(|| {
+                steps.push("inner");
+                Err("inner".to_string())
+            })?;
+            steps.push("unreachable");
+            Ok(())
+        });
+        assert_eq!(result, Err("inner".to_string()));
+        assert_eq!(steps, ["outer", "inner"]);
+    }
+}
