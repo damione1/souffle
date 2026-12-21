@@ -327,8 +327,8 @@ pub enum Theme {
     System,
 }
 
-/// How long recorded meeting audio is kept on disk before the startup sweep
-/// deletes it. Opt-in: recording itself only happens when this is not `Off`.
+/// How long recorded meeting audio is kept on disk before the retention
+/// sweep deletes it. Opt-in: recording itself only happens when this is not `Off`.
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Default)]
 #[serde(rename_all = "snake_case")]
 pub enum MeetingAudioRetention {

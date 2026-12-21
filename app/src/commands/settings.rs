@@ -239,6 +239,8 @@ fn apply_settings_effects(
     // Toggling the calendar integration (or its lead time, or the selected
     // calendars) takes effect now: the scheduler parks between passes.
     crate::calendar::scheduler::wake();
+    // A changed retention policy is swept with at once.
+    crate::audio::retention::scheduler::wake();
     // A locale change must relabel the tray menu immediately. Hide/show of
     // the recording overlay is applied on the same pass.
     crate::settings::remember_ui_locale(&settings.locale);

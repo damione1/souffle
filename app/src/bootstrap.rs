@@ -156,15 +156,6 @@ pub fn bootstrap() -> Arc<AppState> {
             let _ = state.audio_cmd_sender.send(AudioCommand::SetInputPolicy {
                 priority: app_settings.input_priority,
             });
-            // Directory walk over recordings/ can take a moment with a large
-            // history; never block startup on it.
-            let retention = app_settings.meeting_audio_retention;
-            std::thread::spawn(move || {
-                crate::audio::retention::sweep_expired_recordings(
-                    retention,
-                    std::time::SystemTime::now(),
-                );
-            });
         }
         Err(e) => warn!("Failed to load settings on startup: {e}"),
     }
@@ -177,8 +168,10 @@ pub fn bootstrap() -> Arc<AppState> {
         move || commands::handle_system_will_sleep(&will_sleep_state),
         || {
             commands::handle_system_did_wake();
-            // Timers do not advance during sleep; re-plan reminders now.
+            // Timers do not advance during sleep; re-plan reminders and
+            // re-evaluate audio retention now.
             crate::calendar::scheduler::wake();
+            crate::audio::retention::scheduler::wake();
         },
     );
 
@@ -226,6 +219,7 @@ pub fn bootstrap() -> Arc<AppState> {
     }
 
     crate::calendar::scheduler::spawn(Arc::clone(&state));
+    crate::audio::retention::scheduler::spawn(Arc::clone(&state));
     crate::update_check::scheduler::spawn(Arc::clone(&state));
 
     // Load the ONNX Runtime dylib off the critical path so the first
