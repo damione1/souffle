@@ -390,3 +390,27 @@ fn compact_contract_roundtrip_and_selective_reads() {
             .is_none()
     );
 }
+
+#[test]
+fn sidecar_searches_a_live_meeting_after_a_flush() {
+    let dir = TempDir::new().unwrap();
+    let db_path = dir.path().join(souffle_schema::DB_FILENAME);
+    let app_db = Database::open(&db_path).unwrap();
+    let mut header = build_meeting("live", "Live meeting", true);
+    let flushed = std::mem::take(&mut header.segments);
+    app_db.upsert_meeting_header(&header).unwrap();
+    let sidecar = McpDb::open(&db_path).unwrap();
+    assert!(sidecar.search_meetings("drift", 10).unwrap().is_empty());
+
+    app_db.append_segments("live", &flushed, 0).unwrap();
+
+    let hits = sidecar.search_meetings("drift", 10).unwrap();
+    assert_eq!(hits.len(), 1);
+    assert_eq!(hits[0].id, "live");
+    assert!(
+        sidecar
+            .get_meeting("live", IncludeSet::all())
+            .unwrap()
+            .is_ongoing
+    );
+}

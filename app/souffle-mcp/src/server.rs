@@ -127,7 +127,7 @@ impl SouffleMcpServer {
     }
 
     #[tool(
-        description = "List meetings, newest first, with an optional full-text query and date range filter. Ongoing meetings are readable live (ended_at: null, is_ongoing: true), with partial limits (up to ~15 recent un-flushed segments buffered in RAM, un-indexed FTS until session end)."
+        description = "List meetings, newest first, with an optional full-text query and date range filter. Ongoing meetings are readable live (ended_at: null, is_ongoing: true), with partial limits (up to ~15 recent un-flushed segments buffered in RAM, not yet searchable)."
     )]
     async fn list_meetings(
         &self,
@@ -160,7 +160,7 @@ impl SouffleMcpServer {
     }
 
     #[tool(
-        description = "Full-text search across meeting transcripts (not titles, notes or summaries), returning matched snippets ranked by relevance. Ongoing meetings are un-indexed FTS until session end."
+        description = "Full-text search across meeting transcripts (not titles, notes or summaries), returning matched snippets ranked by relevance. Ongoing meetings are searchable live, except their up to ~15 most recent un-flushed segments."
     )]
     async fn search_meetings(
         &self,
@@ -213,7 +213,7 @@ impl ServerHandler for SouffleMcpServer {
             "Read-only access to Souffle meeting transcripts, summaries, notes, and dictation \
              history, stored locally in the user's Souffle app. Ongoing meetings are readable live \
              (with ended_at: null / is_ongoing: true), with partial limits (up to ~15 recent \
-             un-flushed segments buffered in RAM, un-indexed FTS until session end). Tools: \
+             un-flushed segments buffered in RAM, not yet readable or searchable). Tools: \
              list_meetings (browse/filter), get_meeting (fetch one meeting by id), search_meetings \
              (full-text search), get_latest_meeting (most recent), list_dictations (dictation history). \
              Also exposes meetings as souffle://meeting/{id} resources: markdown with the title, \

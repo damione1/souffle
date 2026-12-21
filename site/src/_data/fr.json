@@ -1036,7 +1036,7 @@
             "p": "<strong>Ressource réunion.</strong> Chaque réunion est aussi une ressource, <code>souffle://meeting/{id}</code>. La liste renvoie les 200 réunions les plus récentes, nommées par leur titre, sans page suivante ; tout identifiant de réunion peut être lu. La lecture renvoie du Markdown : titre, heure de début, résumé, décisions, actions, questions ouvertes (chaque section seulement si elle existe) et transcription. Les notes et le compact n'y figurent pas : utilisez <code>get_meeting</code>. Aucun modèle de ressource n'est annoncé."
           },
           {
-            "p": "<strong>Les réunions en cours</strong> sont lisibles en direct : <code>ended_at</code> vaut <code>null</code> et <code>is_ongoing</code> <code>true</code>. Les segments sont enregistrés par lots : les derniers (jusqu'à environ 15) peuvent manquer, et le texte tout juste enregistré n'est en général pas cherchable avant la fin de la session."
+            "p": "<strong>Les réunions en cours</strong> sont lisibles en direct : <code>ended_at</code> vaut <code>null</code> et <code>is_ongoing</code> <code>true</code>. Les segments sont enregistrés par lots : les derniers (jusqu'à environ 15) peuvent manquer. Le texte enregistré en direct est cherchable aussitôt."
           },
           {
             "table": [
