@@ -46,6 +46,7 @@ On [usesouffle.app/docs](https://usesouffle.app/docs/), in English and French:
 - [Summaries and compaction](https://usesouffle.app/docs/summaries/) (experimental)
 - [Privacy and data](https://usesouffle.app/docs/privacy-and-data/): network connections, data location, export, [MCP server](https://usesouffle.app/docs/privacy-and-data/#mcp) and [command line](https://usesouffle.app/docs/privacy-and-data/#cli)
 - [Troubleshooting](https://usesouffle.app/docs/troubleshooting/) and [reporting a problem](https://usesouffle.app/docs/troubleshooting/#issues)
+- [Architecture](https://usesouffle.app/docs/architecture/) and [contributing](https://usesouffle.app/docs/contributing/)
 
 ## Repository layout
 
@@ -67,6 +68,8 @@ make nightly
 ```
 
 `make nightly` builds and opens **Soufflé Nightly**, which has its own data and permissions and can run alongside the installed app. See the [CI policy](docs/engineering/ci.md) for what runs on pull requests.
+
+Before changing the code, read [ARCHITECTURE.md](ARCHITECTURE.md) for the threads, the lock rule and the path from microphone to database, and [CONTRIBUTING.md](CONTRIBUTING.md) for the checks a pull request must pass.
 
 ## Community
 

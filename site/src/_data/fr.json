@@ -1293,6 +1293,232 @@
             "p": "Copyright © 2026 Damien Goehrig. Publié sous licence GNU General Public License v3.0 ou ultérieure. Vous êtes libre de l'utiliser, de l'étudier, de le modifier et de le redistribuer, à condition que les travaux dérivés soient publiés sous la même licence."
           }
         ]
+      },
+      {
+        "id": "workspace",
+        "h": "Espace de travail",
+        "icon": "layers",
+        "blocks": [
+          {
+            "p": "Soufflé est un seul processus Rust avec une interface <a href=\"https://slint.dev/\">Slint</a> native, plus un peu de Swift pour la pastille d'enregistrement, Apple Speech et Apple Intelligence. Seul le serveur MCP tourne à part, en lecture seule. L'espace de travail Cargo se trouve dans <code>app/</code>. La référence complète est <a href=\"https://github.com/damione1/souffle/blob/master/ARCHITECTURE.md\">ARCHITECTURE.md</a>, dans le dépôt."
+          },
+          {
+            "table": [
+              [
+                "<code>souffle</code>",
+                "La bibliothèque <code>souffle_lib</code> (<code>app/src</code>) : capture audio, moteurs vocaux, pipeline, machine à états, base de données, commandes, intégration macOS et ligne de commande."
+              ],
+              [
+                "<code>souffle-slint</code>",
+                "Le binaire de l'app : les écrans Slint, leurs contrôleurs Rust et les traductions française et anglaise."
+              ],
+              [
+                "<code>souffle-schema</code>",
+                "Ce sur quoi l'app et le serveur MCP doivent s'accorder : noms SQL, version du schéma, formes de lignes partagées."
+              ],
+              [
+                "<code>souffle-mcp</code>",
+                "Le serveur MCP livré dans le bundle. Il lit la base en lecture seule."
+              ],
+              [
+                "<code>souffle-typography</code>",
+                "Les polices embarquées et les règles typographiques vérifiées à la compilation de l'interface."
+              ]
+            ]
+          },
+          {
+            "p": "L'interface appelle directement les fonctions du backend et lit l'état par des propriétés et des callbacks Slint. Entre les deux, ni IPC, ni sérialisation, ni couche de liaison générée."
+          }
+        ]
+      },
+      {
+        "id": "threads",
+        "h": "Threads",
+        "icon": "sliders",
+        "blocks": [
+          {
+            "p": "Les threads de longue durée sont nommés : un rapport de plantage ou un <code>sample</code> dit lequel est en cause."
+          },
+          {
+            "table": [
+              [
+                "principal",
+                "La boucle d'événements Slint et tous les objets AppKit : fenêtres, pastille flottante, icône de la barre des menus."
+              ],
+              [
+                "<code>audio-capture</code>",
+                "Flux du micro, audio système, mixage, annulation d'écho, rééchantillonnage."
+              ],
+              [
+                "<code>engine-actor</code>",
+                "Possède seul le moteur vocal : chargement du modèle, inférence, libération. Aussi la détection d'activité vocale, les filtres de texte et le callback des segments."
+              ],
+              [
+                "<code>device-watch</code>",
+                "Notifications des périphériques audio. <code>input-route</code> y réagit en changeant de micro."
+              ],
+              [
+                "<code>meeting-recorder</code>",
+                "Encode l'audio des réunions quand la conservation audio est activée."
+              ],
+              [
+                "<code>native-action-receiver</code>",
+                "Transmet à l'interface les demandes de la barre des menus, des raccourcis et de la pastille."
+              ]
+            ]
+          },
+          {
+            "code": "UI (main thread)                          backend threads\ncommands::*  --AudioCommand-->               audio-capture\ncommands::*  --EngineCommand-->              engine-actor\naudio-capture --AudioMessage (bounded)-->    engine-actor\nengine-actor  --SegmentCallback--> ProgressChannel --> UI event loop\nany thread    --NativeAction--> native-action-receiver --> UI event loop"
+          },
+          {
+            "p": "La file audio entre la capture et le moteur est bornée. Quand l'inférence prend du retard et que la file est pleine, la capture jette le morceau et le compte au lieu de bloquer le callback audio ; ce compteur alimente la santé du pipeline."
+          }
+        ]
+      },
+      {
+        "id": "lock-invariant",
+        "h": "L'invariant de verrouillage",
+        "icon": "warning",
+        "blocks": [
+          {
+            "p": "<strong>N'appelez jamais une opération de fenêtre ou AppKit en tenant un mutex d'<code>AppState</code>.</strong> Ces appels attendent le thread principal. Or c'est aussi là que l'interface exécute les commandes, et une commande peut attendre ce même mutex : les deux threads s'attendent alors pour toujours."
+          },
+          {
+            "p": "Un changement d'état se fait donc en deux temps dans <code>app/src/state.rs</code> : <code>transition_unsynced</code> prend le verrou, applique le changement et le relâche ; <code>sync_transition</code> met ensuite à jour la fenêtre, la pastille et la barre des menus sans aucun verrou. Le reste du code suit la même forme : copier ce qu'il faut hors du verrou, fermer la portée, puis toucher une fenêtre."
+          }
+        ]
+      },
+      {
+        "id": "state-machine",
+        "h": "Une seule machine à états",
+        "icon": "target",
+        "blocks": [
+          {
+            "p": "<code>AppStateMachine</code> (<code>app/src/state_machine.rs</code>) est la seule autorité sur ce que fait l'app : au repos, en téléchargement, en chargement, prête, en dictée ou en réunion, en arrêt, ou en erreur. Personne d'autre n'en garde une copie. À chaque changement, l'interface relit un instantané, et les commandes la consultent avant de démarrer ou d'arrêter quoi que ce soit."
+          }
+        ]
+      },
+      {
+        "id": "audio-to-database",
+        "h": "Du micro à la base",
+        "icon": "mic",
+        "blocks": [
+          {
+            "table": [
+              [
+                "1. Capture",
+                "<code>audio-capture</code> lit le micro, et en réunion l'audio système, annule l'écho, rééchantillonne et met l'audio en file."
+              ],
+              [
+                "2. Session",
+                "Sur <code>engine-actor</code>, la dictée et les réunions mixées passent par <code>SingleMode</code>, filtré par la détection d'activité vocale. Les réunions qui séparent Moi et Eux passent par <code>DiarizedMode</code> : les deux sources traversent un seul moteur, en deux voies qui avancent ensemble."
+              ],
+              [
+                "3. Texte",
+                "Le moteur rend des segments provisoires et définitifs. Les filtres de texte (dictionnaire, hésitations, espaces) s'appliquent à chacun, puis le callback de session le reçoit."
+              ],
+              [
+                "4. Stockage",
+                "Chaque segment part vers l'interface. Une dictée est enregistrée dans l'historique à l'arrêt. Une réunion ajoute ses segments définitifs à SQLite par petits lots, ce qui met aussi à jour la recherche plein texte, puis est enregistrée en entier à l'arrêt."
+              ]
+            ]
+          },
+          {
+            "p": "La ligne de la réunion est écrite avant le premier segment : un plantage perd au plus un lot non enregistré. Si une session échoue pendant l'enregistrement, l'app enregistre ce qu'elle a dans l'historique avant de signaler l'erreur."
+          }
+        ]
+      },
+      {
+        "id": "mcp-sidecar",
+        "h": "Base de données et serveur MCP",
+        "icon": "server",
+        "blocks": [
+          {
+            "p": "SQLite en mode WAL, avec un schéma versionné et des migrations pas à pas. La recherche utilise une table FTS5."
+          },
+          {
+            "p": "Le serveur MCP réimplémente ses requêtes de lecture au lieu de dépendre de la crate de l'app, pour se compiler sans le code audio, d'inférence et d'interface. Les noms partagés vivent dans <code>souffle-schema</code>, et <code>app/tests/mcp_sidecar_contract.rs</code> écrit par l'app puis relit par le serveur pour détecter toute divergence."
+          }
+        ]
+      },
+      {
+        "id": "dev-setup",
+        "h": "Préparer son poste",
+        "icon": "download",
+        "blocks": [
+          {
+            "p": "Il faut un Mac Apple Silicon, <a href=\"https://rustup.rs/\">Rust</a> stable, les outils en ligne de commande Xcode et cmake. La vérification des traductions demande aussi GNU gettext et <code>slint-tr-extractor</code>, à la même version que la crate <code>slint</code> de <code>app/Cargo.lock</code>."
+          },
+          {
+            "code": "git clone https://github.com/damione1/souffle.git\ncd souffle\nmake nightly"
+          },
+          {
+            "p": "<code>make nightly</code> compile et ouvre <strong>Soufflé Nightly</strong>, avec ses propres données et permissions. <code>make nightly-fresh</code> les efface d'abord pour rejouer la première configuration. L'espace de travail Cargo est dans <code>app/</code> : les commandes cargo prennent <code>--manifest-path app/Cargo.toml</code>."
+          }
+        ]
+      },
+      {
+        "id": "checks",
+        "h": "Vérifications avant une pull request",
+        "icon": "checks",
+        "blocks": [
+          {
+            "p": "Lancez-les depuis la racine du dépôt. Elles correspondent à la CI native complète :"
+          },
+          {
+            "code": "./scripts/build-mcp-sidecar.test.sh\ncargo fmt --manifest-path app/Cargo.toml --all -- --check\ncargo clippy --locked --manifest-path app/Cargo.toml --workspace --all-targets -- -D warnings\ncargo test --locked --manifest-path app/Cargo.toml --workspace\n./scripts/check_slint_translations.sh"
+          },
+          {
+            "p": "Les pull requests vers <code>develop</code> ne lancent que les vérifications rapides sous Linux. La compilation native complète tourne lors de la promotion de <code>develop</code> vers <code>master</code> : lancez donc les commandes ci-dessus en local. Si vous modifiez une table lue par le serveur MCP, lancez aussi <code>cargo test --manifest-path app/Cargo.toml --test mcp_sidecar_contract</code>."
+          }
+        ]
+      },
+      {
+        "id": "conventions",
+        "h": "Conventions",
+        "icon": "pencil",
+        "blocks": [
+          {
+            "table": [
+              [
+                "Branches",
+                "Partez de <code>develop</code> et ouvrez la pull request vers elle. <code>master</code> ne reçoit que des promotions."
+              ],
+              [
+                "Commits",
+                "Conventional commits avec une portée, par exemple <code>fix(meeting): ...</code>."
+              ],
+              [
+                "Textes d'interface",
+                "Chaque texte visible d'un fichier <code>.slint</code> passe par <code>@tr(...)</code> et demande une traduction anglaise et française dans <code>app/souffle-slint/lang</code>."
+              ],
+              [
+                "Correspondances",
+                "L'espace de travail interdit <code>clippy::wildcard_enum_match_arm</code> : listez chaque variante au lieu de <code>_ =&gt;</code>."
+              ],
+              [
+                "Verrous",
+                "Ne touchez jamais une fenêtre en tenant un mutex d'<code>AppState</code>. Voir <a href=\"../architecture/#lock-invariant\">l'invariant de verrouillage</a>."
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "id": "releases",
+        "h": "Publications",
+        "icon": "send",
+        "blocks": [
+          {
+            "p": "Le mainteneur publie les versions. Les notes de version sont le message d'un tag annoté ; le workflow Release s'en sert comme texte de la release GitHub, ou génère des notes à partir des pull requests fusionnées si le message est vide."
+          },
+          {
+            "code": "git tag -a --cleanup=verbatim vX.Y.Z -F release-notes.md\ngit push origin vX.Y.Z"
+          },
+          {
+            "p": "Le workflow compile, signe et notarise l'app, puis laisse un brouillon de release à vérifier avant publication. La liste complète est dans <a href=\"https://github.com/damione1/souffle/blob/master/docs/engineering/ci.md\">docs/engineering/ci.md</a>, la version courte dans <a href=\"https://github.com/damione1/souffle/blob/master/CONTRIBUTING.md\">CONTRIBUTING.md</a>."
+          }
+        ]
       }
     ],
     "startHere": "Première utilisation ?",
