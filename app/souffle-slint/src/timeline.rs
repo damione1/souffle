@@ -3,7 +3,7 @@
 //! that controller (search debounce, FTS result matching) is not wired yet -
 //! see the "not wired yet" comments in main.rs.
 
-use chrono::{DateTime, Datelike, Local, NaiveDate, Utc};
+use chrono::{DateTime, Datelike, Duration, Local, NaiveDate, NaiveTime, TimeZone, Utc};
 use souffle_lib::calendar::CalendarEvent;
 use souffle_lib::db::search::SearchSource;
 use souffle_lib::db::timeline::TimelineItem;
@@ -87,6 +87,22 @@ pub fn timeline_source(kind_filter: TimelineFilter) -> Option<SearchSource> {
         TimelineFilter::Meeting => Some(SearchSource::Meeting),
         TimelineFilter::Dictation => Some(SearchSource::Dictation),
     }
+}
+
+/// The instants of local `day`, from its first one up to the first one of
+/// the next day, so a day filter keeps what the history groups under it.
+pub fn day_span(day: NaiveDate) -> (DateTime<Utc>, DateTime<Utc>) {
+    let next = day.succ_opt().unwrap_or(day);
+    (day_start(day), day_start(next))
+}
+
+/// A clock change that skips midnight starts the day when the jump ends.
+fn day_start(day: NaiveDate) -> DateTime<Utc> {
+    let midnight = day.and_time(NaiveTime::MIN);
+    [midnight, midnight + Duration::hours(1)]
+        .into_iter()
+        .find_map(|at| Local.from_local_datetime(&at).earliest())
+        .map_or_else(|| midnight.and_utc(), |at| at.with_timezone(&Utc))
 }
 
 /// Day groups of `items` (already filtered by kind, newest first) whose
@@ -322,6 +338,26 @@ mod tests {
 
     const WIDTH: u32 = 1040;
     const HEIGHT: u32 = 1280;
+
+    #[test]
+    fn a_day_span_covers_the_local_day_the_history_groups_under() {
+        let day = NaiveDate::from_ymd_opt(2026, 3, 2).unwrap();
+        let local = |date: NaiveDate, hour, minute| {
+            Local
+                .from_local_datetime(&date.and_hms_opt(hour, minute, 0).unwrap())
+                .earliest()
+                .unwrap()
+                .with_timezone(&Utc)
+        };
+        let (from, until) = day_span(day);
+        let late = local(day, 23, 30);
+        assert!(from <= late && late < until);
+        assert_eq!(day_key(late), day);
+        assert_eq!(day_key(from), day);
+        let next = day.succ_opt().unwrap();
+        assert_eq!(until, local(next, 0, 0));
+        assert_eq!(day_key(until), next);
+    }
 
     thread_local! {
         static TEST_WINDOW: std::cell::RefCell<Option<Rc<MinimalSoftwareWindow>>> =

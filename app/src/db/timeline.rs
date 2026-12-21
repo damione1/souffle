@@ -24,6 +24,23 @@ pub struct TimelineItem {
     pub summary_is_stale: bool,
 }
 
+/// Which part of the home history to read. `source` keeps one kind only,
+/// `during` keeps the rows from its first instant up to, not including,
+/// its second.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct TimelineScope {
+    pub source: Option<SearchSource>,
+    pub during: Option<(DateTime<Utc>, DateTime<Utc>)>,
+}
+
+impl TimelineScope {
+    fn bounds(&self) -> (Option<String>, Option<String>) {
+        self.during
+            .map(|(from, until)| (Some(from.to_rfc3339()), Some(until.to_rfc3339())))
+            .unwrap_or_default()
+    }
+}
+
 /// Dictations and meetings as one list. Timestamps are compared as instants
 /// and read back in one UTC spelling, since rows written by different
 /// versions do not all spell the offset the same way. A row whose timestamp
@@ -41,7 +58,9 @@ fn timeline_union() -> String {
            SELECT '{dictation}', {ID}, {TEXT}, {TIMESTAMP}, 0.0, 0, 0
            FROM {DICTATION_ENTRIES}
          )
-         WHERE julianday(at) IS NOT NULL AND (?1 IS NULL OR kind = ?1)",
+         WHERE julianday(at) IS NOT NULL AND (?1 IS NULL OR kind = ?1)
+           AND (?2 IS NULL OR julianday(at) >= julianday(?2))
+           AND (?3 IS NULL OR julianday(at) < julianday(?3))",
         meeting = SearchSource::Meeting.as_str(),
         dictation = SearchSource::Dictation.as_str(),
     )
@@ -49,25 +68,26 @@ fn timeline_union() -> String {
 
 impl Database {
     /// Home history, newest first: `limit` rows after the first `offset`,
-    /// or all of them when `limit` is `None`. `source` keeps one kind only.
+    /// or all of them when `limit` is `None`, within `scope`.
     pub fn list_timeline(
         &self,
-        source: Option<SearchSource>,
+        scope: &TimelineScope,
         offset: usize,
         limit: Option<usize>,
     ) -> Result<Vec<TimelineItem>, String> {
         let conn = self.conn.acquire()?;
         let mut stmt = conn
             .prepare(&format!(
-                "{} ORDER BY instant DESC, kind, {ID} LIMIT ?2 OFFSET ?3",
+                "{} ORDER BY instant DESC, kind, {ID} LIMIT ?4 OFFSET ?5",
                 timeline_union()
             ))
             .map_err(|e| format!("Prepare: {e}"))?;
 
         let limit = limit.map_or(-1, |limit| i64::try_from(limit).unwrap_or(i64::MAX));
         let offset = i64::try_from(offset).unwrap_or(i64::MAX);
+        let (from, until) = scope.bounds();
         let rows = stmt
-            .query_map(params![source, limit, offset], |row| {
+            .query_map(params![scope.source, from, until, limit, offset], |row| {
                 let kind: String = row.get(0)?;
                 let at: String = row.get(3)?;
                 let at = DateTime::parse_from_rfc3339(&at).map_err(|e| {
@@ -97,13 +117,14 @@ impl Database {
         Ok(rows)
     }
 
-    /// Number of rows `list_timeline` has for `source`.
-    pub fn count_timeline(&self, source: Option<SearchSource>) -> Result<usize, String> {
+    /// Number of rows `list_timeline` has within `scope`.
+    pub fn count_timeline(&self, scope: &TimelineScope) -> Result<usize, String> {
         let conn = self.conn.acquire()?;
+        let (from, until) = scope.bounds();
         let count: i64 = conn
             .query_row(
                 &format!("SELECT COUNT(*) FROM ({})", timeline_union()),
-                params![source],
+                params![scope.source, from, until],
                 |row| row.get(0),
             )
             .map_err(|e| format!("Count: {e}"))?;
@@ -123,6 +144,13 @@ mod tests {
         db.save_meeting(&meeting).unwrap();
     }
 
+    fn kind(source: SearchSource) -> TimelineScope {
+        TimelineScope {
+            source: Some(source),
+            during: None,
+        }
+    }
+
     fn ids(items: &[TimelineItem]) -> Vec<&str> {
         items.iter().map(|item| item.id.as_str()).collect()
     }
@@ -140,15 +168,19 @@ mod tests {
             .unwrap();
         }
 
-        let page = db.list_timeline(None, 0, Some(30)).unwrap();
+        let page = db
+            .list_timeline(&TimelineScope::default(), 0, Some(30))
+            .unwrap();
         assert_eq!(page.len(), 30);
         assert_eq!(&ids(&page)[..3], ["d19", "m19", "d18"]);
         assert!(page.windows(2).all(|pair| pair[0].at >= pair[1].at));
 
-        let rest = db.list_timeline(None, 30, Some(30)).unwrap();
+        let rest = db
+            .list_timeline(&TimelineScope::default(), 30, Some(30))
+            .unwrap();
         assert_eq!(rest.len(), 10);
         assert_eq!(ids(&rest).last(), Some(&"m00"));
-        assert_eq!(db.count_timeline(None).unwrap(), 40);
+        assert_eq!(db.count_timeline(&TimelineScope::default()).unwrap(), 40);
     }
 
     #[test]
@@ -161,10 +193,17 @@ mod tests {
                 .unwrap();
         }
 
-        assert_eq!(db.count_timeline(None).unwrap(), 250);
-        let oldest = db.list_timeline(None, 240, Some(30)).unwrap();
+        assert_eq!(db.count_timeline(&TimelineScope::default()).unwrap(), 250);
+        let oldest = db
+            .list_timeline(&TimelineScope::default(), 240, Some(30))
+            .unwrap();
         assert_eq!(ids(&oldest).last(), Some(&"d000"));
-        assert_eq!(db.list_timeline(None, 0, None).unwrap().len(), 250);
+        assert_eq!(
+            db.list_timeline(&TimelineScope::default(), 0, None)
+                .unwrap()
+                .len(),
+            250
+        );
     }
 
     #[test]
@@ -176,18 +215,21 @@ mod tests {
             .unwrap();
 
         let meetings = db
-            .list_timeline(Some(SearchSource::Meeting), 0, None)
+            .list_timeline(&kind(SearchSource::Meeting), 0, None)
             .unwrap();
         assert_eq!(ids(&meetings), ["m2", "m1"]);
         assert!(meetings.iter().all(|item| item.duration_seconds == 60.0));
-        assert_eq!(db.count_timeline(Some(SearchSource::Meeting)).unwrap(), 2);
+        assert_eq!(db.count_timeline(&kind(SearchSource::Meeting)).unwrap(), 2);
 
         let dictations = db
-            .list_timeline(Some(SearchSource::Dictation), 0, None)
+            .list_timeline(&kind(SearchSource::Dictation), 0, None)
             .unwrap();
         assert_eq!(ids(&dictations), ["d1"]);
         assert_eq!(dictations[0].title, "dictée");
-        assert_eq!(db.count_timeline(Some(SearchSource::Dictation)).unwrap(), 1);
+        assert_eq!(
+            db.count_timeline(&kind(SearchSource::Dictation)).unwrap(),
+            1
+        );
     }
 
     #[test]
@@ -201,14 +243,16 @@ mod tests {
             .unwrap();
         db.add_dictation_entry("broken", "d", "not a date").unwrap();
 
-        let items = db.list_timeline(None, 0, None).unwrap();
+        let items = db
+            .list_timeline(&TimelineScope::default(), 0, None)
+            .unwrap();
         assert_eq!(ids(&items), ["utc-z", "nanos", "offset"]);
         assert_eq!(
             items[2].at,
             Utc.with_ymd_and_hms(2026, 3, 2, 8, 0, 0).unwrap()
                 + chrono::Duration::milliseconds(250)
         );
-        assert_eq!(db.count_timeline(None).unwrap(), 3);
+        assert_eq!(db.count_timeline(&TimelineScope::default()).unwrap(), 3);
     }
 
     #[test]
@@ -221,7 +265,10 @@ mod tests {
         meeting_at(&db, "m", 0);
 
         let pages: Vec<_> = (0..4)
-            .flat_map(|offset| db.list_timeline(None, offset, Some(1)).unwrap())
+            .flat_map(|offset| {
+                db.list_timeline(&TimelineScope::default(), offset, Some(1))
+                    .unwrap()
+            })
             .collect();
         assert_eq!(ids(&pages), ["a", "b", "c", "m"]);
     }
@@ -232,12 +279,56 @@ mod tests {
         for minute in 0..4 {
             meeting_at(&db, &format!("m{minute}"), minute);
         }
-        let first = db.list_timeline(None, 0, Some(2)).unwrap();
+        let first = db
+            .list_timeline(&TimelineScope::default(), 0, Some(2))
+            .unwrap();
         assert_eq!(ids(&first), ["m3", "m2"]);
 
         meeting_at(&db, "m9", 9);
-        let second = db.list_timeline(None, 2, Some(2)).unwrap();
+        let second = db
+            .list_timeline(&TimelineScope::default(), 2, Some(2))
+            .unwrap();
         assert_eq!(ids(&second), ["m2", "m1"]);
-        assert_eq!(db.count_timeline(None).unwrap(), 5);
+        assert_eq!(db.count_timeline(&TimelineScope::default()).unwrap(), 5);
+    }
+
+    #[test]
+    fn a_day_bounds_the_page_and_the_count_with_the_kind() {
+        let (db, _dir) = test_db();
+        meeting_at(&db, "m-in", 0);
+        db.add_dictation_entry("before", "a", "2026-03-01T23:59:59Z")
+            .unwrap();
+        db.add_dictation_entry("first", "b", "2026-03-02T00:00:00Z")
+            .unwrap();
+        db.add_dictation_entry("last", "c", "2026-03-02T23:59:59.900+00:00")
+            .unwrap();
+        db.add_dictation_entry("next", "d", "2026-03-03T00:00:00Z")
+            .unwrap();
+        db.add_dictation_entry("offset", "e", "2026-03-02T22:00:00-05:00")
+            .unwrap();
+
+        let day = TimelineScope {
+            source: None,
+            during: Some((
+                Utc.with_ymd_and_hms(2026, 3, 2, 0, 0, 0).unwrap(),
+                Utc.with_ymd_and_hms(2026, 3, 3, 0, 0, 0).unwrap(),
+            )),
+        };
+        assert_eq!(
+            ids(&db.list_timeline(&day, 0, None).unwrap()),
+            ["last", "m-in", "first"]
+        );
+        assert_eq!(db.count_timeline(&day).unwrap(), 3);
+        assert_eq!(ids(&db.list_timeline(&day, 1, Some(1)).unwrap()), ["m-in"]);
+
+        let dictations = TimelineScope {
+            source: Some(SearchSource::Dictation),
+            ..day
+        };
+        assert_eq!(
+            ids(&db.list_timeline(&dictations, 0, None).unwrap()),
+            ["last", "first"]
+        );
+        assert_eq!(db.count_timeline(&dictations).unwrap(), 2);
     }
 }

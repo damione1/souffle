@@ -8,9 +8,24 @@ use slint_kit::Choices;
 use slint_kit::ui::{OptionRow, SelectionRef};
 use strum::VariantArray;
 
+/// The calendar's today is the host's to set: the local date, again after
+/// a date rollover.
+pub(crate) fn refresh_calendar_today(window: &MainWindow) {
+    use chrono::Datelike;
+    let today = chrono::Local::now().date_naive();
+    window
+        .global::<slint_kit::ui::KitCalendarService>()
+        .set_today(slint_kit::ui::CivilDateView {
+            year: today.year(),
+            month: today.month() as i32,
+            day: today.day() as i32,
+        });
+}
+
 pub(crate) fn new_window() -> Result<MainWindow, slint::PlatformError> {
     let window = MainWindow::new()?;
     slint_kit::install(&window);
+    refresh_calendar_today(&window);
 
     let weak = window.as_weak();
     let export_menu = window.global::<MeetingExportMenu>();

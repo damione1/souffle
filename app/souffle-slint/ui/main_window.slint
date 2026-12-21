@@ -9,7 +9,7 @@ import { TypographySpecimen } from "@typography";
 export { TypographySpecimen }
 import { TypefaceWeight } from "types.slint";
 export { TypefaceWeight }
-import { KitFieldService, KitAppShell, KitRouter, KitScreen } from "@kit";
+import { CivilDateView, KitFieldService, KitAppShell, KitRouter, KitScreen } from "@kit";
 export { MeetingExportMenu } from "meeting_detail.slint";
 export { SettingsOptions, SettingsOptionList } from "components/settings/settings_options.slint";
 export { CatalogChoices } from "components/catalog_picker.slint";
@@ -83,6 +83,8 @@ export component MainWindow inherits Window {
     out property <bool> model-ready: root.model-runtime-phase == TranscriptionPhase.ready;
     in-out property <string> search-query;
     in-out property <TimelineFilter> kind-filter: TimelineFilter.all;
+    // The day the history is narrowed to; year 0 when no day is chosen.
+    in-out property <CivilDateView> date-filter;
     in property <string> transcription-status-message;
     in property <string> meeting-status-message;
     // One page of the history. The search and the filter apply to the whole
@@ -487,6 +489,7 @@ export component MainWindow inherits Window {
     callback dictate-requested();
     callback meeting-requested();
     callback filter-changed(TimelineFilter);
+    callback date-filter-changed();
     callback search-changed(string);
     callback dismiss-transcription-status();
     callback copy-dictation-recovery();
@@ -700,6 +703,7 @@ export component MainWindow inherits Window {
                 model-ready: root.model-ready || root.model-runtime-phase == TranscriptionPhase.load-required;
                 search-query <=> root.search-query;
                 kind-filter: root.kind-filter;
+                date-filter <=> root.date-filter;
                 transcription-status-message: root.transcription-status-message;
                 dictation-finalizing: root.dictation-finalizing;
                 dictation-recovery-text <=> root.dictation-recovery-text;
@@ -735,6 +739,10 @@ export component MainWindow inherits Window {
                 search-changed(query) => {
                     root.timeline-page = 0;
                     root.search-changed(query);
+                }
+                date-filter-changed => {
+                    root.timeline-page = 0;
+                    root.date-filter-changed();
                 }
                 dismiss-transcription-status => { root.dismiss-transcription-status(); }
                 copy-dictation-recovery => { root.copy-dictation-recovery(); }

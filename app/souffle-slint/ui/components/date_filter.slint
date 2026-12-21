@@ -1,0 +1,43 @@
+import { CivilDateView, CommitPolicy, ControlSize, DatePickerTrigger, KitDatePicker } from "@kit";
+
+// Single day filter of the home history. Empty by default; choosing or
+// clearing a day reports it through `date-changed`.
+export component DateFilter inherits Rectangle {
+    in-out property <CivilDateView> date;
+    callback date-changed();
+
+    horizontal-stretch: 0;
+    width: 204px;
+    height: picker.preferred-height;
+
+    picker := KitDatePicker {
+        width: 100%;
+        control-size: ControlSize.comfortable;
+        trigger-style: DatePickerTrigger.icon-button;
+        clearable: true;
+        commit-policy: CommitPolicy.on-change-when-valid;
+        accepted-date <=> root.date;
+        description: "";
+        calendar-accessible-name: @tr("Choisir un jour");
+        calendar-button-label: @tr("Calendrier");
+        display-pattern: @tr("%d/%m/%Y");
+        entry-pattern: @tr("%d/%m/%Y");
+        placeholder: @tr("JJ/MM/AAAA");
+        accessible-date-pattern: @tr("%A %-d %B %Y");
+        today-label: @tr("Aujourd'hui");
+        previous-month-label: @tr("Mois précédent");
+        next-month-label: @tr("Mois suivant");
+        previous-year-label: @tr("Année précédente");
+        next-year-label: @tr("Année suivante");
+        previous-years-label: @tr("Années précédentes");
+        next-years-label: @tr("Années suivantes");
+        view-switch-label: @tr("Choisir le mois et l'année");
+        month-names: [@tr("janvier"), @tr("février"), @tr("mars"), @tr("avril"), @tr("mai"), @tr("juin"), @tr("juillet"), @tr("août"), @tr("septembre"), @tr("octobre"), @tr("novembre"), @tr("décembre")];
+        month-short-names: [@tr("MonthShort" => "janv."), @tr("MonthShort" => "févr."), @tr("MonthShort" => "mars"), @tr("MonthShort" => "avr."), @tr("MonthShort" => "mai"), @tr("MonthShort" => "juin"), @tr("MonthShort" => "juil."), @tr("MonthShort" => "août"), @tr("MonthShort" => "sept."), @tr("MonthShort" => "oct."), @tr("MonthShort" => "nov."), @tr("MonthShort" => "déc.")];
+        weekday-names: [@tr("lundi"), @tr("mardi"), @tr("mercredi"), @tr("jeudi"), @tr("vendredi"), @tr("samedi"), @tr("dimanche")];
+        weekday-short-names: [@tr("lun."), @tr("mar."), @tr("mer."), @tr("jeu."), @tr("ven."), @tr("sam."), @tr("dim.")];
+        weekdays: self.weekday-short-names;
+        chosen => { root.date-changed(); }
+        cleared => { root.date-changed(); }
+    }
+}

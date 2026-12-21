@@ -51,6 +51,7 @@ use souffle_lib::app_events::PillHoldKind;
 use souffle_lib::audio::AudioInputDevice;
 use souffle_lib::calendar::CalendarEvent;
 use souffle_lib::commands::SettingsSaveOutcome;
+use souffle_lib::db::timeline::TimelineScope;
 use souffle_lib::engine::{
     TranscriptionProfileSelection, TranscriptionRuntimePhase, TranscriptionSegment,
 };
@@ -395,18 +396,20 @@ fn wire_summary_template_edit_callbacks(
 }
 
 /// Re-reads the history from the database and rebuilds the Timeline model.
-/// Without a search only the page on screen is read, with the kind filter
-/// applied by the query, so every page holds a full page of entries and the
-/// total counts the whole history. A search matches titles across the whole
-/// filtered history and pages through its matches. Reads the current
-/// filter/search straight off the window (already the source of truth via
-/// its in-out properties) rather than threading them through as parameters.
+/// Without a search only the page on screen is read, with the kind and day
+/// filters applied by the query, so every page holds a full page of entries
+/// and the total counts the whole filtered history. A search matches titles
+/// across the whole filtered history, the chosen day included, and pages
+/// through its matches. Reads the current filters and search straight off
+/// the window (already the source of truth via its in-out properties) rather
+/// than threading them through as parameters.
 fn refresh_timeline(window: &MainWindow, tauri_handle: &AppHandle) {
-    let source = timeline::timeline_source(window.get_kind_filter());
+    settings_kit::refresh_calendar_today(window);
+    let scope = timeline_scope(window);
     let search_query = window.get_search_query().to_string();
     let db = &tauri_handle.db;
 
-    let is_empty = db.count_timeline(None).map_or_else(
+    let is_empty = db.count_timeline(&TimelineScope::default()).map_or_else(
         |e| {
             eprintln!("Failed to count the history: {e}");
             true
@@ -414,11 +417,11 @@ fn refresh_timeline(window: &MainWindow, tauri_handle: &AppHandle) {
         |count| count == 0,
     );
     if search_query.trim().is_empty() {
-        let page = history_page(db, source, timeline::requested_page(window));
+        let page = history_page(db, &scope, timeline::requested_page(window));
         window.set_timeline_has_matches(!page.groups.is_empty());
         timeline::show_page(window, page);
     } else {
-        let items = db.list_timeline(source, 0, None).unwrap_or_else(|e| {
+        let items = db.list_timeline(&scope, 0, None).unwrap_or_else(|e| {
             eprintln!("Failed to list the history: {e}");
             Vec::new()
         });
@@ -429,21 +432,35 @@ fn refresh_timeline(window: &MainWindow, tauri_handle: &AppHandle) {
     window.set_timeline_is_empty(is_empty);
 }
 
+/// The part of the history the window's kind and day filters keep.
+fn timeline_scope(window: &MainWindow) -> TimelineScope {
+    let date = window.get_date_filter();
+    let day = u32::try_from(date.month)
+        .ok()
+        .zip(u32::try_from(date.day).ok())
+        .and_then(|(month, day)| chrono::NaiveDate::from_ymd_opt(date.year, month, day))
+        .filter(|_| date.year > 0);
+    TimelineScope {
+        source: timeline::timeline_source(window.get_kind_filter()),
+        during: day.map(timeline::day_span),
+    }
+}
+
 /// Page `requested` of the history, or its last page when it no longer
 /// reaches that far, read from the database alone.
 fn history_page(
     db: &souffle_lib::db::Database,
-    source: Option<souffle_lib::db::search::SearchSource>,
+    scope: &TimelineScope,
     requested: usize,
 ) -> timeline::HistoryPage {
     let size = timeline::HISTORY_PAGE_SIZE;
-    let total = db.count_timeline(source).unwrap_or_else(|e| {
+    let total = db.count_timeline(scope).unwrap_or_else(|e| {
         eprintln!("Failed to count the history: {e}");
         0
     });
     let (page, page_count) = timeline::page_bounds(total, requested, size);
     let items = db
-        .list_timeline(source, page * size, Some(size))
+        .list_timeline(scope, page * size, Some(size))
         .unwrap_or_else(|e| {
             eprintln!("Failed to list the history: {e}");
             Vec::new()
@@ -4714,6 +4731,14 @@ fn wire_callbacks(
     window.on_filter_changed(move |kind| {
         if let Some(window) = weak.upgrade() {
             window.set_kind_filter(kind);
+            refresh_timeline(&window, &handle);
+        }
+    });
+
+    let weak = window.as_weak();
+    let handle = tauri_handle.clone();
+    window.on_date_filter_changed(move || {
+        if let Some(window) = weak.upgrade() {
             refresh_timeline(&window, &handle);
         }
     });
@@ -9682,6 +9707,7 @@ mod tests {
     fn a_history_page_is_one_full_query_page_across_both_kinds() {
         use slint::Model;
         use souffle_lib::db::search::SearchSource;
+        use souffle_lib::db::timeline::TimelineScope;
 
         let dir = tempfile::tempdir().unwrap();
         let db = souffle_lib::db::Database::open(&dir.path().join("history.db")).unwrap();
@@ -9720,18 +9746,39 @@ mod tests {
                 .map(|group| group.entries.row_count())
                 .sum()
         };
-        let first = super::history_page(&db, None, 0);
+        let first = super::history_page(&db, &TimelineScope::default(), 0);
         assert_eq!((first.page, first.page_count, first.total), (0, 2, 41));
         assert_eq!(entries(&first), super::timeline::HISTORY_PAGE_SIZE);
         let top = first.groups[0].entries.row_data(0).unwrap();
         assert_eq!((top.kind, top.id.as_str()), (TimelineKind::Meeting, "m"));
 
-        let past_the_end = super::history_page(&db, None, 7);
+        let past_the_end = super::history_page(&db, &TimelineScope::default(), 7);
         assert_eq!(past_the_end.page, 1);
         assert_eq!(entries(&past_the_end), 11);
 
-        let meetings = super::history_page(&db, Some(SearchSource::Meeting), 0);
+        let meetings = TimelineScope {
+            source: Some(SearchSource::Meeting),
+            during: None,
+        };
+        let meetings = super::history_page(&db, &meetings, 0);
         assert_eq!((meetings.total, entries(&meetings)), (1, 1));
+
+        let second_day = TimelineScope {
+            source: None,
+            during: Some((
+                "2026-03-02T00:00:00Z".parse().unwrap(),
+                "2026-03-03T00:00:00Z".parse().unwrap(),
+            )),
+        };
+        let day = super::history_page(&db, &second_day, 0);
+        assert_eq!((day.page, day.page_count, day.total), (0, 1, 21));
+        assert_eq!(entries(&day), 21);
+        let day_dictations = TimelineScope {
+            source: Some(SearchSource::Dictation),
+            ..second_day
+        };
+        let day_dictations = super::history_page(&db, &day_dictations, 0);
+        assert_eq!((day_dictations.total, entries(&day_dictations)), (20, 20));
     }
 }
 
