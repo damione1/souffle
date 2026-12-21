@@ -979,24 +979,16 @@ pub struct ShortcutSettings {
     pub push_to_talk: String,
 }
 
-impl Default for ShortcutSettings {
-    fn default() -> Self {
-        Self {
-            toggle: crate::DEFAULT_TOGGLE_SHORTCUT.to_string(),
-            push_to_talk: String::new(),
-        }
-    }
-}
+persisted_settings!(ShortcutSettings, SHORTCUT_FIELDS {
+    toggle: SHORTCUT_TOGGLE_KEY => crate::DEFAULT_TOGGLE_SHORTCUT.to_string();
+    push_to_talk: SHORTCUT_PUSH_TO_TALK_KEY => String::new();
+});
 
 impl ShortcutSettings {
     pub fn load(db: &Database) -> Result<Self, String> {
         let mut shortcuts = Self::default();
-
-        if let Some(toggle) = read_json_setting::<String>(db, SHORTCUT_TOGGLE_KEY)? {
-            shortcuts.toggle = toggle;
-        }
-        if let Some(push_to_talk) = read_json_setting::<String>(db, SHORTCUT_PUSH_TO_TALK_KEY)? {
-            shortcuts.push_to_talk = push_to_talk;
+        for field in SHORTCUT_FIELDS {
+            (field.load)(&mut shortcuts, db, field.key)?;
         }
 
         Ok(shortcuts.sanitized())
@@ -1037,8 +1029,12 @@ impl ShortcutSettings {
 
     pub fn save(&self, db: &Database) -> Result<(), String> {
         let normalized = self.normalize()?;
-        write_json_setting(db, SHORTCUT_TOGGLE_KEY, &normalized.toggle)?;
-        write_json_setting(db, SHORTCUT_PUSH_TO_TALK_KEY, &normalized.push_to_talk)?;
+        for field in SHORTCUT_FIELDS {
+            match field.encode(&normalized)? {
+                Some(encoded) => db.set_setting(field.key, &encoded)?,
+                None => db.delete_setting(field.key)?,
+            }
+        }
         Ok(())
     }
 }
