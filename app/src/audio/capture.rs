@@ -854,6 +854,126 @@ fn mic_open_is_busy<T>(
         .any(|p| p.device_name == device_name && p.open.is_running())
 }
 
+/// Opens still inside CoreAudio after the caller stopped waiting for them,
+/// and what a meeting needs to put a late value to work. Generic over the
+/// value and the adoption so the poll, adopt and reap sequence runs without
+/// a device.
+struct MicOpenSlot<T, A> {
+    /// The `mic-open` worker of the last attempt, once the caller stopped
+    /// waiting for it. A new open *of the same device* is refused while it
+    /// runs, so a wedged device cannot stack one stuck thread and one AUHAL
+    /// per retry; on a meeting it is also where the stream comes from when
+    /// the device finally answers.
+    pending: Option<PendingMicOpen<T>>,
+    /// Abandoned opens still inside CoreAudio, left behind when an open of
+    /// another device started. Nothing is waited for from them any more;
+    /// they are kept only so a new open of their device stays `Busy`, and
+    /// dropped as soon as their worker returns.
+    orphans: Vec<PendingMicOpen<T>>,
+    /// Everything needed to put a late stream to work, set when a meeting
+    /// gave up waiting for one. Absent on the dictation path, which has
+    /// nothing to adopt into and ends the session instead.
+    adoption: Option<A>,
+}
+
+/// A value the kept open delivered after the caller stopped waiting, with
+/// the adoption that was held for it, if any.
+struct LateMicOpen<T, A> {
+    value: T,
+    adoption: Option<A>,
+    elapsed_ms: u64,
+}
+
+impl<T, A> MicOpenSlot<T, A> {
+    fn new() -> Self {
+        Self {
+            pending: None,
+            orphans: Vec::new(),
+            adoption: None,
+        }
+    }
+
+    /// Keep the adoption of an open that ran past the bound: `poll` hands
+    /// it over if the device ever answers. Only a timeout gets here with an
+    /// open of its own; `Busy` belongs to an earlier attempt whose adoption
+    /// is already held, and must not clobber it.
+    fn hold_adoption(&mut self, error: &MicOpenError, adoption: A) {
+        if matches!(error, MicOpenError::TimedOut(_)) {
+            self.adoption = Some(adoption);
+        }
+    }
+
+    /// Look at the kept open once. Anything but an open still inside
+    /// CoreAudio clears it along with its adoption; a delivered value is
+    /// handed back with that adoption.
+    fn poll(&mut self) -> Option<LateMicOpen<T, A>> {
+        let pending = &self.pending.as_ref()?.open;
+        let elapsed_ms = pending.elapsed().as_millis() as u64;
+        // Asked first, and on purpose: a worker that sends and exits between
+        // the look and this question would otherwise be read as a dead end
+        // while its value sits unread in the channel.
+        let was_running = pending.is_running();
+        let value = match pending.try_take() {
+            Ok(None) if was_running => return None,
+            Ok(None) => None,
+            Ok(Some(value)) => Some(value),
+            Err(error) => {
+                warn!(elapsed_ms, error, "Late microphone open failed");
+                None
+            }
+        };
+        self.pending = None;
+        let adoption = self.adoption.take();
+        value.map(|value| LateMicOpen {
+            value,
+            adoption,
+            elapsed_ms,
+        })
+    }
+
+    /// Forget a worker that has come back. Keeping a finished one only hides
+    /// the next open behind a guard that no longer guards anything.
+    ///
+    /// Drains first: a value delivered between the last `poll` and here (the
+    /// gap inside `check_mic_health` between poll and `start`) would
+    /// otherwise be dropped with the receiver and never released: the cpal
+    /// 0.15 `StreamInner` leak, and a missed adoption.
+    fn reap(&mut self) -> Option<LateMicOpen<T, A>> {
+        self.orphans.retain(|p| p.open.is_running());
+        if self
+            .pending
+            .as_ref()
+            .is_none_or(|pending| pending.open.is_running())
+        {
+            return None;
+        }
+        let delivered = self
+            .pending
+            .take()
+            .and_then(|mut pending| pending.open.abandon());
+        let adoption = self.adoption.take();
+        delivered.map(|value| LateMicOpen {
+            value,
+            adoption,
+            elapsed_ms: 0,
+        })
+    }
+
+    /// Abandon the current open and, while its worker still runs, keep it
+    /// among the orphans keyed by its device. Drains before forgetting, same
+    /// reason as `reap`: the value it returns was delivered between the last
+    /// look and now, and the worker will not release it.
+    fn orphan(&mut self) -> Option<T> {
+        let mut pending = self.pending.take()?;
+        self.adoption = None;
+        let delivered = pending.open.abandon();
+        if pending.open.is_running() {
+            self.orphans.push(pending);
+        }
+        delivered
+    }
+}
+
 /// What the UI is told about an open that did not yield a stream. A refusal
 /// by cpal is not a stall: the device answered, and a retry may work.
 fn mic_stall_kind(error: &MicOpenError) -> Option<MicStallKind> {
@@ -1136,6 +1256,202 @@ mod mic_open_tests {
             );
             std::thread::sleep(Duration::from_millis(5));
         }
+    }
+
+    /// A slot as a meeting leaves it after a timeout: the open still out,
+    /// and the adoption of session 9 on the built-in microphone held for it.
+    fn slot_waiting_on(pending: PendingMicOpen<u32>) -> MicOpenSlot<u32, (u64, &'static str)> {
+        let mut slot = MicOpenSlot::new();
+        slot.pending = Some(pending);
+        slot.hold_adoption(
+            &MicOpenError::TimedOut(MIC_OPEN_TIMEOUT),
+            (9, "BuiltInMicrophoneDevice"),
+        );
+        slot
+    }
+
+    fn verdict_for(
+        late: &LateMicOpen<u32, (u64, &'static str)>,
+        active_session: Option<u64>,
+        current_device: &str,
+    ) -> AdoptionVerdict {
+        let (session, device) = late
+            .adoption
+            .expect("the held adoption must come with the value");
+        adoption_verdict(AdoptionContext {
+            adoption_session: session,
+            active_session,
+            meeting_session: Some(session),
+            adoption_device: Some(device),
+            current_device: Some(current_device),
+            has_stream: false,
+        })
+    }
+
+    /// The `cb8e105` guard: a worker that delivered and returned between two
+    /// looks must hand its value over at the reap, not drop it unreleased.
+    #[test]
+    fn a_reap_hands_over_what_a_finished_open_delivered() {
+        let (pending, release) = stuck_open("Dock Mic");
+        let mut slot = slot_waiting_on(pending);
+        let _ = release.send(());
+        wait_finished(slot.pending.as_ref().unwrap());
+
+        let late = slot
+            .reap()
+            .expect("the value a finished open delivered must not be forgotten");
+        assert_eq!(late.value, OPENED);
+        assert_eq!(late.adoption, Some((9, "BuiltInMicrophoneDevice")));
+        assert!(slot.pending.is_none(), "a finished worker guards nothing");
+        assert!(slot.adoption.is_none());
+    }
+
+    #[test]
+    fn a_reap_leaves_an_open_still_out_alone_and_drops_returned_orphans() {
+        let (pending, _release) = stuck_open("Dock Mic");
+        let mut slot = slot_waiting_on(pending);
+        let (orphan, release_orphan) = stuck_open("AirPods");
+        slot.orphans.push(orphan);
+        let _ = release_orphan.send(());
+        wait_finished(&slot.orphans[0]);
+
+        assert!(slot.reap().is_none());
+        assert!(slot.pending.is_some(), "the open is still inside CoreAudio");
+        assert!(slot.adoption.is_some(), "the meeting still waits on it");
+        assert!(slot.orphans.is_empty(), "a returned orphan guards nothing");
+    }
+
+    #[test]
+    fn a_poll_waits_while_the_open_is_still_out() {
+        let (pending, _release) = stuck_open("Dock Mic");
+        let mut slot = slot_waiting_on(pending);
+
+        assert!(slot.poll().is_none());
+        assert!(slot.pending.is_some());
+        assert_eq!(slot.adoption, Some((9, "BuiltInMicrophoneDevice")));
+    }
+
+    /// A worker that sent and returned before the poll looked is read as a
+    /// delivery, never as a dead end, and its value goes to the meeting that
+    /// held an adoption for it.
+    #[test]
+    fn a_poll_hands_a_late_value_to_the_meeting_waiting_for_it() {
+        let (pending, release) = stuck_open("Dock Mic");
+        let mut slot = slot_waiting_on(pending);
+        let _ = release.send(());
+        wait_finished(slot.pending.as_ref().unwrap());
+
+        let late = slot.poll().expect("a delivered value must be handed over");
+        assert_eq!(late.value, OPENED);
+        assert!(slot.pending.is_none());
+        assert!(slot.adoption.is_none());
+        assert_eq!(
+            verdict_for(&late, Some(9), "BuiltInMicrophoneDevice"),
+            AdoptionVerdict::Install
+        );
+    }
+
+    #[test]
+    fn a_poll_hands_over_a_value_the_world_moved_away_from_for_release() {
+        for (what, active_session, current_device) in [
+            ("session ended", None, "BuiltInMicrophoneDevice"),
+            ("device changed", Some(9), "AirPodsDevice"),
+        ] {
+            let (pending, release) = stuck_open("Dock Mic");
+            let mut slot = slot_waiting_on(pending);
+            let _ = release.send(());
+            wait_finished(slot.pending.as_ref().unwrap());
+
+            let late = slot
+                .poll()
+                .unwrap_or_else(|| panic!("{what}: the value must come back to be released"));
+            assert!(
+                matches!(
+                    verdict_for(&late, active_session, current_device),
+                    AdoptionVerdict::Release(_)
+                ),
+                "{what}: a stream nobody can use must be released"
+            );
+            assert!(slot.pending.is_none() && slot.adoption.is_none());
+        }
+    }
+
+    #[test]
+    fn a_poll_clears_an_open_that_failed_late() {
+        let (pending, opened) = open_with_timeout(
+            Duration::from_millis(20),
+            |_abandoned| {
+                std::thread::sleep(Duration::from_millis(100));
+                Err::<u32, String>("Failed to start stream: device gone".into())
+            },
+            |_| {},
+        );
+        assert!(matches!(opened, Err(MicOpenError::TimedOut(_))));
+        let pending = PendingMicOpen {
+            device_name: "Dock Mic".into(),
+            open: pending.expect("a spawned worker must be handed back"),
+        };
+        wait_finished(&pending);
+        let mut slot = slot_waiting_on(pending);
+
+        assert!(slot.poll().is_none());
+        assert!(slot.pending.is_none(), "a failed open guards nothing");
+        assert!(slot.adoption.is_none(), "nothing will arrive for it");
+    }
+
+    /// Nobody listening any more and the worker gone: a dead end, cleared
+    /// rather than kept as a guard on a device that has answered.
+    #[test]
+    fn a_poll_clears_a_returned_open_nobody_listens_to() {
+        let (mut pending, release) = stuck_open("Dock Mic");
+        assert_eq!(pending.open.abandon(), None);
+        let _ = release.send(());
+        wait_finished(&pending);
+        let mut slot = slot_waiting_on(pending);
+
+        assert!(slot.poll().is_none());
+        assert!(slot.pending.is_none());
+        assert!(slot.adoption.is_none());
+    }
+
+    /// Only a timeout leaves an open of its own out. A `Busy` start belongs
+    /// to the earlier attempt whose adoption is already held.
+    #[test]
+    fn only_a_timeout_replaces_the_held_adoption() {
+        let mut slot = MicOpenSlot::<u32, u64>::new();
+        slot.hold_adoption(&MicOpenError::TimedOut(MIC_OPEN_TIMEOUT), 9);
+        for refused in [
+            MicOpenError::Busy,
+            MicOpenError::Parked,
+            MicOpenError::Failed("gone".into()),
+        ] {
+            slot.hold_adoption(&refused, 10);
+            assert_eq!(slot.adoption, Some(9), "{refused} clobbered the adoption");
+        }
+        slot.hold_adoption(&MicOpenError::TimedOut(MIC_OPEN_TIMEOUT), 11);
+        assert_eq!(slot.adoption, Some(11));
+    }
+
+    #[test]
+    fn orphaning_releases_what_was_delivered_and_keeps_only_a_running_worker() {
+        let (pending, release) = stuck_open("Dock Mic");
+        let mut slot = slot_waiting_on(pending);
+        let _ = release.send(());
+        wait_finished(slot.pending.as_ref().unwrap());
+        assert_eq!(slot.orphan(), Some(OPENED), "the caller must release it");
+        assert!(slot.orphans.is_empty(), "a returned worker guards nothing");
+        assert!(slot.adoption.is_none());
+
+        let (pending, _release) = stuck_open("AirPods");
+        let mut slot = slot_waiting_on(pending);
+        assert_eq!(slot.orphan(), None);
+        assert!(slot.pending.is_none());
+        assert!(slot.adoption.is_none());
+        assert_eq!(
+            slot.orphans.len(),
+            1,
+            "a running worker keeps its device Busy"
+        );
     }
 
     /// SOU-126 AC1/AC2: a stuck open refuses its own device only.
@@ -2504,25 +2820,13 @@ pub struct AudioCapture {
     /// resolves back to the same wedged device does not hand it a fresh
     /// bound to burn (the app's own tap churn emits those events).
     mic_open_timed_out: Option<(String, Instant)>,
-    /// The `mic-open` worker of the last attempt, once the caller stopped
-    /// waiting for it. A new open *of the same device* is refused while it
-    /// runs, so a wedged device cannot stack one stuck thread and one AUHAL
-    /// per retry; on a meeting it is also where the stream comes from when
-    /// the device finally answers.
-    mic_open_pending: Option<PendingMicOpen<Stream>>,
-    /// Abandoned opens still inside CoreAudio, left behind when an open of
-    /// another device started. Nothing is waited for from them any more;
-    /// they are kept only so a new open of their device stays `Busy`, and
-    /// dropped as soon as their worker returns.
-    mic_open_orphans: Vec<PendingMicOpen<Stream>>,
+    /// Opens still inside CoreAudio after the caller stopped waiting, and
+    /// what a meeting needs to put the late stream to work.
+    mic_open: MicOpenSlot<Stream, MicAdoption>,
     /// The stall the current `start` hit, if any. Tells a device that is not
     /// answering from one that refused outright, for the device this start
     /// targeted only: a stuck open on another device says nothing about it.
     start_stall: Option<MicStallKind>,
-    /// Everything needed to put a late stream to work, set when a meeting
-    /// gave up waiting for one. Absent on the dictation path, which has
-    /// nothing to adopt into and ends the session instead.
-    mic_open_adoption: Option<MicAdoption>,
     /// Set by the cpal error callback when the stream dies (e.g. its device
     /// disappeared); the next mic health check rebuilds the capture leg.
     stream_failed: Arc<std::sync::atomic::AtomicBool>,
@@ -2600,10 +2904,8 @@ impl AudioCapture {
                     last_mic_callback_ms: Arc::new(AtomicU64::new(0)),
                     route_attempt_uid: None,
                     mic_open_timed_out: None,
-                    mic_open_pending: None,
-                    mic_open_orphans: Vec::new(),
+                    mic_open: MicOpenSlot::new(),
                     start_stall: None,
-                    mic_open_adoption: None,
                     stream_failed: Arc::new(std::sync::atomic::AtomicBool::new(false)),
                     last_mic_check: Instant::now(),
                     level_throttle: AudioLevelThrottle::new(),
@@ -2841,10 +3143,10 @@ impl AudioCapture {
         // Not `reap_pending_mic_open`: this runs mid-start, where a late
         // stream must be released, never adopted into the session being
         // rebuilt.
-        self.mic_open_orphans.retain(|p| p.open.is_running());
+        self.mic_open.orphans.retain(|p| p.open.is_running());
         if mic_open_is_busy(
-            self.mic_open_pending.as_ref(),
-            &self.mic_open_orphans,
+            self.mic_open.pending.as_ref(),
+            &self.mic_open.orphans,
             device_name,
         ) {
             return Err(MicOpenError::Busy);
@@ -2866,7 +3168,7 @@ impl AudioCapture {
         // Kept, not abandoned: the caller decides. A meeting waits for it on
         // its own clock (`poll_pending_mic_open`); everything else abandons
         // it right away.
-        self.mic_open_pending = pending.map(|open| PendingMicOpen {
+        self.mic_open.pending = pending.map(|open| PendingMicOpen {
             device_name: device_name.to_string(),
             open,
         });
@@ -2928,15 +3230,15 @@ impl AudioCapture {
     /// all, so the common path does not enumerate twice. A target that
     /// cannot be resolved here is left to the normal path to report.
     fn start_target_is_busy(&self) -> Option<String> {
-        if self.mic_open_pending.is_none() && self.mic_open_orphans.is_empty() {
+        if self.mic_open.pending.is_none() && self.mic_open.orphans.is_empty() {
             return None;
         }
         let known_devices = list_input_devices_impl();
         let device = self.find_device(&known_devices).ok()?;
         let (_, device_name) = Self::resolved_device_identity(&device, &known_devices);
         mic_open_is_busy(
-            self.mic_open_pending.as_ref(),
-            &self.mic_open_orphans,
+            self.mic_open.pending.as_ref(),
+            &self.mic_open.orphans,
             &device_name,
         )
         .then_some(device_name)
@@ -3489,24 +3791,17 @@ impl AudioCapture {
                 self.active_session_id.store(0, Ordering::Release);
                 let (dead_prod, dead_cons) = HeapRb::<f32>::new(1).split();
                 drop(dead_prod);
-                if matches!(e, MicOpenError::TimedOut(_)) {
-                    // This attempt's open is still inside CoreAudio. Keep its
-                    // ring: `poll_pending_mic_open` hands it to the mixer if
-                    // the device ever answers, and only then is the gate
-                    // reopened. Only a timeout gets here with an open of its
-                    // own; `Busy` belongs to an earlier attempt whose ring is
-                    // already held, and must not clobber it.
-                    self.mic_open_adoption = Some(MicAdoption {
+                self.mic_open.hold_adoption(
+                    &e,
+                    MicAdoption {
                         session_id,
                         device_uid: self.mic_device_uid.clone(),
                         mic_cons,
                         sample_rate,
                         channels,
                         mic_gain,
-                    });
-                } else {
-                    drop(mic_cons);
-                }
+                    },
+                );
                 (dead_cons, Some(e.to_string()))
             }
         };
@@ -3663,7 +3958,7 @@ impl AudioCapture {
         // rebuild decision: the session has a microphone again and there is
         // nothing to rebuild.
         self.poll_pending_mic_open();
-        self.mic_open_orphans.retain(|p| p.open.is_running());
+        self.mic_open.orphans.retain(|p| p.open.is_running());
 
         // The session's device is still inside CoreAudio from a timed-out
         // open: rebuilding it would only hit `Busy` and climb the mic-loss
@@ -3673,7 +3968,7 @@ impl AudioCapture {
         // does not enumerate for that, the wedged device being one of those
         // it would have to ask.
         let session_open_out = self.mic_device_name.as_deref().is_some_and(|name| {
-            mic_open_is_busy(self.mic_open_pending.as_ref(), &self.mic_open_orphans, name)
+            mic_open_is_busy(self.mic_open.pending.as_ref(), &self.mic_open.orphans, name)
         });
         if session_open_out {
             match trigger {
@@ -4127,55 +4422,20 @@ impl AudioCapture {
         self.orphan_pending_mic_open("the session stopped waiting for it");
     }
 
-    /// Abandon the current open and, while its worker still runs, keep it
-    /// among the orphans keyed by its device. Drains before forgetting, same
-    /// reason as `reap_pending_mic_open`: a stream delivered in between would
-    /// otherwise drop without its `pause()`.
+    /// Abandon the current open, releasing a stream it delivered since the
+    /// last look: the worker will not release that one itself.
     fn orphan_pending_mic_open(&mut self, why: &str) {
-        let Some(mut pending) = self.mic_open_pending.take() else {
-            return;
-        };
-        self.mic_open_adoption = None;
-        if let Some(stream) = pending.open.abandon() {
-            // It answered between the last look and now, so the worker will
-            // not release it.
+        if let Some(stream) = self.mic_open.orphan() {
             release_late_mic_stream(stream, why);
-        }
-        if pending.open.is_running() {
-            self.mic_open_orphans.push(pending);
         }
     }
 
-    /// Drop a worker that has come back. Keeping a finished one only hides
-    /// the next open behind a guard that no longer guards anything.
-    ///
-    /// Drains first: a stream delivered between the last `poll_pending_mic_open`
-    /// and here (the gap inside `check_mic_health` between poll and `start`)
-    /// would otherwise be dropped with the receiver and never `pause()`d —
-    /// the cpal 0.15 `StreamInner` leak, and a missed adoption.
+    /// Drop a worker that has come back, installing what it delivered when
+    /// the meeting is still waiting on it and releasing it when the world
+    /// moved on (route change rebuild, etc.).
     fn reap_pending_mic_open(&mut self) {
-        self.mic_open_orphans.retain(|p| p.open.is_running());
-        let finished = self
-            .mic_open_pending
-            .as_ref()
-            .is_some_and(|pending| !pending.open.is_running());
-        if !finished {
-            return;
-        }
-        let delivered = self
-            .mic_open_pending
-            .as_mut()
-            .and_then(|pending| pending.open.abandon());
-        self.mic_open_pending = None;
-        // Prefer install when the meeting is still waiting on this open;
-        // release when the world moved on (route change rebuild, etc.).
-        if let Some(stream) = delivered {
-            if self.adopt_mic_stream(stream, 0) {
-                self.mic_open_timed_out = None;
-                self.clear_mic_loss_ladder();
-            }
-        } else {
-            self.mic_open_adoption = None;
+        if let Some(late) = self.mic_open.reap() {
+            self.adopt_late_mic_open(late);
         }
     }
 
@@ -4183,8 +4443,8 @@ impl AudioCapture {
     ///
     /// A meeting keeps running on the system-audio leg while the device is
     /// not answering, so the open is left out rather than abandoned: when
-    /// CoreAudio finally returns a stream — a minute later, in the case that
-    /// opened SOU-125 — the mic leg comes back without the user doing
+    /// CoreAudio finally returns a stream (a minute later, in the case that
+    /// opened SOU-125) the mic leg comes back without the user doing
     /// anything, and without another bound being spent to find out.
     ///
     /// Nothing the stream captured before this point can reach the session:
@@ -4193,35 +4453,15 @@ impl AudioCapture {
     /// stream from pushing frames minutes out of place and shifting the
     /// diarized lanes apart.
     fn poll_pending_mic_open(&mut self) {
-        let Some(PendingMicOpen { open: pending, .. }) = &self.mic_open_pending else {
-            return;
-        };
-        let elapsed_ms = pending.elapsed().as_millis() as u64;
-        // Asked first, and on purpose: a worker that sends and exits between
-        // the look and this question would otherwise be read as a dead end
-        // while its stream sits unread in the channel.
-        let was_running = pending.is_running();
-        match pending.try_take() {
-            Ok(None) => {
-                if !was_running {
-                    self.mic_open_pending = None;
-                    self.mic_open_adoption = None;
-                }
-            }
-            Ok(Some(stream)) => {
-                let adopted = self.adopt_mic_stream(stream, elapsed_ms);
-                self.mic_open_pending = None;
-                self.mic_open_adoption = None;
-                if adopted {
-                    self.mic_open_timed_out = None;
-                    self.clear_mic_loss_ladder();
-                }
-            }
-            Err(error) => {
-                warn!(elapsed_ms, error, "Late microphone open failed");
-                self.mic_open_pending = None;
-                self.mic_open_adoption = None;
-            }
+        if let Some(late) = self.mic_open.poll() {
+            self.adopt_late_mic_open(late);
+        }
+    }
+
+    fn adopt_late_mic_open(&mut self, late: LateMicOpen<Stream, MicAdoption>) {
+        if self.adopt_mic_stream(late.value, late.adoption, late.elapsed_ms) {
+            self.mic_open_timed_out = None;
+            self.clear_mic_loss_ladder();
         }
     }
 
@@ -4229,8 +4469,13 @@ impl AudioCapture {
     /// for it. Returns whether it was taken up; a stream belonging to a
     /// session that has since ended, or to one that already has a
     /// microphone, is released instead.
-    fn adopt_mic_stream(&mut self, stream: Stream, elapsed_ms: u64) -> bool {
-        let Some(adoption) = self.mic_open_adoption.take() else {
+    fn adopt_mic_stream(
+        &mut self,
+        stream: Stream,
+        adoption: Option<MicAdoption>,
+        elapsed_ms: u64,
+    ) -> bool {
+        let Some(adoption) = adoption else {
             release_late_mic_stream(stream, "nothing was waiting for it");
             return false;
         };
