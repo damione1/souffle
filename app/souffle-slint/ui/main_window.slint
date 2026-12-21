@@ -249,6 +249,7 @@ export component MainWindow inherits Window {
     in property <int> settings-calendar-reminder-minutes;
     in property <int> settings-calendar-reminder-minutes-min;
     in property <int> settings-calendar-reminder-minutes-max;
+    in property <bool> settings-calendar-only-with-others;
     in property <[CalendarRow]> settings-calendars;
     in property <[string]> settings-audio-device-ids;
     in property <int> settings-default-device-index: -1;
@@ -433,6 +434,7 @@ export component MainWindow inherits Window {
     callback settings-shortcut-cancelled();
     callback settings-calendar-enabled-changed(bool);
     callback settings-calendar-reminder-minutes-changed(int);
+    callback settings-calendar-only-with-others-changed(bool);
     callback settings-calendar-toggled(string);
     callback settings-calendar-open-system-settings-requested();
     callback settings-reset-sample-rate-requested();
@@ -915,6 +917,7 @@ export component MainWindow inherits Window {
                 calendar-reminder-minutes: root.settings-calendar-reminder-minutes;
                 calendar-reminder-minutes-min: root.settings-calendar-reminder-minutes-min;
                 calendar-reminder-minutes-max: root.settings-calendar-reminder-minutes-max;
+                calendar-only-with-others: root.settings-calendar-only-with-others;
                 calendars: root.settings-calendars;
                 audio-device-ids: root.settings-audio-device-ids;
                 default-device-index: root.settings-default-device-index;
@@ -1070,6 +1073,7 @@ export component MainWindow inherits Window {
                 shortcut-cancelled => { root.settings-shortcut-cancelled(); }
                 calendar-enabled-changed(value) => { root.settings-calendar-enabled-changed(value); }
                 calendar-reminder-minutes-changed(value) => { root.settings-calendar-reminder-minutes-changed(value); }
+                calendar-only-with-others-changed(value) => { root.settings-calendar-only-with-others-changed(value); }
                 calendar-toggled(id) => { root.settings-calendar-toggled(id); }
                 calendar-open-system-settings-requested => { root.settings-calendar-open-system-settings-requested(); }
                 reset-sample-rate-requested => { root.settings-reset-sample-rate-requested(); }

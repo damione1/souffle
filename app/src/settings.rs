@@ -33,6 +33,7 @@ const CAPTURE_SYSTEM_AUDIO_KEY: &str = "capture_system_audio";
 const CALENDAR_INTEGRATION_ENABLED_KEY: &str = "calendar_integration_enabled";
 const CALENDAR_SELECTED_IDS_KEY: &str = "calendar_selected_ids";
 const CALENDAR_REMINDER_MINUTES_KEY: &str = "calendar_reminder_minutes";
+const CALENDAR_ONLY_WITH_OTHERS_KEY: &str = "calendar_only_with_others";
 const FEEDBACK_SOUNDS_ENABLED_KEY: &str = "feedback_sounds_enabled";
 const PILL_HIDDEN_KEY: &str = "pill_hidden";
 const PILL_ECHO_KEY: &str = "pill_echo";
@@ -397,6 +398,9 @@ pub struct AppSettings {
     pub calendar_selected_ids: Vec<String>,
     /// How long before an event the "start transcription?" reminder fires.
     pub calendar_reminder_minutes: u32,
+    /// Keep only events with at least one participant other than the user,
+    /// so personal blocks stay out of the today list, reminders and auto-start.
+    pub calendar_only_with_others: bool,
     /// Ask GitHub at launch, then about once a day, whether a newer release exists, and show a
     /// dialog when there is one. Never downloads or installs anything.
     pub auto_update_check_enabled: bool,
@@ -514,6 +518,7 @@ impl Default for AppSettings {
             calendar_integration_enabled: false,
             calendar_selected_ids: Vec::new(),
             calendar_reminder_minutes: 2,
+            calendar_only_with_others: false,
             auto_update_check_enabled: true,
             feedback_sounds_enabled: true,
             pill_hidden: false,
@@ -648,6 +653,11 @@ impl AppSettings {
             read_json_setting::<u32>(db, CALENDAR_REMINDER_MINUTES_KEY)?
         {
             settings.calendar_reminder_minutes = calendar_reminder_minutes;
+        }
+        if let Some(calendar_only_with_others) =
+            read_json_setting::<bool>(db, CALENDAR_ONLY_WITH_OTHERS_KEY)?
+        {
+            settings.calendar_only_with_others = calendar_only_with_others;
         }
         if let Some(feedback_sounds_enabled) =
             read_json_setting::<bool>(db, FEEDBACK_SOUNDS_ENABLED_KEY)?
@@ -1104,6 +1114,11 @@ impl AppSettings {
             )?;
             write_json_setting_in_transaction(
                 transaction,
+                CALENDAR_ONLY_WITH_OTHERS_KEY,
+                &normalized.calendar_only_with_others,
+            )?;
+            write_json_setting_in_transaction(
+                transaction,
                 FEEDBACK_SOUNDS_ENABLED_KEY,
                 &normalized.feedback_sounds_enabled,
             )?;
@@ -1520,6 +1535,7 @@ mod tests {
             calendar_integration_enabled: true,
             calendar_selected_ids: vec!["cal-1".into(), "cal-2".into()],
             calendar_reminder_minutes: 5,
+            calendar_only_with_others: true,
             feedback_sounds_enabled: false,
             pill_hidden: true,
             pill_echo: false,
