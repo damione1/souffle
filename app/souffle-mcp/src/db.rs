@@ -546,6 +546,17 @@ impl McpDb {
         self.get_meeting(&id, include)
     }
 
+    /// Whether a meeting is still recording (no `ended_at` yet).
+    pub fn has_ongoing_meeting(&self) -> Result<bool, McpDbError> {
+        self.conn()?
+            .query_row(
+                &format!("SELECT EXISTS(SELECT 1 FROM {MEETINGS} WHERE {ENDED_AT} IS NULL)"),
+                [],
+                |row| row.get(0),
+            )
+            .map_err(McpDbError::Query)
+    }
+
     fn build_meeting_detail(
         &self,
         row: MeetingRow,

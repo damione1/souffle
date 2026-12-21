@@ -116,6 +116,12 @@ pub fn bootstrap() -> Arc<AppState> {
 
     let state = Arc::new(AppState::new(cmd_tx, engine_actor, database, audio_rms));
     state.engine_actor.attach_app(Arc::clone(&state));
+    let flush_state = Arc::downgrade(&state);
+    crate::native::single_instance::on_flush_request(move || {
+        flush_state
+            .upgrade()
+            .map_or(0, |state| commands::flush_live_meeting_segments(&state))
+    });
 
     // Launch Services must resolve this binary before TCC looks it up, or
     // System Settings shows the row of a previous build. Registering is not

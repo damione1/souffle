@@ -1,6 +1,7 @@
 //! rmcp `ServerHandler` implementation: wires the MCP tool/resource surface
 //! onto the read-only [`McpDb`] data layer in `db`.
 
+use std::path::PathBuf;
 use std::sync::Arc;
 
 use rmcp::handler::server::router::tool::ToolRouter;
@@ -114,7 +115,25 @@ fn clamp_limit(limit: Option<u32>, default: i64) -> i64 {
 #[derive(Clone)]
 pub struct SouffleMcpServer {
     db: Arc<McpDb>,
+    app_socket: Option<PathBuf>,
     tool_router: ToolRouter<Self>,
+}
+
+impl SouffleMcpServer {
+    /// Ask the app listening on `socket` to save an ongoing meeting's last
+    /// segments before each meeting read.
+    pub fn with_app_socket(mut self, socket: Option<PathBuf>) -> Self {
+        self.app_socket = socket;
+        self
+    }
+
+    fn flush_live_meeting(&self) {
+        if let Some(socket) = &self.app_socket
+            && self.db.has_ongoing_meeting().unwrap_or(false)
+        {
+            crate::live::request_flush(socket);
+        }
+    }
 }
 
 #[tool_router]
@@ -122,12 +141,13 @@ impl SouffleMcpServer {
     pub fn new(db: McpDb) -> Self {
         Self {
             db: Arc::new(db),
+            app_socket: None,
             tool_router: Self::tool_router(),
         }
     }
 
     #[tool(
-        description = "List meetings, newest first, with an optional full-text query and date range filter. Ongoing meetings are readable live (ended_at: null, is_ongoing: true), with partial limits (up to ~15 recent un-flushed segments buffered in RAM, un-indexed FTS until session end)."
+        description = "List meetings, newest first, with an optional full-text query and date range filter. Ongoing meetings are listed live (ended_at: null, is_ongoing: true); their text is not in the full-text index until the session ends."
     )]
     async fn list_meetings(
         &self,
@@ -146,13 +166,14 @@ impl SouffleMcpServer {
     }
 
     #[tool(
-        description = "Get a meeting by id. Use summary for an overview, compact for a lossy economical first pass (check is_stale), transcript for exact citations. Includes notes and metadata. Ongoing meetings are readable live (ended_at: null, is_ongoing: true), with partial limits (up to ~15 recent un-flushed segments buffered in RAM)."
+        description = "Get a meeting by id. Use summary for an overview, compact for a lossy economical first pass (check is_stale), transcript for exact citations. Includes notes and metadata. Ongoing meetings are readable live (ended_at: null, is_ongoing: true): the running app first saves every finished segment, so only the words still being transcribed are missing."
     )]
     async fn get_meeting(
         &self,
         Parameters(args): Parameters<GetMeetingArgs>,
     ) -> Result<Json<MeetingDetail>, String> {
         let include = IncludeSet::from_sections(args.include.as_deref());
+        self.flush_live_meeting();
         self.db
             .get_meeting(&args.id, include)
             .map(Json)
@@ -174,12 +195,13 @@ impl SouffleMcpServer {
     }
 
     #[tool(
-        description = "Get the latest meeting; optional include selects summary (overview), compact (lossy economical first pass), transcript (exact citations), notes or metadata. Ongoing meetings are readable live (ended_at: null, is_ongoing: true), with partial limits (up to ~15 recent un-flushed segments buffered in RAM)."
+        description = "Get the latest meeting; optional include selects summary (overview), compact (lossy economical first pass), transcript (exact citations), notes or metadata. Ongoing meetings are readable live (ended_at: null, is_ongoing: true): the running app first saves every finished segment, so only the words still being transcribed are missing."
     )]
     async fn get_latest_meeting(
         &self,
         Parameters(args): Parameters<LatestMeetingArgs>,
     ) -> Result<Json<MeetingDetail>, String> {
+        self.flush_live_meeting();
         self.db
             .latest_meeting(IncludeSet::from_sections(args.include.as_deref()))
             .map(Json)
@@ -212,8 +234,9 @@ impl ServerHandler for SouffleMcpServer {
         .with_instructions(
             "Read-only access to Souffle meeting transcripts, summaries, notes, and dictation \
              history, stored locally in the user's Souffle app. Ongoing meetings are readable live \
-             (with ended_at: null / is_ongoing: true), with partial limits (up to ~15 recent \
-             un-flushed segments buffered in RAM, un-indexed FTS until session end). Tools: \
+             (with ended_at: null / is_ongoing: true): reading one first asks the running app to \
+             save every finished segment, and its text is not in the full-text index until the \
+             session ends. Tools: \
              list_meetings (browse/filter), get_meeting (fetch one meeting by id), search_meetings \
              (full-text search), get_latest_meeting (most recent), list_dictations (dictation history). \
              Also exposes meetings as souffle://meeting/{id} resources: markdown with the title, \
@@ -269,6 +292,7 @@ impl ServerHandler for SouffleMcpServer {
             ));
         };
 
+        self.flush_live_meeting();
         let meeting = self.db.get_meeting(id, IncludeSet::all()).map_err(|e| {
             McpError::resource_not_found(e.to_string(), Some(json!({ "uri": uri })))
         })?;

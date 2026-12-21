@@ -18,6 +18,11 @@ pub mod sql;
 pub const APP_IDENTIFIER: &str = "com.souffle.desktop";
 pub const NIGHTLY_APP_IDENTIFIER: &str = "com.souffle.desktop.nightly";
 pub const DB_FILENAME: &str = "souffle.db";
+/// Unix socket the running app listens on, next to the database.
+pub const SOCKET_FILENAME: &str = "souffle.sock";
+/// Sent on that socket by the sidecar before it reads an ongoing meeting: the
+/// app writes the final segments it still holds in memory, then replies.
+pub const FLUSH_LIVE_MEETING_REQUEST: &[u8] = b"flush-live-meeting";
 
 /// Schema version 18 adds versioned, source-bound compact transcripts. The
 /// sidecar NULL-projects compact fields for older database schemas.

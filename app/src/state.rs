@@ -168,6 +168,10 @@ pub struct AppState {
     pub engine_actor: Arc<EngineActorHandle>,
     pub next_audio_session_id: Mutex<u64>,
     pub meeting_accumulator: Arc<Mutex<Option<MeetingAccumulator>>>,
+    /// Serializes every DB write of the meeting's segments: the incremental
+    /// batches, an on-demand flush, and the authoritative save at stop. Taken
+    /// before `meeting_accumulator`, never while holding it.
+    pub meeting_flush_lock: Arc<Mutex<()>>,
     pub db: Arc<Database>,
     pub compression: Arc<crate::summary::compress::CompressionService>,
     /// Recording storage for this state/profile. Fixtures set it to their
@@ -225,6 +229,7 @@ impl AppState {
             engine_actor,
             next_audio_session_id: Mutex::new(0),
             meeting_accumulator: Arc::new(Mutex::new(None)),
+            meeting_flush_lock: Arc::new(Mutex::new(())),
             db,
             compression: crate::summary::compress::CompressionService::shared(),
             recordings_root: crate::audio::recorder::recordings_root(),
@@ -356,6 +361,7 @@ impl AppState {
         // Salvage an in-progress meeting: stop_meeting_recording can no
         // longer run once the machine is in Error, so the accumulated
         // segments would otherwise be lost.
+        let _flushing = self.meeting_flush_lock.lock();
         let accumulator = self
             .meeting_accumulator
             .lock()

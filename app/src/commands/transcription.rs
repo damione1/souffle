@@ -72,6 +72,7 @@ fn build_meeting_on_segment(
     channel: ProgressChannel<TranscriptionSegment>,
     accumulator: Arc<Mutex<Option<MeetingAccumulator>>>,
     db: Arc<Database>,
+    flush_lock: Arc<Mutex<()>>,
     write_lease: Option<crate::meeting_access::MeetingLease>,
 ) -> SegmentCallback {
     Box::new(move |seg| {
@@ -85,7 +86,10 @@ fn build_meeting_on_segment(
             return;
         }
 
-        let batch = {
+        let Ok(_flushing) = flush_lock.lock() else {
+            return;
+        };
+        {
             let Ok(mut guard) = accumulator.lock() else {
                 return;
             };
@@ -93,44 +97,78 @@ fn build_meeting_on_segment(
                 return;
             };
             meeting.new_segments.push(seg);
-            let unpersisted = meeting.new_segments.len() - meeting.persisted_new_count;
-            if unpersisted < MEETING_FLUSH_THRESHOLD {
-                None
-            } else {
-                let start = (meeting.existing_segments.len() + meeting.persisted_new_count) as i64;
-                let slice = meeting.new_segments[meeting.persisted_new_count..].to_vec();
-                meeting.persisted_new_count = meeting.new_segments.len();
-                Some((
-                    meeting.id.clone(),
-                    slice,
-                    start,
-                    meeting.persisted_new_count,
-                    meeting.write_lease.clone(),
-                ))
-            }
-        };
-
-        if let Some((id, segments, start, advanced_to, batch_lease)) = batch {
-            if let Err(e) = db.append_segments(&id, &segments, start) {
-                warn!("Incremental meeting segment flush failed: {e}");
-                // Roll the counter back so this batch is retried on the next flush
-                // instead of being permanently skipped, which would otherwise widen
-                // the crash-loss window beyond one batch. This callback runs only on
-                // the single engine-actor thread, so nothing else advances
-                // persisted_new_count between the write above and this re-lock; the
-                // equality check below only guards against the accumulator having
-                // been taken (and possibly replaced) by a concurrent stop.
-                if let Ok(mut guard) = accumulator.lock()
-                    && let Some(meeting) = guard.as_mut()
-                    && meeting.id == id
-                    && meeting.persisted_new_count == advanced_to
-                {
-                    meeting.persisted_new_count -= segments.len();
-                }
-            }
-            drop(batch_lease);
         }
+        persist_unflushed_segments(&accumulator, &db, MEETING_FLUSH_THRESHOLD);
     })
+}
+
+/// Append the final segments not yet in the DB once at least `min_pending`
+/// have piled up, and return how many were written. The caller must hold the
+/// meeting flush lock: it makes this the only writer advancing
+/// `persisted_new_count`, so a failed batch can be rolled back and retried,
+/// and it keeps a stop from saving the meeting between the slice and the
+/// append. The accumulator lock is dropped before the write.
+fn persist_unflushed_segments(
+    accumulator: &Mutex<Option<MeetingAccumulator>>,
+    db: &Database,
+    min_pending: usize,
+) -> usize {
+    let (id, segments, start, advanced_to, batch_lease) = {
+        let Ok(mut guard) = accumulator.lock() else {
+            return 0;
+        };
+        let Some(meeting) = guard.as_mut() else {
+            return 0;
+        };
+        let unpersisted = meeting.new_segments.len() - meeting.persisted_new_count;
+        if unpersisted == 0 || unpersisted < min_pending {
+            return 0;
+        }
+        let start = (meeting.existing_segments.len() + meeting.persisted_new_count) as i64;
+        let slice = meeting.new_segments[meeting.persisted_new_count..].to_vec();
+        meeting.persisted_new_count = meeting.new_segments.len();
+        (
+            meeting.id.clone(),
+            slice,
+            start,
+            meeting.persisted_new_count,
+            meeting.write_lease.clone(),
+        )
+    };
+
+    let written = match db.append_segments(&id, &segments, start) {
+        Ok(()) => segments.len(),
+        Err(e) => {
+            warn!("Incremental meeting segment flush failed: {e}");
+            // Roll the counter back so this batch is retried on the next flush
+            // instead of being permanently skipped, which would otherwise widen
+            // the crash-loss window beyond one batch. The flush lock keeps any
+            // other writer from advancing persisted_new_count meanwhile; the
+            // equality check below only guards against the accumulator having
+            // been taken (and possibly replaced) by a concurrent stop.
+            if let Ok(mut guard) = accumulator.lock()
+                && let Some(meeting) = guard.as_mut()
+                && meeting.id == id
+                && meeting.persisted_new_count == advanced_to
+            {
+                meeting.persisted_new_count -= segments.len();
+            }
+            0
+        }
+    };
+    drop(batch_lease);
+    written
+}
+
+/// Write every final segment of the ongoing meeting that is still only in
+/// memory, so a reader of the database (the MCP sidecar) sees the transcript
+/// so far. Tentative text is never persisted. Returns how many segments were
+/// written; 0 when no meeting is recording.
+pub fn flush_live_meeting_segments(state: &AppState) -> usize {
+    let Ok(_flushing) = state.meeting_flush_lock.lock() else {
+        return 0;
+    };
+    persist_unflushed_segments(&state.meeting_accumulator, &state.db, 1)
 }
 
 /// Exercise the shipped callback from cross-crate UI/persistence tests.
@@ -140,7 +178,7 @@ pub fn meeting_callback_for_test(
     accumulator: Arc<Mutex<Option<MeetingAccumulator>>>,
     db: Arc<Database>,
 ) -> SegmentCallback {
-    build_meeting_on_segment(channel, accumulator, db, None)
+    build_meeting_on_segment(channel, accumulator, db, Arc::new(Mutex::new(())), None)
 }
 
 /// Set up and launch a meeting recording (new or resumed). Persists the header
@@ -195,6 +233,7 @@ async fn launch_meeting(
         channel,
         Arc::clone(&state.meeting_accumulator),
         Arc::clone(&state.db),
+        Arc::clone(&state.meeting_flush_lock),
         write_lease.clone(),
     );
 
@@ -1231,6 +1270,8 @@ pub async fn stop_meeting_recording(state: Arc<AppState>) -> Result<String, Stri
 
             // Authoritative full save from the in-memory accumulator (overwrites the
             // incrementally-persisted rows with the complete, finalized transcript).
+            // The flush lock keeps an on-demand flush from appending after it.
+            let _flushing = state.meeting_flush_lock.lock();
             if let Ok(mut guard) = state.meeting_accumulator.lock()
                 && let Some(meeting) = guard.take()
             {
@@ -1809,7 +1850,8 @@ mod tests {
     use super::{
         MEETING_FLUSH_THRESHOLD, PipelineMode, SystemAudioPlan, SystemAudioReason,
         apply_system_audio_plan, build_meeting_on_segment, capture_and_diarize_after_probe,
-        dictation_live_preview, paste_failure_notification_text, system_audio_plan,
+        dictation_live_preview, meeting_header, paste_failure_notification_text,
+        persist_unflushed_segments, system_audio_plan,
     };
     use crate::engine::{TranscriptionSegment, default_transcription_profile};
     use crate::progress::ProgressChannel;
@@ -1859,7 +1901,13 @@ mod tests {
         })));
 
         let channel: ProgressChannel<TranscriptionSegment> = ProgressChannel::new(|_| {});
-        let on_segment = build_meeting_on_segment(channel, Arc::clone(&accumulator), db, None);
+        let on_segment = build_meeting_on_segment(
+            channel,
+            Arc::clone(&accumulator),
+            db,
+            Arc::new(Mutex::new(())),
+            None,
+        );
 
         for i in 0..MEETING_FLUSH_THRESHOLD {
             on_segment(TranscriptionSegment {
@@ -1908,7 +1956,13 @@ mod tests {
         })));
 
         let channel: ProgressChannel<TranscriptionSegment> = ProgressChannel::new(|_| {});
-        let on_segment = build_meeting_on_segment(channel, Arc::clone(&accumulator), db, None);
+        let on_segment = build_meeting_on_segment(
+            channel,
+            Arc::clone(&accumulator),
+            db,
+            Arc::new(Mutex::new(())),
+            None,
+        );
 
         on_segment(test_segment("pending", false));
         on_segment(test_segment("hello", true));
@@ -1920,6 +1974,116 @@ mod tests {
         assert_eq!(meeting.new_segments[0].text, "hello");
         assert!(meeting.new_segments[0].is_final);
         assert_eq!(meeting.persisted_new_count, 0);
+    }
+
+    fn live_accumulator(id: &str) -> MeetingAccumulator {
+        MeetingAccumulator {
+            write_lease: None,
+            id: id.to_string(),
+            title: "Live".to_string(),
+            existing_segments: Vec::new(),
+            new_segments: Vec::new(),
+            recording_sessions: Vec::new(),
+            session_started_at: Utc::now(),
+            transcription_profile: default_transcription_profile(),
+            summary: None,
+            summary_is_stale: false,
+            summary_model: None,
+            summary_generated_at: None,
+            structured_summary: None,
+            notes: None,
+            calendar_event_id: None,
+            participants: Vec::new(),
+            persisted_new_count: 0,
+        }
+    }
+
+    fn timed_segment(i: usize, is_final: bool) -> TranscriptionSegment {
+        TranscriptionSegment {
+            text: format!("segment {i}"),
+            start_time: i as f64,
+            end_time: i as f64 + 0.5,
+            is_final,
+            language: None,
+            confidence: None,
+            speaker: None,
+        }
+    }
+
+    #[test]
+    fn on_demand_flush_persists_the_unflushed_finals_once() {
+        let (db, _dir) = test_db();
+        let db = Arc::new(db);
+        let accumulator = live_accumulator("live-flush");
+        db.upsert_meeting_header(&meeting_header(&accumulator))
+            .unwrap();
+        let accumulator = Arc::new(Mutex::new(Some(accumulator)));
+        let channel: ProgressChannel<TranscriptionSegment> = ProgressChannel::new(|_| {});
+        let on_segment = build_meeting_on_segment(
+            channel,
+            Arc::clone(&accumulator),
+            Arc::clone(&db),
+            Arc::new(Mutex::new(())),
+            None,
+        );
+
+        for i in 0..3 {
+            on_segment(timed_segment(i, true));
+        }
+        on_segment(timed_segment(3, false));
+        assert!(db.load_meeting("live-flush").unwrap().segments.is_empty());
+
+        assert_eq!(persist_unflushed_segments(&accumulator, &db, 1), 3);
+        let flushed = db.load_meeting("live-flush").unwrap().segments;
+        assert_eq!(
+            flushed.iter().map(|s| s.text.as_str()).collect::<Vec<_>>(),
+            ["segment 0", "segment 1", "segment 2"],
+            "finals only, the tentative stays out"
+        );
+        {
+            let guard = accumulator.lock().unwrap();
+            let meeting = guard.as_ref().unwrap();
+            assert_eq!(meeting.persisted_new_count, meeting.new_segments.len());
+        }
+        assert_eq!(persist_unflushed_segments(&accumulator, &db, 1), 0);
+
+        for i in 3..3 + MEETING_FLUSH_THRESHOLD {
+            on_segment(timed_segment(i, true));
+        }
+        let segments = db.load_meeting("live-flush").unwrap().segments;
+        assert_eq!(
+            segments.len(),
+            3 + MEETING_FLUSH_THRESHOLD,
+            "no duplicate rows"
+        );
+        for (i, segment) in segments.iter().enumerate() {
+            assert_eq!(segment.text, format!("segment {i}"));
+            assert_eq!(segment.start_time, i as f64, "timestamps kept as recorded");
+        }
+    }
+
+    #[test]
+    fn on_demand_flush_failure_is_retried() {
+        let (db, _dir) = test_db();
+        let accumulator = Mutex::new(Some(live_accumulator("missing-meeting")));
+        accumulator
+            .lock()
+            .unwrap()
+            .as_mut()
+            .unwrap()
+            .new_segments
+            .push(timed_segment(0, true));
+
+        assert_eq!(persist_unflushed_segments(&accumulator, &db, 1), 0);
+        assert_eq!(
+            accumulator
+                .lock()
+                .unwrap()
+                .as_ref()
+                .unwrap()
+                .persisted_new_count,
+            0
+        );
     }
 
     #[test]
