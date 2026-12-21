@@ -18,6 +18,8 @@ pub(crate) mod transcription;
 #[cfg(any(test, feature = "test-support"))]
 pub use transcription::meeting_callback_for_test;
 pub mod updater;
+#[cfg(test)]
+mod write_guard_net;
 
 pub use audio::*;
 pub use calendar::*;
