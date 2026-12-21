@@ -3,6 +3,51 @@ import { ButtonIntent, ControlSize, IconGlyph, KitCard, KitIcon, KitIconButton, 
 import { Theme } from "../theme.slint";
 import { LucideMultimedia } from "@kit-icons/multimedia.slint";
 
+// One lane of a diarized recording on the seek strip: the bars up to
+// `progress` at full ink, the rest dimmed. Same `bars` x 1 viewbox as the
+// strip, so both lanes share its time axis.
+component LaneBars inherits Rectangle {
+    in property <string> commands;
+    in property <int> bars;
+    in property <color> ink;
+    in property <float> progress;
+
+    Rectangle {
+        width: root.width * root.progress;
+        x: 0px;
+        clip: true;
+
+        Path {
+            x: 0px;
+            width: root.width;
+            height: root.height;
+            commands: root.commands;
+            viewbox-width: root.bars;
+            viewbox-height: 1;
+            fit: fill;
+            fill: root.ink;
+        }
+    }
+
+    Rectangle {
+        x: root.width * root.progress;
+        width: root.width - self.x;
+        clip: true;
+        opacity: 0.4;
+
+        Path {
+            x: -parent.x;
+            width: root.width;
+            height: root.height;
+            commands: root.commands;
+            viewbox-width: root.bars;
+            viewbox-height: 1;
+            fit: fill;
+            fill: root.ink;
+        }
+    }
+}
+
 export component AudioPlayerSection inherits KitStack {
     in property <bool> has-audio: false;
     in property <bool> is-playing: false;
@@ -10,6 +55,11 @@ export component AudioPlayerSection inherits KitStack {
     // One SVG path for the whole overview in a `waveform-bars` x 1 viewbox.
     in property <string> waveform-commands;
     in property <int> waveform-bars: 0;
+    // A diarized stereo recording draws one path per lane instead, in the
+    // same viewbox: you above the middle line, the others below.
+    in property <bool> two-lanes: false;
+    in property <string> lane-me-commands;
+    in property <string> lane-them-commands;
     in property <float> progress; // 0.0..1.0
     in property <string> position-label;
     in property <string> duration-label;
@@ -86,16 +136,36 @@ export component AudioPlayerSection inherits KitStack {
                 }
             }
 
-            KitWaveformSeek {
-                accessible-name: @tr("Position de lecture");
-                commands: root.waveform-commands;
-                bars: root.waveform-bars;
-                progress: root.progress;
-                strip-height: 44px;
-                position-label: root.position-label;
-                drag-seeking: false;
+            Rectangle {
+                min-height: seek.strip-height;
+                max-height: seek.strip-height;
                 horizontal-stretch: 1;
-                seek-requested(fraction) => { root.seek-requested(fraction); }
+
+                if root.two-lanes: LaneBars {
+                    commands: root.lane-me-commands;
+                    bars: root.waveform-bars;
+                    ink: Theme.accent;
+                    progress: seek.shown-progress;
+                }
+                if root.two-lanes: LaneBars {
+                    commands: root.lane-them-commands;
+                    bars: root.waveform-bars;
+                    ink: Theme.secondary;
+                    progress: seek.shown-progress;
+                }
+
+                // With no bars of its own the strip keeps its middle line,
+                // the axis the two lanes grow from.
+                seek := KitWaveformSeek {
+                    accessible-name: @tr("Position de lecture");
+                    commands: root.two-lanes ? "" : root.waveform-commands;
+                    bars: root.two-lanes ? 0 : root.waveform-bars;
+                    progress: root.progress;
+                    strip-height: 44px;
+                    position-label: root.position-label;
+                    drag-seeking: false;
+                    seek-requested(fraction) => { root.seek-requested(fraction); }
+                }
             }
 
             VerticalLayout {

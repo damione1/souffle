@@ -1616,6 +1616,22 @@ fn apply_waveform_summary(
         audio_player::waveform_commands(&summary.peaks).into(),
     );
     window.set_meeting_detail_audio_waveform_bars(summary.peaks.len() as i32);
+    let lane = |peaks: Option<&Vec<f32>>, lane| {
+        peaks
+            .map(|peaks| audio_player::lane_commands(peaks, lane))
+            .unwrap_or_default()
+            .into()
+    };
+    let lanes = summary.lanes.as_ref();
+    window.set_meeting_detail_audio_two_lanes(lanes.is_some());
+    window.set_meeting_detail_audio_lane_me_commands(lane(
+        lanes.map(|lanes| &lanes.me),
+        audio_player::WaveformLane::Me,
+    ));
+    window.set_meeting_detail_audio_lane_them_commands(lane(
+        lanes.map(|lanes| &lanes.them),
+        audio_player::WaveformLane::Them,
+    ));
     window.set_meeting_detail_audio_duration_label(
         timeline::format_duration(summary.duration_seconds).into(),
     );
@@ -1667,6 +1683,9 @@ fn load_meeting_audio(
 fn reset_meeting_audio_labels(window: &MainWindow) {
     window.set_meeting_detail_audio_waveform_commands("".into());
     window.set_meeting_detail_audio_waveform_bars(0);
+    window.set_meeting_detail_audio_two_lanes(false);
+    window.set_meeting_detail_audio_lane_me_commands("".into());
+    window.set_meeting_detail_audio_lane_them_commands("".into());
     window.set_meeting_detail_audio_duration_label("".into());
     window.set_meeting_detail_audio_position_label(timeline::format_duration(0.0).into());
     window.set_meeting_detail_audio_progress(0.0);
