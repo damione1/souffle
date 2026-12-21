@@ -330,6 +330,50 @@ pub fn waveform_peaks(samples: &[f32], bucket_count: usize) -> Vec<f32> {
     peaks
 }
 
+/// Per-lane peaks of a diarized stereo recording (left = you, right = the
+/// other participants), on the same buckets as [`WaveformSummary::peaks`].
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct WaveformLanes {
+    pub me: Vec<f32>,
+    pub them: Vec<f32>,
+}
+
+/// A lane is scaled on its own maximum so the quieter side stays readable,
+/// but never on less than this share of the louder lane's maximum: a lane
+/// holding only noise floor or echo residue is not blown up to full height.
+const LANE_SCALE_FLOOR: f32 = 0.25;
+
+/// Peak buckets of each lane of an interleaved stereo buffer
+/// `[L0, R0, L1, R1, …]`, in `0.0..=1.0` with a square-root curve so quiet
+/// speech keeps some height. A bucket where a lane is silent stays at zero
+/// whatever the other lane holds. A trailing odd sample is dropped.
+pub fn waveform_lane_peaks(interleaved: &[f32], bucket_count: usize) -> Option<WaveformLanes> {
+    let frames = interleaved.as_chunks::<2>().0;
+    if bucket_count == 0 || frames.is_empty() {
+        return None;
+    }
+    let bucket_size = frames.len().div_ceil(bucket_count);
+    let mut me = vec![0.0f32; bucket_count];
+    let mut them = vec![0.0f32; bucket_count];
+    for (bucket, chunk) in frames.chunks(bucket_size).enumerate() {
+        for frame in chunk {
+            me[bucket] = me[bucket].max(frame[0].abs());
+            them[bucket] = them[bucket].max(frame[1].abs());
+        }
+    }
+    let lane_max = |lane: &[f32]| lane.iter().cloned().fold(0.0f32, f32::max);
+    let floor = lane_max(&me).max(lane_max(&them)) * LANE_SCALE_FLOOR;
+    for lane in [&mut me, &mut them] {
+        let scale = lane_max(lane).max(floor);
+        if scale > 0.0 {
+            for p in lane.iter_mut() {
+                *p = (*p / scale).sqrt();
+            }
+        }
+    }
+    Some(WaveformLanes { me, them })
+}
+
 /// A session file's waveform overview plus its duration, cached next to the
 /// recording (`{index}.peaks.json`) so MeetingDetail can draw the waveform
 /// and the duration without decoding the whole Opus file (SOU-258).
@@ -337,6 +381,9 @@ pub fn waveform_peaks(samples: &[f32], bucket_count: usize) -> Vec<f32> {
 pub struct WaveformSummary {
     pub peaks: Vec<f32>,
     pub duration_seconds: f64,
+    /// Only for a diarized stereo recording; a mono one has no lanes.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lanes: Option<WaveformLanes>,
 }
 
 /// What the cache is keyed on: a recording that grows (the writer is still
@@ -358,7 +405,7 @@ struct WaveformCacheFile {
     summary: WaveformSummary,
 }
 
-const WAVEFORM_CACHE_VERSION: u32 = 1;
+const WAVEFORM_CACHE_VERSION: u32 = 2;
 
 /// `{index}.ogg` -> `{index}.peaks.json`. Not an `.ogg`, so
 /// [`list_session_files_in`] never lists it, and it lives in the meeting's
@@ -1022,6 +1069,10 @@ mod tests {
         let summary = WaveformSummary {
             peaks: vec![0.0, 0.5, 1.0, 0.25],
             duration_seconds: 12.5,
+            lanes: Some(WaveformLanes {
+                me: vec![0.0, 1.0, 0.5, 0.0],
+                them: vec![0.25, 0.0, 0.0, 1.0],
+            }),
         };
         let stamp = waveform_source(&audio).unwrap();
         store_waveform_summary(&audio, 4, &summary, &stamp).unwrap();
@@ -1041,6 +1092,7 @@ mod tests {
         let summary = WaveformSummary {
             peaks: vec![1.0],
             duration_seconds: 1.0,
+            lanes: None,
         };
         let stamp = waveform_source(&audio).unwrap();
         store_waveform_summary(&audio, 1, &summary, &stamp).unwrap();
@@ -1061,12 +1113,80 @@ mod tests {
         let summary = WaveformSummary {
             peaks: vec![1.0],
             duration_seconds: 1.0,
+            lanes: None,
         };
         assert!(store_waveform_summary(&audio, 1, &summary, &stamp_before_decode).is_err());
         assert_eq!(cached_waveform_summary(&audio, 1), None);
         assert!(!waveform_cache_path(&audio).exists());
         // No temp file left behind either.
         assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 1);
+    }
+
+    #[test]
+    fn waveform_cache_from_before_the_lanes_is_a_miss() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let audio = dir.path().join("0.ogg");
+        std::fs::write(&audio, b"stereo recording").unwrap();
+        let file = WaveformCacheFile {
+            version: 1,
+            source: waveform_source(&audio).unwrap(),
+            buckets: 1,
+            summary: WaveformSummary {
+                peaks: vec![1.0],
+                duration_seconds: 1.0,
+                lanes: None,
+            },
+        };
+        std::fs::write(
+            waveform_cache_path(&audio),
+            serde_json::to_vec(&file).unwrap(),
+        )
+        .unwrap();
+        assert_eq!(cached_waveform_summary(&audio, 1), None);
+    }
+
+    #[test]
+    fn waveform_lane_peaks_keeps_each_lane_to_its_own_audio() {
+        let tone: Vec<f32> = (0..48_000).map(|i| (i as f32 * 0.05).sin() * 0.5).collect();
+        let silence = vec![0.0f32; 48_000];
+        // You speak during the first second, the others during the next.
+        let left = [tone.clone(), silence.clone()].concat();
+        let right = [silence, tone].concat();
+        let lanes = waveform_lane_peaks(&interleave_stereo(&left, &right), 100).unwrap();
+        assert_eq!(lanes.me.len(), 100);
+        assert_eq!(lanes.them.len(), 100);
+        assert!(lanes.me[..50].iter().all(|p| *p > 0.9));
+        assert!(lanes.me[50..].iter().all(|p| *p == 0.0));
+        assert!(lanes.them[..50].iter().all(|p| *p == 0.0));
+        assert!(lanes.them[50..].iter().all(|p| *p > 0.9));
+    }
+
+    #[test]
+    fn waveform_lane_peaks_does_not_inflate_a_near_silent_lane() {
+        let loud = vec![0.8f32; 1_000];
+        let hiss = vec![0.0008f32; 1_000];
+        let lanes = waveform_lane_peaks(&interleave_stereo(&loud, &hiss), 10).unwrap();
+        assert!(lanes.me.iter().all(|p| *p == 1.0));
+        assert!(lanes.them.iter().all(|p| *p < 0.1));
+        // A quieter but real lane still fills its own height.
+        let quiet = vec![0.3f32; 1_000];
+        let lanes = waveform_lane_peaks(&interleave_stereo(&loud, &quiet), 10).unwrap();
+        assert!(lanes.them.iter().all(|p| *p == 1.0));
+    }
+
+    #[test]
+    fn waveform_lane_peaks_handles_empty_input() {
+        assert_eq!(waveform_lane_peaks(&[], 100), None);
+        assert_eq!(waveform_lane_peaks(&[0.1, 0.2], 0), None);
+    }
+
+    #[test]
+    fn mono_peaks_are_the_downmix_peaks_of_a_single_channel() {
+        let samples: Vec<f32> = (0..4_800).map(|i| (i as f32 * 0.01).sin()).collect();
+        assert_eq!(
+            waveform_peaks(&downmix_to_mono(&samples, 1), 50),
+            waveform_peaks(&samples, 50)
+        );
     }
 
     #[test]

@@ -78,6 +78,9 @@ export component MeetingDetail inherits Rectangle {
     in property <bool> audio-loading;
     in property <string> audio-waveform-commands;
     in property <int> audio-waveform-bars;
+    in property <bool> audio-two-lanes;
+    in property <string> audio-lane-me-commands;
+    in property <string> audio-lane-them-commands;
     in property <float> audio-progress;
     in property <string> audio-position-label;
     in property <string> audio-duration-label;
@@ -429,6 +432,9 @@ export component MeetingDetail inherits Rectangle {
                             loading: root.audio-loading;
                             waveform-commands: root.audio-waveform-commands;
                             waveform-bars: root.audio-waveform-bars;
+                            two-lanes: root.audio-two-lanes;
+                            lane-me-commands: root.audio-lane-me-commands;
+                            lane-them-commands: root.audio-lane-them-commands;
                             progress: root.audio-progress;
                             position-label: root.audio-position-label;
                             duration-label: root.audio-duration-label;
@@ -646,6 +652,9 @@ export component MeetingDetail inherits Rectangle {
                     loading: root.audio-loading;
                     waveform-commands: root.audio-waveform-commands;
                     waveform-bars: root.audio-waveform-bars;
+                    two-lanes: root.audio-two-lanes;
+                    lane-me-commands: root.audio-lane-me-commands;
+                    lane-them-commands: root.audio-lane-them-commands;
                     progress: root.audio-progress;
                     position-label: root.audio-position-label;
                     duration-label: root.audio-duration-label;

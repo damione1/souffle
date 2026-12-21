@@ -170,6 +170,9 @@ export component MainWindow inherits Window {
     in property <bool> meeting-detail-audio-loading;
     in property <string> meeting-detail-audio-waveform-commands;
     in property <int> meeting-detail-audio-waveform-bars;
+    in property <bool> meeting-detail-audio-two-lanes;
+    in property <string> meeting-detail-audio-lane-me-commands;
+    in property <string> meeting-detail-audio-lane-them-commands;
     in property <float> meeting-detail-audio-progress;
     in property <string> meeting-detail-audio-position-label;
     in property <string> meeting-detail-audio-duration-label;
@@ -780,6 +783,9 @@ export component MainWindow inherits Window {
                 audio-loading: root.meeting-detail-audio-loading;
                 audio-waveform-commands: root.meeting-detail-audio-waveform-commands;
                 audio-waveform-bars: root.meeting-detail-audio-waveform-bars;
+                audio-two-lanes: root.meeting-detail-audio-two-lanes;
+                audio-lane-me-commands: root.meeting-detail-audio-lane-me-commands;
+                audio-lane-them-commands: root.meeting-detail-audio-lane-them-commands;
                 audio-progress: root.meeting-detail-audio-progress;
                 audio-position-label: root.meeting-detail-audio-position-label;
                 audio-duration-label: root.meeting-detail-audio-duration-label;
