@@ -5,7 +5,7 @@ use serde_json::{Value, json};
 use std::{
     cell::RefCell,
     io::{BufWriter, Write},
-    path::PathBuf,
+    path::{Path, PathBuf},
 };
 
 thread_local! {
@@ -231,24 +231,42 @@ fn language_mismatch_fixture_preserves_text_and_finals() {
     engine.unload_model().unwrap();
 }
 
-#[test]
-#[ignore = "requires local Nightly weights and long fixture; one Metal job at a time"]
-fn soft_only_full_fixture() {
-    crate::debug::set_transcription_debug(false);
-    let fixture = PathBuf::from(std::env::var_os("SOUFFLE_VERIFY_FIXTURE").expect("fixture WAV"));
-    let model_path =
-        PathBuf::from(std::env::var_os("SOUFFLE_VERIFY_MODEL").expect("Nightly model directory"));
-    let dir = PathBuf::from(std::env::var_os("SOUFFLE_VERIFY_DIR").expect("output directory"));
-    std::fs::create_dir_all(&dir).unwrap();
-    let mut reader = hound::WavReader::open(&fixture).unwrap();
+/// Fixture WAV, model directory and output directory of the SoftOnly
+/// benches, or `None` (with the reason on stderr) when any is unavailable.
+fn soft_only_inputs() -> Option<(PathBuf, PathBuf, PathBuf)> {
+    let var = |name: &str| std::env::var_os(name).map(PathBuf::from);
+    let (Some(fixture), Some(model), Some(dir)) = (
+        var("SOUFFLE_VERIFY_FIXTURE"),
+        var("SOUFFLE_VERIFY_MODEL"),
+        var("SOUFFLE_VERIFY_DIR"),
+    ) else {
+        eprintln!(
+            "skipped: set SOUFFLE_VERIFY_FIXTURE, SOUFFLE_VERIFY_MODEL and SOUFFLE_VERIFY_DIR"
+        );
+        return None;
+    };
+    let required = [
+        fixture.clone(),
+        fixture.with_extension("timings.tsv"),
+        fixture.with_extension("reference.txt"),
+    ];
+    if let Some(missing) = required.iter().find(|path| !path.is_file()) {
+        eprintln!("skipped: missing fixture file {}", missing.display());
+        return None;
+    }
+    Some((fixture, model, dir))
+}
+
+/// 24 kHz mono samples and planned speech intervals (seconds) of a fixture.
+fn soft_only_fixture(fixture: &Path) -> (Vec<f32>, Vec<(f64, f64)>) {
+    let mut reader = hound::WavReader::open(fixture).unwrap();
     assert_eq!(reader.spec().sample_rate, SAMPLE_RATE);
     assert_eq!(reader.spec().channels, 1);
     let pcm: Vec<f32> = reader
         .samples::<i16>()
         .map(|s| s.unwrap() as f32 / i16::MAX as f32)
         .collect();
-    let duration = pcm.len() as f64 / SAMPLE_RATE as f64;
-    let intervals: Vec<(f64, f64)> = std::fs::read_to_string(fixture.with_extension("timings.tsv"))
+    let intervals = std::fs::read_to_string(fixture.with_extension("timings.tsv"))
         .unwrap()
         .lines()
         .skip(1)
@@ -260,14 +278,33 @@ fn soft_only_full_fixture() {
             )
         })
         .collect();
-    assert_eq!(intervals.len(), 18);
-    assert!(duration > 460.0);
+    (pcm, intervals)
+}
+
+fn soft_only_engine(model_path: &Path) -> KyutaiEngine {
     let mut engine = KyutaiEngine::new();
-    engine.load_model(&model_path).unwrap();
+    engine.load_model(model_path).unwrap();
     assert!(matches!(
         engine.model.as_ref().unwrap().device,
         Device::Metal(_)
     ));
+    engine
+}
+
+/// One full production SoftOnly pass over a fixture, traced into `dir`.
+/// Returns the summary (also written to `dir/summary.json`) and the final
+/// transcript.
+fn soft_only_run(
+    engine: &mut KyutaiEngine,
+    fixture: &Path,
+    pcm: &[f32],
+    intervals: &[(f64, f64)],
+    dir: &Path,
+) -> (Value, String) {
+    std::fs::create_dir_all(dir).unwrap();
+    let duration = pcm.len() as f64 / SAMPLE_RATE as f64;
+    // moshi's step counter survives the between-session soft reset.
+    let first_step = engine.model.as_ref().unwrap().state.model_step_idx();
     EVENTS.with(|slot| {
         *slot.borrow_mut() = Some(BufWriter::new(
             File::create(dir.join("events.jsonl")).unwrap(),
@@ -399,7 +436,7 @@ fn soft_only_full_fixture() {
                     last_word = cursor;
                     let word = normalized(e["text"].as_str().unwrap());
                     if !word.is_empty() && word != previous_word {
-                        max_gap = max_gap.max(planned(&intervals, last_lexical, cursor));
+                        max_gap = max_gap.max(planned(intervals, last_lexical, cursor));
                         last_lexical = cursor;
                         previous_word = word;
                     }
@@ -407,12 +444,12 @@ fn soft_only_full_fixture() {
             }
             TraceKind::State => {}
         }
-        if phase == 0 && first_famine.is_none() && planned(&intervals, last_lexical, cursor) >= 15.0
+        if phase == 0 && first_famine.is_none() && planned(intervals, last_lexical, cursor) >= 15.0
         {
             first_famine = Some(cursor);
         }
     }
-    max_gap = max_gap.max(planned(&intervals, last_lexical, duration));
+    max_gap = max_gap.max(planned(intervals, last_lexical, duration));
     let reference_text = std::fs::read_to_string(fixture.with_extension("reference.txt")).unwrap();
     let reference = normalized(&reference_text);
     let observed = normalized(&transcript);
@@ -442,15 +479,80 @@ fn soft_only_full_fixture() {
         .filter(|word| !observed.iter().any(|value| value == **word))
         .collect();
     let model = engine.model.as_ref().unwrap();
-    let summary = json!({"policy":"production SoftOnly, no override","prior":"Fr","temperature":0.0,"backend":"Metal","dtype":format!("{:?}",model.device.bf16_default_to_f32()),"context":model.config.context,"audio_seconds":duration,"planned_speech_seconds":planned(&intervals,0.0,duration),"accepted_samples":accepted,"lost_samples":0,"source_calls":pcm.chunks(MIMI_FRAME_SIZE).len(),"refreshes":model.refresh_count,"step_after_flush":model.state.model_step_idx(),"frames_after_flush":model.frames_since_refresh,"origins":model.epoch_origin_seconds,"previews":previews,"finals":finals,"phase_counts":counts,"phase_columns":["Word","EndWord","callback","delimiter"],"bins_15s":bins,"bin_columns":["Word","callback","delimiter"],"clamps":clamps,"future_times":future,"last_source_word_cursor":last_word,"last_lexical_cursor":last_lexical,"first_15s_famine":first_famine,"max_planned_lexical_gap":max_gap,"active_rms_seconds":active_seconds,"max_non_delimiter_run":max_non_delimiter,"max_repeated_non_delimiter_token":max_repeated,"reference_words":reference.len(),"transcript_words":observed.len(),"lcs_matched_reference_words":aligned,"unmatched_reference_words":reference.len()-aligned,"missing_sentinels":missing_sentinels,"lexical_alignment_limit":"LCS is content screening, not phoneme alignment or WER","token_limit":"callback observes previous selection, final selected token not observable","wall_seconds":elapsed});
+    let summary = json!({"policy":"production SoftOnly, no override","prior":"Fr","temperature":0.0,"backend":"Metal","dtype":format!("{:?}",model.device.bf16_default_to_f32()),"context":model.config.context,"audio_seconds":duration,"planned_speech_seconds":planned(intervals,0.0,duration),"accepted_samples":accepted,"lost_samples":0,"source_calls":pcm.chunks(MIMI_FRAME_SIZE).len(),"refreshes":model.refresh_count,"step_after_flush":model.state.model_step_idx() - first_step,"frames_after_flush":model.frames_since_refresh,"origins":model.epoch_origin_seconds,"previews":previews,"finals":finals,"phase_counts":counts,"phase_columns":["Word","EndWord","callback","delimiter"],"bins_15s":bins,"bin_columns":["Word","callback","delimiter"],"clamps":clamps,"future_times":future,"last_source_word_cursor":last_word,"last_lexical_cursor":last_lexical,"first_15s_famine":first_famine,"max_planned_lexical_gap":max_gap,"active_rms_seconds":active_seconds,"max_non_delimiter_run":max_non_delimiter,"max_repeated_non_delimiter_token":max_repeated,"reference_words":reference.len(),"transcript_words":observed.len(),"lcs_matched_reference_words":aligned,"unmatched_reference_words":reference.len()-aligned,"missing_sentinels":missing_sentinels,"lexical_alignment_limit":"LCS is content screening, not phoneme alignment or WER","token_limit":"callback observes previous selection, final selected token not observable","wall_seconds":elapsed});
     std::fs::write(
         dir.join("summary.json"),
         serde_json::to_string_pretty(&summary).unwrap(),
     )
     .unwrap();
     println!("{summary}");
-    // Persist evidence even when an integrity assertion fails.
+    (summary, transcript)
+}
+
+#[test]
+#[ignore = "requires local Nightly weights and long fixture; one Metal job at a time"]
+fn soft_only_full_fixture() {
+    crate::debug::set_transcription_debug(false);
+    let Some((fixture, model_path, dir)) = soft_only_inputs() else {
+        return;
+    };
+    let (pcm, intervals) = soft_only_fixture(&fixture);
+    assert_eq!(intervals.len(), 18);
+    assert!(pcm.len() as f64 / SAMPLE_RATE as f64 > 460.0);
+    let mut engine = soft_only_engine(&model_path);
+    let (summary, _) = soft_only_run(&mut engine, &fixture, &pcm, &intervals, &dir);
+    // Evidence is on disk before any integrity assertion can fail.
     assert_eq!(soft_only_verdict(&summary, pcm.len()), Ok(()));
+    engine.unload_model().unwrap();
+}
+
+/// Two complete SoftOnly passes over the same fixture on one engine, with
+/// the between-session reset the app performs: each pass must pass the
+/// integrity verdict, and the second must reproduce the first (transcript,
+/// refreshes and their origins, Word/delimiter counts), so no KV or
+/// bookkeeping state leaks from one long session into the next.
+#[test]
+#[ignore = "requires local Nightly weights and long fixture; one Metal job at a time"]
+fn soft_only_full_fixture_twice() {
+    crate::debug::set_transcription_debug(false);
+    let Some((fixture, model_path, dir)) = soft_only_inputs() else {
+        return;
+    };
+    let (pcm, intervals) = soft_only_fixture(&fixture);
+    let mut engine = soft_only_engine(&model_path);
+    let mut runs = Vec::new();
+    for run in 1..=2 {
+        if run > 1 {
+            engine.reset_state().unwrap();
+        }
+        let run_dir = dir.join(format!("run-{run}"));
+        let (summary, transcript) =
+            soft_only_run(&mut engine, &fixture, &pcm, &intervals, &run_dir);
+        assert_eq!(
+            soft_only_verdict(&summary, pcm.len()),
+            Ok(()),
+            "run {run}, evidence in {}",
+            run_dir.display()
+        );
+        runs.push((summary, transcript));
+    }
+    let [(first, first_text), (second, second_text)] = &runs[..] else {
+        unreachable!()
+    };
+    assert_eq!(second_text, first_text, "run 2 transcript diverged");
+    for key in [
+        "refreshes",
+        "origins",
+        "phase_counts",
+        "clamps",
+        "future_times",
+    ] {
+        assert_eq!(second[key], first[key], "run 2 diverged on {key}");
+    }
+    println!(
+        "two runs identical: {} refreshes each, {} finals",
+        first["refreshes"], first["finals"]
+    );
     engine.unload_model().unwrap();
 }
 
@@ -473,10 +575,11 @@ fn session_reset_model_dir() -> PathBuf {
     crate::models::model_dir(&profile)
 }
 
-/// A 24 kHz mono clip with speech from its first seconds (SOU-184 fixture).
-fn session_reset_clip() -> Vec<f32> {
-    let path =
-        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("fixtures/audio/sou-184/ecorp-q4-close.wav");
+/// A committed 24 kHz mono SOU-184 meeting clip.
+fn sou_184_clip(name: &str) -> Vec<f32> {
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("fixtures/audio/sou-184")
+        .join(format!("{name}.wav"));
     let mut reader = hound::WavReader::open(&path).unwrap();
     assert_eq!(reader.spec().sample_rate, SAMPLE_RATE);
     assert_eq!(reader.spec().channels, 1);
@@ -501,7 +604,8 @@ fn session_finals(engine: &mut KyutaiEngine, pcm: &[f32]) -> Vec<TranscriptionSe
 #[ignore = "loads the real Kyutai model; one Metal job at a time"]
 fn back_to_back_sessions_match_a_fresh_engine() {
     crate::debug::set_transcription_debug(false);
-    let pcm = session_reset_clip();
+    // Speech from its first seconds.
+    let pcm = sou_184_clip("ecorp-q4-close");
     let mut engine = KyutaiEngine::new();
     engine.load_model(&session_reset_model_dir()).unwrap();
     let device = engine.model.as_ref().unwrap().device.clone();
@@ -576,7 +680,8 @@ fn reset_session_bookkeeping_restores_fresh_values_and_lane_changes_rebuild() {
     let mut engine = KyutaiEngine::new();
     engine.load_model(&session_reset_model_dir()).unwrap();
     // Some real decoding so the moshi state and word buffers are dirty.
-    let pcm = session_reset_clip();
+    // Speech from its first seconds.
+    let pcm = sou_184_clip("ecorp-q4-close");
     for chunk in pcm[..SAMPLE_RATE as usize * 8].chunks(MIMI_FRAME_SIZE) {
         engine.transcribe(chunk, None).unwrap();
     }
@@ -669,5 +774,108 @@ fn reset_session_bookkeeping_restores_fresh_values_and_lane_changes_rebuild() {
     assert_eq!(model.state.batch_size(), 1);
     assert!(!model.device.same_device(&device));
     assert_fresh(model, 1);
+    engine.unload_model().unwrap();
+}
+
+/// Diarized finals of a Me/Them pair fed `frames_per_call` Mimi frames per
+/// `transcribe_dual` call, from a reset session through flush.
+fn dual_finals(
+    engine: &mut KyutaiEngine,
+    me: &[f32],
+    them: &[f32],
+    frames_per_call: usize,
+) -> Vec<TranscriptionSegment> {
+    engine.reset_state().unwrap();
+    let samples = frames_per_call * MIMI_FRAME_SIZE;
+    let mut segments = Vec::new();
+    for (me, them) in me.chunks(samples).zip(them.chunks(samples)) {
+        segments.extend(engine.transcribe_dual(me, them).unwrap());
+    }
+    segments.extend(engine.flush().unwrap());
+    segments.retain(|segment| segment.is_final);
+    segments
+}
+
+/// Paired chunks of 1, 6, 7 and 10 frames, the sizes a backlogged mixer
+/// hands the diarized path, must decode exactly like one frame per call:
+/// same words, speakers and timestamps. Me talks first, then Them, each lane
+/// silent while the other speaks.
+#[test]
+#[ignore = "loads the real Kyutai model; one Metal job at a time"]
+fn dual_lane_chunking_matches_single_frame_pairs() {
+    crate::debug::set_transcription_debug(false);
+    let me_speech = sou_184_clip("ecorp-q4-close");
+    let them_speech = sou_184_clip("ecorp-q4-intro");
+    let total = me_speech.len() + them_speech.len();
+    let mut me = me_speech.clone();
+    me.resize(total, 0.0);
+    let mut them = vec![0.0; me_speech.len()];
+    them.extend_from_slice(&them_speech);
+    let turn = me_speech.len() as f64 / SAMPLE_RATE as f64;
+    let duration = total as f64 / SAMPLE_RATE as f64;
+
+    let mut engine = KyutaiEngine::new();
+    engine.load_model(&session_reset_model_dir()).unwrap();
+    engine.set_diarization(true);
+    let reference = dual_finals(&mut engine, &me, &them, 1);
+    for speaker in [Speaker::Me, Speaker::Them] {
+        let lane: Vec<_> = reference
+            .iter()
+            .filter(|segment| segment.speaker == Some(speaker))
+            .collect();
+        assert!(!lane.is_empty(), "{speaker:?} produced no final segment");
+        assert!(
+            lane.windows(2)
+                .all(|pair| pair[1].start_time >= pair[0].start_time),
+            "{speaker:?} start times must be monotone"
+        );
+        for segment in lane {
+            let in_turn = match speaker {
+                Speaker::Me => segment.start_time < turn,
+                Speaker::Them => segment.start_time >= turn && segment.start_time <= duration,
+            };
+            assert!(
+                in_turn,
+                "{speaker:?} segment {:?} at {:.2} s is outside its turn (turn change at {turn:.2} s)",
+                segment.text, segment.start_time
+            );
+        }
+    }
+    let refreshes = engine.model.as_ref().unwrap().refresh_count;
+    println!(
+        "1 frame per call: {} finals, {refreshes} refreshes over {duration:.1} s",
+        reference.len()
+    );
+
+    for frames_per_call in [6, 7, 10] {
+        let observed = dual_finals(&mut engine, &me, &them, frames_per_call);
+        assert_eq!(
+            observed.len(),
+            reference.len(),
+            "{frames_per_call} frames per call: final count differs"
+        );
+        for (index, (observed, expected)) in observed.iter().zip(&reference).enumerate() {
+            assert!(
+                observed.text == expected.text
+                    && observed.speaker == expected.speaker
+                    && (observed.start_time - expected.start_time).abs() < 1e-6
+                    && (observed.end_time - expected.end_time).abs() < 1e-6,
+                "{frames_per_call} frames per call: segment {index} {:?} {:?} {:.3}-{:.3}, \
+                 one frame per call {:?} {:?} {:.3}-{:.3}",
+                observed.text,
+                observed.speaker,
+                observed.start_time,
+                observed.end_time,
+                expected.text,
+                expected.speaker,
+                expected.start_time,
+                expected.end_time
+            );
+        }
+        println!(
+            "{frames_per_call} frames per call: {} finals identical",
+            observed.len()
+        );
+    }
     engine.unload_model().unwrap();
 }
