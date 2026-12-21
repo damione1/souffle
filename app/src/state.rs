@@ -386,6 +386,56 @@ impl AppState {
         }
     }
 
+    /// Close the header of a meeting whose start failed. Only the meeting
+    /// `lease` reserves is touched: another unfinished id is not owned here
+    /// and must not be loaded then recreated after an authorized deletion.
+    /// The lease is borrowed, so the reservation outlives this recovery and
+    /// ends with its last writer.
+    pub(crate) fn recover_failed_meeting_start(
+        &self,
+        meeting_id: &str,
+        lease: Option<&crate::meeting_access::MeetingLease>,
+    ) -> Result<usize, crate::meeting_access::MeetingRecoveryError> {
+        self.recover_failed_meeting_start_with(meeting_id, lease, &|id| self.has_recorded_audio(id))
+    }
+
+    pub(crate) fn recover_failed_meeting_start_with(
+        &self,
+        meeting_id: &str,
+        lease: Option<&crate::meeting_access::MeetingLease>,
+        has_recorded_audio: &dyn Fn(&str) -> Result<bool, String>,
+    ) -> Result<usize, crate::meeting_access::MeetingRecoveryError> {
+        use crate::meeting_access::MeetingRecoveryError;
+        if let Some(lease) = lease {
+            lease.set_phase(crate::meeting_access::MeetingDeleteBlockReason::Finalizing);
+        }
+        if !self
+            .db
+            .meeting_exists(meeting_id)
+            .map_err(MeetingRecoveryError::Database)?
+        {
+            return Err(MeetingRecoveryError::Missing(meeting_id.to_string()));
+        }
+        let probe_failed = std::cell::Cell::new(false);
+        self.db
+            .recover_unfinished_meeting_with(meeting_id, &|id| {
+                has_recorded_audio(id).inspect_err(|_| probe_failed.set(true))
+            })
+            .map_err(|error| {
+                if probe_failed.get() {
+                    MeetingRecoveryError::Audio(error)
+                } else {
+                    MeetingRecoveryError::Database(error)
+                }
+            })
+    }
+
+    pub(crate) fn has_recorded_audio(&self, id: &str) -> Result<bool, String> {
+        crate::audio::recorder::list_session_files_in(&self.recordings_root.join(id))
+            .map(|files| !files.is_empty())
+            .map_err(|e| format!("List session files for {id}: {e}"))
+    }
+
     /// Remember that a meeting recording was stopped by the system-sleep
     /// handler, so the frontend can offer to resume it once the system wakes.
     pub fn set_sleep_paused_meeting(&self, meeting_id: String) {

@@ -111,7 +111,7 @@ pub fn sweep_expired_recordings(state: &AppState, policy: MeetingAudioRetention,
                 ?reason,
                 "Kept expired recording of an active meeting"
             ),
-            Err(MeetingDeleteError::Failed(e)) => {
+            Err(e @ (MeetingDeleteError::Lock(_) | MeetingDeleteError::Failed(_))) => {
                 tracing::warn!(dir = %path.display(), "Failed to delete expired meeting recording: {e}")
             }
         }

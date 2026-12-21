@@ -236,15 +236,7 @@ async fn launch_meeting(
             if let Ok(mut acc) = acc.lock() {
                 *acc = None;
             }
-            // Recover only our header, under the lease reserved before its
-            // first read/upsert. Other unfinished IDs are not owned here and
-            // must not be loaded then recreated after an authorized deletion.
-            if let Some(lease) = &write_lease {
-                lease.set_phase(crate::meeting_access::MeetingDeleteBlockReason::Finalizing);
-            }
-            if let Err(e) = recover_failed_meeting_start_with(state, &meeting_id, &|id| {
-                meeting_has_recorded_audio(state, id)
-            }) {
+            if let Err(e) = state.recover_failed_meeting_start(&meeting_id, write_lease.as_ref()) {
                 warn!("Meeting recovery after failed start failed: {e}");
             }
             return Err(error);
@@ -262,22 +254,6 @@ async fn launch_meeting(
     }
 
     Ok(session_id)
-}
-
-fn meeting_has_recorded_audio(state: &AppState, id: &str) -> Result<bool, String> {
-    crate::audio::recorder::list_session_files_in(&state.recordings_root.join(id))
-        .map(|files| !files.is_empty())
-        .map_err(|e| format!("List session files for {id}: {e}"))
-}
-
-fn recover_failed_meeting_start_with(
-    state: &AppState,
-    meeting_id: &str,
-    has_recorded_audio: &dyn Fn(&str) -> Result<bool, String>,
-) -> Result<usize, String> {
-    state
-        .db
-        .recover_unfinished_meeting_with(meeting_id, has_recorded_audio)
 }
 
 fn next_audio_session_id(state: &AppState) -> Result<u64, String> {
@@ -1594,8 +1570,7 @@ pub fn clear_sleep_paused_meeting(state: Arc<AppState>) {
 
 #[cfg(test)]
 mod failed_start_recovery {
-    use super::{meeting_has_recorded_audio, recover_failed_meeting_start_with};
-    use crate::meeting_access::MeetingDeleteBlockReason;
+    use crate::meeting_access::{MeetingDeleteBlockReason, MeetingRecoveryError};
     use crate::state::AppState;
     use crate::state_machine::AppStateMachine;
     use crate::test_helpers::fixtures::{sample_meeting, test_db};
@@ -1639,7 +1614,7 @@ mod failed_start_recovery {
             .unwrap();
             recorder.push(&vec![0.1; 960]);
             drop(recorder);
-            assert!(meeting_has_recorded_audio(&state, id).unwrap());
+            assert!(state.has_recorded_audio(id).unwrap());
         }
         (Arc::new(state), dir)
     }
@@ -1676,10 +1651,10 @@ mod failed_start_recovery {
         let (done_tx, done_rx) = crossbeam_channel::bounded(1);
         let handle = Arc::clone(&state);
         let writer = std::thread::spawn(move || {
-            let result = recover_failed_meeting_start_with(&handle, "A", &|id| {
+            let result = handle.recover_failed_meeting_start_with("A", Some(&lease), &|id| {
                 // This existing audio-check seam is after load and before
                 // save; remember real fixture audio before any deletion.
-                let has_audio = meeting_has_recorded_audio(&handle, id)?;
+                let has_audio = handle.has_recorded_audio(id)?;
                 loaded_tx.send(id.to_string()).unwrap();
                 release_rx.recv().unwrap();
                 Ok(has_audio)
@@ -1725,9 +1700,9 @@ mod failed_start_recovery {
         let (release_tx, release_rx) = crossbeam_channel::bounded(1);
         let handle = Arc::clone(&state);
         let writer = std::thread::spawn(move || {
-            let result = recover_failed_meeting_start_with(&handle, "A", &|id| {
+            let result = handle.recover_failed_meeting_start_with("A", Some(&lease), &|id| {
                 assert_eq!(id, "A", "runtime must not inspect another ID");
-                let has_audio = meeting_has_recorded_audio(&handle, id)?;
+                let has_audio = handle.has_recorded_audio(id)?;
                 loaded_tx.send(()).unwrap();
                 release_rx.recv().unwrap();
                 Ok(has_audio)
@@ -1778,11 +1753,12 @@ mod failed_start_recovery {
         let before_b = serde_json::to_value(state.db.load_meeting("B").unwrap()).unwrap();
         crate::commands::delete_meeting(Arc::clone(&state), "A".into()).unwrap();
         let lease = state.meeting_access.reserve("A").unwrap();
-        let result = recover_failed_meeting_start_with(&state, "A", &|id| {
-            meeting_has_recorded_audio(&state, id)
-        });
+        let result = state.recover_failed_meeting_start("A", Some(&lease));
         drop(lease);
-        assert!(result.is_err(), "recovery must not upsert a deleted header");
+        assert!(
+            matches!(result, Err(MeetingRecoveryError::Missing(ref id)) if id == "A"),
+            "recovery must not upsert a deleted header; got {result:?}"
+        );
         let resume = crate::async_runtime::block_on(super::resume_meeting_recording(
             Arc::clone(&state),
             "A".into(),
@@ -1798,6 +1774,49 @@ mod failed_start_recovery {
         assert_eq!(
             serde_json::to_value(state.db.load_meeting("B").unwrap()).unwrap(),
             before_b
+        );
+    }
+
+    #[test]
+    fn recovery_keeps_the_reservation_until_the_last_writer_drops() {
+        let (state, _dir) = fixture(false);
+        let lease = state.meeting_access.reserve("A").unwrap();
+        let writer = lease.clone();
+        assert_eq!(
+            state
+                .recover_failed_meeting_start("A", Some(&lease))
+                .unwrap(),
+            1
+        );
+        drop(lease);
+        assert_eq!(
+            crate::commands::get_meeting_delete_block(&state, "A").unwrap(),
+            Some(MeetingDeleteBlockReason::Finalizing)
+        );
+        assert!(matches!(
+            crate::commands::delete_meeting(Arc::clone(&state), "A".into()),
+            Err(crate::meeting_access::MeetingDeleteError::Blocked(
+                MeetingDeleteBlockReason::Finalizing
+            ))
+        ));
+        drop(writer);
+        assert_eq!(
+            crate::commands::get_meeting_delete_block(&state, "A").unwrap(),
+            None
+        );
+    }
+
+    #[test]
+    fn failed_audio_probe_is_reported_apart_from_database_errors() {
+        let (state, _dir) = fixture(false);
+        let before = serde_json::to_value(state.db.load_meeting("A").unwrap()).unwrap();
+        let lease = state.meeting_access.reserve("A").unwrap();
+        let result =
+            state.recover_failed_meeting_start_with("A", Some(&lease), &|_| Err("probe".into()));
+        assert!(matches!(result, Err(MeetingRecoveryError::Audio(ref e)) if e == "probe"));
+        assert_eq!(
+            serde_json::to_value(state.db.load_meeting("A").unwrap()).unwrap(),
+            before
         );
     }
 }

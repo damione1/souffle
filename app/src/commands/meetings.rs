@@ -31,11 +31,7 @@ pub fn get_meeting(
 }
 
 /// Delete a meeting by ID, including any recorded audio.
-pub fn delete_meeting(state: Arc<AppState>, id: String) -> Result<(), String> {
-    delete_meeting_guarded(state, id).map_err(|e| e.to_string())
-}
-
-pub fn delete_meeting_guarded(
+pub fn delete_meeting(
     state: Arc<AppState>,
     id: String,
 ) -> Result<(), crate::meeting_access::MeetingDeleteError> {
@@ -65,7 +61,10 @@ fn delete_meeting_in(
 pub fn get_meeting_delete_block(
     state: &AppState,
     id: &str,
-) -> Result<Option<crate::meeting_access::MeetingDeleteBlockReason>, String> {
+) -> Result<
+    Option<crate::meeting_access::MeetingDeleteBlockReason>,
+    crate::meeting_access::PoisonedLock,
+> {
     state.meeting_access.block(&state.machine, id)
 }
 
@@ -76,7 +75,7 @@ pub fn ensure_meeting_released(
     id: &str,
 ) -> Result<(), crate::meeting_access::MeetingDeleteError> {
     use crate::meeting_access::MeetingDeleteError;
-    match get_meeting_delete_block(state, id).map_err(MeetingDeleteError::Failed)? {
+    match get_meeting_delete_block(state, id)? {
         Some(reason) => Err(MeetingDeleteError::Blocked(reason)),
         None => Ok(()),
     }
@@ -86,6 +85,7 @@ pub fn ensure_meeting_released(
 mod delete_guard {
     use super::*;
     use crate::engine::default_transcription_profile;
+    use crate::meeting_access::{MeetingDeleteBlockReason, MeetingDeleteError, PoisonedLock};
     use crate::pipeline::EngineActorHandle;
     use crate::state_machine::{AppStateMachine, RecordingKind};
     use crate::test_helpers::fixtures::{sample_meeting, test_db};
@@ -121,7 +121,7 @@ mod delete_guard {
         let audio = std::fs::read(dir.path().join("audio/0.ogg")).unwrap();
         let result = delete_meeting_in(&state, "active", &dir.path().join("audio"));
         assert!(
-            result.is_err(),
+            matches!(result, Err(MeetingDeleteError::Blocked(_))),
             "owned meeting deletion must be refused; got {result:?}"
         );
         assert_eq!(
@@ -133,6 +133,66 @@ mod delete_guard {
             audio
         );
         assert_eq!(state.db.search_text("Hello", 20).unwrap().len(), 2);
+    }
+
+    #[test]
+    fn poisoned_state_lock_is_a_typed_refusal_without_mutation() {
+        let (state, dir) = fixture();
+        let poison = Arc::clone(&state);
+        std::thread::spawn(move || {
+            let _machine = poison.machine.lock().unwrap();
+            panic!("poison the state machine lock");
+        })
+        .join()
+        .unwrap_err();
+        let before = serde_json::to_value(state.db.load_meeting("active").unwrap()).unwrap();
+
+        assert_eq!(
+            get_meeting_delete_block(&state, "active"),
+            Err(PoisonedLock::Machine)
+        );
+        assert!(matches!(
+            ensure_meeting_released(&state, "active"),
+            Err(MeetingDeleteError::Lock(PoisonedLock::Machine))
+        ));
+        assert!(matches!(
+            delete_meeting_in(&state, "active", &dir.path().join("audio")),
+            Err(MeetingDeleteError::Lock(PoisonedLock::Machine))
+        ));
+        assert!(matches!(
+            crate::async_runtime::block_on(summarize_meeting_with_settings(
+                state.clone(),
+                "active".into(),
+                "unused-model".into(),
+                None,
+                ProgressChannel::new(|_| {}),
+                AppSettings::default(),
+            )),
+            Err(SummaryCommandError::Database { .. })
+        ));
+        assert_eq!(
+            serde_json::to_value(state.db.load_meeting("active").unwrap()).unwrap(),
+            before
+        );
+        assert!(dir.path().join("audio/0.ogg").exists());
+    }
+
+    #[test]
+    fn failed_delete_action_is_distinct_from_a_refusal() {
+        let (state, dir) = fixture();
+        let result = state.meeting_access.delete(&state.machine, "old", || {
+            Err::<(), _>("disk full".to_string())
+        });
+        assert!(matches!(result, Err(MeetingDeleteError::Failed(detail)) if detail == "disk full"));
+        let lease = state.meeting_access.reserve("active").unwrap();
+        assert!(matches!(
+            delete_meeting(Arc::clone(&state), "active".into()),
+            Err(MeetingDeleteError::Blocked(
+                MeetingDeleteBlockReason::Starting
+            ))
+        ));
+        drop(lease);
+        assert!(dir.path().join("audio/0.ogg").exists());
     }
 
     #[test]
@@ -245,7 +305,6 @@ mod delete_guard {
 
     #[test]
     fn writer_in_flight_after_error_protects_the_final_db_save() {
-        use crate::meeting_access::MeetingDeleteBlockReason;
         let (state, dir) = fixture();
         let lease = state.meeting_access.reserve("active").unwrap();
         lease.set_phase(MeetingDeleteBlockReason::Finalizing);
@@ -338,7 +397,6 @@ mod delete_guard {
 
     #[test]
     fn snapshot_commands_refuse_the_owned_meeting_and_serve_other_meetings() {
-        use crate::meeting_access::MeetingDeleteBlockReason;
         let owned = [
             AppStateMachine::RecordingMeeting {
                 profile: default_transcription_profile(),
@@ -939,6 +997,9 @@ pub async fn summarize_meeting_with_settings(
         crate::meeting_access::MeetingDeleteError::Blocked(reason) => {
             SummaryCommandError::MeetingInUse { reason }
         }
+        crate::meeting_access::MeetingDeleteError::Lock(lock) => SummaryCommandError::Database {
+            detail: lock.to_string(),
+        },
         crate::meeting_access::MeetingDeleteError::Failed(detail) => {
             SummaryCommandError::Database { detail }
         }

@@ -59,10 +59,9 @@ pub fn refresh(window: &MainWindow) {
 /// Refused handlers return before even invoking the backend command. A state
 /// change after this read is caught again by the backend's serialized guard.
 pub fn delete_from_handler(state: &Arc<AppState>, id: &str) -> Result<(), MeetingDeleteError> {
-    let block = souffle_lib::commands::get_meeting_delete_block(state, id)
-        .map_err(MeetingDeleteError::Failed)?;
+    let block = souffle_lib::commands::get_meeting_delete_block(state, id)?;
     guard_action(block, || {
-        souffle_lib::commands::delete_meeting_guarded(Arc::clone(state), id.to_string())
+        souffle_lib::commands::delete_meeting(Arc::clone(state), id.to_string())
     })
     .map_err(MeetingDeleteError::Blocked)?
 }

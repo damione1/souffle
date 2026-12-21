@@ -506,42 +506,164 @@ mod tests {
         );
     }
 
+    struct OwnedDetail {
+        window: MainWindow,
+        blocked: Rc<std::cell::Cell<bool>>,
+        removed: Rc<std::cell::Cell<u32>>,
+    }
+
+    impl OwnedDetail {
+        fn open(blocked: bool) -> Self {
+            use souffle_lib::meeting_access::MeetingDeleteBlockReason;
+            let window = timeline_window();
+            let blocked = Rc::new(std::cell::Cell::new(blocked));
+            let permission = Rc::clone(&blocked);
+            window
+                .global::<crate::ActionGuards>()
+                .on_meeting_delete(move |_, _| {
+                    crate::action_guards::permission(
+                        permission
+                            .get()
+                            .then_some(MeetingDeleteBlockReason::Recording),
+                    )
+                });
+            window.set_active_meeting_id("meeting-0".into());
+            window.set_meeting_detail_title("Protected meeting".into());
+            let removed = Rc::new(std::cell::Cell::new(0));
+            let seen = Rc::clone(&removed);
+            window.on_meeting_detail_delete(move || seen.set(seen.get() + 1));
+            crate::action_guards::refresh(&window);
+            settle();
+            Self {
+                window,
+                blocked,
+                removed,
+            }
+        }
+
+        fn set_blocked(&self, blocked: bool) {
+            self.blocked.set(blocked);
+            crate::action_guards::refresh(&self.window);
+            settle();
+        }
+
+        fn button(&self, labels: [&'static str; 2]) -> Option<ElementHandle> {
+            self.window
+                .root_element()
+                .query_descendants()
+                .match_predicate(move |el| {
+                    el.accessible_role() == Some(AccessibleRole::Button)
+                        && el
+                            .accessible_label()
+                            .is_some_and(|label| labels.contains(&label.as_str()))
+                })
+                .find_first()
+        }
+
+        fn delete_action(&self) -> ElementHandle {
+            self.button(["Supprimer la réunion", "Delete meeting"])
+                .expect("detail delete control")
+        }
+
+        fn confirmation(&self) -> Option<ElementHandle> {
+            self.button(["Oui, supprimer", "Yes, delete"])
+        }
+
+        /// The kit focuses a button on pointer down and activates it only on
+        /// a release over it, so releasing elsewhere focuses without acting.
+        fn focus_delete_action(&self) {
+            let action = self.delete_action();
+            let position = slint::LogicalPosition::new(
+                action.absolute_position().x + action.size().width / 2.0,
+                action.absolute_position().y + action.size().height / 2.0,
+            );
+            let away = slint::LogicalPosition::new(1.0, 1.0);
+            let button = slint::platform::PointerEventButton::Left;
+            let window = self.window.window();
+            window
+                .dispatch_event(slint::platform::WindowEvent::PointerPressed { position, button });
+            window.dispatch_event(slint::platform::WindowEvent::PointerMoved { position: away });
+            window.dispatch_event(slint::platform::WindowEvent::PointerReleased {
+                position: away,
+                button,
+            });
+            settle();
+            assert!(self.confirmation().is_none(), "focusing must not activate");
+        }
+
+        fn key(&self, key: slint::platform::Key, pressed: bool) {
+            let text = key.into();
+            self.window.window().dispatch_event(if pressed {
+                slint::platform::WindowEvent::KeyPressed { text }
+            } else {
+                slint::platform::WindowEvent::KeyReleased { text }
+            });
+            settle();
+        }
+
+        fn assert_nothing_pending(&self, key: &str) {
+            assert!(
+                self.confirmation().is_none(),
+                "{key} on the owned control left a confirmation behind"
+            );
+            assert_eq!(self.removed.get(), 0, "{key} deleted the owned meeting");
+            assert_eq!(self.window.get_active_meeting_id(), "meeting-0");
+        }
+    }
+
     #[test]
-    fn owned_detail_action_rejects_ax_pointer_and_keyboard() {
-        use crate::ActionGuards;
-        use souffle_lib::meeting_access::MeetingDeleteBlockReason;
-        let window = timeline_window();
-        window.global::<ActionGuards>().on_meeting_delete(|_, _| {
-            crate::action_guards::permission(Some(MeetingDeleteBlockReason::Recording))
-        });
-        window.set_active_meeting_id("meeting-0".into());
-        window.set_meeting_detail_title("Protected meeting".into());
-        let removed = Rc::new(std::cell::Cell::new(0));
-        let seen = Rc::clone(&removed);
-        window.on_meeting_detail_delete(move || seen.set(seen.get() + 1));
-        settle();
-        let action = window
-            .root_element()
-            .query_descendants()
-            .match_predicate(|el| {
-                el.accessible_role() == Some(AccessibleRole::Button)
-                    && el.accessible_label().is_some_and(|label| {
-                        label == "Supprimer la réunion" || label == "Delete meeting"
-                    })
-            })
-            .find_first()
-            .expect("detail delete control");
+    fn owned_detail_action_rejects_ax_and_pointer() {
+        let detail = OwnedDetail::open(true);
+        let action = detail.delete_action();
         assert_eq!(action.accessible_enabled(), Some(false));
         action.invoke_accessible_default_action();
-        click(&window, &action);
-        for key in [slint::platform::Key::Return, slint::platform::Key::Space] {
-            window
-                .window()
-                .dispatch_event(slint::platform::WindowEvent::KeyPressed { text: key.into() });
-        }
+        click(&detail.window, &action);
         settle();
-        assert_eq!(removed.get(), 0);
-        assert_eq!(window.get_active_meeting_id(), "meeting-0");
+        detail.assert_nothing_pending("A pointer or AX activation");
+    }
+
+    /// Return activates on press and Space on release. Each key is checked
+    /// on a control focused while permitted, then owned by a live meeting,
+    /// and the check runs again once the meeting releases it.
+    fn assert_focused_key_cannot_confirm_owned_delete(key: slint::platform::Key, name: &str) {
+        let allowed = OwnedDetail::open(false);
+        allowed.focus_delete_action();
+        allowed.key(key, true);
+        allowed.key(key, false);
+        assert!(
+            allowed.confirmation().is_some(),
+            "{name} must reach the focused delete control"
+        );
+
+        let held = OwnedDetail::open(false);
+        held.focus_delete_action();
+        held.set_blocked(true);
+        held.key(key, true);
+        held.assert_nothing_pending(name);
+        held.set_blocked(false);
+        held.key(key, false);
+        held.assert_nothing_pending(name);
+        assert_eq!(held.delete_action().accessible_enabled(), Some(true));
+
+        let tapped = OwnedDetail::open(false);
+        tapped.focus_delete_action();
+        tapped.set_blocked(true);
+        tapped.key(key, true);
+        tapped.key(key, false);
+        tapped.assert_nothing_pending(name);
+        tapped.set_blocked(false);
+        tapped.assert_nothing_pending(name);
+        assert_eq!(tapped.delete_action().accessible_enabled(), Some(true));
+    }
+
+    #[test]
+    fn owned_detail_action_rejects_return_on_the_focused_control() {
+        assert_focused_key_cannot_confirm_owned_delete(slint::platform::Key::Return, "Return");
+    }
+
+    #[test]
+    fn owned_detail_action_rejects_space_on_the_focused_control() {
+        assert_focused_key_cannot_confirm_owned_delete(slint::platform::Key::Space, "Space");
     }
 
     fn history_entry(id: &str, title: &str) -> HistoryEntry {
