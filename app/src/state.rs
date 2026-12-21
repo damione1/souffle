@@ -85,7 +85,7 @@ pub struct MeetingAccumulator {
     pub notes: Option<String>,
     /// Calendar event this meeting was started from, when any.
     pub calendar_event_id: Option<String>,
-    /// Attendees captured from the calendar event.
+    /// Attendees captured from the calendar event, and names added by hand.
     pub participants: Vec<MeetingParticipant>,
     /// How many of `new_segments` have already been flushed to the DB by the
     /// incremental persistence path. Lets a crash mid-meeting lose at most the

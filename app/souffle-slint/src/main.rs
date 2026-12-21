@@ -25,6 +25,7 @@ mod model_ui;
 mod onboarding_flags;
 mod onboarding_level;
 mod onboarding_ui;
+mod participants_ui;
 mod permissions_ui;
 mod quit_shutdown;
 mod settings_drafts;
@@ -65,7 +66,7 @@ mod live_transcript;
 mod live_view;
 use live_transcript::LiveTranscript;
 use live_view::{LiveTranscriptState, push_dictation_words, push_live_blocks};
-use souffle_lib::transcript::{MeetingCalendarContext, MeetingParticipant, MeetingTranscript};
+use souffle_lib::transcript::{MeetingCalendarContext, MeetingTranscript};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::sync::{
@@ -498,17 +499,6 @@ fn summary_model_label(window: &MainWindow, id: &str) -> slint::SharedString {
         .unwrap_or_else(|| id.into())
 }
 
-/// MeetingHeaderSection.svelte's participant chip. The "(organisateur)" /
-/// "(vous)" suffixes are worded in `meeting_detail.slint` behind @tr(), so
-/// they follow the UI locale (SOU-246).
-fn participant_chip(p: &MeetingParticipant) -> MeetingParticipantChip {
-    MeetingParticipantChip {
-        name: p.name.clone().into(),
-        is_organizer: p.is_organizer,
-        is_current_user: p.is_current_user,
-    }
-}
-
 /// Parts of the meta line in MeetingHeaderSection.svelte (date, duration,
 /// segment count, session count) for the completed-meeting case. Only the
 /// values: the wording and date order are @tr() patterns in
@@ -586,11 +576,7 @@ fn populate_meeting_detail(window: &MainWindow, handle: &AppHandle, meeting: &Me
     window.set_meeting_detail_delete_error("".into());
     window.set_meeting_detail_export_error("".into());
     window.set_meeting_detail_audio_export_error("".into());
-    let participants: Vec<MeetingParticipantChip> =
-        meeting.participants.iter().map(participant_chip).collect();
-    window.set_meeting_detail_participants(
-        std::rc::Rc::new(slint::VecModel::from(participants)).into(),
-    );
+    participants_ui::show_detail(window, &meeting.participants);
     window.set_meeting_detail_notes(meeting.notes.clone().unwrap_or_default().into());
     window.set_meeting_detail_notes_save_state(NotesSaveState::Idle);
     window.set_meeting_detail_transcript_segment_count(meeting.segments.len() as i32);
@@ -1767,6 +1753,7 @@ fn open_meeting_detail(
 ) {
     stop_audio_player(player, progress_timer);
     unmount_transcript(window, transcript_state);
+    participants_ui::close_detail_editor(window);
     let state = Arc::clone(handle);
     match souffle_lib::commands::get_meeting(state, meeting_id.to_string()) {
         Ok(meeting) => {
@@ -1971,6 +1958,7 @@ fn show_recording_starting_with_cancel(
     window.set_live_elapsed_offset_seconds(0);
     if mode == RecordingMode::Meeting {
         window.set_live_notes("".into());
+        participants_ui::clear_live(window);
     }
     window.set_recording_starting(true);
     window.set_recording_mode(mode);
@@ -2132,27 +2120,30 @@ fn start_recording_timers(window: &MainWindow, autosave: LiveNotesAutosave) -> R
     }
 }
 
+/// The id of the meeting being recorded, when one is.
+fn recording_meeting_id(handle: &AppHandle) -> Option<String> {
+    match handle.current_machine_state() {
+        Ok(souffle_lib::state_machine::AppStateMachine::RecordingMeeting {
+            meeting_id, ..
+        }) => Some(meeting_id),
+        Ok(souffle_lib::state_machine::AppStateMachine::Idle)
+        | Ok(souffle_lib::state_machine::AppStateMachine::Downloading { .. })
+        | Ok(souffle_lib::state_machine::AppStateMachine::Downloaded { .. })
+        | Ok(souffle_lib::state_machine::AppStateMachine::Loading { .. })
+        | Ok(souffle_lib::state_machine::AppStateMachine::Ready { .. })
+        | Ok(souffle_lib::state_machine::AppStateMachine::RecordingDictation { .. })
+        | Ok(souffle_lib::state_machine::AppStateMachine::Stopping { .. })
+        | Ok(souffle_lib::state_machine::AppStateMachine::Unloading { .. })
+        | Ok(souffle_lib::state_machine::AppStateMachine::Error { .. })
+        | Err(_) => None,
+    }
+}
+
 /// The live meeting notes autosave: saves the notes field whenever it
 /// differs from what was last saved for the meeting being recorded.
 fn live_notes_autosave(handle: AppHandle) -> LiveNotesAutosave {
     Box::new(move |window, saved_live_notes| {
-        let meeting_id = match handle.current_machine_state() {
-            Ok(souffle_lib::state_machine::AppStateMachine::RecordingMeeting {
-                meeting_id,
-                ..
-            }) => Some(meeting_id),
-            Ok(souffle_lib::state_machine::AppStateMachine::Idle)
-            | Ok(souffle_lib::state_machine::AppStateMachine::Downloading { .. })
-            | Ok(souffle_lib::state_machine::AppStateMachine::Downloaded { .. })
-            | Ok(souffle_lib::state_machine::AppStateMachine::Loading { .. })
-            | Ok(souffle_lib::state_machine::AppStateMachine::Ready { .. })
-            | Ok(souffle_lib::state_machine::AppStateMachine::RecordingDictation { .. })
-            | Ok(souffle_lib::state_machine::AppStateMachine::Stopping { .. })
-            | Ok(souffle_lib::state_machine::AppStateMachine::Unloading { .. })
-            | Ok(souffle_lib::state_machine::AppStateMachine::Error { .. })
-            | Err(_) => None,
-        };
-        let Some(meeting_id) = meeting_id else {
+        let Some(meeting_id) = recording_meeting_id(&handle) else {
             *saved_live_notes.borrow_mut() = None;
             return;
         };
@@ -5273,6 +5264,8 @@ fn wire_callbacks(
         set_background_window_drag(&window, !hovered);
     });
 
+    participants_ui::wire(window, &tauri_handle);
+
     let weak = window.as_weak();
     let handle = tauri_handle.clone();
     window.on_meeting_detail_rename(move |new_title| {
@@ -7319,6 +7312,7 @@ fn dispatch_native_action(
             action_guards::refresh(window);
             refresh_model_runtime(window.as_weak(), handle.clone());
             wake_resume_ui::state_changed(window, handle);
+            participants_ui::state_changed(window, handle);
         }
         NativeAction::MeetingDeletePermissionsChanged => action_guards::refresh(window),
         NativeAction::SystemWokeUp => wake_resume_ui::system_woke(window, handle),
@@ -9130,6 +9124,226 @@ mod tests {
         assert!(!dictation_too_short(short, "Oui"));
         assert!(!dictation_too_short(DICTATION_TOO_SHORT, ""));
         assert!(!dictation_too_short(Duration::from_secs(4), ""));
+    }
+
+    fn participants_fixture() -> (Arc<AppState>, tempfile::TempDir) {
+        let dir = tempfile::tempdir().unwrap();
+        let db = Arc::new(souffle_lib::db::Database::open(&dir.path().join("fixture.db")).unwrap());
+        let started_at: chrono::DateTime<chrono::Utc> = "2026-03-02T10:00:00Z".parse().unwrap();
+        let meeting = |id: &str, participants| souffle_lib::transcript::MeetingTranscript {
+            id: id.into(),
+            title: "Réunion".into(),
+            started_at,
+            ended_at: Some(started_at),
+            duration_seconds: 90.,
+            transcription_profile: Default::default(),
+            recording_sessions: vec![],
+            segments: vec![],
+            summary: Some("Résumé".into()),
+            summary_is_stale: false,
+            summary_model: None,
+            summary_generated_at: None,
+            structured_summary: None,
+            compact_transcript: None,
+            edited_transcript: None,
+            notes: None,
+            calendar_event_id: None,
+            participants,
+            system_audio: None,
+        };
+        db.save_meeting(&meeting(
+            "earlier",
+            vec![souffle_lib::transcript::MeetingParticipant {
+                name: "Damien Goehrig".into(),
+                email: Some("damien@corp.com".into()),
+                is_organizer: true,
+                is_current_user: false,
+            }],
+        ))
+        .unwrap();
+        db.save_meeting(&meeting("opened", vec![])).unwrap();
+        let (_audio_tx, audio_rx) = crossbeam_channel::unbounded();
+        let actor = souffle_lib::pipeline::EngineActorHandle::spawn(
+            audio_rx,
+            Arc::new(std::sync::atomic::AtomicU64::new(0)),
+            Arc::new(Mutex::new(None)),
+            Box::new(|_| Err("No engine needed by participants fixture".into())),
+        )
+        .unwrap();
+        let (command_tx, _command_rx) = crossbeam_channel::unbounded();
+        let state = Arc::new(AppState::new(
+            command_tx,
+            Arc::new(actor),
+            db,
+            Arc::new(std::sync::atomic::AtomicU32::new(0)),
+        ));
+        (state, dir)
+    }
+
+    // SOU-316 AC2/AC3/AC4: the detail's editor suggests a name from an
+    // earlier meeting despite the typo, adds it or a free name, removes one,
+    // and each change is in the database.
+    #[test]
+    fn the_detail_participants_editor_suggests_adds_and_removes() {
+        let window = test_window();
+        let (state, _dir) = participants_fixture();
+        crate::participants_ui::wire(&window, &state);
+        window.set_active_meeting_id("opened".into());
+        window.set_meeting_detail_summary("Résumé".into());
+        window.set_meeting_detail_participants_editing(true);
+        crate::participants_ui::show_detail(&window, &[]);
+        assert!(window.get_meeting_detail_participants_editing());
+        crate::participants_ui::close_detail_editor(&window);
+        assert!(!window.get_meeting_detail_participants_editing());
+
+        window.invoke_meeting_detail_participant_query_changed("gorig".into());
+        let suggestions = window.get_meeting_detail_participant_suggestions();
+        assert_eq!(suggestions.row_count(), 1);
+        let suggestion = suggestions.row_data(0).unwrap();
+        assert_eq!(suggestion.name, "Damien Goehrig");
+        assert_eq!(suggestion.email, "damien@corp.com");
+
+        window.invoke_meeting_detail_participant_add_requested(suggestion.name);
+        window.invoke_meeting_detail_participant_add_requested("Nouvelle Venue".into());
+        let shown = window.get_meeting_detail_participants();
+        assert_eq!(shown.row_count(), 2);
+        assert_eq!(shown.row_data(1).unwrap().name, "Nouvelle Venue");
+        assert!(window.get_meeting_detail_summary_is_stale());
+
+        window.invoke_meeting_detail_participant_remove_requested(0, "Damien Goehrig".into());
+        let stored = state.db.load_meeting("opened").unwrap();
+        assert_eq!(stored.participants.len(), 1);
+        assert_eq!(stored.participants[0].name, "Nouvelle Venue");
+        assert!(stored.summary_is_stale);
+        assert_eq!(window.get_meeting_detail_participants().row_count(), 1);
+    }
+
+    // SOU-316 AC3: in the window itself, the editor opens on its button,
+    // typing asks for suggestions, and a click on one adds it and empties
+    // the field for the next name.
+    #[test]
+    fn a_clicked_suggestion_is_added_and_the_field_is_emptied() {
+        use i_slint_backend_testing::ElementHandle;
+        let window = test_window();
+        let (state, _dir) = participants_fixture();
+        crate::participants_ui::wire(&window, &state);
+        window.set_active_meeting_id("opened".into());
+        crate::participants_ui::show_detail(&window, &[]);
+        crate::typography::initialize(&window).unwrap();
+        let adapter = TEST_SOFTWARE_WINDOW
+            .with(|slot| slot.borrow().clone())
+            .unwrap();
+        window
+            .window()
+            .set_size(slint::PhysicalSize::new(1040, 1200));
+        let render = || {
+            let mut pixels =
+                vec![slint::platform::software_renderer::Rgb565Pixel::default(); 1040 * 1200];
+            for _ in 0..3 {
+                slint::platform::update_timers_and_animations();
+                adapter.request_redraw();
+                adapter.draw_if_needed(|renderer| {
+                    renderer.render(&mut pixels, 1040);
+                });
+            }
+        };
+        let element = |id: &str| {
+            render();
+            ElementHandle::find_by_element_id(&window, id)
+                .next()
+                .unwrap_or_else(|| panic!("no element {id}"))
+        };
+
+        element("ParticipantsEditor::add-button").invoke_accessible_default_action();
+        assert!(window.get_meeting_detail_participants_editing());
+        element("ParticipantsEditor::field").set_accessible_value("gorig");
+        assert_eq!(
+            window
+                .get_meeting_detail_participant_suggestions()
+                .row_count(),
+            1
+        );
+
+        render();
+        ElementHandle::find_by_accessible_label(&window, "Damien Goehrig · damien@corp.com")
+            .next()
+            .expect("the suggestion is offered")
+            .invoke_accessible_default_action();
+        let shown = window.get_meeting_detail_participants();
+        assert_eq!(shown.row_count(), 1);
+        assert_eq!(shown.row_data(0).unwrap().name, "Damien Goehrig");
+        assert_eq!(
+            element("ParticipantsEditor::field").accessible_value(),
+            Some("".into())
+        );
+        assert_eq!(
+            window
+                .get_meeting_detail_participant_suggestions()
+                .row_count(),
+            0
+        );
+
+        ElementHandle::find_by_element_type_name(&window, "KitChip")
+            .next()
+            .expect("the participant can be removed")
+            .invoke_accessible_default_action();
+        assert_eq!(window.get_meeting_detail_participants().row_count(), 0);
+    }
+
+    // SOU-316 AC1: the live editor shows the participants of the meeting
+    // being recorded and adds to its accumulator, which the stop saves.
+    #[test]
+    fn the_live_participants_editor_follows_the_meeting_being_recorded() {
+        use souffle_lib::engine::default_transcription_profile;
+        let window = test_window();
+        let (state, _dir) = participants_fixture();
+        crate::participants_ui::wire(&window, &state);
+        window.invoke_live_participant_add_requested("Personne".into());
+        assert_eq!(window.get_live_participants().row_count(), 0);
+
+        *state.machine.lock().unwrap() =
+            souffle_lib::state_machine::AppStateMachine::RecordingMeeting {
+                profile: default_transcription_profile(),
+                session_id: 1,
+                meeting_id: "opened".into(),
+            };
+        *state.meeting_accumulator.lock().unwrap() = Some(souffle_lib::state::MeetingAccumulator {
+            write_lease: None,
+            id: "opened".into(),
+            title: "Réunion".into(),
+            existing_segments: vec![],
+            new_segments: vec![],
+            recording_sessions: vec![],
+            session_started_at: chrono::Utc::now(),
+            transcription_profile: default_transcription_profile(),
+            summary: None,
+            summary_is_stale: false,
+            summary_model: None,
+            summary_generated_at: None,
+            structured_summary: None,
+            notes: None,
+            calendar_event_id: None,
+            participants: vec![souffle_lib::transcript::MeetingParticipant {
+                name: "Alice Martin".into(),
+                email: None,
+                is_organizer: true,
+                is_current_user: false,
+            }],
+            persisted_new_count: 0,
+        });
+        crate::participants_ui::state_changed(&window, &state);
+        assert_eq!(window.get_live_participants().row_count(), 1);
+
+        window.invoke_live_participant_add_requested("damien goehrig".into());
+        let live = window.get_live_participants();
+        assert_eq!(live.row_count(), 2);
+        assert_eq!(live.row_data(1).unwrap().name, "Damien Goehrig");
+        let accumulator = state.meeting_accumulator.lock().unwrap();
+        assert_eq!(accumulator.as_ref().unwrap().participants.len(), 2);
+        drop(accumulator);
+
+        crate::participants_ui::clear_live(&window);
+        assert_eq!(window.get_live_participants().row_count(), 0);
     }
 
     // SOU-258 AC1/AC3: the recording view is up on the click, in its

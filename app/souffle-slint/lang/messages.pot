@@ -32,6 +32,46 @@ msgctxt "ActionGuards"
 msgid "Cette réunion est en cours de finalisation."
 msgstr ""
 
+#: ui/components/participants_editor.slint:36
+msgctxt "ParticipantsEditor"
+msgid "{} (organisateur) (vous)"
+msgstr ""
+
+#: ui/components/participants_editor.slint:37
+msgctxt "ParticipantsEditor"
+msgid "{} (organisateur)"
+msgstr ""
+
+#: ui/components/participants_editor.slint:38
+msgctxt "ParticipantsEditor"
+msgid "{} (vous)"
+msgstr ""
+
+#: ui/components/participants_editor.slint:82
+msgctxt "ParticipantsEditor"
+msgid "Ajouter un participant"
+msgstr ""
+
+#: ui/components/participants_editor.slint:95
+msgctxt "ParticipantsEditor"
+msgid "Retirer {}"
+msgstr ""
+
+#: ui/components/participants_editor.slint:112
+msgctxt "ParticipantsEditor"
+msgid "Nom du participant"
+msgstr ""
+
+#: ui/components/participants_editor.slint:113
+msgctxt "ParticipantsEditor"
+msgid "Nom du participant à ajouter"
+msgstr ""
+
+#: ui/components/participants_editor.slint:122
+msgctxt "ParticipantsEditor"
+msgid "Terminé"
+msgstr ""
+
 #: ui/meeting_detail.slint:46
 msgctxt "MeetingDetail"
 msgid "Markdown (.md)"
@@ -95,21 +135,6 @@ msgstr ""
 #: ui/meeting_detail.slint:260
 msgctxt "MeetingDetail"
 msgid "{} sessions"
-msgstr ""
-
-#: ui/meeting_detail.slint:284
-msgctxt "MeetingDetail"
-msgid "{} (organisateur) (vous)"
-msgstr ""
-
-#: ui/meeting_detail.slint:285
-msgctxt "MeetingDetail"
-msgid "{} (organisateur)"
-msgstr ""
-
-#: ui/meeting_detail.slint:286
-msgctxt "MeetingDetail"
-msgid "{} (vous)"
 msgstr ""
 
 #: ui/meeting_detail.slint:301

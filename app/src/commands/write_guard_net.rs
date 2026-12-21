@@ -56,6 +56,10 @@ const EXEMPT_WRITES: &[(&str, &str)] = &[
         "dictionary catalog: the running pipeline keeps its snapshot, the next one rereads it",
     ),
     (
+        "add_meeting_participant",
+        "participants of a live meeting are editable by design, accumulator and database stay in sync",
+    ),
+    (
         "add_session_correction",
         "live meeting correction, refused when no meeting accumulator exists",
     ),
@@ -181,6 +185,10 @@ const EXEMPT_WRITES: &[(&str, &str)] = &[
         "summary model download, separate from the transcription model and capture",
     ),
     (
+        "remove_meeting_participant",
+        "participants of a live meeting are editable by design, accumulator and database stay in sync",
+    ),
+    (
         "rename_meeting",
         "title and notes of a live meeting are editable by design, accumulator and database stay in sync",
     ),
@@ -264,6 +272,7 @@ const READ_ONLY: &[&str] = &[
     "list_snippets",
     "list_todays_calendar_events",
     "meeting_callback_for_test",
+    "meeting_participants",
     "open_apple_intelligence_settings",
     "open_calendar_settings",
     "open_permission_settings",
@@ -279,6 +288,7 @@ const READ_ONLY: &[&str] = &[
     "search_text",
     "settings_capture_busy",
     "starting_capture_stop_requested",
+    "suggest_meeting_participants",
     "transcription_catalog_from_settings",
 ];
 

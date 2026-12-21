@@ -19,7 +19,8 @@ import { ActionGuards, MeetingDeletePermission } from "action_guards.slint";
 import { MeetingDeleteBlockReason } from "types.slint";
 export { ActionGuards, MeetingDeletePermission, MeetingDeleteBlockReason }
 import { RecordingView } from "recording_view.slint";
-import { MeetingDetail, MeetingDetailView, MeetingParticipantChip, MeetingMeta } from "meeting_detail.slint";
+import { MeetingDetail, MeetingDetailView, MeetingMeta } from "meeting_detail.slint";
+import { MeetingParticipantChip, ParticipantSuggestion } from "components/participants_editor.slint";
 import { SettingsView } from "settings_view.slint";
 import { OnboardingView } from "onboarding_view.slint";
 import { PermissionRow } from "components/onboarding/permissions_step.slint";
@@ -152,6 +153,14 @@ export component MainWindow inherits Window {
     in property <WakeResumeNotice> wake-resume-notice: WakeResumeNotice.hidden;
     callback wake-resume-notice-dismissed();
     in-out property <string> live-notes;
+    // SOU-316: the participants of the meeting being recorded, written by
+    // `participants_ui` like the meeting-detail ones below.
+    in property <[MeetingParticipantChip]> live-participants;
+    in property <[ParticipantSuggestion]> live-participant-suggestions;
+    in-out property <bool> live-participants-editing;
+    callback live-participant-add-requested(string);
+    callback live-participant-remove-requested(int, string);
+    callback live-participant-query-changed(string);
     in property <string> live-export-error;
 
     // Non-empty while a completed meeting is open in MeetingDetail. Empty
@@ -163,6 +172,8 @@ export component MainWindow inherits Window {
     in property <MeetingMeta> meeting-detail-meta;
     in property <string> meeting-detail-model-label;
     in property <[MeetingParticipantChip]> meeting-detail-participants;
+    in property <[ParticipantSuggestion]> meeting-detail-participant-suggestions;
+    in-out property <bool> meeting-detail-participants-editing;
     in-out property <string> meeting-detail-notes;
     in property <NotesSaveState> meeting-detail-notes-save-state;
     in property <bool> meeting-detail-has-audio;
@@ -513,6 +524,9 @@ export component MainWindow inherits Window {
     callback meeting-detail-copy-summary();
     callback meeting-detail-delete();
     callback meeting-detail-rename(string);
+    callback meeting-detail-participant-add-requested(string);
+    callback meeting-detail-participant-remove-requested(int, string);
+    callback meeting-detail-participant-query-changed(string);
     callback meeting-detail-notes-changed(string);
     callback meeting-detail-audio-play-pause-requested();
     callback meeting-detail-audio-seek-requested(float);
@@ -773,6 +787,11 @@ export component MainWindow inherits Window {
                 meta: root.meeting-detail-meta;
                 model-label: root.meeting-detail-model-label;
                 participants: root.meeting-detail-participants;
+                participant-suggestions: root.meeting-detail-participant-suggestions;
+                participants-editing <=> root.meeting-detail-participants-editing;
+                participant-add-requested(name) => { root.meeting-detail-participant-add-requested(name); }
+                participant-remove-requested(index, name) => { root.meeting-detail-participant-remove-requested(index, name); }
+                participant-query-changed(query) => { root.meeting-detail-participant-query-changed(query); }
                 notes <=> root.meeting-detail-notes;
                 notes-save-state: root.meeting-detail-notes-save-state;
                 has-audio: root.meeting-detail-has-audio;
@@ -850,6 +869,12 @@ export component MainWindow inherits Window {
                 audio-level: root.audio-level;
                 window-visible: root.window-visible;
                 notes <=> root.live-notes;
+                participants: root.live-participants;
+                participant-suggestions: root.live-participant-suggestions;
+                participants-editing <=> root.live-participants-editing;
+                participant-add-requested(name) => { root.live-participant-add-requested(name); }
+                participant-remove-requested(index, name) => { root.live-participant-remove-requested(index, name); }
+                participant-query-changed(query) => { root.live-participant-query-changed(query); }
                 system-audio: root.live-system-audio;
                 auto-paste: root.settings-auto-paste;
                 mic-stall-visible: root.mic-stall-visible;

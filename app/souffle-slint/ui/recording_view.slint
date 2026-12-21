@@ -12,6 +12,7 @@ import { TranscriptBlock } from "components/transcript_section.slint";
 import { SelectionPoint, SelectionRules, TranscriptWord, TranscriptWordFlow, DictionaryAliasPopover } from "components/transcript_words.slint";
 import { LiveTranscriptParagraph } from "components/live_transcript_paragraph.slint";
 import { BannerAlert, CompactButton } from "./components/app_controls.slint";
+import { MeetingParticipantChip, ParticipantSuggestion, ParticipantsEditor } from "components/participants_editor.slint";
 
 // Vertical centring of a fixed-height control inside the toolbar row.
 component CenterY inherits VerticalLayout {
@@ -67,6 +68,9 @@ export component RecordingView inherits Rectangle {
     // SOU-282: see main_window.slint; stops the waveform tick when hidden.
     in property <bool> window-visible: true;
     in-out property <string> notes;
+    in property <[MeetingParticipantChip]> participants;
+    in property <[ParticipantSuggestion]> participant-suggestions;
+    in-out property <bool> participants-editing;
     // Live verdict on the meeting's system-audio leg (see LiveSystemAudio).
     in property <LiveSystemAudio> system-audio: LiveSystemAudio.pending;
     in property <bool> auto-paste: false;
@@ -99,6 +103,9 @@ export component RecordingView inherits Rectangle {
     callback export-requested(MeetingExportFormat);
     callback wake-resume-notice-dismissed();
     callback notes-changed(string);
+    callback participant-add-requested(string);
+    callback participant-remove-requested(int, string);
+    callback participant-query-changed(string);
     callback mic-stall-restart-requested();
     callback mic-stall-dismissed();
     callback meeting-idle-keep-recording();
@@ -544,6 +551,29 @@ export component RecordingView inherits Rectangle {
                                         }
                                     }
                                 }
+                            }
+                        }
+                    }
+
+                    // A meeting that is still starting has no participants to edit yet.
+                    if root.mode == RecordingMode.meeting && !root.starting: KitCard {
+                        level: SurfaceLevel.raised;
+                        inset: none;
+                        gap: none;
+
+                        VerticalLayout {
+                            padding-top: 12px;
+                            padding-bottom: 12px;
+                            padding-left: 22px;
+                            padding-right: 22px;
+
+                            ParticipantsEditor {
+                                participants: root.participants;
+                                suggestions: root.participant-suggestions;
+                                editing <=> root.participants-editing;
+                                add-requested(name) => { root.participant-add-requested(name); }
+                                remove-requested(index, name) => { root.participant-remove-requested(index, name); }
+                                query-changed(query) => { root.participant-query-changed(query); }
                             }
                         }
                     }
