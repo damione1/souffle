@@ -828,7 +828,7 @@
               ],
               [
                 "Calendrier<br><span class=\"docs-tab\">Réunions</span>",
-                "Inactif tant que vous ne l'activez pas. Liste les événements du jour des calendriers que vous gardez cochés, vous rappelle un événement quelques minutes avant (2 par défaut), et vous notifie quand l'un commence pendant qu'un appel utilise le micro."
+                "Inactif tant que vous ne l'activez pas. Liste les événements du jour des calendriers que vous gardez cochés, vous rappelle un événement quelques minutes avant (2 par défaut), et vous notifie quand l'un commence pendant qu'un appel utilise le micro. Une option ne garde que les événements avec au moins un autre participant, ce qui écarte les blocs personnels."
               ],
               [
                 "Résumés de réunion — expérimental<br><span class=\"docs-tab\">IA</span>",
@@ -926,7 +926,7 @@
         "h": "Export",
         "blocks": [
           {
-            "p": "Chaque réunion s'exporte en Markdown, en JSON, ou en sous-titres SRT/VTT, avec son audio enregistré à côté si vous en avez conservé. L'archive complète s'exporte en un dossier ordinaire de fichiers Markdown et JSON. Aucun conteneur propriétaire, rien dont il faudra migrer plus tard."
+            "p": "Chaque réunion s'exporte en Markdown, en JSON, ou en sous-titres SRT/VTT, avec son audio enregistré à côté si vous en avez conservé. Une réunion en cours d'enregistrement exporte son texte à ce stade dans les mêmes formats depuis l'écran d'enregistrement ; son audio devient disponible une fois l'enregistrement arrêté. L'archive complète s'exporte en un dossier ordinaire de fichiers Markdown et JSON. Aucun conteneur propriétaire, rien dont il faudra migrer plus tard."
           }
         ]
       },
