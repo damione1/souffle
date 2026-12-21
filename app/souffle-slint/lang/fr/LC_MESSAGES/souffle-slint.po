@@ -4079,5 +4079,5 @@ msgstr "Cette réunion est encore en cours d'enregistrement ou de finalisation."
 
 #: ui/components/transcript_words.slint
 msgctxt "DictionaryAliasPopover"
-msgid "Le texte déjà transcrit n'est pas modifié. L'alias s'applique aux prochaines transcriptions."
-msgstr "Le texte déjà transcrit n'est pas modifié. L'alias s'applique aux prochaines transcriptions."
+msgid "Le texte déjà transcrit n'est pas modifié. L'alias s'applique aux prochains enregistrements."
+msgstr "Le texte déjà transcrit n'est pas modifié. L'alias s'applique aux prochains enregistrements."

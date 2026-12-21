@@ -3367,6 +3367,9 @@ fn wire_onboarding_callbacks(
         let Some(window) = weak.upgrade() else {
             return;
         };
+        if !settings_capture_action_allowed(&handle) {
+            return;
+        }
         let Some(key) = shortcut_capture::take_pressed_key() else {
             return;
         };
@@ -3399,6 +3402,9 @@ fn wire_onboarding_callbacks(
         let Some(window) = weak.upgrade() else {
             return;
         };
+        if !settings_capture_action_allowed(&handle) {
+            return;
+        }
         let Some(name) =
             shortcut_capture::take_pressed_key().and_then(shortcut_capture::released_modifier)
         else {
@@ -3420,6 +3426,9 @@ fn wire_onboarding_callbacks(
         let Some(window) = weak.upgrade() else {
             return;
         };
+        if !settings_capture_action_allowed(&handle) {
+            return;
+        }
         apply_onboarding_shortcut(&handle, &window, &ob_for_clear, String::new());
     });
 
@@ -8739,10 +8748,29 @@ mod tests {
         window.invoke_settings_quit_requested();
         assert_eq!(quits.get(), 0, "a second Quit must not bypass the dialog");
 
-        window.set_quit_confirmation_open(false);
+        use i_slint_backend_testing::ElementRoot;
+        let press = |labels: [&'static str; 2]| {
+            slint::platform::update_timers_and_animations();
+            let button = window
+                .root_element()
+                .query_descendants()
+                .match_predicate(move |element| {
+                    element
+                        .accessible_label()
+                        .is_some_and(|label| labels.contains(&label.as_str()))
+                })
+                .find_first()
+                .expect("quit confirmation action");
+            assert_eq!(button.accessible_enabled(), Some(true));
+            button.invoke_accessible_default_action();
+        };
+        press(["Continuer l'enregistrement", "Keep recording"]);
+        assert!(!window.get_quit_confirmation_open());
         assert_eq!(quits.get(), 0, "cancelling keeps the meeting recording");
 
-        window.invoke_quit_confirmed();
+        window.invoke_settings_quit_requested();
+        press(["Arrêter et quitter", "Stop and quit"]);
+        assert!(!window.get_quit_confirmation_open());
         assert_eq!(quits.get(), 1);
 
         *state.machine.lock().unwrap() =
