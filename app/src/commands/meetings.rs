@@ -177,6 +177,37 @@ mod delete_guard {
     }
 
     #[test]
+    fn retention_sweep_keeps_the_expired_directory_of_an_active_meeting() {
+        let (mut state, dir) = fixture();
+        let root = dir.path().join("recordings");
+        Arc::get_mut(&mut state).unwrap().recordings_root = root.clone();
+        let ten_days_ago =
+            std::time::SystemTime::now() - std::time::Duration::from_secs(10 * 86_400);
+        for id in ["active", "old"] {
+            std::fs::create_dir_all(root.join(id)).unwrap();
+            let ogg = root.join(id).join("0.ogg");
+            std::fs::write(&ogg, b"opus data").unwrap();
+            std::fs::File::options()
+                .write(true)
+                .open(&ogg)
+                .unwrap()
+                .set_modified(ten_days_ago)
+                .unwrap();
+        }
+        let lease = state.meeting_access.reserve("active").unwrap();
+
+        crate::audio::retention::sweep_expired_recordings(
+            &state,
+            crate::settings::MeetingAudioRetention::Keep7d,
+            std::time::SystemTime::now(),
+        );
+
+        assert!(root.join("active/0.ogg").exists());
+        assert!(!root.join("old").exists());
+        drop(lease);
+    }
+
+    #[test]
     fn stale_render_permission_cannot_bypass_start_reservation() {
         let (state, dir) = fixture();
         assert!(
