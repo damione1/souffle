@@ -10,6 +10,7 @@ use crate::engine::TranscriptionSegment;
 use crate::lock_ext::MutexExt;
 use crate::pipeline::SegmentCallback;
 use crate::progress::ProgressChannel;
+use crate::session::power::{SleepStop, sleep_stop};
 use crate::session::segment::{
     build_dictation_on_segment, build_meeting_on_segment, persist_unflushed_segments,
 };
@@ -791,37 +792,22 @@ pub fn handle_system_will_sleep(state: &Arc<AppState>) {
     let Ok(machine) = state.current_machine_state() else {
         return;
     };
-    if !machine.is_recording() {
+    let Some(stop) = sleep_stop(&machine) else {
         return;
-    }
-
-    let meeting_id = match &machine {
-        AppStateMachine::RecordingMeeting { meeting_id, .. } => Some(meeting_id.clone()),
-        AppStateMachine::Idle
-        | AppStateMachine::Downloading { .. }
-        | AppStateMachine::Downloaded { .. }
-        | AppStateMachine::Loading { .. }
-        | AppStateMachine::Ready { .. }
-        | AppStateMachine::RecordingDictation { .. }
-        | AppStateMachine::Stopping { .. }
-        | AppStateMachine::Unloading { .. }
-        | AppStateMachine::Error { .. } => None,
     };
-    if let Some(id) = &meeting_id {
-        state.set_sleep_paused_meeting(id.clone());
+    if let SleepStop::Meeting { meeting_id } = &stop {
+        state.set_sleep_paused_meeting(meeting_id.clone());
     }
 
     info!("System will sleep: stopping the active recording session");
     let state = Arc::clone(state);
-    let is_meeting = meeting_id.is_some();
     crate::async_runtime::spawn(async move {
         // `Stopping` also satisfies `is_recording()`, so a sleep landing
         // right as a user-initiated stop is already in flight harmlessly
         // no-ops here (the command below rejects a non-matching state).
-        let result = if is_meeting {
-            stop_meeting_recording(state).await.map(|_| ())
-        } else {
-            stop_transcription(state).await
+        let result = match stop {
+            SleepStop::Meeting { .. } => stop_meeting_recording(state).await.map(|_| ()),
+            SleepStop::Dictation => stop_transcription(state).await,
         };
         if let Err(e) = result {
             warn!("Sleep-triggered stop failed: {e}");
