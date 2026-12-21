@@ -118,5 +118,39 @@
       "steps": ["Ouvrez Paramètres → Système → Permissions et vérifiez Microphone, Audio système et Accessibilité selon le besoin. Utilisez la réparation si l'entrée Accessibilité est devenue obsolète après une mise à jour.", "Vérifiez l'ordre de préférence des microphones, ainsi que le modèle vocal et le fournisseur d'IA sélectionnés. L'absence d'audio système, une transcription mélangée et un résumé indisponible n'ont pas les mêmes prérequis.", "Si le problème persiste, joignez les journaux récents et indiquez votre version de macOS, votre Mac et vos appareils audio dans un ticket GitHub. Sauvegardez avant de supprimer les données de l'app."]
     },
     "icon": "help"
+  },
+  {
+    "slug": "architecture",
+    "sections": ["workspace", "threads", "lock-invariant", "state-machine", "audio-to-database", "mcp-sidecar"],
+    "en": {
+      "title": "How Soufflé is built",
+      "description": "The architecture of Soufflé for contributors: workspace crates, threads, the lock rule that prevents freezes, the state machine and the path from microphone to database.",
+      "intro": "Soufflé is a single Rust process with a native Slint interface. This guide covers what is expensive to rediscover when you change the code: who owns what, which thread does what, and the rules that keep the app responsive and transcripts safe.",
+      "steps": ["Read the workspace layout to find the crate you need: the backend in app/src, the interface in app/souffle-slint, the MCP server in app/souffle-mcp.", "Learn the lock invariant before touching state or windows: never call a window operation while holding an AppState mutex.", "Follow a frame from the microphone to SQLite to see where a segment is shown, saved and indexed."]
+    },
+    "fr": {
+      "title": "Comment Soufflé est construit",
+      "description": "L'architecture de Soufflé pour les contributeurs : crates de l'espace de travail, threads, règle de verrouillage contre les gels, machine à états et trajet du micro à la base.",
+      "intro": "Soufflé est un seul processus Rust avec une interface Slint native. Ce guide couvre ce qui coûte cher à redécouvrir quand on modifie le code : qui possède quoi, quel thread fait quoi, et les règles qui gardent l'app réactive et les transcriptions à l'abri.",
+      "steps": ["Repérez la crate qui vous concerne : le backend dans app/src, l'interface dans app/souffle-slint, le serveur MCP dans app/souffle-mcp.", "Apprenez l'invariant de verrouillage avant de toucher à l'état ou aux fenêtres : jamais d'opération de fenêtre en tenant un mutex d'AppState.", "Suivez une trame du micro jusqu'à SQLite pour voir où un segment est affiché, enregistré et indexé."]
+    },
+    "icon": "layers"
+  },
+  {
+    "slug": "contributing",
+    "sections": ["dev-setup", "checks", "conventions", "releases"],
+    "en": {
+      "title": "Contribute to Soufflé",
+      "description": "Build Soufflé from source on an Apple Silicon Mac, run the checks a pull request must pass, follow the project conventions and see how releases are cut.",
+      "intro": "Soufflé is open source under the GPL. This guide covers the local setup, the checks to run before a pull request, the conventions the code follows and how a change reaches a release.",
+      "steps": ["Install Rust, the Xcode command-line tools and cmake, then run make nightly to build and open Soufflé Nightly.", "Branch from develop, make your change, and run formatting, Clippy, the tests and the translation check locally.", "Open the pull request against develop with a conventional commit message."]
+    },
+    "fr": {
+      "title": "Contribuer à Soufflé",
+      "description": "Compilez Soufflé depuis les sources sur un Mac Apple Silicon, lancez les vérifications exigées pour une pull request, suivez les conventions du projet et voyez comment sortent les versions.",
+      "intro": "Soufflé est open source sous licence GPL. Ce guide couvre la préparation du poste, les vérifications à lancer avant une pull request, les conventions du code et le chemin d'un changement jusqu'à une version.",
+      "steps": ["Installez Rust, les outils en ligne de commande Xcode et cmake, puis lancez make nightly pour compiler et ouvrir Soufflé Nightly.", "Partez de develop, faites votre changement, puis lancez en local le formatage, Clippy, les tests et la vérification des traductions.", "Ouvrez la pull request vers develop avec un message de commit conventionnel."]
+    },
+    "icon": "github"
   }
 ]

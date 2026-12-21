@@ -1,0 +1,133 @@
+# Architecture
+
+Soufflé is a macOS app for Apple Silicon written in Rust, with a native [Slint](https://slint.dev/) interface and a small amount of Swift for the floating recording overlay, Apple Speech and Apple Intelligence. Everything runs in one process except the read-only MCP sidecar.
+
+This document describes the parts that are expensive to rediscover: who owns what, which thread does what, and the rules that keep the app from freezing or losing a transcript. It names files and symbols, never line numbers. For how to build and check a change, see [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Workspace
+
+The Cargo workspace lives in `app/`.
+
+| Crate | Path | Role |
+|---|---|---|
+| `souffle` (lib `souffle_lib`) | `app/src` | The backend: audio capture, engines, pipeline, state machine, database, commands, native macOS surfaces. Also the headless CLI (`cli.rs`). |
+| `souffle-slint` | `app/souffle-slint` | The app binary: Slint UI (`ui/*.slint`), its Rust controllers (`src/`), translations (`lang/`). |
+| `souffle-schema` | `app/souffle-schema` | What the app and the MCP sidecar must agree on: SQL identifiers, `SCHEMA_VERSION`, shared row shapes, the paragraph grouper, socket and database file names. |
+| `souffle-mcp` | `app/souffle-mcp` | The MCP server shipped in the bundle. Reads the database read-only over stdio. |
+| `souffle-typography` | `app/souffle-typography` | Bundled fonts and the typography contract the Slint build script validates. |
+| `tts-fixtures`, `aec-probe` | `app/tts-fixtures`, `app/aec-probe` | Developer tools: spoken-audio fixtures for the engine tests, and an echo cancellation probe. Never shipped. |
+
+Swift sources and their C headers live in `app/swift` and are linked into `souffle_lib` by `app/build.rs`. Packaging, signing and notarization are `scripts/bundle-macos.sh`.
+
+The backend does not know about Slint. The UI calls backend functions directly (`souffle_lib::commands::*`) and reads state through plain Slint properties and callbacks: there is no IPC, no serialization and no generated binding layer between them. When backend code has to reach the window (tray menu, global shortcut, overlay stop button), it goes through `native::bridge::dispatch`, described below.
+
+### Main modules of `app/src`
+
+| Module | Role |
+|---|---|
+| `bootstrap` | Brings up the whole app: database, audio thread, engine actor, tray, overlay, schedulers. Returns the shared `Arc<AppState>`. |
+| `state`, `state_machine` | `AppState` (every shared handle) and `AppStateMachine`, the single authority on what the app is doing. |
+| `audio` | Capture (`capture.rs`), system audio tap, mixer and echo cancellation, resampler, device watching, meeting recorder. |
+| `pipeline` | The engine actor (`actor.rs`) and its session modes, health and meeting idle detection. |
+| `engine` | The `TranscriptionEngine` trait and its implementations: Kyutai, Whisper, Parakeet, Apple Speech. |
+| `filter` | Audio filters (Silero VAD) and text filters (dictionary, fillers, whitespace). |
+| `commands` | Everything the UI can ask for: start and stop sessions, settings, meetings, models, data. |
+| `db` | SQLite access: schema, migrations, meetings, dictation, search. |
+| `summary` | Local summaries and compaction (experimental). |
+| `native`, `pill`, `tray` | AppKit integration: app delegate, shortcuts, single instance, the floating overlay, the menu bar item. |
+| `main_thread`, `async_runtime` | Hopping onto the AppKit main thread, and the small shared tokio runtime. |
+
+## Threads
+
+The process has a few long-lived threads and many short ones. Long-lived threads are named, so a crash log or a `sample` shows which one it was. To list every named thread in the tree:
+
+```bash
+grep -rhoE '\.name\("[a-z-]+"' app/src app/souffle-slint/src | sort -u
+```
+
+| Thread | Spawned in | Owns |
+|---|---|---|
+| main | `souffle-slint/src/main.rs` (`main`) | The Slint event loop and every AppKit object: windows, the overlay panel (Swift), the menu bar item. Runs `bootstrap` before the event loop starts. |
+| `audio-capture` | `audio/capture.rs` (`AudioCapture::spawn`) | The microphone stream, the system audio leg, mixing, echo cancellation, resampling, the meeting recorder handoff. Runs at user-interactive QoS. |
+| `engine-actor` | `pipeline/actor.rs` (`EngineActorHandle::spawn`) | The transcription engine, outright: creation, model load and unload, inference, teardown. Also VAD gating, text filters and the segment callback. Runs at user-initiated QoS. |
+| `system-tap` | `audio/system_tap.rs` | Creation of the CoreAudio process tap that captures system audio. |
+| `device-watch`, `input-route` | `audio/device_watch.rs`, `bootstrap.rs` | CoreAudio device notifications, and the thread that reacts to them by switching the microphone. |
+| `meeting-recorder` | `audio/recorder.rs` | Opus encoding of meeting audio when retention is on. |
+| `native-action-receiver` | `souffle-slint/src/main.rs` | Forwards `NativeAction`s from the backend onto the Slint event loop. |
+| `global-hotkey-events`, `tray-icon-events`, `tray-menu-events` | `native/shortcuts.rs`, `tray.rs` | Event loops of the shortcut and menu bar libraries. |
+| `single-instance-listener` | `native/single_instance.rs` | The local Unix socket: a second launch reopens the window, and the MCP sidecar asks for a live meeting flush. |
+| tokio runtime | `async_runtime.rs` | Two workers for the calendar, retention and update check schedulers, plus `spawn_blocking` for slow commands. |
+
+Short-lived named threads (`model-download`, `feedback-sound`, `mic-open`, `ort-warm`, `quit-*`, and others) do one job and exit. CoreAudio also calls into Rust from its own real-time threads; those callbacks never block and never take a lock that another thread may hold for long.
+
+### Channels
+
+```text
+ UI (main thread)                         backend threads
+ ----------------                         ---------------
+ commands::* ---- AudioCommand (unbounded) ---------> audio-capture
+ commands::* ---- EngineCommand (unbounded) --------> engine-actor
+                                                          ^
+ audio-capture -- AudioMessage (bounded, AUDIO_QUEUE_CAPACITY) --+
+ engine-actor --- SegmentCallback -> ProgressChannel -> slint::invoke_from_event_loop -> UI
+ any thread ----- native::bridge::dispatch(NativeAction) -> native-action-receiver -> UI
+```
+
+All channels are `crossbeam_channel`. The audio queue is bounded on purpose: Metal inference can fall behind real time, and when the queue is full the capture side drops the chunk (`try_send`) and counts it rather than blocking the audio callback. The engine actor reports the count as pipeline health.
+
+## The lock invariant
+
+**Never call a window or AppKit operation while holding an `AppState` mutex.**
+
+Window and AppKit calls dispatch to the main thread and block until it services them (`main_thread::on_main`). The main thread is also where the UI runs commands, and a command may be waiting on that very mutex. Each thread then waits on the other forever. This rule is written above `AppState::apply_transition` in `app/src/state.rs`, and it is the one that cost the most to find.
+
+The shape that follows from it is visible in the same file. A transition is two steps:
+
+1. `transition_unsynced` takes the `machine` lock, applies the action and releases the lock.
+2. `sync_transition` then refreshes the UI, the overlay, the menu bar item and the cancel shortcut, with no lock held.
+
+`apply_transition` and `apply_guarded_transition` do both. A caller that already holds another `AppState` lock uses `transition_unsynced` and owes `sync_transition` once it has released that lock. Code elsewhere follows the same pattern: copy what you need out of the guard, close the scope, then touch a window.
+
+Related rules:
+
+- `main_thread::on_main` must not be called where no run loop is pumped (`cargo test`, the headless CLI): it would wait forever. The module comment in `app/src/main_thread.rs` explains how call sites guard against it.
+- `async_runtime::block_on` must not be called from one of the runtime's own threads.
+- Engine work, Metal included, stays on `engine-actor`. Do not share the engine behind a mutex with another thread.
+
+## The state machine is the authority
+
+`AppStateMachine` (`app/src/state_machine.rs`) is a single enum: idle, downloading, loading, ready, recording a dictation or a meeting, stopping, error, and so on. Transitions are validated by `AppStateMachine::transition`. Nothing keeps its own copy of "is recording" or "is the model loaded": the UI, the overlay, the menu bar item and the commands all read the machine.
+
+When it changes, `sync_transition` sends `NativeAction::RefreshRuntime` and the UI re-reads a snapshot instead of trusting an event payload. Commands that start or stop something check the machine first (`apply_guarded_transition` runs the check and the change under one lock), so a button that is still visible cannot start a second session.
+
+## From a microphone frame to SQLite
+
+1. **Capture.** On `audio-capture`, the microphone stream (and in a meeting, the system audio tap) delivers frames. Meetings mix both sources and run echo cancellation so your voice played back through the speakers is not transcribed twice. The result is resampled to the engine rate and sent as `AudioMessage`s on the bounded queue. A meeting with retention on also hands its audio to `meeting-recorder`.
+2. **Session mode.** On `engine-actor`, a session runs in one of two modes:
+   - `SingleMode` (dictation, and meetings without speaker separation) gates frames with Silero VAD, with a look-back and a drain window so the first and last words survive.
+   - `DiarizedMode` (meetings that separate Me from Them) feeds the microphone and system audio as two lanes of one engine through `transcribe_dual`. It skips the actor's VAD because both lanes must advance together: Kyutai steps them as a batch of two, and batch engines keep a separate VAD state per lane on one loaded model.
+3. **Engine and filters.** The engine produces `TranscriptionSegment`s, tentative or final. Text filters (dictionary, fillers, whitespace) run on each one, then the session's `SegmentCallback` is called, still on `engine-actor`.
+4. **Callback.** The callback is built in `app/src/commands/transcription.rs`:
+   - every segment goes to the UI through a `ProgressChannel`, which the UI turns into a `slint::invoke_from_event_loop` call;
+   - for a dictation, the text also feeds the overlay preview, and the final text is saved to the history (`add_dictation_entry`) once the dictation stops;
+   - for a meeting, final segments are kept in the `MeetingAccumulator` and appended to SQLite in small batches (`Database::append_segments`, threshold `MEETING_FLUSH_THRESHOLD`). Each append also reindexes the meeting for full-text search, so a live meeting is searchable.
+5. **Stop.** Stopping drains the audio queue up to the end of the stream, flushes the engine, and saves the whole meeting (`Database::save_meeting`).
+
+### What survives a failure
+
+- The meeting header is written before the first segment (`upsert_meeting_header`), so a crash leaves a meeting row with no end time that can be recovered.
+- A crash loses at most the final segments of one unflushed batch.
+- If a session dies while recording (engine failure, microphone lost), `AppState::abort_active_session` stops capture, saves the accumulated meeting to history, and moves the machine to its error state.
+- Before the MCP sidecar reads an ongoing meeting, it asks the app over the local socket to flush what it still holds in memory.
+
+## Database
+
+SQLite in WAL mode, opened by `Database::open` in `app/src/db/mod.rs`. The schema is versioned by `SCHEMA_VERSION` in `souffle-schema`, and `app/src/db/migrate.rs` upgrades older databases step by step. Full-text search uses the FTS5 table `text_search`. Settings live in the same database.
+
+## Deliberate duplication: the MCP sidecar
+
+`souffle-mcp` opens the same database file read-only and implements its own queries instead of depending on the app crate. That is the point of it: it must build and run without the audio stack, the inference libraries and the UI. What both sides must agree on is declared once in `souffle-schema`. The remaining duplication, the queries themselves, is checked by `app/tests/mcp_sidecar_contract.rs`: it writes through the real app `Database` and reads back through the sidecar, field by field. When you change a table the sidecar reads, that test is the one to run.
+
+## Platform
+
+Apple Silicon only, by design. Inference runs on Metal, system audio uses CoreAudio process taps, and the bundled `app/resources/libonnxruntime.dylib` is an arm64 build. There is no Intel, Windows or Linux build. Quick CI checks compile the portable crates on Linux; the app itself only builds on macOS.
