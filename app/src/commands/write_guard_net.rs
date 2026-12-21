@@ -12,7 +12,6 @@ use std::path::Path;
 const GUARDED: &[&str] = &[
     "can_delete_model",
     "delete_meeting",
-    "delete_meeting_guarded",
     "delete_model",
     "download_model",
     "ensure_meeting_released",

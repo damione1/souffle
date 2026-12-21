@@ -1036,7 +1036,7 @@
             "p": "<strong>Meeting resource.</strong> Each meeting is also a resource, <code>souffle://meeting/{id}</code>. Listing returns the 200 most recent meetings, named by title, without a next page; any meeting id can be read. Reading one returns Markdown with the title, start time, summary, decisions, action items, open questions (each section only when present) and the transcript. Notes and the compact transcript are not included: use <code>get_meeting</code>. No resource templates are advertised."
           },
           {
-            "p": "<strong>Ongoing meetings</strong> can be read live: <code>ended_at</code> is <code>null</code> and <code>is_ongoing</code> is <code>true</code>. Before reading one, the server asks the running app to save every finished segment, so only the words still being transcribed are missing. Live text is not searchable until the session ends."
+            "p": "<strong>Ongoing meetings</strong> can be read live: <code>ended_at</code> is <code>null</code> and <code>is_ongoing</code> is <code>true</code>. Before reading one, the server asks the running app to save every finished segment, so only the words still being transcribed are missing. Search covers the text saved so far: it does not trigger a save, so the latest segments (up to about 15) may not be found yet."
           },
           {
             "table": [
