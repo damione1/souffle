@@ -1333,6 +1333,18 @@ pub fn starting_capture_stop_requested(state: &AppState) -> bool {
 ///
 /// Blocking. Must not run on the UI thread (the stop path hops to the main
 /// queue for the pill and tray); `main` calls it from a worker, then exits.
+/// Quit asks first while a meeting is starting or recording, since quitting
+/// stops it. A dictation or a meeting already finalizing is only waited for.
+pub fn quit_needs_confirmation(state: &AppState) -> bool {
+    state
+        .meeting_access
+        .meeting_in_progress(&state.machine)
+        .unwrap_or_else(|error| {
+            warn!("Cannot check for a meeting before quit: {error}");
+            true
+        })
+}
+
 pub fn finalize_recording_before_quit(state: &Arc<AppState>, budget: Duration) {
     let deadline = std::time::Instant::now() + budget;
     let wait_while = |busy: &dyn Fn() -> bool| {

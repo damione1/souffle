@@ -4917,7 +4917,7 @@ fn wire_callbacks(
             return;
         }
         let id = window.get_active_meeting_id().to_string();
-        if id.is_empty() {
+        if id.is_empty() || !action_guards::meeting_released(&handle_sum, &id) {
             return;
         }
         let generation = summary_jobs
@@ -5014,8 +5014,11 @@ fn wire_callbacks(
         let Some(window) = weak_export.upgrade() else {
             return;
         };
-        window.set_meeting_detail_export_error("".into());
         let id = window.get_active_meeting_id().to_string();
+        if !action_guards::meeting_released(&handle_export, &id) {
+            return;
+        }
+        window.set_meeting_detail_export_error("".into());
         let handle = handle_export.clone();
         let weak_for_done = weak_export.clone();
         slint::spawn_local(async move {
@@ -5043,8 +5046,11 @@ fn wire_callbacks(
         let Some(window) = weak_export_audio.upgrade() else {
             return;
         };
-        window.set_meeting_detail_audio_export_error("".into());
         let id = window.get_active_meeting_id().to_string();
+        if !action_guards::meeting_released(&handle_export_audio, &id) {
+            return;
+        }
+        window.set_meeting_detail_audio_export_error("".into());
         let handle = handle_export_audio.clone();
         let weak_for_done = weak_export_audio.clone();
         slint::spawn_local(async move {
@@ -5358,15 +5364,12 @@ fn wire_callbacks(
     // flushes through the same controller instance as quit, rather than a
     // second one that could drift out of sync.
     let settings_drafts_for_quit = settings_drafts.clone();
-    let weak_quit = window.as_weak();
-    let io_quit = settings_io.clone();
-    window.on_settings_quit_requested(move || {
-        if let Some(w) = weak_quit.upgrade() {
-            clear_quit_failure(&w);
-            capture_and_submit_window_geometry(&w, &io_quit);
-        }
-        settings_drafts_for_quit.request_quit();
-    });
+    wire_quit(
+        window,
+        tauri_handle.clone(),
+        settings_io.clone(),
+        Rc::new(move || settings_drafts_for_quit.request_quit()),
+    );
     // Not part of `AppSettings` (see `get_shortcuts`/`save_shortcuts`), so it
     // gets its own cache next to `settings_state` rather than folding into it.
     let shortcuts_state: Rc<RefCell<Option<ShortcutSettings>>> = Rc::new(RefCell::new(None));
@@ -7838,6 +7841,38 @@ thread_local! {
     static INPUT_DEVICES_CHANGED: RefCell<Option<Box<dyn Fn()>>> = const { RefCell::new(None) };
 }
 
+/// Quit (tray, Cmd+Q, Dock) asks first while a meeting is starting or
+/// recording (SOU-090 decision 3), before the draft flush hides the window.
+/// The machine is read and released before any window operation.
+fn wire_quit(
+    window: &MainWindow,
+    handle: AppHandle,
+    settings_io: Rc<settings_io::SettingsIoCoordinator>,
+    quit: Rc<dyn Fn()>,
+) {
+    let weak = window.as_weak();
+    let quit_now: Rc<dyn Fn()> = Rc::new(move || {
+        if let Some(w) = weak.upgrade() {
+            clear_quit_failure(&w);
+            capture_and_submit_window_geometry(&w, &settings_io);
+        }
+        quit();
+    });
+    let weak = window.as_weak();
+    let confirmed = Rc::clone(&quit_now);
+    window.on_settings_quit_requested(move || {
+        if souffle_lib::commands::quit_needs_confirmation(&handle)
+            && let Some(w) = weak.upgrade()
+        {
+            w.set_quit_confirmation_open(true);
+            let _ = show_main_window(&w);
+            return;
+        }
+        quit_now();
+    });
+    window.on_quit_confirmed(move || confirmed());
+}
+
 /// SOU-126 AC5: name a microphone stuck inside CoreAudio and offer to
 /// relaunch. The capture thread publishes a snapshot and dispatches
 /// `NativeAction::MicStallChanged` whenever it records or clears one
@@ -8040,7 +8075,13 @@ mod tests {
             C::Database,
             C::Runtime,
         ];
-        let summary_reasons = [S::Database, S::EmptyTranscript, S::Provider, S::Generation];
+        let summary_reasons = [
+            S::Database,
+            S::EmptyTranscript,
+            S::Provider,
+            S::Generation,
+            S::MeetingInUse,
+        ];
         slint::select_bundled_translation("fr").unwrap();
         let french: Vec<_> = reasons
             .iter()
@@ -8642,6 +8683,76 @@ mod tests {
         );
         settle();
         assert_eq!(delete.accessible_enabled(), Some(true));
+    }
+
+    #[test]
+    fn quit_during_a_meeting_waits_for_confirmation() {
+        let window = test_window();
+        let directory = tempfile::tempdir().unwrap();
+        let db = Arc::new(
+            souffle_lib::db::Database::open(&directory.path().join("fixture.db")).unwrap(),
+        );
+        let (_audio_tx, audio_rx) = crossbeam_channel::unbounded();
+        let actor = souffle_lib::pipeline::EngineActorHandle::spawn(
+            audio_rx,
+            Arc::new(AtomicU64::new(0)),
+            Arc::new(Mutex::new(None)),
+            Box::new(|_| Err("No engine in quit fixture".into())),
+        )
+        .unwrap();
+        let (cmd_tx, _cmd_rx) = crossbeam_channel::unbounded();
+        let state = Arc::new(AppState::new(
+            cmd_tx,
+            Arc::new(actor),
+            db,
+            Arc::new(std::sync::atomic::AtomicU32::new(0)),
+        ));
+        let cache = SettingsCache::with_observed(&window, AppSettings::default());
+        let io = SettingsIoCoordinator::with_functions(
+            cache,
+            || Ok(AppSettings::default()),
+            || Ok(AppSettings::default()),
+            |settings| SettingsSaveOutcome::Observed {
+                settings: Box::new(settings),
+                result: Ok(()),
+            },
+            |_| panic!("quit must not save autostart"),
+        );
+        let quits = Rc::new(Cell::new(0));
+        let counted = quits.clone();
+        super::wire_quit(
+            &window,
+            Arc::clone(&state),
+            io,
+            Rc::new(move || counted.set(counted.get() + 1)),
+        );
+
+        *state.machine.lock().unwrap() =
+            souffle_lib::state_machine::AppStateMachine::RecordingMeeting {
+                profile: souffle_lib::engine::default_transcription_profile(),
+                session_id: 1,
+                meeting_id: "active".into(),
+            };
+        window.invoke_settings_quit_requested();
+        assert_eq!(quits.get(), 0);
+        assert!(window.get_quit_confirmation_open());
+        window.invoke_settings_quit_requested();
+        assert_eq!(quits.get(), 0, "a second Quit must not bypass the dialog");
+
+        window.set_quit_confirmation_open(false);
+        assert_eq!(quits.get(), 0, "cancelling keeps the meeting recording");
+
+        window.invoke_quit_confirmed();
+        assert_eq!(quits.get(), 1);
+
+        *state.machine.lock().unwrap() =
+            souffle_lib::state_machine::AppStateMachine::RecordingDictation {
+                profile: souffle_lib::engine::default_transcription_profile(),
+                session_id: 2,
+            };
+        window.invoke_settings_quit_requested();
+        assert_eq!(quits.get(), 2);
+        assert!(!window.get_quit_confirmation_open());
     }
 
     #[test]

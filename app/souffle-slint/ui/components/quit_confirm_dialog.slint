@@ -1,0 +1,32 @@
+import { ControlSize, DialogTabPolicy, ButtonIntent, KitDialog } from "@kit";
+import { Typography } from "@typography";
+
+// Quit while a meeting is starting or recording stops it first, so the user
+// confirms instead of getting a silent finalization (SOU-090 decision 3).
+export component QuitConfirmDialog inherits KitDialog {
+    tab-policy: DialogTabPolicy.native;
+    modal-layer: 4;
+    close-control-size: ControlSize.compact;
+    stacked-header: true;
+    panel-width: 420px;
+    inset: 26px;
+    content-gap: 16px;
+    title-size: Typography.preview.size;
+    title-weight: Typography.dialog-strong.weight;
+    description-size: Typography.field-label.size;
+    close-label: @tr("SettingsPermissionsDialog" => "Fermer");
+
+    callback cancelled();
+    callback confirmed();
+
+    title: @tr("Quitter pendant la réunion ?");
+    description: @tr("L'enregistrement de la réunion en cours sera arrêté et sauvegardé avant la fermeture de Soufflé.");
+    actions: [
+        {token: 1, text: @tr("Continuer l'enregistrement"), intent: ButtonIntent.quiet},
+        {token: 2, text: @tr("Arrêter et quitter"), intent: ButtonIntent.destructive},
+    ];
+    dismiss(reason) => { root.cancelled(); }
+    action-activated(token) => {
+        if token == 2 { root.confirmed(); } else { root.cancelled(); }
+    }
+}

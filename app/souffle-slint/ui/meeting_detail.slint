@@ -309,6 +309,7 @@ export component MeetingDetail inherits Rectangle {
                                     leading-icon: LucideArrows.download();
                                     trailing-icon: { stroke: "", fill: "", viewbox: 24 };
                                     options: MeetingExportMenu.rows(root.has-audio, @tr("Audio (.ogg)"));
+                                    disabled: root.delete-permission.blocked;
                                     chosen(row) => {
                                         if row.token >= 0 && row.token < MeetingExportMenu.formats.length {
                                             root.export-requested(MeetingExportMenu.formats[row.token]);
@@ -448,6 +449,7 @@ export component MeetingDetail inherits Rectangle {
                             is-generating: root.summary-is-generating;
                             generation-progress: root.summary-generation-progress;
                             generation-error: root.summary-generation-error;
+                            generate-blocked: root.delete-permission.blocked;
                             generate-requested => { root.summarize-requested(); }
                             copy-requested => { root.copy-summary-requested(); }
                         }

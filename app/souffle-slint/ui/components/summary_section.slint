@@ -47,6 +47,7 @@ component SummaryModelRow inherits KitInline {
     in-out property <string> selected-id;
     in property <string> action-label;
     in property <string> action-name;
+    in property <bool> action-disabled: false;
     callback action-triggered();
 
     gap: compact;
@@ -66,6 +67,7 @@ component SummaryModelRow inherits KitInline {
             text: root.action-label;
             intent: ButtonIntent.secondary;
             leading-icon: LucideArrows.refresh-cw();
+            disabled: root.action-disabled;
             activated => { root.action-triggered(); }
         }
     }
@@ -129,6 +131,9 @@ export component SummarySection inherits KitStack {
     in property <string> generation-progress: "";
     // Rendered while idle, unlike `generation-progress`, so a failed attempt stays visible.
     in property <string> generation-error: "";
+    // The meeting still belongs to a recording session: generation would
+    // read a snapshot the writer is still changing.
+    in property <bool> generate-blocked: false;
 
     callback generate-requested();
     callback copy-requested();
@@ -159,6 +164,7 @@ export component SummarySection inherits KitStack {
         if root.available-models.length > 0: CompactButton {
             text: @tr("Réessayer");
             intent: ButtonIntent.secondary;
+            disabled: root.generate-blocked;
             activated => { root.generate-requested(); }
         }
     }
@@ -234,6 +240,7 @@ export component SummarySection inherits KitStack {
                     accessible-name: @tr("Générer le résumé (expérimental)");
                     text: @tr("Générer");
                     intent: ButtonIntent.primary;
+                    disabled: root.generate-blocked;
                     activated => { root.generate-requested(); }
                 }
             }
@@ -384,6 +391,7 @@ export component SummarySection inherits KitStack {
                 selected-id <=> root.selected-model-id;
                 action-name: @tr("Régénérer");
                 action-label: @tr("Régénérer");
+                action-disabled: root.generate-blocked;
                 action-triggered => { root.generate-requested(); }
             }
         }

@@ -26,6 +26,7 @@ import { PermissionRow } from "components/onboarding/permissions_step.slint";
 import { SettingsPermissionsDialog } from "components/settings/settings_permissions_dialog.slint";
 import { WhatsNewDialog } from "components/onboarding/whats_new_dialog.slint";
 import { UpdateAvailableDialog } from "components/onboarding/update_available_dialog.slint";
+import { QuitConfirmDialog } from "components/quit_confirm_dialog.slint";
 import { MarkdownBlock } from "components/onboarding/markdown_block.slint";
 import { CalendarRow } from "components/settings/calendar_section.slint";
 import { MicrophoneRow } from "components/settings/microphone_section.slint";
@@ -410,6 +411,8 @@ export component MainWindow inherits Window {
         root.settings-closed();
     }
     callback settings-quit-requested();
+    in-out property <bool> quit-confirmation-open: false;
+    callback quit-confirmed();
     callback settings-autostart-changed(bool);
     callback settings-permissions-review-requested();
     callback settings-detailed-logging-changed(bool);
@@ -1182,7 +1185,7 @@ export component MainWindow inherits Window {
     }
 
     if root.live-edit-open && root.recording-mode == RecordingMode.meeting && !root.recording-stop-pending: LiveParagraphEditor {
-        state: { open: true, topmost: !root.settings-permissions-dialog-open && !root.whats-new-open && !root.update-available-open, busy: false };
+        state: { open: true, topmost: !root.settings-permissions-dialog-open && !root.whats-new-open && !root.update-available-open && !root.quit-confirmation-open, busy: false };
         width: 100%;
         height: 100%;
         text <=> root.live-edit-text;
@@ -1193,7 +1196,7 @@ export component MainWindow inherits Window {
     }
 
     SettingsPermissionsDialog {
-        state: { open: root.settings-permissions-dialog-open, topmost: root.settings-permissions-dialog-open && !root.whats-new-open && !root.update-available-open, busy: false };
+        state: { open: root.settings-permissions-dialog-open, topmost: root.settings-permissions-dialog-open && !root.whats-new-open && !root.update-available-open && !root.quit-confirmation-open, busy: false };
         width: 100%;
         height: 100%;
         rows: root.onboarding-permission-rows;
@@ -1212,7 +1215,7 @@ export component MainWindow inherits Window {
     private property <bool> whats-new-visited;
     changed whats-new-open => { if root.whats-new-open { root.whats-new-visited = true; } }
     if root.whats-new-open || root.whats-new-visited: WhatsNewDialog {
-        state: { open: root.whats-new-open, topmost: root.whats-new-open && !root.update-available-open, busy: false };
+        state: { open: root.whats-new-open, topmost: root.whats-new-open && !root.update-available-open && !root.quit-confirmation-open, busy: false };
         width: 100%;
         height: 100%;
         version: root.whats-new-version;
@@ -1227,7 +1230,7 @@ export component MainWindow inherits Window {
     private property <bool> update-available-visited;
     changed update-available-open => { if root.update-available-open { root.update-available-visited = true; } }
     if root.update-available-open || root.update-available-visited: UpdateAvailableDialog {
-        state: { open: root.update-available-open, topmost: root.update-available-open, busy: false };
+        state: { open: root.update-available-open, topmost: root.update-available-open && !root.quit-confirmation-open, busy: false };
         width: 100%;
         height: 100%;
         latest-version: root.update-latest-version;
@@ -1244,5 +1247,18 @@ export component MainWindow inherits Window {
             root.update-dismiss-requested();
         }
         link-clicked(url) => { root.update-link-clicked(url); }
+    }
+
+    private property <bool> quit-confirmation-visited;
+    changed quit-confirmation-open => { if root.quit-confirmation-open { root.quit-confirmation-visited = true; } }
+    if root.quit-confirmation-open || root.quit-confirmation-visited: QuitConfirmDialog {
+        state: { open: root.quit-confirmation-open, topmost: root.quit-confirmation-open, busy: false };
+        width: 100%;
+        height: 100%;
+        cancelled => { root.quit-confirmation-open = false; }
+        confirmed => {
+            root.quit-confirmation-open = false;
+            root.quit-confirmed();
+        }
     }
 }

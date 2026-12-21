@@ -69,6 +69,19 @@ pub fn get_meeting_delete_block(
     state.meeting_access.block(&state.machine, id)
 }
 
+/// Edits, exports and summaries read a snapshot of the meeting, so they refuse
+/// the id a live writer still owns. Other meetings stay available meanwhile.
+pub fn ensure_meeting_released(
+    state: &AppState,
+    id: &str,
+) -> Result<(), crate::meeting_access::MeetingDeleteError> {
+    use crate::meeting_access::MeetingDeleteError;
+    match get_meeting_delete_block(state, id).map_err(MeetingDeleteError::Failed)? {
+        Some(reason) => Err(MeetingDeleteError::Blocked(reason)),
+        None => Ok(()),
+    }
+}
+
 #[cfg(test)]
 mod delete_guard {
     use super::*;
@@ -322,6 +335,93 @@ mod delete_guard {
                 .is_none()
         );
     }
+
+    #[test]
+    fn snapshot_commands_refuse_the_owned_meeting_and_serve_other_meetings() {
+        use crate::meeting_access::MeetingDeleteBlockReason;
+        let owned = [
+            AppStateMachine::RecordingMeeting {
+                profile: default_transcription_profile(),
+                session_id: 1,
+                meeting_id: "active".into(),
+            },
+            AppStateMachine::Stopping {
+                profile: default_transcription_profile(),
+                was_recording: RecordingKind::Meeting {
+                    meeting_id: "active".into(),
+                },
+            },
+        ];
+        for machine in owned.into_iter().map(Some).chain([None]) {
+            let (state, dir) = fixture();
+            let lease = match machine {
+                Some(machine) => {
+                    *state.machine.lock().unwrap() = machine;
+                    None
+                }
+                None => Some(state.meeting_access.reserve("active").unwrap()),
+            };
+            let before = serde_json::to_value(state.db.load_meeting("active").unwrap()).unwrap();
+            let export = dir.path().join("active.md");
+            let audio = dir.path().join("active.ogg");
+
+            assert!(
+                save_edited_transcript(state.clone(), "active".into(), Some("edited".into()))
+                    .is_err()
+            );
+            assert!(
+                export_meeting_to_file(
+                    state.clone(),
+                    "active".into(),
+                    ExportFormat::Markdown,
+                    export.to_string_lossy().into_owned(),
+                )
+                .is_err()
+            );
+            assert!(
+                export_meeting_audio_to_file(
+                    state.clone(),
+                    "active".into(),
+                    audio.to_string_lossy().into_owned(),
+                )
+                .is_err()
+            );
+            let summary = crate::async_runtime::block_on(summarize_meeting_with_settings(
+                state.clone(),
+                "active".into(),
+                "unused-model".into(),
+                None,
+                ProgressChannel::new(|_| {}),
+                AppSettings::default(),
+            ));
+            assert!(matches!(
+                summary,
+                Err(SummaryCommandError::MeetingInUse {
+                    reason: MeetingDeleteBlockReason::Starting
+                        | MeetingDeleteBlockReason::Recording
+                        | MeetingDeleteBlockReason::Finalizing
+                })
+            ));
+            assert!(!export.exists());
+            assert!(!audio.exists());
+            assert_eq!(
+                serde_json::to_value(state.db.load_meeting("active").unwrap()).unwrap(),
+                before
+            );
+
+            let old_export = dir.path().join("old.md");
+            save_edited_transcript(state.clone(), "old".into(), Some("edited".into())).unwrap();
+            export_meeting_to_file(
+                state.clone(),
+                "old".into(),
+                ExportFormat::Markdown,
+                old_export.to_string_lossy().into_owned(),
+            )
+            .unwrap();
+            assert!(old_export.exists());
+            drop(lease);
+        }
+    }
 }
 
 /// List the recorded audio files for a meeting (empty if recording was never
@@ -394,6 +494,7 @@ pub fn save_edited_transcript(
     id: String,
     edited_transcript: Option<String>,
 ) -> Result<(), String> {
+    ensure_meeting_released(&state, &id).map_err(|e| e.to_string())?;
     state
         .db
         .save_edited_transcript(&id, edited_transcript.as_deref())
@@ -692,6 +793,7 @@ pub fn export_meeting_to_file(
     format: ExportFormat,
     path: String,
 ) -> Result<(), String> {
+    ensure_meeting_released(&state, &id).map_err(|e| e.to_string())?;
     let meeting = state.db.load_meeting(&id)?;
     let rendered = export::render_meeting(&meeting, format)?;
     std::fs::write(&path, rendered).map_err(|e| format!("Write export file: {e}"))
@@ -706,6 +808,7 @@ pub async fn save_meeting_export(
     id: String,
     format: ExportFormat,
 ) -> Result<(), String> {
+    ensure_meeting_released(&state, &id).map_err(|e| e.to_string())?;
     let meeting = state.db.load_meeting(&id)?;
     let filename = export::export_default_filename(&meeting, format);
     let extension = export::export_extension(format).to_string();
@@ -725,7 +828,12 @@ pub fn export_meeting_audio_filename(state: Arc<AppState>, id: String) -> Result
 
 /// Copy recorded audio for a meeting to `path`. One session writes that
 /// file; several sessions write `{stem}-1.ogg`, `{stem}-2.ogg`, … next to it.
-pub fn export_meeting_audio_to_file(id: String, path: String) -> Result<(), String> {
+pub fn export_meeting_audio_to_file(
+    state: Arc<AppState>,
+    id: String,
+    path: String,
+) -> Result<(), String> {
+    ensure_meeting_released(&state, &id).map_err(|e| e.to_string())?;
     let sources: Vec<_> = crate::audio::recorder::list_session_files(&id)
         .map_err(|e| format!("List session files: {e}"))?
         .into_iter()
@@ -738,6 +846,7 @@ pub fn export_meeting_audio_to_file(id: String, path: String) -> Result<(), Stri
 /// Show a native save dialog and copy recorded audio. Same main-thread
 /// requirement as [`save_meeting_export`]; cancel is a no-op.
 pub async fn save_meeting_audio_export(state: Arc<AppState>, id: String) -> Result<(), String> {
+    ensure_meeting_released(&state, &id).map_err(|e| e.to_string())?;
     let meeting = state.db.load_meeting(&id)?;
     let filename = export::export_audio_filename(&meeting);
     let sources: Vec<_> = crate::audio::recorder::list_session_files(&id)
@@ -826,6 +935,14 @@ pub async fn summarize_meeting_with_settings(
     channel: ProgressChannel<crate::summary::SummarizeProgress>,
     settings: AppSettings,
 ) -> Result<(), SummaryCommandError> {
+    ensure_meeting_released(&state, &id).map_err(|error| match error {
+        crate::meeting_access::MeetingDeleteError::Blocked(reason) => {
+            SummaryCommandError::MeetingInUse { reason }
+        }
+        crate::meeting_access::MeetingDeleteError::Failed(detail) => {
+            SummaryCommandError::Database { detail }
+        }
+    })?;
     let transcript = state
         .db
         .load_meeting(&id)
