@@ -107,7 +107,7 @@ When it changes, `sync_transition` sends `NativeAction::RefreshRuntime` and the 
    - `SingleMode` (dictation, and meetings without speaker separation) gates frames with Silero VAD, with a look-back and a drain window so the first and last words survive.
    - `DiarizedMode` (meetings that separate Me from Them) feeds the microphone and system audio as two lanes of one engine through `transcribe_dual`. It skips the actor's VAD because both lanes must advance together: Kyutai steps them as a batch of two, and batch engines keep a separate VAD state per lane on one loaded model.
 3. **Engine and filters.** The engine produces `TranscriptionSegment`s, tentative or final. Text filters (dictionary, fillers, whitespace) run on each one, then the session's `SegmentCallback` is called, still on `engine-actor`.
-4. **Callback.** The callback is built in `app/src/commands/transcription.rs`:
+4. **Callback.** The callback is built in `app/src/session/segment.rs`:
    - every segment goes to the UI through a `ProgressChannel`, which the UI turns into a `slint::invoke_from_event_loop` call;
    - for a dictation, the text also feeds the overlay preview, and the final text is saved to the history (`add_dictation_entry`) once the dictation stops;
    - for a meeting, final segments are kept in the `MeetingAccumulator` and appended to SQLite in small batches (`Database::append_segments`, threshold `MEETING_FLUSH_THRESHOLD`). Each append also reindexes the meeting for full-text search, so a live meeting is searchable.
