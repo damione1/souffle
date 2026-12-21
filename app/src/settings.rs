@@ -2690,6 +2690,267 @@ mod tests {
         assert!(!super::locale_is_french("en"));
         assert!(!super::locale_is_french(""));
     }
+
+    /// Every key `AppSettings` persists, in the `settings` table. A renamed key
+    /// silently resets that setting for every user on upgrade.
+    const PERSISTED_APP_SETTING_KEYS: [&str; 41] = [
+        "auto_paste",
+        "auto_update_check_enabled",
+        "autostart_enabled",
+        "calendar_integration_enabled",
+        "calendar_only_with_others",
+        "calendar_reminder_minutes",
+        "calendar_selected_ids",
+        "capture_system_audio",
+        "clamshell_audio_device",
+        "default_summary_template_id",
+        "detailed_logging",
+        "dictation_app_branches",
+        "dictation_polish_enabled",
+        "dictation_polish_template_id",
+        "dictation_polish_templates",
+        "dictionary_correction",
+        "dictionary_learning_mode",
+        "feedback_sounds_enabled",
+        "filler_removal",
+        "input_priority",
+        "last_seen_version",
+        "locale",
+        "meeting_audio_retention",
+        "meeting_autostop_enabled",
+        "meeting_summaries_enabled",
+        "model_unload_timeout_minutes",
+        "ollama_model",
+        "ollama_url",
+        "paste_delay_ms",
+        "paste_method",
+        "pill_echo",
+        "pill_hidden",
+        "summary_compression_enabled",
+        "summary_provider",
+        "summary_templates",
+        "theme",
+        "transcription_backend_id",
+        "transcription_engine_id",
+        "transcription_model_id",
+        "window_height",
+        "window_width",
+    ];
+
+    /// Rows as an earlier version wrote them, every value away from its default.
+    const STORED_APP_SETTING_ROWS: [(&str, &str); 41] = [
+        ("window_width", "900"),
+        ("window_height", "700"),
+        ("theme", r#""dark""#),
+        ("locale", r#""fr""#),
+        ("auto_paste", "true"),
+        ("paste_delay_ms", "250"),
+        ("paste_method", r#""type""#),
+        ("ollama_url", r#""http://example.test:11434""#),
+        ("ollama_model", r#""qwen2.5""#),
+        ("summary_provider", r#""apple_intelligence""#),
+        ("meeting_summaries_enabled", "true"),
+        ("summary_compression_enabled", "true"),
+        ("detailed_logging", "true"),
+        ("clamshell_audio_device", r#""usb-mic""#),
+        (
+            "input_priority",
+            r#"{"priorities":["usb-mic"],"known":[{"uid":"usb-mic","name":"USB Mic","last_seen":1700000000}]}"#,
+        ),
+        ("transcription_engine_id", r#""whisper""#),
+        ("transcription_model_id", r#""turbo""#),
+        ("transcription_backend_id", r#""whisper-rs""#),
+        ("filler_removal", "false"),
+        ("dictionary_correction", "false"),
+        ("capture_system_audio", "false"),
+        ("calendar_integration_enabled", "true"),
+        ("calendar_selected_ids", r#"["cal-1","cal-2"]"#),
+        ("calendar_reminder_minutes", "5"),
+        ("calendar_only_with_others", "true"),
+        ("auto_update_check_enabled", "false"),
+        ("feedback_sounds_enabled", "false"),
+        ("pill_hidden", "true"),
+        ("pill_echo", "false"),
+        ("model_unload_timeout_minutes", "15"),
+        ("meeting_autostop_enabled", "false"),
+        ("autostart_enabled", "true"),
+        ("meeting_audio_retention", r#""keep_30d""#),
+        ("dictation_polish_enabled", "false"),
+        ("dictation_polish_template_id", r#""email""#),
+        (
+            "dictation_polish_templates",
+            r#"[{"id":"custom-1","label":"Mine","prompt":"Keep it short."}]"#,
+        ),
+        ("dictionary_learning_mode", r#""suggestions""#),
+        (
+            "dictation_app_branches",
+            r#"[{"id":"rule-1","app_pattern":"Notes","enabled":true,"target":{"kind":"global"},"polish":"always"}]"#,
+        ),
+        ("default_summary_template_id", r#""brief_overview""#),
+        (
+            "summary_templates",
+            r#"[{"id":"custom-s","name":"Mine","prompt":"Summarize."}]"#,
+        ),
+        ("last_seen_version", r#""0.9.0""#),
+    ];
+
+    /// Rows that `load` merges with the built-in templates, so saving them
+    /// back writes the merged list rather than the stored one.
+    const MERGED_ON_LOAD: [&str; 2] = ["dictation_polish_templates", "summary_templates"];
+
+    fn stored_app_settings() -> AppSettings {
+        AppSettings {
+            window_width: 900,
+            window_height: 700,
+            theme: Theme::Dark,
+            locale: "fr".into(),
+            auto_paste: true,
+            paste_delay_ms: 250,
+            paste_method: PasteMethod::Type,
+            ollama_url: "http://example.test:11434".into(),
+            summary_provider: SummaryProviderChoice::AppleIntelligence,
+            ollama_model: "qwen2.5".into(),
+            meeting_summaries_enabled: true,
+            summary_compression_enabled: true,
+            detailed_logging: true,
+            clamshell_audio_device: Some("usb-mic".into()),
+            input_priority: InputPriority {
+                priorities: vec!["usb-mic".into()],
+                known: vec![crate::audio::KnownDevice {
+                    uid: "usb-mic".into(),
+                    name: "USB Mic".into(),
+                    last_seen: 1_700_000_000,
+                }],
+            },
+            transcription_engine_id: "whisper".into(),
+            transcription_model_id: "turbo".into(),
+            transcription_backend_id: "whisper-rs".into(),
+            filler_removal: false,
+            dictionary_correction: false,
+            capture_system_audio: false,
+            calendar_integration_enabled: true,
+            calendar_selected_ids: vec!["cal-1".into(), "cal-2".into()],
+            calendar_reminder_minutes: 5,
+            calendar_only_with_others: true,
+            auto_update_check_enabled: false,
+            feedback_sounds_enabled: false,
+            pill_hidden: true,
+            pill_echo: false,
+            model_unload_timeout_minutes: 15,
+            meeting_autostop_enabled: false,
+            autostart_enabled: true,
+            meeting_audio_retention: MeetingAudioRetention::Keep30d,
+            dictation_polish_enabled: false,
+            dictation_polish_template_id: crate::summary::TEMPLATE_EMAIL.into(),
+            dictation_polish_templates: crate::summary::merge_polish_templates(vec![
+                super::DictationPolishTemplate {
+                    id: "custom-1".into(),
+                    label: "Mine".into(),
+                    prompt: "Keep it short.".into(),
+                },
+            ]),
+            dictionary_learning_mode: DictionaryLearningMode::Suggestions,
+            dictation_app_branches: vec![super::AppBranchRule {
+                id: super::AppBranchId("rule-1".into()),
+                app_pattern: "Notes".into(),
+                enabled: true,
+                target: super::AppBranchTarget::Global,
+                polish: super::AppBranchPolish::Always,
+            }],
+            default_summary_template_id: crate::summary::TEMPLATE_SUMMARY_BRIEF.into(),
+            summary_templates: crate::summary::merge_summary_templates(vec![
+                super::SummaryTemplate {
+                    id: "custom-s".into(),
+                    name: "Mine".into(),
+                    prompt: "Summarize.".into(),
+                },
+            ]),
+            last_seen_version: "0.9.0".into(),
+        }
+    }
+
+    fn seed_rows(db: &crate::db::Database, rows: &[(&str, &str)]) {
+        for (key, raw) in rows {
+            db.set_setting(key, raw).expect("seed setting row");
+        }
+    }
+
+    fn stored_keys(db: &crate::db::Database) -> Vec<String> {
+        let mut keys: Vec<String> = db
+            .get_all_settings()
+            .expect("read settings rows")
+            .into_iter()
+            .map(|(key, _)| key)
+            .collect();
+        keys.sort();
+        keys
+    }
+
+    #[test]
+    fn save_writes_exactly_the_frozen_keys() {
+        let (db, _dir) = test_db();
+        stored_app_settings()
+            .sanitize_for_save()
+            .expect("valid settings")
+            .save_prepared(&db)
+            .expect("save settings");
+
+        assert_eq!(stored_keys(&db), PERSISTED_APP_SETTING_KEYS);
+    }
+
+    #[test]
+    fn rows_stored_by_earlier_versions_load_and_save_unchanged() {
+        let (db, _dir) = test_db();
+        seed_rows(&db, &STORED_APP_SETTING_ROWS);
+
+        let loaded = AppSettings::load_read_only(&db).expect("load settings");
+        assert_eq!(loaded, stored_app_settings());
+
+        let (saved, _saved_dir) = test_db();
+        loaded.save_prepared(&saved).expect("save settings");
+        for (key, raw) in STORED_APP_SETTING_ROWS {
+            if !MERGED_ON_LOAD.contains(&key) {
+                assert_eq!(
+                    saved.get_setting(key).unwrap().as_deref(),
+                    Some(raw),
+                    "{key}"
+                );
+            }
+        }
+    }
+
+    /// Load/save parity: every key `save` writes is also read back by `load`,
+    /// so dropping any single row changes the loaded snapshot.
+    #[test]
+    fn every_persisted_key_is_read_by_load() {
+        let mut stored: Vec<&str> = STORED_APP_SETTING_ROWS
+            .iter()
+            .map(|(key, _)| *key)
+            .collect();
+        stored.sort_unstable();
+        assert_eq!(stored, PERSISTED_APP_SETTING_KEYS);
+
+        let defaults = serde_json::to_value(AppSettings::default()).expect("serialize defaults");
+        let expected = serde_json::to_value(stored_app_settings()).expect("serialize settings");
+        for (field, value) in expected.as_object().expect("settings object") {
+            assert_ne!(
+                Some(value),
+                defaults.get(field),
+                "{field} keeps its default"
+            );
+        }
+
+        for (dropped, _) in STORED_APP_SETTING_ROWS {
+            let (db, _dir) = test_db();
+            let rows: Vec<_> = STORED_APP_SETTING_ROWS
+                .into_iter()
+                .filter(|(key, _)| *key != dropped)
+                .collect();
+            seed_rows(&db, &rows);
+            let loaded = AppSettings::load_read_only(&db).expect("load settings");
+            assert_ne!(loaded, stored_app_settings(), "{dropped} is never read");
+        }
+    }
 }
 
 #[cfg(test)]
