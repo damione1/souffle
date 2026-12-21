@@ -2434,6 +2434,17 @@ msgctxt "CalendarSection"
 msgid "Nombre de minutes entre le rappel et le début de l'événement."
 msgstr "Nombre de minutes entre le rappel et le début de l'événement."
 
+#: ui/components/settings/calendar_section.slint:119
+#: ui/components/settings/calendar_section.slint:128
+msgctxt "CalendarSection"
+msgid "Seulement les réunions avec d'autres participants"
+msgstr "Seulement les réunions avec d'autres participants"
+
+#: ui/components/settings/calendar_section.slint:120
+msgctxt "CalendarSection"
+msgid "Masquer les événements où vous êtes seul, comme les blocs personnels, de l'accueil, des rappels et du démarrage automatique."
+msgstr "Masquer les événements où vous êtes seul, comme les blocs personnels, de l'accueil, des rappels et du démarrage automatique."
+
 #: ui/components/settings/calendar_section.slint:131
 msgctxt "CalendarSection"
 msgid "Augmenter"

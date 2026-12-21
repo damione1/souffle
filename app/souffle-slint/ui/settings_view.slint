@@ -69,6 +69,7 @@ export component SettingsView inherits KitAppShell {
     in property <int> calendar-reminder-minutes;
     in property <int> calendar-reminder-minutes-min;
     in property <int> calendar-reminder-minutes-max;
+    in property <bool> calendar-only-with-others;
     in property <[CalendarRow]> calendars;
     in property <[string]> audio-device-ids;
     in property <int> default-device-index: -1;
@@ -221,6 +222,7 @@ export component SettingsView inherits KitAppShell {
     callback shortcut-cancelled();
     callback calendar-enabled-changed(bool);
     callback calendar-reminder-minutes-changed(int);
+    callback calendar-only-with-others-changed(bool);
     callback calendar-toggled(string);
     callback calendar-open-system-settings-requested();
     callback reset-sample-rate-requested();
@@ -610,9 +612,11 @@ export component SettingsView inherits KitAppShell {
                                     reminder-minutes: root.calendar-reminder-minutes;
                                     reminder-minutes-min: root.calendar-reminder-minutes-min;
                                     reminder-minutes-max: root.calendar-reminder-minutes-max;
+                                    only-with-others: root.calendar-only-with-others;
                                     calendars: root.calendars;
                                     enabled-changed(value) => { root.calendar-enabled-changed(value); }
                                     reminder-minutes-changed(value) => { root.calendar-reminder-minutes-changed(value); }
+                                    only-with-others-changed(value) => { root.calendar-only-with-others-changed(value); }
                                     calendar-toggled(id) => { root.calendar-toggled(id); }
                                     open-system-settings-requested => { root.calendar-open-system-settings-requested(); }
                                 }

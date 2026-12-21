@@ -78,6 +78,7 @@ pub fn populate(window: &MainWindow, settings: &AppSettings) {
 
     window.set_settings_calendar_enabled(settings.calendar_integration_enabled);
     window.set_settings_calendar_reminder_minutes(settings.calendar_reminder_minutes as i32);
+    window.set_settings_calendar_only_with_others(settings.calendar_only_with_others);
 
     window.set_settings_capture_system_audio(settings.capture_system_audio);
     window.set_settings_meeting_autostop_enabled(settings.meeting_autostop_enabled);

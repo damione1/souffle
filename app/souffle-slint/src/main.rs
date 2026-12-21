@@ -6011,6 +6011,33 @@ fn wire_callbacks(
         );
     });
 
+    let weak = window.as_weak();
+    let handle = tauri_handle.clone();
+    let settings_io_for_only_with_others = settings_io.clone();
+    let upcoming_for_only_with_others = upcoming_cache.clone();
+    window.on_settings_calendar_only_with_others_changed(move |enabled| {
+        let weak = weak.clone();
+        let handle = handle.clone();
+        let upcoming = upcoming_for_only_with_others.clone();
+        save_settings_field_then(
+            &settings_io_for_only_with_others,
+            souffle_lib::commands::SettingsSaveLane::General,
+            move |settings| settings.calendar_only_with_others = enabled,
+            move |order, outcome| {
+                if !order.publishes_to_open_window() {
+                    return;
+                }
+                if let SettingsSaveOutcome::Observed { settings, .. } = outcome
+                    && let Some(window) = weak.upgrade()
+                {
+                    window
+                        .set_settings_calendar_only_with_others(settings.calendar_only_with_others);
+                    refresh_upcoming(&window, &handle, upcoming);
+                }
+            },
+        );
+    });
+
     window.on_settings_calendar_open_system_settings_requested(move || {
         souffle_lib::commands::open_calendar_settings();
     });

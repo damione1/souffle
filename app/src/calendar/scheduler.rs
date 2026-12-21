@@ -124,8 +124,9 @@ async fn run(state: Arc<AppState>) {
             .unwrap_or(false);
 
         let selected = settings.calendar_selected_ids.clone();
+        let only_with_others = settings.calendar_only_with_others;
         let events = match crate::async_runtime::spawn_blocking(move || {
-            calendar::fetch_todays_events(&selected)
+            calendar::fetch_todays_events(&selected, only_with_others)
         })
         .await
         {
