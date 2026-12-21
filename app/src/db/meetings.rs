@@ -63,6 +63,23 @@ fn joined_segment_text(tx: &rusqlite::Transaction<'_>, meeting_id: &str) -> Resu
         .map_err(|e| format!("Collect segments: {e}"))
 }
 
+/// Rebuild a meeting's FTS row from its segments, unless an edited transcript
+/// owns the index.
+fn reindex_segment_fts(tx: &rusqlite::Transaction<'_>, meeting_id: &str) -> Result<(), String> {
+    let edited_transcript: Option<String> = tx
+        .query_row(
+            &format!("SELECT {EDITED_TRANSCRIPT} FROM {MEETINGS} WHERE {ID} = ?1"),
+            params![meeting_id],
+            |row| row.get(0),
+        )
+        .map_err(|e| format!("Query edited_transcript: {e}"))?;
+    if edited_transcript.is_some_and(|t| !t.is_empty()) {
+        return Ok(());
+    }
+    let full_text = joined_segment_text(tx, meeting_id)?;
+    reindex_meeting_fts(tx, meeting_id, &full_text)
+}
+
 impl Database {
     /// Save a meeting with all its segments in a single transaction.
     /// Also indexes the full text for FTS5 search.
@@ -231,7 +248,9 @@ impl Database {
 
     /// Append a batch of segments to an existing meeting in one transaction,
     /// numbering them `start_sort_order..`. Append-only (no DELETE) so it is safe
-    /// to call repeatedly during a live meeting for crash durability.
+    /// to call repeatedly during a live meeting for crash durability. Also
+    /// reindexes the meeting for FTS so a live meeting is searchable after each
+    /// flush.
     pub fn append_segments(
         &self,
         meeting_id: &str,
@@ -267,6 +286,7 @@ impl Database {
             )
             .map_err(|e| format!("Append segment: {e}"))?;
         }
+        reindex_segment_fts(&tx, meeting_id)?;
         invalidate_changed(&tx, meeting_id, compact_before)?;
         tx.commit().map_err(|e| format!("Commit: {e}"))?;
         Ok(())
@@ -294,25 +314,7 @@ impl Database {
             tx.execute(&update_segment_sql, params![meeting_id, sort_order, text])
                 .map_err(|e| format!("Update segment text: {e}"))?;
         }
-
-        // Rebuild FTS only if there is no edited_transcript
-        let edited_transcript: Option<String> = tx
-            .query_row(
-                &format!("SELECT {EDITED_TRANSCRIPT} FROM {MEETINGS} WHERE {ID} = ?1"),
-                params![meeting_id],
-                |row| row.get(0),
-            )
-            .map_err(|e| format!("Query edited_transcript: {e}"))?;
-
-        if edited_transcript
-            .as_ref()
-            .map(|t| t.is_empty())
-            .unwrap_or(true)
-        {
-            let full_text = joined_segment_text(&tx, meeting_id)?;
-            reindex_meeting_fts(&tx, meeting_id, &full_text)?;
-        }
-
+        reindex_segment_fts(&tx, meeting_id)?;
         invalidate_changed(&tx, meeting_id, compact_before)?;
         tx.commit().map_err(|e| format!("Commit: {e}"))?;
         Ok(())
@@ -1320,6 +1322,11 @@ mod tests {
         assert_eq!(loaded.segments[0].text, "one");
         assert_eq!(loaded.segments[2].text, "three");
         assert!(loaded.ended_at.is_none(), "still in progress");
+
+        let hits = db.search_text("three", 10).unwrap();
+        assert_eq!(hits.len(), 1, "a live meeting is searchable after a flush");
+        assert_eq!(hits[0].source_id, "live");
+        assert_eq!(db.search_text("one", 10).unwrap().len(), 1);
     }
 
     #[test]

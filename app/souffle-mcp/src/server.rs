@@ -147,7 +147,7 @@ impl SouffleMcpServer {
     }
 
     #[tool(
-        description = "List meetings, newest first, with an optional full-text query and date range filter. Ongoing meetings are listed live (ended_at: null, is_ongoing: true); their text is not in the full-text index until the session ends."
+        description = "List meetings, newest first, with an optional full-text query and date range filter. Ongoing meetings are listed live (ended_at: null, is_ongoing: true); the query matches their text saved so far, which can lack up to ~15 recent segments."
     )]
     async fn list_meetings(
         &self,
@@ -181,7 +181,7 @@ impl SouffleMcpServer {
     }
 
     #[tool(
-        description = "Full-text search across meeting transcripts (not titles, notes or summaries), returning matched snippets ranked by relevance. Ongoing meetings are un-indexed FTS until session end."
+        description = "Full-text search across meeting transcripts (not titles, notes or summaries), returning matched snippets ranked by relevance. Ongoing meetings are searchable live on their text saved so far: up to ~15 recent segments can be missing until the next save or a get_meeting / get_latest_meeting read."
     )]
     async fn search_meetings(
         &self,
@@ -235,8 +235,8 @@ impl ServerHandler for SouffleMcpServer {
             "Read-only access to Souffle meeting transcripts, summaries, notes, and dictation \
              history, stored locally in the user's Souffle app. Ongoing meetings are readable live \
              (with ended_at: null / is_ongoing: true): reading one first asks the running app to \
-             save every finished segment, and its text is not in the full-text index until the \
-             session ends. Tools: \
+             save every finished segment. Search covers the text saved so far, which can lack up to \
+             ~15 recent segments. Tools: \
              list_meetings (browse/filter), get_meeting (fetch one meeting by id), search_meetings \
              (full-text search), get_latest_meeting (most recent), list_dictations (dictation history). \
              Also exposes meetings as souffle://meeting/{id} resources: markdown with the title, \

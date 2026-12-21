@@ -1341,15 +1341,6 @@ pub fn starting_capture_stop_requested(state: &AppState) -> bool {
     state.capture_start.stop_requested()
 }
 
-/// SOU-260 AC4: end whatever is recording before the app quits, the way a
-/// stop would: a meeting is drained and saved, a dictation is drained. A
-/// start still in flight has its capture stopped at once, then is waited
-/// for so what was said during it is transcribed too. Everything is
-/// bounded by `budget`; past it, the quit goes on and the next launch
-/// recovers the meeting from its incrementally saved segments, as before.
-///
-/// Blocking. Must not run on the UI thread (the stop path hops to the main
-/// queue for the pill and tray); `main` calls it from a worker, then exits.
 /// Quit asks first while a meeting is starting or recording, since quitting
 /// stops it. A dictation or a meeting already finalizing is only waited for.
 pub fn quit_needs_confirmation(state: &AppState) -> bool {
@@ -1362,6 +1353,15 @@ pub fn quit_needs_confirmation(state: &AppState) -> bool {
         })
 }
 
+/// SOU-260 AC4: end whatever is recording before the app quits, the way a
+/// stop would: a meeting is drained and saved, a dictation is drained. A
+/// start still in flight has its capture stopped at once, then is waited
+/// for so what was said during it is transcribed too. Everything is
+/// bounded by `budget`; past it, the quit goes on and the next launch
+/// recovers the meeting from its incrementally saved segments, as before.
+///
+/// Blocking. Must not run on the UI thread (the stop path hops to the main
+/// queue for the pill and tray); `main` calls it from a worker, then exits.
 pub fn finalize_recording_before_quit(state: &Arc<AppState>, budget: Duration) {
     let deadline = std::time::Instant::now() + budget;
     let wait_while = |busy: &dyn Fn() -> bool| {
