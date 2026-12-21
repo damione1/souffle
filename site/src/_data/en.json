@@ -828,7 +828,7 @@
               ],
               [
                 "Calendar<br><span class=\"docs-tab\">Meetings</span>",
-                "Off until you turn it on. Lists today's events from the calendars you keep ticked, reminds you a few minutes before one (2 by default), and notifies you when one begins while a call is using the microphone."
+                "Off until you turn it on. Lists today's events from the calendars you keep ticked, reminds you a few minutes before one (2 by default), and notifies you when one begins while a call is using the microphone. An option keeps only the events with at least one other participant, which leaves personal blocks out."
               ],
               [
                 "Summarization — experimental<br><span class=\"docs-tab\">AI</span>",
@@ -926,7 +926,7 @@
         "h": "Export",
         "blocks": [
           {
-            "p": "Any meeting exports as Markdown, JSON, or SRT/VTT subtitles, with its recorded audio alongside if you kept any. The whole archive exports as a plain folder of Markdown and JSON. No proprietary container, nothing to migrate out of later."
+            "p": "Any meeting exports as Markdown, JSON, or SRT/VTT subtitles, with its recorded audio alongside if you kept any. A meeting that is still recording exports its text so far in the same formats from the recording screen; its audio becomes available once the recording stops. The whole archive exports as a plain folder of Markdown and JSON. No proprietary container, nothing to migrate out of later."
           }
         ]
       },
