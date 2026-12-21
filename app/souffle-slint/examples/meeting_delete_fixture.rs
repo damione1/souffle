@@ -166,7 +166,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 }
 
 fn refresh(window: &MainWindow, state: &AppState) {
-    let items = state.db.list_timeline(None, 0, None).unwrap();
+    let items = state
+        .db
+        .list_timeline(
+            &souffle_lib::db::timeline::TimelineScope::default(),
+            0,
+            None,
+        )
+        .unwrap();
     window.set_timeline_groups(slint::ModelRc::new(slint::VecModel::from(
         timeline::build_groups(&items, ""),
     )));

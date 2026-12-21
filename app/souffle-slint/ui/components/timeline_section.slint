@@ -52,6 +52,8 @@ export component TimelineSection inherits VerticalLayout {
     }
     in property <bool> is-empty;
     in property <bool> has-matches: true;
+    // The only filter left without a match is the chosen day.
+    in property <bool> day-without-entries;
     in property <string> live-meeting-id;
     in property <string> expanded-dictation-id;
     in property <bool> calendar-enabled: false;
@@ -293,7 +295,7 @@ export component TimelineSection inherits VerticalLayout {
         description-size: Typography.body.size;
         description-max-width: 360px;
         title: @tr("Aucun résultat");
-        description: @tr("Essayez d'autres mots-clés : la recherche couvre toutes les transcriptions.");
+        description: root.day-without-entries ? @tr("Rien ce jour-là. Choisissez un autre jour ou effacez la date.") : @tr("Essayez d'autres mots-clés : la recherche couvre toutes les transcriptions.");
     }
     if !root.is-empty && root.has-matches: VerticalLayout {
         width: root.width;

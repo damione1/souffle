@@ -3776,3 +3776,278 @@ msgstr "Afficher le texte dicté dans l'overlay"
 msgctxt "InterfaceSection"
 msgid "Désactivez pour les mots de passe et les notes sensibles : l'overlay n'affiche alors que le nombre de mots."
 msgstr "Désactivez pour les mots de passe et les notes sensibles : l'overlay n'affiche alors que le nombre de mots."
+
+#: ui/components/settings/settings_options.slint
+msgctxt "SettingsOptions"
+msgid "Indisponible"
+msgstr "Indisponible"
+
+#: ui/components/settings/settings_options.slint
+msgctxt "SettingsOptions"
+msgid "Les flèches changent de jour ou de semaine. Début et Fin vont aux bornes de la semaine. Page précédente et Page suivante changent de mois, avec Maj pour changer d'année."
+msgstr "Les flèches changent de jour ou de semaine. Début et Fin vont aux bornes de la semaine. Page précédente et Page suivante changent de mois, avec Maj pour changer d'année."
+
+#: ui/components/settings/settings_options.slint
+msgctxt "SettingsOptions"
+msgid "Le calendrier est mal configuré. Vérifiez les dates, les bornes et les disponibilités."
+msgstr "Le calendrier est mal configuré. Vérifiez les dates, les bornes et les disponibilités."
+
+#: ui/components/date_filter.slint
+msgctxt "DateFilter"
+msgid "Choisir un jour"
+msgstr "Choisir un jour"
+
+#: ui/components/date_filter.slint
+msgctxt "DateFilter"
+msgid "Calendrier"
+msgstr "Calendrier"
+
+#: ui/components/date_filter.slint
+msgctxt "DateFilter"
+msgid "%d/%m/%Y"
+msgstr "%d/%m/%Y"
+
+#: ui/components/date_filter.slint
+msgctxt "DateFilter"
+msgid "JJ/MM/AAAA"
+msgstr "JJ/MM/AAAA"
+
+#: ui/components/date_filter.slint
+msgctxt "DateFilter"
+msgid "%A %-d %B %Y"
+msgstr "%A %-d %B %Y"
+
+#: ui/components/date_filter.slint
+msgctxt "DateFilter"
+msgid "Aujourd'hui"
+msgstr "Aujourd'hui"
+
+#: ui/components/date_filter.slint
+msgctxt "DateFilter"
+msgid "Mois précédent"
+msgstr "Mois précédent"
+
+#: ui/components/date_filter.slint
+msgctxt "DateFilter"
+msgid "Mois suivant"
+msgstr "Mois suivant"
+
+#: ui/components/date_filter.slint
+msgctxt "DateFilter"
+msgid "Année précédente"
+msgstr "Année précédente"
+
+#: ui/components/date_filter.slint
+msgctxt "DateFilter"
+msgid "Année suivante"
+msgstr "Année suivante"
+
+#: ui/components/date_filter.slint
+msgctxt "DateFilter"
+msgid "Années précédentes"
+msgstr "Années précédentes"
+
+#: ui/components/date_filter.slint
+msgctxt "DateFilter"
+msgid "Années suivantes"
+msgstr "Années suivantes"
+
+#: ui/components/date_filter.slint
+msgctxt "DateFilter"
+msgid "Choisir le mois et l'année"
+msgstr "Choisir le mois et l'année"
+
+#: ui/components/date_filter.slint
+msgctxt "DateFilter"
+msgid "janvier"
+msgstr "janvier"
+
+#: ui/components/date_filter.slint
+msgctxt "DateFilter"
+msgid "février"
+msgstr "février"
+
+#: ui/components/date_filter.slint
+msgctxt "DateFilter"
+msgid "mars"
+msgstr "mars"
+
+#: ui/components/date_filter.slint
+msgctxt "DateFilter"
+msgid "avril"
+msgstr "avril"
+
+#: ui/components/date_filter.slint
+msgctxt "DateFilter"
+msgid "mai"
+msgstr "mai"
+
+#: ui/components/date_filter.slint
+msgctxt "DateFilter"
+msgid "juin"
+msgstr "juin"
+
+#: ui/components/date_filter.slint
+msgctxt "DateFilter"
+msgid "juillet"
+msgstr "juillet"
+
+#: ui/components/date_filter.slint
+msgctxt "DateFilter"
+msgid "août"
+msgstr "août"
+
+#: ui/components/date_filter.slint
+msgctxt "DateFilter"
+msgid "septembre"
+msgstr "septembre"
+
+#: ui/components/date_filter.slint
+msgctxt "DateFilter"
+msgid "octobre"
+msgstr "octobre"
+
+#: ui/components/date_filter.slint
+msgctxt "DateFilter"
+msgid "novembre"
+msgstr "novembre"
+
+#: ui/components/date_filter.slint
+msgctxt "DateFilter"
+msgid "décembre"
+msgstr "décembre"
+
+#: ui/components/date_filter.slint
+msgctxt "MonthShort"
+msgid "janv."
+msgstr "janv."
+
+#: ui/components/date_filter.slint
+msgctxt "MonthShort"
+msgid "févr."
+msgstr "févr."
+
+#: ui/components/date_filter.slint
+msgctxt "MonthShort"
+msgid "mars"
+msgstr "mars"
+
+#: ui/components/date_filter.slint
+msgctxt "MonthShort"
+msgid "avr."
+msgstr "avr."
+
+#: ui/components/date_filter.slint
+msgctxt "MonthShort"
+msgid "mai"
+msgstr "mai"
+
+#: ui/components/date_filter.slint
+msgctxt "MonthShort"
+msgid "juin"
+msgstr "juin"
+
+#: ui/components/date_filter.slint
+msgctxt "MonthShort"
+msgid "juil."
+msgstr "juil."
+
+#: ui/components/date_filter.slint
+msgctxt "MonthShort"
+msgid "août"
+msgstr "août"
+
+#: ui/components/date_filter.slint
+msgctxt "MonthShort"
+msgid "sept."
+msgstr "sept."
+
+#: ui/components/date_filter.slint
+msgctxt "MonthShort"
+msgid "oct."
+msgstr "oct."
+
+#: ui/components/date_filter.slint
+msgctxt "MonthShort"
+msgid "nov."
+msgstr "nov."
+
+#: ui/components/date_filter.slint
+msgctxt "MonthShort"
+msgid "déc."
+msgstr "déc."
+
+#: ui/components/date_filter.slint
+msgctxt "DateFilter"
+msgid "lundi"
+msgstr "lundi"
+
+#: ui/components/date_filter.slint
+msgctxt "DateFilter"
+msgid "mardi"
+msgstr "mardi"
+
+#: ui/components/date_filter.slint
+msgctxt "DateFilter"
+msgid "mercredi"
+msgstr "mercredi"
+
+#: ui/components/date_filter.slint
+msgctxt "DateFilter"
+msgid "jeudi"
+msgstr "jeudi"
+
+#: ui/components/date_filter.slint
+msgctxt "DateFilter"
+msgid "vendredi"
+msgstr "vendredi"
+
+#: ui/components/date_filter.slint
+msgctxt "DateFilter"
+msgid "samedi"
+msgstr "samedi"
+
+#: ui/components/date_filter.slint
+msgctxt "DateFilter"
+msgid "dimanche"
+msgstr "dimanche"
+
+#: ui/components/date_filter.slint
+msgctxt "DateFilter"
+msgid "lun."
+msgstr "lun."
+
+#: ui/components/date_filter.slint
+msgctxt "DateFilter"
+msgid "mar."
+msgstr "mar."
+
+#: ui/components/date_filter.slint
+msgctxt "DateFilter"
+msgid "mer."
+msgstr "mer."
+
+#: ui/components/date_filter.slint
+msgctxt "DateFilter"
+msgid "jeu."
+msgstr "jeu."
+
+#: ui/components/date_filter.slint
+msgctxt "DateFilter"
+msgid "ven."
+msgstr "ven."
+
+#: ui/components/date_filter.slint
+msgctxt "DateFilter"
+msgid "sam."
+msgstr "sam."
+
+#: ui/components/date_filter.slint
+msgctxt "DateFilter"
+msgid "dim."
+msgstr "dim."
+
+#: ui/components/timeline_section.slint
+msgctxt "TimelineSection"
+msgid "Rien ce jour-là. Choisissez un autre jour ou effacez la date."
+msgstr "Rien ce jour-là. Choisissez un autre jour ou effacez la date."
