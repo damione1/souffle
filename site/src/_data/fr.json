@@ -627,7 +627,10 @@
             "p": "Après 10 minutes sans parole, une réunion vous prévient puis s'arrête 2 minutes plus tard sauf annulation, avec un garde-fou à 4 heures derrière. Un interrupteur dans Paramètres → Audio désactive les deux, à côté du micro que Soufflé doit privilégier."
           },
           {
-            "p": "L'enregistrement audio est inactif par défaut. Activez-le dans Paramètres → Système → Données et le son de la réunion est conservé en fichiers Opus compacts, pendant 7 jours, 30 jours ou jusqu'à ce que vous les effaciez, rejouables en cliquant n'importe quelle ligne de la transcription. Avec l'audio système, le fichier est en stéréo, vous à gauche et les autres à droite, pour environ 1,5 fois le disque d'un fichier mono."
+            "p": "L'enregistrement audio est inactif par défaut. Activez-le dans Paramètres → Système → Données et le son de la réunion est conservé en fichiers Opus compacts, pendant 7 jours, 30 jours ou jusqu'à ce que vous les effaciez, rejouables en cliquant n'importe quelle ligne de la transcription. Avec l'audio système, le fichier est en stéréo, vous à gauche et les autres à droite, pour environ 1,5 fois le disque d'un fichier mono. Sur la page de la réunion, la bande de lecture affiche alors deux pistes, vous au-dessus de la ligne médiane et les autres en dessous."
+          },
+          {
+            "p": "Les participants viennent de l'événement du calendrier quand la réunion est lancée depuis celui-ci. Vous pouvez ajouter ou retirer des noms à la main, pendant l'enregistrement ou plus tard depuis la page de la réunion. Les suggestions viennent de vos réunions précédentes : Soufflé ne demande donc pas l'accès aux Contacts. Un changement marque un résumé existant comme n'étant plus à jour."
           },
           {
             "p": "Depuis la page d'une réunion, vous pouvez copier la transcription, exporter la réunion ou la supprimer. Les actions de résumé et de compaction apparaissent après activation des résumés expérimentaux dans Paramètres → IA → Résumés de réunion."
