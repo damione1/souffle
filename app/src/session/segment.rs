@@ -177,8 +177,8 @@ pub(crate) fn build_dictation_on_segment(
 #[cfg(test)]
 mod tests {
     use super::{
-        MEETING_FLUSH_THRESHOLD, build_meeting_on_segment, dictation_live_preview,
-        persist_unflushed_segments,
+        MEETING_FLUSH_THRESHOLD, build_dictation_on_segment, build_meeting_on_segment,
+        dictation_live_preview, persist_unflushed_segments,
     };
     use crate::db::Database;
     use crate::engine::{TranscriptionSegment, default_transcription_profile};
@@ -536,9 +536,9 @@ mod tests {
         let LiveMeeting {
             db,
             accumulator,
+            sent,
             on_segment,
             _dir,
-            ..
         } = live_meeting("live-edit");
         for i in 0..3 {
             on_segment(timed_segment(i, true));
@@ -550,7 +550,14 @@ mod tests {
                 on_segment(timed_segment(3, true));
                 on_segment
             });
-            editing.as_mut().unwrap().new_segments[1].text = "edited".to_string();
+            // The UI gets the segment before the callback asks for the
+            // accumulator: from here it is waiting on the edit.
+            while sent.lock().unwrap().len() < 4 {
+                std::thread::yield_now();
+            }
+            let meeting = editing.as_mut().unwrap();
+            assert_eq!(meeting.new_segments.len(), 3);
+            meeting.new_segments[1].text = "edited".to_string();
             drop(editing);
             arriving.join().unwrap()
         });
@@ -576,5 +583,32 @@ mod tests {
             assert_eq!(segment.text, expected);
             assert_eq!(segment.start_time, i as f64, "timestamps kept as recorded");
         }
+    }
+
+    #[test]
+    fn the_dictation_callback_forwards_every_segment_as_it_arrived() {
+        let sent = Arc::new(Mutex::new(Vec::new()));
+        let sink = Arc::clone(&sent);
+        let on_segment = build_dictation_on_segment(ProgressChannel::new(
+            move |segment: TranscriptionSegment| sink.lock().unwrap().push(segment),
+        ));
+
+        on_segment(test_segment("hel", false));
+        on_segment(test_segment("hello", true));
+        on_segment(test_segment("wor", false));
+        on_segment(test_segment("world", true));
+
+        let sent = sent.lock().unwrap();
+        assert_eq!(
+            sent.iter()
+                .map(|s| (s.text.as_str(), s.is_final))
+                .collect::<Vec<_>>(),
+            [
+                ("hel", false),
+                ("hello", true),
+                ("wor", false),
+                ("world", true)
+            ]
+        );
     }
 }

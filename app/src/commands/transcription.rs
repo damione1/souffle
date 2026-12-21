@@ -1,19 +1,14 @@
 use std::sync::Arc;
-use std::sync::Mutex;
 use std::time::Duration;
 
 use tracing::{info, warn};
 use uuid::Uuid;
 
-use crate::db::Database;
-use crate::engine::TranscriptionSegment;
 use crate::lock_ext::MutexExt;
 use crate::pipeline::SegmentCallback;
 use crate::progress::ProgressChannel;
 use crate::session::power::{SleepStop, sleep_stop};
-use crate::session::segment::{
-    build_dictation_on_segment, build_meeting_on_segment, persist_unflushed_segments,
-};
+use crate::session::segment::{build_dictation_on_segment, persist_unflushed_segments};
 use crate::session::start::{
     PipelineMode, capture_requirements_before_load, launch_meeting, next_audio_session_id,
     start_dictation_loading_blocking, start_pipeline_blocking,
@@ -38,11 +33,17 @@ pub fn flush_live_meeting_segments(state: &AppState) -> usize {
 /// Exercise the shipped callback from cross-crate UI/persistence tests.
 #[cfg(any(test, feature = "test-support"))]
 pub fn meeting_callback_for_test(
-    channel: ProgressChannel<TranscriptionSegment>,
-    accumulator: Arc<Mutex<Option<MeetingAccumulator>>>,
-    db: Arc<Database>,
+    channel: ProgressChannel<crate::engine::TranscriptionSegment>,
+    accumulator: Arc<std::sync::Mutex<Option<MeetingAccumulator>>>,
+    db: Arc<crate::db::Database>,
 ) -> SegmentCallback {
-    build_meeting_on_segment(channel, accumulator, db, Arc::new(Mutex::new(())), None)
+    crate::session::segment::build_meeting_on_segment(
+        channel,
+        accumulator,
+        db,
+        Arc::new(std::sync::Mutex::new(())),
+        None,
+    )
 }
 
 fn current_active_profile(state: &AppState) -> Result<crate::engine::TranscriptionProfile, String> {

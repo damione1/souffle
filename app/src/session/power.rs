@@ -64,8 +64,8 @@ mod tests {
         assert_eq!(sleep_stop(&machine), Some(SleepStop::Dictation));
     }
 
-    /// SOU-040: a sleep landing while a stop still drains must not name the
-    /// meeting again, whatever was recording.
+    /// A sleep landing while a stop still drains takes the dictation path,
+    /// which refuses it: the meeting is not named a second time.
     #[test]
     fn a_stop_already_in_flight_never_names_a_meeting() {
         for was_recording in [
