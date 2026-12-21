@@ -627,7 +627,10 @@
             "p": "After 10 minutes without speech, a meeting warns you and stops 2 minutes later unless you cancel, with a 4-hour failsafe behind it. One switch in Settings → Audio turns both off, next to the microphone Soufflé should prefer."
           },
           {
-            "p": "Audio recording is off by default. Turn it on in Settings → System → Data and the meeting sound is kept as compact Opus files, for 7 days, 30 days or until you delete them, replayable with click-to-seek from any line of the transcript. With system audio the file is stereo, you on the left and the others on the right, at about 1.5x the disk of mono."
+            "p": "Audio recording is off by default. Turn it on in Settings → System → Data and the meeting sound is kept as compact Opus files, for 7 days, 30 days or until you delete them, replayable with click-to-seek from any line of the transcript. With system audio the file is stereo, you on the left and the others on the right, at about 1.5x the disk of mono. On the meeting's page the playback strip then shows two lanes, you above the middle line and the others below."
+          },
+          {
+            "p": "Participants come from the calendar event when a meeting is started from one. You can add or remove names by hand, during the recording or later from the meeting's page. Suggestions come from your earlier meetings, so Soufflé does not ask for access to Contacts. A change marks an existing summary as out of date."
           },
           {
             "p": "From a meeting's page you can copy the transcript, export the meeting or delete it. Summary and compaction actions appear after you enable the experimental feature under Settings → AI → Summarization."
