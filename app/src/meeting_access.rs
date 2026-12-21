@@ -108,6 +108,27 @@ impl MeetingAccess {
         blocked_reason(&writers, &machine, id)
     }
 
+    /// A meeting starting or recording, as opposed to one only finalizing.
+    pub(crate) fn meeting_in_progress(
+        &self,
+        machine: &Mutex<AppStateMachine>,
+    ) -> Result<bool, String> {
+        let writers = self.writers.acquire()?;
+        let machine = machine.acquire()?;
+        if matches!(*machine, AppStateMachine::RecordingMeeting { .. }) {
+            return Ok(true);
+        }
+        for writer in writers
+            .values()
+            .filter(|writer| writer.owner.strong_count() != 0)
+        {
+            if *writer.phase.acquire()? != MeetingDeleteBlockReason::Finalizing {
+                return Ok(true);
+            }
+        }
+        Ok(false)
+    }
+
     pub(crate) fn delete<T>(
         &self,
         machine: &Mutex<AppStateMachine>,
@@ -200,6 +221,54 @@ mod tests {
             guard_action(None, || effects.set(effects.get() + 1)).unwrap();
             assert_eq!(effects.get(), 1);
         }
+    }
+
+    #[test]
+    fn only_a_starting_or_recording_meeting_is_in_progress() {
+        let p = default_transcription_profile();
+        let cases = [
+            (AppStateMachine::Idle, false),
+            (
+                AppStateMachine::RecordingDictation {
+                    profile: p.clone(),
+                    session_id: 1,
+                },
+                false,
+            ),
+            (
+                AppStateMachine::Stopping {
+                    profile: p.clone(),
+                    was_recording: RecordingKind::Meeting {
+                        meeting_id: "meeting".into(),
+                    },
+                },
+                false,
+            ),
+            (
+                AppStateMachine::RecordingMeeting {
+                    profile: p.clone(),
+                    session_id: 1,
+                    meeting_id: "meeting".into(),
+                },
+                true,
+            ),
+        ];
+        for (machine, expected) in cases {
+            let access = MeetingAccess::default();
+            assert_eq!(
+                access.meeting_in_progress(&Mutex::new(machine)).unwrap(),
+                expected
+            );
+        }
+
+        let access = MeetingAccess::default();
+        let machine = Mutex::new(AppStateMachine::Ready { profile: p });
+        let lease = access.reserve("meeting").unwrap();
+        assert!(access.meeting_in_progress(&machine).unwrap());
+        lease.set_phase(MeetingDeleteBlockReason::Finalizing);
+        assert!(!access.meeting_in_progress(&machine).unwrap());
+        drop(lease);
+        assert!(!access.meeting_in_progress(&machine).unwrap());
     }
 
     #[test]

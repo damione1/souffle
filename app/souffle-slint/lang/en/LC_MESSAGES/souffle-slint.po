@@ -4034,3 +4034,33 @@ msgstr "Sun"
 msgctxt "TimelineSection"
 msgid "Rien ce jour-là. Choisissez un autre jour ou effacez la date."
 msgstr "Nothing on that day. Choose another day or clear the date."
+
+#: ui/components/quit_confirm_dialog.slint
+msgctxt "QuitConfirmDialog"
+msgid "Quitter pendant la réunion ?"
+msgstr "Quit during the meeting?"
+
+#: ui/components/quit_confirm_dialog.slint
+msgctxt "QuitConfirmDialog"
+msgid "L'enregistrement de la réunion en cours sera arrêté et sauvegardé avant la fermeture de Soufflé."
+msgstr "The current meeting recording will be stopped and saved before Soufflé closes."
+
+#: ui/components/quit_confirm_dialog.slint
+msgctxt "QuitConfirmDialog"
+msgid "Continuer l'enregistrement"
+msgstr "Keep recording"
+
+#: ui/components/quit_confirm_dialog.slint
+msgctxt "QuitConfirmDialog"
+msgid "Arrêter et quitter"
+msgstr "Stop and quit"
+
+#: ui/compression.slint
+msgctxt "CompressionUi"
+msgid "Cette réunion est encore en cours d'enregistrement ou de finalisation."
+msgstr "This meeting is still recording or finalizing."
+
+#: ui/components/transcript_words.slint
+msgctxt "DictionaryAliasPopover"
+msgid "Le texte déjà transcrit n'est pas modifié. L'alias s'applique aux prochains enregistrements."
+msgstr "Text already transcribed is not changed. The alias applies to future recordings."

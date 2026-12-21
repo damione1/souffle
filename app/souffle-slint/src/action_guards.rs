@@ -67,6 +67,12 @@ pub fn delete_from_handler(state: &Arc<AppState>, id: &str) -> Result<(), Meetin
     .map_err(MeetingDeleteError::Blocked)?
 }
 
+/// Edits, exports and summaries share the delete ownership policy. A refused
+/// handler returns before any UI change; the backend command checks again.
+pub fn meeting_released(state: &AppState, id: &str) -> bool {
+    souffle_lib::commands::ensure_meeting_released(state, id).is_ok()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

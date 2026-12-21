@@ -15,6 +15,7 @@ fn failure_projection(error: &SummaryCommandError) -> (crate::SummaryFailureReas
         SummaryCommandError::EmptyTranscript => (Reason::EmptyTranscript, ""),
         SummaryCommandError::Provider { detail } => (Reason::Provider, detail),
         SummaryCommandError::Generation { detail } => (Reason::Generation, detail),
+        SummaryCommandError::MeetingInUse { .. } => (Reason::MeetingInUse, ""),
     }
 }
 
