@@ -35,6 +35,10 @@ const CALENDAR_SELECTED_IDS_KEY: &str = "calendar_selected_ids";
 const CALENDAR_REMINDER_MINUTES_KEY: &str = "calendar_reminder_minutes";
 const FEEDBACK_SOUNDS_ENABLED_KEY: &str = "feedback_sounds_enabled";
 const PILL_HIDDEN_KEY: &str = "pill_hidden";
+const PILL_ECHO_KEY: &str = "pill_echo";
+/// Unix seconds when the push-to-talk key was last set or changed, for the
+/// pill's shortcut chip. Not a preference: nothing in Settings edits it.
+const SHORTCUT_PUSH_TO_TALK_CHANGED_AT_KEY: &str = "shortcut_push_to_talk_changed_at";
 const MODEL_UNLOAD_TIMEOUT_MINUTES_KEY: &str = "model_unload_timeout_minutes";
 const AUTO_UPDATE_CHECK_ENABLED_KEY: &str = "auto_update_check_enabled";
 /// Unix seconds of the last completed check. Not part of `AppSettings`: it is
@@ -400,6 +404,9 @@ pub struct AppSettings {
     pub feedback_sounds_enabled: bool,
     /// When true, the floating recording HUD is not shown.
     pub pill_hidden: bool,
+    /// When false, the dictation HUD shows a word count instead of the
+    /// dictated text (passwords, sensitive notes).
+    pub pill_echo: bool,
     /// Unload the transcription model after this many idle minutes to
     /// reclaim RAM; 0 means never unload. The next recording reloads it
     /// through the normal load flow.
@@ -510,6 +517,7 @@ impl Default for AppSettings {
             auto_update_check_enabled: true,
             feedback_sounds_enabled: true,
             pill_hidden: false,
+            pill_echo: true,
             model_unload_timeout_minutes: 60,
             meeting_autostop_enabled: true,
             autostart_enabled: false,
@@ -648,6 +656,9 @@ impl AppSettings {
         }
         if let Some(pill_hidden) = read_json_setting::<bool>(db, PILL_HIDDEN_KEY)? {
             settings.pill_hidden = pill_hidden;
+        }
+        if let Some(pill_echo) = read_json_setting::<bool>(db, PILL_ECHO_KEY)? {
+            settings.pill_echo = pill_echo;
         }
         if let Some(auto_update_check_enabled) =
             read_json_setting::<bool>(db, AUTO_UPDATE_CHECK_ENABLED_KEY)?
@@ -1101,6 +1112,7 @@ impl AppSettings {
                 PILL_HIDDEN_KEY,
                 &normalized.pill_hidden,
             )?;
+            write_json_setting_in_transaction(transaction, PILL_ECHO_KEY, &normalized.pill_echo)?;
             write_json_setting_in_transaction(
                 transaction,
                 AUTO_UPDATE_CHECK_ENABLED_KEY,
@@ -1274,6 +1286,16 @@ impl ShortcutSettings {
         write_json_setting(db, SHORTCUT_PUSH_TO_TALK_KEY, &normalized.push_to_talk)?;
         Ok(())
     }
+}
+
+/// When the push-to-talk key was last set or changed, `None` when that was
+/// never recorded (a key bound before SOU-039, or none at all).
+pub fn push_to_talk_changed_at(db: &Database) -> Result<Option<i64>, String> {
+    read_json_setting(db, SHORTCUT_PUSH_TO_TALK_CHANGED_AT_KEY)
+}
+
+pub(crate) fn record_push_to_talk_change(db: &Database, now: i64) -> Result<(), String> {
+    write_json_setting(db, SHORTCUT_PUSH_TO_TALK_CHANGED_AT_KEY, &now)
 }
 
 /// Whether the UI locale is French, for the native tray menu and pill panel
@@ -1500,6 +1522,7 @@ mod tests {
             calendar_reminder_minutes: 5,
             feedback_sounds_enabled: false,
             pill_hidden: true,
+            pill_echo: false,
             model_unload_timeout_minutes: 15,
             meeting_autostop_enabled: false,
             autostart_enabled: true,

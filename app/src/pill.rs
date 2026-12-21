@@ -47,6 +47,8 @@ pub enum PillPanelMode {
     Loading = 3,
     /// The recording ended, its last words are being transcribed and pasted.
     Finalizing = 4,
+    /// One sentence and nothing else: no recording dot, level bars or stop.
+    Notice = 5,
 }
 
 type PillStopCallback = unsafe extern "C" fn(recording_mode: i32);
@@ -63,6 +65,7 @@ unsafe extern "C" {
         a11y_label: *const std::ffi::c_char,
     );
     fn pill_panel_set_live_text(text: *const std::ffi::c_char, provisional_utf16: i32);
+    fn pill_panel_set_chip(text: *const std::ffi::c_char, a11y_label: *const std::ffi::c_char);
     fn pill_panel_push_rms(level: f32);
     fn pill_panel_restore_origin(x: f64, y: f64);
     fn pill_panel_get_origin(out_x: *mut f64, out_y: *mut f64) -> i32;
@@ -83,6 +86,12 @@ unsafe fn pill_panel_set_mode(
 }
 #[cfg(not(all(target_os = "macos", target_arch = "aarch64")))]
 unsafe fn pill_panel_set_live_text(_text: *const std::ffi::c_char, _provisional_utf16: i32) {}
+#[cfg(not(all(target_os = "macos", target_arch = "aarch64")))]
+unsafe fn pill_panel_set_chip(
+    _text: *const std::ffi::c_char,
+    _a11y_label: *const std::ffi::c_char,
+) {
+}
 #[cfg(not(all(target_os = "macos", target_arch = "aarch64")))]
 unsafe fn pill_panel_push_rms(_level: f32) {}
 #[cfg(not(all(target_os = "macos", target_arch = "aarch64")))]
@@ -127,6 +136,7 @@ enum PillPresentation {
     Loading,
     Finalizing,
     Polishing,
+    TooShort,
 }
 
 impl PillPresentation {
@@ -137,6 +147,7 @@ impl PillPresentation {
             Self::LoadingListening | Self::Loading => PillPanelMode::Loading,
             Self::Finalizing => PillPanelMode::Finalizing,
             Self::Polishing => PillPanelMode::Polishing,
+            Self::TooShort => PillPanelMode::Notice,
         }
     }
 }
@@ -249,7 +260,7 @@ fn waits_for_recording(kind: PillHoldKind) -> bool {
         PillHoldKind::Starting
         | PillHoldKind::LoadingModelListening
         | PillHoldKind::LoadingModel => true,
-        PillHoldKind::Finalizing | PillHoldKind::Polishing => false,
+        PillHoldKind::Finalizing | PillHoldKind::Polishing | PillHoldKind::TooShort => false,
     }
 }
 
@@ -263,6 +274,7 @@ fn presentation(
         (Some(Recording::Meeting), _) => Some(PillPresentation::Meeting),
         (_, Some(PillHoldKind::Finalizing)) => Some(PillPresentation::Finalizing),
         (_, Some(PillHoldKind::Polishing)) => Some(PillPresentation::Polishing),
+        (_, Some(PillHoldKind::TooShort)) => Some(PillPresentation::TooShort),
         (Some(Recording::Dictation), _) => Some(PillPresentation::Dictation),
         (None, Some(PillHoldKind::Starting)) => Some(PillPresentation::Dictation),
         (None, Some(PillHoldKind::LoadingModelListening)) => {
@@ -274,6 +286,8 @@ fn presentation(
 }
 
 static PILL_HIDDEN: AtomicBool = AtomicBool::new(false);
+/// Whether the pill shows the dictated words or only their count (SOU-039).
+static LIVE_ECHO: AtomicBool = AtomicBool::new(true);
 static CURRENT_RMS_BITS: std::sync::atomic::AtomicU32 =
     std::sync::atomic::AtomicU32::new(0.0f32.to_bits());
 
@@ -478,6 +492,8 @@ fn title(presentation: PillPresentation, fr: bool) -> &'static str {
         (PillPresentation::Finalizing, true) => "Finalisation…",
         (PillPresentation::Polishing, false) => "Reformulating…",
         (PillPresentation::Polishing, true) => "Reformulation…",
+        (PillPresentation::TooShort, false) => "Too short, speak a little longer",
+        (PillPresentation::TooShort, true) => "Trop court, parlez un peu plus longtemps",
     }
 }
 
@@ -505,6 +521,8 @@ fn a11y_label(presentation: PillPresentation, fr: bool) -> &'static str {
         (PillPresentation::Finalizing, true) => "Finalisation de la dictée",
         (PillPresentation::Polishing, false) => "Reformulating",
         (PillPresentation::Polishing, true) => "Reformulation",
+        (PillPresentation::TooShort, false) => "Dictation too short, nothing was pasted",
+        (PillPresentation::TooShort, true) => "Dictée trop courte, rien n'a été collé",
     }
 }
 
@@ -530,6 +548,86 @@ fn apply_presentation(presentation: PillPresentation, fr: bool) {
             a11y.as_ptr(),
         );
     }
+    let chip = shortcut_chip(presentation, unix_now());
+    let Some(text) = to_cstring(&chip) else {
+        return;
+    };
+    let Some(chip_a11y) = to_cstring(&chip_a11y_label(&chip, fr)) else {
+        return;
+    };
+    unsafe { pill_panel_set_chip(text.as_ptr(), chip_a11y.as_ptr()) };
+}
+
+// ---------------------------------------------------------------------------
+// Shortcut chip
+// ---------------------------------------------------------------------------
+
+/// How long the pill reminds the user of the push-to-talk key after it was
+/// set or changed.
+const SHORTCUT_CHIP_LIFETIME_SECS: i64 = 7 * 24 * 60 * 60;
+
+#[derive(Debug)]
+struct ShortcutChip {
+    label: String,
+    changed_at: Option<i64>,
+}
+
+static SHORTCUT_CHIP: Mutex<ShortcutChip> = Mutex::new(ShortcutChip {
+    label: String::new(),
+    changed_at: None,
+});
+
+fn shortcut_chip_state() -> std::sync::MutexGuard<'static, ShortcutChip> {
+    SHORTCUT_CHIP
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+}
+
+/// The push-to-talk key as the user reads it, empty when none is bound.
+pub fn set_shortcut_chip_label(label: String) {
+    shortcut_chip_state().label = label;
+}
+
+/// When the push-to-talk key was last set (Unix seconds), `None` when that
+/// was never recorded.
+pub fn set_shortcut_changed_at(changed_at: Option<i64>) {
+    shortcut_chip_state().changed_at = changed_at;
+}
+
+fn shortcut_chip_visible(changed_at: Option<i64>, now: i64) -> bool {
+    changed_at
+        .is_some_and(|changed_at| now.saturating_sub(changed_at) < SHORTCUT_CHIP_LIFETIME_SECS)
+}
+
+/// The chip shown next to the dictation title, empty for no chip.
+fn shortcut_chip(presentation: PillPresentation, now: i64) -> String {
+    let chip = shortcut_chip_state();
+    if presentation == PillPresentation::Dictation
+        && !chip.label.is_empty()
+        && shortcut_chip_visible(chip.changed_at, now)
+    {
+        chip.label.clone()
+    } else {
+        String::new()
+    }
+}
+
+fn chip_a11y_label(chip: &str, fr: bool) -> String {
+    if chip.is_empty() {
+        String::new()
+    } else if fr {
+        format!("Raccourci de dictée : {chip}")
+    } else {
+        format!("Dictation shortcut: {chip}")
+    }
+}
+
+pub(crate) fn unix_now() -> i64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |elapsed| {
+            i64::try_from(elapsed.as_secs()).unwrap_or(i64::MAX)
+        })
 }
 
 // ---------------------------------------------------------------------------
@@ -685,6 +783,38 @@ pub fn push_rms(level: f32) {
     unsafe { pill_panel_push_rms(level) };
 }
 
+pub fn set_live_echo(echo: bool) {
+    LIVE_ECHO.store(echo, Ordering::Relaxed);
+}
+
+/// Whether the pill may show the dictated words. Off, only their count
+/// crosses the bridge.
+pub fn live_echo() -> bool {
+    LIVE_ECHO.load(Ordering::Relaxed)
+}
+
+/// The confirmed dictation as the pill shows it.
+pub fn hud_live_text(text: &str) -> String {
+    live_text_for(text, live_echo(), locale_is_french())
+}
+
+fn live_text_for(text: &str, echo: bool, fr: bool) -> String {
+    if echo {
+        live_text_tail(text, LIVE_TEXT_MAX_CHARS)
+    } else {
+        word_count_label(text.split_whitespace().count(), fr)
+    }
+}
+
+fn word_count_label(count: usize, fr: bool) -> String {
+    match (fr, count) {
+        (true, 0 | 1) => format!("{count} mot"),
+        (true, _) => format!("{count} mots"),
+        (false, 1) => "1 word".to_string(),
+        (false, _) => format!("{count} words"),
+    }
+}
+
 /// Latest normalized capture level for the in-process Slint window.
 pub fn current_rms() -> f32 {
     f32::from_bits(CURRENT_RMS_BITS.load(Ordering::Relaxed))
@@ -715,8 +845,13 @@ pub fn live_text_tail(text: &str, max_chars: usize) -> String {
 // Position persistence
 // ---------------------------------------------------------------------------
 
-pub(crate) fn restore_from_db(db: &Database, hidden: bool) {
+pub(crate) fn restore_from_db(db: &Database, hidden: bool, echo: bool) {
     set_hidden(hidden);
+    set_live_echo(echo);
+    match crate::settings::push_to_talk_changed_at(db) {
+        Ok(changed_at) => set_shortcut_changed_at(changed_at),
+        Err(e) => warn!("Failed to load the push-to-talk change date: {e}"),
+    }
     match db.get_setting(PILL_POSITION_KEY) {
         Ok(Some(raw)) => {
             if let Ok((x, y)) = serde_json::from_str::<(f64, f64)>(&raw) {
@@ -1193,7 +1328,7 @@ mod tests {
         let (db, _dir) = crate::test_helpers::fixtures::test_db();
         db.set_setting(crate::settings::PILL_POSITION_KEY, "[100.5,200.25]")
             .unwrap();
-        restore_from_db(&db, true);
+        restore_from_db(&db, true, true);
         assert!(is_hidden());
         assert_eq!(custom_origin(), Some((100.5, 200.25)));
         set_hidden(false);
@@ -1269,5 +1404,96 @@ mod tests {
         assert_eq!(a11y_label(P::Dictation, true), "Dictée en cours");
         assert_eq!(stop_label(false), "Stop recording");
         assert_eq!(stop_label(true), "Arrêter l'enregistrement");
+        assert_eq!(
+            title(P::TooShort, false),
+            "Too short, speak a little longer"
+        );
+        assert_eq!(
+            title(P::TooShort, true),
+            "Trop court, parlez un peu plus longtemps"
+        );
+        assert_eq!(
+            a11y_label(P::TooShort, true),
+            "Dictée trop courte, rien n'a été collé"
+        );
+        assert_eq!(
+            chip_a11y_label("⌥ Right", false),
+            "Dictation shortcut: ⌥ Right"
+        );
+        assert_eq!(
+            chip_a11y_label("⌥ Right", true),
+            "Raccourci de dictée : ⌥ Right"
+        );
+        assert_eq!(chip_a11y_label("", true), "");
+    }
+
+    /// SOU-039 AC1: the nudge replaces whatever the take showed, then goes
+    /// with the hold, like the other dictation holds.
+    #[test]
+    fn a_too_short_take_shows_its_nudge_without_recording_controls_then_hides() {
+        let mut hud = Hud::new();
+        let id = hud.begin(PillHoldKind::Starting, &ready());
+        hud.sync(&dictating());
+        hud.update(id, PillHoldKind::Finalizing, &dictating());
+        hud.sync(&stopping());
+        hud.update(id, PillHoldKind::TooShort, &ready());
+        assert_eq!(hud.presenting, P::TooShort);
+        assert_eq!(P::TooShort.mode(), PillPanelMode::Notice);
+        hud.end(id, &ready());
+        assert!(!hud.on_screen);
+        hud.assert_shown_once();
+    }
+
+    /// SOU-039 AC7: the chip lives 7 days from the key's last change, and
+    /// never shows for a key whose change was not recorded.
+    #[test]
+    fn the_shortcut_chip_lives_seven_days() {
+        let set = 1_000_000;
+        let week = 7 * 24 * 60 * 60;
+        assert!(shortcut_chip_visible(Some(set), set));
+        assert!(shortcut_chip_visible(Some(set), set + week - 1));
+        assert!(!shortcut_chip_visible(Some(set), set + week));
+        assert!(!shortcut_chip_visible(Some(set), set + 30 * week));
+        assert!(!shortcut_chip_visible(None, set));
+    }
+
+    #[test]
+    fn the_shortcut_chip_only_sits_next_to_the_dictation_title() {
+        let _guard = globals_test_guard();
+        let now = 2_000_000;
+        set_shortcut_chip_label("⌥ Right".into());
+        set_shortcut_changed_at(Some(now - 60));
+        assert_eq!(shortcut_chip(P::Dictation, now), "⌥ Right");
+        for other in [
+            P::Meeting,
+            P::Loading,
+            P::Finalizing,
+            P::Polishing,
+            P::TooShort,
+        ] {
+            assert_eq!(shortcut_chip(other, now), "", "{other:?}");
+        }
+        set_shortcut_chip_label(String::new());
+        assert_eq!(shortcut_chip(P::Dictation, now), "", "no key bound");
+        set_shortcut_changed_at(None);
+    }
+
+    /// SOU-039 AC4/AC5: with the echo off, only a word count reaches the
+    /// panel, never a fragment of what was said.
+    #[test]
+    fn the_echo_off_sends_a_word_count_and_no_dictated_text() {
+        let said = "hunter2 is my secret password";
+        assert_eq!(live_text_for(said, true, false), said);
+        for (fr, expected) in [(false, "5 words"), (true, "5 mots")] {
+            let shown = live_text_for(said, false, fr);
+            assert_eq!(shown, expected);
+            for word in said.split_whitespace() {
+                assert!(!shown.contains(word), "{word} leaked into {shown}");
+            }
+        }
+        assert_eq!(live_text_for("  ", false, false), "0 words");
+        assert_eq!(live_text_for("oui", false, false), "1 word");
+        assert_eq!(live_text_for("oui", false, true), "1 mot");
+        assert_eq!(live_text_for("", false, true), "0 mot");
     }
 }

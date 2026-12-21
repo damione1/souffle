@@ -68,10 +68,10 @@ use souffle_lib::transcript::{MeetingCalendarContext, MeetingParticipant, Meetin
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::sync::{
-    Arc, Mutex,
+    Arc, Mutex, OnceLock,
     atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering},
 };
-use std::time::Duration;
+use std::time::{Duration, Instant};
 use transcript_window::{TranscriptState, filter_transcript, mount_transcript, unmount_transcript};
 
 /// `AppHandle` was Tauri's cloneable, 'static, `Send`+`Sync` handle used to
@@ -2487,6 +2487,10 @@ where
 struct DictationHud {
     handle: AppHandle,
     hold: u64,
+    /// When the shortcut started the take.
+    started: Instant,
+    /// When the user first asked to stop it.
+    stop_requested: OnceLock<Instant>,
 }
 
 impl DictationHud {
@@ -2495,6 +2499,8 @@ impl DictationHud {
             Ok(hold) => Some(Self {
                 handle: handle.clone(),
                 hold,
+                started: Instant::now(),
+                stop_requested: OnceLock::new(),
             }),
             Err(error) => {
                 eprintln!("Failed to show the dictation HUD: {error}");
@@ -2508,6 +2514,30 @@ impl DictationHud {
             eprintln!("Failed to update the dictation HUD: {error}");
         }
     }
+
+    /// Marks the user's stop. Only the first one counts: a stop pressed
+    /// while the model loads is replayed once it has.
+    fn stop_requested(&self) {
+        self.stop_requested.get_or_init(Instant::now);
+    }
+
+    /// How long the user held the take, from the shortcut to the stop.
+    fn take_duration(&self) -> Duration {
+        self.stop_requested
+            .get_or_init(Instant::now)
+            .saturating_duration_since(self.started)
+    }
+}
+
+/// A take under this is too short for any words (SOU-034).
+const DICTATION_TOO_SHORT: Duration = Duration::from_millis(500);
+/// How long the pill keeps the "too short" nudge before it goes.
+const DICTATION_TOO_SHORT_NUDGE: Duration = Duration::from_secs(2);
+
+/// Whether the pill nudges the user after a take: it was too short and
+/// nothing was heard. Words heard in a short take are still pasted.
+fn dictation_too_short(take: Duration, raw_text: &str) -> bool {
+    take < DICTATION_TOO_SHORT && raw_text.trim().is_empty()
 }
 
 impl Drop for DictationHud {
@@ -4415,6 +4445,7 @@ fn wire_callbacks(
                 souffle_lib::async_runtime::spawn(async move {
                     let slot = hud.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
                     if let Some(hud) = slot.as_ref() {
+                        hud.stop_requested();
                         hud.set(PillHoldKind::Finalizing);
                     }
                 });
@@ -4493,6 +4524,7 @@ fn wire_callbacks(
                 // "finalizing" under the last words, until the text is
                 // pasted or the dictation fails, when `hud` is dropped.
                 let hud = take_dictation_hud(&dictation_hud);
+                let take = hud.as_ref().map(DictationHud::take_duration);
                 if let Some(hud) = &hud {
                     hud.set(PillHoldKind::Finalizing);
                 }
@@ -4501,6 +4533,8 @@ fn wire_callbacks(
                     Ok(()) => read_live_dictation_text(weak.clone()).await,
                     Err(_) => String::new(),
                 };
+                let too_short = stopped.is_ok()
+                    && take.is_some_and(|take| dictation_too_short(take, &raw_text));
                 let finalizing = stopped.is_ok()
                     && !raw_text.trim().is_empty()
                     && souffle_lib::commands::get_settings(Arc::clone(&handle)).is_ok_and(
@@ -4550,6 +4584,10 @@ fn wire_callbacks(
                 stop_in_flight.store(false, Ordering::Release);
                 if stop_failed {
                     return;
+                }
+                if too_short && let Some(hud) = &hud {
+                    hud.set(PillHoldKind::TooShort);
+                    tokio::time::sleep(DICTATION_TOO_SHORT_NUDGE).await;
                 }
                 let notify_handle = Arc::clone(&handle);
                 let result =
@@ -5683,6 +5721,19 @@ fn wire_callbacks(
         );
         if let Some(window) = weak.upgrade() {
             window.set_settings_pill_hidden(hidden);
+        }
+    });
+
+    let weak = window.as_weak();
+    let settings_io_for_pill_echo = settings_io.clone();
+    window.on_settings_pill_echo_changed(move |echo| {
+        save_settings_field(
+            &settings_io_for_pill_echo,
+            souffle_lib::commands::SettingsSaveLane::General,
+            move |settings| settings.pill_echo = echo,
+        );
+        if let Some(window) = weak.upgrade() {
+            window.set_settings_pill_echo(echo);
         }
     });
 
@@ -7442,6 +7493,9 @@ fn main() {
                             shortcut_label::LabelSlot::DictationHint,
                             &startup.shortcuts.toggle,
                         );
+                        souffle_lib::pill::set_shortcut_chip_label(shortcut_label::format(
+                            &startup.shortcuts.push_to_talk,
+                        ));
                         let unload_timeout_options =
                             souffle_lib::settings::SettingsOptions::current()
                                 .model_unload_timeout_minutes;
@@ -8800,6 +8854,19 @@ mod tests {
             super::dictation_start_hold(true, false),
             PillHoldKind::LoadingModel
         );
+    }
+
+    /// SOU-039: a take shorter than half a second that heard nothing gets
+    /// the pill's nudge; any heard word is pasted instead.
+    #[test]
+    fn only_a_short_take_with_nothing_heard_is_too_short() {
+        use super::{DICTATION_TOO_SHORT, dictation_too_short};
+        let short = DICTATION_TOO_SHORT - Duration::from_millis(1);
+        assert!(dictation_too_short(Duration::from_millis(300), ""));
+        assert!(dictation_too_short(short, "  \n"));
+        assert!(!dictation_too_short(short, "Oui"));
+        assert!(!dictation_too_short(DICTATION_TOO_SHORT, ""));
+        assert!(!dictation_too_short(Duration::from_secs(4), ""));
     }
 
     // SOU-258 AC1/AC3: the recording view is up on the click, in its

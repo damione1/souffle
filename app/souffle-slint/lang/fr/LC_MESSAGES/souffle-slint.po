@@ -3766,3 +3766,13 @@ msgstr "Toujours retoucher"
 msgctxt "PickerLabels"
 msgid "Coller tel quel"
 msgstr "Coller tel quel"
+
+#: ui/components/settings/interface_section.slint
+msgctxt "InterfaceSection"
+msgid "Afficher le texte dicté dans l'overlay"
+msgstr "Afficher le texte dicté dans l'overlay"
+
+#: ui/components/settings/interface_section.slint
+msgctxt "InterfaceSection"
+msgid "Désactivez pour les mots de passe et les notes sensibles : l'overlay n'affiche alors que le nombre de mots."
+msgstr "Désactivez pour les mots de passe et les notes sensibles : l'overlay n'affiche alors que le nombre de mots."

@@ -144,7 +144,11 @@ pub fn bootstrap() -> Arc<AppState> {
             if let Err(e) = logging::set_detailed(app_settings.detailed_logging) {
                 warn!("Failed to apply detailed logging: {e}");
             }
-            crate::pill::restore_from_db(&state.db, app_settings.pill_hidden);
+            crate::pill::restore_from_db(
+                &state.db,
+                app_settings.pill_hidden,
+                app_settings.pill_echo,
+            );
             state
                 .engine_actor
                 .set_unload_timeout(app_settings.model_unload_timeout_minutes);

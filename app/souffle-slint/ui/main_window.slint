@@ -227,6 +227,7 @@ export component MainWindow inherits Window {
     in property <int> settings-paste-delay-min;
     in property <int> settings-paste-delay-max;
     in property <bool> settings-pill-hidden;
+    in property <bool> settings-pill-echo: true;
     in property <bool> settings-feedback-sounds-enabled;
     in property <string> settings-toggle-shortcut-label;
     in property <string> settings-ptt-shortcut-label;
@@ -417,6 +418,7 @@ export component MainWindow inherits Window {
     callback settings-paste-method-changed(PasteMethod);
     callback settings-paste-delay-changed(int);
     callback settings-pill-hidden-changed(bool);
+    callback settings-pill-echo-changed(bool);
     callback settings-feedback-sounds-enabled-changed(bool);
     callback settings-shortcut-record-requested(ShortcutField);
     callback settings-shortcut-captured(ShortcutField, string, bool, bool, bool, bool);
@@ -880,6 +882,7 @@ export component MainWindow inherits Window {
                 paste-delay-min: root.settings-paste-delay-min;
                 paste-delay-max: root.settings-paste-delay-max;
                 pill-hidden: root.settings-pill-hidden;
+                pill-echo: root.settings-pill-echo;
                 feedback-sounds-enabled: root.settings-feedback-sounds-enabled;
                 toggle-shortcut-label: root.settings-toggle-shortcut-label;
                 ptt-shortcut-label: root.settings-ptt-shortcut-label;
@@ -1043,6 +1046,7 @@ export component MainWindow inherits Window {
                 paste-method-changed(value) => { root.settings-paste-method-changed(value); }
                 paste-delay-changed(value) => { root.settings-instrument-input(SettingsInteraction.number); root.settings-paste-delay-changed(value); }
                 pill-hidden-changed(value) => { root.settings-pill-hidden-changed(value); }
+                pill-echo-changed(value) => { root.settings-pill-echo-changed(value); }
                 feedback-sounds-enabled-changed(value) => { root.settings-feedback-sounds-enabled-changed(value); }
                 shortcut-record-requested(field) => { root.settings-shortcut-record-requested(field); }
                 shortcut-captured(field, text, ctrl, shift, alt, meta) => { root.settings-shortcut-captured(field, text, ctrl, shift, alt, meta); }
