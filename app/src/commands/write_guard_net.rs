@@ -129,6 +129,10 @@ const EXEMPT_WRITES: &[(&str, &str)] = &[
         "immediate export by product decision (SOU-090), a live meeting is exported as stored so far",
     ),
     (
+        "flush_live_meeting_segments",
+        "persists the live meeting's own finals, a no-op without an accumulator, serialized with the stop save by meeting_flush_lock",
+    ),
+    (
         "generate_compact_transcript",
         "derived cache keyed by the source transcript hash, a stale cache is never served",
     ),
