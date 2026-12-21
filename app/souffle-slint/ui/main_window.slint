@@ -675,6 +675,18 @@ export component MainWindow inherits Window {
         triggered => { root.update-install-permission-refresh-requested(); }
     }
 
+    // A click that lands on no control moves the focus here, so the field
+    // that held it commits and loses its ring. Everything else is drawn above.
+    focus-sink := FocusScope {
+        x: 0px;
+        y: 0px;
+        width: root.width;
+        height: root.height;
+        TouchArea {
+            clicked => { focus-sink.focus(); }
+        }
+    }
+
     // The header stays mounted above Home and Settings so the gear remains
     // clickable; onboarding replaces the whole shell.
     if !root.onboarding-open: KitAppShell {
