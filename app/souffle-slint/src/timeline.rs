@@ -473,6 +473,53 @@ mod tests {
             .dispatch_event(slint::platform::WindowEvent::PointerReleased { position, button });
     }
 
+    fn type_key(window: &MainWindow, text: &str) {
+        window
+            .window()
+            .dispatch_event(slint::platform::WindowEvent::KeyPressed { text: text.into() });
+        window
+            .window()
+            .dispatch_event(slint::platform::WindowEvent::KeyReleased { text: text.into() });
+        settle();
+    }
+
+    #[test]
+    fn a_click_on_empty_space_takes_the_focus_off_the_search_field() {
+        let window = timeline_window();
+        let search = ElementHandle::find_by_accessible_label(
+            &window,
+            "Rechercher les transcriptions et réunions",
+        )
+        .next()
+        .or_else(|| {
+            ElementHandle::find_by_accessible_label(&window, "Search transcripts and meetings")
+                .next()
+        })
+        .expect("search field");
+        click(&window, &search);
+        settle();
+        type_key(&window, "a");
+        assert_eq!(window.get_search_query().as_str(), "a");
+
+        let edge = slint::LogicalPosition::new(WIDTH as f32 / 2.0, HEIGHT as f32 - 4.0);
+        let button = slint::platform::PointerEventButton::Left;
+        window
+            .window()
+            .dispatch_event(slint::platform::WindowEvent::PointerPressed {
+                position: edge,
+                button,
+            });
+        window
+            .window()
+            .dispatch_event(slint::platform::WindowEvent::PointerReleased {
+                position: edge,
+                button,
+            });
+        settle();
+        type_key(&window, "b");
+        assert_eq!(window.get_search_query().as_str(), "a");
+    }
+
     #[test]
     fn owned_timeline_action_exposes_reason_and_rejects_ax_and_pointer() {
         use crate::ActionGuards;
