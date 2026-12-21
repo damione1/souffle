@@ -22,6 +22,26 @@ pub(crate) fn refresh_calendar_today(window: &MainWindow) {
         });
 }
 
+/// One row per text format, then the audio row when there is one; its token
+/// follows the formats so the Slint side can tell them apart.
+fn meeting_export_rows(window: &MainWindow, audio: Option<(SharedString, bool)>) -> Vec<OptionRow> {
+    let menu = window.global::<MeetingExportMenu>();
+    let formats = MeetingExportFormat::VARIANTS
+        .iter()
+        .map(|&format| (menu.invoke_label(format), false));
+    formats
+        .chain(audio)
+        .enumerate()
+        .map(|(index, (label, disabled))| OptionRow {
+            token: i32::try_from(index).expect("meeting export formats fit a kit option token"),
+            generation: 1,
+            label,
+            disabled,
+            ..Default::default()
+        })
+        .collect()
+}
+
 pub(crate) fn new_window() -> Result<MainWindow, slint::PlatformError> {
     let window = MainWindow::new()?;
     slint_kit::install(&window);
@@ -34,21 +54,16 @@ pub(crate) fn new_window() -> Result<MainWindow, slint::PlatformError> {
         let Some(window) = weak.upgrade() else {
             return Default::default();
         };
-        let menu = window.global::<MeetingExportMenu>();
-        let labels = MeetingExportFormat::VARIANTS
-            .iter()
-            .map(|&format| menu.invoke_label(format));
-        let rows = labels
-            .chain(has_audio.then_some(audio_label))
-            .enumerate()
-            .map(|(index, label)| OptionRow {
-                token: i32::try_from(index).expect("meeting export formats fit a kit option token"),
-                generation: 1,
-                label,
-                ..Default::default()
-            })
-            .collect::<Vec<_>>();
-        VecModel::from_slice(&rows)
+        let audio = has_audio.then_some((audio_label, false));
+        VecModel::from_slice(&meeting_export_rows(&window, audio))
+    });
+    let weak = window.as_weak();
+    export_menu.on_live_rows(move |audio_unavailable_label| {
+        let Some(window) = weak.upgrade() else {
+            return Default::default();
+        };
+        let audio = Some((audio_unavailable_label, true));
+        VecModel::from_slice(&meeting_export_rows(&window, audio))
     });
     let weak = window.as_weak();
     let choices = window.global::<CatalogChoices>();

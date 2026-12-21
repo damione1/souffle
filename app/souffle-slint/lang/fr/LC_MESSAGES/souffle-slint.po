@@ -277,6 +277,18 @@ msgctxt "RecordingView"
 msgid "Arrêter"
 msgstr "Arrêter"
 
+msgctxt "RecordingView"
+msgid "Exporter l'état actuel"
+msgstr "Exporter l'état actuel"
+
+msgctxt "RecordingView"
+msgid "Exporter l'état actuel de la réunion"
+msgstr "Exporter l'état actuel de la réunion"
+
+msgctxt "RecordingView"
+msgid "Audio : disponible après l'arrêt"
+msgstr "Audio : disponible après l'arrêt"
+
 #: ui/recording_view.slint:233
 msgctxt "RecordingView"
 msgid "Enregistrement repris après la mise en veille."

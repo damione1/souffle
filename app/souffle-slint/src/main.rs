@@ -2041,6 +2041,7 @@ fn sync_dictation_finalizing(window: &MainWindow) {
 
 fn set_recording_idle(window: &MainWindow) {
     window.set_recording_mode(RecordingMode::Idle);
+    window.set_live_export_error("".into());
     let timers = RECORDING_TIMERS.with(|slot| slot.borrow_mut().take());
     drop(timers);
     window.set_live_system_audio(LiveSystemAudio::Pending);
@@ -5069,6 +5070,50 @@ fn wire_callbacks(
             .await;
             if let (Some(window), Err(e)) = (weak_for_done.upgrade(), result) {
                 window.set_meeting_detail_audio_export_error(e.into());
+            }
+        })
+        .expect("slint event loop not running");
+    });
+
+    // SOU-157: the meeting being recorded exports what it holds so far, its
+    // notes saved first since the autosave only runs on a debounce.
+    let weak_live_export = window.as_weak();
+    let handle_live_export = tauri_handle.clone();
+    window.on_live_export_requested(move |format| {
+        let Some(window) = weak_live_export.upgrade() else {
+            return;
+        };
+        let Ok(souffle_lib::state_machine::AppStateMachine::RecordingMeeting {
+            meeting_id, ..
+        }) = handle_live_export.current_machine_state()
+        else {
+            return;
+        };
+        window.set_live_export_error("".into());
+        if let Err(e) = souffle_lib::commands::save_meeting_notes(
+            Arc::clone(&handle_live_export),
+            meeting_id.clone(),
+            Some(window.get_live_notes().to_string()),
+        ) {
+            window.set_live_export_error(e.into());
+            return;
+        }
+        let handle = handle_live_export.clone();
+        let weak_for_done = weak_live_export.clone();
+        slint::spawn_local(async move {
+            let result = run_on_main_thread(move || {
+                souffle_lib::async_runtime::block_on(async move {
+                    souffle_lib::commands::save_meeting_export(
+                        handle,
+                        meeting_id,
+                        export_format_from_slint(format),
+                    )
+                    .await
+                })
+            })
+            .await;
+            if let (Some(window), Err(e)) = (weak_for_done.upgrade(), result) {
+                window.set_live_export_error(e.into());
             }
         })
         .expect("slint event loop not running");
