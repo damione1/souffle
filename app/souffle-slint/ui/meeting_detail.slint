@@ -1,9 +1,8 @@
 import { CompactTranscriptSection } from "components/compact_transcript_section.slint";
 import { SummarizationUi } from "summarization.slint";
 import { AppText, Typography } from "@typography";
-import { AlertActions, AlertSeverity, ButtonIntent, ContentWidth, ControlSize, ControlWidth, KitBadge, KitCard, KitDropdownMenu, KitFocusBackground, KitIcon, KitInline, KitKeyResult, KitLayoutMetrics, KitPressable, KitScrollArea, KitSegmentedControl, KitStack, KitText, KitTextArea, KitTextField, KitThemeContext, KitWrap, LayoutSpace, OptionRow, Ownership, SegmentedAppearance, SurfaceLevel, TextEscapeBehavior, Tone, TypographyRole } from "@kit";
+import { AlertActions, AlertSeverity, ButtonIntent, ContentWidth, ControlSize, ControlWidth, KitBadge, KitCard, KitDropdownMenu, KitFocusBackground, KitIcon, KitInline, KitKeyResult, KitLayoutMetrics, KitPressable, KitScrollArea, KitSegmentedControl, KitStack, KitText, KitTextArea, KitTextField, KitThemeContext, LayoutSpace, OptionRow, Ownership, SegmentedAppearance, SurfaceLevel, TextEscapeBehavior, Tone, TypographyRole } from "@kit";
 import { LucideDesign } from "@kit-icons/design.slint";
-import { LucideAccount } from "@kit-icons/account.slint";
 import { LucideFiles } from "@kit-icons/files.slint";
 import { LucideArrows } from "@kit-icons/arrows.slint";
 import { LucideMultimedia } from "@kit-icons/multimedia.slint";
@@ -15,6 +14,7 @@ import { TranscriptSection, TranscriptToolbar, TranscriptBlock, TranscriptLayout
 import { SummarySection, StructuredActionItem } from "components/summary_section.slint";
 import { Theme } from "theme.slint";
 import { BannerAlert, CompactButton } from "./components/app_controls.slint";
+import { MeetingParticipantChip, ParticipantSuggestion, ParticipantsEditor } from "components/participants_editor.slint";
 
 export enum MeetingDetailView { reading, transcript }
 
@@ -30,14 +30,6 @@ export struct MeetingMeta {
     duration: string,
     segments: int,
     sessions: int,
-}
-
-// One invitee of the meeting's calendar event. The "(organisateur)" /
-// "(vous)" suffixes are added here, behind @tr(), not by Rust (SOU-246).
-export struct MeetingParticipantChip {
-    name: string,
-    is-organizer: bool,
-    is-current-user: bool,
 }
 
 export global MeetingExportMenu {
@@ -71,6 +63,10 @@ export component MeetingDetail inherits Rectangle {
     in property <MeetingMeta> meta;
     in property <string> model-label;
     in property <[MeetingParticipantChip]> participants;
+    in property <[ParticipantSuggestion]> participant-suggestions;
+    // MeetingDetail is keep-alive: Rust closes the participants editor when
+    // another meeting opens.
+    in-out property <bool> participants-editing;
     in-out property <string> notes;
     in property <NotesSaveState> notes-save-state;
     in property <bool> has-audio: false;
@@ -128,6 +124,9 @@ export component MeetingDetail inherits Rectangle {
     in property <string> audio-export-error;
 
     callback back-requested();
+    callback participant-add-requested(string);
+    callback participant-remove-requested(int, string);
+    callback participant-query-changed(string);
     callback resume-requested();
     callback wake-resume-notice-dismissed();
     callback summarize-requested();
@@ -268,27 +267,13 @@ export component MeetingDetail inherits Rectangle {
                                 }
                             }
 
-                            if root.participants.length > 0: KitInline {
-                                gap: compact;
-                                alignment: stretch;
-
-                                KitIcon {
-                                    glyph: LucideAccount.users();
-                                    ink: Theme.text-muted;
-                                    vertical-stretch: 0;
-                                }
-
-                                KitWrap {
-                                    horizontal-stretch: 1;
-
-                                    for participant in root.participants: KitBadge {
-                                        subtle: true;
-                                        text: participant.is-organizer && participant.is-current-user ? @tr("{} (organisateur) (vous)", participant.name)
-                                                                            : participant.is-organizer ? @tr("{} (organisateur)", participant.name)
-                                                                            : participant.is-current-user ? @tr("{} (vous)", participant.name)
-                                                                            : participant.name;
-                                    }
-                                }
+                            ParticipantsEditor {
+                                participants: root.participants;
+                                suggestions: root.participant-suggestions;
+                                editing <=> root.participants-editing;
+                                add-requested(name) => { root.participant-add-requested(name); }
+                                remove-requested(index, name) => { root.participant-remove-requested(index, name); }
+                                query-changed(query) => { root.participant-query-changed(query); }
                             }
                         }
 

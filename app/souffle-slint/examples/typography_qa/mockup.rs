@@ -406,6 +406,32 @@ fn paragraph(speaker: SpeakerRole, timestamp: &str, text: &str, tail: &str) -> T
     }
 }
 
+fn participant_chip(
+    name: &str,
+    is_organizer: bool,
+    is_current_user: bool,
+) -> MeetingParticipantChip {
+    MeetingParticipantChip {
+        name: name.into(),
+        is_organizer,
+        is_current_user,
+    }
+}
+
+/// What the editor offers once opened: participants of earlier meetings.
+fn participant_suggestions() -> slint::ModelRc<ParticipantSuggestion> {
+    model(vec![
+        ParticipantSuggestion {
+            name: "Léa Fontaine".into(),
+            email: "lea.fontaine@exemple.fr".into(),
+        },
+        ParticipantSuggestion {
+            name: "Hugo Lambert".into(),
+            email: "".into(),
+        },
+    ])
+}
+
 fn recording(window: &MainWindow, surface: &str) {
     if surface == "dictation" {
         let block = paragraph(
@@ -434,6 +460,11 @@ fn recording(window: &MainWindow, surface: &str) {
             paragraph(SpeakerRole::Me, "23:31", "Oui, je pense que c'est réaliste. Il faut juste figer la liste des réglages avant lundi, sinon on risque de glisser sur la documentation.", ""),
             paragraph(SpeakerRole::Them, "23:49", "D'accord. Je note la décision et je prépare le point pour le comité de jeudi.", "On pourra aussi"),
         ]));
+        window.set_live_participants(model(vec![
+            participant_chip("Camille Roy", true, false),
+            participant_chip("Damien", false, true),
+        ]));
+        window.set_live_participant_suggestions(participant_suggestions());
         window.set_meeting_idle_banner(MeetingIdleBanner::Silence);
         window.set_meeting_idle_minutes(4);
         window.set_live_elapsed_offset_seconds(24 * 60 + 8);
@@ -501,15 +532,12 @@ fn detail(window: &MainWindow, surface: &str) {
             ("Inès Bailly", false, false),
         ]
         .into_iter()
-        .map(
-            |(name, is_organizer, is_current_user)| MeetingParticipantChip {
-                name: name.into(),
-                is_organizer,
-                is_current_user,
-            },
-        )
+        .map(|(name, is_organizer, is_current_user)| {
+            participant_chip(name, is_organizer, is_current_user)
+        })
         .collect::<Vec<_>>(),
     ));
+    window.set_meeting_detail_participant_suggestions(participant_suggestions());
     window.set_meeting_detail_can_resume(true);
     window.set_meeting_detail_summary_available_models(strings(&["Compte rendu détaillé"]));
     window.set_meeting_detail_summary_available_model_ids(strings(&["detailed"]));

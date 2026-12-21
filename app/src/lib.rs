@@ -29,6 +29,7 @@ pub mod models;
 mod modifier_shortcut;
 pub mod native;
 pub mod ort_runtime;
+pub mod participants;
 pub mod permissions;
 pub mod pill;
 pub mod pipeline;

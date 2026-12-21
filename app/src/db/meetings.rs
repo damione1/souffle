@@ -15,6 +15,7 @@ use rusqlite::{OptionalExtension, params};
 use crate::app_events::MeetingSystemAudio;
 use crate::engine::{Speaker, TranscriptionProfile, TranscriptionSegment};
 use crate::lock_ext::MutexExt;
+use crate::participants::{KnownParticipant, known_participants};
 
 use super::search::SearchSource;
 use crate::transcript::{
@@ -716,6 +717,76 @@ impl Database {
             .map_err(|e| format!("Commit summary update: {e}"))
     }
 
+    /// The participants of a meeting, without loading its transcript.
+    pub fn meeting_participants(&self, id: &str) -> Result<Vec<MeetingParticipant>, String> {
+        let conn = self.conn.acquire()?;
+        let raw: Option<String> = conn
+            .query_row(
+                &format!("SELECT {PARTICIPANTS} FROM {MEETINGS} WHERE {ID} = ?1"),
+                [id],
+                |row| row.get(0),
+            )
+            .optional()
+            .map_err(|e| format!("Load meeting participants: {e}"))?
+            .ok_or_else(|| format!("Meeting not found: {id}"))?;
+        parse_participants(raw.as_deref())
+    }
+
+    /// Replace the participants of a meeting. They feed the summary prompt
+    /// and the compact transcript, so a change marks both as stale.
+    pub fn update_meeting_participants(
+        &self,
+        id: &str,
+        participants: &[MeetingParticipant],
+    ) -> Result<(), String> {
+        let serialized = serialize_participants(participants)?;
+        let mut conn = self.conn.acquire()?;
+        let tx = conn
+            .transaction()
+            .map_err(|e| format!("Transaction: {e}"))?;
+        let compact_before = invalidation_snapshot(&tx, id)?;
+
+        tx.execute(
+            &format!(
+                "UPDATE {MEETINGS}
+             SET {PARTICIPANTS} = ?1,
+                 {SUMMARY_IS_STALE} = CASE
+                   WHEN {SUMMARY} IS NOT NULL AND {PARTICIPANTS} IS DISTINCT FROM ?1 THEN 1
+                   ELSE {SUMMARY_IS_STALE}
+                 END
+             WHERE {ID} = ?2"
+            ),
+            params![serialized, id],
+        )
+        .map_err(|e| format!("Update meeting participants: {e}"))?;
+
+        invalidate_changed(&tx, id, compact_before)?;
+        tx.commit().map_err(|e| format!("Commit: {e}"))
+    }
+
+    /// Distinct participants of every meeting, most recent meeting first.
+    /// A row whose participants cannot be read is skipped: one bad row must
+    /// not empty the suggestions.
+    pub fn known_participants(&self) -> Result<Vec<KnownParticipant>, String> {
+        let conn = self.conn.acquire()?;
+        let mut stmt = conn
+            .prepare(&format!(
+                "SELECT {PARTICIPANTS} FROM {MEETINGS}
+                 WHERE {PARTICIPANTS} IS NOT NULL
+                 ORDER BY {STARTED_AT} DESC"
+            ))
+            .map_err(|e| format!("Prepare known participants: {e}"))?;
+        let rows = stmt
+            .query_map([], |row| row.get::<_, String>(0))
+            .map_err(|e| format!("Query known participants: {e}"))?
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(|e| format!("Read known participants: {e}"))?;
+        Ok(known_participants(
+            rows.iter()
+                .filter_map(|raw| parse_participants(Some(raw)).ok()),
+        ))
+    }
+
     /// Save an edited transcript for a meeting.
     pub fn update_meeting_title(&self, id: &str, title: &str) -> Result<(), String> {
         let conn = self.conn.acquire()?;
@@ -854,12 +925,7 @@ impl MeetingRow {
 
     /// NULL (pre-v8 rows) means no participants.
     fn participants(&self) -> Result<Vec<MeetingParticipant>, String> {
-        match self.participants.as_deref() {
-            Some(raw) => {
-                serde_json::from_str(raw).map_err(|e| format!("Deserialize participants: {e}"))
-            }
-            None => Ok(Vec::new()),
-        }
+        parse_participants(self.participants.as_deref())
     }
 
     fn structured_summary(&self) -> Result<Option<StructuredSummary>, String> {
@@ -900,6 +966,15 @@ fn serialize_system_audio(audio: Option<&MeetingSystemAudio>) -> Result<Option<S
     audio
         .map(|a| serde_json::to_string(a).map_err(|e| format!("Serialize system audio: {e}")))
         .transpose()
+}
+
+fn parse_participants(raw: Option<&str>) -> Result<Vec<MeetingParticipant>, String> {
+    match raw {
+        Some(raw) => {
+            serde_json::from_str(raw).map_err(|e| format!("Deserialize participants: {e}"))
+        }
+        None => Ok(Vec::new()),
+    }
 }
 
 /// Participants persist as a JSON array; an empty list stores NULL so pre-v8
@@ -1159,6 +1234,84 @@ mod tests {
         let resumed = db.load_meeting("m1").unwrap();
         assert_eq!(resumed.participants, meeting.participants);
         assert_eq!(resumed.calendar_event_id.as_deref(), Some("evt-42"));
+    }
+
+    fn manual_participant(name: &str) -> crate::transcript::MeetingParticipant {
+        crate::transcript::MeetingParticipant {
+            name: name.to_string(),
+            email: None,
+            is_organizer: false,
+            is_current_user: false,
+        }
+    }
+
+    #[test]
+    fn edited_participants_persist_and_survive_resume() {
+        let (db, _dir) = test_db();
+        db.save_meeting(&sample_meeting("m1")).unwrap();
+
+        let added = vec![
+            manual_participant("Alice Martin"),
+            manual_participant("Bob"),
+        ];
+        db.update_meeting_participants("m1", &added).unwrap();
+        assert_eq!(db.meeting_participants("m1").unwrap(), added);
+        assert_eq!(db.load_meeting("m1").unwrap().participants, added);
+
+        let mut header = db.load_meeting("m1").unwrap();
+        header.ended_at = None;
+        db.upsert_meeting_header(&header).unwrap();
+        assert_eq!(db.load_meeting("m1").unwrap().participants, added);
+
+        db.update_meeting_participants("m1", &[]).unwrap();
+        assert!(db.meeting_participants("m1").unwrap().is_empty());
+        assert!(db.meeting_participants("missing").is_err());
+    }
+
+    #[test]
+    fn changing_participants_marks_an_existing_summary_stale() {
+        let (db, _dir) = test_db();
+        let mut meeting = sample_meeting("m1");
+        meeting.summary = Some("summary".to_string());
+        meeting.participants = vec![manual_participant("Alice Martin")];
+        db.save_meeting(&meeting).unwrap();
+
+        db.update_meeting_participants("m1", &meeting.participants)
+            .unwrap();
+        assert!(!db.load_meeting("m1").unwrap().summary_is_stale);
+
+        db.update_meeting_participants("m1", &[manual_participant("Bob")])
+            .unwrap();
+        assert!(db.load_meeting("m1").unwrap().summary_is_stale);
+    }
+
+    #[test]
+    fn known_participants_come_from_every_meeting_newest_first() {
+        let (db, _dir) = test_db();
+        let mut older = sample_meeting("older");
+        older.started_at -= chrono::Duration::days(2);
+        older.participants = vec![
+            manual_participant("alice martin"),
+            manual_participant("Bob"),
+        ];
+        db.save_meeting(&older).unwrap();
+        let mut newer = sample_meeting("newer");
+        newer.participants = vec![manual_participant("Alice Martin")];
+        db.save_meeting(&newer).unwrap();
+        db.save_meeting(&sample_meeting("nobody")).unwrap();
+        db.conn
+            .acquire()
+            .unwrap()
+            .execute(
+                "UPDATE meetings SET participants = 'not-json' WHERE id = 'nobody'",
+                [],
+            )
+            .unwrap();
+
+        let known = db.known_participants().unwrap();
+        let names: Vec<&str> = known.iter().map(|k| k.name.as_str()).collect();
+        assert_eq!(names, vec!["Alice Martin", "Bob"]);
+        assert_eq!(known[0].meetings, 2);
     }
 
     /// Resume reuses upsert_meeting_header; the system-audio verdict of the

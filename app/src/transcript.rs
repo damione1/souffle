@@ -8,9 +8,10 @@ use crate::engine::{
     resolve_transcription_profile,
 };
 
-/// A calendar attendee captured when a meeting is started from a calendar
-/// event. Persisted with the meeting and fed into the summary prompt so the
-/// model can attribute statements to real names.
+/// A meeting participant: a calendar attendee captured when the meeting is
+/// started from a calendar event, or a name the user added. Persisted with
+/// the meeting and fed into the summary prompt so the model can attribute
+/// statements to real names.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct MeetingParticipant {
     pub name: String,
