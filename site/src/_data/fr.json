@@ -799,6 +799,10 @@
                 "Cache le HUD flottant pendant la dictée ou une réunion. Faites-le glisser quand il est visible pour le déplacer ; la position est mémorisée. Il n'apparaît jamais dans les captures d'écran."
               ],
               [
+                "Afficher le texte dicté dans l'overlay<br><span class=\"docs-tab\">Interface</span>",
+                "Activé par défaut. Désactivez-le pour les mots de passe et les notes sensibles : l'overlay n'affiche alors que le nombre de mots, jamais les mots."
+              ],
+              [
                 "Polish de la dictée<br><span class=\"docs-tab\">IA</span>",
                 "Le passage LLM local et ses gabarits de prompt, modifiables. Actif par défaut quand Apple Intelligence ou Ollama est disponible."
               ],

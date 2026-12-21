@@ -232,29 +232,27 @@ fn language_mismatch_fixture_preserves_text_and_finals() {
 }
 
 /// Fixture WAV, model directory and output directory of the SoftOnly
-/// benches, or `None` (with the reason on stderr) when any is unavailable.
-fn soft_only_inputs() -> Option<(PathBuf, PathBuf, PathBuf)> {
-    let var = |name: &str| std::env::var_os(name).map(PathBuf::from);
-    let (Some(fixture), Some(model), Some(dir)) = (
-        var("SOUFFLE_VERIFY_FIXTURE"),
-        var("SOUFFLE_VERIFY_MODEL"),
-        var("SOUFFLE_VERIFY_DIR"),
-    ) else {
-        eprintln!(
-            "skipped: set SOUFFLE_VERIFY_FIXTURE, SOUFFLE_VERIFY_MODEL and SOUFFLE_VERIFY_DIR"
-        );
-        return None;
-    };
-    let required = [
+/// benches. A bench asked for without them fails instead of passing unrun.
+fn soft_only_inputs() -> (PathBuf, PathBuf, PathBuf) {
+    let var =
+        |name: &str| PathBuf::from(std::env::var_os(name).unwrap_or_else(|| panic!("set {name}")));
+    let fixture = var("SOUFFLE_VERIFY_FIXTURE");
+    for required in [
         fixture.clone(),
         fixture.with_extension("timings.tsv"),
         fixture.with_extension("reference.txt"),
-    ];
-    if let Some(missing) = required.iter().find(|path| !path.is_file()) {
-        eprintln!("skipped: missing fixture file {}", missing.display());
-        return None;
+    ] {
+        assert!(
+            required.is_file(),
+            "missing fixture file {}",
+            required.display()
+        );
     }
-    Some((fixture, model, dir))
+    (
+        fixture,
+        var("SOUFFLE_VERIFY_MODEL"),
+        var("SOUFFLE_VERIFY_DIR"),
+    )
 }
 
 /// 24 kHz mono samples and planned speech intervals (seconds) of a fixture.
@@ -493,9 +491,7 @@ fn soft_only_run(
 #[ignore = "requires local Nightly weights and long fixture; one Metal job at a time"]
 fn soft_only_full_fixture() {
     crate::debug::set_transcription_debug(false);
-    let Some((fixture, model_path, dir)) = soft_only_inputs() else {
-        return;
-    };
+    let (fixture, model_path, dir) = soft_only_inputs();
     let (pcm, intervals) = soft_only_fixture(&fixture);
     assert_eq!(intervals.len(), 18);
     assert!(pcm.len() as f64 / SAMPLE_RATE as f64 > 460.0);
@@ -515,9 +511,7 @@ fn soft_only_full_fixture() {
 #[ignore = "requires local Nightly weights and long fixture; one Metal job at a time"]
 fn soft_only_full_fixture_twice() {
     crate::debug::set_transcription_debug(false);
-    let Some((fixture, model_path, dir)) = soft_only_inputs() else {
-        return;
-    };
+    let (fixture, model_path, dir) = soft_only_inputs();
     let (pcm, intervals) = soft_only_fixture(&fixture);
     let mut engine = soft_only_engine(&model_path);
     let mut runs = Vec::new();
