@@ -86,9 +86,6 @@ fn build_meeting_on_segment(
             return;
         }
 
-        let Ok(_flushing) = flush_lock.lock() else {
-            return;
-        };
         {
             let Ok(mut guard) = accumulator.lock() else {
                 return;
@@ -98,6 +95,9 @@ fn build_meeting_on_segment(
             };
             meeting.new_segments.push(seg);
         }
+        let Ok(_flushing) = flush_lock.lock() else {
+            return;
+        };
         persist_unflushed_segments(&accumulator, &db, MEETING_FLUSH_THRESHOLD);
     })
 }

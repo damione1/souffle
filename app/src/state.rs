@@ -361,7 +361,7 @@ impl AppState {
         // Salvage an in-progress meeting: stop_meeting_recording can no
         // longer run once the machine is in Error, so the accumulated
         // segments would otherwise be lost.
-        let _flushing = self.meeting_flush_lock.lock();
+        let flushing = self.meeting_flush_lock.lock();
         let accumulator = self
             .meeting_accumulator
             .lock()
@@ -386,6 +386,7 @@ impl AppState {
             }
             drop(write_lease);
         }
+        drop(flushing);
 
         if let Err(e) = self.apply_transition(StateAction::Fail { source, message }) {
             warn!("Failed to apply Fail transition after session abort: {e}");
