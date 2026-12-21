@@ -2729,6 +2729,9 @@ async fn read_live_dictation_text(weak: slint::Weak<MainWindow>) -> String {
 /// Status code `idle_view.slint` translates and pairs with the action that
 /// opens the Permissions dialog.
 const PASTE_ACCESSIBILITY_MISSING: &str = "PASTE_ACCESSIBILITY_MISSING";
+/// Status codes `idle_view.slint` translates for any other paste failure.
+const PASTE_FAILED_COPIED: &str = "PASTE_FAILED_COPIED";
+const PASTE_AND_COPY_FAILED: &str = "PASTE_AND_COPY_FAILED";
 
 /// Why a finished dictation still needs the user: the banner text (or a code
 /// the view translates), plus the raw paste error when the paste is what
@@ -2758,15 +2761,12 @@ fn paste_failure(
     let status = if paste_error == souffle_lib::clipboard::ACCESSIBILITY_STALE_ERROR {
         PASTE_ACCESSIBILITY_MISSING.to_string()
     } else {
+        eprintln!("Dictation paste failed: {paste_error}");
         match copy() {
-            Ok(()) => format!(
-                "Collage impossible. Le texte a été copié dans le presse-papiers : {paste_error}"
-            ),
+            Ok(()) => PASTE_FAILED_COPIED.to_string(),
             Err(copy_error) => {
                 eprintln!("Dictation fallback copy failed: {copy_error}");
-                format!(
-                    "Collage et copie impossibles. Récupérez le texte ci-dessous : {paste_error}; {copy_error}"
-                )
+                PASTE_AND_COPY_FAILED.to_string()
             }
         }
     };
@@ -9631,7 +9631,10 @@ mod live_system_audio_tests {
 
 #[cfg(test)]
 mod paste_failure_tests {
-    use super::{DictationFinalizeError, PASTE_ACCESSIBILITY_MISSING, paste_failure};
+    use super::{
+        DictationFinalizeError, PASTE_ACCESSIBILITY_MISSING, PASTE_AND_COPY_FAILED,
+        PASTE_FAILED_COPIED, paste_failure,
+    };
     use souffle_lib::clipboard::ACCESSIBILITY_STALE_ERROR;
 
     // SOU-329: the cause survives to the banner (which then offers the
@@ -9658,21 +9661,21 @@ mod paste_failure_tests {
             Ok(())
         });
         assert!(copied.get());
-        assert!(
-            failure.status.starts_with("Collage impossible."),
-            "{}",
-            failure.status
+        assert_eq!(
+            failure,
+            DictationFinalizeError {
+                status: PASTE_FAILED_COPIED.to_string(),
+                paste_error: Some("Key press Meta: boom".to_string()),
+            }
         );
-        assert_eq!(failure.paste_error.as_deref(), Some("Key press Meta: boom"));
 
         let failure = paste_failure(
             format!("{ACCESSIBILITY_STALE_ERROR} (no pasteboard)"),
             || Err("still no pasteboard".into()),
         );
-        assert!(
-            failure.status.starts_with("Collage et copie impossibles."),
-            "a failed fallback copy is a different problem: {}",
-            failure.status
+        assert_eq!(
+            failure.status, PASTE_AND_COPY_FAILED,
+            "a failed fallback copy is a different problem"
         );
     }
 

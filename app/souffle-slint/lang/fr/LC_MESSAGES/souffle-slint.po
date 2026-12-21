@@ -3649,6 +3649,16 @@ msgstr "Collage impossible : Soufflé n'a pas l'autorisation Accessibilité. Le 
 
 #: ui/idle_view.slint
 msgctxt "IdleView"
+msgid "Collage impossible. Le texte a été copié dans le presse-papiers."
+msgstr "Collage impossible. Le texte a été copié dans le presse-papiers."
+
+#: ui/idle_view.slint
+msgctxt "IdleView"
+msgid "Collage et copie impossibles. Récupérez le texte ci-dessous."
+msgstr "Collage et copie impossibles. Récupérez le texte ci-dessous."
+
+#: ui/idle_view.slint
+msgctxt "IdleView"
 msgid "Réparer l'accessibilité"
 msgstr "Réparer l'accessibilité"
 

@@ -3632,6 +3632,16 @@ msgstr "Paste failed: Soufflé does not have the Accessibility permission. The t
 
 #: ui/idle_view.slint
 msgctxt "IdleView"
+msgid "Collage impossible. Le texte a été copié dans le presse-papiers."
+msgstr "Paste failed. The text was copied to the clipboard."
+
+#: ui/idle_view.slint
+msgctxt "IdleView"
+msgid "Collage et copie impossibles. Récupérez le texte ci-dessous."
+msgstr "Paste and copy failed. Recover the text below."
+
+#: ui/idle_view.slint
+msgctxt "IdleView"
 msgid "Réparer l'accessibilité"
 msgstr "Repair Accessibility"
 

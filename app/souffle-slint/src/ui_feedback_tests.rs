@@ -475,11 +475,42 @@ fn a_paste_refused_for_accessibility_offers_the_repair() {
     );
     assert!(window.get_settings_permissions_dialog_open());
 
-    window.set_transcription_status_message("Collage impossible. Autre cause".into());
+    window.set_transcription_status_message("PASTE_FAILED_COPIED".into());
     settle();
     assert_eq!(
         count_labelled(&window, AccessibleRole::Button, "Réparer l'accessibilité"),
         0,
         "only the Accessibility cause offers the repair"
     );
+}
+
+// SOU-056: every paste failure banner follows the interface language and
+// names no Settings itinerary.
+#[test]
+fn paste_failure_banners_are_translated() {
+    let window = main_window();
+    slint::select_bundled_translation("en").expect("bundled translation");
+    for (code, text) in [
+        (
+            "PASTE_ACCESSIBILITY_MISSING",
+            "Paste failed: Soufflé does not have the Accessibility permission. The text was copied to the clipboard.",
+        ),
+        (
+            "PASTE_FAILED_COPIED",
+            "Paste failed. The text was copied to the clipboard.",
+        ),
+        (
+            "PASTE_AND_COPY_FAILED",
+            "Paste and copy failed. Recover the text below.",
+        ),
+    ] {
+        window.set_transcription_status_message(code.into());
+        settle();
+        assert_eq!(
+            count_labelled(&window, AccessibleRole::Text, text),
+            1,
+            "{code}"
+        );
+    }
+    slint::select_bundled_translation("fr").expect("bundled translation");
 }
