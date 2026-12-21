@@ -32,6 +32,7 @@ The backend does not know about Slint. The UI calls backend functions directly (
 | `engine` | The `TranscriptionEngine` trait and its implementations: Kyutai, Whisper, Parakeet, Apple Speech. |
 | `filter` | Audio filters (Silero VAD) and text filters (dictionary, fillers, whitespace). |
 | `commands` | Everything the UI can ask for: start and stop sessions, settings, meetings, models, data. |
+| `session` | What a recording session does below its commands: the capture and engine start and stop sequences, the per-segment callbacks, the stop a system sleep asks for. |
 | `db` | SQLite access: schema, migrations, meetings, dictation, search. |
 | `summary` | Local summaries and compaction (experimental). |
 | `native`, `pill`, `tray` | AppKit integration: app delegate, shortcuts, single instance, the floating overlay, the menu bar item. |
@@ -107,7 +108,7 @@ When it changes, `sync_transition` sends `NativeAction::RefreshRuntime` and the 
    - `SingleMode` (dictation, and meetings without speaker separation) gates frames with Silero VAD, with a look-back and a drain window so the first and last words survive.
    - `DiarizedMode` (meetings that separate Me from Them) feeds the microphone and system audio as two lanes of one engine through `transcribe_dual`. It skips the actor's VAD because both lanes must advance together: Kyutai steps them as a batch of two, and batch engines keep a separate VAD state per lane on one loaded model.
 3. **Engine and filters.** The engine produces `TranscriptionSegment`s, tentative or final. Text filters (dictionary, fillers, whitespace) run on each one, then the session's `SegmentCallback` is called, still on `engine-actor`.
-4. **Callback.** The callback is built in `app/src/commands/transcription.rs`:
+4. **Callback.** The callback is built in `app/src/session/segment.rs`:
    - every segment goes to the UI through a `ProgressChannel`, which the UI turns into a `slint::invoke_from_event_loop` call;
    - for a dictation, the text also feeds the overlay preview, and the final text is saved to the history (`add_dictation_entry`) once the dictation stops;
    - for a meeting, final segments are kept in the `MeetingAccumulator` and appended to SQLite in small batches (`Database::append_segments`, threshold `MEETING_FLUSH_THRESHOLD`). Each append also reindexes the meeting for full-text search, so a live meeting is searchable.
