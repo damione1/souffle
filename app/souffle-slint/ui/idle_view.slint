@@ -63,6 +63,12 @@ export component IdleView inherits Rectangle {
         if error == "PASTE_ACCESSIBILITY_MISSING" {
             return @tr("Collage impossible : Soufflé n'a pas l'autorisation Accessibilité. Le texte a été copié dans le presse-papiers.");
         }
+        if error == "PASTE_FAILED_COPIED" {
+            return @tr("Collage impossible. Le texte a été copié dans le presse-papiers.");
+        }
+        if error == "PASTE_AND_COPY_FAILED" {
+            return @tr("Collage et copie impossibles. Récupérez le texte ci-dessous.");
+        }
         if error == "MODEL_NOT_DOWNLOADED" {
             return @tr("Modèle non téléchargé - ouvrez Réglages pour le télécharger.");
         }
