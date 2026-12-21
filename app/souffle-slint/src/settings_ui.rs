@@ -73,6 +73,7 @@ pub fn populate(window: &MainWindow, settings: &AppSettings) {
     );
     window.set_settings_paste_delay_ms(settings.paste_delay_ms as i32);
     window.set_settings_pill_hidden(settings.pill_hidden);
+    window.set_settings_pill_echo(settings.pill_echo);
     window.set_settings_feedback_sounds_enabled(settings.feedback_sounds_enabled);
 
     window.set_settings_calendar_enabled(settings.calendar_integration_enabled);
@@ -210,6 +211,9 @@ pub fn populate_shortcuts(
     // shows the startup shortcut after it has changed.
     project(window, LabelSlot::DictationHint, &shortcuts.toggle);
     project(window, LabelSlot::SettingsPtt, &shortcuts.push_to_talk);
+    souffle_lib::pill::set_shortcut_chip_label(crate::shortcut_label::format(
+        &shortcuts.push_to_talk,
+    ));
 
     let native_bound =
         |value: &str| !value.is_empty() && native_shortcuts.iter().any(|n| n == value);

@@ -45,6 +45,7 @@ export component SettingsView inherits KitAppShell {
     in property <int> paste-delay-min;
     in property <int> paste-delay-max;
     in property <bool> pill-hidden;
+    in property <bool> pill-echo: true;
     in property <bool> feedback-sounds-enabled;
     in property <string> toggle-shortcut-label;
     in property <string> ptt-shortcut-label;
@@ -211,6 +212,7 @@ export component SettingsView inherits KitAppShell {
     callback paste-method-changed(PasteMethod);
     callback paste-delay-changed(int);
     callback pill-hidden-changed(bool);
+    callback pill-echo-changed(bool);
     callback feedback-sounds-enabled-changed(bool);
     callback shortcut-record-requested(ShortcutField);
     callback shortcut-captured(ShortcutField, string, bool, bool, bool, bool);
@@ -574,12 +576,14 @@ export component SettingsView inherits KitAppShell {
                                     shortcut-notice: root.shortcut-notice;
                                     native-tap-warning-visible: root.native-tap-warning-visible;
                                     pill-hidden: root.pill-hidden;
+                                    pill-echo: root.pill-echo;
                                     theme-changed(value) => { root.theme-changed(value); }
                                     locale-changed(value) => { root.locale-changed(value); }
                                     auto-paste-changed(value) => { root.auto-paste-changed(value); }
                                     paste-method-changed(value) => { root.paste-method-changed(value); }
                                     paste-delay-changed(value) => { root.paste-delay-changed(value); }
                                     pill-hidden-changed(value) => { root.pill-hidden-changed(value); }
+                                    pill-echo-changed(value) => { root.pill-echo-changed(value); }
                                     shortcut-record-requested(field) => { root.shortcut-record-requested(field); }
                                     shortcut-captured(field, text, ctrl, shift, alt, meta) => { root.shortcut-captured(field, text, ctrl, shift, alt, meta); }
                                     shortcut-released(field, text, ctrl, shift, alt, meta) => { root.shortcut-released(field, text, ctrl, shift, alt, meta); }

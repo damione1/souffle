@@ -3749,3 +3749,13 @@ msgstr "Always polish"
 msgctxt "PickerLabels"
 msgid "Coller tel quel"
 msgstr "Paste as is"
+
+#: ui/components/settings/interface_section.slint
+msgctxt "InterfaceSection"
+msgid "Afficher le texte dicté dans l'overlay"
+msgstr "Show dictated text in the overlay"
+
+#: ui/components/settings/interface_section.slint
+msgctxt "InterfaceSection"
+msgid "Désactivez pour les mots de passe et les notes sensibles : l'overlay n'affiche alors que le nombre de mots."
+msgstr "Turn off for passwords and sensitive notes: the overlay then shows only the word count."

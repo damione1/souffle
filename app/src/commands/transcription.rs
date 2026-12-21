@@ -749,9 +749,13 @@ fn build_dictation_on_segment(
         };
         if !is_final {
             let preview = dictation_live_preview(&state.accumulated, &text);
-            let tail = crate::pill::live_text_tail(&preview, crate::pill::LIVE_TEXT_MAX_CHARS);
             drop(state);
-            crate::pill::push_live_text_with_provisional(&tail, &text);
+            if crate::pill::live_echo() {
+                let tail = crate::pill::live_text_tail(&preview, crate::pill::LIVE_TEXT_MAX_CHARS);
+                crate::pill::push_live_text_with_provisional(&tail, &text);
+            } else {
+                crate::pill::push_live_text(&crate::pill::hud_live_text(&preview));
+            }
             return;
         }
         if !state.accumulated.is_empty()
@@ -761,10 +765,9 @@ fn build_dictation_on_segment(
             state.accumulated.push(' ');
         }
         state.accumulated.push_str(&text);
-        let tail =
-            crate::pill::live_text_tail(&state.accumulated, crate::pill::LIVE_TEXT_MAX_CHARS);
+        let shown = crate::pill::hud_live_text(&state.accumulated);
         drop(state);
-        crate::pill::offer_live_text(tail);
+        crate::pill::offer_live_text(shown);
     })
 }
 

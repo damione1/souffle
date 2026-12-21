@@ -538,6 +538,8 @@ fn main() {
                 PillPanelMode::Loading
             } else if surface.starts_with("hud-finalizing") {
                 PillPanelMode::Finalizing
+            } else if surface.starts_with("hud-notice") {
+                PillPanelMode::Notice
             } else {
                 PillPanelMode::Dictation
             };
@@ -553,6 +555,8 @@ fn main() {
                 (PillPanelMode::Loading, false) => "Loading the model, you can start speaking",
                 (PillPanelMode::Finalizing, true) => "Finalisation…",
                 (PillPanelMode::Finalizing, false) => "Finalizing…",
+                (PillPanelMode::Notice, true) => "Trop court, parlez un peu plus longtemps",
+                (PillPanelMode::Notice, false) => "Too short, speak a little longer",
             })
             .unwrap();
             let a11y = match mode {
@@ -562,7 +566,8 @@ fn main() {
                 PillPanelMode::Dictation
                 | PillPanelMode::Polishing
                 | PillPanelMode::Loading
-                | PillPanelMode::Finalizing => title.clone(),
+                | PillPanelMode::Finalizing
+                | PillPanelMode::Notice => title.clone(),
             };
             let stop = CString::new(if lang == "en" {
                 "Stop recording"
@@ -580,7 +585,8 @@ fn main() {
                 | PillPanelMode::Meeting
                 | PillPanelMode::Polishing
                 | PillPanelMode::Loading
-                | PillPanelMode::Finalizing => String::new(),
+                | PillPanelMode::Finalizing
+                | PillPanelMode::Notice => String::new(),
             })
             .unwrap();
             unsafe {
