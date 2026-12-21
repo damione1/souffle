@@ -180,11 +180,11 @@ mod tests {
         MEETING_FLUSH_THRESHOLD, build_meeting_on_segment, dictation_live_preview,
         persist_unflushed_segments,
     };
-    use crate::commands::transcription::meeting_header;
     use crate::db::Database;
     use crate::engine::{TranscriptionSegment, default_transcription_profile};
     use crate::pipeline::SegmentCallback;
     use crate::progress::ProgressChannel;
+    use crate::session::start::meeting_header;
     use crate::state::MeetingAccumulator;
     use crate::test_helpers::fixtures::test_db;
     use chrono::Utc;

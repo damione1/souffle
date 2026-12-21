@@ -3,3 +3,5 @@
 //! commands keep the state machine checks and transitions, and delegate here.
 
 pub(crate) mod segment;
+pub(crate) mod start;
+pub(crate) mod stop;
