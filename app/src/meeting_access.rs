@@ -3,7 +3,7 @@
 //! await, actor reply, or native/window dispatch. Lock order: access -> machine
 //! -> lease phase; DB is acquired only after the permission has been checked.
 use std::collections::HashMap;
-use std::sync::{Arc, Mutex, Weak};
+use std::sync::{Arc, Mutex, MutexGuard, Weak};
 
 use crate::lock_ext::MutexExt;
 use crate::state_machine::{AppStateMachine, RecordingKind};
@@ -15,12 +15,37 @@ pub enum MeetingDeleteBlockReason {
     Finalizing,
 }
 
+/// The lock a permission read or a deletion found poisoned. Either way the
+/// meeting stays protected: callers treat it as a refusal.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
+pub enum PoisonedLock {
+    #[error("Lock poisoned: meeting writers")]
+    Writers,
+    #[error("Lock poisoned: app state")]
+    Machine,
+    #[error("Lock poisoned: meeting phase")]
+    Phase,
+}
+
 #[derive(Debug, thiserror::Error)]
 pub enum MeetingDeleteError {
     #[error("{}", .0.message())]
     Blocked(MeetingDeleteBlockReason),
+    #[error(transparent)]
+    Lock(#[from] PoisonedLock),
     #[error("{0}")]
     Failed(String),
+}
+
+/// Why closing the header of a meeting whose start failed did not complete.
+#[derive(Debug, thiserror::Error)]
+pub enum MeetingRecoveryError {
+    #[error("Meeting {0} no longer exists")]
+    Missing(String),
+    #[error("{0}")]
+    Audio(String),
+    #[error("{0}")]
+    Database(String),
 }
 
 impl MeetingDeleteBlockReason {
@@ -102,9 +127,9 @@ impl MeetingAccess {
         &self,
         machine: &Mutex<AppStateMachine>,
         id: &str,
-    ) -> Result<Option<MeetingDeleteBlockReason>, String> {
-        let writers = self.writers.acquire()?;
-        let machine = machine.acquire()?;
+    ) -> Result<Option<MeetingDeleteBlockReason>, PoisonedLock> {
+        let writers = lock(&self.writers, PoisonedLock::Writers)?;
+        let machine = lock(machine, PoisonedLock::Machine)?;
         blocked_reason(&writers, &machine, id)
     }
 
@@ -112,9 +137,9 @@ impl MeetingAccess {
     pub(crate) fn meeting_in_progress(
         &self,
         machine: &Mutex<AppStateMachine>,
-    ) -> Result<bool, String> {
-        let writers = self.writers.acquire()?;
-        let machine = machine.acquire()?;
+    ) -> Result<bool, PoisonedLock> {
+        let writers = lock(&self.writers, PoisonedLock::Writers)?;
+        let machine = lock(machine, PoisonedLock::Machine)?;
         if matches!(*machine, AppStateMachine::RecordingMeeting { .. }) {
             return Ok(true);
         }
@@ -122,7 +147,7 @@ impl MeetingAccess {
             .values()
             .filter(|writer| writer.owner.strong_count() != 0)
         {
-            if *writer.phase.acquire()? != MeetingDeleteBlockReason::Finalizing {
+            if *lock(&writer.phase, PoisonedLock::Phase)? != MeetingDeleteBlockReason::Finalizing {
                 return Ok(true);
             }
         }
@@ -135,11 +160,11 @@ impl MeetingAccess {
         id: &str,
         action: impl FnOnce() -> Result<T, String>,
     ) -> Result<T, MeetingDeleteError> {
-        let writers = self.writers.acquire().map_err(MeetingDeleteError::Failed)?;
+        let writers = lock(&self.writers, PoisonedLock::Writers)?;
         // Keep both locks until DB and disk deletion have finished. Normal
         // start/resume are protected by their lease before touching either.
-        let machine = machine.acquire().map_err(MeetingDeleteError::Failed)?;
-        let block = blocked_reason(&writers, &machine, id).map_err(MeetingDeleteError::Failed)?;
+        let machine = lock(machine, PoisonedLock::Machine)?;
+        let block = blocked_reason(&writers, &machine, id)?;
         guard_action(block, action)
             .map_err(MeetingDeleteError::Blocked)?
             .map_err(MeetingDeleteError::Failed)
@@ -162,7 +187,7 @@ fn blocked_reason(
     writers: &HashMap<String, MeetingWriter>,
     machine: &AppStateMachine,
     id: &str,
-) -> Result<Option<MeetingDeleteBlockReason>, String> {
+) -> Result<Option<MeetingDeleteBlockReason>, PoisonedLock> {
     let state_reason = match machine {
         AppStateMachine::RecordingMeeting { meeting_id, .. } if meeting_id == id => {
             Some(MeetingDeleteBlockReason::Recording)
@@ -189,8 +214,12 @@ fn blocked_reason(
     writers
         .get(id)
         .filter(|writer| writer.owner.strong_count() != 0)
-        .map(|writer| writer.phase.acquire().map(|phase| *phase))
+        .map(|writer| lock(&writer.phase, PoisonedLock::Phase).map(|phase| *phase))
         .transpose()
+}
+
+fn lock<T>(mutex: &Mutex<T>, which: PoisonedLock) -> Result<MutexGuard<'_, T>, PoisonedLock> {
+    mutex.lock().map_err(|_| which)
 }
 
 fn permissions_changed() {
@@ -221,6 +250,37 @@ mod tests {
             guard_action(None, || effects.set(effects.get() + 1)).unwrap();
             assert_eq!(effects.get(), 1);
         }
+    }
+
+    #[test]
+    fn poisoned_writers_refuse_permission_and_delete_before_the_action() {
+        let access = Arc::new(MeetingAccess::default());
+        let poison = Arc::clone(&access);
+        std::thread::spawn(move || {
+            let _writers = poison.writers.lock().unwrap();
+            panic!("poison the writers lock");
+        })
+        .join()
+        .unwrap_err();
+        let machine = Mutex::new(AppStateMachine::Idle);
+        assert_eq!(
+            access.block(&machine, "meeting"),
+            Err(PoisonedLock::Writers)
+        );
+        assert_eq!(
+            access.meeting_in_progress(&machine),
+            Err(PoisonedLock::Writers)
+        );
+        let ran = std::cell::Cell::new(false);
+        let result = access.delete(&machine, "meeting", || {
+            ran.set(true);
+            Ok(())
+        });
+        assert!(matches!(
+            result,
+            Err(MeetingDeleteError::Lock(PoisonedLock::Writers))
+        ));
+        assert!(!ran.get());
     }
 
     #[test]

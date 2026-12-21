@@ -734,9 +734,7 @@ fn wire_meeting_detail_delete(
                 refresh_timeline(&window, &handle);
             }
             Err(souffle_lib::meeting_access::MeetingDeleteError::Blocked(_)) => {}
-            Err(souffle_lib::meeting_access::MeetingDeleteError::Failed(error)) => {
-                window.set_meeting_detail_delete_error(error.into())
-            }
+            Err(error) => window.set_meeting_detail_delete_error(error.to_string().into()),
         }
     });
 }
@@ -751,7 +749,7 @@ fn wire_timeline_item_removed(window: &MainWindow, handle: AppHandle) {
             TimelineKind::Meeting => match action_guards::delete_from_handler(&handle, &id) {
                 Ok(()) => Ok(()),
                 Err(souffle_lib::meeting_access::MeetingDeleteError::Blocked(_)) => return,
-                Err(souffle_lib::meeting_access::MeetingDeleteError::Failed(error)) => Err(error),
+                Err(error) => Err(error.to_string()),
             },
         };
         if let Err(error) = result {

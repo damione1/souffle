@@ -152,7 +152,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             Err(MeetingDeleteError::Blocked(reason)) => {
                 eprintln!("Fixture refused deletion: {reason:?}")
             }
-            Err(MeetingDeleteError::Failed(error)) => eprintln!("Fixture error: {error}"),
+            Err(error) => eprintln!("Fixture error: {error}"),
         }
     });
     window.on_meeting_detail_delete(move || {
