@@ -2695,6 +2695,22 @@ mod tests {
             assert_ne!(loaded, stored_app_settings(), "{dropped} is never read");
         }
     }
+
+    #[test]
+    fn descriptor_tables_cover_exactly_the_frozen_keys() {
+        let mut keys: Vec<&str> = super::APP_SETTING_FIELDS
+            .iter()
+            .map(|field| field.key)
+            .collect();
+        keys.sort_unstable();
+        assert_eq!(keys, PERSISTED_APP_SETTING_KEYS);
+
+        let shortcut_keys: Vec<&str> = super::SHORTCUT_FIELDS
+            .iter()
+            .map(|field| field.key)
+            .collect();
+        assert_eq!(shortcut_keys, ["shortcut_toggle", "shortcut_push_to_talk"]);
+    }
 }
 
 #[cfg(test)]
