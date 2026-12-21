@@ -7,6 +7,7 @@ pub mod schema;
 pub mod search;
 pub mod settings;
 pub mod snippets;
+pub mod timeline;
 
 use std::path::Path;
 use std::sync::Mutex;

@@ -394,37 +394,66 @@ fn wire_summary_template_edit_callbacks(
     });
 }
 
-/// Re-fetches dictations + meetings from the real database and rebuilds the
-/// Timeline model - mirrors features/timeline/controller.svelte.ts's
-/// `refresh()`. Reads the current filter/search straight off the window
-/// (already the source of truth via its in-out properties) rather than
-/// threading them through as parameters.
+/// Re-reads the history from the database and rebuilds the Timeline model.
+/// Without a search only the page on screen is read, with the kind filter
+/// applied by the query, so every page holds a full page of entries and the
+/// total counts the whole history. A search matches titles across the whole
+/// filtered history and pages through its matches. Reads the current
+/// filter/search straight off the window (already the source of truth via
+/// its in-out properties) rather than threading them through as parameters.
 fn refresh_timeline(window: &MainWindow, tauri_handle: &AppHandle) {
-    let kind_filter = window.get_kind_filter();
+    let source = timeline::timeline_source(window.get_kind_filter());
     let search_query = window.get_search_query().to_string();
+    let db = &tauri_handle.db;
 
-    let state = Arc::clone(tauri_handle);
-    let dictations = match souffle_lib::commands::list_dictation_entries(state, Some(200)) {
-        Ok(entries) => entries,
-        Err(e) => {
-            eprintln!("Failed to list dictation entries: {e}");
+    let is_empty = db.count_timeline(None).map_or_else(
+        |e| {
+            eprintln!("Failed to count the history: {e}");
+            true
+        },
+        |count| count == 0,
+    );
+    if search_query.trim().is_empty() {
+        let page = history_page(db, source, timeline::requested_page(window));
+        window.set_timeline_has_matches(!page.groups.is_empty());
+        timeline::show_page(window, page);
+    } else {
+        let items = db.list_timeline(source, 0, None).unwrap_or_else(|e| {
+            eprintln!("Failed to list the history: {e}");
             Vec::new()
-        }
-    };
-    let state = Arc::clone(tauri_handle);
-    let meetings = match souffle_lib::commands::list_meetings(state) {
-        Ok(meetings) => meetings,
-        Err(e) => {
-            eprintln!("Failed to list meetings: {e}");
-            Vec::new()
-        }
-    };
-
-    let is_empty = dictations.is_empty() && meetings.is_empty();
-    let groups = timeline::build_groups(&dictations, &meetings, kind_filter, &search_query);
-    window.set_timeline_has_matches(!groups.is_empty());
-    timeline::show_history(window, groups);
+        });
+        let groups = timeline::build_groups(&items, &search_query);
+        window.set_timeline_has_matches(!groups.is_empty());
+        timeline::show_history(window, groups);
+    }
     window.set_timeline_is_empty(is_empty);
+}
+
+/// Page `requested` of the history, or its last page when it no longer
+/// reaches that far, read from the database alone.
+fn history_page(
+    db: &souffle_lib::db::Database,
+    source: Option<souffle_lib::db::search::SearchSource>,
+    requested: usize,
+) -> timeline::HistoryPage {
+    let size = timeline::HISTORY_PAGE_SIZE;
+    let total = db.count_timeline(source).unwrap_or_else(|e| {
+        eprintln!("Failed to count the history: {e}");
+        0
+    });
+    let (page, page_count) = timeline::page_bounds(total, requested, size);
+    let items = db
+        .list_timeline(source, page * size, Some(size))
+        .unwrap_or_else(|e| {
+            eprintln!("Failed to list the history: {e}");
+            Vec::new()
+        });
+    timeline::HistoryPage {
+        groups: timeline::build_groups(&items, ""),
+        page,
+        page_count,
+        total,
+    }
 }
 
 /// system-audio.ts's `liveSystemAudioState`: no snapshot yet means the
@@ -9580,6 +9609,62 @@ mod tests {
     fn committed_add_clears_after_close_but_preserves_a_newer_draft() {
         assert_add_draft_settlement_after_close(None);
         assert_add_draft_settlement_after_close(Some("Newer draft"));
+    }
+
+    #[test]
+    fn a_history_page_is_one_full_query_page_across_both_kinds() {
+        use slint::Model;
+        use souffle_lib::db::search::SearchSource;
+
+        let dir = tempfile::tempdir().unwrap();
+        let db = souffle_lib::db::Database::open(&dir.path().join("history.db")).unwrap();
+        for index in 0..40 {
+            let at = format!("2026-03-0{}T{:02}:00:00Z", 1 + index / 20, index % 20);
+            db.add_dictation_entry(&format!("d{index:02}"), "dictée", &at)
+                .unwrap();
+        }
+        let started_at = "2026-03-02T23:30:00Z".parse().unwrap();
+        db.save_meeting(&souffle_lib::transcript::MeetingTranscript {
+            id: "m".into(),
+            title: "Réunion".into(),
+            started_at,
+            ended_at: Some(started_at),
+            duration_seconds: 90.,
+            transcription_profile: Default::default(),
+            recording_sessions: vec![],
+            segments: vec![],
+            summary: None,
+            summary_is_stale: false,
+            summary_model: None,
+            summary_generated_at: None,
+            structured_summary: None,
+            compact_transcript: None,
+            edited_transcript: None,
+            notes: None,
+            calendar_event_id: None,
+            participants: vec![],
+            system_audio: None,
+        })
+        .unwrap();
+
+        let entries = |page: &super::timeline::HistoryPage| -> usize {
+            page.groups
+                .iter()
+                .map(|group| group.entries.row_count())
+                .sum()
+        };
+        let first = super::history_page(&db, None, 0);
+        assert_eq!((first.page, first.page_count, first.total), (0, 2, 41));
+        assert_eq!(entries(&first), super::timeline::HISTORY_PAGE_SIZE);
+        let top = first.groups[0].entries.row_data(0).unwrap();
+        assert_eq!((top.kind, top.id.as_str()), (TimelineKind::Meeting, "m"));
+
+        let past_the_end = super::history_page(&db, None, 7);
+        assert_eq!(past_the_end.page, 1);
+        assert_eq!(entries(&past_the_end), 11);
+
+        let meetings = super::history_page(&db, Some(SearchSource::Meeting), 0);
+        assert_eq!((meetings.total, entries(&meetings)), (1, 1));
     }
 }
 

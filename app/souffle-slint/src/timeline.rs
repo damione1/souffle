@@ -5,8 +5,8 @@
 
 use chrono::{DateTime, Datelike, Local, NaiveDate, Utc};
 use souffle_lib::calendar::CalendarEvent;
-use souffle_lib::db::dictation::DictationEntry;
-use souffle_lib::transcript::MeetingListItem;
+use souffle_lib::db::search::SearchSource;
+use souffle_lib::db::timeline::TimelineItem;
 
 use crate::{
     HistoryEntry, TimelineDay, TimelineDayGroup, TimelineFilter, TimelineKind, UpcomingEvent,
@@ -53,78 +53,48 @@ fn day_group(day: NaiveDate, today: NaiveDate, entries: Vec<HistoryEntry>) -> Ti
     }
 }
 
-/// One merged, sorted (newest first) entry per dictation/meeting - mirrors
-/// `toTimelineItems`. Returns entries paired with their sort/group key so
-/// the caller doesn't have to re-parse the timestamp.
-fn merge_entries(
-    dictations: &[DictationEntry],
-    meetings: &[MeetingListItem],
-) -> Vec<(DateTime<Utc>, HistoryEntry)> {
-    let mut entries: Vec<(DateTime<Utc>, HistoryEntry)> =
-        Vec::with_capacity(dictations.len() + meetings.len());
-
-    for entry in dictations {
-        let Ok(at) = DateTime::parse_from_rfc3339(&entry.timestamp) else {
-            continue;
+/// One entry per dictation/meeting, in the order the database returned
+/// them (newest first), paired with the instant its day group is keyed on.
+fn entries(items: &[TimelineItem]) -> impl Iterator<Item = (DateTime<Utc>, HistoryEntry)> + '_ {
+    items.iter().map(|item| {
+        let (kind, duration_label) = match item.source {
+            SearchSource::Dictation => (TimelineKind::Dictation, String::new()),
+            SearchSource::Meeting => (
+                TimelineKind::Meeting,
+                format_duration(item.duration_seconds),
+            ),
         };
-        let at = at.with_timezone(&Utc);
-        entries.push((
-            at,
+        (
+            item.at,
             HistoryEntry {
-                kind: TimelineKind::Dictation,
-                id: entry.id.clone().into(),
-                title: entry.text.clone().into(),
-                time_label: time_label(at).into(),
-                duration_label: "".into(),
-                has_summary: false,
-                summary_is_stale: false,
+                kind,
+                id: item.id.clone().into(),
+                title: item.title.clone().into(),
+                time_label: time_label(item.at).into(),
+                duration_label: duration_label.into(),
+                has_summary: item.has_summary,
+                summary_is_stale: item.summary_is_stale,
             },
-        ));
-    }
-
-    for meeting in meetings {
-        entries.push((
-            meeting.started_at,
-            HistoryEntry {
-                kind: TimelineKind::Meeting,
-                id: meeting.id.clone().into(),
-                title: meeting.title.clone().into(),
-                time_label: time_label(meeting.started_at).into(),
-                duration_label: format_duration(meeting.duration_seconds).into(),
-                has_summary: meeting.has_summary,
-                summary_is_stale: meeting.summary_is_stale,
-            },
-        ));
-    }
-
-    entries.sort_by_key(|entry| std::cmp::Reverse(entry.0));
-    entries
+        )
+    })
 }
 
-/// Kind filter ("all" | "meeting" | "dictation") + substring title search -
-/// mirrors `currentFilteredItems` minus the FTS branch (search_text is not
-/// wired here yet; substring match on title is the same fallback the
-/// Svelte controller uses when there's no FTS hit).
-pub fn build_groups(
-    dictations: &[DictationEntry],
-    meetings: &[MeetingListItem],
-    kind_filter: TimelineFilter,
-    search_query: &str,
-) -> Vec<TimelineDayGroup> {
+/// Which history rows the kind filter ("all" | "meeting" | "dictation")
+/// keeps, as the database filters them.
+pub fn timeline_source(kind_filter: TimelineFilter) -> Option<SearchSource> {
+    match kind_filter {
+        TimelineFilter::All => None,
+        TimelineFilter::Meeting => Some(SearchSource::Meeting),
+        TimelineFilter::Dictation => Some(SearchSource::Dictation),
+    }
+}
+
+/// Day groups of `items` (already filtered by kind, newest first) whose
+/// title contains `search_query`, ignoring case.
+pub fn build_groups(items: &[TimelineItem], search_query: &str) -> Vec<TimelineDayGroup> {
     let query = search_query.trim().to_lowercase();
-    let entries = merge_entries(dictations, meetings);
-
-    let matches_filter = |kind: TimelineKind| match kind_filter {
-        TimelineFilter::All => true,
-        TimelineFilter::Meeting => kind == TimelineKind::Meeting,
-        TimelineFilter::Dictation => kind == TimelineKind::Dictation,
-    };
-
     let mut groups: Vec<(NaiveDate, Vec<HistoryEntry>)> = Vec::new();
-    for (at, entry) in entries {
-        if !matches_filter(entry.kind) {
-            continue;
-        }
+    for (at, entry) in entries(items) {
         if !query.is_empty() && !entry.title.to_lowercase().contains(&query) {
             continue;
         }
@@ -142,10 +112,10 @@ pub fn build_groups(
         .collect()
 }
 
-/// Entries on one page of the history. The list is not virtualized, so this
-/// bounds what a mount, a scroll or a page change costs whatever the size of
-/// the history: 50 rows mount in about 25 ms in a debug build.
-pub const HISTORY_PAGE_SIZE: usize = 50;
+/// Entries on one page of the history, which is read from the database one
+/// page at a time. The list is not virtualized, so this also bounds what a
+/// mount, a scroll or a page change costs whatever the size of the history.
+pub const HISTORY_PAGE_SIZE: usize = 30;
 
 /// One page of a history and where it sits in the whole of it.
 pub struct HistoryPage {
@@ -156,6 +126,13 @@ pub struct HistoryPage {
     pub total: usize,
 }
 
+/// The page at `requested` in a history of `total` entries, or the last one
+/// when the history no longer reaches that far, and the number of pages.
+pub fn page_bounds(total: usize, requested: usize, size: usize) -> (usize, usize) {
+    let page_count = total.div_ceil(size.max(1));
+    (requested.min(page_count.saturating_sub(1)), page_count)
+}
+
 /// Cuts `groups` (the whole filtered history, newest first) into pages of
 /// `size` entries and returns the one at `requested`, or the last one when
 /// the history no longer reaches that far. A day cut by a page boundary
@@ -164,8 +141,7 @@ pub fn page_of(groups: Vec<TimelineDayGroup>, requested: usize, size: usize) -> 
     use slint::Model;
     let size = size.max(1);
     let total: usize = groups.iter().map(|group| group.entries.row_count()).sum();
-    let page_count = total.div_ceil(size);
-    let page = requested.min(page_count.saturating_sub(1));
+    let (page, page_count) = page_bounds(total, requested, size);
     let (first, end) = (page * size, (page + 1) * size);
     let mut seen = 0;
     let mut shown = Vec::new();
@@ -202,8 +178,17 @@ pub fn show_history(window: &crate::MainWindow, groups: Vec<TimelineDayGroup>) {
 }
 
 pub fn show_history_paged(window: &crate::MainWindow, groups: Vec<TimelineDayGroup>, size: usize) {
-    let requested = window.get_timeline_page().max(0) as usize;
-    let page = page_of(groups, requested, size);
+    let page = page_of(groups, requested_page(window), size);
+    show_page(window, page);
+}
+
+/// The page the window asks for.
+pub fn requested_page(window: &crate::MainWindow) -> usize {
+    window.get_timeline_page().max(0) as usize
+}
+
+/// Shows `page` and where it sits in the history.
+pub fn show_page(window: &crate::MainWindow, page: HistoryPage) {
     window.set_timeline_page(page.page as i32);
     window.set_timeline_page_count(page.page_count as i32);
     window.set_timeline_total(page.total as i32);
