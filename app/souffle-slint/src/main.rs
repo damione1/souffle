@@ -418,19 +418,50 @@ fn refresh_timeline(window: &MainWindow, tauri_handle: &AppHandle) {
         |count| count == 0,
     );
     if search_query.trim().is_empty() {
+        TIMELINE_SEARCH_GENERATION.fetch_add(1, Ordering::AcqRel);
         let page = history_page(db, &scope, timeline::requested_page(window));
         window.set_timeline_has_matches(!page.groups.is_empty());
         timeline::show_page(window, page);
     } else {
-        let items = db.list_timeline(&scope, 0, None).unwrap_or_else(|e| {
-            eprintln!("Failed to list the history: {e}");
-            Vec::new()
-        });
-        let groups = timeline::build_groups(&items, &search_query);
-        window.set_timeline_has_matches(!groups.is_empty());
-        timeline::show_history(window, groups);
+        search_timeline(window, tauri_handle, scope, search_query);
     }
     window.set_timeline_is_empty(is_empty);
+}
+
+/// A search reads the whole filtered history, so it runs off the UI thread.
+/// Typing fast starts several reads that can finish out of order: only the
+/// newest one may write the window.
+static TIMELINE_SEARCH_GENERATION: AtomicU64 = AtomicU64::new(0);
+
+fn search_timeline(
+    window: &MainWindow,
+    tauri_handle: &AppHandle,
+    scope: TimelineScope,
+    search_query: String,
+) {
+    let generation = TIMELINE_SEARCH_GENERATION.fetch_add(1, Ordering::AcqRel) + 1;
+    let weak = window.as_weak();
+    let handle = tauri_handle.clone();
+    souffle_lib::async_runtime::spawn_blocking(move || {
+        let matches = handle
+            .db
+            .list_timeline(&scope, 0, None)
+            .map(|items| timeline::matching_items(items, &search_query))
+            .unwrap_or_else(|e| {
+                eprintln!("Failed to list the history: {e}");
+                Vec::new()
+            });
+        let _ = slint::invoke_from_event_loop(move || {
+            if TIMELINE_SEARCH_GENERATION.load(Ordering::Acquire) != generation {
+                return;
+            }
+            if let Some(window) = weak.upgrade() {
+                let groups = timeline::build_groups(&matches, &search_query);
+                window.set_timeline_has_matches(!groups.is_empty());
+                timeline::show_history(&window, groups);
+            }
+        });
+    });
 }
 
 /// The part of the history the window's kind and day filters keep.

@@ -105,6 +105,15 @@ fn day_start(day: NaiveDate) -> DateTime<Utc> {
         .map_or_else(|| midnight.and_utc(), |at| at.with_timezone(&Utc))
 }
 
+/// The rows whose title contains `search_query`, case-insensitively.
+pub fn matching_items(items: Vec<TimelineItem>, search_query: &str) -> Vec<TimelineItem> {
+    let query = search_query.trim().to_lowercase();
+    items
+        .into_iter()
+        .filter(|item| query.is_empty() || item.title.to_lowercase().contains(&query))
+        .collect()
+}
+
 /// Day groups of `items` (already filtered by kind, newest first) whose
 /// title contains `search_query`, ignoring case.
 pub fn build_groups(items: &[TimelineItem], search_query: &str) -> Vec<TimelineDayGroup> {
@@ -338,6 +347,26 @@ mod tests {
 
     const WIDTH: u32 = 1040;
     const HEIGHT: u32 = 1280;
+
+    #[test]
+    fn a_search_keeps_only_the_titles_that_contain_it_whatever_the_case() {
+        let item = |id: &str, title: &str| TimelineItem {
+            source: SearchSource::Meeting,
+            id: id.into(),
+            title: title.into(),
+            at: Utc::now(),
+            duration_seconds: 0.0,
+            has_summary: false,
+            summary_is_stale: false,
+        };
+        let items = vec![item("a", "Revue Équipe"), item("b", "Point client")];
+        let kept = matching_items(items.clone(), "  équipe ");
+        assert_eq!(
+            kept.iter().map(|i| i.id.as_str()).collect::<Vec<_>>(),
+            ["a"]
+        );
+        assert_eq!(matching_items(items, "").len(), 2);
+    }
 
     #[test]
     fn a_day_span_covers_the_local_day_the_history_groups_under() {
