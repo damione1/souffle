@@ -1,0 +1,92 @@
+{
+  "getting-started": {
+    "title": "Primeiros passos com o Soufflé no Mac",
+    "description": "Instale o Soufflé em um Mac com Apple Silicon, conceda as permissões, baixe um modelo de voz para português e faça seu primeiro ditado.",
+    "intro": "Comece com um Mac compatível, instale o app e baixe um modelo de voz. O ditado não precisa de conta nem de provedor de IA. Adicione o áudio das reuniões quando precisar; os resumos locais são uma opção experimental, só em francês ou inglês.",
+    "steps": [
+      "Instale o Soufflé com o Homebrew ou com o DMG assinado do GitHub e abra-o em Aplicativos.",
+      "Conceda o acesso ao Microfone, escolha um modelo de voz e aguarde o primeiro download. Para português, escolha Parakeet TDT 0.6B v3 (670 MB) ou Whisper Large V3 Turbo (1,6 GB): o Kyutai 1B, modelo padrão, só reconhece francês e inglês.",
+      "Grave um ditado curto e confira o texto. Ative a colagem automática e conceda a permissão de Acessibilidade se quiser que o texto seja inserido no app que você estava usando."
+    ]
+  },
+  "dictation": {
+    "title": "Ditado por voz nos apps do Mac com o Soufflé",
+    "description": "Configure o ditado por voz local no Mac: atalho, Segurar para falar, painel flutuante, inserção do texto e refinamento opcional com IA.",
+    "intro": "O Soufflé grava sua voz a partir de um atalho global e a transforma em texto no seu Mac. Você pode copiar o resultado ou inseri-lo no app que estava usando, sem passar por um editor separado.",
+    "steps": [
+      "Coloque o cursor onde quer o texto e pressione o atalho de ditado. Defina Alternar gravação ou Segurar para falar em Ajustes → Interface.",
+      "Fale e depois pare a gravação. Em português, com Parakeet ou Whisper, uma prévia aparece enquanto você fala e o texto final chega quando você para. O Kyutai mostra o texto de forma contínua, mas só em francês e inglês.",
+      "Cole o texto copiado ou ative a colagem automática. Se um app recusar a inserção, verifique a permissão de Acessibilidade ou escolha Digitação simulada em Ajustes → Interface → Avançado."
+    ]
+  },
+  "meetings": {
+    "title": "Transcrever reuniões no Mac, sem bot",
+    "description": "Grave o microfone e o áudio do sistema, transcreva a reunião localmente e separe Eu e Outros. Nenhum bot entra na chamada.",
+    "intro": "O Soufflé grava o microfone e o áudio do sistema no próprio Mac. Nenhum bot entra na chamada. A captura dos outros participantes exige macOS 14.4 ou posterior. Parakeet, Whisper, Kyutai e Apple Speech, quando disponível, separam Eu de Outros: isso distingue o microfone do áudio do sistema, sem identificar cada pessoa pelo nome.",
+    "steps": [
+      "Use macOS 14.4 ou posterior para capturar o áudio do sistema e conceda a permissão correspondente. Para uma reunião em português, escolha Parakeet ou Whisper; o Apple Speech exige também o macOS 26, um Mac compatível e recursos de idioma.",
+      "Inicie uma reunião na tela inicial ou a partir de um evento do calendário. Confira se o áudio do sistema está ativo; Somente microfone significa que os outros participantes não estão sendo capturados.",
+      "Pare a reunião e revise a transcrição. Use Retomar gravação para adicionar outra sessão ou exporte o resultado. Para testar os resumos experimentais, só em francês ou inglês, e a compactação, ative antes Ajustes → IA → Resumos de reuniões."
+    ]
+  },
+  "models": {
+    "title": "Qual modelo de voz local usar em português",
+    "description": "Compare Parakeet, Whisper, Kyutai e Apple Speech no Soufflé: idiomas, prévias ao vivo, espaço em disco e separação entre Eu e Outros.",
+    "intro": "Para transcrever em português no Soufflé, escolha Parakeet TDT 0.6B v3 (670 MB) ou Whisper Large V3 Turbo (1,6 GB). O Kyutai, modelo padrão, só reconhece francês e inglês. Parakeet e Whisper decodificam janelas de áudio durante a gravação, então as prévias podem mudar; ao parar, o áudio restante é finalizado. O Apple Speech oferece reconhecimento progressivo em sistemas compatíveis. Todos usam a mesma distinção entre Eu e Outros nas reuniões.",
+    "steps": [
+      "Para ditar em português, comece com o Parakeet TDT 0.6B v3, o menor download, ou com o Whisper Large V3 Turbo. Os dois também separam Eu e Outros nas reuniões. Não fique no Kyutai STT 1B, que só reconhece francês e inglês.",
+      "Compare Parakeet, Whisper e, se disponível, Apple Speech com a sua própria voz. Parakeet e Whisper mostram prévias ao vivo que podem mudar e finalizam ao parar; todos podem manter Eu e Outros separados nas reuniões.",
+      "Selecione o motor e o idioma em Ajustes → Transcrição e termine o download antes de ficar offline. O Apple Speech exige o macOS 26, um Mac compatível e recursos de idioma, gerenciados pelo sistema. Os arquivos do modelo selecionado podem ser apagados em Ajustes → Transcrição; se ele continuar selecionado, será baixado de novo na próxima abertura."
+    ]
+  },
+  "summaries": {
+    "title": "Resumos de reuniões",
+    "description": "Teste os resumos locais do Soufflé, por enquanto só em francês ou inglês. Veja o que esperar, como ativar e como usar Ollama ou seu assistente de IA.",
+    "intro": "Os resumos são experimentais e saem apenas em francês ou inglês, mesmo em reuniões em português. Eles ajudam a encontrar o essencial de uma reunião, e a transcrição original é mantida. As versões compactas também continuam em avaliação.",
+    "steps": [
+      "Ative Resumos de reuniões em Ajustes → IA.",
+      "Escolha a Apple Intelligence, se disponível, ou um modelo do Ollama.",
+      "Abra uma reunião encerrada para gerar o resumo, em francês ou inglês, ou a versão compacta."
+    ]
+  },
+  "privacy-and-data": {
+    "title": "Privacidade, dados locais e exportação",
+    "description": "Veja quais conexões o Soufflé faz, onde ficam seus dados, como exportar ou apagar tudo e o que muda com um servidor Ollama remoto.",
+    "intro": "Depois de baixar o modelo, a transcrição roda no Mac, sem internet. Seus dados ficam em uma pasta que você controla. Este guia lista as conexões de rede, explica a exportação e a exclusão e mostra como clientes MCP ou a linha de comando podem usar suas transcrições.",
+    "steps": [
+      "Mantenha o Ollama em localhost se quiser que os pedidos de resumo e de refinamento do ditado fiquem neste Mac. Um servidor remoto escolhido por você recebe o texto enviado para essas tarefas.",
+      "Use Ajustes → Sistema → Dados para mostrar a pasta ou exportar tudo. Faça backup da pasta de dados antes de movê-la ou apagá-la.",
+      "Exporte uma reunião para obter uma única transcrição ou use a exportação completa para levar tudo. Conecte um cliente MCP só quando quiser dar a ele acesso às suas transcrições locais."
+    ]
+  },
+  "troubleshooting": {
+    "title": "Solução de problemas do Soufflé no Mac",
+    "description": "Resolva falhas de áudio, inserção de texto, microfone, modelos e resumos no Soufflé. Encontre os logs ou desinstale o app.",
+    "intro": "Comece pelo sintoma e verifique a permissão, o modelo ou o provedor de que ele depende. A maioria dos problemas de gravação e inserção pode ser isolada sem apagar seus dados.",
+    "steps": [
+      "Abra Ajustes → Sistema → Permissões e verifique Microfone, Áudio do sistema e Acessibilidade, conforme o caso. Clique em Reparar se uma entrada de Acessibilidade ficou obsoleta após uma atualização.",
+      "Verifique a ordem de preferência dos microfones, o modelo de voz e o provedor de IA. Se um ditado em português sai sem sentido, confira se o modelo não é o Kyutai, que só reconhece francês e inglês. Áudio do sistema ausente, transcrição misturada e resumo indisponível têm requisitos diferentes.",
+      "Se o problema continuar, reúna os logs recentes e descreva sua versão do macOS, o modelo do Mac e os dispositivos de áudio em uma issue no GitHub. Guarde um backup antes de remover os dados do app."
+    ]
+  },
+  "architecture": {
+    "title": "Como o Soufflé é construído",
+    "description": "Conheça a arquitetura do Soufflé: crates, threads, regra de locks, máquina de estados e o caminho do microfone ao banco de dados.",
+    "intro": "O Soufflé é um único processo Rust com uma interface nativa em Slint. Este guia trata do que custa caro redescobrir ao mudar o código: quem é dono de quê, qual thread faz o quê e as regras que mantêm o app responsivo e as transcrições seguras.",
+    "steps": [
+      "Leia a estrutura do workspace para encontrar o crate de que precisa: o backend em app/src, a interface em app/souffle-slint, o servidor MCP em app/souffle-mcp.",
+      "Aprenda a regra de locks antes de mexer no estado ou nas janelas: nunca chame uma operação de janela enquanto segura um mutex de AppState.",
+      "Acompanhe um trecho de áudio do microfone ao SQLite para ver onde um segmento é mostrado, salvo e indexado."
+    ]
+  },
+  "contributing": {
+    "title": "Como contribuir com o Soufflé",
+    "description": "Compile o Soufflé em um Mac com Apple Silicon, rode as verificações do pull request e conheça as convenções do projeto.",
+    "intro": "O Soufflé é open source sob a GPL. Este guia traz a preparação local, as verificações a rodar antes de um pull request, as convenções do código e o caminho de uma mudança até o lançamento.",
+    "steps": [
+      "Instale o Rust, as ferramentas de linha de comando do Xcode e o cmake e rode make nightly para compilar e abrir o Soufflé Nightly.",
+      "Crie uma branch a partir de develop, faça sua mudança e rode localmente a formatação, o Clippy, os testes e a verificação das traduções.",
+      "Abra o pull request para develop com uma mensagem no formato Conventional Commits."
+    ]
+  }
+}
