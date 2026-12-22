@@ -72,6 +72,8 @@ export default function (eleventyConfig) {
     if (ogFile) eleventyConfig.addPassthroughCopy({ [relative(".", ogFile)]: ogImage.slice(1) });
   }
   eleventyConfig.addWatchTarget("./i18n/");
+  // Drawn into images by scripts/og-images.mjs, never published.
+  if (process.env.SITE_OG) eleventyConfig.addTemplate("og.njk", readFileSync("./i18n/og.njk", "utf8"));
   eleventyConfig.addPassthroughCopy({ "src/_headers": "_headers" });
   eleventyConfig.addPassthroughCopy({ "src/robots.txt": "robots.txt" });
 
