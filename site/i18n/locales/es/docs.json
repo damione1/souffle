@@ -179,7 +179,7 @@
           "p": "La lista de participantes se toma del evento del calendario cuando la reunión se inicia desde uno. Puedes añadir o quitar nombres a mano, durante la grabación o después, en la página de la reunión. Las sugerencias proceden de tus reuniones anteriores, así que Soufflé no pide acceso a Contactos. Cualquier cambio marca el resumen existente como desactualizado."
         },
         {
-          "p": "Si sales de Soufflé desde la barra de menús, con Comando+Q o desde el Dock mientras una reunión se inicia o se graba, la app pide confirmación. Mientras una reunión se graba, no se puede exportar como reunión terminada, exportar su audio ni generar su resumen."
+          "p": "Si sales de Soufflé desde la barra de menús, con Comando+Q o desde el Dock mientras una reunión se inicia o se graba, la app pide confirmación. Durante la grabación puedes exportar el texto transcrito hasta ese momento. Para exportar el audio o generar un resumen, espera a que termine la grabación."
         },
         {
           "p": "En la página de una reunión puedes copiar la transcripción, exportar la reunión o eliminarla. Las acciones de resumen y versión compacta aparecen después de activar la función experimental en Ajustes → IA → Resúmenes de reuniones."

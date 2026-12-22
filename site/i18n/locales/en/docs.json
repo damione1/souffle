@@ -179,7 +179,7 @@
           "p": "Participants come from the calendar event when a meeting is started from one. You can add or remove names by hand, during the recording or later from the meeting's page. Suggestions come from your earlier meetings, so Soufflé does not ask for access to Contacts. A change marks an existing summary as out of date."
         },
         {
-          "p": "Quitting Soufflé from the menu bar, with Command+Q or from the Dock asks for confirmation while a meeting is starting or recording. Export, audio export and summary refuse the meeting that is still recording."
+          "p": "Quitting Soufflé from the menu bar, with Command+Q or from the Dock asks for confirmation while a meeting is starting or recording. While recording, you can export the transcript so far. Wait until recording stops to export audio or generate a summary."
         },
         {
           "p": "From a meeting's page you can copy the transcript, export the meeting or delete it. Summary and compaction actions appear after you enable the experimental feature under Settings → AI → Summarization."

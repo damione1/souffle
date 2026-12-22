@@ -179,7 +179,7 @@
           "p": "Les participants viennent de l'événement du calendrier quand la réunion est lancée depuis celui-ci. Vous pouvez ajouter ou retirer des noms à la main, pendant l'enregistrement ou plus tard depuis la page de la réunion. Les suggestions viennent de vos réunions précédentes : Soufflé ne demande donc pas l'accès aux Contacts. Un changement marque un résumé existant comme n'étant plus à jour."
         },
         {
-          "p": "Quitter Soufflé depuis la barre des menus, avec Commande+Q ou depuis le Dock demande une confirmation tant qu'une réunion démarre ou s'enregistre. L'export, l'export audio et le résumé refusent la réunion encore en cours d'enregistrement."
+          "p": "Quitter Soufflé depuis la barre des menus, avec Commande+Q ou depuis le Dock demande une confirmation tant qu'une réunion démarre ou s'enregistre. Pendant l'enregistrement, vous pouvez exporter le texte déjà transcrit. Attendez la fin de l'enregistrement pour exporter l'audio ou générer un résumé."
         },
         {
           "p": "Depuis la page d'une réunion, vous pouvez copier la transcription, exporter la réunion ou la supprimer. Les actions de résumé et de compaction apparaissent après activation des résumés expérimentaux dans Paramètres → IA → Résumés de réunion."

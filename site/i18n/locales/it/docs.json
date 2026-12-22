@@ -179,7 +179,7 @@
           "p": "Se avvii una riunione da un evento del calendario, i partecipanti vengono presi dall'evento. Puoi aggiungere o rimuovere nomi a mano, durante la registrazione o in seguito dalla pagina della riunione. I suggerimenti vengono dalle riunioni precedenti, quindi Soufflé non chiede l'accesso ai Contatti. Una modifica segnala come non aggiornato un riepilogo già esistente."
         },
         {
-          "p": "Se esci da Soufflé dalla barra dei menu, con Comando+Q o dal Dock mentre una riunione è in fase di avvio o di registrazione, l'app chiede conferma. Esportazione, esportazione dell'audio e riepilogo non sono disponibili per la riunione ancora in registrazione."
+          "p": "Se esci da Soufflé dalla barra dei menu, con Comando+Q o dal Dock mentre una riunione è in fase di avvio o di registrazione, l'app chiede conferma. Durante la registrazione puoi esportare il testo già trascritto. Per esportare l'audio o generare un riepilogo, attendi la fine della registrazione."
         },
         {
           "p": "Dalla pagina di una riunione puoi copiare la trascrizione, esportare la riunione o eliminarla. Le azioni per il riepilogo, solo in francese o in inglese, e per la versione compatta compaiono dopo aver attivato la funzione sperimentale in Impostazioni → AI → Riepiloghi delle riunioni."

@@ -179,7 +179,7 @@
           "p": "Startest du ein Meeting über einen Kalendertermin, werden die Teilnehmenden daraus übernommen. Namen kannst du von Hand hinzufügen oder entfernen, während der Aufnahme oder später auf der Seite des Meetings. Vorschläge stammen aus deinen früheren Meetings, deshalb fragt Soufflé nicht nach Zugriff auf deine Kontakte. Nach einer Änderung gilt eine vorhandene Zusammenfassung als veraltet."
         },
         {
-          "p": "Wenn du Soufflé während eines startenden oder laufenden Meetings über die Menüleiste, mit ⌘Q oder über das Dock beendest, fragt die App nach. Export, Audioexport und Zusammenfassung stehen für ein Meeting, das noch aufgenommen wird, nicht zur Verfügung."
+          "p": "Wenn du Soufflé während eines startenden oder laufenden Meetings über die Menüleiste, mit ⌘Q oder über das Dock beendest, fragt die App nach. Während der Aufnahme kannst du den bisherigen Text exportieren. Erst nach der Aufnahme kannst du das Audio exportieren oder eine Zusammenfassung erstellen."
         },
         {
           "p": "Auf der Seite eines Meetings kannst du das Transkript kopieren, das Meeting exportieren oder löschen. Zusammenfassungen (derzeit nur auf Französisch oder Englisch) und Kompaktversionen erscheinen dort erst, wenn du die experimentelle Funktion unter Einstellungen → KI → Zusammenfassungen aktivierst."

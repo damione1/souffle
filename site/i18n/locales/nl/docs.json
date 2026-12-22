@@ -179,7 +179,7 @@
           "p": "De deelnemers komen uit de agenda-activiteit als je een vergadering van daaruit start. Je kunt namen met de hand toevoegen of verwijderen, tijdens de opname of later op de pagina van de vergadering. Suggesties komen uit je eerdere vergaderingen, zodat Soufflé geen toegang tot Contacten vraagt. Na een wijziging wordt een bestaande samenvatting als verouderd gemarkeerd."
         },
         {
-          "p": "Als je Soufflé stopt vanuit de menubalk, met Command+Q of vanuit het Dock, vraagt de app om bevestiging zolang een vergadering start of wordt opgenomen. Exporteren, audio exporteren en samenvatten werken niet voor de vergadering die nog wordt opgenomen."
+          "p": "Als je Soufflé stopt vanuit de menubalk, met Command+Q of vanuit het Dock, vraagt de app om bevestiging zolang een vergadering start of wordt opgenomen. Tijdens de opname kun je de tekst tot dan toe exporteren. Pas na de opname kun je de audio exporteren of een samenvatting maken."
         },
         {
           "p": "Op de pagina van een vergadering kun je het transcript kopiëren, de vergadering exporteren of verwijderen. De knoppen voor samenvattingen en compacte versies verschijnen nadat je de experimentele functie inschakelt onder Instellingen → AI → Vergaderingen samenvatten. Samenvattingen zijn alleen in het Frans of Engels."

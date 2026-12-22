@@ -179,7 +179,7 @@
           "p": "Os participantes vêm do evento do calendário quando a reunião é iniciada a partir dele. Você pode adicionar ou remover nomes à mão, durante a gravação ou depois, na página da reunião. As sugestões vêm das suas reuniões anteriores, então o Soufflé não pede acesso aos Contatos. Uma mudança marca um resumo existente como desatualizado."
         },
         {
-          "p": "Encerrar o Soufflé pela barra de menus, com Command+Q ou pelo Dock pede confirmação enquanto uma reunião está começando ou sendo gravada. A exportação, a exportação de áudio e o resumo não ficam disponíveis para a reunião que ainda está sendo gravada."
+          "p": "Encerrar o Soufflé pela barra de menus, com Command+Q ou pelo Dock pede confirmação enquanto uma reunião está começando ou sendo gravada. Durante a gravação, você pode exportar o texto já transcrito. Para exportar o áudio ou gerar um resumo, aguarde o fim da gravação."
         },
         {
           "p": "Na página de uma reunião, você pode copiar a transcrição, exportar a reunião ou apagá-la. As ações de resumo e compactação aparecem depois que você ativa o recurso experimental em Ajustes → IA → Resumos de reuniões."

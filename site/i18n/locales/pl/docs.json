@@ -179,7 +179,7 @@
           "p": "Lista osób pochodzi z wydarzenia w kalendarzu, jeśli to z niego rozpoczęto spotkanie. Imiona i nazwiska możesz dodawać i usuwać ręcznie, w trakcie nagrywania lub później na stronie spotkania. Podpowiedzi pochodzą z wcześniejszych spotkań, więc Soufflé nie prosi o dostęp do kontaktów. Zmiana oznacza istniejące podsumowanie jako nieaktualne."
         },
         {
-          "p": "Zakończenie Soufflé z paska menu, skrótem Command+Q lub z Docka wymaga potwierdzenia, gdy spotkanie się rozpoczyna lub jest nagrywane. Eksport, eksport dźwięku i podsumowanie nie są dostępne dla spotkania, które nadal jest nagrywane."
+          "p": "Zakończenie Soufflé z paska menu, skrótem Command+Q lub z Docka wymaga potwierdzenia, gdy spotkanie się rozpoczyna lub jest nagrywane. Podczas nagrywania możesz wyeksportować dotychczasowy tekst. Aby wyeksportować dźwięk lub wygenerować podsumowanie, poczekaj na zakończenie nagrywania."
         },
         {
           "p": "Na stronie spotkania możesz skopiować transkrypcję oraz wyeksportować lub usunąć spotkanie. Podsumowanie i skracanie pojawiają się po włączeniu eksperymentalnej funkcji Ustawienia → AI → Podsumowania spotkań."
