@@ -15,1433 +15,1433 @@ msgstr ""
 #: ui/action_guards.slint:19
 msgctxt "ActionGuards"
 msgid "Impossible de vérifier si cette réunion peut être supprimée."
-msgstr ""
+msgstr "Kan niet controleren of deze vergadering kan worden verwijderd."
 
 #: ui/action_guards.slint:22
 msgctxt "ActionGuards"
 msgid "Cette réunion est en cours de démarrage."
-msgstr ""
+msgstr "Deze vergadering wordt gestart."
 
 #: ui/action_guards.slint:25
 msgctxt "ActionGuards"
 msgid "Cette réunion est en cours d'enregistrement."
-msgstr ""
+msgstr "Deze vergadering wordt opgenomen."
 
 #: ui/action_guards.slint:28
 msgctxt "ActionGuards"
 msgid "Cette réunion est en cours de finalisation."
-msgstr ""
+msgstr "Deze vergadering wordt afgerond."
 
 #: ui/meeting_detail.slint:42
 msgctxt "MeetingDetail"
 msgid "Markdown (.md)"
-msgstr ""
+msgstr "Markdown (.md)"
 
 #: ui/meeting_detail.slint:43
 msgctxt "MeetingDetail"
 msgid "JSON (.json)"
-msgstr ""
+msgstr "JSON (.json)"
 
 #: ui/meeting_detail.slint:44
 msgctxt "MeetingDetail"
 msgid "Sous-titres (.srt)"
-msgstr ""
+msgstr "Ondertitels (.srt)"
 
 #: ui/meeting_detail.slint:45
 msgctxt "MeetingDetail"
 msgid "Sous-titres (.vtt)"
-msgstr ""
+msgstr "Ondertitels (.vtt)"
 
 #: ui/meeting_detail.slint:162
 msgctxt "MeetingDetail"
 msgid "Lecture"
-msgstr ""
+msgstr "Lezen"
 
 #: ui/meeting_detail.slint:163 ui/meeting_detail.slint:525
 msgctxt "MeetingDetail"
 msgid "Transcription"
-msgstr ""
+msgstr "Transcriptie"
 
 #: ui/meeting_detail.slint:203
 msgctxt "MeetingDetail"
 msgid "Retour à l'historique"
-msgstr ""
+msgstr "Terug naar geschiedenis"
 
 #: ui/meeting_detail.slint:204
 msgctxt "MeetingDetail"
 msgid "Historique"
-msgstr ""
+msgstr "Geschiedenis"
 
 #: ui/meeting_detail.slint:225
 msgctxt "MeetingDetail"
 msgid "Renommer la réunion"
-msgstr ""
+msgstr "Wijzig naam van vergadering"
 
 #: ui/meeting_detail.slint:241
 msgctxt "MeetingDetail"
 msgid "Titre de la réunion"
-msgstr ""
+msgstr "Titel van de vergadering"
 
 #: ui/meeting_detail.slint:254
 msgctxt "MeetingDetail"
 msgid "{0}/{1}/{2} {3}:{4}"
-msgstr ""
+msgstr "{0}-{1}-{2} {3}:{4}"
 
 #: ui/meeting_detail.slint:258
 msgctxt "MeetingDetail"
 msgid "{n} segment"
 msgid_plural "{n} segments"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "{n} segment"
+msgstr[1] "{n} segmenten"
 
 #: ui/meeting_detail.slint:260
 msgctxt "MeetingDetail"
 msgid "{n} session"
 msgid_plural "{n} sessions"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "{n} sessie"
+msgstr[1] "{n} sessies"
 
 #: ui/meeting_detail.slint:289
 msgctxt "MeetingDetail"
 msgid "Reprendre l'enregistrement"
-msgstr ""
+msgstr "Hervat opname"
 
 #: ui/meeting_detail.slint:290 ui/meeting_detail.slint:363
 msgctxt "MeetingDetail"
 msgid "Reprendre"
-msgstr ""
+msgstr "Hervat"
 
 #: ui/meeting_detail.slint:298
 msgctxt "MeetingDetail"
 msgid "Exporter"
-msgstr ""
+msgstr "Exporteer"
 
 #: ui/meeting_detail.slint:299
 msgctxt "MeetingDetail"
 msgid "Exporter la réunion"
-msgstr ""
+msgstr "Exporteer vergadering"
 
 #: ui/meeting_detail.slint:302
 msgctxt "MeetingDetail"
 msgid "Audio (.ogg)"
-msgstr ""
+msgstr "Audio (.ogg)"
 
 #: ui/meeting_detail.slint:347
 msgctxt "MeetingDetail"
 msgid "Affichage de la réunion"
-msgstr ""
+msgstr "Weergave van de vergadering"
 
 #: ui/meeting_detail.slint:362
 msgctxt "MeetingDetail"
 msgid ""
 "La mise en veille a interrompu cette réunion. Reprenez l'enregistrement pour "
 "continuer."
-msgstr ""
+msgstr "De sluimerstand heeft deze vergadering onderbroken. Hervat de opname om door te gaan."
 
 #: ui/meeting_detail.slint:399
 msgctxt "MeetingDetail"
 msgid "Cette réunion ne contient aucun enregistrement."
-msgstr ""
+msgstr "Deze vergadering bevat geen opnamen."
 
 #: ui/meeting_detail.slint:406
 msgctxt "MeetingDetail"
 msgid "Aucun audio, aucune transcription et aucun résumé."
-msgstr ""
+msgstr "Geen audio, geen transcript en geen samenvatting."
 
 #: ui/meeting_detail.slint:473
 msgctxt "MeetingDetail"
 msgid "Notes"
-msgstr ""
+msgstr "Notities"
 
 #: ui/meeting_detail.slint:481
 msgctxt "MeetingDetail"
 msgid "Enregistré"
-msgstr ""
+msgstr "Bewaard"
 
 #: ui/meeting_detail.slint:486
 msgctxt "MeetingDetail"
 msgid "Enregistrement…"
-msgstr ""
+msgstr "Bewaren…"
 
 #: ui/meeting_detail.slint:497
 msgctxt "MeetingDetail"
 msgid "Ajoutez les décisions, actions et noms importants…"
-msgstr ""
+msgstr "Voeg belangrijke besluiten, acties en namen toe…"
 
 #: ui/meeting_detail.slint:498
 msgctxt "MeetingDetail"
 msgid "Notes de la réunion"
-msgstr ""
+msgstr "Notities bij de vergadering"
 
 #: ui/meeting_detail.slint:503
 msgctxt "MeetingDetail"
 msgid "Les notes sont enregistrées avec la réunion et améliorent le résumé."
-msgstr ""
+msgstr "Notities worden bij de vergadering bewaard en verbeteren de samenvatting."
 
 #: ui/meeting_detail.slint:533
 msgctxt "MeetingDetail"
 msgid "Voir la transcription complète"
-msgstr ""
+msgstr "Bekijk volledig transcript"
 
 #: ui/meeting_detail.slint:540
 msgctxt "MeetingDetail"
 msgid "Aucun texte transcrit pour cette réunion."
-msgstr ""
+msgstr "Geen getranscribeerde tekst voor deze vergadering."
 
 #: ui/meeting_detail.slint:563 ui/meeting_detail.slint:564
 msgctxt "MeetingDetail"
 msgid "Supprimer la réunion"
-msgstr ""
+msgstr "Verwijder vergadering"
 
 #: ui/meeting_detail.slint:572
 msgctxt "MeetingDetail"
 msgid "Supprimer cette réunion définitivement ?"
-msgstr ""
+msgstr "Deze vergadering definitief verwijderen?"
 
 #: ui/meeting_detail.slint:579 ui/meeting_detail.slint:580
 msgctxt "MeetingDetail"
 msgid "Oui, supprimer"
-msgstr ""
+msgstr "Ja, verwijder"
 
 #: ui/meeting_detail.slint:591
 msgctxt "MeetingDetail"
 msgid "Annuler"
-msgstr ""
+msgstr "Annuleer"
 
 #: ui/meeting_detail.slint:605
 msgctxt "MeetingDetail"
 msgid "Impossible de supprimer la réunion : {}"
-msgstr ""
+msgstr "Kan de vergadering niet verwijderen: {}"
 
 #: ui/settings_view.slint:300
 msgctxt "SettingsView"
 msgid "Terminé"
-msgstr ""
+msgstr "Gereed"
 
 #: ui/settings_view.slint:301
 msgctxt "SettingsView"
 msgid "Fermer les paramètres"
-msgstr ""
+msgstr "Sluit instellingen"
 
 #: ui/settings_view.slint:309
 msgctxt "SettingsView"
 msgid "Paramètres"
-msgstr ""
+msgstr "Instellingen"
 
 #: ui/settings_view.slint:317
 msgctxt "SettingsView"
 msgid "État des réglages enregistrés inconnu : {}"
-msgstr ""
+msgstr "Status van de bewaarde instellingen onbekend: {}"
 
 #: ui/settings_view.slint:318
 msgctxt "SettingsView"
 msgid "Enregistrement des réglages : {}"
-msgstr ""
+msgstr "Instellingen bewaren: {}"
 
 #: ui/settings_view.slint:325
 msgctxt "SettingsView"
 msgid "Brouillon conservé, état des réglages inconnu : {}"
-msgstr ""
+msgstr "Concept behouden, status van de instellingen onbekend: {}"
 
 #: ui/settings_view.slint:326
 msgctxt "SettingsView"
 msgid "Brouillon conservé : {}"
-msgstr ""
+msgstr "Concept behouden: {}"
 
 #: ui/recording_view.slint:198
 msgctxt "RecordingView"
 msgid " {}"
-msgstr ""
+msgstr " {}"
 
 #: ui/recording_view.slint:241
 msgctxt "RecordingView"
 msgid "Réunion en direct"
-msgstr ""
+msgstr "Lopende vergadering"
 
 #: ui/recording_view.slint:241
 msgctxt "RecordingView"
 msgid "Dictée"
-msgstr ""
+msgstr "Dicteren"
 
 #: ui/recording_view.slint:275
 msgctxt "RecordingView"
 msgid "Exporter l'état actuel"
-msgstr ""
+msgstr "Exporteer huidige stand"
 
 #: ui/recording_view.slint:276
 msgctxt "RecordingView"
 msgid "Exporter l'état actuel de la réunion"
-msgstr ""
+msgstr "Exporteer de huidige stand van de vergadering"
 
 #: ui/recording_view.slint:279
 msgctxt "RecordingView"
 msgid "Audio : disponible après l'arrêt"
-msgstr ""
+msgstr "Audio: beschikbaar na het stoppen"
 
 #: ui/recording_view.slint:291
 msgctxt "RecordingView"
 msgid "Arrêter l'enregistrement"
-msgstr ""
+msgstr "Stop opname"
 
 #: ui/recording_view.slint:292
 msgctxt "RecordingView"
 msgid "Arrêter"
-msgstr ""
+msgstr "Stop"
 
 #: ui/recording_view.slint:327
 msgctxt "RecordingView"
 msgid "Enregistrement repris après la mise en veille."
-msgstr ""
+msgstr "Opname hervat na de sluimerstand."
 
 #: ui/recording_view.slint:339
 msgctxt "RecordingView"
 msgid ""
 "Attention. Seul votre microphone est enregistré. L'audio des autres "
 "participants est indisponible."
-msgstr ""
+msgstr "Let op. Alleen je microfoon wordt opgenomen. Audio van andere deelnemers is niet beschikbaar."
 
 #: ui/recording_view.slint:340
 msgctxt "RecordingView"
 msgid ""
 "Seul votre microphone est enregistré. L’audio des autres participants est "
 "indisponible."
-msgstr ""
+msgstr "Alleen je microfoon wordt opgenomen. Audio van andere deelnemers is niet beschikbaar."
 
 #: ui/recording_view.slint:351
 msgctxt "RecordingView"
 msgid "Durée maximale de la réunion atteinte. Arrêt de l'enregistrement."
-msgstr ""
+msgstr "Maximale duur van de vergadering bereikt. De opname wordt gestopt."
 
 #: ui/recording_view.slint:352
 msgctxt "RecordingView"
 msgid ""
 "Aucune parole détectée depuis {} min. L'enregistrement va bientôt s'arrêter."
-msgstr ""
+msgstr "Al {} min geen spraak gedetecteerd. De opname stopt binnenkort."
 
 #: ui/recording_view.slint:354
 msgctxt "RecordingView"
 msgid "Continuer l'enregistrement"
-msgstr ""
+msgstr "Ga door met opnemen"
 
 #: ui/recording_view.slint:359
 msgctxt "RecordingView"
 msgid "Arrêter maintenant"
-msgstr ""
+msgstr "Stop nu"
 
 #: ui/recording_view.slint:388 ui/recording_view.slint:524
 msgctxt "RecordingView"
 msgid "Démarrage…"
-msgstr ""
+msgstr "Starten…"
 
 #: ui/recording_view.slint:388 ui/recording_view.slint:524
 msgctxt "RecordingView"
 msgid "À l'écoute…"
-msgstr ""
+msgstr "Luisteren…"
 
 #: ui/recording_view.slint:418
 msgctxt "RecordingView"
 msgid "Collé automatiquement dans votre dernière app à l’arrêt"
-msgstr ""
+msgstr "Wordt na het stoppen automatisch in je laatste app geplakt"
 
 #: ui/recording_view.slint:469
 msgctxt "RecordingView"
 msgid "TRANSCRIPTION EN DIRECT"
-msgstr ""
+msgstr "LIVETRANSCRIPTIE"
 
 #: ui/recording_view.slint:476
 msgctxt "RecordingView"
 msgid "Audio système actif"
-msgstr ""
+msgstr "Systeemaudio actief"
 
 #: ui/recording_view.slint:477
 msgctxt "RecordingView"
 msgid "Vérification de l’audio système"
-msgstr ""
+msgstr "Systeemaudio controleren"
 
 #: ui/recording_view.slint:478
 msgctxt "RecordingView"
 msgid "Micro seul"
-msgstr ""
+msgstr "Alleen microfoon"
 
 #: ui/recording_view.slint:600
 msgctxt "RecordingView"
 msgid "NOTES"
-msgstr ""
+msgstr "NOTITIES"
 
 #: ui/recording_view.slint:614
 msgctxt "RecordingView"
 msgid "Notez décisions, actions, noms…"
-msgstr ""
+msgstr "Noteer besluiten, acties, namen…"
 
 #: ui/recording_view.slint:615
 msgctxt "RecordingView"
 msgid "Notes de la réunion"
-msgstr ""
+msgstr "Notities bij de vergadering"
 
 #: ui/compression.slint:6
 msgctxt "CompressionUi"
 msgid "Compression annulée."
-msgstr ""
+msgstr "Compressie geannuleerd."
 
 #: ui/compression.slint:7
 msgctxt "CompressionUi"
 msgid ""
 "Compression interrompue par un enregistrement. Réessayez après "
 "l'enregistrement."
-msgstr ""
+msgstr "Compressie onderbroken door een opname. Probeer het na de opname opnieuw."
 
 #: ui/compression.slint:8
 msgctxt "CompressionUi"
 msgid "Enregistrement en cours. Réessayez après l'enregistrement."
-msgstr ""
+msgstr "Er loopt een opname. Probeer het na de opname opnieuw."
 
 #: ui/compression.slint:9
 msgctxt "CompressionUi"
 msgid "Le moteur est occupé. Réessayez dans un instant."
-msgstr ""
+msgstr "De engine is bezig. Probeer het zo opnieuw."
 
 #: ui/compression.slint:10
 msgctxt "CompressionUi"
 msgid "La transcription a changé. Relancez la compression."
-msgstr ""
+msgstr "Het transcript is gewijzigd. Genereer de compacte versie opnieuw."
 
 #: ui/compression.slint:11
 msgctxt "CompressionUi"
 msgid "Cette réunion a été supprimée."
-msgstr ""
+msgstr "Deze vergadering is verwijderd."
 
 #: ui/compression.slint:12
 msgctxt "CompressionUi"
 msgid "Disponible une fois l'enregistrement terminé."
-msgstr ""
+msgstr "Beschikbaar zodra de opname is afgelopen."
 
 #: ui/compression.slint:13 ui/compression.slint:26
 msgctxt "CompressionUi"
 msgid "La transcription ne contient aucun texte."
-msgstr ""
+msgstr "Het transcript bevat geen tekst."
 
 #: ui/compression.slint:14
 msgctxt "CompressionUi"
 msgid ""
 "Modèle de compression indisponible. Le résumé utilise le texte original."
-msgstr ""
+msgstr "Compressiemodel niet beschikbaar. De samenvatting gebruikt de oorspronkelijke tekst."
 
 #: ui/compression.slint:15
 msgctxt "CompressionUi"
 msgid "Une compression est déjà en cours pour cette réunion."
-msgstr ""
+msgstr "Er loopt al een compressie voor deze vergadering."
 
 #: ui/compression.slint:16
 msgctxt "CompressionUi"
 msgid ""
 "Le modèle de compression est occupé. Réessayez après l'opération en cours."
-msgstr ""
+msgstr "Het compressiemodel is bezig. Probeer het na de huidige bewerking opnieuw."
 
 #: ui/compression.slint:17
 msgctxt "CompressionUi"
 msgid "Impossible de supprimer le modèle : {}"
-msgstr ""
+msgstr "Kan het model niet verwijderen: {}"
 
 #: ui/compression.slint:18
 msgctxt "CompressionUi"
 msgid "Impossible de préparer le modèle : {}"
-msgstr ""
+msgstr "Kan het model niet voorbereiden: {}"
 
 #: ui/compression.slint:19
 msgctxt "CompressionUi"
 msgid "Modèle de compression invalide : {}"
-msgstr ""
+msgstr "Ongeldig compressiemodel: {}"
 
 #: ui/compression.slint:20
 msgctxt "CompressionUi"
 msgid "La compression a échoué : {}"
-msgstr ""
+msgstr "Compressie mislukt: {}"
 
 #: ui/compression.slint:21 ui/compression.slint:25
 msgctxt "CompressionUi"
 msgid "Erreur de base de données : {}"
-msgstr ""
+msgstr "Databasefout: {}"
 
 #: ui/compression.slint:22
 msgctxt "CompressionUi"
 msgid "Erreur du moteur de compression : {}"
-msgstr ""
+msgstr "Fout in de compressie-engine: {}"
 
 #: ui/compression.slint:27
 msgctxt "CompressionUi"
 msgid "Fournisseur de résumé indisponible : {}"
-msgstr ""
+msgstr "Aanbieder voor samenvattingen niet beschikbaar: {}"
 
 #: ui/compression.slint:28
 msgctxt "CompressionUi"
 msgid "Cette réunion est encore en cours d'enregistrement ou de finalisation."
-msgstr ""
+msgstr "Deze vergadering wordt nog opgenomen of afgerond."
 
 #: ui/compression.slint:29
 msgctxt "CompressionUi"
 msgid "La génération du résumé a échoué : {}"
-msgstr ""
+msgstr "Samenvatting genereren mislukt: {}"
 
 #: ui/onboarding_view.slint:80
 msgctxt "OnboardingView"
 msgid "Le modèle est en erreur."
-msgstr ""
+msgstr "Modelfout."
 
 #: ui/onboarding_view.slint:84
 msgctxt "OnboardingView"
 msgid "Permissions"
-msgstr ""
+msgstr "Toestemmingen"
 
 #: ui/onboarding_view.slint:85 ui/onboarding_view.slint:316
 msgctxt "OnboardingView"
 msgid "Choisissez votre microphone"
-msgstr ""
+msgstr "Kies je microfoon"
 
 #: ui/onboarding_view.slint:86 ui/onboarding_view.slint:379
 msgctxt "OnboardingView"
 msgid "Modèle de transcription"
-msgstr ""
+msgstr "Transcriptiemodel"
 
 #: ui/onboarding_view.slint:87
 msgctxt "OnboardingView"
 msgid "Raccourci clavier"
-msgstr ""
+msgstr "Sneltoets"
 
 #: ui/onboarding_view.slint:91
 msgctxt "OnboardingView"
 msgid "Soufflé a besoin de ces autorisations macOS pour fonctionner."
-msgstr ""
+msgstr "Soufflé heeft deze macOS-toestemmingen nodig om te werken."
 
 #: ui/onboarding_view.slint:92
 msgctxt "OnboardingView"
 msgid "Vous pourrez changer ce choix plus tard dans les Réglages."
-msgstr ""
+msgstr "Je kunt deze keuze later wijzigen in Instellingen."
 
 #: ui/onboarding_view.slint:93
 msgctxt "OnboardingView"
 msgid "Téléchargé une seule fois, tout tourne ensuite hors ligne."
-msgstr ""
+msgstr "Wordt één keer gedownload, daarna werkt alles offline."
 
 #: ui/onboarding_view.slint:94
 msgctxt "OnboardingView"
 msgid ""
 "Utilisé pour démarrer et arrêter la dictée depuis n'importe quelle "
 "application."
-msgstr ""
+msgstr "Start en stop het dicteren vanuit elke app."
 
 #: ui/onboarding_view.slint:106
 msgctxt "OnboardingView"
 msgid "Télécharger et continuer"
-msgstr ""
+msgstr "Download en ga verder"
 
 #: ui/onboarding_view.slint:107
 msgctxt "OnboardingView"
 msgid "Terminer"
-msgstr ""
+msgstr "Voltooi"
 
 #: ui/onboarding_view.slint:108
 msgctxt "OnboardingView"
 msgid "Continuer"
-msgstr ""
+msgstr "Ga verder"
 
 #: ui/onboarding_view.slint:168 ui/onboarding_view.slint:195
 msgctxt "OnboardingView"
 msgid "Soufflé"
-msgstr ""
+msgstr "Soufflé"
 
 #: ui/onboarding_view.slint:175 ui/onboarding_view.slint:200
 msgctxt "OnboardingView"
 msgid "Transcription vocale locale pour la dictée et les réunions."
-msgstr ""
+msgstr "Lokale spraakherkenning voor dicteren en vergaderingen."
 
 #: ui/onboarding_view.slint:210
 msgctxt "OnboardingView"
 msgid "Votre audio est transcrit sur ce Mac. Pas de compte."
-msgstr ""
+msgstr "Je audio wordt op deze Mac getranscribeerd. Geen account nodig."
 
 #: ui/onboarding_view.slint:225
 msgctxt "InterfaceSection"
 msgid "Langue de l'interface"
-msgstr ""
+msgstr "Taal van de interface"
 
 #: ui/onboarding_view.slint:236 ui/onboarding_view.slint:255
 msgctxt "OnboardingView"
 msgid "Étape {} sur {}"
-msgstr ""
+msgstr "Stap {} van {}"
 
 #: ui/onboarding_view.slint:237
 msgctxt "OnboardingView"
 msgid "Étape {{current}} sur {{total}}"
-msgstr ""
+msgstr "Stap {{current}} van {{total}}"
 
 #: ui/onboarding_view.slint:238
 msgctxt "OnboardingView"
 msgid "Étape en cours"
-msgstr ""
+msgstr "Huidige stap"
 
 #: ui/onboarding_view.slint:323
 msgctxt "OnboardingView"
 msgid "Actualiser"
-msgstr ""
+msgstr "Vernieuw"
 
 #: ui/onboarding_view.slint:342 ui/onboarding_view.slint:356
 msgctxt "OnboardingView"
 msgid "Niveau d'entrée"
-msgstr ""
+msgstr "Invoerniveau"
 
 #: ui/onboarding_view.slint:347
 msgctxt "OnboardingView"
 msgid "Parlez pour vérifier que le micro capte votre voix."
-msgstr ""
+msgstr "Spreek om te controleren of de microfoon je stem opvangt."
 
 #: ui/onboarding_view.slint:361
 msgctxt "OnboardingView"
 msgid "Aucun microphone détecté. Branchez-en un puis actualisez."
-msgstr ""
+msgstr "Geen microfoon gevonden. Sluit er een aan en vernieuw."
 
 #: ui/onboarding_view.slint:372
 msgctxt "OnboardingView"
 msgid "Modèle prêt."
-msgstr ""
+msgstr "Model gereed."
 
 #: ui/onboarding_view.slint:402
 msgctxt "OnboardingView"
 msgid "Téléchargement du modèle…"
-msgstr ""
+msgstr "Model downloaden…"
 
 #: ui/onboarding_view.slint:407
 msgctxt "OnboardingView"
 msgid "Une seule fois. Tout tourne ensuite hors ligne."
-msgstr ""
+msgstr "Eenmalig. Daarna werkt alles offline."
 
 #: ui/onboarding_view.slint:420
 msgctxt "OnboardingView"
 msgid "Chargement du modèle…"
-msgstr ""
+msgstr "Model laden…"
 
 #: ui/onboarding_view.slint:453
 msgctxt "OnboardingView"
 msgid ""
 "Cliquez sur le raccourci, puis appuyez sur les touches voulues. Échap annule."
-msgstr ""
+msgstr "Klik op de sneltoets en druk op de gewenste toetsen. Escape annuleert."
 
 #: ui/onboarding_view.slint:475
 msgctxt "OnboardingView"
 msgid ""
 "Le collage automatique a besoin de l'Accessibilité, qui n'est pas encore "
 "accordée. Le texte ira dans votre historique à la place."
-msgstr ""
+msgstr "Automatisch plakken heeft Toegankelijkheid nodig en die toestemming ontbreekt nog. Je dictaat komt in de geschiedenis te staan."
 
 #: ui/onboarding_view.slint:477
 msgctxt "OnboardingView"
 msgid "Vérifier les permissions"
-msgstr ""
+msgstr "Bekijk toestemmingen"
 
 #: ui/onboarding_view.slint:489
 msgctxt "OnboardingView"
 msgid "Lancer à l'ouverture de session"
-msgstr ""
+msgstr "Open na inloggen"
 
 #: ui/onboarding_view.slint:490
 msgctxt "OnboardingView"
 msgid "Ouvrir Soufflé automatiquement au démarrage du Mac."
-msgstr ""
+msgstr "Open Soufflé automatisch als je Mac opstart."
 
 #: ui/onboarding_view.slint:499
 msgctxt "OnboardingView"
 msgid "Lancer Soufflé à l'ouverture de session"
-msgstr ""
+msgstr "Open Soufflé na inloggen"
 
 #: ui/onboarding_view.slint:507
 msgctxt "OnboardingView"
 msgid "macOS n'a pas appliqué ce choix. L'interrupteur montre l'état actuel."
-msgstr ""
+msgstr "macOS heeft deze keuze niet toegepast. De schakelaar toont de huidige status."
 
 #: ui/onboarding_view.slint:520
 msgctxt "OnboardingView"
 msgid "Retour"
-msgstr ""
+msgstr "Terug"
 
 #: ui/onboarding_view.slint:527
 msgctxt "OnboardingView"
 msgid "Vous pourrez les accorder plus tard."
-msgstr ""
+msgstr "Je kunt deze toestemmingen ook later geven."
 
 #: ui/main_window.slint:61
 msgctxt "MainWindow"
 msgid "Soufflé"
-msgstr ""
+msgstr "Soufflé"
 
 #: ui/idle_view.slint:106
 msgctxt "IdleView"
 msgid "Notifications de capture"
-msgstr ""
+msgstr "Opnamemeldingen"
 
 #: ui/idle_view.slint:117
 msgctxt "IdleView"
 msgid "Réparer l'accessibilité"
-msgstr ""
+msgstr "Herstel Toegankelijkheid"
 
 #: ui/idle_view.slint:130
 msgctxt "IdleView"
 msgid "Reformulation…"
-msgstr ""
+msgstr "Bijschaven…"
 
 #: ui/idle_view.slint:165 ui/components/settings/interface_section.slint:255
 msgctxt "InterfaceSection"
 msgid "Effacer"
-msgstr ""
+msgstr "Wis"
 
 #: ui/idle_view.slint:166
 msgctxt "SearchField"
 msgid "Rechercher les transcriptions et réunions"
-msgstr ""
+msgstr "Zoek dictaten en vergaderingen"
 
 #: ui/idle_view.slint:172
 msgctxt "IdleView"
 msgid "Rechercher transcriptions et réunions"
-msgstr ""
+msgstr "Zoek dictaten en vergaderingen"
 
 #: ui/idle_view.slint:188
 msgctxt "IdleView"
 msgid "Tout"
-msgstr ""
+msgstr "Alles"
 
 #: ui/idle_view.slint:197
 msgctxt "IdleView"
 msgid "Réunions"
-msgstr ""
+msgstr "Vergaderingen"
 
 #: ui/idle_view.slint:206
 msgctxt "IdleView"
 msgid "Dictées"
-msgstr ""
+msgstr "Dictaten"
 
 #: ui/idle_view.slint:229
 msgctxt "IdleView"
 msgid "Historique"
-msgstr ""
+msgstr "Geschiedenis"
 
 #: ui/idle_view.slint:290
 msgctxt "IdleView"
 msgid "Pages de l'historique"
-msgstr ""
+msgstr "Pagina’s van de geschiedenis"
 
 #: ui/idle_view.slint:291
 msgctxt "IdleView"
 msgid "Précédent"
-msgstr ""
+msgstr "Vorige"
 
 #: ui/idle_view.slint:292
 msgctxt "IdleView"
 msgid "Suivant"
-msgstr ""
+msgstr "Volgende"
 
 #: ui/idle_view.slint:293
 msgctxt "IdleView"
 msgid "Page {} sur {} · {n} élément"
 msgid_plural "Page {} sur {} · {n} éléments"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "Pagina {} van {} · {n} onderdeel"
+msgstr[1] "Pagina {} van {} · {n} onderdelen"
 
 #: ui/components/transcript_words.slint:355
 msgctxt "DictionaryAliasPopover"
 msgid "Alias de dictionnaire"
-msgstr ""
+msgstr "Woordenlijstalias"
 
 #: ui/components/transcript_words.slint:362
 msgctxt "DictionaryAliasPopover"
 msgid "Fermer"
-msgstr ""
+msgstr "Sluit"
 
 #: ui/components/transcript_words.slint:374
 msgctxt "DictionaryAliasPopover"
 msgid "Terme correct"
-msgstr ""
+msgstr "Juiste term"
 
 #: ui/components/transcript_words.slint:392
 msgctxt "DictionaryAliasPopover"
 msgid "Prononciation entendue"
-msgstr ""
+msgstr "Gehoorde uitspraak"
 
 #: ui/components/transcript_words.slint:407
 msgctxt "DictionaryAliasPopover"
 msgid ""
 "Le texte déjà transcrit n'est pas modifié. L'alias s'applique aux prochains "
 "enregistrements."
-msgstr ""
+msgstr "Tekst die al is getranscribeerd, verandert niet. De alias geldt voor volgende opnamen."
 
 #: ui/components/transcript_words.slint:414
 msgctxt "DictionaryAliasPopover"
 msgid "Enregistrer l'alias"
-msgstr ""
+msgstr "Bewaar alias"
 
 #: ui/components/transcript_words.slint:415
 msgctxt "DictionaryAliasPopover"
 msgid "Enregistrer"
-msgstr ""
+msgstr "Bewaar"
 
 #: ui/components/error_labels.slint:5
 msgctxt "IdleView"
 msgid ""
 "Collage impossible : Soufflé n'a pas l'autorisation Accessibilité. Le texte "
 "a été copié dans le presse-papiers."
-msgstr ""
+msgstr "Plakken mislukt: Soufflé heeft geen toestemming voor Toegankelijkheid. De tekst is naar het klembord gekopieerd."
 
 #: ui/components/error_labels.slint:8
 msgctxt "IdleView"
 msgid "Collage impossible. Le texte a été copié dans le presse-papiers."
-msgstr ""
+msgstr "Plakken mislukt. De tekst is naar het klembord gekopieerd."
 
 #: ui/components/error_labels.slint:11
 msgctxt "IdleView"
 msgid "Collage et copie impossibles. Récupérez le texte ci-dessous."
-msgstr ""
+msgstr "Plakken en kopiëren mislukt. Haal de tekst hieronder op."
 
 #: ui/components/error_labels.slint:14
 msgctxt "IdleView"
 msgid "Modèle non téléchargé - ouvrez Réglages pour le télécharger."
-msgstr ""
+msgstr "Model niet gedownload. Open Instellingen om het te downloaden."
 
 #: ui/components/error_labels.slint:17
 msgctxt "IdleView"
 msgid "Le modèle est en cours de préparation. Réessayez lorsqu’il est prêt."
-msgstr ""
+msgstr "Het model wordt voorbereid. Probeer het opnieuw zodra het gereed is."
 
 #: ui/components/error_labels.slint:20
 msgctxt "IdleView"
 msgid "Le modèle est en erreur. Réessayez depuis Réglages."
-msgstr ""
+msgstr "Modelfout. Probeer het opnieuw vanuit Instellingen."
 
 #: ui/components/error_labels.slint:23
 msgctxt "IdleView"
 msgid "La réunion a quitté son état de finalisation de façon inattendue."
-msgstr ""
+msgstr "Het afronden van de vergadering is onverwacht afgebroken."
 
 #: ui/components/error_labels.slint:26
 msgctxt "IdleView"
 msgid "La finalisation de la réunion a dépassé 30 secondes."
-msgstr ""
+msgstr "Het afronden van de vergadering duurde langer dan 30 seconden."
 
 #. Keep the existing catalogue context when extracting this row.
 #: ui/components/live_transcript_paragraph.slint:56
 msgctxt "RecordingView"
 msgid "Corriger"
-msgstr ""
+msgstr "Corrigeer"
 
 #: ui/components/catalog_picker.slint:19
 msgctxt "SettingsPicker"
 msgid "Sélection"
-msgstr ""
+msgstr "Selectie"
 
 #: ui/components/catalog_picker.slint:41
 msgctxt "SettingsPicker"
 msgid "Aucune option"
-msgstr ""
+msgstr "Geen opties"
 
 #: ui/components/date_filter.slint:21
 msgctxt "DateFilter"
 msgid "Choisir un jour"
-msgstr ""
+msgstr "Kies een dag"
 
 #: ui/components/date_filter.slint:22
 msgctxt "DateFilter"
 msgid "Calendrier"
-msgstr ""
+msgstr "Kalender"
 
 #: ui/components/date_filter.slint:23 ui/components/date_filter.slint:24
 msgctxt "DateFilter"
 msgid "%d/%m/%Y"
-msgstr ""
+msgstr "%d/%m/%Y"
 
 #: ui/components/date_filter.slint:25
 msgctxt "DateFilter"
 msgid "JJ/MM/AAAA"
-msgstr ""
+msgstr "DD/MM/JJJJ"
 
 #: ui/components/date_filter.slint:26
 msgctxt "DateFilter"
 msgid "%A %-d %B %Y"
-msgstr ""
+msgstr "%A %-d %B %Y"
 
 #: ui/components/date_filter.slint:27
 msgctxt "DateFilter"
 msgid "Aujourd'hui"
-msgstr ""
+msgstr "Vandaag"
 
 #: ui/components/date_filter.slint:28
 msgctxt "DateFilter"
 msgid "Mois précédent"
-msgstr ""
+msgstr "Vorige maand"
 
 #: ui/components/date_filter.slint:29
 msgctxt "DateFilter"
 msgid "Mois suivant"
-msgstr ""
+msgstr "Volgende maand"
 
 #: ui/components/date_filter.slint:30
 msgctxt "DateFilter"
 msgid "Année précédente"
-msgstr ""
+msgstr "Vorig jaar"
 
 #: ui/components/date_filter.slint:31
 msgctxt "DateFilter"
 msgid "Année suivante"
-msgstr ""
+msgstr "Volgend jaar"
 
 #: ui/components/date_filter.slint:32
 msgctxt "DateFilter"
 msgid "Années précédentes"
-msgstr ""
+msgstr "Vorige jaren"
 
 #: ui/components/date_filter.slint:33
 msgctxt "DateFilter"
 msgid "Années suivantes"
-msgstr ""
+msgstr "Volgende jaren"
 
 #: ui/components/date_filter.slint:34
 msgctxt "DateFilter"
 msgid "Choisir le mois et l'année"
-msgstr ""
+msgstr "Kies maand en jaar"
 
 #: ui/components/date_filter.slint:35
 msgctxt "DateFilter"
 msgid "janvier"
-msgstr ""
+msgstr "januari"
 
 #: ui/components/date_filter.slint:35
 msgctxt "DateFilter"
 msgid "février"
-msgstr ""
+msgstr "februari"
 
 #: ui/components/date_filter.slint:35
 msgctxt "DateFilter"
 msgid "mars"
-msgstr ""
+msgstr "maart"
 
 #: ui/components/date_filter.slint:35
 msgctxt "DateFilter"
 msgid "avril"
-msgstr ""
+msgstr "april"
 
 #: ui/components/date_filter.slint:35
 msgctxt "DateFilter"
 msgid "mai"
-msgstr ""
+msgstr "mei"
 
 #: ui/components/date_filter.slint:35
 msgctxt "DateFilter"
 msgid "juin"
-msgstr ""
+msgstr "juni"
 
 #: ui/components/date_filter.slint:35
 msgctxt "DateFilter"
 msgid "juillet"
-msgstr ""
+msgstr "juli"
 
 #: ui/components/date_filter.slint:35
 msgctxt "DateFilter"
 msgid "août"
-msgstr ""
+msgstr "augustus"
 
 #: ui/components/date_filter.slint:35
 msgctxt "DateFilter"
 msgid "septembre"
-msgstr ""
+msgstr "september"
 
 #: ui/components/date_filter.slint:35
 msgctxt "DateFilter"
 msgid "octobre"
-msgstr ""
+msgstr "oktober"
 
 #: ui/components/date_filter.slint:35
 msgctxt "DateFilter"
 msgid "novembre"
-msgstr ""
+msgstr "november"
 
 #: ui/components/date_filter.slint:35
 msgctxt "DateFilter"
 msgid "décembre"
-msgstr ""
+msgstr "december"
 
 #: ui/components/date_filter.slint:36
 msgctxt "MonthShort"
 msgid "janv."
-msgstr ""
+msgstr "jan"
 
 #: ui/components/date_filter.slint:36
 msgctxt "MonthShort"
 msgid "févr."
-msgstr ""
+msgstr "feb"
 
 #: ui/components/date_filter.slint:36
 msgctxt "MonthShort"
 msgid "mars"
-msgstr ""
+msgstr "mrt"
 
 #: ui/components/date_filter.slint:36
 msgctxt "MonthShort"
 msgid "avr."
-msgstr ""
+msgstr "apr"
 
 #: ui/components/date_filter.slint:36
 msgctxt "MonthShort"
 msgid "mai"
-msgstr ""
+msgstr "mei"
 
 #: ui/components/date_filter.slint:36
 msgctxt "MonthShort"
 msgid "juin"
-msgstr ""
+msgstr "jun"
 
 #: ui/components/date_filter.slint:36
 msgctxt "MonthShort"
 msgid "juil."
-msgstr ""
+msgstr "jul"
 
 #: ui/components/date_filter.slint:36
 msgctxt "MonthShort"
 msgid "août"
-msgstr ""
+msgstr "aug"
 
 #: ui/components/date_filter.slint:36
 msgctxt "MonthShort"
 msgid "sept."
-msgstr ""
+msgstr "sep"
 
 #: ui/components/date_filter.slint:36
 msgctxt "MonthShort"
 msgid "oct."
-msgstr ""
+msgstr "okt"
 
 #: ui/components/date_filter.slint:36
 msgctxt "MonthShort"
 msgid "nov."
-msgstr ""
+msgstr "nov"
 
 #: ui/components/date_filter.slint:36
 msgctxt "MonthShort"
 msgid "déc."
-msgstr ""
+msgstr "dec"
 
 #: ui/components/date_filter.slint:37
 msgctxt "DateFilter"
 msgid "lundi"
-msgstr ""
+msgstr "maandag"
 
 #: ui/components/date_filter.slint:37
 msgctxt "DateFilter"
 msgid "mardi"
-msgstr ""
+msgstr "dinsdag"
 
 #: ui/components/date_filter.slint:37
 msgctxt "DateFilter"
 msgid "mercredi"
-msgstr ""
+msgstr "woensdag"
 
 #: ui/components/date_filter.slint:37
 msgctxt "DateFilter"
 msgid "jeudi"
-msgstr ""
+msgstr "donderdag"
 
 #: ui/components/date_filter.slint:37
 msgctxt "DateFilter"
 msgid "vendredi"
-msgstr ""
+msgstr "vrijdag"
 
 #: ui/components/date_filter.slint:37
 msgctxt "DateFilter"
 msgid "samedi"
-msgstr ""
+msgstr "zaterdag"
 
 #: ui/components/date_filter.slint:37
 msgctxt "DateFilter"
 msgid "dimanche"
-msgstr ""
+msgstr "zondag"
 
 #: ui/components/date_filter.slint:38
 msgctxt "DateFilter"
 msgid "lun."
-msgstr ""
+msgstr "ma"
 
 #: ui/components/date_filter.slint:38
 msgctxt "DateFilter"
 msgid "mar."
-msgstr ""
+msgstr "di"
 
 #: ui/components/date_filter.slint:38
 msgctxt "DateFilter"
 msgid "mer."
-msgstr ""
+msgstr "wo"
 
 #: ui/components/date_filter.slint:38
 msgctxt "DateFilter"
 msgid "jeu."
-msgstr ""
+msgstr "do"
 
 #: ui/components/date_filter.slint:38
 msgctxt "DateFilter"
 msgid "ven."
-msgstr ""
+msgstr "vr"
 
 #: ui/components/date_filter.slint:38
 msgctxt "DateFilter"
 msgid "sam."
-msgstr ""
+msgstr "za"
 
 #: ui/components/date_filter.slint:38
 msgctxt "DateFilter"
 msgid "dim."
-msgstr ""
+msgstr "zo"
 
 #: ui/components/timeline_item.slint:170
 msgctxt "TimelineItemRow"
 msgid "Copié !"
-msgstr ""
+msgstr "Gekopieerd!"
 
 #: ui/components/timeline_item.slint:170
 msgctxt "TimelineItemRow"
 msgid "Copier"
-msgstr ""
+msgstr "Kopieer"
 
 #: ui/components/timeline_item.slint:219
 msgctxt "TimelineItemRow"
 msgid "Confirmer la suppression"
-msgstr ""
+msgstr "Bevestig verwijdering"
 
 #: ui/components/timeline_item.slint:219
 msgctxt "TimelineItemRow"
 msgid "Supprimer"
-msgstr ""
+msgstr "Verwijder"
 
 #: ui/components/timeline_item.slint:220
 msgctxt "TimelineItemRow"
 msgid "Confirmer"
-msgstr ""
+msgstr "Bevestig"
 
 #: ui/components/audio_player_section.slint:100
 msgctxt "AudioPlayerSection"
 msgid "Aucun enregistrement audio pour cette réunion."
-msgstr ""
+msgstr "Geen audio-opname voor deze vergadering."
 
 #: ui/components/audio_player_section.slint:130
 msgctxt "AudioPlayerSection"
 msgid "Chargement de l'audio…"
-msgstr ""
+msgstr "Audio laden…"
 
 #: ui/components/audio_player_section.slint:130
 msgctxt "AudioPlayerSection"
 msgid "Pause"
-msgstr ""
+msgstr "Pauzeer"
 
 #: ui/components/audio_player_section.slint:130
 msgctxt "AudioPlayerSection"
 msgid "Lecture"
-msgstr ""
+msgstr "Speel af"
 
 #: ui/components/audio_player_section.slint:160
 msgctxt "AudioPlayerSection"
 msgid "Position de lecture"
-msgstr ""
+msgstr "Afspeelpositie"
 
 #: ui/components/compact_transcript_section.slint:53
 msgctxt "CompactTranscriptSection"
 msgid "Version compacte (expérimentale)"
-msgstr ""
+msgstr "Compacte versie (experimenteel)"
 
 #: ui/components/compact_transcript_section.slint:61
 msgctxt "CompactTranscriptSection"
 msgid "Régénérer"
-msgstr ""
+msgstr "Genereer opnieuw"
 
 #: ui/components/compact_transcript_section.slint:61
 msgctxt "CompactTranscriptSection"
 msgid "Générer"
-msgstr ""
+msgstr "Genereer"
 
 #: ui/components/compact_transcript_section.slint:66
 msgctxt "CompactTranscriptSection"
 msgid "Annuler"
-msgstr ""
+msgstr "Annuleer"
 
 #: ui/components/compact_transcript_section.slint:67
 msgctxt "CompactTranscriptSection"
 msgid "Copié"
-msgstr ""
+msgstr "Gekopieerd"
 
 #: ui/components/compact_transcript_section.slint:67
 msgctxt "CompactTranscriptSection"
 msgid "Copier"
-msgstr ""
+msgstr "Kopieer"
 
 #: ui/components/compact_transcript_section.slint:70
 msgctxt "CompactTranscriptSection"
 msgid "Disponible une fois l'enregistrement terminé."
-msgstr ""
+msgstr "Beschikbaar zodra de opname is afgelopen."
 
 #: ui/components/compact_transcript_section.slint:73
 msgctxt "CompactTranscriptSection"
 msgid ""
 "Cette version compacte précède les dernières modifications de la "
 "transcription. Régénérez-la avant de l'utiliser."
-msgstr ""
+msgstr "Deze compacte versie is ouder dan de laatste wijzigingen in het transcript. Genereer opnieuw voordat je deze versie gebruikt."
 
 #: ui/components/compact_transcript_section.slint:77
 msgctxt "CompactTranscriptSection"
 msgid "En attente du modèle…"
-msgstr ""
+msgstr "Wachten op model…"
 
 #: ui/components/compact_transcript_section.slint:77
 msgctxt "CompactTranscriptSection"
 msgid "En attente du moteur de compression…"
-msgstr ""
+msgstr "Wachten op compressie-engine…"
 
 #: ui/components/compact_transcript_section.slint:81
 msgctxt "CompactTranscriptSection"
 msgid "Compression : {}%"
-msgstr ""
+msgstr "Comprimeren: {}%"
 
 #: ui/components/compact_transcript_section.slint:85
 msgctxt "CompactTranscriptSection"
 msgid "La compression a échoué : {}"
-msgstr ""
+msgstr "Compressie mislukt: {}"
 
 #: ui/components/compact_transcript_section.slint:89
 msgctxt "CompactTranscriptSection"
 msgid "La transcription a changé. Relancez la compression."
-msgstr ""
+msgstr "Het transcript is gewijzigd. Genereer de compacte versie opnieuw."
 
 #: ui/components/compact_transcript_section.slint:93
 msgctxt "CompactTranscriptSection"
 msgid ""
 "Compression interrompue par un enregistrement. Réessayez après "
 "l'enregistrement."
-msgstr ""
+msgstr "Compressie onderbroken door een opname. Probeer het na de opname opnieuw."
 
 #: ui/components/compact_transcript_section.slint:97
 msgctxt "CompactTranscriptSection"
 msgid "L'opération a échoué : {}"
-msgstr ""
+msgstr "Bewerking mislukt: {}"
 
 #: ui/components/compact_transcript_section.slint:103
 msgctxt "CompactTranscriptSection"
 msgid "LLMLingua-2 · cible {}% · {} · environ {n} jeton"
 msgid_plural "LLMLingua-2 · cible {}% · {} · environ {n} jetons"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "LLMLingua-2 · doel {}% · {} · ongeveer {n} token"
+msgstr[1] "LLMLingua-2 · doel {}% · {} · ongeveer {n} tokens"
 
 #: ui/components/compact_transcript_section.slint:113
 msgctxt "CompactTranscriptSection"
 msgid "Version compacte"
-msgstr ""
+msgstr "Compacte versie"
 
 #: ui/components/compact_transcript_section.slint:128
 msgctxt "CompactTranscriptSection"
 msgid "Réduire l'aperçu"
-msgstr ""
+msgstr "Vouw voorvertoning samen"
 
 #: ui/components/compact_transcript_section.slint:128
 msgctxt "CompactTranscriptSection"
 msgid "Développer l'aperçu"
-msgstr ""
+msgstr "Vouw voorvertoning uit"
 
 #: ui/components/compact_transcript_section.slint:130
 msgctxt "CompactTranscriptSection"
 msgid "Une valeur basse omet des mots."
-msgstr ""
+msgstr "Een lage waarde laat woorden weg."
 
 #: ui/components/timeline_section.slint:43
 msgctxt "TimelineSection"
 msgid "Aujourd'hui"
-msgstr ""
+msgstr "Vandaag"
 
 #: ui/components/timeline_section.slint:44
 msgctxt "TimelineSection"
 msgid "Hier"
-msgstr ""
+msgstr "Gisteren"
 
 #: ui/components/timeline_section.slint:45
 msgctxt "TimelineSection"
 msgid "{0} {1} {2}"
-msgstr ""
+msgstr "{0} {1} {2}"
 
 #: ui/components/timeline_section.slint:48
 msgctxt "TimelineSection"
 msgid "lundi"
-msgstr ""
+msgstr "maandag"
 
 #: ui/components/timeline_section.slint:48
 msgctxt "TimelineSection"
 msgid "mardi"
-msgstr ""
+msgstr "dinsdag"
 
 #: ui/components/timeline_section.slint:48
 msgctxt "TimelineSection"
 msgid "mercredi"
-msgstr ""
+msgstr "woensdag"
 
 #: ui/components/timeline_section.slint:48
 msgctxt "TimelineSection"
 msgid "jeudi"
-msgstr ""
+msgstr "donderdag"
 
 #: ui/components/timeline_section.slint:48
 msgctxt "TimelineSection"
 msgid "vendredi"
-msgstr ""
+msgstr "vrijdag"
 
 #: ui/components/timeline_section.slint:48
 msgctxt "TimelineSection"
 msgid "samedi"
-msgstr ""
+msgstr "zaterdag"
 
 #: ui/components/timeline_section.slint:48
 msgctxt "TimelineSection"
 msgid "dimanche"
-msgstr ""
+msgstr "zondag"
 
 #: ui/components/timeline_section.slint:51
 msgctxt "TimelineSection"
 msgid "janvier"
-msgstr ""
+msgstr "januari"
 
 #: ui/components/timeline_section.slint:51
 msgctxt "TimelineSection"
 msgid "février"
-msgstr ""
+msgstr "februari"
 
 #: ui/components/timeline_section.slint:51
 msgctxt "TimelineSection"
 msgid "mars"
-msgstr ""
+msgstr "maart"
 
 #: ui/components/timeline_section.slint:51
 msgctxt "TimelineSection"
 msgid "avril"
-msgstr ""
+msgstr "april"
 
 #: ui/components/timeline_section.slint:51
 msgctxt "TimelineSection"
 msgid "mai"
-msgstr ""
+msgstr "mei"
 
 #: ui/components/timeline_section.slint:51
 msgctxt "TimelineSection"
 msgid "juin"
-msgstr ""
+msgstr "juni"
 
 #: ui/components/timeline_section.slint:51
 msgctxt "TimelineSection"
 msgid "juillet"
-msgstr ""
+msgstr "juli"
 
 #: ui/components/timeline_section.slint:51
 msgctxt "TimelineSection"
 msgid "août"
-msgstr ""
+msgstr "augustus"
 
 #: ui/components/timeline_section.slint:51
 msgctxt "TimelineSection"
 msgid "septembre"
-msgstr ""
+msgstr "september"
 
 #: ui/components/timeline_section.slint:51
 msgctxt "TimelineSection"
 msgid "octobre"
-msgstr ""
+msgstr "oktober"
 
 #: ui/components/timeline_section.slint:51
 msgctxt "TimelineSection"
 msgid "novembre"
-msgstr ""
+msgstr "november"
 
 #: ui/components/timeline_section.slint:51
 msgctxt "TimelineSection"
 msgid "décembre"
-msgstr ""
+msgstr "december"
 
 #: ui/components/timeline_section.slint:100
 msgctxt "TimelineSection"
 msgid "À VENIR AUJOURD'HUI"
-msgstr ""
+msgstr "VANDAAG GEPLAND"
 
 #: ui/components/timeline_section.slint:148
 msgctxt "TimelineSection"
 msgid "En cours"
-msgstr ""
+msgstr "Bezig"
 
 #: ui/components/timeline_section.slint:154
 msgctxt "TimelineSection"
 msgid "Suivant"
-msgstr ""
+msgstr "Volgende"
 
 #: ui/components/timeline_section.slint:197
 msgctxt "TimelineSection"
 msgid "Démarrer la transcription"
-msgstr ""
+msgstr "Start transcriptie"
 
 #: ui/components/timeline_section.slint:239
 msgctxt "TimelineSection"
 msgid "Affichez vos réunions du jour ici"
-msgstr ""
+msgstr "Bekijk hier de vergaderingen van vandaag"
 
 #: ui/components/timeline_section.slint:245
 msgctxt "TimelineSection"
 msgid ""
 "Connectez le calendrier macOS pour des rappels et un démarrage en un clic."
-msgstr ""
+msgstr "Koppel de macOS-agenda voor herinneringen en starten met één klik."
 
 #: ui/components/timeline_section.slint:258
 msgctxt "TimelineSection"
 msgid "Configurer"
-msgstr ""
+msgstr "Configureer"
 
 #: ui/components/timeline_section.slint:259
 msgctxt "TimelineSection"
 msgid "Configurer le calendrier"
-msgstr ""
+msgstr "Configureer agenda"
 
 #: ui/components/timeline_section.slint:280
 msgctxt "TimelineSection"
 msgid "Rien ici pour l'instant"
-msgstr ""
+msgstr "Nog niets te zien"
 
 #: ui/components/timeline_section.slint:281
 msgctxt "TimelineSection"
 msgid ""
 "Vos dictées et réunions apparaîtront ici, du plus récent au plus ancien."
-msgstr ""
+msgstr "Je dictaten en vergaderingen verschijnen hier, van nieuw naar oud."
 
 #: ui/components/timeline_section.slint:297
 msgctxt "TimelineSection"
 msgid "Aucun résultat"
-msgstr ""
+msgstr "Geen resultaten"
 
 #: ui/components/timeline_section.slint:298
 msgctxt "TimelineSection"
 msgid "Rien ce jour-là. Choisissez un autre jour ou effacez la date."
-msgstr ""
+msgstr "Niets op die dag. Kies een andere dag of wis de datum."
 
 #: ui/components/timeline_section.slint:298
 msgctxt "TimelineSection"
 msgid ""
 "Essayez d'autres mots-clés : la recherche couvre toutes les transcriptions."
-msgstr ""
+msgstr "Probeer andere zoekwoorden. Er wordt in alle transcripten gezocht."
 
 #: ui/components/transcription_labels.slint:14
 msgctxt "TranscriptionLabels"
 msgid "Apple Speech · {} [{}]"
-msgstr ""
+msgstr "Apple Speech · {} [{}]"
 
 #: ui/components/transcription_labels.slint:17
 msgctxt "TranscriptionLabels"
 msgid "Apple Speech"
-msgstr ""
+msgstr "Apple Speech"
 
 #: ui/components/transcription_labels.slint:17
 msgctxt "TranscriptionLabels"
 msgid "Apple Speech ({})"
-msgstr ""
+msgstr "Apple Speech ({})"
 
 #: ui/components/mic_stall_banner.slint:15
 msgctxt "MicStallBanner"
@@ -1449,14 +1449,14 @@ msgid ""
 "Le micro « {} » ne répond toujours pas : sa dernière ouverture est encore "
 "bloquée dans macOS. Choisissez un autre micro, ou redémarrez Soufflé pour le "
 "réutiliser."
-msgstr ""
+msgstr "De microfoon “{}” reageert nog steeds niet: de laatste poging om die te openen zit nog vast in macOS. Kies een andere microfoon, of start Soufflé opnieuw om deze weer te gebruiken."
 
 #: ui/components/mic_stall_banner.slint:17
 msgctxt "MicStallBanner"
 msgid ""
 "Le micro « {} » ne répond pas ; Soufflé réessaiera bientôt. Choisissez un "
 "autre micro, ou redémarrez Soufflé."
-msgstr ""
+msgstr "De microfoon “{}” reageert niet. Soufflé probeert het zo opnieuw. Kies een andere microfoon, of start Soufflé opnieuw."
 
 #. MicStall.timed-out
 #: ui/components/mic_stall_banner.slint:19
@@ -1464,672 +1464,672 @@ msgctxt "MicStallBanner"
 msgid ""
 "Le micro « {} » n’a pas répondu à temps. Choisissez un autre micro, ou "
 "redémarrez Soufflé s’il reste bloqué."
-msgstr ""
+msgstr "De microfoon “{}” reageerde niet op tijd. Kies een andere microfoon, of start Soufflé opnieuw als deze vast blijft zitten."
 
 #: ui/components/mic_stall_banner.slint:20
 msgctxt "MicStallBanner"
 msgid "Redémarrer Soufflé"
-msgstr ""
+msgstr "Start Soufflé opnieuw"
 
 #: ui/components/compression_status.slint:16
 msgctxt "CompressionStatus"
 msgid "Installation du modèle en attente…"
-msgstr ""
+msgstr "Installatie van model in wachtrij…"
 
 #: ui/components/compression_status.slint:17
 msgctxt "CompressionStatus"
 msgid "Téléchargement du modèle : {}"
-msgstr ""
+msgstr "Model downloaden: {}"
 
 #: ui/components/compression_status.slint:18
 msgctxt "CompressionStatus"
 msgid "Préparation locale du modèle fp16…"
-msgstr ""
+msgstr "Lokaal fp16-model voorbereiden…"
 
 #: ui/components/compression_status.slint:21
 msgctxt "CompressionStatus"
 msgid "Modèle de compression non téléchargé ({})"
-msgstr ""
+msgstr "Compressiemodel niet gedownload ({})"
 
 #: ui/components/compression_status.slint:22
 msgctxt "CompressionStatus"
 msgid "Suppression du modèle…"
-msgstr ""
+msgstr "Model verwijderen…"
 
 #: ui/components/compression_status.slint:23
 msgctxt "CompressionStatus"
 msgid "Modèle local prêt ({})"
-msgstr ""
+msgstr "Lokaal model gereed ({})"
 
 #: ui/components/compression_status.slint:24
 msgctxt "CompressionStatus"
 msgid "Le modèle de compression doit être réinstallé."
-msgstr ""
+msgstr "Het compressiemodel moet opnieuw worden geïnstalleerd."
 
 #: ui/components/compression_status.slint:34
 msgctxt "CompressionStatus"
 msgid "Réessayer le téléchargement"
-msgstr ""
+msgstr "Probeer download opnieuw"
 
 #: ui/components/compression_status.slint:34
 msgctxt "CompressionStatus"
 msgid "Télécharger le modèle"
-msgstr ""
+msgstr "Download model"
 
 #: ui/components/compression_status.slint:38
 msgctxt "CompressionStatus"
 msgid "Annuler le téléchargement"
-msgstr ""
+msgstr "Annuleer download"
 
 #: ui/components/compression_status.slint:42
 msgctxt "CompressionStatus"
 msgid "Confirmer la suppression"
-msgstr ""
+msgstr "Bevestig verwijdering"
 
 #: ui/components/compression_status.slint:42
 msgctxt "CompressionStatus"
 msgid "Supprimer le modèle de compression"
-msgstr ""
+msgstr "Verwijder compressiemodel"
 
 #: ui/components/compression_status.slint:46
 msgctxt "CompressionStatus"
 msgid "Annuler"
-msgstr ""
+msgstr "Annuleer"
 
 #: ui/components/compression_status.slint:48
 msgctxt "CompressionStatus"
 msgid ""
 "Les versions compactes et les préférences seront conservées. Le modèle "
 "pourra être téléchargé à nouveau."
-msgstr ""
+msgstr "Bewaarde compacte versies en voorkeuren blijven behouden. Je kunt het model opnieuw downloaden."
 
 #: ui/components/app_header.slint:17
 msgctxt "AppHeader"
 msgid "Erreur du modèle"
-msgstr ""
+msgstr "Modelfout"
 
 #: ui/components/app_header.slint:18
 msgctxt "AppHeader"
 msgid "Erreur de capture audio"
-msgstr ""
+msgstr "Fout bij audio-opname"
 
 #: ui/components/app_header.slint:19
 msgctxt "AppHeader"
 msgid "Enregistrement"
-msgstr ""
+msgstr "Opname"
 
 #: ui/components/app_header.slint:20
 msgctxt "AppHeader"
 msgid "Téléchargement requis"
-msgstr ""
+msgstr "Download vereist"
 
 #: ui/components/app_header.slint:21
 msgctxt "AppHeader"
 msgid "Téléchargement…"
-msgstr ""
+msgstr "Downloaden…"
 
 #: ui/components/app_header.slint:22
 msgctxt "AppHeader"
 msgid "Chargement requis"
-msgstr ""
+msgstr "Laden vereist"
 
 #: ui/components/app_header.slint:23
 msgctxt "AppHeader"
 msgid "Chargement…"
-msgstr ""
+msgstr "Laden…"
 
 #: ui/components/app_header.slint:24
 msgctxt "AppHeader"
 msgid "Prêt"
-msgstr ""
+msgstr "Gereed"
 
 #: ui/components/app_header.slint:25
 msgctxt "AppHeader"
 msgid "Déchargement…"
-msgstr ""
+msgstr "Vrijgeven…"
 
 #: ui/components/app_header.slint:64
 msgctxt "AppHeader"
 msgid "Soufflé"
-msgstr ""
+msgstr "Soufflé"
 
 #: ui/components/app_header.slint:91
 msgctxt "AppHeader"
 msgid "Réglages"
-msgstr ""
+msgstr "Instellingen"
 
 #: ui/components/summary_section.slint:29
 msgctxt "SummaryTitle"
 msgid "Résumé"
-msgstr ""
+msgstr "Samenvatting"
 
 #: ui/components/summary_section.slint:157
 msgctxt "SummarySection"
 msgid ""
 "Aucun fournisseur de résumé disponible. Activez Apple Intelligence ou "
 "connectez Ollama dans Réglages › IA."
-msgstr ""
+msgstr "Geen aanbieder voor samenvattingen beschikbaar. Schakel Apple Intelligence in of verbind Ollama in Instellingen › AI."
 
 #: ui/components/summary_section.slint:163
 msgctxt "SummarySection"
 msgid "La génération du résumé a échoué : {}"
-msgstr ""
+msgstr "Samenvatting genereren mislukt: {}"
 
 #: ui/components/summary_section.slint:165
 msgctxt "SummarySection"
 msgid "Réessayer"
-msgstr ""
+msgstr "Probeer opnieuw"
 
 #: ui/components/summary_section.slint:211
 msgctxt "SummarySection"
 msgid "Générer le résumé (expérimental)"
-msgstr ""
+msgstr "Genereer samenvatting (experimenteel)"
 
 #: ui/components/summary_section.slint:217
 msgctxt "SummarySection"
 msgid "Points clés et actions, générés sur l’appareil"
-msgstr ""
+msgstr "Kernpunten en actiepunten, op je Mac gegenereerd"
 
 #: ui/components/summary_section.slint:241
 msgctxt "SummarySection"
 msgid "Générer"
-msgstr ""
+msgstr "Genereer"
 
 #: ui/components/summary_section.slint:266
 msgctxt "SummarySection"
 msgid "Génération en cours..."
-msgstr ""
+msgstr "Genereren…"
 
 #: ui/components/summary_section.slint:289
 msgctxt "SummarySection"
 msgid "Copier le résumé"
-msgstr ""
+msgstr "Kopieer samenvatting"
 
 #: ui/components/summary_section.slint:290
 msgctxt "SummarySection"
 msgid "Copié"
-msgstr ""
+msgstr "Gekopieerd"
 
 #: ui/components/summary_section.slint:290
 msgctxt "SummarySection"
 msgid "Copier"
-msgstr ""
+msgstr "Kopieer"
 
 #: ui/components/summary_section.slint:307
 msgctxt "SummarySection"
 msgid "Résumé obsolète (audio ajouté depuis)"
-msgstr ""
+msgstr "Verouderde samenvatting (sindsdien audio toegevoegd)"
 
 #: ui/components/summary_section.slint:315
 msgctxt "SummarySection"
 msgid "Points clés"
-msgstr ""
+msgstr "Kernpunten"
 
 #: ui/components/summary_section.slint:358
 msgctxt "SummarySection"
 msgid "Décisions"
-msgstr ""
+msgstr "Besluiten"
 
 #: ui/components/summary_section.slint:362
 msgctxt "SummarySection"
 msgid "Actions"
-msgstr ""
+msgstr "Actiepunten"
 
 #: ui/components/summary_section.slint:373
 msgctxt "SummarySection"
 msgid "→ {}"
-msgstr ""
+msgstr "→ {}"
 
 #: ui/components/summary_section.slint:381
 msgctxt "SummarySection"
 msgid "Questions ouvertes"
-msgstr ""
+msgstr "Open vragen"
 
 #: ui/components/summary_section.slint:392
 msgctxt "SummarySection"
 msgid "Régénérer"
-msgstr ""
+msgstr "Genereer opnieuw"
 
 #: ui/components/dictation_recovery.slint:27
 msgctxt "DictationRecovery"
 msgid "Dictée à récupérer"
-msgstr ""
+msgstr "Te herstellen dictaat"
 
 #: ui/components/dictation_recovery.slint:33
 msgctxt "DictationRecovery"
 msgid "Le texte reste ici tant que vous ne l’avez pas copié ou supprimé."
-msgstr ""
+msgstr "De tekst blijft hier staan tot je die kopieert of verwijdert."
 
 #: ui/components/dictation_recovery.slint:45
 msgctxt "DictationRecovery"
 msgid "Texte de dictée à récupérer"
-msgstr ""
+msgstr "Tekst van het te herstellen dictaat"
 
 #: ui/components/dictation_recovery.slint:50
 msgctxt "DictationRecovery"
 msgid "Supprimer"
-msgstr ""
+msgstr "Verwijder"
 
 #: ui/components/dictation_recovery.slint:55
 msgctxt "DictationRecovery"
 msgid "Copier le texte"
-msgstr ""
+msgstr "Kopieer tekst"
 
 #: ui/components/quit_confirm_dialog.slint:17
 msgctxt "SettingsPermissionsDialog"
 msgid "Fermer"
-msgstr ""
+msgstr "Sluit"
 
 #: ui/components/quit_confirm_dialog.slint:22
 msgctxt "QuitConfirmDialog"
 msgid "Quitter pendant la réunion ?"
-msgstr ""
+msgstr "Soufflé stoppen tijdens de vergadering?"
 
 #: ui/components/quit_confirm_dialog.slint:23
 msgctxt "QuitConfirmDialog"
 msgid ""
 "L'enregistrement de la réunion en cours sera arrêté et sauvegardé avant la "
 "fermeture de Soufflé."
-msgstr ""
+msgstr "De opname van de lopende vergadering wordt gestopt en bewaard voordat Soufflé stopt."
 
 #: ui/components/quit_confirm_dialog.slint:25
 msgctxt "QuitConfirmDialog"
 msgid "Continuer l'enregistrement"
-msgstr ""
+msgstr "Ga door met opnemen"
 
 #: ui/components/quit_confirm_dialog.slint:26
 msgctxt "QuitConfirmDialog"
 msgid "Arrêter et quitter"
-msgstr ""
+msgstr "Stop opname en Soufflé"
 
 #: ui/components/size_labels.slint:4
 msgctxt "SizeLabels"
 msgid "{} Go"
-msgstr ""
+msgstr "{} GB"
 
 #: ui/components/size_labels.slint:5 ui/components/size_labels.slint:9
 msgctxt "SizeLabels"
 msgid "{} Mo"
-msgstr ""
+msgstr "{} MB"
 
 #: ui/components/size_labels.slint:6
 msgctxt "SizeLabels"
 msgid "{} Ko"
-msgstr ""
+msgstr "{} KB"
 
 #: ui/components/size_labels.slint:12
 msgctxt "SizeLabels"
 msgid "{} / {} Mo"
-msgstr ""
+msgstr "{} / {} MB"
 
 #: ui/components/action_hero.slint:104
 msgctxt "ActionHero"
 msgid "Démarrer une dictée"
-msgstr ""
+msgstr "Start dicteren"
 
 #: ui/components/action_hero.slint:106
 msgctxt "ActionHero"
 msgid "Dicter"
-msgstr ""
+msgstr "Dicteer"
 
 #: ui/components/action_hero.slint:112
 msgctxt "ActionHero"
 msgid "Définissez un raccourci"
-msgstr ""
+msgstr "Stel een sneltoets in"
 
 #: ui/components/action_hero.slint:112
 msgctxt "ActionHero"
 msgid "Appuyez sur"
-msgstr ""
+msgstr "Druk op"
 
 #: ui/components/action_hero.slint:127 ui/components/action_hero.slint:129
 msgctxt "ActionHero"
 msgid "Démarrer une réunion"
-msgstr ""
+msgstr "Start vergadering"
 
 #: ui/components/action_hero.slint:135
 msgctxt "ActionHero"
 msgid "Transcrire en direct avec l’audio système"
-msgstr ""
+msgstr "Transcribeer live met systeemaudio"
 
 #: ui/components/participants_editor.slint:36
 msgctxt "ParticipantsEditor"
 msgid "{} (organisateur) (vous)"
-msgstr ""
+msgstr "{} (organisator) (jij)"
 
 #: ui/components/participants_editor.slint:37
 msgctxt "ParticipantsEditor"
 msgid "{} (organisateur)"
-msgstr ""
+msgstr "{} (organisator)"
 
 #: ui/components/participants_editor.slint:38
 msgctxt "ParticipantsEditor"
 msgid "{} (vous)"
-msgstr ""
+msgstr "{} (jij)"
 
 #: ui/components/participants_editor.slint:86
 msgctxt "ParticipantsEditor"
 msgid "Ajouter un participant"
-msgstr ""
+msgstr "Voeg een deelnemer toe"
 
 #: ui/components/participants_editor.slint:99
 msgctxt "ParticipantsEditor"
 msgid "Retirer {}"
-msgstr ""
+msgstr "Verwijder {}"
 
 #: ui/components/participants_editor.slint:116
 msgctxt "ParticipantsEditor"
 msgid "Nom du participant"
-msgstr ""
+msgstr "Naam van de deelnemer"
 
 #: ui/components/participants_editor.slint:117
 msgctxt "ParticipantsEditor"
 msgid "Nom du participant à ajouter"
-msgstr ""
+msgstr "Naam van de toe te voegen deelnemer"
 
 #: ui/components/participants_editor.slint:126
 msgctxt "ParticipantsEditor"
 msgid "Terminé"
-msgstr ""
+msgstr "Gereed"
 
 #: ui/components/live_paragraph_editor.slint:11
 msgctxt "LiveParagraphEditor"
 msgid "Corriger le paragraphe"
-msgstr ""
+msgstr "Corrigeer alinea"
 
 #: ui/components/live_paragraph_editor.slint:12
 msgctxt "LiveParagraphEditor"
 msgid "Seul le texte confirmé est modifié. L’enregistrement continue."
-msgstr ""
+msgstr "Alleen bevestigde tekst wordt aangepast. De opname loopt door."
 
 #: ui/components/live_paragraph_editor.slint:13
 msgctxt "LiveParagraphEditor"
 msgid "Fermer"
-msgstr ""
+msgstr "Sluit"
 
 #: ui/components/live_paragraph_editor.slint:18
 msgctxt "LiveParagraphEditor"
 msgid "Annuler"
-msgstr ""
+msgstr "Annuleer"
 
 #: ui/components/live_paragraph_editor.slint:19
 msgctxt "LiveParagraphEditor"
 msgid "Enregistrer"
-msgstr ""
+msgstr "Bewaar"
 
 #: ui/components/live_paragraph_editor.slint:30
 msgctxt "LiveParagraphEditor"
 msgid "Texte du paragraphe"
-msgstr ""
+msgstr "Tekst van de alinea"
 
 #: ui/components/live_paragraph_editor.slint:35
 msgctxt "LiveParagraphEditor"
 msgid ""
 "Correction impossible. Fermez puis rouvrez le paragraphe pour réessayer."
-msgstr ""
+msgstr "Kan de correctie niet bewaren. Sluit de alinea en open die opnieuw om het nog eens te proberen."
 
 #: ui/components/transcript_section.slint:24
 msgctxt "SpeakerLabels"
 msgid "Moi"
-msgstr ""
+msgstr "Ik"
 
 #: ui/components/transcript_section.slint:25
 msgctxt "SpeakerLabels"
 msgid "Eux"
-msgstr ""
+msgstr "Anderen"
 
 #: ui/components/transcript_section.slint:76
 msgctxt "TranscriptToolbar"
 msgid "Conversation"
-msgstr ""
+msgstr "Chat"
 
 #: ui/components/transcript_section.slint:77
 msgctxt "TranscriptToolbar"
 msgid "Texte"
-msgstr ""
+msgstr "Tekst"
 
 #: ui/components/transcript_section.slint:106
 msgctxt "TranscriptToolbar"
 msgid "Effacer"
-msgstr ""
+msgstr "Wis"
 
 #: ui/components/transcript_section.slint:107
 msgctxt "TranscriptToolbar"
 msgid "Rechercher dans la transcription"
-msgstr ""
+msgstr "Zoek in het transcript"
 
 #: ui/components/transcript_section.slint:120
 msgctxt "TranscriptToolbar"
 msgid "Affichage de la transcription"
-msgstr ""
+msgstr "Weergave van het transcript"
 
 #: ui/components/transcript_section.slint:131
 msgctxt "TranscriptToolbar"
 msgid "Copier la transcription"
-msgstr ""
+msgstr "Kopieer transcript"
 
 #: ui/components/transcript_section.slint:132
 msgctxt "TranscriptToolbar"
 msgid "Copié"
-msgstr ""
+msgstr "Gekopieerd"
 
 #: ui/components/transcript_section.slint:132
 msgctxt "TranscriptToolbar"
 msgid "Copier"
-msgstr ""
+msgstr "Kopieer"
 
 #: ui/components/transcript_section.slint:173
 msgctxt "TranscriptRowHeader"
 msgid "Aller à {}"
-msgstr ""
+msgstr "Ga naar {}"
 
 #. Keep the existing catalogue context when extracting this row.
 #: ui/components/transcript_section.slint:306
 msgctxt "TranscriptSection"
 msgid "Fin de l'enregistrement précédent"
-msgstr ""
+msgstr "Einde van de vorige opname"
 
 #. Keep the existing catalogue context when extracting this row.
 #: ui/components/transcript_section.slint:306
 msgctxt "TranscriptSection"
 msgid "Nouvelle session d'enregistrement"
-msgstr ""
+msgstr "Nieuwe opnamesessie"
 
 #: ui/components/transcript_section.slint:375
 msgctxt "TranscriptSection"
 msgid "Aucun texte transcrit pour cette réunion."
-msgstr ""
+msgstr "Geen getranscribeerde tekst voor deze vergadering."
 
 #: ui/components/transcript_section.slint:376
 msgctxt "TranscriptSection"
 msgid "Aucun passage ne correspond à la recherche."
-msgstr ""
+msgstr "Geen passage komt overeen met de zoekopdracht."
 
 #: ui/components/status_banner.slint:11
 msgctxt "StatusBanner"
 msgid "Fermer"
-msgstr ""
+msgstr "Sluit"
 
 #: ui/components/picker_labels.slint:6
 msgctxt "PickerLabels"
 msgid "{} (par défaut)"
-msgstr ""
+msgstr "{} (standaard)"
 
 #: ui/components/picker_labels.slint:10
 msgctxt "PickerLabels"
 msgid "Automatique"
-msgstr ""
+msgstr "Automatisch"
 
 #: ui/components/picker_labels.slint:12
 msgctxt "PickerLabels"
 msgid "Suivre l'appareil par défaut"
-msgstr ""
+msgstr "Volg standaardapparaat"
 
 #: ui/components/picker_labels.slint:13
 msgctxt "PickerLabels"
 msgid "Appareil personnalisé (indisponible)"
-msgstr ""
+msgstr "Apparaat niet beschikbaar"
 
 #: ui/components/picker_labels.slint:14
 msgctxt "PickerLabels"
 msgid "Jamais"
-msgstr ""
+msgstr "Nooit"
 
 #: ui/components/picker_labels.slint:15
 msgctxt "PickerLabels"
 msgid "Par défaut"
-msgstr ""
+msgstr "Standaard"
 
 #: ui/components/picker_labels.slint:16
 msgctxt "PickerLabels"
 msgid "Compte rendu détaillé"
-msgstr ""
+msgstr "Uitgebreide notulen"
 
 #: ui/components/picker_labels.slint:17
 msgctxt "PickerLabels"
 msgid "Aperçu bref"
-msgstr ""
+msgstr "Kort overzicht"
 
 #: ui/components/picker_labels.slint:18
 msgctxt "PickerLabels"
 msgid "Intégré"
-msgstr ""
+msgstr "Ingebouwd"
 
 #: ui/components/picker_labels.slint:19
 msgctxt "PickerLabels"
 msgid "USB"
-msgstr ""
+msgstr "USB"
 
 #: ui/components/picker_labels.slint:20
 msgctxt "PickerLabels"
 msgid "Bluetooth"
-msgstr ""
+msgstr "Bluetooth"
 
 #: ui/components/picker_labels.slint:21
 msgctxt "PickerLabels"
 msgid "Virtuel"
-msgstr ""
+msgstr "Virtueel"
 
 #: ui/components/picker_labels.slint:22
 msgctxt "PickerLabels"
 msgid "Agrégé"
-msgstr ""
+msgstr "Samengesteld"
 
 #: ui/components/picker_labels.slint:23
 msgctxt "PickerLabels"
 msgid "Inconnu"
-msgstr ""
+msgstr "Onbekend"
 
 #: ui/components/picker_labels.slint:24
 msgctxt "PickerLabels"
 msgid "Nettoyage"
-msgstr ""
+msgstr "Opschonen"
 
 #: ui/components/picker_labels.slint:25
 msgctxt "PickerLabels"
 msgid "E-mail professionnel"
-msgstr ""
+msgstr "Zakelijke e-mail"
 
 #: ui/components/picker_labels.slint:26
 msgctxt "PickerLabels"
 msgid "Puces"
-msgstr ""
+msgstr "Opsomming"
 
 #: ui/components/picker_labels.slint:27
 msgctxt "PickerLabels"
 msgid "Sans fillers"
-msgstr ""
+msgstr "Zonder stopwoordjes"
 
 #: ui/components/picker_labels.slint:28
 msgctxt "PickerLabels"
 msgid "Chat"
-msgstr ""
+msgstr "Chatbericht"
 
 #: ui/components/picker_labels.slint:29
 msgctxt "PickerLabels"
 msgid "Code"
-msgstr ""
+msgstr "Code-editor"
 
 #: ui/components/picker_labels.slint:30
 msgctxt "PickerLabels"
 msgid "Gabarit introuvable"
-msgstr ""
+msgstr "Sjabloon niet gevonden"
 
 #: ui/components/picker_labels.slint:31
 msgctxt "PickerLabels"
 msgid "Selon le réglage global"
-msgstr ""
+msgstr "Volg algemene instelling"
 
 #: ui/components/picker_labels.slint:32
 msgctxt "PickerLabels"
 msgid "Toujours retoucher"
-msgstr ""
+msgstr "Schaaf altijd bij"
 
 #: ui/components/picker_labels.slint:33
 msgctxt "PickerLabels"
 msgid "Coller tel quel"
-msgstr ""
+msgstr "Plak ongewijzigd"
 
 #: ui/components/update_copy.slint:9
 msgctxt "UpdateCopy"
 msgid "Une opération est en cours. Réessayez dans un instant."
-msgstr ""
+msgstr "Er loopt een bewerking. Probeer het zo opnieuw."
 
 #: ui/components/update_copy.slint:10
 msgctxt "UpdateCopy"
 msgid "Attendez la fin du démarrage de l'enregistrement."
-msgstr ""
+msgstr "Wacht tot de opname is gestart."
 
 #: ui/components/update_copy.slint:11
 msgctxt "UpdateCopy"
 msgid "Terminez la dictée avant d'installer."
-msgstr ""
+msgstr "Rond het dicteren af voordat je installeert."
 
 #: ui/components/update_copy.slint:12
 msgctxt "UpdateCopy"
 msgid "Arrêtez la réunion avant d'installer."
-msgstr ""
+msgstr "Stop de vergadering voordat je installeert."
 
 #: ui/components/update_copy.slint:13
 msgctxt "UpdateCopy"
 msgid "Attendez la fin de l'arrêt de l'enregistrement."
-msgstr ""
+msgstr "Wacht tot de opname is gestopt."
 
 #: ui/components/update_copy.slint:14
 msgctxt "UpdateCopy"
 msgid "Attendez la fin du téléchargement du modèle."
-msgstr ""
+msgstr "Wacht tot het model is gedownload."
 
 #: ui/components/update_copy.slint:15
 msgctxt "UpdateCopy"
 msgid "Attendez la fin du chargement du modèle."
-msgstr ""
+msgstr "Wacht tot het model is geladen."
 
 #: ui/components/update_copy.slint:16
 msgctxt "UpdateCopy"
 msgid "Attendez la fin du déchargement du modèle."
-msgstr ""
+msgstr "Wacht tot het model is vrijgegeven."
 
 #: ui/components/settings/audio_section.slint:31
 msgctxt "AudioSection"
 msgid "AUDIO"
-msgstr ""
+msgstr "AUDIO"
 
 #: ui/components/settings/audio_section.slint:40
 msgctxt "AudioSection"
 msgid "Capturer l'audio système"
-msgstr ""
+msgstr "Leg systeemaudio vast"
 
 #: ui/components/settings/audio_section.slint:41
 msgctxt "AudioSection"
 msgid ""
 "Inclure le son des haut-parleurs (l'autre côté d'un appel) dans les réunions."
-msgstr ""
+msgstr "Neem het geluid van de luidsprekers (de andere kant van een gesprek) op in vergaderingen."
 
 #: ui/components/settings/audio_section.slint:60
 msgctxt "AudioSection"
 msgid "Arrêt automatique des réunions"
-msgstr ""
+msgstr "Vergaderingen automatisch stoppen"
 
 #: ui/components/settings/audio_section.slint:61
 msgctxt "AudioSection"
@@ -2137,49 +2137,49 @@ msgid ""
 "Arrête la réunion après 10 minutes de silence, puis 2 minutes pour annuler, "
 "et dans tous les cas au bout de 4 heures. Désactivé, aucune de ces limites "
 "ne s'applique."
-msgstr ""
+msgstr "Stopt de vergadering na 10 minuten stilte, met daarna 2 minuten om te annuleren, en in elk geval na 4 uur. Uitgeschakeld geldt geen van beide limieten."
 
 #: ui/components/settings/audio_section.slint:80
 msgctxt "AudioSection"
 msgid "Suppression des hésitations"
-msgstr ""
+msgstr "Aarzelingen verwijderen"
 
 #: ui/components/settings/audio_section.slint:81
 msgctxt "AudioSection"
 msgid "Retirer les \"euh\", \"hum\" et autres marqueurs d'hésitation."
-msgstr ""
+msgstr "Verwijder “eh”, “uhm” en andere aarzelingen."
 
 #: ui/components/settings/audio_section.slint:100
 msgctxt "AudioSection"
 msgid "Correction par dictionnaire"
-msgstr ""
+msgstr "Correctie met woordenlijst"
 
 #: ui/components/settings/audio_section.slint:101
 msgctxt "AudioSection"
 msgid "Appliquer automatiquement les corrections du dictionnaire personnel."
-msgstr ""
+msgstr "Pas correcties uit de persoonlijke woordenlijst automatisch toe."
 
 #: ui/components/settings/audio_section.slint:123
 msgctxt "AudioSection"
 msgid "Microphone quand le capot est fermé"
-msgstr ""
+msgstr "Microfoon bij gesloten klep"
 
 #: ui/components/settings/audio_section.slint:124
 msgctxt "AudioSection"
 msgid ""
 "Utiliser ce microphone à la place quand le capot est fermé avec un écran "
 "externe connecté."
-msgstr ""
+msgstr "Gebruik in plaats daarvan deze microfoon als de klep dicht is en er een extern beeldscherm is aangesloten."
 
 #: ui/components/settings/app_branches_section.slint:40
 msgctxt "AppBranchesSection"
 msgid "RETOUCHE PAR APPLICATION"
-msgstr ""
+msgstr "BIJSCHAVEN PER APP"
 
 #: ui/components/settings/app_branches_section.slint:45
 msgctxt "AppBranchesSection"
 msgid "Règles par application"
-msgstr ""
+msgstr "Regels per app"
 
 #: ui/components/settings/app_branches_section.slint:46
 msgctxt "AppBranchesSection"
@@ -2187,188 +2187,188 @@ msgid ""
 "La première règle active valide gagne. Le nom de l'application contient le "
 "motif, sans tenir compte de la casse. Chaque règle peut suivre le réglage "
 "global, toujours retoucher, ou coller le texte tel quel sans appel à l'IA."
-msgstr ""
+msgstr "De eerste geldige actieve regel wint. Een regel geldt als de naam van de app het patroon bevat, ongeacht hoofdletters. Elke regel kan de algemene instelling volgen, altijd bijschaven, of de tekst ongewijzigd plakken zonder AI."
 
 #: ui/components/settings/app_branches_section.slint:56
 msgctxt "AppBranchesSection"
 msgid "Nom d'application"
-msgstr ""
+msgstr "Naam van de app"
 
 #: ui/components/settings/app_branches_section.slint:57
 msgctxt "AppBranchesSection"
 msgid "Nouvelle règle d'application"
-msgstr ""
+msgstr "Nieuwe appregel"
 
 #: ui/components/settings/app_branches_section.slint:61
 msgctxt "AppBranchesSection"
 msgid "Gabarit de la nouvelle règle"
-msgstr ""
+msgstr "Sjabloon van de nieuwe regel"
 
 #: ui/components/settings/app_branches_section.slint:68
 msgctxt "AppBranchesSection"
 msgid "Ajouter"
-msgstr ""
+msgstr "Voeg toe"
 
 #: ui/components/settings/app_branches_section.slint:97
 msgctxt "AppBranchesSection"
 msgid "Activer la règle {}"
-msgstr ""
+msgstr "Schakel regel {} in"
 
 #: ui/components/settings/app_branches_section.slint:103
 msgctxt "AppBranchesSection"
 msgid "Motif de la règle"
-msgstr ""
+msgstr "Patroon van de regel"
 
 #: ui/components/settings/app_branches_section.slint:108
 msgctxt "AppBranchesSection"
 msgid "Gabarit partagé de la règle"
-msgstr ""
+msgstr "Gedeeld sjabloon van de regel"
 
 #: ui/components/settings/app_branches_section.slint:119
 msgctxt "AppBranchesSection"
 msgid "Retouche IA pour {}"
-msgstr ""
+msgstr "Bijschaven met AI voor {}"
 
 #: ui/components/settings/app_branches_section.slint:128
 msgctxt "AppBranchesSection"
 msgid "Monter"
-msgstr ""
+msgstr "Omhoog"
 
 #: ui/components/settings/app_branches_section.slint:134
 msgctxt "AppBranchesSection"
 msgid "Descendre"
-msgstr ""
+msgstr "Omlaag"
 
 #: ui/components/settings/app_branches_section.slint:140
 msgctxt "AppBranchesSection"
 msgid "Supprimer"
-msgstr ""
+msgstr "Verwijder"
 
 #: ui/components/settings/summary_templates_section.slint:29
 msgctxt "SummaryTemplatesSection"
 msgid "GABARITS DE RÉSUMÉ"
-msgstr ""
+msgstr "SAMENVATTINGSSJABLONEN"
 
 #: ui/components/settings/summary_templates_section.slint:39
 msgctxt "SummaryTemplatesSection"
 msgid "Gabarit par défaut"
-msgstr ""
+msgstr "Standaardsjabloon"
 
 #: ui/components/settings/summary_templates_section.slint:40
 msgctxt "SummaryTemplatesSection"
 msgid ""
 "Le gabarit par défaut est utilisé lorsque vous générez le résumé d'une "
 "réunion terminée."
-msgstr ""
+msgstr "Het standaardsjabloon wordt gebruikt als je de samenvatting van een afgelopen vergadering genereert."
 
 #: ui/components/settings/summary_templates_section.slint:44
 msgctxt "SummaryTemplatesSection"
 msgid "Gabarit de résumé par défaut"
-msgstr ""
+msgstr "Standaardsjabloon voor samenvattingen"
 
 #: ui/components/settings/summary_templates_section.slint:59
 msgctxt "SummaryTemplatesSection"
 msgid "Modifier"
-msgstr ""
+msgstr "Wijzig"
 
 #: ui/components/settings/summary_templates_section.slint:60
 msgctxt "SummaryTemplatesSection"
 msgid "Gabarit intégré : le prompt peut être personnalisé mais pas supprimé."
-msgstr ""
+msgstr "Ingebouwd sjabloon: je kunt de prompt aanpassen, maar niet verwijderen."
 
 #: ui/components/settings/summary_templates_section.slint:68
 msgctxt "SummaryTemplatesSection"
 msgid "Gabarit de résumé à modifier"
-msgstr ""
+msgstr "Te wijzigen samenvattingssjabloon"
 
 #: ui/components/settings/summary_templates_section.slint:75
 msgctxt "SummaryTemplatesSection"
 msgid "Supprimer"
-msgstr ""
+msgstr "Verwijder"
 
 #: ui/components/settings/summary_templates_section.slint:91
 msgctxt "SummaryTemplatesSection"
 msgid "Nom"
-msgstr ""
+msgstr "Naam"
 
 #: ui/components/settings/summary_templates_section.slint:96
 msgctxt "SummaryTemplatesSection"
 msgid "Nom du gabarit de résumé"
-msgstr ""
+msgstr "Naam van het samenvattingssjabloon"
 
 #: ui/components/settings/summary_templates_section.slint:112
 msgctxt "SummaryTemplatesSection"
 msgid "Instruction"
-msgstr ""
+msgstr "Instructies"
 
 #: ui/components/settings/summary_templates_section.slint:113
 msgctxt "SummaryTemplatesSection"
 msgid "Prompt envoyé à l'IA pour générer le résumé."
-msgstr ""
+msgstr "Prompt die naar de AI gaat om de samenvatting te genereren."
 
 #: ui/components/settings/summary_templates_section.slint:120
 msgctxt "SummaryTemplatesSection"
 msgid "Instruction de génération du résumé"
-msgstr ""
+msgstr "Instructie voor het genereren van de samenvatting"
 
 #: ui/components/settings/summary_templates_section.slint:121
 msgctxt "SummaryTemplatesSection"
 msgid "Instruction du gabarit de résumé"
-msgstr ""
+msgstr "Prompt van het samenvattingssjabloon"
 
 #: ui/components/settings/summary_templates_section.slint:134
 msgctxt "SummaryTemplatesSection"
 msgid "Nom du nouveau gabarit"
-msgstr ""
+msgstr "Naam van het nieuwe sjabloon"
 
 #: ui/components/settings/summary_templates_section.slint:144
 msgctxt "SummaryTemplatesSection"
 msgid "Nom du nouveau gabarit de résumé"
-msgstr ""
+msgstr "Naam van het nieuwe samenvattingssjabloon"
 
 #: ui/components/settings/summary_templates_section.slint:155
 msgctxt "SummaryTemplatesSection"
 msgid "Ajouter"
-msgstr ""
+msgstr "Voeg toe"
 
 #: ui/components/settings/settings_permissions_dialog.slint:20
 msgctxt "SettingsPermissionsDialog"
 msgid "Permissions macOS"
-msgstr ""
+msgstr "macOS-toestemmingen"
 
 #: ui/components/settings/settings_permissions_dialog.slint:21
 msgctxt "SettingsPermissionsDialog"
 msgid ""
 "Vérifiez chaque autorisation. La réparation réinitialise uniquement l’entrée "
 "Accessibilité avant de redemander l’accès."
-msgstr ""
+msgstr "Controleer elke toestemming. Herstellen zet alleen de vermelding bij Toegankelijkheid terug en vraagt daarna opnieuw om toegang."
 
 #: ui/components/settings/settings_permissions_dialog.slint:36
 msgctxt "SettingsPermissionsDialog"
 msgid "Terminé"
-msgstr ""
+msgstr "Gereed"
 
 #: ui/components/settings/settings_advanced_block.slint:16
 msgctxt "SettingsAdvancedBlock"
 msgid "Avancé"
-msgstr ""
+msgstr "Geavanceerd"
 
 #: ui/components/settings/settings_tabs.slint:22
 msgctxt "SettingsTabBar"
 msgid "Sections des paramètres"
-msgstr ""
+msgstr "Onderdelen van de instellingen"
 
 #: ui/components/settings/interface_section.slint:14
 msgctxt "ShortcutNoticeText"
 msgid ""
 "Le raccourci doit inclure une touche de modification (Cmd, Ctrl, Maj, Alt) "
 "ou être une touche de fonction."
-msgstr ""
+msgstr "De sneltoets moet een speciale toets (Cmd, Ctrl, Shift, Option) bevatten of een functietoets zijn."
 
 #: ui/components/settings/interface_section.slint:15
 msgctxt "ShortcutNoticeText"
 msgid "Cette touche ne peut pas servir de raccourci."
-msgstr ""
+msgstr "Deze toets kan niet als sneltoets worden gebruikt."
 
 #: ui/components/settings/interface_section.slint:16
 msgctxt "ShortcutNoticeText"
@@ -2376,109 +2376,109 @@ msgid ""
 "Ce raccourci n'utilise que ⌥ (ou ⌥⇧) : le caractère que cette combinaison "
 "tape, par exemple | avec ⌥⇧L en AZERTY, ne pourra plus être saisi dans "
 "aucune app."
-msgstr ""
+msgstr "Deze sneltoets gebruikt alleen ⌥ (of ⌥⇧): het teken dat je met deze combinatie typt, bijvoorbeeld | met ⌥⇧L op AZERTY, kun je dan in geen enkele app meer invoeren."
 
 #: ui/components/settings/interface_section.slint:40
 msgctxt "ShortcutRecorderButton"
 msgid "Appuyez…"
-msgstr ""
+msgstr "Druk op toetsen…"
 
 #: ui/components/settings/interface_section.slint:40
 msgctxt "ShortcutRecorderButton"
 msgid "Non défini"
-msgstr ""
+msgstr "Niet ingesteld"
 
 #: ui/components/settings/interface_section.slint:46
 msgctxt "ShortcutRecorderButton"
 msgid "Enregistrer un raccourci"
-msgstr ""
+msgstr "Neem een sneltoets op"
 
 #: ui/components/settings/interface_section.slint:162
 msgctxt "InterfaceSection"
 msgid "INTERFACE"
-msgstr ""
+msgstr "INTERFACE"
 
 #: ui/components/settings/interface_section.slint:172
 msgctxt "InterfaceSection"
 msgid "Langue"
-msgstr ""
+msgstr "Taal"
 
 #: ui/components/settings/interface_section.slint:173
 msgctxt "InterfaceSection"
 msgid "Choisissez la langue de l'interface."
-msgstr ""
+msgstr "Kies de taal van de interface."
 
 #: ui/components/settings/interface_section.slint:190
 msgctxt "InterfaceSection"
 msgid "Thème"
-msgstr ""
+msgstr "Thema"
 
 #: ui/components/settings/interface_section.slint:191
 msgctxt "InterfaceSection"
 msgid "Choisissez l'apparence de l'interface."
-msgstr ""
+msgstr "Kies de weergave van de interface."
 
 #: ui/components/settings/interface_section.slint:199
 msgctxt "InterfaceSection"
 msgid "Thème de l'interface"
-msgstr ""
+msgstr "Thema van de interface"
 
 #: ui/components/settings/interface_section.slint:214
 msgctxt "InterfaceSection"
 msgid "Collage automatique après dictée"
-msgstr ""
+msgstr "Plak automatisch na dicteren"
 
 #: ui/components/settings/interface_section.slint:215
 msgctxt "InterfaceSection"
 msgid "Colle automatiquement la transcription à l'arrêt de l'enregistrement."
-msgstr ""
+msgstr "Plakt de getranscribeerde tekst automatisch als de opname stopt."
 
 #: ui/components/settings/interface_section.slint:236
 msgctxt "InterfaceSection"
 msgid "Basculer l'enregistrement"
-msgstr ""
+msgstr "Opname aan/uit"
 
 #: ui/components/settings/interface_section.slint:237
 msgctxt "InterfaceSection"
 msgid "Appuyez une fois pour démarrer ou arrêter la dictée."
-msgstr ""
+msgstr "Druk één keer om het dicteren te starten of te stoppen."
 
 #: ui/components/settings/interface_section.slint:270
 msgctxt "InterfaceSection"
 msgid "Appuyer pour parler"
-msgstr ""
+msgstr "Push-to-talk"
 
 #: ui/components/settings/interface_section.slint:271
 msgctxt "InterfaceSection"
 msgid "Maintenez pour enregistrer, relâchez pour arrêter."
-msgstr ""
+msgstr "Houd ingedrukt om op te nemen, laat los om te stoppen."
 
 #: ui/components/settings/interface_section.slint:301
 msgctxt "InterfaceSection"
 msgid "Terminez l'enregistrement avant de modifier les raccourcis."
-msgstr ""
+msgstr "Rond de opname af voordat je sneltoetsen wijzigt."
 
 #: ui/components/settings/interface_section.slint:310
 msgctxt "InterfaceSection"
 msgid ""
 "Votre raccourci sur une seule touche ne fonctionnera pas tant que "
 "l'Accessibilité n'est pas accordée."
-msgstr ""
+msgstr "Je sneltoets met één toets werkt pas als je toestemming voor Toegankelijkheid hebt gegeven."
 
 #: ui/components/settings/interface_section.slint:313
 msgctxt "InterfaceSection"
 msgid "Vérifier les permissions"
-msgstr ""
+msgstr "Controleer toestemmingen"
 
 #: ui/components/settings/interface_section.slint:325
 msgctxt "InterfaceSection"
 msgid "Une opération est en cours. Réessayez dans un instant."
-msgstr ""
+msgstr "Er loopt een bewerking. Probeer het zo opnieuw."
 
 #: ui/components/settings/interface_section.slint:345
 msgctxt "InterfaceSection"
 msgid "Masquer l'overlay d'enregistrement"
-msgstr ""
+msgstr "Verberg opname-overlay"
 
 #: ui/components/settings/interface_section.slint:346
 msgctxt "InterfaceSection"
@@ -2486,24 +2486,24 @@ msgid ""
 "Ne pas afficher le HUD flottant pendant une dictée ou une réunion. Déplacez-"
 "le par glisser-déposer ; la position est mémorisée et reste à l'écran si la "
 "résolution change."
-msgstr ""
+msgstr "Toon de zwevende overlay niet tijdens het dicteren of een vergadering. Je verplaatst de overlay door te slepen. De positie wordt onthouden en blijft op het scherm als de resolutie verandert."
 
 #: ui/components/settings/interface_section.slint:367
 msgctxt "InterfaceSection"
 msgid "Afficher le texte dicté dans l'overlay"
-msgstr ""
+msgstr "Toon gedicteerde tekst in de overlay"
 
 #: ui/components/settings/interface_section.slint:368
 msgctxt "InterfaceSection"
 msgid ""
 "Désactivez pour les mots de passe et les notes sensibles : l'overlay "
 "n'affiche alors que le nombre de mots."
-msgstr ""
+msgstr "Schakel uit voor wachtwoorden en gevoelige notities: de overlay toont dan alleen het aantal woorden."
 
 #: ui/components/settings/interface_section.slint:391
 msgctxt "InterfaceSection"
 msgid "Méthode de collage"
-msgstr ""
+msgstr "Plakmethode"
 
 #: ui/components/settings/interface_section.slint:392
 msgctxt "InterfaceSection"
@@ -2511,44 +2511,44 @@ msgid ""
 "Le champ ciblé utilise l'accessibilité pour insérer dans la sélection. "
 "Utilisez la frappe simulée si une app refuse le ⌘V synthétique (terminaux, "
 "champs sécurisés)."
-msgstr ""
+msgstr "Actief veld gebruikt Toegankelijkheid om tekst in de selectie in te voegen. Gebruik Gesimuleerd typen als een app de gesimuleerde ⌘V weigert (terminals, beveiligde velden)."
 
 #: ui/components/settings/interface_section.slint:411
 msgctxt "InterfaceSection"
 msgid "Délai de collage (ms)"
-msgstr ""
+msgstr "Plakvertraging (ms)"
 
 #: ui/components/settings/interface_section.slint:412
 msgctxt "InterfaceSection"
 msgid ""
 "Temps d'attente avant le collage. Augmentez si le texte arrive dans la "
 "mauvaise application."
-msgstr ""
+msgstr "Wachttijd voor het plakken. Verhoog deze als de tekst in de verkeerde app terechtkomt."
 
 #: ui/components/settings/interface_section.slint:425
 msgctxt "InterfaceSection"
 msgid "Augmenter"
-msgstr ""
+msgstr "Verhoog"
 
 #: ui/components/settings/interface_section.slint:426
 msgctxt "InterfaceSection"
 msgid "Diminuer"
-msgstr ""
+msgstr "Verlaag"
 
 #: ui/components/settings/interface_section.slint:427
 msgctxt "InterfaceSection"
 msgid "Délai de collage en millisecondes"
-msgstr ""
+msgstr "Plakvertraging in milliseconden"
 
 #: ui/components/settings/dictation_polish_section.slint:35
 msgctxt "DictationPolishSection"
 msgid "POLISH DE LA DICTÉE"
-msgstr ""
+msgstr "DICTAAT BIJSCHAVEN"
 
 #: ui/components/settings/dictation_polish_section.slint:45
 msgctxt "DictationPolishSection"
 msgid "Nettoyer la dictée avec l'IA"
-msgstr ""
+msgstr "Schaaf dictaten bij met AI"
 
 #: ui/components/settings/dictation_polish_section.slint:46
 msgctxt "DictationPolishSection"
@@ -2556,398 +2556,398 @@ msgid ""
 "Après la dictée, le moteur IA (Apple Intelligence ou Ollama) retouche le "
 "texte transcrit en suivant le gabarit de retouche. Les règles par "
 "application peuvent forcer ou couper la retouche."
-msgstr ""
+msgstr "Na het dicteren schaaft de AI-engine (Apple Intelligence of Ollama) de getranscribeerde tekst bij volgens het sjabloon voor bijschaven. Regels per app kunnen het bijschaven afdwingen of uitschakelen."
 
 #: ui/components/settings/dictation_polish_section.slint:67
 msgctxt "DictationPolishSection"
 msgid "Gabarit de retouche"
-msgstr ""
+msgstr "Sjabloon voor bijschaven"
 
 #: ui/components/settings/dictation_polish_section.slint:68
 msgctxt "DictationPolishSection"
 msgid "Utilisé quand aucune règle d'application ne choisit un autre gabarit."
-msgstr ""
+msgstr "Wordt gebruikt als geen appregel een ander sjabloon kiest."
 
 #: ui/components/settings/dictation_polish_section.slint:87
 msgctxt "DictationPolishSection"
 msgid "Modifier"
-msgstr ""
+msgstr "Wijzig"
 
 #: ui/components/settings/dictation_polish_section.slint:88
 msgctxt "DictationPolishSection"
 msgid "Gabarit intégré : le prompt peut être personnalisé mais pas supprimé."
-msgstr ""
+msgstr "Ingebouwd sjabloon: je kunt de prompt aanpassen, maar niet verwijderen."
 
 #: ui/components/settings/dictation_polish_section.slint:89
 msgctxt "DictationPolishSection"
 msgid ""
 "Utilisé par : {}. Si vous le supprimez, ces règles reprennent le gabarit de "
 "retouche par défaut."
-msgstr ""
+msgstr "Gebruikt door: {}. Als je dit sjabloon verwijdert, gebruiken deze regels weer het standaardsjabloon voor bijschaven."
 
 #: ui/components/settings/dictation_polish_section.slint:98
 msgctxt "DictationPolishSection"
 msgid "Gabarit de retouche à modifier"
-msgstr ""
+msgstr "Te wijzigen sjabloon voor bijschaven"
 
 #: ui/components/settings/dictation_polish_section.slint:105
 msgctxt "DictationPolishSection"
 msgid "Supprimer"
-msgstr ""
+msgstr "Verwijder"
 
 #: ui/components/settings/dictation_polish_section.slint:117
 msgctxt "DictationPolishSection"
 msgid ""
 "Gabarit supprimé. Ces règles utilisent maintenant le gabarit de retouche par "
 "défaut : {}."
-msgstr ""
+msgstr "Sjabloon verwijderd. Deze regels gebruiken nu het standaardsjabloon voor bijschaven: {}."
 
 #: ui/components/settings/dictation_polish_section.slint:129
 msgctxt "DictationPolishSection"
 msgid "Nom"
-msgstr ""
+msgstr "Naam"
 
 #: ui/components/settings/dictation_polish_section.slint:134
 msgctxt "DictationPolishSection"
 msgid "Nom du gabarit de retouche"
-msgstr ""
+msgstr "Naam van het sjabloon voor bijschaven"
 
 #: ui/components/settings/dictation_polish_section.slint:151
 msgctxt "DictationPolishSection"
 msgid "Instruction"
-msgstr ""
+msgstr "Instructies"
 
 #: ui/components/settings/dictation_polish_section.slint:152
 msgctxt "DictationPolishSection"
 msgid "Prompt envoyé à l'IA pour retoucher le texte transcrit."
-msgstr ""
+msgstr "Prompt die naar de AI gaat om de getranscribeerde tekst bij te schaven."
 
 #: ui/components/settings/dictation_polish_section.slint:164
 msgctxt "DictationPolishSection"
 msgid "Instruction de retouche"
-msgstr ""
+msgstr "Prompt voor bijschaven"
 
 #: ui/components/settings/dictation_polish_section.slint:181
 msgctxt "DictationPolishSection"
 msgid "Nouveau gabarit de retouche"
-msgstr ""
+msgstr "Nieuw sjabloon voor bijschaven"
 
 #: ui/components/settings/dictation_polish_section.slint:182
 msgctxt "DictationPolishSection"
 msgid ""
 "Il part de l'instruction Nettoyage. Associez-le ensuite à une application "
 "dans les règles ci-dessous."
-msgstr ""
+msgstr "Het begint met de instructie van Opschonen. Koppel het daarna aan een app in de regels hieronder."
 
 #: ui/components/settings/dictation_polish_section.slint:183
 msgctxt "DictationPolishSection"
 msgid ""
 "Nombre maximal de gabarits atteint. Supprimez-en un pour en ajouter un autre."
-msgstr ""
+msgstr "Maximaal aantal sjablonen bereikt. Verwijder er een om een ander toe te voegen."
 
 #: ui/components/settings/dictation_polish_section.slint:192
 msgctxt "DictationPolishSection"
 msgid "Nom du nouveau gabarit"
-msgstr ""
+msgstr "Naam van het nieuwe sjabloon"
 
 #: ui/components/settings/dictation_polish_section.slint:193
 msgctxt "DictationPolishSection"
 msgid "Nom du nouveau gabarit de retouche"
-msgstr ""
+msgstr "Naam van het nieuwe sjabloon voor bijschaven"
 
 #: ui/components/settings/dictation_polish_section.slint:204
 msgctxt "DictationPolishSection"
 msgid "Ajouter"
-msgstr ""
+msgstr "Voeg toe"
 
 #: ui/components/settings/feedback_sounds_section.slint:11
 msgctxt "FeedbackSoundsSection"
 msgid "SONS DE DICTÉE"
-msgstr ""
+msgstr "DICTEERGELUIDEN"
 
 #: ui/components/settings/feedback_sounds_section.slint:20
 msgctxt "FeedbackSoundsSection"
 msgid "Activer les sons"
-msgstr ""
+msgstr "Schakel geluiden in"
 
 #: ui/components/settings/feedback_sounds_section.slint:21
 msgctxt "FeedbackSoundsSection"
 msgid "Jouer un son au démarrage et à l'arrêt de l'enregistrement."
-msgstr ""
+msgstr "Speel een geluid af als de opname start en stopt."
 
 #: ui/components/settings/snippets_section.slint:45
 msgctxt "SnippetsSection"
 msgid "EXTRAITS VOCAUX"
-msgstr ""
+msgstr "SPRAAKFRAGMENTEN"
 
 #: ui/components/settings/snippets_section.slint:52
 msgctxt "SnippetsSection"
 msgid "Dites une phrase déclencheur au début d'une dictée"
-msgstr ""
+msgstr "Zeg een activeringszin aan het begin van een dictaat"
 
 #: ui/components/settings/snippets_section.slint:53
 msgctxt "SnippetsSection"
 msgid ""
 "La comparaison ignore la casse et les accents ; aucune retouche IA n'est "
 "appliquée quand un extrait correspond."
-msgstr ""
+msgstr "Hoofdletters en accenten tellen niet mee. Als een fragment overeenkomt, wordt de tekst niet bijgeschaafd met AI."
 
 #: ui/components/settings/snippets_section.slint:71
 msgctxt "SnippetsSection"
 msgid "DÉCLENCHEUR"
-msgstr ""
+msgstr "ACTIVERINGSZIN"
 
 #: ui/components/settings/snippets_section.slint:74
 msgctxt "SnippetsSection"
 msgid "Phrase déclencheur"
-msgstr ""
+msgstr "Activeringszin"
 
 #: ui/components/settings/snippets_section.slint:82
 msgctxt "SnippetsSection"
 msgid "EXPANSION"
-msgstr ""
+msgstr "VERVANGENDE TEKST"
 
 #: ui/components/settings/snippets_section.slint:85
 msgctxt "SnippetsSection"
 msgid "Texte à insérer"
-msgstr ""
+msgstr "In te voegen tekst"
 
 #: ui/components/settings/snippets_section.slint:86
 msgctxt "SnippetsSection"
 msgid "Texte de l'extrait vocal"
-msgstr ""
+msgstr "Tekst van het spraakfragment"
 
 #: ui/components/settings/snippets_section.slint:99
 msgctxt "SnippetsSection"
 msgid "Ajouter un extrait"
-msgstr ""
+msgstr "Voeg fragment toe"
 
 #: ui/components/settings/snippets_section.slint:111
 msgctxt "SnippetsSection"
 msgid "Aucun extrait."
-msgstr ""
+msgstr "Geen fragmenten."
 
 #: ui/components/settings/snippets_section.slint:169
 msgctxt "SnippetsSection"
 msgid "Modifier"
-msgstr ""
+msgstr "Wijzig"
 
 #: ui/components/settings/snippets_section.slint:174
 msgctxt "SnippetsSection"
 msgid "Supprimer"
-msgstr ""
+msgstr "Verwijder"
 
 #: ui/components/settings/snippets_section.slint:202
 msgctxt "SnippetsSection"
 msgid "Annuler"
-msgstr ""
+msgstr "Annuleer"
 
 #: ui/components/settings/snippets_section.slint:207
 msgctxt "SnippetsSection"
 msgid "Enregistrer"
-msgstr ""
+msgstr "Bewaar"
 
 #: ui/components/settings/compression_section.slint:15
 msgctxt "CompressionSection"
 msgid "COMPRESSION DES TRANSCRIPTIONS"
-msgstr ""
+msgstr "COMPRESSIE VAN TRANSCRIPTEN"
 
 #: ui/components/settings/compression_section.slint:25
 msgctxt "CompressionSection"
 msgid "Compresser les longues transcriptions avant le résumé"
-msgstr ""
+msgstr "Comprimeer lange transcripten voor het samenvatten"
 
 #: ui/components/settings/compression_section.slint:26
 msgctxt "CompressionSection"
 msgid ""
 "Réduit l'entrée des étapes intermédiaires et enregistre la version compacte "
 "avec la réunion. Les résumés courts utilisent le texte original."
-msgstr ""
+msgstr "Verkort de invoer van de tussenstappen en bewaart de compacte versie bij de vergadering. Korte samenvattingen gebruiken de oorspronkelijke tekst."
 
 #: ui/components/settings/compression_section.slint:34
 msgctxt "CompressionSection"
 msgid "Compresser avant le résumé"
-msgstr ""
+msgstr "Comprimeer voor het samenvatten"
 
 #: ui/components/settings/compression_section.slint:49
 msgctxt "CompressionStorageSection"
 msgid "MODÈLE DE COMPRESSION LOCAL"
-msgstr ""
+msgstr "LOKAAL COMPRESSIEMODEL"
 
 #: ui/components/settings/compression_section.slint:62
 msgctxt "CompressionStorageSection"
 msgid "LLMLingua-2 de Microsoft, local et hors ligne après installation."
-msgstr ""
+msgstr "LLMLingua-2 van Microsoft, lokaal en offline na installatie."
 
 #: ui/components/settings/autostart_section.slint:11
 msgctxt "AutostartSection"
 msgid "DÉMARRAGE"
-msgstr ""
+msgstr "OPSTARTEN"
 
 #: ui/components/settings/autostart_section.slint:20
 msgctxt "AutostartSection"
 msgid "Lancer à l'ouverture de session"
-msgstr ""
+msgstr "Open na inloggen"
 
 #: ui/components/settings/autostart_section.slint:21
 msgctxt "AutostartSection"
 msgid "Ouvrir Soufflé automatiquement au démarrage du Mac."
-msgstr ""
+msgstr "Open Soufflé automatisch als je Mac opstart."
 
 #: ui/components/settings/autostart_section.slint:28
 msgctxt "AutostartSection"
 msgid "Lancer Soufflé à l'ouverture de session"
-msgstr ""
+msgstr "Open Soufflé na inloggen"
 
 #: ui/components/settings/model_delete_row.slint:34
 msgctxt "ModelDeleteRow"
 msgid "Supprimer le modèle téléchargé"
-msgstr ""
+msgstr "Verwijder gedownload model"
 
 #: ui/components/settings/model_delete_row.slint:35
 msgctxt "ModelDeleteRow"
 msgid "Suppression de {}…"
-msgstr ""
+msgstr "{} verwijderen…"
 
 #: ui/components/settings/model_delete_row.slint:36
 msgctxt "ModelDeleteRow"
 msgid "Terminez l'enregistrement avant de supprimer le modèle."
-msgstr ""
+msgstr "Rond de opname af voordat je het model verwijdert."
 
 #: ui/components/settings/model_delete_row.slint:37
 msgctxt "ModelDeleteRow"
 msgid ""
 "Le modèle doit être téléchargé, sans opération en cours, pour être supprimé."
-msgstr ""
+msgstr "Je kunt het model alleen verwijderen als het is gedownload en er geen bewerking loopt."
 
 #: ui/components/settings/model_delete_row.slint:38
 msgctxt "ModelDeleteRow"
 msgid ""
 "Supprimer les fichiers de {} ? Tant que ce modèle reste sélectionné, Soufflé "
 "le téléchargera à nouveau au prochain lancement."
-msgstr ""
+msgstr "Bestanden van {} verwijderen? Zolang dit model geselecteerd blijft, downloadt Soufflé het opnieuw bij de volgende start."
 
 #: ui/components/settings/model_delete_row.slint:39
 msgctxt "ModelDeleteRow"
 msgid ""
 "Supprime les fichiers de {} du disque. S'il est chargé, il est d'abord "
 "déchargé."
-msgstr ""
+msgstr "Verwijdert de bestanden van {} van de schijf. Als het model is geladen, wordt het eerst vrijgegeven."
 
 #: ui/components/settings/model_delete_row.slint:47
 msgctxt "ModelDeleteRow"
 msgid "Supprimer"
-msgstr ""
+msgstr "Verwijder"
 
 #: ui/components/settings/model_delete_row.slint:55
 msgctxt "ModelDeleteRow"
 msgid "Annuler"
-msgstr ""
+msgstr "Annuleer"
 
 #: ui/components/settings/model_delete_row.slint:62
 msgctxt "ModelDeleteRow"
 msgid "Confirmer"
-msgstr ""
+msgstr "Bevestig"
 
 #: ui/components/settings/model_delete_row.slint:78
 msgctxt "ModelDeleteRow"
 msgid "Attendez la fin de l'opération sur le modèle avant de le supprimer."
-msgstr ""
+msgstr "Wacht tot de bewerking van het model klaar is voordat je het verwijdert."
 
 #: ui/components/settings/microphone_section.slint:54
 msgctxt "MicrophoneSection"
 msgid " · par défaut"
-msgstr ""
+msgstr " · standaard"
 
 #: ui/components/settings/microphone_section.slint:55
 msgctxt "MicrophoneSection"
 msgid " · débranché {}"
-msgstr ""
+msgstr " · losgekoppeld {}"
 
 #: ui/components/settings/microphone_section.slint:70
 msgctxt "MicrophoneSection"
 msgid "Monter {}"
-msgstr ""
+msgstr "Zet {} hoger"
 
 #: ui/components/settings/microphone_section.slint:79
 msgctxt "MicrophoneSection"
 msgid "Descendre {}"
-msgstr ""
+msgstr "Zet {} lager"
 
 #: ui/components/settings/microphone_section.slint:95
 msgctxt "MicrophoneSection"
 msgid "Supprimer {}"
-msgstr ""
+msgstr "Verwijder {}"
 
 #: ui/components/settings/microphone_section.slint:106
 msgctxt "MicrophoneSection"
 msgid "à l'instant"
-msgstr ""
+msgstr "zojuist"
 
 #: ui/components/settings/microphone_section.slint:108
 msgctxt "MicrophoneSection"
 msgid "il y a {} min"
-msgstr ""
+msgstr "{} min geleden"
 
 #: ui/components/settings/microphone_section.slint:109
 msgctxt "MicrophoneSection"
 msgid "il y a {} h"
-msgstr ""
+msgstr "{} u geleden"
 
 #: ui/components/settings/microphone_section.slint:110
 msgctxt "MicrophoneSection"
 msgid "il y a {} j"
-msgstr ""
+msgstr "{} d geleden"
 
 #: ui/components/settings/microphone_section.slint:119
 msgctxt "MicrophoneSection"
 msgid ""
 "Le microphone est réglé sur {} kHz. Cette fréquence élevée peut perturber "
 "les appels en visioconférence pendant l'enregistrement."
-msgstr ""
+msgstr "De microfoon is ingesteld op {} kHz. Deze hoge frequentie kan videogesprekken verstoren tijdens het opnemen."
 
 #: ui/components/settings/microphone_section.slint:126
 msgctxt "MicrophoneSection"
 msgid "MICROPHONE"
-msgstr ""
+msgstr "MICROFOON"
 
 #: ui/components/settings/microphone_section.slint:134
 msgctxt "MicrophoneSection"
 msgid "Ordre de préférence"
-msgstr ""
+msgstr "Voorkeursvolgorde"
 
 #: ui/components/settings/microphone_section.slint:135
 msgctxt "MicrophoneSection"
 msgid ""
 "Soufflé écoute le premier micro branché de la liste. Descendez ceux que vous "
 "ne voulez pas utiliser."
-msgstr ""
+msgstr "Soufflé luistert naar de eerste aangesloten microfoon in de lijst. Zet microfoons die je niet wilt gebruiken lager."
 
 #: ui/components/settings/microphone_section.slint:170
 msgctxt "MicrophoneSection"
 msgid ""
 "Terminez l'enregistrement avant de réinitialiser la fréquence du microphone."
-msgstr ""
+msgstr "Rond de opname af voordat je de samplefrequentie van de microfoon terugzet."
 
 #: ui/components/settings/microphone_section.slint:175
 msgctxt "MicrophoneSection"
 msgid "Réinitialisation…"
-msgstr ""
+msgstr "Terugzetten…"
 
 #: ui/components/settings/microphone_section.slint:175
 msgctxt "MicrophoneSection"
 msgid "Réinitialiser à 48 kHz"
-msgstr ""
+msgstr "Zet terug op 48 kHz"
 
 #: ui/components/settings/calendar_section.slint:37
 msgctxt "CalendarSection"
 msgid "CALENDRIER"
-msgstr ""
+msgstr "AGENDA"
 
 #: ui/components/settings/calendar_section.slint:47
 msgctxt "CalendarSection"
 msgid "Intégration du calendrier"
-msgstr ""
+msgstr "Agenda-integratie"
 
 #: ui/components/settings/calendar_section.slint:48
 msgctxt "CalendarSection"
@@ -2955,94 +2955,94 @@ msgid ""
 "Afficher les réunions du jour sur l'accueil, rappeler avant qu'elles "
 "commencent et proposer de les enregistrer si le micro est utilisé après leur "
 "début."
-msgstr ""
+msgstr "Toon de vergaderingen van vandaag op het startscherm, krijg vooraf een herinnering en een voorstel om op te nemen als de microfoon na de begintijd in gebruik is."
 
 #: ui/components/settings/calendar_section.slint:65
 msgctxt "CalendarSection"
 msgid "L'accès au calendrier a été refusé."
-msgstr ""
+msgstr "Toegang tot de agenda is geweigerd."
 
 #: ui/components/settings/calendar_section.slint:69
 msgctxt "CalendarSection"
 msgid "Ouvrir les Réglages Système"
-msgstr ""
+msgstr "Open Systeeminstellingen"
 
 #: ui/components/settings/calendar_section.slint:83
 msgctxt "CalendarSection"
 msgid "Rappel avant la réunion"
-msgstr ""
+msgstr "Herinnering voor de vergadering"
 
 #: ui/components/settings/calendar_section.slint:84
 msgctxt "CalendarSection"
 msgid "Nombre de minutes entre le rappel et le début de l'événement."
-msgstr ""
+msgstr "Aantal minuten tussen de herinnering en het begin van de activiteit."
 
 #: ui/components/settings/calendar_section.slint:95
 msgctxt "CalendarSection"
 msgid "Augmenter"
-msgstr ""
+msgstr "Verhoog"
 
 #: ui/components/settings/calendar_section.slint:96
 msgctxt "CalendarSection"
 msgid "Diminuer"
-msgstr ""
+msgstr "Verlaag"
 
 #: ui/components/settings/calendar_section.slint:97
 msgctxt "CalendarSection"
 msgid "Rappel avant la réunion, en minutes"
-msgstr ""
+msgstr "Herinnering voor de vergadering, in minuten"
 
 #: ui/components/settings/calendar_section.slint:98
 msgctxt "CalendarSection"
 msgid " min"
-msgstr ""
+msgstr " min"
 
 #: ui/components/settings/calendar_section.slint:119
 msgctxt "CalendarSection"
 msgid "Seulement les réunions avec d'autres participants"
-msgstr ""
+msgstr "Alleen vergaderingen met andere deelnemers"
 
 #: ui/components/settings/calendar_section.slint:120
 msgctxt "CalendarSection"
 msgid ""
 "Masquer les événements où vous êtes seul, comme les blocs personnels, de "
 "l'accueil, des rappels et du démarrage automatique."
-msgstr ""
+msgstr "Verberg activiteiten waarbij je alleen bent, zoals persoonlijke blokken, op het startscherm, in herinneringen en bij automatisch starten."
 
 #: ui/components/settings/calendar_section.slint:150
 msgctxt "CalendarSection"
 msgid "Calendriers"
-msgstr ""
+msgstr "Agenda’s"
 
 #: ui/components/settings/calendar_section.slint:155
 msgctxt "CalendarSection"
 msgid "Tous les calendriers sont inclus ; décochez ceux à masquer."
-msgstr ""
+msgstr "Alle agenda’s doen mee. Schakel de agenda’s uit die je wilt verbergen."
 
 #: ui/components/settings/dictionary_section.slint:58
 msgctxt "DictionarySection"
 msgid "Désactivé"
-msgstr ""
+msgstr "Uit"
 
 #: ui/components/settings/dictionary_section.slint:59
 msgctxt "DictionarySection"
 msgid "Suggestions"
-msgstr ""
+msgstr "Suggesties"
 
 #: ui/components/settings/dictionary_section.slint:60
 msgctxt "DictionarySection"
 msgid "Automatique"
-msgstr ""
+msgstr "Automatisch"
 
 #: ui/components/settings/dictionary_section.slint:68
 msgctxt "DictionarySection"
 msgid "DICTIONNAIRE PERSONNALISÉ"
-msgstr ""
+msgstr "PERSOONLIJKE WOORDENLIJST"
 
 #: ui/components/settings/dictionary_section.slint:73
 msgctxt "DictionarySection"
 msgid "Apprentissage depuis les corrections"
-msgstr ""
+msgstr "Leer van correcties"
 
 #: ui/components/settings/dictionary_section.slint:74
 msgctxt "DictionarySection"
@@ -3052,207 +3052,207 @@ msgid ""
 "demande que le collage automatique soit activé et réussisse. Quel que soit "
 "le mode, vos corrections en réunion s'appliquent à la suite de celle-ci si "
 "« Correction par dictionnaire » est activée."
-msgstr ""
+msgstr "Suggesties stelt correcties voor na het plakken en tijdens een vergadering. Automatisch leert alleen na het plakken. Leren na het plakken werkt alleen als automatisch plakken aanstaat en lukt. In elke stand gelden je correcties tijdens een vergadering voor de rest van die vergadering als “Correctie met woordenlijst” aanstaat."
 
 #: ui/components/settings/dictionary_section.slint:106
 msgctxt "DictionarySection"
 msgid "CORRECTIONS À VALIDER"
-msgstr ""
+msgstr "TE CONTROLEREN CORRECTIES"
 
 #: ui/components/settings/dictionary_section.slint:140
 msgctxt "DictionarySection"
 msgid "Correction :"
-msgstr ""
+msgstr "Correctie:"
 
 #: ui/components/settings/dictionary_section.slint:141
 msgctxt "DictionarySection"
 msgid "Correction : {} → {}"
-msgstr ""
+msgstr "Correctie: {} → {}"
 
 #: ui/components/settings/dictionary_section.slint:171
 msgctxt "DictionarySection"
 msgid "Ignorer"
-msgstr ""
+msgstr "Negeer"
 
 #: ui/components/settings/dictionary_section.slint:172
 msgctxt "DictionarySection"
 msgid "Ignorer {} → {}"
-msgstr ""
+msgstr "Negeer {} → {}"
 
 #: ui/components/settings/dictionary_section.slint:178
 msgctxt "DictionarySection"
 msgid "Accepter"
-msgstr ""
+msgstr "Accepteer"
 
 #: ui/components/settings/dictionary_section.slint:179
 msgctxt "DictionarySection"
 msgid "Accepter {} → {}"
-msgstr ""
+msgstr "Accepteer {} → {}"
 
 #: ui/components/settings/dictionary_section.slint:205
 msgctxt "DictionarySection"
 msgid "TERME"
-msgstr ""
+msgstr "TERM"
 
 #: ui/components/settings/dictionary_section.slint:206
 msgctxt "DictionarySection"
 msgid "PRONONCIATION"
-msgstr ""
+msgstr "UITSPRAAK"
 
 #: ui/components/settings/dictionary_section.slint:207
 msgctxt "DictionarySection"
 msgid "CATÉGORIE"
-msgstr ""
+msgstr "CATEGORIE"
 
 #: ui/components/settings/dictionary_section.slint:215
 msgctxt "DictionarySection"
 msgid "ex. Kubernetes"
-msgstr ""
+msgstr "bijv. Kubernetes"
 
 #: ui/components/settings/dictionary_section.slint:216
 msgctxt "DictionarySection"
 msgid "Terme"
-msgstr ""
+msgstr "Term"
 
 #: ui/components/settings/dictionary_section.slint:221
 msgctxt "DictionarySection"
 msgid "ex. vaysix"
-msgstr ""
+msgstr "bijv. vaysix"
 
 #: ui/components/settings/dictionary_section.slint:222
 msgctxt "DictionarySection"
 msgid "Prononciation facultative"
-msgstr ""
+msgstr "Uitspraak (optioneel)"
 
 #: ui/components/settings/dictionary_section.slint:227
 msgctxt "DictionarySection"
 msgid "ex. tech"
-msgstr ""
+msgstr "bijv. techniek"
 
 #: ui/components/settings/dictionary_section.slint:228
 msgctxt "DictionarySection"
 msgid "Catégorie facultative"
-msgstr ""
+msgstr "Categorie (optioneel)"
 
 #: ui/components/settings/dictionary_section.slint:232
 msgctxt "DictionarySection"
 msgid "Ajouter"
-msgstr ""
+msgstr "Voeg toe"
 
 #: ui/components/settings/dictionary_section.slint:249
 msgctxt "DictionarySection"
 msgid "Aucune entrée."
-msgstr ""
+msgstr "Geen termen."
 
 #: ui/components/settings/dictionary_section.slint:309
 msgctxt "DictionarySection"
 msgid "Supprimer"
-msgstr ""
+msgstr "Verwijder"
 
 #: ui/components/settings/settings_options.slint:10
 msgctxt "SettingsOptions"
 msgid "Sélection"
-msgstr ""
+msgstr "Selectie"
 
 #: ui/components/settings/settings_options.slint:11
 msgctxt "SettingsOptions"
 msgid "Effacer le texte"
-msgstr ""
+msgstr "Wis tekst"
 
 #: ui/components/settings/settings_options.slint:12
 msgctxt "SettingsOptions"
 msgid "Effacer la recherche"
-msgstr ""
+msgstr "Wis zoekopdracht"
 
 #: ui/components/settings/settings_options.slint:13
 msgctxt "SettingsOptions"
 msgid "Effacer la sélection"
-msgstr ""
+msgstr "Wis selectie"
 
 #: ui/components/settings/settings_options.slint:14
 msgctxt "SettingsOptions"
 msgid "Rechercher dans les options"
-msgstr ""
+msgstr "Zoek in opties"
 
 #: ui/components/settings/settings_options.slint:15
 msgctxt "SettingsOptions"
 msgid "Aucune option correspondante"
-msgstr ""
+msgstr "Geen overeenkomende opties"
 
 #: ui/components/settings/settings_options.slint:16
 msgctxt "SettingsOptions"
 msgid "Fermer {}"
-msgstr ""
+msgstr "Sluit {}"
 
 #: ui/components/settings/settings_options.slint:17
 msgctxt "SettingsOptions"
 msgid "Choisir une option"
-msgstr ""
+msgstr "Kies een optie"
 
 #: ui/components/settings/settings_options.slint:18
 msgctxt "SettingsOptions"
 msgid "Option sélectionnée indisponible"
-msgstr ""
+msgstr "Geselecteerde optie is niet beschikbaar"
 
 #: ui/components/settings/settings_options.slint:19
 msgctxt "SettingsOptions"
 msgid "Édition du texte"
-msgstr ""
+msgstr "Tekst bewerken"
 
 #: ui/components/settings/settings_options.slint:20
 msgctxt "SettingsOptions"
 msgid "Annuler"
-msgstr ""
+msgstr "Herstel"
 
 #: ui/components/settings/settings_options.slint:21
 msgctxt "SettingsOptions"
 msgid "Rétablir"
-msgstr ""
+msgstr "Opnieuw"
 
 #: ui/components/settings/settings_options.slint:22
 msgctxt "SettingsOptions"
 msgid "Couper"
-msgstr ""
+msgstr "Knip"
 
 #: ui/components/settings/settings_options.slint:23
 msgctxt "SettingsOptions"
 msgid "Copier"
-msgstr ""
+msgstr "Kopieer"
 
 #: ui/components/settings/settings_options.slint:24
 msgctxt "SettingsOptions"
 msgid "Coller"
-msgstr ""
+msgstr "Plak"
 
 #: ui/components/settings/settings_options.slint:25
 msgctxt "SettingsOptions"
 msgid "Tout sélectionner"
-msgstr ""
+msgstr "Selecteer alles"
 
 #: ui/components/settings/settings_options.slint:26
 msgctxt "SettingsOptions"
 msgid "Saisissez une valeur correspondant au pas indiqué."
-msgstr ""
+msgstr "Voer een waarde in die bij de opgegeven stap past."
 
 #: ui/components/settings/settings_options.slint:27
 msgctxt "SettingsOptions"
 msgid "Saisissez une valeur valide."
-msgstr ""
+msgstr "Voer een geldige waarde in."
 
 #: ui/components/settings/settings_options.slint:28
 msgctxt "SettingsOptions"
 msgid "La valeur minimale est {}."
-msgstr ""
+msgstr "De minimale waarde is {}."
 
 #: ui/components/settings/settings_options.slint:29
 msgctxt "SettingsOptions"
 msgid "La valeur maximale est {}."
-msgstr ""
+msgstr "De maximale waarde is {}."
 
 #: ui/components/settings/settings_options.slint:30
 msgctxt "SettingsOptions"
 msgid "Indisponible"
-msgstr ""
+msgstr "Niet beschikbaar"
 
 #: ui/components/settings/settings_options.slint:31
 msgctxt "SettingsOptions"
@@ -3260,258 +3260,258 @@ msgid ""
 "Les flèches changent de jour ou de semaine. Début et Fin vont aux bornes de "
 "la semaine. Page précédente et Page suivante changent de mois, avec Maj pour "
 "changer d'année."
-msgstr ""
+msgstr "Met de pijltoetsen ga je per dag of week verder. Met Home en End ga je naar het begin en einde van de week. Met Page Up en Page Down wissel je van maand. Houd Shift ingedrukt om van jaar te wisselen."
 
 #: ui/components/settings/settings_options.slint:32
 msgctxt "SettingsOptions"
 msgid ""
 "Le calendrier est mal configuré. Vérifiez les dates, les bornes et les "
 "disponibilités."
-msgstr ""
+msgstr "De kalender is onjuist geconfigureerd. Controleer de datums, grenzen en beschikbaarheid."
 
 #: ui/components/settings/settings_options.slint:37
 msgctxt "SettingsOptions"
 msgid "{n} heure"
 msgid_plural "{n} heures"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "{n} uur"
+msgstr[1] "{n} uur"
 
 #: ui/components/settings/settings_options.slint:37
 msgctxt "SettingsOptions"
 msgid "{n} minute"
 msgid_plural "{n} minutes"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "{n} minuut"
+msgstr[1] "{n} minuten"
 
 #: ui/components/settings/settings_options.slint:60
 msgctxt "InterfaceSection"
 msgid "Sombre"
-msgstr ""
+msgstr "Donker"
 
 #: ui/components/settings/settings_options.slint:61
 msgctxt "InterfaceSection"
 msgid "Clair"
-msgstr ""
+msgstr "Licht"
 
 #: ui/components/settings/settings_options.slint:62
 msgctxt "InterfaceSection"
 msgid "Système"
-msgstr ""
+msgstr "Systeem"
 
 #: ui/components/settings/settings_options.slint:69
 msgctxt "InterfaceSection"
 msgid "Presse-papiers (⌘V)"
-msgstr ""
+msgstr "Klembord (⌘V)"
 
 #: ui/components/settings/settings_options.slint:70
 msgctxt "InterfaceSection"
 msgid "Frappe simulée"
-msgstr ""
+msgstr "Gesimuleerd typen"
 
 #: ui/components/settings/settings_options.slint:71
 msgctxt "InterfaceSection"
 msgid "Champ ciblé"
-msgstr ""
+msgstr "Actief veld"
 
 #: ui/components/settings/settings_options.slint:78
 msgctxt "DataSection"
 msgid "Conserver 7 jours"
-msgstr ""
+msgstr "7 dagen bewaren"
 
 #: ui/components/settings/settings_options.slint:79
 msgctxt "DataSection"
 msgid "Conserver 30 jours"
-msgstr ""
+msgstr "30 dagen bewaren"
 
 #: ui/components/settings/settings_options.slint:80
 msgctxt "DataSection"
 msgid "Conserver indéfiniment"
-msgstr ""
+msgstr "Onbeperkt bewaren"
 
 #: ui/components/settings/settings_options.slint:81
 msgctxt "DataSection"
 msgid "Ne pas conserver"
-msgstr ""
+msgstr "Niet bewaren"
 
 #: ui/components/settings/settings_options.slint:88
 msgctxt "IntelligenceSection"
 msgid "Apple Intelligence"
-msgstr ""
+msgstr "Apple Intelligence"
 
 #: ui/components/settings/settings_options.slint:89
 msgctxt "IntelligenceSection"
 msgid "Ollama"
-msgstr ""
+msgstr "Ollama"
 
 #: ui/components/settings/settings_options.slint:90
 msgctxt "IntelligenceSection"
 msgid "Automatique"
-msgstr ""
+msgstr "Automatisch"
 
 #: ui/components/settings/settings_options.slint:97
 msgctxt "SettingsTabBar"
 msgid "Transcription"
-msgstr ""
+msgstr "Transcriptie"
 
 #: ui/components/settings/settings_options.slint:98
 msgctxt "SettingsTabBar"
 msgid "IA"
-msgstr ""
+msgstr "AI"
 
 #: ui/components/settings/settings_options.slint:99
 msgctxt "SettingsTabBar"
 msgid "Audio"
-msgstr ""
+msgstr "Audio"
 
 #: ui/components/settings/settings_options.slint:100
 msgctxt "SettingsTabBar"
 msgid "Interface"
-msgstr ""
+msgstr "Interface"
 
 #: ui/components/settings/settings_options.slint:101
 msgctxt "SettingsTabBar"
 msgid "Réunions"
-msgstr ""
+msgstr "Vergaderingen"
 
 #: ui/components/settings/settings_options.slint:102
 msgctxt "SettingsTabBar"
 msgid "Système"
-msgstr ""
+msgstr "Systeem"
 
 #: ui/components/settings/about_section.slint:32
 msgctxt "AboutSection"
 msgid "Recherche d'une nouvelle version…"
-msgstr ""
+msgstr "Zoeken naar een nieuwe versie…"
 
 #: ui/components/settings/about_section.slint:33
 msgctxt "AboutSection"
 msgid "Soufflé est à jour."
-msgstr ""
+msgstr "Soufflé is up-to-date."
 
 #: ui/components/settings/about_section.slint:34
 msgctxt "AboutSection"
 msgid "Vérification impossible : {}"
-msgstr ""
+msgstr "Kan niet zoeken naar updates: {}"
 
 #: ui/components/settings/about_section.slint:35
 msgctxt "AboutSection"
 msgid "La version {} est disponible."
-msgstr ""
+msgstr "Versie {} is beschikbaar."
 
 #: ui/components/settings/about_section.slint:38
 msgctxt "AboutSection"
 msgid "Téléchargement de la version {} : {} %"
-msgstr ""
+msgstr "Versie {} downloaden: {}%"
 
 #: ui/components/settings/about_section.slint:39
 msgctxt "AboutSection"
 msgid "Téléchargement de la version {}…"
-msgstr ""
+msgstr "Versie {} downloaden…"
 
 #: ui/components/settings/about_section.slint:44
 msgctxt "AboutSection"
 msgid "La version {} est prête à être installée."
-msgstr ""
+msgstr "Versie {} kan worden geïnstalleerd."
 
 #: ui/components/settings/about_section.slint:46
 msgctxt "AboutSection"
 msgid "Installation de la version {}. Soufflé va redémarrer."
-msgstr ""
+msgstr "Versie {} installeren. Soufflé wordt opnieuw gestart."
 
 #: ui/components/settings/about_section.slint:47
 msgctxt "AboutSection"
 msgid "La mise à jour a échoué : {}"
-msgstr ""
+msgstr "Update mislukt: {}"
 
 #: ui/components/settings/about_section.slint:52
 msgctxt "AboutSection"
 msgid "Vérifier les mises à jour"
-msgstr ""
+msgstr "Zoek naar updates"
 
 #: ui/components/settings/about_section.slint:53
 msgctxt "AboutSection"
 msgid "Vérification…"
-msgstr ""
+msgstr "Zoeken…"
 
 #: ui/components/settings/about_section.slint:56
 msgctxt "AboutSection"
 msgid "Installer la mise à jour"
-msgstr ""
+msgstr "Installeer update"
 
 #: ui/components/settings/about_section.slint:58
 msgctxt "AboutSection"
 msgid "Téléchargement… {} %"
-msgstr ""
+msgstr "Downloaden… {}%"
 
 #: ui/components/settings/about_section.slint:58
 msgctxt "AboutSection"
 msgid "Téléchargement…"
-msgstr ""
+msgstr "Downloaden…"
 
 #: ui/components/settings/about_section.slint:60
 msgctxt "AboutSection"
 msgid "Installer et redémarrer"
-msgstr ""
+msgstr "Installeer en start opnieuw"
 
 #: ui/components/settings/about_section.slint:61
 msgctxt "AboutSection"
 msgid "Redémarrage…"
-msgstr ""
+msgstr "Opnieuw starten…"
 
 #: ui/components/settings/about_section.slint:62
 msgctxt "AboutSection"
 msgid "Réessayer"
-msgstr ""
+msgstr "Probeer opnieuw"
 
 #: ui/components/settings/about_section.slint:85
 msgctxt "AboutSection"
 msgid "À PROPOS"
-msgstr ""
+msgstr "OVER"
 
 #: ui/components/settings/about_section.slint:89
 msgctxt "AboutSection"
 msgid "Version"
-msgstr ""
+msgstr "Versie"
 
 #: ui/components/settings/about_section.slint:92
 msgctxt "AboutSection"
 msgid "Build local"
-msgstr ""
+msgstr "Lokale build"
 
 #: ui/components/settings/about_section.slint:92
 msgctxt "AboutSection"
 msgid "v{}"
-msgstr ""
+msgstr "v{}"
 
 #: ui/components/settings/about_section.slint:109
 msgctxt "AboutSection"
 msgid "Mises à jour"
-msgstr ""
+msgstr "Updates"
 
 #: ui/components/settings/about_section.slint:127
 msgctxt "AboutSection"
 msgid "Vérification automatique"
-msgstr ""
+msgstr "Automatisch zoeken"
 
 #: ui/components/settings/about_section.slint:128
 msgctxt "AboutSection"
 msgid "Vérifier les mises à jour au lancement, puis environ une fois par jour."
-msgstr ""
+msgstr "Zoek naar updates bij het openen en daarna ongeveer één keer per dag."
 
 #: ui/components/settings/about_section.slint:136
 msgctxt "AboutSection"
 msgid "Vérification automatique des mises à jour"
-msgstr ""
+msgstr "Automatisch zoeken naar updates"
 
 #: ui/components/settings/diagnostics_section.slint:20
 msgctxt "DiagnosticsSection"
 msgid "DIAGNOSTICS"
-msgstr ""
+msgstr "DIAGNOSTIEK"
 
 #: ui/components/settings/diagnostics_section.slint:30
 msgctxt "DiagnosticsSection"
 msgid "Journalisation détaillée"
-msgstr ""
+msgstr "Uitgebreide logboekregistratie"
 
 #: ui/components/settings/diagnostics_section.slint:31
 msgctxt "DiagnosticsSection"
@@ -3520,237 +3520,237 @@ msgid ""
 "texte reconnu. Pendant une dictée ou une réunion, garde aussi les 3 "
 "premières secondes de micro dans un fichier supprimé dès la fin de la "
 "session."
-msgstr ""
+msgstr "Schrijft voor het oplossen van problemen meer details in het logbestand, waaronder de herkende tekst. Tijdens een dictaat of vergadering worden ook de eerste 3 seconden van de microfoon bewaard in een bestand dat wordt verwijderd zodra de sessie eindigt."
 
 #: ui/components/settings/diagnostics_section.slint:57
 msgctxt "DiagnosticsSection"
 msgid "Copie…"
-msgstr ""
+msgstr "Kopiëren…"
 
 #: ui/components/settings/diagnostics_section.slint:57
 msgctxt "DiagnosticsSection"
 msgid "Copier les diagnostics"
-msgstr ""
+msgstr "Kopieer diagnostische gegevens"
 
 #: ui/components/settings/intelligence_section.slint:46
 msgctxt "IntelligenceSection"
 msgid "Ce Mac ne prend pas en charge Apple Intelligence."
-msgstr ""
+msgstr "Deze Mac ondersteunt Apple Intelligence niet."
 
 #: ui/components/settings/intelligence_section.slint:47
 msgctxt "IntelligenceSection"
 msgid ""
 "Activez Apple Intelligence dans les Réglages Système, puis rouvrez Soufflé."
-msgstr ""
+msgstr "Schakel Apple Intelligence in via Systeeminstellingen en open Soufflé opnieuw."
 
 #: ui/components/settings/intelligence_section.slint:48
 msgctxt "IntelligenceSection"
 msgid "macOS télécharge encore le modèle on-device ; réessayez plus tard."
-msgstr ""
+msgstr "macOS downloadt het lokale model nog. Probeer het later opnieuw."
 
 #: ui/components/settings/intelligence_section.slint:49
 msgctxt "IntelligenceSection"
 msgid "Apple Intelligence nécessite macOS 26 ou plus récent."
-msgstr ""
+msgstr "Apple Intelligence vereist macOS 26 of nieuwer."
 
 #: ui/components/settings/intelligence_section.slint:50
 msgctxt "IntelligenceSection"
 msgid "Cette version ne comprend pas le support d'Apple Intelligence."
-msgstr ""
+msgstr "Deze build bevat geen ondersteuning voor Apple Intelligence."
 
 #: ui/components/settings/intelligence_section.slint:51
 msgctxt "IntelligenceSection"
 msgid "Apple Intelligence nécessite une puce Apple Silicon."
-msgstr ""
+msgstr "Apple Intelligence vereist een Mac met Apple Silicon."
 
 #: ui/components/settings/intelligence_section.slint:52
 msgctxt "IntelligenceSection"
 msgid "Apple Intelligence n'est pas disponible."
-msgstr ""
+msgstr "Apple Intelligence is niet beschikbaar."
 
 #: ui/components/settings/intelligence_section.slint:57
 msgctxt "IntelligenceSection"
 msgid "MOTEUR IA"
-msgstr ""
+msgstr "AI-ENGINE"
 
 #: ui/components/settings/intelligence_section.slint:67
 msgctxt "IntelligenceSection"
 msgid "Moteur"
-msgstr ""
+msgstr "Engine"
 
 #: ui/components/settings/intelligence_section.slint:68
 msgctxt "IntelligenceSection"
 msgid "Le moteur qui rédige les résumés et nettoie la dictée."
-msgstr ""
+msgstr "De engine die samenvattingen schrijft en dictaten bijschaaft."
 
 #: ui/components/settings/intelligence_section.slint:72
 msgctxt "IntelligenceSection"
 msgid "Moteur IA"
-msgstr ""
+msgstr "AI-engine"
 
 #: ui/components/settings/intelligence_section.slint:82
 msgctxt "IntelligenceSection"
 msgid "Apple Intelligence n'est pas disponible sur cet appareil."
-msgstr ""
+msgstr "Apple Intelligence is niet beschikbaar op dit apparaat."
 
 #: ui/components/settings/intelligence_section.slint:83
 msgctxt "IntelligenceSection"
 msgid "Aucun modèle Ollama compatible n'est installé."
-msgstr ""
+msgstr "Er is geen compatibel Ollama-model geïnstalleerd."
 
 #: ui/components/settings/intelligence_section.slint:84
 msgctxt "IntelligenceSection"
 msgid "Le serveur Ollama ne répond pas à cette adresse."
-msgstr ""
+msgstr "De Ollama-server reageert niet op dit adres."
 
 #: ui/components/settings/intelligence_section.slint:86
 msgctxt "IntelligenceSection"
 msgid "Réessayer"
-msgstr ""
+msgstr "Probeer opnieuw"
 
 #: ui/components/settings/intelligence_section.slint:120
 msgctxt "IntelligenceSection"
 msgid "Disponible"
-msgstr ""
+msgstr "Beschikbaar"
 
 #: ui/components/settings/intelligence_section.slint:120
 msgctxt "IntelligenceSection"
 msgid "Non disponible"
-msgstr ""
+msgstr "Niet beschikbaar"
 
 #: ui/components/settings/intelligence_section.slint:127
 msgctxt "IntelligenceSection"
 msgid "Réglages Système"
-msgstr ""
+msgstr "Systeeminstellingen"
 
 #: ui/components/settings/intelligence_section.slint:144
 msgctxt "IntelligenceSection"
 msgid "URL Ollama"
-msgstr ""
+msgstr "Ollama-URL"
 
 #: ui/components/settings/intelligence_section.slint:145
 msgctxt "IntelligenceSection"
 msgid "Adresse du serveur Ollama local ou distant."
-msgstr ""
+msgstr "Adres van de lokale of externe Ollama-server."
 
 #: ui/components/settings/intelligence_section.slint:153
 msgctxt "IntelligenceSection"
 msgid "http://localhost:11434"
-msgstr ""
+msgstr "http://localhost:11434"
 
 #: ui/components/settings/intelligence_section.slint:166
 msgctxt "IntelligenceSection"
 msgid "Modèle Ollama"
-msgstr ""
+msgstr "Ollama-model"
 
 #: ui/components/settings/intelligence_section.slint:181
 msgctxt "IntelligenceSection"
 msgid "Échec du téléchargement : {}"
-msgstr ""
+msgstr "Download mislukt: {}"
 
 #: ui/components/settings/intelligence_section.slint:187
 msgctxt "IntelligenceSection"
 msgid "Aucun modèle compatible installé."
-msgstr ""
+msgstr "Geen compatibel model geïnstalleerd."
 
 #: ui/components/settings/intelligence_section.slint:189
 msgctxt "IntelligenceSection"
 msgid "Téléchargement de {}…"
-msgstr ""
+msgstr "{} downloaden…"
 
 #: ui/components/settings/intelligence_section.slint:194
 msgctxt "IntelligenceSection"
 msgid "Télécharger {}"
-msgstr ""
+msgstr "Download {}"
 
 #: ui/components/settings/data_section.slint:24
 msgctxt "CodeBlock"
 msgid "Bloc de code sélectionnable"
-msgstr ""
+msgstr "Selecteerbaar codeblok"
 
 #: ui/components/settings/data_section.slint:40
 msgctxt "CopyButton"
 msgid "Copier"
-msgstr ""
+msgstr "Kopieer"
 
 #: ui/components/settings/data_section.slint:73
 msgctxt "DataSection"
 msgid "DONNÉES"
-msgstr ""
+msgstr "GEGEVENS"
 
 #: ui/components/settings/data_section.slint:86
 msgctxt "DataSection"
 msgid "{n} réunion"
 msgid_plural "{n} réunions"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "{n} vergadering"
+msgstr[1] "{n} vergaderingen"
 
 #: ui/components/settings/data_section.slint:87
 msgctxt "DataSection"
 msgid "{n} dictée"
 msgid_plural "{n} dictées"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "{n} dictaat"
+msgstr[1] "{n} dictaten"
 
 #: ui/components/settings/data_section.slint:93
 msgctxt "DataSection"
 msgid "Enregistrements audio : {}"
-msgstr ""
+msgstr "Audio-opnamen: {}"
 
 #: ui/components/settings/data_section.slint:108
 msgctxt "DataSection"
 msgid "Conservation audio des réunions"
-msgstr ""
+msgstr "Bewaartermijn vergaderaudio"
 
 #: ui/components/settings/data_section.slint:109
 msgctxt "DataSection"
 msgid "Durée de conservation des enregistrements audio bruts."
-msgstr ""
+msgstr "Hoelang onbewerkte audio-opnamen worden bewaard."
 
 #: ui/components/settings/data_section.slint:126
 msgctxt "DataSection"
 msgid "Exporter les données"
-msgstr ""
+msgstr "Exporteer gegevens"
 
 #: ui/components/settings/data_section.slint:127
 msgctxt "DataSection"
 msgid "Exporter réunions, dictées et journal dans un dossier."
-msgstr ""
+msgstr "Exporteer vergaderingen, dictaten en logboek naar een map."
 
 #: ui/components/settings/data_section.slint:131
 msgctxt "DataSection"
 msgid "Export en cours…"
-msgstr ""
+msgstr "Exporteren…"
 
 #: ui/components/settings/data_section.slint:131
 msgctxt "DataSection"
 msgid "Exporter…"
-msgstr ""
+msgstr "Exporteer…"
 
 #: ui/components/settings/data_section.slint:144
 msgctxt "DataSection"
 msgid "Afficher le dossier de données"
-msgstr ""
+msgstr "Toon gegevensmap"
 
 #: ui/components/settings/data_section.slint:149
 msgctxt "DataSection"
 msgid "Afficher dans le Finder"
-msgstr ""
+msgstr "Toon in Finder"
 
 #: ui/components/settings/data_section.slint:160
 msgctxt "DataSection"
 msgid "Export en cours vers {}…"
-msgstr ""
+msgstr "Exporteren naar {}…"
 
 #: ui/components/settings/data_section.slint:161
 msgctxt "DataSection"
 msgid "Export terminé vers {}."
-msgstr ""
+msgstr "Export naar {} voltooid."
 
 #: ui/components/settings/data_section.slint:171
 msgctxt "DataSection"
 msgid "SERVEUR MCP"
-msgstr ""
+msgstr "MCP-SERVER"
 
 #: ui/components/settings/data_section.slint:182
 msgctxt "DataSection"
@@ -3759,94 +3759,94 @@ msgid ""
 "réunions et votre historique de dictées. Le serveur est local et en lecture "
 "seule, mais le client connecté peut envoyer ce qu'il lit à son propre "
 "fournisseur d'IA."
-msgstr ""
+msgstr "Hiermee kan Claude Desktop, Claude Code of een andere MCP-client je vergaderingen en dicteergeschiedenis lezen. De server is lokaal en alleen-lezen, maar de verbonden client kan wat die leest naar de eigen AI-aanbieder sturen."
 
 #: ui/components/settings/data_section.slint:193
 msgctxt "DataSection"
 msgid "Le serveur MCP est absent de l'application. Réinstallez Soufflé."
-msgstr ""
+msgstr "De MCP-server ontbreekt in de app. Installeer Soufflé opnieuw."
 
 #: ui/components/settings/data_section.slint:212
 msgctxt "DataSection"
 msgid "Config Claude Desktop"
-msgstr ""
+msgstr "Configuratie voor Claude Desktop"
 
 #: ui/components/settings/data_section.slint:217
 msgctxt "DataSection"
 msgid "À coller dans claude_desktop_config.json sous mcpServers."
-msgstr ""
+msgstr "Plak dit in claude_desktop_config.json onder mcpServers."
 
 #: ui/components/settings/data_section.slint:247
 msgctxt "DataSection"
 msgid "Claude Code"
-msgstr ""
+msgstr "Claude Code"
 
 #: ui/components/settings/data_section.slint:252
 msgctxt "DataSection"
 msgid "À exécuter une fois dans un terminal pour enregistrer le serveur."
-msgstr ""
+msgstr "Voer dit één keer uit in een terminal om de server te registreren."
 
 #: ui/components/settings/model_section.slint:41
 msgctxt "ModelSection"
 msgid "MODÈLE DE TRANSCRIPTION"
-msgstr ""
+msgstr "TRANSCRIPTIEMODEL"
 
 #: ui/components/settings/model_section.slint:50
 msgctxt "ModelSection"
 msgid "Modèle de transcription"
-msgstr ""
+msgstr "Transcriptiemodel"
 
 #: ui/components/settings/model_section.slint:52
 msgctxt "ModelSection"
 msgid "Terminez l'enregistrement avant de changer de modèle."
-msgstr ""
+msgstr "Rond de opname af voordat je van model wisselt."
 
 #: ui/components/settings/model_section.slint:53
 msgctxt "ModelSection"
 msgid ""
 "Choisissez un modèle : il se télécharge et se charge tout seul. Tout tourne "
 "sur ce Mac."
-msgstr ""
+msgstr "Kies een model: het wordt vanzelf gedownload en geladen. Alles draait op deze Mac."
 
 #: ui/components/settings/model_section.slint:62
 msgctxt "ModelSection"
 msgid "Téléchargement requis"
-msgstr ""
+msgstr "Download vereist"
 
 #: ui/components/settings/model_section.slint:63
 msgctxt "ModelSection"
 msgid "Téléchargement…"
-msgstr ""
+msgstr "Downloaden…"
 
 #: ui/components/settings/model_section.slint:64
 msgctxt "ModelSection"
 msgid "Chargement requis"
-msgstr ""
+msgstr "Laden vereist"
 
 #: ui/components/settings/model_section.slint:65
 msgctxt "ModelSection"
 msgid "Chargement…"
-msgstr ""
+msgstr "Laden…"
 
 #: ui/components/settings/model_section.slint:66
 msgctxt "ModelSection"
 msgid "Prêt"
-msgstr ""
+msgstr "Gereed"
 
 #: ui/components/settings/model_section.slint:67
 msgctxt "ModelSection"
 msgid "Déchargement…"
-msgstr ""
+msgstr "Vrijgeven…"
 
 #: ui/components/settings/model_section.slint:68
 msgctxt "ModelSection"
 msgid "Erreur du modèle"
-msgstr ""
+msgstr "Modelfout"
 
 #: ui/components/settings/model_section.slint:69
 msgctxt "ModelSection"
 msgid "Erreur de capture audio"
-msgstr ""
+msgstr "Fout bij audio-opname"
 
 #: ui/components/settings/model_section.slint:92
 msgctxt "ModelSection"
@@ -3854,45 +3854,45 @@ msgid ""
 "La langue affichée est celle prise en charge par Apple Speech pour la langue "
 "et la région de ce Mac. Pour la modifier, ouvrez Réglages Système > Général "
 "> Langue et région, puis relancez Soufflé."
-msgstr ""
+msgstr "De getoonde taal is de taal die Apple Speech ondersteunt voor de taal en regio van deze Mac. Open Systeeminstellingen > Algemeen > Taal en regio om die te wijzigen en open Soufflé daarna opnieuw."
 
 #: ui/components/settings/model_section.slint:92
 msgctxt "ModelSection"
 msgid ""
 "La transcription fonctionne sans activer Siri ou Apple Intelligence. macOS "
 "gère le modèle."
-msgstr ""
+msgstr "Transcriptie werkt zonder Siri of Apple Intelligence in te schakelen. macOS beheert het model."
 
 #: ui/components/settings/model_section.slint:94
 msgctxt "ModelSection"
 msgid "Ouvrir Langue et région"
-msgstr ""
+msgstr "Open Taal en regio"
 
 #: ui/components/settings/model_section.slint:103
 msgctxt "ModelSection"
 msgid "Apple Speech indisponible"
-msgstr ""
+msgstr "Apple Speech niet beschikbaar"
 
 #: ui/components/settings/model_section.slint:105
 msgctxt "ModelSection"
 msgid ""
 "Apple Speech nécessite macOS 26 ou une version ultérieure. Vérifiez les "
 "mises à jour de macOS ou choisissez un autre modèle."
-msgstr ""
+msgstr "Apple Speech vereist macOS 26 of nieuwer. Zoek naar macOS-updates of kies een ander model."
 
 #: ui/components/settings/model_section.slint:107
 msgctxt "ModelSection"
 msgid ""
 "Apple Speech n'est pas pris en charge sur ce Mac. Choisissez un autre modèle "
 "de transcription."
-msgstr ""
+msgstr "Apple Speech wordt niet ondersteund op deze Mac. Kies een ander transcriptiemodel."
 
 #: ui/components/settings/model_section.slint:109
 msgctxt "ModelSection"
 msgid ""
 "Cette version de Soufflé n'inclut pas Apple Speech. Installez une version "
 "compatible ou choisissez un autre modèle."
-msgstr ""
+msgstr "Deze versie van Soufflé bevat Apple Speech niet. Installeer een compatibele versie of kies een ander model."
 
 #: ui/components/settings/model_section.slint:111
 msgctxt "ModelSection"
@@ -3900,7 +3900,7 @@ msgid ""
 "La langue et la région actuelles de ce Mac ne sont pas prises en charge par "
 "Apple Speech. Modifiez-les dans Réglages Système > Général > Langue et "
 "région, puis relancez Soufflé, ou choisissez un autre modèle."
-msgstr ""
+msgstr "Apple Speech ondersteunt de huidige taal en regio van deze Mac niet. Wijzig ze in Systeeminstellingen > Algemeen > Taal en regio en open Soufflé opnieuw, of kies een ander model."
 
 #: ui/components/settings/model_section.slint:113
 msgctxt "ModelSection"
@@ -3908,262 +3908,262 @@ msgid ""
 "Les ressources Apple Speech ne sont pas disponibles pour la langue de ce "
 "Mac. Choisissez une autre langue dans Langue et région, puis relancez "
 "Soufflé, ou utilisez un autre modèle."
-msgstr ""
+msgstr "De bestanden voor Apple Speech zijn niet beschikbaar voor de taal van deze Mac. Kies een andere taal in Taal en regio en open Soufflé opnieuw, of gebruik een ander model."
 
 #: ui/components/settings/model_section.slint:115
 msgctxt "ModelSection"
 msgid ""
 "Impossible de vérifier la disponibilité d'Apple Speech. Relancez Soufflé "
 "pour réessayer ou choisissez un autre modèle."
-msgstr ""
+msgstr "Kan niet controleren of Apple Speech beschikbaar is. Open Soufflé opnieuw om het nog eens te proberen of kies een ander model."
 
 #: ui/components/settings/model_section.slint:123
 msgctxt "ModelSection"
 msgid "Ouvrir Mise à jour de logiciels"
-msgstr ""
+msgstr "Open Software-update"
 
 #: ui/components/settings/model_section.slint:150
 msgctxt "ModelSection"
 msgid "Délai avant déchargement"
-msgstr ""
+msgstr "Wachttijd voor vrijgeven"
 
 #: ui/components/settings/model_section.slint:151
 msgctxt "ModelSection"
 msgid "Décharger le modèle de la mémoire après une période d'inactivité."
-msgstr ""
+msgstr "Geef het geheugen van het model vrij na een periode van inactiviteit."
 
 #: ui/components/settings/permissions_section.slint:11
 msgctxt "PermissionsSection"
 msgid "PERMISSIONS"
-msgstr ""
+msgstr "TOESTEMMINGEN"
 
 #: ui/components/settings/permissions_section.slint:20
 msgctxt "PermissionsSection"
 msgid "Permissions"
-msgstr ""
+msgstr "Toestemmingen"
 
 #: ui/components/settings/permissions_section.slint:21
 msgctxt "PermissionsSection"
 msgid ""
 "Revérifier les permissions macOS si le collage ou l'enregistrement cesse de "
 "fonctionner."
-msgstr ""
+msgstr "Controleer de macOS-toestemmingen opnieuw als plakken of opnemen niet meer werkt."
 
 #: ui/components/settings/permissions_section.slint:25
 msgctxt "PermissionsSection"
 msgid "Vérifier les permissions"
-msgstr ""
+msgstr "Controleer toestemmingen"
 
 #: ui/components/settings/summarization_section.slint:8
 msgctxt "SummarizationSection"
 msgid "EXPÉRIMENTAL"
-msgstr ""
+msgstr "EXPERIMENTEEL"
 
 #: ui/components/settings/summarization_section.slint:17
 msgctxt "SummarizationSection"
 msgid "Résumés de réunion"
-msgstr ""
+msgstr "Vergaderingen samenvatten"
 
 #: ui/components/settings/summarization_section.slint:18
 msgctxt "SummarizationSection"
 msgid ""
 "Active les résumés de réunion et la compaction expérimentaux. La qualité des "
 "longs résumés locaux reste à évaluer."
-msgstr ""
+msgstr "Schakel experimentele samenvattingen en compacte versies van vergaderingen in. De kwaliteit van lange lokale samenvattingen wordt nog beoordeeld."
 
 #: ui/components/onboarding/whats_new_dialog.slint:21
 msgctxt "WhatsNewDialog"
 msgid "Notes de version"
-msgstr ""
+msgstr "Release-opmerkingen"
 
 #: ui/components/onboarding/whats_new_dialog.slint:29
 msgctxt "WhatsNewDialog"
 msgid "Nouveautés"
-msgstr ""
+msgstr "Wat is er nieuw"
 
 #: ui/components/onboarding/whats_new_dialog.slint:30
 msgctxt "WhatsNewDialog"
 msgid "Mis à jour vers v{}"
-msgstr ""
+msgstr "Bijgewerkt naar v{}"
 
 #: ui/components/onboarding/whats_new_dialog.slint:39
 msgctxt "WhatsNewDialog"
 msgid "Compris"
-msgstr ""
+msgstr "Begrepen"
 
 #: ui/components/onboarding/permissions_step.slint:30
 msgctxt "PermissionsStep"
 msgid "Microphone"
-msgstr ""
+msgstr "Microfoon"
 
 #: ui/components/onboarding/permissions_step.slint:31
 msgctxt "PermissionsStep"
 msgid "Audio système"
-msgstr ""
+msgstr "Systeemaudio"
 
 #: ui/components/onboarding/permissions_step.slint:32
 msgctxt "PermissionsStep"
 msgid "Accessibilité"
-msgstr ""
+msgstr "Toegankelijkheid"
 
 #: ui/components/onboarding/permissions_step.slint:33
 msgctxt "PermissionsStep"
 msgid "Calendrier"
-msgstr ""
+msgstr "Agenda"
 
 #: ui/components/onboarding/permissions_step.slint:37
 msgctxt "PermissionsStep"
 msgid "Nécessaire pour la dictée et les réunions."
-msgstr ""
+msgstr "Vereist voor dicteren en vergaderingen."
 
 #: ui/components/onboarding/permissions_step.slint:38
 msgctxt "PermissionsStep"
 msgid "Capture l'autre côté d'un appel dans les réunions."
-msgstr ""
+msgstr "Legt in vergaderingen de andere kant van een gesprek vast."
 
 #: ui/components/onboarding/permissions_step.slint:39
 msgctxt "PermissionsStep"
 msgid "Nécessaire pour le collage automatique et certains raccourcis."
-msgstr ""
+msgstr "Vereist voor automatisch plakken en bepaalde sneltoetsen."
 
 #: ui/components/onboarding/permissions_step.slint:40
 msgctxt "PermissionsStep"
 msgid "Affiche vos réunions du jour sur l'accueil."
-msgstr ""
+msgstr "Toont de vergaderingen van vandaag op het startscherm."
 
 #: ui/components/onboarding/permissions_step.slint:50
 msgctxt "PermissionsStep"
 msgid "Ouvrir les Réglages"
-msgstr ""
+msgstr "Open Instellingen"
 
 #: ui/components/onboarding/permissions_step.slint:51
 msgctxt "PermissionsStep"
 msgid "Autoriser"
-msgstr ""
+msgstr "Sta toe"
 
 #: ui/components/onboarding/permissions_step.slint:54
 msgctxt "PermissionsStep"
 msgid ""
 "Accessibilité refusée ? Ouvrez Réglages Système > Confidentialité et "
 "sécurité > Accessibilité."
-msgstr ""
+msgstr "Toegankelijkheid geweigerd? Open Systeeminstellingen > Privacy en beveiliging > Toegankelijkheid."
 
 #: ui/components/onboarding/permissions_step.slint:55
 msgctxt "PermissionsStep"
 msgid "Refusé. Ouvrez Réglages Système pour l'autoriser."
-msgstr ""
+msgstr "Geweigerd. Open Systeeminstellingen om toestemming te geven."
 
 #: ui/components/onboarding/permissions_step.slint:56
 msgctxt "PermissionsStep"
 msgid "Aucun microphone détecté."
-msgstr ""
+msgstr "Geen microfoon gevonden."
 
 #: ui/components/onboarding/permissions_step.slint:60
 msgctxt "PermissionsStep"
 msgid "L'Accessibilité fonctionne, rien à réparer."
-msgstr ""
+msgstr "Toegankelijkheid werkt, er hoeft niets te worden hersteld."
 
 #: ui/components/onboarding/permissions_step.slint:61
 msgctxt "PermissionsStep"
 msgid ""
 "Activez Soufflé dans Réglages Système > Confidentialité > Accessibilité."
-msgstr ""
+msgstr "Schakel Soufflé in via Systeeminstellingen > Privacy en beveiliging > Toegankelijkheid."
 
 #: ui/components/onboarding/permissions_step.slint:62
 msgctxt "PermissionsStep"
 msgid ""
 "macOS n'a pas réinscrit Soufflé. Ajoutez-le dans Réglages Système > "
 "Confidentialité > Accessibilité."
-msgstr ""
+msgstr "macOS heeft Soufflé niet opnieuw in de lijst gezet. Voeg de app toe via Systeeminstellingen > Privacy en beveiliging > Toegankelijkheid."
 
 #: ui/components/onboarding/permissions_step.slint:63
 msgctxt "PermissionsStep"
 msgid "Autorisation accordée, relancez Soufflé."
-msgstr ""
+msgstr "Toestemming gegeven, start Soufflé opnieuw."
 
 #: ui/components/onboarding/permissions_step.slint:64
 msgctxt "PermissionsStep"
 msgid "Un problème persiste ? Réparez l'entrée Accessibilité."
-msgstr ""
+msgstr "Blijft het probleem? Herstel de vermelding bij Toegankelijkheid."
 
 #: ui/components/onboarding/permissions_step.slint:67
 msgctxt "PermissionsStep"
 msgid "Réglages Système"
-msgstr ""
+msgstr "Systeeminstellingen"
 
 #: ui/components/onboarding/permissions_step.slint:129
 msgctxt "PermissionsStep"
 msgid "Accordé"
-msgstr ""
+msgstr "Toegestaan"
 
 #: ui/components/onboarding/permissions_step.slint:135
 msgctxt "PermissionsStep"
 msgid "Non pris en charge"
-msgstr ""
+msgstr "Niet ondersteund"
 
 #: ui/components/onboarding/permissions_step.slint:142
 msgctxt "PermissionsStep"
 msgid "Vérification…"
-msgstr ""
+msgstr "Controleren…"
 
 #: ui/components/onboarding/permissions_step.slint:196
 msgctxt "PermissionsStep"
 msgid "Relancer Soufflé"
-msgstr ""
+msgstr "Start Soufflé opnieuw"
 
 #: ui/components/onboarding/permissions_step.slint:202
 msgctxt "PermissionsStep"
 msgid "Réparer"
-msgstr ""
+msgstr "Herstel"
 
 #: ui/components/onboarding/permissions_step.slint:209
 msgctxt "PermissionsStep"
 msgid ""
 "Une autre copie de Soufflé est installée ({}). macOS peut lui attribuer "
 "l'autorisation Accessibilité : supprimez-la si vous ne l'utilisez pas."
-msgstr ""
+msgstr "Er is een andere kopie van Soufflé geïnstalleerd ({}). macOS kan de toestemming voor Toegankelijkheid aan die kopie geven. Verwijder de kopie als je die niet gebruikt."
 
 #: ui/components/onboarding/markdown_view.slint:30
 msgctxt "MarkdownView"
 msgid "•"
-msgstr ""
+msgstr "•"
 
 #: ui/components/onboarding/update_available_dialog.slint:51
 msgctxt "UpdateAvailableDialog"
 msgid "Plus tard"
-msgstr ""
+msgstr "Later"
 
 #: ui/components/onboarding/update_available_dialog.slint:53
 msgctxt "UpdateAvailableDialog"
 msgid "Mise à jour disponible"
-msgstr ""
+msgstr "Update beschikbaar"
 
 #: ui/components/onboarding/update_available_dialog.slint:54
 msgctxt "UpdateAvailableDialog"
 msgid "Version {}"
-msgstr ""
+msgstr "Versie {}"
 
 #: ui/components/onboarding/update_available_dialog.slint:56
 msgctxt "UpdateAvailableDialog"
 msgid "Téléchargement…"
-msgstr ""
+msgstr "Downloaden…"
 
 #: ui/components/onboarding/update_available_dialog.slint:58
 msgctxt "UpdateAvailableDialog"
 msgid "Installer et redémarrer"
-msgstr ""
+msgstr "Installeer en start opnieuw"
 
 #: ui/components/onboarding/update_available_dialog.slint:61
 msgctxt "UpdateAvailableDialog"
 msgid "Ouvrir la page de release"
-msgstr ""
+msgstr "Open releasepagina"
 
 #: ui/components/onboarding/update_available_dialog.slint:62
 msgctxt "UpdateAvailableDialog"
 msgid "Réessayer"
-msgstr ""
+msgstr "Probeer opnieuw"
 
 #: ui/components/onboarding/update_available_dialog.slint:63
 msgctxt "UpdateAvailableDialog"
 msgid "Télécharger la mise à jour"
-msgstr ""
+msgstr "Download update"
