@@ -2517,8 +2517,8 @@ msgstr "Learn from corrections"
 
 #: ui/components/settings/dictionary_section.slint:77
 msgctxt "DictionarySection"
-msgid "Suggestions propose des corrections après un collage et pendant une réunion. Automatique n'apprend qu'après un collage. L'apprentissage après collage demande que le collage automatique soit activé et réussisse. Quel que soit le mode, vos corrections en réunion s'appliquent à la suite de celle-ci si « Correction par dictionnaire » est activée."
-msgstr "Suggestions offers corrections after a paste and during a meeting. Automatic only learns after a paste. Learning after a paste requires auto-paste to be on and to succeed. In every mode, your corrections during a meeting apply to the rest of that meeting if “Dictionary correction” is on."
+msgid "Le mode « Suggestions » propose des corrections après un collage et pendant une réunion. Le mode « Automatique » n'apprend qu'après un collage. L'apprentissage après collage demande que le collage automatique soit activé et réussisse. Quel que soit le mode, vos corrections en réunion s'appliquent à la suite de celle-ci si « Correction par dictionnaire » est activée."
+msgstr "In Suggestions mode, Soufflé suggests corrections after pasting and during meetings. In Automatic mode, it learns only after pasting. Learning after a paste requires auto-paste to be on and to succeed. In every mode, your corrections during a meeting apply to the rest of that meeting if “Dictionary correction” is on."
 
 #: ui/components/settings/dictionary_section.slint:109
 msgctxt "DictionarySection"
@@ -2865,11 +2865,6 @@ msgstr "Check for updates"
 msgctxt "AboutSection"
 msgid "Vérification…"
 msgstr "Checking..."
-
-#: ui/components/settings/about_section.slint:57
-msgctxt "AboutSection"
-msgid "Installer la mise à jour"
-msgstr "Install update"
 
 #: ui/components/settings/about_section.slint:59
 msgctxt "AboutSection"
@@ -3581,7 +3576,7 @@ msgctxt "UpdateAvailableDialog"
 msgid "Réessayer"
 msgstr "Try again"
 
-#: ui/components/onboarding/update_available_dialog.slint:63
+#: ui/components/onboarding/update_available_dialog.slint:63 ui/components/settings/about_section.slint:56
 msgctxt "UpdateAvailableDialog"
 msgid "Télécharger la mise à jour"
 msgstr "Download update"

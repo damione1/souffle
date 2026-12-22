@@ -3047,12 +3047,12 @@ msgstr "Impara dalle correzioni"
 #: ui/components/settings/dictionary_section.slint:74
 msgctxt "DictionarySection"
 msgid ""
-"Suggestions propose des corrections après un collage et pendant une réunion. "
-"Automatique n'apprend qu'après un collage. L'apprentissage après collage "
+"Le mode « Suggestions » propose des corrections après un collage et pendant une réunion. "
+"Le mode « Automatique » n'apprend qu'après un collage. L'apprentissage après collage "
 "demande que le collage automatique soit activé et réussisse. Quel que soit "
 "le mode, vos corrections en réunion s'appliquent à la suite de celle-ci si "
 "« Correction par dictionnaire » est activée."
-msgstr "“Suggerimenti” propone correzioni dopo che il testo è stato incollato e durante una riunione. “Automatico” impara solo dopo che il testo è stato incollato. In questo caso l'opzione “Incolla automaticamente dopo la dettatura” deve essere attiva e l'operazione deve riuscire. In ogni modalità, le correzioni fatte in una riunione valgono per il resto della riunione se “Correzione con dizionario” è attiva."
+msgstr "La modalità “Suggerimenti” propone correzioni dopo che il testo è stato incollato e durante una riunione. La modalità “Automatico” impara solo dopo che il testo è stato incollato. In questo caso l'opzione “Incolla automaticamente dopo la dettatura” deve essere attiva e l'operazione deve riuscire. In ogni modalità, le correzioni fatte in una riunione valgono per il resto della riunione se “Correzione con dizionario” è attiva."
 
 #: ui/components/settings/dictionary_section.slint:106
 msgctxt "DictionarySection"
@@ -3432,11 +3432,6 @@ msgstr "Verifica aggiornamenti"
 msgctxt "AboutSection"
 msgid "Vérification…"
 msgstr "Verifica…"
-
-#: ui/components/settings/about_section.slint:56
-msgctxt "AboutSection"
-msgid "Installer la mise à jour"
-msgstr "Installa aggiornamento"
 
 #: ui/components/settings/about_section.slint:58
 msgctxt "AboutSection"
@@ -4163,7 +4158,7 @@ msgctxt "UpdateAvailableDialog"
 msgid "Réessayer"
 msgstr "Riprova"
 
-#: ui/components/onboarding/update_available_dialog.slint:63
+#: ui/components/onboarding/update_available_dialog.slint:63 ui/components/settings/about_section.slint:56
 msgctxt "UpdateAvailableDialog"
 msgid "Télécharger la mise à jour"
 msgstr "Scarica aggiornamento"

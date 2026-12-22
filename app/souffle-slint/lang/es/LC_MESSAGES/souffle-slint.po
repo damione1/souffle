@@ -3047,8 +3047,8 @@ msgstr "Aprender de las correcciones"
 #: ui/components/settings/dictionary_section.slint:74
 msgctxt "DictionarySection"
 msgid ""
-"Suggestions propose des corrections après un collage et pendant une réunion. "
-"Automatique n'apprend qu'après un collage. L'apprentissage après collage "
+"Le mode « Suggestions » propose des corrections après un collage et pendant une réunion. "
+"Le mode « Automatique » n'apprend qu'après un collage. L'apprentissage après collage "
 "demande que le collage automatique soit activé et réussisse. Quel que soit "
 "le mode, vos corrections en réunion s'appliquent à la suite de celle-ci si "
 "« Correction par dictionnaire » est activée."
@@ -3432,11 +3432,6 @@ msgstr "Buscar actualizaciones"
 msgctxt "AboutSection"
 msgid "Vérification…"
 msgstr "Comprobando…"
-
-#: ui/components/settings/about_section.slint:56
-msgctxt "AboutSection"
-msgid "Installer la mise à jour"
-msgstr "Instalar la actualización"
 
 #: ui/components/settings/about_section.slint:58
 msgctxt "AboutSection"
@@ -4163,7 +4158,7 @@ msgctxt "UpdateAvailableDialog"
 msgid "Réessayer"
 msgstr "Reintentar"
 
-#: ui/components/onboarding/update_available_dialog.slint:63
+#: ui/components/onboarding/update_available_dialog.slint:63 ui/components/settings/about_section.slint:56
 msgctxt "UpdateAvailableDialog"
 msgid "Télécharger la mise à jour"
 msgstr "Descargar actualización"

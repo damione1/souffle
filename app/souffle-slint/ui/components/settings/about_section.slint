@@ -53,7 +53,7 @@ export component AboutSection inherits KitFieldSet {
         if root.update-row == UpdateRowStatus.checking { return @tr("Vérification…"); }
         if root.update-row == UpdateRowStatus.up-to-date { return @tr("Vérifier les mises à jour"); }
         if root.update-row == UpdateRowStatus.check-failed { return @tr("Vérifier les mises à jour"); }
-        if root.update-row == UpdateRowStatus.available { return @tr("Installer la mise à jour"); }
+        if root.update-row == UpdateRowStatus.available { return @tr("UpdateAvailableDialog" => "Télécharger la mise à jour"); }
         if root.update-row == UpdateRowStatus.downloading {
             return root.update-has-progress ? @tr("Téléchargement… {} %", root.update-progress) : @tr("Téléchargement…");
         }
