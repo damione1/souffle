@@ -48,7 +48,8 @@ msgstr "Ondertitels (.vtt)"
 msgid "meeting.detail.reading"
 msgstr "Lezen"
 
-#: ui/meeting_detail.slint:163 ui/meeting_detail.slint:525
+#: ui/meeting_detail.slint:163
+#: ui/meeting_detail.slint:525
 msgid "meeting.detail.transcript"
 msgstr "Transcriptie"
 
@@ -88,7 +89,8 @@ msgstr[1] "{n} sessies"
 msgid "meeting.detail.resumeLabel"
 msgstr "Hervat opname"
 
-#: ui/meeting_detail.slint:290 ui/meeting_detail.slint:363
+#: ui/meeting_detail.slint:290
+#: ui/meeting_detail.slint:363
 msgid "meeting.detail.resume"
 msgstr "Hervat"
 
@@ -152,7 +154,8 @@ msgstr "Bekijk volledig transcript"
 msgid "meeting.detail.noTranscript"
 msgstr "Geen getranscribeerde tekst voor deze vergadering."
 
-#: ui/meeting_detail.slint:563 ui/meeting_detail.slint:564
+#: ui/meeting_detail.slint:563
+#: ui/meeting_detail.slint:564
 msgid "meeting.detail.delete"
 msgstr "Verwijder vergadering"
 
@@ -160,7 +163,8 @@ msgstr "Verwijder vergadering"
 msgid "meeting.detail.deletePrompt"
 msgstr "Deze vergadering definitief verwijderen?"
 
-#: ui/meeting_detail.slint:579 ui/meeting_detail.slint:580
+#: ui/meeting_detail.slint:579
+#: ui/meeting_detail.slint:580
 msgid "meeting.detail.confirmDelete"
 msgstr "Ja, verwijder"
 
@@ -260,11 +264,13 @@ msgstr "Ga door met opnemen"
 msgid "recording.stopNow"
 msgstr "Stop nu"
 
-#: ui/recording_view.slint:388 ui/recording_view.slint:524
+#: ui/recording_view.slint:388
+#: ui/recording_view.slint:524
 msgid "recording.starting"
 msgstr "Starten…"
 
-#: ui/recording_view.slint:388 ui/recording_view.slint:524
+#: ui/recording_view.slint:388
+#: ui/recording_view.slint:524
 msgid "recording.listening"
 msgstr "Luisteren…"
 
@@ -328,7 +334,8 @@ msgstr "Deze vergadering is verwijderd."
 msgid "compression.error.ongoing"
 msgstr "Beschikbaar zodra de opname is afgelopen."
 
-#: ui/compression.slint:13 ui/compression.slint:26
+#: ui/compression.slint:13
+#: ui/compression.slint:26
 msgid "compression.error.emptyTranscript"
 msgstr "Het transcript bevat geen tekst."
 
@@ -360,7 +367,8 @@ msgstr "Ongeldig compressiemodel: {}"
 msgid "compression.error.failed"
 msgstr "Compressie mislukt: {}"
 
-#: ui/compression.slint:21 ui/compression.slint:25
+#: ui/compression.slint:21
+#: ui/compression.slint:25
 msgid "compression.error.database"
 msgstr "Databasefout: {}"
 
@@ -388,11 +396,14 @@ msgstr "Modelfout."
 msgid "onboarding.permissions.title"
 msgstr "Toestemmingen"
 
-#: ui/onboarding_view.slint:85 ui/onboarding_view.slint:316
+#: ui/onboarding_view.slint:85
+#: ui/onboarding_view.slint:316
 msgid "onboarding.microphone.title"
 msgstr "Kies je microfoon"
 
-#: ui/onboarding_view.slint:86 ui/onboarding_view.slint:379
+#: ui/onboarding_view.slint:86
+#: ui/onboarding_view.slint:379
+#: ui/onboarding_view.slint:388
 msgid "onboarding.model.title"
 msgstr "Transcriptiemodel"
 
@@ -428,11 +439,13 @@ msgstr "Voltooi"
 msgid "onboarding.continue"
 msgstr "Ga verder"
 
-#: ui/onboarding_view.slint:168 ui/onboarding_view.slint:195
+#: ui/onboarding_view.slint:168
+#: ui/onboarding_view.slint:195
 msgid "onboarding.appName"
 msgstr "Soufflé"
 
-#: ui/onboarding_view.slint:175 ui/onboarding_view.slint:200
+#: ui/onboarding_view.slint:175
+#: ui/onboarding_view.slint:200
 msgid "onboarding.tagline"
 msgstr "Lokale spraakherkenning voor dicteren en vergaderingen."
 
@@ -440,11 +453,13 @@ msgstr "Lokale spraakherkenning voor dicteren en vergaderingen."
 msgid "onboarding.privacy"
 msgstr "Je audio wordt op deze Mac getranscribeerd. Geen account nodig."
 
+#: ui/components/settings/interface_section.slint:177
 #: ui/onboarding_view.slint:225
 msgid "settings.interface.languageLabel"
 msgstr "Taal van de interface"
 
-#: ui/onboarding_view.slint:236 ui/onboarding_view.slint:255
+#: ui/onboarding_view.slint:236
+#: ui/onboarding_view.slint:255
 msgid "onboarding.stepCounter"
 msgstr "Stap {} van {}"
 
@@ -460,7 +475,8 @@ msgstr "Huidige stap"
 msgid "onboarding.refresh"
 msgstr "Vernieuw"
 
-#: ui/onboarding_view.slint:342 ui/onboarding_view.slint:356
+#: ui/onboarding_view.slint:342
+#: ui/onboarding_view.slint:356
 msgid "onboarding.inputLevel"
 msgstr "Invoerniveau"
 
@@ -524,7 +540,7 @@ msgstr "Terug"
 msgid "onboarding.permissions.skipHint"
 msgstr "Je kunt deze toestemmingen ook later geven."
 
-#: ui/main_window.slint:61
+#: ui/main_window.slint:62
 msgid "app.window.title"
 msgstr "Soufflé"
 
@@ -540,7 +556,9 @@ msgstr "Herstel Toegankelijkheid"
 msgid "home.reformulating"
 msgstr "Bijschaven…"
 
-#: ui/idle_view.slint:165 ui/components/settings/interface_section.slint:255
+#: ui/components/settings/interface_section.slint:255
+#: ui/components/settings/interface_section.slint:289
+#: ui/idle_view.slint:165
 msgid "settings.interface.clear"
 msgstr "Wis"
 
@@ -595,10 +613,12 @@ msgid "dictionary.alias.close"
 msgstr "Sluit"
 
 #: ui/components/transcript_words.slint:374
+#: ui/components/transcript_words.slint:382
 msgid "dictionary.alias.term"
 msgstr "Juiste term"
 
 #: ui/components/transcript_words.slint:392
+#: ui/components/transcript_words.slint:400
 msgid "dictionary.alias.pronunciation"
 msgstr "Gehoorde uitspraak"
 
@@ -646,7 +666,7 @@ msgstr "Het afronden van de vergadering is onverwacht afgebroken."
 msgid "home.meeting.timeout"
 msgstr "Het afronden van de vergadering duurde langer dan 30 seconden."
 
-#: ui/components/live_transcript_paragraph.slint:56
+#: ui/components/live_transcript_paragraph.slint:55
 msgid "recording.correct"
 msgstr "Corrigeer"
 
@@ -655,6 +675,7 @@ msgid "settings.picker.selection"
 msgstr "Selectie"
 
 #: ui/components/catalog_picker.slint:41
+#: ui/components/settings/settings_options.slint:116
 msgid "settings.picker.empty"
 msgstr "Geen opties"
 
@@ -666,7 +687,8 @@ msgstr "Kies een dag"
 msgid "datePicker.calendar"
 msgstr "Kalender"
 
-#: ui/components/date_filter.slint:23 ui/components/date_filter.slint:24
+#: ui/components/date_filter.slint:23
+#: ui/components/date_filter.slint:24
 msgid "datePicker.format"
 msgstr "%d-%m-%Y"
 
@@ -887,6 +909,7 @@ msgid "meeting.player.empty"
 msgstr "Geen audio-opname voor deze vergadering."
 
 #: ui/components/audio_player_section.slint:130
+#: ui/components/audio_player_section.slint:176
 msgid "meeting.player.loading"
 msgstr "Audio laden…"
 
@@ -1262,6 +1285,7 @@ msgid "meeting.summary.providerUnavailable"
 msgstr "Geen aanbieder voor samenvattingen beschikbaar. Schakel Apple Intelligence in of verbind Ollama in Instellingen › AI."
 
 #: ui/components/summary_section.slint:163
+#: ui/components/summary_section.slint:299
 msgid "meeting.summary.failed"
 msgstr "Samenvatting genereren mislukt: {}"
 
@@ -1270,6 +1294,7 @@ msgid "meeting.summary.retry"
 msgstr "Probeer opnieuw"
 
 #: ui/components/summary_section.slint:211
+#: ui/components/summary_section.slint:240
 msgid "meeting.summary.generateTitle"
 msgstr "Genereer samenvatting (experimenteel)"
 
@@ -1302,6 +1327,7 @@ msgid "meeting.summary.outdated"
 msgstr "Verouderde samenvatting (sindsdien audio toegevoegd)"
 
 #: ui/components/summary_section.slint:315
+#: ui/components/summary_section.slint:316
 msgid "meeting.summary.keyPoints"
 msgstr "Kernpunten"
 
@@ -1322,6 +1348,7 @@ msgid "meeting.summary.questions"
 msgstr "Open vragen"
 
 #: ui/components/summary_section.slint:392
+#: ui/components/summary_section.slint:393
 msgid "meeting.summary.regenerate"
 msgstr "Genereer opnieuw"
 
@@ -1345,7 +1372,10 @@ msgstr "Verwijder"
 msgid "dictation.recovery.copy"
 msgstr "Kopieer tekst"
 
+#: ui/components/onboarding/update_available_dialog.slint:37
+#: ui/components/onboarding/whats_new_dialog.slint:22
 #: ui/components/quit_confirm_dialog.slint:17
+#: ui/components/settings/settings_permissions_dialog.slint:22
 msgid "settings.permissionsDialog.close"
 msgstr "Sluit"
 
@@ -1369,7 +1399,8 @@ msgstr "Stop opname en Soufflé"
 msgid "storage.size.gigabytes"
 msgstr "{} GB"
 
-#: ui/components/size_labels.slint:5 ui/components/size_labels.slint:9
+#: ui/components/size_labels.slint:5
+#: ui/components/size_labels.slint:9
 msgid "storage.size.megabytes"
 msgstr "{} MB"
 
@@ -1397,7 +1428,8 @@ msgstr "Stel een sneltoets in"
 msgid "home.actions.press"
 msgstr "Druk op"
 
-#: ui/components/action_hero.slint:127 ui/components/action_hero.slint:129
+#: ui/components/action_hero.slint:127
+#: ui/components/action_hero.slint:129
 msgid "home.actions.startMeeting"
 msgstr "Start vergadering"
 
@@ -1486,6 +1518,7 @@ msgid "transcript.toolbar.clear"
 msgstr "Wis"
 
 #: ui/components/transcript_section.slint:107
+#: ui/components/transcript_section.slint:108
 msgid "transcript.toolbar.search"
 msgstr "Zoek in het transcript"
 
@@ -1506,22 +1539,23 @@ msgid "transcript.toolbar.copy"
 msgstr "Kopieer"
 
 #: ui/components/transcript_section.slint:173
+#: ui/components/transcript_section.slint:188
 msgid "transcript.row.seek"
 msgstr "Ga naar {}"
 
-#: ui/components/transcript_section.slint:306
+#: ui/components/transcript_section.slint:305
 msgid "transcript.sessionEnd"
 msgstr "Einde van de vorige opname"
 
-#: ui/components/transcript_section.slint:306
+#: ui/components/transcript_section.slint:305
 msgid "transcript.sessionStart"
 msgstr "Nieuwe opnamesessie"
 
-#: ui/components/transcript_section.slint:375
+#: ui/components/transcript_section.slint:374
 msgid "transcript.empty"
 msgstr "Geen getranscribeerde tekst voor deze vergadering."
 
-#: ui/components/transcript_section.slint:376
+#: ui/components/transcript_section.slint:375
 msgid "transcript.noMatches"
 msgstr "Geen passage komt overeen met de zoekopdracht."
 
@@ -1662,6 +1696,7 @@ msgid "settings.audio.title"
 msgstr "AUDIO"
 
 #: ui/components/settings/audio_section.slint:40
+#: ui/components/settings/audio_section.slint:48
 msgid "settings.audio.captureSystemAudio"
 msgstr "Leg systeemaudio vast"
 
@@ -1670,6 +1705,7 @@ msgid "settings.audio.captureSystemAudioHint"
 msgstr "Neem het geluid van de luidsprekers (de andere kant van een gesprek) op in vergaderingen."
 
 #: ui/components/settings/audio_section.slint:60
+#: ui/components/settings/audio_section.slint:68
 msgid "settings.audio.autoStop"
 msgstr "Vergaderingen automatisch stoppen"
 
@@ -1678,6 +1714,7 @@ msgid "settings.audio.autoStopHint"
 msgstr "Na 10 minuten stilte krijg je een waarschuwing. Je hebt dan 2 minuten om te kiezen of je wilt doorgaan. De opname stopt uiterlijk na 4 uur. Zet deze optie uit om beide limieten op te heffen."
 
 #: ui/components/settings/audio_section.slint:80
+#: ui/components/settings/audio_section.slint:88
 msgid "settings.audio.removeHesitations"
 msgstr "Aarzelingen verwijderen"
 
@@ -1686,6 +1723,7 @@ msgid "settings.audio.removeHesitationsHint"
 msgstr "Verwijder “uh”, “hm” en andere aarzelingen."
 
 #: ui/components/settings/audio_section.slint:100
+#: ui/components/settings/audio_section.slint:108
 msgid "settings.audio.dictionaryCorrection"
 msgstr "Correctie met woordenlijst"
 
@@ -1694,6 +1732,7 @@ msgid "settings.audio.dictionaryCorrectionHint"
 msgstr "Pas correcties uit de persoonlijke woordenlijst automatisch toe."
 
 #: ui/components/settings/audio_section.slint:123
+#: ui/components/settings/audio_section.slint:127
 msgid "settings.audio.closedLidMicrophone"
 msgstr "Microfoon bij gesloten klep"
 
@@ -1814,6 +1853,7 @@ msgid "settings.summaryTemplates.promptLabel"
 msgstr "Prompt van het samenvattingssjabloon"
 
 #: ui/components/settings/summary_templates_section.slint:134
+#: ui/components/settings/summary_templates_section.slint:143
 msgid "settings.summaryTemplates.newName"
 msgstr "Naam van het nieuwe sjabloon"
 
@@ -1894,6 +1934,7 @@ msgid "settings.interface.themeLabel"
 msgstr "Thema van de interface"
 
 #: ui/components/settings/interface_section.slint:214
+#: ui/components/settings/interface_section.slint:223
 msgid "settings.interface.autoPaste"
 msgstr "Plak automatisch na dicteren"
 
@@ -1918,6 +1959,7 @@ msgid "settings.interface.pushToTalkHint"
 msgstr "Houd ingedrukt om op te nemen, laat los om te stoppen."
 
 #: ui/components/settings/interface_section.slint:301
+#: ui/components/settings/interface_section.slint:324
 msgid "settings.interface.shortcutRecording"
 msgstr "Rond de opname af voordat je sneltoetsen wijzigt."
 
@@ -1934,6 +1976,7 @@ msgid "settings.interface.busy"
 msgstr "Er loopt een bewerking. Probeer het zo opnieuw."
 
 #: ui/components/settings/interface_section.slint:345
+#: ui/components/settings/interface_section.slint:354
 msgid "settings.interface.hideOverlay"
 msgstr "Verberg opname-overlay"
 
@@ -1942,6 +1985,7 @@ msgid "settings.interface.hideOverlayHint"
 msgstr "Toon de zwevende overlay niet tijdens het dicteren of een vergadering. Je verplaatst de overlay door te slepen. De positie wordt onthouden en blijft op het scherm als de resolutie verandert."
 
 #: ui/components/settings/interface_section.slint:367
+#: ui/components/settings/interface_section.slint:376
 msgid "settings.interface.showOverlayText"
 msgstr "Toon gedicteerde tekst in de overlay"
 
@@ -1950,6 +1994,7 @@ msgid "settings.interface.showOverlayTextHint"
 msgstr "Schakel uit voor wachtwoorden en gevoelige notities: de overlay toont dan alleen het aantal woorden."
 
 #: ui/components/settings/interface_section.slint:391
+#: ui/components/settings/interface_section.slint:396
 msgid "settings.interface.pasteMethod"
 msgstr "Plakmethode"
 
@@ -1982,6 +2027,7 @@ msgid "settings.polish.title"
 msgstr "DICTAAT BIJSCHAVEN"
 
 #: ui/components/settings/dictation_polish_section.slint:45
+#: ui/components/settings/dictation_polish_section.slint:54
 msgid "settings.polish.enable"
 msgstr "Schaaf dictaten bij met AI"
 
@@ -1990,6 +2036,7 @@ msgid "settings.polish.enableHint"
 msgstr "Na het dicteren schaaft de AI-engine (Apple Intelligence of Ollama) de getranscribeerde tekst bij volgens het sjabloon voor bijschaven. Regels per app kunnen het bijschaven afdwingen of uitschakelen."
 
 #: ui/components/settings/dictation_polish_section.slint:67
+#: ui/components/settings/dictation_polish_section.slint:72
 msgid "settings.polish.template"
 msgstr "Sjabloon voor bijschaven"
 
@@ -2038,6 +2085,7 @@ msgid "settings.polish.instructionsHint"
 msgstr "Prompt die naar de AI gaat om de getranscribeerde tekst bij te schaven."
 
 #: ui/components/settings/dictation_polish_section.slint:164
+#: ui/components/settings/dictation_polish_section.slint:165
 msgid "settings.polish.prompt"
 msgstr "Prompt voor bijschaven"
 
@@ -2070,6 +2118,7 @@ msgid "settings.sounds.title"
 msgstr "DICTEERGELUIDEN"
 
 #: ui/components/settings/feedback_sounds_section.slint:20
+#: ui/components/settings/feedback_sounds_section.slint:28
 msgid "settings.sounds.enable"
 msgstr "Schakel geluiden in"
 
@@ -2090,14 +2139,18 @@ msgid "settings.snippets.matchingHint"
 msgstr "Hoofdletters en accenten tellen niet mee. Als een fragment overeenkomt, wordt de tekst niet bijgeschaafd met AI."
 
 #: ui/components/settings/snippets_section.slint:71
+#: ui/components/settings/snippets_section.slint:184
 msgid "settings.snippets.triggerColumn"
 msgstr "ACTIVERINGSZIN"
 
 #: ui/components/settings/snippets_section.slint:74
+#: ui/components/settings/snippets_section.slint:75
+#: ui/components/settings/snippets_section.slint:187
 msgid "settings.snippets.trigger"
 msgstr "Activeringszin"
 
 #: ui/components/settings/snippets_section.slint:82
+#: ui/components/settings/snippets_section.slint:189
 msgid "settings.snippets.expansionColumn"
 msgstr "VERVANGENDE TEKST"
 
@@ -2106,6 +2159,7 @@ msgid "settings.snippets.expansion"
 msgstr "In te voegen tekst"
 
 #: ui/components/settings/snippets_section.slint:86
+#: ui/components/settings/snippets_section.slint:192
 msgid "settings.snippets.textLabel"
 msgstr "Tekst van het spraakfragment"
 
@@ -2182,6 +2236,7 @@ msgid "settings.modelDelete.deleting"
 msgstr "{} verwijderen…"
 
 #: ui/components/settings/model_delete_row.slint:36
+#: ui/components/settings/model_delete_row.slint:79
 msgid "settings.modelDelete.recording"
 msgstr "Rond de opname af voordat je het model verwijdert."
 
@@ -2282,6 +2337,7 @@ msgid "settings.calendar.title"
 msgstr "AGENDA"
 
 #: ui/components/settings/calendar_section.slint:47
+#: ui/components/settings/calendar_section.slint:56
 msgid "settings.calendar.integration"
 msgstr "Agenda-integratie"
 
@@ -2322,6 +2378,7 @@ msgid "settings.calendar.minuteSuffix"
 msgstr " min"
 
 #: ui/components/settings/calendar_section.slint:119
+#: ui/components/settings/calendar_section.slint:128
 msgid "settings.calendar.sharedOnly"
 msgstr "Alleen vergaderingen met andere deelnemers"
 
@@ -2337,103 +2394,104 @@ msgstr "Agenda’s"
 msgid "settings.calendar.calendarsHint"
 msgstr "Alle agenda’s doen mee. Schakel de agenda’s uit die je wilt verbergen."
 
-#: ui/components/settings/dictionary_section.slint:58
+#: ui/components/settings/dictionary_section.slint:60
 msgid "settings.dictionary.mode.disabled"
 msgstr "Uit"
 
-#: ui/components/settings/dictionary_section.slint:59
+#: ui/components/settings/dictionary_section.slint:61
 msgid "settings.dictionary.mode.suggestions"
 msgstr "Suggesties"
 
-#: ui/components/settings/dictionary_section.slint:60
+#: ui/components/settings/dictionary_section.slint:62
 msgid "settings.dictionary.mode.automatic"
 msgstr "Automatisch"
 
-#: ui/components/settings/dictionary_section.slint:68
+#: ui/components/settings/dictionary_section.slint:70
 msgid "settings.dictionary.title"
 msgstr "PERSOONLIJKE WOORDENLIJST"
 
-#: ui/components/settings/dictionary_section.slint:73
+#: ui/components/settings/dictionary_section.slint:75
+#: ui/components/settings/dictionary_section.slint:90
 msgid "settings.dictionary.learning"
 msgstr "Leer van correcties"
 
-#: ui/components/settings/dictionary_section.slint:74
+#: ui/components/settings/dictionary_section.slint:76
 msgid "settings.dictionary.learningHint"
 msgstr "In de stand “Suggesties” stelt Soufflé correcties voor na het plakken en tijdens een vergadering. In de stand “Automatisch” leert Soufflé alleen na het plakken. Leren na het plakken werkt alleen als automatisch plakken aanstaat en lukt. In elke stand gelden je correcties tijdens een vergadering voor de rest van die vergadering als “Correctie met woordenlijst” aanstaat."
 
-#: ui/components/settings/dictionary_section.slint:106
+#: ui/components/settings/dictionary_section.slint:108
 msgid "settings.dictionary.suggestions.title"
 msgstr "TE CONTROLEREN CORRECTIES"
 
-#: ui/components/settings/dictionary_section.slint:140
+#: ui/components/settings/dictionary_section.slint:142
 msgid "settings.dictionary.suggestions.correction"
 msgstr "Correctie:"
 
-#: ui/components/settings/dictionary_section.slint:141
+#: ui/components/settings/dictionary_section.slint:143
 msgid "settings.dictionary.suggestions.change"
 msgstr "Correctie: {} → {}"
 
-#: ui/components/settings/dictionary_section.slint:171
+#: ui/components/settings/dictionary_section.slint:173
 msgid "settings.dictionary.suggestions.dismiss"
 msgstr "Negeer"
 
-#: ui/components/settings/dictionary_section.slint:172
+#: ui/components/settings/dictionary_section.slint:174
 msgid "settings.dictionary.suggestions.dismissLabel"
 msgstr "Negeer {} → {}"
 
-#: ui/components/settings/dictionary_section.slint:178
+#: ui/components/settings/dictionary_section.slint:180
 msgid "settings.dictionary.suggestions.accept"
 msgstr "Accepteer"
 
-#: ui/components/settings/dictionary_section.slint:179
+#: ui/components/settings/dictionary_section.slint:181
 msgid "settings.dictionary.suggestions.acceptLabel"
 msgstr "Accepteer {} → {}"
 
-#: ui/components/settings/dictionary_section.slint:205
+#: ui/components/settings/dictionary_section.slint:207
 msgid "settings.dictionary.termColumn"
 msgstr "TERM"
 
-#: ui/components/settings/dictionary_section.slint:206
+#: ui/components/settings/dictionary_section.slint:208
 msgid "settings.dictionary.pronunciationColumn"
 msgstr "UITSPRAAK"
 
-#: ui/components/settings/dictionary_section.slint:207
+#: ui/components/settings/dictionary_section.slint:209
 msgid "settings.dictionary.categoryColumn"
 msgstr "CATEGORIE"
 
-#: ui/components/settings/dictionary_section.slint:215
+#: ui/components/settings/dictionary_section.slint:217
 msgid "settings.dictionary.termExample"
 msgstr "bijv. Kubernetes"
 
-#: ui/components/settings/dictionary_section.slint:216
+#: ui/components/settings/dictionary_section.slint:218
 msgid "settings.dictionary.term"
 msgstr "Term"
 
-#: ui/components/settings/dictionary_section.slint:221
+#: ui/components/settings/dictionary_section.slint:223
 msgid "settings.dictionary.pronunciationExample"
 msgstr "bijv. vaysix"
 
-#: ui/components/settings/dictionary_section.slint:222
+#: ui/components/settings/dictionary_section.slint:224
 msgid "settings.dictionary.pronunciation"
 msgstr "Uitspraak (optioneel)"
 
-#: ui/components/settings/dictionary_section.slint:227
+#: ui/components/settings/dictionary_section.slint:229
 msgid "settings.dictionary.categoryExample"
 msgstr "bijv. techniek"
 
-#: ui/components/settings/dictionary_section.slint:228
+#: ui/components/settings/dictionary_section.slint:230
 msgid "settings.dictionary.category"
 msgstr "Categorie (optioneel)"
 
-#: ui/components/settings/dictionary_section.slint:232
+#: ui/components/settings/dictionary_section.slint:234
 msgid "settings.dictionary.add"
 msgstr "Voeg toe"
 
-#: ui/components/settings/dictionary_section.slint:249
+#: ui/components/settings/dictionary_section.slint:251
 msgid "settings.dictionary.empty"
 msgstr "Geen termen."
 
-#: ui/components/settings/dictionary_section.slint:309
+#: ui/components/settings/dictionary_section.slint:311
 msgid "settings.dictionary.delete"
 msgstr "Verwijder"
 
@@ -2581,6 +2639,7 @@ msgstr "Onbeperkt bewaren"
 msgid "settings.data.retention.none"
 msgstr "Niet bewaren"
 
+#: ui/components/settings/intelligence_section.slint:113
 #: ui/components/settings/settings_options.slint:88
 msgid "settings.ai.appleEngine"
 msgstr "Apple Intelligence"
@@ -2654,6 +2713,8 @@ msgid "settings.about.updateFailed"
 msgstr "Update mislukt: {}"
 
 #: ui/components/settings/about_section.slint:52
+#: ui/components/settings/about_section.slint:54
+#: ui/components/settings/about_section.slint:55
 msgid "settings.about.checkUpdates"
 msgstr "Zoek naar updates"
 
@@ -2718,6 +2779,7 @@ msgid "settings.diagnostics.title"
 msgstr "DIAGNOSTIEK"
 
 #: ui/components/settings/diagnostics_section.slint:30
+#: ui/components/settings/diagnostics_section.slint:39
 msgid "settings.diagnostics.logging"
 msgstr "Uitgebreide logboekregistratie"
 
@@ -2790,6 +2852,7 @@ msgid "settings.ai.ollama.offline"
 msgstr "De Ollama-server reageert niet op dit adres."
 
 #: ui/components/settings/intelligence_section.slint:86
+#: ui/components/settings/intelligence_section.slint:101
 msgid "settings.ai.retry"
 msgstr "Probeer opnieuw"
 
@@ -2806,6 +2869,7 @@ msgid "settings.ai.systemSettings"
 msgstr "Systeeminstellingen"
 
 #: ui/components/settings/intelligence_section.slint:144
+#: ui/components/settings/intelligence_section.slint:150
 msgid "settings.ai.ollama.url"
 msgstr "Ollama-URL"
 
@@ -2818,6 +2882,7 @@ msgid "settings.ai.ollama.urlPlaceholder"
 msgstr "http://localhost:11434"
 
 #: ui/components/settings/intelligence_section.slint:166
+#: ui/components/settings/intelligence_section.slint:170
 msgid "settings.ai.ollama.model"
 msgstr "Ollama-model"
 
@@ -2866,6 +2931,7 @@ msgid "settings.data.audioSize"
 msgstr "Audio-opnamen: {}"
 
 #: ui/components/settings/data_section.slint:108
+#: ui/components/settings/data_section.slint:113
 msgid "settings.data.retention"
 msgstr "Bewaartermijn vergaderaudio"
 
@@ -2933,103 +2999,106 @@ msgstr "Claude Code"
 msgid "settings.data.mcp.codeHint"
 msgstr "Voer dit één keer uit in een terminal om de server te registreren."
 
-#: ui/components/settings/model_section.slint:41
+#: ui/components/settings/model_section.slint:40
 msgid "settings.model.title"
 msgstr "TRANSCRIPTIEMODEL"
 
-#: ui/components/settings/model_section.slint:50
+#: ui/components/settings/model_section.slint:49
+#: ui/components/settings/model_section.slint:77
 msgid "settings.model.selector"
 msgstr "Transcriptiemodel"
 
-#: ui/components/settings/model_section.slint:52
+#: ui/components/settings/model_section.slint:51
 msgid "settings.model.recording"
 msgstr "Rond de opname af voordat je van model wisselt."
 
-#: ui/components/settings/model_section.slint:53
+#: ui/components/settings/model_section.slint:52
 msgid "settings.model.description"
 msgstr "Kies een model: het wordt vanzelf gedownload en geladen. Alles draait op deze Mac."
 
-#: ui/components/settings/model_section.slint:62
+#: ui/components/settings/model_section.slint:61
 msgid "settings.model.downloadRequired"
 msgstr "Download vereist"
 
-#: ui/components/settings/model_section.slint:63
+#: ui/components/settings/model_section.slint:62
 msgid "settings.model.downloading"
 msgstr "Downloaden…"
 
-#: ui/components/settings/model_section.slint:64
+#: ui/components/settings/model_section.slint:63
 msgid "settings.model.loadRequired"
 msgstr "Laden vereist"
 
-#: ui/components/settings/model_section.slint:65
+#: ui/components/settings/model_section.slint:64
 msgid "settings.model.loading"
 msgstr "Laden…"
 
-#: ui/components/settings/model_section.slint:66
+#: ui/components/settings/model_section.slint:65
 msgid "settings.model.ready"
 msgstr "Gereed"
 
-#: ui/components/settings/model_section.slint:67
+#: ui/components/settings/model_section.slint:66
 msgid "settings.model.unloading"
 msgstr "Vrijgeven…"
 
-#: ui/components/settings/model_section.slint:68
+#: ui/components/settings/model_section.slint:67
 msgid "settings.model.error"
 msgstr "Modelfout"
 
-#: ui/components/settings/model_section.slint:69
+#: ui/components/settings/model_section.slint:68
 msgid "settings.model.captureError"
 msgstr "Fout bij audio-opname"
 
-#: ui/components/settings/model_section.slint:92
+#: ui/components/settings/model_section.slint:90
 msgid "settings.model.apple.languageHint"
 msgstr "De getoonde taal is de taal die Apple Speech ondersteunt voor de taal en regio van deze Mac. Open Systeeminstellingen > Algemeen > Taal en regio om die te wijzigen en open Soufflé daarna opnieuw."
 
-#: ui/components/settings/model_section.slint:92
+#: ui/components/settings/model_section.slint:90
 msgid "settings.model.apple.privacy"
 msgstr "Transcriptie werkt zonder Siri of Apple Intelligence in te schakelen. macOS beheert het model."
 
-#: ui/components/settings/model_section.slint:94
+#: ui/components/settings/model_section.slint:92
+#: ui/components/settings/model_section.slint:117
 msgid "settings.model.openLanguageSettings"
 msgstr "Open Taal en regio"
 
-#: ui/components/settings/model_section.slint:103
+#: ui/components/settings/model_section.slint:101
 msgid "settings.model.apple.unavailable"
 msgstr "Apple Speech niet beschikbaar"
 
-#: ui/components/settings/model_section.slint:105
+#: ui/components/settings/model_section.slint:103
 msgid "settings.model.apple.requiresUpdate"
 msgstr "Apple Speech vereist macOS 26 of nieuwer. Zoek naar macOS-updates of kies een ander model."
 
-#: ui/components/settings/model_section.slint:107
+#: ui/components/settings/model_section.slint:105
 msgid "settings.model.apple.unsupported"
 msgstr "Apple Speech wordt niet ondersteund op deze Mac. Kies een ander transcriptiemodel."
 
-#: ui/components/settings/model_section.slint:109
+#: ui/components/settings/model_section.slint:107
 msgid "settings.model.apple.unsupportedBuild"
 msgstr "Deze versie van Soufflé bevat Apple Speech niet. Installeer een compatibele versie of kies een ander model."
 
-#: ui/components/settings/model_section.slint:111
+#: ui/components/settings/model_section.slint:109
 msgid "settings.model.apple.unsupportedLocale"
 msgstr "Apple Speech ondersteunt de huidige taal en regio van deze Mac niet. Wijzig ze in Systeeminstellingen > Algemeen > Taal en regio en open Soufflé opnieuw, of kies een ander model."
 
-#: ui/components/settings/model_section.slint:113
+#: ui/components/settings/model_section.slint:111
 msgid "settings.model.apple.missingResources"
 msgstr "De bestanden voor Apple Speech zijn niet beschikbaar voor de taal van deze Mac. Kies een andere taal in Taal en regio en open Soufflé opnieuw, of gebruik een ander model."
 
-#: ui/components/settings/model_section.slint:115
+#: ui/components/settings/model_section.slint:113
 msgid "settings.model.apple.checkFailed"
 msgstr "Kan niet controleren of Apple Speech beschikbaar is. Open Soufflé opnieuw om het nog eens te proberen of kies een ander model."
 
-#: ui/components/settings/model_section.slint:123
+#: ui/components/settings/model_section.slint:121
 msgid "settings.model.openSoftwareUpdate"
 msgstr "Open Software-update"
 
-#: ui/components/settings/model_section.slint:150
+#: ui/components/settings/model_section.slint:148
+#: ui/components/settings/model_section.slint:152
 msgid "settings.model.unloadDelay"
 msgstr "Wachttijd voor vrijgeven"
 
-#: ui/components/settings/model_section.slint:151
+#: ui/components/settings/model_section.slint:149
 msgid "settings.model.unloadDelayHint"
 msgstr "Geef het geheugen van het model vrij na een periode van inactiviteit."
 
@@ -3054,6 +3123,7 @@ msgid "settings.summaries.experimental"
 msgstr "EXPERIMENTEEL"
 
 #: ui/components/settings/summarization_section.slint:17
+#: ui/components/settings/summarization_section.slint:25
 msgid "settings.summaries.enable"
 msgstr "Vergaderingen samenvatten"
 
@@ -3110,6 +3180,7 @@ msgid "permissions.calendarHint"
 msgstr "Toont de vergaderingen van vandaag op het startscherm."
 
 #: ui/components/onboarding/permissions_step.slint:50
+#: ui/components/onboarding/permissions_step.slint:188
 msgid "permissions.openSettings"
 msgstr "Open Instellingen"
 
@@ -3162,6 +3233,7 @@ msgid "permissions.unsupported"
 msgstr "Niet ondersteund"
 
 #: ui/components/onboarding/permissions_step.slint:142
+#: ui/components/onboarding/permissions_step.slint:202
 msgid "permissions.checking"
 msgstr "Controleren…"
 
@@ -3194,6 +3266,7 @@ msgid "update.dialog.version"
 msgstr "Versie {}"
 
 #: ui/components/onboarding/update_available_dialog.slint:56
+#: ui/components/onboarding/update_available_dialog.slint:81
 msgid "update.dialog.downloading"
 msgstr "Downloaden…"
 
@@ -3209,6 +3282,7 @@ msgstr "Open releasepagina"
 msgid "update.dialog.retry"
 msgstr "Probeer opnieuw"
 
-#: ui/components/onboarding/update_available_dialog.slint:63 ui/components/settings/about_section.slint:56
+#: ui/components/onboarding/update_available_dialog.slint:63
+#: ui/components/settings/about_section.slint:56
 msgid "update.dialog.download"
 msgstr "Download update"

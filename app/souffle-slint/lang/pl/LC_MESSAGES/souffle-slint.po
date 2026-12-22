@@ -49,7 +49,8 @@ msgstr "Napisy (.vtt)"
 msgid "meeting.detail.reading"
 msgstr "Czytanie"
 
-#: ui/meeting_detail.slint:163 ui/meeting_detail.slint:525
+#: ui/meeting_detail.slint:163
+#: ui/meeting_detail.slint:525
 msgid "meeting.detail.transcript"
 msgstr "Transkrypcja"
 
@@ -91,7 +92,8 @@ msgstr[2] "{n} sesji"
 msgid "meeting.detail.resumeLabel"
 msgstr "Wznów nagrywanie"
 
-#: ui/meeting_detail.slint:290 ui/meeting_detail.slint:363
+#: ui/meeting_detail.slint:290
+#: ui/meeting_detail.slint:363
 msgid "meeting.detail.resume"
 msgstr "Wznów"
 
@@ -156,7 +158,8 @@ msgstr "Pokaż pełną transkrypcję"
 msgid "meeting.detail.noTranscript"
 msgstr "Brak transkrypcji tego spotkania."
 
-#: ui/meeting_detail.slint:563 ui/meeting_detail.slint:564
+#: ui/meeting_detail.slint:563
+#: ui/meeting_detail.slint:564
 msgid "meeting.detail.delete"
 msgstr "Usuń spotkanie"
 
@@ -164,7 +167,8 @@ msgstr "Usuń spotkanie"
 msgid "meeting.detail.deletePrompt"
 msgstr "Trwale usunąć to spotkanie?"
 
-#: ui/meeting_detail.slint:579 ui/meeting_detail.slint:580
+#: ui/meeting_detail.slint:579
+#: ui/meeting_detail.slint:580
 msgid "meeting.detail.confirmDelete"
 msgstr "Tak, usuń"
 
@@ -264,11 +268,13 @@ msgstr "Kontynuuj nagrywanie"
 msgid "recording.stopNow"
 msgstr "Zatrzymaj teraz"
 
-#: ui/recording_view.slint:388 ui/recording_view.slint:524
+#: ui/recording_view.slint:388
+#: ui/recording_view.slint:524
 msgid "recording.starting"
 msgstr "Uruchamianie…"
 
-#: ui/recording_view.slint:388 ui/recording_view.slint:524
+#: ui/recording_view.slint:388
+#: ui/recording_view.slint:524
 msgid "recording.listening"
 msgstr "Słucham…"
 
@@ -332,7 +338,8 @@ msgstr "To spotkanie zostało usunięte."
 msgid "compression.error.ongoing"
 msgstr "Dostępne po zakończeniu nagrywania."
 
-#: ui/compression.slint:13 ui/compression.slint:26
+#: ui/compression.slint:13
+#: ui/compression.slint:26
 msgid "compression.error.emptyTranscript"
 msgstr "Transkrypcja nie zawiera tekstu."
 
@@ -364,7 +371,8 @@ msgstr "Nieprawidłowy model kompresji: {}"
 msgid "compression.error.failed"
 msgstr "Kompresja nie powiodła się: {}"
 
-#: ui/compression.slint:21 ui/compression.slint:25
+#: ui/compression.slint:21
+#: ui/compression.slint:25
 msgid "compression.error.database"
 msgstr "Błąd bazy danych: {}"
 
@@ -392,11 +400,14 @@ msgstr "Błąd modelu."
 msgid "onboarding.permissions.title"
 msgstr "Uprawnienia"
 
-#: ui/onboarding_view.slint:85 ui/onboarding_view.slint:316
+#: ui/onboarding_view.slint:85
+#: ui/onboarding_view.slint:316
 msgid "onboarding.microphone.title"
 msgstr "Wybierz mikrofon"
 
-#: ui/onboarding_view.slint:86 ui/onboarding_view.slint:379
+#: ui/onboarding_view.slint:86
+#: ui/onboarding_view.slint:379
+#: ui/onboarding_view.slint:388
 msgid "onboarding.model.title"
 msgstr "Model transkrypcji"
 
@@ -432,11 +443,13 @@ msgstr "Zakończ"
 msgid "onboarding.continue"
 msgstr "Dalej"
 
-#: ui/onboarding_view.slint:168 ui/onboarding_view.slint:195
+#: ui/onboarding_view.slint:168
+#: ui/onboarding_view.slint:195
 msgid "onboarding.appName"
 msgstr "Soufflé"
 
-#: ui/onboarding_view.slint:175 ui/onboarding_view.slint:200
+#: ui/onboarding_view.slint:175
+#: ui/onboarding_view.slint:200
 msgid "onboarding.tagline"
 msgstr "Lokalna zamiana mowy na tekst: dyktowanie i spotkania."
 
@@ -444,11 +457,13 @@ msgstr "Lokalna zamiana mowy na tekst: dyktowanie i spotkania."
 msgid "onboarding.privacy"
 msgstr "Transkrypcja dźwięku odbywa się na tym Macu. Bez konta."
 
+#: ui/components/settings/interface_section.slint:177
 #: ui/onboarding_view.slint:225
 msgid "settings.interface.languageLabel"
 msgstr "Język interfejsu"
 
-#: ui/onboarding_view.slint:236 ui/onboarding_view.slint:255
+#: ui/onboarding_view.slint:236
+#: ui/onboarding_view.slint:255
 msgid "onboarding.stepCounter"
 msgstr "Krok {} z {}"
 
@@ -464,7 +479,8 @@ msgstr "Bieżący krok"
 msgid "onboarding.refresh"
 msgstr "Odśwież"
 
-#: ui/onboarding_view.slint:342 ui/onboarding_view.slint:356
+#: ui/onboarding_view.slint:342
+#: ui/onboarding_view.slint:356
 msgid "onboarding.inputLevel"
 msgstr "Poziom wejścia"
 
@@ -528,7 +544,7 @@ msgstr "Wstecz"
 msgid "onboarding.permissions.skipHint"
 msgstr "Możesz je nadać później."
 
-#: ui/main_window.slint:61
+#: ui/main_window.slint:62
 msgid "app.window.title"
 msgstr "Soufflé"
 
@@ -544,7 +560,9 @@ msgstr "Napraw Dostępność"
 msgid "home.reformulating"
 msgstr "Wygładzanie…"
 
-#: ui/idle_view.slint:165 ui/components/settings/interface_section.slint:255
+#: ui/components/settings/interface_section.slint:255
+#: ui/components/settings/interface_section.slint:289
+#: ui/idle_view.slint:165
 msgid "settings.interface.clear"
 msgstr "Wyczyść"
 
@@ -600,10 +618,12 @@ msgid "dictionary.alias.close"
 msgstr "Zamknij"
 
 #: ui/components/transcript_words.slint:374
+#: ui/components/transcript_words.slint:382
 msgid "dictionary.alias.term"
 msgstr "Poprawna pisownia"
 
 #: ui/components/transcript_words.slint:392
+#: ui/components/transcript_words.slint:400
 msgid "dictionary.alias.pronunciation"
 msgstr "Usłyszana wymowa"
 
@@ -651,7 +671,7 @@ msgstr "Kończenie spotkania zostało nieoczekiwanie przerwane."
 msgid "home.meeting.timeout"
 msgstr "Kończenie spotkania trwało ponad 30 sekund."
 
-#: ui/components/live_transcript_paragraph.slint:56
+#: ui/components/live_transcript_paragraph.slint:55
 msgid "recording.correct"
 msgstr "Popraw"
 
@@ -660,6 +680,7 @@ msgid "settings.picker.selection"
 msgstr "Wybór"
 
 #: ui/components/catalog_picker.slint:41
+#: ui/components/settings/settings_options.slint:116
 msgid "settings.picker.empty"
 msgstr "Brak opcji"
 
@@ -671,7 +692,8 @@ msgstr "Wybierz dzień"
 msgid "datePicker.calendar"
 msgstr "Kalendarz"
 
-#: ui/components/date_filter.slint:23 ui/components/date_filter.slint:24
+#: ui/components/date_filter.slint:23
+#: ui/components/date_filter.slint:24
 msgid "datePicker.format"
 msgstr "%d.%m.%Y"
 
@@ -892,6 +914,7 @@ msgid "meeting.player.empty"
 msgstr "Brak nagrania dźwiękowego z tego spotkania."
 
 #: ui/components/audio_player_section.slint:130
+#: ui/components/audio_player_section.slint:176
 msgid "meeting.player.loading"
 msgstr "Ładowanie dźwięku…"
 
@@ -1273,6 +1296,7 @@ msgstr ""
 "serwer Ollama w sekcji Ustawienia › AI."
 
 #: ui/components/summary_section.slint:163
+#: ui/components/summary_section.slint:299
 msgid "meeting.summary.failed"
 msgstr "Nie udało się wygenerować podsumowania: {}"
 
@@ -1281,6 +1305,7 @@ msgid "meeting.summary.retry"
 msgstr "Spróbuj ponownie"
 
 #: ui/components/summary_section.slint:211
+#: ui/components/summary_section.slint:240
 msgid "meeting.summary.generateTitle"
 msgstr "Wygeneruj podsumowanie (eksperymentalne)"
 
@@ -1315,6 +1340,7 @@ msgid "meeting.summary.outdated"
 msgstr "Nieaktualne podsumowanie (dodano nowy dźwięk)"
 
 #: ui/components/summary_section.slint:315
+#: ui/components/summary_section.slint:316
 msgid "meeting.summary.keyPoints"
 msgstr "Najważniejsze punkty"
 
@@ -1335,6 +1361,7 @@ msgid "meeting.summary.questions"
 msgstr "Otwarte pytania"
 
 #: ui/components/summary_section.slint:392
+#: ui/components/summary_section.slint:393
 msgid "meeting.summary.regenerate"
 msgstr "Wygeneruj ponownie"
 
@@ -1358,7 +1385,10 @@ msgstr "Usuń"
 msgid "dictation.recovery.copy"
 msgstr "Kopiuj tekst"
 
+#: ui/components/onboarding/update_available_dialog.slint:37
+#: ui/components/onboarding/whats_new_dialog.slint:22
 #: ui/components/quit_confirm_dialog.slint:17
+#: ui/components/settings/settings_permissions_dialog.slint:22
 msgid "settings.permissionsDialog.close"
 msgstr "Zamknij"
 
@@ -1382,7 +1412,8 @@ msgstr "Zatrzymaj i zakończ"
 msgid "storage.size.gigabytes"
 msgstr "{} GB"
 
-#: ui/components/size_labels.slint:5 ui/components/size_labels.slint:9
+#: ui/components/size_labels.slint:5
+#: ui/components/size_labels.slint:9
 msgid "storage.size.megabytes"
 msgstr "{} MB"
 
@@ -1410,7 +1441,8 @@ msgstr "Ustaw skrót"
 msgid "home.actions.press"
 msgstr "Naciśnij"
 
-#: ui/components/action_hero.slint:127 ui/components/action_hero.slint:129
+#: ui/components/action_hero.slint:127
+#: ui/components/action_hero.slint:129
 msgid "home.actions.startMeeting"
 msgstr "Rozpocznij spotkanie"
 
@@ -1499,6 +1531,7 @@ msgid "transcript.toolbar.clear"
 msgstr "Wyczyść"
 
 #: ui/components/transcript_section.slint:107
+#: ui/components/transcript_section.slint:108
 msgid "transcript.toolbar.search"
 msgstr "Szukaj w transkrypcji"
 
@@ -1519,22 +1552,23 @@ msgid "transcript.toolbar.copy"
 msgstr "Kopiuj"
 
 #: ui/components/transcript_section.slint:173
+#: ui/components/transcript_section.slint:188
 msgid "transcript.row.seek"
 msgstr "Przejdź do {}"
 
-#: ui/components/transcript_section.slint:306
+#: ui/components/transcript_section.slint:305
 msgid "transcript.sessionEnd"
 msgstr "Koniec poprzedniego nagrania"
 
-#: ui/components/transcript_section.slint:306
+#: ui/components/transcript_section.slint:305
 msgid "transcript.sessionStart"
 msgstr "Nowa sesja nagrywania"
 
-#: ui/components/transcript_section.slint:375
+#: ui/components/transcript_section.slint:374
 msgid "transcript.empty"
 msgstr "Brak transkrypcji tego spotkania."
 
-#: ui/components/transcript_section.slint:376
+#: ui/components/transcript_section.slint:375
 msgid "transcript.noMatches"
 msgstr "Żaden fragment nie pasuje do wyszukiwania."
 
@@ -1675,6 +1709,7 @@ msgid "settings.audio.title"
 msgstr "DŹWIĘK"
 
 #: ui/components/settings/audio_section.slint:40
+#: ui/components/settings/audio_section.slint:48
 msgid "settings.audio.captureSystemAudio"
 msgstr "Nagrywaj dźwięk systemowy"
 
@@ -1683,6 +1718,7 @@ msgid "settings.audio.captureSystemAudioHint"
 msgstr "Dołączaj do spotkań dźwięk z głośników (drugą stronę rozmowy)."
 
 #: ui/components/settings/audio_section.slint:60
+#: ui/components/settings/audio_section.slint:68
 msgid "settings.audio.autoStop"
 msgstr "Automatyczne zatrzymywanie spotkań"
 
@@ -1691,6 +1727,7 @@ msgid "settings.audio.autoStopHint"
 msgstr "Zatrzymuje spotkanie po 10 minutach ciszy i 2 kolejnych minutach na anulowanie, a najpóźniej po 4 godzinach. Po wyłączeniu żaden z tych limitów nie obowiązuje."
 
 #: ui/components/settings/audio_section.slint:80
+#: ui/components/settings/audio_section.slint:88
 msgid "settings.audio.removeHesitations"
 msgstr "Usuwanie wtrąceń"
 
@@ -1699,6 +1736,7 @@ msgid "settings.audio.removeHesitationsHint"
 msgstr "Usuwaj „euh”, „um”, „uh” i inne oznaki wahania (reguły dla francuskiego i angielskiego)."
 
 #: ui/components/settings/audio_section.slint:100
+#: ui/components/settings/audio_section.slint:108
 msgid "settings.audio.dictionaryCorrection"
 msgstr "Poprawki ze słownika"
 
@@ -1707,6 +1745,7 @@ msgid "settings.audio.dictionaryCorrectionHint"
 msgstr "Automatycznie stosuj poprawki z własnego słownika."
 
 #: ui/components/settings/audio_section.slint:123
+#: ui/components/settings/audio_section.slint:127
 msgid "settings.audio.closedLidMicrophone"
 msgstr "Mikrofon przy zamkniętej pokrywie"
 
@@ -1827,6 +1866,7 @@ msgid "settings.summaryTemplates.promptLabel"
 msgstr "Instrukcja szablonu podsumowania"
 
 #: ui/components/settings/summary_templates_section.slint:134
+#: ui/components/settings/summary_templates_section.slint:143
 msgid "settings.summaryTemplates.newName"
 msgstr "Nazwa nowego szablonu"
 
@@ -1907,6 +1947,7 @@ msgid "settings.interface.themeLabel"
 msgstr "Motyw interfejsu"
 
 #: ui/components/settings/interface_section.slint:214
+#: ui/components/settings/interface_section.slint:223
 msgid "settings.interface.autoPaste"
 msgstr "Automatyczne wklejanie po dyktowaniu"
 
@@ -1931,6 +1972,7 @@ msgid "settings.interface.pushToTalkHint"
 msgstr "Przytrzymaj, aby nagrywać, puść, aby zatrzymać."
 
 #: ui/components/settings/interface_section.slint:301
+#: ui/components/settings/interface_section.slint:324
 msgid "settings.interface.shortcutRecording"
 msgstr "Zakończ nagrywanie, zanim zmienisz skróty."
 
@@ -1947,6 +1989,7 @@ msgid "settings.interface.busy"
 msgstr "Trwa inna operacja. Spróbuj ponownie za chwilę."
 
 #: ui/components/settings/interface_section.slint:345
+#: ui/components/settings/interface_section.slint:354
 msgid "settings.interface.hideOverlay"
 msgstr "Ukryj nakładkę nagrywania"
 
@@ -1955,6 +1998,7 @@ msgid "settings.interface.hideOverlayHint"
 msgstr "Nie pokazuj pływającej nakładki podczas dyktowania ani spotkania. Możesz ją przeciągnąć w inne miejsce: położenie jest zapamiętywane, a nakładka pozostaje na ekranie także po zmianie rozdzielczości."
 
 #: ui/components/settings/interface_section.slint:367
+#: ui/components/settings/interface_section.slint:376
 msgid "settings.interface.showOverlayText"
 msgstr "Pokazuj dyktowany tekst w nakładce"
 
@@ -1963,6 +2007,7 @@ msgid "settings.interface.showOverlayTextHint"
 msgstr "Wyłącz przy hasłach i poufnych notatkach: nakładka pokaże wtedy tylko liczbę słów."
 
 #: ui/components/settings/interface_section.slint:391
+#: ui/components/settings/interface_section.slint:396
 msgid "settings.interface.pasteMethod"
 msgstr "Metoda wklejania"
 
@@ -1998,6 +2043,7 @@ msgid "settings.polish.title"
 msgstr "WYGŁADZANIE DYKTOWANIA"
 
 #: ui/components/settings/dictation_polish_section.slint:45
+#: ui/components/settings/dictation_polish_section.slint:54
 msgid "settings.polish.enable"
 msgstr "Wygładzaj dyktowany tekst z pomocą AI"
 
@@ -2006,6 +2052,7 @@ msgid "settings.polish.enableHint"
 msgstr "Po dyktowaniu silnik AI (Apple Intelligence lub Ollama) wygładza tekst zgodnie z szablonem wygładzania. Reguły dla aplikacji mogą wymusić lub wyłączyć wygładzanie."
 
 #: ui/components/settings/dictation_polish_section.slint:67
+#: ui/components/settings/dictation_polish_section.slint:72
 msgid "settings.polish.template"
 msgstr "Szablon wygładzania"
 
@@ -2054,6 +2101,7 @@ msgid "settings.polish.instructionsHint"
 msgstr "Instrukcja wysyłana do AI w celu wygładzenia tekstu."
 
 #: ui/components/settings/dictation_polish_section.slint:164
+#: ui/components/settings/dictation_polish_section.slint:165
 msgid "settings.polish.prompt"
 msgstr "Instrukcja wygładzania"
 
@@ -2086,6 +2134,7 @@ msgid "settings.sounds.title"
 msgstr "DŹWIĘKI DYKTOWANIA"
 
 #: ui/components/settings/feedback_sounds_section.slint:20
+#: ui/components/settings/feedback_sounds_section.slint:28
 msgid "settings.sounds.enable"
 msgstr "Włącz dźwięki"
 
@@ -2106,14 +2155,18 @@ msgid "settings.snippets.matchingHint"
 msgstr "Wielkość liter i znaki diakrytyczne nie mają znaczenia. Gdy wstawka pasuje, tekst nie jest wygładzany przez AI."
 
 #: ui/components/settings/snippets_section.slint:71
+#: ui/components/settings/snippets_section.slint:184
 msgid "settings.snippets.triggerColumn"
 msgstr "FRAZA"
 
 #: ui/components/settings/snippets_section.slint:74
+#: ui/components/settings/snippets_section.slint:75
+#: ui/components/settings/snippets_section.slint:187
 msgid "settings.snippets.trigger"
 msgstr "Fraza wyzwalająca"
 
 #: ui/components/settings/snippets_section.slint:82
+#: ui/components/settings/snippets_section.slint:189
 msgid "settings.snippets.expansionColumn"
 msgstr "ROZWINIĘCIE"
 
@@ -2122,6 +2175,7 @@ msgid "settings.snippets.expansion"
 msgstr "Tekst do wstawienia"
 
 #: ui/components/settings/snippets_section.slint:86
+#: ui/components/settings/snippets_section.slint:192
 msgid "settings.snippets.textLabel"
 msgstr "Tekst wstawki głosowej"
 
@@ -2198,6 +2252,7 @@ msgid "settings.modelDelete.deleting"
 msgstr "Usuwanie {}…"
 
 #: ui/components/settings/model_delete_row.slint:36
+#: ui/components/settings/model_delete_row.slint:79
 msgid "settings.modelDelete.recording"
 msgstr "Zakończ nagrywanie, zanim usuniesz model."
 
@@ -2298,6 +2353,7 @@ msgid "settings.calendar.title"
 msgstr "KALENDARZ"
 
 #: ui/components/settings/calendar_section.slint:47
+#: ui/components/settings/calendar_section.slint:56
 msgid "settings.calendar.integration"
 msgstr "Integracja z kalendarzem"
 
@@ -2338,6 +2394,7 @@ msgid "settings.calendar.minuteSuffix"
 msgstr " min"
 
 #: ui/components/settings/calendar_section.slint:119
+#: ui/components/settings/calendar_section.slint:128
 msgid "settings.calendar.sharedOnly"
 msgstr "Tylko spotkania z innymi osobami"
 
@@ -2353,103 +2410,104 @@ msgstr "Kalendarze"
 msgid "settings.calendar.calendarsHint"
 msgstr "Uwzględniane są wszystkie kalendarze. Odznacz te, które chcesz ukryć."
 
-#: ui/components/settings/dictionary_section.slint:58
+#: ui/components/settings/dictionary_section.slint:60
 msgid "settings.dictionary.mode.disabled"
 msgstr "Wyłączone"
 
-#: ui/components/settings/dictionary_section.slint:59
+#: ui/components/settings/dictionary_section.slint:61
 msgid "settings.dictionary.mode.suggestions"
 msgstr "Sugestie"
 
-#: ui/components/settings/dictionary_section.slint:60
+#: ui/components/settings/dictionary_section.slint:62
 msgid "settings.dictionary.mode.automatic"
 msgstr "Automatycznie"
 
-#: ui/components/settings/dictionary_section.slint:68
+#: ui/components/settings/dictionary_section.slint:70
 msgid "settings.dictionary.title"
 msgstr "WŁASNY SŁOWNIK"
 
-#: ui/components/settings/dictionary_section.slint:73
+#: ui/components/settings/dictionary_section.slint:75
+#: ui/components/settings/dictionary_section.slint:90
 msgid "settings.dictionary.learning"
 msgstr "Nauka na podstawie poprawek"
 
-#: ui/components/settings/dictionary_section.slint:74
+#: ui/components/settings/dictionary_section.slint:76
 msgid "settings.dictionary.learningHint"
 msgstr "Tryb „Sugestie” proponuje poprawki po wklejeniu i podczas spotkania. Tryb „Automatycznie” uczy się tylko po wklejeniu. Nauka po wklejeniu wymaga, aby automatyczne wklejanie było włączone i się powiodło. W każdym trybie poprawki wprowadzone podczas spotkania obowiązują do jego końca, jeśli włączono opcję „Poprawki ze słownika”."
 
-#: ui/components/settings/dictionary_section.slint:106
+#: ui/components/settings/dictionary_section.slint:108
 msgid "settings.dictionary.suggestions.title"
 msgstr "POPRAWKI DO SPRAWDZENIA"
 
-#: ui/components/settings/dictionary_section.slint:140
+#: ui/components/settings/dictionary_section.slint:142
 msgid "settings.dictionary.suggestions.correction"
 msgstr "Poprawka:"
 
-#: ui/components/settings/dictionary_section.slint:141
+#: ui/components/settings/dictionary_section.slint:143
 msgid "settings.dictionary.suggestions.change"
 msgstr "Poprawka: {} → {}"
 
-#: ui/components/settings/dictionary_section.slint:171
+#: ui/components/settings/dictionary_section.slint:173
 msgid "settings.dictionary.suggestions.dismiss"
 msgstr "Ignoruj"
 
-#: ui/components/settings/dictionary_section.slint:172
+#: ui/components/settings/dictionary_section.slint:174
 msgid "settings.dictionary.suggestions.dismissLabel"
 msgstr "Ignoruj {} → {}"
 
-#: ui/components/settings/dictionary_section.slint:178
+#: ui/components/settings/dictionary_section.slint:180
 msgid "settings.dictionary.suggestions.accept"
 msgstr "Zaakceptuj"
 
-#: ui/components/settings/dictionary_section.slint:179
+#: ui/components/settings/dictionary_section.slint:181
 msgid "settings.dictionary.suggestions.acceptLabel"
 msgstr "Zaakceptuj {} → {}"
 
-#: ui/components/settings/dictionary_section.slint:205
+#: ui/components/settings/dictionary_section.slint:207
 msgid "settings.dictionary.termColumn"
 msgstr "PISOWNIA"
 
-#: ui/components/settings/dictionary_section.slint:206
+#: ui/components/settings/dictionary_section.slint:208
 msgid "settings.dictionary.pronunciationColumn"
 msgstr "WYMOWA"
 
-#: ui/components/settings/dictionary_section.slint:207
+#: ui/components/settings/dictionary_section.slint:209
 msgid "settings.dictionary.categoryColumn"
 msgstr "KATEGORIA"
 
-#: ui/components/settings/dictionary_section.slint:215
+#: ui/components/settings/dictionary_section.slint:217
 msgid "settings.dictionary.termExample"
 msgstr "np. Kubernetes"
 
-#: ui/components/settings/dictionary_section.slint:216
+#: ui/components/settings/dictionary_section.slint:218
 msgid "settings.dictionary.term"
 msgstr "Pisownia"
 
-#: ui/components/settings/dictionary_section.slint:221
+#: ui/components/settings/dictionary_section.slint:223
 msgid "settings.dictionary.pronunciationExample"
 msgstr "np. kubernetis"
 
-#: ui/components/settings/dictionary_section.slint:222
+#: ui/components/settings/dictionary_section.slint:224
 msgid "settings.dictionary.pronunciation"
 msgstr "Wymowa (opcjonalnie)"
 
-#: ui/components/settings/dictionary_section.slint:227
+#: ui/components/settings/dictionary_section.slint:229
 msgid "settings.dictionary.categoryExample"
 msgstr "np. technika"
 
-#: ui/components/settings/dictionary_section.slint:228
+#: ui/components/settings/dictionary_section.slint:230
 msgid "settings.dictionary.category"
 msgstr "Kategoria (opcjonalnie)"
 
-#: ui/components/settings/dictionary_section.slint:232
+#: ui/components/settings/dictionary_section.slint:234
 msgid "settings.dictionary.add"
 msgstr "Dodaj"
 
-#: ui/components/settings/dictionary_section.slint:249
+#: ui/components/settings/dictionary_section.slint:251
 msgid "settings.dictionary.empty"
 msgstr "Brak wpisów."
 
-#: ui/components/settings/dictionary_section.slint:309
+#: ui/components/settings/dictionary_section.slint:311
 msgid "settings.dictionary.delete"
 msgstr "Usuń"
 
@@ -2599,6 +2657,7 @@ msgstr "Przechowuj bezterminowo"
 msgid "settings.data.retention.none"
 msgstr "Nie przechowuj"
 
+#: ui/components/settings/intelligence_section.slint:113
 #: ui/components/settings/settings_options.slint:88
 msgid "settings.ai.appleEngine"
 msgstr "Apple Intelligence"
@@ -2672,6 +2731,8 @@ msgid "settings.about.updateFailed"
 msgstr "Uaktualnienie nie powiodło się: {}"
 
 #: ui/components/settings/about_section.slint:52
+#: ui/components/settings/about_section.slint:54
+#: ui/components/settings/about_section.slint:55
 msgid "settings.about.checkUpdates"
 msgstr "Sprawdź uaktualnienia"
 
@@ -2736,6 +2797,7 @@ msgid "settings.diagnostics.title"
 msgstr "DIAGNOSTYKA"
 
 #: ui/components/settings/diagnostics_section.slint:30
+#: ui/components/settings/diagnostics_section.slint:39
 msgid "settings.diagnostics.logging"
 msgstr "Szczegółowe logi"
 
@@ -2808,6 +2870,7 @@ msgid "settings.ai.ollama.offline"
 msgstr "Serwer Ollama nie odpowiada pod tym adresem."
 
 #: ui/components/settings/intelligence_section.slint:86
+#: ui/components/settings/intelligence_section.slint:101
 msgid "settings.ai.retry"
 msgstr "Spróbuj ponownie"
 
@@ -2824,6 +2887,7 @@ msgid "settings.ai.systemSettings"
 msgstr "Ustawienia systemowe"
 
 #: ui/components/settings/intelligence_section.slint:144
+#: ui/components/settings/intelligence_section.slint:150
 msgid "settings.ai.ollama.url"
 msgstr "Adres URL Ollama"
 
@@ -2836,6 +2900,7 @@ msgid "settings.ai.ollama.urlPlaceholder"
 msgstr "http://localhost:11434"
 
 #: ui/components/settings/intelligence_section.slint:166
+#: ui/components/settings/intelligence_section.slint:170
 msgid "settings.ai.ollama.model"
 msgstr "Model Ollama"
 
@@ -2886,6 +2951,7 @@ msgid "settings.data.audioSize"
 msgstr "Nagrania dźwiękowe: {}"
 
 #: ui/components/settings/data_section.slint:108
+#: ui/components/settings/data_section.slint:113
 msgid "settings.data.retention"
 msgstr "Przechowywanie dźwięku spotkań"
 
@@ -2953,103 +3019,106 @@ msgstr "Claude Code"
 msgid "settings.data.mcp.codeHint"
 msgstr "Uruchom raz w terminalu, aby zarejestrować serwer."
 
-#: ui/components/settings/model_section.slint:41
+#: ui/components/settings/model_section.slint:40
 msgid "settings.model.title"
 msgstr "MODEL TRANSKRYPCJI"
 
-#: ui/components/settings/model_section.slint:50
+#: ui/components/settings/model_section.slint:49
+#: ui/components/settings/model_section.slint:77
 msgid "settings.model.selector"
 msgstr "Model transkrypcji"
 
-#: ui/components/settings/model_section.slint:52
+#: ui/components/settings/model_section.slint:51
 msgid "settings.model.recording"
 msgstr "Zakończ nagrywanie, zanim zmienisz model."
 
-#: ui/components/settings/model_section.slint:53
+#: ui/components/settings/model_section.slint:52
 msgid "settings.model.description"
 msgstr "Wybierz model: pobierze się i załaduje automatycznie. Wszystko działa na tym Macu."
 
-#: ui/components/settings/model_section.slint:62
+#: ui/components/settings/model_section.slint:61
 msgid "settings.model.downloadRequired"
 msgstr "Wymaga pobrania"
 
-#: ui/components/settings/model_section.slint:63
+#: ui/components/settings/model_section.slint:62
 msgid "settings.model.downloading"
 msgstr "Pobieranie…"
 
-#: ui/components/settings/model_section.slint:64
+#: ui/components/settings/model_section.slint:63
 msgid "settings.model.loadRequired"
 msgstr "Wymaga załadowania"
 
-#: ui/components/settings/model_section.slint:65
+#: ui/components/settings/model_section.slint:64
 msgid "settings.model.loading"
 msgstr "Ładowanie…"
 
-#: ui/components/settings/model_section.slint:66
+#: ui/components/settings/model_section.slint:65
 msgid "settings.model.ready"
 msgstr "Gotowy"
 
-#: ui/components/settings/model_section.slint:67
+#: ui/components/settings/model_section.slint:66
 msgid "settings.model.unloading"
 msgstr "Zwalnianie…"
 
-#: ui/components/settings/model_section.slint:68
+#: ui/components/settings/model_section.slint:67
 msgid "settings.model.error"
 msgstr "Błąd modelu"
 
-#: ui/components/settings/model_section.slint:69
+#: ui/components/settings/model_section.slint:68
 msgid "settings.model.captureError"
 msgstr "Błąd nagrywania dźwięku"
 
-#: ui/components/settings/model_section.slint:92
+#: ui/components/settings/model_section.slint:90
 msgid "settings.model.apple.languageHint"
 msgstr "Wyświetlany język to ten, który Apple Speech obsługuje dla języka i regionu tego Maca. Aby go zmienić, otwórz Ustawienia systemowe > Ogólne > Język i region, a potem ponownie otwórz Soufflé."
 
-#: ui/components/settings/model_section.slint:92
+#: ui/components/settings/model_section.slint:90
 msgid "settings.model.apple.privacy"
 msgstr "Transkrypcja działa bez włączania Siri ani Apple Intelligence. Modelem zarządza macOS."
 
-#: ui/components/settings/model_section.slint:94
+#: ui/components/settings/model_section.slint:92
+#: ui/components/settings/model_section.slint:117
 msgid "settings.model.openLanguageSettings"
 msgstr "Otwórz Język i region"
 
-#: ui/components/settings/model_section.slint:103
+#: ui/components/settings/model_section.slint:101
 msgid "settings.model.apple.unavailable"
 msgstr "Apple Speech jest niedostępne"
 
-#: ui/components/settings/model_section.slint:105
+#: ui/components/settings/model_section.slint:103
 msgid "settings.model.apple.requiresUpdate"
 msgstr "Apple Speech wymaga macOS 26 lub nowszego. Sprawdź uaktualnienia macOS lub wybierz inny model."
 
-#: ui/components/settings/model_section.slint:107
+#: ui/components/settings/model_section.slint:105
 msgid "settings.model.apple.unsupported"
 msgstr "Ten Mac nie obsługuje Apple Speech. Wybierz inny model transkrypcji."
 
-#: ui/components/settings/model_section.slint:109
+#: ui/components/settings/model_section.slint:107
 msgid "settings.model.apple.unsupportedBuild"
 msgstr "Ta wersja Soufflé nie zawiera Apple Speech. Zainstaluj zgodną wersję lub wybierz inny model."
 
-#: ui/components/settings/model_section.slint:111
+#: ui/components/settings/model_section.slint:109
 msgid "settings.model.apple.unsupportedLocale"
 msgstr "Apple Speech nie obsługuje bieżącego języka i regionu tego Maca. Zmień je w panelu Ustawienia systemowe > Ogólne > Język i region, a potem ponownie otwórz Soufflé albo wybierz inny model."
 
-#: ui/components/settings/model_section.slint:113
+#: ui/components/settings/model_section.slint:111
 msgid "settings.model.apple.missingResources"
 msgstr "Zasoby Apple Speech nie są dostępne dla języka tego Maca. Wybierz inny język w panelu Język i region, a potem ponownie otwórz Soufflé albo użyj innego modelu."
 
-#: ui/components/settings/model_section.slint:115
+#: ui/components/settings/model_section.slint:113
 msgid "settings.model.apple.checkFailed"
 msgstr "Nie udało się sprawdzić dostępności Apple Speech. Otwórz Soufflé ponownie, aby spróbować jeszcze raz, lub wybierz inny model."
 
-#: ui/components/settings/model_section.slint:123
+#: ui/components/settings/model_section.slint:121
 msgid "settings.model.openSoftwareUpdate"
 msgstr "Otwórz Uaktualnienia"
 
-#: ui/components/settings/model_section.slint:150
+#: ui/components/settings/model_section.slint:148
+#: ui/components/settings/model_section.slint:152
 msgid "settings.model.unloadDelay"
 msgstr "Opóźnienie zwolnienia modelu"
 
-#: ui/components/settings/model_section.slint:151
+#: ui/components/settings/model_section.slint:149
 msgid "settings.model.unloadDelayHint"
 msgstr "Zwalniaj model z pamięci po okresie bezczynności."
 
@@ -3074,6 +3143,7 @@ msgid "settings.summaries.experimental"
 msgstr "EKSPERYMENTALNE"
 
 #: ui/components/settings/summarization_section.slint:17
+#: ui/components/settings/summarization_section.slint:25
 msgid "settings.summaries.enable"
 msgstr "Podsumowania spotkań"
 
@@ -3130,6 +3200,7 @@ msgid "permissions.calendarHint"
 msgstr "Pokazuje dzisiejsze spotkania na ekranie głównym."
 
 #: ui/components/onboarding/permissions_step.slint:50
+#: ui/components/onboarding/permissions_step.slint:188
 msgid "permissions.openSettings"
 msgstr "Otwórz Ustawienia"
 
@@ -3182,6 +3253,7 @@ msgid "permissions.unsupported"
 msgstr "Nieobsługiwane"
 
 #: ui/components/onboarding/permissions_step.slint:142
+#: ui/components/onboarding/permissions_step.slint:202
 msgid "permissions.checking"
 msgstr "Sprawdzanie…"
 
@@ -3214,6 +3286,7 @@ msgid "update.dialog.version"
 msgstr "Wersja {}"
 
 #: ui/components/onboarding/update_available_dialog.slint:56
+#: ui/components/onboarding/update_available_dialog.slint:81
 msgid "update.dialog.downloading"
 msgstr "Pobieranie…"
 
@@ -3229,6 +3302,7 @@ msgstr "Otwórz stronę wydania"
 msgid "update.dialog.retry"
 msgstr "Spróbuj ponownie"
 
-#: ui/components/onboarding/update_available_dialog.slint:63 ui/components/settings/about_section.slint:56
+#: ui/components/onboarding/update_available_dialog.slint:63
+#: ui/components/settings/about_section.slint:56
 msgid "update.dialog.download"
 msgstr "Pobierz uaktualnienie"

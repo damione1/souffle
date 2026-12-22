@@ -48,7 +48,8 @@ msgstr ""
 msgid "meeting.detail.reading"
 msgstr ""
 
-#: ui/meeting_detail.slint:163 ui/meeting_detail.slint:525
+#: ui/meeting_detail.slint:163
+#: ui/meeting_detail.slint:525
 msgid "meeting.detail.transcript"
 msgstr ""
 
@@ -88,7 +89,8 @@ msgstr[1] ""
 msgid "meeting.detail.resumeLabel"
 msgstr ""
 
-#: ui/meeting_detail.slint:290 ui/meeting_detail.slint:363
+#: ui/meeting_detail.slint:290
+#: ui/meeting_detail.slint:363
 msgid "meeting.detail.resume"
 msgstr ""
 
@@ -152,7 +154,8 @@ msgstr ""
 msgid "meeting.detail.noTranscript"
 msgstr ""
 
-#: ui/meeting_detail.slint:563 ui/meeting_detail.slint:564
+#: ui/meeting_detail.slint:563
+#: ui/meeting_detail.slint:564
 msgid "meeting.detail.delete"
 msgstr ""
 
@@ -160,7 +163,8 @@ msgstr ""
 msgid "meeting.detail.deletePrompt"
 msgstr ""
 
-#: ui/meeting_detail.slint:579 ui/meeting_detail.slint:580
+#: ui/meeting_detail.slint:579
+#: ui/meeting_detail.slint:580
 msgid "meeting.detail.confirmDelete"
 msgstr ""
 
@@ -260,11 +264,13 @@ msgstr ""
 msgid "recording.stopNow"
 msgstr ""
 
-#: ui/recording_view.slint:388 ui/recording_view.slint:524
+#: ui/recording_view.slint:388
+#: ui/recording_view.slint:524
 msgid "recording.starting"
 msgstr ""
 
-#: ui/recording_view.slint:388 ui/recording_view.slint:524
+#: ui/recording_view.slint:388
+#: ui/recording_view.slint:524
 msgid "recording.listening"
 msgstr ""
 
@@ -328,7 +334,8 @@ msgstr ""
 msgid "compression.error.ongoing"
 msgstr ""
 
-#: ui/compression.slint:13 ui/compression.slint:26
+#: ui/compression.slint:13
+#: ui/compression.slint:26
 msgid "compression.error.emptyTranscript"
 msgstr ""
 
@@ -360,7 +367,8 @@ msgstr ""
 msgid "compression.error.failed"
 msgstr ""
 
-#: ui/compression.slint:21 ui/compression.slint:25
+#: ui/compression.slint:21
+#: ui/compression.slint:25
 msgid "compression.error.database"
 msgstr ""
 
@@ -388,12 +396,14 @@ msgstr ""
 msgid "onboarding.permissions.title"
 msgstr ""
 
-#: ui/onboarding_view.slint:85 ui/onboarding_view.slint:316
+#: ui/onboarding_view.slint:85
+#: ui/onboarding_view.slint:316
 msgid "onboarding.microphone.title"
 msgstr ""
 
-#: ui/onboarding_view.slint:86 ui/onboarding_view.slint:379
-#: ui/onboarding_view.slint:86 ui/onboarding_view.slint:379
+#: ui/onboarding_view.slint:86
+#: ui/onboarding_view.slint:379
+#: ui/onboarding_view.slint:388
 msgid "onboarding.model.title"
 msgstr ""
 
@@ -429,11 +439,13 @@ msgstr ""
 msgid "onboarding.continue"
 msgstr ""
 
-#: ui/onboarding_view.slint:168 ui/onboarding_view.slint:195
+#: ui/onboarding_view.slint:168
+#: ui/onboarding_view.slint:195
 msgid "onboarding.appName"
 msgstr ""
 
-#: ui/onboarding_view.slint:175 ui/onboarding_view.slint:200
+#: ui/onboarding_view.slint:175
+#: ui/onboarding_view.slint:200
 msgid "onboarding.tagline"
 msgstr ""
 
@@ -441,12 +453,13 @@ msgstr ""
 msgid "onboarding.privacy"
 msgstr ""
 
-#: ui/onboarding_view.slint:225
+#: ui/components/settings/interface_section.slint:177
 #: ui/onboarding_view.slint:225
 msgid "settings.interface.languageLabel"
 msgstr ""
 
-#: ui/onboarding_view.slint:236 ui/onboarding_view.slint:255
+#: ui/onboarding_view.slint:236
+#: ui/onboarding_view.slint:255
 msgid "onboarding.stepCounter"
 msgstr ""
 
@@ -462,7 +475,8 @@ msgstr ""
 msgid "onboarding.refresh"
 msgstr ""
 
-#: ui/onboarding_view.slint:342 ui/onboarding_view.slint:356
+#: ui/onboarding_view.slint:342
+#: ui/onboarding_view.slint:356
 msgid "onboarding.inputLevel"
 msgstr ""
 
@@ -526,7 +540,7 @@ msgstr ""
 msgid "onboarding.permissions.skipHint"
 msgstr ""
 
-#: ui/main_window.slint:61
+#: ui/main_window.slint:62
 msgid "app.window.title"
 msgstr ""
 
@@ -542,8 +556,9 @@ msgstr ""
 msgid "home.reformulating"
 msgstr ""
 
-#: ui/idle_view.slint:165 ui/components/settings/interface_section.slint:255
-#: ui/idle_view.slint:165 ui/components/settings/interface_section.slint:255
+#: ui/components/settings/interface_section.slint:255
+#: ui/components/settings/interface_section.slint:289
+#: ui/idle_view.slint:165
 msgid "settings.interface.clear"
 msgstr ""
 
@@ -598,12 +613,12 @@ msgid "dictionary.alias.close"
 msgstr ""
 
 #: ui/components/transcript_words.slint:374
-#: ui/components/transcript_words.slint:374
+#: ui/components/transcript_words.slint:382
 msgid "dictionary.alias.term"
 msgstr ""
 
 #: ui/components/transcript_words.slint:392
-#: ui/components/transcript_words.slint:392
+#: ui/components/transcript_words.slint:400
 msgid "dictionary.alias.pronunciation"
 msgstr ""
 
@@ -651,7 +666,7 @@ msgstr ""
 msgid "home.meeting.timeout"
 msgstr ""
 
-#: ui/components/live_transcript_paragraph.slint:56
+#: ui/components/live_transcript_paragraph.slint:55
 msgid "recording.correct"
 msgstr ""
 
@@ -660,7 +675,7 @@ msgid "settings.picker.selection"
 msgstr ""
 
 #: ui/components/catalog_picker.slint:41
-#: ui/components/catalog_picker.slint:41
+#: ui/components/settings/settings_options.slint:116
 msgid "settings.picker.empty"
 msgstr ""
 
@@ -672,7 +687,8 @@ msgstr ""
 msgid "datePicker.calendar"
 msgstr ""
 
-#: ui/components/date_filter.slint:23 ui/components/date_filter.slint:24
+#: ui/components/date_filter.slint:23
+#: ui/components/date_filter.slint:24
 msgid "datePicker.format"
 msgstr ""
 
@@ -893,7 +909,7 @@ msgid "meeting.player.empty"
 msgstr ""
 
 #: ui/components/audio_player_section.slint:130
-#: ui/components/audio_player_section.slint:130
+#: ui/components/audio_player_section.slint:176
 msgid "meeting.player.loading"
 msgstr ""
 
@@ -1269,7 +1285,7 @@ msgid "meeting.summary.providerUnavailable"
 msgstr ""
 
 #: ui/components/summary_section.slint:163
-#: ui/components/summary_section.slint:163
+#: ui/components/summary_section.slint:299
 msgid "meeting.summary.failed"
 msgstr ""
 
@@ -1278,7 +1294,7 @@ msgid "meeting.summary.retry"
 msgstr ""
 
 #: ui/components/summary_section.slint:211
-#: ui/components/summary_section.slint:211
+#: ui/components/summary_section.slint:240
 msgid "meeting.summary.generateTitle"
 msgstr ""
 
@@ -1311,7 +1327,7 @@ msgid "meeting.summary.outdated"
 msgstr ""
 
 #: ui/components/summary_section.slint:315
-#: ui/components/summary_section.slint:315
+#: ui/components/summary_section.slint:316
 msgid "meeting.summary.keyPoints"
 msgstr ""
 
@@ -1332,7 +1348,7 @@ msgid "meeting.summary.questions"
 msgstr ""
 
 #: ui/components/summary_section.slint:392
-#: ui/components/summary_section.slint:392
+#: ui/components/summary_section.slint:393
 msgid "meeting.summary.regenerate"
 msgstr ""
 
@@ -1356,10 +1372,10 @@ msgstr ""
 msgid "dictation.recovery.copy"
 msgstr ""
 
+#: ui/components/onboarding/update_available_dialog.slint:37
+#: ui/components/onboarding/whats_new_dialog.slint:22
 #: ui/components/quit_confirm_dialog.slint:17
-#: ui/components/quit_confirm_dialog.slint:17
-#: ui/components/quit_confirm_dialog.slint:17
-#: ui/components/quit_confirm_dialog.slint:17
+#: ui/components/settings/settings_permissions_dialog.slint:22
 msgid "settings.permissionsDialog.close"
 msgstr ""
 
@@ -1383,7 +1399,8 @@ msgstr ""
 msgid "storage.size.gigabytes"
 msgstr ""
 
-#: ui/components/size_labels.slint:5 ui/components/size_labels.slint:9
+#: ui/components/size_labels.slint:5
+#: ui/components/size_labels.slint:9
 msgid "storage.size.megabytes"
 msgstr ""
 
@@ -1411,7 +1428,8 @@ msgstr ""
 msgid "home.actions.press"
 msgstr ""
 
-#: ui/components/action_hero.slint:127 ui/components/action_hero.slint:129
+#: ui/components/action_hero.slint:127
+#: ui/components/action_hero.slint:129
 msgid "home.actions.startMeeting"
 msgstr ""
 
@@ -1500,7 +1518,7 @@ msgid "transcript.toolbar.clear"
 msgstr ""
 
 #: ui/components/transcript_section.slint:107
-#: ui/components/transcript_section.slint:107
+#: ui/components/transcript_section.slint:108
 msgid "transcript.toolbar.search"
 msgstr ""
 
@@ -1521,23 +1539,23 @@ msgid "transcript.toolbar.copy"
 msgstr ""
 
 #: ui/components/transcript_section.slint:173
-#: ui/components/transcript_section.slint:173
+#: ui/components/transcript_section.slint:188
 msgid "transcript.row.seek"
 msgstr ""
 
-#: ui/components/transcript_section.slint:306
+#: ui/components/transcript_section.slint:305
 msgid "transcript.sessionEnd"
 msgstr ""
 
-#: ui/components/transcript_section.slint:306
+#: ui/components/transcript_section.slint:305
 msgid "transcript.sessionStart"
 msgstr ""
 
-#: ui/components/transcript_section.slint:375
+#: ui/components/transcript_section.slint:374
 msgid "transcript.empty"
 msgstr ""
 
-#: ui/components/transcript_section.slint:376
+#: ui/components/transcript_section.slint:375
 msgid "transcript.noMatches"
 msgstr ""
 
@@ -1678,7 +1696,7 @@ msgid "settings.audio.title"
 msgstr ""
 
 #: ui/components/settings/audio_section.slint:40
-#: ui/components/settings/audio_section.slint:40
+#: ui/components/settings/audio_section.slint:48
 msgid "settings.audio.captureSystemAudio"
 msgstr ""
 
@@ -1687,7 +1705,7 @@ msgid "settings.audio.captureSystemAudioHint"
 msgstr ""
 
 #: ui/components/settings/audio_section.slint:60
-#: ui/components/settings/audio_section.slint:60
+#: ui/components/settings/audio_section.slint:68
 msgid "settings.audio.autoStop"
 msgstr ""
 
@@ -1696,7 +1714,7 @@ msgid "settings.audio.autoStopHint"
 msgstr ""
 
 #: ui/components/settings/audio_section.slint:80
-#: ui/components/settings/audio_section.slint:80
+#: ui/components/settings/audio_section.slint:88
 msgid "settings.audio.removeHesitations"
 msgstr ""
 
@@ -1705,7 +1723,7 @@ msgid "settings.audio.removeHesitationsHint"
 msgstr ""
 
 #: ui/components/settings/audio_section.slint:100
-#: ui/components/settings/audio_section.slint:100
+#: ui/components/settings/audio_section.slint:108
 msgid "settings.audio.dictionaryCorrection"
 msgstr ""
 
@@ -1714,7 +1732,7 @@ msgid "settings.audio.dictionaryCorrectionHint"
 msgstr ""
 
 #: ui/components/settings/audio_section.slint:123
-#: ui/components/settings/audio_section.slint:123
+#: ui/components/settings/audio_section.slint:127
 msgid "settings.audio.closedLidMicrophone"
 msgstr ""
 
@@ -1835,7 +1853,7 @@ msgid "settings.summaryTemplates.promptLabel"
 msgstr ""
 
 #: ui/components/settings/summary_templates_section.slint:134
-#: ui/components/settings/summary_templates_section.slint:134
+#: ui/components/settings/summary_templates_section.slint:143
 msgid "settings.summaryTemplates.newName"
 msgstr ""
 
@@ -1916,7 +1934,7 @@ msgid "settings.interface.themeLabel"
 msgstr ""
 
 #: ui/components/settings/interface_section.slint:214
-#: ui/components/settings/interface_section.slint:214
+#: ui/components/settings/interface_section.slint:223
 msgid "settings.interface.autoPaste"
 msgstr ""
 
@@ -1941,7 +1959,7 @@ msgid "settings.interface.pushToTalkHint"
 msgstr ""
 
 #: ui/components/settings/interface_section.slint:301
-#: ui/components/settings/interface_section.slint:301
+#: ui/components/settings/interface_section.slint:324
 msgid "settings.interface.shortcutRecording"
 msgstr ""
 
@@ -1958,7 +1976,7 @@ msgid "settings.interface.busy"
 msgstr ""
 
 #: ui/components/settings/interface_section.slint:345
-#: ui/components/settings/interface_section.slint:345
+#: ui/components/settings/interface_section.slint:354
 msgid "settings.interface.hideOverlay"
 msgstr ""
 
@@ -1967,7 +1985,7 @@ msgid "settings.interface.hideOverlayHint"
 msgstr ""
 
 #: ui/components/settings/interface_section.slint:367
-#: ui/components/settings/interface_section.slint:367
+#: ui/components/settings/interface_section.slint:376
 msgid "settings.interface.showOverlayText"
 msgstr ""
 
@@ -1976,7 +1994,7 @@ msgid "settings.interface.showOverlayTextHint"
 msgstr ""
 
 #: ui/components/settings/interface_section.slint:391
-#: ui/components/settings/interface_section.slint:391
+#: ui/components/settings/interface_section.slint:396
 msgid "settings.interface.pasteMethod"
 msgstr ""
 
@@ -2009,7 +2027,7 @@ msgid "settings.polish.title"
 msgstr ""
 
 #: ui/components/settings/dictation_polish_section.slint:45
-#: ui/components/settings/dictation_polish_section.slint:45
+#: ui/components/settings/dictation_polish_section.slint:54
 msgid "settings.polish.enable"
 msgstr ""
 
@@ -2018,7 +2036,7 @@ msgid "settings.polish.enableHint"
 msgstr ""
 
 #: ui/components/settings/dictation_polish_section.slint:67
-#: ui/components/settings/dictation_polish_section.slint:67
+#: ui/components/settings/dictation_polish_section.slint:72
 msgid "settings.polish.template"
 msgstr ""
 
@@ -2067,7 +2085,7 @@ msgid "settings.polish.instructionsHint"
 msgstr ""
 
 #: ui/components/settings/dictation_polish_section.slint:164
-#: ui/components/settings/dictation_polish_section.slint:164
+#: ui/components/settings/dictation_polish_section.slint:165
 msgid "settings.polish.prompt"
 msgstr ""
 
@@ -2100,7 +2118,7 @@ msgid "settings.sounds.title"
 msgstr ""
 
 #: ui/components/settings/feedback_sounds_section.slint:20
-#: ui/components/settings/feedback_sounds_section.slint:20
+#: ui/components/settings/feedback_sounds_section.slint:28
 msgid "settings.sounds.enable"
 msgstr ""
 
@@ -2121,18 +2139,18 @@ msgid "settings.snippets.matchingHint"
 msgstr ""
 
 #: ui/components/settings/snippets_section.slint:71
-#: ui/components/settings/snippets_section.slint:71
+#: ui/components/settings/snippets_section.slint:184
 msgid "settings.snippets.triggerColumn"
 msgstr ""
 
 #: ui/components/settings/snippets_section.slint:74
-#: ui/components/settings/snippets_section.slint:74
-#: ui/components/settings/snippets_section.slint:74
+#: ui/components/settings/snippets_section.slint:75
+#: ui/components/settings/snippets_section.slint:187
 msgid "settings.snippets.trigger"
 msgstr ""
 
 #: ui/components/settings/snippets_section.slint:82
-#: ui/components/settings/snippets_section.slint:82
+#: ui/components/settings/snippets_section.slint:189
 msgid "settings.snippets.expansionColumn"
 msgstr ""
 
@@ -2141,7 +2159,7 @@ msgid "settings.snippets.expansion"
 msgstr ""
 
 #: ui/components/settings/snippets_section.slint:86
-#: ui/components/settings/snippets_section.slint:86
+#: ui/components/settings/snippets_section.slint:192
 msgid "settings.snippets.textLabel"
 msgstr ""
 
@@ -2218,7 +2236,7 @@ msgid "settings.modelDelete.deleting"
 msgstr ""
 
 #: ui/components/settings/model_delete_row.slint:36
-#: ui/components/settings/model_delete_row.slint:36
+#: ui/components/settings/model_delete_row.slint:79
 msgid "settings.modelDelete.recording"
 msgstr ""
 
@@ -2319,7 +2337,7 @@ msgid "settings.calendar.title"
 msgstr ""
 
 #: ui/components/settings/calendar_section.slint:47
-#: ui/components/settings/calendar_section.slint:47
+#: ui/components/settings/calendar_section.slint:56
 msgid "settings.calendar.integration"
 msgstr ""
 
@@ -2360,7 +2378,7 @@ msgid "settings.calendar.minuteSuffix"
 msgstr ""
 
 #: ui/components/settings/calendar_section.slint:119
-#: ui/components/settings/calendar_section.slint:119
+#: ui/components/settings/calendar_section.slint:128
 msgid "settings.calendar.sharedOnly"
 msgstr ""
 
@@ -2376,104 +2394,104 @@ msgstr ""
 msgid "settings.calendar.calendarsHint"
 msgstr ""
 
-#: ui/components/settings/dictionary_section.slint:58
+#: ui/components/settings/dictionary_section.slint:60
 msgid "settings.dictionary.mode.disabled"
 msgstr ""
 
-#: ui/components/settings/dictionary_section.slint:59
+#: ui/components/settings/dictionary_section.slint:61
 msgid "settings.dictionary.mode.suggestions"
 msgstr ""
 
-#: ui/components/settings/dictionary_section.slint:60
+#: ui/components/settings/dictionary_section.slint:62
 msgid "settings.dictionary.mode.automatic"
 msgstr ""
 
-#: ui/components/settings/dictionary_section.slint:68
+#: ui/components/settings/dictionary_section.slint:70
 msgid "settings.dictionary.title"
 msgstr ""
 
-#: ui/components/settings/dictionary_section.slint:73
-#: ui/components/settings/dictionary_section.slint:73
+#: ui/components/settings/dictionary_section.slint:75
+#: ui/components/settings/dictionary_section.slint:90
 msgid "settings.dictionary.learning"
 msgstr ""
 
-#: ui/components/settings/dictionary_section.slint:74
+#: ui/components/settings/dictionary_section.slint:76
 msgid "settings.dictionary.learningHint"
 msgstr ""
 
-#: ui/components/settings/dictionary_section.slint:106
+#: ui/components/settings/dictionary_section.slint:108
 msgid "settings.dictionary.suggestions.title"
 msgstr ""
 
-#: ui/components/settings/dictionary_section.slint:140
+#: ui/components/settings/dictionary_section.slint:142
 msgid "settings.dictionary.suggestions.correction"
 msgstr ""
 
-#: ui/components/settings/dictionary_section.slint:141
+#: ui/components/settings/dictionary_section.slint:143
 msgid "settings.dictionary.suggestions.change"
 msgstr ""
 
-#: ui/components/settings/dictionary_section.slint:171
+#: ui/components/settings/dictionary_section.slint:173
 msgid "settings.dictionary.suggestions.dismiss"
 msgstr ""
 
-#: ui/components/settings/dictionary_section.slint:172
+#: ui/components/settings/dictionary_section.slint:174
 msgid "settings.dictionary.suggestions.dismissLabel"
 msgstr ""
 
-#: ui/components/settings/dictionary_section.slint:178
+#: ui/components/settings/dictionary_section.slint:180
 msgid "settings.dictionary.suggestions.accept"
 msgstr ""
 
-#: ui/components/settings/dictionary_section.slint:179
+#: ui/components/settings/dictionary_section.slint:181
 msgid "settings.dictionary.suggestions.acceptLabel"
 msgstr ""
 
-#: ui/components/settings/dictionary_section.slint:205
+#: ui/components/settings/dictionary_section.slint:207
 msgid "settings.dictionary.termColumn"
 msgstr ""
 
-#: ui/components/settings/dictionary_section.slint:206
+#: ui/components/settings/dictionary_section.slint:208
 msgid "settings.dictionary.pronunciationColumn"
 msgstr ""
 
-#: ui/components/settings/dictionary_section.slint:207
+#: ui/components/settings/dictionary_section.slint:209
 msgid "settings.dictionary.categoryColumn"
 msgstr ""
 
-#: ui/components/settings/dictionary_section.slint:215
+#: ui/components/settings/dictionary_section.slint:217
 msgid "settings.dictionary.termExample"
 msgstr ""
 
-#: ui/components/settings/dictionary_section.slint:216
+#: ui/components/settings/dictionary_section.slint:218
 msgid "settings.dictionary.term"
 msgstr ""
 
-#: ui/components/settings/dictionary_section.slint:221
+#: ui/components/settings/dictionary_section.slint:223
 msgid "settings.dictionary.pronunciationExample"
 msgstr ""
 
-#: ui/components/settings/dictionary_section.slint:222
+#: ui/components/settings/dictionary_section.slint:224
 msgid "settings.dictionary.pronunciation"
 msgstr ""
 
-#: ui/components/settings/dictionary_section.slint:227
+#: ui/components/settings/dictionary_section.slint:229
 msgid "settings.dictionary.categoryExample"
 msgstr ""
 
-#: ui/components/settings/dictionary_section.slint:228
+#: ui/components/settings/dictionary_section.slint:230
 msgid "settings.dictionary.category"
 msgstr ""
 
-#: ui/components/settings/dictionary_section.slint:232
+#: ui/components/settings/dictionary_section.slint:234
 msgid "settings.dictionary.add"
 msgstr ""
 
-#: ui/components/settings/dictionary_section.slint:249
+#: ui/components/settings/dictionary_section.slint:251
 msgid "settings.dictionary.empty"
 msgstr ""
 
-#: ui/components/settings/dictionary_section.slint:309
+#: ui/components/settings/dictionary_section.slint:311
 msgid "settings.dictionary.delete"
 msgstr ""
 
@@ -2621,7 +2639,7 @@ msgstr ""
 msgid "settings.data.retention.none"
 msgstr ""
 
-#: ui/components/settings/settings_options.slint:88
+#: ui/components/settings/intelligence_section.slint:113
 #: ui/components/settings/settings_options.slint:88
 msgid "settings.ai.appleEngine"
 msgstr ""
@@ -2695,8 +2713,8 @@ msgid "settings.about.updateFailed"
 msgstr ""
 
 #: ui/components/settings/about_section.slint:52
-#: ui/components/settings/about_section.slint:52
-#: ui/components/settings/about_section.slint:52
+#: ui/components/settings/about_section.slint:54
+#: ui/components/settings/about_section.slint:55
 msgid "settings.about.checkUpdates"
 msgstr ""
 
@@ -2761,7 +2779,7 @@ msgid "settings.diagnostics.title"
 msgstr ""
 
 #: ui/components/settings/diagnostics_section.slint:30
-#: ui/components/settings/diagnostics_section.slint:30
+#: ui/components/settings/diagnostics_section.slint:39
 msgid "settings.diagnostics.logging"
 msgstr ""
 
@@ -2834,7 +2852,7 @@ msgid "settings.ai.ollama.offline"
 msgstr ""
 
 #: ui/components/settings/intelligence_section.slint:86
-#: ui/components/settings/intelligence_section.slint:86
+#: ui/components/settings/intelligence_section.slint:101
 msgid "settings.ai.retry"
 msgstr ""
 
@@ -2851,7 +2869,7 @@ msgid "settings.ai.systemSettings"
 msgstr ""
 
 #: ui/components/settings/intelligence_section.slint:144
-#: ui/components/settings/intelligence_section.slint:144
+#: ui/components/settings/intelligence_section.slint:150
 msgid "settings.ai.ollama.url"
 msgstr ""
 
@@ -2864,7 +2882,7 @@ msgid "settings.ai.ollama.urlPlaceholder"
 msgstr ""
 
 #: ui/components/settings/intelligence_section.slint:166
-#: ui/components/settings/intelligence_section.slint:166
+#: ui/components/settings/intelligence_section.slint:170
 msgid "settings.ai.ollama.model"
 msgstr ""
 
@@ -2913,7 +2931,7 @@ msgid "settings.data.audioSize"
 msgstr ""
 
 #: ui/components/settings/data_section.slint:108
-#: ui/components/settings/data_section.slint:108
+#: ui/components/settings/data_section.slint:113
 msgid "settings.data.retention"
 msgstr ""
 
@@ -2981,106 +2999,106 @@ msgstr ""
 msgid "settings.data.mcp.codeHint"
 msgstr ""
 
-#: ui/components/settings/model_section.slint:41
+#: ui/components/settings/model_section.slint:40
 msgid "settings.model.title"
 msgstr ""
 
-#: ui/components/settings/model_section.slint:50
-#: ui/components/settings/model_section.slint:50
+#: ui/components/settings/model_section.slint:49
+#: ui/components/settings/model_section.slint:77
 msgid "settings.model.selector"
 msgstr ""
 
-#: ui/components/settings/model_section.slint:52
+#: ui/components/settings/model_section.slint:51
 msgid "settings.model.recording"
 msgstr ""
 
-#: ui/components/settings/model_section.slint:53
+#: ui/components/settings/model_section.slint:52
 msgid "settings.model.description"
 msgstr ""
 
-#: ui/components/settings/model_section.slint:62
+#: ui/components/settings/model_section.slint:61
 msgid "settings.model.downloadRequired"
 msgstr ""
 
-#: ui/components/settings/model_section.slint:63
+#: ui/components/settings/model_section.slint:62
 msgid "settings.model.downloading"
 msgstr ""
 
-#: ui/components/settings/model_section.slint:64
+#: ui/components/settings/model_section.slint:63
 msgid "settings.model.loadRequired"
 msgstr ""
 
-#: ui/components/settings/model_section.slint:65
+#: ui/components/settings/model_section.slint:64
 msgid "settings.model.loading"
 msgstr ""
 
-#: ui/components/settings/model_section.slint:66
+#: ui/components/settings/model_section.slint:65
 msgid "settings.model.ready"
 msgstr ""
 
-#: ui/components/settings/model_section.slint:67
+#: ui/components/settings/model_section.slint:66
 msgid "settings.model.unloading"
 msgstr ""
 
-#: ui/components/settings/model_section.slint:68
+#: ui/components/settings/model_section.slint:67
 msgid "settings.model.error"
 msgstr ""
 
-#: ui/components/settings/model_section.slint:69
+#: ui/components/settings/model_section.slint:68
 msgid "settings.model.captureError"
 msgstr ""
 
-#: ui/components/settings/model_section.slint:92
+#: ui/components/settings/model_section.slint:90
 msgid "settings.model.apple.languageHint"
 msgstr ""
 
-#: ui/components/settings/model_section.slint:92
+#: ui/components/settings/model_section.slint:90
 msgid "settings.model.apple.privacy"
 msgstr ""
 
-#: ui/components/settings/model_section.slint:94
-#: ui/components/settings/model_section.slint:94
+#: ui/components/settings/model_section.slint:92
+#: ui/components/settings/model_section.slint:117
 msgid "settings.model.openLanguageSettings"
 msgstr ""
 
-#: ui/components/settings/model_section.slint:103
+#: ui/components/settings/model_section.slint:101
 msgid "settings.model.apple.unavailable"
 msgstr ""
 
-#: ui/components/settings/model_section.slint:105
+#: ui/components/settings/model_section.slint:103
 msgid "settings.model.apple.requiresUpdate"
 msgstr ""
 
-#: ui/components/settings/model_section.slint:107
+#: ui/components/settings/model_section.slint:105
 msgid "settings.model.apple.unsupported"
 msgstr ""
 
-#: ui/components/settings/model_section.slint:109
+#: ui/components/settings/model_section.slint:107
 msgid "settings.model.apple.unsupportedBuild"
 msgstr ""
 
-#: ui/components/settings/model_section.slint:111
+#: ui/components/settings/model_section.slint:109
 msgid "settings.model.apple.unsupportedLocale"
 msgstr ""
 
-#: ui/components/settings/model_section.slint:113
+#: ui/components/settings/model_section.slint:111
 msgid "settings.model.apple.missingResources"
 msgstr ""
 
-#: ui/components/settings/model_section.slint:115
+#: ui/components/settings/model_section.slint:113
 msgid "settings.model.apple.checkFailed"
 msgstr ""
 
-#: ui/components/settings/model_section.slint:123
+#: ui/components/settings/model_section.slint:121
 msgid "settings.model.openSoftwareUpdate"
 msgstr ""
 
-#: ui/components/settings/model_section.slint:150
-#: ui/components/settings/model_section.slint:150
+#: ui/components/settings/model_section.slint:148
+#: ui/components/settings/model_section.slint:152
 msgid "settings.model.unloadDelay"
 msgstr ""
 
-#: ui/components/settings/model_section.slint:151
+#: ui/components/settings/model_section.slint:149
 msgid "settings.model.unloadDelayHint"
 msgstr ""
 
@@ -3105,7 +3123,7 @@ msgid "settings.summaries.experimental"
 msgstr ""
 
 #: ui/components/settings/summarization_section.slint:17
-#: ui/components/settings/summarization_section.slint:17
+#: ui/components/settings/summarization_section.slint:25
 msgid "settings.summaries.enable"
 msgstr ""
 
@@ -3162,7 +3180,7 @@ msgid "permissions.calendarHint"
 msgstr ""
 
 #: ui/components/onboarding/permissions_step.slint:50
-#: ui/components/onboarding/permissions_step.slint:50
+#: ui/components/onboarding/permissions_step.slint:188
 msgid "permissions.openSettings"
 msgstr ""
 
@@ -3215,7 +3233,7 @@ msgid "permissions.unsupported"
 msgstr ""
 
 #: ui/components/onboarding/permissions_step.slint:142
-#: ui/components/onboarding/permissions_step.slint:142
+#: ui/components/onboarding/permissions_step.slint:202
 msgid "permissions.checking"
 msgstr ""
 
@@ -3248,7 +3266,7 @@ msgid "update.dialog.version"
 msgstr ""
 
 #: ui/components/onboarding/update_available_dialog.slint:56
-#: ui/components/onboarding/update_available_dialog.slint:56
+#: ui/components/onboarding/update_available_dialog.slint:81
 msgid "update.dialog.downloading"
 msgstr ""
 
@@ -3264,6 +3282,7 @@ msgstr ""
 msgid "update.dialog.retry"
 msgstr ""
 
-#: ui/components/onboarding/update_available_dialog.slint:63 ui/components/settings/about_section.slint:56
+#: ui/components/onboarding/update_available_dialog.slint:63
+#: ui/components/settings/about_section.slint:56
 msgid "update.dialog.download"
 msgstr ""

@@ -40,55 +40,56 @@ msgstr "{} (organizer)"
 msgid "meeting.participant.self"
 msgstr "{} (you)"
 
-#: ui/components/participants_editor.slint:82
+#: ui/components/participants_editor.slint:86
 msgid "meeting.participant.add"
 msgstr "Add a participant"
 
-#: ui/components/participants_editor.slint:95
+#: ui/components/participants_editor.slint:99
 msgid "meeting.participant.remove"
 msgstr "Remove {}"
 
-#: ui/components/participants_editor.slint:112
+#: ui/components/participants_editor.slint:116
 msgid "meeting.participant.name"
 msgstr "Participant name"
 
-#: ui/components/participants_editor.slint:113
+#: ui/components/participants_editor.slint:117
 msgid "meeting.participant.nameInput"
 msgstr "Name of the participant to add"
 
-#: ui/components/participants_editor.slint:122
+#: ui/components/participants_editor.slint:126
 msgid "meeting.participant.done"
 msgstr "Done"
 
-#: ui/meeting_detail.slint:46
+#: ui/meeting_detail.slint:42
 msgid "meeting.detail.export.markdown"
 msgstr "Markdown (.md)"
 
-#: ui/meeting_detail.slint:47
+#: ui/meeting_detail.slint:43
 msgid "meeting.detail.export.json"
 msgstr "JSON (.json)"
 
-#: ui/meeting_detail.slint:48
+#: ui/meeting_detail.slint:44
 msgid "meeting.detail.export.srt"
 msgstr "Subtitles (.srt)"
 
-#: ui/meeting_detail.slint:49
+#: ui/meeting_detail.slint:45
 msgid "meeting.detail.export.vtt"
 msgstr "Subtitles (.vtt)"
 
-#: ui/meeting_detail.slint:158
+#: ui/meeting_detail.slint:162
 msgid "meeting.detail.reading"
 msgstr "Reading"
 
-#: ui/meeting_detail.slint:159 ui/meeting_detail.slint:531
+#: ui/meeting_detail.slint:163
+#: ui/meeting_detail.slint:525
 msgid "meeting.detail.transcript"
 msgstr "Transcription"
 
-#: ui/meeting_detail.slint:202
+#: ui/meeting_detail.slint:203
 msgid "meeting.detail.backToHistory"
 msgstr "Back to history"
 
-#: ui/meeting_detail.slint:203
+#: ui/meeting_detail.slint:204
 msgid "meeting.detail.history"
 msgstr "History"
 
@@ -104,230 +105,240 @@ msgstr "Meeting title"
 msgid "meeting.detail.dateTime"
 msgstr "{1}/{0}/{2} {3}:{4}"
 
-#: ui/meeting_detail.slint:301
+#: ui/meeting_detail.slint:289
 msgid "meeting.detail.resumeLabel"
 msgstr "Resume recording"
 
-#: ui/meeting_detail.slint:302 ui/meeting_detail.slint:375
+#: ui/meeting_detail.slint:290
+#: ui/meeting_detail.slint:363
 msgid "meeting.detail.resume"
 msgstr "Resume"
 
-#: ui/meeting_detail.slint:311
+#: ui/meeting_detail.slint:298
 msgid "meeting.detail.export"
 msgstr "Export"
 
-#: ui/meeting_detail.slint:312
+#: ui/meeting_detail.slint:299
 msgid "meeting.detail.exportLabel"
 msgstr "Export meeting"
 
-#: ui/meeting_detail.slint:315
+#: ui/meeting_detail.slint:302
 msgid "meeting.detail.export.audio"
 msgstr "Audio (.ogg)"
 
-#: ui/meeting_detail.slint:359
+#: ui/meeting_detail.slint:347
 msgid "meeting.detail.view"
 msgstr "Meeting view"
 
-#: ui/meeting_detail.slint:374
+#: ui/meeting_detail.slint:362
 msgid "meeting.detail.interrupted"
 msgstr "Sleep interrupted this meeting. Resume recording to continue."
 
-#: ui/meeting_detail.slint:410
+#: ui/meeting_detail.slint:399
 msgid "meeting.detail.empty"
 msgstr "This meeting has no recordings."
 
-#: ui/meeting_detail.slint:417
+#: ui/meeting_detail.slint:406
 msgid "meeting.detail.noContent"
 msgstr "No audio, no transcript, and no summary."
 
-#: ui/meeting_detail.slint:480
+#: ui/meeting_detail.slint:473
 msgid "meeting.detail.notes.title"
 msgstr "Notes"
 
-#: ui/meeting_detail.slint:488
+#: ui/meeting_detail.slint:481
 msgid "meeting.detail.notes.saved"
 msgstr "Saved"
 
-#: ui/meeting_detail.slint:493
+#: ui/meeting_detail.slint:486
 msgid "meeting.detail.notes.saving"
 msgstr "Saving…"
 
-#: ui/meeting_detail.slint:503
+#: ui/meeting_detail.slint:497
 msgid "meeting.detail.notes.placeholder"
 msgstr "Add important decisions, actions and names..."
 
-#: ui/meeting_detail.slint:504
+#: ui/meeting_detail.slint:498
 msgid "meeting.detail.notes.input"
 msgstr "Meeting notes"
 
-#: ui/meeting_detail.slint:509
+#: ui/meeting_detail.slint:503
 msgid "meeting.detail.notes.help"
 msgstr "Notes are saved with the meeting and improve the summary."
 
-#: ui/meeting_detail.slint:539
+#: ui/meeting_detail.slint:533
 msgid "meeting.detail.showTranscript"
 msgstr "View full transcript"
 
-#: ui/meeting_detail.slint:547
+#: ui/meeting_detail.slint:540
 msgid "meeting.detail.noTranscript"
 msgstr "No text transcribed for this meeting."
 
-#: ui/meeting_detail.slint:586 ui/meeting_detail.slint:587
+#: ui/meeting_detail.slint:563
+#: ui/meeting_detail.slint:564
 msgid "meeting.detail.delete"
 msgstr "Delete meeting"
 
-#: ui/meeting_detail.slint:596
+#: ui/meeting_detail.slint:572
 msgid "meeting.detail.deletePrompt"
 msgstr "Delete this meeting permanently?"
 
-#: ui/meeting_detail.slint:603 ui/meeting_detail.slint:604
+#: ui/meeting_detail.slint:579
+#: ui/meeting_detail.slint:580
 msgid "meeting.detail.confirmDelete"
 msgstr "Yes, delete"
 
-#: ui/meeting_detail.slint:616
+#: ui/meeting_detail.slint:591
 msgid "meeting.detail.cancelDelete"
 msgstr "Cancel"
 
-#: ui/meeting_detail.slint:633
+#: ui/meeting_detail.slint:605
 msgid "meeting.detail.deleteFailed"
 msgstr "Could not delete the meeting: {}"
 
+#: ui/meeting_detail.slint:258
 msgid "meeting.detail.segmentCount"
 msgid_plural "meeting.detail.segmentCount.plural"
 msgstr[0] "{n} segment"
 msgstr[1] "{n} segments"
 
+#: ui/meeting_detail.slint:260
 msgid "meeting.detail.sessionCount"
 msgid_plural "meeting.detail.sessionCount.plural"
 msgstr[0] "{n} session"
 msgstr[1] "{n} sessions"
 
-#: ui/settings_view.slint:343
+#: ui/settings_view.slint:300
 msgid "settings.window.done"
 msgstr "Done"
 
-#: ui/settings_view.slint:344
+#: ui/settings_view.slint:301
 msgid "settings.window.close"
 msgstr "Close settings"
 
-#: ui/settings_view.slint:353
+#: ui/settings_view.slint:309
 msgid "settings.window.title"
 msgstr "Settings"
 
-#: ui/settings_view.slint:361
+#: ui/settings_view.slint:317
 msgid "settings.window.savedStateUnknown"
 msgstr "Unknown state of the saved settings: {}"
 
-#: ui/settings_view.slint:362
+#: ui/settings_view.slint:318
 msgid "settings.window.saveError"
 msgstr "Saving settings: {}"
 
-#: ui/settings_view.slint:369
+#: ui/settings_view.slint:325
 msgid "settings.window.draftStateUnknown"
 msgstr "Draft kept, unknown settings state: {}"
 
-#: ui/settings_view.slint:370
+#: ui/settings_view.slint:326
 msgid "settings.window.draftKept"
 msgstr "Draft kept: {}"
 
-#: ui/recording_view.slint:121
+#: ui/recording_view.slint:198
 msgid "recording.tentativeText"
 msgstr " {}"
 
-#: ui/recording_view.slint:164
+#: ui/recording_view.slint:241
 msgid "recording.meeting"
 msgstr "Live meeting"
 
-#: ui/recording_view.slint:164
+#: ui/recording_view.slint:241
 msgid "recording.dictation"
 msgstr "Dictation"
 
-#: ui/recording_view.slint:197
+#: ui/recording_view.slint:291
 msgid "recording.stopLabel"
 msgstr "Stop recording"
 
-#: ui/recording_view.slint:198
+#: ui/recording_view.slint:292
 msgid "recording.stop"
 msgstr "Stop"
 
+#: ui/recording_view.slint:275
 msgid "recording.exportSnapshot"
 msgstr "Export current state"
 
+#: ui/recording_view.slint:276
 msgid "recording.exportSnapshotLabel"
 msgstr "Export the meeting's current state"
 
+#: ui/recording_view.slint:279
 msgid "recording.audioAfterStop"
 msgstr "Audio: available after stopping"
 
-#: ui/recording_view.slint:233
+#: ui/recording_view.slint:327
 msgid "recording.resumed"
 msgstr "Recording resumed after sleep."
 
-#: ui/recording_view.slint:242
+#: ui/recording_view.slint:339
 msgid "recording.micOnlyWarningLabel"
 msgstr ""
 "Warning. Only your microphone is recorded. Audio from other participants is "
 "unavailable."
 
-#: ui/recording_view.slint:243
+#: ui/recording_view.slint:340
 msgid "recording.micOnlyWarning"
 msgstr ""
 "Only your microphone is recorded. Audio from other participants is "
 "unavailable."
 
-#: ui/recording_view.slint:256
+#: ui/recording_view.slint:351
 msgid "recording.durationLimit"
 msgstr "Maximum meeting duration reached. Stopping the recording."
 
-#: ui/recording_view.slint:257
+#: ui/recording_view.slint:352
 msgid "recording.silenceWarning"
 msgstr "No speech detected for {} min. Recording will stop soon."
 
-#: ui/recording_view.slint:259
+#: ui/recording_view.slint:354
 msgid "recording.keepRecording"
 msgstr "Keep recording"
 
-#: ui/recording_view.slint:265
+#: ui/recording_view.slint:359
 msgid "recording.stopNow"
 msgstr "Stop now"
 
-#: ui/recording_view.slint:295 ui/recording_view.slint:426
+#: ui/recording_view.slint:388
+#: ui/recording_view.slint:524
 msgid "recording.starting"
 msgstr "Starting…"
 
-#: ui/recording_view.slint:295 ui/recording_view.slint:426
+#: ui/recording_view.slint:388
+#: ui/recording_view.slint:524
 msgid "recording.listening"
 msgstr "Listening…"
 
-#: ui/recording_view.slint:325
+#: ui/recording_view.slint:418
 msgid "recording.autoPasteHint"
 msgstr "Automatically pasted to your last app upon stopping"
 
-#: ui/recording_view.slint:375
+#: ui/recording_view.slint:469
 msgid "recording.transcript"
 msgstr "LIVE TRANSCRIPTION"
 
-#: ui/recording_view.slint:382
+#: ui/recording_view.slint:476
 msgid "recording.systemAudioActive"
 msgstr "System audio active"
 
-#: ui/recording_view.slint:383
+#: ui/recording_view.slint:477
 msgid "recording.systemAudioChecking"
 msgstr "Checking system audio"
 
-#: ui/recording_view.slint:384
+#: ui/recording_view.slint:478
 msgid "recording.micOnly"
 msgstr "Mic only"
 
-#: ui/recording_view.slint:471
+#: ui/recording_view.slint:600
 msgid "recording.notes.title"
 msgstr "NOTES"
 
-#: ui/recording_view.slint:482
+#: ui/recording_view.slint:614
 msgid "recording.notes.placeholder"
 msgstr "Note decisions, actions, names..."
 
-#: ui/recording_view.slint:483
+#: ui/recording_view.slint:615
 msgid "recording.notes.input"
 msgstr "Meeting notes"
 
@@ -359,7 +370,8 @@ msgstr "This meeting was deleted."
 msgid "compression.error.ongoing"
 msgstr "Available after recording ends."
 
-#: ui/compression.slint:13 ui/compression.slint:26
+#: ui/compression.slint:13
+#: ui/compression.slint:26
 msgid "compression.error.emptyTranscript"
 msgstr "The transcript has no text."
 
@@ -391,7 +403,8 @@ msgstr "Invalid compression model: {}"
 msgid "compression.error.failed"
 msgstr "Compression failed: {}"
 
-#: ui/compression.slint:21 ui/compression.slint:25
+#: ui/compression.slint:21
+#: ui/compression.slint:25
 msgid "compression.error.database"
 msgstr "Database error: {}"
 
@@ -403,233 +416,244 @@ msgstr "Compression engine error: {}"
 msgid "compression.error.provider"
 msgstr "Summary provider unavailable: {}"
 
-#: ui/compression.slint:28
+#: ui/compression.slint:29
 msgid "compression.error.summary"
 msgstr "Summary generation failed: {}"
 
-#: ui/onboarding_view.slint:74
+#: ui/onboarding_view.slint:84
 msgid "onboarding.permissions.title"
 msgstr "Permissions"
 
-#: ui/onboarding_view.slint:75 ui/onboarding_view.slint:280
+#: ui/onboarding_view.slint:85
+#: ui/onboarding_view.slint:316
 msgid "onboarding.microphone.title"
 msgstr "Choose your microphone"
 
-#: ui/onboarding_view.slint:76 ui/onboarding_view.slint:340
+#: ui/onboarding_view.slint:86
+#: ui/onboarding_view.slint:379
+#: ui/onboarding_view.slint:388
 msgid "onboarding.model.title"
 msgstr "Transcription model"
 
-#: ui/onboarding_view.slint:77
+#: ui/onboarding_view.slint:87
 msgid "onboarding.shortcut.title"
 msgstr "Keyboard shortcut"
 
-#: ui/onboarding_view.slint:81
+#: ui/onboarding_view.slint:91
 msgid "onboarding.permissions.description"
 msgstr "Soufflé needs these macOS permissions to work."
 
-#: ui/onboarding_view.slint:82
+#: ui/onboarding_view.slint:92
 msgid "onboarding.microphone.description"
 msgstr "You can change this choice later in Settings."
 
-#: ui/onboarding_view.slint:83
+#: ui/onboarding_view.slint:93
 msgid "onboarding.model.description"
 msgstr "Downloaded once, everything runs offline afterwards."
 
-#: ui/onboarding_view.slint:84
+#: ui/onboarding_view.slint:94
 msgid "onboarding.shortcut.description"
 msgstr "Used to start and stop dictation from any application."
 
-#: ui/onboarding_view.slint:93
+#: ui/onboarding_view.slint:106
 msgid "onboarding.downloadAndContinue"
 msgstr "Download and continue"
 
-#: ui/onboarding_view.slint:94
+#: ui/onboarding_view.slint:107
 msgid "onboarding.finish"
 msgstr "Finish"
 
-#: ui/onboarding_view.slint:95
+#: ui/onboarding_view.slint:108
 msgid "onboarding.continue"
 msgstr "Continue"
 
-#: ui/onboarding_view.slint:151
+#: ui/onboarding_view.slint:168
+#: ui/onboarding_view.slint:195
 msgid "onboarding.appName"
 msgstr "Soufflé"
 
-#: ui/onboarding_view.slint:158
+#: ui/onboarding_view.slint:175
+#: ui/onboarding_view.slint:200
 msgid "onboarding.tagline"
 msgstr "Local speech-to-text for dictation and meetings."
 
-#: ui/onboarding_view.slint:168
+#: ui/onboarding_view.slint:210
 msgid "onboarding.privacy"
 msgstr "Your audio is transcribed on this Mac. No account."
 
-#: ui/onboarding_view.slint:200 ui/onboarding_view.slint:219
+#: ui/onboarding_view.slint:236
+#: ui/onboarding_view.slint:255
 msgid "onboarding.stepCounter"
 msgstr "Step {} of {}"
 
-#: ui/onboarding_view.slint:201
+#: ui/onboarding_view.slint:237
 msgid "onboarding.stepTemplate"
 msgstr "Step {{current}} of {{total}}"
 
-#: ui/onboarding_view.slint:202
+#: ui/onboarding_view.slint:238
 msgid "onboarding.currentStep"
 msgstr "Current step"
 
-#: ui/onboarding_view.slint:284
+#: ui/onboarding_view.slint:323
 msgid "onboarding.refresh"
 msgstr "Refresh"
 
-#: ui/onboarding_view.slint:303 ui/onboarding_view.slint:317
+#: ui/onboarding_view.slint:342
+#: ui/onboarding_view.slint:356
 msgid "onboarding.inputLevel"
 msgstr "Input level"
 
-#: ui/onboarding_view.slint:308
+#: ui/onboarding_view.slint:347
 msgid "onboarding.microphone.test"
 msgstr "Speak to check that the microphone picks up your voice."
 
-#: ui/onboarding_view.slint:322
+#: ui/onboarding_view.slint:361
 msgid "onboarding.microphone.missing"
 msgstr "No microphone detected. Plug one in, then refresh."
 
-#: ui/onboarding_view.slint:333
+#: ui/onboarding_view.slint:372
 msgid "onboarding.model.ready"
 msgstr "Model ready."
 
-#: ui/onboarding_view.slint:361
+#: ui/onboarding_view.slint:402
 msgid "onboarding.model.downloading"
 msgstr "Downloading model…"
 
-#: ui/onboarding_view.slint:366
+#: ui/onboarding_view.slint:407
 msgid "onboarding.model.offline"
 msgstr "One time only. Everything then runs offline."
 
-#: ui/onboarding_view.slint:379
+#: ui/onboarding_view.slint:420
 msgid "onboarding.model.loading"
 msgstr "Loading model…"
 
-#: ui/onboarding_view.slint:412
+#: ui/onboarding_view.slint:453
 msgid "onboarding.shortcut.instructions"
 msgstr "Click the shortcut, then press the keys you want. Escape cancels."
 
-#: ui/onboarding_view.slint:436
+#: ui/onboarding_view.slint:475
 msgid "onboarding.shortcut.needsAccessibility"
 msgstr ""
 "Automatic paste needs Accessibility, which isn't granted yet. Your dictation "
 "will go to your history instead."
 
-#: ui/onboarding_view.slint:438
+#: ui/onboarding_view.slint:477
 msgid "onboarding.reviewPermissions"
 msgstr "Review permissions"
 
-#: ui/onboarding_view.slint:490
+#: ui/onboarding_view.slint:489
 msgid "onboarding.launchAtLogin"
 msgstr "Launch at login"
 
-#: ui/onboarding_view.slint:491
+#: ui/onboarding_view.slint:490
 msgid "onboarding.launchAtLoginHint"
 msgstr "Open Soufflé automatically at Mac startup."
 
-#: ui/onboarding_view.slint:501
+#: ui/onboarding_view.slint:499
 msgid "onboarding.launchAtLoginLabel"
 msgstr "Launch Soufflé at login"
 
-#: ui/onboarding_view.slint:511
+#: ui/onboarding_view.slint:507
 msgid "onboarding.launchAtLoginFailed"
 msgstr "macOS did not apply this choice. The switch shows the current state."
 
-#: ui/onboarding_view.slint:454
+#: ui/onboarding_view.slint:520
 msgid "onboarding.back"
 msgstr "Back"
 
-#: ui/onboarding_view.slint:461
+#: ui/onboarding_view.slint:527
 msgid "onboarding.permissions.skipHint"
 msgstr "You can grant these later when prompted."
 
-#: ui/main_window.slint:61
+#: ui/main_window.slint:62
 msgid "app.window.title"
 msgstr "Soufflé"
 
-#: ui/idle_view.slint:57
+#: ui/components/error_labels.slint:14
 msgid "home.model.notDownloaded"
 msgstr "Model not downloaded - open Settings to download."
 
-#: ui/idle_view.slint:60
+#: ui/components/error_labels.slint:17
 msgid "home.model.preparing"
 msgstr "Model is preparing. Please try again when ready."
 
-#: ui/idle_view.slint:63
+#: ui/components/error_labels.slint:20
 msgid "home.model.error"
 msgstr "Model error. Please retry from Settings."
 
-#: ui/idle_view.slint:66
+#: ui/components/error_labels.slint:23
 msgid "home.meeting.unexpectedState"
 msgstr "The meeting left its finalization state unexpectedly."
 
-#: ui/idle_view.slint:69
+#: ui/components/error_labels.slint:26
 msgid "home.meeting.timeout"
 msgstr "Meeting finalization timed out after 30 seconds."
 
-#: ui/idle_view.slint:110
+#: ui/idle_view.slint:106
 msgid "home.recordingNotifications"
 msgstr "Recording notifications"
 
-#: ui/idle_view.slint:132
+#: ui/idle_view.slint:130
 msgid "home.reformulating"
 msgstr "Reformulating…"
 
-#: ui/idle_view.slint:167 ui/components/settings/interface_section.slint:323
+#: ui/components/settings/interface_section.slint:255
+#: ui/components/settings/interface_section.slint:289
+#: ui/idle_view.slint:165
 msgid "settings.interface.clear"
 msgstr "Clear"
 
-#: ui/idle_view.slint:168
+#: ui/idle_view.slint:166
 msgid "home.search.label"
 msgstr "Search transcripts and meetings"
 
-#: ui/idle_view.slint:174
+#: ui/idle_view.slint:172
 msgid "home.searchPlaceholder"
 msgstr "Search transcriptions and meetings"
 
-#: ui/idle_view.slint:185
+#: ui/idle_view.slint:188
 msgid "home.filter.all"
 msgstr "All"
 
-#: ui/idle_view.slint:194
+#: ui/idle_view.slint:197
 msgid "home.filter.meetings"
 msgstr "Meetings"
 
-#: ui/idle_view.slint:203
+#: ui/idle_view.slint:206
 msgid "home.filter.dictations"
 msgstr "Dictations"
 
-#: ui/idle_view.slint:226
+#: ui/idle_view.slint:229
 msgid "home.history"
 msgstr "History"
 
-#: ui/components/transcript_words.slint:197
+#: ui/components/transcript_words.slint:355
 msgid "dictionary.alias.title"
 msgstr "Dictionary alias"
 
-#: ui/components/transcript_words.slint:204
+#: ui/components/transcript_words.slint:362
 msgid "dictionary.alias.close"
 msgstr "Close"
 
-#: ui/components/transcript_words.slint:216
+#: ui/components/transcript_words.slint:374
+#: ui/components/transcript_words.slint:382
 msgid "dictionary.alias.term"
 msgstr "Correct term"
 
-#: ui/components/transcript_words.slint:234
+#: ui/components/transcript_words.slint:392
+#: ui/components/transcript_words.slint:400
 msgid "dictionary.alias.pronunciation"
 msgstr "Heard pronunciation"
 
-#: ui/components/transcript_words.slint:249
+#: ui/components/transcript_words.slint:414
 msgid "dictionary.alias.saveLabel"
 msgstr "Save alias"
 
-#: ui/components/transcript_words.slint:250
+#: ui/components/transcript_words.slint:415
 msgid "dictionary.alias.save"
 msgstr "Save"
 
-#: ui/components/live_transcript_paragraph.slint:46
+#: ui/components/live_transcript_paragraph.slint:55
 msgid "recording.correct"
 msgstr "Correct"
 
@@ -638,6 +662,7 @@ msgid "settings.picker.selection"
 msgstr "Selection"
 
 #: ui/components/catalog_picker.slint:41
+#: ui/components/settings/settings_options.slint:116
 msgid "settings.picker.empty"
 msgstr "No options"
 
@@ -649,47 +674,48 @@ msgstr "Copied!"
 msgid "history.item.copy"
 msgstr "Copy"
 
-#: ui/components/timeline_item.slint:220
+#: ui/components/timeline_item.slint:219
 msgid "history.item.confirmDelete"
 msgstr "Confirm deletion"
 
-#: ui/components/timeline_item.slint:220
+#: ui/components/timeline_item.slint:219
 msgid "history.item.delete"
 msgstr "Delete"
 
-#: ui/components/timeline_item.slint:221
+#: ui/components/timeline_item.slint:220
 msgid "history.item.confirm"
 msgstr "Confirm"
 
-#: ui/components/audio_player_section.slint:51
+#: ui/components/audio_player_section.slint:100
 msgid "meeting.player.empty"
 msgstr "No audio recording for this meeting."
 
-#: ui/components/audio_player_section.slint:81
+#: ui/components/audio_player_section.slint:130
+#: ui/components/audio_player_section.slint:176
 msgid "meeting.player.loading"
 msgstr "Loading audio…"
 
-#: ui/components/audio_player_section.slint:81
+#: ui/components/audio_player_section.slint:130
 msgid "meeting.player.pause"
 msgstr "Pause audio"
 
-#: ui/components/audio_player_section.slint:81
+#: ui/components/audio_player_section.slint:130
 msgid "meeting.player.play"
 msgstr "Play"
 
-#: ui/components/audio_player_section.slint:91
+#: ui/components/audio_player_section.slint:160
 msgid "meeting.player.position"
 msgstr "Playback position"
 
-#: ui/components/compact_transcript_section.slint:52
+#: ui/components/compact_transcript_section.slint:53
 msgid "meeting.compact.title"
 msgstr "Compact version (experimental)"
 
-#: ui/components/compact_transcript_section.slint:60
+#: ui/components/compact_transcript_section.slint:61
 msgid "meeting.compact.regenerate"
 msgstr "Regenerate"
 
-#: ui/components/compact_transcript_section.slint:60
+#: ui/components/compact_transcript_section.slint:61
 msgid "meeting.compact.generate"
 msgstr "Generate"
 
@@ -709,205 +735,207 @@ msgstr "Copy"
 msgid "meeting.compact.afterRecording"
 msgstr "Available when recording has finished."
 
-#: ui/components/compact_transcript_section.slint:75
+#: ui/components/compact_transcript_section.slint:73
 msgid "meeting.compact.outdated"
 msgstr ""
 "This compact version predates the latest transcript changes. Regenerate it "
 "before use."
 
-#: ui/components/compact_transcript_section.slint:79
+#: ui/components/compact_transcript_section.slint:77
 msgid "meeting.compact.waitingForModel"
 msgstr "Waiting for model…"
 
-#: ui/components/compact_transcript_section.slint:79
+#: ui/components/compact_transcript_section.slint:77
 msgid "meeting.compact.waitingForEngine"
 msgstr "Waiting for compression engine…"
 
-#: ui/components/compact_transcript_section.slint:83
+#: ui/components/compact_transcript_section.slint:81
 msgid "meeting.compact.progress"
 msgstr "Compressing: {}%"
 
-#: ui/components/compact_transcript_section.slint:89
+#: ui/components/compact_transcript_section.slint:85
 msgid "meeting.compact.compressionFailed"
 msgstr "Compression failed: {}"
 
-#: ui/components/compact_transcript_section.slint:95
+#: ui/components/compact_transcript_section.slint:89
 msgid "meeting.compact.transcriptChanged"
 msgstr "The transcript changed. Generate the compact version again."
 
-#: ui/components/compact_transcript_section.slint:101
+#: ui/components/compact_transcript_section.slint:93
 msgid "meeting.compact.interrupted"
 msgstr "Compression interrupted by recording. Retry after recording."
 
-#: ui/components/compact_transcript_section.slint:107
+#: ui/components/compact_transcript_section.slint:97
 msgid "meeting.compact.failed"
 msgstr "Operation failed: {}"
 
-#: ui/components/compact_transcript_section.slint:122
+#: ui/components/compact_transcript_section.slint:113
 msgid "meeting.compact.preview"
 msgstr "Compact version"
 
-#: ui/components/compact_transcript_section.slint:137
+#: ui/components/compact_transcript_section.slint:128
 msgid "meeting.compact.collapse"
 msgstr "Collapse preview"
 
-#: ui/components/compact_transcript_section.slint:137
+#: ui/components/compact_transcript_section.slint:128
 msgid "meeting.compact.expand"
 msgstr "Expand preview"
 
-#: ui/components/compact_transcript_section.slint:139
+#: ui/components/compact_transcript_section.slint:130
 msgid "meeting.compact.lowTargetHint"
 msgstr "A low value omits words."
 
+#: ui/components/compact_transcript_section.slint:103
 msgid "meeting.compact.tokenCount"
 msgid_plural "meeting.compact.tokenCount.plural"
 msgstr[0] "LLMLingua-2 · {}% target · {} · about {n} token"
 msgstr[1] "LLMLingua-2 · {}% target · {} · about {n} tokens"
 
-#: ui/components/timeline_section.slint:42
+#: ui/components/timeline_section.slint:43
 msgid "history.timeline.today"
 msgstr "Today"
 
-#: ui/components/timeline_section.slint:43
+#: ui/components/timeline_section.slint:44
 msgid "history.timeline.yesterday"
 msgstr "Yesterday"
 
-#: ui/components/timeline_section.slint:44
+#: ui/components/timeline_section.slint:45
 msgid "history.timeline.date"
 msgstr "{0}, {2} {1}"
 
-#: ui/components/timeline_section.slint:47
+#: ui/components/timeline_section.slint:48
 msgid "history.timeline.weekday.monday"
 msgstr "Monday"
 
-#: ui/components/timeline_section.slint:47
+#: ui/components/timeline_section.slint:48
 msgid "history.timeline.weekday.tuesday"
 msgstr "Tuesday"
 
-#: ui/components/timeline_section.slint:47
+#: ui/components/timeline_section.slint:48
 msgid "history.timeline.weekday.wednesday"
 msgstr "Wednesday"
 
-#: ui/components/timeline_section.slint:47
+#: ui/components/timeline_section.slint:48
 msgid "history.timeline.weekday.thursday"
 msgstr "Thursday"
 
-#: ui/components/timeline_section.slint:47
+#: ui/components/timeline_section.slint:48
 msgid "history.timeline.weekday.friday"
 msgstr "Friday"
 
-#: ui/components/timeline_section.slint:47
+#: ui/components/timeline_section.slint:48
 msgid "history.timeline.weekday.saturday"
 msgstr "Saturday"
 
-#: ui/components/timeline_section.slint:47
+#: ui/components/timeline_section.slint:48
 msgid "history.timeline.weekday.sunday"
 msgstr "Sunday"
 
-#: ui/components/timeline_section.slint:50
+#: ui/components/timeline_section.slint:51
 msgid "history.timeline.month.january"
 msgstr "January"
 
-#: ui/components/timeline_section.slint:50
+#: ui/components/timeline_section.slint:51
 msgid "history.timeline.month.february"
 msgstr "February"
 
-#: ui/components/timeline_section.slint:50
+#: ui/components/timeline_section.slint:51
 msgid "history.timeline.month.march"
 msgstr "March"
 
-#: ui/components/timeline_section.slint:50
+#: ui/components/timeline_section.slint:51
 msgid "history.timeline.month.april"
 msgstr "April"
 
-#: ui/components/timeline_section.slint:50
+#: ui/components/timeline_section.slint:51
 msgid "history.timeline.month.may"
 msgstr "May"
 
-#: ui/components/timeline_section.slint:50
+#: ui/components/timeline_section.slint:51
 msgid "history.timeline.month.june"
 msgstr "June"
 
-#: ui/components/timeline_section.slint:50
+#: ui/components/timeline_section.slint:51
 msgid "history.timeline.month.july"
 msgstr "July"
 
-#: ui/components/timeline_section.slint:50
+#: ui/components/timeline_section.slint:51
 msgid "history.timeline.month.august"
 msgstr "August"
 
-#: ui/components/timeline_section.slint:50
+#: ui/components/timeline_section.slint:51
 msgid "history.timeline.month.september"
 msgstr "September"
 
-#: ui/components/timeline_section.slint:50
+#: ui/components/timeline_section.slint:51
 msgid "history.timeline.month.october"
 msgstr "October"
 
-#: ui/components/timeline_section.slint:50
+#: ui/components/timeline_section.slint:51
 msgid "history.timeline.month.november"
 msgstr "November"
 
-#: ui/components/timeline_section.slint:50
+#: ui/components/timeline_section.slint:51
 msgid "history.timeline.month.december"
 msgstr "December"
 
-#: ui/components/timeline_section.slint:97
+#: ui/components/timeline_section.slint:100
 msgid "history.timeline.upcoming"
 msgstr "UPCOMING TODAY"
 
-#: ui/components/timeline_section.slint:145
+#: ui/components/timeline_section.slint:148
 msgid "history.timeline.inProgress"
 msgstr "In progress"
 
-#: ui/components/timeline_section.slint:151
+#: ui/components/timeline_section.slint:154
 msgid "history.timeline.upNext"
 msgstr "Up next"
 
-#: ui/components/timeline_section.slint:194
+#: ui/components/timeline_section.slint:197
 msgid "history.timeline.start"
 msgstr "Start transcription"
 
-#: ui/components/timeline_section.slint:236
+#: ui/components/timeline_section.slint:239
 msgid "history.timeline.calendar.title"
 msgstr "View today's meetings here"
 
-#: ui/components/timeline_section.slint:242
+#: ui/components/timeline_section.slint:245
 msgid "history.timeline.calendar.hint"
 msgstr "Connect macOS calendar for reminders and one-click start."
 
-#: ui/components/timeline_section.slint:256
+#: ui/components/timeline_section.slint:258
 msgid "history.timeline.calendar.configure"
 msgstr "Configure"
 
-#: ui/components/timeline_section.slint:257
+#: ui/components/timeline_section.slint:259
 msgid "history.timeline.calendar.configureLabel"
 msgstr "Configure calendar"
 
-#: ui/components/timeline_section.slint:278
+#: ui/components/timeline_section.slint:280
 msgid "history.timeline.empty.title"
 msgstr "Nothing here yet"
 
-#: ui/components/timeline_section.slint:279
+#: ui/components/timeline_section.slint:281
 msgid "history.timeline.empty.hint"
 msgstr "Your dictations and meetings will appear here, from newest to oldest."
 
-#: ui/components/timeline_section.slint:295
+#: ui/components/timeline_section.slint:297
 msgid "history.timeline.search.noResults"
 msgstr "No results"
 
-#: ui/components/timeline_section.slint:296
+#: ui/components/timeline_section.slint:298
 msgid "history.timeline.search.hint"
 msgstr "Try other keywords - search covers all transcriptions."
 
-#: ui/components/transcription_labels.slint:15
+#: ui/components/transcription_labels.slint:17
 msgid "transcription.appleSpeech.name"
 msgstr "Apple Speech"
 
-#: ui/components/transcription_labels.slint:15
+#: ui/components/transcription_labels.slint:17
 msgid "transcription.appleSpeech.language"
 msgstr "Apple Speech ({})"
 
+#: ui/components/transcription_labels.slint:14
 msgid "transcription.appleSpeech.languageAndRegion"
 msgstr "Apple Speech · {} [{}]"
 
@@ -934,51 +962,51 @@ msgstr ""
 msgid "recording.microphone.restart"
 msgstr "Restart Soufflé"
 
-#: ui/components/compression_status.slint:14
+#: ui/components/compression_status.slint:16
 msgid "compression.model.queued"
 msgstr "Model installation queued…"
 
-#: ui/components/compression_status.slint:15
+#: ui/components/compression_status.slint:17
 msgid "compression.model.downloading"
 msgstr "Downloading model: {}"
 
-#: ui/components/compression_status.slint:16
+#: ui/components/compression_status.slint:18
 msgid "compression.model.preparing"
 msgstr "Preparing the local fp16 model…"
 
-#: ui/components/compression_status.slint:19
+#: ui/components/compression_status.slint:21
 msgid "compression.model.missing"
 msgstr "Compression model not downloaded ({})"
 
-#: ui/components/compression_status.slint:20
+#: ui/components/compression_status.slint:22
 msgid "compression.model.removing"
 msgstr "Removing model…"
 
-#: ui/components/compression_status.slint:21
+#: ui/components/compression_status.slint:23
 msgid "compression.model.ready"
 msgstr "Local model ready ({})"
 
-#: ui/components/compression_status.slint:22
+#: ui/components/compression_status.slint:24
 msgid "compression.model.reinstall"
 msgstr "The compression model needs to be reinstalled."
 
-#: ui/components/compression_status.slint:32
+#: ui/components/compression_status.slint:34
 msgid "compression.model.retry"
 msgstr "Retry download"
 
-#: ui/components/compression_status.slint:32
+#: ui/components/compression_status.slint:34
 msgid "compression.model.download"
 msgstr "Download model"
 
-#: ui/components/compression_status.slint:37
+#: ui/components/compression_status.slint:38
 msgid "compression.model.cancelDownload"
 msgstr "Cancel download"
 
-#: ui/components/compression_status.slint:41
+#: ui/components/compression_status.slint:42
 msgid "compression.model.confirmRemove"
 msgstr "Confirm removal"
 
-#: ui/components/compression_status.slint:41
+#: ui/components/compression_status.slint:42
 msgid "compression.model.remove"
 msgstr "Remove compression model"
 
@@ -992,121 +1020,125 @@ msgstr ""
 "Saved compacts and preferences will be kept. You can download the model "
 "again."
 
-#: ui/components/app_header.slint:22
+#: ui/components/app_header.slint:17
 msgid "app.header.modelError"
 msgstr "Model error"
 
-#: ui/components/app_header.slint:23
+#: ui/components/app_header.slint:18
 msgid "app.header.captureError"
 msgstr "Audio capture error"
 
-#: ui/components/app_header.slint:24
+#: ui/components/app_header.slint:19
 msgid "app.header.recording"
 msgstr "Recording"
 
-#: ui/components/app_header.slint:25
+#: ui/components/app_header.slint:20
 msgid "app.header.downloadRequired"
 msgstr "Download required"
 
-#: ui/components/app_header.slint:26
+#: ui/components/app_header.slint:21
 msgid "app.header.downloading"
 msgstr "Downloading..."
 
-#: ui/components/app_header.slint:27
+#: ui/components/app_header.slint:22
 msgid "app.header.loadRequired"
 msgstr "Load required"
 
-#: ui/components/app_header.slint:28
+#: ui/components/app_header.slint:23
 msgid "app.header.loading"
 msgstr "Loading..."
 
-#: ui/components/app_header.slint:29
+#: ui/components/app_header.slint:24
 msgid "app.header.ready"
 msgstr "Ready"
 
-#: ui/components/app_header.slint:30
+#: ui/components/app_header.slint:25
 msgid "app.header.unloading"
 msgstr "Unloading..."
 
-#: ui/components/app_header.slint:72
+#: ui/components/app_header.slint:64
 msgid "app.header.appName"
 msgstr "Soufflé"
 
-#: ui/components/app_header.slint:110
+#: ui/components/app_header.slint:91
 msgid "app.header.settings"
 msgstr "Settings"
 
-#: ui/components/summary_section.slint:28
+#: ui/components/summary_section.slint:29
 msgid "meeting.summary.title"
 msgstr "Summary"
 
-#: ui/components/summary_section.slint:150
+#: ui/components/summary_section.slint:157
 msgid "meeting.summary.providerUnavailable"
 msgstr ""
 "No summary provider available. Turn on Apple Intelligence or connect Ollama "
 "in Settings › AI."
 
-#: ui/components/summary_section.slint:158
+#: ui/components/summary_section.slint:163
+#: ui/components/summary_section.slint:299
 msgid "meeting.summary.failed"
 msgstr "Summary generation failed: {}"
 
-#: ui/components/summary_section.slint:160
+#: ui/components/summary_section.slint:165
 msgid "meeting.summary.retry"
 msgstr "Retry"
 
-#: ui/components/summary_section.slint:206
+#: ui/components/summary_section.slint:211
+#: ui/components/summary_section.slint:240
 msgid "meeting.summary.generateTitle"
 msgstr "Generate summary (experimental)"
 
-#: ui/components/summary_section.slint:212
+#: ui/components/summary_section.slint:217
 msgid "meeting.summary.generateHint"
 msgstr "Key points and action items, generated on-device"
 
-#: ui/components/summary_section.slint:236
+#: ui/components/summary_section.slint:241
 msgid "meeting.summary.generate"
 msgstr "Generate"
 
-#: ui/components/summary_section.slint:259
+#: ui/components/summary_section.slint:266
 msgid "meeting.summary.generating"
 msgstr "Generating..."
 
-#: ui/components/summary_section.slint:282
+#: ui/components/summary_section.slint:289
 msgid "meeting.summary.copyLabel"
 msgstr "Copy summary"
 
-#: ui/components/summary_section.slint:283
+#: ui/components/summary_section.slint:290
 msgid "meeting.summary.copied"
 msgstr "Copied"
 
-#: ui/components/summary_section.slint:283
+#: ui/components/summary_section.slint:290
 msgid "meeting.summary.copy"
 msgstr "Copy"
 
-#: ui/components/summary_section.slint:303
+#: ui/components/summary_section.slint:307
 msgid "meeting.summary.outdated"
 msgstr "Outdated summary (audio added since)"
 
-#: ui/components/summary_section.slint:311
+#: ui/components/summary_section.slint:315
+#: ui/components/summary_section.slint:316
 msgid "meeting.summary.keyPoints"
 msgstr "Key points"
 
-#: ui/components/summary_section.slint:352
+#: ui/components/summary_section.slint:358
 msgid "meeting.summary.decisions"
 msgstr "Decisions"
 
-#: ui/components/summary_section.slint:356
+#: ui/components/summary_section.slint:362
 msgid "meeting.summary.actions"
 msgstr "Action items"
 
-#: ui/components/summary_section.slint:367
+#: ui/components/summary_section.slint:373
 msgid "meeting.summary.actionPrefix"
 msgstr "→ {}"
 
-#: ui/components/summary_section.slint:375
+#: ui/components/summary_section.slint:381
 msgid "meeting.summary.questions"
 msgstr "Open questions"
 
-#: ui/components/summary_section.slint:386
+#: ui/components/summary_section.slint:392
+#: ui/components/summary_section.slint:393
 msgid "meeting.summary.regenerate"
 msgstr "Regenerate"
 
@@ -1130,120 +1162,123 @@ msgstr "Delete"
 msgid "dictation.recovery.copy"
 msgstr "Copy text"
 
-#: ui/components/action_hero.slint:92
+#: ui/components/action_hero.slint:104
 msgid "home.actions.dictateLabel"
 msgstr "Start dictation"
 
-#: ui/components/action_hero.slint:94
+#: ui/components/action_hero.slint:106
 msgid "home.actions.dictate"
 msgstr "Dictate"
 
-#: ui/components/action_hero.slint:100
+#: ui/components/action_hero.slint:112
 msgid "home.actions.setShortcut"
 msgstr "Set a shortcut"
 
-#: ui/components/action_hero.slint:100
+#: ui/components/action_hero.slint:112
 msgid "home.actions.press"
 msgstr "Press"
 
-#: ui/components/action_hero.slint:115 ui/components/action_hero.slint:117
+#: ui/components/action_hero.slint:127
+#: ui/components/action_hero.slint:129
 msgid "home.actions.startMeeting"
 msgstr "Start meeting"
 
-#: ui/components/action_hero.slint:123
+#: ui/components/action_hero.slint:135
 msgid "home.actions.startMeetingHint"
 msgstr "Transcribe live with system audio"
 
-#: ui/components/live_paragraph_editor.slint:10
+#: ui/components/live_paragraph_editor.slint:11
 msgid "transcript.editor.title"
 msgstr "Correct paragraph"
 
-#: ui/components/live_paragraph_editor.slint:11
+#: ui/components/live_paragraph_editor.slint:12
 msgid "transcript.editor.description"
 msgstr "Only confirmed text is edited. Recording continues."
 
-#: ui/components/live_paragraph_editor.slint:12
+#: ui/components/live_paragraph_editor.slint:13
 msgid "transcript.editor.close"
 msgstr "Close"
 
-#: ui/components/live_paragraph_editor.slint:17
+#: ui/components/live_paragraph_editor.slint:18
 msgid "transcript.editor.cancel"
 msgstr "Cancel"
 
-#: ui/components/live_paragraph_editor.slint:18
+#: ui/components/live_paragraph_editor.slint:19
 msgid "transcript.editor.save"
 msgstr "Save"
 
-#: ui/components/live_paragraph_editor.slint:29
+#: ui/components/live_paragraph_editor.slint:30
 msgid "transcript.editor.textLabel"
 msgstr "Paragraph text"
 
-#: ui/components/live_paragraph_editor.slint:36
+#: ui/components/live_paragraph_editor.slint:35
 msgid "transcript.editor.saveFailed"
 msgstr ""
 "Could not save the correction. Close and reopen the paragraph to try again."
 
-#: ui/components/transcript_section.slint:23
+#: ui/components/transcript_section.slint:24
 msgid "transcript.speaker.me"
 msgstr "Me"
 
-#: ui/components/transcript_section.slint:24
+#: ui/components/transcript_section.slint:25
 msgid "transcript.speaker.them"
 msgstr "Them"
 
-#: ui/components/transcript_section.slint:75
+#: ui/components/transcript_section.slint:76
 msgid "transcript.toolbar.chat"
 msgstr "Chat"
 
-#: ui/components/transcript_section.slint:76
+#: ui/components/transcript_section.slint:77
 msgid "transcript.toolbar.text"
 msgstr "Text"
 
-#: ui/components/transcript_section.slint:105
+#: ui/components/transcript_section.slint:106
 msgid "transcript.toolbar.clear"
 msgstr "Clear"
 
-#: ui/components/transcript_section.slint:106
+#: ui/components/transcript_section.slint:107
+#: ui/components/transcript_section.slint:108
 msgid "transcript.toolbar.search"
 msgstr "Search the transcript"
 
-#: ui/components/transcript_section.slint:119
+#: ui/components/transcript_section.slint:120
 msgid "transcript.toolbar.view"
 msgstr "Transcript view"
 
-#: ui/components/transcript_section.slint:130
+#: ui/components/transcript_section.slint:131
 msgid "transcript.toolbar.copyLabel"
 msgstr "Copy transcript"
 
-#: ui/components/transcript_section.slint:131
+#: ui/components/transcript_section.slint:132
 msgid "transcript.toolbar.copied"
 msgstr "Copied"
 
-#: ui/components/transcript_section.slint:131
+#: ui/components/transcript_section.slint:132
 msgid "transcript.toolbar.copy"
 msgstr "Copy"
 
 #: ui/components/transcript_section.slint:173
+#: ui/components/transcript_section.slint:188
 msgid "transcript.row.seek"
 msgstr "Go to {}"
 
-#: ui/components/transcript_section.slint:250
+#: ui/components/transcript_section.slint:374
 msgid "transcript.empty"
 msgstr "No transcribed text for this meeting."
 
-#: ui/components/transcript_section.slint:255
+#: ui/components/transcript_section.slint:375
 msgid "transcript.noMatches"
 msgstr "No passage matches the search."
 
-#: ui/components/transcript_section.slint:344
+#: ui/components/transcript_section.slint:305
 msgid "transcript.sessionEnd"
 msgstr "End of previous recording"
 
-#: ui/components/transcript_section.slint:344
+#: ui/components/transcript_section.slint:305
 msgid "transcript.sessionStart"
 msgstr "New recording session"
 
-#: ui/components/status_banner.slint:12
+#: ui/components/status_banner.slint:11
 msgid "banner.dismiss"
 msgstr "Dismiss"
 
@@ -1363,81 +1398,86 @@ msgstr "Wait for the model to finish loading."
 msgid "update.blocked.unloading"
 msgstr "Wait for the model to finish unloading."
 
-#: ui/components/settings/audio_section.slint:48
+#: ui/components/settings/audio_section.slint:31
 msgid "settings.audio.title"
 msgstr "AUDIO"
 
-#: ui/components/settings/audio_section.slint:62
+#: ui/components/settings/audio_section.slint:123
+#: ui/components/settings/audio_section.slint:127
 msgid "settings.audio.closedLidMicrophone"
 msgstr "Microphone when lid is closed"
 
-#: ui/components/settings/audio_section.slint:63
+#: ui/components/settings/audio_section.slint:124
 msgid "settings.audio.closedLidHint"
 msgstr ""
 "Use this microphone instead when the lid is closed with an external display "
 "connected."
 
-#: ui/components/settings/audio_section.slint:89
+#: ui/components/settings/audio_section.slint:40
+#: ui/components/settings/audio_section.slint:48
 msgid "settings.audio.captureSystemAudio"
 msgstr "Capture system audio"
 
-#: ui/components/settings/audio_section.slint:90
+#: ui/components/settings/audio_section.slint:41
 msgid "settings.audio.captureSystemAudioHint"
 msgstr "Include speaker sound (the other side of a call) in meetings."
 
-#: ui/components/settings/audio_section.slint:139
+#: ui/components/settings/audio_section.slint:60
+#: ui/components/settings/audio_section.slint:68
 msgid "settings.audio.autoStop"
 msgstr "Auto-stop meetings"
 
-#: ui/components/settings/audio_section.slint:140
+#: ui/components/settings/audio_section.slint:61
 msgid "settings.audio.autoStopHint"
 msgstr "Stops the meeting after 10 minutes of silence, then 2 minutes to cancel, and in any case after 4 hours. When off, neither limit applies."
 
-#: ui/components/settings/audio_section.slint:239
+#: ui/components/settings/audio_section.slint:80
+#: ui/components/settings/audio_section.slint:88
 msgid "settings.audio.removeHesitations"
 msgstr "Hesitation removal"
 
-#: ui/components/settings/audio_section.slint:240
+#: ui/components/settings/audio_section.slint:81
 msgid "settings.audio.removeHesitationsHint"
 msgstr "Remove \"um\", \"uh\" and other hesitation markers."
 
-#: ui/components/settings/audio_section.slint:293
+#: ui/components/settings/audio_section.slint:100
+#: ui/components/settings/audio_section.slint:108
 msgid "settings.audio.dictionaryCorrection"
 msgstr "Dictionary correction"
 
-#: ui/components/settings/audio_section.slint:294
+#: ui/components/settings/audio_section.slint:101
 msgid "settings.audio.dictionaryCorrectionHint"
 msgstr "Automatically apply corrections from the personal dictionary."
 
-#: ui/components/settings/app_branches_section.slint:32
+#: ui/components/settings/app_branches_section.slint:40
 msgid "settings.appRules.title"
 msgstr "POLISH BY APPLICATION"
 
-#: ui/components/settings/app_branches_section.slint:41
+#: ui/components/settings/app_branches_section.slint:45
 msgid "settings.appRules.rules"
 msgstr "Per-app rules"
 
-#: ui/components/settings/app_branches_section.slint:42
+#: ui/components/settings/app_branches_section.slint:46
 msgid "settings.appRules.rulesHint"
 msgstr "The first valid active rule wins. The application name contains the pattern, ignoring case. Each rule can follow the global setting, always polish, or paste the text as is without calling the AI."
 
-#: ui/components/settings/app_branches_section.slint:53
+#: ui/components/settings/app_branches_section.slint:56
 msgid "settings.appRules.application"
 msgstr "Application name"
 
-#: ui/components/settings/app_branches_section.slint:54
+#: ui/components/settings/app_branches_section.slint:57
 msgid "settings.appRules.newRule"
 msgstr "New application rule"
 
-#: ui/components/settings/app_branches_section.slint:59
+#: ui/components/settings/app_branches_section.slint:61
 msgid "settings.appRules.newTemplate"
 msgstr "New rule template"
 
-#: ui/components/settings/app_branches_section.slint:66
+#: ui/components/settings/app_branches_section.slint:68
 msgid "settings.appRules.add"
 msgstr "Add"
 
-#: ui/components/settings/app_branches_section.slint:96
+#: ui/components/settings/app_branches_section.slint:97
 msgid "settings.appRules.enable"
 msgstr "Enable rule {}"
 
@@ -1445,479 +1485,497 @@ msgstr "Enable rule {}"
 msgid "settings.appRules.pattern"
 msgstr "Rule pattern"
 
-#: ui/components/settings/app_branches_section.slint:109
+#: ui/components/settings/app_branches_section.slint:108
 msgid "settings.appRules.template"
 msgstr "Shared rule template"
 
-#: ui/components/settings/app_branches_section.slint:122
+#: ui/components/settings/app_branches_section.slint:128
 msgid "settings.appRules.moveUp"
 msgstr "Move up"
 
-#: ui/components/settings/app_branches_section.slint:130
+#: ui/components/settings/app_branches_section.slint:134
 msgid "settings.appRules.moveDown"
 msgstr "Move down"
 
-#: ui/components/settings/app_branches_section.slint:138
+#: ui/components/settings/app_branches_section.slint:140
 msgid "settings.appRules.delete"
 msgstr "Delete"
 
-#: ui/components/settings/summary_templates_section.slint:28
+#: ui/components/settings/summary_templates_section.slint:29
 msgid "settings.summaryTemplates.title"
 msgstr "SUMMARY TEMPLATES"
 
-#: ui/components/settings/summary_templates_section.slint:42
+#: ui/components/settings/summary_templates_section.slint:39
 msgid "settings.summaryTemplates.default"
 msgstr "Default template"
 
-#: ui/components/settings/summary_templates_section.slint:43
+#: ui/components/settings/summary_templates_section.slint:40
 msgid "settings.summaryTemplates.defaultHint"
 msgstr "The default template is used when you generate a completed meeting's summary."
 
-#: ui/components/settings/summary_templates_section.slint:48
+#: ui/components/settings/summary_templates_section.slint:44
 msgid "settings.summaryTemplates.defaultLabel"
 msgstr "Default summary template"
 
-#: ui/components/settings/summary_templates_section.slint:67
+#: ui/components/settings/summary_templates_section.slint:59
 msgid "settings.summaryTemplates.edit"
 msgstr "Edit"
 
-#: ui/components/settings/summary_templates_section.slint:68
+#: ui/components/settings/summary_templates_section.slint:60
 msgid "settings.summaryTemplates.builtInHint"
 msgstr "Built-in template: the prompt can be customized but not deleted."
 
-#: ui/components/settings/summary_templates_section.slint:78
+#: ui/components/settings/summary_templates_section.slint:68
 msgid "settings.summaryTemplates.editLabel"
 msgstr "Summary template to edit"
 
-#: ui/components/settings/summary_templates_section.slint:88
+#: ui/components/settings/summary_templates_section.slint:75
 msgid "settings.summaryTemplates.delete"
 msgstr "Delete"
 
-#: ui/components/settings/summary_templates_section.slint:108
+#: ui/components/settings/summary_templates_section.slint:91
 msgid "settings.summaryTemplates.name"
 msgstr "Name"
 
-#: ui/components/settings/summary_templates_section.slint:114
+#: ui/components/settings/summary_templates_section.slint:96
 msgid "settings.summaryTemplates.nameLabel"
 msgstr "Summary template name"
 
-#: ui/components/settings/summary_templates_section.slint:131
+#: ui/components/settings/summary_templates_section.slint:112
 msgid "settings.summaryTemplates.instructions"
 msgstr "Instructions"
 
-#: ui/components/settings/summary_templates_section.slint:132
+#: ui/components/settings/summary_templates_section.slint:113
 msgid "settings.summaryTemplates.instructionsHint"
 msgstr "Prompt sent to AI to generate the summary."
 
-#: ui/components/settings/summary_templates_section.slint:140
+#: ui/components/settings/summary_templates_section.slint:120
 msgid "settings.summaryTemplates.instructionLabel"
 msgstr "Summary generation instruction"
 
-#: ui/components/settings/summary_templates_section.slint:141
+#: ui/components/settings/summary_templates_section.slint:121
 msgid "settings.summaryTemplates.promptLabel"
 msgstr "Summary template prompt"
 
-#: ui/components/settings/summary_templates_section.slint:161
+#: ui/components/settings/summary_templates_section.slint:134
+#: ui/components/settings/summary_templates_section.slint:143
 msgid "settings.summaryTemplates.newName"
 msgstr "Name of the new template"
 
-#: ui/components/settings/summary_templates_section.slint:173
+#: ui/components/settings/summary_templates_section.slint:144
 msgid "settings.summaryTemplates.newNameLabel"
 msgstr "New summary template name"
 
-#: ui/components/settings/summary_templates_section.slint:183
+#: ui/components/settings/summary_templates_section.slint:155
 msgid "settings.summaryTemplates.add"
 msgstr "Add"
 
-#: ui/components/settings/settings_permissions_dialog.slint:18
+#: ui/components/settings/settings_permissions_dialog.slint:20
 msgid "settings.permissionsDialog.title"
 msgstr "macOS permissions"
 
-#: ui/components/settings/settings_permissions_dialog.slint:19
+#: ui/components/settings/settings_permissions_dialog.slint:21
 msgid "settings.permissionsDialog.description"
 msgstr ""
 "Check each authorization. Repair only resets the Accessibility entry before "
 "requesting access again."
 
-#: ui/components/settings/settings_permissions_dialog.slint:20
+#: ui/components/onboarding/update_available_dialog.slint:37
+#: ui/components/onboarding/whats_new_dialog.slint:22
+#: ui/components/quit_confirm_dialog.slint:17
+#: ui/components/settings/settings_permissions_dialog.slint:22
 msgid "settings.permissionsDialog.close"
 msgstr "Close"
 
-#: ui/components/settings/settings_permissions_dialog.slint:34
+#: ui/components/settings/settings_permissions_dialog.slint:36
 msgid "settings.permissionsDialog.done"
 msgstr "Done"
 
-#: ui/components/settings/settings_tabs.slint:11
+#: ui/components/settings/settings_tabs.slint:22
 msgid "settings.tabs.label"
 msgstr "Settings sections"
 
-#: ui/components/settings/interface_section.slint:12
+#: ui/components/settings/interface_section.slint:14
 msgid "shortcut.error.modifierRequired"
 msgstr ""
 "The shortcut must include a modifier key (Cmd, Ctrl, Shift, Option) or be a "
 "function key."
 
-#: ui/components/settings/interface_section.slint:13
+#: ui/components/settings/interface_section.slint:15
 msgid "shortcut.error.unsupported"
 msgstr "This key can't be used as a shortcut."
 
-#: ui/components/settings/interface_section.slint:14
+#: ui/components/settings/interface_section.slint:16
 msgid "shortcut.error.reservedCharacter"
 msgstr ""
 "This shortcut only uses ⌥ (or ⌥⇧): the character this combination types, for "
 "example | with ⌥⇧L on AZERTY, can no longer be typed in any app."
 
-#: ui/components/settings/interface_section.slint:38
+#: ui/components/settings/interface_section.slint:40
 msgid "shortcut.recorder.listening"
 msgstr "Press..."
 
-#: ui/components/settings/interface_section.slint:38
+#: ui/components/settings/interface_section.slint:40
 msgid "shortcut.recorder.unset"
 msgstr "Not set"
 
-#: ui/components/settings/interface_section.slint:44
+#: ui/components/settings/interface_section.slint:46
 msgid "shortcut.recorder.label"
 msgstr "Record a shortcut"
 
-#: ui/components/settings/interface_section.slint:148
+#: ui/components/settings/interface_section.slint:162
 msgid "settings.interface.title"
 msgstr "INTERFACE"
 
-#: ui/components/settings/interface_section.slint:162
+#: ui/components/settings/interface_section.slint:172
 msgid "settings.interface.language"
 msgstr "Language"
 
-#: ui/components/settings/interface_section.slint:163
+#: ui/components/settings/interface_section.slint:173
 msgid "settings.interface.languageHint"
 msgstr "Choose the interface language."
 
-#: ui/components/settings/interface_section.slint:172
+#: ui/components/settings/interface_section.slint:177
+#: ui/onboarding_view.slint:225
 msgid "settings.interface.languageLabel"
 msgstr "Interface language"
 
-#: ui/components/settings/interface_section.slint:191
+#: ui/components/settings/interface_section.slint:190
 msgid "settings.interface.theme"
 msgstr "Theme"
 
-#: ui/components/settings/interface_section.slint:192
+#: ui/components/settings/interface_section.slint:191
 msgid "settings.interface.themeHint"
 msgstr "Choose the interface's appearance."
 
-#: ui/components/settings/interface_section.slint:201
+#: ui/components/settings/interface_section.slint:199
 msgid "settings.interface.themeLabel"
 msgstr "Interface theme"
 
-#: ui/components/settings/interface_section.slint:220
+#: ui/components/settings/interface_section.slint:214
+#: ui/components/settings/interface_section.slint:223
 msgid "settings.interface.autoPaste"
 msgstr "Auto-paste after dictation"
 
-#: ui/components/settings/interface_section.slint:221
+#: ui/components/settings/interface_section.slint:215
 msgid "settings.interface.autoPasteHint"
 msgstr "Automatically pastes transcription when recording stops."
 
-#: ui/components/settings/interface_section.slint:247
+#: ui/components/settings/interface_section.slint:391
+#: ui/components/settings/interface_section.slint:396
 msgid "settings.interface.pasteMethod"
 msgstr "Paste method"
 
-#: ui/components/settings/interface_section.slint:248
+#: ui/components/settings/interface_section.slint:392
 msgid "settings.interface.pasteMethodHint"
 msgstr ""
 "The targeted field uses accessibility to insert into the selection. Use "
 "simulated typing if an app refuses synthetic ⌘V (terminals, secure fields)."
 
-#: ui/components/settings/interface_section.slint:270
+#: ui/components/settings/interface_section.slint:411
 msgid "settings.interface.pasteDelay"
 msgstr "Paste delay (ms)"
 
-#: ui/components/settings/interface_section.slint:271
+#: ui/components/settings/interface_section.slint:412
 msgid "settings.interface.pasteDelayHint"
 msgstr ""
 "Wait time before pasting. Increase if the text arrives in the wrong "
 "application."
 
-#: ui/components/settings/interface_section.slint:282
+#: ui/components/settings/interface_section.slint:425
 msgid "settings.interface.increase"
 msgstr "Increase"
 
-#: ui/components/settings/interface_section.slint:283
+#: ui/components/settings/interface_section.slint:426
 msgid "settings.interface.decrease"
 msgstr "Decrease"
 
-#: ui/components/settings/interface_section.slint:284
+#: ui/components/settings/interface_section.slint:427
 msgid "settings.interface.pasteDelayLabel"
 msgstr "Paste delay in milliseconds"
 
-#: ui/components/settings/interface_section.slint:304
+#: ui/components/settings/interface_section.slint:236
 msgid "settings.interface.toggleRecording"
 msgstr "Toggle recording"
 
-#: ui/components/settings/interface_section.slint:305
+#: ui/components/settings/interface_section.slint:237
 msgid "settings.interface.toggleRecordingHint"
 msgstr "Press once to start or stop dictation."
 
-#: ui/components/settings/interface_section.slint:343
+#: ui/components/settings/interface_section.slint:270
 msgid "settings.interface.pushToTalk"
 msgstr "Push to talk"
 
-#: ui/components/settings/interface_section.slint:344
+#: ui/components/settings/interface_section.slint:271
 msgid "settings.interface.pushToTalkHint"
 msgstr "Hold to record, release to stop."
 
-#: ui/components/settings/interface_section.slint:375
+#: ui/components/settings/interface_section.slint:301
+#: ui/components/settings/interface_section.slint:324
 msgid "settings.interface.shortcutRecording"
 msgstr "Finish the recording before changing shortcuts."
 
-#: ui/components/settings/interface_section.slint:384
+#: ui/components/settings/interface_section.slint:310
 msgid "settings.interface.shortcutPermission"
 msgstr "Your single-key shortcut won't work until Accessibility is granted."
 
-#: ui/components/settings/interface_section.slint:388
+#: ui/components/settings/interface_section.slint:313
 msgid "settings.interface.checkPermissions"
 msgstr "Check permissions"
 
-#: ui/components/settings/interface_section.slint:400
+#: ui/components/settings/interface_section.slint:325
 msgid "settings.interface.busy"
 msgstr "An operation is in progress. Try again in a moment."
 
-#: ui/components/settings/interface_section.slint:424
+#: ui/components/settings/interface_section.slint:345
+#: ui/components/settings/interface_section.slint:354
 msgid "settings.interface.hideOverlay"
 msgstr "Hide recording overlay"
 
-#: ui/components/settings/interface_section.slint:425
+#: ui/components/settings/interface_section.slint:346
 msgid "settings.interface.hideOverlayHint"
 msgstr ""
 "Do not show the recording overlay during a dictation or meeting. Move it by drag "
 "and drop; the position is memorized and stays on screen if resolution "
 "changes."
 
-#: ui/components/settings/dictation_polish_section.slint:17
+#: ui/components/settings/dictation_polish_section.slint:35
 msgid "settings.polish.title"
 msgstr "DICTATION POLISH"
 
-#: ui/components/settings/dictation_polish_section.slint:31
-#: ui/components/settings/dictation_polish_section.slint:31
+#: ui/components/settings/dictation_polish_section.slint:45
+#: ui/components/settings/dictation_polish_section.slint:54
 msgid "settings.polish.enable"
 msgstr "Polish dictation with AI"
 
-#: ui/components/settings/dictation_polish_section.slint:32
+#: ui/components/settings/dictation_polish_section.slint:46
 msgid "settings.polish.enableHint"
 msgstr "After dictation, the AI engine (Apple Intelligence or Ollama) polishes the transcribed text following the polishing template. Rules per application can force or turn off polishing."
 
-#: ui/components/settings/dictation_polish_section.slint:58
-#: ui/components/settings/dictation_polish_section.slint:58
+#: ui/components/settings/dictation_polish_section.slint:67
+#: ui/components/settings/dictation_polish_section.slint:72
 msgid "settings.polish.template"
 msgstr "Polishing template"
 
-#: ui/components/settings/dictation_polish_section.slint:83
+#: ui/components/settings/dictation_polish_section.slint:151
 msgid "settings.polish.instructions"
 msgstr "Instructions"
 
-#: ui/components/settings/dictation_polish_section.slint:84
+#: ui/components/settings/dictation_polish_section.slint:152
 msgid "settings.polish.instructionsHint"
 msgstr "Prompt sent to AI to polish transcribed text."
 
-#: ui/components/settings/dictation_polish_section.slint:97
-#: ui/components/settings/dictation_polish_section.slint:97
+#: ui/components/settings/dictation_polish_section.slint:164
+#: ui/components/settings/dictation_polish_section.slint:165
 msgid "settings.polish.prompt"
 msgstr "Polishing prompt"
 
-#: ui/components/settings/feedback_sounds_section.slint:14
+#: ui/components/settings/feedback_sounds_section.slint:11
 msgid "settings.sounds.title"
 msgstr "DICTATION SOUNDS"
 
+#: ui/components/settings/feedback_sounds_section.slint:20
 #: ui/components/settings/feedback_sounds_section.slint:28
 msgid "settings.sounds.enable"
 msgstr "Enable sounds"
 
-#: ui/components/settings/feedback_sounds_section.slint:29
+#: ui/components/settings/feedback_sounds_section.slint:21
 msgid "settings.sounds.description"
 msgstr "Play a sound when recording starts and stops."
 
-#: ui/components/settings/snippets_section.slint:48
+#: ui/components/settings/snippets_section.slint:45
 msgid "settings.snippets.title"
 msgstr "VOICE SNIPPETS"
 
-#: ui/components/settings/snippets_section.slint:56
+#: ui/components/settings/snippets_section.slint:52
 msgid "settings.snippets.description"
 msgstr "Say a trigger phrase at the start of a dictation"
 
-#: ui/components/settings/snippets_section.slint:57
+#: ui/components/settings/snippets_section.slint:53
 msgid "settings.snippets.matchingHint"
 msgstr ""
 "Matching ignores case and accents; no AI polish is applied when a snippet "
 "matches."
 
-#: ui/components/settings/snippets_section.slint:75
+#: ui/components/settings/snippets_section.slint:71
+#: ui/components/settings/snippets_section.slint:184
 msgid "settings.snippets.triggerColumn"
 msgstr "TRIGGER"
 
-#: ui/components/settings/snippets_section.slint:78
+#: ui/components/settings/snippets_section.slint:74
+#: ui/components/settings/snippets_section.slint:75
+#: ui/components/settings/snippets_section.slint:187
 msgid "settings.snippets.trigger"
 msgstr "Trigger phrase"
 
-#: ui/components/settings/snippets_section.slint:86
+#: ui/components/settings/snippets_section.slint:82
+#: ui/components/settings/snippets_section.slint:189
 msgid "settings.snippets.expansionColumn"
 msgstr "EXPANSION"
 
-#: ui/components/settings/snippets_section.slint:89
+#: ui/components/settings/snippets_section.slint:85
 msgid "settings.snippets.expansion"
 msgstr "Text to insert"
 
-#: ui/components/settings/snippets_section.slint:90
+#: ui/components/settings/snippets_section.slint:86
+#: ui/components/settings/snippets_section.slint:192
 msgid "settings.snippets.textLabel"
 msgstr "Voice snippet text"
 
-#: ui/components/settings/snippets_section.slint:102
+#: ui/components/settings/snippets_section.slint:99
 msgid "settings.snippets.add"
 msgstr "Add snippet"
 
-#: ui/components/settings/snippets_section.slint:114
+#: ui/components/settings/snippets_section.slint:111
 msgid "settings.snippets.empty"
 msgstr "No snippets."
 
-#: ui/components/settings/snippets_section.slint:178
+#: ui/components/settings/snippets_section.slint:169
 msgid "settings.snippets.edit"
 msgstr "Edit"
 
-#: ui/components/settings/snippets_section.slint:184
+#: ui/components/settings/snippets_section.slint:174
 msgid "settings.snippets.delete"
 msgstr "Delete"
 
-#: ui/components/settings/snippets_section.slint:213
+#: ui/components/settings/snippets_section.slint:202
 msgid "settings.snippets.cancel"
 msgstr "Cancel"
 
-#: ui/components/settings/snippets_section.slint:219
+#: ui/components/settings/snippets_section.slint:207
 msgid "settings.snippets.save"
 msgstr "Save"
 
-#: ui/components/settings/compression_section.slint:14
+#: ui/components/settings/compression_section.slint:15
 msgid "settings.compression.title"
 msgstr "TRANSCRIPT COMPRESSION"
 
-#: ui/components/settings/compression_section.slint:28
+#: ui/components/settings/compression_section.slint:25
 msgid "settings.compression.enable"
 msgstr "Compress long transcripts before summarizing"
 
-#: ui/components/settings/compression_section.slint:38
+#: ui/components/settings/compression_section.slint:34
 msgid "settings.compression.enableLabel"
 msgstr "Compress before summarizing"
 
-#: ui/components/settings/compression_section.slint:29
+#: ui/components/settings/compression_section.slint:26
 msgid "settings.compression.description"
 msgstr "Reduces the input of intermediate steps and saves the compact version with the meeting. Short summaries use the original text."
 
-#: ui/components/settings/compression_section.slint:116
+#: ui/components/settings/compression_section.slint:49
 msgid "settings.compressionModel.title"
 msgstr "LOCAL COMPRESSION MODEL"
 
-#: ui/components/settings/compression_section.slint:129
+#: ui/components/settings/compression_section.slint:62
 msgid "settings.compressionModel.description"
 msgstr "Microsoft LLMLingua-2, local and offline after installation."
 
-#: ui/components/settings/autostart_section.slint:10
+#: ui/components/settings/autostart_section.slint:11
 msgid "settings.startup.title"
 msgstr "STARTUP"
 
-#: ui/components/settings/autostart_section.slint:24
+#: ui/components/settings/autostart_section.slint:20
 msgid "settings.startup.launchAtLogin"
 msgstr "Launch at login"
 
-#: ui/components/settings/autostart_section.slint:25
+#: ui/components/settings/autostart_section.slint:21
 msgid "settings.startup.description"
 msgstr "Open Soufflé automatically at Mac startup."
 
-#: ui/components/settings/autostart_section.slint:34
+#: ui/components/settings/autostart_section.slint:28
 msgid "settings.startup.launchAtLoginLabel"
 msgstr "Launch Soufflé at login"
 
-#: ui/components/settings/microphone_section.slint:77
+#: ui/components/settings/microphone_section.slint:54
 msgid "settings.microphone.defaultSuffix"
 msgstr " · default"
 
-#: ui/components/settings/microphone_section.slint:78
+#: ui/components/settings/microphone_section.slint:55
 msgid "settings.microphone.unpluggedSuffix"
 msgstr " · unplugged {}"
 
-#: ui/components/settings/microphone_section.slint:93
+#: ui/components/settings/microphone_section.slint:70
 msgid "settings.microphone.moveUp"
 msgstr "Move up {}"
 
-#: ui/components/settings/microphone_section.slint:103
+#: ui/components/settings/microphone_section.slint:79
 msgid "settings.microphone.moveDown"
 msgstr "Move down {}"
 
-#: ui/components/settings/microphone_section.slint:125
+#: ui/components/settings/microphone_section.slint:95
 msgid "settings.microphone.remove"
 msgstr "Delete {}"
 
-#: ui/components/settings/microphone_section.slint:135
+#: ui/components/settings/microphone_section.slint:106
 msgid "settings.microphone.justNow"
 msgstr "just now"
 
-#: ui/components/settings/microphone_section.slint:136
+#: ui/components/settings/microphone_section.slint:108
 msgid "settings.microphone.minutesAgo"
 msgstr "{} min ago"
 
-#: ui/components/settings/microphone_section.slint:137
+#: ui/components/settings/microphone_section.slint:109
 msgid "settings.microphone.hoursAgo"
 msgstr "{} h ago"
 
-#: ui/components/settings/microphone_section.slint:138
+#: ui/components/settings/microphone_section.slint:110
 msgid "settings.microphone.daysAgo"
 msgstr "{} d ago"
 
-#: ui/components/settings/microphone_section.slint:165
+#: ui/components/settings/microphone_section.slint:126
 msgid "settings.microphone.title"
 msgstr "MICROPHONE"
 
-#: ui/components/settings/microphone_section.slint:250
+#: ui/components/settings/microphone_section.slint:170
 msgid "settings.microphone.recording"
 msgstr "Finish the recording before resetting the microphone sample rate."
 
-#: ui/components/settings/microphone_section.slint:258
+#: ui/components/settings/microphone_section.slint:175
 msgid "settings.microphone.resetting"
 msgstr "Resetting..."
 
-#: ui/components/settings/microphone_section.slint:258
+#: ui/components/settings/microphone_section.slint:175
 msgid "settings.microphone.reset"
 msgstr "Reset to 48 kHz"
 
-#: ui/components/settings/microphone_section.slint:277
+#: ui/components/settings/microphone_section.slint:134
 msgid "settings.microphone.preferenceOrder"
 msgstr "Preference order"
 
+#: ui/components/settings/microphone_section.slint:135
 msgid "settings.microphone.preferenceHint"
 msgstr "Soufflé listens to the first plugged-in mic in the list. Move down the ones you do not want to use."
 
+#: ui/components/settings/microphone_section.slint:119
 msgid "settings.microphone.highRate"
 msgstr "The microphone is set to {} kHz. This high rate can disrupt video calls while recording."
 
-#: ui/components/settings/calendar_section.slint:36
+#: ui/components/settings/calendar_section.slint:37
 msgid "settings.calendar.title"
 msgstr "CALENDAR"
 
-#: ui/components/settings/calendar_section.slint:50
+#: ui/components/settings/calendar_section.slint:47
+#: ui/components/settings/calendar_section.slint:56
 msgid "settings.calendar.integration"
 msgstr "Calendar integration"
 
-#: ui/components/settings/calendar_section.slint:51
+#: ui/components/settings/calendar_section.slint:48
 msgid "settings.calendar.integrationHint"
 msgstr "Show today's meetings on the home screen, remind you before they start and offer to record them if the microphone is in use once they have started."
 
-#: ui/components/settings/calendar_section.slint:69
+#: ui/components/settings/calendar_section.slint:65
 msgid "settings.calendar.denied"
 msgstr "Calendar access was denied."
 
-#: ui/components/settings/calendar_section.slint:73
+#: ui/components/settings/calendar_section.slint:69
 msgid "settings.calendar.openSettings"
 msgstr "Open System Settings"
 
-#: ui/components/settings/calendar_section.slint:119
+#: ui/components/settings/calendar_section.slint:83
 msgid "settings.calendar.reminder"
 msgstr "Reminder before the meeting"
 
-#: ui/components/settings/calendar_section.slint:120
+#: ui/components/settings/calendar_section.slint:84
 msgid "settings.calendar.reminderHint"
 msgstr "Number of minutes between the reminder and the start of the event."
 
@@ -1930,128 +1988,128 @@ msgstr "Only meetings with other participants"
 msgid "settings.calendar.sharedOnlyHint"
 msgstr "Hide events where you are alone, such as personal blocks, from Home, reminders and auto-start."
 
-#: ui/components/settings/calendar_section.slint:131
+#: ui/components/settings/calendar_section.slint:95
 msgid "settings.calendar.increase"
 msgstr "Increase"
 
-#: ui/components/settings/calendar_section.slint:132
+#: ui/components/settings/calendar_section.slint:96
 msgid "settings.calendar.decrease"
 msgstr "Decrease"
 
-#: ui/components/settings/calendar_section.slint:133
+#: ui/components/settings/calendar_section.slint:97
 msgid "settings.calendar.reminderLabel"
 msgstr "Reminder before the meeting, in minutes"
 
-#: ui/components/settings/calendar_section.slint:159
+#: ui/components/settings/calendar_section.slint:150
 msgid "settings.calendar.calendars"
 msgstr "Calendars"
 
-#: ui/components/settings/calendar_section.slint:164
+#: ui/components/settings/calendar_section.slint:155
 msgid "settings.calendar.calendarsHint"
 msgstr "All calendars are included; uncheck those to hide."
 
+#: ui/components/settings/calendar_section.slint:98
 msgid "settings.calendar.minuteSuffix"
 msgstr " min"
 
-#: ui/components/settings/dictionary_section.slint:57
+#: ui/components/settings/dictionary_section.slint:60
 msgid "settings.dictionary.mode.disabled"
 msgstr "Disabled"
 
-#: ui/components/settings/dictionary_section.slint:58
+#: ui/components/settings/dictionary_section.slint:61
 msgid "settings.dictionary.mode.suggestions"
 msgstr "Suggestions"
 
-#: ui/components/settings/dictionary_section.slint:59
+#: ui/components/settings/dictionary_section.slint:62
 msgid "settings.dictionary.mode.automatic"
 msgstr "Automatic"
 
-#: ui/components/settings/dictionary_section.slint:67
+#: ui/components/settings/dictionary_section.slint:70
 msgid "settings.dictionary.title"
 msgstr "CUSTOM DICTIONARY"
 
-#: ui/components/settings/dictionary_section.slint:76
-#: ui/components/settings/dictionary_section.slint:76
-#
+#: ui/components/settings/dictionary_section.slint:75
+#: ui/components/settings/dictionary_section.slint:90
 msgid "settings.dictionary.learning"
 msgstr "Learn from corrections"
 
-#: ui/components/settings/dictionary_section.slint:77
+#: ui/components/settings/dictionary_section.slint:76
 msgid "settings.dictionary.learningHint"
 msgstr "In Suggestions mode, Soufflé suggests corrections after pasting and during meetings. In Automatic mode, it learns only after pasting. Learning after a paste requires auto-paste to be on and to succeed. In every mode, your corrections during a meeting apply to the rest of that meeting if “Dictionary correction” is on."
 
-#: ui/components/settings/dictionary_section.slint:109
+#: ui/components/settings/dictionary_section.slint:108
 msgid "settings.dictionary.suggestions.title"
 msgstr "CORRECTIONS TO REVIEW"
 
-#: ui/components/settings/dictionary_section.slint:143
+#: ui/components/settings/dictionary_section.slint:142
 msgid "settings.dictionary.suggestions.correction"
 msgstr "Correction:"
 
-#: ui/components/settings/dictionary_section.slint:144
+#: ui/components/settings/dictionary_section.slint:143
 msgid "settings.dictionary.suggestions.change"
 msgstr "Correction: {} → {}"
 
-#: ui/components/settings/dictionary_section.slint:174
+#: ui/components/settings/dictionary_section.slint:173
 msgid "settings.dictionary.suggestions.dismiss"
 msgstr "Dismiss"
 
-#: ui/components/settings/dictionary_section.slint:175
+#: ui/components/settings/dictionary_section.slint:174
 msgid "settings.dictionary.suggestions.dismissLabel"
 msgstr "Dismiss {} → {}"
 
-#: ui/components/settings/dictionary_section.slint:182
+#: ui/components/settings/dictionary_section.slint:180
 msgid "settings.dictionary.suggestions.accept"
 msgstr "Accept"
 
-#: ui/components/settings/dictionary_section.slint:183
+#: ui/components/settings/dictionary_section.slint:181
 msgid "settings.dictionary.suggestions.acceptLabel"
 msgstr "Accept {} → {}"
 
-#: ui/components/settings/dictionary_section.slint:210
+#: ui/components/settings/dictionary_section.slint:207
 msgid "settings.dictionary.termColumn"
 msgstr "TERM"
 
-#: ui/components/settings/dictionary_section.slint:211
+#: ui/components/settings/dictionary_section.slint:208
 msgid "settings.dictionary.pronunciationColumn"
 msgstr "PRONUNCIATION"
 
-#: ui/components/settings/dictionary_section.slint:212
+#: ui/components/settings/dictionary_section.slint:209
 msgid "settings.dictionary.categoryColumn"
 msgstr "CATEGORY"
 
-#: ui/components/settings/dictionary_section.slint:220
+#: ui/components/settings/dictionary_section.slint:217
 msgid "settings.dictionary.termExample"
 msgstr "e.g. Kubernetes"
 
-#: ui/components/settings/dictionary_section.slint:221
+#: ui/components/settings/dictionary_section.slint:218
 msgid "settings.dictionary.term"
 msgstr "Term"
 
-#: ui/components/settings/dictionary_section.slint:226
+#: ui/components/settings/dictionary_section.slint:223
 msgid "settings.dictionary.pronunciationExample"
 msgstr "e.g. vaysix"
 
-#: ui/components/settings/dictionary_section.slint:227
+#: ui/components/settings/dictionary_section.slint:224
 msgid "settings.dictionary.pronunciation"
 msgstr "Optional pronunciation"
 
-#: ui/components/settings/dictionary_section.slint:232
+#: ui/components/settings/dictionary_section.slint:229
 msgid "settings.dictionary.categoryExample"
 msgstr "e.g. tech"
 
-#: ui/components/settings/dictionary_section.slint:233
+#: ui/components/settings/dictionary_section.slint:230
 msgid "settings.dictionary.category"
 msgstr "Optional category"
 
-#: ui/components/settings/dictionary_section.slint:237
+#: ui/components/settings/dictionary_section.slint:234
 msgid "settings.dictionary.add"
 msgstr "Add"
 
-#: ui/components/settings/dictionary_section.slint:254
+#: ui/components/settings/dictionary_section.slint:251
 msgid "settings.dictionary.empty"
 msgstr "No entries."
 
-#: ui/components/settings/dictionary_section.slint:314
+#: ui/components/settings/dictionary_section.slint:311
 msgid "settings.dictionary.delete"
 msgstr "Delete"
 
@@ -2135,396 +2193,403 @@ msgstr "The minimum value is {}."
 msgid "controls.validation.maximum"
 msgstr "The maximum value is {}."
 
-#: ui/components/settings/settings_options.slint:50
+#: ui/components/settings/settings_options.slint:60
 msgid "settings.interface.theme.dark"
 msgstr "Dark"
 
-#: ui/components/settings/settings_options.slint:51
+#: ui/components/settings/settings_options.slint:61
 msgid "settings.interface.theme.light"
 msgstr "Light"
 
-#: ui/components/settings/settings_options.slint:52
+#: ui/components/settings/settings_options.slint:62
 msgid "settings.interface.theme.system"
 msgstr "System"
 
-#: ui/components/settings/settings_options.slint:59
+#: ui/components/settings/settings_options.slint:69
 msgid "settings.interface.pasteMethod.clipboard"
 msgstr "Clipboard (⌘V)"
 
-#: ui/components/settings/settings_options.slint:60
+#: ui/components/settings/settings_options.slint:70
 msgid "settings.interface.pasteMethod.typing"
 msgstr "Simulated typing"
 
-#: ui/components/settings/settings_options.slint:61
+#: ui/components/settings/settings_options.slint:71
 msgid "settings.interface.pasteMethod.targetField"
 msgstr "Targeted field"
 
-#: ui/components/settings/settings_options.slint:68
+#: ui/components/settings/settings_options.slint:78
 msgid "settings.data.retention.week"
 msgstr "Keep 7 days"
 
-#: ui/components/settings/settings_options.slint:69
+#: ui/components/settings/settings_options.slint:79
 msgid "settings.data.retention.month"
 msgstr "Keep 30 days"
 
-#: ui/components/settings/settings_options.slint:70
+#: ui/components/settings/settings_options.slint:80
 msgid "settings.data.retention.forever"
 msgstr "Keep indefinitely"
 
-#: ui/components/settings/settings_options.slint:71
+#: ui/components/settings/settings_options.slint:81
 msgid "settings.data.retention.none"
 msgstr "Do not keep"
 
-#: ui/components/settings/settings_options.slint:77
-#: ui/components/settings/settings_options.slint:77
+#: ui/components/settings/intelligence_section.slint:113
+#: ui/components/settings/settings_options.slint:88
 msgid "settings.ai.appleEngine"
 msgstr "Apple Intelligence Engine"
 
-#: ui/components/settings/settings_options.slint:78
+#: ui/components/settings/settings_options.slint:89
 msgid "settings.ai.ollamaServer"
 msgstr "Ollama Server"
 
-#: ui/components/settings/settings_options.slint:79
+#: ui/components/settings/settings_options.slint:90
 msgid "settings.ai.automatic"
 msgstr "Automatic"
 
-#: ui/components/settings/settings_options.slint:107
+#: ui/components/settings/settings_options.slint:97
 msgid "settings.tabs.transcription"
 msgstr "Transcription"
 
-#: ui/components/settings/settings_options.slint:108
+#: ui/components/settings/settings_options.slint:98
 msgid "settings.tabs.ai"
 msgstr "AI"
 
-#: ui/components/settings/settings_options.slint:109
+#: ui/components/settings/settings_options.slint:99
 msgid "settings.tabs.audio"
 msgstr "Audio"
 
-#: ui/components/settings/settings_options.slint:110
+#: ui/components/settings/settings_options.slint:100
 msgid "settings.tabs.interface"
 msgstr "Interface"
 
-#: ui/components/settings/settings_options.slint:111
+#: ui/components/settings/settings_options.slint:101
 msgid "settings.tabs.meetings"
 msgstr "Meetings"
 
-#: ui/components/settings/settings_options.slint:112
+#: ui/components/settings/settings_options.slint:102
 msgid "settings.tabs.system"
 msgstr "System"
 
-#: ui/components/settings/about_section.slint:33
+#: ui/components/settings/about_section.slint:32
 msgid "settings.about.checkingStatus"
 msgstr "Looking for a new version…"
 
-#: ui/components/settings/about_section.slint:34
+#: ui/components/settings/about_section.slint:33
 msgid "settings.about.upToDate"
 msgstr "Soufflé is up to date."
 
-#: ui/components/settings/about_section.slint:35
+#: ui/components/settings/about_section.slint:34
 msgid "settings.about.checkFailed"
 msgstr "Couldn't check for updates: {}"
 
-#: ui/components/settings/about_section.slint:36
+#: ui/components/settings/about_section.slint:35
 msgid "settings.about.updateAvailable"
 msgstr "Version {} is available."
 
-#: ui/components/settings/about_section.slint:39
+#: ui/components/settings/about_section.slint:38
 msgid "settings.about.downloadProgress"
 msgstr "Downloading version {}: {}%"
 
-#: ui/components/settings/about_section.slint:40
+#: ui/components/settings/about_section.slint:39
 msgid "settings.about.downloadingVersion"
 msgstr "Downloading version {}…"
 
-#: ui/components/settings/about_section.slint:45
+#: ui/components/settings/about_section.slint:44
 msgid "settings.about.ready"
 msgstr "Version {} is ready to install."
 
-#: ui/components/settings/about_section.slint:47
+#: ui/components/settings/about_section.slint:46
 msgid "settings.about.installing"
 msgstr "Installing version {}. Soufflé will restart."
 
-#: ui/components/settings/about_section.slint:48
+#: ui/components/settings/about_section.slint:47
 msgid "settings.about.updateFailed"
 msgstr "The update failed: {}"
 
-#: ui/components/settings/about_section.slint:53
+#: ui/components/settings/about_section.slint:52
+#: ui/components/settings/about_section.slint:54
+#: ui/components/settings/about_section.slint:55
 msgid "settings.about.checkUpdates"
 msgstr "Check for updates"
 
-#: ui/components/settings/about_section.slint:54
+#: ui/components/settings/about_section.slint:53
 msgid "settings.about.checking"
 msgstr "Checking..."
 
-#: ui/components/settings/about_section.slint:59
+#: ui/components/settings/about_section.slint:58
 msgid "settings.about.downloadPercent"
 msgstr "Downloading… {}%"
 
-#: ui/components/settings/about_section.slint:59
+#: ui/components/settings/about_section.slint:58
 msgid "settings.about.downloading"
 msgstr "Downloading…"
 
-#: ui/components/settings/about_section.slint:61
+#: ui/components/settings/about_section.slint:60
 msgid "settings.about.installAndRestart"
 msgstr "Install and restart"
 
-#: ui/components/settings/about_section.slint:62
+#: ui/components/settings/about_section.slint:61
 msgid "settings.about.restarting"
 msgstr "Restarting…"
 
-#: ui/components/settings/about_section.slint:63
+#: ui/components/settings/about_section.slint:62
 msgid "settings.about.retry"
 msgstr "Try again"
 
-#: ui/components/settings/about_section.slint:86
+#: ui/components/settings/about_section.slint:85
 msgid "settings.about.title"
 msgstr "ABOUT"
 
-#: ui/components/settings/about_section.slint:95
+#: ui/components/settings/about_section.slint:89
 msgid "settings.about.version"
 msgstr "App Version"
 
-#: ui/components/settings/about_section.slint:98
+#: ui/components/settings/about_section.slint:92
 msgid "settings.about.localBuild"
 msgstr "Local build"
 
-#: ui/components/settings/about_section.slint:98
+#: ui/components/settings/about_section.slint:92
 msgid "settings.about.versionNumber"
 msgstr "v {}"
 
-#: ui/components/settings/about_section.slint:174
+#: ui/components/settings/about_section.slint:109
 msgid "settings.about.updates"
 msgstr "Updates"
 
-#: ui/components/settings/about_section.slint:199
+#: ui/components/settings/about_section.slint:127
 msgid "settings.about.automaticCheck"
 msgstr "Automatic check"
 
-#: ui/components/settings/about_section.slint:200
+#: ui/components/settings/about_section.slint:128
 msgid "settings.about.automaticCheckHint"
 msgstr "Check for updates at launch, then about once a day."
 
-#: ui/components/settings/about_section.slint:209
+#: ui/components/settings/about_section.slint:136
 msgid "settings.about.automaticCheckLabel"
 msgstr "Automatic update checks"
 
-#: ui/components/settings/diagnostics_section.slint:42
+#: ui/components/settings/diagnostics_section.slint:20
 msgid "settings.diagnostics.title"
 msgstr "DIAGNOSTICS"
 
-#: ui/components/settings/diagnostics_section.slint:79
+#: ui/components/settings/diagnostics_section.slint:30
+#: ui/components/settings/diagnostics_section.slint:39
 msgid "settings.diagnostics.logging"
 msgstr "Detailed logging"
 
-#: ui/components/settings/diagnostics_section.slint:80
+#: ui/components/settings/diagnostics_section.slint:31
 msgid "settings.diagnostics.loggingHint"
 msgstr "Writes more detail to the log file for troubleshooting, including the recognised text. During a dictation or a meeting, it also keeps the first 3 seconds of microphone audio in a file that is deleted as soon as the session ends."
 
-#: ui/components/settings/diagnostics_section.slint:174
+#: ui/components/settings/diagnostics_section.slint:57
 msgid "settings.diagnostics.copying"
 msgstr "Copying..."
 
-#: ui/components/settings/diagnostics_section.slint:174
+#: ui/components/settings/diagnostics_section.slint:57
 msgid "settings.diagnostics.copy"
 msgstr "Copy diagnostics"
 
-#: ui/components/settings/intelligence_section.slint:45
+#: ui/components/settings/intelligence_section.slint:46
 msgid "settings.ai.apple.unsupported"
 msgstr "This Mac does not support Apple Intelligence."
 
-#: ui/components/settings/intelligence_section.slint:46
+#: ui/components/settings/intelligence_section.slint:47
 msgid "settings.ai.apple.disabled"
 msgstr "Enable Apple Intelligence in System Settings, then reopen Soufflé."
 
-#: ui/components/settings/intelligence_section.slint:47
+#: ui/components/settings/intelligence_section.slint:48
 msgid "settings.ai.apple.downloading"
 msgstr "macOS is still downloading the on-device model; try again later."
 
-#: ui/components/settings/intelligence_section.slint:48
+#: ui/components/settings/intelligence_section.slint:49
 msgid "settings.ai.apple.requiresUpdate"
 msgstr "Apple Intelligence requires macOS 26 or newer."
 
-#: ui/components/settings/intelligence_section.slint:49
+#: ui/components/settings/intelligence_section.slint:50
 msgid "settings.ai.apple.unsupportedBuild"
 msgstr "This build does not include Apple Intelligence support."
 
-#: ui/components/settings/intelligence_section.slint:50
+#: ui/components/settings/intelligence_section.slint:51
 msgid "settings.ai.apple.requiresSilicon"
 msgstr "Apple Intelligence requires an Apple Silicon chip."
 
-#: ui/components/settings/intelligence_section.slint:51
+#: ui/components/settings/intelligence_section.slint:52
 msgid "settings.ai.apple.unavailable"
 msgstr "Apple Intelligence is not available."
 
-#: ui/components/settings/intelligence_section.slint:70
+#: ui/components/settings/intelligence_section.slint:67
 msgid "settings.ai.engine"
 msgstr "Engine"
 
-#: ui/components/settings/intelligence_section.slint:71
+#: ui/components/settings/intelligence_section.slint:68
 msgid "settings.ai.engineHint"
 msgstr "The engine that writes summaries and polishes dictation."
 
-#: ui/components/settings/intelligence_section.slint:87
+#: ui/components/settings/intelligence_section.slint:82
 msgid "settings.ai.appleUnavailable"
 msgstr "Apple Intelligence is unavailable on this device."
 
-#: ui/components/settings/intelligence_section.slint:88
+#: ui/components/settings/intelligence_section.slint:83
 msgid "settings.ai.ollama.noModels"
 msgstr "No compatible Ollama model is installed."
 
-#: ui/components/settings/intelligence_section.slint:138
+#: ui/components/settings/intelligence_section.slint:120
 msgid "settings.ai.available"
 msgstr "Available"
 
-#: ui/components/settings/intelligence_section.slint:138
+#: ui/components/settings/intelligence_section.slint:120
 msgid "settings.ai.unavailable"
 msgstr "Not available"
 
-#: ui/components/settings/intelligence_section.slint:148
+#: ui/components/settings/intelligence_section.slint:127
 msgid "settings.ai.systemSettings"
 msgstr "System Settings"
 
-#: ui/components/settings/intelligence_section.slint:169
-#: ui/components/settings/intelligence_section.slint:169
+#: ui/components/settings/intelligence_section.slint:144
+#: ui/components/settings/intelligence_section.slint:150
 msgid "settings.ai.ollama.url"
 msgstr "Ollama URL"
 
-#: ui/components/settings/intelligence_section.slint:170
+#: ui/components/settings/intelligence_section.slint:145
 msgid "settings.ai.ollama.urlHint"
 msgstr "Address of local or remote Ollama server."
 
-#: ui/components/settings/intelligence_section.slint:179
+#: ui/components/settings/intelligence_section.slint:153
 msgid "settings.ai.ollama.urlPlaceholder"
 msgstr "http://localhost:11434/"
 
-#: ui/components/settings/intelligence_section.slint:94
-#: ui/components/settings/intelligence_section.slint:94
+#: ui/components/settings/intelligence_section.slint:86
+#: ui/components/settings/intelligence_section.slint:101
 msgid "settings.ai.retry"
 msgstr "Retry"
 
-#: ui/components/settings/intelligence_section.slint:213
+#: ui/components/settings/intelligence_section.slint:181
 msgid "settings.ai.downloadFailed"
 msgstr "Download failed: {}"
 
-#: ui/components/settings/intelligence_section.slint:223
+#: ui/components/settings/intelligence_section.slint:187
 msgid "settings.ai.noModel"
 msgstr "No compatible model installed."
 
-#: ui/components/settings/intelligence_section.slint:225
+#: ui/components/settings/intelligence_section.slint:189
 msgid "settings.ai.downloading"
 msgstr "Downloading {}..."
 
-#: ui/components/settings/intelligence_section.slint:233
+#: ui/components/settings/intelligence_section.slint:194
 msgid "settings.ai.download"
 msgstr "Download {}"
 
-#: ui/components/settings/intelligence_section.slint:56
+#: ui/components/settings/intelligence_section.slint:57
 msgid "settings.ai.title"
 msgstr "AI ENGINE"
 
-#: ui/components/settings/intelligence_section.slint:76
+#: ui/components/settings/intelligence_section.slint:72
 msgid "settings.ai.engineLabel"
 msgstr "AI engine"
 
-#: ui/components/settings/intelligence_section.slint:89
+#: ui/components/settings/intelligence_section.slint:84
 msgid "settings.ai.ollama.offline"
 msgstr "The Ollama server is not responding at this address."
 
-#: ui/components/settings/intelligence_section.slint:196
-#: ui/components/settings/intelligence_section.slint:196
+#: ui/components/settings/intelligence_section.slint:166
+#: ui/components/settings/intelligence_section.slint:170
 msgid "settings.ai.ollama.model"
 msgstr "Ollama model"
 
-#: ui/components/settings/data_section.slint:21
+#: ui/components/settings/data_section.slint:24
 msgid "codeBlock.label"
 msgstr "Selectable code block"
 
-#: ui/components/settings/data_section.slint:38
+#: ui/components/settings/data_section.slint:40
 msgid "copyButton.label"
 msgstr "Copy"
 
-#: ui/components/settings/data_section.slint:78
+#: ui/components/settings/data_section.slint:73
 msgid "settings.data.title"
 msgstr "DATA"
 
-#: ui/components/settings/data_section.slint:115
+#: ui/components/settings/data_section.slint:108
+#: ui/components/settings/data_section.slint:113
 msgid "settings.data.retention"
 msgstr "Meeting audio retention"
 
-#: ui/components/settings/data_section.slint:116
+#: ui/components/settings/data_section.slint:109
 msgid "settings.data.retentionHint"
 msgstr "Retention duration of raw audio recordings."
 
-#: ui/components/settings/data_section.slint:138
+#: ui/components/settings/data_section.slint:126
 msgid "settings.data.export"
 msgstr "Export data"
 
-#: ui/components/settings/data_section.slint:139
+#: ui/components/settings/data_section.slint:127
 msgid "settings.data.exportHint"
 msgstr "Export meetings, dictations and log to a folder."
 
-#: ui/components/settings/data_section.slint:145
+#: ui/components/settings/data_section.slint:131
 msgid "settings.data.exporting"
 msgstr "Exporting..."
 
-#: ui/components/settings/data_section.slint:145
+#: ui/components/settings/data_section.slint:131
 msgid "settings.data.exportButton"
 msgstr "Export..."
 
-#: ui/components/settings/data_section.slint:162
+#: ui/components/settings/data_section.slint:144
 msgid "settings.data.folder"
 msgstr "Show data folder"
 
-#: ui/components/settings/data_section.slint:169
+#: ui/components/settings/data_section.slint:149
 msgid "settings.data.reveal"
 msgstr "Reveal in Finder"
 
-#: ui/components/settings/data_section.slint:179
+#: ui/components/settings/data_section.slint:160
 msgid "settings.data.exportingTo"
 msgstr "Exporting to {}…"
 
-#: ui/components/settings/data_section.slint:179
+#: ui/components/settings/data_section.slint:161
 msgid "settings.data.exported"
 msgstr "Export completed to {}."
 
-#: ui/components/settings/data_section.slint:189
+#: ui/components/settings/data_section.slint:171
 msgid "settings.data.mcp.title"
 msgstr "MCP SERVER"
 
-#: ui/components/settings/data_section.slint:200
+#: ui/components/settings/data_section.slint:182
 msgid "settings.data.mcp.description"
 msgstr "Lets Claude Desktop, Claude Code or another MCP client read your meetings and dictation history. The server is local and read-only, but the connected client may send what it reads to its own AI provider."
 
-#: ui/components/settings/data_section.slint:225
+#: ui/components/settings/data_section.slint:193
 msgid "settings.data.mcp.missing"
 msgstr "The MCP server is missing from the app. Reinstall Soufflé."
 
-#: ui/components/settings/data_section.slint:247
+#: ui/components/settings/data_section.slint:212
 msgid "settings.data.mcp.desktop"
 msgstr "Claude Desktop Config"
 
-#: ui/components/settings/data_section.slint:252
+#: ui/components/settings/data_section.slint:217
 msgid "settings.data.mcp.desktopHint"
 msgstr "Paste into claude_desktop_config.json under mcpServers."
 
-#: ui/components/settings/data_section.slint:282
+#: ui/components/settings/data_section.slint:247
 msgid "settings.data.mcp.code"
 msgstr "Claude Code"
 
-#: ui/components/settings/data_section.slint:287
+#: ui/components/settings/data_section.slint:252
 msgid "settings.data.mcp.codeHint"
 msgstr "Run once in a terminal to register the server."
 
+#: ui/components/settings/data_section.slint:86
 msgid "settings.data.meetingCount"
 msgid_plural "settings.data.meetingCount.plural"
 msgstr[0] "{n} meeting"
 msgstr[1] "{n} meetings"
 
+#: ui/components/settings/data_section.slint:87
 msgid "settings.data.dictationCount"
 msgid_plural "settings.data.dictationCount.plural"
 msgstr[0] "{n} dictation"
 msgstr[1] "{n} dictations"
 
+#: ui/components/settings/data_section.slint:93
 msgid "settings.data.audioSize"
 msgstr "Audio recordings: {}"
 
@@ -2532,151 +2597,152 @@ msgstr "Audio recordings: {}"
 msgid "settings.model.title"
 msgstr "TRANSCRIPTION MODEL"
 
-#: ui/components/settings/model_section.slint:54
-#: ui/components/settings/model_section.slint:54
+#: ui/components/settings/model_section.slint:49
+#: ui/components/settings/model_section.slint:77
 msgid "settings.model.selector"
 msgstr "Transcription model"
 
-#: ui/components/settings/model_section.slint:56
+#: ui/components/settings/model_section.slint:51
 msgid "settings.model.recording"
 msgstr "Finish the recording before changing models."
 
-#: ui/components/settings/model_section.slint:57
+#: ui/components/settings/model_section.slint:52
 msgid "settings.model.description"
 msgstr ""
 "Choose a model: it downloads and loads on its own. Everything runs on this "
 "Mac."
 
-#: ui/components/settings/model_section.slint:67
+#: ui/components/settings/model_section.slint:61
 msgid "settings.model.downloadRequired"
 msgstr "Download required"
 
-#: ui/components/settings/model_section.slint:68
+#: ui/components/settings/model_section.slint:62
 msgid "settings.model.downloading"
 msgstr "Downloading..."
 
-#: ui/components/settings/model_section.slint:69
+#: ui/components/settings/model_section.slint:63
 msgid "settings.model.loadRequired"
 msgstr "Load required"
 
-#: ui/components/settings/model_section.slint:70
+#: ui/components/settings/model_section.slint:64
 msgid "settings.model.loading"
 msgstr "Loading..."
 
-#: ui/components/settings/model_section.slint:71
+#: ui/components/settings/model_section.slint:65
 msgid "settings.model.ready"
 msgstr "Ready"
 
-#: ui/components/settings/model_section.slint:72
+#: ui/components/settings/model_section.slint:66
 msgid "settings.model.unloading"
 msgstr "Unloading..."
 
-#: ui/components/settings/model_section.slint:73
+#: ui/components/settings/model_section.slint:67
 msgid "settings.model.error"
 msgstr "Model error"
 
-#: ui/components/settings/model_section.slint:74
+#: ui/components/settings/model_section.slint:68
 msgid "settings.model.captureError"
 msgstr "Audio capture error"
 
-#: ui/components/settings/model_section.slint:100
+#: ui/components/settings/model_section.slint:90
 msgid "settings.model.apple.languageHint"
 msgstr ""
 "The language shown is the one Apple Speech supports for this Mac’s language "
 "and region. To change it, open System Settings > General > Language & "
 "Region, then reopen Soufflé."
 
-#: ui/components/settings/model_section.slint:100
+#: ui/components/settings/model_section.slint:90
 msgid "settings.model.apple.privacy"
 msgstr ""
 "Transcription works without enabling Siri or Apple Intelligence. macOS "
 "manages the model."
 
-#: ui/components/settings/model_section.slint:104
-#: ui/components/settings/model_section.slint:104
+#: ui/components/settings/model_section.slint:92
+#: ui/components/settings/model_section.slint:117
 msgid "settings.model.openLanguageSettings"
 msgstr "Open Language & Region"
 
-#: ui/components/settings/model_section.slint:115
+#: ui/components/settings/model_section.slint:101
 msgid "settings.model.apple.unavailable"
 msgstr "Apple Speech unavailable"
 
-#: ui/components/settings/model_section.slint:117
+#: ui/components/settings/model_section.slint:103
 msgid "settings.model.apple.requiresUpdate"
 msgstr ""
 "Apple Speech requires macOS 26 or later. Check for macOS updates or choose "
 "another model."
 
-#: ui/components/settings/model_section.slint:119
+#: ui/components/settings/model_section.slint:105
 msgid "settings.model.apple.unsupported"
 msgstr ""
 "Apple Speech is not supported on this Mac. Choose another transcription "
 "model."
 
-#: ui/components/settings/model_section.slint:121
+#: ui/components/settings/model_section.slint:107
 msgid "settings.model.apple.unsupportedBuild"
 msgstr ""
 "This version of Soufflé does not include Apple Speech. Install a compatible "
 "version or choose another model."
 
-#: ui/components/settings/model_section.slint:123
+#: ui/components/settings/model_section.slint:109
 msgid "settings.model.apple.unsupportedLocale"
 msgstr ""
 "Apple Speech does not support this Mac’s current language and region. Change "
 "them in System Settings > General > Language & Region, then reopen Soufflé, "
 "or choose another model."
 
-#: ui/components/settings/model_section.slint:125
+#: ui/components/settings/model_section.slint:111
 msgid "settings.model.apple.missingResources"
 msgstr ""
 "Apple Speech resources are not available for this Mac’s language. Choose "
 "another language in Language & Region, then reopen Soufflé, or use another "
 "model."
 
-#: ui/components/settings/model_section.slint:127
+#: ui/components/settings/model_section.slint:113
 msgid "settings.model.apple.checkFailed"
 msgstr ""
 "Apple Speech availability could not be checked. Reopen Soufflé to try again "
 "or choose another model."
 
-#: ui/components/settings/model_section.slint:140
+#: ui/components/settings/model_section.slint:121
 msgid "settings.model.openSoftwareUpdate"
 msgstr "Open Software Update"
 
-#: ui/components/settings/model_section.slint:175
-#: ui/components/settings/model_section.slint:175
+#: ui/components/settings/model_section.slint:148
+#: ui/components/settings/model_section.slint:152
 msgid "settings.model.unloadDelay"
 msgstr "Unload delay"
 
-#: ui/components/settings/model_section.slint:176
+#: ui/components/settings/model_section.slint:149
 msgid "settings.model.unloadDelayHint"
 msgstr "Unload model from memory after a period of inactivity."
 
-#: ui/components/settings/permissions_section.slint:10
+#: ui/components/settings/permissions_section.slint:11
 msgid "settings.permissions.title"
 msgstr "PERMISSIONS"
 
-#: ui/components/settings/permissions_section.slint:24
+#: ui/components/settings/permissions_section.slint:20
 msgid "settings.permissions.label"
 msgstr "App Permissions"
 
-#: ui/components/settings/permissions_section.slint:25
+#: ui/components/settings/permissions_section.slint:21
 msgid "settings.permissions.description"
 msgstr "Recheck macOS permissions if pasting or recording stops working."
 
-#: ui/components/settings/permissions_section.slint:32
+#: ui/components/settings/permissions_section.slint:25
 msgid "settings.permissions.check"
 msgstr "Check permissions"
 
-#: ui/components/settings/summarization_section.slint:7
+#: ui/components/settings/summarization_section.slint:8
 msgid "settings.summaries.experimental"
 msgstr "EXPERIMENTAL"
 
-#: ui/components/settings/summarization_section.slint:21
+#: ui/components/settings/summarization_section.slint:17
+#: ui/components/settings/summarization_section.slint:25
 msgid "settings.summaries.enable"
 msgstr "Summarization"
 
-#: ui/components/settings/summarization_section.slint:22
+#: ui/components/settings/summarization_section.slint:18
 msgid "settings.summaries.description"
 msgstr ""
 "Enable experimental meeting summaries and compaction. Long local summaries "
@@ -2698,85 +2764,87 @@ msgstr "Updated to v{}"
 msgid "update.releaseNotes.done"
 msgstr "Got it"
 
-#: ui/components/onboarding/permissions_step.slint:29
+#: ui/components/onboarding/permissions_step.slint:30
 msgid "permissions.microphone"
 msgstr "Microphone"
 
-#: ui/components/onboarding/permissions_step.slint:30
+#: ui/components/onboarding/permissions_step.slint:31
 msgid "permissions.systemAudio"
 msgstr "System audio"
 
-#: ui/components/onboarding/permissions_step.slint:31
+#: ui/components/onboarding/permissions_step.slint:32
 msgid "permissions.accessibility"
 msgstr "Accessibility"
 
-#: ui/components/onboarding/permissions_step.slint:32
+#: ui/components/onboarding/permissions_step.slint:33
 msgid "permissions.calendar"
 msgstr "Calendar"
 
-#: ui/components/onboarding/permissions_step.slint:36
+#: ui/components/onboarding/permissions_step.slint:37
 msgid "permissions.microphoneHint"
 msgstr "Required for dictation and meetings."
 
-#: ui/components/onboarding/permissions_step.slint:37
+#: ui/components/onboarding/permissions_step.slint:38
 msgid "permissions.systemAudioHint"
 msgstr "Captures the other side of a call in meetings."
 
-#: ui/components/onboarding/permissions_step.slint:38
+#: ui/components/onboarding/permissions_step.slint:39
 msgid "permissions.accessibilityHint"
 msgstr "Required for auto-pasting and certain shortcuts."
 
-#: ui/components/onboarding/permissions_step.slint:39
+#: ui/components/onboarding/permissions_step.slint:40
 msgid "permissions.calendarHint"
 msgstr "Shows today's meetings on the home screen."
 
-#: ui/components/onboarding/permissions_step.slint:49
+#: ui/components/onboarding/permissions_step.slint:50
+#: ui/components/onboarding/permissions_step.slint:188
 msgid "permissions.openSettings"
 msgstr "Open Settings"
 
-#: ui/components/onboarding/permissions_step.slint:50
+#: ui/components/onboarding/permissions_step.slint:51
 msgid "permissions.allow"
 msgstr "Allow"
 
-#: ui/components/onboarding/permissions_step.slint:53
+#: ui/components/onboarding/permissions_step.slint:54
 msgid "permissions.accessibilityDenied"
 msgstr ""
 "Accessibility denied? Open System Settings > Privacy & Security > "
 "Accessibility."
 
-#: ui/components/onboarding/permissions_step.slint:54
+#: ui/components/onboarding/permissions_step.slint:55
 msgid "permissions.denied"
 msgstr "Denied. Open System Settings to allow it."
 
-#: ui/components/onboarding/permissions_step.slint:55
+#: ui/components/onboarding/permissions_step.slint:56
 msgid "permissions.noMicrophone"
 msgstr "No microphone detected."
 
-#: ui/components/onboarding/permissions_step.slint:59
+#: ui/components/onboarding/permissions_step.slint:67
 msgid "permissions.systemSettings"
 msgstr "System Settings"
 
-#: ui/components/onboarding/permissions_step.slint:117
+#: ui/components/onboarding/permissions_step.slint:129
 msgid "permissions.granted"
 msgstr "Granted"
 
-#: ui/components/onboarding/permissions_step.slint:123
+#: ui/components/onboarding/permissions_step.slint:135
 msgid "permissions.unsupported"
 msgstr "Unsupported"
 
-#: ui/components/onboarding/permissions_step.slint:131
+#: ui/components/onboarding/permissions_step.slint:142
+#: ui/components/onboarding/permissions_step.slint:202
 msgid "permissions.checking"
 msgstr "Checking..."
 
-#: ui/components/onboarding/permissions_step.slint:172
+#: ui/components/onboarding/permissions_step.slint:64
 msgid "permissions.repairHint"
 msgstr "Issue persisting? Repair Accessibility entry."
 
-#: ui/components/onboarding/permissions_step.slint:183
+#: ui/components/onboarding/permissions_step.slint:202
 msgid "permissions.repair"
 msgstr "Repair"
 
-#: ui/components/onboarding/markdown_view.slint:29
+#: ui/components/onboarding/markdown_view.slint:30
 msgid "markdown.bullet"
 msgstr "•"
 
@@ -2793,6 +2861,7 @@ msgid "update.dialog.version"
 msgstr "Version {}"
 
 #: ui/components/onboarding/update_available_dialog.slint:56
+#: ui/components/onboarding/update_available_dialog.slint:81
 msgid "update.dialog.downloading"
 msgstr "Downloading..."
 
@@ -2808,442 +2877,473 @@ msgstr "Open release page"
 msgid "update.dialog.retry"
 msgstr "Try again"
 
-#: ui/components/onboarding/update_available_dialog.slint:63 ui/components/settings/about_section.slint:56
+#: ui/components/onboarding/update_available_dialog.slint:63
+#: ui/components/settings/about_section.slint:56
 msgid "update.dialog.download"
 msgstr "Download update"
 
-#: ui/idle_view.slint
+#: ui/idle_view.slint:290
 msgid "home.pagination.label"
 msgstr "History pages"
 
-#: ui/idle_view.slint
+#: ui/idle_view.slint:291
 msgid "home.pagination.previous"
 msgstr "Previous"
 
-#: ui/idle_view.slint
+#: ui/idle_view.slint:292
 msgid "home.pagination.next"
 msgstr "Next"
 
+#: ui/components/settings/settings_advanced_block.slint:16
 msgid "settings.advanced.title"
 msgstr "Advanced"
 
-#: ui/components/settings/model_delete_row.slint:37
+#: ui/components/settings/model_delete_row.slint:34
 msgid "settings.modelDelete.title"
 msgstr "Delete downloaded model"
 
-#: ui/components/settings/model_delete_row.slint:38
+#: ui/components/settings/model_delete_row.slint:35
 msgid "settings.modelDelete.deleting"
 msgstr "Deleting {}…"
 
-#: ui/components/settings/model_delete_row.slint:39
-#: ui/components/settings/model_delete_row.slint:39
+#: ui/components/settings/model_delete_row.slint:36
+#: ui/components/settings/model_delete_row.slint:79
 msgid "settings.modelDelete.recording"
 msgstr "Finish recording before deleting the model."
 
-#: ui/components/settings/model_delete_row.slint:40
+#: ui/components/settings/model_delete_row.slint:37
 msgid "settings.modelDelete.unavailable"
 msgstr "The model must be downloaded, with no operation in progress, to be deleted."
 
-#: ui/components/settings/model_delete_row.slint:41
+#: ui/components/settings/model_delete_row.slint:38
 msgid "settings.modelDelete.confirmHint"
 msgstr "Delete the files of {}? As long as this model stays selected, Soufflé will download it again at next launch."
 
-#: ui/components/settings/model_delete_row.slint:42
+#: ui/components/settings/model_delete_row.slint:39
 msgid "settings.modelDelete.description"
 msgstr "Deletes the files of {} from disk. If it is loaded, it is unloaded first."
 
-#: ui/components/settings/model_delete_row.slint:51
+#: ui/components/settings/model_delete_row.slint:47
 msgid "settings.modelDelete.delete"
 msgstr "Delete"
 
-#: ui/components/settings/model_delete_row.slint:61
+#: ui/components/settings/model_delete_row.slint:55
 msgid "settings.modelDelete.cancel"
 msgstr "Cancel"
 
-#: ui/components/settings/model_delete_row.slint:70
+#: ui/components/settings/model_delete_row.slint:62
 msgid "settings.modelDelete.confirm"
 msgstr "Confirm"
 
-#: ui/components/settings/model_delete_row.slint:87
+#: ui/components/settings/model_delete_row.slint:78
 msgid "settings.modelDelete.busy"
 msgstr "Wait for the model operation to finish before deleting it."
 
-#: ui/onboarding_view.slint
+#: ui/onboarding_view.slint:80
 msgid "onboarding.model.error"
 msgstr "Model error."
 
-#: ui/idle_view.slint
+#: ui/components/error_labels.slint:5
 msgid "home.paste.permissionDenied"
 msgstr "Paste failed: Soufflé does not have the Accessibility permission. The text was copied to the clipboard."
 
-#: ui/idle_view.slint
+#: ui/components/error_labels.slint:8
 msgid "home.paste.copied"
 msgstr "Paste failed. The text was copied to the clipboard."
 
-#: ui/idle_view.slint
+#: ui/components/error_labels.slint:11
 msgid "home.paste.failed"
 msgstr "Paste and copy failed. Recover the text below."
 
-#: ui/idle_view.slint
+#: ui/idle_view.slint:117
 msgid "home.paste.repair"
 msgstr "Repair Accessibility"
 
+#: ui/idle_view.slint:293
 msgid "home.pagination.page"
 msgid_plural "home.pagination.page.plural"
 msgstr[0] "Page {} of {} · {n} item"
 msgstr[1] "Page {} of {} · {n} items"
 
-#: ui/components/onboarding/permissions_step.slint
+#: ui/components/onboarding/permissions_step.slint:60
 msgid "permissions.repairUnneeded"
 msgstr "Accessibility works, nothing to repair."
 
-#: ui/components/onboarding/permissions_step.slint
+#: ui/components/onboarding/permissions_step.slint:61
 msgid "permissions.enableAccessibility"
 msgstr "Turn on Soufflé in System Settings > Privacy > Accessibility."
 
-#: ui/components/onboarding/permissions_step.slint
+#: ui/components/onboarding/permissions_step.slint:62
 msgid "permissions.registerAccessibility"
 msgstr "macOS did not list Soufflé again. Add it in System Settings > Privacy > Accessibility."
 
-#: ui/components/onboarding/permissions_step.slint
+#: ui/components/onboarding/permissions_step.slint:63
 msgid "permissions.relaunchHint"
 msgstr "Permission granted, relaunch Soufflé."
 
-#: ui/components/onboarding/permissions_step.slint
+#: ui/components/onboarding/permissions_step.slint:196
 msgid "permissions.relaunch"
 msgstr "Relaunch Soufflé"
 
-#: ui/components/onboarding/permissions_step.slint
+#: ui/components/onboarding/permissions_step.slint:209
 msgid "permissions.duplicateInstall"
 msgstr "Another copy of Soufflé is installed ({}). macOS may give it the Accessibility permission: delete it if you do not use it."
 
+#: ui/components/settings/app_branches_section.slint:119
 msgid "settings.appRules.polishFor"
 msgstr "AI polishing for {}"
 
+#: ui/components/settings/dictation_polish_section.slint:68
 msgid "settings.polish.defaultHint"
 msgstr "Used when no application rule picks another template."
 
+#: ui/components/settings/dictation_polish_section.slint:87
 msgid "settings.polish.edit"
 msgstr "Edit"
 
+#: ui/components/settings/dictation_polish_section.slint:88
 msgid "settings.polish.builtInHint"
 msgstr "Built-in template: the prompt can be customized but not deleted."
 
+#: ui/components/settings/dictation_polish_section.slint:89
 msgid "settings.polish.usedBy"
 msgstr "Used by: {}. If you delete it, these rules go back to the default polishing template."
 
+#: ui/components/settings/dictation_polish_section.slint:98
 msgid "settings.polish.editLabel"
 msgstr "Polishing template to edit"
 
+#: ui/components/settings/dictation_polish_section.slint:105
 msgid "settings.polish.delete"
 msgstr "Delete"
 
+#: ui/components/settings/dictation_polish_section.slint:117
 msgid "settings.polish.deleted"
 msgstr "Template deleted. These rules now use the default polishing template: {}."
 
+#: ui/components/settings/dictation_polish_section.slint:129
 msgid "settings.polish.name"
 msgstr "Name"
 
+#: ui/components/settings/dictation_polish_section.slint:134
 msgid "settings.polish.nameLabel"
 msgstr "Polishing template name"
 
+#: ui/components/settings/dictation_polish_section.slint:181
 msgid "settings.polish.newTemplate"
 msgstr "New polishing template"
 
+#: ui/components/settings/dictation_polish_section.slint:182
 msgid "settings.polish.newTemplateHint"
 msgstr "It starts from the Clean up instruction. Then link it to an application in the rules below."
 
+#: ui/components/settings/dictation_polish_section.slint:183
 msgid "settings.polish.limit"
 msgstr "Maximum number of templates reached. Delete one to add another."
 
+#: ui/components/settings/dictation_polish_section.slint:192
 msgid "settings.polish.newName"
 msgstr "New template name"
 
+#: ui/components/settings/dictation_polish_section.slint:193
 msgid "settings.polish.newNameLabel"
 msgstr "New polishing template name"
 
+#: ui/components/settings/dictation_polish_section.slint:204
 msgid "settings.polish.add"
 msgstr "Add"
 
+#: ui/components/picker_labels.slint:31
 msgid "picker.polish.inherit"
 msgstr "Follow the global setting"
 
+#: ui/components/picker_labels.slint:32
 msgid "picker.polish.always"
 msgstr "Always polish"
 
+#: ui/components/picker_labels.slint:33
 msgid "picker.polish.never"
 msgstr "Paste as is"
 
-#: ui/components/settings/interface_section.slint
+#: ui/components/settings/interface_section.slint:367
+#: ui/components/settings/interface_section.slint:376
 msgid "settings.interface.showOverlayText"
 msgstr "Show dictated text in the overlay"
 
-#: ui/components/settings/interface_section.slint
+#: ui/components/settings/interface_section.slint:368
 msgid "settings.interface.showOverlayTextHint"
 msgstr "Turn off for passwords and sensitive notes: the overlay then shows only the word count."
 
-#: ui/components/settings/settings_options.slint
+#: ui/components/settings/settings_options.slint:30
 msgid "controls.unavailable"
 msgstr "Unavailable"
 
-#: ui/components/settings/settings_options.slint
+#: ui/components/settings/settings_options.slint:31
 msgid "controls.calendar.navigation"
 msgstr "Arrow keys move by day or week. Home and End move within the week. Page Up and Page Down change month; hold Shift to change year."
 
-#: ui/components/settings/settings_options.slint
+#: ui/components/settings/settings_options.slint:32
 msgid "controls.calendar.invalid"
 msgstr "Calendar configuration is invalid. Check dates, bounds and availability."
 
+#: ui/components/settings/settings_options.slint:37
 msgid "controls.duration.hours"
 msgid_plural "controls.duration.hours.plural"
 msgstr[0] "{n} hour"
 msgstr[1] "{n} hours"
 
+#: ui/components/settings/settings_options.slint:37
 msgid "controls.duration.minutes"
 msgid_plural "controls.duration.minutes.plural"
 msgstr[0] "{n} minute"
 msgstr[1] "{n} minutes"
 
-#: ui/components/date_filter.slint
+#: ui/components/date_filter.slint:21
 msgid "datePicker.choose"
 msgstr "Choose a day"
 
-#: ui/components/date_filter.slint
+#: ui/components/date_filter.slint:22
 msgid "datePicker.calendar"
 msgstr "Calendar"
 
-#: ui/components/date_filter.slint
+#: ui/components/date_filter.slint:23
+#: ui/components/date_filter.slint:24
 msgid "datePicker.format"
 msgstr "%m/%d/%Y"
 
-#: ui/components/date_filter.slint
+#: ui/components/date_filter.slint:25
 msgid "datePicker.placeholder"
 msgstr "MM/DD/YYYY"
 
-#: ui/components/date_filter.slint
+#: ui/components/date_filter.slint:26
 msgid "datePicker.accessibleFormat"
 msgstr "%A, %B %-d, %Y"
 
-#: ui/components/date_filter.slint
+#: ui/components/date_filter.slint:27
 msgid "datePicker.today"
 msgstr "Today"
 
-#: ui/components/date_filter.slint
+#: ui/components/date_filter.slint:28
 msgid "datePicker.previousMonth"
 msgstr "Previous month"
 
-#: ui/components/date_filter.slint
+#: ui/components/date_filter.slint:29
 msgid "datePicker.nextMonth"
 msgstr "Next month"
 
-#: ui/components/date_filter.slint
+#: ui/components/date_filter.slint:30
 msgid "datePicker.previousYear"
 msgstr "Previous year"
 
-#: ui/components/date_filter.slint
+#: ui/components/date_filter.slint:31
 msgid "datePicker.nextYear"
 msgstr "Next year"
 
-#: ui/components/date_filter.slint
+#: ui/components/date_filter.slint:32
 msgid "datePicker.previousYears"
 msgstr "Previous years"
 
-#: ui/components/date_filter.slint
+#: ui/components/date_filter.slint:33
 msgid "datePicker.nextYears"
 msgstr "Next years"
 
-#: ui/components/date_filter.slint
+#: ui/components/date_filter.slint:34
 msgid "datePicker.chooseMonthYear"
 msgstr "Choose month and year"
 
-#: ui/components/date_filter.slint
+#: ui/components/date_filter.slint:35
 msgid "datePicker.month.january"
 msgstr "January"
 
-#: ui/components/date_filter.slint
+#: ui/components/date_filter.slint:35
 msgid "datePicker.month.february"
 msgstr "February"
 
-#: ui/components/date_filter.slint
+#: ui/components/date_filter.slint:35
 msgid "datePicker.month.march"
 msgstr "March"
 
-#: ui/components/date_filter.slint
+#: ui/components/date_filter.slint:35
 msgid "datePicker.month.april"
 msgstr "April"
 
-#: ui/components/date_filter.slint
+#: ui/components/date_filter.slint:35
 msgid "datePicker.month.may"
 msgstr "May"
 
-#: ui/components/date_filter.slint
+#: ui/components/date_filter.slint:35
 msgid "datePicker.month.june"
 msgstr "June"
 
-#: ui/components/date_filter.slint
+#: ui/components/date_filter.slint:35
 msgid "datePicker.month.july"
 msgstr "July"
 
-#: ui/components/date_filter.slint
+#: ui/components/date_filter.slint:35
 msgid "datePicker.month.august"
 msgstr "August"
 
-#: ui/components/date_filter.slint
+#: ui/components/date_filter.slint:35
 msgid "datePicker.month.september"
 msgstr "September"
 
-#: ui/components/date_filter.slint
+#: ui/components/date_filter.slint:35
 msgid "datePicker.month.october"
 msgstr "October"
 
-#: ui/components/date_filter.slint
+#: ui/components/date_filter.slint:35
 msgid "datePicker.month.november"
 msgstr "November"
 
-#: ui/components/date_filter.slint
+#: ui/components/date_filter.slint:35
 msgid "datePicker.month.december"
 msgstr "December"
 
-#: ui/components/date_filter.slint
+#: ui/components/date_filter.slint:36
 msgid "datePicker.shortMonth.january"
 msgstr "Jan"
 
-#: ui/components/date_filter.slint
+#: ui/components/date_filter.slint:36
 msgid "datePicker.shortMonth.february"
 msgstr "Feb"
 
-#: ui/components/date_filter.slint
+#: ui/components/date_filter.slint:36
 msgid "datePicker.shortMonth.march"
 msgstr "Mar"
 
-#: ui/components/date_filter.slint
+#: ui/components/date_filter.slint:36
 msgid "datePicker.shortMonth.april"
 msgstr "Apr"
 
-#: ui/components/date_filter.slint
+#: ui/components/date_filter.slint:36
 msgid "datePicker.shortMonth.may"
 msgstr "May"
 
-#: ui/components/date_filter.slint
+#: ui/components/date_filter.slint:36
 msgid "datePicker.shortMonth.june"
 msgstr "Jun"
 
-#: ui/components/date_filter.slint
+#: ui/components/date_filter.slint:36
 msgid "datePicker.shortMonth.july"
 msgstr "Jul"
 
-#: ui/components/date_filter.slint
+#: ui/components/date_filter.slint:36
 msgid "datePicker.shortMonth.august"
 msgstr "Aug"
 
-#: ui/components/date_filter.slint
+#: ui/components/date_filter.slint:36
 msgid "datePicker.shortMonth.september"
 msgstr "Sep"
 
-#: ui/components/date_filter.slint
+#: ui/components/date_filter.slint:36
 msgid "datePicker.shortMonth.october"
 msgstr "Oct"
 
-#: ui/components/date_filter.slint
+#: ui/components/date_filter.slint:36
 msgid "datePicker.shortMonth.november"
 msgstr "Nov"
 
-#: ui/components/date_filter.slint
+#: ui/components/date_filter.slint:36
 msgid "datePicker.shortMonth.december"
 msgstr "Dec"
 
-#: ui/components/date_filter.slint
+#: ui/components/date_filter.slint:37
 msgid "datePicker.weekday.monday"
 msgstr "Monday"
 
-#: ui/components/date_filter.slint
+#: ui/components/date_filter.slint:37
 msgid "datePicker.weekday.tuesday"
 msgstr "Tuesday"
 
-#: ui/components/date_filter.slint
+#: ui/components/date_filter.slint:37
 msgid "datePicker.weekday.wednesday"
 msgstr "Wednesday"
 
-#: ui/components/date_filter.slint
+#: ui/components/date_filter.slint:37
 msgid "datePicker.weekday.thursday"
 msgstr "Thursday"
 
-#: ui/components/date_filter.slint
+#: ui/components/date_filter.slint:37
 msgid "datePicker.weekday.friday"
 msgstr "Friday"
 
-#: ui/components/date_filter.slint
+#: ui/components/date_filter.slint:37
 msgid "datePicker.weekday.saturday"
 msgstr "Saturday"
 
-#: ui/components/date_filter.slint
+#: ui/components/date_filter.slint:37
 msgid "datePicker.weekday.sunday"
 msgstr "Sunday"
 
-#: ui/components/date_filter.slint
+#: ui/components/date_filter.slint:38
 msgid "datePicker.shortWeekday.monday"
 msgstr "Mon"
 
-#: ui/components/date_filter.slint
+#: ui/components/date_filter.slint:38
 msgid "datePicker.shortWeekday.tuesday"
 msgstr "Tue"
 
-#: ui/components/date_filter.slint
+#: ui/components/date_filter.slint:38
 msgid "datePicker.shortWeekday.wednesday"
 msgstr "Wed"
 
-#: ui/components/date_filter.slint
+#: ui/components/date_filter.slint:38
 msgid "datePicker.shortWeekday.thursday"
 msgstr "Thu"
 
-#: ui/components/date_filter.slint
+#: ui/components/date_filter.slint:38
 msgid "datePicker.shortWeekday.friday"
 msgstr "Fri"
 
-#: ui/components/date_filter.slint
+#: ui/components/date_filter.slint:38
 msgid "datePicker.shortWeekday.saturday"
 msgstr "Sat"
 
-#: ui/components/date_filter.slint
+#: ui/components/date_filter.slint:38
 msgid "datePicker.shortWeekday.sunday"
 msgstr "Sun"
 
-#: ui/components/timeline_section.slint
+#: ui/components/timeline_section.slint:298
 msgid "history.timeline.day.empty"
 msgstr "Nothing on that day. Choose another day or clear the date."
 
-#: ui/components/quit_confirm_dialog.slint
+#: ui/components/quit_confirm_dialog.slint:22
 msgid "quit.meeting.title"
 msgstr "Quit during the meeting?"
 
-#: ui/components/quit_confirm_dialog.slint
+#: ui/components/quit_confirm_dialog.slint:23
 msgid "quit.meeting.description"
 msgstr "The current meeting recording will be stopped and saved before Soufflé closes."
 
-#: ui/components/quit_confirm_dialog.slint
+#: ui/components/quit_confirm_dialog.slint:25
 msgid "quit.meeting.keepRecording"
 msgstr "Keep recording"
 
-#: ui/components/quit_confirm_dialog.slint
+#: ui/components/quit_confirm_dialog.slint:26
 msgid "quit.meeting.stopAndQuit"
 msgstr "Stop and quit"
 
-#: ui/compression.slint
+#: ui/compression.slint:28
 msgid "compression.error.meetingBusy"
 msgstr "This meeting is still recording or finalizing."
 
-#: ui/components/transcript_words.slint
+#: ui/components/transcript_words.slint:407
 msgid "dictionary.alias.futureOnly"
 msgstr "Text already transcribed is not changed. The alias applies to future recordings."
 
+#: ui/components/size_labels.slint:4
 msgid "storage.size.gigabytes"
 msgstr "{} GB"
 
+#: ui/components/size_labels.slint:5
+#: ui/components/size_labels.slint:9
 msgid "storage.size.megabytes"
 msgstr "{} MB"
 
+#: ui/components/size_labels.slint:6
 msgid "storage.size.kilobytes"
 msgstr "{} KB"
 
+#: ui/components/size_labels.slint:12
 msgid "storage.size.downloadProgress"
 msgstr "{} / {} MB"
