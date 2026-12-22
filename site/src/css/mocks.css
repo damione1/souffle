@@ -535,8 +535,10 @@
 }
 
 @media (max-width: 560px) {
+  .live-head { flex-wrap: wrap; justify-content: space-between; }
   .m-row.is-now .m-row-main { flex-wrap: wrap; row-gap: 4px; }
   .m-row.is-now .m-row-title { flex-basis: 100%; }
+  .m-row.is-now .now-tag { margin-left: 0; }
   .m-row.is-now .m-row-meta:nth-last-child(3) { display: none; }
   .m-row.is-now .m-row-meta { align-self: flex-start; }
 }
