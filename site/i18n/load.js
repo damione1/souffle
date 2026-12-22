@@ -28,8 +28,8 @@ export function* leaves(value, path = "", key = "") {
 const matches = (text, pattern) => [...text.matchAll(pattern)].map((match) => match[1]).sort();
 const tags = (text) => matches(text, /<(\/?[a-z][a-z0-9]*)/gi).join(" ");
 const codes = (text) => matches(text, /<code>(.*?)<\/code>/gs).join("\n");
-const links = (text, dir) => matches(text, /href="([^"]*)"/g)
-  .map((href) => (dir && href.startsWith(`/${dir}`) ? href.slice(dir.length) : href)).sort().join("\n");
+const links = (text) => matches(text, /href="([^"]*)"/g);
+const localLinks = (text, dir) => links(text).map((href) => href.replace(/^\//, () => `/${dir}`)).sort();
 const commands = (text) => text.split("\n").filter((line) => !line.startsWith("#")).join("\n");
 
 /** Compares one language file with the English reference; returns the problems. */
@@ -49,7 +49,7 @@ export function compare(reference, candidate, { file, dir = "" }) {
     } else {
       if (tags(value) !== tags(text)) problems.push(`${file}: ${path} must keep the HTML tags of the English copy`);
       if (codes(value) !== codes(text)) problems.push(`${file}: ${path} must keep the <code> contents of the English copy`);
-      if (links(value, "") !== links(text, dir)) problems.push(`${file}: ${path} must keep the links of the English copy${dir ? `, with internal ones under /${dir}` : ""}`);
+      if (localLinks(value, dir).join("\n") !== links(text).join("\n")) problems.push(`${file}: ${path} must keep the links of the English copy${dir ? `, with internal ones under /${dir}` : ""}`);
     }
     if (typeof text === "string" && text.includes("\u2014")) problems.push(`${file}: ${path} contains an em-dash`);
   }
