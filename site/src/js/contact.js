@@ -63,7 +63,7 @@ if (form) {
         document.head.append(script);
       });
       const options = {
-        sitekey: config.sitekey, action: 'contact', language: document.documentElement.lang,
+        sitekey: config.sitekey, action: 'contact', language: document.documentElement.lang.toLowerCase(),
         callback: value => { token = value; ready(); if ([copy.loading, copy.checking, copy.challenge].includes(status.textContent)) announce(''); },
         'expired-callback': () => { token = ''; ready(); if (!pending) announce(copy.challenge); },
         'error-callback': () => { token = ''; ready(); if (!pending) announce(copy.challenge); },

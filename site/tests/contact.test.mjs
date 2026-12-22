@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { contact } from '../cloudflare/contact-worker.mjs';
+import { contact, locales } from '../cloudflare/contact-worker.mjs';
+import registry from '../i18n/registry.js';
 import worker from '../cloudflare/worker.js';
 
 const fields = { name: 'Ada Lovelace', email: 'ada@example.test', topic: 'project', message: 'I am building a native Rust application.', locale: 'fr', website: '', 'cf-turnstile-response': 'test-token' };
@@ -47,6 +48,15 @@ test('valid contact validates Turnstile, sends a plain-text email to the secret 
   assert.equal(response.headers.get('X-Robots-Tag'), 'noindex');
 });
 
+test('every site language is accepted and named in the email', async () => {
+  assert.deepEqual([...locales], registry.map(({ code }) => code));
+  for (const locale of locales) {
+    const f = fixture();
+    assert.equal((await contact(request({ locale }), f.env, f.fetcher)).status, 200, locale);
+    assert.ok(f.sent[0].text.includes(`Language: ${locale}\n`), locale);
+  }
+});
+
 test('public configuration exposes only the sitekey, never secrets or addresses', async () => {
   const f = fixture();
   const response = await worker.fetch(new Request('https://usesouffle.app/api/contact/config'), f.env);
@@ -79,7 +89,7 @@ test('invalid fields and header injection never call Turnstile or send mail', as
     { name: '' }, { name: 'x'.repeat(101) }, { name: 'Ada\r\nBcc: bad@example.test' },
     { email: 'anything' }, { email: 'a@example.test\r\nBcc: bad@example.test' },
     { topic: '__proto__' }, { topic: 'arbitrary subject' }, { message: 'too short' },
-    { message: 'a'.repeat(5001) }, { message: 'message with \u0000 null' }, { locale: 'es' },
+    { message: 'a'.repeat(5001) }, { message: 'message with \u0000 null' }, { locale: 'xx' }, { locale: 'pt-br' }, { locale: '' },
   ]) assert([400, 422].includes((await contact(request(changes), f.env, f.fetcher)).status), JSON.stringify(changes));
   const body = new URLSearchParams(fields); body.append('email', 'second@example.test');
   assert.equal((await contact(new Request('https://usesouffle.app/api/contact', { method: 'POST', headers: { Origin: 'https://usesouffle.app', 'CF-Connecting-IP': '192.0.2.1' }, body }), f.env, f.fetcher)).status, 400);

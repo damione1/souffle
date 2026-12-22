@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="{{ t.htmlLang }}">
+<html lang="{{ locale.htmlLang }}">
 <head>
   <meta charset="utf-8">
   {% include "partials/analytics.njk" %}
@@ -15,7 +15,7 @@
   {% if not isNotFound %}
   <link rel="canonical" href="{{ site.url }}{{ page.url }}">
   {% for language in locales %}
-  <link rel="alternate" hreflang="{{ language.code }}" href="{{ site.url }}/{{ language.dir }}{{ translationPath }}">
+  <link rel="alternate" hreflang="{{ language.htmlLang }}" href="{{ site.url }}/{{ language.dir }}{{ translationPath }}">
   {% endfor %}
   <link rel="alternate" hreflang="x-default" href="{{ site.url }}/{{ translationPath }}">
   {% endif %}
@@ -23,19 +23,21 @@
   <meta property="og:description" content="{{ pageDescription | escape }}">
   <meta property="og:type" content="website">
   <meta property="og:url" content="{{ site.url }}{{ page.url }}">
-  <meta property="og:image" content="{{ site.url }}/og-{{ t.htmlLang }}.png">
+  <meta property="og:image" content="{{ site.url }}{{ locale.ogImage }}">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:type" content="image/png">
-  <meta property="og:image:alt" content="{{ t.meta.imageAlt }}">
+  <meta property="og:image:alt" content="{{ locale.ogImageAlt }}">
   <meta property="og:site_name" content="{{ site.name }}">
-  <meta property="og:locale" content="{{ 'fr_CA' if t.htmlLang == 'fr' else 'en_US' }}">
-  <meta property="og:locale:alternate" content="{{ 'en_US' if t.htmlLang == 'fr' else 'fr_CA' }}">
+  <meta property="og:locale" content="{{ locale.ogLocale }}">
+  {%- for language in locales %}{% if language.code != locale.code %}
+  <meta property="og:locale:alternate" content="{{ language.ogLocale }}">
+  {%- endif %}{% endfor %}
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="{{ pageTitle | escape }}">
   <meta name="twitter:description" content="{{ pageDescription | escape }}">
-  <meta name="twitter:image" content="{{ site.url }}/og-{{ t.htmlLang }}.png">
-  <meta name="twitter:image:alt" content="{{ t.meta.imageAlt }}">
+  <meta name="twitter:image" content="{{ site.url }}{{ locale.ogImage }}">
+  <meta name="twitter:image:alt" content="{{ locale.ogImageAlt }}">
   {%- if isHome %}
   {% set app = {
     "@context": "https://schema.org",
@@ -44,7 +46,7 @@
     "name": site.name,
     "description": t.meta.description,
     "url": site.url + page.url,
-    "image": site.url + "/og-" + t.htmlLang + ".png",
+    "image": site.url + locale.ogImage,
     "operatingSystem": "macOS 13.0 or later",
     "processorRequirements": "Apple Silicon (ARM64)",
     "applicationCategory": "BusinessApplication",
@@ -53,11 +55,13 @@
     "license": site.license,
     "downloadUrl": site.latest,
     "author": { "@type": "Person", "name": site.author, "url": site.authorUrl },
-    "inLanguage": t.htmlLang
+    "inLanguage": locale.htmlLang
   } %}
   <script type="application/ld+json">{{ app | jsonld | safe }}</script>
   {%- endif %}
   {% if isContact %}<link rel="stylesheet" href="{{ '/css/contact.css' | bust }}">{% endif %}
+  {% if locale.script == "extended" %}<link rel="stylesheet" href="{{ '/css/inter-faces.css' | bust }}">
+  <link rel="stylesheet" href="{{ '/css/inter.css' | bust }}">{% endif %}
 </head>
 <body>
   {% include "partials/nav.njk" %}
