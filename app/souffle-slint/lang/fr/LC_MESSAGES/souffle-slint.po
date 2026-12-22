@@ -542,8 +542,8 @@ msgstr "Soufflé a besoin de ces autorisations macOS pour fonctionner."
 
 #: ui/onboarding_view.slint:82
 msgctxt "OnboardingView"
-msgid "Vous pourrez changer ce choix plus tard dans les Réglages."
-msgstr "Vous pourrez changer ce choix plus tard dans les Réglages."
+msgid "Vous pourrez changer ce choix plus tard dans les Paramètres."
+msgstr "Vous pourrez changer ce choix plus tard dans les Paramètres."
 
 #: ui/onboarding_view.slint:83
 msgctxt "OnboardingView"
@@ -702,8 +702,8 @@ msgstr "Soufflé"
 
 #: ui/idle_view.slint:57
 msgctxt "IdleView"
-msgid "Modèle non téléchargé - ouvrez Réglages pour le télécharger."
-msgstr "Modèle non téléchargé - ouvrez Réglages pour le télécharger."
+msgid "Modèle non téléchargé - ouvrez Paramètres pour le télécharger."
+msgstr "Modèle non téléchargé - ouvrez Paramètres pour le télécharger."
 
 #: ui/idle_view.slint:60
 msgctxt "IdleView"
@@ -712,8 +712,8 @@ msgstr "Le modèle est en cours de préparation. Réessayez lorsqu’il est prê
 
 #: ui/idle_view.slint:63
 msgctxt "IdleView"
-msgid "Le modèle est en erreur. Réessayez depuis Réglages."
-msgstr "Le modèle est en erreur. Réessayez depuis Réglages."
+msgid "Le modèle est en erreur. Réessayez depuis Paramètres."
+msgstr "Le modèle est en erreur. Réessayez depuis Paramètres."
 
 #: ui/idle_view.slint:66
 msgctxt "IdleView"
@@ -1326,8 +1326,8 @@ msgstr "Soufflé"
 
 #: ui/components/app_header.slint:110
 msgctxt "AppHeader"
-msgid "Réglages"
-msgstr "Réglages"
+msgid "Paramètres"
+msgstr "Paramètres"
 
 #: ui/components/summary_section.slint:28
 msgctxt "SummaryTitle"
@@ -1338,10 +1338,10 @@ msgstr "Résumé"
 msgctxt "SummarySection"
 msgid ""
 "Aucun fournisseur de résumé disponible. Activez Apple Intelligence ou "
-"connectez Ollama dans Réglages › IA."
+"connectez Ollama dans Paramètres › IA."
 msgstr ""
 "Aucun fournisseur de résumé disponible. Activez Apple Intelligence ou "
-"connectez Ollama dans Réglages › IA."
+"connectez Ollama dans Paramètres › IA."
 
 #: ui/components/summary_section.slint:158
 msgctxt "SummarySection"

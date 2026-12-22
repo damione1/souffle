@@ -154,7 +154,7 @@ export component SummarySection inherits KitStack {
 
     if root.summary == "" && !root.is-generating && root.available-models.length == 0: BannerAlert {
         severity: AlertSeverity.warning;
-        message: @tr("Aucun fournisseur de résumé disponible. Activez Apple Intelligence ou connectez Ollama dans Réglages › IA.");
+        message: @tr("Aucun fournisseur de résumé disponible. Activez Apple Intelligence ou connectez Ollama dans Paramètres › IA.");
     }
 
     if root.summary == "" && !root.is-generating && root.generation-error != "": BannerAlert {

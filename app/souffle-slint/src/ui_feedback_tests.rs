@@ -79,7 +79,7 @@ fn labelled(window: &MainWindow, role: AccessibleRole, labels: &[&str]) -> Eleme
 }
 
 fn gear(window: &MainWindow) -> ElementHandle {
-    labelled(window, AccessibleRole::Button, &["Réglages", "Settings"])
+    labelled(window, AccessibleRole::Button, &["Paramètres", "Settings"])
 }
 
 fn centre(element: &ElementHandle) -> LogicalPosition {
