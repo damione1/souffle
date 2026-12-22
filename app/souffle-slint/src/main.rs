@@ -1861,17 +1861,11 @@ async fn model_load_required(
         match status.phase {
             TranscriptionRuntimePhase::Ready => Ok(None),
             TranscriptionRuntimePhase::LoadRequired => Ok(Some(selection)),
-            TranscriptionRuntimePhase::DownloadRequired => {
-                Err("Modèle non téléchargé - ouvrez Réglages pour le télécharger.".into())
-            }
+            TranscriptionRuntimePhase::DownloadRequired => Err("MODEL_NOT_DOWNLOADED".into()),
             TranscriptionRuntimePhase::Downloading
             | TranscriptionRuntimePhase::Loading
-            | TranscriptionRuntimePhase::Unloading => {
-                Err("Le modèle est en cours de préparation. Réessayez lorsqu’il est prêt.".into())
-            }
-            TranscriptionRuntimePhase::Failed => {
-                Err("Le modèle est en erreur. Réessayez depuis Réglages.".into())
-            }
+            | TranscriptionRuntimePhase::Unloading => Err("MODEL_PREPARING".into()),
+            TranscriptionRuntimePhase::Failed => Err("MODEL_ERROR".into()),
             TranscriptionRuntimePhase::AudioFailed => {
                 // A concurrent new audio failure retains its own diagnostic.
                 Err(worker_handle
@@ -2821,13 +2815,11 @@ async fn wait_for_meeting_finalization(handle: &AppHandle, meeting_id: &str) -> 
                 ..
             }
             | AppStateMachine::Unloading { .. } => {
-                return Err(
-                    "La réunion a quitté son état de finalisation de façon inattendue.".into(),
-                );
+                return Err("MEETING_FINALIZATION_UNEXPECTED_STATE".into());
             }
         }
         if tokio::time::Instant::now() >= deadline {
-            return Err("La finalisation de la réunion a dépassé 30 secondes.".into());
+            return Err("MEETING_FINALIZATION_TIMEOUT".into());
         }
         tokio::time::sleep(Duration::from_millis(50)).await;
     }
