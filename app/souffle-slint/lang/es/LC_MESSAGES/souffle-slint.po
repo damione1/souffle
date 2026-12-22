@@ -236,7 +236,7 @@ msgstr "Se desconoce el estado de los ajustes guardados: {}"
 #: ui/settings_view.slint:318
 msgctxt "SettingsView"
 msgid "Enregistrement des réglages : {}"
-msgstr "Guardando los ajustes: {}"
+msgstr "Error al guardar los ajustes: {}"
 
 #: ui/settings_view.slint:325
 msgctxt "SettingsView"
@@ -316,7 +316,7 @@ msgstr "La reunión alcanzó la duración máxima. Deteniendo la grabación."
 msgctxt "RecordingView"
 msgid ""
 "Aucune parole détectée depuis {} min. L'enregistrement va bientôt s'arrêter."
-msgstr "No se detecta voz desde hace {} min. La grabación se detendrá pronto."
+msgstr "No se detecta voz desde hace {} min. La grabación se detendrá pronto."
 
 #: ui/recording_view.slint:354
 msgctxt "RecordingView"
@@ -630,7 +630,7 @@ msgctxt "OnboardingView"
 msgid ""
 "Le collage automatique a besoin de l'Accessibilité, qui n'est pas encore "
 "accordée. Le texte ira dans votre historique à la place."
-msgstr "El pegado automático necesita el permiso de Accesibilidad, que aún no se ha concedido. Mientras tanto, el texto irá a tu historial."
+msgstr "El pegado automático necesita el permiso de Accesibilidad, aún sin conceder. Mientras tanto, el texto irá a tu historial."
 
 #: ui/onboarding_view.slint:477
 msgctxt "OnboardingView"
@@ -655,7 +655,7 @@ msgstr "Abrir Soufflé al iniciar sesión"
 #: ui/onboarding_view.slint:507
 msgctxt "OnboardingView"
 msgid "macOS n'a pas appliqué ce choix. L'interrupteur montre l'état actuel."
-msgstr "macOS no aplicó esta elección. El interruptor muestra el estado actual."
+msgstr "macOS no aplicó el cambio. El interruptor muestra el estado actual."
 
 #: ui/onboarding_view.slint:520
 msgctxt "OnboardingView"
@@ -1571,7 +1571,7 @@ msgstr "Descargando…"
 #: ui/components/app_header.slint:22
 msgctxt "AppHeader"
 msgid "Chargement requis"
-msgstr "Carga necesaria"
+msgstr "Modelo sin cargar"
 
 #: ui/components/app_header.slint:23
 msgctxt "AppHeader"
@@ -1825,7 +1825,7 @@ msgstr "Nombre de participante"
 #: ui/components/participants_editor.slint:117
 msgctxt "ParticipantsEditor"
 msgid "Nom du participant à ajouter"
-msgstr "Nombre de participante que añadir"
+msgstr "Nombre de la persona que quieres añadir"
 
 #: ui/components/participants_editor.slint:126
 msgctxt "ParticipantsEditor"
@@ -2124,7 +2124,7 @@ msgstr "Capturar el audio del sistema"
 msgctxt "AudioSection"
 msgid ""
 "Inclure le son des haut-parleurs (l'autre côté d'un appel) dans les réunions."
-msgstr "Incluir en las reuniones el sonido de los altavoces (la otra parte de una llamada)."
+msgstr "Incluye en las reuniones el sonido de los altavoces (la otra parte de una llamada)."
 
 #: ui/components/settings/audio_section.slint:60
 msgctxt "AudioSection"
@@ -2147,7 +2147,7 @@ msgstr "Eliminación de titubeos"
 #: ui/components/settings/audio_section.slint:81
 msgctxt "AudioSection"
 msgid "Retirer les \"euh\", \"hum\" et autres marqueurs d'hésitation."
-msgstr "Quitar “eh”, “em” y otras marcas de titubeo."
+msgstr "Quita “hum”, “ah” y otras marcas de titubeo."
 
 #: ui/components/settings/audio_section.slint:100
 msgctxt "AudioSection"
@@ -2157,7 +2157,7 @@ msgstr "Corrección con diccionario"
 #: ui/components/settings/audio_section.slint:101
 msgctxt "AudioSection"
 msgid "Appliquer automatiquement les corrections du dictionnaire personnel."
-msgstr "Aplicar automáticamente las correcciones del diccionario personalizado."
+msgstr "Aplica automáticamente las correcciones del diccionario personalizado."
 
 #: ui/components/settings/audio_section.slint:123
 msgctxt "AudioSection"
@@ -2169,17 +2169,17 @@ msgctxt "AudioSection"
 msgid ""
 "Utiliser ce microphone à la place quand le capot est fermé avec un écran "
 "externe connecté."
-msgstr "Usar este micrófono en su lugar cuando la tapa esté cerrada y haya una pantalla externa conectada."
+msgstr "Usa este micrófono en su lugar cuando la tapa está cerrada y hay una pantalla externa conectada."
 
 #: ui/components/settings/app_branches_section.slint:40
 msgctxt "AppBranchesSection"
 msgid "RETOUCHE PAR APPLICATION"
-msgstr "PULIDO POR APLICACIÓN"
+msgstr "PULIDO POR APP"
 
 #: ui/components/settings/app_branches_section.slint:45
 msgctxt "AppBranchesSection"
 msgid "Règles par application"
-msgstr "Reglas por aplicación"
+msgstr "Reglas por app"
 
 #: ui/components/settings/app_branches_section.slint:46
 msgctxt "AppBranchesSection"
@@ -2187,17 +2187,17 @@ msgid ""
 "La première règle active valide gagne. Le nom de l'application contient le "
 "motif, sans tenir compte de la casse. Chaque règle peut suivre le réglage "
 "global, toujours retoucher, ou coller le texte tel quel sans appel à l'IA."
-msgstr "Se aplica la primera regla activa válida. El nombre de la aplicación contiene el patrón, sin distinguir mayúsculas de minúsculas. Cada regla puede seguir el ajuste general, pulir siempre o pegar el texto tal cual sin recurrir a la IA."
+msgstr "Se aplica la primera regla activa válida. Una regla coincide si el nombre de la app contiene el patrón, sin distinguir mayúsculas de minúsculas. Cada regla puede seguir el ajuste general, pulir siempre o pegar el texto tal cual sin recurrir a la IA."
 
 #: ui/components/settings/app_branches_section.slint:56
 msgctxt "AppBranchesSection"
 msgid "Nom d'application"
-msgstr "Nombre de la aplicación"
+msgstr "Nombre de la app"
 
 #: ui/components/settings/app_branches_section.slint:57
 msgctxt "AppBranchesSection"
 msgid "Nouvelle règle d'application"
-msgstr "Nueva regla de aplicación"
+msgstr "Nueva regla por app"
 
 #: ui/components/settings/app_branches_section.slint:61
 msgctxt "AppBranchesSection"
@@ -2279,7 +2279,7 @@ msgstr "Plantilla integrada: puedes personalizar las instrucciones, pero no elim
 #: ui/components/settings/summary_templates_section.slint:68
 msgctxt "SummaryTemplatesSection"
 msgid "Gabarit de résumé à modifier"
-msgstr "Plantilla de resumen que editar"
+msgstr "Plantilla de resumen para editar"
 
 #: ui/components/settings/summary_templates_section.slint:75
 msgctxt "SummaryTemplatesSection"
@@ -2486,7 +2486,7 @@ msgid ""
 "Ne pas afficher le HUD flottant pendant une dictée ou une réunion. Déplacez-"
 "le par glisser-déposer ; la position est mémorisée et reste à l'écran si la "
 "résolution change."
-msgstr "No mostrar el panel flotante durante un dictado o una reunión. Arrástralo para moverlo; la posición se recuerda y permanece en pantalla si cambia la resolución."
+msgstr "Oculta el panel flotante durante un dictado o una reunión. Arrástralo para moverlo; la posición se recuerda y permanece en pantalla si cambia la resolución."
 
 #: ui/components/settings/interface_section.slint:367
 msgctxt "InterfaceSection"
@@ -2523,7 +2523,7 @@ msgctxt "InterfaceSection"
 msgid ""
 "Temps d'attente avant le collage. Augmentez si le texte arrive dans la "
 "mauvaise application."
-msgstr "Tiempo de espera antes de pegar. Auméntalo si el texto llega a la aplicación equivocada."
+msgstr "Tiempo de espera antes de pegar. Auméntalo si el texto llega a la app equivocada."
 
 #: ui/components/settings/interface_section.slint:425
 msgctxt "InterfaceSection"
@@ -2556,7 +2556,7 @@ msgid ""
 "Après la dictée, le moteur IA (Apple Intelligence ou Ollama) retouche le "
 "texte transcrit en suivant le gabarit de retouche. Les règles par "
 "application peuvent forcer ou couper la retouche."
-msgstr "Después del dictado, el motor de IA (Apple Intelligence u Ollama) pule el texto transcrito según la plantilla de pulido. Las reglas por aplicación pueden forzar o desactivar el pulido."
+msgstr "Después del dictado, el motor de IA (Apple Intelligence u Ollama) pule el texto transcrito según la plantilla de pulido. Las reglas por app pueden forzar o desactivar el pulido."
 
 #: ui/components/settings/dictation_polish_section.slint:67
 msgctxt "DictationPolishSection"
@@ -2566,7 +2566,7 @@ msgstr "Plantilla de pulido"
 #: ui/components/settings/dictation_polish_section.slint:68
 msgctxt "DictationPolishSection"
 msgid "Utilisé quand aucune règle d'application ne choisit un autre gabarit."
-msgstr "Se usa cuando ninguna regla de aplicación elige otra plantilla."
+msgstr "Se usa cuando ninguna regla por app elige otra plantilla."
 
 #: ui/components/settings/dictation_polish_section.slint:87
 msgctxt "DictationPolishSection"
@@ -2588,7 +2588,7 @@ msgstr "La usan: {}. Si la eliminas, estas reglas volverán a la plantilla de pu
 #: ui/components/settings/dictation_polish_section.slint:98
 msgctxt "DictationPolishSection"
 msgid "Gabarit de retouche à modifier"
-msgstr "Plantilla de pulido que editar"
+msgstr "Plantilla de pulido para editar"
 
 #: ui/components/settings/dictation_polish_section.slint:105
 msgctxt "DictationPolishSection"
@@ -2637,7 +2637,7 @@ msgctxt "DictationPolishSection"
 msgid ""
 "Il part de l'instruction Nettoyage. Associez-le ensuite à une application "
 "dans les règles ci-dessous."
-msgstr "Parte de las instrucciones de Limpieza. Después, asóciala a una aplicación en las reglas de abajo."
+msgstr "Parte de las instrucciones de Limpieza. Después, asóciala a una app en las reglas de abajo."
 
 #: ui/components/settings/dictation_polish_section.slint:183
 msgctxt "DictationPolishSection"
@@ -2673,7 +2673,7 @@ msgstr "Activar los sonidos"
 #: ui/components/settings/feedback_sounds_section.slint:21
 msgctxt "FeedbackSoundsSection"
 msgid "Jouer un son au démarrage et à l'arrêt de l'enregistrement."
-msgstr "Reproducir un sonido al iniciar y al detener la grabación."
+msgstr "Reproduce un sonido al iniciar y al detener la grabación."
 
 #: ui/components/settings/snippets_section.slint:45
 msgctxt "SnippetsSection"
@@ -2710,7 +2710,7 @@ msgstr "TEXTO"
 #: ui/components/settings/snippets_section.slint:85
 msgctxt "SnippetsSection"
 msgid "Texte à insérer"
-msgstr "Texto que insertar"
+msgstr "Texto para insertar"
 
 #: ui/components/settings/snippets_section.slint:86
 msgctxt "SnippetsSection"
@@ -2955,7 +2955,7 @@ msgid ""
 "Afficher les réunions du jour sur l'accueil, rappeler avant qu'elles "
 "commencent et proposer de les enregistrer si le micro est utilisé après leur "
 "début."
-msgstr "Mostrar en Inicio las reuniones de hoy, recordártelas antes de que empiecen y ofrecer grabarlas si el micrófono está en uso una vez que hayan empezado."
+msgstr "Muestra en Inicio las reuniones de hoy, te las recuerda antes de que empiecen y ofrece grabarlas si el micrófono está en uso una vez que hayan empezado."
 
 #: ui/components/settings/calendar_section.slint:65
 msgctxt "CalendarSection"
@@ -3007,7 +3007,7 @@ msgctxt "CalendarSection"
 msgid ""
 "Masquer les événements où vous êtes seul, comme les blocs personnels, de "
 "l'accueil, des rappels et du démarrage automatique."
-msgstr "Ocultar de Inicio, los recordatorios y el inicio automático los eventos en los que solo estás tú, como los bloques personales."
+msgstr "Excluye de Inicio, los recordatorios y el inicio automático los eventos en los que solo estás tú, como los bloques personales."
 
 #: ui/components/settings/calendar_section.slint:150
 msgctxt "CalendarSection"
@@ -3496,7 +3496,7 @@ msgstr "Comprobación automática"
 #: ui/components/settings/about_section.slint:128
 msgctxt "AboutSection"
 msgid "Vérifier les mises à jour au lancement, puis environ une fois par jour."
-msgstr "Buscar actualizaciones al abrir la app y después una vez al día, aproximadamente."
+msgstr "Busca actualizaciones al abrir la app y, después, una vez al día aproximadamente."
 
 #: ui/components/settings/about_section.slint:136
 msgctxt "AboutSection"
@@ -3784,7 +3784,7 @@ msgstr "Claude Code"
 #: ui/components/settings/data_section.slint:252
 msgctxt "DataSection"
 msgid "À exécuter une fois dans un terminal pour enregistrer le serveur."
-msgstr "Ejecútalo una vez en un terminal para registrar el servidor."
+msgstr "Ejecútalo una vez en Terminal para registrar el servidor."
 
 #: ui/components/settings/model_section.slint:41
 msgctxt "ModelSection"
@@ -3821,7 +3821,7 @@ msgstr "Descargando…"
 #: ui/components/settings/model_section.slint:64
 msgctxt "ModelSection"
 msgid "Chargement requis"
-msgstr "Carga necesaria"
+msgstr "Modelo sin cargar"
 
 #: ui/components/settings/model_section.slint:65
 msgctxt "ModelSection"
@@ -3930,7 +3930,7 @@ msgstr "Liberar memoria tras"
 #: ui/components/settings/model_section.slint:151
 msgctxt "ModelSection"
 msgid "Décharger le modèle de la mémoire après une période d'inactivité."
-msgstr "Liberar la memoria que ocupa el modelo tras un periodo de inactividad."
+msgstr "Libera la memoria que ocupa el modelo tras un periodo de inactividad."
 
 #: ui/components/settings/permissions_section.slint:11
 msgctxt "PermissionsSection"
@@ -4061,7 +4061,7 @@ msgstr "No se detecta ningún micrófono."
 #: ui/components/onboarding/permissions_step.slint:60
 msgctxt "PermissionsStep"
 msgid "L'Accessibilité fonctionne, rien à réparer."
-msgstr "Accesibilidad funciona, no hay nada que reparar."
+msgstr "El permiso de Accesibilidad funciona, no hay nada que reparar."
 
 #: ui/components/onboarding/permissions_step.slint:61
 msgctxt "PermissionsStep"

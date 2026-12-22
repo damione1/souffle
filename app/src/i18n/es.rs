@@ -10,7 +10,7 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
         start_meeting: "Iniciar grabación de reunión",
         stop_meeting: "Detener grabación de reunión",
         copy_last_transcription: "Copiar la última transcripción",
-        pause_shortcut: "Pausar atajo (1 h)",
+        pause_shortcut: "Pausar atajo (1 h)",
         resume_shortcut: "Reanudar atajo",
         settings: "Ajustes",
         show_window: "Mostrar ventana",
