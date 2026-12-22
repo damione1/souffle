@@ -109,7 +109,7 @@
           "p": "Apps that reject a synthetic paste (terminals, secure fields) can receive simulated keystrokes instead. While auto-paste is on, Paste method in Settings → Interface → Advanced offers three choices: Clipboard (⌘V), Simulated typing, or Targeted field, which writes straight into the focused field through Accessibility."
         },
         {
-          "p": "Two passes run on the way out, and each can be turned off. <strong>Dictation polish</strong>, on by default when a provider is available, sends the raw transcript through a local LLM with an editable prompt template (Cleanup, Professional email, Bullets, No fillers) and needs Apple Intelligence or Ollama. <strong>Learn from corrections</strong>, set to Automatic by default, watches the field just after a paste: correct a misheard name by hand and Soufflé keeps that spelling for next time, in the custom dictionary under Settings → Transcription. This needs auto-paste to be on and the paste to succeed. The Suggestions mode asks before adding, and also offers corrections during a meeting."
+          "p": "You can turn these two dictation features on or off independently. <strong>Dictation polish</strong>, on by default when a provider is available, sends the raw transcript through a local LLM with an editable prompt template (Cleanup, Professional email, Bullets, No fillers) and needs Apple Intelligence or Ollama. <strong>Learn from corrections</strong>, set to Automatic by default, watches the field just after a paste: correct a misheard name by hand and Soufflé keeps that spelling for next time, in the custom dictionary under Settings → Transcription. This needs auto-paste to be on and the paste to succeed. The Suggestions mode asks before adding, and also offers corrections during a meeting."
         },
         {
           "p": "<strong>Voice snippets</strong> live under Settings → Transcription: say a trigger phrase at the start of a dictation and Soufflé pastes the expansion instead, case- and accent-insensitive, with no AI polish on that take. The menu bar also offers <em>Copy Last Transcription</em> when you need the previous take back, and <em>Pause Shortcut (1h)</em> when you need the key for something else."
@@ -348,7 +348,7 @@
             ],
             [
               "Hide recording overlay<br><span class=\"docs-tab\">Interface</span>",
-              "Hide the floating HUD while dictating or in a meeting. Drag it when visible to move it; the position is remembered. It never appears in screen captures."
+              "Hide the recording overlay while dictating or in a meeting. Drag it when visible to move it; the position is remembered. It never appears in screen captures."
             ],
             [
               "Show dictated text in the overlay<br><span class=\"docs-tab\">Interface</span>",

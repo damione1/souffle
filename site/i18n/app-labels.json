@@ -117,7 +117,7 @@
     {"en": "{} (organizer)", "msgctxt": "ParticipantsEditor", "msgid": "{} (organisateur)", "paths": ["copy.mock.participants.0"]},
     {"en": "{} (you)", "msgctxt": "ParticipantsEditor", "msgid": "{} (vous)", "paths": ["copy.mock.participants.2"]},
     {"en": "Copy Last Transcription", "field": "copy_last_transcription", "fr": "Copier la dernière transcription", "source": "src/tray.rs"},
-    {"en": "Pause Shortcut (1h)", "field": "pause_shortcut", "fr": "Pause raccourci (1 h)", "source": "src/tray.rs"},
+    {"en": "Pause Shortcut (1h)", "field": "pause_shortcut", "fr": "Suspendre le raccourci (1 h)", "source": "src/tray.rs"},
     {"en": "Dictating", "field": "dictating", "fr": "Dictée", "source": "src/pill.rs", "paths": ["copy.mock.pillDictation", "copy.overlay.steps.1"]}
   ],
   "verbatim": [

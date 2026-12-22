@@ -1,6 +1,6 @@
 //! Every interface language reaches its bundled catalogue. The expected texts
 //! are read from the catalogues, so a translation needs no change here.
-use crate::{AppLocale, MainWindow, SettingsOptions, SizeLabels, settings_ui};
+use crate::{AppLocale, MainWindow, PickerLabels, SettingsOptions, SizeLabels, settings_ui};
 use slint::ComponentHandle;
 use slint::platform::{Platform, WindowAdapter, software_renderer::MinimalSoftwareWindow};
 use souffle_lib::i18n::{Counted, UiLocale};
@@ -97,6 +97,17 @@ fn every_locale_shows_its_bundled_translation_and_plural_forms() {
         assert_eq!(
             options.invoke_theme_label(crate::AppTheme::Dark),
             dark.first().map_or("Sombre", String::as_str),
+            "{locale:?}"
+        );
+
+        // The French catalogue can override the source text too. The site
+        // quotes this picker entry directly from each catalogue.
+        let no_fillers = translations(&catalogue, "PickerLabels", "Sans fillers");
+        assert_eq!(
+            window
+                .global::<PickerLabels>()
+                .invoke_display("__NO_FILLERS__".into()),
+            no_fillers[0].as_str(),
             "{locale:?}"
         );
 

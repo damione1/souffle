@@ -1683,7 +1683,7 @@ msgstr "Puces"
 #: ui/components/picker_labels.slint:27
 msgctxt "PickerLabels"
 msgid "Sans fillers"
-msgstr "Sans fillers"
+msgstr "Sans hésitations"
 
 #: ui/components/picker_labels.slint:28
 msgctxt "PickerLabels"
@@ -2157,7 +2157,7 @@ msgstr "Une opération est en cours. Réessayez dans un instant."
 #: ui/components/settings/interface_section.slint:424
 msgctxt "InterfaceSection"
 msgid "Masquer l'overlay d'enregistrement"
-msgstr "Masquer l'overlay d'enregistrement"
+msgstr "Masquer le bandeau d'enregistrement"
 
 #: ui/components/settings/interface_section.slint:425
 msgctxt "InterfaceSection"
@@ -2166,20 +2166,20 @@ msgid ""
 "le par glisser-déposer ; la position est mémorisée et reste à l'écran si la "
 "résolution change."
 msgstr ""
-"Ne pas afficher le HUD flottant pendant une dictée ou une réunion. Déplacez-"
+"Ne pas afficher le bandeau flottant pendant une dictée ou une réunion. Déplacez-"
 "le par glisser-déposer ; la position est mémorisée et reste à l'écran si la "
 "résolution change."
 
 #: ui/components/settings/dictation_polish_section.slint:17
 msgctxt "DictationPolishSection"
 msgid "POLISH DE LA DICTÉE"
-msgstr "POLISH DE LA DICTÉE"
+msgstr "RETOUCHE DE LA DICTÉE"
 
 #: ui/components/settings/dictation_polish_section.slint:31
 #: ui/components/settings/dictation_polish_section.slint:31
 msgctxt "DictationPolishSection"
 msgid "Nettoyer la dictée avec l'IA"
-msgstr "Nettoyer la dictée avec l'IA"
+msgstr "Retoucher la dictée avec l'IA"
 
 #: ui/components/settings/dictation_polish_section.slint:32
 msgctxt "DictationPolishSection"
@@ -3808,12 +3808,12 @@ msgstr "Coller tel quel"
 #: ui/components/settings/interface_section.slint
 msgctxt "InterfaceSection"
 msgid "Afficher le texte dicté dans l'overlay"
-msgstr "Afficher le texte dicté dans l'overlay"
+msgstr "Afficher le texte dicté dans le bandeau"
 
 #: ui/components/settings/interface_section.slint
 msgctxt "InterfaceSection"
 msgid "Désactivez pour les mots de passe et les notes sensibles : l'overlay n'affiche alors que le nombre de mots."
-msgstr "Désactivez pour les mots de passe et les notes sensibles : l'overlay n'affiche alors que le nombre de mots."
+msgstr "Désactivez pour les mots de passe et les notes sensibles : le bandeau n'affiche alors que le nombre de mots."
 
 #: ui/components/settings/settings_options.slint
 msgctxt "SettingsOptions"

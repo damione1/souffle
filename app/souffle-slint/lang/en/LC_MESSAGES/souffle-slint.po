@@ -2153,7 +2153,7 @@ msgid ""
 "le par glisser-déposer ; la position est mémorisée et reste à l'écran si la "
 "résolution change."
 msgstr ""
-"Do not show the floating HUD during a dictation or meeting. Move it by drag "
+"Do not show the recording overlay during a dictation or meeting. Move it by drag "
 "and drop; the position is memorized and stays on screen if resolution "
 "changes."
 
