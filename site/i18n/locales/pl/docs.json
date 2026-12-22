@@ -332,7 +332,7 @@
             ],
             [
               "Automatyczne wklejanie po dyktowaniu<br><span class=\"docs-tab\">Interfejs</span>",
-              "Włączone: tekst trafia do używanej aplikacji. Wyłączone (domyślnie): tekst jest kopiowany do schowka."
+              "Włączone: tekst trafia do używanej aplikacji. Wyłączone: tekst jest kopiowany do schowka."
             ],
             [
               "Opóźnienie wklejania (ms)<br><span class=\"docs-tab\">Interfejs › Zaawansowane</span>",

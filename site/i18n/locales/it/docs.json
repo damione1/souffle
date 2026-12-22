@@ -332,7 +332,7 @@
             ],
             [
               "Incolla automaticamente dopo la dettatura<br><span class=\"docs-tab\">Interfaccia</span>",
-              "Attiva: il testo va nell'app che stavi usando. Disattivata, come da impostazione predefinita: il testo viene copiato negli appunti."
+              "Attiva: il testo va nell'app che stavi usando. Disattivata: il testo viene copiato negli appunti."
             ],
             [
               "Ritardo prima di incollare (ms)<br><span class=\"docs-tab\">Interfaccia › Avanzate</span>",

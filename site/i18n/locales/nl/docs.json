@@ -332,7 +332,7 @@
             ],
             [
               "Plak automatisch na dicteren<br><span class=\"docs-tab\">Interface</span>",
-              "Aan: de tekst gaat naar de app die je gebruikte. Uit, de standaard: de tekst wordt naar het klembord gekopieerd."
+              "Aan: de tekst gaat naar de app die je gebruikte. Uit: de tekst wordt naar het klembord gekopieerd."
             ],
             [
               "Plakvertraging (ms)<br><span class=\"docs-tab\">Interface › Geavanceerd</span>",

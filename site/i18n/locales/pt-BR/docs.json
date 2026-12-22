@@ -332,7 +332,7 @@
             ],
             [
               "Colar automaticamente após o ditado<br><span class=\"docs-tab\">Interface</span>",
-              "Ativado: o texto vai para o app que você estava usando. Desativado, o padrão: ele é copiado para a área de transferência."
+              "Ativado: o texto vai para o app que você estava usando. Desativado: ele é copiado para a área de transferência."
             ],
             [
               "Atraso da colagem (ms)<br><span class=\"docs-tab\">Interface › Avançado</span>",

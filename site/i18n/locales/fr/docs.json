@@ -332,7 +332,7 @@
             ],
             [
               "Collage automatique après dictée<br><span class=\"docs-tab\">Interface</span>",
-              "Actif : le texte part dans l'app que vous utilisiez. Inactif, par défaut : il est copié dans le presse-papiers."
+              "Actif : le texte part dans l'app que vous utilisiez. Inactif : il est copié dans le presse-papiers."
             ],
             [
               "Délai de collage (ms)<br><span class=\"docs-tab\">Interface › Avancé</span>",

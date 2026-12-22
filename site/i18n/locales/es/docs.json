@@ -332,7 +332,7 @@
             ],
             [
               "Pegado automático tras dictar<br><span class=\"docs-tab\">Interfaz</span>",
-              "Activado: el texto va a la app que estabas usando. Desactivado, el valor predeterminado: se copia en el portapapeles."
+              "Activado: el texto va a la app que estabas usando. Desactivado: se copia en el portapapeles."
             ],
             [
               "Retardo de pegado (ms)<br><span class=\"docs-tab\">Interfaz › Avanzado</span>",

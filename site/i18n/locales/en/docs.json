@@ -332,7 +332,7 @@
             ],
             [
               "Auto-paste after dictation<br><span class=\"docs-tab\">Interface</span>",
-              "On: the text goes into the app you were using. Off, the default: it is copied to the clipboard."
+              "On: the text goes into the app you were using. Off: it is copied to the clipboard."
             ],
             [
               "Paste delay (ms)<br><span class=\"docs-tab\">Interface › Advanced</span>",

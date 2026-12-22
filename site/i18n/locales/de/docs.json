@@ -332,7 +332,7 @@
             ],
             [
               "Nach dem Diktat automatisch einsetzen<br><span class=\"docs-tab\">Oberfläche</span>",
-              "Ein: Der Text landet in der App, die du gerade verwendest. Aus (Standard): Er wird in die Zwischenablage kopiert."
+              "Ein: Der Text landet in der App, die du gerade verwendest. Aus: Er wird in die Zwischenablage kopiert."
             ],
             [
               "Einsetzverzögerung (ms)<br><span class=\"docs-tab\">Oberfläche › Erweitert</span>",
