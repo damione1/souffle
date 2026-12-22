@@ -340,7 +340,7 @@
             ],
             [
               "Idioma y Tema<br><span class=\"docs-tab\">Interfaz</span>",
-              "El idioma de la interfaz y su aspecto: Claro, Oscuro o Sistema."
+              "El idioma de la interfaz y su aspecto: Claro, Oscuro o Sistema. En el primer inicio, la interfaz usa el primer idioma preferido de tu Mac que Soufflé admite o, si no hay ninguno, el inglés."
             ],
             [
               "Sonidos de dictado<br><span class=\"docs-tab\">Interfaz</span>",

@@ -75,10 +75,28 @@ impl UiLocale {
         })
     }
 
-    /// The language for the saved `locale` setting: English until the user
-    /// picks one.
+    /// The language for the saved `locale` setting: English when none is
+    /// saved.
     pub fn from_setting(locale: &str) -> Self {
         Self::from_tag(locale).unwrap_or(Self::En)
+    }
+
+    /// The language to save on a first launch, from the user's preferred
+    /// languages in order. `None` leaves the setting alone: a language is
+    /// already saved, or the install was used without one and an upgrade must
+    /// not change the language.
+    pub fn for_first_launch<S: AsRef<str>>(
+        saved: &str,
+        used_before: bool,
+        preferred: &[S],
+    ) -> Option<Self> {
+        if used_before || !saved.trim().is_empty() {
+            return None;
+        }
+        let supported = preferred
+            .iter()
+            .find_map(|tag| Self::from_tag(tag.as_ref()));
+        Some(supported.unwrap_or(Self::En))
     }
 
     pub fn strings(self) -> &'static NativeStrings {
@@ -94,6 +112,21 @@ impl UiLocale {
             Self::Uk => &uk::STRINGS,
             Self::Ru => &ru::STRINGS,
         }
+    }
+}
+
+/// The languages chosen in the macOS settings, preferred first.
+pub fn system_languages() -> Vec<String> {
+    #[cfg(target_os = "macos")]
+    {
+        objc2_foundation::NSLocale::preferredLanguages()
+            .iter()
+            .map(|tag| tag.to_string())
+            .collect()
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        Vec::new()
     }
 }
 
@@ -499,6 +532,39 @@ mod tests {
         for unknown in ["", "ja", "e", "french"] {
             assert_eq!(UiLocale::from_tag(unknown), None, "{unknown}");
             assert_eq!(UiLocale::from_setting(unknown), UiLocale::En);
+        }
+    }
+
+    #[test]
+    fn first_launch_takes_the_first_supported_preferred_language() {
+        for (preferred, expected) in [
+            (["de-AT", "en-US"].as_slice(), UiLocale::De),
+            (&["pt-PT"], UiLocale::PtBr),
+            (&["fr-CA", "en-CA"], UiLocale::Fr),
+            (&["ja-JP", "de-DE"], UiLocale::De),
+            (&["zh-Hans-CN", "ko-KR", "uk-UA", "ru-UA"], UiLocale::Uk),
+            (&["en-GB", "fr-FR"], UiLocale::En),
+            (&["ja-JP", "zh-Hant-TW"], UiLocale::En),
+            (&[], UiLocale::En),
+        ] {
+            assert_eq!(
+                UiLocale::for_first_launch("", false, preferred),
+                Some(expected),
+                "{preferred:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn first_launch_detection_leaves_existing_users_and_saved_choices_alone() {
+        assert_eq!(UiLocale::for_first_launch("", true, &["de-DE"]), None);
+        for saved in ["en", "fr"] {
+            for used_before in [false, true] {
+                assert_eq!(
+                    UiLocale::for_first_launch(saved, used_before, &["de-DE"]),
+                    None
+                );
+            }
         }
     }
 

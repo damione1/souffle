@@ -340,7 +340,7 @@
             ],
             [
               "Langue et Thème<br><span class=\"docs-tab\">Interface</span>",
-              "La langue de l'interface, et une apparence Clair, Sombre ou Système."
+              "La langue de l'interface, et une apparence Clair, Sombre ou Système. Au premier lancement, l'interface prend la première langue préférée de votre Mac que Soufflé propose, sinon l'anglais."
             ],
             [
               "Sons de dictée<br><span class=\"docs-tab\">Interface</span>",

@@ -7522,7 +7522,8 @@ fn main() {
     // Real bootstrap (audio thread, engine actor, DB). Must run before
     // Slint's own window/event loop; `handle` is the same `Arc<AppState>`
     // every command below takes.
-    let handle: AppHandle = souffle_lib::bootstrap::bootstrap();
+    let handle: AppHandle =
+        souffle_lib::bootstrap::bootstrap(onboarding_flags::read_setup_flags().used_before());
 
     let initial_settings =
         souffle_lib::settings::AppSettings::load_read_only(&handle.db).unwrap_or_default();

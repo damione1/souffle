@@ -340,7 +340,7 @@
             ],
             [
               "Taal en Thema<br><span class=\"docs-tab\">Interface</span>",
-              "De taal van de interface en de weergave: Licht, Donker of Systeem."
+              "De taal van de interface en de weergave: Licht, Donker of Systeem. Bij de eerste start gebruikt de interface de eerste voorkeurstaal van je Mac die Soufflé ondersteunt, en anders Engels."
             ],
             [
               "Dicteergeluiden<br><span class=\"docs-tab\">Interface</span>",

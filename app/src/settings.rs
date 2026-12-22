@@ -652,6 +652,27 @@ impl AppSettings {
         Ok(settings)
     }
 
+    /// On a first launch, save the interface language that matches the user's
+    /// preferred languages. The snapshot keeps its language if the save fails,
+    /// so it always agrees with what is stored.
+    pub(crate) fn adopt_first_launch_locale<S: AsRef<str>>(
+        &mut self,
+        db: &Database,
+        used_before: bool,
+        preferred: &[S],
+    ) -> Result<(), String> {
+        let Some(locale) =
+            crate::i18n::UiLocale::for_first_launch(&self.locale, used_before, preferred)
+        else {
+            return Ok(());
+        };
+        let mut detected = self.clone();
+        detected.locale = locale.code().to_string();
+        detected.save(db)?;
+        *self = detected;
+        Ok(())
+    }
+
     /// Read and normalize the persisted snapshot without running migrations or
     /// writing any key. Save preflight and post-save observation must use this
     /// path so a rejected or failed save cannot mutate the database indirectly.
@@ -1191,6 +1212,34 @@ mod tests {
             serde_json::to_value(super::AppSettings::load(&db).unwrap()).unwrap()["dictionary_learning_mode"],
             "suggestions"
         );
+    }
+
+    #[test]
+    fn first_launch_locale_is_saved_once() {
+        let (db, _dir) = crate::test_helpers::fixtures::test_db();
+        let mut settings = super::AppSettings::load(&db).unwrap();
+        settings
+            .adopt_first_launch_locale(&db, false, &["ja-JP", "de-AT"])
+            .unwrap();
+        assert_eq!(settings.locale, "de");
+
+        let mut relaunched = super::AppSettings::load(&db).unwrap();
+        assert_eq!(relaunched.locale, "de");
+        relaunched
+            .adopt_first_launch_locale(&db, false, &["fr-FR"])
+            .unwrap();
+        assert_eq!(super::AppSettings::load(&db).unwrap().locale, "de");
+    }
+
+    #[test]
+    fn upgrade_of_a_used_install_saves_no_locale() {
+        let (db, _dir) = crate::test_helpers::fixtures::test_db();
+        let mut settings = super::AppSettings::load(&db).unwrap();
+        settings
+            .adopt_first_launch_locale(&db, true, &["de-DE"])
+            .unwrap();
+        assert_eq!(settings.locale, "");
+        assert_eq!(super::AppSettings::load(&db).unwrap().locale, "");
     }
 
     use super::{

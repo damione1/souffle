@@ -340,7 +340,7 @@
             ],
             [
               "Język i Motyw<br><span class=\"docs-tab\">Interfejs</span>",
-              "Język interfejsu oraz wygląd: Jasny, Ciemny lub Systemowy. Język interfejsu nie zmienia języka rozpoznawania mowy."
+              "Język interfejsu oraz wygląd: Jasny, Ciemny lub Systemowy. Język interfejsu nie zmienia języka rozpoznawania mowy. Przy pierwszym uruchomieniu interfejs używa pierwszego z preferowanych języków Maca, który obsługuje Soufflé, a jeśli żaden nie pasuje, angielskiego."
             ],
             [
               "Dźwięki dyktowania<br><span class=\"docs-tab\">Interfejs</span>",

@@ -340,7 +340,7 @@
             ],
             [
               "Lingua e Tema<br><span class=\"docs-tab\">Interfaccia</span>",
-              "La lingua dell'interfaccia e l'aspetto Chiaro, Scuro o Sistema. La lingua dell'interfaccia non cambia quella riconosciuta: per dettare in italiano scegli Parakeet o Whisper."
+              "La lingua dell'interfaccia e l'aspetto Chiaro, Scuro o Sistema. La lingua dell'interfaccia non cambia quella riconosciuta: per dettare in italiano scegli Parakeet o Whisper. Al primo avvio l'interfaccia usa la prima lingua preferita del Mac supportata da Soufflé, altrimenti l'inglese."
             ],
             [
               "Suoni della dettatura<br><span class=\"docs-tab\">Interfaccia</span>",

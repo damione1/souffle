@@ -340,7 +340,7 @@
             ],
             [
               "Language and Theme<br><span class=\"docs-tab\">Interface</span>",
-              "The interface language, and a Light, Dark or System appearance."
+              "The interface language, and a Light, Dark or System appearance. On first launch, the interface uses the first of your Mac's preferred languages that Soufflé supports, or English if there is none."
             ],
             [
               "Dictation sounds<br><span class=\"docs-tab\">Interface</span>",
