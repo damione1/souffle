@@ -47,7 +47,7 @@
         "Optional Opus audio with a retention policy, replayable by clicking the transcript",
         "Stop, then Resume later: one meeting can hold several sessions",
         "Recovers or salvages the session if the engine stalls or the mic disappears",
-        "Everything grouped by day, searchable by meeting title and dictation text"
+        "Everything grouped by day, one page of 30 at a time, searchable by meeting title and dictation text, with a filter for a single day"
       ]
     },
     {
@@ -603,7 +603,7 @@
         "h": "The overlay",
         "blocks": [
           {
-            "p": "Dictation does not open a window. A small overlay, the pill, appears above whatever you are working in: a recording dot, the label, a live waveform and a stop button. It stays compact until there is text to show, then widens and grows line by line as you talk."
+            "p": "Dictation does not open a window. A small overlay, the pill, appears above whatever you are working in: a recording dot, the label, a live waveform and a stop button. It stays compact until there is text to show, then widens and grows line by line as you talk. A take that is too short to transcribe shows a short notice instead of nothing. After you set a push-to-talk key, a chip on the pill reminds you of it for a week."
           },
           {
             "p": "When you stop, the pill switches to <em>Reformulating…</em> while the local polish pass runs, then disappears as the text lands in the field you were already using. The window is excluded from screen capture, so it does not turn up in the meeting you are in."
@@ -631,6 +631,9 @@
           },
           {
             "p": "Participants come from the calendar event when a meeting is started from one. You can add or remove names by hand, during the recording or later from the meeting's page. Suggestions come from your earlier meetings, so Soufflé does not ask for access to Contacts. A change marks an existing summary as out of date."
+          },
+          {
+            "p": "Quitting Soufflé from the menu bar, with Command+Q or from the Dock asks for confirmation while a meeting is starting or recording. Export, audio export and summary refuse the meeting that is still recording."
           },
           {
             "p": "From a meeting's page you can copy the transcript, export the meeting or delete it. Summary and compaction actions appear after you enable the experimental feature under Settings → AI → Summarization."
@@ -843,7 +846,7 @@
               ],
               [
                 "Meeting audio<br><span class=\"docs-tab\">System</span>",
-                "Off, keep 7 days, keep 30 days, or keep until you delete it."
+                "Off, keep 7 days, keep 30 days, or keep until you delete it. Expired audio is removed every hour, after the Mac wakes and when you change the setting, never during a recording."
               ],
               [
                 "Delete downloaded model<br><span class=\"docs-tab\">Transcription</span>",
