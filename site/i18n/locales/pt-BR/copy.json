@@ -65,7 +65,7 @@
       "id": "summaries",
       "mock": "outcomes",
       "title": "Resumos locais, em avaliação.",
-      "body": "Resumir fielmente uma reunião longa ainda é difícil para um modelo local pequeno. Por enquanto, os resumos saem apenas em francês ou inglês, mesmo em reuniões em português. O Soufflé testa a Apple Intelligence, o Ollama e a compactação com LLMLingua-2 em diferentes configurações Apple Silicon. Uma transcrição útil vem primeiro; os resumos de reuniões não são apresentados como um recurso validado.",
+      "body": "Resumir fielmente uma reunião longa ainda é difícil para um modelo local pequeno. Por enquanto, os resumos saem apenas em francês ou inglês, mesmo em reuniões em português, como neste exemplo. O Soufflé testa a Apple Intelligence, o Ollama e a compactação com LLMLingua-2 em diferentes configurações Apple Silicon. Uma transcrição útil vem primeiro; os resumos de reuniões não são apresentados como um recurso validado.",
       "bullets": [
         "Os resumos e a compactação vêm desativados; ative-os em Ajustes → IA",
         "Meta fixa: manter 65% do texto antes das etapas intermediárias dos resumos longos"

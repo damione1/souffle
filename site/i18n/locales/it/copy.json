@@ -65,7 +65,7 @@
       "id": "summaries",
       "mock": "outcomes",
       "title": "Riepiloghi e versione compatta, in fase di valutazione.",
-      "body": "Riassumere fedelmente una riunione lunga resta difficile per un piccolo modello locale. Soufflé sta sperimentando Apple Intelligence, Ollama e la compressione con LLMLingua-2 su diverse configurazioni Apple Silicon. Prima viene una trascrizione utile: i riepiloghi non sono presentati come una funzione consolidata. Vengono generati solo in francese o in inglese, anche se la riunione è in italiano.",
+      "body": "Riassumere fedelmente una riunione lunga resta difficile per un piccolo modello locale. Soufflé sta sperimentando Apple Intelligence, Ollama e la compressione con LLMLingua-2 su diverse configurazioni Apple Silicon. Prima viene una trascrizione utile: i riepiloghi non sono presentati come una funzione consolidata. Vengono generati solo in francese o in inglese, anche se la riunione è in italiano, come in questo esempio.",
       "bullets": [
         "Riepiloghi e versione compatta sono disattivati per impostazione predefinita: puoi attivarli in Impostazioni → AI",
         "Obiettivo fisso: conservare il 65% del testo prima delle fasi intermedie dei riepiloghi lunghi"
@@ -302,30 +302,30 @@
       }
     ],
     "outcomeDecisions": [
-      "Tenere fermo il deploy finché la rotazione delle chiavi non è conclusa",
-      "Revisione del pentest spostata a giovedì"
+      "Hold the deploy until the key rotation lands",
+      "Pentest review moves to Thursday"
     ],
     "outcomeActions": [
       {
-        "text": "Ruotare le chiavi di cifratura",
+        "text": "Rotate the encryption keys",
         "owner": "Elliot Alderson"
       },
       {
-        "text": "Avvisare Darlene che la tempistica slitta di due giorni",
+        "text": "Tell Darlene the timeline moved by two days",
         "owner": "Angela"
       },
       {
-        "text": "Ripetere la prova di sicurezza in staging",
+        "text": "Re-run the security dry run on staging",
         "owner": "Elliot Alderson"
       },
       {
-        "text": "Fissare il prossimo incontro per martedì",
+        "text": "Book the follow-up for next Tuesday",
         "owner": "Tyrell"
       }
     ],
     "outcomeQuestions": [
-      "Serve un piano alternativo se la rotazione si prolunga?",
-      "Chi approva la comunicazione dell'incidente?"
+      "Do we need a fallback if the rotation runs long?",
+      "Who signs off on the disclosure?"
     ],
     "chat": {
       "app": "E Corp Chat",
@@ -419,9 +419,9 @@
     "copy": "Copia",
     "keyPoints": "Punti chiave",
     "keyPointsList": [
-      "Il backup cifrato blocca la migrazione di E Corp finché la rotazione delle chiavi non è completata.",
-      "Elliot ruota le chiavi stasera e la revisione del pentest passa a giovedì.",
-      "Il deploy resta fermo fino alla fine della rotazione, con uno slittamento di due giorni."
+      "The encrypted backup blocks the E Corp migration until the key rotation is done.",
+      "Elliot rotates the keys tonight, and the pentest review moves to Thursday.",
+      "The deploy is held until the rotation lands, a two-day slip."
     ],
     "viewTranscript": "Mostra trascrizione completa",
     "meta": [

@@ -65,7 +65,7 @@
       "id": "summaries",
       "mock": "outcomes",
       "title": "Resúmenes y versiones compactas locales, en fase de evaluación.",
-      "body": "Resumir con fidelidad una reunión larga sigue siendo difícil para un modelo local pequeño. Soufflé experimenta con Apple Intelligence, Ollama y la compresión LLMLingua-2 en distintos Mac con Apple Silicon. Por ahora, los resúmenes se generan solo en francés o inglés, aunque la reunión sea en español. Lo primero es una transcripción útil; los resúmenes no se presentan como una función validada.",
+      "body": "Resumir con fidelidad una reunión larga sigue siendo difícil para un modelo local pequeño. Soufflé experimenta con Apple Intelligence, Ollama y la compresión LLMLingua-2 en distintos Mac con Apple Silicon. Por ahora, los resúmenes se generan solo en francés o inglés, aunque la reunión sea en español, como en este ejemplo. Lo primero es una transcripción útil; los resúmenes no se presentan como una función validada.",
       "bullets": [
         "Los resúmenes y las versiones compactas están desactivados de forma predeterminada; se activan en Ajustes → IA",
         "Objetivo fijo: conservar el 65 % del texto antes de los pasos intermedios de los resúmenes largos"

@@ -65,7 +65,7 @@
       "id": "summaries",
       "mock": "outcomes",
       "title": "Lokalne podsumowania i skracanie, wciąż w fazie testów",
-      "body": "Wierne podsumowanie długiego spotkania nadal jest trudne dla małego lokalnego modelu. Soufflé testuje Apple Intelligence, Ollama i skracanie LLMLingua-2 na różnych Macach z Apple Silicon. Podsumowania powstają tylko po francusku lub angielsku, także ze spotkań po polsku. Najważniejsza jest użyteczna transkrypcja, a podsumowania nie są przedstawiane jako sprawdzona funkcja.",
+      "body": "Wierne podsumowanie długiego spotkania nadal jest trudne dla małego lokalnego modelu. Soufflé testuje Apple Intelligence, Ollama i skracanie LLMLingua-2 na różnych Macach z Apple Silicon. Podsumowania powstają tylko po francusku lub angielsku, także ze spotkań po polsku, jak w tym przykładzie. Najważniejsza jest użyteczna transkrypcja, a podsumowania nie są przedstawiane jako sprawdzona funkcja.",
       "bullets": [
         "Podsumowania i skracanie są domyślnie wyłączone. Włączysz je w sekcji Ustawienia → AI",
         "Stały cel: zachować 65% tekstu przed etapami pośrednimi długiego podsumowania"
@@ -302,30 +302,30 @@
       }
     ],
     "outcomeDecisions": [
-      "Wstrzymać wdrożenie do końca rotacji kluczy",
-      "Omówienie testów penetracyjnych w czwartek"
+      "Hold the deploy until the key rotation lands",
+      "Pentest review moves to Thursday"
     ],
     "outcomeActions": [
       {
-        "text": "Zrobić rotację kluczy szyfrowania",
+        "text": "Rotate the encryption keys",
         "owner": "Elliot Alderson"
       },
       {
-        "text": "Przekazać Darlene, że termin przesuwa się o dwa dni",
+        "text": "Tell Darlene the timeline moved by two days",
         "owner": "Angela"
       },
       {
-        "text": "Powtórzyć próbę bezpieczeństwa na środowisku testowym",
+        "text": "Re-run the security dry run on staging",
         "owner": "Elliot Alderson"
       },
       {
-        "text": "Umówić kolejne spotkanie na przyszły wtorek",
+        "text": "Book the follow-up for next Tuesday",
         "owner": "Tyrell"
       }
     ],
     "outcomeQuestions": [
-      "Czy potrzebujemy planu awaryjnego, jeśli rotacja się przedłuży?",
-      "Kto zatwierdza komunikat o luce?"
+      "Do we need a fallback if the rotation runs long?",
+      "Who signs off on the disclosure?"
     ],
     "chat": {
       "app": "E Corp Chat",
@@ -419,9 +419,9 @@
     "copy": "Kopiuj",
     "keyPoints": "Najważniejsze punkty",
     "keyPointsList": [
-      "Zaszyfrowana kopia zapasowa blokuje migrację E Corp do czasu zakończenia rotacji kluczy.",
-      "Elliot robi rotację kluczy dziś wieczorem, a omówienie testów penetracyjnych przechodzi na czwartek.",
-      "Wdrożenie jest wstrzymane do końca rotacji, czyli opóźni się o dwa dni."
+      "The encrypted backup blocks the E Corp migration until the key rotation is done.",
+      "Elliot rotates the keys tonight, and the pentest review moves to Thursday.",
+      "The deploy is held until the rotation lands, a two-day slip."
     ],
     "viewTranscript": "Pokaż pełną transkrypcję",
     "meta": [

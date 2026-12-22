@@ -65,7 +65,7 @@
       "id": "summaries",
       "mock": "outcomes",
       "title": "Локальні підсумки зустрічей: експериментально",
-      "body": "Підсумки зустрічей створюються лише французькою або англійською. Точно передати зміст довгої зустрічі малій локальній моделі досі складно, тож Soufflé випробовує Apple Intelligence, Ollama та стиснення LLMLingua-2 на різних Mac з Apple Silicon. На першому місці корисна стенограма, а підсумки ми не подаємо як перевірену функцію.",
+      "body": "Підсумки зустрічей створюються лише французькою або англійською, як у цьому прикладі. Точно передати зміст довгої зустрічі малій локальній моделі досі складно, тож Soufflé випробовує Apple Intelligence, Ollama та стиснення LLMLingua-2 на різних Mac з Apple Silicon. На першому місці корисна стенограма, а підсумки ми не подаємо як перевірену функцію.",
       "bullets": [
         "Підсумки та стислі версії стандартно вимкнено, увімкнути їх можна тут: Параметри → ШІ",
         "Фіксована ціль: зберегти 65% тексту перед проміжними етапами довгих підсумків"
@@ -302,30 +302,30 @@
       }
     ],
     "outcomeDecisions": [
-      "Притримати розгортання до заміни ключів",
-      "Розбір пентесту перенесено на четвер"
+      "Hold the deploy until the key rotation lands",
+      "Pentest review moves to Thursday"
     ],
     "outcomeActions": [
       {
-        "text": "Замінити ключі шифрування",
+        "text": "Rotate the encryption keys",
         "owner": "Elliot Alderson"
       },
       {
-        "text": "Сказати Darlene, що терміни зсунулися на два дні",
+        "text": "Tell Darlene the timeline moved by two days",
         "owner": "Angela"
       },
       {
-        "text": "Повторити пробний запуск на staging",
+        "text": "Re-run the security dry run on staging",
         "owner": "Elliot Alderson"
       },
       {
-        "text": "Запланувати наступну зустріч на вівторок",
+        "text": "Book the follow-up for next Tuesday",
         "owner": "Tyrell"
       }
     ],
     "outcomeQuestions": [
-      "Чи потрібен запасний план, якщо заміна ключів затягнеться?",
-      "Хто погоджує оголошення?"
+      "Do we need a fallback if the rotation runs long?",
+      "Who signs off on the disclosure?"
     ],
     "chat": {
       "app": "E Corp Chat",
@@ -419,9 +419,9 @@
     "copy": "Копіювати",
     "keyPoints": "Ключові тези",
     "keyPointsList": [
-      "Зашифрована резервна копія блокує міграцію E Corp, доки не замінено ключі.",
-      "Elliot замінює ключі сьогодні ввечері, а розбір пентесту перенесено на четвер.",
-      "Розгортання чекає на заміну ключів, це затримка на два дні."
+      "The encrypted backup blocks the E Corp migration until the key rotation is done.",
+      "Elliot rotates the keys tonight, and the pentest review moves to Thursday.",
+      "The deploy is held until the rotation lands, a two-day slip."
     ],
     "viewTranscript": "Переглянути всю стенограму",
     "meta": [

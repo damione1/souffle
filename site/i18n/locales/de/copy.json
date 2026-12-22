@@ -65,7 +65,7 @@
       "id": "summaries",
       "mock": "outcomes",
       "title": "Lokale Zusammenfassungen und Kompaktversionen, noch in Erprobung.",
-      "body": "Ein langes Meeting originalgetreu zusammenzufassen, bleibt für ein kleines lokales Modell schwierig. Soufflé erprobt dafür Apple Intelligence, Ollama und die Komprimierung mit LLMLingua-2 auf verschiedenen Macs mit Apple Silicon. Zusammenfassungen gibt es derzeit nur auf Französisch oder Englisch. Ein brauchbares Transkript hat Vorrang: Meeting-Zusammenfassungen gelten noch nicht als ausgereifte Funktion.",
+      "body": "Ein langes Meeting originalgetreu zusammenzufassen, bleibt für ein kleines lokales Modell schwierig. Soufflé erprobt dafür Apple Intelligence, Ollama und die Komprimierung mit LLMLingua-2 auf verschiedenen Macs mit Apple Silicon. Zusammenfassungen gibt es derzeit nur auf Französisch oder Englisch, wie in diesem Beispiel. Ein brauchbares Transkript hat Vorrang: Meeting-Zusammenfassungen gelten noch nicht als ausgereifte Funktion.",
       "bullets": [
         "Zusammenfassungen und Komprimierung sind standardmäßig aus. Du aktivierst sie unter Einstellungen → KI",
         "Festes Ziel: 65 % des Textes bleiben vor den Zwischenschritten langer Zusammenfassungen erhalten"
