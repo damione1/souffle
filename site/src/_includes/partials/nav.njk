@@ -24,11 +24,14 @@
     <a href="{{ home }}contact/"{% if isContact %} aria-current="page"{% endif %}>{{ t.nav.contact }}</a>
     <a href="{{ site.repo }}">{{ t.nav.github }}</a>
   </div>
-  <div class="run-langs">
-    {% for language in locales %}
-    <a href="/{{ language.dir }}{{ translationPath }}" lang="{{ language.code }}" hreflang="{{ language.code }}"{% if locale.code == language.code %} aria-current="true"{% endif %}>{{ language.label }}</a>
-    {% endfor %}
-  </div>
+  <details class="run-langs">
+    <summary><span class="unseen">{{ t.nav.language }}:</span> {{ locale.code }}{{ icon("chevron", 12) }}</summary>
+    <ul>
+      {%- for language in locales %}
+      <li><a href="/{{ language.dir }}{{ translationPath }}" lang="{{ language.htmlLang }}" hreflang="{{ language.htmlLang }}"{% if locale.code == language.code %} aria-current="true"{% endif %}>{{ language.label }}</a></li>
+      {%- endfor %}
+    </ul>
+  </details>
   <a class="run-word" href="{{ "#download" if isHome else release.url }}" {% if not isHome %}{% include "partials/download-attributes.njk" %}{% endif %}>{{ t.nav.download if isHome else t.nav.downloadGithub }}</a>
   <button class="run-toggle t-3xs" type="button" aria-controls="run-acts" aria-expanded="false" aria-label="{{ t.nav.menu }}">
     <span class="run-toggle-open">{{ icon("menu", 15) }}</span>

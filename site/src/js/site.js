@@ -254,7 +254,7 @@
   });
 
   run.addEventListener("click", function (e) {
-    if (e.target.closest(".run-acts a, .run-langs a")) set(false);
+    if (e.target.closest(".run-acts a")) set(false);
   });
 
   document.addEventListener("keydown", function (e) {
@@ -266,4 +266,25 @@
   });
 
   window.matchMedia("(min-width: 1081px)").addEventListener("change", function () { set(false); });
+})();
+
+/* The language list is a plain <details>, so it opens without this script.
+   What is added here is leaving it: Escape, a click or a tab elsewhere. */
+(function () {
+  "use strict";
+  var langs = document.querySelector(".run-langs");
+  if (!langs) return;
+
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "Escape" || !langs.open) return;
+    var inside = langs.contains(document.activeElement);
+    langs.open = false;
+    if (inside) langs.querySelector("summary").focus();
+  });
+  document.addEventListener("click", function (e) {
+    if (!langs.contains(e.target)) langs.open = false;
+  });
+  langs.addEventListener("focusout", function (e) {
+    if (e.relatedTarget && !langs.contains(e.relatedTarget)) langs.open = false;
+  });
 })();
