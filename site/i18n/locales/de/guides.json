@@ -1,0 +1,92 @@
+{
+  "getting-started": {
+    "title": "Erste Schritte mit Soufflé auf dem Mac",
+    "description": "Soufflé auf einem Mac mit Apple Silicon installieren, Berechtigungen erteilen, Parakeet oder Whisper für Deutsch laden und das erste Diktat aufnehmen.",
+    "intro": "Du brauchst einen kompatiblen Mac, die App und ein Transkriptionsmodell. Zum Diktieren ist weder ein Konto noch ein KI-Anbieter nötig. Meeting-Audio richtest du bei Bedarf ein. Lokale Zusammenfassungen sind experimentell, müssen eigens aktiviert werden und entstehen derzeit nur auf Französisch oder Englisch.",
+    "steps": [
+      "Installiere Soufflé mit Homebrew oder der signierten DMG von GitHub und öffne es dann aus dem Ordner „Programme“.",
+      "Erteile die Berechtigung „Mikrofon“ und wähle für Deutsch Parakeet (670 MB) oder Whisper (1,6 GB). Das voreingestellte Kyutai 1B versteht nur Französisch und Englisch. Warte dann, bis der erste Download abgeschlossen ist.",
+      "Nimm ein kurzes Diktat auf und prüfe den Text. Soll er direkt in die gerade genutzte App eingesetzt werden, aktiviere das automatische Einsetzen und erteile die Berechtigung „Bedienungshilfen“."
+    ]
+  },
+  "dictation": {
+    "title": "Mit Soufflé auf dem Mac offline diktieren",
+    "description": "Lokal in deine Mac-Apps diktieren: Tastaturkurzbefehle, Aufnahme-Overlay, automatisches Einsetzen des Textes und optionale Überarbeitung mit KI.",
+    "intro": "Per Tastaturkurzbefehl nimmt Soufflé deine Stimme auf und macht daraus direkt auf deinem Mac Text. Du kannst das Ergebnis kopieren oder in die gerade genutzte App einsetzen lassen, ohne in einen eigenen Editor zu wechseln.",
+    "steps": [
+      "Setze den Cursor an die gewünschte Stelle und drücke deinen Diktat-Kurzbefehl. „Aufnahme umschalten“ oder „Gedrückt halten zum Sprechen“ legst du unter Einstellungen → Oberfläche fest.",
+      "Sprich und stoppe dann die Aufnahme. Parakeet und Whisper zeigen beim Sprechen eine Live-Vorschau und legen den Text beim Stoppen fest. Kyutai schreibt fortlaufend mit, aber nur auf Französisch und Englisch.",
+      "Setze den kopierten Text selbst ein oder aktiviere das automatische Einsetzen. Nimmt eine App den Text nicht an, prüfe die Berechtigung „Bedienungshilfen“ oder wähle „Simulierte Tastatureingabe“ unter Einstellungen → Oberfläche → Erweitert."
+    ]
+  },
+  "meetings": {
+    "title": "Meetings auf dem Mac lokal transkribieren",
+    "description": "Meetings ohne Bot und ohne Cloud transkribieren: Mikrofon und Systemaudio aufnehmen, „Ich“ und „Andere“ trennen, Aufnahmen später fortsetzen.",
+    "intro": "Bei einem Meeting nimmt Soufflé dein Mikrofon und den Ton auf, den dein Mac abspielt. Kein Bot tritt der Besprechung bei. Parakeet, Whisper, Kyutai und, falls verfügbar, Apple Speech trennen „Ich“ und „Andere“. Unterschieden werden dabei Mikrofon und Systemaudio, nicht die einzelnen Personen am anderen Ende.",
+    "steps": [
+      "Für die Aufnahme des Systemaudios brauchst du macOS 14.4 oder neuer und die passende Berechtigung. Wähle eine lokale Engine: Für Deutsch eignen sich Parakeet und Whisper. Apple Speech setzt zusätzlich einen kompatiblen Mac mit macOS 26 und passende Sprachdaten voraus.",
+      "Starte ein Meeting auf der Startseite oder über einen Kalendertermin. Prüfe, ob das Systemaudio aktiv ist: „Nur Mikrofon“ bedeutet, dass die anderen Teilnehmenden nicht aufgenommen werden.",
+      "Stoppe das Meeting und prüfe das Transkript. Mit „Aufnahme fortsetzen“ hängst du eine weitere Aufnahme an, oder du exportierst das Ergebnis. Für experimentelle Zusammenfassungen (nur auf Französisch oder Englisch) und Kompaktversionen aktivierst du zuerst Einstellungen → KI → Zusammenfassungen."
+    ]
+  },
+  "models": {
+    "title": "Lokales Transkriptionsmodell für Soufflé wählen",
+    "description": "Modelle für Soufflé im Vergleich: Sprachen, Live-Vorschau, Speicherbedarf und die Trennung von „Ich“ und „Andere“. Für Deutsch: Parakeet oder Whisper.",
+    "intro": "Für Deutsch wählst du in Soufflé Parakeet oder Whisper. Beide Modelle laufen lokal auf deinem Mac und zeigen während der Aufnahme eine Live-Vorschau, die sich noch ändern kann. Der endgültige Text steht fest, sobald du die Aufnahme stoppst. Kyutai schreibt fortlaufend mit, versteht aber nur Französisch und Englisch. Apple Speech erkennt Sprache auf kompatiblen Systemen schrittweise. Alle trennen in Meetings „Ich“ und „Andere“.",
+    "steps": [
+      "Beginne für Deutsch mit Parakeet (670 MB) oder Whisper (1,6 GB). Parakeet ist am kleinsten und läuft schnell auf der CPU, Whisper nutzt die GPU und versteht mehr Sprachen. Beide trennen in Meetings auch „Ich“ und „Andere“.",
+      "Diktierst du nur auf Französisch oder Englisch, ist Kyutai STT 1B mit fortlaufendem Text eine Alternative. Auf kompatiblen Macs kannst du auch Apple Speech vergleichen. „Ich“ und „Andere“ bleiben in Meetings mit jeder Engine getrennt.",
+      "Wähle Engine und Sprache unter Einstellungen → Transkription und schließe den Download ab, bevor du offline gehst. Apple Speech setzt einen kompatiblen Mac mit macOS 26 und passende Sprachdaten voraus, die macOS verwaltet. Die Dateien des ausgewählten Modells kannst du unter Einstellungen → Transkription löschen. Bleibt es ausgewählt, wird es beim nächsten Start erneut heruntergeladen."
+    ]
+  },
+  "summaries": {
+    "title": "Meetings zusammenfassen",
+    "description": "Experimentelle Zusammenfassungen und Kompaktversionen in Soufflé: Aktivierung, Ollama und Grenzen. Ausgabe derzeit nur auf Französisch oder Englisch.",
+    "intro": "Finde das Wesentliche eines Meetings schneller wieder und behalte dabei das vollständige Transkript. Zusammenfassungen gibt es derzeit nur auf Französisch oder Englisch. Sie werden wie die Kompaktversionen noch erprobt.",
+    "steps": [
+      "Aktiviere „Zusammenfassungen“ unter Einstellungen → KI.",
+      "Wähle Apple Intelligence, falls verfügbar, oder ein Ollama-Modell.",
+      "Öffne ein beendetes Meeting, um eine Zusammenfassung (auf Französisch oder Englisch) oder eine Kompaktversion zu erstellen."
+    ]
+  },
+  "privacy-and-data": {
+    "title": "Datenschutz, lokale Daten und Export in Soufflé",
+    "description": "Welche Netzwerkverbindungen Soufflé nutzt, wo deine Daten liegen und wie du sie exportierst oder löschst. Mit MCP, CLI und Sonderfall Remote-Ollama.",
+    "intro": "Die Spracherkennung läuft lokal, und dein Archiv liegt in einem Ordner, über den du bestimmst. Diese Anleitung listet die Netzwerkverbindungen auf, erklärt Export und Löschen und zeigt, wie MCP-Clients oder die Kommandozeile auf deine Transkripte zugreifen.",
+    "steps": [
+      "Lass Ollama auf localhost, wenn Anfragen für Zusammenfassungen und Diktatüberarbeitung auf diesem Mac bleiben sollen. Ein entfernter Server, den du auswählst, erhält den dafür gesendeten Text.",
+      "Unter Einstellungen → System → Daten zeigst du dein Archiv an oder exportierst es. Sichere den Datenordner, bevor du ihn verschiebst oder löschst.",
+      "Exportiere ein Meeting, wenn du ein einzelnes Transkript brauchst, oder das ganze Archiv. Verbinde einen MCP-Client nur, wenn er auf deine lokalen Transkripte zugreifen soll."
+    ]
+  },
+  "troubleshooting": {
+    "title": "Probleme mit Soufflé auf dem Mac beheben",
+    "description": "Hilfe bei fehlendem Meeting-Audio, Einsetzen, Mikrofon, Modell-Downloads und Zusammenfassungen. Dazu: Protokolle finden und Soufflé deinstallieren.",
+    "intro": "Beginne beim Symptom und prüfe die Berechtigung, das Modell oder den Anbieter dahinter. Die meisten Probleme beim Aufnehmen und Einsetzen lassen sich eingrenzen, ohne Daten zu löschen.",
+    "steps": [
+      "Öffne Einstellungen → System → Berechtigungen und prüfe je nach Bedarf „Mikrofon“, „Systemaudio“ und „Bedienungshilfen“. Klicke auf „Reparieren“, wenn der Eintrag für die Bedienungshilfen nach einem Update veraltet ist.",
+      "Prüfe die Reihenfolge der Mikrofone, das Transkriptionsmodell und den KI-Anbieter. Fehlendes Systemaudio, ein vermischtes Transkript und eine nicht verfügbare Zusammenfassung haben jeweils andere Voraussetzungen.",
+      "Besteht das Problem weiter, sammle die aktuellen Protokolle und beschreibe in einem GitHub-Issue deine macOS-Version, dein Mac-Modell und deine Audiogeräte. Lege eine Sicherung an, bevor du Daten der App entfernst."
+    ]
+  },
+  "architecture": {
+    "title": "So ist Soufflé aufgebaut",
+    "description": "Die Architektur von Soufflé für Mitwirkende: Crates, Threads, die Lock-Regel gegen Hänger, der Zustandsautomat und der Weg vom Mikrofon zur Datenbank.",
+    "intro": "Soufflé ist ein einzelner Rust-Prozess mit nativer Slint-Oberfläche. Diese Anleitung behandelt, was du dir beim Ändern des Codes sonst mühsam erarbeiten müsstest: wem was gehört, welcher Thread was tut und welche Regeln die App reaktionsschnell und Transkripte sicher halten.",
+    "steps": [
+      "Sieh dir den Aufbau des Workspace an, um den richtigen Crate zu finden: das Backend in app/src, die Oberfläche in app/souffle-slint, den MCP-Server in app/souffle-mcp.",
+      "Lerne die Lock-Regel kennen, bevor du Zustand oder Fenster anfasst: Rufe nie eine Fensteroperation auf, solange du einen AppState-Mutex hältst.",
+      "Verfolge einen Audio-Frame vom Mikrofon bis zu SQLite, um zu sehen, wo ein Segment angezeigt, gesichert und indexiert wird."
+    ]
+  },
+  "contributing": {
+    "title": "Zu Soufflé beitragen",
+    "description": "Soufflé auf einem Mac mit Apple Silicon aus dem Quellcode bauen, Prüfungen für Pull Requests ausführen und Konventionen und Releases kennenlernen.",
+    "intro": "Soufflé ist Open Source unter der GPL. Diese Anleitung beschreibt die lokale Einrichtung, die Prüfungen vor einem Pull Request, die Konventionen im Code und den Weg einer Änderung bis zum Release.",
+    "steps": [
+      "Installiere Rust, die Xcode-Kommandozeilentools und cmake. Mit make nightly baust und öffnest du dann Soufflé Nightly.",
+      "Erstelle einen Branch von develop, nimm deine Änderung vor und führe Formatierung, Clippy, Tests und die Übersetzungsprüfung lokal aus.",
+      "Eröffne den Pull Request gegen develop mit einer Commit-Nachricht nach Conventional Commits."
+    ]
+  }
+}

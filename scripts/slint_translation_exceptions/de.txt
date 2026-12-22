@@ -1,2 +1,21 @@
 # German texts that are rightly spelled as in French or English, one per line,
 # written as the translation reads in the catalogue.
+April
+August
+September
+November
+AUDIO
+Audio
+Text
+Code
+Name
+System
+Meetings
+Version
+Version {}
+v{}
+Apple Intelligence
+Ollama
+http://localhost:11434
+Updates
+Engine
