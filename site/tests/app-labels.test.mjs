@@ -1,0 +1,64 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { appLabels, checkLabels, parsePo, readLabels, texts, unlistedUses } from '../i18n/app-labels.js';
+import { loadLocales } from '../i18n/load.js';
+
+const locales = loadLocales();
+const english = texts(locales[0]);
+const report = (code, problems) => `${code}: ${problems.length} problem(s)\n${problems.map((problem) => `  - ${problem}`).join('\n')}`;
+
+for (const locale of locales) {
+  test(`${locale.code} names the interface exactly as the app does`, () => {
+    const { problems } = checkLabels({ code: locale.code, english, localized: texts(locale) });
+    assert.equal(problems.length, 0, report(locale.code, problems));
+  });
+}
+
+test('every interface name in the English copy is listed or waived', () => {
+  const uses = unlistedUses(english);
+  assert.equal(uses.length, 0, `add a path or a reason to i18n/app-labels.json:\n${uses.join('\n')}`);
+});
+
+test('the label list holds nothing stale', () => {
+  const config = readLabels();
+  const { quoted } = checkLabels({ code: 'en', english, localized: english });
+  assert.deepEqual([...quoted].filter(([, count]) => !count).map(([label]) => label), []);
+  const all = [...english];
+  const at = (path, prefix) => path === prefix || path.startsWith(`${prefix}.`);
+  for (const prefix of config.demo) assert.ok(all.some(([path]) => at(path, prefix)), prefix);
+  for (const { text, reason } of config.notGettext) assert.ok(reason && all.some(([, value]) => value.includes(text)), text);
+  for (const { text, reason } of config.emphasis) {
+    assert.ok(reason && all.some(([, value]) => value.includes(`>${text}</`)), text);
+  }
+  for (const { text, reason, paths } of config.ignored) {
+    for (const path of paths) assert.ok(reason && english.get(path)?.includes(text), `${text} at ${path}`);
+  }
+});
+
+test('a wrong, missing or untranslated name is reported', () => {
+  const french = texts(locales.find(({ code }) => code === 'fr'));
+  const problemsWith = (path, change, reference = english) => {
+    const localized = new Map(french);
+    localized.set(path, change(french.get(path)));
+    return checkLabels({ code: 'fr', english: reference, localized }).problems.join('\n');
+  };
+  assert.match(problemsWith('copy.mock.stop', () => 'Stopper'), /copy\.mock\.stop: the app says "Arrêter"/);
+  assert.match(problemsWith('copy.mock.stop', (text) => `${text} ici`), /copy\.mock\.stop/);
+  assert.match(problemsWith('docs.sections.2.blocks.0.p', (text) => text.replace('Paramètres → Système', 'Paramètres → Audio')), /must read "Système → Permissions"/i);
+  assert.match(problemsWith('docs.sections.2.blocks.2.p', (text) => text.replace('Micro seul', 'Micro')), /the app says "Micro seul"/);
+  const extended = new Map(english).set('docs.intro', 'Press <em>Launch rocket</em> in Settings → Rocket.');
+  const unknown = problemsWith('docs.intro', (text) => text, extended);
+  assert.match(unknown, /"Launch rocket" in docs\.intro is neither a label nor waived/);
+  assert.match(unknown, /unknown setting in docs\.intro/);
+  assert.match(checkLabels({ code: 'xx', english, localized: english }).problems.join(), /the app has no translation file/);
+  const stale = appLabels('fr', { labels: [{ en: 'Gone', msgctxt: 'Nowhere', msgid: 'Rien' }] });
+  assert.match(stale.problems.join(), /the app has no text for "Gone"/);
+});
+
+test('reads plural, multi-line and fuzzy gettext entries', () => {
+  const po = parsePo('msgctxt "A"\nmsgid "{n} mot"\nmsgid_plural "{n} mots"\nmsgstr[0] "{n} word"\nmsgstr[1] "{n} words"\n\nmsgid ""\n"long "\n"id"\nmsgstr "a \\"b\\""\n\n#, fuzzy\nmsgid "x"\nmsgstr "y"\n');
+  assert.deepEqual(po.get('A\0{n} mot'), ['{n} word', '{n} words']);
+  assert.deepEqual(po.get('\0long id'), ['a "b"']);
+  assert.deepEqual(po.get('\0x'), ['']);
+});

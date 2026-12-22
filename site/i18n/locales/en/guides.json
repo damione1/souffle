@@ -14,9 +14,9 @@
     "description": "Use Soufflé for local dictation in Mac apps: configure shortcuts, push-to-talk, the recording overlay, text insertion and optional wording polish.",
     "intro": "Soufflé records your voice from a global shortcut and turns it into text on your Mac. You can copy the result or insert it into the app you were using, without switching to a separate editor.",
     "steps": [
-      "Put the cursor where you want the text, then press your dictation shortcut. Choose toggle or push-to-talk in Settings → Interface.",
+      "Put the cursor where you want the text, then press your dictation shortcut. Set Toggle recording or Push to talk in Settings → Interface.",
       "Speak, then stop the recording. Kyutai streams text while you speak; Whisper and Parakeet produce the result once you stop.",
-      "Paste the copied text, or enable auto-paste. If an app rejects insertion, check Accessibility access or choose simulated typing in Settings → Interface."
+      "Paste the copied text, or enable auto-paste. If an app rejects insertion, check Accessibility access or choose Simulated typing in Settings → Interface → Advanced."
     ]
   },
   "meetings": {
@@ -64,7 +64,7 @@
     "description": "Fix missing meeting audio, dictation insertion, microphone selection, model downloads and summaries in Soufflé. Find logs, report an issue or uninstall safely.",
     "intro": "Start with the symptom and check the permission, model or provider it depends on. Most recording and insertion problems can be narrowed down without deleting your data.",
     "steps": [
-      "Open Settings → System → Permissions and check Microphone, System Audio and Accessibility as needed. Use the repair option if an Accessibility entry became stale after an update.",
+      "Open Settings → System → Permissions and check Microphone, System audio and Accessibility as needed. Use the repair option if an Accessibility entry became stale after an update.",
       "Check the microphone preference order, the speech model and the AI provider. Missing system audio, a mixed transcript and an unavailable summary each have different requirements.",
       "If the problem remains, collect recent logs and describe your macOS version, Mac model and audio devices in a GitHub issue. Keep a backup before removing application data."
     ]

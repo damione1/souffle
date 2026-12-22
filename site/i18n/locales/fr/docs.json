@@ -55,7 +55,7 @@
       "h": "Permissions",
       "blocks": [
         {
-          "p": "L'assistant de démarrage a une étape Permissions facultative ; passez-la et Soufflé demande chacune de ces permissions au moment où vous utilisez la fonction qui en a besoin. Les notifications font exception : elles sont demandées au lancement de l'app. Paramètres → Système → Permissions montre l'état de chacune et renvoie directement au bon panneau des Réglages système."
+          "p": "L'assistant de démarrage a une étape Permissions facultative ; passez-la et Soufflé demande chacune de ces permissions au moment où vous utilisez la fonction qui en a besoin. Les notifications font exception : elles sont demandées au lancement de l'app. Paramètres → Système → Permissions montre l'état de chacune et renvoie directement au bon panneau des Réglages Système."
         },
         {
           "table": [
@@ -91,7 +91,7 @@
       "h": "Premier lancement",
       "blocks": [
         {
-          "p": "Un assistant couvre les permissions dont Soufflé a besoin, le micro à utiliser (votre choix passe en tête de l'ordre de préférence), le modèle de transcription à télécharger, et le raccourci de dictée. Le raccourci par défaut est <kbd>⌘⇧Espace</kbd>."
+          "p": "Un assistant couvre les permissions dont Soufflé a besoin, le micro à utiliser (votre choix passe en tête de l'ordre de préférence), le modèle de transcription à télécharger, et le raccourci de dictée. Le raccourci par défaut est <kbd>⌘ ⇧ Space</kbd>."
         },
         {
           "p": "À la fin d'une première configuration, le collage automatique est actif si l'Accessibilité est accordée : quand vous arrêtez de dicter, le texte part directement dans l'app où vous étiez. Sans elle, il reste inactif. L'étape du raccourci propose aussi un interrupteur Lancer à l'ouverture de session, désactivé par défaut. Tout cela se change plus tard dans les Paramètres."
@@ -106,13 +106,13 @@
           "p": "Appuyez sur le raccourci n'importe où, parlez, appuyez à nouveau. Le texte est inséré dans l'app qui avait le focus, ou copié dans le presse-papiers tant que le collage automatique est inactif. Appuyez sur <kbd>Échap</kbd> pendant une dictée en bascule pour la jeter. Si un collage échoue, le texte attend sur l'accueil sous <em>Dictée à récupérer</em> jusqu'à ce que vous le copiiez ou le supprimiez."
         },
         {
-          "p": "Les apps qui refusent un collage synthétique (terminaux, champs sécurisés) peuvent recevoir des frappes simulées à la place. Quand le collage automatique est actif, Paramètres → Interface → Avancé propose trois méthodes de collage : le presse-papiers avec ⌘V, la frappe simulée, ou une écriture directe dans le champ focalisé via l'Accessibilité."
+          "p": "Les apps qui refusent un collage synthétique (terminaux, champs sécurisés) peuvent recevoir des frappes simulées à la place. Quand le collage automatique est actif, Méthode de collage, dans Paramètres → Interface → Avancé, propose trois choix : Presse-papiers (⌘V), Frappe simulée, ou Champ ciblé, qui écrit directement dans le champ focalisé via l'Accessibilité."
         },
         {
-          "p": "Deux passages tournent à la sortie, et chacun se désactive. Le <strong>polish de la dictée</strong>, actif par défaut quand un fournisseur est disponible, fait passer la transcription brute dans un LLM local, avec un gabarit de prompt que vous pouvez modifier (nettoyage, courriel professionnel, liste à puces, retrait des hésitations) ; il demande Apple Intelligence ou Ollama. L'<strong>apprentissage depuis les corrections</strong>, réglé sur Automatique par défaut, surveille le champ juste après un collage : corrigez à la main un nom mal entendu, et Soufflé garde cette orthographe pour la suite, dans le dictionnaire personnalisé sous Paramètres → Transcription. Il faut que le collage automatique soit activé et que le collage réussisse. Le mode Suggestions demande avant d'ajouter, et propose aussi des corrections pendant une réunion."
+          "p": "Deux passages tournent à la sortie, et chacun se désactive. L'option <strong>Polish de la dictée</strong>, active par défaut quand un fournisseur est disponible, fait passer la transcription brute dans un LLM local, avec un gabarit de prompt que vous pouvez modifier (Nettoyage, E-mail professionnel, Puces, Sans fillers) ; elle demande Apple Intelligence ou Ollama. L'option <strong>Apprentissage depuis les corrections</strong>, réglée sur Automatique par défaut, surveille le champ juste après un collage : corrigez à la main un nom mal entendu, et Soufflé garde cette orthographe pour la suite, dans le dictionnaire personnalisé sous Paramètres → Transcription. Il faut que le collage automatique soit activé et que le collage réussisse. Le mode Suggestions demande avant d'ajouter, et propose aussi des corrections pendant une réunion."
         },
         {
-          "p": "Les <strong>extraits vocaux</strong> vivent sous Paramètres → Transcription : dites une phrase déclencheur en début de dictée et Soufflé colle l'expansion à la place, sans tenir compte de la casse ni des accents, et sans polish IA sur cette prise. Le menu de la barre des menus propose aussi <em>Copier la dernière transcription</em> quand vous en avez besoin, et <em>Pause raccourci (1 h)</em> quand la touche doit servir à autre chose."
+          "p": "Les <strong>Extraits vocaux</strong> vivent sous Paramètres → Transcription : dites une phrase déclencheur en début de dictée et Soufflé colle l'expansion à la place, sans tenir compte de la casse ni des accents, et sans polish IA sur cette prise. Le menu de la barre des menus propose aussi <em>Copier la dernière transcription</em> quand vous en avez besoin, et <em>Pause raccourci (1 h)</em> quand la touche doit servir à autre chose."
         },
         {
           "p": "Des sons de départ et d'arrêt, optionnels, confirment que le raccourci a été capté."
@@ -129,11 +129,11 @@
         {
           "table": [
             [
-              "Dictée (bascule)",
-              "Un appui pour démarrer, un autre pour arrêter. <kbd>⌘⇧Espace</kbd> par défaut."
+              "Basculer l'enregistrement",
+              "Un appui pour démarrer, un autre pour arrêter. <kbd>⌘ ⇧ Space</kbd> par défaut."
             ],
             [
-              "Maintenir pour parler",
+              "Appuyer pour parler",
               "Maintenir pour enregistrer, relâcher pour arrêter. Non assigné par défaut ; liez une combinaison classique ou une seule touche (modificateur seul, F5–F12) si vous préférez maintenir."
             ],
             [
@@ -146,16 +146,16 @@
     },
     {
       "id": "overlay",
-      "h": "La pastille",
+      "h": "L'overlay",
       "blocks": [
         {
-          "p": "La dictée n'ouvre pas de fenêtre. Une petite pastille apparaît au-dessus de ce que vous êtes en train de faire : un point d'enregistrement, le libellé, une forme d'onde en direct et un bouton d'arrêt. Elle reste compacte tant qu'il n'y a rien à afficher, puis s'élargit et grandit ligne par ligne pendant que vous parlez. Une prise trop courte pour être transcrite affiche un court message au lieu de ne rien montrer. Après le choix d'une touche Maintenir pour parler, une pastille vous la rappelle pendant une semaine."
+          "p": "La dictée n'ouvre pas de fenêtre. Un petit overlay apparaît au-dessus de ce que vous êtes en train de faire : un point d'enregistrement, le libellé, une forme d'onde en direct et un bouton d'arrêt. Il reste compact tant qu'il n'y a rien à afficher, puis s'élargit et grandit ligne par ligne pendant que vous parlez. Une prise trop courte pour être transcrite affiche un court message au lieu de ne rien montrer. Après le choix d'une touche Appuyer pour parler, une étiquette sur l'overlay vous la rappelle pendant une semaine."
         },
         {
-          "p": "À l'arrêt, la pastille passe en <em>Reformulation…</em> le temps du passage de polish local, puis disparaît au moment où le texte atterrit dans le champ que vous utilisiez déjà. Sa fenêtre est exclue de la capture d'écran : elle n'apparaît pas dans la réunion où vous êtes."
+          "p": "À l'arrêt, l'overlay passe en <em>Reformulation…</em> le temps du passage de polish local, puis disparaît au moment où le texte atterrit dans le champ que vous utilisiez déjà. Sa fenêtre est exclue de la capture d'écran : elle n'apparaît pas dans la réunion où vous êtes."
         },
         {
-          "p": "Vous pouvez masquer la pastille dans Paramètres → Interface ; faites-la glisser quand elle est visible pour la déplacer. La position est mémorisée d'un écran à l'autre."
+          "p": "Masquer l'overlay d'enregistrement, dans Paramètres → Interface, le fait disparaître ; faites-le glisser quand il est visible pour le déplacer. La position est mémorisée d'un écran à l'autre."
         }
       ]
     },
@@ -167,10 +167,10 @@
           "p": "Une réunion enregistre votre microphone et, sur macOS 14.4+, l’audio système. Kyutai, Whisper, Parakeet et Apple Speech lorsqu’il est disponible conservent <em>Moi</em> et <em>Eux</em> séparément. Cette séparation distingue les sources, sans identifier chaque participant distant. Whisper et Parakeet affichent des aperçus qui peuvent être révisés avant le texte définitif."
         },
         {
-          "p": "Le cycle de vie est pensé pour ne rien demander : l'app vous notifie au début d'une réunion du calendrier, et les événements du jour ont un bouton Démarrer sur l'accueil. Elle détecte que la réunion semble terminée et s'arrête d'elle-même après vous avoir prévenu, et récupère ou sauve la session si le moteur cale ou si le micro disparaît. Quand le Mac se met en veille, l'enregistrement est fermé proprement, et Soufflé propose de le reprendre au réveil. Une réunion arrêtée peut aussi être reprise à la main avec <em>Reprendre l'enregistrement</em>, qui ajoute une session à la même réunion. Si un micro ne répond plus, un bandeau le signale et propose <em>Redémarrer Soufflé</em>."
+          "p": "Le cycle de vie est pensé pour ne rien demander : l'app vous notifie au début d'une réunion du calendrier, et les événements du jour ont un bouton de démarrage sur l'accueil. Elle détecte que la réunion semble terminée et s'arrête d'elle-même après vous avoir prévenu, et récupère ou sauve la session si le moteur cale ou si le micro disparaît. Quand le Mac se met en veille, l'enregistrement est fermé proprement, et Soufflé propose de le reprendre au réveil. Une réunion arrêtée peut aussi être reprise à la main avec <em>Reprendre l'enregistrement</em>, qui ajoute une session à la même réunion. Si un micro ne répond plus, un bandeau le signale et propose <em>Redémarrer Soufflé</em>."
         },
         {
-          "p": "Après 10 minutes sans parole, une réunion vous prévient puis s'arrête 2 minutes plus tard sauf annulation, avec un garde-fou à 4 heures derrière. Un interrupteur dans Paramètres → Audio désactive les deux, à côté du micro que Soufflé doit privilégier."
+          "p": "Après 10 minutes sans parole, une réunion vous prévient puis s'arrête 2 minutes plus tard sauf annulation, avec un garde-fou à 4 heures derrière. Un interrupteur, Arrêt automatique des réunions dans Paramètres → Audio, désactive les deux, à côté du micro que Soufflé doit privilégier."
         },
         {
           "p": "L'enregistrement audio est inactif par défaut. Activez-le dans Paramètres → Système → Données et le son de la réunion est conservé en fichiers Opus compacts, pendant 7 jours, 30 jours ou jusqu'à ce que vous les effaciez, rejouables en cliquant n'importe quelle ligne de la transcription. Avec l'audio système, le fichier est en stéréo, vous à gauche et les autres à droite, pour environ 1,5 fois le disque d'un fichier mono. Sur la page de la réunion, la bande de lecture affiche alors deux pistes, vous au-dessus de la ligne médiane et les autres en dessous."
@@ -214,7 +214,7 @@
           "p": "Ouvrez une réunion terminée pour générer son résumé. Vous pouvez adapter les consignes pour privilégier, par exemple, les décisions et les prochaines actions."
         },
         {
-          "p": "Cette option est désactivée par défaut. La désactiver à nouveau conserve vos réglages et les résultats déjà enregistrés ; la transcription, les exports et la lecture par MCP restent disponibles. La reformulation des dictées garde son propre interrupteur."
+          "p": "Cette option est désactivée par défaut. La désactiver à nouveau conserve vos réglages et les résultats déjà enregistrés ; la transcription, les exports et la lecture par MCP restent disponibles. Le polish de la dictée garde son propre interrupteur."
         }
       ]
     },
@@ -230,10 +230,10 @@
           "p": "La cible est fixe : Soufflé conserve <strong>65 % du texte</strong>, soit environ un tiers de mots en moins, sans réglage possible. Des éléments protégés peuvent faire dépasser cette cible. Un compact enregistré auparavant avec une valeur plus basse affiche « Une valeur basse omet des mots. » dans son aperçu jusqu'à sa régénération. Une compaction peut néanmoins perdre des détails ou des relations : gardez la transcription comme référence."
         },
         {
-          "p": "Un seul interrupteur, <strong>compresser les longues transcriptions avant le résumé</strong>, réduit l'entrée des étapes intermédiaires et conserve le texte compact consultable à côté de la source. Les résumés courts utilisent le texte original et ne créent pas de version compacte. Vous pouvez aussi générer ou régénérer la version compacte depuis une réunion, sans lancer de résumé."
+          "p": "Un seul interrupteur, <strong>Compresser les longues transcriptions avant le résumé</strong>, réduit l'entrée des étapes intermédiaires et conserve le texte compact consultable à côté de la source. Les résumés courts utilisent le texte original et ne créent pas de version compacte. Vous pouvez aussi générer ou régénérer la version compacte depuis une réunion, sans lancer de résumé."
         },
         {
-          "p": "Le premier téléchargement représente environ 713 Mo, puis les poids sont préparés localement en fp16 d'environ 355 Mo. Après installation, ce traitement est local et hors ligne. Paramètres → IA permet aussi de supprimer le modèle de compression, même si les résumés sont désactivés. Les compacts et les préférences sont conservés ; la suppression est refusée si le modèle est occupé."
+          "p": "Le premier téléchargement représente environ 713 Mo, puis les poids sont préparés localement en fp16 d'environ 355 Mo. Après installation, ce traitement est local et hors ligne. Paramètres → IA permet aussi de supprimer le modèle de compression, même si l'option Résumés de réunion est désactivée. Les compacts et les préférences sont conservés ; la suppression est refusée si le modèle est occupé."
         },
         {
           "p": "L’original reste conservé. Si vous corrigez la transcription, régénérez la version compacte pour tenir compte des changements."
@@ -252,7 +252,7 @@
           "code": "brew install ollama\nbrew services start ollama\nollama pull qwen2.5:7b"
         },
         {
-          "p": "Dans <strong>Paramètres → IA</strong>, sélectionnez Ollama, gardez l’adresse <code>http://localhost:11434</code> et choisissez le modèle téléchargé. Le fournisseur est partagé avec la reformulation des dictées, qui reste utilisable sans activer les résumés."
+          "p": "Dans <strong>Paramètres → IA</strong>, sélectionnez Ollama, gardez l’adresse <code>http://localhost:11434</code> et choisissez le modèle téléchargé. Le fournisseur est partagé avec le polish de la dictée, qui reste utilisable sans activer les résumés."
         },
         {
           "p": "Avec cette adresse, le traitement reste sur votre Mac. Si vous choisissez un serveur distant, celui-ci reçoit le texte que vous lui envoyez."
@@ -310,7 +310,7 @@
           "p": "Kyutai produit le texte en continu. Whisper et Parakeet décodent des fenêtres audio pendant l’enregistrement : les aperçus peuvent changer avec le contexte, puis l’arrêt finalise l’audio restant. Apple Speech fournit une reconnaissance progressive sur les systèmes compatibles. Tous distinguent les sources Moi/Eux en réunion."
         },
         {
-          "p": "Apple Speech transcrit l’audio. C’est une fonction distincte d’Apple Intelligence, utilisé pour la reformulation facultative des dictées et les résumés de réunion expérimentaux."
+          "p": "Apple Speech transcrit l’audio. C’est une fonction distincte d’Apple Intelligence, utilisé pour le polish facultatif de la dictée et les résumés de réunion expérimentaux."
         },
         {
           "p": "Un modèle chargé est déchargé après une heure d'inactivité pour rendre la RAM, puis rechargé au prochain enregistrement. Ce délai se change, ou se désactive, dans Paramètres → Transcription."
@@ -328,19 +328,19 @@
           "table": [
             [
               "Méthode de collage<br><span class=\"docs-tab\">Interface › Avancé</span>",
-              "Presse-papiers et ⌘V, frappe simulée, ou écriture directe via l'Accessibilité. À changer quand une app refuse le collage."
+              "Presse-papiers (⌘V), Frappe simulée, ou Champ ciblé, une écriture directe via l'Accessibilité. À changer quand une app refuse le collage."
             ],
             [
-              "Collage automatique<br><span class=\"docs-tab\">Interface</span>",
+              "Collage automatique après dictée<br><span class=\"docs-tab\">Interface</span>",
               "Actif : le texte part dans l'app que vous utilisiez. Inactif, par défaut : il est copié dans le presse-papiers."
             ],
             [
-              "Délai de collage<br><span class=\"docs-tab\">Interface › Avancé</span>",
+              "Délai de collage (ms)<br><span class=\"docs-tab\">Interface › Avancé</span>",
               "Temps d'attente avant le collage. Augmentez-le si le texte arrive dans la mauvaise app."
             ],
             [
-              "Langue et thème<br><span class=\"docs-tab\">Interface</span>",
-              "L'interface en français ou en anglais, et une apparence claire, sombre ou système."
+              "Langue et Thème<br><span class=\"docs-tab\">Interface</span>",
+              "La langue de l'interface, et une apparence Clair, Sombre ou Système."
             ],
             [
               "Sons de dictée<br><span class=\"docs-tab\">Interface</span>",
@@ -367,39 +367,39 @@
               "Phrases déclencheurs qui se développent en un bloc de texte préparé en début de dictée. Une correspondance saute le polish."
             ],
             [
-              "Priorité des micros<br><span class=\"docs-tab\">Audio</span>",
-              "Une liste ordonnée d'entrées préférées et un choix distinct pour le mode écran rabattu."
+              "Ordre de préférence<br><span class=\"docs-tab\">Audio</span>",
+              "Une liste ordonnée d'entrées préférées. Microphone quand le capot est fermé en fixe un autre pour le mode écran rabattu."
             ],
             [
               "Arrêt automatique des réunions<br><span class=\"docs-tab\">Audio</span>",
               "Un seul interrupteur. Activé, une réunion s'arrête après 10 minutes sans parole, avec 2 minutes de plus pour annuler, et au plus tard au bout de 4 heures. Désactivé, aucune de ces limites ne s'applique."
             ],
             [
-              "Déchargement du modèle<br><span class=\"docs-tab\">Transcription</span>",
-              "Libère la RAM du modèle après 5, 15 ou 60 minutes d'inactivité, ou jamais."
+              "Délai avant déchargement<br><span class=\"docs-tab\">Transcription</span>",
+              "Libère la RAM du modèle après 5, 15 ou 60 minutes d'inactivité, ou Jamais."
             ],
             [
               "Calendrier<br><span class=\"docs-tab\">Réunions</span>",
-              "Inactif tant que vous ne l'activez pas. Liste les événements du jour des calendriers que vous gardez cochés, vous rappelle un événement quelques minutes avant (2 par défaut), et vous notifie quand l'un commence pendant qu'un appel utilise le micro. Une option ne garde que les événements avec au moins un autre participant, ce qui écarte les blocs personnels."
+              "Inactif tant que vous ne l'activez pas. Liste les événements du jour des calendriers que vous gardez cochés, vous rappelle un événement quelques minutes avant (2 par défaut), et vous notifie quand l'un commence pendant qu'un appel utilise le micro. Seulement les réunions avec d'autres participants écarte les blocs personnels."
             ],
             [
               "Résumés de réunion (expérimental)<br><span class=\"docs-tab\">IA</span>",
-              "Interrupteur désactivé par défaut. Affiche les gabarits de résumé, l'interrupteur de compression et les actions des réunions. La carte Moteur IA, partagée avec la reformulation des dictées, apparaît dès que l'un des deux est actif et ne montre que le moteur utilisé : Apple Intelligence, ou Ollama avec son URL et son modèle. La reformulation des dictées reste indépendante."
+              "Interrupteur désactivé par défaut. Affiche les gabarits de résumé, l'interrupteur de compression et les actions des réunions. La carte Moteur IA, partagée avec le polish de la dictée, apparaît dès que l'un des deux est actif et ne montre que le moteur utilisé : Apple Intelligence, ou Ollama avec son URL et son modèle. Le polish de la dictée reste indépendant."
             ],
             [
               "Lancer à l'ouverture de session<br><span class=\"docs-tab\">Système</span>",
               "Ouvre Soufflé automatiquement au démarrage du Mac. Désactivé par défaut ; la dernière étape de l'assistant propose le même interrupteur."
             ],
             [
-              "Audio des réunions<br><span class=\"docs-tab\">Système</span>",
-              "Inactif, conservé 7 jours, 30 jours, ou jusqu'à suppression. L'audio expiré est supprimé toutes les heures, après un réveil du Mac et à chaque changement du réglage, jamais pendant un enregistrement."
+              "Conservation audio des réunions<br><span class=\"docs-tab\">Système</span>",
+              "Ne pas conserver, Conserver 7 jours, Conserver 30 jours ou Conserver indéfiniment. L'audio expiré est supprimé toutes les heures, après un réveil du Mac et à chaque changement du réglage, jamais pendant un enregistrement."
             ],
             [
               "Supprimer le modèle téléchargé<br><span class=\"docs-tab\">Transcription</span>",
               "Supprime du disque le modèle de transcription sélectionné. Un modèle chargé est d'abord déchargé ; indisponible pendant un enregistrement. Tant que ce modèle reste sélectionné, Soufflé le télécharge à nouveau au prochain lancement."
             ],
             [
-              "Vérification des mises à jour<br><span class=\"docs-tab\">Système</span>",
+              "Vérification automatique<br><span class=\"docs-tab\">Système</span>",
               "Demande à GitHub, au lancement puis environ une fois par jour, s'il existe une version plus récente. Se désactive dans À propos. Une mise à jour n'est téléchargée que si vous appuyez sur <em>Télécharger la mise à jour</em>, et s'installe avec <em>Installer et redémarrer</em>, qui vous demande d'abord d'arrêter une réunion en cours."
             ]
           ]
@@ -429,12 +429,12 @@
             ],
             [
               "localhost:11434",
-              "Votre instance Ollama pour les résumés et la reformulation. Le serveur reçoit le texte à traiter. Avec localhost, il reste sur ce Mac ; avec une adresse distante choisie dans Paramètres → IA, il part vers ce serveur. Les modèles Ollama sont téléchargés par cette instance."
+              "Votre instance Ollama pour les résumés et le polish de la dictée. Le serveur reçoit le texte à traiter. Avec localhost, il reste sur ce Mac ; avec une adresse distante choisie dans Paramètres → IA, il part vers ce serveur. Les modèles Ollama sont téléchargés par cette instance."
             ]
           ]
         },
         {
-          "p": "L'audio reste sur votre Mac. Transcriptions, notes et résumés sont stockés dans une base SQLite locale : Paramètres → Système → Données permet de les exporter. Avec les réglages par défaut, le traitement du texte est également local. Si vous configurez un Ollama distant, ce serveur reçoit le texte utilisé pour les résumés ou la reformulation."
+          "p": "L'audio reste sur votre Mac. Transcriptions, notes et résumés sont stockés dans une base SQLite locale : Paramètres → Système → Données permet de les exporter. Avec les réglages par défaut, le traitement du texte est également local. Si vous configurez un Ollama distant, ce serveur reçoit le texte utilisé pour les résumés ou le polish de la dictée."
         }
       ]
     },
@@ -685,7 +685,7 @@
           "code": "{\"text\":\"…\",\"audio_seconds\":12.5,\"engine\":\"…\",\"model\":\"…\",\"backend\":\"…\",\n \"profile_source\":\"persisted_settings\",\"runs\":[{\"wall_ms\":900.0,\"rtf\":13.9}]}"
         },
         {
-          "p": "<strong>Actions sur une réunion.</strong> Les identifiants viennent de l'outil MCP <code>list_meetings</code>. Les deux actions sont expérimentales et fonctionnent que les résumés de réunion soient activés ou non dans l'app. Les remplacements valent pour un seul appel et ne sont pas enregistrés."
+          "p": "<strong>Actions sur une réunion.</strong> Les identifiants viennent de l'outil MCP <code>list_meetings</code>. Les deux actions sont expérimentales et fonctionnent que l'option Résumés de réunion soit activée ou non dans l'app. Les remplacements valent pour un seul appel et ne sont pas enregistrés."
         },
         {
           "code": "souffle --summarize-meeting MEETING_ID\nsouffle --summarize-meeting MEETING_ID --summary-provider ollama --json\nsouffle --summarize-meeting MEETING_ID --summary-model qwen2.5:7b --summary-compression on\nsouffle --compact-meeting MEETING_ID --json\nsouffle --summarize-meeting MEETING_ID --database /path/to/copy.db"
@@ -752,7 +752,7 @@
               "La capture de l'audio système demande macOS 14.4 ou plus récent et la permission Audio système. Quand elle n'est pas disponible, la transcription est marquée <em>Micro seul</em> et n'enregistre que votre micro."
             ],
             [
-              "Un raccourci push-to-talk à une touche ne fait rien",
+              "Un raccourci Appuyer pour parler à une touche ne fait rien",
               "Les modificateurs seuls et F5–F12 demandent la permission Accessibilité pour le tap natif. Paramètres → Système → Permissions y renvoie."
             ],
             [
@@ -761,11 +761,11 @@
             ],
             [
               "Une app refuse le collage",
-              "Les terminaux et les champs sécurisés rejettent souvent un ⌘V synthétique. Passez la méthode de collage en frappe simulée dans Paramètres → Interface → Avancé."
+              "Les terminaux et les champs sécurisés rejettent souvent un ⌘V synthétique. Réglez Méthode de collage sur Frappe simulée dans Paramètres → Interface → Avancé."
             ],
             [
               "Ce n'est pas le bon micro qui est pris",
-              "Montez le micro voulu en tête de l'ordre de préférence, et choisissez-en un autre pour le mode écran rabattu, dans Paramètres → Audio."
+              "Montez le micro voulu en tête de l'ordre de préférence, et choisissez-en un autre sous Microphone quand le capot est fermé, dans Paramètres → Audio."
             ],
             [
               "Le polish ou les résumés ne font rien",
@@ -809,7 +809,7 @@
       "h": "Compiler depuis les sources",
       "blocks": [
         {
-          "p": "L'app est écrite en Rust avec une interface native <a href=\"https://slint.dev/\">Slint</a>, et un peu de Swift pour la pastille. La compiler demande un Mac Apple Silicon, <a href=\"https://rustup.rs/\">Rust</a>, les outils en ligne de commande Xcode et cmake (<code>brew install cmake</code>)."
+          "p": "L'app est écrite en Rust avec une interface native <a href=\"https://slint.dev/\">Slint</a>, et un peu de Swift pour l'overlay. La compiler demande un Mac Apple Silicon, <a href=\"https://rustup.rs/\">Rust</a>, les outils en ligne de commande Xcode et cmake (<code>brew install cmake</code>)."
         },
         {
           "code": "git clone https://github.com/damione1/souffle.git\ncd souffle\nmake nightly"
@@ -852,7 +852,7 @@
       "icon": "layers",
       "blocks": [
         {
-          "p": "Soufflé est un seul processus Rust avec une interface <a href=\"https://slint.dev/\">Slint</a> native, plus un peu de Swift pour la pastille d'enregistrement, Apple Speech et Apple Intelligence. Seul le serveur MCP tourne à part, en lecture seule. L'espace de travail Cargo se trouve dans <code>app/</code>. La référence complète est <a href=\"https://github.com/damione1/souffle/blob/master/ARCHITECTURE.md\">ARCHITECTURE.md</a>, dans le dépôt."
+          "p": "Soufflé est un seul processus Rust avec une interface <a href=\"https://slint.dev/\">Slint</a> native, plus un peu de Swift pour l'overlay d'enregistrement, Apple Speech et Apple Intelligence. Seul le serveur MCP tourne à part, en lecture seule. L'espace de travail Cargo se trouve dans <code>app/</code>. La référence complète est <a href=\"https://github.com/damione1/souffle/blob/master/ARCHITECTURE.md\">ARCHITECTURE.md</a>, dans le dépôt."
         },
         {
           "table": [
@@ -862,7 +862,7 @@
             ],
             [
               "<code>souffle-slint</code>",
-              "Le binaire de l'app : les écrans Slint, leurs contrôleurs Rust et les traductions française et anglaise."
+              "Le binaire de l'app : les écrans Slint, leurs contrôleurs Rust et les traductions."
             ],
             [
               "<code>souffle-schema</code>",
@@ -895,7 +895,7 @@
           "table": [
             [
               "principal",
-              "La boucle d'événements Slint et tous les objets AppKit : fenêtres, pastille flottante, icône de la barre des menus."
+              "La boucle d'événements Slint et tous les objets AppKit : fenêtres, overlay flottant, icône de la barre des menus."
             ],
             [
               "<code>audio-capture</code>",
@@ -915,7 +915,7 @@
             ],
             [
               "<code>native-action-receiver</code>",
-              "Transmet à l'interface les demandes de la barre des menus, des raccourcis et de la pastille."
+              "Transmet à l'interface les demandes de la barre des menus, des raccourcis et de l'overlay."
             ]
           ]
         },
@@ -936,7 +936,7 @@
           "p": "<strong>N'appelez jamais une opération de fenêtre ou AppKit en tenant un mutex d'<code>AppState</code>.</strong> Ces appels attendent le thread principal. Or c'est aussi là que l'interface exécute les commandes, et une commande peut attendre ce même mutex : les deux threads s'attendent alors pour toujours."
         },
         {
-          "p": "Un changement d'état se fait donc en deux temps dans <code>app/src/state.rs</code> : <code>transition_unsynced</code> prend le verrou, applique le changement et le relâche ; <code>sync_transition</code> met ensuite à jour la fenêtre, la pastille et la barre des menus sans aucun verrou. Le reste du code suit la même forme : copier ce qu'il faut hors du verrou, fermer la portée, puis toucher une fenêtre."
+          "p": "Un changement d'état se fait donc en deux temps dans <code>app/src/state.rs</code> : <code>transition_unsynced</code> prend le verrou, applique le changement et le relâche ; <code>sync_transition</code> met ensuite à jour la fenêtre, l'overlay et la barre des menus sans aucun verrou. Le reste du code suit la même forme : copier ce qu'il faut hors du verrou, fermer la portée, puis toucher une fenêtre."
         }
       ]
     },

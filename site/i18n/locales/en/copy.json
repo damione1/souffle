@@ -83,7 +83,7 @@
     "steps": [
       "Shortcut",
       "Dictating",
-      "Reformulating",
+      "Reformulating…",
       "Pasted"
     ],
     "caption": "Press the shortcut anywhere, talk, and the tidied text lands where your cursor already was."
@@ -187,7 +187,7 @@
         "v": "Records your voice"
       },
       {
-        "k": "System Audio",
+        "k": "System audio",
         "v": "Captures what the others say"
       },
       {
@@ -221,14 +221,14 @@
   "mock": {
     "winMeeting": "Soufflé · Live meeting",
     "winHome": "Soufflé",
-    "winDictation": "Soufflé · Dictating",
+    "winDictation": "Soufflé · Dictation",
     "winOutcomes": "Soufflé · Product sync",
     "liveMeeting": "Live meeting",
-    "liveDictation": "Dictating",
+    "liveDictation": "Dictation",
     "stop": "Stop",
     "statusReady": "Ready",
     "statusModel": "Kyutai STT 1B",
-    "liveTranscript": "Live transcript",
+    "liveTranscript": "Live transcription",
     "systemAudio": "System audio active",
     "me": "Me",
     "them": "Them",
@@ -237,13 +237,13 @@
     "notesText": "Angela owns the client comms. The dry run passed on staging. Tyrell still has to sign off on the disclosure.",
     "dictate": "Dictate",
     "press": "Press",
-    "meeting": "Meeting",
-    "meetingHint": "Live transcript · captures system audio",
-    "search": "Search transcripts and meetings",
+    "meeting": "Start meeting",
+    "meetingHint": "Transcribe live with system audio",
+    "search": "Search transcriptions and meetings",
     "upcoming": "Upcoming today",
     "today": "Today",
-    "now": "Now",
-    "autopaste": "Auto-pastes into your last app when you stop",
+    "now": "In progress",
+    "autopaste": "Automatically pasted to your last app upon stopping",
     "decisions": "Decisions",
     "actionItems": "Action items",
     "openQuestions": "Open questions",

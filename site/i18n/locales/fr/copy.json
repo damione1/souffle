@@ -41,7 +41,7 @@
       "body": "La capture de l’audio système sépare <em class=\"me\">Moi</em> de <em class=\"them\">Eux</em> avec Kyutai, Whisper, Parakeet ou Apple Speech lorsqu’il est disponible, sans pilote audio virtuel. L’app vous notifie au début d’une réunion du calendrier, remarque quand elle semble terminée et propose de reprendre après le réveil du Mac.",
       "bullets": [
         "L'enregistrement audio est optionnel : vous choisissez combien de temps le garder, et vous le réécoutez en cliquant dans la transcription",
-        "Arrêtez, puis reprenez plus tard : une même réunion peut compter plusieurs sessions",
+        "Arrêtez, puis Reprendre plus tard : une même réunion peut compter plusieurs sessions",
         "Si le moteur cale ou que le micro lâche, la réunion n'est pas perdue : Soufflé reprend ou sauve ce qu'il peut",
         "Tout est classé par jour, par pages de 30, avec une recherche sur le titre des réunions et le texte des dictées, et un filtre sur un seul jour"
       ]
@@ -74,7 +74,7 @@
   ],
   "overlay": {
     "title": "La même dictée, dans toutes vos apps.",
-    "body": "Pas besoin de garder une fenêtre ouverte : restez dans votre application habituelle, appuyez sur le raccourci, une petite pastille apparaît par-dessus ce que vous faites, et le texte arrive directement dans le champ où était votre curseur. Messagerie, courriel, éditeur, terminal : la pastille s'en fiche, et elle est exclue des enregistrements d'écran.",
+    "body": "Pas besoin de garder une fenêtre ouverte : restez dans votre application habituelle, appuyez sur le raccourci, un petit overlay apparaît par-dessus ce que vous faites, et le texte arrive directement dans le champ où était votre curseur. Messagerie, courriel, éditeur, terminal : l'overlay s'en fiche, et il est exclu des enregistrements d'écran.",
     "bullets": [
       "Le texte atterrit là où votre curseur était déjà, sans copier-coller",
       "Les terminaux et les champs sécurisés peuvent recevoir des frappes simulées",
@@ -83,7 +83,7 @@
     "steps": [
       "Raccourci",
       "Dictée",
-      "Reformulation",
+      "Reformulation…",
       "Collé"
     ],
     "caption": "Appuyez sur le raccourci n'importe où, parlez : le texte propre atterrit là où votre curseur était déjà."
@@ -180,7 +180,7 @@
       }
     ],
     "permTitle": "Permissions, demandées au besoin",
-    "permSub": "L'assistant de démarrage les propose, ou passez l'étape et chacune est demandée quand une fonction en a besoin. Les Paramètres montrent l'état de chacune, avec un lien direct vers le bon panneau des Réglages système.",
+    "permSub": "L'assistant de démarrage les propose, ou passez l'étape et chacune est demandée quand une fonction en a besoin. Les Paramètres montrent l'état de chacune, avec un lien direct vers le bon panneau des Réglages Système.",
     "perms": [
       {
         "k": "Microphone",
@@ -224,7 +224,7 @@
     "winDictation": "Soufflé · Dictée",
     "winOutcomes": "Soufflé · Point produit",
     "liveMeeting": "Réunion en direct",
-    "liveDictation": "Dictée en cours",
+    "liveDictation": "Dictée",
     "stop": "Arrêter",
     "statusReady": "Prêt",
     "statusModel": "Kyutai STT 1B",
@@ -235,17 +235,17 @@
     "notesTitle": "Notes",
     "notesSaved": "Enregistré",
     "notesText": "Angela gère les communications client. Le test à blanc a fonctionné en préproduction. Tyrell doit encore valider la divulgation.",
-    "dictate": "Dictée",
+    "dictate": "Dicter",
     "press": "Appuyez sur",
-    "meeting": "Réunion",
-    "meetingHint": "Transcription en direct · capte l'audio système",
-    "search": "Chercher dans les transcriptions et les réunions",
+    "meeting": "Démarrer une réunion",
+    "meetingHint": "Transcrire en direct avec l’audio système",
+    "search": "Rechercher transcriptions et réunions",
     "upcoming": "À venir aujourd'hui",
     "today": "Aujourd'hui",
     "now": "En cours",
-    "autopaste": "Se colle dans votre app précédente à l'arrêt",
+    "autopaste": "Collé automatiquement dans votre dernière app à l’arrêt",
     "decisions": "Décisions",
-    "actionItems": "Tâches",
+    "actionItems": "Actions",
     "openQuestions": "Questions ouvertes",
     "pillDictation": "Dictée",
     "pillPolishing": "Reformulation…",
@@ -431,14 +431,14 @@
     ],
     "playerAt": "15:38 / 32:10",
     "participants": [
-      "Angela Moss (organisatrice)",
+      "Angela Moss (organisateur)",
       "Tyrell Wellick",
       "Elliot Alderson (vous)"
     ]
   },
   "privacy": {
     "title": "Privé pour de vrai, pas juste en théorie.",
-    "sub": "La reconnaissance vocale s'exécute sur votre Mac. Pour les résumés et la reformulation, Apple Intelligence ou un Ollama local gardent aussi le texte sur la machine. Un serveur Ollama distant choisi par vous reçoit le texte envoyé.",
+    "sub": "La reconnaissance vocale s'exécute sur votre Mac. Pour les résumés et le polish de la dictée, Apple Intelligence ou un Ollama local gardent aussi le texte sur la machine. Un serveur Ollama distant choisi par vous reçoit le texte envoyé.",
     "points": [
       {
         "icon": "shield",

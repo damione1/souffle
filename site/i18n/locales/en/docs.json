@@ -64,7 +64,7 @@
               "Records your voice so it can be transcribed. Needed for everything."
             ],
             [
-              "System Audio",
+              "System audio",
               "Captures what the other participants say, without a virtual audio device. Meetings on macOS 14.4+."
             ],
             [
@@ -82,7 +82,7 @@
           ]
         },
         {
-          "p": "Refusing one disables only the feature that needs it. Without System Audio a meeting still records your microphone and the transcript is labelled <em>Mic only</em>. Without Accessibility the dictated text is copied to the clipboard instead of being inserted for you, and a single-key shortcut cannot install its event tap; classic modifier shortcuts still work."
+          "p": "Refusing one disables only the feature that needs it. Without System audio a meeting still records your microphone and the transcript is labelled <em>Mic only</em>. Without Accessibility the dictated text is copied to the clipboard instead of being inserted for you, and a single-key shortcut cannot install its event tap; classic modifier shortcuts still work."
         }
       ]
     },
@@ -91,7 +91,7 @@
       "h": "First run",
       "blocks": [
         {
-          "p": "A setup wizard covers the permissions Soufflé needs, which microphone to use (your pick goes to the top of the preference order), the speech model to download, and the dictation shortcut. The default shortcut is <kbd>⌘⇧Space</kbd>."
+          "p": "A setup wizard covers the permissions Soufflé needs, which microphone to use (your pick goes to the top of the preference order), the speech model to download, and the dictation shortcut. The default shortcut is <kbd>⌘ ⇧ Space</kbd>."
         },
         {
           "p": "When a first setup finishes, auto-paste is on if Accessibility is granted: when you stop dictating, the text goes straight into the app you were in. Without it, auto-paste stays off. The shortcut step also has a Launch at login switch, off by default. Everything here can be changed later in Settings."
@@ -106,10 +106,10 @@
           "p": "Press the shortcut anywhere, talk, press it again. The text is inserted into whatever app had focus, or copied to the clipboard while auto-paste is off. Press <kbd>Esc</kbd> during a toggle dictation to throw it away. If a paste fails, the text waits on Home under <em>Dictation to recover</em> until you copy or delete it."
         },
         {
-          "p": "Apps that reject a synthetic paste (terminals, secure fields) can receive simulated keystrokes instead. While auto-paste is on, Settings → Interface → Advanced offers three insertion methods: the clipboard and ⌘V, simulated typing, or a direct write to the focused field through Accessibility."
+          "p": "Apps that reject a synthetic paste (terminals, secure fields) can receive simulated keystrokes instead. While auto-paste is on, Paste method in Settings → Interface → Advanced offers three choices: Clipboard (⌘V), Simulated typing, or Targeted field, which writes straight into the focused field through Accessibility."
         },
         {
-          "p": "Two passes run on the way out, and each can be turned off. <strong>Dictation polish</strong>, on by default when a provider is available, sends the raw transcript through a local LLM with an editable prompt template (clean up, professional email, bullet points, remove fillers) and needs Apple Intelligence or Ollama. <strong>Learn from corrections</strong>, set to Automatic by default, watches the field just after a paste: correct a misheard name by hand and Soufflé keeps that spelling for next time, in the custom dictionary under Settings → Transcription. This needs auto-paste to be on and the paste to succeed. The Suggestions mode asks before adding, and also offers corrections during a meeting."
+          "p": "Two passes run on the way out, and each can be turned off. <strong>Dictation polish</strong>, on by default when a provider is available, sends the raw transcript through a local LLM with an editable prompt template (Cleanup, Professional email, Bullets, No fillers) and needs Apple Intelligence or Ollama. <strong>Learn from corrections</strong>, set to Automatic by default, watches the field just after a paste: correct a misheard name by hand and Soufflé keeps that spelling for next time, in the custom dictionary under Settings → Transcription. This needs auto-paste to be on and the paste to succeed. The Suggestions mode asks before adding, and also offers corrections during a meeting."
         },
         {
           "p": "<strong>Voice snippets</strong> live under Settings → Transcription: say a trigger phrase at the start of a dictation and Soufflé pastes the expansion instead, case- and accent-insensitive, with no AI polish on that take. The menu bar also offers <em>Copy Last Transcription</em> when you need the previous take back, and <em>Pause Shortcut (1h)</em> when you need the key for something else."
@@ -129,11 +129,11 @@
         {
           "table": [
             [
-              "Toggle dictation",
-              "Press once to start, once to stop. <kbd>⌘⇧Space</kbd> by default."
+              "Toggle recording",
+              "Press once to start, once to stop. <kbd>⌘ ⇧ Space</kbd> by default."
             ],
             [
-              "Push-to-talk",
+              "Push to talk",
               "Hold to record, release to stop. Not set by default; bind a classic combo or a single key (lone modifier, F5–F12) if you prefer holding."
             ],
             [
@@ -149,13 +149,13 @@
       "h": "The overlay",
       "blocks": [
         {
-          "p": "Dictation does not open a window. A small overlay, the pill, appears above whatever you are working in: a recording dot, the label, a live waveform and a stop button. It stays compact until there is text to show, then widens and grows line by line as you talk. A take that is too short to transcribe shows a short notice instead of nothing. After you set a push-to-talk key, a chip on the pill reminds you of it for a week."
+          "p": "Dictation does not open a window. A small overlay, the pill, appears above whatever you are working in: a recording dot, the label, a live waveform and a stop button. It stays compact until there is text to show, then widens and grows line by line as you talk. A take that is too short to transcribe shows a short notice instead of nothing. After you set a Push to talk key, a chip on the pill reminds you of it for a week."
         },
         {
           "p": "When you stop, the pill switches to <em>Reformulating…</em> while the local polish pass runs, then disappears as the text lands in the field you were already using. The window is excluded from screen capture, so it does not turn up in the meeting you are in."
         },
         {
-          "p": "You can hide the overlay in Settings → Interface; drag it when visible to move it. Position is remembered across display changes."
+          "p": "Hide recording overlay, in Settings → Interface, keeps it out of sight; drag it when visible to move it. Position is remembered across display changes."
         }
       ]
     },
@@ -170,7 +170,7 @@
           "p": "The lifecycle is meant to be hands-off: the app notifies you when a calendar meeting begins, and today's events have a start button on Home. It detects when the meeting seems over and stops on its own after warning you, and recovers or salvages the session if the engine stalls or the microphone disappears. When the Mac goes to sleep the recording is closed cleanly, and Soufflé offers to resume it on wake. A stopped meeting can also be picked up by hand with <em>Resume recording</em>, which adds another session to the same meeting. If a microphone stops responding, a banner says so and offers <em>Restart Soufflé</em>."
         },
         {
-          "p": "After 10 minutes without speech, a meeting warns you and stops 2 minutes later unless you cancel, with a 4-hour failsafe behind it. One switch in Settings → Audio turns both off, next to the microphone Soufflé should prefer."
+          "p": "After 10 minutes without speech, a meeting warns you and stops 2 minutes later unless you cancel, with a 4-hour failsafe behind it. One switch, Auto-stop meetings in Settings → Audio, turns both off, next to the microphone Soufflé should prefer."
         },
         {
           "p": "Audio recording is off by default. Turn it on in Settings → System → Data and the meeting sound is kept as compact Opus files, for 7 days, 30 days or until you delete them, replayable with click-to-seek from any line of the transcript. With system audio the file is stereo, you on the left and the others on the right, at about 1.5x the disk of mono. On the meeting's page the playback strip then shows two lanes, you above the middle line and the others below."
@@ -230,7 +230,7 @@
           "p": "The target is fixed: Soufflé retains <strong>65% of the text</strong>, removing roughly a third of the words, and there is no setting to change it. Protected content may increase the retained percentage. A compact saved earlier with a lower value shows “A low value omits words.” in its preview until it is regenerated. Compaction can still lose details or relationships, so keep the original transcript as your reference."
         },
         {
-          "p": "One switch, <strong>compress long transcripts before summarizing</strong>, shortens the input of the intermediate stages and saves the readable compact text beside the source. Short summaries use the original text and create no compact. You can also generate or regenerate a compact version from a meeting without running a summary."
+          "p": "One switch, <strong>Compress long transcripts before summarizing</strong>, shortens the input of the intermediate stages and saves the readable compact text beside the source. Short summaries use the original text and create no compact. You can also generate or regenerate a compact version from a meeting without running a summary."
         },
         {
           "p": "The first download is about 713 MB, followed by local preparation of about 355 MB of fp16 weights. After installation, this processing is local and offline. Settings → AI also lets you remove the compression model, even with Summarization disabled. Saved compacts and preferences are kept; removal is refused while the model is busy."
@@ -327,20 +327,20 @@
         {
           "table": [
             [
-              "Insertion method<br><span class=\"docs-tab\">Interface › Advanced</span>",
-              "Clipboard and ⌘V, simulated typing, or a direct Accessibility write. Change it when an app refuses the paste."
+              "Paste method<br><span class=\"docs-tab\">Interface › Advanced</span>",
+              "Clipboard (⌘V), Simulated typing, or Targeted field, a direct Accessibility write. Change it when an app refuses the paste."
             ],
             [
-              "Auto-paste<br><span class=\"docs-tab\">Interface</span>",
+              "Auto-paste after dictation<br><span class=\"docs-tab\">Interface</span>",
               "On: the text goes into the app you were using. Off, the default: it is copied to the clipboard."
             ],
             [
-              "Paste delay<br><span class=\"docs-tab\">Interface › Advanced</span>",
+              "Paste delay (ms)<br><span class=\"docs-tab\">Interface › Advanced</span>",
               "How long to wait before pasting. Raise it if the text lands in the wrong app."
             ],
             [
-              "Language and theme<br><span class=\"docs-tab\">Interface</span>",
-              "The interface in French or English, and a light, dark or system appearance."
+              "Language and Theme<br><span class=\"docs-tab\">Interface</span>",
+              "The interface language, and a Light, Dark or System appearance."
             ],
             [
               "Dictation sounds<br><span class=\"docs-tab\">Interface</span>",
@@ -367,20 +367,20 @@
               "Trigger phrases that expand to a prepared block of text at the start of a dictation. Matching skips the polish pass."
             ],
             [
-              "Microphone priority<br><span class=\"docs-tab\">Audio</span>",
-              "An ordered list of preferred inputs and a separate choice for clamshell mode."
+              "Preference order<br><span class=\"docs-tab\">Audio</span>",
+              "An ordered list of preferred inputs. Microphone when lid is closed sets a separate one for clamshell mode."
             ],
             [
-              "Meeting auto-stop<br><span class=\"docs-tab\">Audio</span>",
+              "Auto-stop meetings<br><span class=\"docs-tab\">Audio</span>",
               "One switch. On, a meeting stops after 10 minutes without speech, with 2 more minutes to cancel, and after 4 hours at the latest. Off, neither limit applies."
             ],
             [
-              "Model unload<br><span class=\"docs-tab\">Transcription</span>",
-              "Free the model's RAM after 5, 15 or 60 idle minutes, or never."
+              "Unload delay<br><span class=\"docs-tab\">Transcription</span>",
+              "Free the model's RAM after 5, 15 or 60 idle minutes, or Never."
             ],
             [
               "Calendar<br><span class=\"docs-tab\">Meetings</span>",
-              "Off until you turn it on. Lists today's events from the calendars you keep ticked, reminds you a few minutes before one (2 by default), and notifies you when one begins while a call is using the microphone. An option keeps only the events with at least one other participant, which leaves personal blocks out."
+              "Off until you turn it on. Lists today's events from the calendars you keep ticked, reminds you a few minutes before one (2 by default), and notifies you when one begins while a call is using the microphone. Only meetings with other participants leaves personal blocks out."
             ],
             [
               "Summarization (experimental)<br><span class=\"docs-tab\">AI</span>",
@@ -391,15 +391,15 @@
               "Open Soufflé automatically when you start your Mac. Off by default; the last step of the setup wizard has the same switch."
             ],
             [
-              "Meeting audio<br><span class=\"docs-tab\">System</span>",
-              "Off, keep 7 days, keep 30 days, or keep until you delete it. Expired audio is removed every hour, after the Mac wakes and when you change the setting, never during a recording."
+              "Meeting audio retention<br><span class=\"docs-tab\">System</span>",
+              "Do not keep, Keep 7 days, Keep 30 days, or Keep indefinitely. Expired audio is removed every hour, after the Mac wakes and when you change the setting, never during a recording."
             ],
             [
               "Delete downloaded model<br><span class=\"docs-tab\">Transcription</span>",
               "Deletes the selected speech model from disk. A loaded model is unloaded first; not available while recording. While that model stays selected, Soufflé downloads it again at next launch."
             ],
             [
-              "Update check<br><span class=\"docs-tab\">System</span>",
+              "Automatic check<br><span class=\"docs-tab\">System</span>",
               "Asks GitHub at launch, then about once a day, whether a newer release exists. Turn it off in About. An update is downloaded only when you press <em>Download update</em>, and installed with <em>Install and restart</em>, which asks you to stop a running meeting first."
             ]
           ]
@@ -421,7 +421,7 @@
             ],
             [
               "api.github.com",
-              "At launch, about once a day, and whenever you press <em>Check for updates</em>, asks whether a newer release exists, and fetches the release notes for What's New. It sends nothing but the request: no identifier, no account, no usage data. Turn the automatic checks off in Settings → System → About."
+              "At launch, about once a day, and whenever you press <em>Check for updates</em>, asks whether a newer release exists, and fetches the release notes for What's new. It sends nothing but the request: no identifier, no account, no usage data. Turn the automatic checks off in Settings → System → About."
             ],
             [
               "github.com",
@@ -749,10 +749,10 @@
           "table": [
             [
               "The other participants are missing from the transcript",
-              "System-audio capture needs macOS 14.4 or later and the System Audio permission. When it is unavailable the transcript is labelled <em>Mic only</em> and records your microphone alone."
+              "System-audio capture needs macOS 14.4 or later and the System audio permission. When it is unavailable the transcript is labelled <em>Mic only</em> and records your microphone alone."
             ],
             [
-              "A single-key push-to-talk shortcut does nothing",
+              "A single-key Push to talk shortcut does nothing",
               "Lone modifiers and F5–F12 need the Accessibility permission for the native tap. Settings → System → Permissions links there."
             ],
             [
@@ -761,11 +761,11 @@
             ],
             [
               "One app refuses the paste",
-              "Terminals and secure fields often reject a synthetic ⌘V. Switch the insertion method to simulated typing in Settings → Interface → Advanced."
+              "Terminals and secure fields often reject a synthetic ⌘V. Switch Paste method to Simulated typing in Settings → Interface → Advanced."
             ],
             [
               "The wrong microphone is picked",
-              "Move the microphone you want to the top of the preference order, and pick a separate one for clamshell mode, in Settings → Audio."
+              "Move the microphone you want to the top of the preference order, and pick a separate one under Microphone when lid is closed, in Settings → Audio."
             ],
             [
               "Polish or summaries do nothing",
@@ -862,7 +862,7 @@
             ],
             [
               "<code>souffle-slint</code>",
-              "The app binary: the Slint screens, their Rust controllers and the French and English translations."
+              "The app binary: the Slint screens, their Rust controllers and the translations."
             ],
             [
               "<code>souffle-schema</code>",

@@ -5,18 +5,18 @@
     "intro": "Installez l'app sur un Mac compatible, puis téléchargez un modèle vocal. La dictée ne demande ni compte ni fournisseur d'IA. Ajoutez l'audio des réunions selon vos besoins ; les résumés locaux sont une option expérimentale à activer.",
     "steps": [
       "Installez Soufflé avec Homebrew ou le DMG signé disponible sur GitHub, puis ouvrez l'app depuis Applications.",
-      "Autorisez le microphone, choisissez un modèle vocal et attendez son premier téléchargement. Kyutai 1B, le modèle par défaut, traite le français et l'anglais en continu.",
+      "Autorisez l'accès Microphone, choisissez un modèle vocal et attendez son premier téléchargement. Kyutai 1B, le modèle par défaut, traite le français et l'anglais en continu.",
       "Enregistrez une courte dictée et vérifiez le texte. Activez le collage automatique et autorisez l'Accessibilité si vous souhaitez insérer le texte dans l'app utilisée."
     ]
   },
   "dictation": {
     "title": "Dicter dans les apps Mac avec Soufflé",
-    "description": "Configurez la dictée locale sur Mac avec Soufflé : raccourcis, appui maintenu, pastille d'enregistrement, insertion du texte et reformulation facultative.",
+    "description": "Configurez la dictée locale sur Mac avec Soufflé : raccourcis, appui maintenu, overlay d'enregistrement, insertion du texte et polish facultatif de la dictée.",
     "intro": "Un raccourci global lance l'enregistrement et Soufflé transforme votre voix en texte sur votre Mac. Copiez le résultat ou insérez-le dans l'app utilisée, sans passer par un éditeur séparé.",
     "steps": [
-      "Placez le curseur à l'endroit voulu, puis utilisez le raccourci de dictée. Choisissez le mode bascule ou l'appui maintenu dans Paramètres → Interface.",
+      "Placez le curseur à l'endroit voulu, puis utilisez le raccourci de dictée. Réglez Basculer l'enregistrement ou Appuyer pour parler dans Paramètres → Interface.",
       "Parlez, puis arrêtez l'enregistrement. Kyutai affiche le texte en continu ; Whisper et Parakeet produisent le résultat à l'arrêt.",
-      "Collez le texte copié ou activez le collage automatique. Si une app refuse l'insertion, vérifiez l'Accessibilité ou choisissez la frappe simulée dans Paramètres → Interface."
+      "Collez le texte copié ou activez le collage automatique. Si une app refuse l'insertion, vérifiez l'Accessibilité ou choisissez Frappe simulée dans Paramètres → Interface → Avancé."
     ]
   },
   "meetings": {
@@ -26,7 +26,7 @@
     "steps": [
       "Utilisez macOS 14.4 ou plus récent pour capturer l’audio système et accordez la permission correspondante. Choisissez un moteur local ; Apple Speech exige aussi un Mac et des ressources linguistiques compatibles sous macOS 26.",
       "Lancez une réunion depuis l'accueil ou un événement du calendrier. Vérifiez que l'audio système est actif : Micro seul signifie que les autres participants ne sont pas capturés.",
-      "Arrêtez la réunion et relisez la transcription. Reprenez l'enregistrement pour ajouter une session ou exportez le résultat. Pour essayer résumés et compaction expérimentaux, activez d'abord Paramètres → IA → Résumés de réunion."
+      "Arrêtez la réunion et relisez la transcription. Utilisez Reprendre l'enregistrement pour ajouter une session ou exportez le résultat. Pour essayer résumés et compaction expérimentaux, activez d'abord Paramètres → IA → Résumés de réunion."
     ]
   },
   "models": {
@@ -54,7 +54,7 @@
     "description": "Consultez les connexions réseau de Soufflé, le stockage local, l'export et la suppression, ainsi que MCP et le CLI. Comprenez l'exception d'un Ollama distant.",
     "intro": "La reconnaissance vocale est locale et votre archive reste dans un dossier que vous contrôlez. Ce guide liste les connexions réseau, explique l'export et la suppression, et présente l'accès aux transcriptions par MCP ou en ligne de commande.",
     "steps": [
-      "Gardez Ollama sur localhost pour que les requêtes de résumé et de reformulation restent sur ce Mac. Un serveur distant que vous choisissez reçoit le texte envoyé pour ces tâches.",
+      "Gardez Ollama sur localhost pour que les requêtes de résumé et de polish de la dictée restent sur ce Mac. Un serveur distant que vous choisissez reçoit le texte envoyé pour ces tâches.",
       "Dans Paramètres → Système → Données, révélez ou exportez votre archive. Sauvegardez le dossier de données avant de le déplacer ou de le supprimer.",
       "Exportez une réunion pour une transcription précise, ou l'archive entière pour l'ensemble. Connectez un client MCP seulement si vous souhaitez lui donner accès à vos transcriptions locales."
     ]
