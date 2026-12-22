@@ -1,0 +1,468 @@
+{
+  "meta": {
+    "title": "Soufflé: lokaal dicteren en transcriberen op je Mac",
+    "description": "Gratis opensource-app om te dicteren en vergaderingen te transcriberen op je Mac. Spraakherkenning in het Nederlands met Parakeet of Whisper, lokaal.",
+    "docsTitle": "Soufflé-documentatie: installatie en handleidingen",
+    "imageAlt": "Soufflé op macOS: het venster van een lopende vergadering met een transcript dat meeloopt, naast de slogan “Je stem verlaat je Mac niet.”",
+    "docsDescription": "Installeer Soufflé, stel dicteren en vergaderingen in op je Mac, kies een spraakmodel voor Nederlands en vind hulp bij privacy, export en problemen."
+  },
+  "nav": {
+    "features": "Functies",
+    "models": "Modellen",
+    "privacy": "Privacy",
+    "docs": "Docs",
+    "github": "GitHub",
+    "home": "Home",
+    "releases": "Releases",
+    "download": "Download",
+    "menu": "Menu",
+    "copy": "Kopieer",
+    "downloadGithub": "Download op GitHub",
+    "contact": "Contact",
+    "language": "Taal"
+  },
+  "hero": {
+    "badge": "macOS 13+ · APPLE SILICON",
+    "titleLines": [
+      "Je stem verlaat",
+      "je Mac niet."
+    ],
+    "sub": "Met Soufflé dicteer je in je apps en transcribeer je vergaderingen op je Mac. Experimentele samenvattingen, alleen in het Frans of Engels, zijn optioneel. Gratis en open source, zonder account of API-sleutel. Met de standaardinstellingen blijft je tekst op je Mac.",
+    "cta": "Download op GitHub",
+    "note": "Gratis en open source",
+    "caption": "Het transcript van een lopende vergadering houdt jou en de rest uit elkaar. Zonder virtueel audioapparaat en zonder iets te uploaden.",
+    "category": "Offline dicteren en vergaderingen transcriberen op je Mac"
+  },
+  "features": [
+    {
+      "id": "meetings",
+      "mock": "home",
+      "title": "Transcripten van vergaderingen: jouw stem, los van de rest.",
+      "body": "Soufflé legt systeemaudio vast en houdt <em class=\"me\">Ik</em> en <em class=\"them\">Anderen</em> gescheiden met Kyutai, Whisper, Parakeet of, waar beschikbaar, Apple Speech. Een virtueel audioapparaat is niet nodig en er komt geen bot in het gesprek. Je krijgt een melding als een vergadering uit je agenda begint, de app merkt wanneer het gesprek voorbij lijkt en biedt aan om verder op te nemen als je Mac uit de sluimerstand komt.",
+      "bullets": [
+        "Bewaar desgewenst de audio als Opus, met een bewaartermijn, en speel die af door op het transcript te klikken",
+        "Stop en kies later Hervat: één vergadering kan uit meerdere sessies bestaan",
+        "Herstelt of redt de sessie als de engine vastloopt of de microfoon wegvalt",
+        "Alles gegroepeerd per dag, 30 onderdelen per pagina, doorzoekbaar op vergadertitel en dictaattekst, met een filter voor één dag"
+      ]
+    },
+    {
+      "id": "dictation",
+      "mock": "dictation",
+      "title": "Lokaal dicteren in je Mac-apps.",
+      "body": "Kies Parakeet of Whisper en dicteer in het Nederlands, met een livevoorbeeld terwijl je praat. Zodra je stopt, staat de definitieve tekst er. Een lokale AI-stap kan de formulering daarna nog bijschaven. Kyutai, het standaardmodel, herkent alleen Frans en Engels en is dus niet geschikt voor Nederlandse spraak naar tekst.",
+      "bullets": [
+        "Een livevoorbeeld tijdens het spreken, dat kan veranderen tot je stopt",
+        "Druk één keer om te starten en te stoppen, of houd de sneltoets ingedrukt om te praten, ook met één losse speciale toets",
+        "Zeg een activeringszin om een spraakfragment te plakken in plaats van vrij te dicteren",
+        "Verbeter een verkeerd verstane naam één keer met de hand en Soufflé onthoudt de spelling",
+        "Een lokaal taalmodel schaaft de formulering bij als er een AI-engine beschikbaar is, met prompts die je zelf kunt aanpassen",
+        "Parakeet herkent 25 talen, waaronder Nederlands, zonder dat je van taal hoeft te wisselen"
+      ],
+      "overlayAfter": true
+    },
+    {
+      "id": "summaries",
+      "mock": "outcomes",
+      "title": "Lokaal samenvatten, nog in de testfase.",
+      "body": "Een lange vergadering getrouw samenvatten blijft moeilijk voor een klein lokaal model. Soufflé experimenteert met Apple Intelligence, Ollama en compacte versies via LLMLingua-2 op verschillende Macs met Apple Silicon. Samenvattingen verschijnen alleen in het Frans of Engels, ook na een Nederlandse vergadering, zoals in dit voorbeeld. Een bruikbaar transcript komt op de eerste plaats: samenvatten is nog geen bewezen functie.",
+      "bullets": [
+        "Samenvattingen en compacte versies staan standaard uit. Schakel ze in via Instellingen → AI",
+        "Vast doel: 65% van de tekst behouden vóór de tussenstappen van een lange samenvatting"
+      ]
+    }
+  ],
+  "overlay": {
+    "title": "Dicteer op dezelfde manier in elke app.",
+    "body": "Soufflé is geen venster waarin je typt. Druk op de sneltoets en er verschijnt een kleine overlay boven de app waarin je werkt. Daarna komt de tekst in het veld waar je cursor al stond. Chat, mail, een editor of een terminal: het werkt overal hetzelfde. In schermopnamen is de overlay niet te zien.",
+    "bullets": [
+      "De tekst komt waar je cursor al stond, zonder zelf te kopiëren en te plakken",
+      "Voor terminals en beveiligde velden kan Soufflé toetsaanslagen simuleren",
+      "Optionele geluiden bij het starten en stoppen, zodat je weet dat de sneltoets werkte"
+    ],
+    "steps": [
+      "Sneltoets",
+      "Dicteren",
+      "Bijschaven…",
+      "Geplakt"
+    ],
+    "caption": "Druk in een willekeurige app op de sneltoets, praat, en de bijgeschaafde tekst komt waar je cursor al stond."
+  },
+  "models": {
+    "title": "Kies je lokale spraakmodel.",
+    "sub": "Kies Parakeet of Whisper als je Nederlands spreekt. Kyutai herkent alleen Frans en Engels. Alle vier de modellen die je downloadt, draaien lokaal. Kyutai schrijft de tekst direct mee, Whisper en Parakeet tonen een livevoorbeeld dat kan veranderen en ronden de tekst af als je stopt. Op geschikte Macs met macOS 26 is Apple Speech een andere lokale optie, met taalbestanden die macOS beheert.",
+    "cards": [
+      {
+        "name": "Kyutai STT 1B",
+        "tag": "Standaard",
+        "featured": true,
+        "desc": "Alleen Frans en Engels, met tekst terwijl je praat. Dicteer je in het Nederlands, kies dan Parakeet of Whisper.",
+        "chips": [
+          "2,4 GB",
+          "Direct meeschrijven",
+          "Metal · Candle",
+          "FR + EN"
+        ]
+      },
+      {
+        "name": "Kyutai STT 2.6B",
+        "desc": "Alleen Engels, met tekst terwijl je praat. Merkbaar hogere kwaliteit als je de schijfruimte en het geduld hebt.",
+        "chips": [
+          "5,6 GB",
+          "Direct meeschrijven",
+          "Metal · Candle",
+          "EN"
+        ]
+      },
+      {
+        "name": "Whisper Large V3 Turbo",
+        "desc": "Meertalig, ook Nederlands, via whisper.cpp op de GPU. Toont een livevoorbeeld en rondt het transcript af als je stopt.",
+        "chips": [
+          "1,6 GB",
+          "Livevoorbeeld",
+          "Metal · whisper.cpp",
+          "Meertalig"
+        ]
+      },
+      {
+        "name": "Parakeet TDT 0.6B v3",
+        "tag": "Kleinste",
+        "desc": "25 talen, waaronder Nederlands, met leestekens en hoofdletters. Snel op de CPU. Toont een livevoorbeeld en rondt de tekst af als je stopt.",
+        "chips": [
+          "670 MB int8",
+          "Livevoorbeeld",
+          "CPU · ONNX",
+          "25 talen"
+        ]
+      }
+    ]
+  },
+  "owndata": {
+    "title": "Alles blijft van jou.",
+    "sub": "Geen gesloten bestandsformaat, geen kosten voor export, niets dat je vasthoudt.",
+    "points": [
+      {
+        "icon": "folder",
+        "h": "Exporteer wat je wilt",
+        "d": "Eén vergadering of het hele archief, als gewone bestanden die je overal kunt openen."
+      },
+      {
+        "icon": "trash",
+        "h": "Net zo makkelijk verwijderd",
+        "d": "Verwijder een vergadering of dictaat in de app. Wil je alles wissen, ook opgenomen audio? Stop Soufflé en verwijder één map."
+      },
+      {
+        "icon": "plug",
+        "h": "Koppel je eigen hulpmiddelen",
+        "d": "Programma’s die je al gebruikt, kunnen je transcripten doorzoeken en lezen. Alleen-lezen en op je eigen Mac."
+      }
+    ],
+    "more": "Exportformaten, de MCP-server en de opdrachtregel staan in de documentatie."
+  },
+  "requirements": {
+    "title": "Wat je nodig hebt",
+    "rows": [
+      {
+        "k": "Mac",
+        "v": "Apple Silicon. Er is geen versie voor Intel."
+      },
+      {
+        "k": "macOS",
+        "v": "13+ om te dicteren, 14.4+ om ook<br>de andere deelnemers vast te leggen"
+      },
+      {
+        "k": "Schijfruimte",
+        "v": "670 MB tot 5,6 GB, afhankelijk van het gekozen model"
+      },
+      {
+        "k": "Samenvattingen",
+        "v": "Alleen in het Frans of Engels, met Apple Intelligence<br>(macOS 26+) of een lokale Ollama-server"
+      }
+    ],
+    "permTitle": "Toestemmingen, gevraagd wanneer het nodig is",
+    "permSub": "De installatieassistent stelt ze voor. Sla je die stap over, dan vraagt een functie erom zodra dat nodig is. Instellingen toont de status van elke toestemming, met een link naar het juiste paneel van Systeeminstellingen.",
+    "perms": [
+      {
+        "k": "Microfoon",
+        "v": "Neemt je stem op"
+      },
+      {
+        "k": "Systeemaudio",
+        "v": "Legt vast wat de anderen zeggen"
+      },
+      {
+        "k": "Toegankelijkheid",
+        "v": "Plakt in de app die je gebruikte"
+      },
+      {
+        "k": "Agenda",
+        "v": "Toont de activiteiten van vandaag, optioneel"
+      },
+      {
+        "k": "Meldingen",
+        "v": "Agendaherinneringen en waarschuwingen, gevraagd bij het openen"
+      }
+    ],
+    "statusTitle": "Open source en volop in ontwikkeling.",
+    "status": "Elke release is ondertekend en door Apple genotariseerd, en een grote testsuite controleert de techniek. Macs verschillen sterk in audiohardware en audioroutering. Werkt er iets niet goed op jouw Mac, open dan een issue met de details."
+  },
+  "cta": {
+    "title": "Probeer het bij je volgende vergadering.",
+    "sub": "Download het <code>.dmg</code>-bestand, kies één keer een model en de rest gebeurt op je Mac.",
+    "primary": "Download op GitHub",
+    "secondary": "Broncode op GitHub"
+  },
+  "footer": {
+    "docs": "Documentatie",
+    "releases": "Releases",
+    "issues": "Meld een probleem",
+    "github": "GitHub"
+  },
+  "mock": {
+    "winMeeting": "Soufflé · Lopende vergadering",
+    "winHome": "Soufflé",
+    "winDictation": "Soufflé · Dicteren",
+    "winOutcomes": "Soufflé · Productoverleg",
+    "liveMeeting": "Lopende vergadering",
+    "liveDictation": "Dicteren",
+    "stop": "Stop",
+    "statusReady": "Gereed",
+    "statusModel": "Parakeet TDT 0.6B v3",
+    "liveTranscript": "Livetranscriptie",
+    "systemAudio": "Systeemaudio actief",
+    "me": "Ik",
+    "them": "Anderen",
+    "notesTitle": "Notities",
+    "notesSaved": "Bewaard",
+    "notesText": "Angela doet de communicatie met de klant. De proefrun op staging is geslaagd. Tyrell moet de bekendmaking nog goedkeuren.",
+    "dictate": "Dicteer",
+    "press": "Druk op",
+    "meeting": "Start vergadering",
+    "meetingHint": "Transcribeer live met systeemaudio",
+    "search": "Zoek dictaten en vergaderingen",
+    "upcoming": "Vandaag gepland",
+    "today": "Vandaag",
+    "now": "Bezig",
+    "autopaste": "Wordt na het stoppen automatisch in je laatste app geplakt",
+    "decisions": "Besluiten",
+    "actionItems": "Actiepunten",
+    "openQuestions": "Open vragen",
+    "pillDictation": "Dicteren",
+    "pillPolishing": "Bijschaven…",
+    "transcript": [
+      {
+        "who": "them",
+        "at": "12:41",
+        "text": "Oké, de versleutelde back-up houdt alles op. We kunnen de migratie van E Corp pas uitrollen als de sleutelrotatie klaar is."
+      },
+      {
+        "who": "me",
+        "at": "12:44",
+        "text": "Begrepen. Ik kan de sleutels vanavond roteren als we de review van de pentest naar donderdag verplaatsen."
+      },
+      {
+        "who": "them",
+        "at": "12:47",
+        "text": "Prima. We wachten met de uitrol tot de rotatie klaar is, en ik laat Darlene weten dat de planning twee dagen opschuift."
+      }
+    ],
+    "dictationText": "Reageer op het gesprek over de beveiligingsaudit. Ik denk dat we het huidige toegangsniveau moeten aanhouden tot de migratie klaar is en er in het nieuwe kwartaal op terug moeten komen.",
+    "events": [
+      {
+        "title": "Productoverleg",
+        "time": "10:00–10:45",
+        "people": "4",
+        "now": true
+      },
+      {
+        "title": "1-op-1 met Angela",
+        "time": "14:30–15:00"
+      }
+    ],
+    "timeline": [
+      {
+        "title": "Productoverleg",
+        "kind": "meeting",
+        "summary": true,
+        "duration": "32:10",
+        "at": "10:00"
+      },
+      {
+        "title": "Reageer op het gesprek over de beveiligingsaudit. Ik denk dat we het huidige toegangsniveau moeten aanhouden tot…",
+        "kind": "dictation",
+        "duration": "00:41",
+        "at": "09:12"
+      },
+      {
+        "title": "Ontwerpreview",
+        "kind": "meeting",
+        "summary": true,
+        "duration": "18:44",
+        "at": "08:30"
+      }
+    ],
+    "outcomeDecisions": [
+      "Hold the deploy until the key rotation lands",
+      "Pentest review moves to Thursday"
+    ],
+    "outcomeActions": [
+      {
+        "text": "Rotate the encryption keys",
+        "owner": "Elliot Alderson"
+      },
+      {
+        "text": "Tell Darlene the timeline moved by two days",
+        "owner": "Angela"
+      },
+      {
+        "text": "Re-run the security dry run on staging",
+        "owner": "Elliot Alderson"
+      },
+      {
+        "text": "Book the follow-up for next Tuesday",
+        "owner": "Tyrell"
+      }
+    ],
+    "outcomeQuestions": [
+      "Do we need a fallback if the rotation runs long?",
+      "Who signs off on the disclosure?"
+    ],
+    "chat": {
+      "app": "E Corp Chat",
+      "workspace": "Corp",
+      "channelsLabel": "Kanalen",
+      "dmsLabel": "Privéberichten",
+      "channels": [
+        {
+          "name": "general"
+        },
+        {
+          "name": "release-4-2",
+          "active": true
+        },
+        {
+          "name": "design"
+        },
+        {
+          "name": "support",
+          "unread": "3"
+        }
+      ],
+      "dms": [
+        {
+          "name": "Angela Moss",
+          "initials": "A",
+          "colour": "#6f6480",
+          "presence": "online"
+        },
+        {
+          "name": "Tyrell Wellick",
+          "initials": "T",
+          "colour": "#4d6a88",
+          "presence": "away",
+          "unread": "1"
+        },
+        {
+          "name": "Shama Biswas",
+          "initials": "S",
+          "colour": "#5a7a72",
+          "presence": "online"
+        }
+      ],
+      "active": "release-4-2",
+      "topic": "Releasechecklist en blokkades voor 4.2",
+      "members": "9",
+      "me": {
+        "name": "Elliot Alderson",
+        "initials": "E",
+        "colour": "#5b6b8c",
+        "at": "10:04"
+      },
+      "messages": [
+        {
+          "from": "Angela Moss",
+          "initials": "A",
+          "colour": "#6f6480",
+          "at": "09:58",
+          "text": "De klant vraagt wanneer we de bekendmaking kunnen aankondigen. Wat zeg ik?"
+        },
+        {
+          "from": "Tyrell Wellick",
+          "initials": "T",
+          "colour": "#4d6a88",
+          "at": "10:02",
+          "text": "Dat hangt toch van de sleutelrotatie af? Ik noem liever geen datum die we daarna moeten verschuiven."
+        }
+      ],
+      "placeholder": "Bericht aan #release-4-2",
+      "raw": "ja dus zeg maar dat het vastzit op de migratie eh de sleutelrotatie en dan kunnen we het aankondigen als dat klaar is waarschijnlijk een dag of twee later",
+      "polished": "Het wacht op de sleutelrotatie. Zodra die klaar is, kunnen we het aankondigen, waarschijnlijk zo’n twee dagen later."
+    },
+    "shortcutKeys": [
+      "⌘",
+      "⇧",
+      "Space"
+    ],
+    "shortcutCaption": "Druk op de sneltoets",
+    "meetingElapsed": "12:40",
+    "demoLabel": "Demonstratie met fictieve gegevens",
+    "statusRecording": "Opname",
+    "filterAll": "Alles",
+    "filterMeetings": "Vergaderingen",
+    "filterDictations": "Dictaten",
+    "history": "Geschiedenis",
+    "resume": "Hervat",
+    "export": "Exporteer",
+    "reading": "Lezen",
+    "transcription": "Transcriptie",
+    "summary": "Samenvatting",
+    "copy": "Kopieer",
+    "keyPoints": "Kernpunten",
+    "keyPointsList": [
+      "The encrypted backup blocks the E Corp migration until the key rotation is done.",
+      "Elliot rotates the keys tonight, and the pentest review moves to Thursday.",
+      "The deploy is held until the rotation lands, a two-day slip."
+    ],
+    "viewTranscript": "Bekijk volledig transcript",
+    "meta": [
+      "Vandaag 10:00",
+      "32:10",
+      "94 segmenten"
+    ],
+    "playerAt": "15:38 / 32:10",
+    "participants": [
+      "Angela Moss (organisator)",
+      "Tyrell Wellick",
+      "Elliot Alderson (jij)"
+    ]
+  },
+  "privacy": {
+    "title": "Privé door het ontwerp, niet door een belofte.",
+    "sub": "De spraakherkenning draait op je Mac. Met Apple Intelligence of een lokale Ollama-server blijft ook de tekst voor samenvattingen en het bijschaven op je Mac. Kies je zelf een externe Ollama-server, dan ontvangt die de tekst die je ernaartoe stuurt.",
+    "points": [
+      {
+        "icon": "shield",
+        "h": "Een lokaal archief",
+        "d": "Je audio, transcripten, notities en samenvattingen staan in een lokale database die je kunt exporteren of verwijderen. Jij bepaalt of een externe Ollama-server de tekst verwerkt."
+      },
+      {
+        "icon": "cloudoff",
+        "h": "Werkt offline",
+        "d": "Zodra het spraakmodel op je schijf staat, werkt transcriberen ook zonder wifi, in het vliegtuig of waar dan ook."
+      },
+      {
+        "icon": "person",
+        "h": "Nooit een account",
+        "d": "Geen registratie, geen abonnement, geen API-sleutel. Je downloadt de app en die werkt."
+      }
+    ],
+    "more": "Alle uitgaande verbindingen van de app staan op een rij. Lees welke dat zijn en waarom."
+  },
+  "notFound": {
+    "title": "Pagina niet gevonden",
+    "body": "Dit adres bestaat niet. Hieronder vind je de download en de handleidingen van Soufflé.",
+    "home": "Home",
+    "docs": "Documentatie",
+    "description": "Ga naar de homepage en de documentatie van Soufflé."
+  }
+}

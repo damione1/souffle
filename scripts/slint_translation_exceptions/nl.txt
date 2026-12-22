@@ -1,2 +1,27 @@
 # Dutch texts that are rightly spelled as in French or English, one per line,
 # written as the translation reads in the catalogue.
+AI
+AUDIO
+Audio
+INTERFACE
+Interface
+Chat
+Stop
+Term
+TERM
+Updates
+Engine
+Apple Intelligence
+Ollama
+Download model
+Download update
+Download {}
+http://localhost:11434
+v{}
+ min
+{} GB
+{} MB
+{} KB
+{} / {} MB
+{n} segment
+Later
