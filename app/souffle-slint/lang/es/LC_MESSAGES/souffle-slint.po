@@ -136,7 +136,7 @@ msgctxt "MeetingDetail"
 msgid ""
 "La mise en veille a interrompu cette réunion. Reprenez l'enregistrement pour "
 "continuer."
-msgstr "El reposo del Mac interrumpió esta reunión. Reanuda la grabación para continuar."
+msgstr "El reposo de tu Mac interrumpió esta reunión. Reanuda la grabación para continuar."
 
 #: ui/meeting_detail.slint:399
 msgctxt "MeetingDetail"
@@ -557,7 +557,7 @@ msgstr "Transcripción de voz local para dictados y reuniones."
 #: ui/onboarding_view.slint:210
 msgctxt "OnboardingView"
 msgid "Votre audio est transcrit sur ce Mac. Pas de compte."
-msgstr "Tu audio se transcribe en este Mac. Sin cuenta."
+msgstr "Tu audio se transcribe en tu Mac. Sin cuenta."
 
 #: ui/onboarding_view.slint:225
 msgctxt "InterfaceSection"
@@ -645,7 +645,7 @@ msgstr "Abrir al iniciar sesión"
 #: ui/onboarding_view.slint:490
 msgctxt "OnboardingView"
 msgid "Ouvrir Soufflé automatiquement au démarrage du Mac."
-msgstr "Abre Soufflé automáticamente al arrancar el Mac."
+msgstr "Abre Soufflé automáticamente al arrancar tu Mac."
 
 #: ui/onboarding_view.slint:499
 msgctxt "OnboardingView"
@@ -1484,7 +1484,7 @@ msgstr "Descargando el modelo: {}"
 #: ui/components/compression_status.slint:18
 msgctxt "CompressionStatus"
 msgid "Préparation locale du modèle fp16…"
-msgstr "Preparando el modelo fp16 en este Mac…"
+msgstr "Preparando el modelo fp16 en tu Mac…"
 
 #: ui/components/compression_status.slint:21
 msgctxt "CompressionStatus"
@@ -2147,7 +2147,7 @@ msgstr "Eliminación de titubeos"
 #: ui/components/settings/audio_section.slint:81
 msgctxt "AudioSection"
 msgid "Retirer les \"euh\", \"hum\" et autres marqueurs d'hésitation."
-msgstr "Quitar \"eh\", \"em\" y otras marcas de titubeo."
+msgstr "Quitar “eh”, “em” y otras marcas de titubeo."
 
 #: ui/components/settings/audio_section.slint:100
 msgctxt "AudioSection"
@@ -2792,7 +2792,7 @@ msgstr "Abrir al iniciar sesión"
 #: ui/components/settings/autostart_section.slint:21
 msgctxt "AutostartSection"
 msgid "Ouvrir Soufflé automatiquement au démarrage du Mac."
-msgstr "Abre Soufflé automáticamente al arrancar el Mac."
+msgstr "Abre Soufflé automáticamente al arrancar tu Mac."
 
 #: ui/components/settings/autostart_section.slint:28
 msgctxt "AutostartSection"
@@ -3000,7 +3000,7 @@ msgstr " min"
 #: ui/components/settings/calendar_section.slint:119
 msgctxt "CalendarSection"
 msgid "Seulement les réunions avec d'autres participants"
-msgstr "Solo reuniones con más participantes"
+msgstr "Solo reuniones con otras personas"
 
 #: ui/components/settings/calendar_section.slint:120
 msgctxt "CalendarSection"
@@ -3535,7 +3535,7 @@ msgstr "Copiar el diagnóstico"
 #: ui/components/settings/intelligence_section.slint:46
 msgctxt "IntelligenceSection"
 msgid "Ce Mac ne prend pas en charge Apple Intelligence."
-msgstr "Este Mac no es compatible con Apple Intelligence."
+msgstr "Tu Mac no es compatible con Apple Intelligence."
 
 #: ui/components/settings/intelligence_section.slint:47
 msgctxt "IntelligenceSection"
@@ -3806,7 +3806,7 @@ msgctxt "ModelSection"
 msgid ""
 "Choisissez un modèle : il se télécharge et se charge tout seul. Tout tourne "
 "sur ce Mac."
-msgstr "Elige un modelo: se descarga y se carga solo. Todo se ejecuta en este Mac."
+msgstr "Elige un modelo: se descarga y se carga solo. Todo se ejecuta en tu Mac."
 
 #: ui/components/settings/model_section.slint:62
 msgctxt "ModelSection"
@@ -3854,7 +3854,7 @@ msgid ""
 "La langue affichée est celle prise en charge par Apple Speech pour la langue "
 "et la région de ce Mac. Pour la modifier, ouvrez Réglages Système > Général "
 "> Langue et région, puis relancez Soufflé."
-msgstr "El idioma que se muestra es el que Apple Speech admite para el idioma y la región de este Mac. Para cambiarlo, abre Ajustes del Sistema > General > Idioma y región y vuelve a abrir Soufflé."
+msgstr "El idioma que se muestra es el que Apple Speech admite para el idioma y la región de tu Mac. Para cambiarlo, abre Ajustes del Sistema > General > Idioma y región y vuelve a abrir Soufflé."
 
 #: ui/components/settings/model_section.slint:92
 msgctxt "ModelSection"
@@ -3885,7 +3885,7 @@ msgctxt "ModelSection"
 msgid ""
 "Apple Speech n'est pas pris en charge sur ce Mac. Choisissez un autre modèle "
 "de transcription."
-msgstr "Apple Speech no es compatible con este Mac. Elige otro modelo de transcripción."
+msgstr "Apple Speech no es compatible con tu Mac. Elige otro modelo de transcripción."
 
 #: ui/components/settings/model_section.slint:109
 msgctxt "ModelSection"
@@ -3900,7 +3900,7 @@ msgid ""
 "La langue et la région actuelles de ce Mac ne sont pas prises en charge par "
 "Apple Speech. Modifiez-les dans Réglages Système > Général > Langue et "
 "région, puis relancez Soufflé, ou choisissez un autre modèle."
-msgstr "Apple Speech no admite el idioma y la región actuales de este Mac. Cámbialos en Ajustes del Sistema > General > Idioma y región y vuelve a abrir Soufflé, o elige otro modelo."
+msgstr "Apple Speech no admite el idioma y la región actuales de tu Mac. Cámbialos en Ajustes del Sistema > General > Idioma y región y vuelve a abrir Soufflé, o elige otro modelo."
 
 #: ui/components/settings/model_section.slint:113
 msgctxt "ModelSection"
@@ -3908,7 +3908,7 @@ msgid ""
 "Les ressources Apple Speech ne sont pas disponibles pour la langue de ce "
 "Mac. Choisissez une autre langue dans Langue et région, puis relancez "
 "Soufflé, ou utilisez un autre modèle."
-msgstr "Los recursos de Apple Speech no están disponibles para el idioma de este Mac. Elige otro idioma en Idioma y región y vuelve a abrir Soufflé, o usa otro modelo."
+msgstr "Los recursos de Apple Speech no están disponibles para el idioma de tu Mac. Elige otro idioma en Idioma y región y vuelve a abrir Soufflé, o usa otro modelo."
 
 #: ui/components/settings/model_section.slint:115
 msgctxt "ModelSection"

@@ -54,7 +54,7 @@
     "description": "Consulta qué conexiones hace Soufflé, dónde guarda tus datos y cómo exportarlos o eliminarlos. Incluye MCP, terminal y Ollama remoto.",
     "intro": "El reconocimiento de voz se ejecuta en tu Mac y tu historial está en una carpeta que controlas tú. Esta guía enumera las conexiones de red, explica cómo exportar y eliminar los datos y muestra cómo los clientes MCP o la línea de comandos pueden usar tus transcripciones.",
     "steps": [
-      "Deja Ollama en localhost si quieres que las solicitudes de resumen y de pulido del dictado se queden en este Mac. Si eliges un servidor remoto, recibe el texto que se envía para esas tareas.",
+      "Deja Ollama en localhost si quieres que las solicitudes de resumen y de pulido del dictado se queden en tu Mac. Si eliges un servidor remoto, recibe el texto que se envía para esas tareas.",
       "Usa Ajustes → Sistema → Datos para mostrar o exportar tu historial. Haz una copia de seguridad de la carpeta de datos antes de moverla o eliminarla.",
       "Exporta una reunión si solo necesitas una transcripción, o exporta todos los datos si lo quieres todo. Conecta un cliente MCP solo cuando quieras darle acceso a tus transcripciones locales."
     ]

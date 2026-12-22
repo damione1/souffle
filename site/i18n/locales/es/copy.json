@@ -30,7 +30,7 @@
     "sub": "Soufflé es una app gratuita y de código abierto para dictar y transcribir reuniones en Mac con Apple Silicon. El reconocimiento de voz se ejecuta en el propio Mac, sin cuenta ni clave de API. Con los ajustes predeterminados, el texto también se queda en tu Mac.",
     "cta": "Descargar en GitHub",
     "note": "Gratis y de código abierto",
-    "caption": "Una reunión transcrita en tiempo real, con tu voz separada de las demás. Sin dispositivo de audio virtual y sin subir nada.",
+    "caption": "Una reunión transcrita en tiempo real, con tu voz separada de las demás. Sin dispositivo de audio virtual y sin subir el audio.",
     "category": "Dictado por voz y transcripción de reuniones sin conexión en Mac"
   },
   "features": [
@@ -38,7 +38,7 @@
       "id": "meetings",
       "mock": "home",
       "title": "Transcripciones de reuniones: tu voz, separada de las demás.",
-      "body": "La captura del audio del sistema separa <em class=\"me\">Yo</em> de <em class=\"them\">Otros</em> con Parakeet, Whisper, Kyutai o Apple Speech, si está disponible, sin dispositivo de audio virtual y sin que ningún bot entre en la llamada. Soufflé te avisa cuando empieza una reunión del calendario, detecta cuándo parece haber terminado y ofrece reanudarla cuando el Mac sale del reposo.",
+      "body": "La captura del audio del sistema separa <em class=\"me\">Yo</em> de <em class=\"them\">Otros</em> con Parakeet, Whisper, Kyutai o Apple Speech, si está disponible, sin dispositivo de audio virtual y sin que ningún bot entre en la llamada. Soufflé te avisa cuando empieza una reunión del calendario, detecta cuándo parece haber terminado y ofrece reanudarla cuando tu Mac sale del reposo.",
       "bullets": [
         "Audio Opus opcional, con el plazo de conservación que elijas, que puedes volver a escuchar haciendo clic en la transcripción",
         "Detén la grabación y pulsa Reanudar más tarde: una misma reunión puede tener varias sesiones",
@@ -90,7 +90,7 @@
   },
   "models": {
     "title": "Elige tu modelo de voz local.",
-    "sub": "Para transcribir en español con Soufflé, elige Parakeet TDT 0.6B v3 o Whisper Large V3 Turbo: muestran vistas previas revisables y completan el texto al detener. Kyutai escribe el texto en tiempo real, pero solo admite francés e inglés. Los cuatro modelos descargables se ejecutan en tu Mac. Apple Speech es otra opción local en los Mac compatibles con macOS 26, con recursos de idioma que gestiona el sistema.",
+    "sub": "Para transcribir en español con Soufflé, elige Parakeet TDT 0.6B v3 o Whisper Large V3 Turbo: muestran vistas previas revisables y completan el texto al detener. Kyutai escribe el texto en tiempo real, pero solo admite francés e inglés. Los cuatro modelos descargables se ejecutan en tu Mac. Apple Speech es otra opción local en equipos compatibles con macOS 26, con recursos de idioma que gestiona el sistema.",
     "cards": [
       {
         "name": "Kyutai STT 1B",
@@ -204,7 +204,7 @@
       }
     ],
     "statusTitle": "Código abierto y en desarrollo activo.",
-    "status": "Cada versión está firmada y notarizada, y un amplio conjunto de pruebas cubre el código. El hardware y las rutas de audio varían mucho de un Mac a otro: si algo no funciona bien en el tuyo, abre una incidencia con los detalles."
+    "status": "Cada versión está firmada y notarizada, y un amplio conjunto de pruebas cubre el código. El hardware y las rutas de audio varían mucho de un equipo a otro: si algo no funciona bien en el tuyo, abre una incidencia con los detalles."
   },
   "cta": {
     "title": "Pruébalo en tu próxima reunión.",

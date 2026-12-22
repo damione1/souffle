@@ -167,7 +167,7 @@
           "p": "Ningún bot entra en la llamada: una reunión graba tu micrófono y, en macOS 14.4+, el audio del sistema. Parakeet, Whisper, Kyutai y Apple Speech, si está disponible, mantienen separados <em>Yo</em> y <em>Otros</em>. Se separan las fuentes de audio, no se identifica a cada persona remota. Whisper y Parakeet muestran vistas previas que pueden cambiar antes del texto final."
         },
         {
-          "p": "El proceso está pensado para que no tengas que ocuparte de él: la app te avisa cuando empieza una reunión del calendario y los eventos de hoy tienen un botón de inicio en la pantalla principal. Detecta cuándo la reunión parece haber terminado y se detiene sola tras avisarte; si el motor se bloquea o el micrófono desaparece, recupera la sesión o salva lo grabado. Cuando el Mac entra en reposo, la grabación se cierra correctamente y Soufflé ofrece reanudarla al despertar. También puedes retomar a mano una reunión detenida con <em>Reanudar grabación</em>, que añade otra sesión a la misma reunión. Si un micrófono deja de responder, un aviso lo indica y ofrece <em>Reiniciar Soufflé</em>."
+          "p": "El proceso está pensado para que no tengas que ocuparte de él: la app te avisa cuando empieza una reunión del calendario y los eventos de hoy tienen un botón de inicio en la pantalla principal. Detecta cuándo la reunión parece haber terminado y se detiene sola tras avisarte; si el motor se bloquea o el micrófono desaparece, recupera la sesión o salva lo grabado. Cuando tu Mac entra en reposo, la grabación se cierra correctamente y Soufflé ofrece reanudarla al despertar. También puedes retomar a mano una reunión detenida con <em>Reanudar grabación</em>, que añade otra sesión a la misma reunión. Si un micrófono deja de responder, un aviso lo indica y ofrece <em>Reiniciar Soufflé</em>."
         },
         {
           "p": "Tras 10 minutos sin voz, la reunión te avisa y se detiene 2 minutos después, salvo que lo canceles, con un límite de seguridad de 4 horas. Un solo interruptor, “Detener reuniones automáticamente”, en Ajustes → Audio, desactiva ambos límites; está junto a la elección del micrófono que Soufflé debe preferir."
@@ -302,7 +302,7 @@
             ],
             [
               "Apple Speech",
-              "Opcional en los Mac y las configuraciones regionales compatibles con macOS 26. Reconocimiento en el dispositivo con recursos de idioma que gestiona macOS, texto progresivo y resultados separados para el micrófono y el audio del sistema. La disponibilidad y las indicaciones de instalación aparecen en Ajustes → Transcripción."
+              "Opcional en los equipos y las configuraciones regionales compatibles con macOS 26. Reconocimiento en el dispositivo con recursos de idioma que gestiona macOS, texto progresivo y resultados separados para el micrófono y el audio del sistema. La disponibilidad y las indicaciones de instalación aparecen en Ajustes → Transcripción."
             ]
           ]
         },
@@ -368,7 +368,7 @@
             ],
             [
               "Orden de preferencia<br><span class=\"docs-tab\">Audio</span>",
-              "Una lista ordenada de los micrófonos preferidos. La opción “Micrófono con la tapa cerrada” define otro para cuando usas el Mac cerrado."
+              "Una lista ordenada de los micrófonos preferidos. La opción “Micrófono con la tapa cerrada” define otro para cuando usas tu Mac con la tapa cerrada."
             ],
             [
               "Detener reuniones automáticamente<br><span class=\"docs-tab\">Audio</span>",
@@ -380,7 +380,7 @@
             ],
             [
               "Calendario<br><span class=\"docs-tab\">Reuniones</span>",
-              "Desactivado hasta que lo actives. Muestra los eventos de hoy de los calendarios que dejes marcados, te los recuerda unos minutos antes (2 de forma predeterminada) y te avisa cuando empieza uno mientras una llamada usa el micrófono. La opción “Solo reuniones con más participantes” deja fuera los bloques personales."
+              "Desactivado hasta que lo actives. Muestra los eventos de hoy de los calendarios que dejes marcados, te los recuerda unos minutos antes (2 de forma predeterminada) y te avisa cuando empieza uno mientras una llamada usa el micrófono. La opción “Solo reuniones con otras personas” deja fuera los bloques personales."
             ],
             [
               "Resúmenes de reuniones (experimental)<br><span class=\"docs-tab\">IA</span>",
@@ -388,11 +388,11 @@
             ],
             [
               "Abrir al iniciar sesión<br><span class=\"docs-tab\">Sistema</span>",
-              "Abre Soufflé automáticamente al arrancar el Mac. Desactivado de forma predeterminada; el último paso del asistente de configuración tiene el mismo interruptor."
+              "Abre Soufflé automáticamente al arrancar tu Mac. Desactivado de forma predeterminada; el último paso del asistente de configuración tiene el mismo interruptor."
             ],
             [
               "Conservación del audio de reuniones<br><span class=\"docs-tab\">Sistema</span>",
-              "No conservar, Conservar 7 días, Conservar 30 días o Conservar sin límite. El audio caducado se elimina cada hora, cuando el Mac sale del reposo y al cambiar este ajuste, nunca durante una grabación."
+              "No conservar, Conservar 7 días, Conservar 30 días o Conservar sin límite. El audio caducado se elimina cada hora, cuando tu Mac sale del reposo y al cambiar este ajuste, nunca durante una grabación."
             ],
             [
               "Eliminar el modelo descargado<br><span class=\"docs-tab\">Transcripción</span>",
@@ -429,7 +429,7 @@
             ],
             [
               "localhost:11434",
-              "Tu instancia de Ollama para los resúmenes y la opción “Pulir el dictado con IA”. El servidor recibe el texto que debe procesar. Con localhost, se queda en este Mac; con una dirección remota configurada en Ajustes → IA, va a ese servidor. Esa instancia descarga los modelos de Ollama."
+              "Tu instancia de Ollama para los resúmenes y la opción “Pulir el dictado con IA”. El servidor recibe el texto que debe procesar. Con localhost, se queda en tu Mac; con una dirección remota configurada en Ajustes → IA, va a ese servidor. Esa instancia descarga los modelos de Ollama."
             ]
           ]
         },
@@ -469,7 +469,7 @@
           "p": "Una copia de seguridad de esa carpeta lo guarda todo. Si la eliminas, la app vuelve al estado inicial."
         },
         {
-          "p": "Las versiones compactas opcionales son datos locales derivados que se guardan con su reunión en SQLite y se eliminan con ella. Si editas el original, quedan marcadas como desactualizadas. Los pesos de compresión están en <code>models/compression/</code>: una primera descarga de unos 713 MB, que se convierte en el Mac a 355 MB fp16. No se descarga nada al abrir la app."
+          "p": "Las versiones compactas opcionales son datos locales derivados que se guardan con su reunión en SQLite y se eliminan con ella. Si editas el original, quedan marcadas como desactualizadas. Los pesos de compresión están en <code>models/compression/</code>: una primera descarga de unos 713 MB, que se convierte en tu Mac a 355 MB fp16. No se descarga nada al abrir la app."
         }
       ]
     },
