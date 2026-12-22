@@ -55,7 +55,7 @@
       "h": "Berechtigungen",
       "blocks": [
         {
-          "p": "Der Einrichtungsassistent hat einen optionalen Schritt „Berechtigungen“. Überspringst du ihn, fragt Soufflé jede Berechtigung erst an, wenn du die passende Funktion verwendest. Eine Ausnahme sind die Mitteilungen: Sie werden beim Start der App angefragt. Einstellungen → System → Berechtigungen zeigt den aktuellen Status und führt direkt zum passenden Bereich der Systemeinstellungen."
+          "p": "Der Einrichtungsassistent hat einen optionalen Schritt „Berechtigungen“. Überspringst du ihn, fragt Soufflé jede Berechtigung erst an, wenn du die passende Funktion verwendest. Eine Ausnahme sind die Mitteilungen: Sie werden beim Start der App angefragt. Die vier Berechtigungen aus der Einrichtung findest du unter Einstellungen → System → Berechtigungen → Berechtigungen prüfen."
         },
         {
           "table": [
@@ -167,7 +167,7 @@
           "p": "Ein Meeting nimmt dein Mikrofon und ab macOS 14.4 auch das Systemaudio auf. Parakeet, Whisper, Kyutai und, falls verfügbar, Apple Speech halten <em>Ich</em> und <em>Andere</em> auseinander. Getrennt werden dabei die Audioquellen, nicht die einzelnen Personen am anderen Ende. Whisper und Parakeet zeigen eine Live-Vorschau, die sich bis zum endgültigen Text noch ändern kann."
         },
         {
-          "p": "Um den Ablauf musst du dich kaum kümmern: Die App meldet sich, wenn ein Meeting aus dem Kalender beginnt, und die heutigen Termine haben auf der Startseite eine Starttaste. Soufflé erkennt, wenn das Meeting vorbei zu sein scheint, und stoppt nach einer Warnung von selbst. Hängt die Engine oder verschwindet das Mikrofon, wird die Aufnahme wiederhergestellt oder das Vorhandene gerettet. Geht der Mac in den Ruhezustand, wird die Aufnahme sauber abgeschlossen, und Soufflé bietet beim Aufwachen an, sie fortzusetzen. Auch ein gestopptes Meeting lässt sich mit <em>Aufnahme fortsetzen</em> wieder aufnehmen: Damit kommt eine weitere Aufnahme zum selben Meeting hinzu. Reagiert ein Mikrofon nicht mehr, erscheint ein Hinweis mit der Taste <em>Soufflé neu starten</em>."
+          "p": "Um den Ablauf musst du dich kaum kümmern: Die App meldet sich, wenn ein Meeting aus dem Kalender beginnt, und die heutigen Termine haben auf der Startseite eine Starttaste. Soufflé erkennt, wenn das Meeting vorbei zu sein scheint, und stoppt nach einer Warnung von selbst. Hängt die Engine oder verschwindet das Mikrofon, wird die Aufnahme wiederhergestellt oder das Vorhandene gerettet. Geht der Mac in den Ruhezustand, wird die Aufnahme sauber abgeschlossen, und Soufflé bietet beim Aufwachen an, sie fortzusetzen. Auch ein gestopptes Meeting lässt sich mit <em>Fortsetzen</em> wieder aufnehmen: Damit kommt eine weitere Aufnahme zum selben Meeting hinzu. Reagiert ein Mikrofon nicht mehr, erscheint ein Hinweis mit der Taste <em>Soufflé neu starten</em>."
         },
         {
           "p": "Nach 10 Minuten ohne Sprache warnt dich Soufflé und stoppt das Meeting 2 Minuten später, sofern du nicht abbrichst. Spätestens nach 4 Stunden ist in jedem Fall Schluss. Der Schalter „Meetings automatisch stoppen“ unter Einstellungen → Audio schaltet beides ab. Dort legst du auch fest, welches Mikrofon Soufflé bevorzugt."
@@ -753,11 +753,11 @@
             ],
             [
               "Ein Kurzbefehl mit nur einer Taste für „Gedrückt halten zum Sprechen“ tut nichts",
-              "Einzelne Sondertasten und F5 bis F12 brauchen für den nativen Event Tap die Berechtigung „Bedienungshilfen“. Einstellungen → System → Berechtigungen führt dorthin."
+              "Einzelne Sondertasten und F5 bis F12 brauchen für den nativen Event Tap die Berechtigung „Bedienungshilfen“. Einstellungen → System → Berechtigungen → Berechtigungen prüfen führt dorthin."
             ],
             [
               "Der diktierte Text wird nicht eingesetzt",
-              "Vielleicht ist das automatische Einsetzen aus, dann wartet der Text in der Zwischenablage. Sonst liegt es an der Berechtigung „Bedienungshilfen“. Ist Soufflé dort bereits aufgeführt und aktiviert, kann der Eintrag nach einem Update veraltet sein: Entferne ihn mit der Minustaste und füge ihn wieder hinzu, oder klicke auf <em>Reparieren</em> unter Einstellungen → System → Berechtigungen."
+              "Vielleicht ist das automatische Einsetzen aus, dann wartet der Text in der Zwischenablage. Sonst liegt es an der Berechtigung „Bedienungshilfen“. Ist Soufflé dort bereits aufgeführt und aktiviert, kann der Eintrag nach einem Update veraltet sein: Entferne ihn mit der Minustaste und füge ihn wieder hinzu, oder klicke auf <em>Reparieren</em> unter Einstellungen → System → Berechtigungen → Berechtigungen prüfen."
             ],
             [
               "Eine App lehnt das Einsetzen ab",

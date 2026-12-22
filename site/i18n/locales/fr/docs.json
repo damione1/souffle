@@ -55,7 +55,7 @@
       "h": "Permissions",
       "blocks": [
         {
-          "p": "L'assistant de démarrage a une étape Permissions facultative ; passez-la et Soufflé demande chacune de ces permissions au moment où vous utilisez la fonction qui en a besoin. Les notifications font exception : elles sont demandées au lancement de l'app. Paramètres → Système → Permissions montre l'état de chacune et renvoie directement au bon panneau des Réglages Système."
+          "p": "L'assistant de démarrage a une étape Permissions facultative ; passez-la et Soufflé demande chacune de ces permissions au moment où vous utilisez la fonction qui en a besoin. Les notifications font exception : elles sont demandées au lancement de l'app. Pour revoir les quatre permissions proposées au démarrage, choisissez Paramètres → Système → Permissions → Vérifier les permissions."
         },
         {
           "table": [
@@ -167,7 +167,7 @@
           "p": "Une réunion enregistre votre microphone et, sur macOS 14.4+, l’audio système. Kyutai, Whisper, Parakeet et Apple Speech lorsqu’il est disponible conservent <em>Moi</em> et <em>Eux</em> séparément. Cette séparation distingue les sources, sans identifier chaque participant distant. Whisper et Parakeet affichent des aperçus qui peuvent être révisés avant le texte définitif."
         },
         {
-          "p": "Le cycle de vie est pensé pour ne rien demander : l'app vous notifie au début d'une réunion du calendrier, et les événements du jour ont un bouton de démarrage sur l'accueil. Elle détecte que la réunion semble terminée et s'arrête d'elle-même après vous avoir prévenu, et récupère ou sauve la session si le moteur cale ou si le micro disparaît. Quand le Mac se met en veille, l'enregistrement est fermé proprement, et Soufflé propose de le reprendre au réveil. Une réunion arrêtée peut aussi être reprise à la main avec <em>Reprendre l'enregistrement</em>, qui ajoute une session à la même réunion. Si un micro ne répond plus, un bandeau le signale et propose <em>Redémarrer Soufflé</em>."
+          "p": "Le cycle de vie est pensé pour ne rien demander : l'app vous notifie au début d'une réunion du calendrier, et les événements du jour ont un bouton de démarrage sur l'accueil. Elle détecte que la réunion semble terminée et s'arrête d'elle-même après vous avoir prévenu, et récupère ou sauve la session si le moteur cale ou si le micro disparaît. Quand le Mac se met en veille, l'enregistrement est fermé proprement, et Soufflé propose de le reprendre au réveil. Une réunion arrêtée peut aussi être reprise à la main avec <em>Reprendre</em>, qui ajoute une session à la même réunion. Si un micro ne répond plus, un bandeau le signale et propose <em>Redémarrer Soufflé</em>."
         },
         {
           "p": "Après 10 minutes sans parole, une réunion vous prévient puis s'arrête 2 minutes plus tard sauf annulation, avec un garde-fou à 4 heures derrière. Un interrupteur, Arrêt automatique des réunions dans Paramètres → Audio, désactive les deux, à côté du micro que Soufflé doit privilégier."
@@ -753,11 +753,11 @@
             ],
             [
               "Un raccourci Appuyer pour parler à une touche ne fait rien",
-              "Les modificateurs seuls et F5–F12 demandent la permission Accessibilité pour le tap natif. Paramètres → Système → Permissions y renvoie."
+              "Les modificateurs seuls et F5–F12 demandent la permission Accessibilité pour le tap natif. Paramètres → Système → Permissions → Vérifier les permissions y renvoie."
             ],
             [
               "Le texte dicté n'est pas inséré",
-              "Le collage automatique est peut-être désactivé : dans ce cas le texte attend dans le presse-papiers. Sinon, c'est la permission Accessibilité. Si Soufflé y figure déjà et est bien coché, l'entrée peut être une trace périmée laissée par une mise à jour : retirez-la avec le bouton moins et rajoutez-la, ou utilisez <em>Réparer</em> dans Paramètres → Système → Permissions."
+              "Le collage automatique est peut-être désactivé : dans ce cas le texte attend dans le presse-papiers. Sinon, c'est la permission Accessibilité. Si Soufflé y figure déjà et est bien coché, l'entrée peut être une trace périmée laissée par une mise à jour : retirez-la avec le bouton moins et rajoutez-la, ou utilisez <em>Réparer</em> dans Paramètres → Système → Permissions → Vérifier les permissions."
             ],
             [
               "Une app refuse le collage",

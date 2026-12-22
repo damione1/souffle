@@ -180,7 +180,7 @@
       }
     ],
     "permTitle": "Berechtigungen, erst wenn sie nötig sind",
-    "permSub": "Der Einrichtungsassistent bietet sie an. Überspringst du ihn, fragt Soufflé erst nach, wenn eine Funktion sie braucht. Unter „Einstellungen“ siehst du den Status jeder Berechtigung, mit einem Link direkt zum passenden Bereich der Systemeinstellungen.",
+    "permSub": "Du kannst die Berechtigungen bei der Einrichtung überspringen. Unter Einstellungen → System → Berechtigungen → Berechtigungen prüfen kannst du die vier Berechtigungen später prüfen. Die Erlaubnis für Mitteilungen fragt Soufflé beim Start separat ab.",
     "perms": [
       {
         "k": "Mikrofon",

@@ -180,7 +180,7 @@
       }
     ],
     "permTitle": "Permessi richiesti solo quando servono",
-    "permSub": "La configurazione guidata te li propone. Se la salti, ogni permesso viene chiesto quando una funzione ne ha bisogno. In Impostazioni vedi lo stato di ciascuno, con un link diretto al pannello giusto di Impostazioni di Sistema.",
+    "permSub": "Puoi saltare il passaggio dei permessi durante la configurazione. Per controllare i quattro permessi in seguito, vai in Impostazioni → Sistema → Permessi → Verifica permessi. Al primo avvio Soufflé chiede a parte il permesso di inviare notifiche.",
     "perms": [
       {
         "k": "Microfono",

@@ -26,7 +26,7 @@
     "steps": [
       "Per acquisire l'audio di sistema usa macOS 14.4 o versioni successive e concedi il permesso corrispondente. Per una riunione in italiano scegli Parakeet o Whisper. Apple Speech richiede inoltre hardware compatibile con macOS 26 e le risorse linguistiche.",
       "Avvia una riunione dalla schermata principale o da un evento del calendario. Controlla che l'audio di sistema sia attivo: “Solo microfono” significa che le voci degli altri partecipanti non vengono acquisite.",
-      "Interrompi la riunione e rileggi la trascrizione. Usa “Riprendi registrazione” per aggiungere un'altra sessione, oppure esporta il risultato. Per provare i riepiloghi sperimentali, solo in francese o in inglese, e la versione compatta, attiva prima Impostazioni → AI → Riepiloghi delle riunioni."
+      "Interrompi la riunione e rileggi la trascrizione. Usa “Riprendi” per aggiungere un'altra sessione, oppure esporta il risultato. Per provare i riepiloghi sperimentali, solo in francese o in inglese, e la versione compatta, attiva prima Impostazioni → AI → Riepiloghi delle riunioni."
     ]
   },
   "models": {
@@ -64,7 +64,7 @@
     "description": "Audio della riunione assente, testo non inserito, microfono sbagliato o download interrotto: cause e soluzioni, log, segnalazioni e disinstallazione.",
     "intro": "Parti dal sintomo e controlla il permesso, il modello o il servizio da cui dipende. Quasi tutti i problemi di registrazione e inserimento si possono individuare senza eliminare i dati.",
     "steps": [
-      "Apri Impostazioni → Sistema → Permessi e controlla, secondo il caso, Microfono, Audio di sistema e Accessibilità. Premi “Ripara” se la voce Accessibilità non è più valida dopo un aggiornamento.",
+      "Apri Impostazioni → Sistema → Permessi → Verifica permessi e controlla, secondo il caso, Microfono, Audio di sistema e Accessibilità. Premi “Ripara” se la voce Accessibilità non è più valida dopo un aggiornamento.",
       "Controlla l'ordine di preferenza dei microfoni, il modello vocale e il servizio AI. Per l'italiano il modello deve essere Parakeet o Whisper. Audio di sistema assente, trascrizione mescolata e riepilogo non disponibile hanno requisiti diversi.",
       "Se il problema resta, raccogli i log recenti e descrivi in una segnalazione su GitHub la versione di macOS, il modello di Mac e i dispositivi audio. Conserva un backup prima di rimuovere i dati dell'app."
     ]

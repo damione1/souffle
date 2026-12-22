@@ -74,6 +74,7 @@ const pattern = (form, heading, whole) => {
   return new RegExp(whole ? `^${body}$` : `(?<![\\p{L}\\p{N}])${body}(?![\\p{L}\\p{N}])`, heading ? "iu" : "u");
 };
 const cites = (text, forms, heading, whole = false) => forms.some((form) => form && pattern(form, heading, whole).test(text));
+const emphasis = (value) => [...value.matchAll(/<(em|strong)>(.*?)<\/\1>/g)].map((match) => match[2]);
 const under = (path, prefixes) => prefixes.some((prefix) => path === prefix || path.startsWith(`${prefix}.`));
 
 /** Every text of a language as path to string, e.g. "docs.sections.2.h". */
@@ -128,8 +129,8 @@ export function checkLabels({ code, english, localized, config = readLabels() })
       }
       return !label.heading && /[^\p{L}…]/u.test(label.en) && cites(text, label.forms, false);
     }));
-    const marked = [...text.matchAll(/<(em|strong)>(.*?)<\/\1>/g)].map((match) => match[2])
-      .filter((mark) => !mark.startsWith("Settings → "));
+    const sourceMarks = emphasis(text);
+    const marked = sourceMarks.filter((mark) => !mark.startsWith("Settings → "));
     if (path.startsWith("copy.mock.") && !under(path, config.demo) && !expected.size) marked.push(text);
     if (text.includes('class="docs-tab"') && !expected.size) marked.push(text.split("<br>")[0]);
     for (const mark of marked) {
@@ -149,7 +150,11 @@ export function checkLabels({ code, english, localized, config = readLabels() })
     for (const label of expected) {
       quoted.set(`${label.en} (${label.msgctxt ?? "native"})`, quoted.get(`${label.en} (${label.msgctxt ?? "native"})`) + 1);
       const { forms, heading } = shown(label);
-      if (forms.every(Boolean) && !cites(target, forms, heading, same(label, text))) {
+      const quotedExactly = sourceMarks.some((mark) => same(label, mark));
+      const matches = quotedExactly
+        ? emphasis(target).some((mark) => cites(mark, forms, heading, true))
+        : cites(target, forms, heading, same(label, text));
+      if (forms.every(Boolean) && !matches) {
         problems.push(`${path}: the app says "${forms.join('" or "')}" for "${label.en}", the site says "${target.length > 160 ? `${target.slice(0, 160)}…` : target}"`);
       }
     }

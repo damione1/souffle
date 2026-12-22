@@ -26,7 +26,7 @@
     "steps": [
       "Usa macOS 14.4 o posterior para capturar el audio del sistema y concede el permiso correspondiente. Elige un motor local: para español, Parakeet o Whisper. Apple Speech requiere además un Mac compatible con macOS 26 y los recursos de idioma.",
       "Inicia una reunión desde Inicio o desde un evento del calendario. Comprueba que el audio del sistema está activo; “Solo micrófono” significa que no se graba el audio de las demás personas.",
-      "Detén la reunión y revisa la transcripción. Usa “Reanudar grabación” para añadir otra sesión o exporta el resultado. Para probar los resúmenes y las versiones compactas experimentales, activa primero Ajustes → IA → Resúmenes de reuniones. Por ahora, los resúmenes se generan solo en francés o inglés."
+      "Detén la reunión y revisa la transcripción. Usa “Reanudar” para añadir otra sesión o exporta el resultado. Para probar los resúmenes y las versiones compactas experimentales, activa primero Ajustes → IA → Resúmenes de reuniones. Por ahora, los resúmenes se generan solo en francés o inglés."
     ]
   },
   "models": {
@@ -64,7 +64,7 @@
     "description": "¿Falla el micrófono, el pegado o el audio de la reunión? Revisa permisos, modelos y registros de Soufflé en Mac sin borrar tus datos.",
     "intro": "Parte del síntoma y revisa el permiso, el modelo o el proveedor del que depende. La mayoría de los problemas de grabación e inserción se pueden acotar sin eliminar tus datos.",
     "steps": [
-      "Abre Ajustes → Sistema → Permisos y comprueba Micrófono, Audio del sistema y Accesibilidad según el caso. Pulsa “Reparar” si una entrada de Accesibilidad quedó obsoleta tras una actualización.",
+      "Abre Ajustes → Sistema → Permisos → Comprobar los permisos y comprueba Micrófono, Audio del sistema y Accesibilidad según el caso. Pulsa “Reparar” si una entrada de Accesibilidad quedó obsoleta tras una actualización.",
       "Revisa el orden de preferencia de los micrófonos, el modelo de voz y el proveedor de IA. La falta de audio del sistema, una transcripción con las voces mezcladas y un resumen no disponible tienen requisitos distintos.",
       "Si el problema continúa, reúne los registros recientes e indica tu versión de macOS, el modelo de Mac y los dispositivos de audio en una incidencia de GitHub. Guarda una copia de seguridad antes de eliminar los datos de la app."
     ]

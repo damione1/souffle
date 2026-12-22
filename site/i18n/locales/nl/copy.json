@@ -180,7 +180,7 @@
       }
     ],
     "permTitle": "Toestemmingen, gevraagd wanneer het nodig is",
-    "permSub": "De installatieassistent stelt ze voor. Sla je die stap over, dan vraagt een functie erom zodra dat nodig is. Instellingen toont de status van elke toestemming, met een link naar het juiste paneel van Systeeminstellingen.",
+    "permSub": "Je kunt de stap voor toestemmingen bij de configuratie overslaan. Bekijk de vier toestemmingen later via Instellingen → Systeem → Toestemmingen → Controleer toestemmingen. Bij het opstarten vraagt Soufflé apart toestemming voor meldingen.",
     "perms": [
       {
         "k": "Microfoon",

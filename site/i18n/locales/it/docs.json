@@ -55,7 +55,7 @@
       "h": "Permessi",
       "blocks": [
         {
-          "p": "Nella configurazione guidata il passaggio Permessi è facoltativo: se lo salti, Soufflé chiede ogni permesso quando usi la funzione che ne ha bisogno. Fanno eccezione le notifiche, richieste all'avvio dell'app. Impostazioni → Sistema → Permessi mostra lo stato attuale di ciascuno e porta direttamente al pannello corrispondente di Impostazioni di Sistema."
+          "p": "Nella configurazione guidata il passaggio Permessi è facoltativo: se lo salti, Soufflé chiede ogni permesso quando usi la funzione che ne ha bisogno. Fanno eccezione le notifiche, richieste all'avvio dell'app. Per controllare i quattro permessi della configurazione iniziale, vai in Impostazioni → Sistema → Permessi → Verifica permessi."
         },
         {
           "table": [
@@ -167,7 +167,7 @@
           "p": "Soufflé trascrive una riunione senza far entrare nessun bot nella chiamata: registra il microfono e, su macOS 14.4+, l'audio di sistema. Kyutai, Whisper, Parakeet e, se disponibile, Apple Speech mantengono separati <em>Io</em> e <em>Altri</em>. È una separazione tra sorgenti audio, non un'identificazione delle singole voci a distanza. Per l'italiano usa Parakeet o Whisper, che mostrano anteprime soggette a modifiche prima del testo finale."
         },
         {
-          "p": "Una riunione richiede pochi interventi: l'app ti avvisa quando inizia una riunione in calendario, e nella schermata principale ogni evento di oggi ha un pulsante di avvio. Rileva quando la riunione sembra terminata e si interrompe da sola dopo averti avvisato; se il motore si blocca o il microfono sparisce, riprende la sessione o salva ciò che può. Quando il Mac va in stop la registrazione viene chiusa correttamente, e alla riattivazione Soufflé propone di riprenderla. Puoi anche riprendere a mano una riunione interrotta con <em>Riprendi registrazione</em>, che aggiunge un'altra sessione alla stessa riunione. Se un microfono smette di rispondere, un avviso lo segnala e propone <em>Riavvia Soufflé</em>."
+          "p": "Una riunione richiede pochi interventi: l'app ti avvisa quando inizia una riunione in calendario, e nella schermata principale ogni evento di oggi ha un pulsante di avvio. Rileva quando la riunione sembra terminata e si interrompe da sola dopo averti avvisato; se il motore si blocca o il microfono sparisce, riprende la sessione o salva ciò che può. Quando il Mac va in stop la registrazione viene chiusa correttamente, e alla riattivazione Soufflé propone di riprenderla. Puoi anche riprendere a mano una riunione interrotta con <em>Riprendi</em>, che aggiunge un'altra sessione alla stessa riunione. Se un microfono smette di rispondere, un avviso lo segnala e propone <em>Riavvia Soufflé</em>."
         },
         {
           "p": "Dopo 10 minuti senza voci, la riunione ti avvisa e si interrompe 2 minuti più tardi se non annulli, con un limite di sicurezza di 4 ore. Un solo interruttore, “Interrompi automaticamente le riunioni” in Impostazioni → Audio, disattiva entrambi i limiti. Si trova accanto alla scelta dei microfoni preferiti."
@@ -753,11 +753,11 @@
             ],
             [
               "Una scorciatoia a tasto singolo per “Premi per parlare” non fa nulla",
-              "I singoli tasti modificatori e i tasti da F5 a F12 richiedono il permesso Accessibilità per l'event tap nativo. Lo raggiungi da Impostazioni → Sistema → Permessi."
+              "I singoli tasti modificatori e i tasti da F5 a F12 richiedono il permesso Accessibilità per l'event tap nativo. Lo raggiungi da Impostazioni → Sistema → Permessi → Verifica permessi."
             ],
             [
               "Il testo dettato non viene inserito",
-              "L'opzione per incollare automaticamente potrebbe essere disattivata: in questo caso il testo ti aspetta negli appunti. Altrimenti si tratta del permesso Accessibilità. Se Soufflé è già presente e attivo in quell'elenco, la voce può essere rimasta da una versione precedente all'aggiornamento: rimuovila con il pulsante meno e aggiungila di nuovo, oppure usa <em>Ripara</em> in Impostazioni → Sistema → Permessi."
+              "L'opzione per incollare automaticamente potrebbe essere disattivata: in questo caso il testo ti aspetta negli appunti. Altrimenti si tratta del permesso Accessibilità. Se Soufflé è già presente e attivo in quell'elenco, la voce può essere rimasta da una versione precedente all'aggiornamento: rimuovila con il pulsante meno e aggiungila di nuovo, oppure usa <em>Ripara</em> in Impostazioni → Sistema → Permessi → Verifica permessi."
             ],
             [
               "Un'app rifiuta il testo incollato",

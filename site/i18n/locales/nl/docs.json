@@ -55,7 +55,7 @@
       "h": "Toestemmingen",
       "blocks": [
         {
-          "p": "De installatieassistent heeft een optionele stap Toestemmingen. Sla je die over, dan vraagt Soufflé om een toestemming zodra je een functie gebruikt waarvoor die nodig is. Meldingen zijn de uitzondering: daar vraagt de app om bij het openen. Instellingen → Systeem → Toestemmingen toont de huidige status van elke toestemming, met een link naar het juiste paneel van Systeeminstellingen."
+          "p": "De installatieassistent heeft een optionele stap Toestemmingen. Sla je die over, dan vraagt Soufflé om een toestemming zodra je een functie gebruikt waarvoor die nodig is. Meldingen zijn de uitzondering: daar vraagt de app om bij het openen. Bekijk de vier toestemmingen uit de installatieassistent via Instellingen → Systeem → Toestemmingen → Controleer toestemmingen."
         },
         {
           "table": [
@@ -167,7 +167,7 @@
           "p": "Soufflé neemt een vergadering op vanaf je Mac, zonder bot in het gesprek. Vanaf macOS 14.4 legt de app naast je microfoon ook de systeemaudio vast. Kyutai, Whisper, Parakeet en, waar beschikbaar, Apple Speech houden <em>Ik</em> en <em>Anderen</em> gescheiden. Dat scheidt de geluidsbronnen, maar herkent geen afzonderlijke sprekers op afstand. Whisper en Parakeet tonen een livevoorbeeld dat nog kan veranderen vóór de definitieve tekst."
         },
         {
-          "p": "Je hoeft er zo min mogelijk naar om te kijken: de app waarschuwt je als een vergadering uit je agenda begint, en de activiteiten van vandaag hebben een startknop op het startscherm. Soufflé merkt wanneer de vergadering voorbij lijkt en stopt na een waarschuwing vanzelf. Loopt de engine vast of valt de microfoon weg, dan herstelt of redt de app de sessie. Als de Mac in de sluimerstand gaat, wordt de opname netjes afgesloten en biedt Soufflé na het ontwaken aan om verder te gaan. Je kunt een gestopte vergadering ook zelf voortzetten met <em>Hervat opname</em>, die een nieuwe sessie aan dezelfde vergadering toevoegt. Reageert een microfoon niet meer, dan zie je een melding met de knop <em>Start Soufflé opnieuw</em>."
+          "p": "Je hoeft er zo min mogelijk naar om te kijken: de app waarschuwt je als een vergadering uit je agenda begint, en de activiteiten van vandaag hebben een startknop op het startscherm. Soufflé merkt wanneer de vergadering voorbij lijkt en stopt na een waarschuwing vanzelf. Loopt de engine vast of valt de microfoon weg, dan herstelt of redt de app de sessie. Als de Mac in de sluimerstand gaat, wordt de opname netjes afgesloten en biedt Soufflé na het ontwaken aan om verder te gaan. Je kunt een gestopte vergadering ook zelf voortzetten met <em>Hervat</em>, die een nieuwe sessie aan dezelfde vergadering toevoegt. Reageert een microfoon niet meer, dan zie je een melding met de knop <em>Start Soufflé opnieuw</em>."
         },
         {
           "p": "Na 10 minuten zonder spraak krijg je een waarschuwing en 2 minuten later stopt de vergadering, tenzij je annuleert. Als vangnet geldt een maximum van 4 uur. De schakelaar Vergaderingen automatisch stoppen in Instellingen → Audio zet beide uit. Daarnaast vind je de microfoon die Soufflé bij voorkeur gebruikt."
@@ -753,11 +753,11 @@
             ],
             [
               "Een sneltoets voor Push-to-talk met één toets doet niets",
-              "Losse speciale toetsen en F5 t/m F12 hebben de toestemming Toegankelijkheid nodig voor de native event tap. Via Instellingen → Systeem → Toestemmingen kom je daar."
+              "Losse speciale toetsen en F5 t/m F12 hebben de toestemming Toegankelijkheid nodig voor de native event tap. Via Instellingen → Systeem → Toestemmingen → Controleer toestemmingen kom je daar."
             ],
             [
               "De gedicteerde tekst wordt niet ingevoegd",
-              "Misschien staat automatisch plakken uit. Dan staat de tekst op het klembord. Anders ligt het aan de toestemming Toegankelijkheid. Staat Soufflé daar al aangevinkt in de lijst, dan kan de vermelding verouderd zijn door een update: verwijder die met de minknop en voeg de app opnieuw toe, of gebruik <em>Herstel</em> in Instellingen → Systeem → Toestemmingen."
+              "Misschien staat automatisch plakken uit. Dan staat de tekst op het klembord. Anders ligt het aan de toestemming Toegankelijkheid. Staat Soufflé daar al aangevinkt in de lijst, dan kan de vermelding verouderd zijn door een update: verwijder die met de minknop en voeg de app opnieuw toe, of gebruik <em>Herstel</em> in Instellingen → Systeem → Toestemmingen → Controleer toestemmingen."
             ],
             [
               "Eén app weigert het plakken",

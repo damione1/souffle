@@ -55,7 +55,7 @@
       "h": "Permisos",
       "blocks": [
         {
-          "p": "El asistente de configuración tiene un paso opcional, Permisos; si lo omites, Soufflé pide cada uno cuando usas la función que lo necesita. La excepción son las notificaciones, que se piden al abrir la app. Ajustes → Sistema → Permisos muestra el estado actual de cada permiso y enlaza directamente con el panel correspondiente de Ajustes del Sistema (Configuración del Sistema en Latinoamérica)."
+          "p": "El asistente de configuración tiene un paso opcional, Permisos; si lo omites, Soufflé pide cada uno cuando usas la función que lo necesita. La excepción son las notificaciones, que se piden al abrir la app. Para consultar los cuatro permisos de la configuración inicial, ve a Ajustes → Sistema → Permisos → Comprobar los permisos."
         },
         {
           "table": [
@@ -167,7 +167,7 @@
           "p": "Ningún bot entra en la llamada: una reunión graba tu micrófono y, en macOS 14.4+, el audio del sistema. Parakeet, Whisper, Kyutai y Apple Speech, si está disponible, mantienen separados <em>Yo</em> y <em>Otros</em>. Se separan las fuentes de audio, no se identifica a cada persona remota. Whisper y Parakeet muestran vistas previas que pueden cambiar antes del texto final."
         },
         {
-          "p": "El proceso está pensado para que no tengas que ocuparte de él: la app te avisa cuando empieza una reunión del calendario y los eventos de hoy aparecen en Inicio con un botón para empezar a grabar. Detecta cuándo la reunión parece haber terminado y se detiene sola tras avisarte; si el motor se bloquea o el micrófono desaparece, recupera la sesión o salva lo grabado. Cuando tu Mac entra en reposo, la grabación se cierra correctamente y Soufflé ofrece reanudarla al despertar. También puedes retomar a mano una reunión detenida con <em>Reanudar grabación</em>, que añade otra sesión a la misma reunión. Si un micrófono deja de responder, un aviso lo indica y ofrece <em>Reiniciar Soufflé</em>."
+          "p": "El proceso está pensado para que no tengas que ocuparte de él: la app te avisa cuando empieza una reunión del calendario y los eventos de hoy aparecen en Inicio con un botón para empezar a grabar. Detecta cuándo la reunión parece haber terminado y se detiene sola tras avisarte; si el motor se bloquea o el micrófono desaparece, recupera la sesión o salva lo grabado. Cuando tu Mac entra en reposo, la grabación se cierra correctamente y Soufflé ofrece reanudarla al despertar. También puedes retomar a mano una reunión detenida con <em>Reanudar</em>, que añade otra sesión a la misma reunión. Si un micrófono deja de responder, un aviso lo indica y ofrece <em>Reiniciar Soufflé</em>."
         },
         {
           "p": "Tras 10 minutos sin voz, la reunión te avisa y se detiene 2 minutos después, salvo que lo canceles, con un límite de seguridad de 4 horas. Un solo interruptor, “Detener reuniones automáticamente”, en Ajustes → Audio, desactiva ambos límites; está junto a la elección del micrófono que Soufflé debe preferir."
@@ -753,11 +753,11 @@
             ],
             [
               "El atajo de una sola tecla de “Mantener pulsado para hablar” no hace nada",
-              "Las teclas modificadoras solas y F5–F12 necesitan el permiso de Accesibilidad para la captura nativa de eventos. Ajustes → Sistema → Permisos enlaza con el panel correspondiente de Ajustes del Sistema (Configuración del Sistema en Latinoamérica)."
+              "Las teclas modificadoras solas y F5–F12 necesitan el permiso de Accesibilidad para la captura nativa de eventos. Ajustes → Sistema → Permisos → Comprobar los permisos enlaza con el panel correspondiente de Ajustes del Sistema (Configuración del Sistema en Latinoamérica)."
             ],
             [
               "El texto dictado no se inserta",
-              "Puede que el pegado automático esté desactivado; en ese caso, el texto te espera en el portapapeles. Si no, se trata del permiso de Accesibilidad. Si Soufflé ya aparece marcado en esa lista, la entrada puede haber quedado obsoleta tras una actualización: quítala con el botón menos y vuelve a añadirla, o usa <em>Reparar</em> en Ajustes → Sistema → Permisos."
+              "Puede que el pegado automático esté desactivado; en ese caso, el texto te espera en el portapapeles. Si no, se trata del permiso de Accesibilidad. Si Soufflé ya aparece marcado en esa lista, la entrada puede haber quedado obsoleta tras una actualización: quítala con el botón menos y vuelve a añadirla, o usa <em>Reparar</em> en Ajustes → Sistema → Permisos → Comprobar los permisos."
             ],
             [
               "Una app rechaza el pegado",

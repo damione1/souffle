@@ -26,7 +26,7 @@
     "steps": [
       "Utilisez macOS 14.4 ou plus récent pour capturer l’audio système et accordez la permission correspondante. Choisissez un moteur local ; Apple Speech exige aussi un Mac et des ressources linguistiques compatibles sous macOS 26.",
       "Lancez une réunion depuis l'accueil ou un événement du calendrier. Vérifiez que l'audio système est actif : Micro seul signifie que les autres participants ne sont pas capturés.",
-      "Arrêtez la réunion et relisez la transcription. Utilisez Reprendre l'enregistrement pour ajouter une session ou exportez le résultat. Pour essayer résumés et compaction expérimentaux, activez d'abord Paramètres → IA → Résumés de réunion."
+      "Arrêtez la réunion et relisez la transcription. Cliquez sur « Reprendre » pour ajouter une session ou exportez le résultat. Pour essayer résumés et compaction expérimentaux, activez d'abord Paramètres → IA → Résumés de réunion."
     ]
   },
   "models": {
@@ -64,7 +64,7 @@
     "description": "Dépannez l'audio des réunions, le collage de dictée, le microphone, les modèles et les résumés dans Soufflé. Retrouvez les journaux et désinstallez sans surprise.",
     "intro": "Partez du symptôme, puis vérifiez la permission, le modèle ou le fournisseur concerné. La plupart des problèmes d'enregistrement ou d'insertion se diagnostiquent sans effacer vos données.",
     "steps": [
-      "Ouvrez Paramètres → Système → Permissions et vérifiez Microphone, Audio système et Accessibilité selon le besoin. Utilisez Réparer si l'entrée Accessibilité est devenue obsolète après une mise à jour.",
+      "Ouvrez Paramètres → Système → Permissions → Vérifier les permissions et vérifiez Microphone, Audio système et Accessibilité selon le besoin. Utilisez Réparer si l'entrée Accessibilité est devenue obsolète après une mise à jour.",
       "Vérifiez l'ordre de préférence des microphones, ainsi que le modèle vocal et le fournisseur d'IA sélectionnés. L'absence d'audio système, une transcription mélangée et un résumé indisponible n'ont pas les mêmes prérequis.",
       "Si le problème persiste, joignez les journaux récents et indiquez votre version de macOS, votre Mac et vos appareils audio dans un ticket GitHub. Sauvegardez avant de supprimer les données de l'app."
     ]

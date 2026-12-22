@@ -26,7 +26,7 @@
     "steps": [
       "Gebruik macOS 14.4 of nieuwer om systeemaudio vast te leggen en geef de bijbehorende toestemming. Kies een lokale engine: Parakeet of Whisper voor een Nederlandse vergadering. Apple Speech vereist daarnaast een ondersteunde Mac met macOS 26 en taalbestanden.",
       "Start een vergadering vanaf het startscherm of vanuit een agenda-activiteit. Controleer of systeemaudio actief is: Alleen microfoon betekent dat de andere deelnemers niet worden vastgelegd.",
-      "Stop de vergadering en bekijk het transcript. Kies Hervat opname om een sessie toe te voegen, of exporteer het resultaat. Wil je experimentele samenvattingen (alleen in het Frans of Engels) en compacte versies proberen, schakel dan eerst Instellingen → AI → Vergaderingen samenvatten in."
+      "Stop de vergadering en bekijk het transcript. Kies Hervat om een sessie toe te voegen, of exporteer het resultaat. Wil je experimentele samenvattingen (alleen in het Frans of Engels) en compacte versies proberen, schakel dan eerst Instellingen → AI → Vergaderingen samenvatten in."
     ]
   },
   "models": {
@@ -64,7 +64,7 @@
     "description": "Geen geluid van anderen, dictaat niet ingevoegd of modeldownload mislukt? Los problemen met Soufflé op, vind de logbestanden of verwijder de app.",
     "intro": "Begin bij het symptoom en controleer de toestemming, het model of de AI-aanbieder die erbij hoort. De meeste problemen met opnemen en invoegen kun je opsporen zonder je gegevens te verwijderen.",
     "steps": [
-      "Open Instellingen → Systeem → Toestemmingen en controleer waar nodig Microfoon, Systeemaudio en Toegankelijkheid. Klik op Herstel als een vermelding bij Toegankelijkheid na een update verouderd is.",
+      "Open Instellingen → Systeem → Toestemmingen → Controleer toestemmingen en controleer waar nodig Microfoon, Systeemaudio en Toegankelijkheid. Klik op Herstel als een vermelding bij Toegankelijkheid na een update verouderd is.",
       "Controleer de voorkeursvolgorde van de microfoons, het spraakmodel en de AI-aanbieder. Ontbrekende systeemaudio, een gemengd transcript en een samenvatting die niet beschikbaar is, hebben elk hun eigen vereisten.",
       "Blijft het probleem bestaan, verzamel dan recente logbestanden en beschrijf je macOS-versie, Mac-model en audioapparaten in een issue op GitHub. Maak een reservekopie voordat je appgegevens verwijdert."
     ]

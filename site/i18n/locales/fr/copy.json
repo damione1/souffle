@@ -180,7 +180,7 @@
       }
     ],
     "permTitle": "Permissions, demandées au besoin",
-    "permSub": "L'assistant de démarrage les propose, ou passez l'étape et chacune est demandée quand une fonction en a besoin. Les Paramètres montrent l'état de chacune, avec un lien direct vers le bon panneau des Réglages Système.",
+    "permSub": "Vous pouvez passer l’étape des permissions au démarrage. Pour revoir les quatre permissions, ouvrez Paramètres → Système → Permissions → Vérifier les permissions. Soufflé demande séparément l’autorisation d’envoyer des notifications au lancement.",
     "perms": [
       {
         "k": "Microphone",

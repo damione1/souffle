@@ -26,7 +26,7 @@
     "steps": [
       "Für die Aufnahme des Systemaudios brauchst du macOS 14.4 oder neuer und die passende Berechtigung. Wähle eine lokale Engine: Für Deutsch eignen sich Parakeet und Whisper. Apple Speech setzt zusätzlich einen kompatiblen Mac mit macOS 26 und passende Sprachdaten voraus.",
       "Starte ein Meeting auf der Startseite oder über einen Kalendertermin. Prüfe, ob das Systemaudio aktiv ist: „Nur Mikrofon“ bedeutet, dass die anderen Teilnehmenden nicht aufgenommen werden.",
-      "Stoppe das Meeting und prüfe das Transkript. Mit „Aufnahme fortsetzen“ hängst du eine weitere Aufnahme an, oder du exportierst das Ergebnis. Für experimentelle Zusammenfassungen (nur auf Französisch oder Englisch) und Kompaktversionen aktivierst du zuerst Einstellungen → KI → Zusammenfassungen."
+      "Stoppe das Meeting und prüfe das Transkript. Mit „Fortsetzen“ hängst du eine weitere Aufnahme an, oder du exportierst das Ergebnis. Für experimentelle Zusammenfassungen (nur auf Französisch oder Englisch) und Kompaktversionen aktivierst du zuerst Einstellungen → KI → Zusammenfassungen."
     ]
   },
   "models": {
@@ -64,7 +64,7 @@
     "description": "Hilfe bei fehlendem Meeting-Audio, Einsetzen, Mikrofon, Modell-Downloads und Zusammenfassungen. Dazu: Protokolle finden und Soufflé deinstallieren.",
     "intro": "Beginne beim Symptom und prüfe die Berechtigung, das Modell oder den Anbieter dahinter. Die meisten Probleme beim Aufnehmen und Einsetzen lassen sich eingrenzen, ohne Daten zu löschen.",
     "steps": [
-      "Öffne Einstellungen → System → Berechtigungen und prüfe je nach Bedarf „Mikrofon“, „Systemaudio“ und „Bedienungshilfen“. Klicke auf „Reparieren“, wenn der Eintrag für die Bedienungshilfen nach einem Update veraltet ist.",
+      "Öffne Einstellungen → System → Berechtigungen → Berechtigungen prüfen und prüfe je nach Bedarf „Mikrofon“, „Systemaudio“ und „Bedienungshilfen“. Klicke auf „Reparieren“, wenn der Eintrag für die Bedienungshilfen nach einem Update veraltet ist.",
       "Prüfe die Reihenfolge der Mikrofone, das Transkriptionsmodell und den KI-Anbieter. Fehlendes Systemaudio, ein vermischtes Transkript und eine nicht verfügbare Zusammenfassung haben jeweils andere Voraussetzungen.",
       "Besteht das Problem weiter, sammle die aktuellen Protokolle und beschreibe in einem GitHub-Issue deine macOS-Version, dein Mac-Modell und deine Audiogeräte. Lege eine Sicherung an, bevor du Daten der App entfernst."
     ]

@@ -180,7 +180,7 @@
       }
     ],
     "permTitle": "Permissões, pedidas quando necessário",
-    "permSub": "O assistente de configuração as apresenta; se você pular essa etapa, cada uma é pedida quando um recurso precisar dela. A tela Ajustes mostra o estado de cada permissão, com um link direto para o painel certo dos Ajustes do Sistema.",
+    "permSub": "Você pode pular a etapa de permissões na configuração. Para conferir as quatro permissões depois, acesse Ajustes → Sistema → Permissões → Verificar permissões. Ao abrir, o Soufflé pede permissão para enviar notificações separadamente.",
     "perms": [
       {
         "k": "Microfone",

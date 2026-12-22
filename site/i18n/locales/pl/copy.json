@@ -180,7 +180,7 @@
       }
     ],
     "permTitle": "Uprawnienia, o które prosimy w razie potrzeby",
-    "permSub": "Nadasz je w asystencie konfiguracji. Możesz też go pominąć, a aplikacja poprosi o każde z nich, gdy będzie potrzebne. Strona Ustawienia pokazuje stan wszystkich uprawnień i prowadzi do odpowiednich paneli systemowych.",
+    "permSub": "Podczas konfiguracji możesz pominąć krok z uprawnieniami. Aby później sprawdzić cztery uprawnienia, wybierz Ustawienia → System → Uprawnienia → Sprawdź uprawnienia. O zgodę na powiadomienia Soufflé pyta osobno przy uruchomieniu.",
     "perms": [
       {
         "k": "Mikrofon",

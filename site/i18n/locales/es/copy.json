@@ -180,7 +180,7 @@
       }
     ],
     "permTitle": "Permisos, solo cuando hacen falta",
-    "permSub": "El asistente de configuración te los propone; si lo omites, cada uno se pide cuando una función lo necesita. En Ajustes ves el estado de cada permiso, con un enlace directo al panel correspondiente de Ajustes del Sistema.",
+    "permSub": "Puedes omitir el paso de permisos durante la configuración. Para revisar los cuatro permisos más tarde, ve a Ajustes → Sistema → Permisos → Comprobar los permisos. Soufflé pide permiso para enviar notificaciones por separado al abrir la app.",
     "perms": [
       {
         "k": "Micrófono",

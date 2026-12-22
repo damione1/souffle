@@ -55,7 +55,7 @@
       "h": "Permissions",
       "blocks": [
         {
-          "p": "The setup wizard has an optional Permissions step; skip it and Soufflé asks for each of these as you use the feature that needs it. Notifications are the exception, requested when the app launches. Settings → System → Permissions shows the current state of each and links straight to the matching System Settings pane."
+          "p": "The setup wizard has an optional Permissions step; skip it and Soufflé asks for each of these as you use the feature that needs it. Notifications are the exception, requested when the app launches. To review the four setup permissions, choose Settings → System → Permissions → Check permissions."
         },
         {
           "table": [
@@ -167,7 +167,7 @@
           "p": "A meeting records your microphone and, on macOS 14.4+, system audio. Kyutai, Whisper, Parakeet and available Apple Speech keep <em>Me</em> and <em>Them</em> separate. This is source separation, not identification of individual remote speakers. Whisper and Parakeet display previews that can be revised before the final text."
         },
         {
-          "p": "The lifecycle is meant to be hands-off: the app notifies you when a calendar meeting begins, and today's events have a start button on Home. It detects when the meeting seems over and stops on its own after warning you, and recovers or salvages the session if the engine stalls or the microphone disappears. When the Mac goes to sleep the recording is closed cleanly, and Soufflé offers to resume it on wake. A stopped meeting can also be picked up by hand with <em>Resume recording</em>, which adds another session to the same meeting. If a microphone stops responding, a banner says so and offers <em>Restart Soufflé</em>."
+          "p": "The lifecycle is meant to be hands-off: the app notifies you when a calendar meeting begins, and today's events have a start button on Home. It detects when the meeting seems over and stops on its own after warning you, and recovers or salvages the session if the engine stalls or the microphone disappears. When the Mac goes to sleep the recording is closed cleanly, and Soufflé offers to resume it on wake. A stopped meeting can also be picked up by hand with <em>Resume</em>, which adds another session to the same meeting. If a microphone stops responding, a banner says so and offers <em>Restart Soufflé</em>."
         },
         {
           "p": "After 10 minutes without speech, a meeting warns you and stops 2 minutes later unless you cancel, with a 4-hour failsafe behind it. One switch, Auto-stop meetings in Settings → Audio, turns both off, next to the microphone Soufflé should prefer."
@@ -753,11 +753,11 @@
             ],
             [
               "A single-key Push to talk shortcut does nothing",
-              "Lone modifiers and F5–F12 need the Accessibility permission for the native tap. Settings → System → Permissions links there."
+              "Lone modifiers and F5–F12 need the Accessibility permission for the native tap. Settings → System → Permissions → Check permissions links there."
             ],
             [
               "The dictated text is not inserted",
-              "Auto-paste may be off, in which case the text is waiting on the clipboard. Otherwise it is the Accessibility permission. If Soufflé is already listed and ticked there, the entry can be a stale one left by an update: remove it with the minus button and add it back, or use <em>Repair</em> in Settings → System → Permissions."
+              "Auto-paste may be off, in which case the text is waiting on the clipboard. Otherwise it is the Accessibility permission. If Soufflé is already listed and ticked there, the entry can be a stale one left by an update: remove it with the minus button and add it back, or use <em>Repair</em> in Settings → System → Permissions → Check permissions."
             ],
             [
               "One app refuses the paste",

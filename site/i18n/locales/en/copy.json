@@ -180,7 +180,7 @@
       }
     ],
     "permTitle": "Permissions, asked when needed",
-    "permSub": "The setup wizard offers them, or skip it and each is asked when a feature needs it. Settings shows the state of each with a link straight to the right System Settings pane.",
+    "permSub": "You can skip the permissions step during setup. To review the four permissions later, open Settings → System → Permissions → Check permissions. Soufflé asks about notifications separately at launch.",
     "perms": [
       {
         "k": "Microphone",

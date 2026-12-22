@@ -15,6 +15,20 @@ for (const locale of locales) {
   });
 }
 
+test('the header, tray and settings window use the same settings name', () => {
+  for (const { code } of locales) {
+    const { labels, problems } = appLabels(code, { labels: [
+      { msgctxt: 'SettingsView', msgid: 'Paramètres' },
+      { msgctxt: 'AppHeader', msgid: 'Paramètres' },
+      { field: 'settings' },
+    ] });
+    assert.deepEqual(problems, [], code);
+    const [window, header, tray] = labels;
+    assert.deepEqual(header.forms, window.forms, code);
+    assert.deepEqual(tray.forms, window.forms, code);
+  }
+});
+
 test('every interface name in the English copy is listed or waived', () => {
   const uses = unlistedUses(english);
   assert.equal(uses.length, 0, `add a path or a reason to i18n/app-labels.json:\n${uses.join('\n')}`);
@@ -47,7 +61,8 @@ test('a wrong, missing or untranslated name is reported', () => {
   };
   assert.match(problemsWith('copy.mock.stop', () => 'Stopper'), /copy\.mock\.stop: the app says "Arrêter"/);
   assert.match(problemsWith('copy.mock.stop', (text) => `${text} ici`), /copy\.mock\.stop/);
-  assert.match(problemsWith('docs.sections.2.blocks.0.p', (text) => text.replace('Paramètres → Système', 'Paramètres → Audio')), /must read "Système → Permissions"/i);
+  assert.match(problemsWith('docs.sections.2.blocks.0.p', (text) => text.replace('Paramètres → Système', 'Paramètres → Audio')), /must read "Système → Permissions → Vérifier les permissions"/i);
+  assert.match(problemsWith('docs.sections.7.blocks.1.p', (text) => text.replace('<em>Reprendre</em>', "<em>Reprendre l'enregistrement</em>")), /the app says "Reprendre"/);
   assert.match(problemsWith('docs.sections.2.blocks.2.p', (text) => text.replace('Micro seul', 'Micro')), /the app says "Micro seul"/);
   assert.match(problemsWith('copy.mock.shortcutKeys.2', () => 'Espace'), /"Space" stays as it is/);
   assert.match(problemsWith('docs.sections.3.blocks.0.p', (text) => text.replace('⌘ ⇧ Space', '⌘ ⇧ Espace')), /"⌘ ⇧ Space" stays as it is/);

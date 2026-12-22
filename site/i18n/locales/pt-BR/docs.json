@@ -55,7 +55,7 @@
       "h": "Permissões",
       "blocks": [
         {
-          "p": "O assistente de configuração tem uma etapa opcional, Permissões; se você pular, o Soufflé pede cada uma quando você usar o recurso que depende dela. As notificações são a exceção: são pedidas quando o app abre. Ajustes → Sistema → Permissões mostra o estado atual de cada uma e leva direto ao painel correspondente dos Ajustes do Sistema."
+          "p": "O assistente de configuração tem uma etapa opcional, Permissões; se você pular, o Soufflé pede cada uma quando você usar o recurso que depende dela. As notificações são a exceção: são pedidas quando o app abre. Para conferir as quatro permissões da configuração inicial, acesse Ajustes → Sistema → Permissões → Verificar permissões."
         },
         {
           "table": [
@@ -167,7 +167,7 @@
           "p": "O Soufflé grava o microfone e, no macOS 14.4+, o áudio do sistema no próprio Mac. Nenhum bot entra na chamada. Kyutai, Whisper, Parakeet e Apple Speech, quando disponível, mantêm <em>Eu</em> e <em>Outros</em> separados. Isso separa as fontes de áudio, não identifica cada pessoa do outro lado. Whisper e Parakeet mostram prévias que podem ser revisadas antes do texto final."
         },
         {
-          "p": "A reunião foi pensada para correr sem a sua intervenção: o app avisa quando uma reunião do calendário começa, e os eventos do dia têm um botão de início na tela inicial. Ele percebe quando a reunião parece ter terminado e para sozinho depois de avisar, e recupera ou salva a sessão se o motor travar ou o microfone sumir. Quando o Mac entra em repouso, a gravação é encerrada corretamente, e o Soufflé propõe retomá-la quando ele desperta. Uma reunião parada também pode ser retomada manualmente com <em>Retomar gravação</em>, que adiciona outra sessão à mesma reunião. Se um microfone deixa de responder, um aviso informa o problema e oferece <em>Reiniciar o Soufflé</em>."
+          "p": "A reunião foi pensada para correr sem a sua intervenção: o app avisa quando uma reunião do calendário começa, e os eventos do dia têm um botão de início na tela inicial. Ele percebe quando a reunião parece ter terminado e para sozinho depois de avisar, e recupera ou salva a sessão se o motor travar ou o microfone sumir. Quando o Mac entra em repouso, a gravação é encerrada corretamente, e o Soufflé propõe retomá-la quando ele desperta. Uma reunião parada também pode ser retomada manualmente com <em>Retomar</em>, que adiciona outra sessão à mesma reunião. Se um microfone deixa de responder, um aviso informa o problema e oferece <em>Reiniciar o Soufflé</em>."
         },
         {
           "p": "Depois de 10 minutos sem fala, a reunião avisa e para 2 minutos mais tarde, a menos que você cancele, com um limite de segurança de 4 horas. Uma só opção, Parada automática de reuniões, em Ajustes → Áudio, desativa os dois limites. Ela fica ao lado do microfone que o Soufflé deve preferir."
@@ -753,11 +753,11 @@
             ],
             [
               "Um atalho Segurar para falar de uma só tecla não faz nada",
-              "Teclas modificadoras sozinhas e F5 a F12 precisam da permissão de Acessibilidade para a captura nativa. Ajustes → Sistema → Permissões leva até ela."
+              "Teclas modificadoras sozinhas e F5 a F12 precisam da permissão de Acessibilidade para a captura nativa. Ajustes → Sistema → Permissões → Verificar permissões leva até ela."
             ],
             [
               "O texto ditado não é inserido",
-              "A colagem automática pode estar desativada; nesse caso, o texto está na área de transferência. Se não for isso, é a permissão de Acessibilidade. Se o Soufflé já aparece marcado na lista, a entrada pode ter ficado obsoleta após uma atualização: remova-a com o botão de menos e adicione-a de novo, ou use <em>Reparar</em> em Ajustes → Sistema → Permissões."
+              "A colagem automática pode estar desativada; nesse caso, o texto está na área de transferência. Se não for isso, é a permissão de Acessibilidade. Se o Soufflé já aparece marcado na lista, a entrada pode ter ficado obsoleta após uma atualização: remova-a com o botão de menos e adicione-a de novo, ou use <em>Reparar</em> em Ajustes → Sistema → Permissões → Verificar permissões."
             ],
             [
               "Um app recusa a colagem",

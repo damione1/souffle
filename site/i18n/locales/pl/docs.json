@@ -55,7 +55,7 @@
       "h": "Uprawnienia",
       "blocks": [
         {
-          "p": "Asystent konfiguracji ma opcjonalny krok Uprawnienia. Jeśli go pominiesz, Soufflé poprosi o każde z uprawnień, gdy użyjesz funkcji, która go wymaga. Wyjątkiem są powiadomienia: prośba pojawia się przy uruchomieniu aplikacji. Sekcja Ustawienia → System → Uprawnienia pokazuje bieżący stan i prowadzi prosto do odpowiedniego panelu systemowego."
+          "p": "Asystent konfiguracji ma opcjonalny krok Uprawnienia. Jeśli go pominiesz, Soufflé poprosi o każde z uprawnień, gdy użyjesz funkcji, która go wymaga. Wyjątkiem są powiadomienia: prośba pojawia się przy uruchomieniu aplikacji. Aby sprawdzić cztery uprawnienia z asystenta konfiguracji, wybierz Ustawienia → System → Uprawnienia → Sprawdź uprawnienia."
         },
         {
           "table": [
@@ -167,7 +167,7 @@
           "p": "Spotkanie nagrywa Twój mikrofon, a w macOS 14.4+ także dźwięk systemowy. Do rozmowy nie dołącza żaden bot. Parakeet, Whisper, Kyutai i dostępne Apple Speech oddzielają Twój głos (<em>Ja</em>) od pozostałych (<em>Inni</em>). To podział na źródła dźwięku, a nie rozpoznawanie poszczególnych osób. Parakeet i Whisper pokazują podgląd, który może się zmienić przed ostatecznym tekstem."
         },
         {
-          "p": "Spotkań nie trzeba pilnować: aplikacja powiadamia o rozpoczęciu spotkania z kalendarza, a dzisiejsze wydarzenia mają na ekranie głównym przycisk rozpoczęcia. Soufflé wykrywa, kiedy spotkanie prawdopodobnie się skończyło, i po ostrzeżeniu samo zatrzymuje nagrywanie, a gdy silnik się zatnie lub zniknie mikrofon, odzyskuje sesję albo ratuje to, co się da. Gdy Mac przechodzi w uśpienie, nagranie jest poprawnie zamykane, a po wybudzeniu aplikacja proponuje wznowienie. Zatrzymane spotkanie możesz też wznowić ręcznie przyciskiem <em>Wznów nagrywanie</em>, który dodaje do niego kolejną sesję. Jeśli mikrofon przestanie odpowiadać, pojawi się o tym komunikat z przyciskiem <em>Uruchom ponownie Soufflé</em>."
+          "p": "Spotkań nie trzeba pilnować: aplikacja powiadamia o rozpoczęciu spotkania z kalendarza, a dzisiejsze wydarzenia mają na ekranie głównym przycisk rozpoczęcia. Soufflé wykrywa, kiedy spotkanie prawdopodobnie się skończyło, i po ostrzeżeniu samo zatrzymuje nagrywanie, a gdy silnik się zatnie lub zniknie mikrofon, odzyskuje sesję albo ratuje to, co się da. Gdy Mac przechodzi w uśpienie, nagranie jest poprawnie zamykane, a po wybudzeniu aplikacja proponuje wznowienie. Zatrzymane spotkanie możesz też wznowić ręcznie przyciskiem <em>Wznów</em>, który dodaje do niego kolejną sesję. Jeśli mikrofon przestanie odpowiadać, pojawi się o tym komunikat z przyciskiem <em>Uruchom ponownie Soufflé</em>."
         },
         {
           "p": "Po 10 minutach bez mowy Soufflé wyświetla ostrzeżenie i 2 minuty później zatrzymuje spotkanie, jeśli tego nie anulujesz, a dodatkowym zabezpieczeniem jest limit 4 godzin. Oba limity wyłącza jeden przełącznik, „Automatyczne zatrzymywanie spotkań” w sekcji Ustawienia → Dźwięk, obok preferowanego mikrofonu."
@@ -753,11 +753,11 @@
             ],
             [
               "Skrót „Przytrzymaj i mów” z jednym klawiszem nie działa",
-              "Pojedyncze klawisze modyfikujące i F5–F12 wymagają uprawnienia Dostępność. Prowadzi do niego sekcja Ustawienia → System → Uprawnienia."
+              "Pojedyncze klawisze modyfikujące i F5–F12 wymagają uprawnienia Dostępność. Prowadzi do niego sekcja Ustawienia → System → Uprawnienia → Sprawdź uprawnienia."
             ],
             [
               "Podyktowany tekst się nie wkleja",
-              "Automatyczne wklejanie może być wyłączone, a wtedy tekst czeka w schowku. W innym razie chodzi o uprawnienie Dostępność. Jeśli Soufflé jest już na tamtej liście i jest zaznaczone, wpis może być nieaktualny po uaktualnieniu: usuń go przyciskiem minus i dodaj ponownie albo kliknij <em>Napraw</em> w sekcji Ustawienia → System → Uprawnienia."
+              "Automatyczne wklejanie może być wyłączone, a wtedy tekst czeka w schowku. W innym razie chodzi o uprawnienie Dostępność. Jeśli Soufflé jest już na tamtej liście i jest zaznaczone, wpis może być nieaktualny po uaktualnieniu: usuń go przyciskiem minus i dodaj ponownie albo kliknij <em>Napraw</em> w sekcji Ustawienia → System → Uprawnienia → Sprawdź uprawnienia."
             ],
             [
               "Jedna aplikacja odrzuca wklejanie",
