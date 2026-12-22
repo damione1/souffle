@@ -5,7 +5,7 @@
     "intro": "Soufflé werkt alleen op een Mac met Apple Silicon, vanaf macOS 13. Installeer de app en download daarna één spraakmodel. Om te dicteren heb je geen account of AI-aanbieder nodig. Audio van vergaderingen voeg je toe als je die nodig hebt. Lokale samenvattingen zijn experimenteel, optioneel en alleen in het Frans of Engels.",
     "steps": [
       "Installeer Soufflé met Homebrew of met de ondertekende DMG van GitHub en open de app vanuit de map Apps.",
-      "Geef toegang tot Microfoon, kies een spraakmodel en wacht tot het voor de eerste keer is gedownload. Kies voor Nederlands Parakeet (25 talen, ~670 MB) of Whisper (meertalig, ~1,6 GB). Het standaardmodel Kyutai 1B herkent alleen Frans en Engels.",
+      "Geef de toestemming Microfoon, kies een spraakmodel en wacht tot het voor de eerste keer is gedownload. Kies voor Nederlands Parakeet (25 talen, ~670 MB) of Whisper (meertalig, ~1,6 GB). Het standaardmodel Kyutai 1B herkent alleen Frans en Engels.",
       "Neem een kort dictaat op en controleer de tekst. Schakel automatisch plakken in en geef toestemming voor Toegankelijkheid als je de tekst wilt invoegen in de app die je gebruikte."
     ]
   },
@@ -40,7 +40,7 @@
     ]
   },
   "summaries": {
-    "title": "Samenvattingen van vergaderingen (experimenteel)",
+    "title": "Samenvattingen van vergaderingen op je Mac",
     "description": "Probeer experimentele samenvattingen in Soufflé. Ze verschijnen alleen in het Frans of Engels, ook als je vergadering in het Nederlands was.",
     "intro": "Soufflé maakt samenvattingen alleen in het Frans of Engels, ook van een Nederlandse vergadering. Ze helpen je de hoofdzaken terug te vinden, terwijl het oorspronkelijke transcript blijft bestaan. Samenvattingen en compacte versies worden nog beoordeeld.",
     "steps": [

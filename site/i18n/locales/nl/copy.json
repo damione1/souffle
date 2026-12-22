@@ -53,7 +53,7 @@
       "body": "Kies Parakeet of Whisper en dicteer in het Nederlands, met een livevoorbeeld terwijl je praat. Zodra je stopt, staat de definitieve tekst er. Een lokale AI-stap kan de formulering daarna nog bijschaven. Kyutai, het standaardmodel, herkent alleen Frans en Engels en is dus niet geschikt voor Nederlandse spraak naar tekst.",
       "bullets": [
         "Een livevoorbeeld tijdens het spreken, dat kan veranderen tot je stopt",
-        "Druk één keer om te starten en te stoppen, of houd ingedrukt om te praten, ook met één losse speciale toets",
+        "Druk één keer om te starten en te stoppen, of houd de sneltoets ingedrukt om te praten, ook met één losse speciale toets",
         "Zeg een activeringszin om een spraakfragment te plakken in plaats van vrij te dicteren",
         "Verbeter een verkeerd verstane naam één keer met de hand en Soufflé onthoudt de spelling",
         "Een lokaal taalmodel schaaft de formulering bij als er een AI-engine beschikbaar is, met prompts die je zelf kunt aanpassen",
@@ -73,8 +73,8 @@
     }
   ],
   "overlay": {
-    "title": "Hetzelfde dicteren, in elke app die je gebruikt.",
-    "body": "Soufflé is geen venster waarin je typt. Druk op de sneltoets en er verschijnt een kleine overlay boven de app waarin je werkt. Daarna komt de tekst in het veld waar je cursor al stond. Chat, mail, een editor of een terminal: het maakt de overlay niet uit, en in schermopnamen is die niet te zien.",
+    "title": "Dicteer op dezelfde manier in elke app.",
+    "body": "Soufflé is geen venster waarin je typt. Druk op de sneltoets en er verschijnt een kleine overlay boven de app waarin je werkt. Daarna komt de tekst in het veld waar je cursor al stond. Chat, mail, een editor of een terminal: het werkt overal hetzelfde. In schermopnamen is de overlay niet te zien.",
     "bullets": [
       "De tekst komt waar je cursor al stond, zonder zelf te kopiëren en te plakken",
       "Voor terminals en beveiligde velden kan Soufflé toetsaanslagen simuleren",
@@ -139,7 +139,7 @@
   },
   "owndata": {
     "title": "Alles blijft van jou.",
-    "sub": "Geen eigen bestandsformaat, geen kosten voor export, niets dat je vasthoudt.",
+    "sub": "Geen gesloten bestandsformaat, geen kosten voor export, niets dat je vasthoudt.",
     "points": [
       {
         "icon": "folder",
@@ -176,7 +176,7 @@
       },
       {
         "k": "Samenvattingen",
-        "v": "Apple Intelligence (macOS 26+)<br>of een lokale Ollama, alleen in het Frans of Engels"
+        "v": "Alleen in het Frans of Engels, met Apple Intelligence<br>(macOS 26+) of een lokale Ollama-server"
       }
     ],
     "permTitle": "Toestemmingen, gevraagd wanneer het nodig is",
@@ -438,7 +438,7 @@
   },
   "privacy": {
     "title": "Privé door het ontwerp, niet door een belofte.",
-    "sub": "De spraakherkenning draait op je Mac. Met Apple Intelligence of een lokale Ollama blijft ook de tekst voor samenvattingen en het bijschaven op je Mac. Kies je zelf een externe Ollama-server, dan ontvangt die de tekst die je ernaartoe stuurt.",
+    "sub": "De spraakherkenning draait op je Mac. Met Apple Intelligence of een lokale Ollama-server blijft ook de tekst voor samenvattingen en het bijschaven op je Mac. Kies je zelf een externe Ollama-server, dan ontvangt die de tekst die je ernaartoe stuurt.",
     "points": [
       {
         "icon": "shield",

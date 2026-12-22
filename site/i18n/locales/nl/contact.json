@@ -1,6 +1,6 @@
 {
   "eyebrow": "Neem contact op",
-  "title": "Contact opnemen over Soufflé",
+  "title": "Contact over Soufflé",
   "intro": "Heb je een vraag, feedback of een idee voor een samenwerking rond Soufflé? Stuur een bericht via het formulier of open een issue op GitHub.",
   "name": "Je naam",
   "email": "Je e-mailadres",
@@ -34,6 +34,6 @@
   "noScript": "Voor de spamcontrole is JavaScript nodig. Je kunt ook een issue openen op GitHub.",
   "asideTitle": "Een goed begin",
   "asideText": "Geef wat context en vertel wat je wilt bereiken. Vermeld bij technische problemen je besturingssysteem en versie.",
-  "issues": "Heb je een bug gevonden die je kunt herhalen?",
+  "issues": "Reproduceerbare bug gevonden?",
   "issueLink": "Open een issue op GitHub"
 }

@@ -25,7 +25,7 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
         },
         history_unreadable: Notice {
             title: "Kopiëren mislukt",
-            body: "Kan je dicteergeschiedenis niet lezen.",
+            body: "Kan de dicteergeschiedenis niet lezen.",
         },
         copy_not_verified: Notice {
             title: "Kopiëren mislukt",

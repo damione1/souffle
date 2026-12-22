@@ -44,7 +44,7 @@
             ],
             [
               "Samenvattingen",
-              "Apple Intelligence, waarvoor macOS 26 of nieuwer nodig is, of een lokale <a href=\"https://ollama.com/\">Ollama</a> op elke ondersteunde versie. Samenvattingen verschijnen alleen in het Frans of Engels. Voor transcriptie heb je geen van beide nodig."
+              "Apple Intelligence, waarvoor macOS 26 of nieuwer nodig is, of een lokale <a href=\"https://ollama.com/\">Ollama</a>-server op elke ondersteunde versie. Samenvattingen verschijnen alleen in het Frans of Engels. Voor transcriptie heb je geen van beide nodig."
             ]
           ]
         }
@@ -124,7 +124,7 @@
       "h": "Sneltoetsen",
       "blocks": [
         {
-          "p": "Je stelt beide sneltoetsen voor dicteren in via Instellingen → Interface. Elke sneltoets is een gewone combinatie met een speciale toets, of één toets (een losse linker- of rechterversie van een speciale toets, of F5 t/m F12). Voor één toets is de toestemming Toegankelijkheid nodig, zodat de native event tap kan worden geïnstalleerd. De twee sneltoetsen kunnen niet dezelfde combinatie gebruiken."
+          "p": "Je stelt beide sneltoetsen voor dicteren in via Instellingen → Interface. Elke sneltoets is een gewone combinatie met een speciale toets, of één toets (één losse speciale toets, links of rechts, of F5 t/m F12). Voor één toets is de toestemming Toegankelijkheid nodig, zodat de native event tap kan worden geïnstalleerd. De twee sneltoetsen kunnen niet dezelfde combinatie gebruiken."
         },
         {
           "table": [
@@ -198,7 +198,7 @@
           "p": "Begin met een korte vergadering van ongeveer 15 minuten. Lange gesprekken zijn voor lokale AI moeilijker getrouw samen te vatten: nuances, voorwaarden en toezeggingen kunnen verloren gaan."
         },
         {
-          "p": "Een krachtigere Mac kan grotere modellen draaien, maar dat garandeert geen betere samenvatting. Soufflé onderzoekt mogelijkheden voor verschillende Macs met Apple Silicon, ook voor bescheiden modellen."
+          "p": "Een krachtigere Mac kan grotere modellen draaien, maar dat garandeert geen betere samenvatting. Soufflé onderzoekt wat mogelijk is op verschillende Macs met Apple Silicon, ook op minder krachtige."
         }
       ]
     },
@@ -421,7 +421,7 @@
             ],
             [
               "api.github.com",
-              "Vraagt bij het openen, ongeveer één keer per dag en telkens als je op <em>Zoek naar updates</em> klikt of er een nieuwere release is, en haalt de release-opmerkingen op voor Wat is er nieuw. De app stuurt alleen het verzoek zelf: geen identificatie, geen account, geen gebruiksgegevens. Je schakelt de automatische controles uit in Instellingen → Systeem → Over."
+              "Vraagt bij het openen, ongeveer één keer per dag en telkens als je op <em>Zoek naar updates</em> klikt of er een nieuwere release is, en haalt de release-opmerkingen op voor Wat is er nieuw. De app stuurt alleen het verzoek zelf: geen identificatiecode, geen account, geen gebruiksgegevens. Je schakelt de automatische controles uit in Instellingen → Systeem → Over."
             ],
             [
               "github.com",
@@ -478,7 +478,7 @@
       "h": "Exporteren",
       "blocks": [
         {
-          "p": "Elke vergadering kun je exporteren als Markdown, JSON of ondertitels in SRT/VTT, met de opgenomen audio erbij als je die hebt bewaard. Van een vergadering die nog loopt, exporteer je de tekst tot dan toe in dezelfde formaten via het opnamescherm. De audio komt beschikbaar zodra de opname stopt. Het hele archief wordt geëxporteerd als een gewone map met Markdown en JSON. Geen eigen containerformaat waar je later weer uit moet."
+          "p": "Elke vergadering kun je exporteren als Markdown, JSON of ondertitels in SRT/VTT, met de opgenomen audio erbij als je die hebt bewaard. Van een vergadering die nog loopt, exporteer je de tekst tot dan toe in dezelfde formaten via het opnamescherm. De audio komt beschikbaar zodra de opname stopt. Het hele archief wordt geëxporteerd als een gewone map met Markdown en JSON. Geen gesloten formaat waar je later weer vanaf moet."
         }
       ]
     },
@@ -522,7 +522,7 @@
             ],
             [
               "<code>search_meetings</code>",
-              "Doorzoekt de volledige tekst van alleen de transcripten van vergaderingen. <code>query</code> is verplicht, <code>limit</code> optioneel. Een lege zoekopdracht geeft niets terug. Geeft <code>results</code> terug op volgorde van relevantie, elk met <code>id</code>, <code>title</code>, <code>started_at</code> en een <code>snippet</code> waarin treffers tussen <code>**</code> staan en weglatingen met <code>...</code> zijn aangegeven."
+              "Doorzoekt de volledige tekst van transcripten van vergaderingen, en niets anders. <code>query</code> is verplicht, <code>limit</code> optioneel. Een lege zoekopdracht geeft niets terug. Geeft <code>results</code> terug op volgorde van relevantie, elk met <code>id</code>, <code>title</code>, <code>started_at</code> en een <code>snippet</code> waarin treffers tussen <code>**</code> staan en weglatingen met <code>...</code> zijn aangegeven."
             ],
             [
               "<code>get_latest_meeting</code>",
@@ -558,7 +558,7 @@
           ]
         },
         {
-          "p": "<strong>Onderdelen van een vergadering.</strong> <code>get_meeting</code> geeft altijd <code>id</code>, <code>title</code>, <code>started_at</code>, <code>ended_at</code>, <code>is_ongoing</code> en <code>duration_seconds</code> terug. De velden hieronder zijn <code>null</code> als ze niet zijn gevraagd of ontbreken. Gebruik de samenvatting voor een overzicht, de compacte versie voor een zuinige eerste lezing met verlies (controleer <code>is_stale</code>) en het transcript voor exacte citaten. <code>list_meetings</code> geeft <code>has_compact</code> weer."
+          "p": "<strong>Onderdelen van een vergadering.</strong> <code>get_meeting</code> geeft altijd <code>id</code>, <code>title</code>, <code>started_at</code>, <code>ended_at</code>, <code>is_ongoing</code> en <code>duration_seconds</code> terug. De velden hieronder zijn <code>null</code> als ze niet zijn gevraagd of ontbreken. Gebruik de samenvatting voor een overzicht, de compacte versie voor een zuinige eerste indruk waarin details kunnen ontbreken (controleer <code>is_stale</code>) en het transcript voor exacte citaten. <code>list_meetings</code> geeft <code>has_compact</code> weer."
         },
         {
           "table": [
@@ -637,19 +637,19 @@
             ],
             [
               "<code>--transcribe-file &lt;WAV&gt;</code>",
-              "Transcribeert een WAV-bestand en drukt de tekst af."
+              "Transcribeert een WAV-bestand en toont de tekst."
             ],
             [
               "<code>--summarize-meeting &lt;ID&gt;</code>",
-              "Vat een bewaarde vergadering samen in het Frans of Engels, bewaart de samenvatting erbij en drukt de vergadering af."
+              "Vat een bewaarde vergadering samen in het Frans of Engels, bewaart de samenvatting erbij en toont de vergadering."
             ],
             [
               "<code>--compact-meeting &lt;ID&gt;</code>",
-              "Bewaart een compact transcript van een gestopte vergadering en drukt het af (experimenteel)."
+              "Bewaart en toont een compact transcript van een gestopte vergadering (experimenteel)."
             ],
             [
               "<code>--aec-replay &lt;WAV&gt;</code>",
-              "Hulpmiddel voor ontwikkelaars voor echo-onderdrukking. Speelt een verliesvrije stereo-opname in float32 op 48 kHz opnieuw af (microfoon links, systeemaudio rechts) en drukt altijd meetwaarden in JSON af. De app schrijft zo’n bestand alleen als die is gestart met <code>SOUFFLE_AEC_DIAGNOSTIC=1</code> terwijl het bewaren van vergaderaudio aanstaat."
+              "Hulpmiddel voor ontwikkelaars voor echo-onderdrukking. Speelt een verliesvrije stereo-opname in float32 op 48 kHz opnieuw af (microfoon links, systeemaudio rechts) en geeft altijd meetwaarden in JSON. De app schrijft zo’n bestand alleen als die is gestart met <code>SOUFFLE_AEC_DIAGNOSTIC=1</code> terwijl het bewaren van vergaderaudio aanstaat."
             ]
           ]
         },
@@ -674,7 +674,7 @@
             ],
             [
               "<code>--json</code>",
-              "Drukt JSON af in plaats van tekst en logt alleen waarschuwingen."
+              "Geeft JSON in plaats van tekst en logt alleen waarschuwingen."
             ]
           ]
         },
@@ -710,12 +710,12 @@
             ],
             [
               "<code>--json</code>",
-              "Drukt het resultaat af op één regel en logt alleen waarschuwingen."
+              "Geeft het resultaat op één regel en logt alleen waarschuwingen."
             ]
           ]
         },
         {
-          "p": "<code>--summarize-meeting</code> drukt de bewaarde vergadering af als JSON (ingesprongen zonder <code>--json</code>). <code>--compact-meeting</code> heeft een gestopte vergadering nodig. Is er een actuele compacte versie, dan krijg je die. Anders wordt die gegenereerd, waarbij het compressiemodel eerst wordt gedownload als het ontbreekt (ongeveer 713 MB). De opdracht drukt de compacte tekst af, of met <code>--json</code> een object met <code>text</code>, <code>model</code>, <code>rate</code>, <code>generated_at</code>, <code>is_stale</code>, <code>source_sha256</code> en <code>approx_tokens</code>."
+          "p": "<code>--summarize-meeting</code> geeft de bewaarde vergadering als JSON (ingesprongen zonder <code>--json</code>). <code>--compact-meeting</code> heeft een gestopte vergadering nodig. Is er een actuele compacte versie, dan krijg je die. Anders wordt die gegenereerd, waarbij het compressiemodel eerst wordt gedownload als het ontbreekt (ongeveer 713 MB). De opdracht geeft de compacte tekst, of met <code>--json</code> een object met <code>text</code>, <code>model</code>, <code>rate</code>, <code>generated_at</code>, <code>is_stale</code>, <code>source_sha256</code> en <code>approx_tokens</code>."
         },
         {
           "p": "<strong>Logboek en afsluitcodes.</strong> Resultaten gaan naar stdout, logregels naar stderr. <code>SOUFFLE_LOG</code> stelt het logfilter in. De standaard is <code>souffle=info,warn</code>, of <code>souffle=warn,warn</code> met <code>--json</code>."
@@ -724,7 +724,7 @@
           "table": [
             [
               "<code>0</code>",
-              "Gelukt, of hulptekst afgedrukt."
+              "Gelukt, of hulptekst getoond."
             ],
             [
               "<code>1</code>",
@@ -870,7 +870,7 @@
             ],
             [
               "<code>souffle-mcp</code>",
-              "De MCP-server die in de bundel zit. Hij leest de database alleen."
+              "De MCP-server die in de bundel zit. Die opent de database alleen-lezen."
             ],
             [
               "<code>souffle-typography</code>",
