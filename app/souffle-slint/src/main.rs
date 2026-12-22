@@ -25,6 +25,7 @@ mod model_ui;
 mod onboarding_flags;
 mod onboarding_level;
 mod onboarding_ui;
+mod participants_ui;
 mod permissions_ui;
 mod quit_shutdown;
 mod settings_drafts;
@@ -39,6 +40,8 @@ mod summary;
 mod timeline;
 mod transcript;
 mod transcript_window;
+#[cfg(test)]
+mod translation_tests;
 mod typography;
 #[cfg(test)]
 mod ui_feedback_tests;
@@ -51,9 +54,11 @@ use souffle_lib::app_events::PillHoldKind;
 use souffle_lib::audio::AudioInputDevice;
 use souffle_lib::calendar::CalendarEvent;
 use souffle_lib::commands::SettingsSaveOutcome;
+use souffle_lib::db::timeline::TimelineScope;
 use souffle_lib::engine::{
     TranscriptionProfileSelection, TranscriptionRuntimePhase, TranscriptionSegment,
 };
+use souffle_lib::i18n;
 use souffle_lib::lock_ext::MutexExt;
 use souffle_lib::native::bridge::{AppView, NativeAction};
 use souffle_lib::permissions::{PermState, PermissionKind as DomainPermissionKind};
@@ -64,14 +69,14 @@ mod live_transcript;
 mod live_view;
 use live_transcript::LiveTranscript;
 use live_view::{LiveTranscriptState, push_dictation_words, push_live_blocks};
-use souffle_lib::transcript::{MeetingCalendarContext, MeetingParticipant, MeetingTranscript};
+use souffle_lib::transcript::{MeetingCalendarContext, MeetingTranscript};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::sync::{
-    Arc, Mutex,
+    Arc, Mutex, OnceLock,
     atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering},
 };
-use std::time::Duration;
+use std::time::{Duration, Instant};
 use transcript_window::{TranscriptState, filter_transcript, mount_transcript, unmount_transcript};
 
 /// `AppHandle` was Tauri's cloneable, 'static, `Send`+`Sync` handle used to
@@ -167,12 +172,22 @@ fn set_background_window_drag(window: &MainWindow, enabled: bool) {
 #[cfg(not(target_os = "macos"))]
 fn set_background_window_drag(_window: &MainWindow, _enabled: bool) {}
 
+fn messages() -> &'static i18n::MessageStrings {
+    &i18n::current().strings().messages
+}
+
 fn choose_archive_export_folder() -> Result<Option<String>, String> {
+    let messages = messages();
     let output = std::process::Command::new("osascript")
-        .arg("-e")
-        .arg("POSIX path of (choose folder with prompt \"Choisir un dossier d'export\")")
+        .args(["-e", "on run argv"])
+        .args([
+            "-e",
+            "POSIX path of (choose folder with prompt (item 1 of argv))",
+        ])
+        .args(["-e", "end run"])
+        .arg(messages.choose_export_folder)
         .output()
-        .map_err(|error| format!("Ouvrir le sélecteur de dossier : {error}"))?;
+        .map_err(|error| i18n::fill(messages.folder_picker_failed, &[("error", &error)]))?;
 
     if output.status.success() {
         let path = String::from_utf8_lossy(&output.stdout).trim().to_string();
@@ -202,7 +217,7 @@ fn monitor_archive_export(weak: slint::Weak<MainWindow>, destination: String) {
     slint::spawn_local(async move {
         let result = worker
             .await
-            .map_err(|error| format!("Suivi de l'export interrompu : {error}"));
+            .map_err(|error| i18n::fill(messages().export_interrupted, &[("error", &error)]));
         let Some(window) = weak.upgrade() else {
             return;
         };
@@ -394,37 +409,113 @@ fn wire_summary_template_edit_callbacks(
     });
 }
 
-/// Re-fetches dictations + meetings from the real database and rebuilds the
-/// Timeline model - mirrors features/timeline/controller.svelte.ts's
-/// `refresh()`. Reads the current filter/search straight off the window
-/// (already the source of truth via its in-out properties) rather than
-/// threading them through as parameters.
+/// Re-reads the history from the database and rebuilds the Timeline model.
+/// Without a search only the page on screen is read, with the kind and day
+/// filters applied by the query, so every page holds a full page of entries
+/// and the total counts the whole filtered history. A search matches titles
+/// across the whole filtered history, the chosen day included, and pages
+/// through its matches. Reads the current filters and search straight off
+/// the window (already the source of truth via its in-out properties) rather
+/// than threading them through as parameters.
 fn refresh_timeline(window: &MainWindow, tauri_handle: &AppHandle) {
-    let kind_filter = window.get_kind_filter();
+    settings_kit::refresh_calendar_today(window);
+    let scope = timeline_scope(window);
     let search_query = window.get_search_query().to_string();
+    let db = &tauri_handle.db;
 
-    let state = Arc::clone(tauri_handle);
-    let dictations = match souffle_lib::commands::list_dictation_entries(state, Some(200)) {
-        Ok(entries) => entries,
-        Err(e) => {
-            eprintln!("Failed to list dictation entries: {e}");
-            Vec::new()
-        }
-    };
-    let state = Arc::clone(tauri_handle);
-    let meetings = match souffle_lib::commands::list_meetings(state) {
-        Ok(meetings) => meetings,
-        Err(e) => {
-            eprintln!("Failed to list meetings: {e}");
-            Vec::new()
-        }
-    };
-
-    let is_empty = dictations.is_empty() && meetings.is_empty();
-    let groups = timeline::build_groups(&dictations, &meetings, kind_filter, &search_query);
-    window.set_timeline_has_matches(!groups.is_empty());
-    timeline::show_history(window, groups);
+    let is_empty = db.count_timeline(&TimelineScope::default()).map_or_else(
+        |e| {
+            eprintln!("Failed to count the history: {e}");
+            true
+        },
+        |count| count == 0,
+    );
+    if search_query.trim().is_empty() {
+        TIMELINE_SEARCH_GENERATION.fetch_add(1, Ordering::AcqRel);
+        let page = history_page(db, &scope, timeline::requested_page(window));
+        window.set_timeline_has_matches(!page.groups.is_empty());
+        timeline::show_page(window, page);
+    } else {
+        search_timeline(window, tauri_handle, scope, search_query);
+    }
     window.set_timeline_is_empty(is_empty);
+}
+
+/// A search reads the whole filtered history, so it runs off the UI thread.
+/// Typing fast starts several reads that can finish out of order: only the
+/// newest one may write the window.
+static TIMELINE_SEARCH_GENERATION: AtomicU64 = AtomicU64::new(0);
+
+fn search_timeline(
+    window: &MainWindow,
+    tauri_handle: &AppHandle,
+    scope: TimelineScope,
+    search_query: String,
+) {
+    let generation = TIMELINE_SEARCH_GENERATION.fetch_add(1, Ordering::AcqRel) + 1;
+    let weak = window.as_weak();
+    let handle = tauri_handle.clone();
+    souffle_lib::async_runtime::spawn_blocking(move || {
+        let matches = handle
+            .db
+            .list_timeline(&scope, 0, None)
+            .map(|items| timeline::matching_items(items, &search_query))
+            .unwrap_or_else(|e| {
+                eprintln!("Failed to list the history: {e}");
+                Vec::new()
+            });
+        let _ = slint::invoke_from_event_loop(move || {
+            if TIMELINE_SEARCH_GENERATION.load(Ordering::Acquire) != generation {
+                return;
+            }
+            if let Some(window) = weak.upgrade() {
+                let groups = timeline::build_groups(&matches, &search_query);
+                window.set_timeline_has_matches(!groups.is_empty());
+                timeline::show_history(&window, groups);
+            }
+        });
+    });
+}
+
+/// The part of the history the window's kind and day filters keep.
+fn timeline_scope(window: &MainWindow) -> TimelineScope {
+    let date = window.get_date_filter();
+    let day = u32::try_from(date.month)
+        .ok()
+        .zip(u32::try_from(date.day).ok())
+        .and_then(|(month, day)| chrono::NaiveDate::from_ymd_opt(date.year, month, day))
+        .filter(|_| date.year > 0);
+    TimelineScope {
+        source: timeline::timeline_source(window.get_kind_filter()),
+        during: day.map(timeline::day_span),
+    }
+}
+
+/// Page `requested` of the history, or its last page when it no longer
+/// reaches that far, read from the database alone.
+fn history_page(
+    db: &souffle_lib::db::Database,
+    scope: &TimelineScope,
+    requested: usize,
+) -> timeline::HistoryPage {
+    let size = timeline::HISTORY_PAGE_SIZE;
+    let total = db.count_timeline(scope).unwrap_or_else(|e| {
+        eprintln!("Failed to count the history: {e}");
+        0
+    });
+    let (page, page_count) = timeline::page_bounds(total, requested, size);
+    let items = db
+        .list_timeline(scope, page * size, Some(size))
+        .unwrap_or_else(|e| {
+            eprintln!("Failed to list the history: {e}");
+            Vec::new()
+        });
+    timeline::HistoryPage {
+        groups: timeline::build_groups(&items, ""),
+        page,
+        page_count,
+        total,
+    }
 }
 
 /// system-audio.ts's `liveSystemAudioState`: no snapshot yet means the
@@ -450,17 +541,6 @@ fn summary_model_label(window: &MainWindow, id: &str) -> slint::SharedString {
         .find(|&i| ids.row_data(i).as_deref() == Some(id))
         .and_then(|i| labels.row_data(i))
         .unwrap_or_else(|| id.into())
-}
-
-/// MeetingHeaderSection.svelte's participant chip. The "(organisateur)" /
-/// "(vous)" suffixes are worded in `meeting_detail.slint` behind @tr(), so
-/// they follow the UI locale (SOU-246).
-fn participant_chip(p: &MeetingParticipant) -> MeetingParticipantChip {
-    MeetingParticipantChip {
-        name: p.name.clone().into(),
-        is_organizer: p.is_organizer,
-        is_current_user: p.is_current_user,
-    }
 }
 
 /// Parts of the meta line in MeetingHeaderSection.svelte (date, duration,
@@ -540,11 +620,7 @@ fn populate_meeting_detail(window: &MainWindow, handle: &AppHandle, meeting: &Me
     window.set_meeting_detail_delete_error("".into());
     window.set_meeting_detail_export_error("".into());
     window.set_meeting_detail_audio_export_error("".into());
-    let participants: Vec<MeetingParticipantChip> =
-        meeting.participants.iter().map(participant_chip).collect();
-    window.set_meeting_detail_participants(
-        std::rc::Rc::new(slint::VecModel::from(participants)).into(),
-    );
+    participants_ui::show_detail(window, &meeting.participants);
     window.set_meeting_detail_notes(meeting.notes.clone().unwrap_or_default().into());
     window.set_meeting_detail_notes_save_state(NotesSaveState::Idle);
     window.set_meeting_detail_transcript_segment_count(meeting.segments.len() as i32);
@@ -688,9 +764,7 @@ fn wire_meeting_detail_delete(
                 refresh_timeline(&window, &handle);
             }
             Err(souffle_lib::meeting_access::MeetingDeleteError::Blocked(_)) => {}
-            Err(souffle_lib::meeting_access::MeetingDeleteError::Failed(error)) => {
-                window.set_meeting_detail_delete_error(error.into())
-            }
+            Err(error) => window.set_meeting_detail_delete_error(error.to_string().into()),
         }
     });
 }
@@ -705,7 +779,7 @@ fn wire_timeline_item_removed(window: &MainWindow, handle: AppHandle) {
             TimelineKind::Meeting => match action_guards::delete_from_handler(&handle, &id) {
                 Ok(()) => Ok(()),
                 Err(souffle_lib::meeting_access::MeetingDeleteError::Blocked(_)) => return,
-                Err(souffle_lib::meeting_access::MeetingDeleteError::Failed(error)) => Err(error),
+                Err(error) => Err(error.to_string()),
             },
         };
         if let Err(error) = result {
@@ -1517,11 +1591,8 @@ fn load_audio_devices(
 }
 
 fn project_sample_rate(window: &MainWindow, hz: Option<u32>) {
-    window.set_settings_sample_rate_label(
-        hz.map(audio_ui::format_sample_rate_hz)
-            .unwrap_or_default()
-            .into(),
-    );
+    window
+        .set_settings_sample_rate_hz(hz.and_then(|hz| i32::try_from(hz).ok()).unwrap_or_default());
     window.set_settings_sample_rate_high(hz.is_some_and(audio_ui::sample_rate_blocks_conferencing));
 }
 
@@ -1572,6 +1643,22 @@ fn apply_waveform_summary(
         audio_player::waveform_commands(&summary.peaks).into(),
     );
     window.set_meeting_detail_audio_waveform_bars(summary.peaks.len() as i32);
+    let lane = |peaks: Option<&Vec<f32>>, lane| {
+        peaks
+            .map(|peaks| audio_player::lane_commands(peaks, lane))
+            .unwrap_or_default()
+            .into()
+    };
+    let lanes = summary.lanes.as_ref();
+    window.set_meeting_detail_audio_two_lanes(lanes.is_some());
+    window.set_meeting_detail_audio_lane_me_commands(lane(
+        lanes.map(|lanes| &lanes.me),
+        audio_player::WaveformLane::Me,
+    ));
+    window.set_meeting_detail_audio_lane_them_commands(lane(
+        lanes.map(|lanes| &lanes.them),
+        audio_player::WaveformLane::Them,
+    ));
     window.set_meeting_detail_audio_duration_label(
         timeline::format_duration(summary.duration_seconds).into(),
     );
@@ -1623,6 +1710,9 @@ fn load_meeting_audio(
 fn reset_meeting_audio_labels(window: &MainWindow) {
     window.set_meeting_detail_audio_waveform_commands("".into());
     window.set_meeting_detail_audio_waveform_bars(0);
+    window.set_meeting_detail_audio_two_lanes(false);
+    window.set_meeting_detail_audio_lane_me_commands("".into());
+    window.set_meeting_detail_audio_lane_them_commands("".into());
     window.set_meeting_detail_audio_duration_label("".into());
     window.set_meeting_detail_audio_position_label(timeline::format_duration(0.0).into());
     window.set_meeting_detail_audio_progress(0.0);
@@ -1723,6 +1813,7 @@ fn open_meeting_detail(
 ) {
     stop_audio_player(player, progress_timer);
     unmount_transcript(window, transcript_state);
+    participants_ui::close_detail_editor(window);
     let state = Arc::clone(handle);
     match souffle_lib::commands::get_meeting(state, meeting_id.to_string()) {
         Ok(meeting) => {
@@ -1780,17 +1871,11 @@ async fn model_load_required(
         match status.phase {
             TranscriptionRuntimePhase::Ready => Ok(None),
             TranscriptionRuntimePhase::LoadRequired => Ok(Some(selection)),
-            TranscriptionRuntimePhase::DownloadRequired => {
-                Err("Modèle non téléchargé - ouvrez Réglages pour le télécharger.".into())
-            }
+            TranscriptionRuntimePhase::DownloadRequired => Err("MODEL_NOT_DOWNLOADED".into()),
             TranscriptionRuntimePhase::Downloading
             | TranscriptionRuntimePhase::Loading
-            | TranscriptionRuntimePhase::Unloading => {
-                Err("Le modèle est en cours de préparation. Réessayez lorsqu’il est prêt.".into())
-            }
-            TranscriptionRuntimePhase::Failed => {
-                Err("Le modèle est en erreur. Réessayez depuis Réglages.".into())
-            }
+            | TranscriptionRuntimePhase::Unloading => Err("MODEL_PREPARING".into()),
+            TranscriptionRuntimePhase::Failed => Err("MODEL_ERROR".into()),
             TranscriptionRuntimePhase::AudioFailed => {
                 // A concurrent new audio failure retains its own diagnostic.
                 Err(worker_handle
@@ -1927,6 +2012,7 @@ fn show_recording_starting_with_cancel(
     window.set_live_elapsed_offset_seconds(0);
     if mode == RecordingMode::Meeting {
         window.set_live_notes("".into());
+        participants_ui::clear_live(window);
     }
     window.set_recording_starting(true);
     window.set_recording_mode(mode);
@@ -1997,6 +2083,7 @@ fn sync_dictation_finalizing(window: &MainWindow) {
 
 fn set_recording_idle(window: &MainWindow) {
     window.set_recording_mode(RecordingMode::Idle);
+    window.set_live_export_error("".into());
     let timers = RECORDING_TIMERS.with(|slot| slot.borrow_mut().take());
     drop(timers);
     window.set_live_system_audio(LiveSystemAudio::Pending);
@@ -2087,27 +2174,30 @@ fn start_recording_timers(window: &MainWindow, autosave: LiveNotesAutosave) -> R
     }
 }
 
+/// The id of the meeting being recorded, when one is.
+fn recording_meeting_id(handle: &AppHandle) -> Option<String> {
+    match handle.current_machine_state() {
+        Ok(souffle_lib::state_machine::AppStateMachine::RecordingMeeting {
+            meeting_id, ..
+        }) => Some(meeting_id),
+        Ok(souffle_lib::state_machine::AppStateMachine::Idle)
+        | Ok(souffle_lib::state_machine::AppStateMachine::Downloading { .. })
+        | Ok(souffle_lib::state_machine::AppStateMachine::Downloaded { .. })
+        | Ok(souffle_lib::state_machine::AppStateMachine::Loading { .. })
+        | Ok(souffle_lib::state_machine::AppStateMachine::Ready { .. })
+        | Ok(souffle_lib::state_machine::AppStateMachine::RecordingDictation { .. })
+        | Ok(souffle_lib::state_machine::AppStateMachine::Stopping { .. })
+        | Ok(souffle_lib::state_machine::AppStateMachine::Unloading { .. })
+        | Ok(souffle_lib::state_machine::AppStateMachine::Error { .. })
+        | Err(_) => None,
+    }
+}
+
 /// The live meeting notes autosave: saves the notes field whenever it
 /// differs from what was last saved for the meeting being recorded.
 fn live_notes_autosave(handle: AppHandle) -> LiveNotesAutosave {
     Box::new(move |window, saved_live_notes| {
-        let meeting_id = match handle.current_machine_state() {
-            Ok(souffle_lib::state_machine::AppStateMachine::RecordingMeeting {
-                meeting_id,
-                ..
-            }) => Some(meeting_id),
-            Ok(souffle_lib::state_machine::AppStateMachine::Idle)
-            | Ok(souffle_lib::state_machine::AppStateMachine::Downloading { .. })
-            | Ok(souffle_lib::state_machine::AppStateMachine::Downloaded { .. })
-            | Ok(souffle_lib::state_machine::AppStateMachine::Loading { .. })
-            | Ok(souffle_lib::state_machine::AppStateMachine::Ready { .. })
-            | Ok(souffle_lib::state_machine::AppStateMachine::RecordingDictation { .. })
-            | Ok(souffle_lib::state_machine::AppStateMachine::Stopping { .. })
-            | Ok(souffle_lib::state_machine::AppStateMachine::Unloading { .. })
-            | Ok(souffle_lib::state_machine::AppStateMachine::Error { .. })
-            | Err(_) => None,
-        };
-        let Some(meeting_id) = meeting_id else {
+        let Some(meeting_id) = recording_meeting_id(&handle) else {
             *saved_live_notes.borrow_mut() = None;
             return;
         };
@@ -2169,7 +2259,7 @@ fn ollama_pull_channel(
             };
             let status = if let Some(total) = progress.total_bytes.filter(|t| *t > 0) {
                 format!(
-                    "{} \u{2014} {:.0}%",
+                    "{} \u{b7} {:.0}%",
                     progress.status,
                     (progress.downloaded_bytes as f64 / total as f64) * 100.0
                 )
@@ -2487,6 +2577,10 @@ where
 struct DictationHud {
     handle: AppHandle,
     hold: u64,
+    /// When the shortcut started the take.
+    started: Instant,
+    /// When the user first asked to stop it.
+    stop_requested: OnceLock<Instant>,
 }
 
 impl DictationHud {
@@ -2495,6 +2589,8 @@ impl DictationHud {
             Ok(hold) => Some(Self {
                 handle: handle.clone(),
                 hold,
+                started: Instant::now(),
+                stop_requested: OnceLock::new(),
             }),
             Err(error) => {
                 eprintln!("Failed to show the dictation HUD: {error}");
@@ -2508,6 +2604,30 @@ impl DictationHud {
             eprintln!("Failed to update the dictation HUD: {error}");
         }
     }
+
+    /// Marks the user's stop. Only the first one counts: a stop pressed
+    /// while the model loads is replayed once it has.
+    fn stop_requested(&self) {
+        self.stop_requested.get_or_init(Instant::now);
+    }
+
+    /// How long the user held the take, from the shortcut to the stop.
+    fn take_duration(&self) -> Duration {
+        self.stop_requested
+            .get_or_init(Instant::now)
+            .saturating_duration_since(self.started)
+    }
+}
+
+/// A take under this is too short for any words (SOU-034).
+const DICTATION_TOO_SHORT: Duration = Duration::from_millis(500);
+/// How long the pill keeps the "too short" nudge before it goes.
+const DICTATION_TOO_SHORT_NUDGE: Duration = Duration::from_secs(2);
+
+/// Whether the pill nudges the user after a take: it was too short and
+/// nothing was heard. Words heard in a short take are still pasted.
+fn dictation_too_short(take: Duration, raw_text: &str) -> bool {
+    take < DICTATION_TOO_SHORT && raw_text.trim().is_empty()
 }
 
 impl Drop for DictationHud {
@@ -2619,7 +2739,7 @@ async fn start_meeting(
     live_state: LiveTranscriptState,
 ) -> Result<(), String> {
     ensure_model_ready(&handle).await?;
-    let title = format!("Meeting {}", default_meeting_date());
+    let title = default_meeting_title(messages(), chrono::Local::now().date_naive());
     // Off the UI thread (SOU-258): the diarized engine reset alone takes
     // seconds, and it used to run in `block_on` on the main thread. A
     // meeting start touches no main-thread-only API (no Escape binding;
@@ -2634,15 +2754,15 @@ async fn start_meeting(
     .await
 }
 
-/// `M/D/YYYY`, matching `new Date().toLocaleDateString()`'s en-US default
-/// used by `defaultMeetingTitle()`.
-fn default_meeting_date() -> String {
-    let local = chrono::Local::now();
-    format!(
-        "{}/{}/{}",
-        local.format("%-m"),
-        local.format("%-d"),
-        local.format("%Y")
+fn default_meeting_title(messages: &i18n::MessageStrings, day: chrono::NaiveDate) -> String {
+    use chrono::Datelike;
+    i18n::fill(
+        messages.meeting_title,
+        &[
+            ("day", &day.day()),
+            ("month", &day.month()),
+            ("year", &day.year()),
+        ],
     )
 }
 
@@ -2705,13 +2825,11 @@ async fn wait_for_meeting_finalization(handle: &AppHandle, meeting_id: &str) -> 
                 ..
             }
             | AppStateMachine::Unloading { .. } => {
-                return Err(
-                    "La réunion a quitté son état de finalisation de façon inattendue.".into(),
-                );
+                return Err("MEETING_FINALIZATION_UNEXPECTED_STATE".into());
             }
         }
         if tokio::time::Instant::now() >= deadline {
-            return Err("La finalisation de la réunion a dépassé 30 secondes.".into());
+            return Err("MEETING_FINALIZATION_TIMEOUT".into());
         }
         tokio::time::sleep(Duration::from_millis(50)).await;
     }
@@ -2729,6 +2847,9 @@ async fn read_live_dictation_text(weak: slint::Weak<MainWindow>) -> String {
 /// Status code `idle_view.slint` translates and pairs with the action that
 /// opens the Permissions dialog.
 const PASTE_ACCESSIBILITY_MISSING: &str = "PASTE_ACCESSIBILITY_MISSING";
+/// Status codes `idle_view.slint` translates for any other paste failure.
+const PASTE_FAILED_COPIED: &str = "PASTE_FAILED_COPIED";
+const PASTE_AND_COPY_FAILED: &str = "PASTE_AND_COPY_FAILED";
 
 /// Why a finished dictation still needs the user: the banner text (or a code
 /// the view translates), plus the raw paste error when the paste is what
@@ -2758,15 +2879,12 @@ fn paste_failure(
     let status = if paste_error == souffle_lib::clipboard::ACCESSIBILITY_STALE_ERROR {
         PASTE_ACCESSIBILITY_MISSING.to_string()
     } else {
+        eprintln!("Dictation paste failed: {paste_error}");
         match copy() {
-            Ok(()) => format!(
-                "Collage impossible. Le texte a été copié dans le presse-papiers : {paste_error}"
-            ),
+            Ok(()) => PASTE_FAILED_COPIED.to_string(),
             Err(copy_error) => {
                 eprintln!("Dictation fallback copy failed: {copy_error}");
-                format!(
-                    "Collage et copie impossibles. Récupérez le texte ci-dessous : {paste_error}; {copy_error}"
-                )
+                PASTE_AND_COPY_FAILED.to_string()
             }
         }
     };
@@ -3291,6 +3409,9 @@ fn wire_onboarding_callbacks(
         let Some(window) = weak.upgrade() else {
             return;
         };
+        if !settings_capture_action_allowed(&handle) {
+            return;
+        }
         let Some(key) = shortcut_capture::take_pressed_key() else {
             return;
         };
@@ -3323,6 +3444,9 @@ fn wire_onboarding_callbacks(
         let Some(window) = weak.upgrade() else {
             return;
         };
+        if !settings_capture_action_allowed(&handle) {
+            return;
+        }
         let Some(name) =
             shortcut_capture::take_pressed_key().and_then(shortcut_capture::released_modifier)
         else {
@@ -3344,6 +3468,9 @@ fn wire_onboarding_callbacks(
         let Some(window) = weak.upgrade() else {
             return;
         };
+        if !settings_capture_action_allowed(&handle) {
+            return;
+        }
         apply_onboarding_shortcut(&handle, &window, &ob_for_clear, String::new());
     });
 
@@ -4195,7 +4322,10 @@ fn apply_startup_update_dialogs(
         }
     } else if settings.last_seen_version != current_version {
         window.set_whats_new_version(current_version.clone().into());
-        let blocks = markdown::render_blocks(&format!("Mis à jour vers v{current_version}."));
+        let blocks = markdown::render_blocks(&i18n::fill(
+            messages().updated_to,
+            &[("version", &current_version)],
+        ));
         window.set_whats_new_content_blocks(std::rc::Rc::new(slint::VecModel::from(blocks)).into());
         window.set_whats_new_open(true);
     }
@@ -4214,7 +4344,7 @@ fn apply_startup_update_dialogs(
                 window.set_update_latest_version(latest_version.into());
                 let notes = result
                     .release_notes
-                    .unwrap_or_else(|| "Voir les notes de version sur GitHub.".to_string());
+                    .unwrap_or_else(|| messages().see_release_notes.to_string());
                 let blocks = markdown::render_blocks(&notes);
                 window.set_update_release_notes_blocks(
                     std::rc::Rc::new(slint::VecModel::from(blocks)).into(),
@@ -4415,6 +4545,7 @@ fn wire_callbacks(
                 souffle_lib::async_runtime::spawn(async move {
                     let slot = hud.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
                     if let Some(hud) = slot.as_ref() {
+                        hud.stop_requested();
                         hud.set(PillHoldKind::Finalizing);
                     }
                 });
@@ -4493,6 +4624,7 @@ fn wire_callbacks(
                 // "finalizing" under the last words, until the text is
                 // pasted or the dictation fails, when `hud` is dropped.
                 let hud = take_dictation_hud(&dictation_hud);
+                let take = hud.as_ref().map(DictationHud::take_duration);
                 if let Some(hud) = &hud {
                     hud.set(PillHoldKind::Finalizing);
                 }
@@ -4501,6 +4633,8 @@ fn wire_callbacks(
                     Ok(()) => read_live_dictation_text(weak.clone()).await,
                     Err(_) => String::new(),
                 };
+                let too_short = stopped.is_ok()
+                    && take.is_some_and(|take| dictation_too_short(take, &raw_text));
                 let finalizing = stopped.is_ok()
                     && !raw_text.trim().is_empty()
                     && souffle_lib::commands::get_settings(Arc::clone(&handle)).is_ok_and(
@@ -4550,6 +4684,10 @@ fn wire_callbacks(
                 stop_in_flight.store(false, Ordering::Release);
                 if stop_failed {
                     return;
+                }
+                if too_short && let Some(hud) = &hud {
+                    hud.set(PillHoldKind::TooShort);
+                    tokio::time::sleep(DICTATION_TOO_SHORT_NUDGE).await;
                 }
                 let notify_handle = Arc::clone(&handle);
                 let result =
@@ -4647,6 +4785,14 @@ fn wire_callbacks(
     window.on_filter_changed(move |kind| {
         if let Some(window) = weak.upgrade() {
             window.set_kind_filter(kind);
+            refresh_timeline(&window, &handle);
+        }
+    });
+
+    let weak = window.as_weak();
+    let handle = tauri_handle.clone();
+    window.on_date_filter_changed(move || {
+        if let Some(window) = weak.upgrade() {
             refresh_timeline(&window, &handle);
         }
     });
@@ -4825,7 +4971,7 @@ fn wire_callbacks(
             return;
         }
         let id = window.get_active_meeting_id().to_string();
-        if id.is_empty() {
+        if id.is_empty() || !action_guards::meeting_released(&handle_sum, &id) {
             return;
         }
         let generation = summary_jobs
@@ -4922,8 +5068,11 @@ fn wire_callbacks(
         let Some(window) = weak_export.upgrade() else {
             return;
         };
-        window.set_meeting_detail_export_error("".into());
         let id = window.get_active_meeting_id().to_string();
+        if !action_guards::meeting_released(&handle_export, &id) {
+            return;
+        }
+        window.set_meeting_detail_export_error("".into());
         let handle = handle_export.clone();
         let weak_for_done = weak_export.clone();
         slint::spawn_local(async move {
@@ -4951,8 +5100,11 @@ fn wire_callbacks(
         let Some(window) = weak_export_audio.upgrade() else {
             return;
         };
-        window.set_meeting_detail_audio_export_error("".into());
         let id = window.get_active_meeting_id().to_string();
+        if !action_guards::meeting_released(&handle_export_audio, &id) {
+            return;
+        }
+        window.set_meeting_detail_audio_export_error("".into());
         let handle = handle_export_audio.clone();
         let weak_for_done = weak_export_audio.clone();
         slint::spawn_local(async move {
@@ -4964,6 +5116,50 @@ fn wire_callbacks(
             .await;
             if let (Some(window), Err(e)) = (weak_for_done.upgrade(), result) {
                 window.set_meeting_detail_audio_export_error(e.into());
+            }
+        })
+        .expect("slint event loop not running");
+    });
+
+    // SOU-157: the meeting being recorded exports what it holds so far, its
+    // notes saved first since the autosave only runs on a debounce.
+    let weak_live_export = window.as_weak();
+    let handle_live_export = tauri_handle.clone();
+    window.on_live_export_requested(move |format| {
+        let Some(window) = weak_live_export.upgrade() else {
+            return;
+        };
+        let Ok(souffle_lib::state_machine::AppStateMachine::RecordingMeeting {
+            meeting_id, ..
+        }) = handle_live_export.current_machine_state()
+        else {
+            return;
+        };
+        window.set_live_export_error("".into());
+        if let Err(e) = souffle_lib::commands::save_meeting_notes(
+            Arc::clone(&handle_live_export),
+            meeting_id.clone(),
+            Some(window.get_live_notes().to_string()),
+        ) {
+            window.set_live_export_error(e.into());
+            return;
+        }
+        let handle = handle_live_export.clone();
+        let weak_for_done = weak_live_export.clone();
+        slint::spawn_local(async move {
+            let result = run_on_main_thread(move || {
+                souffle_lib::async_runtime::block_on(async move {
+                    souffle_lib::commands::save_meeting_export(
+                        handle,
+                        meeting_id,
+                        export_format_from_slint(format),
+                    )
+                    .await
+                })
+            })
+            .await;
+            if let (Some(window), Err(e)) = (weak_for_done.upgrade(), result) {
+                window.set_live_export_error(e.into());
             }
         })
         .expect("slint event loop not running");
@@ -5123,6 +5319,8 @@ fn wire_callbacks(
         set_background_window_drag(&window, !hovered);
     });
 
+    participants_ui::wire(window, &tauri_handle);
+
     let weak = window.as_weak();
     let handle = tauri_handle.clone();
     window.on_meeting_detail_rename(move |new_title| {
@@ -5266,15 +5464,12 @@ fn wire_callbacks(
     // flushes through the same controller instance as quit, rather than a
     // second one that could drift out of sync.
     let settings_drafts_for_quit = settings_drafts.clone();
-    let weak_quit = window.as_weak();
-    let io_quit = settings_io.clone();
-    window.on_settings_quit_requested(move || {
-        if let Some(w) = weak_quit.upgrade() {
-            clear_quit_failure(&w);
-            capture_and_submit_window_geometry(&w, &io_quit);
-        }
-        settings_drafts_for_quit.request_quit();
-    });
+    wire_quit(
+        window,
+        tauri_handle.clone(),
+        settings_io.clone(),
+        Rc::new(move || settings_drafts_for_quit.request_quit()),
+    );
     // Not part of `AppSettings` (see `get_shortcuts`/`save_shortcuts`), so it
     // gets its own cache next to `settings_state` rather than folding into it.
     let shortcuts_state: Rc<RefCell<Option<ShortcutSettings>>> = Rc::new(RefCell::new(None));
@@ -5687,6 +5882,19 @@ fn wire_callbacks(
     });
 
     let weak = window.as_weak();
+    let settings_io_for_pill_echo = settings_io.clone();
+    window.on_settings_pill_echo_changed(move |echo| {
+        save_settings_field(
+            &settings_io_for_pill_echo,
+            souffle_lib::commands::SettingsSaveLane::General,
+            move |settings| settings.pill_echo = echo,
+        );
+        if let Some(window) = weak.upgrade() {
+            window.set_settings_pill_echo(echo);
+        }
+    });
+
+    let weak = window.as_weak();
     let settings_io_for_feedback_enabled = settings_io.clone();
     window.on_settings_feedback_sounds_enabled_changed(move |enabled| {
         save_settings_field(
@@ -5847,6 +6055,33 @@ fn wire_callbacks(
                     return;
                 };
                 load_calendars_if_enabled(&window, &settings_state, publication_io);
+            },
+        );
+    });
+
+    let weak = window.as_weak();
+    let handle = tauri_handle.clone();
+    let settings_io_for_only_with_others = settings_io.clone();
+    let upcoming_for_only_with_others = upcoming_cache.clone();
+    window.on_settings_calendar_only_with_others_changed(move |enabled| {
+        let weak = weak.clone();
+        let handle = handle.clone();
+        let upcoming = upcoming_for_only_with_others.clone();
+        save_settings_field_then(
+            &settings_io_for_only_with_others,
+            souffle_lib::commands::SettingsSaveLane::General,
+            move |settings| settings.calendar_only_with_others = enabled,
+            move |order, outcome| {
+                if !order.publishes_to_open_window() {
+                    return;
+                }
+                if let SettingsSaveOutcome::Observed { settings, .. } = outcome
+                    && let Some(window) = weak.upgrade()
+                {
+                    window
+                        .set_settings_calendar_only_with_others(settings.calendar_only_with_others);
+                    refresh_upcoming(&window, &handle, upcoming);
+                }
             },
         );
     });
@@ -6043,7 +6278,9 @@ fn wire_callbacks(
         slint::spawn_local(async move {
             let selection = picker
                 .await
-                .map_err(|error| format!("Sélecteur de dossier interrompu : {error}"))
+                .map_err(|error| {
+                    i18n::fill(messages().folder_picker_interrupted, &[("error", &error)])
+                })
                 .and_then(|result| result);
             let Some(window) = weak.upgrade() else {
                 return;
@@ -7029,12 +7266,10 @@ fn wire_callbacks(
         match souffle_lib::commands::copy_text(text) {
             Ok(()) => {
                 window.set_dictation_recovery_text("".into());
-                window.set_transcription_status_message(
-                    "Texte de la dictée copié dans le presse-papiers.".into(),
-                );
+                window.set_transcription_status_message(messages().dictation_copied.into());
             }
             Err(error) => window.set_transcription_status_message(
-                format!("Copie impossible; le texte reste disponible : {error}").into(),
+                i18n::fill(messages().dictation_copy_failed, &[("error", &error)]).into(),
             ),
         }
     });
@@ -7132,6 +7367,7 @@ fn dispatch_native_action(
             action_guards::refresh(window);
             refresh_model_runtime(window.as_weak(), handle.clone());
             wake_resume_ui::state_changed(window, handle);
+            participants_ui::state_changed(window, handle);
         }
         NativeAction::MeetingDeletePermissionsChanged => action_guards::refresh(window),
         NativeAction::SystemWokeUp => wake_resume_ui::system_woke(window, handle),
@@ -7223,8 +7459,7 @@ fn dispatch_native_action(
                 return;
             }
             window.set_update_latest_version(latest_version.into());
-            let notes = release_notes
-                .unwrap_or_else(|| "Voir les notes de version sur GitHub.".to_string());
+            let notes = release_notes.unwrap_or_else(|| messages().see_release_notes.to_string());
             let blocks = markdown::render_blocks(&notes);
             window.set_update_release_notes_blocks(
                 std::rc::Rc::new(slint::VecModel::from(blocks)).into(),
@@ -7287,7 +7522,8 @@ fn main() {
     // Real bootstrap (audio thread, engine actor, DB). Must run before
     // Slint's own window/event loop; `handle` is the same `Arc<AppState>`
     // every command below takes.
-    let handle: AppHandle = souffle_lib::bootstrap::bootstrap();
+    let handle: AppHandle =
+        souffle_lib::bootstrap::bootstrap(onboarding_flags::read_setup_flags().used_before());
 
     let initial_settings =
         souffle_lib::settings::AppSettings::load_read_only(&handle.db).unwrap_or_default();
@@ -7349,6 +7585,11 @@ fn main() {
         objc2::MainThreadMarker::new().expect("UI must start on main"),
     )
     .expect("could not install safe native quit routing");
+    #[cfg(target_os = "macos")]
+    souffle_lib::native::reopen::install(
+        objc2::MainThreadMarker::new().expect("UI must start on main"),
+    )
+    .expect("could not install Dock reopen handling");
 
     window.set_settings_app_version(souffle_lib::commands::get_app_version().version.into());
 
@@ -7437,6 +7678,9 @@ fn main() {
                             shortcut_label::LabelSlot::DictationHint,
                             &startup.shortcuts.toggle,
                         );
+                        souffle_lib::pill::set_shortcut_chip_label(shortcut_label::format(
+                            &startup.shortcuts.push_to_talk,
+                        ));
                         let unload_timeout_options =
                             souffle_lib::settings::SettingsOptions::current()
                                 .model_unload_timeout_minutes;
@@ -7558,8 +7802,8 @@ fn wire_window_activity(
             permissions.sync_activity();
         }
     });
-    // SOU-284: back on screen after a close (`show_main_window`, or AppKit
-    // re-showing it on a Dock click): reload the audio parked on close.
+    // SOU-284: back on screen after a close (`show_main_window`, from the
+    // menu bar or a Dock click): reload the audio parked on close.
     // An occlusion alone parks nothing, so its end is a no-op here.
     let weak = window.as_weak();
     activity.subscribe(move |visible| {
@@ -7723,6 +7967,38 @@ thread_local! {
     // Run on each `NativeAction::InputDevicesChanged`. Set once by the
     // Settings wiring.
     static INPUT_DEVICES_CHANGED: RefCell<Option<Box<dyn Fn()>>> = const { RefCell::new(None) };
+}
+
+/// Quit (tray, Cmd+Q, Dock) asks first while a meeting is starting or
+/// recording (SOU-090 decision 3), before the draft flush hides the window.
+/// The machine is read and released before any window operation.
+fn wire_quit(
+    window: &MainWindow,
+    handle: AppHandle,
+    settings_io: Rc<settings_io::SettingsIoCoordinator>,
+    quit: Rc<dyn Fn()>,
+) {
+    let weak = window.as_weak();
+    let quit_now: Rc<dyn Fn()> = Rc::new(move || {
+        if let Some(w) = weak.upgrade() {
+            clear_quit_failure(&w);
+            capture_and_submit_window_geometry(&w, &settings_io);
+        }
+        quit();
+    });
+    let weak = window.as_weak();
+    let confirmed = Rc::clone(&quit_now);
+    window.on_settings_quit_requested(move || {
+        if souffle_lib::commands::quit_needs_confirmation(&handle)
+            && let Some(w) = weak.upgrade()
+        {
+            w.set_quit_confirmation_open(true);
+            let _ = show_main_window(&w);
+            return;
+        }
+        quit_now();
+    });
+    window.on_quit_confirmed(move || confirmed());
 }
 
 /// SOU-126 AC5: name a microphone stuck inside CoreAudio and offer to
@@ -7927,7 +8203,13 @@ mod tests {
             C::Database,
             C::Runtime,
         ];
-        let summary_reasons = [S::Database, S::EmptyTranscript, S::Provider, S::Generation];
+        let summary_reasons = [
+            S::Database,
+            S::EmptyTranscript,
+            S::Provider,
+            S::Generation,
+            S::MeetingInUse,
+        ];
         slint::select_bundled_translation("fr").unwrap();
         let french: Vec<_> = reasons
             .iter()
@@ -8532,6 +8814,95 @@ mod tests {
     }
 
     #[test]
+    fn quit_during_a_meeting_waits_for_confirmation() {
+        let window = test_window();
+        let directory = tempfile::tempdir().unwrap();
+        let db = Arc::new(
+            souffle_lib::db::Database::open(&directory.path().join("fixture.db")).unwrap(),
+        );
+        let (_audio_tx, audio_rx) = crossbeam_channel::unbounded();
+        let actor = souffle_lib::pipeline::EngineActorHandle::spawn(
+            audio_rx,
+            Arc::new(AtomicU64::new(0)),
+            Arc::new(Mutex::new(None)),
+            Box::new(|_| Err("No engine in quit fixture".into())),
+        )
+        .unwrap();
+        let (cmd_tx, _cmd_rx) = crossbeam_channel::unbounded();
+        let state = Arc::new(AppState::new(
+            cmd_tx,
+            Arc::new(actor),
+            db,
+            Arc::new(std::sync::atomic::AtomicU32::new(0)),
+        ));
+        let cache = SettingsCache::with_observed(&window, AppSettings::default());
+        let io = SettingsIoCoordinator::with_functions(
+            cache,
+            || Ok(AppSettings::default()),
+            || Ok(AppSettings::default()),
+            |settings| SettingsSaveOutcome::Observed {
+                settings: Box::new(settings),
+                result: Ok(()),
+            },
+            |_| panic!("quit must not save autostart"),
+        );
+        let quits = Rc::new(Cell::new(0));
+        let counted = quits.clone();
+        super::wire_quit(
+            &window,
+            Arc::clone(&state),
+            io,
+            Rc::new(move || counted.set(counted.get() + 1)),
+        );
+
+        *state.machine.lock().unwrap() =
+            souffle_lib::state_machine::AppStateMachine::RecordingMeeting {
+                profile: souffle_lib::engine::default_transcription_profile(),
+                session_id: 1,
+                meeting_id: "active".into(),
+            };
+        window.invoke_settings_quit_requested();
+        assert_eq!(quits.get(), 0);
+        assert!(window.get_quit_confirmation_open());
+        window.invoke_settings_quit_requested();
+        assert_eq!(quits.get(), 0, "a second Quit must not bypass the dialog");
+
+        use i_slint_backend_testing::ElementRoot;
+        let press = |labels: [&'static str; 2]| {
+            slint::platform::update_timers_and_animations();
+            let button = window
+                .root_element()
+                .query_descendants()
+                .match_predicate(move |element| {
+                    element
+                        .accessible_label()
+                        .is_some_and(|label| labels.contains(&label.as_str()))
+                })
+                .find_first()
+                .expect("quit confirmation action");
+            assert_eq!(button.accessible_enabled(), Some(true));
+            button.invoke_accessible_default_action();
+        };
+        press(["Continuer l'enregistrement", "Keep recording"]);
+        assert!(!window.get_quit_confirmation_open());
+        assert_eq!(quits.get(), 0, "cancelling keeps the meeting recording");
+
+        window.invoke_settings_quit_requested();
+        press(["Arrêter et quitter", "Stop and quit"]);
+        assert!(!window.get_quit_confirmation_open());
+        assert_eq!(quits.get(), 1);
+
+        *state.machine.lock().unwrap() =
+            souffle_lib::state_machine::AppStateMachine::RecordingDictation {
+                profile: souffle_lib::engine::default_transcription_profile(),
+                session_id: 2,
+            };
+        window.invoke_settings_quit_requested();
+        assert_eq!(quits.get(), 2);
+        assert!(!window.get_quit_confirmation_open());
+    }
+
+    #[test]
     fn forbidden_delete_callbacks_preserve_player_timer_model_and_navigation() {
         let window = test_window();
         let directory = tempfile::tempdir().unwrap();
@@ -8795,6 +9166,239 @@ mod tests {
             super::dictation_start_hold(true, false),
             PillHoldKind::LoadingModel
         );
+    }
+
+    /// SOU-039: a take shorter than half a second that heard nothing gets
+    /// the pill's nudge; any heard word is pasted instead.
+    #[test]
+    fn only_a_short_take_with_nothing_heard_is_too_short() {
+        use super::{DICTATION_TOO_SHORT, dictation_too_short};
+        let short = DICTATION_TOO_SHORT - Duration::from_millis(1);
+        assert!(dictation_too_short(Duration::from_millis(300), ""));
+        assert!(dictation_too_short(short, "  \n"));
+        assert!(!dictation_too_short(short, "Oui"));
+        assert!(!dictation_too_short(DICTATION_TOO_SHORT, ""));
+        assert!(!dictation_too_short(Duration::from_secs(4), ""));
+    }
+
+    fn participants_fixture() -> (Arc<AppState>, tempfile::TempDir) {
+        let dir = tempfile::tempdir().unwrap();
+        let db = Arc::new(souffle_lib::db::Database::open(&dir.path().join("fixture.db")).unwrap());
+        let started_at: chrono::DateTime<chrono::Utc> = "2026-03-02T10:00:00Z".parse().unwrap();
+        let meeting = |id: &str, participants| souffle_lib::transcript::MeetingTranscript {
+            id: id.into(),
+            title: "Réunion".into(),
+            started_at,
+            ended_at: Some(started_at),
+            duration_seconds: 90.,
+            transcription_profile: Default::default(),
+            recording_sessions: vec![],
+            segments: vec![],
+            summary: Some("Résumé".into()),
+            summary_is_stale: false,
+            summary_model: None,
+            summary_generated_at: None,
+            structured_summary: None,
+            compact_transcript: None,
+            edited_transcript: None,
+            notes: None,
+            calendar_event_id: None,
+            participants,
+            system_audio: None,
+        };
+        db.save_meeting(&meeting(
+            "earlier",
+            vec![souffle_lib::transcript::MeetingParticipant {
+                name: "Damien Goehrig".into(),
+                email: Some("damien@corp.com".into()),
+                is_organizer: true,
+                is_current_user: false,
+            }],
+        ))
+        .unwrap();
+        db.save_meeting(&meeting("opened", vec![])).unwrap();
+        let (_audio_tx, audio_rx) = crossbeam_channel::unbounded();
+        let actor = souffle_lib::pipeline::EngineActorHandle::spawn(
+            audio_rx,
+            Arc::new(std::sync::atomic::AtomicU64::new(0)),
+            Arc::new(Mutex::new(None)),
+            Box::new(|_| Err("No engine needed by participants fixture".into())),
+        )
+        .unwrap();
+        let (command_tx, _command_rx) = crossbeam_channel::unbounded();
+        let state = Arc::new(AppState::new(
+            command_tx,
+            Arc::new(actor),
+            db,
+            Arc::new(std::sync::atomic::AtomicU32::new(0)),
+        ));
+        (state, dir)
+    }
+
+    // SOU-316 AC2/AC3/AC4: the detail's editor suggests a name from an
+    // earlier meeting despite the typo, adds it or a free name, removes one,
+    // and each change is in the database.
+    #[test]
+    fn the_detail_participants_editor_suggests_adds_and_removes() {
+        let window = test_window();
+        let (state, _dir) = participants_fixture();
+        crate::participants_ui::wire(&window, &state);
+        window.set_active_meeting_id("opened".into());
+        window.set_meeting_detail_summary("Résumé".into());
+        window.set_meeting_detail_participants_editing(true);
+        crate::participants_ui::show_detail(&window, &[]);
+        assert!(window.get_meeting_detail_participants_editing());
+        crate::participants_ui::close_detail_editor(&window);
+        assert!(!window.get_meeting_detail_participants_editing());
+
+        window.invoke_meeting_detail_participant_query_changed("gorig".into());
+        let suggestions = window.get_meeting_detail_participant_suggestions();
+        assert_eq!(suggestions.row_count(), 1);
+        let suggestion = suggestions.row_data(0).unwrap();
+        assert_eq!(suggestion.name, "Damien Goehrig");
+        assert_eq!(suggestion.email, "damien@corp.com");
+
+        window.invoke_meeting_detail_participant_add_requested(suggestion.name);
+        window.invoke_meeting_detail_participant_add_requested("Nouvelle Venue".into());
+        let shown = window.get_meeting_detail_participants();
+        assert_eq!(shown.row_count(), 2);
+        assert_eq!(shown.row_data(1).unwrap().name, "Nouvelle Venue");
+        assert!(window.get_meeting_detail_summary_is_stale());
+
+        window.invoke_meeting_detail_participant_remove_requested(0, "Damien Goehrig".into());
+        let stored = state.db.load_meeting("opened").unwrap();
+        assert_eq!(stored.participants.len(), 1);
+        assert_eq!(stored.participants[0].name, "Nouvelle Venue");
+        assert!(stored.summary_is_stale);
+        assert_eq!(window.get_meeting_detail_participants().row_count(), 1);
+    }
+
+    // SOU-316 AC3: in the window itself, the editor opens on its button,
+    // typing asks for suggestions, and a click on one adds it and empties
+    // the field for the next name.
+    #[test]
+    fn a_clicked_suggestion_is_added_and_the_field_is_emptied() {
+        use i_slint_backend_testing::ElementHandle;
+        let window = test_window();
+        let (state, _dir) = participants_fixture();
+        crate::participants_ui::wire(&window, &state);
+        window.set_active_meeting_id("opened".into());
+        crate::participants_ui::show_detail(&window, &[]);
+        crate::typography::initialize(&window).unwrap();
+        let adapter = TEST_SOFTWARE_WINDOW
+            .with(|slot| slot.borrow().clone())
+            .unwrap();
+        window
+            .window()
+            .set_size(slint::PhysicalSize::new(1040, 1200));
+        let render = || {
+            let mut pixels =
+                vec![slint::platform::software_renderer::Rgb565Pixel::default(); 1040 * 1200];
+            for _ in 0..3 {
+                slint::platform::update_timers_and_animations();
+                adapter.request_redraw();
+                adapter.draw_if_needed(|renderer| {
+                    renderer.render(&mut pixels, 1040);
+                });
+            }
+        };
+        let element = |id: &str| {
+            render();
+            ElementHandle::find_by_element_id(&window, id)
+                .next()
+                .unwrap_or_else(|| panic!("no element {id}"))
+        };
+
+        element("ParticipantsEditor::add-button").invoke_accessible_default_action();
+        assert!(window.get_meeting_detail_participants_editing());
+        element("ParticipantsEditor::field").set_accessible_value("gorig");
+        assert_eq!(
+            window
+                .get_meeting_detail_participant_suggestions()
+                .row_count(),
+            1
+        );
+
+        render();
+        ElementHandle::find_by_accessible_label(&window, "Damien Goehrig · damien@corp.com")
+            .next()
+            .expect("the suggestion is offered")
+            .invoke_accessible_default_action();
+        let shown = window.get_meeting_detail_participants();
+        assert_eq!(shown.row_count(), 1);
+        assert_eq!(shown.row_data(0).unwrap().name, "Damien Goehrig");
+        assert_eq!(
+            element("ParticipantsEditor::field").accessible_value(),
+            Some("".into())
+        );
+        assert_eq!(
+            window
+                .get_meeting_detail_participant_suggestions()
+                .row_count(),
+            0
+        );
+
+        ElementHandle::find_by_element_type_name(&window, "KitChip")
+            .next()
+            .expect("the participant can be removed")
+            .invoke_accessible_default_action();
+        assert_eq!(window.get_meeting_detail_participants().row_count(), 0);
+    }
+
+    // SOU-316 AC1: the live editor shows the participants of the meeting
+    // being recorded and adds to its accumulator, which the stop saves.
+    #[test]
+    fn the_live_participants_editor_follows_the_meeting_being_recorded() {
+        use souffle_lib::engine::default_transcription_profile;
+        let window = test_window();
+        let (state, _dir) = participants_fixture();
+        crate::participants_ui::wire(&window, &state);
+        window.invoke_live_participant_add_requested("Personne".into());
+        assert_eq!(window.get_live_participants().row_count(), 0);
+
+        *state.machine.lock().unwrap() =
+            souffle_lib::state_machine::AppStateMachine::RecordingMeeting {
+                profile: default_transcription_profile(),
+                session_id: 1,
+                meeting_id: "opened".into(),
+            };
+        *state.meeting_accumulator.lock().unwrap() = Some(souffle_lib::state::MeetingAccumulator {
+            write_lease: None,
+            id: "opened".into(),
+            title: "Réunion".into(),
+            existing_segments: vec![],
+            new_segments: vec![],
+            recording_sessions: vec![],
+            session_started_at: chrono::Utc::now(),
+            transcription_profile: default_transcription_profile(),
+            summary: None,
+            summary_is_stale: false,
+            summary_model: None,
+            summary_generated_at: None,
+            structured_summary: None,
+            notes: None,
+            calendar_event_id: None,
+            participants: vec![souffle_lib::transcript::MeetingParticipant {
+                name: "Alice Martin".into(),
+                email: None,
+                is_organizer: true,
+                is_current_user: false,
+            }],
+            persisted_new_count: 0,
+        });
+        crate::participants_ui::state_changed(&window, &state);
+        assert_eq!(window.get_live_participants().row_count(), 1);
+
+        window.invoke_live_participant_add_requested("damien goehrig".into());
+        let live = window.get_live_participants();
+        assert_eq!(live.row_count(), 2);
+        assert_eq!(live.row_data(1).unwrap().name, "Damien Goehrig");
+        let accumulator = state.meeting_accumulator.lock().unwrap();
+        assert_eq!(accumulator.as_ref().unwrap().participants.len(), 2);
+        drop(accumulator);
+
+        crate::participants_ui::clear_live(&window);
+        assert_eq!(window.get_live_participants().row_count(), 0);
     }
 
     // SOU-258 AC1/AC3: the recording view is up on the click, in its
@@ -9576,6 +10180,84 @@ mod tests {
         assert_add_draft_settlement_after_close(None);
         assert_add_draft_settlement_after_close(Some("Newer draft"));
     }
+
+    #[test]
+    fn a_history_page_is_one_full_query_page_across_both_kinds() {
+        use slint::Model;
+        use souffle_lib::db::search::SearchSource;
+        use souffle_lib::db::timeline::TimelineScope;
+
+        let dir = tempfile::tempdir().unwrap();
+        let db = souffle_lib::db::Database::open(&dir.path().join("history.db")).unwrap();
+        for index in 0..40 {
+            let at = format!("2026-03-0{}T{:02}:00:00Z", 1 + index / 20, index % 20);
+            db.add_dictation_entry(&format!("d{index:02}"), "dictée", &at)
+                .unwrap();
+        }
+        let started_at = "2026-03-02T23:30:00Z".parse().unwrap();
+        db.save_meeting(&souffle_lib::transcript::MeetingTranscript {
+            id: "m".into(),
+            title: "Réunion".into(),
+            started_at,
+            ended_at: Some(started_at),
+            duration_seconds: 90.,
+            transcription_profile: Default::default(),
+            recording_sessions: vec![],
+            segments: vec![],
+            summary: None,
+            summary_is_stale: false,
+            summary_model: None,
+            summary_generated_at: None,
+            structured_summary: None,
+            compact_transcript: None,
+            edited_transcript: None,
+            notes: None,
+            calendar_event_id: None,
+            participants: vec![],
+            system_audio: None,
+        })
+        .unwrap();
+
+        let entries = |page: &super::timeline::HistoryPage| -> usize {
+            page.groups
+                .iter()
+                .map(|group| group.entries.row_count())
+                .sum()
+        };
+        let first = super::history_page(&db, &TimelineScope::default(), 0);
+        assert_eq!((first.page, first.page_count, first.total), (0, 2, 41));
+        assert_eq!(entries(&first), super::timeline::HISTORY_PAGE_SIZE);
+        let top = first.groups[0].entries.row_data(0).unwrap();
+        assert_eq!((top.kind, top.id.as_str()), (TimelineKind::Meeting, "m"));
+
+        let past_the_end = super::history_page(&db, &TimelineScope::default(), 7);
+        assert_eq!(past_the_end.page, 1);
+        assert_eq!(entries(&past_the_end), 11);
+
+        let meetings = TimelineScope {
+            source: Some(SearchSource::Meeting),
+            during: None,
+        };
+        let meetings = super::history_page(&db, &meetings, 0);
+        assert_eq!((meetings.total, entries(&meetings)), (1, 1));
+
+        let second_day = TimelineScope {
+            source: None,
+            during: Some((
+                "2026-03-02T00:00:00Z".parse().unwrap(),
+                "2026-03-03T00:00:00Z".parse().unwrap(),
+            )),
+        };
+        let day = super::history_page(&db, &second_day, 0);
+        assert_eq!((day.page, day.page_count, day.total), (0, 1, 21));
+        assert_eq!(entries(&day), 21);
+        let day_dictations = TimelineScope {
+            source: Some(SearchSource::Dictation),
+            ..second_day
+        };
+        let day_dictations = super::history_page(&db, &day_dictations, 0);
+        assert_eq!((day_dictations.total, entries(&day_dictations)), (20, 20));
+    }
 }
 
 #[cfg(test)]
@@ -9626,7 +10308,10 @@ mod live_system_audio_tests {
 
 #[cfg(test)]
 mod paste_failure_tests {
-    use super::{DictationFinalizeError, PASTE_ACCESSIBILITY_MISSING, paste_failure};
+    use super::{
+        DictationFinalizeError, PASTE_ACCESSIBILITY_MISSING, PASTE_AND_COPY_FAILED,
+        PASTE_FAILED_COPIED, paste_failure,
+    };
     use souffle_lib::clipboard::ACCESSIBILITY_STALE_ERROR;
 
     // SOU-329: the cause survives to the banner (which then offers the
@@ -9653,21 +10338,21 @@ mod paste_failure_tests {
             Ok(())
         });
         assert!(copied.get());
-        assert!(
-            failure.status.starts_with("Collage impossible."),
-            "{}",
-            failure.status
+        assert_eq!(
+            failure,
+            DictationFinalizeError {
+                status: PASTE_FAILED_COPIED.to_string(),
+                paste_error: Some("Key press Meta: boom".to_string()),
+            }
         );
-        assert_eq!(failure.paste_error.as_deref(), Some("Key press Meta: boom"));
 
         let failure = paste_failure(
             format!("{ACCESSIBILITY_STALE_ERROR} (no pasteboard)"),
             || Err("still no pasteboard".into()),
         );
-        assert!(
-            failure.status.starts_with("Collage et copie impossibles."),
-            "a failed fallback copy is a different problem: {}",
-            failure.status
+        assert_eq!(
+            failure.status, PASTE_AND_COPY_FAILED,
+            "a failed fallback copy is a different problem"
         );
     }
 

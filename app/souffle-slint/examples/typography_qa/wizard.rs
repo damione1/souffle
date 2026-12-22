@@ -4,6 +4,7 @@
 //! download and shortcut capture. Nothing is saved or requested from macOS.
 use super::{audio_ui, model, strings};
 use slint::{ComponentHandle, Model, SharedString, Timer, TimerMode};
+use souffle_lib::i18n::UiLocale;
 use souffle_slint::*;
 use std::{cell::Cell, rc::Rc, time::Duration};
 
@@ -231,7 +232,7 @@ pub(super) fn interactive(window: &MainWindow) -> Interactive {
     window.on_onboarding_locale_changed(move |locale| {
         let window = weak.unwrap();
         window.set_settings_locale(locale);
-        slint::select_bundled_translation(if locale == AppLocale::En { "en" } else { "fr" })
+        slint::select_bundled_translation(UiLocale::from(locale).code())
             .expect("bundled translation");
         window.global::<SettingsOptions>().invoke_localize();
         window.set_onboarding_toggle_shortcut_label(shortcut_label(&window).into());

@@ -20,10 +20,12 @@ export component CalendarSection inherits VerticalLayout {
     in property <int> reminder-minutes;
     in property <int> reminder-minutes-min;
     in property <int> reminder-minutes-max;
+    in property <bool> only-with-others;
     in property <[CalendarRow]> calendars;
 
     callback enabled-changed(bool);
     callback reminder-minutes-changed(int);
+    callback only-with-others-changed(bool);
     callback calendar-toggled(string);
     callback open-system-settings-requested();
 
@@ -93,7 +95,7 @@ export component CalendarSection inherits VerticalLayout {
                 increment-label: @tr("Augmenter");
                 decrement-label: @tr("Diminuer");
                 accessible-name: @tr("Rappel avant la réunion, en minutes");
-                suffix: " min";
+                suffix: @tr(" min");
                 affix-in-value-ink: true;
                 // The editor's end padding adds to this gap.
                 value-button-gap: 4px;
@@ -104,6 +106,28 @@ export component CalendarSection inherits VerticalLayout {
                 max: root.reminder-minutes-max;
                 step: 1;
                 committed(result) => { root.reminder-minutes-changed(result.value.text.to-float()); }
+            }
+        }
+
+        if root.enabled && root.permission == AccessState.granted: SettingsFieldRow {
+            theme: KitThemeContext.current;
+            focus-requested => { others-switch.take-focus(); }
+            private property <bool> control-focused: others-switch.has-focus;
+            changed control-focused => {
+                if self.control-focused { self.ensure-visible(KitThemes.scroll-behavior(self.theme)); }
+            }
+            label: @tr("Seulement les réunions avec d'autres participants");
+            description: @tr("Masquer les événements où vous êtes seul, comme les blocs personnels, de l'accueil, des rappels et du démarrage automatique.");
+
+            others-switch := KitSwitch {
+                theme: KitThemeContext.current;
+                label-position: ChoiceLabelPosition.start;
+                padding-inline: 0px;
+                ownership: Ownership.controlled;
+                control-width: ControlWidth.intrinsic;
+                accessible-label: @tr("Seulement les réunions avec d'autres participants");
+                checked: root.only-with-others;
+                toggled(new) => { root.only-with-others-changed(new); }
             }
         }
 

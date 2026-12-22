@@ -1,289 +1,50 @@
 use std::sync::Arc;
-use std::sync::Mutex;
 use std::time::Duration;
 
-use crossbeam_channel::Sender;
 use tracing::{info, warn};
 use uuid::Uuid;
 
-use crate::app_events::SystemAudioReason;
-use crate::audio::start_gate::CaptureStartGate;
-use crate::constants::STOP_REPLY_TIMEOUT_SECS;
-use crate::db::Database;
-use crate::engine::TranscriptionSegment;
+use crate::i18n::{Notice, NotificationStrings, UiLocale};
 use crate::lock_ext::MutexExt;
-use crate::pipeline::{EngineActorHandle, SegmentCallback, SessionConfig};
+use crate::pipeline::SegmentCallback;
 use crate::progress::ProgressChannel;
+use crate::session::power::{SleepStop, sleep_stop};
+use crate::session::segment::{build_dictation_on_segment, persist_unflushed_segments};
+use crate::session::start::{
+    PipelineMode, capture_requirements_before_load, launch_meeting, next_audio_session_id,
+    start_dictation_loading_blocking, start_pipeline_blocking,
+};
+use crate::session::stop::stop_pipeline_blocking;
 use crate::settings::AppSettings;
 use crate::state::{AppState, AudioCommand, MeetingAccumulator};
 use crate::state_machine::{AppStateMachine, StateAction};
-use crate::transcript::{MeetingCalendarContext, MeetingTranscript};
+use crate::transcript::MeetingCalendarContext;
 
-/// Flush accumulated meeting segments to the DB once this many have piled up
-/// since the last flush. Segments are word-level, so this is a few seconds of
-/// speech — the upper bound on what a crash can lose.
-const MEETING_FLUSH_THRESHOLD: usize = 16;
-
-/// Silence after which a meeting is signalled as probably over. The recording
-/// view then adds its own grace period before stopping.
-const AUTOSTOP_SILENCE: Duration = Duration::from_secs(10 * 60);
-/// Longest meeting session auto-stop lets run.
-const AUTOSTOP_SESSION_CAP: Duration = Duration::from_secs(4 * 60 * 60);
-
-/// Build a header-only transcript (no segments) for `upsert_meeting_header`.
-/// `started_at` follows the first recording session on resume, else this
-/// session's start — matching `MeetingAccumulator::into_transcript`.
-fn meeting_header(acc: &MeetingAccumulator) -> MeetingTranscript {
-    let started_at = acc
-        .recording_sessions
-        .first()
-        .map(|s| s.started_at)
-        .unwrap_or(acc.session_started_at);
-    MeetingTranscript {
-        id: acc.id.clone(),
-        title: acc.title.clone(),
-        started_at,
-        ended_at: None,
-        duration_seconds: 0.0,
-        transcription_profile: acc.transcription_profile.clone(),
-        recording_sessions: acc.recording_sessions.clone(),
-        segments: Vec::new(),
-        summary: acc.summary.clone(),
-        compact_transcript: None,
-        summary_is_stale: acc.summary_is_stale,
-        summary_model: acc.summary_model.clone(),
-        summary_generated_at: acc.summary_generated_at,
-        structured_summary: acc.structured_summary.clone(),
-        edited_transcript: None,
-        notes: acc.notes.clone(),
-        calendar_event_id: acc.calendar_event_id.clone(),
-        participants: acc.participants.clone(),
-        // The header is written at session start and never carries the
-        // verdict; the authoritative save at stop does (SOU-119).
-        system_audio: None,
-    }
-}
-
-/// The per-segment callback for meetings: stream to the frontend, accumulate in
-/// memory, and periodically flush a batch to the DB for crash durability. Runs
-/// on the engine-actor thread (not the realtime audio callback), so the batched
-/// DB write is acceptable. The accumulator lock is dropped before the write.
-fn build_meeting_on_segment(
-    channel: ProgressChannel<TranscriptionSegment>,
-    accumulator: Arc<Mutex<Option<MeetingAccumulator>>>,
-    db: Arc<Database>,
-    write_lease: Option<crate::meeting_access::MeetingLease>,
-) -> SegmentCallback {
-    Box::new(move |seg| {
-        // This callback may outlive the accumulator (abort/stop/timeout).
-        let _writer = &write_lease;
-        channel.send(seg.clone());
-
-        // Tentatives are live-UI only. Persisting them would write a row
-        // that the later final then duplicates.
-        if !seg.is_final {
-            return;
-        }
-
-        let batch = {
-            let Ok(mut guard) = accumulator.lock() else {
-                return;
-            };
-            let Some(meeting) = guard.as_mut() else {
-                return;
-            };
-            meeting.new_segments.push(seg);
-            let unpersisted = meeting.new_segments.len() - meeting.persisted_new_count;
-            if unpersisted < MEETING_FLUSH_THRESHOLD {
-                None
-            } else {
-                let start = (meeting.existing_segments.len() + meeting.persisted_new_count) as i64;
-                let slice = meeting.new_segments[meeting.persisted_new_count..].to_vec();
-                meeting.persisted_new_count = meeting.new_segments.len();
-                Some((
-                    meeting.id.clone(),
-                    slice,
-                    start,
-                    meeting.persisted_new_count,
-                    meeting.write_lease.clone(),
-                ))
-            }
-        };
-
-        if let Some((id, segments, start, advanced_to, batch_lease)) = batch {
-            if let Err(e) = db.append_segments(&id, &segments, start) {
-                warn!("Incremental meeting segment flush failed: {e}");
-                // Roll the counter back so this batch is retried on the next flush
-                // instead of being permanently skipped, which would otherwise widen
-                // the crash-loss window beyond one batch. This callback runs only on
-                // the single engine-actor thread, so nothing else advances
-                // persisted_new_count between the write above and this re-lock; the
-                // equality check below only guards against the accumulator having
-                // been taken (and possibly replaced) by a concurrent stop.
-                if let Ok(mut guard) = accumulator.lock()
-                    && let Some(meeting) = guard.as_mut()
-                    && meeting.id == id
-                    && meeting.persisted_new_count == advanced_to
-                {
-                    meeting.persisted_new_count -= segments.len();
-                }
-            }
-            drop(batch_lease);
-        }
-    })
+/// Write every final segment of the ongoing meeting that is still only in
+/// memory, so a reader of the database (the MCP sidecar) sees the transcript
+/// so far. Tentative text is never persisted. Returns how many segments were
+/// written; 0 when no meeting is recording.
+pub fn flush_live_meeting_segments(state: &AppState) -> usize {
+    let Ok(_flushing) = state.meeting_flush_lock.lock() else {
+        return 0;
+    };
+    persist_unflushed_segments(&state.meeting_accumulator, &state.db, 1)
 }
 
 /// Exercise the shipped callback from cross-crate UI/persistence tests.
 #[cfg(any(test, feature = "test-support"))]
 pub fn meeting_callback_for_test(
-    channel: ProgressChannel<TranscriptionSegment>,
-    accumulator: Arc<Mutex<Option<MeetingAccumulator>>>,
-    db: Arc<Database>,
+    channel: ProgressChannel<crate::engine::TranscriptionSegment>,
+    accumulator: Arc<std::sync::Mutex<Option<MeetingAccumulator>>>,
+    db: Arc<crate::db::Database>,
 ) -> SegmentCallback {
-    build_meeting_on_segment(channel, accumulator, db, None)
-}
-
-/// Set up and launch a meeting recording (new or resumed). Persists the header
-/// up front, stores the accumulator, then starts the engine session off-thread.
-async fn launch_meeting(
-    state: &Arc<AppState>,
-    accumulator: MeetingAccumulator,
-    event_description: Option<String>,
-    channel: ProgressChannel<TranscriptionSegment>,
-) -> Result<u64, String> {
-    let session_id = next_audio_session_id(state)?;
-    let meeting_id = accumulator.id.clone();
-
-    // Session-scoped transcription hints: participant names plus distinctive
-    // jargon from the event title/description. Never persisted.
-    let participant_names: Vec<String> = accumulator
-        .participants
-        .iter()
-        .map(|p| p.name.clone())
-        .collect();
-    let session_terms = crate::filter::session_terms::derive_session_terms(
-        &participant_names,
-        &[
-            accumulator.title.as_str(),
-            event_description.as_deref().unwrap_or(""),
-        ],
-    );
-
-    // The on-disk file index a recorder should write to, if recording is on.
-    let recording_target = RecordingTarget {
-        path: {
-            let directory = state.recordings_root.join(&accumulator.id);
-            crate::audio::recorder::next_session_path_in(&directory)
-                .map_err(|e| format!("Determine session index: {e}"))?
-        },
-        write_lease: accumulator.write_lease.clone(),
-    };
-
-    // Persist the header before any segments so a crash leaves a recoverable
-    // row (ended_at IS NULL) and segment FK targets exist.
-    state
-        .db
-        .upsert_meeting_header(&meeting_header(&accumulator))?;
-
-    let write_lease = accumulator.write_lease.clone();
-    {
-        let mut acc = state.meeting_accumulator.acquire()?;
-        *acc = Some(accumulator);
-    }
-
-    let on_segment = build_meeting_on_segment(
+    crate::session::segment::build_meeting_on_segment(
         channel,
-        Arc::clone(&state.meeting_accumulator),
-        Arc::clone(&state.db),
-        write_lease.clone(),
-    );
-
-    let pipeline_state = Arc::clone(state);
-    let acc = Arc::clone(&state.meeting_accumulator);
-    state.compression.recording_started();
-    state.capture_start.begin(session_id);
-    let res = crate::async_runtime::spawn_blocking(move || {
-        start_pipeline_blocking(
-            &pipeline_state.engine_actor,
-            &pipeline_state.audio_cmd_sender,
-            &pipeline_state.db,
-            &pipeline_state.capture_start,
-            pipeline_state.vad_model_path.clone(),
-            pipeline_state.aec_diagnostic,
-            session_id,
-            PipelineMode::Meeting,
-            session_terms,
-            Some(recording_target),
-            on_segment,
-        )
-    })
-    .await
-    .map_err(|e| format!("Join start task: {e}"))
-    .and_then(|res| res);
-
-    match res {
-        // The session's clock starts with its audio (SOU-260 AC3): the
-        // live chrono anchors on this, and the saved duration runs from it.
-        Ok(capture_started_at) => {
-            if let Ok(mut guard) = acc.lock()
-                && let Some(meeting) = guard.as_mut()
-            {
-                meeting.session_started_at = capture_started_at;
-            }
-        }
-        Err(error) => {
-            state.capture_start.abandon(session_id);
-            if let Ok(mut acc) = acc.lock() {
-                *acc = None;
-            }
-            // Recover only our header, under the lease reserved before its
-            // first read/upsert. Other unfinished IDs are not owned here and
-            // must not be loaded then recreated after an authorized deletion.
-            if let Some(lease) = &write_lease {
-                lease.set_phase(crate::meeting_access::MeetingDeleteBlockReason::Finalizing);
-            }
-            if let Err(e) = recover_failed_meeting_start_with(state, &meeting_id, &|id| {
-                meeting_has_recorded_audio(state, id)
-            }) {
-                warn!("Meeting recovery after failed start failed: {e}");
-            }
-            return Err(error);
-        }
-    }
-
-    // Any recording successfully starting now (whether the user resumed by hand
-    // or started something new) makes a stale sleep-paused bookkeeping entry
-    // meaningless: clear it so a later wake never misreports an
-    // already-handled meeting as needing a resume prompt.
-    state.clear_sleep_paused_meeting();
-
-    if let Some(lease) = &write_lease {
-        lease.set_phase(crate::meeting_access::MeetingDeleteBlockReason::Recording);
-    }
-
-    Ok(session_id)
-}
-
-fn meeting_has_recorded_audio(state: &AppState, id: &str) -> Result<bool, String> {
-    crate::audio::recorder::list_session_files_in(&state.recordings_root.join(id))
-        .map(|files| !files.is_empty())
-        .map_err(|e| format!("List session files for {id}: {e}"))
-}
-
-fn recover_failed_meeting_start_with(
-    state: &AppState,
-    meeting_id: &str,
-    has_recorded_audio: &dyn Fn(&str) -> Result<bool, String>,
-) -> Result<usize, String> {
-    state
-        .db
-        .recover_unfinished_meeting_with(meeting_id, has_recorded_audio)
-}
-
-fn next_audio_session_id(state: &AppState) -> Result<u64, String> {
-    let mut guard = state.next_audio_session_id.acquire()?;
-    *guard += 1;
-    Ok(*guard)
+        accumulator,
+        db,
+        Arc::new(std::sync::Mutex::new(())),
+        None,
+    )
 }
 
 fn current_active_profile(state: &AppState) -> Result<crate::engine::TranscriptionProfile, String> {
@@ -292,480 +53,6 @@ fn current_active_profile(state: &AppState) -> Result<crate::engine::Transcripti
         .active_profile()
         .cloned()
         .ok_or_else(|| "No active transcription profile".to_string())
-}
-
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum PipelineMode {
-    Dictation,
-    Meeting,
-}
-
-/// Identifies where a meeting recording session's audio file belongs, if
-/// the retention setting turns out to be on. Resolved before the session
-/// starts (`launch_meeting` knows the meeting id and picks the next free
-/// on-disk session index); whether to actually record is decided inside
-/// `start_pipeline_blocking` once settings are loaded.
-struct RecordingTarget {
-    path: std::path::PathBuf,
-    write_lease: Option<crate::meeting_access::MeetingLease>,
-}
-
-/// What a starting session intends to do about system audio.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum SystemAudioPlan {
-    /// Probe the tap and run the leg if it comes up.
-    Attempt,
-    /// No leg at all, for the given reason. Dictation carries no reason: it
-    /// has no system-audio leg to report on in the first place.
-    Skip(Option<SystemAudioReason>),
-}
-
-/// Apply the plan: a skipped leg is stored right here, before the capture
-/// thread is asked for anything, so the "we never even tried" case is as
-/// visible as a failure. Returns whether to attempt the tap.
-fn apply_system_audio_plan(plan: SystemAudioPlan) -> bool {
-    if let SystemAudioPlan::Skip(Some(reason_code)) = plan {
-        crate::audio::capture::emit_system_audio_status(false, Some(reason_code), None);
-    }
-    plan == SystemAudioPlan::Attempt
-}
-
-/// Report the outcome of the system-audio probe, then hand back the tap. A
-/// failure goes through the shared helper, which stores the snapshot for a
-/// later `get_system_audio_status` read (SOU-119). Generic over the tap so
-/// the reporting can be tested without CoreAudio.
-#[cfg(target_os = "macos")]
-fn report_probe_outcome<T>(outcome: Result<T, String>) -> Option<T> {
-    match outcome {
-        Ok(tap) => Some(tap),
-        Err(reason) => {
-            tracing::warn!("System audio tap probe failed, downgrading to mic only: {reason}");
-            crate::audio::capture::emit_system_audio_status(
-                false,
-                Some(crate::audio::system_tap::failure_reason(&reason)),
-                Some(reason),
-            );
-            None
-        }
-    }
-}
-
-/// Decide whether the session even tries to capture system audio. A skipped
-/// leg still owes the user a reason, otherwise a disabled setting looks
-/// exactly like a healthy session (SOU-119).
-fn system_audio_plan(
-    mode: PipelineMode,
-    setting_enabled: bool,
-    platform_supported: bool,
-) -> SystemAudioPlan {
-    if mode != PipelineMode::Meeting {
-        return SystemAudioPlan::Skip(None);
-    }
-    if !platform_supported {
-        return SystemAudioPlan::Skip(Some(SystemAudioReason::Unsupported));
-    }
-    if !setting_enabled {
-        return SystemAudioPlan::Skip(Some(SystemAudioReason::Disabled));
-    }
-    SystemAudioPlan::Attempt
-}
-
-/// Capture + diarize after the system-audio tap probe. A failed tap must not
-/// leave the actor in dual-lane mode (SOU-082).
-fn capture_and_diarize_after_probe(
-    capture_requested: bool,
-    tap_alive: bool,
-    supports_diarization: bool,
-) -> (bool, bool) {
-    let capture = capture_requested && tap_alive;
-    let diarize = capture && supports_diarization;
-    (capture, diarize)
-}
-
-/// Blocking core of starting a recording session, run via `spawn_blocking` so
-/// the long crossbeam reply wait (engine reset + filter-chain build) never
-/// blocks the Tauri command thread / window event loop. Preconditions and
-/// session-id allocation are done on the command thread before this runs.
-///
-/// Returns when capture started: the origin of the session's audio file and
-/// transcript timestamps, and so of its duration (SOU-260).
-#[allow(clippy::too_many_arguments)]
-fn start_pipeline_blocking(
-    engine_actor: &EngineActorHandle,
-    audio_cmd_sender: &Sender<AudioCommand>,
-    db: &Database,
-    capture_start: &CaptureStartGate,
-    vad_model_path: Option<std::path::PathBuf>,
-    aec_diagnostic: bool,
-    session_id: u64,
-    mode: PipelineMode,
-    session_terms: Vec<String>,
-    recording_target: Option<RecordingTarget>,
-    on_segment: SegmentCallback,
-) -> Result<chrono::DateTime<chrono::Utc>, String> {
-    // Snapshot settings and dictionary; the actor builds filter chains on its
-    // own thread to keep ONNX/Metal work off the command thread.
-    let settings = crate::settings::AppSettings::load(db)?;
-
-    // Zero the tallies before the first status of this session is built, so
-    // a previous meeting's samples cannot be read as this one's (SOU-119).
-    crate::audio::capture::begin_system_audio_session(session_id);
-    let capture_system_audio = apply_system_audio_plan(system_audio_plan(
-        mode,
-        settings.capture_system_audio,
-        crate::platform::system_audio_capture_supported(),
-    ));
-
-    // SOU-082: learn whether a tap will come up *before* committing the
-    // engine to dual-lane diarization. The probe must not stay alive across
-    // the microphone open: a live process-tap aggregate held while cpal
-    // builds/plays the AUHAL input stream is what wedged the built-in mic
-    // for a full `MIC_OPEN_TIMEOUT` in meeting repros (system audio fine,
-    // dictation-without-tap fine). Drop the probe; `start_meeting` opens
-    // the mic first, then spawns the real tap.
-    #[cfg(target_os = "macos")]
-    let tap_alive = if capture_system_audio {
-        use ringbuf::traits::Split;
-        let (tap_prod, _tap_cons) =
-            ringbuf::HeapRb::<f32>::new(crate::audio::mixer::MIX_RATE as usize * 2).split();
-        let probe =
-            crate::audio::system_tap::spawn_tap(tap_prod, std::time::Duration::from_secs(5));
-        match report_probe_outcome(probe) {
-            Some(tap) => {
-                // Capture opens the mic right after this now (SOU-260), so
-                // the probe's aggregate must really be gone first.
-                if !tap.stop_and_wait(std::time::Duration::from_secs(1)) {
-                    warn!("System audio probe teardown still running after 1 s");
-                }
-                true
-            }
-            None => false,
-        }
-    } else {
-        true
-    };
-    #[cfg(not(target_os = "macos"))]
-    let tap_alive = true;
-
-    let info = engine_actor
-        .loaded_engine_info()
-        .ok_or_else(|| "No model loaded".to_string())?;
-    let (actual_capture_system_audio, diarize) =
-        capture_and_diarize_after_probe(capture_system_audio, tap_alive, info.supports_diarization);
-
-    // Auto-stop detection only applies to meetings: dictation sessions are
-    // short and user-driven, so "meeting is over" doesn't apply. This is a
-    // session-start snapshot; a setting changed mid-meeting only takes effect
-    // on the next meeting.
-    let idle_config = (mode == PipelineMode::Meeting && settings.meeting_autostop_enabled)
-        .then_some(crate::pipeline::MeetingIdleConfig {
-            silence_threshold: Some(AUTOSTOP_SILENCE),
-            max_duration: Some(AUTOSTOP_SESSION_CAP),
-        });
-
-    let config = SessionConfig {
-        pipeline_config: settings.pipeline_config(vad_model_path),
-        dictionary_entries: db.list_dictionary_entries()?,
-        session_terms,
-        session_corrections: vec![],
-        diarize,
-        dictation: mode == PipelineMode::Dictation,
-        idle_config,
-    };
-
-    // SOU-260: capture starts now, not once the engine is ready, so the
-    // capture rate comes from the engine as it was loaded rather than from
-    // the session reply (it is a property of the engine, not of the mode).
-
-    // Recording is opt-in and meeting-only; resolve the actual path only
-    // once the retention setting is known (a `RecordingTarget` just means
-    // "this session's audio would live here if recording is on").
-    let record_path = if mode == PipelineMode::Meeting
-        && settings.meeting_audio_retention != crate::settings::MeetingAudioRetention::Off
-    {
-        recording_target.as_ref().map(|target| target.path.clone())
-    } else {
-        None
-    };
-    let diagnostic_start_confirmation = aec_diagnostic && record_path.is_some();
-
-    // SOU-260: hand the session to the actor, start capture, and only then
-    // wait for the engine. The reset (seconds for a diarized Kyutai rebuild,
-    // ~200 ms of VAD setup for dictation) runs while the first words are
-    // captured into the capture-to-engine queue; the actor then feeds that
-    // backlog faster than real time until it reaches live audio. The
-    // command goes first so the actor already expects this session's
-    // chunks when they arrive.
-    let pending = engine_actor.begin_session(session_id, config, on_segment)?;
-    let capture_started_at = chrono::Utc::now();
-    let started = start_session_capture(
-        capture_start,
-        audio_cmd_sender,
-        session_id,
-        &info,
-        CaptureLegs {
-            capture_system_audio: actual_capture_system_audio,
-            diarize,
-            record_path,
-            meeting_audio_diagnostic: aec_diagnostic,
-            meeting_lease: recording_target
-                .as_ref()
-                .and_then(|t| t.write_lease.clone()),
-        },
-    );
-
-    let ready = started.and_then(|()| engine_actor_ready(pending, &info));
-    finish_capture_start(
-        ready,
-        audio_cmd_sender,
-        session_id,
-        diagnostic_start_confirmation,
-    )?;
-    Ok(capture_started_at)
-}
-
-/// What a session captures besides the microphone. A dictation has none of it.
-#[derive(Default)]
-struct CaptureLegs {
-    capture_system_audio: bool,
-    diarize: bool,
-    record_path: Option<std::path::PathBuf>,
-    meeting_audio_diagnostic: bool,
-    meeting_lease: Option<crate::meeting_access::MeetingLease>,
-}
-
-/// Ask the audio thread to capture `session_id` for an engine with the
-/// requirements `info`, through the start gate so a stop that already
-/// landed ends capture right after it began.
-fn start_session_capture(
-    capture_start: &CaptureStartGate,
-    audio_cmd_sender: &Sender<AudioCommand>,
-    session_id: u64,
-    info: &crate::pipeline::EngineInfo,
-    legs: CaptureLegs,
-) -> Result<(), String> {
-    capture_start.start_capture(
-        session_id,
-        || {
-            audio_cmd_sender
-                .send(AudioCommand::Start {
-                    session_id,
-                    target_sample_rate: info.audio.sample_rate_hz,
-                    mic_gain: info.mic_gain,
-                    capture_system_audio: legs.capture_system_audio,
-                    diarize: legs.diarize,
-                    record_path: legs.record_path,
-                    meeting_audio_diagnostic: legs.meeting_audio_diagnostic,
-                    meeting_lease: legs.meeting_lease,
-                    // No pre-spawned tap: start_meeting opens the mic first,
-                    // then the tap (see the disposable probe in
-                    // `start_pipeline_blocking`).
-                    #[cfg(target_os = "macos")]
-                    tap: None,
-                    #[cfg(target_os = "macos")]
-                    tap_cons: None,
-                })
-                .map_err(|e| format!("Audio start: {e}"))
-        },
-        // Stopped during the start: the actor still gets everything up to
-        // here, then the EndOfStream the replayed stop waits for.
-        || {
-            let _ = audio_cmd_sender.send(AudioCommand::Stop);
-        },
-    )
-}
-
-/// Blocking core of starting a dictation whose model was unloaded (SOU-326).
-///
-/// The same buffering as a start on a loaded engine (SOU-260), begun
-/// earlier: capture starts first, at the rate `expected` the model had when
-/// it was last loaded, then `load` runs, then the session is handed to the
-/// actor. Nothing reads the capture-to-engine queue while the actor loads,
-/// so what is said meanwhile waits there in order, and the session claims
-/// it as its backlog once it starts.
-#[allow(clippy::too_many_arguments)]
-fn start_dictation_loading_blocking(
-    engine_actor: &EngineActorHandle,
-    audio_cmd_sender: &Sender<AudioCommand>,
-    db: &Database,
-    capture_start: &CaptureStartGate,
-    vad_model_path: Option<std::path::PathBuf>,
-    session_id: u64,
-    expected: &crate::pipeline::EngineInfo,
-    load: impl FnOnce() -> Result<(), String>,
-    on_segment: SegmentCallback,
-) -> Result<(), String> {
-    crate::audio::capture::begin_system_audio_session(session_id);
-    let started = start_session_capture(
-        capture_start,
-        audio_cmd_sender,
-        session_id,
-        expected,
-        CaptureLegs::default(),
-    );
-    let ready = started.and_then(|()| load()).and_then(|()| {
-        let settings = crate::settings::AppSettings::load(db)?;
-        let config = SessionConfig {
-            pipeline_config: settings.pipeline_config(vad_model_path),
-            dictionary_entries: db.list_dictionary_entries()?,
-            session_terms: Vec::new(),
-            session_corrections: vec![],
-            diarize: false,
-            dictation: true,
-            idle_config: None,
-        };
-        let pending = engine_actor.begin_session(session_id, config, on_segment)?;
-        engine_actor_ready(pending, expected)
-    });
-    finish_capture_start(ready, audio_cmd_sender, session_id, false)
-}
-
-/// Capture may already have stopped while the engine was starting. Its raw
-/// diagnostic stays private until this keyed result reaches the audio owner.
-fn finish_capture_start(
-    ready: Result<(), String>,
-    audio_cmd_sender: &Sender<AudioCommand>,
-    session_id: u64,
-    diagnostic_start_confirmation: bool,
-) -> Result<(), String> {
-    let ready = ready.and_then(|()| {
-        if diagnostic_start_confirmation {
-            audio_cmd_sender
-                .send(AudioCommand::ConfirmStart { session_id })
-                .map_err(|e| format!("Audio start confirmation: {e}"))
-        } else {
-            Ok(())
-        }
-    });
-    if ready.is_err() {
-        discard_capture(audio_cmd_sender, session_id);
-    }
-    ready
-}
-
-/// Wait for the engine to be ready for the session capture already feeds.
-fn engine_actor_ready(
-    pending: crate::pipeline::PendingSessionStart,
-    captured: &crate::pipeline::EngineInfo,
-) -> Result<(), String> {
-    let ready = pending.wait(Duration::from_secs(60))?;
-    if ready.audio.sample_rate_hz != captured.audio.sample_rate_hz {
-        // Cannot happen with a single engine per load; if it ever does, the
-        // captured audio is at the wrong rate and must not be transcribed.
-        return Err(format!(
-            "Engine expects {} Hz but capture started at {} Hz",
-            ready.audio.sample_rate_hz, captured.audio.sample_rate_hz
-        ));
-    }
-    Ok(())
-}
-
-/// A start that failed after capture began: stop capture and delete the
-/// audio file it started, before the caller cleans up the meeting row
-/// (recovery keeps a meeting that has audio on disk).
-fn discard_capture(audio_cmd_sender: &Sender<AudioCommand>, session_id: u64) {
-    let (done, done_rx) = crossbeam_channel::bounded(1);
-    if audio_cmd_sender
-        .send(AudioCommand::Discard { session_id, done })
-        .is_err()
-    {
-        return;
-    }
-    if done_rx.recv_timeout(Duration::from_secs(3)).is_err() {
-        warn!("Audio thread did not confirm the discard of a failed start");
-    }
-}
-
-/// Blocking core of stopping a recording session, run via `spawn_blocking`.
-/// Stops audio capture (which emits an EndOfStream marker once its stream is
-/// dropped and the resampler flushed), then asks the actor to stop — the actor
-/// finishes when that marker arrives, so the drain is event-ordered, not timed.
-fn stop_pipeline_blocking(
-    engine_actor: &EngineActorHandle,
-    audio_cmd_sender: &Sender<AudioCommand>,
-) -> Result<(), String> {
-    // Audio thread drops the cpal stream, flushes the resampler tail, and
-    // sends EndOfStream as the final message of this session.
-    audio_cmd_sender
-        .send(AudioCommand::Stop)
-        .map_err(|e| format!("Audio stop: {e}"))?;
-
-    // The actor drains everything up to EndOfStream and flushes the engine.
-    // The timeout is last-resort safety; callers complete state transitions
-    // even when this errors.
-    // The actor may still be working through audio buffered while the engine
-    // started (SOU-260), up to the queue's cap, before it reaches the end.
-    let summary = engine_actor.stop_session(Duration::from_secs(
-        STOP_REPLY_TIMEOUT_SECS + crate::audio::capture::AUDIO_BACKLOG_CAP_SECONDS,
-    ))?;
-    if crate::debug::transcription_debug_enabled() {
-        tracing::debug!(
-            frames = summary.frames_processed,
-            skipped = summary.skipped_chunks,
-            "Session stopped"
-        );
-    }
-
-    Ok(())
-}
-
-/// Running accumulation for the pill's live-text preview: the cumulative
-/// final-segment text (mirrors the frontend's own transcript join logic).
-#[derive(Default)]
-struct DictationLiveTextState {
-    accumulated: String,
-}
-
-/// Confirmed text plus the current pending word, for the pill preview only.
-/// Does not mutate `accumulated`, so paste still uses confirmed finals.
-fn dictation_live_preview(accumulated: &str, tentative: &str) -> String {
-    if tentative.is_empty() {
-        accumulated.to_string()
-    } else if accumulated.is_empty() {
-        tentative.to_string()
-    } else if accumulated.ends_with(' ') || tentative.starts_with(' ') {
-        format!("{accumulated}{tentative}")
-    } else {
-        format!("{accumulated} {tentative}")
-    }
-}
-
-/// The per-segment callback for dictation: forward every segment to the main
-/// window's channel as before, and additionally accumulate final segments'
-/// text to emit a throttled `DictationLiveText` sample (LiveSessionCard) and
-/// push the same tail to the native HUD. Meetings do not go through this
-/// path — their own `build_meeting_on_segment` never touches live text.
-fn build_dictation_on_segment(
-    channel: ProgressChannel<crate::engine::TranscriptionSegment>,
-) -> SegmentCallback {
-    let live_text = Mutex::new(DictationLiveTextState::default());
-    Box::new(move |seg| {
-        let is_final = seg.is_final;
-        let text = seg.text.clone();
-        channel.send(seg);
-
-        let Ok(mut state) = live_text.lock() else {
-            return;
-        };
-        if !is_final {
-            let preview = dictation_live_preview(&state.accumulated, &text);
-            let tail = crate::pill::live_text_tail(&preview, crate::pill::LIVE_TEXT_MAX_CHARS);
-            drop(state);
-            crate::pill::push_live_text_with_provisional(&tail, &text);
-            return;
-        }
-        if !state.accumulated.is_empty()
-            && !state.accumulated.ends_with(' ')
-            && !text.starts_with(' ')
-        {
-            state.accumulated.push(' ');
-        }
-        state.accumulated.push_str(&text);
-        let tail =
-            crate::pill::live_text_tail(&state.accumulated, crate::pill::LIVE_TEXT_MAX_CHARS);
-        drop(state);
-        crate::pill::offer_live_text(tail);
-    })
 }
 
 /// Start streaming transcription.
@@ -853,23 +140,6 @@ fn play_dictation_start_feedback(state: &AppState) {
             crate::audio::feedback::DictationFeedbackKind::Start,
         );
     }
-}
-
-/// Capture requirements of `profile` while its model is not loaded: what it
-/// had at its last load in this process, else what its engine declares
-/// without loading (first load after launch or after a model switch).
-/// `None` when the engine only learns them by loading (Apple Speech).
-fn capture_requirements_before_load(
-    engine_actor: &EngineActorHandle,
-    profile: &crate::engine::TranscriptionProfile,
-) -> Option<crate::pipeline::EngineInfo> {
-    engine_actor.remembered_engine_info(profile).or_else(|| {
-        crate::engine::declared_capture(profile).map(|declared| crate::pipeline::EngineInfo {
-            audio: declared.audio,
-            mic_gain: declared.mic_gain,
-            supports_diarization: declared.supports_diarization,
-        })
-    })
 }
 
 /// Whether a dictation started now would be captured while `selection`
@@ -1228,6 +498,8 @@ pub async fn stop_meeting_recording(state: Arc<AppState>) -> Result<String, Stri
 
             // Authoritative full save from the in-memory accumulator (overwrites the
             // incrementally-persisted rows with the complete, finalized transcript).
+            // The flush lock keeps an on-demand flush from appending after it.
+            let _flushing = state.meeting_flush_lock.lock();
             if let Ok(mut guard) = state.meeting_accumulator.lock()
                 && let Some(meeting) = guard.take()
             {
@@ -1319,6 +591,18 @@ pub fn dictation_start_finished(state: &AppState) {
 /// says so instead of inviting speech.
 pub fn starting_capture_stop_requested(state: &AppState) -> bool {
     state.capture_start.stop_requested()
+}
+
+/// Quit asks first while a meeting is starting or recording, since quitting
+/// stops it. A dictation or a meeting already finalizing is only waited for.
+pub fn quit_needs_confirmation(state: &AppState) -> bool {
+    state
+        .meeting_access
+        .meeting_in_progress(&state.machine)
+        .unwrap_or_else(|error| {
+            warn!("Cannot check for a meeting before quit: {error}");
+            true
+        })
 }
 
 /// SOU-260 AC4: end whatever is recording before the app quits, the way a
@@ -1429,48 +713,20 @@ pub fn copy_text(text: String) -> Result<(), String> {
     crate::clipboard::copy_text(&text)
 }
 
-/// Pure decision: notification text for a failed paste, split out from
+/// Pure decision: notification for a failed paste, split out from
 /// `notify_paste_failed` so it's testable without a live AppHandle (mirrors
-/// `copy_notification_text` in `tray.rs`).
-fn paste_failure_notification_text(
-    french: bool,
+/// `copy_notice` in `tray.rs`).
+fn paste_failure_notice(
+    strings: &'static NotificationStrings,
     error: &str,
     saved_to_history: bool,
-) -> (&'static str, &'static str) {
+) -> &'static Notice {
     let accessibility_copied = error == crate::clipboard::ACCESSIBILITY_STALE_ERROR;
-    match (french, accessibility_copied, saved_to_history) {
-        (false, true, true) => (
-            "Copied. Press ⌘V",
-            "Accessibility permission is needed to paste automatically. Your dictation was saved to history.",
-        ),
-        (false, true, false) => (
-            "Copied. Press ⌘V",
-            "Accessibility permission is needed to paste automatically.",
-        ),
-        (true, true, true) => (
-            "Copié. Appuyez sur ⌘V",
-            "L'autorisation Accessibilité est nécessaire pour coller automatiquement. Votre dictée a été enregistrée dans l'historique.",
-        ),
-        (true, true, false) => (
-            "Copié. Appuyez sur ⌘V",
-            "L'autorisation Accessibilité est nécessaire pour coller automatiquement.",
-        ),
-        (false, false, true) => (
-            "Paste failed",
-            "The last dictation couldn't be pasted automatically. It was saved to history.",
-        ),
-        (false, false, false) => (
-            "Paste failed",
-            "The last dictation couldn't be pasted automatically.",
-        ),
-        (true, false, true) => (
-            "Collage échoué",
-            "La dernière dictée n'a pas pu être collée automatiquement. Elle a été enregistrée dans l'historique.",
-        ),
-        (true, false, false) => (
-            "Collage échoué",
-            "La dernière dictée n'a pas pu être collée automatiquement.",
-        ),
+    match (accessibility_copied, saved_to_history) {
+        (true, true) => &strings.paste_not_allowed_saved,
+        (true, false) => &strings.paste_not_allowed,
+        (false, true) => &strings.paste_failed_saved,
+        (false, false) => &strings.paste_failed,
     }
 }
 
@@ -1486,12 +742,12 @@ pub fn notify_paste_failed(
     error: String,
     saved_to_history: bool,
 ) -> Result<(), String> {
-    let french = AppSettings::load(&state.db)
-        .map(|settings| settings.locale.starts_with("fr"))
-        .unwrap_or(false);
+    let locale = AppSettings::load(&state.db)
+        .map(|settings| UiLocale::from_setting(&settings.locale))
+        .unwrap_or(UiLocale::En);
 
-    let (title, body) = paste_failure_notification_text(french, &error, saved_to_history);
-    crate::native::notifications::notify(title, body);
+    let notice = paste_failure_notice(&locale.strings().notifications, &error, saved_to_history);
+    crate::native::notifications::notify(notice.title, notice.body);
     Ok(())
 }
 
@@ -1510,37 +766,22 @@ pub fn handle_system_will_sleep(state: &Arc<AppState>) {
     let Ok(machine) = state.current_machine_state() else {
         return;
     };
-    if !machine.is_recording() {
+    let Some(stop) = sleep_stop(&machine) else {
         return;
-    }
-
-    let meeting_id = match &machine {
-        AppStateMachine::RecordingMeeting { meeting_id, .. } => Some(meeting_id.clone()),
-        AppStateMachine::Idle
-        | AppStateMachine::Downloading { .. }
-        | AppStateMachine::Downloaded { .. }
-        | AppStateMachine::Loading { .. }
-        | AppStateMachine::Ready { .. }
-        | AppStateMachine::RecordingDictation { .. }
-        | AppStateMachine::Stopping { .. }
-        | AppStateMachine::Unloading { .. }
-        | AppStateMachine::Error { .. } => None,
     };
-    if let Some(id) = &meeting_id {
-        state.set_sleep_paused_meeting(id.clone());
+    if let SleepStop::Meeting { meeting_id } = &stop {
+        state.set_sleep_paused_meeting(meeting_id.clone());
     }
 
     info!("System will sleep: stopping the active recording session");
     let state = Arc::clone(state);
-    let is_meeting = meeting_id.is_some();
     crate::async_runtime::spawn(async move {
         // `Stopping` also satisfies `is_recording()`, so a sleep landing
         // right as a user-initiated stop is already in flight harmlessly
         // no-ops here (the command below rejects a non-matching state).
-        let result = if is_meeting {
-            stop_meeting_recording(state).await.map(|_| ())
-        } else {
-            stop_transcription(state).await
+        let result = match stop {
+            SleepStop::Meeting { .. } => stop_meeting_recording(state).await.map(|_| ()),
+            SleepStop::Dictation => stop_transcription(state).await,
         };
         if let Err(e) = result {
             warn!("Sleep-triggered stop failed: {e}");
@@ -1579,8 +820,7 @@ pub fn clear_sleep_paused_meeting(state: Arc<AppState>) {
 
 #[cfg(test)]
 mod failed_start_recovery {
-    use super::{meeting_has_recorded_audio, recover_failed_meeting_start_with};
-    use crate::meeting_access::MeetingDeleteBlockReason;
+    use crate::meeting_access::{MeetingDeleteBlockReason, MeetingRecoveryError};
     use crate::state::AppState;
     use crate::state_machine::AppStateMachine;
     use crate::test_helpers::fixtures::{sample_meeting, test_db};
@@ -1624,7 +864,7 @@ mod failed_start_recovery {
             .unwrap();
             recorder.push(&vec![0.1; 960]);
             drop(recorder);
-            assert!(meeting_has_recorded_audio(&state, id).unwrap());
+            assert!(state.has_recorded_audio(id).unwrap());
         }
         (Arc::new(state), dir)
     }
@@ -1661,10 +901,10 @@ mod failed_start_recovery {
         let (done_tx, done_rx) = crossbeam_channel::bounded(1);
         let handle = Arc::clone(&state);
         let writer = std::thread::spawn(move || {
-            let result = recover_failed_meeting_start_with(&handle, "A", &|id| {
+            let result = handle.recover_failed_meeting_start_with("A", Some(&lease), &|id| {
                 // This existing audio-check seam is after load and before
                 // save; remember real fixture audio before any deletion.
-                let has_audio = meeting_has_recorded_audio(&handle, id)?;
+                let has_audio = handle.has_recorded_audio(id)?;
                 loaded_tx.send(id.to_string()).unwrap();
                 release_rx.recv().unwrap();
                 Ok(has_audio)
@@ -1710,9 +950,9 @@ mod failed_start_recovery {
         let (release_tx, release_rx) = crossbeam_channel::bounded(1);
         let handle = Arc::clone(&state);
         let writer = std::thread::spawn(move || {
-            let result = recover_failed_meeting_start_with(&handle, "A", &|id| {
+            let result = handle.recover_failed_meeting_start_with("A", Some(&lease), &|id| {
                 assert_eq!(id, "A", "runtime must not inspect another ID");
-                let has_audio = meeting_has_recorded_audio(&handle, id)?;
+                let has_audio = handle.has_recorded_audio(id)?;
                 loaded_tx.send(()).unwrap();
                 release_rx.recv().unwrap();
                 Ok(has_audio)
@@ -1763,11 +1003,12 @@ mod failed_start_recovery {
         let before_b = serde_json::to_value(state.db.load_meeting("B").unwrap()).unwrap();
         crate::commands::delete_meeting(Arc::clone(&state), "A".into()).unwrap();
         let lease = state.meeting_access.reserve("A").unwrap();
-        let result = recover_failed_meeting_start_with(&state, "A", &|id| {
-            meeting_has_recorded_audio(&state, id)
-        });
+        let result = state.recover_failed_meeting_start("A", Some(&lease));
         drop(lease);
-        assert!(result.is_err(), "recovery must not upsert a deleted header");
+        assert!(
+            matches!(result, Err(MeetingRecoveryError::Missing(ref id)) if id == "A"),
+            "recovery must not upsert a deleted header; got {result:?}"
+        );
         let resume = crate::async_runtime::block_on(super::resume_meeting_recording(
             Arc::clone(&state),
             "A".into(),
@@ -1785,141 +1026,70 @@ mod failed_start_recovery {
             before_b
         );
     }
-}
-
-#[cfg(test)]
-mod tests {
-    #[cfg(target_os = "macos")]
-    use super::report_probe_outcome;
-    use super::{
-        MEETING_FLUSH_THRESHOLD, PipelineMode, SystemAudioPlan, SystemAudioReason,
-        apply_system_audio_plan, build_meeting_on_segment, capture_and_diarize_after_probe,
-        dictation_live_preview, paste_failure_notification_text, system_audio_plan,
-    };
-    use crate::engine::{TranscriptionSegment, default_transcription_profile};
-    use crate::progress::ProgressChannel;
-    use crate::state::MeetingAccumulator;
-    use crate::test_helpers::fixtures::test_db;
-    use chrono::Utc;
-    use std::sync::{Arc, Mutex};
-
-    fn test_segment(text: &str, is_final: bool) -> TranscriptionSegment {
-        TranscriptionSegment {
-            text: text.to_string(),
-            start_time: 0.0,
-            end_time: 0.0,
-            is_final,
-            language: None,
-            confidence: None,
-            speaker: None,
-        }
-    }
 
     #[test]
-    fn build_meeting_on_segment_rolls_back_persisted_count_on_flush_failure() {
-        // No upsert_meeting_header call for this id: the meetings row does not
-        // exist, so append_segments fails on the segments.meeting_id foreign
-        // key, exercising the same failure the fix guards against.
-        let (db, _dir) = test_db();
-        let db = Arc::new(db);
-
-        let accumulator = Arc::new(Mutex::new(Some(MeetingAccumulator {
-            write_lease: None,
-            id: "missing-meeting".to_string(),
-            title: "Ghost".to_string(),
-            existing_segments: Vec::new(),
-            new_segments: Vec::new(),
-            recording_sessions: Vec::new(),
-            session_started_at: Utc::now(),
-            transcription_profile: default_transcription_profile(),
-            summary: None,
-            summary_is_stale: false,
-            summary_model: None,
-            summary_generated_at: None,
-            structured_summary: None,
-            notes: None,
-            calendar_event_id: None,
-            participants: Vec::new(),
-            persisted_new_count: 0,
-        })));
-
-        let channel: ProgressChannel<TranscriptionSegment> = ProgressChannel::new(|_| {});
-        let on_segment = build_meeting_on_segment(channel, Arc::clone(&accumulator), db, None);
-
-        for i in 0..MEETING_FLUSH_THRESHOLD {
-            on_segment(TranscriptionSegment {
-                text: format!("segment {i}"),
-                start_time: i as f64,
-                end_time: i as f64 + 1.0,
-                is_final: true,
-                language: None,
-                confidence: None,
-                speaker: None,
-            });
-        }
-
-        let guard = accumulator.lock().unwrap();
-        let meeting = guard.as_ref().unwrap();
-        assert_eq!(meeting.new_segments.len(), MEETING_FLUSH_THRESHOLD);
+    fn recovery_keeps_the_reservation_until_the_last_writer_drops() {
+        let (state, _dir) = fixture(false);
+        let lease = state.meeting_access.reserve("A").unwrap();
+        let writer = lease.clone();
         assert_eq!(
-            meeting.persisted_new_count, 0,
-            "flush failed (FK violation) so the batch must be retried, not lost"
+            state
+                .recover_failed_meeting_start("A", Some(&lease))
+                .unwrap(),
+            1
+        );
+        drop(lease);
+        assert_eq!(
+            crate::commands::get_meeting_delete_block(&state, "A").unwrap(),
+            Some(MeetingDeleteBlockReason::Finalizing)
+        );
+        assert!(matches!(
+            crate::commands::delete_meeting(Arc::clone(&state), "A".into()),
+            Err(crate::meeting_access::MeetingDeleteError::Blocked(
+                MeetingDeleteBlockReason::Finalizing
+            ))
+        ));
+        drop(writer);
+        assert_eq!(
+            crate::commands::get_meeting_delete_block(&state, "A").unwrap(),
+            None
         );
     }
 
     #[test]
-    fn build_meeting_on_segment_skips_non_finals_for_persistence() {
-        let (db, _dir) = test_db();
-        let db = Arc::new(db);
-
-        let accumulator = Arc::new(Mutex::new(Some(MeetingAccumulator {
-            write_lease: None,
-            id: "live-only".to_string(),
-            title: "Live".to_string(),
-            existing_segments: Vec::new(),
-            new_segments: Vec::new(),
-            recording_sessions: Vec::new(),
-            session_started_at: Utc::now(),
-            transcription_profile: default_transcription_profile(),
-            summary: None,
-            summary_is_stale: false,
-            summary_model: None,
-            summary_generated_at: None,
-            structured_summary: None,
-            notes: None,
-            calendar_event_id: None,
-            participants: Vec::new(),
-            persisted_new_count: 0,
-        })));
-
-        let channel: ProgressChannel<TranscriptionSegment> = ProgressChannel::new(|_| {});
-        let on_segment = build_meeting_on_segment(channel, Arc::clone(&accumulator), db, None);
-
-        on_segment(test_segment("pending", false));
-        on_segment(test_segment("hello", true));
-        on_segment(test_segment("world", false));
-
-        let guard = accumulator.lock().unwrap();
-        let meeting = guard.as_ref().unwrap();
-        assert_eq!(meeting.new_segments.len(), 1);
-        assert_eq!(meeting.new_segments[0].text, "hello");
-        assert!(meeting.new_segments[0].is_final);
-        assert_eq!(meeting.persisted_new_count, 0);
+    fn failed_audio_probe_is_reported_apart_from_database_errors() {
+        let (state, _dir) = fixture(false);
+        let before = serde_json::to_value(state.db.load_meeting("A").unwrap()).unwrap();
+        let lease = state.meeting_access.reserve("A").unwrap();
+        let result =
+            state.recover_failed_meeting_start_with("A", Some(&lease), &|_| Err("probe".into()));
+        assert!(matches!(result, Err(MeetingRecoveryError::Audio(ref e)) if e == "probe"));
+        assert_eq!(
+            serde_json::to_value(state.db.load_meeting("A").unwrap()).unwrap(),
+            before
+        );
     }
+}
 
-    #[test]
-    fn dictation_live_preview_joins_confirmed_and_tentative() {
-        assert_eq!(dictation_live_preview("", "hello"), "hello");
-        assert_eq!(dictation_live_preview("hello", ""), "hello");
-        assert_eq!(dictation_live_preview("hello", "world"), "hello world");
-        assert_eq!(dictation_live_preview("hello ", "world"), "hello world");
-        assert_eq!(dictation_live_preview("hello", " world"), "hello world");
+#[cfg(test)]
+mod tests {
+    use super::paste_failure_notice;
+    use crate::i18n::UiLocale;
+
+    fn paste_failure_text(
+        locale: UiLocale,
+        error: &str,
+        saved_to_history: bool,
+    ) -> (&'static str, &'static str) {
+        let strings = &locale.strings().notifications;
+        let notice = paste_failure_notice(strings, error, saved_to_history);
+        (notice.title, notice.body)
     }
 
     #[test]
     fn paste_failure_notification_mentions_accessibility_when_that_is_the_cause() {
-        let (title, body) = paste_failure_notification_text(
-            false,
+        let (title, body) = paste_failure_text(
+            UiLocale::En,
             crate::clipboard::ACCESSIBILITY_STALE_ERROR,
             true,
         );
@@ -1927,8 +1097,8 @@ mod tests {
         assert!(body.contains("Accessibility permission"));
         assert!(body.contains("saved to history"));
 
-        let (title_not_saved, body_not_saved) = paste_failure_notification_text(
-            false,
+        let (title_not_saved, body_not_saved) = paste_failure_text(
+            UiLocale::En,
             crate::clipboard::ACCESSIBILITY_STALE_ERROR,
             false,
         );
@@ -1939,14 +1109,13 @@ mod tests {
 
     #[test]
     fn paste_failure_notification_falls_back_to_a_generic_message() {
-        let (title, body) =
-            paste_failure_notification_text(false, "Enigo init: some OS error", true);
+        let (title, body) = paste_failure_text(UiLocale::En, "Enigo init: some OS error", true);
         assert_eq!(title, "Paste failed");
         assert!(!body.contains("Accessibility permission"));
         assert!(body.contains("saved to history"));
 
         let (title_not_saved, body_not_saved) =
-            paste_failure_notification_text(false, "Enigo init: some OS error", false);
+            paste_failure_text(UiLocale::En, "Enigo init: some OS error", false);
         assert_eq!(title_not_saved, "Paste failed");
         assert!(!body_not_saved.contains("Accessibility permission"));
         assert!(!body_not_saved.contains("saved to history"));
@@ -1958,7 +1127,7 @@ mod tests {
             "{} (no pasteboard)",
             crate::clipboard::ACCESSIBILITY_STALE_ERROR
         );
-        let (title, body) = paste_failure_notification_text(false, &copy_failed, true);
+        let (title, body) = paste_failure_text(UiLocale::En, &copy_failed, true);
         assert_eq!(title, "Paste failed");
         assert!(!body.contains("Copied"));
         assert!(body.contains("saved to history"));
@@ -1966,8 +1135,8 @@ mod tests {
 
     #[test]
     fn paste_failure_notification_is_localized_to_french() {
-        let (title, body) = paste_failure_notification_text(
-            true,
+        let (title, body) = paste_failure_text(
+            UiLocale::Fr,
             crate::clipboard::ACCESSIBILITY_STALE_ERROR,
             true,
         );
@@ -1975,767 +1144,13 @@ mod tests {
         assert!(body.contains("Accessibilité"));
         assert!(body.contains("l'historique"));
 
-        let (title_not_saved, body_not_saved) = paste_failure_notification_text(
-            true,
+        let (title_not_saved, body_not_saved) = paste_failure_text(
+            UiLocale::Fr,
             crate::clipboard::ACCESSIBILITY_STALE_ERROR,
             false,
         );
         assert_eq!(title_not_saved, "Copié. Appuyez sur ⌘V");
         assert!(body_not_saved.contains("Accessibilité"));
         assert!(!body_not_saved.contains("l'historique"));
-    }
-
-    #[test]
-    fn tap_probe_failure_downgrades_to_single_stream() {
-        assert_eq!(
-            capture_and_diarize_after_probe(true, false, true),
-            (false, false)
-        );
-        assert_eq!(
-            capture_and_diarize_after_probe(true, true, true),
-            (true, true)
-        );
-        assert_eq!(
-            capture_and_diarize_after_probe(true, true, false),
-            (true, false)
-        );
-        assert_eq!(
-            capture_and_diarize_after_probe(false, true, true),
-            (false, false)
-        );
-    }
-
-    /// SOU-119 AC1/AC2: the defect was here, in the caller, not in the
-    /// helper: this path emitted `SystemAudioStatus` straight on the
-    /// AppHandle and stored nothing, so a webview that reloaded right after
-    /// found `None`. `report_probe_outcome` is the whole failure branch of
-    /// the probe, generic only so it can run without CoreAudio.
-    #[cfg(target_os = "macos")]
-    #[test]
-    fn probe_failure_is_stored_for_a_reloaded_webview() {
-        let _guard = crate::audio::capture::status_test_support::LOCK
-            .lock()
-            .unwrap();
-        crate::audio::capture::status_test_support::reset();
-
-        let outcome = report_probe_outcome::<()>(Err(
-            "AudioHardwareCreateProcessTap failed (560227702)".into(),
-        ));
-
-        assert!(outcome.is_none());
-        let stored = crate::commands::get_system_audio_status().expect("status must be stored");
-        assert!(!stored.active);
-        assert_eq!(
-            stored.reason_code,
-            Some(SystemAudioReason::ProbeFailed),
-            "CreateProcessTap is not a verified permission denial"
-        );
-        assert!(stored.reason.is_some(), "the raw detail is kept too");
-    }
-
-    /// SOU-119 AC3: the same, for the branch that used to emit nothing at
-    /// all. `apply_system_audio_plan` is what `start_pipeline_blocking` runs
-    /// before it touches the capture thread.
-    #[test]
-    fn a_skipped_leg_is_emitted_and_stored_before_capture_starts() {
-        let _guard = crate::audio::capture::status_test_support::LOCK
-            .lock()
-            .unwrap();
-        crate::audio::capture::status_test_support::reset();
-
-        let attempt =
-            apply_system_audio_plan(system_audio_plan(PipelineMode::Meeting, false, true));
-
-        assert!(!attempt, "nothing to attempt with the setting off");
-        let stored = crate::commands::get_system_audio_status().expect("status must be stored");
-        assert!(!stored.active);
-        assert_eq!(stored.reason_code, Some(SystemAudioReason::Disabled));
-    }
-
-    /// Dictation has no system-audio leg: storing a status for it would show
-    /// up on the meeting screen of whatever runs next.
-    #[test]
-    fn a_dictation_session_stores_no_system_audio_status() {
-        let _guard = crate::audio::capture::status_test_support::LOCK
-            .lock()
-            .unwrap();
-        crate::audio::capture::status_test_support::reset();
-
-        let attempt =
-            apply_system_audio_plan(system_audio_plan(PipelineMode::Dictation, true, true));
-
-        assert!(!attempt);
-        assert!(crate::commands::get_system_audio_status().is_none());
-    }
-
-    #[test]
-    fn an_attempted_leg_stores_nothing_yet() {
-        let _guard = crate::audio::capture::status_test_support::LOCK
-            .lock()
-            .unwrap();
-        crate::audio::capture::status_test_support::reset();
-
-        let attempt = apply_system_audio_plan(system_audio_plan(PipelineMode::Meeting, true, true));
-
-        assert!(attempt, "the probe decides from here");
-        assert!(
-            crate::commands::get_system_audio_status().is_none(),
-            "the probe or the capture thread reports the outcome, not the plan"
-        );
-    }
-
-    /// SOU-119 AC3: the two "we never even tried" cases each carry their own
-    /// reason instead of leaving the status at `None`.
-    #[test]
-    fn skipped_system_audio_names_why_it_was_skipped() {
-        assert_eq!(
-            system_audio_plan(PipelineMode::Meeting, false, true),
-            SystemAudioPlan::Skip(Some(SystemAudioReason::Disabled))
-        );
-        assert_eq!(
-            system_audio_plan(PipelineMode::Meeting, true, false),
-            SystemAudioPlan::Skip(Some(SystemAudioReason::Unsupported)),
-            "an unsupported platform must not be reported as a disabled setting"
-        );
-    }
-
-    #[test]
-    fn meeting_with_the_setting_on_attempts_the_tap() {
-        assert_eq!(
-            system_audio_plan(PipelineMode::Meeting, true, true),
-            SystemAudioPlan::Attempt
-        );
-    }
-
-    /// Dictation has no system-audio leg, so it must not store a status that
-    /// would then show up on the next meeting.
-    #[test]
-    fn dictation_reports_no_system_audio_reason() {
-        assert_eq!(
-            system_audio_plan(PipelineMode::Dictation, true, true),
-            SystemAudioPlan::Skip(None)
-        );
-        assert_eq!(
-            system_audio_plan(PipelineMode::Dictation, false, false),
-            SystemAudioPlan::Skip(None)
-        );
-    }
-
-    /// SOU-260: capture is asked to start while the engine is still being
-    /// reset, not after. Stop can precede readiness; only an effectively
-    /// enabled diagnostic then receives the successful-start confirmation.
-    #[test]
-    fn capture_starts_before_the_engine_is_ready() {
-        use crate::audio::start_gate::CaptureStartGate;
-        use crate::engine::mock::MockEngine;
-        use crate::state::AudioCommand;
-        use std::time::{Duration, Instant};
-
-        let _guard = crate::audio::capture::status_test_support::LOCK
-            .lock()
-            .unwrap();
-        for (mode, diagnostic) in [
-            (PipelineMode::Dictation, true),
-            (PipelineMode::Meeting, false),
-            (PipelineMode::Meeting, true),
-        ] {
-            let (db, _dir) = test_db();
-            crate::settings::AppSettings {
-                meeting_audio_retention: crate::settings::MeetingAudioRetention::Keep7d,
-                capture_system_audio: false,
-                ..Default::default()
-            }
-            .save(&db)
-            .unwrap();
-            let (recording_target, expect_confirmation) = match mode {
-                PipelineMode::Dictation => (None, false),
-                PipelineMode::Meeting => (
-                    Some(super::RecordingTarget {
-                        path: std::env::temp_dir().join("start-confirmation-test/0.ogg"),
-                        write_lease: None,
-                    }),
-                    diagnostic,
-                ),
-            };
-            let (_audio_tx, audio_rx) = crossbeam_channel::unbounded();
-            let reset = Duration::from_millis(400);
-            let mock = Mutex::new(Some(MockEngine::new().with_reset_delay(reset)));
-            let actor = crate::pipeline::EngineActorHandle::spawn(
-                audio_rx,
-                Arc::new(std::sync::atomic::AtomicU64::new(0)),
-                Arc::new(Mutex::new(None)),
-                Box::new(move |_| {
-                    mock.lock()
-                        .unwrap()
-                        .take()
-                        .map(|m| Box::new(m) as Box<dyn crate::engine::TranscriptionEngine>)
-                        .ok_or_else(|| "taken".to_string())
-                }),
-            )
-            .unwrap();
-            actor
-                .load_model(
-                    default_transcription_profile(),
-                    std::path::PathBuf::from("/tmp"),
-                )
-                .unwrap();
-            // Make the next start pay a real reset.
-            actor.debug_transcribe(Vec::new()).unwrap();
-
-            let (cmd_tx, cmd_rx) = crossbeam_channel::unbounded::<AudioCommand>();
-            let gate = CaptureStartGate::new();
-            gate.begin(7);
-            let clicked = Instant::now();
-            let result = std::thread::scope(|scope| {
-                let start = scope.spawn(|| {
-                    super::start_pipeline_blocking(
-                        &actor,
-                        &cmd_tx,
-                        &db,
-                        &gate,
-                        None,
-                        diagnostic,
-                        7,
-                        mode,
-                        Vec::new(),
-                        recording_target,
-                        Box::new(|_| {}),
-                    )
-                });
-                let first = cmd_rx
-                    .recv_timeout(reset)
-                    .expect("capture is started before the engine reset ends");
-                let capture_after = clicked.elapsed();
-                assert!(matches!(first, AudioCommand::Start { session_id: 7, .. }));
-                assert!(
-                    capture_after < reset,
-                    "capture asked after {capture_after:?}, the reset takes {reset:?}"
-                );
-                assert!(!start.is_finished(), "the engine is still resetting");
-                assert!(gate.halt(|| {
-                    cmd_tx.send(AudioCommand::Stop).unwrap();
-                }));
-                assert!(matches!(cmd_rx.recv().unwrap(), AudioCommand::Stop));
-                assert!(cmd_rx.is_empty(), "no confirmation before engine readiness");
-                start.join().unwrap()
-            });
-            assert!(result.is_ok(), "{result:?}");
-            if expect_confirmation {
-                assert!(matches!(
-                    cmd_rx.recv_timeout(Duration::from_secs(1)).unwrap(),
-                    AudioCommand::ConfirmStart { session_id: 7 }
-                ));
-            } else {
-                assert!(cmd_rx.is_empty(), "inactive diagnostic adds no command");
-            }
-            assert!(clicked.elapsed() >= reset);
-            let _ = actor.stop_session(Duration::from_secs(1));
-        }
-    }
-
-    #[test]
-    fn failed_engine_readiness_discards_by_session_without_confirmation() {
-        let (cmd_tx, cmd_rx) = crossbeam_channel::unbounded();
-        let result = std::thread::scope(|scope| {
-            let failed_start = scope.spawn(|| {
-                super::finish_capture_start(Err("engine start failed".into()), &cmd_tx, 7, true)
-            });
-            match cmd_rx
-                .recv_timeout(std::time::Duration::from_secs(1))
-                .unwrap()
-            {
-                crate::state::AudioCommand::Discard { session_id, done } => {
-                    assert_eq!(session_id, 7);
-                    done.send(()).unwrap();
-                }
-                crate::state::AudioCommand::Start { .. }
-                | crate::state::AudioCommand::ConfirmStart { .. }
-                | crate::state::AudioCommand::Stop
-                | crate::state::AudioCommand::SetClamshellDevice(_)
-                | crate::state::AudioCommand::SetInputPolicy { .. }
-                | crate::state::AudioCommand::RefreshInputRoute => panic!("expected keyed discard"),
-            }
-            failed_start.join().unwrap()
-        });
-        assert_eq!(result, Err("engine start failed".into()));
-        assert!(cmd_rx.is_empty());
-    }
-
-    // ---- SOU-326: a dictation started while its model is unloaded ----
-
-    const LOAD: std::time::Duration = std::time::Duration::from_millis(400);
-    /// 20 ms of audio at the mock engine's 24 kHz: not a divisor of its
-    /// frame, so frames straddle chunks.
-    const TICK: usize = 480;
-
-    /// An actor whose model was loaded once, then unloaded by the idle
-    /// timeout. Loading it again takes [`LOAD`]; the returned log is what
-    /// that reloaded engine is fed.
-    fn actor_with_unloaded_model() -> (
-        crate::pipeline::EngineActorHandle,
-        crossbeam_channel::Sender<crate::audio::AudioMessage>,
-        Arc<Mutex<Vec<f32>>>,
-    ) {
-        use crate::engine::mock::MockEngine;
-        let reloaded = MockEngine::new();
-        let fed = reloaded.fed_audio_handle();
-        let engines = Mutex::new(std::collections::VecDeque::from([
-            (std::time::Duration::ZERO, MockEngine::new()),
-            (LOAD, reloaded),
-        ]));
-        let (audio_tx, audio_rx) = crossbeam_channel::unbounded();
-        let actor = crate::pipeline::EngineActorHandle::spawn(
-            audio_rx,
-            Arc::new(std::sync::atomic::AtomicU64::new(0)),
-            Arc::new(Mutex::new(None)),
-            Box::new(move |_| {
-                let (delay, engine) = engines
-                    .lock()
-                    .unwrap()
-                    .pop_front()
-                    .ok_or_else(|| "no engine left".to_string())?;
-                std::thread::sleep(delay);
-                Ok(Box::new(engine) as Box<dyn crate::engine::TranscriptionEngine>)
-            }),
-        )
-        .unwrap();
-        load_mock_model(&actor).unwrap();
-        actor.unload_model().unwrap();
-        (actor, audio_tx, fed)
-    }
-
-    fn load_mock_model(actor: &crate::pipeline::EngineActorHandle) -> Result<(), String> {
-        actor
-            .load_model(
-                default_transcription_profile(),
-                std::path::PathBuf::from("/tmp"),
-            )
-            .map(|_| ())
-    }
-
-    /// Chunk `index` of session 7: its samples are their own position in
-    /// the recording, counted from 1 so padding cannot pass for audio.
-    fn spoken_chunk(index: usize) -> crate::audio::AudioMessage {
-        crate::audio::AudioMessage::Chunk(crate::audio::AudioChunk {
-            queue_permit: None,
-            session_id: 7,
-            samples: (index * TICK..(index + 1) * TICK)
-                .map(|sample| (sample + 1) as f32)
-                .collect(),
-            captured_at: std::time::Instant::now(),
-            speaker: None,
-        })
-    }
-
-    fn spoken(chunks: usize) -> Vec<f32> {
-        (0..chunks * TICK)
-            .map(|sample| (sample + 1) as f32)
-            .collect()
-    }
-
-    #[test]
-    fn a_dictation_on_an_unloaded_model_is_captured_from_the_shortcut() {
-        use crate::audio::start_gate::CaptureStartGate;
-        use crate::state::AudioCommand;
-        use std::time::{Duration, Instant};
-
-        let _guard = crate::audio::capture::status_test_support::LOCK
-            .lock()
-            .unwrap();
-        let (db, _dir) = test_db();
-        let (actor, audio_tx, fed) = actor_with_unloaded_model();
-        let expected = actor
-            .remembered_engine_info(&default_transcription_profile())
-            .expect("requirements of the model the idle timeout unloaded");
-        assert!(actor.loaded_engine_info().is_none());
-
-        let (cmd_tx, cmd_rx) = crossbeam_channel::unbounded::<AudioCommand>();
-        let gate = CaptureStartGate::new();
-        gate.begin(7);
-        let pressed = Instant::now();
-        let result = std::thread::scope(|scope| {
-            let start = scope.spawn(|| {
-                super::start_dictation_loading_blocking(
-                    &actor,
-                    &cmd_tx,
-                    &db,
-                    &gate,
-                    None,
-                    7,
-                    &expected,
-                    || load_mock_model(&actor),
-                    Box::new(|_| {}),
-                )
-            });
-            let first = cmd_rx
-                .recv_timeout(LOAD)
-                .expect("capture is started before the model has loaded");
-            assert!(matches!(
-                first,
-                AudioCommand::Start {
-                    session_id: 7,
-                    target_sample_rate: crate::constants::SAMPLE_RATE,
-                    capture_system_audio: false,
-                    diarize: false,
-                    record_path: None,
-                    ..
-                }
-            ));
-            assert!(pressed.elapsed() < LOAD);
-            // Said while the model loads: nothing reads the queue yet.
-            for index in 0..25 {
-                audio_tx.send(spoken_chunk(index)).unwrap();
-            }
-            assert!(!start.is_finished(), "the model is still loading");
-            start.join().unwrap()
-        });
-        assert!(result.is_ok(), "{result:?}");
-        assert!(pressed.elapsed() >= LOAD);
-        assert!(actor.loaded_engine_info().is_some());
-
-        // Live audio once the engine caught up, then the stop.
-        for index in 25..50 {
-            audio_tx.send(spoken_chunk(index)).unwrap();
-        }
-        audio_tx
-            .send(crate::audio::AudioMessage::EndOfStream { session_id: 7 })
-            .unwrap();
-        actor.stop_session(Duration::from_secs(5)).unwrap();
-        assert_eq!(
-            *fed.lock().unwrap(),
-            spoken(50),
-            "every sample exactly once, in the order it was said"
-        );
-    }
-
-    /// SOU-045: push-to-talk released before the model has loaded. Capture
-    /// ends at the release, and what was said until then is transcribed in
-    /// full once the engine is there.
-    #[test]
-    fn a_stop_while_the_model_loads_still_transcribes_everything_that_was_said() {
-        use crate::audio::start_gate::CaptureStartGate;
-        use crate::state::AudioCommand;
-        use std::time::Duration;
-
-        let _guard = crate::audio::capture::status_test_support::LOCK
-            .lock()
-            .unwrap();
-        let (db, _dir) = test_db();
-        let (actor, audio_tx, fed) = actor_with_unloaded_model();
-        let expected = actor
-            .remembered_engine_info(&default_transcription_profile())
-            .unwrap();
-
-        let (cmd_tx, cmd_rx) = crossbeam_channel::unbounded::<AudioCommand>();
-        let gate = CaptureStartGate::new();
-        gate.begin(7);
-        let result = std::thread::scope(|scope| {
-            let start = scope.spawn(|| {
-                super::start_dictation_loading_blocking(
-                    &actor,
-                    &cmd_tx,
-                    &db,
-                    &gate,
-                    None,
-                    7,
-                    &expected,
-                    || load_mock_model(&actor),
-                    Box::new(|_| {}),
-                )
-            });
-            assert!(matches!(
-                cmd_rx.recv_timeout(LOAD).unwrap(),
-                AudioCommand::Start { session_id: 7, .. }
-            ));
-            for index in 0..10 {
-                audio_tx.send(spoken_chunk(index)).unwrap();
-            }
-            // The release: the microphone stops now, not after the load.
-            assert!(gate.halt(|| {
-                cmd_tx.send(AudioCommand::Stop).unwrap();
-            }));
-            assert!(matches!(cmd_rx.recv().unwrap(), AudioCommand::Stop));
-            audio_tx
-                .send(crate::audio::AudioMessage::EndOfStream { session_id: 7 })
-                .unwrap();
-            assert!(!start.is_finished(), "released while the model loads");
-            start.join().unwrap()
-        });
-        assert!(result.is_ok(), "{result:?}");
-        assert!(gate.start_in_flight(), "the caller replays the stop");
-
-        // The replayed stop.
-        actor.stop_session(Duration::from_secs(5)).unwrap();
-        assert_eq!(*fed.lock().unwrap(), spoken(10));
-    }
-
-    /// SOU-045: push-to-talk released before the start path opened the gate
-    /// (it was still looking up the model). The microphone is cut as soon as
-    /// it opens, not after the load, and the session ends with nothing said.
-    #[test]
-    fn a_stop_before_the_gate_opens_cuts_capture_before_the_model_loads() {
-        use crate::audio::start_gate::CaptureStartGate;
-        use crate::state::AudioCommand;
-        use std::time::{Duration, Instant};
-
-        let _guard = crate::audio::capture::status_test_support::LOCK
-            .lock()
-            .unwrap();
-        let (db, _dir) = test_db();
-        let (actor, audio_tx, fed) = actor_with_unloaded_model();
-        let expected = actor
-            .remembered_engine_info(&default_transcription_profile())
-            .unwrap();
-
-        let (cmd_tx, cmd_rx) = crossbeam_channel::unbounded::<AudioCommand>();
-        let gate = CaptureStartGate::new();
-        gate.announce();
-        // The release: no session yet, so nothing to stop, but it is kept.
-        assert!(gate.halt(|| panic!("capture has not started")));
-        assert!(cmd_rx.is_empty());
-        gate.begin(7);
-        assert!(gate.stop_requested(), "the HUD must not invite speech");
-
-        let pressed = Instant::now();
-        let result = std::thread::scope(|scope| {
-            let start = scope.spawn(|| {
-                super::start_dictation_loading_blocking(
-                    &actor,
-                    &cmd_tx,
-                    &db,
-                    &gate,
-                    None,
-                    7,
-                    &expected,
-                    || load_mock_model(&actor),
-                    Box::new(|_| {}),
-                )
-            });
-            assert!(matches!(
-                cmd_rx.recv_timeout(LOAD).unwrap(),
-                AudioCommand::Start { session_id: 7, .. }
-            ));
-            assert!(matches!(
-                cmd_rx.recv_timeout(LOAD).unwrap(),
-                AudioCommand::Stop
-            ));
-            assert!(
-                pressed.elapsed() < LOAD,
-                "the microphone closed before the model loaded"
-            );
-            audio_tx
-                .send(crate::audio::AudioMessage::EndOfStream { session_id: 7 })
-                .unwrap();
-            start.join().unwrap()
-        });
-        assert!(result.is_ok(), "{result:?}");
-        assert!(pressed.elapsed() >= LOAD, "the model still loads");
-        assert!(gate.start_in_flight(), "the caller replays the stop");
-
-        // The replayed stop: nothing was said, nothing is transcribed.
-        actor.stop_session(Duration::from_secs(5)).unwrap();
-        assert!(fed.lock().unwrap().is_empty());
-        assert!(cmd_rx.is_empty(), "no second stop, no discard");
-    }
-
-    /// A stop once the model has loaded and the session exists is not the
-    /// gate's any more: capture runs until the normal stop.
-    #[test]
-    fn a_stop_after_the_model_loaded_goes_the_normal_way() {
-        use crate::audio::start_gate::CaptureStartGate;
-        use crate::state::AudioCommand;
-        use std::time::Duration;
-
-        let _guard = crate::audio::capture::status_test_support::LOCK
-            .lock()
-            .unwrap();
-        let (db, _dir) = test_db();
-        let (actor, audio_tx, fed) = actor_with_unloaded_model();
-        let expected = actor
-            .remembered_engine_info(&default_transcription_profile())
-            .unwrap();
-
-        let (cmd_tx, cmd_rx) = crossbeam_channel::unbounded::<AudioCommand>();
-        let gate = CaptureStartGate::new();
-        gate.announce();
-        gate.begin(7);
-        for index in 0..10 {
-            audio_tx.send(spoken_chunk(index)).unwrap();
-        }
-        super::start_dictation_loading_blocking(
-            &actor,
-            &cmd_tx,
-            &db,
-            &gate,
-            None,
-            7,
-            &expected,
-            || load_mock_model(&actor),
-            Box::new(|_| {}),
-        )
-        .unwrap();
-        gate.settle(7);
-        gate.withdraw_announcement();
-        assert!(matches!(
-            cmd_rx.try_recv().unwrap(),
-            AudioCommand::Start { session_id: 7, .. }
-        ));
-
-        assert!(!gate.halt(|| panic!("the session stops the normal way")));
-        assert!(!gate.stop_requested());
-        assert!(cmd_rx.is_empty(), "capture is still running");
-
-        for index in 10..20 {
-            audio_tx.send(spoken_chunk(index)).unwrap();
-        }
-        audio_tx
-            .send(crate::audio::AudioMessage::EndOfStream { session_id: 7 })
-            .unwrap();
-        actor.stop_session(Duration::from_secs(5)).unwrap();
-        assert_eq!(*fed.lock().unwrap(), spoken(20));
-    }
-
-    /// First load in the process (after launch or a model switch): nothing
-    /// is remembered, the engine's declaration opens capture all the same.
-    #[test]
-    fn a_first_load_is_captured_from_the_shortcut_too() {
-        use crate::audio::start_gate::CaptureStartGate;
-        use crate::engine::mock::MockEngine;
-        use crate::state::AudioCommand;
-        use std::time::{Duration, Instant};
-
-        let _guard = crate::audio::capture::status_test_support::LOCK
-            .lock()
-            .unwrap();
-        let (db, _dir) = test_db();
-        let engine = MockEngine::new();
-        let fed = engine.fed_audio_handle();
-        let engine = Mutex::new(Some(engine));
-        let (audio_tx, audio_rx) = crossbeam_channel::unbounded();
-        let actor = crate::pipeline::EngineActorHandle::spawn(
-            audio_rx,
-            Arc::new(std::sync::atomic::AtomicU64::new(0)),
-            Arc::new(Mutex::new(None)),
-            Box::new(move |_| {
-                std::thread::sleep(LOAD);
-                engine
-                    .lock()
-                    .unwrap()
-                    .take()
-                    .map(|m| Box::new(m) as Box<dyn crate::engine::TranscriptionEngine>)
-                    .ok_or_else(|| "taken".to_string())
-            }),
-        )
-        .unwrap();
-        let profile = default_transcription_profile();
-        assert!(actor.remembered_engine_info(&profile).is_none());
-        let expected = super::capture_requirements_before_load(&actor, &profile)
-            .expect("declared by the engine without a load");
-
-        let (cmd_tx, cmd_rx) = crossbeam_channel::unbounded::<AudioCommand>();
-        let gate = CaptureStartGate::new();
-        gate.begin(7);
-        let pressed = Instant::now();
-        let result = std::thread::scope(|scope| {
-            let start = scope.spawn(|| {
-                super::start_dictation_loading_blocking(
-                    &actor,
-                    &cmd_tx,
-                    &db,
-                    &gate,
-                    None,
-                    7,
-                    &expected,
-                    || load_mock_model(&actor),
-                    Box::new(|_| {}),
-                )
-            });
-            assert!(matches!(
-                cmd_rx.recv_timeout(LOAD).unwrap(),
-                AudioCommand::Start {
-                    session_id: 7,
-                    target_sample_rate: crate::constants::SAMPLE_RATE,
-                    ..
-                }
-            ));
-            assert!(pressed.elapsed() < LOAD);
-            for index in 0..25 {
-                audio_tx.send(spoken_chunk(index)).unwrap();
-            }
-            start.join().unwrap()
-        });
-        assert!(result.is_ok(), "{result:?}");
-        audio_tx
-            .send(crate::audio::AudioMessage::EndOfStream { session_id: 7 })
-            .unwrap();
-        actor.stop_session(Duration::from_secs(5)).unwrap();
-        assert_eq!(*fed.lock().unwrap(), spoken(25));
-    }
-
-    /// Apple Speech learns its rate from the system assets: no capture
-    /// before they are loaded, the HUD only says the model is loading.
-    #[test]
-    fn an_engine_that_declares_nothing_is_not_captured_before_its_first_load() {
-        let (actor, _audio_tx, _fed) = actor_with_unloaded_model();
-        let apple = crate::engine::TranscriptionProfile {
-            engine_id: crate::engine::APPLE_SPEECH_ENGINE_ID.into(),
-            backend_id: crate::engine::APPLE_SPEECH_BACKEND_ID.into(),
-            model_id: crate::engine::APPLE_SPEECH_MODEL_ID.into(),
-            ..default_transcription_profile()
-        };
-        assert!(super::capture_requirements_before_load(&actor, &apple).is_none());
-    }
-
-    #[test]
-    fn a_failed_load_discards_what_was_captured_meanwhile() {
-        use crate::audio::start_gate::CaptureStartGate;
-        use crate::state::AudioCommand;
-
-        let _guard = crate::audio::capture::status_test_support::LOCK
-            .lock()
-            .unwrap();
-        let (db, _dir) = test_db();
-        let (actor, _audio_tx, _fed) = actor_with_unloaded_model();
-        let expected = actor
-            .remembered_engine_info(&default_transcription_profile())
-            .unwrap();
-
-        let (cmd_tx, cmd_rx) = crossbeam_channel::unbounded::<AudioCommand>();
-        let gate = CaptureStartGate::new();
-        gate.begin(7);
-        let result = std::thread::scope(|scope| {
-            let start = scope.spawn(|| {
-                super::start_dictation_loading_blocking(
-                    &actor,
-                    &cmd_tx,
-                    &db,
-                    &gate,
-                    None,
-                    7,
-                    &expected,
-                    || Err("model load failed".into()),
-                    Box::new(|_| {}),
-                )
-            });
-            assert!(matches!(
-                cmd_rx.recv_timeout(LOAD).unwrap(),
-                AudioCommand::Start { session_id: 7, .. }
-            ));
-            match cmd_rx.recv_timeout(LOAD).unwrap() {
-                AudioCommand::Discard { session_id, done } => {
-                    assert_eq!(session_id, 7);
-                    done.send(()).unwrap();
-                }
-                AudioCommand::Start { .. }
-                | AudioCommand::ConfirmStart { .. }
-                | AudioCommand::Stop
-                | AudioCommand::SetClamshellDevice(_)
-                | AudioCommand::SetInputPolicy { .. }
-                | AudioCommand::RefreshInputRoute => panic!("expected the capture to be discarded"),
-            }
-            start.join().unwrap()
-        });
-        assert_eq!(result, Err("model load failed".into()));
-        assert!(actor.loaded_engine_info().is_none());
     }
 }

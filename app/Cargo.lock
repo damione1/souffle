@@ -6661,9 +6661,9 @@ dependencies = [
 
 [[package]]
 name = "rustls-webpki"
-version = "0.103.15"
+version = "0.103.17"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f3c3cf1d8b1e7d4927e2d154c3fcb02979afb9939629c62cd9048d4f07b60ac2"
+checksum = "e3a0760a887c14823fca5a1c970b01d47c328c696c0c64829d1df50e8f853fd5"
 dependencies = [
  "ring",
  "rustls-pki-types",
@@ -7123,9 +7123,9 @@ dependencies = [
 
 [[package]]
 name = "slint-kit"
-version = "0.10.0"
+version = "0.10.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "239cd908242f6f058ac47fbe67a9807af3e2b7bfaea37e5ae825cbbe5280ce42"
+checksum = "f408c7ae25772b19149e4d517f7071a3035f26a9696fa1f11d9eb2f246d8eb23"
 dependencies = [
  "slint",
  "slint-build",
@@ -7135,9 +7135,9 @@ dependencies = [
 
 [[package]]
 name = "slint-kit-build"
-version = "0.10.0"
+version = "0.10.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f81b5a3b038a4531a2afc6a3e31a5386b2b4ceddafd185359f2c97b633d178d0"
+checksum = "4145389c88e66d4bd6c39cb153dc7a80c3adb4c5b94675318c3c51c22cda9901"
 dependencies = [
  "slint-build",
  "slint-kit-core",
@@ -7146,9 +7146,9 @@ dependencies = [
 
 [[package]]
 name = "slint-kit-core"
-version = "0.10.0"
+version = "0.10.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a347e973ab9eb60d6104aec23866eb2f04e439c8c3db9f209bfb1de54a9d1279"
+checksum = "5b8534229065dab312672ebce7446a7db045cc8e669f28babab5255959442008"
 dependencies = [
  "chrono",
  "chrono-tz",
@@ -7164,9 +7164,9 @@ dependencies = [
 
 [[package]]
 name = "slint-kit-slint"
-version = "0.10.0"
+version = "0.10.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "535dabbc5a711a287860c91c2576cb63234bcaa3e8a6da1bf4d6c2b2c9df9f75"
+checksum = "f8366b1bfb0cc3209ce7d0920ee89bcdf3092d29626f7a0f7c43dfe65b732712"
 dependencies = [
  "paste",
  "slint",

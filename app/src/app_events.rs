@@ -233,6 +233,8 @@ pub enum PillHoldKind {
     Finalizing,
     /// The optional LLM reformulation runs before the paste.
     Polishing,
+    /// The take was too short to hold any words: a nudge, then the pill goes.
+    TooShort,
 }
 
 /// Phase of the in-app updater download pipeline (not the app state machine).

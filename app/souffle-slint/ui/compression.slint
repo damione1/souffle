@@ -25,6 +25,7 @@ export global CompressionUi {
         return reason == SummaryFailureReason.database ? @tr("Erreur de base de données : {}", detail)
             : reason == SummaryFailureReason.empty-transcript ? @tr("La transcription ne contient aucun texte.")
             : reason == SummaryFailureReason.provider ? @tr("Fournisseur de résumé indisponible : {}", detail)
+            : reason == SummaryFailureReason.meeting-in-use ? @tr("Cette réunion est encore en cours d'enregistrement ou de finalisation.")
             : @tr("La génération du résumé a échoué : {}", detail);
     }
     in property <bool> cache-present;
@@ -32,8 +33,9 @@ export global CompressionUi {
     // Percentage every new compact keeps; a saved compact may carry another.
     in property <int> rate-default;
     in property <CompressionModelPhase> model-phase;
-    in property <string> model-size;
-    in property <string> download-progress;
+    in property <float> model-megabytes;
+    in property <float> downloaded-megabytes;
+    in property <float> download-megabytes;
     in property <string> model-error;
     in property <CompactJobPhase> job-phase;
     in property <int> progress;

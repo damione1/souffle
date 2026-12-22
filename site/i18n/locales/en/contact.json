@@ -1,0 +1,39 @@
+{
+  "eyebrow": "Get in touch",
+  "title": "Contact Soufflé",
+  "intro": "Have a question, feedback or a project to discuss? Send me a message here.",
+  "name": "Your name",
+  "email": "Your email",
+  "topic": "What would you like to discuss?",
+  "message": "Your message",
+  "topics": {
+    "project": "Project or collaboration",
+    "support": "Help and support",
+    "feedback": "Feedback",
+    "other": "Something else"
+  },
+  "messageHelp": "10–5,000 characters. Please leave out passwords, credentials and confidential source code.",
+  "privacy": "Your name, email and message are sent to the project author to answer your request. This form uses Cloudflare Turnstile to prevent spam.",
+  "submit": "Send message",
+  "sending": "Sending…",
+  "loading": "Preparing the form…",
+  "checking": "Complete the spam check before sending.",
+  "sent": "Your message has been sent. Thank you. I will reply by email.",
+  "challenge": "The spam check expired or could not be verified. Please complete it again.",
+  "unavailable": "The form is temporarily unavailable. Your text has been kept. Please try again later or use GitHub issues.",
+  "rate": "Too many attempts. Please wait a minute before trying again. Your text has been kept.",
+  "invalid": "Please check the highlighted fields.",
+  "tooLarge": "The message is too long. Please shorten it and try again.",
+  "fields": {
+    "name": "Enter your name (up to 100 characters).",
+    "email": "Enter a valid email address.",
+    "topic": "Choose a topic from the list.",
+    "message": "Write between 10 and 5,000 characters."
+  },
+  "fallback": "You can also open a GitHub issue.",
+  "noScript": "JavaScript is needed for the spam check. You can also open a GitHub issue.",
+  "asideTitle": "A useful starting point",
+  "asideText": "Share some context and what you would like to accomplish. For technical problems, include your operating system and version.",
+  "issues": "Found a reproducible bug?",
+  "issueLink": "Open a GitHub issue"
+}

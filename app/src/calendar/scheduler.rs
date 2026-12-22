@@ -35,6 +35,7 @@ use tracing::warn;
 use crate::app_events::CalendarMeetingNudgeKind;
 use crate::audio::mic_capture_probe;
 use crate::calendar::{self, CalendarEvent};
+use crate::i18n::{self, UiLocale};
 use crate::permissions::PermState;
 use crate::settings::{self, AppSettings};
 use crate::state::AppState;
@@ -124,8 +125,9 @@ async fn run(state: Arc<AppState>) {
             .unwrap_or(false);
 
         let selected = settings.calendar_selected_ids.clone();
+        let only_with_others = settings.calendar_only_with_others;
         let events = match crate::async_runtime::spawn_blocking(move || {
-            calendar::fetch_todays_events(&selected)
+            calendar::fetch_todays_events(&selected, only_with_others)
         })
         .await
         {
@@ -156,7 +158,7 @@ async fn run(state: Arc<AppState>) {
             let starts_in_seconds = (event.start - now).num_seconds().max(0) as u32;
             notify(
                 &event,
-                &settings.locale,
+                UiLocale::from_setting(&settings.locale),
                 CalendarMeetingNudgeKind::Reminder,
                 starts_in_seconds,
             );
@@ -174,7 +176,7 @@ async fn run(state: Arc<AppState>) {
                 fired_autostart.insert((event.id.clone(), event.start.timestamp()));
                 notify(
                     &event,
-                    &settings.locale,
+                    UiLocale::from_setting(&settings.locale),
                     CalendarMeetingNudgeKind::Autostart,
                     0,
                 );
@@ -312,27 +314,17 @@ fn prune_fired(fired: &mut HashSet<OccurrenceKey>, now: DateTime<Utc>) {
 /// this used to pair with).
 fn notify(
     event: &CalendarEvent,
-    locale: &str,
+    locale: UiLocale,
     kind: CalendarMeetingNudgeKind,
     starts_in_seconds: u32,
 ) {
+    let strings = &locale.strings().notifications;
     let body = match kind {
         CalendarMeetingNudgeKind::Reminder => {
             let minutes = starts_in_seconds.div_ceil(60).max(1);
-            if locale.starts_with("fr") {
-                format!("Commence dans {minutes} min. Ouvrez Soufflé pour transcrire la réunion.")
-            } else {
-                format!("Starts in {minutes} min. Open Soufflé to transcribe the meeting.")
-            }
+            i18n::fill(strings.meeting_starts_soon, &[("minutes", &minutes)])
         }
-        CalendarMeetingNudgeKind::Autostart => {
-            if locale.starts_with("fr") {
-                "La réunion a commencé et le micro est utilisé. Démarrer l'enregistrement ?"
-                    .to_string()
-            } else {
-                "Your meeting started and the microphone is in use. Start recording?".to_string()
-            }
-        }
+        CalendarMeetingNudgeKind::Autostart => strings.meeting_started.to_string(),
     };
     crate::native::notifications::notify(&event.title, &body);
 }

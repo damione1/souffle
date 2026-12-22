@@ -1,0 +1,39 @@
+{
+  "eyebrow": "Fale conosco",
+  "title": "Entre em contato com o Soufflé",
+  "intro": "Tem uma dúvida, um comentário ou um projeto em mente? Envie uma mensagem por aqui.",
+  "name": "Seu nome",
+  "email": "Seu e-mail",
+  "topic": "Sobre o que você quer falar?",
+  "message": "Sua mensagem",
+  "topics": {
+    "project": "Projeto ou colaboração",
+    "support": "Ajuda e suporte",
+    "feedback": "Comentários e sugestões",
+    "other": "Outro assunto"
+  },
+  "messageHelp": "De 10 a 5.000 caracteres. Não inclua senhas, credenciais nem código-fonte confidencial.",
+  "privacy": "Seu nome, seu e-mail e sua mensagem são enviados ao autor do projeto para responder ao seu pedido. Este formulário usa o Cloudflare Turnstile para evitar spam.",
+  "submit": "Enviar mensagem",
+  "sending": "Enviando…",
+  "loading": "Preparando o formulário…",
+  "checking": "Conclua a verificação contra spam antes de enviar.",
+  "sent": "Mensagem enviada. A resposta chegará por e-mail.",
+  "challenge": "A verificação contra spam expirou ou não pôde ser confirmada. Faça-a de novo.",
+  "unavailable": "O formulário está temporariamente indisponível. Seu texto foi mantido. Tente de novo mais tarde ou use as issues do GitHub.",
+  "rate": "Muitas tentativas. Aguarde um minuto antes de tentar de novo. Seu texto foi mantido.",
+  "invalid": "Verifique os campos destacados.",
+  "tooLarge": "A mensagem é longa demais. Encurte-a e tente de novo.",
+  "fields": {
+    "name": "Digite seu nome (até 100 caracteres).",
+    "email": "Digite um endereço de e-mail válido.",
+    "topic": "Escolha um assunto da lista.",
+    "message": "Escreva de 10 a 5.000 caracteres."
+  },
+  "fallback": "Você também pode abrir uma issue no GitHub.",
+  "noScript": "O JavaScript é necessário para a verificação contra spam. Você também pode abrir uma issue no GitHub.",
+  "asideTitle": "Um bom ponto de partida",
+  "asideText": "Conte um pouco do contexto e o que você quer fazer. Para problemas técnicos, inclua o sistema operacional e a versão.",
+  "issues": "Encontrou um bug reproduzível?",
+  "issueLink": "Abra uma issue no GitHub"
+}

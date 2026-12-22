@@ -1,0 +1,148 @@
+import { ControlSize, KitBadge, KitChip, KitChipButton, KitIcon, KitInline, KitStack, KitTextField, KitWrap, TextEscapeBehavior } from "@kit";
+import { LucideAccount } from "@kit-icons/account.slint";
+import { Theme } from "../theme.slint";
+import { CompactButton } from "app_controls.slint";
+
+// One participant of the meeting, from the calendar event or added by hand.
+// The "(organisateur)" / "(vous)" suffixes are added here, behind @tr(), not
+// by Rust (SOU-246).
+export struct MeetingParticipantChip {
+    name: string,
+    is-organizer: bool,
+    is-current-user: bool,
+}
+
+// A participant of an earlier meeting offered while typing. `email` is
+// empty when none is known.
+export struct ParticipantSuggestion {
+    name: string,
+    email: string,
+}
+
+// The participants of a meeting as badges, with an edit mode that adds a
+// name (typed, or picked among the suggestions) and removes one (SOU-316).
+// Rust owns the list: every request comes back as a new `participants`.
+export component ParticipantsEditor inherits KitStack {
+    in property <[MeetingParticipantChip]> participants;
+    in property <[ParticipantSuggestion]> suggestions;
+    in-out property <bool> editing;
+    callback add-requested(string);
+    callback remove-requested(int, string);
+    callback query-changed(string);
+
+    private property <string> draft;
+
+    pure function label(participant: MeetingParticipantChip) -> string {
+        return participant.is-organizer && participant.is-current-user ? @tr("{} (organisateur) (vous)", participant.name)
+            : participant.is-organizer ? @tr("{} (organisateur)", participant.name)
+            : participant.is-current-user ? @tr("{} (vous)", participant.name)
+            : participant.name;
+    }
+
+    function add(name: string) {
+        if name != "" {
+            root.add-requested(name);
+        }
+        root.draft = "";
+        root.query-changed("");
+    }
+
+    changed editing => {
+        root.draft = "";
+        if root.editing {
+            root.query-changed("");
+        }
+    }
+
+    gap: compact;
+
+    KitInline {
+        gap: compact;
+        alignment: stretch;
+
+        VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 0;
+
+            KitIcon {
+                glyph: LucideAccount.users();
+                ink: Theme.text-muted;
+            }
+        }
+
+        if !root.editing: KitWrap {
+            horizontal-stretch: 1;
+
+            for participant in root.participants: VerticalLayout {
+                alignment: center;
+
+                KitBadge {
+                    subtle: true;
+                    text: root.label(participant);
+                }
+            }
+
+            add-button := KitChipButton {
+                label: @tr("Ajouter un participant");
+                glyph: LucideAccount.user-plus();
+                checkable: false;
+                control-size: ControlSize.compact;
+                activate => { root.editing = true; }
+            }
+        }
+
+        if root.editing: KitWrap {
+            horizontal-stretch: 1;
+
+            for participant[index] in root.participants: KitChip {
+                chip: { token: index, label: root.label(participant), removable: true };
+                remove-label-template: @tr("Retirer {}", participant.name);
+                remove-requested(token) => { root.remove-requested(token, root.participants[token].name); }
+            }
+        }
+    }
+
+    if root.editing: KitStack {
+        gap: compact;
+
+        KitInline {
+            gap: compact;
+            alignment: stretch;
+
+            field := KitTextField {
+                horizontal-stretch: 1;
+                control-size: ControlSize.compact;
+                text <=> root.draft;
+                placeholder: @tr("Nom du participant");
+                accessible-name: @tr("Nom du participant à ajouter");
+                init => { self.take-focus(); }
+                escape-behavior: TextEscapeBehavior.cancel;
+                cancelled => { root.editing = false; }
+                edited(value) => { root.query-changed(value); }
+                commit-requested(value) => { root.add(value); }
+            }
+
+            CompactButton {
+                text: @tr("Terminé");
+                activated => {
+                    if root.draft != "" {
+                        root.add-requested(root.draft);
+                    }
+                    root.editing = false;
+                }
+            }
+        }
+
+        if root.suggestions.length > 0: KitWrap {
+            for suggestion in root.suggestions: KitChipButton {
+                label: suggestion.email != "" ? suggestion.name + " · " + suggestion.email : suggestion.name;
+                checkable: false;
+                control-size: ControlSize.compact;
+                activate => {
+                    root.add(suggestion.name);
+                    field.take-focus();
+                }
+            }
+        }
+    }
+}

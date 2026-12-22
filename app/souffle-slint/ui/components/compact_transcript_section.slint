@@ -100,7 +100,7 @@ export component CompactTranscriptSection inherits KitCard {
     if !CompressionUi.has-compact || CompressionUi.busy: CompressionStatus { }
 
     if CompressionUi.has-compact: KitText {
-        text: @tr("LLMLingua-2 · cible {}% · {} · environ {} jetons", CompressionUi.compact-rate, CompressionUi.generated-at, CompressionUi.approx-tokens);
+        text: @tr("LLMLingua-2 · cible {}% · {} · environ {n} jeton" | "LLMLingua-2 · cible {}% · {} · environ {n} jetons" % CompressionUi.approx-tokens, CompressionUi.compact-rate, CompressionUi.generated-at);
         role: TypographyRole.caption;
     }
 

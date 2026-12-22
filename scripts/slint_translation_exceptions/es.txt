@@ -1,0 +1,18 @@
+# Spanish texts that are rightly spelled as in French or English, one per line,
+# written as the translation reads in the catalogue.
+AUDIO
+Audio
+ min
+Apple Intelligence
+Ollama
+IA
+v{}
+Disponible
+http://localhost:11434
+EXPERIMENTAL
+Virtual
+sept.
+oct.
+nov.
+lun.
+mar.

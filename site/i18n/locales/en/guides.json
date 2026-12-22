@@ -1,0 +1,92 @@
+{
+  "getting-started": {
+    "title": "Get started with Soufflé on Mac",
+    "description": "Install Soufflé on an Apple Silicon Mac, grant the permissions you need, download a local speech model and make your first dictation.",
+    "intro": "Start with a supported Mac, install the app, then download one speech model. Dictation needs no account or AI provider. Add meeting audio as needed; local summaries are an experimental opt-in.",
+    "steps": [
+      "Install Soufflé with Homebrew or the signed DMG from GitHub, then open it from Applications.",
+      "Grant Microphone access, choose a speech model and wait for its first download. Keep the default Kyutai 1B model for streaming French and English.",
+      "Record a short dictation and check the text. Enable auto-paste and grant Accessibility access if you want the text inserted into the app you were using."
+    ]
+  },
+  "dictation": {
+    "title": "Dictate into your Mac apps with Soufflé",
+    "description": "Use Soufflé for local dictation in Mac apps: configure shortcuts, push-to-talk, the recording overlay, text insertion and optional wording polish.",
+    "intro": "Soufflé records your voice from a global shortcut and turns it into text on your Mac. You can copy the result or insert it into the app you were using, without switching to a separate editor.",
+    "steps": [
+      "Put the cursor where you want the text, then press your dictation shortcut. Set Toggle recording or Push to talk in Settings → Interface.",
+      "Speak, then stop the recording. Kyutai streams text while you speak; Whisper and Parakeet produce the result once you stop.",
+      "Paste the copied text, or enable auto-paste. If an app rejects insertion, check Accessibility access or choose Simulated typing in Settings → Interface → Advanced."
+    ]
+  },
+  "meetings": {
+    "title": "Transcribe meetings locally on Mac",
+    "description": "Record local meeting transcripts, capture Mac system audio, keep Me/Them sources separate across engines and resume sessions in Soufflé.",
+    "intro": "A meeting combines your microphone with the audio playing on your Mac. Kyutai, Whisper, Parakeet and available Apple Speech separate Me from Them. This distinguishes microphone and system audio; it does not identify each remote participant by name.",
+    "steps": [
+      "Use macOS 14.4 or later for system-audio capture and grant the relevant permission. Choose a local engine; Apple Speech additionally requires supported macOS 26 hardware and language assets.",
+      "Start a meeting from Home or a calendar event. Check that system audio is active; Mic only means the other participants are not being captured.",
+      "Stop the meeting and review the transcript. Resume recording to add another session or export the result. To try experimental summaries and compaction, first enable Settings → AI → Summarization."
+    ]
+  },
+  "models": {
+    "title": "Choose a local speech model for Soufflé",
+    "description": "Compare local Kyutai, Whisper, Parakeet and Apple Speech in Soufflé: languages, live previews, storage and Me/Them meeting source separation on Apple Silicon.",
+    "intro": "Kyutai streams text directly. Whisper and Parakeet decode audio windows while recording, so previews may change as more context arrives; stopping finalizes the remaining audio. Apple Speech provides progressive recognition on supported systems. All use the same Me/Them source distinction for meetings.",
+    "steps": [
+      "For streaming dictation in French and English, start with Kyutai STT 1B. It is also suitable for Me/Them separation in meetings.",
+      "For other languages, compare Whisper, Parakeet and available Apple Speech. Whisper and Parakeet show revisable live previews and finalize at stop; all can keep Me/Them sources separate in meetings.",
+      "Select the engine and language in Settings → Transcription and finish downloading before going offline. Apple Speech requires supported macOS 26 hardware and language assets; macOS manages those assets. The selected model's files can be deleted in Settings → Transcription; if it stays selected, it is downloaded again at the next launch."
+    ]
+  },
+  "summaries": {
+    "title": "Meeting summaries",
+    "description": "Try meeting summaries and compact transcripts in Soufflé. See what to expect, turn them on, and use Ollama or your usual AI assistant.",
+    "intro": "Find the essentials of a meeting more easily while keeping the original transcript. Summaries and compact versions are still being evaluated.",
+    "steps": [
+      "Enable Summarization in Settings → AI.",
+      "Choose Apple Intelligence, if available, or an Ollama model.",
+      "Open a completed meeting to generate its summary or compact version."
+    ]
+  },
+  "privacy-and-data": {
+    "title": "Privacy, local data and exports in Soufflé",
+    "description": "See Soufflé's network connections, local data folder, export and deletion options, plus MCP and command-line access. Understand the remote Ollama exception.",
+    "intro": "Speech recognition runs locally and your archive lives in a folder you control. This guide lists network connections, explains exports and deletion, and shows how MCP clients or the command line can use your transcripts.",
+    "steps": [
+      "Leave Ollama on localhost if you want summary and dictation-polish requests to remain on this Mac. A remote server you choose receives the text sent for those tasks.",
+      "Use Settings → System → Data to reveal or export your archive. Back up the data folder before moving or deleting it.",
+      "Choose a meeting export for a single transcript, or use the archive export for everything. Connect an MCP client only when you want it to have access to your local transcripts."
+    ]
+  },
+  "troubleshooting": {
+    "title": "Troubleshoot Soufflé on Mac",
+    "description": "Fix missing meeting audio, dictation insertion, microphone selection, model downloads and summaries in Soufflé. Find logs, report an issue or uninstall safely.",
+    "intro": "Start with the symptom and check the permission, model or provider it depends on. Most recording and insertion problems can be narrowed down without deleting your data.",
+    "steps": [
+      "Open Settings → System → Permissions and check Microphone, System audio and Accessibility as needed. Press Repair if an Accessibility entry became stale after an update.",
+      "Check the microphone preference order, the speech model and the AI provider. Missing system audio, a mixed transcript and an unavailable summary each have different requirements.",
+      "If the problem remains, collect recent logs and describe your macOS version, Mac model and audio devices in a GitHub issue. Keep a backup before removing application data."
+    ]
+  },
+  "architecture": {
+    "title": "How Soufflé is built",
+    "description": "The architecture of Soufflé for contributors: workspace crates, threads, the lock rule that prevents freezes, the state machine and the path from microphone to database.",
+    "intro": "Soufflé is a single Rust process with a native Slint interface. This guide covers what is expensive to rediscover when you change the code: who owns what, which thread does what, and the rules that keep the app responsive and transcripts safe.",
+    "steps": [
+      "Read the workspace layout to find the crate you need: the backend in app/src, the interface in app/souffle-slint, the MCP server in app/souffle-mcp.",
+      "Learn the lock invariant before touching state or windows: never call a window operation while holding an AppState mutex.",
+      "Follow a frame from the microphone to SQLite to see where a segment is shown, saved and indexed."
+    ]
+  },
+  "contributing": {
+    "title": "Contribute to Soufflé",
+    "description": "Build Soufflé from source on an Apple Silicon Mac, run the checks a pull request must pass, follow the project conventions and see how releases are cut.",
+    "intro": "Soufflé is open source under the GPL. This guide covers the local setup, the checks to run before a pull request, the conventions the code follows and how a change reaches a release.",
+    "steps": [
+      "Install Rust, the Xcode command-line tools and cmake, then run make nightly to build and open Soufflé Nightly.",
+      "Branch from develop, make your change, and run formatting, Clippy, the tests and the translation check locally.",
+      "Open the pull request against develop with a conventional commit message."
+    ]
+  }
+}

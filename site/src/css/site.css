@@ -258,9 +258,32 @@ html { scrollbar-color: var(--ink) var(--paper); }
 .run-acts a { padding: 4px 9px; }
 /* Billing as navigation: the act in play is inverted out of the sheet. */
 .run-acts a[data-act].is-playing { background: var(--ink); color: var(--amber); }
-.run-langs { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
-.run-langs a { padding: 4px 8px; }
+.run-langs { position: relative; flex-shrink: 0; }
+.run-langs summary {
+  display: flex; align-items: center; gap: 6px; padding: 4px 8px;
+  border: 1px solid var(--rule); cursor: pointer; list-style: none; white-space: nowrap;
+}
+.run-langs summary::-webkit-details-marker { display: none; }
+.run-langs summary svg { transform: rotate(90deg); }
+.run-langs summary:hover { border-color: var(--ink); }
+.run-langs[open] summary { background: var(--ink); color: var(--amber); border-color: var(--ink); }
+.run-langs[open] summary svg { transform: rotate(-90deg); }
+.run-langs ul {
+  position: absolute; z-index: 10; top: calc(100% + 6px); right: 0;
+  min-width: 200px; max-height: calc(100vh - 80px); overflow-y: auto;
+  background: var(--ground); border: 1px solid var(--ink);
+}
+.run-langs li + li { border-top: 1px solid var(--rule); }
+.run-langs a {
+  display: flex; align-items: center; min-height: 36px; padding: 6px 14px;
+  font-size: 14px; letter-spacing: 0; text-transform: none; white-space: nowrap;
+  font-variation-settings: "wdth" 100;
+}
+.run-langs a:hover { color: var(--ox); }
+.run-langs a:focus-visible { outline-offset: -4px; }
 .run-langs a[aria-current="true"] { background: var(--ink); color: var(--amber); }
+.run-langs a[aria-current="true"]:focus-visible { outline-color: var(--amber); }
+.unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .run-word { flex-shrink: 0; padding: 4px 0; border-bottom: 2px solid var(--ink); }
 .run-word:hover { color: var(--ox); border-color: var(--ox); }
 .run-toggle { display: none; padding: 5px 10px; border: 1px solid var(--ink); flex-shrink: 0; }
@@ -579,10 +602,9 @@ html { scrollbar-color: var(--ink) var(--paper); }
   .docs-side { position: static; max-height: none; overflow-y: visible; }
   .guide-list { grid-template-columns: minmax(0, 1fr); }
   .margin-run { gap: 12px; }
-  .run-acts, .run-langs { display: none; }
+  .run-acts { display: none; }
   .margin-run.is-open { flex-wrap: wrap; }
-  .margin-run.is-open .run-acts,
-  .margin-run.is-open .run-langs {
+  .margin-run.is-open .run-acts {
     display: flex; width: 100%; order: 3;
     padding-top: 10px; margin-left: 0; border-top: 1px solid var(--rule);
   }
@@ -593,9 +615,17 @@ html { scrollbar-color: var(--ink) var(--paper); }
     font-size: 13.5px; font-variation-settings: "wdth" 92; letter-spacing: 0.08em;
     transition: none;
   }
-  .margin-run.is-open .run-langs a { display: flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; }
+  .margin-run { position: relative; }
+  .run-langs { position: static; margin-left: auto; }
+  .run-langs ul { top: calc(100% - 8px); right: var(--gut); min-width: 240px; }
+  .run-langs summary { justify-content: center; min-width: 44px; min-height: 44px; }
+  .run-langs a { min-height: 44px; }
   .run-toggle { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; }
-  .run-word { display: flex; align-items: center; justify-content: center; min-height: 44px; margin-left: auto; flex-shrink: 1; min-width: 0; text-align: center; }
+  .run-word { display: flex; align-items: center; justify-content: center; min-height: 44px; flex-shrink: 1; min-width: 0; text-align: center; }
+}
+/* The smallest phones have no room for the name beside the download link. */
+@media (max-width: 374px) {
+  .wordmark span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
 @media (max-width: 780px) {
   .copyline { align-items: flex-start; flex-wrap: wrap; }
@@ -603,4 +633,10 @@ html { scrollbar-color: var(--ink) var(--paper); }
   .kv div { flex-direction: column; gap: 2px; }
   .kv div > :last-child { text-align: left; }
   .docs-row { grid-template-columns: minmax(0, 1fr); gap: 3px; }
+}
+
+/* Long compounds, German and Dutch above all, are wider than a phone. */
+h1, h2, h3 { overflow-wrap: break-word; }
+@media (max-width: 560px) {
+  :is(h1, h2, h3):lang(de), :is(h1, h2, h3):lang(nl) { hyphens: auto; }
 }

@@ -1,0 +1,92 @@
+[
+  {
+    "slug": "getting-started",
+    "sections": [
+      "install",
+      "requirements",
+      "permissions",
+      "first-run",
+      "settings"
+    ],
+    "icon": "check"
+  },
+  {
+    "slug": "dictation",
+    "sections": [
+      "dictation",
+      "shortcuts",
+      "overlay"
+    ],
+    "icon": "mic"
+  },
+  {
+    "slug": "meetings",
+    "sections": [
+      "meetings"
+    ],
+    "icon": "users"
+  },
+  {
+    "slug": "models",
+    "sections": [
+      "models"
+    ],
+    "icon": "layers"
+  },
+  {
+    "slug": "summaries",
+    "sections": [
+      "summaries",
+      "summary-activation",
+      "summary-compaction",
+      "summary-ollama",
+      "summary-cloud"
+    ],
+    "icon": "checks",
+    "experimental": true
+  },
+  {
+    "slug": "privacy-and-data",
+    "sections": [
+      "privacy",
+      "data-location",
+      "export",
+      "mcp",
+      "cli"
+    ],
+    "icon": "shield"
+  },
+  {
+    "slug": "troubleshooting",
+    "sections": [
+      "troubleshooting",
+      "uninstall",
+      "build",
+      "issues",
+      "license"
+    ],
+    "icon": "help"
+  },
+  {
+    "slug": "architecture",
+    "sections": [
+      "workspace",
+      "threads",
+      "lock-invariant",
+      "state-machine",
+      "audio-to-database",
+      "mcp-sidecar"
+    ],
+    "icon": "layers"
+  },
+  {
+    "slug": "contributing",
+    "sections": [
+      "dev-setup",
+      "checks",
+      "conventions",
+      "releases"
+    ],
+    "icon": "github"
+  }
+]

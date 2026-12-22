@@ -202,7 +202,7 @@ public func speechStatus() -> UnsafeMutablePointer<CChar>? {
         }
         // Display names follow Soufflé's UI language; neither changes the
         // negotiated recognition locale above. Foundation owns this open set.
-        let names = Dictionary(uniqueKeysWithValues: ["en", "fr"].map { language in
+        let names = Dictionary(uniqueKeysWithValues: ["en", "fr", "de", "es", "it", "pt-BR", "nl", "pl", "uk", "ru"].map { language in
             (language, Locale(identifier: language).localizedString(forIdentifier: locale.identifier) ?? locale.identifier)
         })
         return ["available": true, "locale": locale.identifier,

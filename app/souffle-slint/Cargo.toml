@@ -46,7 +46,7 @@ slint = { version = "=1.19.0", default-features = false, features = ["std", "com
 souffle-typography = { path = "../souffle-typography" }
 # Iterate the exported Slint enums for fixed settings option lists.
 strum = { version = "0.28", features = ["derive"] }
-slint-kit = "=0.10.0"
+slint-kit = "=0.10.1"
 # Same grapheme segmentation Slint's `character-count` uses; the live
 # transcript selection indexes characters with it.
 unicode-segmentation = "1"
@@ -88,7 +88,7 @@ harness = false
 
 [build-dependencies]
 souffle-typography = { path = "../souffle-typography" }
-slint-kit-build = "=0.10.0"
+slint-kit-build = "=0.10.1"
 
 [dev-dependencies]
 souffle_lib = { path = "..", package = "souffle", features = ["test-support"] }

@@ -152,7 +152,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             Err(MeetingDeleteError::Blocked(reason)) => {
                 eprintln!("Fixture refused deletion: {reason:?}")
             }
-            Err(MeetingDeleteError::Failed(error)) => eprintln!("Fixture error: {error}"),
+            Err(error) => eprintln!("Fixture error: {error}"),
         }
     });
     window.on_meeting_detail_delete(move || {
@@ -166,8 +166,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 }
 
 fn refresh(window: &MainWindow, state: &AppState) {
-    let meetings = state.db.list_meetings().unwrap();
+    let items = state
+        .db
+        .list_timeline(
+            &souffle_lib::db::timeline::TimelineScope::default(),
+            0,
+            None,
+        )
+        .unwrap();
     window.set_timeline_groups(slint::ModelRc::new(slint::VecModel::from(
-        timeline::build_groups(&[], &meetings, TimelineFilter::All, ""),
+        timeline::build_groups(&items, ""),
     )));
 }

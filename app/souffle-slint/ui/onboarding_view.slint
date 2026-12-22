@@ -5,6 +5,7 @@ import { LucideDevelopment } from "@kit-icons/development.slint";
 import { LucideCommunication } from "@kit-icons/communication.slint";
 import { LucideSecurity } from "@kit-icons/security.slint";
 import { CatalogPicker } from "components/catalog_picker.slint";
+import { ClosedSettingsPicker, SettingsOptions } from "components/settings/settings_options.slint";
 import { PermissionsStep, PermissionRow } from "components/onboarding/permissions_step.slint";
 import { ShortcutRecorderButton, ShortcutNoticeText, ShortcutPresentation } from "components/settings/interface_section.slint";
 import { AccessibilityRepairNotice, AppLocale, ModelPhase, OnboardingStep, PermissionKind, ShortcutNotice } from "types.slint";
@@ -219,15 +220,11 @@ export component OnboardingView inherits Rectangle {
                             KitInline {
                                 alignment: center;
                                 gap: compact;
-                                CompactButton {
-                                    text: "English";
-                                    intent: root.locale == AppLocale.en ? ButtonIntent.primary : ButtonIntent.secondary;
-                                    activated => { root.locale-changed(AppLocale.en); }
-                                }
-                                CompactButton {
-                                    text: "Français";
-                                    intent: root.locale == AppLocale.fr ? ButtonIntent.primary : ButtonIntent.secondary;
-                                    activated => { root.locale-changed(AppLocale.fr); }
+                                ClosedSettingsPicker {
+                                    theme: KitThemeContext.current;
+                                    label: @tr("InterfaceSection" => "Langue de l'interface");
+                                    choices: SettingsOptions.locale-options(root.locale);
+                                    chosen(row) => { root.locale-changed(SettingsOptions.locale-value(row, root.locale)); }
                                 }
                             }
                         }

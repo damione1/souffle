@@ -315,7 +315,7 @@ fn the_last_wizard_step_needs_no_scrolling_in_an_860px_window() {
     window.set_onboarding_step_count(4);
     window.set_onboarding_step_index(3);
     window.set_onboarding_toggle_shortcut_label("⌘ ⇧ Space".into());
-    for locale in ["fr", "en"] {
+    for locale in souffle_lib::i18n::UiLocale::ALL.map(|locale| locale.code()) {
         slint::select_bundled_translation(locale).expect("bundled translation");
         // The tallest state: no Accessibility, a shortcut notice and a refused
         // launch at login.
@@ -475,11 +475,69 @@ fn a_paste_refused_for_accessibility_offers_the_repair() {
     );
     assert!(window.get_settings_permissions_dialog_open());
 
-    window.set_transcription_status_message("Collage impossible. Autre cause".into());
+    window.set_transcription_status_message("PASTE_FAILED_COPIED".into());
     settle();
     assert_eq!(
         count_labelled(&window, AccessibleRole::Button, "Réparer l'accessibilité"),
         0,
         "only the Accessibility cause offers the repair"
     );
+}
+
+// SOU-056: every paste failure banner follows the interface language and
+// names no Settings itinerary.
+#[test]
+fn paste_failure_banners_are_translated() {
+    let window = main_window();
+    slint::select_bundled_translation("en").expect("bundled translation");
+    for (code, text) in [
+        (
+            "PASTE_ACCESSIBILITY_MISSING",
+            "Paste failed: Soufflé does not have the Accessibility permission. The text was copied to the clipboard.",
+        ),
+        (
+            "PASTE_FAILED_COPIED",
+            "Paste failed. The text was copied to the clipboard.",
+        ),
+        (
+            "PASTE_AND_COPY_FAILED",
+            "Paste and copy failed. Recover the text below.",
+        ),
+    ] {
+        window.set_transcription_status_message(code.into());
+        settle();
+        assert_eq!(
+            count_labelled(&window, AccessibleRole::Text, text),
+            1,
+            "{code}"
+        );
+    }
+    slint::select_bundled_translation("fr").expect("bundled translation");
+}
+
+#[test]
+fn the_high_rate_alert_names_the_rate_in_kilohertz() {
+    let window = main_window();
+    window.set_settings_open(true);
+    window.set_settings_tab(SettingsTab::Audio);
+    window.set_settings_sample_rate_high(true);
+    for (locale, hz, expected) in [
+        ("en", 96_000, "96 kHz"),
+        ("en", 88_200, "88.2 kHz"),
+        ("fr", 88_200, "88,2 kHz"),
+    ] {
+        slint::select_bundled_translation(locale).expect("bundled translation");
+        window.set_settings_sample_rate_hz(hz);
+        settle();
+        let shown = window
+            .root_element()
+            .query_descendants()
+            .match_predicate(move |element| {
+                element
+                    .accessible_label()
+                    .is_some_and(|text| text.contains(expected))
+            })
+            .find_first();
+        assert!(shown.is_some(), "{locale}: {expected} is not shown");
+    }
 }

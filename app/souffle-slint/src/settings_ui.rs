@@ -10,6 +10,7 @@ use crate::{
     MainWindow, PasteMethod as SlintPasteMethod, PermissionKind as SlintPermissionKind,
 };
 use souffle_lib::calendar::CalendarInfo;
+use souffle_lib::i18n::UiLocale;
 
 pub(crate) fn project_model_deletion_error(
     window: &crate::MainWindow,
@@ -73,10 +74,12 @@ pub fn populate(window: &MainWindow, settings: &AppSettings) {
     );
     window.set_settings_paste_delay_ms(settings.paste_delay_ms as i32);
     window.set_settings_pill_hidden(settings.pill_hidden);
+    window.set_settings_pill_echo(settings.pill_echo);
     window.set_settings_feedback_sounds_enabled(settings.feedback_sounds_enabled);
 
     window.set_settings_calendar_enabled(settings.calendar_integration_enabled);
     window.set_settings_calendar_reminder_minutes(settings.calendar_reminder_minutes as i32);
+    window.set_settings_calendar_only_with_others(settings.calendar_only_with_others);
 
     window.set_settings_capture_system_audio(settings.capture_system_audio);
     window.set_settings_meeting_autostop_enabled(settings.meeting_autostop_enabled);
@@ -210,6 +213,9 @@ pub fn populate_shortcuts(
     // shows the startup shortcut after it has changed.
     project(window, LabelSlot::DictationHint, &shortcuts.toggle);
     project(window, LabelSlot::SettingsPtt, &shortcuts.push_to_talk);
+    souffle_lib::pill::set_shortcut_chip_label(crate::shortcut_label::format(
+        &shortcuts.push_to_talk,
+    ));
 
     let native_bound =
         |value: &str| !value.is_empty() && native_shortcuts.iter().any(|n| n == value);
@@ -234,23 +240,16 @@ pub fn theme_from_slint(theme: AppTheme) -> Theme {
     }
 }
 
+/// The language of the saved `locale` setting, whatever its region.
 pub fn locale_to_slint(locale: &str) -> AppLocale {
-    match locale {
-        "fr" => AppLocale::Fr,
-        "en" => AppLocale::En,
-        "" => AppLocale::En,
-        other => {
-            eprintln!("unknown locale {other:?}, falling back to en");
-            AppLocale::En
-        }
+    if !locale.is_empty() && UiLocale::from_tag(locale).is_none() {
+        eprintln!("unknown locale {locale:?}, falling back to en");
     }
+    UiLocale::from_setting(locale).into()
 }
 
 pub fn locale_from_slint(locale: AppLocale) -> &'static str {
-    match locale {
-        AppLocale::En => "en",
-        AppLocale::Fr => "fr",
-    }
+    UiLocale::from(locale).code()
 }
 
 /// Port of App.svelte's `isLightTheme` (`theme === "light" || (theme ===

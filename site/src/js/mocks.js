@@ -177,7 +177,7 @@
   Meeting.prototype.renderAll = function () {
     var self = this;
     this.body.innerHTML = "";
-    this.paras.forEach(function (tpl) { self.body.appendChild(self.node(tpl, tpl.innerHTML.trim(), "")); });
+    this.paras.forEach(function (tpl) { self.body.appendChild(self.node(tpl, tpl.content.textContent.trim(), "")); });
   };
   Meeting.prototype.follow = function () {
     this.body.scrollTop = this.body.scrollHeight;
@@ -222,7 +222,7 @@
         return;
       }
       var tpl = self.paras[index];
-      var all = words(tpl.innerHTML.trim());
+      var all = words(tpl.content.textContent.trim());
       // The line is stamped with the running clock, so the transcript and the
       // elapsed time can never disagree.
       var node = self.node(tpl, "", "", self.timer ? formatClock(self.timer.seconds) : null);

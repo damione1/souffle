@@ -100,7 +100,7 @@ export enum SettingsInteraction { open, tab, theme, number }
 export enum AppTheme { dark, light, system }
 
 @rust-attr(derive(strum::VariantArray))
-export enum AppLocale { en, fr }
+export enum AppLocale { en, fr, de, es, it, pt-br, nl, pl, uk, ru }
 
 // `typing` not `type`: `type` is reserved in Slint. Maps to PasteMethod::Type.
 @rust-attr(derive(strum::VariantArray))
@@ -155,5 +155,8 @@ export enum AppleIntelligenceUnavailableReason {
 
 export enum CompressionModelPhase { not-downloaded, queued, deleting, downloading, preparing, ready, failed }
 export enum CompressionFailureReason { cancelled, interrupted-by-recording, capture-busy, runtime-busy, source-changed, deleted, ongoing, empty-transcript, model-unavailable, already-running, model-busy, model-removal, model-preparation, model-validation, inference, database, runtime }
-export enum SummaryFailureReason { database, empty-transcript, provider, generation }
+export enum SummaryFailureReason { database, empty-transcript, provider, generation, meeting-in-use }
 export enum CompactJobPhase { idle, waiting-for-model, queued, compressing, failed, source-changed, interrupted-by-recording }
+
+// Sizes in KiB. Nothing shows until the figures are loaded.
+export struct DataStats { loaded: bool, database-kib: float, recordings-kib: float, meetings: int, dictations: int }

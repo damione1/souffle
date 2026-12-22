@@ -1,5 +1,40 @@
 //! Exhaustive domain/UI conversions live with the generated UI types.
 use souffle_lib::engine::TranscriptionRuntimePhase;
+use souffle_lib::i18n::UiLocale;
+
+impl From<UiLocale> for crate::AppLocale {
+    fn from(locale: UiLocale) -> Self {
+        match locale {
+            UiLocale::En => Self::En,
+            UiLocale::Fr => Self::Fr,
+            UiLocale::De => Self::De,
+            UiLocale::Es => Self::Es,
+            UiLocale::It => Self::It,
+            UiLocale::PtBr => Self::PtBr,
+            UiLocale::Nl => Self::Nl,
+            UiLocale::Pl => Self::Pl,
+            UiLocale::Uk => Self::Uk,
+            UiLocale::Ru => Self::Ru,
+        }
+    }
+}
+
+impl From<crate::AppLocale> for UiLocale {
+    fn from(locale: crate::AppLocale) -> Self {
+        match locale {
+            crate::AppLocale::En => Self::En,
+            crate::AppLocale::Fr => Self::Fr,
+            crate::AppLocale::De => Self::De,
+            crate::AppLocale::Es => Self::Es,
+            crate::AppLocale::It => Self::It,
+            crate::AppLocale::PtBr => Self::PtBr,
+            crate::AppLocale::Nl => Self::Nl,
+            crate::AppLocale::Pl => Self::Pl,
+            crate::AppLocale::Uk => Self::Uk,
+            crate::AppLocale::Ru => Self::Ru,
+        }
+    }
+}
 
 impl From<TranscriptionRuntimePhase> for crate::TranscriptionPhase {
     fn from(phase: TranscriptionRuntimePhase) -> Self {

@@ -236,12 +236,15 @@ fn apply_settings_effects(
             priority: settings.input_priority.clone(),
         });
     crate::pill::set_hidden(settings.pill_hidden);
+    crate::pill::set_live_echo(settings.pill_echo);
     // Toggling the calendar integration (or its lead time, or the selected
     // calendars) takes effect now: the scheduler parks between passes.
     crate::calendar::scheduler::wake();
+    // A changed retention policy is swept with at once.
+    crate::audio::retention::scheduler::wake();
     // A locale change must relabel the tray menu immediately. Hide/show of
     // the recording overlay is applied on the same pass.
-    crate::settings::remember_ui_locale(&settings.locale);
+    crate::i18n::remember(&settings.locale);
     if let Ok(machine) = state.current_machine_state() {
         crate::pill::sync(state, &machine);
         crate::tray::sync(state, &machine);
@@ -282,8 +285,13 @@ pub fn save_shortcuts(
         &state.capture_start,
         &state.machine,
         shortcuts,
+        crate::pill::unix_now(),
         |shortcuts| crate::native::shortcuts::register_shortcuts(&state, shortcuts),
-    )
+    )?;
+    crate::pill::set_shortcut_changed_at(
+        crate::settings::push_to_talk_changed_at(&state.db).unwrap_or(None),
+    );
+    Ok(())
 }
 
 fn save_shortcuts_with(
@@ -291,6 +299,7 @@ fn save_shortcuts_with(
     gate: &crate::audio::start_gate::CaptureStartGate,
     machine: &Mutex<AppStateMachine>,
     shortcuts: ShortcutSettings,
+    now: i64,
     mut register: impl FnMut(&ShortcutSettings) -> Result<(), String>,
 ) -> Result<(), super::SettingsCaptureError> {
     super::settings_guard::with_capture_idle(gate, machine, || {
@@ -300,6 +309,12 @@ fn save_shortcuts_with(
         if let Err(error) = shortcuts.save(db) {
             let _ = register(&previous);
             return Err(error);
+        }
+        if !shortcuts.push_to_talk.is_empty()
+            && shortcuts.push_to_talk != previous.push_to_talk
+            && let Err(error) = crate::settings::record_push_to_talk_change(db, now)
+        {
+            tracing::warn!("Failed to record the push-to-talk change: {error}");
         }
         Ok(())
     })
@@ -469,6 +484,7 @@ mod tests {
                     toggle: String::new(),
                     ..previous
                 },
+                0,
                 |_| {
                     registered.set(registered.get() + 1);
                     Ok(())
@@ -478,6 +494,48 @@ mod tests {
             assert_eq!(registered.get(), 0, "PTT and Escape bindings stay intact");
             assert_eq!(db.get_all_settings().unwrap(), before);
         }
+    }
+
+    /// SOU-039: the pill's shortcut chip counts its 7 days from the moment
+    /// the push-to-talk key was set or changed, not from any other save.
+    #[test]
+    fn only_a_new_push_to_talk_key_restarts_the_chip() {
+        use crate::audio::start_gate::CaptureStartGate;
+        use crate::settings::push_to_talk_changed_at;
+        let (db, _dir) = test_db();
+        let gate = CaptureStartGate::new();
+        let machine = Mutex::new(AppStateMachine::Idle);
+        let save = |shortcuts: ShortcutSettings, now: i64| {
+            save_shortcuts_with(&db, &gate, &machine, shortcuts, now, |_| Ok(())).unwrap();
+        };
+
+        save(ShortcutSettings::default(), 10);
+        assert_eq!(push_to_talk_changed_at(&db).unwrap(), None, "no key bound");
+
+        let bound = ShortcutSettings {
+            push_to_talk: "AltRight".into(),
+            ..ShortcutSettings::default()
+        };
+        save(bound.clone(), 20);
+        assert_eq!(push_to_talk_changed_at(&db).unwrap(), Some(20));
+
+        save(
+            ShortcutSettings {
+                toggle: "CommandOrControl+Shift+D".into(),
+                ..bound
+            },
+            30,
+        );
+        assert_eq!(push_to_talk_changed_at(&db).unwrap(), Some(20), "same key");
+
+        save(
+            ShortcutSettings {
+                push_to_talk: "MetaRight".into(),
+                ..ShortcutSettings::default()
+            },
+            40,
+        );
+        assert_eq!(push_to_talk_changed_at(&db).unwrap(), Some(40));
     }
 
     #[test]

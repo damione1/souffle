@@ -24,7 +24,7 @@ import { KitAppShell, KitStack, KitInline, KitFocusBackground, KitAlert, KitText
 import { LucideArrows } from "@kit-icons/arrows.slint";
 import { SettingsOptions } from "components/settings/settings_options.slint";
 import { SettingsTabBar, SettingsTabPage } from "components/settings/settings_tabs.slint";
-import { TranscriptionPhase, AppTheme, AppLocale, PasteMethod, AudioRetention, AccessState, ShortcutField, ShortcutNotice, SettingsCaptureError, SummaryProvider, AppleIntelligenceUnavailableReason, SettingsTab, InstallBlockReason, UpdateRowStatus, DictionaryLearningMode } from "types.slint";
+import { DataStats, TranscriptionPhase, AppTheme, AppLocale, PasteMethod, AudioRetention, AccessState, ShortcutField, ShortcutNotice, SettingsCaptureError, SummaryProvider, AppleIntelligenceUnavailableReason, SettingsTab, InstallBlockReason, UpdateRowStatus, DictionaryLearningMode } from "types.slint";
 import { ModelDeletionError, TranscriptionUnavailableReason, SystemSettingsPane } from "types.slint";
 import { CompactButton } from "./components/app_controls.slint";
 
@@ -45,6 +45,7 @@ export component SettingsView inherits KitAppShell {
     in property <int> paste-delay-min;
     in property <int> paste-delay-max;
     in property <bool> pill-hidden;
+    in property <bool> pill-echo: true;
     in property <bool> feedback-sounds-enabled;
     in property <string> toggle-shortcut-label;
     in property <string> ptt-shortcut-label;
@@ -68,10 +69,11 @@ export component SettingsView inherits KitAppShell {
     in property <int> calendar-reminder-minutes;
     in property <int> calendar-reminder-minutes-min;
     in property <int> calendar-reminder-minutes-max;
+    in property <bool> calendar-only-with-others;
     in property <[CalendarRow]> calendars;
     in property <[string]> audio-device-ids;
     in property <int> default-device-index: -1;
-    in property <string> sample-rate-label;
+    in property <int> sample-rate-hz;
     in property <bool> sample-rate-high;
     in property <bool> resetting-sample-rate;
     in property <[MicrophoneRow]> microphones;
@@ -84,8 +86,7 @@ export component SettingsView inherits KitAppShell {
     in property <bool> meeting-autostop-enabled;
     in property <bool> filler-removal;
     in property <bool> dictionary-correction;
-    in property <string> data-stats-line;
-    in property <string> data-recordings-line;
+    in property <DataStats> data-stats;
     in property <AudioRetention> meeting-audio-retention;
     in property <bool> data-exporting;
     in property <string> data-export-status;
@@ -211,6 +212,7 @@ export component SettingsView inherits KitAppShell {
     callback paste-method-changed(PasteMethod);
     callback paste-delay-changed(int);
     callback pill-hidden-changed(bool);
+    callback pill-echo-changed(bool);
     callback feedback-sounds-enabled-changed(bool);
     callback shortcut-record-requested(ShortcutField);
     callback shortcut-captured(ShortcutField, string, bool, bool, bool, bool);
@@ -219,6 +221,7 @@ export component SettingsView inherits KitAppShell {
     callback shortcut-cancelled();
     callback calendar-enabled-changed(bool);
     callback calendar-reminder-minutes-changed(int);
+    callback calendar-only-with-others-changed(bool);
     callback calendar-toggled(string);
     callback calendar-open-system-settings-requested();
     callback reset-sample-rate-requested();
@@ -521,7 +524,7 @@ export component SettingsView inherits KitAppShell {
                             label: SettingsOptions.tab-label(SettingsTab.audio);
 
                                 if audio-page.mounted: MicrophoneSection {
-                                    sample-rate-label: root.sample-rate-label;
+                                    sample-rate-hz: root.sample-rate-hz;
                                     sample-rate-high: root.sample-rate-high;
                                     resetting-sample-rate: root.resetting-sample-rate;
                                     capture-busy: root.capture-busy;
@@ -574,12 +577,14 @@ export component SettingsView inherits KitAppShell {
                                     shortcut-notice: root.shortcut-notice;
                                     native-tap-warning-visible: root.native-tap-warning-visible;
                                     pill-hidden: root.pill-hidden;
+                                    pill-echo: root.pill-echo;
                                     theme-changed(value) => { root.theme-changed(value); }
                                     locale-changed(value) => { root.locale-changed(value); }
                                     auto-paste-changed(value) => { root.auto-paste-changed(value); }
                                     paste-method-changed(value) => { root.paste-method-changed(value); }
                                     paste-delay-changed(value) => { root.paste-delay-changed(value); }
                                     pill-hidden-changed(value) => { root.pill-hidden-changed(value); }
+                                    pill-echo-changed(value) => { root.pill-echo-changed(value); }
                                     shortcut-record-requested(field) => { root.shortcut-record-requested(field); }
                                     shortcut-captured(field, text, ctrl, shift, alt, meta) => { root.shortcut-captured(field, text, ctrl, shift, alt, meta); }
                                     shortcut-released(field, text, ctrl, shift, alt, meta) => { root.shortcut-released(field, text, ctrl, shift, alt, meta); }
@@ -606,9 +611,11 @@ export component SettingsView inherits KitAppShell {
                                     reminder-minutes: root.calendar-reminder-minutes;
                                     reminder-minutes-min: root.calendar-reminder-minutes-min;
                                     reminder-minutes-max: root.calendar-reminder-minutes-max;
+                                    only-with-others: root.calendar-only-with-others;
                                     calendars: root.calendars;
                                     enabled-changed(value) => { root.calendar-enabled-changed(value); }
                                     reminder-minutes-changed(value) => { root.calendar-reminder-minutes-changed(value); }
+                                    only-with-others-changed(value) => { root.calendar-only-with-others-changed(value); }
                                     calendar-toggled(id) => { root.calendar-toggled(id); }
                                     open-system-settings-requested => { root.calendar-open-system-settings-requested(); }
                                 }
@@ -637,8 +644,7 @@ export component SettingsView inherits KitAppShell {
                                 }
 
                                 if system-page.mounted: DataSection {
-                                    stats-line: root.data-stats-line;
-                                    recordings-line: root.data-recordings-line;
+                                    stats: root.data-stats;
                                     retention: root.meeting-audio-retention;
                                     exporting: root.data-exporting;
                                     export-status: root.data-export-status;

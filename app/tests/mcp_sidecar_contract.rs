@@ -101,8 +101,12 @@ fn sidecar_round_trips_data_written_by_the_real_app() {
     let app_db = Database::open(&db_path).unwrap();
     let meeting = build_meeting("contract-1", "Contract Test Meeting", false);
     app_db.save_meeting(&meeting).unwrap();
-    let ongoing_meeting = build_meeting("contract-ongoing", "Ongoing Test Meeting", true);
-    app_db.save_meeting(&ongoing_meeting).unwrap();
+    let mut ongoing_meeting = build_meeting("contract-ongoing", "Ongoing Test Meeting", true);
+    let flushed = std::mem::take(&mut ongoing_meeting.segments);
+    app_db.upsert_meeting_header(&ongoing_meeting).unwrap();
+    app_db
+        .append_segments("contract-ongoing", &flushed, 0)
+        .unwrap();
     app_db
         .add_dictation_entry(
             "dict-1",
@@ -175,13 +179,22 @@ fn sidecar_round_trips_data_written_by_the_real_app() {
         .unwrap();
     assert!(ongoing_detail.is_ongoing);
     assert_eq!(ongoing_detail.ended_at, None);
+    let ongoing_transcript = ongoing_detail.transcript.unwrap();
+    assert!(ongoing_transcript.contains("Hello from the contract test meeting."));
+    assert!(ongoing_transcript.contains("This checks schema drift end to end."));
+    assert_eq!(ongoing_detail.metadata.unwrap().segment_count, 2);
 
     let latest = sidecar.latest_meeting(IncludeSet::all()).unwrap();
     assert_eq!(latest.id, "contract-ongoing");
 
-    let hits = sidecar.search_meetings("schema drift", 10).unwrap();
-    assert_eq!(hits.len(), 2);
-    // hits[0] and hits[1] order can vary depending on FTS ranking or rowid, but both have it
+    let mut hit_ids: Vec<_> = sidecar
+        .search_meetings("schema drift", 10)
+        .unwrap()
+        .into_iter()
+        .map(|hit| hit.id)
+        .collect();
+    hit_ids.sort();
+    assert_eq!(hit_ids, ["contract-1", "contract-ongoing"]);
 
     let dictations = sidecar.list_dictations(10).unwrap();
     assert_eq!(dictations.len(), 1);
@@ -388,5 +401,29 @@ fn compact_contract_roundtrip_and_selective_reads() {
             .unwrap()
             .compact_transcript
             .is_none()
+    );
+}
+
+#[test]
+fn sidecar_searches_a_live_meeting_after_a_flush() {
+    let dir = TempDir::new().unwrap();
+    let db_path = dir.path().join(souffle_schema::DB_FILENAME);
+    let app_db = Database::open(&db_path).unwrap();
+    let mut header = build_meeting("live", "Live meeting", true);
+    let flushed = std::mem::take(&mut header.segments);
+    app_db.upsert_meeting_header(&header).unwrap();
+    let sidecar = McpDb::open(&db_path).unwrap();
+    assert!(sidecar.search_meetings("drift", 10).unwrap().is_empty());
+
+    app_db.append_segments("live", &flushed, 0).unwrap();
+
+    let hits = sidecar.search_meetings("drift", 10).unwrap();
+    assert_eq!(hits.len(), 1);
+    assert_eq!(hits[0].id, "live");
+    assert!(
+        sidecar
+            .get_meeting("live", IncludeSet::all())
+            .unwrap()
+            .is_ongoing
     );
 }

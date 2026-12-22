@@ -3,10 +3,10 @@
 //! that controller (search debounce, FTS result matching) is not wired yet -
 //! see the "not wired yet" comments in main.rs.
 
-use chrono::{DateTime, Datelike, Local, NaiveDate, Utc};
+use chrono::{DateTime, Datelike, Duration, Local, NaiveDate, NaiveTime, TimeZone, Utc};
 use souffle_lib::calendar::CalendarEvent;
-use souffle_lib::db::dictation::DictationEntry;
-use souffle_lib::transcript::MeetingListItem;
+use souffle_lib::db::search::SearchSource;
+use souffle_lib::db::timeline::TimelineItem;
 
 use crate::{
     HistoryEntry, TimelineDay, TimelineDayGroup, TimelineFilter, TimelineKind, UpcomingEvent,
@@ -53,78 +53,73 @@ fn day_group(day: NaiveDate, today: NaiveDate, entries: Vec<HistoryEntry>) -> Ti
     }
 }
 
-/// One merged, sorted (newest first) entry per dictation/meeting - mirrors
-/// `toTimelineItems`. Returns entries paired with their sort/group key so
-/// the caller doesn't have to re-parse the timestamp.
-fn merge_entries(
-    dictations: &[DictationEntry],
-    meetings: &[MeetingListItem],
-) -> Vec<(DateTime<Utc>, HistoryEntry)> {
-    let mut entries: Vec<(DateTime<Utc>, HistoryEntry)> =
-        Vec::with_capacity(dictations.len() + meetings.len());
-
-    for entry in dictations {
-        let Ok(at) = DateTime::parse_from_rfc3339(&entry.timestamp) else {
-            continue;
+/// One entry per dictation/meeting, in the order the database returned
+/// them (newest first), paired with the instant its day group is keyed on.
+fn entries(items: &[TimelineItem]) -> impl Iterator<Item = (DateTime<Utc>, HistoryEntry)> + '_ {
+    items.iter().map(|item| {
+        let (kind, duration_label) = match item.source {
+            SearchSource::Dictation => (TimelineKind::Dictation, String::new()),
+            SearchSource::Meeting => (
+                TimelineKind::Meeting,
+                format_duration(item.duration_seconds),
+            ),
         };
-        let at = at.with_timezone(&Utc);
-        entries.push((
-            at,
+        (
+            item.at,
             HistoryEntry {
-                kind: TimelineKind::Dictation,
-                id: entry.id.clone().into(),
-                title: entry.text.clone().into(),
-                time_label: time_label(at).into(),
-                duration_label: "".into(),
-                has_summary: false,
-                summary_is_stale: false,
+                kind,
+                id: item.id.clone().into(),
+                title: item.title.clone().into(),
+                time_label: time_label(item.at).into(),
+                duration_label: duration_label.into(),
+                has_summary: item.has_summary,
+                summary_is_stale: item.summary_is_stale,
             },
-        ));
-    }
-
-    for meeting in meetings {
-        entries.push((
-            meeting.started_at,
-            HistoryEntry {
-                kind: TimelineKind::Meeting,
-                id: meeting.id.clone().into(),
-                title: meeting.title.clone().into(),
-                time_label: time_label(meeting.started_at).into(),
-                duration_label: format_duration(meeting.duration_seconds).into(),
-                has_summary: meeting.has_summary,
-                summary_is_stale: meeting.summary_is_stale,
-            },
-        ));
-    }
-
-    entries.sort_by_key(|entry| std::cmp::Reverse(entry.0));
-    entries
+        )
+    })
 }
 
-/// Kind filter ("all" | "meeting" | "dictation") + substring title search -
-/// mirrors `currentFilteredItems` minus the FTS branch (search_text is not
-/// wired here yet; substring match on title is the same fallback the
-/// Svelte controller uses when there's no FTS hit).
-pub fn build_groups(
-    dictations: &[DictationEntry],
-    meetings: &[MeetingListItem],
-    kind_filter: TimelineFilter,
-    search_query: &str,
-) -> Vec<TimelineDayGroup> {
+/// Which history rows the kind filter ("all" | "meeting" | "dictation")
+/// keeps, as the database filters them.
+pub fn timeline_source(kind_filter: TimelineFilter) -> Option<SearchSource> {
+    match kind_filter {
+        TimelineFilter::All => None,
+        TimelineFilter::Meeting => Some(SearchSource::Meeting),
+        TimelineFilter::Dictation => Some(SearchSource::Dictation),
+    }
+}
+
+/// The instants of local `day`, from its first one up to the first one of
+/// the next day, so a day filter keeps what the history groups under it.
+pub fn day_span(day: NaiveDate) -> (DateTime<Utc>, DateTime<Utc>) {
+    let next = day.succ_opt().unwrap_or(day);
+    (day_start(day), day_start(next))
+}
+
+/// A clock change that skips midnight starts the day when the jump ends.
+fn day_start(day: NaiveDate) -> DateTime<Utc> {
+    let midnight = day.and_time(NaiveTime::MIN);
+    [midnight, midnight + Duration::hours(1)]
+        .into_iter()
+        .find_map(|at| Local.from_local_datetime(&at).earliest())
+        .map_or_else(|| midnight.and_utc(), |at| at.with_timezone(&Utc))
+}
+
+/// The rows whose title contains `search_query`, case-insensitively.
+pub fn matching_items(items: Vec<TimelineItem>, search_query: &str) -> Vec<TimelineItem> {
     let query = search_query.trim().to_lowercase();
-    let entries = merge_entries(dictations, meetings);
+    items
+        .into_iter()
+        .filter(|item| query.is_empty() || item.title.to_lowercase().contains(&query))
+        .collect()
+}
 
-    let matches_filter = |kind: TimelineKind| match kind_filter {
-        TimelineFilter::All => true,
-        TimelineFilter::Meeting => kind == TimelineKind::Meeting,
-        TimelineFilter::Dictation => kind == TimelineKind::Dictation,
-    };
-
+/// Day groups of `items` (already filtered by kind, newest first) whose
+/// title contains `search_query`, ignoring case.
+pub fn build_groups(items: &[TimelineItem], search_query: &str) -> Vec<TimelineDayGroup> {
+    let query = search_query.trim().to_lowercase();
     let mut groups: Vec<(NaiveDate, Vec<HistoryEntry>)> = Vec::new();
-    for (at, entry) in entries {
-        if !matches_filter(entry.kind) {
-            continue;
-        }
+    for (at, entry) in entries(items) {
         if !query.is_empty() && !entry.title.to_lowercase().contains(&query) {
             continue;
         }
@@ -142,10 +137,10 @@ pub fn build_groups(
         .collect()
 }
 
-/// Entries on one page of the history. The list is not virtualized, so this
-/// bounds what a mount, a scroll or a page change costs whatever the size of
-/// the history: 50 rows mount in about 25 ms in a debug build.
-pub const HISTORY_PAGE_SIZE: usize = 50;
+/// Entries on one page of the history, which is read from the database one
+/// page at a time. The list is not virtualized, so this also bounds what a
+/// mount, a scroll or a page change costs whatever the size of the history.
+pub const HISTORY_PAGE_SIZE: usize = 30;
 
 /// One page of a history and where it sits in the whole of it.
 pub struct HistoryPage {
@@ -156,6 +151,13 @@ pub struct HistoryPage {
     pub total: usize,
 }
 
+/// The page at `requested` in a history of `total` entries, or the last one
+/// when the history no longer reaches that far, and the number of pages.
+pub fn page_bounds(total: usize, requested: usize, size: usize) -> (usize, usize) {
+    let page_count = total.div_ceil(size.max(1));
+    (requested.min(page_count.saturating_sub(1)), page_count)
+}
+
 /// Cuts `groups` (the whole filtered history, newest first) into pages of
 /// `size` entries and returns the one at `requested`, or the last one when
 /// the history no longer reaches that far. A day cut by a page boundary
@@ -164,8 +166,7 @@ pub fn page_of(groups: Vec<TimelineDayGroup>, requested: usize, size: usize) -> 
     use slint::Model;
     let size = size.max(1);
     let total: usize = groups.iter().map(|group| group.entries.row_count()).sum();
-    let page_count = total.div_ceil(size);
-    let page = requested.min(page_count.saturating_sub(1));
+    let (page, page_count) = page_bounds(total, requested, size);
     let (first, end) = (page * size, (page + 1) * size);
     let mut seen = 0;
     let mut shown = Vec::new();
@@ -202,8 +203,17 @@ pub fn show_history(window: &crate::MainWindow, groups: Vec<TimelineDayGroup>) {
 }
 
 pub fn show_history_paged(window: &crate::MainWindow, groups: Vec<TimelineDayGroup>, size: usize) {
-    let requested = window.get_timeline_page().max(0) as usize;
-    let page = page_of(groups, requested, size);
+    let page = page_of(groups, requested_page(window), size);
+    show_page(window, page);
+}
+
+/// The page the window asks for.
+pub fn requested_page(window: &crate::MainWindow) -> usize {
+    window.get_timeline_page().max(0) as usize
+}
+
+/// Shows `page` and where it sits in the history.
+pub fn show_page(window: &crate::MainWindow, page: HistoryPage) {
     window.set_timeline_page(page.page as i32);
     window.set_timeline_page_count(page.page_count as i32);
     window.set_timeline_total(page.total as i32);
@@ -338,6 +348,46 @@ mod tests {
     const WIDTH: u32 = 1040;
     const HEIGHT: u32 = 1280;
 
+    #[test]
+    fn a_search_keeps_only_the_titles_that_contain_it_whatever_the_case() {
+        let item = |id: &str, title: &str| TimelineItem {
+            source: SearchSource::Meeting,
+            id: id.into(),
+            title: title.into(),
+            at: Utc::now(),
+            duration_seconds: 0.0,
+            has_summary: false,
+            summary_is_stale: false,
+        };
+        let items = vec![item("a", "Revue Équipe"), item("b", "Point client")];
+        let kept = matching_items(items.clone(), "  équipe ");
+        assert_eq!(
+            kept.iter().map(|i| i.id.as_str()).collect::<Vec<_>>(),
+            ["a"]
+        );
+        assert_eq!(matching_items(items, "").len(), 2);
+    }
+
+    #[test]
+    fn a_day_span_covers_the_local_day_the_history_groups_under() {
+        let day = NaiveDate::from_ymd_opt(2026, 3, 2).unwrap();
+        let local = |date: NaiveDate, hour, minute| {
+            Local
+                .from_local_datetime(&date.and_hms_opt(hour, minute, 0).unwrap())
+                .earliest()
+                .unwrap()
+                .with_timezone(&Utc)
+        };
+        let (from, until) = day_span(day);
+        let late = local(day, 23, 30);
+        assert!(from <= late && late < until);
+        assert_eq!(day_key(late), day);
+        assert_eq!(day_key(from), day);
+        let next = day.succ_opt().unwrap();
+        assert_eq!(until, local(next, 0, 0));
+        assert_eq!(day_key(until), next);
+    }
+
     thread_local! {
         static TEST_WINDOW: std::cell::RefCell<Option<Rc<MinimalSoftwareWindow>>> =
             const { std::cell::RefCell::new(None) };
@@ -423,6 +473,53 @@ mod tests {
             .dispatch_event(slint::platform::WindowEvent::PointerReleased { position, button });
     }
 
+    fn type_key(window: &MainWindow, text: &str) {
+        window
+            .window()
+            .dispatch_event(slint::platform::WindowEvent::KeyPressed { text: text.into() });
+        window
+            .window()
+            .dispatch_event(slint::platform::WindowEvent::KeyReleased { text: text.into() });
+        settle();
+    }
+
+    #[test]
+    fn a_click_on_empty_space_takes_the_focus_off_the_search_field() {
+        let window = timeline_window();
+        let search = ElementHandle::find_by_accessible_label(
+            &window,
+            "Rechercher les transcriptions et réunions",
+        )
+        .next()
+        .or_else(|| {
+            ElementHandle::find_by_accessible_label(&window, "Search transcripts and meetings")
+                .next()
+        })
+        .expect("search field");
+        click(&window, &search);
+        settle();
+        type_key(&window, "a");
+        assert_eq!(window.get_search_query().as_str(), "a");
+
+        let edge = slint::LogicalPosition::new(WIDTH as f32 / 2.0, HEIGHT as f32 - 4.0);
+        let button = slint::platform::PointerEventButton::Left;
+        window
+            .window()
+            .dispatch_event(slint::platform::WindowEvent::PointerPressed {
+                position: edge,
+                button,
+            });
+        window
+            .window()
+            .dispatch_event(slint::platform::WindowEvent::PointerReleased {
+                position: edge,
+                button,
+            });
+        settle();
+        type_key(&window, "b");
+        assert_eq!(window.get_search_query().as_str(), "a");
+    }
+
     #[test]
     fn owned_timeline_action_exposes_reason_and_rejects_ax_and_pointer() {
         use crate::ActionGuards;
@@ -485,42 +582,164 @@ mod tests {
         );
     }
 
+    struct OwnedDetail {
+        window: MainWindow,
+        blocked: Rc<std::cell::Cell<bool>>,
+        removed: Rc<std::cell::Cell<u32>>,
+    }
+
+    impl OwnedDetail {
+        fn open(blocked: bool) -> Self {
+            use souffle_lib::meeting_access::MeetingDeleteBlockReason;
+            let window = timeline_window();
+            let blocked = Rc::new(std::cell::Cell::new(blocked));
+            let permission = Rc::clone(&blocked);
+            window
+                .global::<crate::ActionGuards>()
+                .on_meeting_delete(move |_, _| {
+                    crate::action_guards::permission(
+                        permission
+                            .get()
+                            .then_some(MeetingDeleteBlockReason::Recording),
+                    )
+                });
+            window.set_active_meeting_id("meeting-0".into());
+            window.set_meeting_detail_title("Protected meeting".into());
+            let removed = Rc::new(std::cell::Cell::new(0));
+            let seen = Rc::clone(&removed);
+            window.on_meeting_detail_delete(move || seen.set(seen.get() + 1));
+            crate::action_guards::refresh(&window);
+            settle();
+            Self {
+                window,
+                blocked,
+                removed,
+            }
+        }
+
+        fn set_blocked(&self, blocked: bool) {
+            self.blocked.set(blocked);
+            crate::action_guards::refresh(&self.window);
+            settle();
+        }
+
+        fn button(&self, labels: [&'static str; 2]) -> Option<ElementHandle> {
+            self.window
+                .root_element()
+                .query_descendants()
+                .match_predicate(move |el| {
+                    el.accessible_role() == Some(AccessibleRole::Button)
+                        && el
+                            .accessible_label()
+                            .is_some_and(|label| labels.contains(&label.as_str()))
+                })
+                .find_first()
+        }
+
+        fn delete_action(&self) -> ElementHandle {
+            self.button(["Supprimer la réunion", "Delete meeting"])
+                .expect("detail delete control")
+        }
+
+        fn confirmation(&self) -> Option<ElementHandle> {
+            self.button(["Oui, supprimer", "Yes, delete"])
+        }
+
+        /// The kit focuses a button on pointer down and activates it only on
+        /// a release over it, so releasing elsewhere focuses without acting.
+        fn focus_delete_action(&self) {
+            let action = self.delete_action();
+            let position = slint::LogicalPosition::new(
+                action.absolute_position().x + action.size().width / 2.0,
+                action.absolute_position().y + action.size().height / 2.0,
+            );
+            let away = slint::LogicalPosition::new(1.0, 1.0);
+            let button = slint::platform::PointerEventButton::Left;
+            let window = self.window.window();
+            window
+                .dispatch_event(slint::platform::WindowEvent::PointerPressed { position, button });
+            window.dispatch_event(slint::platform::WindowEvent::PointerMoved { position: away });
+            window.dispatch_event(slint::platform::WindowEvent::PointerReleased {
+                position: away,
+                button,
+            });
+            settle();
+            assert!(self.confirmation().is_none(), "focusing must not activate");
+        }
+
+        fn key(&self, key: slint::platform::Key, pressed: bool) {
+            let text = key.into();
+            self.window.window().dispatch_event(if pressed {
+                slint::platform::WindowEvent::KeyPressed { text }
+            } else {
+                slint::platform::WindowEvent::KeyReleased { text }
+            });
+            settle();
+        }
+
+        fn assert_nothing_pending(&self, key: &str) {
+            assert!(
+                self.confirmation().is_none(),
+                "{key} on the owned control left a confirmation behind"
+            );
+            assert_eq!(self.removed.get(), 0, "{key} deleted the owned meeting");
+            assert_eq!(self.window.get_active_meeting_id(), "meeting-0");
+        }
+    }
+
     #[test]
-    fn owned_detail_action_rejects_ax_pointer_and_keyboard() {
-        use crate::ActionGuards;
-        use souffle_lib::meeting_access::MeetingDeleteBlockReason;
-        let window = timeline_window();
-        window.global::<ActionGuards>().on_meeting_delete(|_, _| {
-            crate::action_guards::permission(Some(MeetingDeleteBlockReason::Recording))
-        });
-        window.set_active_meeting_id("meeting-0".into());
-        window.set_meeting_detail_title("Protected meeting".into());
-        let removed = Rc::new(std::cell::Cell::new(0));
-        let seen = Rc::clone(&removed);
-        window.on_meeting_detail_delete(move || seen.set(seen.get() + 1));
-        settle();
-        let action = window
-            .root_element()
-            .query_descendants()
-            .match_predicate(|el| {
-                el.accessible_role() == Some(AccessibleRole::Button)
-                    && el.accessible_label().is_some_and(|label| {
-                        label == "Supprimer la réunion" || label == "Delete meeting"
-                    })
-            })
-            .find_first()
-            .expect("detail delete control");
+    fn owned_detail_action_rejects_ax_and_pointer() {
+        let detail = OwnedDetail::open(true);
+        let action = detail.delete_action();
         assert_eq!(action.accessible_enabled(), Some(false));
         action.invoke_accessible_default_action();
-        click(&window, &action);
-        for key in [slint::platform::Key::Return, slint::platform::Key::Space] {
-            window
-                .window()
-                .dispatch_event(slint::platform::WindowEvent::KeyPressed { text: key.into() });
-        }
+        click(&detail.window, &action);
         settle();
-        assert_eq!(removed.get(), 0);
-        assert_eq!(window.get_active_meeting_id(), "meeting-0");
+        detail.assert_nothing_pending("A pointer or AX activation");
+    }
+
+    /// Return activates on press and Space on release. Each key is checked
+    /// on a control focused while permitted, then owned by a live meeting,
+    /// and the check runs again once the meeting releases it.
+    fn assert_focused_key_cannot_confirm_owned_delete(key: slint::platform::Key, name: &str) {
+        let allowed = OwnedDetail::open(false);
+        allowed.focus_delete_action();
+        allowed.key(key, true);
+        allowed.key(key, false);
+        assert!(
+            allowed.confirmation().is_some(),
+            "{name} must reach the focused delete control"
+        );
+
+        let held = OwnedDetail::open(false);
+        held.focus_delete_action();
+        held.set_blocked(true);
+        held.key(key, true);
+        held.assert_nothing_pending(name);
+        held.set_blocked(false);
+        held.key(key, false);
+        held.assert_nothing_pending(name);
+        assert_eq!(held.delete_action().accessible_enabled(), Some(true));
+
+        let tapped = OwnedDetail::open(false);
+        tapped.focus_delete_action();
+        tapped.set_blocked(true);
+        tapped.key(key, true);
+        tapped.key(key, false);
+        tapped.assert_nothing_pending(name);
+        tapped.set_blocked(false);
+        tapped.assert_nothing_pending(name);
+        assert_eq!(tapped.delete_action().accessible_enabled(), Some(true));
+    }
+
+    #[test]
+    fn owned_detail_action_rejects_return_on_the_focused_control() {
+        assert_focused_key_cannot_confirm_owned_delete(slint::platform::Key::Return, "Return");
+    }
+
+    #[test]
+    fn owned_detail_action_rejects_space_on_the_focused_control() {
+        assert_focused_key_cannot_confirm_owned_delete(slint::platform::Key::Space, "Space");
     }
 
     fn history_entry(id: &str, title: &str) -> HistoryEntry {

@@ -1,11 +1,13 @@
 import { AppText, AppTextInput, Typography, TypographyStyle } from "@typography";
-import { AlertSeverity, ChipAppearance, ControlSize, KitChipButton, KitPagination, KitScrollArea, KitSearchField, KitThemeContext, Ownership } from "@kit";
+import { AlertSeverity, ChipAppearance, CivilDateView, ControlSize, KitChipButton, KitPagination, KitScrollArea, KitSearchField, KitThemeContext, Ownership } from "@kit";
 import { Theme } from "theme.slint";
 import { ActionHero } from "components/action_hero.slint";
 import { StatusBanner } from "components/status_banner.slint";
 import { MicStallBanner } from "components/mic_stall_banner.slint";
 import { TimelineSection, TimelineDayGroup, UpcomingEvent } from "components/timeline_section.slint";
 import { DictationRecovery } from "components/dictation_recovery.slint";
+import { DateFilter } from "components/date_filter.slint";
+import { ErrorLabels } from "components/error_labels.slint";
 import { TimelineFilter, TimelineKind, AccessState, MicStall } from "types.slint";
 
 // Port of components/HomeView.svelte's idle branch. The hero, search, and
@@ -15,6 +17,7 @@ export component IdleView inherits Rectangle {
     in property <bool> model-ready: true;
     in-out property <string> search-query;
     in property <TimelineFilter> kind-filter: TimelineFilter.all;
+    in-out property <CivilDateView> date-filter;
     in property <string> transcription-status-message;
     // SOU-296: a stopped dictation whose text is still being polished.
     // The recording view is already gone, so this line is what tells the
@@ -45,6 +48,7 @@ export component IdleView inherits Rectangle {
     callback dictate-requested();
     callback meeting-requested();
     callback filter-changed(TimelineFilter);
+    callback date-filter-changed();
     callback search-changed(string);
     callback dismiss-transcription-status();
     callback copy-dictation-recovery();
@@ -59,40 +63,22 @@ export component IdleView inherits Rectangle {
     callback accessibility-repair-requested();
     callback calendar-event-start-requested(string);
 
-    pure function translate-error(error: string) -> string {
-        if error == "PASTE_ACCESSIBILITY_MISSING" {
-            return @tr("Collage impossible : Soufflé n'a pas l'autorisation Accessibilité. Le texte a été copié dans le presse-papiers.");
-        }
-        if error == "MODEL_NOT_DOWNLOADED" {
-            return @tr("Modèle non téléchargé - ouvrez Réglages pour le télécharger.");
-        }
-        if error == "MODEL_PREPARING" {
-            return @tr("Le modèle est en cours de préparation. Réessayez lorsqu’il est prêt.");
-        }
-        if error == "MODEL_ERROR" {
-            return @tr("Le modèle est en erreur. Réessayez depuis Réglages.");
-        }
-        if error == "MEETING_FINALIZATION_UNEXPECTED_STATE" {
-            return @tr("La réunion a quitté son état de finalisation de façon inattendue.");
-        }
-        if error == "MEETING_FINALIZATION_TIMEOUT" {
-            return @tr("La finalisation de la réunion a dépassé 30 secondes.");
-        }
-        return error;
-    }
-
     // Wheel/trackpad anywhere on the page scrolls the history, like a web
     // page: history-scroll only spans the centred column, so the side
     // gutters (and the cards/search above it) used to swallow the scroll.
     // Declared first so it sits under everything and only gets the scrolls
     // nothing else took.
-    TouchArea {
-        clicked => {
-            timeline-section.dismiss-delete-confirmation();
-        }
-        scroll-event(event) => {
-            history-scroll.content-y = clamp(history-scroll.content-y + event.delta-y, min(0px, history-scroll.visible-height - history-scroll.content-height), 0px);
-            accept
+    // A click on it also takes the focus off the field that holds it.
+    backdrop-focus := FocusScope {
+        TouchArea {
+            clicked => {
+                backdrop-focus.focus();
+                timeline-section.dismiss-delete-confirmation();
+            }
+            scroll-event(event) => {
+                history-scroll.content-y = clamp(history-scroll.content-y + event.delta-y, min(0px, history-scroll.visible-height - history-scroll.content-height), 0px);
+                accept
+            }
         }
     }
 
@@ -127,7 +113,7 @@ export component IdleView inherits Rectangle {
                     spacing: KitThemeContext.current.spacing.unit * 6;
                     if root.transcription-status-message != "": StatusBanner {
                         vertical-stretch: 0;
-                        message: root.translate-error(root.transcription-status-message);
+                        message: ErrorLabels.message(root.transcription-status-message);
                         action-label: root.transcription-status-message == "PASTE_ACCESSIBILITY_MISSING" ? @tr("Réparer l'accessibilité") : "";
                         action-triggered => { root.accessibility-repair-requested(); }
                         dismissed => { root.dismiss-transcription-status(); }
@@ -153,7 +139,7 @@ export component IdleView inherits Rectangle {
                     if root.meeting-status-message != "": StatusBanner {
                         vertical-stretch: 0;
                         severity: AlertSeverity.error;
-                        message: root.translate-error(root.meeting-status-message);
+                        message: ErrorLabels.message(root.meeting-status-message);
                         dismissed => { root.dismiss-meeting-status(); }
                     }
                 }
@@ -185,6 +171,11 @@ export component IdleView inherits Rectangle {
                 text <=> root.search-query;
                 placeholder: @tr("Rechercher transcriptions et réunions");
                 edited(text) => { root.search-changed(text); }
+            }
+
+            DateFilter {
+                date <=> root.date-filter;
+                date-changed => { root.date-filter-changed(); }
             }
 
             HorizontalLayout {
@@ -248,8 +239,13 @@ export component IdleView inherits Rectangle {
                     width: history-scroll.visible-width;
                     height: max(history-content.preferred-height, history-scroll.visible-height);
 
-                    TouchArea {
-                        clicked => { timeline-section.dismiss-delete-confirmation(); }
+                    list-focus := FocusScope {
+                        TouchArea {
+                            clicked => {
+                                list-focus.focus();
+                                timeline-section.dismiss-delete-confirmation();
+                            }
+                        }
                     }
 
                     history-content := VerticalLayout {
@@ -264,6 +260,7 @@ export component IdleView inherits Rectangle {
                             groups: root.timeline-groups;
                             is-empty: root.timeline-is-empty;
                             has-matches: root.timeline-has-matches;
+                            day-without-entries: root.date-filter.year > 0 && root.search-query == "";
                             live-meeting-id: root.live-meeting-id;
                             expanded-dictation-id: root.expanded-dictation-id;
                             calendar-enabled: root.calendar-enabled;
@@ -293,7 +290,7 @@ export component IdleView inherits Rectangle {
                                 accessible-name: @tr("Pages de l'historique");
                                 previous-label: @tr("Précédent");
                                 next-label: @tr("Suivant");
-                                position-label: @tr("Page {} sur {} · {} éléments", root.timeline-page + 1, root.timeline-page-count, root.timeline-total);
+                                position-label: @tr("Page {} sur {} · {n} élément" | "Page {} sur {} · {n} éléments" % root.timeline-total, root.timeline-page + 1, root.timeline-page-count);
                                 page-index: root.timeline-page;
                                 page-count: root.timeline-page-count;
                                 page-changed(page) => { root.timeline-page-requested(page); }

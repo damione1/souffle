@@ -27,6 +27,7 @@ use tracing::warn;
 
 use crate::app_events::PillHoldKind;
 use crate::db::Database;
+use crate::i18n::{self, PillStrings};
 use crate::native::bridge::{self, NativeAction};
 use crate::settings::PILL_POSITION_KEY;
 use crate::state::AppState;
@@ -47,6 +48,8 @@ pub enum PillPanelMode {
     Loading = 3,
     /// The recording ended, its last words are being transcribed and pasted.
     Finalizing = 4,
+    /// One sentence and nothing else: no recording dot, level bars or stop.
+    Notice = 5,
 }
 
 type PillStopCallback = unsafe extern "C" fn(recording_mode: i32);
@@ -63,6 +66,7 @@ unsafe extern "C" {
         a11y_label: *const std::ffi::c_char,
     );
     fn pill_panel_set_live_text(text: *const std::ffi::c_char, provisional_utf16: i32);
+    fn pill_panel_set_chip(text: *const std::ffi::c_char, a11y_label: *const std::ffi::c_char);
     fn pill_panel_push_rms(level: f32);
     fn pill_panel_restore_origin(x: f64, y: f64);
     fn pill_panel_get_origin(out_x: *mut f64, out_y: *mut f64) -> i32;
@@ -83,6 +87,12 @@ unsafe fn pill_panel_set_mode(
 }
 #[cfg(not(all(target_os = "macos", target_arch = "aarch64")))]
 unsafe fn pill_panel_set_live_text(_text: *const std::ffi::c_char, _provisional_utf16: i32) {}
+#[cfg(not(all(target_os = "macos", target_arch = "aarch64")))]
+unsafe fn pill_panel_set_chip(
+    _text: *const std::ffi::c_char,
+    _a11y_label: *const std::ffi::c_char,
+) {
+}
 #[cfg(not(all(target_os = "macos", target_arch = "aarch64")))]
 unsafe fn pill_panel_push_rms(_level: f32) {}
 #[cfg(not(all(target_os = "macos", target_arch = "aarch64")))]
@@ -127,6 +137,7 @@ enum PillPresentation {
     Loading,
     Finalizing,
     Polishing,
+    TooShort,
 }
 
 impl PillPresentation {
@@ -137,6 +148,7 @@ impl PillPresentation {
             Self::LoadingListening | Self::Loading => PillPanelMode::Loading,
             Self::Finalizing => PillPanelMode::Finalizing,
             Self::Polishing => PillPanelMode::Polishing,
+            Self::TooShort => PillPanelMode::Notice,
         }
     }
 }
@@ -249,7 +261,7 @@ fn waits_for_recording(kind: PillHoldKind) -> bool {
         PillHoldKind::Starting
         | PillHoldKind::LoadingModelListening
         | PillHoldKind::LoadingModel => true,
-        PillHoldKind::Finalizing | PillHoldKind::Polishing => false,
+        PillHoldKind::Finalizing | PillHoldKind::Polishing | PillHoldKind::TooShort => false,
     }
 }
 
@@ -263,6 +275,7 @@ fn presentation(
         (Some(Recording::Meeting), _) => Some(PillPresentation::Meeting),
         (_, Some(PillHoldKind::Finalizing)) => Some(PillPresentation::Finalizing),
         (_, Some(PillHoldKind::Polishing)) => Some(PillPresentation::Polishing),
+        (_, Some(PillHoldKind::TooShort)) => Some(PillPresentation::TooShort),
         (Some(Recording::Dictation), _) => Some(PillPresentation::Dictation),
         (None, Some(PillHoldKind::Starting)) => Some(PillPresentation::Dictation),
         (None, Some(PillHoldKind::LoadingModelListening)) => {
@@ -274,6 +287,8 @@ fn presentation(
 }
 
 static PILL_HIDDEN: AtomicBool = AtomicBool::new(false);
+/// Whether the pill shows the dictated words or only their count (SOU-039).
+static LIVE_ECHO: AtomicBool = AtomicBool::new(true);
 static CURRENT_RMS_BITS: std::sync::atomic::AtomicU32 =
     std::sync::atomic::AtomicU32::new(0.0f32.to_bits());
 
@@ -285,43 +300,69 @@ static CUSTOM_ORIGIN: Mutex<Option<(f64, f64)>> = Mutex::new(None);
 // Live-text constants (public — used by commands::transcription)
 // ---------------------------------------------------------------------------
 
-/// Minimum spacing between two confirmed live-text tails sent to the panel.
+/// Minimum spacing between two live-text updates sent to the panel, confirmed
+/// and provisional alike: at most about 8 a second, enough to follow speech.
 pub const LIVE_TEXT_MIN_INTERVAL: Duration = Duration::from_millis(120);
 
 static LIVE_TEXT: Mutex<LiveTextThrottle> = Mutex::new(LiveTextThrottle::new());
 
-/// Spaces out the confirmed tails sent to the panel without ever losing the
-/// newest one: a tail that came too soon waits for the next one or for
+/// What the pill should show once a segment has been taken in.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LiveTextUpdate {
+    pub text: String,
+    /// The word ending `text` that the engine still holds, if it is drawn.
+    pub provisional: String,
+    /// The confirmed words alone: what the pill falls back to at the end of
+    /// the session when it is not already showing exactly that.
+    pub confirmed: String,
+}
+
+/// Spaces out the updates sent to the panel. The segments of one engine step
+/// are staged one after the other and only the last one is a candidate, so a
+/// word closing and the next one opening in the same step count once and
+/// the pill gets the newer of the two. An update that came too soon is not
+/// sent later by itself: its confirmed words wait for the next update or for
 /// [`flush_live_text`], which is how the last words of a dictation reach
 /// the pill.
 #[derive(Debug)]
-struct LiveTextThrottle {
+pub(crate) struct LiveTextThrottle {
     last_emit: Option<Instant>,
     pending: Option<String>,
+    staged: Option<LiveTextUpdate>,
 }
 
 impl LiveTextThrottle {
-    const fn new() -> Self {
+    pub(crate) const fn new() -> Self {
         Self {
             last_emit: None,
             pending: None,
+            staged: None,
         }
     }
 
-    /// The text to send now, if any.
-    fn offer(&mut self, text: String, now: Instant) -> Option<String> {
+    pub(crate) fn stage(&mut self, update: LiveTextUpdate) {
+        self.staged = Some(update);
+    }
+
+    /// The end of an engine step: the update to send now, if any.
+    pub(crate) fn commit(&mut self, now: Instant) -> Option<LiveTextUpdate> {
+        let update = self.staged.take()?;
         if should_emit_live_text(self.last_emit, now, LIVE_TEXT_MIN_INTERVAL) {
             self.last_emit = Some(now);
-            self.pending = None;
-            Some(text)
+            self.pending = (update.text != update.confirmed).then(|| update.confirmed.clone());
+            Some(update)
         } else {
-            self.pending = Some(text);
+            self.pending = Some(update.confirmed);
             None
         }
     }
 
-    fn flush(&mut self) -> Option<String> {
-        self.pending.take()
+    pub(crate) fn flush(&mut self) -> Option<String> {
+        let pending = self.pending.take();
+        self.staged
+            .take()
+            .map(|update| update.confirmed)
+            .or(pending)
     }
 }
 
@@ -458,53 +499,27 @@ fn custom_origin() -> Option<(f64, f64)> {
     CUSTOM_ORIGIN.lock().ok().and_then(|guard| *guard)
 }
 
-/// The shared UI locale flag (SOU-285): no settings read per sync.
-fn locale_is_french() -> bool {
-    crate::settings::ui_locale_is_french()
-}
-
-fn title(presentation: PillPresentation, fr: bool) -> &'static str {
-    match (presentation, fr) {
-        (PillPresentation::Dictation, false) => "Dictating",
-        (PillPresentation::Dictation, true) => "Dictée",
-        (PillPresentation::Meeting, _) => "",
-        (PillPresentation::LoadingListening, false) => "Loading the model, you can start speaking",
-        (PillPresentation::LoadingListening, true) => {
-            "Chargement du modèle, vous pouvez commencer à parler"
-        }
-        (PillPresentation::Loading, false) => "Loading the model…",
-        (PillPresentation::Loading, true) => "Chargement du modèle…",
-        (PillPresentation::Finalizing, false) => "Finalizing…",
-        (PillPresentation::Finalizing, true) => "Finalisation…",
-        (PillPresentation::Polishing, false) => "Reformulating…",
-        (PillPresentation::Polishing, true) => "Reformulation…",
+fn title(presentation: PillPresentation, strings: &PillStrings) -> &'static str {
+    match presentation {
+        PillPresentation::Dictation => strings.dictating,
+        PillPresentation::Meeting => "",
+        PillPresentation::LoadingListening => strings.loading_listening,
+        PillPresentation::Loading => strings.loading,
+        PillPresentation::Finalizing => strings.finalizing,
+        PillPresentation::Polishing => strings.reformulating,
+        PillPresentation::TooShort => strings.too_short,
     }
 }
 
-fn stop_label(fr: bool) -> &'static str {
-    if fr {
-        "Arrêter l'enregistrement"
-    } else {
-        "Stop recording"
-    }
-}
-
-fn a11y_label(presentation: PillPresentation, fr: bool) -> &'static str {
-    match (presentation, fr) {
-        (PillPresentation::Dictation, false) => "Dictation in progress",
-        (PillPresentation::Dictation, true) => "Dictée en cours",
-        (PillPresentation::Meeting, false) => "Meeting recording in progress",
-        (PillPresentation::Meeting, true) => "Enregistrement de meeting en cours",
-        (PillPresentation::LoadingListening, false) => "Loading the model, you can start speaking",
-        (PillPresentation::LoadingListening, true) => {
-            "Chargement du modèle, vous pouvez commencer à parler"
-        }
-        (PillPresentation::Loading, false) => "Loading the model",
-        (PillPresentation::Loading, true) => "Chargement du modèle",
-        (PillPresentation::Finalizing, false) => "Finalizing the dictation",
-        (PillPresentation::Finalizing, true) => "Finalisation de la dictée",
-        (PillPresentation::Polishing, false) => "Reformulating",
-        (PillPresentation::Polishing, true) => "Reformulation",
+fn a11y_label(presentation: PillPresentation, strings: &PillStrings) -> &'static str {
+    match presentation {
+        PillPresentation::Dictation => strings.dictating_a11y,
+        PillPresentation::Meeting => strings.meeting_a11y,
+        PillPresentation::LoadingListening => strings.loading_listening,
+        PillPresentation::Loading => strings.loading_a11y,
+        PillPresentation::Finalizing => strings.finalizing_a11y,
+        PillPresentation::Polishing => strings.reformulating_a11y,
+        PillPresentation::TooShort => strings.too_short_a11y,
     }
 }
 
@@ -512,14 +527,14 @@ fn to_cstring(s: &str) -> Option<std::ffi::CString> {
     std::ffi::CString::new(s).ok()
 }
 
-fn apply_presentation(presentation: PillPresentation, fr: bool) {
-    let Some(title) = to_cstring(title(presentation, fr)) else {
+fn apply_presentation(presentation: PillPresentation, strings: &PillStrings) {
+    let Some(title) = to_cstring(title(presentation, strings)) else {
         return;
     };
-    let Some(stop) = to_cstring(stop_label(fr)) else {
+    let Some(stop) = to_cstring(strings.stop_recording) else {
         return;
     };
-    let Some(a11y) = to_cstring(a11y_label(presentation, fr)) else {
+    let Some(a11y) = to_cstring(a11y_label(presentation, strings)) else {
         return;
     };
     unsafe {
@@ -530,6 +545,84 @@ fn apply_presentation(presentation: PillPresentation, fr: bool) {
             a11y.as_ptr(),
         );
     }
+    let chip = shortcut_chip(presentation, unix_now());
+    let Some(text) = to_cstring(&chip) else {
+        return;
+    };
+    let Some(chip_a11y) = to_cstring(&chip_a11y_label(&chip, strings)) else {
+        return;
+    };
+    unsafe { pill_panel_set_chip(text.as_ptr(), chip_a11y.as_ptr()) };
+}
+
+// ---------------------------------------------------------------------------
+// Shortcut chip
+// ---------------------------------------------------------------------------
+
+/// How long the pill reminds the user of the push-to-talk key after it was
+/// set or changed.
+const SHORTCUT_CHIP_LIFETIME_SECS: i64 = 7 * 24 * 60 * 60;
+
+#[derive(Debug)]
+struct ShortcutChip {
+    label: String,
+    changed_at: Option<i64>,
+}
+
+static SHORTCUT_CHIP: Mutex<ShortcutChip> = Mutex::new(ShortcutChip {
+    label: String::new(),
+    changed_at: None,
+});
+
+fn shortcut_chip_state() -> std::sync::MutexGuard<'static, ShortcutChip> {
+    SHORTCUT_CHIP
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+}
+
+/// The push-to-talk key as the user reads it, empty when none is bound.
+pub fn set_shortcut_chip_label(label: String) {
+    shortcut_chip_state().label = label;
+}
+
+/// When the push-to-talk key was last set (Unix seconds), `None` when that
+/// was never recorded.
+pub fn set_shortcut_changed_at(changed_at: Option<i64>) {
+    shortcut_chip_state().changed_at = changed_at;
+}
+
+fn shortcut_chip_visible(changed_at: Option<i64>, now: i64) -> bool {
+    changed_at
+        .is_some_and(|changed_at| now.saturating_sub(changed_at) < SHORTCUT_CHIP_LIFETIME_SECS)
+}
+
+/// The chip shown next to the dictation title, empty for no chip.
+fn shortcut_chip(presentation: PillPresentation, now: i64) -> String {
+    let chip = shortcut_chip_state();
+    if presentation == PillPresentation::Dictation
+        && !chip.label.is_empty()
+        && shortcut_chip_visible(chip.changed_at, now)
+    {
+        chip.label.clone()
+    } else {
+        String::new()
+    }
+}
+
+fn chip_a11y_label(chip: &str, strings: &PillStrings) -> String {
+    if chip.is_empty() {
+        String::new()
+    } else {
+        i18n::fill(strings.shortcut_a11y, &[("key", &chip)])
+    }
+}
+
+pub(crate) fn unix_now() -> i64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |elapsed| {
+            i64::try_from(elapsed.as_secs()).unwrap_or(i64::MAX)
+        })
 }
 
 // ---------------------------------------------------------------------------
@@ -568,7 +661,7 @@ pub fn sync(state: &AppState, machine: &AppStateMachine) {
     let (plan, presentation) = model.step(machine, is_hidden());
 
     if plan.apply_mode {
-        apply_presentation(presentation, locale_is_french());
+        apply_presentation(presentation, &i18n::current().strings().pill);
     }
 
     if plan.reset_on_hide {
@@ -643,20 +736,28 @@ fn provisional_utf16_len(text: &str, provisional: &str) -> i32 {
     i32::try_from(units).unwrap_or(i32::MAX)
 }
 
-/// A new confirmed tail: sent now, or kept for later when the previous one
-/// was sent less than [`LIVE_TEXT_MIN_INTERVAL`] ago.
-pub fn offer_live_text(text: String) {
+/// The pill's text after one more segment. Nothing is sent before
+/// [`commit_live_text`].
+pub fn stage_live_text(update: LiveTextUpdate) {
+    if let Ok(mut throttle) = LIVE_TEXT.lock() {
+        throttle.stage(update);
+    }
+}
+
+/// The engine step is over: send the last staged update, unless the previous
+/// one was sent less than [`LIVE_TEXT_MIN_INTERVAL`] ago.
+pub fn commit_live_text() {
     let due = LIVE_TEXT
         .lock()
         .ok()
-        .and_then(|mut throttle| throttle.offer(text, Instant::now()));
-    if let Some(text) = due {
-        push_live_text(&text);
+        .and_then(|mut throttle| throttle.commit(Instant::now()));
+    if let Some(update) = due {
+        push_live_text_with_provisional(&update.text, &update.provisional);
     }
 }
 
 /// The session is over. While the pill is still up (a dictation holds it
-/// until its paste), send the confirmed tail the throttle held back, so the
+/// until its paste), send the confirmed words the throttle held back, so the
 /// last words show. Otherwise clear the panel: segments of the final pass
 /// reached it after it hid, and it would show them the next time it appears.
 pub fn flush_live_text() {
@@ -683,6 +784,30 @@ pub fn reset_live_text() {
 pub fn push_rms(level: f32) {
     CURRENT_RMS_BITS.store(level.clamp(0.0, 1.0).to_bits(), Ordering::Relaxed);
     unsafe { pill_panel_push_rms(level) };
+}
+
+pub fn set_live_echo(echo: bool) {
+    LIVE_ECHO.store(echo, Ordering::Relaxed);
+}
+
+/// Whether the pill may show the dictated words. Off, only their count
+/// crosses the bridge.
+pub fn live_echo() -> bool {
+    LIVE_ECHO.load(Ordering::Relaxed)
+}
+
+/// The dictation as the pill shows it: its last words, or only their count
+/// when `echo` is off.
+pub fn hud_live_text(text: &str, echo: bool) -> String {
+    live_text_for(text, echo, &i18n::current().strings().pill)
+}
+
+fn live_text_for(text: &str, echo: bool, strings: &PillStrings) -> String {
+    if echo {
+        live_text_tail(text, LIVE_TEXT_MAX_CHARS)
+    } else {
+        strings.words.text(text.split_whitespace().count())
+    }
 }
 
 /// Latest normalized capture level for the in-process Slint window.
@@ -715,8 +840,13 @@ pub fn live_text_tail(text: &str, max_chars: usize) -> String {
 // Position persistence
 // ---------------------------------------------------------------------------
 
-pub(crate) fn restore_from_db(db: &Database, hidden: bool) {
+pub(crate) fn restore_from_db(db: &Database, hidden: bool, echo: bool) {
     set_hidden(hidden);
+    set_live_echo(echo);
+    match crate::settings::push_to_talk_changed_at(db) {
+        Ok(changed_at) => set_shortcut_changed_at(changed_at),
+        Err(e) => warn!("Failed to load the push-to-talk change date: {e}"),
+    }
     match db.get_setting(PILL_POSITION_KEY) {
         Ok(Some(raw)) => {
             if let Ok((x, y)) = serde_json::from_str::<(f64, f64)>(&raw) {
@@ -765,6 +895,7 @@ fn persist_position(state: &AppState) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::i18n::UiLocale;
 
     /// The hidden flag and the stored origin are process-global and tests
     /// run in parallel: the test that sets them takes this guard.
@@ -960,7 +1091,10 @@ mod tests {
         let mut hud = Hud::new();
         hud.begin(PillHoldKind::LoadingModel, &downloaded());
         assert_eq!(hud.seen, vec![Some(P::Loading)]);
-        assert_eq!(title(P::Loading, true), "Chargement du modèle…");
+        assert_eq!(
+            title(P::Loading, &UiLocale::Fr.strings().pill),
+            "Chargement du modèle…"
+        );
         assert_eq!(P::Loading.mode(), P::LoadingListening.mode());
     }
 
@@ -1055,17 +1189,43 @@ mod tests {
         assert_eq!(plan, plan_sync(false, false));
     }
 
+    fn confirmed(text: &str) -> LiveTextUpdate {
+        LiveTextUpdate {
+            text: text.into(),
+            provisional: String::new(),
+            confirmed: text.into(),
+        }
+    }
+
+    fn preview(confirmed: &str, word: &str) -> LiveTextUpdate {
+        LiveTextUpdate {
+            text: format!("{confirmed} {word}").trim().to_string(),
+            provisional: word.into(),
+            confirmed: confirmed.into(),
+        }
+    }
+
+    /// One engine step that only closes a word.
+    fn offer(throttle: &mut LiveTextThrottle, text: &str, now: Instant) -> Option<String> {
+        throttle.stage(confirmed(text));
+        throttle.commit(now).map(|update| update.text)
+    }
+
     #[test]
     fn the_last_confirmed_words_are_kept_for_the_flush() {
         let mut throttle = LiveTextThrottle::new();
         let t0 = Instant::now();
-        assert_eq!(throttle.offer("one".into(), t0), Some("one".into()));
+        assert_eq!(offer(&mut throttle, "one", t0), Some("one".into()));
         assert_eq!(
-            throttle.offer("one two".into(), t0 + Duration::from_millis(10)),
+            offer(&mut throttle, "one two", t0 + Duration::from_millis(10)),
             None
         );
         assert_eq!(
-            throttle.offer("one two three".into(), t0 + Duration::from_millis(20)),
+            offer(
+                &mut throttle,
+                "one two three",
+                t0 + Duration::from_millis(20)
+            ),
             None,
             "the final pass delivers its segments within a few milliseconds"
         );
@@ -1073,10 +1233,117 @@ mod tests {
         assert_eq!(throttle.flush(), None, "nothing is sent twice");
 
         assert_eq!(
-            throttle.offer("later".into(), t0 + LIVE_TEXT_MIN_INTERVAL),
+            offer(&mut throttle, "later", t0 + LIVE_TEXT_MIN_INTERVAL),
             Some("later".into())
         );
         assert_eq!(throttle.flush(), None, "what was sent is not pending");
+    }
+
+    #[test]
+    fn the_first_update_of_a_session_is_sent_at_once() {
+        let mut throttle = LiveTextThrottle::new();
+        throttle.stage(preview("", "hello"));
+        assert_eq!(throttle.commit(Instant::now()), Some(preview("", "hello")));
+    }
+
+    #[test]
+    fn five_provisional_words_within_50_ms_send_once() {
+        let mut throttle = LiveTextThrottle::new();
+        let t0 = Instant::now();
+        let sent = (0..5u32)
+            .filter(|i| {
+                throttle.stage(preview("so far", "word"));
+                throttle
+                    .commit(t0 + Duration::from_millis(10) * *i)
+                    .is_some()
+            })
+            .count();
+        assert_eq!(sent, 1);
+    }
+
+    #[test]
+    fn provisional_and_confirmed_updates_share_one_interval() {
+        // SOU-084: 2 s of engine steps every 20 ms, alternating a word that
+        // closes and a word that opens.
+        let mut throttle = LiveTextThrottle::new();
+        let t0 = Instant::now();
+        let sent: Vec<Duration> = (0..100u32)
+            .map(|i| (i, Duration::from_millis(20) * i))
+            .filter(|(i, offset)| {
+                throttle.stage(if i % 2 == 0 {
+                    preview("so far", "word")
+                } else {
+                    confirmed("so far word")
+                });
+                throttle.commit(t0 + *offset).is_some()
+            })
+            .map(|(_, offset)| offset)
+            .collect();
+        assert_eq!(sent.first(), Some(&Duration::ZERO));
+        assert!(
+            sent.windows(2)
+                .all(|pair| pair[1] - pair[0] >= LIVE_TEXT_MIN_INTERVAL),
+            "{sent:?}"
+        );
+        assert_eq!(sent.len(), 17, "one update per 120 ms");
+    }
+
+    #[test]
+    fn a_step_sends_only_its_last_update() {
+        // The engine closes a word and opens the next one in the same step:
+        // the preview holds both, and the pair uses the interval once.
+        let mut throttle = LiveTextThrottle::new();
+        let t0 = Instant::now();
+        throttle.stage(confirmed("hello"));
+        throttle.stage(preview("hello", "world"));
+        assert_eq!(throttle.commit(t0), Some(preview("hello", "world")));
+        assert_eq!(throttle.commit(t0), None, "a step is sent once");
+
+        throttle.stage(confirmed("hello world"));
+        throttle.stage(preview("hello world", "again"));
+        assert_eq!(
+            throttle.commit(t0 + LIVE_TEXT_MIN_INTERVAL),
+            Some(preview("hello world", "again"))
+        );
+    }
+
+    #[test]
+    fn a_step_with_nothing_to_show_does_not_use_the_interval() {
+        let mut throttle = LiveTextThrottle::new();
+        let t0 = Instant::now();
+        assert_eq!(throttle.commit(t0), None);
+        throttle.stage(preview("", "hello"));
+        assert!(throttle.commit(t0 + Duration::from_millis(10)).is_some());
+    }
+
+    #[test]
+    fn the_flush_falls_back_to_the_confirmed_words() {
+        let mut throttle = LiveTextThrottle::new();
+        let t0 = Instant::now();
+        throttle.stage(preview("one", "two"));
+        assert!(throttle.commit(t0).is_some());
+        assert_eq!(
+            throttle.flush(),
+            Some("one".into()),
+            "a word shown as provisional and never confirmed does not stay"
+        );
+
+        throttle.stage(confirmed("one two"));
+        throttle.stage(preview("one two", "three"));
+        assert_eq!(throttle.commit(t0 + Duration::from_millis(10)), None);
+        assert_eq!(
+            throttle.flush(),
+            Some("one two".into()),
+            "a step that was not sent still leaves its confirmed words"
+        );
+
+        throttle.stage(confirmed("one two three"));
+        assert_eq!(
+            throttle.flush(),
+            Some("one two three".into()),
+            "a step whose end never came is not lost"
+        );
+        assert_eq!(throttle.flush(), None);
     }
 
     #[test]
@@ -1193,7 +1460,7 @@ mod tests {
         let (db, _dir) = crate::test_helpers::fixtures::test_db();
         db.set_setting(crate::settings::PILL_POSITION_KEY, "[100.5,200.25]")
             .unwrap();
-        restore_from_db(&db, true);
+        restore_from_db(&db, true, true);
         assert!(is_hidden());
         assert_eq!(custom_origin(), Some((100.5, 200.25)));
         set_hidden(false);
@@ -1251,23 +1518,115 @@ mod tests {
 
     #[test]
     fn pill_copy_is_localized() {
-        assert_eq!(title(P::Dictation, false), "Dictating");
-        assert_eq!(title(P::Dictation, true), "Dictée");
-        assert_eq!(title(P::Polishing, false), "Reformulating…");
-        assert_eq!(title(P::Polishing, true), "Reformulation…");
-        assert_eq!(title(P::Meeting, false), "");
+        let en = &UiLocale::En.strings().pill;
+        let fr = &UiLocale::Fr.strings().pill;
+        assert_eq!(title(P::Dictation, en), "Dictating");
+        assert_eq!(title(P::Dictation, fr), "Dictée");
+        assert_eq!(title(P::Polishing, en), "Reformulating…");
+        assert_eq!(title(P::Polishing, fr), "Reformulation…");
+        assert_eq!(title(P::Meeting, en), "");
         assert_eq!(
-            title(P::LoadingListening, true),
+            title(P::LoadingListening, fr),
             "Chargement du modèle, vous pouvez commencer à parler"
         );
         assert_eq!(
-            title(P::LoadingListening, false),
+            title(P::LoadingListening, en),
             "Loading the model, you can start speaking"
         );
-        assert_eq!(title(P::Finalizing, true), "Finalisation…");
-        assert_eq!(title(P::Finalizing, false), "Finalizing…");
-        assert_eq!(a11y_label(P::Dictation, true), "Dictée en cours");
-        assert_eq!(stop_label(false), "Stop recording");
-        assert_eq!(stop_label(true), "Arrêter l'enregistrement");
+        assert_eq!(title(P::Finalizing, fr), "Finalisation…");
+        assert_eq!(title(P::Finalizing, en), "Finalizing…");
+        assert_eq!(a11y_label(P::Dictation, fr), "Dictée en cours");
+        assert_eq!(en.stop_recording, "Stop recording");
+        assert_eq!(fr.stop_recording, "Arrêter l'enregistrement");
+        assert_eq!(title(P::TooShort, en), "Too short, speak a little longer");
+        assert_eq!(
+            title(P::TooShort, fr),
+            "Trop court, parlez un peu plus longtemps"
+        );
+        assert_eq!(
+            a11y_label(P::TooShort, fr),
+            "Dictée trop courte, rien n'a été collé"
+        );
+        assert_eq!(
+            chip_a11y_label("⌥ Right", en),
+            "Dictation shortcut: ⌥ Right"
+        );
+        assert_eq!(
+            chip_a11y_label("⌥ Right", fr),
+            "Raccourci de dictée : ⌥ Right"
+        );
+        assert_eq!(chip_a11y_label("", fr), "");
+    }
+
+    /// SOU-039 AC1: the nudge replaces whatever the take showed, then goes
+    /// with the hold, like the other dictation holds.
+    #[test]
+    fn a_too_short_take_shows_its_nudge_without_recording_controls_then_hides() {
+        let mut hud = Hud::new();
+        let id = hud.begin(PillHoldKind::Starting, &ready());
+        hud.sync(&dictating());
+        hud.update(id, PillHoldKind::Finalizing, &dictating());
+        hud.sync(&stopping());
+        hud.update(id, PillHoldKind::TooShort, &ready());
+        assert_eq!(hud.presenting, P::TooShort);
+        assert_eq!(P::TooShort.mode(), PillPanelMode::Notice);
+        hud.end(id, &ready());
+        assert!(!hud.on_screen);
+        hud.assert_shown_once();
+    }
+
+    /// SOU-039 AC7: the chip lives 7 days from the key's last change, and
+    /// never shows for a key whose change was not recorded.
+    #[test]
+    fn the_shortcut_chip_lives_seven_days() {
+        let set = 1_000_000;
+        let week = 7 * 24 * 60 * 60;
+        assert!(shortcut_chip_visible(Some(set), set));
+        assert!(shortcut_chip_visible(Some(set), set + week - 1));
+        assert!(!shortcut_chip_visible(Some(set), set + week));
+        assert!(!shortcut_chip_visible(Some(set), set + 30 * week));
+        assert!(!shortcut_chip_visible(None, set));
+    }
+
+    #[test]
+    fn the_shortcut_chip_only_sits_next_to_the_dictation_title() {
+        let _guard = globals_test_guard();
+        let now = 2_000_000;
+        set_shortcut_chip_label("⌥ Right".into());
+        set_shortcut_changed_at(Some(now - 60));
+        assert_eq!(shortcut_chip(P::Dictation, now), "⌥ Right");
+        for other in [
+            P::Meeting,
+            P::Loading,
+            P::Finalizing,
+            P::Polishing,
+            P::TooShort,
+        ] {
+            assert_eq!(shortcut_chip(other, now), "", "{other:?}");
+        }
+        set_shortcut_chip_label(String::new());
+        assert_eq!(shortcut_chip(P::Dictation, now), "", "no key bound");
+        set_shortcut_changed_at(None);
+    }
+
+    /// SOU-039 AC4/AC5: with the echo off, only a word count reaches the
+    /// panel, never a fragment of what was said.
+    #[test]
+    fn the_echo_off_sends_a_word_count_and_no_dictated_text() {
+        let en = &UiLocale::En.strings().pill;
+        let fr = &UiLocale::Fr.strings().pill;
+        let said = "hunter2 is my secret password";
+        assert_eq!(live_text_for(said, true, en), said);
+        for (strings, expected) in [(en, "5 words"), (fr, "5 mots")] {
+            let shown = live_text_for(said, false, strings);
+            assert_eq!(shown, expected);
+            for word in said.split_whitespace() {
+                assert!(!shown.contains(word), "{word} leaked into {shown}");
+            }
+        }
+        assert_eq!(live_text_for("  ", false, en), "0 words");
+        assert_eq!(live_text_for("oui", false, en), "1 word");
+        assert_eq!(live_text_for("oui", false, fr), "1 mot");
+        assert_eq!(live_text_for("", false, fr), "0 mot");
     }
 }

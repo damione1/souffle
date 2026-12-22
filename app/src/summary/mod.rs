@@ -58,6 +58,10 @@ pub enum SummaryCommandError {
     Provider { detail: String },
     #[error("Summary generation failed: {detail}")]
     Generation { detail: String },
+    #[error("{}", .reason.message())]
+    MeetingInUse {
+        reason: crate::meeting_access::MeetingDeleteBlockReason,
+    },
 }
 /// Prose summary is always persisted; structured extraction is best-effort.
 /// On extract/parse failure, callers should save prose with no structured data.

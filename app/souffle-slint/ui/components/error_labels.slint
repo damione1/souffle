@@ -1,0 +1,30 @@
+// Rust reports these errors as codes. Any other text shows as it is.
+export global ErrorLabels {
+    public pure function message(error: string) -> string {
+        if error == "PASTE_ACCESSIBILITY_MISSING" {
+            return @tr("IdleView" => "Collage impossible : Soufflé n'a pas l'autorisation Accessibilité. Le texte a été copié dans le presse-papiers.");
+        }
+        if error == "PASTE_FAILED_COPIED" {
+            return @tr("IdleView" => "Collage impossible. Le texte a été copié dans le presse-papiers.");
+        }
+        if error == "PASTE_AND_COPY_FAILED" {
+            return @tr("IdleView" => "Collage et copie impossibles. Récupérez le texte ci-dessous.");
+        }
+        if error == "MODEL_NOT_DOWNLOADED" {
+            return @tr("IdleView" => "Modèle non téléchargé - ouvrez Réglages pour le télécharger.");
+        }
+        if error == "MODEL_PREPARING" {
+            return @tr("IdleView" => "Le modèle est en cours de préparation. Réessayez lorsqu’il est prêt.");
+        }
+        if error == "MODEL_ERROR" {
+            return @tr("IdleView" => "Le modèle est en erreur. Réessayez depuis Réglages.");
+        }
+        if error == "MEETING_FINALIZATION_UNEXPECTED_STATE" {
+            return @tr("IdleView" => "La réunion a quitté son état de finalisation de façon inattendue.");
+        }
+        if error == "MEETING_FINALIZATION_TIMEOUT" {
+            return @tr("IdleView" => "La finalisation de la réunion a dépassé 30 secondes.");
+        }
+        return error;
+    }
+}

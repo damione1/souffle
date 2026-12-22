@@ -1,0 +1,17 @@
+# Brazilian Portuguese texts that are rightly spelled as in French or English, one per line,
+# written as the translation reads in the catalogue.
+Apple Intelligence
+EXPERIMENTAL
+IA
+INTERFACE
+Interface
+Ollama
+Virtual
+http://localhost:11434
+nov.
+v{}
+ min
+{} GB
+{} MB
+{} KB
+{} / {} MB

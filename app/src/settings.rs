@@ -11,15 +11,6 @@ use crate::engine::{
 };
 use crate::summary::SummaryProviderChoice;
 
-const THEME_KEY: &str = "theme";
-const WINDOW_WIDTH_KEY: &str = "window_width";
-const WINDOW_HEIGHT_KEY: &str = "window_height";
-const AUTO_PASTE_KEY: &str = "auto_paste";
-const PASTE_DELAY_MS_KEY: &str = "paste_delay_ms";
-const OLLAMA_URL_KEY: &str = "ollama_url";
-const OLLAMA_MODEL_KEY: &str = "ollama_model";
-const SUMMARY_PROVIDER_KEY: &str = "summary_provider";
-const DETAILED_LOGGING_KEY: &str = "detailed_logging";
 // Read once by `migrate_pinned_device`, then deleted.
 const PINNED_DEVICE_MIGRATION_KEY: &str = "audio_device";
 const CLAMSHELL_AUDIO_DEVICE_KEY: &str = "clamshell_audio_device";
@@ -27,35 +18,20 @@ const INPUT_PRIORITY_KEY: &str = "input_priority";
 const TRANSCRIPTION_ENGINE_ID_KEY: &str = "transcription_engine_id";
 const TRANSCRIPTION_MODEL_ID_KEY: &str = "transcription_model_id";
 const TRANSCRIPTION_BACKEND_ID_KEY: &str = "transcription_backend_id";
-const FILLER_REMOVAL_KEY: &str = "filler_removal";
-const DICTIONARY_CORRECTION_KEY: &str = "dictionary_correction";
-const CAPTURE_SYSTEM_AUDIO_KEY: &str = "capture_system_audio";
 const CALENDAR_INTEGRATION_ENABLED_KEY: &str = "calendar_integration_enabled";
-const CALENDAR_SELECTED_IDS_KEY: &str = "calendar_selected_ids";
-const CALENDAR_REMINDER_MINUTES_KEY: &str = "calendar_reminder_minutes";
-const FEEDBACK_SOUNDS_ENABLED_KEY: &str = "feedback_sounds_enabled";
-const PILL_HIDDEN_KEY: &str = "pill_hidden";
-const MODEL_UNLOAD_TIMEOUT_MINUTES_KEY: &str = "model_unload_timeout_minutes";
-const AUTO_UPDATE_CHECK_ENABLED_KEY: &str = "auto_update_check_enabled";
+/// Unix seconds when the push-to-talk key was last set or changed, for the
+/// pill's shortcut chip. Not a preference: nothing in Settings edits it.
+const SHORTCUT_PUSH_TO_TALK_CHANGED_AT_KEY: &str = "shortcut_push_to_talk_changed_at";
 /// Unix seconds of the last completed check. Not part of `AppSettings`: it is
 /// bookkeeping, not a preference, and nothing in the UI shows it.
 pub const LAST_UPDATE_CHECK_AT_KEY: &str = "last_update_check_at";
 /// Last user-dragged pill origin (JSON `[x, y]` in AppKit points). Not a
 /// preference: the overlay re-clamps it when the screen changes.
 pub const PILL_POSITION_KEY: &str = "pill_position";
-const MEETING_AUTOSTOP_ENABLED_KEY: &str = "meeting_autostop_enabled";
-const AUTOSTART_ENABLED_KEY: &str = "autostart_enabled";
-const LOCALE_KEY: &str = "locale";
 const SHORTCUT_TOGGLE_KEY: &str = "shortcut_toggle";
 const SHORTCUT_PUSH_TO_TALK_KEY: &str = "shortcut_push_to_talk";
-const DICTATION_POLISH_ENABLED_KEY: &str = "dictation_polish_enabled";
-const DICTATION_POLISH_TEMPLATE_ID_KEY: &str = "dictation_polish_template_id";
-const DICTATION_POLISH_TEMPLATES_KEY: &str = "dictation_polish_templates";
-const DICTATION_APP_BRANCHES_KEY: &str = "dictation_app_branches";
-const DEFAULT_SUMMARY_TEMPLATE_ID_KEY: &str = "default_summary_template_id";
-const SUMMARY_TEMPLATES_KEY: &str = "summary_templates";
-const PASTE_METHOD_KEY: &str = "paste_method";
-const LAST_SEEN_VERSION_KEY: &str = "last_seen_version";
+// Read only when `dictionary_learning_mode` was never stored.
+const DICTATION_LEARN_FROM_EDIT_KEY: &str = "dictation_learn_from_edit";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum PreparedSettingsSaveError {
@@ -68,9 +44,61 @@ impl From<String> for PreparedSettingsSaveError {
         Self::Persistence { message }
     }
 }
-const DICTATION_LEARN_FROM_EDIT_KEY: &str = "dictation_learn_from_edit";
-const DICTIONARY_LEARNING_MODE_KEY: &str = "dictionary_learning_mode";
-const MEETING_AUDIO_RETENTION_KEY: &str = "meeting_audio_retention";
+
+/// One persisted field: the `settings` row it lives in and how that row maps
+/// to the field.
+struct SettingField<S> {
+    key: &'static str,
+    load: fn(&mut S, &Database, &'static str) -> Result<(), String>,
+    /// `None` deletes the row.
+    save: fn(&S) -> serde_json::Result<Option<String>>,
+}
+
+impl<S> SettingField<S> {
+    fn encode(&self, settings: &S) -> Result<Option<String>, String> {
+        (self.save)(settings).map_err(|e| format!("Serialize setting '{}': {e}", self.key))
+    }
+}
+
+/// Declares each persisted field once, with its row key and default, and
+/// derives both the descriptor table that `load` and `save` walk and the
+/// `Default` impl. A struct field left out of the list fails to compile there.
+/// A field loads and saves as plain JSON unless it names its own `load` or
+/// `save` function.
+macro_rules! persisted_settings {
+    ($settings:ident, $table:ident {
+        $($field:ident: $key:expr => $default:expr $(, load $load:path)? $(, save $save:path)?;)*
+    }) => {
+        const $table: &[SettingField<$settings>] = &[$(SettingField {
+            key: $key,
+            load: persisted_settings!(@load $field $($load)?),
+            save: persisted_settings!(@save $field $($save)?),
+        }),*];
+
+        impl Default for $settings {
+            fn default() -> Self {
+                Self { $($field: $default),* }
+            }
+        }
+    };
+    (@load $field:ident) => {
+        |settings, db, key| {
+            if let Some(value) = read_json_setting(db, key)? {
+                settings.$field = value;
+            }
+            Ok(())
+        }
+    };
+    (@load $field:ident $load:path) => {
+        $load
+    };
+    (@save $field:ident) => {
+        |settings| serde_json::to_string(&settings.$field).map(Some)
+    };
+    (@save $field:ident $save:path) => {
+        $save
+    };
+}
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Default)]
 #[serde(rename_all = "snake_case")]
@@ -327,8 +355,8 @@ pub enum Theme {
     System,
 }
 
-/// How long recorded meeting audio is kept on disk before the startup sweep
-/// deletes it. Opt-in: recording itself only happens when this is not `Off`.
+/// How long recorded meeting audio is kept on disk before the retention
+/// sweep deletes it. Opt-in: recording itself only happens when this is not `Off`.
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Default)]
 #[serde(rename_all = "snake_case")]
 pub enum MeetingAudioRetention {
@@ -393,6 +421,9 @@ pub struct AppSettings {
     pub calendar_selected_ids: Vec<String>,
     /// How long before an event the "start transcription?" reminder fires.
     pub calendar_reminder_minutes: u32,
+    /// Keep only events with at least one participant other than the user,
+    /// so personal blocks stay out of the today list, reminders and auto-start.
+    pub calendar_only_with_others: bool,
     /// Ask GitHub at launch, then about once a day, whether a newer release exists, and show a
     /// dialog when there is one. Never downloads or installs anything.
     pub auto_update_check_enabled: bool,
@@ -400,6 +431,9 @@ pub struct AppSettings {
     pub feedback_sounds_enabled: bool,
     /// When true, the floating recording HUD is not shown.
     pub pill_hidden: bool,
+    /// When false, the dictation HUD shows a word count instead of the
+    /// dictated text (passwords, sensitive notes).
+    pub pill_echo: bool,
     /// Unload the transcription model after this many idle minutes to
     /// reclaim RAM; 0 means never unload. The next recording reloads it
     /// through the normal load flow.
@@ -472,58 +506,129 @@ impl SettingsOptions {
     }
 }
 
-impl Default for AppSettings {
-    fn default() -> Self {
-        Self {
-            // SOU-242: bumped from the original Tauri window (860x1040).
-            // Onboarding/permissions and the home view rendered visibly
-            // cramped at the old default on a fresh install (no saved
-            // window_width/window_height row yet - see
-            // `main.rs::main()`'s `initial_settings` read). Keep every
-            // occurrence of this pair in sync; the test literals in this
-            // file were already redundant with `..AppSettings::default()`
-            // and were removed instead of updated (SOU-242).
-            window_width: 1040,
-            window_height: 1280,
-            theme: Theme::Light,
-            locale: String::new(),
-            auto_paste: false,
-            paste_delay_ms: 100,
-            paste_method: PasteMethod::default(),
-            ollama_url: OLLAMA_DEFAULT_URL.to_string(),
-            summary_provider: SummaryProviderChoice::default(),
-            ollama_model: String::new(),
-            meeting_summaries_enabled: false,
-            summary_compression_enabled: false,
-            detailed_logging: false,
-            clamshell_audio_device: None,
-            input_priority: InputPriority::default(),
-            transcription_engine_id: KYUTAI_ENGINE_ID.to_string(),
-            transcription_model_id: KYUTAI_MODEL_ID.to_string(),
-            transcription_backend_id: CANDLE_BACKEND_ID.to_string(),
-            filler_removal: true,
-            dictionary_correction: true,
-            capture_system_audio: true,
-            calendar_integration_enabled: false,
-            calendar_selected_ids: Vec::new(),
-            calendar_reminder_minutes: 2,
-            auto_update_check_enabled: true,
-            feedback_sounds_enabled: true,
-            pill_hidden: false,
-            model_unload_timeout_minutes: 60,
-            meeting_autostop_enabled: true,
-            autostart_enabled: false,
-            meeting_audio_retention: MeetingAudioRetention::default(),
-            dictation_polish_enabled: true,
-            dictation_polish_template_id: crate::summary::TEMPLATE_CLEAN.to_string(),
-            dictation_polish_templates: crate::summary::default_polish_templates(),
-            dictionary_learning_mode: DictionaryLearningMode::Automatic,
-            dictation_app_branches: default_app_branches(),
-            default_summary_template_id: crate::summary::TEMPLATE_SUMMARY_DEFAULT.to_string(),
-            summary_templates: crate::summary::default_summary_templates(),
-            last_seen_version: String::new(),
-        }
+persisted_settings!(AppSettings, APP_SETTING_FIELDS {
+    // SOU-242: bumped from the original Tauri window (860x1040).
+    // Onboarding/permissions and the home view rendered visibly
+    // cramped at the old default on a fresh install (no saved
+    // window_width/window_height row yet - see
+    // `main.rs::main()`'s `initial_settings` read). Keep every
+    // occurrence of this pair in sync; the test literals in this
+    // file were already redundant with `..AppSettings::default()`
+    // and were removed instead of updated (SOU-242).
+    window_width: "window_width" => 1040;
+    window_height: "window_height" => 1280;
+    theme: "theme" => Theme::Light;
+    locale: "locale" => String::new();
+    auto_paste: "auto_paste" => false;
+    paste_delay_ms: "paste_delay_ms" => 100;
+    paste_method: "paste_method" => PasteMethod::default();
+    ollama_url: "ollama_url" => OLLAMA_DEFAULT_URL.to_string(), load load_ollama_url;
+    // Before `summary_provider`, which infers a missing choice from it.
+    ollama_model: "ollama_model" => String::new();
+    summary_provider: "summary_provider" => SummaryProviderChoice::default(),
+        load load_summary_provider;
+    meeting_summaries_enabled: "meeting_summaries_enabled" => false;
+    summary_compression_enabled: "summary_compression_enabled" => false;
+    detailed_logging: "detailed_logging" => false;
+    clamshell_audio_device: CLAMSHELL_AUDIO_DEVICE_KEY => None, save save_clamshell_audio_device;
+    input_priority: INPUT_PRIORITY_KEY => InputPriority::default();
+    transcription_engine_id: TRANSCRIPTION_ENGINE_ID_KEY => KYUTAI_ENGINE_ID.to_string();
+    transcription_model_id: TRANSCRIPTION_MODEL_ID_KEY => KYUTAI_MODEL_ID.to_string();
+    transcription_backend_id: TRANSCRIPTION_BACKEND_ID_KEY => CANDLE_BACKEND_ID.to_string();
+    filler_removal: "filler_removal" => true;
+    dictionary_correction: "dictionary_correction" => true;
+    capture_system_audio: "capture_system_audio" => true;
+    calendar_integration_enabled: CALENDAR_INTEGRATION_ENABLED_KEY => false;
+    calendar_selected_ids: "calendar_selected_ids" => Vec::new();
+    calendar_reminder_minutes: "calendar_reminder_minutes" => 2;
+    calendar_only_with_others: "calendar_only_with_others" => false;
+    feedback_sounds_enabled: "feedback_sounds_enabled" => true;
+    pill_hidden: "pill_hidden" => false;
+    pill_echo: "pill_echo" => true;
+    auto_update_check_enabled: "auto_update_check_enabled" => true;
+    model_unload_timeout_minutes: "model_unload_timeout_minutes" => 60;
+    meeting_autostop_enabled: "meeting_autostop_enabled" => true;
+    autostart_enabled: "autostart_enabled" => false;
+    meeting_audio_retention: "meeting_audio_retention" => MeetingAudioRetention::default();
+    dictation_polish_enabled: "dictation_polish_enabled" => true;
+    dictation_polish_template_id: "dictation_polish_template_id" =>
+        crate::summary::TEMPLATE_CLEAN.to_string();
+    dictation_polish_templates: "dictation_polish_templates" =>
+        crate::summary::default_polish_templates(), load load_dictation_polish_templates;
+    dictionary_learning_mode: "dictionary_learning_mode" => DictionaryLearningMode::Automatic,
+        load load_dictionary_learning_mode;
+    dictation_app_branches: "dictation_app_branches" => default_app_branches();
+    default_summary_template_id: "default_summary_template_id" =>
+        crate::summary::TEMPLATE_SUMMARY_DEFAULT.to_string();
+    summary_templates: "summary_templates" => crate::summary::default_summary_templates(),
+        load load_summary_templates;
+    last_seen_version: "last_seen_version" => String::new();
+});
+
+fn load_ollama_url(settings: &mut AppSettings, db: &Database, key: &str) -> Result<(), String> {
+    if let Some(ollama_url) = read_json_setting::<String>(db, key)?
+        && !ollama_url.trim().is_empty()
+    {
+        settings.ollama_url = ollama_url;
     }
+    Ok(())
+}
+
+fn load_summary_provider(
+    settings: &mut AppSettings,
+    db: &Database,
+    key: &str,
+) -> Result<(), String> {
+    let stored = read_json_setting::<SummaryProviderChoice>(db, key)?;
+    settings.summary_provider = SummaryProviderChoice::from_stored(stored, &settings.ollama_model);
+    Ok(())
+}
+
+fn load_dictation_polish_templates(
+    settings: &mut AppSettings,
+    db: &Database,
+    key: &str,
+) -> Result<(), String> {
+    if let Some(templates) = read_json_setting::<Vec<DictationPolishTemplate>>(db, key)? {
+        settings.dictation_polish_templates = crate::summary::merge_polish_templates(templates);
+    }
+    Ok(())
+}
+
+fn load_dictionary_learning_mode(
+    settings: &mut AppSettings,
+    db: &Database,
+    key: &str,
+) -> Result<(), String> {
+    settings.dictionary_learning_mode = match read_json_setting::<DictionaryLearningMode>(db, key)?
+    {
+        Some(mode) => mode,
+        None => match read_json_setting::<bool>(db, DICTATION_LEARN_FROM_EDIT_KEY)? {
+            Some(false) => DictionaryLearningMode::Disabled,
+            Some(true) | None => DictionaryLearningMode::Automatic,
+        },
+    };
+    Ok(())
+}
+
+fn load_summary_templates(
+    settings: &mut AppSettings,
+    db: &Database,
+    key: &str,
+) -> Result<(), String> {
+    if let Some(templates) = read_json_setting::<Vec<SummaryTemplate>>(db, key)? {
+        settings.summary_templates = crate::summary::merge_summary_templates(templates);
+    }
+    Ok(())
+}
+
+/// Stored as a bare device id; no device means no row.
+fn save_clamshell_audio_device(settings: &AppSettings) -> serde_json::Result<Option<String>> {
+    settings
+        .clamshell_audio_device
+        .as_ref()
+        .map(serde_json::to_string)
+        .transpose()
 }
 
 impl AppSettings {
@@ -537,6 +642,7 @@ impl AppSettings {
             vad_model_path,
             filler_removal_enabled: self.filler_removal,
             dictionary_correction_enabled: self.dictionary_correction,
+            ui_locale: crate::i18n::UiLocale::from_setting(&self.locale),
         }
     }
 
@@ -546,173 +652,34 @@ impl AppSettings {
         Ok(settings)
     }
 
+    /// On a first launch, save the interface language that matches the user's
+    /// preferred languages. The snapshot keeps its language if the save fails,
+    /// so it always agrees with what is stored.
+    pub(crate) fn adopt_first_launch_locale<S: AsRef<str>>(
+        &mut self,
+        db: &Database,
+        used_before: bool,
+        preferred: &[S],
+    ) -> Result<(), String> {
+        let Some(locale) =
+            crate::i18n::UiLocale::for_first_launch(&self.locale, used_before, preferred)
+        else {
+            return Ok(());
+        };
+        let mut detected = self.clone();
+        detected.locale = locale.code().to_string();
+        detected.save(db)?;
+        *self = detected;
+        Ok(())
+    }
+
     /// Read and normalize the persisted snapshot without running migrations or
     /// writing any key. Save preflight and post-save observation must use this
     /// path so a rejected or failed save cannot mutate the database indirectly.
     pub fn load_read_only(db: &Database) -> Result<Self, String> {
         let mut settings = Self::default();
-        if let Some(w) = read_json_setting::<u32>(db, WINDOW_WIDTH_KEY)? {
-            settings.window_width = w;
-        }
-        if let Some(h) = read_json_setting::<u32>(db, WINDOW_HEIGHT_KEY)? {
-            settings.window_height = h;
-        }
-
-        if let Some(theme) = read_json_setting::<Theme>(db, THEME_KEY)? {
-            settings.theme = theme;
-        }
-        if let Some(locale) = read_json_setting::<String>(db, LOCALE_KEY)? {
-            settings.locale = locale;
-        }
-        if let Some(auto_paste) = read_json_setting::<bool>(db, AUTO_PASTE_KEY)? {
-            settings.auto_paste = auto_paste;
-        }
-        if let Some(paste_delay_ms) = read_json_setting::<u64>(db, PASTE_DELAY_MS_KEY)? {
-            settings.paste_delay_ms = paste_delay_ms;
-        }
-        if let Some(paste_method) = read_json_setting::<PasteMethod>(db, PASTE_METHOD_KEY)? {
-            settings.paste_method = paste_method;
-        }
-        if let Some(ollama_url) = read_json_setting::<String>(db, OLLAMA_URL_KEY)?
-            && !ollama_url.trim().is_empty()
-        {
-            settings.ollama_url = ollama_url;
-        }
-        if let Some(ollama_model) = read_json_setting::<String>(db, OLLAMA_MODEL_KEY)? {
-            settings.ollama_model = ollama_model;
-        }
-        let stored_provider = read_json_setting::<SummaryProviderChoice>(db, SUMMARY_PROVIDER_KEY)?;
-        settings.meeting_summaries_enabled =
-            read_json_setting(db, "meeting_summaries_enabled")?.unwrap_or(false);
-        settings.summary_compression_enabled =
-            read_json_setting(db, "summary_compression_enabled")?.unwrap_or(false);
-        settings.summary_provider =
-            SummaryProviderChoice::from_stored(stored_provider, &settings.ollama_model);
-        if let Some(detailed_logging) = read_json_setting::<bool>(db, DETAILED_LOGGING_KEY)? {
-            settings.detailed_logging = detailed_logging;
-        }
-        if let Some(clamshell_audio_device) =
-            read_json_setting::<String>(db, CLAMSHELL_AUDIO_DEVICE_KEY)?
-        {
-            settings.clamshell_audio_device = Some(clamshell_audio_device);
-        }
-        if let Some(input_priority) = read_json_setting::<InputPriority>(db, INPUT_PRIORITY_KEY)? {
-            settings.input_priority = input_priority;
-        }
-        if let Some(transcription_engine_id) =
-            read_json_setting::<String>(db, TRANSCRIPTION_ENGINE_ID_KEY)?
-        {
-            settings.transcription_engine_id = transcription_engine_id;
-        }
-        if let Some(transcription_model_id) =
-            read_json_setting::<String>(db, TRANSCRIPTION_MODEL_ID_KEY)?
-        {
-            settings.transcription_model_id = transcription_model_id;
-        }
-        if let Some(transcription_backend_id) =
-            read_json_setting::<String>(db, TRANSCRIPTION_BACKEND_ID_KEY)?
-        {
-            settings.transcription_backend_id = transcription_backend_id;
-        }
-        if let Some(filler_removal) = read_json_setting::<bool>(db, FILLER_REMOVAL_KEY)? {
-            settings.filler_removal = filler_removal;
-        }
-        if let Some(dictionary_correction) =
-            read_json_setting::<bool>(db, DICTIONARY_CORRECTION_KEY)?
-        {
-            settings.dictionary_correction = dictionary_correction;
-        }
-        if let Some(capture_system_audio) = read_json_setting::<bool>(db, CAPTURE_SYSTEM_AUDIO_KEY)?
-        {
-            settings.capture_system_audio = capture_system_audio;
-        }
-        if let Some(calendar_integration_enabled) =
-            read_json_setting::<bool>(db, CALENDAR_INTEGRATION_ENABLED_KEY)?
-        {
-            settings.calendar_integration_enabled = calendar_integration_enabled;
-        }
-        if let Some(calendar_selected_ids) =
-            read_json_setting::<Vec<String>>(db, CALENDAR_SELECTED_IDS_KEY)?
-        {
-            settings.calendar_selected_ids = calendar_selected_ids;
-        }
-        if let Some(calendar_reminder_minutes) =
-            read_json_setting::<u32>(db, CALENDAR_REMINDER_MINUTES_KEY)?
-        {
-            settings.calendar_reminder_minutes = calendar_reminder_minutes;
-        }
-        if let Some(feedback_sounds_enabled) =
-            read_json_setting::<bool>(db, FEEDBACK_SOUNDS_ENABLED_KEY)?
-        {
-            settings.feedback_sounds_enabled = feedback_sounds_enabled;
-        }
-        if let Some(pill_hidden) = read_json_setting::<bool>(db, PILL_HIDDEN_KEY)? {
-            settings.pill_hidden = pill_hidden;
-        }
-        if let Some(auto_update_check_enabled) =
-            read_json_setting::<bool>(db, AUTO_UPDATE_CHECK_ENABLED_KEY)?
-        {
-            settings.auto_update_check_enabled = auto_update_check_enabled;
-        }
-        if let Some(model_unload_timeout_minutes) =
-            read_json_setting::<u32>(db, MODEL_UNLOAD_TIMEOUT_MINUTES_KEY)?
-        {
-            settings.model_unload_timeout_minutes = model_unload_timeout_minutes;
-        }
-        if let Some(meeting_autostop_enabled) =
-            read_json_setting::<bool>(db, MEETING_AUTOSTOP_ENABLED_KEY)?
-        {
-            settings.meeting_autostop_enabled = meeting_autostop_enabled;
-        }
-        if let Some(autostart_enabled) = read_json_setting::<bool>(db, AUTOSTART_ENABLED_KEY)? {
-            settings.autostart_enabled = autostart_enabled;
-        }
-        if let Some(meeting_audio_retention) =
-            read_json_setting::<MeetingAudioRetention>(db, MEETING_AUDIO_RETENTION_KEY)?
-        {
-            settings.meeting_audio_retention = meeting_audio_retention;
-        }
-        if let Some(dictation_polish_enabled) =
-            read_json_setting::<bool>(db, DICTATION_POLISH_ENABLED_KEY)?
-        {
-            settings.dictation_polish_enabled = dictation_polish_enabled;
-        }
-        if let Some(dictation_polish_template_id) =
-            read_json_setting::<String>(db, DICTATION_POLISH_TEMPLATE_ID_KEY)?
-        {
-            settings.dictation_polish_template_id = dictation_polish_template_id;
-        }
-        if let Some(dictation_polish_templates) =
-            read_json_setting::<Vec<DictationPolishTemplate>>(db, DICTATION_POLISH_TEMPLATES_KEY)?
-        {
-            settings.dictation_polish_templates =
-                crate::summary::merge_polish_templates(dictation_polish_templates);
-        }
-        settings.dictionary_learning_mode =
-            match read_json_setting::<DictionaryLearningMode>(db, DICTIONARY_LEARNING_MODE_KEY)? {
-                Some(mode) => mode,
-                None => match read_json_setting::<bool>(db, DICTATION_LEARN_FROM_EDIT_KEY)? {
-                    Some(false) => DictionaryLearningMode::Disabled,
-                    Some(true) | None => DictionaryLearningMode::Automatic,
-                },
-            };
-        if let Some(rules) =
-            read_json_setting::<Vec<AppBranchRule>>(db, DICTATION_APP_BRANCHES_KEY)?
-        {
-            settings.dictation_app_branches = rules;
-        }
-        if let Some(default_summary_template_id) =
-            read_json_setting::<String>(db, DEFAULT_SUMMARY_TEMPLATE_ID_KEY)?
-        {
-            settings.default_summary_template_id = default_summary_template_id;
-        }
-        if let Some(summary_templates) =
-            read_json_setting::<Vec<SummaryTemplate>>(db, SUMMARY_TEMPLATES_KEY)?
-        {
-            settings.summary_templates = crate::summary::merge_summary_templates(summary_templates);
-        }
-        if let Some(last_seen_version) = read_json_setting::<String>(db, LAST_SEEN_VERSION_KEY)? {
-            settings.last_seen_version = last_seen_version;
+        for field in APP_SETTING_FIELDS {
+            (field.load)(&mut settings, db, field.key)?;
         }
 
         Ok(settings.sanitized())
@@ -996,192 +963,14 @@ impl AppSettings {
                 }
             }
 
-            let normalized = self;
-            write_json_setting_in_transaction(
-                transaction,
-                WINDOW_WIDTH_KEY,
-                &normalized.window_width,
-            )?;
-            write_json_setting_in_transaction(
-                transaction,
-                WINDOW_HEIGHT_KEY,
-                &normalized.window_height,
-            )?;
-            write_json_setting_in_transaction(transaction, THEME_KEY, &normalized.theme)?;
-            write_json_setting_in_transaction(transaction, LOCALE_KEY, &normalized.locale)?;
-            write_json_setting_in_transaction(transaction, AUTO_PASTE_KEY, &normalized.auto_paste)?;
-            write_json_setting_in_transaction(
-                transaction,
-                PASTE_DELAY_MS_KEY,
-                &normalized.paste_delay_ms,
-            )?;
-            write_json_setting_in_transaction(
-                transaction,
-                PASTE_METHOD_KEY,
-                &normalized.paste_method,
-            )?;
-            write_json_setting_in_transaction(transaction, OLLAMA_URL_KEY, &normalized.ollama_url)?;
-            write_json_setting_in_transaction(
-                transaction,
-                "meeting_summaries_enabled",
-                &normalized.meeting_summaries_enabled,
-            )?;
-            write_json_setting_in_transaction(
-                transaction,
-                "summary_compression_enabled",
-                &normalized.summary_compression_enabled,
-            )?;
-            write_json_setting_in_transaction(
-                transaction,
-                SUMMARY_PROVIDER_KEY,
-                &normalized.summary_provider,
-            )?;
-            write_json_setting_in_transaction(
-                transaction,
-                OLLAMA_MODEL_KEY,
-                &normalized.ollama_model,
-            )?;
-            write_json_setting_in_transaction(
-                transaction,
-                TRANSCRIPTION_ENGINE_ID_KEY,
-                &normalized.transcription_engine_id,
-            )?;
-            write_json_setting_in_transaction(
-                transaction,
-                TRANSCRIPTION_MODEL_ID_KEY,
-                &normalized.transcription_model_id,
-            )?;
-            write_json_setting_in_transaction(
-                transaction,
-                TRANSCRIPTION_BACKEND_ID_KEY,
-                &normalized.transcription_backend_id,
-            )?;
-            write_json_setting_in_transaction(
-                transaction,
-                DETAILED_LOGGING_KEY,
-                &normalized.detailed_logging,
-            )?;
-            write_json_setting_in_transaction(
-                transaction,
-                FILLER_REMOVAL_KEY,
-                &normalized.filler_removal,
-            )?;
-            write_json_setting_in_transaction(
-                transaction,
-                DICTIONARY_CORRECTION_KEY,
-                &normalized.dictionary_correction,
-            )?;
-            write_json_setting_in_transaction(
-                transaction,
-                CAPTURE_SYSTEM_AUDIO_KEY,
-                &normalized.capture_system_audio,
-            )?;
-            write_json_setting_in_transaction(
-                transaction,
-                CALENDAR_INTEGRATION_ENABLED_KEY,
-                &normalized.calendar_integration_enabled,
-            )?;
-            write_json_setting_in_transaction(
-                transaction,
-                CALENDAR_SELECTED_IDS_KEY,
-                &normalized.calendar_selected_ids,
-            )?;
-            write_json_setting_in_transaction(
-                transaction,
-                CALENDAR_REMINDER_MINUTES_KEY,
-                &normalized.calendar_reminder_minutes,
-            )?;
-            write_json_setting_in_transaction(
-                transaction,
-                FEEDBACK_SOUNDS_ENABLED_KEY,
-                &normalized.feedback_sounds_enabled,
-            )?;
-            write_json_setting_in_transaction(
-                transaction,
-                PILL_HIDDEN_KEY,
-                &normalized.pill_hidden,
-            )?;
-            write_json_setting_in_transaction(
-                transaction,
-                AUTO_UPDATE_CHECK_ENABLED_KEY,
-                &normalized.auto_update_check_enabled,
-            )?;
-            write_json_setting_in_transaction(
-                transaction,
-                MODEL_UNLOAD_TIMEOUT_MINUTES_KEY,
-                &normalized.model_unload_timeout_minutes,
-            )?;
-            write_json_setting_in_transaction(
-                transaction,
-                MEETING_AUTOSTOP_ENABLED_KEY,
-                &normalized.meeting_autostop_enabled,
-            )?;
-            write_json_setting_in_transaction(
-                transaction,
-                AUTOSTART_ENABLED_KEY,
-                &normalized.autostart_enabled,
-            )?;
-            write_json_setting_in_transaction(
-                transaction,
-                MEETING_AUDIO_RETENTION_KEY,
-                &normalized.meeting_audio_retention,
-            )?;
-            write_json_setting_in_transaction(
-                transaction,
-                DICTATION_POLISH_ENABLED_KEY,
-                &normalized.dictation_polish_enabled,
-            )?;
-            write_json_setting_in_transaction(
-                transaction,
-                DICTATION_POLISH_TEMPLATE_ID_KEY,
-                &normalized.dictation_polish_template_id,
-            )?;
-            write_json_setting_in_transaction(
-                transaction,
-                DICTATION_POLISH_TEMPLATES_KEY,
-                &normalized.dictation_polish_templates,
-            )?;
-            write_json_setting_in_transaction(
-                transaction,
-                DICTIONARY_LEARNING_MODE_KEY,
-                &normalized.dictionary_learning_mode,
-            )?;
-            write_json_setting_in_transaction(
-                transaction,
-                DICTATION_APP_BRANCHES_KEY,
-                &normalized.dictation_app_branches,
-            )?;
-            write_json_setting_in_transaction(
-                transaction,
-                DEFAULT_SUMMARY_TEMPLATE_ID_KEY,
-                &normalized.default_summary_template_id,
-            )?;
-            write_json_setting_in_transaction(
-                transaction,
-                SUMMARY_TEMPLATES_KEY,
-                &normalized.summary_templates,
-            )?;
-            write_json_setting_in_transaction(
-                transaction,
-                LAST_SEEN_VERSION_KEY,
-                &normalized.last_seen_version,
-            )?;
-
-            if let Some(clamshell_audio_device) = normalized.clamshell_audio_device.as_ref() {
-                write_json_setting_in_transaction(
-                    transaction,
-                    CLAMSHELL_AUDIO_DEVICE_KEY,
-                    clamshell_audio_device,
-                )?;
-            } else {
-                delete_setting_in_transaction(transaction, CLAMSHELL_AUDIO_DEVICE_KEY)?;
+            for field in APP_SETTING_FIELDS {
+                match field.encode(self)? {
+                    Some(encoded) => {
+                        write_encoded_setting_in_transaction(transaction, field.key, &encoded)?
+                    }
+                    None => delete_setting_in_transaction(transaction, field.key)?,
+                }
             }
-
-            write_json_setting_in_transaction(
-                transaction,
-                INPUT_PRIORITY_KEY,
-                &normalized.input_priority,
-            )?;
             Ok(())
         })
     }
@@ -1212,24 +1001,16 @@ pub struct ShortcutSettings {
     pub push_to_talk: String,
 }
 
-impl Default for ShortcutSettings {
-    fn default() -> Self {
-        Self {
-            toggle: crate::DEFAULT_TOGGLE_SHORTCUT.to_string(),
-            push_to_talk: String::new(),
-        }
-    }
-}
+persisted_settings!(ShortcutSettings, SHORTCUT_FIELDS {
+    toggle: SHORTCUT_TOGGLE_KEY => crate::DEFAULT_TOGGLE_SHORTCUT.to_string();
+    push_to_talk: SHORTCUT_PUSH_TO_TALK_KEY => String::new();
+});
 
 impl ShortcutSettings {
     pub fn load(db: &Database) -> Result<Self, String> {
         let mut shortcuts = Self::default();
-
-        if let Some(toggle) = read_json_setting::<String>(db, SHORTCUT_TOGGLE_KEY)? {
-            shortcuts.toggle = toggle;
-        }
-        if let Some(push_to_talk) = read_json_setting::<String>(db, SHORTCUT_PUSH_TO_TALK_KEY)? {
-            shortcuts.push_to_talk = push_to_talk;
+        for field in SHORTCUT_FIELDS {
+            (field.load)(&mut shortcuts, db, field.key)?;
         }
 
         Ok(shortcuts.sanitized())
@@ -1270,33 +1051,24 @@ impl ShortcutSettings {
 
     pub fn save(&self, db: &Database) -> Result<(), String> {
         let normalized = self.normalize()?;
-        write_json_setting(db, SHORTCUT_TOGGLE_KEY, &normalized.toggle)?;
-        write_json_setting(db, SHORTCUT_PUSH_TO_TALK_KEY, &normalized.push_to_talk)?;
+        for field in SHORTCUT_FIELDS {
+            match field.encode(&normalized)? {
+                Some(encoded) => db.set_setting(field.key, &encoded)?,
+                None => db.delete_setting(field.key)?,
+            }
+        }
         Ok(())
     }
 }
 
-/// Whether the UI locale is French, for the native tray menu and pill panel
-/// labels. Seeded at bootstrap and refreshed by the settings-save effects,
-/// so a state transition can relabel both without re-reading every setting
-/// from SQLite (SOU-285).
-static UI_LOCALE_FR: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-
-/// Record the saved locale for [`ui_locale_is_french`].
-pub fn remember_ui_locale(locale: &str) {
-    UI_LOCALE_FR.store(
-        locale_is_french(locale),
-        std::sync::atomic::Ordering::Relaxed,
-    );
+/// When the push-to-talk key was last set or changed, `None` when that was
+/// never recorded (a key bound before SOU-039, or none at all).
+pub fn push_to_talk_changed_at(db: &Database) -> Result<Option<i64>, String> {
+    read_json_setting(db, SHORTCUT_PUSH_TO_TALK_CHANGED_AT_KEY)
 }
 
-/// The locale last passed to [`remember_ui_locale`], as "is it French".
-pub fn ui_locale_is_french() -> bool {
-    UI_LOCALE_FR.load(std::sync::atomic::Ordering::Relaxed)
-}
-
-fn locale_is_french(locale: &str) -> bool {
-    locale.starts_with("fr")
+pub(crate) fn record_push_to_talk_change(db: &Database, now: i64) -> Result<(), String> {
+    write_json_setting(db, SHORTCUT_PUSH_TO_TALK_CHANGED_AT_KEY, &now)
 }
 
 /// The calendar-integration toggle alone: one key read, no migration. The
@@ -1388,6 +1160,14 @@ where
 {
     let encoded =
         serde_json::to_string(value).map_err(|e| format!("Serialize setting '{key}': {e}"))?;
+    write_encoded_setting_in_transaction(transaction, key, &encoded)
+}
+
+fn write_encoded_setting_in_transaction(
+    transaction: &rusqlite::Transaction<'_>,
+    key: &str,
+    encoded: &str,
+) -> Result<(), String> {
     transaction
         .execute(
             "INSERT OR REPLACE INTO settings (key, value) VALUES (?1, ?2)",
@@ -1432,6 +1212,34 @@ mod tests {
             serde_json::to_value(super::AppSettings::load(&db).unwrap()).unwrap()["dictionary_learning_mode"],
             "suggestions"
         );
+    }
+
+    #[test]
+    fn first_launch_locale_is_saved_once() {
+        let (db, _dir) = crate::test_helpers::fixtures::test_db();
+        let mut settings = super::AppSettings::load(&db).unwrap();
+        settings
+            .adopt_first_launch_locale(&db, false, &["ja-JP", "de-AT"])
+            .unwrap();
+        assert_eq!(settings.locale, "de");
+
+        let mut relaunched = super::AppSettings::load(&db).unwrap();
+        assert_eq!(relaunched.locale, "de");
+        relaunched
+            .adopt_first_launch_locale(&db, false, &["fr-FR"])
+            .unwrap();
+        assert_eq!(super::AppSettings::load(&db).unwrap().locale, "de");
+    }
+
+    #[test]
+    fn upgrade_of_a_used_install_saves_no_locale() {
+        let (db, _dir) = crate::test_helpers::fixtures::test_db();
+        let mut settings = super::AppSettings::load(&db).unwrap();
+        settings
+            .adopt_first_launch_locale(&db, true, &["de-DE"])
+            .unwrap();
+        assert_eq!(settings.locale, "");
+        assert_eq!(super::AppSettings::load(&db).unwrap().locale, "");
     }
 
     use super::{
@@ -1498,8 +1306,10 @@ mod tests {
             calendar_integration_enabled: true,
             calendar_selected_ids: vec!["cal-1".into(), "cal-2".into()],
             calendar_reminder_minutes: 5,
+            calendar_only_with_others: true,
             feedback_sounds_enabled: false,
             pill_hidden: true,
+            pill_echo: false,
             model_unload_timeout_minutes: 15,
             meeting_autostop_enabled: false,
             autostart_enabled: true,
@@ -2644,12 +2454,281 @@ mod tests {
         );
     }
 
+    /// Every key `AppSettings` persists, in the `settings` table. A renamed key
+    /// silently resets that setting for every user on upgrade.
+    const PERSISTED_APP_SETTING_KEYS: [&str; 41] = [
+        "auto_paste",
+        "auto_update_check_enabled",
+        "autostart_enabled",
+        "calendar_integration_enabled",
+        "calendar_only_with_others",
+        "calendar_reminder_minutes",
+        "calendar_selected_ids",
+        "capture_system_audio",
+        "clamshell_audio_device",
+        "default_summary_template_id",
+        "detailed_logging",
+        "dictation_app_branches",
+        "dictation_polish_enabled",
+        "dictation_polish_template_id",
+        "dictation_polish_templates",
+        "dictionary_correction",
+        "dictionary_learning_mode",
+        "feedback_sounds_enabled",
+        "filler_removal",
+        "input_priority",
+        "last_seen_version",
+        "locale",
+        "meeting_audio_retention",
+        "meeting_autostop_enabled",
+        "meeting_summaries_enabled",
+        "model_unload_timeout_minutes",
+        "ollama_model",
+        "ollama_url",
+        "paste_delay_ms",
+        "paste_method",
+        "pill_echo",
+        "pill_hidden",
+        "summary_compression_enabled",
+        "summary_provider",
+        "summary_templates",
+        "theme",
+        "transcription_backend_id",
+        "transcription_engine_id",
+        "transcription_model_id",
+        "window_height",
+        "window_width",
+    ];
+
+    /// Rows as an earlier version wrote them, every value away from its default.
+    const STORED_APP_SETTING_ROWS: [(&str, &str); 41] = [
+        ("window_width", "900"),
+        ("window_height", "700"),
+        ("theme", r#""dark""#),
+        ("locale", r#""fr""#),
+        ("auto_paste", "true"),
+        ("paste_delay_ms", "250"),
+        ("paste_method", r#""type""#),
+        ("ollama_url", r#""http://example.test:11434""#),
+        ("ollama_model", r#""qwen2.5""#),
+        ("summary_provider", r#""apple_intelligence""#),
+        ("meeting_summaries_enabled", "true"),
+        ("summary_compression_enabled", "true"),
+        ("detailed_logging", "true"),
+        ("clamshell_audio_device", r#""usb-mic""#),
+        (
+            "input_priority",
+            r#"{"priorities":["usb-mic"],"known":[{"uid":"usb-mic","name":"USB Mic","last_seen":1700000000}]}"#,
+        ),
+        ("transcription_engine_id", r#""whisper""#),
+        ("transcription_model_id", r#""turbo""#),
+        ("transcription_backend_id", r#""whisper-rs""#),
+        ("filler_removal", "false"),
+        ("dictionary_correction", "false"),
+        ("capture_system_audio", "false"),
+        ("calendar_integration_enabled", "true"),
+        ("calendar_selected_ids", r#"["cal-1","cal-2"]"#),
+        ("calendar_reminder_minutes", "5"),
+        ("calendar_only_with_others", "true"),
+        ("auto_update_check_enabled", "false"),
+        ("feedback_sounds_enabled", "false"),
+        ("pill_hidden", "true"),
+        ("pill_echo", "false"),
+        ("model_unload_timeout_minutes", "15"),
+        ("meeting_autostop_enabled", "false"),
+        ("autostart_enabled", "true"),
+        ("meeting_audio_retention", r#""keep_30d""#),
+        ("dictation_polish_enabled", "false"),
+        ("dictation_polish_template_id", r#""email""#),
+        (
+            "dictation_polish_templates",
+            r#"[{"id":"custom-1","label":"Mine","prompt":"Keep it short."}]"#,
+        ),
+        ("dictionary_learning_mode", r#""suggestions""#),
+        (
+            "dictation_app_branches",
+            r#"[{"id":"rule-1","app_pattern":"Notes","enabled":true,"target":{"kind":"global"},"polish":"always"}]"#,
+        ),
+        ("default_summary_template_id", r#""brief_overview""#),
+        (
+            "summary_templates",
+            r#"[{"id":"custom-s","name":"Mine","prompt":"Summarize."}]"#,
+        ),
+        ("last_seen_version", r#""0.9.0""#),
+    ];
+
+    /// Rows that `load` merges with the built-in templates, so saving them
+    /// back writes the merged list rather than the stored one.
+    const MERGED_ON_LOAD: [&str; 2] = ["dictation_polish_templates", "summary_templates"];
+
+    fn stored_app_settings() -> AppSettings {
+        AppSettings {
+            window_width: 900,
+            window_height: 700,
+            theme: Theme::Dark,
+            locale: "fr".into(),
+            auto_paste: true,
+            paste_delay_ms: 250,
+            paste_method: PasteMethod::Type,
+            ollama_url: "http://example.test:11434".into(),
+            summary_provider: SummaryProviderChoice::AppleIntelligence,
+            ollama_model: "qwen2.5".into(),
+            meeting_summaries_enabled: true,
+            summary_compression_enabled: true,
+            detailed_logging: true,
+            clamshell_audio_device: Some("usb-mic".into()),
+            input_priority: InputPriority {
+                priorities: vec!["usb-mic".into()],
+                known: vec![crate::audio::KnownDevice {
+                    uid: "usb-mic".into(),
+                    name: "USB Mic".into(),
+                    last_seen: 1_700_000_000,
+                }],
+            },
+            transcription_engine_id: "whisper".into(),
+            transcription_model_id: "turbo".into(),
+            transcription_backend_id: "whisper-rs".into(),
+            filler_removal: false,
+            dictionary_correction: false,
+            capture_system_audio: false,
+            calendar_integration_enabled: true,
+            calendar_selected_ids: vec!["cal-1".into(), "cal-2".into()],
+            calendar_reminder_minutes: 5,
+            calendar_only_with_others: true,
+            auto_update_check_enabled: false,
+            feedback_sounds_enabled: false,
+            pill_hidden: true,
+            pill_echo: false,
+            model_unload_timeout_minutes: 15,
+            meeting_autostop_enabled: false,
+            autostart_enabled: true,
+            meeting_audio_retention: MeetingAudioRetention::Keep30d,
+            dictation_polish_enabled: false,
+            dictation_polish_template_id: crate::summary::TEMPLATE_EMAIL.into(),
+            dictation_polish_templates: crate::summary::merge_polish_templates(vec![
+                super::DictationPolishTemplate {
+                    id: "custom-1".into(),
+                    label: "Mine".into(),
+                    prompt: "Keep it short.".into(),
+                },
+            ]),
+            dictionary_learning_mode: DictionaryLearningMode::Suggestions,
+            dictation_app_branches: vec![super::AppBranchRule {
+                id: super::AppBranchId("rule-1".into()),
+                app_pattern: "Notes".into(),
+                enabled: true,
+                target: super::AppBranchTarget::Global,
+                polish: super::AppBranchPolish::Always,
+            }],
+            default_summary_template_id: crate::summary::TEMPLATE_SUMMARY_BRIEF.into(),
+            summary_templates: crate::summary::merge_summary_templates(vec![
+                super::SummaryTemplate {
+                    id: "custom-s".into(),
+                    name: "Mine".into(),
+                    prompt: "Summarize.".into(),
+                },
+            ]),
+            last_seen_version: "0.9.0".into(),
+        }
+    }
+
+    fn seed_rows(db: &crate::db::Database, rows: &[(&str, &str)]) {
+        for (key, raw) in rows {
+            db.set_setting(key, raw).expect("seed setting row");
+        }
+    }
+
+    fn stored_keys(db: &crate::db::Database) -> Vec<String> {
+        let mut keys: Vec<String> = db
+            .get_all_settings()
+            .expect("read settings rows")
+            .into_iter()
+            .map(|(key, _)| key)
+            .collect();
+        keys.sort();
+        keys
+    }
+
     #[test]
-    fn french_locale_detection() {
-        assert!(super::locale_is_french("fr"));
-        assert!(super::locale_is_french("fr-CA"));
-        assert!(!super::locale_is_french("en"));
-        assert!(!super::locale_is_french(""));
+    fn save_writes_exactly_the_frozen_keys() {
+        let (db, _dir) = test_db();
+        stored_app_settings()
+            .sanitize_for_save()
+            .expect("valid settings")
+            .save_prepared(&db)
+            .expect("save settings");
+
+        assert_eq!(stored_keys(&db), PERSISTED_APP_SETTING_KEYS);
+    }
+
+    #[test]
+    fn rows_stored_by_earlier_versions_load_and_save_unchanged() {
+        let (db, _dir) = test_db();
+        seed_rows(&db, &STORED_APP_SETTING_ROWS);
+
+        let loaded = AppSettings::load_read_only(&db).expect("load settings");
+        assert_eq!(loaded, stored_app_settings());
+
+        let (saved, _saved_dir) = test_db();
+        loaded.save_prepared(&saved).expect("save settings");
+        for (key, raw) in STORED_APP_SETTING_ROWS {
+            if !MERGED_ON_LOAD.contains(&key) {
+                assert_eq!(
+                    saved.get_setting(key).unwrap().as_deref(),
+                    Some(raw),
+                    "{key}"
+                );
+            }
+        }
+    }
+
+    /// Load/save parity: every key `save` writes is also read back by `load`,
+    /// so dropping any single row changes the loaded snapshot.
+    #[test]
+    fn every_persisted_key_is_read_by_load() {
+        let mut stored: Vec<&str> = STORED_APP_SETTING_ROWS
+            .iter()
+            .map(|(key, _)| *key)
+            .collect();
+        stored.sort_unstable();
+        assert_eq!(stored, PERSISTED_APP_SETTING_KEYS);
+
+        let defaults = serde_json::to_value(AppSettings::default()).expect("serialize defaults");
+        let expected = serde_json::to_value(stored_app_settings()).expect("serialize settings");
+        for (field, value) in expected.as_object().expect("settings object") {
+            assert_ne!(
+                Some(value),
+                defaults.get(field),
+                "{field} keeps its default"
+            );
+        }
+
+        for (dropped, _) in STORED_APP_SETTING_ROWS {
+            let (db, _dir) = test_db();
+            let rows: Vec<_> = STORED_APP_SETTING_ROWS
+                .into_iter()
+                .filter(|(key, _)| *key != dropped)
+                .collect();
+            seed_rows(&db, &rows);
+            let loaded = AppSettings::load_read_only(&db).expect("load settings");
+            assert_ne!(loaded, stored_app_settings(), "{dropped} is never read");
+        }
+    }
+
+    #[test]
+    fn descriptor_tables_cover_exactly_the_frozen_keys() {
+        let mut keys: Vec<&str> = super::APP_SETTING_FIELDS
+            .iter()
+            .map(|field| field.key)
+            .collect();
+        keys.sort_unstable();
+        assert_eq!(keys, PERSISTED_APP_SETTING_KEYS);
+
+        let shortcut_keys: Vec<&str> = super::SHORTCUT_FIELDS
+            .iter()
+            .map(|field| field.key)
+            .collect();
+        assert_eq!(shortcut_keys, ["shortcut_toggle", "shortcut_push_to_talk"]);
     }
 }
 

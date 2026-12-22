@@ -1,9 +1,9 @@
+import { ErrorLabels } from "components/error_labels.slint";
 import { CompactTranscriptSection } from "components/compact_transcript_section.slint";
 import { SummarizationUi } from "summarization.slint";
 import { AppText, Typography } from "@typography";
-import { AlertActions, AlertSeverity, ButtonIntent, ContentWidth, ControlSize, ControlWidth, KitBadge, KitCard, KitDropdownMenu, KitFocusBackground, KitIcon, KitInline, KitKeyResult, KitLayoutMetrics, KitPressable, KitScrollArea, KitSegmentedControl, KitStack, KitText, KitTextArea, KitTextField, KitThemeContext, KitWrap, LayoutSpace, OptionRow, Ownership, SegmentedAppearance, SurfaceLevel, TextEscapeBehavior, Tone, TypographyRole } from "@kit";
+import { AlertActions, AlertSeverity, ButtonIntent, ContentWidth, ControlSize, ControlWidth, KitBadge, KitCard, KitDropdownMenu, KitFocusBackground, KitIcon, KitInline, KitKeyResult, KitLayoutMetrics, KitPressable, KitScrollArea, KitSegmentedControl, KitStack, KitText, KitTextArea, KitTextField, KitThemeContext, LayoutSpace, OptionRow, Ownership, SegmentedAppearance, SurfaceLevel, TextEscapeBehavior, Tone, TypographyRole } from "@kit";
 import { LucideDesign } from "@kit-icons/design.slint";
-import { LucideAccount } from "@kit-icons/account.slint";
 import { LucideFiles } from "@kit-icons/files.slint";
 import { LucideArrows } from "@kit-icons/arrows.slint";
 import { LucideMultimedia } from "@kit-icons/multimedia.slint";
@@ -15,6 +15,7 @@ import { TranscriptSection, TranscriptToolbar, TranscriptBlock, TranscriptLayout
 import { SummarySection, StructuredActionItem } from "components/summary_section.slint";
 import { Theme } from "theme.slint";
 import { BannerAlert, CompactButton } from "./components/app_controls.slint";
+import { MeetingParticipantChip, ParticipantSuggestion, ParticipantsEditor } from "components/participants_editor.slint";
 
 export enum MeetingDetailView { reading, transcript }
 
@@ -32,17 +33,11 @@ export struct MeetingMeta {
     sessions: int,
 }
 
-// One invitee of the meeting's calendar event. The "(organisateur)" /
-// "(vous)" suffixes are added here, behind @tr(), not by Rust (SOU-246).
-export struct MeetingParticipantChip {
-    name: string,
-    is-organizer: bool,
-    is-current-user: bool,
-}
-
 export global MeetingExportMenu {
     in property <[MeetingExportFormat]> formats;
     pure callback rows(bool, string) -> [OptionRow];
+    // The text formats, then the audio row disabled with the given label.
+    pure callback live-rows(string) -> [OptionRow];
     public pure function label(value: MeetingExportFormat) -> string {
         if value == MeetingExportFormat.markdown { return @tr("MeetingDetail" => "Markdown (.md)"); }
         if value == MeetingExportFormat.json { return @tr("MeetingDetail" => "JSON (.json)"); }
@@ -69,6 +64,10 @@ export component MeetingDetail inherits Rectangle {
     in property <MeetingMeta> meta;
     in property <string> model-label;
     in property <[MeetingParticipantChip]> participants;
+    in property <[ParticipantSuggestion]> participant-suggestions;
+    // MeetingDetail is keep-alive: Rust closes the participants editor when
+    // another meeting opens.
+    in-out property <bool> participants-editing;
     in-out property <string> notes;
     in property <NotesSaveState> notes-save-state;
     in property <bool> has-audio: false;
@@ -76,6 +75,9 @@ export component MeetingDetail inherits Rectangle {
     in property <bool> audio-loading;
     in property <string> audio-waveform-commands;
     in property <int> audio-waveform-bars;
+    in property <bool> audio-two-lanes;
+    in property <string> audio-lane-me-commands;
+    in property <string> audio-lane-them-commands;
     in property <float> audio-progress;
     in property <string> audio-position-label;
     in property <string> audio-duration-label;
@@ -123,6 +125,9 @@ export component MeetingDetail inherits Rectangle {
     in property <string> audio-export-error;
 
     callback back-requested();
+    callback participant-add-requested(string);
+    callback participant-remove-requested(int, string);
+    callback participant-query-changed(string);
     callback resume-requested();
     callback wake-resume-notice-dismissed();
     callback summarize-requested();
@@ -250,9 +255,9 @@ export component MeetingDetail inherits Rectangle {
                                 MetaText { text: "·"; accessible-role: none; }
                                 MetaMono { text: root.meta.duration; }
                                 MetaText { text: "·"; accessible-role: none; }
-                                MetaText { text: @tr("{} segments", root.meta.segments); }
+                                MetaText { text: @tr("{n} segment" | "{n} segments" % root.meta.segments); }
                                 if root.meta.sessions > 1: MetaText { text: "·"; accessible-role: none; }
-                                if root.meta.sessions > 1: MetaText { text: @tr("{} sessions", root.meta.sessions); }
+                                if root.meta.sessions > 1: MetaText { text: @tr("{n} session" | "{n} sessions" % root.meta.sessions); }
 
                                 if root.model-label != "": MetaText { text: "·"; accessible-role: none; }
 
@@ -263,27 +268,13 @@ export component MeetingDetail inherits Rectangle {
                                 }
                             }
 
-                            if root.participants.length > 0: KitInline {
-                                gap: compact;
-                                alignment: stretch;
-
-                                KitIcon {
-                                    glyph: LucideAccount.users();
-                                    ink: Theme.text-muted;
-                                    vertical-stretch: 0;
-                                }
-
-                                KitWrap {
-                                    horizontal-stretch: 1;
-
-                                    for participant in root.participants: KitBadge {
-                                        subtle: true;
-                                        text: participant.is-organizer && participant.is-current-user ? @tr("{} (organisateur) (vous)", participant.name)
-                                                                            : participant.is-organizer ? @tr("{} (organisateur)", participant.name)
-                                                                            : participant.is-current-user ? @tr("{} (vous)", participant.name)
-                                                                            : participant.name;
-                                    }
-                                }
+                            ParticipantsEditor {
+                                participants: root.participants;
+                                suggestions: root.participant-suggestions;
+                                editing <=> root.participants-editing;
+                                add-requested(name) => { root.participant-add-requested(name); }
+                                remove-requested(index, name) => { root.participant-remove-requested(index, name); }
+                                query-changed(query) => { root.participant-query-changed(query); }
                             }
                         }
 
@@ -309,6 +300,7 @@ export component MeetingDetail inherits Rectangle {
                                     leading-icon: LucideArrows.download();
                                     trailing-icon: { stroke: "", fill: "", viewbox: 24 };
                                     options: MeetingExportMenu.rows(root.has-audio, @tr("Audio (.ogg)"));
+                                    disabled: root.delete-permission.blocked;
                                     chosen(row) => {
                                         if row.token >= 0 && row.token < MeetingExportMenu.formats.length {
                                             root.export-requested(MeetingExportMenu.formats[row.token]);
@@ -336,7 +328,7 @@ export component MeetingDetail inherits Rectangle {
                             }
 
                             if root.resume-error != "": AppText {
-                                text: root.resume-error;
+                                text: ErrorLabels.message(root.resume-error);
                                 color: Theme.danger;
                                 typography: Typography.caption;
                                 horizontal-alignment: right;
@@ -426,6 +418,9 @@ export component MeetingDetail inherits Rectangle {
                             loading: root.audio-loading;
                             waveform-commands: root.audio-waveform-commands;
                             waveform-bars: root.audio-waveform-bars;
+                            two-lanes: root.audio-two-lanes;
+                            lane-me-commands: root.audio-lane-me-commands;
+                            lane-them-commands: root.audio-lane-them-commands;
                             progress: root.audio-progress;
                             position-label: root.audio-position-label;
                             duration-label: root.audio-duration-label;
@@ -448,6 +443,7 @@ export component MeetingDetail inherits Rectangle {
                             is-generating: root.summary-is-generating;
                             generation-progress: root.summary-generation-progress;
                             generation-error: root.summary-generation-error;
+                            generate-blocked: root.delete-permission.blocked;
                             generate-requested => { root.summarize-requested(); }
                             copy-requested => { root.copy-summary-requested(); }
                         }
@@ -642,6 +638,9 @@ export component MeetingDetail inherits Rectangle {
                     loading: root.audio-loading;
                     waveform-commands: root.audio-waveform-commands;
                     waveform-bars: root.audio-waveform-bars;
+                    two-lanes: root.audio-two-lanes;
+                    lane-me-commands: root.audio-lane-me-commands;
+                    lane-them-commands: root.audio-lane-them-commands;
                     progress: root.audio-progress;
                     position-label: root.audio-position-label;
                     duration-label: root.audio-duration-label;

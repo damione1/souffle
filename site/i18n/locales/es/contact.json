@@ -1,0 +1,39 @@
+{
+  "eyebrow": "Escríbeme",
+  "title": "Contacto con Soufflé: ayuda y sugerencias",
+  "intro": "Escribe al autor de Soufflé para pedir ayuda, enviar sugerencias o proponer un proyecto. También puedes informar de un error en GitHub.",
+  "name": "Tu nombre",
+  "email": "Tu correo electrónico",
+  "topic": "¿De qué quieres hablar?",
+  "message": "Tu mensaje",
+  "topics": {
+    "project": "Proyecto o colaboración",
+    "support": "Ayuda y soporte",
+    "feedback": "Sugerencias",
+    "other": "Otro tema"
+  },
+  "messageHelp": "Entre 10 y 5000 caracteres. No incluyas contraseñas, credenciales ni código fuente confidencial.",
+  "privacy": "Tu nombre, correo y mensaje se envían al autor del proyecto para responder a tu solicitud. Este formulario usa Cloudflare Turnstile para evitar el spam.",
+  "submit": "Enviar mensaje",
+  "sending": "Enviando…",
+  "loading": "Preparando el formulario…",
+  "checking": "Completa la comprobación antispam antes de enviar.",
+  "sent": "Tu mensaje se ha enviado. Gracias. Te responderé por correo electrónico.",
+  "challenge": "La comprobación antispam caducó o no se pudo verificar. Complétala de nuevo.",
+  "unavailable": "El formulario no está disponible temporalmente. Tu texto se ha conservado. Inténtalo más tarde o usa las incidencias de GitHub.",
+  "rate": "Demasiados intentos. Espera un minuto antes de volver a intentarlo. Tu texto se ha conservado.",
+  "invalid": "Revisa los campos resaltados.",
+  "tooLarge": "El mensaje es demasiado largo. Acórtalo e inténtalo de nuevo.",
+  "fields": {
+    "name": "Escribe tu nombre (hasta 100 caracteres).",
+    "email": "Escribe una dirección de correo válida.",
+    "topic": "Elige un tema de la lista.",
+    "message": "Escribe entre 10 y 5000 caracteres."
+  },
+  "fallback": "También puedes abrir una incidencia en GitHub.",
+  "noScript": "La comprobación antispam necesita JavaScript. También puedes abrir una incidencia en GitHub.",
+  "asideTitle": "Un buen punto de partida",
+  "asideText": "Cuéntame el contexto y qué quieres conseguir. Si es un problema técnico, indica tu sistema operativo y su versión.",
+  "issues": "¿Has encontrado un error reproducible?",
+  "issueLink": "Abre una incidencia en GitHub"
+}

@@ -10,6 +10,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
 #: ui/action_guards.slint:19
 msgctxt "ActionGuards"
@@ -30,6 +31,46 @@ msgstr "This meeting is recording."
 msgctxt "ActionGuards"
 msgid "Cette réunion est en cours de finalisation."
 msgstr "This meeting is finalizing."
+
+#: ui/components/participants_editor.slint:36
+msgctxt "ParticipantsEditor"
+msgid "{} (organisateur) (vous)"
+msgstr "{} (organizer) (you)"
+
+#: ui/components/participants_editor.slint:37
+msgctxt "ParticipantsEditor"
+msgid "{} (organisateur)"
+msgstr "{} (organizer)"
+
+#: ui/components/participants_editor.slint:38
+msgctxt "ParticipantsEditor"
+msgid "{} (vous)"
+msgstr "{} (you)"
+
+#: ui/components/participants_editor.slint:82
+msgctxt "ParticipantsEditor"
+msgid "Ajouter un participant"
+msgstr "Add a participant"
+
+#: ui/components/participants_editor.slint:95
+msgctxt "ParticipantsEditor"
+msgid "Retirer {}"
+msgstr "Remove {}"
+
+#: ui/components/participants_editor.slint:112
+msgctxt "ParticipantsEditor"
+msgid "Nom du participant"
+msgstr "Participant name"
+
+#: ui/components/participants_editor.slint:113
+msgctxt "ParticipantsEditor"
+msgid "Nom du participant à ajouter"
+msgstr "Name of the participant to add"
+
+#: ui/components/participants_editor.slint:122
+msgctxt "ParticipantsEditor"
+msgid "Terminé"
+msgstr "Done"
 
 #: ui/meeting_detail.slint:46
 msgctxt "MeetingDetail"
@@ -85,31 +126,6 @@ msgstr "Meeting title"
 msgctxt "MeetingDetail"
 msgid "{0}/{1}/{2} {3}:{4}"
 msgstr "{1}/{0}/{2} {3}:{4}"
-
-#: ui/meeting_detail.slint:258
-msgctxt "MeetingDetail"
-msgid "{} segments"
-msgstr "{} segments"
-
-#: ui/meeting_detail.slint:260
-msgctxt "MeetingDetail"
-msgid "{} sessions"
-msgstr "{} sessions"
-
-#: ui/meeting_detail.slint:284
-msgctxt "MeetingDetail"
-msgid "{} (organisateur) (vous)"
-msgstr "{} (organizer) (you)"
-
-#: ui/meeting_detail.slint:285
-msgctxt "MeetingDetail"
-msgid "{} (organisateur)"
-msgstr "{} (organizer)"
-
-#: ui/meeting_detail.slint:286
-msgctxt "MeetingDetail"
-msgid "{} (vous)"
-msgstr "{} (you)"
 
 #: ui/meeting_detail.slint:301
 msgctxt "MeetingDetail"
@@ -171,7 +187,7 @@ msgstr "Saved"
 #: ui/meeting_detail.slint:493
 msgctxt "MeetingDetail"
 msgid "Enregistrement…"
-msgstr "Recording…"
+msgstr "Saving…"
 
 #: ui/meeting_detail.slint:503
 msgctxt "MeetingDetail"
@@ -222,6 +238,18 @@ msgstr "Cancel"
 msgctxt "MeetingDetail"
 msgid "Impossible de supprimer la réunion : {}"
 msgstr "Could not delete the meeting: {}"
+
+msgctxt "MeetingDetail"
+msgid "{n} segment"
+msgid_plural "{n} segments"
+msgstr[0] "{n} segment"
+msgstr[1] "{n} segments"
+
+msgctxt "MeetingDetail"
+msgid "{n} session"
+msgid_plural "{n} sessions"
+msgstr[0] "{n} session"
+msgstr[1] "{n} sessions"
 
 #: ui/settings_view.slint:343
 msgctxt "SettingsView"
@@ -282,6 +310,18 @@ msgstr "Stop recording"
 msgctxt "RecordingView"
 msgid "Arrêter"
 msgstr "Stop"
+
+msgctxt "RecordingView"
+msgid "Exporter l'état actuel"
+msgstr "Export current state"
+
+msgctxt "RecordingView"
+msgid "Exporter l'état actuel de la réunion"
+msgstr "Export the meeting's current state"
+
+msgctxt "RecordingView"
+msgid "Audio : disponible après l'arrêt"
+msgstr "Audio: available after stopping"
 
 #: ui/recording_view.slint:233
 msgctxt "RecordingView"
@@ -905,11 +945,6 @@ msgctxt "CompactTranscriptSection"
 msgid "L'opération a échoué : {}"
 msgstr "Operation failed: {}"
 
-#: ui/components/compact_transcript_section.slint:113
-msgctxt "CompactTranscriptSection"
-msgid "LLMLingua-2 · cible {}% · {} · environ {} jetons"
-msgstr "LLMLingua-2 · target {}% · {} · about {} tokens"
-
 #: ui/components/compact_transcript_section.slint:122
 msgctxt "CompactTranscriptSection"
 msgid "Version compacte"
@@ -929,6 +964,12 @@ msgstr "Expand preview"
 msgctxt "CompactTranscriptSection"
 msgid "Une valeur basse omet des mots."
 msgstr "A low value omits words."
+
+msgctxt "CompactTranscriptSection"
+msgid "LLMLingua-2 · cible {}% · {} · environ {n} jeton"
+msgid_plural "LLMLingua-2 · cible {}% · {} · environ {n} jetons"
+msgstr[0] "LLMLingua-2 · {}% target · {} · about {n} token"
+msgstr[1] "LLMLingua-2 · {}% target · {} · about {n} tokens"
 
 #: ui/components/timeline_section.slint:42
 msgctxt "TimelineSection"
@@ -1103,11 +1144,6 @@ msgid ""
 "Essayez d'autres mots-clés : la recherche couvre toutes les transcriptions."
 msgstr "Try other keywords - search covers all transcriptions."
 
-#: ui/components/transcription_labels.slint:12
-msgctxt "TranscriptionLabels"
-msgid "Apple Speech — {} [{}]"
-msgstr "Apple Speech — {} [{}]"
-
 #: ui/components/transcription_labels.slint:15
 msgctxt "TranscriptionLabels"
 msgid "Apple Speech"
@@ -1117,6 +1153,10 @@ msgstr "Apple Speech"
 msgctxt "TranscriptionLabels"
 msgid "Apple Speech ({})"
 msgstr "Apple Speech ({})"
+
+msgctxt "TranscriptionLabels"
+msgid "Apple Speech · {} [{}]"
+msgstr "Apple Speech · {} [{}]"
 
 #: ui/components/mic_stall_banner.slint:15
 msgctxt "MicStallBanner"
@@ -2370,8 +2410,8 @@ msgid "Soufflé écoute le premier micro branché de la liste. Descendez ceux qu
 msgstr "Soufflé listens to the first plugged-in mic in the list. Move down the ones you do not want to use."
 
 msgctxt "MicrophoneSection"
-msgid "Le microphone est réglé sur {}. Cette fréquence élevée peut perturber les appels en visioconférence pendant l'enregistrement."
-msgstr "The microphone is set to {}. This high rate can disrupt video calls while recording."
+msgid "Le microphone est réglé sur {} kHz. Cette fréquence élevée peut perturber les appels en visioconférence pendant l'enregistrement."
+msgstr "The microphone is set to {} kHz. This high rate can disrupt video calls while recording."
 
 #: ui/components/settings/calendar_section.slint:36
 msgctxt "CalendarSection"
@@ -2408,6 +2448,17 @@ msgctxt "CalendarSection"
 msgid "Nombre de minutes entre le rappel et le début de l'événement."
 msgstr "Number of minutes between the reminder and the start of the event."
 
+#: ui/components/settings/calendar_section.slint:119
+#: ui/components/settings/calendar_section.slint:128
+msgctxt "CalendarSection"
+msgid "Seulement les réunions avec d'autres participants"
+msgstr "Only meetings with other participants"
+
+#: ui/components/settings/calendar_section.slint:120
+msgctxt "CalendarSection"
+msgid "Masquer les événements où vous êtes seul, comme les blocs personnels, de l'accueil, des rappels et du démarrage automatique."
+msgstr "Hide events where you are alone, such as personal blocks, from Home, reminders and auto-start."
+
 #: ui/components/settings/calendar_section.slint:131
 msgctxt "CalendarSection"
 msgid "Augmenter"
@@ -2432,6 +2483,10 @@ msgstr "Calendars"
 msgctxt "CalendarSection"
 msgid "Tous les calendriers sont inclus ; décochez ceux à masquer."
 msgstr "All calendars are included; uncheck those to hide."
+
+msgctxt "CalendarSection"
+msgid " min"
+msgstr " min"
 
 #: ui/components/settings/dictionary_section.slint:57
 msgctxt "DictionarySection"
@@ -2659,36 +2714,6 @@ msgstr "The minimum value is {}."
 msgctxt "SettingsOptions"
 msgid "La valeur maximale est {}."
 msgstr "The maximum value is {}."
-
-#: ui/components/settings/settings_options.slint:34
-msgctxt "SettingsOptions"
-msgid "{} heure"
-msgstr "{} hour"
-
-#: ui/components/settings/settings_options.slint:34
-msgctxt "SettingsOptions"
-msgid "{} heures"
-msgstr "{} hours"
-
-#: ui/components/settings/settings_options.slint:35
-msgctxt "SettingsOptions"
-msgid "{} minute"
-msgstr "{} minute"
-
-#: ui/components/settings/settings_options.slint:35
-msgctxt "SettingsOptions"
-msgid "{} minutes"
-msgstr "{} minutes"
-
-#: ui/components/settings/settings_options.slint:42
-msgctxt "InterfaceSection"
-msgid "Français"
-msgstr "French"
-
-#: ui/components/settings/settings_options.slint:43
-msgctxt "InterfaceSection"
-msgid "English"
-msgstr "English"
 
 #: ui/components/settings/settings_options.slint:50
 msgctxt "InterfaceSection"
@@ -3170,6 +3195,22 @@ msgctxt "DataSection"
 msgid "À exécuter une fois dans un terminal pour enregistrer le serveur."
 msgstr "Run once in a terminal to register the server."
 
+msgctxt "DataSection"
+msgid "{n} réunion"
+msgid_plural "{n} réunions"
+msgstr[0] "{n} meeting"
+msgstr[1] "{n} meetings"
+
+msgctxt "DataSection"
+msgid "{n} dictée"
+msgid_plural "{n} dictées"
+msgstr[0] "{n} dictation"
+msgstr[1] "{n} dictations"
+
+msgctxt "DataSection"
+msgid "Enregistrements audio : {}"
+msgstr "Audio recordings: {}"
+
 #: ui/components/settings/model_section.slint:40
 msgctxt "ModelSection"
 msgid "MODÈLE DE TRANSCRIPTION"
@@ -3560,11 +3601,6 @@ msgctxt "IdleView"
 msgid "Suivant"
 msgstr "Next"
 
-#: ui/idle_view.slint
-msgctxt "IdleView"
-msgid "Page {} sur {} · {} éléments"
-msgstr "Page {} of {} · {} items"
-
 msgctxt "SettingsAdvancedBlock"
 msgid "Avancé"
 msgstr "Advanced"
@@ -3632,8 +3668,24 @@ msgstr "Paste failed: Soufflé does not have the Accessibility permission. The t
 
 #: ui/idle_view.slint
 msgctxt "IdleView"
+msgid "Collage impossible. Le texte a été copié dans le presse-papiers."
+msgstr "Paste failed. The text was copied to the clipboard."
+
+#: ui/idle_view.slint
+msgctxt "IdleView"
+msgid "Collage et copie impossibles. Récupérez le texte ci-dessous."
+msgstr "Paste and copy failed. Recover the text below."
+
+#: ui/idle_view.slint
+msgctxt "IdleView"
 msgid "Réparer l'accessibilité"
 msgstr "Repair Accessibility"
+
+msgctxt "IdleView"
+msgid "Page {} sur {} · {n} élément"
+msgid_plural "Page {} sur {} · {n} éléments"
+msgstr[0] "Page {} of {} · {n} item"
+msgstr[1] "Page {} of {} · {n} items"
 
 #: ui/components/onboarding/permissions_step.slint
 msgctxt "PermissionsStep"
@@ -3664,6 +3716,7 @@ msgstr "Relaunch Soufflé"
 msgctxt "PermissionsStep"
 msgid "Une autre copie de Soufflé est installée ({}). macOS peut lui attribuer l'autorisation Accessibilité : supprimez-la si vous ne l'utilisez pas."
 msgstr "Another copy of Soufflé is installed ({}). macOS may give it the Accessibility permission: delete it if you do not use it."
+
 msgctxt "AppBranchesSection"
 msgid "Retouche IA pour {}"
 msgstr "AI polishing for {}"
@@ -3739,3 +3792,346 @@ msgstr "Always polish"
 msgctxt "PickerLabels"
 msgid "Coller tel quel"
 msgstr "Paste as is"
+
+#: ui/components/settings/interface_section.slint
+msgctxt "InterfaceSection"
+msgid "Afficher le texte dicté dans l'overlay"
+msgstr "Show dictated text in the overlay"
+
+#: ui/components/settings/interface_section.slint
+msgctxt "InterfaceSection"
+msgid "Désactivez pour les mots de passe et les notes sensibles : l'overlay n'affiche alors que le nombre de mots."
+msgstr "Turn off for passwords and sensitive notes: the overlay then shows only the word count."
+
+#: ui/components/settings/settings_options.slint
+msgctxt "SettingsOptions"
+msgid "Indisponible"
+msgstr "Unavailable"
+
+#: ui/components/settings/settings_options.slint
+msgctxt "SettingsOptions"
+msgid "Les flèches changent de jour ou de semaine. Début et Fin vont aux bornes de la semaine. Page précédente et Page suivante changent de mois, avec Maj pour changer d'année."
+msgstr "Arrow keys move by day or week. Home and End move within the week. Page Up and Page Down change month; hold Shift to change year."
+
+#: ui/components/settings/settings_options.slint
+msgctxt "SettingsOptions"
+msgid "Le calendrier est mal configuré. Vérifiez les dates, les bornes et les disponibilités."
+msgstr "Calendar configuration is invalid. Check dates, bounds and availability."
+
+msgctxt "SettingsOptions"
+msgid "{n} heure"
+msgid_plural "{n} heures"
+msgstr[0] "{n} hour"
+msgstr[1] "{n} hours"
+
+msgctxt "SettingsOptions"
+msgid "{n} minute"
+msgid_plural "{n} minutes"
+msgstr[0] "{n} minute"
+msgstr[1] "{n} minutes"
+
+#: ui/components/date_filter.slint
+msgctxt "DateFilter"
+msgid "Choisir un jour"
+msgstr "Choose a day"
+
+#: ui/components/date_filter.slint
+msgctxt "DateFilter"
+msgid "Calendrier"
+msgstr "Calendar"
+
+#: ui/components/date_filter.slint
+msgctxt "DateFilter"
+msgid "%d/%m/%Y"
+msgstr "%m/%d/%Y"
+
+#: ui/components/date_filter.slint
+msgctxt "DateFilter"
+msgid "JJ/MM/AAAA"
+msgstr "MM/DD/YYYY"
+
+#: ui/components/date_filter.slint
+msgctxt "DateFilter"
+msgid "%A %-d %B %Y"
+msgstr "%A, %B %-d, %Y"
+
+#: ui/components/date_filter.slint
+msgctxt "DateFilter"
+msgid "Aujourd'hui"
+msgstr "Today"
+
+#: ui/components/date_filter.slint
+msgctxt "DateFilter"
+msgid "Mois précédent"
+msgstr "Previous month"
+
+#: ui/components/date_filter.slint
+msgctxt "DateFilter"
+msgid "Mois suivant"
+msgstr "Next month"
+
+#: ui/components/date_filter.slint
+msgctxt "DateFilter"
+msgid "Année précédente"
+msgstr "Previous year"
+
+#: ui/components/date_filter.slint
+msgctxt "DateFilter"
+msgid "Année suivante"
+msgstr "Next year"
+
+#: ui/components/date_filter.slint
+msgctxt "DateFilter"
+msgid "Années précédentes"
+msgstr "Previous years"
+
+#: ui/components/date_filter.slint
+msgctxt "DateFilter"
+msgid "Années suivantes"
+msgstr "Next years"
+
+#: ui/components/date_filter.slint
+msgctxt "DateFilter"
+msgid "Choisir le mois et l'année"
+msgstr "Choose month and year"
+
+#: ui/components/date_filter.slint
+msgctxt "DateFilter"
+msgid "janvier"
+msgstr "January"
+
+#: ui/components/date_filter.slint
+msgctxt "DateFilter"
+msgid "février"
+msgstr "February"
+
+#: ui/components/date_filter.slint
+msgctxt "DateFilter"
+msgid "mars"
+msgstr "March"
+
+#: ui/components/date_filter.slint
+msgctxt "DateFilter"
+msgid "avril"
+msgstr "April"
+
+#: ui/components/date_filter.slint
+msgctxt "DateFilter"
+msgid "mai"
+msgstr "May"
+
+#: ui/components/date_filter.slint
+msgctxt "DateFilter"
+msgid "juin"
+msgstr "June"
+
+#: ui/components/date_filter.slint
+msgctxt "DateFilter"
+msgid "juillet"
+msgstr "July"
+
+#: ui/components/date_filter.slint
+msgctxt "DateFilter"
+msgid "août"
+msgstr "August"
+
+#: ui/components/date_filter.slint
+msgctxt "DateFilter"
+msgid "septembre"
+msgstr "September"
+
+#: ui/components/date_filter.slint
+msgctxt "DateFilter"
+msgid "octobre"
+msgstr "October"
+
+#: ui/components/date_filter.slint
+msgctxt "DateFilter"
+msgid "novembre"
+msgstr "November"
+
+#: ui/components/date_filter.slint
+msgctxt "DateFilter"
+msgid "décembre"
+msgstr "December"
+
+#: ui/components/date_filter.slint
+msgctxt "MonthShort"
+msgid "janv."
+msgstr "Jan"
+
+#: ui/components/date_filter.slint
+msgctxt "MonthShort"
+msgid "févr."
+msgstr "Feb"
+
+#: ui/components/date_filter.slint
+msgctxt "MonthShort"
+msgid "mars"
+msgstr "Mar"
+
+#: ui/components/date_filter.slint
+msgctxt "MonthShort"
+msgid "avr."
+msgstr "Apr"
+
+#: ui/components/date_filter.slint
+msgctxt "MonthShort"
+msgid "mai"
+msgstr "May"
+
+#: ui/components/date_filter.slint
+msgctxt "MonthShort"
+msgid "juin"
+msgstr "Jun"
+
+#: ui/components/date_filter.slint
+msgctxt "MonthShort"
+msgid "juil."
+msgstr "Jul"
+
+#: ui/components/date_filter.slint
+msgctxt "MonthShort"
+msgid "août"
+msgstr "Aug"
+
+#: ui/components/date_filter.slint
+msgctxt "MonthShort"
+msgid "sept."
+msgstr "Sep"
+
+#: ui/components/date_filter.slint
+msgctxt "MonthShort"
+msgid "oct."
+msgstr "Oct"
+
+#: ui/components/date_filter.slint
+msgctxt "MonthShort"
+msgid "nov."
+msgstr "Nov"
+
+#: ui/components/date_filter.slint
+msgctxt "MonthShort"
+msgid "déc."
+msgstr "Dec"
+
+#: ui/components/date_filter.slint
+msgctxt "DateFilter"
+msgid "lundi"
+msgstr "Monday"
+
+#: ui/components/date_filter.slint
+msgctxt "DateFilter"
+msgid "mardi"
+msgstr "Tuesday"
+
+#: ui/components/date_filter.slint
+msgctxt "DateFilter"
+msgid "mercredi"
+msgstr "Wednesday"
+
+#: ui/components/date_filter.slint
+msgctxt "DateFilter"
+msgid "jeudi"
+msgstr "Thursday"
+
+#: ui/components/date_filter.slint
+msgctxt "DateFilter"
+msgid "vendredi"
+msgstr "Friday"
+
+#: ui/components/date_filter.slint
+msgctxt "DateFilter"
+msgid "samedi"
+msgstr "Saturday"
+
+#: ui/components/date_filter.slint
+msgctxt "DateFilter"
+msgid "dimanche"
+msgstr "Sunday"
+
+#: ui/components/date_filter.slint
+msgctxt "DateFilter"
+msgid "lun."
+msgstr "Mon"
+
+#: ui/components/date_filter.slint
+msgctxt "DateFilter"
+msgid "mar."
+msgstr "Tue"
+
+#: ui/components/date_filter.slint
+msgctxt "DateFilter"
+msgid "mer."
+msgstr "Wed"
+
+#: ui/components/date_filter.slint
+msgctxt "DateFilter"
+msgid "jeu."
+msgstr "Thu"
+
+#: ui/components/date_filter.slint
+msgctxt "DateFilter"
+msgid "ven."
+msgstr "Fri"
+
+#: ui/components/date_filter.slint
+msgctxt "DateFilter"
+msgid "sam."
+msgstr "Sat"
+
+#: ui/components/date_filter.slint
+msgctxt "DateFilter"
+msgid "dim."
+msgstr "Sun"
+
+#: ui/components/timeline_section.slint
+msgctxt "TimelineSection"
+msgid "Rien ce jour-là. Choisissez un autre jour ou effacez la date."
+msgstr "Nothing on that day. Choose another day or clear the date."
+
+#: ui/components/quit_confirm_dialog.slint
+msgctxt "QuitConfirmDialog"
+msgid "Quitter pendant la réunion ?"
+msgstr "Quit during the meeting?"
+
+#: ui/components/quit_confirm_dialog.slint
+msgctxt "QuitConfirmDialog"
+msgid "L'enregistrement de la réunion en cours sera arrêté et sauvegardé avant la fermeture de Soufflé."
+msgstr "The current meeting recording will be stopped and saved before Soufflé closes."
+
+#: ui/components/quit_confirm_dialog.slint
+msgctxt "QuitConfirmDialog"
+msgid "Continuer l'enregistrement"
+msgstr "Keep recording"
+
+#: ui/components/quit_confirm_dialog.slint
+msgctxt "QuitConfirmDialog"
+msgid "Arrêter et quitter"
+msgstr "Stop and quit"
+
+#: ui/compression.slint
+msgctxt "CompressionUi"
+msgid "Cette réunion est encore en cours d'enregistrement ou de finalisation."
+msgstr "This meeting is still recording or finalizing."
+
+#: ui/components/transcript_words.slint
+msgctxt "DictionaryAliasPopover"
+msgid "Le texte déjà transcrit n'est pas modifié. L'alias s'applique aux prochains enregistrements."
+msgstr "Text already transcribed is not changed. The alias applies to future recordings."
+
+msgctxt "SizeLabels"
+msgid "{} Go"
+msgstr "{} GB"
+
+msgctxt "SizeLabels"
+msgid "{} Mo"
+msgstr "{} MB"
+
+msgctxt "SizeLabels"
+msgid "{} Ko"
+msgstr "{} KB"
+
+msgctxt "SizeLabels"
+msgid "{} / {} Mo"
+msgstr "{} / {} MB"
