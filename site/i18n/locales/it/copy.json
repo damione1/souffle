@@ -40,7 +40,7 @@
       "title": "Riunioni trascritte: la tua voce, separata dalle altre.",
       "body": "Soufflé acquisisce l'audio di sistema e distingue <em class=\"me\">Io</em> da <em class=\"them\">Altri</em> con Kyutai, Whisper, Parakeet o, se disponibile, Apple Speech, senza un dispositivo audio virtuale e senza bot nella chiamata. Ti avvisa quando inizia una riunione in calendario, si accorge quando sembra terminata e propone di riprendere dopo la riattivazione del Mac.",
       "bullets": [
-        "Audio Opus facoltativo, da conservare per il tempo che vuoi e da riascoltare con un clic sulla trascrizione",
+        "Audio Opus facoltativo, con durata di conservazione a scelta, da riascoltare con un clic sulla trascrizione",
         "Interrompi, poi premi Riprendi quando vuoi: una riunione può contenere più sessioni",
         "Se il motore si blocca o il microfono sparisce, Soufflé riprende la sessione o salva ciò che può",
         "Tutto raggruppato per giorno, in pagine da 30, con ricerca nei titoli delle riunioni e nel testo delle dettature e un filtro per singolo giorno"
@@ -65,7 +65,7 @@
       "id": "summaries",
       "mock": "outcomes",
       "title": "Riepiloghi e versione compatta, in fase di valutazione.",
-      "body": "Riassumere fedelmente una riunione lunga resta difficile per un piccolo modello locale. Soufflé sta sperimentando Apple Intelligence, Ollama e la compressione con LLMLingua-2 su diverse configurazioni Apple Silicon. Prima viene una trascrizione utile: i riepiloghi non sono presentati come una funzione consolidata. I riepiloghi vengono generati solo in francese o in inglese, anche se la riunione è in italiano.",
+      "body": "Riassumere fedelmente una riunione lunga resta difficile per un piccolo modello locale. Soufflé sta sperimentando Apple Intelligence, Ollama e la compressione con LLMLingua-2 su diverse configurazioni Apple Silicon. Prima viene una trascrizione utile: i riepiloghi non sono presentati come una funzione consolidata. Vengono generati solo in francese o in inglese, anche se la riunione è in italiano.",
       "bullets": [
         "Riepiloghi e versione compatta sono disattivati per impostazione predefinita: puoi attivarli in Impostazioni → AI",
         "Obiettivo fisso: conservare il 65% del testo prima delle fasi intermedie dei riepiloghi lunghi"
@@ -204,7 +204,7 @@
       }
     ],
     "statusTitle": "Open source, in sviluppo attivo.",
-    "status": "Ogni release è firmata e autenticata da Apple, e il codice è coperto da un'ampia suite di test. I Mac sono molto diversi tra loro per hardware e percorsi audio: se qualcosa non funziona sul tuo, apri una segnalazione con i dettagli."
+    "status": "Ogni release è firmata dallo sviluppatore e autenticata da Apple, e il codice è coperto da un'ampia suite di test. I Mac sono molto diversi tra loro per hardware e percorsi audio: se qualcosa non funziona sul tuo, apri una segnalazione con i dettagli."
   },
   "cta": {
     "title": "Provalo alla prossima riunione.",

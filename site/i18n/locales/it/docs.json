@@ -13,7 +13,7 @@
           "code": "brew install --cask damione1/tap/souffle"
         },
         {
-          "p": "Oppure scarica il <code>.dmg</code> dall'<a href=\"https://github.com/damione1/souffle/releases/latest\">ultima release</a> e trascina Soufflé in Applicazioni. Ogni build è firmata e autenticata da Apple, quindi si apre normalmente: niente clic destro, nessun avviso di Gatekeeper."
+          "p": "Oppure scarica il <code>.dmg</code> dall'<a href=\"https://github.com/damione1/souffle/releases/latest\">ultima release</a> e trascina Soufflé in Applicazioni. Ogni build è firmata dallo sviluppatore e autenticata da Apple, quindi si apre normalmente: niente clic destro, nessun avviso di Gatekeeper."
         },
         {
           "p": "Al primo avvio la configurazione guidata scarica un modello vocale, da 670 MB a 5,6 GB secondo quello che scegli. Per l'italiano scegli Parakeet o Whisper. Questo download è l'unico momento in cui Soufflé ha bisogno della rete per trascrivere."
@@ -94,7 +94,7 @@
           "p": "La configurazione guidata comprende i permessi necessari a Soufflé, il microfono da usare (quello che scegli va in cima all'elenco di preferenza), il modello vocale da scaricare e la scorciatoia di dettatura. Per l'italiano scegli Parakeet o Whisper: il modello Kyutai predefinito non riconosce l'italiano. La scorciatoia predefinita è <kbd>⌘ ⇧ Space</kbd>."
         },
         {
-          "p": "Al termine della prima configurazione, l'opzione per incollare automaticamente è attiva se hai concesso il permesso Accessibilità: quando interrompi la dettatura, il testo va direttamente nell'app in cui ti trovavi. Senza questo permesso, resta disattivata. Il passaggio della scorciatoia contiene anche l'interruttore Apri al login, disattivato per impostazione predefinita. Puoi cambiare tutto in seguito in Impostazioni."
+          "p": "Al termine della prima configurazione, l'opzione per incollare automaticamente è attiva se hai concesso il permesso Accessibilità: quando interrompi la dettatura, il testo va direttamente nell'app in cui ti trovavi. Senza questo permesso, resta disattivata. Il passaggio della scorciatoia contiene anche l'interruttore “Apri al login”, disattivato per impostazione predefinita. Puoi cambiare tutto in seguito in Impostazioni."
         }
       ]
     },
@@ -106,10 +106,10 @@
           "p": "Premi la scorciatoia in qualsiasi app, parla, premila di nuovo. Il testo viene inserito nell'app attiva, oppure copiato negli appunti se l'opzione per incollare automaticamente è disattivata. Premi <kbd>Esc</kbd> durante una dettatura avviata in questo modo per scartarla. Se non è possibile incollare il testo, lo ritrovi nella schermata principale, sotto <em>Dettatura da recuperare</em>, finché non lo copi o lo elimini."
         },
         {
-          "p": "Alle app che rifiutano l'incolla sintetico (terminali, campi protetti) il testo può arrivare come una sequenza di tasti simulati. Quando l'opzione per incollare automaticamente è attiva, Metodo per incollare in Impostazioni → Interfaccia → Avanzate offre tre scelte: Appunti (⌘V), Digitazione simulata o Campo di destinazione, che scrive direttamente nel campo attivo tramite Accessibilità."
+          "p": "Alcune app (terminali, campi protetti) rifiutano il testo incollato: in questo caso Soufflé può simularne la digitazione. Quando l'opzione per incollare automaticamente è attiva, “Metodo per incollare” in Impostazioni → Interfaccia → Avanzate offre tre scelte: Appunti (⌘V), Digitazione simulata o Campo di destinazione, che scrive direttamente nel campo attivo tramite Accessibilità."
         },
         {
-          "p": "Prima dell'inserimento avvengono due passaggi, e puoi disattivarli entrambi. La <strong>rifinitura della dettatura</strong>, attiva per impostazione predefinita quando è disponibile un servizio AI, invia la trascrizione grezza a un LLM locale con un template di prompt modificabile (Pulizia, Email professionale, Elenco puntato, Senza intercalari) e richiede Apple Intelligence o Ollama. <strong>Impara dalle correzioni</strong>, impostata su Automatico per impostazione predefinita, osserva il campo subito dopo l'inserimento: correggi a mano un nome capito male e Soufflé conserva quella grafia per la volta successiva, nel dizionario personalizzato in Impostazioni → Trascrizione. Perché funzioni, il testo deve essere stato incollato automaticamente. La modalità Suggerimenti chiede conferma prima di aggiungere una voce, e propone correzioni anche durante una riunione."
+          "p": "Prima dell'inserimento avvengono due passaggi, e puoi disattivarli entrambi. La <strong>rifinitura della dettatura</strong>, attiva per impostazione predefinita quando è disponibile un servizio AI, invia la trascrizione grezza a un LLM locale con un template di prompt modificabile (Pulizia, Email professionale, Elenco puntato, Senza intercalari) e richiede Apple Intelligence o Ollama. <strong>Impara dalle correzioni</strong>, impostata su “Automatico” in partenza, osserva il campo subito dopo l'inserimento: correggi a mano un nome capito male e Soufflé conserva quella grafia per la volta successiva, nel dizionario personalizzato in Impostazioni → Trascrizione. Perché funzioni, il testo deve essere stato incollato automaticamente. La modalità “Suggerimenti” chiede conferma prima di aggiungere una voce, e propone correzioni anche durante una riunione."
         },
         {
           "p": "I <strong>frammenti vocali</strong> si trovano in Impostazioni → Trascrizione: pronuncia una frase di attivazione all'inizio di una dettatura e Soufflé incolla il testo associato, senza distinguere maiuscole e accenti e senza rifinitura con l'AI per quella dettatura. La barra dei menu offre anche <em>Copia ultima trascrizione</em>, quando ti serve di nuovo la dettatura precedente, e <em>Sospendi scorciatoia (1 h)</em>, quando ti serve quel tasto per altro."
@@ -134,11 +134,11 @@
             ],
             [
               "Premi per parlare",
-              "Tieni premuto per registrare, rilascia per interrompere. Non è impostata per impostazione predefinita: se preferisci tenere premuto, assegna una combinazione classica o un tasto singolo (un solo modificatore, o da F5 a F12)."
+              "Tieni premuto per registrare, rilascia per interrompere. All'inizio non è assegnata: se preferisci tenere premuto, imposta una combinazione classica o un tasto singolo (un solo modificatore, o da F5 a F12)."
             ],
             [
               "Annulla",
-              "<kbd>Esc</kbd> scarta la dettatura in corso avviata con Avvia o interrompi registrazione. Il tasto viene intercettato solo mentre la dettatura è attiva."
+              "<kbd>Esc</kbd> scarta la dettatura in corso avviata con “Avvia o interrompi registrazione”. Il tasto viene intercettato solo mentre la dettatura è attiva."
             ]
           ]
         }
@@ -149,13 +149,13 @@
       "h": "L'overlay",
       "blocks": [
         {
-          "p": "La dettatura non apre una finestra. Un piccolo overlay appare sopra l'app in cui stai lavorando: un punto di registrazione, l'etichetta, la forma d'onda dal vivo e un pulsante per interrompere. Resta compatto finché non c'è testo da mostrare, poi si allarga e cresce riga per riga mentre parli. Se la registrazione è troppo breve per essere trascritta, compare un breve avviso. Dopo che hai impostato un tasto per Premi per parlare, l'overlay te lo ricorda per una settimana."
+          "p": "La dettatura non apre una finestra. Un piccolo overlay appare sopra l'app in cui stai lavorando: un punto di registrazione, l'etichetta, la forma d'onda dal vivo e un pulsante per interrompere. Resta compatto finché non c'è testo da mostrare, poi si allarga e cresce riga per riga mentre parli. Se la registrazione è troppo breve per essere trascritta, compare un breve avviso. Dopo che hai impostato un tasto per “Premi per parlare”, l'overlay te lo ricorda per una settimana."
         },
         {
           "p": "Quando interrompi, l'overlay passa a <em>Riformulazione…</em> durante la rifinitura locale, poi scompare quando il testo arriva nel campo che stavi già usando. La finestra è esclusa dall'acquisizione dello schermo, quindi non compare nella riunione a cui partecipi."
         },
         {
-          "p": "L'opzione Nascondi overlay di registrazione, in Impostazioni → Interfaccia, lo tiene fuori dalla vista. Quando è visibile, trascinalo per spostarlo. La posizione viene ricordata anche se cambi schermo."
+          "p": "L'opzione “Nascondi overlay di registrazione”, in Impostazioni → Interfaccia, lo tiene fuori dalla vista. Quando è visibile, trascinalo per spostarlo. La posizione viene ricordata anche se cambi schermo."
         }
       ]
     },
@@ -170,7 +170,7 @@
           "p": "Una riunione richiede pochi interventi: l'app ti avvisa quando inizia una riunione in calendario, e nella schermata principale ogni evento di oggi ha un pulsante di avvio. Rileva quando la riunione sembra terminata e si interrompe da sola dopo averti avvisato; se il motore si blocca o il microfono sparisce, riprende la sessione o salva ciò che può. Quando il Mac va in stop la registrazione viene chiusa correttamente, e alla riattivazione Soufflé propone di riprenderla. Puoi anche riprendere a mano una riunione interrotta con <em>Riprendi registrazione</em>, che aggiunge un'altra sessione alla stessa riunione. Se un microfono smette di rispondere, un avviso lo segnala e propone <em>Riavvia Soufflé</em>."
         },
         {
-          "p": "Dopo 10 minuti senza voci, la riunione ti avvisa e si interrompe 2 minuti più tardi se non annulli, con un limite di sicurezza di 4 ore. Un solo interruttore, Interrompi automaticamente le riunioni in Impostazioni → Audio, disattiva entrambi, accanto al microfono che Soufflé deve preferire."
+          "p": "Dopo 10 minuti senza voci, la riunione ti avvisa e si interrompe 2 minuti più tardi se non annulli, con un limite di sicurezza di 4 ore. Un solo interruttore, “Interrompi automaticamente le riunioni” in Impostazioni → Audio, disattiva entrambi i limiti. Si trova accanto alla scelta dei microfoni preferiti."
         },
         {
           "p": "La registrazione dell'audio è disattivata per impostazione predefinita. Attivala in Impostazioni → Sistema → Dati e l'audio delle riunioni viene conservato in file Opus compatti per 7 giorni, per 30 giorni o finché non lo elimini. Per riascoltarlo da un punto preciso, fai clic su una riga della trascrizione. Con l'audio di sistema il file è stereo, tu a sinistra e gli altri a destra, e occupa circa 1,5 volte lo spazio del mono. Nella pagina della riunione la striscia di riproduzione mostra due tracce, la tua sopra la linea centrale e quella degli altri sotto."
@@ -233,7 +233,7 @@
           "p": "Un solo interruttore, <strong>Comprimi le trascrizioni lunghe prima del riepilogo</strong>, riduce il testo elaborato nelle fasi intermedie e salva la versione compatta leggibile accanto all'originale. I riepiloghi brevi usano il testo originale e non creano nessuna versione compatta. Puoi anche generare o rigenerare una versione compatta da una riunione senza generare un riepilogo."
         },
         {
-          "p": "Il primo download è di circa 713 MB, seguito dalla preparazione locale di circa 355 MB di pesi fp16. Dopo l'installazione, l'elaborazione avviene in locale e offline. Impostazioni → AI permette anche di rimuovere il modello di compressione, perfino con Riepiloghi delle riunioni disattivato. Le versioni compatte salvate e le preferenze restano; la rimozione non è possibile mentre il modello è occupato."
+          "p": "Il primo download è di circa 713 MB, seguito dalla preparazione locale di circa 355 MB di pesi fp16. Dopo l'installazione, l'elaborazione avviene in locale e offline. Impostazioni → AI permette anche di rimuovere il modello di compressione, anche con “Riepiloghi delle riunioni” disattivato. Le versioni compatte salvate e le preferenze restano; la rimozione non è possibile mentre il modello è occupato."
         },
         {
           "p": "L'originale viene conservato. Se correggi la trascrizione, rigenera la versione compatta per includere le modifiche."
@@ -294,11 +294,11 @@
             ],
             [
               "Whisper Large V3 Turbo",
-              "Multilingue, italiano compreso, ~1,6 GB, Metal tramite whisper.cpp. Anteprime in tempo reale che possono cambiare, poi il testo finale quando interrompi; Io e Altri separati nelle riunioni."
+              "Multilingue, italiano compreso, ~1,6 GB, Metal tramite whisper.cpp. Anteprime in tempo reale che possono cambiare, poi il testo finale quando interrompi; “Io” e “Altri” separati nelle riunioni."
             ],
             [
               "Parakeet TDT 0.6B v3",
-              "25 lingue, italiano compreso, con punteggiatura e maiuscole, ~670 MB int8, inferenza sulla CPU tramite ONNX Runtime. Anteprime in tempo reale che possono cambiare, poi il testo finale quando interrompi; Io e Altri separati nelle riunioni."
+              "25 lingue, italiano compreso, con punteggiatura e maiuscole, ~670 MB int8, inferenza sulla CPU tramite ONNX Runtime. Anteprime in tempo reale che possono cambiare, poi il testo finale quando interrompi; “Io” e “Altri” separati nelle riunioni."
             ],
             [
               "Apple Speech",
@@ -307,7 +307,7 @@
           ]
         },
         {
-          "p": "Kyutai scrive il testo direttamente in streaming. Whisper e Parakeet elaborano l'audio a finestre durante la registrazione, quindi le anteprime possono cambiare quando arriva altro contesto; quando interrompi, viene completato l'audio rimanente. Apple Speech offre un riconoscimento progressivo sui sistemi supportati. Nelle riunioni tutti distinguono allo stesso modo Io e Altri."
+          "p": "Kyutai scrive il testo direttamente in streaming. Whisper e Parakeet elaborano l'audio a finestre durante la registrazione, quindi le anteprime possono cambiare quando arriva altro contesto; quando interrompi, viene completato l'audio rimanente. Apple Speech offre un riconoscimento progressivo sui sistemi supportati. Nelle riunioni tutti distinguono allo stesso modo “Io” e “Altri”."
         },
         {
           "p": "Apple Speech trascrive l'audio. È distinto da Apple Intelligence, usato per la rifinitura facoltativa della dettatura e per i riepiloghi sperimentali delle riunioni."
@@ -368,7 +368,7 @@
             ],
             [
               "Ordine di preferenza<br><span class=\"docs-tab\">Audio</span>",
-              "Un elenco ordinato degli ingressi preferiti. Microfono a coperchio chiuso ne imposta uno diverso per quando il Mac è chiuso e collegato a uno schermo."
+              "Un elenco ordinato degli ingressi preferiti. “Microfono a coperchio chiuso” ne imposta uno diverso per quando il Mac è chiuso e collegato a uno schermo."
             ],
             [
               "Interrompi automaticamente le riunioni<br><span class=\"docs-tab\">Audio</span>",
@@ -380,11 +380,11 @@
             ],
             [
               "Calendario<br><span class=\"docs-tab\">Riunioni</span>",
-              "Disattivato finché non lo attivi. Elenca gli eventi di oggi dei calendari selezionati, te ne ricorda uno qualche minuto prima (2 per impostazione predefinita) e ti avvisa quando inizia mentre una chiamata usa il microfono. L'opzione Solo riunioni con altri partecipanti esclude gli impegni personali."
+              "Disattivato finché non lo attivi. Elenca gli eventi di oggi dei calendari selezionati, ti ricorda ciascuno qualche minuto prima (2 per impostazione predefinita) e ti avvisa se ne inizia uno mentre una chiamata usa il microfono. L'opzione “Solo riunioni con altri partecipanti” esclude gli impegni personali."
             ],
             [
               "Riepiloghi delle riunioni (sperimentale)<br><span class=\"docs-tab\">AI</span>",
-              "Disattivata per impostazione predefinita. Attiva i template di prompt per i riepiloghi, l'interruttore della compressione e le azioni nelle riunioni. I riepiloghi vengono generati solo in francese o in inglese. La scheda Motore AI, condivisa con la rifinitura della dettatura, compare quando una delle due funzioni è attiva e mostra solo il motore in uso: Apple Intelligence, oppure Ollama con il suo URL e il suo modello. La rifinitura della dettatura resta indipendente."
+              "Disattivata per impostazione predefinita. Attiva i template di prompt per i riepiloghi, l'interruttore della compressione e le azioni nelle riunioni. I riepiloghi vengono generati solo in francese o in inglese. La scheda “Motore AI”, condivisa con la rifinitura della dettatura, compare quando una delle due funzioni è attiva e mostra solo il motore in uso: Apple Intelligence, oppure Ollama con il suo URL e il suo modello. La rifinitura della dettatura resta indipendente."
             ],
             [
               "Apri al login<br><span class=\"docs-tab\">Sistema</span>",
@@ -421,7 +421,7 @@
             ],
             [
               "api.github.com",
-              "All'avvio, circa una volta al giorno e ogni volta che premi <em>Verifica aggiornamenti</em>, chiede se esiste una release più recente e recupera le note di rilascio per Novità. Non invia altro che la richiesta: nessun identificativo, nessun account, nessun dato di utilizzo. Puoi disattivare le verifiche automatiche in Impostazioni → Sistema → Informazioni."
+              "All'avvio, circa una volta al giorno e ogni volta che premi <em>Verifica aggiornamenti</em>, chiede se esiste una release più recente e recupera le note di rilascio per la finestra “Novità”. Non invia altro che la richiesta: nessun identificativo, nessun account, nessun dato di utilizzo. Puoi disattivare le verifiche automatiche in Impostazioni → Sistema → Informazioni."
             ],
             [
               "github.com",
@@ -685,7 +685,7 @@
           "code": "{\"text\":\"…\",\"audio_seconds\":12.5,\"engine\":\"…\",\"model\":\"…\",\"backend\":\"…\",\n \"profile_source\":\"persisted_settings\",\"runs\":[{\"wall_ms\":900.0,\"rtf\":13.9}]}"
         },
         {
-          "p": "<strong>Azioni sulle riunioni.</strong> Gli id delle riunioni vengono dallo strumento MCP <code>list_meetings</code>. Entrambe le azioni sono sperimentali e funzionano anche se Riepiloghi delle riunioni non è attivo nell'app. I riepiloghi vengono generati solo in francese o in inglese. I valori indicati sulla riga di comando valgono per una sola esecuzione e non vengono salvati."
+          "p": "<strong>Azioni sulle riunioni.</strong> Gli id delle riunioni vengono dallo strumento MCP <code>list_meetings</code>. Entrambe le azioni sono sperimentali e funzionano anche se “Riepiloghi delle riunioni” non è attivo nell'app. I riepiloghi vengono generati solo in francese o in inglese. I valori indicati sulla riga di comando valgono per una sola esecuzione e non vengono salvati."
         },
         {
           "code": "souffle --summarize-meeting MEETING_ID\nsouffle --summarize-meeting MEETING_ID --summary-provider ollama --json\nsouffle --summarize-meeting MEETING_ID --summary-model qwen2.5:7b --summary-compression on\nsouffle --compact-meeting MEETING_ID --json\nsouffle --summarize-meeting MEETING_ID --database /path/to/copy.db"
@@ -752,7 +752,7 @@
               "L'acquisizione dell'audio di sistema richiede macOS 14.4 o versioni successive e il permesso Audio di sistema. Se non è disponibile, la trascrizione riporta l'etichetta <em>Solo microfono</em> e contiene solo la tua voce."
             ],
             [
-              "Una scorciatoia a tasto singolo per Premi per parlare non fa nulla",
+              "Una scorciatoia a tasto singolo per “Premi per parlare” non fa nulla",
               "I singoli tasti modificatori e i tasti da F5 a F12 richiedono il permesso Accessibilità per l'event tap nativo. Lo raggiungi da Impostazioni → Sistema → Permessi."
             ],
             [
@@ -761,11 +761,11 @@
             ],
             [
               "Un'app rifiuta il testo incollato",
-              "Terminali e campi protetti rifiutano spesso un ⌘V sintetico. Imposta Metodo per incollare su Digitazione simulata in Impostazioni → Interfaccia → Avanzate."
+              "Terminali e campi protetti rifiutano spesso un ⌘V sintetico. Imposta “Metodo per incollare” su “Digitazione simulata” in Impostazioni → Interfaccia → Avanzate."
             ],
             [
               "Viene usato il microfono sbagliato",
-              "Sposta il microfono che vuoi in cima all'elenco di preferenza, e scegline uno diverso in Microfono a coperchio chiuso, in Impostazioni → Audio."
+              "Sposta il microfono che vuoi in cima all'elenco di preferenza, e scegline uno diverso in “Microfono a coperchio chiuso”, in Impostazioni → Audio."
             ],
             [
               "Rifinitura o riepiloghi non fanno nulla",
@@ -963,7 +963,7 @@
             ],
             [
               "2. Sessione",
-              "In <code>engine-actor</code>, le dettature e le riunioni con audio mescolato usano <code>SingleMode</code>, regolato dal rilevamento dell'attività vocale. Le riunioni che separano Io da Altri usano <code>DiarizedMode</code>: le due sorgenti passano da un solo motore, come due tracce che avanzano insieme."
+              "In <code>engine-actor</code>, le dettature e le riunioni con audio mescolato usano <code>SingleMode</code>, regolato dal rilevamento dell'attività vocale. Le riunioni che separano “Io” da “Altri” usano <code>DiarizedMode</code>: le due sorgenti passano da un solo motore, come due tracce che avanzano insieme."
             ],
             [
               "3. Testo",
