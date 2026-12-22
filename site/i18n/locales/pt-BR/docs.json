@@ -1,0 +1,1087 @@
+{
+  "title": "Guias do Soufflé para Mac.",
+  "intro": "Instale o app, configure o ditado e as reuniões e escolha os recursos de que você precisa. Cada guia traz requisitos e ajustes, além de limitações e solução de problemas.",
+  "sections": [
+    {
+      "id": "install",
+      "h": "Instalar",
+      "blocks": [
+        {
+          "p": "Com o Homebrew:"
+        },
+        {
+          "code": "brew install --cask damione1/tap/souffle"
+        },
+        {
+          "p": "Ou baixe o <code>.dmg</code> da <a href=\"https://github.com/damione1/souffle/releases/latest\">versão mais recente</a> e arraste o Soufflé para Aplicativos. Todas as versões são assinadas e autenticadas pela Apple, então o app abre normalmente: sem clique com o botão direito, sem aviso do Gatekeeper."
+        },
+        {
+          "p": "Na primeira abertura, o assistente de configuração baixa um modelo de voz, de 670 MB a 5,6 GB conforme a sua escolha. Esse download é o único momento em que o Soufflé precisa da rede para transcrever."
+        }
+      ]
+    },
+    {
+      "id": "requirements",
+      "h": "Requisitos",
+      "blocks": [
+        {
+          "table": [
+            [
+              "Mac",
+              "Apple Silicon. Não há versão para Intel."
+            ],
+            [
+              "macOS 13+",
+              "Ditado e reuniões gravadas pelo seu microfone."
+            ],
+            [
+              "macOS 14.4+",
+              "Reuniões que também capturam os outros participantes. A captura do áudio do sistema usa o process tap do Core Audio, que não existe antes do 14.4. No macOS 13, a reunião é gravada mesmo assim, e a transcrição recebe a indicação <em>Somente microfone</em>."
+            ],
+            [
+              "Disco",
+              "De 670 MB a 5,6 GB para o modelo de voz, baixado no primeiro uso."
+            ],
+            [
+              "Resumos",
+              "Apple Intelligence, que exige macOS 26 ou posterior, ou um <a href=\"https://ollama.com/\">Ollama</a> local em qualquer versão compatível. A transcrição não precisa de nenhum dos dois."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "permissions",
+      "h": "Permissões",
+      "blocks": [
+        {
+          "p": "O assistente de configuração tem uma etapa opcional, Permissões; se você pular, o Soufflé pede cada uma quando você usar o recurso que depende dela. As notificações são a exceção: são pedidas quando o app abre. Ajustes → Sistema → Permissões mostra o estado atual de cada uma e leva direto ao painel correspondente dos Ajustes do Sistema."
+        },
+        {
+          "table": [
+            [
+              "Microfone",
+              "Grava sua voz para que ela seja transcrita. Necessário para tudo."
+            ],
+            [
+              "Áudio do sistema",
+              "Captura o que os outros participantes dizem, sem dispositivo de áudio virtual. Reuniões no macOS 14.4+."
+            ],
+            [
+              "Acessibilidade",
+              "Insere o texto no app que você estava usando, relê suas correções depois de uma colagem quando “Aprender com correções” está ativado e instala a captura nativa de eventos que permite associar um atalho de ditado a uma só tecla (uma tecla modificadora sozinha ou F5 a F12)."
+            ],
+            [
+              "Calendário",
+              "Lê os eventos do dia para listá-los na tela inicial e avisar quando um deles começa. Opcional e desativado até você ativar."
+            ],
+            [
+              "Notificações",
+              "Lembretes do calendário, uma reunião prestes a parar sozinha, uma colagem que falhou. Pedida na abertura; negar só silencia esses avisos."
+            ]
+          ]
+        },
+        {
+          "p": "Negar uma permissão desativa apenas o recurso que depende dela. Sem Áudio do sistema, a reunião ainda grava seu microfone, e a transcrição recebe a indicação <em>Somente microfone</em>. Sem Acessibilidade, o texto ditado é copiado para a área de transferência em vez de ser inserido, e um atalho de uma só tecla não consegue instalar a captura de eventos; os atalhos clássicos com tecla modificadora continuam funcionando."
+        }
+      ]
+    },
+    {
+      "id": "first-run",
+      "h": "Primeiro uso",
+      "blocks": [
+        {
+          "p": "O assistente de configuração cobre as permissões de que o Soufflé precisa, o microfone a usar (sua escolha vai para o topo da ordem de preferência), o modelo de voz a baixar e o atalho de ditado. O atalho padrão é <kbd>⌘ ⇧ Space</kbd>."
+        },
+        {
+          "p": "Ao fim da primeira configuração, a colagem automática fica ativada se a permissão de Acessibilidade tiver sido concedida: quando você para de ditar, o texto vai direto para o app em que você estava. Sem ela, a colagem automática fica desativada. A etapa do atalho também traz a opção Abrir no início da sessão, desativada por padrão. Tudo isso pode ser mudado depois em Ajustes."
+        }
+      ]
+    },
+    {
+      "id": "dictation",
+      "h": "Ditado",
+      "blocks": [
+        {
+          "p": "Pressione o atalho em qualquer lugar, fale e pressione de novo. O texto é inserido no app que estava em foco ou, com a colagem automática desativada, copiado para a área de transferência. Pressione <kbd>Esc</kbd> durante um ditado alternado para descartá-lo. Se a colagem falhar, o texto espera na tela inicial, em <em>Ditado a recuperar</em>, até você copiá-lo ou apagá-lo."
+        },
+        {
+          "p": "Apps que recusam uma colagem sintética (terminais, campos seguros) podem receber teclas simuladas. Com a colagem automática ativada, Método de colagem, em Ajustes → Interface → Avançado, oferece três opções: Área de transferência (⌘V), Digitação simulada ou Campo focado, que escreve direto no campo em foco usando a Acessibilidade."
+        },
+        {
+          "p": "Duas etapas agem sobre o texto na saída, e cada uma pode ser desativada. <strong>Refinamento do ditado</strong>, ativado por padrão quando há um provedor disponível, passa a transcrição bruta por um LLM local com um template de prompt editável (Limpeza, E-mail profissional, Tópicos, Sem hesitações) e precisa do Apple Intelligence ou do Ollama. <strong>Aprender com correções</strong>, em Automático por padrão, observa o campo logo depois de uma colagem: corrija à mão um nome mal reconhecido e o Soufflé guarda essa grafia para a próxima vez, no dicionário personalizado, em Ajustes → Transcrição. Para isso, a colagem automática precisa estar ativada e funcionar. O modo Sugestões pergunta antes de adicionar e também propõe correções durante uma reunião."
+        },
+        {
+          "p": "<strong>Trechos de voz</strong> ficam em Ajustes → Transcrição: diga uma frase de ativação no início de um ditado e o Soufflé cola o texto associado, sem diferenciar maiúsculas nem acentos e sem refinamento por IA nesse ditado. A barra de menus também oferece <em>Copiar última transcrição</em>, para recuperar o ditado anterior, e <em>Pausar atalho (1 h)</em>, para quando você precisa da tecla para outra coisa."
+        },
+        {
+          "p": "Sons opcionais de início e fim confirmam que o atalho funcionou."
+        }
+      ]
+    },
+    {
+      "id": "shortcuts",
+      "h": "Atalhos",
+      "blocks": [
+        {
+          "p": "Os dois atalhos de ditado são definidos em Ajustes → Interface. Cada um aceita uma combinação clássica com tecla modificadora ou uma só tecla (uma modificadora esquerda ou direita sozinha, ou F5 a F12), que exige a permissão de Acessibilidade para instalar a captura nativa. Os dois não podem usar a mesma combinação."
+        },
+        {
+          "table": [
+            [
+              "Alternar gravação",
+              "Pressione uma vez para iniciar e outra para parar. <kbd>⌘ ⇧ Space</kbd> por padrão."
+            ],
+            [
+              "Segurar para falar",
+              "Segure para gravar, solte para parar. Não vem definido; associe uma combinação clássica ou uma só tecla (modificadora sozinha, F5 a F12) se preferir segurar."
+            ],
+            [
+              "Cancelar",
+              "<kbd>Esc</kbd> descarta um ditado alternado em andamento. A tecla só é capturada enquanto há um ditado ativo."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "overlay",
+      "h": "O painel flutuante",
+      "blocks": [
+        {
+          "p": "O ditado não abre uma janela. Um pequeno painel flutuante aparece por cima do que você está fazendo: um ponto de gravação, o rótulo, uma forma de onda ao vivo e um botão de parar. Ele fica compacto até haver texto para mostrar; depois se alarga e cresce linha a linha enquanto você fala. Um ditado curto demais para transcrever mostra um breve aviso em vez de nada. Depois que você define uma tecla para Segurar para falar, uma etiqueta no painel lembra qual é ela durante uma semana."
+        },
+        {
+          "p": "Quando você para, o painel passa a <em>Refinando…</em> enquanto o refinamento local é executado e some quando o texto chega ao campo que você já estava usando. A janela fica fora da captura de tela, então não aparece na reunião em que você está."
+        },
+        {
+          "p": "A opção Ocultar painel flutuante, em Ajustes → Interface, o mantém fora de vista; quando visível, arraste-o para movê-lo. A posição é lembrada mesmo quando a configuração de telas muda."
+        }
+      ]
+    },
+    {
+      "id": "meetings",
+      "h": "Reuniões",
+      "blocks": [
+        {
+          "p": "O Soufflé grava o microfone e, no macOS 14.4+, o áudio do sistema no próprio Mac. Nenhum bot entra na chamada. Kyutai, Whisper, Parakeet e Apple Speech, quando disponível, mantêm <em>Eu</em> e <em>Outros</em> separados. Isso separa as fontes de áudio, não identifica cada pessoa do outro lado. Whisper e Parakeet mostram prévias que podem ser revisadas antes do texto final."
+        },
+        {
+          "p": "O ciclo da reunião foi pensado para dispensar as mãos: o app avisa quando uma reunião do calendário começa, e os eventos do dia têm um botão de início na tela inicial. Ele percebe quando a reunião parece ter terminado e para sozinho depois de avisar, e recupera ou salva a sessão se o motor travar ou o microfone sumir. Quando o Mac entra em repouso, a gravação é encerrada corretamente, e o Soufflé oferece a retomada quando ele desperta. Uma reunião parada também pode ser retomada à mão com <em>Retomar gravação</em>, que adiciona outra sessão à mesma reunião. Se um microfone deixa de responder, um aviso informa e oferece <em>Reiniciar o Soufflé</em>."
+        },
+        {
+          "p": "Depois de 10 minutos sem fala, a reunião avisa e para 2 minutos mais tarde, a menos que você cancele, com um limite de segurança de 4 horas. Uma só opção, Parada automática de reuniões, em Ajustes → Áudio, desativa os dois, ao lado do microfone que o Soufflé deve preferir."
+        },
+        {
+          "p": "A gravação do áudio vem desativada. Ative-a em Ajustes → Sistema → Dados e o som da reunião é guardado em arquivos Opus compactos, por 7 dias, por 30 dias ou até você apagá-los, com reprodução a partir de qualquer linha da transcrição com um clique. Com o áudio do sistema, o arquivo é estéreo, você à esquerda e as outras pessoas à direita, e ocupa cerca de 1,5x o espaço do mono. Na página da reunião, a faixa de reprodução mostra então duas pistas: você acima da linha central, as outras pessoas abaixo."
+        },
+        {
+          "p": "Os participantes vêm do evento do calendário quando a reunião é iniciada a partir dele. Você pode adicionar ou remover nomes à mão, durante a gravação ou depois, na página da reunião. As sugestões vêm das suas reuniões anteriores, então o Soufflé não pede acesso aos Contatos. Uma mudança marca um resumo existente como desatualizado."
+        },
+        {
+          "p": "Encerrar o Soufflé pela barra de menus, com Command+Q ou pelo Dock pede confirmação enquanto uma reunião está começando ou sendo gravada. A exportação, a exportação de áudio e o resumo não ficam disponíveis para a reunião que ainda está sendo gravada."
+        },
+        {
+          "p": "Na página de uma reunião, você pode copiar a transcrição, exportar a reunião ou apagá-la. As ações de resumo e compactação aparecem depois que você ativa o recurso experimental em Ajustes → IA → Resumos de reuniões."
+        }
+      ]
+    },
+    {
+      "id": "summaries",
+      "icon": "checks",
+      "h": "O que esperar",
+      "blocks": [
+        {
+          "p": "Um resumo pode ajudar você a encontrar os assuntos discutidos, as decisões e os próximos passos sem reler a reunião inteira. Por enquanto, os resumos saem apenas em francês ou inglês, mesmo em reuniões em português: com a interface em português, saem em inglês, a menos que o app identifique trechos em francês. A transcrição original continua sendo sua referência."
+        },
+        {
+          "p": "Comece com uma reunião curta, de cerca de 15 minutos. Conversas longas são mais difíceis de resumir fielmente com IA local: ressalvas, condições e compromissos podem se perder."
+        },
+        {
+          "p": "Um Mac mais potente consegue rodar modelos maiores, mas isso não garante um resumo melhor. O Soufflé estuda opções para diferentes configurações Apple Silicon, inclusive as mais modestas."
+        }
+      ]
+    },
+    {
+      "id": "summary-activation",
+      "icon": "sliders",
+      "h": "Ativar os resumos",
+      "blocks": [
+        {
+          "p": "Em <strong>Ajustes → IA</strong>, ative <strong>Resumos de reuniões</strong>. Depois escolha o Apple Intelligence, se ele aparecer, ou um modelo do Ollama."
+        },
+        {
+          "p": "Abra uma reunião encerrada para gerar o resumo, em francês ou inglês. Você pode ajustar as instruções para focar, por exemplo, nas decisões e nos próximos passos."
+        },
+        {
+          "p": "Essa opção vem desativada. Desativá-la de novo mantém seus ajustes e os resultados salvos; a transcrição, a exportação e o acesso MCP somente leitura continuam disponíveis. O Refinamento do ditado tem uma opção própria."
+        }
+      ]
+    },
+    {
+      "id": "summary-compaction",
+      "icon": "layers",
+      "h": "Guardar uma versão mais curta",
+      "blocks": [
+        {
+          "p": "A compactação prepara uma versão mais curta da transcrição. Ela pode ajudar a preparar um resumo ou oferecer um texto compacto para ler à parte, sem gerar um resumo."
+        },
+        {
+          "p": "A meta é fixa: o Soufflé mantém <strong>65% do texto</strong>, removendo cerca de um terço das palavras, e não há ajuste para mudar isso. Conteúdo protegido pode aumentar a porcentagem mantida. Uma versão compacta salva antes com um valor menor mostra “Um valor baixo omite palavras.” na prévia até ser gerada novamente. A compactação ainda pode perder detalhes ou relações, então mantenha a transcrição original como referência."
+        },
+        {
+          "p": "Uma só opção, <strong>Comprimir transcrições longas antes do resumo</strong>, reduz a entrada das etapas intermediárias e salva o texto compacto legível ao lado do original. Resumos curtos usam o texto original e não criam versão compacta. Você também pode gerar uma versão compacta, ou gerá-la novamente, a partir de uma reunião, sem gerar um resumo."
+        },
+        {
+          "p": "O primeiro download tem cerca de 713 MB, seguido da preparação local de cerca de 355 MB de pesos fp16. Depois da instalação, esse processamento é local e offline. Ajustes → IA também permite apagar o modelo de compressão, mesmo com Resumos de reuniões desativado. As versões compactas salvas e as preferências são mantidas; a remoção é recusada enquanto o modelo está ocupado."
+        },
+        {
+          "p": "O original é mantido. Se você corrigir a transcrição, gere novamente a versão compacta para incluir essas mudanças."
+        }
+      ]
+    },
+    {
+      "id": "summary-ollama",
+      "icon": "server",
+      "h": "Instalar o Ollama",
+      "blocks": [
+        {
+          "p": "Se o Apple Intelligence estiver disponível, você pode selecioná-lo direto no Soufflé. Para usar o Ollama, instale-o e baixe um primeiro modelo. Com o Homebrew:"
+        },
+        {
+          "code": "brew install ollama\nbrew services start ollama\nollama pull qwen2.5:7b"
+        },
+        {
+          "p": "Em <strong>Ajustes → IA</strong>, selecione Ollama, mantenha <code>http://localhost:11434</code> como endereço do servidor e escolha o modelo baixado. O provedor é compartilhado com o Refinamento do ditado, que continua utilizável sem ativar os resumos."
+        },
+        {
+          "p": "Com esse endereço, o processamento fica no seu Mac. Se você escolher um servidor remoto, ele recebe o texto enviado."
+        }
+      ]
+    },
+    {
+      "id": "summary-cloud",
+      "icon": "plug",
+      "h": "Usar seu assistente de IA habitual",
+      "blocks": [
+        {
+          "p": "Você também pode usar Claude, ChatGPT ou outro assistente com suas transcrições, por meio de um cliente compatível com o <strong>servidor MCP do Soufflé</strong>. Isso funciona sem ativar os resumos integrados e é um caminho para obter um resumo em português."
+        },
+        {
+          "p": "Você mesmo configura essa conexão e escolhe quais dados o serviço recebe. O Soufflé não ativa nenhum compartilhamento na nuvem nem sincronização automática."
+        },
+        {
+          "p": "Saiba mais: <a href=\"/pt-br/docs/privacy-and-data/#mcp\">conecte um cliente MCP às suas transcrições</a>."
+        }
+      ]
+    },
+    {
+      "id": "models",
+      "h": "Modelos de voz",
+      "blocks": [
+        {
+          "p": "Para transcrever em português, escolha Parakeet TDT 0.6B v3 (670 MB) ou Whisper Large V3 Turbo (1,6 GB). O reconhecimento de voz roda localmente. Os modelos para baixar vêm do Hugging Face; o Apple Speech usa recursos de idioma instalados e gerenciados pelo macOS. Escolha um motor em Ajustes → Transcrição quando não houver gravação em andamento."
+        },
+        {
+          "table": [
+            [
+              "Kyutai STT 1B",
+              "Padrão. Só francês e inglês, ~2,4 GB, GPU Metal via Candle. Mostra o texto continuamente enquanto você fala. Não reconhece português."
+            ],
+            [
+              "Kyutai STT 2.6B",
+              "Só inglês, qualidade superior, ~5,6 GB. Mostra o texto continuamente enquanto você fala. Não tem detector de pausas, então uma fala longa sem intervalo de silêncio pode perder cerca de 2,5 segundos a cada 28 segundos."
+            ],
+            [
+              "Whisper Large V3 Turbo",
+              "Multilíngue, inclui português, ~1,6 GB, Metal via whisper.cpp. Prévias ao vivo que podem mudar, depois o texto final quando você para; separação Eu/Outros nas reuniões."
+            ],
+            [
+              "Parakeet TDT 0.6B v3",
+              "25 idiomas, incluindo português, com pontuação e maiúsculas, ~670 MB int8, inferência na CPU via ONNX Runtime. Prévias ao vivo que podem mudar, depois o texto final ao parar; separação Eu/Outros nas reuniões."
+            ],
+            [
+              "Apple Speech",
+              "Opcional em Macs com macOS 26 e idiomas compatíveis. Reconhecimento no dispositivo com recursos de idioma gerenciados pelo macOS, texto progressivo e resultados separados para microfone e áudio do sistema. A disponibilidade e as instruções de instalação aparecem em Ajustes → Transcrição."
+            ]
+          ]
+        },
+        {
+          "p": "O Kyutai transcreve de forma contínua, só em francês e inglês. Whisper e Parakeet decodificam janelas de áudio durante a gravação, então as prévias podem mudar à medida que chega mais contexto; ao parar, o áudio restante é finalizado. O Apple Speech oferece reconhecimento progressivo em sistemas compatíveis. Todos usam a mesma distinção Eu/Outros nas reuniões."
+        },
+        {
+          "p": "O Apple Speech transcreve áudio. Ele é diferente do Apple Intelligence, usado para o Refinamento do ditado, opcional, e para os resumos experimentais de reuniões."
+        },
+        {
+          "p": "Um modelo carregado é liberado da memória após uma hora de inatividade e recarregado na próxima gravação. Mude ou desative isso em Ajustes → Transcrição."
+        }
+      ]
+    },
+    {
+      "id": "settings",
+      "h": "Referência dos ajustes",
+      "blocks": [
+        {
+          "p": "Seis abas. Os ajustes que vale a pena conhecer:"
+        },
+        {
+          "table": [
+            [
+              "Método de colagem<br><span class=\"docs-tab\">Interface › Avançado</span>",
+              "Área de transferência (⌘V), Digitação simulada ou Campo focado, uma escrita direta via Acessibilidade. Mude quando um app recusar a colagem."
+            ],
+            [
+              "Colar automaticamente após o ditado<br><span class=\"docs-tab\">Interface</span>",
+              "Ativado: o texto vai para o app que você estava usando. Desativado, o padrão: ele é copiado para a área de transferência."
+            ],
+            [
+              "Atraso da colagem (ms)<br><span class=\"docs-tab\">Interface › Avançado</span>",
+              "Quanto tempo esperar antes de colar. Aumente se o texto aparecer no app errado."
+            ],
+            [
+              "Idioma e Tema<br><span class=\"docs-tab\">Interface</span>",
+              "O idioma da interface e a aparência: Claro, Escuro ou Sistema."
+            ],
+            [
+              "Sons do ditado<br><span class=\"docs-tab\">Interface</span>",
+              "Avisos sonoros de início e fim."
+            ],
+            [
+              "Ocultar painel flutuante<br><span class=\"docs-tab\">Interface</span>",
+              "Oculta o painel flutuante durante um ditado ou uma reunião. Quando visível, arraste-o para movê-lo; a posição é lembrada. Ele nunca aparece em capturas de tela."
+            ],
+            [
+              "Mostrar texto ditado no painel flutuante<br><span class=\"docs-tab\">Interface</span>",
+              "Ativado por padrão. Desative para senhas e notas confidenciais: o painel passa a mostrar só o número de palavras, nunca as palavras."
+            ],
+            [
+              "Refinamento do ditado<br><span class=\"docs-tab\">IA</span>",
+              "A etapa com LLM local e seus templates de prompt, que você pode editar. Ativado por padrão quando o Apple Intelligence ou o Ollama está disponível."
+            ],
+            [
+              "Dicionário personalizado<br><span class=\"docs-tab\">Transcrição</span>",
+              "Nomes próprios e termos técnicos a escrever corretamente, preenchidos à mão ou aprendidos com suas correções."
+            ],
+            [
+              "Trechos de voz<br><span class=\"docs-tab\">Transcrição</span>",
+              "Frases de ativação que viram um bloco de texto pronto no início de um ditado. Quando há correspondência, o refinamento é ignorado."
+            ],
+            [
+              "Ordem de preferência<br><span class=\"docs-tab\">Áudio</span>",
+              "Uma lista ordenada das entradas preferidas. Microfone com a tampa fechada define uma entrada separada para quando o MacBook está fechado."
+            ],
+            [
+              "Parada automática de reuniões<br><span class=\"docs-tab\">Áudio</span>",
+              "Uma só opção. Ativada, a reunião para após 10 minutos sem fala, com mais 2 minutos para cancelar, e no máximo após 4 horas. Desativada, nenhum desses limites se aplica."
+            ],
+            [
+              "Tempo até liberar da memória<br><span class=\"docs-tab\">Transcrição</span>",
+              "Libera a RAM do modelo após 5, 15 ou 60 minutos de inatividade, ou Nunca."
+            ],
+            [
+              "Calendário<br><span class=\"docs-tab\">Reuniões</span>",
+              "Desativado até você ativar. Lista os eventos do dia dos calendários marcados, avisa alguns minutos antes (2 por padrão) e notifica quando um começa enquanto uma chamada usa o microfone. Somente reuniões com outros participantes deixa de fora os blocos pessoais."
+            ],
+            [
+              "Resumos de reuniões (experimental)<br><span class=\"docs-tab\">IA</span>",
+              "Desativado por padrão. Resumos só em francês ou inglês. Ativa os templates de prompt, a opção de compressão e as ações da reunião. O cartão Motor de IA, compartilhado com o Refinamento do ditado, aparece quando um dos dois está ativado e mostra só o motor em uso: Apple Intelligence, ou Ollama com URL e modelo. O Refinamento do ditado continua independente."
+            ],
+            [
+              "Abrir no início da sessão<br><span class=\"docs-tab\">Sistema</span>",
+              "Abre o Soufflé automaticamente quando você liga o Mac. Desativado por padrão; a última etapa do assistente de configuração traz a mesma opção."
+            ],
+            [
+              "Retenção do áudio das reuniões<br><span class=\"docs-tab\">Sistema</span>",
+              "Não manter, Manter por 7 dias, Manter por 30 dias ou Manter para sempre. O áudio vencido é removido a cada hora, quando o Mac desperta e quando você muda o ajuste, nunca durante uma gravação."
+            ],
+            [
+              "Apagar modelo baixado<br><span class=\"docs-tab\">Transcrição</span>",
+              "Apaga do disco o modelo de voz selecionado. Um modelo carregado é liberado da memória antes; não disponível durante uma gravação. Enquanto o modelo continuar selecionado, o Soufflé o baixa de novo na próxima abertura."
+            ],
+            [
+              "Verificação automática<br><span class=\"docs-tab\">Sistema</span>",
+              "Pergunta ao GitHub na abertura e, depois, cerca de uma vez por dia se há uma versão mais nova. Desative em Sobre. Uma atualização só é baixada quando você clica em <em>Baixar atualização</em> e instalada com <em>Instalar e reiniciar</em>, que pede para parar antes uma reunião em andamento."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "privacy",
+      "h": "O que usa a rede",
+      "blocks": [
+        {
+          "p": "Uma promessa de privacidade deve ser verificada, não só acreditada. Por isso, aqui estão todas as conexões de saída que o app faz."
+        },
+        {
+          "table": [
+            [
+              "huggingface.co",
+              "Baixa o modelo de voz selecionado no primeiro uso. Nenhum áudio nem transcrição é enviado nesse pedido. Depois de instalado o modelo, a transcrição funciona offline."
+            ],
+            [
+              "api.github.com",
+              "Na abertura, cerca de uma vez por dia e sempre que você clica em <em>Buscar atualizações</em>, pergunta se há uma versão mais nova e busca as notas da versão para Novidades. Só o pedido é enviado: nenhum identificador, nenhuma conta, nenhum dado de uso. Desative a verificação automática em Ajustes → Sistema → Sobre."
+            ],
+            [
+              "github.com",
+              "Só se você clicar em <em>Baixar atualização</em>: busca a atualização assinada, que é verificada antes de <em>Instalar e reiniciar</em> aparecer."
+            ],
+            [
+              "localhost:11434",
+              "Seu Ollama, para resumos e para o Refinamento do ditado. O servidor recebe o texto a processar. Com localhost, o texto fica neste Mac; com um endereço remoto definido em Ajustes → IA, ele vai para esse servidor. Os modelos do Ollama são baixados por essa instância."
+            ]
+          ]
+        },
+        {
+          "p": "O áudio fica no seu Mac. Transcrições, notas e resumos são guardados em um banco de dados SQLite local: Ajustes → Sistema → Dados permite exportá-los. O processamento do texto também é local com os ajustes padrão. Se você configurar um Ollama remoto, esse servidor recebe o texto usado nos resumos ou no Refinamento do ditado."
+        }
+      ]
+    },
+    {
+      "id": "data-location",
+      "h": "Onde ficam seus dados",
+      "blocks": [
+        {
+          "p": "Tudo fica em uma só pasta, <code>~/Library/Application&nbsp;Support/com.souffle.desktop/</code>. Ajustes → Sistema → Dados tem um botão que a mostra no Finder."
+        },
+        {
+          "table": [
+            [
+              "<code>souffle.db</code>",
+              "SQLite: reuniões, transcrições, notas, resumos, histórico de ditados, dicionário personalizado e seus ajustes."
+            ],
+            [
+              "<code>models/</code>",
+              "Modelos de voz baixados, organizados por motor e backend. Apagar um libera espaço em disco; ele é baixado de novo se você o selecionar depois, ou na próxima abertura se continuar selecionado."
+            ],
+            [
+              "<code>recordings/</code>",
+              "Áudio das reuniões em Ogg/Opus, uma pasta por reunião. Vazia, a menos que você tenha ativado a gravação do áudio."
+            ],
+            [
+              "<code>logs/</code>",
+              "Logs do app, com rotação. É isto que você deve anexar ao relatar um problema."
+            ]
+          ]
+        },
+        {
+          "p": "Fazer backup dessa pasta é fazer backup de tudo. Apagá-la leva o app de volta à primeira abertura."
+        },
+        {
+          "p": "As transcrições compactas opcionais são dados locais derivados, guardados com a reunião no SQLite e apagados com ela. Editar o original as marca como desatualizadas. Os pesos de compressão ficam em <code>models/compression/</code>: cerca de 713 MB no primeiro download, convertidos localmente para 355 MB em fp16. Nada é baixado na abertura."
+        }
+      ]
+    },
+    {
+      "id": "export",
+      "h": "Exportar",
+      "blocks": [
+        {
+          "p": "Qualquer reunião pode ser exportada em Markdown, JSON ou legendas SRT/VTT, junto com o áudio gravado, se você o guardou. Uma reunião que ainda está sendo gravada exporta o texto obtido até ali, nos mesmos formatos, pela tela de gravação; o áudio fica disponível quando a gravação para. O arquivo completo é exportado como uma pasta comum com Markdown e JSON. Nenhum formato proprietário, nada para migrar depois."
+        }
+      ]
+    },
+    {
+      "id": "mcp",
+      "h": "Servidor MCP",
+      "blocks": [
+        {
+          "p": "O processo auxiliar <code>souffle-mcp</code>, incluído no app, permite que o Claude Desktop, o Claude Code ou qualquer cliente MCP busque e leia suas reuniões e seu histórico de ditados. Ele se comunica por stdio, abre o banco de dados somente para leitura e funciona até com o app fechado. O servidor não faz nenhuma conexão de rede própria, mas o cliente que você conectar pode enviar o que lê ao próprio provedor de IA, conforme os ajustes de privacidade desse cliente. Ele não aceita argumentos. Ajustes → Sistema → Servidor MCP mostra os dois trechos de configuração já com o caminho da sua instalação."
+        },
+        {
+          "p": "<strong>Claude Code.</strong> O primeiro comando registra o servidor para você só no projeto atual. O segundo o registra em todos os seus projetos. Verifique com <code>claude mcp list</code> ou <code>/mcp</code>; remova com <code>claude mcp remove souffle</code>."
+        },
+        {
+          "code": "claude mcp add souffle '/Applications/Soufflé.app/Contents/MacOS/souffle-mcp'\n\n# Ou, para todos os seus projetos\nclaude mcp add --scope user souffle -- '/Applications/Soufflé.app/Contents/MacOS/souffle-mcp'"
+        },
+        {
+          "p": "<strong>Claude Desktop.</strong> No menu Claude da barra de menus do macOS, abra Settings… e depois Developer → Edit Config. O arquivo é <code>~/Library/Application Support/Claude/claude_desktop_config.json</code>. Adicione a entrada abaixo; se o arquivo já tiver um objeto <code>mcpServers</code>, adicione a ele apenas <code>souffle</code>. Depois encerre o Claude Desktop por completo e abra-o de novo. Se o servidor não aparecer, leia <code>mcp.log</code> e <code>mcp-server-souffle.log</code> em <code>~/Library/Logs/Claude</code>."
+        },
+        {
+          "code": "{\n  \"mcpServers\": {\n    \"souffle\": {\n      \"command\": \"/Applications/Soufflé.app/Contents/MacOS/souffle-mcp\"\n    }\n  }\n}"
+        },
+        {
+          "p": "<strong>Banco de dados.</strong> O servidor lê <code>~/Library/Application Support/com.souffle.desktop/souffle.db</code>; o processo auxiliar incluído no Soufflé Nightly lê o banco de dados da Nightly. A variável de ambiente <code>SOUFFLE_DB</code> prevalece sobre ambos: defina-a em um objeto <code>env</code> ao lado de <code>command</code> no Claude Desktop ou, com o Claude Code:"
+        },
+        {
+          "code": "claude mcp add --env SOUFFLE_DB=/path/to/souffle.db --transport stdio souffle -- '/Applications/Soufflé.app/Contents/MacOS/souffle-mcp'"
+        },
+        {
+          "p": "<strong>Ferramentas.</strong> São cinco. <code>limit</code> vale 20 por padrão e fica entre 1 e 200. Não há paginação."
+        },
+        {
+          "table": [
+            [
+              "<code>list_meetings</code>",
+              "Reuniões, das mais recentes às mais antigas. Todos os parâmetros são opcionais: <code>query</code>, <code>from</code>, <code>to</code>, <code>limit</code>. Retorna <code>meetings</code>, cada uma com <code>id</code>, <code>title</code>, <code>started_at</code>, <code>ended_at</code>, <code>is_ongoing</code>, <code>duration_seconds</code>, <code>participants</code> (nomes), <code>has_summary</code>, <code>has_compact</code> e <code>has_notes</code>."
+            ],
+            [
+              "<code>get_meeting</code>",
+              "Uma reunião. <code>id</code> é obrigatório, <code>include</code> é opcional. Retorna os campos da reunião e as seções pedidas, descritas abaixo."
+            ],
+            [
+              "<code>search_meetings</code>",
+              "Busca de texto completo só nas transcrições de reuniões. <code>query</code> é obrigatório, <code>limit</code> é opcional; uma busca em branco não retorna nada. Retorna <code>results</code> por ordem de relevância, cada um com <code>id</code>, <code>title</code>, <code>started_at</code> e um <code>snippet</code> em que as correspondências ficam entre <code>**</code> e os cortes são marcados com <code>...</code>."
+            ],
+            [
+              "<code>get_latest_meeting</code>",
+              "A última reunião iniciada. Aceita o parâmetro opcional <code>include</code> e retorna os mesmos campos que <code>get_meeting</code>."
+            ],
+            [
+              "<code>list_dictations</code>",
+              "Histórico de ditados, dos mais recentes aos mais antigos. <code>limit</code> opcional. Retorna <code>entries</code> com <code>id</code>, <code>text</code> e <code>timestamp</code>. Sem busca nem filtro de data."
+            ]
+          ]
+        },
+        {
+          "p": "<strong>Parâmetros de busca e data.</strong>"
+        },
+        {
+          "table": [
+            [
+              "<code>query</code>",
+              "<a href=\"https://www.sqlite.org/fts5.html#full_text_query_syntax\">Sintaxe FTS5</a>, aplicada só ao texto das transcrições: títulos, notas, resumos e ditados não entram na busca. Coloque entre aspas uma frase ou uma palavra com hífen, como <code>\"follow-up\"</code>. Em <code>list_meetings</code>, um valor em branco significa sem filtro. Um termo isolado também corresponde aos campos internos de tipo e id do índice, então <code>meeting</code> corresponde a todas as reuniões: escreva <code>content:meeting</code> para buscar só no texto da transcrição."
+            ],
+            [
+              "<code>from</code>",
+              "Início mais antigo, inclusive: uma data ou data e hora ISO 8601, lida como UTC quando não há fuso."
+            ],
+            [
+              "<code>to</code>",
+              "Início mais recente, inclusive. Uma data sozinha significa meia-noite no começo daquele dia e, portanto, exclui as reuniões mais tarde no mesmo dia: informe o dia seguinte. Uma data que não pode ser interpretada não corresponde a nada."
+            ],
+            [
+              "<code>include</code>",
+              "Qualquer combinação de <code>transcript</code>, <code>summary</code>, <code>notes</code>, <code>metadata</code>, <code>compact</code>. Omitido ou vazio significa tudo; um valor desconhecido é rejeitado."
+            ]
+          ]
+        },
+        {
+          "p": "<strong>Seções da reunião.</strong> <code>get_meeting</code> sempre retorna <code>id</code>, <code>title</code>, <code>started_at</code>, <code>ended_at</code>, <code>is_ongoing</code> e <code>duration_seconds</code>. Os campos abaixo são <code>null</code> quando não pedidos ou ausentes. Use o resumo para uma visão geral, a versão compacta para uma primeira leitura econômica, mas com perdas (verifique <code>is_stale</code>), e a transcrição para citações exatas. <code>list_meetings</code> expõe <code>has_compact</code>."
+        },
+        {
+          "table": [
+            [
+              "<code>transcript</code>",
+              "A transcrição editada, se você a editou; caso contrário, parágrafos precedidos de <code>Me:</code> ou <code>Them:</code> quando a origem da fala é conhecida, sem marcações de tempo."
+            ],
+            [
+              "<code>summary</code>, <code>structured_summary</code>",
+              "Ambos selecionados por <code>summary</code>. O estruturado tem <code>decisions</code>, <code>action_items</code> (<code>text</code>, <code>owner</code>) e <code>open_questions</code>."
+            ],
+            [
+              "<code>notes</code>",
+              "Suas notas da reunião."
+            ],
+            [
+              "<code>metadata</code>",
+              "<code>calendar_event_id</code>, <code>participants</code> (<code>name</code>, <code>email</code>, <code>is_organizer</code>), <code>summary_model</code>, <code>summary_generated_at</code>, <code>segment_count</code>."
+            ],
+            [
+              "<code>compact_transcript</code>",
+              "Selecionado por <code>compact</code>: <code>text</code>, <code>model</code>, <code>rate</code> (a parcela do texto que se pretendia manter), <code>generated_at</code>, <code>is_stale</code>, <code>source_sha256</code>, <code>approx_tokens</code> (uma estimativa)."
+            ]
+          ]
+        },
+        {
+          "p": "<strong>Recurso de reunião.</strong> Cada reunião também é um recurso, <code>souffle://meeting/{id}</code>. A listagem retorna as 200 reuniões mais recentes, identificadas pelo título, sem página seguinte; qualquer id de reunião pode ser lido. A leitura retorna Markdown com título, hora de início, resumo, decisões, ações, perguntas em aberto (cada seção só quando existe) e a transcrição. As notas e a transcrição compacta não são incluídas: use <code>get_meeting</code>. Nenhum template de recurso é anunciado."
+        },
+        {
+          "p": "<strong>Reuniões em andamento</strong> podem ser lidas ao vivo: <code>ended_at</code> é <code>null</code> e <code>is_ongoing</code> é <code>true</code>. Antes de ler uma delas, o servidor pede ao app aberto que salve todos os segmentos finalizados, então só faltam as palavras que ainda estão sendo transcritas. A busca abrange o texto salvo até o momento: ela não dispara um salvamento, então os últimos segmentos (até cerca de 15) podem ainda não ser encontrados."
+        },
+        {
+          "table": [
+            [
+              "O servidor encerra na inicialização: <em>Souffle database not found</em>",
+              "Abra o Soufflé pelo menos uma vez ou corrija <code>SOUFFLE_DB</code>."
+            ],
+            [
+              "Toda chamada informa uma versão de esquema mais nova",
+              "Um Soufflé mais novo gravou o banco de dados. Atualize o app e reinicie o cliente MCP."
+            ],
+            [
+              "<em>Query failed</em> em uma busca",
+              "Sintaxe FTS5 inválida: coloque os termos entre aspas."
+            ],
+            [
+              "<em>Meeting not found</em>, <em>No meetings found</em>",
+              "Id desconhecido ou nenhuma reunião gravada ainda."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cli",
+      "h": "CLI sem interface gráfica",
+      "blocks": [
+        {
+          "p": "O binário <code>souffle</code> pode transcrever um arquivo, medir o desempenho de um modelo e resumir ou compactar uma reunião salva sem abrir o app. Ele vem dentro do pacote do app e não é adicionado ao seu <code>PATH</code>, então chame-o pelo caminho completo ou crie um link simbólico uma vez."
+        },
+        {
+          "code": "# Executar diretamente\n\"/Applications/Soufflé.app/Contents/MacOS/souffle\" --list-engines\n\n# Ou disponibilizar como comando `souffle`\nln -s \"/Applications/Soufflé.app/Contents/MacOS/souffle\" /usr/local/bin/souffle"
+        },
+        {
+          "p": "Ele só roda sem interface quando a linha de comando contém uma das seis ações abaixo. Qualquer outra coisa <strong>abre o app</strong>, inclusive um simples <code>souffle --help</code> ou uma opção desconhecida sozinha. Para exibir a ajuda, acrescente uma ação: <code>souffle --list-engines --help</code>. Não há subcomandos nem <code>--version</code>."
+        },
+        {
+          "table": [
+            [
+              "<code>--list-engines</code>",
+              "Lista os ids e nomes dos motores."
+            ],
+            [
+              "<code>--list-models</code>",
+              "Lista todas as combinações de motor, modelo e backend com o estado da instalação."
+            ],
+            [
+              "<code>--transcribe-file &lt;WAV&gt;</code>",
+              "Transcreve um arquivo WAV e exibe o texto."
+            ],
+            [
+              "<code>--summarize-meeting &lt;ID&gt;</code>",
+              "Resume uma reunião salva, guarda o resumo com ela e exibe a reunião."
+            ],
+            [
+              "<code>--compact-meeting &lt;ID&gt;</code>",
+              "Salva e exibe uma transcrição compacta de uma reunião parada (experimental)."
+            ],
+            [
+              "<code>--aec-replay &lt;WAV&gt;</code>",
+              "Ferramenta de desenvolvimento para o cancelamento de eco. Reproduz uma gravação estéreo sem perdas float32 a 48 kHz (microfone à esquerda, áudio do sistema à direita) e sempre exibe métricas em JSON. O app só grava esse arquivo quando é iniciado com <code>SOUFFLE_AEC_DIAGNOSTIC=1</code> e a retenção do áudio das reuniões está ativada."
+            ]
+          ]
+        },
+        {
+          "p": "<code>--compact-meeting</code> e <code>--summarize-meeting</code> não podem ser combinados entre si nem com nenhuma outra ação. <code>--aec-replay</code> não pode ser combinado com <code>--transcribe-file</code> nem com uma lista. Se as duas listas forem pedidas, <code>--list-engines</code> prevalece, e uma lista tem prioridade sobre <code>--transcribe-file</code>. Uma opção que não se aplica à ação é ignorada."
+        },
+        {
+          "p": "<strong>Transcrição.</strong> O WAV deve ser mono, PCM de 16 bits ou float de 32 bits; qualquer taxa de amostragem é convertida. Converta antes outros formatos, por exemplo com <code>ffmpeg -i input.m4a -ac 1 output.wav</code>. O modelo de voz já deve ter sido baixado. O texto é a saída do próprio motor, sem o dicionário nem o filtro de hesitações do app."
+        },
+        {
+          "code": "souffle --list-models --json\nsouffle --transcribe-file audio.wav\nsouffle --transcribe-file audio.wav --json\nsouffle --transcribe-file audio.wav --engine whisper --repeat 5"
+        },
+        {
+          "table": [
+            [
+              "<code>--engine, --model, --backend</code>",
+              "Ids obtidos com <code>--list-engines</code> e <code>--list-models</code>. Sem nenhum deles, é usado o modelo selecionado no app (o modelo padrão, com um aviso, se os ajustes não puderem ser lidos). Com qualquer um deles, a seleção salva é ignorada: o motor padrão é <code>kyutai</code>, que só reconhece francês e inglês, o modelo é o primeiro do motor, e o backend é o recomendado. Para português, informe outro motor."
+            ],
+            [
+              "<code>--repeat N</code>",
+              "Transcreve o arquivo N vezes (padrão 1; 0 conta como 1). O modelo é carregado uma vez e o estado do motor é zerado entre as execuções, então isto serve como teste de desempenho."
+            ],
+            [
+              "<code>--json</code>",
+              "Exibe JSON em vez de texto e registra apenas avisos."
+            ]
+          ]
+        },
+        {
+          "p": "A transcrição sempre lê o banco de dados do próprio app: <code>--database</code> e <code>SOUFFLE_DB</code> não se aplicam a ela. Com <code>--json</code>, ela exibe um objeto em uma só linha (quebrada aqui). <code>profile_source</code> é <code>flags</code>, <code>persisted_settings</code> ou <code>default</code>; <code>rtf</code> é a duração do áudio dividida pelo tempo de processamento, então quanto maior, mais rápido; com várias execuções, <code>text</code> vem da última."
+        },
+        {
+          "code": "{\"text\":\"…\",\"audio_seconds\":12.5,\"engine\":\"…\",\"model\":\"…\",\"backend\":\"…\",\n \"profile_source\":\"persisted_settings\",\"runs\":[{\"wall_ms\":900.0,\"rtf\":13.9}]}"
+        },
+        {
+          "p": "<strong>Ações de reunião.</strong> Os ids das reuniões vêm da ferramenta MCP <code>list_meetings</code>. As duas ações são experimentais e funcionam com Resumos de reuniões ativado ou não no app; os resumos saem só em francês ou inglês. As opções informadas valem para uma execução e não são salvas."
+        },
+        {
+          "code": "souffle --summarize-meeting MEETING_ID\nsouffle --summarize-meeting MEETING_ID --summary-provider ollama --json\nsouffle --summarize-meeting MEETING_ID --summary-model qwen2.5:7b --summary-compression on\nsouffle --compact-meeting MEETING_ID --json\nsouffle --summarize-meeting MEETING_ID --database /path/to/copy.db"
+        },
+        {
+          "table": [
+            [
+              "<code>--summary-provider auto|apple-intelligence|ollama</code>",
+              "Escolhe o modelo quando <code>--summary-model</code> está ausente. <code>auto</code> dá preferência ao Apple Intelligence e, depois, ao Ollama. Para o Ollama, o modelo salvo, se disponível; caso contrário, o primeiro da lista. O padrão é a escolha salva."
+            ],
+            [
+              "<code>--summary-model &lt;ID&gt;</code>",
+              "<code>apple-intelligence</code> ou o nome de um modelo do Ollama; nesse caso, o id define o provedor."
+            ],
+            [
+              "<code>--summary-compression on|off</code>",
+              "Substitui a opção que comprime as transcrições longas antes do resumo. Só importa quando a transcrição precisa de etapas intermediárias. Um resumo nunca baixa o modelo de compressão: sem uma versão compacta atual ou um modelo instalado, o original é resumido."
+            ],
+            [
+              "<code>--database &lt;PATH&gt;</code>",
+              "Só para ações de reunião. Sem ela, é usado <code>SOUFFLE_DB</code> e, na falta dele, o banco de dados do app. Ajustes como o endereço do Ollama e o template de resumo padrão vêm desse banco. Ele é aberto para escrita: um arquivo ausente é criado e um mais antigo é migrado, então use uma cópia se ele não puder mudar."
+            ],
+            [
+              "<code>--json</code>",
+              "Exibe o resultado em uma só linha e registra apenas avisos."
+            ]
+          ]
+        },
+        {
+          "p": "<code>--summarize-meeting</code> exibe a reunião salva como JSON (indentado sem <code>--json</code>). <code>--compact-meeting</code> precisa de uma reunião parada. Retorna a versão compacta atual, se houver; caso contrário, gera uma, baixando antes o modelo de compressão se ele faltar (cerca de 713 MB). Exibe o texto compacto ou, com <code>--json</code>, um objeto com <code>text</code>, <code>model</code>, <code>rate</code>, <code>generated_at</code>, <code>is_stale</code>, <code>source_sha256</code> e <code>approx_tokens</code>."
+        },
+        {
+          "p": "<strong>Logs e códigos de saída.</strong> Os resultados vão para stdout; os logs, para stderr. <code>SOUFFLE_LOG</code> define o filtro de log; o padrão é <code>souffle=info,warn</code>, ou <code>souffle=warn,warn</code> com <code>--json</code>."
+        },
+        {
+          "table": [
+            [
+              "<code>0</code>",
+              "Sucesso ou ajuda exibida."
+            ],
+            [
+              "<code>1</code>",
+              "Argumentos inválidos, um problema de preparação (perfil desconhecido, modelo não baixado, WAV ilegível, falha ao carregar o modelo) ou uma ação de reunião ou reprodução que falhou."
+            ],
+            [
+              "<code>2</code>",
+              "A própria transcrição falhou."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "troubleshooting",
+      "h": "Solução de problemas",
+      "blocks": [
+        {
+          "p": "Primeiro o sintoma, depois a causa mais comum."
+        },
+        {
+          "table": [
+            [
+              "Os outros participantes não aparecem na transcrição",
+              "A captura do áudio do sistema exige macOS 14.4 ou posterior e a permissão Áudio do sistema. Quando ela não está disponível, a transcrição recebe a indicação <em>Somente microfone</em> e grava apenas o seu microfone."
+            ],
+            [
+              "Um atalho Segurar para falar de uma só tecla não faz nada",
+              "Teclas modificadoras sozinhas e F5 a F12 precisam da permissão de Acessibilidade para a captura nativa. Ajustes → Sistema → Permissões leva até ela."
+            ],
+            [
+              "O texto ditado não é inserido",
+              "A colagem automática pode estar desativada; nesse caso, o texto está na área de transferência. Se não for isso, é a permissão de Acessibilidade. Se o Soufflé já aparece marcado na lista, a entrada pode ter ficado obsoleta após uma atualização: remova-a com o botão de menos e adicione-a de novo, ou use <em>Reparar</em> em Ajustes → Sistema → Permissões."
+            ],
+            [
+              "Um app recusa a colagem",
+              "Terminais e campos seguros costumam recusar um ⌘V sintético. Mude Método de colagem para Digitação simulada em Ajustes → Interface → Avançado."
+            ],
+            [
+              "O microfone errado é usado",
+              "Mova o microfone desejado para o topo da ordem de preferência e escolha outro em Microfone com a tampa fechada, em Ajustes → Áudio."
+            ],
+            [
+              "O refinamento ou os resumos não fazem nada",
+              "Os dois precisam de um provedor. Sem o Apple Intelligence (macOS 26+), instale o Ollama e escolha um modelo em Ajustes → IA. O motivo de uma etapa ter sido ignorada aparece na mensagem de estado e é gravado no log."
+            ],
+            [
+              "O download de um modelo parou no meio",
+              "Selecione o modelo de novo para reiniciar o download. Apagar a pasta dele em <code>models/</code> força um novo download completo."
+            ],
+            [
+              "Qualquer outra coisa",
+              "Ajustes → Sistema → Dados mostra a pasta de dados. <code>logs/</code> guarda os logs recentes, que são o que um relato de problema precisa."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "uninstall",
+      "h": "Desinstalar",
+      "blocks": [
+        {
+          "p": "Se foi instalado com o Homebrew:"
+        },
+        {
+          "code": "brew uninstall --cask souffle"
+        },
+        {
+          "p": "Caso contrário, arraste o Soufflé para fora de Aplicativos."
+        },
+        {
+          "p": "Nos dois casos, seus dados ficam. Para removê-los também, encerre o Soufflé e apague <code>~/Library/Application&nbsp;Support/com.souffle.desktop/</code>: reuniões, ditados, áudio gravado e modelos ficam todos ali."
+        },
+        {
+          "p": "Para liberar espaço sem desinstalar, selecione um modelo de voz que você não usa mais e apague-o em Ajustes → Transcrição → Apagar modelo baixado; depois selecione o modelo que quer manter: um modelo apagado que continua selecionado é baixado de novo na próxima abertura."
+        }
+      ]
+    },
+    {
+      "id": "build",
+      "h": "Compilar a partir do código-fonte",
+      "blocks": [
+        {
+          "p": "O app é escrito em Rust com uma interface nativa em <a href=\"https://slint.dev/\">Slint</a>, mais um pouco de Swift para o painel flutuante. Para compilá-lo, você precisa de um Mac com Apple Silicon, do <a href=\"https://rustup.rs/\">Rust</a>, das ferramentas de linha de comando do Xcode e do cmake (<code>brew install cmake</code>)."
+        },
+        {
+          "code": "git clone https://github.com/damione1/souffle.git\ncd souffle\nmake nightly"
+        },
+        {
+          "p": "<code>make nightly</code> compila e abre o <strong>Soufflé Nightly</strong>, uma versão de depuração com identidade própria que convive com um Soufflé instalado. <code>./scripts/bundle-macos.sh</code> gera um pacote de lançamento assinado."
+        }
+      ]
+    },
+    {
+      "id": "issues",
+      "h": "Relatar um problema",
+      "blocks": [
+        {
+          "p": "Se algo não funciona como esta documentação descreve, <a href=\"https://github.com/damione1/souffle/issues\">abra uma issue</a>. Inclua sua versão do macOS, o modelo do seu Mac, os dispositivos de áudio envolvidos e um log da pasta <code>logs/</code>."
+        },
+        {
+          "p": "O relato útil mais rápido é <em>Copiar diagnósticos</em>, em Ajustes → Sistema → Diagnóstico. Ele copia a versão do app, o estado do pipeline, se o registro detalhado está ativado, os caminhos dos dados e do log e as últimas linhas do log. As linhas de transcrição são removidas, e sua pasta pessoal aparece como <code>~</code>. Cole tudo na issue."
+        },
+        {
+          "p": "A opção <em>Registro detalhado</em>, na mesma página, eleva o log ao nível Debug e grava o texto reconhecido no arquivo de log do seu Mac; essas linhas são removidas dos diagnósticos copiados. Enquanto ela está ativada, os 3 primeiros segundos do microfone de um ditado ou de uma reunião também podem ser gravados em um arquivo na pasta de dados, apagado quando a sessão termina. Quem desenvolve pode definir <code>SOUFFLE_LOG</code> (por exemplo, <code>SOUFFLE_LOG=souffle=trace,warn</code>) para escolher o filtro de log de uma única execução; ele tem prioridade sobre a opção."
+        },
+        {
+          "p": "A gravação de cancelamento de eco criada com <code>SOUFFLE_AEC_DIAGNOSTIC=1</code> ocupa cerca de 1,38 GB por hora e para após uma hora. Ela contém o áudio da reunião, então não a compartilhe."
+        }
+      ]
+    },
+    {
+      "id": "license",
+      "h": "Licença",
+      "blocks": [
+        {
+          "p": "Copyright © 2026 Damien Goehrig. Publicado sob a GNU General Public License v3.0 ou posterior. Você pode usar, estudar, modificar e redistribuir o Soufflé livremente, desde que as obras derivadas sejam publicadas sob a mesma licença."
+        }
+      ]
+    },
+    {
+      "id": "workspace",
+      "h": "Workspace",
+      "icon": "layers",
+      "blocks": [
+        {
+          "p": "O Soufflé é um único processo Rust com uma interface nativa em <a href=\"https://slint.dev/\">Slint</a>, mais um pouco de Swift para o painel flutuante, o Apple Speech e o Apple Intelligence. Só o servidor MCP roda como um processo separado, somente leitura. O workspace do Cargo fica em <code>app/</code>. A referência completa é o <a href=\"https://github.com/damione1/souffle/blob/master/ARCHITECTURE.md\">ARCHITECTURE.md</a> do repositório."
+        },
+        {
+          "table": [
+            [
+              "<code>souffle</code>",
+              "A biblioteca de backend <code>souffle_lib</code> (<code>app/src</code>): captura de áudio, motores de voz, pipeline, máquina de estados, banco de dados, comandos, integração com o macOS e linha de comando sem interface."
+            ],
+            [
+              "<code>souffle-slint</code>",
+              "O binário do app: as telas em Slint, seus controladores em Rust e as traduções."
+            ],
+            [
+              "<code>souffle-schema</code>",
+              "Aquilo em que o app e o servidor MCP precisam concordar: nomes SQL, versão do esquema, formatos de linha compartilhados."
+            ],
+            [
+              "<code>souffle-mcp</code>",
+              "O servidor MCP incluído no pacote. Ele lê o banco de dados sem poder alterá-lo."
+            ],
+            [
+              "<code>souffle-typography</code>",
+              "As fontes incluídas e as regras de tipografia verificadas quando a interface é compilada."
+            ]
+          ]
+        },
+        {
+          "p": "A interface chama diretamente as funções do backend e lê o estado por propriedades e callbacks do Slint. Não há IPC, serialização nem camada de bindings gerada entre os dois."
+        }
+      ]
+    },
+    {
+      "id": "threads",
+      "h": "Threads",
+      "icon": "sliders",
+      "blocks": [
+        {
+          "p": "As threads de longa duração têm nome, então um relatório de falha ou um <code>sample</code> diz qual delas estava envolvida."
+        },
+        {
+          "table": [
+            [
+              "main",
+              "O loop de eventos do Slint e todos os objetos do AppKit: janelas, painel flutuante, item da barra de menus."
+            ],
+            [
+              "<code>audio-capture</code>",
+              "Fluxo do microfone, áudio do sistema, mixagem, cancelamento de eco, reamostragem."
+            ],
+            [
+              "<code>engine-actor</code>",
+              "Dona exclusiva do motor de voz: carregamento do modelo, inferência, encerramento. Também cuida da detecção de atividade de voz, dos filtros de texto e do callback de segmentos."
+            ],
+            [
+              "<code>device-watch</code>",
+              "Notificações de dispositivos de áudio. <code>input-route</code> reage a elas trocando de microfone."
+            ],
+            [
+              "<code>meeting-recorder</code>",
+              "Codifica o áudio da reunião quando a retenção de áudio está ativada."
+            ],
+            [
+              "<code>native-action-receiver</code>",
+              "Encaminha à interface os pedidos da barra de menus, dos atalhos e do painel flutuante."
+            ]
+          ]
+        },
+        {
+          "code": "UI (main thread)                          backend threads\ncommands::*  --AudioCommand-->               audio-capture\ncommands::*  --EngineCommand-->              engine-actor\naudio-capture --AudioMessage (bounded)-->    engine-actor\nengine-actor  --SegmentCallback--> ProgressChannel --> UI event loop\nany thread    --NativeAction--> native-action-receiver --> UI event loop"
+        },
+        {
+          "p": "A fila de áudio entre a captura e o motor é limitada. Quando a inferência fica atrás do tempo real e a fila enche, a captura descarta e conta o bloco em vez de bloquear o callback de áudio; essa contagem aparece na saúde do pipeline."
+        }
+      ]
+    },
+    {
+      "id": "lock-invariant",
+      "h": "A regra de locks",
+      "icon": "warning",
+      "blocks": [
+        {
+          "p": "<strong>Nunca chame uma operação de janela ou do AppKit enquanto segura um mutex de <code>AppState</code>.</strong> Essas chamadas esperam pela thread principal. A thread principal também é onde a interface executa os comandos, e um comando pode estar esperando justamente por esse mutex: as duas threads esperam então para sempre."
+        },
+        {
+          "p": "Por isso, uma mudança de estado tem duas etapas em <code>app/src/state.rs</code>: <code>transition_unsynced</code> obtém o lock, aplica a mudança e o libera; <code>sync_transition</code> atualiza depois a janela, o painel flutuante e a barra de menus sem segurar nenhum lock. O resto do código segue o mesmo formato: copie do lock o que precisar, feche o escopo e só então mexa em uma janela."
+        }
+      ]
+    },
+    {
+      "id": "state-machine",
+      "h": "Uma única máquina de estados",
+      "icon": "target",
+      "blocks": [
+        {
+          "p": "<code>AppStateMachine</code> (<code>app/src/state_machine.rs</code>) é a única autoridade sobre o que o app está fazendo: ocioso, baixando, carregando, pronto, gravando um ditado ou uma reunião, parando ou em erro. Nada mais guarda uma cópia própria. Quando ela muda, a interface relê um snapshot, e os comandos a consultam antes de iniciar ou parar qualquer coisa."
+        }
+      ]
+    },
+    {
+      "id": "audio-to-database",
+      "h": "Do microfone ao banco de dados",
+      "icon": "mic",
+      "blocks": [
+        {
+          "table": [
+            [
+              "1. Captura",
+              "<code>audio-capture</code> lê o microfone e, em uma reunião, o áudio do sistema; cancela o eco, reamostra e coloca o áudio na fila."
+            ],
+            [
+              "2. Sessão",
+              "Em <code>engine-actor</code>, os ditados e as reuniões mixadas usam <code>SingleMode</code>, controlado pela detecção de atividade de voz. As reuniões que separam Eu de Outros usam <code>DiarizedMode</code>: as duas fontes passam por um só motor, como duas pistas que avançam juntas."
+            ],
+            [
+              "3. Texto",
+              "O motor retorna segmentos provisórios e finais. Os filtros de texto (dicionário, hesitações, espaços) passam por cada um, e depois o callback da sessão o recebe."
+            ],
+            [
+              "4. Armazenamento",
+              "Todos os segmentos vão para a interface. Um ditado é salvo no histórico quando para. Uma reunião acrescenta seus segmentos finais ao SQLite em pequenos lotes, o que também atualiza a busca de texto completo, e é salva por inteiro quando para."
+            ]
+          ]
+        },
+        {
+          "p": "A linha da reunião é gravada antes do primeiro segmento, então uma falha perde no máximo um lote não salvo. Se uma sessão falha durante a gravação, o app salva o que tem no histórico antes de informar o erro."
+        }
+      ]
+    },
+    {
+      "id": "mcp-sidecar",
+      "h": "Banco de dados e servidor MCP",
+      "icon": "server",
+      "blocks": [
+        {
+          "p": "SQLite em modo WAL, com esquema versionado e migrações passo a passo. A busca usa uma tabela FTS5."
+        },
+        {
+          "p": "O servidor MCP reimplementa suas consultas de leitura em vez de depender do crate do app, então é compilado sem o código de áudio, inferência e interface. Os nomes compartilhados ficam em <code>souffle-schema</code>, e <code>app/tests/mcp_sidecar_contract.rs</code> grava pelo app e relê pelo servidor para detectar qualquer divergência."
+        }
+      ]
+    },
+    {
+      "id": "dev-setup",
+      "h": "Preparar o ambiente",
+      "icon": "download",
+      "blocks": [
+        {
+          "p": "Você precisa de um Mac com Apple Silicon, do <a href=\"https://rustup.rs/\">Rust</a> stable, das ferramentas de linha de comando do Xcode e do cmake. A verificação das traduções também precisa do GNU gettext e do <code>slint-tr-extractor</code> na mesma versão do crate <code>slint</code> em <code>app/Cargo.lock</code>."
+        },
+        {
+          "code": "git clone https://github.com/damione1/souffle.git\ncd souffle\nmake nightly"
+        },
+        {
+          "p": "<code>make nightly</code> compila e abre o <strong>Soufflé Nightly</strong>, com dados e permissões próprios. <code>make nightly-fresh</code> os apaga antes, para repetir a configuração do primeiro uso. O workspace do Cargo fica em <code>app/</code>, então os comandos do cargo recebem <code>--manifest-path app/Cargo.toml</code>."
+        }
+      ]
+    },
+    {
+      "id": "checks",
+      "h": "Verificações antes de um pull request",
+      "icon": "checks",
+      "blocks": [
+        {
+          "p": "Execute estes comandos na raiz do repositório. Eles correspondem ao job nativo completo da CI:"
+        },
+        {
+          "code": "./scripts/build-mcp-sidecar.test.sh\ncargo fmt --manifest-path app/Cargo.toml --all -- --check\ncargo clippy --locked --manifest-path app/Cargo.toml --workspace --all-targets -- -D warnings\ncargo test --locked --manifest-path app/Cargo.toml --workspace\n./scripts/check_slint_translations.sh"
+        },
+        {
+          "p": "Pull requests para <code>develop</code> só executam verificações rápidas no Linux. A compilação nativa completa roda quando <code>develop</code> é promovido para <code>master</code>, então execute os comandos acima localmente. Ao mudar uma tabela lida pelo servidor MCP, execute também <code>cargo test --manifest-path app/Cargo.toml --test mcp_sidecar_contract</code>."
+        }
+      ]
+    },
+    {
+      "id": "conventions",
+      "h": "Convenções",
+      "icon": "pencil",
+      "blocks": [
+        {
+          "table": [
+            [
+              "Branches",
+              "Crie a branch a partir de <code>develop</code> e abra o pull request para ela. <code>master</code> só recebe promoções."
+            ],
+            [
+              "Commits",
+              "Conventional commits com escopo, como <code>fix(meeting): ...</code>."
+            ],
+            [
+              "Texto da interface",
+              "Todo texto visível em um arquivo <code>.slint</code> usa <code>@tr(...)</code> e precisa de uma tradução em inglês e outra em francês em <code>app/souffle-slint/lang</code>."
+            ],
+            [
+              "Matches",
+              "O workspace proíbe <code>clippy::wildcard_enum_match_arm</code>: liste todas as variantes em vez de <code>_ =&gt;</code>."
+            ],
+            [
+              "Locks",
+              "Nunca mexa em uma janela enquanto segura um mutex de <code>AppState</code>. Veja <a href=\"../architecture/#lock-invariant\">a regra de locks</a>."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "releases",
+      "h": "Lançamentos",
+      "icon": "send",
+      "blocks": [
+        {
+          "p": "Quem mantém o projeto publica as versões. As notas da versão são a mensagem de uma tag de versão anotada; o workflow Release a usa como texto da release no GitHub ou, se ela estiver vazia, recorre a notas geradas a partir dos pull requests integrados."
+        },
+        {
+          "code": "git tag -a --cleanup=verbatim vX.Y.Z -F release-notes.md\ngit push origin vX.Y.Z"
+        },
+        {
+          "p": "O workflow compila, assina e autentica o app e deixa uma release em rascunho para ser conferida antes da publicação. A lista completa está em <a href=\"https://github.com/damione1/souffle/blob/master/docs/engineering/ci.md\">docs/engineering/ci.md</a>, e a versão resumida em <a href=\"https://github.com/damione1/souffle/blob/master/CONTRIBUTING.md\">CONTRIBUTING.md</a>."
+        }
+      ]
+    }
+  ],
+  "startHere": "É a sua primeira vez no Soufflé?",
+  "breadcrumb": "Trilha de navegação",
+  "navigation": "Conteúdo e outros guias",
+  "onThisPage": "Neste guia",
+  "allGuides": "Todos os guias",
+  "quickStart": "Comece aqui",
+  "nextSteps": "Próximos passos",
+  "updated": "Atualizado em",
+  "updatedDate": "26 de novembro de 2026",
+  "readGuide": "Guia:",
+  "experimental": "Experimental"
+}
