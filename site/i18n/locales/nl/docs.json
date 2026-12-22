@@ -1042,7 +1042,7 @@
             ],
             [
               "Interfacetekst",
-              "Elke zichtbare tekst in een <code>.slint</code>-bestand gebruikt <code>@tr(...)</code> en heeft een Engelse en een Franse vertaling nodig in <code>app/souffle-slint/lang</code>."
+              "Elke zichtbare tekst in een <code>.slint</code>-bestand gebruikt <code>@tr(...)</code> en heeft voor elke ondersteunde taal een vertaling nodig in <code>app/souffle-slint/lang</code>."
             ],
             [
               "Match-expressies",

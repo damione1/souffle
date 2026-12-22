@@ -1042,7 +1042,7 @@
             ],
             [
               "Testi dell'interfaccia",
-              "Ogni stringa visibile in un file <code>.slint</code> usa <code>@tr(...)</code> e richiede una traduzione inglese e una francese in <code>app/souffle-slint/lang</code>."
+              "Ogni stringa visibile in un file <code>.slint</code> usa <code>@tr(...)</code> e richiede una voce per ogni lingua supportata in <code>app/souffle-slint/lang</code>."
             ],
             [
               "Match",
