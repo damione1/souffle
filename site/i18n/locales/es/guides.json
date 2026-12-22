@@ -36,7 +36,7 @@
     "steps": [
       "Para dictar en español, empieza por Parakeet TDT 0.6B v3, el más ligero (670 MB), o por Whisper Large V3 Turbo (1,6 GB). Kyutai STT 1B, el predeterminado, escribe en tiempo real, pero solo en francés e inglés. Todos sirven para separar Yo/Otros en las reuniones.",
       "Para otros idiomas, compara Whisper, Parakeet y Apple Speech, si está disponible. Whisper y Parakeet muestran vistas previas revisables y completan el texto al detener; todos pueden mantener separadas las fuentes Yo/Otros en las reuniones.",
-      "Selecciona el motor y el idioma en Ajustes → Transcripción y termina la descarga antes de quedarte sin conexión. Apple Speech requiere un Mac compatible con macOS 26 y recursos de idioma, que gestiona macOS. Los archivos del modelo seleccionado se pueden eliminar en Ajustes → Transcripción; si sigue seleccionado, se vuelve a descargar la próxima vez que se abra la app."
+      "En Ajustes → Transcripción, elige un modelo compatible con tu idioma y espera a que termine la descarga antes de quedarte sin conexión. Apple Speech requiere un Mac compatible con macOS 26 y recursos de idioma, que gestiona macOS. Los archivos del modelo seleccionado se pueden eliminar en Ajustes → Transcripción; si sigue seleccionado, se vuelve a descargar la próxima vez que se abra la app."
     ]
   },
   "summaries": {

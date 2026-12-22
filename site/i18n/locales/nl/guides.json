@@ -36,7 +36,7 @@
     "steps": [
       "Begin voor Nederlands met Parakeet TDT 0.6B v3: 25 talen, automatisch herkend, en de kleinste download. Kies Kyutai STT 1B alleen als je in het Frans of Engels dicteert. Beide houden in vergaderingen Ik en Anderen gescheiden.",
       "Vergelijk Parakeet met Whisper, en met Apple Speech als dat jouw taal op je Mac ondersteunt. Whisper en Parakeet tonen een livevoorbeeld dat kan veranderen en ronden de tekst af als je stopt. Alle drie kunnen in vergaderingen Ik en Anderen gescheiden houden.",
-      "Selecteer de engine en de taal in Instellingen → Transcriptie en laat de download afronden voordat je offline gaat. Apple Speech vereist een ondersteunde Mac met macOS 26 en taalbestanden, die macOS beheert. De bestanden van het geselecteerde model kun je verwijderen in Instellingen → Transcriptie. Blijft het model geselecteerd, dan wordt het bij de volgende start opnieuw gedownload."
+      "Kies in Instellingen → Transcriptie een model dat je taal ondersteunt en wacht tot de download klaar is voordat je offline gaat. Apple Speech vereist een ondersteunde Mac met macOS 26 en taalbestanden, die macOS beheert. De bestanden van het geselecteerde model kun je verwijderen in Instellingen → Transcriptie. Blijft het model geselecteerd, dan wordt het bij de volgende start opnieuw gedownload."
     ]
   },
   "summaries": {

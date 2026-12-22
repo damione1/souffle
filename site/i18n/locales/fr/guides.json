@@ -36,7 +36,7 @@
     "steps": [
       "Pour dicter en français et en anglais avec du texte en continu, commencez par Kyutai STT 1B. Il permet aussi la séparation Moi/Eux en réunion.",
       "Pour les autres langues, comparez Whisper, Parakeet et Apple Speech lorsqu’il est disponible. Whisper et Parakeet affichent des aperçus révisables puis finalisent à l’arrêt ; tous peuvent séparer les sources Moi/Eux en réunion.",
-      "Choisissez moteur et langue dans Paramètres → Transcription, puis terminez le téléchargement avant de passer hors ligne. Apple Speech exige un Mac et une langue compatibles sous macOS 26 ; ses ressources sont gérées par macOS. Les fichiers du modèle sélectionné se suppriment dans Paramètres → Transcription ; s'il reste sélectionné, il est téléchargé à nouveau au prochain lancement."
+      "Dans Paramètres → Transcription, choisissez un modèle qui prend en charge votre langue et attendez la fin du téléchargement avant de passer hors ligne. Apple Speech exige un Mac et une langue compatibles sous macOS 26 ; ses ressources sont gérées par macOS. Les fichiers du modèle sélectionné se suppriment dans Paramètres → Transcription ; s'il reste sélectionné, il est téléchargé à nouveau au prochain lancement."
     ]
   },
   "summaries": {

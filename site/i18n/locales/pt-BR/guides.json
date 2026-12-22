@@ -36,7 +36,7 @@
     "steps": [
       "Para ditar em português, comece com o Parakeet TDT 0.6B v3, o menor download, ou com o Whisper Large V3 Turbo. Os dois também separam Eu e Outros nas reuniões. Não fique no Kyutai STT 1B, que só reconhece francês e inglês.",
       "Compare Parakeet, Whisper e, se disponível, Apple Speech com a sua própria voz. Parakeet e Whisper mostram prévias ao vivo que podem mudar e finalizam ao parar; todos podem manter Eu e Outros separados nas reuniões.",
-      "Selecione o motor e o idioma em Ajustes → Transcrição e termine o download antes de ficar offline. O Apple Speech exige o macOS 26, um Mac compatível e recursos de idioma, gerenciados pelo sistema. Os arquivos do modelo selecionado podem ser apagados em Ajustes → Transcrição; se ele continuar selecionado, será baixado de novo na próxima abertura."
+      "Em Ajustes → Transcrição, escolha um modelo compatível com o seu idioma e espere o download terminar antes de ficar offline. O Apple Speech exige o macOS 26, um Mac compatível e recursos de idioma, gerenciados pelo sistema. Os arquivos do modelo selecionado podem ser apagados em Ajustes → Transcrição; se ele continuar selecionado, será baixado de novo na próxima abertura."
     ]
   },
   "summaries": {

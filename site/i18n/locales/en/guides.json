@@ -36,7 +36,7 @@
     "steps": [
       "For streaming dictation in French and English, start with Kyutai STT 1B. It is also suitable for Me/Them separation in meetings.",
       "For other languages, compare Whisper, Parakeet and available Apple Speech. Whisper and Parakeet show revisable live previews and finalize at stop; all can keep Me/Them sources separate in meetings.",
-      "Select the engine and language in Settings → Transcription and finish downloading before going offline. Apple Speech requires supported macOS 26 hardware and language assets; macOS manages those assets. The selected model's files can be deleted in Settings → Transcription; if it stays selected, it is downloaded again at the next launch."
+      "In Settings → Transcription, choose a model that supports your language and let it finish downloading before you go offline. Apple Speech requires supported macOS 26 hardware and language assets; macOS manages those assets. The selected model's files can be deleted in Settings → Transcription; if it stays selected, it is downloaded again at the next launch."
     ]
   },
   "summaries": {

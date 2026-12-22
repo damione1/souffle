@@ -36,7 +36,7 @@
     "steps": [
       "Per l'italiano scegli Parakeet, il più leggero, o Whisper. Il modello Kyutai predefinito riconosce solo francese e inglese. Nelle riunioni, sia Parakeet sia Whisper separano “Io” da “Altri”.",
       "Confronta Parakeet e Whisper con la tua voce e il tuo microfono: mostrano anteprime che possono cambiare e il testo finale quando interrompi. Apple Speech è un'altra opzione, se il tuo Mac e la tua lingua sono supportati. Tutti mantengono separate le voci “Io” e “Altri” nelle riunioni.",
-      "Seleziona motore e lingua in Impostazioni → Trascrizione e completa il download prima di lavorare offline. Apple Speech richiede hardware compatibile con macOS 26 e risorse linguistiche gestite da macOS. Puoi eliminare i file del modello selezionato in Impostazioni → Trascrizione: se resta selezionato, viene scaricato di nuovo al prossimo avvio."
+      "In Impostazioni → Trascrizione, scegli un modello che supporti la tua lingua e attendi la fine del download prima di lavorare offline. Apple Speech richiede hardware compatibile con macOS 26 e risorse linguistiche gestite da macOS. Puoi eliminare i file del modello selezionato in Impostazioni → Trascrizione: se resta selezionato, viene scaricato di nuovo al prossimo avvio."
     ]
   },
   "summaries": {

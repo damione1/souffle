@@ -36,7 +36,7 @@
     "steps": [
       "Do polskiego zacznij od modelu Parakeet: jest najmniejszy (670 MB) i szybki na CPU. Whisper (1,6 GB) działa na GPU. Oba same rozpoznają język, pokazują podgląd na żywo i na spotkaniach stosują podział Ja/Inni.",
       "Jeśli dyktujesz po francusku lub angielsku, możesz użyć Kyutai STT 1B, który wypisuje tekst na bieżąco. Dostępność Apple Speech zależy od Maca oraz jego języka i regionu. Te modele również stosują na spotkaniach podział Ja/Inni.",
-      "Wybierz silnik w sekcji Ustawienia → Transkrypcja i dokończ pobieranie, zanim przejdziesz w tryb offline. Apple Speech wymaga zgodnego Maca z macOS 26 i zasobów językowych, którymi zarządza macOS. Pliki wybranego modelu usuniesz w sekcji Ustawienia → Transkrypcja. Jeśli model pozostanie wybrany, zostanie pobrany ponownie przy następnym uruchomieniu."
+      "W sekcji Ustawienia → Transkrypcja wybierz model obsługujący Twój język i poczekaj na zakończenie pobierania, zanim przejdziesz w tryb offline. Apple Speech wymaga zgodnego Maca z macOS 26 i zasobów językowych, którymi zarządza macOS. Pliki wybranego modelu usuniesz w sekcji Ustawienia → Transkrypcja. Jeśli model pozostanie wybrany, zostanie pobrany ponownie przy następnym uruchomieniu."
     ]
   },
   "summaries": {
