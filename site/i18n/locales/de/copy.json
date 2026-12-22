@@ -14,10 +14,10 @@
     "github": "GitHub",
     "home": "Startseite",
     "releases": "Versionen",
-    "download": "Laden",
+    "download": "Download",
     "menu": "Menü",
     "copy": "Kopieren",
-    "downloadGithub": "Auf GitHub laden",
+    "downloadGithub": "Download auf GitHub",
     "contact": "Kontakt",
     "language": "Sprache"
   },
@@ -28,7 +28,7 @@
       "nie deinen Mac."
     ],
     "sub": "Mit Soufflé diktierst du direkt in deine Apps und transkribierst Meetings auf deinem Mac, auf Wunsch mit experimentellen Zusammenfassungen. Kostenlos und Open Source, ohne Konto oder API-Schlüssel. Mit den Standardeinstellungen bleibt der Text lokal.",
-    "cta": "Auf GitHub laden",
+    "cta": "Download auf GitHub",
     "note": "Kostenlos und Open Source",
     "caption": "Ein Live-Transkript, das dich von allen anderen trennt. Ohne virtuelles Audiogerät, ohne Upload.",
     "category": "Offline diktieren und Meetings transkribieren am Mac"
@@ -40,7 +40,7 @@
       "title": "Meeting-Transkripte: deine Stimme, getrennt von den anderen.",
       "body": "Soufflé nimmt das Systemaudio direkt auf und trennt <em class=\"me\">Ich</em> und <em class=\"them\">Andere</em>, ob mit Parakeet, Whisper, Kyutai oder, falls verfügbar, Apple Speech. Ein virtuelles Audiogerät brauchst du nicht, und kein Bot tritt dem Meeting bei. Die App meldet sich, wenn ein Meeting aus deinem Kalender beginnt, merkt, wenn es vorbei zu sein scheint, und bietet nach dem Ruhezustand an, die Aufnahme fortzusetzen.",
       "bullets": [
-        "Auf Wunsch mit Opus-Audio und fester Aufbewahrungsdauer, abspielbar per Klick ins Transkript",
+        "Auf Wunsch mit Opus-Audio und einstellbarer Aufbewahrungsdauer, abspielbar per Klick ins Transkript",
         "Stoppen und später mit „Fortsetzen“ weitermachen: Ein Meeting kann mehrere Aufnahmen enthalten",
         "Hängt die Engine oder verschwindet das Mikrofon, läuft die Aufnahme weiter oder Soufflé rettet, was schon da ist",
         "Alles nach Tagen sortiert, 30 Einträge pro Seite, durchsuchbar nach Meeting-Titel und Diktattext, mit Filter für einzelne Tage"
@@ -86,7 +86,7 @@
       "Überarbeiten …",
       "Eingesetzt"
     ],
-    "caption": "Drück irgendwo den Kurzbefehl und sprich: Der überarbeitete Text landet dort, wo dein Cursor schon war."
+    "caption": "Drück in einer beliebigen App den Kurzbefehl und sprich: Der überarbeitete Text landet dort, wo dein Cursor schon war."
   },
   "models": {
     "title": "Wähle dein lokales Transkriptionsmodell.",
@@ -126,7 +126,7 @@
       },
       {
         "name": "Parakeet TDT 0.6B v3",
-        "tag": "Am kleinsten",
+        "tag": "Kleinstes",
         "desc": "25 Sprachen, darunter Deutsch, mit Satzzeichen und Großschreibung, schnell auf der CPU. Zeigt eine Live-Vorschau und legt den Text beim Stoppen fest.",
         "chips": [
           "670 MB int8",
@@ -200,7 +200,7 @@
       },
       {
         "k": "Mitteilungen",
-        "v": "Kalendererinnerungen und Hinweise, wird beim Start angefragt"
+        "v": "Kalendererinnerungen und Hinweise, beim Start angefragt"
       }
     ],
     "statusTitle": "Open Source, aktiv weiterentwickelt.",
@@ -209,7 +209,7 @@
   "cta": {
     "title": "Probier es in deinem nächsten Meeting aus.",
     "sub": "Lade die <code>.dmg</code>, wähle einmal ein Modell, und alles Weitere passiert auf deinem Mac.",
-    "primary": "Auf GitHub laden",
+    "primary": "Download auf GitHub",
     "secondary": "Quellcode auf GitHub"
   },
   "footer": {
@@ -423,7 +423,7 @@
       "Elliot rotates the keys tonight, and the pentest review moves to Thursday.",
       "The deploy is held until the rotation lands, a two-day slip."
     ],
-    "viewTranscript": "Vollständiges Transkript anzeigen",
+    "viewTranscript": "Ganzes Transkript anzeigen",
     "meta": [
       "Heute 10:00",
       "32:10",
@@ -437,7 +437,7 @@
     ]
   },
   "privacy": {
-    "title": "Privat gebaut, nicht nur versprochen.",
+    "title": "Datenschutz eingebaut, nicht nur versprochen.",
     "sub": "Die Spracherkennung läuft auf deinem Mac. Auch der Text für Zusammenfassungen und Diktatüberarbeitung bleibt mit Apple Intelligence oder einem lokalen Ollama auf dem Gerät. Wählst du einen entfernten Ollama-Server, erhält dieser den Text, der an ihn gesendet wird.",
     "points": [
       {

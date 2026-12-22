@@ -181,7 +181,7 @@ msgstr "Notizen werden mit dem Meeting gesichert und verbessern die Zusammenfass
 #: ui/meeting_detail.slint:533
 msgctxt "MeetingDetail"
 msgid "Voir la transcription complète"
-msgstr "Vollständiges Transkript anzeigen"
+msgstr "Ganzes Transkript anzeigen"
 
 #: ui/meeting_detail.slint:540
 msgctxt "MeetingDetail"
@@ -1383,7 +1383,7 @@ msgstr "Transkription starten"
 #: ui/components/timeline_section.slint:239
 msgctxt "TimelineSection"
 msgid "Affichez vos réunions du jour ici"
-msgstr "Sieh hier deine heutigen Meetings"
+msgstr "Heutige Meetings hier anzeigen"
 
 #: ui/components/timeline_section.slint:245
 msgctxt "TimelineSection"
@@ -1474,7 +1474,7 @@ msgstr "Soufflé neu starten"
 #: ui/components/compression_status.slint:16
 msgctxt "CompressionStatus"
 msgid "Installation du modèle en attente…"
-msgstr "Modellinstallation steht an …"
+msgstr "Modellinstallation vorgemerkt …"
 
 #: ui/components/compression_status.slint:17
 msgctxt "CompressionStatus"
@@ -1866,7 +1866,7 @@ msgstr "Text des Absatzes"
 msgctxt "LiveParagraphEditor"
 msgid ""
 "Correction impossible. Fermez puis rouvrez le paragraphe pour réessayer."
-msgstr "Korrektur nicht möglich. Schließe den Absatz und öffne ihn erneut, um es noch einmal zu versuchen."
+msgstr "Die Korrektur konnte nicht gesichert werden. Schließe den Absatz und öffne ihn erneut, um es noch einmal zu versuchen."
 
 #: ui/components/transcript_section.slint:24
 msgctxt "SpeakerLabels"
@@ -1968,7 +1968,7 @@ msgstr "Standardgerät verwenden"
 #: ui/components/picker_labels.slint:13
 msgctxt "PickerLabels"
 msgid "Appareil personnalisé (indisponible)"
-msgstr "Eigenes Gerät (fehlt)"
+msgstr "Gewähltes Gerät (fehlt)"
 
 #: ui/components/picker_labels.slint:14
 msgctxt "PickerLabels"
@@ -2147,7 +2147,7 @@ msgstr "Fülllaute entfernen"
 #: ui/components/settings/audio_section.slint:81
 msgctxt "AudioSection"
 msgid "Retirer les \"euh\", \"hum\" et autres marqueurs d'hésitation."
-msgstr "Entfernt „hm“, „uh“ und andere Fülllaute."
+msgstr "Entfernt „ah“, „hm“ und andere Fülllaute."
 
 #: ui/components/settings/audio_section.slint:100
 msgctxt "AudioSection"
@@ -3806,7 +3806,7 @@ msgctxt "ModelSection"
 msgid ""
 "Choisissez un modèle : il se télécharge et se charge tout seul. Tout tourne "
 "sur ce Mac."
-msgstr "Wähle ein Modell: Es wird automatisch heruntergeladen und geladen. Alles läuft auf diesem Mac."
+msgstr "Wähle ein Modell: Download und Start laufen automatisch. Alles läuft auf diesem Mac."
 
 #: ui/components/settings/model_section.slint:62
 msgctxt "ModelSection"

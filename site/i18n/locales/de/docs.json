@@ -13,7 +13,7 @@
           "code": "brew install --cask damione1/tap/souffle"
         },
         {
-          "p": "Oder lade die <code>.dmg</code> von der <a href=\"https://github.com/damione1/souffle/releases/latest\">neuesten Version</a> und ziehe Soufflé in den Ordner „Programme“. Jede Version ist signiert und notarisiert und öffnet sich ganz normal: ohne Umweg über den Rechtsklick und ohne Gatekeeper-Warnung."
+          "p": "Oder lade die <code>.dmg</code> der <a href=\"https://github.com/damione1/souffle/releases/latest\">neuesten Version</a> und ziehe Soufflé in den Ordner „Programme“. Jede Version ist signiert und notarisiert und öffnet sich ganz normal: ohne Umweg über den Rechtsklick und ohne Gatekeeper-Warnung."
         },
         {
           "p": "Beim ersten Start lädt der Einrichtungsassistent ein Transkriptionsmodell, je nach Auswahl zwischen 670 MB und 5,6 GB. Nur für diesen Download braucht Soufflé zum Transkribieren das Netzwerk."
@@ -103,7 +103,7 @@
       "h": "Diktat",
       "blocks": [
         {
-          "p": "Drück irgendwo den Kurzbefehl, sprich und drück ihn noch einmal. Der Text wird in die App eingesetzt, die gerade im Vordergrund war, oder in die Zwischenablage kopiert, solange das automatische Einsetzen aus ist. Mit <kbd>Esc</kbd> verwirfst du ein Diktat, das du per Tastendruck gestartet hast. Schlägt das Einsetzen fehl, wartet der Text auf der Startseite unter <em>Wiederherstellbares Diktat</em>, bis du ihn kopierst oder löschst."
+          "p": "Drück in einer beliebigen App den Kurzbefehl, sprich und drück ihn noch einmal. Der Text wird in die App eingesetzt, die gerade im Vordergrund war, oder in die Zwischenablage kopiert, solange das automatische Einsetzen aus ist. Mit <kbd>Esc</kbd> verwirfst du ein Diktat, das du per Tastendruck gestartet hast. Schlägt das Einsetzen fehl, wartet der Text auf der Startseite unter <em>Wiederherstellbares Diktat</em>, bis du ihn kopierst oder löschst."
         },
         {
           "p": "Apps, die simuliertes Einsetzen ablehnen (Terminals, geschützte Felder), können stattdessen simulierte Tastatureingaben erhalten. Bei aktivem automatischem Einsetzen bietet „Einsetzmethode“ unter Einstellungen → Oberfläche → Erweitert drei Möglichkeiten: „Zwischenablage (⌘V)“, „Simulierte Tastatureingabe“ oder „Zielfeld“, das über „Bedienungshilfen“ direkt in das aktive Feld schreibt."
@@ -179,7 +179,7 @@
           "p": "Startest du ein Meeting über einen Kalendertermin, werden die Teilnehmenden daraus übernommen. Namen kannst du von Hand hinzufügen oder entfernen, während der Aufnahme oder später auf der Seite des Meetings. Vorschläge stammen aus deinen früheren Meetings, deshalb fragt Soufflé nicht nach Zugriff auf deine Kontakte. Nach einer Änderung gilt eine vorhandene Zusammenfassung als veraltet."
         },
         {
-          "p": "Wenn du Soufflé während eines startenden oder laufenden Meetings über die Menüleiste, mit Command+Q oder über das Dock beendest, fragt die App nach. Export, Audioexport und Zusammenfassung stehen für ein Meeting, das noch aufgenommen wird, nicht zur Verfügung."
+          "p": "Wenn du Soufflé während eines startenden oder laufenden Meetings über die Menüleiste, mit ⌘Q oder über das Dock beendest, fragt die App nach. Export, Audioexport und Zusammenfassung stehen für ein Meeting, das noch aufgenommen wird, nicht zur Verfügung."
         },
         {
           "p": "Auf der Seite eines Meetings kannst du das Transkript kopieren, das Meeting exportieren oder löschen. Zusammenfassungen (derzeit nur auf Französisch oder Englisch) und Kompaktversionen erscheinen dort erst, wenn du die experimentelle Funktion unter Einstellungen → KI → Zusammenfassungen aktivierst."
@@ -302,7 +302,7 @@
             ],
             [
               "Apple Speech",
-              "Optional auf unterstützten Macs und für unterstützte Sprachen mit macOS 26. Erkennung auf dem Gerät mit Sprachdaten, die macOS verwaltet, schrittweise erscheinendem Text und getrennten Ergebnissen für Mikrofon und Systemaudio. Verfügbarkeit und Hinweise zur Installation findest du unter Einstellungen → Transkription."
+              "Optional für unterstützte Sprachen auf kompatiblen Macs mit macOS 26. Erkennung auf dem Gerät mit Sprachdaten, die macOS verwaltet, schrittweise erscheinendem Text und getrennten Ergebnissen für Mikrofon und Systemaudio. Verfügbarkeit und Hinweise zur Installation findest du unter Einstellungen → Transkription."
             ]
           ]
         },
@@ -461,7 +461,7 @@
             ],
             [
               "<code>logs/</code>",
-              "Fortlaufend erneuerte Protokolle der App. Diese hängst du an, wenn du ein Problem meldest."
+              "Rotierende Protokolle der App. Diese hängst du an, wenn du ein Problem meldest."
             ]
           ]
         },

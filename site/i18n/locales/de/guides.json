@@ -5,7 +5,7 @@
     "intro": "Du brauchst einen kompatiblen Mac, die App und ein Transkriptionsmodell. Zum Diktieren ist weder ein Konto noch ein KI-Anbieter nötig. Meeting-Audio richtest du bei Bedarf ein. Lokale Zusammenfassungen sind experimentell, müssen eigens aktiviert werden und entstehen derzeit nur auf Französisch oder Englisch.",
     "steps": [
       "Installiere Soufflé mit Homebrew oder der signierten DMG von GitHub und öffne es dann aus dem Ordner „Programme“.",
-      "Erlaube den Zugriff auf „Mikrofon“ und wähle für Deutsch Parakeet (670 MB) oder Whisper (1,6 GB). Das voreingestellte Kyutai 1B versteht nur Französisch und Englisch. Warte dann, bis der erste Download abgeschlossen ist.",
+      "Erteile die Berechtigung „Mikrofon“ und wähle für Deutsch Parakeet (670 MB) oder Whisper (1,6 GB). Das voreingestellte Kyutai 1B versteht nur Französisch und Englisch. Warte dann, bis der erste Download abgeschlossen ist.",
       "Nimm ein kurzes Diktat auf und prüfe den Text. Soll er direkt in die gerade genutzte App eingesetzt werden, aktiviere das automatische Einsetzen und erteile die Berechtigung „Bedienungshilfen“."
     ]
   },
