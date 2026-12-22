@@ -1,2 +1,14 @@
 # Polish texts that are rightly spelled as in French or English, one per line,
 # written as the translation reads in the catalogue.
+AI
+Apple Intelligence
+Ollama
+System
+http://localhost:11434
+v{}
+{n} segment
+{} GB
+{} KB
+{} MB
+{} / {} MB
+ min
