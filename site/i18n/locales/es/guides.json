@@ -5,8 +5,8 @@
     "intro": "Comprueba que tu Mac es compatible, instala la app y descarga un modelo de voz. Para transcribir en español, elige Parakeet o Whisper. El dictado no necesita cuenta ni proveedor de IA. Añade el audio de las reuniones cuando te haga falta; los resúmenes locales son experimentales, opcionales y solo se generan en francés o inglés.",
     "steps": [
       "Instala Soufflé con Homebrew o con el DMG firmado de GitHub y ábrelo desde Aplicaciones.",
-      "Concede el permiso Micrófono, elige un modelo de voz y espera a que se descargue por primera vez. Para español, elige Parakeet TDT 0.6B v3 (670 MB) o Whisper Large V3 Turbo (1,6 GB): el modelo predeterminado, Kyutai 1B, solo admite francés e inglés.",
-      "Graba un dictado corto y revisa el texto. Activa el pegado automático y concede el permiso Accesibilidad si quieres que el texto se inserte en la app que estabas usando."
+      "Concede el permiso de Micrófono, elige un modelo de voz y espera a que se descargue por primera vez. Para español, elige Parakeet TDT 0.6B v3 (670 MB) o Whisper Large V3 Turbo (1,6 GB): el modelo predeterminado, Kyutai 1B, solo admite francés e inglés.",
+      "Graba un dictado corto y revisa el texto. Activa el pegado automático y concede el permiso de Accesibilidad si quieres que el texto se inserte en la app que estabas usando."
     ]
   },
   "dictation": {
@@ -16,16 +16,16 @@
     "steps": [
       "Coloca el cursor donde quieras el texto y pulsa tu atajo de dictado. Configura “Iniciar o detener grabación” o “Mantener pulsado para hablar” en Ajustes → Interfaz.",
       "Habla y detén la grabación. Parakeet y Whisper, los modelos indicados para español, muestran una vista previa y entregan el texto final al detener. Kyutai escribe el texto mientras hablas, pero solo en francés e inglés.",
-      "Pega el texto copiado o activa el pegado automático. Si una app rechaza la inserción, comprueba el permiso Accesibilidad o elige “Escritura simulada” en Ajustes → Interfaz → Avanzado."
+      "Pega el texto copiado o activa el pegado automático. Si una app rechaza la inserción, comprueba el permiso de Accesibilidad o elige “Escritura simulada” en Ajustes → Interfaz → Avanzado."
     ]
   },
   "meetings": {
     "title": "Transcribir reuniones en Mac sin bot",
     "description": "Transcribe reuniones en tu Mac sin bot ni subir el audio. Captura el micrófono y el audio del sistema, separa Yo y Otros y reanuda la grabación.",
-    "intro": "Soufflé transcribe reuniones en tu Mac sin que ningún bot entre en la llamada: combina tu micrófono con el audio que suena en el equipo. Parakeet, Whisper, Kyutai y Apple Speech, si está disponible, separan Yo de Otros. Esa separación distingue el micrófono del audio del sistema; no identifica por su nombre a cada participante remoto.",
+    "intro": "Soufflé transcribe reuniones en tu Mac sin que ningún bot entre en la llamada: combina tu micrófono con el audio que suena en el equipo. Parakeet, Whisper, Kyutai y Apple Speech, si está disponible, separan Yo de Otros. Esa separación distingue el micrófono del audio del sistema; no identifica por su nombre a cada persona de la llamada.",
     "steps": [
       "Usa macOS 14.4 o posterior para capturar el audio del sistema y concede el permiso correspondiente. Elige un motor local: para español, Parakeet o Whisper. Apple Speech requiere además un Mac compatible con macOS 26 y los recursos de idioma.",
-      "Inicia una reunión desde Inicio o desde un evento del calendario. Comprueba que el audio del sistema está activo; “Solo micrófono” significa que no se captura a las demás personas.",
+      "Inicia una reunión desde Inicio o desde un evento del calendario. Comprueba que el audio del sistema está activo; “Solo micrófono” significa que no se graba el audio de las demás personas.",
       "Detén la reunión y revisa la transcripción. Usa “Reanudar grabación” para añadir otra sesión o exporta el resultado. Para probar los resúmenes y las versiones compactas experimentales, activa primero Ajustes → IA → Resúmenes de reuniones. Por ahora, los resúmenes se generan solo en francés o inglés."
     ]
   },

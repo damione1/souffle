@@ -36,7 +36,7 @@
             ],
             [
               "macOS 14.4+",
-              "Reuniones que también capturan a las demás personas. La captura del audio del sistema usa el process tap de Core Audio, que no existe antes de macOS 14.4. En macOS 13, la reunión se graba igualmente y la transcripción lleva la etiqueta <em>Solo micrófono</em>."
+              "Reuniones que también graban el audio de las demás personas. La captura del audio del sistema usa el process tap de Core Audio, que no existe antes de macOS 14.4. En macOS 13, la reunión se graba igualmente y la transcripción lleva la etiqueta <em>Solo micrófono</em>."
             ],
             [
               "Disco",
@@ -94,7 +94,7 @@
           "p": "Un asistente de configuración recorre los permisos que necesita Soufflé, el micrófono que quieres usar (el que elijas pasa al principio del orden de preferencia), el modelo de voz que vas a descargar y el atajo de dictado. El atajo predeterminado es <kbd>⌘ ⇧ Space</kbd>."
         },
         {
-          "p": "Al terminar la primera configuración, el pegado automático queda activado si concediste el permiso Accesibilidad: cuando dejas de dictar, el texto va directamente a la app en la que estabas. Sin ese permiso, el pegado automático queda desactivado. El paso del atajo también incluye el interruptor “Abrir al iniciar sesión”, desactivado de forma predeterminada. Todo esto se puede cambiar después en Ajustes."
+          "p": "Al terminar la primera configuración, el pegado automático queda activado si concediste el permiso de Accesibilidad: cuando dejas de dictar, el texto va directamente a la app en la que estabas. Sin ese permiso, el pegado automático queda desactivado. El paso del atajo también incluye el interruptor “Abrir al iniciar sesión”, desactivado de forma predeterminada. Todo esto se puede cambiar después en Ajustes."
         }
       ]
     },
@@ -112,7 +112,7 @@
           "p": "Antes de entregar el texto se aplican dos pasos, y puedes desactivar cada uno. <strong>Pulir el dictado con IA</strong>, activado de forma predeterminada cuando hay un proveedor disponible, pasa la transcripción por un modelo de lenguaje local con una plantilla de instrucciones editable (Limpieza, Correo profesional, Viñetas, Sin muletillas) y necesita Apple Intelligence u Ollama. <strong>Aprender de las correcciones</strong>, configurado en Automático de forma predeterminada, observa el campo justo después de pegar: corrige a mano un nombre mal entendido y Soufflé recordará esa grafía en la sección “Diccionario personalizado” de Ajustes → Transcripción. Para ello, el pegado automático debe estar activado y completarse. El modo Sugerencias pregunta antes de añadir nada y también propone correcciones durante una reunión."
         },
         {
-          "p": "<strong>Textos rápidos por voz</strong> está en Ajustes → Transcripción: di una frase de activación al principio de un dictado y Soufflé pega en su lugar el texto preparado, sin distinguir mayúsculas ni acentos y sin aplicar el pulido con IA a ese dictado. La barra de menús también ofrece <em>Copiar la última transcripción</em>, para recuperar el dictado anterior, y <em>Pausar atajo (1 h)</em>, para cuando necesites la tecla para otra cosa."
+          "p": "<strong>Textos rápidos por voz</strong> está en Ajustes → Transcripción: di una frase de activación al principio de un dictado y Soufflé pega en su lugar el texto preparado, sin distinguir mayúsculas ni acentos y sin aplicar el pulido con IA a ese dictado. La barra de menús también ofrece <em>Copiar la última transcripción</em>, para recuperar el dictado anterior, y <em>Pausar atajo (1 h)</em>, para cuando necesites la tecla para otra cosa."
         },
         {
           "p": "Los sonidos opcionales de inicio y fin confirman que el atajo ha funcionado."
@@ -124,7 +124,7 @@
       "h": "Atajos",
       "blocks": [
         {
-          "p": "Los dos atajos de dictado se configuran en Ajustes → Interfaz. Cada uno admite una combinación clásica con tecla modificadora o una sola tecla (una modificadora izquierda o derecha, o F5–F12), que necesita el permiso Accesibilidad para instalar la captura nativa de eventos. Los dos atajos no pueden compartir la misma combinación."
+          "p": "Los dos atajos de dictado se configuran en Ajustes → Interfaz. Cada uno admite una combinación clásica con tecla modificadora o una sola tecla (una modificadora izquierda o derecha, o F5–F12), que necesita el permiso de Accesibilidad para instalar la captura nativa de eventos. Los dos atajos no pueden compartir la misma combinación."
         },
         {
           "table": [
@@ -152,7 +152,7 @@
           "p": "El dictado no abre ninguna ventana. Un pequeño panel flotante aparece sobre lo que estés haciendo: un punto de grabación, la etiqueta, una onda de audio en tiempo real y un botón para detener. Se mantiene compacto hasta que hay texto que mostrar; entonces se ensancha y crece línea a línea mientras hablas. Si el dictado es demasiado corto para transcribirse, muestra un breve aviso. Después de asignar una tecla a “Mantener pulsado para hablar”, una etiqueta en el panel te la recuerda durante una semana."
         },
         {
-          "p": "Al detener, el panel cambia a <em>Reformulando…</em> mientras se ejecuta el pulido local y desaparece cuando el texto llega al campo que ya estabas usando. La ventana queda excluida de las capturas de pantalla, así que no aparece en la reunión en la que estás."
+          "p": "Al detener, el panel cambia a <em>Reformulando…</em> mientras se ejecuta el pulido local y desaparece cuando el texto llega al campo que ya estabas usando. La ventana queda excluida de las capturas y grabaciones de pantalla, así que no aparece en la reunión en la que estás."
         },
         {
           "p": "La opción “Ocultar panel flotante de grabación”, en Ajustes → Interfaz, lo mantiene fuera de la vista; cuando está visible, arrástralo para moverlo. La posición se recuerda aunque cambies de pantalla."
@@ -167,7 +167,7 @@
           "p": "Ningún bot entra en la llamada: una reunión graba tu micrófono y, en macOS 14.4+, el audio del sistema. Parakeet, Whisper, Kyutai y Apple Speech, si está disponible, mantienen separados <em>Yo</em> y <em>Otros</em>. Se separan las fuentes de audio, no se identifica a cada persona remota. Whisper y Parakeet muestran vistas previas que pueden cambiar antes del texto final."
         },
         {
-          "p": "El proceso está pensado para que no tengas que ocuparte de él: la app te avisa cuando empieza una reunión del calendario y los eventos de hoy tienen un botón de inicio en la pantalla principal. Detecta cuándo la reunión parece haber terminado y se detiene sola tras avisarte; si el motor se bloquea o el micrófono desaparece, recupera la sesión o salva lo grabado. Cuando tu Mac entra en reposo, la grabación se cierra correctamente y Soufflé ofrece reanudarla al despertar. También puedes retomar a mano una reunión detenida con <em>Reanudar grabación</em>, que añade otra sesión a la misma reunión. Si un micrófono deja de responder, un aviso lo indica y ofrece <em>Reiniciar Soufflé</em>."
+          "p": "El proceso está pensado para que no tengas que ocuparte de él: la app te avisa cuando empieza una reunión del calendario y los eventos de hoy aparecen en Inicio con un botón para empezar a grabar. Detecta cuándo la reunión parece haber terminado y se detiene sola tras avisarte; si el motor se bloquea o el micrófono desaparece, recupera la sesión o salva lo grabado. Cuando tu Mac entra en reposo, la grabación se cierra correctamente y Soufflé ofrece reanudarla al despertar. También puedes retomar a mano una reunión detenida con <em>Reanudar grabación</em>, que añade otra sesión a la misma reunión. Si un micrófono deja de responder, un aviso lo indica y ofrece <em>Reiniciar Soufflé</em>."
         },
         {
           "p": "Tras 10 minutos sin voz, la reunión te avisa y se detiene 2 minutos después, salvo que lo canceles, con un límite de seguridad de 4 horas. Un solo interruptor, “Detener reuniones automáticamente”, en Ajustes → Audio, desactiva ambos límites; está junto a la elección del micrófono que Soufflé debe preferir."
@@ -179,7 +179,7 @@
           "p": "La lista de participantes se toma del evento del calendario cuando la reunión se inicia desde uno. Puedes añadir o quitar nombres a mano, durante la grabación o después, en la página de la reunión. Las sugerencias proceden de tus reuniones anteriores, así que Soufflé no pide acceso a Contactos. Cualquier cambio marca el resumen existente como desactualizado."
         },
         {
-          "p": "Si sales de Soufflé desde la barra de menús, con Comando+Q o desde el Dock mientras una reunión se inicia o se graba, la app pide confirmación. La exportación de la reunión terminada, la del audio y el resumen no están disponibles mientras se graba."
+          "p": "Si sales de Soufflé desde la barra de menús, con Comando+Q o desde el Dock mientras una reunión se inicia o se graba, la app pide confirmación. Mientras una reunión se graba, no se puede exportar como reunión terminada, exportar su audio ni generar su resumen."
         },
         {
           "p": "En la página de una reunión puedes copiar la transcripción, exportar la reunión o eliminarla. Las acciones de resumen y versión compacta aparecen después de activar la función experimental en Ajustes → IA → Resúmenes de reuniones."
@@ -302,7 +302,7 @@
             ],
             [
               "Apple Speech",
-              "Opcional en los equipos y las configuraciones regionales compatibles con macOS 26. Reconocimiento en el dispositivo con recursos de idioma que gestiona macOS, texto progresivo y resultados separados para el micrófono y el audio del sistema. La disponibilidad y las indicaciones de instalación aparecen en Ajustes → Transcripción."
+              "Opcional en los Mac con macOS 26 y los idiomas y regiones compatibles. Reconocimiento en el dispositivo con recursos de idioma que gestiona macOS, texto progresivo y resultados separados para el micrófono y el audio del sistema. La disponibilidad y las indicaciones de instalación aparecen en Ajustes → Transcripción."
             ]
           ]
         },
@@ -348,7 +348,7 @@
             ],
             [
               "Ocultar panel flotante de grabación<br><span class=\"docs-tab\">Interfaz</span>",
-              "Oculta el panel flotante durante un dictado o una reunión. Cuando está visible, arrástralo para moverlo; la posición se recuerda. Nunca aparece en las capturas de pantalla."
+              "Oculta el panel flotante durante un dictado o una reunión. Cuando está visible, arrástralo para moverlo; la posición se recuerda. Nunca aparece en las capturas ni en las grabaciones de pantalla."
             ],
             [
               "Mostrar el texto dictado en el panel flotante<br><span class=\"docs-tab\">Interfaz</span>",
@@ -376,7 +376,7 @@
             ],
             [
               "Liberar memoria tras<br><span class=\"docs-tab\">Transcripción</span>",
-              "Libera la RAM que ocupa el modelo tras 5, 15 o 60 minutos de inactividad, o Nunca."
+              "Libera la RAM que ocupa el modelo tras 5, 15 o 60 minutos de inactividad. Con “Nunca”, el modelo sigue cargado."
             ],
             [
               "Calendario<br><span class=\"docs-tab\">Reuniones</span>",
@@ -461,7 +461,7 @@
             ],
             [
               "<code>logs/</code>",
-              "Registros rotativos de la aplicación. Es lo que conviene adjuntar al informar de un problema."
+              "Registros rotativos de la app. Es lo que conviene adjuntar al informar de un problema."
             ]
           ]
         },
@@ -657,7 +657,7 @@
           "p": "<code>--compact-meeting</code> y <code>--summarize-meeting</code> no se pueden combinar entre sí ni con ninguna otra acción. <code>--aec-replay</code> no se puede combinar con <code>--transcribe-file</code> ni con una lista. Si se indican las dos listas, prevalece <code>--list-engines</code>, y una lista tiene prioridad sobre <code>--transcribe-file</code>. Una opción que no corresponde a la acción se ignora."
         },
         {
-          "p": "<strong>Transcripción.</strong> El WAV debe ser mono, PCM de 16 bits o de coma flotante de 32 bits; cualquier frecuencia de muestreo se remuestrea. Convierte antes las demás fuentes, por ejemplo con <code>ffmpeg -i input.m4a -ac 1 output.wav</code>. El modelo de voz ya debe estar descargado. El texto es el que produce el motor, sin el diccionario ni los filtros de muletillas de la app."
+          "p": "<strong>Transcripción.</strong> El WAV debe ser mono, PCM de 16 bits o float de 32 bits; cualquier frecuencia de muestreo se remuestrea. Convierte antes las demás fuentes, por ejemplo con <code>ffmpeg -i input.m4a -ac 1 output.wav</code>. El modelo de voz ya debe estar descargado. El texto es el que produce el motor, sin el diccionario ni los filtros de muletillas de la app."
         },
         {
           "code": "souffle --list-models --json\nsouffle --transcribe-file audio.wav\nsouffle --transcribe-file audio.wav --json\nsouffle --transcribe-file audio.wav --engine whisper --repeat 5"
@@ -666,7 +666,7 @@
           "table": [
             [
               "<code>--engine, --model, --backend</code>",
-              "Identificadores de <code>--list-engines</code> y <code>--list-models</code>. Si no indicas ninguno, se usa el modelo seleccionado en la app (el predeterminado, con un aviso, si no se pueden leer los ajustes). Si indicas alguno, se ignora la selección guardada: el motor pasa a ser <code>kyutai</code>, el modelo, el primero del motor y el backend, el recomendado."
+              "Identificadores de <code>--list-engines</code> y <code>--list-models</code>. Si no indicas ninguno, se usa el modelo seleccionado en la app (el predeterminado, con un aviso, si no se pueden leer los ajustes). Si indicas alguno, se ignora la selección guardada: el motor pasa a ser <code>kyutai</code>; el modelo, el primero de ese motor; y el backend, el recomendado."
             ],
             [
               "<code>--repeat N</code>",
@@ -749,19 +749,19 @@
           "table": [
             [
               "Las demás personas no aparecen en la transcripción",
-              "La captura del audio del sistema requiere macOS 14.4 o posterior y el permiso Audio del sistema. Cuando no está disponible, la transcripción lleva la etiqueta <em>Solo micrófono</em> y graba únicamente tu micrófono."
+              "La captura del audio del sistema requiere macOS 14.4 o posterior y el permiso de Audio del sistema. Cuando no está disponible, la transcripción lleva la etiqueta <em>Solo micrófono</em> y graba únicamente tu micrófono."
             ],
             [
               "El atajo de una sola tecla de “Mantener pulsado para hablar” no hace nada",
-              "Las teclas modificadoras solas y F5–F12 necesitan el permiso Accesibilidad para la captura nativa de eventos. Ajustes → Sistema → Permisos enlaza con el panel correspondiente de Ajustes del Sistema (Configuración del Sistema en Latinoamérica)."
+              "Las teclas modificadoras solas y F5–F12 necesitan el permiso de Accesibilidad para la captura nativa de eventos. Ajustes → Sistema → Permisos enlaza con el panel correspondiente de Ajustes del Sistema (Configuración del Sistema en Latinoamérica)."
             ],
             [
               "El texto dictado no se inserta",
-              "Puede que el pegado automático esté desactivado; en ese caso, el texto te espera en el portapapeles. Si no, se trata del permiso Accesibilidad. Si Soufflé ya aparece marcado en esa lista, la entrada puede haber quedado obsoleta tras una actualización: quítala con el botón menos y vuelve a añadirla, o usa <em>Reparar</em> en Ajustes → Sistema → Permisos."
+              "Puede que el pegado automático esté desactivado; en ese caso, el texto te espera en el portapapeles. Si no, se trata del permiso de Accesibilidad. Si Soufflé ya aparece marcado en esa lista, la entrada puede haber quedado obsoleta tras una actualización: quítala con el botón menos y vuelve a añadirla, o usa <em>Reparar</em> en Ajustes → Sistema → Permisos."
             ],
             [
               "Una app rechaza el pegado",
-              "Los terminales y los campos seguros suelen rechazar un ⌘V sintético. Cambia “Método de pegado” a “Escritura simulada” en Ajustes → Interfaz → Avanzado."
+              "Las apps de terminal y los campos seguros suelen rechazar un ⌘V sintético. Cambia “Método de pegado” a “Escritura simulada” en Ajustes → Interfaz → Avanzado."
             ],
             [
               "Se elige el micrófono equivocado",

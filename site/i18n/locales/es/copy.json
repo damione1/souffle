@@ -74,10 +74,10 @@
   ],
   "overlay": {
     "title": "El mismo dictado, en todas las apps que usas.",
-    "body": "Soufflé no es una ventana en la que escribes. Pulsa el atajo y aparece un pequeño panel flotante sobre lo que estés haciendo; después, el texto llega al campo donde ya estaba el cursor. Un chat, el correo, un editor, un terminal: al panel le da igual, y no aparece en las grabaciones de pantalla.",
+    "body": "Soufflé no es una ventana en la que escribes. Pulsa el atajo y aparece un pequeño panel flotante sobre lo que estés haciendo; después, el texto llega al campo donde ya estaba el cursor. Un chat, el correo, un editor, una ventana de terminal: al panel le da igual, y no aparece en las grabaciones de pantalla.",
     "bullets": [
       "El texto llega a donde ya estaba el cursor, sin copiar y pegar",
-      "Los terminales y los campos seguros pueden recibir pulsaciones simuladas",
+      "En ventanas de terminal y campos seguros se pueden usar pulsaciones simuladas",
       "Sonidos opcionales al iniciar y al detener, para saber que el atajo ha funcionado"
     ],
     "steps": [
@@ -168,7 +168,7 @@
       },
       {
         "k": "macOS",
-        "v": "13+ para dictar, 14.4+ para capturar<br>a las demás personas"
+        "v": "13+ para dictar, 14.4+ para captar<br>el audio de las demás personas"
       },
       {
         "k": "Disco",
@@ -222,7 +222,7 @@
     "winMeeting": "Soufflé · Reunión en curso",
     "winHome": "Soufflé",
     "winDictation": "Soufflé · Dictado",
-    "winOutcomes": "Soufflé · Reunión de producto",
+    "winOutcomes": "Soufflé · Reunión semanal",
     "liveMeeting": "Reunión en curso",
     "liveDictation": "Dictado",
     "stop": "Detener",
@@ -269,7 +269,7 @@
     "dictationText": "Responde al hilo de la auditoría de seguridad. Creo que deberíamos mantener el nivel de acceso actual hasta terminar la migración y revisarlo en el próximo trimestre.",
     "events": [
       {
-        "title": "Reunión de producto",
+        "title": "Reunión semanal",
         "time": "10:00–10:45",
         "people": "4",
         "now": true
@@ -281,7 +281,7 @@
     ],
     "timeline": [
       {
-        "title": "Reunión de producto",
+        "title": "Reunión semanal",
         "kind": "meeting",
         "summary": true,
         "duration": "32:10",
@@ -302,30 +302,30 @@
       }
     ],
     "outcomeDecisions": [
-      "Retener el despliegue hasta que termine la rotación de claves",
-      "La revisión del pentest pasa al jueves"
+      "Hold the deploy until the key rotation lands",
+      "Pentest review moves to Thursday"
     ],
     "outcomeActions": [
       {
-        "text": "Rotar las claves de cifrado",
+        "text": "Rotate the encryption keys",
         "owner": "Elliot Alderson"
       },
       {
-        "text": "Avisar a Darlene de que el calendario se mueve dos días",
+        "text": "Tell Darlene the timeline moved by two days",
         "owner": "Angela"
       },
       {
-        "text": "Repetir el ensayo de seguridad en staging",
+        "text": "Re-run the security dry run on staging",
         "owner": "Elliot Alderson"
       },
       {
-        "text": "Reservar la reunión de seguimiento para el próximo martes",
+        "text": "Book the follow-up for next Tuesday",
         "owner": "Tyrell"
       }
     ],
     "outcomeQuestions": [
-      "¿Necesitamos un plan B si la rotación se alarga?",
-      "¿Quién aprueba el comunicado?"
+      "Do we need a fallback if the rotation runs long?",
+      "Who signs off on the disclosure?"
     ],
     "chat": {
       "app": "Chat de E Corp",
@@ -395,7 +395,7 @@
         }
       ],
       "placeholder": "Mensaje a #release-4-2",
-      "raw": "sí pues diles que está bloqueado por la migración eh por la rotación de claves y luego ya podemos anunciarlo cuando esté lista seguramente dos días después",
+      "raw": "sí pues dile que está bloqueado por la migración eh por la rotación de claves y luego ya podemos anunciarlo cuando esté lista seguramente dos días después",
       "polished": "Está bloqueado por la rotación de claves. Cuando esté lista, podremos anunciarlo, seguramente dos días después."
     },
     "shortcutKeys": [
@@ -419,9 +419,9 @@
     "copy": "Copiar",
     "keyPoints": "Puntos clave",
     "keyPointsList": [
-      "La copia de seguridad cifrada bloquea la migración de E Corp hasta que termine la rotación de claves.",
-      "Elliot rota las claves esta noche y la revisión del pentest pasa al jueves.",
-      "El despliegue queda retenido hasta que termine la rotación: dos días de retraso."
+      "The encrypted backup blocks the E Corp migration until the key rotation is done.",
+      "Elliot rotates the keys tonight, and the pentest review moves to Thursday.",
+      "The deploy is held until the rotation lands, a two-day slip."
     ],
     "viewTranscript": "Ver la transcripción completa",
     "meta": [
@@ -442,7 +442,7 @@
     "points": [
       {
         "icon": "shield",
-        "h": "Un archivo local",
+        "h": "Un historial local",
         "d": "Tu audio, transcripciones, notas y resúmenes se guardan en una base de datos local que puedes exportar o eliminar. Tú decides si un servidor de Ollama remoto procesa el texto."
       },
       {
