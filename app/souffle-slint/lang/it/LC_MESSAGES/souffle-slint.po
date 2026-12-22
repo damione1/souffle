@@ -136,7 +136,7 @@ msgctxt "MeetingDetail"
 msgid ""
 "La mise en veille a interrompu cette réunion. Reprenez l'enregistrement pour "
 "continuer."
-msgstr "Lo stop del Mac ha interrotto questa riunione. Riprendi la registrazione per continuare."
+msgstr "Il Mac è andato in stop e la riunione si è interrotta. Riprendi la registrazione per continuare."
 
 #: ui/meeting_detail.slint:399
 msgctxt "MeetingDetail"
@@ -291,7 +291,7 @@ msgstr "Interrompi"
 #: ui/recording_view.slint:327
 msgctxt "RecordingView"
 msgid "Enregistrement repris après la mise en veille."
-msgstr "Registrazione ripresa dopo lo stop del Mac."
+msgstr "Registrazione ripresa dopo la riattivazione del Mac."
 
 #: ui/recording_view.slint:339
 msgctxt "RecordingView"
@@ -552,7 +552,7 @@ msgstr "Soufflé"
 #: ui/onboarding_view.slint:175 ui/onboarding_view.slint:200
 msgctxt "OnboardingView"
 msgid "Transcription vocale locale pour la dictée et les réunions."
-msgstr "Da voce a testo in locale, per dettatura e riunioni."
+msgstr "Trascrizione vocale in locale per dettatura e riunioni."
 
 #: ui/onboarding_view.slint:210
 msgctxt "OnboardingView"
@@ -1238,7 +1238,7 @@ msgstr "Versione compatta"
 #: ui/components/compact_transcript_section.slint:128
 msgctxt "CompactTranscriptSection"
 msgid "Réduire l'aperçu"
-msgstr "Comprimi anteprima"
+msgstr "Riduci anteprima"
 
 #: ui/components/compact_transcript_section.slint:128
 msgctxt "CompactTranscriptSection"
@@ -4061,7 +4061,7 @@ msgstr "Nessun microfono rilevato."
 #: ui/components/onboarding/permissions_step.slint:60
 msgctxt "PermissionsStep"
 msgid "L'Accessibilité fonctionne, rien à réparer."
-msgstr "Accessibilità funziona, non c'è nulla da riparare."
+msgstr "Il permesso Accessibilità funziona: non c'è nulla da riparare."
 
 #: ui/components/onboarding/permissions_step.slint:61
 msgctxt "PermissionsStep"
