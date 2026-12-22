@@ -630,3 +630,9 @@ html { scrollbar-color: var(--ink) var(--paper); }
   .kv div > :last-child { text-align: left; }
   .docs-row { grid-template-columns: minmax(0, 1fr); gap: 3px; }
 }
+
+/* Long compounds, German and Dutch above all, are wider than a phone. */
+h1, h2, h3 { overflow-wrap: break-word; }
+@media (max-width: 560px) {
+  :is(h1, h2, h3):lang(de), :is(h1, h2, h3):lang(nl) { hyphens: auto; }
+}
