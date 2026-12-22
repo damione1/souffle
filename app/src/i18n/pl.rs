@@ -2,6 +2,7 @@ use super::{
     Counted, MessageStrings, NativeStrings, Notice, NotificationStrings, PillStrings, TrayStrings,
 };
 
+#[rustfmt::skip]
 pub(super) static STRINGS: NativeStrings = NativeStrings {
     tray: TrayStrings {
         start_dictation: "Start Dictation",

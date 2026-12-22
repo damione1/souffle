@@ -1,6 +1,6 @@
 //! Every interface language reaches its bundled catalogue. The expected texts
 //! are read from the catalogues, so a translation needs no change here.
-use crate::{AppLocale, MainWindow, SettingsOptions, settings_ui};
+use crate::{AppLocale, MainWindow, SettingsOptions, SizeLabels, settings_ui};
 use slint::ComponentHandle;
 use slint::platform::{Platform, WindowAdapter, software_renderer::MinimalSoftwareWindow};
 use souffle_lib::i18n::{Counted, UiLocale};
@@ -117,5 +117,52 @@ fn every_locale_shows_its_bundled_translation_and_plural_forms() {
         let name = options.invoke_locale_label(locale.into());
         assert!(!name.is_empty(), "{locale:?} has no name in the picker");
         assert!(names.insert(name), "{locale:?} shares its name");
+    }
+}
+
+#[test]
+fn sizes_use_the_units_and_decimal_separator_of_the_language() {
+    let _ = slint::platform::set_platform(Box::new(TestPlatform));
+    let window = MainWindow::new().unwrap();
+    let sizes = window.global::<SizeLabels>();
+    const MIB: f32 = 1024.0;
+    const GIB: f32 = 1024.0 * MIB;
+    for (locale, expected) in [
+        (
+            "fr",
+            [
+                "1 Ko",
+                "512 Ko",
+                "1,0 Mo",
+                "1,5 Mo",
+                "2,5 Go",
+                "712,4 Mo",
+                "3,5 / 712,4 Mo",
+            ],
+        ),
+        (
+            "en",
+            [
+                "1 KB",
+                "512 KB",
+                "1.0 MB",
+                "1.5 MB",
+                "2.5 GB",
+                "712.4 MB",
+                "3.5 / 712.4 MB",
+            ],
+        ),
+    ] {
+        slint::select_bundled_translation(locale).unwrap();
+        let shown = [
+            sizes.invoke_storage(0.0),
+            sizes.invoke_storage(512.0),
+            sizes.invoke_storage(MIB),
+            sizes.invoke_storage(1.5 * MIB),
+            sizes.invoke_storage(2.5 * GIB),
+            sizes.invoke_download(712.4),
+            sizes.invoke_download_progress(3.5, 712.4),
+        ];
+        assert_eq!(shown.each_ref().map(|text| text.as_str()), expected);
     }
 }

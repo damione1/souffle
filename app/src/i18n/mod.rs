@@ -14,6 +14,7 @@ mod fr;
 mod it;
 mod nl;
 mod pl;
+#[path = "pt-BR.rs"]
 mod pt_br;
 mod ru;
 mod uk;
