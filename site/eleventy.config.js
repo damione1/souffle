@@ -1,23 +1,23 @@
 /**
- * Two locales, one set of templates: every page template renders once per
- * entry in `locales`, and `_data/en.json` / `_data/fr.json` supply the copy.
- * Output is plain static files — no server, nothing to configure on
+ * One set of templates, rendered once per active language. Texts live in
+ * `i18n/locales/<code>/`; see i18n/README.md.
+ * Output is plain static files: no server, nothing to configure on
  * Cloudflare Pages beyond "run npm run build, publish _site".
  */
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
-import locales from "./src/_data/locales.js";
+import { describe, loadLocales, readCatalogue } from "./i18n/load.js";
 
 const srcDir = join(dirname(fileURLToPath(import.meta.url)), "src");
-const readData = (name) => JSON.parse(readFileSync(join(srcDir, "_data", `${name}.json`), "utf8"));
 const iconNames = new Set([...readFileSync(join(srcDir, "_includes/icons.njk"), "utf8").matchAll(/name == "([^"]+)"/g)].map((match) => match[1]));
 
 const guidePages = () => {
-  // One guide catalogue owns routes and section membership in both languages.
+  // One guide catalogue owns routes and section membership in every language.
   // Invalid references must fail the build, rather than publish an empty guide.
-  const guides = readData("guides");
+  const guides = readCatalogue();
+  const locales = loadLocales();
   const slugs = new Set();
   const assigned = guides.flatMap((guide) => guide.sections);
   for (const guide of guides) {
@@ -29,9 +29,8 @@ const guidePages = () => {
     if (guide.experimental !== undefined && typeof guide.experimental !== "boolean") throw new Error(`Invalid guide experimental flag: ${guide.slug}`);
   }
   for (const locale of locales) {
-    const bundle = readData(locale.code);
-    const sectionIds = bundle.docs.sections.map((section) => section.id);
-    for (const section of bundle.docs.sections) {
+    const sectionIds = locale.docs.sections.map((section) => section.id);
+    for (const section of locale.docs.sections) {
       if (section.icon && !iconNames.has(section.icon)) throw new Error(`Unknown section icon: ${section.icon}`);
     }
     if (assigned.length !== new Set(assigned).size ||
@@ -41,15 +40,16 @@ const guidePages = () => {
       throw new Error(`Every ${locale.code} documentation section must belong to exactly one guide`);
     }
     for (const guide of guides) {
-      const text = guide[locale.code];
+      const text = locale.guides[guide.slug];
       if (!guide.sections.length || !text?.title || !text.description || !text.intro || !text.steps?.length) {
         throw new Error(`Incomplete ${locale.code} guide: ${guide.slug}`);
       }
     }
   }
-  return guides.flatMap((guide) =>
-    locales.map((loc) => ({ guide, loc })),
-  );
+  return guides.flatMap((guide) => {
+    const translated = { ...guide, ...Object.fromEntries(locales.map((locale) => [locale.code, locale.guides[guide.slug]])) };
+    return locales.map((locale) => ({ guide: translated, loc: describe(locale) }));
+  });
 };
 
 export default function (eleventyConfig) {
@@ -68,8 +68,10 @@ export default function (eleventyConfig) {
   eleventyConfig.addPassthroughCopy({ "src/apple-touch-icon.png": "apple-touch-icon.png" });
   eleventyConfig.addPassthroughCopy({ "src/icon-192.png": "icon-192.png" });
   eleventyConfig.addPassthroughCopy({ "src/icon-512.png": "icon-512.png" });
-  eleventyConfig.addPassthroughCopy({ "src/og-en.png": "og-en.png" });
-  eleventyConfig.addPassthroughCopy({ "src/og-fr.png": "og-fr.png" });
+  for (const { ogFile, ogImage } of loadLocales()) {
+    if (ogFile) eleventyConfig.addPassthroughCopy({ [relative(".", ogFile)]: ogImage.slice(1) });
+  }
+  eleventyConfig.addWatchTarget("./i18n/");
   eleventyConfig.addPassthroughCopy({ "src/_headers": "_headers" });
   eleventyConfig.addPassthroughCopy({ "src/robots.txt": "robots.txt" });
 

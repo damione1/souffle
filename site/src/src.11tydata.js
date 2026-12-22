@@ -5,10 +5,8 @@
  * It has to be computed in JS rather than in front matter: a front-matter
  * `{{ ... }}` would hand the template a stringified object, not the object.
  */
-import locales from "./_data/locales.js";
-
-const localeFor = (data) => data.docPage?.loc ?? data.loc ?? locales[0];
-const bundleFor = (data) => data[localeFor(data).code];
+const localeFor = (data) => data.docPage?.loc ?? data.loc ?? data.locales?.[0];
+const bundleFor = (data) => data.bundles?.[localeFor(data)?.code];
 
 export default {
   eleventyComputed: {
@@ -20,7 +18,7 @@ export default {
       const t = bundleFor(data);
       if (!t) return "";
       if (data.isContact) return data.contact[data.loc.code].title;
-      if (data.isNotFound) return "Page not found / Page introuvable — Soufflé";
+      if (data.isNotFound) return `${t.notFound.title} | ${data.site.name}`;
       if (data.docPage) {
         const title = data.docPage.guide[localeFor(data).code].title;
         return title.includes(data.site.name) ? title : `${title} | ${data.site.name}`;
@@ -31,7 +29,7 @@ export default {
       const t = bundleFor(data);
       if (!t) return "";
       if (data.isContact) return data.contact[data.loc.code].intro;
-      if (data.isNotFound) return "Find Soufflé's homepage and documentation / Retrouvez l'accueil et la documentation de Soufflé.";
+      if (data.isNotFound) return t.notFound.description;
       if (data.docPage) return data.docPage.guide[localeFor(data).code].description;
       return data.isDocs ? t.meta.docsDescription : t.meta.description;
     },

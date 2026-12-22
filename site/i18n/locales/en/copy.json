@@ -1,0 +1,468 @@
+{
+  "meta": {
+    "title": "Soufflé: private speech-to-text for macOS",
+    "description": "Free, open-source dictation and meeting transcription for Mac. Local speech models, French and English, and experimental local meeting summaries.",
+    "docsTitle": "Soufflé documentation: Mac setup and guides",
+    "imageAlt": "Soufflé on macOS: a live meeting window with a running transcript, beside the tagline “Your voice never leaves your Mac.”",
+    "docsDescription": "Install Soufflé, set up dictation and meetings on Mac, choose a local speech model and find privacy, export and troubleshooting guides."
+  },
+  "nav": {
+    "features": "Features",
+    "models": "Models",
+    "privacy": "Privacy",
+    "docs": "Docs",
+    "github": "GitHub",
+    "home": "Home",
+    "releases": "Releases",
+    "download": "Download",
+    "menu": "Menu",
+    "copy": "Copy",
+    "downloadGithub": "Download on GitHub",
+    "contact": "Contact",
+    "language": "Language"
+  },
+  "hero": {
+    "badge": "macOS 13+ · APPLE SILICON",
+    "titleLines": [
+      "Your voice never",
+      "leaves your Mac."
+    ],
+    "sub": "Soufflé dictates into your apps and transcribes meetings on your Mac, with optional experimental summaries. Free and open source, with no account or API key. Text stays local with the default settings.",
+    "cta": "Download on GitHub",
+    "note": "Free and open source",
+    "caption": "A live meeting transcript, separating you from everyone else. No virtual audio device, nothing uploaded.",
+    "category": "Offline dictation and meeting transcription for Mac"
+  },
+  "features": [
+    {
+      "id": "meetings",
+      "mock": "home",
+      "title": "Meeting transcripts: your voice, separated from the others.",
+      "body": "System-audio capture separates <em class=\"me\">Me</em> from <em class=\"them\">Them</em> with Kyutai, Whisper, Parakeet or available Apple Speech, without a virtual audio device. Recording notifies you when a calendar meeting begins, notices when the meeting seems over, and offers to resume after your Mac wakes.",
+      "bullets": [
+        "Optional Opus audio with a retention policy, replayable by clicking the transcript",
+        "Stop, then Resume later: one meeting can hold several sessions",
+        "Recovers or salvages the session if the engine stalls or the mic disappears",
+        "Everything grouped by day, one page of 30 at a time, searchable by meeting title and dictation text, with a filter for a single day"
+      ]
+    },
+    {
+      "id": "dictation",
+      "mock": "dictation",
+      "title": "Local dictation in your Mac apps.",
+      "body": "With the default model the text streams in while you are still talking, punctuated and capitalised. A local pass can tidy the phrasing before you use it, and that same model handles French and English without you switching anything.",
+      "bullets": [
+        "Text appears as you speak, not once you stop",
+        "Press once to start and stop, or hold to talk, including on a lone modifier key",
+        "Say a trigger phrase to paste a voice snippet instead of free dictation",
+        "Fix a misheard name by hand once, and it stays fixed",
+        "A local LLM pass polishes the wording when a provider is available, with editable prompts",
+        "French and English on the same model, no switching"
+      ],
+      "overlayAfter": true
+    },
+    {
+      "id": "summaries",
+      "mock": "outcomes",
+      "title": "Local summaries and compaction, under evaluation.",
+      "body": "Faithfully summarizing a long meeting remains difficult for a small local model. Soufflé is experimenting with Apple Intelligence, Ollama and LLMLingua-2 compaction across Apple Silicon configurations. A useful transcript comes first; meeting summaries are not presented as a validated feature.",
+      "bullets": [
+        "Summaries and compaction are off by default; opt in under Settings → AI",
+        "Fixed target: retain 65% of the text before intermediate long-summary stages"
+      ]
+    }
+  ],
+  "overlay": {
+    "title": "The same dictation, in every app you use.",
+    "body": "Soufflé is not a window you type into. Press the shortcut and a small overlay appears above whatever you are in, then the text lands in the field your cursor was already in. Chat, mail, an editor, a terminal: the overlay does not care which, and it is kept out of screen recordings.",
+    "bullets": [
+      "The text lands where your cursor already was, with no copy and paste",
+      "Terminals and secure fields can get simulated keystrokes instead",
+      "Optional start and stop sounds, so you know the shortcut landed"
+    ],
+    "steps": [
+      "Shortcut",
+      "Dictating",
+      "Reformulating",
+      "Pasted"
+    ],
+    "caption": "Press the shortcut anywhere, talk, and the tidied text lands where your cursor already was."
+  },
+  "models": {
+    "title": "Choose your local speech model.",
+    "sub": "Four downloadable checkpoints run locally. Kyutai streams text directly; Whisper and Parakeet show revisable live previews and finalize on stop. Apple Speech is another local option on compatible macOS 26 Macs, using system-managed language assets.",
+    "cards": [
+      {
+        "name": "Kyutai STT 1B",
+        "tag": "Default",
+        "featured": true,
+        "desc": "French and English, streaming as you talk. The one most people should stay on.",
+        "chips": [
+          "2.4 GB",
+          "Streaming",
+          "Metal · Candle",
+          "FR + EN"
+        ]
+      },
+      {
+        "name": "Kyutai STT 2.6B",
+        "desc": "English only, streaming, noticeably higher quality if you have the disk and the patience.",
+        "chips": [
+          "5.6 GB",
+          "Streaming",
+          "Metal · Candle",
+          "EN"
+        ]
+      },
+      {
+        "name": "Whisper Large V3 Turbo",
+        "desc": "Multilingual, through whisper.cpp on the GPU. Shows live previews and finalizes the transcript when you stop.",
+        "chips": [
+          "1.6 GB",
+          "Live previews",
+          "Metal · whisper.cpp",
+          "Multilingual"
+        ]
+      },
+      {
+        "name": "Parakeet TDT 0.6B v3",
+        "tag": "Smallest",
+        "desc": "25 languages with punctuation and capitalization, fast on the CPU. Shows live previews and finalizes when you stop.",
+        "chips": [
+          "670 MB int8",
+          "Live previews",
+          "CPU · ONNX",
+          "25 languages"
+        ]
+      }
+    ]
+  },
+  "owndata": {
+    "title": "Everything stays yours to take with you.",
+    "sub": "No proprietary format, no export fee, nothing holding you in.",
+    "points": [
+      {
+        "icon": "folder",
+        "h": "Export anything",
+        "d": "One meeting or the whole archive, as ordinary files you can open in anything."
+      },
+      {
+        "icon": "trash",
+        "h": "Delete it just as easily",
+        "d": "Delete any meeting or dictation from the app. To wipe everything, recorded audio included, quit and delete one folder."
+      },
+      {
+        "icon": "plug",
+        "h": "Plug in your own tools",
+        "d": "Your transcripts can be searched and read by tools you already use, read-only and on your machine."
+      }
+    ],
+    "more": "Export formats, the MCP server and the command line are in the docs."
+  },
+  "requirements": {
+    "title": "What you need",
+    "rows": [
+      {
+        "k": "Mac",
+        "v": "Apple Silicon. There is no Intel build."
+      },
+      {
+        "k": "macOS",
+        "v": "13+ for dictation, 14.4+ to capture<br>the other participants"
+      },
+      {
+        "k": "Disk",
+        "v": "670 MB to 5.6 GB, for the model you pick"
+      },
+      {
+        "k": "Summaries",
+        "v": "Apple Intelligence (macOS 26+)<br>or a local Ollama"
+      }
+    ],
+    "permTitle": "Permissions, asked when needed",
+    "permSub": "The setup wizard offers them, or skip it and each is asked when a feature needs it. Settings shows the state of each with a link straight to the right System Settings pane.",
+    "perms": [
+      {
+        "k": "Microphone",
+        "v": "Records your voice"
+      },
+      {
+        "k": "System Audio",
+        "v": "Captures what the others say"
+      },
+      {
+        "k": "Accessibility",
+        "v": "Pastes into the app you were using"
+      },
+      {
+        "k": "Calendar",
+        "v": "Lists today's events, optional"
+      },
+      {
+        "k": "Notifications",
+        "v": "Calendar reminders and alerts, asked at launch"
+      }
+    ],
+    "statusTitle": "Open source, actively developed.",
+    "status": "Every release is signed and notarized, and the engineering is covered by a large test suite. Macs differ enormously in audio hardware and routing, so if something does not behave on yours, please open an issue with the details."
+  },
+  "cta": {
+    "title": "Try it on your next meeting.",
+    "sub": "Download the <code>.dmg</code>, pick a model once, and the rest happens on your Mac.",
+    "primary": "Download on GitHub",
+    "secondary": "Source on GitHub"
+  },
+  "footer": {
+    "docs": "Documentation",
+    "releases": "Releases",
+    "issues": "Report an issue",
+    "github": "GitHub"
+  },
+  "mock": {
+    "winMeeting": "Soufflé · Live meeting",
+    "winHome": "Soufflé",
+    "winDictation": "Soufflé · Dictating",
+    "winOutcomes": "Soufflé · Product sync",
+    "liveMeeting": "Live meeting",
+    "liveDictation": "Dictating",
+    "stop": "Stop",
+    "statusReady": "Ready",
+    "statusModel": "Kyutai STT 1B",
+    "liveTranscript": "Live transcript",
+    "systemAudio": "System audio active",
+    "me": "Me",
+    "them": "Them",
+    "notesTitle": "Notes",
+    "notesSaved": "Saved",
+    "notesText": "Angela owns the client comms. The dry run passed on staging. Tyrell still has to sign off on the disclosure.",
+    "dictate": "Dictate",
+    "press": "Press",
+    "meeting": "Meeting",
+    "meetingHint": "Live transcript · captures system audio",
+    "search": "Search transcripts and meetings",
+    "upcoming": "Upcoming today",
+    "today": "Today",
+    "now": "Now",
+    "autopaste": "Auto-pastes into your last app when you stop",
+    "decisions": "Decisions",
+    "actionItems": "Action items",
+    "openQuestions": "Open questions",
+    "pillDictation": "Dictating",
+    "pillPolishing": "Reformulating…",
+    "transcript": [
+      {
+        "who": "them",
+        "at": "12:41",
+        "text": "Okay, the encrypted backup is the blocker. We can't ship the E Corp migration until the key rotation is done."
+      },
+      {
+        "who": "me",
+        "at": "12:44",
+        "text": "Got it. I can rotate the keys tonight if we push the pentest review to Thursday."
+      },
+      {
+        "who": "them",
+        "at": "12:47",
+        "text": "Works for me. We'll hold the deploy until the rotation lands, and I'll tell Darlene the timeline moved by two days."
+      }
+    ],
+    "dictationText": "Reply to the security audit thread. I think we should hold the current access tier until the migration is done, then revisit in the new quarter.",
+    "events": [
+      {
+        "title": "Product sync",
+        "time": "10:00–10:45",
+        "people": "4",
+        "now": true
+      },
+      {
+        "title": "1:1 with Angela",
+        "time": "14:30–15:00"
+      }
+    ],
+    "timeline": [
+      {
+        "title": "Product sync",
+        "kind": "meeting",
+        "summary": true,
+        "duration": "32:10",
+        "at": "10:00"
+      },
+      {
+        "title": "Reply to the security audit thread. I think we should hold the current access tier until…",
+        "kind": "dictation",
+        "duration": "00:41",
+        "at": "09:12"
+      },
+      {
+        "title": "Design review",
+        "kind": "meeting",
+        "summary": true,
+        "duration": "18:44",
+        "at": "08:30"
+      }
+    ],
+    "outcomeDecisions": [
+      "Hold the deploy until the key rotation lands",
+      "Pentest review moves to Thursday"
+    ],
+    "outcomeActions": [
+      {
+        "text": "Rotate the encryption keys",
+        "owner": "Elliot Alderson"
+      },
+      {
+        "text": "Tell Darlene the timeline moved by two days",
+        "owner": "Angela"
+      },
+      {
+        "text": "Re-run the security dry run on staging",
+        "owner": "Elliot Alderson"
+      },
+      {
+        "text": "Book the follow-up for next Tuesday",
+        "owner": "Tyrell"
+      }
+    ],
+    "outcomeQuestions": [
+      "Do we need a fallback if the rotation runs long?",
+      "Who signs off on the disclosure?"
+    ],
+    "chat": {
+      "app": "E Corp Chat",
+      "workspace": "Corp",
+      "channelsLabel": "Channels",
+      "dmsLabel": "Direct messages",
+      "channels": [
+        {
+          "name": "general"
+        },
+        {
+          "name": "release-4-2",
+          "active": true
+        },
+        {
+          "name": "design"
+        },
+        {
+          "name": "support",
+          "unread": "3"
+        }
+      ],
+      "dms": [
+        {
+          "name": "Angela Moss",
+          "initials": "A",
+          "colour": "#6f6480",
+          "presence": "online"
+        },
+        {
+          "name": "Tyrell Wellick",
+          "initials": "T",
+          "colour": "#4d6a88",
+          "presence": "away",
+          "unread": "1"
+        },
+        {
+          "name": "Shama Biswas",
+          "initials": "S",
+          "colour": "#5a7a72",
+          "presence": "online"
+        }
+      ],
+      "active": "release-4-2",
+      "topic": "Ship checklist and blockers for 4.2",
+      "members": "9",
+      "me": {
+        "name": "Elliot Alderson",
+        "initials": "E",
+        "colour": "#5b6b8c",
+        "at": "10:04"
+      },
+      "messages": [
+        {
+          "from": "Angela Moss",
+          "initials": "A",
+          "colour": "#6f6480",
+          "at": "09:58",
+          "text": "The client is asking when we can announce the disclosure. What do I tell them?"
+        },
+        {
+          "from": "Tyrell Wellick",
+          "initials": "T",
+          "colour": "#4d6a88",
+          "at": "10:02",
+          "text": "Depends on the key rotation, no? I'd rather not commit to a date we then move."
+        }
+      ],
+      "placeholder": "Message #release-4-2",
+      "raw": "yeah so tell them its blocked on the migration um the key rotation and then we can announce once thats done probably two days later",
+      "polished": "It's blocked on the key rotation. Once that lands we can announce, realistically about two days later."
+    },
+    "shortcutKeys": [
+      "⌘",
+      "⇧",
+      "Space"
+    ],
+    "shortcutCaption": "Press the shortcut",
+    "meetingElapsed": "12:40",
+    "demoLabel": "Demonstration: fictional data",
+    "statusRecording": "Recording",
+    "filterAll": "All",
+    "filterMeetings": "Meetings",
+    "filterDictations": "Dictations",
+    "history": "History",
+    "resume": "Resume",
+    "export": "Export",
+    "reading": "Reading",
+    "transcription": "Transcription",
+    "summary": "Summary",
+    "copy": "Copy",
+    "keyPoints": "Key points",
+    "keyPointsList": [
+      "The encrypted backup blocks the E Corp migration until the key rotation is done.",
+      "Elliot rotates the keys tonight, and the pentest review moves to Thursday.",
+      "The deploy is held until the rotation lands, a two-day slip."
+    ],
+    "viewTranscript": "View full transcript",
+    "meta": [
+      "Today 10:00",
+      "32:10",
+      "94 segments"
+    ],
+    "playerAt": "15:38 / 32:10",
+    "participants": [
+      "Angela Moss (organizer)",
+      "Tyrell Wellick",
+      "Elliot Alderson (you)"
+    ]
+  },
+  "privacy": {
+    "title": "Private by design, not by promise.",
+    "sub": "Speech recognition runs on your Mac. Apple Intelligence or a local Ollama also keep summary and dictation-polish text on the machine. A remote Ollama server you choose receives the text sent to it.",
+    "points": [
+      {
+        "icon": "shield",
+        "h": "A local archive",
+        "d": "Your audio, transcripts, notes and summaries are stored in a local database you can export or delete. You decide whether a remote Ollama server processes the text."
+      },
+      {
+        "icon": "cloudoff",
+        "h": "Works offline",
+        "d": "Once the speech model is on disk, transcription keeps working with the Wi-Fi off, on a plane, anywhere."
+      },
+      {
+        "icon": "person",
+        "h": "No account, ever",
+        "d": "No sign-up, no subscription, no API key to paste in. You download it and it works."
+      }
+    ],
+    "more": "Every outbound connection the app makes is listed. See what they are, and why."
+  },
+  "notFound": {
+    "title": "Page not found",
+    "body": "This address does not exist. Find Soufflé's download and guides below.",
+    "home": "Home",
+    "docs": "Documentation",
+    "description": "Find Soufflé's homepage and documentation."
+  }
+}
