@@ -38,7 +38,7 @@ export component ModelSection inherits KitFieldSet {
     callback delete-requested();
 
     theme: KitThemeContext.current;
-    legend: @tr("MODÈLE DE TRANSCRIPTION");
+    legend: @tr("settings.model.title");
     appearance: FieldSetAppearance.card;
 
     SettingsFieldRow {
@@ -47,10 +47,10 @@ export component ModelSection inherits KitFieldSet {
         changed control-focused => {
             if self.control-focused { self.ensure-visible(KitThemes.scroll-behavior(self.theme)); }
         }
-        label: @tr("Modèle de transcription");
+        label: @tr("settings.model.selector");
         description: root.capture-busy
-            ? @tr("Terminez l'enregistrement avant de changer de modèle.")
-            : @tr("Choisissez un modèle : il se télécharge et se charge tout seul. Tout tourne sur ce Mac.");
+            ? @tr("settings.model.recording")
+            : @tr("settings.model.description");
 
         HorizontalLayout {
             spacing: root.theme.spacing.unit * 2;
@@ -59,14 +59,14 @@ export component ModelSection inherits KitFieldSet {
                 alignment: center;
                 horizontal-stretch: 0;
                 phase-badge := KitBadge {
-                    text: root.model-phase == TranscriptionPhase.download-required ? @tr("Téléchargement requis")
-                        : root.model-phase == TranscriptionPhase.downloading ? @tr("Téléchargement…")
-                        : root.model-phase == TranscriptionPhase.load-required ? @tr("Chargement requis")
-                        : root.model-phase == TranscriptionPhase.loading ? @tr("Chargement…")
-                        : root.model-phase == TranscriptionPhase.ready ? @tr("Prêt")
-                        : root.model-phase == TranscriptionPhase.unloading ? @tr("Déchargement…")
-                        : root.model-phase == TranscriptionPhase.failed ? @tr("Erreur du modèle")
-                        : root.model-phase == TranscriptionPhase.audio-failed ? @tr("Erreur de capture audio")
+                    text: root.model-phase == TranscriptionPhase.download-required ? @tr("settings.model.downloadRequired")
+                        : root.model-phase == TranscriptionPhase.downloading ? @tr("settings.model.downloading")
+                        : root.model-phase == TranscriptionPhase.load-required ? @tr("settings.model.loadRequired")
+                        : root.model-phase == TranscriptionPhase.loading ? @tr("settings.model.loading")
+                        : root.model-phase == TranscriptionPhase.ready ? @tr("settings.model.ready")
+                        : root.model-phase == TranscriptionPhase.unloading ? @tr("settings.model.unloading")
+                        : root.model-phase == TranscriptionPhase.failed ? @tr("settings.model.error")
+                        : root.model-phase == TranscriptionPhase.audio-failed ? @tr("settings.model.captureError")
                         : "";
                     tone: root.ready ? Tone.accent : Tone.warning;
                     subtle: true;
@@ -76,7 +76,7 @@ export component ModelSection inherits KitFieldSet {
             }
             model-picker := CatalogPicker {
                 combo-width: max(140px, Theme.settings-control-width - phase-badge.preferred-width - root.theme.spacing.unit * 2);
-                control-label: @tr("Modèle de transcription");
+                control-label: @tr("settings.model.selector");
                 model: root.model-labels;
                 option-values: root.model-ids;
                 current-value: root.selected-model-id;
@@ -89,9 +89,9 @@ export component ModelSection inherits KitFieldSet {
     if root.apple-speech-selected && !root.apple-speech-unavailable: SettingsNoticeRow {
         BannerAlert { actions-placement: AlertActions.trailing;
             severity: AlertSeverity.information;
-            message: @tr("La langue affichée est celle prise en charge par Apple Speech pour la langue et la région de ce Mac. Pour la modifier, ouvrez Réglages Système > Général > Langue et région, puis relancez Soufflé.") + "\n\n" + @tr("La transcription fonctionne sans activer Siri ou Apple Intelligence. macOS gère le modèle.");
+            message: @tr("settings.model.apple.languageHint") + "\n\n" + @tr("settings.model.apple.privacy");
             CompactButton {
-                text: @tr("Ouvrir Langue et région");
+                text: @tr("settings.model.openLanguageSettings");
                 activated => { root.open-system-settings-requested(SystemSettingsPane.language-and-region); }
             }
         }
@@ -100,27 +100,27 @@ export component ModelSection inherits KitFieldSet {
     if root.apple-speech-selected && root.apple-speech-unavailable: SettingsNoticeRow {
         BannerAlert { actions-placement: AlertActions.trailing;
             severity: AlertSeverity.warning;
-            title: @tr("Apple Speech indisponible");
+            title: @tr("settings.model.apple.unavailable");
             message: root.apple-speech-unavailable-reason == TranscriptionUnavailableReason.os-unsupported
-                ? @tr("Apple Speech nécessite macOS 26 ou une version ultérieure. Vérifiez les mises à jour de macOS ou choisissez un autre modèle.")
+                ? @tr("settings.model.apple.requiresUpdate")
                 : root.apple-speech-unavailable-reason == TranscriptionUnavailableReason.device-unsupported
-                ? @tr("Apple Speech n'est pas pris en charge sur ce Mac. Choisissez un autre modèle de transcription.")
+                ? @tr("settings.model.apple.unsupported")
                 : root.apple-speech-unavailable-reason == TranscriptionUnavailableReason.build-unsupported
-                ? @tr("Cette version de Soufflé n'inclut pas Apple Speech. Installez une version compatible ou choisissez un autre modèle.")
+                ? @tr("settings.model.apple.unsupportedBuild")
                 : root.apple-speech-unavailable-reason == TranscriptionUnavailableReason.locale-unsupported
-                ? @tr("La langue et la région actuelles de ce Mac ne sont pas prises en charge par Apple Speech. Modifiez-les dans Réglages Système > Général > Langue et région, puis relancez Soufflé, ou choisissez un autre modèle.")
+                ? @tr("settings.model.apple.unsupportedLocale")
                 : root.apple-speech-unavailable-reason == TranscriptionUnavailableReason.assets-unsupported
-                ? @tr("Les ressources Apple Speech ne sont pas disponibles pour la langue de ce Mac. Choisissez une autre langue dans Langue et région, puis relancez Soufflé, ou utilisez un autre modèle.")
+                ? @tr("settings.model.apple.missingResources")
                 : root.apple-speech-unavailable-reason == TranscriptionUnavailableReason.check-failed
-                ? @tr("Impossible de vérifier la disponibilité d'Apple Speech. Relancez Soufflé pour réessayer ou choisissez un autre modèle.")
+                ? @tr("settings.model.apple.checkFailed")
                 : "";
             if root.apple-speech-unavailable-reason == TranscriptionUnavailableReason.locale-unsupported
                 || root.apple-speech-unavailable-reason == TranscriptionUnavailableReason.assets-unsupported: CompactButton {
-                text: @tr("Ouvrir Langue et région");
+                text: @tr("settings.model.openLanguageSettings");
                 activated => { root.open-system-settings-requested(SystemSettingsPane.language-and-region); }
             }
             if root.apple-speech-unavailable-reason == TranscriptionUnavailableReason.os-unsupported: CompactButton {
-                text: @tr("Ouvrir Mise à jour de logiciels");
+                text: @tr("settings.model.openSoftwareUpdate");
                 activated => { root.open-system-settings-requested(SystemSettingsPane.software-update); }
             }
         }
@@ -147,11 +147,11 @@ export component ModelSection inherits KitFieldSet {
         changed control-focused => {
             if self.control-focused { self.ensure-visible(KitThemes.scroll-behavior(self.theme)); }
         }
-        label: @tr("Délai avant déchargement");
-        description: @tr("Décharger le modèle de la mémoire après une période d'inactivité.");
+        label: @tr("settings.model.unloadDelay");
+        description: @tr("settings.model.unloadDelayHint");
 
         timeout-picker := CatalogPicker {
-            control-label: @tr("Délai avant déchargement");
+            control-label: @tr("settings.model.unloadDelay");
             model: root.unload-timeout-labels;
             current-value: root.unload-timeout-label;
             value-chosen(value) => { root.unload-timeout-changed(value); }

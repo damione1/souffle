@@ -44,6 +44,10 @@ fn meeting_export_rows(window: &MainWindow, audio: Option<(SharedString, bool)>)
 
 pub(crate) fn new_window() -> Result<MainWindow, slint::PlatformError> {
     let window = MainWindow::new()?;
+    // Slint otherwise displays the source (our key) on unsupported system
+    // locales until the asynchronous settings projection completes.
+    slint::select_bundled_translation(souffle_lib::i18n::current().code())
+        .expect("every interface language must be bundled");
     slint_kit::install(&window);
     refresh_calendar_today(&window);
 

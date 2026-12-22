@@ -89,9 +89,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let window = MainWindow::new()?;
     typography::initialize(&window)?;
     // Creating the component registers its bundled translations first.
-    if let Ok(locale) = std::env::var("GUARD_LOCALE") {
-        slint::select_bundled_translation(&locale)?;
-    }
+    let locale = std::env::var("GUARD_LOCALE").unwrap_or_else(|_| "fr".into());
+    slint::select_bundled_translation(&locale)?;
     window
         .window()
         .set_size(slint::LogicalSize::new(860.0, 780.0));

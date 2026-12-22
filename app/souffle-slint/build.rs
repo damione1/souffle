@@ -45,6 +45,8 @@ fn main() {
     // release binaries stay exactly as before.
     let debug_build = std::env::var("PROFILE").as_deref() == Ok("debug");
     let config = slint_kit_build::config_with_libraries(library)
+        // Keys already name the feature. Moving a control must not change its ID.
+        .with_default_translation_context(slint_build::DefaultTranslationContext::None)
         .with_bundled_translations("lang")
         .with_debug_info(debug_build);
     slint_kit_build::compile_with_config("ui/main_window.slint", config)

@@ -21,7 +21,7 @@ component CodeBlock inherits Rectangle {
         KitTextArea {
             text: root.body;
             access: FieldAccess.read-only;
-            accessible-name: @tr("Bloc de code sélectionnable");
+            accessible-name: @tr("codeBlock.label");
             decoration: FieldDecoration.bare;
             corner-radius: 10px;
             padding-inline: 14px;
@@ -37,7 +37,7 @@ component CodeBlock inherits Rectangle {
 component CopyButton inherits CompactButton {
     theme: KitThemeContext.current;
     leading-icon: LucideText.copy();
-    text: @tr("Copier");
+    text: @tr("copyButton.label");
 }
 
 // Port of DataSettingsSection.svelte. "Export archive" opens a native
@@ -70,7 +70,7 @@ export component DataSection inherits VerticalLayout {
 
     KitFieldSet {
         theme: KitThemeContext.current;
-        legend: @tr("DONNÉES");
+        legend: @tr("settings.data.title");
         appearance: FieldSetAppearance.card;
 
     if root.stats.loaded: VerticalLayout {
@@ -83,14 +83,14 @@ export component DataSection inherits VerticalLayout {
             spacing: 4px;
             AppText {
                 text: SizeLabels.storage(root.stats.database-kib)
-                    + " · " + @tr("{n} réunion" | "{n} réunions" % root.stats.meetings)
-                    + " · " + @tr("{n} dictée" | "{n} dictées" % root.stats.dictations);
+                    + " · " + @tr("settings.data.meetingCount" | "settings.data.meetingCount.plural" % root.stats.meetings)
+                    + " · " + @tr("settings.data.dictationCount" | "settings.data.dictationCount.plural" % root.stats.dictations);
                 typography: Typography.secondary;
                 color: Theme.text-muted;
                 wrap: word-wrap;
             }
             if root.stats.recordings-kib > 0: AppText {
-                text: @tr("Enregistrements audio : {}", SizeLabels.storage(root.stats.recordings-kib));
+                text: @tr("settings.data.audioSize", SizeLabels.storage(root.stats.recordings-kib));
                 typography: Typography.secondary;
                 color: Theme.text-muted;
                 wrap: word-wrap;
@@ -105,12 +105,12 @@ export component DataSection inherits VerticalLayout {
         changed control-focused => {
             if self.control-focused { self.ensure-visible(KitThemes.scroll-behavior(self.theme)); }
         }
-        label: @tr("Conservation audio des réunions");
-        description: @tr("Durée de conservation des enregistrements audio bruts.");
+        label: @tr("settings.data.retention");
+        description: @tr("settings.data.retentionHint");
 
         retention-picker := ClosedSettingsPicker {
             theme: KitThemeContext.current;
-            label: @tr("Conservation audio des réunions");
+            label: @tr("settings.data.retention");
             choices: SettingsOptions.retention-options(root.retention);
             chosen(row) => { root.retention-changed(SettingsOptions.retention-value(row, root.retention)); }
         }
@@ -123,12 +123,12 @@ export component DataSection inherits VerticalLayout {
         changed control-focused => {
             if self.control-focused { self.ensure-visible(KitThemes.scroll-behavior(self.theme)); }
         }
-        label: @tr("Exporter les données");
-        description: @tr("Exporter réunions, dictées et journal dans un dossier.");
+        label: @tr("settings.data.export");
+        description: @tr("settings.data.exportHint");
 
         export-button := CompactButton {
             theme: KitThemeContext.current;
-            text: root.exporting ? @tr("Export en cours…") : @tr("Exporter…");
+            text: root.exporting ? @tr("settings.data.exporting") : @tr("settings.data.exportButton");
             disabled: root.exporting;
             activated => { root.export-requested(); }
         }
@@ -141,12 +141,12 @@ export component DataSection inherits VerticalLayout {
         changed control-focused => {
             if self.control-focused { self.ensure-visible(KitThemes.scroll-behavior(self.theme)); }
         }
-        label: @tr("Afficher le dossier de données");
+        label: @tr("settings.data.folder");
 
         reveal-button := CompactButton {
             theme: KitThemeContext.current;
             leading-icon: LucideFiles.folder();
-            text: @tr("Afficher dans le Finder");
+            text: @tr("settings.data.reveal");
             activated => { root.reveal-requested(); }
         }
     }
@@ -157,8 +157,8 @@ export component DataSection inherits VerticalLayout {
         padding-bottom: 12px;
         AppText {
             text: root.export-status-is-error ? root.export-status
-                : root.exporting ? @tr("Export en cours vers {}…", root.export-status)
-                : @tr("Export terminé vers {}.", root.export-status);
+                : root.exporting ? @tr("settings.data.exportingTo", root.export-status)
+                : @tr("settings.data.exported", root.export-status);
             color: root.export-status-is-error ? Theme.danger : Theme.text-muted;
             typography: Typography.small;
             wrap: word-wrap;
@@ -168,7 +168,7 @@ export component DataSection inherits VerticalLayout {
 
     KitFieldSet {
         theme: KitThemeContext.current;
-        legend: @tr("SERVEUR MCP");
+        legend: @tr("settings.data.mcp.title");
         appearance: FieldSetAppearance.card;
 
         KitFieldSeparator { }
@@ -179,7 +179,7 @@ export component DataSection inherits VerticalLayout {
             padding-top: 14px;
             padding-bottom: 14px;
             AppText {
-                text: @tr("Permet à Claude Desktop, Claude Code ou un autre client MCP de lire vos réunions et votre historique de dictées. Le serveur est local et en lecture seule, mais le client connecté peut envoyer ce qu'il lit à son propre fournisseur d'IA.");
+                text: @tr("settings.data.mcp.description");
                 typography: Typography.secondary;
                 color: Theme.text-muted;
                 wrap: word-wrap;
@@ -190,7 +190,7 @@ export component DataSection inherits VerticalLayout {
             BannerAlert { actions-placement: AlertActions.trailing;
                 theme: KitThemeContext.current;
                 severity: AlertSeverity.warning;
-                message: @tr("Le serveur MCP est absent de l'application. Réinstallez Soufflé.");
+                message: @tr("settings.data.mcp.missing");
             }
         }
 
@@ -209,12 +209,12 @@ export component DataSection inherits VerticalLayout {
                     spacing: 2px;
                     horizontal-stretch: 1;
                     AppText {
-                        text: @tr("Config Claude Desktop");
+                        text: @tr("settings.data.mcp.desktop");
                         typography: Typography.field-heading;
                         color: Theme.text-primary;
                     }
                     AppText {
-                        text: @tr("À coller dans claude_desktop_config.json sous mcpServers.");
+                        text: @tr("settings.data.mcp.desktopHint");
                         typography: Typography.secondary;
                         color: Theme.text-muted;
                         wrap: word-wrap;
@@ -244,12 +244,12 @@ export component DataSection inherits VerticalLayout {
                     spacing: 2px;
                     horizontal-stretch: 1;
                     AppText {
-                        text: @tr("Claude Code");
+                        text: @tr("settings.data.mcp.code");
                         typography: Typography.field-heading;
                         color: Theme.text-primary;
                     }
                     AppText {
-                        text: @tr("À exécuter une fois dans un terminal pour enregistrer le serveur.");
+                        text: @tr("settings.data.mcp.codeHint");
                         typography: Typography.secondary;
                         color: Theme.text-muted;
                         wrap: word-wrap;

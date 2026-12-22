@@ -51,8 +51,8 @@ component MicrophonePriorityRow inherits KitFieldRow {
     label-opacity: root.device.connected ? 1 : 0.55;
     label: root.device.name;
     description: PickerLabels.display(root.device.transport-label)
-        + (root.device.is-default ? @tr("MicrophoneSection" => " · par défaut") : "")
-        + (root.last-seen == "" ? "" : @tr("MicrophoneSection" => " · débranché {}", root.last-seen));
+        + (root.device.is-default ? @tr("settings.microphone.defaultSuffix") : "")
+        + (root.last-seen == "" ? "" : @tr("settings.microphone.unpluggedSuffix", root.last-seen));
     accessible-role: list-item;
     accessible-label: root.label;
     accessible-description: root.description;
@@ -67,7 +67,7 @@ component MicrophonePriorityRow inherits KitFieldRow {
             modal-layer: root.modal-layer;
             device-uid: root.device.uid;
             glyph: LucideArrows.chevron-up();
-            accessible-name: @tr("MicrophoneSection" => "Monter {}", root.device.name);
+            accessible-name: @tr("settings.microphone.moveUp", root.device.name);
             disabled: root.device.is-first;
             requested(uid) => { root.move-requested(uid, -1); }
             focus-observed(focused) => { if focused { root.ensure-visible(KitThemes.scroll-behavior(root.theme)); } }
@@ -76,7 +76,7 @@ component MicrophonePriorityRow inherits KitFieldRow {
             modal-layer: root.modal-layer;
             device-uid: root.device.uid;
             glyph: LucideArrows.chevron-down();
-            accessible-name: @tr("MicrophoneSection" => "Descendre {}", root.device.name);
+            accessible-name: @tr("settings.microphone.moveDown", root.device.name);
             disabled: root.device.is-last;
             requested(uid) => { root.move-requested(uid, 1); }
             focus-observed(focused) => { if focused { root.ensure-visible(KitThemes.scroll-behavior(root.theme)); } }
@@ -92,7 +92,7 @@ component MicrophonePriorityRow inherits KitFieldRow {
                 modal-layer: root.modal-layer;
                 device-uid: root.device.uid;
                 glyph: LucideFiles.trash();
-                accessible-name: @tr("MicrophoneSection" => "Supprimer {}", root.device.name);
+                accessible-name: @tr("settings.microphone.remove", root.device.name);
                 requested(uid) => { root.remove-requested(uid); }
                 focus-observed(focused) => { if focused { root.ensure-visible(KitThemes.scroll-behavior(root.theme)); } }
             }
@@ -103,11 +103,11 @@ component MicrophonePriorityRow inherits KitFieldRow {
 export component MicrophoneSection inherits KitFieldSet {
     pure function format-last-seen(age: int) -> string {
         if age < 0 { return ""; }
-        if age < 60 { return @tr("à l'instant"); }
+        if age < 60 { return @tr("settings.microphone.justNow"); }
         // A Slint integer division yields a fraction, which the text would show.
-        if age < 3600 { return @tr("il y a {} min", Math.floor(age / 60)); }
-        if age < 86400 { return @tr("il y a {} h", Math.floor(age / 3600)); }
-        return @tr("il y a {} j", Math.floor(age / 86400));
+        if age < 3600 { return @tr("settings.microphone.minutesAgo", Math.floor(age / 60)); }
+        if age < 86400 { return @tr("settings.microphone.hoursAgo", Math.floor(age / 3600)); }
+        return @tr("settings.microphone.daysAgo", Math.floor(age / 86400));
     }
 
     in property <int> sample-rate-hz; // shown by the high rate alert
@@ -116,14 +116,14 @@ export component MicrophoneSection inherits KitFieldSet {
     in property <bool> capture-busy;
     in property <[MicrophoneRow]> microphones;
     private property <length> device-row-height: 61px;
-    private property <string> rate-warning: @tr("Le microphone est réglé sur {} kHz. Cette fréquence élevée peut perturber les appels en visioconférence pendant l'enregistrement.", root.sample-rate-hz / 1000);
+    private property <string> rate-warning: @tr("settings.microphone.highRate", root.sample-rate-hz / 1000);
 
     callback reset-sample-rate-requested();
     callback move-device-requested(string, int);
     callback remove-device-requested(string);
 
     theme: KitThemeContext.current;
-    legend: @tr("MICROPHONE");
+    legend: @tr("settings.microphone.title");
     appearance: FieldSetAppearance.card;
 
     priority := KitFieldRow {
@@ -131,8 +131,8 @@ export component MicrophoneSection inherits KitFieldSet {
         padding-right: 20px;
         padding-top: 14px;
         padding-bottom: 6px;
-        label: @tr("Ordre de préférence");
-        description: @tr("Soufflé écoute le premier micro branché de la liste. Descendez ceux que vous ne voulez pas utiliser.");
+        label: @tr("settings.microphone.preferenceOrder");
+        description: @tr("settings.microphone.preferenceHint");
     }
 
     if root.microphones.length > 0: priority-list := ListView {
@@ -167,12 +167,12 @@ export component MicrophoneSection inherits KitFieldSet {
         rate-alert := BannerAlert { actions-placement: AlertActions.trailing;
             severity: AlertSeverity.warning;
             message: root.capture-busy
-                ? root.rate-warning + " " + @tr("Terminez l'enregistrement avant de réinitialiser la fréquence du microphone.")
+                ? root.rate-warning + " " + @tr("settings.microphone.recording")
                 : root.rate-warning;
 
             CompactButton {
                 text-wrap: word-wrap;
-                text: root.resetting-sample-rate ? @tr("Réinitialisation…") : @tr("Réinitialiser à 48 kHz");
+                text: root.resetting-sample-rate ? @tr("settings.microphone.resetting") : @tr("settings.microphone.reset");
                 disabled: root.resetting-sample-rate || root.capture-busy;
                 activated => { root.reset-sample-rate-requested(); }
                 focus-observed(focused) => {

@@ -87,6 +87,7 @@ name = "keyboard_layout_main_thread"
 harness = false
 
 [build-dependencies]
+slint-build = "=1.19.0"
 souffle-typography = { path = "../souffle-typography" }
 slint-kit-build = "=0.10.1"
 

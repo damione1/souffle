@@ -14,16 +14,16 @@ export component QuitConfirmDialog inherits KitDialog {
     title-size: Typography.preview.size;
     title-weight: Typography.dialog-strong.weight;
     description-size: Typography.field-label.size;
-    close-label: @tr("SettingsPermissionsDialog" => "Fermer");
+    close-label: @tr("settings.permissionsDialog.close");
 
     callback cancelled();
     callback confirmed();
 
-    title: @tr("Quitter pendant la réunion ?");
-    description: @tr("L'enregistrement de la réunion en cours sera arrêté et sauvegardé avant la fermeture de Soufflé.");
+    title: @tr("quit.meeting.title");
+    description: @tr("quit.meeting.description");
     actions: [
-        {token: 1, text: @tr("Continuer l'enregistrement"), intent: ButtonIntent.quiet},
-        {token: 2, text: @tr("Arrêter et quitter"), intent: ButtonIntent.destructive},
+        {token: 1, text: @tr("quit.meeting.keepRecording"), intent: ButtonIntent.quiet},
+        {token: 2, text: @tr("quit.meeting.stopAndQuit"), intent: ButtonIntent.destructive},
     ];
     dismiss(reason) => { root.cancelled(); }
     action-activated(token) => {

@@ -106,7 +106,7 @@ jobs:
           name: cargo-test-samples
           path: ${{ runner.temp }}/cargo-test-samples
           if-no-files-found: ignore
-      # The catalogue gate extracts the @tr() calls before validating both PO
+      # The catalogue gate extracts the @tr() calls before validating all PO
       # files. Keep the extractor aligned with the Slint compiler in Cargo.lock.
       - name: Install matching translation extractor
         run: |

@@ -34,7 +34,7 @@ export component CalendarSection inherits VerticalLayout {
 
     KitFieldSet {
         theme: KitThemeContext.current;
-        legend: @tr("CALENDRIER");
+        legend: @tr("settings.calendar.title");
         appearance: FieldSetAppearance.card;
 
         SettingsFieldRow {
@@ -44,8 +44,8 @@ export component CalendarSection inherits VerticalLayout {
             changed control-focused => {
                 if self.control-focused { self.ensure-visible(KitThemes.scroll-behavior(self.theme)); }
             }
-            label: @tr("Intégration du calendrier");
-            description: @tr("Afficher les réunions du jour sur l'accueil, rappeler avant qu'elles commencent et proposer de les enregistrer si le micro est utilisé après leur début.");
+            label: @tr("settings.calendar.integration");
+            description: @tr("settings.calendar.integrationHint");
 
             calendar-switch := KitSwitch {
                 theme: KitThemeContext.current;
@@ -53,7 +53,7 @@ export component CalendarSection inherits VerticalLayout {
                 padding-inline: 0px;
                 ownership: Ownership.controlled;
                 control-width: ControlWidth.intrinsic;
-                accessible-label: @tr("Intégration du calendrier");
+                accessible-label: @tr("settings.calendar.integration");
                 checked: root.enabled;
                 toggled(new) => { root.enabled-changed(new); }
             }
@@ -62,11 +62,11 @@ export component CalendarSection inherits VerticalLayout {
         if root.permission == AccessState.denied: SettingsNoticeRow {
             BannerAlert { actions-placement: AlertActions.trailing;
                 severity: AlertSeverity.warning;
-                message: @tr("L'accès au calendrier a été refusé.");
+                message: @tr("settings.calendar.denied");
                 vertical-stretch: 0;
 
                 CompactButton {
-                    text: @tr("Ouvrir les Réglages Système");
+                    text: @tr("settings.calendar.openSettings");
                     intent: ButtonIntent.secondary;
                     activated => { root.open-system-settings-requested(); }
                 }
@@ -80,8 +80,8 @@ export component CalendarSection inherits VerticalLayout {
             changed control-focused => {
                 if self.control-focused { self.ensure-visible(KitThemes.scroll-behavior(self.theme)); }
             }
-            label: @tr("Rappel avant la réunion");
-            description: @tr("Nombre de minutes entre le rappel et le début de l'événement.");
+            label: @tr("settings.calendar.reminder");
+            description: @tr("settings.calendar.reminderHint");
 
             delay-stepper := KitNumberStepper {
                 theme: KitThemeContext.current;
@@ -92,10 +92,10 @@ export component CalendarSection inherits VerticalLayout {
                 control-size: ControlSize.compact;
                 decrement-glyph: LucideArrows.chevron-down();
                 increment-glyph: LucideArrows.chevron-up();
-                increment-label: @tr("Augmenter");
-                decrement-label: @tr("Diminuer");
-                accessible-name: @tr("Rappel avant la réunion, en minutes");
-                suffix: @tr(" min");
+                increment-label: @tr("settings.calendar.increase");
+                decrement-label: @tr("settings.calendar.decrease");
+                accessible-name: @tr("settings.calendar.reminderLabel");
+                suffix: @tr("settings.calendar.minuteSuffix");
                 affix-in-value-ink: true;
                 // The editor's end padding adds to this gap.
                 value-button-gap: 4px;
@@ -116,8 +116,8 @@ export component CalendarSection inherits VerticalLayout {
             changed control-focused => {
                 if self.control-focused { self.ensure-visible(KitThemes.scroll-behavior(self.theme)); }
             }
-            label: @tr("Seulement les réunions avec d'autres participants");
-            description: @tr("Masquer les événements où vous êtes seul, comme les blocs personnels, de l'accueil, des rappels et du démarrage automatique.");
+            label: @tr("settings.calendar.sharedOnly");
+            description: @tr("settings.calendar.sharedOnlyHint");
 
             others-switch := KitSwitch {
                 theme: KitThemeContext.current;
@@ -125,7 +125,7 @@ export component CalendarSection inherits VerticalLayout {
                 padding-inline: 0px;
                 ownership: Ownership.controlled;
                 control-width: ControlWidth.intrinsic;
-                accessible-label: @tr("Seulement les réunions avec d'autres participants");
+                accessible-label: @tr("settings.calendar.sharedOnly");
                 checked: root.only-with-others;
                 toggled(new) => { root.only-with-others-changed(new); }
             }
@@ -147,12 +147,12 @@ export component CalendarSection inherits VerticalLayout {
                     spacing: 2px;
                     padding-bottom: 4px;
                     AppText {
-                        text: @tr("Calendriers");
+                        text: @tr("settings.calendar.calendars");
                         typography: Typography.field-heading;
                         color: Theme.text-primary;
                     }
                     KitText {
-                        text: @tr("Tous les calendriers sont inclus ; décochez ceux à masquer.");
+                        text: @tr("settings.calendar.calendarsHint");
                         role: TypographyRole.caption;
                         wrap: word-wrap;
                     }

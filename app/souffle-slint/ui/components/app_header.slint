@@ -14,15 +14,15 @@ export component AppHeader inherits KitSurface {
 
     callback settings-toggled();
 
-    property <string> status-label: root.model-phase == TranscriptionPhase.failed ? @tr("Erreur du modèle")
-        : root.model-phase == TranscriptionPhase.audio-failed ? @tr("Erreur de capture audio")
-        : root.recording-mode != RecordingMode.idle ? @tr("Enregistrement")
-        : root.model-phase == TranscriptionPhase.download-required ? @tr("Téléchargement requis")
-        : root.model-phase == TranscriptionPhase.downloading ? @tr("Téléchargement…")
-        : root.model-phase == TranscriptionPhase.load-required ? @tr("Chargement requis")
-        : root.model-phase == TranscriptionPhase.loading ? @tr("Chargement…")
-        : root.model-phase == TranscriptionPhase.ready ? @tr("Prêt")
-        : root.model-phase == TranscriptionPhase.unloading ? @tr("Déchargement…")
+    property <string> status-label: root.model-phase == TranscriptionPhase.failed ? @tr("app.header.modelError")
+        : root.model-phase == TranscriptionPhase.audio-failed ? @tr("app.header.captureError")
+        : root.recording-mode != RecordingMode.idle ? @tr("app.header.recording")
+        : root.model-phase == TranscriptionPhase.download-required ? @tr("app.header.downloadRequired")
+        : root.model-phase == TranscriptionPhase.downloading ? @tr("app.header.downloading")
+        : root.model-phase == TranscriptionPhase.load-required ? @tr("app.header.loadRequired")
+        : root.model-phase == TranscriptionPhase.loading ? @tr("app.header.loading")
+        : root.model-phase == TranscriptionPhase.ready ? @tr("app.header.ready")
+        : root.model-phase == TranscriptionPhase.unloading ? @tr("app.header.unloading")
         : "";
     property <bool> show-model-label: root.recording-mode == RecordingMode.idle && root.model-phase == TranscriptionPhase.ready && root.model-label != "";
 
@@ -61,7 +61,7 @@ export component AppHeader inherits KitSurface {
                 max-width: max(0px, root.width - bar.padding-left - bar.padding-right
                     - bar.spacing - 26px - brand.spacing - status.preferred-width
                     - KitMetrics.control-height(root.theme, ControlSize.medium) - actions.spacing);
-                text: @tr("Soufflé");
+                text: @tr("app.header.appName");
                 vertical-alignment: center;
             }
         }
@@ -88,7 +88,7 @@ export component AppHeader inherits KitSurface {
                 dot: true;
             }
             settings-area := KitIconButton {
-                accessible-name: @tr("Paramètres");
+                accessible-name: @tr("app.header.settings");
                 control-size: medium;
                 intent: root.settings-open ? ButtonIntent.secondary : ButtonIntent.quiet;
                 glyph: LucideAccount.sliders-horizontal();

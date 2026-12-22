@@ -27,8 +27,8 @@ fn main() {
         .select()
         .unwrap();
     let locale = std::env::var("SPEECH_SETTINGS_LOCALE").unwrap_or_else(|_| "fr".into());
-    slint::select_bundled_translation(&locale).unwrap();
     let window = MainWindow::new().unwrap();
+    slint::select_bundled_translation(&locale).unwrap();
     typography::initialize(&window).expect("Inter renderer font resolution failed");
     window
         .window()

@@ -48,6 +48,7 @@ fn main() {
         .select()
         .unwrap();
     let window = MainWindow::new().unwrap();
+    slint::select_bundled_translation("fr").unwrap();
     typography::initialize(&window).expect("Inter renderer font resolution failed");
     window
         .window()

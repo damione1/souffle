@@ -24,21 +24,22 @@ fn catalogue(locale: UiLocale) -> String {
     std::fs::read_to_string(&path).unwrap_or_else(|error| panic!("{path}: {error}"))
 }
 
-/// The translations of a one-line entry, empty while it is not translated.
-fn translations(catalogue: &str, context: &str, msgid: &str) -> Vec<String> {
-    let entry = format!("msgctxt \"{context}\"\nmsgid \"{msgid}\"\n");
-    let start = catalogue
-        .find(&entry)
-        .unwrap_or_else(|| panic!("no entry {context}: {msgid}"));
-    let texts: Vec<String> = catalogue[start + entry.len()..]
+/// One-line entries used by the runtime checks below.
+fn translations(catalogue: &str, key: &str) -> Vec<String> {
+    let entry = format!("msgid \"{key}\"\n");
+    let (_, body) = catalogue
+        .split_once(&entry)
+        .unwrap_or_else(|| panic!("no entry {key}"));
+    let texts: Vec<_> = body
         .lines()
         .skip_while(|line| line.starts_with("msgid_plural"))
         .take_while(|line| line.starts_with("msgstr"))
         .filter_map(|line| Some(line.split_once('"')?.1.strip_suffix('"')?.to_string()))
         .collect();
-    if texts.iter().any(String::is_empty) {
-        return Vec::new();
-    }
+    assert!(
+        !texts.is_empty() && texts.iter().all(|text| !text.is_empty()),
+        "{key}"
+    );
     texts
 }
 
@@ -93,16 +94,14 @@ fn every_locale_shows_its_bundled_translation_and_plural_forms() {
             .unwrap_or_else(|error| panic!("{locale:?} is not bundled: {error:?}"));
         let catalogue = catalogue(locale);
 
-        let dark = translations(&catalogue, "InterfaceSection", "Sombre");
+        let dark = translations(&catalogue, "settings.interface.theme.dark");
         assert_eq!(
             options.invoke_theme_label(crate::AppTheme::Dark),
-            dark.first().map_or("Sombre", String::as_str),
+            dark[0].as_str(),
             "{locale:?}"
         );
 
-        // The French catalogue can override the source text too. The site
-        // quotes this picker entry directly from each catalogue.
-        let no_fillers = translations(&catalogue, "PickerLabels", "Sans fillers");
+        let no_fillers = translations(&catalogue, "picker.template.noFillers");
         assert_eq!(
             window
                 .global::<PickerLabels>()
@@ -111,13 +110,9 @@ fn every_locale_shows_its_bundled_translation_and_plural_forms() {
             "{locale:?}"
         );
 
-        let minutes = translations(&catalogue, "SettingsOptions", "{n} minute");
+        let minutes = translations(&catalogue, "controls.duration.minutes");
         for count in [0, 1, 2, 5, 11, 12, 21, 22, 25, 101, 112] {
-            let expected = if minutes.is_empty() {
-                format!("{count} minute{}", if count == 1 { "" } else { "s" })
-            } else {
-                plural_form(locale, &minutes, count)
-            };
+            let expected = plural_form(locale, &minutes, count);
             assert_eq!(
                 options.invoke_duration_label(count as i32, false),
                 expected.as_str(),

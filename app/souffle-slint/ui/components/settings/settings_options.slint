@@ -7,34 +7,34 @@ export struct SettingsOptionList { rows: [OptionRow], selected: SelectionRef }
 // The Rust projections iterate the exported enums. Translated labels are display only.
 export global SettingsOptions {
     public function localize() {
-        KitStrings.select-label = @tr("Sélection");
-        KitStrings.clear-label = @tr("Effacer le texte");
-        KitStrings.clear-search-label = @tr("Effacer la recherche");
-        KitStrings.clear-selection-label = @tr("Effacer la sélection");
-        KitStrings.search-options-label = @tr("Rechercher dans les options");
-        KitStrings.no-matching-options-label = @tr("Aucune option correspondante");
-        KitStrings.dismiss-label-template = @tr("Fermer {}", "{title}");
-        KitStrings.select-placeholder = @tr("Choisir une option");
-        KitStrings.selection-unavailable-label = @tr("Option sélectionnée indisponible");
-        KitStrings.text-menu-label = @tr("Édition du texte");
-        KitStrings.undo-label = @tr("Annuler");
-        KitStrings.redo-label = @tr("Rétablir");
-        KitStrings.cut-label = @tr("Couper");
-        KitStrings.copy-label = @tr("Copier");
-        KitStrings.paste-label = @tr("Coller");
-        KitStrings.select-all-label = @tr("Tout sélectionner");
-        KitStrings.step-message = @tr("Saisissez une valeur correspondant au pas indiqué.");
-        KitStrings.bad-input-message = @tr("Saisissez une valeur valide.");
-        KitStrings.underflow-template = @tr("La valeur minimale est {}.", "{value}");
-        KitStrings.overflow-template = @tr("La valeur maximale est {}.", "{value}");
-        KitStrings.calendar-unavailable-label = @tr("Indisponible");
-        KitStrings.calendar-navigation-help = @tr("Les flèches changent de jour ou de semaine. Début et Fin vont aux bornes de la semaine. Page précédente et Page suivante changent de mois, avec Maj pour changer d'année.");
-        KitStrings.calendar-configuration-error = @tr("Le calendrier est mal configuré. Vérifiez les dates, les bornes et les disponibilités.");
+        KitStrings.select-label = @tr("controls.selection");
+        KitStrings.clear-label = @tr("controls.clearText");
+        KitStrings.clear-search-label = @tr("controls.clearSearch");
+        KitStrings.clear-selection-label = @tr("controls.clearSelection");
+        KitStrings.search-options-label = @tr("controls.searchOptions");
+        KitStrings.no-matching-options-label = @tr("controls.noMatch");
+        KitStrings.dismiss-label-template = @tr("controls.dismiss", "{title}");
+        KitStrings.select-placeholder = @tr("controls.choose");
+        KitStrings.selection-unavailable-label = @tr("controls.unavailableSelection");
+        KitStrings.text-menu-label = @tr("controls.editing");
+        KitStrings.undo-label = @tr("controls.undo");
+        KitStrings.redo-label = @tr("controls.redo");
+        KitStrings.cut-label = @tr("controls.cut");
+        KitStrings.copy-label = @tr("controls.copy");
+        KitStrings.paste-label = @tr("controls.paste");
+        KitStrings.select-all-label = @tr("controls.selectAll");
+        KitStrings.step-message = @tr("controls.validation.step");
+        KitStrings.bad-input-message = @tr("controls.validation.invalid");
+        KitStrings.underflow-template = @tr("controls.validation.minimum", "{value}");
+        KitStrings.overflow-template = @tr("controls.validation.maximum", "{value}");
+        KitStrings.calendar-unavailable-label = @tr("controls.unavailable");
+        KitStrings.calendar-navigation-help = @tr("controls.calendar.navigation");
+        KitStrings.calendar-configuration-error = @tr("controls.calendar.invalid");
     }
 
     // Duration values stay "15 min" or "3 h"; only the picker text is spelled out.
     public pure function duration-label(count: int, hours: bool) -> string {
-        return hours ? @tr("{n} heure" | "{n} heures" % count) : @tr("{n} minute" | "{n} minutes" % count);
+        return hours ? @tr("controls.duration.hours" | "controls.duration.hours.plural" % count) : @tr("controls.duration.minutes" | "controls.duration.minutes.plural" % count);
     }
 
     pure callback locale-options(AppLocale) -> SettingsOptionList;
@@ -57,49 +57,49 @@ export global SettingsOptions {
     pure callback theme-options(AppTheme) -> SettingsOptionList;
     pure callback theme-value(OptionRow, AppTheme) -> AppTheme;
     public pure function theme-label(value: AppTheme) -> string {
-        if value == AppTheme.dark { return @tr("InterfaceSection" => "Sombre"); }
-        if value == AppTheme.light { return @tr("InterfaceSection" => "Clair"); }
-        if value == AppTheme.system { return @tr("InterfaceSection" => "Système"); }
+        if value == AppTheme.dark { return @tr("settings.interface.theme.dark"); }
+        if value == AppTheme.light { return @tr("settings.interface.theme.light"); }
+        if value == AppTheme.system { return @tr("settings.interface.theme.system"); }
         return "";
     }
 
     pure callback paste-method-options(PasteMethod) -> SettingsOptionList;
     pure callback paste-method-value(OptionRow, PasteMethod) -> PasteMethod;
     public pure function paste-method-label(value: PasteMethod) -> string {
-        if value == PasteMethod.clipboard { return @tr("InterfaceSection" => "Presse-papiers (⌘V)"); }
-        if value == PasteMethod.typing { return @tr("InterfaceSection" => "Frappe simulée"); }
-        if value == PasteMethod.ax { return @tr("InterfaceSection" => "Champ ciblé"); }
+        if value == PasteMethod.clipboard { return @tr("settings.interface.pasteMethod.clipboard"); }
+        if value == PasteMethod.typing { return @tr("settings.interface.pasteMethod.typing"); }
+        if value == PasteMethod.ax { return @tr("settings.interface.pasteMethod.targetField"); }
         return "";
     }
 
     pure callback retention-options(AudioRetention) -> SettingsOptionList;
     pure callback retention-value(OptionRow, AudioRetention) -> AudioRetention;
     public pure function retention-label(value: AudioRetention) -> string {
-        if value == AudioRetention.keep-7d { return @tr("DataSection" => "Conserver 7 jours"); }
-        if value == AudioRetention.keep-30d { return @tr("DataSection" => "Conserver 30 jours"); }
-        if value == AudioRetention.keep-forever { return @tr("DataSection" => "Conserver indéfiniment"); }
-        if value == AudioRetention.off { return @tr("DataSection" => "Ne pas conserver"); }
+        if value == AudioRetention.keep-7d { return @tr("settings.data.retention.week"); }
+        if value == AudioRetention.keep-30d { return @tr("settings.data.retention.month"); }
+        if value == AudioRetention.keep-forever { return @tr("settings.data.retention.forever"); }
+        if value == AudioRetention.off { return @tr("settings.data.retention.none"); }
         return "";
     }
 
     pure callback provider-options(SummaryProvider) -> SettingsOptionList;
     pure callback provider-value(OptionRow, SummaryProvider) -> SummaryProvider;
     public pure function provider-label(value: SummaryProvider) -> string {
-        if value == SummaryProvider.apple-intelligence { return @tr("IntelligenceSection" => "Apple Intelligence"); }
-        if value == SummaryProvider.ollama { return @tr("IntelligenceSection" => "Ollama"); }
-        if value == SummaryProvider.auto { return @tr("IntelligenceSection" => "Automatique"); }
+        if value == SummaryProvider.apple-intelligence { return @tr("settings.ai.appleEngine"); }
+        if value == SummaryProvider.ollama { return @tr("settings.ai.ollamaServer"); }
+        if value == SummaryProvider.auto { return @tr("settings.ai.automatic"); }
         return "";
     }
 
     pure callback tab-options(SettingsTab) -> SettingsOptionList;
     pure callback tab-value(OptionRow, SettingsTab) -> SettingsTab;
     public pure function tab-label(value: SettingsTab) -> string {
-        if value == SettingsTab.transcription { return @tr("SettingsTabBar" => "Transcription"); }
-        if value == SettingsTab.ai { return @tr("SettingsTabBar" => "IA"); }
-        if value == SettingsTab.audio { return @tr("SettingsTabBar" => "Audio"); }
-        if value == SettingsTab.interface { return @tr("SettingsTabBar" => "Interface"); }
-        if value == SettingsTab.meetings { return @tr("SettingsTabBar" => "Réunions"); }
-        if value == SettingsTab.system { return @tr("SettingsTabBar" => "Système"); }
+        if value == SettingsTab.transcription { return @tr("settings.tabs.transcription"); }
+        if value == SettingsTab.ai { return @tr("settings.tabs.ai"); }
+        if value == SettingsTab.audio { return @tr("settings.tabs.audio"); }
+        if value == SettingsTab.interface { return @tr("settings.tabs.interface"); }
+        if value == SettingsTab.meetings { return @tr("settings.tabs.meetings"); }
+        if value == SettingsTab.system { return @tr("settings.tabs.system"); }
         return "";
     }
 }
@@ -113,5 +113,5 @@ export component ClosedSettingsPicker inherits KitSelect {
     width: Theme.settings-control-width;
     height: Theme.settings-control-height;
     horizontal-stretch: 0;
-    empty-label: @tr("SettingsPicker" => "Aucune option");
+    empty-label: @tr("settings.picker.empty");
 }

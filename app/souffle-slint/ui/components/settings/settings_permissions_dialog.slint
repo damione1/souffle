@@ -17,9 +17,9 @@ export component SettingsPermissionsDialog inherits KitDialog {
     callback relaunch-requested();
 
     callback close-requested();
-    title: @tr("Permissions macOS");
-    description: @tr("Vérifiez chaque autorisation. La réparation réinitialise uniquement l’entrée Accessibilité avant de redemander l’accès.");
-    close-label: @tr("Fermer");
+    title: @tr("settings.permissionsDialog.title");
+    description: @tr("settings.permissionsDialog.description");
+    close-label: @tr("settings.permissionsDialog.close");
     tab-policy: DialogTabPolicy.native;
     modal-layer: 1;
     size: DialogSize.medium;
@@ -33,7 +33,7 @@ export component SettingsPermissionsDialog inherits KitDialog {
     title-size: Typography.preview.size;
     title-weight: Typography.dialog-strong.weight;
     description-size: Typography.field-label.size;
-    actions: [{ token: 1, text: @tr("Terminé"), intent: ButtonIntent.primary, disabled: false }];
+    actions: [{ token: 1, text: @tr("settings.permissionsDialog.done"), intent: ButtonIntent.primary, disabled: false }];
     dismiss(reason) => { root.close-requested(); }
     action-activated(token) => { root.close-requested(); }
 

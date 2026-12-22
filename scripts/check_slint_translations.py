@@ -1,5 +1,4 @@
-"""Check a Slint catalogue: every entry translated, in the right language, with
-the plural forms and placeholders of the source string."""
+"""Check Slint keys, call arguments and translations against the extracted UI."""
 
 import ast
 import re
@@ -91,65 +90,140 @@ def read_exceptions(language: str) -> set[str]:
     return {line for line in lines if line.strip() and not line.startswith("#")}
 
 
-def check_catalogue(path: Path, language: str) -> list[str]:
-    errors: list[str] = []
-    entries = read_entries(path)
+KEY = re.compile(r"[a-z][a-zA-Z0-9]*(?:\.[a-z][a-zA-Z0-9]*)+")
+# Count separators only inside @tr itself, skipping strings, comments and
+# nested expressions such as Math.max(kib, 1). Slint can no longer infer
+# argument counts from msgid because the placeholders live in msgstr.
+TOKEN = re.compile(r'//[^\n]*|/\*.*?\*/|"(?:\\.|[^"\\])*"|@tr\s*\(|[()\[\]{},|]', re.S)
+
+
+def check_calls(english: dict) -> list[str]:
+    errors = []
+    for path in (CATALOGUES.parent / "ui").rglob("*.slint"):
+        source = path.read_text(encoding="utf-8")
+        tokens = list(TOKEN.finditer(source))
+        for index, call in enumerate(tokens):
+            if not call[0].startswith("@tr"):
+                continue
+            depth = count = 0
+            plural = False
+            key = None
+            for pos in range(index + 1, len(tokens)):
+                token = tokens[pos][0]
+                if token.startswith(("//", "/*")):
+                    continue
+                if key is None:
+                    key = token.strip('"')
+                elif token in ("(", "[", "{") or token.startswith("@tr"):
+                    depth += 1
+                elif token in (")", "]", "}"):
+                    if depth == 0:
+                        break
+                    depth -= 1
+                elif depth == 0 and token == ",":
+                    count += 1
+                elif depth == 0 and token == "|":
+                    plural = True
+            if not english.get(key):
+                errors.append(f"{path.name}: unknown @tr key {key}")
+                continue
+            expected = [f"{{{i}}}" for i in range(count)]
+            if plural:
+                expected.append("{n}")
+            actual = [
+                p for p in placeholders(english[key][0])
+                if p.startswith("{") and not p.startswith("{{")
+            ]
+            if sorted(expected) != actual:
+                line = source.count("\n", 0, call.start()) + 1
+                errors.append(f"{path.name}:{line}: {key} expects {expected}, English has {actual}")
+    return errors
+
+
+def check_keys(entries: list[dict], template: dict) -> list[str]:
+    errors = []
+    seen = set()
+    for entry in entries:
+        key = entry["msgid"]
+        if not key:
+            continue
+        if "msgctxt" in entry or not KEY.fullmatch(key) or key.endswith(".plural"):
+            errors.append(f"expected a dotted semantic key without context: {key}")
+        if key in seen:
+            errors.append(f"duplicate key: {key}")
+        seen.add(key)
+        if entry.get("msgid_plural") != template.get(key):
+            errors.append(f"incorrect plural key: {key}")
+    errors.extend(f"missing key: {key}" for key in sorted(template.keys() - seen))
+    errors.extend(f"unused key: {key}" for key in sorted(seen - template.keys()))
+    return errors
+
+
+def catalogue(language: str) -> Path:
+    return CATALOGUES / language / "LC_MESSAGES/souffle-slint.po"
+
+
+def check_catalogue(language: str, template: dict, english: dict, french: dict) -> list[str]:
+    entries = read_entries(catalogue(language))
+    errors = check_keys(entries, template)
     header = next((entry["msgstr"] for entry in entries if not entry["msgid"]), "")
     plural_forms = re.search(r"^Plural-Forms:\s*nplurals=(\d+);\s*plural=.+;", header, re.MULTILINE)
     if not plural_forms:
-        return ["header: Plural-Forms is missing"]
+        return errors + ["header: Plural-Forms is missing"]
     form_count = int(plural_forms[1])
 
     adapted = language in ("en", "fr")
     exceptions = set() if adapted else read_exceptions(language)
-    english = {}
-    if not adapted:
-        english_path = CATALOGUES / "en/LC_MESSAGES/souffle-slint.po"
-        english = {
-            (entry.get("msgctxt"), entry["msgid"]): translations(entry)
-            for entry in read_entries(english_path)
-        }
-
     for entry in entries:
-        msgid = entry["msgid"]
-        if not msgid:
+        key = entry["msgid"]
+        if not key:
             continue
-        sources = [msgid, entry.get("msgid_plural", msgid)]
         texts = translations(entry)
-        label = f'{entry.get("msgctxt", "")}: {msgid}'
         if "fuzzy" in entry["flags"]:
-            errors.append(f"fuzzy: {label}")
+            errors.append(f"fuzzy: {key}")
         if "msgid_plural" in entry and len(texts) != form_count:
-            errors.append(f"{len(texts)} plural forms instead of {form_count}: {label}")
-        if not all(text.strip() for text in texts):
-            errors.append(f"untranslated: {label}")
+            errors.append(f"{len(texts)} plural forms instead of {form_count}: {key}")
+        if not texts or not all(text.strip() for text in texts):
+            errors.append(f"untranslated: {key}")
             continue
         for text in texts:
-            if re.search(r"\[(?:EN|FR|TODO)\]", text, re.IGNORECASE):
-                errors.append(f"placeholder translation: {label}")
-            if placeholders(text) != placeholders(msgid):
-                errors.append(f"placeholders differ: {label}")
-            if language == "en" and text in sources and text not in UNCHANGED_ENGLISH:
-                errors.append(f"French text copied into English catalogue: {label}")
+            if text in template or text == key + ".plural" or re.search(r"\[(?:EN|FR|TODO)\]", text, re.IGNORECASE):
+                errors.append(f"placeholder translation: {key}")
+            if not english.get(key) or placeholders(text) != placeholders(english[key][0]):
+                errors.append(f"placeholders differ: {key}")
+            if language == "en" and text in french.get(key, []) and text not in UNCHANGED_ENGLISH:
+                errors.append(f"French text copied into English catalogue: {key}")
             if adapted:
                 continue
             if "\u2014" in text:
-                errors.append(f"em-dash: {label}")
+                errors.append(f"em-dash: {key}")
             if text in UNCHANGED_EVERYWHERE or text in exceptions or not has_words(text):
                 continue
-            if text in sources:
-                errors.append(f"French text copied into {language} catalogue: {label}")
-            elif text in english.get((entry.get("msgctxt"), msgid), []):
-                errors.append(f"English text copied into {language} catalogue: {label}")
-
+            if text in french.get(key, []):
+                errors.append(f"French text copied into {language} catalogue: {key}")
+            elif text in english.get(key, []):
+                errors.append(f"English text copied into {language} catalogue: {key}")
     return errors
 
 
 if __name__ == "__main__":
-    language, filename = sys.argv[1:]
-    failures = check_catalogue(Path(filename), language)
-    if failures:
+    filename, *languages = sys.argv[1:]
+    extracted = read_entries(Path(filename))
+    template = {
+        e["msgid"]: e["msgid"] + ".plural" if "msgid_plural" in e else None
+        for e in extracted if e["msgid"]
+    }
+    english = {e["msgid"]: translations(e) for e in read_entries(catalogue("en"))}
+    french = {e["msgid"]: translations(e) for e in read_entries(catalogue("fr"))}
+    checks = {
+        "UI": check_keys(extracted, template) + check_calls(english),
+        "messages.pot": check_keys(read_entries(CATALOGUES / "messages.pot"), template),
+    }
+    for language in languages:
+        checks[language] = check_catalogue(language, template, english, french)
+    for name, failures in checks.items():
         for failure in failures:
-            print(f"{language}: {failure}", file=sys.stderr)
+            print(f"{name}: {failure}", file=sys.stderr)
+    if any(checks.values()):
         sys.exit(1)
-    print(f"{language}: all extracted messages translated")
+    print(f"{len(template)} keys checked in {', '.join(languages)}")

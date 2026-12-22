@@ -7502,6 +7502,7 @@ dependencies = [
  "objc2-app-kit 0.3.2",
  "serde_json",
  "slint",
+ "slint-build",
  "slint-kit",
  "slint-kit-build",
  "souffle",

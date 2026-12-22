@@ -19,8 +19,8 @@ for (const locale of locales) {
 test('the header, tray and settings window use the same settings name', () => {
   for (const { code } of locales) {
     const { labels, problems } = appLabels(code, { labels: [
-      { msgctxt: 'SettingsView', msgid: 'Paramètres' },
-      { msgctxt: 'AppHeader', msgid: 'Paramètres' },
+      { msgid: 'settings.window.title' },
+      { msgid: 'app.header.settings' },
       { field: 'settings' },
     ] });
     assert.deepEqual(problems, [], code);
@@ -88,13 +88,13 @@ test('a wrong, missing or untranslated name is reported', () => {
   assert.match(unknown, /"Launch rocket" in docs\.intro is neither a label nor waived/);
   assert.match(unknown, /unknown setting in docs\.intro/);
   assert.match(checkLabels({ code: 'xx', english, localized: english }).problems.join(), /the app has no translation file/);
-  const stale = appLabels('fr', { labels: [{ en: 'Gone', msgctxt: 'Nowhere', msgid: 'Rien' }] });
+  const stale = appLabels('fr', { labels: [{ en: 'Gone', msgid: 'missing.key' }] });
   assert.match(stale.problems.join(), /the app has no text for "Gone"/);
 });
 
 test('reads plural, multi-line and fuzzy gettext entries', () => {
-  const po = parsePo('msgctxt "A"\nmsgid "{n} mot"\nmsgid_plural "{n} mots"\nmsgstr[0] "{n} word"\nmsgstr[1] "{n} words"\n\nmsgid ""\n"long "\n"id"\nmsgstr "a \\"b\\""\n\n#, fuzzy\nmsgid "x"\nmsgstr "y"\n');
-  assert.deepEqual(po.get('A\0{n} mot'), ['{n} word', '{n} words']);
-  assert.deepEqual(po.get('\0long id'), ['a "b"']);
-  assert.deepEqual(po.get('\0x'), ['']);
+  const po = parsePo('msgid "test.words"\nmsgid_plural "test.words.plural"\nmsgstr[0] "{n} word"\nmsgstr[1] "{n} words"\n\nmsgid ""\n"test."\n"longId"\nmsgstr "a \\"b\\""\n\n#, fuzzy\nmsgid "test.fuzzy"\nmsgstr "y"\n');
+  assert.deepEqual(po.get('test.words'), ['{n} word', '{n} words']);
+  assert.deepEqual(po.get('test.longId'), ['a "b"']);
+  assert.deepEqual(po.get('test.fuzzy'), ['']);
 });

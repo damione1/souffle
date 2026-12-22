@@ -167,7 +167,7 @@ export component TimelineItemRow inherits Rectangle {
                             disabled: !root.is-dictation;
                             intent: ButtonIntent.quiet;
                             padding-inline: 8px;
-                            text: root.copied ? @tr("Copié !") : @tr("Copier");
+                            text: root.copied ? @tr("history.item.copied") : @tr("history.item.copy");
                             leading-icon: LucideText.copy();
                             opacity: root.actions-visible ? 1 : 0;
                             activated => { root.copy-requested(); root.copied = true; }
@@ -216,8 +216,8 @@ export component TimelineItemRow inherits Rectangle {
                             disabled: root.delete-blocked;
                             padding-inline: root.confirm-shown ? 10px : 0px;
                             intent: root.confirm-shown ? ButtonIntent.destructive-soft : ButtonIntent.quiet;
-                            accessible-name: root.delete-blocked ? ActionGuards.reason(root.delete-permission) : root.confirming-delete ? @tr("Confirmer la suppression") : @tr("Supprimer");
-                            text: root.confirm-shown ? @tr("Confirmer") : "";
+                            accessible-name: root.delete-blocked ? ActionGuards.reason(root.delete-permission) : root.confirming-delete ? @tr("history.item.confirmDelete") : @tr("history.item.delete");
+                            text: root.confirm-shown ? @tr("history.item.confirm") : "";
                             activated => {
                                 if root.delete-blocked { return; }
                                 if root.confirming-delete { root.removed(); }

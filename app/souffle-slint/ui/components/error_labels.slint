@@ -2,28 +2,28 @@
 export global ErrorLabels {
     public pure function message(error: string) -> string {
         if error == "PASTE_ACCESSIBILITY_MISSING" {
-            return @tr("IdleView" => "Collage impossible : Soufflé n'a pas l'autorisation Accessibilité. Le texte a été copié dans le presse-papiers.");
+            return @tr("home.paste.permissionDenied");
         }
         if error == "PASTE_FAILED_COPIED" {
-            return @tr("IdleView" => "Collage impossible. Le texte a été copié dans le presse-papiers.");
+            return @tr("home.paste.copied");
         }
         if error == "PASTE_AND_COPY_FAILED" {
-            return @tr("IdleView" => "Collage et copie impossibles. Récupérez le texte ci-dessous.");
+            return @tr("home.paste.failed");
         }
         if error == "MODEL_NOT_DOWNLOADED" {
-            return @tr("IdleView" => "Modèle non téléchargé - ouvrez Paramètres pour le télécharger.");
+            return @tr("home.model.notDownloaded");
         }
         if error == "MODEL_PREPARING" {
-            return @tr("IdleView" => "Le modèle est en cours de préparation. Réessayez lorsqu’il est prêt.");
+            return @tr("home.model.preparing");
         }
         if error == "MODEL_ERROR" {
-            return @tr("IdleView" => "Le modèle est en erreur. Réessayez depuis Paramètres.");
+            return @tr("home.model.error");
         }
         if error == "MEETING_FINALIZATION_UNEXPECTED_STATE" {
-            return @tr("IdleView" => "La réunion a quitté son état de finalisation de façon inattendue.");
+            return @tr("home.meeting.unexpectedState");
         }
         if error == "MEETING_FINALIZATION_TIMEOUT" {
-            return @tr("IdleView" => "La finalisation de la réunion a dépassé 30 secondes.");
+            return @tr("home.meeting.timeout");
         }
         return error;
     }

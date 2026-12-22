@@ -26,7 +26,7 @@ export component SummaryTemplatesSection inherits KitFieldSet {
     callback add-requested(string);
 
     theme: KitThemeContext.current;
-    legend: @tr("GABARITS DE RÉSUMÉ");
+    legend: @tr("settings.summaryTemplates.title");
     appearance: FieldSetAppearance.card;
 
     SettingsFieldRow {
@@ -36,12 +36,12 @@ export component SummaryTemplatesSection inherits KitFieldSet {
         changed control-focused => {
             if self.control-focused { self.ensure-visible(KitThemes.scroll-behavior(self.theme)); }
         }
-        label: @tr("Gabarit par défaut");
-        description: @tr("Le gabarit par défaut est utilisé lorsque vous générez le résumé d'une réunion terminée.");
+        label: @tr("settings.summaryTemplates.default");
+        description: @tr("settings.summaryTemplates.defaultHint");
 
         default-picker := CatalogPicker {
             theme: KitThemeContext.current;
-            control-label: @tr("Gabarit de résumé par défaut");
+            control-label: @tr("settings.summaryTemplates.defaultLabel");
             model: root.template-labels;
             option-values: root.template-ids;
             current-value: root.default-template-id;
@@ -56,8 +56,8 @@ export component SummaryTemplatesSection inherits KitFieldSet {
         changed control-focused => {
             if self.control-focused { self.ensure-visible(KitThemes.scroll-behavior(self.theme)); }
         }
-        label: @tr("Modifier");
-        description: root.editing-is-builtin ? @tr("Gabarit intégré : le prompt peut être personnalisé mais pas supprimé.") : "";
+        label: @tr("settings.summaryTemplates.edit");
+        description: root.editing-is-builtin ? @tr("settings.summaryTemplates.builtInHint") : "";
 
         KitWrap {
             cross-axis-alignment: center;
@@ -65,14 +65,14 @@ export component SummaryTemplatesSection inherits KitFieldSet {
 
             template-picker := CatalogPicker {
                 theme: KitThemeContext.current;
-                control-label: @tr("Gabarit de résumé à modifier");
+                control-label: @tr("settings.summaryTemplates.editLabel");
                 model: root.template-labels;
                 option-values: root.template-ids;
                 current-value: root.editing-template-id;
                 value-chosen(id) => { root.edit-target-changed(id); }
             }
             if !root.editing-is-builtin: CompactButton {
-                text: @tr("Supprimer");
+                text: @tr("settings.summaryTemplates.delete");
                 focus-observed(focused) => {
                     if focused { edit-target-row.ensure-visible(KitThemes.scroll-behavior(root.theme)); }
                 }
@@ -88,12 +88,12 @@ export component SummaryTemplatesSection inherits KitFieldSet {
         changed control-focused => {
             if self.control-focused { self.ensure-visible(KitThemes.scroll-behavior(self.theme)); }
         }
-        label: @tr("Nom");
+        label: @tr("settings.summaryTemplates.name");
 
         name-editor := KitTextField {
             theme: KitThemeContext.current;
             width: Theme.settings-control-width;
-            accessible-name: @tr("Nom du gabarit de résumé");
+            accessible-name: @tr("settings.summaryTemplates.nameLabel");
             text <=> root.editing-name;
             edited(value) => { root.name-changed(value); }
         }
@@ -109,16 +109,16 @@ export component SummaryTemplatesSection inherits KitFieldSet {
         changed control-focused => {
             if self.control-focused { self.ensure-visible(KitThemes.scroll-behavior(self.theme)); }
         }
-        label: @tr("Instruction");
-        description: @tr("Prompt envoyé à l'IA pour générer le résumé.");
+        label: @tr("settings.summaryTemplates.instructions");
+        description: @tr("settings.summaryTemplates.instructionsHint");
 
         instruction-editor := KitTextArea {
             theme: KitThemeContext.current;
             text <=> root.editing-prompt;
             description: instruction-row.description;
             show-description: false;
-            placeholder: @tr("Instruction de génération du résumé");
-            accessible-name: @tr("Instruction du gabarit de résumé");
+            placeholder: @tr("settings.summaryTemplates.instructionLabel");
+            accessible-name: @tr("settings.summaryTemplates.promptLabel");
             edited(value) => { root.prompt-changed(value); }
         }
     }
@@ -131,7 +131,7 @@ export component SummaryTemplatesSection inherits KitFieldSet {
         submit-requested => { root.add-requested(root.new-template-draft); }
 
         add-row := SettingsFieldRow {
-            label: @tr("Nom du nouveau gabarit");
+            label: @tr("settings.summaryTemplates.newName");
             focus-requested => { new-name-editor.take-focus(); }
 
             HorizontalLayout {
@@ -140,8 +140,8 @@ export component SummaryTemplatesSection inherits KitFieldSet {
                 spacing: 8px;
                 new-name-editor := KitTextField {
                     text <=> root.new-template-draft;
-                    placeholder: @tr("Nom du nouveau gabarit");
-                    accessible-name: @tr("Nom du nouveau gabarit de résumé");
+                    placeholder: @tr("settings.summaryTemplates.newName");
+                    accessible-name: @tr("settings.summaryTemplates.newNameLabel");
                     horizontal-stretch: 1;
                     focus-observed(focused) => {
                         if focused { add-row.ensure-visible(KitThemes.scroll-behavior(root.theme)); }
@@ -152,7 +152,7 @@ export component SummaryTemplatesSection inherits KitFieldSet {
                     horizontal-stretch: 0;
 
                     add-button := CompactButton {
-                        text: @tr("Ajouter");
+                        text: @tr("settings.summaryTemplates.add");
                         intent: ButtonIntent.primary;
                         disabled: !add-form.valid;
                         focus-observed(focused) => {

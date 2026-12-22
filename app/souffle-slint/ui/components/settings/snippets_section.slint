@@ -42,15 +42,15 @@ export component SnippetsSection inherits VerticalLayout {
 
     KitFieldSet {
         theme: KitThemeContext.current;
-        legend: @tr("EXTRAITS VOCAUX");
+        legend: @tr("settings.snippets.title");
         appearance: FieldSetAppearance.card;
 
         KitFieldRow {
             theme: KitThemeContext.current;
             appearance: FieldRowAppearance.inset;
             show-divider: true;
-            label: @tr("Dites une phrase déclencheur au début d'une dictée");
-            description: @tr("La comparaison ignore la casse et les accents ; aucune retouche IA n'est appliquée quand un extrait correspond.");
+            label: @tr("settings.snippets.description");
+            description: @tr("settings.snippets.matchingHint");
         }
 
         VerticalLayout {
@@ -68,22 +68,22 @@ export component SnippetsSection inherits VerticalLayout {
                     alignment: start;
                     width: 220px;
                     horizontal-stretch: 0;
-                    KitOverline { label: @tr("DÉCLENCHEUR"); }
+                    KitOverline { label: @tr("settings.snippets.triggerColumn"); }
                     KitTextField {
                         text <=> root.new-trigger-draft;
-                        placeholder: @tr("Phrase déclencheur");
-                        accessible-name: @tr("Phrase déclencheur");
+                        placeholder: @tr("settings.snippets.trigger");
+                        accessible-name: @tr("settings.snippets.trigger");
                     }
                 }
                 VerticalLayout {
                     spacing: 6px;
                     alignment: start;
                     horizontal-stretch: 1;
-                    KitOverline { label: @tr("EXPANSION"); }
+                    KitOverline { label: @tr("settings.snippets.expansionColumn"); }
                     KitTextArea {
                         text <=> root.new-expansion-draft;
-                        placeholder: @tr("Texte à insérer");
-                        accessible-name: @tr("Texte de l'extrait vocal");
+                        placeholder: @tr("settings.snippets.expansion");
+                        accessible-name: @tr("settings.snippets.textLabel");
                         resize-policy: ResizePolicy.fixed;
                         padding-block-start: 11px;
                         // Enough lines to ask for more than 72px, so the editor fills it.
@@ -96,7 +96,7 @@ export component SnippetsSection inherits VerticalLayout {
             HorizontalLayout {
                 alignment: start;
                 KitButton {
-                    text: @tr("Ajouter un extrait");
+                    text: @tr("settings.snippets.add");
                     intent: ButtonIntent.primary;
                     disabled: root.new-trigger-draft == "" || root.new-expansion-draft == "";
                     activated => {
@@ -108,7 +108,7 @@ export component SnippetsSection inherits VerticalLayout {
             if root.add-error != "": KitFieldError { text: root.add-error; }
 
             if root.entry-count == 0: AppText {
-                text: @tr("Aucun extrait.");
+                text: @tr("settings.snippets.empty");
                 color: Theme.text-muted;
                 typography: Typography.secondary;
             }
@@ -166,12 +166,12 @@ export component SnippetsSection inherits VerticalLayout {
                             horizontal-stretch: 0;
                             alignment: start;
                             CompactButton {
-                                text: @tr("Modifier");
+                                text: @tr("settings.snippets.edit");
                                 intent: ButtonIntent.quiet;
                                 activated => { root.edit-requested(row.id); }
                             }
                             CompactButton {
-                                text: @tr("Supprimer");
+                                text: @tr("settings.snippets.delete");
                                 intent: ButtonIntent.quiet;
                                 activated => { root.delete-requested(row.id); }
                             }
@@ -181,15 +181,15 @@ export component SnippetsSection inherits VerticalLayout {
                     if row.editing: VerticalLayout {
                         spacing: 6px;
 
-                        KitOverline { label: @tr("DÉCLENCHEUR"); }
+                        KitOverline { label: @tr("settings.snippets.triggerColumn"); }
                         KitTextField {
                             text <=> root.edit-trigger-draft;
-                            accessible-name: @tr("Phrase déclencheur");
+                            accessible-name: @tr("settings.snippets.trigger");
                         }
-                        KitOverline { label: @tr("EXPANSION"); }
+                        KitOverline { label: @tr("settings.snippets.expansionColumn"); }
                         KitTextArea {
                             text <=> root.edit-expansion-draft;
-                            accessible-name: @tr("Texte de l'extrait vocal");
+                            accessible-name: @tr("settings.snippets.textLabel");
                             resize-policy: ResizePolicy.fixed;
                             min-lines: 4;
                             height: 72px;
@@ -199,12 +199,12 @@ export component SnippetsSection inherits VerticalLayout {
                             alignment: end;
                             spacing: 6px;
                             CompactButton {
-                                text: @tr("Annuler");
+                                text: @tr("settings.snippets.cancel");
                                 intent: ButtonIntent.quiet;
                                 activated => { root.cancel-edit-requested(); }
                             }
                             CompactButton {
-                                text: @tr("Enregistrer");
+                                text: @tr("settings.snippets.save");
                                 intent: ButtonIntent.primary;
                                 disabled: root.edit-trigger-draft == "" || root.edit-expansion-draft == "";
                                 activated => { root.save-edit-requested(row.id, root.edit-trigger-draft, root.edit-expansion-draft); }

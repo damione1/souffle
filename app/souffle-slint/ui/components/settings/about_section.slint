@@ -29,37 +29,37 @@ export component AboutSection inherits KitFieldSet {
 
     pure function update-description() -> string {
         if root.update-row == UpdateRowStatus.unchecked { return ""; }
-        if root.update-row == UpdateRowStatus.checking { return @tr("Recherche d'une nouvelle version…"); }
-        if root.update-row == UpdateRowStatus.up-to-date { return @tr("Soufflé est à jour."); }
-        if root.update-row == UpdateRowStatus.check-failed { return @tr("Vérification impossible : {}", root.update-error); }
-        if root.update-row == UpdateRowStatus.available { return @tr("La version {} est disponible.", root.update-version); }
+        if root.update-row == UpdateRowStatus.checking { return @tr("settings.about.checkingStatus"); }
+        if root.update-row == UpdateRowStatus.up-to-date { return @tr("settings.about.upToDate"); }
+        if root.update-row == UpdateRowStatus.check-failed { return @tr("settings.about.checkFailed", root.update-error); }
+        if root.update-row == UpdateRowStatus.available { return @tr("settings.about.updateAvailable", root.update-version); }
         if root.update-row == UpdateRowStatus.downloading {
             return root.update-has-progress
-                ? @tr("Téléchargement de la version {} : {} %", root.update-version, root.update-progress)
-                : @tr("Téléchargement de la version {}…", root.update-version);
+                ? @tr("settings.about.downloadProgress", root.update-version, root.update-progress)
+                : @tr("settings.about.downloadingVersion", root.update-version);
         }
         if root.update-row == UpdateRowStatus.ready {
             return root.update-blocked
                 ? UpdateCopy.install-block-label(root.update-block-reason)
-                : @tr("La version {} est prête à être installée.", root.update-version);
+                : @tr("settings.about.ready", root.update-version);
         }
-        if root.update-row == UpdateRowStatus.installing { return @tr("Installation de la version {}. Soufflé va redémarrer.", root.update-version); }
-        if root.update-row == UpdateRowStatus.failed { return @tr("La mise à jour a échoué : {}", root.update-error); }
+        if root.update-row == UpdateRowStatus.installing { return @tr("settings.about.installing", root.update-version); }
+        if root.update-row == UpdateRowStatus.failed { return @tr("settings.about.updateFailed", root.update-error); }
         return "";
     }
 
     pure function update-button-label() -> string {
-        if root.update-row == UpdateRowStatus.unchecked { return @tr("Vérifier les mises à jour"); }
-        if root.update-row == UpdateRowStatus.checking { return @tr("Vérification…"); }
-        if root.update-row == UpdateRowStatus.up-to-date { return @tr("Vérifier les mises à jour"); }
-        if root.update-row == UpdateRowStatus.check-failed { return @tr("Vérifier les mises à jour"); }
-        if root.update-row == UpdateRowStatus.available { return @tr("UpdateAvailableDialog" => "Télécharger la mise à jour"); }
+        if root.update-row == UpdateRowStatus.unchecked { return @tr("settings.about.checkUpdates"); }
+        if root.update-row == UpdateRowStatus.checking { return @tr("settings.about.checking"); }
+        if root.update-row == UpdateRowStatus.up-to-date { return @tr("settings.about.checkUpdates"); }
+        if root.update-row == UpdateRowStatus.check-failed { return @tr("settings.about.checkUpdates"); }
+        if root.update-row == UpdateRowStatus.available { return @tr("update.dialog.download"); }
         if root.update-row == UpdateRowStatus.downloading {
-            return root.update-has-progress ? @tr("Téléchargement… {} %", root.update-progress) : @tr("Téléchargement…");
+            return root.update-has-progress ? @tr("settings.about.downloadPercent", root.update-progress) : @tr("settings.about.downloading");
         }
-        if root.update-row == UpdateRowStatus.ready { return @tr("Installer et redémarrer"); }
-        if root.update-row == UpdateRowStatus.installing { return @tr("Redémarrage…"); }
-        if root.update-row == UpdateRowStatus.failed { return @tr("Réessayer"); }
+        if root.update-row == UpdateRowStatus.ready { return @tr("settings.about.installAndRestart"); }
+        if root.update-row == UpdateRowStatus.installing { return @tr("settings.about.restarting"); }
+        if root.update-row == UpdateRowStatus.failed { return @tr("settings.about.retry"); }
         return "";
     }
 
@@ -82,14 +82,14 @@ export component AboutSection inherits KitFieldSet {
     }
 
     theme: KitThemeContext.current;
-    legend: @tr("À PROPOS");
+    legend: @tr("settings.about.title");
     appearance: FieldSetAppearance.card;
 
     SettingsFieldRow {
-        label: @tr("Version");
+        label: @tr("settings.about.version");
 
         KitText {
-            text: root.app-version == "local build" ? @tr("Build local") : @tr("v{}", root.app-version);
+            text: root.app-version == "local build" ? @tr("settings.about.localBuild") : @tr("settings.about.versionNumber", root.app-version);
             role: TypographyRole.body;
             font: TextViewFont.monospace;
             color: Theme.text-secondary;
@@ -106,7 +106,7 @@ export component AboutSection inherits KitFieldSet {
         changed control-focused => {
             if self.control-focused { self.ensure-visible(KitThemes.scroll-behavior(self.theme)); }
         }
-        label: @tr("Mises à jour");
+        label: @tr("settings.about.updates");
         description: root.update-description();
 
         update-button := CompactButton {
@@ -124,8 +124,8 @@ export component AboutSection inherits KitFieldSet {
         changed control-focused => {
             if self.control-focused { self.ensure-visible(KitThemes.scroll-behavior(self.theme)); }
         }
-        label: @tr("Vérification automatique");
-        description: @tr("Vérifier les mises à jour au lancement, puis environ une fois par jour.");
+        label: @tr("settings.about.automaticCheck");
+        description: @tr("settings.about.automaticCheckHint");
 
         update-switch := KitSwitch {
             theme: KitThemeContext.current;
@@ -133,7 +133,7 @@ export component AboutSection inherits KitFieldSet {
             padding-inline: 0px;
             ownership: Ownership.controlled;
             control-width: ControlWidth.intrinsic;
-            accessible-label: @tr("Vérification automatique des mises à jour");
+            accessible-label: @tr("settings.about.automaticCheckLabel");
             checked: root.auto-update-check;
             toggled(new) => { root.auto-update-check-changed(new); }
         }

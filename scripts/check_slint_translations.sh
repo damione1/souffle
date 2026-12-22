@@ -14,7 +14,7 @@ fi
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 
-find ui -name '*.slint' -print0 | xargs -0 slint-tr-extractor -o "$tmp/messages.pot"
+find ui -name '*.slint' -print0 | xargs -0 slint-tr-extractor --no-default-translation-context -o "$tmp/messages.pot"
 
 failed=()
 for lang in "${languages[@]}"; do
@@ -24,12 +24,7 @@ for lang in "${languages[@]}"; do
         failed+=("$lang")
         continue
     fi
-    merged="$tmp/$lang.po"
-    # A check must not rewrite catalogues or accept fuzzy guesses when a
-    # source string changes.
-    if ! msgmerge --quiet --no-fuzzy-matching -o "$merged" "$po" "$tmp/messages.pot" ||
-        ! msgfmt --check-format -o /dev/null "$merged" ||
-        ! python3 "$root/scripts/check_slint_translations.py" "$lang" "$merged"; then
+    if ! msgfmt --check-format -o /dev/null "$po"; then
         failed+=("$lang")
     fi
 done
@@ -38,4 +33,5 @@ if [ "${#failed[@]}" -gt 0 ]; then
     echo "Translations check failed: ${failed[*]}" >&2
     exit 1
 fi
+python3 "$root/scripts/check_slint_translations.py" "$tmp/messages.pot" "${languages[@]}"
 echo 'Translations check passed.'

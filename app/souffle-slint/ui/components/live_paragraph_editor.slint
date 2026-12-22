@@ -8,15 +8,15 @@ export component LiveParagraphEditor inherits KitDialog {
     callback save-requested(string);
     callback close-requested();
 
-    title: @tr("Corriger le paragraphe");
-    description: @tr("Seul le texte confirmé est modifié. L’enregistrement continue.");
-    close-label: @tr("Fermer");
+    title: @tr("transcript.editor.title");
+    description: @tr("transcript.editor.description");
+    close-label: @tr("transcript.editor.close");
     tab-policy: DialogTabPolicy.native;
     modal-layer: 1;
     size: DialogSize.medium;
     actions: [
-        { token: 1, text: @tr("Annuler"), intent: ButtonIntent.secondary, disabled: root.busy },
-        { token: 2, text: @tr("Enregistrer"), intent: ButtonIntent.primary, disabled: root.busy || root.text == "" },
+        { token: 1, text: @tr("transcript.editor.cancel"), intent: ButtonIntent.secondary, disabled: root.busy },
+        { token: 2, text: @tr("transcript.editor.save"), intent: ButtonIntent.primary, disabled: root.busy || root.text == "" },
     ];
     dismiss(reason) => { root.close-requested(); }
     action-activated(token) => {
@@ -27,11 +27,11 @@ export component LiveParagraphEditor inherits KitDialog {
     KitTextArea {
         modal-layer: root.modal-layer;
         text <=> root.text;
-        accessible-name: @tr("Texte du paragraphe");
+        accessible-name: @tr("transcript.editor.textLabel");
         access: root.busy ? FieldAccess.disabled : FieldAccess.editable;
     }
     if root.failed: BannerAlert {
         severity: AlertSeverity.error;
-        message: @tr("Correction impossible. Fermez puis rouvrez le paragraphe pour réessayer.");
+        message: @tr("transcript.editor.saveFailed");
     }
 }
