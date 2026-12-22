@@ -32,10 +32,10 @@
   "models": {
     "title": "Jaki model rozpoznawania mowy wybrać do polskiego?",
     "description": "Do języka polskiego wybierz Parakeet lub Whisper. Porównaj modele w Soufflé: języki, podgląd na żywo, podział Ja/Inni, rozmiar i działanie offline.",
-    "intro": "Do dyktowania i transkrypcji po polsku wybierz w Soufflé model Parakeet TDT 0.6B v3 lub Whisper Large V3 Turbo. Domyślny model Kyutai STT 1B obsługuje tylko francuski i angielski. Parakeet i Whisper przetwarzają dźwięk fragmentami już podczas nagrywania, więc podgląd może się zmieniać wraz z kontekstem, a po zatrzymaniu powstaje ostateczny tekst. Kyutai wypisuje tekst na bieżąco. Apple Speech rozpoznaje mowę stopniowo na zgodnych systemach. Na spotkaniach wszystkie stosują ten sam podział Ja/Inni.",
+    "intro": "Do dyktowania i transkrypcji po polsku wybierz w Soufflé model Parakeet TDT 0.6B v3 lub Whisper Large V3 Turbo. Domyślny model Kyutai STT 1B FR/EN obsługuje tylko francuski i angielski. Parakeet i Whisper przetwarzają dźwięk fragmentami już podczas nagrywania, więc podgląd może się zmieniać wraz z kontekstem, a po zatrzymaniu powstaje ostateczny tekst. Kyutai wypisuje tekst na bieżąco. Apple Speech rozpoznaje mowę stopniowo na zgodnych systemach. Na spotkaniach wszystkie stosują ten sam podział Ja/Inni.",
     "steps": [
       "Do polskiego zacznij od modelu Parakeet: jest najmniejszy (670 MB) i szybki na CPU. Whisper (1,6 GB) działa na GPU. Oba same rozpoznają język, pokazują podgląd na żywo i na spotkaniach stosują podział Ja/Inni.",
-      "Jeśli dyktujesz po francusku lub angielsku, możesz użyć Kyutai STT 1B, który wypisuje tekst na bieżąco. Dostępność Apple Speech zależy od Maca oraz jego języka i regionu. Te modele również stosują na spotkaniach podział Ja/Inni.",
+      "Jeśli dyktujesz po francusku lub angielsku, możesz użyć Kyutai STT 1B FR/EN, który wypisuje tekst na bieżąco. Dostępność Apple Speech zależy od Maca oraz jego języka i regionu. Te modele również stosują na spotkaniach podział Ja/Inni.",
       "W sekcji Ustawienia → Transkrypcja wybierz model obsługujący Twój język i poczekaj na zakończenie pobierania, zanim przejdziesz w tryb offline. Apple Speech wymaga zgodnego Maca z macOS 26 i zasobów językowych, którymi zarządza macOS. Pliki wybranego modelu usuniesz w sekcji Ustawienia → Transkrypcja. Jeśli model pozostanie wybrany, zostanie pobrany ponownie przy następnym uruchomieniu."
     ]
   },

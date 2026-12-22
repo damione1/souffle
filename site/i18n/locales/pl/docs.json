@@ -285,11 +285,11 @@
         {
           "table": [
             [
-              "Kyutai STT 1B",
+              "Kyutai STT 1B FR/EN",
               "Domyślny. Tylko francuski i angielski, ~2,4 GB, GPU Metal przez Candle. Wypisuje tekst na bieżąco, gdy mówisz. Nie obsługuje polskiego."
             ],
             [
-              "Kyutai STT 2.6B",
+              "Kyutai STT 2.6B EN",
               "Tylko angielski, wyższa jakość, ~5,6 GB. Wypisuje tekst na bieżąco, gdy mówisz. Nie wykrywa pauz, więc przy długiej wypowiedzi bez chwili ciszy może zgubić około 2,5 sekundy na każde 28 sekund."
             ],
             [

@@ -93,7 +93,7 @@
     "sub": "Quatre modèles téléchargeables tournent en local. Kyutai affiche le texte en continu ; Whisper et Parakeet proposent des aperçus révisables puis finalisent à l’arrêt. Apple Speech est une autre option locale sur les Mac compatibles sous macOS 26, avec des ressources linguistiques gérées par le système.",
     "cards": [
       {
-        "name": "Kyutai STT 1B",
+        "name": "Kyutai STT 1B FR/EN",
         "tag": "Par défaut",
         "featured": true,
         "desc": "Français et anglais, affichés au fil de la parole. Celui sur lequel la plupart des gens devraient rester.",
@@ -105,7 +105,7 @@
         ]
       },
       {
-        "name": "Kyutai STT 2.6B",
+        "name": "Kyutai STT 2.6B EN",
         "desc": "Anglais seulement, au fil de la parole, nettement meilleur si vous avez le disque et la patience.",
         "chips": [
           "5,6 Go",
@@ -227,7 +227,7 @@
     "liveDictation": "Dictée",
     "stop": "Arrêter",
     "statusReady": "Prêt",
-    "statusModel": "Kyutai STT 1B",
+    "statusModel": "STT 1B FR/EN",
     "liveTranscript": "Transcription en direct",
     "systemAudio": "Audio système actif",
     "me": "Moi",
@@ -290,7 +290,6 @@
       {
         "title": "Répondre au fil sur l'audit de sécurité. Je pense qu'on devrait garder le niveau d'accès actuel jusqu'à…",
         "kind": "dictation",
-        "duration": "00:41",
         "at": "09:12"
       },
       {
@@ -425,7 +424,7 @@
     ],
     "viewTranscript": "Voir la transcription complète",
     "meta": [
-      "Aujourd'hui 10:00",
+      "18/06/2026 10:00",
       "32:10",
       "94 segments"
     ],

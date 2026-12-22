@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import test from 'node:test';
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { appLabels, checkLabels, parsePo, readLabels, texts, unlistedUses } from '../i18n/app-labels.js';
 import { loadLocales } from '../i18n/load.js';
@@ -26,6 +27,21 @@ test('the header, tray and settings window use the same settings name', () => {
     const [window, header, tray] = labels;
     assert.deepEqual(header.forms, window.forms, code);
     assert.deepEqual(tray.forms, window.forms, code);
+  }
+});
+
+test('the model cards and guide name the app models and the demo uses a bare model label', () => {
+  const engine = readFileSync(new URL('../../app/src/engine/mod.rs', import.meta.url), 'utf8');
+  const models = [...engine.matchAll(/TranscriptionModelDescriptor\s*\{\s*id:[^,]+,\s*label: "([^"]+)"/g)]
+    .map((match) => match[1]);
+  for (const { code, copy, docs } of locales) {
+    const names = copy.models.cards.map(({ name }) => name);
+    const table = docs.sections.find(({ id }) => id === 'models').blocks.find(({ table }) => table).table;
+    assert.deepEqual(table.map(([name]) => name), [...names, 'Apple Speech'], code);
+    for (const name of names) {
+      assert.ok(models.some((model) => name.endsWith(' ' + model)), code + ' ' + name);
+    }
+    assert.ok(models.includes(copy.mock.statusModel), code + ' ' + copy.mock.statusModel);
   }
 });
 

@@ -34,7 +34,7 @@
     "description": "Compare local Kyutai, Whisper, Parakeet and Apple Speech in Soufflé: languages, live previews, storage and Me/Them meeting source separation on Apple Silicon.",
     "intro": "Kyutai streams text directly. Whisper and Parakeet decode audio windows while recording, so previews may change as more context arrives; stopping finalizes the remaining audio. Apple Speech provides progressive recognition on supported systems. All use the same Me/Them source distinction for meetings.",
     "steps": [
-      "For streaming dictation in French and English, start with Kyutai STT 1B. It is also suitable for Me/Them separation in meetings.",
+      "For streaming dictation in French and English, start with Kyutai STT 1B FR/EN. It is also suitable for Me/Them separation in meetings.",
       "For other languages, compare Whisper, Parakeet and available Apple Speech. Whisper and Parakeet show revisable live previews and finalize at stop; all can keep Me/Them sources separate in meetings.",
       "In Settings → Transcription, choose a model that supports your language and let it finish downloading before you go offline. Apple Speech requires supported macOS 26 hardware and language assets; macOS manages those assets. The selected model's files can be deleted in Settings → Transcription; if it stays selected, it is downloaded again at the next launch."
     ]

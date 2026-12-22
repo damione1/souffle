@@ -35,7 +35,7 @@
     "intro": "Für Deutsch wählst du in Soufflé Parakeet oder Whisper. Beide Modelle laufen lokal auf deinem Mac und zeigen während der Aufnahme eine Live-Vorschau, die sich noch ändern kann. Der endgültige Text steht fest, sobald du die Aufnahme stoppst. Kyutai schreibt fortlaufend mit, versteht aber nur Französisch und Englisch. Apple Speech erkennt Sprache auf kompatiblen Systemen schrittweise. Alle trennen in Meetings „Ich“ und „Andere“.",
     "steps": [
       "Beginne für Deutsch mit Parakeet (670 MB) oder Whisper (1,6 GB). Parakeet ist am kleinsten und läuft schnell auf der CPU, Whisper nutzt die GPU und versteht mehr Sprachen. Beide trennen in Meetings auch „Ich“ und „Andere“.",
-      "Diktierst du nur auf Französisch oder Englisch, ist Kyutai STT 1B mit fortlaufendem Text eine Alternative. Auf kompatiblen Macs kannst du auch Apple Speech vergleichen. „Ich“ und „Andere“ bleiben in Meetings mit jeder Engine getrennt.",
+      "Diktierst du nur auf Französisch oder Englisch, ist Kyutai STT 1B FR/EN mit fortlaufendem Text eine Alternative. Auf kompatiblen Macs kannst du auch Apple Speech vergleichen. „Ich“ und „Andere“ bleiben in Meetings mit jeder Engine getrennt.",
       "Wähle unter Einstellungen → Transkription ein Modell, das deine Sprache unterstützt, und warte, bis der Download abgeschlossen ist, bevor du offline gehst. Apple Speech setzt einen kompatiblen Mac mit macOS 26 und passende Sprachdaten voraus, die macOS verwaltet. Die Dateien des ausgewählten Modells kannst du unter Einstellungen → Transkription löschen. Bleibt es ausgewählt, wird es beim nächsten Start erneut heruntergeladen."
     ]
   },

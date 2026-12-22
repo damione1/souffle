@@ -93,7 +93,7 @@
     "sub": "Vier Modelle zum Herunterladen laufen lokal auf deinem Mac. Für Deutsch eignen sich Parakeet und Whisper: Beide zeigen eine Live-Vorschau, die sich noch ändern kann, und legen den Text beim Stoppen fest. Kyutai schreibt fortlaufend mit, versteht aber nur Französisch und Englisch. Apple Speech ist eine weitere lokale Option auf kompatiblen Macs mit macOS 26, die Sprachdaten dafür verwaltet das System.",
     "cards": [
       {
-        "name": "Kyutai STT 1B",
+        "name": "Kyutai STT 1B FR/EN",
         "tag": "Standard",
         "featured": true,
         "desc": "Nur Französisch und Englisch, fortlaufend beim Sprechen. Für Deutsch: Parakeet oder Whisper.",
@@ -105,7 +105,7 @@
         ]
       },
       {
-        "name": "Kyutai STT 2.6B",
+        "name": "Kyutai STT 2.6B EN",
         "desc": "Nur Englisch, fortlaufend, mit deutlich höherer Qualität, wenn du genug Speicherplatz und Geduld hast.",
         "chips": [
           "5,6 GB",
@@ -227,7 +227,7 @@
     "liveDictation": "Diktat",
     "stop": "Stoppen",
     "statusReady": "Bereit",
-    "statusModel": "Parakeet TDT 0.6B v3",
+    "statusModel": "TDT 0.6B v3",
     "liveTranscript": "Live-Transkription",
     "systemAudio": "Systemaudio aktiv",
     "me": "Ich",
@@ -290,7 +290,6 @@
       {
         "title": "Antwort im Thread zum Sicherheitsaudit. Ich finde, wir sollten die aktuelle Zugriffsstufe bis zum …",
         "kind": "dictation",
-        "duration": "00:41",
         "at": "09:12"
       },
       {
@@ -425,7 +424,7 @@
     ],
     "viewTranscript": "Ganzes Transkript anzeigen",
     "meta": [
-      "Heute 10:00",
+      "18.06.2026, 10:00",
       "32:10",
       "94 Segmente"
     ],

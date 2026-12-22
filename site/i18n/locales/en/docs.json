@@ -285,11 +285,11 @@
         {
           "table": [
             [
-              "Kyutai STT 1B",
+              "Kyutai STT 1B FR/EN",
               "Default. French and English, ~2.4 GB, Metal GPU via Candle. Streams text while you speak."
             ],
             [
-              "Kyutai STT 2.6B",
+              "Kyutai STT 2.6B EN",
               "English only, higher quality, ~5.6 GB. Streams text while you speak. It has no pause detector, so long speech without a quiet gap can lose about 2.5 seconds every 28 seconds."
             ],
             [

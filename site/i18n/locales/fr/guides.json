@@ -34,7 +34,7 @@
     "description": "Comparez Kyutai, Whisper, Parakeet et Apple Speech dans Soufflé : langues, aperçus en direct, stockage et séparation Moi/Eux en réunion sur Mac Apple Silicon.",
     "intro": "Kyutai produit le texte en continu. Whisper et Parakeet décodent des fenêtres audio pendant l’enregistrement : les aperçus peuvent changer avec le contexte, puis l’arrêt finalise l’audio restant. Apple Speech fournit une reconnaissance progressive sur les systèmes compatibles. Tous distinguent les sources Moi/Eux en réunion.",
     "steps": [
-      "Pour dicter en français et en anglais avec du texte en continu, commencez par Kyutai STT 1B. Il permet aussi la séparation Moi/Eux en réunion.",
+      "Pour dicter en français et en anglais avec du texte en continu, commencez par Kyutai STT 1B FR/EN. Il permet aussi la séparation Moi/Eux en réunion.",
       "Pour les autres langues, comparez Whisper, Parakeet et Apple Speech lorsqu’il est disponible. Whisper et Parakeet affichent des aperçus révisables puis finalisent à l’arrêt ; tous peuvent séparer les sources Moi/Eux en réunion.",
       "Dans Paramètres → Transcription, choisissez un modèle qui prend en charge votre langue et attendez la fin du téléchargement avant de passer hors ligne. Apple Speech exige un Mac et une langue compatibles sous macOS 26 ; ses ressources sont gérées par macOS. Les fichiers du modèle sélectionné se suppriment dans Paramètres → Transcription ; s'il reste sélectionné, il est téléchargé à nouveau au prochain lancement."
     ]

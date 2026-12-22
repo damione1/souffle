@@ -285,11 +285,11 @@
         {
           "table": [
             [
-              "Kyutai STT 1B",
+              "Kyutai STT 1B FR/EN",
               "Standaard. Alleen Frans en Engels, ~2,4 GB, Metal-GPU via Candle. Schrijft de tekst mee terwijl je praat."
             ],
             [
-              "Kyutai STT 2.6B",
+              "Kyutai STT 2.6B EN",
               "Alleen Engels, hogere kwaliteit, ~5,6 GB. Schrijft de tekst mee terwijl je praat. Dit model herkent geen pauzes, waardoor bij lang spreken zonder stil moment elke 28 seconden ongeveer 2,5 seconden verloren kunnen gaan."
             ],
             [

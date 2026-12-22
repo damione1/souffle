@@ -285,11 +285,11 @@
         {
           "table": [
             [
-              "Kyutai STT 1B",
+              "Kyutai STT 1B FR/EN",
               "Par défaut. Français et anglais, ~2,4 Go, GPU Metal via Candle. Affiche le texte pendant que vous parlez."
             ],
             [
-              "Kyutai STT 2.6B",
+              "Kyutai STT 2.6B EN",
               "Anglais seulement, meilleure qualité, ~5,6 Go. Affiche le texte pendant que vous parlez. Sans détecteur de pause, une longue prise de parole sans silence peut perdre environ 2,5 secondes toutes les 28 secondes."
             ],
             [

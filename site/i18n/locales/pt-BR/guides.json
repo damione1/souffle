@@ -34,7 +34,7 @@
     "description": "Compare Parakeet, Whisper, Kyutai e Apple Speech no Soufflé: idiomas, prévias ao vivo, espaço em disco e separação entre Eu e Outros.",
     "intro": "Para transcrever em português no Soufflé, escolha Parakeet TDT 0.6B v3 (670 MB) ou Whisper Large V3 Turbo (1,6 GB). O Kyutai, modelo padrão, só reconhece francês e inglês. Parakeet e Whisper decodificam janelas de áudio durante a gravação, então as prévias podem mudar; ao parar, o áudio restante é finalizado. O Apple Speech oferece reconhecimento progressivo em sistemas compatíveis. Todos usam a mesma distinção entre Eu e Outros nas reuniões.",
     "steps": [
-      "Para ditar em português, comece com o Parakeet TDT 0.6B v3, o menor download, ou com o Whisper Large V3 Turbo. Os dois também separam Eu e Outros nas reuniões. Não fique no Kyutai STT 1B, que só reconhece francês e inglês.",
+      "Para ditar em português, comece com o Parakeet TDT 0.6B v3, o menor download, ou com o Whisper Large V3 Turbo. Os dois também separam Eu e Outros nas reuniões. Não fique no Kyutai STT 1B FR/EN, que só reconhece francês e inglês.",
       "Compare Parakeet, Whisper e, se disponível, Apple Speech com a sua própria voz. Parakeet e Whisper mostram prévias ao vivo que podem mudar e finalizam ao parar; todos podem manter Eu e Outros separados nas reuniões.",
       "Em Ajustes → Transcrição, escolha um modelo compatível com o seu idioma e espere o download terminar antes de ficar offline. O Apple Speech exige o macOS 26, um Mac compatível e recursos de idioma, gerenciados pelo sistema. Os arquivos do modelo selecionado podem ser apagados em Ajustes → Transcrição; se ele continuar selecionado, será baixado de novo na próxima abertura."
     ]

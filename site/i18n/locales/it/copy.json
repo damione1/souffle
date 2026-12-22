@@ -93,7 +93,7 @@
     "sub": "Quattro modelli da scaricare funzionano in locale. Per l'italiano scegli Parakeet o Whisper: mostrano anteprime in tempo reale, che possono cambiare, e il testo finale quando interrompi. Kyutai scrive il testo in streaming, ma solo in francese e in inglese. Apple Speech è un'altra opzione locale sui Mac compatibili con macOS 26, con risorse linguistiche gestite dal sistema.",
     "cards": [
       {
-        "name": "Kyutai STT 1B",
+        "name": "Kyutai STT 1B FR/EN",
         "tag": "Predefinito",
         "featured": true,
         "desc": "Solo francese e inglese. Per l'italiano scegli Parakeet o Whisper.",
@@ -105,7 +105,7 @@
         ]
       },
       {
-        "name": "Kyutai STT 2.6B",
+        "name": "Kyutai STT 2.6B EN",
         "desc": "Solo inglese, in streaming, con una qualità nettamente superiore se hai spazio su disco e un po' di pazienza.",
         "chips": [
           "5,6 GB",
@@ -227,7 +227,7 @@
     "liveDictation": "Dettatura",
     "stop": "Interrompi",
     "statusReady": "Pronto",
-    "statusModel": "Parakeet TDT 0.6B v3",
+    "statusModel": "TDT 0.6B v3",
     "liveTranscript": "Trascrizione in tempo reale",
     "systemAudio": "Audio di sistema attivo",
     "me": "Io",
@@ -270,13 +270,13 @@
     "events": [
       {
         "title": "Team prodotto",
-        "time": "10:00-10:45",
+        "time": "10:00–10:45",
         "people": "4",
         "now": true
       },
       {
         "title": "Punto con Angela",
-        "time": "14:30-15:00"
+        "time": "14:30–15:00"
       }
     ],
     "timeline": [
@@ -290,7 +290,6 @@
       {
         "title": "Rispondi al thread sull'audit di sicurezza. Secondo me conviene mantenere il livello di accesso attuale fino…",
         "kind": "dictation",
-        "duration": "00:41",
         "at": "09:12"
       },
       {
@@ -425,7 +424,7 @@
     ],
     "viewTranscript": "Mostra trascrizione completa",
     "meta": [
-      "Oggi 10:00",
+      "18/06/2026 10:00",
       "32:10",
       "94 segmenti"
     ],

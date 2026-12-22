@@ -285,11 +285,11 @@
         {
           "table": [
             [
-              "Kyutai STT 1B",
+              "Kyutai STT 1B FR/EN",
               "Padrão. Só francês e inglês, ~2,4 GB, GPU Metal via Candle. Mostra o texto continuamente enquanto você fala. Não reconhece português."
             ],
             [
-              "Kyutai STT 2.6B",
+              "Kyutai STT 2.6B EN",
               "Só inglês, qualidade superior, ~5,6 GB. Mostra o texto continuamente enquanto você fala. Não tem detector de pausas, então uma fala longa sem intervalo de silêncio pode perder cerca de 2,5 segundos a cada 28 segundos."
             ],
             [

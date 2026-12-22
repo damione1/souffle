@@ -513,7 +513,7 @@
   .hero-grid .action-sub { font-size: 11px; }
   .m-searchrow { flex-direction: column; align-items: stretch; gap: 10px; }
   .m-row { gap: 9px; padding: 10px 12px; }
-  .m-row-meta .mono:first-child:not(:last-child) { display: none; }
+  .m-row-meta .m-duration { display: none; }
   .m-row-icon { width: 28px; height: 28px; }
   .rv-top { align-items: flex-start; flex-direction: column; gap: 10px; }
   .rv-title { font-size: 22px; }

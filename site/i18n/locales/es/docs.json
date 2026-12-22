@@ -285,11 +285,11 @@
         {
           "table": [
             [
-              "Kyutai STT 1B",
+              "Kyutai STT 1B FR/EN",
               "Predeterminado. Solo francés e inglés, ~2,4 GB, GPU Metal mediante Candle. Escribe el texto mientras hablas."
             ],
             [
-              "Kyutai STT 2.6B",
+              "Kyutai STT 2.6B EN",
               "Solo inglés, mayor calidad, ~5,6 GB. Escribe el texto mientras hablas. No detecta las pausas, así que un discurso largo sin silencios puede perder unos 2,5 segundos cada 28 segundos."
             ],
             [

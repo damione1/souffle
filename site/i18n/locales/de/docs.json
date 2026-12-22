@@ -285,11 +285,11 @@
         {
           "table": [
             [
-              "Kyutai STT 1B",
+              "Kyutai STT 1B FR/EN",
               "Voreingestellt, aber nur für Französisch und Englisch. Etwa 2,4 GB, Metal-GPU über Candle. Schreibt fortlaufend mit, während du sprichst. Für Deutsch: Parakeet oder Whisper."
             ],
             [
-              "Kyutai STT 2.6B",
+              "Kyutai STT 2.6B EN",
               "Nur Englisch, höhere Qualität, etwa 5,6 GB. Schreibt fortlaufend mit, während du sprichst. Das Modell erkennt keine Pausen, deshalb können bei langem Sprechen ohne Unterbrechung alle 28 Sekunden etwa 2,5 Sekunden verloren gehen."
             ],
             [
