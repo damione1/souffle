@@ -38,7 +38,7 @@
       "id": "meetings",
       "mock": "home",
       "title": "Reuniões transcritas: sua voz separada da dos outros.",
-      "body": "A captura do áudio do sistema separa <em class=\"me\">Eu</em> de <em class=\"them\">Outros</em> com Parakeet, Whisper, Kyutai ou Apple Speech, quando disponível, sem dispositivo de áudio virtual e sem bot na chamada. O Soufflé avisa quando uma reunião do calendário começa, percebe quando ela parece ter terminado e oferece a retomada quando o Mac desperta.",
+      "body": "A captura do áudio do sistema separa <em class=\"me\">Eu</em> de <em class=\"them\">Outros</em> com Parakeet, Whisper, Kyutai ou Apple Speech, quando disponível, sem dispositivo de áudio virtual e sem bot na chamada. O Soufflé avisa quando uma reunião do calendário começa, percebe quando ela parece ter terminado e propõe retomar a gravação quando o Mac sai do repouso.",
       "bullets": [
         "Áudio Opus opcional com prazo de retenção, reproduzido com um clique na transcrição",
         "Pare e use Retomar mais tarde: uma reunião pode ter várias sessões",
@@ -65,7 +65,7 @@
       "id": "summaries",
       "mock": "outcomes",
       "title": "Resumos locais, em avaliação.",
-      "body": "Resumir fielmente uma reunião longa ainda é difícil para um modelo local pequeno. Por enquanto, os resumos saem apenas em francês ou inglês, mesmo em reuniões em português. O Soufflé testa Apple Intelligence, Ollama e a compactação com LLMLingua-2 em diferentes configurações Apple Silicon. Uma transcrição útil vem primeiro; os resumos de reuniões não são apresentados como um recurso validado.",
+      "body": "Resumir fielmente uma reunião longa ainda é difícil para um modelo local pequeno. Por enquanto, os resumos saem apenas em francês ou inglês, mesmo em reuniões em português. O Soufflé testa a Apple Intelligence, o Ollama e a compactação com LLMLingua-2 em diferentes configurações Apple Silicon. Uma transcrição útil vem primeiro; os resumos de reuniões não são apresentados como um recurso validado.",
       "bullets": [
         "Os resumos e a compactação vêm desativados; ative-os em Ajustes → IA",
         "Meta fixa: manter 65% do texto antes das etapas intermediárias dos resumos longos"
@@ -74,9 +74,9 @@
   ],
   "overlay": {
     "title": "O mesmo ditado, em todos os apps que você usa.",
-    "body": "O Soufflé não é uma janela em que você digita. Pressione o atalho e um pequeno painel flutuante aparece por cima do que você está usando; depois, o texto entra no campo em que o cursor já estava. Chat, e-mail, editor, terminal: para o painel, tanto faz, e ele fica fora das gravações de tela.",
+    "body": "O Soufflé não é uma janela em que você digita. Pressione o atalho e um pequeno painel flutuante aparece por cima do que você está usando; depois, o texto aparece no campo em que o cursor já estava. Chat, e-mail, editor, terminal: para o painel, tanto faz, e ele fica fora das gravações de tela.",
     "bullets": [
-      "O texto entra onde o cursor já estava, sem copiar e colar",
+      "O texto aparece onde o cursor já estava, sem copiar e colar",
       "Terminais e campos seguros podem receber teclas simuladas",
       "Sons opcionais de início e fim, para você saber que o atalho funcionou"
     ],
@@ -86,11 +86,11 @@
       "Refinando…",
       "Colado"
     ],
-    "caption": "Pressione o atalho em qualquer lugar, fale, e o texto refinado entra onde o cursor já estava."
+    "caption": "Pressione o atalho em qualquer lugar, fale, e o texto refinado aparece onde o cursor já estava."
   },
   "models": {
     "title": "Escolha seu modelo de voz local.",
-    "sub": "Para transcrever em português, escolha Parakeet ou Whisper: os dois mostram prévias ao vivo, que podem mudar, e finalizam o texto quando você para. O Kyutai, modelo padrão, só reconhece francês e inglês. Os quatro modelos para baixar rodam localmente. O Apple Speech é outra opção local em Macs compatíveis com macOS 26, com recursos de idioma gerenciados pelo sistema.",
+    "sub": "Para transcrever em português, escolha Parakeet ou Whisper: os dois mostram prévias ao vivo, que podem mudar, e finalizam o texto quando você para. O Kyutai, modelo padrão, só reconhece francês e inglês. Os quatro modelos disponíveis para download rodam localmente. O Apple Speech é outra opção local em Macs compatíveis que rodam o macOS 26, com recursos de idioma gerenciados pelo sistema.",
     "cards": [
       {
         "name": "Kyutai STT 1B",
@@ -144,7 +144,7 @@
       {
         "icon": "folder",
         "h": "Exporte o que quiser",
-        "d": "Uma reunião ou o arquivo inteiro, em arquivos comuns que abrem em qualquer programa."
+        "d": "Uma reunião ou todo o seu histórico, em arquivos comuns que abrem em qualquer programa."
       },
       {
         "icon": "trash",
@@ -160,7 +160,7 @@
     "more": "Os formatos de exportação, o servidor MCP e a linha de comando estão na documentação."
   },
   "requirements": {
-    "title": "O que você precisa",
+    "title": "Do que você precisa",
     "rows": [
       {
         "k": "Mac",
@@ -180,7 +180,7 @@
       }
     ],
     "permTitle": "Permissões, pedidas quando necessário",
-    "permSub": "O assistente de configuração as oferece; se você pular, cada uma é pedida quando um recurso precisar dela. Ajustes mostra o estado de cada permissão, com um link direto para o painel certo dos Ajustes do Sistema.",
+    "permSub": "O assistente de configuração as apresenta; se você pular essa etapa, cada uma é pedida quando um recurso precisar dela. A tela Ajustes mostra o estado de cada permissão, com um link direto para o painel certo dos Ajustes do Sistema.",
     "perms": [
       {
         "k": "Microfone",
@@ -200,7 +200,7 @@
       },
       {
         "k": "Notificações",
-        "v": "Lembretes do calendário e avisos, pedida na abertura"
+        "v": "Lembretes do calendário e avisos. A permissão é pedida ao abrir o app"
       }
     ],
     "statusTitle": "Open source, em desenvolvimento ativo.",
@@ -243,7 +243,7 @@
     "upcoming": "Ainda hoje",
     "today": "Hoje",
     "now": "Em andamento",
-    "autopaste": "Ao parar, colado automaticamente no último app",
+    "autopaste": "Ao parar, o texto é colado automaticamente no último app",
     "decisions": "Decisões",
     "actionItems": "Ações",
     "openQuestions": "Perguntas em aberto",
@@ -302,30 +302,30 @@
       }
     ],
     "outcomeDecisions": [
-      "Segurar o deploy até a troca das chaves terminar",
-      "Revisão do pentest passa para quinta"
+      "Hold the deploy until the key rotation lands",
+      "Pentest review moves to Thursday"
     ],
     "outcomeActions": [
       {
-        "text": "Trocar as chaves de criptografia",
+        "text": "Rotate the encryption keys",
         "owner": "Elliot Alderson"
       },
       {
-        "text": "Avisar Darlene que o prazo mudou dois dias",
+        "text": "Tell Darlene the timeline moved by two days",
         "owner": "Angela"
       },
       {
-        "text": "Refazer o teste geral de segurança em staging",
+        "text": "Re-run the security dry run on staging",
         "owner": "Elliot Alderson"
       },
       {
-        "text": "Marcar a próxima conversa para terça que vem",
+        "text": "Book the follow-up for next Tuesday",
         "owner": "Tyrell"
       }
     ],
     "outcomeQuestions": [
-      "Precisamos de um plano B se a troca demorar?",
-      "Quem aprova o comunicado?"
+      "Do we need a fallback if the rotation runs long?",
+      "Who signs off on the disclosure?"
     ],
     "chat": {
       "app": "Chat da E Corp",
@@ -384,7 +384,7 @@
           "initials": "A",
           "colour": "#6f6480",
           "at": "09:58",
-          "text": "O cliente quer saber quando podemos anunciar o comunicado. O que eu respondo?"
+          "text": "O cliente quer saber quando podemos divulgar o comunicado. O que eu respondo?"
         },
         {
           "from": "Tyrell Wellick",
@@ -419,9 +419,9 @@
     "copy": "Copiar",
     "keyPoints": "Pontos principais",
     "keyPointsList": [
-      "O backup criptografado bloqueia a migração da E Corp até a troca das chaves terminar.",
-      "Elliot troca as chaves hoje à noite, e a revisão do pentest passa para quinta.",
-      "O deploy espera a troca terminar, um atraso de dois dias."
+      "The encrypted backup blocks the E Corp migration until the key rotation is done.",
+      "Elliot rotates the keys tonight, and the pentest review moves to Thursday.",
+      "The deploy is held until the rotation lands, a two-day slip."
     ],
     "viewTranscript": "Ver transcrição completa",
     "meta": [
@@ -437,12 +437,12 @@
     ]
   },
   "privacy": {
-    "title": "Privacidade por construção, não por promessa.",
-    "sub": "Depois de baixar o modelo, a transcrição roda no Mac, sem internet. O Apple Intelligence ou um Ollama local também mantêm no computador o texto dos resumos e do refinamento do ditado. Um servidor Ollama remoto escolhido por você recebe o texto enviado a ele.",
+    "title": "Privacidade por concepção, não por promessa.",
+    "sub": "Depois de baixar o modelo, a transcrição roda no Mac, sem internet. A Apple Intelligence ou um Ollama local também mantêm no computador o texto dos resumos e do refinamento do ditado. Um servidor Ollama remoto escolhido por você recebe o texto enviado a ele.",
     "points": [
       {
         "icon": "shield",
-        "h": "Um arquivo local",
+        "h": "Um histórico local",
         "d": "Seu áudio, suas transcrições, notas e resumos ficam em um banco de dados local que você pode exportar ou apagar. Você decide se um servidor Ollama remoto processa o texto."
       },
       {
@@ -452,7 +452,7 @@
       },
       {
         "icon": "person",
-        "h": "Sem conta, nunca",
+        "h": "Nenhuma conta, nunca",
         "d": "Sem cadastro, sem assinatura, sem chave de API para colar. Você baixa e funciona."
       }
     ],

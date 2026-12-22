@@ -24,7 +24,7 @@
     "description": "Grave o microfone e o áudio do sistema, transcreva a reunião localmente e separe Eu e Outros. Nenhum bot entra na chamada.",
     "intro": "O Soufflé grava o microfone e o áudio do sistema no próprio Mac. Nenhum bot entra na chamada. A captura dos outros participantes exige macOS 14.4 ou posterior. Parakeet, Whisper, Kyutai e Apple Speech, quando disponível, separam Eu de Outros: isso distingue o microfone do áudio do sistema, sem identificar cada pessoa pelo nome.",
     "steps": [
-      "Use macOS 14.4 ou posterior para capturar o áudio do sistema e conceda a permissão correspondente. Para uma reunião em português, escolha Parakeet ou Whisper; o Apple Speech exige também um Mac compatível com macOS 26 e recursos de idioma.",
+      "Use macOS 14.4 ou posterior para capturar o áudio do sistema e conceda a permissão correspondente. Para uma reunião em português, escolha Parakeet ou Whisper; o Apple Speech exige também o macOS 26, um Mac compatível e recursos de idioma.",
       "Inicie uma reunião na tela inicial ou a partir de um evento do calendário. Confira se o áudio do sistema está ativo; Somente microfone significa que os outros participantes não estão sendo capturados.",
       "Pare a reunião e revise a transcrição. Use Retomar gravação para adicionar outra sessão ou exporte o resultado. Para testar os resumos experimentais, só em francês ou inglês, e a compactação, ative antes Ajustes → IA → Resumos de reuniões."
     ]
@@ -36,7 +36,7 @@
     "steps": [
       "Para ditar em português, comece com o Parakeet TDT 0.6B v3, o menor download, ou com o Whisper Large V3 Turbo. Os dois também separam Eu e Outros nas reuniões. Não fique no Kyutai STT 1B, que só reconhece francês e inglês.",
       "Compare Parakeet, Whisper e, se disponível, Apple Speech com a sua própria voz. Parakeet e Whisper mostram prévias ao vivo que podem mudar e finalizam ao parar; todos podem manter Eu e Outros separados nas reuniões.",
-      "Selecione o motor e o idioma em Ajustes → Transcrição e termine o download antes de ficar offline. O Apple Speech exige um Mac compatível com macOS 26 e recursos de idioma, gerenciados pelo macOS. Os arquivos do modelo selecionado podem ser apagados em Ajustes → Transcrição; se ele continuar selecionado, será baixado de novo na próxima abertura."
+      "Selecione o motor e o idioma em Ajustes → Transcrição e termine o download antes de ficar offline. O Apple Speech exige o macOS 26, um Mac compatível e recursos de idioma, gerenciados pelo sistema. Os arquivos do modelo selecionado podem ser apagados em Ajustes → Transcrição; se ele continuar selecionado, será baixado de novo na próxima abertura."
     ]
   },
   "summaries": {
@@ -45,7 +45,7 @@
     "intro": "Os resumos são experimentais e saem apenas em francês ou inglês, mesmo em reuniões em português. Eles ajudam a encontrar o essencial de uma reunião, e a transcrição original é mantida. As versões compactas também continuam em avaliação.",
     "steps": [
       "Ative Resumos de reuniões em Ajustes → IA.",
-      "Escolha o Apple Intelligence, se disponível, ou um modelo do Ollama.",
+      "Escolha a Apple Intelligence, se disponível, ou um modelo do Ollama.",
       "Abra uma reunião encerrada para gerar o resumo, em francês ou inglês, ou a versão compacta."
     ]
   },
