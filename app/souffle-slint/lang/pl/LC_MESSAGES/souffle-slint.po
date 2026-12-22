@@ -1560,7 +1560,7 @@ msgstr "Błąd modelu"
 #: ui/components/app_header.slint:18
 msgctxt "AppHeader"
 msgid "Erreur de capture audio"
-msgstr "Błąd dźwięku"
+msgstr "Błąd nagrywania dźwięku"
 
 #: ui/components/app_header.slint:19
 msgctxt "AppHeader"
@@ -3866,7 +3866,7 @@ msgstr "Błąd modelu"
 #: ui/components/settings/model_section.slint:69
 msgctxt "ModelSection"
 msgid "Erreur de capture audio"
-msgstr "Błąd dźwięku"
+msgstr "Błąd nagrywania dźwięku"
 
 #: ui/components/settings/model_section.slint:92
 msgctxt "ModelSection"

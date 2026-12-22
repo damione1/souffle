@@ -112,7 +112,7 @@
           "p": "Al terminar el dictado, intervienen dos funciones que puedes desactivar por separado. <strong>Pulir el dictado con IA</strong>, activado de forma predeterminada cuando hay un proveedor disponible, pasa la transcripción por un modelo de lenguaje local con una plantilla de instrucciones editable (Limpieza, Correo profesional, Viñetas, Sin muletillas) y necesita Apple Intelligence u Ollama. <strong>Aprender de las correcciones</strong>, configurado en Automático de forma predeterminada, observa el campo justo después de pegar: corrige a mano un nombre mal entendido y Soufflé recordará esa grafía en la sección “Diccionario personalizado” de Ajustes → Transcripción. Para ello, el pegado automático debe estar activado y completarse. El modo Sugerencias pregunta antes de añadir nada y también propone correcciones durante una reunión."
         },
         {
-          "p": "<strong>Textos rápidos por voz</strong> está en Ajustes → Transcripción: di una frase de activación al principio de un dictado y Soufflé pega en su lugar el texto preparado, sin distinguir mayúsculas ni acentos y sin aplicar el pulido con IA a ese dictado. La barra de menús también ofrece <em>Copiar la última transcripción</em>, para recuperar el dictado anterior, y <em>Pausar atajo (1 h)</em>, para cuando necesites la tecla para otra cosa."
+          "p": "La sección <strong>Textos rápidos por voz</strong> está en Ajustes → Transcripción: di una frase de activación al principio de un dictado y Soufflé pega en su lugar el texto preparado, sin distinguir mayúsculas ni acentos y sin aplicar el pulido con IA a ese dictado. La barra de menús también ofrece <em>Copiar la última transcripción</em>, para recuperar el dictado anterior, y <em>Pausar atajo (1 h)</em>, para cuando necesites la tecla para otra cosa."
         },
         {
           "p": "Los sonidos opcionales de inicio y fin confirman que el atajo ha funcionado."
@@ -233,7 +233,7 @@
           "p": "Un solo interruptor, <strong>Comprimir las transcripciones largas antes de resumir</strong>, acorta el texto de entrada de los pasos intermedios y guarda la versión compacta legible junto al original. Los resúmenes cortos usan el texto original y no crean ninguna versión compacta. También puedes generar o regenerar una versión compacta desde una reunión sin crear un resumen."
         },
         {
-          "p": "La primera descarga ocupa unos 713 MB y va seguida de la preparación local de unos 355 MB de pesos fp16. Una vez instalado, este proceso es local y funciona sin conexión. En Ajustes → IA también puedes eliminar el modelo de compresión, incluso con “Resúmenes de reuniones” desactivado. Las versiones compactas guardadas y las preferencias se conservan; el modelo no se puede eliminar mientras está ocupado."
+          "p": "La primera descarga ocupa unos 713 MB y va seguida de la preparación local de unos 355 MB de pesos fp16. Una vez instalado, este proceso es local y funciona sin conexión. En Ajustes → IA también puedes eliminar el modelo de compresión, incluso con la opción “Resúmenes de reuniones” desactivada. Las versiones compactas guardadas y las preferencias se conservan; el modelo no se puede eliminar mientras está ocupado."
         },
         {
           "p": "El original se conserva. Si corriges la transcripción, regenera la versión compacta para incluir esos cambios."
@@ -728,7 +728,7 @@
             ],
             [
               "<code>1</code>",
-              "Argumentos no válidos, un problema de preparación (perfil desconocido, modelo no descargado, WAV ilegible, fallo al cargar el modelo) o un fallo en una acción sobre reuniones o en la reproducción de eco."
+              "Argumentos no válidos, un problema de preparación (perfil desconocido, modelo no descargado, WAV ilegible, fallo al cargar el modelo) o un fallo en una acción sobre reuniones o al reproducir la grabación de diagnóstico para la cancelación de eco."
             ],
             [
               "<code>2</code>",

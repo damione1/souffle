@@ -233,7 +233,7 @@
           "p": "Un solo interruttore, <strong>Comprimi le trascrizioni lunghe prima del riepilogo</strong>, riduce il testo elaborato nelle fasi intermedie e salva la versione compatta leggibile accanto all'originale. I riepiloghi brevi usano il testo originale e non creano nessuna versione compatta. Puoi anche generare o rigenerare una versione compatta da una riunione senza generare un riepilogo."
         },
         {
-          "p": "Il primo download è di circa 713 MB, seguito dalla preparazione locale di circa 355 MB di pesi fp16. Dopo l'installazione, l'elaborazione avviene in locale e offline. Impostazioni → AI permette anche di rimuovere il modello di compressione, anche con “Riepiloghi delle riunioni” disattivato. Le versioni compatte salvate e le preferenze restano; la rimozione non è possibile mentre il modello è occupato."
+          "p": "Il primo download è di circa 713 MB, seguito dalla preparazione locale di circa 355 MB di pesi fp16. Dopo l'installazione, l'elaborazione avviene in locale e offline. In Impostazioni → AI puoi rimuovere il modello di compressione anche se l'opzione “Riepiloghi delle riunioni” è disattivata. Le versioni compatte salvate e le preferenze restano; la rimozione non è possibile mentre il modello è occupato."
         },
         {
           "p": "L'originale viene conservato. Se correggi la trascrizione, rigenera la versione compatta per includere le modifiche."

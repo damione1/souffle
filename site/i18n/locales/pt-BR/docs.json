@@ -192,7 +192,7 @@
       "h": "O que esperar",
       "blocks": [
         {
-          "p": "Um resumo pode ajudar você a encontrar os assuntos discutidos, as decisões e os próximos passos sem reler a reunião inteira. Por enquanto, os resumos saem apenas em francês ou inglês, mesmo em reuniões em português: com a interface em português, saem em inglês, a menos que o app identifique trechos em francês. A transcrição original continua sendo sua referência."
+          "p": "Um resumo pode ajudar você a encontrar os assuntos discutidos, as decisões e os próximos passos sem reler a reunião inteira. Por enquanto, os resumos saem apenas em francês ou inglês, mesmo em reuniões em português: com a interface em português, saem em inglês, a menos que o app identifique mais trechos em francês do que em inglês. A transcrição original continua sendo sua referência."
         },
         {
           "p": "Comece com uma reunião curta, de cerca de 15 minutos. Conversas longas são mais difíceis de resumir fielmente com IA local: ressalvas, condições e compromissos podem se perder."
@@ -233,7 +233,7 @@
           "p": "Uma só opção, <strong>Comprimir transcrições longas antes do resumo</strong>, reduz a entrada das etapas intermediárias e salva o texto compacto legível ao lado do original. Resumos curtos usam o texto original e não criam versão compacta. Você também pode gerar uma versão compacta, ou gerá-la novamente, a partir de uma reunião, sem gerar um resumo."
         },
         {
-          "p": "O primeiro download tem cerca de 713 MB, seguido da preparação local de cerca de 355 MB de pesos fp16. Depois da instalação, esse processamento é local e offline. Ajustes → IA também permite apagar o modelo de compressão, mesmo com Resumos de reuniões desativado. As versões compactas salvas e as preferências são mantidas; a remoção é recusada enquanto o modelo está ocupado."
+          "p": "O primeiro download tem cerca de 713 MB, seguido da preparação local de cerca de 355 MB de pesos fp16. Depois da instalação, esse processamento é local e offline. Ajustes → IA também permite apagar o modelo de compressão, mesmo com a opção “Resumos de reuniões” desativada. As versões compactas salvas e as preferências são mantidas; a remoção é recusada enquanto o modelo está ocupado."
         },
         {
           "p": "O original é mantido. Se você corrigir a transcrição, gere novamente a versão compacta para incluir essas mudanças."

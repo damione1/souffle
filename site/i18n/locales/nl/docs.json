@@ -290,7 +290,7 @@
             ],
             [
               "Kyutai STT 2.6B",
-              "Alleen Engels, hogere kwaliteit, ~5,6 GB. Schrijft de tekst mee terwijl je praat. Dit model herkent geen pauzes, waardoor bij lang spreken zonder stil moment elke 28 seconden ongeveer 2,5 seconden verloren kan gaan."
+              "Alleen Engels, hogere kwaliteit, ~5,6 GB. Schrijft de tekst mee terwijl je praat. Dit model herkent geen pauzes, waardoor bij lang spreken zonder stil moment elke 28 seconden ongeveer 2,5 seconden verloren kunnen gaan."
             ],
             [
               "Whisper Large V3 Turbo",
@@ -598,7 +598,7 @@
             ],
             [
               "Elke aanroep meldt een nieuwere schemaversie",
-              "Een nieuwere Soufflé heeft de database geschreven. Werk de app bij en start de MCP-client opnieuw."
+              "Een nieuwere versie van Soufflé heeft de database geschreven. Werk de app bij en start de MCP-client opnieuw."
             ],
             [
               "<em>Query failed</em> bij een zoekopdracht",
@@ -830,7 +830,7 @@
           "p": "De snelste bruikbare melding maak je met <em>Kopieer diagnostische gegevens</em> in Instellingen → Systeem → Diagnostiek. Daarmee kopieer je de appversie, de status van de pipeline, of uitgebreide logboekregistratie aanstaat, de paden van gegevens en logbestanden, en de laatste regels van het logbestand. Regels met transcripttekst worden verwijderd en je thuismap wordt geschreven als <code>~</code>. Plak het resultaat in het issue."
         },
         {
-          "p": "De schakelaar <em>Uitgebreide logboekregistratie</em> op dezelfde pagina zet het logboek op debugniveau en schrijft de herkende tekst naar het logbestand op je Mac. Die regels worden uit de gekopieerde diagnostische gegevens verwijderd. Zolang de schakelaar aanstaat, kunnen ook de eerste 3 seconden van de microfoon van een dictaat of vergadering naar een bestand in de gegevensmap worden geschreven, dat aan het einde van de sessie wordt verwijderd. Ontwikkelaars kunnen <code>SOUFFLE_LOG</code> instellen (bijvoorbeeld <code>SOUFFLE_LOG=souffle=trace,warn</code>) om het logfilter voor één start te kiezen. Dat gaat voor de schakelaar."
+          "p": "De schakelaar <em>Uitgebreide logboekregistratie</em> op dezelfde pagina zet het logboek op debugniveau en schrijft de herkende tekst naar het logbestand op je Mac. Die regels worden uit de gekopieerde diagnostische gegevens verwijderd. Zolang de schakelaar aanstaat, kunnen ook bij een dictaat of vergadering de eerste 3 seconden van de microfoonopname naar een bestand in de gegevensmap worden geschreven, dat aan het einde van de sessie wordt verwijderd. Ontwikkelaars kunnen <code>SOUFFLE_LOG</code> instellen (bijvoorbeeld <code>SOUFFLE_LOG=souffle=trace,warn</code>) om het logfilter voor één start te kiezen. Dat gaat voor de schakelaar."
         },
         {
           "p": "De opname voor echo-onderdrukking die met <code>SOUFFLE_AEC_DIAGNOSTIC=1</code> wordt geschreven, neemt ongeveer 1,38 GB per uur in en stopt na een uur. De audio van de vergadering staat erin, dus houd dit bestand privé."

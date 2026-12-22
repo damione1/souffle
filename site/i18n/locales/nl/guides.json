@@ -22,7 +22,7 @@
   "meetings": {
     "title": "Vergaderingen lokaal transcriberen op je Mac",
     "description": "Neem een vergadering op zonder bot en transcribeer die lokaal op je Mac. Soufflé legt systeemaudio vast en houdt Ik en Anderen gescheiden.",
-    "intro": "Een vergadering combineert je microfoon met de audio die je Mac afspeelt, zonder bot in het gesprek. Kyutai, Whisper, Parakeet en, waar beschikbaar, Apple Speech houden Ik en Anderen gescheiden. Dat is een onderscheid tussen microfoon en systeemaudio. De app herkent niet elke deelnemer bij naam.",
+    "intro": "Een vergadering combineert je microfoon met de audio die je Mac afspeelt, zonder bot in het gesprek. Kyutai, Whisper, Parakeet en, waar beschikbaar, Apple Speech houden Ik en Anderen gescheiden. Dat is een onderscheid tussen microfoon en systeemaudio. De app maakt geen onderscheid tussen de afzonderlijke sprekers aan de andere kant van het gesprek.",
     "steps": [
       "Gebruik macOS 14.4 of nieuwer om systeemaudio vast te leggen en geef de bijbehorende toestemming. Kies een lokale engine: Parakeet of Whisper voor een Nederlandse vergadering. Apple Speech vereist daarnaast een ondersteunde Mac met macOS 26 en taalbestanden.",
       "Start een vergadering vanaf het startscherm of vanuit een agenda-activiteit. Controleer of systeemaudio actief is: Alleen microfoon betekent dat de andere deelnemers niet worden vastgelegd.",

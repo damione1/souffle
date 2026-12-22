@@ -1551,7 +1551,7 @@ msgstr "Errore modello"
 #: ui/components/app_header.slint:18
 msgctxt "AppHeader"
 msgid "Erreur de capture audio"
-msgstr "Errore audio"
+msgstr "Errore acquisizione audio"
 
 #: ui/components/app_header.slint:19
 msgctxt "AppHeader"
@@ -1586,7 +1586,7 @@ msgstr "Pronto"
 #: ui/components/app_header.slint:25
 msgctxt "AppHeader"
 msgid "Déchargement…"
-msgstr "Rimozione da memoria…"
+msgstr "Rimozione dalla memoria…"
 
 #: ui/components/app_header.slint:64
 msgctxt "AppHeader"
@@ -3836,7 +3836,7 @@ msgstr "Pronto"
 #: ui/components/settings/model_section.slint:67
 msgctxt "ModelSection"
 msgid "Déchargement…"
-msgstr "Rimozione da memoria…"
+msgstr "Rimozione dalla memoria…"
 
 #: ui/components/settings/model_section.slint:68
 msgctxt "ModelSection"
@@ -3846,7 +3846,7 @@ msgstr "Errore modello"
 #: ui/components/settings/model_section.slint:69
 msgctxt "ModelSection"
 msgid "Erreur de capture audio"
-msgstr "Errore audio"
+msgstr "Errore acquisizione audio"
 
 #: ui/components/settings/model_section.slint:92
 msgctxt "ModelSection"

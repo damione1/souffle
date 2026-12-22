@@ -1795,12 +1795,12 @@ msgstr "Live mit Systemaudio transkribieren"
 #: ui/components/participants_editor.slint:36
 msgctxt "ParticipantsEditor"
 msgid "{} (organisateur) (vous)"
-msgstr "{} (Organisation) (du)"
+msgstr "{} (Organisator:in) (du)"
 
 #: ui/components/participants_editor.slint:37
 msgctxt "ParticipantsEditor"
 msgid "{} (organisateur)"
-msgstr "{} (Organisation)"
+msgstr "{} (Organisator:in)"
 
 #: ui/components/participants_editor.slint:38
 msgctxt "ParticipantsEditor"
@@ -2802,7 +2802,7 @@ msgstr "Soufflé bei der Anmeldung öffnen"
 #: ui/components/settings/model_delete_row.slint:34
 msgctxt "ModelDeleteRow"
 msgid "Supprimer le modèle téléchargé"
-msgstr "Geladenes Modell löschen"
+msgstr "Heruntergeladenes Modell löschen"
 
 #: ui/components/settings/model_delete_row.slint:35
 msgctxt "ModelDeleteRow"
@@ -3520,7 +3520,7 @@ msgid ""
 "texte reconnu. Pendant une dictée ou une réunion, garde aussi les 3 "
 "premières secondes de micro dans un fichier supprimé dès la fin de la "
 "session."
-msgstr "Schreibt für die Fehlersuche mehr Details in die Protokolldatei, auch den erkannten Text. Während eines Diktats oder Meetings werden außerdem die ersten 3 Sekunden des Mikrofons in einer Datei gesichert, die gelöscht wird, sobald das Diktat oder Meeting endet."
+msgstr "Schreibt für die Fehlersuche mehr Details in die Protokolldatei, auch den erkannten Text. Während eines Diktats oder Meetings werden außerdem die ersten 3 Sekunden der Mikrofonaufnahme in einer Datei gesichert, die gelöscht wird, sobald das Diktat oder Meeting endet."
 
 #: ui/components/settings/diagnostics_section.slint:57
 msgctxt "DiagnosticsSection"

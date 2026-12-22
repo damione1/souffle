@@ -7,8 +7,8 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
     tray: TrayStrings {
         start_dictation: "Start dicteren",
         stop_dictation: "Stop dicteren",
-        start_meeting: "Start vergadering",
-        stop_meeting: "Stop vergadering",
+        start_meeting: "Start opname van vergadering",
+        stop_meeting: "Stop opname van vergadering",
         copy_last_transcription: "Kopieer laatste transcript",
         pause_shortcut: "Pauzeer sneltoets (1 u)",
         resume_shortcut: "Hervat sneltoets",

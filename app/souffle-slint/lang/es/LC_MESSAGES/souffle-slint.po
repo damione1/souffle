@@ -3052,7 +3052,7 @@ msgid ""
 "demande que le collage automatique soit activé et réussisse. Quel que soit "
 "le mode, vos corrections en réunion s'appliquent à la suite de celle-ci si "
 "« Correction par dictionnaire » est activée."
-msgstr "Sugerencias propone correcciones después de pegar y durante una reunión. Automático solo aprende después de pegar. Para aprender después de pegar, el pegado automático debe estar activado y completarse. En cualquier modo, tus correcciones durante una reunión se aplican al resto de esa reunión si “Corrección con diccionario” está activada."
+msgstr "El modo “Sugerencias” propone correcciones después de pegar y durante una reunión. El modo “Automático” solo aprende después de pegar. Para aprender después de pegar, el pegado automático debe estar activado y completarse. En cualquier modo, tus correcciones durante una reunión se aplican al resto de esa reunión si “Corrección con diccionario” está activada."
 
 #: ui/components/settings/dictionary_section.slint:106
 msgctxt "DictionarySection"
@@ -3127,7 +3127,7 @@ msgstr "Pronunciación opcional"
 #: ui/components/settings/dictionary_section.slint:227
 msgctxt "DictionarySection"
 msgid "ex. tech"
-msgstr "p. ej., técnica"
+msgstr "p. ej., tecnología"
 
 #: ui/components/settings/dictionary_section.slint:228
 msgctxt "DictionarySection"

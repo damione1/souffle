@@ -395,7 +395,7 @@
               "„Nicht behalten“, „7 Tage behalten“, „30 Tage behalten“ oder „Unbegrenzt behalten“. Abgelaufenes Audio wird stündlich entfernt, außerdem nach dem Aufwachen des Mac und beim Ändern der Einstellung, aber nie während einer Aufnahme."
             ],
             [
-              "Geladenes Modell löschen<br><span class=\"docs-tab\">Transkription</span>",
+              "Heruntergeladenes Modell löschen<br><span class=\"docs-tab\">Transkription</span>",
               "Löscht das ausgewählte Transkriptionsmodell von der Festplatte. Ein Modell im Arbeitsspeicher wird zuerst entladen. Während einer Aufnahme nicht verfügbar. Bleibt das Modell ausgewählt, lädt Soufflé es beim nächsten Start erneut herunter."
             ],
             [
@@ -800,7 +800,7 @@
           "p": "In beiden Fällen bleiben deine Daten erhalten. Um auch sie zu entfernen, beende Soufflé und lösche <code>~/Library/Application&nbsp;Support/com.souffle.desktop/</code>: Dort liegen Meetings, Diktate, Audioaufnahmen und Modelle."
         },
         {
-          "p": "Um Speicherplatz ohne Deinstallation freizugeben, wähle ein nicht mehr benötigtes Transkriptionsmodell aus und lösche es unter Einstellungen → Transkription → Geladenes Modell löschen. Wähle danach das Modell aus, das du behalten möchtest: Ein gelöschtes Modell, das ausgewählt bleibt, wird beim nächsten Start erneut heruntergeladen."
+          "p": "Um Speicherplatz ohne Deinstallation freizugeben, wähle ein nicht mehr benötigtes Transkriptionsmodell aus und lösche es unter Einstellungen → Transkription → Heruntergeladenes Modell löschen. Wähle danach das Modell aus, das du behalten möchtest: Ein gelöschtes Modell, das ausgewählt bleibt, wird beim nächsten Start erneut heruntergeladen."
         }
       ]
     },
@@ -830,7 +830,7 @@
           "p": "Am schnellsten hilft <em>Diagnose kopieren</em> unter Einstellungen → System → Diagnose. Damit kopierst du die App-Version, den Zustand der Verarbeitung, ob die ausführliche Protokollierung aktiv ist, die Pfade zu Daten und Protokollen sowie die letzten Zeilen des Protokolls. Zeilen mit Transkripttext werden entfernt, und dein Benutzerordner erscheint als <code>~</code>. Setze das Ergebnis in das Issue ein."
         },
         {
-          "p": "Der Schalter <em>Ausführliche Protokollierung</em> auf derselben Seite stellt das Protokoll auf die Stufe Debug und schreibt den erkannten Text in die Protokolldatei auf deinem Mac. In der kopierten Diagnose werden diese Zeilen entfernt. Solange er aktiv ist, können auch die ersten 3 Sekunden des Mikrofons eines Diktats oder Meetings in eine Datei im Datenordner geschrieben werden, die danach wieder gelöscht wird. Für die Entwicklung lässt sich mit <code>SOUFFLE_LOG</code> (zum Beispiel <code>SOUFFLE_LOG=souffle=trace,warn</code>) der Protokollfilter für einen Start festlegen. Er hat Vorrang vor dem Schalter."
+          "p": "Der Schalter <em>Ausführliche Protokollierung</em> auf derselben Seite stellt das Protokoll auf die Stufe Debug und schreibt den erkannten Text in die Protokolldatei auf deinem Mac. In der kopierten Diagnose werden diese Zeilen entfernt. Solange er aktiv ist, können auch bei einem Diktat oder Meeting die ersten 3 Sekunden der Mikrofonaufnahme in eine Datei im Datenordner geschrieben werden, die am Ende der Sitzung gelöscht wird. Für die Entwicklung lässt sich mit <code>SOUFFLE_LOG</code> (zum Beispiel <code>SOUFFLE_LOG=souffle=trace,warn</code>) der Protokollfilter für einen Start festlegen. Er hat Vorrang vor dem Schalter."
         },
         {
           "p": "Die Aufnahme zur Echounterdrückung, die mit <code>SOUFFLE_AEC_DIAGNOSTIC=1</code> geschrieben wird, belegt etwa 1,38 GB pro Stunde und endet nach einer Stunde. Sie enthält den Ton des Meetings, gib sie also nicht weiter."

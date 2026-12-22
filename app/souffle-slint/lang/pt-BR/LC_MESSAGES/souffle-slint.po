@@ -1795,12 +1795,12 @@ msgstr "Transcrever ao vivo com áudio do sistema"
 #: ui/components/participants_editor.slint:36
 msgctxt "ParticipantsEditor"
 msgid "{} (organisateur) (vous)"
-msgstr "{} (organização) (você)"
+msgstr "{} (quem organiza) (você)"
 
 #: ui/components/participants_editor.slint:37
 msgctxt "ParticipantsEditor"
 msgid "{} (organisateur)"
-msgstr "{} (organização)"
+msgstr "{} (quem organiza)"
 
 #: ui/components/participants_editor.slint:38
 msgctxt "ParticipantsEditor"
@@ -2078,7 +2078,7 @@ msgstr "Há uma operação em andamento. Tente de novo em instantes."
 #: ui/components/update_copy.slint:10
 msgctxt "UpdateCopy"
 msgid "Attendez la fin du démarrage de l'enregistrement."
-msgstr "Aguarde o início da gravação terminar."
+msgstr "Aguarde até que a gravação comece."
 
 #: ui/components/update_copy.slint:11
 msgctxt "UpdateCopy"
@@ -2093,7 +2093,7 @@ msgstr "Pare a reunião antes de instalar."
 #: ui/components/update_copy.slint:13
 msgctxt "UpdateCopy"
 msgid "Attendez la fin de l'arrêt de l'enregistrement."
-msgstr "Aguarde a gravação terminar de parar."
+msgstr "Aguarde o encerramento da gravação."
 
 #: ui/components/update_copy.slint:14
 msgctxt "UpdateCopy"
@@ -3556,7 +3556,7 @@ msgstr "A Apple Intelligence requer macOS 26 ou posterior."
 #: ui/components/settings/intelligence_section.slint:50
 msgctxt "IntelligenceSection"
 msgid "Cette version ne comprend pas le support d'Apple Intelligence."
-msgstr "Esta versão não inclui a Apple Intelligence."
+msgstr "Esta versão não oferece suporte à Apple Intelligence."
 
 #: ui/components/settings/intelligence_section.slint:51
 msgctxt "IntelligenceSection"

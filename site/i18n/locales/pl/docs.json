@@ -230,7 +230,7 @@
           "p": "Cel jest stały: Soufflé zachowuje <strong>65% tekstu</strong>, usuwa mniej więcej jedną trzecią słów, a tego celu nie da się zmienić w ustawieniach. Treści chronione mogą zwiększyć zachowaną część. Wersja skrócona zapisana wcześniej z niższą wartością pokazuje w podglądzie „Niska wartość powoduje pomijanie słów.”, dopóki nie zostanie wygenerowana ponownie. Skracanie może zgubić szczegóły lub zależności, więc zachowaj oryginalną transkrypcję jako punkt odniesienia."
         },
         {
-          "p": "Jeden przełącznik, <strong>Kompresuj długie transkrypcje przed podsumowaniem</strong>, skraca tekst wejściowy etapów pośrednich i zapisuje czytelną wersję skróconą obok źródła. Krótkie podsumowania korzystają z oryginalnego tekstu i nie tworzą wersji skróconej. Możesz ją też wygenerować na stronie spotkania, bez uruchamiania podsumowania."
+          "p": "Jeden przełącznik, <strong>Kompresuj długie transkrypcje przed podsumowaniem</strong>, skraca tekst wejściowy etapów pośrednich i zapisuje czytelną wersję skróconą obok źródła. Krótkie podsumowania korzystają z oryginalnego tekstu i nie tworzą wersji skróconej. Na stronie spotkania możesz też wygenerować wersję skróconą po raz pierwszy lub ponownie, bez tworzenia podsumowania."
         },
         {
           "p": "Pierwsze pobranie to około 713 MB, a potem lokalnie powstaje około 355 MB wag fp16. Po instalacji przetwarzanie jest lokalne i działa offline. W sekcji Ustawienia → AI możesz też usunąć model kompresji, nawet gdy opcja „Podsumowania spotkań” jest wyłączona. Zapisane wersje skrócone i preferencje zostają zachowane. Usunięcie nie jest możliwe, gdy model jest zajęty."
@@ -352,7 +352,7 @@
             ],
             [
               "Pokazuj dyktowany tekst w nakładce<br><span class=\"docs-tab\">Interfejs</span>",
-              "Domyślnie włączone. Wyłącz przy hasłach i poufnych notatkach: nakładka pokaże wtedy tylko liczbę słów, nigdy same słowa."
+              "Domyślnie włączone. Wyłącz przy hasłach i poufnych notatkach: nakładka pokaże wtedy tylko liczbę słów, bez ich treści."
             ],
             [
               "Wygładzanie dyktowania<br><span class=\"docs-tab\">AI</span>",
@@ -830,7 +830,7 @@
           "p": "Najszybsze użyteczne zgłoszenie zaczyna się od przycisku <em>Kopiuj dane diagnostyczne</em> w sekcji Ustawienia → System → Diagnostyka. Kopiuje on wersję aplikacji, stan przetwarzania, informację, czy szczegółowe logi są włączone, ścieżki danych i logów oraz ostatnie wiersze logu. Wiersze z transkrypcją są usuwane, a folder domowy jest zapisany jako <code>~</code>. Wklej to do zgłoszenia."
         },
         {
-          "p": "Przełącznik <em>Szczegółowe logi</em> na tej samej stronie podnosi poziom logowania do Debug i zapisuje rozpoznany tekst w pliku logu na Twoim Macu. Te wiersze są usuwane z kopiowanych danych diagnostycznych. Gdy jest włączony, pierwsze 3 sekundy dźwięku z mikrofonu podczas dyktowania lub spotkania mogą też trafić do pliku w folderze danych, który jest usuwany po zakończeniu sesji. Programiści mogą ustawić <code>SOUFFLE_LOG</code> (na przykład <code>SOUFFLE_LOG=souffle=trace,warn</code>), aby wybrać filtr logów na jedno uruchomienie. Ma on pierwszeństwo przed przełącznikiem."
+          "p": "Przełącznik <em>Szczegółowe logi</em> na tej samej stronie podnosi poziom logowania do Debug i zapisuje rozpoznany tekst w pliku logu na Twoim Macu. Te wiersze są usuwane z kopiowanych danych diagnostycznych. Gdy jest włączony, pierwsze 3 sekundy dźwięku z mikrofonu podczas dyktowania lub spotkania mogą też trafić do pliku w folderze danych. Po zakończeniu sesji aplikacja usuwa ten plik. Programiści mogą ustawić <code>SOUFFLE_LOG</code> (na przykład <code>SOUFFLE_LOG=souffle=trace,warn</code>), aby wybrać filtr logów na jedno uruchomienie. Ma on pierwszeństwo przed przełącznikiem."
         },
         {
           "p": "Nagranie do diagnostyki usuwania echa, zapisywane z <code>SOUFFLE_AEC_DIAGNOSTIC=1</code>, zajmuje około 1,38 GB na godzinę i zatrzymuje się po godzinie. Zawiera dźwięk spotkania, więc go nie udostępniaj."
