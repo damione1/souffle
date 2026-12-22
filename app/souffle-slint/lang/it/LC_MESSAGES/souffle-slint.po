@@ -2147,7 +2147,7 @@ msgstr "Rimozione delle esitazioni"
 #: ui/components/settings/audio_section.slint:81
 msgctxt "AudioSection"
 msgid "Retirer les \"euh\", \"hum\" et autres marqueurs d'hésitation."
-msgstr "Rimuove “ehm”, “uhm” e altri segni di esitazione."
+msgstr "Rimuove “um”, “euh” e altre esitazioni tipiche dell'inglese e del francese."
 
 #: ui/components/settings/audio_section.slint:100
 msgctxt "AudioSection"
