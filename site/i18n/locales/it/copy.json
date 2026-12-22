@@ -50,7 +50,7 @@
       "id": "dictation",
       "mock": "dictation",
       "title": "Dettatura locale nelle app del Mac.",
-      "body": "Per dettare in italiano scegli Parakeet o Whisper: mentre parli vedi un'anteprima che può ancora cambiare, e quando interrompi arriva il testo finale, con punteggiatura e maiuscole. Se vuoi, un modello AI può rifinire la formulazione prima che il testo venga inserito.",
+      "body": "Per dettare in italiano scegli Parakeet o Whisper: mentre parli vedi un'anteprima che può ancora cambiare, e quando interrompi arriva il testo finale, con punteggiatura e maiuscole. La rifinitura con l'AI prima dell'inserimento è facoltativa.",
       "bullets": [
         "Anteprima mentre parli, testo finale quando interrompi",
         "Premi una volta per avviare e interrompere, o tieni premuto mentre parli, anche con un solo tasto modificatore",
@@ -222,7 +222,7 @@
     "winMeeting": "Soufflé · Riunione in corso",
     "winHome": "Soufflé",
     "winDictation": "Soufflé · Dettatura",
-    "winOutcomes": "Soufflé · Allineamento prodotto",
+    "winOutcomes": "Soufflé · Team prodotto",
     "liveMeeting": "Riunione in corso",
     "liveDictation": "Dettatura",
     "stop": "Interrompi",
@@ -269,7 +269,7 @@
     "dictationText": "Rispondi al thread sull'audit di sicurezza. Secondo me conviene mantenere il livello di accesso attuale fino alla fine della migrazione, poi riparlarne nel nuovo trimestre.",
     "events": [
       {
-        "title": "Allineamento prodotto",
+        "title": "Team prodotto",
         "time": "10:00-10:45",
         "people": "4",
         "now": true
@@ -281,7 +281,7 @@
     ],
     "timeline": [
       {
-        "title": "Allineamento prodotto",
+        "title": "Team prodotto",
         "kind": "meeting",
         "summary": true,
         "duration": "32:10",
@@ -294,7 +294,7 @@
         "at": "09:12"
       },
       {
-        "title": "Revisione del design",
+        "title": "Revisione design",
         "kind": "meeting",
         "summary": true,
         "duration": "18:44",
