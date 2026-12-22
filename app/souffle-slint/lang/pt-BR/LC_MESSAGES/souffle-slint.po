@@ -124,7 +124,7 @@ msgstr "Exportar reunião"
 #: ui/meeting_detail.slint:302
 msgctxt "MeetingDetail"
 msgid "Audio (.ogg)"
-msgstr "Audio (.ogg)"
+msgstr "Áudio (.ogg)"
 
 #: ui/meeting_detail.slint:347
 msgctxt "MeetingDetail"
@@ -341,7 +341,7 @@ msgstr "Ouvindo…"
 #: ui/recording_view.slint:418
 msgctxt "RecordingView"
 msgid "Collé automatiquement dans votre dernière app à l’arrêt"
-msgstr "Ao parar, colado automaticamente no último app"
+msgstr "Ao parar, o texto é colado automaticamente no último app"
 
 #: ui/recording_view.slint:469
 msgctxt "RecordingView"
@@ -1608,7 +1608,7 @@ msgctxt "SummarySection"
 msgid ""
 "Aucun fournisseur de résumé disponible. Activez Apple Intelligence ou "
 "connectez Ollama dans Réglages › IA."
-msgstr "Nenhum provedor de resumos disponível. Ative o Apple Intelligence ou conecte o Ollama em Ajustes › IA."
+msgstr "Nenhum provedor de resumos disponível. Ative a Apple Intelligence ou conecte o Ollama em Ajustes › IA."
 
 #: ui/components/summary_section.slint:163
 msgctxt "SummarySection"
@@ -1723,7 +1723,7 @@ msgstr "Fechar"
 #: ui/components/quit_confirm_dialog.slint:22
 msgctxt "QuitConfirmDialog"
 msgid "Quitter pendant la réunion ?"
-msgstr "Encerrar durante a reunião?"
+msgstr "Encerrar o Soufflé durante a reunião?"
 
 #: ui/components/quit_confirm_dialog.slint:23
 msgctxt "QuitConfirmDialog"
@@ -2137,7 +2137,7 @@ msgid ""
 "Arrête la réunion après 10 minutes de silence, puis 2 minutes pour annuler, "
 "et dans tous les cas au bout de 4 heures. Désactivé, aucune de ces limites "
 "ne s'applique."
-msgstr "Para a reunião após 10 minutos de silêncio, com mais 2 minutos para cancelar, e sempre após 4 horas. Desativada, nenhum desses limites se aplica."
+msgstr "Para a reunião após 10 minutos de silêncio, com mais 2 minutos para cancelar, e sempre após 4 horas. Quando desativada, nenhum desses limites se aplica."
 
 #: ui/components/settings/audio_section.slint:80
 msgctxt "AudioSection"
@@ -2511,7 +2511,7 @@ msgid ""
 "Le champ ciblé utilise l'accessibilité pour insérer dans la sélection. "
 "Utilisez la frappe simulée si une app refuse le ⌘V synthétique (terminaux, "
 "champs sécurisés)."
-msgstr "O campo focado usa a Acessibilidade para inserir o texto na seleção. Use a digitação simulada se um app recusar o ⌘V sintético (terminais, campos seguros)."
+msgstr "“Campo focado” usa a Acessibilidade para inserir o texto na seleção. Use a digitação simulada se um app recusar o ⌘V sintético (terminais, campos seguros)."
 
 #: ui/components/settings/interface_section.slint:411
 msgctxt "InterfaceSection"
@@ -2637,7 +2637,7 @@ msgctxt "DictationPolishSection"
 msgid ""
 "Il part de l'instruction Nettoyage. Associez-le ensuite à une application "
 "dans les règles ci-dessous."
-msgstr "Ele parte da instrução Limpeza. Depois, associe-o a um app nas regras abaixo."
+msgstr "Ele parte da instrução “Limpeza”. Depois, associe-o a um app nas regras abaixo."
 
 #: ui/components/settings/dictation_polish_section.slint:183
 msgctxt "DictationPolishSection"
@@ -3052,7 +3052,7 @@ msgid ""
 "demande que le collage automatique soit activé et réussisse. Quel que soit "
 "le mode, vos corrections en réunion s'appliquent à la suite de celle-ci si "
 "« Correction par dictionnaire » est activée."
-msgstr "Sugestões propõe correções após uma colagem e durante uma reunião. Automático só aprende após uma colagem. Para aprender após uma colagem, a colagem automática precisa estar ativada e funcionar. Em qualquer modo, suas correções durante uma reunião valem para o restante dela se “Correção por dicionário” estiver ativada."
+msgstr "“Sugestões” propõe correções após uma colagem e durante uma reunião. “Automático” só aprende após uma colagem. Para aprender após uma colagem, a colagem automática precisa estar ativada e funcionar. Em qualquer modo, suas correções durante uma reunião valem para o restante dela se “Correção por dicionário” estiver ativada."
 
 #: ui/components/settings/dictionary_section.slint:106
 msgctxt "DictionarySection"
@@ -3535,38 +3535,38 @@ msgstr "Copiar diagnósticos"
 #: ui/components/settings/intelligence_section.slint:46
 msgctxt "IntelligenceSection"
 msgid "Ce Mac ne prend pas en charge Apple Intelligence."
-msgstr "Este Mac não é compatível com o Apple Intelligence."
+msgstr "Este Mac não é compatível com a Apple Intelligence."
 
 #: ui/components/settings/intelligence_section.slint:47
 msgctxt "IntelligenceSection"
 msgid ""
 "Activez Apple Intelligence dans les Réglages Système, puis rouvrez Soufflé."
-msgstr "Ative o Apple Intelligence nos Ajustes do Sistema e reabra o Soufflé."
+msgstr "Ative a Apple Intelligence nos Ajustes do Sistema e reabra o Soufflé."
 
 #: ui/components/settings/intelligence_section.slint:48
 msgctxt "IntelligenceSection"
 msgid "macOS télécharge encore le modèle on-device ; réessayez plus tard."
-msgstr "O macOS ainda está baixando o modelo no dispositivo; tente de novo mais tarde."
+msgstr "O macOS ainda está baixando o modelo local; tente de novo mais tarde."
 
 #: ui/components/settings/intelligence_section.slint:49
 msgctxt "IntelligenceSection"
 msgid "Apple Intelligence nécessite macOS 26 ou plus récent."
-msgstr "O Apple Intelligence requer macOS 26 ou posterior."
+msgstr "A Apple Intelligence requer macOS 26 ou posterior."
 
 #: ui/components/settings/intelligence_section.slint:50
 msgctxt "IntelligenceSection"
 msgid "Cette version ne comprend pas le support d'Apple Intelligence."
-msgstr "Esta versão não inclui compatibilidade com o Apple Intelligence."
+msgstr "Esta versão não inclui a Apple Intelligence."
 
 #: ui/components/settings/intelligence_section.slint:51
 msgctxt "IntelligenceSection"
 msgid "Apple Intelligence nécessite une puce Apple Silicon."
-msgstr "O Apple Intelligence requer um chip Apple Silicon."
+msgstr "A Apple Intelligence requer um chip Apple Silicon."
 
 #: ui/components/settings/intelligence_section.slint:52
 msgctxt "IntelligenceSection"
 msgid "Apple Intelligence n'est pas disponible."
-msgstr "O Apple Intelligence não está disponível."
+msgstr "A Apple Intelligence não está disponível."
 
 #: ui/components/settings/intelligence_section.slint:57
 msgctxt "IntelligenceSection"
@@ -3591,7 +3591,7 @@ msgstr "Motor de IA"
 #: ui/components/settings/intelligence_section.slint:82
 msgctxt "IntelligenceSection"
 msgid "Apple Intelligence n'est pas disponible sur cet appareil."
-msgstr "O Apple Intelligence não está disponível neste dispositivo."
+msgstr "A Apple Intelligence não está disponível neste dispositivo."
 
 #: ui/components/settings/intelligence_section.slint:83
 msgctxt "IntelligenceSection"
@@ -3861,7 +3861,7 @@ msgctxt "ModelSection"
 msgid ""
 "La transcription fonctionne sans activer Siri ou Apple Intelligence. macOS "
 "gère le modèle."
-msgstr "A transcrição funciona sem ativar a Siri nem o Apple Intelligence. O macOS gerencia o modelo."
+msgstr "A transcrição funciona sem ativar a Siri nem a Apple Intelligence. O macOS gerencia o modelo."
 
 #: ui/components/settings/model_section.slint:94
 msgctxt "ModelSection"
