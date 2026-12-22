@@ -60,6 +60,8 @@
   <script type="application/ld+json">{{ app | jsonld | safe }}</script>
   {%- endif %}
   {% if isContact %}<link rel="stylesheet" href="{{ '/css/contact.css' | bust }}">{% endif %}
+  {% if locale.script == "extended" %}<link rel="stylesheet" href="{{ '/css/inter-faces.css' | bust }}">
+  <link rel="stylesheet" href="{{ '/css/inter.css' | bust }}">{% endif %}
 </head>
 <body>
   {% include "partials/nav.njk" %}
