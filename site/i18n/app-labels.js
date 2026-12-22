@@ -8,6 +8,7 @@
 //   - in "Settings → …" chains, docs-tab lines, <em>, <strong>, table heads and
 //     homepage mocks, where text that matches no label must be waived with a
 //     reason.
+// "verbatim" marks text that no language translates.
 // "heading" marks labels the app shows in capitals: their case is free.
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -139,6 +140,11 @@ export function checkLabels({ code, english, localized, config = readLabels() })
       if (names.size === 1) expected.add(found[0]);
       else if (names.size) problems.push(`app-labels.json: "${mark}" in ${path} matches several labels, give one of them this path`);
       else if (!waived(path, mark)) problems.push(`app-labels.json: "${mark}" in ${path} is neither a label nor waived`);
+    }
+    for (const entry of [...config.verbatim, ...config.emphasis.filter((waiver) => waiver.verbatim)]) {
+      if ((!entry.paths || entry.paths.includes(path)) && text.includes(entry.text) && !target.includes(entry.text)) {
+        problems.push(`${path}: "${entry.text}" stays as it is in every language. ${entry.reason}`);
+      }
     }
     for (const label of expected) {
       quoted.set(`${label.en} (${label.msgctxt ?? "native"})`, quoted.get(`${label.en} (${label.msgctxt ?? "native"})`) + 1);

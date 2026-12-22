@@ -27,7 +27,9 @@ test('the label list holds nothing stale', () => {
   const all = [...english];
   const at = (path, prefix) => path === prefix || path.startsWith(`${prefix}.`);
   for (const prefix of config.demo) assert.ok(all.some(([path]) => at(path, prefix)), prefix);
-  for (const { text, reason } of config.notGettext) assert.ok(reason && all.some(([, value]) => value.includes(text)), text);
+  for (const { text, reason, paths } of config.verbatim) {
+    assert.ok(reason && all.some(([path, value]) => (!paths || paths.includes(path)) && value.includes(text)), text);
+  }
   for (const { text, reason } of config.emphasis) {
     assert.ok(reason && all.some(([, value]) => value.includes(`>${text}</`)), text);
   }
@@ -47,6 +49,9 @@ test('a wrong, missing or untranslated name is reported', () => {
   assert.match(problemsWith('copy.mock.stop', (text) => `${text} ici`), /copy\.mock\.stop/);
   assert.match(problemsWith('docs.sections.2.blocks.0.p', (text) => text.replace('Paramètres → Système', 'Paramètres → Audio')), /must read "Système → Permissions"/i);
   assert.match(problemsWith('docs.sections.2.blocks.2.p', (text) => text.replace('Micro seul', 'Micro')), /the app says "Micro seul"/);
+  assert.match(problemsWith('copy.mock.shortcutKeys.2', () => 'Espace'), /"Space" stays as it is/);
+  assert.match(problemsWith('docs.sections.3.blocks.0.p', (text) => text.replace('⌘ ⇧ Space', '⌘ ⇧ Espace')), /"⌘ ⇧ Space" stays as it is/);
+  assert.match(problemsWith('docs.sections.18.blocks.15.table.2.0', () => '<em>Échec</em>'), /"Query failed" stays as it is/);
   const extended = new Map(english).set('docs.intro', 'Press <em>Launch rocket</em> in Settings → Rocket.');
   const unknown = problemsWith('docs.intro', (text) => text, extended);
   assert.match(unknown, /"Launch rocket" in docs\.intro is neither a label nor waived/);

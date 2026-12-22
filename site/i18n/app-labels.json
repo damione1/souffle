@@ -120,9 +120,9 @@
     {"en": "Pause Shortcut (1h)", "field": "pause_shortcut", "fr": "Pause raccourci (1 h)", "source": "src/tray.rs"},
     {"en": "Dictating", "field": "dictating", "fr": "Dictée", "source": "src/pill.rs", "paths": ["copy.mock.pillDictation", "copy.overlay.steps.1"]}
   ],
-  "notGettext": [
-    {"text": "⌘ ⇧ Space", "reason": "The app shows key names untranslated in every language (souffle-slint/src/shortcut_label.rs)."},
-    {"text": "Notifications", "reason": "The name of the macOS permission; the app has no label for it."}
+  "verbatim": [
+    {"text": "⌘ ⇧ Space", "reason": "The app shows key names untranslated (souffle-slint/src/shortcut_label.rs)."},
+    {"text": "Space", "paths": ["copy.mock.shortcutKeys.2"], "reason": "The app shows key names untranslated (souffle-slint/src/shortcut_label.rs)."}
   ],
   "emphasis": [
     {"text": "Claude Code.", "reason": "Run-in heading of a documentation block."},
@@ -139,10 +139,10 @@
     {"text": "65% of the text", "reason": "Emphasis on a statement."},
     {"text": "opens the app", "reason": "Emphasis on a statement."},
     {"text": "Never call a window or AppKit operation while holding an <code>AppState</code> mutex.", "reason": "Emphasis on a statement."},
-    {"text": "Souffle database not found", "reason": "Message of the MCP server, English in every language."},
-    {"text": "Query failed", "reason": "Message of the MCP server, English in every language."},
-    {"text": "Meeting not found", "reason": "Message of the MCP server, English in every language."},
-    {"text": "No meetings found", "reason": "Message of the MCP server, English in every language."},
+    {"text": "Souffle database not found", "reason": "Message of the MCP server, English in every language.", "verbatim": true},
+    {"text": "Query failed", "reason": "Message of the MCP server, English in every language.", "verbatim": true},
+    {"text": "Meeting not found", "reason": "Message of the MCP server, English in every language.", "verbatim": true},
+    {"text": "No meetings found", "reason": "Message of the MCP server, English in every language.", "verbatim": true},
     {"text": "Soufflé Nightly", "reason": "Product name."},
     {"text": "Soufflé’s MCP server", "reason": "Product name."}
   ],

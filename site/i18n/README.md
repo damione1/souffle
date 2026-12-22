@@ -26,16 +26,17 @@ anything but its text.
 - Keep every key, list length, number and boolean. The values of `id`, `icon`,
   `mock`, `kind`, `who`, `colour` and `presence` are not text: leave them.
 - Keep the HTML tags of a string, and what is inside `<code>`. A tag may move
-  within the sentence.
+  within the sentence. `<kbd>` holds a key: `Esc` takes its usual name in the
+  language, but `⌘ ⇧ Space` stays, because the app shows it that way.
 - Links stay the same, except that internal ones take the language directory:
   `href="/docs/"` becomes `href="/de/docs/"`, or `href="/pt-br/docs/"`.
 - In `code` values, only lines starting with `#` may be translated.
 - There are no placeholders and no plural forms: write the sentence for the
   number it contains.
 - No em-dashes.
-- `hero.titleLines` is two short lines that the page fits to its width: keep
-  them close in length, up to about 20 characters each. Keep `nav.*` and
-  `mock.*` labels short.
+- `hero.titleLines` is two short lines that the page fits to its width: the
+  longer line sets the size, so keep them short and close in length. Keep
+  `nav.*` labels short.
 - `meta.title` and the page descriptions appear in search results: aim for 60 and
   160 characters.
 
