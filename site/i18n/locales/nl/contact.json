@@ -1,0 +1,39 @@
+{
+  "eyebrow": "Neem contact op",
+  "title": "Contact opnemen over Soufflé",
+  "intro": "Heb je een vraag, feedback of een idee voor een samenwerking rond Soufflé? Stuur een bericht via het formulier of open een issue op GitHub.",
+  "name": "Je naam",
+  "email": "Je e-mailadres",
+  "topic": "Waarover wil je het hebben?",
+  "message": "Je bericht",
+  "topics": {
+    "project": "Project of samenwerking",
+    "support": "Hulp en ondersteuning",
+    "feedback": "Feedback",
+    "other": "Iets anders"
+  },
+  "messageHelp": "10 tot 5.000 tekens. Vermeld geen wachtwoorden, inloggegevens of vertrouwelijke broncode.",
+  "privacy": "Je naam, e-mailadres en bericht gaan naar de maker van het project, die je vraag beantwoordt. Dit formulier gebruikt Cloudflare Turnstile tegen spam.",
+  "submit": "Stuur bericht",
+  "sending": "Versturen…",
+  "loading": "Formulier voorbereiden…",
+  "checking": "Voltooi de spamcontrole voordat je het bericht verstuurt.",
+  "sent": "Je bericht is verstuurd. Bedankt. Ik antwoord per e-mail.",
+  "challenge": "De spamcontrole is verlopen of kon niet worden bevestigd. Voltooi de controle opnieuw.",
+  "unavailable": "Het formulier is tijdelijk niet beschikbaar. Je tekst is bewaard. Probeer het later opnieuw of gebruik GitHub-issues.",
+  "rate": "Te veel pogingen. Wacht een minuut voordat je het opnieuw probeert. Je tekst is bewaard.",
+  "invalid": "Controleer de gemarkeerde velden.",
+  "tooLarge": "Het bericht is te lang. Kort het in en probeer het opnieuw.",
+  "fields": {
+    "name": "Vul je naam in (maximaal 100 tekens).",
+    "email": "Vul een geldig e-mailadres in.",
+    "topic": "Kies een onderwerp uit de lijst.",
+    "message": "Schrijf 10 tot 5.000 tekens."
+  },
+  "fallback": "Je kunt ook een issue openen op GitHub.",
+  "noScript": "Voor de spamcontrole is JavaScript nodig. Je kunt ook een issue openen op GitHub.",
+  "asideTitle": "Een goed begin",
+  "asideText": "Geef wat context en vertel wat je wilt bereiken. Vermeld bij technische problemen je besturingssysteem en versie.",
+  "issues": "Heb je een bug gevonden die je kunt herhalen?",
+  "issueLink": "Open een issue op GitHub"
+}

@@ -1,0 +1,1087 @@
+{
+  "title": "Soufflé-handleidingen voor je Mac.",
+  "intro": "Installeer de app, stel dicteren en vergaderingen in en kies daarna de functies die je nodig hebt. Elke handleiding beschrijft de vereisten en instellingen, met de beperkingen en oplossingen voor problemen.",
+  "sections": [
+    {
+      "id": "install",
+      "h": "Installeren",
+      "blocks": [
+        {
+          "p": "Met Homebrew:"
+        },
+        {
+          "code": "brew install --cask damione1/tap/souffle"
+        },
+        {
+          "p": "Of download het <code>.dmg</code>-bestand van de <a href=\"https://github.com/damione1/souffle/releases/latest\">nieuwste release</a> en sleep Soufflé naar de map Apps. Elke build is ondertekend en genotariseerd en opent dus gewoon: geen omweg via de rechtermuisknop, geen waarschuwing van Gatekeeper."
+        },
+        {
+          "p": "Als je de app voor het eerst opent, downloadt de installatieassistent een spraakmodel van 670 MB tot 5,6 GB, afhankelijk van je keuze. Voor Nederlands kies je Parakeet of Whisper. Alleen voor die download heeft Soufflé het netwerk nodig om te kunnen transcriberen."
+        }
+      ]
+    },
+    {
+      "id": "requirements",
+      "h": "Vereisten",
+      "blocks": [
+        {
+          "table": [
+            [
+              "Mac",
+              "Apple Silicon. Er is geen versie voor Intel."
+            ],
+            [
+              "macOS 13+",
+              "Dicteren, en vergaderingen die je via je microfoon opneemt."
+            ],
+            [
+              "macOS 14.4+",
+              "Vergaderingen waarin ook de andere deelnemers worden vastgelegd. Dat gebeurt met de Core Audio process tap, die vóór 14.4 niet bestaat. Op macOS 13 kun je een vergadering gewoon opnemen. Het transcript krijgt dan het label <em>Alleen microfoon</em>."
+            ],
+            [
+              "Schijfruimte",
+              "670 MB tot 5,6 GB voor het spraakmodel, dat bij het eerste gebruik wordt gedownload."
+            ],
+            [
+              "Samenvattingen",
+              "Apple Intelligence, waarvoor macOS 26 of nieuwer nodig is, of een lokale <a href=\"https://ollama.com/\">Ollama</a> op elke ondersteunde versie. Samenvattingen verschijnen alleen in het Frans of Engels. Voor transcriptie heb je geen van beide nodig."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "permissions",
+      "h": "Toestemmingen",
+      "blocks": [
+        {
+          "p": "De installatieassistent heeft een optionele stap Toestemmingen. Sla je die over, dan vraagt Soufflé om een toestemming zodra je een functie gebruikt waarvoor die nodig is. Meldingen zijn de uitzondering: daar vraagt de app om bij het openen. Instellingen → Systeem → Toestemmingen toont de huidige status van elke toestemming, met een link naar het juiste paneel van Systeeminstellingen."
+        },
+        {
+          "table": [
+            [
+              "Microfoon",
+              "Neemt je stem op om die te transcriberen. Overal voor nodig."
+            ],
+            [
+              "Systeemaudio",
+              "Legt vast wat de andere deelnemers zeggen, zonder virtueel audioapparaat. Voor vergaderingen op macOS 14.4+."
+            ],
+            [
+              "Toegankelijkheid",
+              "Voegt de tekst in de app in die je gebruikte, leest je correcties na het plakken als “Leer van correcties” aanstaat en installeert de native event tap waarmee een sneltoets voor dicteren uit één toets kan bestaan (één losse speciale toets, of F5 t/m F12)."
+            ],
+            [
+              "Agenda",
+              "Leest de activiteiten van vandaag om ze op het startscherm te tonen en je te waarschuwen als er een begint. Optioneel, en uit tot je het inschakelt."
+            ],
+            [
+              "Meldingen",
+              "Agendaherinneringen, een vergadering die bijna vanzelf stopt, tekst die niet kon worden geplakt. Gevraagd bij het openen. Als je weigert, krijg je alleen deze waarschuwingen niet."
+            ]
+          ]
+        },
+        {
+          "p": "Als je een toestemming weigert, werkt alleen de functie niet waarvoor die nodig is. Zonder Systeemaudio neemt een vergadering nog steeds je microfoon op en krijgt het transcript het label <em>Alleen microfoon</em>. Zonder Toegankelijkheid wordt de gedicteerde tekst naar het klembord gekopieerd in plaats van ingevoegd, en kan een sneltoets met één toets zijn event tap niet installeren. Gewone sneltoetsen met een speciale toets blijven werken."
+        }
+      ]
+    },
+    {
+      "id": "first-run",
+      "h": "Eerste gebruik",
+      "blocks": [
+        {
+          "p": "Een installatieassistent helpt je met de toestemmingen die Soufflé nodig heeft, de microfoon (je keuze komt boven aan de voorkeursvolgorde), het spraakmodel dat je wilt downloaden en de sneltoets voor dicteren. Spreek je Nederlands, kies dan Parakeet of Whisper in plaats van het standaardmodel Kyutai. De standaardsneltoets is <kbd>⌘ ⇧ Space</kbd>."
+        },
+        {
+          "p": "Als je de eerste configuratie afrondt en Toegankelijkheid is toegestaan, staat automatisch plakken aan: zodra je stopt met dicteren, gaat de tekst rechtstreeks naar de app waarin je bezig was. Zonder die toestemming blijft automatisch plakken uit. De stap voor de sneltoets heeft ook een schakelaar Open na inloggen, die standaard uitstaat. Alles kun je later wijzigen in Instellingen."
+        }
+      ]
+    },
+    {
+      "id": "dictation",
+      "h": "Dicteren",
+      "blocks": [
+        {
+          "p": "Druk in een willekeurige app op de sneltoets, praat en druk nog een keer. De tekst wordt ingevoegd in de app die actief was, of naar het klembord gekopieerd zolang automatisch plakken uitstaat. Druk op <kbd>Esc</kbd> tijdens een dictaat dat je met Opname aan/uit hebt gestart om het weg te gooien. Als plakken mislukt, blijft de tekst op het startscherm staan onder <em>Te herstellen dictaat</em> tot je die kopieert of verwijdert."
+        },
+        {
+          "p": "Apps die gesimuleerd plakken weigeren (terminals, beveiligde velden), kunnen in plaats daarvan gesimuleerde toetsaanslagen krijgen. Als automatisch plakken aanstaat, biedt Plakmethode in Instellingen → Interface → Geavanceerd drie keuzes: Klembord (⌘V), Gesimuleerd typen of Actief veld. Die laatste schrijft via Toegankelijkheid rechtstreeks in het actieve veld."
+        },
+        {
+          "p": "Voordat de tekst verschijnt, zijn er twee stappen die je allebei kunt uitschakelen. <strong>Dictaat bijschaven</strong> staat standaard aan als er een AI-aanbieder beschikbaar is. Deze stap stuurt het ruwe transcript door een lokaal taalmodel met een aanpasbaar promptsjabloon (Opschonen, Zakelijke e-mail, Opsomming, Zonder stopwoordjes) en heeft Apple Intelligence of Ollama nodig. <strong>Leer van correcties</strong> staat standaard op Automatisch en let vlak na het plakken op het veld: verbeter een verkeerd verstane naam met de hand en Soufflé onthoudt die spelling in de persoonlijke woordenlijst onder Instellingen → Transcriptie. Daarvoor moet automatisch plakken aanstaan en het plakken lukken. De stand Suggesties vraagt eerst om bevestiging en stelt ook tijdens een vergadering correcties voor."
+        },
+        {
+          "p": "<strong>Spraakfragmenten</strong> vind je onder Instellingen → Transcriptie: zeg een activeringszin aan het begin van een dictaat en Soufflé plakt de vervangende tekst. Hoofdletters en accenten tellen niet mee en dat dictaat wordt niet bijgeschaafd met AI. In de menubalk vind je ook <em>Kopieer laatste transcript</em> als je het vorige dictaat terug wilt, en <em>Pauzeer sneltoets (1 u)</em> als je de toets voor iets anders nodig hebt."
+        },
+        {
+          "p": "Optionele geluiden bij het starten en stoppen bevestigen dat de sneltoets werkte."
+        }
+      ]
+    },
+    {
+      "id": "shortcuts",
+      "h": "Sneltoetsen",
+      "blocks": [
+        {
+          "p": "Je stelt beide sneltoetsen voor dicteren in via Instellingen → Interface. Elke sneltoets is een gewone combinatie met een speciale toets, of één toets (een losse linker- of rechterversie van een speciale toets, of F5 t/m F12). Voor één toets is de toestemming Toegankelijkheid nodig, zodat de native event tap kan worden geïnstalleerd. De twee sneltoetsen kunnen niet dezelfde combinatie gebruiken."
+        },
+        {
+          "table": [
+            [
+              "Opname aan/uit",
+              "Druk één keer om te starten en nog een keer om te stoppen. Standaard <kbd>⌘ ⇧ Space</kbd>."
+            ],
+            [
+              "Push-to-talk",
+              "Houd ingedrukt om op te nemen, laat los om te stoppen. Standaard niet ingesteld. Kies een gewone combinatie of één toets (losse speciale toets, F5 t/m F12) als je liever ingedrukt houdt."
+            ],
+            [
+              "Annuleren",
+              "<kbd>Esc</kbd> gooit een lopend dictaat weg dat je met de aan/uit-sneltoets hebt gestart. De toets wordt alleen onderschept zolang zo’n dictaat loopt."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "overlay",
+      "h": "De overlay",
+      "blocks": [
+        {
+          "p": "Tijdens het dicteren opent er geen venster. Boven de app waarin je werkt verschijnt een kleine overlay: een opnamestip, het label, een bewegende golfvorm en een stopknop. De overlay blijft compact tot er tekst is, wordt dan breder en groeit regel voor regel mee terwijl je praat. Is een dictaat te kort om te transcriberen, dan zie je een korte melding in plaats van niets. Nadat je een toets voor Push-to-talk hebt ingesteld, herinnert een label op de overlay je daar een week lang aan."
+        },
+        {
+          "p": "Als je stopt, toont de overlay <em>Bijschaven…</em> terwijl de lokale AI-stap loopt. Daarna verdwijnt de overlay en komt de tekst in het veld dat je al gebruikte. Het venster is uitgesloten van schermopname en verschijnt dus niet in de vergadering waar je aan deelneemt."
+        },
+        {
+          "p": "Met Verberg opname-overlay in Instellingen → Interface houd je de overlay uit beeld. Is de overlay zichtbaar, dan kun je die verslepen. De positie blijft bewaard als je beeldschermen veranderen."
+        }
+      ]
+    },
+    {
+      "id": "meetings",
+      "h": "Vergaderingen",
+      "blocks": [
+        {
+          "p": "Soufflé neemt een vergadering op vanaf je Mac, zonder bot in het gesprek. Vanaf macOS 14.4 legt de app naast je microfoon ook de systeemaudio vast. Kyutai, Whisper, Parakeet en, waar beschikbaar, Apple Speech houden <em>Ik</em> en <em>Anderen</em> gescheiden. Dat scheidt de geluidsbronnen, maar herkent geen afzonderlijke sprekers op afstand. Whisper en Parakeet tonen een livevoorbeeld dat nog kan veranderen vóór de definitieve tekst."
+        },
+        {
+          "p": "Je hoeft er zo min mogelijk naar om te kijken: de app waarschuwt je als een vergadering uit je agenda begint, en de activiteiten van vandaag hebben een startknop op het startscherm. Soufflé merkt wanneer de vergadering voorbij lijkt en stopt na een waarschuwing vanzelf. Loopt de engine vast of valt de microfoon weg, dan herstelt of redt de app de sessie. Als de Mac in de sluimerstand gaat, wordt de opname netjes afgesloten en biedt Soufflé na het ontwaken aan om verder te gaan. Je kunt een gestopte vergadering ook zelf voortzetten met <em>Hervat opname</em>, die een nieuwe sessie aan dezelfde vergadering toevoegt. Reageert een microfoon niet meer, dan zie je een melding met de knop <em>Start Soufflé opnieuw</em>."
+        },
+        {
+          "p": "Na 10 minuten zonder spraak krijg je een waarschuwing en 2 minuten later stopt de vergadering, tenzij je annuleert. Als vangnet geldt een maximum van 4 uur. De schakelaar Vergaderingen automatisch stoppen in Instellingen → Audio zet beide uit. Daarnaast vind je de microfoon die Soufflé bij voorkeur gebruikt."
+        },
+        {
+          "p": "Audio-opnamen worden standaard niet bewaard. Schakel dat in via Instellingen → Systeem → Gegevens en het geluid van de vergadering wordt opgeslagen als compacte Opus-bestanden, voor 7 dagen, 30 dagen of tot je ze verwijdert. Klik op een regel in het transcript om vanaf dat punt te luisteren. Met systeemaudio is het bestand stereo, met jou links en de anderen rechts, en neemt het ongeveer 1,5 keer zoveel ruimte in als mono. De afspeelbalk op de pagina van de vergadering toont dan twee sporen, met jou boven de middellijn en de anderen eronder."
+        },
+        {
+          "p": "De deelnemers komen uit de agenda-activiteit als je een vergadering van daaruit start. Je kunt namen met de hand toevoegen of verwijderen, tijdens de opname of later op de pagina van de vergadering. Suggesties komen uit je eerdere vergaderingen, zodat Soufflé geen toegang tot Contacten vraagt. Na een wijziging wordt een bestaande samenvatting als verouderd gemarkeerd."
+        },
+        {
+          "p": "Als je Soufflé stopt vanuit de menubalk, met Command+Q of vanuit het Dock, vraagt de app om bevestiging zolang een vergadering start of wordt opgenomen. Exporteren, audio exporteren en samenvatten werken niet voor de vergadering die nog wordt opgenomen."
+        },
+        {
+          "p": "Op de pagina van een vergadering kun je het transcript kopiëren, de vergadering exporteren of verwijderen. De knoppen voor samenvattingen en compacte versies verschijnen nadat je de experimentele functie inschakelt onder Instellingen → AI → Vergaderingen samenvatten. Samenvattingen zijn alleen in het Frans of Engels."
+        }
+      ]
+    },
+    {
+      "id": "summaries",
+      "icon": "checks",
+      "h": "Wat je kunt verwachten",
+      "blocks": [
+        {
+          "p": "Met een samenvatting vind je sneller de besproken onderwerpen, besluiten en vervolgstappen zonder de hele vergadering opnieuw te lezen. Soufflé maakt samenvattingen alleen in het Frans of Engels, ook van een Nederlandse vergadering. Het oorspronkelijke transcript blijft je referentie."
+        },
+        {
+          "p": "Begin met een korte vergadering van ongeveer 15 minuten. Lange gesprekken zijn voor lokale AI moeilijker getrouw samen te vatten: nuances, voorwaarden en toezeggingen kunnen verloren gaan."
+        },
+        {
+          "p": "Een krachtigere Mac kan grotere modellen draaien, maar dat garandeert geen betere samenvatting. Soufflé onderzoekt mogelijkheden voor verschillende Macs met Apple Silicon, ook voor bescheiden modellen."
+        }
+      ]
+    },
+    {
+      "id": "summary-activation",
+      "icon": "sliders",
+      "h": "Samenvattingen inschakelen",
+      "blocks": [
+        {
+          "p": "Schakel in <strong>Instellingen → AI</strong> de optie <strong>Vergaderingen samenvatten</strong> in. Kies daarna Apple Intelligence, als dat wordt aangeboden, of een Ollama-model."
+        },
+        {
+          "p": "Open een afgelopen vergadering om de samenvatting te genereren. Je kunt de instructies aanpassen om bijvoorbeeld de nadruk te leggen op besluiten en vervolgstappen. De samenvatting zelf verschijnt in het Frans of Engels."
+        },
+        {
+          "p": "Deze optie staat standaard uit. Als je die weer uitschakelt, blijven je instellingen en bewaarde resultaten behouden. Transcriptie, export en alleen-lezen toegang via MCP blijven beschikbaar. Dictaat bijschaven heeft een eigen schakelaar."
+        }
+      ]
+    },
+    {
+      "id": "summary-compaction",
+      "icon": "layers",
+      "h": "Een kortere versie bewaren",
+      "blocks": [
+        {
+          "p": "Bij compressie maakt Soufflé een kortere versie van het transcript. Die kan een samenvatting voorbereiden, of je compacte tekst geven om apart te lezen, zonder een samenvatting te maken."
+        },
+        {
+          "p": "Het doel ligt vast: Soufflé behoudt <strong>65% van de tekst</strong> en laat dus ongeveer een derde van de woorden weg. Daar is geen instelling voor. Beschermde inhoud kan het behouden percentage verhogen. Een compacte versie die eerder met een lagere waarde is bewaard, toont “Een lage waarde laat woorden weg.” in de voorvertoning tot je die opnieuw genereert. Er kunnen nog steeds details of verbanden verloren gaan, dus bewaar het oorspronkelijke transcript als referentie."
+        },
+        {
+          "p": "Eén schakelaar, <strong>Comprimeer lange transcripten voor het samenvatten</strong>, verkort de invoer van de tussenstappen en bewaart de leesbare compacte tekst naast de bron. Korte samenvattingen gebruiken de oorspronkelijke tekst en maken geen compacte versie. Je kunt bij een vergadering ook een compacte versie genereren of vernieuwen zonder een samenvatting te maken."
+        },
+        {
+          "p": "De eerste download is ongeveer 713 MB. Daarna worden op je Mac ongeveer 355 MB aan fp16-gewichten voorbereid. Na de installatie verloopt deze verwerking lokaal en offline. Via Instellingen → AI kun je het compressiemodel ook verwijderen, zelfs als Vergaderingen samenvatten uitstaat. Bewaarde compacte versies en voorkeuren blijven behouden. Verwijderen kan niet zolang het model bezig is."
+        },
+        {
+          "p": "Het origineel blijft bewaard. Als je het transcript corrigeert, genereer dan de compacte versie opnieuw om die wijzigingen mee te nemen."
+        }
+      ]
+    },
+    {
+      "id": "summary-ollama",
+      "icon": "server",
+      "h": "Ollama installeren",
+      "blocks": [
+        {
+          "p": "Als Apple Intelligence beschikbaar is, kun je dat rechtstreeks in Soufflé kiezen. Wil je Ollama gebruiken, installeer het dan en download een eerste model. Met Homebrew:"
+        },
+        {
+          "code": "brew install ollama\nbrew services start ollama\nollama pull qwen2.5:7b"
+        },
+        {
+          "p": "Kies Ollama in <strong>Instellingen → AI</strong>, laat <code>http://localhost:11434</code> staan als serveradres en kies het gedownloade model. Dictaat bijschaven gebruikt dezelfde AI-aanbieder en blijft werken zonder samenvattingen in te schakelen."
+        },
+        {
+          "p": "Met dit adres blijft de verwerking op je Mac. Kies je een externe server, dan ontvangt die de tekst die je ernaartoe stuurt."
+        }
+      ]
+    },
+    {
+      "id": "summary-cloud",
+      "icon": "plug",
+      "h": "Je eigen AI-assistent gebruiken",
+      "blocks": [
+        {
+          "p": "Je kunt ook Claude, ChatGPT of een andere assistent met je transcripten gebruiken, via een client die werkt met de <strong>MCP-server van Soufflé</strong>. Dat kan zonder de ingebouwde samenvattingen in te schakelen."
+        },
+        {
+          "p": "Je stelt deze verbinding zelf in en bepaalt welke gegevens de dienst krijgt. Soufflé schakelt nooit automatisch delen via de cloud of synchronisatie in."
+        },
+        {
+          "p": "Meer informatie: <a href=\"/nl/docs/privacy-and-data/#mcp\">verbind een MCP-client met je transcripten</a>."
+        }
+      ]
+    },
+    {
+      "id": "models",
+      "h": "Spraakmodellen",
+      "blocks": [
+        {
+          "p": "Kies in Soufflé Parakeet of Whisper als je Nederlands spreekt. Kyutai, het standaardmodel, herkent alleen Frans en Engels. De spraakherkenning draait lokaal. Modellen die je downloadt, komen van Hugging Face. Apple Speech gebruikt taalbestanden die macOS installeert en beheert. Kies een engine in Instellingen → Transcriptie als er geen opname loopt."
+        },
+        {
+          "table": [
+            [
+              "Kyutai STT 1B",
+              "Standaard. Alleen Frans en Engels, ~2,4 GB, Metal-GPU via Candle. Schrijft de tekst mee terwijl je praat."
+            ],
+            [
+              "Kyutai STT 2.6B",
+              "Alleen Engels, hogere kwaliteit, ~5,6 GB. Schrijft de tekst mee terwijl je praat. Dit model herkent geen pauzes, waardoor bij lang spreken zonder stil moment elke 28 seconden ongeveer 2,5 seconden verloren kan gaan."
+            ],
+            [
+              "Whisper Large V3 Turbo",
+              "Meertalig, ook Nederlands, ~1,6 GB, Metal via whisper.cpp. Een livevoorbeeld dat kan veranderen, en de definitieve tekst als je stopt. Ik en Anderen gescheiden in vergaderingen."
+            ],
+            [
+              "Parakeet TDT 0.6B v3",
+              "25 talen, waaronder Nederlands, automatisch herkend, met leestekens en hoofdletters. ~670 MB int8, draait op de CPU via ONNX Runtime. Een livevoorbeeld dat kan veranderen, en de definitieve tekst als je stopt. Ik en Anderen gescheiden in vergaderingen."
+            ],
+            [
+              "Apple Speech",
+              "Optioneel op ondersteunde Macs met macOS 26 en in ondersteunde talen. Herkenning op je Mac met taalbestanden die macOS beheert, tekst die tijdens het spreken groeit en aparte resultaten voor microfoon en systeemaudio. Instellingen → Transcriptie toont of het beschikbaar is en hoe je het installeert."
+            ]
+          ]
+        },
+        {
+          "p": "Kyutai schrijft de tekst direct mee. Whisper en Parakeet verwerken tijdens de opname stukken audio, zodat het livevoorbeeld kan veranderen als er meer context is. Als je stopt, wordt de resterende audio verwerkt. Apple Speech herkent de tekst geleidelijk op ondersteunde systemen. Alle engines maken in vergaderingen hetzelfde onderscheid tussen Ik en Anderen."
+        },
+        {
+          "p": "Apple Speech transcribeert audio. Het staat los van Apple Intelligence, dat wordt gebruikt voor het optionele bijschaven van dictaten en voor experimentele samenvattingen van vergaderingen in het Frans of Engels."
+        },
+        {
+          "p": "Een geladen model wordt na een uur zonder activiteit vrijgegeven om werkgeheugen vrij te maken, en bij de volgende opname opnieuw geladen. Wijzig dat of schakel het uit via Instellingen → Transcriptie."
+        }
+      ]
+    },
+    {
+      "id": "settings",
+      "h": "Instellingen in detail",
+      "blocks": [
+        {
+          "p": "Zes tabbladen. Deze instellingen zijn goed om te kennen:"
+        },
+        {
+          "table": [
+            [
+              "Plakmethode<br><span class=\"docs-tab\">Interface › Geavanceerd</span>",
+              "Klembord (⌘V), Gesimuleerd typen of Actief veld, dat rechtstreeks via Toegankelijkheid schrijft. Wijzig dit als een app het plakken weigert."
+            ],
+            [
+              "Plak automatisch na dicteren<br><span class=\"docs-tab\">Interface</span>",
+              "Aan: de tekst gaat naar de app die je gebruikte. Uit, de standaard: de tekst wordt naar het klembord gekopieerd."
+            ],
+            [
+              "Plakvertraging (ms)<br><span class=\"docs-tab\">Interface › Geavanceerd</span>",
+              "Hoelang Soufflé wacht voor het plakken. Verhoog deze waarde als de tekst in de verkeerde app terechtkomt."
+            ],
+            [
+              "Taal en Thema<br><span class=\"docs-tab\">Interface</span>",
+              "De taal van de interface en de weergave: Licht, Donker of Systeem."
+            ],
+            [
+              "Dicteergeluiden<br><span class=\"docs-tab\">Interface</span>",
+              "Geluiden bij het starten en stoppen."
+            ],
+            [
+              "Verberg opname-overlay<br><span class=\"docs-tab\">Interface</span>",
+              "Verbergt de zwevende overlay tijdens het dicteren of een vergadering. Is de overlay zichtbaar, dan kun je die verslepen. De positie wordt onthouden. De overlay verschijnt nooit in schermopnamen."
+            ],
+            [
+              "Toon gedicteerde tekst in de overlay<br><span class=\"docs-tab\">Interface</span>",
+              "Standaard aan. Schakel dit uit voor wachtwoorden en gevoelige notities: de overlay toont dan alleen het aantal woorden, nooit de woorden zelf."
+            ],
+            [
+              "Dictaat bijschaven<br><span class=\"docs-tab\">AI</span>",
+              "De stap met een lokaal taalmodel en de bijbehorende promptsjablonen, die je kunt aanpassen. Standaard aan als Apple Intelligence of Ollama beschikbaar is."
+            ],
+            [
+              "Persoonlijke woordenlijst<br><span class=\"docs-tab\">Transcriptie</span>",
+              "Eigennamen en vaktermen die goed gespeld moeten worden, met de hand ingevuld of geleerd van je correcties."
+            ],
+            [
+              "Spraakfragmenten<br><span class=\"docs-tab\">Transcriptie</span>",
+              "Activeringszinnen die aan het begin van een dictaat een vooraf geschreven tekst invoegen. Bij een overeenkomst wordt het bijschaven overgeslagen."
+            ],
+            [
+              "Voorkeursvolgorde<br><span class=\"docs-tab\">Audio</span>",
+              "Een geordende lijst met invoerapparaten. Met Microfoon bij gesloten klep kies je een aparte microfoon voor als je Mac dichtgeklapt is."
+            ],
+            [
+              "Vergaderingen automatisch stoppen<br><span class=\"docs-tab\">Audio</span>",
+              "Eén schakelaar. Aan: een vergadering stopt na 10 minuten zonder spraak, met nog 2 minuten om te annuleren, en uiterlijk na 4 uur. Uit: geen van beide limieten geldt."
+            ],
+            [
+              "Wachttijd voor vrijgeven<br><span class=\"docs-tab\">Transcriptie</span>",
+              "Maakt het werkgeheugen van het model vrij na 5, 15 of 60 minuten zonder activiteit, of Nooit."
+            ],
+            [
+              "Agenda<br><span class=\"docs-tab\">Vergaderingen</span>",
+              "Uit tot je het inschakelt. Toont de activiteiten van vandaag uit de agenda’s die je aangevinkt laat, herinnert je er een paar minuten vooraf aan (standaard 2) en geeft een melding als er een begint terwijl een gesprek de microfoon gebruikt. Met Alleen vergaderingen met andere deelnemers laat je persoonlijke blokken weg."
+            ],
+            [
+              "Vergaderingen samenvatten (experimenteel)<br><span class=\"docs-tab\">AI</span>",
+              "Standaard uit. Schakelt de promptsjablonen voor samenvattingen, de compressieschakelaar en de knoppen bij vergaderingen in. Samenvattingen zijn alleen in het Frans of Engels. Het paneel AI-engine hoort ook bij Dictaat bijschaven. Het verschijnt als een van beide aanstaat en toont alleen de engine die in gebruik is: Apple Intelligence, of Ollama met URL en model. Dictaat bijschaven blijft onafhankelijk."
+            ],
+            [
+              "Open na inloggen<br><span class=\"docs-tab\">Systeem</span>",
+              "Opent Soufflé automatisch als je je Mac opstart. Standaard uit. De laatste stap van de installatieassistent heeft dezelfde schakelaar."
+            ],
+            [
+              "Bewaartermijn vergaderaudio<br><span class=\"docs-tab\">Systeem</span>",
+              "Niet bewaren, 7 dagen bewaren, 30 dagen bewaren of Onbeperkt bewaren. Verlopen audio wordt elk uur verwijderd, na het ontwaken van de Mac en als je de instelling wijzigt, nooit tijdens een opname."
+            ],
+            [
+              "Verwijder gedownload model<br><span class=\"docs-tab\">Transcriptie</span>",
+              "Verwijdert het geselecteerde spraakmodel van de schijf. Een geladen model wordt eerst vrijgegeven. Niet beschikbaar tijdens een opname. Zolang dat model geselecteerd blijft, downloadt Soufflé het bij de volgende start opnieuw."
+            ],
+            [
+              "Automatisch zoeken<br><span class=\"docs-tab\">Systeem</span>",
+              "Vraagt GitHub bij het openen, en daarna ongeveer één keer per dag, of er een nieuwere release is. Je schakelt dit uit onder Over. Een update wordt pas gedownload als je op <em>Download update</em> klikt, en geïnstalleerd met <em>Installeer en start opnieuw</em>. Loopt er een vergadering, dan vraagt de app je die eerst te stoppen."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "privacy",
+      "h": "Wat het netwerk gebruikt",
+      "blocks": [
+        {
+          "p": "Privacybeloften kun je beter controleren dan geloven. Soufflé gebruikt het netwerk om een spraakmodel te downloaden, om updates te zoeken en te downloaden, en om een Ollama-server te bereiken als je die gebruikt. Dit zijn alle uitgaande verbindingen van de app."
+        },
+        {
+          "table": [
+            [
+              "huggingface.co",
+              "Downloadt bij het eerste gebruik het spraakmodel dat je hebt gekozen. Met dat verzoek wordt geen audio of transcript meegestuurd. Zodra het model is geïnstalleerd, werkt transcriptie offline."
+            ],
+            [
+              "api.github.com",
+              "Vraagt bij het openen, ongeveer één keer per dag en telkens als je op <em>Zoek naar updates</em> klikt of er een nieuwere release is, en haalt de release-opmerkingen op voor Wat is er nieuw. De app stuurt alleen het verzoek zelf: geen identificatie, geen account, geen gebruiksgegevens. Je schakelt de automatische controles uit in Instellingen → Systeem → Over."
+            ],
+            [
+              "github.com",
+              "Alleen als je op <em>Download update</em> klikt: haalt de ondertekende update op, die wordt gecontroleerd voordat <em>Installeer en start opnieuw</em> verschijnt."
+            ],
+            [
+              "localhost:11434",
+              "Je Ollama-server voor samenvattingen en voor Dictaat bijschaven. De server ontvangt de tekst die moet worden verwerkt. Met localhost blijft die op deze Mac. Met een extern adres in Instellingen → AI gaat de tekst naar die server. Ollama-modellen worden door die server gedownload."
+            ]
+          ]
+        },
+        {
+          "p": "Audio blijft op je Mac. Transcripten, notities en samenvattingen staan in een lokale SQLite-database, die je exporteert via Instellingen → Systeem → Gegevens. Met de standaardinstellingen wordt ook tekst lokaal verwerkt. Stel je een externe Ollama-server in, dan ontvangt die server de tekst voor samenvattingen of voor Dictaat bijschaven."
+        }
+      ]
+    },
+    {
+      "id": "data-location",
+      "h": "Waar je gegevens staan",
+      "blocks": [
+        {
+          "p": "Alles staat in één map, <code>~/Library/Application&nbsp;Support/com.souffle.desktop/</code>. Instellingen → Systeem → Gegevens heeft een knop die de map in Finder toont."
+        },
+        {
+          "table": [
+            [
+              "<code>souffle.db</code>",
+              "SQLite: vergaderingen, transcripten, notities, samenvattingen, dicteergeschiedenis, de persoonlijke woordenlijst en je instellingen."
+            ],
+            [
+              "<code>models/</code>",
+              "Gedownloade spraakmodellen, geordend op engine en backend. Als je er een verwijdert, komt er schijfruimte vrij. Het model wordt opnieuw gedownload als je het later selecteert, of bij de volgende start als het geselecteerd blijft."
+            ],
+            [
+              "<code>recordings/</code>",
+              "Audio van vergaderingen als Ogg/Opus, één map per vergadering. Leeg, tenzij je het bewaren van audio hebt ingeschakeld."
+            ],
+            [
+              "<code>logs/</code>",
+              "Logbestanden van de app, die regelmatig worden vervangen. Voeg deze bij als je een probleem meldt."
+            ]
+          ]
+        },
+        {
+          "p": "Een reservekopie van die map is een reservekopie van alles. Als je de map verwijdert, begint de app weer zoals bij het eerste gebruik."
+        },
+        {
+          "p": "Optionele compacte transcripten zijn afgeleide lokale gegevens. Ze staan bij hun vergadering in SQLite en worden samen daarmee verwijderd. Als je de bron wijzigt, worden ze als verouderd gemarkeerd. De compressiegewichten staan onder <code>models/compression/</code>: de eerste download is ongeveer 713 MB, lokaal omgezet naar 355 MB fp16. Bij het openen van de app wordt niets gedownload."
+        }
+      ]
+    },
+    {
+      "id": "export",
+      "h": "Exporteren",
+      "blocks": [
+        {
+          "p": "Elke vergadering kun je exporteren als Markdown, JSON of ondertitels in SRT/VTT, met de opgenomen audio erbij als je die hebt bewaard. Van een vergadering die nog loopt, exporteer je de tekst tot dan toe in dezelfde formaten via het opnamescherm. De audio komt beschikbaar zodra de opname stopt. Het hele archief wordt geëxporteerd als een gewone map met Markdown en JSON. Geen eigen containerformaat waar je later weer uit moet."
+        }
+      ]
+    },
+    {
+      "id": "mcp",
+      "h": "MCP-server",
+      "blocks": [
+        {
+          "p": "Met de meegeleverde sidecar <code>souffle-mcp</code> kan Claude Desktop, Claude Code of een andere MCP-client je vergaderingen en dicteergeschiedenis doorzoeken en lezen. Hij communiceert via stdio, opent de database alleen-lezen en werkt ook als de app gesloten is. De server maakt zelf geen netwerkverbinding, maar de client die je verbindt, kan wat die leest naar de eigen AI-aanbieder sturen, volgens de privacyinstellingen van die client. De server heeft geen argumenten. Instellingen → Systeem → MCP-server toont beide configuratiefragmenten, met het pad van jouw installatie al ingevuld."
+        },
+        {
+          "p": "<strong>Claude Code.</strong> De eerste opdracht registreert de server voor jou, alleen in het huidige project. De tweede registreert hem in al je projecten. Controleer met <code>claude mcp list</code> of <code>/mcp</code>. Verwijderen doe je met <code>claude mcp remove souffle</code>."
+        },
+        {
+          "code": "claude mcp add souffle '/Applications/Soufflé.app/Contents/MacOS/souffle-mcp'\n\n# Of voor al je projecten\nclaude mcp add --scope user souffle -- '/Applications/Soufflé.app/Contents/MacOS/souffle-mcp'"
+        },
+        {
+          "p": "<strong>Claude Desktop.</strong> Open in het Claude-menu van de macOS-menubalk Settings… en ga naar Developer → Edit Config. Het bestand is <code>~/Library/Application Support/Claude/claude_desktop_config.json</code>. Voeg het onderstaande item toe. Bevat het bestand al een object <code>mcpServers</code>, voeg daar dan alleen <code>souffle</code> aan toe. Sluit Claude Desktop daarna helemaal af en open het opnieuw. Verschijnt de server niet, lees dan <code>mcp.log</code> en <code>mcp-server-souffle.log</code> in <code>~/Library/Logs/Claude</code>."
+        },
+        {
+          "code": "{\n  \"mcpServers\": {\n    \"souffle\": {\n      \"command\": \"/Applications/Soufflé.app/Contents/MacOS/souffle-mcp\"\n    }\n  }\n}"
+        },
+        {
+          "p": "<strong>Database.</strong> De server leest <code>~/Library/Application Support/com.souffle.desktop/souffle.db</code>. De sidecar in de bundel van Soufflé Nightly leest de Nightly-database. De omgevingsvariabele <code>SOUFFLE_DB</code> gaat voor beide: zet die in Claude Desktop in een object <code>env</code> naast <code>command</code>, of gebruik met Claude Code:"
+        },
+        {
+          "code": "claude mcp add --env SOUFFLE_DB=/path/to/souffle.db --transport stdio souffle -- '/Applications/Soufflé.app/Contents/MacOS/souffle-mcp'"
+        },
+        {
+          "p": "<strong>Tools.</strong> Er zijn er vijf. <code>limit</code> is standaard 20 en blijft tussen 1 en 200. Er is geen paginering."
+        },
+        {
+          "table": [
+            [
+              "<code>list_meetings</code>",
+              "Vergaderingen, nieuwste eerst. Alle parameters zijn optioneel: <code>query</code>, <code>from</code>, <code>to</code>, <code>limit</code>. Geeft <code>meetings</code> terug, elk met <code>id</code>, <code>title</code>, <code>started_at</code>, <code>ended_at</code>, <code>is_ongoing</code>, <code>duration_seconds</code>, <code>participants</code> (namen), <code>has_summary</code>, <code>has_compact</code> en <code>has_notes</code>."
+            ],
+            [
+              "<code>get_meeting</code>",
+              "Eén vergadering. <code>id</code> is verplicht, <code>include</code> is optioneel. Geeft de velden van de vergadering en de gevraagde onderdelen terug, zoals hieronder beschreven."
+            ],
+            [
+              "<code>search_meetings</code>",
+              "Doorzoekt de volledige tekst van alleen de transcripten van vergaderingen. <code>query</code> is verplicht, <code>limit</code> optioneel. Een lege zoekopdracht geeft niets terug. Geeft <code>results</code> terug op volgorde van relevantie, elk met <code>id</code>, <code>title</code>, <code>started_at</code> en een <code>snippet</code> waarin treffers tussen <code>**</code> staan en weglatingen met <code>...</code> zijn aangegeven."
+            ],
+            [
+              "<code>get_latest_meeting</code>",
+              "De vergadering die het laatst is begonnen. Accepteert optioneel <code>include</code> en geeft dezelfde velden terug als <code>get_meeting</code>."
+            ],
+            [
+              "<code>list_dictations</code>",
+              "Dicteergeschiedenis, nieuwste eerst. Optioneel: <code>limit</code>. Geeft <code>entries</code> terug met <code>id</code>, <code>text</code> en <code>timestamp</code>. Zonder zoekfunctie of datumfilter."
+            ]
+          ]
+        },
+        {
+          "p": "<strong>Zoek- en datumparameters.</strong>"
+        },
+        {
+          "table": [
+            [
+              "<code>query</code>",
+              "<a href=\"https://www.sqlite.org/fts5.html#full_text_query_syntax\">FTS5-syntaxis</a>, alleen toegepast op de tekst van transcripten: titels, notities, samenvattingen en dictaten worden niet doorzocht. Zet een woordgroep of een woord met een koppelteken tussen aanhalingstekens, zoals <code>\"follow-up\"</code>. In <code>list_meetings</code> betekent een lege waarde dat er geen filter is. Een losse term komt ook overeen met de interne type- en id-velden van de index, zodat <code>meeting</code> bij elke vergadering past: schrijf <code>content:meeting</code> om alleen in de tekst van het transcript te zoeken."
+            ],
+            [
+              "<code>from</code>",
+              "Vroegste begintijd, inclusief: een datum of datum met tijd volgens ISO 8601, gelezen als UTC als er geen offset is opgegeven."
+            ],
+            [
+              "<code>to</code>",
+              "Laatste begintijd, inclusief. Alleen een datum betekent middernacht aan het begin van die dag, dus latere vergaderingen op die dag vallen erbuiten: geef de volgende dag op. Een datum die niet kan worden gelezen, geeft geen resultaten."
+            ],
+            [
+              "<code>include</code>",
+              "Een of meer van <code>transcript</code>, <code>summary</code>, <code>notes</code>, <code>metadata</code>, <code>compact</code>. Weggelaten of leeg betekent alles. Een onbekende waarde wordt geweigerd."
+            ]
+          ]
+        },
+        {
+          "p": "<strong>Onderdelen van een vergadering.</strong> <code>get_meeting</code> geeft altijd <code>id</code>, <code>title</code>, <code>started_at</code>, <code>ended_at</code>, <code>is_ongoing</code> en <code>duration_seconds</code> terug. De velden hieronder zijn <code>null</code> als ze niet zijn gevraagd of ontbreken. Gebruik de samenvatting voor een overzicht, de compacte versie voor een zuinige eerste lezing met verlies (controleer <code>is_stale</code>) en het transcript voor exacte citaten. <code>list_meetings</code> geeft <code>has_compact</code> weer."
+        },
+        {
+          "table": [
+            [
+              "<code>transcript</code>",
+              "Het bewerkte transcript als je het hebt bewerkt, en anders alinea’s die beginnen met <code>Me:</code> of <code>Them:</code> als het spoor van de spreker bekend is, zonder tijdcodes."
+            ],
+            [
+              "<code>summary</code>, <code>structured_summary</code>",
+              "Allebei gekozen met <code>summary</code>. De gestructureerde versie bevat <code>decisions</code>, <code>action_items</code> (<code>text</code>, <code>owner</code>) en <code>open_questions</code>."
+            ],
+            [
+              "<code>notes</code>",
+              "Je notities bij de vergadering."
+            ],
+            [
+              "<code>metadata</code>",
+              "<code>calendar_event_id</code>, <code>participants</code> (<code>name</code>, <code>email</code>, <code>is_organizer</code>), <code>summary_model</code>, <code>summary_generated_at</code>, <code>segment_count</code>."
+            ],
+            [
+              "<code>compact_transcript</code>",
+              "Gekozen met <code>compact</code>: <code>text</code>, <code>model</code>, <code>rate</code> (het deel van de tekst dat behouden moest blijven), <code>generated_at</code>, <code>is_stale</code>, <code>source_sha256</code>, <code>approx_tokens</code> (een schatting)."
+            ]
+          ]
+        },
+        {
+          "p": "<strong>Vergadering als resource.</strong> Elke vergadering is ook een resource, <code>souffle://meeting/{id}</code>. De lijst bevat de 200 recentste vergaderingen, met hun titel als naam, zonder volgende pagina. Elke vergadering is via het id te lezen. Je krijgt dan Markdown met de titel, begintijd, samenvatting, besluiten, actiepunten, open vragen (elk onderdeel alleen als het er is) en het transcript. Notities en het compacte transcript zitten er niet bij: gebruik daarvoor <code>get_meeting</code>. Er worden geen resourcesjablonen aangeboden."
+        },
+        {
+          "p": "<strong>Lopende vergaderingen</strong> kun je live lezen: <code>ended_at</code> is dan <code>null</code> en <code>is_ongoing</code> is <code>true</code>. Voordat de server er een leest, vraagt hij de geopende app om elk afgerond segment te bewaren, zodat alleen de woorden ontbreken die nog worden getranscribeerd. Zoeken gaat over de tekst die tot dan toe is bewaard. Omdat een zoekopdracht niets laat bewaren, kunnen de nieuwste segmenten (tot ongeveer 15) nog ontbreken."
+        },
+        {
+          "table": [
+            [
+              "De server stopt bij het starten: <em>Souffle database not found</em>",
+              "Open Soufflé minstens één keer, of corrigeer <code>SOUFFLE_DB</code>."
+            ],
+            [
+              "Elke aanroep meldt een nieuwere schemaversie",
+              "Een nieuwere Soufflé heeft de database geschreven. Werk de app bij en start de MCP-client opnieuw."
+            ],
+            [
+              "<em>Query failed</em> bij een zoekopdracht",
+              "Ongeldige FTS5-syntaxis: zet de termen tussen aanhalingstekens."
+            ],
+            [
+              "<em>Meeting not found</em>, <em>No meetings found</em>",
+              "Onbekend id, of er is nog geen vergadering opgenomen."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cli",
+      "h": "Opdrachtregel zonder interface",
+      "blocks": [
+        {
+          "p": "Het programma <code>souffle</code> kan een bestand transcriberen, een model testen op snelheid en een bewaarde vergadering samenvatten of comprimeren zonder de app te openen. Het zit in de appbundel en wordt niet aan je <code>PATH</code> toegevoegd. Roep het dus aan met het volledige pad of maak één keer een symbolische link."
+        },
+        {
+          "code": "# Rechtstreeks uitvoeren\n\"/Applications/Soufflé.app/Contents/MacOS/souffle\" --list-engines\n\n# Of beschikbaar maken als opdracht `souffle`\nln -s \"/Applications/Soufflé.app/Contents/MacOS/souffle\" /usr/local/bin/souffle"
+        },
+        {
+          "p": "Het werkt alleen zonder interface als de opdrachtregel een van de zes acties hieronder bevat. Al het andere <strong>opent de app</strong>, ook alleen <code>souffle --help</code> of een losse onbekende optie. Wil je de hulptekst zien, voeg dan een actie toe: <code>souffle --list-engines --help</code>. Er zijn geen subopdrachten en er is geen <code>--version</code>."
+        },
+        {
+          "table": [
+            [
+              "<code>--list-engines</code>",
+              "Toont de id’s en namen van de engines."
+            ],
+            [
+              "<code>--list-models</code>",
+              "Toont elke combinatie van engine, model en backend, met de installatiestatus."
+            ],
+            [
+              "<code>--transcribe-file &lt;WAV&gt;</code>",
+              "Transcribeert een WAV-bestand en drukt de tekst af."
+            ],
+            [
+              "<code>--summarize-meeting &lt;ID&gt;</code>",
+              "Vat een bewaarde vergadering samen in het Frans of Engels, bewaart de samenvatting erbij en drukt de vergadering af."
+            ],
+            [
+              "<code>--compact-meeting &lt;ID&gt;</code>",
+              "Bewaart een compact transcript van een gestopte vergadering en drukt het af (experimenteel)."
+            ],
+            [
+              "<code>--aec-replay &lt;WAV&gt;</code>",
+              "Hulpmiddel voor ontwikkelaars voor echo-onderdrukking. Speelt een verliesvrije stereo-opname in float32 op 48 kHz opnieuw af (microfoon links, systeemaudio rechts) en drukt altijd meetwaarden in JSON af. De app schrijft zo’n bestand alleen als die is gestart met <code>SOUFFLE_AEC_DIAGNOSTIC=1</code> terwijl het bewaren van vergaderaudio aanstaat."
+            ]
+          ]
+        },
+        {
+          "p": "<code>--compact-meeting</code> en <code>--summarize-meeting</code> kun je niet combineren met elkaar of met een andere actie. <code>--aec-replay</code> kun je niet combineren met <code>--transcribe-file</code> of een lijst. Als je beide lijsten opgeeft, wint <code>--list-engines</code>, en een lijst gaat voor <code>--transcribe-file</code>. Een optie die niet bij de actie hoort, wordt genegeerd."
+        },
+        {
+          "p": "<strong>Transcriptie.</strong> Het WAV-bestand moet mono zijn, met 16-bits PCM of 32-bits float. Elke samplefrequentie wordt omgezet. Converteer andere bronnen eerst, bijvoorbeeld met <code>ffmpeg -i input.m4a -ac 1 output.wav</code>. Het spraakmodel moet al zijn gedownload. De tekst is de directe uitvoer van de engine, zonder de woordenlijst van de app en zonder filter voor stopwoordjes."
+        },
+        {
+          "code": "souffle --list-models --json\nsouffle --transcribe-file audio.wav\nsouffle --transcribe-file audio.wav --json\nsouffle --transcribe-file audio.wav --engine whisper --repeat 5"
+        },
+        {
+          "table": [
+            [
+              "<code>--engine, --model, --backend</code>",
+              "Id’s uit <code>--list-engines</code> en <code>--list-models</code>. Geef je geen van deze opties op, dan wordt het model gebruikt dat in de app is geselecteerd (of het standaardmodel, met een waarschuwing, als de instellingen niet kunnen worden gelezen). Geef je er wel een op, dan wordt de bewaarde selectie genegeerd: de engine is dan standaard <code>kyutai</code>, het model het eerste van die engine en de backend de aanbevolen backend. Kies voor Nederlands dus zelf een andere engine."
+            ],
+            [
+              "<code>--repeat N</code>",
+              "Transcribeert het bestand N keer (standaard 1, en 0 telt als 1). Het model wordt één keer geladen en de engine begint elke keer opnieuw, dus dit is een snelheidstest."
+            ],
+            [
+              "<code>--json</code>",
+              "Drukt JSON af in plaats van tekst en logt alleen waarschuwingen."
+            ]
+          ]
+        },
+        {
+          "p": "Transcriptie leest altijd de eigen database van de app: <code>--database</code> en <code>SOUFFLE_DB</code> gelden daar niet voor. Met <code>--json</code> krijg je één object op één regel (hier afgebroken). <code>profile_source</code> is <code>flags</code>, <code>persisted_settings</code> of <code>default</code>. <code>rtf</code> is de duur van de audio gedeeld door de verwerkingstijd, dus hoger is sneller. Bij meerdere herhalingen komt <code>text</code> uit de laatste."
+        },
+        {
+          "code": "{\"text\":\"…\",\"audio_seconds\":12.5,\"engine\":\"…\",\"model\":\"…\",\"backend\":\"…\",\n \"profile_source\":\"persisted_settings\",\"runs\":[{\"wall_ms\":900.0,\"rtf\":13.9}]}"
+        },
+        {
+          "p": "<strong>Acties voor vergaderingen.</strong> De id’s van vergaderingen krijg je met de MCP-tool <code>list_meetings</code>. Beide acties zijn experimenteel en werken ook als Vergaderingen samenvatten in de app uitstaat. Afwijkende opties gelden voor één keer en worden niet bewaard."
+        },
+        {
+          "code": "souffle --summarize-meeting MEETING_ID\nsouffle --summarize-meeting MEETING_ID --summary-provider ollama --json\nsouffle --summarize-meeting MEETING_ID --summary-model qwen2.5:7b --summary-compression on\nsouffle --compact-meeting MEETING_ID --json\nsouffle --summarize-meeting MEETING_ID --database /path/to/copy.db"
+        },
+        {
+          "table": [
+            [
+              "<code>--summary-provider auto|apple-intelligence|ollama</code>",
+              "Kiest het model als <code>--summary-model</code> ontbreekt. <code>auto</code> kiest eerst Apple Intelligence en dan Ollama. Bij Ollama wordt het bewaarde model gebruikt als het beschikbaar is, en anders het eerste uit de lijst. Standaard geldt de bewaarde keuze."
+            ],
+            [
+              "<code>--summary-model &lt;ID&gt;</code>",
+              "<code>apple-intelligence</code> of de naam van een Ollama-model. Het id bepaalt dan de aanbieder."
+            ],
+            [
+              "<code>--summary-compression on|off</code>",
+              "Gaat voor de schakelaar die lange transcripten comprimeert voor het samenvatten. Dit maakt alleen uit als het transcript tussenstappen nodig heeft. Een samenvatting downloadt nooit het compressiemodel: zonder actuele compacte versie of geïnstalleerd model wordt het origineel samengevat."
+            ],
+            [
+              "<code>--database &lt;PATH&gt;</code>",
+              "Alleen voor acties voor vergaderingen. Zonder deze optie wordt <code>SOUFFLE_DB</code> gebruikt en anders de database van de app. Instellingen zoals het Ollama-adres en het standaardsjabloon voor samenvattingen komen uit die database. Die wordt geopend om te schrijven: een ontbrekend bestand wordt aangemaakt en een ouder bestand wordt gemigreerd. Gebruik dus een kopie als er niets mag veranderen."
+            ],
+            [
+              "<code>--json</code>",
+              "Drukt het resultaat af op één regel en logt alleen waarschuwingen."
+            ]
+          ]
+        },
+        {
+          "p": "<code>--summarize-meeting</code> drukt de bewaarde vergadering af als JSON (ingesprongen zonder <code>--json</code>). <code>--compact-meeting</code> heeft een gestopte vergadering nodig. Is er een actuele compacte versie, dan krijg je die. Anders wordt die gegenereerd, waarbij het compressiemodel eerst wordt gedownload als het ontbreekt (ongeveer 713 MB). De opdracht drukt de compacte tekst af, of met <code>--json</code> een object met <code>text</code>, <code>model</code>, <code>rate</code>, <code>generated_at</code>, <code>is_stale</code>, <code>source_sha256</code> en <code>approx_tokens</code>."
+        },
+        {
+          "p": "<strong>Logboek en afsluitcodes.</strong> Resultaten gaan naar stdout, logregels naar stderr. <code>SOUFFLE_LOG</code> stelt het logfilter in. De standaard is <code>souffle=info,warn</code>, of <code>souffle=warn,warn</code> met <code>--json</code>."
+        },
+        {
+          "table": [
+            [
+              "<code>0</code>",
+              "Gelukt, of hulptekst afgedrukt."
+            ],
+            [
+              "<code>1</code>",
+              "Ongeldige argumenten, een probleem met de configuratie (onbekend profiel, model niet gedownload, onleesbaar WAV-bestand, laden van het model mislukt), of een mislukte actie voor een vergadering of mislukte replay."
+            ],
+            [
+              "<code>2</code>",
+              "De transcriptie zelf is mislukt."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "troubleshooting",
+      "h": "Problemen oplossen",
+      "blocks": [
+        {
+          "p": "Eerst het symptoom, dan de gebruikelijke oorzaak."
+        },
+        {
+          "table": [
+            [
+              "De andere deelnemers ontbreken in het transcript",
+              "Voor systeemaudio heb je macOS 14.4 of nieuwer nodig en de toestemming Systeemaudio. Is systeemaudio niet beschikbaar, dan krijgt het transcript het label <em>Alleen microfoon</em> en wordt alleen je microfoon opgenomen."
+            ],
+            [
+              "Een sneltoets voor Push-to-talk met één toets doet niets",
+              "Losse speciale toetsen en F5 t/m F12 hebben de toestemming Toegankelijkheid nodig voor de native event tap. Via Instellingen → Systeem → Toestemmingen kom je daar."
+            ],
+            [
+              "De gedicteerde tekst wordt niet ingevoegd",
+              "Misschien staat automatisch plakken uit. Dan staat de tekst op het klembord. Anders ligt het aan de toestemming Toegankelijkheid. Staat Soufflé daar al aangevinkt in de lijst, dan kan de vermelding verouderd zijn door een update: verwijder die met de minknop en voeg de app opnieuw toe, of gebruik <em>Herstel</em> in Instellingen → Systeem → Toestemmingen."
+            ],
+            [
+              "Eén app weigert het plakken",
+              "Terminals en beveiligde velden weigeren vaak een gesimuleerde ⌘V. Zet Plakmethode op Gesimuleerd typen in Instellingen → Interface → Geavanceerd."
+            ],
+            [
+              "De verkeerde microfoon wordt gekozen",
+              "Zet de gewenste microfoon boven aan de voorkeursvolgorde en kies een aparte microfoon onder Microfoon bij gesloten klep, in Instellingen → Audio."
+            ],
+            [
+              "Bijschaven of samenvatten doet niets",
+              "Voor allebei is een AI-aanbieder nodig. Heb je geen Apple Intelligence (macOS 26+), installeer dan Ollama en kies een model in Instellingen → AI. De reden dat een stap is overgeslagen, staat in de statusmelding en in het logbestand."
+            ],
+            [
+              "Een modeldownload is halverwege gestopt",
+              "Selecteer het model opnieuw om de download opnieuw te starten. Als je de map ervan onder <code>models/</code> verwijdert, begint de download helemaal opnieuw."
+            ],
+            [
+              "Iets anders",
+              "Instellingen → Systeem → Gegevens toont de gegevensmap. In <code>logs/</code> staan de recente logbestanden, die je nodig hebt voor een issue."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "uninstall",
+      "h": "Verwijderen",
+      "blocks": [
+        {
+          "p": "Geïnstalleerd met Homebrew:"
+        },
+        {
+          "code": "brew uninstall --cask souffle"
+        },
+        {
+          "p": "Sleep Soufflé anders uit de map Apps."
+        },
+        {
+          "p": "In beide gevallen blijven je gegevens staan. Wil je die ook verwijderen, stop dan Soufflé en verwijder <code>~/Library/Application&nbsp;Support/com.souffle.desktop/</code>. Daar staan alle vergaderingen, dictaten, opgenomen audio en modellen."
+        },
+        {
+          "p": "Wil je schijfruimte vrijmaken zonder de app te verwijderen, selecteer dan een spraakmodel dat je niet meer gebruikt en verwijder het onder Instellingen → Transcriptie → Verwijder gedownload model. Selecteer daarna het model dat je wilt houden: een verwijderd model dat geselecteerd blijft, wordt bij de volgende start opnieuw gedownload."
+        }
+      ]
+    },
+    {
+      "id": "build",
+      "h": "Bouwen vanuit de broncode",
+      "blocks": [
+        {
+          "p": "De app is geschreven in Rust met een native <a href=\"https://slint.dev/\">Slint</a>-interface, plus een beetje Swift voor de overlay. Om de app te bouwen heb je een Mac met Apple Silicon, <a href=\"https://rustup.rs/\">Rust</a>, de Xcode-opdrachtregelprogramma’s en cmake nodig (<code>brew install cmake</code>)."
+        },
+        {
+          "code": "git clone https://github.com/damione1/souffle.git\ncd souffle\nmake nightly"
+        },
+        {
+          "p": "<code>make nightly</code> bouwt en opent <strong>Soufflé Nightly</strong>, een debugbuild met een eigen identiteit die naast een geïnstalleerde Soufflé staat. <code>./scripts/bundle-macos.sh</code> bouwt een ondertekende releasebundel."
+        }
+      ]
+    },
+    {
+      "id": "issues",
+      "h": "Een probleem melden",
+      "blocks": [
+        {
+          "p": "Werkt iets niet zoals deze documentatie beschrijft, <a href=\"https://github.com/damione1/souffle/issues\">open dan een issue</a>. Vermeld je macOS-versie, je Mac-model en de gebruikte audioapparaten, en voeg een logbestand uit de map <code>logs/</code> toe."
+        },
+        {
+          "p": "De snelste bruikbare melding maak je met <em>Kopieer diagnostische gegevens</em> in Instellingen → Systeem → Diagnostiek. Daarmee kopieer je de appversie, de status van de pipeline, of uitgebreide logboekregistratie aanstaat, de paden van gegevens en logbestanden, en de laatste regels van het logbestand. Regels met transcripttekst worden verwijderd en je thuismap wordt geschreven als <code>~</code>. Plak het resultaat in het issue."
+        },
+        {
+          "p": "De schakelaar <em>Uitgebreide logboekregistratie</em> op dezelfde pagina zet het logboek op debugniveau en schrijft de herkende tekst naar het logbestand op je Mac. Die regels worden uit de gekopieerde diagnostische gegevens verwijderd. Zolang de schakelaar aanstaat, kunnen ook de eerste 3 seconden van de microfoon van een dictaat of vergadering naar een bestand in de gegevensmap worden geschreven, dat aan het einde van de sessie wordt verwijderd. Ontwikkelaars kunnen <code>SOUFFLE_LOG</code> instellen (bijvoorbeeld <code>SOUFFLE_LOG=souffle=trace,warn</code>) om het logfilter voor één start te kiezen. Dat gaat voor de schakelaar."
+        },
+        {
+          "p": "De opname voor echo-onderdrukking die met <code>SOUFFLE_AEC_DIAGNOSTIC=1</code> wordt geschreven, neemt ongeveer 1,38 GB per uur in en stopt na een uur. De audio van de vergadering staat erin, dus houd dit bestand privé."
+        }
+      ]
+    },
+    {
+      "id": "license",
+      "h": "Licentie",
+      "blocks": [
+        {
+          "p": "Copyright © 2026 Damien Goehrig. Uitgebracht onder de GNU General Public License v3.0 of later. Je mag de software vrij gebruiken, bestuderen, aanpassen en verspreiden, op voorwaarde dat afgeleide werken onder dezelfde licentie worden gepubliceerd."
+        }
+      ]
+    },
+    {
+      "id": "workspace",
+      "h": "Workspace",
+      "icon": "layers",
+      "blocks": [
+        {
+          "p": "Soufflé is één Rust-proces met een native <a href=\"https://slint.dev/\">Slint</a>-interface, plus een beetje Swift voor de opname-overlay, Apple Speech en Apple Intelligence. Alleen de MCP-server draait als apart proces, dat alleen leest. De Cargo-workspace staat in <code>app/</code>. De volledige referentie is <a href=\"https://github.com/damione1/souffle/blob/master/ARCHITECTURE.md\">ARCHITECTURE.md</a> in de repository."
+        },
+        {
+          "table": [
+            [
+              "<code>souffle</code>",
+              "De backendbibliotheek <code>souffle_lib</code> (<code>app/src</code>): audio-opname, spraakengines, pipeline, toestandsmachine, database, commando’s, macOS-integratie en de opdrachtregel zonder interface."
+            ],
+            [
+              "<code>souffle-slint</code>",
+              "Het programma zelf: de Slint-schermen, hun Rust-controllers en de vertalingen."
+            ],
+            [
+              "<code>souffle-schema</code>",
+              "Waar de app en de MCP-server het over eens moeten zijn: SQL-namen, de schemaversie, gedeelde rijstructuren."
+            ],
+            [
+              "<code>souffle-mcp</code>",
+              "De MCP-server die in de bundel zit. Hij leest de database alleen."
+            ],
+            [
+              "<code>souffle-typography</code>",
+              "Meegeleverde lettertypen en de typografieregels die bij het bouwen van de interface worden gecontroleerd."
+            ]
+          ]
+        },
+        {
+          "p": "De interface roept backendfuncties rechtstreeks aan en leest de toestand via properties en callbacks van Slint. Er zit geen IPC, geen serialisatie en geen gegenereerde bindinglaag tussen."
+        }
+      ]
+    },
+    {
+      "id": "threads",
+      "h": "Threads",
+      "icon": "sliders",
+      "blocks": [
+        {
+          "p": "Threads die lang blijven bestaan, hebben een naam, zodat een crashrapport of een <code>sample</code> laat zien welke erbij betrokken was."
+        },
+        {
+          "table": [
+            [
+              "main",
+              "De event loop van Slint en alle AppKit-objecten: vensters, de zwevende overlay, het item in de menubalk."
+            ],
+            [
+              "<code>audio-capture</code>",
+              "Microfoonstream, systeemaudio, mixen, echo-onderdrukking, resampling."
+            ],
+            [
+              "<code>engine-actor</code>",
+              "Is de enige eigenaar van de spraakengine: model laden, inferentie, afbreken. Ook spraakactiviteitsdetectie, tekstfilters en de callback voor segmenten."
+            ],
+            [
+              "<code>device-watch</code>",
+              "Meldingen over audioapparaten. <code>input-route</code> reageert daarop door van microfoon te wisselen."
+            ],
+            [
+              "<code>meeting-recorder</code>",
+              "Codeert de audio van vergaderingen als het bewaren van audio aanstaat."
+            ],
+            [
+              "<code>native-action-receiver</code>",
+              "Geeft verzoeken van de menubalk, sneltoetsen en overlay door aan de interface."
+            ]
+          ]
+        },
+        {
+          "code": "UI (main thread)                          backend threads\ncommands::*  --AudioCommand-->               audio-capture\ncommands::*  --EngineCommand-->              engine-actor\naudio-capture --AudioMessage (bounded)-->    engine-actor\nengine-actor  --SegmentCallback--> ProgressChannel --> UI event loop\nany thread    --NativeAction--> native-action-receiver --> UI event loop"
+        },
+        {
+          "p": "De audiowachtrij tussen opname en engine is begrensd. Als de inferentie achterloopt op de werkelijke tijd en de wachtrij vol is, laat de opname het stuk audio vallen en telt dat, in plaats van de audiocallback te blokkeren. Het aantal is zichtbaar in de status van de pipeline."
+        }
+      ]
+    },
+    {
+      "id": "lock-invariant",
+      "h": "De lockregel",
+      "icon": "warning",
+      "blocks": [
+        {
+          "p": "<strong>Roep nooit een venster- of AppKit-bewerking aan terwijl je een mutex van <code>AppState</code> vasthoudt.</strong> Zulke aanroepen wachten op de hoofdthread. Op de hoofdthread voert de interface ook commando’s uit, en zo’n commando kan net op die mutex wachten: beide threads wachten dan voor altijd."
+        },
+        {
+          "p": "Een toestandswijziging bestaat daarom uit twee stappen in <code>app/src/state.rs</code>: <code>transition_unsynced</code> neemt de lock, past de wijziging toe en geeft de lock vrij. Daarna werkt <code>sync_transition</code> het venster, de overlay en de menubalk bij zonder een lock vast te houden. Code op andere plaatsen volgt hetzelfde patroon: kopieer wat je nodig hebt uit de lock, sluit de scope en raak dan pas een venster aan."
+        }
+      ]
+    },
+    {
+      "id": "state-machine",
+      "h": "Eén toestandsmachine",
+      "icon": "target",
+      "blocks": [
+        {
+          "p": "<code>AppStateMachine</code> (<code>app/src/state_machine.rs</code>) bepaalt als enige wat de app doet: inactief, downloaden, laden, gereed, een dictaat of vergadering opnemen, stoppen, of een fout. Niets anders houdt een eigen kopie bij. Als de toestand verandert, leest de interface opnieuw een momentopname, en commando’s controleren die voordat ze iets starten of stoppen."
+        }
+      ]
+    },
+    {
+      "id": "audio-to-database",
+      "h": "Van microfoon naar database",
+      "icon": "mic",
+      "blocks": [
+        {
+          "table": [
+            [
+              "1. Opname",
+              "<code>audio-capture</code> leest de microfoon en in een vergadering ook de systeemaudio, onderdrukt echo, past de samplefrequentie aan en zet de audio in de wachtrij."
+            ],
+            [
+              "2. Sessie",
+              "Op <code>engine-actor</code> gebruiken dictaten en gemengde vergaderingen <code>SingleMode</code>, gestuurd door spraakactiviteitsdetectie. Vergaderingen die Ik en Anderen scheiden, gebruiken <code>DiarizedMode</code>: beide bronnen gaan door één engine als twee sporen die samen vooruitgaan."
+            ],
+            [
+              "3. Tekst",
+              "De engine geeft voorlopige en definitieve segmenten terug. Op elk segment worden tekstfilters toegepast (woordenlijst, stopwoordjes, witruimte), waarna de callback van de sessie het ontvangt."
+            ],
+            [
+              "4. Opslag",
+              "Elk segment gaat naar de interface. Een dictaat wordt in de geschiedenis bewaard zodra het stopt. De definitieve segmenten van een vergadering worden in kleine groepen aan SQLite toegevoegd, waarmee ook de zoekindex wordt bijgewerkt. Als de vergadering stopt, wordt alles volledig bewaard."
+            ]
+          ]
+        },
+        {
+          "p": "De rij van de vergadering wordt vóór het eerste segment geschreven, zodat een crash hooguit één niet-bewaarde groep kost. Als een sessie tijdens het opnemen mislukt, bewaart de app wat er is in de geschiedenis voordat de fout wordt gemeld."
+        }
+      ]
+    },
+    {
+      "id": "mcp-sidecar",
+      "h": "Database en MCP-server",
+      "icon": "server",
+      "blocks": [
+        {
+          "p": "SQLite in WAL-modus, met een schema met versienummer en stapsgewijze migraties. Zoeken gebruikt een FTS5-tabel."
+        },
+        {
+          "p": "De MCP-server heeft eigen leesquery’s in plaats van afhankelijk te zijn van de app-crate, en wordt dus gebouwd zonder de code voor audio, inferentie en interface. Gedeelde namen staan in <code>souffle-schema</code>. <code>app/tests/mcp_sidecar_contract.rs</code> schrijft via de app en leest terug via de server, zodat elke afwijking opvalt."
+        }
+      ]
+    },
+    {
+      "id": "dev-setup",
+      "h": "Klaarzetten",
+      "icon": "download",
+      "blocks": [
+        {
+          "p": "Je hebt een Mac met Apple Silicon nodig, <a href=\"https://rustup.rs/\">Rust</a> stable, de Xcode-opdrachtregelprogramma’s en cmake. Voor de controle van de vertalingen heb je ook GNU gettext nodig, en <code>slint-tr-extractor</code> in dezelfde versie als de crate <code>slint</code> in <code>app/Cargo.lock</code>."
+        },
+        {
+          "code": "git clone https://github.com/damione1/souffle.git\ncd souffle\nmake nightly"
+        },
+        {
+          "p": "<code>make nightly</code> bouwt en opent <strong>Soufflé Nightly</strong>, met eigen gegevens en toestemmingen. <code>make nightly-fresh</code> wist die eerst, zodat je de eerste configuratie opnieuw doorloopt. De Cargo-workspace staat in <code>app/</code>, dus cargo-opdrachten krijgen <code>--manifest-path app/Cargo.toml</code> mee."
+        }
+      ]
+    },
+    {
+      "id": "checks",
+      "h": "Controles vóór een pull request",
+      "icon": "checks",
+      "blocks": [
+        {
+          "p": "Voer deze uit vanuit de hoofdmap van de repository. Ze komen overeen met de volledige native CI-taak:"
+        },
+        {
+          "code": "./scripts/build-mcp-sidecar.test.sh\ncargo fmt --manifest-path app/Cargo.toml --all -- --check\ncargo clippy --locked --manifest-path app/Cargo.toml --workspace --all-targets -- -D warnings\ncargo test --locked --manifest-path app/Cargo.toml --workspace\n./scripts/check_slint_translations.sh"
+        },
+        {
+          "p": "Voor pull requests naar <code>develop</code> draaien alleen snelle Linux-controles. De volledige native build draait als <code>develop</code> naar <code>master</code> wordt gepromoveerd, dus voer de opdrachten hierboven lokaal uit. Wijzig je een tabel die de MCP-server leest, voer dan ook <code>cargo test --manifest-path app/Cargo.toml --test mcp_sidecar_contract</code> uit."
+        }
+      ]
+    },
+    {
+      "id": "conventions",
+      "h": "Conventies",
+      "icon": "pencil",
+      "blocks": [
+        {
+          "table": [
+            [
+              "Branches",
+              "Maak een branch vanaf <code>develop</code> en open de pull request daartegen. <code>master</code> krijgt alleen promoties."
+            ],
+            [
+              "Commits",
+              "Conventional commits met een scope, zoals <code>fix(meeting): ...</code>."
+            ],
+            [
+              "Interfacetekst",
+              "Elke zichtbare tekst in een <code>.slint</code>-bestand gebruikt <code>@tr(...)</code> en heeft een Engelse en een Franse vertaling nodig in <code>app/souffle-slint/lang</code>."
+            ],
+            [
+              "Match-expressies",
+              "De workspace verbiedt <code>clippy::wildcard_enum_match_arm</code>: noem elke variant in plaats van <code>_ =&gt;</code>."
+            ],
+            [
+              "Locks",
+              "Raak nooit een venster aan terwijl je een mutex van <code>AppState</code> vasthoudt. Zie <a href=\"../architecture/#lock-invariant\">de lockregel</a>."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "releases",
+      "h": "Releases",
+      "icon": "send",
+      "blocks": [
+        {
+          "p": "De beheerder maakt de releases. De release-opmerkingen zijn het bericht van een geannoteerde versietag. De Release-workflow gebruikt dat als tekst van de GitHub-release, of valt terug op opmerkingen die uit samengevoegde pull requests worden gegenereerd als het leeg is."
+        },
+        {
+          "code": "git tag -a --cleanup=verbatim vX.Y.Z -F release-notes.md\ngit push origin vX.Y.Z"
+        },
+        {
+          "p": "De workflow bouwt, ondertekent en notariseert de app en laat daarna een conceptrelease achter om te controleren voor publicatie. De volledige checklist staat in <a href=\"https://github.com/damione1/souffle/blob/master/docs/engineering/ci.md\">docs/engineering/ci.md</a> en de kortere versie in <a href=\"https://github.com/damione1/souffle/blob/master/CONTRIBUTING.md\">CONTRIBUTING.md</a>."
+        }
+      ]
+    }
+  ],
+  "startHere": "Nieuw bij Soufflé?",
+  "breadcrumb": "Kruimelpad",
+  "navigation": "Inhoud en andere handleidingen",
+  "onThisPage": "In deze handleiding",
+  "allGuides": "Alle handleidingen",
+  "quickStart": "Begin hier",
+  "nextSteps": "Volgende stappen",
+  "updated": "Bijgewerkt",
+  "updatedDate": "26 november 2026",
+  "readGuide": "Handleiding:",
+  "experimental": "Experimenteel"
+}
