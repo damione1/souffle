@@ -2,7 +2,6 @@ import { FieldSetAppearance, AlertActions, AlertSeverity, KitBadge, KitFieldSet,
 import { CatalogPicker } from "../catalog_picker.slint";
 import { SettingsNoticeRow } from "settings_notice_row.slint";
 import { ModelDeleteRow } from "model_delete_row.slint";
-import { Theme } from "../../theme.slint";
 import { ModelDeletionError, TranscriptionPhase, TranscriptionUnavailableReason, SystemSettingsPane } from "../../types.slint";
 import { BannerAlert, CompactButton, SettingsFieldRow } from "../app_controls.slint";
 
@@ -58,7 +57,7 @@ export component ModelSection inherits KitFieldSet {
             VerticalLayout {
                 alignment: center;
                 horizontal-stretch: 0;
-                phase-badge := KitBadge {
+                KitBadge {
                     text: root.model-phase == TranscriptionPhase.download-required ? @tr("settings.model.downloadRequired")
                         : root.model-phase == TranscriptionPhase.downloading ? @tr("settings.model.downloading")
                         : root.model-phase == TranscriptionPhase.load-required ? @tr("settings.model.loadRequired")
@@ -75,7 +74,6 @@ export component ModelSection inherits KitFieldSet {
                 }
             }
             model-picker := CatalogPicker {
-                combo-width: max(140px, Theme.settings-control-width - phase-badge.preferred-width - root.theme.spacing.unit * 2);
                 control-label: @tr("settings.model.selector");
                 model: root.model-labels;
                 option-values: root.model-ids;
