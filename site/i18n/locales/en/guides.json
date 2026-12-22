@@ -64,7 +64,7 @@
     "description": "Fix missing meeting audio, dictation insertion, microphone selection, model downloads and summaries in Soufflé. Find logs, report an issue or uninstall safely.",
     "intro": "Start with the symptom and check the permission, model or provider it depends on. Most recording and insertion problems can be narrowed down without deleting your data.",
     "steps": [
-      "Open Settings → System → Permissions and check Microphone, System audio and Accessibility as needed. Use the repair option if an Accessibility entry became stale after an update.",
+      "Open Settings → System → Permissions and check Microphone, System audio and Accessibility as needed. Press Repair if an Accessibility entry became stale after an update.",
       "Check the microphone preference order, the speech model and the AI provider. Missing system audio, a mixed transcript and an unavailable summary each have different requirements.",
       "If the problem remains, collect recent logs and describe your macOS version, Mac model and audio devices in a GitHub issue. Keep a backup before removing application data."
     ]

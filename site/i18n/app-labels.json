@@ -22,7 +22,7 @@
     {"en": "Accessibility", "msgctxt": "PermissionsStep", "msgid": "Accessibilité", "paths": ["copy.requirements.perms.2.k", "docs.sections.2.blocks.1.table.2.0", "docs.sections.2.blocks.2.p", "docs.sections.3.blocks.1.p", "docs.sections.4.blocks.1.p", "docs.sections.5.blocks.0.p", "docs.sections.14.blocks.1.table.0.1", "docs.sections.20.blocks.1.table.1.1", "docs.sections.20.blocks.1.table.2.1", "guides.getting-started.steps.2", "guides.dictation.steps.2", "guides.troubleshooting.steps.0"]},
     {"en": "Calendar", "msgctxt": "PermissionsStep", "msgid": "Calendrier", "paths": ["docs.sections.2.blocks.1.table.3.0", "copy.requirements.perms.3.k"]},
     {"en": "CALENDAR", "msgctxt": "CalendarSection", "msgid": "CALENDRIER", "heading": true, "paths": ["docs.sections.14.blocks.1.table.13.0"]},
-    {"en": "Repair", "msgctxt": "PermissionsStep", "msgid": "Réparer"},
+    {"en": "Repair", "msgctxt": "PermissionsStep", "msgid": "Réparer", "paths": ["guides.troubleshooting.steps.0"]},
     {"en": "Paste method", "msgctxt": "InterfaceSection", "msgid": "Méthode de collage"},
     {"en": "Clipboard (⌘V)", "msgctxt": "InterfaceSection", "msgid": "Presse-papiers (⌘V)"},
     {"en": "Simulated typing", "msgctxt": "InterfaceSection", "msgid": "Frappe simulée"},
