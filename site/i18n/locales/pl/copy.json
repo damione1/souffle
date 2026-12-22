@@ -3,7 +3,7 @@
     "title": "Soufflé: dyktowanie i transkrypcja offline na Macu",
     "description": "Bezpłatna aplikacja open source na Maca. Dyktuj po polsku i transkrybuj spotkania lokalnie, bez chmury i bota, z modelem Parakeet lub Whisper.",
     "docsTitle": "Dokumentacja Soufflé: konfiguracja i poradniki dla Maca",
-    "imageAlt": "Soufflé w systemie macOS: okno spotkania z transkrypcją na żywo, a obok hasło „Twój głos nigdy nie opuszcza Twojego Maca.”",
+    "imageAlt": "Soufflé w systemie macOS: okno spotkania z transkrypcją na żywo, a obok hasło „Twój głos nigdy nie opuszcza Maca.”",
     "docsDescription": "Zainstaluj Soufflé, skonfiguruj dyktowanie i spotkania, wybierz model dla języka polskiego. Poradniki o prywatności, eksporcie i problemach."
   },
   "nav": {
@@ -17,17 +17,17 @@
     "download": "Pobierz",
     "menu": "Menu",
     "copy": "Kopiuj",
-    "downloadGithub": "Pobierz z GitHuba",
+    "downloadGithub": "Pobierz z GitHuba",
     "contact": "Kontakt",
     "language": "Język"
   },
   "hero": {
     "badge": "macOS 13+ · APPLE SILICON",
     "titleLines": [
-      "Twój głos nigdy nie",
-      "opuszcza Twojego Maca."
+      "Twój głos nigdy",
+      "nie opuszcza Maca."
     ],
-    "sub": "Zamiana mowy na tekst bezpośrednio na Macu: Soufflé dyktuje w Twoich aplikacjach i transkrybuje spotkania. Opcjonalne, eksperymentalne podsumowania powstają tylko po francusku lub angielsku. Bezpłatnie, open source, bez konta i klucza API. Przy domyślnych ustawieniach tekst zostaje na Macu.",
+    "sub": "Zamiana mowy na tekst bezpośrednio na Macu: z Soufflé dyktujesz w swoich aplikacjach i transkrybujesz spotkania. Opcjonalne, eksperymentalne podsumowania powstają tylko po francusku lub angielsku. Bezpłatnie, open source, bez konta i klucza API. Przy domyślnych ustawieniach tekst zostaje na Macu.",
     "cta": "Pobierz z GitHuba",
     "note": "Bezpłatnie i open source",
     "caption": "Transkrypcja spotkania na żywo, która oddziela Ciebie od pozostałych osób. Bez wirtualnego urządzenia audio i bez wysyłania czegokolwiek.",
@@ -38,11 +38,11 @@
       "id": "meetings",
       "mock": "home",
       "title": "Transkrypcja spotkań: Twój głos oddzielnie od innych",
-      "body": "Soufflé nagrywa dźwięk systemowy i oddziela <em class=\"me\">Ja</em> od <em class=\"them\">Inni</em>, z modelem Parakeet, Whisper, Kyutai lub dostępnym Apple Speech, bez wirtualnego urządzenia audio i bez bota na spotkaniu. Dostajesz powiadomienie, gdy zaczyna się spotkanie z kalendarza, aplikacja zauważa, kiedy rozmowa prawdopodobnie się skończyła, i proponuje wznowienie po wybudzeniu Maca.",
+      "body": "Soufflé nagrywa dźwięk systemowy i oddziela Twój głos (<em class=\"me\">Ja</em>) od pozostałych (<em class=\"them\">Inni</em>), z modelem Parakeet, Whisper, Kyutai lub dostępnym Apple Speech, bez wirtualnego urządzenia audio i bez bota na spotkaniu. Dostajesz powiadomienie, gdy zaczyna się spotkanie z kalendarza, aplikacja zauważa, kiedy rozmowa prawdopodobnie się skończyła, i proponuje wznowienie po wybudzeniu Maca.",
       "bullets": [
         "Opcjonalny dźwięk w formacie Opus z ustawianym czasem przechowywania, odtwarzany kliknięciem w transkrypcję",
-        "Zatrzymaj, a później kliknij Wznów: jedno spotkanie może mieć kilka sesji",
-        "Sesja jest odzyskiwana lub ratowana, gdy silnik się zatnie albo zniknie mikrofon",
+        "Zatrzymaj, a później kliknij „Wznów”: jedno spotkanie może mieć kilka sesji",
+        "Odzyskuje sesję lub ratuje nagrany tekst, gdy silnik się zatnie albo zniknie mikrofon",
         "Wszystko pogrupowane według dni, po 30 pozycji na stronie, z wyszukiwaniem po tytułach spotkań i tekście dyktowania oraz filtrem jednego dnia"
       ]
     },
@@ -53,10 +53,10 @@
       "body": "Do dyktowania po polsku wybierz model Parakeet lub Whisper: podgląd widzisz już w trakcie mówienia, a ostateczny tekst z interpunkcją i wielkimi literami powstaje po zatrzymaniu. Lokalne wygładzanie może poprawić styl, zanim użyjesz tekstu.",
       "bullets": [
         "Podgląd na żywo w trakcie mówienia, ostateczny tekst po zatrzymaniu",
-        "Naciśnij raz, aby zacząć, i raz, aby skończyć, albo przytrzymaj i mów, także z pojedynczym klawiszem modyfikującym",
+        "Naciśnij raz, aby zacząć, i raz, aby skończyć, albo przytrzymaj i mów, także z pojedynczym klawiszem modyfikującym",
         "Powiedz frazę wyzwalającą, aby zamiast dyktowania wkleić wstawkę głosową",
         "Popraw raz źle usłyszane nazwisko, a Soufflé zapamięta pisownię",
-        "Lokalny model LLM wygładza styl, jeśli dostawca jest dostępny, a instrukcje możesz edytować",
+        "Lokalny model LLM wygładza styl, gdy dostępny jest dostawca AI, a instrukcje możesz edytować",
         "Parakeet i Whisper same rozpoznają język, bez ręcznego przełączania"
       ],
       "overlayAfter": true
@@ -138,7 +138,7 @@
     ]
   },
   "owndata": {
-    "title": "Wszystko należy do Ciebie i możesz to zabrać",
+    "title": "Twoje dane są Twoje: zabierz je, kiedy chcesz",
     "sub": "Bez zamkniętego formatu, bez opłat za eksport, bez uzależnienia od aplikacji.",
     "points": [
       {
@@ -204,7 +204,7 @@
       }
     ],
     "statusTitle": "Open source i stale rozwijane",
-    "status": "Każde wydanie jest podpisane i poświadczone przez Apple, a kod sprawdza rozbudowany zestaw testów. Maki bardzo różnią się sprzętem i konfiguracją dźwięku, więc jeśli coś nie działa na Twoim, otwórz zgłoszenie i podaj szczegóły."
+    "status": "Każde wydanie jest podpisane i poświadczone przez Apple, a kod sprawdza rozbudowany zestaw testów. Komputery Mac bardzo różnią się sprzętem i konfiguracją dźwięku, więc jeśli coś nie działa na Twoim, otwórz zgłoszenie i podaj szczegóły."
   },
   "cta": {
     "title": "Wypróbuj na najbliższym spotkaniu",
@@ -222,7 +222,7 @@
     "winMeeting": "Soufflé · Spotkanie na żywo",
     "winHome": "Soufflé",
     "winDictation": "Soufflé · Dyktowanie",
-    "winOutcomes": "Soufflé · Synchronizacja produktu",
+    "winOutcomes": "Soufflé · Spotkanie produktowe",
     "liveMeeting": "Spotkanie na żywo",
     "liveDictation": "Dyktowanie",
     "stop": "Zatrzymaj",
@@ -234,7 +234,7 @@
     "them": "Inni",
     "notesTitle": "Notatki",
     "notesSaved": "Zapisano",
-    "notesText": "Angela odpowiada za komunikację z klientem. Próba na środowisku testowym przeszła. Tyrell musi jeszcze zatwierdzić ujawnienie.",
+    "notesText": "Angela odpowiada za komunikację z klientem. Próba na środowisku testowym przeszła. Tyrell musi jeszcze zatwierdzić komunikat o luce.",
     "dictate": "Dyktuj",
     "press": "Naciśnij",
     "meeting": "Rozpocznij spotkanie",
@@ -253,7 +253,7 @@
       {
         "who": "them",
         "at": "12:41",
-        "text": "Dobra, blokuje nas zaszyfrowana kopia zapasowa. Nie wypuścimy migracji E Corp, dopóki rotacja kluczy się nie skończy."
+        "text": "Dobra, blokuje nas zaszyfrowana kopia zapasowa. Nie ruszymy z migracją E Corp, dopóki nie skończy się rotacja kluczy."
       },
       {
         "who": "me",
@@ -269,7 +269,7 @@
     "dictationText": "Odpowiedz w wątku o audycie bezpieczeństwa. Myślę, że powinniśmy zostawić obecny poziom dostępu do końca migracji, a potem wrócić do tematu w nowym kwartale.",
     "events": [
       {
-        "title": "Synchronizacja produktu",
+        "title": "Spotkanie produktowe",
         "time": "10:00–10:45",
         "people": "4",
         "now": true
@@ -281,7 +281,7 @@
     ],
     "timeline": [
       {
-        "title": "Synchronizacja produktu",
+        "title": "Spotkanie produktowe",
         "kind": "meeting",
         "summary": true,
         "duration": "32:10",
@@ -325,7 +325,7 @@
     ],
     "outcomeQuestions": [
       "Czy potrzebujemy planu awaryjnego, jeśli rotacja się przedłuży?",
-      "Kto zatwierdza ujawnienie?"
+      "Kto zatwierdza komunikat o luce?"
     ],
     "chat": {
       "app": "E Corp Chat",
@@ -384,7 +384,7 @@
           "initials": "A",
           "colour": "#6f6480",
           "at": "09:58",
-          "text": "Klient pyta, kiedy możemy ogłosić ujawnienie. Co mam odpowiedzieć?"
+          "text": "Klient pyta, kiedy opublikujemy komunikat o luce. Co mam odpowiedzieć?"
         },
         {
           "from": "Tyrell Wellick",
@@ -396,7 +396,7 @@
       ],
       "placeholder": "Napisz na #release-4-2",
       "raw": "no to powiedz im że to stoi na migracji yyy na rotacji kluczy i jak to się skończy to możemy ogłosić pewnie ze dwa dni później",
-      "polished": "Czekamy na rotację kluczy. Gdy się zakończy, możemy to ogłosić, realnie jakieś dwa dni później."
+      "polished": "Czekamy na rotację kluczy. Gdy się zakończy, możemy go opublikować, realnie jakieś dwa dni później."
     },
     "shortcutKeys": [
       "⌘",
@@ -419,7 +419,7 @@
     "copy": "Kopiuj",
     "keyPoints": "Najważniejsze punkty",
     "keyPointsList": [
-      "Zaszyfrowana kopia zapasowa blokuje migrację E Corp do czasu zakończenia rotacji kluczy.",
+      "Zaszyfrowana kopia zapasowa blokuje migrację E Corp do czasu zakończenia rotacji kluczy.",
       "Elliot robi rotację kluczy dziś wieczorem, a omówienie testów penetracyjnych przechodzi na czwartek.",
       "Wdrożenie jest wstrzymane do końca rotacji, czyli opóźni się o dwa dni."
     ],
@@ -437,7 +437,7 @@
     ]
   },
   "privacy": {
-    "title": "Prywatność wynika z konstrukcji, nie z obietnic",
+    "title": "Prywatność wynika z konstrukcji, nie z obietnic",
     "sub": "Rozpoznawanie mowy działa na Twoim Macu. Z Apple Intelligence lub lokalnym serwerem Ollama także tekst podsumowań i wygładzania dyktowania zostaje na komputerze. Zdalny serwer Ollama, jeśli go wybierzesz, otrzymuje wysyłany do niego tekst.",
     "points": [
       {

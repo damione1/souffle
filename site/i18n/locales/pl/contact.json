@@ -1,5 +1,5 @@
 {
-  "eyebrow": "Napisz do mnie",
+  "eyebrow": "Porozmawiajmy",
   "title": "Kontakt w sprawie Soufflé",
   "intro": "Masz pytanie, uwagę lub pomysł na projekt? Napisz do mnie tutaj.",
   "name": "Imię i nazwisko",
@@ -34,6 +34,6 @@
   "noScript": "Weryfikacja antyspamowa wymaga JavaScriptu. Możesz też otworzyć zgłoszenie na GitHubie.",
   "asideTitle": "Od czego zacząć",
   "asideText": "Napisz krótko, w czym rzecz i co chcesz osiągnąć. Przy problemach technicznych podaj system operacyjny i jego wersję.",
-  "issues": "Udało Ci się znaleźć powtarzalny błąd?",
+  "issues": "Masz błąd, który da się odtworzyć?",
   "issueLink": "Otwórz zgłoszenie na GitHubie"
 }

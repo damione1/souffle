@@ -94,7 +94,7 @@
           "p": "Asystent konfiguracji przeprowadza przez potrzebne uprawnienia, wybór mikrofonu (trafia na początek listy preferencji), pobranie modelu mowy i ustawienie skrótu dyktowania. Domyślnym modelem jest Kyutai, który obsługuje tylko francuski i angielski, więc do polskiego wybierz tu Parakeet lub Whisper. Domyślny skrót to <kbd>⌘ ⇧ Space</kbd>."
         },
         {
-          "p": "Po zakończeniu pierwszej konfiguracji automatyczne wklejanie jest włączone, jeśli nadano uprawnienie Dostępność: gdy skończysz dyktować, tekst trafia prosto do używanej aplikacji. Bez tego uprawnienia automatyczne wklejanie pozostaje wyłączone. W kroku ze skrótem jest też przełącznik Otwieraj podczas logowania, domyślnie wyłączony. Wszystko to możesz później zmienić na stronie Ustawienia."
+          "p": "Po zakończeniu pierwszej konfiguracji automatyczne wklejanie jest włączone, jeśli nadano uprawnienie Dostępność: gdy skończysz dyktować, tekst trafia prosto do używanej aplikacji. Bez tego uprawnienia automatyczne wklejanie pozostaje wyłączone. W kroku ze skrótem jest też przełącznik „Otwieraj podczas logowania”, domyślnie wyłączony. Wszystko to możesz później zmienić na stronie Ustawienia."
         }
       ]
     },
@@ -103,16 +103,16 @@
       "h": "Dyktowanie",
       "blocks": [
         {
-          "p": "Naciśnij skrót w dowolnym miejscu, mów i naciśnij go ponownie. Tekst trafia do aktywnej aplikacji albo do schowka, jeśli automatyczne wklejanie jest wyłączone. Naciśnij <kbd>Esc</kbd> w trakcie dyktowania rozpoczętego skrótem włączania, aby je odrzucić. Jeśli wklejenie się nie uda, tekst czeka na ekranie głównym pod nagłówkiem <em>Dyktowanie do odzyskania</em>, dopóki go nie skopiujesz lub nie usuniesz."
+          "p": "Naciśnij skrót w dowolnym miejscu, mów i naciśnij go ponownie. Tekst trafia do aktywnej aplikacji albo do schowka, jeśli automatyczne wklejanie jest wyłączone. Naciśnij <kbd>Esc</kbd> w trakcie dyktowania rozpoczętego skrótem „Włącz lub wyłącz nagrywanie”, aby je odrzucić. Jeśli wklejenie się nie uda, tekst czeka na ekranie głównym pod nagłówkiem <em>Dyktowanie do odzyskania</em>, dopóki go nie skopiujesz lub nie usuniesz."
         },
         {
-          "p": "Aplikacje, które odrzucają symulowane wklejanie (terminale, pola zabezpieczone), mogą zamiast tego otrzymać symulowane naciśnięcia klawiszy. Gdy automatyczne wklejanie jest włączone, opcja Metoda wklejania w sekcji Ustawienia → Interfejs → Zaawansowane ma trzy możliwości: Schowek (⌘V), Symulacja pisania i Pole docelowe, które wpisuje tekst wprost do aktywnego pola dzięki uprawnieniu Dostępność."
+          "p": "Aplikacje, które odrzucają symulowane wklejanie (terminale, pola zabezpieczone), mogą zamiast tego otrzymać symulowane naciśnięcia klawiszy. Gdy automatyczne wklejanie jest włączone, opcja „Metoda wklejania” w sekcji Ustawienia → Interfejs → Zaawansowane ma trzy możliwości: „Schowek (⌘V)”, „Symulacja pisania” i „Pole docelowe”, które wpisuje tekst wprost do aktywnego pola dzięki uprawnieniu Dostępność."
         },
         {
-          "p": "Przed wklejeniem działają dwa mechanizmy i każdy można wyłączyć. <strong>Wygładzanie dyktowania</strong>, domyślnie włączone, gdy dostępny jest dostawca, przepuszcza surowy tekst przez lokalny model LLM z edytowalnym szablonem instrukcji (Porządkowanie, E-mail służbowy, Lista punktowana, Bez wtrąceń) i wymaga Apple Intelligence lub Ollama. Apple nie wymienia polskiego wśród języków Apple Intelligence. <strong>Nauka na podstawie poprawek</strong>, domyślnie w trybie Automatycznie, obserwuje pole tuż po wklejeniu: popraw ręcznie źle usłyszane nazwisko, a Soufflé zapamięta pisownię na przyszłość: Ustawienia → Transkrypcja, sekcja Własny słownik. Wymaga to włączonego automatycznego wklejania i udanego wklejenia. Tryb Sugestie pyta przed dodaniem i proponuje poprawki także podczas spotkania."
+          "p": "Przed wklejeniem działają dwa mechanizmy i każdy można wyłączyć. <strong>Wygładzanie dyktowania</strong>, domyślnie włączone, gdy dostępny jest dostawca, przepuszcza surowy tekst przez lokalny model LLM z edytowalnym szablonem instrukcji (Porządkowanie, E-mail służbowy, Lista punktowana, Bez wtrąceń) i wymaga Apple Intelligence lub Ollama. Apple nie wymienia obecnie polskiego wśród języków Apple Intelligence. <strong>Nauka na podstawie poprawek</strong>, domyślnie w trybie „Automatycznie”, obserwuje pole tuż po wklejeniu: popraw ręcznie źle usłyszane nazwisko, a Soufflé zapisze tę pisownię na przyszłość w sekcji „Własny słownik” (Ustawienia → Transkrypcja). Wymaga to włączonego automatycznego wklejania i udanego wklejenia. Tryb „Sugestie” pyta przed dodaniem i proponuje poprawki także podczas spotkania."
         },
         {
-          "p": "<strong>Wstawki głosowe</strong> znajdziesz w sekcji Ustawienia → Transkrypcja: powiedz frazę wyzwalającą na początku dyktowania, a Soufflé wklei przypisany do niej tekst. Wielkość liter i znaki diakrytyczne nie mają znaczenia, a takie dyktowanie nie jest wygładzane przez AI. W menu na pasku menu są też polecenia <em>Kopiuj ostatnią transkrypcję</em>, gdy chcesz odzyskać poprzedni tekst, i <em>Wstrzymaj skrót (1 h)</em>, gdy potrzebujesz tego klawisza do czegoś innego."
+          "p": "<strong>Wstawki głosowe</strong> znajdziesz w sekcji Ustawienia → Transkrypcja: powiedz frazę wyzwalającą na początku dyktowania, a Soufflé wklei przypisany do niej tekst. Wielkość liter i znaki diakrytyczne nie mają znaczenia, a takie dyktowanie nie jest wygładzane przez AI. Menu Soufflé na pasku menu ma też polecenia <em>Kopiuj ostatnią transkrypcję</em>, gdy chcesz odzyskać poprzedni tekst, i <em>Wstrzymaj skrót (1 h)</em>, gdy potrzebujesz tego klawisza do czegoś innego."
         },
         {
           "p": "Opcjonalne dźwięki rozpoczęcia i zakończenia potwierdzają, że skrót zadziałał."
@@ -138,7 +138,7 @@
             ],
             [
               "Anulowanie",
-              "<kbd>Esc</kbd> odrzuca trwające dyktowanie włączone skrótem. Klawisz jest przechwytywany tylko w trakcie takiego dyktowania."
+              "<kbd>Esc</kbd> odrzuca trwające dyktowanie rozpoczęte skrótem „Włącz lub wyłącz nagrywanie”. Klawisz jest przechwytywany tylko w trakcie takiego dyktowania."
             ]
           ]
         }
@@ -149,13 +149,13 @@
       "h": "Nakładka",
       "blocks": [
         {
-          "p": "Dyktowanie nie otwiera okna. Nad bieżącą aplikacją pojawia się mała nakładka z kropką nagrywania, etykietą, falą dźwięku na żywo i przyciskiem zatrzymania. Jest zwarta, dopóki nie ma tekstu do pokazania, a potem poszerza się i rośnie wiersz po wierszu, gdy mówisz. Jeśli nagranie jest za krótkie do transkrypcji, zobaczysz krótki komunikat. Po ustawieniu klawisza dla opcji Przytrzymaj i mów etykieta na nakładce przypomina o nim przez tydzień."
+          "p": "Dyktowanie nie otwiera okna. Nad bieżącą aplikacją pojawia się mała nakładka z kropką nagrywania, etykietą, falą dźwięku na żywo i przyciskiem zatrzymania. Jest zwarta, dopóki nie ma tekstu do pokazania, a potem poszerza się i rośnie wiersz po wierszu, gdy mówisz. Jeśli nagranie jest za krótkie do transkrypcji, zobaczysz krótki komunikat. Po ustawieniu klawisza dla opcji „Przytrzymaj i mów” etykieta na nakładce przypomina o nim przez tydzień."
         },
         {
           "p": "Po zatrzymaniu nakładka pokazuje <em>Wygładzanie…</em>, gdy działa lokalne wygładzanie, i znika, gdy tekst trafia do używanego pola. To okno jest wykluczone z nagrywania ekranu, więc nie pojawi się na spotkaniu, w którym bierzesz udział."
         },
         {
-          "p": "Opcja Ukryj nakładkę nagrywania w sekcji Ustawienia → Interfejs sprawia, że nakładka się nie pojawia. Gdy jest widoczna, możesz ją przeciągnąć w inne miejsce. Położenie jest pamiętane także po zmianie monitora."
+          "p": "Opcja „Ukryj nakładkę nagrywania” w sekcji Ustawienia → Interfejs sprawia, że nakładka się nie pojawia. Gdy jest widoczna, możesz ją przeciągnąć w inne miejsce. Położenie jest pamiętane także po zmianie monitora."
         }
       ]
     },
@@ -164,13 +164,13 @@
       "h": "Spotkania",
       "blocks": [
         {
-          "p": "Spotkanie nagrywa Twój mikrofon, a w macOS 14.4+ także dźwięk systemowy. Do rozmowy nie dołącza żaden bot. Parakeet, Whisper, Kyutai i dostępne Apple Speech oddzielają <em>Ja</em> od <em>Inni</em>. To podział na źródła dźwięku, a nie rozpoznawanie poszczególnych osób. Parakeet i Whisper pokazują podgląd, który może się zmienić przed ostatecznym tekstem."
+          "p": "Spotkanie nagrywa Twój mikrofon, a w macOS 14.4+ także dźwięk systemowy. Do rozmowy nie dołącza żaden bot. Parakeet, Whisper, Kyutai i dostępne Apple Speech oddzielają Twój głos (<em>Ja</em>) od pozostałych (<em>Inni</em>). To podział na źródła dźwięku, a nie rozpoznawanie poszczególnych osób. Parakeet i Whisper pokazują podgląd, który może się zmienić przed ostatecznym tekstem."
         },
         {
-          "p": "Spotkania mają działać bez pilnowania: aplikacja powiadamia o rozpoczęciu spotkania z kalendarza, a dzisiejsze wydarzenia mają na ekranie głównym przycisk rozpoczęcia. Soufflé wykrywa, kiedy spotkanie prawdopodobnie się skończyło, i po ostrzeżeniu samo zatrzymuje nagrywanie, a gdy silnik się zatnie lub zniknie mikrofon, odzyskuje sesję albo ratuje to, co się da. Gdy Mac przechodzi w uśpienie, nagranie jest poprawnie zamykane, a po wybudzeniu aplikacja proponuje wznowienie. Zatrzymane spotkanie możesz też wznowić ręcznie przyciskiem <em>Wznów nagrywanie</em>, który dodaje do niego kolejną sesję. Jeśli mikrofon przestanie odpowiadać, pojawi się o tym komunikat z przyciskiem <em>Uruchom ponownie Soufflé</em>."
+          "p": "Spotkań nie trzeba pilnować: aplikacja powiadamia o rozpoczęciu spotkania z kalendarza, a dzisiejsze wydarzenia mają na ekranie głównym przycisk rozpoczęcia. Soufflé wykrywa, kiedy spotkanie prawdopodobnie się skończyło, i po ostrzeżeniu samo zatrzymuje nagrywanie, a gdy silnik się zatnie lub zniknie mikrofon, odzyskuje sesję albo ratuje to, co się da. Gdy Mac przechodzi w uśpienie, nagranie jest poprawnie zamykane, a po wybudzeniu aplikacja proponuje wznowienie. Zatrzymane spotkanie możesz też wznowić ręcznie przyciskiem <em>Wznów nagrywanie</em>, który dodaje do niego kolejną sesję. Jeśli mikrofon przestanie odpowiadać, pojawi się o tym komunikat z przyciskiem <em>Uruchom ponownie Soufflé</em>."
         },
         {
-          "p": "Po 10 minutach bez mowy spotkanie wyświetla ostrzeżenie i zatrzymuje się 2 minuty później, jeśli tego nie anulujesz, a dodatkowym zabezpieczeniem jest limit 4 godzin. Oba limity wyłącza jeden przełącznik, Automatyczne zatrzymywanie spotkań w sekcji Ustawienia → Dźwięk, obok preferowanego mikrofonu."
+          "p": "Po 10 minutach bez mowy Soufflé wyświetla ostrzeżenie i 2 minuty później zatrzymuje spotkanie, jeśli tego nie anulujesz, a dodatkowym zabezpieczeniem jest limit 4 godzin. Oba limity wyłącza jeden przełącznik, „Automatyczne zatrzymywanie spotkań” w sekcji Ustawienia → Dźwięk, obok preferowanego mikrofonu."
         },
         {
           "p": "Zapisywanie dźwięku jest domyślnie wyłączone. Włącz je w sekcji Ustawienia → System → Dane, a dźwięk spotkań będzie przechowywany w niewielkich plikach Opus przez 7 dni, 30 dni lub do czasu usunięcia. Kliknij dowolny wiersz transkrypcji, aby odtworzyć nagranie od tego miejsca. Z dźwiękiem systemowym plik jest stereofoniczny, Ty po lewej, inni po prawej, i zajmuje około 1,5 raza więcej miejsca niż plik mono. Na stronie spotkania pasek odtwarzania pokazuje wtedy dwie ścieżki: Twoją nad linią środkową i pozostałych osób pod nią."
@@ -195,7 +195,7 @@
           "p": "Podsumowanie pomaga odnaleźć poruszone tematy, decyzje i dalsze kroki bez ponownego czytania całego spotkania. Podsumowania powstają tylko po francusku lub angielsku, także ze spotkań po polsku. Punktem odniesienia pozostaje oryginalna transkrypcja."
         },
         {
-          "p": "Zacznij od krótkiego spotkania, około 15 minut. Długie rozmowy trudniej wiernie podsumować lokalnemu AI: zastrzeżenia, warunki i zobowiązania mogą się zgubić."
+          "p": "Zacznij od krótkiego spotkania, około 15 minut. Długie rozmowy trudniej wiernie podsumować lokalnemu modelowi AI: zastrzeżenia, warunki i zobowiązania mogą się zgubić."
         },
         {
           "p": "Mocniejszy Mac uruchomi większe modele, ale nie gwarantuje lepszego podsumowania. Soufflé sprawdza rozwiązania dla różnych konfiguracji Apple Silicon, także tych skromniejszych."
@@ -227,13 +227,13 @@
           "p": "Skracanie przygotowuje krótszą wersję transkrypcji. Może pomóc w tworzeniu podsumowania albo dać zwięzły tekst do osobnego czytania, bez podsumowania."
         },
         {
-          "p": "Cel jest stały: Soufflé zachowuje <strong>65% tekstu</strong>, usuwa mniej więcej jedną trzecią słów i nie ma ustawienia, które to zmienia. Treści chronione mogą zwiększyć zachowaną część. Wersja skrócona zapisana wcześniej z niższą wartością pokazuje w podglądzie „Niska wartość pomija słowa.”, dopóki nie zostanie wygenerowana ponownie. Skracanie może zgubić szczegóły lub zależności, więc zachowaj oryginalną transkrypcję jako punkt odniesienia."
+          "p": "Cel jest stały: Soufflé zachowuje <strong>65% tekstu</strong>, usuwa mniej więcej jedną trzecią słów, a tego celu nie da się zmienić w ustawieniach. Treści chronione mogą zwiększyć zachowaną część. Wersja skrócona zapisana wcześniej z niższą wartością pokazuje w podglądzie „Niska wartość powoduje pomijanie słów.”, dopóki nie zostanie wygenerowana ponownie. Skracanie może zgubić szczegóły lub zależności, więc zachowaj oryginalną transkrypcję jako punkt odniesienia."
         },
         {
           "p": "Jeden przełącznik, <strong>Kompresuj długie transkrypcje przed podsumowaniem</strong>, skraca tekst wejściowy etapów pośrednich i zapisuje czytelną wersję skróconą obok źródła. Krótkie podsumowania korzystają z oryginalnego tekstu i nie tworzą wersji skróconej. Możesz ją też wygenerować na stronie spotkania, bez uruchamiania podsumowania."
         },
         {
-          "p": "Pierwsze pobranie to około 713 MB, a potem lokalnie powstaje około 355 MB wag fp16. Po instalacji przetwarzanie jest lokalne i działa offline. W sekcji Ustawienia → AI możesz też usunąć model kompresji, nawet gdy opcja Podsumowania spotkań jest wyłączona. Zapisane wersje skrócone i preferencje zostają zachowane. Usunięcie nie jest możliwe, gdy model jest zajęty."
+          "p": "Pierwsze pobranie to około 713 MB, a potem lokalnie powstaje około 355 MB wag fp16. Po instalacji przetwarzanie jest lokalne i działa offline. W sekcji Ustawienia → AI możesz też usunąć model kompresji, nawet gdy opcja „Podsumowania spotkań” jest wyłączona. Zapisane wersje skrócone i preferencje zostają zachowane. Usunięcie nie jest możliwe, gdy model jest zajęty."
         },
         {
           "p": "Oryginał zostaje zachowany. Jeśli poprawisz transkrypcję, wygeneruj wersję skróconą ponownie, aby uwzględnić zmiany."
@@ -328,7 +328,7 @@
           "table": [
             [
               "Metoda wklejania<br><span class=\"docs-tab\">Interfejs › Zaawansowane</span>",
-              "Schowek (⌘V), Symulacja pisania lub Pole docelowe, czyli bezpośrednie wpisanie dzięki uprawnieniu Dostępność. Zmień tę opcję, gdy aplikacja odrzuca wklejanie."
+              "„Schowek (⌘V)”, „Symulacja pisania” lub „Pole docelowe”, czyli bezpośrednie wpisanie dzięki uprawnieniu Dostępność. Zmień tę opcję, gdy aplikacja odrzuca wklejanie."
             ],
             [
               "Automatyczne wklejanie po dyktowaniu<br><span class=\"docs-tab\">Interfejs</span>",
@@ -368,7 +368,7 @@
             ],
             [
               "Kolejność preferencji<br><span class=\"docs-tab\">Dźwięk</span>",
-              "Uporządkowana lista preferowanych mikrofonów. Opcja Mikrofon przy zamkniętej pokrywie ustawia osobny mikrofon na czas pracy z zamkniętym laptopem."
+              "Uporządkowana lista preferowanych mikrofonów. Opcja „Mikrofon przy zamkniętej pokrywie” ustawia osobny mikrofon na czas pracy z zamkniętym laptopem."
             ],
             [
               "Automatyczne zatrzymywanie spotkań<br><span class=\"docs-tab\">Dźwięk</span>",
@@ -376,15 +376,15 @@
             ],
             [
               "Opóźnienie zwolnienia modelu<br><span class=\"docs-tab\">Transkrypcja</span>",
-              "Zwalnia pamięć RAM zajętą przez model po 5, 15 lub 60 minutach bezczynności albo Nigdy."
+              "Zwalnia pamięć RAM zajętą przez model po 5, 15 lub 60 minutach bezczynności. Wybierz „Nigdy”, aby go nie zwalniać."
             ],
             [
               "Kalendarz<br><span class=\"docs-tab\">Spotkania</span>",
-              "Wyłączony, dopóki go nie włączysz. Pokazuje dzisiejsze wydarzenia z zaznaczonych kalendarzy, przypomina o nich kilka minut wcześniej (domyślnie 2) i powiadamia o rozpoczęciu, gdy mikrofon jest już używany przez rozmowę. Opcja Tylko spotkania z innymi osobami pomija prywatne blokady czasu."
+              "Wyłączony, dopóki go nie włączysz. Pokazuje dzisiejsze wydarzenia z zaznaczonych kalendarzy, przypomina o nich kilka minut wcześniej (domyślnie 2) i powiadamia o rozpoczęciu, gdy mikrofon jest już używany przez rozmowę. Opcja „Tylko spotkania z innymi osobami” pomija prywatne blokady czasu."
             ],
             [
               "Podsumowania spotkań (eksperymentalne)<br><span class=\"docs-tab\">AI</span>",
-              "Domyślnie wyłączone, a podsumowania powstają tylko po francusku lub angielsku. Włącza szablony instrukcji podsumowań, przełącznik kompresji i działania na stronie spotkania. Karta Silnik AI, wspólna z opcją Wygładzanie dyktowania, pojawia się, gdy włączono jedną z nich, i pokazuje tylko używany silnik: Apple Intelligence albo Ollama z adresem URL i modelem. Wygładzanie dyktowania pozostaje niezależne."
+              "Domyślnie wyłączone, a podsumowania powstają tylko po francusku lub angielsku. Włącza szablony instrukcji podsumowań, przełącznik kompresji i działania na stronie spotkania. Karta „Silnik AI”, wspólna z opcją „Wygładzanie dyktowania”, pojawia się, gdy włączono jedną z nich, i pokazuje tylko używany silnik: Apple Intelligence albo Ollama z adresem URL i modelem. Wygładzanie dyktowania pozostaje niezależne."
             ],
             [
               "Otwieraj podczas logowania<br><span class=\"docs-tab\">System</span>",
@@ -429,12 +429,12 @@
             ],
             [
               "localhost:11434",
-              "Twój serwer Ollama do podsumowań i funkcji Wygładzanie dyktowania. Serwer otrzymuje tekst do przetworzenia. Z adresem localhost tekst zostaje na tym Macu, a ze zdalnym adresem wybranym w sekcji Ustawienia → AI trafia na tamten serwer. Modele Ollama pobiera sam ten serwer."
+              "Twój serwer Ollama do podsumowań i funkcji „Wygładzanie dyktowania”. Serwer otrzymuje tekst do przetworzenia. Z adresem localhost tekst zostaje na tym Macu, a ze zdalnym adresem wybranym w sekcji Ustawienia → AI trafia na tamten serwer. Modele Ollama pobiera sam ten serwer."
             ]
           ]
         },
         {
-          "p": "Dźwięk zostaje na Twoim Macu. Transkrypcje, notatki i podsumowania są zapisywane w lokalnej bazie SQLite, a wyeksportujesz je w sekcji Ustawienia → System → Dane. Przy domyślnych ustawieniach tekst również jest przetwarzany lokalnie. Jeśli skonfigurujesz zdalny serwer Ollama, otrzyma on tekst używany przez podsumowania lub Wygładzanie dyktowania."
+          "p": "Dźwięk zostaje na Twoim Macu. Transkrypcje, notatki i podsumowania są zapisywane w lokalnej bazie SQLite, a wyeksportujesz je w sekcji Ustawienia → System → Dane. Przy domyślnych ustawieniach tekst również jest przetwarzany lokalnie. Jeśli skonfigurujesz zdalny serwer Ollama, otrzyma on tekst używany przez podsumowania lub funkcję „Wygładzanie dyktowania”."
         }
       ]
     },
@@ -478,7 +478,7 @@
       "h": "Eksport",
       "blocks": [
         {
-          "p": "Każde spotkanie wyeksportujesz jako Markdown, JSON lub napisy SRT/VTT, razem z nagranym dźwiękiem, jeśli jest przechowywany. Spotkanie w trakcie nagrywania eksportuje z ekranu nagrywania dotychczasowy tekst w tych samych formatach, a jego dźwięk jest dostępny po zatrzymaniu. Całe archiwum eksportuje się jako zwykły folder z plikami Markdown i JSON. Bez zamkniętego formatu i bez późniejszych migracji."
+          "p": "Każde spotkanie wyeksportujesz jako Markdown, JSON lub napisy SRT/VTT, razem z nagranym dźwiękiem, jeśli jest przechowywany. Z trwającego spotkania możesz na ekranie nagrywania wyeksportować dotychczasowy tekst w tych samych formatach, a dźwięk będzie dostępny po zatrzymaniu. Całe archiwum wyeksportujesz jako zwykły folder z plikami Markdown i JSON. Bez zamkniętego formatu i bez późniejszych migracji."
         }
       ]
     },
@@ -649,7 +649,7 @@
             ],
             [
               "<code>--aec-replay &lt;WAV&gt;</code>",
-              "Narzędzie dla programistów do usuwania echa. Odtwarza bezstratne nagranie stereo float32 48 kHz (mikrofon po lewej, dźwięk systemowy po prawej) i zawsze wypisuje metryki w formacie JSON. Aplikacja zapisuje taki plik tylko wtedy, gdy uruchomiono ją z <code>SOUFFLE_AEC_DIAGNOSTIC=1</code>, a przechowywanie dźwięku spotkań jest włączone."
+              "Narzędzie dla programistów do usuwania echa. Odtwarza bezstratne nagranie stereo float32 48 kHz (mikrofon po lewej, dźwięk systemowy po prawej) i zawsze wypisuje metryki w formacie JSON. Aplikacja zapisuje taki plik tylko wtedy, gdy uruchomiono ją z <code>SOUFFLE_AEC_DIAGNOSTIC=1</code>, a przechowywanie dźwięku spotkań jest włączone."
             ]
           ]
         },
@@ -685,7 +685,7 @@
           "code": "{\"text\":\"…\",\"audio_seconds\":12.5,\"engine\":\"…\",\"model\":\"…\",\"backend\":\"…\",\n \"profile_source\":\"persisted_settings\",\"runs\":[{\"wall_ms\":900.0,\"rtf\":13.9}]}"
         },
         {
-          "p": "<strong>Działania na spotkaniach.</strong> Identyfikatory spotkań podaje narzędzie MCP <code>list_meetings</code>. Oba działania są eksperymentalne i działają niezależnie od tego, czy w aplikacji włączono opcję Podsumowania spotkań. Zmiany podane w poleceniu dotyczą jednego uruchomienia i nie są zapisywane."
+          "p": "<strong>Działania na spotkaniach.</strong> Identyfikatory spotkań podaje narzędzie MCP <code>list_meetings</code>. Oba działania są eksperymentalne i działają niezależnie od tego, czy w aplikacji włączono opcję „Podsumowania spotkań”. Zmiany podane w poleceniu dotyczą jednego uruchomienia i nie są zapisywane."
         },
         {
           "code": "souffle --summarize-meeting MEETING_ID\nsouffle --summarize-meeting MEETING_ID --summary-provider ollama --json\nsouffle --summarize-meeting MEETING_ID --summary-model qwen2.5:7b --summary-compression on\nsouffle --compact-meeting MEETING_ID --json\nsouffle --summarize-meeting MEETING_ID --database /path/to/copy.db"
@@ -752,7 +752,7 @@
               "Nagrywanie dźwięku systemowego wymaga macOS 14.4 lub nowszego i uprawnienia Dźwięk systemowy. Gdy jest niedostępne, transkrypcja ma oznaczenie <em>Tylko mikrofon</em> i obejmuje tylko Twój mikrofon."
             ],
             [
-              "Skrót Przytrzymaj i mów z jednym klawiszem nie działa",
+              "Skrót „Przytrzymaj i mów” z jednym klawiszem nie działa",
               "Pojedyncze klawisze modyfikujące i F5–F12 wymagają uprawnienia Dostępność. Prowadzi do niego sekcja Ustawienia → System → Uprawnienia."
             ],
             [
@@ -761,11 +761,11 @@
             ],
             [
               "Jedna aplikacja odrzuca wklejanie",
-              "Terminale i pola zabezpieczone często odrzucają symulowane ⌘V. Zmień opcję Metoda wklejania na Symulacja pisania w sekcji Ustawienia → Interfejs → Zaawansowane."
+              "Terminale i pola zabezpieczone często odrzucają symulowane ⌘V. W sekcji Ustawienia → Interfejs → Zaawansowane zmień opcję „Metoda wklejania” na „Symulacja pisania”."
             ],
             [
               "Używany jest niewłaściwy mikrofon",
-              "Przenieś wybrany mikrofon na początek listy Kolejność preferencji i wskaż osobny w opcji Mikrofon przy zamkniętej pokrywie, w sekcji Ustawienia → Dźwięk."
+              "Przenieś wybrany mikrofon na początek listy „Kolejność preferencji” i wskaż osobny w opcji „Mikrofon przy zamkniętej pokrywie”, w sekcji Ustawienia → Dźwięk."
             ],
             [
               "Wygładzanie lub podsumowania nic nie robią",
@@ -963,7 +963,7 @@
             ],
             [
               "2. Sesja",
-              "W wątku <code>engine-actor</code> dyktowanie i spotkania bez podziału używają trybu <code>SingleMode</code>, sterowanego wykrywaniem mowy. Spotkania, które oddzielają Ja od Inni, używają trybu <code>DiarizedMode</code>: oba źródła przechodzą przez jeden silnik jako dwie ścieżki przesuwające się razem."
+              "W wątku <code>engine-actor</code> dyktowanie i spotkania bez podziału używają trybu <code>SingleMode</code>, sterowanego wykrywaniem mowy. Spotkania z podziałem Ja/Inni używają trybu <code>DiarizedMode</code>: oba źródła przechodzą przez jeden silnik jako dwie ścieżki przesuwające się razem."
             ],
             [
               "3. Tekst",
@@ -982,7 +982,7 @@
     },
     {
       "id": "mcp-sidecar",
-      "h": "Baza danych i serwer MCP",
+      "h": "Baza danych i serwer MCP",
       "icon": "server",
       "blocks": [
         {
@@ -1021,7 +1021,7 @@
           "code": "./scripts/build-mcp-sidecar.test.sh\ncargo fmt --manifest-path app/Cargo.toml --all -- --check\ncargo clippy --locked --manifest-path app/Cargo.toml --workspace --all-targets -- -D warnings\ncargo test --locked --manifest-path app/Cargo.toml --workspace\n./scripts/check_slint_translations.sh"
         },
         {
-          "p": "Pull requesty do <code>develop</code> uruchamiają tylko szybkie testy na Linuksie. Pełna natywna kompilacja działa, gdy <code>develop</code> jest promowane do <code>master</code>, więc uruchom powyższe polecenia lokalnie. Jeśli zmieniasz tabelę odczytywaną przez serwer MCP, uruchom też <code>cargo test --manifest-path app/Cargo.toml --test mcp_sidecar_contract</code>."
+          "p": "Pull requesty do <code>develop</code> uruchamiają tylko szybkie testy na Linuksie. Pełna natywna kompilacja rusza, gdy zmiany z <code>develop</code> trafiają do <code>master</code>, więc uruchom powyższe polecenia lokalnie. Jeśli zmieniasz tabelę odczytywaną przez serwer MCP, uruchom też <code>cargo test --manifest-path app/Cargo.toml --test mcp_sidecar_contract</code>."
         }
       ]
     },
@@ -1034,7 +1034,7 @@
           "table": [
             [
               "Gałęzie",
-              "Utwórz gałąź z <code>develop</code> i do niej skieruj pull request. <code>master</code> przyjmuje tylko promocje."
+              "Utwórz gałąź z <code>develop</code> i do niej skieruj pull request. <code>master</code> przyjmuje wyłącznie zmiany stamtąd."
             ],
             [
               "Commity",

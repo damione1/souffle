@@ -179,7 +179,8 @@ msgstr "Notatki ze spotkania"
 #: ui/meeting_detail.slint:503
 msgctxt "MeetingDetail"
 msgid "Les notes sont enregistrées avec la réunion et améliorent le résumé."
-msgstr "Notatki są zapisywane razem ze spotkaniem i ulepszają podsumowanie."
+msgstr ""
+"Notatki są zapisywane razem ze spotkaniem i poprawiają jakość podsumowania."
 
 #: ui/meeting_detail.slint:533
 msgctxt "MeetingDetail"
@@ -1253,7 +1254,7 @@ msgstr "Rozwiń podgląd"
 #: ui/components/compact_transcript_section.slint:130
 msgctxt "CompactTranscriptSection"
 msgid "Une valeur basse omet des mots."
-msgstr "Niska wartość pomija słowa."
+msgstr "Niska wartość powoduje pomijanie słów."
 
 #: ui/components/timeline_section.slint:43
 msgctxt "TimelineSection"
@@ -1454,7 +1455,10 @@ msgid ""
 "Le micro « {} » ne répond toujours pas : sa dernière ouverture est encore "
 "bloquée dans macOS. Choisissez un autre micro, ou redémarrez Soufflé pour le "
 "réutiliser."
-msgstr "Mikrofon „{}” nadal nie odpowiada: jego ostatnie otwarcie wciąż jest zablokowane w macOS. Wybierz inny mikrofon lub uruchom ponownie Soufflé, aby znów go używać."
+msgstr ""
+"Mikrofon „{}” nadal nie odpowiada: ostatnia próba jego otwarcia wciąż jest "
+"zablokowana w macOS. Wybierz inny mikrofon lub uruchom ponownie Soufflé, aby "
+"znów go używać."
 
 #: ui/components/mic_stall_banner.slint:17
 msgctxt "MicStallBanner"
@@ -1613,7 +1617,9 @@ msgctxt "SummarySection"
 msgid ""
 "Aucun fournisseur de résumé disponible. Activez Apple Intelligence ou "
 "connectez Ollama dans Réglages › IA."
-msgstr "Brak dostępnego dostawcy podsumowań. Włącz Apple Intelligence lub połącz Ollama: Ustawienia › AI."
+msgstr ""
+"Brak dostępnego dostawcy podsumowań. Włącz Apple Intelligence lub połącz "
+"serwer Ollama w sekcji Ustawienia › AI."
 
 #: ui/components/summary_section.slint:163
 msgctxt "SummarySection"
@@ -1633,7 +1639,9 @@ msgstr "Wygeneruj podsumowanie (eksperymentalne)"
 #: ui/components/summary_section.slint:217
 msgctxt "SummarySection"
 msgid "Points clés et actions, générés sur l’appareil"
-msgstr "Najważniejsze punkty i zadania, po francusku lub angielsku, generowane na tym Macu"
+msgstr ""
+"Najważniejsze punkty i zadania po francusku lub angielsku, generowane na tym "
+"Macu"
 
 #: ui/components/summary_section.slint:241
 msgctxt "SummarySection"
@@ -2018,7 +2026,7 @@ msgstr "Wirtualny"
 #: ui/components/picker_labels.slint:22
 msgctxt "PickerLabels"
 msgid "Agrégé"
-msgstr "Zagregowany"
+msgstr "Zespolony"
 
 #: ui/components/picker_labels.slint:23
 msgctxt "PickerLabels"
@@ -2516,7 +2524,10 @@ msgid ""
 "Le champ ciblé utilise l'accessibilité pour insérer dans la sélection. "
 "Utilisez la frappe simulée si une app refuse le ⌘V synthétique (terminaux, "
 "champs sécurisés)."
-msgstr "Pole docelowe wstawia tekst w miejscu zaznaczenia przez funkcje dostępności. Wybierz symulację pisania, jeśli aplikacja odrzuca symulowane ⌘V (terminale, pola zabezpieczone)."
+msgstr ""
+"Opcja „Pole docelowe” wstawia tekst w miejscu zaznaczenia przez funkcje "
+"dostępności. Wybierz opcję „Symulacja pisania”, jeśli aplikacja odrzuca "
+"symulowane ⌘V (terminale, pola zabezpieczone)."
 
 #: ui/components/settings/interface_section.slint:411
 msgctxt "InterfaceSection"
@@ -3122,7 +3133,7 @@ msgstr "Pisownia"
 #: ui/components/settings/dictionary_section.slint:221
 msgctxt "DictionarySection"
 msgid "ex. vaysix"
-msgstr "np. vaysix"
+msgstr "np. kubernetis"
 
 #: ui/components/settings/dictionary_section.slint:222
 msgctxt "DictionarySection"

@@ -11,22 +11,22 @@
   },
   "dictation": {
     "title": "Dyktowanie po polsku w aplikacjach na Macu",
-    "description": "Dyktuj lokalnie w aplikacjach na Macu. Ustaw skrót klawiszowy, tryb Przytrzymaj i mów, nakładkę oraz automatyczne wklejanie tekstu.",
+    "description": "Dyktuj lokalnie w aplikacjach na Macu. Ustaw skrót klawiszowy, tryb „Przytrzymaj i mów”, nakładkę oraz automatyczne wklejanie tekstu.",
     "intro": "Soufflé nagrywa Twój głos po naciśnięciu globalnego skrótu i zamienia go na tekst na Twoim Macu. Do dyktowania po polsku wybierz model Parakeet lub Whisper. Wynik możesz skopiować lub wstawić do używanej aplikacji, bez przechodzenia do osobnego edytora.",
     "steps": [
-      "Ustaw kursor tam, gdzie ma się pojawić tekst, i naciśnij skrót dyktowania. Skróty Włącz lub wyłącz nagrywanie oraz Przytrzymaj i mów ustawisz w sekcji Ustawienia → Interfejs.",
+      "Ustaw kursor tam, gdzie ma się pojawić tekst, i naciśnij skrót dyktowania. Skróty „Włącz lub wyłącz nagrywanie” oraz „Przytrzymaj i mów” ustawisz w sekcji Ustawienia → Interfejs.",
       "Mów, a potem zatrzymaj nagrywanie. Parakeet i Whisper pokazują podgląd na żywo i podają ostateczny tekst po zatrzymaniu. Kyutai, tylko dla francuskiego i angielskiego, wypisuje tekst na bieżąco.",
-      "Wklej skopiowany tekst lub włącz automatyczne wklejanie. Jeśli aplikacja odrzuca tekst, sprawdź uprawnienie Dostępność albo wybierz opcję Symulacja pisania w sekcji Ustawienia → Interfejs → Zaawansowane."
+      "Wklej skopiowany tekst lub włącz automatyczne wklejanie. Jeśli aplikacja odrzuca tekst, sprawdź uprawnienie Dostępność albo wybierz opcję „Symulacja pisania” w sekcji Ustawienia → Interfejs → Zaawansowane."
     ]
   },
   "meetings": {
     "title": "Lokalna transkrypcja spotkań na Macu",
-    "description": "Transkrybuj spotkania na Macu bez chmury i bota. Nagrywaj mikrofon i dźwięk systemowy, z podziałem na Ja i Inni, i wznawiaj sesje.",
-    "intro": "Spotkanie łączy Twój mikrofon z dźwiękiem odtwarzanym na Macu, a do rozmowy nie dołącza żaden bot. Parakeet, Whisper, Kyutai i dostępne Apple Speech oddzielają Ja od Inni. To podział na mikrofon i dźwięk systemowy: nie rozpoznaje poszczególnych osób po imieniu.",
+    "description": "Transkrybuj spotkania na Macu bez chmury i bota. Nagrywaj mikrofon i dźwięk systemowy z podziałem Ja/Inni, wznawiaj sesje i eksportuj tekst.",
+    "intro": "Spotkanie łączy Twój mikrofon z dźwiękiem odtwarzanym na Macu, a do rozmowy nie dołącza żaden bot. Parakeet, Whisper, Kyutai i dostępne Apple Speech oddzielają Twój głos (Ja) od pozostałych (Inni). To podział na mikrofon i dźwięk systemowy: nie rozpoznaje poszczególnych osób po imieniu.",
     "steps": [
       "Do nagrywania dźwięku systemowego potrzebujesz macOS 14.4 lub nowszego i odpowiedniego uprawnienia. Wybierz lokalny silnik, dla polskiego Parakeet lub Whisper. Apple Speech wymaga dodatkowo zgodnego Maca z macOS 26 i zasobów językowych.",
-      "Rozpocznij spotkanie na ekranie głównym lub z wydarzenia w kalendarzu. Sprawdź, czy dźwięk systemowy jest aktywny: oznaczenie Tylko mikrofon mówi, że pozostałe osoby nie są nagrywane.",
-      "Zatrzymaj spotkanie i przejrzyj transkrypcję. Kliknij Wznów nagrywanie, aby dodać kolejną sesję, albo wyeksportuj wynik. Aby wypróbować eksperymentalne podsumowania (tylko po francusku lub angielsku) i skracanie, włącz najpierw Ustawienia → AI → Podsumowania spotkań."
+      "Rozpocznij spotkanie na ekranie głównym lub z wydarzenia w kalendarzu. Sprawdź, czy dźwięk systemowy jest aktywny: oznaczenie „Tylko mikrofon” mówi, że pozostałe osoby nie są nagrywane.",
+      "Zatrzymaj spotkanie i przejrzyj transkrypcję. Kliknij „Wznów nagrywanie”, aby dodać kolejną sesję, albo wyeksportuj wynik. Aby wypróbować eksperymentalne podsumowania (tylko po francusku lub angielsku) i skracanie, włącz najpierw Ustawienia → AI → Podsumowania spotkań."
     ]
   },
   "models": {
@@ -44,7 +44,7 @@
     "description": "Eksperymentalne podsumowania spotkań w Soufflé powstają tylko po francusku lub angielsku. Zobacz, czego oczekiwać i jak je włączyć.",
     "intro": "Łatwiej znajdziesz najważniejsze informacje ze spotkania, a oryginalna transkrypcja zostanie zachowana. Podsumowania powstają tylko po francusku lub angielsku, także ze spotkań po polsku. Ta funkcja i wersje skrócone są nadal testowane.",
     "steps": [
-      "Włącz opcję Podsumowania spotkań w sekcji Ustawienia → AI.",
+      "Włącz opcję „Podsumowania spotkań” w sekcji Ustawienia → AI.",
       "Wybierz Apple Intelligence, jeśli jest dostępne, lub model Ollama.",
       "Otwórz zakończone spotkanie, aby wygenerować podsumowanie po francusku lub angielsku albo wersję skróconą."
     ]
@@ -64,7 +64,7 @@
     "description": "Brak dźwięku spotkania, tekst się nie wkleja, model się nie pobiera? Sprawdź uprawnienia, mikrofon i logi albo zgłoś problem.",
     "intro": "Zacznij od objawu i sprawdź uprawnienie, model lub dostawcę, od którego zależy dana funkcja. Większość problemów z nagrywaniem i wklejaniem da się wyjaśnić bez usuwania danych.",
     "steps": [
-      "Otwórz Ustawienia → System → Uprawnienia i w razie potrzeby sprawdź uprawnienia Mikrofon, Dźwięk systemowy i Dostępność. Kliknij Napraw, jeśli wpis Dostępność przestał działać po uaktualnieniu.",
+      "Otwórz Ustawienia → System → Uprawnienia i w razie potrzeby sprawdź uprawnienia Mikrofon, Dźwięk systemowy i Dostępność. Kliknij „Napraw”, jeśli wpis Dostępność przestał działać po uaktualnieniu.",
       "Sprawdź kolejność mikrofonów, model mowy i dostawcę AI. Do polskiego potrzebujesz modelu Parakeet lub Whisper. Brak dźwięku systemowego, wymieszana transkrypcja i niedostępne podsumowanie mają różne przyczyny.",
       "Jeśli problem nie ustępuje, zbierz ostatnie logi i opisz w zgłoszeniu na GitHubie wersję macOS, model Maca i urządzenia audio. Zrób kopię zapasową, zanim usuniesz dane aplikacji."
     ]
