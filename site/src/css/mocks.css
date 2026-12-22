@@ -542,3 +542,7 @@
   .m-row.is-now .m-row-meta:nth-last-child(3) { display: none; }
   .m-row.is-now .m-row-meta { align-self: flex-start; }
 }
+
+@media (max-width: 374px) {
+  .tr-head, .notes-head { flex-wrap: wrap; }
+}

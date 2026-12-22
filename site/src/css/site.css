@@ -623,6 +623,10 @@ html { scrollbar-color: var(--ink) var(--paper); }
   .run-toggle { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; }
   .run-word { display: flex; align-items: center; justify-content: center; min-height: 44px; flex-shrink: 1; min-width: 0; text-align: center; }
 }
+/* The smallest phones have no room for the name beside the download link. */
+@media (max-width: 374px) {
+  .wordmark span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
 @media (max-width: 780px) {
   .copyline { align-items: flex-start; flex-wrap: wrap; }
   .copyline code { white-space: normal; overflow-wrap: anywhere; }
