@@ -1,0 +1,39 @@
+{
+  "eyebrow": "Napisz do mnie",
+  "title": "Kontakt w sprawie Soufflé",
+  "intro": "Masz pytanie, uwagę lub pomysł na projekt? Napisz do mnie tutaj.",
+  "name": "Imię i nazwisko",
+  "email": "Adres e-mail",
+  "topic": "Czego dotyczy wiadomość?",
+  "message": "Wiadomość",
+  "topics": {
+    "project": "Projekt lub współpraca",
+    "support": "Pomoc techniczna",
+    "feedback": "Opinia",
+    "other": "Coś innego"
+  },
+  "messageHelp": "Od 10 do 5000 znaków. Nie podawaj haseł, danych logowania ani poufnego kodu źródłowego.",
+  "privacy": "Imię i nazwisko, adres e-mail i wiadomość trafiają do autora projektu, aby mógł Ci odpowiedzieć. Formularz używa Cloudflare Turnstile do ochrony przed spamem.",
+  "submit": "Wyślij wiadomość",
+  "sending": "Wysyłanie…",
+  "loading": "Przygotowywanie formularza…",
+  "checking": "Przed wysłaniem ukończ weryfikację antyspamową.",
+  "sent": "Wiadomość została wysłana. Dziękuję. Odpowiem e-mailem.",
+  "challenge": "Weryfikacja antyspamowa wygasła lub się nie powiodła. Przejdź ją ponownie.",
+  "unavailable": "Formularz jest chwilowo niedostępny. Twój tekst został zachowany. Spróbuj ponownie później lub skorzystaj ze zgłoszeń na GitHubie.",
+  "rate": "Zbyt wiele prób. Poczekaj minutę, zanim spróbujesz ponownie. Twój tekst został zachowany.",
+  "invalid": "Sprawdź zaznaczone pola.",
+  "tooLarge": "Wiadomość jest za długa. Skróć ją i spróbuj ponownie.",
+  "fields": {
+    "name": "Podaj imię i nazwisko (do 100 znaków).",
+    "email": "Podaj prawidłowy adres e-mail.",
+    "topic": "Wybierz temat z listy.",
+    "message": "Napisz od 10 do 5000 znaków."
+  },
+  "fallback": "Możesz też otworzyć zgłoszenie na GitHubie.",
+  "noScript": "Weryfikacja antyspamowa wymaga JavaScriptu. Możesz też otworzyć zgłoszenie na GitHubie.",
+  "asideTitle": "Od czego zacząć",
+  "asideText": "Napisz krótko, w czym rzecz i co chcesz osiągnąć. Przy problemach technicznych podaj system operacyjny i jego wersję.",
+  "issues": "Udało Ci się znaleźć powtarzalny błąd?",
+  "issueLink": "Otwórz zgłoszenie na GitHubie"
+}

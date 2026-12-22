@@ -1,0 +1,92 @@
+{
+  "getting-started": {
+    "title": "Pierwsze kroki z Soufflé na Macu",
+    "description": "Zainstaluj Soufflé na Macu z Apple Silicon, nadaj uprawnienia, pobierz model Parakeet lub Whisper i podyktuj pierwszy tekst po polsku.",
+    "intro": "Potrzebujesz zgodnego Maca, aplikacji i jednego modelu mowy. Dyktowanie nie wymaga konta ani dostawcy AI. Nagrywanie dźwięku spotkań dodasz, gdy będzie potrzebne, a lokalne podsumowania to eksperymentalna opcja, którą włącza się osobno i która tworzy tekst tylko po francusku lub angielsku.",
+    "steps": [
+      "Zainstaluj Soufflé przez Homebrew lub z podpisanego pliku DMG z GitHuba, a potem otwórz aplikację z folderu Aplikacje.",
+      "Nadaj uprawnienie Mikrofon, wybierz model mowy i poczekaj na jego pierwsze pobranie. Do języka polskiego wybierz Parakeet lub Whisper, zanim zaczniesz dyktować: domyślny model Kyutai 1B obsługuje tylko francuski i angielski.",
+      "Nagraj krótkie dyktowanie i sprawdź tekst. Jeśli ma trafiać prosto do używanej aplikacji, włącz automatyczne wklejanie i nadaj uprawnienie Dostępność."
+    ]
+  },
+  "dictation": {
+    "title": "Dyktowanie po polsku w aplikacjach na Macu",
+    "description": "Dyktuj lokalnie w aplikacjach na Macu. Ustaw skrót klawiszowy, tryb Przytrzymaj i mów, nakładkę oraz automatyczne wklejanie tekstu.",
+    "intro": "Soufflé nagrywa Twój głos po naciśnięciu globalnego skrótu i zamienia go na tekst na Twoim Macu. Do dyktowania po polsku wybierz model Parakeet lub Whisper. Wynik możesz skopiować lub wstawić do używanej aplikacji, bez przechodzenia do osobnego edytora.",
+    "steps": [
+      "Ustaw kursor tam, gdzie ma się pojawić tekst, i naciśnij skrót dyktowania. Skróty Włącz lub wyłącz nagrywanie oraz Przytrzymaj i mów ustawisz w sekcji Ustawienia → Interfejs.",
+      "Mów, a potem zatrzymaj nagrywanie. Parakeet i Whisper pokazują podgląd na żywo i podają ostateczny tekst po zatrzymaniu. Kyutai, tylko dla francuskiego i angielskiego, wypisuje tekst na bieżąco.",
+      "Wklej skopiowany tekst lub włącz automatyczne wklejanie. Jeśli aplikacja odrzuca tekst, sprawdź uprawnienie Dostępność albo wybierz opcję Symulacja pisania w sekcji Ustawienia → Interfejs → Zaawansowane."
+    ]
+  },
+  "meetings": {
+    "title": "Lokalna transkrypcja spotkań na Macu",
+    "description": "Transkrybuj spotkania na Macu bez chmury i bota. Nagrywaj mikrofon i dźwięk systemowy, z podziałem na Ja i Inni, i wznawiaj sesje.",
+    "intro": "Spotkanie łączy Twój mikrofon z dźwiękiem odtwarzanym na Macu, a do rozmowy nie dołącza żaden bot. Parakeet, Whisper, Kyutai i dostępne Apple Speech oddzielają Ja od Inni. To podział na mikrofon i dźwięk systemowy: nie rozpoznaje poszczególnych osób po imieniu.",
+    "steps": [
+      "Do nagrywania dźwięku systemowego potrzebujesz macOS 14.4 lub nowszego i odpowiedniego uprawnienia. Wybierz lokalny silnik, dla polskiego Parakeet lub Whisper. Apple Speech wymaga dodatkowo zgodnego Maca z macOS 26 i zasobów językowych.",
+      "Rozpocznij spotkanie na ekranie głównym lub z wydarzenia w kalendarzu. Sprawdź, czy dźwięk systemowy jest aktywny: oznaczenie Tylko mikrofon mówi, że pozostałe osoby nie są nagrywane.",
+      "Zatrzymaj spotkanie i przejrzyj transkrypcję. Kliknij Wznów nagrywanie, aby dodać kolejną sesję, albo wyeksportuj wynik. Aby wypróbować eksperymentalne podsumowania (tylko po francusku lub angielsku) i skracanie, włącz najpierw Ustawienia → AI → Podsumowania spotkań."
+    ]
+  },
+  "models": {
+    "title": "Jaki model rozpoznawania mowy wybrać do polskiego?",
+    "description": "Do języka polskiego wybierz Parakeet lub Whisper. Porównaj modele w Soufflé: języki, podgląd na żywo, podział Ja/Inni, rozmiar i działanie offline.",
+    "intro": "Do dyktowania i transkrypcji po polsku wybierz w Soufflé model Parakeet TDT 0.6B v3 lub Whisper Large V3 Turbo. Domyślny model Kyutai STT 1B obsługuje tylko francuski i angielski. Parakeet i Whisper przetwarzają dźwięk fragmentami już podczas nagrywania, więc podgląd może się zmieniać wraz z kontekstem, a po zatrzymaniu powstaje ostateczny tekst. Kyutai wypisuje tekst na bieżąco. Apple Speech rozpoznaje mowę stopniowo na zgodnych systemach. Na spotkaniach wszystkie stosują ten sam podział Ja/Inni.",
+    "steps": [
+      "Do polskiego zacznij od modelu Parakeet: jest najmniejszy (670 MB) i szybki na CPU. Whisper (1,6 GB) działa na GPU. Oba same rozpoznają język, pokazują podgląd na żywo i na spotkaniach stosują podział Ja/Inni.",
+      "Jeśli dyktujesz po francusku lub angielsku, możesz użyć Kyutai STT 1B, który wypisuje tekst na bieżąco. Dostępność Apple Speech zależy od Maca oraz jego języka i regionu. Te modele również stosują na spotkaniach podział Ja/Inni.",
+      "Wybierz silnik w sekcji Ustawienia → Transkrypcja i dokończ pobieranie, zanim przejdziesz w tryb offline. Apple Speech wymaga zgodnego Maca z macOS 26 i zasobów językowych, którymi zarządza macOS. Pliki wybranego modelu usuniesz w sekcji Ustawienia → Transkrypcja. Jeśli model pozostanie wybrany, zostanie pobrany ponownie przy następnym uruchomieniu."
+    ]
+  },
+  "summaries": {
+    "title": "Podsumowania spotkań po francusku lub angielsku",
+    "description": "Eksperymentalne podsumowania spotkań w Soufflé powstają tylko po francusku lub angielsku. Zobacz, czego oczekiwać i jak je włączyć.",
+    "intro": "Łatwiej znajdziesz najważniejsze informacje ze spotkania, a oryginalna transkrypcja zostanie zachowana. Podsumowania powstają tylko po francusku lub angielsku, także ze spotkań po polsku. Ta funkcja i wersje skrócone są nadal testowane.",
+    "steps": [
+      "Włącz opcję Podsumowania spotkań w sekcji Ustawienia → AI.",
+      "Wybierz Apple Intelligence, jeśli jest dostępne, lub model Ollama.",
+      "Otwórz zakończone spotkanie, aby wygenerować podsumowanie po francusku lub angielsku albo wersję skróconą."
+    ]
+  },
+  "privacy-and-data": {
+    "title": "Prywatność, dane lokalne i eksport w Soufflé",
+    "description": "Sprawdź, z czym łączy się Soufflé, gdzie leżą dane oraz jak je wyeksportować lub usunąć. Poznaj serwer MCP i wyjątek: zdalny serwer Ollama.",
+    "intro": "Rozpoznawanie mowy działa lokalnie, a archiwum leży w folderze, nad którym masz pełną kontrolę. Ten poradnik wymienia połączenia sieciowe, wyjaśnia eksport i usuwanie danych oraz pokazuje, jak używać transkrypcji w klientach MCP i w wierszu poleceń.",
+    "steps": [
+      "Zostaw Ollama pod adresem localhost, jeśli teksty do podsumowań i wygładzania dyktowania mają pozostać na tym Macu. Wybrany przez Ciebie zdalny serwer otrzymuje tekst wysyłany do tych zadań.",
+      "Archiwum pokażesz w Finderze lub wyeksportujesz w sekcji Ustawienia → System → Dane. Zrób kopię folderu danych, zanim go przeniesiesz lub usuniesz.",
+      "Wyeksportuj spotkanie, jeśli potrzebujesz jednej transkrypcji, albo całe archiwum. Klienta MCP podłącz tylko wtedy, gdy ma mieć dostęp do Twoich lokalnych transkrypcji."
+    ]
+  },
+  "troubleshooting": {
+    "title": "Rozwiązywanie problemów z Soufflé na Macu",
+    "description": "Brak dźwięku spotkania, tekst się nie wkleja, model się nie pobiera? Sprawdź uprawnienia, mikrofon i logi albo zgłoś problem.",
+    "intro": "Zacznij od objawu i sprawdź uprawnienie, model lub dostawcę, od którego zależy dana funkcja. Większość problemów z nagrywaniem i wklejaniem da się wyjaśnić bez usuwania danych.",
+    "steps": [
+      "Otwórz Ustawienia → System → Uprawnienia i w razie potrzeby sprawdź uprawnienia Mikrofon, Dźwięk systemowy i Dostępność. Kliknij Napraw, jeśli wpis Dostępność przestał działać po uaktualnieniu.",
+      "Sprawdź kolejność mikrofonów, model mowy i dostawcę AI. Do polskiego potrzebujesz modelu Parakeet lub Whisper. Brak dźwięku systemowego, wymieszana transkrypcja i niedostępne podsumowanie mają różne przyczyny.",
+      "Jeśli problem nie ustępuje, zbierz ostatnie logi i opisz w zgłoszeniu na GitHubie wersję macOS, model Maca i urządzenia audio. Zrób kopię zapasową, zanim usuniesz dane aplikacji."
+    ]
+  },
+  "architecture": {
+    "title": "Jak zbudowano Soufflé",
+    "description": "Architektura Soufflé dla współtwórców: moduły, wątki, reguła blokad chroniąca przed zawieszeniem, maszyna stanów i droga od mikrofonu do bazy.",
+    "intro": "Soufflé to jeden proces w języku Rust z natywnym interfejsem Slint. Ten poradnik opisuje to, co najtrudniej odkryć samodzielnie przy zmianach w kodzie: co do czego należy, który wątek za co odpowiada i jakie reguły dbają o responsywność aplikacji i bezpieczeństwo transkrypcji.",
+    "steps": [
+      "Przeczytaj opis obszaru roboczego, aby znaleźć potrzebny moduł: backend w app/src, interfejs w app/souffle-slint, serwer MCP w app/souffle-mcp.",
+      "Poznaj regułę blokad, zanim zmienisz stan lub okna: nigdy nie wywołuj operacji na oknie, trzymając mutex AppState.",
+      "Prześledź drogę ramki dźwięku od mikrofonu do SQLite, aby zobaczyć, gdzie segment jest wyświetlany, zapisywany i indeksowany."
+    ]
+  },
+  "contributing": {
+    "title": "Współtworzenie Soufflé",
+    "description": "Zbuduj Soufflé ze źródeł na Macu z Apple Silicon, uruchom wymagane testy, poznaj konwencje projektu i proces wydawania wersji.",
+    "intro": "Soufflé to projekt open source na licencji GPL. Ten poradnik opisuje lokalną konfigurację, testy do uruchomienia przed pull requestem, konwencje kodu i drogę zmiany do wydania.",
+    "steps": [
+      "Zainstaluj Rust, narzędzia wiersza poleceń Xcode i cmake, a potem uruchom make nightly, aby zbudować i otworzyć Soufflé Nightly.",
+      "Utwórz gałąź z develop, wprowadź zmianę i uruchom lokalnie formatowanie, Clippy, testy oraz kontrolę tłumaczeń.",
+      "Otwórz pull request do gałęzi develop, z komunikatem commita w formacie Conventional Commits."
+    ]
+  }
+}
