@@ -1,0 +1,39 @@
+{
+  "eyebrow": "Scrivimi",
+  "title": "Contatta Soufflé",
+  "intro": "Hai una domanda, un suggerimento o un progetto da proporre? Scrivimi da qui.",
+  "name": "Il tuo nome",
+  "email": "La tua email",
+  "topic": "Di che cosa vuoi parlare?",
+  "message": "Il tuo messaggio",
+  "topics": {
+    "project": "Progetto o collaborazione",
+    "support": "Aiuto e assistenza",
+    "feedback": "Suggerimenti",
+    "other": "Altro"
+  },
+  "messageHelp": "Da 10 a 5.000 caratteri. Non inserire password, credenziali o codice sorgente riservato.",
+  "privacy": "Nome, email e messaggio vengono inviati all'autore del progetto per rispondere alla tua richiesta. Questo modulo usa Cloudflare Turnstile per evitare lo spam.",
+  "submit": "Invia messaggio",
+  "sending": "Invio…",
+  "loading": "Preparazione del modulo…",
+  "checking": "Completa la verifica antispam prima di inviare.",
+  "sent": "Il messaggio è stato inviato. Grazie. Ti risponderò via email.",
+  "challenge": "La verifica antispam è scaduta o non è riuscita. Completala di nuovo.",
+  "unavailable": "Il modulo è temporaneamente non disponibile. Il testo è stato conservato. Riprova più tardi o apri una segnalazione su GitHub.",
+  "rate": "Troppi tentativi. Attendi un minuto prima di riprovare. Il testo è stato conservato.",
+  "invalid": "Controlla i campi evidenziati.",
+  "tooLarge": "Il messaggio è troppo lungo. Accorcialo e riprova.",
+  "fields": {
+    "name": "Inserisci il tuo nome (massimo 100 caratteri).",
+    "email": "Inserisci un indirizzo email valido.",
+    "topic": "Scegli un argomento dall'elenco.",
+    "message": "Scrivi da 10 a 5.000 caratteri."
+  },
+  "fallback": "Puoi anche aprire una segnalazione su GitHub.",
+  "noScript": "La verifica antispam richiede JavaScript. Puoi anche aprire una segnalazione su GitHub.",
+  "asideTitle": "Da dove partire",
+  "asideText": "Descrivi il contesto e il risultato che vuoi ottenere. Per i problemi tecnici, indica il sistema operativo e la versione.",
+  "issues": "Hai trovato un bug riproducibile?",
+  "issueLink": "Apri una segnalazione su GitHub"
+}
