@@ -127,7 +127,7 @@ msgstr "Экспортировать встречу"
 #: ui/meeting_detail.slint:302
 msgctxt "MeetingDetail"
 msgid "Audio (.ogg)"
-msgstr "Audio (.ogg)"
+msgstr "Аудио (.ogg)"
 
 #: ui/meeting_detail.slint:347
 msgctxt "MeetingDetail"
@@ -1388,7 +1388,7 @@ msgstr "Начать расшифровку"
 #: ui/components/timeline_section.slint:239
 msgctxt "TimelineSection"
 msgid "Affichez vos réunions du jour ici"
-msgstr "Встречи на сегодня могут быть здесь"
+msgstr "Смотрите здесь встречи на сегодня"
 
 #: ui/components/timeline_section.slint:245
 msgctxt "TimelineSection"
@@ -1633,7 +1633,7 @@ msgstr "Создать сводку (эксперимент)"
 #: ui/components/summary_section.slint:217
 msgctxt "SummarySection"
 msgid "Points clés et actions, générés sur l’appareil"
-msgstr "Главное и задачи, создаётся на устройстве"
+msgstr "Главное и задачи: всё создаётся на устройстве"
 
 #: ui/components/summary_section.slint:241
 msgctxt "SummarySection"
@@ -2142,7 +2142,7 @@ msgid ""
 "Arrête la réunion après 10 minutes de silence, puis 2 minutes pour annuler, "
 "et dans tous les cas au bout de 4 heures. Désactivé, aucune de ces limites "
 "ne s'applique."
-msgstr "Останавливает встречу после 10 минут тишины (ещё 2 минуты даётся на отмену) и в любом случае через 4 часа. Если параметр выключен, ограничений нет."
+msgstr "Останавливает встречу после 10 минут тишины (ещё 2 минуты на отмену) и в любом случае через 4 часа. Если параметр выключен, ограничений нет."
 
 #: ui/components/settings/audio_section.slint:80
 msgctxt "AudioSection"
@@ -3172,7 +3172,7 @@ msgstr "Очистить поиск"
 #: ui/components/settings/settings_options.slint:13
 msgctxt "SettingsOptions"
 msgid "Effacer la sélection"
-msgstr "Снять выделение"
+msgstr "Сбросить выбор"
 
 #: ui/components/settings/settings_options.slint:14
 msgctxt "SettingsOptions"
