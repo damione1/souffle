@@ -255,9 +255,9 @@ export component MeetingDetail inherits Rectangle {
                                 MetaText { text: "·"; accessible-role: none; }
                                 MetaMono { text: root.meta.duration; }
                                 MetaText { text: "·"; accessible-role: none; }
-                                MetaText { text: @tr("{} segments", root.meta.segments); }
+                                MetaText { text: @tr("{n} segment" | "{n} segments" % root.meta.segments); }
                                 if root.meta.sessions > 1: MetaText { text: "·"; accessible-role: none; }
-                                if root.meta.sessions > 1: MetaText { text: @tr("{} sessions", root.meta.sessions); }
+                                if root.meta.sessions > 1: MetaText { text: @tr("{n} session" | "{n} sessions" % root.meta.sessions); }
 
                                 if root.model-label != "": MetaText { text: "·"; accessible-role: none; }
 

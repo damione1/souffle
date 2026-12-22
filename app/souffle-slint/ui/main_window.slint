@@ -41,9 +41,9 @@ import { StructuredActionItem } from "components/summary_section.slint";
 import { RecordingMode, LiveSystemAudio, MicStall, MeetingIdleBanner, WakeResumeNotice,SpeakerRole, TimelineFilter, TimelineKind, NotesSaveState, ModelPhase, TranscriptionPhase, UpcomingPhase, SettingsTab, SettingsInteraction, AppTheme, AppLocale, PasteMethod, AudioRetention, AccessState, AccessibilityRepairNotice, PermissionKind, ShortcutField, ShortcutNotice, SettingsCaptureError, SummaryProvider, AppleIntelligenceUnavailableReason, OnboardingStep, UpdatePhase, InstallBlockReason, UpdateRowStatus, MeetingExportFormat, DictionaryLearningMode } from "types.slint";
 export { SettingsTab, SettingsInteraction, AppTheme, AppLocale, PasteMethod, AudioRetention, AccessState, AccessibilityRepairNotice, PermissionKind, ShortcutField, SummaryProvider, AppleIntelligenceUnavailableReason, SpeakerRole }
 import { Theme } from "theme.slint";
-import { ModelDeletionError } from "types.slint";
-import { TranscriptionLabels } from "components/transcription_labels.slint";
-export { TranscriptionLabels }
+import { DataStats, ModelDeletionError } from "types.slint";
+import { SpeechName, TranscriptionLabels } from "components/transcription_labels.slint";
+export { SpeechName, TranscriptionLabels }
 import { TranscriptionUnavailableReason, SystemSettingsPane } from "types.slint";
 export { TranscriptionUnavailableReason, SystemSettingsPane }
 // Re-exported (not just imported) so Slint's codegen generates a Rust
@@ -267,7 +267,7 @@ export component MainWindow inherits Window {
     in property <[CalendarRow]> settings-calendars;
     in property <[string]> settings-audio-device-ids;
     in property <int> settings-default-device-index: -1;
-    in property <string> settings-sample-rate-label;
+    in property <int> settings-sample-rate-hz;
     in property <bool> settings-sample-rate-high;
     in property <bool> settings-resetting-sample-rate;
     in property <bool> settings-backend-capture-busy: false;
@@ -281,8 +281,7 @@ export component MainWindow inherits Window {
     in property <bool> settings-meeting-autostop-enabled;
     in property <bool> settings-filler-removal;
     in property <bool> settings-dictionary-correction;
-    in property <string> settings-data-stats-line;
-    in property <string> settings-data-recordings-line;
+    in property <DataStats> settings-data-stats;
     in property <AudioRetention> settings-meeting-audio-retention;
     in property <bool> settings-data-exporting;
     in property <string> settings-data-export-status;
@@ -964,7 +963,7 @@ export component MainWindow inherits Window {
                 calendars: root.settings-calendars;
                 audio-device-ids: root.settings-audio-device-ids;
                 default-device-index: root.settings-default-device-index;
-                sample-rate-label: root.settings-sample-rate-label;
+                sample-rate-hz: root.settings-sample-rate-hz;
                 sample-rate-high: root.settings-sample-rate-high;
                 resetting-sample-rate: root.settings-resetting-sample-rate;
                 microphones: root.settings-microphones;
@@ -977,8 +976,7 @@ export component MainWindow inherits Window {
                 meeting-autostop-enabled: root.settings-meeting-autostop-enabled;
                 filler-removal: root.settings-filler-removal;
                 dictionary-correction: root.settings-dictionary-correction;
-                data-stats-line: root.settings-data-stats-line;
-                data-recordings-line: root.settings-data-recordings-line;
+                data-stats: root.settings-data-stats;
                 meeting-audio-retention: root.settings-meeting-audio-retention;
                 data-exporting: root.settings-data-exporting;
                 data-export-status: root.settings-data-export-status;

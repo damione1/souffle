@@ -5,6 +5,7 @@ import { SummarizationUi } from "../summarization.slint";
 import { CompressionModelPhase } from "../types.slint";
 import { AlertSeverity, ButtonIntent, KitProgress, ProgressMode } from "@kit";
 import { BannerAlert, CompactButton } from "./app_controls.slint";
+import { SizeLabels } from "./size_labels.slint";
 export component CompressionStatus inherits VerticalLayout {
     in property <bool> allow-removal: false;
     property <bool> confirming: false;
@@ -13,13 +14,13 @@ export component CompressionStatus inherits VerticalLayout {
     if CompressionUi.model-phase == CompressionModelPhase.queued || CompressionUi.model-phase == CompressionModelPhase.downloading || CompressionUi.model-phase == CompressionModelPhase.preparing: KitProgress {
         mode: ProgressMode.indeterminate;
         label: CompressionUi.model-phase == CompressionModelPhase.queued ? @tr("Installation du modèle en attente…")
-            : CompressionUi.model-phase == CompressionModelPhase.downloading ? @tr("Téléchargement du modèle : {}", CompressionUi.download-progress)
+            : CompressionUi.model-phase == CompressionModelPhase.downloading ? @tr("Téléchargement du modèle : {}", SizeLabels.download-progress(CompressionUi.downloaded-megabytes, CompressionUi.download-megabytes))
             : @tr("Préparation locale du modèle fp16…");
     }
     if CompressionUi.model-phase != CompressionModelPhase.queued && CompressionUi.model-phase != CompressionModelPhase.downloading && CompressionUi.model-phase != CompressionModelPhase.preparing: AppText {
-        text: CompressionUi.model-phase == CompressionModelPhase.not-downloaded ? @tr("Modèle de compression non téléchargé ({})", CompressionUi.model-size)
+        text: CompressionUi.model-phase == CompressionModelPhase.not-downloaded ? @tr("Modèle de compression non téléchargé ({})", SizeLabels.download(CompressionUi.model-megabytes))
             : CompressionUi.model-phase == CompressionModelPhase.deleting ? @tr("Suppression du modèle…")
-            : CompressionUi.model-phase == CompressionModelPhase.ready ? @tr("Modèle local prêt ({})", CompressionUi.model-size)
+            : CompressionUi.model-phase == CompressionModelPhase.ready ? @tr("Modèle local prêt ({})", SizeLabels.download(CompressionUi.model-megabytes))
             : @tr("Le modèle de compression doit être réinstallé.");
         typography: Typography.secondary;
         color: Theme.text-muted;

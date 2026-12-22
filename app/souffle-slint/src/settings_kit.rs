@@ -176,7 +176,7 @@ fn duration_parts(label: &str) -> Option<(i32, bool)> {
     Some((count.parse().ok()?, hours))
 }
 
-/// French comes first on screen. Tokens stay enum indices.
+/// French comes first on screen, then the enum order. Tokens stay enum indices.
 fn locale_options(
     current: AppLocale,
     label: impl Fn(AppLocale) -> SharedString,
@@ -274,7 +274,21 @@ mod tests {
             .iter()
             .map(|row| enum_value(row, AppLocale::En))
             .collect::<Vec<_>>();
-        assert_eq!(values, [AppLocale::Fr, AppLocale::En]);
+        assert_eq!(
+            values,
+            [
+                AppLocale::Fr,
+                AppLocale::En,
+                AppLocale::De,
+                AppLocale::Es,
+                AppLocale::It,
+                AppLocale::PtBr,
+                AppLocale::Nl,
+                AppLocale::Pl,
+                AppLocale::Uk,
+                AppLocale::Ru,
+            ]
+        );
         let selected = options
             .rows
             .iter()

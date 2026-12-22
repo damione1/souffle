@@ -145,7 +145,7 @@ pub fn bootstrap() -> Arc<AppState> {
         Ok(app_settings) => {
             // Before the pill panel and tray exist, so their first sync
             // already has the right language.
-            settings::remember_ui_locale(&app_settings.locale);
+            crate::i18n::remember(&app_settings.locale);
             debug::set_transcription_debug(app_settings.detailed_logging);
             if let Err(e) = logging::set_detailed(app_settings.detailed_logging) {
                 warn!("Failed to apply detailed logging: {e}");

@@ -2427,14 +2427,6 @@ mod tests {
         );
     }
 
-    #[test]
-    fn french_locale_detection() {
-        assert!(super::locale_is_french("fr"));
-        assert!(super::locale_is_french("fr-CA"));
-        assert!(!super::locale_is_french("en"));
-        assert!(!super::locale_is_french(""));
-    }
-
     /// Every key `AppSettings` persists, in the `settings` table. A renamed key
     /// silently resets that setting for every user on upgrade.
     const PERSISTED_APP_SETTING_KEYS: [&str; 41] = [

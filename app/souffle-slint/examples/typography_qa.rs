@@ -27,6 +27,7 @@
 //! SOU276_HISTORY_REFRESH_SEARCH=1 to alternate a search and its clearing,
 //! SOU276_HISTORY_REFRESH_PAGES=1 to alternate two pages).
 //! SOU276_HISTORY_PAGE_SIZE=<n> and SOU276_HISTORY_PAGE=<n> override the page.
+use souffle_lib::i18n::UiLocale;
 use souffle_slint::*;
 #[allow(dead_code)]
 #[path = "../src/audio_ui.rs"]
@@ -212,11 +213,7 @@ fn main() {
     } else {
         AppTheme::Light
     });
-    window.set_settings_locale(if lang == "en" {
-        AppLocale::En
-    } else {
-        AppLocale::Fr
-    });
+    window.set_settings_locale(UiLocale::from_setting(&lang).into());
     window.set_dictation_shortcut("⌘ ⌥ ⇧ D".into());
     window.set_header_model_label("Apple Speech & Inter".into());
     window.set_model_runtime_phase(TranscriptionPhase::Ready);
@@ -543,38 +540,26 @@ fn main() {
             } else {
                 PillPanelMode::Dictation
             };
-            let title = CString::new(match (mode, lang == "fr") {
-                (PillPanelMode::Dictation, true) => "Dictée",
-                (PillPanelMode::Dictation, false) => "Dictating",
-                (PillPanelMode::Meeting, _) => "",
-                (PillPanelMode::Polishing, true) => "Reformulation…",
-                (PillPanelMode::Polishing, false) => "Reformulating…",
-                (PillPanelMode::Loading, true) => {
-                    "Chargement du modèle, vous pouvez commencer à parler"
-                }
-                (PillPanelMode::Loading, false) => "Loading the model, you can start speaking",
-                (PillPanelMode::Finalizing, true) => "Finalisation…",
-                (PillPanelMode::Finalizing, false) => "Finalizing…",
-                (PillPanelMode::Notice, true) => "Trop court, parlez un peu plus longtemps",
-                (PillPanelMode::Notice, false) => "Too short, speak a little longer",
+            let strings = &UiLocale::from_setting(&lang).strings().pill;
+            let title = CString::new(match mode {
+                PillPanelMode::Dictation => strings.dictating,
+                PillPanelMode::Meeting => "",
+                PillPanelMode::Polishing => strings.reformulating,
+                PillPanelMode::Loading => strings.loading_listening,
+                PillPanelMode::Finalizing => strings.finalizing,
+                PillPanelMode::Notice => strings.too_short,
             })
             .unwrap();
-            let a11y = match mode {
-                PillPanelMode::Meeting => {
-                    CString::new(if lang == "fr" { "Réunion" } else { "Meeting" }).unwrap()
-                }
-                PillPanelMode::Dictation
-                | PillPanelMode::Polishing
-                | PillPanelMode::Loading
-                | PillPanelMode::Finalizing
-                | PillPanelMode::Notice => title.clone(),
-            };
-            let stop = CString::new(if lang == "en" {
-                "Stop recording"
-            } else {
-                "Arrêter l'enregistrement"
+            let a11y = CString::new(match mode {
+                PillPanelMode::Dictation => strings.dictating_a11y,
+                PillPanelMode::Meeting => strings.meeting_a11y,
+                PillPanelMode::Polishing => strings.reformulating_a11y,
+                PillPanelMode::Loading => strings.loading_listening,
+                PillPanelMode::Finalizing => strings.finalizing_a11y,
+                PillPanelMode::Notice => strings.too_short_a11y,
             })
             .unwrap();
+            let stop = CString::new(strings.stop_recording).unwrap();
             let live = CString::new(match mode {
                 PillPanelMode::Dictation | PillPanelMode::Finalizing
                     if !surface.ends_with("-compact") =>

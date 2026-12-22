@@ -40,6 +40,8 @@ mod summary;
 mod timeline;
 mod transcript;
 mod transcript_window;
+#[cfg(test)]
+mod translation_tests;
 mod typography;
 #[cfg(test)]
 mod ui_feedback_tests;
@@ -56,6 +58,7 @@ use souffle_lib::db::timeline::TimelineScope;
 use souffle_lib::engine::{
     TranscriptionProfileSelection, TranscriptionRuntimePhase, TranscriptionSegment,
 };
+use souffle_lib::i18n;
 use souffle_lib::lock_ext::MutexExt;
 use souffle_lib::native::bridge::{AppView, NativeAction};
 use souffle_lib::permissions::{PermState, PermissionKind as DomainPermissionKind};
@@ -169,12 +172,22 @@ fn set_background_window_drag(window: &MainWindow, enabled: bool) {
 #[cfg(not(target_os = "macos"))]
 fn set_background_window_drag(_window: &MainWindow, _enabled: bool) {}
 
+fn messages() -> &'static i18n::MessageStrings {
+    &i18n::current().strings().messages
+}
+
 fn choose_archive_export_folder() -> Result<Option<String>, String> {
+    let messages = messages();
     let output = std::process::Command::new("osascript")
-        .arg("-e")
-        .arg("POSIX path of (choose folder with prompt \"Choisir un dossier d'export\")")
+        .args(["-e", "on run argv"])
+        .args([
+            "-e",
+            "POSIX path of (choose folder with prompt (item 1 of argv))",
+        ])
+        .args(["-e", "end run"])
+        .arg(messages.choose_export_folder)
         .output()
-        .map_err(|error| format!("Ouvrir le sélecteur de dossier : {error}"))?;
+        .map_err(|error| i18n::fill(messages.folder_picker_failed, &[("error", &error)]))?;
 
     if output.status.success() {
         let path = String::from_utf8_lossy(&output.stdout).trim().to_string();
@@ -204,7 +217,7 @@ fn monitor_archive_export(weak: slint::Weak<MainWindow>, destination: String) {
     slint::spawn_local(async move {
         let result = worker
             .await
-            .map_err(|error| format!("Suivi de l'export interrompu : {error}"));
+            .map_err(|error| i18n::fill(messages().export_interrupted, &[("error", &error)]));
         let Some(window) = weak.upgrade() else {
             return;
         };
@@ -1578,11 +1591,8 @@ fn load_audio_devices(
 }
 
 fn project_sample_rate(window: &MainWindow, hz: Option<u32>) {
-    window.set_settings_sample_rate_label(
-        hz.map(audio_ui::format_sample_rate_hz)
-            .unwrap_or_default()
-            .into(),
-    );
+    window
+        .set_settings_sample_rate_hz(hz.and_then(|hz| i32::try_from(hz).ok()).unwrap_or_default());
     window.set_settings_sample_rate_high(hz.is_some_and(audio_ui::sample_rate_blocks_conferencing));
 }
 
@@ -2249,7 +2259,7 @@ fn ollama_pull_channel(
             };
             let status = if let Some(total) = progress.total_bytes.filter(|t| *t > 0) {
                 format!(
-                    "{} \u{2014} {:.0}%",
+                    "{} \u{b7} {:.0}%",
                     progress.status,
                     (progress.downloaded_bytes as f64 / total as f64) * 100.0
                 )
@@ -2729,7 +2739,7 @@ async fn start_meeting(
     live_state: LiveTranscriptState,
 ) -> Result<(), String> {
     ensure_model_ready(&handle).await?;
-    let title = format!("Meeting {}", default_meeting_date());
+    let title = default_meeting_title(messages(), chrono::Local::now().date_naive());
     // Off the UI thread (SOU-258): the diarized engine reset alone takes
     // seconds, and it used to run in `block_on` on the main thread. A
     // meeting start touches no main-thread-only API (no Escape binding;
@@ -2744,15 +2754,15 @@ async fn start_meeting(
     .await
 }
 
-/// `M/D/YYYY`, matching `new Date().toLocaleDateString()`'s en-US default
-/// used by `defaultMeetingTitle()`.
-fn default_meeting_date() -> String {
-    let local = chrono::Local::now();
-    format!(
-        "{}/{}/{}",
-        local.format("%-m"),
-        local.format("%-d"),
-        local.format("%Y")
+fn default_meeting_title(messages: &i18n::MessageStrings, day: chrono::NaiveDate) -> String {
+    use chrono::Datelike;
+    i18n::fill(
+        messages.meeting_title,
+        &[
+            ("day", &day.day()),
+            ("month", &day.month()),
+            ("year", &day.year()),
+        ],
     )
 }
 
@@ -4312,7 +4322,10 @@ fn apply_startup_update_dialogs(
         }
     } else if settings.last_seen_version != current_version {
         window.set_whats_new_version(current_version.clone().into());
-        let blocks = markdown::render_blocks(&format!("Mis à jour vers v{current_version}."));
+        let blocks = markdown::render_blocks(&i18n::fill(
+            messages().updated_to,
+            &[("version", &current_version)],
+        ));
         window.set_whats_new_content_blocks(std::rc::Rc::new(slint::VecModel::from(blocks)).into());
         window.set_whats_new_open(true);
     }
@@ -4331,7 +4344,7 @@ fn apply_startup_update_dialogs(
                 window.set_update_latest_version(latest_version.into());
                 let notes = result
                     .release_notes
-                    .unwrap_or_else(|| "Voir les notes de version sur GitHub.".to_string());
+                    .unwrap_or_else(|| messages().see_release_notes.to_string());
                 let blocks = markdown::render_blocks(&notes);
                 window.set_update_release_notes_blocks(
                     std::rc::Rc::new(slint::VecModel::from(blocks)).into(),
@@ -6265,7 +6278,9 @@ fn wire_callbacks(
         slint::spawn_local(async move {
             let selection = picker
                 .await
-                .map_err(|error| format!("Sélecteur de dossier interrompu : {error}"))
+                .map_err(|error| {
+                    i18n::fill(messages().folder_picker_interrupted, &[("error", &error)])
+                })
                 .and_then(|result| result);
             let Some(window) = weak.upgrade() else {
                 return;
@@ -7251,12 +7266,10 @@ fn wire_callbacks(
         match souffle_lib::commands::copy_text(text) {
             Ok(()) => {
                 window.set_dictation_recovery_text("".into());
-                window.set_transcription_status_message(
-                    "Texte de la dictée copié dans le presse-papiers.".into(),
-                );
+                window.set_transcription_status_message(messages().dictation_copied.into());
             }
             Err(error) => window.set_transcription_status_message(
-                format!("Copie impossible; le texte reste disponible : {error}").into(),
+                i18n::fill(messages().dictation_copy_failed, &[("error", &error)]).into(),
             ),
         }
     });
@@ -7446,8 +7459,7 @@ fn dispatch_native_action(
                 return;
             }
             window.set_update_latest_version(latest_version.into());
-            let notes = release_notes
-                .unwrap_or_else(|| "Voir les notes de version sur GitHub.".to_string());
+            let notes = release_notes.unwrap_or_else(|| messages().see_release_notes.to_string());
             let blocks = markdown::render_blocks(&notes);
             window.set_update_release_notes_blocks(
                 std::rc::Rc::new(slint::VecModel::from(blocks)).into(),

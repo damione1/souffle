@@ -33,8 +33,9 @@ export global CompressionUi {
     // Percentage every new compact keeps; a saved compact may carry another.
     in property <int> rate-default;
     in property <CompressionModelPhase> model-phase;
-    in property <string> model-size;
-    in property <string> download-progress;
+    in property <float> model-megabytes;
+    in property <float> downloaded-megabytes;
+    in property <float> download-megabytes;
     in property <string> model-error;
     in property <CompactJobPhase> job-phase;
     in property <int> progress;

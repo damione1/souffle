@@ -9,6 +9,7 @@ use std::sync::{Arc, OnceLock};
 use tracing::{info, warn};
 
 use crate::db::dictation::DictationEntry;
+use crate::i18n::{self, Notice, TrayStrings};
 use crate::native::bridge::{self, AppView, NativeAction};
 use crate::state::AppState;
 use crate::state_machine::AppStateMachine;
@@ -59,11 +60,6 @@ fn recording_icon() -> Icon {
         .clone()
 }
 
-/// The shared UI locale flag (SOU-285): no settings read per sync.
-fn is_french() -> bool {
-    crate::settings::ui_locale_is_french()
-}
-
 /// Whether "Copy Last Transcription" has anything to act on. Re-checked in
 /// `sync` too, since a dictation completing does not by itself flip this
 /// (see the doc comment on `sync`).
@@ -73,32 +69,6 @@ fn has_dictation_history(state: &AppState) -> bool {
         .count_dictation_entries()
         .map(|count| count > 0)
         .unwrap_or(false)
-}
-
-fn label(key: &str, fr: bool) -> &'static str {
-    match (key, fr) {
-        ("start_dictation", false) => "Start Dictation",
-        ("start_dictation", true) => "Démarrer la dictée",
-        ("stop_dictation", false) => "Stop Dictation",
-        ("stop_dictation", true) => "Arrêter la dictée",
-        ("start_meeting", false) => "Start Meeting Recording",
-        ("start_meeting", true) => "Démarrer un meeting",
-        ("stop_meeting", false) => "Stop Meeting Recording",
-        ("stop_meeting", true) => "Arrêter le meeting",
-        ("copy_last_transcription", false) => "Copy Last Transcription",
-        ("copy_last_transcription", true) => "Copier la dernière transcription",
-        ("settings", false) => "Settings",
-        ("settings", true) => "Réglages",
-        ("show", false) => "Show Window",
-        ("show", true) => "Afficher la fenêtre",
-        ("quit", false) => "Quit",
-        ("pause_1h", false) => "Pause Shortcut (1h)",
-        ("pause_1h", true) => "Pause raccourci (1 h)",
-        ("resume_ptt", false) => "Resume Shortcut",
-        ("resume_ptt", true) => "Reprendre",
-        ("quit", true) => "Quitter",
-        _ => "",
-    }
 }
 
 /// Outcome of a "Copy Last Transcription" attempt, driving both the
@@ -129,65 +99,21 @@ fn select_dictation_to_copy(
     }
 }
 
-fn copy_notification_text(
-    result: &Result<(), CopyOutcome>,
-    fr: bool,
-) -> (&'static str, &'static str) {
+fn copy_notice(result: &Result<(), CopyOutcome>, strings: &'static TrayStrings) -> &'static Notice {
     match result {
-        Ok(()) => (
-            if fr {
-                "Copié dans le presse-papiers"
-            } else {
-                "Copied to clipboard"
-            },
-            if fr {
-                "Votre dernière dictée a été copiée dans le presse-papiers."
-            } else {
-                "Your last dictation was copied to the clipboard."
-            },
-        ),
-        Err(CopyOutcome::NoHistory) => (
-            if fr {
-                "Rien à copier"
-            } else {
-                "Nothing to copy"
-            },
-            if fr {
-                "Aucune dictée n'a encore été enregistrée."
-            } else {
-                "No dictation has been recorded yet."
-            },
-        ),
-        Err(CopyOutcome::DbError) => (
-            if fr {
-                "Échec de la copie"
-            } else {
-                "Copy failed"
-            },
-            if fr {
-                "Impossible de lire l'historique des dictées."
-            } else {
-                "Could not read your dictation history."
-            },
-        ),
-        Err(CopyOutcome::NotVerified) => (
-            if fr {
-                "Échec de la copie"
-            } else {
-                "Copy failed"
-            },
-            if fr {
-                "Le presse-papiers n'a pas été mis à jour. Réessayez."
-            } else {
-                "The clipboard did not update. Please try again."
-            },
-        ),
+        Ok(()) => &strings.copied,
+        Err(CopyOutcome::NoHistory) => &strings.nothing_to_copy,
+        Err(CopyOutcome::DbError) => &strings.history_unreadable,
+        Err(CopyOutcome::NotVerified) => &strings.copy_not_verified,
     }
 }
 
-fn notify_copy_result(fr: bool, result: &Result<(), CopyOutcome>) {
-    let (title, body) = copy_notification_text(result, fr);
-    crate::native::notifications::notify(title, body);
+fn pause_label(is_paused: bool, strings: &'static TrayStrings) -> &'static str {
+    if is_paused {
+        strings.resume_shortcut
+    } else {
+        strings.pause_shortcut
+    }
 }
 
 /// Copy the newest dictation to the clipboard (tray "Copy Last
@@ -197,7 +123,6 @@ fn notify_copy_result(fr: bool, result: &Result<(), CopyOutcome>) {
 /// whose whole purpose is to recover from a bad paste (SOU-010) without
 /// opening the app.
 fn copy_last_transcription_to_clipboard(state: &AppState) {
-    let fr = is_french();
     let entries = state.db.list_dictation_entries(1);
     if let Err(e) = &entries {
         warn!("Copy last transcription: dictation history read failed: {e}");
@@ -213,7 +138,8 @@ fn copy_last_transcription_to_clipboard(state: &AppState) {
     if result.is_ok() {
         info!("Copied last dictation to clipboard via tray");
     }
-    notify_copy_result(fr, &result);
+    let notice = copy_notice(&result, &i18n::current().strings().tray);
+    crate::native::notifications::notify(notice.title, notice.body);
 }
 
 /// Bring the main window to the front: activate the app locally, then ask
@@ -243,28 +169,22 @@ pub(crate) fn activate_app() {
 
 /// Set up the system tray with menu items.
 pub fn setup_tray(state: &Arc<AppState>) -> Result<(), Box<dyn std::error::Error>> {
-    let fr = is_french();
+    let strings = &i18n::current().strings().tray;
 
     let toggle_dictation =
-        MenuItem::with_id("toggle_dictation", label("start_dictation", fr), true, None);
-    let toggle_meeting =
-        MenuItem::with_id("toggle_meeting", label("start_meeting", fr), true, None);
+        MenuItem::with_id("toggle_dictation", strings.start_dictation, true, None);
+    let toggle_meeting = MenuItem::with_id("toggle_meeting", strings.start_meeting, true, None);
     let copy_last_transcription = MenuItem::with_id(
         "copy_last_transcription",
-        label("copy_last_transcription", fr),
+        strings.copy_last_transcription,
         has_dictation_history(state),
         None,
     );
     let is_paused = state.ptt_is_paused();
-    let pause_ptt = MenuItem::with_id(
-        "pause_ptt",
-        label(if is_paused { "resume_ptt" } else { "pause_1h" }, fr),
-        true,
-        None,
-    );
-    let settings = MenuItem::with_id("settings", label("settings", fr), true, None);
-    let show = MenuItem::with_id("show", label("show", fr), true, None);
-    let quit = MenuItem::with_id("quit", label("quit", fr), true, None);
+    let pause_ptt = MenuItem::with_id("pause_ptt", pause_label(is_paused, strings), true, None);
+    let settings = MenuItem::with_id("settings", strings.settings, true, None);
+    let show = MenuItem::with_id("show", strings.show_window, true, None);
+    let quit = MenuItem::with_id("quit", strings.quit, true, None);
 
     let menu = Menu::new();
     menu.append(&toggle_dictation)?;
@@ -386,7 +306,7 @@ pub fn sync(state: &AppState, machine: &AppStateMachine) {
     let Some(handles) = TRAY.get() else {
         return;
     };
-    let fr = is_french();
+    let strings = &i18n::current().strings().tray;
 
     let dictating = matches!(machine, AppStateMachine::RecordingDictation { .. });
     let meeting = matches!(machine, AppStateMachine::RecordingMeeting { .. });
@@ -403,40 +323,32 @@ pub fn sync(state: &AppState, machine: &AppStateMachine) {
             warn!("Tray icon sync failed: {e}");
         }
 
-        handles.dictation.set_text(label(
-            if dictating {
-                "stop_dictation"
-            } else {
-                "start_dictation"
-            },
-            fr,
-        ));
+        handles.dictation.set_text(if dictating {
+            strings.stop_dictation
+        } else {
+            strings.start_dictation
+        });
         // A meeting owns the recording session; this item must not offer to
         // start dictation on top of it (SOU-044).
         handles.dictation.set_enabled(!meeting);
-        handles.meeting.set_text(label(
-            if meeting {
-                "stop_meeting"
-            } else {
-                "start_meeting"
-            },
-            fr,
-        ));
+        handles.meeting.set_text(if meeting {
+            strings.stop_meeting
+        } else {
+            strings.start_meeting
+        });
         handles
             .copy_last_transcription
-            .set_text(label("copy_last_transcription", fr));
+            .set_text(strings.copy_last_transcription);
         handles.copy_last_transcription.set_enabled(has_history);
-        handles
-            .pause_ptt
-            .set_text(label(if is_paused { "resume_ptt" } else { "pause_1h" }, fr));
+        handles.pause_ptt.set_text(pause_label(is_paused, strings));
     });
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{
-        CopyOutcome, DictationEntry, copy_notification_text, label, select_dictation_to_copy,
-    };
+    use super::{CopyOutcome, DictationEntry, copy_notice, pause_label, select_dictation_to_copy};
+
+    use crate::i18n::UiLocale;
 
     fn entry(text: &str) -> DictationEntry {
         DictationEntry {
@@ -470,71 +382,74 @@ mod tests {
     }
 
     #[test]
-    fn copy_menu_label_matches_locale() {
+    fn menu_labels_match_locale() {
+        let en = &UiLocale::En.strings().tray;
+        let fr = &UiLocale::Fr.strings().tray;
+        assert_eq!(en.copy_last_transcription, "Copy Last Transcription");
         assert_eq!(
-            label("copy_last_transcription", false),
-            "Copy Last Transcription"
-        );
-        assert_eq!(
-            label("copy_last_transcription", true),
+            fr.copy_last_transcription,
             "Copier la dernière transcription"
         );
+        assert_eq!(pause_label(false, en), "Pause Shortcut (1h)");
+        assert_eq!(pause_label(true, en), "Resume Shortcut");
+        assert_eq!(pause_label(true, fr), "Reprendre");
     }
 
     #[test]
-    fn copy_notification_text_covers_every_outcome_in_both_locales() {
-        let cases: [(Result<(), CopyOutcome>, bool, &str, &str); 8] = [
+    fn copy_notice_covers_every_outcome_in_both_locales() {
+        let cases: [(Result<(), CopyOutcome>, UiLocale, &str, &str); 8] = [
             (
                 Ok(()),
-                false,
+                UiLocale::En,
                 "Copied to clipboard",
                 "Your last dictation was copied to the clipboard.",
             ),
             (
                 Ok(()),
-                true,
+                UiLocale::Fr,
                 "Copié dans le presse-papiers",
                 "Votre dernière dictée a été copiée dans le presse-papiers.",
             ),
             (
                 Err(CopyOutcome::NoHistory),
-                false,
+                UiLocale::En,
                 "Nothing to copy",
                 "No dictation has been recorded yet.",
             ),
             (
                 Err(CopyOutcome::NoHistory),
-                true,
+                UiLocale::Fr,
                 "Rien à copier",
                 "Aucune dictée n'a encore été enregistrée.",
             ),
             (
                 Err(CopyOutcome::DbError),
-                false,
+                UiLocale::En,
                 "Copy failed",
                 "Could not read your dictation history.",
             ),
             (
                 Err(CopyOutcome::DbError),
-                true,
+                UiLocale::Fr,
                 "Échec de la copie",
                 "Impossible de lire l'historique des dictées.",
             ),
             (
                 Err(CopyOutcome::NotVerified),
-                false,
+                UiLocale::En,
                 "Copy failed",
                 "The clipboard did not update. Please try again.",
             ),
             (
                 Err(CopyOutcome::NotVerified),
-                true,
+                UiLocale::Fr,
                 "Échec de la copie",
                 "Le presse-papiers n'a pas été mis à jour. Réessayez.",
             ),
         ];
-        for (result, fr, title, body) in cases {
-            assert_eq!(copy_notification_text(&result, fr), (title, body));
+        for (result, locale, title, body) in cases {
+            let notice = copy_notice(&result, &locale.strings().tray);
+            assert_eq!((notice.title, notice.body), (title, body));
         }
     }
 }

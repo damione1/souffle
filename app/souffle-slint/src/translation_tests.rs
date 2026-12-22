@@ -1,0 +1,121 @@
+//! Every interface language reaches its bundled catalogue. The expected texts
+//! are read from the catalogues, so a translation needs no change here.
+use crate::{AppLocale, MainWindow, SettingsOptions, settings_ui};
+use slint::ComponentHandle;
+use slint::platform::{Platform, WindowAdapter, software_renderer::MinimalSoftwareWindow};
+use souffle_lib::i18n::{Counted, UiLocale};
+use std::rc::Rc;
+use strum::VariantArray;
+
+struct TestPlatform;
+
+impl Platform for TestPlatform {
+    fn create_window_adapter(&self) -> Result<Rc<dyn WindowAdapter>, slint::PlatformError> {
+        Ok(MinimalSoftwareWindow::new(Default::default()))
+    }
+}
+
+fn catalogue(locale: UiLocale) -> String {
+    let path = format!(
+        "{}/lang/{}/LC_MESSAGES/souffle-slint.po",
+        env!("CARGO_MANIFEST_DIR"),
+        locale.code()
+    );
+    std::fs::read_to_string(&path).unwrap_or_else(|error| panic!("{path}: {error}"))
+}
+
+/// The translations of a one-line entry, empty while it is not translated.
+fn translations(catalogue: &str, context: &str, msgid: &str) -> Vec<String> {
+    let entry = format!("msgctxt \"{context}\"\nmsgid \"{msgid}\"\n");
+    let start = catalogue
+        .find(&entry)
+        .unwrap_or_else(|| panic!("no entry {context}: {msgid}"));
+    let texts: Vec<String> = catalogue[start + entry.len()..]
+        .lines()
+        .skip_while(|line| line.starts_with("msgid_plural"))
+        .take_while(|line| line.starts_with("msgstr"))
+        .filter_map(|line| Some(line.split_once('"')?.1.strip_suffix('"')?.to_string()))
+        .collect();
+    if texts.iter().any(String::is_empty) {
+        return Vec::new();
+    }
+    texts
+}
+
+/// The expected form, with the plural rule of the native strings.
+fn plural_form(locale: UiLocale, forms: &[String], count: usize) -> String {
+    let form = |index: usize| -> &'static str { forms[index].clone().leak() };
+    let forms = match locale.strings().pill.words {
+        Counted::OneOther { .. } => Counted::OneOther {
+            one: form(0),
+            other: form(1),
+        },
+        Counted::ZeroOneOther { .. } => Counted::ZeroOneOther {
+            one: form(0),
+            other: form(1),
+        },
+        Counted::Polish { .. } => Counted::Polish {
+            one: form(0),
+            few: form(1),
+            many: form(2),
+        },
+        Counted::EastSlavic { .. } => Counted::EastSlavic {
+            one: form(0),
+            few: form(1),
+            many: form(2),
+        },
+    };
+    forms.form(count).replace("{n}", &count.to_string())
+}
+
+#[test]
+fn every_locale_round_trips_through_the_setting() {
+    assert_eq!(AppLocale::VARIANTS.len(), UiLocale::ALL.len());
+    for locale in UiLocale::ALL {
+        let shown = AppLocale::from(locale);
+        assert_eq!(UiLocale::from(shown), locale);
+        assert_eq!(settings_ui::locale_from_slint(shown), locale.code());
+        assert_eq!(settings_ui::locale_to_slint(locale.code()), shown);
+    }
+    assert_eq!(settings_ui::locale_to_slint("pt-PT"), AppLocale::PtBr);
+    assert_eq!(settings_ui::locale_to_slint("fr-CA"), AppLocale::Fr);
+    assert_eq!(settings_ui::locale_to_slint(""), AppLocale::En);
+}
+
+#[test]
+fn every_locale_shows_its_bundled_translation_and_plural_forms() {
+    let _ = slint::platform::set_platform(Box::new(TestPlatform));
+    let window = MainWindow::new().unwrap();
+    let options = window.global::<SettingsOptions>();
+    let mut names = std::collections::HashSet::new();
+    for locale in UiLocale::ALL {
+        slint::select_bundled_translation(locale.code())
+            .unwrap_or_else(|error| panic!("{locale:?} is not bundled: {error:?}"));
+        let catalogue = catalogue(locale);
+
+        let dark = translations(&catalogue, "InterfaceSection", "Sombre");
+        assert_eq!(
+            options.invoke_theme_label(crate::AppTheme::Dark),
+            dark.first().map_or("Sombre", String::as_str),
+            "{locale:?}"
+        );
+
+        let minutes = translations(&catalogue, "SettingsOptions", "{n} minute");
+        for count in [0, 1, 2, 5, 11, 12, 21, 22, 25, 101, 112] {
+            let expected = if minutes.is_empty() {
+                format!("{count} minute{}", if count == 1 { "" } else { "s" })
+            } else {
+                plural_form(locale, &minutes, count)
+            };
+            assert_eq!(
+                options.invoke_duration_label(count as i32, false),
+                expected.as_str(),
+                "{locale:?} {count}"
+            );
+        }
+
+        let name = options.invoke_locale_label(locale.into());
+        assert!(!name.is_empty(), "{locale:?} has no name in the picker");
+        assert!(names.insert(name), "{locale:?} shares its name");
+    }
+}

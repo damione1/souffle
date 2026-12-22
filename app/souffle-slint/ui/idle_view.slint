@@ -290,7 +290,7 @@ export component IdleView inherits Rectangle {
                                 accessible-name: @tr("Pages de l'historique");
                                 previous-label: @tr("Précédent");
                                 next-label: @tr("Suivant");
-                                position-label: @tr("Page {} sur {} · {} éléments", root.timeline-page + 1, root.timeline-page-count, root.timeline-total);
+                                position-label: @tr("Page {} sur {} · {n} élément" | "Page {} sur {} · {n} éléments" % root.timeline-total, root.timeline-page + 1, root.timeline-page-count);
                                 page-index: root.timeline-page;
                                 page-count: root.timeline-page-count;
                                 page-changed(page) => { root.timeline-page-requested(page); }

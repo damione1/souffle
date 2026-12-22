@@ -10,6 +10,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
 #: ui/action_guards.slint:19
 msgctxt "ActionGuards"
@@ -126,16 +127,6 @@ msgctxt "MeetingDetail"
 msgid "{0}/{1}/{2} {3}:{4}"
 msgstr "{1}/{0}/{2} {3}:{4}"
 
-#: ui/meeting_detail.slint:258
-msgctxt "MeetingDetail"
-msgid "{} segments"
-msgstr "{} segments"
-
-#: ui/meeting_detail.slint:260
-msgctxt "MeetingDetail"
-msgid "{} sessions"
-msgstr "{} sessions"
-
 #: ui/meeting_detail.slint:301
 msgctxt "MeetingDetail"
 msgid "Reprendre l'enregistrement"
@@ -247,6 +238,18 @@ msgstr "Cancel"
 msgctxt "MeetingDetail"
 msgid "Impossible de supprimer la réunion : {}"
 msgstr "Could not delete the meeting: {}"
+
+msgctxt "MeetingDetail"
+msgid "{n} segment"
+msgid_plural "{n} segments"
+msgstr[0] "{n} segment"
+msgstr[1] "{n} segments"
+
+msgctxt "MeetingDetail"
+msgid "{n} session"
+msgid_plural "{n} sessions"
+msgstr[0] "{n} session"
+msgstr[1] "{n} sessions"
 
 #: ui/settings_view.slint:343
 msgctxt "SettingsView"
@@ -942,11 +945,6 @@ msgctxt "CompactTranscriptSection"
 msgid "L'opération a échoué : {}"
 msgstr "Operation failed: {}"
 
-#: ui/components/compact_transcript_section.slint:113
-msgctxt "CompactTranscriptSection"
-msgid "LLMLingua-2 · cible {}% · {} · environ {} jetons"
-msgstr "LLMLingua-2 · target {}% · {} · about {} tokens"
-
 #: ui/components/compact_transcript_section.slint:122
 msgctxt "CompactTranscriptSection"
 msgid "Version compacte"
@@ -966,6 +964,12 @@ msgstr "Expand preview"
 msgctxt "CompactTranscriptSection"
 msgid "Une valeur basse omet des mots."
 msgstr "A low value omits words."
+
+msgctxt "CompactTranscriptSection"
+msgid "LLMLingua-2 · cible {}% · {} · environ {n} jeton"
+msgid_plural "LLMLingua-2 · cible {}% · {} · environ {n} jetons"
+msgstr[0] "LLMLingua-2 · {}% target · {} · about {n} token"
+msgstr[1] "LLMLingua-2 · {}% target · {} · about {n} tokens"
 
 #: ui/components/timeline_section.slint:42
 msgctxt "TimelineSection"
@@ -1140,11 +1144,6 @@ msgid ""
 "Essayez d'autres mots-clés : la recherche couvre toutes les transcriptions."
 msgstr "Try other keywords - search covers all transcriptions."
 
-#: ui/components/transcription_labels.slint:12
-msgctxt "TranscriptionLabels"
-msgid "Apple Speech — {} [{}]"
-msgstr "Apple Speech — {} [{}]"
-
 #: ui/components/transcription_labels.slint:15
 msgctxt "TranscriptionLabels"
 msgid "Apple Speech"
@@ -1154,6 +1153,10 @@ msgstr "Apple Speech"
 msgctxt "TranscriptionLabels"
 msgid "Apple Speech ({})"
 msgstr "Apple Speech ({})"
+
+msgctxt "TranscriptionLabels"
+msgid "Apple Speech · {} [{}]"
+msgstr "Apple Speech · {} [{}]"
 
 #: ui/components/mic_stall_banner.slint:15
 msgctxt "MicStallBanner"
@@ -2407,8 +2410,8 @@ msgid "Soufflé écoute le premier micro branché de la liste. Descendez ceux qu
 msgstr "Soufflé listens to the first plugged-in mic in the list. Move down the ones you do not want to use."
 
 msgctxt "MicrophoneSection"
-msgid "Le microphone est réglé sur {}. Cette fréquence élevée peut perturber les appels en visioconférence pendant l'enregistrement."
-msgstr "The microphone is set to {}. This high rate can disrupt video calls while recording."
+msgid "Le microphone est réglé sur {} kHz. Cette fréquence élevée peut perturber les appels en visioconférence pendant l'enregistrement."
+msgstr "The microphone is set to {} kHz. This high rate can disrupt video calls while recording."
 
 #: ui/components/settings/calendar_section.slint:36
 msgctxt "CalendarSection"
@@ -2480,6 +2483,10 @@ msgstr "Calendars"
 msgctxt "CalendarSection"
 msgid "Tous les calendriers sont inclus ; décochez ceux à masquer."
 msgstr "All calendars are included; uncheck those to hide."
+
+msgctxt "CalendarSection"
+msgid " min"
+msgstr " min"
 
 #: ui/components/settings/dictionary_section.slint:57
 msgctxt "DictionarySection"
@@ -2707,36 +2714,6 @@ msgstr "The minimum value is {}."
 msgctxt "SettingsOptions"
 msgid "La valeur maximale est {}."
 msgstr "The maximum value is {}."
-
-#: ui/components/settings/settings_options.slint:34
-msgctxt "SettingsOptions"
-msgid "{} heure"
-msgstr "{} hour"
-
-#: ui/components/settings/settings_options.slint:34
-msgctxt "SettingsOptions"
-msgid "{} heures"
-msgstr "{} hours"
-
-#: ui/components/settings/settings_options.slint:35
-msgctxt "SettingsOptions"
-msgid "{} minute"
-msgstr "{} minute"
-
-#: ui/components/settings/settings_options.slint:35
-msgctxt "SettingsOptions"
-msgid "{} minutes"
-msgstr "{} minutes"
-
-#: ui/components/settings/settings_options.slint:42
-msgctxt "InterfaceSection"
-msgid "Français"
-msgstr "French"
-
-#: ui/components/settings/settings_options.slint:43
-msgctxt "InterfaceSection"
-msgid "English"
-msgstr "English"
 
 #: ui/components/settings/settings_options.slint:50
 msgctxt "InterfaceSection"
@@ -3218,6 +3195,22 @@ msgctxt "DataSection"
 msgid "À exécuter une fois dans un terminal pour enregistrer le serveur."
 msgstr "Run once in a terminal to register the server."
 
+msgctxt "DataSection"
+msgid "{n} réunion"
+msgid_plural "{n} réunions"
+msgstr[0] "{n} meeting"
+msgstr[1] "{n} meetings"
+
+msgctxt "DataSection"
+msgid "{n} dictée"
+msgid_plural "{n} dictées"
+msgstr[0] "{n} dictation"
+msgstr[1] "{n} dictations"
+
+msgctxt "DataSection"
+msgid "Enregistrements audio : {}"
+msgstr "Audio recordings: {}"
+
 #: ui/components/settings/model_section.slint:40
 msgctxt "ModelSection"
 msgid "MODÈLE DE TRANSCRIPTION"
@@ -3608,11 +3601,6 @@ msgctxt "IdleView"
 msgid "Suivant"
 msgstr "Next"
 
-#: ui/idle_view.slint
-msgctxt "IdleView"
-msgid "Page {} sur {} · {} éléments"
-msgstr "Page {} of {} · {} items"
-
 msgctxt "SettingsAdvancedBlock"
 msgid "Avancé"
 msgstr "Advanced"
@@ -3693,6 +3681,12 @@ msgctxt "IdleView"
 msgid "Réparer l'accessibilité"
 msgstr "Repair Accessibility"
 
+msgctxt "IdleView"
+msgid "Page {} sur {} · {n} élément"
+msgid_plural "Page {} sur {} · {n} éléments"
+msgstr[0] "Page {} of {} · {n} item"
+msgstr[1] "Page {} of {} · {n} items"
+
 #: ui/components/onboarding/permissions_step.slint
 msgctxt "PermissionsStep"
 msgid "L'Accessibilité fonctionne, rien à réparer."
@@ -3722,6 +3716,7 @@ msgstr "Relaunch Soufflé"
 msgctxt "PermissionsStep"
 msgid "Une autre copie de Soufflé est installée ({}). macOS peut lui attribuer l'autorisation Accessibilité : supprimez-la si vous ne l'utilisez pas."
 msgstr "Another copy of Soufflé is installed ({}). macOS may give it the Accessibility permission: delete it if you do not use it."
+
 msgctxt "AppBranchesSection"
 msgid "Retouche IA pour {}"
 msgstr "AI polishing for {}"
@@ -3822,6 +3817,18 @@ msgstr "Arrow keys move by day or week. Home and End move within the week. Page 
 msgctxt "SettingsOptions"
 msgid "Le calendrier est mal configuré. Vérifiez les dates, les bornes et les disponibilités."
 msgstr "Calendar configuration is invalid. Check dates, bounds and availability."
+
+msgctxt "SettingsOptions"
+msgid "{n} heure"
+msgid_plural "{n} heures"
+msgstr[0] "{n} hour"
+msgstr[1] "{n} hours"
+
+msgctxt "SettingsOptions"
+msgid "{n} minute"
+msgid_plural "{n} minutes"
+msgstr[0] "{n} minute"
+msgstr[1] "{n} minutes"
 
 #: ui/components/date_filter.slint
 msgctxt "DateFilter"
@@ -4112,3 +4119,19 @@ msgstr "This meeting is still recording or finalizing."
 msgctxt "DictionaryAliasPopover"
 msgid "Le texte déjà transcrit n'est pas modifié. L'alias s'applique aux prochains enregistrements."
 msgstr "Text already transcribed is not changed. The alias applies to future recordings."
+
+msgctxt "SizeLabels"
+msgid "{} Go"
+msgstr "{} GB"
+
+msgctxt "SizeLabels"
+msgid "{} Mo"
+msgstr "{} MB"
+
+msgctxt "SizeLabels"
+msgid "{} Ko"
+msgstr "{} KB"
+
+msgctxt "SizeLabels"
+msgid "{} / {} Mo"
+msgstr "{} / {} MB"

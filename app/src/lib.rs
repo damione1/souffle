@@ -20,6 +20,7 @@ pub mod errors;
 pub mod export;
 pub mod filter;
 pub mod frontmost;
+pub mod i18n;
 pub mod lid;
 pub mod lock_ext;
 pub mod logging;

@@ -5,8 +5,9 @@ import { LucideFiles } from "@kit-icons/files.slint";
 import { LucideText } from "@kit-icons/text.slint";
 import { SettingsNoticeRow } from "settings_notice_row.slint";
 import { Theme } from "../../theme.slint";
-import { AudioRetention } from "../../types.slint";
+import { AudioRetention, DataStats } from "../../types.slint";
 import { BannerAlert, CompactButton, SettingsFieldRow } from "../app_controls.slint";
+import { SizeLabels } from "../size_labels.slint";
 
 component CodeBlock inherits Rectangle {
     in property <string> body;
@@ -49,8 +50,7 @@ component CopyButton inherits CompactButton {
 // so there is no live progress bar or completion toast here (documented
 // gap, not a placeholder - the export itself is real).
 export component DataSection inherits VerticalLayout {
-    in property <string> stats-line;
-    in property <string> recordings-line;
+    in property <DataStats> stats;
     in property <AudioRetention> retention;
     in property <bool> exporting;
     in property <string> export-status;
@@ -73,7 +73,7 @@ export component DataSection inherits VerticalLayout {
         legend: @tr("DONNÉES");
         appearance: FieldSetAppearance.card;
 
-    if root.stats-line != "" || root.recordings-line != "": VerticalLayout {
+    if root.stats.loaded: VerticalLayout {
         KitFieldSeparator { }
         VerticalLayout {
             padding-left: 20px;
@@ -81,14 +81,16 @@ export component DataSection inherits VerticalLayout {
             padding-top: 14px;
             padding-bottom: 14px;
             spacing: 4px;
-            if root.stats-line != "": AppText {
-                text: root.stats-line;
+            AppText {
+                text: SizeLabels.storage(root.stats.database-kib)
+                    + " · " + @tr("{n} réunion" | "{n} réunions" % root.stats.meetings)
+                    + " · " + @tr("{n} dictée" | "{n} dictées" % root.stats.dictations);
                 typography: Typography.secondary;
                 color: Theme.text-muted;
                 wrap: word-wrap;
             }
-            if root.recordings-line != "": AppText {
-                text: root.recordings-line;
+            if root.stats.recordings-kib > 0: AppText {
+                text: @tr("Enregistrements audio : {}", SizeLabels.storage(root.stats.recordings-kib));
                 typography: Typography.secondary;
                 color: Theme.text-muted;
                 wrap: word-wrap;

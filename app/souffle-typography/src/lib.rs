@@ -1173,11 +1173,12 @@ mod tests {
             }
         }
         let mut translated = 0;
-        for lang in ["fr", "en"] {
-            let source = std::fs::read_to_string(
-                ui_root.join(format!("lang/{lang}/LC_MESSAGES/souffle-slint.po")),
-            )
-            .unwrap();
+        for lang in std::fs::read_dir(ui_root.join("lang")).unwrap() {
+            let catalogue = lang.unwrap().path().join("LC_MESSAGES/souffle-slint.po");
+            if !catalogue.exists() {
+                continue;
+            }
+            let source = std::fs::read_to_string(catalogue).unwrap();
             // The catalog retains historic entries, including obsolete text icons.
             // Only translations of literals still authored by the current UI belong
             // to the layout glyph contract.
@@ -1206,6 +1207,14 @@ mod tests {
             "active translation coverage unexpectedly empty"
         );
         chars.extend("⌘⌥⇧⌃".chars());
+        let alphabets = "äöüß áéíóúüñ¿¡ àèéìòù ãâáàçéêíóôõú ëïéóèöü ąćęłńóśźż \
+            абвгґдеєжзиіїйклмнопрстуфхцчшщьюяыэёъ";
+        chars.extend(
+            alphabets
+                .chars()
+                .flat_map(|ch| [ch].into_iter().chain(ch.to_uppercase()))
+                .filter(|ch| !ch.is_ascii()),
+        );
         for font in FONTS {
             let face = ttf_parser::Face::parse(font.bytes, 0).unwrap();
             for ch in &chars {

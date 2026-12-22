@@ -1,0 +1,555 @@
+//! Text shown outside the Slint window: tray menu, recording pill, system
+//! notifications and the messages Rust builds itself. The window's own text
+//! lives in the gettext catalogues of `souffle-slint/lang`.
+//!
+//! Each language is one file holding one [`NativeStrings`]. A missing entry
+//! does not compile.
+
+use std::sync::atomic::{AtomicUsize, Ordering};
+
+mod de;
+mod en;
+mod es;
+mod fr;
+mod it;
+mod nl;
+mod pl;
+mod pt_br;
+mod ru;
+mod uk;
+
+/// A language the interface is translated into.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum UiLocale {
+    En,
+    Fr,
+    De,
+    Es,
+    It,
+    PtBr,
+    Nl,
+    Pl,
+    Uk,
+    Ru,
+}
+
+impl UiLocale {
+    pub const ALL: [Self; 10] = [
+        Self::En,
+        Self::Fr,
+        Self::De,
+        Self::Es,
+        Self::It,
+        Self::PtBr,
+        Self::Nl,
+        Self::Pl,
+        Self::Uk,
+        Self::Ru,
+    ];
+
+    /// The stored setting, which is also the gettext directory name.
+    pub fn code(self) -> &'static str {
+        match self {
+            Self::En => "en",
+            Self::Fr => "fr",
+            Self::De => "de",
+            Self::Es => "es",
+            Self::It => "it",
+            Self::PtBr => "pt-BR",
+            Self::Nl => "nl",
+            Self::Pl => "pl",
+            Self::Uk => "uk",
+            Self::Ru => "ru",
+        }
+    }
+
+    /// The interface language for a language tag such as `fr-CA` or
+    /// `pt_PT`: only the language counts, whatever the region or script.
+    pub fn from_tag(tag: &str) -> Option<Self> {
+        let language = tag.trim().split(['-', '_', '@', '.']).next()?;
+        Self::ALL.into_iter().find(|locale| {
+            let code = locale.code();
+            let base = code.split_once('-').map_or(code, |(base, _)| base);
+            base.eq_ignore_ascii_case(language)
+        })
+    }
+
+    /// The language for the saved `locale` setting: English until the user
+    /// picks one.
+    pub fn from_setting(locale: &str) -> Self {
+        Self::from_tag(locale).unwrap_or(Self::En)
+    }
+
+    pub fn strings(self) -> &'static NativeStrings {
+        match self {
+            Self::En => &en::STRINGS,
+            Self::Fr => &fr::STRINGS,
+            Self::De => &de::STRINGS,
+            Self::Es => &es::STRINGS,
+            Self::It => &it::STRINGS,
+            Self::PtBr => &pt_br::STRINGS,
+            Self::Nl => &nl::STRINGS,
+            Self::Pl => &pl::STRINGS,
+            Self::Uk => &uk::STRINGS,
+            Self::Ru => &ru::STRINGS,
+        }
+    }
+}
+
+/// Index in [`UiLocale::ALL`] of the interface language. Seeded at bootstrap
+/// and refreshed by the settings-save effects, so a state transition can
+/// relabel the tray and the pill without reading SQLite (SOU-285).
+static CURRENT: AtomicUsize = AtomicUsize::new(0);
+
+/// Record the saved `locale` setting for [`current`].
+pub fn remember(locale: &str) {
+    let locale = UiLocale::from_setting(locale);
+    let index = UiLocale::ALL.iter().position(|known| *known == locale);
+    CURRENT.store(index.unwrap_or(0), Ordering::Relaxed);
+}
+
+/// The locale last passed to [`remember`].
+pub fn current() -> UiLocale {
+    UiLocale::ALL
+        .get(CURRENT.load(Ordering::Relaxed))
+        .copied()
+        .unwrap_or(UiLocale::En)
+}
+
+/// Title and body of a system notification.
+#[derive(Debug, PartialEq, Eq)]
+pub struct Notice {
+    pub title: &'static str,
+    pub body: &'static str,
+}
+
+/// The forms of a counted text, each holding `{count}`. The variant is the
+/// plural rule of the language.
+#[derive(Debug, Clone, Copy)]
+pub enum Counted {
+    /// One, then everything else: English, German, Spanish, Italian, Dutch.
+    OneOther {
+        one: &'static str,
+        other: &'static str,
+    },
+    /// Zero takes the singular too: French, Brazilian Portuguese.
+    ZeroOneOther {
+        one: &'static str,
+        other: &'static str,
+    },
+    /// Polish: 1 / 2 to 4, 22 to 24... / 0, 5 to 21, 25...
+    Polish {
+        one: &'static str,
+        few: &'static str,
+        many: &'static str,
+    },
+    /// Ukrainian and Russian: 1, 21, 31... / 2 to 4, 22 to 24... / the rest.
+    EastSlavic {
+        one: &'static str,
+        few: &'static str,
+        many: &'static str,
+    },
+}
+
+impl Counted {
+    pub fn form(self, count: usize) -> &'static str {
+        let few_ending = matches!(count % 10, 2..=4) && !matches!(count % 100, 12..=14);
+        match self {
+            Self::OneOther { one, other } => {
+                if count == 1 {
+                    one
+                } else {
+                    other
+                }
+            }
+            Self::ZeroOneOther { one, other } => {
+                if count <= 1 {
+                    one
+                } else {
+                    other
+                }
+            }
+            Self::Polish { one, few, many } => {
+                if count == 1 {
+                    one
+                } else if few_ending {
+                    few
+                } else {
+                    many
+                }
+            }
+            Self::EastSlavic { one, few, many } => {
+                if count % 10 == 1 && count % 100 != 11 {
+                    one
+                } else if few_ending {
+                    few
+                } else {
+                    many
+                }
+            }
+        }
+    }
+
+    pub fn text(self, count: usize) -> String {
+        fill(self.form(count), &[("count", &count)])
+    }
+}
+
+/// Replace each `{name}` of `template` by its value. Values are inserted as
+/// they are, even when they hold braces themselves.
+pub fn fill(template: &str, values: &[(&str, &dyn std::fmt::Display)]) -> String {
+    let mut out = String::with_capacity(template.len());
+    let mut rest = template;
+    while let Some(start) = rest.find('{') {
+        let (before, tail) = rest.split_at(start);
+        out.push_str(before);
+        let known = tail.find('}').and_then(|end| {
+            let (_, value) = values.iter().find(|(name, _)| *name == &tail[1..end])?;
+            Some((end, value))
+        });
+        rest = match known {
+            Some((end, value)) => {
+                out.push_str(&value.to_string());
+                &tail[end + 1..]
+            }
+            None => {
+                out.push('{');
+                &tail[1..]
+            }
+        };
+    }
+    out.push_str(rest);
+    out
+}
+
+pub struct NativeStrings {
+    pub tray: TrayStrings,
+    pub pill: PillStrings,
+    pub notifications: NotificationStrings,
+    pub messages: MessageStrings,
+}
+
+/// Menu bar menu, and the notifications its copy item answers with.
+pub struct TrayStrings {
+    pub start_dictation: &'static str,
+    pub stop_dictation: &'static str,
+    pub start_meeting: &'static str,
+    pub stop_meeting: &'static str,
+    pub copy_last_transcription: &'static str,
+    /// Pauses the push-to-talk shortcut for one hour.
+    pub pause_shortcut: &'static str,
+    pub resume_shortcut: &'static str,
+    /// Same word as the Settings page of the window.
+    pub settings: &'static str,
+    pub show_window: &'static str,
+    pub quit: &'static str,
+    pub copied: Notice,
+    pub nothing_to_copy: Notice,
+    pub history_unreadable: Notice,
+    pub copy_not_verified: Notice,
+}
+
+/// Floating recording pill. Each title is one line that is cut when it is too
+/// long: `dictating`, `finalizing` and `reformulating` have 96 pt (about 14
+/// characters), `loading`, `loading_listening` and `too_short` 380 pt (about 55).
+pub struct PillStrings {
+    pub dictating: &'static str,
+    pub loading: &'static str,
+    pub loading_listening: &'static str,
+    pub finalizing: &'static str,
+    pub reformulating: &'static str,
+    pub too_short: &'static str,
+    /// Dictated words when the pill does not show the text itself.
+    pub words: Counted,
+    /// The rest is only read by VoiceOver.
+    pub stop_recording: &'static str,
+    pub dictating_a11y: &'static str,
+    pub meeting_a11y: &'static str,
+    pub loading_a11y: &'static str,
+    pub finalizing_a11y: &'static str,
+    pub reformulating_a11y: &'static str,
+    pub too_short_a11y: &'static str,
+    /// Holds `{key}`.
+    pub shortcut_a11y: &'static str,
+}
+
+/// System notifications. macOS cuts a title after about 40 characters.
+pub struct NotificationStrings {
+    /// Body, holds `{minutes}`. The title is the event's own.
+    pub meeting_starts_soon: &'static str,
+    /// Body. The title is the event's own.
+    pub meeting_started: &'static str,
+    pub meeting_silent: Notice,
+    pub meeting_too_long: Notice,
+    pub paste_not_allowed: Notice,
+    pub paste_not_allowed_saved: Notice,
+    pub paste_failed: Notice,
+    pub paste_failed_saved: Notice,
+}
+
+/// Messages of the window that Rust builds.
+pub struct MessageStrings {
+    /// Title of a new meeting, in the date order of the language. Holds
+    /// `{day}`, `{month}` and `{year}`, all numbers.
+    pub meeting_title: &'static str,
+    /// Holds `{version}`.
+    pub updated_to: &'static str,
+    /// Shown in the update dialog when a release has no notes.
+    pub see_release_notes: &'static str,
+    pub dictation_copied: &'static str,
+    /// Holds `{error}`.
+    pub dictation_copy_failed: &'static str,
+    /// Prompt of the macOS folder picker.
+    pub choose_export_folder: &'static str,
+    /// Holds `{error}`.
+    pub folder_picker_failed: &'static str,
+    /// Holds `{error}`.
+    pub folder_picker_interrupted: &'static str,
+    /// Holds `{error}`.
+    pub export_interrupted: &'static str,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn notice(notice: &Notice) -> [(&'static str, &'static [&'static str]); 2] {
+        [(notice.title, &[]), (notice.body, &[])]
+    }
+
+    fn forms(counted: Counted) -> Vec<&'static str> {
+        match counted {
+            Counted::OneOther { one, other } | Counted::ZeroOneOther { one, other } => {
+                vec![one, other]
+            }
+            Counted::Polish { one, few, many } | Counted::EastSlavic { one, few, many } => {
+                vec![one, few, many]
+            }
+        }
+    }
+
+    /// Every text with the placeholders it must hold. The patterns name
+    /// each field, so a new one cannot be left out.
+    fn texts(strings: &NativeStrings) -> Vec<(&'static str, &'static [&'static str])> {
+        let NativeStrings {
+            tray:
+                TrayStrings {
+                    start_dictation,
+                    stop_dictation,
+                    start_meeting,
+                    stop_meeting,
+                    copy_last_transcription,
+                    pause_shortcut,
+                    resume_shortcut,
+                    settings,
+                    show_window,
+                    quit,
+                    copied,
+                    nothing_to_copy,
+                    history_unreadable,
+                    copy_not_verified,
+                },
+            pill:
+                PillStrings {
+                    dictating,
+                    loading,
+                    loading_listening,
+                    finalizing,
+                    reformulating,
+                    too_short,
+                    words,
+                    stop_recording,
+                    dictating_a11y,
+                    meeting_a11y,
+                    loading_a11y,
+                    finalizing_a11y,
+                    reformulating_a11y,
+                    too_short_a11y,
+                    shortcut_a11y,
+                },
+            notifications:
+                NotificationStrings {
+                    meeting_starts_soon,
+                    meeting_started,
+                    meeting_silent,
+                    meeting_too_long,
+                    paste_not_allowed,
+                    paste_not_allowed_saved,
+                    paste_failed,
+                    paste_failed_saved,
+                },
+            messages:
+                MessageStrings {
+                    meeting_title,
+                    updated_to,
+                    see_release_notes,
+                    dictation_copied,
+                    dictation_copy_failed,
+                    choose_export_folder,
+                    folder_picker_failed,
+                    folder_picker_interrupted,
+                    export_interrupted,
+                },
+        } = strings;
+        let mut texts: Vec<(&'static str, &'static [&'static str])> = [
+            start_dictation,
+            stop_dictation,
+            start_meeting,
+            stop_meeting,
+            copy_last_transcription,
+            pause_shortcut,
+            resume_shortcut,
+            settings,
+            show_window,
+            quit,
+            dictating,
+            loading,
+            loading_listening,
+            finalizing,
+            reformulating,
+            too_short,
+            stop_recording,
+            dictating_a11y,
+            meeting_a11y,
+            loading_a11y,
+            finalizing_a11y,
+            reformulating_a11y,
+            too_short_a11y,
+            meeting_started,
+            see_release_notes,
+            dictation_copied,
+            choose_export_folder,
+        ]
+        .into_iter()
+        .map(|text| (*text, [].as_slice()))
+        .collect();
+        for shown in [
+            copied,
+            nothing_to_copy,
+            history_unreadable,
+            copy_not_verified,
+            meeting_silent,
+            meeting_too_long,
+            paste_not_allowed,
+            paste_not_allowed_saved,
+            paste_failed,
+            paste_failed_saved,
+        ] {
+            texts.extend(notice(shown));
+        }
+        texts.extend(
+            forms(*words)
+                .into_iter()
+                .map(|form| (form, ["count"].as_slice())),
+        );
+        texts.extend([
+            (*shortcut_a11y, ["key"].as_slice()),
+            (*meeting_starts_soon, ["minutes"].as_slice()),
+            (*meeting_title, ["day", "month", "year"].as_slice()),
+            (*updated_to, ["version"].as_slice()),
+            (*dictation_copy_failed, ["error"].as_slice()),
+            (*folder_picker_failed, ["error"].as_slice()),
+            (*folder_picker_interrupted, ["error"].as_slice()),
+            (*export_interrupted, ["error"].as_slice()),
+        ]);
+        texts
+    }
+
+    #[test]
+    fn every_language_fills_every_text_with_its_placeholders() {
+        for locale in UiLocale::ALL {
+            for (text, placeholders) in texts(locale.strings()) {
+                assert!(!text.trim().is_empty(), "{locale:?}: empty text");
+                assert!(!text.contains('\u{2014}'), "{locale:?}: em-dash in {text}");
+                assert_eq!(
+                    text.matches('{').count(),
+                    placeholders.len(),
+                    "{locale:?}: {text}"
+                );
+                for name in placeholders {
+                    assert!(
+                        text.contains(&format!("{{{name}}}")),
+                        "{locale:?}: {{{name}}} missing in {text}"
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn codes_round_trip_and_regional_tags_find_their_language() {
+        for locale in UiLocale::ALL {
+            assert_eq!(UiLocale::from_tag(locale.code()), Some(locale));
+        }
+        for (tag, expected) in [
+            ("fr-CA", UiLocale::Fr),
+            ("en_US", UiLocale::En),
+            ("de-AT", UiLocale::De),
+            ("es-419", UiLocale::Es),
+            ("pt", UiLocale::PtBr),
+            ("pt-PT", UiLocale::PtBr),
+            ("PT_br", UiLocale::PtBr),
+            ("uk-UA", UiLocale::Uk),
+            ("ru_RU.UTF-8", UiLocale::Ru),
+        ] {
+            assert_eq!(UiLocale::from_tag(tag), Some(expected), "{tag}");
+        }
+        for unknown in ["", "ja", "e", "french"] {
+            assert_eq!(UiLocale::from_tag(unknown), None, "{unknown}");
+            assert_eq!(UiLocale::from_setting(unknown), UiLocale::En);
+        }
+    }
+
+    #[test]
+    fn counts_follow_the_plural_rule_of_the_language() {
+        let two = |form: fn(&'static str, &'static str) -> Counted| {
+            [0, 1, 2, 21].map(|count| form("one", "other").form(count))
+        };
+        assert_eq!(
+            two(|one, other| Counted::OneOther { one, other }),
+            ["other", "one", "other", "other"]
+        );
+        assert_eq!(
+            two(|one, other| Counted::ZeroOneOther { one, other }),
+            ["one", "one", "other", "other"]
+        );
+        let counts = [0, 1, 2, 4, 5, 11, 12, 14, 21, 22, 25, 101, 111, 112, 122];
+        let (one, few, many) = ("one", "few", "many");
+        assert_eq!(
+            counts.map(|count| Counted::Polish { one, few, many }.form(count)),
+            [
+                many, one, few, few, many, many, many, many, many, few, many, many, many, many, few
+            ]
+        );
+        assert_eq!(
+            counts.map(|count| Counted::EastSlavic { one, few, many }.form(count)),
+            [
+                many, one, few, few, many, many, many, many, one, few, many, one, many, many, few
+            ]
+        );
+    }
+
+    #[test]
+    fn every_language_counts_with_its_own_rule() {
+        for locale in UiLocale::ALL {
+            let words = locale.strings().pill.words;
+            let expected = match locale {
+                UiLocale::En | UiLocale::De | UiLocale::Es | UiLocale::It | UiLocale::Nl => {
+                    matches!(words, Counted::OneOther { .. })
+                }
+                UiLocale::Fr | UiLocale::PtBr => matches!(words, Counted::ZeroOneOther { .. }),
+                UiLocale::Pl => matches!(words, Counted::Polish { .. }),
+                UiLocale::Uk | UiLocale::Ru => matches!(words, Counted::EastSlavic { .. }),
+            };
+            assert!(expected, "{locale:?}: {words:?}");
+        }
+    }
+
+    #[test]
+    fn templates_keep_the_braces_of_their_values() {
+        assert_eq!(
+            fill("{a} then {b}, {c}", &[("a", &"{b}"), ("b", &2)]),
+            "{b} then 2, {c}"
+        );
+    }
+}

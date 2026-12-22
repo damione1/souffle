@@ -315,7 +315,7 @@ fn the_last_wizard_step_needs_no_scrolling_in_an_860px_window() {
     window.set_onboarding_step_count(4);
     window.set_onboarding_step_index(3);
     window.set_onboarding_toggle_shortcut_label("⌘ ⇧ Space".into());
-    for locale in ["fr", "en"] {
+    for locale in souffle_lib::i18n::UiLocale::ALL.map(|locale| locale.code()) {
         slint::select_bundled_translation(locale).expect("bundled translation");
         // The tallest state: no Accessibility, a shortcut notice and a refused
         // launch at login.
