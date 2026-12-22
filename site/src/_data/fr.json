@@ -47,7 +47,7 @@
         "L'enregistrement audio est optionnel : vous choisissez combien de temps le garder, et vous le réécoutez en cliquant dans la transcription",
         "Arrêtez, puis reprenez plus tard : une même réunion peut compter plusieurs sessions",
         "Si le moteur cale ou que le micro lâche, la réunion n'est pas perdue : Soufflé reprend ou sauve ce qu'il peut",
-        "Tout est classé par jour, avec une recherche sur le titre des réunions et le texte des dictées"
+        "Tout est classé par jour, par pages de 30, avec une recherche sur le titre des réunions et le texte des dictées, et un filtre sur un seul jour"
       ]
     },
     {
@@ -603,7 +603,7 @@
         "h": "La pastille",
         "blocks": [
           {
-            "p": "La dictée n'ouvre pas de fenêtre. Une petite pastille apparaît au-dessus de ce que vous êtes en train de faire : un point d'enregistrement, le libellé, une forme d'onde en direct et un bouton d'arrêt. Elle reste compacte tant qu'il n'y a rien à afficher, puis s'élargit et grandit ligne par ligne pendant que vous parlez."
+            "p": "La dictée n'ouvre pas de fenêtre. Une petite pastille apparaît au-dessus de ce que vous êtes en train de faire : un point d'enregistrement, le libellé, une forme d'onde en direct et un bouton d'arrêt. Elle reste compacte tant qu'il n'y a rien à afficher, puis s'élargit et grandit ligne par ligne pendant que vous parlez. Une prise trop courte pour être transcrite affiche un court message au lieu de ne rien montrer. Après le choix d'une touche Maintenir pour parler, une pastille vous la rappelle pendant une semaine."
           },
           {
             "p": "À l'arrêt, la pastille passe en <em>Reformulation…</em> le temps du passage de polish local, puis disparaît au moment où le texte atterrit dans le champ que vous utilisiez déjà. Sa fenêtre est exclue de la capture d'écran : elle n'apparaît pas dans la réunion où vous êtes."
@@ -631,6 +631,9 @@
           },
           {
             "p": "Les participants viennent de l'événement du calendrier quand la réunion est lancée depuis celui-ci. Vous pouvez ajouter ou retirer des noms à la main, pendant l'enregistrement ou plus tard depuis la page de la réunion. Les suggestions viennent de vos réunions précédentes : Soufflé ne demande donc pas l'accès aux Contacts. Un changement marque un résumé existant comme n'étant plus à jour."
+          },
+          {
+            "p": "Quitter Soufflé depuis la barre des menus, avec Commande+Q ou depuis le Dock demande une confirmation tant qu'une réunion démarre ou s'enregistre. L'export, l'export audio et le résumé refusent la réunion encore en cours d'enregistrement."
           },
           {
             "p": "Depuis la page d'une réunion, vous pouvez copier la transcription, exporter la réunion ou la supprimer. Les actions de résumé et de compaction apparaissent après activation des résumés expérimentaux dans Paramètres → IA → Résumés de réunion."
@@ -843,7 +846,7 @@
               ],
               [
                 "Audio des réunions<br><span class=\"docs-tab\">Système</span>",
-                "Inactif, conservé 7 jours, 30 jours, ou jusqu'à suppression."
+                "Inactif, conservé 7 jours, 30 jours, ou jusqu'à suppression. L'audio expiré est supprimé toutes les heures, après un réveil du Mac et à chaque changement du réglage, jamais pendant un enregistrement."
               ],
               [
                 "Supprimer le modèle téléchargé<br><span class=\"docs-tab\">Transcription</span>",
