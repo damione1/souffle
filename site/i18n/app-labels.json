@@ -76,7 +76,7 @@
     {"en": "Dictation to recover", "msgctxt": "DictationRecovery", "msgid": "Dictée à récupérer"},
     {"en": "Resume recording", "msgctxt": "MeetingDetail", "msgid": "Reprendre l'enregistrement"},
     {"en": "Restart Soufflé", "msgctxt": "MicStallBanner", "msgid": "Redémarrer Soufflé"},
-    {"en": "Reformulating…", "msgctxt": "IdleView", "msgid": "Reformulation…"},
+    {"en": "Reformulating…", "field": "reformulating", "fr": "Reformulation…", "source": "src/pill.rs", "paths": ["copy.overlay.steps.2", "docs.sections.6.blocks.1.p"]},
     {"en": "Live meeting", "msgctxt": "RecordingView", "msgid": "Réunion en direct"},
     {"en": "Dictation", "msgctxt": "RecordingView", "msgid": "Dictée", "paths": ["copy.mock.liveDictation", "copy.mock.winDictation"]},
     {"en": "Stop", "msgctxt": "RecordingView", "msgid": "Arrêter", "paths": ["copy.mock.stop"]},
