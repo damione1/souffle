@@ -517,7 +517,7 @@ msgstr "Для работы Soufflé нужны эти разрешения macO
 
 #: ui/onboarding_view.slint:92
 msgctxt "OnboardingView"
-msgid "Vous pourrez changer ce choix plus tard dans les Réglages."
+msgid "Vous pourrez changer ce choix plus tard dans les Paramètres."
 msgstr "Этот выбор можно изменить позже в настройках."
 
 #: ui/onboarding_view.slint:93
@@ -804,7 +804,7 @@ msgstr "Не удалось ни вставить, ни скопировать �
 
 #: ui/components/error_labels.slint:14
 msgctxt "IdleView"
-msgid "Modèle non téléchargé - ouvrez Réglages pour le télécharger."
+msgid "Modèle non téléchargé - ouvrez Paramètres pour le télécharger."
 msgstr "Модель не скачана. Откройте настройки, чтобы её скачать."
 
 #: ui/components/error_labels.slint:17
@@ -814,7 +814,7 @@ msgstr "Модель ещё готовится. Повторите попытк�
 
 #: ui/components/error_labels.slint:20
 msgctxt "IdleView"
-msgid "Le modèle est en erreur. Réessayez depuis Réglages."
+msgid "Le modèle est en erreur. Réessayez depuis Paramètres."
 msgstr "Ошибка модели. Повторите попытку в настройках."
 
 #: ui/components/error_labels.slint:23
@@ -1600,7 +1600,7 @@ msgstr "Soufflé"
 
 #: ui/components/app_header.slint:91
 msgctxt "AppHeader"
-msgid "Réglages"
+msgid "Paramètres"
 msgstr "Настройки"
 
 #: ui/components/summary_section.slint:29
@@ -1612,7 +1612,7 @@ msgstr "Сводка"
 msgctxt "SummarySection"
 msgid ""
 "Aucun fournisseur de résumé disponible. Activez Apple Intelligence ou "
-"connectez Ollama dans Réglages › IA."
+"connectez Ollama dans Paramètres › IA."
 msgstr "Нет доступного движка для сводок. Включите Apple Intelligence или подключите Ollama: Настройки › ИИ."
 
 #: ui/components/summary_section.slint:163
