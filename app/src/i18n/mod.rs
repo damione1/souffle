@@ -251,8 +251,9 @@ pub struct TrayStrings {
 }
 
 /// Floating recording pill. Each title is one line that is cut when it is too
-/// long: `dictating`, `finalizing` and `reformulating` have 96 pt (about 14
-/// characters), `loading`, `loading_listening` and `too_short` 380 pt (about 55).
+/// long: `dictating` has 96 pt (about 14 characters), `finalizing` and
+/// `reformulating` 104 pt (about 15), `loading`, `loading_listening` and
+/// `too_short` 380 pt (about 55).
 pub struct PillStrings {
     pub dictating: &'static str,
     pub loading: &'static str,
