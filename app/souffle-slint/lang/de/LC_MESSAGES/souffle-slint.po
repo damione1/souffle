@@ -623,7 +623,7 @@ msgstr "Modell wird geladen …"
 msgctxt "OnboardingView"
 msgid ""
 "Cliquez sur le raccourci, puis appuyez sur les touches voulues. Échap annule."
-msgstr "Klicke auf den Kurzbefehl und drücke dann die gewünschten Tasten. Esc bricht ab."
+msgstr "Klicke auf den Kurzbefehl und drücke die neuen Tasten. Esc bricht ab."
 
 #: ui/onboarding_view.slint:475
 msgctxt "OnboardingView"
@@ -2376,7 +2376,7 @@ msgid ""
 "Ce raccourci n'utilise que ⌥ (ou ⌥⇧) : le caractère que cette combinaison "
 "tape, par exemple | avec ⌥⇧L en AZERTY, ne pourra plus être saisi dans "
 "aucune app."
-msgstr "Dieser Kurzbefehl verwendet nur ⌥ (oder ⌥⇧): Das Zeichen, das diese Kombination erzeugt, zum Beispiel | mit ⌥⇧L auf AZERTY, lässt sich dann in keiner App mehr eingeben."
+msgstr "Dieser Kurzbefehl nutzt nur ⌥ (oder ⌥⇧): Das Zeichen dieser Kombination, zum Beispiel | mit ⌥⇧L auf AZERTY, lässt sich in keiner App mehr eingeben."
 
 #: ui/components/settings/interface_section.slint:40
 msgctxt "ShortcutRecorderButton"

@@ -531,7 +531,7 @@ msgctxt "OnboardingView"
 msgid ""
 "Utilisé pour démarrer et arrêter la dictée depuis n'importe quelle "
 "application."
-msgstr "Służy do rozpoczynania i zatrzymywania dyktowania w dowolnej aplikacji."
+msgstr "Rozpoczyna i zatrzymuje dyktowanie w dowolnej aplikacji."
 
 #: ui/onboarding_view.slint:106
 msgctxt "OnboardingView"
@@ -659,7 +659,7 @@ msgstr "Otwieraj Soufflé podczas logowania"
 #: ui/onboarding_view.slint:507
 msgctxt "OnboardingView"
 msgid "macOS n'a pas appliqué ce choix. L'interrupteur montre l'état actuel."
-msgstr "macOS nie zastosował tego wyboru. Przełącznik pokazuje bieżący stan."
+msgstr "macOS nie zastosował zmiany. Przełącznik pokazuje bieżący stan."
 
 #: ui/onboarding_view.slint:520
 msgctxt "OnboardingView"

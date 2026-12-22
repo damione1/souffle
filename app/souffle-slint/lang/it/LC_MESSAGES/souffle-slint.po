@@ -2376,7 +2376,7 @@ msgid ""
 "Ce raccourci n'utilise que ⌥ (ou ⌥⇧) : le caractère que cette combinaison "
 "tape, par exemple | avec ⌥⇧L en AZERTY, ne pourra plus être saisi dans "
 "aucune app."
-msgstr "Questa scorciatoia usa solo ⌥ (o ⌥⇧): il carattere che questa combinazione produce, per esempio | con ⌥⇧L su AZERTY, non potrà più essere digitato in nessuna app."
+msgstr "Questa scorciatoia usa solo ⌥ (o ⌥⇧): il carattere della combinazione, per esempio | con ⌥⇧L su AZERTY, non si potrà più digitare in nessuna app."
 
 #: ui/components/settings/interface_section.slint:40
 msgctxt "ShortcutRecorderButton"

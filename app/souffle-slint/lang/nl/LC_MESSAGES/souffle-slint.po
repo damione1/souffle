@@ -623,7 +623,7 @@ msgstr "Model laden…"
 msgctxt "OnboardingView"
 msgid ""
 "Cliquez sur le raccourci, puis appuyez sur les touches voulues. Échap annule."
-msgstr "Klik op de sneltoets en druk op de gewenste toetsen. Escape annuleert."
+msgstr "Klik op de sneltoets en druk op de gewenste toetsen. Esc annuleert."
 
 #: ui/onboarding_view.slint:475
 msgctxt "OnboardingView"
@@ -655,7 +655,7 @@ msgstr "Open Soufflé na inloggen"
 #: ui/onboarding_view.slint:507
 msgctxt "OnboardingView"
 msgid "macOS n'a pas appliqué ce choix. L'interrupteur montre l'état actuel."
-msgstr "macOS heeft deze keuze niet toegepast. De schakelaar toont de huidige status."
+msgstr "Niet toegepast door macOS. De schakelaar toont de huidige status."
 
 #: ui/onboarding_view.slint:520
 msgctxt "OnboardingView"
@@ -2376,7 +2376,7 @@ msgid ""
 "Ce raccourci n'utilise que ⌥ (ou ⌥⇧) : le caractère que cette combinaison "
 "tape, par exemple | avec ⌥⇧L en AZERTY, ne pourra plus être saisi dans "
 "aucune app."
-msgstr "Deze sneltoets gebruikt alleen ⌥ (of ⌥⇧): het teken dat je met deze combinatie typt, bijvoorbeeld | met ⌥⇧L op AZERTY, kun je dan in geen enkele app meer invoeren."
+msgstr "Deze sneltoets gebruikt alleen ⌥ (of ⌥⇧): het teken van deze combinatie, bijvoorbeeld | met ⌥⇧L op AZERTY, kun je dan in geen enkele app meer typen."
 
 #: ui/components/settings/interface_section.slint:40
 msgctxt "ShortcutRecorderButton"

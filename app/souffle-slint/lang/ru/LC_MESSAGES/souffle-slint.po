@@ -2381,7 +2381,7 @@ msgid ""
 "Ce raccourci n'utilise que ⌥ (ou ⌥⇧) : le caractère que cette combinaison "
 "tape, par exemple | avec ⌥⇧L en AZERTY, ne pourra plus être saisi dans "
 "aucune app."
-msgstr "В этом сочетании только ⌥ (или ⌥⇧). Символ, который оно вводит, например | для ⌥⇧L в раскладке AZERTY, больше нельзя будет набрать ни в одном приложении."
+msgstr "В этом сочетании только ⌥ (или ⌥⇧). Его символ, например | для ⌥⇧L в раскладке AZERTY, больше нельзя будет набрать ни в одном приложении."
 
 #: ui/components/settings/interface_section.slint:40
 msgctxt "ShortcutRecorderButton"
