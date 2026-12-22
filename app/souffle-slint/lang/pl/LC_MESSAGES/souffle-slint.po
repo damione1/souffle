@@ -1436,7 +1436,7 @@ msgstr "Spróbuj innych słów kluczowych: wyszukiwanie obejmuje wszystkie trans
 #: ui/components/transcription_labels.slint:14
 msgctxt "TranscriptionLabels"
 msgid "Apple Speech · {} [{}]"
-msgstr "Apple Speech · {} [{}]"
+msgstr "Apple Speech: {} [{}]"
 
 #: ui/components/transcription_labels.slint:17
 msgctxt "TranscriptionLabels"
@@ -4118,7 +4118,7 @@ msgstr "Sprawdzanie…"
 #: ui/components/onboarding/permissions_step.slint:196
 msgctxt "PermissionsStep"
 msgid "Relancer Soufflé"
-msgstr "Uruchom ponownie Soufflé"
+msgstr "Uruchom ponownie"
 
 #: ui/components/onboarding/permissions_step.slint:202
 msgctxt "PermissionsStep"
