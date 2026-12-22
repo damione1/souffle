@@ -187,7 +187,7 @@ msgstr "Saved"
 #: ui/meeting_detail.slint:493
 msgctxt "MeetingDetail"
 msgid "Enregistrement…"
-msgstr "Recording…"
+msgstr "Saving…"
 
 #: ui/meeting_detail.slint:503
 msgctxt "MeetingDetail"

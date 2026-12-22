@@ -164,7 +164,7 @@ msgstr "Сохранено"
 #: ui/meeting_detail.slint:486
 msgctxt "MeetingDetail"
 msgid "Enregistrement…"
-msgstr "Запись…"
+msgstr "Сохранение…"
 
 #: ui/meeting_detail.slint:497
 msgctxt "MeetingDetail"
