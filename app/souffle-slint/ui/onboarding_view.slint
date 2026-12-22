@@ -89,7 +89,7 @@ export component OnboardingView inherits Rectangle {
     }
     pure function step-subtitle(step: OnboardingStep) -> string {
         if step == OnboardingStep.permissions { return @tr("Soufflé a besoin de ces autorisations macOS pour fonctionner."); }
-        if step == OnboardingStep.microphone { return @tr("Vous pourrez changer ce choix plus tard dans les Réglages."); }
+        if step == OnboardingStep.microphone { return @tr("Vous pourrez changer ce choix plus tard dans les Paramètres."); }
         if step == OnboardingStep.model { return @tr("Téléchargé une seule fois, tout tourne ensuite hors ligne."); }
         if step == OnboardingStep.shortcut { return @tr("Utilisé pour démarrer et arrêter la dictée depuis n'importe quelle application."); }
         return "";

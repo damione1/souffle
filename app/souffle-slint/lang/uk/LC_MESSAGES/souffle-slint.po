@@ -520,7 +520,7 @@ msgstr "Для роботи Soufflé потрібні ці дозволи macOS.
 
 #: ui/onboarding_view.slint:92
 msgctxt "OnboardingView"
-msgid "Vous pourrez changer ce choix plus tard dans les Réglages."
+msgid "Vous pourrez changer ce choix plus tard dans les Paramètres."
 msgstr "Цей вибір можна змінити пізніше в розділі «Параметри»."
 
 #: ui/onboarding_view.slint:93
@@ -813,7 +813,7 @@ msgstr "Не вдалося ні вставити, ні скопіювати. С
 
 #: ui/components/error_labels.slint:14
 msgctxt "IdleView"
-msgid "Modèle non téléchargé - ouvrez Réglages pour le télécharger."
+msgid "Modèle non téléchargé - ouvrez Paramètres pour le télécharger."
 msgstr "Модель не завантажено. Відкрийте «Параметри», щоб завантажити її."
 
 #: ui/components/error_labels.slint:17
@@ -823,7 +823,7 @@ msgstr "Модель готується. Повторіть, коли вона �
 
 #: ui/components/error_labels.slint:20
 msgctxt "IdleView"
-msgid "Le modèle est en erreur. Réessayez depuis Réglages."
+msgid "Le modèle est en erreur. Réessayez depuis Paramètres."
 msgstr "Помилка моделі. Повторіть спробу в розділі «Параметри»."
 
 #: ui/components/error_labels.slint:23
@@ -1622,7 +1622,7 @@ msgstr "Soufflé"
 
 #: ui/components/app_header.slint:91
 msgctxt "AppHeader"
-msgid "Réglages"
+msgid "Paramètres"
 msgstr "Параметри"
 
 #: ui/components/summary_section.slint:29
@@ -1634,7 +1634,7 @@ msgstr "Підсумок"
 msgctxt "SummarySection"
 msgid ""
 "Aucun fournisseur de résumé disponible. Activez Apple Intelligence ou "
-"connectez Ollama dans Réglages › IA."
+"connectez Ollama dans Paramètres › IA."
 msgstr ""
 "Немає доступного постачальника підсумків. Увімкніть Apple Intelligence або "
 "під’єднайте Ollama: Параметри › ШІ."

@@ -514,7 +514,7 @@ msgstr "O Soufflé precisa destas permissões do macOS para funcionar."
 
 #: ui/onboarding_view.slint:92
 msgctxt "OnboardingView"
-msgid "Vous pourrez changer ce choix plus tard dans les Réglages."
+msgid "Vous pourrez changer ce choix plus tard dans les Paramètres."
 msgstr "Você pode mudar essa escolha depois em Ajustes."
 
 #: ui/onboarding_view.slint:93
@@ -800,7 +800,7 @@ msgstr "Não foi possível colar nem copiar. Recupere o texto abaixo."
 
 #: ui/components/error_labels.slint:14
 msgctxt "IdleView"
-msgid "Modèle non téléchargé - ouvrez Réglages pour le télécharger."
+msgid "Modèle non téléchargé - ouvrez Paramètres pour le télécharger."
 msgstr "Modelo não baixado: abra Ajustes para baixá-lo."
 
 #: ui/components/error_labels.slint:17
@@ -810,7 +810,7 @@ msgstr "O modelo está sendo preparado. Tente de novo quando ele estiver pronto.
 
 #: ui/components/error_labels.slint:20
 msgctxt "IdleView"
-msgid "Le modèle est en erreur. Réessayez depuis Réglages."
+msgid "Le modèle est en erreur. Réessayez depuis Paramètres."
 msgstr "Erro no modelo. Tente de novo em Ajustes."
 
 #: ui/components/error_labels.slint:23
@@ -1595,7 +1595,7 @@ msgstr "Soufflé"
 
 #: ui/components/app_header.slint:91
 msgctxt "AppHeader"
-msgid "Réglages"
+msgid "Paramètres"
 msgstr "Ajustes"
 
 #: ui/components/summary_section.slint:29
@@ -1607,7 +1607,7 @@ msgstr "Resumo"
 msgctxt "SummarySection"
 msgid ""
 "Aucun fournisseur de résumé disponible. Activez Apple Intelligence ou "
-"connectez Ollama dans Réglages › IA."
+"connectez Ollama dans Paramètres › IA."
 msgstr "Nenhum provedor de resumos disponível. Ative a Apple Intelligence ou conecte o Ollama em Ajustes › IA."
 
 #: ui/components/summary_section.slint:163
