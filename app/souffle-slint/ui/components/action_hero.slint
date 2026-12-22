@@ -101,15 +101,15 @@ export component ActionHero inherits HorizontalLayout {
         width: (root.width - root.spacing) / 2;
         subtitle-height: root.subtitle-height;
         disabled: !root.can-start;
-        accessible-name: @tr("Démarrer une dictée");
+        accessible-name: @tr("home.actions.dictateLabel");
         activated => { root.dictate-requested(); }
-        title: @tr("Dicter");
+        title: @tr("home.actions.dictate");
         glyph: LucideCommunication.mic();
         ink: Theme.accent;
         tint: Theme.accent-tint;
 
         AppText {
-            text: root.dictation-shortcut == "" ? @tr("Définissez un raccourci") : @tr("Appuyez sur");
+            text: root.dictation-shortcut == "" ? @tr("home.actions.setShortcut") : @tr("home.actions.press");
             typography: Typography.content;
             color: Theme.text-muted;
             vertical-alignment: center;
@@ -124,15 +124,15 @@ export component ActionHero inherits HorizontalLayout {
         width: (root.width - root.spacing) / 2;
         subtitle-height: root.subtitle-height;
         disabled: !root.can-start;
-        accessible-name: @tr("Démarrer une réunion");
+        accessible-name: @tr("home.actions.startMeeting");
         activated => { root.meeting-requested(); }
-        title: @tr("Démarrer une réunion");
+        title: @tr("home.actions.startMeeting");
         glyph: LucideAccount.users();
         ink: Theme.secondary;
         tint: Theme.secondary-tint;
 
         AppText {
-            text: @tr("Transcrire en direct avec l’audio système");
+            text: @tr("home.actions.startMeetingHint");
             typography: Typography.content;
             color: Theme.text-muted;
             vertical-alignment: center;

@@ -41,7 +41,7 @@
       "body": "La capture de l’audio système sépare <em class=\"me\">Moi</em> de <em class=\"them\">Eux</em> avec Kyutai, Whisper, Parakeet ou Apple Speech lorsqu’il est disponible, sans pilote audio virtuel. L’app vous notifie au début d’une réunion du calendrier, remarque quand elle semble terminée et propose de reprendre après le réveil du Mac.",
       "bullets": [
         "L'enregistrement audio est optionnel : vous choisissez combien de temps le garder, et vous le réécoutez en cliquant dans la transcription",
-        "Arrêtez, puis Reprendre plus tard : une même réunion peut compter plusieurs sessions",
+        "Cliquez sur « Reprendre » pour ajouter une session à la même réunion",
         "Si le moteur cale ou que le micro lâche, la réunion n'est pas perdue : Soufflé reprend ou sauve ce qu'il peut",
         "Tout est classé par jour, par pages de 30, avec une recherche sur le titre des réunions et le texte des dictées, et un filtre sur un seul jour"
       ]
@@ -74,7 +74,7 @@
   ],
   "overlay": {
     "title": "La même dictée, dans toutes vos apps.",
-    "body": "Pas besoin de garder une fenêtre ouverte : restez dans votre application habituelle, appuyez sur le raccourci, un petit overlay apparaît par-dessus ce que vous faites, et le texte arrive directement dans le champ où était votre curseur. Messagerie, courriel, éditeur, terminal : l'overlay s'en fiche, et il est exclu des enregistrements d'écran.",
+    "body": "Appuyez sur le raccourci sans quitter votre application. Un petit bandeau s’affiche au-dessus de la fenêtre et le texte s’insère à l’emplacement du curseur. Le bandeau n’apparaît pas dans les enregistrements d’écran.",
     "bullets": [
       "Le texte atterrit là où votre curseur était déjà, sans copier-coller",
       "Les terminaux et les champs sécurisés peuvent recevoir des frappes simulées",
@@ -93,7 +93,7 @@
     "sub": "Quatre modèles téléchargeables tournent en local. Kyutai affiche le texte en continu ; Whisper et Parakeet proposent des aperçus révisables puis finalisent à l’arrêt. Apple Speech est une autre option locale sur les Mac compatibles sous macOS 26, avec des ressources linguistiques gérées par le système.",
     "cards": [
       {
-        "name": "Kyutai STT 1B",
+        "name": "Kyutai STT 1B FR/EN",
         "tag": "Par défaut",
         "featured": true,
         "desc": "Français et anglais, affichés au fil de la parole. Celui sur lequel la plupart des gens devraient rester.",
@@ -105,7 +105,7 @@
         ]
       },
       {
-        "name": "Kyutai STT 2.6B",
+        "name": "Kyutai STT 2.6B EN",
         "desc": "Anglais seulement, au fil de la parole, nettement meilleur si vous avez le disque et la patience.",
         "chips": [
           "5,6 Go",
@@ -180,7 +180,7 @@
       }
     ],
     "permTitle": "Permissions, demandées au besoin",
-    "permSub": "L'assistant de démarrage les propose, ou passez l'étape et chacune est demandée quand une fonction en a besoin. Les Paramètres montrent l'état de chacune, avec un lien direct vers le bon panneau des Réglages Système.",
+    "permSub": "Vous pouvez passer l’étape des permissions au démarrage. Pour revoir les quatre permissions, ouvrez Paramètres → Système → Permissions → Vérifier les permissions. Soufflé demande séparément l’autorisation d’envoyer des notifications au lancement.",
     "perms": [
       {
         "k": "Microphone",
@@ -227,7 +227,7 @@
     "liveDictation": "Dictée",
     "stop": "Arrêter",
     "statusReady": "Prêt",
-    "statusModel": "Kyutai STT 1B",
+    "statusModel": "STT 1B FR/EN",
     "liveTranscript": "Transcription en direct",
     "systemAudio": "Audio système actif",
     "me": "Moi",
@@ -290,7 +290,6 @@
       {
         "title": "Répondre au fil sur l'audit de sécurité. Je pense qu'on devrait garder le niveau d'accès actuel jusqu'à…",
         "kind": "dictation",
-        "duration": "00:41",
         "at": "09:12"
       },
       {
@@ -425,7 +424,7 @@
     ],
     "viewTranscript": "Voir la transcription complète",
     "meta": [
-      "Aujourd'hui 10:00",
+      "18/06/2026 10:00",
       "32:10",
       "94 segments"
     ],
@@ -438,7 +437,7 @@
   },
   "privacy": {
     "title": "Privé pour de vrai, pas juste en théorie.",
-    "sub": "La reconnaissance vocale s'exécute sur votre Mac. Pour les résumés et le polish de la dictée, Apple Intelligence ou un Ollama local gardent aussi le texte sur la machine. Un serveur Ollama distant choisi par vous reçoit le texte envoyé.",
+    "sub": "La reconnaissance vocale s'exécute sur votre Mac. Pour les résumés et la retouche de la dictée, Apple Intelligence ou un Ollama local gardent aussi le texte sur la machine. Un serveur Ollama distant choisi par vous reçoit le texte envoyé.",
     "points": [
       {
         "icon": "shield",

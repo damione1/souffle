@@ -55,7 +55,7 @@
       "h": "Toestemmingen",
       "blocks": [
         {
-          "p": "De installatieassistent heeft een optionele stap Toestemmingen. Sla je die over, dan vraagt Soufflé om een toestemming zodra je een functie gebruikt waarvoor die nodig is. Meldingen zijn de uitzondering: daar vraagt de app om bij het openen. Instellingen → Systeem → Toestemmingen toont de huidige status van elke toestemming, met een link naar het juiste paneel van Systeeminstellingen."
+          "p": "De installatieassistent heeft een optionele stap Toestemmingen. Sla je die over, dan vraagt Soufflé om een toestemming zodra je een functie gebruikt waarvoor die nodig is. Meldingen zijn de uitzondering: daar vraagt de app om bij het openen. Bekijk de vier toestemmingen uit de installatieassistent via Instellingen → Systeem → Toestemmingen → Controleer toestemmingen."
         },
         {
           "table": [
@@ -109,7 +109,7 @@
           "p": "Apps die gesimuleerd plakken weigeren (terminals, beveiligde velden), kunnen in plaats daarvan gesimuleerde toetsaanslagen krijgen. Als automatisch plakken aanstaat, biedt Plakmethode in Instellingen → Interface → Geavanceerd drie keuzes: Klembord (⌘V), Gesimuleerd typen of Actief veld. Die laatste schrijft via Toegankelijkheid rechtstreeks in het actieve veld."
         },
         {
-          "p": "Voordat de tekst verschijnt, zijn er twee stappen die je allebei kunt uitschakelen. <strong>Dictaat bijschaven</strong> staat standaard aan als er een AI-aanbieder beschikbaar is. Deze stap stuurt het ruwe transcript door een lokaal taalmodel met een aanpasbaar promptsjabloon (Opschonen, Zakelijke e-mail, Opsomming, Zonder stopwoordjes) en heeft Apple Intelligence of Ollama nodig. <strong>Leer van correcties</strong> staat standaard op Automatisch en let vlak na het plakken op het veld: verbeter een verkeerd verstane naam met de hand en Soufflé onthoudt die spelling in de persoonlijke woordenlijst onder Instellingen → Transcriptie. Daarvoor moet automatisch plakken aanstaan en het plakken lukken. De stand Suggesties vraagt eerst om bevestiging en stelt ook tijdens een vergadering correcties voor."
+          "p": "Na het dicteren kun je twee functies gebruiken die je afzonderlijk kunt uitschakelen. <strong>Dictaat bijschaven</strong> staat standaard aan als er een AI-aanbieder beschikbaar is. Deze stap stuurt het ruwe transcript door een lokaal taalmodel met een aanpasbaar promptsjabloon (Opschonen, Zakelijke e-mail, Opsomming, Zonder stopwoordjes) en heeft Apple Intelligence of Ollama nodig. <strong>Leer van correcties</strong> staat standaard op Automatisch en let vlak na het plakken op het veld: verbeter een verkeerd verstane naam met de hand en Soufflé onthoudt die spelling in de persoonlijke woordenlijst onder Instellingen → Transcriptie. Daarvoor moet automatisch plakken aanstaan en het plakken lukken. De stand Suggesties vraagt eerst om bevestiging en stelt ook tijdens een vergadering correcties voor."
         },
         {
           "p": "<strong>Spraakfragmenten</strong> vind je onder Instellingen → Transcriptie: zeg een activeringszin aan het begin van een dictaat en Soufflé plakt de vervangende tekst. Hoofdletters en accenten tellen niet mee en dat dictaat wordt niet bijgeschaafd met AI. In de menubalk vind je ook <em>Kopieer laatste transcript</em> als je het vorige dictaat terug wilt, en <em>Pauzeer sneltoets (1 u)</em> als je de toets voor iets anders nodig hebt."
@@ -167,7 +167,7 @@
           "p": "Soufflé neemt een vergadering op vanaf je Mac, zonder bot in het gesprek. Vanaf macOS 14.4 legt de app naast je microfoon ook de systeemaudio vast. Kyutai, Whisper, Parakeet en, waar beschikbaar, Apple Speech houden <em>Ik</em> en <em>Anderen</em> gescheiden. Dat scheidt de geluidsbronnen, maar herkent geen afzonderlijke sprekers op afstand. Whisper en Parakeet tonen een livevoorbeeld dat nog kan veranderen vóór de definitieve tekst."
         },
         {
-          "p": "Je hoeft er zo min mogelijk naar om te kijken: de app waarschuwt je als een vergadering uit je agenda begint, en de activiteiten van vandaag hebben een startknop op het startscherm. Soufflé merkt wanneer de vergadering voorbij lijkt en stopt na een waarschuwing vanzelf. Loopt de engine vast of valt de microfoon weg, dan herstelt of redt de app de sessie. Als de Mac in de sluimerstand gaat, wordt de opname netjes afgesloten en biedt Soufflé na het ontwaken aan om verder te gaan. Je kunt een gestopte vergadering ook zelf voortzetten met <em>Hervat opname</em>, die een nieuwe sessie aan dezelfde vergadering toevoegt. Reageert een microfoon niet meer, dan zie je een melding met de knop <em>Start Soufflé opnieuw</em>."
+          "p": "Je hoeft er zo min mogelijk naar om te kijken: de app waarschuwt je als een vergadering uit je agenda begint, en de activiteiten van vandaag hebben een startknop op het startscherm. Soufflé merkt wanneer de vergadering voorbij lijkt en stopt na een waarschuwing vanzelf. Loopt de engine vast of valt de microfoon weg, dan herstelt of redt de app de sessie. Als de Mac in de sluimerstand gaat, wordt de opname netjes afgesloten en biedt Soufflé na het ontwaken aan om verder te gaan. Je kunt een gestopte vergadering ook zelf voortzetten met <em>Hervat</em>, die een nieuwe sessie aan dezelfde vergadering toevoegt. Reageert een microfoon niet meer, dan zie je een melding met de knop <em>Start Soufflé opnieuw</em>."
         },
         {
           "p": "Na 10 minuten zonder spraak krijg je een waarschuwing en 2 minuten later stopt de vergadering, tenzij je annuleert. Als vangnet geldt een maximum van 4 uur. De schakelaar Vergaderingen automatisch stoppen in Instellingen → Audio zet beide uit. Daarnaast vind je de microfoon die Soufflé bij voorkeur gebruikt."
@@ -179,7 +179,7 @@
           "p": "De deelnemers komen uit de agenda-activiteit als je een vergadering van daaruit start. Je kunt namen met de hand toevoegen of verwijderen, tijdens de opname of later op de pagina van de vergadering. Suggesties komen uit je eerdere vergaderingen, zodat Soufflé geen toegang tot Contacten vraagt. Na een wijziging wordt een bestaande samenvatting als verouderd gemarkeerd."
         },
         {
-          "p": "Als je Soufflé stopt vanuit de menubalk, met Command+Q of vanuit het Dock, vraagt de app om bevestiging zolang een vergadering start of wordt opgenomen. Exporteren, audio exporteren en samenvatten werken niet voor de vergadering die nog wordt opgenomen."
+          "p": "Als je Soufflé stopt vanuit de menubalk, met Command+Q of vanuit het Dock, vraagt de app om bevestiging zolang een vergadering start of wordt opgenomen. Tijdens de opname kun je de tekst tot dan toe exporteren. Pas na de opname kun je de audio exporteren of een samenvatting maken."
         },
         {
           "p": "Op de pagina van een vergadering kun je het transcript kopiëren, de vergadering exporteren of verwijderen. De knoppen voor samenvattingen en compacte versies verschijnen nadat je de experimentele functie inschakelt onder Instellingen → AI → Vergaderingen samenvatten. Samenvattingen zijn alleen in het Frans of Engels."
@@ -285,12 +285,12 @@
         {
           "table": [
             [
-              "Kyutai STT 1B",
+              "Kyutai STT 1B FR/EN",
               "Standaard. Alleen Frans en Engels, ~2,4 GB, Metal-GPU via Candle. Schrijft de tekst mee terwijl je praat."
             ],
             [
-              "Kyutai STT 2.6B",
-              "Alleen Engels, hogere kwaliteit, ~5,6 GB. Schrijft de tekst mee terwijl je praat. Dit model herkent geen pauzes, waardoor bij lang spreken zonder stil moment elke 28 seconden ongeveer 2,5 seconden verloren kan gaan."
+              "Kyutai STT 2.6B EN",
+              "Alleen Engels, hogere kwaliteit, ~5,6 GB. Schrijft de tekst mee terwijl je praat. Dit model herkent geen pauzes, waardoor bij lang spreken zonder stil moment elke 28 seconden ongeveer 2,5 seconden verloren kunnen gaan."
             ],
             [
               "Whisper Large V3 Turbo",
@@ -332,7 +332,7 @@
             ],
             [
               "Plak automatisch na dicteren<br><span class=\"docs-tab\">Interface</span>",
-              "Aan: de tekst gaat naar de app die je gebruikte. Uit, de standaard: de tekst wordt naar het klembord gekopieerd."
+              "Aan: de tekst gaat naar de app die je gebruikte. Uit: de tekst wordt naar het klembord gekopieerd."
             ],
             [
               "Plakvertraging (ms)<br><span class=\"docs-tab\">Interface › Geavanceerd</span>",
@@ -598,7 +598,7 @@
             ],
             [
               "Elke aanroep meldt een nieuwere schemaversie",
-              "Een nieuwere Soufflé heeft de database geschreven. Werk de app bij en start de MCP-client opnieuw."
+              "Een nieuwere versie van Soufflé heeft de database geschreven. Werk de app bij en start de MCP-client opnieuw."
             ],
             [
               "<em>Query failed</em> bij een zoekopdracht",
@@ -753,11 +753,11 @@
             ],
             [
               "Een sneltoets voor Push-to-talk met één toets doet niets",
-              "Losse speciale toetsen en F5 t/m F12 hebben de toestemming Toegankelijkheid nodig voor de native event tap. Via Instellingen → Systeem → Toestemmingen kom je daar."
+              "Losse speciale toetsen en F5 t/m F12 hebben de toestemming Toegankelijkheid nodig voor de native event tap. Via Instellingen → Systeem → Toestemmingen → Controleer toestemmingen kom je daar."
             ],
             [
               "De gedicteerde tekst wordt niet ingevoegd",
-              "Misschien staat automatisch plakken uit. Dan staat de tekst op het klembord. Anders ligt het aan de toestemming Toegankelijkheid. Staat Soufflé daar al aangevinkt in de lijst, dan kan de vermelding verouderd zijn door een update: verwijder die met de minknop en voeg de app opnieuw toe, of gebruik <em>Herstel</em> in Instellingen → Systeem → Toestemmingen."
+              "Misschien staat automatisch plakken uit. Dan staat de tekst op het klembord. Anders ligt het aan de toestemming Toegankelijkheid. Staat Soufflé daar al aangevinkt in de lijst, dan kan de vermelding verouderd zijn door een update: verwijder die met de minknop en voeg de app opnieuw toe, of gebruik <em>Herstel</em> in Instellingen → Systeem → Toestemmingen → Controleer toestemmingen."
             ],
             [
               "Eén app weigert het plakken",
@@ -830,7 +830,7 @@
           "p": "De snelste bruikbare melding maak je met <em>Kopieer diagnostische gegevens</em> in Instellingen → Systeem → Diagnostiek. Daarmee kopieer je de appversie, de status van de pipeline, of uitgebreide logboekregistratie aanstaat, de paden van gegevens en logbestanden, en de laatste regels van het logbestand. Regels met transcripttekst worden verwijderd en je thuismap wordt geschreven als <code>~</code>. Plak het resultaat in het issue."
         },
         {
-          "p": "De schakelaar <em>Uitgebreide logboekregistratie</em> op dezelfde pagina zet het logboek op debugniveau en schrijft de herkende tekst naar het logbestand op je Mac. Die regels worden uit de gekopieerde diagnostische gegevens verwijderd. Zolang de schakelaar aanstaat, kunnen ook de eerste 3 seconden van de microfoon van een dictaat of vergadering naar een bestand in de gegevensmap worden geschreven, dat aan het einde van de sessie wordt verwijderd. Ontwikkelaars kunnen <code>SOUFFLE_LOG</code> instellen (bijvoorbeeld <code>SOUFFLE_LOG=souffle=trace,warn</code>) om het logfilter voor één start te kiezen. Dat gaat voor de schakelaar."
+          "p": "De schakelaar <em>Uitgebreide logboekregistratie</em> op dezelfde pagina zet het logboek op debugniveau en schrijft de herkende tekst naar het logbestand op je Mac. Die regels worden uit de gekopieerde diagnostische gegevens verwijderd. Zolang de schakelaar aanstaat, kunnen ook bij een dictaat of vergadering de eerste 3 seconden van de microfoonopname naar een bestand in de gegevensmap worden geschreven, dat aan het einde van de sessie wordt verwijderd. Ontwikkelaars kunnen <code>SOUFFLE_LOG</code> instellen (bijvoorbeeld <code>SOUFFLE_LOG=souffle=trace,warn</code>) om het logfilter voor één start te kiezen. Dat gaat voor de schakelaar."
         },
         {
           "p": "De opname voor echo-onderdrukking die met <code>SOUFFLE_AEC_DIAGNOSTIC=1</code> wordt geschreven, neemt ongeveer 1,38 GB per uur in en stopt na een uur. De audio van de vergadering staat erin, dus houd dit bestand privé."

@@ -21,7 +21,7 @@ const appDir = () => process.env.SITE_APP_DIR || join(root, "../../app");
 
 export const readLabels = () => JSON.parse(readFileSync(join(root, "app-labels.json"), "utf8"));
 
-/** Reads a .po file into a map of "msgctxt\0msgid" to its msgstr list. */
+/** Reads a .po file into a map of the stable msgid to its msgstr list. */
 export function parsePo(text) {
   const entries = new Map();
   for (const block of text.split(/\n\s*\n/)) {
@@ -35,7 +35,7 @@ export function parsePo(text) {
     }
     if (!("msgid" in fields)) continue;
     const forms = Object.keys(fields).filter((name) => name.startsWith("msgstr")).map((name) => fields[name]);
-    entries.set(`${fields.msgctxt ?? ""}\0${fields.msgid}`, /^#,.*\bfuzzy\b/m.test(block) ? [""] : forms);
+    entries.set(fields.msgid, /^#,.*\bfuzzy\b/m.test(block) ? [""] : forms);
   }
   return entries;
 }
@@ -59,9 +59,9 @@ export function appLabels(code, { labels } = readLabels()) {
   const problems = [];
   const resolved = labels.map((label) => {
     const forms = label.field ? nativeForms(label, code)
-      : [label.msgid].flat().map((msgid) => po.get(`${label.msgctxt}\0${msgid}`)).find(Boolean) ?? [""];
+      : po.get(label.msgid) ?? [""];
     if (forms.some((form) => !form)) {
-      problems.push(`the app has no text for "${label.en}" (${label.field ? `native string ${label.field}` : `${label.msgctxt}: ${[label.msgid].flat()[0]}`})`);
+      problems.push(`the app has no text for "${label.en}" (${label.field ? `native string ${label.field}` : label.msgid})`);
     }
     return { ...label, forms };
   });
@@ -74,6 +74,7 @@ const pattern = (form, heading, whole) => {
   return new RegExp(whole ? `^${body}$` : `(?<![\\p{L}\\p{N}])${body}(?![\\p{L}\\p{N}])`, heading ? "iu" : "u");
 };
 const cites = (text, forms, heading, whole = false) => forms.some((form) => form && pattern(form, heading, whole).test(text));
+const emphasis = (value) => [...value.matchAll(/<(em|strong)>(.*?)<\/\1>/g)].map((match) => match[2]);
 const under = (path, prefixes) => prefixes.some((prefix) => path === prefix || path.startsWith(`${prefix}.`));
 
 /** Every text of a language as path to string, e.g. "docs.sections.2.h". */
@@ -85,7 +86,7 @@ function readChain(text, labels, separator, first) {
   let rest = text;
   let isFirst = first;
   do {
-    const next = labels.filter((label) => (label.msgctxt === "SettingsTabBar") === isFirst
+    const next = labels.filter((label) => Boolean(label.msgid?.startsWith("settings.tabs.")) === isFirst
       && label.forms.some((form) => (label.heading ? rest.toLowerCase().startsWith(form.toLowerCase()) : rest.startsWith(form))))
       .sort((a, b) => b.forms[0].length - a.forms[0].length || (b.heading ?? 0) - (a.heading ?? 0))[0];
     if (!next) return null;
@@ -112,7 +113,9 @@ function chains(text, labels) {
 export function checkLabels({ code, english, localized, config = readLabels() }) {
   const app = appLabels(code, config);
   const problems = [...app.problems];
-  const quoted = new Map(config.labels.map(({ en, msgctxt }) => [`${en} (${msgctxt ?? "native"})`, 0]));
+  const id = (label) => label.msgid ?? label.field;
+  const quoted = new Map(config.labels.map((label) => [id(label), 0]));
+  const record = (label) => quoted.set(id(label), quoted.get(id(label)) + 1);
   if (!app.labels.length) return { problems, quoted };
   const source = config.labels.map((label) => ({ ...label, forms: [label.en] }));
   const shown = (label) => app.labels[source.indexOf(label)];
@@ -128,8 +131,8 @@ export function checkLabels({ code, english, localized, config = readLabels() })
       }
       return !label.heading && /[^\p{L}…]/u.test(label.en) && cites(text, label.forms, false);
     }));
-    const marked = [...text.matchAll(/<(em|strong)>(.*?)<\/\1>/g)].map((match) => match[2])
-      .filter((mark) => !mark.startsWith("Settings → "));
+    const sourceMarks = emphasis(text);
+    const marked = sourceMarks.filter((mark) => !mark.startsWith("Settings → "));
     if (path.startsWith("copy.mock.") && !under(path, config.demo) && !expected.size) marked.push(text);
     if (text.includes('class="docs-tab"') && !expected.size) marked.push(text.split("<br>")[0]);
     for (const mark of marked) {
@@ -147,9 +150,13 @@ export function checkLabels({ code, english, localized, config = readLabels() })
       }
     }
     for (const label of expected) {
-      quoted.set(`${label.en} (${label.msgctxt ?? "native"})`, quoted.get(`${label.en} (${label.msgctxt ?? "native"})`) + 1);
+      record(label);
       const { forms, heading } = shown(label);
-      if (forms.every(Boolean) && !cites(target, forms, heading, same(label, text))) {
+      const quotedExactly = sourceMarks.some((mark) => same(label, mark));
+      const matches = quotedExactly
+        ? emphasis(target).some((mark) => cites(mark, forms, heading, true))
+        : cites(target, forms, heading, same(label, text));
+      if (forms.every(Boolean) && !matches) {
         problems.push(`${path}: the app says "${forms.join('" or "')}" for "${label.en}", the site says "${target.length > 160 ? `${target.slice(0, 160)}…` : target}"`);
       }
     }
@@ -158,7 +165,7 @@ export function checkLabels({ code, english, localized, config = readLabels() })
     const written = chains(target, app.labels);
     for (const [index, [rest, chain]] of wanted.entries()) {
       if (!chain) { problems.push(`app-labels.json: unknown setting in ${path}: "${rest.slice(0, 60)}"`); continue; }
-      for (const label of chain) quoted.set(`${label.en} (${label.msgctxt ?? "native"})`, quoted.get(`${label.en} (${label.msgctxt ?? "native"})`) + 1);
+      for (const label of chain) record(label);
       const names = (list) => list?.map((label) => label.forms[0].toLowerCase()).join(" → ");
       if (names(chain.map(shown)) !== names(written[index]?.[1])) {
         problems.push(`${path}: "${chain.map(({ en }) => en).join(" → ")}" must read "${chain.map((label) => shown(label).forms[0]).join(" → ")}"`);

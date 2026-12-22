@@ -17,7 +17,7 @@ export component DiagnosticsSection inherits VerticalLayout {
 
     KitFieldSet {
         theme: KitThemeContext.current;
-        legend: @tr("DIAGNOSTICS");
+        legend: @tr("settings.diagnostics.title");
         appearance: FieldSetAppearance.card;
 
         SettingsFieldRow {
@@ -27,8 +27,8 @@ export component DiagnosticsSection inherits VerticalLayout {
             changed control-focused => {
                 if self.control-focused { self.ensure-visible(KitThemes.scroll-behavior(self.theme)); }
             }
-            label: @tr("Journalisation détaillée");
-            description: @tr("Écrit plus de détails dans le fichier journal pour le dépannage, dont le texte reconnu. Pendant une dictée ou une réunion, garde aussi les 3 premières secondes de micro dans un fichier supprimé dès la fin de la session.");
+            label: @tr("settings.diagnostics.logging");
+            description: @tr("settings.diagnostics.loggingHint");
 
             logging-switch := KitSwitch {
                 theme: KitThemeContext.current;
@@ -36,7 +36,7 @@ export component DiagnosticsSection inherits VerticalLayout {
                 padding-inline: 0px;
                 ownership: Ownership.controlled;
                 control-width: ControlWidth.intrinsic;
-                accessible-label: @tr("Journalisation détaillée");
+                accessible-label: @tr("settings.diagnostics.logging");
                 checked: root.detailed-logging;
                 toggled(new) => { root.detailed-logging-changed(new); }
             }
@@ -54,7 +54,7 @@ export component DiagnosticsSection inherits VerticalLayout {
                 alignment: start;
                 CompactButton {
                     theme: KitThemeContext.current;
-                    text: root.copying-diagnostics ? @tr("Copie…") : @tr("Copier les diagnostics");
+                    text: root.copying-diagnostics ? @tr("settings.diagnostics.copying") : @tr("settings.diagnostics.copy");
                     intent: ButtonIntent.secondary;
                     leading-icon: LucideText.copy();
                     disabled: root.copying-diagnostics;

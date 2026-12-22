@@ -195,7 +195,7 @@ export component RecordingView inherits Rectangle {
 
     property <string> combined-text: root.live-tentative == "" ? root.live-text
         : root.live-text == "" ? root.live-tentative
-        : root.live-text + @tr(" {}", root.live-tentative);
+        : root.live-text + @tr("recording.tentativeText", root.live-tentative);
 
     // Seconds counted by the timer since Rust last anchored the offset.
     // Kept apart from the offset so a late anchor (the start settling after
@@ -238,7 +238,7 @@ export component RecordingView inherits Rectangle {
 
                 CenterY {
                     status := KitBadge {
-                        text: root.mode == RecordingMode.meeting ? @tr("Réunion en direct") : @tr("Dictée");
+                        text: root.mode == RecordingMode.meeting ? @tr("recording.meeting") : @tr("recording.dictation");
                         tone: Tone.danger;
                         subtle: true;
                         dot: true;
@@ -272,11 +272,11 @@ export component RecordingView inherits Rectangle {
                 if root.mode == RecordingMode.meeting: CenterY {
                     KitDropdownMenu {
                         control-size: ControlSize.compact;
-                        text: @tr("Exporter l'état actuel");
-                        accessible-name: @tr("Exporter l'état actuel de la réunion");
+                        text: @tr("recording.exportSnapshot");
+                        accessible-name: @tr("recording.exportSnapshotLabel");
                         leading-icon: LucideArrows.download();
                         trailing-icon: { stroke: "", fill: "", viewbox: 24 };
-                        options: MeetingExportMenu.live-rows(@tr("Audio : disponible après l'arrêt"));
+                        options: MeetingExportMenu.live-rows(@tr("recording.audioAfterStop"));
                         disabled: root.starting || root.stop-pending;
                         chosen(row) => {
                             if row.token >= 0 && row.token < MeetingExportMenu.formats.length {
@@ -288,8 +288,8 @@ export component RecordingView inherits Rectangle {
 
                 CenterY {
                     stop-control := KitButton {
-                        accessible-name: @tr("Arrêter l'enregistrement");
-                        text: @tr("Arrêter");
+                        accessible-name: @tr("recording.stopLabel");
+                        text: @tr("recording.stop");
                         intent: ButtonIntent.destructive;
                         disabled: root.stop-pending;
                         leading-icon: root.stop-glyph;
@@ -324,7 +324,7 @@ export component RecordingView inherits Rectangle {
 
                     if root.mode == RecordingMode.meeting && root.wake-resume-notice == WakeResumeNotice.resumed: StatusBanner {
                         vertical-stretch: 0;
-                        message: @tr("Enregistrement repris après la mise en veille.");
+                        message: @tr("recording.resumed");
                         actions-placement: AlertActions.trailing;
                         dismissed => { root.wake-resume-notice-dismissed(); }
                     }
@@ -336,8 +336,8 @@ export component RecordingView inherits Rectangle {
 
                     if root.mode == RecordingMode.meeting && root.system-audio == LiveSystemAudio.unavailable: BannerAlert {
                         severity: AlertSeverity.warning;
-                        accessible-label: @tr("Attention. Seul votre microphone est enregistré. L'audio des autres participants est indisponible.");
-                        message: @tr("Seul votre microphone est enregistré. L’audio des autres participants est indisponible.");
+                        accessible-label: @tr("recording.micOnlyWarningLabel");
+                        message: @tr("recording.micOnlyWarning");
                     }
 
                     // The silence episode offers to keep recording or stop now
@@ -348,15 +348,15 @@ export component RecordingView inherits Rectangle {
                         severity: root.meeting-idle-banner == MeetingIdleBanner.max-duration
                             ? AlertSeverity.warning : AlertSeverity.information;
                         message: root.meeting-idle-banner == MeetingIdleBanner.max-duration
-                            ? @tr("Durée maximale de la réunion atteinte. Arrêt de l'enregistrement.")
-                            : @tr("Aucune parole détectée depuis {} min. L'enregistrement va bientôt s'arrêter.", root.meeting-idle-minutes);
+                            ? @tr("recording.durationLimit")
+                            : @tr("recording.silenceWarning", root.meeting-idle-minutes);
                         if root.meeting-idle-banner == MeetingIdleBanner.silence: CompactButton {
-                            text: @tr("Continuer l'enregistrement");
+                            text: @tr("recording.keepRecording");
                             intent: ButtonIntent.primary;
                             activated => { root.meeting-idle-keep-recording(); }
                         }
                         if root.meeting-idle-banner == MeetingIdleBanner.silence: CompactButton {
-                            text: @tr("Arrêter maintenant");
+                            text: @tr("recording.stopNow");
                             intent: ButtonIntent.destructive-soft;
                             disabled: root.stop-pending;
                             activated => { root.stop-requested(); }
@@ -385,7 +385,7 @@ export component RecordingView inherits Rectangle {
                                 // sits on the last characters of a line.
                                 padding-right: KitThemeContext.current.spacing.unit * 3;
                                 if root.starting || root.combined-text == "": AppText {
-                                    text: root.starting ? @tr("Démarrage…") : @tr("À l'écoute…");
+                                    text: root.starting ? @tr("recording.starting") : @tr("recording.listening");
                                     typography: Typography.body;
                                     color: Theme.text-muted;
                                     wrap: word-wrap;
@@ -415,7 +415,7 @@ export component RecordingView inherits Rectangle {
                                     ink: Theme.accent;
                                 }
                                 AppText {
-                                    text: @tr("Collé automatiquement dans votre dernière app à l’arrêt");
+                                    text: @tr("recording.autoPasteHint");
                                     typography: Typography.hint;
                                     color: Theme.text-muted;
                                     vertical-alignment: center;
@@ -466,16 +466,16 @@ export component RecordingView inherits Rectangle {
                                     alignment: space-between;
 
                                     AppText {
-                                        text: @tr("TRANSCRIPTION EN DIRECT");
+                                        text: @tr("recording.transcript");
                                         typography: Typography.timeline-heading;
                                         color: Theme.text-muted;
                                         vertical-alignment: center;
                                     }
 
                                     system-audio-badge := KitBadge {
-                                        text: root.system-audio == LiveSystemAudio.active ? @tr("Audio système actif")
-                                            : root.system-audio == LiveSystemAudio.pending ? @tr("Vérification de l’audio système")
-                                            : @tr("Micro seul");
+                                        text: root.system-audio == LiveSystemAudio.active ? @tr("recording.systemAudioActive")
+                                            : root.system-audio == LiveSystemAudio.pending ? @tr("recording.systemAudioChecking")
+                                            : @tr("recording.micOnly");
                                         tone: root.system-audio == LiveSystemAudio.active ? Tone.success
                                             : root.system-audio == LiveSystemAudio.pending ? Tone.warning
                                             : Tone.neutral;
@@ -521,7 +521,7 @@ export component RecordingView inherits Rectangle {
                                         padding-right: KitThemeContext.current.spacing.unit * 3;
 
                                         if root.live-transcript-empty: AppText {
-                                            text: root.starting ? @tr("Démarrage…") : @tr("À l'écoute…");
+                                            text: root.starting ? @tr("recording.starting") : @tr("recording.listening");
                                             typography: Typography.body;
                                             color: Theme.text-muted;
                                         }
@@ -597,7 +597,7 @@ export component RecordingView inherits Rectangle {
                                     ink: Theme.text-muted;
                                 }
                                 AppText {
-                                    text: @tr("NOTES");
+                                    text: @tr("recording.notes.title");
                                     typography: Typography.timeline-heading;
                                     color: Theme.text-muted;
                                     vertical-alignment: center;
@@ -611,8 +611,8 @@ export component RecordingView inherits Rectangle {
                                 min-lines: 3;
                                 max-lines: 3;
                                 text <=> root.notes;
-                                placeholder: @tr("Notez décisions, actions, noms…");
-                                accessible-name: @tr("Notes de la réunion");
+                                placeholder: @tr("recording.notes.placeholder");
+                                accessible-name: @tr("recording.notes.input");
                                 edited(value) => { root.notes-changed(value); }
                             }
                         }

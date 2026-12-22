@@ -26,7 +26,7 @@ component SummaryTitle inherits KitInline {
         y: (parent.height - self.height) / 2;
     }
     AppText {
-        text: @tr("Résumé");
+        text: @tr("meeting.summary.title");
         typography: Typography.hero-title;
         color: Theme.text-primary;
         vertical-alignment: center;
@@ -154,15 +154,15 @@ export component SummarySection inherits KitStack {
 
     if root.summary == "" && !root.is-generating && root.available-models.length == 0: BannerAlert {
         severity: AlertSeverity.warning;
-        message: @tr("Aucun fournisseur de résumé disponible. Activez Apple Intelligence ou connectez Ollama dans Paramètres › IA.");
+        message: @tr("meeting.summary.providerUnavailable");
     }
 
     if root.summary == "" && !root.is-generating && root.generation-error != "": BannerAlert {
         actions-placement: AlertActions.inline;
         severity: AlertSeverity.error;
-        message: @tr("La génération du résumé a échoué : {}", root.generation-error);
+        message: @tr("meeting.summary.failed", root.generation-error);
         if root.available-models.length > 0: CompactButton {
-            text: @tr("Réessayer");
+            text: @tr("meeting.summary.retry");
             intent: ButtonIntent.secondary;
             disabled: root.generate-blocked;
             activated => { root.generate-requested(); }
@@ -208,13 +208,13 @@ export component SummarySection inherits KitStack {
                 horizontal-stretch: 1;
 
                 AppText {
-                    text: @tr("Générer le résumé (expérimental)");
+                    text: @tr("meeting.summary.generateTitle");
                     typography: Typography.body-strong;
                     color: Theme.text-primary;
                     wrap: word-wrap;
                 }
                 AppText {
-                    text: @tr("Points clés et actions, générés sur l’appareil");
+                    text: @tr("meeting.summary.generateHint");
                     typography: Typography.content;
                     color: Theme.text-muted;
                     wrap: word-wrap;
@@ -237,8 +237,8 @@ export component SummarySection inherits KitStack {
                 horizontal-stretch: 0;
 
                 KitButton {
-                    accessible-name: @tr("Générer le résumé (expérimental)");
-                    text: @tr("Générer");
+                    accessible-name: @tr("meeting.summary.generateTitle");
+                    text: @tr("meeting.summary.generate");
                     intent: ButtonIntent.primary;
                     disabled: root.generate-blocked;
                     activated => { root.generate-requested(); }
@@ -263,7 +263,7 @@ export component SummarySection inherits KitStack {
             KitProgress {
                 mode: ProgressMode.indeterminate;
                 bar-fill: @linear-gradient(90deg, Theme.brand 0%, Theme.accent-tint 100%);
-                caption: root.generation-progress != "" ? root.generation-progress : @tr("Génération en cours...");
+                caption: root.generation-progress != "" ? root.generation-progress : @tr("meeting.summary.generating");
                 accessible-label: self.caption;
             }
         }
@@ -286,8 +286,8 @@ export component SummarySection inherits KitStack {
 
                 // MeetingSummarySection.svelte's CopyButton: copies the summary as stored.
                 CompactButton {
-                    accessible-name: @tr("Copier le résumé");
-                    text: root.just-copied ? @tr("Copié") : @tr("Copier");
+                    accessible-name: @tr("meeting.summary.copyLabel");
+                    text: root.just-copied ? @tr("meeting.summary.copied") : @tr("meeting.summary.copy");
                     intent: ButtonIntent.quiet;
                     leading-icon: root.just-copied ? LucideNotifications.check() : LucideText.copy();
                     activated => { root.copy-summary(); }
@@ -296,7 +296,7 @@ export component SummarySection inherits KitStack {
 
             if root.generation-error != "": BannerAlert {
                 severity: AlertSeverity.error;
-                message: @tr("La génération du résumé a échoué : {}", root.generation-error);
+                message: @tr("meeting.summary.failed", root.generation-error);
             }
 
             if root.summary-is-stale: KitAlert { bordered: false;
@@ -304,7 +304,7 @@ export component SummarySection inherits KitStack {
                 inset: 9px;
                 message-size: Typography.hint.size;
                 severity: AlertSeverity.warning;
-                message: @tr("Résumé obsolète (audio ajouté depuis)");
+                message: @tr("meeting.summary.outdated");
             }
 
             if root.key-points.length > 0: KitStack {
@@ -312,8 +312,8 @@ export component SummarySection inherits KitStack {
                 spacing: 12px;
 
                 AppText {
-                    text: @tr("Points clés").to-uppercase();
-                    accessible-label: @tr("Points clés");
+                    text: @tr("meeting.summary.keyPoints").to-uppercase();
+                    accessible-label: @tr("meeting.summary.keyPoints");
                     typography: Typography.timeline-heading;
                     color: Theme.text-muted;
                 }
@@ -355,11 +355,11 @@ export component SummarySection inherits KitStack {
                 alignment: stretch;
 
                 if root.decisions.length > 0: SummaryColumn {
-                    title: @tr("Décisions");
+                    title: @tr("meeting.summary.decisions");
                     for decision in root.decisions: SummaryBullet { text: decision; }
                 }
                 if root.action-items.length > 0: SummaryColumn {
-                    title: @tr("Actions");
+                    title: @tr("meeting.summary.actions");
                     for item in root.action-items: KitStack {
                         gap: none;
 
@@ -370,7 +370,7 @@ export component SummarySection inherits KitStack {
                             wrap: word-wrap;
                         }
                         if item.owner != "": AppText {
-                            text: @tr("→ {}", item.owner);
+                            text: @tr("meeting.summary.actionPrefix", item.owner);
                             typography: Typography.mono-small;
                             color: Theme.text-muted;
                             wrap: word-wrap;
@@ -378,7 +378,7 @@ export component SummarySection inherits KitStack {
                     }
                 }
                 if root.open-questions.length > 0: SummaryColumn {
-                    title: @tr("Questions ouvertes");
+                    title: @tr("meeting.summary.questions");
                     for question in root.open-questions: SummaryBullet { text: question; }
                 }
             }
@@ -389,8 +389,8 @@ export component SummarySection inherits KitStack {
                 models: root.available-models;
                 model-ids: root.available-model-ids;
                 selected-id <=> root.selected-model-id;
-                action-name: @tr("Régénérer");
-                action-label: @tr("Régénérer");
+                action-name: @tr("meeting.summary.regenerate");
+                action-label: @tr("meeting.summary.regenerate");
                 action-disabled: root.generate-blocked;
                 action-triggered => { root.generate-requested(); }
             }

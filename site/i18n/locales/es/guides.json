@@ -26,7 +26,7 @@
     "steps": [
       "Usa macOS 14.4 o posterior para capturar el audio del sistema y concede el permiso correspondiente. Elige un motor local: para español, Parakeet o Whisper. Apple Speech requiere además un Mac compatible con macOS 26 y los recursos de idioma.",
       "Inicia una reunión desde Inicio o desde un evento del calendario. Comprueba que el audio del sistema está activo; “Solo micrófono” significa que no se graba el audio de las demás personas.",
-      "Detén la reunión y revisa la transcripción. Usa “Reanudar grabación” para añadir otra sesión o exporta el resultado. Para probar los resúmenes y las versiones compactas experimentales, activa primero Ajustes → IA → Resúmenes de reuniones. Por ahora, los resúmenes se generan solo en francés o inglés."
+      "Detén la reunión y revisa la transcripción. Usa “Reanudar” para añadir otra sesión o exporta el resultado. Para probar los resúmenes y las versiones compactas experimentales, activa primero Ajustes → IA → Resúmenes de reuniones. Por ahora, los resúmenes se generan solo en francés o inglés."
     ]
   },
   "models": {
@@ -34,9 +34,9 @@
     "description": "Compara Parakeet, Whisper, Kyutai y Apple Speech en Mac: idiomas, tamaño y separación de Yo y Otros. Para español, elige Parakeet o Whisper.",
     "intro": "Para transcribir en español con Soufflé, elige Parakeet TDT 0.6B v3 o Whisper Large V3 Turbo. Ambos descodifican el audio por tramos durante la grabación, así que la vista previa puede cambiar a medida que llega más contexto; al detener, completan el audio restante. Kyutai escribe el texto en tiempo real, pero solo admite francés e inglés. Apple Speech ofrece reconocimiento progresivo en los sistemas compatibles. En las reuniones, todos distinguen igual las fuentes Yo/Otros.",
     "steps": [
-      "Para dictar en español, empieza por Parakeet TDT 0.6B v3, el más ligero (670 MB), o por Whisper Large V3 Turbo (1,6 GB). Kyutai STT 1B, el predeterminado, escribe en tiempo real, pero solo en francés e inglés. Todos sirven para separar Yo/Otros en las reuniones.",
+      "Para dictar en español, empieza por Parakeet TDT 0.6B v3, el más ligero (670 MB), o por Whisper Large V3 Turbo (1,6 GB). Kyutai STT 1B FR/EN, el predeterminado, escribe en tiempo real, pero solo en francés e inglés. Todos sirven para separar Yo/Otros en las reuniones.",
       "Para otros idiomas, compara Whisper, Parakeet y Apple Speech, si está disponible. Whisper y Parakeet muestran vistas previas revisables y completan el texto al detener; todos pueden mantener separadas las fuentes Yo/Otros en las reuniones.",
-      "Selecciona el motor y el idioma en Ajustes → Transcripción y termina la descarga antes de quedarte sin conexión. Apple Speech requiere un Mac compatible con macOS 26 y recursos de idioma, que gestiona macOS. Los archivos del modelo seleccionado se pueden eliminar en Ajustes → Transcripción; si sigue seleccionado, se vuelve a descargar la próxima vez que se abra la app."
+      "En Ajustes → Transcripción, elige un modelo compatible con tu idioma y espera a que termine la descarga antes de quedarte sin conexión. Apple Speech requiere un Mac compatible con macOS 26 y recursos de idioma, que gestiona macOS. Los archivos del modelo seleccionado se pueden eliminar en Ajustes → Transcripción; si sigue seleccionado, se vuelve a descargar la próxima vez que se abra la app."
     ]
   },
   "summaries": {
@@ -64,7 +64,7 @@
     "description": "¿Falla el micrófono, el pegado o el audio de la reunión? Revisa permisos, modelos y registros de Soufflé en Mac sin borrar tus datos.",
     "intro": "Parte del síntoma y revisa el permiso, el modelo o el proveedor del que depende. La mayoría de los problemas de grabación e inserción se pueden acotar sin eliminar tus datos.",
     "steps": [
-      "Abre Ajustes → Sistema → Permisos y comprueba Micrófono, Audio del sistema y Accesibilidad según el caso. Pulsa “Reparar” si una entrada de Accesibilidad quedó obsoleta tras una actualización.",
+      "Abre Ajustes → Sistema → Permisos → Comprobar los permisos y comprueba Micrófono, Audio del sistema y Accesibilidad según el caso. Pulsa “Reparar” si una entrada de Accesibilidad quedó obsoleta tras una actualización.",
       "Revisa el orden de preferencia de los micrófonos, el modelo de voz y el proveedor de IA. La falta de audio del sistema, una transcripción con las voces mezcladas y un resumen no disponible tienen requisitos distintos.",
       "Si el problema continúa, reúne los registros recientes e indica tu versión de macOS, el modelo de Mac y los dispositivos de audio en una incidencia de GitHub. Guarda una copia de seguridad antes de eliminar los datos de la app."
     ]

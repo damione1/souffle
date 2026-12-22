@@ -352,14 +352,14 @@ export component DictionaryAliasPopover inherits Rectangle {
                     alignment: space-between;
 
                     AppText {
-                        text: @tr("Alias de dictionnaire");
+                        text: @tr("dictionary.alias.title");
                         typography: Typography.body-strong;
                         color: Theme.text-primary;
                         vertical-alignment: center;
                     }
 
                     cancel-btn := KitIconButton {
-                        accessible-name: @tr("Fermer");
+                        accessible-name: @tr("dictionary.alias.close");
                         control-size: ControlSize.compact;
 
                         glyph: LucideMath.x();
@@ -371,7 +371,7 @@ export component DictionaryAliasPopover inherits Rectangle {
                     gap: tight;
 
                     AppText {
-                        text: @tr("Terme correct").to-uppercase();
+                        text: @tr("dictionary.alias.term").to-uppercase();
                         typography: Typography.timeline-heading;
                         color: Theme.text-muted;
                         // The field below already carries this name.
@@ -379,7 +379,7 @@ export component DictionaryAliasPopover inherits Rectangle {
                     }
                     KitTextField {
                         accessible-name: self.placeholder;
-                        placeholder: @tr("Terme correct");
+                        placeholder: @tr("dictionary.alias.term");
                         text <=> root.term-draft;
                         commit-requested => { root.save-and-close(); }
                     }
@@ -389,7 +389,7 @@ export component DictionaryAliasPopover inherits Rectangle {
                     gap: tight;
 
                     AppText {
-                        text: @tr("Prononciation entendue").to-uppercase();
+                        text: @tr("dictionary.alias.pronunciation").to-uppercase();
                         typography: Typography.timeline-heading;
                         color: Theme.text-muted;
                         // The field below already carries this name.
@@ -397,22 +397,22 @@ export component DictionaryAliasPopover inherits Rectangle {
                     }
                     KitTextField {
                         accessible-name: self.placeholder;
-                        placeholder: @tr("Prononciation entendue");
+                        placeholder: @tr("dictionary.alias.pronunciation");
                         text <=> root.pronunciation-draft;
                         commit-requested => { root.save-and-close(); }
                     }
                 }
 
                 AppText {
-                    text: @tr("Le texte déjà transcrit n'est pas modifié. L'alias s'applique aux prochains enregistrements.");
+                    text: @tr("dictionary.alias.futureOnly");
                     typography: Typography.caption;
                     color: Theme.text-muted;
                     wrap: word-wrap;
                 }
 
                 save-btn := CompactButton {
-                    accessible-name: @tr("Enregistrer l'alias");
-                    text: @tr("Enregistrer");
+                    accessible-name: @tr("dictionary.alias.saveLabel");
+                    text: @tr("dictionary.alias.save");
                     intent: ButtonIntent.primary;
                     disabled: root.term-draft == "";
                     activated => { root.save-and-close(); }

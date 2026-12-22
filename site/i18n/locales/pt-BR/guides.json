@@ -26,7 +26,7 @@
     "steps": [
       "Use macOS 14.4 ou posterior para capturar o áudio do sistema e conceda a permissão correspondente. Para uma reunião em português, escolha Parakeet ou Whisper; o Apple Speech exige também o macOS 26, um Mac compatível e recursos de idioma.",
       "Inicie uma reunião na tela inicial ou a partir de um evento do calendário. Confira se o áudio do sistema está ativo; Somente microfone significa que os outros participantes não estão sendo capturados.",
-      "Pare a reunião e revise a transcrição. Use Retomar gravação para adicionar outra sessão ou exporte o resultado. Para testar os resumos experimentais, só em francês ou inglês, e a compactação, ative antes Ajustes → IA → Resumos de reuniões."
+      "Pare a reunião e revise a transcrição. Use “Retomar” para adicionar outra sessão ou exporte o resultado. Para testar os resumos experimentais, só em francês ou inglês, e a compactação, ative antes Ajustes → IA → Resumos de reuniões."
     ]
   },
   "models": {
@@ -34,9 +34,9 @@
     "description": "Compare Parakeet, Whisper, Kyutai e Apple Speech no Soufflé: idiomas, prévias ao vivo, espaço em disco e separação entre Eu e Outros.",
     "intro": "Para transcrever em português no Soufflé, escolha Parakeet TDT 0.6B v3 (670 MB) ou Whisper Large V3 Turbo (1,6 GB). O Kyutai, modelo padrão, só reconhece francês e inglês. Parakeet e Whisper decodificam janelas de áudio durante a gravação, então as prévias podem mudar; ao parar, o áudio restante é finalizado. O Apple Speech oferece reconhecimento progressivo em sistemas compatíveis. Todos usam a mesma distinção entre Eu e Outros nas reuniões.",
     "steps": [
-      "Para ditar em português, comece com o Parakeet TDT 0.6B v3, o menor download, ou com o Whisper Large V3 Turbo. Os dois também separam Eu e Outros nas reuniões. Não fique no Kyutai STT 1B, que só reconhece francês e inglês.",
+      "Para ditar em português, comece com o Parakeet TDT 0.6B v3, o menor download, ou com o Whisper Large V3 Turbo. Os dois também separam Eu e Outros nas reuniões. Não fique no Kyutai STT 1B FR/EN, que só reconhece francês e inglês.",
       "Compare Parakeet, Whisper e, se disponível, Apple Speech com a sua própria voz. Parakeet e Whisper mostram prévias ao vivo que podem mudar e finalizam ao parar; todos podem manter Eu e Outros separados nas reuniões.",
-      "Selecione o motor e o idioma em Ajustes → Transcrição e termine o download antes de ficar offline. O Apple Speech exige o macOS 26, um Mac compatível e recursos de idioma, gerenciados pelo sistema. Os arquivos do modelo selecionado podem ser apagados em Ajustes → Transcrição; se ele continuar selecionado, será baixado de novo na próxima abertura."
+      "Em Ajustes → Transcrição, escolha um modelo compatível com o seu idioma e espere o download terminar antes de ficar offline. O Apple Speech exige o macOS 26, um Mac compatível e recursos de idioma, gerenciados pelo sistema. Os arquivos do modelo selecionado podem ser apagados em Ajustes → Transcrição; se ele continuar selecionado, será baixado de novo na próxima abertura."
     ]
   },
   "summaries": {
@@ -64,7 +64,7 @@
     "description": "Resolva falhas de áudio, inserção de texto, microfone, modelos e resumos no Soufflé. Encontre os logs ou desinstale o app.",
     "intro": "Comece pelo sintoma e verifique a permissão, o modelo ou o provedor de que ele depende. A maioria dos problemas de gravação e inserção pode ser isolada sem apagar seus dados.",
     "steps": [
-      "Abra Ajustes → Sistema → Permissões e verifique Microfone, Áudio do sistema e Acessibilidade, conforme o caso. Clique em Reparar se uma entrada de Acessibilidade ficou obsoleta após uma atualização.",
+      "Abra Ajustes → Sistema → Permissões → Verificar permissões e verifique Microfone, Áudio do sistema e Acessibilidade, conforme o caso. Clique em Reparar se uma entrada de Acessibilidade ficou obsoleta após uma atualização.",
       "Verifique a ordem de preferência dos microfones, o modelo de voz e o provedor de IA. Se um ditado em português sai sem sentido, confira se o modelo não é o Kyutai, que só reconhece francês e inglês. Áudio do sistema ausente, transcrição misturada e resumo indisponível têm requisitos diferentes.",
       "Se o problema continuar, reúna os logs recentes e descreva sua versão do macOS, o modelo do Mac e os dispositivos de áudio em uma issue no GitHub. Guarde um backup antes de remover os dados do app."
     ]

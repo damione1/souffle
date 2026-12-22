@@ -297,8 +297,8 @@ export component SettingsView inherits KitAppShell {
 
             KitInline {
                 done := CompactButton {
-                    text: @tr("Terminé");
-                    accessible-name: @tr("Fermer les paramètres");
+                    text: @tr("settings.window.done");
+                    accessible-name: @tr("settings.window.close");
                     intent: ButtonIntent.quiet;
                     leading-icon: LucideArrows.arrow-left();
                     activated => { root.close-requested(); }
@@ -306,7 +306,7 @@ export component SettingsView inherits KitAppShell {
             }
 
             KitText {
-                text: @tr("Paramètres");
+                text: @tr("settings.window.title");
                 role: title;
             }
         }
@@ -314,16 +314,16 @@ export component SettingsView inherits KitAppShell {
         if root.save-error != "" && root.draft-save-error == "": KitAlert { bordered: false;
             severity: error;
             message: root.save-error-unavailable
-                ? @tr("État des réglages enregistrés inconnu : {}", root.save-error)
-                : @tr("Enregistrement des réglages : {}", root.save-error);
+                ? @tr("settings.window.savedStateUnknown", root.save-error)
+                : @tr("settings.window.saveError", root.save-error);
             vertical-stretch: 0;
         }
 
         if root.draft-save-error != "": KitAlert { bordered: false;
             severity: error;
             message: root.draft-save-error-unavailable
-                ? @tr("Brouillon conservé, état des réglages inconnu : {}", root.draft-save-error)
-                : @tr("Brouillon conservé : {}", root.draft-save-error);
+                ? @tr("settings.window.draftStateUnknown", root.draft-save-error)
+                : @tr("settings.window.draftKept", root.draft-save-error);
             vertical-stretch: 0;
         }
 

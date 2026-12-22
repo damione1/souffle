@@ -26,17 +26,17 @@
     "steps": [
       "Per acquisire l'audio di sistema usa macOS 14.4 o versioni successive e concedi il permesso corrispondente. Per una riunione in italiano scegli Parakeet o Whisper. Apple Speech richiede inoltre hardware compatibile con macOS 26 e le risorse linguistiche.",
       "Avvia una riunione dalla schermata principale o da un evento del calendario. Controlla che l'audio di sistema sia attivo: “Solo microfono” significa che le voci degli altri partecipanti non vengono acquisite.",
-      "Interrompi la riunione e rileggi la trascrizione. Usa “Riprendi registrazione” per aggiungere un'altra sessione, oppure esporta il risultato. Per provare i riepiloghi sperimentali, solo in francese o in inglese, e la versione compatta, attiva prima Impostazioni → AI → Riepiloghi delle riunioni."
+      "Interrompi la riunione e rileggi la trascrizione. Usa “Riprendi” per aggiungere un'altra sessione, oppure esporta il risultato. Per provare i riepiloghi sperimentali, solo in francese o in inglese, e la versione compatta, attiva prima Impostazioni → AI → Riepiloghi delle riunioni."
     ]
   },
   "models": {
     "title": "Quale modello vocale scegliere per l'italiano",
     "description": "Parakeet o Whisper per dettare e trascrivere in italiano sul Mac: lingue, anteprime in tempo reale, spazio su disco e voci Io e Altri nelle riunioni.",
-    "intro": "Per l'italiano, in Soufflé scegli Parakeet TDT 0.6B v3 (circa 670 MB) o Whisper Large V3 Turbo (circa 1,6 GB). Entrambi funzionano in locale su Mac con Apple Silicon. Elaborano l'audio a finestre durante la registrazione, quindi le anteprime possono cambiare quando arriva altro contesto; quando interrompi, viene completato l'audio rimanente. Kyutai scrive in streaming, ma solo in francese e in inglese. Nelle riunioni tutti distinguono allo stesso modo “Io” e “Altri”.",
+    "intro": "Per l'italiano, in Soufflé scegli Parakeet TDT 0.6B v3 (circa 670 MB) o Whisper Large V3 Turbo (circa 1,6 GB). Entrambi funzionano in locale su Mac con Apple Silicon. Elaborano l'audio a finestre durante la registrazione, quindi le anteprime possono cambiare quando arriva altro contesto; quando interrompi, viene completato l'audio rimanente. Kyutai scrive in streaming, ma solo in francese e in inglese. Sui sistemi compatibili, Apple Speech offre il riconoscimento progressivo. Nelle riunioni tutti distinguono allo stesso modo “Io” e “Altri”.",
     "steps": [
       "Per l'italiano scegli Parakeet, il più leggero, o Whisper. Il modello Kyutai predefinito riconosce solo francese e inglese. Nelle riunioni, sia Parakeet sia Whisper separano “Io” da “Altri”.",
       "Confronta Parakeet e Whisper con la tua voce e il tuo microfono: mostrano anteprime che possono cambiare e il testo finale quando interrompi. Apple Speech è un'altra opzione, se il tuo Mac e la tua lingua sono supportati. Tutti mantengono separate le voci “Io” e “Altri” nelle riunioni.",
-      "Seleziona motore e lingua in Impostazioni → Trascrizione e completa il download prima di lavorare offline. Apple Speech richiede hardware compatibile con macOS 26 e risorse linguistiche gestite da macOS. Puoi eliminare i file del modello selezionato in Impostazioni → Trascrizione: se resta selezionato, viene scaricato di nuovo al prossimo avvio."
+      "In Impostazioni → Trascrizione, scegli un modello che supporti la tua lingua e attendi la fine del download prima di lavorare offline. Apple Speech richiede hardware compatibile con macOS 26 e risorse linguistiche gestite da macOS. Puoi eliminare i file del modello selezionato in Impostazioni → Trascrizione: se resta selezionato, viene scaricato di nuovo al prossimo avvio."
     ]
   },
   "summaries": {
@@ -64,7 +64,7 @@
     "description": "Audio della riunione assente, testo non inserito, microfono sbagliato o download interrotto: cause e soluzioni, log, segnalazioni e disinstallazione.",
     "intro": "Parti dal sintomo e controlla il permesso, il modello o il servizio da cui dipende. Quasi tutti i problemi di registrazione e inserimento si possono individuare senza eliminare i dati.",
     "steps": [
-      "Apri Impostazioni → Sistema → Permessi e controlla, secondo il caso, Microfono, Audio di sistema e Accessibilità. Premi “Ripara” se la voce Accessibilità non è più valida dopo un aggiornamento.",
+      "Apri Impostazioni → Sistema → Permessi → Verifica permessi e controlla, secondo il caso, Microfono, Audio di sistema e Accessibilità. Premi “Ripara” se la voce Accessibilità non è più valida dopo un aggiornamento.",
       "Controlla l'ordine di preferenza dei microfoni, il modello vocale e il servizio AI. Per l'italiano il modello deve essere Parakeet o Whisper. Audio di sistema assente, trascrizione mescolata e riepilogo non disponibile hanno requisiti diversi.",
       "Se il problema resta, raccogli i log recenti e descrivi in una segnalazione su GitHub la versione di macOS, il modello di Mac e i dispositivi audio. Conserva un backup prima di rimuovere i dati dell'app."
     ]

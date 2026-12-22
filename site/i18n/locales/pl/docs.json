@@ -55,7 +55,7 @@
       "h": "Uprawnienia",
       "blocks": [
         {
-          "p": "Asystent konfiguracji ma opcjonalny krok Uprawnienia. Jeśli go pominiesz, Soufflé poprosi o każde z uprawnień, gdy użyjesz funkcji, która go wymaga. Wyjątkiem są powiadomienia: prośba pojawia się przy uruchomieniu aplikacji. Sekcja Ustawienia → System → Uprawnienia pokazuje bieżący stan i prowadzi prosto do odpowiedniego panelu systemowego."
+          "p": "Asystent konfiguracji ma opcjonalny krok Uprawnienia. Jeśli go pominiesz, Soufflé poprosi o każde z uprawnień, gdy użyjesz funkcji, która go wymaga. Wyjątkiem są powiadomienia: prośba pojawia się przy uruchomieniu aplikacji. Aby sprawdzić cztery uprawnienia z asystenta konfiguracji, wybierz Ustawienia → System → Uprawnienia → Sprawdź uprawnienia."
         },
         {
           "table": [
@@ -109,7 +109,7 @@
           "p": "Aplikacje, które odrzucają symulowane wklejanie (terminale, pola zabezpieczone), mogą zamiast tego otrzymać symulowane naciśnięcia klawiszy. Gdy automatyczne wklejanie jest włączone, opcja „Metoda wklejania” w sekcji Ustawienia → Interfejs → Zaawansowane ma trzy możliwości: „Schowek (⌘V)”, „Symulacja pisania” i „Pole docelowe”, które wpisuje tekst wprost do aktywnego pola dzięki uprawnieniu Dostępność."
         },
         {
-          "p": "Przed wklejeniem działają dwa mechanizmy i każdy można wyłączyć. <strong>Wygładzanie dyktowania</strong>, domyślnie włączone, gdy dostępny jest dostawca, przepuszcza surowy tekst przez lokalny model LLM z edytowalnym szablonem instrukcji (Porządkowanie, E-mail służbowy, Lista punktowana, Bez wtrąceń) i wymaga Apple Intelligence lub Ollama. Apple nie wymienia obecnie polskiego wśród języków Apple Intelligence. <strong>Nauka na podstawie poprawek</strong>, domyślnie w trybie „Automatycznie”, obserwuje pole tuż po wklejeniu: popraw ręcznie źle usłyszane nazwisko, a Soufflé zapisze tę pisownię na przyszłość w sekcji „Własny słownik” (Ustawienia → Transkrypcja). Wymaga to włączonego automatycznego wklejania i udanego wklejenia. Tryb „Sugestie” pyta przed dodaniem i proponuje poprawki także podczas spotkania."
+          "p": "Po zakończeniu dyktowania działają dwie funkcje, które możesz wyłączyć niezależnie od siebie. <strong>Wygładzanie dyktowania</strong>, domyślnie włączone, gdy dostępny jest dostawca, przepuszcza surowy tekst przez lokalny model LLM z edytowalnym szablonem instrukcji (Porządkowanie, E-mail służbowy, Lista punktowana, Bez wtrąceń) i wymaga Apple Intelligence lub Ollama. Apple nie wymienia obecnie polskiego wśród języków Apple Intelligence. <strong>Nauka na podstawie poprawek</strong>, domyślnie w trybie „Automatycznie”, obserwuje pole tuż po wklejeniu: popraw ręcznie źle usłyszane nazwisko, a Soufflé zapisze tę pisownię na przyszłość w sekcji „Własny słownik” (Ustawienia → Transkrypcja). Wymaga to włączonego automatycznego wklejania i udanego wklejenia. Tryb „Sugestie” pyta przed dodaniem i proponuje poprawki także podczas spotkania."
         },
         {
           "p": "<strong>Wstawki głosowe</strong> znajdziesz w sekcji Ustawienia → Transkrypcja: powiedz frazę wyzwalającą na początku dyktowania, a Soufflé wklei przypisany do niej tekst. Wielkość liter i znaki diakrytyczne nie mają znaczenia, a takie dyktowanie nie jest wygładzane przez AI. Menu Soufflé na pasku menu ma też polecenia <em>Kopiuj ostatnią transkrypcję</em>, gdy chcesz odzyskać poprzedni tekst, i <em>Wstrzymaj skrót (1 h)</em>, gdy potrzebujesz tego klawisza do czegoś innego."
@@ -167,7 +167,7 @@
           "p": "Spotkanie nagrywa Twój mikrofon, a w macOS 14.4+ także dźwięk systemowy. Do rozmowy nie dołącza żaden bot. Parakeet, Whisper, Kyutai i dostępne Apple Speech oddzielają Twój głos (<em>Ja</em>) od pozostałych (<em>Inni</em>). To podział na źródła dźwięku, a nie rozpoznawanie poszczególnych osób. Parakeet i Whisper pokazują podgląd, który może się zmienić przed ostatecznym tekstem."
         },
         {
-          "p": "Spotkań nie trzeba pilnować: aplikacja powiadamia o rozpoczęciu spotkania z kalendarza, a dzisiejsze wydarzenia mają na ekranie głównym przycisk rozpoczęcia. Soufflé wykrywa, kiedy spotkanie prawdopodobnie się skończyło, i po ostrzeżeniu samo zatrzymuje nagrywanie, a gdy silnik się zatnie lub zniknie mikrofon, odzyskuje sesję albo ratuje to, co się da. Gdy Mac przechodzi w uśpienie, nagranie jest poprawnie zamykane, a po wybudzeniu aplikacja proponuje wznowienie. Zatrzymane spotkanie możesz też wznowić ręcznie przyciskiem <em>Wznów nagrywanie</em>, który dodaje do niego kolejną sesję. Jeśli mikrofon przestanie odpowiadać, pojawi się o tym komunikat z przyciskiem <em>Uruchom ponownie Soufflé</em>."
+          "p": "Spotkań nie trzeba pilnować: aplikacja powiadamia o rozpoczęciu spotkania z kalendarza, a dzisiejsze wydarzenia mają na ekranie głównym przycisk rozpoczęcia. Soufflé wykrywa, kiedy spotkanie prawdopodobnie się skończyło, i po ostrzeżeniu samo zatrzymuje nagrywanie, a gdy silnik się zatnie lub zniknie mikrofon, odzyskuje sesję albo ratuje to, co się da. Gdy Mac przechodzi w uśpienie, nagranie jest poprawnie zamykane, a po wybudzeniu aplikacja proponuje wznowienie. Zatrzymane spotkanie możesz też wznowić ręcznie przyciskiem <em>Wznów</em>, który dodaje do niego kolejną sesję. Jeśli mikrofon przestanie odpowiadać, pojawi się o tym komunikat z przyciskiem <em>Uruchom ponownie Soufflé</em>."
         },
         {
           "p": "Po 10 minutach bez mowy Soufflé wyświetla ostrzeżenie i 2 minuty później zatrzymuje spotkanie, jeśli tego nie anulujesz, a dodatkowym zabezpieczeniem jest limit 4 godzin. Oba limity wyłącza jeden przełącznik, „Automatyczne zatrzymywanie spotkań” w sekcji Ustawienia → Dźwięk, obok preferowanego mikrofonu."
@@ -179,7 +179,7 @@
           "p": "Lista osób pochodzi z wydarzenia w kalendarzu, jeśli to z niego rozpoczęto spotkanie. Imiona i nazwiska możesz dodawać i usuwać ręcznie, w trakcie nagrywania lub później na stronie spotkania. Podpowiedzi pochodzą z wcześniejszych spotkań, więc Soufflé nie prosi o dostęp do kontaktów. Zmiana oznacza istniejące podsumowanie jako nieaktualne."
         },
         {
-          "p": "Zakończenie Soufflé z paska menu, skrótem Command+Q lub z Docka wymaga potwierdzenia, gdy spotkanie się rozpoczyna lub jest nagrywane. Eksport, eksport dźwięku i podsumowanie nie są dostępne dla spotkania, które nadal jest nagrywane."
+          "p": "Zakończenie Soufflé z paska menu, skrótem Command+Q lub z Docka wymaga potwierdzenia, gdy spotkanie się rozpoczyna lub jest nagrywane. Podczas nagrywania możesz wyeksportować dotychczasowy tekst. Aby wyeksportować dźwięk lub wygenerować podsumowanie, poczekaj na zakończenie nagrywania."
         },
         {
           "p": "Na stronie spotkania możesz skopiować transkrypcję oraz wyeksportować lub usunąć spotkanie. Podsumowanie i skracanie pojawiają się po włączeniu eksperymentalnej funkcji Ustawienia → AI → Podsumowania spotkań."
@@ -230,7 +230,7 @@
           "p": "Cel jest stały: Soufflé zachowuje <strong>65% tekstu</strong>, usuwa mniej więcej jedną trzecią słów, a tego celu nie da się zmienić w ustawieniach. Treści chronione mogą zwiększyć zachowaną część. Wersja skrócona zapisana wcześniej z niższą wartością pokazuje w podglądzie „Niska wartość powoduje pomijanie słów.”, dopóki nie zostanie wygenerowana ponownie. Skracanie może zgubić szczegóły lub zależności, więc zachowaj oryginalną transkrypcję jako punkt odniesienia."
         },
         {
-          "p": "Jeden przełącznik, <strong>Kompresuj długie transkrypcje przed podsumowaniem</strong>, skraca tekst wejściowy etapów pośrednich i zapisuje czytelną wersję skróconą obok źródła. Krótkie podsumowania korzystają z oryginalnego tekstu i nie tworzą wersji skróconej. Możesz ją też wygenerować na stronie spotkania, bez uruchamiania podsumowania."
+          "p": "Jeden przełącznik, <strong>Kompresuj długie transkrypcje przed podsumowaniem</strong>, skraca tekst wejściowy etapów pośrednich i zapisuje czytelną wersję skróconą obok źródła. Krótkie podsumowania korzystają z oryginalnego tekstu i nie tworzą wersji skróconej. Na stronie spotkania możesz też wygenerować wersję skróconą po raz pierwszy lub ponownie, bez tworzenia podsumowania."
         },
         {
           "p": "Pierwsze pobranie to około 713 MB, a potem lokalnie powstaje około 355 MB wag fp16. Po instalacji przetwarzanie jest lokalne i działa offline. W sekcji Ustawienia → AI możesz też usunąć model kompresji, nawet gdy opcja „Podsumowania spotkań” jest wyłączona. Zapisane wersje skrócone i preferencje zostają zachowane. Usunięcie nie jest możliwe, gdy model jest zajęty."
@@ -285,11 +285,11 @@
         {
           "table": [
             [
-              "Kyutai STT 1B",
+              "Kyutai STT 1B FR/EN",
               "Domyślny. Tylko francuski i angielski, ~2,4 GB, GPU Metal przez Candle. Wypisuje tekst na bieżąco, gdy mówisz. Nie obsługuje polskiego."
             ],
             [
-              "Kyutai STT 2.6B",
+              "Kyutai STT 2.6B EN",
               "Tylko angielski, wyższa jakość, ~5,6 GB. Wypisuje tekst na bieżąco, gdy mówisz. Nie wykrywa pauz, więc przy długiej wypowiedzi bez chwili ciszy może zgubić około 2,5 sekundy na każde 28 sekund."
             ],
             [
@@ -332,7 +332,7 @@
             ],
             [
               "Automatyczne wklejanie po dyktowaniu<br><span class=\"docs-tab\">Interfejs</span>",
-              "Włączone: tekst trafia do używanej aplikacji. Wyłączone (domyślnie): tekst jest kopiowany do schowka."
+              "Włączone: tekst trafia do używanej aplikacji. Wyłączone: tekst jest kopiowany do schowka."
             ],
             [
               "Opóźnienie wklejania (ms)<br><span class=\"docs-tab\">Interfejs › Zaawansowane</span>",
@@ -352,7 +352,7 @@
             ],
             [
               "Pokazuj dyktowany tekst w nakładce<br><span class=\"docs-tab\">Interfejs</span>",
-              "Domyślnie włączone. Wyłącz przy hasłach i poufnych notatkach: nakładka pokaże wtedy tylko liczbę słów, nigdy same słowa."
+              "Domyślnie włączone. Wyłącz przy hasłach i poufnych notatkach: nakładka pokaże wtedy tylko liczbę słów, bez ich treści."
             ],
             [
               "Wygładzanie dyktowania<br><span class=\"docs-tab\">AI</span>",
@@ -753,11 +753,11 @@
             ],
             [
               "Skrót „Przytrzymaj i mów” z jednym klawiszem nie działa",
-              "Pojedyncze klawisze modyfikujące i F5–F12 wymagają uprawnienia Dostępność. Prowadzi do niego sekcja Ustawienia → System → Uprawnienia."
+              "Pojedyncze klawisze modyfikujące i F5–F12 wymagają uprawnienia Dostępność. Prowadzi do niego sekcja Ustawienia → System → Uprawnienia → Sprawdź uprawnienia."
             ],
             [
               "Podyktowany tekst się nie wkleja",
-              "Automatyczne wklejanie może być wyłączone, a wtedy tekst czeka w schowku. W innym razie chodzi o uprawnienie Dostępność. Jeśli Soufflé jest już na tamtej liście i jest zaznaczone, wpis może być nieaktualny po uaktualnieniu: usuń go przyciskiem minus i dodaj ponownie albo kliknij <em>Napraw</em> w sekcji Ustawienia → System → Uprawnienia."
+              "Automatyczne wklejanie może być wyłączone, a wtedy tekst czeka w schowku. W innym razie chodzi o uprawnienie Dostępność. Jeśli Soufflé jest już na tamtej liście i jest zaznaczone, wpis może być nieaktualny po uaktualnieniu: usuń go przyciskiem minus i dodaj ponownie albo kliknij <em>Napraw</em> w sekcji Ustawienia → System → Uprawnienia → Sprawdź uprawnienia."
             ],
             [
               "Jedna aplikacja odrzuca wklejanie",
@@ -830,7 +830,7 @@
           "p": "Najszybsze użyteczne zgłoszenie zaczyna się od przycisku <em>Kopiuj dane diagnostyczne</em> w sekcji Ustawienia → System → Diagnostyka. Kopiuje on wersję aplikacji, stan przetwarzania, informację, czy szczegółowe logi są włączone, ścieżki danych i logów oraz ostatnie wiersze logu. Wiersze z transkrypcją są usuwane, a folder domowy jest zapisany jako <code>~</code>. Wklej to do zgłoszenia."
         },
         {
-          "p": "Przełącznik <em>Szczegółowe logi</em> na tej samej stronie podnosi poziom logowania do Debug i zapisuje rozpoznany tekst w pliku logu na Twoim Macu. Te wiersze są usuwane z kopiowanych danych diagnostycznych. Gdy jest włączony, pierwsze 3 sekundy dźwięku z mikrofonu podczas dyktowania lub spotkania mogą też trafić do pliku w folderze danych, który jest usuwany po zakończeniu sesji. Programiści mogą ustawić <code>SOUFFLE_LOG</code> (na przykład <code>SOUFFLE_LOG=souffle=trace,warn</code>), aby wybrać filtr logów na jedno uruchomienie. Ma on pierwszeństwo przed przełącznikiem."
+          "p": "Przełącznik <em>Szczegółowe logi</em> na tej samej stronie podnosi poziom logowania do Debug i zapisuje rozpoznany tekst w pliku logu na Twoim Macu. Te wiersze są usuwane z kopiowanych danych diagnostycznych. Gdy jest włączony, pierwsze 3 sekundy dźwięku z mikrofonu podczas dyktowania lub spotkania mogą też trafić do pliku w folderze danych. Po zakończeniu sesji aplikacja usuwa ten plik. Programiści mogą ustawić <code>SOUFFLE_LOG</code> (na przykład <code>SOUFFLE_LOG=souffle=trace,warn</code>), aby wybrać filtr logów na jedno uruchomienie. Ma on pierwszeństwo przed przełącznikiem."
         },
         {
           "p": "Nagranie do diagnostyki usuwania echa, zapisywane z <code>SOUFFLE_AEC_DIAGNOSTIC=1</code>, zajmuje około 1,38 GB na godzinę i zatrzymuje się po godzinie. Zawiera dźwięk spotkania, więc go nie udostępniaj."

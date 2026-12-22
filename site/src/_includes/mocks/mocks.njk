@@ -116,7 +116,7 @@
             {%- if e.now %}<span class="now-tag"><i></i>{{ t.mock.now }}</span>{% endif %}
           </span>
           {%- if e.people %}<span class="m-row-meta">{{ icon("users", 13) }}{{ e.people }}</span>{% endif %}
-          <span class="m-row-meta"><span class="mono">{{ e.time | replace("–", " – ") }}</span></span>
+          <span class="m-row-meta"><span class="mono">{{ e.time }}</span></span>
           <span class="m-play">{{ icon("play", 12) }}</span>
         </div>
         {%- endfor %}
@@ -134,7 +134,8 @@
           <span class="m-row-title">{{ i.title }}</span>
           <span class="m-row-meta">
             {%- if i.summary %}<span class="m-spark">{{ icon("sparkle", 14) }}</span>{% endif %}
-            <span class="mono">{{ i.duration }}</span><span class="mono">{{ i.at }}</span>
+            {%- if i.duration %}<span class="mono m-duration">{{ i.duration }}</span>{% endif %}
+            <span class="mono">{{ i.at }}</span>
             <span class="m-chev">{{ icon("chevron", 14) }}</span>
           </span>
         </div>

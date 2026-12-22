@@ -55,7 +55,7 @@
       "h": "Permissões",
       "blocks": [
         {
-          "p": "O assistente de configuração tem uma etapa opcional, Permissões; se você pular, o Soufflé pede cada uma quando você usar o recurso que depende dela. As notificações são a exceção: são pedidas quando o app abre. Ajustes → Sistema → Permissões mostra o estado atual de cada uma e leva direto ao painel correspondente dos Ajustes do Sistema."
+          "p": "O assistente de configuração tem uma etapa opcional, Permissões; se você pular, o Soufflé pede cada uma quando você usar o recurso que depende dela. As notificações são a exceção: são pedidas quando o app abre. Para conferir as quatro permissões da configuração inicial, acesse Ajustes → Sistema → Permissões → Verificar permissões."
         },
         {
           "table": [
@@ -167,7 +167,7 @@
           "p": "O Soufflé grava o microfone e, no macOS 14.4+, o áudio do sistema no próprio Mac. Nenhum bot entra na chamada. Kyutai, Whisper, Parakeet e Apple Speech, quando disponível, mantêm <em>Eu</em> e <em>Outros</em> separados. Isso separa as fontes de áudio, não identifica cada pessoa do outro lado. Whisper e Parakeet mostram prévias que podem ser revisadas antes do texto final."
         },
         {
-          "p": "A reunião foi pensada para correr sem a sua intervenção: o app avisa quando uma reunião do calendário começa, e os eventos do dia têm um botão de início na tela inicial. Ele percebe quando a reunião parece ter terminado e para sozinho depois de avisar, e recupera ou salva a sessão se o motor travar ou o microfone sumir. Quando o Mac entra em repouso, a gravação é encerrada corretamente, e o Soufflé propõe retomá-la quando ele desperta. Uma reunião parada também pode ser retomada manualmente com <em>Retomar gravação</em>, que adiciona outra sessão à mesma reunião. Se um microfone deixa de responder, um aviso informa o problema e oferece <em>Reiniciar o Soufflé</em>."
+          "p": "A reunião foi pensada para correr sem a sua intervenção: o app avisa quando uma reunião do calendário começa, e os eventos do dia têm um botão de início na tela inicial. Ele percebe quando a reunião parece ter terminado e para sozinho depois de avisar, e recupera ou salva a sessão se o motor travar ou o microfone sumir. Quando o Mac entra em repouso, a gravação é encerrada corretamente, e o Soufflé propõe retomá-la quando ele desperta. Uma reunião parada também pode ser retomada manualmente com <em>Retomar</em>, que adiciona outra sessão à mesma reunião. Se um microfone deixa de responder, um aviso informa o problema e oferece <em>Reiniciar o Soufflé</em>."
         },
         {
           "p": "Depois de 10 minutos sem fala, a reunião avisa e para 2 minutos mais tarde, a menos que você cancele, com um limite de segurança de 4 horas. Uma só opção, Parada automática de reuniões, em Ajustes → Áudio, desativa os dois limites. Ela fica ao lado do microfone que o Soufflé deve preferir."
@@ -179,7 +179,7 @@
           "p": "Os participantes vêm do evento do calendário quando a reunião é iniciada a partir dele. Você pode adicionar ou remover nomes à mão, durante a gravação ou depois, na página da reunião. As sugestões vêm das suas reuniões anteriores, então o Soufflé não pede acesso aos Contatos. Uma mudança marca um resumo existente como desatualizado."
         },
         {
-          "p": "Encerrar o Soufflé pela barra de menus, com Command+Q ou pelo Dock pede confirmação enquanto uma reunião está começando ou sendo gravada. A exportação, a exportação de áudio e o resumo não ficam disponíveis para a reunião que ainda está sendo gravada."
+          "p": "Encerrar o Soufflé pela barra de menus, com Command+Q ou pelo Dock pede confirmação enquanto uma reunião está começando ou sendo gravada. Durante a gravação, você pode exportar o texto já transcrito. Para exportar o áudio ou gerar um resumo, aguarde o fim da gravação."
         },
         {
           "p": "Na página de uma reunião, você pode copiar a transcrição, exportar a reunião ou apagá-la. As ações de resumo e compactação aparecem depois que você ativa o recurso experimental em Ajustes → IA → Resumos de reuniões."
@@ -192,7 +192,7 @@
       "h": "O que esperar",
       "blocks": [
         {
-          "p": "Um resumo pode ajudar você a encontrar os assuntos discutidos, as decisões e os próximos passos sem reler a reunião inteira. Por enquanto, os resumos saem apenas em francês ou inglês, mesmo em reuniões em português: com a interface em português, saem em inglês, a menos que o app identifique trechos em francês. A transcrição original continua sendo sua referência."
+          "p": "Um resumo pode ajudar você a encontrar os assuntos discutidos, as decisões e os próximos passos sem reler a reunião inteira. Por enquanto, os resumos saem apenas em francês ou inglês, mesmo em reuniões em português: com a interface em português, saem em inglês, a menos que o app identifique mais trechos em francês do que em inglês. A transcrição original continua sendo sua referência."
         },
         {
           "p": "Comece com uma reunião curta, de cerca de 15 minutos. Conversas longas são mais difíceis de resumir fielmente com IA local: ressalvas, condições e compromissos podem se perder."
@@ -233,7 +233,7 @@
           "p": "Uma só opção, <strong>Comprimir transcrições longas antes do resumo</strong>, reduz a entrada das etapas intermediárias e salva o texto compacto legível ao lado do original. Resumos curtos usam o texto original e não criam versão compacta. Você também pode gerar uma versão compacta, ou gerá-la novamente, a partir de uma reunião, sem gerar um resumo."
         },
         {
-          "p": "O primeiro download tem cerca de 713 MB, seguido da preparação local de cerca de 355 MB de pesos fp16. Depois da instalação, esse processamento é local e offline. Ajustes → IA também permite apagar o modelo de compressão, mesmo com Resumos de reuniões desativado. As versões compactas salvas e as preferências são mantidas; a remoção é recusada enquanto o modelo está ocupado."
+          "p": "O primeiro download tem cerca de 713 MB, seguido da preparação local de cerca de 355 MB de pesos fp16. Depois da instalação, esse processamento é local e offline. Ajustes → IA também permite apagar o modelo de compressão, mesmo com a opção “Resumos de reuniões” desativada. As versões compactas salvas e as preferências são mantidas; a remoção é recusada enquanto o modelo está ocupado."
         },
         {
           "p": "O original é mantido. Se você corrigir a transcrição, gere novamente a versão compacta para incluir essas mudanças."
@@ -285,11 +285,11 @@
         {
           "table": [
             [
-              "Kyutai STT 1B",
+              "Kyutai STT 1B FR/EN",
               "Padrão. Só francês e inglês, ~2,4 GB, GPU Metal via Candle. Mostra o texto continuamente enquanto você fala. Não reconhece português."
             ],
             [
-              "Kyutai STT 2.6B",
+              "Kyutai STT 2.6B EN",
               "Só inglês, qualidade superior, ~5,6 GB. Mostra o texto continuamente enquanto você fala. Não tem detector de pausas, então uma fala longa sem intervalo de silêncio pode perder cerca de 2,5 segundos a cada 28 segundos."
             ],
             [
@@ -332,7 +332,7 @@
             ],
             [
               "Colar automaticamente após o ditado<br><span class=\"docs-tab\">Interface</span>",
-              "Ativado: o texto vai para o app que você estava usando. Desativado, o padrão: ele é copiado para a área de transferência."
+              "Ativado: o texto vai para o app que você estava usando. Desativado: ele é copiado para a área de transferência."
             ],
             [
               "Atraso da colagem (ms)<br><span class=\"docs-tab\">Interface › Avançado</span>",
@@ -753,11 +753,11 @@
             ],
             [
               "Um atalho Segurar para falar de uma só tecla não faz nada",
-              "Teclas modificadoras sozinhas e F5 a F12 precisam da permissão de Acessibilidade para a captura nativa. Ajustes → Sistema → Permissões leva até ela."
+              "Teclas modificadoras sozinhas e F5 a F12 precisam da permissão de Acessibilidade para a captura nativa. Ajustes → Sistema → Permissões → Verificar permissões leva até ela."
             ],
             [
               "O texto ditado não é inserido",
-              "A colagem automática pode estar desativada; nesse caso, o texto está na área de transferência. Se não for isso, é a permissão de Acessibilidade. Se o Soufflé já aparece marcado na lista, a entrada pode ter ficado obsoleta após uma atualização: remova-a com o botão de menos e adicione-a de novo, ou use <em>Reparar</em> em Ajustes → Sistema → Permissões."
+              "A colagem automática pode estar desativada; nesse caso, o texto está na área de transferência. Se não for isso, é a permissão de Acessibilidade. Se o Soufflé já aparece marcado na lista, a entrada pode ter ficado obsoleta após uma atualização: remova-a com o botão de menos e adicione-a de novo, ou use <em>Reparar</em> em Ajustes → Sistema → Permissões → Verificar permissões."
             ],
             [
               "Um app recusa a colagem",

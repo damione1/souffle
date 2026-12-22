@@ -22,11 +22,11 @@
   "meetings": {
     "title": "Vergaderingen lokaal transcriberen op je Mac",
     "description": "Neem een vergadering op zonder bot en transcribeer die lokaal op je Mac. Soufflé legt systeemaudio vast en houdt Ik en Anderen gescheiden.",
-    "intro": "Een vergadering combineert je microfoon met de audio die je Mac afspeelt, zonder bot in het gesprek. Kyutai, Whisper, Parakeet en, waar beschikbaar, Apple Speech houden Ik en Anderen gescheiden. Dat is een onderscheid tussen microfoon en systeemaudio. De app herkent niet elke deelnemer bij naam.",
+    "intro": "Een vergadering combineert je microfoon met de audio die je Mac afspeelt, zonder bot in het gesprek. Kyutai, Whisper, Parakeet en, waar beschikbaar, Apple Speech houden Ik en Anderen gescheiden. Dat is een onderscheid tussen microfoon en systeemaudio. De app maakt geen onderscheid tussen de afzonderlijke sprekers aan de andere kant van het gesprek.",
     "steps": [
       "Gebruik macOS 14.4 of nieuwer om systeemaudio vast te leggen en geef de bijbehorende toestemming. Kies een lokale engine: Parakeet of Whisper voor een Nederlandse vergadering. Apple Speech vereist daarnaast een ondersteunde Mac met macOS 26 en taalbestanden.",
       "Start een vergadering vanaf het startscherm of vanuit een agenda-activiteit. Controleer of systeemaudio actief is: Alleen microfoon betekent dat de andere deelnemers niet worden vastgelegd.",
-      "Stop de vergadering en bekijk het transcript. Kies Hervat opname om een sessie toe te voegen, of exporteer het resultaat. Wil je experimentele samenvattingen (alleen in het Frans of Engels) en compacte versies proberen, schakel dan eerst Instellingen → AI → Vergaderingen samenvatten in."
+      "Stop de vergadering en bekijk het transcript. Kies Hervat om een sessie toe te voegen, of exporteer het resultaat. Wil je experimentele samenvattingen (alleen in het Frans of Engels) en compacte versies proberen, schakel dan eerst Instellingen → AI → Vergaderingen samenvatten in."
     ]
   },
   "models": {
@@ -34,9 +34,9 @@
     "description": "Kies Parakeet of Whisper voor Nederlandse spraakherkenning in Soufflé. Vergelijk talen, opslag en Ik/Anderen. Kyutai werkt alleen in Frans en Engels.",
     "intro": "Kies in Soufflé Parakeet of Whisper als je Nederlands spreekt. Kyutai, het standaardmodel, herkent alleen Frans en Engels en schrijft de tekst direct mee. Whisper en Parakeet verwerken tijdens de opname stukken audio, zodat het livevoorbeeld kan veranderen als er meer context is. Als je stopt, wordt de resterende audio verwerkt. Apple Speech herkent de tekst geleidelijk op ondersteunde systemen. Alle engines maken in vergaderingen hetzelfde onderscheid tussen Ik en Anderen.",
     "steps": [
-      "Begin voor Nederlands met Parakeet TDT 0.6B v3: 25 talen, automatisch herkend, en de kleinste download. Kies Kyutai STT 1B alleen als je in het Frans of Engels dicteert. Beide houden in vergaderingen Ik en Anderen gescheiden.",
+      "Begin voor Nederlands met Parakeet TDT 0.6B v3: 25 talen, automatisch herkend, en de kleinste download. Kies Kyutai STT 1B FR/EN alleen als je in het Frans of Engels dicteert. Beide houden in vergaderingen Ik en Anderen gescheiden.",
       "Vergelijk Parakeet met Whisper, en met Apple Speech als dat jouw taal op je Mac ondersteunt. Whisper en Parakeet tonen een livevoorbeeld dat kan veranderen en ronden de tekst af als je stopt. Alle drie kunnen in vergaderingen Ik en Anderen gescheiden houden.",
-      "Selecteer de engine en de taal in Instellingen → Transcriptie en laat de download afronden voordat je offline gaat. Apple Speech vereist een ondersteunde Mac met macOS 26 en taalbestanden, die macOS beheert. De bestanden van het geselecteerde model kun je verwijderen in Instellingen → Transcriptie. Blijft het model geselecteerd, dan wordt het bij de volgende start opnieuw gedownload."
+      "Kies in Instellingen → Transcriptie een model dat je taal ondersteunt en wacht tot de download klaar is voordat je offline gaat. Apple Speech vereist een ondersteunde Mac met macOS 26 en taalbestanden, die macOS beheert. De bestanden van het geselecteerde model kun je verwijderen in Instellingen → Transcriptie. Blijft het model geselecteerd, dan wordt het bij de volgende start opnieuw gedownload."
     ]
   },
   "summaries": {
@@ -64,7 +64,7 @@
     "description": "Geen geluid van anderen, dictaat niet ingevoegd of modeldownload mislukt? Los problemen met Soufflé op, vind de logbestanden of verwijder de app.",
     "intro": "Begin bij het symptoom en controleer de toestemming, het model of de AI-aanbieder die erbij hoort. De meeste problemen met opnemen en invoegen kun je opsporen zonder je gegevens te verwijderen.",
     "steps": [
-      "Open Instellingen → Systeem → Toestemmingen en controleer waar nodig Microfoon, Systeemaudio en Toegankelijkheid. Klik op Herstel als een vermelding bij Toegankelijkheid na een update verouderd is.",
+      "Open Instellingen → Systeem → Toestemmingen → Controleer toestemmingen en controleer waar nodig Microfoon, Systeemaudio en Toegankelijkheid. Klik op Herstel als een vermelding bij Toegankelijkheid na een update verouderd is.",
       "Controleer de voorkeursvolgorde van de microfoons, het spraakmodel en de AI-aanbieder. Ontbrekende systeemaudio, een gemengd transcript en een samenvatting die niet beschikbaar is, hebben elk hun eigen vereisten.",
       "Blijft het probleem bestaan, verzamel dan recente logbestanden en beschrijf je macOS-versie, Mac-model en audioapparaten in een issue op GitHub. Maak een reservekopie voordat je appgegevens verwijdert."
     ]

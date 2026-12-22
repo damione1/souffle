@@ -93,7 +93,7 @@
     "sub": "Para transcribir en español con Soufflé, elige Parakeet TDT 0.6B v3 o Whisper Large V3 Turbo: muestran vistas previas revisables y completan el texto al detener. Kyutai escribe el texto en tiempo real, pero solo admite francés e inglés. Los cuatro modelos descargables se ejecutan en tu Mac. Apple Speech es otra opción local en equipos compatibles con macOS 26, con recursos de idioma que gestiona el sistema.",
     "cards": [
       {
-        "name": "Kyutai STT 1B",
+        "name": "Kyutai STT 1B FR/EN",
         "tag": "Predeterminado",
         "featured": true,
         "desc": "Solo francés e inglés, con el texto en tiempo real mientras hablas. Para español, elige Parakeet o Whisper.",
@@ -105,7 +105,7 @@
         ]
       },
       {
-        "name": "Kyutai STT 2.6B",
+        "name": "Kyutai STT 2.6B EN",
         "desc": "Solo inglés, en tiempo real y con una calidad notablemente mayor, si tienes espacio en disco y paciencia.",
         "chips": [
           "5,6 GB",
@@ -180,7 +180,7 @@
       }
     ],
     "permTitle": "Permisos, solo cuando hacen falta",
-    "permSub": "El asistente de configuración te los propone; si lo omites, cada uno se pide cuando una función lo necesita. En Ajustes ves el estado de cada permiso, con un enlace directo al panel correspondiente de Ajustes del Sistema.",
+    "permSub": "Puedes omitir el paso de permisos durante la configuración. Para revisar los cuatro permisos más tarde, ve a Ajustes → Sistema → Permisos → Comprobar los permisos. Soufflé pide permiso para enviar notificaciones por separado al abrir la app.",
     "perms": [
       {
         "k": "Micrófono",
@@ -227,7 +227,7 @@
     "liveDictation": "Dictado",
     "stop": "Detener",
     "statusReady": "Listo",
-    "statusModel": "Parakeet TDT 0.6B v3",
+    "statusModel": "TDT 0.6B v3",
     "liveTranscript": "Transcripción en tiempo real",
     "systemAudio": "Audio del sistema activo",
     "me": "Yo",
@@ -290,7 +290,6 @@
       {
         "title": "Responde al hilo de la auditoría de seguridad. Creo que deberíamos mantener el nivel de acceso actual hasta…",
         "kind": "dictation",
-        "duration": "00:41",
         "at": "09:12"
       },
       {
@@ -425,7 +424,7 @@
     ],
     "viewTranscript": "Ver la transcripción completa",
     "meta": [
-      "Hoy 10:00",
+      "18/06/2026 10:00",
       "32:10",
       "94 segmentos"
     ],

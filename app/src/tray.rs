@@ -392,7 +392,8 @@ mod tests {
         );
         assert_eq!(pause_label(false, en), "Pause Shortcut (1h)");
         assert_eq!(pause_label(true, en), "Resume Shortcut");
-        assert_eq!(pause_label(true, fr), "Reprendre");
+        assert_eq!(pause_label(false, fr), "Suspendre le raccourci (1 h)");
+        assert_eq!(pause_label(true, fr), "Réactiver le raccourci");
     }
 
     #[test]

@@ -43,8 +43,9 @@ anything but its text.
 ## Names from the app
 
 Anything the site quotes from the app must read exactly as in the app, in that
-language. `app-labels.json` lists these names with the gettext entry or native
-string they come from, and `npm test` compares them with
+language. In `app-labels.json`, reference the stable Slint `msgid` (e.g.
+`settings.interface.language`) or the native string field. `npm test` compares
+the quoted text with
 `app/souffle-slint/lang/<code>/LC_MESSAGES/souffle-slint.po` and
 `app/src/i18n/<code>.rs`. The language must therefore be translated in the app
 first. This prints what the app calls each name, then checks the copy:

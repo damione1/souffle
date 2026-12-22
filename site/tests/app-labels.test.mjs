@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import test from 'node:test';
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { appLabels, checkLabels, parsePo, readLabels, texts, unlistedUses } from '../i18n/app-labels.js';
 import { loadLocales } from '../i18n/load.js';
@@ -14,6 +15,35 @@ for (const locale of locales) {
     assert.equal(problems.length, 0, report(locale.code, problems));
   });
 }
+
+test('the header, tray and settings window use the same settings name', () => {
+  for (const { code } of locales) {
+    const { labels, problems } = appLabels(code, { labels: [
+      { msgid: 'settings.window.title' },
+      { msgid: 'app.header.settings' },
+      { field: 'settings' },
+    ] });
+    assert.deepEqual(problems, [], code);
+    const [window, header, tray] = labels;
+    assert.deepEqual(header.forms, window.forms, code);
+    assert.deepEqual(tray.forms, window.forms, code);
+  }
+});
+
+test('the model cards and guide name the app models and the demo uses a bare model label', () => {
+  const engine = readFileSync(new URL('../../app/src/engine/mod.rs', import.meta.url), 'utf8');
+  const models = [...engine.matchAll(/TranscriptionModelDescriptor\s*\{\s*id:[^,]+,\s*label: "([^"]+)"/g)]
+    .map((match) => match[1]);
+  for (const { code, copy, docs } of locales) {
+    const names = copy.models.cards.map(({ name }) => name);
+    const table = docs.sections.find(({ id }) => id === 'models').blocks.find(({ table }) => table).table;
+    assert.deepEqual(table.map(([name]) => name), [...names, 'Apple Speech'], code);
+    for (const name of names) {
+      assert.ok(models.some((model) => name.endsWith(' ' + model)), code + ' ' + name);
+    }
+    assert.ok(models.includes(copy.mock.statusModel), code + ' ' + copy.mock.statusModel);
+  }
+});
 
 test('every interface name in the English copy is listed or waived', () => {
   const uses = unlistedUses(english);
@@ -47,7 +77,8 @@ test('a wrong, missing or untranslated name is reported', () => {
   };
   assert.match(problemsWith('copy.mock.stop', () => 'Stopper'), /copy\.mock\.stop: the app says "Arrêter"/);
   assert.match(problemsWith('copy.mock.stop', (text) => `${text} ici`), /copy\.mock\.stop/);
-  assert.match(problemsWith('docs.sections.2.blocks.0.p', (text) => text.replace('Paramètres → Système', 'Paramètres → Audio')), /must read "Système → Permissions"/i);
+  assert.match(problemsWith('docs.sections.2.blocks.0.p', (text) => text.replace('Paramètres → Système', 'Paramètres → Audio')), /must read "Système → Permissions → Vérifier les permissions"/i);
+  assert.match(problemsWith('docs.sections.7.blocks.1.p', (text) => text.replace('<em>Reprendre</em>', "<em>Reprendre l'enregistrement</em>")), /the app says "Reprendre"/);
   assert.match(problemsWith('docs.sections.2.blocks.2.p', (text) => text.replace('Micro seul', 'Micro')), /the app says "Micro seul"/);
   assert.match(problemsWith('copy.mock.shortcutKeys.2', () => 'Espace'), /"Space" stays as it is/);
   assert.match(problemsWith('docs.sections.3.blocks.0.p', (text) => text.replace('⌘ ⇧ Space', '⌘ ⇧ Espace')), /"⌘ ⇧ Space" stays as it is/);
@@ -57,13 +88,13 @@ test('a wrong, missing or untranslated name is reported', () => {
   assert.match(unknown, /"Launch rocket" in docs\.intro is neither a label nor waived/);
   assert.match(unknown, /unknown setting in docs\.intro/);
   assert.match(checkLabels({ code: 'xx', english, localized: english }).problems.join(), /the app has no translation file/);
-  const stale = appLabels('fr', { labels: [{ en: 'Gone', msgctxt: 'Nowhere', msgid: 'Rien' }] });
+  const stale = appLabels('fr', { labels: [{ en: 'Gone', msgid: 'missing.key' }] });
   assert.match(stale.problems.join(), /the app has no text for "Gone"/);
 });
 
 test('reads plural, multi-line and fuzzy gettext entries', () => {
-  const po = parsePo('msgctxt "A"\nmsgid "{n} mot"\nmsgid_plural "{n} mots"\nmsgstr[0] "{n} word"\nmsgstr[1] "{n} words"\n\nmsgid ""\n"long "\n"id"\nmsgstr "a \\"b\\""\n\n#, fuzzy\nmsgid "x"\nmsgstr "y"\n');
-  assert.deepEqual(po.get('A\0{n} mot'), ['{n} word', '{n} words']);
-  assert.deepEqual(po.get('\0long id'), ['a "b"']);
-  assert.deepEqual(po.get('\0x'), ['']);
+  const po = parsePo('msgid "test.words"\nmsgid_plural "test.words.plural"\nmsgstr[0] "{n} word"\nmsgstr[1] "{n} words"\n\nmsgid ""\n"test."\n"longId"\nmsgstr "a \\"b\\""\n\n#, fuzzy\nmsgid "test.fuzzy"\nmsgstr "y"\n');
+  assert.deepEqual(po.get('test.words'), ['{n} word', '{n} words']);
+  assert.deepEqual(po.get('test.longId'), ['a "b"']);
+  assert.deepEqual(po.get('test.fuzzy'), ['']);
 });

@@ -21,8 +21,8 @@ export enum TranscriptLayout { conversation, text }
 // and the live view (recording_view.slint).
 export global SpeakerLabels {
     pure public function of(role: SpeakerRole) -> string {
-        if role == SpeakerRole.me { return @tr("Moi"); }
-        return @tr("Eux");
+        if role == SpeakerRole.me { return @tr("transcript.speaker.me"); }
+        return @tr("transcript.speaker.them");
     }
 }
 
@@ -73,8 +73,8 @@ export component TranscriptToolbar inherits KitCard {
 
     property <bool> just-copied: false;
     property <[OptionRow]> layout-options: [
-        { token: 0, generation: 0, label: @tr("Conversation"), description: "", disabled: false },
-        { token: 1, generation: 0, label: @tr("Texte"), description: "", disabled: false },
+        { token: 0, generation: 0, label: @tr("transcript.toolbar.chat"), description: "", disabled: false },
+        { token: 1, generation: 0, label: @tr("transcript.toolbar.text"), description: "", disabled: false },
     ];
     function copy-transcript() {
         root.copy-requested();
@@ -103,9 +103,9 @@ export component TranscriptToolbar inherits KitCard {
                 decoration: FieldDecoration.bare;
                 leading-icon-ink: Theme.text-muted;
                 padding-inline: 4px;
-                clear-label: @tr("Effacer");
-                accessible-name: @tr("Rechercher dans la transcription");
-                placeholder: @tr("Rechercher dans la transcription");
+                clear-label: @tr("transcript.toolbar.clear");
+                accessible-name: @tr("transcript.toolbar.search");
+                placeholder: @tr("transcript.toolbar.search");
                 text <=> root.search;
                 edited(text) => { root.search-changed(text); }
             }
@@ -117,7 +117,7 @@ export component TranscriptToolbar inherits KitCard {
             control-width: ControlWidth.intrinsic;
             horizontal-stretch: 0;
             control-size: ControlSize.compact;
-            label: @tr("Affichage de la transcription");
+            label: @tr("transcript.toolbar.view");
             options: root.layout-options;
             selected: { present: true, token: root.layout == TranscriptLayout.text ? 1 : 0 };
             chosen(row) => { root.layout = row.token == 1 ? TranscriptLayout.text : TranscriptLayout.conversation; }
@@ -128,8 +128,8 @@ export component TranscriptToolbar inherits KitCard {
             horizontal-stretch: 0;
 
             CompactButton {
-                accessible-name: @tr("Copier la transcription");
-                text: root.just-copied ? @tr("Copié") : @tr("Copier");
+                accessible-name: @tr("transcript.toolbar.copyLabel");
+                text: root.just-copied ? @tr("transcript.toolbar.copied") : @tr("transcript.toolbar.copy");
                 intent: ButtonIntent.quiet;
                 leading-icon: root.just-copied ? LucideNotifications.check() : LucideText.copy();
                 activated => { root.copy-transcript(); }
@@ -170,7 +170,7 @@ component TranscriptRowHeader inherits HorizontalLayout {
     alignment: root.mirrored ? end : start;
 
     if root.mirrored: TimestampButton {
-        accessible-name: @tr("Aller à {}", root.block.timestamp);
+        accessible-name: @tr("transcript.row.seek", root.block.timestamp);
         text: root.block.timestamp;
         disabled: !root.has-audio;
         activated => { root.seek-requested(); }
@@ -185,7 +185,7 @@ component TranscriptRowHeader inherits HorizontalLayout {
     }
 
     if !root.mirrored: TimestampButton {
-        accessible-name: @tr("Aller à {}", root.block.timestamp);
+        accessible-name: @tr("transcript.row.seek", root.block.timestamp);
         text: root.block.timestamp;
         disabled: !root.has-audio;
         activated => { root.seek-requested(); }
@@ -302,8 +302,7 @@ component TranscriptRow inherits Rectangle {
                     Rectangle { height: 1px; background: Theme.line; }
                 }
                 AppText {
-                    // Keep the existing catalogue context when extracting this row.
-                    text: @tr("TranscriptSection" => "Fin de l'enregistrement précédent") + " · " + @tr("TranscriptSection" => "Nouvelle session d'enregistrement");
+                    text: @tr("transcript.sessionEnd") + " · " + @tr("transcript.sessionStart");
                     typography: Typography.caption;
                     color: Theme.text-faint;
                     horizontal-stretch: 0;
@@ -372,8 +371,8 @@ export component TranscriptSection inherits Rectangle {
 
             empty-note := KitText {
                 text: root.segment-count == 0
-                    ? @tr("Aucun texte transcrit pour cette r\u{e9}union.")
-                    : @tr("Aucun passage ne correspond à la recherche.");
+                    ? @tr("transcript.empty")
+                    : @tr("transcript.noMatches");
                 role: TypographyRole.caption;
             }
         }

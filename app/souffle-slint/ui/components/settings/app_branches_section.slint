@@ -37,13 +37,13 @@ export component AppBranchesSection inherits VerticalLayout {
 
     KitFieldSet {
         theme: KitThemeContext.current;
-        legend: @tr("RETOUCHE PAR APPLICATION");
+        legend: @tr("settings.appRules.title");
         appearance: FieldSetAppearance.card;
 
         SettingsFieldRow {
             theme: KitThemeContext.current;
-            label: @tr("Règles par application");
-            description: @tr("La première règle active valide gagne. Le nom de l'application contient le motif, sans tenir compte de la casse. Chaque règle peut suivre le réglage global, toujours retoucher, ou coller le texte tel quel sans appel à l'IA.");
+            label: @tr("settings.appRules.rules");
+            description: @tr("settings.appRules.rulesHint");
         }
 
         HorizontalLayout {
@@ -53,19 +53,19 @@ export component AppBranchesSection inherits VerticalLayout {
             spacing: 12px;
             KitTextField {
                 text <=> root.new-pattern;
-                placeholder: @tr("Nom d'application");
-                accessible-name: @tr("Nouvelle règle d'application");
+                placeholder: @tr("settings.appRules.application");
+                accessible-name: @tr("settings.appRules.newRule");
                 horizontal-stretch: 1;
             }
             CatalogPicker {
-                control-label: @tr("Gabarit de la nouvelle règle");
+                control-label: @tr("settings.appRules.newTemplate");
                 model: root.target-labels;
                 option-values: root.target-ids;
                 current-value: root.new-target-id;
                 value-chosen(id) => { root.new-target-id = id; }
             }
             KitButton {
-                text: @tr("Ajouter");
+                text: @tr("settings.appRules.add");
                 intent: ButtonIntent.primary;
                 disabled: root.new-pattern == "";
                 activated => {
@@ -94,18 +94,18 @@ export component AppBranchesSection inherits VerticalLayout {
                         padding-inline: 0px;
                         ownership: Ownership.controlled;
                         control-width: ControlWidth.intrinsic;
-                        accessible-label: @tr("Activer la règle {}", rule.app-pattern);
+                        accessible-label: @tr("settings.appRules.enable", rule.app-pattern);
                         checked: rule.enabled;
                         toggled(value) => { root.rule-enabled(rule.id, value); }
                     }
                     pattern-field := KitTextField {
                         text: rule.app-pattern;
-                        accessible-name: @tr("Motif de la règle");
+                        accessible-name: @tr("settings.appRules.pattern");
                         horizontal-stretch: 1;
                         committed(result) => { root.rule-pattern-changed(rule.id, result.value.text); }
                     }
                     CatalogPicker {
-                        control-label: @tr("Gabarit partagé de la règle");
+                        control-label: @tr("settings.appRules.template");
                         model: root.target-labels;
                         option-values: root.target-ids;
                         current-value: rule.target-id;
@@ -116,7 +116,7 @@ export component AppBranchesSection inherits VerticalLayout {
                 HorizontalLayout {
                     spacing: 8px;
                     CatalogPicker {
-                        control-label: @tr("Retouche IA pour {}", rule.app-pattern);
+                        control-label: @tr("settings.appRules.polishFor", rule.app-pattern);
                         model: root.polish-labels;
                         option-values: root.polish-modes;
                         current-value: rule.polish;
@@ -125,19 +125,19 @@ export component AppBranchesSection inherits VerticalLayout {
                     Rectangle { horizontal-stretch: 1; }
                     CompactButton {
                         intent: ButtonIntent.quiet;
-                        text: @tr("Monter");
+                        text: @tr("settings.appRules.moveUp");
                         disabled: index <= 0;
                         activated => { root.rule-moved(rule.id, index - 1); }
                     }
                     CompactButton {
                         intent: ButtonIntent.quiet;
-                        text: @tr("Descendre");
+                        text: @tr("settings.appRules.moveDown");
                         disabled: index + 1 >= root.rules.length;
                         activated => { root.rule-moved(rule.id, index + 1); }
                     }
                     CompactButton {
                         intent: ButtonIntent.quiet;
-                        text: @tr("Supprimer");
+                        text: @tr("settings.appRules.delete");
                         activated => { root.rule-deleted(rule.id); }
                     }
                 }

@@ -93,7 +93,7 @@
     "sub": "Four downloadable checkpoints run locally. Kyutai streams text directly; Whisper and Parakeet show revisable live previews and finalize on stop. Apple Speech is another local option on compatible macOS 26 Macs, using system-managed language assets.",
     "cards": [
       {
-        "name": "Kyutai STT 1B",
+        "name": "Kyutai STT 1B FR/EN",
         "tag": "Default",
         "featured": true,
         "desc": "French and English, streaming as you talk. The one most people should stay on.",
@@ -105,7 +105,7 @@
         ]
       },
       {
-        "name": "Kyutai STT 2.6B",
+        "name": "Kyutai STT 2.6B EN",
         "desc": "English only, streaming, noticeably higher quality if you have the disk and the patience.",
         "chips": [
           "5.6 GB",
@@ -180,7 +180,7 @@
       }
     ],
     "permTitle": "Permissions, asked when needed",
-    "permSub": "The setup wizard offers them, or skip it and each is asked when a feature needs it. Settings shows the state of each with a link straight to the right System Settings pane.",
+    "permSub": "You can skip the permissions step during setup. To review the four permissions later, open Settings → System → Permissions → Check permissions. Soufflé asks about notifications separately at launch.",
     "perms": [
       {
         "k": "Microphone",
@@ -227,7 +227,7 @@
     "liveDictation": "Dictation",
     "stop": "Stop",
     "statusReady": "Ready",
-    "statusModel": "Kyutai STT 1B",
+    "statusModel": "STT 1B FR/EN",
     "liveTranscript": "Live transcription",
     "systemAudio": "System audio active",
     "me": "Me",
@@ -290,7 +290,6 @@
       {
         "title": "Reply to the security audit thread. I think we should hold the current access tier until…",
         "kind": "dictation",
-        "duration": "00:41",
         "at": "09:12"
       },
       {
@@ -425,7 +424,7 @@
     ],
     "viewTranscript": "View full transcript",
     "meta": [
-      "Today 10:00",
+      "06/18/2026 10:00",
       "32:10",
       "94 segments"
     ],

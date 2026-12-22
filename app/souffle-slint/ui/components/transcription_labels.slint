@@ -11,9 +11,9 @@ export global TranscriptionLabels {
     pure callback name-in([SpeechName], AppLocale) -> string;
 
     public pure function speech-label() -> string {
-        return @tr("Apple Speech · {} [{}]", self.name-in(self.speech-names, self.app-locale), self.speech-locale-code);
+        return @tr("transcription.appleSpeech.languageAndRegion", self.name-in(self.speech-names, self.app-locale), self.speech-locale-code);
     }
     public pure function speech-short-label() -> string {
-        return self.speech-locale-code == "" ? @tr("Apple Speech") : @tr("Apple Speech ({})", self.speech-locale-code);
+        return self.speech-locale-code == "" ? @tr("transcription.appleSpeech.name") : @tr("transcription.appleSpeech.language", self.speech-locale-code);
     }
 }

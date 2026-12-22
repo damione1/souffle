@@ -43,18 +43,18 @@ export component IntelligenceSection inherits KitFieldSet {
     callback open-apple-intelligence-settings-requested();
 
     pure function apple-reason-label(value: AppleIntelligenceUnavailableReason) -> string {
-        if value == AppleIntelligenceUnavailableReason.device-not-eligible { return @tr("Ce Mac ne prend pas en charge Apple Intelligence."); }
-        if value == AppleIntelligenceUnavailableReason.apple-intelligence-not-enabled { return @tr("Activez Apple Intelligence dans les Réglages Système, puis rouvrez Soufflé."); }
-        if value == AppleIntelligenceUnavailableReason.model-not-ready { return @tr("macOS télécharge encore le modèle on-device ; réessayez plus tard."); }
-        if value == AppleIntelligenceUnavailableReason.macos-too-old { return @tr("Apple Intelligence nécessite macOS 26 ou plus récent."); }
-        if value == AppleIntelligenceUnavailableReason.stub { return @tr("Cette version ne comprend pas le support d'Apple Intelligence."); }
-        if value == AppleIntelligenceUnavailableReason.unsupported-platform { return @tr("Apple Intelligence nécessite une puce Apple Silicon."); }
-        if value == AppleIntelligenceUnavailableReason.unknown { return @tr("Apple Intelligence n'est pas disponible."); }
+        if value == AppleIntelligenceUnavailableReason.device-not-eligible { return @tr("settings.ai.apple.unsupported"); }
+        if value == AppleIntelligenceUnavailableReason.apple-intelligence-not-enabled { return @tr("settings.ai.apple.disabled"); }
+        if value == AppleIntelligenceUnavailableReason.model-not-ready { return @tr("settings.ai.apple.downloading"); }
+        if value == AppleIntelligenceUnavailableReason.macos-too-old { return @tr("settings.ai.apple.requiresUpdate"); }
+        if value == AppleIntelligenceUnavailableReason.stub { return @tr("settings.ai.apple.unsupportedBuild"); }
+        if value == AppleIntelligenceUnavailableReason.unsupported-platform { return @tr("settings.ai.apple.requiresSilicon"); }
+        if value == AppleIntelligenceUnavailableReason.unknown { return @tr("settings.ai.apple.unavailable"); }
         return "";
     }
 
     theme: KitThemeContext.current;
-    legend: @tr("MOTEUR IA");
+    legend: @tr("settings.ai.title");
     appearance: FieldSetAppearance.card;
 
     SettingsFieldRow {
@@ -64,12 +64,12 @@ export component IntelligenceSection inherits KitFieldSet {
         changed control-focused => {
             if self.control-focused { self.ensure-visible(KitThemes.scroll-behavior(self.theme)); }
         }
-        label: @tr("Moteur");
-        description: @tr("Le moteur qui rédige les résumés et nettoie la dictée.");
+        label: @tr("settings.ai.engine");
+        description: @tr("settings.ai.engineHint");
 
         engine-picker := ClosedSettingsPicker {
             theme: KitThemeContext.current;
-            label: @tr("Moteur IA");
+            label: @tr("settings.ai.engineLabel");
             choices: SettingsOptions.provider-options(root.summary-provider);
             chosen(row) => { root.summary-provider-changed(SettingsOptions.provider-value(row, root.summary-provider)); }
         }
@@ -79,11 +79,11 @@ export component IntelligenceSection inherits KitFieldSet {
         unavailable-notice := BannerAlert { actions-placement: AlertActions.trailing;
             severity: warning;
             message: root.effective-engine == SummaryProvider.apple-intelligence
-                ? @tr("Apple Intelligence n'est pas disponible sur cet appareil.")
-                : root.ollama-available ? @tr("Aucun modèle Ollama compatible n'est installé.")
-                : @tr("Le serveur Ollama ne répond pas à cette adresse.");
+                ? @tr("settings.ai.appleUnavailable")
+                : root.ollama-available ? @tr("settings.ai.ollama.noModels")
+                : @tr("settings.ai.ollama.offline");
             if root.refresh-error == "": CompactButton {
-                text: @tr("Réessayer");
+                text: @tr("settings.ai.retry");
                 disabled: root.ollama-checking || root.ollama-pulling;
                 focus-observed(focused) => {
                     if focused { unavailable-notice.ensure-visible(KitThemes.scroll-behavior(root.theme)); }
@@ -98,7 +98,7 @@ export component IntelligenceSection inherits KitFieldSet {
             severity: error;
             message: root.refresh-error;
             CompactButton {
-                text: @tr("Réessayer");
+                text: @tr("settings.ai.retry");
                 disabled: root.ollama-checking || root.ollama-pulling;
                 focus-observed(focused) => {
                     if focused { error-notice.ensure-visible(KitThemes.scroll-behavior(root.theme)); }
@@ -110,21 +110,21 @@ export component IntelligenceSection inherits KitFieldSet {
 
     if root.effective-engine == SummaryProvider.apple-intelligence: apple-row := SettingsFieldRow {
         theme: KitThemeContext.current;
-        label: @tr("Apple Intelligence");
+        label: @tr("settings.ai.appleEngine");
         description: root.apple-intelligence-available ? "" : root.apple-reason-label(root.apple-intelligence-reason);
 
         KitWrap {
             cross-axis-alignment: center;
             horizontal-stretch: 0;
             KitBadge {
-                text: root.apple-intelligence-available ? @tr("Disponible") : @tr("Non disponible");
+                text: root.apple-intelligence-available ? @tr("settings.ai.available") : @tr("settings.ai.unavailable");
                 tone: root.apple-intelligence-available ? Tone.success : Tone.warning;
                 subtle: true;
                 preferred-height: 24px;
                 dot: root.apple-intelligence-available;
             }
             if !root.apple-intelligence-available && root.apple-intelligence-reason == AppleIntelligenceUnavailableReason.apple-intelligence-not-enabled: CompactButton {
-                text: @tr("Réglages Système");
+                text: @tr("settings.ai.systemSettings");
                 text-wrap: word-wrap;
                 focus-observed(focused) => {
                     if focused { apple-row.ensure-visible(KitThemes.scroll-behavior(root.theme)); }
@@ -141,16 +141,16 @@ export component IntelligenceSection inherits KitFieldSet {
         changed control-focused => {
             if self.control-focused { self.ensure-visible(KitThemes.scroll-behavior(self.theme)); }
         }
-        label: @tr("URL Ollama");
-        description: @tr("Adresse du serveur Ollama local ou distant.");
+        label: @tr("settings.ai.ollama.url");
+        description: @tr("settings.ai.ollama.urlHint");
 
         url-editor := KitTextField {
             theme: KitThemeContext.current;
             width: Theme.settings-control-width;
-            accessible-name: @tr("URL Ollama");
+            accessible-name: @tr("settings.ai.ollama.url");
             description: url-row.description;
             show-description: false;
-            placeholder: @tr("http://localhost:11434");
+            placeholder: @tr("settings.ai.ollama.urlPlaceholder");
             text: root.ollama-url;
             edited(value) => { root.ollama-url-changed(value); }
         }
@@ -163,11 +163,11 @@ export component IntelligenceSection inherits KitFieldSet {
         changed control-focused => {
             if self.control-focused { self.ensure-visible(KitThemes.scroll-behavior(self.theme)); }
         }
-        label: @tr("Modèle Ollama");
+        label: @tr("settings.ai.ollama.model");
 
         model-picker := CatalogPicker {
             theme: KitThemeContext.current;
-            control-label: @tr("Modèle Ollama");
+            control-label: @tr("settings.ai.ollama.model");
             model: root.model-labels;
             option-values: root.model-ids;
             current-value: root.selected-model-id;
@@ -178,20 +178,20 @@ export component IntelligenceSection inherits KitFieldSet {
     if root.effective-engine == SummaryProvider.ollama && root.show-ollama-setup && root.ollama-pull-error != "": SettingsNoticeRow {
         BannerAlert { actions-placement: AlertActions.trailing;
             severity: error;
-            message: @tr("Échec du téléchargement : {}", root.ollama-pull-error);
+            message: @tr("settings.ai.downloadFailed", root.ollama-pull-error);
         }
     }
 
     if root.effective-engine == SummaryProvider.ollama && root.show-ollama-setup: setup-row := SettingsFieldRow {
         theme: KitThemeContext.current;
-        label: @tr("Aucun modèle compatible installé.");
+        label: @tr("settings.ai.noModel");
         description: root.ollama-pulling
-            ? (root.ollama-pull-status == "" ? @tr("Téléchargement de {}…", root.recommended-model) : root.ollama-pull-status)
+            ? (root.ollama-pull-status == "" ? @tr("settings.ai.downloading", root.recommended-model) : root.ollama-pull-status)
             : "";
 
         if !root.ollama-pulling: CompactButton {
             intent: primary;
-            text: @tr("Télécharger {}", root.recommended-model);
+            text: @tr("settings.ai.download", root.recommended-model);
             text-wrap: word-wrap;
             focus-observed(focused) => {
                 if focused { setup-row.ensure-visible(KitThemes.scroll-behavior(root.theme)); }

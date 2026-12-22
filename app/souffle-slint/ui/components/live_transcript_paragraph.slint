@@ -52,8 +52,7 @@ export component LiveTranscriptParagraph inherits VerticalLayout {
             vertical-alignment: center;
         }
         if root.block.can-edit: CompactButton {
-            // Keep the existing catalogue context when extracting this row.
-            text: @tr("RecordingView" => "Corriger");
+            text: @tr("recording.correct");
             intent: ButtonIntent.quiet;
             disabled: !root.editing-enabled;
             opacity: root.hovered || self.has-focus

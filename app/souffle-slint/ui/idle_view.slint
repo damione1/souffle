@@ -103,7 +103,7 @@ export component IdleView inherits Rectangle {
                 height: parent.height + Theme.shadow-bleed;
                 overlay-scrollbars: true;
                 focusable: self.scrollable;
-                label: @tr("Notifications de capture");
+                label: @tr("home.recordingNotifications");
 
                 notice-list := VerticalLayout {
                     width: notices.visible-width;
@@ -114,7 +114,7 @@ export component IdleView inherits Rectangle {
                     if root.transcription-status-message != "": StatusBanner {
                         vertical-stretch: 0;
                         message: ErrorLabels.message(root.transcription-status-message);
-                        action-label: root.transcription-status-message == "PASTE_ACCESSIBILITY_MISSING" ? @tr("Réparer l'accessibilité") : "";
+                        action-label: root.transcription-status-message == "PASTE_ACCESSIBILITY_MISSING" ? @tr("home.paste.repair") : "";
                         action-triggered => { root.accessibility-repair-requested(); }
                         dismissed => { root.dismiss-transcription-status(); }
                     }
@@ -127,7 +127,7 @@ export component IdleView inherits Rectangle {
                     }
                     if root.dictation-finalizing: AppText {
                         vertical-stretch: 0;
-                        text: @tr("Reformulation…");
+                        text: @tr("home.reformulating");
                         typography: Typography.body;
                         color: Theme.text-muted;
                     }
@@ -162,14 +162,14 @@ export component IdleView inherits Rectangle {
             KitSearchField {
                 horizontal-stretch: 1;
                 control-size: ControlSize.comfortable;
-                clear-label: @tr("InterfaceSection" => "Effacer");
-                accessible-name: @tr("SearchField" => "Rechercher les transcriptions et réunions");
+                clear-label: @tr("settings.interface.clear");
+                accessible-name: @tr("home.search.label");
                 corner-radius: 12px;
                 field-fill: Theme.surface-1;
                 leading-icon-ink: Theme.text-muted;
                 leading-icon-size: 16px;
                 text <=> root.search-query;
-                placeholder: @tr("Rechercher transcriptions et réunions");
+                placeholder: @tr("home.searchPlaceholder");
                 edited(text) => { root.search-changed(text); }
             }
 
@@ -185,7 +185,7 @@ export component IdleView inherits Rectangle {
                 cross-axis-alignment: center;
 
                 KitChipButton {
-                    label: @tr("Tout");
+                    label: @tr("home.filter.all");
                     appearance: ChipAppearance.solid;
                     padding-inline: 14px;
                     text-size: Typography.hint-emphasis.size;
@@ -194,7 +194,7 @@ export component IdleView inherits Rectangle {
                     activate => { root.filter-changed(TimelineFilter.all); }
                 }
                 KitChipButton {
-                    label: @tr("Réunions");
+                    label: @tr("home.filter.meetings");
                     appearance: ChipAppearance.solid;
                     padding-inline: 14px;
                     text-size: Typography.hint-emphasis.size;
@@ -203,7 +203,7 @@ export component IdleView inherits Rectangle {
                     activate => { root.filter-changed(TimelineFilter.meeting); }
                 }
                 KitChipButton {
-                    label: @tr("Dictées");
+                    label: @tr("home.filter.dictations");
                     appearance: ChipAppearance.solid;
                     padding-inline: 14px;
                     text-size: Typography.hint-emphasis.size;
@@ -226,7 +226,7 @@ export component IdleView inherits Rectangle {
                 height: parent.height;
                 overlay-scrollbars: true;
                 focusable: self.scrollable;
-                label: @tr("Historique");
+                label: @tr("home.history");
                 // Desktop history scrolls by wheel/trackpad. Disabling mouse
                 // drag-panning lets a plain press/release in an empty content
                 // gap reach the page underlay and cancel delete confirmation;
@@ -287,10 +287,10 @@ export component IdleView inherits Rectangle {
                             history-pages := KitPagination {
                                 control-size: ControlSize.compact;
                                 ownership: Ownership.controlled;
-                                accessible-name: @tr("Pages de l'historique");
-                                previous-label: @tr("Précédent");
-                                next-label: @tr("Suivant");
-                                position-label: @tr("Page {} sur {} · {n} élément" | "Page {} sur {} · {n} éléments" % root.timeline-total, root.timeline-page + 1, root.timeline-page-count);
+                                accessible-name: @tr("home.pagination.label");
+                                previous-label: @tr("home.pagination.previous");
+                                next-label: @tr("home.pagination.next");
+                                position-label: @tr("home.pagination.page" | "home.pagination.page.plural" % root.timeline-total, root.timeline-page + 1, root.timeline-page-count);
                                 page-index: root.timeline-page;
                                 page-count: root.timeline-page-count;
                                 page-changed(page) => { root.timeline-page-requested(page); }

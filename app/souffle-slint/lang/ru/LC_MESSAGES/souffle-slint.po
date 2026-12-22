@@ -14,4165 +14,3284 @@ msgstr ""
 "n%10<=4 && (n%100<12 || n%100>14) ? 1 : 2);\n"
 
 #: ui/action_guards.slint:19
-msgctxt "ActionGuards"
-msgid "Impossible de vérifier si cette réunion peut être supprimée."
+msgid "meeting.guard.deleteCheckFailed"
 msgstr "Не удалось проверить, можно ли удалить эту встречу."
 
 #: ui/action_guards.slint:22
-msgctxt "ActionGuards"
-msgid "Cette réunion est en cours de démarrage."
+msgid "meeting.guard.starting"
 msgstr "Эта встреча запускается."
 
 #: ui/action_guards.slint:25
-msgctxt "ActionGuards"
-msgid "Cette réunion est en cours d'enregistrement."
+msgid "meeting.guard.recording"
 msgstr "Идёт запись этой встречи."
 
 #: ui/action_guards.slint:28
-msgctxt "ActionGuards"
-msgid "Cette réunion est en cours de finalisation."
+msgid "meeting.guard.finalizing"
 msgstr "Запись этой встречи завершается."
 
 #: ui/meeting_detail.slint:42
-msgctxt "MeetingDetail"
-msgid "Markdown (.md)"
+msgid "meeting.detail.export.markdown"
 msgstr "Markdown (.md)"
 
 #: ui/meeting_detail.slint:43
-msgctxt "MeetingDetail"
-msgid "JSON (.json)"
+msgid "meeting.detail.export.json"
 msgstr "JSON (.json)"
 
 #: ui/meeting_detail.slint:44
-msgctxt "MeetingDetail"
-msgid "Sous-titres (.srt)"
+msgid "meeting.detail.export.srt"
 msgstr "Субтитры (.srt)"
 
 #: ui/meeting_detail.slint:45
-msgctxt "MeetingDetail"
-msgid "Sous-titres (.vtt)"
+msgid "meeting.detail.export.vtt"
 msgstr "Субтитры (.vtt)"
 
 #: ui/meeting_detail.slint:162
-msgctxt "MeetingDetail"
-msgid "Lecture"
+msgid "meeting.detail.reading"
 msgstr "Просмотр"
 
-#: ui/meeting_detail.slint:163 ui/meeting_detail.slint:525
-msgctxt "MeetingDetail"
-msgid "Transcription"
+#: ui/meeting_detail.slint:163
+#: ui/meeting_detail.slint:525
+msgid "meeting.detail.transcript"
 msgstr "Расшифровка"
 
 #: ui/meeting_detail.slint:203
-msgctxt "MeetingDetail"
-msgid "Retour à l'historique"
+msgid "meeting.detail.backToHistory"
 msgstr "Назад к истории"
 
 #: ui/meeting_detail.slint:204
-msgctxt "MeetingDetail"
-msgid "Historique"
+msgid "meeting.detail.history"
 msgstr "История"
 
 #: ui/meeting_detail.slint:225
-msgctxt "MeetingDetail"
-msgid "Renommer la réunion"
+msgid "meeting.detail.rename"
 msgstr "Переименовать встречу"
 
 #: ui/meeting_detail.slint:241
-msgctxt "MeetingDetail"
-msgid "Titre de la réunion"
+msgid "meeting.detail.title"
 msgstr "Название встречи"
 
 #: ui/meeting_detail.slint:254
-msgctxt "MeetingDetail"
-msgid "{0}/{1}/{2} {3}:{4}"
+msgid "meeting.detail.dateTime"
 msgstr "{0}.{1}.{2} {3}:{4}"
 
 #: ui/meeting_detail.slint:258
-msgctxt "MeetingDetail"
-msgid "{n} segment"
-msgid_plural "{n} segments"
+msgid "meeting.detail.segmentCount"
+msgid_plural "meeting.detail.segmentCount.plural"
 msgstr[0] "{n} сегмент"
 msgstr[1] "{n} сегмента"
 msgstr[2] "{n} сегментов"
 
 #: ui/meeting_detail.slint:260
-msgctxt "MeetingDetail"
-msgid "{n} session"
-msgid_plural "{n} sessions"
+msgid "meeting.detail.sessionCount"
+msgid_plural "meeting.detail.sessionCount.plural"
 msgstr[0] "{n} сеанс"
 msgstr[1] "{n} сеанса"
 msgstr[2] "{n} сеансов"
 
 #: ui/meeting_detail.slint:289
-msgctxt "MeetingDetail"
-msgid "Reprendre l'enregistrement"
+msgid "meeting.detail.resumeLabel"
 msgstr "Возобновить запись"
 
-#: ui/meeting_detail.slint:290 ui/meeting_detail.slint:363
-msgctxt "MeetingDetail"
-msgid "Reprendre"
+#: ui/meeting_detail.slint:290
+#: ui/meeting_detail.slint:363
+msgid "meeting.detail.resume"
 msgstr "Возобновить"
 
 #: ui/meeting_detail.slint:298
-msgctxt "MeetingDetail"
-msgid "Exporter"
+msgid "meeting.detail.export"
 msgstr "Экспортировать"
 
 #: ui/meeting_detail.slint:299
-msgctxt "MeetingDetail"
-msgid "Exporter la réunion"
+msgid "meeting.detail.exportLabel"
 msgstr "Экспортировать встречу"
 
 #: ui/meeting_detail.slint:302
-msgctxt "MeetingDetail"
-msgid "Audio (.ogg)"
+msgid "meeting.detail.export.audio"
 msgstr "Аудио (.ogg)"
 
 #: ui/meeting_detail.slint:347
-msgctxt "MeetingDetail"
-msgid "Affichage de la réunion"
+msgid "meeting.detail.view"
 msgstr "Вид встречи"
 
 #: ui/meeting_detail.slint:362
-msgctxt "MeetingDetail"
-msgid ""
-"La mise en veille a interrompu cette réunion. Reprenez l'enregistrement pour "
-"continuer."
+msgid "meeting.detail.interrupted"
 msgstr "Встреча прервалась, когда Mac перешёл в режим сна. Чтобы продолжить, возобновите запись."
 
 #: ui/meeting_detail.slint:399
-msgctxt "MeetingDetail"
-msgid "Cette réunion ne contient aucun enregistrement."
+msgid "meeting.detail.empty"
 msgstr "В этой встрече нет записей."
 
 #: ui/meeting_detail.slint:406
-msgctxt "MeetingDetail"
-msgid "Aucun audio, aucune transcription et aucun résumé."
+msgid "meeting.detail.noContent"
 msgstr "Нет ни аудио, ни расшифровки, ни сводки."
 
 #: ui/meeting_detail.slint:473
-msgctxt "MeetingDetail"
-msgid "Notes"
+msgid "meeting.detail.notes.title"
 msgstr "Заметки"
 
 #: ui/meeting_detail.slint:481
-msgctxt "MeetingDetail"
-msgid "Enregistré"
+msgid "meeting.detail.notes.saved"
 msgstr "Сохранено"
 
 #: ui/meeting_detail.slint:486
-msgctxt "MeetingDetail"
-msgid "Enregistrement…"
+msgid "meeting.detail.notes.saving"
 msgstr "Сохранение…"
 
 #: ui/meeting_detail.slint:497
-msgctxt "MeetingDetail"
-msgid "Ajoutez les décisions, actions et noms importants…"
+msgid "meeting.detail.notes.placeholder"
 msgstr "Добавьте важные решения, задачи и имена…"
 
 #: ui/meeting_detail.slint:498
-msgctxt "MeetingDetail"
-msgid "Notes de la réunion"
+msgid "meeting.detail.notes.input"
 msgstr "Заметки о встрече"
 
 #: ui/meeting_detail.slint:503
-msgctxt "MeetingDetail"
-msgid "Les notes sont enregistrées avec la réunion et améliorent le résumé."
+msgid "meeting.detail.notes.help"
 msgstr "Заметки сохраняются вместе со встречей и помогают составить более точную сводку."
 
 #: ui/meeting_detail.slint:533
-msgctxt "MeetingDetail"
-msgid "Voir la transcription complète"
+msgid "meeting.detail.showTranscript"
 msgstr "Показать всю расшифровку"
 
 #: ui/meeting_detail.slint:540
-msgctxt "MeetingDetail"
-msgid "Aucun texte transcrit pour cette réunion."
+msgid "meeting.detail.noTranscript"
 msgstr "В этой встрече нет расшифрованного текста."
 
-#: ui/meeting_detail.slint:563 ui/meeting_detail.slint:564
-msgctxt "MeetingDetail"
-msgid "Supprimer la réunion"
+#: ui/meeting_detail.slint:563
+#: ui/meeting_detail.slint:564
+msgid "meeting.detail.delete"
 msgstr "Удалить встречу"
 
 #: ui/meeting_detail.slint:572
-msgctxt "MeetingDetail"
-msgid "Supprimer cette réunion définitivement ?"
+msgid "meeting.detail.deletePrompt"
 msgstr "Удалить эту встречу навсегда?"
 
-#: ui/meeting_detail.slint:579 ui/meeting_detail.slint:580
-msgctxt "MeetingDetail"
-msgid "Oui, supprimer"
+#: ui/meeting_detail.slint:579
+#: ui/meeting_detail.slint:580
+msgid "meeting.detail.confirmDelete"
 msgstr "Да, удалить"
 
 #: ui/meeting_detail.slint:591
-msgctxt "MeetingDetail"
-msgid "Annuler"
+msgid "meeting.detail.cancelDelete"
 msgstr "Отменить"
 
 #: ui/meeting_detail.slint:605
-msgctxt "MeetingDetail"
-msgid "Impossible de supprimer la réunion : {}"
+msgid "meeting.detail.deleteFailed"
 msgstr "Не удалось удалить встречу: {}"
 
 #: ui/settings_view.slint:300
-msgctxt "SettingsView"
-msgid "Terminé"
+msgid "settings.window.done"
 msgstr "Готово"
 
 #: ui/settings_view.slint:301
-msgctxt "SettingsView"
-msgid "Fermer les paramètres"
+msgid "settings.window.close"
 msgstr "Закрыть настройки"
 
 #: ui/settings_view.slint:309
-msgctxt "SettingsView"
-msgid "Paramètres"
+msgid "settings.window.title"
 msgstr "Настройки"
 
 #: ui/settings_view.slint:317
-msgctxt "SettingsView"
-msgid "État des réglages enregistrés inconnu : {}"
+msgid "settings.window.savedStateUnknown"
 msgstr "Неизвестно, сохранены ли настройки: {}"
 
 #: ui/settings_view.slint:318
-msgctxt "SettingsView"
-msgid "Enregistrement des réglages : {}"
+msgid "settings.window.saveError"
 msgstr "Сохранение настроек: {}"
 
 #: ui/settings_view.slint:325
-msgctxt "SettingsView"
-msgid "Brouillon conservé, état des réglages inconnu : {}"
+msgid "settings.window.draftStateUnknown"
 msgstr "Черновик сохранён, состояние настроек неизвестно: {}"
 
 #: ui/settings_view.slint:326
-msgctxt "SettingsView"
-msgid "Brouillon conservé : {}"
+msgid "settings.window.draftKept"
 msgstr "Черновик сохранён: {}"
 
 #: ui/recording_view.slint:198
-msgctxt "RecordingView"
-msgid " {}"
+msgid "recording.tentativeText"
 msgstr " {}"
 
 #: ui/recording_view.slint:241
-msgctxt "RecordingView"
-msgid "Réunion en direct"
+msgid "recording.meeting"
 msgstr "Текущая встреча"
 
 #: ui/recording_view.slint:241
-msgctxt "RecordingView"
-msgid "Dictée"
+msgid "recording.dictation"
 msgstr "Диктовка"
 
 #: ui/recording_view.slint:275
-msgctxt "RecordingView"
-msgid "Exporter l'état actuel"
+msgid "recording.exportSnapshot"
 msgstr "Экспортировать текущую версию"
 
 #: ui/recording_view.slint:276
-msgctxt "RecordingView"
-msgid "Exporter l'état actuel de la réunion"
+msgid "recording.exportSnapshotLabel"
 msgstr "Экспортировать текущую версию встречи"
 
 #: ui/recording_view.slint:279
-msgctxt "RecordingView"
-msgid "Audio : disponible après l'arrêt"
+msgid "recording.audioAfterStop"
 msgstr "Аудио: доступно после остановки"
 
 #: ui/recording_view.slint:291
-msgctxt "RecordingView"
-msgid "Arrêter l'enregistrement"
+msgid "recording.stopLabel"
 msgstr "Остановить запись"
 
 #: ui/recording_view.slint:292
-msgctxt "RecordingView"
-msgid "Arrêter"
+msgid "recording.stop"
 msgstr "Остановить"
 
 #: ui/recording_view.slint:327
-msgctxt "RecordingView"
-msgid "Enregistrement repris après la mise en veille."
+msgid "recording.resumed"
 msgstr "Запись возобновлена после режима сна."
 
 #: ui/recording_view.slint:339
-msgctxt "RecordingView"
-msgid ""
-"Attention. Seul votre microphone est enregistré. L'audio des autres "
-"participants est indisponible."
+msgid "recording.micOnlyWarningLabel"
 msgstr "Внимание. Записывается только ваш микрофон. Звук других участников недоступен."
 
 #: ui/recording_view.slint:340
-msgctxt "RecordingView"
-msgid ""
-"Seul votre microphone est enregistré. L’audio des autres participants est "
-"indisponible."
+msgid "recording.micOnlyWarning"
 msgstr "Записывается только ваш микрофон. Звук других участников недоступен."
 
 #: ui/recording_view.slint:351
-msgctxt "RecordingView"
-msgid "Durée maximale de la réunion atteinte. Arrêt de l'enregistrement."
+msgid "recording.durationLimit"
 msgstr "Достигнута максимальная длительность встречи. Запись останавливается."
 
 #: ui/recording_view.slint:352
-msgctxt "RecordingView"
-msgid ""
-"Aucune parole détectée depuis {} min. L'enregistrement va bientôt s'arrêter."
+msgid "recording.silenceWarning"
 msgstr "Речи не слышно уже {} мин. Запись скоро остановится."
 
 #: ui/recording_view.slint:354
-msgctxt "RecordingView"
-msgid "Continuer l'enregistrement"
+msgid "recording.keepRecording"
 msgstr "Продолжить запись"
 
 #: ui/recording_view.slint:359
-msgctxt "RecordingView"
-msgid "Arrêter maintenant"
+msgid "recording.stopNow"
 msgstr "Остановить сейчас"
 
-#: ui/recording_view.slint:388 ui/recording_view.slint:524
-msgctxt "RecordingView"
-msgid "Démarrage…"
+#: ui/recording_view.slint:388
+#: ui/recording_view.slint:524
+msgid "recording.starting"
 msgstr "Запуск…"
 
-#: ui/recording_view.slint:388 ui/recording_view.slint:524
-msgctxt "RecordingView"
-msgid "À l'écoute…"
+#: ui/recording_view.slint:388
+#: ui/recording_view.slint:524
+msgid "recording.listening"
 msgstr "Слушаю…"
 
 #: ui/recording_view.slint:418
-msgctxt "RecordingView"
-msgid "Collé automatiquement dans votre dernière app à l’arrêt"
+msgid "recording.autoPasteHint"
 msgstr "После остановки текст вставится в последнее приложение"
 
 #: ui/recording_view.slint:469
-msgctxt "RecordingView"
-msgid "TRANSCRIPTION EN DIRECT"
+msgid "recording.transcript"
 msgstr "РАСШИФРОВКА В РЕАЛЬНОМ ВРЕМЕНИ"
 
 #: ui/recording_view.slint:476
-msgctxt "RecordingView"
-msgid "Audio système actif"
+msgid "recording.systemAudioActive"
 msgstr "Системный звук активен"
 
 #: ui/recording_view.slint:477
-msgctxt "RecordingView"
-msgid "Vérification de l’audio système"
+msgid "recording.systemAudioChecking"
 msgstr "Проверка системного звука"
 
 #: ui/recording_view.slint:478
-msgctxt "RecordingView"
-msgid "Micro seul"
+msgid "recording.micOnly"
 msgstr "Только микрофон"
 
 #: ui/recording_view.slint:600
-msgctxt "RecordingView"
-msgid "NOTES"
+msgid "recording.notes.title"
 msgstr "ЗАМЕТКИ"
 
 #: ui/recording_view.slint:614
-msgctxt "RecordingView"
-msgid "Notez décisions, actions, noms…"
+msgid "recording.notes.placeholder"
 msgstr "Записывайте решения, задачи, имена…"
 
 #: ui/recording_view.slint:615
-msgctxt "RecordingView"
-msgid "Notes de la réunion"
+msgid "recording.notes.input"
 msgstr "Заметки о встрече"
 
 #: ui/compression.slint:6
-msgctxt "CompressionUi"
-msgid "Compression annulée."
+msgid "compression.error.cancelled"
 msgstr "Сжатие отменено."
 
 #: ui/compression.slint:7
-msgctxt "CompressionUi"
-msgid ""
-"Compression interrompue par un enregistrement. Réessayez après "
-"l'enregistrement."
+msgid "compression.error.interrupted"
 msgstr "Сжатие прервано записью. Повторите попытку после её окончания."
 
 #: ui/compression.slint:8
-msgctxt "CompressionUi"
-msgid "Enregistrement en cours. Réessayez après l'enregistrement."
+msgid "compression.error.recording"
 msgstr "Идёт запись. Повторите попытку после её окончания."
 
 #: ui/compression.slint:9
-msgctxt "CompressionUi"
-msgid "Le moteur est occupé. Réessayez dans un instant."
+msgid "compression.error.engineBusy"
 msgstr "Движок занят. Повторите попытку чуть позже."
 
 #: ui/compression.slint:10
-msgctxt "CompressionUi"
-msgid "La transcription a changé. Relancez la compression."
+msgid "compression.error.transcriptChanged"
 msgstr "Расшифровка изменилась. Запустите сжатие ещё раз."
 
 #: ui/compression.slint:11
-msgctxt "CompressionUi"
-msgid "Cette réunion a été supprimée."
+msgid "compression.error.meetingDeleted"
 msgstr "Эта встреча удалена."
 
 #: ui/compression.slint:12
-msgctxt "CompressionUi"
-msgid "Disponible une fois l'enregistrement terminé."
+msgid "compression.error.ongoing"
 msgstr "Доступно после окончания записи."
 
-#: ui/compression.slint:13 ui/compression.slint:26
-msgctxt "CompressionUi"
-msgid "La transcription ne contient aucun texte."
+#: ui/compression.slint:13
+#: ui/compression.slint:26
+msgid "compression.error.emptyTranscript"
 msgstr "В расшифровке нет текста."
 
 #: ui/compression.slint:14
-msgctxt "CompressionUi"
-msgid ""
-"Modèle de compression indisponible. Le résumé utilise le texte original."
+msgid "compression.error.modelUnavailable"
 msgstr "Модель сжатия недоступна. Для сводки используется исходный текст."
 
 #: ui/compression.slint:15
-msgctxt "CompressionUi"
-msgid "Une compression est déjà en cours pour cette réunion."
+msgid "compression.error.alreadyRunning"
 msgstr "Сжатие этой встречи уже выполняется."
 
 #: ui/compression.slint:16
-msgctxt "CompressionUi"
-msgid ""
-"Le modèle de compression est occupé. Réessayez après l'opération en cours."
+msgid "compression.error.modelBusy"
 msgstr "Модель сжатия занята. Повторите попытку после текущей операции."
 
 #: ui/compression.slint:17
-msgctxt "CompressionUi"
-msgid "Impossible de supprimer le modèle : {}"
+msgid "compression.error.removeModel"
 msgstr "Не удалось удалить модель: {}"
 
 #: ui/compression.slint:18
-msgctxt "CompressionUi"
-msgid "Impossible de préparer le modèle : {}"
+msgid "compression.error.prepareModel"
 msgstr "Не удалось подготовить модель: {}"
 
 #: ui/compression.slint:19
-msgctxt "CompressionUi"
-msgid "Modèle de compression invalide : {}"
+msgid "compression.error.invalidModel"
 msgstr "Недопустимая модель сжатия: {}"
 
 #: ui/compression.slint:20
-msgctxt "CompressionUi"
-msgid "La compression a échoué : {}"
+msgid "compression.error.failed"
 msgstr "Не удалось выполнить сжатие: {}"
 
-#: ui/compression.slint:21 ui/compression.slint:25
-msgctxt "CompressionUi"
-msgid "Erreur de base de données : {}"
+#: ui/compression.slint:21
+#: ui/compression.slint:25
+msgid "compression.error.database"
 msgstr "Ошибка базы данных: {}"
 
 #: ui/compression.slint:22
-msgctxt "CompressionUi"
-msgid "Erreur du moteur de compression : {}"
+msgid "compression.error.runtime"
 msgstr "Ошибка движка сжатия: {}"
 
 #: ui/compression.slint:27
-msgctxt "CompressionUi"
-msgid "Fournisseur de résumé indisponible : {}"
+msgid "compression.error.provider"
 msgstr "Движок для сводок недоступен: {}"
 
 #: ui/compression.slint:28
-msgctxt "CompressionUi"
-msgid "Cette réunion est encore en cours d'enregistrement ou de finalisation."
+msgid "compression.error.meetingBusy"
 msgstr "Запись этой встречи ещё идёт или завершается."
 
 #: ui/compression.slint:29
-msgctxt "CompressionUi"
-msgid "La génération du résumé a échoué : {}"
+msgid "compression.error.summary"
 msgstr "Не удалось создать сводку: {}"
 
 #: ui/onboarding_view.slint:80
-msgctxt "OnboardingView"
-msgid "Le modèle est en erreur."
+msgid "onboarding.model.error"
 msgstr "Ошибка модели."
 
 #: ui/onboarding_view.slint:84
-msgctxt "OnboardingView"
-msgid "Permissions"
+msgid "onboarding.permissions.title"
 msgstr "Разрешения"
 
-#: ui/onboarding_view.slint:85 ui/onboarding_view.slint:316
-msgctxt "OnboardingView"
-msgid "Choisissez votre microphone"
+#: ui/onboarding_view.slint:85
+#: ui/onboarding_view.slint:316
+msgid "onboarding.microphone.title"
 msgstr "Выберите микрофон"
 
-#: ui/onboarding_view.slint:86 ui/onboarding_view.slint:379
-msgctxt "OnboardingView"
-msgid "Modèle de transcription"
+#: ui/onboarding_view.slint:86
+#: ui/onboarding_view.slint:379
+#: ui/onboarding_view.slint:388
+msgid "onboarding.model.title"
 msgstr "Модель транскрибации"
 
 #: ui/onboarding_view.slint:87
-msgctxt "OnboardingView"
-msgid "Raccourci clavier"
+msgid "onboarding.shortcut.title"
 msgstr "Сочетание клавиш"
 
 #: ui/onboarding_view.slint:91
-msgctxt "OnboardingView"
-msgid "Soufflé a besoin de ces autorisations macOS pour fonctionner."
+msgid "onboarding.permissions.description"
 msgstr "Для работы Soufflé нужны эти разрешения macOS."
 
 #: ui/onboarding_view.slint:92
-msgctxt "OnboardingView"
-msgid "Vous pourrez changer ce choix plus tard dans les Paramètres."
+msgid "onboarding.microphone.description"
 msgstr "Этот выбор можно изменить позже в настройках."
 
 #: ui/onboarding_view.slint:93
-msgctxt "OnboardingView"
-msgid "Téléchargé une seule fois, tout tourne ensuite hors ligne."
+msgid "onboarding.model.description"
 msgstr "Модель скачивается один раз, дальше всё работает офлайн."
 
 #: ui/onboarding_view.slint:94
-msgctxt "OnboardingView"
-msgid ""
-"Utilisé pour démarrer et arrêter la dictée depuis n'importe quelle "
-"application."
+msgid "onboarding.shortcut.description"
 msgstr "Запускает и останавливает диктовку из любого приложения."
 
 #: ui/onboarding_view.slint:106
-msgctxt "OnboardingView"
-msgid "Télécharger et continuer"
+msgid "onboarding.downloadAndContinue"
 msgstr "Скачать и продолжить"
 
 #: ui/onboarding_view.slint:107
-msgctxt "OnboardingView"
-msgid "Terminer"
+msgid "onboarding.finish"
 msgstr "Завершить"
 
 #: ui/onboarding_view.slint:108
-msgctxt "OnboardingView"
-msgid "Continuer"
+msgid "onboarding.continue"
 msgstr "Продолжить"
 
-#: ui/onboarding_view.slint:168 ui/onboarding_view.slint:195
-msgctxt "OnboardingView"
-msgid "Soufflé"
+#: ui/onboarding_view.slint:168
+#: ui/onboarding_view.slint:195
+msgid "onboarding.appName"
 msgstr "Soufflé"
 
-#: ui/onboarding_view.slint:175 ui/onboarding_view.slint:200
-msgctxt "OnboardingView"
-msgid "Transcription vocale locale pour la dictée et les réunions."
+#: ui/onboarding_view.slint:175
+#: ui/onboarding_view.slint:200
+msgid "onboarding.tagline"
 msgstr "Локальное распознавание речи для диктовки и встреч."
 
 #: ui/onboarding_view.slint:210
-msgctxt "OnboardingView"
-msgid "Votre audio est transcrit sur ce Mac. Pas de compte."
+msgid "onboarding.privacy"
 msgstr "Речь распознаётся на этом Mac. Аккаунт не нужен."
 
+#: ui/components/settings/interface_section.slint:177
 #: ui/onboarding_view.slint:225
-msgctxt "InterfaceSection"
-msgid "Langue de l'interface"
+msgid "settings.interface.languageLabel"
 msgstr "Язык интерфейса"
 
-#: ui/onboarding_view.slint:236 ui/onboarding_view.slint:255
-msgctxt "OnboardingView"
-msgid "Étape {} sur {}"
+#: ui/onboarding_view.slint:236
+#: ui/onboarding_view.slint:255
+msgid "onboarding.stepCounter"
 msgstr "Шаг {} из {}"
 
 #: ui/onboarding_view.slint:237
-msgctxt "OnboardingView"
-msgid "Étape {{current}} sur {{total}}"
+msgid "onboarding.stepTemplate"
 msgstr "Шаг {{current}} из {{total}}"
 
 #: ui/onboarding_view.slint:238
-msgctxt "OnboardingView"
-msgid "Étape en cours"
+msgid "onboarding.currentStep"
 msgstr "Текущий шаг"
 
 #: ui/onboarding_view.slint:323
-msgctxt "OnboardingView"
-msgid "Actualiser"
+msgid "onboarding.refresh"
 msgstr "Обновить"
 
-#: ui/onboarding_view.slint:342 ui/onboarding_view.slint:356
-msgctxt "OnboardingView"
-msgid "Niveau d'entrée"
+#: ui/onboarding_view.slint:342
+#: ui/onboarding_view.slint:356
+msgid "onboarding.inputLevel"
 msgstr "Уровень сигнала"
 
 #: ui/onboarding_view.slint:347
-msgctxt "OnboardingView"
-msgid "Parlez pour vérifier que le micro capte votre voix."
+msgid "onboarding.microphone.test"
 msgstr "Скажите что-нибудь, чтобы проверить, слышит ли вас микрофон."
 
 #: ui/onboarding_view.slint:361
-msgctxt "OnboardingView"
-msgid "Aucun microphone détecté. Branchez-en un puis actualisez."
+msgid "onboarding.microphone.missing"
 msgstr "Микрофон не найден. Подключите его и нажмите «Обновить»."
 
 #: ui/onboarding_view.slint:372
-msgctxt "OnboardingView"
-msgid "Modèle prêt."
+msgid "onboarding.model.ready"
 msgstr "Модель готова."
 
 #: ui/onboarding_view.slint:402
-msgctxt "OnboardingView"
-msgid "Téléchargement du modèle…"
+msgid "onboarding.model.downloading"
 msgstr "Скачивание модели…"
 
 #: ui/onboarding_view.slint:407
-msgctxt "OnboardingView"
-msgid "Une seule fois. Tout tourne ensuite hors ligne."
+msgid "onboarding.model.offline"
 msgstr "Только один раз. Дальше всё работает офлайн."
 
 #: ui/onboarding_view.slint:420
-msgctxt "OnboardingView"
-msgid "Chargement du modèle…"
+msgid "onboarding.model.loading"
 msgstr "Загрузка модели…"
 
 #: ui/onboarding_view.slint:453
-msgctxt "OnboardingView"
-msgid ""
-"Cliquez sur le raccourci, puis appuyez sur les touches voulues. Échap annule."
+msgid "onboarding.shortcut.instructions"
 msgstr "Щёлкните сочетание, затем нажмите нужные клавиши. Esc отменяет ввод."
 
 #: ui/onboarding_view.slint:475
-msgctxt "OnboardingView"
-msgid ""
-"Le collage automatique a besoin de l'Accessibilité, qui n'est pas encore "
-"accordée. Le texte ira dans votre historique à la place."
+msgid "onboarding.shortcut.needsAccessibility"
 msgstr "Для автовставки нужно разрешение «Универсальный доступ», а оно ещё не выдано. Пока текст будет попадать в историю."
 
 #: ui/onboarding_view.slint:477
-msgctxt "OnboardingView"
-msgid "Vérifier les permissions"
+msgid "onboarding.reviewPermissions"
 msgstr "Проверить разрешения"
 
 #: ui/onboarding_view.slint:489
-msgctxt "OnboardingView"
-msgid "Lancer à l'ouverture de session"
+msgid "onboarding.launchAtLogin"
 msgstr "Запускать при входе в систему"
 
 #: ui/onboarding_view.slint:490
-msgctxt "OnboardingView"
-msgid "Ouvrir Soufflé automatiquement au démarrage du Mac."
+msgid "onboarding.launchAtLoginHint"
 msgstr "Открывать Soufflé автоматически при запуске Mac."
 
 #: ui/onboarding_view.slint:499
-msgctxt "OnboardingView"
-msgid "Lancer Soufflé à l'ouverture de session"
+msgid "onboarding.launchAtLoginLabel"
 msgstr "Запускать Soufflé при входе в систему"
 
 #: ui/onboarding_view.slint:507
-msgctxt "OnboardingView"
-msgid "macOS n'a pas appliqué ce choix. L'interrupteur montre l'état actuel."
+msgid "onboarding.launchAtLoginFailed"
 msgstr "macOS не применила этот выбор. Переключатель показывает текущее состояние."
 
 #: ui/onboarding_view.slint:520
-msgctxt "OnboardingView"
-msgid "Retour"
+msgid "onboarding.back"
 msgstr "Назад"
 
 #: ui/onboarding_view.slint:527
-msgctxt "OnboardingView"
-msgid "Vous pourrez les accorder plus tard."
+msgid "onboarding.permissions.skipHint"
 msgstr "Разрешения можно выдать позже, по запросу."
 
-#: ui/main_window.slint:61
-msgctxt "MainWindow"
-msgid "Soufflé"
+#: ui/main_window.slint:62
+msgid "app.window.title"
 msgstr "Soufflé"
 
 #: ui/idle_view.slint:106
-msgctxt "IdleView"
-msgid "Notifications de capture"
+msgid "home.recordingNotifications"
 msgstr "Уведомления о записи"
 
 #: ui/idle_view.slint:117
-msgctxt "IdleView"
-msgid "Réparer l'accessibilité"
+msgid "home.paste.repair"
 msgstr "Исправить доступ"
 
 #: ui/idle_view.slint:130
-msgctxt "IdleView"
-msgid "Reformulation…"
+msgid "home.reformulating"
 msgstr "Правка текста…"
 
-#: ui/idle_view.slint:165 ui/components/settings/interface_section.slint:255
-msgctxt "InterfaceSection"
-msgid "Effacer"
+#: ui/components/settings/interface_section.slint:255
+#: ui/components/settings/interface_section.slint:289
+#: ui/idle_view.slint:165
+msgid "settings.interface.clear"
 msgstr "Очистить"
 
 #: ui/idle_view.slint:166
-msgctxt "SearchField"
-msgid "Rechercher les transcriptions et réunions"
+msgid "home.search.label"
 msgstr "Поиск по расшифровкам и встречам"
 
 #: ui/idle_view.slint:172
-msgctxt "IdleView"
-msgid "Rechercher transcriptions et réunions"
+msgid "home.searchPlaceholder"
 msgstr "Поиск по расшифровкам и встречам"
 
 #: ui/idle_view.slint:188
-msgctxt "IdleView"
-msgid "Tout"
+msgid "home.filter.all"
 msgstr "Все"
 
 #: ui/idle_view.slint:197
-msgctxt "IdleView"
-msgid "Réunions"
+msgid "home.filter.meetings"
 msgstr "Встречи"
 
 #: ui/idle_view.slint:206
-msgctxt "IdleView"
-msgid "Dictées"
+msgid "home.filter.dictations"
 msgstr "Диктовки"
 
 #: ui/idle_view.slint:229
-msgctxt "IdleView"
-msgid "Historique"
+msgid "home.history"
 msgstr "История"
 
 #: ui/idle_view.slint:290
-msgctxt "IdleView"
-msgid "Pages de l'historique"
+msgid "home.pagination.label"
 msgstr "Страницы истории"
 
 #: ui/idle_view.slint:291
-msgctxt "IdleView"
-msgid "Précédent"
+msgid "home.pagination.previous"
 msgstr "Назад"
 
 #: ui/idle_view.slint:292
-msgctxt "IdleView"
-msgid "Suivant"
+msgid "home.pagination.next"
 msgstr "Далее"
 
 #: ui/idle_view.slint:293
-msgctxt "IdleView"
-msgid "Page {} sur {} · {n} élément"
-msgid_plural "Page {} sur {} · {n} éléments"
+msgid "home.pagination.page"
+msgid_plural "home.pagination.page.plural"
 msgstr[0] "Страница {} из {} · {n} элемент"
 msgstr[1] "Страница {} из {} · {n} элемента"
 msgstr[2] "Страница {} из {} · {n} элементов"
 
 #: ui/components/transcript_words.slint:355
-msgctxt "DictionaryAliasPopover"
-msgid "Alias de dictionnaire"
+msgid "dictionary.alias.title"
 msgstr "Вариант в словаре"
 
 #: ui/components/transcript_words.slint:362
-msgctxt "DictionaryAliasPopover"
-msgid "Fermer"
+msgid "dictionary.alias.close"
 msgstr "Закрыть"
 
 #: ui/components/transcript_words.slint:374
-msgctxt "DictionaryAliasPopover"
-msgid "Terme correct"
+#: ui/components/transcript_words.slint:382
+msgid "dictionary.alias.term"
 msgstr "Правильное написание"
 
 #: ui/components/transcript_words.slint:392
-msgctxt "DictionaryAliasPopover"
-msgid "Prononciation entendue"
+#: ui/components/transcript_words.slint:400
+msgid "dictionary.alias.pronunciation"
 msgstr "Как распознано"
 
 #: ui/components/transcript_words.slint:407
-msgctxt "DictionaryAliasPopover"
-msgid ""
-"Le texte déjà transcrit n'est pas modifié. L'alias s'applique aux prochains "
-"enregistrements."
+msgid "dictionary.alias.futureOnly"
 msgstr "Уже расшифрованный текст не изменится. Вариант применяется к следующим записям."
 
 #: ui/components/transcript_words.slint:414
-msgctxt "DictionaryAliasPopover"
-msgid "Enregistrer l'alias"
+msgid "dictionary.alias.saveLabel"
 msgstr "Сохранить вариант"
 
 #: ui/components/transcript_words.slint:415
-msgctxt "DictionaryAliasPopover"
-msgid "Enregistrer"
+msgid "dictionary.alias.save"
 msgstr "Сохранить"
 
 #: ui/components/error_labels.slint:5
-msgctxt "IdleView"
-msgid ""
-"Collage impossible : Soufflé n'a pas l'autorisation Accessibilité. Le texte "
-"a été copié dans le presse-papiers."
+msgid "home.paste.permissionDenied"
 msgstr "Не удалось вставить текст: у Soufflé нет разрешения «Универсальный доступ». Текст скопирован в буфер обмена."
 
 #: ui/components/error_labels.slint:8
-msgctxt "IdleView"
-msgid "Collage impossible. Le texte a été copié dans le presse-papiers."
+msgid "home.paste.copied"
 msgstr "Не удалось вставить текст. Он скопирован в буфер обмена."
 
 #: ui/components/error_labels.slint:11
-msgctxt "IdleView"
-msgid "Collage et copie impossibles. Récupérez le texte ci-dessous."
+msgid "home.paste.failed"
 msgstr "Не удалось ни вставить, ни скопировать текст. Заберите его ниже."
 
 #: ui/components/error_labels.slint:14
-msgctxt "IdleView"
-msgid "Modèle non téléchargé - ouvrez Paramètres pour le télécharger."
+msgid "home.model.notDownloaded"
 msgstr "Модель не скачана. Откройте настройки, чтобы её скачать."
 
 #: ui/components/error_labels.slint:17
-msgctxt "IdleView"
-msgid "Le modèle est en cours de préparation. Réessayez lorsqu’il est prêt."
+msgid "home.model.preparing"
 msgstr "Модель ещё готовится. Повторите попытку, когда она будет готова."
 
 #: ui/components/error_labels.slint:20
-msgctxt "IdleView"
-msgid "Le modèle est en erreur. Réessayez depuis Paramètres."
+msgid "home.model.error"
 msgstr "Ошибка модели. Повторите попытку в настройках."
 
 #: ui/components/error_labels.slint:23
-msgctxt "IdleView"
-msgid "La réunion a quitté son état de finalisation de façon inattendue."
+msgid "home.meeting.unexpectedState"
 msgstr "Завершение записи встречи неожиданно прервалось."
 
 #: ui/components/error_labels.slint:26
-msgctxt "IdleView"
-msgid "La finalisation de la réunion a dépassé 30 secondes."
+msgid "home.meeting.timeout"
 msgstr "Завершение записи встречи заняло больше 30 секунд."
 
-#. Keep the existing catalogue context when extracting this row.
-#: ui/components/live_transcript_paragraph.slint:56
-msgctxt "RecordingView"
-msgid "Corriger"
+#: ui/components/live_transcript_paragraph.slint:55
+msgid "recording.correct"
 msgstr "Исправить"
 
 #: ui/components/catalog_picker.slint:19
-msgctxt "SettingsPicker"
-msgid "Sélection"
+msgid "settings.picker.selection"
 msgstr "Выбор"
 
 #: ui/components/catalog_picker.slint:41
-msgctxt "SettingsPicker"
-msgid "Aucune option"
+#: ui/components/settings/settings_options.slint:116
+msgid "settings.picker.empty"
 msgstr "Нет вариантов"
 
 #: ui/components/date_filter.slint:21
-msgctxt "DateFilter"
-msgid "Choisir un jour"
+msgid "datePicker.choose"
 msgstr "Выбрать день"
 
 #: ui/components/date_filter.slint:22
-msgctxt "DateFilter"
-msgid "Calendrier"
+msgid "datePicker.calendar"
 msgstr "Календарь"
 
-#: ui/components/date_filter.slint:23 ui/components/date_filter.slint:24
-msgctxt "DateFilter"
-msgid "%d/%m/%Y"
+#: ui/components/date_filter.slint:23
+#: ui/components/date_filter.slint:24
+msgid "datePicker.format"
 msgstr "%d.%m.%Y"
 
 #: ui/components/date_filter.slint:25
-msgctxt "DateFilter"
-msgid "JJ/MM/AAAA"
+msgid "datePicker.placeholder"
 msgstr "ДД.ММ.ГГГГ"
 
 #: ui/components/date_filter.slint:26
-msgctxt "DateFilter"
-msgid "%A %-d %B %Y"
+msgid "datePicker.accessibleFormat"
 msgstr "%A, %-d, %B %Y"
 
 #: ui/components/date_filter.slint:27
-msgctxt "DateFilter"
-msgid "Aujourd'hui"
+msgid "datePicker.today"
 msgstr "Сегодня"
 
 #: ui/components/date_filter.slint:28
-msgctxt "DateFilter"
-msgid "Mois précédent"
+msgid "datePicker.previousMonth"
 msgstr "Предыдущий месяц"
 
 #: ui/components/date_filter.slint:29
-msgctxt "DateFilter"
-msgid "Mois suivant"
+msgid "datePicker.nextMonth"
 msgstr "Следующий месяц"
 
 #: ui/components/date_filter.slint:30
-msgctxt "DateFilter"
-msgid "Année précédente"
+msgid "datePicker.previousYear"
 msgstr "Предыдущий год"
 
 #: ui/components/date_filter.slint:31
-msgctxt "DateFilter"
-msgid "Année suivante"
+msgid "datePicker.nextYear"
 msgstr "Следующий год"
 
 #: ui/components/date_filter.slint:32
-msgctxt "DateFilter"
-msgid "Années précédentes"
+msgid "datePicker.previousYears"
 msgstr "Предыдущие годы"
 
 #: ui/components/date_filter.slint:33
-msgctxt "DateFilter"
-msgid "Années suivantes"
+msgid "datePicker.nextYears"
 msgstr "Следующие годы"
 
 #: ui/components/date_filter.slint:34
-msgctxt "DateFilter"
-msgid "Choisir le mois et l'année"
+msgid "datePicker.chooseMonthYear"
 msgstr "Выбрать месяц и год"
 
 #: ui/components/date_filter.slint:35
-msgctxt "DateFilter"
-msgid "janvier"
+msgid "datePicker.month.january"
 msgstr "Январь"
 
 #: ui/components/date_filter.slint:35
-msgctxt "DateFilter"
-msgid "février"
+msgid "datePicker.month.february"
 msgstr "Февраль"
 
 #: ui/components/date_filter.slint:35
-msgctxt "DateFilter"
-msgid "mars"
+msgid "datePicker.month.march"
 msgstr "Март"
 
 #: ui/components/date_filter.slint:35
-msgctxt "DateFilter"
-msgid "avril"
+msgid "datePicker.month.april"
 msgstr "Апрель"
 
 #: ui/components/date_filter.slint:35
-msgctxt "DateFilter"
-msgid "mai"
+msgid "datePicker.month.may"
 msgstr "Май"
 
 #: ui/components/date_filter.slint:35
-msgctxt "DateFilter"
-msgid "juin"
+msgid "datePicker.month.june"
 msgstr "Июнь"
 
 #: ui/components/date_filter.slint:35
-msgctxt "DateFilter"
-msgid "juillet"
+msgid "datePicker.month.july"
 msgstr "Июль"
 
 #: ui/components/date_filter.slint:35
-msgctxt "DateFilter"
-msgid "août"
+msgid "datePicker.month.august"
 msgstr "Август"
 
 #: ui/components/date_filter.slint:35
-msgctxt "DateFilter"
-msgid "septembre"
+msgid "datePicker.month.september"
 msgstr "Сентябрь"
 
 #: ui/components/date_filter.slint:35
-msgctxt "DateFilter"
-msgid "octobre"
+msgid "datePicker.month.october"
 msgstr "Октябрь"
 
 #: ui/components/date_filter.slint:35
-msgctxt "DateFilter"
-msgid "novembre"
+msgid "datePicker.month.november"
 msgstr "Ноябрь"
 
 #: ui/components/date_filter.slint:35
-msgctxt "DateFilter"
-msgid "décembre"
+msgid "datePicker.month.december"
 msgstr "Декабрь"
 
 #: ui/components/date_filter.slint:36
-msgctxt "MonthShort"
-msgid "janv."
+msgid "datePicker.shortMonth.january"
 msgstr "Янв."
 
 #: ui/components/date_filter.slint:36
-msgctxt "MonthShort"
-msgid "févr."
+msgid "datePicker.shortMonth.february"
 msgstr "Февр."
 
 #: ui/components/date_filter.slint:36
-msgctxt "MonthShort"
-msgid "mars"
+msgid "datePicker.shortMonth.march"
 msgstr "Март"
 
 #: ui/components/date_filter.slint:36
-msgctxt "MonthShort"
-msgid "avr."
+msgid "datePicker.shortMonth.april"
 msgstr "Апр."
 
 #: ui/components/date_filter.slint:36
-msgctxt "MonthShort"
-msgid "mai"
+msgid "datePicker.shortMonth.may"
 msgstr "Май"
 
 #: ui/components/date_filter.slint:36
-msgctxt "MonthShort"
-msgid "juin"
+msgid "datePicker.shortMonth.june"
 msgstr "Июнь"
 
 #: ui/components/date_filter.slint:36
-msgctxt "MonthShort"
-msgid "juil."
+msgid "datePicker.shortMonth.july"
 msgstr "Июль"
 
 #: ui/components/date_filter.slint:36
-msgctxt "MonthShort"
-msgid "août"
+msgid "datePicker.shortMonth.august"
 msgstr "Авг."
 
 #: ui/components/date_filter.slint:36
-msgctxt "MonthShort"
-msgid "sept."
+msgid "datePicker.shortMonth.september"
 msgstr "Сент."
 
 #: ui/components/date_filter.slint:36
-msgctxt "MonthShort"
-msgid "oct."
+msgid "datePicker.shortMonth.october"
 msgstr "Окт."
 
 #: ui/components/date_filter.slint:36
-msgctxt "MonthShort"
-msgid "nov."
+msgid "datePicker.shortMonth.november"
 msgstr "Нояб."
 
 #: ui/components/date_filter.slint:36
-msgctxt "MonthShort"
-msgid "déc."
+msgid "datePicker.shortMonth.december"
 msgstr "Дек."
 
 #: ui/components/date_filter.slint:37
-msgctxt "DateFilter"
-msgid "lundi"
+msgid "datePicker.weekday.monday"
 msgstr "понедельник"
 
 #: ui/components/date_filter.slint:37
-msgctxt "DateFilter"
-msgid "mardi"
+msgid "datePicker.weekday.tuesday"
 msgstr "вторник"
 
 #: ui/components/date_filter.slint:37
-msgctxt "DateFilter"
-msgid "mercredi"
+msgid "datePicker.weekday.wednesday"
 msgstr "среда"
 
 #: ui/components/date_filter.slint:37
-msgctxt "DateFilter"
-msgid "jeudi"
+msgid "datePicker.weekday.thursday"
 msgstr "четверг"
 
 #: ui/components/date_filter.slint:37
-msgctxt "DateFilter"
-msgid "vendredi"
+msgid "datePicker.weekday.friday"
 msgstr "пятница"
 
 #: ui/components/date_filter.slint:37
-msgctxt "DateFilter"
-msgid "samedi"
+msgid "datePicker.weekday.saturday"
 msgstr "суббота"
 
 #: ui/components/date_filter.slint:37
-msgctxt "DateFilter"
-msgid "dimanche"
+msgid "datePicker.weekday.sunday"
 msgstr "воскресенье"
 
 #: ui/components/date_filter.slint:38
-msgctxt "DateFilter"
-msgid "lun."
+msgid "datePicker.shortWeekday.monday"
 msgstr "Пн"
 
 #: ui/components/date_filter.slint:38
-msgctxt "DateFilter"
-msgid "mar."
+msgid "datePicker.shortWeekday.tuesday"
 msgstr "Вт"
 
 #: ui/components/date_filter.slint:38
-msgctxt "DateFilter"
-msgid "mer."
+msgid "datePicker.shortWeekday.wednesday"
 msgstr "Ср"
 
 #: ui/components/date_filter.slint:38
-msgctxt "DateFilter"
-msgid "jeu."
+msgid "datePicker.shortWeekday.thursday"
 msgstr "Чт"
 
 #: ui/components/date_filter.slint:38
-msgctxt "DateFilter"
-msgid "ven."
+msgid "datePicker.shortWeekday.friday"
 msgstr "Пт"
 
 #: ui/components/date_filter.slint:38
-msgctxt "DateFilter"
-msgid "sam."
+msgid "datePicker.shortWeekday.saturday"
 msgstr "Сб"
 
 #: ui/components/date_filter.slint:38
-msgctxt "DateFilter"
-msgid "dim."
+msgid "datePicker.shortWeekday.sunday"
 msgstr "Вс"
 
 #: ui/components/timeline_item.slint:170
-msgctxt "TimelineItemRow"
-msgid "Copié !"
+msgid "history.item.copied"
 msgstr "Скопировано!"
 
 #: ui/components/timeline_item.slint:170
-msgctxt "TimelineItemRow"
-msgid "Copier"
+msgid "history.item.copy"
 msgstr "Скопировать"
 
 #: ui/components/timeline_item.slint:219
-msgctxt "TimelineItemRow"
-msgid "Confirmer la suppression"
+msgid "history.item.confirmDelete"
 msgstr "Подтвердить удаление"
 
 #: ui/components/timeline_item.slint:219
-msgctxt "TimelineItemRow"
-msgid "Supprimer"
+msgid "history.item.delete"
 msgstr "Удалить"
 
 #: ui/components/timeline_item.slint:220
-msgctxt "TimelineItemRow"
-msgid "Confirmer"
+msgid "history.item.confirm"
 msgstr "Подтвердить"
 
 #: ui/components/audio_player_section.slint:100
-msgctxt "AudioPlayerSection"
-msgid "Aucun enregistrement audio pour cette réunion."
+msgid "meeting.player.empty"
 msgstr "У этой встречи нет аудиозаписи."
 
 #: ui/components/audio_player_section.slint:130
-msgctxt "AudioPlayerSection"
-msgid "Chargement de l'audio…"
+#: ui/components/audio_player_section.slint:176
+msgid "meeting.player.loading"
 msgstr "Загрузка аудио…"
 
 #: ui/components/audio_player_section.slint:130
-msgctxt "AudioPlayerSection"
-msgid "Pause"
+msgid "meeting.player.pause"
 msgstr "Приостановить"
 
 #: ui/components/audio_player_section.slint:130
-msgctxt "AudioPlayerSection"
-msgid "Lecture"
+msgid "meeting.player.play"
 msgstr "Воспроизвести"
 
 #: ui/components/audio_player_section.slint:160
-msgctxt "AudioPlayerSection"
-msgid "Position de lecture"
+msgid "meeting.player.position"
 msgstr "Позиция воспроизведения"
 
 #: ui/components/compact_transcript_section.slint:53
-msgctxt "CompactTranscriptSection"
-msgid "Version compacte (expérimentale)"
+msgid "meeting.compact.title"
 msgstr "Сжатая версия (эксперимент)"
 
 #: ui/components/compact_transcript_section.slint:61
-msgctxt "CompactTranscriptSection"
-msgid "Régénérer"
+msgid "meeting.compact.regenerate"
 msgstr "Создать заново"
 
 #: ui/components/compact_transcript_section.slint:61
-msgctxt "CompactTranscriptSection"
-msgid "Générer"
+msgid "meeting.compact.generate"
 msgstr "Создать"
 
 #: ui/components/compact_transcript_section.slint:66
-msgctxt "CompactTranscriptSection"
-msgid "Annuler"
+msgid "meeting.compact.cancel"
 msgstr "Отменить"
 
 #: ui/components/compact_transcript_section.slint:67
-msgctxt "CompactTranscriptSection"
-msgid "Copié"
+msgid "meeting.compact.copied"
 msgstr "Скопировано"
 
 #: ui/components/compact_transcript_section.slint:67
-msgctxt "CompactTranscriptSection"
-msgid "Copier"
+msgid "meeting.compact.copy"
 msgstr "Скопировать"
 
 #: ui/components/compact_transcript_section.slint:70
-msgctxt "CompactTranscriptSection"
-msgid "Disponible une fois l'enregistrement terminé."
+msgid "meeting.compact.afterRecording"
 msgstr "Доступно после окончания записи."
 
 #: ui/components/compact_transcript_section.slint:73
-msgctxt "CompactTranscriptSection"
-msgid ""
-"Cette version compacte précède les dernières modifications de la "
-"transcription. Régénérez-la avant de l'utiliser."
+msgid "meeting.compact.outdated"
 msgstr "Сжатая версия создана до последних изменений расшифровки. Создайте её заново, прежде чем использовать."
 
 #: ui/components/compact_transcript_section.slint:77
-msgctxt "CompactTranscriptSection"
-msgid "En attente du modèle…"
+msgid "meeting.compact.waitingForModel"
 msgstr "Ожидание модели…"
 
 #: ui/components/compact_transcript_section.slint:77
-msgctxt "CompactTranscriptSection"
-msgid "En attente du moteur de compression…"
+msgid "meeting.compact.waitingForEngine"
 msgstr "Ожидание движка сжатия…"
 
 #: ui/components/compact_transcript_section.slint:81
-msgctxt "CompactTranscriptSection"
-msgid "Compression : {}%"
+msgid "meeting.compact.progress"
 msgstr "Сжатие: {} %"
 
 #: ui/components/compact_transcript_section.slint:85
-msgctxt "CompactTranscriptSection"
-msgid "La compression a échoué : {}"
+msgid "meeting.compact.compressionFailed"
 msgstr "Не удалось выполнить сжатие: {}"
 
 #: ui/components/compact_transcript_section.slint:89
-msgctxt "CompactTranscriptSection"
-msgid "La transcription a changé. Relancez la compression."
+msgid "meeting.compact.transcriptChanged"
 msgstr "Расшифровка изменилась. Запустите сжатие ещё раз."
 
 #: ui/components/compact_transcript_section.slint:93
-msgctxt "CompactTranscriptSection"
-msgid ""
-"Compression interrompue par un enregistrement. Réessayez après "
-"l'enregistrement."
+msgid "meeting.compact.interrupted"
 msgstr "Сжатие прервано записью. Повторите попытку после её окончания."
 
 #: ui/components/compact_transcript_section.slint:97
-msgctxt "CompactTranscriptSection"
-msgid "L'opération a échoué : {}"
+msgid "meeting.compact.failed"
 msgstr "Не удалось выполнить операцию: {}"
 
 #: ui/components/compact_transcript_section.slint:103
-msgctxt "CompactTranscriptSection"
-msgid "LLMLingua-2 · cible {}% · {} · environ {n} jeton"
-msgid_plural "LLMLingua-2 · cible {}% · {} · environ {n} jetons"
+msgid "meeting.compact.tokenCount"
+msgid_plural "meeting.compact.tokenCount.plural"
 msgstr[0] "LLMLingua-2 · цель: {} % · {} · около {n} токена"
 msgstr[1] "LLMLingua-2 · цель: {} % · {} · около {n} токенов"
 msgstr[2] "LLMLingua-2 · цель: {} % · {} · около {n} токенов"
 
 #: ui/components/compact_transcript_section.slint:113
-msgctxt "CompactTranscriptSection"
-msgid "Version compacte"
+msgid "meeting.compact.preview"
 msgstr "Сжатая версия"
 
 #: ui/components/compact_transcript_section.slint:128
-msgctxt "CompactTranscriptSection"
-msgid "Réduire l'aperçu"
+msgid "meeting.compact.collapse"
 msgstr "Свернуть текст"
 
 #: ui/components/compact_transcript_section.slint:128
-msgctxt "CompactTranscriptSection"
-msgid "Développer l'aperçu"
+msgid "meeting.compact.expand"
 msgstr "Развернуть текст"
 
 #: ui/components/compact_transcript_section.slint:130
-msgctxt "CompactTranscriptSection"
-msgid "Une valeur basse omet des mots."
+msgid "meeting.compact.lowTargetHint"
 msgstr "При низком значении слова пропускаются."
 
 #: ui/components/timeline_section.slint:43
-msgctxt "TimelineSection"
-msgid "Aujourd'hui"
+msgid "history.timeline.today"
 msgstr "Сегодня"
 
 #: ui/components/timeline_section.slint:44
-msgctxt "TimelineSection"
-msgid "Hier"
+msgid "history.timeline.yesterday"
 msgstr "Вчера"
 
 #: ui/components/timeline_section.slint:45
-msgctxt "TimelineSection"
-msgid "{0} {1} {2}"
+msgid "history.timeline.date"
 msgstr "{0}, {1} {2}"
 
 #: ui/components/timeline_section.slint:48
-msgctxt "TimelineSection"
-msgid "lundi"
+msgid "history.timeline.weekday.monday"
 msgstr "Понедельник"
 
 #: ui/components/timeline_section.slint:48
-msgctxt "TimelineSection"
-msgid "mardi"
+msgid "history.timeline.weekday.tuesday"
 msgstr "Вторник"
 
 #: ui/components/timeline_section.slint:48
-msgctxt "TimelineSection"
-msgid "mercredi"
+msgid "history.timeline.weekday.wednesday"
 msgstr "Среда"
 
 #: ui/components/timeline_section.slint:48
-msgctxt "TimelineSection"
-msgid "jeudi"
+msgid "history.timeline.weekday.thursday"
 msgstr "Четверг"
 
 #: ui/components/timeline_section.slint:48
-msgctxt "TimelineSection"
-msgid "vendredi"
+msgid "history.timeline.weekday.friday"
 msgstr "Пятница"
 
 #: ui/components/timeline_section.slint:48
-msgctxt "TimelineSection"
-msgid "samedi"
+msgid "history.timeline.weekday.saturday"
 msgstr "Суббота"
 
 #: ui/components/timeline_section.slint:48
-msgctxt "TimelineSection"
-msgid "dimanche"
+msgid "history.timeline.weekday.sunday"
 msgstr "Воскресенье"
 
 #: ui/components/timeline_section.slint:51
-msgctxt "TimelineSection"
-msgid "janvier"
+msgid "history.timeline.month.january"
 msgstr "января"
 
 #: ui/components/timeline_section.slint:51
-msgctxt "TimelineSection"
-msgid "février"
+msgid "history.timeline.month.february"
 msgstr "февраля"
 
 #: ui/components/timeline_section.slint:51
-msgctxt "TimelineSection"
-msgid "mars"
+msgid "history.timeline.month.march"
 msgstr "марта"
 
 #: ui/components/timeline_section.slint:51
-msgctxt "TimelineSection"
-msgid "avril"
+msgid "history.timeline.month.april"
 msgstr "апреля"
 
 #: ui/components/timeline_section.slint:51
-msgctxt "TimelineSection"
-msgid "mai"
+msgid "history.timeline.month.may"
 msgstr "мая"
 
 #: ui/components/timeline_section.slint:51
-msgctxt "TimelineSection"
-msgid "juin"
+msgid "history.timeline.month.june"
 msgstr "июня"
 
 #: ui/components/timeline_section.slint:51
-msgctxt "TimelineSection"
-msgid "juillet"
+msgid "history.timeline.month.july"
 msgstr "июля"
 
 #: ui/components/timeline_section.slint:51
-msgctxt "TimelineSection"
-msgid "août"
+msgid "history.timeline.month.august"
 msgstr "августа"
 
 #: ui/components/timeline_section.slint:51
-msgctxt "TimelineSection"
-msgid "septembre"
+msgid "history.timeline.month.september"
 msgstr "сентября"
 
 #: ui/components/timeline_section.slint:51
-msgctxt "TimelineSection"
-msgid "octobre"
+msgid "history.timeline.month.october"
 msgstr "октября"
 
 #: ui/components/timeline_section.slint:51
-msgctxt "TimelineSection"
-msgid "novembre"
+msgid "history.timeline.month.november"
 msgstr "ноября"
 
 #: ui/components/timeline_section.slint:51
-msgctxt "TimelineSection"
-msgid "décembre"
+msgid "history.timeline.month.december"
 msgstr "декабря"
 
 #: ui/components/timeline_section.slint:100
-msgctxt "TimelineSection"
-msgid "À VENIR AUJOURD'HUI"
+msgid "history.timeline.upcoming"
 msgstr "ПРЕДСТОИТ СЕГОДНЯ"
 
 #: ui/components/timeline_section.slint:148
-msgctxt "TimelineSection"
-msgid "En cours"
+msgid "history.timeline.inProgress"
 msgstr "Сейчас"
 
 #: ui/components/timeline_section.slint:154
-msgctxt "TimelineSection"
-msgid "Suivant"
+msgid "history.timeline.upNext"
 msgstr "Следующая"
 
 #: ui/components/timeline_section.slint:197
-msgctxt "TimelineSection"
-msgid "Démarrer la transcription"
+msgid "history.timeline.start"
 msgstr "Начать расшифровку"
 
 #: ui/components/timeline_section.slint:239
-msgctxt "TimelineSection"
-msgid "Affichez vos réunions du jour ici"
+msgid "history.timeline.calendar.title"
 msgstr "Смотрите здесь встречи на сегодня"
 
 #: ui/components/timeline_section.slint:245
-msgctxt "TimelineSection"
-msgid ""
-"Connectez le calendrier macOS pour des rappels et un démarrage en un clic."
+msgid "history.timeline.calendar.hint"
 msgstr "Подключите календарь macOS, чтобы получать напоминания и начинать запись одним щелчком."
 
 #: ui/components/timeline_section.slint:258
-msgctxt "TimelineSection"
-msgid "Configurer"
+msgid "history.timeline.calendar.configure"
 msgstr "Настроить"
 
 #: ui/components/timeline_section.slint:259
-msgctxt "TimelineSection"
-msgid "Configurer le calendrier"
+msgid "history.timeline.calendar.configureLabel"
 msgstr "Настроить календарь"
 
 #: ui/components/timeline_section.slint:280
-msgctxt "TimelineSection"
-msgid "Rien ici pour l'instant"
+msgid "history.timeline.empty.title"
 msgstr "Здесь пока пусто"
 
 #: ui/components/timeline_section.slint:281
-msgctxt "TimelineSection"
-msgid ""
-"Vos dictées et réunions apparaîtront ici, du plus récent au plus ancien."
+msgid "history.timeline.empty.hint"
 msgstr "Здесь появятся ваши диктовки и встречи, от новых к старым."
 
 #: ui/components/timeline_section.slint:297
-msgctxt "TimelineSection"
-msgid "Aucun résultat"
+msgid "history.timeline.search.noResults"
 msgstr "Ничего не найдено"
 
 #: ui/components/timeline_section.slint:298
-msgctxt "TimelineSection"
-msgid "Rien ce jour-là. Choisissez un autre jour ou effacez la date."
+msgid "history.timeline.day.empty"
 msgstr "В этот день ничего нет. Выберите другой день или очистите дату."
 
 #: ui/components/timeline_section.slint:298
-msgctxt "TimelineSection"
-msgid ""
-"Essayez d'autres mots-clés : la recherche couvre toutes les transcriptions."
+msgid "history.timeline.search.hint"
 msgstr "Попробуйте другие слова: поиск охватывает все расшифровки."
 
 #: ui/components/transcription_labels.slint:14
-msgctxt "TranscriptionLabels"
-msgid "Apple Speech · {} [{}]"
+msgid "transcription.appleSpeech.languageAndRegion"
 msgstr "Apple Speech · {} [{}]"
 
 #: ui/components/transcription_labels.slint:17
-msgctxt "TranscriptionLabels"
-msgid "Apple Speech"
+msgid "transcription.appleSpeech.name"
 msgstr "Apple Speech"
 
 #: ui/components/transcription_labels.slint:17
-msgctxt "TranscriptionLabels"
-msgid "Apple Speech ({})"
+msgid "transcription.appleSpeech.language"
 msgstr "Apple Speech ({})"
 
 #: ui/components/mic_stall_banner.slint:15
-msgctxt "MicStallBanner"
-msgid ""
-"Le micro « {} » ne répond toujours pas : sa dernière ouverture est encore "
-"bloquée dans macOS. Choisissez un autre micro, ou redémarrez Soufflé pour le "
-"réutiliser."
+msgid "recording.microphone.stillStalled"
 msgstr "Микрофон «{}» всё ещё не отвечает: последняя попытка его открыть зависла в macOS. Выберите другой микрофон или перезапустите Soufflé, чтобы снова им пользоваться."
 
 #: ui/components/mic_stall_banner.slint:17
-msgctxt "MicStallBanner"
-msgid ""
-"Le micro « {} » ne répond pas ; Soufflé réessaiera bientôt. Choisissez un "
-"autre micro, ou redémarrez Soufflé."
+msgid "recording.microphone.stalled"
 msgstr "Микрофон «{}» не отвечает. Soufflé скоро повторит попытку. Выберите другой микрофон или перезапустите Soufflé."
 
 #. MicStall.timed-out
 #: ui/components/mic_stall_banner.slint:19
-msgctxt "MicStallBanner"
-msgid ""
-"Le micro « {} » n’a pas répondu à temps. Choisissez un autre micro, ou "
-"redémarrez Soufflé s’il reste bloqué."
+msgid "recording.microphone.timeout"
 msgstr "Микрофон «{}» не ответил вовремя. Выберите другой микрофон или перезапустите Soufflé, если он не заработает."
 
 #: ui/components/mic_stall_banner.slint:20
-msgctxt "MicStallBanner"
-msgid "Redémarrer Soufflé"
+msgid "recording.microphone.restart"
 msgstr "Перезапустить Soufflé"
 
 #: ui/components/compression_status.slint:16
-msgctxt "CompressionStatus"
-msgid "Installation du modèle en attente…"
+msgid "compression.model.queued"
 msgstr "Модель ожидает установки…"
 
 #: ui/components/compression_status.slint:17
-msgctxt "CompressionStatus"
-msgid "Téléchargement du modèle : {}"
+msgid "compression.model.downloading"
 msgstr "Скачивание модели: {}"
 
 #: ui/components/compression_status.slint:18
-msgctxt "CompressionStatus"
-msgid "Préparation locale du modèle fp16…"
+msgid "compression.model.preparing"
 msgstr "Локальная подготовка модели fp16…"
 
 #: ui/components/compression_status.slint:21
-msgctxt "CompressionStatus"
-msgid "Modèle de compression non téléchargé ({})"
+msgid "compression.model.missing"
 msgstr "Модель сжатия не скачана ({})"
 
 #: ui/components/compression_status.slint:22
-msgctxt "CompressionStatus"
-msgid "Suppression du modèle…"
+msgid "compression.model.removing"
 msgstr "Удаление модели…"
 
 #: ui/components/compression_status.slint:23
-msgctxt "CompressionStatus"
-msgid "Modèle local prêt ({})"
+msgid "compression.model.ready"
 msgstr "Локальная модель готова ({})"
 
 #: ui/components/compression_status.slint:24
-msgctxt "CompressionStatus"
-msgid "Le modèle de compression doit être réinstallé."
+msgid "compression.model.reinstall"
 msgstr "Модель сжатия нужно переустановить."
 
 #: ui/components/compression_status.slint:34
-msgctxt "CompressionStatus"
-msgid "Réessayer le téléchargement"
+msgid "compression.model.retry"
 msgstr "Повторить скачивание"
 
 #: ui/components/compression_status.slint:34
-msgctxt "CompressionStatus"
-msgid "Télécharger le modèle"
+msgid "compression.model.download"
 msgstr "Скачать модель"
 
 #: ui/components/compression_status.slint:38
-msgctxt "CompressionStatus"
-msgid "Annuler le téléchargement"
+msgid "compression.model.cancelDownload"
 msgstr "Отменить скачивание"
 
 #: ui/components/compression_status.slint:42
-msgctxt "CompressionStatus"
-msgid "Confirmer la suppression"
+msgid "compression.model.confirmRemove"
 msgstr "Подтвердить удаление"
 
 #: ui/components/compression_status.slint:42
-msgctxt "CompressionStatus"
-msgid "Supprimer le modèle de compression"
+msgid "compression.model.remove"
 msgstr "Удалить модель сжатия"
 
 #: ui/components/compression_status.slint:46
-msgctxt "CompressionStatus"
-msgid "Annuler"
+msgid "compression.model.cancel"
 msgstr "Отменить"
 
 #: ui/components/compression_status.slint:48
-msgctxt "CompressionStatus"
-msgid ""
-"Les versions compactes et les préférences seront conservées. Le modèle "
-"pourra être téléchargé à nouveau."
+msgid "compression.model.removalHint"
 msgstr "Сжатые версии и настройки сохранятся. Модель можно будет скачать снова."
 
 #: ui/components/app_header.slint:17
-msgctxt "AppHeader"
-msgid "Erreur du modèle"
+msgid "app.header.modelError"
 msgstr "Ошибка модели"
 
 #: ui/components/app_header.slint:18
-msgctxt "AppHeader"
-msgid "Erreur de capture audio"
+msgid "app.header.captureError"
 msgstr "Ошибка записи звука"
 
 #: ui/components/app_header.slint:19
-msgctxt "AppHeader"
-msgid "Enregistrement"
+msgid "app.header.recording"
 msgstr "Запись"
 
 #: ui/components/app_header.slint:20
-msgctxt "AppHeader"
-msgid "Téléchargement requis"
+msgid "app.header.downloadRequired"
 msgstr "Нужно скачать"
 
 #: ui/components/app_header.slint:21
-msgctxt "AppHeader"
-msgid "Téléchargement…"
+msgid "app.header.downloading"
 msgstr "Скачивание…"
 
 #: ui/components/app_header.slint:22
-msgctxt "AppHeader"
-msgid "Chargement requis"
+msgid "app.header.loadRequired"
 msgstr "Нужна загрузка"
 
 #: ui/components/app_header.slint:23
-msgctxt "AppHeader"
-msgid "Chargement…"
+msgid "app.header.loading"
 msgstr "Загрузка…"
 
 #: ui/components/app_header.slint:24
-msgctxt "AppHeader"
-msgid "Prêt"
+msgid "app.header.ready"
 msgstr "Готово"
 
 #: ui/components/app_header.slint:25
-msgctxt "AppHeader"
-msgid "Déchargement…"
+msgid "app.header.unloading"
 msgstr "Выгрузка…"
 
 #: ui/components/app_header.slint:64
-msgctxt "AppHeader"
-msgid "Soufflé"
+msgid "app.header.appName"
 msgstr "Soufflé"
 
 #: ui/components/app_header.slint:91
-msgctxt "AppHeader"
-msgid "Paramètres"
+msgid "app.header.settings"
 msgstr "Настройки"
 
 #: ui/components/summary_section.slint:29
-msgctxt "SummaryTitle"
-msgid "Résumé"
+msgid "meeting.summary.title"
 msgstr "Сводка"
 
 #: ui/components/summary_section.slint:157
-msgctxt "SummarySection"
-msgid ""
-"Aucun fournisseur de résumé disponible. Activez Apple Intelligence ou "
-"connectez Ollama dans Paramètres › IA."
+msgid "meeting.summary.providerUnavailable"
 msgstr "Нет доступного движка для сводок. Включите Apple Intelligence или подключите Ollama: Настройки › ИИ."
 
 #: ui/components/summary_section.slint:163
-msgctxt "SummarySection"
-msgid "La génération du résumé a échoué : {}"
+#: ui/components/summary_section.slint:299
+msgid "meeting.summary.failed"
 msgstr "Не удалось создать сводку: {}"
 
 #: ui/components/summary_section.slint:165
-msgctxt "SummarySection"
-msgid "Réessayer"
+msgid "meeting.summary.retry"
 msgstr "Повторить"
 
 #: ui/components/summary_section.slint:211
-msgctxt "SummarySection"
-msgid "Générer le résumé (expérimental)"
+#: ui/components/summary_section.slint:240
+msgid "meeting.summary.generateTitle"
 msgstr "Создать сводку (эксперимент)"
 
 #: ui/components/summary_section.slint:217
-msgctxt "SummarySection"
-msgid "Points clés et actions, générés sur l’appareil"
+msgid "meeting.summary.generateHint"
 msgstr "Главное и задачи: всё создаётся на устройстве"
 
 #: ui/components/summary_section.slint:241
-msgctxt "SummarySection"
-msgid "Générer"
+msgid "meeting.summary.generate"
 msgstr "Создать"
 
 #: ui/components/summary_section.slint:266
-msgctxt "SummarySection"
-msgid "Génération en cours..."
+msgid "meeting.summary.generating"
 msgstr "Создание…"
 
 #: ui/components/summary_section.slint:289
-msgctxt "SummarySection"
-msgid "Copier le résumé"
+msgid "meeting.summary.copyLabel"
 msgstr "Скопировать сводку"
 
 #: ui/components/summary_section.slint:290
-msgctxt "SummarySection"
-msgid "Copié"
+msgid "meeting.summary.copied"
 msgstr "Скопировано"
 
 #: ui/components/summary_section.slint:290
-msgctxt "SummarySection"
-msgid "Copier"
+msgid "meeting.summary.copy"
 msgstr "Скопировать"
 
 #: ui/components/summary_section.slint:307
-msgctxt "SummarySection"
-msgid "Résumé obsolète (audio ajouté depuis)"
+msgid "meeting.summary.outdated"
 msgstr "Сводка устарела (добавлено новое аудио)"
 
 #: ui/components/summary_section.slint:315
-msgctxt "SummarySection"
-msgid "Points clés"
+#: ui/components/summary_section.slint:316
+msgid "meeting.summary.keyPoints"
 msgstr "Главное"
 
 #: ui/components/summary_section.slint:358
-msgctxt "SummarySection"
-msgid "Décisions"
+msgid "meeting.summary.decisions"
 msgstr "Решения"
 
 #: ui/components/summary_section.slint:362
-msgctxt "SummarySection"
-msgid "Actions"
+msgid "meeting.summary.actions"
 msgstr "Задачи"
 
 #: ui/components/summary_section.slint:373
-msgctxt "SummarySection"
-msgid "→ {}"
+msgid "meeting.summary.actionPrefix"
 msgstr "→ {}"
 
 #: ui/components/summary_section.slint:381
-msgctxt "SummarySection"
-msgid "Questions ouvertes"
+msgid "meeting.summary.questions"
 msgstr "Открытые вопросы"
 
 #: ui/components/summary_section.slint:392
-msgctxt "SummarySection"
-msgid "Régénérer"
+#: ui/components/summary_section.slint:393
+msgid "meeting.summary.regenerate"
 msgstr "Создать заново"
 
 #: ui/components/dictation_recovery.slint:27
-msgctxt "DictationRecovery"
-msgid "Dictée à récupérer"
+msgid "dictation.recovery.title"
 msgstr "Невставленная диктовка"
 
 #: ui/components/dictation_recovery.slint:33
-msgctxt "DictationRecovery"
-msgid "Le texte reste ici tant que vous ne l’avez pas copié ou supprimé."
+msgid "dictation.recovery.retentionHint"
 msgstr "Текст останется здесь, пока вы его не скопируете или не удалите."
 
 #: ui/components/dictation_recovery.slint:45
-msgctxt "DictationRecovery"
-msgid "Texte de dictée à récupérer"
+msgid "dictation.recovery.textLabel"
 msgstr "Текст невставленной диктовки"
 
 #: ui/components/dictation_recovery.slint:50
-msgctxt "DictationRecovery"
-msgid "Supprimer"
+msgid "dictation.recovery.delete"
 msgstr "Удалить"
 
 #: ui/components/dictation_recovery.slint:55
-msgctxt "DictationRecovery"
-msgid "Copier le texte"
+msgid "dictation.recovery.copy"
 msgstr "Скопировать текст"
 
+#: ui/components/onboarding/update_available_dialog.slint:37
+#: ui/components/onboarding/whats_new_dialog.slint:22
 #: ui/components/quit_confirm_dialog.slint:17
-msgctxt "SettingsPermissionsDialog"
-msgid "Fermer"
+#: ui/components/settings/settings_permissions_dialog.slint:22
+msgid "settings.permissionsDialog.close"
 msgstr "Закрыть"
 
 #: ui/components/quit_confirm_dialog.slint:22
-msgctxt "QuitConfirmDialog"
-msgid "Quitter pendant la réunion ?"
+msgid "quit.meeting.title"
 msgstr "Завершить работу во время встречи?"
 
 #: ui/components/quit_confirm_dialog.slint:23
-msgctxt "QuitConfirmDialog"
-msgid ""
-"L'enregistrement de la réunion en cours sera arrêté et sauvegardé avant la "
-"fermeture de Soufflé."
+msgid "quit.meeting.description"
 msgstr "Soufflé остановит и сохранит запись текущей встречи, а затем закроется."
 
 #: ui/components/quit_confirm_dialog.slint:25
-msgctxt "QuitConfirmDialog"
-msgid "Continuer l'enregistrement"
+msgid "quit.meeting.keepRecording"
 msgstr "Продолжить запись"
 
 #: ui/components/quit_confirm_dialog.slint:26
-msgctxt "QuitConfirmDialog"
-msgid "Arrêter et quitter"
+msgid "quit.meeting.stopAndQuit"
 msgstr "Остановить и выйти"
 
 #: ui/components/size_labels.slint:4
-msgctxt "SizeLabels"
-msgid "{} Go"
+msgid "storage.size.gigabytes"
 msgstr "{} ГБ"
 
-#: ui/components/size_labels.slint:5 ui/components/size_labels.slint:9
-msgctxt "SizeLabels"
-msgid "{} Mo"
+#: ui/components/size_labels.slint:5
+#: ui/components/size_labels.slint:9
+msgid "storage.size.megabytes"
 msgstr "{} МБ"
 
 #: ui/components/size_labels.slint:6
-msgctxt "SizeLabels"
-msgid "{} Ko"
+msgid "storage.size.kilobytes"
 msgstr "{} КБ"
 
 #: ui/components/size_labels.slint:12
-msgctxt "SizeLabels"
-msgid "{} / {} Mo"
+msgid "storage.size.downloadProgress"
 msgstr "{} / {} МБ"
 
 #: ui/components/action_hero.slint:104
-msgctxt "ActionHero"
-msgid "Démarrer une dictée"
+msgid "home.actions.dictateLabel"
 msgstr "Начать диктовку"
 
 #: ui/components/action_hero.slint:106
-msgctxt "ActionHero"
-msgid "Dicter"
+msgid "home.actions.dictate"
 msgstr "Диктовать"
 
 #: ui/components/action_hero.slint:112
-msgctxt "ActionHero"
-msgid "Définissez un raccourci"
+msgid "home.actions.setShortcut"
 msgstr "Задайте сочетание клавиш"
 
 #: ui/components/action_hero.slint:112
-msgctxt "ActionHero"
-msgid "Appuyez sur"
+msgid "home.actions.press"
 msgstr "Нажмите"
 
-#: ui/components/action_hero.slint:127 ui/components/action_hero.slint:129
-msgctxt "ActionHero"
-msgid "Démarrer une réunion"
+#: ui/components/action_hero.slint:127
+#: ui/components/action_hero.slint:129
+msgid "home.actions.startMeeting"
 msgstr "Начать запись встречи"
 
 #: ui/components/action_hero.slint:135
-msgctxt "ActionHero"
-msgid "Transcrire en direct avec l’audio système"
+msgid "home.actions.startMeetingHint"
 msgstr "Расшифровка с системным звуком"
 
 #: ui/components/participants_editor.slint:36
-msgctxt "ParticipantsEditor"
-msgid "{} (organisateur) (vous)"
+msgid "meeting.participant.organizerSelf"
 msgstr "{} (организатор) (вы)"
 
 #: ui/components/participants_editor.slint:37
-msgctxt "ParticipantsEditor"
-msgid "{} (organisateur)"
+msgid "meeting.participant.organizer"
 msgstr "{} (организатор)"
 
 #: ui/components/participants_editor.slint:38
-msgctxt "ParticipantsEditor"
-msgid "{} (vous)"
+msgid "meeting.participant.self"
 msgstr "{} (вы)"
 
 #: ui/components/participants_editor.slint:86
-msgctxt "ParticipantsEditor"
-msgid "Ajouter un participant"
+msgid "meeting.participant.add"
 msgstr "Добавить участника"
 
 #: ui/components/participants_editor.slint:99
-msgctxt "ParticipantsEditor"
-msgid "Retirer {}"
+msgid "meeting.participant.remove"
 msgstr "Удалить участника {}"
 
 #: ui/components/participants_editor.slint:116
-msgctxt "ParticipantsEditor"
-msgid "Nom du participant"
+msgid "meeting.participant.name"
 msgstr "Имя участника"
 
 #: ui/components/participants_editor.slint:117
-msgctxt "ParticipantsEditor"
-msgid "Nom du participant à ajouter"
+msgid "meeting.participant.nameInput"
 msgstr "Имя нового участника"
 
 #: ui/components/participants_editor.slint:126
-msgctxt "ParticipantsEditor"
-msgid "Terminé"
+msgid "meeting.participant.done"
 msgstr "Готово"
 
 #: ui/components/live_paragraph_editor.slint:11
-msgctxt "LiveParagraphEditor"
-msgid "Corriger le paragraphe"
+msgid "transcript.editor.title"
 msgstr "Исправить абзац"
 
 #: ui/components/live_paragraph_editor.slint:12
-msgctxt "LiveParagraphEditor"
-msgid "Seul le texte confirmé est modifié. L’enregistrement continue."
+msgid "transcript.editor.description"
 msgstr "Изменяется только подтверждённый текст. Запись продолжается."
 
 #: ui/components/live_paragraph_editor.slint:13
-msgctxt "LiveParagraphEditor"
-msgid "Fermer"
+msgid "transcript.editor.close"
 msgstr "Закрыть"
 
 #: ui/components/live_paragraph_editor.slint:18
-msgctxt "LiveParagraphEditor"
-msgid "Annuler"
+msgid "transcript.editor.cancel"
 msgstr "Отменить"
 
 #: ui/components/live_paragraph_editor.slint:19
-msgctxt "LiveParagraphEditor"
-msgid "Enregistrer"
+msgid "transcript.editor.save"
 msgstr "Сохранить"
 
 #: ui/components/live_paragraph_editor.slint:30
-msgctxt "LiveParagraphEditor"
-msgid "Texte du paragraphe"
+msgid "transcript.editor.textLabel"
 msgstr "Текст абзаца"
 
 #: ui/components/live_paragraph_editor.slint:35
-msgctxt "LiveParagraphEditor"
-msgid ""
-"Correction impossible. Fermez puis rouvrez le paragraphe pour réessayer."
+msgid "transcript.editor.saveFailed"
 msgstr "Не удалось сохранить исправление. Закройте абзац и откройте его снова, чтобы повторить попытку."
 
 #: ui/components/transcript_section.slint:24
-msgctxt "SpeakerLabels"
-msgid "Moi"
+msgid "transcript.speaker.me"
 msgstr "Я"
 
 #: ui/components/transcript_section.slint:25
-msgctxt "SpeakerLabels"
-msgid "Eux"
+msgid "transcript.speaker.them"
 msgstr "Собеседники"
 
 #: ui/components/transcript_section.slint:76
-msgctxt "TranscriptToolbar"
-msgid "Conversation"
+msgid "transcript.toolbar.chat"
 msgstr "Диалог"
 
 #: ui/components/transcript_section.slint:77
-msgctxt "TranscriptToolbar"
-msgid "Texte"
+msgid "transcript.toolbar.text"
 msgstr "Текст"
 
 #: ui/components/transcript_section.slint:106
-msgctxt "TranscriptToolbar"
-msgid "Effacer"
+msgid "transcript.toolbar.clear"
 msgstr "Очистить"
 
 #: ui/components/transcript_section.slint:107
-msgctxt "TranscriptToolbar"
-msgid "Rechercher dans la transcription"
+#: ui/components/transcript_section.slint:108
+msgid "transcript.toolbar.search"
 msgstr "Поиск в расшифровке"
 
 #: ui/components/transcript_section.slint:120
-msgctxt "TranscriptToolbar"
-msgid "Affichage de la transcription"
+msgid "transcript.toolbar.view"
 msgstr "Вид расшифровки"
 
 #: ui/components/transcript_section.slint:131
-msgctxt "TranscriptToolbar"
-msgid "Copier la transcription"
+msgid "transcript.toolbar.copyLabel"
 msgstr "Скопировать расшифровку"
 
 #: ui/components/transcript_section.slint:132
-msgctxt "TranscriptToolbar"
-msgid "Copié"
+msgid "transcript.toolbar.copied"
 msgstr "Скопировано"
 
 #: ui/components/transcript_section.slint:132
-msgctxt "TranscriptToolbar"
-msgid "Copier"
+msgid "transcript.toolbar.copy"
 msgstr "Скопировать"
 
 #: ui/components/transcript_section.slint:173
-msgctxt "TranscriptRowHeader"
-msgid "Aller à {}"
+#: ui/components/transcript_section.slint:188
+msgid "transcript.row.seek"
 msgstr "Перейти к {}"
 
-#. Keep the existing catalogue context when extracting this row.
-#: ui/components/transcript_section.slint:306
-msgctxt "TranscriptSection"
-msgid "Fin de l'enregistrement précédent"
+#: ui/components/transcript_section.slint:305
+msgid "transcript.sessionEnd"
 msgstr "Конец предыдущей записи"
 
-#. Keep the existing catalogue context when extracting this row.
-#: ui/components/transcript_section.slint:306
-msgctxt "TranscriptSection"
-msgid "Nouvelle session d'enregistrement"
+#: ui/components/transcript_section.slint:305
+msgid "transcript.sessionStart"
 msgstr "Новый сеанс записи"
 
-#: ui/components/transcript_section.slint:375
-msgctxt "TranscriptSection"
-msgid "Aucun texte transcrit pour cette réunion."
+#: ui/components/transcript_section.slint:374
+msgid "transcript.empty"
 msgstr "В этой встрече нет расшифрованного текста."
 
-#: ui/components/transcript_section.slint:376
-msgctxt "TranscriptSection"
-msgid "Aucun passage ne correspond à la recherche."
+#: ui/components/transcript_section.slint:375
+msgid "transcript.noMatches"
 msgstr "По этому запросу ничего не найдено."
 
 #: ui/components/status_banner.slint:11
-msgctxt "StatusBanner"
-msgid "Fermer"
+msgid "banner.dismiss"
 msgstr "Закрыть"
 
 #: ui/components/picker_labels.slint:6
-msgctxt "PickerLabels"
-msgid "{} (par défaut)"
+msgid "picker.defaultDevice"
 msgstr "{} (по умолчанию)"
 
 #: ui/components/picker_labels.slint:10
-msgctxt "PickerLabels"
-msgid "Automatique"
+msgid "picker.automatic"
 msgstr "Автоматически"
 
 #: ui/components/picker_labels.slint:12
-msgctxt "PickerLabels"
-msgid "Suivre l'appareil par défaut"
+msgid "picker.followDefaultDevice"
 msgstr "Устройство по умолчанию"
 
 #: ui/components/picker_labels.slint:13
-msgctxt "PickerLabels"
-msgid "Appareil personnalisé (indisponible)"
+msgid "picker.unavailableDevice"
 msgstr "Устройство недоступно"
 
 #: ui/components/picker_labels.slint:14
-msgctxt "PickerLabels"
-msgid "Jamais"
+msgid "picker.never"
 msgstr "Никогда"
 
 #: ui/components/picker_labels.slint:15
-msgctxt "PickerLabels"
-msgid "Par défaut"
+msgid "picker.default"
 msgstr "По умолчанию"
 
 #: ui/components/picker_labels.slint:16
-msgctxt "PickerLabels"
-msgid "Compte rendu détaillé"
+msgid "picker.detailed"
 msgstr "Подробный протокол"
 
 #: ui/components/picker_labels.slint:17
-msgctxt "PickerLabels"
-msgid "Aperçu bref"
+msgid "picker.brief"
 msgstr "Краткий обзор"
 
 #: ui/components/picker_labels.slint:18
-msgctxt "PickerLabels"
-msgid "Intégré"
+msgid "picker.builtIn"
 msgstr "Встроенный"
 
 #: ui/components/picker_labels.slint:19
-msgctxt "PickerLabels"
-msgid "USB"
+msgid "picker.usb"
 msgstr "USB"
 
 #: ui/components/picker_labels.slint:20
-msgctxt "PickerLabels"
-msgid "Bluetooth"
+msgid "picker.bluetooth"
 msgstr "Bluetooth"
 
 #: ui/components/picker_labels.slint:21
-msgctxt "PickerLabels"
-msgid "Virtuel"
+msgid "picker.virtual"
 msgstr "Виртуальный"
 
 #: ui/components/picker_labels.slint:22
-msgctxt "PickerLabels"
-msgid "Agrégé"
+msgid "picker.aggregate"
 msgstr "Составной"
 
 #: ui/components/picker_labels.slint:23
-msgctxt "PickerLabels"
-msgid "Inconnu"
+msgid "picker.unknown"
 msgstr "Неизвестно"
 
 #: ui/components/picker_labels.slint:24
-msgctxt "PickerLabels"
-msgid "Nettoyage"
+msgid "picker.template.cleanup"
 msgstr "Очистка"
 
 #: ui/components/picker_labels.slint:25
-msgctxt "PickerLabels"
-msgid "E-mail professionnel"
+msgid "picker.template.email"
 msgstr "Деловое письмо"
 
 #: ui/components/picker_labels.slint:26
-msgctxt "PickerLabels"
-msgid "Puces"
+msgid "picker.template.bullets"
 msgstr "Список"
 
 #: ui/components/picker_labels.slint:27
-msgctxt "PickerLabels"
-msgid "Sans fillers"
+msgid "picker.template.noFillers"
 msgstr "Без слов-паразитов"
 
 #: ui/components/picker_labels.slint:28
-msgctxt "PickerLabels"
-msgid "Chat"
+msgid "picker.template.chat"
 msgstr "Сообщение в чате"
 
 #: ui/components/picker_labels.slint:29
-msgctxt "PickerLabels"
-msgid "Code"
+msgid "picker.template.code"
 msgstr "Редактор кода"
 
 #: ui/components/picker_labels.slint:30
-msgctxt "PickerLabels"
-msgid "Gabarit introuvable"
+msgid "picker.template.missing"
 msgstr "Шаблон не найден"
 
 #: ui/components/picker_labels.slint:31
-msgctxt "PickerLabels"
-msgid "Selon le réglage global"
+msgid "picker.polish.inherit"
 msgstr "Общая настройка"
 
 #: ui/components/picker_labels.slint:32
-msgctxt "PickerLabels"
-msgid "Toujours retoucher"
+msgid "picker.polish.always"
 msgstr "Всегда править"
 
 #: ui/components/picker_labels.slint:33
-msgctxt "PickerLabels"
-msgid "Coller tel quel"
+msgid "picker.polish.never"
 msgstr "Вставлять как есть"
 
 #: ui/components/update_copy.slint:9
-msgctxt "UpdateCopy"
-msgid "Une opération est en cours. Réessayez dans un instant."
+msgid "update.blocked.busy"
 msgstr "Выполняется операция. Повторите попытку чуть позже."
 
 #: ui/components/update_copy.slint:10
-msgctxt "UpdateCopy"
-msgid "Attendez la fin du démarrage de l'enregistrement."
+msgid "update.blocked.starting"
 msgstr "Дождитесь начала записи."
 
 #: ui/components/update_copy.slint:11
-msgctxt "UpdateCopy"
-msgid "Terminez la dictée avant d'installer."
+msgid "update.blocked.dictation"
 msgstr "Завершите диктовку перед установкой."
 
 #: ui/components/update_copy.slint:12
-msgctxt "UpdateCopy"
-msgid "Arrêtez la réunion avant d'installer."
+msgid "update.blocked.meeting"
 msgstr "Остановите встречу перед установкой."
 
 #: ui/components/update_copy.slint:13
-msgctxt "UpdateCopy"
-msgid "Attendez la fin de l'arrêt de l'enregistrement."
+msgid "update.blocked.stopping"
 msgstr "Дождитесь остановки записи."
 
 #: ui/components/update_copy.slint:14
-msgctxt "UpdateCopy"
-msgid "Attendez la fin du téléchargement du modèle."
+msgid "update.blocked.downloading"
 msgstr "Дождитесь окончания скачивания модели."
 
 #: ui/components/update_copy.slint:15
-msgctxt "UpdateCopy"
-msgid "Attendez la fin du chargement du modèle."
+msgid "update.blocked.loading"
 msgstr "Дождитесь окончания загрузки модели."
 
 #: ui/components/update_copy.slint:16
-msgctxt "UpdateCopy"
-msgid "Attendez la fin du déchargement du modèle."
+msgid "update.blocked.unloading"
 msgstr "Дождитесь окончания выгрузки модели."
 
 #: ui/components/settings/audio_section.slint:31
-msgctxt "AudioSection"
-msgid "AUDIO"
+msgid "settings.audio.title"
 msgstr "АУДИО"
 
 #: ui/components/settings/audio_section.slint:40
-msgctxt "AudioSection"
-msgid "Capturer l'audio système"
+#: ui/components/settings/audio_section.slint:48
+msgid "settings.audio.captureSystemAudio"
 msgstr "Записывать системный звук"
 
 #: ui/components/settings/audio_section.slint:41
-msgctxt "AudioSection"
-msgid ""
-"Inclure le son des haut-parleurs (l'autre côté d'un appel) dans les réunions."
+msgid "settings.audio.captureSystemAudioHint"
 msgstr "Записывать во время встреч и звук динамиков, то есть речь собеседников."
 
 #: ui/components/settings/audio_section.slint:60
-msgctxt "AudioSection"
-msgid "Arrêt automatique des réunions"
+#: ui/components/settings/audio_section.slint:68
+msgid "settings.audio.autoStop"
 msgstr "Автоостановка встреч"
 
 #: ui/components/settings/audio_section.slint:61
-msgctxt "AudioSection"
-msgid ""
-"Arrête la réunion après 10 minutes de silence, puis 2 minutes pour annuler, "
-"et dans tous les cas au bout de 4 heures. Désactivé, aucune de ces limites "
-"ne s'applique."
+msgid "settings.audio.autoStopHint"
 msgstr "Останавливает встречу после 10 минут тишины (ещё 2 минуты на отмену) и в любом случае через 4 часа. Если параметр выключен, ограничений нет."
 
 #: ui/components/settings/audio_section.slint:80
-msgctxt "AudioSection"
-msgid "Suppression des hésitations"
+#: ui/components/settings/audio_section.slint:88
+msgid "settings.audio.removeHesitations"
 msgstr "Удаление запинок"
 
 #: ui/components/settings/audio_section.slint:81
-msgctxt "AudioSection"
-msgid "Retirer les \"euh\", \"hum\" et autres marqueurs d'hésitation."
+msgid "settings.audio.removeHesitationsHint"
 msgstr "Убирать «um», «euh» и другие заполнители пауз в английской и французской речи."
 
 #: ui/components/settings/audio_section.slint:100
-msgctxt "AudioSection"
-msgid "Correction par dictionnaire"
+#: ui/components/settings/audio_section.slint:108
+msgid "settings.audio.dictionaryCorrection"
 msgstr "Исправление по словарю"
 
 #: ui/components/settings/audio_section.slint:101
-msgctxt "AudioSection"
-msgid "Appliquer automatiquement les corrections du dictionnaire personnel."
+msgid "settings.audio.dictionaryCorrectionHint"
 msgstr "Автоматически применять исправления из личного словаря."
 
 #: ui/components/settings/audio_section.slint:123
-msgctxt "AudioSection"
-msgid "Microphone quand le capot est fermé"
+#: ui/components/settings/audio_section.slint:127
+msgid "settings.audio.closedLidMicrophone"
 msgstr "Микрофон при закрытой крышке"
 
 #: ui/components/settings/audio_section.slint:124
-msgctxt "AudioSection"
-msgid ""
-"Utiliser ce microphone à la place quand le capot est fermé avec un écran "
-"externe connecté."
+msgid "settings.audio.closedLidHint"
 msgstr "Использовать этот микрофон, когда крышка закрыта и подключён внешний дисплей."
 
 #: ui/components/settings/app_branches_section.slint:40
-msgctxt "AppBranchesSection"
-msgid "RETOUCHE PAR APPLICATION"
+msgid "settings.appRules.title"
 msgstr "ПРАВКА В ПРИЛОЖЕНИЯХ"
 
 #: ui/components/settings/app_branches_section.slint:45
-msgctxt "AppBranchesSection"
-msgid "Règles par application"
+msgid "settings.appRules.rules"
 msgstr "Правила для приложений"
 
 #: ui/components/settings/app_branches_section.slint:46
-msgctxt "AppBranchesSection"
-msgid ""
-"La première règle active valide gagne. Le nom de l'application contient le "
-"motif, sans tenir compte de la casse. Chaque règle peut suivre le réglage "
-"global, toujours retoucher, ou coller le texte tel quel sans appel à l'IA."
+msgid "settings.appRules.rulesHint"
 msgstr "Срабатывает первое активное и корректное правило. Название приложения должно содержать заданный фрагмент, регистр не учитывается. Правило может следовать общей настройке, всегда включать правку или вставлять текст как есть, без обращения к ИИ."
 
 #: ui/components/settings/app_branches_section.slint:56
-msgctxt "AppBranchesSection"
-msgid "Nom d'application"
+msgid "settings.appRules.application"
 msgstr "Название приложения"
 
 #: ui/components/settings/app_branches_section.slint:57
-msgctxt "AppBranchesSection"
-msgid "Nouvelle règle d'application"
+msgid "settings.appRules.newRule"
 msgstr "Новое правило для приложения"
 
 #: ui/components/settings/app_branches_section.slint:61
-msgctxt "AppBranchesSection"
-msgid "Gabarit de la nouvelle règle"
+msgid "settings.appRules.newTemplate"
 msgstr "Шаблон нового правила"
 
 #: ui/components/settings/app_branches_section.slint:68
-msgctxt "AppBranchesSection"
-msgid "Ajouter"
+msgid "settings.appRules.add"
 msgstr "Добавить"
 
 #: ui/components/settings/app_branches_section.slint:97
-msgctxt "AppBranchesSection"
-msgid "Activer la règle {}"
+msgid "settings.appRules.enable"
 msgstr "Включить правило {}"
 
 #: ui/components/settings/app_branches_section.slint:103
-msgctxt "AppBranchesSection"
-msgid "Motif de la règle"
+msgid "settings.appRules.pattern"
 msgstr "Фрагмент названия для правила"
 
 #: ui/components/settings/app_branches_section.slint:108
-msgctxt "AppBranchesSection"
-msgid "Gabarit partagé de la règle"
+msgid "settings.appRules.template"
 msgstr "Общий шаблон правила"
 
 #: ui/components/settings/app_branches_section.slint:119
-msgctxt "AppBranchesSection"
-msgid "Retouche IA pour {}"
+msgid "settings.appRules.polishFor"
 msgstr "Правка с помощью ИИ для {}"
 
 #: ui/components/settings/app_branches_section.slint:128
-msgctxt "AppBranchesSection"
-msgid "Monter"
+msgid "settings.appRules.moveUp"
 msgstr "Переместить вверх"
 
 #: ui/components/settings/app_branches_section.slint:134
-msgctxt "AppBranchesSection"
-msgid "Descendre"
+msgid "settings.appRules.moveDown"
 msgstr "Переместить вниз"
 
 #: ui/components/settings/app_branches_section.slint:140
-msgctxt "AppBranchesSection"
-msgid "Supprimer"
+msgid "settings.appRules.delete"
 msgstr "Удалить"
 
 #: ui/components/settings/summary_templates_section.slint:29
-msgctxt "SummaryTemplatesSection"
-msgid "GABARITS DE RÉSUMÉ"
+msgid "settings.summaryTemplates.title"
 msgstr "ШАБЛОНЫ СВОДОК"
 
 #: ui/components/settings/summary_templates_section.slint:39
-msgctxt "SummaryTemplatesSection"
-msgid "Gabarit par défaut"
+msgid "settings.summaryTemplates.default"
 msgstr "Шаблон по умолчанию"
 
 #: ui/components/settings/summary_templates_section.slint:40
-msgctxt "SummaryTemplatesSection"
-msgid ""
-"Le gabarit par défaut est utilisé lorsque vous générez le résumé d'une "
-"réunion terminée."
+msgid "settings.summaryTemplates.defaultHint"
 msgstr "Шаблон по умолчанию используется, когда вы создаёте сводку завершённой встречи."
 
 #: ui/components/settings/summary_templates_section.slint:44
-msgctxt "SummaryTemplatesSection"
-msgid "Gabarit de résumé par défaut"
+msgid "settings.summaryTemplates.defaultLabel"
 msgstr "Шаблон сводки по умолчанию"
 
 #: ui/components/settings/summary_templates_section.slint:59
-msgctxt "SummaryTemplatesSection"
-msgid "Modifier"
+msgid "settings.summaryTemplates.edit"
 msgstr "Изменить"
 
 #: ui/components/settings/summary_templates_section.slint:60
-msgctxt "SummaryTemplatesSection"
-msgid "Gabarit intégré : le prompt peut être personnalisé mais pas supprimé."
+msgid "settings.summaryTemplates.builtInHint"
 msgstr "Встроенный шаблон: промпт можно изменить, но нельзя удалить."
 
 #: ui/components/settings/summary_templates_section.slint:68
-msgctxt "SummaryTemplatesSection"
-msgid "Gabarit de résumé à modifier"
+msgid "settings.summaryTemplates.editLabel"
 msgstr "Шаблон сводки для изменения"
 
 #: ui/components/settings/summary_templates_section.slint:75
-msgctxt "SummaryTemplatesSection"
-msgid "Supprimer"
+msgid "settings.summaryTemplates.delete"
 msgstr "Удалить"
 
 #: ui/components/settings/summary_templates_section.slint:91
-msgctxt "SummaryTemplatesSection"
-msgid "Nom"
+msgid "settings.summaryTemplates.name"
 msgstr "Название"
 
 #: ui/components/settings/summary_templates_section.slint:96
-msgctxt "SummaryTemplatesSection"
-msgid "Nom du gabarit de résumé"
+msgid "settings.summaryTemplates.nameLabel"
 msgstr "Название шаблона сводки"
 
 #: ui/components/settings/summary_templates_section.slint:112
-msgctxt "SummaryTemplatesSection"
-msgid "Instruction"
+msgid "settings.summaryTemplates.instructions"
 msgstr "Инструкция"
 
 #: ui/components/settings/summary_templates_section.slint:113
-msgctxt "SummaryTemplatesSection"
-msgid "Prompt envoyé à l'IA pour générer le résumé."
+msgid "settings.summaryTemplates.instructionsHint"
 msgstr "Промпт, который отправляется ИИ для создания сводки."
 
 #: ui/components/settings/summary_templates_section.slint:120
-msgctxt "SummaryTemplatesSection"
-msgid "Instruction de génération du résumé"
+msgid "settings.summaryTemplates.instructionLabel"
 msgstr "Инструкция для создания сводки"
 
 #: ui/components/settings/summary_templates_section.slint:121
-msgctxt "SummaryTemplatesSection"
-msgid "Instruction du gabarit de résumé"
+msgid "settings.summaryTemplates.promptLabel"
 msgstr "Промпт шаблона сводки"
 
 #: ui/components/settings/summary_templates_section.slint:134
-msgctxt "SummaryTemplatesSection"
-msgid "Nom du nouveau gabarit"
+#: ui/components/settings/summary_templates_section.slint:143
+msgid "settings.summaryTemplates.newName"
 msgstr "Название нового шаблона"
 
 #: ui/components/settings/summary_templates_section.slint:144
-msgctxt "SummaryTemplatesSection"
-msgid "Nom du nouveau gabarit de résumé"
+msgid "settings.summaryTemplates.newNameLabel"
 msgstr "Название нового шаблона сводки"
 
 #: ui/components/settings/summary_templates_section.slint:155
-msgctxt "SummaryTemplatesSection"
-msgid "Ajouter"
+msgid "settings.summaryTemplates.add"
 msgstr "Добавить"
 
 #: ui/components/settings/settings_permissions_dialog.slint:20
-msgctxt "SettingsPermissionsDialog"
-msgid "Permissions macOS"
+msgid "settings.permissionsDialog.title"
 msgstr "Разрешения macOS"
 
 #: ui/components/settings/settings_permissions_dialog.slint:21
-msgctxt "SettingsPermissionsDialog"
-msgid ""
-"Vérifiez chaque autorisation. La réparation réinitialise uniquement l’entrée "
-"Accessibilité avant de redemander l’accès."
+msgid "settings.permissionsDialog.description"
 msgstr "Проверьте каждое разрешение. Кнопка «Исправить» сбрасывает только запись в разделе «Универсальный доступ» и снова запрашивает доступ."
 
 #: ui/components/settings/settings_permissions_dialog.slint:36
-msgctxt "SettingsPermissionsDialog"
-msgid "Terminé"
+msgid "settings.permissionsDialog.done"
 msgstr "Готово"
 
 #: ui/components/settings/settings_advanced_block.slint:16
-msgctxt "SettingsAdvancedBlock"
-msgid "Avancé"
+msgid "settings.advanced.title"
 msgstr "Дополнительно"
 
 #: ui/components/settings/settings_tabs.slint:22
-msgctxt "SettingsTabBar"
-msgid "Sections des paramètres"
+msgid "settings.tabs.label"
 msgstr "Разделы настроек"
 
 #: ui/components/settings/interface_section.slint:14
-msgctxt "ShortcutNoticeText"
-msgid ""
-"Le raccourci doit inclure une touche de modification (Cmd, Ctrl, Maj, Alt) "
-"ou être une touche de fonction."
+msgid "shortcut.error.modifierRequired"
 msgstr "Сочетание должно содержать клавишу-модификатор (Cmd, Ctrl, Shift, Option) или быть функциональной клавишей."
 
 #: ui/components/settings/interface_section.slint:15
-msgctxt "ShortcutNoticeText"
-msgid "Cette touche ne peut pas servir de raccourci."
+msgid "shortcut.error.unsupported"
 msgstr "Эту клавишу нельзя использовать как сочетание."
 
 #: ui/components/settings/interface_section.slint:16
-msgctxt "ShortcutNoticeText"
-msgid ""
-"Ce raccourci n'utilise que ⌥ (ou ⌥⇧) : le caractère que cette combinaison "
-"tape, par exemple | avec ⌥⇧L en AZERTY, ne pourra plus être saisi dans "
-"aucune app."
+msgid "shortcut.error.reservedCharacter"
 msgstr "В этом сочетании только ⌥ (или ⌥⇧). Его символ, например | для ⌥⇧L в раскладке AZERTY, больше нельзя будет набрать ни в одном приложении."
 
 #: ui/components/settings/interface_section.slint:40
-msgctxt "ShortcutRecorderButton"
-msgid "Appuyez…"
+msgid "shortcut.recorder.listening"
 msgstr "Нажмите…"
 
 #: ui/components/settings/interface_section.slint:40
-msgctxt "ShortcutRecorderButton"
-msgid "Non défini"
+msgid "shortcut.recorder.unset"
 msgstr "Не задано"
 
 #: ui/components/settings/interface_section.slint:46
-msgctxt "ShortcutRecorderButton"
-msgid "Enregistrer un raccourci"
+msgid "shortcut.recorder.label"
 msgstr "Записать сочетание клавиш"
 
 #: ui/components/settings/interface_section.slint:162
-msgctxt "InterfaceSection"
-msgid "INTERFACE"
+msgid "settings.interface.title"
 msgstr "ИНТЕРФЕЙС"
 
 #: ui/components/settings/interface_section.slint:172
-msgctxt "InterfaceSection"
-msgid "Langue"
+msgid "settings.interface.language"
 msgstr "Язык"
 
 #: ui/components/settings/interface_section.slint:173
-msgctxt "InterfaceSection"
-msgid "Choisissez la langue de l'interface."
+msgid "settings.interface.languageHint"
 msgstr "Выберите язык интерфейса."
 
 #: ui/components/settings/interface_section.slint:190
-msgctxt "InterfaceSection"
-msgid "Thème"
+msgid "settings.interface.theme"
 msgstr "Тема"
 
 #: ui/components/settings/interface_section.slint:191
-msgctxt "InterfaceSection"
-msgid "Choisissez l'apparence de l'interface."
+msgid "settings.interface.themeHint"
 msgstr "Выберите оформление интерфейса."
 
 #: ui/components/settings/interface_section.slint:199
-msgctxt "InterfaceSection"
-msgid "Thème de l'interface"
+msgid "settings.interface.themeLabel"
 msgstr "Тема интерфейса"
 
 #: ui/components/settings/interface_section.slint:214
-msgctxt "InterfaceSection"
-msgid "Collage automatique après dictée"
+#: ui/components/settings/interface_section.slint:223
+msgid "settings.interface.autoPaste"
 msgstr "Автовставка после диктовки"
 
 #: ui/components/settings/interface_section.slint:215
-msgctxt "InterfaceSection"
-msgid "Colle automatiquement la transcription à l'arrêt de l'enregistrement."
+msgid "settings.interface.autoPasteHint"
 msgstr "Автоматически вставляет распознанный текст после остановки записи."
 
 #: ui/components/settings/interface_section.slint:236
-msgctxt "InterfaceSection"
-msgid "Basculer l'enregistrement"
+msgid "settings.interface.toggleRecording"
 msgstr "Начать или остановить запись"
 
 #: ui/components/settings/interface_section.slint:237
-msgctxt "InterfaceSection"
-msgid "Appuyez une fois pour démarrer ou arrêter la dictée."
+msgid "settings.interface.toggleRecordingHint"
 msgstr "Нажмите один раз, чтобы начать или остановить диктовку."
 
 #: ui/components/settings/interface_section.slint:270
-msgctxt "InterfaceSection"
-msgid "Appuyer pour parler"
+msgid "settings.interface.pushToTalk"
 msgstr "Удерживать для записи"
 
 #: ui/components/settings/interface_section.slint:271
-msgctxt "InterfaceSection"
-msgid "Maintenez pour enregistrer, relâchez pour arrêter."
+msgid "settings.interface.pushToTalkHint"
 msgstr "Удерживайте, чтобы записывать, отпустите, чтобы остановить."
 
 #: ui/components/settings/interface_section.slint:301
-msgctxt "InterfaceSection"
-msgid "Terminez l'enregistrement avant de modifier les raccourcis."
+#: ui/components/settings/interface_section.slint:324
+msgid "settings.interface.shortcutRecording"
 msgstr "Завершите запись, прежде чем менять сочетания клавиш."
 
 #: ui/components/settings/interface_section.slint:310
-msgctxt "InterfaceSection"
-msgid ""
-"Votre raccourci sur une seule touche ne fonctionnera pas tant que "
-"l'Accessibilité n'est pas accordée."
+msgid "settings.interface.shortcutPermission"
 msgstr "Сочетание из одной клавиши не заработает, пока не выдано разрешение «Универсальный доступ»."
 
 #: ui/components/settings/interface_section.slint:313
-msgctxt "InterfaceSection"
-msgid "Vérifier les permissions"
+msgid "settings.interface.checkPermissions"
 msgstr "Проверить разрешения"
 
 #: ui/components/settings/interface_section.slint:325
-msgctxt "InterfaceSection"
-msgid "Une opération est en cours. Réessayez dans un instant."
+msgid "settings.interface.busy"
 msgstr "Выполняется операция. Повторите попытку чуть позже."
 
 #: ui/components/settings/interface_section.slint:345
-msgctxt "InterfaceSection"
-msgid "Masquer l'overlay d'enregistrement"
+#: ui/components/settings/interface_section.slint:354
+msgid "settings.interface.hideOverlay"
 msgstr "Скрывать панель записи"
 
 #: ui/components/settings/interface_section.slint:346
-msgctxt "InterfaceSection"
-msgid ""
-"Ne pas afficher le HUD flottant pendant une dictée ou une réunion. Déplacez-"
-"le par glisser-déposer ; la position est mémorisée et reste à l'écran si la "
-"résolution change."
+msgid "settings.interface.hideOverlayHint"
 msgstr "Не показывать плавающую панель во время диктовки или встречи. Панель можно перетащить: положение запоминается, и она остаётся на экране при смене разрешения."
 
 #: ui/components/settings/interface_section.slint:367
-msgctxt "InterfaceSection"
-msgid "Afficher le texte dicté dans l'overlay"
+#: ui/components/settings/interface_section.slint:376
+msgid "settings.interface.showOverlayText"
 msgstr "Показывать текст на панели записи"
 
 #: ui/components/settings/interface_section.slint:368
-msgctxt "InterfaceSection"
-msgid ""
-"Désactivez pour les mots de passe et les notes sensibles : l'overlay "
-"n'affiche alors que le nombre de mots."
+msgid "settings.interface.showOverlayTextHint"
 msgstr "Выключайте для паролей и конфиденциальных заметок: тогда на панели видно только количество слов."
 
 #: ui/components/settings/interface_section.slint:391
-msgctxt "InterfaceSection"
-msgid "Méthode de collage"
+#: ui/components/settings/interface_section.slint:396
+msgid "settings.interface.pasteMethod"
 msgstr "Способ вставки"
 
 #: ui/components/settings/interface_section.slint:392
-msgctxt "InterfaceSection"
-msgid ""
-"Le champ ciblé utilise l'accessibilité pour insérer dans la sélection. "
-"Utilisez la frappe simulée si une app refuse le ⌘V synthétique (terminaux, "
-"champs sécurisés)."
+msgid "settings.interface.pasteMethodHint"
 msgstr "Способ «Целевое поле» вставляет текст на место выделения через универсальный доступ. Выберите «Имитация набора», если приложение не принимает программное нажатие ⌘V (терминалы, защищённые поля)."
 
 #: ui/components/settings/interface_section.slint:411
-msgctxt "InterfaceSection"
-msgid "Délai de collage (ms)"
+msgid "settings.interface.pasteDelay"
 msgstr "Задержка вставки (мс)"
 
 #: ui/components/settings/interface_section.slint:412
-msgctxt "InterfaceSection"
-msgid ""
-"Temps d'attente avant le collage. Augmentez si le texte arrive dans la "
-"mauvaise application."
+msgid "settings.interface.pasteDelayHint"
 msgstr "Пауза перед вставкой. Увеличьте её, если текст попадает не в то приложение."
 
 #: ui/components/settings/interface_section.slint:425
-msgctxt "InterfaceSection"
-msgid "Augmenter"
+msgid "settings.interface.increase"
 msgstr "Увеличить"
 
 #: ui/components/settings/interface_section.slint:426
-msgctxt "InterfaceSection"
-msgid "Diminuer"
+msgid "settings.interface.decrease"
 msgstr "Уменьшить"
 
 #: ui/components/settings/interface_section.slint:427
-msgctxt "InterfaceSection"
-msgid "Délai de collage en millisecondes"
+msgid "settings.interface.pasteDelayLabel"
 msgstr "Задержка вставки в миллисекундах"
 
 #: ui/components/settings/dictation_polish_section.slint:35
-msgctxt "DictationPolishSection"
-msgid "POLISH DE LA DICTÉE"
+msgid "settings.polish.title"
 msgstr "ПРАВКА ДИКТОВКИ"
 
 #: ui/components/settings/dictation_polish_section.slint:45
-msgctxt "DictationPolishSection"
-msgid "Nettoyer la dictée avec l'IA"
+#: ui/components/settings/dictation_polish_section.slint:54
+msgid "settings.polish.enable"
 msgstr "Править диктовку с помощью ИИ"
 
 #: ui/components/settings/dictation_polish_section.slint:46
-msgctxt "DictationPolishSection"
-msgid ""
-"Après la dictée, le moteur IA (Apple Intelligence ou Ollama) retouche le "
-"texte transcrit en suivant le gabarit de retouche. Les règles par "
-"application peuvent forcer ou couper la retouche."
+msgid "settings.polish.enableHint"
 msgstr "После диктовки движок ИИ (Apple Intelligence или Ollama) правит распознанный текст по шаблону правки. Правила для приложений могут принудительно включать или отключать правку."
 
 #: ui/components/settings/dictation_polish_section.slint:67
-msgctxt "DictationPolishSection"
-msgid "Gabarit de retouche"
+#: ui/components/settings/dictation_polish_section.slint:72
+msgid "settings.polish.template"
 msgstr "Шаблон правки"
 
 #: ui/components/settings/dictation_polish_section.slint:68
-msgctxt "DictationPolishSection"
-msgid "Utilisé quand aucune règle d'application ne choisit un autre gabarit."
+msgid "settings.polish.defaultHint"
 msgstr "Используется, если ни одно правило для приложений не выбирает другой шаблон."
 
 #: ui/components/settings/dictation_polish_section.slint:87
-msgctxt "DictationPolishSection"
-msgid "Modifier"
+msgid "settings.polish.edit"
 msgstr "Изменить"
 
 #: ui/components/settings/dictation_polish_section.slint:88
-msgctxt "DictationPolishSection"
-msgid "Gabarit intégré : le prompt peut être personnalisé mais pas supprimé."
+msgid "settings.polish.builtInHint"
 msgstr "Встроенный шаблон: промпт можно изменить, но нельзя удалить."
 
 #: ui/components/settings/dictation_polish_section.slint:89
-msgctxt "DictationPolishSection"
-msgid ""
-"Utilisé par : {}. Si vous le supprimez, ces règles reprennent le gabarit de "
-"retouche par défaut."
+msgid "settings.polish.usedBy"
 msgstr "Используется в правилах: {}. Если удалить шаблон, для них снова будет действовать шаблон правки по умолчанию."
 
 #: ui/components/settings/dictation_polish_section.slint:98
-msgctxt "DictationPolishSection"
-msgid "Gabarit de retouche à modifier"
+msgid "settings.polish.editLabel"
 msgstr "Шаблон правки для изменения"
 
 #: ui/components/settings/dictation_polish_section.slint:105
-msgctxt "DictationPolishSection"
-msgid "Supprimer"
+msgid "settings.polish.delete"
 msgstr "Удалить"
 
 #: ui/components/settings/dictation_polish_section.slint:117
-msgctxt "DictationPolishSection"
-msgid ""
-"Gabarit supprimé. Ces règles utilisent maintenant le gabarit de retouche par "
-"défaut : {}."
+msgid "settings.polish.deleted"
 msgstr "Шаблон удалён. Для этих правил теперь действует шаблон правки по умолчанию: {}."
 
 #: ui/components/settings/dictation_polish_section.slint:129
-msgctxt "DictationPolishSection"
-msgid "Nom"
+msgid "settings.polish.name"
 msgstr "Название"
 
 #: ui/components/settings/dictation_polish_section.slint:134
-msgctxt "DictationPolishSection"
-msgid "Nom du gabarit de retouche"
+msgid "settings.polish.nameLabel"
 msgstr "Название шаблона правки"
 
 #: ui/components/settings/dictation_polish_section.slint:151
-msgctxt "DictationPolishSection"
-msgid "Instruction"
+msgid "settings.polish.instructions"
 msgstr "Инструкция"
 
 #: ui/components/settings/dictation_polish_section.slint:152
-msgctxt "DictationPolishSection"
-msgid "Prompt envoyé à l'IA pour retoucher le texte transcrit."
+msgid "settings.polish.instructionsHint"
 msgstr "Промпт, который отправляется ИИ для правки распознанного текста."
 
 #: ui/components/settings/dictation_polish_section.slint:164
-msgctxt "DictationPolishSection"
-msgid "Instruction de retouche"
+#: ui/components/settings/dictation_polish_section.slint:165
+msgid "settings.polish.prompt"
 msgstr "Промпт для правки"
 
 #: ui/components/settings/dictation_polish_section.slint:181
-msgctxt "DictationPolishSection"
-msgid "Nouveau gabarit de retouche"
+msgid "settings.polish.newTemplate"
 msgstr "Новый шаблон правки"
 
 #: ui/components/settings/dictation_polish_section.slint:182
-msgctxt "DictationPolishSection"
-msgid ""
-"Il part de l'instruction Nettoyage. Associez-le ensuite à une application "
-"dans les règles ci-dessous."
+msgid "settings.polish.newTemplateHint"
 msgstr "За основу берётся инструкция «Очистка». Затем свяжите шаблон с приложением в правилах ниже."
 
 #: ui/components/settings/dictation_polish_section.slint:183
-msgctxt "DictationPolishSection"
-msgid ""
-"Nombre maximal de gabarits atteint. Supprimez-en un pour en ajouter un autre."
+msgid "settings.polish.limit"
 msgstr "Достигнуто максимальное число шаблонов. Удалите один, чтобы добавить другой."
 
 #: ui/components/settings/dictation_polish_section.slint:192
-msgctxt "DictationPolishSection"
-msgid "Nom du nouveau gabarit"
+msgid "settings.polish.newName"
 msgstr "Название нового шаблона"
 
 #: ui/components/settings/dictation_polish_section.slint:193
-msgctxt "DictationPolishSection"
-msgid "Nom du nouveau gabarit de retouche"
+msgid "settings.polish.newNameLabel"
 msgstr "Название нового шаблона правки"
 
 #: ui/components/settings/dictation_polish_section.slint:204
-msgctxt "DictationPolishSection"
-msgid "Ajouter"
+msgid "settings.polish.add"
 msgstr "Добавить"
 
 #: ui/components/settings/feedback_sounds_section.slint:11
-msgctxt "FeedbackSoundsSection"
-msgid "SONS DE DICTÉE"
+msgid "settings.sounds.title"
 msgstr "ЗВУКИ ДИКТОВКИ"
 
 #: ui/components/settings/feedback_sounds_section.slint:20
-msgctxt "FeedbackSoundsSection"
-msgid "Activer les sons"
+#: ui/components/settings/feedback_sounds_section.slint:28
+msgid "settings.sounds.enable"
 msgstr "Включить звуки"
 
 #: ui/components/settings/feedback_sounds_section.slint:21
-msgctxt "FeedbackSoundsSection"
-msgid "Jouer un son au démarrage et à l'arrêt de l'enregistrement."
+msgid "settings.sounds.description"
 msgstr "Воспроизводить звук в начале и в конце записи."
 
 #: ui/components/settings/snippets_section.slint:45
-msgctxt "SnippetsSection"
-msgid "EXTRAITS VOCAUX"
+msgid "settings.snippets.title"
 msgstr "ГОЛОСОВЫЕ ЗАМЕНЫ"
 
 #: ui/components/settings/snippets_section.slint:52
-msgctxt "SnippetsSection"
-msgid "Dites une phrase déclencheur au début d'une dictée"
+msgid "settings.snippets.description"
 msgstr "Произнесите фразу-триггер в начале диктовки"
 
 #: ui/components/settings/snippets_section.slint:53
-msgctxt "SnippetsSection"
-msgid ""
-"La comparaison ignore la casse et les accents ; aucune retouche IA n'est "
-"appliquée quand un extrait correspond."
+msgid "settings.snippets.matchingHint"
 msgstr "Регистр и диакритика не учитываются. Если замена сработала, правка с помощью ИИ не применяется."
 
 #: ui/components/settings/snippets_section.slint:71
-msgctxt "SnippetsSection"
-msgid "DÉCLENCHEUR"
+#: ui/components/settings/snippets_section.slint:184
+msgid "settings.snippets.triggerColumn"
 msgstr "ТРИГГЕР"
 
 #: ui/components/settings/snippets_section.slint:74
-msgctxt "SnippetsSection"
-msgid "Phrase déclencheur"
+#: ui/components/settings/snippets_section.slint:75
+#: ui/components/settings/snippets_section.slint:187
+msgid "settings.snippets.trigger"
 msgstr "Фраза-триггер"
 
 #: ui/components/settings/snippets_section.slint:82
-msgctxt "SnippetsSection"
-msgid "EXPANSION"
+#: ui/components/settings/snippets_section.slint:189
+msgid "settings.snippets.expansionColumn"
 msgstr "ТЕКСТ ЗАМЕНЫ"
 
 #: ui/components/settings/snippets_section.slint:85
-msgctxt "SnippetsSection"
-msgid "Texte à insérer"
+msgid "settings.snippets.expansion"
 msgstr "Текст для вставки"
 
 #: ui/components/settings/snippets_section.slint:86
-msgctxt "SnippetsSection"
-msgid "Texte de l'extrait vocal"
+#: ui/components/settings/snippets_section.slint:192
+msgid "settings.snippets.textLabel"
 msgstr "Текст голосовой замены"
 
 #: ui/components/settings/snippets_section.slint:99
-msgctxt "SnippetsSection"
-msgid "Ajouter un extrait"
+msgid "settings.snippets.add"
 msgstr "Добавить замену"
 
 #: ui/components/settings/snippets_section.slint:111
-msgctxt "SnippetsSection"
-msgid "Aucun extrait."
+msgid "settings.snippets.empty"
 msgstr "Замен пока нет."
 
 #: ui/components/settings/snippets_section.slint:169
-msgctxt "SnippetsSection"
-msgid "Modifier"
+msgid "settings.snippets.edit"
 msgstr "Изменить"
 
 #: ui/components/settings/snippets_section.slint:174
-msgctxt "SnippetsSection"
-msgid "Supprimer"
+msgid "settings.snippets.delete"
 msgstr "Удалить"
 
 #: ui/components/settings/snippets_section.slint:202
-msgctxt "SnippetsSection"
-msgid "Annuler"
+msgid "settings.snippets.cancel"
 msgstr "Отменить"
 
 #: ui/components/settings/snippets_section.slint:207
-msgctxt "SnippetsSection"
-msgid "Enregistrer"
+msgid "settings.snippets.save"
 msgstr "Сохранить"
 
 #: ui/components/settings/compression_section.slint:15
-msgctxt "CompressionSection"
-msgid "COMPRESSION DES TRANSCRIPTIONS"
+msgid "settings.compression.title"
 msgstr "СЖАТИЕ РАСШИФРОВОК"
 
 #: ui/components/settings/compression_section.slint:25
-msgctxt "CompressionSection"
-msgid "Compresser les longues transcriptions avant le résumé"
+msgid "settings.compression.enable"
 msgstr "Сжимать длинные расшифровки перед созданием сводки"
 
 #: ui/components/settings/compression_section.slint:26
-msgctxt "CompressionSection"
-msgid ""
-"Réduit l'entrée des étapes intermédiaires et enregistre la version compacte "
-"avec la réunion. Les résumés courts utilisent le texte original."
+msgid "settings.compression.description"
 msgstr "Сокращает текст для промежуточных этапов и сохраняет сжатую версию вместе со встречей. Для коротких сводок используется исходный текст."
 
 #: ui/components/settings/compression_section.slint:34
-msgctxt "CompressionSection"
-msgid "Compresser avant le résumé"
+msgid "settings.compression.enableLabel"
 msgstr "Сжимать перед созданием сводки"
 
 #: ui/components/settings/compression_section.slint:49
-msgctxt "CompressionStorageSection"
-msgid "MODÈLE DE COMPRESSION LOCAL"
+msgid "settings.compressionModel.title"
 msgstr "ЛОКАЛЬНАЯ МОДЕЛЬ СЖАТИЯ"
 
 #: ui/components/settings/compression_section.slint:62
-msgctxt "CompressionStorageSection"
-msgid "LLMLingua-2 de Microsoft, local et hors ligne après installation."
+msgid "settings.compressionModel.description"
 msgstr "LLMLingua-2 от Microsoft, после установки работает локально и офлайн."
 
 #: ui/components/settings/autostart_section.slint:11
-msgctxt "AutostartSection"
-msgid "DÉMARRAGE"
+msgid "settings.startup.title"
 msgstr "ЗАПУСК"
 
 #: ui/components/settings/autostart_section.slint:20
-msgctxt "AutostartSection"
-msgid "Lancer à l'ouverture de session"
+msgid "settings.startup.launchAtLogin"
 msgstr "Запускать при входе в систему"
 
 #: ui/components/settings/autostart_section.slint:21
-msgctxt "AutostartSection"
-msgid "Ouvrir Soufflé automatiquement au démarrage du Mac."
+msgid "settings.startup.description"
 msgstr "Открывать Soufflé автоматически при запуске Mac."
 
 #: ui/components/settings/autostart_section.slint:28
-msgctxt "AutostartSection"
-msgid "Lancer Soufflé à l'ouverture de session"
+msgid "settings.startup.launchAtLoginLabel"
 msgstr "Запускать Soufflé при входе в систему"
 
 #: ui/components/settings/model_delete_row.slint:34
-msgctxt "ModelDeleteRow"
-msgid "Supprimer le modèle téléchargé"
+msgid "settings.modelDelete.title"
 msgstr "Удалить скачанную модель"
 
 #: ui/components/settings/model_delete_row.slint:35
-msgctxt "ModelDeleteRow"
-msgid "Suppression de {}…"
+msgid "settings.modelDelete.deleting"
 msgstr "Удаление {}…"
 
 #: ui/components/settings/model_delete_row.slint:36
-msgctxt "ModelDeleteRow"
-msgid "Terminez l'enregistrement avant de supprimer le modèle."
+#: ui/components/settings/model_delete_row.slint:79
+msgid "settings.modelDelete.recording"
 msgstr "Завершите запись, прежде чем удалять модель."
 
 #: ui/components/settings/model_delete_row.slint:37
-msgctxt "ModelDeleteRow"
-msgid ""
-"Le modèle doit être téléchargé, sans opération en cours, pour être supprimé."
+msgid "settings.modelDelete.unavailable"
 msgstr "Удалить можно только скачанную модель и только когда нет других операций."
 
 #: ui/components/settings/model_delete_row.slint:38
-msgctxt "ModelDeleteRow"
-msgid ""
-"Supprimer les fichiers de {} ? Tant que ce modèle reste sélectionné, Soufflé "
-"le téléchargera à nouveau au prochain lancement."
+msgid "settings.modelDelete.confirmHint"
 msgstr "Удалить файлы {}? Пока эта модель выбрана, Soufflé снова скачает её при следующем запуске."
 
 #: ui/components/settings/model_delete_row.slint:39
-msgctxt "ModelDeleteRow"
-msgid ""
-"Supprime les fichiers de {} du disque. S'il est chargé, il est d'abord "
-"déchargé."
+msgid "settings.modelDelete.description"
 msgstr "Удаляет файлы {} с диска. Если модель загружена, сначала она выгружается."
 
 #: ui/components/settings/model_delete_row.slint:47
-msgctxt "ModelDeleteRow"
-msgid "Supprimer"
+msgid "settings.modelDelete.delete"
 msgstr "Удалить"
 
 #: ui/components/settings/model_delete_row.slint:55
-msgctxt "ModelDeleteRow"
-msgid "Annuler"
+msgid "settings.modelDelete.cancel"
 msgstr "Отменить"
 
 #: ui/components/settings/model_delete_row.slint:62
-msgctxt "ModelDeleteRow"
-msgid "Confirmer"
+msgid "settings.modelDelete.confirm"
 msgstr "Подтвердить"
 
 #: ui/components/settings/model_delete_row.slint:78
-msgctxt "ModelDeleteRow"
-msgid "Attendez la fin de l'opération sur le modèle avant de le supprimer."
+msgid "settings.modelDelete.busy"
 msgstr "Дождитесь окончания операции с моделью, прежде чем её удалять."
 
 #: ui/components/settings/microphone_section.slint:54
-msgctxt "MicrophoneSection"
-msgid " · par défaut"
+msgid "settings.microphone.defaultSuffix"
 msgstr " · по умолчанию"
 
 #: ui/components/settings/microphone_section.slint:55
-msgctxt "MicrophoneSection"
-msgid " · débranché {}"
+msgid "settings.microphone.unpluggedSuffix"
 msgstr " · отключён {}"
 
 #: ui/components/settings/microphone_section.slint:70
-msgctxt "MicrophoneSection"
-msgid "Monter {}"
+msgid "settings.microphone.moveUp"
 msgstr "Переместить вверх: {}"
 
 #: ui/components/settings/microphone_section.slint:79
-msgctxt "MicrophoneSection"
-msgid "Descendre {}"
+msgid "settings.microphone.moveDown"
 msgstr "Переместить вниз: {}"
 
 #: ui/components/settings/microphone_section.slint:95
-msgctxt "MicrophoneSection"
-msgid "Supprimer {}"
+msgid "settings.microphone.remove"
 msgstr "Удалить: {}"
 
 #: ui/components/settings/microphone_section.slint:106
-msgctxt "MicrophoneSection"
-msgid "à l'instant"
+msgid "settings.microphone.justNow"
 msgstr "только что"
 
 #: ui/components/settings/microphone_section.slint:108
-msgctxt "MicrophoneSection"
-msgid "il y a {} min"
+msgid "settings.microphone.minutesAgo"
 msgstr "{} мин назад"
 
 #: ui/components/settings/microphone_section.slint:109
-msgctxt "MicrophoneSection"
-msgid "il y a {} h"
+msgid "settings.microphone.hoursAgo"
 msgstr "{} ч назад"
 
 #: ui/components/settings/microphone_section.slint:110
-msgctxt "MicrophoneSection"
-msgid "il y a {} j"
+msgid "settings.microphone.daysAgo"
 msgstr "{} дн. назад"
 
 #: ui/components/settings/microphone_section.slint:119
-msgctxt "MicrophoneSection"
-msgid ""
-"Le microphone est réglé sur {} kHz. Cette fréquence élevée peut perturber "
-"les appels en visioconférence pendant l'enregistrement."
+msgid "settings.microphone.highRate"
 msgstr "Микрофон работает на частоте {} кГц. Такая высокая частота может мешать видеозвонкам во время записи."
 
 #: ui/components/settings/microphone_section.slint:126
-msgctxt "MicrophoneSection"
-msgid "MICROPHONE"
+msgid "settings.microphone.title"
 msgstr "МИКРОФОН"
 
 #: ui/components/settings/microphone_section.slint:134
-msgctxt "MicrophoneSection"
-msgid "Ordre de préférence"
+msgid "settings.microphone.preferenceOrder"
 msgstr "Порядок выбора"
 
 #: ui/components/settings/microphone_section.slint:135
-msgctxt "MicrophoneSection"
-msgid ""
-"Soufflé écoute le premier micro branché de la liste. Descendez ceux que vous "
-"ne voulez pas utiliser."
+msgid "settings.microphone.preferenceHint"
 msgstr "Soufflé использует первый подключённый микрофон из списка. Переместите вниз те, которыми не хотите пользоваться."
 
 #: ui/components/settings/microphone_section.slint:170
-msgctxt "MicrophoneSection"
-msgid ""
-"Terminez l'enregistrement avant de réinitialiser la fréquence du microphone."
+msgid "settings.microphone.recording"
 msgstr "Завершите запись, прежде чем сбрасывать частоту микрофона."
 
 #: ui/components/settings/microphone_section.slint:175
-msgctxt "MicrophoneSection"
-msgid "Réinitialisation…"
+msgid "settings.microphone.resetting"
 msgstr "Сброс…"
 
 #: ui/components/settings/microphone_section.slint:175
-msgctxt "MicrophoneSection"
-msgid "Réinitialiser à 48 kHz"
+msgid "settings.microphone.reset"
 msgstr "Сбросить до 48 кГц"
 
 #: ui/components/settings/calendar_section.slint:37
-msgctxt "CalendarSection"
-msgid "CALENDRIER"
+msgid "settings.calendar.title"
 msgstr "КАЛЕНДАРЬ"
 
 #: ui/components/settings/calendar_section.slint:47
-msgctxt "CalendarSection"
-msgid "Intégration du calendrier"
+#: ui/components/settings/calendar_section.slint:56
+msgid "settings.calendar.integration"
 msgstr "Интеграция с календарём"
 
 #: ui/components/settings/calendar_section.slint:48
-msgctxt "CalendarSection"
-msgid ""
-"Afficher les réunions du jour sur l'accueil, rappeler avant qu'elles "
-"commencent et proposer de les enregistrer si le micro est utilisé après leur "
-"début."
+msgid "settings.calendar.integrationHint"
 msgstr "Показывать встречи на сегодня на главном экране, напоминать о них заранее и предлагать запись, если после начала встречи используется микрофон."
 
 #: ui/components/settings/calendar_section.slint:65
-msgctxt "CalendarSection"
-msgid "L'accès au calendrier a été refusé."
+msgid "settings.calendar.denied"
 msgstr "В доступе к календарю отказано."
 
 #: ui/components/settings/calendar_section.slint:69
-msgctxt "CalendarSection"
-msgid "Ouvrir les Réglages Système"
+msgid "settings.calendar.openSettings"
 msgstr "Открыть Системные настройки"
 
 #: ui/components/settings/calendar_section.slint:83
-msgctxt "CalendarSection"
-msgid "Rappel avant la réunion"
+msgid "settings.calendar.reminder"
 msgstr "Напоминание о встрече"
 
 #: ui/components/settings/calendar_section.slint:84
-msgctxt "CalendarSection"
-msgid "Nombre de minutes entre le rappel et le début de l'événement."
+msgid "settings.calendar.reminderHint"
 msgstr "За сколько минут до начала события напоминать."
 
 #: ui/components/settings/calendar_section.slint:95
-msgctxt "CalendarSection"
-msgid "Augmenter"
+msgid "settings.calendar.increase"
 msgstr "Увеличить"
 
 #: ui/components/settings/calendar_section.slint:96
-msgctxt "CalendarSection"
-msgid "Diminuer"
+msgid "settings.calendar.decrease"
 msgstr "Уменьшить"
 
 #: ui/components/settings/calendar_section.slint:97
-msgctxt "CalendarSection"
-msgid "Rappel avant la réunion, en minutes"
+msgid "settings.calendar.reminderLabel"
 msgstr "Напоминание о встрече, в минутах"
 
 #: ui/components/settings/calendar_section.slint:98
-msgctxt "CalendarSection"
-msgid " min"
+msgid "settings.calendar.minuteSuffix"
 msgstr " мин"
 
 #: ui/components/settings/calendar_section.slint:119
-msgctxt "CalendarSection"
-msgid "Seulement les réunions avec d'autres participants"
+#: ui/components/settings/calendar_section.slint:128
+msgid "settings.calendar.sharedOnly"
 msgstr "Только встречи с другими участниками"
 
 #: ui/components/settings/calendar_section.slint:120
-msgctxt "CalendarSection"
-msgid ""
-"Masquer les événements où vous êtes seul, comme les blocs personnels, de "
-"l'accueil, des rappels et du démarrage automatique."
+msgid "settings.calendar.sharedOnlyHint"
 msgstr "Не показывать события, где вы одни (например, личные дела), на главном экране, в напоминаниях и при автоматическом запуске."
 
 #: ui/components/settings/calendar_section.slint:150
-msgctxt "CalendarSection"
-msgid "Calendriers"
+msgid "settings.calendar.calendars"
 msgstr "Календари"
 
 #: ui/components/settings/calendar_section.slint:155
-msgctxt "CalendarSection"
-msgid "Tous les calendriers sont inclus ; décochez ceux à masquer."
+msgid "settings.calendar.calendarsHint"
 msgstr "Включены все календари. Снимите флажки с тех, которые нужно скрыть."
 
-#: ui/components/settings/dictionary_section.slint:58
-msgctxt "DictionarySection"
-msgid "Désactivé"
+#: ui/components/settings/dictionary_section.slint:60
+msgid "settings.dictionary.mode.disabled"
 msgstr "Выключено"
 
-#: ui/components/settings/dictionary_section.slint:59
-msgctxt "DictionarySection"
-msgid "Suggestions"
+#: ui/components/settings/dictionary_section.slint:61
+msgid "settings.dictionary.mode.suggestions"
 msgstr "Предложения"
 
-#: ui/components/settings/dictionary_section.slint:60
-msgctxt "DictionarySection"
-msgid "Automatique"
+#: ui/components/settings/dictionary_section.slint:62
+msgid "settings.dictionary.mode.automatic"
 msgstr "Автоматически"
 
-#: ui/components/settings/dictionary_section.slint:68
-msgctxt "DictionarySection"
-msgid "DICTIONNAIRE PERSONNALISÉ"
+#: ui/components/settings/dictionary_section.slint:70
+msgid "settings.dictionary.title"
 msgstr "ЛИЧНЫЙ СЛОВАРЬ"
 
-#: ui/components/settings/dictionary_section.slint:73
-msgctxt "DictionarySection"
-msgid "Apprentissage depuis les corrections"
+#: ui/components/settings/dictionary_section.slint:75
+#: ui/components/settings/dictionary_section.slint:90
+msgid "settings.dictionary.learning"
 msgstr "Учиться на исправлениях"
 
-#: ui/components/settings/dictionary_section.slint:74
-msgctxt "DictionarySection"
-msgid ""
-"Suggestions propose des corrections après un collage et pendant une réunion. "
-"Automatique n'apprend qu'après un collage. L'apprentissage après collage "
-"demande que le collage automatique soit activé et réussisse. Quel que soit "
-"le mode, vos corrections en réunion s'appliquent à la suite de celle-ci si "
-"« Correction par dictionnaire » est activée."
+#: ui/components/settings/dictionary_section.slint:76
+msgid "settings.dictionary.learningHint"
 msgstr "«Предложения»: Soufflé предлагает исправления после вставки и во время встречи. «Автоматически»: словарь пополняется только после вставки. Для этого автовставка должна быть включена и сработать. В любом режиме ваши исправления во время встречи применяются до её конца, если включён параметр «Исправление по словарю»."
 
-#: ui/components/settings/dictionary_section.slint:106
-msgctxt "DictionarySection"
-msgid "CORRECTIONS À VALIDER"
+#: ui/components/settings/dictionary_section.slint:108
+msgid "settings.dictionary.suggestions.title"
 msgstr "ИСПРАВЛЕНИЯ НА ПРОВЕРКУ"
 
-#: ui/components/settings/dictionary_section.slint:140
-msgctxt "DictionarySection"
-msgid "Correction :"
+#: ui/components/settings/dictionary_section.slint:142
+msgid "settings.dictionary.suggestions.correction"
 msgstr "Исправление:"
 
-#: ui/components/settings/dictionary_section.slint:141
-msgctxt "DictionarySection"
-msgid "Correction : {} → {}"
+#: ui/components/settings/dictionary_section.slint:143
+msgid "settings.dictionary.suggestions.change"
 msgstr "Исправление: {} → {}"
 
-#: ui/components/settings/dictionary_section.slint:171
-msgctxt "DictionarySection"
-msgid "Ignorer"
+#: ui/components/settings/dictionary_section.slint:173
+msgid "settings.dictionary.suggestions.dismiss"
 msgstr "Отклонить"
 
-#: ui/components/settings/dictionary_section.slint:172
-msgctxt "DictionarySection"
-msgid "Ignorer {} → {}"
+#: ui/components/settings/dictionary_section.slint:174
+msgid "settings.dictionary.suggestions.dismissLabel"
 msgstr "Отклонить {} → {}"
 
-#: ui/components/settings/dictionary_section.slint:178
-msgctxt "DictionarySection"
-msgid "Accepter"
+#: ui/components/settings/dictionary_section.slint:180
+msgid "settings.dictionary.suggestions.accept"
 msgstr "Принять"
 
-#: ui/components/settings/dictionary_section.slint:179
-msgctxt "DictionarySection"
-msgid "Accepter {} → {}"
+#: ui/components/settings/dictionary_section.slint:181
+msgid "settings.dictionary.suggestions.acceptLabel"
 msgstr "Принять {} → {}"
 
-#: ui/components/settings/dictionary_section.slint:205
-msgctxt "DictionarySection"
-msgid "TERME"
+#: ui/components/settings/dictionary_section.slint:207
+msgid "settings.dictionary.termColumn"
 msgstr "ТЕРМИН"
 
-#: ui/components/settings/dictionary_section.slint:206
-msgctxt "DictionarySection"
-msgid "PRONONCIATION"
+#: ui/components/settings/dictionary_section.slint:208
+msgid "settings.dictionary.pronunciationColumn"
 msgstr "ПРОИЗНОШЕНИЕ"
 
-#: ui/components/settings/dictionary_section.slint:207
-msgctxt "DictionarySection"
-msgid "CATÉGORIE"
+#: ui/components/settings/dictionary_section.slint:209
+msgid "settings.dictionary.categoryColumn"
 msgstr "КАТЕГОРИЯ"
 
-#: ui/components/settings/dictionary_section.slint:215
-msgctxt "DictionarySection"
-msgid "ex. Kubernetes"
+#: ui/components/settings/dictionary_section.slint:217
+msgid "settings.dictionary.termExample"
 msgstr "напр. Kubernetes"
 
-#: ui/components/settings/dictionary_section.slint:216
-msgctxt "DictionarySection"
-msgid "Terme"
+#: ui/components/settings/dictionary_section.slint:218
+msgid "settings.dictionary.term"
 msgstr "Термин"
 
-#: ui/components/settings/dictionary_section.slint:221
-msgctxt "DictionarySection"
-msgid "ex. vaysix"
+#: ui/components/settings/dictionary_section.slint:223
+msgid "settings.dictionary.pronunciationExample"
 msgstr "напр. кубернетис"
 
-#: ui/components/settings/dictionary_section.slint:222
-msgctxt "DictionarySection"
-msgid "Prononciation facultative"
+#: ui/components/settings/dictionary_section.slint:224
+msgid "settings.dictionary.pronunciation"
 msgstr "Произношение (необязательно)"
 
-#: ui/components/settings/dictionary_section.slint:227
-msgctxt "DictionarySection"
-msgid "ex. tech"
+#: ui/components/settings/dictionary_section.slint:229
+msgid "settings.dictionary.categoryExample"
 msgstr "напр. техника"
 
-#: ui/components/settings/dictionary_section.slint:228
-msgctxt "DictionarySection"
-msgid "Catégorie facultative"
+#: ui/components/settings/dictionary_section.slint:230
+msgid "settings.dictionary.category"
 msgstr "Категория (необязательно)"
 
-#: ui/components/settings/dictionary_section.slint:232
-msgctxt "DictionarySection"
-msgid "Ajouter"
+#: ui/components/settings/dictionary_section.slint:234
+msgid "settings.dictionary.add"
 msgstr "Добавить"
 
-#: ui/components/settings/dictionary_section.slint:249
-msgctxt "DictionarySection"
-msgid "Aucune entrée."
+#: ui/components/settings/dictionary_section.slint:251
+msgid "settings.dictionary.empty"
 msgstr "Записей пока нет."
 
-#: ui/components/settings/dictionary_section.slint:309
-msgctxt "DictionarySection"
-msgid "Supprimer"
+#: ui/components/settings/dictionary_section.slint:311
+msgid "settings.dictionary.delete"
 msgstr "Удалить"
 
 #: ui/components/settings/settings_options.slint:10
-msgctxt "SettingsOptions"
-msgid "Sélection"
+msgid "controls.selection"
 msgstr "Выбор"
 
 #: ui/components/settings/settings_options.slint:11
-msgctxt "SettingsOptions"
-msgid "Effacer le texte"
+msgid "controls.clearText"
 msgstr "Очистить текст"
 
 #: ui/components/settings/settings_options.slint:12
-msgctxt "SettingsOptions"
-msgid "Effacer la recherche"
+msgid "controls.clearSearch"
 msgstr "Очистить поиск"
 
 #: ui/components/settings/settings_options.slint:13
-msgctxt "SettingsOptions"
-msgid "Effacer la sélection"
+msgid "controls.clearSelection"
 msgstr "Сбросить выбор"
 
 #: ui/components/settings/settings_options.slint:14
-msgctxt "SettingsOptions"
-msgid "Rechercher dans les options"
+msgid "controls.searchOptions"
 msgstr "Поиск вариантов"
 
 #: ui/components/settings/settings_options.slint:15
-msgctxt "SettingsOptions"
-msgid "Aucune option correspondante"
+msgid "controls.noMatch"
 msgstr "Подходящих вариантов нет"
 
 #: ui/components/settings/settings_options.slint:16
-msgctxt "SettingsOptions"
-msgid "Fermer {}"
+msgid "controls.dismiss"
 msgstr "Закрыть {}"
 
 #: ui/components/settings/settings_options.slint:17
-msgctxt "SettingsOptions"
-msgid "Choisir une option"
+msgid "controls.choose"
 msgstr "Выберите вариант"
 
 #: ui/components/settings/settings_options.slint:18
-msgctxt "SettingsOptions"
-msgid "Option sélectionnée indisponible"
+msgid "controls.unavailableSelection"
 msgstr "Выбранный вариант недоступен"
 
 #: ui/components/settings/settings_options.slint:19
-msgctxt "SettingsOptions"
-msgid "Édition du texte"
+msgid "controls.editing"
 msgstr "Правка текста"
 
 #: ui/components/settings/settings_options.slint:20
-msgctxt "SettingsOptions"
-msgid "Annuler"
+msgid "controls.undo"
 msgstr "Отменить"
 
 #: ui/components/settings/settings_options.slint:21
-msgctxt "SettingsOptions"
-msgid "Rétablir"
+msgid "controls.redo"
 msgstr "Повторить"
 
 #: ui/components/settings/settings_options.slint:22
-msgctxt "SettingsOptions"
-msgid "Couper"
+msgid "controls.cut"
 msgstr "Вырезать"
 
 #: ui/components/settings/settings_options.slint:23
-msgctxt "SettingsOptions"
-msgid "Copier"
+msgid "controls.copy"
 msgstr "Скопировать"
 
 #: ui/components/settings/settings_options.slint:24
-msgctxt "SettingsOptions"
-msgid "Coller"
+msgid "controls.paste"
 msgstr "Вставить"
 
 #: ui/components/settings/settings_options.slint:25
-msgctxt "SettingsOptions"
-msgid "Tout sélectionner"
+msgid "controls.selectAll"
 msgstr "Выбрать всё"
 
 #: ui/components/settings/settings_options.slint:26
-msgctxt "SettingsOptions"
-msgid "Saisissez une valeur correspondant au pas indiqué."
+msgid "controls.validation.step"
 msgstr "Введите значение, соответствующее указанному шагу."
 
 #: ui/components/settings/settings_options.slint:27
-msgctxt "SettingsOptions"
-msgid "Saisissez une valeur valide."
+msgid "controls.validation.invalid"
 msgstr "Введите допустимое значение."
 
 #: ui/components/settings/settings_options.slint:28
-msgctxt "SettingsOptions"
-msgid "La valeur minimale est {}."
+msgid "controls.validation.minimum"
 msgstr "Минимальное значение: {}."
 
 #: ui/components/settings/settings_options.slint:29
-msgctxt "SettingsOptions"
-msgid "La valeur maximale est {}."
+msgid "controls.validation.maximum"
 msgstr "Максимальное значение: {}."
 
 #: ui/components/settings/settings_options.slint:30
-msgctxt "SettingsOptions"
-msgid "Indisponible"
+msgid "controls.unavailable"
 msgstr "Недоступно"
 
 #: ui/components/settings/settings_options.slint:31
-msgctxt "SettingsOptions"
-msgid ""
-"Les flèches changent de jour ou de semaine. Début et Fin vont aux bornes de "
-"la semaine. Page précédente et Page suivante changent de mois, avec Maj pour "
-"changer d'année."
+msgid "controls.calendar.navigation"
 msgstr "Клавиши со стрелками переходят на день или неделю. Home и End переходят к началу и концу недели. Page Up и Page Down меняют месяц, а с Shift меняют год."
 
 #: ui/components/settings/settings_options.slint:32
-msgctxt "SettingsOptions"
-msgid ""
-"Le calendrier est mal configuré. Vérifiez les dates, les bornes et les "
-"disponibilités."
+msgid "controls.calendar.invalid"
 msgstr "Календарь настроен неверно. Проверьте даты, границы и доступность."
 
 #: ui/components/settings/settings_options.slint:37
-msgctxt "SettingsOptions"
-msgid "{n} heure"
-msgid_plural "{n} heures"
+msgid "controls.duration.hours"
+msgid_plural "controls.duration.hours.plural"
 msgstr[0] "{n} час"
 msgstr[1] "{n} часа"
 msgstr[2] "{n} часов"
 
 #: ui/components/settings/settings_options.slint:37
-msgctxt "SettingsOptions"
-msgid "{n} minute"
-msgid_plural "{n} minutes"
+msgid "controls.duration.minutes"
+msgid_plural "controls.duration.minutes.plural"
 msgstr[0] "{n} минута"
 msgstr[1] "{n} минуты"
 msgstr[2] "{n} минут"
 
 #: ui/components/settings/settings_options.slint:60
-msgctxt "InterfaceSection"
-msgid "Sombre"
+msgid "settings.interface.theme.dark"
 msgstr "Тёмная"
 
 #: ui/components/settings/settings_options.slint:61
-msgctxt "InterfaceSection"
-msgid "Clair"
+msgid "settings.interface.theme.light"
 msgstr "Светлая"
 
 #: ui/components/settings/settings_options.slint:62
-msgctxt "InterfaceSection"
-msgid "Système"
+msgid "settings.interface.theme.system"
 msgstr "Авто"
 
 #: ui/components/settings/settings_options.slint:69
-msgctxt "InterfaceSection"
-msgid "Presse-papiers (⌘V)"
+msgid "settings.interface.pasteMethod.clipboard"
 msgstr "Буфер обмена (⌘V)"
 
 #: ui/components/settings/settings_options.slint:70
-msgctxt "InterfaceSection"
-msgid "Frappe simulée"
+msgid "settings.interface.pasteMethod.typing"
 msgstr "Имитация набора"
 
 #: ui/components/settings/settings_options.slint:71
-msgctxt "InterfaceSection"
-msgid "Champ ciblé"
+msgid "settings.interface.pasteMethod.targetField"
 msgstr "Целевое поле"
 
 #: ui/components/settings/settings_options.slint:78
-msgctxt "DataSection"
-msgid "Conserver 7 jours"
+msgid "settings.data.retention.week"
 msgstr "Хранить 7 дней"
 
 #: ui/components/settings/settings_options.slint:79
-msgctxt "DataSection"
-msgid "Conserver 30 jours"
+msgid "settings.data.retention.month"
 msgstr "Хранить 30 дней"
 
 #: ui/components/settings/settings_options.slint:80
-msgctxt "DataSection"
-msgid "Conserver indéfiniment"
+msgid "settings.data.retention.forever"
 msgstr "Хранить бессрочно"
 
 #: ui/components/settings/settings_options.slint:81
-msgctxt "DataSection"
-msgid "Ne pas conserver"
+msgid "settings.data.retention.none"
 msgstr "Не хранить"
 
+#: ui/components/settings/intelligence_section.slint:113
 #: ui/components/settings/settings_options.slint:88
-msgctxt "IntelligenceSection"
-msgid "Apple Intelligence"
+msgid "settings.ai.appleEngine"
 msgstr "Apple Intelligence"
 
 #: ui/components/settings/settings_options.slint:89
-msgctxt "IntelligenceSection"
-msgid "Ollama"
+msgid "settings.ai.ollamaServer"
 msgstr "Ollama"
 
 #: ui/components/settings/settings_options.slint:90
-msgctxt "IntelligenceSection"
-msgid "Automatique"
+msgid "settings.ai.automatic"
 msgstr "Автоматически"
 
 #: ui/components/settings/settings_options.slint:97
-msgctxt "SettingsTabBar"
-msgid "Transcription"
+msgid "settings.tabs.transcription"
 msgstr "Транскрибация"
 
 #: ui/components/settings/settings_options.slint:98
-msgctxt "SettingsTabBar"
-msgid "IA"
+msgid "settings.tabs.ai"
 msgstr "ИИ"
 
 #: ui/components/settings/settings_options.slint:99
-msgctxt "SettingsTabBar"
-msgid "Audio"
+msgid "settings.tabs.audio"
 msgstr "Аудио"
 
 #: ui/components/settings/settings_options.slint:100
-msgctxt "SettingsTabBar"
-msgid "Interface"
+msgid "settings.tabs.interface"
 msgstr "Интерфейс"
 
 #: ui/components/settings/settings_options.slint:101
-msgctxt "SettingsTabBar"
-msgid "Réunions"
+msgid "settings.tabs.meetings"
 msgstr "Встречи"
 
 #: ui/components/settings/settings_options.slint:102
-msgctxt "SettingsTabBar"
-msgid "Système"
+msgid "settings.tabs.system"
 msgstr "Система"
 
 #: ui/components/settings/about_section.slint:32
-msgctxt "AboutSection"
-msgid "Recherche d'une nouvelle version…"
+msgid "settings.about.checkingStatus"
 msgstr "Поиск новой версии…"
 
 #: ui/components/settings/about_section.slint:33
-msgctxt "AboutSection"
-msgid "Soufflé est à jour."
+msgid "settings.about.upToDate"
 msgstr "Установлена последняя версия Soufflé."
 
 #: ui/components/settings/about_section.slint:34
-msgctxt "AboutSection"
-msgid "Vérification impossible : {}"
+msgid "settings.about.checkFailed"
 msgstr "Не удалось проверить обновления: {}"
 
 #: ui/components/settings/about_section.slint:35
-msgctxt "AboutSection"
-msgid "La version {} est disponible."
+msgid "settings.about.updateAvailable"
 msgstr "Доступна версия {}."
 
 #: ui/components/settings/about_section.slint:38
-msgctxt "AboutSection"
-msgid "Téléchargement de la version {} : {} %"
+msgid "settings.about.downloadProgress"
 msgstr "Скачивание версии {}: {} %"
 
 #: ui/components/settings/about_section.slint:39
-msgctxt "AboutSection"
-msgid "Téléchargement de la version {}…"
+msgid "settings.about.downloadingVersion"
 msgstr "Скачивание версии {}…"
 
 #: ui/components/settings/about_section.slint:44
-msgctxt "AboutSection"
-msgid "La version {} est prête à être installée."
+msgid "settings.about.ready"
 msgstr "Версия {} готова к установке."
 
 #: ui/components/settings/about_section.slint:46
-msgctxt "AboutSection"
-msgid "Installation de la version {}. Soufflé va redémarrer."
+msgid "settings.about.installing"
 msgstr "Установка версии {}. Soufflé перезапустится."
 
 #: ui/components/settings/about_section.slint:47
-msgctxt "AboutSection"
-msgid "La mise à jour a échoué : {}"
+msgid "settings.about.updateFailed"
 msgstr "Не удалось обновить приложение: {}"
 
 #: ui/components/settings/about_section.slint:52
-msgctxt "AboutSection"
-msgid "Vérifier les mises à jour"
+#: ui/components/settings/about_section.slint:54
+#: ui/components/settings/about_section.slint:55
+msgid "settings.about.checkUpdates"
 msgstr "Проверить обновления"
 
 #: ui/components/settings/about_section.slint:53
-msgctxt "AboutSection"
-msgid "Vérification…"
+msgid "settings.about.checking"
 msgstr "Проверка…"
 
-#: ui/components/settings/about_section.slint:56
-msgctxt "AboutSection"
-msgid "Installer la mise à jour"
-msgstr "Установить обновление"
-
 #: ui/components/settings/about_section.slint:58
-msgctxt "AboutSection"
-msgid "Téléchargement… {} %"
+msgid "settings.about.downloadPercent"
 msgstr "Скачивание… {} %"
 
 #: ui/components/settings/about_section.slint:58
-msgctxt "AboutSection"
-msgid "Téléchargement…"
+msgid "settings.about.downloading"
 msgstr "Скачивание…"
 
 #: ui/components/settings/about_section.slint:60
-msgctxt "AboutSection"
-msgid "Installer et redémarrer"
+msgid "settings.about.installAndRestart"
 msgstr "Установить и перезапустить"
 
 #: ui/components/settings/about_section.slint:61
-msgctxt "AboutSection"
-msgid "Redémarrage…"
+msgid "settings.about.restarting"
 msgstr "Перезапуск…"
 
 #: ui/components/settings/about_section.slint:62
-msgctxt "AboutSection"
-msgid "Réessayer"
+msgid "settings.about.retry"
 msgstr "Повторить"
 
 #: ui/components/settings/about_section.slint:85
-msgctxt "AboutSection"
-msgid "À PROPOS"
+msgid "settings.about.title"
 msgstr "О ПРИЛОЖЕНИИ"
 
 #: ui/components/settings/about_section.slint:89
-msgctxt "AboutSection"
-msgid "Version"
+msgid "settings.about.version"
 msgstr "Версия"
 
 #: ui/components/settings/about_section.slint:92
-msgctxt "AboutSection"
-msgid "Build local"
+msgid "settings.about.localBuild"
 msgstr "Локальная сборка"
 
 #: ui/components/settings/about_section.slint:92
-msgctxt "AboutSection"
-msgid "v{}"
+msgid "settings.about.versionNumber"
 msgstr "v{}"
 
 #: ui/components/settings/about_section.slint:109
-msgctxt "AboutSection"
-msgid "Mises à jour"
+msgid "settings.about.updates"
 msgstr "Обновления"
 
 #: ui/components/settings/about_section.slint:127
-msgctxt "AboutSection"
-msgid "Vérification automatique"
+msgid "settings.about.automaticCheck"
 msgstr "Автоматическая проверка"
 
 #: ui/components/settings/about_section.slint:128
-msgctxt "AboutSection"
-msgid "Vérifier les mises à jour au lancement, puis environ une fois par jour."
+msgid "settings.about.automaticCheckHint"
 msgstr "Проверять обновления при запуске, а затем примерно раз в день."
 
 #: ui/components/settings/about_section.slint:136
-msgctxt "AboutSection"
-msgid "Vérification automatique des mises à jour"
+msgid "settings.about.automaticCheckLabel"
 msgstr "Автоматическая проверка обновлений"
 
 #: ui/components/settings/diagnostics_section.slint:20
-msgctxt "DiagnosticsSection"
-msgid "DIAGNOSTICS"
+msgid "settings.diagnostics.title"
 msgstr "ДИАГНОСТИКА"
 
 #: ui/components/settings/diagnostics_section.slint:30
-msgctxt "DiagnosticsSection"
-msgid "Journalisation détaillée"
+#: ui/components/settings/diagnostics_section.slint:39
+msgid "settings.diagnostics.logging"
 msgstr "Подробный журнал"
 
 #: ui/components/settings/diagnostics_section.slint:31
-msgctxt "DiagnosticsSection"
-msgid ""
-"Écrit plus de détails dans le fichier journal pour le dépannage, dont le "
-"texte reconnu. Pendant une dictée ou une réunion, garde aussi les 3 "
-"premières secondes de micro dans un fichier supprimé dès la fin de la "
-"session."
+msgid "settings.diagnostics.loggingHint"
 msgstr "Записывает в файл журнала больше подробностей для поиска неполадок, включая распознанный текст. Во время диктовки или встречи также сохраняет первые 3 секунды звука с микрофона в файл, который удаляется сразу после сеанса."
 
 #: ui/components/settings/diagnostics_section.slint:57
-msgctxt "DiagnosticsSection"
-msgid "Copie…"
+msgid "settings.diagnostics.copying"
 msgstr "Копирование…"
 
 #: ui/components/settings/diagnostics_section.slint:57
-msgctxt "DiagnosticsSection"
-msgid "Copier les diagnostics"
+msgid "settings.diagnostics.copy"
 msgstr "Скопировать данные диагностики"
 
 #: ui/components/settings/intelligence_section.slint:46
-msgctxt "IntelligenceSection"
-msgid "Ce Mac ne prend pas en charge Apple Intelligence."
+msgid "settings.ai.apple.unsupported"
 msgstr "Этот Mac не поддерживает Apple Intelligence."
 
 #: ui/components/settings/intelligence_section.slint:47
-msgctxt "IntelligenceSection"
-msgid ""
-"Activez Apple Intelligence dans les Réglages Système, puis rouvrez Soufflé."
+msgid "settings.ai.apple.disabled"
 msgstr "Включите Apple Intelligence в приложении «Системные настройки», затем откройте Soufflé снова."
 
 #: ui/components/settings/intelligence_section.slint:48
-msgctxt "IntelligenceSection"
-msgid "macOS télécharge encore le modèle on-device ; réessayez plus tard."
+msgid "settings.ai.apple.downloading"
 msgstr "macOS ещё скачивает модель на устройство. Повторите попытку позже."
 
 #: ui/components/settings/intelligence_section.slint:49
-msgctxt "IntelligenceSection"
-msgid "Apple Intelligence nécessite macOS 26 ou plus récent."
+msgid "settings.ai.apple.requiresUpdate"
 msgstr "Для Apple Intelligence нужна macOS 26 или новее."
 
 #: ui/components/settings/intelligence_section.slint:50
-msgctxt "IntelligenceSection"
-msgid "Cette version ne comprend pas le support d'Apple Intelligence."
+msgid "settings.ai.apple.unsupportedBuild"
 msgstr "В этой сборке нет поддержки Apple Intelligence."
 
 #: ui/components/settings/intelligence_section.slint:51
-msgctxt "IntelligenceSection"
-msgid "Apple Intelligence nécessite une puce Apple Silicon."
+msgid "settings.ai.apple.requiresSilicon"
 msgstr "Для Apple Intelligence нужен чип Apple Silicon."
 
 #: ui/components/settings/intelligence_section.slint:52
-msgctxt "IntelligenceSection"
-msgid "Apple Intelligence n'est pas disponible."
+msgid "settings.ai.apple.unavailable"
 msgstr "Функции Apple Intelligence недоступны."
 
 #: ui/components/settings/intelligence_section.slint:57
-msgctxt "IntelligenceSection"
-msgid "MOTEUR IA"
+msgid "settings.ai.title"
 msgstr "ДВИЖОК ИИ"
 
 #: ui/components/settings/intelligence_section.slint:67
-msgctxt "IntelligenceSection"
-msgid "Moteur"
+msgid "settings.ai.engine"
 msgstr "Движок"
 
 #: ui/components/settings/intelligence_section.slint:68
-msgctxt "IntelligenceSection"
-msgid "Le moteur qui rédige les résumés et nettoie la dictée."
+msgid "settings.ai.engineHint"
 msgstr "Этот движок составляет сводки и правит диктовку."
 
 #: ui/components/settings/intelligence_section.slint:72
-msgctxt "IntelligenceSection"
-msgid "Moteur IA"
+msgid "settings.ai.engineLabel"
 msgstr "Движок ИИ"
 
 #: ui/components/settings/intelligence_section.slint:82
-msgctxt "IntelligenceSection"
-msgid "Apple Intelligence n'est pas disponible sur cet appareil."
+msgid "settings.ai.appleUnavailable"
 msgstr "На этом устройстве функции Apple Intelligence недоступны."
 
 #: ui/components/settings/intelligence_section.slint:83
-msgctxt "IntelligenceSection"
-msgid "Aucun modèle Ollama compatible n'est installé."
+msgid "settings.ai.ollama.noModels"
 msgstr "Нет установленных моделей Ollama, которые подходят."
 
 #: ui/components/settings/intelligence_section.slint:84
-msgctxt "IntelligenceSection"
-msgid "Le serveur Ollama ne répond pas à cette adresse."
+msgid "settings.ai.ollama.offline"
 msgstr "Сервер Ollama не отвечает по этому адресу."
 
 #: ui/components/settings/intelligence_section.slint:86
-msgctxt "IntelligenceSection"
-msgid "Réessayer"
+#: ui/components/settings/intelligence_section.slint:101
+msgid "settings.ai.retry"
 msgstr "Повторить"
 
 #: ui/components/settings/intelligence_section.slint:120
-msgctxt "IntelligenceSection"
-msgid "Disponible"
+msgid "settings.ai.available"
 msgstr "Доступно"
 
 #: ui/components/settings/intelligence_section.slint:120
-msgctxt "IntelligenceSection"
-msgid "Non disponible"
+msgid "settings.ai.unavailable"
 msgstr "Недоступно"
 
 #: ui/components/settings/intelligence_section.slint:127
-msgctxt "IntelligenceSection"
-msgid "Réglages Système"
+msgid "settings.ai.systemSettings"
 msgstr "Системные настройки"
 
 #: ui/components/settings/intelligence_section.slint:144
-msgctxt "IntelligenceSection"
-msgid "URL Ollama"
+#: ui/components/settings/intelligence_section.slint:150
+msgid "settings.ai.ollama.url"
 msgstr "Адрес Ollama"
 
 #: ui/components/settings/intelligence_section.slint:145
-msgctxt "IntelligenceSection"
-msgid "Adresse du serveur Ollama local ou distant."
+msgid "settings.ai.ollama.urlHint"
 msgstr "Адрес локального или удалённого сервера Ollama."
 
 #: ui/components/settings/intelligence_section.slint:153
-msgctxt "IntelligenceSection"
-msgid "http://localhost:11434"
+msgid "settings.ai.ollama.urlPlaceholder"
 msgstr "http://localhost:11434"
 
 #: ui/components/settings/intelligence_section.slint:166
-msgctxt "IntelligenceSection"
-msgid "Modèle Ollama"
+#: ui/components/settings/intelligence_section.slint:170
+msgid "settings.ai.ollama.model"
 msgstr "Модель Ollama"
 
 #: ui/components/settings/intelligence_section.slint:181
-msgctxt "IntelligenceSection"
-msgid "Échec du téléchargement : {}"
+msgid "settings.ai.downloadFailed"
 msgstr "Не удалось скачать: {}"
 
 #: ui/components/settings/intelligence_section.slint:187
-msgctxt "IntelligenceSection"
-msgid "Aucun modèle compatible installé."
+msgid "settings.ai.noModel"
 msgstr "Нет установленных подходящих моделей."
 
 #: ui/components/settings/intelligence_section.slint:189
-msgctxt "IntelligenceSection"
-msgid "Téléchargement de {}…"
+msgid "settings.ai.downloading"
 msgstr "Скачивание {}…"
 
 #: ui/components/settings/intelligence_section.slint:194
-msgctxt "IntelligenceSection"
-msgid "Télécharger {}"
+msgid "settings.ai.download"
 msgstr "Скачать {}"
 
 #: ui/components/settings/data_section.slint:24
-msgctxt "CodeBlock"
-msgid "Bloc de code sélectionnable"
+msgid "codeBlock.label"
 msgstr "Блок кода, который можно выделить"
 
 #: ui/components/settings/data_section.slint:40
-msgctxt "CopyButton"
-msgid "Copier"
+msgid "copyButton.label"
 msgstr "Скопировать"
 
 #: ui/components/settings/data_section.slint:73
-msgctxt "DataSection"
-msgid "DONNÉES"
+msgid "settings.data.title"
 msgstr "ДАННЫЕ"
 
 #: ui/components/settings/data_section.slint:86
-msgctxt "DataSection"
-msgid "{n} réunion"
-msgid_plural "{n} réunions"
+msgid "settings.data.meetingCount"
+msgid_plural "settings.data.meetingCount.plural"
 msgstr[0] "{n} встреча"
 msgstr[1] "{n} встречи"
 msgstr[2] "{n} встреч"
 
 #: ui/components/settings/data_section.slint:87
-msgctxt "DataSection"
-msgid "{n} dictée"
-msgid_plural "{n} dictées"
+msgid "settings.data.dictationCount"
+msgid_plural "settings.data.dictationCount.plural"
 msgstr[0] "{n} диктовка"
 msgstr[1] "{n} диктовки"
 msgstr[2] "{n} диктовок"
 
 #: ui/components/settings/data_section.slint:93
-msgctxt "DataSection"
-msgid "Enregistrements audio : {}"
+msgid "settings.data.audioSize"
 msgstr "Аудиозаписи: {}"
 
 #: ui/components/settings/data_section.slint:108
-msgctxt "DataSection"
-msgid "Conservation audio des réunions"
+#: ui/components/settings/data_section.slint:113
+msgid "settings.data.retention"
 msgstr "Хранение аудио встреч"
 
 #: ui/components/settings/data_section.slint:109
-msgctxt "DataSection"
-msgid "Durée de conservation des enregistrements audio bruts."
+msgid "settings.data.retentionHint"
 msgstr "Срок хранения исходных аудиозаписей."
 
 #: ui/components/settings/data_section.slint:126
-msgctxt "DataSection"
-msgid "Exporter les données"
+msgid "settings.data.export"
 msgstr "Экспорт данных"
 
 #: ui/components/settings/data_section.slint:127
-msgctxt "DataSection"
-msgid "Exporter réunions, dictées et journal dans un dossier."
+msgid "settings.data.exportHint"
 msgstr "Экспортировать встречи, диктовки и журнал в папку."
 
 #: ui/components/settings/data_section.slint:131
-msgctxt "DataSection"
-msgid "Export en cours…"
+msgid "settings.data.exporting"
 msgstr "Экспорт…"
 
 #: ui/components/settings/data_section.slint:131
-msgctxt "DataSection"
-msgid "Exporter…"
+msgid "settings.data.exportButton"
 msgstr "Экспортировать…"
 
 #: ui/components/settings/data_section.slint:144
-msgctxt "DataSection"
-msgid "Afficher le dossier de données"
+msgid "settings.data.folder"
 msgstr "Показать папку данных"
 
 #: ui/components/settings/data_section.slint:149
-msgctxt "DataSection"
-msgid "Afficher dans le Finder"
+msgid "settings.data.reveal"
 msgstr "Показать в Finder"
 
 #: ui/components/settings/data_section.slint:160
-msgctxt "DataSection"
-msgid "Export en cours vers {}…"
+msgid "settings.data.exportingTo"
 msgstr "Экспорт в {}…"
 
 #: ui/components/settings/data_section.slint:161
-msgctxt "DataSection"
-msgid "Export terminé vers {}."
+msgid "settings.data.exported"
 msgstr "Экспорт в {} завершён."
 
 #: ui/components/settings/data_section.slint:171
-msgctxt "DataSection"
-msgid "SERVEUR MCP"
+msgid "settings.data.mcp.title"
 msgstr "СЕРВЕР MCP"
 
 #: ui/components/settings/data_section.slint:182
-msgctxt "DataSection"
-msgid ""
-"Permet à Claude Desktop, Claude Code ou un autre client MCP de lire vos "
-"réunions et votre historique de dictées. Le serveur est local et en lecture "
-"seule, mais le client connecté peut envoyer ce qu'il lit à son propre "
-"fournisseur d'IA."
+msgid "settings.data.mcp.description"
 msgstr "Позволяет Claude Desktop, Claude Code или другому клиенту MCP читать ваши встречи и историю диктовок. Сервер работает локально и только для чтения, но подключённый клиент может отправлять прочитанное своему поставщику ИИ."
 
 #: ui/components/settings/data_section.slint:193
-msgctxt "DataSection"
-msgid "Le serveur MCP est absent de l'application. Réinstallez Soufflé."
+msgid "settings.data.mcp.missing"
 msgstr "В приложении нет сервера MCP. Переустановите Soufflé."
 
 #: ui/components/settings/data_section.slint:212
-msgctxt "DataSection"
-msgid "Config Claude Desktop"
+msgid "settings.data.mcp.desktop"
 msgstr "Настройка Claude Desktop"
 
 #: ui/components/settings/data_section.slint:217
-msgctxt "DataSection"
-msgid "À coller dans claude_desktop_config.json sous mcpServers."
+msgid "settings.data.mcp.desktopHint"
 msgstr "Вставьте в claude_desktop_config.json в раздел mcpServers."
 
 #: ui/components/settings/data_section.slint:247
-msgctxt "DataSection"
-msgid "Claude Code"
+msgid "settings.data.mcp.code"
 msgstr "Claude Code"
 
 #: ui/components/settings/data_section.slint:252
-msgctxt "DataSection"
-msgid "À exécuter une fois dans un terminal pour enregistrer le serveur."
+msgid "settings.data.mcp.codeHint"
 msgstr "Выполните один раз в терминале, чтобы зарегистрировать сервер."
 
-#: ui/components/settings/model_section.slint:41
-msgctxt "ModelSection"
-msgid "MODÈLE DE TRANSCRIPTION"
+#: ui/components/settings/model_section.slint:40
+msgid "settings.model.title"
 msgstr "МОДЕЛЬ ТРАНСКРИБАЦИИ"
 
-#: ui/components/settings/model_section.slint:50
-msgctxt "ModelSection"
-msgid "Modèle de transcription"
+#: ui/components/settings/model_section.slint:49
+#: ui/components/settings/model_section.slint:77
+msgid "settings.model.selector"
 msgstr "Модель транскрибации"
 
-#: ui/components/settings/model_section.slint:52
-msgctxt "ModelSection"
-msgid "Terminez l'enregistrement avant de changer de modèle."
+#: ui/components/settings/model_section.slint:51
+msgid "settings.model.recording"
 msgstr "Завершите запись, прежде чем менять модель."
 
-#: ui/components/settings/model_section.slint:53
-msgctxt "ModelSection"
-msgid ""
-"Choisissez un modèle : il se télécharge et se charge tout seul. Tout tourne "
-"sur ce Mac."
+#: ui/components/settings/model_section.slint:52
+msgid "settings.model.description"
 msgstr "Выберите модель: она скачается и загрузится сама. Всё работает на этом Mac."
 
-#: ui/components/settings/model_section.slint:62
-msgctxt "ModelSection"
-msgid "Téléchargement requis"
+#: ui/components/settings/model_section.slint:61
+msgid "settings.model.downloadRequired"
 msgstr "Нужно скачать"
 
-#: ui/components/settings/model_section.slint:63
-msgctxt "ModelSection"
-msgid "Téléchargement…"
+#: ui/components/settings/model_section.slint:62
+msgid "settings.model.downloading"
 msgstr "Скачивание…"
 
-#: ui/components/settings/model_section.slint:64
-msgctxt "ModelSection"
-msgid "Chargement requis"
+#: ui/components/settings/model_section.slint:63
+msgid "settings.model.loadRequired"
 msgstr "Нужна загрузка"
 
-#: ui/components/settings/model_section.slint:65
-msgctxt "ModelSection"
-msgid "Chargement…"
+#: ui/components/settings/model_section.slint:64
+msgid "settings.model.loading"
 msgstr "Загрузка…"
 
-#: ui/components/settings/model_section.slint:66
-msgctxt "ModelSection"
-msgid "Prêt"
+#: ui/components/settings/model_section.slint:65
+msgid "settings.model.ready"
 msgstr "Готово"
 
-#: ui/components/settings/model_section.slint:67
-msgctxt "ModelSection"
-msgid "Déchargement…"
+#: ui/components/settings/model_section.slint:66
+msgid "settings.model.unloading"
 msgstr "Выгрузка…"
 
-#: ui/components/settings/model_section.slint:68
-msgctxt "ModelSection"
-msgid "Erreur du modèle"
+#: ui/components/settings/model_section.slint:67
+msgid "settings.model.error"
 msgstr "Ошибка модели"
 
-#: ui/components/settings/model_section.slint:69
-msgctxt "ModelSection"
-msgid "Erreur de capture audio"
+#: ui/components/settings/model_section.slint:68
+msgid "settings.model.captureError"
 msgstr "Ошибка записи звука"
 
-#: ui/components/settings/model_section.slint:92
-msgctxt "ModelSection"
-msgid ""
-"La langue affichée est celle prise en charge par Apple Speech pour la langue "
-"et la région de ce Mac. Pour la modifier, ouvrez Réglages Système > Général "
-"> Langue et région, puis relancez Soufflé."
+#: ui/components/settings/model_section.slint:90
+msgid "settings.model.apple.languageHint"
 msgstr "Показан язык, который Apple Speech поддерживает для языка и региона этого Mac. Чтобы изменить его, откройте Системные настройки > Основные > Язык и регион, затем перезапустите Soufflé."
 
-#: ui/components/settings/model_section.slint:92
-msgctxt "ModelSection"
-msgid ""
-"La transcription fonctionne sans activer Siri ou Apple Intelligence. macOS "
-"gère le modèle."
+#: ui/components/settings/model_section.slint:90
+msgid "settings.model.apple.privacy"
 msgstr "Транскрибация работает без Siri и Apple Intelligence. Моделью управляет macOS."
 
-#: ui/components/settings/model_section.slint:94
-msgctxt "ModelSection"
-msgid "Ouvrir Langue et région"
+#: ui/components/settings/model_section.slint:92
+#: ui/components/settings/model_section.slint:117
+msgid "settings.model.openLanguageSettings"
 msgstr "Открыть «Язык и регион»"
 
-#: ui/components/settings/model_section.slint:103
-msgctxt "ModelSection"
-msgid "Apple Speech indisponible"
+#: ui/components/settings/model_section.slint:101
+msgid "settings.model.apple.unavailable"
 msgstr "Движок Apple Speech недоступен"
 
-#: ui/components/settings/model_section.slint:105
-msgctxt "ModelSection"
-msgid ""
-"Apple Speech nécessite macOS 26 ou une version ultérieure. Vérifiez les "
-"mises à jour de macOS ou choisissez un autre modèle."
+#: ui/components/settings/model_section.slint:103
+msgid "settings.model.apple.requiresUpdate"
 msgstr "Для Apple Speech нужна macOS 26 или новее. Проверьте обновления macOS или выберите другую модель."
 
-#: ui/components/settings/model_section.slint:107
-msgctxt "ModelSection"
-msgid ""
-"Apple Speech n'est pas pris en charge sur ce Mac. Choisissez un autre modèle "
-"de transcription."
+#: ui/components/settings/model_section.slint:105
+msgid "settings.model.apple.unsupported"
 msgstr "Этот Mac не поддерживает Apple Speech. Выберите другую модель транскрибации."
 
-#: ui/components/settings/model_section.slint:109
-msgctxt "ModelSection"
-msgid ""
-"Cette version de Soufflé n'inclut pas Apple Speech. Installez une version "
-"compatible ou choisissez un autre modèle."
+#: ui/components/settings/model_section.slint:107
+msgid "settings.model.apple.unsupportedBuild"
 msgstr "В этой версии Soufflé нет Apple Speech. Установите совместимую версию или выберите другую модель."
 
-#: ui/components/settings/model_section.slint:111
-msgctxt "ModelSection"
-msgid ""
-"La langue et la région actuelles de ce Mac ne sont pas prises en charge par "
-"Apple Speech. Modifiez-les dans Réglages Système > Général > Langue et "
-"région, puis relancez Soufflé, ou choisissez un autre modèle."
+#: ui/components/settings/model_section.slint:109
+msgid "settings.model.apple.unsupportedLocale"
 msgstr "Apple Speech не поддерживает текущие язык и регион этого Mac. Измените их в разделе Системные настройки > Основные > Язык и регион и перезапустите Soufflé или выберите другую модель."
 
-#: ui/components/settings/model_section.slint:113
-msgctxt "ModelSection"
-msgid ""
-"Les ressources Apple Speech ne sont pas disponibles pour la langue de ce "
-"Mac. Choisissez une autre langue dans Langue et région, puis relancez "
-"Soufflé, ou utilisez un autre modèle."
+#: ui/components/settings/model_section.slint:111
+msgid "settings.model.apple.missingResources"
 msgstr "Ресурсы Apple Speech недоступны для языка этого Mac. Выберите другой язык в разделе «Язык и регион» и перезапустите Soufflé или используйте другую модель."
 
-#: ui/components/settings/model_section.slint:115
-msgctxt "ModelSection"
-msgid ""
-"Impossible de vérifier la disponibilité d'Apple Speech. Relancez Soufflé "
-"pour réessayer ou choisissez un autre modèle."
+#: ui/components/settings/model_section.slint:113
+msgid "settings.model.apple.checkFailed"
 msgstr "Не удалось проверить доступность Apple Speech. Перезапустите Soufflé, чтобы повторить попытку, или выберите другую модель."
 
-#: ui/components/settings/model_section.slint:123
-msgctxt "ModelSection"
-msgid "Ouvrir Mise à jour de logiciels"
+#: ui/components/settings/model_section.slint:121
+msgid "settings.model.openSoftwareUpdate"
 msgstr "Открыть «Обновление ПО»"
 
-#: ui/components/settings/model_section.slint:150
-msgctxt "ModelSection"
-msgid "Délai avant déchargement"
+#: ui/components/settings/model_section.slint:148
+#: ui/components/settings/model_section.slint:152
+msgid "settings.model.unloadDelay"
 msgstr "Задержка выгрузки"
 
-#: ui/components/settings/model_section.slint:151
-msgctxt "ModelSection"
-msgid "Décharger le modèle de la mémoire après une période d'inactivité."
+#: ui/components/settings/model_section.slint:149
+msgid "settings.model.unloadDelayHint"
 msgstr "Выгружать модель из памяти после периода бездействия."
 
 #: ui/components/settings/permissions_section.slint:11
-msgctxt "PermissionsSection"
-msgid "PERMISSIONS"
+msgid "settings.permissions.title"
 msgstr "РАЗРЕШЕНИЯ"
 
 #: ui/components/settings/permissions_section.slint:20
-msgctxt "PermissionsSection"
-msgid "Permissions"
+msgid "settings.permissions.label"
 msgstr "Разрешения"
 
 #: ui/components/settings/permissions_section.slint:21
-msgctxt "PermissionsSection"
-msgid ""
-"Revérifier les permissions macOS si le collage ou l'enregistrement cesse de "
-"fonctionner."
+msgid "settings.permissions.description"
 msgstr "Проверьте разрешения macOS ещё раз, если вставка или запись перестали работать."
 
 #: ui/components/settings/permissions_section.slint:25
-msgctxt "PermissionsSection"
-msgid "Vérifier les permissions"
+msgid "settings.permissions.check"
 msgstr "Проверить разрешения"
 
 #: ui/components/settings/summarization_section.slint:8
-msgctxt "SummarizationSection"
-msgid "EXPÉRIMENTAL"
+msgid "settings.summaries.experimental"
 msgstr "ЭКСПЕРИМЕНТ"
 
 #: ui/components/settings/summarization_section.slint:17
-msgctxt "SummarizationSection"
-msgid "Résumés de réunion"
+#: ui/components/settings/summarization_section.slint:25
+msgid "settings.summaries.enable"
 msgstr "Сводки встреч"
 
 #: ui/components/settings/summarization_section.slint:18
-msgctxt "SummarizationSection"
-msgid ""
-"Active les résumés de réunion et la compaction expérimentaux. La qualité des "
-"longs résumés locaux reste à évaluer."
+msgid "settings.summaries.description"
 msgstr "Включает экспериментальные сводки и сжатие расшифровок встреч. Качество длинных локальных сводок ещё оценивается."
 
 #: ui/components/onboarding/whats_new_dialog.slint:21
-msgctxt "WhatsNewDialog"
-msgid "Notes de version"
+msgid "update.releaseNotes.title"
 msgstr "Примечания к выпуску"
 
 #: ui/components/onboarding/whats_new_dialog.slint:29
-msgctxt "WhatsNewDialog"
-msgid "Nouveautés"
+msgid "update.releaseNotes.whatsNew"
 msgstr "Что нового"
 
 #: ui/components/onboarding/whats_new_dialog.slint:30
-msgctxt "WhatsNewDialog"
-msgid "Mis à jour vers v{}"
+msgid "update.releaseNotes.version"
 msgstr "Обновлено до версии {}"
 
 #: ui/components/onboarding/whats_new_dialog.slint:39
-msgctxt "WhatsNewDialog"
-msgid "Compris"
+msgid "update.releaseNotes.done"
 msgstr "Понятно"
 
 #: ui/components/onboarding/permissions_step.slint:30
-msgctxt "PermissionsStep"
-msgid "Microphone"
+msgid "permissions.microphone"
 msgstr "Микрофон"
 
 #: ui/components/onboarding/permissions_step.slint:31
-msgctxt "PermissionsStep"
-msgid "Audio système"
+msgid "permissions.systemAudio"
 msgstr "Системный звук"
 
 #: ui/components/onboarding/permissions_step.slint:32
-msgctxt "PermissionsStep"
-msgid "Accessibilité"
+msgid "permissions.accessibility"
 msgstr "Универсальный доступ"
 
 #: ui/components/onboarding/permissions_step.slint:33
-msgctxt "PermissionsStep"
-msgid "Calendrier"
+msgid "permissions.calendar"
 msgstr "Календарь"
 
 #: ui/components/onboarding/permissions_step.slint:37
-msgctxt "PermissionsStep"
-msgid "Nécessaire pour la dictée et les réunions."
+msgid "permissions.microphoneHint"
 msgstr "Нужен для диктовки и встреч."
 
 #: ui/components/onboarding/permissions_step.slint:38
-msgctxt "PermissionsStep"
-msgid "Capture l'autre côté d'un appel dans les réunions."
+msgid "permissions.systemAudioHint"
 msgstr "Записывает речь собеседников во время встреч."
 
 #: ui/components/onboarding/permissions_step.slint:39
-msgctxt "PermissionsStep"
-msgid "Nécessaire pour le collage automatique et certains raccourcis."
+msgid "permissions.accessibilityHint"
 msgstr "Нужен для автовставки и некоторых сочетаний клавиш."
 
 #: ui/components/onboarding/permissions_step.slint:40
-msgctxt "PermissionsStep"
-msgid "Affiche vos réunions du jour sur l'accueil."
+msgid "permissions.calendarHint"
 msgstr "Показывает встречи на сегодня на главном экране."
 
 #: ui/components/onboarding/permissions_step.slint:50
-msgctxt "PermissionsStep"
-msgid "Ouvrir les Réglages"
+#: ui/components/onboarding/permissions_step.slint:188
+msgid "permissions.openSettings"
 msgstr "Открыть настройки"
 
 #: ui/components/onboarding/permissions_step.slint:51
-msgctxt "PermissionsStep"
-msgid "Autoriser"
+msgid "permissions.allow"
 msgstr "Разрешить"
 
 #: ui/components/onboarding/permissions_step.slint:54
-msgctxt "PermissionsStep"
-msgid ""
-"Accessibilité refusée ? Ouvrez Réglages Système > Confidentialité et "
-"sécurité > Accessibilité."
+msgid "permissions.accessibilityDenied"
 msgstr "Нет разрешения «Универсальный доступ»? Откройте Системные настройки > Конфиденциальность и безопасность > Универсальный доступ."
 
 #: ui/components/onboarding/permissions_step.slint:55
-msgctxt "PermissionsStep"
-msgid "Refusé. Ouvrez Réglages Système pour l'autoriser."
+msgid "permissions.denied"
 msgstr "Отказано. Чтобы разрешить доступ, откройте Системные настройки."
 
 #: ui/components/onboarding/permissions_step.slint:56
-msgctxt "PermissionsStep"
-msgid "Aucun microphone détecté."
+msgid "permissions.noMicrophone"
 msgstr "Микрофон не найден."
 
 #: ui/components/onboarding/permissions_step.slint:60
-msgctxt "PermissionsStep"
-msgid "L'Accessibilité fonctionne, rien à réparer."
+msgid "permissions.repairUnneeded"
 msgstr "Универсальный доступ работает, исправлять нечего."
 
 #: ui/components/onboarding/permissions_step.slint:61
-msgctxt "PermissionsStep"
-msgid ""
-"Activez Soufflé dans Réglages Système > Confidentialité > Accessibilité."
+msgid "permissions.enableAccessibility"
 msgstr "Включите Soufflé: Системные настройки > Конфиденциальность и безопасность > Универсальный доступ."
 
 #: ui/components/onboarding/permissions_step.slint:62
-msgctxt "PermissionsStep"
-msgid ""
-"macOS n'a pas réinscrit Soufflé. Ajoutez-le dans Réglages Système > "
-"Confidentialité > Accessibilité."
+msgid "permissions.registerAccessibility"
 msgstr "macOS не вернула Soufflé в список. Добавьте приложение: Системные настройки > Конфиденциальность и безопасность > Универсальный доступ."
 
 #: ui/components/onboarding/permissions_step.slint:63
-msgctxt "PermissionsStep"
-msgid "Autorisation accordée, relancez Soufflé."
+msgid "permissions.relaunchHint"
 msgstr "Разрешение выдано, перезапустите Soufflé."
 
 #: ui/components/onboarding/permissions_step.slint:64
-msgctxt "PermissionsStep"
-msgid "Un problème persiste ? Réparez l'entrée Accessibilité."
+msgid "permissions.repairHint"
 msgstr "Не помогло? Исправьте запись в разделе «Универсальный доступ»."
 
 #: ui/components/onboarding/permissions_step.slint:67
-msgctxt "PermissionsStep"
-msgid "Réglages Système"
+msgid "permissions.systemSettings"
 msgstr "Системные настройки"
 
 #: ui/components/onboarding/permissions_step.slint:129
-msgctxt "PermissionsStep"
-msgid "Accordé"
+msgid "permissions.granted"
 msgstr "Разрешено"
 
 #: ui/components/onboarding/permissions_step.slint:135
-msgctxt "PermissionsStep"
-msgid "Non pris en charge"
+msgid "permissions.unsupported"
 msgstr "Не поддерживается"
 
 #: ui/components/onboarding/permissions_step.slint:142
-msgctxt "PermissionsStep"
-msgid "Vérification…"
+#: ui/components/onboarding/permissions_step.slint:202
+msgid "permissions.checking"
 msgstr "Проверка…"
 
 #: ui/components/onboarding/permissions_step.slint:196
-msgctxt "PermissionsStep"
-msgid "Relancer Soufflé"
+msgid "permissions.relaunch"
 msgstr "Перезапустить Soufflé"
 
 #: ui/components/onboarding/permissions_step.slint:202
-msgctxt "PermissionsStep"
-msgid "Réparer"
+msgid "permissions.repair"
 msgstr "Исправить"
 
 #: ui/components/onboarding/permissions_step.slint:209
-msgctxt "PermissionsStep"
-msgid ""
-"Une autre copie de Soufflé est installée ({}). macOS peut lui attribuer "
-"l'autorisation Accessibilité : supprimez-la si vous ne l'utilisez pas."
+msgid "permissions.duplicateInstall"
 msgstr "Установлена ещё одна копия Soufflé ({}). macOS может выдать разрешение «Универсальный доступ» именно ей. Удалите эту копию, если не пользуетесь ею."
 
 #: ui/components/onboarding/markdown_view.slint:30
-msgctxt "MarkdownView"
-msgid "•"
+msgid "markdown.bullet"
 msgstr "•"
 
 #: ui/components/onboarding/update_available_dialog.slint:51
-msgctxt "UpdateAvailableDialog"
-msgid "Plus tard"
+msgid "update.dialog.later"
 msgstr "Позже"
 
 #: ui/components/onboarding/update_available_dialog.slint:53
-msgctxt "UpdateAvailableDialog"
-msgid "Mise à jour disponible"
+msgid "update.dialog.title"
 msgstr "Доступно обновление"
 
 #: ui/components/onboarding/update_available_dialog.slint:54
-msgctxt "UpdateAvailableDialog"
-msgid "Version {}"
+msgid "update.dialog.version"
 msgstr "Версия {}"
 
 #: ui/components/onboarding/update_available_dialog.slint:56
-msgctxt "UpdateAvailableDialog"
-msgid "Téléchargement…"
+#: ui/components/onboarding/update_available_dialog.slint:81
+msgid "update.dialog.downloading"
 msgstr "Скачивание…"
 
 #: ui/components/onboarding/update_available_dialog.slint:58
-msgctxt "UpdateAvailableDialog"
-msgid "Installer et redémarrer"
+msgid "update.dialog.installAndRestart"
 msgstr "Установить и перезапустить"
 
 #: ui/components/onboarding/update_available_dialog.slint:61
-msgctxt "UpdateAvailableDialog"
-msgid "Ouvrir la page de release"
+msgid "update.dialog.releasePage"
 msgstr "Открыть страницу выпуска"
 
 #: ui/components/onboarding/update_available_dialog.slint:62
-msgctxt "UpdateAvailableDialog"
-msgid "Réessayer"
+msgid "update.dialog.retry"
 msgstr "Повторить"
 
 #: ui/components/onboarding/update_available_dialog.slint:63
-msgctxt "UpdateAvailableDialog"
-msgid "Télécharger la mise à jour"
+#: ui/components/settings/about_section.slint:56
+msgid "update.dialog.download"
 msgstr "Скачать обновление"

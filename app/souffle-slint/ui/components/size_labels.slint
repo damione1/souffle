@@ -1,14 +1,14 @@
 // Unit names and the decimal separator follow the interface language.
 export global SizeLabels {
     public pure function storage(kib: float) -> string {
-        if kib >= 1048576 { return @tr("{} Go", (kib / 1048576).to-fixed(1)); }
-        if kib >= 1024 { return @tr("{} Mo", (kib / 1024).to-fixed(1)); }
-        return @tr("{} Ko", Math.max(kib, 1).to-fixed(0));
+        if kib >= 1048576 { return @tr("storage.size.gigabytes", (kib / 1048576).to-fixed(1)); }
+        if kib >= 1024 { return @tr("storage.size.megabytes", (kib / 1024).to-fixed(1)); }
+        return @tr("storage.size.kilobytes", Math.max(kib, 1).to-fixed(0));
     }
     public pure function download(megabytes: float) -> string {
-        return @tr("{} Mo", megabytes.to-fixed(1));
+        return @tr("storage.size.megabytes", megabytes.to-fixed(1));
     }
     public pure function download-progress(done: float, total: float) -> string {
-        return @tr("{} / {} Mo", done.to-fixed(1), total.to-fixed(1));
+        return @tr("storage.size.downloadProgress", done.to-fixed(1), total.to-fixed(1));
     }
 }

@@ -13,15 +13,15 @@ export component CompressionStatus inherits VerticalLayout {
     vertical-stretch: 0;
     if CompressionUi.model-phase == CompressionModelPhase.queued || CompressionUi.model-phase == CompressionModelPhase.downloading || CompressionUi.model-phase == CompressionModelPhase.preparing: KitProgress {
         mode: ProgressMode.indeterminate;
-        label: CompressionUi.model-phase == CompressionModelPhase.queued ? @tr("Installation du modèle en attente…")
-            : CompressionUi.model-phase == CompressionModelPhase.downloading ? @tr("Téléchargement du modèle : {}", SizeLabels.download-progress(CompressionUi.downloaded-megabytes, CompressionUi.download-megabytes))
-            : @tr("Préparation locale du modèle fp16…");
+        label: CompressionUi.model-phase == CompressionModelPhase.queued ? @tr("compression.model.queued")
+            : CompressionUi.model-phase == CompressionModelPhase.downloading ? @tr("compression.model.downloading", SizeLabels.download-progress(CompressionUi.downloaded-megabytes, CompressionUi.download-megabytes))
+            : @tr("compression.model.preparing");
     }
     if CompressionUi.model-phase != CompressionModelPhase.queued && CompressionUi.model-phase != CompressionModelPhase.downloading && CompressionUi.model-phase != CompressionModelPhase.preparing: AppText {
-        text: CompressionUi.model-phase == CompressionModelPhase.not-downloaded ? @tr("Modèle de compression non téléchargé ({})", SizeLabels.download(CompressionUi.model-megabytes))
-            : CompressionUi.model-phase == CompressionModelPhase.deleting ? @tr("Suppression du modèle…")
-            : CompressionUi.model-phase == CompressionModelPhase.ready ? @tr("Modèle local prêt ({})", SizeLabels.download(CompressionUi.model-megabytes))
-            : @tr("Le modèle de compression doit être réinstallé.");
+        text: CompressionUi.model-phase == CompressionModelPhase.not-downloaded ? @tr("compression.model.missing", SizeLabels.download(CompressionUi.model-megabytes))
+            : CompressionUi.model-phase == CompressionModelPhase.deleting ? @tr("compression.model.removing")
+            : CompressionUi.model-phase == CompressionModelPhase.ready ? @tr("compression.model.ready", SizeLabels.download(CompressionUi.model-megabytes))
+            : @tr("compression.model.reinstall");
         typography: Typography.secondary;
         color: Theme.text-muted;
         wrap: word-wrap;
@@ -31,19 +31,19 @@ export component CompressionStatus inherits VerticalLayout {
         alignment: start;
         spacing: 8px;
         if SummarizationUi.enabled && (CompressionUi.model-phase == CompressionModelPhase.not-downloaded || CompressionUi.model-phase == CompressionModelPhase.failed): CompactButton {
-            text: CompressionUi.model-phase == CompressionModelPhase.failed ? @tr("Réessayer le téléchargement") : @tr("Télécharger le modèle");
+            text: CompressionUi.model-phase == CompressionModelPhase.failed ? @tr("compression.model.retry") : @tr("compression.model.download");
             activated => { CompressionUi.download(); }
         }
         if CompressionUi.model-phase == CompressionModelPhase.queued || CompressionUi.model-phase == CompressionModelPhase.downloading || CompressionUi.model-phase == CompressionModelPhase.preparing: CompactButton {
-            text: @tr("Annuler le téléchargement"); intent: ButtonIntent.outline;
+            text: @tr("compression.model.cancelDownload"); intent: ButtonIntent.outline;
             activated => { CompressionUi.cancel-download(); }
         }
         if root.allow-removal && CompressionUi.cache-present && CompressionUi.model-phase != CompressionModelPhase.deleting: CompactButton {
-            text: root.confirming ? @tr("Confirmer la suppression") : @tr("Supprimer le modèle de compression");
+            text: root.confirming ? @tr("compression.model.confirmRemove") : @tr("compression.model.remove");
             intent: root.confirming ? ButtonIntent.destructive : ButtonIntent.outline;
             activated => { if root.confirming { CompressionUi.remove-model(); root.confirming = false; } else { root.confirming = true; } }
         }
-        if root.confirming: CompactButton { text: @tr("Annuler"); intent: ButtonIntent.quiet; activated => { root.confirming = false; } }
+        if root.confirming: CompactButton { text: @tr("compression.model.cancel"); intent: ButtonIntent.quiet; activated => { root.confirming = false; } }
     }
-    if root.confirming: AppText { text: @tr("Les versions compactes et les préférences seront conservées. Le modèle pourra être téléchargé à nouveau."); typography: Typography.hint; color: Theme.text-muted; wrap: word-wrap; }
+    if root.confirming: AppText { text: @tr("compression.model.removalHint"); typography: Typography.hint; color: Theme.text-muted; wrap: word-wrap; }
 }

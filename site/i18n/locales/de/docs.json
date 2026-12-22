@@ -55,7 +55,7 @@
       "h": "Berechtigungen",
       "blocks": [
         {
-          "p": "Der Einrichtungsassistent hat einen optionalen Schritt „Berechtigungen“. Überspringst du ihn, fragt Soufflé jede Berechtigung erst an, wenn du die passende Funktion verwendest. Eine Ausnahme sind die Mitteilungen: Sie werden beim Start der App angefragt. Einstellungen → System → Berechtigungen zeigt den aktuellen Status und führt direkt zum passenden Bereich der Systemeinstellungen."
+          "p": "Der Einrichtungsassistent hat einen optionalen Schritt „Berechtigungen“. Überspringst du ihn, fragt Soufflé jede Berechtigung erst an, wenn du die passende Funktion verwendest. Eine Ausnahme sind die Mitteilungen: Sie werden beim Start der App angefragt. Die vier Berechtigungen aus der Einrichtung findest du unter Einstellungen → System → Berechtigungen → Berechtigungen prüfen."
         },
         {
           "table": [
@@ -109,7 +109,7 @@
           "p": "Apps, die simuliertes Einsetzen ablehnen (Terminals, geschützte Felder), können stattdessen simulierte Tastatureingaben erhalten. Bei aktivem automatischem Einsetzen bietet „Einsetzmethode“ unter Einstellungen → Oberfläche → Erweitert drei Möglichkeiten: „Zwischenablage (⌘V)“, „Simulierte Tastatureingabe“ oder „Zielfeld“, das über „Bedienungshilfen“ direkt in das aktive Feld schreibt."
         },
         {
-          "p": "Vor dem Einsetzen laufen zwei Schritte, die sich einzeln abschalten lassen. <strong>Diktatüberarbeitung</strong> ist standardmäßig aktiv, wenn ein Anbieter verfügbar ist. Sie schickt das unbearbeitete Transkript mit einer anpassbaren Prompt-Vorlage (Bereinigung, Geschäftliche E-Mail, Stichpunkte, Ohne Füllwörter) durch ein lokales Sprachmodell und benötigt Apple Intelligence oder Ollama. <strong>Aus Korrekturen lernen</strong> steht standardmäßig auf „Automatisch“ und beobachtet das Feld kurz nach dem Einsetzen: Korrigierst du einen falsch verstandenen Namen von Hand, merkt sich Soufflé die Schreibweise unter „Wörterbuch“ in Einstellungen → Transkription. Dafür muss das automatische Einsetzen aktiv sein und gelingen. Der Modus „Vorschläge“ fragt vor dem Hinzufügen nach und schlägt auch während eines Meetings Korrekturen vor."
+          "p": "Nach dem Diktat sind zwei Funktionen verfügbar, die du einzeln ausschalten kannst. <strong>Diktatüberarbeitung</strong> ist standardmäßig aktiv, wenn ein Anbieter verfügbar ist. Sie schickt das unbearbeitete Transkript mit einer anpassbaren Prompt-Vorlage (Bereinigung, Geschäftliche E-Mail, Stichpunkte, Ohne Füllwörter) durch ein lokales Sprachmodell und benötigt Apple Intelligence oder Ollama. <strong>Aus Korrekturen lernen</strong> steht standardmäßig auf „Automatisch“ und beobachtet das Feld kurz nach dem Einsetzen: Korrigierst du einen falsch verstandenen Namen von Hand, merkt sich Soufflé die Schreibweise unter „Wörterbuch“ in Einstellungen → Transkription. Dafür muss das automatische Einsetzen aktiv sein und gelingen. Der Modus „Vorschläge“ fragt vor dem Hinzufügen nach und schlägt auch während eines Meetings Korrekturen vor."
         },
         {
           "p": "<strong>Textbausteine</strong> findest du unter Einstellungen → Transkription: Beginne ein Diktat mit einer Auslösephrase, und Soufflé setzt stattdessen den hinterlegten Text ein. Groß- und Kleinschreibung sowie Akzente spielen keine Rolle, und eine KI-Überarbeitung findet dabei nicht statt. In der Menüleiste gibt es außerdem <em>Letztes Transkript kopieren</em>, wenn du das vorherige Diktat noch einmal brauchst, und <em>Kurzbefehl pausieren (1 h)</em>, wenn du die Taste für etwas anderes brauchst."
@@ -167,7 +167,7 @@
           "p": "Ein Meeting nimmt dein Mikrofon und ab macOS 14.4 auch das Systemaudio auf. Parakeet, Whisper, Kyutai und, falls verfügbar, Apple Speech halten <em>Ich</em> und <em>Andere</em> auseinander. Getrennt werden dabei die Audioquellen, nicht die einzelnen Personen am anderen Ende. Whisper und Parakeet zeigen eine Live-Vorschau, die sich bis zum endgültigen Text noch ändern kann."
         },
         {
-          "p": "Um den Ablauf musst du dich kaum kümmern: Die App meldet sich, wenn ein Meeting aus dem Kalender beginnt, und die heutigen Termine haben auf der Startseite eine Starttaste. Soufflé erkennt, wenn das Meeting vorbei zu sein scheint, und stoppt nach einer Warnung von selbst. Hängt die Engine oder verschwindet das Mikrofon, wird die Aufnahme wiederhergestellt oder das Vorhandene gerettet. Geht der Mac in den Ruhezustand, wird die Aufnahme sauber abgeschlossen, und Soufflé bietet beim Aufwachen an, sie fortzusetzen. Auch ein gestopptes Meeting lässt sich mit <em>Aufnahme fortsetzen</em> wieder aufnehmen: Damit kommt eine weitere Aufnahme zum selben Meeting hinzu. Reagiert ein Mikrofon nicht mehr, erscheint ein Hinweis mit der Taste <em>Soufflé neu starten</em>."
+          "p": "Um den Ablauf musst du dich kaum kümmern: Die App meldet sich, wenn ein Meeting aus dem Kalender beginnt, und die heutigen Termine haben auf der Startseite eine Starttaste. Soufflé erkennt, wenn das Meeting vorbei zu sein scheint, und stoppt nach einer Warnung von selbst. Hängt die Engine oder verschwindet das Mikrofon, wird die Aufnahme wiederhergestellt oder das Vorhandene gerettet. Geht der Mac in den Ruhezustand, wird die Aufnahme sauber abgeschlossen, und Soufflé bietet beim Aufwachen an, sie fortzusetzen. Auch ein gestopptes Meeting lässt sich mit <em>Fortsetzen</em> wieder aufnehmen: Damit kommt eine weitere Aufnahme zum selben Meeting hinzu. Reagiert ein Mikrofon nicht mehr, erscheint ein Hinweis mit der Taste <em>Soufflé neu starten</em>."
         },
         {
           "p": "Nach 10 Minuten ohne Sprache warnt dich Soufflé und stoppt das Meeting 2 Minuten später, sofern du nicht abbrichst. Spätestens nach 4 Stunden ist in jedem Fall Schluss. Der Schalter „Meetings automatisch stoppen“ unter Einstellungen → Audio schaltet beides ab. Dort legst du auch fest, welches Mikrofon Soufflé bevorzugt."
@@ -179,7 +179,7 @@
           "p": "Startest du ein Meeting über einen Kalendertermin, werden die Teilnehmenden daraus übernommen. Namen kannst du von Hand hinzufügen oder entfernen, während der Aufnahme oder später auf der Seite des Meetings. Vorschläge stammen aus deinen früheren Meetings, deshalb fragt Soufflé nicht nach Zugriff auf deine Kontakte. Nach einer Änderung gilt eine vorhandene Zusammenfassung als veraltet."
         },
         {
-          "p": "Wenn du Soufflé während eines startenden oder laufenden Meetings über die Menüleiste, mit ⌘Q oder über das Dock beendest, fragt die App nach. Export, Audioexport und Zusammenfassung stehen für ein Meeting, das noch aufgenommen wird, nicht zur Verfügung."
+          "p": "Wenn du Soufflé während eines startenden oder laufenden Meetings über die Menüleiste, mit ⌘Q oder über das Dock beendest, fragt die App nach. Während der Aufnahme kannst du den bisherigen Text exportieren. Erst nach der Aufnahme kannst du das Audio exportieren oder eine Zusammenfassung erstellen."
         },
         {
           "p": "Auf der Seite eines Meetings kannst du das Transkript kopieren, das Meeting exportieren oder löschen. Zusammenfassungen (derzeit nur auf Französisch oder Englisch) und Kompaktversionen erscheinen dort erst, wenn du die experimentelle Funktion unter Einstellungen → KI → Zusammenfassungen aktivierst."
@@ -285,11 +285,11 @@
         {
           "table": [
             [
-              "Kyutai STT 1B",
+              "Kyutai STT 1B FR/EN",
               "Voreingestellt, aber nur für Französisch und Englisch. Etwa 2,4 GB, Metal-GPU über Candle. Schreibt fortlaufend mit, während du sprichst. Für Deutsch: Parakeet oder Whisper."
             ],
             [
-              "Kyutai STT 2.6B",
+              "Kyutai STT 2.6B EN",
               "Nur Englisch, höhere Qualität, etwa 5,6 GB. Schreibt fortlaufend mit, während du sprichst. Das Modell erkennt keine Pausen, deshalb können bei langem Sprechen ohne Unterbrechung alle 28 Sekunden etwa 2,5 Sekunden verloren gehen."
             ],
             [
@@ -332,7 +332,7 @@
             ],
             [
               "Nach dem Diktat automatisch einsetzen<br><span class=\"docs-tab\">Oberfläche</span>",
-              "Ein: Der Text landet in der App, die du gerade verwendest. Aus (Standard): Er wird in die Zwischenablage kopiert."
+              "Ein: Der Text landet in der App, die du gerade verwendest. Aus: Er wird in die Zwischenablage kopiert."
             ],
             [
               "Einsetzverzögerung (ms)<br><span class=\"docs-tab\">Oberfläche › Erweitert</span>",
@@ -395,7 +395,7 @@
               "„Nicht behalten“, „7 Tage behalten“, „30 Tage behalten“ oder „Unbegrenzt behalten“. Abgelaufenes Audio wird stündlich entfernt, außerdem nach dem Aufwachen des Mac und beim Ändern der Einstellung, aber nie während einer Aufnahme."
             ],
             [
-              "Geladenes Modell löschen<br><span class=\"docs-tab\">Transkription</span>",
+              "Heruntergeladenes Modell löschen<br><span class=\"docs-tab\">Transkription</span>",
               "Löscht das ausgewählte Transkriptionsmodell von der Festplatte. Ein Modell im Arbeitsspeicher wird zuerst entladen. Während einer Aufnahme nicht verfügbar. Bleibt das Modell ausgewählt, lädt Soufflé es beim nächsten Start erneut herunter."
             ],
             [
@@ -753,11 +753,11 @@
             ],
             [
               "Ein Kurzbefehl mit nur einer Taste für „Gedrückt halten zum Sprechen“ tut nichts",
-              "Einzelne Sondertasten und F5 bis F12 brauchen für den nativen Event Tap die Berechtigung „Bedienungshilfen“. Einstellungen → System → Berechtigungen führt dorthin."
+              "Einzelne Sondertasten und F5 bis F12 brauchen für den nativen Event Tap die Berechtigung „Bedienungshilfen“. Einstellungen → System → Berechtigungen → Berechtigungen prüfen führt dorthin."
             ],
             [
               "Der diktierte Text wird nicht eingesetzt",
-              "Vielleicht ist das automatische Einsetzen aus, dann wartet der Text in der Zwischenablage. Sonst liegt es an der Berechtigung „Bedienungshilfen“. Ist Soufflé dort bereits aufgeführt und aktiviert, kann der Eintrag nach einem Update veraltet sein: Entferne ihn mit der Minustaste und füge ihn wieder hinzu, oder klicke auf <em>Reparieren</em> unter Einstellungen → System → Berechtigungen."
+              "Vielleicht ist das automatische Einsetzen aus, dann wartet der Text in der Zwischenablage. Sonst liegt es an der Berechtigung „Bedienungshilfen“. Ist Soufflé dort bereits aufgeführt und aktiviert, kann der Eintrag nach einem Update veraltet sein: Entferne ihn mit der Minustaste und füge ihn wieder hinzu, oder klicke auf <em>Reparieren</em> unter Einstellungen → System → Berechtigungen → Berechtigungen prüfen."
             ],
             [
               "Eine App lehnt das Einsetzen ab",
@@ -800,7 +800,7 @@
           "p": "In beiden Fällen bleiben deine Daten erhalten. Um auch sie zu entfernen, beende Soufflé und lösche <code>~/Library/Application&nbsp;Support/com.souffle.desktop/</code>: Dort liegen Meetings, Diktate, Audioaufnahmen und Modelle."
         },
         {
-          "p": "Um Speicherplatz ohne Deinstallation freizugeben, wähle ein nicht mehr benötigtes Transkriptionsmodell aus und lösche es unter Einstellungen → Transkription → Geladenes Modell löschen. Wähle danach das Modell aus, das du behalten möchtest: Ein gelöschtes Modell, das ausgewählt bleibt, wird beim nächsten Start erneut heruntergeladen."
+          "p": "Um Speicherplatz ohne Deinstallation freizugeben, wähle ein nicht mehr benötigtes Transkriptionsmodell aus und lösche es unter Einstellungen → Transkription → Heruntergeladenes Modell löschen. Wähle danach das Modell aus, das du behalten möchtest: Ein gelöschtes Modell, das ausgewählt bleibt, wird beim nächsten Start erneut heruntergeladen."
         }
       ]
     },
@@ -830,7 +830,7 @@
           "p": "Am schnellsten hilft <em>Diagnose kopieren</em> unter Einstellungen → System → Diagnose. Damit kopierst du die App-Version, den Zustand der Verarbeitung, ob die ausführliche Protokollierung aktiv ist, die Pfade zu Daten und Protokollen sowie die letzten Zeilen des Protokolls. Zeilen mit Transkripttext werden entfernt, und dein Benutzerordner erscheint als <code>~</code>. Setze das Ergebnis in das Issue ein."
         },
         {
-          "p": "Der Schalter <em>Ausführliche Protokollierung</em> auf derselben Seite stellt das Protokoll auf die Stufe Debug und schreibt den erkannten Text in die Protokolldatei auf deinem Mac. In der kopierten Diagnose werden diese Zeilen entfernt. Solange er aktiv ist, können auch die ersten 3 Sekunden des Mikrofons eines Diktats oder Meetings in eine Datei im Datenordner geschrieben werden, die danach wieder gelöscht wird. Für die Entwicklung lässt sich mit <code>SOUFFLE_LOG</code> (zum Beispiel <code>SOUFFLE_LOG=souffle=trace,warn</code>) der Protokollfilter für einen Start festlegen. Er hat Vorrang vor dem Schalter."
+          "p": "Der Schalter <em>Ausführliche Protokollierung</em> auf derselben Seite stellt das Protokoll auf die Stufe Debug und schreibt den erkannten Text in die Protokolldatei auf deinem Mac. In der kopierten Diagnose werden diese Zeilen entfernt. Solange er aktiv ist, können auch bei einem Diktat oder Meeting die ersten 3 Sekunden der Mikrofonaufnahme in eine Datei im Datenordner geschrieben werden, die am Ende der Sitzung gelöscht wird. Für die Entwicklung lässt sich mit <code>SOUFFLE_LOG</code> (zum Beispiel <code>SOUFFLE_LOG=souffle=trace,warn</code>) der Protokollfilter für einen Start festlegen. Er hat Vorrang vor dem Schalter."
         },
         {
           "p": "Die Aufnahme zur Echounterdrückung, die mit <code>SOUFFLE_AEC_DIAGNOSTIC=1</code> geschrieben wird, belegt etwa 1,38 GB pro Stunde und endet nach einer Stunde. Sie enthält den Ton des Meetings, gib sie also nicht weiter."

@@ -39,10 +39,10 @@ export global MeetingExportMenu {
     // The text formats, then the audio row disabled with the given label.
     pure callback live-rows(string) -> [OptionRow];
     public pure function label(value: MeetingExportFormat) -> string {
-        if value == MeetingExportFormat.markdown { return @tr("MeetingDetail" => "Markdown (.md)"); }
-        if value == MeetingExportFormat.json { return @tr("MeetingDetail" => "JSON (.json)"); }
-        if value == MeetingExportFormat.srt { return @tr("MeetingDetail" => "Sous-titres (.srt)"); }
-        if value == MeetingExportFormat.vtt { return @tr("MeetingDetail" => "Sous-titres (.vtt)"); }
+        if value == MeetingExportFormat.markdown { return @tr("meeting.detail.export.markdown"); }
+        if value == MeetingExportFormat.json { return @tr("meeting.detail.export.json"); }
+        if value == MeetingExportFormat.srt { return @tr("meeting.detail.export.srt"); }
+        if value == MeetingExportFormat.vtt { return @tr("meeting.detail.export.vtt"); }
         return "";
     }
 }
@@ -159,8 +159,8 @@ export component MeetingDetail inherits Rectangle {
     property <bool> show-transcript: !root.is-empty-meeting && root.view == MeetingDetailView.transcript;
     property <bool> show-reading: !root.show-transcript;
     property <[OptionRow]> view-options: [
-        { token: 0, generation: 0, label: @tr("Lecture"), description: "", disabled: false },
-        { token: 1, generation: 0, label: @tr("Transcription"), description: "", disabled: false },
+        { token: 0, generation: 0, label: @tr("meeting.detail.reading"), description: "", disabled: false },
+        { token: 1, generation: 0, label: @tr("meeting.detail.transcript"), description: "", disabled: false },
     ];
 
     function confirm-delete() {
@@ -200,8 +200,8 @@ export component MeetingDetail inherits Rectangle {
 
                     KitInline {
                         back-btn := CompactButton {
-                            accessible-name: @tr("Retour \u{e0} l'historique");
-                            text: @tr("Historique");
+                            accessible-name: @tr("meeting.detail.backToHistory");
+                            text: @tr("meeting.detail.history");
                             intent: ButtonIntent.quiet;
                             leading-icon: LucideArrows.arrow-left();
                             activated => { root.back-requested(); }
@@ -222,7 +222,7 @@ export component MeetingDetail inherits Rectangle {
                                 padding-inline: 0px;
                                 padding-block: 0px;
                                 height: Typography.title-display.size * 1.4;
-                                accessible-name: @tr("Renommer la réunion");
+                                accessible-name: @tr("meeting.detail.rename");
                                 activated => { root.title-draft = root.title; root.editing-title = true; }
                                 AppText {
                                     text: root.title;
@@ -238,7 +238,7 @@ export component MeetingDetail inherits Rectangle {
                             // asked to rename: focus the field right away.
                             if root.editing-title: KitTextField {
                                 text <=> root.title-draft;
-                                accessible-name: @tr("Titre de la réunion");
+                                accessible-name: @tr("meeting.detail.title");
                                 text-size: Typography.title-display.size;
                                 init => { self.take-focus(); }
                                 escape-behavior: TextEscapeBehavior.cancel;
@@ -251,13 +251,13 @@ export component MeetingDetail inherits Rectangle {
                                 gap: compact;
                                 alignment: start;
 
-                                MetaMono { text: @tr("{0}/{1}/{2} {3}:{4}", root.meta.day, root.meta.month, root.meta.year, root.meta.hour, root.meta.minute); }
+                                MetaMono { text: @tr("meeting.detail.dateTime", root.meta.day, root.meta.month, root.meta.year, root.meta.hour, root.meta.minute); }
                                 MetaText { text: "·"; accessible-role: none; }
                                 MetaMono { text: root.meta.duration; }
                                 MetaText { text: "·"; accessible-role: none; }
-                                MetaText { text: @tr("{n} segment" | "{n} segments" % root.meta.segments); }
+                                MetaText { text: @tr("meeting.detail.segmentCount" | "meeting.detail.segmentCount.plural" % root.meta.segments); }
                                 if root.meta.sessions > 1: MetaText { text: "·"; accessible-role: none; }
-                                if root.meta.sessions > 1: MetaText { text: @tr("{n} session" | "{n} sessions" % root.meta.sessions); }
+                                if root.meta.sessions > 1: MetaText { text: @tr("meeting.detail.sessionCount" | "meeting.detail.sessionCount.plural" % root.meta.sessions); }
 
                                 if root.model-label != "": MetaText { text: "·"; accessible-role: none; }
 
@@ -286,8 +286,8 @@ export component MeetingDetail inherits Rectangle {
                                 alignment: end;
 
                                 if root.can-resume: resume-btn := CompactButton {
-                                    accessible-name: @tr("Reprendre l'enregistrement");
-                                    text: @tr("Reprendre");
+                                    accessible-name: @tr("meeting.detail.resumeLabel");
+                                    text: @tr("meeting.detail.resume");
                                     intent: ButtonIntent.primary;
                                     leading-icon: LucideMultimedia.mic();
                                     activated => { root.resume-requested(); }
@@ -295,11 +295,11 @@ export component MeetingDetail inherits Rectangle {
 
                                 if !root.is-empty-meeting: export-btn := KitDropdownMenu {
                                     control-size: ControlSize.compact;
-                                    text: @tr("Exporter");
-                                    accessible-name: @tr("Exporter la réunion");
+                                    text: @tr("meeting.detail.export");
+                                    accessible-name: @tr("meeting.detail.exportLabel");
                                     leading-icon: LucideArrows.download();
                                     trailing-icon: { stroke: "", fill: "", viewbox: 24 };
-                                    options: MeetingExportMenu.rows(root.has-audio, @tr("Audio (.ogg)"));
+                                    options: MeetingExportMenu.rows(root.has-audio, @tr("meeting.detail.export.audio"));
                                     disabled: root.delete-permission.blocked;
                                     chosen(row) => {
                                         if row.token >= 0 && row.token < MeetingExportMenu.formats.length {
@@ -344,7 +344,7 @@ export component MeetingDetail inherits Rectangle {
                             control-width: ControlWidth.intrinsic;
                             control-size: ControlSize.compact;
                             horizontal-stretch: 0;
-                            label: @tr("Affichage de la réunion");
+                            label: @tr("meeting.detail.view");
                             options: root.view-options;
                             selected: { present: true, token: root.view == MeetingDetailView.transcript ? 1 : 0 };
                             chosen(row) => { root.show-view(row.token == 1 ? MeetingDetailView.transcript : MeetingDetailView.reading); }
@@ -359,8 +359,8 @@ export component MeetingDetail inherits Rectangle {
                     }
 
                     if root.wake-resume-notice == WakeResumeNotice.interrupted: StatusBanner {
-                        message: @tr("La mise en veille a interrompu cette réunion. Reprenez l'enregistrement pour continuer.");
-                        action-label: root.can-resume ? @tr("Reprendre") : "";
+                        message: @tr("meeting.detail.interrupted");
+                        action-label: root.can-resume ? @tr("meeting.detail.resume") : "";
                         action-intent: ButtonIntent.primary;
                         actions-placement: AlertActions.inline;
                         action-triggered => { root.resume-requested(); }
@@ -396,14 +396,14 @@ export component MeetingDetail inherits Rectangle {
                                 padding: 28px;
                                 spacing: 6px;
                                 AppText {
-                                    text: @tr("Cette réunion ne contient aucun enregistrement.");
+                                    text: @tr("meeting.detail.empty");
                                     typography: Typography.body-strong;
                                     color: Theme.text-primary;
                                     horizontal-alignment: center;
                                     wrap: word-wrap;
                                 }
                                 AppText {
-                                    text: @tr("Aucun audio, aucune transcription et aucun résumé.");
+                                    text: @tr("meeting.detail.noContent");
                                     typography: Typography.content;
                                     color: Theme.text-muted;
                                     horizontal-alignment: center;
@@ -470,7 +470,7 @@ export component MeetingDetail inherits Rectangle {
                                     }
 
                                     AppText {
-                                        text: @tr("Notes");
+                                        text: @tr("meeting.detail.notes.title");
                                         typography: Typography.body-strong;
                                         color: Theme.text-primary;
                                         vertical-alignment: center;
@@ -478,12 +478,12 @@ export component MeetingDetail inherits Rectangle {
                                     }
 
                                     if root.notes-save-state == NotesSaveState.saved: KitText {
-                                        text: @tr("Enregistr\u{e9}");
+                                        text: @tr("meeting.detail.notes.saved");
                                         role: TypographyRole.caption;
                                         vertical-alignment: center;
                                     }
                                     if root.notes-save-state == NotesSaveState.pending: KitText {
-                                        text: @tr("Enregistrement\u{2026}");
+                                        text: @tr("meeting.detail.notes.saving");
                                         role: TypographyRole.caption;
                                         vertical-alignment: center;
                                     }
@@ -494,13 +494,13 @@ export component MeetingDetail inherits Rectangle {
                                     min-lines: 3;
                                     max-lines: 3;
                                     padding-block-start: 14px;
-                                    placeholder: @tr("Ajoutez les décisions, actions et noms importants…");
-                                    accessible-name: @tr("Notes de la réunion");
+                                    placeholder: @tr("meeting.detail.notes.placeholder");
+                                    accessible-name: @tr("meeting.detail.notes.input");
                                     edited(value) => { root.notes-changed(value); }
                                 }
 
                                 KitText {
-                                    text: @tr("Les notes sont enregistr\u{e9}es avec la r\u{e9}union et am\u{e9}liorent le r\u{e9}sum\u{e9}.");
+                                    text: @tr("meeting.detail.notes.help");
                                     role: TypographyRole.caption;
                                 }
                             }
@@ -522,7 +522,7 @@ export component MeetingDetail inherits Rectangle {
                                     alignment: stretch;
 
                                     AppText {
-                                        text: @tr("Transcription");
+                                        text: @tr("meeting.detail.transcript");
                                         typography: Typography.action-strong;
                                         color: Theme.text-primary;
                                         vertical-alignment: center;
@@ -530,14 +530,14 @@ export component MeetingDetail inherits Rectangle {
                                     }
 
                                     if root.transcript-segment-count > 0: CompactButton {
-                                        text: @tr("Voir la transcription complète");
+                                        text: @tr("meeting.detail.showTranscript");
                                         intent: ButtonIntent.secondary;
                                         activated => { root.show-view(MeetingDetailView.transcript); }
                                     }
                                 }
 
                                 if root.transcript-segment-count == 0: AppText {
-                                    text: @tr("Aucun texte transcrit pour cette r\u{e9}union.");
+                                    text: @tr("meeting.detail.noTranscript");
                                     color: Theme.text-muted;
                                     typography: Typography.secondary;
                                 }
@@ -560,8 +560,8 @@ export component MeetingDetail inherits Rectangle {
                             gap: compact;
 
                             if !root.confirming-delete || root.delete-permission.blocked: delete-link := CompactButton {
-                                accessible-name: @tr("Supprimer la réunion");
-                                text: @tr("Supprimer la réunion");
+                                accessible-name: @tr("meeting.detail.delete");
+                                text: @tr("meeting.detail.delete");
                                 intent: ButtonIntent.quiet;
                                 disabled: root.delete-permission.blocked;
                                 leading-icon: LucideFiles.trash();
@@ -569,15 +569,15 @@ export component MeetingDetail inherits Rectangle {
                             }
 
                             if root.confirming-delete && !root.delete-permission.blocked: AppText {
-                                text: @tr("Supprimer cette réunion définitivement ?");
+                                text: @tr("meeting.detail.deletePrompt");
                                 typography: Typography.section;
                                 color: Theme.text-primary;
                                 vertical-alignment: center;
                             }
 
                             if root.confirming-delete && !root.delete-permission.blocked: confirm-btn := CompactButton {
-                                accessible-name: @tr("Oui, supprimer");
-                                text: @tr("Oui, supprimer");
+                                accessible-name: @tr("meeting.detail.confirmDelete");
+                                text: @tr("meeting.detail.confirmDelete");
                                 intent: ButtonIntent.destructive;
                                 init => { self.take-focus(); }
                                 key-event(event) => {
@@ -588,7 +588,7 @@ export component MeetingDetail inherits Rectangle {
                             }
 
                             if root.confirming-delete && !root.delete-permission.blocked: CompactButton {
-                                text: @tr("Annuler");
+                                text: @tr("meeting.detail.cancelDelete");
                                 intent: ButtonIntent.quiet;
                                 activated => { root.confirming-delete = false; }
                             }
@@ -602,7 +602,7 @@ export component MeetingDetail inherits Rectangle {
                         }
                         if root.show-reading && root.delete-error != "": BannerAlert {
                             severity: AlertSeverity.error;
-                            message: @tr("Impossible de supprimer la réunion : {}", root.delete-error);
+                            message: @tr("meeting.detail.deleteFailed", root.delete-error);
                         }
                     }
                 }

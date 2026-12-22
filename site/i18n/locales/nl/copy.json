@@ -93,7 +93,7 @@
     "sub": "Kies Parakeet of Whisper als je Nederlands spreekt. Kyutai herkent alleen Frans en Engels. Alle vier de modellen die je downloadt, draaien lokaal. Kyutai schrijft de tekst direct mee, Whisper en Parakeet tonen een livevoorbeeld dat kan veranderen en ronden de tekst af als je stopt. Op geschikte Macs met macOS 26 is Apple Speech een andere lokale optie, met taalbestanden die macOS beheert.",
     "cards": [
       {
-        "name": "Kyutai STT 1B",
+        "name": "Kyutai STT 1B FR/EN",
         "tag": "Standaard",
         "featured": true,
         "desc": "Alleen Frans en Engels, met tekst terwijl je praat. Dicteer je in het Nederlands, kies dan Parakeet of Whisper.",
@@ -105,7 +105,7 @@
         ]
       },
       {
-        "name": "Kyutai STT 2.6B",
+        "name": "Kyutai STT 2.6B EN",
         "desc": "Alleen Engels, met tekst terwijl je praat. Merkbaar hogere kwaliteit als je de schijfruimte en het geduld hebt.",
         "chips": [
           "5,6 GB",
@@ -180,7 +180,7 @@
       }
     ],
     "permTitle": "Toestemmingen, gevraagd wanneer het nodig is",
-    "permSub": "De installatieassistent stelt ze voor. Sla je die stap over, dan vraagt een functie erom zodra dat nodig is. Instellingen toont de status van elke toestemming, met een link naar het juiste paneel van Systeeminstellingen.",
+    "permSub": "Je kunt de stap voor toestemmingen bij de configuratie overslaan. Bekijk de vier toestemmingen later via Instellingen → Systeem → Toestemmingen → Controleer toestemmingen. Bij het opstarten vraagt Soufflé apart toestemming voor meldingen.",
     "perms": [
       {
         "k": "Microfoon",
@@ -227,7 +227,7 @@
     "liveDictation": "Dicteren",
     "stop": "Stop",
     "statusReady": "Gereed",
-    "statusModel": "Parakeet TDT 0.6B v3",
+    "statusModel": "TDT 0.6B v3",
     "liveTranscript": "Livetranscriptie",
     "systemAudio": "Systeemaudio actief",
     "me": "Ik",
@@ -290,7 +290,6 @@
       {
         "title": "Reageer op het gesprek over de beveiligingsaudit. Ik denk dat we het huidige toegangsniveau moeten aanhouden tot…",
         "kind": "dictation",
-        "duration": "00:41",
         "at": "09:12"
       },
       {
@@ -425,7 +424,7 @@
     ],
     "viewTranscript": "Bekijk volledig transcript",
     "meta": [
-      "Vandaag 10:00",
+      "18-06-2026 10:00",
       "32:10",
       "94 segmenten"
     ],

@@ -55,7 +55,7 @@
       "h": "Permisos",
       "blocks": [
         {
-          "p": "El asistente de configuración tiene un paso opcional, Permisos; si lo omites, Soufflé pide cada uno cuando usas la función que lo necesita. La excepción son las notificaciones, que se piden al abrir la app. Ajustes → Sistema → Permisos muestra el estado actual de cada permiso y enlaza directamente con el panel correspondiente de Ajustes del Sistema (Configuración del Sistema en Latinoamérica)."
+          "p": "El asistente de configuración tiene un paso opcional, Permisos; si lo omites, Soufflé pide cada uno cuando usas la función que lo necesita. La excepción son las notificaciones, que se piden al abrir la app. Para consultar los cuatro permisos de la configuración inicial, ve a Ajustes → Sistema → Permisos → Comprobar los permisos."
         },
         {
           "table": [
@@ -109,10 +109,10 @@
           "p": "Las apps que rechazan un pegado sintético (terminales, campos seguros) pueden recibir pulsaciones simuladas. Con el pegado automático activado, la opción “Método de pegado” de Ajustes → Interfaz → Avanzado ofrece tres posibilidades: Portapapeles (⌘V), Escritura simulada o Campo de destino, que escribe directamente en el campo activo mediante Accesibilidad."
         },
         {
-          "p": "Antes de entregar el texto se aplican dos pasos, y puedes desactivar cada uno. <strong>Pulir el dictado con IA</strong>, activado de forma predeterminada cuando hay un proveedor disponible, pasa la transcripción por un modelo de lenguaje local con una plantilla de instrucciones editable (Limpieza, Correo profesional, Viñetas, Sin muletillas) y necesita Apple Intelligence u Ollama. <strong>Aprender de las correcciones</strong>, configurado en Automático de forma predeterminada, observa el campo justo después de pegar: corrige a mano un nombre mal entendido y Soufflé recordará esa grafía en la sección “Diccionario personalizado” de Ajustes → Transcripción. Para ello, el pegado automático debe estar activado y completarse. El modo Sugerencias pregunta antes de añadir nada y también propone correcciones durante una reunión."
+          "p": "Al terminar el dictado, intervienen dos funciones que puedes desactivar por separado. <strong>Pulir el dictado con IA</strong>, activado de forma predeterminada cuando hay un proveedor disponible, pasa la transcripción por un modelo de lenguaje local con una plantilla de instrucciones editable (Limpieza, Correo profesional, Viñetas, Sin muletillas) y necesita Apple Intelligence u Ollama. <strong>Aprender de las correcciones</strong>, configurado en Automático de forma predeterminada, observa el campo justo después de pegar: corrige a mano un nombre mal entendido y Soufflé recordará esa grafía en la sección “Diccionario personalizado” de Ajustes → Transcripción. Para ello, el pegado automático debe estar activado y completarse. El modo Sugerencias pregunta antes de añadir nada y también propone correcciones durante una reunión."
         },
         {
-          "p": "<strong>Textos rápidos por voz</strong> está en Ajustes → Transcripción: di una frase de activación al principio de un dictado y Soufflé pega en su lugar el texto preparado, sin distinguir mayúsculas ni acentos y sin aplicar el pulido con IA a ese dictado. La barra de menús también ofrece <em>Copiar la última transcripción</em>, para recuperar el dictado anterior, y <em>Pausar atajo (1 h)</em>, para cuando necesites la tecla para otra cosa."
+          "p": "La sección <strong>Textos rápidos por voz</strong> está en Ajustes → Transcripción: di una frase de activación al principio de un dictado y Soufflé pega en su lugar el texto preparado, sin distinguir mayúsculas ni acentos y sin aplicar el pulido con IA a ese dictado. La barra de menús también ofrece <em>Copiar la última transcripción</em>, para recuperar el dictado anterior, y <em>Pausar atajo (1 h)</em>, para cuando necesites la tecla para otra cosa."
         },
         {
           "p": "Los sonidos opcionales de inicio y fin confirman que el atajo ha funcionado."
@@ -167,7 +167,7 @@
           "p": "Ningún bot entra en la llamada: una reunión graba tu micrófono y, en macOS 14.4+, el audio del sistema. Parakeet, Whisper, Kyutai y Apple Speech, si está disponible, mantienen separados <em>Yo</em> y <em>Otros</em>. Se separan las fuentes de audio, no se identifica a cada persona remota. Whisper y Parakeet muestran vistas previas que pueden cambiar antes del texto final."
         },
         {
-          "p": "El proceso está pensado para que no tengas que ocuparte de él: la app te avisa cuando empieza una reunión del calendario y los eventos de hoy aparecen en Inicio con un botón para empezar a grabar. Detecta cuándo la reunión parece haber terminado y se detiene sola tras avisarte; si el motor se bloquea o el micrófono desaparece, recupera la sesión o salva lo grabado. Cuando tu Mac entra en reposo, la grabación se cierra correctamente y Soufflé ofrece reanudarla al despertar. También puedes retomar a mano una reunión detenida con <em>Reanudar grabación</em>, que añade otra sesión a la misma reunión. Si un micrófono deja de responder, un aviso lo indica y ofrece <em>Reiniciar Soufflé</em>."
+          "p": "El proceso está pensado para que no tengas que ocuparte de él: la app te avisa cuando empieza una reunión del calendario y los eventos de hoy aparecen en Inicio con un botón para empezar a grabar. Detecta cuándo la reunión parece haber terminado y se detiene sola tras avisarte; si el motor se bloquea o el micrófono desaparece, recupera la sesión o salva lo grabado. Cuando tu Mac entra en reposo, la grabación se cierra correctamente y Soufflé ofrece reanudarla al despertar. También puedes retomar a mano una reunión detenida con <em>Reanudar</em>, que añade otra sesión a la misma reunión. Si un micrófono deja de responder, un aviso lo indica y ofrece <em>Reiniciar Soufflé</em>."
         },
         {
           "p": "Tras 10 minutos sin voz, la reunión te avisa y se detiene 2 minutos después, salvo que lo canceles, con un límite de seguridad de 4 horas. Un solo interruptor, “Detener reuniones automáticamente”, en Ajustes → Audio, desactiva ambos límites; está junto a la elección del micrófono que Soufflé debe preferir."
@@ -179,7 +179,7 @@
           "p": "La lista de participantes se toma del evento del calendario cuando la reunión se inicia desde uno. Puedes añadir o quitar nombres a mano, durante la grabación o después, en la página de la reunión. Las sugerencias proceden de tus reuniones anteriores, así que Soufflé no pide acceso a Contactos. Cualquier cambio marca el resumen existente como desactualizado."
         },
         {
-          "p": "Si sales de Soufflé desde la barra de menús, con Comando+Q o desde el Dock mientras una reunión se inicia o se graba, la app pide confirmación. Mientras una reunión se graba, no se puede exportar como reunión terminada, exportar su audio ni generar su resumen."
+          "p": "Si sales de Soufflé desde la barra de menús, con Comando+Q o desde el Dock mientras una reunión se inicia o se graba, la app pide confirmación. Durante la grabación puedes exportar el texto transcrito hasta ese momento. Para exportar el audio o generar un resumen, espera a que termine la grabación."
         },
         {
           "p": "En la página de una reunión puedes copiar la transcripción, exportar la reunión o eliminarla. Las acciones de resumen y versión compacta aparecen después de activar la función experimental en Ajustes → IA → Resúmenes de reuniones."
@@ -233,7 +233,7 @@
           "p": "Un solo interruptor, <strong>Comprimir las transcripciones largas antes de resumir</strong>, acorta el texto de entrada de los pasos intermedios y guarda la versión compacta legible junto al original. Los resúmenes cortos usan el texto original y no crean ninguna versión compacta. También puedes generar o regenerar una versión compacta desde una reunión sin crear un resumen."
         },
         {
-          "p": "La primera descarga ocupa unos 713 MB y va seguida de la preparación local de unos 355 MB de pesos fp16. Una vez instalado, este proceso es local y funciona sin conexión. En Ajustes → IA también puedes eliminar el modelo de compresión, incluso con “Resúmenes de reuniones” desactivado. Las versiones compactas guardadas y las preferencias se conservan; el modelo no se puede eliminar mientras está ocupado."
+          "p": "La primera descarga ocupa unos 713 MB y va seguida de la preparación local de unos 355 MB de pesos fp16. Una vez instalado, este proceso es local y funciona sin conexión. En Ajustes → IA también puedes eliminar el modelo de compresión, incluso con la opción “Resúmenes de reuniones” desactivada. Las versiones compactas guardadas y las preferencias se conservan; el modelo no se puede eliminar mientras está ocupado."
         },
         {
           "p": "El original se conserva. Si corriges la transcripción, regenera la versión compacta para incluir esos cambios."
@@ -285,11 +285,11 @@
         {
           "table": [
             [
-              "Kyutai STT 1B",
+              "Kyutai STT 1B FR/EN",
               "Predeterminado. Solo francés e inglés, ~2,4 GB, GPU Metal mediante Candle. Escribe el texto mientras hablas."
             ],
             [
-              "Kyutai STT 2.6B",
+              "Kyutai STT 2.6B EN",
               "Solo inglés, mayor calidad, ~5,6 GB. Escribe el texto mientras hablas. No detecta las pausas, así que un discurso largo sin silencios puede perder unos 2,5 segundos cada 28 segundos."
             ],
             [
@@ -332,7 +332,7 @@
             ],
             [
               "Pegado automático tras dictar<br><span class=\"docs-tab\">Interfaz</span>",
-              "Activado: el texto va a la app que estabas usando. Desactivado, el valor predeterminado: se copia en el portapapeles."
+              "Activado: el texto va a la app que estabas usando. Desactivado: se copia en el portapapeles."
             ],
             [
               "Retardo de pegado (ms)<br><span class=\"docs-tab\">Interfaz › Avanzado</span>",
@@ -728,7 +728,7 @@
             ],
             [
               "<code>1</code>",
-              "Argumentos no válidos, un problema de preparación (perfil desconocido, modelo no descargado, WAV ilegible, fallo al cargar el modelo) o un fallo en una acción sobre reuniones o en la reproducción de eco."
+              "Argumentos no válidos, un problema de preparación (perfil desconocido, modelo no descargado, WAV ilegible, fallo al cargar el modelo) o un fallo en una acción sobre reuniones o al reproducir la grabación de diagnóstico para la cancelación de eco."
             ],
             [
               "<code>2</code>",
@@ -753,11 +753,11 @@
             ],
             [
               "El atajo de una sola tecla de “Mantener pulsado para hablar” no hace nada",
-              "Las teclas modificadoras solas y F5–F12 necesitan el permiso de Accesibilidad para la captura nativa de eventos. Ajustes → Sistema → Permisos enlaza con el panel correspondiente de Ajustes del Sistema (Configuración del Sistema en Latinoamérica)."
+              "Las teclas modificadoras solas y F5–F12 necesitan el permiso de Accesibilidad para la captura nativa de eventos. Ajustes → Sistema → Permisos → Comprobar los permisos enlaza con el panel correspondiente de Ajustes del Sistema (Configuración del Sistema en Latinoamérica)."
             ],
             [
               "El texto dictado no se inserta",
-              "Puede que el pegado automático esté desactivado; en ese caso, el texto te espera en el portapapeles. Si no, se trata del permiso de Accesibilidad. Si Soufflé ya aparece marcado en esa lista, la entrada puede haber quedado obsoleta tras una actualización: quítala con el botón menos y vuelve a añadirla, o usa <em>Reparar</em> en Ajustes → Sistema → Permisos."
+              "Puede que el pegado automático esté desactivado; en ese caso, el texto te espera en el portapapeles. Si no, se trata del permiso de Accesibilidad. Si Soufflé ya aparece marcado en esa lista, la entrada puede haber quedado obsoleta tras una actualización: quítala con el botón menos y vuelve a añadirla, o usa <em>Reparar</em> en Ajustes → Sistema → Permisos → Comprobar los permisos."
             ],
             [
               "Una app rechaza el pegado",

@@ -97,7 +97,7 @@ export component AudioPlayerSection inherits KitStack {
             }
 
             AppText {
-                text: @tr("Aucun enregistrement audio pour cette r\u{e9}union.");
+                text: @tr("meeting.player.empty");
                 typography: Typography.body;
                 color: Theme.text-muted;
                 vertical-alignment: center;
@@ -127,7 +127,7 @@ export component AudioPlayerSection inherits KitStack {
                     width: 44px;
                     height: 44px;
                     corner-radius: self.height / 2;
-                    accessible-name: root.loading ? @tr("Chargement de l'audio…") : root.is-playing ? @tr("Pause") : @tr("Lecture");
+                    accessible-name: root.loading ? @tr("meeting.player.loading") : root.is-playing ? @tr("meeting.player.pause") : @tr("meeting.player.play");
                     intent: ButtonIntent.primary;
                     control-size: ControlSize.comfortable;
                     disabled: root.loading;
@@ -157,7 +157,7 @@ export component AudioPlayerSection inherits KitStack {
                 // With no bars of its own the strip keeps its middle line,
                 // the axis the two lanes grow from.
                 seek := KitWaveformSeek {
-                    accessible-name: @tr("Position de lecture");
+                    accessible-name: @tr("meeting.player.position");
                     commands: root.two-lanes ? "" : root.waveform-commands;
                     bars: root.two-lanes ? 0 : root.waveform-bars;
                     progress: root.progress;
@@ -173,7 +173,7 @@ export component AudioPlayerSection inherits KitStack {
                 horizontal-stretch: 0;
 
                 if root.duration-label == "": AppText {
-                    text: @tr("Chargement de l'audio…");
+                    text: @tr("meeting.player.loading");
                     typography: Typography.hint;
                     color: Theme.text-muted;
                 }

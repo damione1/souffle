@@ -27,17 +27,17 @@ export component PermissionsStep inherits VerticalLayout {
     in property <bool> compact;
 
     pure function row-label(kind: PermissionKind) -> string {
-        if kind == PermissionKind.microphone { return @tr("Microphone"); }
-        if kind == PermissionKind.system-audio { return @tr("Audio système"); }
-        if kind == PermissionKind.accessibility { return @tr("Accessibilité"); }
-        if kind == PermissionKind.calendar { return @tr("Calendrier"); }
+        if kind == PermissionKind.microphone { return @tr("permissions.microphone"); }
+        if kind == PermissionKind.system-audio { return @tr("permissions.systemAudio"); }
+        if kind == PermissionKind.accessibility { return @tr("permissions.accessibility"); }
+        if kind == PermissionKind.calendar { return @tr("permissions.calendar"); }
         return "";
     }
     pure function row-description(kind: PermissionKind) -> string {
-        if kind == PermissionKind.microphone { return @tr("Nécessaire pour la dictée et les réunions."); }
-        if kind == PermissionKind.system-audio { return @tr("Capture l'autre côté d'un appel dans les réunions."); }
-        if kind == PermissionKind.accessibility { return @tr("Nécessaire pour le collage automatique et certains raccourcis."); }
-        if kind == PermissionKind.calendar { return @tr("Affiche vos réunions du jour sur l'accueil."); }
+        if kind == PermissionKind.microphone { return @tr("permissions.microphoneHint"); }
+        if kind == PermissionKind.system-audio { return @tr("permissions.systemAudioHint"); }
+        if kind == PermissionKind.accessibility { return @tr("permissions.accessibilityHint"); }
+        if kind == PermissionKind.calendar { return @tr("permissions.calendarHint"); }
         return "";
     }
     pure function row-icon(kind: PermissionKind) -> IconGlyph {
@@ -47,24 +47,24 @@ export component PermissionsStep inherits VerticalLayout {
         return LucideTime.calendar-clock();
     }
     pure function row-action-label(kind: PermissionKind) -> string {
-        if kind == PermissionKind.accessibility { return @tr("Ouvrir les Réglages"); }
-        return @tr("Autoriser");
+        if kind == PermissionKind.accessibility { return @tr("permissions.openSettings"); }
+        return @tr("permissions.allow");
     }
     pure function row-hint(kind: PermissionKind, state: AccessState) -> string {
-        if kind == PermissionKind.accessibility && state == AccessState.denied { return @tr("Accessibilité refusée ? Ouvrez Réglages Système > Confidentialité et sécurité > Accessibilité."); }
-        if kind == PermissionKind.microphone && state == AccessState.denied { return @tr("Refusé. Ouvrez Réglages Système pour l'autoriser."); }
-        if kind == PermissionKind.microphone && state == AccessState.no-device { return @tr("Aucun microphone détecté."); }
+        if kind == PermissionKind.accessibility && state == AccessState.denied { return @tr("permissions.accessibilityDenied"); }
+        if kind == PermissionKind.microphone && state == AccessState.denied { return @tr("permissions.denied"); }
+        if kind == PermissionKind.microphone && state == AccessState.no-device { return @tr("permissions.noMicrophone"); }
         return "";
     }
     pure function repair-text(notice: AccessibilityRepairNotice) -> string {
-        if notice == AccessibilityRepairNotice.healthy { return @tr("L'Accessibilité fonctionne, rien à réparer."); }
-        if notice == AccessibilityRepairNotice.enable-in-settings { return @tr("Activez Soufflé dans Réglages Système > Confidentialité > Accessibilité."); }
-        if notice == AccessibilityRepairNotice.not-registered { return @tr("macOS n'a pas réinscrit Soufflé. Ajoutez-le dans Réglages Système > Confidentialité > Accessibilité."); }
-        if notice == AccessibilityRepairNotice.relaunch { return @tr("Autorisation accordée, relancez Soufflé."); }
-        return @tr("Un problème persiste ? Réparez l'entrée Accessibilité.");
+        if notice == AccessibilityRepairNotice.healthy { return @tr("permissions.repairUnneeded"); }
+        if notice == AccessibilityRepairNotice.enable-in-settings { return @tr("permissions.enableAccessibility"); }
+        if notice == AccessibilityRepairNotice.not-registered { return @tr("permissions.registerAccessibility"); }
+        if notice == AccessibilityRepairNotice.relaunch { return @tr("permissions.relaunchHint"); }
+        return @tr("permissions.repairHint");
     }
     pure function row-hint-action-label(kind: PermissionKind, state: AccessState) -> string {
-        if kind == PermissionKind.microphone && state == AccessState.denied { return @tr("Réglages Système"); }
+        if kind == PermissionKind.microphone && state == AccessState.denied { return @tr("permissions.systemSettings"); }
         return "";
     }
 
@@ -126,20 +126,20 @@ export component PermissionsStep inherits VerticalLayout {
                 }
 
                 if row.state == AccessState.granted: KitBadge {
-                    text: @tr("Accordé");
+                    text: @tr("permissions.granted");
                     tone: Tone.success;
                     subtle: true;
                     dot: true;
                 }
                 if row.state == AccessState.unsupported: KitText {
-                    text: @tr("Non pris en charge");
+                    text: @tr("permissions.unsupported");
                     role: TypographyRole.caption;
                     vertical-alignment: center;
                 }
                 if row.state != AccessState.granted && row.state != AccessState.unsupported: CompactButton {
                     modal-layer: root.modal-layer;
                     intent: ButtonIntent.secondary;
-                    text: row.busy ? @tr("Vérification…") : row-action-label(row.kind);
+                    text: row.busy ? @tr("permissions.checking") : row-action-label(row.kind);
                     disabled: row.busy;
                     activated => { root.grant-requested(row.kind); }
                 }
@@ -185,7 +185,7 @@ export component PermissionsStep inherits VerticalLayout {
             || root.repair-notice == AccessibilityRepairNotice.not-registered: CompactButton {
             modal-layer: root.modal-layer;
             intent: ButtonIntent.link;
-            text: @tr("Ouvrir les Réglages");
+            text: @tr("permissions.openSettings");
             activated => { root.hint-action-requested(PermissionKind.accessibility); }
         }
         // Resetting cannot help a grant this process has not caught up
@@ -193,20 +193,20 @@ export component PermissionsStep inherits VerticalLayout {
         if root.repair-notice == AccessibilityRepairNotice.relaunch: CompactButton {
             modal-layer: root.modal-layer;
             intent: ButtonIntent.secondary;
-            text: @tr("Relancer Soufflé");
+            text: @tr("permissions.relaunch");
             activated => { root.relaunch-requested(); }
         }
         if root.repair-notice != AccessibilityRepairNotice.relaunch: CompactButton {
             modal-layer: root.modal-layer;
             intent: ButtonIntent.quiet;
-            text: root.repair-busy ? @tr("Vérification…") : @tr("Réparer");
+            text: root.repair-busy ? @tr("permissions.checking") : @tr("permissions.repair");
             disabled: root.repair-busy || root.repair-cooldown;
             activated => { root.repair-requested(); }
         }
     }
 
     if root.duplicate-app != "": AppText {
-        text: @tr("Une autre copie de Soufflé est installée ({}). macOS peut lui attribuer l'autorisation Accessibilité : supprimez-la si vous ne l'utilisez pas.", root.duplicate-app);
+        text: @tr("permissions.duplicateInstall", root.duplicate-app);
         typography: Typography.hint;
         color: Theme.text-muted;
         wrap: word-wrap;
