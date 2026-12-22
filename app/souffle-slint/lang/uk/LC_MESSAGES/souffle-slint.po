@@ -558,7 +558,7 @@ msgstr "Soufflé"
 #: ui/onboarding_view.slint:175 ui/onboarding_view.slint:200
 msgctxt "OnboardingView"
 msgid "Transcription vocale locale pour la dictée et les réunions."
-msgstr "Локальне перетворення голосу на текст для диктування та зустрічей."
+msgstr "Локальне розпізнавання мовлення для диктування й зустрічей."
 
 #: ui/onboarding_view.slint:210
 msgctxt "OnboardingView"
