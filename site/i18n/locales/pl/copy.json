@@ -73,7 +73,7 @@
     }
   ],
   "overlay": {
-    "title": "To samo dyktowanie w każdej aplikacji, której używasz",
+    "title": "Jeden skrót i mała nakładka, gdziekolwiek piszesz",
     "body": "Soufflé to nie okno, w którym się pisze. Naciskasz skrót, nad bieżącą aplikacją pojawia się mała nakładka, a tekst trafia do pola, w którym był już kursor. Czat, poczta, edytor, terminal: dla nakładki to bez różnicy, a na nagraniach ekranu jej nie widać.",
     "bullets": [
       "Tekst trafia tam, gdzie był kursor, bez kopiowania i wklejania",
