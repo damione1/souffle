@@ -642,6 +642,7 @@ impl AppSettings {
             vad_model_path,
             filler_removal_enabled: self.filler_removal,
             dictionary_correction_enabled: self.dictionary_correction,
+            ui_locale: crate::i18n::UiLocale::from_setting(&self.locale),
         }
     }
 
@@ -649,6 +650,27 @@ impl AppSettings {
         let mut settings = Self::load_read_only(db)?;
         Self::migrate_audio_device_preferences(&mut settings, db)?;
         Ok(settings)
+    }
+
+    /// On a first launch, save the interface language that matches the user's
+    /// preferred languages. The snapshot keeps its language if the save fails,
+    /// so it always agrees with what is stored.
+    pub(crate) fn adopt_first_launch_locale<S: AsRef<str>>(
+        &mut self,
+        db: &Database,
+        used_before: bool,
+        preferred: &[S],
+    ) -> Result<(), String> {
+        let Some(locale) =
+            crate::i18n::UiLocale::for_first_launch(&self.locale, used_before, preferred)
+        else {
+            return Ok(());
+        };
+        let mut detected = self.clone();
+        detected.locale = locale.code().to_string();
+        detected.save(db)?;
+        *self = detected;
+        Ok(())
     }
 
     /// Read and normalize the persisted snapshot without running migrations or
@@ -1049,29 +1071,6 @@ pub(crate) fn record_push_to_talk_change(db: &Database, now: i64) -> Result<(), 
     write_json_setting(db, SHORTCUT_PUSH_TO_TALK_CHANGED_AT_KEY, &now)
 }
 
-/// Whether the UI locale is French, for the native tray menu and pill panel
-/// labels. Seeded at bootstrap and refreshed by the settings-save effects,
-/// so a state transition can relabel both without re-reading every setting
-/// from SQLite (SOU-285).
-static UI_LOCALE_FR: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-
-/// Record the saved locale for [`ui_locale_is_french`].
-pub fn remember_ui_locale(locale: &str) {
-    UI_LOCALE_FR.store(
-        locale_is_french(locale),
-        std::sync::atomic::Ordering::Relaxed,
-    );
-}
-
-/// The locale last passed to [`remember_ui_locale`], as "is it French".
-pub fn ui_locale_is_french() -> bool {
-    UI_LOCALE_FR.load(std::sync::atomic::Ordering::Relaxed)
-}
-
-fn locale_is_french(locale: &str) -> bool {
-    locale.starts_with("fr")
-}
-
 /// The calendar-integration toggle alone: one key read, no migration. The
 /// calendar scheduler checks this before anything else so a disabled
 /// integration costs a single SELECT per settings save (SOU-285).
@@ -1213,6 +1212,34 @@ mod tests {
             serde_json::to_value(super::AppSettings::load(&db).unwrap()).unwrap()["dictionary_learning_mode"],
             "suggestions"
         );
+    }
+
+    #[test]
+    fn first_launch_locale_is_saved_once() {
+        let (db, _dir) = crate::test_helpers::fixtures::test_db();
+        let mut settings = super::AppSettings::load(&db).unwrap();
+        settings
+            .adopt_first_launch_locale(&db, false, &["ja-JP", "de-AT"])
+            .unwrap();
+        assert_eq!(settings.locale, "de");
+
+        let mut relaunched = super::AppSettings::load(&db).unwrap();
+        assert_eq!(relaunched.locale, "de");
+        relaunched
+            .adopt_first_launch_locale(&db, false, &["fr-FR"])
+            .unwrap();
+        assert_eq!(super::AppSettings::load(&db).unwrap().locale, "de");
+    }
+
+    #[test]
+    fn upgrade_of_a_used_install_saves_no_locale() {
+        let (db, _dir) = crate::test_helpers::fixtures::test_db();
+        let mut settings = super::AppSettings::load(&db).unwrap();
+        settings
+            .adopt_first_launch_locale(&db, true, &["de-DE"])
+            .unwrap();
+        assert_eq!(settings.locale, "");
+        assert_eq!(super::AppSettings::load(&db).unwrap().locale, "");
     }
 
     use super::{
@@ -2425,14 +2452,6 @@ mod tests {
                 .expect("snapshot")
                 .calendar_integration_enabled
         );
-    }
-
-    #[test]
-    fn french_locale_detection() {
-        assert!(super::locale_is_french("fr"));
-        assert!(super::locale_is_french("fr-CA"));
-        assert!(!super::locale_is_french("en"));
-        assert!(!super::locale_is_french(""));
     }
 
     /// Every key `AppSettings` persists, in the `settings` table. A renamed key

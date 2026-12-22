@@ -462,6 +462,7 @@ fn production_batch_preview_replay() {
                     vad_model_path: Some(vad_path),
                     filler_removal_enabled: true,
                     dictionary_correction_enabled: false,
+                    ui_locale: souffle_lib::i18n::UiLocale::En,
                 },
                 dictionary_entries: vec![],
                 session_terms: vec![],

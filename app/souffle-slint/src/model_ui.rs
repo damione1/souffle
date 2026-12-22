@@ -6,12 +6,14 @@
 //! of `features/transcription/catalog.ts`'s pure functions.
 
 use crate::MainWindow;
-use slint::ComponentHandle;
+use slint::{ComponentHandle, Model};
 use souffle_lib::engine::{
     TranscriptionCatalog, TranscriptionModelDescriptor, TranscriptionProfileSelection,
     TranscriptionRuntimeBackendDescriptor, TranscriptionRuntimePhase,
 };
+use souffle_lib::i18n::UiLocale;
 use souffle_lib::models::DownloadProgress;
+use strum::VariantArray;
 
 pub struct FlatModelOption {
     pub engine_id: String,
@@ -193,20 +195,25 @@ pub fn populate_options(
             .map(|s| s.replace('_', "-"))
             .unwrap_or_default();
         labels.set_speech_locale_code(code.as_str().into());
-        labels.set_speech_name_en(
-            model
-                .localized_labels
-                .get("en")
-                .map_or(code.as_str(), String::as_str)
-                .into(),
-        );
-        labels.set_speech_name_fr(
-            model
-                .localized_labels
-                .get("fr")
-                .map_or(code.as_str(), String::as_str)
-                .into(),
-        );
+        let names = crate::AppLocale::VARIANTS
+            .iter()
+            .map(|&locale| crate::SpeechName {
+                locale,
+                name: model
+                    .localized_labels
+                    .get(UiLocale::from(locale).code())
+                    .unwrap_or(&code)
+                    .into(),
+            })
+            .collect::<Vec<_>>();
+        labels.on_name_in(|names, locale| {
+            names
+                .iter()
+                .find(|entry| entry.locale == locale)
+                .map(|entry| entry.name)
+                .unwrap_or_default()
+        });
+        labels.set_speech_names(slint::VecModel::from_slice(&names));
     }
     window.set_settings_apple_speech_unavailable(unavailable_reason.is_some());
     if let Some(reason) = unavailable_reason {
@@ -300,6 +307,7 @@ mod tests {
         model.localized_labels = [
             ("en".into(), "English (United States)".into()),
             ("fr".into(), "anglais (États-Unis)".into()),
+            ("pt-BR".into(), "inglês (Estados Unidos)".into()),
         ]
         .into();
         model.backends = vec![TranscriptionRuntimeBackendDescriptor {
@@ -328,6 +336,7 @@ mod tests {
         for (locale, expected) in [
             (crate::AppLocale::En, "English (United States)"),
             (crate::AppLocale::Fr, "anglais (États-Unis)"),
+            (crate::AppLocale::PtBr, "inglês (Estados Unidos)"),
         ] {
             window.set_settings_locale(locale);
             slint::platform::update_timers_and_animations();

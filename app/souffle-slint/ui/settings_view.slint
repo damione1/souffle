@@ -24,7 +24,7 @@ import { KitAppShell, KitStack, KitInline, KitFocusBackground, KitAlert, KitText
 import { LucideArrows } from "@kit-icons/arrows.slint";
 import { SettingsOptions } from "components/settings/settings_options.slint";
 import { SettingsTabBar, SettingsTabPage } from "components/settings/settings_tabs.slint";
-import { TranscriptionPhase, AppTheme, AppLocale, PasteMethod, AudioRetention, AccessState, ShortcutField, ShortcutNotice, SettingsCaptureError, SummaryProvider, AppleIntelligenceUnavailableReason, SettingsTab, InstallBlockReason, UpdateRowStatus, DictionaryLearningMode } from "types.slint";
+import { DataStats, TranscriptionPhase, AppTheme, AppLocale, PasteMethod, AudioRetention, AccessState, ShortcutField, ShortcutNotice, SettingsCaptureError, SummaryProvider, AppleIntelligenceUnavailableReason, SettingsTab, InstallBlockReason, UpdateRowStatus, DictionaryLearningMode } from "types.slint";
 import { ModelDeletionError, TranscriptionUnavailableReason, SystemSettingsPane } from "types.slint";
 import { CompactButton } from "./components/app_controls.slint";
 
@@ -73,7 +73,7 @@ export component SettingsView inherits KitAppShell {
     in property <[CalendarRow]> calendars;
     in property <[string]> audio-device-ids;
     in property <int> default-device-index: -1;
-    in property <string> sample-rate-label;
+    in property <int> sample-rate-hz;
     in property <bool> sample-rate-high;
     in property <bool> resetting-sample-rate;
     in property <[MicrophoneRow]> microphones;
@@ -86,8 +86,7 @@ export component SettingsView inherits KitAppShell {
     in property <bool> meeting-autostop-enabled;
     in property <bool> filler-removal;
     in property <bool> dictionary-correction;
-    in property <string> data-stats-line;
-    in property <string> data-recordings-line;
+    in property <DataStats> data-stats;
     in property <AudioRetention> meeting-audio-retention;
     in property <bool> data-exporting;
     in property <string> data-export-status;
@@ -525,7 +524,7 @@ export component SettingsView inherits KitAppShell {
                             label: SettingsOptions.tab-label(SettingsTab.audio);
 
                                 if audio-page.mounted: MicrophoneSection {
-                                    sample-rate-label: root.sample-rate-label;
+                                    sample-rate-hz: root.sample-rate-hz;
                                     sample-rate-high: root.sample-rate-high;
                                     resetting-sample-rate: root.resetting-sample-rate;
                                     capture-busy: root.capture-busy;
@@ -645,8 +644,7 @@ export component SettingsView inherits KitAppShell {
                                 }
 
                                 if system-page.mounted: DataSection {
-                                    stats-line: root.data-stats-line;
-                                    recordings-line: root.data-recordings-line;
+                                    stats: root.data-stats;
                                     retention: root.meeting-audio-retention;
                                     exporting: root.data-exporting;
                                     export-status: root.data-export-status;

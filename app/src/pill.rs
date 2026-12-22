@@ -27,6 +27,7 @@ use tracing::warn;
 
 use crate::app_events::PillHoldKind;
 use crate::db::Database;
+use crate::i18n::{self, PillStrings};
 use crate::native::bridge::{self, NativeAction};
 use crate::settings::PILL_POSITION_KEY;
 use crate::state::AppState;
@@ -498,57 +499,27 @@ fn custom_origin() -> Option<(f64, f64)> {
     CUSTOM_ORIGIN.lock().ok().and_then(|guard| *guard)
 }
 
-/// The shared UI locale flag (SOU-285): no settings read per sync.
-fn locale_is_french() -> bool {
-    crate::settings::ui_locale_is_french()
-}
-
-fn title(presentation: PillPresentation, fr: bool) -> &'static str {
-    match (presentation, fr) {
-        (PillPresentation::Dictation, false) => "Dictating",
-        (PillPresentation::Dictation, true) => "Dictée",
-        (PillPresentation::Meeting, _) => "",
-        (PillPresentation::LoadingListening, false) => "Loading the model, you can start speaking",
-        (PillPresentation::LoadingListening, true) => {
-            "Chargement du modèle, vous pouvez commencer à parler"
-        }
-        (PillPresentation::Loading, false) => "Loading the model…",
-        (PillPresentation::Loading, true) => "Chargement du modèle…",
-        (PillPresentation::Finalizing, false) => "Finalizing…",
-        (PillPresentation::Finalizing, true) => "Finalisation…",
-        (PillPresentation::Polishing, false) => "Reformulating…",
-        (PillPresentation::Polishing, true) => "Reformulation…",
-        (PillPresentation::TooShort, false) => "Too short, speak a little longer",
-        (PillPresentation::TooShort, true) => "Trop court, parlez un peu plus longtemps",
+fn title(presentation: PillPresentation, strings: &PillStrings) -> &'static str {
+    match presentation {
+        PillPresentation::Dictation => strings.dictating,
+        PillPresentation::Meeting => "",
+        PillPresentation::LoadingListening => strings.loading_listening,
+        PillPresentation::Loading => strings.loading,
+        PillPresentation::Finalizing => strings.finalizing,
+        PillPresentation::Polishing => strings.reformulating,
+        PillPresentation::TooShort => strings.too_short,
     }
 }
 
-fn stop_label(fr: bool) -> &'static str {
-    if fr {
-        "Arrêter l'enregistrement"
-    } else {
-        "Stop recording"
-    }
-}
-
-fn a11y_label(presentation: PillPresentation, fr: bool) -> &'static str {
-    match (presentation, fr) {
-        (PillPresentation::Dictation, false) => "Dictation in progress",
-        (PillPresentation::Dictation, true) => "Dictée en cours",
-        (PillPresentation::Meeting, false) => "Meeting recording in progress",
-        (PillPresentation::Meeting, true) => "Enregistrement de meeting en cours",
-        (PillPresentation::LoadingListening, false) => "Loading the model, you can start speaking",
-        (PillPresentation::LoadingListening, true) => {
-            "Chargement du modèle, vous pouvez commencer à parler"
-        }
-        (PillPresentation::Loading, false) => "Loading the model",
-        (PillPresentation::Loading, true) => "Chargement du modèle",
-        (PillPresentation::Finalizing, false) => "Finalizing the dictation",
-        (PillPresentation::Finalizing, true) => "Finalisation de la dictée",
-        (PillPresentation::Polishing, false) => "Reformulating",
-        (PillPresentation::Polishing, true) => "Reformulation",
-        (PillPresentation::TooShort, false) => "Dictation too short, nothing was pasted",
-        (PillPresentation::TooShort, true) => "Dictée trop courte, rien n'a été collé",
+fn a11y_label(presentation: PillPresentation, strings: &PillStrings) -> &'static str {
+    match presentation {
+        PillPresentation::Dictation => strings.dictating_a11y,
+        PillPresentation::Meeting => strings.meeting_a11y,
+        PillPresentation::LoadingListening => strings.loading_listening,
+        PillPresentation::Loading => strings.loading_a11y,
+        PillPresentation::Finalizing => strings.finalizing_a11y,
+        PillPresentation::Polishing => strings.reformulating_a11y,
+        PillPresentation::TooShort => strings.too_short_a11y,
     }
 }
 
@@ -556,14 +527,14 @@ fn to_cstring(s: &str) -> Option<std::ffi::CString> {
     std::ffi::CString::new(s).ok()
 }
 
-fn apply_presentation(presentation: PillPresentation, fr: bool) {
-    let Some(title) = to_cstring(title(presentation, fr)) else {
+fn apply_presentation(presentation: PillPresentation, strings: &PillStrings) {
+    let Some(title) = to_cstring(title(presentation, strings)) else {
         return;
     };
-    let Some(stop) = to_cstring(stop_label(fr)) else {
+    let Some(stop) = to_cstring(strings.stop_recording) else {
         return;
     };
-    let Some(a11y) = to_cstring(a11y_label(presentation, fr)) else {
+    let Some(a11y) = to_cstring(a11y_label(presentation, strings)) else {
         return;
     };
     unsafe {
@@ -578,7 +549,7 @@ fn apply_presentation(presentation: PillPresentation, fr: bool) {
     let Some(text) = to_cstring(&chip) else {
         return;
     };
-    let Some(chip_a11y) = to_cstring(&chip_a11y_label(&chip, fr)) else {
+    let Some(chip_a11y) = to_cstring(&chip_a11y_label(&chip, strings)) else {
         return;
     };
     unsafe { pill_panel_set_chip(text.as_ptr(), chip_a11y.as_ptr()) };
@@ -638,13 +609,11 @@ fn shortcut_chip(presentation: PillPresentation, now: i64) -> String {
     }
 }
 
-fn chip_a11y_label(chip: &str, fr: bool) -> String {
+fn chip_a11y_label(chip: &str, strings: &PillStrings) -> String {
     if chip.is_empty() {
         String::new()
-    } else if fr {
-        format!("Raccourci de dictée : {chip}")
     } else {
-        format!("Dictation shortcut: {chip}")
+        i18n::fill(strings.shortcut_a11y, &[("key", &chip)])
     }
 }
 
@@ -692,7 +661,7 @@ pub fn sync(state: &AppState, machine: &AppStateMachine) {
     let (plan, presentation) = model.step(machine, is_hidden());
 
     if plan.apply_mode {
-        apply_presentation(presentation, locale_is_french());
+        apply_presentation(presentation, &i18n::current().strings().pill);
     }
 
     if plan.reset_on_hide {
@@ -830,23 +799,14 @@ pub fn live_echo() -> bool {
 /// The dictation as the pill shows it: its last words, or only their count
 /// when `echo` is off.
 pub fn hud_live_text(text: &str, echo: bool) -> String {
-    live_text_for(text, echo, locale_is_french())
+    live_text_for(text, echo, &i18n::current().strings().pill)
 }
 
-fn live_text_for(text: &str, echo: bool, fr: bool) -> String {
+fn live_text_for(text: &str, echo: bool, strings: &PillStrings) -> String {
     if echo {
         live_text_tail(text, LIVE_TEXT_MAX_CHARS)
     } else {
-        word_count_label(text.split_whitespace().count(), fr)
-    }
-}
-
-fn word_count_label(count: usize, fr: bool) -> String {
-    match (fr, count) {
-        (true, 0 | 1) => format!("{count} mot"),
-        (true, _) => format!("{count} mots"),
-        (false, 1) => "1 word".to_string(),
-        (false, _) => format!("{count} words"),
+        strings.words.text(text.split_whitespace().count())
     }
 }
 
@@ -935,6 +895,7 @@ fn persist_position(state: &AppState) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::i18n::UiLocale;
 
     /// The hidden flag and the stored origin are process-global and tests
     /// run in parallel: the test that sets them takes this guard.
@@ -1130,7 +1091,10 @@ mod tests {
         let mut hud = Hud::new();
         hud.begin(PillHoldKind::LoadingModel, &downloaded());
         assert_eq!(hud.seen, vec![Some(P::Loading)]);
-        assert_eq!(title(P::Loading, true), "Chargement du modèle…");
+        assert_eq!(
+            title(P::Loading, &UiLocale::Fr.strings().pill),
+            "Chargement du modèle…"
+        );
         assert_eq!(P::Loading.mode(), P::LoadingListening.mode());
     }
 
@@ -1554,45 +1518,44 @@ mod tests {
 
     #[test]
     fn pill_copy_is_localized() {
-        assert_eq!(title(P::Dictation, false), "Dictating");
-        assert_eq!(title(P::Dictation, true), "Dictée");
-        assert_eq!(title(P::Polishing, false), "Reformulating…");
-        assert_eq!(title(P::Polishing, true), "Reformulation…");
-        assert_eq!(title(P::Meeting, false), "");
+        let en = &UiLocale::En.strings().pill;
+        let fr = &UiLocale::Fr.strings().pill;
+        assert_eq!(title(P::Dictation, en), "Dictating");
+        assert_eq!(title(P::Dictation, fr), "Dictée");
+        assert_eq!(title(P::Polishing, en), "Reformulating…");
+        assert_eq!(title(P::Polishing, fr), "Reformulation…");
+        assert_eq!(title(P::Meeting, en), "");
         assert_eq!(
-            title(P::LoadingListening, true),
+            title(P::LoadingListening, fr),
             "Chargement du modèle, vous pouvez commencer à parler"
         );
         assert_eq!(
-            title(P::LoadingListening, false),
+            title(P::LoadingListening, en),
             "Loading the model, you can start speaking"
         );
-        assert_eq!(title(P::Finalizing, true), "Finalisation…");
-        assert_eq!(title(P::Finalizing, false), "Finalizing…");
-        assert_eq!(a11y_label(P::Dictation, true), "Dictée en cours");
-        assert_eq!(stop_label(false), "Stop recording");
-        assert_eq!(stop_label(true), "Arrêter l'enregistrement");
+        assert_eq!(title(P::Finalizing, fr), "Finalisation…");
+        assert_eq!(title(P::Finalizing, en), "Finalizing…");
+        assert_eq!(a11y_label(P::Dictation, fr), "Dictée en cours");
+        assert_eq!(en.stop_recording, "Stop recording");
+        assert_eq!(fr.stop_recording, "Arrêter l'enregistrement");
+        assert_eq!(title(P::TooShort, en), "Too short, speak a little longer");
         assert_eq!(
-            title(P::TooShort, false),
-            "Too short, speak a little longer"
-        );
-        assert_eq!(
-            title(P::TooShort, true),
+            title(P::TooShort, fr),
             "Trop court, parlez un peu plus longtemps"
         );
         assert_eq!(
-            a11y_label(P::TooShort, true),
+            a11y_label(P::TooShort, fr),
             "Dictée trop courte, rien n'a été collé"
         );
         assert_eq!(
-            chip_a11y_label("⌥ Right", false),
+            chip_a11y_label("⌥ Right", en),
             "Dictation shortcut: ⌥ Right"
         );
         assert_eq!(
-            chip_a11y_label("⌥ Right", true),
+            chip_a11y_label("⌥ Right", fr),
             "Raccourci de dictée : ⌥ Right"
         );
-        assert_eq!(chip_a11y_label("", true), "");
+        assert_eq!(chip_a11y_label("", fr), "");
     }
 
     /// SOU-039 AC1: the nudge replaces whatever the take showed, then goes
@@ -1650,18 +1613,20 @@ mod tests {
     /// panel, never a fragment of what was said.
     #[test]
     fn the_echo_off_sends_a_word_count_and_no_dictated_text() {
+        let en = &UiLocale::En.strings().pill;
+        let fr = &UiLocale::Fr.strings().pill;
         let said = "hunter2 is my secret password";
-        assert_eq!(live_text_for(said, true, false), said);
-        for (fr, expected) in [(false, "5 words"), (true, "5 mots")] {
-            let shown = live_text_for(said, false, fr);
+        assert_eq!(live_text_for(said, true, en), said);
+        for (strings, expected) in [(en, "5 words"), (fr, "5 mots")] {
+            let shown = live_text_for(said, false, strings);
             assert_eq!(shown, expected);
             for word in said.split_whitespace() {
                 assert!(!shown.contains(word), "{word} leaked into {shown}");
             }
         }
-        assert_eq!(live_text_for("  ", false, false), "0 words");
-        assert_eq!(live_text_for("oui", false, false), "1 word");
-        assert_eq!(live_text_for("oui", false, true), "1 mot");
-        assert_eq!(live_text_for("", false, true), "0 mot");
+        assert_eq!(live_text_for("  ", false, en), "0 words");
+        assert_eq!(live_text_for("oui", false, en), "1 word");
+        assert_eq!(live_text_for("oui", false, fr), "1 mot");
+        assert_eq!(live_text_for("", false, fr), "0 mot");
     }
 }

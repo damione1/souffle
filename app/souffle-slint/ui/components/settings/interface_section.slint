@@ -172,16 +172,10 @@ export component InterfaceSection inherits VerticalLayout {
             label: @tr("Langue");
             description: @tr("Choisissez la langue de l'interface.");
 
-            language-picker := KitSegmentedControl {
+            language-picker := ClosedSettingsPicker {
                 theme: KitThemeContext.current;
-                horizontal-stretch: 0;
-                appearance: SegmentedAppearance.raised;
-                control-width: ControlWidth.intrinsic;
-                control-size: ControlSize.compact;
                 label: @tr("Langue de l'interface");
-                options: SettingsOptions.locale-options(root.locale).rows;
-                selected: SettingsOptions.locale-options(root.locale).selected;
-                ownership: Ownership.controlled;
+                choices: SettingsOptions.locale-options(root.locale);
                 chosen(row) => { root.locale-changed(SettingsOptions.locale-value(row, root.locale)); }
             }
         }

@@ -7,10 +7,12 @@
     'page_locale', 'content_type', 'content_id', 'link_placement', 'installation_method',
     'metric_name', 'metric_rating', 'metric_id', 'metric_value', 'value']);
   const vitalsSource = document.currentScript?.dataset.webVitals;
+  // "/pt-br/docs/x/" and "/docs/x/" are the same page in two languages.
+  const withoutLanguage = path => path.replace(/^\/[a-z]{2}(?:-[a-z]{2})?(?=\/)/, '');
   function track(name, parameters = {}) {
     if (!events.has(name) || location.hostname !== 'usesouffle.app' || typeof window.gtag !== 'function') return;
-    const route = location.pathname.replace(/^\/fr(?=\/)/, '');
-    const values = {page_locale:document.documentElement.lang === 'fr' ? 'fr' : 'en',
+    const route = withoutLanguage(location.pathname);
+    const values = {page_locale:document.documentElement.lang,
       content_group:route.startsWith('/docs/') ? 'documentation' : route === '/404.html' ? 'not_found' : 'landing'};
     if (route.startsWith('/docs/')) values.content_id = route;
     for (const [key,value] of Object.entries(parameters)) {
@@ -38,15 +40,15 @@
       const eventName = /\/releases(?:\/|$)/.test(url.pathname) ? 'release_page_open'
         : /\/issues(?:\/|$)/.test(url.pathname) ? 'issue_open' : 'github_visit';
       track(eventName, parameters);
-    } else if (url.origin === location.origin && /^\/(?:fr\/)?docs\//.test(url.pathname)) {
-      track('docs_open', {...parameters,content_id:url.pathname.replace(/^\/fr(?=\/)/, '')});
+    } else if (url.origin === location.origin && withoutLanguage(url.pathname).startsWith('/docs/')) {
+      track('docs_open', {...parameters,content_id:withoutLanguage(url.pathname)});
     }
   }
   document.addEventListener('click', click);
   document.addEventListener('auxclick', click);
 
   // A reading signal requires both foreground time and progress through the guide.
-  if (/^\/(?:fr\/)?docs\//.test(location.pathname)) {
+  if (withoutLanguage(location.pathname).startsWith('/docs/')) {
     const main = document.querySelector('main');
     let activeMs = 0, started = document.visibilityState === 'visible' ? performance.now() : null, reported = false;
     const check = () => {

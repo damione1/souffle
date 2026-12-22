@@ -244,7 +244,7 @@ fn apply_settings_effects(
     crate::audio::retention::scheduler::wake();
     // A locale change must relabel the tray menu immediately. Hide/show of
     // the recording overlay is applied on the same pass.
-    crate::settings::remember_ui_locale(&settings.locale);
+    crate::i18n::remember(&settings.locale);
     if let Ok(machine) = state.current_machine_state() {
         crate::pill::sync(state, &machine);
         crate::tray::sync(state, &machine);

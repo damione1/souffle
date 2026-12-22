@@ -708,7 +708,9 @@ private final class PillContentView: NSView {
             liveLabel.frame = .zero
         } else {
             let labelX = hPad + dotSize + 8
-            let labelW: CGFloat = 96
+            // Without Stop and the chip, the row has room for the longer
+            // titles of these modes (Italian, Russian).
+            let labelW: CGFloat = currentMode.showsSpinner ? 104 : 96
             let labelH: CGFloat = 16
             modeLabel.frame = CGRect(
                 x: labelX,

@@ -7,6 +7,7 @@ import { MicStallBanner } from "components/mic_stall_banner.slint";
 import { TimelineSection, TimelineDayGroup, UpcomingEvent } from "components/timeline_section.slint";
 import { DictationRecovery } from "components/dictation_recovery.slint";
 import { DateFilter } from "components/date_filter.slint";
+import { ErrorLabels } from "components/error_labels.slint";
 import { TimelineFilter, TimelineKind, AccessState, MicStall } from "types.slint";
 
 // Port of components/HomeView.svelte's idle branch. The hero, search, and
@@ -62,34 +63,6 @@ export component IdleView inherits Rectangle {
     callback accessibility-repair-requested();
     callback calendar-event-start-requested(string);
 
-    pure function translate-error(error: string) -> string {
-        if error == "PASTE_ACCESSIBILITY_MISSING" {
-            return @tr("Collage impossible : Soufflé n'a pas l'autorisation Accessibilité. Le texte a été copié dans le presse-papiers.");
-        }
-        if error == "PASTE_FAILED_COPIED" {
-            return @tr("Collage impossible. Le texte a été copié dans le presse-papiers.");
-        }
-        if error == "PASTE_AND_COPY_FAILED" {
-            return @tr("Collage et copie impossibles. Récupérez le texte ci-dessous.");
-        }
-        if error == "MODEL_NOT_DOWNLOADED" {
-            return @tr("Modèle non téléchargé - ouvrez Réglages pour le télécharger.");
-        }
-        if error == "MODEL_PREPARING" {
-            return @tr("Le modèle est en cours de préparation. Réessayez lorsqu’il est prêt.");
-        }
-        if error == "MODEL_ERROR" {
-            return @tr("Le modèle est en erreur. Réessayez depuis Réglages.");
-        }
-        if error == "MEETING_FINALIZATION_UNEXPECTED_STATE" {
-            return @tr("La réunion a quitté son état de finalisation de façon inattendue.");
-        }
-        if error == "MEETING_FINALIZATION_TIMEOUT" {
-            return @tr("La finalisation de la réunion a dépassé 30 secondes.");
-        }
-        return error;
-    }
-
     // Wheel/trackpad anywhere on the page scrolls the history, like a web
     // page: history-scroll only spans the centred column, so the side
     // gutters (and the cards/search above it) used to swallow the scroll.
@@ -140,7 +113,7 @@ export component IdleView inherits Rectangle {
                     spacing: KitThemeContext.current.spacing.unit * 6;
                     if root.transcription-status-message != "": StatusBanner {
                         vertical-stretch: 0;
-                        message: root.translate-error(root.transcription-status-message);
+                        message: ErrorLabels.message(root.transcription-status-message);
                         action-label: root.transcription-status-message == "PASTE_ACCESSIBILITY_MISSING" ? @tr("Réparer l'accessibilité") : "";
                         action-triggered => { root.accessibility-repair-requested(); }
                         dismissed => { root.dismiss-transcription-status(); }
@@ -166,7 +139,7 @@ export component IdleView inherits Rectangle {
                     if root.meeting-status-message != "": StatusBanner {
                         vertical-stretch: 0;
                         severity: AlertSeverity.error;
-                        message: root.translate-error(root.meeting-status-message);
+                        message: ErrorLabels.message(root.meeting-status-message);
                         dismissed => { root.dismiss-meeting-status(); }
                     }
                 }
@@ -317,7 +290,7 @@ export component IdleView inherits Rectangle {
                                 accessible-name: @tr("Pages de l'historique");
                                 previous-label: @tr("Précédent");
                                 next-label: @tr("Suivant");
-                                position-label: @tr("Page {} sur {} · {} éléments", root.timeline-page + 1, root.timeline-page-count, root.timeline-total);
+                                position-label: @tr("Page {} sur {} · {n} élément" | "Page {} sur {} · {n} éléments" % root.timeline-total, root.timeline-page + 1, root.timeline-page-count);
                                 page-index: root.timeline-page;
                                 page-count: root.timeline-page-count;
                                 page-changed(page) => { root.timeline-page-requested(page); }

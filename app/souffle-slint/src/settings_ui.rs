@@ -10,6 +10,7 @@ use crate::{
     MainWindow, PasteMethod as SlintPasteMethod, PermissionKind as SlintPermissionKind,
 };
 use souffle_lib::calendar::CalendarInfo;
+use souffle_lib::i18n::UiLocale;
 
 pub(crate) fn project_model_deletion_error(
     window: &crate::MainWindow,
@@ -239,23 +240,16 @@ pub fn theme_from_slint(theme: AppTheme) -> Theme {
     }
 }
 
+/// The language of the saved `locale` setting, whatever its region.
 pub fn locale_to_slint(locale: &str) -> AppLocale {
-    match locale {
-        "fr" => AppLocale::Fr,
-        "en" => AppLocale::En,
-        "" => AppLocale::En,
-        other => {
-            eprintln!("unknown locale {other:?}, falling back to en");
-            AppLocale::En
-        }
+    if !locale.is_empty() && UiLocale::from_tag(locale).is_none() {
+        eprintln!("unknown locale {locale:?}, falling back to en");
     }
+    UiLocale::from_setting(locale).into()
 }
 
 pub fn locale_from_slint(locale: AppLocale) -> &'static str {
-    match locale {
-        AppLocale::En => "en",
-        AppLocale::Fr => "fr",
-    }
+    UiLocale::from(locale).code()
 }
 
 /// Port of App.svelte's `isLightTheme` (`theme === "light" || (theme ===

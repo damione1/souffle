@@ -1,0 +1,4169 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: \n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-22 03:01+0000\n"
+"PO-Revision-Date: \n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"Language: es\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: ui/action_guards.slint:19
+msgctxt "ActionGuards"
+msgid "Impossible de vérifier si cette réunion peut être supprimée."
+msgstr "No se puede comprobar si esta reunión se puede eliminar."
+
+#: ui/action_guards.slint:22
+msgctxt "ActionGuards"
+msgid "Cette réunion est en cours de démarrage."
+msgstr "Esta reunión se está iniciando."
+
+#: ui/action_guards.slint:25
+msgctxt "ActionGuards"
+msgid "Cette réunion est en cours d'enregistrement."
+msgstr "Esta reunión se está grabando."
+
+#: ui/action_guards.slint:28
+msgctxt "ActionGuards"
+msgid "Cette réunion est en cours de finalisation."
+msgstr "Esta reunión se está finalizando."
+
+#: ui/meeting_detail.slint:42
+msgctxt "MeetingDetail"
+msgid "Markdown (.md)"
+msgstr "Markdown (.md)"
+
+#: ui/meeting_detail.slint:43
+msgctxt "MeetingDetail"
+msgid "JSON (.json)"
+msgstr "JSON (.json)"
+
+#: ui/meeting_detail.slint:44
+msgctxt "MeetingDetail"
+msgid "Sous-titres (.srt)"
+msgstr "Subtítulos (.srt)"
+
+#: ui/meeting_detail.slint:45
+msgctxt "MeetingDetail"
+msgid "Sous-titres (.vtt)"
+msgstr "Subtítulos (.vtt)"
+
+#: ui/meeting_detail.slint:162
+msgctxt "MeetingDetail"
+msgid "Lecture"
+msgstr "Lectura"
+
+#: ui/meeting_detail.slint:163 ui/meeting_detail.slint:525
+msgctxt "MeetingDetail"
+msgid "Transcription"
+msgstr "Transcripción"
+
+#: ui/meeting_detail.slint:203
+msgctxt "MeetingDetail"
+msgid "Retour à l'historique"
+msgstr "Volver al historial"
+
+#: ui/meeting_detail.slint:204
+msgctxt "MeetingDetail"
+msgid "Historique"
+msgstr "Historial"
+
+#: ui/meeting_detail.slint:225
+msgctxt "MeetingDetail"
+msgid "Renommer la réunion"
+msgstr "Cambiar el nombre de la reunión"
+
+#: ui/meeting_detail.slint:241
+msgctxt "MeetingDetail"
+msgid "Titre de la réunion"
+msgstr "Título de la reunión"
+
+#: ui/meeting_detail.slint:254
+msgctxt "MeetingDetail"
+msgid "{0}/{1}/{2} {3}:{4}"
+msgstr "{0}/{1}/{2} {3}:{4}"
+
+#: ui/meeting_detail.slint:258
+msgctxt "MeetingDetail"
+msgid "{n} segment"
+msgid_plural "{n} segments"
+msgstr[0] "{n} segmento"
+msgstr[1] "{n} segmentos"
+
+#: ui/meeting_detail.slint:260
+msgctxt "MeetingDetail"
+msgid "{n} session"
+msgid_plural "{n} sessions"
+msgstr[0] "{n} sesión"
+msgstr[1] "{n} sesiones"
+
+#: ui/meeting_detail.slint:289
+msgctxt "MeetingDetail"
+msgid "Reprendre l'enregistrement"
+msgstr "Reanudar grabación"
+
+#: ui/meeting_detail.slint:290 ui/meeting_detail.slint:363
+msgctxt "MeetingDetail"
+msgid "Reprendre"
+msgstr "Reanudar"
+
+#: ui/meeting_detail.slint:298
+msgctxt "MeetingDetail"
+msgid "Exporter"
+msgstr "Exportar"
+
+#: ui/meeting_detail.slint:299
+msgctxt "MeetingDetail"
+msgid "Exporter la réunion"
+msgstr "Exportar la reunión"
+
+#: ui/meeting_detail.slint:302
+msgctxt "MeetingDetail"
+msgid "Audio (.ogg)"
+msgstr "Audio (.ogg)"
+
+#: ui/meeting_detail.slint:347
+msgctxt "MeetingDetail"
+msgid "Affichage de la réunion"
+msgstr "Vista de la reunión"
+
+#: ui/meeting_detail.slint:362
+msgctxt "MeetingDetail"
+msgid ""
+"La mise en veille a interrompu cette réunion. Reprenez l'enregistrement pour "
+"continuer."
+msgstr "El reposo de tu Mac interrumpió esta reunión. Reanuda la grabación para continuar."
+
+#: ui/meeting_detail.slint:399
+msgctxt "MeetingDetail"
+msgid "Cette réunion ne contient aucun enregistrement."
+msgstr "Esta reunión no contiene ninguna grabación."
+
+#: ui/meeting_detail.slint:406
+msgctxt "MeetingDetail"
+msgid "Aucun audio, aucune transcription et aucun résumé."
+msgstr "Sin audio, sin transcripción y sin resumen."
+
+#: ui/meeting_detail.slint:473
+msgctxt "MeetingDetail"
+msgid "Notes"
+msgstr "Notas"
+
+#: ui/meeting_detail.slint:481
+msgctxt "MeetingDetail"
+msgid "Enregistré"
+msgstr "Guardado"
+
+#: ui/meeting_detail.slint:486
+msgctxt "MeetingDetail"
+msgid "Enregistrement…"
+msgstr "Guardando…"
+
+#: ui/meeting_detail.slint:497
+msgctxt "MeetingDetail"
+msgid "Ajoutez les décisions, actions et noms importants…"
+msgstr "Añade decisiones, tareas y nombres importantes…"
+
+#: ui/meeting_detail.slint:498
+msgctxt "MeetingDetail"
+msgid "Notes de la réunion"
+msgstr "Notas de la reunión"
+
+#: ui/meeting_detail.slint:503
+msgctxt "MeetingDetail"
+msgid "Les notes sont enregistrées avec la réunion et améliorent le résumé."
+msgstr "Las notas se guardan con la reunión y mejoran el resumen."
+
+#: ui/meeting_detail.slint:533
+msgctxt "MeetingDetail"
+msgid "Voir la transcription complète"
+msgstr "Ver la transcripción completa"
+
+#: ui/meeting_detail.slint:540
+msgctxt "MeetingDetail"
+msgid "Aucun texte transcrit pour cette réunion."
+msgstr "No hay texto transcrito en esta reunión."
+
+#: ui/meeting_detail.slint:563 ui/meeting_detail.slint:564
+msgctxt "MeetingDetail"
+msgid "Supprimer la réunion"
+msgstr "Eliminar la reunión"
+
+#: ui/meeting_detail.slint:572
+msgctxt "MeetingDetail"
+msgid "Supprimer cette réunion définitivement ?"
+msgstr "¿Eliminar esta reunión definitivamente?"
+
+#: ui/meeting_detail.slint:579 ui/meeting_detail.slint:580
+msgctxt "MeetingDetail"
+msgid "Oui, supprimer"
+msgstr "Sí, eliminar"
+
+#: ui/meeting_detail.slint:591
+msgctxt "MeetingDetail"
+msgid "Annuler"
+msgstr "Cancelar"
+
+#: ui/meeting_detail.slint:605
+msgctxt "MeetingDetail"
+msgid "Impossible de supprimer la réunion : {}"
+msgstr "No se pudo eliminar la reunión: {}"
+
+#: ui/settings_view.slint:300
+msgctxt "SettingsView"
+msgid "Terminé"
+msgstr "Listo"
+
+#: ui/settings_view.slint:301
+msgctxt "SettingsView"
+msgid "Fermer les paramètres"
+msgstr "Cerrar los ajustes"
+
+#: ui/settings_view.slint:309
+msgctxt "SettingsView"
+msgid "Paramètres"
+msgstr "Ajustes"
+
+#: ui/settings_view.slint:317
+msgctxt "SettingsView"
+msgid "État des réglages enregistrés inconnu : {}"
+msgstr "Se desconoce el estado de los ajustes guardados: {}"
+
+#: ui/settings_view.slint:318
+msgctxt "SettingsView"
+msgid "Enregistrement des réglages : {}"
+msgstr "Error al guardar los ajustes: {}"
+
+#: ui/settings_view.slint:325
+msgctxt "SettingsView"
+msgid "Brouillon conservé, état des réglages inconnu : {}"
+msgstr "Borrador conservado, se desconoce el estado de los ajustes: {}"
+
+#: ui/settings_view.slint:326
+msgctxt "SettingsView"
+msgid "Brouillon conservé : {}"
+msgstr "Borrador conservado: {}"
+
+#: ui/recording_view.slint:198
+msgctxt "RecordingView"
+msgid " {}"
+msgstr " {}"
+
+#: ui/recording_view.slint:241
+msgctxt "RecordingView"
+msgid "Réunion en direct"
+msgstr "Reunión en curso"
+
+#: ui/recording_view.slint:241
+msgctxt "RecordingView"
+msgid "Dictée"
+msgstr "Dictado"
+
+#: ui/recording_view.slint:275
+msgctxt "RecordingView"
+msgid "Exporter l'état actuel"
+msgstr "Exportar el estado actual"
+
+#: ui/recording_view.slint:276
+msgctxt "RecordingView"
+msgid "Exporter l'état actuel de la réunion"
+msgstr "Exportar el estado actual de la reunión"
+
+#: ui/recording_view.slint:279
+msgctxt "RecordingView"
+msgid "Audio : disponible après l'arrêt"
+msgstr "Audio: disponible al detener la grabación"
+
+#: ui/recording_view.slint:291
+msgctxt "RecordingView"
+msgid "Arrêter l'enregistrement"
+msgstr "Detener la grabación"
+
+#: ui/recording_view.slint:292
+msgctxt "RecordingView"
+msgid "Arrêter"
+msgstr "Detener"
+
+#: ui/recording_view.slint:327
+msgctxt "RecordingView"
+msgid "Enregistrement repris après la mise en veille."
+msgstr "La grabación se reanudó tras el reposo."
+
+#: ui/recording_view.slint:339
+msgctxt "RecordingView"
+msgid ""
+"Attention. Seul votre microphone est enregistré. L'audio des autres "
+"participants est indisponible."
+msgstr "Atención. Solo se graba tu micrófono. El audio de las demás personas no está disponible."
+
+#: ui/recording_view.slint:340
+msgctxt "RecordingView"
+msgid ""
+"Seul votre microphone est enregistré. L’audio des autres participants est "
+"indisponible."
+msgstr "Solo se graba tu micrófono. El audio de las demás personas no está disponible."
+
+#: ui/recording_view.slint:351
+msgctxt "RecordingView"
+msgid "Durée maximale de la réunion atteinte. Arrêt de l'enregistrement."
+msgstr "La reunión alcanzó la duración máxima. Deteniendo la grabación."
+
+#: ui/recording_view.slint:352
+msgctxt "RecordingView"
+msgid ""
+"Aucune parole détectée depuis {} min. L'enregistrement va bientôt s'arrêter."
+msgstr "No se detecta voz desde hace {} min. La grabación se detendrá pronto."
+
+#: ui/recording_view.slint:354
+msgctxt "RecordingView"
+msgid "Continuer l'enregistrement"
+msgstr "Seguir grabando"
+
+#: ui/recording_view.slint:359
+msgctxt "RecordingView"
+msgid "Arrêter maintenant"
+msgstr "Detener ahora"
+
+#: ui/recording_view.slint:388 ui/recording_view.slint:524
+msgctxt "RecordingView"
+msgid "Démarrage…"
+msgstr "Iniciando…"
+
+#: ui/recording_view.slint:388 ui/recording_view.slint:524
+msgctxt "RecordingView"
+msgid "À l'écoute…"
+msgstr "Escuchando…"
+
+#: ui/recording_view.slint:418
+msgctxt "RecordingView"
+msgid "Collé automatiquement dans votre dernière app à l’arrêt"
+msgstr "Se pega automáticamente en tu última app al detener"
+
+#: ui/recording_view.slint:469
+msgctxt "RecordingView"
+msgid "TRANSCRIPTION EN DIRECT"
+msgstr "TRANSCRIPCIÓN EN TIEMPO REAL"
+
+#: ui/recording_view.slint:476
+msgctxt "RecordingView"
+msgid "Audio système actif"
+msgstr "Audio del sistema activo"
+
+#: ui/recording_view.slint:477
+msgctxt "RecordingView"
+msgid "Vérification de l’audio système"
+msgstr "Comprobando el audio del sistema"
+
+#: ui/recording_view.slint:478
+msgctxt "RecordingView"
+msgid "Micro seul"
+msgstr "Solo micrófono"
+
+#: ui/recording_view.slint:600
+msgctxt "RecordingView"
+msgid "NOTES"
+msgstr "NOTAS"
+
+#: ui/recording_view.slint:614
+msgctxt "RecordingView"
+msgid "Notez décisions, actions, noms…"
+msgstr "Anota decisiones, tareas, nombres…"
+
+#: ui/recording_view.slint:615
+msgctxt "RecordingView"
+msgid "Notes de la réunion"
+msgstr "Notas de la reunión"
+
+#: ui/compression.slint:6
+msgctxt "CompressionUi"
+msgid "Compression annulée."
+msgstr "Compresión cancelada."
+
+#: ui/compression.slint:7
+msgctxt "CompressionUi"
+msgid ""
+"Compression interrompue par un enregistrement. Réessayez après "
+"l'enregistrement."
+msgstr "Una grabación interrumpió la compresión. Reinténtalo cuando termine."
+
+#: ui/compression.slint:8
+msgctxt "CompressionUi"
+msgid "Enregistrement en cours. Réessayez après l'enregistrement."
+msgstr "Hay una grabación en curso. Reinténtalo cuando termine."
+
+#: ui/compression.slint:9
+msgctxt "CompressionUi"
+msgid "Le moteur est occupé. Réessayez dans un instant."
+msgstr "El motor está ocupado. Reinténtalo en un momento."
+
+#: ui/compression.slint:10
+msgctxt "CompressionUi"
+msgid "La transcription a changé. Relancez la compression."
+msgstr "La transcripción ha cambiado. Vuelve a generar la versión compacta."
+
+#: ui/compression.slint:11
+msgctxt "CompressionUi"
+msgid "Cette réunion a été supprimée."
+msgstr "Esta reunión se eliminó."
+
+#: ui/compression.slint:12
+msgctxt "CompressionUi"
+msgid "Disponible une fois l'enregistrement terminé."
+msgstr "Disponible cuando termine la grabación."
+
+#: ui/compression.slint:13 ui/compression.slint:26
+msgctxt "CompressionUi"
+msgid "La transcription ne contient aucun texte."
+msgstr "La transcripción no contiene texto."
+
+#: ui/compression.slint:14
+msgctxt "CompressionUi"
+msgid ""
+"Modèle de compression indisponible. Le résumé utilise le texte original."
+msgstr "El modelo de compresión no está disponible. El resumen usa el texto original."
+
+#: ui/compression.slint:15
+msgctxt "CompressionUi"
+msgid "Une compression est déjà en cours pour cette réunion."
+msgstr "Ya hay una compresión en curso para esta reunión."
+
+#: ui/compression.slint:16
+msgctxt "CompressionUi"
+msgid ""
+"Le modèle de compression est occupé. Réessayez après l'opération en cours."
+msgstr "El modelo de compresión está ocupado. Reinténtalo cuando termine la operación actual."
+
+#: ui/compression.slint:17
+msgctxt "CompressionUi"
+msgid "Impossible de supprimer le modèle : {}"
+msgstr "No se pudo eliminar el modelo: {}"
+
+#: ui/compression.slint:18
+msgctxt "CompressionUi"
+msgid "Impossible de préparer le modèle : {}"
+msgstr "No se pudo preparar el modelo: {}"
+
+#: ui/compression.slint:19
+msgctxt "CompressionUi"
+msgid "Modèle de compression invalide : {}"
+msgstr "Modelo de compresión no válido: {}"
+
+#: ui/compression.slint:20
+msgctxt "CompressionUi"
+msgid "La compression a échoué : {}"
+msgstr "La compresión falló: {}"
+
+#: ui/compression.slint:21 ui/compression.slint:25
+msgctxt "CompressionUi"
+msgid "Erreur de base de données : {}"
+msgstr "Error de la base de datos: {}"
+
+#: ui/compression.slint:22
+msgctxt "CompressionUi"
+msgid "Erreur du moteur de compression : {}"
+msgstr "Error del motor de compresión: {}"
+
+#: ui/compression.slint:27
+msgctxt "CompressionUi"
+msgid "Fournisseur de résumé indisponible : {}"
+msgstr "El proveedor de resúmenes no está disponible: {}"
+
+#: ui/compression.slint:28
+msgctxt "CompressionUi"
+msgid "Cette réunion est encore en cours d'enregistrement ou de finalisation."
+msgstr "Esta reunión aún se está grabando o finalizando."
+
+#: ui/compression.slint:29
+msgctxt "CompressionUi"
+msgid "La génération du résumé a échoué : {}"
+msgstr "No se pudo generar el resumen: {}"
+
+#: ui/onboarding_view.slint:80
+msgctxt "OnboardingView"
+msgid "Le modèle est en erreur."
+msgstr "Error del modelo."
+
+#: ui/onboarding_view.slint:84
+msgctxt "OnboardingView"
+msgid "Permissions"
+msgstr "Permisos"
+
+#: ui/onboarding_view.slint:85 ui/onboarding_view.slint:316
+msgctxt "OnboardingView"
+msgid "Choisissez votre microphone"
+msgstr "Elige tu micrófono"
+
+#: ui/onboarding_view.slint:86 ui/onboarding_view.slint:379
+msgctxt "OnboardingView"
+msgid "Modèle de transcription"
+msgstr "Modelo de transcripción"
+
+#: ui/onboarding_view.slint:87
+msgctxt "OnboardingView"
+msgid "Raccourci clavier"
+msgstr "Atajo de teclado"
+
+#: ui/onboarding_view.slint:91
+msgctxt "OnboardingView"
+msgid "Soufflé a besoin de ces autorisations macOS pour fonctionner."
+msgstr "Soufflé necesita estos permisos de macOS para funcionar."
+
+#: ui/onboarding_view.slint:92
+msgctxt "OnboardingView"
+msgid "Vous pourrez changer ce choix plus tard dans les Réglages."
+msgstr "Podrás cambiar esta elección más adelante en Ajustes."
+
+#: ui/onboarding_view.slint:93
+msgctxt "OnboardingView"
+msgid "Téléchargé une seule fois, tout tourne ensuite hors ligne."
+msgstr "Se descarga una sola vez y después todo funciona sin conexión."
+
+#: ui/onboarding_view.slint:94
+msgctxt "OnboardingView"
+msgid ""
+"Utilisé pour démarrer et arrêter la dictée depuis n'importe quelle "
+"application."
+msgstr "Sirve para iniciar y detener el dictado desde cualquier app."
+
+#: ui/onboarding_view.slint:106
+msgctxt "OnboardingView"
+msgid "Télécharger et continuer"
+msgstr "Descargar y continuar"
+
+#: ui/onboarding_view.slint:107
+msgctxt "OnboardingView"
+msgid "Terminer"
+msgstr "Finalizar"
+
+#: ui/onboarding_view.slint:108
+msgctxt "OnboardingView"
+msgid "Continuer"
+msgstr "Continuar"
+
+#: ui/onboarding_view.slint:168 ui/onboarding_view.slint:195
+msgctxt "OnboardingView"
+msgid "Soufflé"
+msgstr "Soufflé"
+
+#: ui/onboarding_view.slint:175 ui/onboarding_view.slint:200
+msgctxt "OnboardingView"
+msgid "Transcription vocale locale pour la dictée et les réunions."
+msgstr "Transcripción de voz local para dictados y reuniones."
+
+#: ui/onboarding_view.slint:210
+msgctxt "OnboardingView"
+msgid "Votre audio est transcrit sur ce Mac. Pas de compte."
+msgstr "Tu audio se transcribe en tu Mac. Sin cuenta."
+
+#: ui/onboarding_view.slint:225
+msgctxt "InterfaceSection"
+msgid "Langue de l'interface"
+msgstr "Idioma de la interfaz"
+
+#: ui/onboarding_view.slint:236 ui/onboarding_view.slint:255
+msgctxt "OnboardingView"
+msgid "Étape {} sur {}"
+msgstr "Paso {} de {}"
+
+#: ui/onboarding_view.slint:237
+msgctxt "OnboardingView"
+msgid "Étape {{current}} sur {{total}}"
+msgstr "Paso {{current}} de {{total}}"
+
+#: ui/onboarding_view.slint:238
+msgctxt "OnboardingView"
+msgid "Étape en cours"
+msgstr "Paso actual"
+
+#: ui/onboarding_view.slint:323
+msgctxt "OnboardingView"
+msgid "Actualiser"
+msgstr "Actualizar"
+
+#: ui/onboarding_view.slint:342 ui/onboarding_view.slint:356
+msgctxt "OnboardingView"
+msgid "Niveau d'entrée"
+msgstr "Nivel de entrada"
+
+#: ui/onboarding_view.slint:347
+msgctxt "OnboardingView"
+msgid "Parlez pour vérifier que le micro capte votre voix."
+msgstr "Habla para comprobar que el micrófono capta tu voz."
+
+#: ui/onboarding_view.slint:361
+msgctxt "OnboardingView"
+msgid "Aucun microphone détecté. Branchez-en un puis actualisez."
+msgstr "No se detecta ningún micrófono. Conecta uno y pulsa Actualizar."
+
+#: ui/onboarding_view.slint:372
+msgctxt "OnboardingView"
+msgid "Modèle prêt."
+msgstr "Modelo listo."
+
+#: ui/onboarding_view.slint:402
+msgctxt "OnboardingView"
+msgid "Téléchargement du modèle…"
+msgstr "Descargando el modelo…"
+
+#: ui/onboarding_view.slint:407
+msgctxt "OnboardingView"
+msgid "Une seule fois. Tout tourne ensuite hors ligne."
+msgstr "Solo una vez. Después todo funciona sin conexión."
+
+#: ui/onboarding_view.slint:420
+msgctxt "OnboardingView"
+msgid "Chargement du modèle…"
+msgstr "Cargando el modelo…"
+
+#: ui/onboarding_view.slint:453
+msgctxt "OnboardingView"
+msgid ""
+"Cliquez sur le raccourci, puis appuyez sur les touches voulues. Échap annule."
+msgstr "Haz clic en el atajo y pulsa las teclas que quieras. Esc cancela."
+
+#: ui/onboarding_view.slint:475
+msgctxt "OnboardingView"
+msgid ""
+"Le collage automatique a besoin de l'Accessibilité, qui n'est pas encore "
+"accordée. Le texte ira dans votre historique à la place."
+msgstr "El pegado automático necesita el permiso de Accesibilidad, aún sin conceder. Mientras tanto, el texto irá a tu historial."
+
+#: ui/onboarding_view.slint:477
+msgctxt "OnboardingView"
+msgid "Vérifier les permissions"
+msgstr "Revisar los permisos"
+
+#: ui/onboarding_view.slint:489
+msgctxt "OnboardingView"
+msgid "Lancer à l'ouverture de session"
+msgstr "Abrir al iniciar sesión"
+
+#: ui/onboarding_view.slint:490
+msgctxt "OnboardingView"
+msgid "Ouvrir Soufflé automatiquement au démarrage du Mac."
+msgstr "Abre Soufflé automáticamente al arrancar tu Mac."
+
+#: ui/onboarding_view.slint:499
+msgctxt "OnboardingView"
+msgid "Lancer Soufflé à l'ouverture de session"
+msgstr "Abrir Soufflé al iniciar sesión"
+
+#: ui/onboarding_view.slint:507
+msgctxt "OnboardingView"
+msgid "macOS n'a pas appliqué ce choix. L'interrupteur montre l'état actuel."
+msgstr "macOS no aplicó el cambio. El interruptor muestra el estado actual."
+
+#: ui/onboarding_view.slint:520
+msgctxt "OnboardingView"
+msgid "Retour"
+msgstr "Atrás"
+
+#: ui/onboarding_view.slint:527
+msgctxt "OnboardingView"
+msgid "Vous pourrez les accorder plus tard."
+msgstr "Podrás concederlos más adelante."
+
+#: ui/main_window.slint:61
+msgctxt "MainWindow"
+msgid "Soufflé"
+msgstr "Soufflé"
+
+#: ui/idle_view.slint:106
+msgctxt "IdleView"
+msgid "Notifications de capture"
+msgstr "Notificaciones de grabación"
+
+#: ui/idle_view.slint:117
+msgctxt "IdleView"
+msgid "Réparer l'accessibilité"
+msgstr "Reparar Accesibilidad"
+
+#: ui/idle_view.slint:130
+msgctxt "IdleView"
+msgid "Reformulation…"
+msgstr "Reformulando…"
+
+#: ui/idle_view.slint:165 ui/components/settings/interface_section.slint:255
+msgctxt "InterfaceSection"
+msgid "Effacer"
+msgstr "Borrar"
+
+#: ui/idle_view.slint:166
+msgctxt "SearchField"
+msgid "Rechercher les transcriptions et réunions"
+msgstr "Buscar transcripciones y reuniones"
+
+#: ui/idle_view.slint:172
+msgctxt "IdleView"
+msgid "Rechercher transcriptions et réunions"
+msgstr "Buscar transcripciones y reuniones"
+
+#: ui/idle_view.slint:188
+msgctxt "IdleView"
+msgid "Tout"
+msgstr "Todo"
+
+#: ui/idle_view.slint:197
+msgctxt "IdleView"
+msgid "Réunions"
+msgstr "Reuniones"
+
+#: ui/idle_view.slint:206
+msgctxt "IdleView"
+msgid "Dictées"
+msgstr "Dictados"
+
+#: ui/idle_view.slint:229
+msgctxt "IdleView"
+msgid "Historique"
+msgstr "Historial"
+
+#: ui/idle_view.slint:290
+msgctxt "IdleView"
+msgid "Pages de l'historique"
+msgstr "Páginas del historial"
+
+#: ui/idle_view.slint:291
+msgctxt "IdleView"
+msgid "Précédent"
+msgstr "Anterior"
+
+#: ui/idle_view.slint:292
+msgctxt "IdleView"
+msgid "Suivant"
+msgstr "Siguiente"
+
+#: ui/idle_view.slint:293
+msgctxt "IdleView"
+msgid "Page {} sur {} · {n} élément"
+msgid_plural "Page {} sur {} · {n} éléments"
+msgstr[0] "Página {} de {} · {n} elemento"
+msgstr[1] "Página {} de {} · {n} elementos"
+
+#: ui/components/transcript_words.slint:355
+msgctxt "DictionaryAliasPopover"
+msgid "Alias de dictionnaire"
+msgstr "Alias del diccionario"
+
+#: ui/components/transcript_words.slint:362
+msgctxt "DictionaryAliasPopover"
+msgid "Fermer"
+msgstr "Cerrar"
+
+#: ui/components/transcript_words.slint:374
+msgctxt "DictionaryAliasPopover"
+msgid "Terme correct"
+msgstr "Término correcto"
+
+#: ui/components/transcript_words.slint:392
+msgctxt "DictionaryAliasPopover"
+msgid "Prononciation entendue"
+msgstr "Pronunciación oída"
+
+#: ui/components/transcript_words.slint:407
+msgctxt "DictionaryAliasPopover"
+msgid ""
+"Le texte déjà transcrit n'est pas modifié. L'alias s'applique aux prochains "
+"enregistrements."
+msgstr "El texto ya transcrito no cambia. El alias se aplica a las próximas grabaciones."
+
+#: ui/components/transcript_words.slint:414
+msgctxt "DictionaryAliasPopover"
+msgid "Enregistrer l'alias"
+msgstr "Guardar el alias"
+
+#: ui/components/transcript_words.slint:415
+msgctxt "DictionaryAliasPopover"
+msgid "Enregistrer"
+msgstr "Guardar"
+
+#: ui/components/error_labels.slint:5
+msgctxt "IdleView"
+msgid ""
+"Collage impossible : Soufflé n'a pas l'autorisation Accessibilité. Le texte "
+"a été copié dans le presse-papiers."
+msgstr "No se pudo pegar: Soufflé no tiene el permiso de Accesibilidad. El texto se copió en el portapapeles."
+
+#: ui/components/error_labels.slint:8
+msgctxt "IdleView"
+msgid "Collage impossible. Le texte a été copié dans le presse-papiers."
+msgstr "No se pudo pegar. El texto se copió en el portapapeles."
+
+#: ui/components/error_labels.slint:11
+msgctxt "IdleView"
+msgid "Collage et copie impossibles. Récupérez le texte ci-dessous."
+msgstr "No se pudo pegar ni copiar. Recupera el texto aquí abajo."
+
+#: ui/components/error_labels.slint:14
+msgctxt "IdleView"
+msgid "Modèle non téléchargé - ouvrez Réglages pour le télécharger."
+msgstr "El modelo no está descargado. Abre Ajustes para descargarlo."
+
+#: ui/components/error_labels.slint:17
+msgctxt "IdleView"
+msgid "Le modèle est en cours de préparation. Réessayez lorsqu’il est prêt."
+msgstr "El modelo se está preparando. Reinténtalo cuando esté listo."
+
+#: ui/components/error_labels.slint:20
+msgctxt "IdleView"
+msgid "Le modèle est en erreur. Réessayez depuis Réglages."
+msgstr "Error del modelo. Reinténtalo desde Ajustes."
+
+#: ui/components/error_labels.slint:23
+msgctxt "IdleView"
+msgid "La réunion a quitté son état de finalisation de façon inattendue."
+msgstr "La reunión salió del estado de finalización de forma inesperada."
+
+#: ui/components/error_labels.slint:26
+msgctxt "IdleView"
+msgid "La finalisation de la réunion a dépassé 30 secondes."
+msgstr "La finalización de la reunión superó los 30 segundos."
+
+#. Keep the existing catalogue context when extracting this row.
+#: ui/components/live_transcript_paragraph.slint:56
+msgctxt "RecordingView"
+msgid "Corriger"
+msgstr "Corregir"
+
+#: ui/components/catalog_picker.slint:19
+msgctxt "SettingsPicker"
+msgid "Sélection"
+msgstr "Selección"
+
+#: ui/components/catalog_picker.slint:41
+msgctxt "SettingsPicker"
+msgid "Aucune option"
+msgstr "Ninguna opción"
+
+#: ui/components/date_filter.slint:21
+msgctxt "DateFilter"
+msgid "Choisir un jour"
+msgstr "Elegir un día"
+
+#: ui/components/date_filter.slint:22
+msgctxt "DateFilter"
+msgid "Calendrier"
+msgstr "Calendario"
+
+#: ui/components/date_filter.slint:23 ui/components/date_filter.slint:24
+msgctxt "DateFilter"
+msgid "%d/%m/%Y"
+msgstr "%d/%m/%Y"
+
+#: ui/components/date_filter.slint:25
+msgctxt "DateFilter"
+msgid "JJ/MM/AAAA"
+msgstr "DD/MM/AAAA"
+
+#: ui/components/date_filter.slint:26
+msgctxt "DateFilter"
+msgid "%A %-d %B %Y"
+msgstr "%A, %-d de %B de %Y"
+
+#: ui/components/date_filter.slint:27
+msgctxt "DateFilter"
+msgid "Aujourd'hui"
+msgstr "Hoy"
+
+#: ui/components/date_filter.slint:28
+msgctxt "DateFilter"
+msgid "Mois précédent"
+msgstr "Mes anterior"
+
+#: ui/components/date_filter.slint:29
+msgctxt "DateFilter"
+msgid "Mois suivant"
+msgstr "Mes siguiente"
+
+#: ui/components/date_filter.slint:30
+msgctxt "DateFilter"
+msgid "Année précédente"
+msgstr "Año anterior"
+
+#: ui/components/date_filter.slint:31
+msgctxt "DateFilter"
+msgid "Année suivante"
+msgstr "Año siguiente"
+
+#: ui/components/date_filter.slint:32
+msgctxt "DateFilter"
+msgid "Années précédentes"
+msgstr "Años anteriores"
+
+#: ui/components/date_filter.slint:33
+msgctxt "DateFilter"
+msgid "Années suivantes"
+msgstr "Años siguientes"
+
+#: ui/components/date_filter.slint:34
+msgctxt "DateFilter"
+msgid "Choisir le mois et l'année"
+msgstr "Elegir el mes y el año"
+
+#: ui/components/date_filter.slint:35
+msgctxt "DateFilter"
+msgid "janvier"
+msgstr "enero"
+
+#: ui/components/date_filter.slint:35
+msgctxt "DateFilter"
+msgid "février"
+msgstr "febrero"
+
+#: ui/components/date_filter.slint:35
+msgctxt "DateFilter"
+msgid "mars"
+msgstr "marzo"
+
+#: ui/components/date_filter.slint:35
+msgctxt "DateFilter"
+msgid "avril"
+msgstr "abril"
+
+#: ui/components/date_filter.slint:35
+msgctxt "DateFilter"
+msgid "mai"
+msgstr "mayo"
+
+#: ui/components/date_filter.slint:35
+msgctxt "DateFilter"
+msgid "juin"
+msgstr "junio"
+
+#: ui/components/date_filter.slint:35
+msgctxt "DateFilter"
+msgid "juillet"
+msgstr "julio"
+
+#: ui/components/date_filter.slint:35
+msgctxt "DateFilter"
+msgid "août"
+msgstr "agosto"
+
+#: ui/components/date_filter.slint:35
+msgctxt "DateFilter"
+msgid "septembre"
+msgstr "septiembre"
+
+#: ui/components/date_filter.slint:35
+msgctxt "DateFilter"
+msgid "octobre"
+msgstr "octubre"
+
+#: ui/components/date_filter.slint:35
+msgctxt "DateFilter"
+msgid "novembre"
+msgstr "noviembre"
+
+#: ui/components/date_filter.slint:35
+msgctxt "DateFilter"
+msgid "décembre"
+msgstr "diciembre"
+
+#: ui/components/date_filter.slint:36
+msgctxt "MonthShort"
+msgid "janv."
+msgstr "ene."
+
+#: ui/components/date_filter.slint:36
+msgctxt "MonthShort"
+msgid "févr."
+msgstr "feb."
+
+#: ui/components/date_filter.slint:36
+msgctxt "MonthShort"
+msgid "mars"
+msgstr "mar."
+
+#: ui/components/date_filter.slint:36
+msgctxt "MonthShort"
+msgid "avr."
+msgstr "abr."
+
+#: ui/components/date_filter.slint:36
+msgctxt "MonthShort"
+msgid "mai"
+msgstr "may."
+
+#: ui/components/date_filter.slint:36
+msgctxt "MonthShort"
+msgid "juin"
+msgstr "jun."
+
+#: ui/components/date_filter.slint:36
+msgctxt "MonthShort"
+msgid "juil."
+msgstr "jul."
+
+#: ui/components/date_filter.slint:36
+msgctxt "MonthShort"
+msgid "août"
+msgstr "ago."
+
+#: ui/components/date_filter.slint:36
+msgctxt "MonthShort"
+msgid "sept."
+msgstr "sept."
+
+#: ui/components/date_filter.slint:36
+msgctxt "MonthShort"
+msgid "oct."
+msgstr "oct."
+
+#: ui/components/date_filter.slint:36
+msgctxt "MonthShort"
+msgid "nov."
+msgstr "nov."
+
+#: ui/components/date_filter.slint:36
+msgctxt "MonthShort"
+msgid "déc."
+msgstr "dic."
+
+#: ui/components/date_filter.slint:37
+msgctxt "DateFilter"
+msgid "lundi"
+msgstr "lunes"
+
+#: ui/components/date_filter.slint:37
+msgctxt "DateFilter"
+msgid "mardi"
+msgstr "martes"
+
+#: ui/components/date_filter.slint:37
+msgctxt "DateFilter"
+msgid "mercredi"
+msgstr "miércoles"
+
+#: ui/components/date_filter.slint:37
+msgctxt "DateFilter"
+msgid "jeudi"
+msgstr "jueves"
+
+#: ui/components/date_filter.slint:37
+msgctxt "DateFilter"
+msgid "vendredi"
+msgstr "viernes"
+
+#: ui/components/date_filter.slint:37
+msgctxt "DateFilter"
+msgid "samedi"
+msgstr "sábado"
+
+#: ui/components/date_filter.slint:37
+msgctxt "DateFilter"
+msgid "dimanche"
+msgstr "domingo"
+
+#: ui/components/date_filter.slint:38
+msgctxt "DateFilter"
+msgid "lun."
+msgstr "lun."
+
+#: ui/components/date_filter.slint:38
+msgctxt "DateFilter"
+msgid "mar."
+msgstr "mar."
+
+#: ui/components/date_filter.slint:38
+msgctxt "DateFilter"
+msgid "mer."
+msgstr "mié."
+
+#: ui/components/date_filter.slint:38
+msgctxt "DateFilter"
+msgid "jeu."
+msgstr "jue."
+
+#: ui/components/date_filter.slint:38
+msgctxt "DateFilter"
+msgid "ven."
+msgstr "vie."
+
+#: ui/components/date_filter.slint:38
+msgctxt "DateFilter"
+msgid "sam."
+msgstr "sáb."
+
+#: ui/components/date_filter.slint:38
+msgctxt "DateFilter"
+msgid "dim."
+msgstr "dom."
+
+#: ui/components/timeline_item.slint:170
+msgctxt "TimelineItemRow"
+msgid "Copié !"
+msgstr "¡Copiado!"
+
+#: ui/components/timeline_item.slint:170
+msgctxt "TimelineItemRow"
+msgid "Copier"
+msgstr "Copiar"
+
+#: ui/components/timeline_item.slint:219
+msgctxt "TimelineItemRow"
+msgid "Confirmer la suppression"
+msgstr "Confirmar la eliminación"
+
+#: ui/components/timeline_item.slint:219
+msgctxt "TimelineItemRow"
+msgid "Supprimer"
+msgstr "Eliminar"
+
+#: ui/components/timeline_item.slint:220
+msgctxt "TimelineItemRow"
+msgid "Confirmer"
+msgstr "Confirmar"
+
+#: ui/components/audio_player_section.slint:100
+msgctxt "AudioPlayerSection"
+msgid "Aucun enregistrement audio pour cette réunion."
+msgstr "Esta reunión no tiene grabación de audio."
+
+#: ui/components/audio_player_section.slint:130
+msgctxt "AudioPlayerSection"
+msgid "Chargement de l'audio…"
+msgstr "Cargando el audio…"
+
+#: ui/components/audio_player_section.slint:130
+msgctxt "AudioPlayerSection"
+msgid "Pause"
+msgstr "Pausar"
+
+#: ui/components/audio_player_section.slint:130
+msgctxt "AudioPlayerSection"
+msgid "Lecture"
+msgstr "Reproducir"
+
+#: ui/components/audio_player_section.slint:160
+msgctxt "AudioPlayerSection"
+msgid "Position de lecture"
+msgstr "Posición de reproducción"
+
+#: ui/components/compact_transcript_section.slint:53
+msgctxt "CompactTranscriptSection"
+msgid "Version compacte (expérimentale)"
+msgstr "Versión compacta (experimental)"
+
+#: ui/components/compact_transcript_section.slint:61
+msgctxt "CompactTranscriptSection"
+msgid "Régénérer"
+msgstr "Regenerar"
+
+#: ui/components/compact_transcript_section.slint:61
+msgctxt "CompactTranscriptSection"
+msgid "Générer"
+msgstr "Generar"
+
+#: ui/components/compact_transcript_section.slint:66
+msgctxt "CompactTranscriptSection"
+msgid "Annuler"
+msgstr "Cancelar"
+
+#: ui/components/compact_transcript_section.slint:67
+msgctxt "CompactTranscriptSection"
+msgid "Copié"
+msgstr "Copiado"
+
+#: ui/components/compact_transcript_section.slint:67
+msgctxt "CompactTranscriptSection"
+msgid "Copier"
+msgstr "Copiar"
+
+#: ui/components/compact_transcript_section.slint:70
+msgctxt "CompactTranscriptSection"
+msgid "Disponible une fois l'enregistrement terminé."
+msgstr "Disponible cuando termine la grabación."
+
+#: ui/components/compact_transcript_section.slint:73
+msgctxt "CompactTranscriptSection"
+msgid ""
+"Cette version compacte précède les dernières modifications de la "
+"transcription. Régénérez-la avant de l'utiliser."
+msgstr "Esta versión compacta es anterior a los últimos cambios de la transcripción. Regenérala antes de usarla."
+
+#: ui/components/compact_transcript_section.slint:77
+msgctxt "CompactTranscriptSection"
+msgid "En attente du modèle…"
+msgstr "Esperando al modelo…"
+
+#: ui/components/compact_transcript_section.slint:77
+msgctxt "CompactTranscriptSection"
+msgid "En attente du moteur de compression…"
+msgstr "Esperando al motor de compresión…"
+
+#: ui/components/compact_transcript_section.slint:81
+msgctxt "CompactTranscriptSection"
+msgid "Compression : {}%"
+msgstr "Comprimiendo: {} %"
+
+#: ui/components/compact_transcript_section.slint:85
+msgctxt "CompactTranscriptSection"
+msgid "La compression a échoué : {}"
+msgstr "La compresión falló: {}"
+
+#: ui/components/compact_transcript_section.slint:89
+msgctxt "CompactTranscriptSection"
+msgid "La transcription a changé. Relancez la compression."
+msgstr "La transcripción ha cambiado. Vuelve a generar la versión compacta."
+
+#: ui/components/compact_transcript_section.slint:93
+msgctxt "CompactTranscriptSection"
+msgid ""
+"Compression interrompue par un enregistrement. Réessayez après "
+"l'enregistrement."
+msgstr "Una grabación interrumpió la compresión. Reinténtalo cuando termine."
+
+#: ui/components/compact_transcript_section.slint:97
+msgctxt "CompactTranscriptSection"
+msgid "L'opération a échoué : {}"
+msgstr "La operación falló: {}"
+
+#: ui/components/compact_transcript_section.slint:103
+msgctxt "CompactTranscriptSection"
+msgid "LLMLingua-2 · cible {}% · {} · environ {n} jeton"
+msgid_plural "LLMLingua-2 · cible {}% · {} · environ {n} jetons"
+msgstr[0] "LLMLingua-2 · objetivo: {} % · {} · {n} token aprox."
+msgstr[1] "LLMLingua-2 · objetivo: {} % · {} · {n} tokens aprox."
+
+#: ui/components/compact_transcript_section.slint:113
+msgctxt "CompactTranscriptSection"
+msgid "Version compacte"
+msgstr "Versión compacta"
+
+#: ui/components/compact_transcript_section.slint:128
+msgctxt "CompactTranscriptSection"
+msgid "Réduire l'aperçu"
+msgstr "Contraer la vista previa"
+
+#: ui/components/compact_transcript_section.slint:128
+msgctxt "CompactTranscriptSection"
+msgid "Développer l'aperçu"
+msgstr "Ampliar la vista previa"
+
+#: ui/components/compact_transcript_section.slint:130
+msgctxt "CompactTranscriptSection"
+msgid "Une valeur basse omet des mots."
+msgstr "Un valor bajo omite palabras."
+
+#: ui/components/timeline_section.slint:43
+msgctxt "TimelineSection"
+msgid "Aujourd'hui"
+msgstr "Hoy"
+
+#: ui/components/timeline_section.slint:44
+msgctxt "TimelineSection"
+msgid "Hier"
+msgstr "Ayer"
+
+#: ui/components/timeline_section.slint:45
+msgctxt "TimelineSection"
+msgid "{0} {1} {2}"
+msgstr "{0}, {1} de {2}"
+
+#: ui/components/timeline_section.slint:48
+msgctxt "TimelineSection"
+msgid "lundi"
+msgstr "lunes"
+
+#: ui/components/timeline_section.slint:48
+msgctxt "TimelineSection"
+msgid "mardi"
+msgstr "martes"
+
+#: ui/components/timeline_section.slint:48
+msgctxt "TimelineSection"
+msgid "mercredi"
+msgstr "miércoles"
+
+#: ui/components/timeline_section.slint:48
+msgctxt "TimelineSection"
+msgid "jeudi"
+msgstr "jueves"
+
+#: ui/components/timeline_section.slint:48
+msgctxt "TimelineSection"
+msgid "vendredi"
+msgstr "viernes"
+
+#: ui/components/timeline_section.slint:48
+msgctxt "TimelineSection"
+msgid "samedi"
+msgstr "sábado"
+
+#: ui/components/timeline_section.slint:48
+msgctxt "TimelineSection"
+msgid "dimanche"
+msgstr "domingo"
+
+#: ui/components/timeline_section.slint:51
+msgctxt "TimelineSection"
+msgid "janvier"
+msgstr "enero"
+
+#: ui/components/timeline_section.slint:51
+msgctxt "TimelineSection"
+msgid "février"
+msgstr "febrero"
+
+#: ui/components/timeline_section.slint:51
+msgctxt "TimelineSection"
+msgid "mars"
+msgstr "marzo"
+
+#: ui/components/timeline_section.slint:51
+msgctxt "TimelineSection"
+msgid "avril"
+msgstr "abril"
+
+#: ui/components/timeline_section.slint:51
+msgctxt "TimelineSection"
+msgid "mai"
+msgstr "mayo"
+
+#: ui/components/timeline_section.slint:51
+msgctxt "TimelineSection"
+msgid "juin"
+msgstr "junio"
+
+#: ui/components/timeline_section.slint:51
+msgctxt "TimelineSection"
+msgid "juillet"
+msgstr "julio"
+
+#: ui/components/timeline_section.slint:51
+msgctxt "TimelineSection"
+msgid "août"
+msgstr "agosto"
+
+#: ui/components/timeline_section.slint:51
+msgctxt "TimelineSection"
+msgid "septembre"
+msgstr "septiembre"
+
+#: ui/components/timeline_section.slint:51
+msgctxt "TimelineSection"
+msgid "octobre"
+msgstr "octubre"
+
+#: ui/components/timeline_section.slint:51
+msgctxt "TimelineSection"
+msgid "novembre"
+msgstr "noviembre"
+
+#: ui/components/timeline_section.slint:51
+msgctxt "TimelineSection"
+msgid "décembre"
+msgstr "diciembre"
+
+#: ui/components/timeline_section.slint:100
+msgctxt "TimelineSection"
+msgid "À VENIR AUJOURD'HUI"
+msgstr "PRÓXIMAS REUNIONES DE HOY"
+
+#: ui/components/timeline_section.slint:148
+msgctxt "TimelineSection"
+msgid "En cours"
+msgstr "En curso"
+
+#: ui/components/timeline_section.slint:154
+msgctxt "TimelineSection"
+msgid "Suivant"
+msgstr "A continuación"
+
+#: ui/components/timeline_section.slint:197
+msgctxt "TimelineSection"
+msgid "Démarrer la transcription"
+msgstr "Iniciar transcripción"
+
+#: ui/components/timeline_section.slint:239
+msgctxt "TimelineSection"
+msgid "Affichez vos réunions du jour ici"
+msgstr "Consulta aquí tus reuniones de hoy"
+
+#: ui/components/timeline_section.slint:245
+msgctxt "TimelineSection"
+msgid ""
+"Connectez le calendrier macOS pour des rappels et un démarrage en un clic."
+msgstr "Conecta el calendario de macOS para recibir recordatorios e iniciar con un clic."
+
+#: ui/components/timeline_section.slint:258
+msgctxt "TimelineSection"
+msgid "Configurer"
+msgstr "Configurar"
+
+#: ui/components/timeline_section.slint:259
+msgctxt "TimelineSection"
+msgid "Configurer le calendrier"
+msgstr "Configurar el calendario"
+
+#: ui/components/timeline_section.slint:280
+msgctxt "TimelineSection"
+msgid "Rien ici pour l'instant"
+msgstr "Aún no hay nada aquí"
+
+#: ui/components/timeline_section.slint:281
+msgctxt "TimelineSection"
+msgid ""
+"Vos dictées et réunions apparaîtront ici, du plus récent au plus ancien."
+msgstr "Tus dictados y reuniones aparecerán aquí, del más reciente al más antiguo."
+
+#: ui/components/timeline_section.slint:297
+msgctxt "TimelineSection"
+msgid "Aucun résultat"
+msgstr "Sin resultados"
+
+#: ui/components/timeline_section.slint:298
+msgctxt "TimelineSection"
+msgid "Rien ce jour-là. Choisissez un autre jour ou effacez la date."
+msgstr "No hay nada ese día. Elige otro día o borra la fecha."
+
+#: ui/components/timeline_section.slint:298
+msgctxt "TimelineSection"
+msgid ""
+"Essayez d'autres mots-clés : la recherche couvre toutes les transcriptions."
+msgstr "Prueba con otras palabras clave: la búsqueda abarca todas las transcripciones."
+
+#: ui/components/transcription_labels.slint:14
+msgctxt "TranscriptionLabels"
+msgid "Apple Speech · {} [{}]"
+msgstr "Apple Speech · {} [{}]"
+
+#: ui/components/transcription_labels.slint:17
+msgctxt "TranscriptionLabels"
+msgid "Apple Speech"
+msgstr "Apple Speech"
+
+#: ui/components/transcription_labels.slint:17
+msgctxt "TranscriptionLabels"
+msgid "Apple Speech ({})"
+msgstr "Apple Speech ({})"
+
+#: ui/components/mic_stall_banner.slint:15
+msgctxt "MicStallBanner"
+msgid ""
+"Le micro « {} » ne répond toujours pas : sa dernière ouverture est encore "
+"bloquée dans macOS. Choisissez un autre micro, ou redémarrez Soufflé pour le "
+"réutiliser."
+msgstr "El micrófono “{}” sigue sin responder: su última apertura continúa bloqueada en macOS. Elige otro micrófono o reinicia Soufflé para volver a usarlo."
+
+#: ui/components/mic_stall_banner.slint:17
+msgctxt "MicStallBanner"
+msgid ""
+"Le micro « {} » ne répond pas ; Soufflé réessaiera bientôt. Choisissez un "
+"autre micro, ou redémarrez Soufflé."
+msgstr "El micrófono “{}” no responde; Soufflé lo volverá a intentar en breve. Elige otro micrófono o reinicia Soufflé."
+
+#. MicStall.timed-out
+#: ui/components/mic_stall_banner.slint:19
+msgctxt "MicStallBanner"
+msgid ""
+"Le micro « {} » n’a pas répondu à temps. Choisissez un autre micro, ou "
+"redémarrez Soufflé s’il reste bloqué."
+msgstr "El micrófono “{}” no respondió a tiempo. Elige otro micrófono o reinicia Soufflé si sigue bloqueado."
+
+#: ui/components/mic_stall_banner.slint:20
+msgctxt "MicStallBanner"
+msgid "Redémarrer Soufflé"
+msgstr "Reiniciar Soufflé"
+
+#: ui/components/compression_status.slint:16
+msgctxt "CompressionStatus"
+msgid "Installation du modèle en attente…"
+msgstr "Instalación del modelo en espera…"
+
+#: ui/components/compression_status.slint:17
+msgctxt "CompressionStatus"
+msgid "Téléchargement du modèle : {}"
+msgstr "Descargando el modelo: {}"
+
+#: ui/components/compression_status.slint:18
+msgctxt "CompressionStatus"
+msgid "Préparation locale du modèle fp16…"
+msgstr "Preparando el modelo fp16 en tu Mac…"
+
+#: ui/components/compression_status.slint:21
+msgctxt "CompressionStatus"
+msgid "Modèle de compression non téléchargé ({})"
+msgstr "Modelo de compresión no descargado ({})"
+
+#: ui/components/compression_status.slint:22
+msgctxt "CompressionStatus"
+msgid "Suppression du modèle…"
+msgstr "Eliminando el modelo…"
+
+#: ui/components/compression_status.slint:23
+msgctxt "CompressionStatus"
+msgid "Modèle local prêt ({})"
+msgstr "Modelo local listo ({})"
+
+#: ui/components/compression_status.slint:24
+msgctxt "CompressionStatus"
+msgid "Le modèle de compression doit être réinstallé."
+msgstr "Hay que reinstalar el modelo de compresión."
+
+#: ui/components/compression_status.slint:34
+msgctxt "CompressionStatus"
+msgid "Réessayer le téléchargement"
+msgstr "Reintentar la descarga"
+
+#: ui/components/compression_status.slint:34
+msgctxt "CompressionStatus"
+msgid "Télécharger le modèle"
+msgstr "Descargar el modelo"
+
+#: ui/components/compression_status.slint:38
+msgctxt "CompressionStatus"
+msgid "Annuler le téléchargement"
+msgstr "Cancelar la descarga"
+
+#: ui/components/compression_status.slint:42
+msgctxt "CompressionStatus"
+msgid "Confirmer la suppression"
+msgstr "Confirmar la eliminación"
+
+#: ui/components/compression_status.slint:42
+msgctxt "CompressionStatus"
+msgid "Supprimer le modèle de compression"
+msgstr "Eliminar el modelo de compresión"
+
+#: ui/components/compression_status.slint:46
+msgctxt "CompressionStatus"
+msgid "Annuler"
+msgstr "Cancelar"
+
+#: ui/components/compression_status.slint:48
+msgctxt "CompressionStatus"
+msgid ""
+"Les versions compactes et les préférences seront conservées. Le modèle "
+"pourra être téléchargé à nouveau."
+msgstr "Las versiones compactas y las preferencias se conservarán. Podrás volver a descargar el modelo."
+
+#: ui/components/app_header.slint:17
+msgctxt "AppHeader"
+msgid "Erreur du modèle"
+msgstr "Error del modelo"
+
+#: ui/components/app_header.slint:18
+msgctxt "AppHeader"
+msgid "Erreur de capture audio"
+msgstr "Error de captura de audio"
+
+#: ui/components/app_header.slint:19
+msgctxt "AppHeader"
+msgid "Enregistrement"
+msgstr "Grabación"
+
+#: ui/components/app_header.slint:20
+msgctxt "AppHeader"
+msgid "Téléchargement requis"
+msgstr "Descarga necesaria"
+
+#: ui/components/app_header.slint:21
+msgctxt "AppHeader"
+msgid "Téléchargement…"
+msgstr "Descargando…"
+
+#: ui/components/app_header.slint:22
+msgctxt "AppHeader"
+msgid "Chargement requis"
+msgstr "Modelo sin cargar"
+
+#: ui/components/app_header.slint:23
+msgctxt "AppHeader"
+msgid "Chargement…"
+msgstr "Cargando…"
+
+#: ui/components/app_header.slint:24
+msgctxt "AppHeader"
+msgid "Prêt"
+msgstr "Listo"
+
+#: ui/components/app_header.slint:25
+msgctxt "AppHeader"
+msgid "Déchargement…"
+msgstr "Liberando memoria…"
+
+#: ui/components/app_header.slint:64
+msgctxt "AppHeader"
+msgid "Soufflé"
+msgstr "Soufflé"
+
+#: ui/components/app_header.slint:91
+msgctxt "AppHeader"
+msgid "Réglages"
+msgstr "Ajustes"
+
+#: ui/components/summary_section.slint:29
+msgctxt "SummaryTitle"
+msgid "Résumé"
+msgstr "Resumen"
+
+#: ui/components/summary_section.slint:157
+msgctxt "SummarySection"
+msgid ""
+"Aucun fournisseur de résumé disponible. Activez Apple Intelligence ou "
+"connectez Ollama dans Réglages › IA."
+msgstr "No hay ningún proveedor de resúmenes disponible. Activa Apple Intelligence o conecta Ollama en Ajustes › IA."
+
+#: ui/components/summary_section.slint:163
+msgctxt "SummarySection"
+msgid "La génération du résumé a échoué : {}"
+msgstr "No se pudo generar el resumen: {}"
+
+#: ui/components/summary_section.slint:165
+msgctxt "SummarySection"
+msgid "Réessayer"
+msgstr "Reintentar"
+
+#: ui/components/summary_section.slint:211
+msgctxt "SummarySection"
+msgid "Générer le résumé (expérimental)"
+msgstr "Generar resumen (experimental)"
+
+#: ui/components/summary_section.slint:217
+msgctxt "SummarySection"
+msgid "Points clés et actions, générés sur l’appareil"
+msgstr "Puntos clave y tareas, generados en el dispositivo"
+
+#: ui/components/summary_section.slint:241
+msgctxt "SummarySection"
+msgid "Générer"
+msgstr "Generar"
+
+#: ui/components/summary_section.slint:266
+msgctxt "SummarySection"
+msgid "Génération en cours..."
+msgstr "Generando…"
+
+#: ui/components/summary_section.slint:289
+msgctxt "SummarySection"
+msgid "Copier le résumé"
+msgstr "Copiar el resumen"
+
+#: ui/components/summary_section.slint:290
+msgctxt "SummarySection"
+msgid "Copié"
+msgstr "Copiado"
+
+#: ui/components/summary_section.slint:290
+msgctxt "SummarySection"
+msgid "Copier"
+msgstr "Copiar"
+
+#: ui/components/summary_section.slint:307
+msgctxt "SummarySection"
+msgid "Résumé obsolète (audio ajouté depuis)"
+msgstr "Resumen desactualizado (se añadió audio después)"
+
+#: ui/components/summary_section.slint:315
+msgctxt "SummarySection"
+msgid "Points clés"
+msgstr "Puntos clave"
+
+#: ui/components/summary_section.slint:358
+msgctxt "SummarySection"
+msgid "Décisions"
+msgstr "Decisiones"
+
+#: ui/components/summary_section.slint:362
+msgctxt "SummarySection"
+msgid "Actions"
+msgstr "Tareas"
+
+#: ui/components/summary_section.slint:373
+msgctxt "SummarySection"
+msgid "→ {}"
+msgstr "→ {}"
+
+#: ui/components/summary_section.slint:381
+msgctxt "SummarySection"
+msgid "Questions ouvertes"
+msgstr "Preguntas abiertas"
+
+#: ui/components/summary_section.slint:392
+msgctxt "SummarySection"
+msgid "Régénérer"
+msgstr "Regenerar"
+
+#: ui/components/dictation_recovery.slint:27
+msgctxt "DictationRecovery"
+msgid "Dictée à récupérer"
+msgstr "Dictado por recuperar"
+
+#: ui/components/dictation_recovery.slint:33
+msgctxt "DictationRecovery"
+msgid "Le texte reste ici tant que vous ne l’avez pas copié ou supprimé."
+msgstr "El texto se queda aquí hasta que lo copies o lo elimines."
+
+#: ui/components/dictation_recovery.slint:45
+msgctxt "DictationRecovery"
+msgid "Texte de dictée à récupérer"
+msgstr "Texto del dictado por recuperar"
+
+#: ui/components/dictation_recovery.slint:50
+msgctxt "DictationRecovery"
+msgid "Supprimer"
+msgstr "Eliminar"
+
+#: ui/components/dictation_recovery.slint:55
+msgctxt "DictationRecovery"
+msgid "Copier le texte"
+msgstr "Copiar el texto"
+
+#: ui/components/quit_confirm_dialog.slint:17
+msgctxt "SettingsPermissionsDialog"
+msgid "Fermer"
+msgstr "Cerrar"
+
+#: ui/components/quit_confirm_dialog.slint:22
+msgctxt "QuitConfirmDialog"
+msgid "Quitter pendant la réunion ?"
+msgstr "¿Salir durante la reunión?"
+
+#: ui/components/quit_confirm_dialog.slint:23
+msgctxt "QuitConfirmDialog"
+msgid ""
+"L'enregistrement de la réunion en cours sera arrêté et sauvegardé avant la "
+"fermeture de Soufflé."
+msgstr "La grabación de la reunión en curso se detendrá y se guardará antes de que Soufflé se cierre."
+
+#: ui/components/quit_confirm_dialog.slint:25
+msgctxt "QuitConfirmDialog"
+msgid "Continuer l'enregistrement"
+msgstr "Seguir grabando"
+
+#: ui/components/quit_confirm_dialog.slint:26
+msgctxt "QuitConfirmDialog"
+msgid "Arrêter et quitter"
+msgstr "Detener y salir"
+
+#: ui/components/size_labels.slint:4
+msgctxt "SizeLabels"
+msgid "{} Go"
+msgstr "{} GB"
+
+#: ui/components/size_labels.slint:5 ui/components/size_labels.slint:9
+msgctxt "SizeLabels"
+msgid "{} Mo"
+msgstr "{} MB"
+
+#: ui/components/size_labels.slint:6
+msgctxt "SizeLabels"
+msgid "{} Ko"
+msgstr "{} KB"
+
+#: ui/components/size_labels.slint:12
+msgctxt "SizeLabels"
+msgid "{} / {} Mo"
+msgstr "{} / {} MB"
+
+#: ui/components/action_hero.slint:104
+msgctxt "ActionHero"
+msgid "Démarrer une dictée"
+msgstr "Iniciar dictado"
+
+#: ui/components/action_hero.slint:106
+msgctxt "ActionHero"
+msgid "Dicter"
+msgstr "Dictar"
+
+#: ui/components/action_hero.slint:112
+msgctxt "ActionHero"
+msgid "Définissez un raccourci"
+msgstr "Configura un atajo"
+
+#: ui/components/action_hero.slint:112
+msgctxt "ActionHero"
+msgid "Appuyez sur"
+msgstr "Pulsa"
+
+#: ui/components/action_hero.slint:127 ui/components/action_hero.slint:129
+msgctxt "ActionHero"
+msgid "Démarrer une réunion"
+msgstr "Iniciar reunión"
+
+#: ui/components/action_hero.slint:135
+msgctxt "ActionHero"
+msgid "Transcrire en direct avec l’audio système"
+msgstr "En tiempo real, con el audio del sistema"
+
+#: ui/components/participants_editor.slint:36
+msgctxt "ParticipantsEditor"
+msgid "{} (organisateur) (vous)"
+msgstr "{} (organiza) (tú)"
+
+#: ui/components/participants_editor.slint:37
+msgctxt "ParticipantsEditor"
+msgid "{} (organisateur)"
+msgstr "{} (organiza)"
+
+#: ui/components/participants_editor.slint:38
+msgctxt "ParticipantsEditor"
+msgid "{} (vous)"
+msgstr "{} (tú)"
+
+#: ui/components/participants_editor.slint:86
+msgctxt "ParticipantsEditor"
+msgid "Ajouter un participant"
+msgstr "Añadir participante"
+
+#: ui/components/participants_editor.slint:99
+msgctxt "ParticipantsEditor"
+msgid "Retirer {}"
+msgstr "Quitar a {}"
+
+#: ui/components/participants_editor.slint:116
+msgctxt "ParticipantsEditor"
+msgid "Nom du participant"
+msgstr "Nombre de participante"
+
+#: ui/components/participants_editor.slint:117
+msgctxt "ParticipantsEditor"
+msgid "Nom du participant à ajouter"
+msgstr "Nombre de la persona que quieres añadir"
+
+#: ui/components/participants_editor.slint:126
+msgctxt "ParticipantsEditor"
+msgid "Terminé"
+msgstr "Listo"
+
+#: ui/components/live_paragraph_editor.slint:11
+msgctxt "LiveParagraphEditor"
+msgid "Corriger le paragraphe"
+msgstr "Corregir el párrafo"
+
+#: ui/components/live_paragraph_editor.slint:12
+msgctxt "LiveParagraphEditor"
+msgid "Seul le texte confirmé est modifié. L’enregistrement continue."
+msgstr "Solo se edita el texto confirmado. La grabación continúa."
+
+#: ui/components/live_paragraph_editor.slint:13
+msgctxt "LiveParagraphEditor"
+msgid "Fermer"
+msgstr "Cerrar"
+
+#: ui/components/live_paragraph_editor.slint:18
+msgctxt "LiveParagraphEditor"
+msgid "Annuler"
+msgstr "Cancelar"
+
+#: ui/components/live_paragraph_editor.slint:19
+msgctxt "LiveParagraphEditor"
+msgid "Enregistrer"
+msgstr "Guardar"
+
+#: ui/components/live_paragraph_editor.slint:30
+msgctxt "LiveParagraphEditor"
+msgid "Texte du paragraphe"
+msgstr "Texto del párrafo"
+
+#: ui/components/live_paragraph_editor.slint:35
+msgctxt "LiveParagraphEditor"
+msgid ""
+"Correction impossible. Fermez puis rouvrez le paragraphe pour réessayer."
+msgstr "No se pudo guardar la corrección. Cierra el párrafo y vuelve a abrirlo para reintentarlo."
+
+#: ui/components/transcript_section.slint:24
+msgctxt "SpeakerLabels"
+msgid "Moi"
+msgstr "Yo"
+
+#: ui/components/transcript_section.slint:25
+msgctxt "SpeakerLabels"
+msgid "Eux"
+msgstr "Otros"
+
+#: ui/components/transcript_section.slint:76
+msgctxt "TranscriptToolbar"
+msgid "Conversation"
+msgstr "Conversación"
+
+#: ui/components/transcript_section.slint:77
+msgctxt "TranscriptToolbar"
+msgid "Texte"
+msgstr "Texto"
+
+#: ui/components/transcript_section.slint:106
+msgctxt "TranscriptToolbar"
+msgid "Effacer"
+msgstr "Borrar"
+
+#: ui/components/transcript_section.slint:107
+msgctxt "TranscriptToolbar"
+msgid "Rechercher dans la transcription"
+msgstr "Buscar en la transcripción"
+
+#: ui/components/transcript_section.slint:120
+msgctxt "TranscriptToolbar"
+msgid "Affichage de la transcription"
+msgstr "Vista de la transcripción"
+
+#: ui/components/transcript_section.slint:131
+msgctxt "TranscriptToolbar"
+msgid "Copier la transcription"
+msgstr "Copiar la transcripción"
+
+#: ui/components/transcript_section.slint:132
+msgctxt "TranscriptToolbar"
+msgid "Copié"
+msgstr "Copiado"
+
+#: ui/components/transcript_section.slint:132
+msgctxt "TranscriptToolbar"
+msgid "Copier"
+msgstr "Copiar"
+
+#: ui/components/transcript_section.slint:173
+msgctxt "TranscriptRowHeader"
+msgid "Aller à {}"
+msgstr "Ir a {}"
+
+#. Keep the existing catalogue context when extracting this row.
+#: ui/components/transcript_section.slint:306
+msgctxt "TranscriptSection"
+msgid "Fin de l'enregistrement précédent"
+msgstr "Fin de la grabación anterior"
+
+#. Keep the existing catalogue context when extracting this row.
+#: ui/components/transcript_section.slint:306
+msgctxt "TranscriptSection"
+msgid "Nouvelle session d'enregistrement"
+msgstr "Nueva sesión de grabación"
+
+#: ui/components/transcript_section.slint:375
+msgctxt "TranscriptSection"
+msgid "Aucun texte transcrit pour cette réunion."
+msgstr "No hay texto transcrito en esta reunión."
+
+#: ui/components/transcript_section.slint:376
+msgctxt "TranscriptSection"
+msgid "Aucun passage ne correspond à la recherche."
+msgstr "Ningún pasaje coincide con la búsqueda."
+
+#: ui/components/status_banner.slint:11
+msgctxt "StatusBanner"
+msgid "Fermer"
+msgstr "Cerrar"
+
+#: ui/components/picker_labels.slint:6
+msgctxt "PickerLabels"
+msgid "{} (par défaut)"
+msgstr "{} (predeterminado)"
+
+#: ui/components/picker_labels.slint:10
+msgctxt "PickerLabels"
+msgid "Automatique"
+msgstr "Automático"
+
+#: ui/components/picker_labels.slint:12
+msgctxt "PickerLabels"
+msgid "Suivre l'appareil par défaut"
+msgstr "Seguir el predeterminado"
+
+#: ui/components/picker_labels.slint:13
+msgctxt "PickerLabels"
+msgid "Appareil personnalisé (indisponible)"
+msgstr "Personalizado (no disponible)"
+
+#: ui/components/picker_labels.slint:14
+msgctxt "PickerLabels"
+msgid "Jamais"
+msgstr "Nunca"
+
+#: ui/components/picker_labels.slint:15
+msgctxt "PickerLabels"
+msgid "Par défaut"
+msgstr "Predeterminado"
+
+#: ui/components/picker_labels.slint:16
+msgctxt "PickerLabels"
+msgid "Compte rendu détaillé"
+msgstr "Acta detallada"
+
+#: ui/components/picker_labels.slint:17
+msgctxt "PickerLabels"
+msgid "Aperçu bref"
+msgstr "Resumen breve"
+
+#: ui/components/picker_labels.slint:18
+msgctxt "PickerLabels"
+msgid "Intégré"
+msgstr "Integrado"
+
+#: ui/components/picker_labels.slint:19
+msgctxt "PickerLabels"
+msgid "USB"
+msgstr "USB"
+
+#: ui/components/picker_labels.slint:20
+msgctxt "PickerLabels"
+msgid "Bluetooth"
+msgstr "Bluetooth"
+
+#: ui/components/picker_labels.slint:21
+msgctxt "PickerLabels"
+msgid "Virtuel"
+msgstr "Virtual"
+
+#: ui/components/picker_labels.slint:22
+msgctxt "PickerLabels"
+msgid "Agrégé"
+msgstr "Agregado"
+
+#: ui/components/picker_labels.slint:23
+msgctxt "PickerLabels"
+msgid "Inconnu"
+msgstr "Desconocido"
+
+#: ui/components/picker_labels.slint:24
+msgctxt "PickerLabels"
+msgid "Nettoyage"
+msgstr "Limpieza"
+
+#: ui/components/picker_labels.slint:25
+msgctxt "PickerLabels"
+msgid "E-mail professionnel"
+msgstr "Correo profesional"
+
+#: ui/components/picker_labels.slint:26
+msgctxt "PickerLabels"
+msgid "Puces"
+msgstr "Viñetas"
+
+#: ui/components/picker_labels.slint:27
+msgctxt "PickerLabels"
+msgid "Sans fillers"
+msgstr "Sin muletillas"
+
+#: ui/components/picker_labels.slint:28
+msgctxt "PickerLabels"
+msgid "Chat"
+msgstr "Mensaje de chat"
+
+#: ui/components/picker_labels.slint:29
+msgctxt "PickerLabels"
+msgid "Code"
+msgstr "Editor de código"
+
+#: ui/components/picker_labels.slint:30
+msgctxt "PickerLabels"
+msgid "Gabarit introuvable"
+msgstr "Plantilla no encontrada"
+
+#: ui/components/picker_labels.slint:31
+msgctxt "PickerLabels"
+msgid "Selon le réglage global"
+msgstr "Según el ajuste general"
+
+#: ui/components/picker_labels.slint:32
+msgctxt "PickerLabels"
+msgid "Toujours retoucher"
+msgstr "Pulir siempre"
+
+#: ui/components/picker_labels.slint:33
+msgctxt "PickerLabels"
+msgid "Coller tel quel"
+msgstr "Pegar tal cual"
+
+#: ui/components/update_copy.slint:9
+msgctxt "UpdateCopy"
+msgid "Une opération est en cours. Réessayez dans un instant."
+msgstr "Hay una operación en curso. Reinténtalo en un momento."
+
+#: ui/components/update_copy.slint:10
+msgctxt "UpdateCopy"
+msgid "Attendez la fin du démarrage de l'enregistrement."
+msgstr "Espera a que la grabación termine de iniciarse."
+
+#: ui/components/update_copy.slint:11
+msgctxt "UpdateCopy"
+msgid "Terminez la dictée avant d'installer."
+msgstr "Termina el dictado antes de instalar."
+
+#: ui/components/update_copy.slint:12
+msgctxt "UpdateCopy"
+msgid "Arrêtez la réunion avant d'installer."
+msgstr "Detén la reunión antes de instalar."
+
+#: ui/components/update_copy.slint:13
+msgctxt "UpdateCopy"
+msgid "Attendez la fin de l'arrêt de l'enregistrement."
+msgstr "Espera a que la grabación termine de detenerse."
+
+#: ui/components/update_copy.slint:14
+msgctxt "UpdateCopy"
+msgid "Attendez la fin du téléchargement du modèle."
+msgstr "Espera a que termine la descarga del modelo."
+
+#: ui/components/update_copy.slint:15
+msgctxt "UpdateCopy"
+msgid "Attendez la fin du chargement du modèle."
+msgstr "Espera a que el modelo termine de cargarse."
+
+#: ui/components/update_copy.slint:16
+msgctxt "UpdateCopy"
+msgid "Attendez la fin du déchargement du modèle."
+msgstr "Espera a que se libere la memoria del modelo."
+
+#: ui/components/settings/audio_section.slint:31
+msgctxt "AudioSection"
+msgid "AUDIO"
+msgstr "AUDIO"
+
+#: ui/components/settings/audio_section.slint:40
+msgctxt "AudioSection"
+msgid "Capturer l'audio système"
+msgstr "Capturar el audio del sistema"
+
+#: ui/components/settings/audio_section.slint:41
+msgctxt "AudioSection"
+msgid ""
+"Inclure le son des haut-parleurs (l'autre côté d'un appel) dans les réunions."
+msgstr "Incluye en las reuniones el sonido de los altavoces (la otra parte de una llamada)."
+
+#: ui/components/settings/audio_section.slint:60
+msgctxt "AudioSection"
+msgid "Arrêt automatique des réunions"
+msgstr "Detener reuniones automáticamente"
+
+#: ui/components/settings/audio_section.slint:61
+msgctxt "AudioSection"
+msgid ""
+"Arrête la réunion après 10 minutes de silence, puis 2 minutes pour annuler, "
+"et dans tous les cas au bout de 4 heures. Désactivé, aucune de ces limites "
+"ne s'applique."
+msgstr "Detiene la reunión tras 10 minutos de silencio, más 2 minutos para cancelar, y en cualquier caso a las 4 horas. Si se desactiva, no se aplica ninguno de estos límites."
+
+#: ui/components/settings/audio_section.slint:80
+msgctxt "AudioSection"
+msgid "Suppression des hésitations"
+msgstr "Eliminación de titubeos"
+
+#: ui/components/settings/audio_section.slint:81
+msgctxt "AudioSection"
+msgid "Retirer les \"euh\", \"hum\" et autres marqueurs d'hésitation."
+msgstr "Quita “hum”, “ah” y otras marcas de titubeo."
+
+#: ui/components/settings/audio_section.slint:100
+msgctxt "AudioSection"
+msgid "Correction par dictionnaire"
+msgstr "Corrección con diccionario"
+
+#: ui/components/settings/audio_section.slint:101
+msgctxt "AudioSection"
+msgid "Appliquer automatiquement les corrections du dictionnaire personnel."
+msgstr "Aplica automáticamente las correcciones del diccionario personalizado."
+
+#: ui/components/settings/audio_section.slint:123
+msgctxt "AudioSection"
+msgid "Microphone quand le capot est fermé"
+msgstr "Micrófono con la tapa cerrada"
+
+#: ui/components/settings/audio_section.slint:124
+msgctxt "AudioSection"
+msgid ""
+"Utiliser ce microphone à la place quand le capot est fermé avec un écran "
+"externe connecté."
+msgstr "Usa este micrófono en su lugar cuando la tapa está cerrada y hay una pantalla externa conectada."
+
+#: ui/components/settings/app_branches_section.slint:40
+msgctxt "AppBranchesSection"
+msgid "RETOUCHE PAR APPLICATION"
+msgstr "PULIDO POR APP"
+
+#: ui/components/settings/app_branches_section.slint:45
+msgctxt "AppBranchesSection"
+msgid "Règles par application"
+msgstr "Reglas por app"
+
+#: ui/components/settings/app_branches_section.slint:46
+msgctxt "AppBranchesSection"
+msgid ""
+"La première règle active valide gagne. Le nom de l'application contient le "
+"motif, sans tenir compte de la casse. Chaque règle peut suivre le réglage "
+"global, toujours retoucher, ou coller le texte tel quel sans appel à l'IA."
+msgstr "Se aplica la primera regla activa válida. Una regla coincide si el nombre de la app contiene el patrón, sin distinguir mayúsculas de minúsculas. Cada regla puede seguir el ajuste general, pulir siempre o pegar el texto tal cual sin recurrir a la IA."
+
+#: ui/components/settings/app_branches_section.slint:56
+msgctxt "AppBranchesSection"
+msgid "Nom d'application"
+msgstr "Nombre de la app"
+
+#: ui/components/settings/app_branches_section.slint:57
+msgctxt "AppBranchesSection"
+msgid "Nouvelle règle d'application"
+msgstr "Nueva regla por app"
+
+#: ui/components/settings/app_branches_section.slint:61
+msgctxt "AppBranchesSection"
+msgid "Gabarit de la nouvelle règle"
+msgstr "Plantilla de la nueva regla"
+
+#: ui/components/settings/app_branches_section.slint:68
+msgctxt "AppBranchesSection"
+msgid "Ajouter"
+msgstr "Añadir"
+
+#: ui/components/settings/app_branches_section.slint:97
+msgctxt "AppBranchesSection"
+msgid "Activer la règle {}"
+msgstr "Activar la regla {}"
+
+#: ui/components/settings/app_branches_section.slint:103
+msgctxt "AppBranchesSection"
+msgid "Motif de la règle"
+msgstr "Patrón de la regla"
+
+#: ui/components/settings/app_branches_section.slint:108
+msgctxt "AppBranchesSection"
+msgid "Gabarit partagé de la règle"
+msgstr "Plantilla compartida de la regla"
+
+#: ui/components/settings/app_branches_section.slint:119
+msgctxt "AppBranchesSection"
+msgid "Retouche IA pour {}"
+msgstr "Pulido con IA para {}"
+
+#: ui/components/settings/app_branches_section.slint:128
+msgctxt "AppBranchesSection"
+msgid "Monter"
+msgstr "Subir"
+
+#: ui/components/settings/app_branches_section.slint:134
+msgctxt "AppBranchesSection"
+msgid "Descendre"
+msgstr "Bajar"
+
+#: ui/components/settings/app_branches_section.slint:140
+msgctxt "AppBranchesSection"
+msgid "Supprimer"
+msgstr "Eliminar"
+
+#: ui/components/settings/summary_templates_section.slint:29
+msgctxt "SummaryTemplatesSection"
+msgid "GABARITS DE RÉSUMÉ"
+msgstr "PLANTILLAS DE RESUMEN"
+
+#: ui/components/settings/summary_templates_section.slint:39
+msgctxt "SummaryTemplatesSection"
+msgid "Gabarit par défaut"
+msgstr "Plantilla predeterminada"
+
+#: ui/components/settings/summary_templates_section.slint:40
+msgctxt "SummaryTemplatesSection"
+msgid ""
+"Le gabarit par défaut est utilisé lorsque vous générez le résumé d'une "
+"réunion terminée."
+msgstr "La plantilla predeterminada se usa al generar el resumen de una reunión terminada."
+
+#: ui/components/settings/summary_templates_section.slint:44
+msgctxt "SummaryTemplatesSection"
+msgid "Gabarit de résumé par défaut"
+msgstr "Plantilla de resumen predeterminada"
+
+#: ui/components/settings/summary_templates_section.slint:59
+msgctxt "SummaryTemplatesSection"
+msgid "Modifier"
+msgstr "Editar"
+
+#: ui/components/settings/summary_templates_section.slint:60
+msgctxt "SummaryTemplatesSection"
+msgid "Gabarit intégré : le prompt peut être personnalisé mais pas supprimé."
+msgstr "Plantilla integrada: puedes personalizar las instrucciones, pero no eliminarla."
+
+#: ui/components/settings/summary_templates_section.slint:68
+msgctxt "SummaryTemplatesSection"
+msgid "Gabarit de résumé à modifier"
+msgstr "Plantilla de resumen para editar"
+
+#: ui/components/settings/summary_templates_section.slint:75
+msgctxt "SummaryTemplatesSection"
+msgid "Supprimer"
+msgstr "Eliminar"
+
+#: ui/components/settings/summary_templates_section.slint:91
+msgctxt "SummaryTemplatesSection"
+msgid "Nom"
+msgstr "Nombre"
+
+#: ui/components/settings/summary_templates_section.slint:96
+msgctxt "SummaryTemplatesSection"
+msgid "Nom du gabarit de résumé"
+msgstr "Nombre de la plantilla de resumen"
+
+#: ui/components/settings/summary_templates_section.slint:112
+msgctxt "SummaryTemplatesSection"
+msgid "Instruction"
+msgstr "Instrucciones"
+
+#: ui/components/settings/summary_templates_section.slint:113
+msgctxt "SummaryTemplatesSection"
+msgid "Prompt envoyé à l'IA pour générer le résumé."
+msgstr "Instrucciones que recibe la IA para generar el resumen."
+
+#: ui/components/settings/summary_templates_section.slint:120
+msgctxt "SummaryTemplatesSection"
+msgid "Instruction de génération du résumé"
+msgstr "Instrucciones para generar el resumen"
+
+#: ui/components/settings/summary_templates_section.slint:121
+msgctxt "SummaryTemplatesSection"
+msgid "Instruction du gabarit de résumé"
+msgstr "Instrucciones de la plantilla de resumen"
+
+#: ui/components/settings/summary_templates_section.slint:134
+msgctxt "SummaryTemplatesSection"
+msgid "Nom du nouveau gabarit"
+msgstr "Nombre de la nueva plantilla"
+
+#: ui/components/settings/summary_templates_section.slint:144
+msgctxt "SummaryTemplatesSection"
+msgid "Nom du nouveau gabarit de résumé"
+msgstr "Nombre de la nueva plantilla de resumen"
+
+#: ui/components/settings/summary_templates_section.slint:155
+msgctxt "SummaryTemplatesSection"
+msgid "Ajouter"
+msgstr "Añadir"
+
+#: ui/components/settings/settings_permissions_dialog.slint:20
+msgctxt "SettingsPermissionsDialog"
+msgid "Permissions macOS"
+msgstr "Permisos de macOS"
+
+#: ui/components/settings/settings_permissions_dialog.slint:21
+msgctxt "SettingsPermissionsDialog"
+msgid ""
+"Vérifiez chaque autorisation. La réparation réinitialise uniquement l’entrée "
+"Accessibilité avant de redemander l’accès."
+msgstr "Comprueba cada permiso. La reparación solo restablece la entrada de Accesibilidad antes de volver a solicitar el acceso."
+
+#: ui/components/settings/settings_permissions_dialog.slint:36
+msgctxt "SettingsPermissionsDialog"
+msgid "Terminé"
+msgstr "Listo"
+
+#: ui/components/settings/settings_advanced_block.slint:16
+msgctxt "SettingsAdvancedBlock"
+msgid "Avancé"
+msgstr "Avanzado"
+
+#: ui/components/settings/settings_tabs.slint:22
+msgctxt "SettingsTabBar"
+msgid "Sections des paramètres"
+msgstr "Secciones de los ajustes"
+
+#: ui/components/settings/interface_section.slint:14
+msgctxt "ShortcutNoticeText"
+msgid ""
+"Le raccourci doit inclure une touche de modification (Cmd, Ctrl, Maj, Alt) "
+"ou être une touche de fonction."
+msgstr "El atajo debe incluir una tecla modificadora (Cmd, Ctrl, Mayús, Opción) o ser una tecla de función."
+
+#: ui/components/settings/interface_section.slint:15
+msgctxt "ShortcutNoticeText"
+msgid "Cette touche ne peut pas servir de raccourci."
+msgstr "Esta tecla no se puede usar como atajo."
+
+#: ui/components/settings/interface_section.slint:16
+msgctxt "ShortcutNoticeText"
+msgid ""
+"Ce raccourci n'utilise que ⌥ (ou ⌥⇧) : le caractère que cette combinaison "
+"tape, par exemple | avec ⌥⇧L en AZERTY, ne pourra plus être saisi dans "
+"aucune app."
+msgstr "Este atajo solo usa ⌥ (o ⌥⇧): el carácter que escribe esta combinación, por ejemplo | con ⌥⇧L en un teclado AZERTY, ya no se podrá escribir en ninguna app."
+
+#: ui/components/settings/interface_section.slint:40
+msgctxt "ShortcutRecorderButton"
+msgid "Appuyez…"
+msgstr "Pulsa…"
+
+#: ui/components/settings/interface_section.slint:40
+msgctxt "ShortcutRecorderButton"
+msgid "Non défini"
+msgstr "Sin definir"
+
+#: ui/components/settings/interface_section.slint:46
+msgctxt "ShortcutRecorderButton"
+msgid "Enregistrer un raccourci"
+msgstr "Grabar un atajo"
+
+#: ui/components/settings/interface_section.slint:162
+msgctxt "InterfaceSection"
+msgid "INTERFACE"
+msgstr "INTERFAZ"
+
+#: ui/components/settings/interface_section.slint:172
+msgctxt "InterfaceSection"
+msgid "Langue"
+msgstr "Idioma"
+
+#: ui/components/settings/interface_section.slint:173
+msgctxt "InterfaceSection"
+msgid "Choisissez la langue de l'interface."
+msgstr "Elige el idioma de la interfaz."
+
+#: ui/components/settings/interface_section.slint:190
+msgctxt "InterfaceSection"
+msgid "Thème"
+msgstr "Tema"
+
+#: ui/components/settings/interface_section.slint:191
+msgctxt "InterfaceSection"
+msgid "Choisissez l'apparence de l'interface."
+msgstr "Elige el aspecto de la interfaz."
+
+#: ui/components/settings/interface_section.slint:199
+msgctxt "InterfaceSection"
+msgid "Thème de l'interface"
+msgstr "Tema de la interfaz"
+
+#: ui/components/settings/interface_section.slint:214
+msgctxt "InterfaceSection"
+msgid "Collage automatique après dictée"
+msgstr "Pegado automático tras dictar"
+
+#: ui/components/settings/interface_section.slint:215
+msgctxt "InterfaceSection"
+msgid "Colle automatiquement la transcription à l'arrêt de l'enregistrement."
+msgstr "Pega automáticamente la transcripción al detener la grabación."
+
+#: ui/components/settings/interface_section.slint:236
+msgctxt "InterfaceSection"
+msgid "Basculer l'enregistrement"
+msgstr "Iniciar o detener grabación"
+
+#: ui/components/settings/interface_section.slint:237
+msgctxt "InterfaceSection"
+msgid "Appuyez une fois pour démarrer ou arrêter la dictée."
+msgstr "Pulsa una vez para iniciar o detener el dictado."
+
+#: ui/components/settings/interface_section.slint:270
+msgctxt "InterfaceSection"
+msgid "Appuyer pour parler"
+msgstr "Mantener pulsado para hablar"
+
+#: ui/components/settings/interface_section.slint:271
+msgctxt "InterfaceSection"
+msgid "Maintenez pour enregistrer, relâchez pour arrêter."
+msgstr "Mantén pulsado para grabar y suelta para detener."
+
+#: ui/components/settings/interface_section.slint:301
+msgctxt "InterfaceSection"
+msgid "Terminez l'enregistrement avant de modifier les raccourcis."
+msgstr "Termina la grabación antes de cambiar los atajos."
+
+#: ui/components/settings/interface_section.slint:310
+msgctxt "InterfaceSection"
+msgid ""
+"Votre raccourci sur une seule touche ne fonctionnera pas tant que "
+"l'Accessibilité n'est pas accordée."
+msgstr "Tu atajo de una sola tecla no funcionará hasta que concedas el permiso de Accesibilidad."
+
+#: ui/components/settings/interface_section.slint:313
+msgctxt "InterfaceSection"
+msgid "Vérifier les permissions"
+msgstr "Comprobar los permisos"
+
+#: ui/components/settings/interface_section.slint:325
+msgctxt "InterfaceSection"
+msgid "Une opération est en cours. Réessayez dans un instant."
+msgstr "Hay una operación en curso. Reinténtalo en un momento."
+
+#: ui/components/settings/interface_section.slint:345
+msgctxt "InterfaceSection"
+msgid "Masquer l'overlay d'enregistrement"
+msgstr "Ocultar panel flotante de grabación"
+
+#: ui/components/settings/interface_section.slint:346
+msgctxt "InterfaceSection"
+msgid ""
+"Ne pas afficher le HUD flottant pendant une dictée ou une réunion. Déplacez-"
+"le par glisser-déposer ; la position est mémorisée et reste à l'écran si la "
+"résolution change."
+msgstr "Oculta el panel flotante durante un dictado o una reunión. Arrástralo para moverlo; la posición se recuerda y permanece en pantalla si cambia la resolución."
+
+#: ui/components/settings/interface_section.slint:367
+msgctxt "InterfaceSection"
+msgid "Afficher le texte dicté dans l'overlay"
+msgstr "Mostrar el texto dictado en el panel flotante"
+
+#: ui/components/settings/interface_section.slint:368
+msgctxt "InterfaceSection"
+msgid ""
+"Désactivez pour les mots de passe et les notes sensibles : l'overlay "
+"n'affiche alors que le nombre de mots."
+msgstr "Desactívalo para contraseñas y notas confidenciales: el panel flotante mostrará solo el número de palabras."
+
+#: ui/components/settings/interface_section.slint:391
+msgctxt "InterfaceSection"
+msgid "Méthode de collage"
+msgstr "Método de pegado"
+
+#: ui/components/settings/interface_section.slint:392
+msgctxt "InterfaceSection"
+msgid ""
+"Le champ ciblé utilise l'accessibilité pour insérer dans la sélection. "
+"Utilisez la frappe simulée si une app refuse le ⌘V synthétique (terminaux, "
+"champs sécurisés)."
+msgstr "El campo de destino usa Accesibilidad para insertar el texto en la selección. Usa la escritura simulada si una app rechaza el ⌘V sintético (terminales, campos seguros)."
+
+#: ui/components/settings/interface_section.slint:411
+msgctxt "InterfaceSection"
+msgid "Délai de collage (ms)"
+msgstr "Retardo de pegado (ms)"
+
+#: ui/components/settings/interface_section.slint:412
+msgctxt "InterfaceSection"
+msgid ""
+"Temps d'attente avant le collage. Augmentez si le texte arrive dans la "
+"mauvaise application."
+msgstr "Tiempo de espera antes de pegar. Auméntalo si el texto llega a la app equivocada."
+
+#: ui/components/settings/interface_section.slint:425
+msgctxt "InterfaceSection"
+msgid "Augmenter"
+msgstr "Aumentar"
+
+#: ui/components/settings/interface_section.slint:426
+msgctxt "InterfaceSection"
+msgid "Diminuer"
+msgstr "Reducir"
+
+#: ui/components/settings/interface_section.slint:427
+msgctxt "InterfaceSection"
+msgid "Délai de collage en millisecondes"
+msgstr "Retardo de pegado en milisegundos"
+
+#: ui/components/settings/dictation_polish_section.slint:35
+msgctxt "DictationPolishSection"
+msgid "POLISH DE LA DICTÉE"
+msgstr "PULIR EL DICTADO CON IA"
+
+#: ui/components/settings/dictation_polish_section.slint:45
+msgctxt "DictationPolishSection"
+msgid "Nettoyer la dictée avec l'IA"
+msgstr "Pulir el dictado con IA"
+
+#: ui/components/settings/dictation_polish_section.slint:46
+msgctxt "DictationPolishSection"
+msgid ""
+"Après la dictée, le moteur IA (Apple Intelligence ou Ollama) retouche le "
+"texte transcrit en suivant le gabarit de retouche. Les règles par "
+"application peuvent forcer ou couper la retouche."
+msgstr "Después del dictado, el motor de IA (Apple Intelligence u Ollama) pule el texto transcrito según la plantilla de pulido. Las reglas por app pueden forzar o desactivar el pulido."
+
+#: ui/components/settings/dictation_polish_section.slint:67
+msgctxt "DictationPolishSection"
+msgid "Gabarit de retouche"
+msgstr "Plantilla de pulido"
+
+#: ui/components/settings/dictation_polish_section.slint:68
+msgctxt "DictationPolishSection"
+msgid "Utilisé quand aucune règle d'application ne choisit un autre gabarit."
+msgstr "Se usa cuando ninguna regla por app elige otra plantilla."
+
+#: ui/components/settings/dictation_polish_section.slint:87
+msgctxt "DictationPolishSection"
+msgid "Modifier"
+msgstr "Editar"
+
+#: ui/components/settings/dictation_polish_section.slint:88
+msgctxt "DictationPolishSection"
+msgid "Gabarit intégré : le prompt peut être personnalisé mais pas supprimé."
+msgstr "Plantilla integrada: puedes personalizar las instrucciones, pero no eliminarla."
+
+#: ui/components/settings/dictation_polish_section.slint:89
+msgctxt "DictationPolishSection"
+msgid ""
+"Utilisé par : {}. Si vous le supprimez, ces règles reprennent le gabarit de "
+"retouche par défaut."
+msgstr "La usan: {}. Si la eliminas, estas reglas volverán a la plantilla de pulido predeterminada."
+
+#: ui/components/settings/dictation_polish_section.slint:98
+msgctxt "DictationPolishSection"
+msgid "Gabarit de retouche à modifier"
+msgstr "Plantilla de pulido para editar"
+
+#: ui/components/settings/dictation_polish_section.slint:105
+msgctxt "DictationPolishSection"
+msgid "Supprimer"
+msgstr "Eliminar"
+
+#: ui/components/settings/dictation_polish_section.slint:117
+msgctxt "DictationPolishSection"
+msgid ""
+"Gabarit supprimé. Ces règles utilisent maintenant le gabarit de retouche par "
+"défaut : {}."
+msgstr "Plantilla eliminada. Estas reglas usan ahora la plantilla de pulido predeterminada: {}."
+
+#: ui/components/settings/dictation_polish_section.slint:129
+msgctxt "DictationPolishSection"
+msgid "Nom"
+msgstr "Nombre"
+
+#: ui/components/settings/dictation_polish_section.slint:134
+msgctxt "DictationPolishSection"
+msgid "Nom du gabarit de retouche"
+msgstr "Nombre de la plantilla de pulido"
+
+#: ui/components/settings/dictation_polish_section.slint:151
+msgctxt "DictationPolishSection"
+msgid "Instruction"
+msgstr "Instrucciones"
+
+#: ui/components/settings/dictation_polish_section.slint:152
+msgctxt "DictationPolishSection"
+msgid "Prompt envoyé à l'IA pour retoucher le texte transcrit."
+msgstr "Instrucciones que recibe la IA para pulir el texto transcrito."
+
+#: ui/components/settings/dictation_polish_section.slint:164
+msgctxt "DictationPolishSection"
+msgid "Instruction de retouche"
+msgstr "Instrucciones de pulido"
+
+#: ui/components/settings/dictation_polish_section.slint:181
+msgctxt "DictationPolishSection"
+msgid "Nouveau gabarit de retouche"
+msgstr "Nueva plantilla de pulido"
+
+#: ui/components/settings/dictation_polish_section.slint:182
+msgctxt "DictationPolishSection"
+msgid ""
+"Il part de l'instruction Nettoyage. Associez-le ensuite à une application "
+"dans les règles ci-dessous."
+msgstr "Parte de las instrucciones de Limpieza. Después, asóciala a una app en las reglas de abajo."
+
+#: ui/components/settings/dictation_polish_section.slint:183
+msgctxt "DictationPolishSection"
+msgid ""
+"Nombre maximal de gabarits atteint. Supprimez-en un pour en ajouter un autre."
+msgstr "Has alcanzado el número máximo de plantillas. Elimina una para añadir otra."
+
+#: ui/components/settings/dictation_polish_section.slint:192
+msgctxt "DictationPolishSection"
+msgid "Nom du nouveau gabarit"
+msgstr "Nombre de la nueva plantilla"
+
+#: ui/components/settings/dictation_polish_section.slint:193
+msgctxt "DictationPolishSection"
+msgid "Nom du nouveau gabarit de retouche"
+msgstr "Nombre de la nueva plantilla de pulido"
+
+#: ui/components/settings/dictation_polish_section.slint:204
+msgctxt "DictationPolishSection"
+msgid "Ajouter"
+msgstr "Añadir"
+
+#: ui/components/settings/feedback_sounds_section.slint:11
+msgctxt "FeedbackSoundsSection"
+msgid "SONS DE DICTÉE"
+msgstr "SONIDOS DE DICTADO"
+
+#: ui/components/settings/feedback_sounds_section.slint:20
+msgctxt "FeedbackSoundsSection"
+msgid "Activer les sons"
+msgstr "Activar los sonidos"
+
+#: ui/components/settings/feedback_sounds_section.slint:21
+msgctxt "FeedbackSoundsSection"
+msgid "Jouer un son au démarrage et à l'arrêt de l'enregistrement."
+msgstr "Reproduce un sonido al iniciar y al detener la grabación."
+
+#: ui/components/settings/snippets_section.slint:45
+msgctxt "SnippetsSection"
+msgid "EXTRAITS VOCAUX"
+msgstr "TEXTOS RÁPIDOS POR VOZ"
+
+#: ui/components/settings/snippets_section.slint:52
+msgctxt "SnippetsSection"
+msgid "Dites une phrase déclencheur au début d'une dictée"
+msgstr "Di una frase de activación al principio de un dictado"
+
+#: ui/components/settings/snippets_section.slint:53
+msgctxt "SnippetsSection"
+msgid ""
+"La comparaison ignore la casse et les accents ; aucune retouche IA n'est "
+"appliquée quand un extrait correspond."
+msgstr "La comparación no distingue mayúsculas ni acentos; no se aplica el pulido con IA cuando coincide un texto rápido."
+
+#: ui/components/settings/snippets_section.slint:71
+msgctxt "SnippetsSection"
+msgid "DÉCLENCHEUR"
+msgstr "ACTIVACIÓN"
+
+#: ui/components/settings/snippets_section.slint:74
+msgctxt "SnippetsSection"
+msgid "Phrase déclencheur"
+msgstr "Frase de activación"
+
+#: ui/components/settings/snippets_section.slint:82
+msgctxt "SnippetsSection"
+msgid "EXPANSION"
+msgstr "TEXTO"
+
+#: ui/components/settings/snippets_section.slint:85
+msgctxt "SnippetsSection"
+msgid "Texte à insérer"
+msgstr "Texto para insertar"
+
+#: ui/components/settings/snippets_section.slint:86
+msgctxt "SnippetsSection"
+msgid "Texte de l'extrait vocal"
+msgstr "Contenido del texto rápido por voz"
+
+#: ui/components/settings/snippets_section.slint:99
+msgctxt "SnippetsSection"
+msgid "Ajouter un extrait"
+msgstr "Añadir texto rápido"
+
+#: ui/components/settings/snippets_section.slint:111
+msgctxt "SnippetsSection"
+msgid "Aucun extrait."
+msgstr "Ningún texto rápido."
+
+#: ui/components/settings/snippets_section.slint:169
+msgctxt "SnippetsSection"
+msgid "Modifier"
+msgstr "Editar"
+
+#: ui/components/settings/snippets_section.slint:174
+msgctxt "SnippetsSection"
+msgid "Supprimer"
+msgstr "Eliminar"
+
+#: ui/components/settings/snippets_section.slint:202
+msgctxt "SnippetsSection"
+msgid "Annuler"
+msgstr "Cancelar"
+
+#: ui/components/settings/snippets_section.slint:207
+msgctxt "SnippetsSection"
+msgid "Enregistrer"
+msgstr "Guardar"
+
+#: ui/components/settings/compression_section.slint:15
+msgctxt "CompressionSection"
+msgid "COMPRESSION DES TRANSCRIPTIONS"
+msgstr "COMPRESIÓN DE TRANSCRIPCIONES"
+
+#: ui/components/settings/compression_section.slint:25
+msgctxt "CompressionSection"
+msgid "Compresser les longues transcriptions avant le résumé"
+msgstr "Comprimir las transcripciones largas antes de resumir"
+
+#: ui/components/settings/compression_section.slint:26
+msgctxt "CompressionSection"
+msgid ""
+"Réduit l'entrée des étapes intermédiaires et enregistre la version compacte "
+"avec la réunion. Les résumés courts utilisent le texte original."
+msgstr "Reduce el texto de entrada de los pasos intermedios y guarda la versión compacta con la reunión. Los resúmenes cortos usan el texto original."
+
+#: ui/components/settings/compression_section.slint:34
+msgctxt "CompressionSection"
+msgid "Compresser avant le résumé"
+msgstr "Comprimir antes de resumir"
+
+#: ui/components/settings/compression_section.slint:49
+msgctxt "CompressionStorageSection"
+msgid "MODÈLE DE COMPRESSION LOCAL"
+msgstr "MODELO DE COMPRESIÓN LOCAL"
+
+#: ui/components/settings/compression_section.slint:62
+msgctxt "CompressionStorageSection"
+msgid "LLMLingua-2 de Microsoft, local et hors ligne après installation."
+msgstr "LLMLingua-2 de Microsoft, local y sin conexión después de instalarlo."
+
+#: ui/components/settings/autostart_section.slint:11
+msgctxt "AutostartSection"
+msgid "DÉMARRAGE"
+msgstr "ARRANQUE"
+
+#: ui/components/settings/autostart_section.slint:20
+msgctxt "AutostartSection"
+msgid "Lancer à l'ouverture de session"
+msgstr "Abrir al iniciar sesión"
+
+#: ui/components/settings/autostart_section.slint:21
+msgctxt "AutostartSection"
+msgid "Ouvrir Soufflé automatiquement au démarrage du Mac."
+msgstr "Abre Soufflé automáticamente al arrancar tu Mac."
+
+#: ui/components/settings/autostart_section.slint:28
+msgctxt "AutostartSection"
+msgid "Lancer Soufflé à l'ouverture de session"
+msgstr "Abrir Soufflé al iniciar sesión"
+
+#: ui/components/settings/model_delete_row.slint:34
+msgctxt "ModelDeleteRow"
+msgid "Supprimer le modèle téléchargé"
+msgstr "Eliminar el modelo descargado"
+
+#: ui/components/settings/model_delete_row.slint:35
+msgctxt "ModelDeleteRow"
+msgid "Suppression de {}…"
+msgstr "Eliminando {}…"
+
+#: ui/components/settings/model_delete_row.slint:36
+msgctxt "ModelDeleteRow"
+msgid "Terminez l'enregistrement avant de supprimer le modèle."
+msgstr "Termina la grabación antes de eliminar el modelo."
+
+#: ui/components/settings/model_delete_row.slint:37
+msgctxt "ModelDeleteRow"
+msgid ""
+"Le modèle doit être téléchargé, sans opération en cours, pour être supprimé."
+msgstr "Para eliminar el modelo, debe estar descargado y sin ninguna operación en curso."
+
+#: ui/components/settings/model_delete_row.slint:38
+msgctxt "ModelDeleteRow"
+msgid ""
+"Supprimer les fichiers de {} ? Tant que ce modèle reste sélectionné, Soufflé "
+"le téléchargera à nouveau au prochain lancement."
+msgstr "¿Eliminar los archivos de {}? Mientras este modelo siga seleccionado, Soufflé volverá a descargarlo la próxima vez que se abra."
+
+#: ui/components/settings/model_delete_row.slint:39
+msgctxt "ModelDeleteRow"
+msgid ""
+"Supprime les fichiers de {} du disque. S'il est chargé, il est d'abord "
+"déchargé."
+msgstr "Elimina del disco los archivos de {}. Si está cargado, antes se libera de la memoria."
+
+#: ui/components/settings/model_delete_row.slint:47
+msgctxt "ModelDeleteRow"
+msgid "Supprimer"
+msgstr "Eliminar"
+
+#: ui/components/settings/model_delete_row.slint:55
+msgctxt "ModelDeleteRow"
+msgid "Annuler"
+msgstr "Cancelar"
+
+#: ui/components/settings/model_delete_row.slint:62
+msgctxt "ModelDeleteRow"
+msgid "Confirmer"
+msgstr "Confirmar"
+
+#: ui/components/settings/model_delete_row.slint:78
+msgctxt "ModelDeleteRow"
+msgid "Attendez la fin de l'opération sur le modèle avant de le supprimer."
+msgstr "Espera a que termine la operación del modelo antes de eliminarlo."
+
+#: ui/components/settings/microphone_section.slint:54
+msgctxt "MicrophoneSection"
+msgid " · par défaut"
+msgstr " · predeterminado"
+
+#: ui/components/settings/microphone_section.slint:55
+msgctxt "MicrophoneSection"
+msgid " · débranché {}"
+msgstr " · desconectado {}"
+
+#: ui/components/settings/microphone_section.slint:70
+msgctxt "MicrophoneSection"
+msgid "Monter {}"
+msgstr "Subir {}"
+
+#: ui/components/settings/microphone_section.slint:79
+msgctxt "MicrophoneSection"
+msgid "Descendre {}"
+msgstr "Bajar {}"
+
+#: ui/components/settings/microphone_section.slint:95
+msgctxt "MicrophoneSection"
+msgid "Supprimer {}"
+msgstr "Eliminar {}"
+
+#: ui/components/settings/microphone_section.slint:106
+msgctxt "MicrophoneSection"
+msgid "à l'instant"
+msgstr "ahora mismo"
+
+#: ui/components/settings/microphone_section.slint:108
+msgctxt "MicrophoneSection"
+msgid "il y a {} min"
+msgstr "hace {} min"
+
+#: ui/components/settings/microphone_section.slint:109
+msgctxt "MicrophoneSection"
+msgid "il y a {} h"
+msgstr "hace {} h"
+
+#: ui/components/settings/microphone_section.slint:110
+msgctxt "MicrophoneSection"
+msgid "il y a {} j"
+msgstr "hace {} d"
+
+#: ui/components/settings/microphone_section.slint:119
+msgctxt "MicrophoneSection"
+msgid ""
+"Le microphone est réglé sur {} kHz. Cette fréquence élevée peut perturber "
+"les appels en visioconférence pendant l'enregistrement."
+msgstr "El micrófono está configurado a {} kHz. Esta frecuencia alta puede afectar a las videollamadas durante la grabación."
+
+#: ui/components/settings/microphone_section.slint:126
+msgctxt "MicrophoneSection"
+msgid "MICROPHONE"
+msgstr "MICRÓFONO"
+
+#: ui/components/settings/microphone_section.slint:134
+msgctxt "MicrophoneSection"
+msgid "Ordre de préférence"
+msgstr "Orden de preferencia"
+
+#: ui/components/settings/microphone_section.slint:135
+msgctxt "MicrophoneSection"
+msgid ""
+"Soufflé écoute le premier micro branché de la liste. Descendez ceux que vous "
+"ne voulez pas utiliser."
+msgstr "Soufflé escucha el primer micrófono conectado de la lista. Baja los que no quieras usar."
+
+#: ui/components/settings/microphone_section.slint:170
+msgctxt "MicrophoneSection"
+msgid ""
+"Terminez l'enregistrement avant de réinitialiser la fréquence du microphone."
+msgstr "Termina la grabación antes de restablecer la frecuencia del micrófono."
+
+#: ui/components/settings/microphone_section.slint:175
+msgctxt "MicrophoneSection"
+msgid "Réinitialisation…"
+msgstr "Restableciendo…"
+
+#: ui/components/settings/microphone_section.slint:175
+msgctxt "MicrophoneSection"
+msgid "Réinitialiser à 48 kHz"
+msgstr "Restablecer a 48 kHz"
+
+#: ui/components/settings/calendar_section.slint:37
+msgctxt "CalendarSection"
+msgid "CALENDRIER"
+msgstr "CALENDARIO"
+
+#: ui/components/settings/calendar_section.slint:47
+msgctxt "CalendarSection"
+msgid "Intégration du calendrier"
+msgstr "Integración del calendario"
+
+#: ui/components/settings/calendar_section.slint:48
+msgctxt "CalendarSection"
+msgid ""
+"Afficher les réunions du jour sur l'accueil, rappeler avant qu'elles "
+"commencent et proposer de les enregistrer si le micro est utilisé après leur "
+"début."
+msgstr "Muestra en Inicio las reuniones de hoy, te las recuerda antes de que empiecen y ofrece grabarlas si el micrófono está en uso una vez que hayan empezado."
+
+#: ui/components/settings/calendar_section.slint:65
+msgctxt "CalendarSection"
+msgid "L'accès au calendrier a été refusé."
+msgstr "Se denegó el acceso al calendario."
+
+#: ui/components/settings/calendar_section.slint:69
+msgctxt "CalendarSection"
+msgid "Ouvrir les Réglages Système"
+msgstr "Abrir Ajustes del Sistema"
+
+#: ui/components/settings/calendar_section.slint:83
+msgctxt "CalendarSection"
+msgid "Rappel avant la réunion"
+msgstr "Recordatorio antes de la reunión"
+
+#: ui/components/settings/calendar_section.slint:84
+msgctxt "CalendarSection"
+msgid "Nombre de minutes entre le rappel et le début de l'événement."
+msgstr "Minutos entre el recordatorio y el inicio del evento."
+
+#: ui/components/settings/calendar_section.slint:95
+msgctxt "CalendarSection"
+msgid "Augmenter"
+msgstr "Aumentar"
+
+#: ui/components/settings/calendar_section.slint:96
+msgctxt "CalendarSection"
+msgid "Diminuer"
+msgstr "Reducir"
+
+#: ui/components/settings/calendar_section.slint:97
+msgctxt "CalendarSection"
+msgid "Rappel avant la réunion, en minutes"
+msgstr "Recordatorio antes de la reunión, en minutos"
+
+#: ui/components/settings/calendar_section.slint:98
+msgctxt "CalendarSection"
+msgid " min"
+msgstr " min"
+
+#: ui/components/settings/calendar_section.slint:119
+msgctxt "CalendarSection"
+msgid "Seulement les réunions avec d'autres participants"
+msgstr "Solo reuniones con otras personas"
+
+#: ui/components/settings/calendar_section.slint:120
+msgctxt "CalendarSection"
+msgid ""
+"Masquer les événements où vous êtes seul, comme les blocs personnels, de "
+"l'accueil, des rappels et du démarrage automatique."
+msgstr "Excluye de Inicio, los recordatorios y el inicio automático los eventos en los que solo estás tú, como los bloques personales."
+
+#: ui/components/settings/calendar_section.slint:150
+msgctxt "CalendarSection"
+msgid "Calendriers"
+msgstr "Calendarios"
+
+#: ui/components/settings/calendar_section.slint:155
+msgctxt "CalendarSection"
+msgid "Tous les calendriers sont inclus ; décochez ceux à masquer."
+msgstr "Se incluyen todos los calendarios; desmarca los que quieras ocultar."
+
+#: ui/components/settings/dictionary_section.slint:58
+msgctxt "DictionarySection"
+msgid "Désactivé"
+msgstr "Desactivado"
+
+#: ui/components/settings/dictionary_section.slint:59
+msgctxt "DictionarySection"
+msgid "Suggestions"
+msgstr "Sugerencias"
+
+#: ui/components/settings/dictionary_section.slint:60
+msgctxt "DictionarySection"
+msgid "Automatique"
+msgstr "Automático"
+
+#: ui/components/settings/dictionary_section.slint:68
+msgctxt "DictionarySection"
+msgid "DICTIONNAIRE PERSONNALISÉ"
+msgstr "DICCIONARIO PERSONALIZADO"
+
+#: ui/components/settings/dictionary_section.slint:73
+msgctxt "DictionarySection"
+msgid "Apprentissage depuis les corrections"
+msgstr "Aprender de las correcciones"
+
+#: ui/components/settings/dictionary_section.slint:74
+msgctxt "DictionarySection"
+msgid ""
+"Suggestions propose des corrections après un collage et pendant une réunion. "
+"Automatique n'apprend qu'après un collage. L'apprentissage après collage "
+"demande que le collage automatique soit activé et réussisse. Quel que soit "
+"le mode, vos corrections en réunion s'appliquent à la suite de celle-ci si "
+"« Correction par dictionnaire » est activée."
+msgstr "Sugerencias propone correcciones después de pegar y durante una reunión. Automático solo aprende después de pegar. Para aprender después de pegar, el pegado automático debe estar activado y completarse. En cualquier modo, tus correcciones durante una reunión se aplican al resto de esa reunión si “Corrección con diccionario” está activada."
+
+#: ui/components/settings/dictionary_section.slint:106
+msgctxt "DictionarySection"
+msgid "CORRECTIONS À VALIDER"
+msgstr "CORRECCIONES POR REVISAR"
+
+#: ui/components/settings/dictionary_section.slint:140
+msgctxt "DictionarySection"
+msgid "Correction :"
+msgstr "Corrección:"
+
+#: ui/components/settings/dictionary_section.slint:141
+msgctxt "DictionarySection"
+msgid "Correction : {} → {}"
+msgstr "Corrección: {} → {}"
+
+#: ui/components/settings/dictionary_section.slint:171
+msgctxt "DictionarySection"
+msgid "Ignorer"
+msgstr "Ignorar"
+
+#: ui/components/settings/dictionary_section.slint:172
+msgctxt "DictionarySection"
+msgid "Ignorer {} → {}"
+msgstr "Ignorar {} → {}"
+
+#: ui/components/settings/dictionary_section.slint:178
+msgctxt "DictionarySection"
+msgid "Accepter"
+msgstr "Aceptar"
+
+#: ui/components/settings/dictionary_section.slint:179
+msgctxt "DictionarySection"
+msgid "Accepter {} → {}"
+msgstr "Aceptar {} → {}"
+
+#: ui/components/settings/dictionary_section.slint:205
+msgctxt "DictionarySection"
+msgid "TERME"
+msgstr "TÉRMINO"
+
+#: ui/components/settings/dictionary_section.slint:206
+msgctxt "DictionarySection"
+msgid "PRONONCIATION"
+msgstr "PRONUNCIACIÓN"
+
+#: ui/components/settings/dictionary_section.slint:207
+msgctxt "DictionarySection"
+msgid "CATÉGORIE"
+msgstr "CATEGORÍA"
+
+#: ui/components/settings/dictionary_section.slint:215
+msgctxt "DictionarySection"
+msgid "ex. Kubernetes"
+msgstr "p. ej., Kubernetes"
+
+#: ui/components/settings/dictionary_section.slint:216
+msgctxt "DictionarySection"
+msgid "Terme"
+msgstr "Término"
+
+#: ui/components/settings/dictionary_section.slint:221
+msgctxt "DictionarySection"
+msgid "ex. vaysix"
+msgstr "p. ej., vaysix"
+
+#: ui/components/settings/dictionary_section.slint:222
+msgctxt "DictionarySection"
+msgid "Prononciation facultative"
+msgstr "Pronunciación opcional"
+
+#: ui/components/settings/dictionary_section.slint:227
+msgctxt "DictionarySection"
+msgid "ex. tech"
+msgstr "p. ej., técnica"
+
+#: ui/components/settings/dictionary_section.slint:228
+msgctxt "DictionarySection"
+msgid "Catégorie facultative"
+msgstr "Categoría opcional"
+
+#: ui/components/settings/dictionary_section.slint:232
+msgctxt "DictionarySection"
+msgid "Ajouter"
+msgstr "Añadir"
+
+#: ui/components/settings/dictionary_section.slint:249
+msgctxt "DictionarySection"
+msgid "Aucune entrée."
+msgstr "Ninguna entrada."
+
+#: ui/components/settings/dictionary_section.slint:309
+msgctxt "DictionarySection"
+msgid "Supprimer"
+msgstr "Eliminar"
+
+#: ui/components/settings/settings_options.slint:10
+msgctxt "SettingsOptions"
+msgid "Sélection"
+msgstr "Selección"
+
+#: ui/components/settings/settings_options.slint:11
+msgctxt "SettingsOptions"
+msgid "Effacer le texte"
+msgstr "Borrar el texto"
+
+#: ui/components/settings/settings_options.slint:12
+msgctxt "SettingsOptions"
+msgid "Effacer la recherche"
+msgstr "Borrar la búsqueda"
+
+#: ui/components/settings/settings_options.slint:13
+msgctxt "SettingsOptions"
+msgid "Effacer la sélection"
+msgstr "Borrar la selección"
+
+#: ui/components/settings/settings_options.slint:14
+msgctxt "SettingsOptions"
+msgid "Rechercher dans les options"
+msgstr "Buscar en las opciones"
+
+#: ui/components/settings/settings_options.slint:15
+msgctxt "SettingsOptions"
+msgid "Aucune option correspondante"
+msgstr "Ninguna opción coincide"
+
+#: ui/components/settings/settings_options.slint:16
+msgctxt "SettingsOptions"
+msgid "Fermer {}"
+msgstr "Cerrar {}"
+
+#: ui/components/settings/settings_options.slint:17
+msgctxt "SettingsOptions"
+msgid "Choisir une option"
+msgstr "Elegir una opción"
+
+#: ui/components/settings/settings_options.slint:18
+msgctxt "SettingsOptions"
+msgid "Option sélectionnée indisponible"
+msgstr "La opción seleccionada no está disponible"
+
+#: ui/components/settings/settings_options.slint:19
+msgctxt "SettingsOptions"
+msgid "Édition du texte"
+msgstr "Edición de texto"
+
+#: ui/components/settings/settings_options.slint:20
+msgctxt "SettingsOptions"
+msgid "Annuler"
+msgstr "Deshacer"
+
+#: ui/components/settings/settings_options.slint:21
+msgctxt "SettingsOptions"
+msgid "Rétablir"
+msgstr "Rehacer"
+
+#: ui/components/settings/settings_options.slint:22
+msgctxt "SettingsOptions"
+msgid "Couper"
+msgstr "Cortar"
+
+#: ui/components/settings/settings_options.slint:23
+msgctxt "SettingsOptions"
+msgid "Copier"
+msgstr "Copiar"
+
+#: ui/components/settings/settings_options.slint:24
+msgctxt "SettingsOptions"
+msgid "Coller"
+msgstr "Pegar"
+
+#: ui/components/settings/settings_options.slint:25
+msgctxt "SettingsOptions"
+msgid "Tout sélectionner"
+msgstr "Seleccionar todo"
+
+#: ui/components/settings/settings_options.slint:26
+msgctxt "SettingsOptions"
+msgid "Saisissez une valeur correspondant au pas indiqué."
+msgstr "Introduce un valor que respete el incremento indicado."
+
+#: ui/components/settings/settings_options.slint:27
+msgctxt "SettingsOptions"
+msgid "Saisissez une valeur valide."
+msgstr "Introduce un valor válido."
+
+#: ui/components/settings/settings_options.slint:28
+msgctxt "SettingsOptions"
+msgid "La valeur minimale est {}."
+msgstr "El valor mínimo es {}."
+
+#: ui/components/settings/settings_options.slint:29
+msgctxt "SettingsOptions"
+msgid "La valeur maximale est {}."
+msgstr "El valor máximo es {}."
+
+#: ui/components/settings/settings_options.slint:30
+msgctxt "SettingsOptions"
+msgid "Indisponible"
+msgstr "No disponible"
+
+#: ui/components/settings/settings_options.slint:31
+msgctxt "SettingsOptions"
+msgid ""
+"Les flèches changent de jour ou de semaine. Début et Fin vont aux bornes de "
+"la semaine. Page précédente et Page suivante changent de mois, avec Maj pour "
+"changer d'année."
+msgstr "Las flechas cambian de día o de semana. Inicio y Fin van a los extremos de la semana. Retroceder página y Avanzar página cambian de mes; con Mayús, cambian de año."
+
+#: ui/components/settings/settings_options.slint:32
+msgctxt "SettingsOptions"
+msgid ""
+"Le calendrier est mal configuré. Vérifiez les dates, les bornes et les "
+"disponibilités."
+msgstr "El calendario está mal configurado. Comprueba las fechas, los límites y la disponibilidad."
+
+#: ui/components/settings/settings_options.slint:37
+msgctxt "SettingsOptions"
+msgid "{n} heure"
+msgid_plural "{n} heures"
+msgstr[0] "{n} hora"
+msgstr[1] "{n} horas"
+
+#: ui/components/settings/settings_options.slint:37
+msgctxt "SettingsOptions"
+msgid "{n} minute"
+msgid_plural "{n} minutes"
+msgstr[0] "{n} minuto"
+msgstr[1] "{n} minutos"
+
+#: ui/components/settings/settings_options.slint:60
+msgctxt "InterfaceSection"
+msgid "Sombre"
+msgstr "Oscuro"
+
+#: ui/components/settings/settings_options.slint:61
+msgctxt "InterfaceSection"
+msgid "Clair"
+msgstr "Claro"
+
+#: ui/components/settings/settings_options.slint:62
+msgctxt "InterfaceSection"
+msgid "Système"
+msgstr "Sistema"
+
+#: ui/components/settings/settings_options.slint:69
+msgctxt "InterfaceSection"
+msgid "Presse-papiers (⌘V)"
+msgstr "Portapapeles (⌘V)"
+
+#: ui/components/settings/settings_options.slint:70
+msgctxt "InterfaceSection"
+msgid "Frappe simulée"
+msgstr "Escritura simulada"
+
+#: ui/components/settings/settings_options.slint:71
+msgctxt "InterfaceSection"
+msgid "Champ ciblé"
+msgstr "Campo de destino"
+
+#: ui/components/settings/settings_options.slint:78
+msgctxt "DataSection"
+msgid "Conserver 7 jours"
+msgstr "Conservar 7 días"
+
+#: ui/components/settings/settings_options.slint:79
+msgctxt "DataSection"
+msgid "Conserver 30 jours"
+msgstr "Conservar 30 días"
+
+#: ui/components/settings/settings_options.slint:80
+msgctxt "DataSection"
+msgid "Conserver indéfiniment"
+msgstr "Conservar sin límite"
+
+#: ui/components/settings/settings_options.slint:81
+msgctxt "DataSection"
+msgid "Ne pas conserver"
+msgstr "No conservar"
+
+#: ui/components/settings/settings_options.slint:88
+msgctxt "IntelligenceSection"
+msgid "Apple Intelligence"
+msgstr "Apple Intelligence"
+
+#: ui/components/settings/settings_options.slint:89
+msgctxt "IntelligenceSection"
+msgid "Ollama"
+msgstr "Ollama"
+
+#: ui/components/settings/settings_options.slint:90
+msgctxt "IntelligenceSection"
+msgid "Automatique"
+msgstr "Automático"
+
+#: ui/components/settings/settings_options.slint:97
+msgctxt "SettingsTabBar"
+msgid "Transcription"
+msgstr "Transcripción"
+
+#: ui/components/settings/settings_options.slint:98
+msgctxt "SettingsTabBar"
+msgid "IA"
+msgstr "IA"
+
+#: ui/components/settings/settings_options.slint:99
+msgctxt "SettingsTabBar"
+msgid "Audio"
+msgstr "Audio"
+
+#: ui/components/settings/settings_options.slint:100
+msgctxt "SettingsTabBar"
+msgid "Interface"
+msgstr "Interfaz"
+
+#: ui/components/settings/settings_options.slint:101
+msgctxt "SettingsTabBar"
+msgid "Réunions"
+msgstr "Reuniones"
+
+#: ui/components/settings/settings_options.slint:102
+msgctxt "SettingsTabBar"
+msgid "Système"
+msgstr "Sistema"
+
+#: ui/components/settings/about_section.slint:32
+msgctxt "AboutSection"
+msgid "Recherche d'une nouvelle version…"
+msgstr "Buscando una nueva versión…"
+
+#: ui/components/settings/about_section.slint:33
+msgctxt "AboutSection"
+msgid "Soufflé est à jour."
+msgstr "Soufflé está actualizado."
+
+#: ui/components/settings/about_section.slint:34
+msgctxt "AboutSection"
+msgid "Vérification impossible : {}"
+msgstr "No se pudieron buscar actualizaciones: {}"
+
+#: ui/components/settings/about_section.slint:35
+msgctxt "AboutSection"
+msgid "La version {} est disponible."
+msgstr "La versión {} está disponible."
+
+#: ui/components/settings/about_section.slint:38
+msgctxt "AboutSection"
+msgid "Téléchargement de la version {} : {} %"
+msgstr "Descargando la versión {}: {} %"
+
+#: ui/components/settings/about_section.slint:39
+msgctxt "AboutSection"
+msgid "Téléchargement de la version {}…"
+msgstr "Descargando la versión {}…"
+
+#: ui/components/settings/about_section.slint:44
+msgctxt "AboutSection"
+msgid "La version {} est prête à être installée."
+msgstr "La versión {} está lista para instalarse."
+
+#: ui/components/settings/about_section.slint:46
+msgctxt "AboutSection"
+msgid "Installation de la version {}. Soufflé va redémarrer."
+msgstr "Instalando la versión {}. Soufflé se reiniciará."
+
+#: ui/components/settings/about_section.slint:47
+msgctxt "AboutSection"
+msgid "La mise à jour a échoué : {}"
+msgstr "La actualización falló: {}"
+
+#: ui/components/settings/about_section.slint:52
+msgctxt "AboutSection"
+msgid "Vérifier les mises à jour"
+msgstr "Buscar actualizaciones"
+
+#: ui/components/settings/about_section.slint:53
+msgctxt "AboutSection"
+msgid "Vérification…"
+msgstr "Comprobando…"
+
+#: ui/components/settings/about_section.slint:56
+msgctxt "AboutSection"
+msgid "Installer la mise à jour"
+msgstr "Instalar la actualización"
+
+#: ui/components/settings/about_section.slint:58
+msgctxt "AboutSection"
+msgid "Téléchargement… {} %"
+msgstr "Descargando… {} %"
+
+#: ui/components/settings/about_section.slint:58
+msgctxt "AboutSection"
+msgid "Téléchargement…"
+msgstr "Descargando…"
+
+#: ui/components/settings/about_section.slint:60
+msgctxt "AboutSection"
+msgid "Installer et redémarrer"
+msgstr "Instalar y reiniciar"
+
+#: ui/components/settings/about_section.slint:61
+msgctxt "AboutSection"
+msgid "Redémarrage…"
+msgstr "Reiniciando…"
+
+#: ui/components/settings/about_section.slint:62
+msgctxt "AboutSection"
+msgid "Réessayer"
+msgstr "Reintentar"
+
+#: ui/components/settings/about_section.slint:85
+msgctxt "AboutSection"
+msgid "À PROPOS"
+msgstr "ACERCA DE"
+
+#: ui/components/settings/about_section.slint:89
+msgctxt "AboutSection"
+msgid "Version"
+msgstr "Versión"
+
+#: ui/components/settings/about_section.slint:92
+msgctxt "AboutSection"
+msgid "Build local"
+msgstr "Compilación local"
+
+#: ui/components/settings/about_section.slint:92
+msgctxt "AboutSection"
+msgid "v{}"
+msgstr "v{}"
+
+#: ui/components/settings/about_section.slint:109
+msgctxt "AboutSection"
+msgid "Mises à jour"
+msgstr "Actualizaciones"
+
+#: ui/components/settings/about_section.slint:127
+msgctxt "AboutSection"
+msgid "Vérification automatique"
+msgstr "Comprobación automática"
+
+#: ui/components/settings/about_section.slint:128
+msgctxt "AboutSection"
+msgid "Vérifier les mises à jour au lancement, puis environ une fois par jour."
+msgstr "Busca actualizaciones al abrir la app y, después, una vez al día aproximadamente."
+
+#: ui/components/settings/about_section.slint:136
+msgctxt "AboutSection"
+msgid "Vérification automatique des mises à jour"
+msgstr "Búsqueda automática de actualizaciones"
+
+#: ui/components/settings/diagnostics_section.slint:20
+msgctxt "DiagnosticsSection"
+msgid "DIAGNOSTICS"
+msgstr "DIAGNÓSTICO"
+
+#: ui/components/settings/diagnostics_section.slint:30
+msgctxt "DiagnosticsSection"
+msgid "Journalisation détaillée"
+msgstr "Registro detallado"
+
+#: ui/components/settings/diagnostics_section.slint:31
+msgctxt "DiagnosticsSection"
+msgid ""
+"Écrit plus de détails dans le fichier journal pour le dépannage, dont le "
+"texte reconnu. Pendant une dictée ou une réunion, garde aussi les 3 "
+"premières secondes de micro dans un fichier supprimé dès la fin de la "
+"session."
+msgstr "Escribe más detalles en el archivo de registro para resolver problemas, incluido el texto reconocido. Durante un dictado o una reunión, también guarda los 3 primeros segundos del micrófono en un archivo que se elimina en cuanto termina la sesión."
+
+#: ui/components/settings/diagnostics_section.slint:57
+msgctxt "DiagnosticsSection"
+msgid "Copie…"
+msgstr "Copiando…"
+
+#: ui/components/settings/diagnostics_section.slint:57
+msgctxt "DiagnosticsSection"
+msgid "Copier les diagnostics"
+msgstr "Copiar el diagnóstico"
+
+#: ui/components/settings/intelligence_section.slint:46
+msgctxt "IntelligenceSection"
+msgid "Ce Mac ne prend pas en charge Apple Intelligence."
+msgstr "Tu Mac no es compatible con Apple Intelligence."
+
+#: ui/components/settings/intelligence_section.slint:47
+msgctxt "IntelligenceSection"
+msgid ""
+"Activez Apple Intelligence dans les Réglages Système, puis rouvrez Soufflé."
+msgstr "Activa Apple Intelligence en Ajustes del Sistema y vuelve a abrir Soufflé."
+
+#: ui/components/settings/intelligence_section.slint:48
+msgctxt "IntelligenceSection"
+msgid "macOS télécharge encore le modèle on-device ; réessayez plus tard."
+msgstr "macOS aún está descargando el modelo del dispositivo; reinténtalo más tarde."
+
+#: ui/components/settings/intelligence_section.slint:49
+msgctxt "IntelligenceSection"
+msgid "Apple Intelligence nécessite macOS 26 ou plus récent."
+msgstr "Apple Intelligence requiere macOS 26 o posterior."
+
+#: ui/components/settings/intelligence_section.slint:50
+msgctxt "IntelligenceSection"
+msgid "Cette version ne comprend pas le support d'Apple Intelligence."
+msgstr "Esta versión no incluye compatibilidad con Apple Intelligence."
+
+#: ui/components/settings/intelligence_section.slint:51
+msgctxt "IntelligenceSection"
+msgid "Apple Intelligence nécessite une puce Apple Silicon."
+msgstr "Apple Intelligence requiere un chip Apple Silicon."
+
+#: ui/components/settings/intelligence_section.slint:52
+msgctxt "IntelligenceSection"
+msgid "Apple Intelligence n'est pas disponible."
+msgstr "Apple Intelligence no está disponible."
+
+#: ui/components/settings/intelligence_section.slint:57
+msgctxt "IntelligenceSection"
+msgid "MOTEUR IA"
+msgstr "MOTOR DE IA"
+
+#: ui/components/settings/intelligence_section.slint:67
+msgctxt "IntelligenceSection"
+msgid "Moteur"
+msgstr "Motor"
+
+#: ui/components/settings/intelligence_section.slint:68
+msgctxt "IntelligenceSection"
+msgid "Le moteur qui rédige les résumés et nettoie la dictée."
+msgstr "El motor que redacta los resúmenes y pule el dictado."
+
+#: ui/components/settings/intelligence_section.slint:72
+msgctxt "IntelligenceSection"
+msgid "Moteur IA"
+msgstr "Motor de IA"
+
+#: ui/components/settings/intelligence_section.slint:82
+msgctxt "IntelligenceSection"
+msgid "Apple Intelligence n'est pas disponible sur cet appareil."
+msgstr "Apple Intelligence no está disponible en este dispositivo."
+
+#: ui/components/settings/intelligence_section.slint:83
+msgctxt "IntelligenceSection"
+msgid "Aucun modèle Ollama compatible n'est installé."
+msgstr "No hay ningún modelo de Ollama compatible instalado."
+
+#: ui/components/settings/intelligence_section.slint:84
+msgctxt "IntelligenceSection"
+msgid "Le serveur Ollama ne répond pas à cette adresse."
+msgstr "El servidor de Ollama no responde en esta dirección."
+
+#: ui/components/settings/intelligence_section.slint:86
+msgctxt "IntelligenceSection"
+msgid "Réessayer"
+msgstr "Reintentar"
+
+#: ui/components/settings/intelligence_section.slint:120
+msgctxt "IntelligenceSection"
+msgid "Disponible"
+msgstr "Disponible"
+
+#: ui/components/settings/intelligence_section.slint:120
+msgctxt "IntelligenceSection"
+msgid "Non disponible"
+msgstr "No disponible"
+
+#: ui/components/settings/intelligence_section.slint:127
+msgctxt "IntelligenceSection"
+msgid "Réglages Système"
+msgstr "Ajustes del Sistema"
+
+#: ui/components/settings/intelligence_section.slint:144
+msgctxt "IntelligenceSection"
+msgid "URL Ollama"
+msgstr "URL de Ollama"
+
+#: ui/components/settings/intelligence_section.slint:145
+msgctxt "IntelligenceSection"
+msgid "Adresse du serveur Ollama local ou distant."
+msgstr "Dirección del servidor de Ollama, local o remoto."
+
+#: ui/components/settings/intelligence_section.slint:153
+msgctxt "IntelligenceSection"
+msgid "http://localhost:11434"
+msgstr "http://localhost:11434"
+
+#: ui/components/settings/intelligence_section.slint:166
+msgctxt "IntelligenceSection"
+msgid "Modèle Ollama"
+msgstr "Modelo de Ollama"
+
+#: ui/components/settings/intelligence_section.slint:181
+msgctxt "IntelligenceSection"
+msgid "Échec du téléchargement : {}"
+msgstr "La descarga falló: {}"
+
+#: ui/components/settings/intelligence_section.slint:187
+msgctxt "IntelligenceSection"
+msgid "Aucun modèle compatible installé."
+msgstr "No hay ningún modelo compatible instalado."
+
+#: ui/components/settings/intelligence_section.slint:189
+msgctxt "IntelligenceSection"
+msgid "Téléchargement de {}…"
+msgstr "Descargando {}…"
+
+#: ui/components/settings/intelligence_section.slint:194
+msgctxt "IntelligenceSection"
+msgid "Télécharger {}"
+msgstr "Descargar {}"
+
+#: ui/components/settings/data_section.slint:24
+msgctxt "CodeBlock"
+msgid "Bloc de code sélectionnable"
+msgstr "Bloque de código seleccionable"
+
+#: ui/components/settings/data_section.slint:40
+msgctxt "CopyButton"
+msgid "Copier"
+msgstr "Copiar"
+
+#: ui/components/settings/data_section.slint:73
+msgctxt "DataSection"
+msgid "DONNÉES"
+msgstr "DATOS"
+
+#: ui/components/settings/data_section.slint:86
+msgctxt "DataSection"
+msgid "{n} réunion"
+msgid_plural "{n} réunions"
+msgstr[0] "{n} reunión"
+msgstr[1] "{n} reuniones"
+
+#: ui/components/settings/data_section.slint:87
+msgctxt "DataSection"
+msgid "{n} dictée"
+msgid_plural "{n} dictées"
+msgstr[0] "{n} dictado"
+msgstr[1] "{n} dictados"
+
+#: ui/components/settings/data_section.slint:93
+msgctxt "DataSection"
+msgid "Enregistrements audio : {}"
+msgstr "Grabaciones de audio: {}"
+
+#: ui/components/settings/data_section.slint:108
+msgctxt "DataSection"
+msgid "Conservation audio des réunions"
+msgstr "Conservación del audio de reuniones"
+
+#: ui/components/settings/data_section.slint:109
+msgctxt "DataSection"
+msgid "Durée de conservation des enregistrements audio bruts."
+msgstr "Tiempo durante el que se conservan las grabaciones de audio originales."
+
+#: ui/components/settings/data_section.slint:126
+msgctxt "DataSection"
+msgid "Exporter les données"
+msgstr "Exportar los datos"
+
+#: ui/components/settings/data_section.slint:127
+msgctxt "DataSection"
+msgid "Exporter réunions, dictées et journal dans un dossier."
+msgstr "Exporta reuniones, dictados y registro a una carpeta."
+
+#: ui/components/settings/data_section.slint:131
+msgctxt "DataSection"
+msgid "Export en cours…"
+msgstr "Exportando…"
+
+#: ui/components/settings/data_section.slint:131
+msgctxt "DataSection"
+msgid "Exporter…"
+msgstr "Exportar…"
+
+#: ui/components/settings/data_section.slint:144
+msgctxt "DataSection"
+msgid "Afficher le dossier de données"
+msgstr "Mostrar la carpeta de datos"
+
+#: ui/components/settings/data_section.slint:149
+msgctxt "DataSection"
+msgid "Afficher dans le Finder"
+msgstr "Mostrar en el Finder"
+
+#: ui/components/settings/data_section.slint:160
+msgctxt "DataSection"
+msgid "Export en cours vers {}…"
+msgstr "Exportando a {}…"
+
+#: ui/components/settings/data_section.slint:161
+msgctxt "DataSection"
+msgid "Export terminé vers {}."
+msgstr "Exportación completada en {}."
+
+#: ui/components/settings/data_section.slint:171
+msgctxt "DataSection"
+msgid "SERVEUR MCP"
+msgstr "SERVIDOR MCP"
+
+#: ui/components/settings/data_section.slint:182
+msgctxt "DataSection"
+msgid ""
+"Permet à Claude Desktop, Claude Code ou un autre client MCP de lire vos "
+"réunions et votre historique de dictées. Le serveur est local et en lecture "
+"seule, mais le client connecté peut envoyer ce qu'il lit à son propre "
+"fournisseur d'IA."
+msgstr "Permite que Claude Desktop, Claude Code u otro cliente MCP lea tus reuniones y tu historial de dictados. El servidor es local y de solo lectura, pero el cliente conectado puede enviar lo que lee a su propio proveedor de IA."
+
+#: ui/components/settings/data_section.slint:193
+msgctxt "DataSection"
+msgid "Le serveur MCP est absent de l'application. Réinstallez Soufflé."
+msgstr "Falta el servidor MCP en la app. Reinstala Soufflé."
+
+#: ui/components/settings/data_section.slint:212
+msgctxt "DataSection"
+msgid "Config Claude Desktop"
+msgstr "Configuración de Claude Desktop"
+
+#: ui/components/settings/data_section.slint:217
+msgctxt "DataSection"
+msgid "À coller dans claude_desktop_config.json sous mcpServers."
+msgstr "Pégala en claude_desktop_config.json, dentro de mcpServers."
+
+#: ui/components/settings/data_section.slint:247
+msgctxt "DataSection"
+msgid "Claude Code"
+msgstr "Claude Code"
+
+#: ui/components/settings/data_section.slint:252
+msgctxt "DataSection"
+msgid "À exécuter une fois dans un terminal pour enregistrer le serveur."
+msgstr "Ejecútalo una vez en Terminal para registrar el servidor."
+
+#: ui/components/settings/model_section.slint:41
+msgctxt "ModelSection"
+msgid "MODÈLE DE TRANSCRIPTION"
+msgstr "MODELO DE TRANSCRIPCIÓN"
+
+#: ui/components/settings/model_section.slint:50
+msgctxt "ModelSection"
+msgid "Modèle de transcription"
+msgstr "Modelo de transcripción"
+
+#: ui/components/settings/model_section.slint:52
+msgctxt "ModelSection"
+msgid "Terminez l'enregistrement avant de changer de modèle."
+msgstr "Termina la grabación antes de cambiar de modelo."
+
+#: ui/components/settings/model_section.slint:53
+msgctxt "ModelSection"
+msgid ""
+"Choisissez un modèle : il se télécharge et se charge tout seul. Tout tourne "
+"sur ce Mac."
+msgstr "Elige un modelo: se descarga y se carga solo. Todo se ejecuta en tu Mac."
+
+#: ui/components/settings/model_section.slint:62
+msgctxt "ModelSection"
+msgid "Téléchargement requis"
+msgstr "Descarga necesaria"
+
+#: ui/components/settings/model_section.slint:63
+msgctxt "ModelSection"
+msgid "Téléchargement…"
+msgstr "Descargando…"
+
+#: ui/components/settings/model_section.slint:64
+msgctxt "ModelSection"
+msgid "Chargement requis"
+msgstr "Modelo sin cargar"
+
+#: ui/components/settings/model_section.slint:65
+msgctxt "ModelSection"
+msgid "Chargement…"
+msgstr "Cargando…"
+
+#: ui/components/settings/model_section.slint:66
+msgctxt "ModelSection"
+msgid "Prêt"
+msgstr "Listo"
+
+#: ui/components/settings/model_section.slint:67
+msgctxt "ModelSection"
+msgid "Déchargement…"
+msgstr "Liberando memoria…"
+
+#: ui/components/settings/model_section.slint:68
+msgctxt "ModelSection"
+msgid "Erreur du modèle"
+msgstr "Error del modelo"
+
+#: ui/components/settings/model_section.slint:69
+msgctxt "ModelSection"
+msgid "Erreur de capture audio"
+msgstr "Error de captura de audio"
+
+#: ui/components/settings/model_section.slint:92
+msgctxt "ModelSection"
+msgid ""
+"La langue affichée est celle prise en charge par Apple Speech pour la langue "
+"et la région de ce Mac. Pour la modifier, ouvrez Réglages Système > Général "
+"> Langue et région, puis relancez Soufflé."
+msgstr "El idioma que se muestra es el que Apple Speech admite para el idioma y la región de tu Mac. Para cambiarlo, abre Ajustes del Sistema > General > Idioma y región y vuelve a abrir Soufflé."
+
+#: ui/components/settings/model_section.slint:92
+msgctxt "ModelSection"
+msgid ""
+"La transcription fonctionne sans activer Siri ou Apple Intelligence. macOS "
+"gère le modèle."
+msgstr "La transcripción funciona sin activar Siri ni Apple Intelligence. macOS gestiona el modelo."
+
+#: ui/components/settings/model_section.slint:94
+msgctxt "ModelSection"
+msgid "Ouvrir Langue et région"
+msgstr "Abrir Idioma y región"
+
+#: ui/components/settings/model_section.slint:103
+msgctxt "ModelSection"
+msgid "Apple Speech indisponible"
+msgstr "Apple Speech no disponible"
+
+#: ui/components/settings/model_section.slint:105
+msgctxt "ModelSection"
+msgid ""
+"Apple Speech nécessite macOS 26 ou une version ultérieure. Vérifiez les "
+"mises à jour de macOS ou choisissez un autre modèle."
+msgstr "Apple Speech requiere macOS 26 o posterior. Busca actualizaciones de macOS o elige otro modelo."
+
+#: ui/components/settings/model_section.slint:107
+msgctxt "ModelSection"
+msgid ""
+"Apple Speech n'est pas pris en charge sur ce Mac. Choisissez un autre modèle "
+"de transcription."
+msgstr "Apple Speech no es compatible con tu Mac. Elige otro modelo de transcripción."
+
+#: ui/components/settings/model_section.slint:109
+msgctxt "ModelSection"
+msgid ""
+"Cette version de Soufflé n'inclut pas Apple Speech. Installez une version "
+"compatible ou choisissez un autre modèle."
+msgstr "Esta versión de Soufflé no incluye Apple Speech. Instala una versión compatible o elige otro modelo."
+
+#: ui/components/settings/model_section.slint:111
+msgctxt "ModelSection"
+msgid ""
+"La langue et la région actuelles de ce Mac ne sont pas prises en charge par "
+"Apple Speech. Modifiez-les dans Réglages Système > Général > Langue et "
+"région, puis relancez Soufflé, ou choisissez un autre modèle."
+msgstr "Apple Speech no admite el idioma y la región actuales de tu Mac. Cámbialos en Ajustes del Sistema > General > Idioma y región y vuelve a abrir Soufflé, o elige otro modelo."
+
+#: ui/components/settings/model_section.slint:113
+msgctxt "ModelSection"
+msgid ""
+"Les ressources Apple Speech ne sont pas disponibles pour la langue de ce "
+"Mac. Choisissez une autre langue dans Langue et région, puis relancez "
+"Soufflé, ou utilisez un autre modèle."
+msgstr "Los recursos de Apple Speech no están disponibles para el idioma de tu Mac. Elige otro idioma en Idioma y región y vuelve a abrir Soufflé, o usa otro modelo."
+
+#: ui/components/settings/model_section.slint:115
+msgctxt "ModelSection"
+msgid ""
+"Impossible de vérifier la disponibilité d'Apple Speech. Relancez Soufflé "
+"pour réessayer ou choisissez un autre modèle."
+msgstr "No se pudo comprobar la disponibilidad de Apple Speech. Vuelve a abrir Soufflé para reintentarlo o elige otro modelo."
+
+#: ui/components/settings/model_section.slint:123
+msgctxt "ModelSection"
+msgid "Ouvrir Mise à jour de logiciels"
+msgstr "Abrir Actualización de software"
+
+#: ui/components/settings/model_section.slint:150
+msgctxt "ModelSection"
+msgid "Délai avant déchargement"
+msgstr "Liberar memoria tras"
+
+#: ui/components/settings/model_section.slint:151
+msgctxt "ModelSection"
+msgid "Décharger le modèle de la mémoire après une période d'inactivité."
+msgstr "Libera la memoria que ocupa el modelo tras un periodo de inactividad."
+
+#: ui/components/settings/permissions_section.slint:11
+msgctxt "PermissionsSection"
+msgid "PERMISSIONS"
+msgstr "PERMISOS"
+
+#: ui/components/settings/permissions_section.slint:20
+msgctxt "PermissionsSection"
+msgid "Permissions"
+msgstr "Permisos"
+
+#: ui/components/settings/permissions_section.slint:21
+msgctxt "PermissionsSection"
+msgid ""
+"Revérifier les permissions macOS si le collage ou l'enregistrement cesse de "
+"fonctionner."
+msgstr "Vuelve a comprobar los permisos de macOS si el pegado o la grabación dejan de funcionar."
+
+#: ui/components/settings/permissions_section.slint:25
+msgctxt "PermissionsSection"
+msgid "Vérifier les permissions"
+msgstr "Comprobar los permisos"
+
+#: ui/components/settings/summarization_section.slint:8
+msgctxt "SummarizationSection"
+msgid "EXPÉRIMENTAL"
+msgstr "EXPERIMENTAL"
+
+#: ui/components/settings/summarization_section.slint:17
+msgctxt "SummarizationSection"
+msgid "Résumés de réunion"
+msgstr "Resúmenes de reuniones"
+
+#: ui/components/settings/summarization_section.slint:18
+msgctxt "SummarizationSection"
+msgid ""
+"Active les résumés de réunion et la compaction expérimentaux. La qualité des "
+"longs résumés locaux reste à évaluer."
+msgstr "Activa los resúmenes de reuniones y las versiones compactas, ambos experimentales. La calidad de los resúmenes locales largos aún se está evaluando."
+
+#: ui/components/onboarding/whats_new_dialog.slint:21
+msgctxt "WhatsNewDialog"
+msgid "Notes de version"
+msgstr "Notas de la versión"
+
+#: ui/components/onboarding/whats_new_dialog.slint:29
+msgctxt "WhatsNewDialog"
+msgid "Nouveautés"
+msgstr "Novedades"
+
+#: ui/components/onboarding/whats_new_dialog.slint:30
+msgctxt "WhatsNewDialog"
+msgid "Mis à jour vers v{}"
+msgstr "Actualizado a v{}"
+
+#: ui/components/onboarding/whats_new_dialog.slint:39
+msgctxt "WhatsNewDialog"
+msgid "Compris"
+msgstr "Entendido"
+
+#: ui/components/onboarding/permissions_step.slint:30
+msgctxt "PermissionsStep"
+msgid "Microphone"
+msgstr "Micrófono"
+
+#: ui/components/onboarding/permissions_step.slint:31
+msgctxt "PermissionsStep"
+msgid "Audio système"
+msgstr "Audio del sistema"
+
+#: ui/components/onboarding/permissions_step.slint:32
+msgctxt "PermissionsStep"
+msgid "Accessibilité"
+msgstr "Accesibilidad"
+
+#: ui/components/onboarding/permissions_step.slint:33
+msgctxt "PermissionsStep"
+msgid "Calendrier"
+msgstr "Calendario"
+
+#: ui/components/onboarding/permissions_step.slint:37
+msgctxt "PermissionsStep"
+msgid "Nécessaire pour la dictée et les réunions."
+msgstr "Necesario para el dictado y las reuniones."
+
+#: ui/components/onboarding/permissions_step.slint:38
+msgctxt "PermissionsStep"
+msgid "Capture l'autre côté d'un appel dans les réunions."
+msgstr "Captura la otra parte de una llamada en las reuniones."
+
+#: ui/components/onboarding/permissions_step.slint:39
+msgctxt "PermissionsStep"
+msgid "Nécessaire pour le collage automatique et certains raccourcis."
+msgstr "Necesario para el pegado automático y algunos atajos."
+
+#: ui/components/onboarding/permissions_step.slint:40
+msgctxt "PermissionsStep"
+msgid "Affiche vos réunions du jour sur l'accueil."
+msgstr "Muestra en Inicio tus reuniones de hoy."
+
+#: ui/components/onboarding/permissions_step.slint:50
+msgctxt "PermissionsStep"
+msgid "Ouvrir les Réglages"
+msgstr "Abrir Ajustes"
+
+#: ui/components/onboarding/permissions_step.slint:51
+msgctxt "PermissionsStep"
+msgid "Autoriser"
+msgstr "Permitir"
+
+#: ui/components/onboarding/permissions_step.slint:54
+msgctxt "PermissionsStep"
+msgid ""
+"Accessibilité refusée ? Ouvrez Réglages Système > Confidentialité et "
+"sécurité > Accessibilité."
+msgstr "¿Accesibilidad denegada? Abre Ajustes del Sistema > Privacidad y seguridad > Accesibilidad."
+
+#: ui/components/onboarding/permissions_step.slint:55
+msgctxt "PermissionsStep"
+msgid "Refusé. Ouvrez Réglages Système pour l'autoriser."
+msgstr "Denegado. Abre Ajustes del Sistema para permitirlo."
+
+#: ui/components/onboarding/permissions_step.slint:56
+msgctxt "PermissionsStep"
+msgid "Aucun microphone détecté."
+msgstr "No se detecta ningún micrófono."
+
+#: ui/components/onboarding/permissions_step.slint:60
+msgctxt "PermissionsStep"
+msgid "L'Accessibilité fonctionne, rien à réparer."
+msgstr "El permiso de Accesibilidad funciona, no hay nada que reparar."
+
+#: ui/components/onboarding/permissions_step.slint:61
+msgctxt "PermissionsStep"
+msgid ""
+"Activez Soufflé dans Réglages Système > Confidentialité > Accessibilité."
+msgstr "Activa Soufflé en Ajustes del Sistema > Privacidad y seguridad > Accesibilidad."
+
+#: ui/components/onboarding/permissions_step.slint:62
+msgctxt "PermissionsStep"
+msgid ""
+"macOS n'a pas réinscrit Soufflé. Ajoutez-le dans Réglages Système > "
+"Confidentialité > Accessibilité."
+msgstr "macOS no volvió a registrar Soufflé. Añádelo en Ajustes del Sistema > Privacidad y seguridad > Accesibilidad."
+
+#: ui/components/onboarding/permissions_step.slint:63
+msgctxt "PermissionsStep"
+msgid "Autorisation accordée, relancez Soufflé."
+msgstr "Permiso concedido, vuelve a abrir Soufflé."
+
+#: ui/components/onboarding/permissions_step.slint:64
+msgctxt "PermissionsStep"
+msgid "Un problème persiste ? Réparez l'entrée Accessibilité."
+msgstr "¿El problema continúa? Repara la entrada de Accesibilidad."
+
+#: ui/components/onboarding/permissions_step.slint:67
+msgctxt "PermissionsStep"
+msgid "Réglages Système"
+msgstr "Ajustes del Sistema"
+
+#: ui/components/onboarding/permissions_step.slint:129
+msgctxt "PermissionsStep"
+msgid "Accordé"
+msgstr "Concedido"
+
+#: ui/components/onboarding/permissions_step.slint:135
+msgctxt "PermissionsStep"
+msgid "Non pris en charge"
+msgstr "No compatible"
+
+#: ui/components/onboarding/permissions_step.slint:142
+msgctxt "PermissionsStep"
+msgid "Vérification…"
+msgstr "Comprobando…"
+
+#: ui/components/onboarding/permissions_step.slint:196
+msgctxt "PermissionsStep"
+msgid "Relancer Soufflé"
+msgstr "Reabrir Soufflé"
+
+#: ui/components/onboarding/permissions_step.slint:202
+msgctxt "PermissionsStep"
+msgid "Réparer"
+msgstr "Reparar"
+
+#: ui/components/onboarding/permissions_step.slint:209
+msgctxt "PermissionsStep"
+msgid ""
+"Une autre copie de Soufflé est installée ({}). macOS peut lui attribuer "
+"l'autorisation Accessibilité : supprimez-la si vous ne l'utilisez pas."
+msgstr "Hay otra copia de Soufflé instalada ({}). macOS puede asignarle el permiso de Accesibilidad: elimínala si no la usas."
+
+#: ui/components/onboarding/markdown_view.slint:30
+msgctxt "MarkdownView"
+msgid "•"
+msgstr "•"
+
+#: ui/components/onboarding/update_available_dialog.slint:51
+msgctxt "UpdateAvailableDialog"
+msgid "Plus tard"
+msgstr "Más tarde"
+
+#: ui/components/onboarding/update_available_dialog.slint:53
+msgctxt "UpdateAvailableDialog"
+msgid "Mise à jour disponible"
+msgstr "Actualización disponible"
+
+#: ui/components/onboarding/update_available_dialog.slint:54
+msgctxt "UpdateAvailableDialog"
+msgid "Version {}"
+msgstr "Versión {}"
+
+#: ui/components/onboarding/update_available_dialog.slint:56
+msgctxt "UpdateAvailableDialog"
+msgid "Téléchargement…"
+msgstr "Descargando…"
+
+#: ui/components/onboarding/update_available_dialog.slint:58
+msgctxt "UpdateAvailableDialog"
+msgid "Installer et redémarrer"
+msgstr "Instalar y reiniciar"
+
+#: ui/components/onboarding/update_available_dialog.slint:61
+msgctxt "UpdateAvailableDialog"
+msgid "Ouvrir la page de release"
+msgstr "Abrir la página de la versión"
+
+#: ui/components/onboarding/update_available_dialog.slint:62
+msgctxt "UpdateAvailableDialog"
+msgid "Réessayer"
+msgstr "Reintentar"
+
+#: ui/components/onboarding/update_available_dialog.slint:63
+msgctxt "UpdateAvailableDialog"
+msgid "Télécharger la mise à jour"
+msgstr "Descargar actualización"

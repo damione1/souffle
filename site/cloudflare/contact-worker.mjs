@@ -2,6 +2,9 @@
 const topics = Object.freeze({
   project: 'Project or collaboration', support: 'Help and support', feedback: 'Feedback', other: 'Other',
 });
+// The Worker is deployed on its own, so it keeps its copy of i18n/registry.js;
+// a test holds the two together.
+export const locales = Object.freeze(['en', 'fr', 'de', 'es', 'it', 'pt-BR', 'nl', 'pl', 'uk', 'ru']);
 const maxBodyBytes = 65_536;
 const emailPattern = /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*$/;
 const controlCharacters = /[\u0000-\u001f\u007f]/;
@@ -79,7 +82,7 @@ export async function contact(request, env, fetcher = fetch) {
     if (!validEmail(email)) fields.push('email');
     if (!Object.hasOwn(topics, topic)) fields.push('topic');
     if (message.length < 10 || message.length > 5000 || /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(message)) fields.push('message');
-    if (locale !== 'en' && locale !== 'fr') return reply(400, 'invalid');
+    if (!locales.includes(locale)) return reply(400, 'invalid');
     if (fields.length) return reply(422, 'invalid', { fields });
     const token = form.get('cf-turnstile-response');
     if (!token || token.length > 2048) return reply(400, 'challenge');

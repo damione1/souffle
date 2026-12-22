@@ -57,7 +57,10 @@ pub fn acquire_single_instance() -> bool {
 /// Bring up the whole application: audio thread, engine actor, database,
 /// global shortcuts, tray, pill, calendar/update schedulers. Returns the
 /// shared state the UI layer drives everything else through.
-pub fn bootstrap() -> Arc<AppState> {
+///
+/// `used_before`: whether the first-run setup was already completed or
+/// begun. If not, the interface takes the language of the Mac.
+pub fn bootstrap(used_before: bool) -> Arc<AppState> {
     // Must run before logging or the database open the data dir.
     constants::migrate_legacy_data_dir();
     logging::init();
@@ -142,10 +145,17 @@ pub fn bootstrap() -> Arc<AppState> {
     crate::native::shortcuts::spawn_event_loop(Arc::clone(&state));
 
     match settings::AppSettings::load(&state.db) {
-        Ok(app_settings) => {
+        Ok(mut app_settings) => {
+            if let Err(e) = app_settings.adopt_first_launch_locale(
+                &state.db,
+                used_before,
+                &crate::i18n::system_languages(),
+            ) {
+                warn!("Failed to save the language of the Mac: {e}");
+            }
             // Before the pill panel and tray exist, so their first sync
             // already has the right language.
-            settings::remember_ui_locale(&app_settings.locale);
+            crate::i18n::remember(&app_settings.locale);
             debug::set_transcription_debug(app_settings.detailed_logging);
             if let Err(e) = logging::set_detailed(app_settings.detailed_logging) {
                 warn!("Failed to apply detailed logging: {e}");

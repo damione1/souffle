@@ -165,32 +165,19 @@ pub fn install(window: &MainWindow, state: Arc<AppState>) -> slint::Timer {
             let ui = w.global::<CompressionUi>();
             let status = service.model_status();
             ui.set_model_phase(model_phase(&status));
-            ui.set_model_size(
-                format!(
-                    "{:.1} MB",
-                    match status {
-                        ModelStatus::Ready { bytes } => bytes,
-                        ModelStatus::NotDownloaded
-                        | ModelStatus::Queued
-                        | ModelStatus::Deleting
-                        | ModelStatus::Downloading { .. }
-                        | ModelStatus::Preparing
-                        | ModelStatus::Failed { .. } =>
-                            souffle_lib::models::compression::download_bytes(),
-                    } as f64
-                        / 1_000_000.
-                )
-                .into(),
-            );
+            let megabytes = |bytes: u64| (bytes as f64 / 1_000_000.) as f32;
+            ui.set_model_megabytes(megabytes(match status {
+                ModelStatus::Ready { bytes } => bytes,
+                ModelStatus::NotDownloaded
+                | ModelStatus::Queued
+                | ModelStatus::Deleting
+                | ModelStatus::Downloading { .. }
+                | ModelStatus::Preparing
+                | ModelStatus::Failed { .. } => souffle_lib::models::compression::download_bytes(),
+            }));
             if let ModelStatus::Downloading { downloaded, total } = &status {
-                ui.set_download_progress(
-                    format!(
-                        "{:.1} / {:.1} MB",
-                        *downloaded as f64 / 1_000_000.,
-                        *total as f64 / 1_000_000.
-                    )
-                    .into(),
-                );
+                ui.set_downloaded_megabytes(megabytes(*downloaded));
+                ui.set_download_megabytes(megabytes(*total));
             }
             ui.set_cache_present(service.model_dir.exists());
             ui.set_model_error(

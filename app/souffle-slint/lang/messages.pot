@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
-"POT-Creation-Date: 2026-12-21 09:31+0000\n"
+"POT-Creation-Date: 2026-12-22 03:01+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -32,214 +32,218 @@ msgctxt "ActionGuards"
 msgid "Cette réunion est en cours de finalisation."
 msgstr ""
 
-#: ui/meeting_detail.slint:41
+#: ui/meeting_detail.slint:42
 msgctxt "MeetingDetail"
 msgid "Markdown (.md)"
 msgstr ""
 
-#: ui/meeting_detail.slint:42
+#: ui/meeting_detail.slint:43
 msgctxt "MeetingDetail"
 msgid "JSON (.json)"
 msgstr ""
 
-#: ui/meeting_detail.slint:43
+#: ui/meeting_detail.slint:44
 msgctxt "MeetingDetail"
 msgid "Sous-titres (.srt)"
 msgstr ""
 
-#: ui/meeting_detail.slint:44
+#: ui/meeting_detail.slint:45
 msgctxt "MeetingDetail"
 msgid "Sous-titres (.vtt)"
 msgstr ""
 
-#: ui/meeting_detail.slint:161
+#: ui/meeting_detail.slint:162
 msgctxt "MeetingDetail"
 msgid "Lecture"
 msgstr ""
 
-#: ui/meeting_detail.slint:162 ui/meeting_detail.slint:524
+#: ui/meeting_detail.slint:163 ui/meeting_detail.slint:525
 msgctxt "MeetingDetail"
 msgid "Transcription"
 msgstr ""
 
-#: ui/meeting_detail.slint:202
+#: ui/meeting_detail.slint:203
 msgctxt "MeetingDetail"
 msgid "Retour à l'historique"
 msgstr ""
 
-#: ui/meeting_detail.slint:203
+#: ui/meeting_detail.slint:204
 msgctxt "MeetingDetail"
 msgid "Historique"
 msgstr ""
 
-#: ui/meeting_detail.slint:224
+#: ui/meeting_detail.slint:225
 msgctxt "MeetingDetail"
 msgid "Renommer la réunion"
 msgstr ""
 
-#: ui/meeting_detail.slint:240
+#: ui/meeting_detail.slint:241
 msgctxt "MeetingDetail"
 msgid "Titre de la réunion"
 msgstr ""
 
-#: ui/meeting_detail.slint:253
+#: ui/meeting_detail.slint:254
 msgctxt "MeetingDetail"
 msgid "{0}/{1}/{2} {3}:{4}"
 msgstr ""
 
-#: ui/meeting_detail.slint:257
+#: ui/meeting_detail.slint:258
 msgctxt "MeetingDetail"
-msgid "{} segments"
-msgstr ""
+msgid "{n} segment"
+msgid_plural "{n} segments"
+msgstr[0] ""
+msgstr[1] ""
 
-#: ui/meeting_detail.slint:259
+#: ui/meeting_detail.slint:260
 msgctxt "MeetingDetail"
-msgid "{} sessions"
-msgstr ""
+msgid "{n} session"
+msgid_plural "{n} sessions"
+msgstr[0] ""
+msgstr[1] ""
 
-#: ui/meeting_detail.slint:288
+#: ui/meeting_detail.slint:289
 msgctxt "MeetingDetail"
 msgid "Reprendre l'enregistrement"
 msgstr ""
 
-#: ui/meeting_detail.slint:289 ui/meeting_detail.slint:362
+#: ui/meeting_detail.slint:290 ui/meeting_detail.slint:363
 msgctxt "MeetingDetail"
 msgid "Reprendre"
 msgstr ""
 
-#: ui/meeting_detail.slint:297
+#: ui/meeting_detail.slint:298
 msgctxt "MeetingDetail"
 msgid "Exporter"
 msgstr ""
 
-#: ui/meeting_detail.slint:298
+#: ui/meeting_detail.slint:299
 msgctxt "MeetingDetail"
 msgid "Exporter la réunion"
 msgstr ""
 
-#: ui/meeting_detail.slint:301
+#: ui/meeting_detail.slint:302
 msgctxt "MeetingDetail"
 msgid "Audio (.ogg)"
 msgstr ""
 
-#: ui/meeting_detail.slint:346
+#: ui/meeting_detail.slint:347
 msgctxt "MeetingDetail"
 msgid "Affichage de la réunion"
 msgstr ""
 
-#: ui/meeting_detail.slint:361
+#: ui/meeting_detail.slint:362
 msgctxt "MeetingDetail"
 msgid ""
 "La mise en veille a interrompu cette réunion. Reprenez l'enregistrement "
 "pour continuer."
 msgstr ""
 
-#: ui/meeting_detail.slint:398
+#: ui/meeting_detail.slint:399
 msgctxt "MeetingDetail"
 msgid "Cette réunion ne contient aucun enregistrement."
 msgstr ""
 
-#: ui/meeting_detail.slint:405
+#: ui/meeting_detail.slint:406
 msgctxt "MeetingDetail"
 msgid "Aucun audio, aucune transcription et aucun résumé."
 msgstr ""
 
-#: ui/meeting_detail.slint:472
+#: ui/meeting_detail.slint:473
 msgctxt "MeetingDetail"
 msgid "Notes"
 msgstr ""
 
-#: ui/meeting_detail.slint:480
+#: ui/meeting_detail.slint:481
 msgctxt "MeetingDetail"
 msgid "Enregistré"
 msgstr ""
 
-#: ui/meeting_detail.slint:485
+#: ui/meeting_detail.slint:486
 msgctxt "MeetingDetail"
 msgid "Enregistrement…"
 msgstr ""
 
-#: ui/meeting_detail.slint:496
+#: ui/meeting_detail.slint:497
 msgctxt "MeetingDetail"
 msgid "Ajoutez les décisions, actions et noms importants…"
 msgstr ""
 
-#: ui/meeting_detail.slint:497
+#: ui/meeting_detail.slint:498
 msgctxt "MeetingDetail"
 msgid "Notes de la réunion"
 msgstr ""
 
-#: ui/meeting_detail.slint:502
+#: ui/meeting_detail.slint:503
 msgctxt "MeetingDetail"
 msgid "Les notes sont enregistrées avec la réunion et améliorent le résumé."
 msgstr ""
 
-#: ui/meeting_detail.slint:532
+#: ui/meeting_detail.slint:533
 msgctxt "MeetingDetail"
 msgid "Voir la transcription complète"
 msgstr ""
 
-#: ui/meeting_detail.slint:539
+#: ui/meeting_detail.slint:540
 msgctxt "MeetingDetail"
 msgid "Aucun texte transcrit pour cette réunion."
 msgstr ""
 
-#: ui/meeting_detail.slint:562 ui/meeting_detail.slint:563
+#: ui/meeting_detail.slint:563 ui/meeting_detail.slint:564
 msgctxt "MeetingDetail"
 msgid "Supprimer la réunion"
 msgstr ""
 
-#: ui/meeting_detail.slint:571
+#: ui/meeting_detail.slint:572
 msgctxt "MeetingDetail"
 msgid "Supprimer cette réunion définitivement ?"
 msgstr ""
 
-#: ui/meeting_detail.slint:578 ui/meeting_detail.slint:579
+#: ui/meeting_detail.slint:579 ui/meeting_detail.slint:580
 msgctxt "MeetingDetail"
 msgid "Oui, supprimer"
 msgstr ""
 
-#: ui/meeting_detail.slint:590
+#: ui/meeting_detail.slint:591
 msgctxt "MeetingDetail"
 msgid "Annuler"
 msgstr ""
 
-#: ui/meeting_detail.slint:604
+#: ui/meeting_detail.slint:605
 msgctxt "MeetingDetail"
 msgid "Impossible de supprimer la réunion : {}"
 msgstr ""
 
-#: ui/settings_view.slint:301
+#: ui/settings_view.slint:300
 msgctxt "SettingsView"
 msgid "Terminé"
 msgstr ""
 
-#: ui/settings_view.slint:302
+#: ui/settings_view.slint:301
 msgctxt "SettingsView"
 msgid "Fermer les paramètres"
 msgstr ""
 
-#: ui/settings_view.slint:310
+#: ui/settings_view.slint:309
 msgctxt "SettingsView"
 msgid "Paramètres"
 msgstr ""
 
-#: ui/settings_view.slint:318
+#: ui/settings_view.slint:317
 msgctxt "SettingsView"
 msgid "État des réglages enregistrés inconnu : {}"
 msgstr ""
 
-#: ui/settings_view.slint:319
+#: ui/settings_view.slint:318
 msgctxt "SettingsView"
 msgid "Enregistrement des réglages : {}"
 msgstr ""
 
-#: ui/settings_view.slint:326
+#: ui/settings_view.slint:325
 msgctxt "SettingsView"
 msgid "Brouillon conservé, état des réglages inconnu : {}"
 msgstr ""
 
-#: ui/settings_view.slint:327
+#: ui/settings_view.slint:326
 msgctxt "SettingsView"
 msgid "Brouillon conservé : {}"
 msgstr ""
@@ -479,183 +483,189 @@ msgctxt "CompressionUi"
 msgid "La génération du résumé a échoué : {}"
 msgstr ""
 
-#: ui/onboarding_view.slint:79
+#: ui/onboarding_view.slint:80
 msgctxt "OnboardingView"
 msgid "Le modèle est en erreur."
 msgstr ""
 
-#: ui/onboarding_view.slint:83
+#: ui/onboarding_view.slint:84
 msgctxt "OnboardingView"
 msgid "Permissions"
 msgstr ""
 
-#: ui/onboarding_view.slint:84 ui/onboarding_view.slint:319
+#: ui/onboarding_view.slint:85 ui/onboarding_view.slint:316
 msgctxt "OnboardingView"
 msgid "Choisissez votre microphone"
 msgstr ""
 
-#: ui/onboarding_view.slint:85 ui/onboarding_view.slint:382
-#: ui/onboarding_view.slint:85 ui/onboarding_view.slint:382
+#: ui/onboarding_view.slint:86 ui/onboarding_view.slint:379
+#: ui/onboarding_view.slint:86 ui/onboarding_view.slint:379
 msgctxt "OnboardingView"
 msgid "Modèle de transcription"
 msgstr ""
 
-#: ui/onboarding_view.slint:86
+#: ui/onboarding_view.slint:87
 msgctxt "OnboardingView"
 msgid "Raccourci clavier"
 msgstr ""
 
-#: ui/onboarding_view.slint:90
+#: ui/onboarding_view.slint:91
 msgctxt "OnboardingView"
 msgid "Soufflé a besoin de ces autorisations macOS pour fonctionner."
 msgstr ""
 
-#: ui/onboarding_view.slint:91
+#: ui/onboarding_view.slint:92
 msgctxt "OnboardingView"
 msgid "Vous pourrez changer ce choix plus tard dans les Réglages."
 msgstr ""
 
-#: ui/onboarding_view.slint:92
+#: ui/onboarding_view.slint:93
 msgctxt "OnboardingView"
 msgid "Téléchargé une seule fois, tout tourne ensuite hors ligne."
 msgstr ""
 
-#: ui/onboarding_view.slint:93
+#: ui/onboarding_view.slint:94
 msgctxt "OnboardingView"
 msgid ""
 "Utilisé pour démarrer et arrêter la dictée depuis n'importe quelle "
 "application."
 msgstr ""
 
-#: ui/onboarding_view.slint:105
+#: ui/onboarding_view.slint:106
 msgctxt "OnboardingView"
 msgid "Télécharger et continuer"
 msgstr ""
 
-#: ui/onboarding_view.slint:106
+#: ui/onboarding_view.slint:107
 msgctxt "OnboardingView"
 msgid "Terminer"
 msgstr ""
 
-#: ui/onboarding_view.slint:107
+#: ui/onboarding_view.slint:108
 msgctxt "OnboardingView"
 msgid "Continuer"
 msgstr ""
 
-#: ui/onboarding_view.slint:167 ui/onboarding_view.slint:194
+#: ui/onboarding_view.slint:168 ui/onboarding_view.slint:195
 msgctxt "OnboardingView"
 msgid "Soufflé"
 msgstr ""
 
-#: ui/onboarding_view.slint:174 ui/onboarding_view.slint:199
+#: ui/onboarding_view.slint:175 ui/onboarding_view.slint:200
 msgctxt "OnboardingView"
 msgid "Transcription vocale locale pour la dictée et les réunions."
 msgstr ""
 
-#: ui/onboarding_view.slint:209
+#: ui/onboarding_view.slint:210
 msgctxt "OnboardingView"
 msgid "Votre audio est transcrit sur ce Mac. Pas de compte."
 msgstr ""
 
-#: ui/onboarding_view.slint:239 ui/onboarding_view.slint:258
+#: ui/onboarding_view.slint:225
+#: ui/onboarding_view.slint:225
+msgctxt "InterfaceSection"
+msgid "Langue de l'interface"
+msgstr ""
+
+#: ui/onboarding_view.slint:236 ui/onboarding_view.slint:255
 msgctxt "OnboardingView"
 msgid "Étape {} sur {}"
 msgstr ""
 
-#: ui/onboarding_view.slint:240
+#: ui/onboarding_view.slint:237
 msgctxt "OnboardingView"
 msgid "Étape {{current}} sur {{total}}"
 msgstr ""
 
-#: ui/onboarding_view.slint:241
+#: ui/onboarding_view.slint:238
 msgctxt "OnboardingView"
 msgid "Étape en cours"
 msgstr ""
 
-#: ui/onboarding_view.slint:326
+#: ui/onboarding_view.slint:323
 msgctxt "OnboardingView"
 msgid "Actualiser"
 msgstr ""
 
-#: ui/onboarding_view.slint:345 ui/onboarding_view.slint:359
+#: ui/onboarding_view.slint:342 ui/onboarding_view.slint:356
 msgctxt "OnboardingView"
 msgid "Niveau d'entrée"
 msgstr ""
 
-#: ui/onboarding_view.slint:350
+#: ui/onboarding_view.slint:347
 msgctxt "OnboardingView"
 msgid "Parlez pour vérifier que le micro capte votre voix."
 msgstr ""
 
-#: ui/onboarding_view.slint:364
+#: ui/onboarding_view.slint:361
 msgctxt "OnboardingView"
 msgid "Aucun microphone détecté. Branchez-en un puis actualisez."
 msgstr ""
 
-#: ui/onboarding_view.slint:375
+#: ui/onboarding_view.slint:372
 msgctxt "OnboardingView"
 msgid "Modèle prêt."
 msgstr ""
 
-#: ui/onboarding_view.slint:405
+#: ui/onboarding_view.slint:402
 msgctxt "OnboardingView"
 msgid "Téléchargement du modèle…"
 msgstr ""
 
-#: ui/onboarding_view.slint:410
+#: ui/onboarding_view.slint:407
 msgctxt "OnboardingView"
 msgid "Une seule fois. Tout tourne ensuite hors ligne."
 msgstr ""
 
-#: ui/onboarding_view.slint:423
+#: ui/onboarding_view.slint:420
 msgctxt "OnboardingView"
 msgid "Chargement du modèle…"
 msgstr ""
 
-#: ui/onboarding_view.slint:456
+#: ui/onboarding_view.slint:453
 msgctxt "OnboardingView"
 msgid ""
 "Cliquez sur le raccourci, puis appuyez sur les touches voulues. Échap annule."
 msgstr ""
 
-#: ui/onboarding_view.slint:478
+#: ui/onboarding_view.slint:475
 msgctxt "OnboardingView"
 msgid ""
 "Le collage automatique a besoin de l'Accessibilité, qui n'est pas encore "
 "accordée. Le texte ira dans votre historique à la place."
 msgstr ""
 
-#: ui/onboarding_view.slint:480
+#: ui/onboarding_view.slint:477
 msgctxt "OnboardingView"
 msgid "Vérifier les permissions"
 msgstr ""
 
-#: ui/onboarding_view.slint:492
+#: ui/onboarding_view.slint:489
 msgctxt "OnboardingView"
 msgid "Lancer à l'ouverture de session"
 msgstr ""
 
-#: ui/onboarding_view.slint:493
+#: ui/onboarding_view.slint:490
 msgctxt "OnboardingView"
 msgid "Ouvrir Soufflé automatiquement au démarrage du Mac."
 msgstr ""
 
-#: ui/onboarding_view.slint:502
+#: ui/onboarding_view.slint:499
 msgctxt "OnboardingView"
 msgid "Lancer Soufflé à l'ouverture de session"
 msgstr ""
 
-#: ui/onboarding_view.slint:510
+#: ui/onboarding_view.slint:507
 msgctxt "OnboardingView"
 msgid "macOS n'a pas appliqué ce choix. L'interrupteur montre l'état actuel."
 msgstr ""
 
-#: ui/onboarding_view.slint:523
+#: ui/onboarding_view.slint:520
 msgctxt "OnboardingView"
 msgid "Retour"
 msgstr ""
 
-#: ui/onboarding_view.slint:530
+#: ui/onboarding_view.slint:527
 msgctxt "OnboardingView"
 msgid "Vous pourrez les accorder plus tard."
 msgstr ""
@@ -665,118 +675,78 @@ msgctxt "MainWindow"
 msgid "Soufflé"
 msgstr ""
 
-#: ui/idle_view.slint:67
-msgctxt "IdleView"
-msgid ""
-"Collage impossible : Soufflé n'a pas l'autorisation Accessibilité. Le "
-"texte a été copié dans le presse-papiers."
-msgstr ""
-
-#: ui/idle_view.slint:70
-msgctxt "IdleView"
-msgid "Collage impossible. Le texte a été copié dans le presse-papiers."
-msgstr ""
-
-#: ui/idle_view.slint:73
-msgctxt "IdleView"
-msgid "Collage et copie impossibles. Récupérez le texte ci-dessous."
-msgstr ""
-
-#: ui/idle_view.slint:76
-msgctxt "IdleView"
-msgid "Modèle non téléchargé - ouvrez Réglages pour le télécharger."
-msgstr ""
-
-#: ui/idle_view.slint:79
-msgctxt "IdleView"
-msgid "Le modèle est en cours de préparation. Réessayez lorsqu’il est prêt."
-msgstr ""
-
-#: ui/idle_view.slint:82
-msgctxt "IdleView"
-msgid "Le modèle est en erreur. Réessayez depuis Réglages."
-msgstr ""
-
-#: ui/idle_view.slint:85
-msgctxt "IdleView"
-msgid "La réunion a quitté son état de finalisation de façon inattendue."
-msgstr ""
-
-#: ui/idle_view.slint:88
-msgctxt "IdleView"
-msgid "La finalisation de la réunion a dépassé 30 secondes."
-msgstr ""
-
-#: ui/idle_view.slint:129
+#: ui/idle_view.slint:106
 msgctxt "IdleView"
 msgid "Notifications de capture"
 msgstr ""
 
-#: ui/idle_view.slint:140
+#: ui/idle_view.slint:117
 msgctxt "IdleView"
 msgid "Réparer l'accessibilité"
 msgstr ""
 
-#: ui/idle_view.slint:153
+#: ui/idle_view.slint:130
 msgctxt "IdleView"
 msgid "Reformulation…"
 msgstr ""
 
-#: ui/idle_view.slint:188 ui/components/settings/interface_section.slint:261
-#: ui/idle_view.slint:188 ui/components/settings/interface_section.slint:261
+#: ui/idle_view.slint:165 ui/components/settings/interface_section.slint:255
+#: ui/idle_view.slint:165 ui/components/settings/interface_section.slint:255
 msgctxt "InterfaceSection"
 msgid "Effacer"
 msgstr ""
 
-#: ui/idle_view.slint:189
+#: ui/idle_view.slint:166
 msgctxt "SearchField"
 msgid "Rechercher les transcriptions et réunions"
 msgstr ""
 
-#: ui/idle_view.slint:195
+#: ui/idle_view.slint:172
 msgctxt "IdleView"
 msgid "Rechercher transcriptions et réunions"
 msgstr ""
 
-#: ui/idle_view.slint:211
+#: ui/idle_view.slint:188
 msgctxt "IdleView"
 msgid "Tout"
 msgstr ""
 
-#: ui/idle_view.slint:220
+#: ui/idle_view.slint:197
 msgctxt "IdleView"
 msgid "Réunions"
 msgstr ""
 
-#: ui/idle_view.slint:229
+#: ui/idle_view.slint:206
 msgctxt "IdleView"
 msgid "Dictées"
 msgstr ""
 
-#: ui/idle_view.slint:252
+#: ui/idle_view.slint:229
 msgctxt "IdleView"
 msgid "Historique"
 msgstr ""
 
-#: ui/idle_view.slint:308
+#: ui/idle_view.slint:290
 msgctxt "IdleView"
 msgid "Pages de l'historique"
 msgstr ""
 
-#: ui/idle_view.slint:309
+#: ui/idle_view.slint:291
 msgctxt "IdleView"
 msgid "Précédent"
 msgstr ""
 
-#: ui/idle_view.slint:310
+#: ui/idle_view.slint:292
 msgctxt "IdleView"
 msgid "Suivant"
 msgstr ""
 
-#: ui/idle_view.slint:311
+#: ui/idle_view.slint:293
 msgctxt "IdleView"
-msgid "Page {} sur {} · {} éléments"
-msgstr ""
+msgid "Page {} sur {} · {n} élément"
+msgid_plural "Page {} sur {} · {n} éléments"
+msgstr[0] ""
+msgstr[1] ""
 
 #: ui/components/transcript_words.slint:355
 msgctxt "DictionaryAliasPopover"
@@ -815,6 +785,48 @@ msgstr ""
 #: ui/components/transcript_words.slint:415
 msgctxt "DictionaryAliasPopover"
 msgid "Enregistrer"
+msgstr ""
+
+#: ui/components/error_labels.slint:5
+msgctxt "IdleView"
+msgid ""
+"Collage impossible : Soufflé n'a pas l'autorisation Accessibilité. Le "
+"texte a été copié dans le presse-papiers."
+msgstr ""
+
+#: ui/components/error_labels.slint:8
+msgctxt "IdleView"
+msgid "Collage impossible. Le texte a été copié dans le presse-papiers."
+msgstr ""
+
+#: ui/components/error_labels.slint:11
+msgctxt "IdleView"
+msgid "Collage et copie impossibles. Récupérez le texte ci-dessous."
+msgstr ""
+
+#: ui/components/error_labels.slint:14
+msgctxt "IdleView"
+msgid "Modèle non téléchargé - ouvrez Réglages pour le télécharger."
+msgstr ""
+
+#: ui/components/error_labels.slint:17
+msgctxt "IdleView"
+msgid "Le modèle est en cours de préparation. Réessayez lorsqu’il est prêt."
+msgstr ""
+
+#: ui/components/error_labels.slint:20
+msgctxt "IdleView"
+msgid "Le modèle est en erreur. Réessayez depuis Réglages."
+msgstr ""
+
+#: ui/components/error_labels.slint:23
+msgctxt "IdleView"
+msgid "La réunion a quitté son état de finalisation de façon inattendue."
+msgstr ""
+
+#: ui/components/error_labels.slint:26
+msgctxt "IdleView"
+msgid "La finalisation de la réunion a dépassé 30 secondes."
 msgstr ""
 
 #. Keep the existing catalogue context when extracting this row.
@@ -1221,8 +1233,10 @@ msgstr ""
 
 #: ui/components/compact_transcript_section.slint:103
 msgctxt "CompactTranscriptSection"
-msgid "LLMLingua-2 · cible {}% · {} · environ {} jetons"
-msgstr ""
+msgid "LLMLingua-2 · cible {}% · {} · environ {n} jeton"
+msgid_plural "LLMLingua-2 · cible {}% · {} · environ {n} jetons"
+msgstr[0] ""
+msgstr[1] ""
 
 #: ui/components/compact_transcript_section.slint:113
 msgctxt "CompactTranscriptSection"
@@ -1421,17 +1435,17 @@ msgid ""
 "Essayez d'autres mots-clés : la recherche couvre toutes les transcriptions."
 msgstr ""
 
-#: ui/components/transcription_labels.slint:12
+#: ui/components/transcription_labels.slint:14
 msgctxt "TranscriptionLabels"
-msgid "Apple Speech — {} [{}]"
+msgid "Apple Speech · {} [{}]"
 msgstr ""
 
-#: ui/components/transcription_labels.slint:15
+#: ui/components/transcription_labels.slint:17
 msgctxt "TranscriptionLabels"
 msgid "Apple Speech"
 msgstr ""
 
-#: ui/components/transcription_labels.slint:15
+#: ui/components/transcription_labels.slint:17
 msgctxt "TranscriptionLabels"
 msgid "Apple Speech ({})"
 msgstr ""
@@ -1464,72 +1478,72 @@ msgctxt "MicStallBanner"
 msgid "Redémarrer Soufflé"
 msgstr ""
 
-#: ui/components/compression_status.slint:15
+#: ui/components/compression_status.slint:16
 msgctxt "CompressionStatus"
 msgid "Installation du modèle en attente…"
 msgstr ""
 
-#: ui/components/compression_status.slint:16
+#: ui/components/compression_status.slint:17
 msgctxt "CompressionStatus"
 msgid "Téléchargement du modèle : {}"
 msgstr ""
 
-#: ui/components/compression_status.slint:17
+#: ui/components/compression_status.slint:18
 msgctxt "CompressionStatus"
 msgid "Préparation locale du modèle fp16…"
 msgstr ""
 
-#: ui/components/compression_status.slint:20
+#: ui/components/compression_status.slint:21
 msgctxt "CompressionStatus"
 msgid "Modèle de compression non téléchargé ({})"
 msgstr ""
 
-#: ui/components/compression_status.slint:21
+#: ui/components/compression_status.slint:22
 msgctxt "CompressionStatus"
 msgid "Suppression du modèle…"
 msgstr ""
 
-#: ui/components/compression_status.slint:22
+#: ui/components/compression_status.slint:23
 msgctxt "CompressionStatus"
 msgid "Modèle local prêt ({})"
 msgstr ""
 
-#: ui/components/compression_status.slint:23
+#: ui/components/compression_status.slint:24
 msgctxt "CompressionStatus"
 msgid "Le modèle de compression doit être réinstallé."
 msgstr ""
 
-#: ui/components/compression_status.slint:33
+#: ui/components/compression_status.slint:34
 msgctxt "CompressionStatus"
 msgid "Réessayer le téléchargement"
 msgstr ""
 
-#: ui/components/compression_status.slint:33
+#: ui/components/compression_status.slint:34
 msgctxt "CompressionStatus"
 msgid "Télécharger le modèle"
 msgstr ""
 
-#: ui/components/compression_status.slint:37
+#: ui/components/compression_status.slint:38
 msgctxt "CompressionStatus"
 msgid "Annuler le téléchargement"
 msgstr ""
 
-#: ui/components/compression_status.slint:41
+#: ui/components/compression_status.slint:42
 msgctxt "CompressionStatus"
 msgid "Confirmer la suppression"
 msgstr ""
 
-#: ui/components/compression_status.slint:41
+#: ui/components/compression_status.slint:42
 msgctxt "CompressionStatus"
 msgid "Supprimer le modèle de compression"
 msgstr ""
 
-#: ui/components/compression_status.slint:45
+#: ui/components/compression_status.slint:46
 msgctxt "CompressionStatus"
 msgid "Annuler"
 msgstr ""
 
-#: ui/components/compression_status.slint:47
+#: ui/components/compression_status.slint:48
 msgctxt "CompressionStatus"
 msgid ""
 "Les versions compactes et les préférences seront conservées. Le modèle "
@@ -1742,6 +1756,26 @@ msgctxt "QuitConfirmDialog"
 msgid "Arrêter et quitter"
 msgstr ""
 
+#: ui/components/size_labels.slint:4
+msgctxt "SizeLabels"
+msgid "{} Go"
+msgstr ""
+
+#: ui/components/size_labels.slint:5 ui/components/size_labels.slint:9
+msgctxt "SizeLabels"
+msgid "{} Mo"
+msgstr ""
+
+#: ui/components/size_labels.slint:6
+msgctxt "SizeLabels"
+msgid "{} Ko"
+msgstr ""
+
+#: ui/components/size_labels.slint:12
+msgctxt "SizeLabels"
+msgid "{} / {} Mo"
+msgstr ""
+
 #: ui/components/action_hero.slint:104
 msgctxt "ActionHero"
 msgid "Démarrer une dictée"
@@ -1787,27 +1821,27 @@ msgctxt "ParticipantsEditor"
 msgid "{} (vous)"
 msgstr ""
 
-#: ui/components/participants_editor.slint:82
+#: ui/components/participants_editor.slint:86
 msgctxt "ParticipantsEditor"
 msgid "Ajouter un participant"
 msgstr ""
 
-#: ui/components/participants_editor.slint:95
+#: ui/components/participants_editor.slint:99
 msgctxt "ParticipantsEditor"
 msgid "Retirer {}"
 msgstr ""
 
-#: ui/components/participants_editor.slint:112
+#: ui/components/participants_editor.slint:116
 msgctxt "ParticipantsEditor"
 msgid "Nom du participant"
 msgstr ""
 
-#: ui/components/participants_editor.slint:113
+#: ui/components/participants_editor.slint:117
 msgctxt "ParticipantsEditor"
 msgid "Nom du participant à ajouter"
 msgstr ""
 
-#: ui/components/participants_editor.slint:122
+#: ui/components/participants_editor.slint:126
 msgctxt "ParticipantsEditor"
 msgid "Terminé"
 msgstr ""
@@ -2396,87 +2430,82 @@ msgctxt "InterfaceSection"
 msgid "Choisissez la langue de l'interface."
 msgstr ""
 
-#: ui/components/settings/interface_section.slint:181
-msgctxt "InterfaceSection"
-msgid "Langue de l'interface"
-msgstr ""
-
-#: ui/components/settings/interface_section.slint:196
+#: ui/components/settings/interface_section.slint:190
 msgctxt "InterfaceSection"
 msgid "Thème"
 msgstr ""
 
-#: ui/components/settings/interface_section.slint:197
+#: ui/components/settings/interface_section.slint:191
 msgctxt "InterfaceSection"
 msgid "Choisissez l'apparence de l'interface."
 msgstr ""
 
-#: ui/components/settings/interface_section.slint:205
+#: ui/components/settings/interface_section.slint:199
 msgctxt "InterfaceSection"
 msgid "Thème de l'interface"
 msgstr ""
 
-#: ui/components/settings/interface_section.slint:220
-#: ui/components/settings/interface_section.slint:220
+#: ui/components/settings/interface_section.slint:214
+#: ui/components/settings/interface_section.slint:214
 msgctxt "InterfaceSection"
 msgid "Collage automatique après dictée"
 msgstr ""
 
-#: ui/components/settings/interface_section.slint:221
+#: ui/components/settings/interface_section.slint:215
 msgctxt "InterfaceSection"
 msgid "Colle automatiquement la transcription à l'arrêt de l'enregistrement."
 msgstr ""
 
-#: ui/components/settings/interface_section.slint:242
+#: ui/components/settings/interface_section.slint:236
 msgctxt "InterfaceSection"
 msgid "Basculer l'enregistrement"
 msgstr ""
 
-#: ui/components/settings/interface_section.slint:243
+#: ui/components/settings/interface_section.slint:237
 msgctxt "InterfaceSection"
 msgid "Appuyez une fois pour démarrer ou arrêter la dictée."
 msgstr ""
 
-#: ui/components/settings/interface_section.slint:276
+#: ui/components/settings/interface_section.slint:270
 msgctxt "InterfaceSection"
 msgid "Appuyer pour parler"
 msgstr ""
 
-#: ui/components/settings/interface_section.slint:277
+#: ui/components/settings/interface_section.slint:271
 msgctxt "InterfaceSection"
 msgid "Maintenez pour enregistrer, relâchez pour arrêter."
 msgstr ""
 
-#: ui/components/settings/interface_section.slint:307
-#: ui/components/settings/interface_section.slint:307
+#: ui/components/settings/interface_section.slint:301
+#: ui/components/settings/interface_section.slint:301
 msgctxt "InterfaceSection"
 msgid "Terminez l'enregistrement avant de modifier les raccourcis."
 msgstr ""
 
-#: ui/components/settings/interface_section.slint:316
+#: ui/components/settings/interface_section.slint:310
 msgctxt "InterfaceSection"
 msgid ""
 "Votre raccourci sur une seule touche ne fonctionnera pas tant que "
 "l'Accessibilité n'est pas accordée."
 msgstr ""
 
-#: ui/components/settings/interface_section.slint:319
+#: ui/components/settings/interface_section.slint:313
 msgctxt "InterfaceSection"
 msgid "Vérifier les permissions"
 msgstr ""
 
-#: ui/components/settings/interface_section.slint:331
+#: ui/components/settings/interface_section.slint:325
 msgctxt "InterfaceSection"
 msgid "Une opération est en cours. Réessayez dans un instant."
 msgstr ""
 
-#: ui/components/settings/interface_section.slint:351
-#: ui/components/settings/interface_section.slint:351
+#: ui/components/settings/interface_section.slint:345
+#: ui/components/settings/interface_section.slint:345
 msgctxt "InterfaceSection"
 msgid "Masquer l'overlay d'enregistrement"
 msgstr ""
 
-#: ui/components/settings/interface_section.slint:352
+#: ui/components/settings/interface_section.slint:346
 msgctxt "InterfaceSection"
 msgid ""
 "Ne pas afficher le HUD flottant pendant une dictée ou une réunion. Déplacez-"
@@ -2484,26 +2513,26 @@ msgid ""
 "si la résolution change."
 msgstr ""
 
-#: ui/components/settings/interface_section.slint:373
-#: ui/components/settings/interface_section.slint:373
+#: ui/components/settings/interface_section.slint:367
+#: ui/components/settings/interface_section.slint:367
 msgctxt "InterfaceSection"
 msgid "Afficher le texte dicté dans l'overlay"
 msgstr ""
 
-#: ui/components/settings/interface_section.slint:374
+#: ui/components/settings/interface_section.slint:368
 msgctxt "InterfaceSection"
 msgid ""
 "Désactivez pour les mots de passe et les notes sensibles : l'overlay "
 "n'affiche alors que le nombre de mots."
 msgstr ""
 
-#: ui/components/settings/interface_section.slint:397
-#: ui/components/settings/interface_section.slint:397
+#: ui/components/settings/interface_section.slint:391
+#: ui/components/settings/interface_section.slint:391
 msgctxt "InterfaceSection"
 msgid "Méthode de collage"
 msgstr ""
 
-#: ui/components/settings/interface_section.slint:398
+#: ui/components/settings/interface_section.slint:392
 msgctxt "InterfaceSection"
 msgid ""
 "Le champ ciblé utilise l'accessibilité pour insérer dans la sélection. "
@@ -2511,29 +2540,29 @@ msgid ""
 "(terminaux, champs sécurisés)."
 msgstr ""
 
-#: ui/components/settings/interface_section.slint:417
+#: ui/components/settings/interface_section.slint:411
 msgctxt "InterfaceSection"
 msgid "Délai de collage (ms)"
 msgstr ""
 
-#: ui/components/settings/interface_section.slint:418
+#: ui/components/settings/interface_section.slint:412
 msgctxt "InterfaceSection"
 msgid ""
 "Temps d'attente avant le collage. Augmentez si le texte arrive dans la "
 "mauvaise application."
 msgstr ""
 
-#: ui/components/settings/interface_section.slint:431
+#: ui/components/settings/interface_section.slint:425
 msgctxt "InterfaceSection"
 msgid "Augmenter"
 msgstr ""
 
-#: ui/components/settings/interface_section.slint:432
+#: ui/components/settings/interface_section.slint:426
 msgctxt "InterfaceSection"
 msgid "Diminuer"
 msgstr ""
 
-#: ui/components/settings/interface_section.slint:433
+#: ui/components/settings/interface_section.slint:427
 msgctxt "InterfaceSection"
 msgid "Délai de collage en millisecondes"
 msgstr ""
@@ -2911,8 +2940,8 @@ msgstr ""
 #: ui/components/settings/microphone_section.slint:119
 msgctxt "MicrophoneSection"
 msgid ""
-"Le microphone est réglé sur {}. Cette fréquence élevée peut perturber "
-"les appels en visioconférence pendant l'enregistrement."
+"Le microphone est réglé sur {} kHz. Cette fréquence élevée peut "
+"perturber les appels en visioconférence pendant l'enregistrement."
 msgstr ""
 
 #: ui/components/settings/microphone_section.slint:126
@@ -3001,6 +3030,11 @@ msgstr ""
 #: ui/components/settings/calendar_section.slint:97
 msgctxt "CalendarSection"
 msgid "Rappel avant la réunion, en minutes"
+msgstr ""
+
+#: ui/components/settings/calendar_section.slint:98
+msgctxt "CalendarSection"
+msgid " min"
 msgstr ""
 
 #: ui/components/settings/calendar_section.slint:119
@@ -3279,126 +3313,110 @@ msgstr ""
 
 #: ui/components/settings/settings_options.slint:37
 msgctxt "SettingsOptions"
-msgid "{} heure"
-msgstr ""
+msgid "{n} heure"
+msgid_plural "{n} heures"
+msgstr[0] ""
+msgstr[1] ""
 
 #: ui/components/settings/settings_options.slint:37
 msgctxt "SettingsOptions"
-msgid "{} heures"
-msgstr ""
+msgid "{n} minute"
+msgid_plural "{n} minutes"
+msgstr[0] ""
+msgstr[1] ""
 
-#: ui/components/settings/settings_options.slint:38
-msgctxt "SettingsOptions"
-msgid "{} minute"
-msgstr ""
-
-#: ui/components/settings/settings_options.slint:38
-msgctxt "SettingsOptions"
-msgid "{} minutes"
-msgstr ""
-
-#: ui/components/settings/settings_options.slint:44
-msgctxt "InterfaceSection"
-msgid "Français"
-msgstr ""
-
-#: ui/components/settings/settings_options.slint:45
-msgctxt "InterfaceSection"
-msgid "English"
-msgstr ""
-
-#: ui/components/settings/settings_options.slint:52
+#: ui/components/settings/settings_options.slint:60
 msgctxt "InterfaceSection"
 msgid "Sombre"
 msgstr ""
 
-#: ui/components/settings/settings_options.slint:53
+#: ui/components/settings/settings_options.slint:61
 msgctxt "InterfaceSection"
 msgid "Clair"
 msgstr ""
 
-#: ui/components/settings/settings_options.slint:54
+#: ui/components/settings/settings_options.slint:62
 msgctxt "InterfaceSection"
 msgid "Système"
 msgstr ""
 
-#: ui/components/settings/settings_options.slint:61
+#: ui/components/settings/settings_options.slint:69
 msgctxt "InterfaceSection"
 msgid "Presse-papiers (⌘V)"
 msgstr ""
 
-#: ui/components/settings/settings_options.slint:62
+#: ui/components/settings/settings_options.slint:70
 msgctxt "InterfaceSection"
 msgid "Frappe simulée"
 msgstr ""
 
-#: ui/components/settings/settings_options.slint:63
+#: ui/components/settings/settings_options.slint:71
 msgctxt "InterfaceSection"
 msgid "Champ ciblé"
 msgstr ""
 
-#: ui/components/settings/settings_options.slint:70
+#: ui/components/settings/settings_options.slint:78
 msgctxt "DataSection"
 msgid "Conserver 7 jours"
 msgstr ""
 
-#: ui/components/settings/settings_options.slint:71
+#: ui/components/settings/settings_options.slint:79
 msgctxt "DataSection"
 msgid "Conserver 30 jours"
 msgstr ""
 
-#: ui/components/settings/settings_options.slint:72
+#: ui/components/settings/settings_options.slint:80
 msgctxt "DataSection"
 msgid "Conserver indéfiniment"
 msgstr ""
 
-#: ui/components/settings/settings_options.slint:73
+#: ui/components/settings/settings_options.slint:81
 msgctxt "DataSection"
 msgid "Ne pas conserver"
 msgstr ""
 
-#: ui/components/settings/settings_options.slint:80
-#: ui/components/settings/settings_options.slint:80
+#: ui/components/settings/settings_options.slint:88
+#: ui/components/settings/settings_options.slint:88
 msgctxt "IntelligenceSection"
 msgid "Apple Intelligence"
 msgstr ""
 
-#: ui/components/settings/settings_options.slint:81
+#: ui/components/settings/settings_options.slint:89
 msgctxt "IntelligenceSection"
 msgid "Ollama"
 msgstr ""
 
-#: ui/components/settings/settings_options.slint:82
+#: ui/components/settings/settings_options.slint:90
 msgctxt "IntelligenceSection"
 msgid "Automatique"
 msgstr ""
 
-#: ui/components/settings/settings_options.slint:89
+#: ui/components/settings/settings_options.slint:97
 msgctxt "SettingsTabBar"
 msgid "Transcription"
 msgstr ""
 
-#: ui/components/settings/settings_options.slint:90
+#: ui/components/settings/settings_options.slint:98
 msgctxt "SettingsTabBar"
 msgid "IA"
 msgstr ""
 
-#: ui/components/settings/settings_options.slint:91
+#: ui/components/settings/settings_options.slint:99
 msgctxt "SettingsTabBar"
 msgid "Audio"
 msgstr ""
 
-#: ui/components/settings/settings_options.slint:92
+#: ui/components/settings/settings_options.slint:100
 msgctxt "SettingsTabBar"
 msgid "Interface"
 msgstr ""
 
-#: ui/components/settings/settings_options.slint:93
+#: ui/components/settings/settings_options.slint:101
 msgctxt "SettingsTabBar"
 msgid "Réunions"
 msgstr ""
 
-#: ui/components/settings/settings_options.slint:94
+#: ui/components/settings/settings_options.slint:102
 msgctxt "SettingsTabBar"
 msgid "Système"
 msgstr ""
@@ -3694,12 +3712,12 @@ msgctxt "IntelligenceSection"
 msgid "Télécharger {}"
 msgstr ""
 
-#: ui/components/settings/data_section.slint:23
+#: ui/components/settings/data_section.slint:24
 msgctxt "CodeBlock"
 msgid "Bloc de code sélectionnable"
 msgstr ""
 
-#: ui/components/settings/data_section.slint:39
+#: ui/components/settings/data_section.slint:40
 msgctxt "CopyButton"
 msgid "Copier"
 msgstr ""
@@ -3709,63 +3727,82 @@ msgctxt "DataSection"
 msgid "DONNÉES"
 msgstr ""
 
-#: ui/components/settings/data_section.slint:106
-#: ui/components/settings/data_section.slint:106
+#: ui/components/settings/data_section.slint:86
+msgctxt "DataSection"
+msgid "{n} réunion"
+msgid_plural "{n} réunions"
+msgstr[0] ""
+msgstr[1] ""
+
+#: ui/components/settings/data_section.slint:87
+msgctxt "DataSection"
+msgid "{n} dictée"
+msgid_plural "{n} dictées"
+msgstr[0] ""
+msgstr[1] ""
+
+#: ui/components/settings/data_section.slint:93
+msgctxt "DataSection"
+msgid "Enregistrements audio : {}"
+msgstr ""
+
+#: ui/components/settings/data_section.slint:108
+#: ui/components/settings/data_section.slint:108
 msgctxt "DataSection"
 msgid "Conservation audio des réunions"
 msgstr ""
 
-#: ui/components/settings/data_section.slint:107
+#: ui/components/settings/data_section.slint:109
 msgctxt "DataSection"
 msgid "Durée de conservation des enregistrements audio bruts."
 msgstr ""
 
-#: ui/components/settings/data_section.slint:124
+#: ui/components/settings/data_section.slint:126
 msgctxt "DataSection"
 msgid "Exporter les données"
 msgstr ""
 
-#: ui/components/settings/data_section.slint:125
+#: ui/components/settings/data_section.slint:127
 msgctxt "DataSection"
 msgid "Exporter réunions, dictées et journal dans un dossier."
 msgstr ""
 
-#: ui/components/settings/data_section.slint:129
+#: ui/components/settings/data_section.slint:131
 msgctxt "DataSection"
 msgid "Export en cours…"
 msgstr ""
 
-#: ui/components/settings/data_section.slint:129
+#: ui/components/settings/data_section.slint:131
 msgctxt "DataSection"
 msgid "Exporter…"
 msgstr ""
 
-#: ui/components/settings/data_section.slint:142
+#: ui/components/settings/data_section.slint:144
 msgctxt "DataSection"
 msgid "Afficher le dossier de données"
 msgstr ""
 
-#: ui/components/settings/data_section.slint:147
+#: ui/components/settings/data_section.slint:149
 msgctxt "DataSection"
 msgid "Afficher dans le Finder"
 msgstr ""
 
-#: ui/components/settings/data_section.slint:158
+#: ui/components/settings/data_section.slint:160
 msgctxt "DataSection"
 msgid "Export en cours vers {}…"
 msgstr ""
 
-#: ui/components/settings/data_section.slint:159
+#: ui/components/settings/data_section.slint:161
 msgctxt "DataSection"
 msgid "Export terminé vers {}."
 msgstr ""
 
-#: ui/components/settings/data_section.slint:169
+#: ui/components/settings/data_section.slint:171
 msgctxt "DataSection"
 msgid "SERVEUR MCP"
 msgstr ""
 
-#: ui/components/settings/data_section.slint:180
+#: ui/components/settings/data_section.slint:182
 msgctxt "DataSection"
 msgid ""
 "Permet à Claude Desktop, Claude Code ou un autre client MCP de lire vos "
@@ -3774,27 +3811,27 @@ msgid ""
 "propre fournisseur d'IA."
 msgstr ""
 
-#: ui/components/settings/data_section.slint:191
+#: ui/components/settings/data_section.slint:193
 msgctxt "DataSection"
 msgid "Le serveur MCP est absent de l'application. Réinstallez Soufflé."
 msgstr ""
 
-#: ui/components/settings/data_section.slint:210
+#: ui/components/settings/data_section.slint:212
 msgctxt "DataSection"
 msgid "Config Claude Desktop"
 msgstr ""
 
-#: ui/components/settings/data_section.slint:215
+#: ui/components/settings/data_section.slint:217
 msgctxt "DataSection"
 msgid "À coller dans claude_desktop_config.json sous mcpServers."
 msgstr ""
 
-#: ui/components/settings/data_section.slint:245
+#: ui/components/settings/data_section.slint:247
 msgctxt "DataSection"
 msgid "Claude Code"
 msgstr ""
 
-#: ui/components/settings/data_section.slint:250
+#: ui/components/settings/data_section.slint:252
 msgctxt "DataSection"
 msgid "À exécuter une fois dans un terminal pour enregistrer le serveur."
 msgstr ""

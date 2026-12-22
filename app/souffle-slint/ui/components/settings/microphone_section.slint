@@ -110,13 +110,13 @@ export component MicrophoneSection inherits KitFieldSet {
         return @tr("il y a {} j", Math.floor(age / 86400));
     }
 
-    in property <string> sample-rate-label; // shown by the high rate alert
+    in property <int> sample-rate-hz; // shown by the high rate alert
     in property <bool> sample-rate-high;
     in property <bool> resetting-sample-rate;
     in property <bool> capture-busy;
     in property <[MicrophoneRow]> microphones;
     private property <length> device-row-height: 61px;
-    private property <string> rate-warning: @tr("Le microphone est réglé sur {}. Cette fréquence élevée peut perturber les appels en visioconférence pendant l'enregistrement.", root.sample-rate-label);
+    private property <string> rate-warning: @tr("Le microphone est réglé sur {} kHz. Cette fréquence élevée peut perturber les appels en visioconférence pendant l'enregistrement.", root.sample-rate-hz / 1000);
 
     callback reset-sample-rate-requested();
     callback move-device-requested(string, int);

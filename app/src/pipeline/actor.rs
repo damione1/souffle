@@ -29,6 +29,7 @@ use crate::filter::{
     AudioFilterChain, DictionaryEntry, PipelineConfig, SharedVadEngine, TextFilterChain,
     build_audio_filters, build_text_filters, load_vad_engine, session_terms::SessionCorrection,
 };
+use crate::i18n::UiLocale;
 use crate::platform::with_autorelease_pool;
 use crate::state::AppState;
 
@@ -2294,7 +2295,9 @@ fn emit_filtered(
     // Step 1: engine-specific normalization (strip [_TT_], ▁, etc.)
     segment.text = engine.normalize_text(&segment.text);
     // Step 2: shared text filter chain (filler, dictionary, whitespace)
-    segment.text = text_filters.borrow().apply(&segment.text);
+    segment.text = text_filters
+        .borrow()
+        .apply_in(&segment.text, segment.language.as_deref());
     if segment.text.is_empty() {
         // An empty revisable hypothesis retracts the previous preview. It
         // is live-only and must not count as speech for idle monitoring.
@@ -2314,38 +2317,15 @@ fn emit_filtered(
 fn notify_meeting_idle(app: &Arc<AppState>, reason: MeetingIdleReason) {
     let db = &app.db;
     let locale = crate::settings::AppSettings::load(db)
-        .map(|settings| settings.locale)
-        .unwrap_or_default();
-    let french = locale.starts_with("fr");
-
-    let (title, body) = match reason {
-        MeetingIdleReason::Silence => (
-            if french {
-                "Réunion probablement terminée"
-            } else {
-                "Meeting seems to be over"
-            },
-            if french {
-                "Aucune parole détectée depuis un moment. L'enregistrement va bientôt s'arrêter."
-            } else {
-                "No speech detected for a while. Recording will stop soon."
-            },
-        ),
-        MeetingIdleReason::MaxDuration => (
-            if french {
-                "Durée maximale atteinte"
-            } else {
-                "Maximum duration reached"
-            },
-            if french {
-                "L'enregistrement de la réunion a atteint la durée maximale et va s'arrêter."
-            } else {
-                "The meeting recording hit its maximum duration and is stopping."
-            },
-        ),
+        .map(|settings| UiLocale::from_setting(&settings.locale))
+        .unwrap_or(UiLocale::En);
+    let strings = &locale.strings().notifications;
+    let notice = match reason {
+        MeetingIdleReason::Silence => &strings.meeting_silent,
+        MeetingIdleReason::MaxDuration => &strings.meeting_too_long,
     };
 
-    crate::native::notifications::notify(title, body);
+    crate::native::notifications::notify(notice.title, notice.body);
 }
 
 #[cfg(test)]
@@ -2376,6 +2356,7 @@ mod tests {
             vad_model_path: None,
             filler_removal_enabled: false,
             dictionary_correction_enabled: false,
+            ui_locale: crate::i18n::UiLocale::En,
         }
     }
 

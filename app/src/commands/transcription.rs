@@ -4,6 +4,7 @@ use std::time::Duration;
 use tracing::{info, warn};
 use uuid::Uuid;
 
+use crate::i18n::{Notice, NotificationStrings, UiLocale};
 use crate::lock_ext::MutexExt;
 use crate::pipeline::SegmentCallback;
 use crate::progress::ProgressChannel;
@@ -712,48 +713,20 @@ pub fn copy_text(text: String) -> Result<(), String> {
     crate::clipboard::copy_text(&text)
 }
 
-/// Pure decision: notification text for a failed paste, split out from
+/// Pure decision: notification for a failed paste, split out from
 /// `notify_paste_failed` so it's testable without a live AppHandle (mirrors
-/// `copy_notification_text` in `tray.rs`).
-fn paste_failure_notification_text(
-    french: bool,
+/// `copy_notice` in `tray.rs`).
+fn paste_failure_notice(
+    strings: &'static NotificationStrings,
     error: &str,
     saved_to_history: bool,
-) -> (&'static str, &'static str) {
+) -> &'static Notice {
     let accessibility_copied = error == crate::clipboard::ACCESSIBILITY_STALE_ERROR;
-    match (french, accessibility_copied, saved_to_history) {
-        (false, true, true) => (
-            "Copied. Press ⌘V",
-            "Accessibility permission is needed to paste automatically. Your dictation was saved to history.",
-        ),
-        (false, true, false) => (
-            "Copied. Press ⌘V",
-            "Accessibility permission is needed to paste automatically.",
-        ),
-        (true, true, true) => (
-            "Copié. Appuyez sur ⌘V",
-            "L'autorisation Accessibilité est nécessaire pour coller automatiquement. Votre dictée a été enregistrée dans l'historique.",
-        ),
-        (true, true, false) => (
-            "Copié. Appuyez sur ⌘V",
-            "L'autorisation Accessibilité est nécessaire pour coller automatiquement.",
-        ),
-        (false, false, true) => (
-            "Paste failed",
-            "The last dictation couldn't be pasted automatically. It was saved to history.",
-        ),
-        (false, false, false) => (
-            "Paste failed",
-            "The last dictation couldn't be pasted automatically.",
-        ),
-        (true, false, true) => (
-            "Collage échoué",
-            "La dernière dictée n'a pas pu être collée automatiquement. Elle a été enregistrée dans l'historique.",
-        ),
-        (true, false, false) => (
-            "Collage échoué",
-            "La dernière dictée n'a pas pu être collée automatiquement.",
-        ),
+    match (accessibility_copied, saved_to_history) {
+        (true, true) => &strings.paste_not_allowed_saved,
+        (true, false) => &strings.paste_not_allowed,
+        (false, true) => &strings.paste_failed_saved,
+        (false, false) => &strings.paste_failed,
     }
 }
 
@@ -769,12 +742,12 @@ pub fn notify_paste_failed(
     error: String,
     saved_to_history: bool,
 ) -> Result<(), String> {
-    let french = AppSettings::load(&state.db)
-        .map(|settings| settings.locale.starts_with("fr"))
-        .unwrap_or(false);
+    let locale = AppSettings::load(&state.db)
+        .map(|settings| UiLocale::from_setting(&settings.locale))
+        .unwrap_or(UiLocale::En);
 
-    let (title, body) = paste_failure_notification_text(french, &error, saved_to_history);
-    crate::native::notifications::notify(title, body);
+    let notice = paste_failure_notice(&locale.strings().notifications, &error, saved_to_history);
+    crate::native::notifications::notify(notice.title, notice.body);
     Ok(())
 }
 
@@ -1100,12 +1073,23 @@ mod failed_start_recovery {
 
 #[cfg(test)]
 mod tests {
-    use super::paste_failure_notification_text;
+    use super::paste_failure_notice;
+    use crate::i18n::UiLocale;
+
+    fn paste_failure_text(
+        locale: UiLocale,
+        error: &str,
+        saved_to_history: bool,
+    ) -> (&'static str, &'static str) {
+        let strings = &locale.strings().notifications;
+        let notice = paste_failure_notice(strings, error, saved_to_history);
+        (notice.title, notice.body)
+    }
 
     #[test]
     fn paste_failure_notification_mentions_accessibility_when_that_is_the_cause() {
-        let (title, body) = paste_failure_notification_text(
-            false,
+        let (title, body) = paste_failure_text(
+            UiLocale::En,
             crate::clipboard::ACCESSIBILITY_STALE_ERROR,
             true,
         );
@@ -1113,8 +1097,8 @@ mod tests {
         assert!(body.contains("Accessibility permission"));
         assert!(body.contains("saved to history"));
 
-        let (title_not_saved, body_not_saved) = paste_failure_notification_text(
-            false,
+        let (title_not_saved, body_not_saved) = paste_failure_text(
+            UiLocale::En,
             crate::clipboard::ACCESSIBILITY_STALE_ERROR,
             false,
         );
@@ -1125,14 +1109,13 @@ mod tests {
 
     #[test]
     fn paste_failure_notification_falls_back_to_a_generic_message() {
-        let (title, body) =
-            paste_failure_notification_text(false, "Enigo init: some OS error", true);
+        let (title, body) = paste_failure_text(UiLocale::En, "Enigo init: some OS error", true);
         assert_eq!(title, "Paste failed");
         assert!(!body.contains("Accessibility permission"));
         assert!(body.contains("saved to history"));
 
         let (title_not_saved, body_not_saved) =
-            paste_failure_notification_text(false, "Enigo init: some OS error", false);
+            paste_failure_text(UiLocale::En, "Enigo init: some OS error", false);
         assert_eq!(title_not_saved, "Paste failed");
         assert!(!body_not_saved.contains("Accessibility permission"));
         assert!(!body_not_saved.contains("saved to history"));
@@ -1144,7 +1127,7 @@ mod tests {
             "{} (no pasteboard)",
             crate::clipboard::ACCESSIBILITY_STALE_ERROR
         );
-        let (title, body) = paste_failure_notification_text(false, &copy_failed, true);
+        let (title, body) = paste_failure_text(UiLocale::En, &copy_failed, true);
         assert_eq!(title, "Paste failed");
         assert!(!body.contains("Copied"));
         assert!(body.contains("saved to history"));
@@ -1152,8 +1135,8 @@ mod tests {
 
     #[test]
     fn paste_failure_notification_is_localized_to_french() {
-        let (title, body) = paste_failure_notification_text(
-            true,
+        let (title, body) = paste_failure_text(
+            UiLocale::Fr,
             crate::clipboard::ACCESSIBILITY_STALE_ERROR,
             true,
         );
@@ -1161,8 +1144,8 @@ mod tests {
         assert!(body.contains("Accessibilité"));
         assert!(body.contains("l'historique"));
 
-        let (title_not_saved, body_not_saved) = paste_failure_notification_text(
-            true,
+        let (title_not_saved, body_not_saved) = paste_failure_text(
+            UiLocale::Fr,
             crate::clipboard::ACCESSIBILITY_STALE_ERROR,
             false,
         );

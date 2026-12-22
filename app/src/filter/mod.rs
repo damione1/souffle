@@ -11,6 +11,8 @@ use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
+use crate::i18n::UiLocale;
+
 // ── Typed enums (no magic strings) ─────────────────────
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -41,6 +43,9 @@ pub trait AudioFilter: Send {
 pub trait TextFilter: Send {
     fn kind(&self) -> TextFilterKind;
     fn apply(&self, text: &str) -> String;
+    fn apply_in(&self, text: &str, _language: Option<&str>) -> String {
+        self.apply(text)
+    }
 }
 
 // ── Composable Chains ──────────────────────────────────
@@ -75,14 +80,19 @@ impl TextFilterChain {
         Self { filters }
     }
 
-    /// Sequential transform, short-circuit on empty.
     pub fn apply(&self, text: &str) -> String {
+        self.apply_in(text, None)
+    }
+
+    /// Sequential transform, short-circuit on empty. `language` is the tag
+    /// the engine reports for the text.
+    pub fn apply_in(&self, text: &str, language: Option<&str>) -> String {
         let mut result = text.to_string();
         for f in &self.filters {
             if result.is_empty() {
                 return result;
             }
-            result = f.apply(&result);
+            result = f.apply_in(&result, language);
         }
         result
     }
@@ -96,6 +106,8 @@ pub struct PipelineConfig {
     pub vad_model_path: Option<PathBuf>,
     pub filler_removal_enabled: bool,
     pub dictionary_correction_enabled: bool,
+    /// Tells a filler from a word of the user's language.
+    pub ui_locale: UiLocale,
 }
 
 // ── Dictionary DTO ─────────────────────────────────────
@@ -185,7 +197,9 @@ pub fn build_text_filters(
 ) -> TextFilterChain {
     let mut filters: Vec<Box<dyn TextFilter>> = Vec::new();
     if config.filler_removal_enabled {
-        filters.push(Box::new(text_filler::FillerRemovalFilter::new()));
+        filters.push(Box::new(text_filler::FillerRemovalFilter::new(
+            config.ui_locale,
+        )));
     }
     if config.dictionary_correction_enabled
         && (!dictionary.is_empty() || !session_terms.is_empty() || !session_corrections.is_empty())
@@ -225,7 +239,7 @@ mod tests {
     #[test]
     fn text_chain_short_circuits_on_empty() {
         let chain = TextFilterChain::new(vec![
-            Box::new(text_filler::FillerRemovalFilter::new()),
+            Box::new(text_filler::FillerRemovalFilter::new(UiLocale::En)),
             Box::new(text_whitespace::WhitespaceNormFilter),
         ]);
         assert_eq!(chain.apply(""), "");
@@ -253,6 +267,7 @@ mod tests {
             vad_model_path: Some(model_path),
             filler_removal_enabled: false,
             dictionary_correction_enabled: false,
+            ui_locale: UiLocale::En,
         };
         let mut chain = build_audio_filters(&config, 16_000, None);
         // If the dylib failed to load, the VAD filter was silently skipped and
@@ -342,6 +357,7 @@ mod tests {
             vad_model_path: Some(model_path.clone()),
             filler_removal_enabled: false,
             dictionary_correction_enabled: false,
+            ui_locale: UiLocale::En,
         };
 
         // Real speech (SOU-030 TTS fixture: phrase, 1 s pause, phrase) behind
@@ -405,6 +421,7 @@ mod tests {
             vad_model_path: None,
             filler_removal_enabled: false,
             dictionary_correction_enabled: false,
+            ui_locale: UiLocale::En,
         };
         let chain = build_text_filters(&config, vec![], &[], &[]);
         // Whitespace normalization should still clean up
@@ -418,6 +435,7 @@ mod tests {
             vad_model_path: None,
             filler_removal_enabled: false,
             dictionary_correction_enabled: true,
+            ui_locale: UiLocale::En,
         };
         let chain = build_text_filters(
             &config,
@@ -438,6 +456,7 @@ mod tests {
             vad_model_path: None,
             filler_removal_enabled: false,
             dictionary_correction_enabled: false,
+            ui_locale: UiLocale::En,
         };
         let chain = build_text_filters(
             &config,

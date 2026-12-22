@@ -14,40 +14,14 @@ pub fn populate(window: &MainWindow, settings: &AppSettings) {
     window.set_settings_auto_update_check(settings.auto_update_check_enabled);
 }
 
-fn format_bytes(bytes: u64) -> String {
-    const KB: f64 = 1024.0;
-    const MB: f64 = KB * 1024.0;
-    const GB: f64 = MB * 1024.0;
-    let bytes = bytes as f64;
-    if bytes >= GB {
-        format!("{:.1} Go", bytes / GB)
-    } else if bytes >= MB {
-        format!("{:.1} Mo", bytes / MB)
-    } else if bytes >= KB {
-        format!("{:.0} Ko", bytes / KB)
-    } else {
-        format!("{bytes:.0} o")
-    }
-}
-
 pub fn populate_stats(window: &MainWindow, stats: &DataStats) {
-    window.set_settings_data_stats_line(
-        format!(
-            "{} \u{b7} {} réunions \u{b7} {} dictées",
-            format_bytes(stats.db_size_bytes),
-            stats.meeting_count,
-            stats.dictation_count
-        )
-        .into(),
-    );
-    window.set_settings_data_recordings_line(if stats.recordings_size_bytes > 0 {
-        format!(
-            "Enregistrements audio : {}",
-            format_bytes(stats.recordings_size_bytes)
-        )
-        .into()
-    } else {
-        "".into()
+    let kib = |bytes: u64| (bytes as f64 / 1024.0) as f32;
+    window.set_settings_data_stats(crate::DataStats {
+        loaded: true,
+        database_kib: kib(stats.db_size_bytes),
+        recordings_kib: kib(stats.recordings_size_bytes),
+        meetings: i32::try_from(stats.meeting_count).unwrap_or(i32::MAX),
+        dictations: i32::try_from(stats.dictation_count).unwrap_or(i32::MAX),
     });
 }
 

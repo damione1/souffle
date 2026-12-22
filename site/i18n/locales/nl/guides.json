@@ -1,0 +1,92 @@
+{
+  "getting-started": {
+    "title": "Aan de slag met Soufflé op je Mac",
+    "description": "Installeer Soufflé op een Mac met Apple Silicon, geef de nodige toestemmingen, download Parakeet of Whisper voor Nederlands en maak je eerste dictaat.",
+    "intro": "Soufflé werkt alleen op een Mac met Apple Silicon, vanaf macOS 13. Installeer de app en download daarna één spraakmodel. Om te dicteren heb je geen account of AI-aanbieder nodig. Audio van vergaderingen voeg je toe als je die nodig hebt. Lokale samenvattingen zijn experimenteel, optioneel en alleen in het Frans of Engels.",
+    "steps": [
+      "Installeer Soufflé met Homebrew of met de ondertekende DMG van GitHub en open de app vanuit de map Apps.",
+      "Geef de toestemming Microfoon, kies een spraakmodel en wacht tot het voor de eerste keer is gedownload. Kies voor Nederlands Parakeet (25 talen, ~670 MB) of Whisper (meertalig, ~1,6 GB). Het standaardmodel Kyutai 1B herkent alleen Frans en Engels.",
+      "Neem een kort dictaat op en controleer de tekst. Schakel automatisch plakken in en geef toestemming voor Toegankelijkheid als je de tekst wilt invoegen in de app die je gebruikte."
+    ]
+  },
+  "dictation": {
+    "title": "Dicteren op je Mac, in elke app",
+    "description": "Dicteer lokaal in je Mac-apps met Soufflé: stel sneltoetsen en push-to-talk in, gebruik de overlay, voeg tekst automatisch in en laat die bijschaven.",
+    "intro": "Soufflé neemt je stem op met een sneltoets die overal werkt en zet die op je Mac om in tekst. Je kunt het resultaat kopiëren of invoegen in de app die je gebruikte, zonder naar een aparte editor te gaan.",
+    "steps": [
+      "Zet de cursor waar je de tekst wilt en druk op je sneltoets voor dicteren. Stel Opname aan/uit of Push-to-talk in via Instellingen → Interface.",
+      "Spreek en stop daarna de opname. Voor Nederlands gebruik je Parakeet of Whisper: ze tonen een livevoorbeeld en geven de definitieve tekst als je stopt. Kyutai schrijft de tekst mee terwijl je praat, maar alleen in het Frans en Engels.",
+      "Plak de gekopieerde tekst of schakel automatisch plakken in. Weigert een app de tekst, controleer dan de toestemming Toegankelijkheid of kies Gesimuleerd typen in Instellingen → Interface → Geavanceerd."
+    ]
+  },
+  "meetings": {
+    "title": "Vergaderingen lokaal transcriberen op je Mac",
+    "description": "Neem een vergadering op zonder bot en transcribeer die lokaal op je Mac. Soufflé legt systeemaudio vast en houdt Ik en Anderen gescheiden.",
+    "intro": "Een vergadering combineert je microfoon met de audio die je Mac afspeelt, zonder bot in het gesprek. Kyutai, Whisper, Parakeet en, waar beschikbaar, Apple Speech houden Ik en Anderen gescheiden. Dat is een onderscheid tussen microfoon en systeemaudio. De app herkent niet elke deelnemer bij naam.",
+    "steps": [
+      "Gebruik macOS 14.4 of nieuwer om systeemaudio vast te leggen en geef de bijbehorende toestemming. Kies een lokale engine: Parakeet of Whisper voor een Nederlandse vergadering. Apple Speech vereist daarnaast een ondersteunde Mac met macOS 26 en taalbestanden.",
+      "Start een vergadering vanaf het startscherm of vanuit een agenda-activiteit. Controleer of systeemaudio actief is: Alleen microfoon betekent dat de andere deelnemers niet worden vastgelegd.",
+      "Stop de vergadering en bekijk het transcript. Kies Hervat opname om een sessie toe te voegen, of exporteer het resultaat. Wil je experimentele samenvattingen (alleen in het Frans of Engels) en compacte versies proberen, schakel dan eerst Instellingen → AI → Vergaderingen samenvatten in."
+    ]
+  },
+  "models": {
+    "title": "Spraakmodel kiezen voor Nederlands op je Mac",
+    "description": "Kies Parakeet of Whisper voor Nederlandse spraakherkenning in Soufflé. Vergelijk talen, opslag en Ik/Anderen. Kyutai werkt alleen in Frans en Engels.",
+    "intro": "Kies in Soufflé Parakeet of Whisper als je Nederlands spreekt. Kyutai, het standaardmodel, herkent alleen Frans en Engels en schrijft de tekst direct mee. Whisper en Parakeet verwerken tijdens de opname stukken audio, zodat het livevoorbeeld kan veranderen als er meer context is. Als je stopt, wordt de resterende audio verwerkt. Apple Speech herkent de tekst geleidelijk op ondersteunde systemen. Alle engines maken in vergaderingen hetzelfde onderscheid tussen Ik en Anderen.",
+    "steps": [
+      "Begin voor Nederlands met Parakeet TDT 0.6B v3: 25 talen, automatisch herkend, en de kleinste download. Kies Kyutai STT 1B alleen als je in het Frans of Engels dicteert. Beide houden in vergaderingen Ik en Anderen gescheiden.",
+      "Vergelijk Parakeet met Whisper, en met Apple Speech als dat jouw taal op je Mac ondersteunt. Whisper en Parakeet tonen een livevoorbeeld dat kan veranderen en ronden de tekst af als je stopt. Alle drie kunnen in vergaderingen Ik en Anderen gescheiden houden.",
+      "Selecteer de engine en de taal in Instellingen → Transcriptie en laat de download afronden voordat je offline gaat. Apple Speech vereist een ondersteunde Mac met macOS 26 en taalbestanden, die macOS beheert. De bestanden van het geselecteerde model kun je verwijderen in Instellingen → Transcriptie. Blijft het model geselecteerd, dan wordt het bij de volgende start opnieuw gedownload."
+    ]
+  },
+  "summaries": {
+    "title": "Samenvattingen van vergaderingen (experimenteel)",
+    "description": "Probeer experimentele samenvattingen in Soufflé. Ze verschijnen alleen in het Frans of Engels, ook als je vergadering in het Nederlands was.",
+    "intro": "Soufflé maakt samenvattingen alleen in het Frans of Engels, ook van een Nederlandse vergadering. Ze helpen je de hoofdzaken terug te vinden, terwijl het oorspronkelijke transcript blijft bestaan. Samenvattingen en compacte versies worden nog beoordeeld.",
+    "steps": [
+      "Schakel Vergaderingen samenvatten in via Instellingen → AI.",
+      "Kies Apple Intelligence, als dat beschikbaar is, of een Ollama-model.",
+      "Open een afgelopen vergadering om de samenvatting (in het Frans of Engels) of de compacte versie te genereren."
+    ]
+  },
+  "privacy-and-data": {
+    "title": "Privacy, lokale gegevens en export in Soufflé",
+    "description": "Bekijk welke netwerkverbindingen Soufflé maakt, waar je gegevens staan en hoe je ze exporteert of verwijdert. Met uitleg over MCP en externe Ollama.",
+    "intro": "De spraakherkenning draait lokaal en je archief staat in een map die je zelf beheert. Deze handleiding noemt alle netwerkverbindingen, legt uit hoe exporteren en verwijderen werkt en laat zien hoe MCP-clients of de opdrachtregel je transcripten kunnen gebruiken.",
+    "steps": [
+      "Laat Ollama op localhost staan als verzoeken voor samenvattingen en het bijschaven van dictaten op deze Mac moeten blijven. Een externe server die je kiest, ontvangt de tekst voor die taken.",
+      "Gebruik Instellingen → Systeem → Gegevens om je archief te tonen of te exporteren. Maak een reservekopie van de gegevensmap voordat je die verplaatst of verwijdert.",
+      "Exporteer één vergadering voor een los transcript, of het archief voor alles. Verbind een MCP-client alleen als je wilt dat die toegang krijgt tot je lokale transcripten."
+    ]
+  },
+  "troubleshooting": {
+    "title": "Problemen met Soufflé op je Mac oplossen",
+    "description": "Geen geluid van anderen, dictaat niet ingevoegd of modeldownload mislukt? Los problemen met Soufflé op, vind de logbestanden of verwijder de app.",
+    "intro": "Begin bij het symptoom en controleer de toestemming, het model of de AI-aanbieder die erbij hoort. De meeste problemen met opnemen en invoegen kun je opsporen zonder je gegevens te verwijderen.",
+    "steps": [
+      "Open Instellingen → Systeem → Toestemmingen en controleer waar nodig Microfoon, Systeemaudio en Toegankelijkheid. Klik op Herstel als een vermelding bij Toegankelijkheid na een update verouderd is.",
+      "Controleer de voorkeursvolgorde van de microfoons, het spraakmodel en de AI-aanbieder. Ontbrekende systeemaudio, een gemengd transcript en een samenvatting die niet beschikbaar is, hebben elk hun eigen vereisten.",
+      "Blijft het probleem bestaan, verzamel dan recente logbestanden en beschrijf je macOS-versie, Mac-model en audioapparaten in een issue op GitHub. Maak een reservekopie voordat je appgegevens verwijdert."
+    ]
+  },
+  "architecture": {
+    "title": "Hoe Soufflé is opgebouwd",
+    "description": "De architectuur van Soufflé voor ontwikkelaars: crates, threads, de lockregel tegen vastlopers, de toestandsmachine en de weg van microfoon naar database.",
+    "intro": "Soufflé is één Rust-proces met een native Slint-interface. Deze handleiding behandelt wat veel tijd kost om opnieuw te ontdekken als je de code wijzigt: welk onderdeel waarvoor verantwoordelijk is, welke thread wat doet en welke regels de app vlot en de transcripten veilig houden.",
+    "steps": [
+      "Lees de indeling van de workspace om de crate te vinden die je nodig hebt: de backend in app/src, de interface in app/souffle-slint, de MCP-server in app/souffle-mcp.",
+      "Leer de lockregel kennen voordat je iets aan toestand of vensters wijzigt: roep nooit een vensterbewerking aan terwijl je een mutex van AppState vasthoudt.",
+      "Volg een audioframe van de microfoon tot SQLite om te zien waar een segment wordt getoond, bewaard en geïndexeerd."
+    ]
+  },
+  "contributing": {
+    "title": "Bijdragen aan Soufflé",
+    "description": "Bouw Soufflé vanuit de broncode op een Mac met Apple Silicon, voer de controles voor een pull request uit en volg de conventies en het releaseproces.",
+    "intro": "Soufflé is open source onder de GPL. Deze handleiding behandelt de lokale configuratie, de controles vóór een pull request, de conventies van de code en de weg van een wijziging naar een release.",
+    "steps": [
+      "Installeer Rust, de Xcode-opdrachtregelprogramma’s en cmake, en voer daarna make nightly uit om Soufflé Nightly te bouwen en te openen.",
+      "Maak een branch vanaf develop, voer je wijziging door en draai lokaal de controle van de opmaak, Clippy, de tests en de controle van de vertalingen.",
+      "Open de pull request naar develop met een commitbericht volgens Conventional Commits."
+    ]
+  }
+}

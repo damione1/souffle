@@ -315,7 +315,7 @@ fn the_last_wizard_step_needs_no_scrolling_in_an_860px_window() {
     window.set_onboarding_step_count(4);
     window.set_onboarding_step_index(3);
     window.set_onboarding_toggle_shortcut_label("⌘ ⇧ Space".into());
-    for locale in ["fr", "en"] {
+    for locale in souffle_lib::i18n::UiLocale::ALL.map(|locale| locale.code()) {
         slint::select_bundled_translation(locale).expect("bundled translation");
         // The tallest state: no Accessibility, a shortcut notice and a refused
         // launch at login.
@@ -513,4 +513,31 @@ fn paste_failure_banners_are_translated() {
         );
     }
     slint::select_bundled_translation("fr").expect("bundled translation");
+}
+
+#[test]
+fn the_high_rate_alert_names_the_rate_in_kilohertz() {
+    let window = main_window();
+    window.set_settings_open(true);
+    window.set_settings_tab(SettingsTab::Audio);
+    window.set_settings_sample_rate_high(true);
+    for (locale, hz, expected) in [
+        ("en", 96_000, "96 kHz"),
+        ("en", 88_200, "88.2 kHz"),
+        ("fr", 88_200, "88,2 kHz"),
+    ] {
+        slint::select_bundled_translation(locale).expect("bundled translation");
+        window.set_settings_sample_rate_hz(hz);
+        settle();
+        let shown = window
+            .root_element()
+            .query_descendants()
+            .match_predicate(move |element| {
+                element
+                    .accessible_label()
+                    .is_some_and(|text| text.contains(expected))
+            })
+            .find_first();
+        assert!(shown.is_some(), "{locale}: {expected} is not shown");
+    }
 }

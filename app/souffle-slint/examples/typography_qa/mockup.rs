@@ -21,12 +21,8 @@ use std::{cell::RefCell, rc::Rc};
 pub(super) fn apply(window: &MainWindow, surface: &str) {
     // The boards draw the meeting summaries, which sit behind an opt-in.
     window.global::<SummarizationUi>().set_enabled(true);
-    window.global::<CompressionUi>().set_model_size(
-        format!(
-            "{:.1} MB",
-            souffle_lib::models::compression::download_bytes() as f64 / 1_000_000.
-        )
-        .into(),
+    window.global::<CompressionUi>().set_model_megabytes(
+        (souffle_lib::models::compression::download_bytes() as f64 / 1_000_000.) as f32,
     );
     window.set_dictation_shortcut("⌥ Espace".into());
     window.set_header_model_label("Kyutai STT 1B".into());
@@ -981,7 +977,7 @@ fn settings(window: &MainWindow) {
         device("airpods", "AirPods", TransportType::Bluetooth, false),
     ];
     audio_ui::populate_clamshell_picker(window, &devices, None);
-    window.set_settings_sample_rate_label("96 kHz".into());
+    window.set_settings_sample_rate_hz(96_000);
     window.set_settings_sample_rate_high(true);
     // SOU276_MICROPHONES=mixed puts the unplugged row between two connected
     // ones, =connected leaves no unplugged row.
