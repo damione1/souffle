@@ -41,7 +41,7 @@ export function parsePo(text) {
 }
 
 function nativeForms(label, code) {
-  const table = join(appDir(), "src/i18n", `${code.toLowerCase().replace("-", "_")}.rs`);
+  const table = join(appDir(), "src/i18n", `${code}.rs`);
   if (existsSync(table)) {
     const found = readFileSync(table, "utf8").match(new RegExp(`\\b${label.field}:\\s*("(?:[^"\\\\]|\\\\.)*")`));
     return found ? [JSON.parse(found[1])] : [""];
