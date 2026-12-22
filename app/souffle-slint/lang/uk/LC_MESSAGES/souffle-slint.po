@@ -593,7 +593,7 @@ msgstr "Оновити"
 #: ui/onboarding_view.slint:342 ui/onboarding_view.slint:356
 msgctxt "OnboardingView"
 msgid "Niveau d'entrée"
-msgstr "Рівень входу"
+msgstr "Рівень сигналу"
 
 #: ui/onboarding_view.slint:347
 msgctxt "OnboardingView"
@@ -809,7 +809,7 @@ msgstr "Не вдалося вставити. Текст скопійовано 
 #: ui/components/error_labels.slint:11
 msgctxt "IdleView"
 msgid "Collage et copie impossibles. Récupérez le texte ci-dessous."
-msgstr "Не вдалося ні вставити, ні скопіювати. Заберіть текст нижче."
+msgstr "Не вдалося ні вставити, ні скопіювати. Скопіюйте текст нижче."
 
 #: ui/components/error_labels.slint:14
 msgctxt "IdleView"
@@ -2182,7 +2182,8 @@ msgstr "Вилучення вагань"
 #: ui/components/settings/audio_section.slint:81
 msgctxt "AudioSection"
 msgid "Retirer les \"euh\", \"hum\" et autres marqueurs d'hésitation."
-msgstr "Прибирати «е-е», «гм» та інші звуки вагання."
+msgstr ""
+"Прибирати «um», «euh» та інші англійські й французькі звуки вагання."
 
 #: ui/components/settings/audio_section.slint:100
 msgctxt "AudioSection"
@@ -2896,8 +2897,8 @@ msgctxt "ModelDeleteRow"
 msgid ""
 "Le modèle doit être téléchargé, sans opération en cours, pour être supprimé."
 msgstr ""
-"Щоб видалити модель, вона має бути завантажена, а всі операції з нею "
-"завершені."
+"Видалити можна лише завантажену модель, коли з нею не виконується жодна "
+"операція."
 
 #: ui/components/settings/model_delete_row.slint:38
 msgctxt "ModelDeleteRow"
@@ -3024,7 +3025,7 @@ msgstr "Скидання…"
 #: ui/components/settings/microphone_section.slint:175
 msgctxt "MicrophoneSection"
 msgid "Réinitialiser à 48 kHz"
-msgstr "Скинути до 48 кГц"
+msgstr "Скинути до 48 кГц"
 
 #: ui/components/settings/calendar_section.slint:37
 msgctxt "CalendarSection"
@@ -4171,7 +4172,7 @@ msgstr "Показує сьогоднішні зустрічі на головн
 #: ui/components/onboarding/permissions_step.slint:50
 msgctxt "PermissionsStep"
 msgid "Ouvrir les Réglages"
-msgstr "Відкрити параметри"
+msgstr "Системні параметри"
 
 #: ui/components/onboarding/permissions_step.slint:51
 msgctxt "PermissionsStep"
