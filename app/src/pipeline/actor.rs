@@ -2295,7 +2295,9 @@ fn emit_filtered(
     // Step 1: engine-specific normalization (strip [_TT_], ▁, etc.)
     segment.text = engine.normalize_text(&segment.text);
     // Step 2: shared text filter chain (filler, dictionary, whitespace)
-    segment.text = text_filters.borrow().apply(&segment.text);
+    segment.text = text_filters
+        .borrow()
+        .apply_in(&segment.text, segment.language.as_deref());
     if segment.text.is_empty() {
         // An empty revisable hypothesis retracts the previous preview. It
         // is live-only and must not count as speech for idle monitoring.
@@ -2354,6 +2356,7 @@ mod tests {
             vad_model_path: None,
             filler_removal_enabled: false,
             dictionary_correction_enabled: false,
+            ui_locale: crate::i18n::UiLocale::En,
         }
     }
 

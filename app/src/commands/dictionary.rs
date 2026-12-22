@@ -441,6 +441,7 @@ mod learn_from_edit {
                 vad_model_path: None,
                 filler_removal_enabled: false,
                 dictionary_correction_enabled: true,
+                ui_locale: crate::i18n::UiLocale::En,
             },
             db.list_dictionary_entries().unwrap(),
             &[],

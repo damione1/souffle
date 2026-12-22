@@ -642,6 +642,7 @@ impl AppSettings {
             vad_model_path,
             filler_removal_enabled: self.filler_removal,
             dictionary_correction_enabled: self.dictionary_correction,
+            ui_locale: crate::i18n::UiLocale::from_setting(&self.locale),
         }
     }
 
@@ -1047,29 +1048,6 @@ pub fn push_to_talk_changed_at(db: &Database) -> Result<Option<i64>, String> {
 
 pub(crate) fn record_push_to_talk_change(db: &Database, now: i64) -> Result<(), String> {
     write_json_setting(db, SHORTCUT_PUSH_TO_TALK_CHANGED_AT_KEY, &now)
-}
-
-/// Whether the UI locale is French, for the native tray menu and pill panel
-/// labels. Seeded at bootstrap and refreshed by the settings-save effects,
-/// so a state transition can relabel both without re-reading every setting
-/// from SQLite (SOU-285).
-static UI_LOCALE_FR: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-
-/// Record the saved locale for [`ui_locale_is_french`].
-pub fn remember_ui_locale(locale: &str) {
-    UI_LOCALE_FR.store(
-        locale_is_french(locale),
-        std::sync::atomic::Ordering::Relaxed,
-    );
-}
-
-/// The locale last passed to [`remember_ui_locale`], as "is it French".
-pub fn ui_locale_is_french() -> bool {
-    UI_LOCALE_FR.load(std::sync::atomic::Ordering::Relaxed)
-}
-
-fn locale_is_french(locale: &str) -> bool {
-    locale.starts_with("fr")
 }
 
 /// The calendar-integration toggle alone: one key read, no migration. The

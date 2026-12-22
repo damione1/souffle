@@ -24,6 +24,7 @@ impl Lane {
                     vad_model_path: Some(path),
                     filler_removal_enabled: false,
                     dictionary_correction_enabled: false,
+                    ui_locale: crate::i18n::UiLocale::En,
                 },
                 SAMPLE_RATE,
                 None,
