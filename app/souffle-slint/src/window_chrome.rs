@@ -2,12 +2,17 @@
 //! double-click on its header asks of macOS. The window moves from the
 //! `title-bar` band of main_window.slint only, never from its content.
 use crate::MainWindow;
-use objc2_foundation::{NSUserDefaults, ns_string};
+use objc2::rc::Retained;
+use objc2::runtime::AnyObject;
+use objc2::{MainThreadMarker, MainThreadOnly, define_class, msg_send};
+use objc2_app_kit::{NSAutoresizingMaskOptions, NSControl, NSEvent, NSView, NSWindow};
+use objc2_foundation::{NSObjectProtocol, NSPoint, NSRect, NSSize, NSUserDefaults, ns_string};
 use slint::ComponentHandle;
 use slint::winit_030::WinitWindowAccessor;
 use slint::winit_030::winit::dpi::LogicalSize;
 use slint::winit_030::winit::platform::macos::WindowAttributesExtMacOS;
-use slint::winit_030::winit::window::WindowAttributes;
+use slint::winit_030::winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
+use slint::winit_030::winit::window::{Window as WinitWindow, WindowAttributes};
 
 /// Keeps the traffic lights, removes the native title strip and lets the
 /// Slint header draw one continuous bar under them.
@@ -107,9 +112,103 @@ fn perform(window: &slint::Window, action: TitleBarAction) {
     }
 }
 
+define_class!(
+    /// Lies over the part of the header that AppKit still treats as its own
+    /// title bar. There it zooms the window on any double-click, one on a
+    /// Slint button included, unless the click lands on a control. This one
+    /// draws nothing and hands every click to the Slint view under it.
+    // SAFETY: `NSControl` has no subclassing requirement, and this class has
+    // no `Drop`.
+    #[unsafe(super(NSControl))]
+    #[thread_kind = MainThreadOnly]
+    #[name = "SouffleTitleBarShield"]
+    pub(crate) struct TitleBarShield;
+
+    // SAFETY: `NSObjectProtocol` has no safety requirement.
+    unsafe impl NSObjectProtocol for TitleBarShield {}
+
+    impl TitleBarShield {
+        // The releases and drags of a press follow the responder chain on
+        // their own: only `NSControl`'s press does not.
+        #[unsafe(method(mouseDown:))]
+        fn mouse_down(&self, event: &NSEvent) {
+            if let Some(view) = self.slint_view() {
+                view.mouseDown(event);
+            }
+        }
+
+        #[unsafe(method(acceptsFirstMouse:))]
+        fn accepts_first_mouse(&self, event: Option<&NSEvent>) -> bool {
+            self.slint_view()
+                .is_some_and(|view| view.acceptsFirstMouse(event))
+        }
+
+        #[unsafe(method_id(accessibilityHitTest:))]
+        fn accessibility_hit_test(&self, point: NSPoint) -> Option<Retained<AnyObject>> {
+            self.slint_view().and_then(|view| {
+                // SAFETY: the `NSAccessibility` method every view has.
+                unsafe { msg_send![&*view, accessibilityHitTest: point] }
+            })
+        }
+    }
+);
+
+impl TitleBarShield {
+    fn slint_view(&self) -> Option<Retained<NSView>> {
+        // SAFETY: a view is removed from its superview before that one goes.
+        unsafe { self.superview() }
+    }
+
+    fn install(mtm: MainThreadMarker, view: &NSView, window: &NSWindow) {
+        let bounds = view.bounds();
+        let height = bounds.size.height - window.contentLayoutRect().size.height;
+        // winit's view is flipped: its origin is the top left corner.
+        let frame = NSRect::new(NSPoint::ZERO, NSSize::new(bounds.size.width, height));
+        // SAFETY: `initWithFrame:` is the designated initializer of `NSControl`.
+        let shield: Retained<Self> = unsafe { msg_send![Self::alloc(mtm), initWithFrame: frame] };
+        shield.setAutoresizingMask(
+            NSAutoresizingMaskOptions::ViewWidthSizable | NSAutoresizingMaskOptions::ViewMaxYMargin,
+        );
+        view.addSubview(&shield);
+    }
+}
+
+fn shield_title_bar(window: &WinitWindow) {
+    let Some(mtm) = MainThreadMarker::new() else {
+        return;
+    };
+    let Ok(handle) = window.window_handle() else {
+        return;
+    };
+    let RawWindowHandle::AppKit(handle) = handle.as_raw() else {
+        return;
+    };
+    // SAFETY: winit gives its live `NSView`, borrowed no longer than `window`.
+    let view: &NSView = unsafe { handle.ns_view.cast().as_ref() };
+    if let Some(native) = view.window() {
+        TitleBarShield::install(mtm, view, &native);
+    }
+}
+
 /// The header band is Slint content, not a native title bar: a double-click
 /// on it asks for the action the user chose for title bars.
 pub(crate) fn wire(window: &MainWindow) {
+    // The native window exists once the event loop runs, and then for as long
+    // as the app: closing it only hides it.
+    let weak = window.as_weak();
+    let shielded = slint::spawn_local(async move {
+        let Some(window) = weak.upgrade() else {
+            return;
+        };
+        match window.window().winit_window().await {
+            Ok(native) => shield_title_bar(&native),
+            Err(error) => tracing::warn!(%error, "no native window: title bar left to AppKit"),
+        }
+    });
+    if let Err(error) = shielded {
+        tracing::warn!(%error, "no event loop: title bar left to AppKit");
+    }
+
     let weak = window.as_weak();
     window.on_title_bar_double_clicked(move || {
         let Some(window) = weak.upgrade() else {
