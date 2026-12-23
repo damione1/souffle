@@ -54,7 +54,10 @@ pub enum PolishSkip {
     BlankInput,
     /// Only voice snippets were said.
     Snippet,
-    /// Too short or too mixed to name its language: a shipped style could
+    /// Three words or fewer: a shipped style has little to correct, and the
+    /// language of so short a text is often misread.
+    TooShort,
+    /// Too mixed or unusual to name its language: a shipped style could
     /// translate it.
     UncertainLanguage,
 }
@@ -70,7 +73,7 @@ pub enum PolishOutcome {
 }
 
 impl PolishOutcome {
-    pub const ALL: [Self; 23] = [
+    pub const ALL: [Self; 24] = [
         Self::Changed,
         Self::Unchanged,
         Self::Rejected(PolishRejection::ContentDropped),
@@ -94,6 +97,7 @@ impl PolishOutcome {
         Self::Skipped(PolishSkip::BlankInput),
         Self::Skipped(PolishSkip::Snippet),
         Self::Skipped(PolishSkip::UncertainLanguage),
+        Self::Skipped(PolishSkip::TooShort),
     ];
 
     /// Stored and exported spelling of the result.
@@ -137,6 +141,7 @@ impl PolishOutcome {
                 PolishSkip::BlankInput => "blank_input",
                 PolishSkip::Snippet => "snippet",
                 PolishSkip::UncertainLanguage => "uncertain_language",
+                PolishSkip::TooShort => "too_short",
             }),
         }
     }
@@ -188,6 +193,7 @@ mod tests {
             PolishOutcome::Skipped(PolishSkip::BlankInput) => 20,
             PolishOutcome::Skipped(PolishSkip::Snippet) => 21,
             PolishOutcome::Skipped(PolishSkip::UncertainLanguage) => 22,
+            PolishOutcome::Skipped(PolishSkip::TooShort) => 23,
         }
     }
 
