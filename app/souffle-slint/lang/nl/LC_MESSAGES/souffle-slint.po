@@ -2483,6 +2483,14 @@ msgstr "bijv. techniek"
 msgid "settings.dictionary.category"
 msgstr "Categorie (optioneel)"
 
+#: ui/components/settings/dictionary_section.slint:244
+msgid "settings.dictionary.cancel"
+msgstr "Annuleer"
+
+#: ui/components/settings/dictionary_section.slint:249
+msgid "settings.dictionary.save"
+msgstr "Bewaar"
+
 #: ui/components/settings/dictionary_section.slint:234
 msgid "settings.dictionary.add"
 msgstr "Voeg toe"
@@ -2490,6 +2498,10 @@ msgstr "Voeg toe"
 #: ui/components/settings/dictionary_section.slint:251
 msgid "settings.dictionary.empty"
 msgstr "Geen termen."
+
+#: ui/components/settings/dictionary_section.slint:334
+msgid "settings.dictionary.edit"
+msgstr "Wijzig"
 
 #: ui/components/settings/dictionary_section.slint:311
 msgid "settings.dictionary.delete"

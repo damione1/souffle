@@ -394,6 +394,7 @@ export component MainWindow inherits Window {
     in property <string> settings-dictionary-add-error;
     in property <int> settings-dictionary-delete-error-id;
     in property <string> settings-dictionary-delete-error;
+    in property <bool> settings-dictionary-editing;
     in-out property <string> settings-new-dictionary-term-draft: "";
     in-out property <string> settings-new-dictionary-pronunciation-draft: "";
     in-out property <string> settings-new-dictionary-category-draft: "";
@@ -500,6 +501,9 @@ export component MainWindow inherits Window {
     callback settings-dictionary-suggestion-dismiss-requested(int);
     callback settings-dictionary-add-requested(string, string, string);
     callback settings-dictionary-delete-requested(int);
+    callback settings-dictionary-edit-requested(int);
+    callback settings-dictionary-cancel-edit-requested();
+    callback settings-dictionary-save-edit-requested(string, string, string);
     callback settings-snippet-add-requested(string, string);
     callback settings-snippet-delete-requested(int);
     callback settings-snippet-edit-requested(int);
@@ -1073,6 +1077,7 @@ export component MainWindow inherits Window {
                 dictionary-add-error: root.settings-dictionary-add-error;
                 dictionary-delete-error-id: root.settings-dictionary-delete-error-id;
                 dictionary-delete-error: root.settings-dictionary-delete-error;
+                dictionary-editing: root.settings-dictionary-editing;
                 new-dictionary-term-draft <=> root.settings-new-dictionary-term-draft;
                 new-dictionary-pronunciation-draft <=> root.settings-new-dictionary-pronunciation-draft;
                 new-dictionary-category-draft <=> root.settings-new-dictionary-category-draft;
@@ -1167,6 +1172,9 @@ export component MainWindow inherits Window {
                 dictionary-suggestion-dismiss-requested(id) => { root.settings-dictionary-suggestion-dismiss-requested(id); }
                 dictionary-add-requested(term, pronunciation, category) => { root.settings-dictionary-add-requested(term, pronunciation, category); }
                 dictionary-delete-requested(id) => { root.settings-dictionary-delete-requested(id); }
+                dictionary-edit-requested(id) => { root.settings-dictionary-edit-requested(id); }
+                dictionary-cancel-edit-requested => { root.settings-dictionary-cancel-edit-requested(); }
+                dictionary-save-edit-requested(term, pronunciation, category) => { root.settings-dictionary-save-edit-requested(term, pronunciation, category); }
                 snippet-add-requested(trigger, expansion) => { root.settings-snippet-add-requested(trigger, expansion); }
                 snippet-delete-requested(id) => { root.settings-snippet-delete-requested(id); }
                 snippet-edit-requested(id) => { root.settings-snippet-edit-requested(id); }

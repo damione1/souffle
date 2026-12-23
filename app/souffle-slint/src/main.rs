@@ -6897,7 +6897,7 @@ fn wire_callbacks(
             return;
         };
         let state = Arc::clone(&handle);
-        let draft = lists_ui::DictionaryAddDraft {
+        let draft = lists_ui::DictionaryDraft {
             term: term.to_string(),
             pronunciation: pronunciation.to_string(),
             category: category.to_string(),
@@ -6953,6 +6953,7 @@ fn wire_callbacks(
             }
         }
     });
+    lists_ui::connect_dictionary_editing(window, tauri_handle.clone(), lists_models.clone());
 
     let weak = window.as_weak();
     let handle = tauri_handle.clone();
