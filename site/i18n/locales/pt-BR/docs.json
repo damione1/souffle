@@ -1167,7 +1167,7 @@
       "icon": "warning",
       "blocks": [
         {
-          "p": "O Soufflé verifica a resposta antes de colar. Se o modelo não responde, se um ditado em francês ou inglês volta em outro idioma, ou se Limpeza ou Sem hesitações perde parte do texto, sai o original e o painel mostra <em>Não refinado, texto original mantido</em>. Essas verificações não pegam todos os erros."
+          "p": "O Soufflé verifica a resposta antes de colar. Se o modelo não responde, se um ditado em francês ou inglês volta em outro idioma, ou se Limpeza ou Sem hesitações perde parte do texto, sai o original e o painel mostra <em>Não refinado, texto original mantido</em>. Em um estilo que você editou ou criou, nem o idioma nem a perda de texto são verificados. Essas verificações não pegam todos os erros."
         },
         {
           "p": "O Soufflé espera até 3 segundos por um ditado de 50 palavras ou menos, mais 1 segundo a cada 50 palavras além disso, e nunca mais de 8 segundos. Depois, cola o original. Ao abrir esse ditado no histórico, aparece o aviso de que o tempo limite foi excedido."
