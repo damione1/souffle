@@ -75,8 +75,11 @@ pub fn default_polish_templates() -> Vec<DictationPolishTemplate> {
         DictationPolishTemplate {
             id: TEMPLATE_EMAIL.to_string(),
             label: "Professional email".to_string(),
-            prompt: "Rewrite the dictation as a clear professional email. Fix grammar and \
-                      punctuation. Preserve the meaning and original language."
+            prompt: "Turn the dictation into a clear professional email with as few changes as \
+                      possible. Keep what each sentence says: do not add, remove or change an \
+                      action, and keep a request a request. Always fix grammar, capitals and \
+                      punctuation, with a mark at the end of every sentence. Replace wording \
+                      that is too familiar for work. Preserve the original language."
                 .to_string(),
         },
         DictationPolishTemplate {
@@ -134,9 +137,15 @@ const SUPERSEDED_CLEAN_PROMPTS: &[&str] = &[
      (French or English). Never add content that was not dictated.",
 ];
 
+const SUPERSEDED_EMAIL_PROMPTS: &[&str] = &[
+    "Rewrite the dictation as a clear professional email. Fix grammar and \
+     punctuation. Preserve the meaning and original language.",
+];
+
 fn superseded_default_prompts(id: &str) -> &'static [&'static str] {
     match id {
         TEMPLATE_CLEAN => SUPERSEDED_CLEAN_PROMPTS,
+        TEMPLATE_EMAIL => SUPERSEDED_EMAIL_PROMPTS,
         _ => &[],
     }
 }
@@ -2132,6 +2141,39 @@ mod tests {
                 "the upgraded prompt must carry the repair instruction"
             );
         }
+    }
+
+    /// The wording of 0.19.0 and earlier, copied so that the test does not
+    /// follow the list it checks.
+    const EMAIL_PROMPT_UP_TO_0_19: &str = "Rewrite the dictation as a clear professional email. \
+         Fix grammar and punctuation. Preserve the meaning and original language.";
+
+    #[test]
+    fn an_unedited_email_template_receives_the_current_prompt() {
+        let merged = merge_polish_templates(vec![DictationPolishTemplate {
+            id: TEMPLATE_EMAIL.to_string(),
+            label: "Professional email".to_string(),
+            prompt: EMAIL_PROMPT_UP_TO_0_19.to_string(),
+        }]);
+        assert_eq!(merged, default_polish_templates());
+        assert_ne!(merged[1].prompt, EMAIL_PROMPT_UP_TO_0_19);
+    }
+
+    #[test]
+    fn email_templates_edited_or_created_by_the_user_do_not_change() {
+        let template = |id: &str, prompt: String| DictationPolishTemplate {
+            id: id.to_string(),
+            label: "Mine".to_string(),
+            prompt,
+        };
+        let edited = template(
+            TEMPLATE_EMAIL,
+            format!("{EMAIL_PROMPT_UP_TO_0_19} Sign with my first name."),
+        );
+        let created = template("my_email", EMAIL_PROMPT_UP_TO_0_19.to_string());
+        let merged = merge_polish_templates(vec![edited.clone(), created.clone()]);
+        assert_eq!(merged[1], edited);
+        assert_eq!(merged.last(), Some(&created));
     }
 
     #[test]
