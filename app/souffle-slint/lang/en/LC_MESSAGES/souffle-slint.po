@@ -589,6 +589,10 @@ msgstr "The meeting left its finalization state unexpectedly."
 msgid "home.meeting.timeout"
 msgstr "Meeting finalization timed out after 30 seconds."
 
+#: ui/components/error_labels.slint:29
+msgid "home.microphone.denied"
+msgstr "Dictation is not possible: Soufflé does not have the Microphone permission. Allow it in System Settings, then try again."
+
 #: ui/idle_view.slint:106
 msgid "home.recordingNotifications"
 msgstr "Recording notifications"

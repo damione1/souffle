@@ -3,7 +3,7 @@ use std::time::Duration;
 
 use tracing::warn;
 
-use crate::app_events::PillHoldKind;
+use crate::app_events::{DictationFailure, PillHoldKind};
 use crate::db::dictionary::LearnedAlias;
 use crate::pill::{PillNotice, StyleOffer};
 use crate::state::AppState;
@@ -37,6 +37,17 @@ pub fn pill_hold_update(state: &AppState, id: u64, kind: PillHoldKind) -> Result
 /// dictation holds it. Safe to call for a hold that is already gone.
 pub fn pill_hold_end(state: &AppState, id: u64) -> Result<(), String> {
     crate::pill::end_hold(id);
+    crate::pill::sync(state, &state.current_machine_state()?);
+    Ok(())
+}
+
+/// Say on the pill why a dictation is not listening. It hides by itself, and
+/// a later dictation replaces it. Off the main thread, like the holds.
+pub fn pill_dictation_failed(
+    state: &Arc<AppState>,
+    failure: DictationFailure,
+) -> Result<(), String> {
+    crate::pill::hold_failure(state, failure);
     crate::pill::sync(state, &state.current_machine_state()?);
     Ok(())
 }

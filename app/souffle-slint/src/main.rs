@@ -59,7 +59,7 @@ mod window_chrome;
 
 use settings_values::SettingsCache;
 use slint::Model;
-use souffle_lib::app_events::PillHoldKind;
+use souffle_lib::app_events::{DictationFailure, PillHoldKind};
 use souffle_lib::audio::AudioInputDevice;
 use souffle_lib::calendar::CalendarEvent;
 use souffle_lib::commands::{PolishedDictation, SettingsSaveOutcome};
@@ -76,6 +76,7 @@ use souffle_lib::progress::ProgressChannel;
 use souffle_lib::settings::{AppSettings, ShortcutSettings};
 use souffle_lib::snippets::{DictationText, SnippetContext, SnippetDictation};
 use souffle_lib::state::AppState;
+use souffle_lib::state_machine::{AppStateMachine, FailureSource};
 use souffle_lib::summary::{PolishOutcome, PolishSkip};
 use souffle_slint::failures::{RepeatedFailure, UserAction, log_safe};
 mod live_transcript;
@@ -1932,11 +1933,11 @@ async fn model_load_required(
         match status.phase {
             TranscriptionRuntimePhase::Ready => Ok(None),
             TranscriptionRuntimePhase::LoadRequired => Ok(Some(selection)),
-            TranscriptionRuntimePhase::DownloadRequired => Err("MODEL_NOT_DOWNLOADED".into()),
+            TranscriptionRuntimePhase::DownloadRequired => Err(MODEL_NOT_DOWNLOADED.into()),
             TranscriptionRuntimePhase::Downloading
             | TranscriptionRuntimePhase::Loading
-            | TranscriptionRuntimePhase::Unloading => Err("MODEL_PREPARING".into()),
-            TranscriptionRuntimePhase::Failed => Err("MODEL_ERROR".into()),
+            | TranscriptionRuntimePhase::Unloading => Err(MODEL_PREPARING.into()),
+            TranscriptionRuntimePhase::Failed => Err(MODEL_ERROR.into()),
             TranscriptionRuntimePhase::AudioFailed => {
                 // A concurrent new audio failure retains its own diagnostic.
                 Err(worker_handle
@@ -2765,7 +2766,93 @@ fn dictation_start_hold(loads_model: bool, captures_while_loading: bool) -> Pill
     }
 }
 
+/// Status codes `error_labels.slint` translates.
+const MODEL_NOT_DOWNLOADED: &str = "MODEL_NOT_DOWNLOADED";
+const MODEL_PREPARING: &str = "MODEL_PREPARING";
+const MODEL_ERROR: &str = "MODEL_ERROR";
+const MICROPHONE_DENIED: &str = "MICROPHONE_DENIED";
+
+/// What the pill says of a dictation start that ended on `error`, which Home
+/// shows in full. A failure that is not one of our codes left its source in
+/// the machine.
+fn dictation_start_failure(error: &str, machine: &AppStateMachine) -> DictationFailure {
+    match error {
+        MODEL_NOT_DOWNLOADED => DictationFailure::ModelMissing,
+        MODEL_PREPARING => DictationFailure::ModelNotReady,
+        MODEL_ERROR => DictationFailure::ModelFailed,
+        MICROPHONE_DENIED => DictationFailure::MicrophoneDenied,
+        _ => match machine {
+            AppStateMachine::Error { source, .. } => match source {
+                FailureSource::Model => DictationFailure::ModelFailed,
+                FailureSource::AudioCapture => DictationFailure::MicrophoneUnavailable,
+            },
+            AppStateMachine::Idle
+            | AppStateMachine::Downloading { .. }
+            | AppStateMachine::Downloaded { .. }
+            | AppStateMachine::Loading { .. }
+            | AppStateMachine::Ready { .. }
+            | AppStateMachine::RecordingDictation { .. }
+            | AppStateMachine::RecordingMeeting { .. }
+            | AppStateMachine::Stopping { .. }
+            | AppStateMachine::Unloading { .. } => DictationFailure::Unknown,
+        },
+    }
+}
+
+/// Whether a dictation that ends with `heard` never had its microphone: the
+/// device still does not answer, and the user stopped before the capture gave
+/// up on it.
+fn microphone_never_answered(
+    before_stop: &AppStateMachine,
+    heard: &str,
+    stalled: Option<&souffle_lib::audio::capture::MicStallNotice>,
+) -> bool {
+    matches!(before_stop, AppStateMachine::RecordingDictation { .. })
+        && heard.trim().is_empty()
+        && stalled.is_some()
+}
+
+fn say_dictation_failed(handle: &AppHandle, failure: DictationFailure) {
+    if let Err(error) = souffle_lib::commands::pill_dictation_failed(handle, failure) {
+        tracing::warn!("Failed to say why a dictation failed: {}", log_safe(error));
+    }
+}
+
+/// Starts a dictation. Whatever keeps it from starting is also said on the
+/// pill: a shortcut is pressed from another app, where Home goes unseen.
 async fn start_dictation(
+    handle: AppHandle,
+    weak: slint::Weak<MainWindow>,
+    live_state: LiveTranscriptState,
+    hud: DictationHudSlot,
+) -> Result<(), String> {
+    let started =
+        start_dictation_session(Arc::clone(&handle), weak, live_state, Arc::clone(&hud)).await;
+    report_dictation_start(
+        started,
+        || handle.current_machine_state(),
+        |failure| {
+            say_dictation_failed(&handle, failure);
+            // The reason holds the pill now, releasing the start leaves it.
+            put_dictation_hud(&hud, None);
+        },
+    )
+}
+
+fn report_dictation_start(
+    started: Result<(), String>,
+    machine: impl FnOnce() -> Result<AppStateMachine, String>,
+    say: impl FnOnce(DictationFailure),
+) -> Result<(), String> {
+    if let Err(error) = &started {
+        say(machine().map_or(DictationFailure::Unknown, |machine| {
+            dictation_start_failure(error, &machine)
+        }));
+    }
+    started
+}
+
+async fn start_dictation_session(
     handle: AppHandle,
     weak: slint::Weak<MainWindow>,
     live_state: LiveTranscriptState,
@@ -2773,6 +2860,9 @@ async fn start_dictation(
 ) -> Result<(), String> {
     edit_learning::cancel_pending();
     let load = model_load_required(&handle).await?;
+    if souffle_lib::commands::microphone_refused().await? {
+        return Err(MICROPHONE_DENIED.into());
+    }
     let captures_while_loading = load.as_ref().is_some_and(|selection| {
         souffle_lib::commands::dictation_captures_while_loading(&handle, selection)
     });
@@ -2788,7 +2878,7 @@ async fn start_dictation(
     // work - so it is armed there right after, as
     // `start_transcription(.., true)` did inline.
     let channel = live_segment_channel(weak, live_state);
-    let started = match load {
+    match load {
         None => {
             souffle_lib::commands::start_transcription(Arc::clone(&handle), channel, false).await
         }
@@ -2801,11 +2891,7 @@ async fn start_dictation(
             )
             .await
         }
-    };
-    if let Err(error) = started {
-        put_dictation_hud(&hud, None);
-        return Err(error);
-    }
+    }?;
     run_on_main_thread(move || {
         souffle_lib::dictation_cancel::set_wanted(true);
         if let Ok(machine) = handle.current_machine_state() {
@@ -2889,7 +2975,7 @@ async fn stop_meeting(handle: AppHandle) -> Result<String, String> {
 }
 
 async fn wait_for_meeting_finalization(handle: &AppHandle, meeting_id: &str) -> Result<(), String> {
-    use souffle_lib::state_machine::{AppStateMachine, RecordingKind};
+    use souffle_lib::state_machine::RecordingKind;
 
     let deadline = tokio::time::Instant::now() + Duration::from_secs(30);
     loop {
@@ -4039,7 +4125,7 @@ fn start_onboarding_model_transition(
             TranscriptionRuntimePhase::Failed => {
                 window.set_onboarding_busy(false);
                 window.set_onboarding_continue_enabled(true);
-                window.set_onboarding_status_message("MODEL_ERROR".into());
+                window.set_onboarding_status_message(MODEL_ERROR.into());
             }
             TranscriptionRuntimePhase::AudioFailed => {
                 window.set_onboarding_busy(false);
@@ -4784,11 +4870,19 @@ fn wire_callbacks(
                 if let Some(hud) = &hud {
                     hud.set(PillHoldKind::Finalizing);
                 }
+                let before_stop = handle.current_machine_state();
                 let stopped = stop_dictation(handle.clone()).await;
                 let raw_text = match stopped {
                     Ok(()) => read_live_dictation_text(weak.clone()).await,
                     Err(_) => String::new(),
                 };
+                let microphone_silent = before_stop.is_ok_and(|machine| {
+                    microphone_never_answered(
+                        &machine,
+                        &raw_text,
+                        souffle_lib::commands::get_mic_stall_notice().as_ref(),
+                    )
+                });
                 let too_short = stopped.is_ok()
                     && take.is_some_and(|take| dictation_too_short(take, &raw_text));
                 let finalizing = stopped.is_ok()
@@ -4841,6 +4935,10 @@ fn wire_callbacks(
                 // The next dictation may start and stop while this one is
                 // still being polished; its stop must not be swallowed.
                 stop_in_flight.store(false, Ordering::Release);
+                if microphone_silent {
+                    say_dictation_failed(&handle, DictationFailure::MicrophoneUnavailable);
+                    return;
+                }
                 if stop_failed {
                     return;
                 }
@@ -9381,6 +9479,88 @@ mod tests {
         assert!(!dictation_too_short(short, "Oui"));
         assert!(!dictation_too_short(DICTATION_TOO_SHORT, ""));
         assert!(!dictation_too_short(Duration::from_secs(4), ""));
+    }
+
+    /// SOU-355 AC1, AC4: every refused start reaches the pill with its own
+    /// reason, and Home and the log still get the error itself.
+    #[test]
+    fn a_dictation_that_cannot_start_gives_the_pill_its_reason_and_home_the_error() {
+        use souffle_lib::app_events::DictationFailure as Failure;
+        use souffle_lib::state_machine::{AppStateMachine, ErrorRecovery, FailureSource};
+
+        let failed = |source| AppStateMachine::Error {
+            source,
+            message: "raw diagnostic".into(),
+            recovery: ErrorRecovery::RetryFromIdle,
+        };
+        for (error, machine, expected) in [
+            (
+                "MODEL_NOT_DOWNLOADED",
+                AppStateMachine::Idle,
+                Failure::ModelMissing,
+            ),
+            (
+                "MODEL_PREPARING",
+                AppStateMachine::Idle,
+                Failure::ModelNotReady,
+            ),
+            ("MODEL_ERROR", AppStateMachine::Idle, Failure::ModelFailed),
+            (
+                "MICROPHONE_DENIED",
+                AppStateMachine::Idle,
+                Failure::MicrophoneDenied,
+            ),
+            (
+                "raw diagnostic",
+                failed(FailureSource::Model),
+                Failure::ModelFailed,
+            ),
+            (
+                "raw diagnostic",
+                failed(FailureSource::AudioCapture),
+                Failure::MicrophoneUnavailable,
+            ),
+            ("raw diagnostic", AppStateMachine::Idle, Failure::Unknown),
+        ] {
+            let said = Cell::new(None);
+            let result = super::report_dictation_start(
+                Err(error.into()),
+                || Ok(machine),
+                |failure| said.set(Some(failure)),
+            );
+            assert_eq!(said.get(), Some(expected), "{error}");
+            assert_eq!(result, Err(error.to_string()));
+        }
+        assert_eq!(
+            super::report_dictation_start(
+                Ok(()),
+                || panic!("a start that worked is not looked into"),
+                |_| panic!("a start that worked has no reason to give"),
+            ),
+            Ok(())
+        );
+    }
+
+    /// SOU-355 AC1: push-to-talk released before the capture gave up on a
+    /// stuck microphone. A failed session said its reason already.
+    #[test]
+    fn a_take_whose_microphone_never_answered_is_not_silently_empty() {
+        use souffle_lib::audio::capture::{MicStallKind, MicStallNotice};
+        use souffle_lib::state_machine::AppStateMachine;
+
+        let dictating = AppStateMachine::RecordingDictation {
+            profile: Default::default(),
+            session_id: 1,
+        };
+        let stalled = MicStallNotice {
+            kind: MicStallKind::TimedOut,
+            device_name: "Dock Mic".into(),
+        };
+        let silent = super::microphone_never_answered;
+        assert!(silent(&dictating, " ", Some(&stalled)));
+        assert!(!silent(&dictating, "Oui", Some(&stalled)));
+        assert!(!silent(&dictating, "", None));
+        assert!(!silent(&AppStateMachine::Idle, "", Some(&stalled)));
     }
 
     fn participants_fixture() -> (Arc<AppState>, tempfile::TempDir) {
