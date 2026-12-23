@@ -207,7 +207,7 @@ pub enum InputRouteReason {
     Lost,
 }
 
-/// Live microphone-route change, formerly a FluidVoice-style toast.
+/// Live microphone-route change.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct InputRouteNotice {
     pub reason: InputRouteReason,
