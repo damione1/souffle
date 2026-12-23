@@ -71,12 +71,22 @@
   },
   "privacy-and-data": {
     "title": "Privacy, lokale gegevens en export in Soufflé",
-    "description": "Bekijk welke netwerkverbindingen Soufflé maakt, waar je gegevens staan en hoe je ze exporteert of verwijdert. Met uitleg over MCP en externe Ollama.",
-    "intro": "De spraakherkenning draait lokaal en je archief staat in een map die je zelf beheert. Deze handleiding noemt alle netwerkverbindingen, legt uit hoe exporteren en verwijderen werkt en laat zien hoe MCP-clients of de opdrachtregel je transcripten kunnen gebruiken.",
+    "description": "Netwerkverbindingen, gegevensmap, export en verwijderen in Soufflé. Met uitleg over een externe Ollama-server en wat een verbonden programma kan lezen.",
+    "intro": "De spraakherkenning draait lokaal en je archief staat in een map die je zelf beheert. Deze handleiding noemt alle netwerkverbindingen, legt uit hoe exporteren en verwijderen werkt en vertelt wat een verbonden programma met je transcripten kan doen.",
     "steps": [
       "Laat Ollama op localhost staan als verzoeken voor samenvattingen en het bijschaven van dictaten op deze Mac moeten blijven. Een externe server die je kiest, ontvangt de tekst voor die taken.",
       "Gebruik Instellingen → Systeem → Gegevens om je archief te tonen of te exporteren. Maak een reservekopie van de gegevensmap voordat je die verplaatst of verwijdert.",
       "Exporteer één vergadering voor een los transcript, of het archief voor alles. Verbind een MCP-client alleen als je wilt dat die toegang krijgt tot je lokale transcripten."
+    ]
+  },
+  "mcp-and-command-line": {
+    "title": "Lokale MCP-server en opdrachtregel",
+    "description": "Laat Claude Desktop, Claude Code of een andere MCP-client je vergaderingen en dictaten in Soufflé doorzoeken. Lokale server, alleen-lezen en gratis.",
+    "intro": "Programma’s die je al gebruikt, kunnen je transcripten lezen. De server opent de database alleen-lezen en maakt geen netwerkverbinding. De client die je verbindt, kan wat die leest naar de eigen AI-aanbieder sturen.",
+    "steps": [
+      "Open Instellingen → Systeem → MCP-server en kopieer de configuratie.",
+      "Plak die in je MCP-client en start de client opnieuw.",
+      "Vraag de client een recente vergadering op te zoeken."
     ]
   },
   "troubleshooting": {

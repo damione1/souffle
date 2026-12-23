@@ -187,7 +187,7 @@
       {
         "icon": "folder",
         "h": "Exporteer wat je wilt",
-        "d": "Eén vergadering of het hele archief, als gewone bestanden die je overal kunt openen."
+        "d": "Eén vergadering als Markdown, JSON, SRT of VTT, of het hele archief als gewone bestanden."
       },
       {
         "icon": "trash",
@@ -197,10 +197,11 @@
       {
         "icon": "plug",
         "h": "Koppel je eigen hulpmiddelen",
-        "d": "Programma’s die je al gebruikt, kunnen je transcripten doorzoeken en lezen. Alleen-lezen en op je eigen Mac."
+        "d": "Met een lokale MCP-server kan je AI-assistent je vergaderingen doorzoeken, alleen-lezen. De server is inbegrepen en gratis."
       }
     ],
-    "more": "Exportformaten, de MCP-server en de opdrachtregel staan in de documentatie."
+    "more": "Export en de gegevensmap worden uitgelegd in de documentatie.",
+    "moreTools": "Verbind je assistent of gebruik de opdrachtregel"
   },
   "questions": {
     "title": "Voordat je downloadt.",

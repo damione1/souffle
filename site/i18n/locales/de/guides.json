@@ -71,12 +71,22 @@
   },
   "privacy-and-data": {
     "title": "Datenschutz, lokale Daten und Export in Soufflé",
-    "description": "Welche Netzwerkverbindungen Soufflé nutzt, wo deine Daten liegen und wie du sie exportierst oder löschst. Mit MCP, CLI und Sonderfall Remote-Ollama.",
-    "intro": "Die Spracherkennung läuft lokal, und dein Archiv liegt in einem Ordner, über den du bestimmst. Diese Anleitung listet die Netzwerkverbindungen auf, erklärt Export und Löschen und zeigt, wie MCP-Clients oder die Kommandozeile auf deine Transkripte zugreifen.",
+    "description": "Netzwerkverbindungen, Datenordner, Export und Löschen in Soufflé. Mit dem Sonderfall entfernter Ollama-Server und dem, was ein verbundenes Tool lesen kann.",
+    "intro": "Die Spracherkennung läuft lokal, und dein Archiv liegt in einem Ordner, über den du bestimmst. Diese Anleitung listet die Netzwerkverbindungen auf, erklärt Export und Löschen und sagt, was ein verbundenes Tool mit deinen Transkripten tun kann.",
     "steps": [
       "Lass Ollama auf localhost, wenn Anfragen für Zusammenfassungen und Diktatüberarbeitung auf diesem Mac bleiben sollen. Ein entfernter Server, den du auswählst, erhält den dafür gesendeten Text.",
       "Unter Einstellungen → System → Daten zeigst du dein Archiv an oder exportierst es. Sichere den Datenordner, bevor du ihn verschiebst oder löschst.",
       "Exportiere ein Meeting, wenn du ein einzelnes Transkript brauchst, oder das ganze Archiv. Verbinde einen MCP-Client nur, wenn er auf deine lokalen Transkripte zugreifen soll."
+    ]
+  },
+  "mcp-and-command-line": {
+    "title": "Lokaler MCP-Server und Kommandozeile",
+    "description": "Lass Claude Desktop, Claude Code oder einen anderen MCP-Client deine Meetings und Diktate in Soufflé durchsuchen. Lokaler Server, nur Lesezugriff, kostenlos.",
+    "intro": "Tools, die du schon verwendest, können deine Transkripte lesen. Der Server öffnet die Datenbank nur zum Lesen und baut keine Netzwerkverbindung auf. Der verbundene Client kann das Gelesene an seinen eigenen KI-Anbieter senden.",
+    "steps": [
+      "Öffne Einstellungen → System → MCP-Server und kopiere die Konfiguration.",
+      "Füge sie in deinen MCP-Client ein und starte ihn neu.",
+      "Bitte ihn, ein kürzlich geführtes Meeting zu finden."
     ]
   },
   "troubleshooting": {

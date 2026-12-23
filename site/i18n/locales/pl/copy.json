@@ -187,7 +187,7 @@
       {
         "icon": "folder",
         "h": "Eksportuj, co chcesz",
-        "d": "Jedno spotkanie albo całe archiwum, jako zwykłe pliki, które otworzysz w dowolnym programie."
+        "d": "Jedno spotkanie w formacie Markdown, JSON, SRT lub VTT albo całe archiwum jako zwykłe pliki."
       },
       {
         "icon": "trash",
@@ -197,10 +197,11 @@
       {
         "icon": "plug",
         "h": "Podłącz własne narzędzia",
-        "d": "Narzędzia, których już używasz, mogą przeszukiwać i czytać Twoje transkrypcje, tylko do odczytu i na Twoim komputerze."
+        "d": "Dzięki lokalnemu serwerowi MCP Twój asystent AI może przeszukiwać spotkania, z dostępem tylko do odczytu. Serwer jest częścią aplikacji i nic nie kosztuje."
       }
     ],
-    "more": "Formaty eksportu, serwer MCP i wiersz poleceń opisuje dokumentacja."
+    "more": "Eksport i folder danych opisuje dokumentacja.",
+    "moreTools": "Podłącz asystenta lub użyj wiersza poleceń"
   },
   "questions": {
     "title": "Zanim pobierzesz.",

@@ -187,7 +187,7 @@
       {
         "icon": "folder",
         "h": "Esporta quello che vuoi",
-        "d": "Una sola riunione o l'intero archivio, in file comuni che puoi aprire con qualsiasi programma."
+        "d": "Una riunione in Markdown, JSON, SRT o VTT, oppure l'intero archivio in file comuni."
       },
       {
         "icon": "trash",
@@ -197,10 +197,11 @@
       {
         "icon": "plug",
         "h": "Collega i tuoi strumenti",
-        "d": "Gli strumenti che usi già possono cercare e leggere le trascrizioni, in sola lettura e sul tuo Mac."
+        "d": "Un server MCP locale permette al tuo assistente AI di cercare nelle riunioni, in sola lettura. È incluso e gratuito."
       }
     ],
-    "more": "Formati di esportazione, server MCP e riga di comando sono descritti nelle guide."
+    "more": "Esportazione e cartella dei dati sono spiegate nelle guide.",
+    "moreTools": "Collega il tuo assistente o usa la riga di comando"
   },
   "questions": {
     "title": "Prima di scaricare.",

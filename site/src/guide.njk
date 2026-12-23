@@ -47,6 +47,7 @@ tags: sitemap
       </section>
       {% for s in t.docs.sections | guideSections(guide.sections) %}
       <section id="{{ s.id }}" class="docs-section">
+        {%- for anchor in guide.movedAnchors[s.id] %}<span id="{{ anchor }}" class="docs-anchor"></span>{% endfor %}
         <h2 class="t-m docs-section-heading">{% if s.icon %}{{ icon(s.icon, 23) }}{% endif %}<span>{{ s.h }}</span></h2>
         {% for b in s.blocks %}
           {% if b.p %}<p class="docs-p t-xs measure">{{ b.p | safe }}</p>

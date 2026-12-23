@@ -135,7 +135,11 @@ tags: sitemap
       {%- endfor %}
     </div>
     {% set exportGuide = guides | guideForSection("export") %}
-    <a class="more-link t-2xs" href="{{ docs }}{{ exportGuide.slug }}/#export">{{ t.owndata.more }}{{ icon("arrow", 14) }}</a>
+    {% set toolsGuide = guides | guideForSection("mcp") %}
+    <div class="more-links">
+      <a class="more-link t-2xs" href="{{ docs }}{{ exportGuide.slug }}/#export">{{ t.owndata.more }}{{ icon("arrow", 14) }}</a>
+      <a class="more-link t-2xs" href="{{ docs }}{{ toolsGuide.slug }}/">{{ t.owndata.moreTools }}{{ icon("arrow", 14) }}</a>
+    </div>
   </div>
 </section>
 
