@@ -11,6 +11,7 @@ use std::path::Path;
 /// Commands that consult the state machine before writing.
 const GUARDED: &[&str] = &[
     "can_delete_model",
+    "correct_meeting_paragraph",
     "delete_meeting",
     "delete_model",
     "download_model",
@@ -39,6 +40,7 @@ const GUARDED: &[&str] = &[
     "summarize_meeting",
     "summarize_meeting_typed",
     "summarize_meeting_with_settings",
+    "undo_paragraph_correction",
 ];
 
 /// Writes that deliberately skip the machine, with the reason they are safe.
