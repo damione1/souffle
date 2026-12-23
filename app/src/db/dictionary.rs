@@ -741,7 +741,7 @@ mod tests {
             .acquire()
             .unwrap()
             .execute_batch(
-                "DROP TABLE dictionary_observations; UPDATE schema_version SET version = 19;",
+                "DROP TABLE dictionary_observations; UPDATE schema_version SET version = 20;",
             )
             .unwrap();
         let entries = |db: &Database| format!("{:?}", db.list_dictionary_entries().unwrap());
