@@ -44,6 +44,16 @@ pub struct DictionaryFilter {
 struct Phrase {
     lower: String,
     term: String,
+    gap: WordGap,
+}
+
+/// What may stand between two words of a phrase.
+#[derive(Clone, Copy)]
+enum WordGap {
+    Spaces,
+    /// An engine may hear a pause inside an alias and write a comma there. A
+    /// term's own words are not read across one: "Jean, Pierre" is a list.
+    SpacesOrComma,
 }
 
 /// Who put a term in front of the filter, which sets how far it reaches.
@@ -87,10 +97,10 @@ impl DictionaryFilter {
         };
         for entry in entries {
             for alias in super::pronunciation_aliases(&entry.term, entry.pronunciation.as_deref()) {
-                filter.add_phrase(&alias, &entry.term);
+                filter.add_phrase(&alias, &entry.term, WordGap::SpacesOrComma);
             }
             if imposes_its_case(&entry.term) {
-                filter.add_phrase(&entry.term, &entry.term);
+                filter.add_phrase(&entry.term, &entry.term, WordGap::Spaces);
             }
             filter.add_term(entry.term, TermOrigin::Dictionary);
         }
@@ -101,7 +111,7 @@ impl DictionaryFilter {
             let misspelling = correction.misspelling.trim().to_lowercase();
             if misspelling != correction.term.to_lowercase() && !is_protected_stopword(&misspelling)
             {
-                filter.add_phrase(&misspelling, &correction.term);
+                filter.add_phrase(&misspelling, &correction.term, WordGap::Spaces);
             }
             filter.add_term(correction.term.clone(), TermOrigin::SessionCorrection);
         }
@@ -114,19 +124,20 @@ impl DictionaryFilter {
     /// "boys" is an alias of its own, "fluid boys" reads "fluid Xbox" by now.
     pub fn for_finished_dictation(entries: Vec<DictionaryEntry>) -> Self {
         let mut filter = Self::with_session_terms(entries, &[]);
-        let mut corrected: Vec<(String, String)> = filter
+        let mut corrected: Vec<(String, String, WordGap)> = filter
             .phrases
             .values()
             .flatten()
             .filter(|phrase| phrase.lower.contains(' '))
             .map(|phrase| {
                 let words = phrase.lower.split(' ').map(|word| filter.apply(word));
-                (words.collect::<Vec<_>>().join(" "), phrase.term.clone())
+                let spoken = words.collect::<Vec<_>>().join(" ");
+                (spoken, phrase.term.clone(), phrase.gap)
             })
             .collect();
-        corrected.sort();
-        for (spoken, term) in &corrected {
-            filter.add_phrase(spoken, term);
+        corrected.sort_by(|a, b| (&a.0, &a.1).cmp(&(&b.0, &b.1)));
+        for (spoken, term, gap) in &corrected {
+            filter.add_phrase(spoken, term, *gap);
         }
         filter.sort_phrases();
         filter
@@ -159,7 +170,7 @@ impl DictionaryFilter {
         });
     }
 
-    fn add_phrase(&mut self, spoken: &str, term: &str) {
+    fn add_phrase(&mut self, spoken: &str, term: &str, gap: WordGap) {
         let lower = spoken
             .split_whitespace()
             .collect::<Vec<_>>()
@@ -172,6 +183,7 @@ impl DictionaryFilter {
         self.phrases.entry(first_word).or_default().push(Phrase {
             lower,
             term: term.to_string(),
+            gap,
         });
     }
 
@@ -213,8 +225,7 @@ impl DictionaryFilter {
             .get(&text[start..word_end].to_lowercase())?
             .iter()
             .find_map(|phrase| {
-                match_phrase_at(text, start, &phrase.lower)
-                    .map(|resume| (phrase.term.as_str(), resume))
+                match_phrase_at(text, start, phrase).map(|resume| (phrase.term.as_str(), resume))
             })
     }
 
@@ -354,28 +365,38 @@ fn elision_opens_term(heard_lower: &str, elision: usize, term_lower: &str) -> bo
             > normalized_levenshtein(&heard_lower[elision..], term_lower)
 }
 
-/// Where `phrase_lower` ends when `text` holds it at `start`, whatever the
-/// case, as whole words. A space of the phrase stands for any run of spaces.
-fn match_phrase_at(text: &str, start: usize, phrase_lower: &str) -> Option<usize> {
-    let mut rest = text[start..].chars().peekable();
-    let mut end = start;
-    for expected in phrase_lower.chars() {
-        let found = rest.next()?;
-        if expected == ' ' {
-            if !found.is_whitespace() {
+/// Where `phrase` ends when `text` holds it at `start`, whatever the case, as
+/// whole words.
+fn match_phrase_at(text: &str, start: usize, phrase: &Phrase) -> Option<usize> {
+    let mut rest = &text[start..];
+    for expected in phrase.lower.chars() {
+        rest = if expected == ' ' {
+            phrase.gap.skip(rest)?
+        } else {
+            let mut chars = rest.chars();
+            if !char_eq_ignore_case(chars.next()?, expected) {
                 return None;
             }
-            end += found.len_utf8();
-            while let Some(space) = rest.next_if(|c| c.is_whitespace()) {
-                end += space.len_utf8();
-            }
-        } else if char_eq_ignore_case(found, expected) {
-            end += found.len_utf8();
-        } else {
-            return None;
-        }
+            chars.as_str()
+        };
     }
-    (!continues_word(&text[end..])).then_some(end)
+    (!continues_word(rest)).then_some(text.len() - rest.len())
+}
+
+impl WordGap {
+    /// What follows the gap `rest` starts with, `None` when it starts with
+    /// none. A line break always separates.
+    fn skip(self, rest: &str) -> Option<&str> {
+        let is_space = |c: char| c.is_whitespace() && !matches!(c, '\n' | '\r');
+        let spaced = rest.trim_start_matches(is_space);
+        let after = match self {
+            Self::Spaces => spaced,
+            Self::SpacesOrComma => spaced
+                .strip_prefix(',')
+                .map_or(spaced, |behind| behind.trim_start_matches(is_space)),
+        };
+        (after.len() < rest.len()).then_some(after)
+    }
 }
 
 /// Checks if two characters are equal ignoring case.
@@ -863,8 +884,92 @@ mod tests {
             ],
             &[],
         );
-        let once = f.apply("pousse le vee six de Damian sur github, d'Olama");
-        assert_eq!(once, "pousse le V6 de Damien sur GitHub, d'Ollama");
-        assert_eq!(f.apply(&once), once);
+        for dictated in [
+            "pousse le vee six de Damian sur github, d'Olama",
+            "pousse le vee, six de Damian sur github, d'Olama",
+        ] {
+            let once = f.apply(dictated);
+            assert_eq!(once, "pousse le V6 de Damien sur GitHub, d'Ollama");
+            assert_eq!(f.apply(&once), once);
+        }
+    }
+
+    #[test]
+    fn a_comma_between_the_words_of_an_alias_goes_away_with_them() {
+        let f = DictionaryFilter::with_session_terms(
+            vec![
+                entry_with_pronunciation("Visual Studio Code", "vise studio, vis au studio"),
+                entry_with_pronunciation("FluidChoice", "fluid boys"),
+                entry_with_pronunciation("Xbox", "boys"),
+            ],
+            &[],
+        );
+        for (dictated, expected) in [
+            (
+                "ouvre, vise, studio, maintenant.",
+                "ouvre, Visual Studio Code, maintenant.",
+            ),
+            ("ouvre Vise,studio.", "ouvre Visual Studio Code."),
+            ("ouvre vise , studio", "ouvre Visual Studio Code"),
+            ("ouvre vis, au, studio", "ouvre Visual Studio Code"),
+            ("ouvre vis au, studio", "ouvre Visual Studio Code"),
+            ("l'écran d'vise, studio", "l'écran d'Visual Studio Code"),
+            ("fluid, boys", "FluidChoice"),
+        ] {
+            assert_eq!(f.apply(dictated), expected, "{dictated}");
+        }
+    }
+
+    #[test]
+    fn anything_but_one_comma_separates_the_words_of_an_alias() {
+        let f = DictionaryFilter::with_session_terms(
+            vec![entry_with_pronunciation(
+                "Visual Studio Code",
+                "vise studio",
+            )],
+            &[],
+        );
+        for dictated in [
+            "vise. studio",
+            "vise? studio",
+            "vise ? studio",
+            "vise\u{a0}? studio",
+            "vise: studio",
+            "vise : studio",
+            "vise\u{a0}: studio",
+            "vise! studio",
+            "vise; studio",
+            "vise... studio",
+            "vise,, studio",
+            "vise,. studio",
+            "vise\nstudio",
+            "vise \n studio",
+            "vise,\nstudio",
+            "vise\n, studio",
+            "vise\r\nstudio",
+            "visual\nstudio code",
+        ] {
+            assert_eq!(f.apply(dictated), dictated, "{dictated:?}");
+        }
+    }
+
+    #[test]
+    fn a_list_without_the_whole_alias_is_left_alone() {
+        let f = DictionaryFilter::with_session_terms(
+            vec![
+                entry_with_pronunciation("Visual Studio Code", "vise studio"),
+                entry("Jean Pierre"),
+            ],
+            &[],
+        );
+        for dictated in [
+            "un viseur, vise, des lentilles, studio",
+            "studio, vise",
+            "vise, studios",
+            "avec Jean, Pierre et Marie",
+        ] {
+            assert_eq!(f.apply(dictated), dictated);
+        }
+        assert_eq!(f.apply("avec jean pierre"), "avec Jean Pierre");
     }
 }
