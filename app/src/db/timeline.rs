@@ -1,5 +1,8 @@
 use souffle_schema::sql::{
-    column::{DURATION_SECONDS, ID, STARTED_AT, SUMMARY, SUMMARY_IS_STALE, TEXT, TIMESTAMP, TITLE},
+    column::{
+        DURATION_SECONDS, ID, POLISH_OUTCOME, POLISH_REASON, RAW_TEXT, STARTED_AT, SUMMARY,
+        SUMMARY_IS_STALE, TEXT, TIMESTAMP, TITLE,
+    },
     table::{DICTATION_ENTRIES, MEETINGS},
 };
 
@@ -7,8 +10,10 @@ use chrono::{DateTime, Utc};
 use rusqlite::params;
 
 use crate::lock_ext::MutexExt;
+use crate::summary::PolishOutcome;
 
 use super::Database;
+use super::dictation::original_text;
 use super::search::SearchSource;
 
 /// One home history row, dictation or meeting, in the shape both share.
@@ -18,6 +23,9 @@ pub struct TimelineItem {
     pub id: String,
     /// The meeting title, or the dictated text.
     pub title: String,
+    /// What a dictation was heard as, when `title` is its rewrite or its
+    /// snippet expansion.
+    pub original: Option<String>,
     pub at: DateTime<Utc>,
     pub duration_seconds: f64,
     pub has_summary: bool,
@@ -48,14 +56,15 @@ impl TimelineScope {
 fn timeline_union() -> String {
     format!(
         "SELECT kind, {ID}, title, strftime('%Y-%m-%dT%H:%M:%fZ', at), duration, has_summary,
-                stale, julianday(at) AS instant
+                stale, raw, outcome, reason, julianday(at) AS instant
          FROM (
            SELECT '{meeting}' AS kind, {ID}, {TITLE} AS title, {STARTED_AT} AS at,
                   {DURATION_SECONDS} AS duration, {SUMMARY} IS NOT NULL AS has_summary,
-                  {SUMMARY_IS_STALE} AS stale
+                  {SUMMARY_IS_STALE} AS stale, NULL AS raw, NULL AS outcome, NULL AS reason
            FROM {MEETINGS}
            UNION ALL
-           SELECT '{dictation}', {ID}, {TEXT}, {TIMESTAMP}, 0.0, 0, 0
+           SELECT '{dictation}', {ID}, {TEXT}, {TIMESTAMP}, 0.0, 0, 0, {RAW_TEXT},
+                  {POLISH_OUTCOME}, {POLISH_REASON}
            FROM {DICTATION_ENTRIES}
          )
          WHERE julianday(at) IS NOT NULL AND (?1 IS NULL OR kind = ?1)
@@ -100,10 +109,18 @@ impl Database {
                 let source = SearchSource::parse(&kind).ok_or_else(|| {
                     rusqlite::Error::InvalidColumnType(0, kind, rusqlite::types::Type::Text)
                 })?;
+                let title: String = row.get(2)?;
+                let raw: Option<String> = row.get(7)?;
+                let outcome: Option<String> = row.get(8)?;
+                let reason: Option<String> = row.get(9)?;
+                let outcome =
+                    outcome.and_then(|outcome| PolishOutcome::parse(&outcome, reason.as_deref()));
+                let original = original_text(&title, raw.as_deref(), outcome).map(str::to_string);
                 Ok(TimelineItem {
                     source,
                     id: row.get(1)?,
-                    title: row.get(2)?,
+                    title,
+                    original,
                     at: at.with_timezone(&Utc),
                     duration_seconds: row.get(4)?,
                     has_summary: row.get(5)?,
@@ -153,6 +170,51 @@ mod tests {
 
     fn ids(items: &[TimelineItem]) -> Vec<&str> {
         items.iter().map(|item| item.id.as_str()).collect()
+    }
+
+    /// SOU-333: the history offers what was heard only next to a rewrite
+    /// that changed it.
+    #[test]
+    fn only_a_rewritten_dictation_carries_its_original() {
+        use crate::db::dictation::DictationRewrite;
+        use crate::summary::{PolishOutcome, PolishRejection};
+
+        let (db, _dir) = test_db();
+        meeting_at(&db, "m", 0);
+        db.add_dictation_entry("old", "avant la version 19", "2026-03-02T09:01:00Z")
+            .unwrap();
+        for (id, text, outcome) in [
+            ("changed", "On se voit mardi.", PolishOutcome::Changed),
+            (
+                "rejected",
+                "euh on se voit mardi",
+                PolishOutcome::Rejected(PolishRejection::ContentDropped),
+            ),
+        ] {
+            db.add_dictation_entry(id, "euh on se voit mardi", "2026-03-02T09:02:00Z")
+                .unwrap();
+            db.finish_dictation_entry(
+                id,
+                "euh on se voit mardi",
+                text,
+                &DictationRewrite::without_attempt(outcome),
+            )
+            .unwrap();
+        }
+
+        let originals: std::collections::BTreeMap<_, _> = db
+            .list_timeline(&TimelineScope::default(), 0, None)
+            .unwrap()
+            .into_iter()
+            .map(|item| (item.id, item.original))
+            .collect();
+        assert_eq!(
+            originals["changed"].as_deref(),
+            Some("euh on se voit mardi")
+        );
+        for id in ["rejected", "old", "m"] {
+            assert_eq!(originals[id], None, "{id}");
+        }
     }
 
     #[test]

@@ -5,7 +5,8 @@ import { Theme } from "../theme.slint";
 import { TranscriptionLabels } from "transcription_labels.slint";
 import { RecordingMode, TranscriptionPhase } from "../types.slint";
 
-// macOS draws its traffic lights over this region. The native window owns dragging.
+// macOS draws its traffic lights over this region. Its empty space moves the
+// window: presses fall through to the `title-bar` band of main_window.slint.
 export component AppHeader inherits KitSurface {
     in property <bool> settings-open: false;
     in property <TranscriptionPhase> model-phase;

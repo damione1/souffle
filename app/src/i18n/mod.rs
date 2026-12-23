@@ -285,8 +285,8 @@ pub struct TrayStrings {
 
 /// Floating recording pill. Each title is one line that is cut when it is too
 /// long: `dictating` has 96 pt (about 14 characters), `finalizing` and
-/// `reformulating` 104 pt (about 15), `loading`, `loading_listening` and
-/// `too_short` 380 pt (about 55).
+/// `reformulating` 104 pt (about 15), `loading`, `loading_listening`,
+/// `too_short` and `original_kept` 380 pt (about 55).
 pub struct PillStrings {
     pub dictating: &'static str,
     pub loading: &'static str,
@@ -294,6 +294,8 @@ pub struct PillStrings {
     pub finalizing: &'static str,
     pub reformulating: &'static str,
     pub too_short: &'static str,
+    /// A rewrite was due and what was heard went out instead.
+    pub original_kept: &'static str,
     /// Dictated words when the pill does not show the text itself.
     pub words: Counted,
     /// The rest is only read by VoiceOver.
@@ -304,6 +306,7 @@ pub struct PillStrings {
     pub finalizing_a11y: &'static str,
     pub reformulating_a11y: &'static str,
     pub too_short_a11y: &'static str,
+    pub original_kept_a11y: &'static str,
     /// Holds `{key}`.
     pub shortcut_a11y: &'static str,
 }
@@ -392,6 +395,7 @@ mod tests {
                     finalizing,
                     reformulating,
                     too_short,
+                    original_kept,
                     words,
                     stop_recording,
                     dictating_a11y,
@@ -400,6 +404,7 @@ mod tests {
                     finalizing_a11y,
                     reformulating_a11y,
                     too_short_a11y,
+                    original_kept_a11y,
                     shortcut_a11y,
                 },
             notifications:
@@ -443,6 +448,7 @@ mod tests {
             finalizing,
             reformulating,
             too_short,
+            original_kept,
             stop_recording,
             dictating_a11y,
             meeting_a11y,
@@ -450,6 +456,7 @@ mod tests {
             finalizing_a11y,
             reformulating_a11y,
             too_short_a11y,
+            original_kept_a11y,
             meeting_started,
             see_release_notes,
             dictation_copied,

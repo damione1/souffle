@@ -8,6 +8,7 @@ mod map;
 pub mod metrics;
 mod ollama;
 mod polish;
+mod polish_outcome;
 mod prompts;
 mod reduce;
 mod templates;
@@ -32,6 +33,7 @@ pub use polish::{
     dictation_polish_applies, early_polish_dictation_result, effective_template_prompt,
     merge_polish_templates, polish_dictation_text, resolve_app_branch,
 };
+pub use polish_outcome::{PolishFailure, PolishOutcome, PolishRejection, PolishSkip};
 pub use prompts::{
     build_reduce_prompt, build_structured_extract_prompt, build_summarize_prompt,
     format_participants,
@@ -120,6 +122,22 @@ impl SummarizeProgress {
 pub enum SummaryProviderKind {
     Ollama,
     AppleIntelligence,
+}
+
+impl SummaryProviderKind {
+    /// Stored spelling, the same as the JSON one.
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Ollama => "ollama",
+            Self::AppleIntelligence => "apple_intelligence",
+        }
+    }
+
+    pub fn parse(raw: &str) -> Option<Self> {
+        [Self::Ollama, Self::AppleIntelligence]
+            .into_iter()
+            .find(|provider| provider.as_str() == raw)
+    }
 }
 
 /// Which provider the user wants summaries and dictation polish to use.

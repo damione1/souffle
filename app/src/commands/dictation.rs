@@ -1,10 +1,25 @@
+use std::future::Future;
 use std::sync::Arc;
+use std::time::{Duration, Instant};
 
-use crate::settings::AppSettings;
+use crate::db::dictation::DictationRewrite;
+use crate::settings::{AppSettings, PolishTemplateId};
 use crate::state::AppState;
 use crate::summary::{
-    DictationPolishResult, check_providers, early_polish_dictation_result, polish_dictation_text,
+    DictationPolishResult, PolishFailure, PolishOutcome, SummaryProviderKind, check_providers,
+    early_polish_dictation_result, polish_dictation_text, resolve_app_branch,
 };
+
+/// How long a finished dictation waits for its rewrite before it goes out as
+/// heard.
+pub const DICTATION_POLISH_BUDGET: Duration = Duration::from_secs(25);
+
+/// The text to paste for one dictation and how its rewrite went.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PolishedDictation {
+    pub text: String,
+    pub rewrite: DictationRewrite,
+}
 
 /// List dictation history entries
 pub fn list_dictation_entries(
@@ -14,8 +29,8 @@ pub fn list_dictation_entries(
     state.db.list_dictation_entries(limit.unwrap_or(50))
 }
 
-/// Add a dictation history entry. Returns the generated id so a later polish
-/// pass can update the same row instead of inserting a second one.
+/// Add a dictation history entry as heard. Returns the generated id so
+/// `finish_dictation_entry` closes the same row once the rewrite is settled.
 pub fn add_dictation_entry(state: Arc<AppState>, text: String) -> Result<String, String> {
     let id = uuid::Uuid::new_v4().to_string();
     let timestamp = chrono::Utc::now().to_rfc3339();
@@ -26,15 +41,36 @@ pub fn add_dictation_entry(state: Arc<AppState>, text: String) -> Result<String,
     Ok(id)
 }
 
-/// Replace the text of an existing dictation entry (e.g. after polish).
-pub fn update_dictation_entry(
+/// Close a dictation entry: what was heard, what goes out, and how the
+/// rewrite went. The one place a rewrite is written down, in the log and in
+/// the history.
+pub fn finish_dictation_entry(
     state: Arc<AppState>,
     id: String,
+    raw_text: String,
     text: String,
+    rewrite: DictationRewrite,
 ) -> Result<(), String> {
-    state.db.update_dictation_entry(&id, &text)?;
+    log_rewrite(&raw_text, &text, &rewrite);
+    state
+        .db
+        .finish_dictation_entry(&id, &raw_text, &text, &rewrite)?;
     sync_tray(&state);
     Ok(())
+}
+
+/// One line per finished dictation. Sizes and codes only: what was said
+/// never reaches the log.
+fn log_rewrite(raw_text: &str, text: &str, rewrite: &DictationRewrite) {
+    tracing::info!(
+        outcome = rewrite.outcome.code(),
+        reason = rewrite.outcome.reason().unwrap_or("none"),
+        duration_ms = rewrite.duration_ms,
+        raw_chars = raw_text.chars().count(),
+        text_chars = text.chars().count(),
+        provider = rewrite.provider.map_or("none", SummaryProviderKind::as_str),
+        "Dictation rewrite"
+    );
 }
 
 /// Delete a single dictation entry
@@ -51,32 +87,201 @@ pub fn clear_dictation_history(state: Arc<AppState>) -> Result<(), String> {
     Ok(())
 }
 
-/// Optional LLM polish pass for dictation text before paste/history.
+/// Optional LLM polish pass for dictation text before paste/history. Always
+/// answers within `DICTATION_POLISH_BUDGET`, with `text` as heard whenever
+/// the rewrite did not land.
 pub async fn polish_dictation(
     state: Arc<AppState>,
     text: String,
     focused_app: Option<String>,
-) -> Result<DictationPolishResult, String> {
-    let settings = AppSettings::load(&state.db)?;
-    if let Some(result) = early_polish_dictation_result(&settings, &text, focused_app.as_deref()) {
-        return Ok(result);
+) -> PolishedDictation {
+    let started = Instant::now();
+    let result = match AppSettings::load(&state.db) {
+        Ok(settings) => {
+            let style = resolve_app_branch(&settings, focused_app.as_deref())
+                .template()
+                .map(|template| PolishTemplateId(template.id.clone()));
+            within_budget(
+                DICTATION_POLISH_BUDGET,
+                &text,
+                style,
+                attempt_polish(&state, &settings, &text, focused_app.as_deref()),
+            )
+            .await
+        }
+        Err(error) => {
+            tracing::warn!(error = %error, "Dictation polish could not read the settings");
+            DictationPolishResult::kept(&text, PolishOutcome::Error(PolishFailure::Storage))
+        }
+    };
+    let polished = result.text.trim();
+    PolishedDictation {
+        text: if polished.is_empty() {
+            text
+        } else {
+            polished.to_string()
+        },
+        rewrite: DictationRewrite {
+            outcome: result.outcome,
+            style: result.style,
+            provider: result.provider,
+            duration_ms: u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX),
+        },
+    }
+}
+
+async fn attempt_polish(
+    state: &AppState,
+    settings: &AppSettings,
+    text: &str,
+    focused_app: Option<&str>,
+) -> DictationPolishResult {
+    if let Some(result) = early_polish_dictation_result(settings, text, focused_app) {
+        return result;
     }
 
     let providers = check_providers(&settings.ollama_url).await;
-    let dictionary = state.db.list_dictionary_entries()?;
-    Ok(polish_dictation_text(
-        &settings,
-        &text,
-        &providers.models,
-        &dictionary,
-        focused_app.as_deref(),
-    )
-    .await)
+    let dictionary = match state.db.list_dictionary_entries() {
+        Ok(dictionary) => dictionary,
+        Err(error) => {
+            tracing::warn!(error = %error, "Dictation polish could not read the dictionary");
+            return DictationPolishResult::kept(text, PolishOutcome::Error(PolishFailure::Storage));
+        }
+    };
+    polish_dictation_text(settings, text, &providers.models, &dictionary, focused_app).await
+}
+
+/// `attempt`, or `raw_text` as heard once `budget` is spent. `style` is the
+/// template the attempt was going to use.
+async fn within_budget(
+    budget: Duration,
+    raw_text: &str,
+    style: Option<PolishTemplateId>,
+    attempt: impl Future<Output = DictationPolishResult>,
+) -> DictationPolishResult {
+    match tokio::time::timeout(budget, attempt).await {
+        Ok(result) => result,
+        Err(_) => DictationPolishResult {
+            text: raw_text.to_string(),
+            outcome: PolishOutcome::TimedOut,
+            style,
+            provider: None,
+        },
+    }
 }
 
 /// Best-effort tray refresh so "Copy Last Transcription" tracks history.
 fn sync_tray(state: &AppState) {
     if let Ok(machine) = state.current_machine_state() {
         crate::tray::sync(state, &machine);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::{Arc, Mutex};
+
+    use tracing_subscriber::layer::SubscriberExt;
+
+    use super::*;
+    use crate::summary::PolishRejection;
+
+    #[derive(Clone)]
+    struct Buffer(Arc<Mutex<Vec<u8>>>);
+
+    impl std::io::Write for Buffer {
+        fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+            self.0.lock().expect("buffer lock").extend_from_slice(buf);
+            Ok(buf.len())
+        }
+
+        fn flush(&mut self) -> std::io::Result<()> {
+            Ok(())
+        }
+    }
+
+    fn logged(emit: impl FnOnce()) -> String {
+        let sink = Arc::new(Mutex::new(Vec::new()));
+        let buffer = Buffer(Arc::clone(&sink));
+        let subscriber = tracing_subscriber::registry().with(
+            tracing_subscriber::fmt::layer()
+                .with_ansi(false)
+                .with_writer(move || buffer.clone()),
+        );
+        tracing::subscriber::with_default(subscriber, emit);
+        String::from_utf8(sink.lock().expect("sink lock").clone()).expect("utf8")
+    }
+
+    /// AC3: one line with the result and how long it took, and nothing of
+    /// what was said, whichever way the rewrite went.
+    #[test]
+    fn a_rewrite_logs_one_line_without_any_dictated_text() {
+        let raw = "pamplemousse confidentiel de mardi";
+        let rewritten = "Framboise secrète de mercredi.";
+        for (outcome, text) in [
+            (PolishOutcome::Changed, rewritten),
+            (
+                PolishOutcome::Rejected(PolishRejection::ContentDropped),
+                raw,
+            ),
+            (PolishOutcome::Error(PolishFailure::RequestFailed), raw),
+            (PolishOutcome::TimedOut, raw),
+        ] {
+            let rewrite = DictationRewrite {
+                outcome,
+                style: Some(PolishTemplateId("clean".into())),
+                provider: Some(SummaryProviderKind::Ollama),
+                duration_ms: 1234,
+            };
+            let captured = logged(|| log_rewrite(raw, text, &rewrite));
+
+            assert_eq!(captured.lines().count(), 1, "{captured}");
+            assert!(captured.contains("Dictation rewrite"), "{captured}");
+            assert!(
+                captured.contains(&format!("outcome=\"{}\"", outcome.code())),
+                "{captured}"
+            );
+            assert!(
+                captured.contains(&format!(
+                    "reason=\"{}\"",
+                    outcome.reason().unwrap_or("none")
+                )),
+                "{captured}"
+            );
+            assert!(captured.contains("duration_ms=1234"), "{captured}");
+            assert!(captured.contains("raw_chars=34"), "{captured}");
+            assert!(captured.contains("provider=\"ollama\""), "{captured}");
+            for word in [
+                "pamplemousse",
+                "confidentiel",
+                "mardi",
+                "Framboise",
+                "secrète",
+                "mercredi",
+            ] {
+                assert!(
+                    !captured.contains(word),
+                    "{word} reached the log: {captured}"
+                );
+            }
+        }
+    }
+
+    /// A provider that never answers ends as a named timeout with the text
+    /// as heard, not as a silent fallback.
+    #[tokio::test]
+    async fn a_rewrite_that_outlasts_its_budget_times_out_with_the_text_as_heard() {
+        let result = within_budget(
+            Duration::from_millis(20),
+            "on se voit mardi",
+            Some(PolishTemplateId("clean".into())),
+            std::future::pending(),
+        )
+        .await;
+
+        assert_eq!(result.outcome, PolishOutcome::TimedOut);
+        assert_eq!(result.text, "on se voit mardi");
+        assert_eq!(result.style, Some(PolishTemplateId("clean".into())));
+        assert_eq!(result.provider, None);
     }
 }

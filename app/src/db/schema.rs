@@ -824,9 +824,10 @@ mod tests {
 
         let conn = Connection::open(&db_path).unwrap();
         conn.execute_batch(&create_schema_version()).unwrap();
-        // Every real v14 database has a meetings table, and later migrations
-        // alter it.
+        // Every real v14 database has a meetings and a dictation table, and
+        // later migrations alter them.
         conn.execute_batch(&super::create_meetings_v3()).unwrap();
+        conn.execute_batch(&create_dictation_entries()).unwrap();
         conn.execute("INSERT INTO schema_version (version) VALUES (14)", [])
             .unwrap();
         drop(conn);
@@ -855,6 +856,77 @@ mod tests {
         );
     }
 
+    /// SOU-333: a dictation written before both versions were kept stays
+    /// readable and searchable, with nothing invented for its rewrite.
+    #[test]
+    fn v18_migrate_to_v19_keeps_dictations_and_adds_rewrite_columns() {
+        let dir = TempDir::new().unwrap();
+        let db_path = dir.path().join("test.db");
+
+        let conn = Connection::open(&db_path).unwrap();
+        conn.execute_batch(&create_schema_version()).unwrap();
+        conn.execute_batch(&create_dictation_entries()).unwrap();
+        conn.execute_batch(&super::create_text_search()).unwrap();
+        conn.execute(
+            "INSERT INTO dictation_entries (id, text, timestamp)
+             VALUES ('old', 'Phrase d''avant la migration', '2026-01-01T00:00:00Z')",
+            [],
+        )
+        .unwrap();
+        conn.execute(
+            "INSERT INTO text_search (content, source_type, source_id)
+             VALUES ('Phrase d''avant la migration', 'dictation', 'old')",
+            [],
+        )
+        .unwrap();
+        conn.execute("INSERT INTO schema_version (version) VALUES (18)", [])
+            .unwrap();
+        drop(conn);
+
+        let db = Database::open(&db_path).unwrap();
+        {
+            let conn = db.conn.lock().unwrap();
+            let stored: (String, String) = conn
+                .query_row(
+                    "SELECT text, timestamp FROM dictation_entries WHERE id = 'old'",
+                    [],
+                    |row| Ok((row.get(0)?, row.get(1)?)),
+                )
+                .unwrap();
+            assert_eq!(
+                stored,
+                (
+                    "Phrase d'avant la migration".to_string(),
+                    "2026-01-01T00:00:00Z".to_string()
+                )
+            );
+            for column in [
+                "raw_text",
+                "polish_outcome",
+                "polish_reason",
+                "polish_style",
+                "polish_provider",
+                "polish_duration_ms",
+            ] {
+                let value: Option<String> = conn
+                    .query_row(
+                        &format!("SELECT {column} FROM dictation_entries WHERE id = 'old'"),
+                        [],
+                        |row| row.get(0),
+                    )
+                    .unwrap_or_else(|e| panic!("v19 must add {column}: {e}"));
+                assert_eq!(value, None, "{column} of an old row stays NULL");
+            }
+            let version: i64 = conn
+                .query_row("SELECT MAX(version) FROM schema_version", [], |row| {
+                    row.get(0)
+                })
+                .unwrap();
+            assert_eq!(version, super::SCHEMA_VERSION);
+        }
+        assert_eq!(db.search_text("migration", 20).unwrap().len(), 1);
+    }
+
     /// SOU-119: the verdict column is added by a plain ALTER, and existing
     /// meetings keep their row with a NULL value. No value is computed from
     /// the table, which is how the v3 migration went wrong (SOU-076).
@@ -866,6 +938,7 @@ mod tests {
         let conn = Connection::open(&db_path).unwrap();
         conn.execute_batch(&create_schema_version()).unwrap();
         conn.execute_batch(&super::create_meetings_v3()).unwrap();
+        conn.execute_batch(&create_dictation_entries()).unwrap();
         conn.execute(
             "INSERT INTO meetings (
                 id, title, started_at, ended_at, duration_seconds,

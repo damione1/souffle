@@ -235,6 +235,9 @@ pub enum PillHoldKind {
     Polishing,
     /// The take was too short to hold any words: a nudge, then the pill goes.
     TooShort,
+    /// The rewrite did not land and what was heard went out: a notice, then
+    /// the pill goes.
+    OriginalKept,
 }
 
 /// Phase of the in-app updater download pipeline (not the app state machine).

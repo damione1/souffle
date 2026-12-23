@@ -235,6 +235,45 @@ mod tests {
     }
 
     #[test]
+    fn export_holds_both_versions_of_a_rewritten_dictation() {
+        let (db, _db_dir) = test_db();
+        db.add_dictation_entry("d1", "euh on se voit mardi", "2026-07-01T08:00:00Z")
+            .unwrap();
+        let rewrite = crate::db::dictation::DictationRewrite {
+            outcome: crate::summary::PolishOutcome::Changed,
+            style: Some(crate::settings::PolishTemplateId("clean".into())),
+            provider: Some(crate::summary::SummaryProviderKind::Ollama),
+            duration_ms: 640,
+        };
+        db.finish_dictation_entry("d1", "euh on se voit mardi", "On se voit mardi.", &rewrite)
+            .unwrap();
+
+        let dest = TempDir::new().unwrap();
+        let outcome = run_archive_export(&db, dest.path(), fixed_now(), |_, _| {}).unwrap();
+        let dictations = fs::read_to_string(outcome.archive_dir.join("dictations.json")).unwrap();
+        let exported: serde_json::Value = serde_json::from_str(&dictations).unwrap();
+        assert_eq!(
+            exported,
+            serde_json::json!([{
+                "id": "d1",
+                "text": "On se voit mardi.",
+                "timestamp": "2026-07-01T08:00:00Z",
+                "raw_text": "euh on se voit mardi",
+                "rewrite": {
+                    "outcome": "changed",
+                    "reason": null,
+                    "style": "clean",
+                    "provider": "ollama",
+                    "duration_ms": 640
+                }
+            }])
+        );
+        let read_back: Vec<crate::db::dictation::DictationEntry> =
+            serde_json::from_str(&dictations).unwrap();
+        assert_eq!(read_back, db.list_dictation_entries(i64::MAX).unwrap());
+    }
+
+    #[test]
     fn disambiguates_meeting_folders_sharing_date_and_title() {
         let (db, _db_dir) = test_db();
         let mut m1 = sample_meeting("m1");
