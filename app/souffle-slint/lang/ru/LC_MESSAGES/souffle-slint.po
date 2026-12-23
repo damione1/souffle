@@ -908,6 +908,18 @@ msgstr "Удалить"
 msgid "history.item.confirm"
 msgstr "Подтвердить"
 
+#: ui/components/timeline_item.slint:152
+msgid "history.item.version"
+msgstr "Показанная версия"
+
+#: ui/components/timeline_item.slint:57
+msgid "history.item.versionOriginal"
+msgstr "Оригинал"
+
+#: ui/components/timeline_item.slint:58
+msgid "history.item.versionRewritten"
+msgstr "После правки"
+
 #: ui/components/audio_player_section.slint:100
 msgid "meeting.player.empty"
 msgstr "У этой встречи нет аудиозаписи."

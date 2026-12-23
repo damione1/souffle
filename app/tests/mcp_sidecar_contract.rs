@@ -10,7 +10,9 @@
 
 use chrono::Utc;
 use souffle_lib::db::Database;
+use souffle_lib::db::dictation::DictationRewrite;
 use souffle_lib::engine::{TranscriptionProfile, TranscriptionSegment};
+use souffle_lib::summary::PolishOutcome;
 use souffle_lib::transcript::{
     MeetingParticipant, MeetingRecordingSession, MeetingTranscript, StructuredActionItem,
     StructuredSummary,
@@ -300,7 +302,17 @@ fn every_shared_identifier_resolves_against_the_real_app_schema() {
         ),
         (
             table::DICTATION_ENTRIES,
-            &[col::ID, col::TEXT, col::TIMESTAMP][..],
+            &[
+                col::ID,
+                col::TEXT,
+                col::TIMESTAMP,
+                col::RAW_TEXT,
+                col::POLISH_OUTCOME,
+                col::POLISH_REASON,
+                col::POLISH_STYLE,
+                col::POLISH_PROVIDER,
+                col::POLISH_DURATION_MS,
+            ][..],
         ),
         (
             table::TEXT_SEARCH,
@@ -315,6 +327,44 @@ fn every_shared_identifier_resolves_against_the_real_app_schema() {
             panic!("shared identifiers drifted from app table {table}: {error}")
         });
     }
+}
+
+/// SOU-333: the app now keeps what a dictation was heard as next to its
+/// rewrite. The sidecar still answers the text that went out, in the shape
+/// its consumers know.
+#[test]
+fn sidecar_reads_the_pasted_text_of_a_rewritten_dictation() {
+    let dir = TempDir::new().unwrap();
+    let db_path = dir.path().join(souffle_schema::DB_FILENAME);
+
+    let app_db = Database::open(&db_path).unwrap();
+    app_db
+        .add_dictation_entry(
+            "dict-1",
+            "euh on se voit mardi",
+            "2026-01-01T09:00:00+00:00",
+        )
+        .unwrap();
+    app_db
+        .finish_dictation_entry(
+            "dict-1",
+            "euh on se voit mardi",
+            "On se voit mardi.",
+            &DictationRewrite::without_attempt(PolishOutcome::Changed),
+        )
+        .unwrap();
+    drop(app_db);
+
+    let sidecar = McpDb::open(&db_path).unwrap();
+    let dictations = sidecar.list_dictations(10).unwrap();
+    assert_eq!(
+        serde_json::to_value(&dictations).unwrap(),
+        serde_json::json!([{
+            "id": "dict-1",
+            "text": "On se voit mardi.",
+            "timestamp": "2026-01-01T09:00:00+00:00",
+        }])
+    );
 }
 
 #[test]

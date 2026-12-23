@@ -904,6 +904,18 @@ msgstr ""
 msgid "history.item.confirm"
 msgstr ""
 
+#: ui/components/timeline_item.slint:152
+msgid "history.item.version"
+msgstr ""
+
+#: ui/components/timeline_item.slint:57
+msgid "history.item.versionOriginal"
+msgstr ""
+
+#: ui/components/timeline_item.slint:58
+msgid "history.item.versionRewritten"
+msgstr ""
+
 #: ui/components/audio_player_section.slint:100
 msgid "meeting.player.empty"
 msgstr ""

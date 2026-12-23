@@ -16,7 +16,7 @@ EXCEPTIONS = SCRIPTS / "slint_translation_exceptions"
 UNCHANGED_ENGLISH = {
     "AUDIO", "Audio", "Claude Code", "DIAGNOSTICS",
     "EXPANSION", "Microphone", "Permissions", "INTERFACE", "Interface", "MICROPHONE",
-    "NOTES", "Notes", "PERMISSIONS", "Soufflé", "Suggestions", "Transcription", "×", "✕",
+    "NOTES", "Notes", "Original", "PERMISSIONS", "Soufflé", "Suggestions", "Transcription", "×", "✕",
     # Symbols, acronyms and placeholder-only templates: identical spelling
     # in both languages is correct, not a missed translation.
     "USB", "Bluetooth", "⏸", "▶", "✓", "•", " min",

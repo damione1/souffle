@@ -544,9 +544,8 @@ export component MainWindow inherits Window {
     // Selected live-transcript characters: (start block, word, character,
     // end block, word, character).
     callback live-transcript-copy-selection-requested(int, int, int, int, int, int);
-    // main.rs disables native window dragging by the background while the
-    // pointer is over the transcript card, so its drag selects text.
-    callback live-transcript-hover-changed(bool);
+    // The system action for a double-click on a title bar (window_chrome.rs).
+    callback title-bar-double-clicked();
     callback live-paragraph-edit-requested(int);
     callback live-paragraph-edit-saved(string);
     callback live-paragraph-edit-cancelled();
@@ -688,6 +687,21 @@ export component MainWindow inherits Window {
         height: root.height;
         TouchArea {
             clicked => { focus-sink.focus(); }
+        }
+    }
+
+    // The window moves from this band only: the header's height on every
+    // screen, first setup included. Like the focus sink it lies under the
+    // content, so a control keeps its press and empty header space falls
+    // through to it. A double-click asks for the system title bar action.
+    title-bar := WindowMoveArea {
+        x: 0px;
+        y: 0px;
+        width: root.width;
+        height: Theme.header-height;
+        TouchArea {
+            clicked => { focus-sink.focus(); }
+            double-clicked => { root.title-bar-double-clicked(); }
         }
     }
 
@@ -916,7 +930,6 @@ export component MainWindow inherits Window {
                 copy-selection-requested(start-block, start-word, start-character, end-block, end-word, end-character) => {
                     root.live-transcript-copy-selection-requested(start-block, start-word, start-character, end-block, end-word, end-character);
                 }
-                transcript-hover-changed(hovered) => { root.live-transcript-hover-changed(hovered); }
                 paragraph-edit-requested(row) => { root.live-paragraph-edit-requested(row); }
             }
 

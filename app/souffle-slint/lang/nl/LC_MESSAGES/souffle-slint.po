@@ -904,6 +904,18 @@ msgstr "Verwijder"
 msgid "history.item.confirm"
 msgstr "Bevestig"
 
+#: ui/components/timeline_item.slint:152
+msgid "history.item.version"
+msgstr "Getoonde versie"
+
+#: ui/components/timeline_item.slint:57
+msgid "history.item.versionOriginal"
+msgstr "Origineel"
+
+#: ui/components/timeline_item.slint:58
+msgid "history.item.versionRewritten"
+msgstr "Herschreven"
+
 #: ui/components/audio_player_section.slint:100
 msgid "meeting.player.empty"
 msgstr "Geen audio-opname voor deze vergadering."

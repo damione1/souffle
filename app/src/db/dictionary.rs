@@ -451,7 +451,10 @@ mod tests {
         // This fixture downgrades a freshly-created current schema. Remove
         // newer columns too, so it represents an actual v16 database.
         {
-            use souffle_schema::sql::{column::*, table::MEETINGS};
+            use souffle_schema::sql::{
+                column::*,
+                table::{DICTATION_ENTRIES, MEETINGS},
+            };
             let conn = db.conn.acquire().unwrap();
             for column in [
                 COMPACT_TRANSCRIPT,
@@ -464,6 +467,20 @@ mod tests {
             ] {
                 conn.execute(&format!("ALTER TABLE {MEETINGS} DROP COLUMN {column}"), [])
                     .unwrap();
+            }
+            for column in [
+                RAW_TEXT,
+                POLISH_OUTCOME,
+                POLISH_REASON,
+                POLISH_STYLE,
+                POLISH_PROVIDER,
+                POLISH_DURATION_MS,
+            ] {
+                conn.execute(
+                    &format!("ALTER TABLE {DICTATION_ENTRIES} DROP COLUMN {column}"),
+                    [],
+                )
+                .unwrap();
             }
         }
         db.conn

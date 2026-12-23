@@ -39,6 +39,7 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
         finalizing: "Kończenie…",
         reformulating: "Wygładzanie…",
         too_short: "Za krótko, mów trochę dłużej",
+        original_kept: "Nie wygładzono, zachowano oryginalny tekst",
         words: Counted::Polish {
             one: "{count} słowo",
             few: "{count} słowa",
@@ -51,6 +52,7 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
         finalizing_a11y: "Kończenie dyktowania",
         reformulating_a11y: "Wygładzanie",
         too_short_a11y: "Dyktowanie było za krótkie, nic nie wklejono",
+        original_kept_a11y: "Wygładzanie się nie powiodło, zachowano oryginalny tekst",
         shortcut_a11y: "Skrót dyktowania: {key}",
     },
     notifications: NotificationStrings {

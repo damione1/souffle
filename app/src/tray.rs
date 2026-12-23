@@ -355,6 +355,8 @@ mod tests {
             id: "d1".to_string(),
             text: text.to_string(),
             timestamp: "2024-01-01T00:00:00Z".to_string(),
+            raw_text: None,
+            rewrite: crate::db::dictation::RewriteRecord::NotRecorded,
         }
     }
 
