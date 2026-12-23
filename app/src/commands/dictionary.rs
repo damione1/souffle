@@ -6,6 +6,7 @@ use crate::filter::DictionaryEntry;
 use crate::filter::session_terms::{
     SessionCorrection, cap_learned_pairs, derive_corrections_from_edit,
 };
+use crate::native::bridge::{self, NativeAction};
 use crate::settings::{AppSettings, DictionaryLearningMode};
 use crate::state::AppState;
 
@@ -107,6 +108,13 @@ pub fn learn_from_edit(
     )
 }
 
+/// Takes back what automatic learning added, from the pill that announced it.
+pub fn undo_learned_alias(state: Arc<AppState>, learned: &LearnedAlias) -> Result<(), String> {
+    state.db.undo_learned_alias(learned)?;
+    bridge::dispatch(NativeAction::DictionaryChanged);
+    Ok(())
+}
+
 pub fn list_dictionary_suggestions(
     state: Arc<AppState>,
 ) -> Result<Vec<DictionarySuggestion>, String> {
@@ -136,12 +144,28 @@ fn collect_corrections(
     corrections: Vec<SessionCorrection>,
     source: DictionaryCorrectionSource<'_>,
 ) -> Result<Vec<LearnedAlias>, String> {
-    let mode = AppSettings::load_read_only(db)?.dictionary_learning_mode;
     let mut learned = Vec::new();
+    let mut suggested = false;
+    let result = apply_corrections(db, corrections, source, &mut learned, &mut suggested);
+    // Also after a failure: the corrections before it are stored.
+    if suggested || !learned.is_empty() {
+        bridge::dispatch(NativeAction::DictionaryChanged);
+    }
+    result.map(|()| learned)
+}
+
+fn apply_corrections(
+    db: &Database,
+    corrections: Vec<SessionCorrection>,
+    source: DictionaryCorrectionSource<'_>,
+    learned: &mut Vec<LearnedAlias>,
+    suggested: &mut bool,
+) -> Result<(), String> {
+    let mode = AppSettings::load_read_only(db)?.dictionary_learning_mode;
     for SessionCorrection { misspelling, term } in corrections {
         match (mode, source) {
             (DictionaryLearningMode::Suggestions, _) => {
-                db.suggest_dictionary_alias(&misspelling, &term, source)?;
+                *suggested |= db.suggest_dictionary_alias(&misspelling, &term, source)?;
             }
             (
                 DictionaryLearningMode::Automatic,
@@ -151,7 +175,7 @@ fn collect_corrections(
             | (DictionaryLearningMode::Automatic, DictionaryCorrectionSource::LiveMeeting) => {}
         }
     }
-    Ok(learned)
+    Ok(())
 }
 
 #[cfg(test)]

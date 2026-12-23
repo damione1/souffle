@@ -687,40 +687,100 @@ fn the_accessibility_repair_line_names_each_state_and_its_action() {
     );
 }
 
-// SOU-329: a paste refused for Accessibility says so, keeps the copy, and
-// leads to the Permissions dialog instead of a raw Enigo error.
+// SOU-370: an alert for a missing permission says what fails and why, and its
+// button lands on the check that Settings opens, where the repair is.
 #[test]
-fn a_paste_refused_for_accessibility_offers_the_repair() {
+fn a_missing_permission_alert_opens_the_check_in_one_click() {
+    for (code, text) in [
+        (
+            "PASTE_ACCESSIBILITY_MISSING",
+            "Collage impossible : Soufflé n'a pas l'autorisation Accessibilité. Le texte a été copié dans le presse-papiers.",
+        ),
+        (
+            "MICROPHONE_DENIED",
+            "Dictée impossible : Soufflé n'a pas l'autorisation Microphone.",
+        ),
+    ] {
+        let window = main_window();
+        slint::select_bundled_translation("fr").expect("bundled translation");
+        let repaired = Rc::new(std::cell::Cell::new(false));
+        window.on_onboarding_repair_requested({
+            let repaired = repaired.clone();
+            move || repaired.set(true)
+        });
+        window.set_transcription_status_message(code.into());
+        settle();
+        assert_eq!(
+            count_labelled(&window, AccessibleRole::Text, text),
+            1,
+            "{code}"
+        );
+        click(
+            &window,
+            &labelled(
+                &window,
+                AccessibleRole::Button,
+                &["Vérifier les permissions"],
+            ),
+        );
+        assert!(window.get_settings_open(), "{code}");
+        assert_eq!(window.get_settings_tab(), SettingsTab::System, "{code}");
+        assert!(window.get_settings_permissions_dialog_open(), "{code}");
+
+        click(
+            &window,
+            &labelled(&window, AccessibleRole::Button, &["Réparer"]),
+        );
+        assert!(repaired.get(), "{code}: the repair stays in the check");
+
+        press(&window, Key::Escape);
+        assert!(!window.get_settings_permissions_dialog_open(), "{code}");
+        assert!(
+            window.get_settings_open(),
+            "{code}: Escape closes the check, not Settings"
+        );
+        assert_eq!(window.get_settings_tab(), SettingsTab::System, "{code}");
+    }
+}
+
+#[test]
+fn an_alert_no_permission_solves_does_not_offer_the_check() {
     let window = main_window();
     slint::select_bundled_translation("fr").expect("bundled translation");
-    window.set_transcription_status_message("PASTE_ACCESSIBILITY_MISSING".into());
+    for code in [
+        "PASTE_FAILED_COPIED",
+        "PASTE_AND_COPY_FAILED",
+        "MODEL_NOT_DOWNLOADED",
+        "MODEL_PREPARING",
+        "MODEL_ERROR",
+    ] {
+        window.set_transcription_status_message(code.into());
+        settle();
+        assert_eq!(
+            count_labelled(&window, AccessibleRole::Button, "Vérifier les permissions"),
+            0,
+            "{code}"
+        );
+    }
+}
+
+// The button of Settings and the one of the alert open the same check.
+#[test]
+fn the_settings_button_opens_the_permissions_check() {
+    let window = main_window();
+    slint::select_bundled_translation("fr").expect("bundled translation");
+    window.set_settings_open(true);
+    window.set_settings_tab(SettingsTab::System);
     settle();
-    assert_eq!(
-        count_labelled(
-            &window,
-            AccessibleRole::Text,
-            "Collage impossible : Soufflé n'a pas l'autorisation Accessibilité. Le texte a été copié dans le presse-papiers."
-        ),
-        1
-    );
-    assert!(!window.get_settings_permissions_dialog_open());
     click(
         &window,
         &labelled(
             &window,
             AccessibleRole::Button,
-            &["Réparer l'accessibilité"],
+            &["Vérifier les permissions"],
         ),
     );
     assert!(window.get_settings_permissions_dialog_open());
-
-    window.set_transcription_status_message("PASTE_FAILED_COPIED".into());
-    settle();
-    assert_eq!(
-        count_labelled(&window, AccessibleRole::Button, "Réparer l'accessibilité"),
-        0,
-        "only the Accessibility cause offers the repair"
-    );
 }
 
 // SOU-056: every paste failure banner follows the interface language and
@@ -766,7 +826,7 @@ fn home_says_why_a_dictation_did_not_start() {
         ),
         (
             "MICROPHONE_DENIED",
-            "Dictée impossible : Soufflé n'a pas l'autorisation Microphone. Accordez-la dans Réglages Système, puis réessayez.",
+            "Dictée impossible : Soufflé n'a pas l'autorisation Microphone.",
         ),
     ] {
         window.set_transcription_status_message(code.into());
@@ -833,6 +893,113 @@ fn a_dictionary_suggestion_is_not_accepted_while_an_entry_is_being_edited() {
     slint::select_bundled_translation("fr").expect("bundled translation");
 }
 
+fn state_in(directory: &std::path::Path) -> Arc<AppState> {
+    let db = souffle_lib::db::Database::open(&directory.join("editor.db")).unwrap();
+    let (_audio_tx, audio_rx) = crossbeam_channel::unbounded();
+    let actor = souffle_lib::pipeline::EngineActorHandle::spawn(
+        audio_rx,
+        Arc::new(std::sync::atomic::AtomicU64::new(0)),
+        Arc::new(Mutex::new(None)),
+        Box::new(|_| Err("No engine in the editor fixture".into())),
+    )
+    .unwrap();
+    let (cmd_tx, _cmd_rx) = crossbeam_channel::unbounded();
+    Arc::new(AppState::new(
+        cmd_tx,
+        Arc::new(actor),
+        Arc::new(db),
+        Arc::new(std::sync::atomic::AtomicU32::new(0)),
+    ))
+}
+
+/// A database read ends on a worker thread.
+fn settle_until(what: &str, reached: impl Fn() -> bool) {
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
+    while !reached() {
+        assert!(std::time::Instant::now() < deadline, "never: {what}");
+        std::thread::yield_now();
+        settle();
+    }
+}
+
+/// SOU-361 AC1 to AC4: the lists follow what is learned while Settings are
+/// open, and the entry being edited in the form stays as typed.
+#[test]
+fn open_settings_follow_what_is_learned_and_keep_the_entry_being_edited() {
+    use slint::Model;
+    use souffle_lib::db::dictionary::DictionaryCorrectionSource;
+
+    let window = main_window();
+    let dir = tempfile::tempdir().unwrap();
+    let state = state_in(dir.path());
+    let edited = state
+        .db
+        .add_dictionary_entry("Ollama", Some("Olama"), None)
+        .unwrap();
+    let models = crate::lists_ui::SettingsListModels::install(&window);
+    models.populate_dictionary(&state.db.list_dictionary_entries().unwrap());
+    crate::lists_ui::connect_dictionary_editing(&window, state.clone(), models.clone());
+    crate::lists_ui::connect_dictionary_reload(&window, state.clone(), models);
+    window.set_settings_open(true);
+    window.set_settings_tab(SettingsTab::Transcription);
+    settle();
+    window.invoke_settings_dictionary_edit_requested(edited.id as i32);
+    window.set_settings_new_dictionary_term_draft("Ollama 2".into());
+
+    let terms = || -> Vec<String> {
+        let rows = window.get_settings_dictionary_entries();
+        rows.iter().map(|row| row.term.to_string()).collect()
+    };
+    let changed = || {
+        crate::dispatch_native_action(
+            &window,
+            &state,
+            &crate::StartupPresentationGate::new(),
+            souffle_lib::native::bridge::NativeAction::DictionaryChanged,
+        );
+    };
+
+    let observe = |dictation| {
+        let learned = state
+            .db
+            .observe_correction("Kubernetis", "Kubernetes", dictation);
+        learned.unwrap()
+    };
+    assert!(observe("first").is_none());
+    let learned = observe("second").expect("learned after two dictations");
+    changed();
+    settle_until("the learned word is listed", || {
+        terms() == ["Kubernetes", "Ollama"]
+    });
+
+    state.db.undo_learned_alias(&learned).unwrap();
+    changed();
+    settle_until("the undone word is gone", || terms() == ["Ollama"]);
+
+    let source = DictionaryCorrectionSource::LiveMeeting;
+    let suggested = state
+        .db
+        .suggest_dictionary_alias("Damian", "Damien", source);
+    assert!(suggested.unwrap());
+    changed();
+    settle_until("the correction to review is listed", || {
+        window.get_settings_dictionary_suggestions().row_count() == 1
+    });
+
+    assert!(window.get_settings_dictionary_editing());
+    assert_eq!(window.get_settings_new_dictionary_term_draft(), "Ollama 2");
+    assert_eq!(
+        window.get_settings_new_dictionary_pronunciation_draft(),
+        "Olama"
+    );
+    window.invoke_settings_dictionary_save_edit_requested(
+        "Ollama 2".into(),
+        "Olama".into(),
+        "".into(),
+    );
+    assert_eq!(terms(), ["Ollama 2"]);
+}
+
 #[derive(Clone, Copy, Debug)]
 enum EditorKind {
     LiveMeeting,
@@ -866,22 +1033,7 @@ impl EditedMeeting {
             .window()
             .set_size(slint::PhysicalSize::new(WIDTH, 760));
         let dir = tempfile::tempdir().unwrap();
-        let db = souffle_lib::db::Database::open(&dir.path().join("editor.db")).unwrap();
-        let (_audio_tx, audio_rx) = crossbeam_channel::unbounded();
-        let actor = souffle_lib::pipeline::EngineActorHandle::spawn(
-            audio_rx,
-            Arc::new(std::sync::atomic::AtomicU64::new(0)),
-            Arc::new(Mutex::new(None)),
-            Box::new(|_| Err("No engine in the editor fixture".into())),
-        )
-        .unwrap();
-        let (cmd_tx, _cmd_rx) = crossbeam_channel::unbounded();
-        let state = Arc::new(AppState::new(
-            cmd_tx,
-            Arc::new(actor),
-            Arc::new(db),
-            Arc::new(std::sync::atomic::AtomicU32::new(0)),
-        ));
+        let state = state_in(dir.path());
         let live = Arc::new(Mutex::new(crate::live_transcript::LiveTranscript::new()));
         let segment = TranscriptionSegment {
             text: "le bugdet".into(),

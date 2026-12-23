@@ -607,7 +607,7 @@ msgstr "Meeting finalization timed out after 30 seconds."
 
 #: ui/components/error_labels.slint:29
 msgid "home.microphone.denied"
-msgstr "Dictation is not possible: Soufflé does not have the Microphone permission. Allow it in System Settings, then try again."
+msgstr "Dictation is not possible: Soufflé does not have the Microphone permission."
 
 #: ui/idle_view.slint:106
 msgid "home.recordingNotifications"
@@ -2831,6 +2831,7 @@ msgstr "App Permissions"
 msgid "settings.permissions.description"
 msgstr "Recheck macOS permissions if pasting or recording stops working."
 
+#: ui/idle_view.slint:117
 #: ui/components/settings/permissions_section.slint:25
 msgid "settings.permissions.check"
 msgstr "Check permissions"
@@ -3056,10 +3057,6 @@ msgstr "Paste failed. The text was copied to the clipboard."
 #: ui/components/error_labels.slint:11
 msgid "home.paste.failed"
 msgstr "Paste and copy failed. Recover the text below."
-
-#: ui/idle_view.slint:117
-msgid "home.paste.repair"
-msgstr "Repair Accessibility"
 
 #: ui/idle_view.slint:293
 msgid "home.pagination.page"

@@ -564,10 +564,6 @@ msgstr ""
 msgid "home.recordingNotifications"
 msgstr ""
 
-#: ui/idle_view.slint:117
-msgid "home.paste.repair"
-msgstr ""
-
 #: ui/idle_view.slint:130
 msgid "home.reformulating"
 msgstr ""
@@ -3218,6 +3214,7 @@ msgstr ""
 msgid "settings.permissions.description"
 msgstr ""
 
+#: ui/idle_view.slint:117
 #: ui/components/settings/permissions_section.slint:25
 msgid "settings.permissions.check"
 msgstr ""

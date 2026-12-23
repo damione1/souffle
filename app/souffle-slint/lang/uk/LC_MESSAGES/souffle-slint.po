@@ -573,10 +573,6 @@ msgstr "Soufflé"
 msgid "home.recordingNotifications"
 msgstr "Сповіщення про запис"
 
-#: ui/idle_view.slint:117
-msgid "home.paste.repair"
-msgstr "Відновити Доступність"
-
 #: ui/idle_view.slint:130
 msgid "home.reformulating"
 msgstr "Редагування…"
@@ -697,7 +693,7 @@ msgstr "Завершення зустрічі триває понад 30 сек�
 
 #: ui/components/error_labels.slint:29
 msgid "home.microphone.denied"
-msgstr "Диктування неможливе: Soufflé не має дозволу «Мікрофон». Надайте доступ у Системних параметрах і повторіть спробу."
+msgstr "Диктування неможливе: Soufflé не має дозволу «Мікрофон»."
 
 #: ui/components/live_transcript_paragraph.slint:55
 msgid "recording.correct"
@@ -3351,6 +3347,7 @@ msgstr ""
 "Перевірте дозволи macOS ще раз, якщо вставлення або запис перестали "
 "працювати."
 
+#: ui/idle_view.slint:117
 #: ui/components/settings/permissions_section.slint:25
 msgid "settings.permissions.check"
 msgstr "Перевірити дозволи"

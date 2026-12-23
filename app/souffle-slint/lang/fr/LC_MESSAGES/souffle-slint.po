@@ -609,7 +609,7 @@ msgstr "La finalisation de la réunion a dépassé 30 secondes."
 
 #: ui/components/error_labels.slint:29
 msgid "home.microphone.denied"
-msgstr "Dictée impossible : Soufflé n'a pas l'autorisation Microphone. Accordez-la dans Réglages Système, puis réessayez."
+msgstr "Dictée impossible : Soufflé n'a pas l'autorisation Microphone."
 
 #: ui/idle_view.slint:106
 msgid "home.recordingNotifications"
@@ -2848,6 +2848,7 @@ msgstr ""
 "Revérifier les permissions macOS si le collage ou l'enregistrement cesse de "
 "fonctionner."
 
+#: ui/idle_view.slint:117
 #: ui/components/settings/permissions_section.slint:25
 msgid "settings.permissions.check"
 msgstr "Vérifier les permissions"
@@ -3073,10 +3074,6 @@ msgstr "Collage impossible. Le texte a été copié dans le presse-papiers."
 #: ui/components/error_labels.slint:11
 msgid "home.paste.failed"
 msgstr "Collage et copie impossibles. Récupérez le texte ci-dessous."
-
-#: ui/idle_view.slint:117
-msgid "home.paste.repair"
-msgstr "Réparer l'accessibilité"
 
 #: ui/idle_view.slint:293
 msgid "home.pagination.page"

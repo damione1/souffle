@@ -564,10 +564,6 @@ msgstr "Soufflé"
 msgid "home.recordingNotifications"
 msgstr "Notificaciones de grabación"
 
-#: ui/idle_view.slint:117
-msgid "home.paste.repair"
-msgstr "Reparar Accesibilidad"
-
 #: ui/idle_view.slint:130
 msgid "home.reformulating"
 msgstr "Reformulando…"
@@ -684,7 +680,7 @@ msgstr "La finalización de la reunión superó los 30 segundos."
 
 #: ui/components/error_labels.slint:29
 msgid "home.microphone.denied"
-msgstr "No se puede dictar: Soufflé no tiene el permiso de Micrófono. Concédelo en Ajustes del Sistema y reinténtalo."
+msgstr "No se puede dictar: Soufflé no tiene el permiso de Micrófono."
 
 #: ui/components/live_transcript_paragraph.slint:55
 msgid "recording.correct"
@@ -3218,6 +3214,7 @@ msgstr "Permisos"
 msgid "settings.permissions.description"
 msgstr "Vuelve a comprobar los permisos de macOS si el pegado o la grabación dejan de funcionar."
 
+#: ui/idle_view.slint:117
 #: ui/components/settings/permissions_section.slint:25
 msgid "settings.permissions.check"
 msgstr "Comprobar los permisos"

@@ -131,7 +131,7 @@ impl TranscriptionEngine for ParakeetEngine {
 
         self.model = Some(LoadedParakeetModel {
             tdt,
-            detector: SpeechDetector::load(),
+            detector: SpeechDetector::for_parakeet(),
         });
         info!("Parakeet TDT model loaded");
         Ok(())
@@ -321,7 +321,7 @@ mod tests {
             return;
         }
         crate::ort_runtime::ensure_ort_initialized_for_test();
-        let detector = SpeechDetector::load();
+        let detector = SpeechDetector::for_parakeet();
         let path = Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("fixtures/audio/sou-030/hesitation-a-gap0100ms.wav");
         let spoken: Vec<f32> = hound::WavReader::open(path)

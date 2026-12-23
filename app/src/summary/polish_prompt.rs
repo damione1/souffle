@@ -715,6 +715,27 @@ mod tests {
         }
     }
 
+    /// SOU-362: "J'ai parlé à" came back as "Je suis allé parler à", and a
+    /// request as a title.
+    #[tokio::test]
+    async fn the_email_style_asks_to_keep_every_action_and_request() {
+        for text in [
+            "J'ai parlé à Kawal Sik ce matin.",
+            "ouvre vers studio maintenant",
+            "open the report now and send it to Paul",
+        ] {
+            let (_, sent) = polish(TEMPLATE_EMAIL, None, text, text, &[]).await;
+            for rule in [
+                "do not add, remove or change an action",
+                "keep a request a request",
+                "Always fix grammar, capitals and punctuation",
+                "Replace wording that is too familiar for work",
+            ] {
+                assert!(sent.user.contains(rule), "{rule}: {}", sent.user);
+            }
+        }
+    }
+
     #[tokio::test]
     async fn another_or_a_doubtful_language_sends_the_same_request_as_before() {
         let dictionary: Vec<_> = (0..40)
