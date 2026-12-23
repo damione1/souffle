@@ -54,8 +54,8 @@
       "bullets": [
         "Anteprima mentre parli, testo finale quando interrompi",
         "Premi una volta per avviare e interrompere, o tieni premuto mentre parli, anche con un solo tasto modificatore",
-        "Pronuncia una frase di attivazione per incollare un frammento vocale al posto della dettatura libera",
-        "Correggi a mano una volta un nome capito male: Soufflé se lo ricorda",
+        "Pronuncia una frase di attivazione, anche in mezzo a una frase, per inserire un frammento vocale",
+        "Fai la stessa correzione dopo due dettature e Soufflé si ricorda la grafia",
         "Rifinitura facoltativa con un LLM locale, se disponibile, con prompt modificabili",
         "Parakeet riconosce 25 lingue, italiano compreso"
       ],
@@ -87,6 +87,13 @@
       "Incollato"
     ],
     "caption": "Premi la scorciatoia in qualsiasi app, parla, e il testo arriva dove si trovava già il cursore."
+  },
+  "rewrite": {
+    "title": "Quello che dici, quello che viene incollato.",
+    "body": "Quando interrompi, un modello linguistico sul tuo Mac può correggere il testo prima di incollarlo. Questi tre risultati sono reali: frasi di prova scritte alla tastiera, poi riscritte da Apple Intelligence con lo stile Pulizia. Gli esempi sono in inglese.",
+    "before": "Prima",
+    "after": "Dopo",
+    "wrong": "Questo è sbagliato: il nome ritrattato è ancora lì. Rileggi prima di inviare. L'originale resta nella cronologia."
   },
   "models": {
     "title": "Scegli il modello vocale locale.",

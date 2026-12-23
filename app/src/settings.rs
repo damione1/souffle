@@ -28,6 +28,9 @@ pub const LAST_UPDATE_CHECK_AT_KEY: &str = "last_update_check_at";
 /// Last user-dragged pill origin (JSON `[x, y]` in AppKit points). Not a
 /// preference: the overlay re-clamps it when the screen changes.
 pub const PILL_POSITION_KEY: &str = "pill_position";
+/// Ids of the app rules whose style was already proposed (JSON list). Not a
+/// preference: whatever the answer was, it says not to propose again.
+const PROPOSED_APP_STYLES_KEY: &str = "proposed_app_styles";
 const SHORTCUT_TOGGLE_KEY: &str = "shortcut_toggle";
 const SHORTCUT_PUSH_TO_TALK_KEY: &str = "shortcut_push_to_talk";
 // Read only when `dictionary_learning_mode` was never stored.
@@ -1069,6 +1072,28 @@ pub fn push_to_talk_changed_at(db: &Database) -> Result<Option<i64>, String> {
 
 pub(crate) fn record_push_to_talk_change(db: &Database, now: i64) -> Result<(), String> {
     write_json_setting(db, SHORTCUT_PUSH_TO_TALK_CHANGED_AT_KEY, &now)
+}
+
+pub(crate) fn proposed_app_styles(db: &Database) -> Result<Vec<AppBranchId>, String> {
+    Ok(read_json_setting(db, PROPOSED_APP_STYLES_KEY)?.unwrap_or_default())
+}
+
+/// `false` when the style of `rule` was already proposed, so two dictations
+/// that end together cannot both propose it.
+pub(crate) fn record_app_style_proposed(db: &Database, rule: &AppBranchId) -> Result<bool, String> {
+    let mut first = false;
+    db.with_settings_transaction(|transaction| {
+        let mut proposed: Vec<AppBranchId> =
+            read_json_setting_in_transaction(transaction, PROPOSED_APP_STYLES_KEY)?
+                .unwrap_or_default();
+        first = !proposed.contains(rule);
+        if first {
+            proposed.push(rule.clone());
+            write_json_setting_in_transaction(transaction, PROPOSED_APP_STYLES_KEY, &proposed)?;
+        }
+        Ok::<(), String>(())
+    })?;
+    Ok(first)
 }
 
 /// The calendar-integration toggle alone: one key read, no migration. The

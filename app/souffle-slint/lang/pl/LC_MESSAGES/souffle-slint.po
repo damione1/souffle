@@ -2215,6 +2215,22 @@ msgstr "Dodaj wstawkę"
 msgid "settings.snippets.empty"
 msgstr "Brak wstawek."
 
+#: ui/components/settings/snippets_section.slint:160
+msgid "settings.snippets.tryExample"
+msgstr "Wybierz przykład, aby wypełnić formularz, a potem go dostosuj:"
+
+#: ui/components/settings/snippets_section.slint:169
+msgid "settings.snippets.emailTrigger"
+msgstr "mój adres e-mail"
+
+#: ui/components/settings/snippets_section.slint:169
+msgid "settings.snippets.emailText"
+msgstr "imie.nazwisko@example.com"
+
+#: ui/components/settings/snippets_section.slint:170
+msgid "settings.snippets.dateTrigger"
+msgstr "wstaw datę"
+
 #: ui/components/settings/snippets_section.slint:211
 msgid "settings.snippets.edit"
 msgstr "Edytuj"
@@ -2542,6 +2558,10 @@ msgstr "Dodaj"
 #: ui/components/settings/dictionary_section.slint:251
 msgid "settings.dictionary.empty"
 msgstr "Brak wpisów."
+
+#: ui/components/settings/dictionary_section.slint:278
+msgid "settings.dictionary.tryExample"
+msgstr "Dodaj nazwy i terminy, które są źle rozpoznawane: współpracownika, klienta, produkt. Wybierz przykład, aby wypełnić formularz:"
 
 #: ui/components/settings/dictionary_section.slint:334
 msgid "settings.dictionary.edit"

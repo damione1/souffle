@@ -54,8 +54,8 @@
       "bullets": [
         "Live-Vorschau beim Sprechen, endgültiger Text beim Stoppen",
         "Einmal drücken zum Starten und Stoppen oder beim Sprechen gedrückt halten, auch mit einer einzelnen Sondertaste",
-        "Mit einer Auslösephrase setzt du einen Textbaustein statt eines freien Diktats ein",
-        "Einen falsch verstandenen Namen korrigierst du einmal von Hand, danach stimmt er",
+        "Mit einer Auslösephrase setzt du einen Textbaustein ein, auch mitten im Satz",
+        "Machst du nach zwei Diktaten dieselbe Korrektur, merkt sich Soufflé die Schreibweise",
         "Ein lokales Sprachmodell überarbeitet den Text, wenn ein Anbieter verfügbar ist, mit anpassbaren Prompts",
         "Whisper versteht viele Sprachen, Parakeet 25, darunter Deutsch"
       ],
@@ -87,6 +87,13 @@
       "Eingesetzt"
     ],
     "caption": "Drück in einer beliebigen App den Kurzbefehl und sprich: Der überarbeitete Text landet dort, wo dein Cursor schon war."
+  },
+  "rewrite": {
+    "title": "Was du sagst, was eingesetzt wird.",
+    "body": "Wenn du stoppst, kann ein Sprachmodell auf deinem Mac den Text vor dem Einsetzen korrigieren. Diese drei Ergebnisse sind echt: getippte Testsätze, überarbeitet von Apple Intelligence mit dem Stil „Bereinigung“. Die Beispiele sind auf Englisch.",
+    "before": "Vorher",
+    "after": "Nachher",
+    "wrong": "Dieses Ergebnis ist falsch: Der zurückgenommene Name steht noch da. Lies den Text durch, bevor du ihn abschickst. Das Original bleibt im Verlauf."
   },
   "models": {
     "title": "Wähle dein lokales Transkriptionsmodell.",

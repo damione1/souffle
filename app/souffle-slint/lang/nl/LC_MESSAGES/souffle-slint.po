@@ -2199,6 +2199,22 @@ msgstr "Voeg fragment toe"
 msgid "settings.snippets.empty"
 msgstr "Geen fragmenten."
 
+#: ui/components/settings/snippets_section.slint:160
+msgid "settings.snippets.tryExample"
+msgstr "Kies een voorbeeld om het formulier in te vullen en pas het aan:"
+
+#: ui/components/settings/snippets_section.slint:169
+msgid "settings.snippets.emailTrigger"
+msgstr "mijn e-mailadres"
+
+#: ui/components/settings/snippets_section.slint:169
+msgid "settings.snippets.emailText"
+msgstr "voornaam.achternaam@example.com"
+
+#: ui/components/settings/snippets_section.slint:170
+msgid "settings.snippets.dateTrigger"
+msgstr "voeg de datum in"
+
 #: ui/components/settings/snippets_section.slint:211
 msgid "settings.snippets.edit"
 msgstr "Wijzig"
@@ -2526,6 +2542,10 @@ msgstr "Voeg toe"
 #: ui/components/settings/dictionary_section.slint:251
 msgid "settings.dictionary.empty"
 msgstr "Geen termen."
+
+#: ui/components/settings/dictionary_section.slint:278
+msgid "settings.dictionary.tryExample"
+msgstr "Voeg namen en termen toe die verkeerd worden herkend: een collega, een klant, een product. Kies een voorbeeld om het formulier in te vullen:"
 
 #: ui/components/settings/dictionary_section.slint:334
 msgid "settings.dictionary.edit"

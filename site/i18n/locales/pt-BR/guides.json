@@ -19,6 +19,26 @@
       "Cole o texto copiado ou ative a colagem automática. Se um app recusar a inserção, verifique a permissão de Acessibilidade ou escolha Digitação simulada em Ajustes → Interface → Avançado."
     ]
   },
+  "rewriting": {
+    "title": "Reescrita e estilos",
+    "description": "Como o Soufflé reescreve um ditado: os seis estilos, um estilo por app e quando o texto original é colado no lugar.",
+    "intro": "Um modelo de linguagem pode corrigir um ditado antes de ele ser colado. O original fica no histórico.",
+    "steps": [
+      "Ative Refinar o ditado com IA em Ajustes → IA.",
+      "Escolha um estilo e dite.",
+      "Releia o resultado e abra o histórico para ver o original."
+    ]
+  },
+  "vocabulary": {
+    "title": "Vocabulário e trechos",
+    "description": "Ensine ao Soufflé seus nomes e termos técnicos, insira textos prontos por voz e veja o que cada modelo de voz faz com eles.",
+    "intro": "O dicionário corrige as palavras que você usa. Os trechos substituem uma frase que você diz por um texto pronto.",
+    "steps": [
+      "Adicione um termo em Ajustes → Transcrição.",
+      "Dite o termo e adicione uma pronúncia se ele ainda sair errado.",
+      "Crie um trecho para um texto que você digita com frequência."
+    ]
+  },
   "meetings": {
     "title": "Transcrever reuniões no Mac, sem bot",
     "description": "Grave o microfone e o áudio do sistema, transcreva a reunião localmente e separe Eu e Outros. Nenhum bot entra na chamada.",

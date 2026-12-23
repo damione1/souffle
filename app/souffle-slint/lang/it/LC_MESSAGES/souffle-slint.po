@@ -2199,6 +2199,22 @@ msgstr "Aggiungi frammento"
 msgid "settings.snippets.empty"
 msgstr "Nessun frammento."
 
+#: ui/components/settings/snippets_section.slint:160
+msgid "settings.snippets.tryExample"
+msgstr "Scegli un esempio per compilare il modulo, poi adattalo:"
+
+#: ui/components/settings/snippets_section.slint:169
+msgid "settings.snippets.emailTrigger"
+msgstr "il mio indirizzo email"
+
+#: ui/components/settings/snippets_section.slint:169
+msgid "settings.snippets.emailText"
+msgstr "nome.cognome@example.com"
+
+#: ui/components/settings/snippets_section.slint:170
+msgid "settings.snippets.dateTrigger"
+msgstr "inserisci la data"
+
 #: ui/components/settings/snippets_section.slint:211
 msgid "settings.snippets.edit"
 msgstr "Modifica"
@@ -2526,6 +2542,10 @@ msgstr "Aggiungi"
 #: ui/components/settings/dictionary_section.slint:251
 msgid "settings.dictionary.empty"
 msgstr "Nessuna voce."
+
+#: ui/components/settings/dictionary_section.slint:278
+msgid "settings.dictionary.tryExample"
+msgstr "Aggiungi i nomi e i termini trascritti male: un collega, un cliente, un prodotto. Scegli un esempio per compilare il modulo:"
 
 #: ui/components/settings/dictionary_section.slint:334
 msgid "settings.dictionary.edit"

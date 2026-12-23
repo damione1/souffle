@@ -54,8 +54,8 @@
       "bullets": [
         "Podgląd na żywo w trakcie mówienia, ostateczny tekst po zatrzymaniu",
         "Naciśnij raz, aby zacząć, i raz, aby skończyć, albo przytrzymaj i mów, także z pojedynczym klawiszem modyfikującym",
-        "Powiedz frazę wyzwalającą, aby zamiast dyktowania wkleić wstawkę głosową",
-        "Popraw raz źle usłyszane nazwisko, a Soufflé zapamięta pisownię",
+        "Powiedz frazę wyzwalającą, także w środku zdania, aby wstawić wstawkę głosową",
+        "Wprowadź tę samą poprawkę po dwóch dyktowaniach, a Soufflé zapamięta pisownię",
         "Lokalny model LLM wygładza styl, gdy dostępny jest dostawca AI, a instrukcje możesz edytować",
         "Parakeet i Whisper same rozpoznają język, bez ręcznego przełączania"
       ],
@@ -87,6 +87,13 @@
       "Wklejono"
     ],
     "caption": "Naciśnij skrót w dowolnym miejscu i mów, a wygładzony tekst trafi tam, gdzie był kursor."
+  },
+  "rewrite": {
+    "title": "Co mówisz, co zostaje wklejone.",
+    "body": "Po zatrzymaniu model językowy na twoim Macu może poprawić tekst przed wklejeniem. Te trzy wyniki są prawdziwe: zdania testowe wpisane na klawiaturze i poprawione przez Apple Intelligence w stylu „Porządkowanie”. Przykłady są po angielsku.",
+    "before": "Przed",
+    "after": "Po",
+    "wrong": "Ten wynik jest błędny: odwołane imię nadal tam jest. Przeczytaj tekst przed wysłaniem. Oryginał zostaje w historii."
   },
   "models": {
     "title": "Wybierz lokalny model mowy",

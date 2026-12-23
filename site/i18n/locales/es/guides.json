@@ -19,6 +19,26 @@
       "Pega el texto copiado o activa el pegado automático. Si una app rechaza la inserción, comprueba el permiso de Accesibilidad o elige “Escritura simulada” en Ajustes → Interfaz → Avanzado."
     ]
   },
+  "rewriting": {
+    "title": "Reescritura y estilos",
+    "description": "Cómo reescribe Soufflé un dictado: los seis estilos, un estilo por app y cuándo se pega el texto original en su lugar.",
+    "intro": "Un modelo de lenguaje puede corregir un dictado antes de pegarlo. El original se conserva en el historial.",
+    "steps": [
+      "Activa Pulir el dictado con IA en Ajustes → IA.",
+      "Elige un estilo y dicta.",
+      "Relee el resultado y abre el historial para ver el original."
+    ]
+  },
+  "vocabulary": {
+    "title": "Vocabulario y textos rápidos",
+    "description": "Enseña a Soufflé tus nombres y términos técnicos, inserta textos preparados con la voz y mira qué hace con ellos cada modelo de voz.",
+    "intro": "El diccionario corrige las palabras que usas. Los textos rápidos sustituyen una frase que dices por un texto preparado.",
+    "steps": [
+      "Añade un término en Ajustes → Transcripción.",
+      "Díctalo y añade una pronunciación si sigue saliendo mal.",
+      "Crea un texto rápido para algo que escribas a menudo."
+    ]
+  },
   "meetings": {
     "title": "Transcribir reuniones en Mac sin bot",
     "description": "Transcribe reuniones en tu Mac sin bot ni subir el audio. Captura el micrófono y el audio del sistema, separa Yo y Otros y reanuda la grabación.",

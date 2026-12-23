@@ -267,10 +267,27 @@ export component DictionarySection inherits VerticalLayout {
             typography: Typography.caption;
         }
 
-        if root.entry-count == 0: AppText {
-            text: @tr("settings.dictionary.empty");
-            typography: Typography.secondary;
-            color: Theme.text-muted;
+        if root.entry-count == 0: VerticalLayout {
+            spacing: 8px;
+            AppText {
+                text: @tr("settings.dictionary.empty");
+                typography: Typography.secondary;
+                color: Theme.text-muted;
+            }
+            AppText {
+                text: @tr("settings.dictionary.tryExample");
+                typography: Typography.secondary;
+                color: Theme.text-muted;
+                wrap: word-wrap;
+            }
+            HorizontalLayout {
+                alignment: start;
+                spacing: 8px;
+                for example in ["Kubernetes", "PostgreSQL", "Siobhán"]: CompactButton {
+                    text: example;
+                    activated => { root.new-term-draft = example; }
+                }
+            }
         }
     }
 

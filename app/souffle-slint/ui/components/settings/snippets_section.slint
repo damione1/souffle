@@ -149,10 +149,33 @@ export component SnippetsSection inherits VerticalLayout {
 
             if root.add-error != "": KitFieldError { text: root.add-error; }
 
-            if root.entry-count == 0: AppText {
-                text: @tr("settings.snippets.empty");
-                color: Theme.text-muted;
-                typography: Typography.secondary;
+            if root.entry-count == 0: VerticalLayout {
+                spacing: 8px;
+                AppText {
+                    text: @tr("settings.snippets.empty");
+                    color: Theme.text-muted;
+                    typography: Typography.secondary;
+                }
+                AppText {
+                    text: @tr("settings.snippets.tryExample");
+                    color: Theme.text-muted;
+                    typography: Typography.secondary;
+                    wrap: word-wrap;
+                }
+                HorizontalLayout {
+                    alignment: start;
+                    spacing: 8px;
+                    for example in [
+                        { trigger: @tr("settings.snippets.emailTrigger"), expansion: @tr("settings.snippets.emailText") },
+                        { trigger: @tr("settings.snippets.dateTrigger"), expansion: "{date}" },
+                    ]: CompactButton {
+                        text: example.trigger;
+                        activated => {
+                            root.new-trigger-draft = example.trigger;
+                            root.new-expansion-draft = example.expansion;
+                        }
+                    }
+                }
             }
         }
 

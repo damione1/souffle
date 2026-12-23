@@ -19,6 +19,26 @@
       "Wklej skopiowany tekst lub włącz automatyczne wklejanie. Jeśli aplikacja odrzuca tekst, sprawdź uprawnienie Dostępność albo wybierz opcję „Symulacja pisania” w sekcji Ustawienia → Interfejs → Zaawansowane."
     ]
   },
+  "rewriting": {
+    "title": "Poprawianie tekstu i style",
+    "description": "Jak Soufflé poprawia dyktowany tekst: sześć stylów, osobny styl dla aplikacji i sytuacje, w których wklejany jest oryginał.",
+    "intro": "Model językowy może poprawić dyktowany tekst przed wklejeniem. Oryginał zostaje w historii.",
+    "steps": [
+      "Włącz opcję „Wygładzaj dyktowany tekst z pomocą AI” w sekcji Ustawienia → AI.",
+      "Wybierz styl i dyktuj.",
+      "Przeczytaj wynik, a oryginał znajdziesz w historii."
+    ]
+  },
+  "vocabulary": {
+    "title": "Słownictwo i wstawki",
+    "description": "Naucz Soufflé swoich nazw i terminów technicznych, wstawiaj głosem gotowe teksty i sprawdź, co robi z nimi każdy model mowy.",
+    "intro": "Słownik poprawia słowa, których używasz. Wstawki zamieniają wypowiedzianą frazę na gotowy tekst.",
+    "steps": [
+      "Dodaj termin w sekcji Ustawienia → Transkrypcja.",
+      "Podyktuj go i dodaj wymowę, jeśli nadal zapisuje się źle.",
+      "Utwórz wstawkę dla tekstu, który często wpisujesz."
+    ]
+  },
   "meetings": {
     "title": "Lokalna transkrypcja spotkań na Macu",
     "description": "Transkrybuj spotkania na Macu bez chmury i bota. Nagrywaj mikrofon i dźwięk systemowy z podziałem Ja/Inni, wznawiaj sesje i eksportuj tekst.",

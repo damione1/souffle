@@ -35,6 +35,7 @@ mod settings_ui;
 mod settings_values;
 mod shortcut_capture;
 mod shortcut_label;
+mod style_offer_ui;
 mod summary;
 mod timeline;
 mod transcript;
@@ -4704,7 +4705,8 @@ fn wire_callbacks(
                 }
                 let notify_handle = Arc::clone(&handle);
                 let result =
-                    finalize_dictation(handle, raw_text.clone(), focused_app, hud.as_ref()).await;
+                    finalize_dictation(handle, raw_text.clone(), focused_app.clone(), hud.as_ref())
+                        .await;
                 // The pill hides now, unless it has to say that the rewrite
                 // did not land.
                 let notice = hud.filter(|_| {
@@ -4712,6 +4714,14 @@ fn wire_callbacks(
                 });
                 if let Some(hud) = &notice {
                     hud.set(PillHoldKind::OriginalKept);
+                }
+                if let Ok(Some(outcome)) = &result {
+                    style_offer_ui::schedule(
+                        weak.clone(),
+                        Arc::clone(&notify_handle),
+                        focused_app,
+                        *outcome,
+                    );
                 }
                 // A shortcut dictation runs from another app, where the
                 // banner below goes unseen (SOU-053). The notification only
@@ -7429,6 +7439,9 @@ fn dispatch_native_action(
             if window.get_recording_mode() == RecordingMode::Dictation {
                 window.invoke_stop_requested();
             }
+        }
+        NativeAction::EnableAppRule(rule) => {
+            window.invoke_settings_app_branch_enabled(rule.0.into(), true);
         }
         NativeAction::Navigate(AppView::Home) => {
             if !startup_gate.dispatch_or_defer(Some(AppView::Home)) {

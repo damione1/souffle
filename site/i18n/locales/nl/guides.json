@@ -19,6 +19,26 @@
       "Plak de gekopieerde tekst of schakel automatisch plakken in. Weigert een app de tekst, controleer dan de toestemming Toegankelijkheid of kies Gesimuleerd typen in Instellingen → Interface → Geavanceerd."
     ]
   },
+  "rewriting": {
+    "title": "Herschrijven en stijlen",
+    "description": "Hoe Soufflé een dictaat herschrijft: de zes stijlen, een stijl per app en wanneer in plaats daarvan de oorspronkelijke tekst wordt geplakt.",
+    "intro": "Een taalmodel kan een dictaat verbeteren voordat het wordt geplakt. Het origineel blijft in de geschiedenis.",
+    "steps": [
+      "Zet Schaaf dictaten bij met AI aan in Instellingen → AI.",
+      "Kies een stijl en dicteer.",
+      "Lees het resultaat na en open de geschiedenis om het origineel te zien."
+    ]
+  },
+  "vocabulary": {
+    "title": "Woordenlijst en fragmenten",
+    "description": "Leer Soufflé je namen en vaktermen, voeg kant-en-klare teksten in met je stem en zie wat elk spraakmodel ermee doet.",
+    "intro": "De woordenlijst verbetert de woorden die je gebruikt. Fragmenten vervangen een zin die je zegt door een kant-en-klare tekst.",
+    "steps": [
+      "Voeg een term toe in Instellingen → Transcriptie.",
+      "Dicteer de term en vul een uitspraak in als hij nog steeds verkeerd verschijnt.",
+      "Maak een fragment voor een tekst die je vaak typt."
+    ]
+  },
   "meetings": {
     "title": "Vergaderingen lokaal transcriberen op je Mac",
     "description": "Neem een vergadering op zonder bot en transcribeer die lokaal op je Mac. Soufflé legt systeemaudio vast en houdt Ik en Anderen gescheiden.",

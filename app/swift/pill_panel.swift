@@ -21,7 +21,7 @@ private let kCornerRadiusMeet: CGFloat = 22
 private let kDictationWaveformBars: Int = 24
 private let kMeetingWaveformBars: Int = 3
 private let kMaxLiveLines: Int = 5
-private let kUndoHeight: CGFloat = 27
+private let kTextButtonHeight: CGFloat = 27
 private let kLiveTextAlpha: CGFloat = 0.70
 private let kLiveTextColor = NSColor.white.withAlphaComponent(kLiveTextAlpha)
 /// Words the engine heard but has not confirmed yet are drawn at this
@@ -41,6 +41,7 @@ private let kAccent = NSColor(red: 233 / 255, green: 174 / 255, blue: 85 / 255, 
     case finalizing = 4
     case notice = 5
     case learned = 6
+    case styleOffer = 7
 
     /// The live tail stays readable after the stop, until the paste.
     var showsLiveText: Bool {
@@ -63,7 +64,12 @@ private let kAccent = NSColor(red: 233 / 255, green: 174 / 255, blue: 85 / 255, 
 
     /// One sentence across the pill.
     var isSentence: Bool {
-        self == .loading || self == .notice || self == .learned
+        self == .loading || self == .notice || hasTextButton
+    }
+
+    /// The sentence shares its row with a button that answers it.
+    var hasTextButton: Bool {
+        self == .learned || self == .styleOffer
     }
 }
 
@@ -309,7 +315,7 @@ private final class PillContentView: NSView {
     private let chipView = NSView()
     private let chipLabel = Typography.makeHUDLabel()
     private let stopButton = FirstMouseButton()
-    private let undoButton = FirstMouseButton()
+    private let textButton = FirstMouseButton()
     private let waveform = WaveformView()
     private let spinner = NSProgressIndicator()
 
@@ -428,13 +434,13 @@ private final class PillContentView: NSView {
         stopButton.action = #selector(didTapStop)
         addSubview(stopButton)
 
-        undoButton.isBordered = false
-        undoButton.wantsLayer = true
-        undoButton.layer?.backgroundColor = NSColor.white.withAlphaComponent(0.14).cgColor
-        undoButton.layer?.cornerRadius = kUndoHeight / 2
-        undoButton.target = self
-        undoButton.action = #selector(didTapStop)
-        addSubview(undoButton)
+        textButton.isBordered = false
+        textButton.wantsLayer = true
+        textButton.layer?.backgroundColor = NSColor.white.withAlphaComponent(0.14).cgColor
+        textButton.layer?.cornerRadius = kTextButtonHeight / 2
+        textButton.target = self
+        textButton.action = #selector(didTapStop)
+        addSubview(textButton)
 
         applyMode(.dictation, title: "Dictating", stopLabel: "Stop recording",
                   a11yLabel: "Dictation in progress", expanded: false)
@@ -534,7 +540,7 @@ private final class PillContentView: NSView {
 
         modeLabel.stringValue = title
         // The sentence holds a word of any length and shares its row.
-        modeLabel.lineBreakMode = mode == .learned ? .byTruncatingTail : .byClipping
+        modeLabel.lineBreakMode = mode.hasTextButton ? .byTruncatingTail : .byClipping
 
         let showWave = mode.showsWaveform
         waveform.setBarCount(mode == .meeting ? kMeetingWaveformBars : kDictationWaveformBars)
@@ -554,8 +560,8 @@ private final class PillContentView: NSView {
         liveLabel.isHidden = !expanded || !mode.showsLiveText
         stopButton.isHidden = !mode.showsRecordingControls
         stopButton.setAccessibilityLabel(stopLabel)
-        undoButton.isHidden = mode != .learned
-        undoButton.attributedTitle = NSAttributedString(
+        textButton.isHidden = !mode.hasTextButton
+        textButton.attributedTitle = NSAttributedString(
             string: stopLabel,
             attributes: [.font: Typography.hud_label, .foregroundColor: NSColor.white]
         )
@@ -715,17 +721,17 @@ private final class PillContentView: NSView {
             ) : .zero
             chipView.frame = .zero
             var labelEnd = w - hPad
-            if undoButton.isHidden {
-                undoButton.frame = .zero
+            if textButton.isHidden {
+                textButton.frame = .zero
             } else {
-                let undoW = ceil(undoButton.attributedTitle.size().width) + 24
-                undoButton.frame = CGRect(
-                    x: labelEnd - undoW,
-                    y: headerY + (rowH - kUndoHeight) / 2,
-                    width: undoW,
-                    height: kUndoHeight
+                let textW = ceil(textButton.attributedTitle.size().width) + 24
+                textButton.frame = CGRect(
+                    x: labelEnd - textW,
+                    y: headerY + (rowH - kTextButtonHeight) / 2,
+                    width: textW,
+                    height: kTextButtonHeight
                 )
-                labelEnd -= undoW + 12
+                labelEnd -= textW + 12
             }
             let labelX = showsSpinner ? hPad + spinnerSize + 8 : hPad
             let labelH: CGFloat = 16
@@ -799,7 +805,7 @@ private final class PillContentView: NSView {
     }
 
     private func button(at local: NSPoint) -> NSView? {
-        [stopButton, undoButton].first { !$0.isHidden && $0.frame.contains(local) }
+        [stopButton, textButton].first { !$0.isHidden && $0.frame.contains(local) }
     }
 
     /// Chrome clicks drag; only Stop and Undo are real controls. Child

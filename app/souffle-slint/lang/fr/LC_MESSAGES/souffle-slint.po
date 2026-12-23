@@ -1869,6 +1869,22 @@ msgstr "Ajouter un extrait"
 msgid "settings.snippets.empty"
 msgstr "Aucun extrait."
 
+#: ui/components/settings/snippets_section.slint:160
+msgid "settings.snippets.tryExample"
+msgstr "Choisissez un exemple pour remplir le formulaire, puis adaptez-le :"
+
+#: ui/components/settings/snippets_section.slint:169
+msgid "settings.snippets.emailTrigger"
+msgstr "mon adresse mail"
+
+#: ui/components/settings/snippets_section.slint:169
+msgid "settings.snippets.emailText"
+msgstr "prenom.nom@example.com"
+
+#: ui/components/settings/snippets_section.slint:170
+msgid "settings.snippets.dateTrigger"
+msgstr "insère la date"
+
 #: ui/components/settings/snippets_section.slint:211
 msgid "settings.snippets.edit"
 msgstr "Modifier"
@@ -2156,6 +2172,10 @@ msgstr "Ajouter"
 #: ui/components/settings/dictionary_section.slint:251
 msgid "settings.dictionary.empty"
 msgstr "Aucune entrée."
+
+#: ui/components/settings/dictionary_section.slint:278
+msgid "settings.dictionary.tryExample"
+msgstr "Ajoutez les noms et les termes mal transcrits : un collègue, un client, un produit. Choisissez un exemple pour remplir le formulaire :"
 
 #: ui/components/settings/dictionary_section.slint:334
 msgid "settings.dictionary.edit"
