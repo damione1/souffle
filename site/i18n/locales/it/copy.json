@@ -46,7 +46,7 @@
       "id": "dictation",
       "mock": "dictation",
       "title": "Dettatura locale nelle app del Mac.",
-      "body": "Per dettare in italiano scegli Parakeet o Whisper: mentre parli vedi un'anteprima che può ancora cambiare, e quando interrompi arriva il testo finale, con punteggiatura e maiuscole. La rifinitura con l'AI prima dell'inserimento è facoltativa.",
+      "body": "Per dettare in italiano usa Whisper, il modello predefinito, o Parakeet: mentre parli vedi un'anteprima che può ancora cambiare, e quando interrompi arriva il testo finale, con punteggiatura e maiuscole. La rifinitura con l'AI prima dell'inserimento è facoltativa.",
       "bullets": [
         "Anteprima mentre parli, testo finale quando interrompi",
         "Premi una volta per avviare e interrompere, o tieni premuto mentre parli, anche con un solo tasto modificatore",
@@ -137,8 +137,6 @@
     "cards": [
       {
         "name": "Kyutai STT 1B FR/EN",
-        "tag": "Predefinito",
-        "featured": true,
         "desc": "Solo francese e inglese. Per l'italiano scegli Parakeet o Whisper.",
         "chips": [
           "2,4 GB",
@@ -159,6 +157,8 @@
       },
       {
         "name": "Whisper Large V3 Turbo",
+        "tag": "Predefinito",
+        "featured": true,
         "desc": "Multilingue, italiano compreso, con whisper.cpp sulla GPU. Mostra anteprime in tempo reale e il testo finale quando interrompi.",
         "chips": [
           "1,6 GB",

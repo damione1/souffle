@@ -555,7 +555,9 @@ mod tests {
             &db,
             &machine,
             AppSettings {
+                transcription_engine_id: "kyutai".into(),
                 transcription_model_id: "stt-2.6b-en".into(),
+                transcription_backend_id: "candle".into(),
                 theme: Theme::Dark,
                 ..initial.clone()
             },
@@ -631,7 +633,9 @@ mod tests {
         let candidate = AppSettings {
             theme: Theme::Dark,
             locale: "fr".into(),
+            transcription_engine_id: "kyutai".into(),
             transcription_model_id: "stt-2.6b-en".into(),
+            transcription_backend_id: "candle".into(),
             ..initial
         };
         let effects_applied = Cell::new(false);
@@ -673,7 +677,9 @@ mod tests {
         // Hot settings must remain writable if recording begins on the still
         // active previous profile during that transition window.
         let initial = AppSettings {
+            transcription_engine_id: "kyutai".into(),
             transcription_model_id: "stt-2.6b-en".into(),
+            transcription_backend_id: "candle".into(),
             ..AppSettings::default()
         };
         initial.save(&db).expect("save initial settings");
@@ -803,7 +809,9 @@ mod tests {
         let worker_started = Arc::clone(&started);
         let candidate = AppSettings {
             theme: Theme::Dark,
+            transcription_engine_id: "kyutai".into(),
             transcription_model_id: "stt-2.6b-en".into(),
+            transcription_backend_id: "candle".into(),
             ..initial
         };
         let worker = std::thread::spawn(move || {

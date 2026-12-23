@@ -137,8 +137,6 @@
     "cards": [
       {
         "name": "Kyutai STT 1B FR/EN",
-        "tag": "Standard",
-        "featured": true,
         "desc": "Nur Französisch und Englisch, fortlaufend beim Sprechen. Für Deutsch: Parakeet oder Whisper.",
         "chips": [
           "2,4 GB",
@@ -159,6 +157,8 @@
       },
       {
         "name": "Whisper Large V3 Turbo",
+        "tag": "Standard",
+        "featured": true,
         "desc": "Mehrsprachig, auch für Deutsch, über whisper.cpp auf der GPU. Zeigt eine Live-Vorschau und legt das Transkript fest, wenn du stoppst.",
         "chips": [
           "1,6 GB",

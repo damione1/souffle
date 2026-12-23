@@ -9,7 +9,7 @@ use souffle_schema::sql::{
 };
 
 use chrono::{DateTime, Utc};
-use rusqlite::{Connection, params};
+use rusqlite::{Connection, OptionalExtension, params};
 
 use crate::engine::TranscriptionProfile;
 use crate::transcript::{legacy_recording_session, resolve_legacy_transcription_profile};
@@ -557,6 +557,51 @@ pub fn migrate_model_unload_default_to_v14(conn: &Connection) -> Result<(), Stri
     Ok(())
 }
 
+/// Kyutai 1B was the default until this version, so a profile with no usable
+/// model stored was running on it and stays on it. The lists are those of
+/// that time and must not follow the catalogue.
+pub fn keep_kyutai_in_v23(conn: &Connection) -> Result<(), String> {
+    const KEYS: [&str; 3] = [
+        "transcription_engine_id",
+        "transcription_model_id",
+        "transcription_backend_id",
+    ];
+    const KYUTAI_1B: [&str; 3] = ["kyutai", "stt-1b-en_fr", "candle"];
+    const OTHER_MODELS: [[&str; 3]; 4] = [
+        ["kyutai", "stt-2.6b-en", "candle"],
+        ["whisper", "turbo", "whisper-rs"],
+        ["parakeet", "parakeet-tdt-0.6b-v3", "onnx-ort"],
+        ["apple-speech", "system-locale", "speech-analyzer"],
+    ];
+
+    let mut stored = KYUTAI_1B.map(String::from);
+    for (key, id) in KEYS.into_iter().zip(&mut stored) {
+        let row = conn
+            .query_row("SELECT value FROM settings WHERE key = ?1", [key], |row| {
+                row.get::<_, String>(0)
+            })
+            .optional()
+            .map_err(|e| format!("Read the stored model: {e}"))?;
+        if let Some(value) = row.and_then(|row| serde_json::from_str::<String>(&row).ok())
+            && !value.trim().is_empty()
+        {
+            *id = value.trim().to_string();
+        }
+    }
+    let model = OTHER_MODELS
+        .into_iter()
+        .find(|model| stored == *model)
+        .unwrap_or(KYUTAI_1B);
+    for (key, id) in KEYS.into_iter().zip(model) {
+        conn.execute(
+            "INSERT OR REPLACE INTO settings (key, value) VALUES (?1, ?2)",
+            params![key, format!("\"{id}\"")],
+        )
+        .map_err(|e| format!("Keep the model of an existing profile: {e}"))?;
+    }
+    Ok(())
+}
+
 pub fn migrate_snippets_to_v15(conn: &Connection) -> Result<(), String> {
     conn.execute_batch(CREATE_SNIPPETS)
         .map_err(|e| format!("Create snippets table: {e}"))?;
@@ -832,6 +877,7 @@ mod tests {
 
         let conn = Connection::open(&db_path).unwrap();
         conn.execute_batch(&create_schema_version()).unwrap();
+        conn.execute_batch(CREATE_SETTINGS).unwrap();
         // Every real v14 database has a meetings and a dictation table, and
         // later migrations alter them.
         conn.execute_batch(&super::create_meetings_v3()).unwrap();
@@ -873,6 +919,7 @@ mod tests {
 
         let conn = Connection::open(&db_path).unwrap();
         conn.execute_batch(&create_schema_version()).unwrap();
+        conn.execute_batch(CREATE_SETTINGS).unwrap();
         conn.execute_batch(&create_dictation_entries()).unwrap();
         conn.execute_batch(&super::create_text_search()).unwrap();
         // Every real v18 database has the snippets a later migration alters.
@@ -948,6 +995,7 @@ mod tests {
 
         let conn = Connection::open(&db_path).unwrap();
         conn.execute_batch(&create_schema_version()).unwrap();
+        conn.execute_batch(CREATE_SETTINGS).unwrap();
         conn.execute_batch(super::CREATE_SNIPPETS).unwrap();
         conn.execute(
             "INSERT INTO snippets (trigger, trigger_key, expansion, created_at)
@@ -982,6 +1030,7 @@ mod tests {
 
         let conn = Connection::open(&db_path).unwrap();
         conn.execute_batch(&create_schema_version()).unwrap();
+        conn.execute_batch(CREATE_SETTINGS).unwrap();
         conn.execute_batch(&super::create_meetings_v3()).unwrap();
         conn.execute_batch(&create_dictation_entries()).unwrap();
         // Every real v15 database has the snippets a later migration alters.
@@ -1529,6 +1578,11 @@ mod tests {
             "",
             "SELECT COUNT(*) FROM pragma_table_info('dictionary_unreviewed')",
         ),
+        (
+            23,
+            "",
+            "SELECT COUNT(*) FROM settings WHERE key='transcription_engine_id' AND value='\"kyutai\"'",
+        ),
     ];
 
     /// Makes the step to `version` fail once all its changes are written.
@@ -1565,6 +1619,126 @@ mod tests {
             .unwrap()
             .collect::<Result<_, _>>()
             .unwrap()
+    }
+
+    const KYUTAI_1B: [&str; 3] = ["kyutai", "stt-1b-en_fr", "candle"];
+    const WHISPER_TURBO: [&str; 3] = ["whisper", "turbo", "whisper-rs"];
+    const MODEL_KEYS: [&str; 3] = [
+        "transcription_engine_id",
+        "transcription_model_id",
+        "transcription_backend_id",
+    ];
+
+    fn selected_model(db: &Database) -> [String; 3] {
+        let settings = crate::settings::AppSettings::load_read_only(db).unwrap();
+        [
+            settings.transcription_engine_id,
+            settings.transcription_model_id,
+            settings.transcription_backend_id,
+        ]
+    }
+
+    /// The database of a v22 app that stored `rows` as its model.
+    fn v22_database(path: &std::path::Path, rows: [Option<&str>; 3]) {
+        let db = Database::open(path).unwrap();
+        for (key, value) in MODEL_KEYS.into_iter().zip(rows) {
+            match value {
+                Some(value) => db
+                    .set_setting(key, &serde_json::to_string(value).unwrap())
+                    .unwrap(),
+                None => db.delete_setting(key).unwrap(),
+            }
+        }
+        db.conn
+            .lock()
+            .unwrap()
+            .execute_batch("UPDATE schema_version SET version = 22")
+            .unwrap();
+    }
+
+    // SOU-371 AC1
+    #[test]
+    fn a_new_profile_starts_on_whisper_and_stays_there() {
+        let dir = TempDir::new().unwrap();
+        let path = dir.path().join("test.db");
+        for _ in 0..2 {
+            assert_eq!(
+                selected_model(&Database::open(&path).unwrap()),
+                WHISPER_TURBO
+            );
+        }
+    }
+
+    // SOU-371 AC2, AC3
+    #[test]
+    fn an_existing_profile_keeps_the_model_it_used() {
+        let english = ["kyutai", "stt-2.6b-en", "candle"];
+        let parakeet = ["parakeet", "parakeet-tdt-0.6b-v3", "onnx-ort"];
+        let cases = [
+            ([None; 3], KYUTAI_1B),
+            ([Some(""); 3], KYUTAI_1B),
+            ([Some(" "), None, None], KYUTAI_1B),
+            ([Some("kyutai"), None, None], KYUTAI_1B),
+            ([Some("retired-engine"), None, None], KYUTAI_1B),
+            (
+                [Some("whisper"), Some("turbo"), Some("ctranslate2")],
+                KYUTAI_1B,
+            ),
+            (KYUTAI_1B.map(Some), KYUTAI_1B),
+            ([Some("kyutai"), Some("stt-2.6b-en"), None], english),
+            (english.map(Some), english),
+            (parakeet.map(Some), parakeet),
+            (WHISPER_TURBO.map(Some), WHISPER_TURBO),
+        ];
+        for (rows, expected) in cases {
+            let dir = TempDir::new().unwrap();
+            let path = dir.path().join("test.db");
+            v22_database(&path, rows);
+            for _ in 0..2 {
+                assert_eq!(
+                    selected_model(&Database::open(&path).unwrap()),
+                    expected,
+                    "{rows:?}"
+                );
+            }
+        }
+    }
+
+    // SOU-371 AC2: whether this Mac can run it is not decided here.
+    #[test]
+    fn an_existing_profile_on_apple_speech_keeps_its_rows() {
+        let dir = TempDir::new().unwrap();
+        let path = dir.path().join("test.db");
+        let apple = ["apple-speech", "system-locale", "speech-analyzer"];
+        v22_database(&path, apple.map(Some));
+        let db = Database::open(&path).unwrap();
+        for (key, value) in MODEL_KEYS.into_iter().zip(apple) {
+            assert_eq!(db.get_setting(key).unwrap(), Some(format!("\"{value}\"")));
+        }
+    }
+
+    // SOU-371 AC2: a profile older than the database has no version to tell
+    // it from a new one, only the files it left.
+    #[test]
+    fn a_profile_older_than_the_database_stays_on_kyutai() {
+        for (file, content) in [
+            ("settings.json", r#"{"auto_paste":true}"#),
+            ("dictation_history.json", r#"{"entries":[]}"#),
+            ("meetings/notes.txt", ""),
+        ] {
+            let dir = TempDir::new().unwrap();
+            let file = dir.path().join(file);
+            std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+            std::fs::write(&file, content).unwrap();
+            let path = dir.path().join("test.db");
+            for _ in 0..2 {
+                assert_eq!(
+                    selected_model(&Database::open(&path).unwrap()),
+                    KYUTAI_1B,
+                    "{file:?}"
+                );
+            }
+        }
     }
 
     #[test]

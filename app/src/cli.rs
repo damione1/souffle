@@ -861,6 +861,23 @@ mod tests {
 
     // ── CliArgs parsing ─────────────────────────────────────────────
 
+    // SOU-371 AC4
+    #[test]
+    fn flags_without_an_engine_use_the_default_one() {
+        let cli = CliArgs::try_parse_from([
+            "souffle",
+            "--transcribe-file",
+            "in.wav",
+            "--backend",
+            "whisper-rs",
+        ])
+        .unwrap();
+        let (profile, source) = resolve_cli_profile(&cli).unwrap();
+        assert_eq!(profile, default_transcription_profile());
+        assert_eq!(profile.engine_id, "whisper");
+        assert_eq!(source.as_str(), "flags");
+    }
+
     #[test]
     fn parses_transcribe_file_with_overrides() {
         let args = [

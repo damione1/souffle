@@ -5,7 +5,7 @@
     "intro": "Parti da un Mac supportato, installa l'app, poi scarica un modello vocale che riconosce l'italiano. Per dettare non servono né account né servizi AI. L'audio delle riunioni si aggiunge quando serve. I riepiloghi sono una funzione sperimentale da attivare, disponibile solo in francese o in inglese.",
     "steps": [
       "Installa Soufflé con Homebrew o con il DMG firmato da GitHub, poi aprilo dalla cartella Applicazioni.",
-      "Concedi il permesso Microfono, poi scegli Parakeet o Whisper: il modello Kyutai predefinito non riconosce l'italiano. Attendi la fine del primo download.",
+      "Concedi il permesso Microfono, poi tieni Whisper, il modello predefinito, o scegli Parakeet: riconoscono entrambi l'italiano, Kyutai no. Attendi la fine del primo download.",
       "Registra una breve dettatura e controlla il testo. Se vuoi che venga inserito nell'app che stavi usando, attiva l'opzione per incollare automaticamente e concedi il permesso Accessibilità."
     ]
   },
@@ -54,7 +54,7 @@
     "description": "Parakeet o Whisper per dettare e trascrivere in italiano sul Mac: lingue, anteprime in tempo reale, spazio su disco e voci Io e Altri nelle riunioni.",
     "intro": "Per l'italiano, in Soufflé scegli Parakeet TDT 0.6B v3 (circa 670 MB) o Whisper Large V3 Turbo (circa 1,6 GB). Entrambi funzionano in locale su Mac con Apple Silicon. Elaborano l'audio a finestre durante la registrazione, quindi le anteprime possono cambiare quando arriva altro contesto; quando interrompi, viene completato l'audio rimanente. Kyutai scrive in streaming, ma solo in francese e in inglese. Sui sistemi compatibili, Apple Speech offre il riconoscimento progressivo. Nelle riunioni tutti distinguono allo stesso modo “Io” e “Altri”.",
     "steps": [
-      "Per l'italiano scegli Parakeet, il più leggero, o Whisper. Il modello Kyutai predefinito riconosce solo francese e inglese. Nelle riunioni, sia Parakeet sia Whisper separano “Io” da “Altri”.",
+      "Per l'italiano usa Whisper, il modello predefinito, o Parakeet, il più leggero. Kyutai riconosce solo francese e inglese. Nelle riunioni, sia Parakeet sia Whisper separano “Io” da “Altri”.",
       "Confronta Parakeet e Whisper con la tua voce e il tuo microfono: mostrano anteprime che possono cambiare e il testo finale quando interrompi. Apple Speech è un'altra opzione, se il tuo Mac e la tua lingua sono supportati. Tutti mantengono separate le voci “Io” e “Altri” nelle riunioni.",
       "In Impostazioni → Trascrizione, scegli un modello che supporti la tua lingua e attendi la fine del download prima di lavorare offline. Apple Speech richiede hardware compatibile con macOS 26 e risorse linguistiche gestite da macOS. Puoi eliminare i file del modello selezionato in Impostazioni → Trascrizione: se resta selezionato, viene scaricato di nuovo al prossimo avvio."
     ]

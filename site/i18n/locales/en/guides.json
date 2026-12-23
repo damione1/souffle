@@ -5,7 +5,7 @@
     "intro": "Start with a supported Mac, install the app, then download one speech model. Dictation needs no account or AI provider. Add meeting audio as needed; local summaries are an experimental opt-in.",
     "steps": [
       "Install Soufflé with Homebrew or the signed DMG from GitHub, then open it from Applications.",
-      "Grant Microphone access, choose a speech model and wait for its first download. Keep the default Kyutai 1B model for streaming French and English.",
+      "Grant Microphone access, choose a speech model and wait for its first download. The default, Whisper Large V3 Turbo (1.6 GB), is multilingual. Choose Kyutai 1B instead to stream French or English text as you speak.",
       "Record a short dictation and check the text. Enable auto-paste and grant Accessibility access if you want the text inserted into the app you were using."
     ]
   },
@@ -54,7 +54,7 @@
     "description": "Compare local Kyutai, Whisper, Parakeet and Apple Speech in Soufflé: languages, live previews, storage and Me/Them meeting source separation on Apple Silicon.",
     "intro": "Kyutai streams text directly. Whisper and Parakeet decode audio windows while recording, so previews may change as more context arrives; stopping finalizes the remaining audio. Apple Speech provides progressive recognition on supported systems. All use the same Me/Them source distinction for meetings.",
     "steps": [
-      "For streaming dictation in French and English, start with Kyutai STT 1B FR/EN. It is also suitable for Me/Them separation in meetings.",
+      "Start with Whisper Large V3 Turbo, the default: it is multilingual. For dictation that streams as you speak, in French or English only, choose Kyutai STT 1B FR/EN. Both are also suitable for Me/Them separation in meetings.",
       "For other languages, compare Whisper, Parakeet and available Apple Speech. Whisper and Parakeet show revisable live previews and finalize at stop; all can keep Me/Them sources separate in meetings.",
       "In Settings → Transcription, choose a model that supports your language and let it finish downloading before you go offline. Apple Speech requires supported macOS 26 hardware and language assets; macOS manages those assets. The selected model's files can be deleted in Settings → Transcription; if it stays selected, it is downloaded again at the next launch."
     ]
