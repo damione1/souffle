@@ -11,6 +11,7 @@ use souffle_lib::db::snippets::SnippetEntry;
 use souffle_lib::engine::{Speaker, TranscriptionSegment};
 use souffle_lib::filter::DictionaryEntry;
 use souffle_lib::settings::{AppSettings, SummaryTemplate};
+use souffle_lib::snippets::SnippetPlacement;
 use souffle_lib::summary::{
     SummaryModelDescriptor, SummaryProviderChoice, SummaryProviderKind, SummaryProvidersStatus,
 };
@@ -894,6 +895,7 @@ fn snippet(id: i64, trigger: &str, expansion: &str) -> SnippetEntry {
         id,
         trigger: trigger.into(),
         expansion: expansion.into(),
+        placement: SnippetPlacement::suggested_for(trigger),
         created_at: String::new(),
     }
 }
@@ -1121,6 +1123,13 @@ fn long_lists(window: &MainWindow, position: ListPosition) {
         window.set_settings_dictionary_delete_error("Suppression impossible.".into());
         window.set_settings_snippet_delete_error_id(3);
         window.set_settings_snippet_delete_error("Suppression impossible.".into());
+        // A trigger too common to be safe, in the form and in the edited row.
+        window.set_settings_new_snippet_trigger_draft("merci".into());
+        window.set_settings_edit_snippet_trigger_draft("merci à vous".into());
+        window.set_settings_edit_snippet_expansion_draft("Merci {clipboard}, le {date}.".into());
+        window
+            .global::<SnippetTriggers>()
+            .set_edited_placement(SnippetPlacement::Anywhere.into());
     }
     lists.populate_suggestions(
         &(1..=LONG_SUGGESTION_ROWS)

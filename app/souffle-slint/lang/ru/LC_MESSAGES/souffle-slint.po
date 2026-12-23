@@ -2143,64 +2143,76 @@ msgstr "Включить звуки"
 msgid "settings.sounds.description"
 msgstr "Воспроизводить звук в начале и в конце записи."
 
-#: ui/components/settings/snippets_section.slint:45
+#: ui/components/settings/snippets_section.slint:77
 msgid "settings.snippets.title"
 msgstr "ГОЛОСОВЫЕ ЗАМЕНЫ"
 
-#: ui/components/settings/snippets_section.slint:52
+#: ui/components/settings/snippets_section.slint:84
 msgid "settings.snippets.description"
-msgstr "Произнесите фразу-триггер в начале диктовки"
+msgstr "Произнесите фразу-триггер во время диктовки"
 
-#: ui/components/settings/snippets_section.slint:53
+#: ui/components/settings/snippets_section.slint:85
 msgid "settings.snippets.matchingHint"
-msgstr "Регистр и диакритика не учитываются. Если замена сработала, правка с помощью ИИ не применяется."
+msgstr "Регистр, диакритика и пунктуация не учитываются. ИИ никогда не меняет вставленный текст."
 
-#: ui/components/settings/snippets_section.slint:71
-#: ui/components/settings/snippets_section.slint:184
+#: ui/components/settings/snippets_section.slint:38
+msgid "settings.snippets.anywhere"
+msgstr "В любом месте диктовки, а не только в начале"
+
+#: ui/components/settings/snippets_section.slint:43
+msgid "settings.snippets.tooCommon"
+msgstr "Эта фраза очень распространена: замена может сработать случайно."
+
+#: ui/components/settings/snippets_section.slint:125
+msgid "settings.snippets.variables"
+msgstr "{0}, {1} и {2} заменяются во время диктовки."
+
+#: ui/components/settings/snippets_section.slint:103
+#: ui/components/settings/snippets_section.slint:226
 msgid "settings.snippets.triggerColumn"
 msgstr "ТРИГГЕР"
 
-#: ui/components/settings/snippets_section.slint:74
-#: ui/components/settings/snippets_section.slint:75
-#: ui/components/settings/snippets_section.slint:187
+#: ui/components/settings/snippets_section.slint:106
+#: ui/components/settings/snippets_section.slint:107
+#: ui/components/settings/snippets_section.slint:229
 msgid "settings.snippets.trigger"
 msgstr "Фраза-триггер"
 
-#: ui/components/settings/snippets_section.slint:82
-#: ui/components/settings/snippets_section.slint:189
+#: ui/components/settings/snippets_section.slint:114
+#: ui/components/settings/snippets_section.slint:231
 msgid "settings.snippets.expansionColumn"
 msgstr "ТЕКСТ ЗАМЕНЫ"
 
-#: ui/components/settings/snippets_section.slint:85
+#: ui/components/settings/snippets_section.slint:117
 msgid "settings.snippets.expansion"
 msgstr "Текст для вставки"
 
-#: ui/components/settings/snippets_section.slint:86
-#: ui/components/settings/snippets_section.slint:192
+#: ui/components/settings/snippets_section.slint:118
+#: ui/components/settings/snippets_section.slint:234
 msgid "settings.snippets.textLabel"
 msgstr "Текст голосовой замены"
 
-#: ui/components/settings/snippets_section.slint:99
+#: ui/components/settings/snippets_section.slint:141
 msgid "settings.snippets.add"
 msgstr "Добавить замену"
 
-#: ui/components/settings/snippets_section.slint:111
+#: ui/components/settings/snippets_section.slint:153
 msgid "settings.snippets.empty"
 msgstr "Замен пока нет."
 
-#: ui/components/settings/snippets_section.slint:169
+#: ui/components/settings/snippets_section.slint:211
 msgid "settings.snippets.edit"
 msgstr "Изменить"
 
-#: ui/components/settings/snippets_section.slint:174
+#: ui/components/settings/snippets_section.slint:216
 msgid "settings.snippets.delete"
 msgstr "Удалить"
 
-#: ui/components/settings/snippets_section.slint:202
+#: ui/components/settings/snippets_section.slint:257
 msgid "settings.snippets.cancel"
 msgstr "Отменить"
 
-#: ui/components/settings/snippets_section.slint:207
+#: ui/components/settings/snippets_section.slint:262
 msgid "settings.snippets.save"
 msgstr "Сохранить"
 

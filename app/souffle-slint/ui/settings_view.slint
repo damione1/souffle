@@ -24,7 +24,7 @@ import { KitAppShell, KitStack, KitInline, KitFocusBackground, KitAlert, KitText
 import { LucideArrows } from "@kit-icons/arrows.slint";
 import { SettingsOptions } from "components/settings/settings_options.slint";
 import { SettingsTabBar, SettingsTabPage } from "components/settings/settings_tabs.slint";
-import { DataStats, TranscriptionPhase, AppTheme, AppLocale, PasteMethod, AudioRetention, AccessState, ShortcutField, ShortcutNotice, SettingsCaptureError, SummaryProvider, AppleIntelligenceUnavailableReason, SettingsTab, InstallBlockReason, UpdateRowStatus, DictionaryLearningMode } from "types.slint";
+import { DataStats, TranscriptionPhase, AppTheme, AppLocale, PasteMethod, AudioRetention, AccessState, ShortcutField, ShortcutNotice, SettingsCaptureError, SummaryProvider, AppleIntelligenceUnavailableReason, SettingsTab, InstallBlockReason, UpdateRowStatus, DictionaryLearningMode, SnippetPlacement } from "types.slint";
 import { ModelDeletionError, TranscriptionUnavailableReason, SystemSettingsPane } from "types.slint";
 import { CompactButton } from "./components/app_controls.slint";
 
@@ -277,11 +277,11 @@ export component SettingsView inherits KitAppShell {
     callback dictionary-edit-requested(int);
     callback dictionary-cancel-edit-requested();
     callback dictionary-save-edit-requested(string, string, string);
-    callback snippet-add-requested(string, string);
+    callback snippet-add-requested(string, string, SnippetPlacement);
     callback snippet-delete-requested(int);
     callback snippet-edit-requested(int);
     callback snippet-cancel-edit-requested();
-    callback snippet-save-edit-requested(int, string, string);
+    callback snippet-save-edit-requested(int, string, string, SnippetPlacement);
 
     KitFocusBackground {
         HorizontalLayout {
@@ -426,11 +426,11 @@ export component SettingsView inherits KitAppShell {
                                     edit-trigger-draft <=> root.edit-snippet-trigger-draft;
                                     edit-expansion-draft <=> root.edit-snippet-expansion-draft;
                                     update-error: root.snippet-update-error;
-                                    add-requested(trigger, expansion) => { root.snippet-add-requested(trigger, expansion); }
+                                    add-requested(trigger, expansion, placement) => { root.snippet-add-requested(trigger, expansion, placement); }
                                     delete-requested(id) => { root.snippet-delete-requested(id); }
                                     edit-requested(id) => { root.snippet-edit-requested(id); }
                                     cancel-edit-requested => { root.snippet-cancel-edit-requested(); }
-                                    save-edit-requested(id, trigger, expansion) => { root.snippet-save-edit-requested(id, trigger, expansion); }
+                                    save-edit-requested(id, trigger, expansion, placement) => { root.snippet-save-edit-requested(id, trigger, expansion, placement); }
                                 }
                         }
 

@@ -39,6 +39,7 @@ pub mod power;
 pub mod progress;
 pub mod session;
 pub mod settings;
+pub mod snippets;
 pub mod state;
 pub mod state_machine;
 pub mod summary;

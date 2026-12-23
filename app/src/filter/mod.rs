@@ -5,7 +5,7 @@ mod lexicon;
 pub mod session_terms;
 pub mod soundex;
 mod text_dictionary;
-mod text_filler;
+pub(crate) mod text_filler;
 mod text_whitespace;
 
 use std::path::{Path, PathBuf};
