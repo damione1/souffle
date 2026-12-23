@@ -576,15 +576,53 @@ fn find_ignore_ascii_case(hay: &str, needle: &str) -> Option<usize> {
     hay.to_ascii_lowercase().find(&needle.to_ascii_lowercase())
 }
 
+/// Words to compare with a marker. The recognizer may drop an apostrophe, so
+/// "app's" and "apps" are the same word.
+fn marker_words(text: &str) -> Vec<String> {
+    normalized_words(&text.replace(['\'', '’'], ""))
+}
+
+fn contains_run(words: &[String], run: &[String]) -> bool {
+    words.windows(run.len()).any(|window| window == run)
+}
+
+/// Enough words after a marker to reach past the name of the target app.
+const COPIED_WORDS: usize = 5;
+
+/// Where `output` starts copying the prompt at `marker`. The punctuation of a
+/// marker comes from the model, so once its words were dictated only the prompt
+/// text that follows, and was not dictated, tells a copy from the dictation.
+fn find_prompt_copy(
+    output: &str,
+    marker: &str,
+    said: &[String],
+    prompt: &[String],
+) -> Option<usize> {
+    let marker_run = marker_words(marker);
+    if !contains_run(said, &marker_run) {
+        return find_ignore_ascii_case(output, marker);
+    }
+    output
+        .to_ascii_lowercase()
+        .match_indices(&marker.to_ascii_lowercase())
+        .map(|(idx, _)| idx)
+        .find(|idx| {
+            let mut run = marker_words(&output[*idx..]);
+            run.truncate(marker_run.len() + COPIED_WORDS);
+            run.len() == marker_run.len() + COPIED_WORDS
+                && run.iter().any(|word| !said.contains(word))
+                && contains_run(prompt, &run)
+        })
+}
+
 /// Drop instruction text the model copied out of the user prompt. Markers
 /// that were actually dictated are left alone.
-fn strip_prompt_leakage(output: &str, transcript: &str) -> String {
+fn strip_prompt_leakage(output: &str, transcript: &str, prompt: &str) -> String {
+    let said = marker_words(transcript);
+    let prompt = marker_words(prompt);
     let mut cut = output.len();
     for marker in PROMPT_LEAK_MARKERS {
-        if find_ignore_ascii_case(transcript, marker).is_some() {
-            continue;
-        }
-        if let Some(idx) = find_ignore_ascii_case(output, marker) {
+        if let Some(idx) = find_prompt_copy(output, marker, &said, &prompt) {
             cut = cut.min(idx);
         }
     }
@@ -1329,7 +1367,7 @@ pub async fn polish_dictation_text(
         &model,
         &settings.ollama_url,
         &request.system,
-        request.user,
+        request.user.clone(),
         request.temperature,
         super::ollama::polish_budget(super::estimate_tokens(&stripped)),
         &no_op,
@@ -1352,6 +1390,7 @@ pub async fn polish_dictation_text(
     let (text, outcome) = judge_polish_response(
         template.id.as_str(),
         &template_prompt,
+        &request.user,
         request.instructed_in,
         &stripped,
         &raw,
@@ -1368,11 +1407,13 @@ pub async fn polish_dictation_text(
 }
 
 /// What a provider's answer does to `input`: the text to paste, and whether
-/// it is the rewrite or the input kept for a named reason. `instructed_in` is
-/// the language of the instructions it answers, when they were per language.
+/// it is the rewrite or the input kept for a named reason. `prompt` is the user
+/// prompt it answers and `instructed_in` the language of the instructions, when
+/// they were per language.
 fn judge_polish_response(
     template_id: &str,
     template_prompt: &str,
+    prompt: &str,
     instructed_in: Option<LanguageCode>,
     input: &str,
     raw: &str,
@@ -1386,7 +1427,7 @@ fn judge_polish_response(
         Some(language) => strip_answer_labels(template_id, language, &text, input),
         None => text,
     };
-    let text = strip_prompt_leakage(&text, input);
+    let text = strip_prompt_leakage(&text, input, prompt);
     if let Some(Err(rejection)) = instructed_in.map(|language| check_answer(language, input, &text))
     {
         return kept(PolishOutcome::Rejected(rejection));
@@ -1409,12 +1450,12 @@ fn judge_polish_response(
 #[cfg(test)]
 mod tests {
     use super::{
-        SUPERSEDED_CLEAN_PROMPTS, TEMPLATE_BULLETS, TEMPLATE_CLEAN, TEMPLATE_EMAIL,
-        TEMPLATE_NO_FILLERS, build_polish_user_prompt, clamp_polish_expansion,
+        PROMPT_LEAK_MARKERS, SUPERSEDED_CLEAN_PROMPTS, TEMPLATE_BULLETS, TEMPLATE_CLEAN,
+        TEMPLATE_EMAIL, TEMPLATE_NO_FILLERS, build_polish_user_prompt, clamp_polish_expansion,
         default_polish_templates, early_polish_dictation_result, effective_template_prompt,
         guard_polish_content, is_blank_for_polish, is_own_app_name, judge_polish_response,
-        merge_polish_templates, parse_polish_response, strip_invisible_chars, strip_prompt_leakage,
-        superseded_default_prompts,
+        merge_polish_templates, parse_polish_response, polish_request, strip_invisible_chars,
+        strip_prompt_leakage, superseded_default_prompts,
     };
     use crate::filter::DictionaryEntry;
     use crate::lid::LanguageCode;
@@ -2221,14 +2262,131 @@ mod tests {
     fn strip_prompt_leakage_drops_echoed_target_app_block() {
         let transcript = "Bonjour mesdames et messieurs, chers enfants,";
         let leaked = "Bonjour mesdames et messieurs, chers enfants,\n\n---\n\nTarget app: Soufflé\nMatch that app's usual tone and formatting conventions. Do not mention the app name in the output.";
-        assert_eq!(strip_prompt_leakage(leaked, transcript), transcript);
+        let prompt = build_polish_user_prompt("Clean this", transcript, &[], Some("Notes"));
+        assert_eq!(
+            strip_prompt_leakage(leaked, transcript, &prompt),
+            transcript
+        );
     }
 
     #[test]
     fn strip_prompt_leakage_keeps_a_dictated_target_app_line() {
         let transcript = "Target app: Mail\nPlease send this";
         let output = "Target app: Mail\nPlease send this.";
-        assert_eq!(strip_prompt_leakage(output, transcript), output);
+        let prompt = build_polish_user_prompt("Clean this", transcript, &[], Some("Mail"));
+        assert_eq!(strip_prompt_leakage(output, transcript, &prompt), output);
+    }
+
+    /// Judges `raw` against the request a shipped style really sends.
+    fn judge_shipped(template_id: &str, input: &str, raw: &str) -> (String, PolishOutcome) {
+        let template_prompt = default_polish_templates()
+            .into_iter()
+            .find(|template| template.id == template_id)
+            .unwrap()
+            .prompt;
+        let request = polish_request(
+            template_id,
+            &template_prompt,
+            input,
+            &[],
+            Some("Mail"),
+            "system",
+        );
+        judge_polish_response(
+            template_id,
+            &template_prompt,
+            &request.user,
+            request.instructed_in,
+            input,
+            raw,
+        )
+    }
+
+    #[test]
+    fn a_dictated_word_instructions_never_cuts_the_rewrite() {
+        for (input, line, bullets) in [
+            (
+                "here are the instructions first open the app then click on settings and choose French",
+                "Here are the instructions: first open the app, then click on settings and choose French.",
+                "Here are the instructions:\n- First open the app\n- Then click on settings\n- Choose French",
+            ),
+            (
+                "voici les instructions d'abord ouvre l'application puis clique sur les réglages et choisis le français",
+                "Voici les instructions: d'abord ouvre l'application, puis clique sur les réglages et choisis le français.",
+                "Voici les instructions:\n- D'abord ouvre l'application\n- Puis clique sur les réglages\n- Choisis le français",
+            ),
+        ] {
+            for (style, answer) in [
+                (super::TEMPLATE_CHAT, line),
+                (TEMPLATE_EMAIL, line),
+                (TEMPLATE_BULLETS, bullets),
+                (super::TEMPLATE_CODE, line),
+                (TEMPLATE_CLEAN, line),
+                (TEMPLATE_NO_FILLERS, line),
+            ] {
+                assert_eq!(
+                    judge_shipped(style, input, answer),
+                    (answer.to_string(), PolishOutcome::Changed),
+                    "{style}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn every_marker_is_kept_when_its_words_were_dictated_and_cut_otherwise() {
+        for marker in PROMPT_LEAK_MARKERS {
+            let output = format!("Please note this. {marker} blue and green.");
+            let heard = marker.to_lowercase().replace([':', '/', '\''], "");
+            for transcript in [
+                format!("please note this {heard} blue and green"),
+                format!("please note this {marker} blue and green"),
+            ] {
+                let prompt = build_polish_user_prompt("Clean this", &transcript, &[], Some("Mail"));
+                assert_eq!(
+                    strip_prompt_leakage(&output, &transcript, &prompt),
+                    output,
+                    "{marker}"
+                );
+            }
+            let transcript = "please note this blue and green";
+            let prompt = build_polish_user_prompt("Clean this", transcript, &[], Some("Mail"));
+            assert_eq!(
+                strip_prompt_leakage(&output, transcript, &prompt),
+                "Please note this.",
+                "{marker}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_copied_instruction_is_removed_even_when_its_marker_was_dictated() {
+        let input = "please follow the instructions for the target app before noon";
+        let said = "Please follow the instructions: they are for the target app, before noon.";
+        let chat = default_polish_templates()
+            .into_iter()
+            .find(|template| template.id == super::TEMPLATE_CHAT)
+            .unwrap()
+            .prompt;
+        for copied in [
+            format!("Instructions:\n{chat}"),
+            "Target app: Mail\nMatch that app's usual tone and formatting conventions.".into(),
+        ] {
+            assert_eq!(
+                judge_shipped(super::TEMPLATE_CHAT, input, &format!("{said}\n\n{copied}")),
+                (said.to_string(), PolishOutcome::Changed),
+                "{copied}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_dictated_target_app_is_kept_when_it_is_the_focused_app() {
+        let transcript = "the target app is visual studio code";
+        let output = "Target app: Visual Studio Code";
+        let prompt =
+            build_polish_user_prompt("Clean this", transcript, &[], Some("Visual Studio Code"));
+        assert_eq!(strip_prompt_leakage(output, transcript, &prompt), output);
     }
 
     #[test]
@@ -2576,7 +2734,14 @@ mod tests {
             .prompt;
         let input = "euh on se voit mardi a la gare. Ne prends pas la voiture.";
         let judge = |raw: &str| {
-            judge_polish_response(TEMPLATE_CLEAN, &clean, Some(LanguageCode::Fr), input, raw)
+            judge_polish_response(
+                TEMPLATE_CLEAN,
+                &clean,
+                input,
+                Some(LanguageCode::Fr),
+                input,
+                raw,
+            )
         };
 
         assert_eq!(
