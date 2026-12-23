@@ -25,6 +25,9 @@ export global ErrorLabels {
         if error == "MEETING_FINALIZATION_TIMEOUT" {
             return @tr("home.meeting.timeout");
         }
+        if error == "MICROPHONE_DENIED" {
+            return @tr("home.microphone.denied");
+        }
         return error;
     }
 }

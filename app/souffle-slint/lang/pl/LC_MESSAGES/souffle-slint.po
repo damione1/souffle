@@ -671,6 +671,10 @@ msgstr "Kończenie spotkania zostało nieoczekiwanie przerwane."
 msgid "home.meeting.timeout"
 msgstr "Kończenie spotkania trwało ponad 30 sekund."
 
+#: ui/components/error_labels.slint:29
+msgid "home.microphone.denied"
+msgstr "Nie można dyktować: Soufflé nie ma uprawnienia Mikrofon. Zezwól na dostęp w Ustawieniach systemowych i spróbuj ponownie."
+
 #: ui/components/live_transcript_paragraph.slint:55
 msgid "recording.correct"
 msgstr "Popraw"

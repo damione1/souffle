@@ -238,7 +238,7 @@ mod tests {
     use tracing_subscriber::layer::SubscriberExt;
 
     use super::*;
-    use crate::summary::{PolishRejection, SummaryProviderChoice};
+    use crate::summary::{PolishRejection, PolishSkip, SummaryProviderChoice};
 
     #[derive(Clone)]
     struct Buffer(Arc<Mutex<Vec<u8>>>);
@@ -280,6 +280,7 @@ mod tests {
             ),
             (PolishOutcome::Error(PolishFailure::RequestFailed), raw),
             (PolishOutcome::TimedOut, raw),
+            (PolishOutcome::Skipped(PolishSkip::UncertainLanguage), raw),
         ] {
             let rewrite = DictationRewrite {
                 outcome,
