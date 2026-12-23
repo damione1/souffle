@@ -2500,6 +2500,14 @@ msgstr "напр. техника"
 msgid "settings.dictionary.category"
 msgstr "Категория (необязательно)"
 
+#: ui/components/settings/dictionary_section.slint:244
+msgid "settings.dictionary.cancel"
+msgstr "Отменить"
+
+#: ui/components/settings/dictionary_section.slint:249
+msgid "settings.dictionary.save"
+msgstr "Сохранить"
+
 #: ui/components/settings/dictionary_section.slint:234
 msgid "settings.dictionary.add"
 msgstr "Добавить"
@@ -2507,6 +2515,10 @@ msgstr "Добавить"
 #: ui/components/settings/dictionary_section.slint:251
 msgid "settings.dictionary.empty"
 msgstr "Записей пока нет."
+
+#: ui/components/settings/dictionary_section.slint:334
+msgid "settings.dictionary.edit"
+msgstr "Изменить"
 
 #: ui/components/settings/dictionary_section.slint:311
 msgid "settings.dictionary.delete"

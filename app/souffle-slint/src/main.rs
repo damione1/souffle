@@ -1942,7 +1942,7 @@ fn save_dictionary_alias(handle: &AppHandle, term: &str, pronunciation: &str) {
     let pronunciation = pronunciation.trim();
     let pronunciation = (!pronunciation.is_empty()).then(|| pronunciation.to_string());
     if let Err(e) =
-        souffle_lib::commands::add_dictionary_entry(Arc::clone(handle), term, pronunciation, None)
+        souffle_lib::commands::save_dictionary_alias(Arc::clone(handle), term, pronunciation)
     {
         eprintln!("Failed to add dictionary alias: {e}");
     }
@@ -2887,6 +2887,7 @@ async fn finalize_dictation(
     if raw_text.is_empty() {
         return Ok(None);
     }
+    let raw_text = souffle_lib::commands::correct_dictation_text(Arc::clone(&handle), raw_text);
 
     let entry_id =
         souffle_lib::commands::add_dictation_entry(Arc::clone(&handle), raw_text.clone())?;
@@ -6865,7 +6866,7 @@ fn wire_callbacks(
             return;
         };
         let state = Arc::clone(&handle);
-        let draft = lists_ui::DictionaryAddDraft {
+        let draft = lists_ui::DictionaryDraft {
             term: term.to_string(),
             pronunciation: pronunciation.to_string(),
             category: category.to_string(),
@@ -6921,6 +6922,7 @@ fn wire_callbacks(
             }
         }
     });
+    lists_ui::connect_dictionary_editing(window, tauri_handle.clone(), lists_models.clone());
 
     let weak = window.as_weak();
     let handle = tauri_handle.clone();

@@ -14,8 +14,10 @@ use slint::{ComponentHandle, Model, VecModel};
 use souffle_lib::db::dictionary::DictionarySuggestion;
 use souffle_lib::db::snippets::SnippetEntry;
 use souffle_lib::filter::DictionaryEntry;
+use souffle_lib::state::AppState;
 use std::cell::Cell;
 use std::rc::Rc;
+use std::sync::Arc;
 
 pub(crate) fn mutate_dictionary_suggestion(
     weak: slint::Weak<MainWindow>,
@@ -87,8 +89,8 @@ const SNIPPET_ROW_HEIGHT_PX: f32 = 58.0;
 const SNIPPET_ERROR_ROW_HEIGHT_PX: f32 = 80.0;
 const SNIPPET_EDITING_ROW_HEIGHT_PX: f32 = 236.0;
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct DictionaryAddDraft {
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub(crate) struct DictionaryDraft {
     pub term: String,
     pub pronunciation: String,
     pub category: String,
@@ -307,16 +309,125 @@ fn sync_rows_by_id<T: Clone + PartialEq + 'static>(
     }
 }
 
+impl DictionaryDraft {
+    /// The term, then the aliases and the category, each absent when left blank.
+    fn fields(&self) -> (String, Option<String>, Option<String>) {
+        let filled = |field: &String| (!field.is_empty()).then(|| field.clone());
+        (
+            self.term.clone(),
+            filled(&self.pronunciation),
+            filled(&self.category),
+        )
+    }
+}
+
 pub(crate) fn submit_dictionary_add(
-    draft: DictionaryAddDraft,
+    draft: DictionaryDraft,
     add: impl FnOnce(String, Option<String>, Option<String>) -> Result<DictionaryEntry, String>,
-) -> ListMutation<DictionaryEntry, DictionaryAddDraft> {
-    let pronunciation = (!draft.pronunciation.is_empty()).then(|| draft.pronunciation.clone());
-    let category = (!draft.category.is_empty()).then(|| draft.category.clone());
-    match add(draft.term.clone(), pronunciation, category) {
+) -> ListMutation<DictionaryEntry, DictionaryDraft> {
+    let (term, pronunciation, category) = draft.fields();
+    match add(term, pronunciation, category) {
         Ok(entry) => ListMutation::Committed(entry),
         Err(error) => ListMutation::Rejected { draft, error },
     }
+}
+
+pub(crate) fn submit_dictionary_update(
+    draft: DictionaryDraft,
+    update: impl FnOnce(String, Option<String>, Option<String>) -> Result<(), String>,
+) -> ListMutation<(), DictionaryDraft> {
+    let (term, pronunciation, category) = draft.fields();
+    match update(term, pronunciation, category) {
+        Ok(()) => ListMutation::Committed(()),
+        Err(error) => ListMutation::Rejected { draft, error },
+    }
+}
+
+fn show_dictionary_draft(window: &MainWindow, draft: DictionaryDraft) {
+    window.set_settings_new_dictionary_term_draft(draft.term.into());
+    window.set_settings_new_dictionary_pronunciation_draft(draft.pronunciation.into());
+    window.set_settings_new_dictionary_category_draft(draft.category.into());
+}
+
+/// Editing a dictionary entry: "Edit" on a row puts the entry in the form
+/// above the list, which then saves it instead of adding one. Which entry is
+/// being edited is tracked here, not in `.slint` state, as for snippets.
+pub(crate) fn connect_dictionary_editing(
+    window: &MainWindow,
+    handle: Arc<AppState>,
+    models: Rc<SettingsListModels>,
+) {
+    let editing: Rc<Cell<Option<i64>>> = Rc::new(Cell::new(None));
+
+    let weak = window.as_weak();
+    let read_handle = Arc::clone(&handle);
+    let edited = editing.clone();
+    window.on_settings_dictionary_edit_requested(move |id| {
+        let Some(window) = weak.upgrade() else { return };
+        let id = i64::from(id);
+        let entry = match souffle_lib::commands::list_dictionary(Arc::clone(&read_handle)) {
+            Ok(entries) => entries.into_iter().find(|entry| entry.id == id),
+            Err(e) => {
+                eprintln!("Failed to load dictionary: {e}");
+                None
+            }
+        };
+        let Some(entry) = entry else { return };
+        edited.set(Some(id));
+        window.set_settings_dictionary_editing(true);
+        window.set_settings_dictionary_add_error("".into());
+        show_dictionary_draft(
+            &window,
+            DictionaryDraft {
+                term: entry.term,
+                pronunciation: entry.pronunciation.unwrap_or_default(),
+                category: entry.category.unwrap_or_default(),
+            },
+        );
+    });
+
+    let weak = window.as_weak();
+    let edited = editing.clone();
+    window.on_settings_dictionary_cancel_edit_requested(move || {
+        edited.set(None);
+        if let Some(window) = weak.upgrade() {
+            window.set_settings_dictionary_editing(false);
+            window.set_settings_dictionary_add_error("".into());
+            show_dictionary_draft(&window, DictionaryDraft::default());
+        }
+    });
+
+    let weak = window.as_weak();
+    window.on_settings_dictionary_save_edit_requested(move |term, pronunciation, category| {
+        let (Some(window), Some(id)) = (weak.upgrade(), editing.get()) else {
+            return;
+        };
+        let draft = DictionaryDraft {
+            term: term.to_string(),
+            pronunciation: pronunciation.to_string(),
+            category: category.to_string(),
+        };
+        let state = Arc::clone(&handle);
+        let result = submit_dictionary_update(draft, move |term, pronunciation, category| {
+            souffle_lib::commands::update_dictionary_entry(state, id, term, pronunciation, category)
+        });
+        match result {
+            ListMutation::Committed(()) => {
+                editing.set(None);
+                window.set_settings_dictionary_editing(false);
+                window.set_settings_dictionary_add_error("".into());
+                show_dictionary_draft(&window, DictionaryDraft::default());
+                match souffle_lib::commands::list_dictionary(Arc::clone(&handle)) {
+                    Ok(entries) => models.populate_dictionary(&entries),
+                    Err(e) => eprintln!("Failed to reload dictionary: {e}"),
+                }
+            }
+            ListMutation::Rejected { draft, error } => {
+                show_dictionary_draft(&window, draft);
+                window.set_settings_dictionary_add_error(error.into());
+            }
+        }
+    });
 }
 
 pub(crate) fn submit_dictionary_delete(
@@ -471,7 +582,7 @@ mod tests {
 
     #[test]
     fn injected_dictionary_database_failures_return_every_field_and_deleted_id() {
-        let draft = DictionaryAddDraft {
+        let draft = DictionaryDraft {
             term: "Kubernetes".into(),
             pronunciation: "k8s".into(),
             category: "tech".into(),
@@ -489,6 +600,19 @@ mod tests {
             ListMutation::Committed(_) => panic!("injected insert failure committed"),
         }
 
+        match submit_dictionary_update(draft.clone(), |_, _, _| {
+            Err("injected dictionary update failure".into())
+        }) {
+            ListMutation::Rejected {
+                draft: retained,
+                error,
+            } => {
+                assert_eq!(retained, draft);
+                assert!(error.contains("update"));
+            }
+            ListMutation::Committed(()) => panic!("injected update failure committed"),
+        }
+
         match submit_dictionary_delete(7, |_| Err("injected dictionary delete failure".into())) {
             ListMutation::Rejected { draft: id, error } => {
                 assert_eq!(id, 7);
@@ -496,6 +620,22 @@ mod tests {
             }
             ListMutation::Committed(()) => panic!("injected delete failure committed"),
         }
+    }
+
+    #[test]
+    fn a_dictionary_update_sends_blank_aliases_and_category_as_absent() {
+        let draft = DictionaryDraft {
+            term: "Ollama".into(),
+            pronunciation: String::new(),
+            category: String::new(),
+        };
+        let sent = Cell::new(None);
+        let result = submit_dictionary_update(draft, |term, pronunciation, category| {
+            sent.set(Some((term, pronunciation, category)));
+            Ok(())
+        });
+        assert!(matches!(result, ListMutation::Committed(())));
+        assert_eq!(sent.take(), Some(("Ollama".to_string(), None, None)));
     }
 
     #[test]

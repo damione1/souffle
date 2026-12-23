@@ -2511,6 +2511,14 @@ msgstr "np. technika"
 msgid "settings.dictionary.category"
 msgstr "Kategoria (opcjonalnie)"
 
+#: ui/components/settings/dictionary_section.slint:244
+msgid "settings.dictionary.cancel"
+msgstr "Anuluj"
+
+#: ui/components/settings/dictionary_section.slint:249
+msgid "settings.dictionary.save"
+msgstr "Zapisz"
+
 #: ui/components/settings/dictionary_section.slint:234
 msgid "settings.dictionary.add"
 msgstr "Dodaj"
@@ -2518,6 +2526,10 @@ msgstr "Dodaj"
 #: ui/components/settings/dictionary_section.slint:251
 msgid "settings.dictionary.empty"
 msgstr "Brak wpisów."
+
+#: ui/components/settings/dictionary_section.slint:334
+msgid "settings.dictionary.edit"
+msgstr "Edytuj"
 
 #: ui/components/settings/dictionary_section.slint:311
 msgid "settings.dictionary.delete"

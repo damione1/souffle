@@ -187,6 +187,7 @@ export component SettingsView inherits KitAppShell {
     in property <string> dictionary-add-error;
     in property <int> dictionary-delete-error-id;
     in property <string> dictionary-delete-error;
+    in property <bool> dictionary-editing;
     in property <[SnippetRow]> snippets;
     in property <string> snippet-add-error;
     in property <int> snippet-delete-error-id;
@@ -273,6 +274,9 @@ export component SettingsView inherits KitAppShell {
     callback dictionary-suggestion-dismiss-requested(int);
     callback dictionary-add-requested(string, string, string);
     callback dictionary-delete-requested(int);
+    callback dictionary-edit-requested(int);
+    callback dictionary-cancel-edit-requested();
+    callback dictionary-save-edit-requested(string, string, string);
     callback snippet-add-requested(string, string);
     callback snippet-delete-requested(int);
     callback snippet-edit-requested(int);
@@ -398,11 +402,15 @@ export component SettingsView inherits KitAppShell {
                                     add-error: root.dictionary-add-error;
                                     delete-error-id: root.dictionary-delete-error-id;
                                     delete-error: root.dictionary-delete-error;
+                                    editing: root.dictionary-editing;
                                     learning-mode-changed(value) => { root.dictionary-learning-mode-changed(value); }
                                     suggestion-accept-requested(id) => { root.dictionary-suggestion-accept-requested(id); }
                                     suggestion-dismiss-requested(id) => { root.dictionary-suggestion-dismiss-requested(id); }
                                     add-requested(term, pronunciation, category) => { root.dictionary-add-requested(term, pronunciation, category); }
                                     delete-requested(id) => { root.dictionary-delete-requested(id); }
+                                    edit-requested(id) => { root.dictionary-edit-requested(id); }
+                                    cancel-edit-requested => { root.dictionary-cancel-edit-requested(); }
+                                    save-edit-requested(term, pronunciation, category) => { root.dictionary-save-edit-requested(term, pronunciation, category); }
                                 }
 
                                 if trans-page.mounted: SnippetsSection {
