@@ -271,7 +271,7 @@
           "p": "É você quem configura essa conexão e escolhe quais dados o serviço recebe. O Soufflé não ativa nenhum compartilhamento na nuvem nem sincronização automática."
         },
         {
-          "p": "Saiba mais: <a href=\"/pt-br/docs/privacy-and-data/#mcp\">conecte um cliente MCP às suas transcrições</a>."
+          "p": "Saiba mais: <a href=\"/pt-br/docs/mcp-and-command-line/\">conecte um cliente MCP às suas transcrições</a>."
         }
       ]
     },
@@ -1234,6 +1234,15 @@
         },
         {
           "p": "<strong>Correção por dicionário</strong>, em Ajustes → Áudio, desativa a correção sem apagar seus termos."
+        }
+      ]
+    },
+    {
+      "id": "connected-tools",
+      "h": "Servidor MCP e linha de comando",
+      "blocks": [
+        {
+          "p": "O servidor MCP e a linha de comando agora têm <a href=\"/pt-br/docs/mcp-and-command-line/\">um guia próprio</a>. O servidor não faz nenhuma conexão de rede própria, mas o cliente que você conectar pode enviar o que lê ao próprio provedor de IA."
         }
       ]
     }

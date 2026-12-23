@@ -271,7 +271,7 @@
           "p": "You configure this connection yourself and choose what data the service receives. Soufflé does not enable cloud sharing or synchronization automatically."
         },
         {
-          "p": "Learn more: <a href=\"/docs/privacy-and-data/#mcp\">connect an MCP client to your transcripts</a>."
+          "p": "Learn more: <a href=\"/docs/mcp-and-command-line/\">connect an MCP client to your transcripts</a>."
         }
       ]
     },
@@ -1234,6 +1234,15 @@
         },
         {
           "p": "<strong>Dictionary correction</strong>, in Settings → Audio, turns the correction off without deleting your terms."
+        }
+      ]
+    },
+    {
+      "id": "connected-tools",
+      "h": "MCP server and command line",
+      "blocks": [
+        {
+          "p": "The MCP server and the command line now have <a href=\"/docs/mcp-and-command-line/\">their own guide</a>. The server makes no network connection of its own, but the client you connect can send what it reads to its own AI provider."
         }
       ]
     }

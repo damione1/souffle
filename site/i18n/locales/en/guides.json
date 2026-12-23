@@ -71,12 +71,22 @@
   },
   "privacy-and-data": {
     "title": "Privacy, local data and exports in Soufflé",
-    "description": "See Soufflé's network connections, local data folder, export and deletion options, plus MCP and command-line access. Understand the remote Ollama exception.",
-    "intro": "Speech recognition runs locally and your archive lives in a folder you control. This guide lists network connections, explains exports and deletion, and shows how MCP clients or the command line can use your transcripts.",
+    "description": "See Soufflé's network connections, local data folder, export and deletion options. Understand the remote Ollama exception and what a connected tool can read.",
+    "intro": "Speech recognition runs locally and your archive lives in a folder you control. This guide lists network connections, explains exports and deletion, and says what a connected tool can do with your transcripts.",
     "steps": [
       "Leave Ollama on localhost if you want summary and dictation-polish requests to remain on this Mac. A remote server you choose receives the text sent for those tasks.",
       "Use Settings → System → Data to reveal or export your archive. Back up the data folder before moving or deleting it.",
       "Choose a meeting export for a single transcript, or use the archive export for everything. Connect an MCP client only when you want it to have access to your local transcripts."
+    ]
+  },
+  "mcp-and-command-line": {
+    "title": "Local MCP server and command line",
+    "description": "Let Claude Desktop, Claude Code or another MCP client search your Soufflé meetings and dictations. The server is local, read-only and free.",
+    "intro": "Your transcripts can be read by the tools you already use. The server opens the database read-only and makes no network connection. The client you connect may send what it reads to its own AI provider.",
+    "steps": [
+      "Open Settings → System → MCP server and copy the configuration.",
+      "Paste it into your MCP client, then restart the client.",
+      "Ask it to find a recent meeting."
     ]
   },
   "troubleshooting": {

@@ -72,11 +72,21 @@
   "privacy-and-data": {
     "title": "Privacidade, dados locais e exportação",
     "description": "Veja quais conexões o Soufflé faz, onde ficam seus dados, como exportar ou apagar tudo e o que muda com um servidor Ollama remoto.",
-    "intro": "Depois de baixar o modelo, a transcrição roda no Mac, sem internet. Seus dados ficam em uma pasta que você controla. Este guia lista as conexões de rede, explica a exportação e a exclusão e mostra como clientes MCP ou a linha de comando podem usar suas transcrições.",
+    "intro": "Depois de baixar o modelo, a transcrição roda no Mac, sem internet. Seus dados ficam em uma pasta que você controla. Este guia lista as conexões de rede, explica a exportação e a exclusão e diz o que uma ferramenta conectada pode fazer com suas transcrições.",
     "steps": [
       "Mantenha o Ollama em localhost se quiser que os pedidos de resumo e de refinamento do ditado fiquem neste Mac. Um servidor remoto escolhido por você recebe o texto enviado para essas tarefas.",
       "Use Ajustes → Sistema → Dados para mostrar a pasta ou exportar tudo. Faça backup da pasta de dados antes de movê-la ou apagá-la.",
       "Exporte uma reunião para obter uma única transcrição ou use a exportação completa para levar tudo. Conecte um cliente MCP só quando quiser dar a ele acesso às suas transcrições locais."
+    ]
+  },
+  "mcp-and-command-line": {
+    "title": "Servidor MCP local e linha de comando",
+    "description": "Deixe o Claude Desktop, o Claude Code ou outro cliente MCP buscar nas suas reuniões e ditados do Soufflé. Servidor local, somente leitura e grátis.",
+    "intro": "As ferramentas que você já usa podem ler suas transcrições. O servidor abre o banco de dados somente para leitura e não se conecta à rede. O cliente que você conectar pode enviar o que lê ao próprio provedor de IA.",
+    "steps": [
+      "Abra Ajustes → Sistema → Servidor MCP e copie a configuração.",
+      "Cole no seu cliente MCP e reinicie o cliente.",
+      "Peça a ele para encontrar uma reunião recente."
     ]
   },
   "troubleshooting": {

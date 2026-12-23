@@ -1,0 +1,280 @@
+{
+  "dictation": {
+    "title": "Gratis offline dicteren op je Mac | Soufflé",
+    "description": "Praat in Mail, Slack of je editor en de tekst komt bij je cursor te staan. Soufflé draait op je Mac, werkt offline en is gratis, zonder woordlimiet.",
+    "linkLabel": "Offline dicteren op je Mac: wat Soufflé doet",
+    "h1": "Offline dicteren in elke app op je Mac",
+    "lede": "Soufflé is een gratis opensource-app om te dicteren op Macs met Apple Silicon. Druk op een sneltoets, praat, en de tekst komt in de app die je gebruikt. Het spraakmodel draait op je Mac. Zodra het is gedownload, kun je offline dicteren.",
+    "steps": {
+      "title": "Zo werkt het",
+      "items": [
+        {
+          "h": "Druk op de sneltoets",
+          "d": "Met ⌘ ⇧ Space start je een dictaat vanuit elke app. Je kunt de sneltoets wijzigen, of een toets kiezen die je ingedrukt houdt terwijl je praat."
+        },
+        {
+          "h": "Praat",
+          "d": "Een kleine overlay laat zien dat Soufflé luistert. Druk nog een keer op de sneltoets om te stoppen, of op Esc om het dictaat weg te gooien."
+        },
+        {
+          "h": "De tekst verschijnt",
+          "d": "Met de toestemming Toegankelijkheid zet Soufflé de tekst op de plek van je cursor. Zonder die toestemming, of als je dat liever hebt, wordt de tekst gekopieerd en plak je die zelf."
+        }
+      ]
+    },
+    "sections": [
+      {
+        "id": "dictionary",
+        "title": "Jouw woorden, op jouw manier gespeld",
+        "body": "Spraakmodellen gaan de mist in bij namen en vakjargon. Soufflé verbetert die achteraf, met een woordenlijst die op je Mac blijft.",
+        "facts": [
+          "Voeg een naam of vakterm één keer toe. Komt die er nog steeds verkeerd uit, voeg dan toe wat Soufflé ervan maakte.",
+          "Verbeter je na twee dictaten hetzelfde woord, dan voegt Soufflé het voor je toe. Met één klik draai je dat terug.",
+          "Spraakfragmenten: zeg een korte zin en de tekst die je hebt klaargezet, komt ervoor in de plaats. Je kunt een fragment ook midden in een zin laten werken.",
+          "In een fragment kun je de datum van vandaag, de tijd of de inhoud van je klembord opnemen.",
+          "Gewone Franse en Engelse woorden blijven zoals ze zijn, ook als ze klinken als een van jouw termen."
+        ],
+        "more": "Woordenlijst en fragmenten instellen"
+      },
+      {
+        "id": "rewrite",
+        "title": "Eerst bijschaven, als je dat wilt",
+        "body": "Als je stopt, kan een taalmodel de tekst verbeteren voordat die wordt ingevoegd. Dat gaat via Apple Intelligence of Ollama. Heb je geen van beide, dan krijg je de tekst zoals die is verstaan. Je kunt het bijschaven uitzetten.",
+        "facts": [
+          "Zes stijlen, van licht opschonen tot een kort chatbericht. De instructies van elke stijl kun je zelf aanpassen.",
+          "Een stijl per app: regels voor Slack, Mail, Xcode en Visual Studio Code staan klaar en blijven uit tot je ze aanzet.",
+          "Soufflé controleert het antwoord. Doet het model er te lang over, of gaat bij het opschonen een deel van je woorden verloren, dan wordt ingevoegd wat je zelf hebt gezegd.",
+          "Wat je hebt gezegd, blijft in de geschiedenis staan, naast de bijgeschaafde versie. Ook daar kan een fout in zitten, dus lees de tekst na voordat je iets verstuurt."
+        ],
+        "more": "Bekijk de stijlen en hun beperkingen"
+      },
+      {
+        "id": "models",
+        "title": "Je taal bepaalt het model",
+        "body": "Je kiest één spraakmodel en kunt later overstappen. Het wordt één keer gedownload en draait daarna op je Mac.",
+        "rows": [
+          {
+            "k": "Kyutai STT 1B FR/EN",
+            "v": "Frans en Engels. Schrijft mee terwijl je praat. 2,4 GB."
+          },
+          {
+            "k": "Kyutai STT 2.6B EN",
+            "v": "Alleen Engels. Schrijft mee terwijl je praat. 5,6 GB."
+          },
+          {
+            "k": "Whisper Large V3 Turbo",
+            "v": "100 talen, waaronder Nederlands. Toont een voorbeeld en daarna de definitieve tekst als je stopt. 1,6 GB."
+          },
+          {
+            "k": "Parakeet TDT 0.6B v3",
+            "v": "25 talen, waaronder Nederlands. Toont een voorbeeld en daarna de definitieve tekst als je stopt. 670 MB."
+          },
+          {
+            "k": "Apple Speech",
+            "v": "De talen die macOS biedt, op Macs met Apple Silicon en macOS 26 of nieuwer. Schrijft mee terwijl je praat."
+          }
+        ],
+        "more": "Vergelijk de modellen"
+      },
+      {
+        "id": "privacy",
+        "title": "Wat je Mac verlaat",
+        "body": "Je stem niet. De app maakt een paar verbindingen, en via geen daarvan wordt audio verstuurd.",
+        "facts": [
+          "Het spraakmodel wordt één keer gedownload van Hugging Face.",
+          "De app vraagt aan GitHub of er een nieuwere versie is. Dat kun je uitzetten.",
+          "Het optionele bijschaven blijft op je Mac met Apple Intelligence of een lokale Ollama-server. Vul je het adres van een externe Ollama-server in, dan ontvangt die server de tekst.",
+          "Er is geen account, geen abonnement en geen woordlimiet. De code is open source onder de GPL."
+        ],
+        "more": "Bekijk alle verbindingen"
+      },
+      {
+        "id": "requirements",
+        "title": "Wat je nodig hebt",
+        "body": "Een Mac met Apple Silicon en genoeg schijfruimte voor één spraakmodel.",
+        "rows": [
+          {
+            "k": "Mac",
+            "v": "Apple Silicon"
+          },
+          {
+            "k": "macOS",
+            "v": "13 of nieuwer"
+          },
+          {
+            "k": "Schijfruimte",
+            "v": "670 MB tot 5,6 GB, afhankelijk van het model"
+          },
+          {
+            "k": "Toestemmingen",
+            "v": "Microfoon, en Toegankelijkheid om tekst in te voegen"
+          },
+          {
+            "k": "Bijschaven",
+            "v": "Optioneel: Apple Intelligence of Ollama"
+          }
+        ],
+        "more": "Installeer de app en maak je eerste dictaat"
+      },
+      {
+        "id": "limits",
+        "title": "Wat Soufflé niet doet",
+        "body": "Goed om te weten voordat je de app downloadt.",
+        "facts": [
+          "Soufflé werkt alleen op Macs met Apple Silicon. Er is geen versie voor Intel-Macs, Windows of Linux.",
+          "Whisper en Parakeet schrijven niet woord voor woord mee. Ze tonen een voorbeeld en leggen de tekst vast als je stopt.",
+          "Het spraakmodel krijgt je woordenlijst niet te zien. Een term wordt alleen verbeterd als de spelling of de klank er dicht genoeg bij zit.",
+          "Leren van je correcties werkt alleen als Soufflé de tekst zelf invoegt.",
+          "Voor het bijschaven is Apple Intelligence of Ollama nodig, en de controle haalt niet elke fout eruit."
+        ]
+      }
+    ],
+    "also": {
+      "title": "Soufflé transcribeert ook vergaderingen",
+      "body": "Dezelfde app schrijft een gesprek uit op basis van het geluid van je Mac, zonder bot. Jouw stem staat onder Ik. Alle stemmen aan de andere kant staan samen onder Anderen."
+    },
+    "close": {
+      "title": "Dicteer je volgende bericht.",
+      "sub": "Download de app, kies één keer een spraakmodel, druk op de sneltoets en praat."
+    }
+  },
+  "meetings": {
+    "title": "Vergaderingen lokaal transcriberen op Mac, gratis | Soufflé",
+    "description": "Transcribeer een gesprek via het geluid van je Mac, zonder bot in de vergadering. Jouw stem blijft los van de rest. Gratis, open source en offline.",
+    "linkLabel": "Vergaderingen transcriberen zonder bot: wat Soufflé doet",
+    "h1": "Transcribeer vergaderingen op je Mac, zonder bot in het gesprek",
+    "lede": "Soufflé neemt je microfoon en het geluid van je Mac op en zet de vergadering om in tekst. Er komt niemand bij in het gesprek en de audio blijft op je Mac. Jouw stem staat onder Ik, alle andere stemmen staan onder Anderen.",
+    "steps": {
+      "title": "Zo werkt het",
+      "items": [
+        {
+          "h": "Start als het gesprek begint",
+          "d": "Start een vergadering in Soufflé of vanuit een agenda-activiteit van vandaag. Welke belapp je gebruikt, maakt niet uit: Soufflé luistert naar je Mac, niet naar de app."
+        },
+        {
+          "h": "Twee bronnen naast elkaar",
+          "d": "Je microfoon is de ene bron, het geluid dat je Mac afspeelt de andere. Beide worden al tijdens de vergadering getranscribeerd."
+        },
+        {
+          "h": "Stop, en de tekst is van jou",
+          "d": "Het transcript wordt op je Mac bewaard. Zoek terug wat er is gezegd, verbeter een alinea of exporteer de vergadering."
+        }
+      ]
+    },
+    "sections": [
+      {
+        "id": "meetings",
+        "title": "Ik en Anderen, en verder niets",
+        "body": "<em class=\"me\">Ik</em> is wat je microfoon hoort. <em class=\"them\">Anderen</em> is wat je Mac afspeelt: alle stemmen aan de andere kant samen, wie er ook praat.",
+        "facts": [
+          "Soufflé houdt de mensen aan de andere kant niet uit elkaar en koppelt geen namen aan stemmen.",
+          "Elk ander geluid dat je Mac tijdens het gesprek afspeelt, komt onder hetzelfde label.",
+          "Mensen die bij je in de kamer zitten, praten in jouw microfoon en komen dus onder jouw label.",
+          "Je kunt bijhouden wie erbij was, met de hand of vanuit de agenda-activiteit. Die lijst is een notitie: er staat niet in wie wat heeft gezegd."
+        ],
+        "more": "Zo neem je een vergadering op"
+      },
+      {
+        "id": "autostop",
+        "title": "Minder om op te letten tijdens het gesprek",
+        "body": "Soufflé kan je vooraf aan een vergadering herinneren en na afloop vanzelf stoppen, zodat jij je aandacht bij het gesprek houdt.",
+        "facts": [
+          "Zet de agendakoppeling aan en Soufflé geeft je een herinnering kort voordat een activiteit begint.",
+          "Na 10 minuten zonder spraak krijg je een waarschuwing, en 2 minuten later stopt de opname. Met één schakelaar zet je dit uit.",
+          "Gaat je Mac in de sluimerstand, dan wordt de vergadering netjes gestopt en biedt Soufflé na het ontwaken aan om verder te gaan.",
+          "Aan een gestopte vergadering kun je later nog een sessie toevoegen. Beide staan in hetzelfde transcript."
+        ]
+      },
+      {
+        "id": "export",
+        "title": "Neem je tekst mee",
+        "body": "Een vergadering kan mee naar de plek waar je werkt, in formaten die andere programma’s al kunnen lezen.",
+        "facts": [
+          "Markdown en JSON, voor je notities en je scripts.",
+          "SRT en VTT, voor ondertitels.",
+          "Of de audio bewaard blijft, bepaal jij. In het begin staat deze optie uit. Zet je die aan, dan bewaart Soufflé opnamen 7 dagen, 30 dagen of tot je ze verwijdert.",
+          "Het hele archief exporteer je als een map met gewone bestanden."
+        ],
+        "more": "Bekijk de exportformaten"
+      },
+      {
+        "id": "mcp",
+        "title": "Vraag je assistent naar een vergadering",
+        "body": "Bij de app zit een lokale MCP-server. Een MCP-client kan je vergaderingen doorzoeken en een transcript lezen, maar er niets aan veranderen.",
+        "facts": [
+          "Vijf tools: een lijst van je vergaderingen, één vergadering lezen, vergaderingen doorzoeken, de laatste ophalen en een lijst van je dictaten.",
+          "De server opent de database alleen-lezen, op je Mac.",
+          "Wat de client leest, kan daarna naar de AI-aanbieder erachter gaan. Bekijk de instellingen van de client voordat je die verbindt."
+        ],
+        "more": "Verbind een MCP-client"
+      },
+      {
+        "id": "summaries",
+        "title": "Samenvattingen, bij wijze van experiment",
+        "body": "Soufflé kan een model vragen om een vergadering samen te vatten. Dit onderdeel is experimenteel en staat uit tot je het aanzet.",
+        "facts": [
+          "Het werkt via Apple Intelligence of Ollama.",
+          "Leg een samenvatting naast het transcript. Het transcript blijft leidend.",
+          "Een samenvatting is in het Frans of Engels, welke taal er in de vergadering ook is gesproken."
+        ],
+        "more": "Lees wat je kunt verwachten"
+      },
+      {
+        "id": "consent",
+        "title": "Vertel dat je opneemt",
+        "body": "Er komt geen bot in het gesprek, dus niemand ziet een melding dat er wordt opgenomen. Het is aan jou om het de anderen te vertellen.",
+        "facts": [
+          "Zeg het aan het begin van het gesprek en vraag toestemming als de wet of je werkgever dat vereist.",
+          "De regels verschillen per land. Soufflé controleert ze niet voor je."
+        ]
+      },
+      {
+        "id": "requirements",
+        "title": "Wat je nodig hebt",
+        "body": "Om de andere kant van het gesprek op te nemen, heb je een recente versie van macOS nodig.",
+        "rows": [
+          {
+            "k": "Mac",
+            "v": "Apple Silicon"
+          },
+          {
+            "k": "macOS",
+            "v": "14.4 of nieuwer om de andere kant op te nemen. Op oudere versies wordt alleen je microfoon opgenomen."
+          },
+          {
+            "k": "Schijfruimte",
+            "v": "670 MB tot 5,6 GB, afhankelijk van het spraakmodel"
+          },
+          {
+            "k": "Toestemmingen",
+            "v": "Microfoon, en de toestemming om het geluid van je Mac op te nemen"
+          },
+          {
+            "k": "Toegang tot je agenda",
+            "v": "Optioneel"
+          }
+        ],
+        "more": "Installeer de app en geef de toestemmingen"
+      },
+      {
+        "id": "limits",
+        "title": "Wat Soufflé niet doet",
+        "body": "De beperkingen, zonder omwegen.",
+        "facts": [
+          "Alleen Macs met Apple Silicon. Geen Intel-Mac, geen Windows, geen Linux.",
+          "Onder Anderen staat iedereen aan de andere kant bij elkaar. Namen van sprekers zijn er niet.",
+          "Vóór macOS 14.4 wordt de andere kant van het gesprek niet opgenomen.",
+          "Samenvattingen zijn experimenteel. Een lange vergadering is lastig voor een klein model dat op een Mac draait."
+        ]
+      }
+    ],
+    "also": {
+      "title": "Dicteren kan ook",
+      "body": "Buiten vergaderingen zet dezelfde app wat je zegt in Mail, Slack of je editor, offline en met één sneltoets."
+    },
+    "close": {
+      "title": "Probeer het bij je volgende gesprek.",
+      "sub": "Download de app, kies één keer een spraakmodel en start de vergadering op je Mac."
+    }
+  }
+}

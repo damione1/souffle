@@ -271,7 +271,7 @@
           "p": "Diese Verbindung richtest du selbst ein und entscheidest, welche Daten der Dienst erhält. Soufflé aktiviert von sich aus weder eine Freigabe noch eine Synchronisierung über die Cloud."
         },
         {
-          "p": "Mehr dazu: <a href=\"/de/docs/privacy-and-data/#mcp\">einen MCP-Client mit deinen Transkripten verbinden</a>."
+          "p": "Mehr dazu: <a href=\"/de/docs/mcp-and-command-line/\">einen MCP-Client mit deinen Transkripten verbinden</a>."
         }
       ]
     },
@@ -1234,6 +1234,15 @@
         },
         {
           "p": "<strong>Korrektur per Wörterbuch</strong> unter Einstellungen → Audio schaltet die Korrektur ab, ohne deine Begriffe zu löschen."
+        }
+      ]
+    },
+    {
+      "id": "connected-tools",
+      "h": "MCP-Server und Kommandozeile",
+      "blocks": [
+        {
+          "p": "MCP-Server und Kommandozeile haben jetzt <a href=\"/de/docs/mcp-and-command-line/\">eine eigene Anleitung</a>. Der Server baut selbst keine Netzwerkverbindung auf, aber der verbundene Client kann das Gelesene an seinen eigenen KI-Anbieter senden."
         }
       ]
     }

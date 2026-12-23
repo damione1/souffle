@@ -271,7 +271,7 @@
           "p": "Cette connexion est à configurer de votre côté. Vous choisissez les données partagées avec le service ; Soufflé n’active aucun partage ni synchronisation cloud automatiquement."
         },
         {
-          "p": "Pour aller plus loin : <a href=\"/fr/docs/privacy-and-data/#mcp\">connecter un client MCP à vos transcriptions</a>."
+          "p": "Pour aller plus loin : <a href=\"/fr/docs/mcp-and-command-line/\">connecter un client MCP à vos transcriptions</a>."
         }
       ]
     },
@@ -1234,6 +1234,15 @@
         },
         {
           "p": "L'option <strong>Correction par dictionnaire</strong>, dans Paramètres → Audio, coupe la correction sans effacer vos termes."
+        }
+      ]
+    },
+    {
+      "id": "connected-tools",
+      "h": "Serveur MCP et ligne de commande",
+      "blocks": [
+        {
+          "p": "Le serveur MCP et la ligne de commande ont maintenant <a href=\"/fr/docs/mcp-and-command-line/\">leur propre guide</a>. Le serveur n'ouvre lui-même aucune connexion réseau, mais le client que vous connectez peut envoyer ce qu'il lit à son propre fournisseur d'IA."
         }
       ]
     }

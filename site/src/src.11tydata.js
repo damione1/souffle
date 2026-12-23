@@ -13,7 +13,7 @@ export default {
     locale: localeFor,
     t: bundleFor,
     guide: (data) => data.docPage?.guide,
-    translationPath: (data) => data.isContact ? "contact/" : data.docPage ? `docs/${data.docPage.guide.slug}/` : data.isDocs ? "docs/" : "",
+    translationPath: (data) => data.isContact ? "contact/" : data.docPage ? `docs/${data.docPage.guide.slug}/` : data.isDocs ? "docs/" : data.landing ? `${data.landing}/` : "",
     pageTitle: (data) => {
       const t = bundleFor(data);
       if (!t) return "";
@@ -23,6 +23,7 @@ export default {
         const title = data.docPage.guide[localeFor(data).code].title;
         return title.includes(data.site.name) ? title : `${title} | ${data.site.name}`;
       }
+      if (data.landing) return t.pages[data.landing].title;
       return data.isDocs ? t.meta.docsTitle : t.meta.title;
     },
     pageDescription: (data) => {
@@ -31,6 +32,7 @@ export default {
       if (data.isContact) return data.contact[data.loc.code].intro;
       if (data.isNotFound) return t.notFound.description;
       if (data.docPage) return data.docPage.guide[localeFor(data).code].description;
+      if (data.landing) return t.pages[data.landing].description;
       return data.isDocs ? t.meta.docsDescription : t.meta.description;
     },
   },

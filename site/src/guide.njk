@@ -15,6 +15,9 @@ tags: sitemap
     {% if guide.experimental %}<div>{{ experimentalStamp(t.docs.experimental) }}</div>{% endif %}
     <h1 class="t-l">{{ text.title }}</h1>
     <p class="t-s measure">{{ text.intro }}</p>
+    {%- if t.pages[guide.slug] %}
+    <p><a class="more-link t-2xs" style="margin-top:0" href="/{{ locale.dir }}{{ guide.slug }}/">{{ t.pages[guide.slug].linkLabel }}{{ icon("arrow", 14) }}</a></p>
+    {%- endif %}
     <p class="t-2xs dim">{{ t.docs.updated }} <time datetime="2026-12-22">{{ t.docs.updatedDate }}</time></p>
   </header>
   <div class="docs">
@@ -47,6 +50,7 @@ tags: sitemap
       </section>
       {% for s in t.docs.sections | guideSections(guide.sections) %}
       <section id="{{ s.id }}" class="docs-section">
+        {%- for anchor in guide.movedAnchors[s.id] %}<span id="{{ anchor }}" class="docs-anchor"></span>{% endfor %}
         <h2 class="t-m docs-section-heading">{% if s.icon %}{{ icon(s.icon, 23) }}{% endif %}<span>{{ s.h }}</span></h2>
         {% for b in s.blocks %}
           {% if b.p %}<p class="docs-p t-xs measure">{{ b.p | safe }}</p>

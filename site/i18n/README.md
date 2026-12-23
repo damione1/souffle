@@ -15,9 +15,10 @@ under the lower-case code (`/pt-br/`), with the English slugs.
 | `docs.json` | Documentation |
 | `guides.json` | Guides, keyed by slug |
 | `contact.json` | Contact page and form messages |
+| `pages.json` | Dictation and meetings pages, `/dictation/` and `/meetings/` |
 | `og.png` | Optional social image, 1200 x 630. English is used without it |
 
-The four JSON files are required. Copy them from `locales/en/` and translate the
+The five JSON files are required. Copy them from `locales/en/` and translate the
 values. The build stops, and names each path, when a file differs from English in
 anything but its text.
 

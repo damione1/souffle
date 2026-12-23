@@ -271,7 +271,7 @@
           "p": "To Ty konfigurujesz to połączenie i decydujesz, jakie dane otrzymuje usługa. Soufflé nie włącza automatycznie udostępniania ani synchronizacji w chmurze."
         },
         {
-          "p": "Więcej informacji: <a href=\"/pl/docs/privacy-and-data/#mcp\">podłącz klienta MCP do swoich transkrypcji</a>."
+          "p": "Więcej informacji: <a href=\"/pl/docs/mcp-and-command-line/\">podłącz klienta MCP do swoich transkrypcji</a>."
         }
       ]
     },
@@ -1234,6 +1234,15 @@
         },
         {
           "p": "<strong>Poprawki ze słownika</strong> w sekcji Ustawienia → Dźwięk wyłącza poprawianie bez usuwania terminów."
+        }
+      ]
+    },
+    {
+      "id": "connected-tools",
+      "h": "Serwer MCP i wiersz poleceń",
+      "blocks": [
+        {
+          "p": "Serwer MCP i wiersz poleceń mają teraz <a href=\"/pl/docs/mcp-and-command-line/\">osobny poradnik</a>. Sam serwer nie nawiązuje połączeń sieciowych, ale podłączony klient może wysyłać odczytane dane do własnego dostawcy AI."
         }
       ]
     }
