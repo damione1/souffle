@@ -49,6 +49,7 @@ import { SpeechName, TranscriptionLabels } from "components/transcription_labels
 export { SpeechName, TranscriptionLabels }
 export { SizeLabels } from "components/size_labels.slint";
 import { TranscriptionUnavailableReason, SystemSettingsPane } from "types.slint";
+import { CorrectionUndo, ParagraphEditNotice } from "types.slint";
 export { TranscriptionUnavailableReason, SystemSettingsPane }
 // Re-exported (not just imported) so Slint's codegen generates a Rust
 // accessor for it (`window.global::<Theme>()`) - main.rs sets `Theme.dark`
@@ -131,6 +132,13 @@ export component MainWindow inherits Window {
     in property <bool> live-edit-busy;
     in property <bool> live-edit-failed;
     in-out property <string> live-edit-text;
+    // The paragraph editor of a finished meeting. Separate from the live one,
+    // so a recording that starts meanwhile leaves the typed text alone.
+    in property <bool> detail-edit-open;
+    in property <bool> detail-edit-busy;
+    in property <ParagraphEditNotice> detail-edit-notice;
+    in-out property <string> detail-edit-text;
+    in property <CorrectionUndo> meeting-detail-correction-undo;
     in property <int> live-elapsed-offset-seconds: 0;
     in property <float> audio-level: 0.0;
     // SOU-282: false while the window is closed or fully covered (winit
@@ -194,6 +202,7 @@ export component MainWindow inherits Window {
     in property <float> meeting-detail-audio-position-seconds;
     in property <int> meeting-detail-audio-session-index: -1;
     in property <[TranscriptBlock]> meeting-detail-transcript-blocks;
+    in-out property <int> meeting-detail-transcript-revision;
     in property <int> meeting-detail-transcript-segment-count;
     in property <string> meeting-detail-transcript-preview;
     in-out property <string> meeting-detail-transcript-search;
@@ -541,6 +550,10 @@ export component MainWindow inherits Window {
     callback meeting-detail-audio-play-pause-requested();
     callback meeting-detail-audio-seek-requested(float);
     callback meeting-detail-transcript-paragraph-clicked(int, float);
+    callback meeting-detail-paragraph-edit-requested(int);
+    callback detail-paragraph-edit-cancelled();
+    callback detail-paragraph-edit-saved(string);
+    callback meeting-detail-correction-undo-requested();
     callback meeting-detail-transcript-alias-save-requested(string, string);
     // Same save as above, from a word clicked in the live meeting view.
     callback live-transcript-alias-save-requested(string, string);
@@ -849,6 +862,7 @@ export component MainWindow inherits Window {
                 transcript-layout <=> root.meeting-detail-transcript-layout;
                 transcript-search-changed(query) => { root.transcript-search-changed(query); }
                 transcript-blocks: root.meeting-detail-transcript-blocks;
+                transcript-revision: root.meeting-detail-transcript-revision;
                 transcript-segment-count: root.meeting-detail-transcript-segment-count;
                 transcript-scroll-top <=> root.meeting-detail-transcript-scroll-top;
                 transcript-scroll-travel <=> root.meeting-detail-transcript-scroll-travel;
@@ -887,6 +901,9 @@ export component MainWindow inherits Window {
                 audio-play-pause-requested => { root.meeting-detail-audio-play-pause-requested(); }
                 audio-seek-requested(fraction) => { root.meeting-detail-audio-seek-requested(fraction); }
                 transcript-paragraph-clicked(session, time) => { root.meeting-detail-transcript-paragraph-clicked(session, time); }
+                transcript-edit-requested(row) => { root.meeting-detail-paragraph-edit-requested(row); }
+                correction-undo: root.meeting-detail-correction-undo;
+                correction-undo-requested => { root.meeting-detail-correction-undo-requested(); }
                 transcript-alias-save-requested(term, pronunciation) => { root.meeting-detail-transcript-alias-save-requested(term, pronunciation); }
                 transcript-copy-selection-requested(start-block, start-word, start-character, end-block, end-word, end-character) => {
                     root.meeting-detail-transcript-copy-selection-requested(start-block, start-word, start-character, end-block, end-word, end-character);
@@ -1268,9 +1285,21 @@ export component MainWindow inherits Window {
         height: 100%;
         text <=> root.live-edit-text;
         busy: root.live-edit-busy;
-        failed: root.live-edit-failed;
+        notice: root.live-edit-failed ? ParagraphEditNotice.live-save-failed : ParagraphEditNotice.none;
         close-requested => { root.live-paragraph-edit-cancelled(); }
         save-requested(text) => { root.live-paragraph-edit-saved(text); }
+    }
+
+    if root.detail-edit-open: LiveParagraphEditor {
+        state: { open: true, topmost: !root.settings-permissions-dialog-open && !root.whats-new-open && !root.update-available-open && !root.quit-confirmation-open, busy: false };
+        width: 100%;
+        height: 100%;
+        description: @tr("transcript.editor.finishedDescription");
+        text <=> root.detail-edit-text;
+        busy: root.detail-edit-busy;
+        notice: root.detail-edit-notice;
+        close-requested => { root.detail-paragraph-edit-cancelled(); }
+        save-requested(text) => { root.detail-paragraph-edit-saved(text); }
     }
 
     SettingsPermissionsDialog {

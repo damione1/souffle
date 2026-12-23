@@ -15,6 +15,7 @@ use rusqlite::{OptionalExtension, params};
 use crate::app_events::MeetingSystemAudio;
 use crate::engine::{Speaker, TranscriptionProfile, TranscriptionSegment};
 use crate::lock_ext::MutexExt;
+use crate::paragraph_correction::{CorrectionError, ParagraphCorrection};
 use crate::participants::{KnownParticipant, known_participants};
 
 use super::search::SearchSource;
@@ -319,6 +320,78 @@ impl Database {
         invalidate_changed(&tx, meeting_id, compact_before)?;
         tx.commit().map_err(|e| format!("Commit: {e}"))?;
         Ok(())
+    }
+
+    /// Store a corrected paragraph of a finished meeting, only if the meeting
+    /// is still the one the correction was written for. The segments, the
+    /// search index, the summary and the compact version move together.
+    pub fn store_correction(
+        &self,
+        correction: &ParagraphCorrection,
+    ) -> Result<(), CorrectionError> {
+        let database = |e: rusqlite::Error| CorrectionError::Database(format!("Correction: {e}"));
+        let id = correction.meeting_id.as_str();
+        let mut conn = self.conn.acquire().map_err(CorrectionError::Database)?;
+        let tx = conn
+            .transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)
+            .map_err(database)?;
+        let header: Option<(Option<String>, Option<String>)> = tx
+            .query_row(
+                &format!("SELECT {ENDED_AT}, {EDITED_TRANSCRIPT} FROM {MEETINGS} WHERE {ID} = ?1"),
+                [id],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )
+            .optional()
+            .map_err(database)?;
+        let (ended_at, edited_transcript) = header.ok_or(CorrectionError::Missing)?;
+        if edited_transcript.is_some_and(|text| !text.is_empty()) {
+            return Err(CorrectionError::EditedAsWhole);
+        }
+        // A resumed meeting has no end, then another one.
+        let ended_at = ended_at
+            .as_deref()
+            .map(parse_datetime)
+            .transpose()
+            .map_err(CorrectionError::Database)?;
+        if ended_at != Some(correction.ended_at) {
+            return Err(CorrectionError::Changed);
+        }
+        let compact_before = invalidation_snapshot(&tx, id).map_err(CorrectionError::Database)?;
+        let stored: Vec<(i64, String)> = tx
+            .prepare(&format!(
+                "SELECT {ID}, {TEXT} FROM {SEGMENTS} WHERE {MEETING_ID} = ?1 ORDER BY {SORT_ORDER}"
+            ))
+            .map_err(database)?
+            .query_map([id], |row| Ok((row.get(0)?, row.get(1)?)))
+            .map_err(database)?
+            .collect::<Result<_, _>>()
+            .map_err(database)?;
+        for change in &correction.changes {
+            let Some((segment, _)) = stored
+                .get(change.position)
+                .filter(|(_, text)| *text == change.before)
+            else {
+                return Err(CorrectionError::Changed);
+            };
+            if change.after != change.before {
+                tx.execute(
+                    &format!("UPDATE {SEGMENTS} SET {TEXT} = ?2 WHERE {ID} = ?1"),
+                    params![segment, change.after],
+                )
+                .map_err(database)?;
+            }
+        }
+        tx.execute(
+            &format!(
+                "UPDATE {MEETINGS} SET {SUMMARY_IS_STALE} = 1
+                 WHERE {ID} = ?1 AND {SUMMARY} IS NOT NULL"
+            ),
+            [id],
+        )
+        .map_err(database)?;
+        reindex_segment_fts(&tx, id).map_err(CorrectionError::Database)?;
+        invalidate_changed(&tx, id, compact_before).map_err(CorrectionError::Database)?;
+        tx.commit().map_err(database)
     }
 
     /// Finalize meetings left with `ended_at IS NULL` by a crash mid-recording.

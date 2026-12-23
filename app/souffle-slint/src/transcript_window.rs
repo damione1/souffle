@@ -7,12 +7,70 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use crate::{MainWindow, TranscriptBlock, transcript};
+use slint::Model;
+use souffle_lib::paragraph_correction::{ParagraphCorrection, ParagraphSnapshot, SegmentText};
+use souffle_lib::transcript::MeetingTranscript;
+
+use crate::{CorrectionUndo, MainWindow, TranscriptBlock, transcript};
 
 /// The meeting's full block list, kept so a search can be narrowed and
 /// cleared without rebuilding the paragraphs.
+#[derive(Default)]
 pub(crate) struct TranscriptState {
     pub(crate) source: Vec<TranscriptBlock>,
+    query: String,
+    /// What each block of `source` replaces when it is corrected, `None` for
+    /// a session break. Empty when the meeting cannot be corrected.
+    paragraphs: Vec<Option<ParagraphSnapshot>>,
+    /// The correction to take back, until the meeting closes.
+    pub(crate) last_correction: Option<ParagraphCorrection>,
+}
+
+impl TranscriptState {
+    /// The stored paragraph behind a row of the list and the text it shows.
+    pub(crate) fn paragraph(&self, row: usize) -> Option<(ParagraphSnapshot, String)> {
+        let block = *transcript::matching_blocks(&self.source, &self.query).get(row)?;
+        let paragraph = self.paragraphs.get(block)?.clone()?;
+        Some((paragraph, self.source[block].text.to_string()))
+    }
+}
+
+/// Exports, search and the summary read an edited transcript instead of the
+/// segments, so correcting a segment of such a meeting would change nothing
+/// there: its paragraphs stay read-only.
+fn meeting_blocks(
+    meeting: &MeetingTranscript,
+) -> (Vec<TranscriptBlock>, Vec<Option<ParagraphSnapshot>>) {
+    let rows = transcript::build_transcript_rows(&meeting.segments, &meeting.recording_sessions);
+    let edited_as_whole = meeting
+        .edited_transcript
+        .as_deref()
+        .is_some_and(|text| !text.is_empty());
+    let Some(ended_at) = meeting.ended_at.filter(|_| !edited_as_whole) else {
+        return (rows.into_iter().map(|row| row.block).collect(), Vec::new());
+    };
+    rows.into_iter()
+        .map(|row| {
+            let can_edit = !row.segments.is_empty();
+            let paragraph = can_edit.then(|| ParagraphSnapshot {
+                meeting_id: meeting.id.clone(),
+                ended_at,
+                segments: row
+                    .segments
+                    .iter()
+                    .map(|&position| SegmentText {
+                        position,
+                        text: meeting.segments[position].text.clone(),
+                    })
+                    .collect(),
+            });
+            let block = TranscriptBlock {
+                can_edit,
+                ..row.block
+            };
+            (block, paragraph)
+        })
+        .unzip()
 }
 
 fn show_blocks(window: &MainWindow, blocks: Vec<TranscriptBlock>) {
@@ -27,8 +85,89 @@ pub(crate) fn mount_transcript(
 ) {
     window.set_meeting_detail_transcript_preview(transcript::preview_text(&blocks).into());
     window.invoke_reset_meeting_detail_transcript_scroll();
+    window.set_meeting_detail_correction_undo(CorrectionUndo::Unavailable);
     show_blocks(window, blocks.clone());
-    *transcript_state.borrow_mut() = Some(TranscriptState { source: blocks });
+    *transcript_state.borrow_mut() = Some(TranscriptState {
+        source: blocks,
+        ..Default::default()
+    });
+}
+
+/// Installs a stored meeting, whose paragraphs can be corrected.
+pub(crate) fn mount_meeting(
+    window: &MainWindow,
+    meeting: &MeetingTranscript,
+    transcript_state: &Rc<RefCell<Option<TranscriptState>>>,
+) {
+    let (blocks, paragraphs) = meeting_blocks(meeting);
+    mount_transcript(window, blocks, transcript_state);
+    if let Some(state) = transcript_state.borrow_mut().as_mut() {
+        state.paragraphs = paragraphs;
+    }
+}
+
+/// Shows the corrected text of the mounted meeting, at the same place of the
+/// list and under the same search.
+pub(crate) fn refresh_meeting(
+    window: &MainWindow,
+    meeting: &MeetingTranscript,
+    transcript_state: &Rc<RefCell<Option<TranscriptState>>>,
+) {
+    let mut guard = transcript_state.borrow_mut();
+    let Some(state) = guard.as_mut() else {
+        return;
+    };
+    (state.source, state.paragraphs) = meeting_blocks(meeting);
+    window.set_meeting_detail_transcript_preview(transcript::preview_text(&state.source).into());
+    replace_changed_rows(
+        window,
+        transcript::filter_blocks(&state.source, &state.query),
+    );
+    let revision = window.get_meeting_detail_transcript_revision();
+    window.set_meeting_detail_transcript_revision(revision.wrapping_add(1));
+}
+
+/// A new model would send the list back to its height estimates, and the
+/// reader away from the paragraph just corrected.
+fn replace_changed_rows(window: &MainWindow, blocks: Vec<TranscriptBlock>) {
+    let model = window.get_meeting_detail_transcript_blocks();
+    let Some(rows) = model
+        .as_any()
+        .downcast_ref::<slint::VecModel<TranscriptBlock>>()
+    else {
+        return show_blocks(window, blocks);
+    };
+    // The words are a model of their own, equal only to itself.
+    let same = |shown: &TranscriptBlock, block: &TranscriptBlock| {
+        *shown
+            == TranscriptBlock {
+                words: shown.words.clone(),
+                ..block.clone()
+            }
+    };
+    let shown: Vec<TranscriptBlock> = rows.iter().collect();
+    let head = shown
+        .iter()
+        .zip(&blocks)
+        .take_while(|(shown, block)| same(shown, block))
+        .count();
+    let tail = shown[head..]
+        .iter()
+        .rev()
+        .zip(blocks[head..].iter().rev())
+        .take_while(|(shown, block)| same(shown, block))
+        .count();
+    let (shown_end, end) = (shown.len() - tail, blocks.len() - tail);
+    for (row, block) in blocks.into_iter().enumerate().take(end).skip(head) {
+        if row < shown_end {
+            rows.set_row_data(row, block);
+        } else {
+            rows.insert(row, block);
+        }
+    }
+    for _ in end..shown_end {
+        rows.remove(end);
+    }
 }
 
 /// Narrows the list to the paragraphs containing `query` (all of them when it
@@ -38,10 +177,11 @@ pub(crate) fn filter_transcript(
     transcript_state: &Rc<RefCell<Option<TranscriptState>>>,
     query: &str,
 ) {
-    let guard = transcript_state.borrow();
-    let Some(state) = guard.as_ref() else {
+    let mut guard = transcript_state.borrow_mut();
+    let Some(state) = guard.as_mut() else {
         return;
     };
+    state.query = query.into();
     window.invoke_reset_meeting_detail_transcript_scroll_position();
     show_blocks(window, transcript::filter_blocks(&state.source, query));
 }
@@ -53,6 +193,7 @@ pub(crate) fn unmount_transcript(
     transcript_state: &Rc<RefCell<Option<TranscriptState>>>,
 ) {
     *transcript_state.borrow_mut() = None;
+    window.set_meeting_detail_correction_undo(CorrectionUndo::Unavailable);
     show_blocks(window, Vec::new());
 }
 
@@ -154,6 +295,12 @@ mod tests {
             })
             .collect();
         transcript::build_transcript_blocks(&segments, &sessions)
+            .into_iter()
+            .map(|block| TranscriptBlock {
+                can_edit: !block.is_session_break,
+                ..block
+            })
+            .collect()
     }
 
     struct Fixture {
@@ -896,7 +1043,7 @@ mod tests {
     #[test]
     fn the_selection_ends_with_what_it_was_made_on() {
         type Change = (&'static str, fn(&Fixture));
-        let changes: [Change; 5] = [
+        let changes: [Change; 6] = [
             ("another meeting", |fixture| {
                 mount_transcript(&fixture.window, meeting(40), &fixture.state);
                 fixture
@@ -917,6 +1064,9 @@ mod tests {
             }),
             ("a search", |fixture| {
                 filter_transcript(&fixture.window, &fixture.state, "repère");
+            }),
+            ("a correction", |fixture| {
+                refresh_meeting(&fixture.window, &finished_meeting(300), &fixture.state);
             }),
             ("a click beside the text", |fixture| {
                 let list = fixture.list().absolute_position();
@@ -973,5 +1123,196 @@ mod tests {
         settle();
         assert!(fixture.rows().is_empty());
         assert!(fixture.state.borrow().is_none());
+    }
+
+    /// SOU-349: `count` paragraphs of two segments, the speakers alternating.
+    fn finished_meeting(count: usize) -> MeetingTranscript {
+        let started_at = chrono::Utc::now();
+        let segments = (0..count)
+            .flat_map(|i| {
+                let start = i as f64 * 20.0;
+                [
+                    (format!("Repère {i}."), start),
+                    (SENTENCES[i % 4].into(), start + 1.0),
+                ]
+                .map(|(text, start_time)| TranscriptionSegment {
+                    text,
+                    start_time,
+                    end_time: start_time + 1.0,
+                    is_final: true,
+                    language: None,
+                    confidence: None,
+                    speaker: Some(if i % 2 == 0 {
+                        Speaker::Them
+                    } else {
+                        Speaker::Me
+                    }),
+                })
+            })
+            .collect();
+        MeetingTranscript {
+            id: "meeting".into(),
+            title: "Réunion".into(),
+            started_at,
+            ended_at: Some(started_at + chrono::Duration::hours(1)),
+            duration_seconds: 3600.0,
+            transcription_profile: Default::default(),
+            recording_sessions: Vec::new(),
+            segments,
+            summary: None,
+            compact_transcript: None,
+            summary_is_stale: false,
+            summary_model: None,
+            summary_generated_at: None,
+            structured_summary: None,
+            edited_transcript: None,
+            notes: None,
+            calendar_event_id: None,
+            participants: Vec::new(),
+            system_audio: None,
+        }
+    }
+
+    fn show_meeting(meeting: &MeetingTranscript) -> Fixture {
+        let mut fixture = transcript_view(1);
+        mount_meeting(&fixture.window, meeting, &fixture.state);
+        fixture.blocks = fixture
+            .window
+            .get_meeting_detail_transcript_blocks()
+            .row_count();
+        fixture
+            .window
+            .set_meeting_detail_view(MeetingDetailView::Transcript);
+        settle();
+        fixture
+    }
+
+    fn correct_buttons(fixture: &Fixture) -> Vec<ElementHandle> {
+        ElementHandle::find_by_element_type_name(&fixture.window, "CorrectButton").collect()
+    }
+
+    /// The displayed row is not the paragraph's place once a search hides rows.
+    #[test]
+    fn correct_targets_the_stored_segments_of_its_row_in_both_layouts_and_under_a_search() {
+        for layout in LAYOUTS {
+            let fixture = show_meeting(&finished_meeting(40));
+            fixture.show(layout);
+            let asked = Rc::new(RefCell::new(Vec::new()));
+            let (sink, state) = (asked.clone(), fixture.state.clone());
+            fixture
+                .window
+                .on_meeting_detail_paragraph_edit_requested(move |row| {
+                    let (paragraph, text) = state
+                        .borrow()
+                        .as_ref()
+                        .unwrap()
+                        .paragraph(row as usize)
+                        .unwrap();
+                    let positions: Vec<usize> =
+                        paragraph.segments.iter().map(|s| s.position).collect();
+                    sink.borrow_mut().push((positions, text));
+                });
+            for (query, position) in [("", 0), ("repère 17.", 34)] {
+                filter_transcript(&fixture.window, &fixture.state, query);
+                settle();
+                let button = correct_buttons(&fixture)
+                    .into_iter()
+                    .min_by(|a, b| a.absolute_position().y.total_cmp(&b.absolute_position().y))
+                    .expect("a paragraph to correct");
+                fixture.click(centre_of(&button));
+                let (positions, text) = asked.borrow_mut().pop().expect("the editor was asked for");
+                assert_eq!(positions, [position, position + 1], "{layout:?} {query:?}");
+                assert!(text.starts_with(&format!("Repère {}. ", position / 2)));
+            }
+        }
+    }
+
+    #[test]
+    fn correct_shows_on_the_hovered_paragraph_only_and_adds_no_height() {
+        let fixture = show_meeting(&finished_meeting(10));
+        let opacities = || -> Vec<f32> {
+            let mut buttons = correct_buttons(&fixture);
+            buttons.sort_by(|a, b| a.absolute_position().y.total_cmp(&b.absolute_position().y));
+            buttons.iter().map(|b| b.computed_opacity()).collect()
+        };
+        assert!(opacities().iter().all(|opacity| *opacity == 0.0));
+        let row = &fixture.rows()[1];
+        fixture.move_to(centre_of(row));
+        settle();
+        let shown = opacities();
+        assert_eq!(shown[1], 1.0);
+        assert!(shown.iter().enumerate().all(|(i, o)| i == 1 || *o == 0.0));
+        let button = &correct_buttons(&fixture)[0];
+        let time = fixture.timestamp("0:00").unwrap();
+        assert!(button.size().height <= time.size().height);
+    }
+
+    /// SOU-349 AC7: the edited transcript is what exports and search read.
+    #[test]
+    fn a_meeting_with_an_edited_transcript_offers_no_correction() {
+        let mut meeting = finished_meeting(4);
+        assert!(!correct_buttons(&show_meeting(&meeting)).is_empty());
+        meeting.edited_transcript = Some("Texte relu".into());
+        let fixture = show_meeting(&meeting);
+        assert!(correct_buttons(&fixture).is_empty());
+        assert!(
+            fixture
+                .state
+                .borrow()
+                .as_ref()
+                .unwrap()
+                .paragraph(0)
+                .is_none()
+        );
+    }
+
+    #[test]
+    fn a_corrected_paragraph_is_replaced_without_moving_the_list() {
+        let mut meeting = finished_meeting(300);
+        let fixture = show_meeting(&meeting);
+        fixture.scroll_to_share(0.5);
+        let rows = fixture.rows();
+        let marker = rows[rows.len() / 2].clone();
+        let (y, top) = (
+            marker.absolute_position().y,
+            fixture.window.get_meeting_detail_transcript_scroll_top(),
+        );
+        meeting.segments[299 * 2].text = "Repère corrigé.".into();
+        refresh_meeting(&fixture.window, &meeting, &fixture.state);
+        settle();
+        assert_eq!(
+            fixture.window.get_meeting_detail_transcript_scroll_top(),
+            top
+        );
+        assert_eq!(marker.absolute_position().y, y);
+        let text = |row: usize| {
+            fixture
+                .window
+                .get_meeting_detail_transcript_blocks()
+                .row_data(row)
+                .unwrap()
+                .text
+        };
+        assert!(text(299).starts_with("Repère corrigé."));
+
+        // Five sentences in one paragraph: the shared grouper now splits it.
+        meeting.segments[20].text = "Un. Deux. Trois. Quatre. Cinq.".into();
+        refresh_meeting(&fixture.window, &meeting, &fixture.state);
+        let blocks = fixture.window.get_meeting_detail_transcript_blocks();
+        assert_eq!(blocks.row_count(), 301);
+        assert!(text(10).starts_with("Un. Deux.") && text(12).starts_with("Repère 11."));
+        assert!(text(300).starts_with("Repère corrigé."));
+
+        filter_transcript(&fixture.window, &fixture.state, "corrigé");
+        meeting.segments[299 * 2].text = "Repère 299.".into();
+        refresh_meeting(&fixture.window, &meeting, &fixture.state);
+        assert_eq!(
+            fixture
+                .window
+                .get_meeting_detail_transcript_blocks()
+                .row_count(),
+            0,
+            "the search still applies"
+        );
     }
 }

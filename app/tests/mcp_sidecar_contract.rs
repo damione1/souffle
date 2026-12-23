@@ -477,3 +477,39 @@ fn sidecar_searches_a_live_meeting_after_a_flush() {
             .is_ongoing
     );
 }
+
+/// SOU-349 AC1 and AC2: a paragraph of two segments corrected in the app.
+#[test]
+fn sidecar_reads_and_finds_a_corrected_paragraph() {
+    use souffle_lib::paragraph_correction::{CorrectedText, ParagraphSnapshot, SegmentText};
+
+    let dir = TempDir::new().unwrap();
+    let db_path = dir.path().join(souffle_schema::DB_FILENAME);
+    let app_db = Database::open(&db_path).unwrap();
+    let meeting = build_meeting("corrected", "Corrected meeting", false);
+    app_db.save_meeting(&meeting).unwrap();
+    let paragraph = ParagraphSnapshot {
+        meeting_id: meeting.id.clone(),
+        ended_at: meeting.ended_at.unwrap(),
+        segments: meeting
+            .segments
+            .iter()
+            .enumerate()
+            .map(|(position, segment)| SegmentText {
+                position,
+                text: segment.text.clone(),
+            })
+            .collect(),
+    };
+    let typed = "Hello from the contract test meeting. This checks format drift end to end.";
+    app_db
+        .store_correction(&paragraph.corrected(&CorrectedText::parse(typed).unwrap()))
+        .unwrap();
+
+    let sidecar = McpDb::open(&db_path).unwrap();
+    let detail = sidecar.get_meeting("corrected", IncludeSet::all()).unwrap();
+    let transcript = detail.transcript.unwrap();
+    assert!(transcript.contains(typed), "{transcript}");
+    assert!(sidecar.search_meetings("schema", 10).unwrap().is_empty());
+    assert_eq!(sidecar.search_meetings("format", 10).unwrap().len(), 1);
+}

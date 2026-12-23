@@ -1340,7 +1340,7 @@ msgstr "Kopieren"
 
 #: ui/components/summary_section.slint:307
 msgid "meeting.summary.outdated"
-msgstr "Zusammenfassung veraltet (seitdem kam Audio hinzu)"
+msgstr "Zusammenfassung veraltet (Meeting seitdem geändert)"
 
 #: ui/components/summary_section.slint:315
 #: ui/components/summary_section.slint:316
@@ -1513,6 +1513,18 @@ msgstr "Text des Absatzes"
 msgid "transcript.editor.saveFailed"
 msgstr "Die Korrektur konnte nicht gesichert werden. Schließe den Absatz und öffne ihn erneut, um es noch einmal zu versuchen."
 
+#: ui/components/live_paragraph_editor.slint:36
+msgid "transcript.editor.meetingChanged"
+msgstr "Die Korrektur wurde nicht gesichert, weil das Meeting inzwischen fortgesetzt oder geändert wurde. Kopiere deinen Text und öffne den Absatz erneut."
+
+#: ui/components/live_paragraph_editor.slint:37
+msgid "transcript.editor.saveFailedTextKept"
+msgstr "Die Korrektur konnte nicht gesichert werden. Dein Text ist noch da, versuche es erneut."
+
+#: ui/main_window.slint:1297
+msgid "transcript.editor.finishedDescription"
+msgstr "Zeitstempel und Sprecher bleiben unverändert. Eine vorhandene Zusammenfassung wird als veraltet markiert."
+
 #: ui/components/transcript_section.slint:24
 msgid "transcript.speaker.me"
 msgstr "Ich"
@@ -1553,6 +1565,18 @@ msgstr "Kopiert"
 #: ui/components/transcript_section.slint:132
 msgid "transcript.toolbar.copy"
 msgstr "Kopieren"
+
+#: ui/components/transcript_section.slint:133
+msgid "transcript.toolbar.undoCorrection"
+msgstr "Korrektur widerrufen"
+
+#: ui/meeting_detail.slint:371
+msgid "transcript.undo.refused"
+msgstr "Die Korrektur kann nicht mehr widerrufen werden, weil sich das Meeting seitdem geändert hat."
+
+#: ui/meeting_detail.slint:372
+msgid "transcript.undo.failed"
+msgstr "Die Korrektur konnte nicht widerrufen werden. Versuche es erneut."
 
 #: ui/components/transcript_section.slint:173
 #: ui/components/transcript_section.slint:188
