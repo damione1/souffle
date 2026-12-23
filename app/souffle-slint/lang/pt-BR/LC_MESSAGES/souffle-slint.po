@@ -3295,7 +3295,7 @@ msgstr "Acessibilidade negada? Abra Ajustes do Sistema > Privacidade e Seguranç
 
 #: ui/components/onboarding/permissions_step.slint:55
 msgid "permissions.denied"
-msgstr "Negado. Abra os Ajustes do Sistema para permitir."
+msgstr "Negado. Permita nos Ajustes do Sistema e reabra o Soufflé."
 
 #: ui/components/onboarding/permissions_step.slint:56
 msgid "permissions.noMicrophone"

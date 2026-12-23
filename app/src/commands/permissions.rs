@@ -19,7 +19,7 @@ pub async fn get_permission_status() -> Result<PermissionStatus, String> {
 /// Whether the user, or the policy of this Mac, refused the microphone. macOS
 /// then delivers silence instead of an error.
 pub async fn microphone_refused() -> Result<bool, String> {
-    crate::async_runtime::spawn_blocking(|| permissions::microphone_status() == PermState::Denied)
+    crate::async_runtime::spawn_blocking(permissions::microphone_refused)
         .await
         .map_err(|e| format!("Microphone permission read failed: {e}"))
 }

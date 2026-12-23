@@ -44,7 +44,7 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
         model_missing: "Nessun modello, scaricane uno in Impostazioni",
         model_not_ready: "Il modello non è ancora pronto, riprova tra poco",
         model_failed: "Errore del modello, riprova da Impostazioni",
-        microphone_denied: "Microfono negato, apri Impostazioni di Sistema",
+        microphone_denied: "Microfono negato, apri Soufflé",
         microphone_unavailable: "Il microfono non risponde, dettatura interrotta",
         dictation_failed: "Impossibile avviare la dettatura, riprova",
         learned: "“{term}” aggiunto al dizionario",

@@ -3295,7 +3295,7 @@ msgstr "¿Accesibilidad denegada? Abre Ajustes del Sistema > Privacidad y seguri
 
 #: ui/components/onboarding/permissions_step.slint:55
 msgid "permissions.denied"
-msgstr "Denegado. Abre Ajustes del Sistema para permitirlo."
+msgstr "Denegado. Permítelo en Ajustes del Sistema y vuelve a abrir Soufflé."
 
 #: ui/components/onboarding/permissions_step.slint:56
 msgid "permissions.noMicrophone"

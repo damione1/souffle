@@ -321,8 +321,9 @@ fn the_permissions_step_needs_no_scrolling_in_an_860px_window() {
         };
         height("OnboardingView::content") - height("OnboardingView::viewport")
     };
-    use AccessState::{Denied, NoDevice, Unknown};
+    use AccessState::{Denied, GrantedStale, NoDevice, Unknown};
     for (name, states, error) in [
+        ("microphone given back", [GrantedStale, Unknown, Denied], ""),
         ("first run", [Unknown, Unknown, Denied], ""),
         ("everything denied", [Denied, Denied, Denied], ""),
         ("no microphone", [NoDevice, Unknown, Denied], ""),
@@ -685,6 +686,58 @@ fn the_accessibility_repair_line_names_each_state_and_its_action() {
         relaunched.get(),
         "the relaunch button reaches the Rust side"
     );
+}
+
+// SOU-367: macOS keeps the refusal it gave this process, so the check says to
+// relaunch next to the microphone, and offers it once the grant is there.
+#[test]
+fn the_check_says_to_relaunch_next_to_a_refused_microphone() {
+    use crate::{AccessState, PermissionKind, PermissionRow};
+    let window = main_window();
+    slint::select_bundled_translation("fr").expect("bundled translation");
+    let relaunched = Rc::new(std::cell::Cell::new(false));
+    window.on_onboarding_relaunch_requested({
+        let relaunched = relaunched.clone();
+        move || relaunched.set(true)
+    });
+    window.on_onboarding_grant_requested(|_| panic!("the permission is already granted"));
+    window.set_settings_permissions_dialog_open(true);
+    let show = |state| {
+        let row = PermissionRow {
+            kind: PermissionKind::Microphone,
+            state,
+            busy: false,
+        };
+        window
+            .set_onboarding_permission_rows(slint::ModelRc::new(slint::VecModel::from(vec![row])));
+        settle();
+    };
+    let text = AccessibleRole::Text;
+    let button = AccessibleRole::Button;
+
+    show(AccessState::Denied);
+    assert_eq!(
+        count_labelled(
+            &window,
+            text,
+            "Refusé. Autorisez-le dans Réglages Système, puis relancez Soufflé."
+        ),
+        1
+    );
+    assert_eq!(count_labelled(&window, button, "Réglages Système"), 1);
+    assert_eq!(count_labelled(&window, button, "Relancer Soufflé"), 0);
+
+    show(crate::settings_ui::perm_state_to_slint(
+        souffle_lib::permissions::PermState::GrantedStale,
+    ));
+    assert_eq!(
+        count_labelled(&window, text, "Autorisation accordée, relancez Soufflé."),
+        1
+    );
+    assert_eq!(count_labelled(&window, button, "Réglages Système"), 0);
+    assert_eq!(count_labelled(&window, button, "Autoriser"), 0);
+    click(&window, &labelled(&window, button, &["Relancer Soufflé"]));
+    assert!(relaunched.get());
 }
 
 // SOU-370: an alert for a missing permission says what fails and why, and its
