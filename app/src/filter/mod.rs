@@ -1,10 +1,11 @@
 mod audio_vad;
 pub use audio_vad::{SharedVadEngine, speech_span};
 pub(crate) mod learned_pair;
+mod lexicon;
 pub mod session_terms;
 pub mod soundex;
 mod text_dictionary;
-mod text_filler;
+pub(crate) mod text_filler;
 mod text_whitespace;
 
 use std::path::{Path, PathBuf};
@@ -116,9 +117,9 @@ pub struct PipelineConfig {
 pub struct DictionaryEntry {
     pub id: i64,
     pub term: String,
-    /// How the term sounds when spoken, spelled out (e.g. "vésix" for "V6").
-    /// Drives phonetic matching; when absent, the term's own Soundex is used
-    /// (except for digit-bearing terms, whose Soundex is meaningless).
+    /// Other spellings the term is dictated as, separated by commas (e.g.
+    /// "vésix, vee six" for "V6"). Each one dictated exactly, whatever its
+    /// case, is replaced by the term; nothing that merely sounds like it is.
     pub pronunciation: Option<String>,
     pub category: Option<String>,
     pub created_at: String,
@@ -156,7 +157,6 @@ pub fn resolve_vad_model_path() -> Option<PathBuf> {
 /// Load the Silero VAD model once so later sessions can reuse it through
 /// [`build_audio_filters`] instead of rebuilding the ONNX session (SOU-286).
 pub fn load_vad_engine(model_path: &Path) -> Result<SharedVadEngine, String> {
-    crate::ort_runtime::ensure_ort_initialized();
     audio_vad::load_engine(model_path)
 }
 
@@ -218,6 +218,13 @@ pub fn build_text_filters(
     // Whitespace normalization always runs last to clean up artifacts from previous filters
     filters.push(Box::new(text_whitespace::WhitespaceNormFilter));
     TextFilterChain::new(filters)
+}
+
+/// The dictionary pass over a finished dictation. An engine that emits one
+/// word per segment never shows the live chain a term or an alias of several
+/// words; the assembled text does.
+pub fn correct_dictation(dictionary: Vec<DictionaryEntry>, text: &str) -> String {
+    text_dictionary::DictionaryFilter::with_session_terms(dictionary, &[]).apply(text)
 }
 
 #[cfg(test)]
@@ -468,5 +475,162 @@ mod tests {
             }],
         );
         assert_eq!(chain.apply("Kubernetis cluster"), "Kubernetis cluster");
+    }
+
+    fn dictionary_entry(term: &str, aliases: Option<&str>) -> DictionaryEntry {
+        DictionaryEntry {
+            id: 0,
+            term: term.to_string(),
+            pronunciation: aliases.map(str::to_string),
+            category: None,
+            created_at: String::new(),
+        }
+    }
+
+    fn dictionary_chain(dictionary: Vec<DictionaryEntry>) -> TextFilterChain {
+        let config = PipelineConfig {
+            vad_model_path: None,
+            filler_removal_enabled: false,
+            dictionary_correction_enabled: true,
+            ui_locale: UiLocale::En,
+        };
+        build_text_filters(&config, dictionary, &[], &[])
+    }
+
+    /// What an engine that emits one word per segment gives the filter,
+    /// joined the way the live transcript joins its segments.
+    fn word_by_word(chain: &TextFilterChain, text: &str) -> String {
+        text.split(' ')
+            .map(|word| chain.apply(word))
+            .collect::<Vec<_>>()
+            .join(" ")
+    }
+
+    /// Names, product names, and names that are also ordinary words.
+    fn trial_dictionary() -> Vec<DictionaryEntry> {
+        [
+            ("Denis", Some("Dennis")),
+            ("Anthropic", Some("Antropic")),
+            ("Martin", None),
+            ("Claude", None),
+            ("GitHub", None),
+            ("Ollama", Some("Olama")),
+            ("Kubernetes", Some("kubes")),
+            ("V6", Some("vésix, vee six")),
+            ("Damien", None),
+            ("Delphine", None),
+            ("Mauriac", None),
+            ("Alice", None),
+            ("Pierre", None),
+            ("Rose", None),
+            ("Orange", None),
+            ("Marc", None),
+            ("Rust", None),
+            ("Swift", None),
+            ("Motion", None),
+            ("Shift", None),
+            ("Docker", None),
+            ("Slint", None),
+            ("Tauri", None),
+            ("Parakeet", None),
+            ("Kyutai", None),
+            ("Postgres", None),
+            ("Grafana", None),
+            ("Soufflé", None),
+            ("Toulouse", None),
+            ("Nantes", None),
+            ("Lucas", None),
+            ("Emma", None),
+            ("Hugo", None),
+            ("Chloé", None),
+            ("Jules", None),
+            ("Mathis", None),
+            ("Nathan", None),
+            ("Léa", None),
+            ("Inès", None),
+            ("Tennyson", None),
+        ]
+        .into_iter()
+        .map(|(term, aliases)| dictionary_entry(term, aliases))
+        .collect()
+    }
+
+    const COMMON_SENTENCES: &str = include_str!("../../fixtures/dictionary/common-sentences.txt");
+
+    #[test]
+    fn an_alias_or_a_term_leaves_common_words_alone() {
+        for (term, alias, dictated) in [
+            (
+                "Denis",
+                Some("Dennis"),
+                "on est dans le bureau donc on commence",
+            ),
+            (
+                "Anthropic",
+                Some("Antropic"),
+                "André et Andrew ont un antérieur commun",
+            ),
+            ("Martin", None, "je viens demain matin"),
+            ("Claude", None, "on déploie sur le cloud"),
+        ] {
+            let chain = dictionary_chain(vec![dictionary_entry(term, alias)]);
+            assert_eq!(chain.apply(dictated), dictated, "{term}");
+            assert_eq!(
+                word_by_word(&chain, dictated),
+                dictated,
+                "{term}, one word per segment"
+            );
+        }
+    }
+
+    #[test]
+    fn a_term_imposes_its_case_and_an_alias_follows_an_elision() {
+        let github = dictionary_chain(vec![dictionary_entry("GitHub", None)]);
+        assert_eq!(github.apply("pousse sur github"), "pousse sur GitHub");
+        assert_eq!(
+            word_by_word(&github, "pousse sur github"),
+            "pousse sur GitHub"
+        );
+
+        let ollama = dictionary_chain(vec![dictionary_entry("Ollama", Some("Olama"))]);
+        assert_eq!(ollama.apply("le serveur d'Olama"), "le serveur d'Ollama");
+        assert_eq!(
+            word_by_word(&ollama, "le serveur d'Olama"),
+            "le serveur d'Ollama"
+        );
+    }
+
+    #[test]
+    fn common_sentences_come_out_unchanged_with_a_trial_dictionary() {
+        let sentences: Vec<&str> = COMMON_SENTENCES.lines().collect();
+        assert!(sentences.len() >= 200, "{} sentences", sentences.len());
+        let chain = dictionary_chain(trial_dictionary());
+        let changed: Vec<String> = sentences
+            .iter()
+            .flat_map(|sentence| [chain.apply(sentence), word_by_word(&chain, sentence)])
+            .zip(sentences.iter().flat_map(|sentence| [sentence, sentence]))
+            .filter(|(filtered, sentence)| filtered != *sentence)
+            .map(|(filtered, _)| filtered)
+            .collect();
+        assert!(
+            changed.is_empty(),
+            "{} changed: {changed:#?}",
+            changed.len()
+        );
+    }
+
+    #[test]
+    fn an_alias_of_several_words_dictated_one_word_per_segment_is_replaced_in_the_final_text() {
+        let dictionary = vec![
+            dictionary_entry("V6", Some("vee six")),
+            dictionary_entry("Visual Studio Code", None),
+        ];
+        let dictated = "le moteur vee six tourne dans visual studio code";
+        let live = word_by_word(&dictionary_chain(dictionary.clone()), dictated);
+        assert_eq!(live, dictated);
+        assert_eq!(
+            correct_dictation(dictionary, &live),
+            "le moteur V6 tourne dans Visual Studio Code"
+        );
     }
 }

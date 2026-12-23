@@ -3,7 +3,7 @@
 
 use super::ModelChoiceError;
 
-/// The model answered and a content check refused its text.
+/// The model answered and a check refused its text.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PolishRejection {
     /// A clean template lost a sentence, a negation or most of the words.
@@ -14,6 +14,8 @@ pub enum PolishRejection {
     OtherLanguage,
     /// The answer recites an example from the instructions.
     CopiedExample,
+    /// The place of a voice snippet was lost or repeated.
+    SnippetAltered,
 }
 
 /// A rewrite was due and no usable text came back.
@@ -50,7 +52,7 @@ pub enum PolishSkip {
     /// A rule pastes the dictation as heard in this app.
     AppRule,
     BlankInput,
-    /// A voice snippet was expanded instead.
+    /// Only voice snippets were said.
     Snippet,
 }
 
@@ -65,13 +67,14 @@ pub enum PolishOutcome {
 }
 
 impl PolishOutcome {
-    pub const ALL: [Self; 21] = [
+    pub const ALL: [Self; 22] = [
         Self::Changed,
         Self::Unchanged,
         Self::Rejected(PolishRejection::ContentDropped),
         Self::Rejected(PolishRejection::Expansion),
         Self::Rejected(PolishRejection::OtherLanguage),
         Self::Rejected(PolishRejection::CopiedExample),
+        Self::Rejected(PolishRejection::SnippetAltered),
         Self::Error(PolishFailure::NoTemplate),
         Self::Error(PolishFailure::EmptyTemplatePrompt),
         Self::Error(PolishFailure::AppleIntelligenceUnavailable),
@@ -110,6 +113,7 @@ impl PolishOutcome {
                 PolishRejection::Expansion => "expansion",
                 PolishRejection::OtherLanguage => "other_language",
                 PolishRejection::CopiedExample => "copied_example",
+                PolishRejection::SnippetAltered => "snippet_altered",
             }),
             Self::Error(failure) => Some(match failure {
                 PolishFailure::NoTemplate => "no_template",
@@ -162,21 +166,22 @@ mod tests {
             PolishOutcome::Rejected(PolishRejection::Expansion) => 3,
             PolishOutcome::Rejected(PolishRejection::OtherLanguage) => 4,
             PolishOutcome::Rejected(PolishRejection::CopiedExample) => 5,
-            PolishOutcome::Error(PolishFailure::NoTemplate) => 6,
-            PolishOutcome::Error(PolishFailure::EmptyTemplatePrompt) => 7,
-            PolishOutcome::Error(PolishFailure::AppleIntelligenceUnavailable) => 8,
-            PolishOutcome::Error(PolishFailure::NoOllamaModel) => 9,
-            PolishOutcome::Error(PolishFailure::NoProvider) => 10,
-            PolishOutcome::Error(PolishFailure::ProviderUnusable) => 11,
-            PolishOutcome::Error(PolishFailure::RequestFailed) => 12,
-            PolishOutcome::Error(PolishFailure::InvalidResponse) => 13,
-            PolishOutcome::Error(PolishFailure::EmptyResponse) => 14,
-            PolishOutcome::Error(PolishFailure::Storage) => 15,
-            PolishOutcome::TimedOut => 16,
-            PolishOutcome::Skipped(PolishSkip::Disabled) => 17,
-            PolishOutcome::Skipped(PolishSkip::AppRule) => 18,
-            PolishOutcome::Skipped(PolishSkip::BlankInput) => 19,
-            PolishOutcome::Skipped(PolishSkip::Snippet) => 20,
+            PolishOutcome::Rejected(PolishRejection::SnippetAltered) => 6,
+            PolishOutcome::Error(PolishFailure::NoTemplate) => 7,
+            PolishOutcome::Error(PolishFailure::EmptyTemplatePrompt) => 8,
+            PolishOutcome::Error(PolishFailure::AppleIntelligenceUnavailable) => 9,
+            PolishOutcome::Error(PolishFailure::NoOllamaModel) => 10,
+            PolishOutcome::Error(PolishFailure::NoProvider) => 11,
+            PolishOutcome::Error(PolishFailure::ProviderUnusable) => 12,
+            PolishOutcome::Error(PolishFailure::RequestFailed) => 13,
+            PolishOutcome::Error(PolishFailure::InvalidResponse) => 14,
+            PolishOutcome::Error(PolishFailure::EmptyResponse) => 15,
+            PolishOutcome::Error(PolishFailure::Storage) => 16,
+            PolishOutcome::TimedOut => 17,
+            PolishOutcome::Skipped(PolishSkip::Disabled) => 18,
+            PolishOutcome::Skipped(PolishSkip::AppRule) => 19,
+            PolishOutcome::Skipped(PolishSkip::BlankInput) => 20,
+            PolishOutcome::Skipped(PolishSkip::Snippet) => 21,
         }
     }
 

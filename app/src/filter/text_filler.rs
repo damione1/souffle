@@ -45,6 +45,13 @@ fn is_word_in(filler: &str, locale: UiLocale) -> bool {
     }
 }
 
+fn is_word_in_any(filler: &str, languages: &[Option<UiLocale>]) -> bool {
+    languages
+        .iter()
+        .flatten()
+        .any(|locale| is_word_in(filler, *locale))
+}
+
 pub struct FillerRemovalFilter {
     ui_locale: UiLocale,
 }
@@ -52,6 +59,25 @@ pub struct FillerRemovalFilter {
 impl FillerRemovalFilter {
     pub fn new(ui_locale: UiLocale) -> Self {
         Self { ui_locale }
+    }
+
+    /// The languages `text` may be in. The engines report the language late,
+    /// or not at all, so a language counts as soon as one of the clues names it.
+    fn languages(&self, text: &str, language: Option<&str>) -> [Option<UiLocale>; 4] {
+        [
+            Some(self.ui_locale),
+            language.and_then(UiLocale::from_tag),
+            GERMAN_TEXT.is_match(text).then_some(UiLocale::De),
+            PORTUGUESE_TEXT.is_match(text).then_some(UiLocale::PtBr),
+        ]
+    }
+
+    /// Whether `word` of `text` is a hesitation.
+    pub(crate) fn is_hesitation(&self, word: &str, text: &str) -> bool {
+        FILLER_PATTERN
+            .find(word)
+            .is_some_and(|filler| filler.as_str() == word)
+            && !is_word_in_any(word, &self.languages(text, None))
     }
 }
 
@@ -68,21 +94,10 @@ impl TextFilter for FillerRemovalFilter {
         if !FILLER_PATTERN.is_match(text) {
             return text.to_string();
         }
-        // The engines report the language late, or not at all, so a language
-        // counts as soon as one of the clues names it.
-        let languages = [
-            Some(self.ui_locale),
-            language.and_then(UiLocale::from_tag),
-            GERMAN_TEXT.is_match(text).then_some(UiLocale::De),
-            PORTUGUESE_TEXT.is_match(text).then_some(UiLocale::PtBr),
-        ];
+        let languages = self.languages(text, language);
         let replaced = FILLER_PATTERN.replace_all(text, |found: &Captures| {
             let filler = &found[0];
-            let is_word = languages
-                .iter()
-                .flatten()
-                .any(|locale| is_word_in(filler, *locale));
-            if is_word {
+            if is_word_in_any(filler, &languages) {
                 filler.to_string()
             } else {
                 String::new()

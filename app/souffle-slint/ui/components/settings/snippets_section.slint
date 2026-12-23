@@ -1,6 +1,7 @@
 import { AppText, Typography } from "@typography";
-import { FieldSetAppearance, FieldRowAppearance, ButtonIntent, KitButton, KitFieldError, KitFieldRow, KitFieldSeparator, KitFieldSet, KitTextArea, KitTextField, KitThemeContext, ListView, ResizePolicy, KitOverline } from "@kit";
+import { FieldSetAppearance, FieldRowAppearance, ButtonIntent, CheckState, ControlSize, KitButton, KitCheckbox, KitFieldDescription, KitFieldError, KitFieldRow, KitFieldSeparator, KitFieldSet, KitTextArea, KitTextField, KitThemeContext, ListView, Ownership, ResizePolicy, KitOverline } from "@kit";
 import { Theme } from "../../theme.slint";
+import { SnippetPlacement, SnippetPlacementChoice } from "../../types.slint";
 import { CompactButton } from "../app_controls.slint";
 
 // Port of SnippetsSettingsSection.svelte. Which row is being edited is
@@ -12,6 +13,37 @@ export struct SnippetRow {
     trigger: string,
     expansion: string,
     editing: bool,
+}
+
+export global SnippetTriggers {
+    in-out property <SnippetPlacementChoice> new-choice;
+    in-out property <SnippetPlacement> edited-placement;
+    pure callback suggested-placement(string) -> SnippetPlacement;
+    pure callback too-common(string) -> bool;
+
+    public pure function new-placement(trigger: string) -> SnippetPlacement {
+        if self.new-choice == SnippetPlacementChoice.start { return SnippetPlacement.start; }
+        if self.new-choice == SnippetPlacementChoice.anywhere { return SnippetPlacement.anywhere; }
+        return self.suggested-placement(trigger);
+    }
+}
+
+component PlacementCheckbox inherits KitCheckbox {
+    in property <SnippetPlacement> placement;
+    ownership: Ownership.controlled;
+    control-size: ControlSize.compact;
+    padding-inline: 0px;
+    text-size: Typography.field-label.size;
+    text-weight: Typography.field-label.weight;
+    label: @tr("settings.snippets.anywhere");
+    state: root.placement == SnippetPlacement.anywhere ? CheckState.checked : CheckState.unchecked;
+}
+
+component TooCommonWarning inherits KitFieldDescription {
+    text: @tr("settings.snippets.tooCommon");
+    color: Theme.warning;
+    accessible-role: text;
+    accessible-live-region: polite;
 }
 
 export component SnippetsSection inherits VerticalLayout {
@@ -31,11 +63,11 @@ export component SnippetsSection inherits VerticalLayout {
     in-out property <string> edit-expansion-draft: "";
     in property <string> update-error;
 
-    callback add-requested(string, string);
+    callback add-requested(string, string, SnippetPlacement);
     callback delete-requested(int);
     callback edit-requested(int);
     callback cancel-edit-requested();
-    callback save-edit-requested(int, string, string);
+    callback save-edit-requested(int, string, string, SnippetPlacement);
 
     spacing: 20px;
     alignment: start;
@@ -90,8 +122,18 @@ export component SnippetsSection inherits VerticalLayout {
                         min-lines: 4;
                         height: 72px;
                     }
+                    KitFieldDescription { text: @tr("settings.snippets.variables", "{date}", "{time}", "{clipboard}"); }
                 }
             }
+
+            PlacementCheckbox {
+                placement: SnippetTriggers.new-placement(root.new-trigger-draft);
+                toggled(next) => {
+                    SnippetTriggers.new-choice = next == CheckState.checked ? SnippetPlacementChoice.anywhere : SnippetPlacementChoice.start;
+                }
+            }
+
+            if SnippetTriggers.too-common(root.new-trigger-draft): TooCommonWarning { }
 
             HorizontalLayout {
                 alignment: start;
@@ -100,7 +142,7 @@ export component SnippetsSection inherits VerticalLayout {
                     intent: ButtonIntent.primary;
                     disabled: root.new-trigger-draft == "" || root.new-expansion-draft == "";
                     activated => {
-                        root.add-requested(root.new-trigger-draft, root.new-expansion-draft);
+                        root.add-requested(root.new-trigger-draft, root.new-expansion-draft, SnippetTriggers.new-placement(root.new-trigger-draft));
                     }
                 }
             }
@@ -125,7 +167,7 @@ export component SnippetsSection inherits VerticalLayout {
 
             for row in root.entries: VerticalLayout {
                 width: snippets-list.visible-width;
-                height: row.editing ? 236px : (root.delete-error != "" && root.delete-error-id == row.id ? 80px : 58px);
+                height: row.editing ? 270px : (root.delete-error != "" && root.delete-error-id == row.id ? 80px : 58px);
                 alignment: start;
 
                 KitFieldSeparator { theme: KitThemeContext.current; }
@@ -194,10 +236,23 @@ export component SnippetsSection inherits VerticalLayout {
                             min-lines: 4;
                             height: 72px;
                         }
+                        PlacementCheckbox {
+                            placement: SnippetTriggers.edited-placement;
+                            toggled(next) => {
+                                SnippetTriggers.edited-placement = next == CheckState.checked ? SnippetPlacement.anywhere : SnippetPlacement.start;
+                            }
+                        }
                         if root.update-error != "": KitFieldError { text: root.update-error; overflow: elide; }
                         HorizontalLayout {
-                            alignment: end;
                             spacing: 6px;
+                            // The row has a fixed height: the warning shares the line of the buttons.
+                            HorizontalLayout {
+                                horizontal-stretch: 1;
+                                if SnippetTriggers.too-common(root.edit-trigger-draft): TooCommonWarning {
+                                    overflow: elide;
+                                    vertical-alignment: center;
+                                }
+                            }
                             CompactButton {
                                 text: @tr("settings.snippets.cancel");
                                 intent: ButtonIntent.quiet;
@@ -207,7 +262,7 @@ export component SnippetsSection inherits VerticalLayout {
                                 text: @tr("settings.snippets.save");
                                 intent: ButtonIntent.primary;
                                 disabled: root.edit-trigger-draft == "" || root.edit-expansion-draft == "";
-                                activated => { root.save-edit-requested(row.id, root.edit-trigger-draft, root.edit-expansion-draft); }
+                                activated => { root.save-edit-requested(row.id, root.edit-trigger-draft, root.edit-expansion-draft, SnippetTriggers.edited-placement); }
                             }
                         }
                     }

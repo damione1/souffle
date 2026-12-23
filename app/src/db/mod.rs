@@ -285,6 +285,17 @@ impl Database {
                 tx.commit()
                     .map_err(|e| format!("Commit v19 dictation rewrite migration: {e}"))?;
             }
+
+            if current_version < 20 {
+                let tx = conn
+                    .transaction()
+                    .map_err(|e| format!("Begin v20 snippet placement migration: {e}"))?;
+                schema::migrate_snippets_to_v20(&tx)?;
+                tx.execute(&update_version_sql, [20])
+                    .map_err(|e| format!("Update schema version v20: {e}"))?;
+                tx.commit()
+                    .map_err(|e| format!("Commit v20 snippet placement migration: {e}"))?;
+            }
             info!("Schema migration complete");
         }
 

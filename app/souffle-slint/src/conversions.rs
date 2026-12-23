@@ -1,6 +1,7 @@
 //! Exhaustive domain/UI conversions live with the generated UI types.
 use souffle_lib::engine::TranscriptionRuntimePhase;
 use souffle_lib::i18n::UiLocale;
+use souffle_lib::snippets::SnippetPlacement;
 
 impl From<UiLocale> for crate::AppLocale {
     fn from(locale: UiLocale) -> Self {
@@ -32,6 +33,24 @@ impl From<crate::AppLocale> for UiLocale {
             crate::AppLocale::Pl => Self::Pl,
             crate::AppLocale::Uk => Self::Uk,
             crate::AppLocale::Ru => Self::Ru,
+        }
+    }
+}
+
+impl From<SnippetPlacement> for crate::SnippetPlacement {
+    fn from(placement: SnippetPlacement) -> Self {
+        match placement {
+            SnippetPlacement::Start => Self::Start,
+            SnippetPlacement::Anywhere => Self::Anywhere,
+        }
+    }
+}
+
+impl From<crate::SnippetPlacement> for SnippetPlacement {
+    fn from(placement: crate::SnippetPlacement) -> Self {
+        match placement {
+            crate::SnippetPlacement::Start => Self::Start,
+            crate::SnippetPlacement::Anywhere => Self::Anywhere,
         }
     }
 }

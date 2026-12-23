@@ -110,7 +110,7 @@ When it changes, `sync_transition` sends `NativeAction::RefreshRuntime` and the 
 3. **Engine and filters.** The engine produces `TranscriptionSegment`s, tentative or final. Text filters (dictionary, fillers, whitespace) run on each one, then the session's `SegmentCallback` is called, still on `engine-actor`.
 4. **Callback.** The callback is built in `app/src/session/segment.rs`:
    - every segment goes to the UI through a `ProgressChannel`, which the UI turns into a `slint::invoke_from_event_loop` call;
-   - for a dictation, the text also feeds the overlay preview, and the final text is saved to the history (`add_dictation_entry`) once the dictation stops;
+   - for a dictation, the text also feeds the overlay preview, and the final text is saved to the history (`add_dictation_entry`) once the dictation stops. The dictionary first runs once more over that whole text (`correct_dictation_text`): a term or an alias of several words can be spread over segments, one word each with Kyutai;
    - for a meeting, final segments are kept in the `MeetingAccumulator` and appended to SQLite in small batches (`Database::append_segments`, threshold `MEETING_FLUSH_THRESHOLD`). Each append also reindexes the meeting for full-text search, so a live meeting is searchable.
 5. **Stop.** Stopping drains the audio queue up to the end of the stream, flushes the engine, and saves the whole meeting (`Database::save_meeting`).
 

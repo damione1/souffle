@@ -205,6 +205,10 @@ const EXEMPT_WRITES: &[(&str, &str)] = &[
         "TCC permission request, independent of the engine state",
     ),
     (
+        "save_dictionary_alias",
+        "dictionary catalog: the running pipeline keeps its snapshot, the next one rereads it",
+    ),
+    (
         "save_meeting_notes",
         "title and notes of a live meeting are editable by design, accumulator and database stay in sync",
     ),
@@ -226,6 +230,7 @@ const EXEMPT_WRITES: &[(&str, &str)] = &[
 const READ_ONLY: &[&str] = &[
     "check_for_updates",
     "check_summary_providers",
+    "correct_dictation_text",
     "dictation_captures_while_loading",
     "export_meeting_audio_filename",
     "export_meeting_filename",

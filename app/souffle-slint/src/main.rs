@@ -47,6 +47,7 @@ mod typography;
 mod ui_feedback_tests;
 mod update_ui;
 mod wake_resume_ui;
+mod window_chrome;
 
 use settings_values::SettingsCache;
 use slint::Model;
@@ -65,6 +66,7 @@ use souffle_lib::native::bridge::{AppView, NativeAction};
 use souffle_lib::permissions::{PermState, PermissionKind as DomainPermissionKind};
 use souffle_lib::progress::ProgressChannel;
 use souffle_lib::settings::{AppSettings, ShortcutSettings};
+use souffle_lib::snippets::{DictationText, SnippetContext, SnippetDictation};
 use souffle_lib::state::AppState;
 use souffle_lib::summary::{PolishOutcome, PolishSkip};
 mod live_transcript;
@@ -147,32 +149,6 @@ fn copy_to_clipboard(text: &str) {
         Err(e) => eprintln!("Failed to open clipboard: {e}"),
     }
 }
-
-/// Native counterpart of `with_movable_by_window_background`: disabled while
-/// the pointer is over the live transcript card, so a drag there selects text
-/// instead of moving the window.
-#[cfg(target_os = "macos")]
-fn set_background_window_drag(window: &MainWindow, enabled: bool) {
-    use slint::winit_030::WinitWindowAccessor;
-    use slint::winit_030::winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
-    window.window().with_winit_window(|winit_window| {
-        let Ok(handle) = winit_window.window_handle() else {
-            return;
-        };
-        let RawWindowHandle::AppKit(handle) = handle.as_raw() else {
-            return;
-        };
-        let view = handle.ns_view.as_ptr().cast::<objc2::runtime::AnyObject>();
-        let ns_window: *mut objc2::runtime::AnyObject = unsafe { objc2::msg_send![view, window] };
-        if !ns_window.is_null() {
-            let _: () =
-                unsafe { objc2::msg_send![ns_window, setMovableByWindowBackground: enabled] };
-        }
-    });
-}
-
-#[cfg(not(target_os = "macos"))]
-fn set_background_window_drag(_window: &MainWindow, _enabled: bool) {}
 
 fn messages() -> &'static i18n::MessageStrings {
     &i18n::current().strings().messages
@@ -1967,7 +1943,7 @@ fn save_dictionary_alias(handle: &AppHandle, term: &str, pronunciation: &str) {
     let pronunciation = pronunciation.trim();
     let pronunciation = (!pronunciation.is_empty()).then(|| pronunciation.to_string());
     if let Err(e) =
-        souffle_lib::commands::add_dictionary_entry(Arc::clone(handle), term, pronunciation, None)
+        souffle_lib::commands::save_dictionary_alias(Arc::clone(handle), term, pronunciation)
     {
         eprintln!("Failed to add dictionary alias: {e}");
     }
@@ -2912,57 +2888,72 @@ async fn finalize_dictation(
     if raw_text.is_empty() {
         return Ok(None);
     }
+    let raw_text = souffle_lib::commands::correct_dictation_text(Arc::clone(&handle), raw_text);
 
     let entry_id =
         souffle_lib::commands::add_dictation_entry(Arc::clone(&handle), raw_text.clone())?;
     let settings = souffle_lib::commands::get_settings(Arc::clone(&handle))?;
-    // Voice snippet: a registered trigger at the start of the raw transcript
-    // pastes its expansion as-is and skips the polish. An unreadable snippet
-    // store must not block the dictation from finishing.
+    // Voice snippets: only what was said around them is rewritten. An
+    // unreadable snippet store must not block the dictation from finishing.
     let snippets = souffle_lib::commands::list_snippets(Arc::clone(&handle)).unwrap_or_else(|e| {
         eprintln!("Failed to load snippets: {e}");
         Vec::new()
     });
-    let (final_text, rewrite) = match souffle_lib::db::snippets::apply_snippet(&raw_text, &snippets)
-    {
-        Some(expanded) => (
-            expanded,
-            DictationRewrite::without_attempt(PolishOutcome::Skipped(PolishSkip::Snippet)),
-        ),
+    let context = SnippetContext::live(i18n::current());
+    let (text, rewrite) = match SnippetDictation::find(&raw_text, &snippets, &context) {
         None => {
             let polished =
                 polish_dictation_text(&handle, &settings, &raw_text, focused_app.clone(), hud)
                     .await;
-            (polished.text, polished.rewrite)
+            (
+                DictationText::without_clipboard(polished.text),
+                polished.rewrite,
+            )
         }
+        Some(dictation) => match dictation.text_to_rewrite() {
+            Some(masked) => {
+                let polished =
+                    polish_dictation_text(&handle, &settings, &masked, focused_app.clone(), hud)
+                        .await;
+                dictation.restore(&polished.text, polished.rewrite)
+            }
+            None => (
+                dictation.as_heard(),
+                DictationRewrite::without_attempt(PolishOutcome::Skipped(PolishSkip::Snippet)),
+            ),
+        },
     };
     let outcome = rewrite.outcome;
     souffle_lib::commands::finish_dictation_entry(
         Arc::clone(&handle),
         entry_id,
         raw_text,
-        final_text.clone(),
+        text.recorded.clone(),
         rewrite,
     )?;
 
     if settings.auto_paste {
         if let Err(error) = souffle_lib::commands::paste_text(
-            final_text.clone(),
+            text.pasted.clone(),
             settings.paste_delay_ms,
             settings.paste_method,
         ) {
             return Err(paste_failure(error, || {
-                souffle_lib::commands::copy_text(final_text)
+                souffle_lib::commands::copy_text(text.pasted)
             }));
         }
-        edit_learning::schedule(
-            handle,
-            settings.dictionary_learning_mode,
-            final_text,
-            focused_app,
-        );
+        // Words of the clipboard must not reach the dictionary, which the
+        // rewrite reads.
+        if !text.holds_clipboard() {
+            edit_learning::schedule(
+                handle,
+                settings.dictionary_learning_mode,
+                text.pasted,
+                focused_app,
+            );
+        }
     } else {
-        souffle_lib::commands::copy_text(final_text)?;
+        souffle_lib::commands::copy_text(text.pasted)?;
     }
     Ok(Some(outcome))
 }
@@ -5312,14 +5303,7 @@ fn wire_callbacks(
         },
     );
 
-    let weak = window.as_weak();
-    window.on_live_transcript_hover_changed(move |hovered| {
-        let Some(window) = weak.upgrade() else {
-            return;
-        };
-        set_background_window_drag(&window, !hovered);
-    });
-
+    window_chrome::wire(window);
     participants_ui::wire(window, &tauri_handle);
 
     let weak = window.as_weak();
@@ -6897,7 +6881,7 @@ fn wire_callbacks(
             return;
         };
         let state = Arc::clone(&handle);
-        let draft = lists_ui::DictionaryAddDraft {
+        let draft = lists_ui::DictionaryDraft {
             term: term.to_string(),
             pronunciation: pronunciation.to_string(),
             category: category.to_string(),
@@ -6953,12 +6937,13 @@ fn wire_callbacks(
             }
         }
     });
+    lists_ui::connect_dictionary_editing(window, tauri_handle.clone(), lists_models.clone());
 
     let weak = window.as_weak();
     let handle = tauri_handle.clone();
     let snippets_list_state_for_add = snippets_list_state.clone();
     let lists_models_2 = lists_models.clone();
-    window.on_settings_snippet_add_requested(move |trigger, expansion| {
+    window.on_settings_snippet_add_requested(move |trigger, expansion, placement| {
         let Some(window) = weak.upgrade() else {
             return;
         };
@@ -6966,15 +6951,19 @@ fn wire_callbacks(
         let draft = lists_ui::SnippetDraft {
             trigger: trigger.to_string(),
             expansion: expansion.to_string(),
+            placement: placement.into(),
         };
-        let result = lists_ui::submit_snippet_add(draft, move |trigger, expansion| {
-            souffle_lib::commands::add_snippet(state, trigger, expansion)
+        let result = lists_ui::submit_snippet_add(draft, move |trigger, expansion, placement| {
+            souffle_lib::commands::add_snippet(state, trigger, expansion, placement)
         });
         match result {
             lists_ui::ListMutation::Committed(_) => {
                 window.set_settings_snippet_add_error("".into());
                 window.set_settings_new_snippet_trigger_draft("".into());
                 window.set_settings_new_snippet_expansion_draft("".into());
+                window
+                    .global::<SnippetTriggers>()
+                    .set_new_choice(SnippetPlacementChoice::Suggested);
                 let state = Arc::clone(&handle);
                 match souffle_lib::commands::list_snippets(state) {
                     Ok(entries) => {
@@ -7040,6 +7029,9 @@ fn wire_callbacks(
         };
         window.set_settings_edit_snippet_trigger_draft(entry.trigger.as_str().into());
         window.set_settings_edit_snippet_expansion_draft(entry.expansion.as_str().into());
+        window
+            .global::<SnippetTriggers>()
+            .set_edited_placement(entry.placement.into());
         window.set_settings_snippet_update_error("".into());
         *snippet_editing_for_edit.borrow_mut() = Some(id);
         lists_models_4.populate_snippets(&entries, Some(id));
@@ -7062,7 +7054,7 @@ fn wire_callbacks(
     let snippets_list_state_for_save = snippets_list_state.clone();
     let snippet_editing_for_save = snippet_editing.clone();
     let lists_models_6 = lists_models.clone();
-    window.on_settings_snippet_save_edit_requested(move |id, trigger, expansion| {
+    window.on_settings_snippet_save_edit_requested(move |id, trigger, expansion, placement| {
         let Some(window) = weak.upgrade() else {
             return;
         };
@@ -7070,10 +7062,14 @@ fn wire_callbacks(
         let draft = lists_ui::SnippetDraft {
             trigger: trigger.to_string(),
             expansion: expansion.to_string(),
+            placement: placement.into(),
         };
-        let result = lists_ui::submit_snippet_update(draft, move |trigger, expansion| {
-            souffle_lib::commands::update_snippet(state, id as i64, trigger, expansion)
-        });
+        let result =
+            lists_ui::submit_snippet_update(draft, move |trigger, expansion, placement| {
+                souffle_lib::commands::update_snippet(
+                    state, id as i64, trigger, expansion, placement,
+                )
+            });
         match result {
             lists_ui::ListMutation::Committed(()) => {
                 window.set_settings_snippet_update_error("".into());
@@ -7542,16 +7538,7 @@ fn main() {
         let selector = slint::BackendSelector::new()
             .renderer_name("skia".into())
             .with_winit_window_attributes_hook(move |attrs| {
-                use slint::winit_030::winit::platform::macos::WindowAttributesExtMacOS;
-                attrs
-                    .with_inner_size(slint::winit_030::winit::dpi::LogicalSize::new(
-                        initial_width,
-                        initial_height,
-                    ))
-                    .with_titlebar_transparent(true)
-                    .with_title_hidden(true)
-                    .with_fullsize_content_view(true)
-                    .with_movable_by_window_background(true)
+                window_chrome::window_attributes(attrs, initial_width, initial_height)
             });
         // `require_metal()` exists only as evidence for the opt-in Settings
         // instrumentation (SOU-210): it proves the measured surface really is
