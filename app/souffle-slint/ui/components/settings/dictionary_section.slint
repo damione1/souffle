@@ -187,7 +187,9 @@ export component DictionarySection inherits VerticalLayout {
                                 text: @tr("settings.dictionary.suggestions.accept");
                                 accessible-label: @tr("settings.dictionary.suggestions.acceptLabel", row.misspelling, row.term);
                                 intent: ButtonIntent.primary;
-                                disabled: root.suggestion-busy;
+                                // The form may hold this entry, and saving it
+                                // would drop the alias just accepted.
+                                disabled: root.suggestion-busy || root.editing;
                                 activated => { root.suggestion-accept-requested(row.id); }
                             }
                         }
