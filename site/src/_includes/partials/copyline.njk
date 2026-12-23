@@ -1,0 +1,6 @@
+{% macro copyline(cmd, label) %}
+<button class="copyline t-2xs" data-copy="{{ cmd }}" type="button">
+  <code>{{ cmd }}</code>
+  <span class="copyline-do t-3xs">{{ label }}</span>
+</button>
+{% endmacro %}

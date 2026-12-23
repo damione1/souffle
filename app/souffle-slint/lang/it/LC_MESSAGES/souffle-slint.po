@@ -686,6 +686,10 @@ msgstr "La finalizzazione della riunione ha superato i 30 secondi."
 msgid "home.microphone.denied"
 msgstr "Impossibile dettare: Soufflé non ha il permesso Microfono."
 
+#: ui/components/error_labels.slint:32
+msgid "home.capture.restart"
+msgstr "L'acquisizione audio si è interrotta. Riavvia Soufflé per registrare di nuovo."
+
 #: ui/components/live_transcript_paragraph.slint:55
 msgid "recording.correct"
 msgstr "Correggi"

@@ -7,7 +7,7 @@ import registry, { defaultCode } from "./registry.js";
 const root = dirname(fileURLToPath(import.meta.url));
 // Tests build the site from fixture languages through this override.
 export const localesDir = () => process.env.SITE_LOCALES_DIR || join(root, "locales");
-export const requiredFiles = ["copy.json", "docs.json", "guides.json", "contact.json"];
+export const requiredFiles = ["copy.json", "docs.json", "guides.json", "contact.json", "pages.json"];
 
 // Values the templates or scripts act on: identical in every language.
 const structuralKeys = new Set(["id", "icon", "mock", "kind", "who", "colour", "presence"]);
@@ -105,9 +105,10 @@ export function loadLocales(dir = localesDir()) {
       docs: files["docs.json"],
       guides: files["guides.json"],
       contact: files["contact.json"],
+      pages: files["pages.json"],
     };
   });
 }
 
 /** The metadata templates need, without the texts. */
-export const describe = ({ copy, docs, guides, contact, ogFile, ...language }) => language;
+export const describe = ({ copy, docs, guides, contact, pages, ogFile, ...language }) => language;

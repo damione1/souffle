@@ -686,6 +686,10 @@ msgstr "Het afronden van de vergadering duurde langer dan 30 seconden."
 msgid "home.microphone.denied"
 msgstr "Dicteren is niet mogelijk: Soufflé heeft geen toestemming voor de microfoon."
 
+#: ui/components/error_labels.slint:32
+msgid "home.capture.restart"
+msgstr "De audio-opname is gestopt. Start Soufflé opnieuw om weer op te nemen."
+
 #: ui/components/live_transcript_paragraph.slint:55
 msgid "recording.correct"
 msgstr "Corrigeer"

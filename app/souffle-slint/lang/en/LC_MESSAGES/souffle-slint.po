@@ -613,6 +613,10 @@ msgstr "Meeting finalization timed out after 30 seconds."
 msgid "home.microphone.denied"
 msgstr "Dictation is not possible: Soufflé does not have the Microphone permission."
 
+#: ui/components/error_labels.slint:32
+msgid "home.capture.restart"
+msgstr "Audio capture has stopped. Relaunch Soufflé to record again."
+
 #: ui/idle_view.slint:106
 msgid "home.recordingNotifications"
 msgstr "Recording notifications"

@@ -686,6 +686,10 @@ msgstr "Das Abschließen des Meetings hat länger als 30 Sekunden gedauert."
 msgid "home.microphone.denied"
 msgstr "Diktieren nicht möglich: Soufflé fehlt die Berechtigung „Mikrofon“."
 
+#: ui/components/error_labels.slint:32
+msgid "home.capture.restart"
+msgstr "Die Audioaufnahme wurde beendet. Starte Soufflé neu, um wieder aufzunehmen."
+
 #: ui/components/live_transcript_paragraph.slint:55
 msgid "recording.correct"
 msgstr "Korrigieren"

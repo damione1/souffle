@@ -686,6 +686,10 @@ msgstr ""
 msgid "home.microphone.denied"
 msgstr ""
 
+#: ui/components/error_labels.slint:32
+msgid "home.capture.restart"
+msgstr ""
+
 #: ui/components/live_transcript_paragraph.slint:55
 msgid "recording.correct"
 msgstr ""

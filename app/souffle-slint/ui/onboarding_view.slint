@@ -5,6 +5,7 @@ import { LucideDevelopment } from "@kit-icons/development.slint";
 import { LucideCommunication } from "@kit-icons/communication.slint";
 import { LucideSecurity } from "@kit-icons/security.slint";
 import { CatalogPicker } from "components/catalog_picker.slint";
+import { ErrorLabels } from "components/error_labels.slint";
 import { ClosedSettingsPicker, SettingsOptions } from "components/settings/settings_options.slint";
 import { PermissionsStep, PermissionRow } from "components/onboarding/permissions_step.slint";
 import { ShortcutRecorderButton, ShortcutNoticeText, ShortcutPresentation } from "components/settings/interface_section.slint";
@@ -88,7 +89,7 @@ export component OnboardingView inherits Rectangle {
 
     pure function status-text(message: string) -> string {
         if message == "MODEL_ERROR" { return @tr("onboarding.model.error"); }
-        return message;
+        return ErrorLabels.message(message);
     }
     pure function step-title(step: OnboardingStep) -> string {
         if step == OnboardingStep.permissions { return @tr("onboarding.permissions.title"); }

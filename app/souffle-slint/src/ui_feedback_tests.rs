@@ -1234,6 +1234,25 @@ fn home_says_why_a_dictation_did_not_start() {
     }
 }
 
+// SOU-374 AC4: a dead capture thread only comes back with the app.
+#[test]
+fn a_dead_audio_capture_says_to_relaunch_on_home_and_in_settings() {
+    let window = main_window();
+    slint::select_bundled_translation("fr").expect("bundled translation");
+    let text = "La capture audio s'est arrêtée. Relancez Soufflé pour enregistrer à nouveau.";
+    let code = souffle_lib::audio::capture::CAPTURE_WORKER_GONE;
+    window.set_transcription_status_message(code.into());
+    settle();
+    assert_eq!(count_labelled(&window, AccessibleRole::Text, text), 1);
+
+    window.set_transcription_status_message("".into());
+    window.set_settings_model_error_message(code.into());
+    window.set_settings_open(true);
+    window.set_settings_tab(SettingsTab::Transcription);
+    settle();
+    assert_eq!(count_labelled(&window, AccessibleRole::Text, text), 1);
+}
+
 #[test]
 fn the_high_rate_alert_names_the_rate_in_kilohertz() {
     let window = main_window();
