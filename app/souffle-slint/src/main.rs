@@ -2953,6 +2953,16 @@ fn paste_failure(
     }
 }
 
+/// A dictation whose text is final, ready to go out.
+struct SettledDictation {
+    entry_id: String,
+    /// The same dictation before its rewrite.
+    heard: String,
+    text: DictationText,
+    outcome: PolishOutcome,
+    settings: AppSettings,
+}
+
 /// Persist raw text before the optional network polish, then insert the final
 /// text using the exact settings-owned paste contract. A polish failure never
 /// loses the raw dictation; insertion failures remain visible to the caller.
@@ -2967,49 +2977,13 @@ async fn finalize_dictation(
     if raw_text.is_empty() {
         return Ok(None);
     }
-    let raw_text = souffle_lib::commands::correct_dictation_text(Arc::clone(&handle), raw_text);
-
-    let entry_id =
-        souffle_lib::commands::add_dictation_entry(Arc::clone(&handle), raw_text.clone())?;
-    let settings = souffle_lib::commands::get_settings(Arc::clone(&handle))?;
-    // Voice snippets: only what was said around them is rewritten. An
-    // unreadable snippet store must not block the dictation from finishing.
-    let snippets = souffle_lib::commands::list_snippets(Arc::clone(&handle)).unwrap_or_else(|e| {
-        tracing::error!("Failed to load snippets: {}", log_safe(e));
-        Vec::new()
-    });
-    let context = SnippetContext::live(i18n::current());
-    let (text, rewrite) = match SnippetDictation::find(&raw_text, &snippets, &context) {
-        None => {
-            let polished =
-                polish_dictation_text(&handle, &settings, &raw_text, focused_app.clone(), hud)
-                    .await;
-            (
-                DictationText::without_clipboard(polished.text),
-                polished.rewrite,
-            )
-        }
-        Some(dictation) => match dictation.text_to_rewrite() {
-            Some(masked) => {
-                let polished =
-                    polish_dictation_text(&handle, &settings, &masked, focused_app.clone(), hud)
-                        .await;
-                dictation.restore(&polished.text, polished.rewrite)
-            }
-            None => (
-                dictation.as_heard(),
-                DictationRewrite::without_attempt(PolishOutcome::Skipped(PolishSkip::Snippet)),
-            ),
-        },
-    };
-    let outcome = rewrite.outcome;
-    souffle_lib::commands::finish_dictation_entry(
-        Arc::clone(&handle),
-        entry_id.clone(),
-        raw_text.clone(),
-        text.recorded.clone(),
-        rewrite,
-    )?;
+    let SettledDictation {
+        entry_id,
+        heard,
+        text,
+        outcome,
+        settings,
+    } = settle_dictation(&handle, raw_text, focused_app.clone(), hud).await?;
 
     if settings.auto_paste {
         if let Err(error) = souffle_lib::commands::paste_text(
@@ -3030,7 +3004,7 @@ async fn finalize_dictation(
                 edit_learning::PastedDictation {
                     entry_id,
                     pasted: text.pasted,
-                    heard: raw_text,
+                    heard,
                     target_app: focused_app,
                 },
             );
@@ -3039,6 +3013,67 @@ async fn finalize_dictation(
         souffle_lib::commands::copy_text(text.pasted)?;
     }
     Ok(Some(outcome))
+}
+
+/// Save `raw_text` as heard, then rewrite it and expand its snippets.
+async fn settle_dictation(
+    handle: &AppHandle,
+    raw_text: String,
+    focused_app: Option<String>,
+    hud: Option<&DictationHud>,
+) -> Result<SettledDictation, String> {
+    let raw_text = souffle_lib::commands::correct_dictation_text(Arc::clone(handle), raw_text);
+
+    let entry_id =
+        souffle_lib::commands::add_dictation_entry(Arc::clone(handle), raw_text.clone())?;
+    let settings = souffle_lib::commands::get_settings(Arc::clone(handle))?;
+    // Voice snippets: only what was said around them is rewritten. An
+    // unreadable snippet store must not block the dictation from finishing.
+    let snippets = souffle_lib::commands::list_snippets(Arc::clone(handle)).unwrap_or_else(|e| {
+        tracing::error!("Failed to load snippets: {}", log_safe(e));
+        Vec::new()
+    });
+    let context = SnippetContext::live(i18n::current());
+    let (text, rewrite) = match SnippetDictation::find(&raw_text, &snippets, &context) {
+        None => {
+            let polished =
+                polish_dictation_text(handle, &settings, &raw_text, focused_app, hud).await;
+            (
+                DictationText::without_clipboard(polished.text),
+                polished.rewrite,
+            )
+        }
+        Some(dictation) => match dictation.text_to_rewrite() {
+            Some(masked) => {
+                let polished =
+                    polish_dictation_text(handle, &settings, &masked, focused_app, hud).await;
+                dictation.restore(&polished.text, polished.rewrite)
+            }
+            None => (
+                dictation.as_heard(),
+                DictationRewrite::without_attempt(PolishOutcome::Skipped(PolishSkip::Snippet)),
+            ),
+        },
+    };
+    let outcome = rewrite.outcome;
+    // The user is waiting for the paste. What was heard is already saved, or
+    // the entry was deleted during the rewrite.
+    if let Err(error) = souffle_lib::commands::finish_dictation_entry(
+        Arc::clone(handle),
+        entry_id.clone(),
+        raw_text.clone(),
+        text.recorded.clone(),
+        rewrite,
+    ) {
+        tracing::error!("Failed to record a dictation rewrite: {}", log_safe(error));
+    }
+    Ok(SettledDictation {
+        entry_id,
+        heard: raw_text,
+        text,
+        outcome,
+        settings,
+    })
 }
 
 /// Run the optional LLM polish over `raw_text`, which comes back as heard

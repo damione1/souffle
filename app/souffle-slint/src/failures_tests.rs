@@ -193,6 +193,38 @@ fn an_autosave_that_keeps_failing_is_logged_once() {
     assert!(!log.contains("Private note"), "{log}");
 }
 
+/// SOU-333: the user waits for the paste, not for the history, whose entry can
+/// be deleted while its rewrite runs.
+#[test]
+fn a_dictation_goes_out_when_the_history_cannot_take_its_rewrite() {
+    for failure in [
+        "CREATE TRIGGER deleted AFTER INSERT ON dictation_entries
+         BEGIN DELETE FROM dictation_entries WHERE id = NEW.id; END",
+        "CREATE TRIGGER refused BEFORE UPDATE ON dictation_entries
+         BEGIN SELECT RAISE(ABORT, 'refused by the test'); END",
+    ] {
+        let fixture = Fixture::new();
+        let settings = souffle_lib::settings::AppSettings {
+            dictation_polish_enabled: false,
+            ..Default::default()
+        };
+        settings.save(&fixture.state.db).unwrap();
+        fixture.sql(failure);
+
+        let mut settled = None;
+        let log = fixture.logged(|fixture| {
+            settled = Some(souffle_lib::async_runtime::block_on(
+                crate::settle_dictation(&fixture.state, "on se voit mardi".into(), None, None),
+            ));
+        });
+
+        let settled = settled.unwrap().expect("the text goes out");
+        assert_eq!(settled.text.pasted, "on se voit mardi");
+        assert!(log.contains("Failed to record a dictation"), "{log}");
+        assert!(!log.contains("mardi"), "{log}");
+    }
+}
+
 #[test]
 fn a_repeated_failure_is_news_when_it_starts_and_when_its_cause_changes() {
     let failure = RepeatedFailure::default();
