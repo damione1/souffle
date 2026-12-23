@@ -80,6 +80,8 @@ mod tests {
             ("das Meeting ist am Donnerstag um drei", Other),
             ("зустріч у четвер о третій", Other),
             ("Ok, merci.", Unsure),
+            ("non merci", Other),
+            ("review la pull request de Thomas", Unsure),
             ("la casa", Unsure),
             ("", Unsure),
         ] {

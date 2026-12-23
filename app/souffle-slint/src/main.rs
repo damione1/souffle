@@ -3205,8 +3205,14 @@ async fn polish_dictation_text(
 ) -> PolishedDictation {
     // The HUD only says "reformulating" when a polish actually runs:
     // polish_dictation returns immediately (skipped) when it does not apply
-    // to the focused app. It keeps saying so until the paste, when it hides.
-    if souffle_lib::summary::dictation_polish_applies(settings, focused_app.as_deref())
+    // to the focused app or to this text. It keeps saying so until the paste,
+    // when it hides.
+    if souffle_lib::summary::early_polish_dictation_result(
+        settings,
+        raw_text,
+        focused_app.as_deref(),
+    )
+    .is_none()
         && let Some(hud) = hud
     {
         hud.set(PillHoldKind::Polishing);

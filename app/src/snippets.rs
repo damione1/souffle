@@ -778,6 +778,7 @@ mod tests {
         for outcome in [
             PolishOutcome::TimedOut,
             PolishOutcome::Skipped(PolishSkip::Disabled),
+            PolishOutcome::Skipped(PolishSkip::UncertainLanguage),
             PolishOutcome::Rejected(PolishRejection::ContentDropped),
         ] {
             for said in ["voici mon adresse", "SNIPPET1 puis mon adresse"] {
