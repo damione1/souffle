@@ -4,6 +4,7 @@
 use crate::MainWindow;
 use objc2_foundation::{NSUserDefaults, ns_string};
 use slint::ComponentHandle;
+use slint::winit_030::WinitWindowAccessor;
 use slint::winit_030::winit::dpi::LogicalSize;
 use slint::winit_030::winit::platform::macos::WindowAttributesExtMacOS;
 use slint::winit_030::winit::window::WindowAttributes;
@@ -78,13 +79,29 @@ enum TitleBarAction {
     Nothing,
 }
 
+/// Slint reads this state back on a resize or a visibility change, not on a
+/// move, and macOS no longer calls a zoomed window zoomed once it has moved:
+/// ask the native window.
+fn is_zoomed(window: &slint::Window) -> bool {
+    window
+        .with_winit_window(|native| native.is_maximized())
+        .unwrap_or_else(|| window.is_maximized())
+}
+
+/// Slint passes a state on only when it differs from the one it holds, so
+/// that one is first set to what the native window says.
+fn toggle_zoom(window: &slint::Window, zoomed: bool) {
+    window.set_maximized(zoomed);
+    window.set_maximized(!zoomed);
+}
+
 fn perform(window: &slint::Window, action: TitleBarAction) {
     // A full-screen window has no title bar to double-click.
     if window.is_fullscreen() {
         return;
     }
     match action {
-        TitleBarAction::Zoom => window.set_maximized(!window.is_maximized()),
+        TitleBarAction::Zoom => toggle_zoom(window, is_zoomed(window)),
         TitleBarAction::Minimize => window.set_minimized(true),
         TitleBarAction::Nothing => {}
     }
@@ -108,7 +125,10 @@ mod tests {
     use crate::{RecordingMode, Theme};
     use i_slint_backend_testing::{AccessibleRole, ElementHandle, ElementRoot};
     use slint::LogicalPosition;
-    use slint::platform::{PointerEventButton, WindowEvent};
+    use slint::platform::software_renderer::SoftwareRenderer;
+    use slint::platform::{
+        Platform, PointerEventButton, Renderer, WindowAdapter, WindowEvent, WindowProperties,
+    };
     use std::cell::Cell;
     use std::rc::Rc;
     use std::time::Duration;
@@ -342,6 +362,74 @@ mod tests {
             assert_eq!(Setting::parse(stored), setting, "{stored:?}");
             assert_eq!(setting.action(), action, "{stored:?}");
         }
+    }
+
+    /// Slint's native backend in short: a state reaches the native window
+    /// only when it differs from the last one the backend knows.
+    struct NativeWindow {
+        window: slint::Window,
+        renderer: SoftwareRenderer,
+        known: Cell<bool>,
+        zoomed: Cell<bool>,
+    }
+
+    impl WindowAdapter for NativeWindow {
+        fn window(&self) -> &slint::Window {
+            &self.window
+        }
+
+        fn size(&self) -> slint::PhysicalSize {
+            slint::PhysicalSize::new(WIDTH as u32, HEIGHT as u32)
+        }
+
+        fn renderer(&self) -> &dyn Renderer {
+            &self.renderer
+        }
+
+        fn update_window_properties(&self, properties: WindowProperties<'_>) {
+            let maximized = properties.is_maximized();
+            if self.known.replace(maximized) != maximized {
+                self.zoomed.set(maximized);
+            }
+        }
+    }
+
+    struct NativePlatform(Rc<NativeWindow>);
+
+    impl Platform for NativePlatform {
+        fn create_window_adapter(&self) -> Result<Rc<dyn WindowAdapter>, slint::PlatformError> {
+            Ok(self.0.clone())
+        }
+    }
+
+    #[test]
+    fn a_zoomed_window_that_was_moved_zooms_on_the_first_double_click() {
+        std::thread::spawn(|| {
+            let native = Rc::new_cyclic(|weak: &std::rc::Weak<NativeWindow>| NativeWindow {
+                window: slint::Window::new(weak.clone()),
+                renderer: SoftwareRenderer::default(),
+                known: Cell::new(false),
+                zoomed: Cell::new(false),
+            });
+            slint::platform::set_platform(Box::new(NativePlatform(native.clone()))).unwrap();
+            let main_window = crate::settings_kit::new_window().unwrap();
+            let window = main_window.window();
+
+            toggle_zoom(window, native.zoomed.get());
+            assert!(native.zoomed.get());
+            toggle_zoom(window, native.zoomed.get());
+            assert!(!native.zoomed.get());
+
+            toggle_zoom(window, native.zoomed.get());
+            // The header drag: for macOS the window is no longer zoomed, and
+            // Slint is not told.
+            native.zoomed.set(false);
+            assert!(window.is_maximized());
+            toggle_zoom(window, native.zoomed.get());
+            assert!(native.zoomed.get());
+        })
+        .join()
+        .expect("the window test failed");
     }
 
     #[test]
