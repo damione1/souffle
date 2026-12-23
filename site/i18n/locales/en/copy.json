@@ -1,10 +1,18 @@
 {
   "meta": {
-    "title": "Soufflé: private speech-to-text for macOS",
-    "description": "Free, open-source dictation and meeting transcription for Mac. Local speech models, French and English, and experimental local meeting summaries.",
+    "title": "Soufflé: free offline dictation and transcription for Mac",
+    "description": "Dictate into your Mac apps and transcribe meetings offline, with no account and no word limit. Open source, and it learns from your corrections.",
     "docsTitle": "Soufflé documentation: Mac setup and guides",
-    "imageAlt": "Soufflé on macOS: a live meeting window with a running transcript, beside the tagline “Your voice never leaves your Mac.”",
-    "docsDescription": "Install Soufflé, set up dictation and meetings on Mac, choose a local speech model and find privacy, export and troubleshooting guides."
+    "imageAlt": "Soufflé on macOS: a live meeting window with a running transcript, beside the tagline “Dictate and transcribe meetings, on your Mac.”",
+    "docsDescription": "Install Soufflé, set up dictation and meetings on Mac, choose a local speech model and find privacy, export and troubleshooting guides.",
+    "featureList": [
+      "Dictation in any Mac app",
+      "Meeting transcription without a bot",
+      "Custom dictionary that learns from corrections",
+      "Voice snippets",
+      "Export to Markdown, JSON, SRT and VTT",
+      "Local MCP server"
+    ]
   },
   "nav": {
     "features": "Features",
@@ -24,10 +32,10 @@
   "hero": {
     "badge": "macOS 13+ · APPLE SILICON",
     "titleLines": [
-      "Your voice never",
-      "leaves your Mac."
+      "Dictate and transcribe",
+      "meetings, on your Mac."
     ],
-    "sub": "Soufflé dictates into your apps and transcribes meetings on your Mac, with optional experimental summaries. Free and open source, with no account or API key. Text stays local with the default settings.",
+    "sub": "Dictate into your Mac apps and transcribe your meetings, without sending audio anywhere. Free and open source: no account, no subscription, no word limit. Text stays local with the default settings.",
     "cta": "Download on GitHub",
     "note": "Free and open source",
     "caption": "A live meeting transcript, separating you from everyone else. No virtual audio device, nothing uploaded.",
