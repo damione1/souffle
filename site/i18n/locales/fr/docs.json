@@ -1167,7 +1167,7 @@
       "icon": "warning",
       "blocks": [
         {
-          "p": "Soufflé vérifie la réponse avant de la coller. Si le modèle ne répond pas, si une dictée en français ou en anglais revient dans une autre langue, ou si Nettoyage ou Sans hésitations perd une partie du texte, l'original part et le bandeau indique <em>Non reformulé, texte d'origine conservé</em>. Ces contrôles n'attrapent pas toutes les erreurs."
+          "p": "Soufflé vérifie la réponse avant de la coller. Si le modèle ne répond pas, si une dictée en français ou en anglais revient dans une autre langue, ou si Nettoyage ou Sans hésitations perd une partie du texte, l'original part et le bandeau indique <em>Non reformulé, texte d'origine conservé</em>. Pour un style que vous avez modifié ou créé, ni la langue ni les pertes de texte ne sont vérifiées. Ces contrôles n'attrapent pas toutes les erreurs."
         },
         {
           "p": "Soufflé attend jusqu'à 3 secondes pour une dictée de 50 mots ou moins, plus 1 seconde par tranche de 50 mots au-delà, et jamais plus de 8 secondes. Ensuite, l'original est collé. Quand vous ouvrez cette dictée dans l'historique, elle indique que le délai a été dépassé."

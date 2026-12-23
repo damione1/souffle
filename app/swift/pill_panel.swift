@@ -440,6 +440,9 @@ private final class PillContentView: NSView {
         textButton.layer?.cornerRadius = kTextButtonHeight / 2
         textButton.target = self
         textButton.action = #selector(didTapStop)
+        // The next notice takes the place of an answered one, under the
+        // same button: the rest of a double-click must not answer it.
+        textButton.ignoresMultiClick = true
         addSubview(textButton)
 
         applyMode(.dictation, title: "Dictating", stopLabel: "Stop recording",
