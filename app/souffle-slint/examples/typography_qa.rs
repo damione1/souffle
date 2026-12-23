@@ -4,7 +4,7 @@
 //! |onboarding-{permissions,microphone,model,shortcut}[-<state>] (typography_qa/wizard.rs)|detail|meeting|dictation
 //! |permissions|update|whats-new|specimen|hud-{dictation,meeting,polishing,loading,finalizing}[-compact]
 //! |empty|error|loading|detail-{empty,error,loading}
-//! |alerts|search-empty|detail-{transcript,no-summary,no-provider,no-audio}|update-{downloading,failed}
+//! |alerts|search|search-empty|detail-{transcript,no-summary,no-provider,no-audio}|update-{downloading,failed}
 //! |live-editor[-error|-loading]|settings-suggestions[-empty|-error|-loading]
 //! SOU276_LANG=fr|en, SOU276_DARK=0|1, SOU276_WIDTH=680|1040, SOU276_HEIGHT=820.
 //! SOU276_MOCKUP=1 applies the design board data (typography_qa/mockup.rs).

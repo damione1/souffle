@@ -25,6 +25,9 @@ export struct HistoryEntry {
     // What a dictation was heard as, when `title` is its rewrite. Empty
     // otherwise.
     original: string,
+    // The words a search matched when `title` does not show them. Empty
+    // otherwise.
+    excerpt: string,
 }
 
 export component TimelineItemRow inherits Rectangle {
@@ -51,6 +54,8 @@ export component TimelineItemRow inherits Rectangle {
     property <bool> is-dictation: root.entry.kind == TimelineKind.dictation;
     property <bool> has-original: root.is-dictation && root.entry.original != "";
     property <bool> showing-original: false;
+    // An expanded dictation already shows its whole text.
+    property <bool> has-excerpt: root.entry.excerpt != "" && !(root.is-dictation && root.expanded);
     // A folded row always reads as what went out.
     property <string> shown-text: root.has-original && root.expanded && root.showing-original ? root.entry.original : root.entry.title;
     property <[OptionRow]> version-options: [
@@ -94,6 +99,7 @@ export component TimelineItemRow inherits Rectangle {
             padding-inline: 0px;
             padding-block: 0px;
             accessible-name: root.entry.title;
+            description: root.entry.excerpt;
             activated => {
                 root.opened();
             }
@@ -125,19 +131,30 @@ export component TimelineItemRow inherits Rectangle {
                 horizontal-stretch: 1;
                 spacing: 10px;
 
-                // Collapsed: one line + ellipsis if it does not fit.
-                // Expanded: same Text unwraps in place, so the hidden
-                // remainder appears under the first line instead of a
-                // second copy of the whole dictation.
-                AppText {
-                    text: root.shown-text;
-                    wrap: root.is-dictation && root.expanded ? word-wrap : no-wrap;
-                    overflow: root.is-dictation && root.expanded ? clip : elide;
-                    // A collapsed title shares the action row's visual
-                    // axis. Expanded dictations still grow downward.
-                    vertical-alignment: root.is-dictation && root.expanded ? top : center;
-                    typography: root.is-dictation ? Typography.row-title : Typography.body-emphasis;
-                    color: Theme.text-primary;
+                VerticalLayout {
+                    spacing: 3px;
+
+                    // Collapsed: one line + ellipsis if it does not fit.
+                    // Expanded: same Text unwraps in place, so the hidden
+                    // remainder appears under the first line instead of a
+                    // second copy of the whole dictation.
+                    AppText {
+                        text: root.shown-text;
+                        wrap: root.is-dictation && root.expanded ? word-wrap : no-wrap;
+                        overflow: root.is-dictation && root.expanded ? clip : elide;
+                        // A collapsed title shares the action row's visual
+                        // axis. Expanded dictations still grow downward.
+                        vertical-alignment: root.is-dictation && root.expanded ? top : center;
+                        typography: root.is-dictation ? Typography.row-title : Typography.body-emphasis;
+                        color: Theme.text-primary;
+                    }
+
+                    if root.has-excerpt: excerpt := AppText {
+                        text: root.entry.excerpt;
+                        overflow: elide;
+                        typography: Typography.secondary;
+                        color: Theme.text-muted;
+                    }
                 }
 
                 if root.has-original && root.expanded: HorizontalLayout {
@@ -158,7 +175,7 @@ export component TimelineItemRow inherits Rectangle {
             }
 
             VerticalLayout {
-                alignment: start;
+                alignment: root.has-excerpt ? center : start;
                 vertical-stretch: 0;
                 // Trailing column (duration, time, copy, delete/confirm):
                 // only its children have widths, not the column itself,
