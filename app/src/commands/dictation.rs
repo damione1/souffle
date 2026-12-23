@@ -1,7 +1,8 @@
 use std::future::Future;
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 use std::time::{Duration, Instant};
 
+use crate::db::Database;
 use crate::db::dictation::DictationRewrite;
 use crate::settings::{AppSettings, PolishTemplateId};
 use crate::state::AppState;
@@ -137,11 +138,20 @@ pub async fn polish_dictation(
             let style = resolve_app_branch(&settings, focused_app.as_deref())
                 .template()
                 .map(|template| PolishTemplateId(template.id.clone()));
+            let asked = OnceLock::new();
             within_budget(
                 deadline,
                 &text,
                 style,
-                attempt_polish(&state, &settings, &text, focused_app.as_deref(), deadline),
+                &asked,
+                attempt_polish(
+                    &state.db,
+                    &settings,
+                    &text,
+                    focused_app.as_deref(),
+                    deadline,
+                    &asked,
+                ),
             )
             .await
         }
@@ -166,19 +176,25 @@ pub async fn polish_dictation(
     }
 }
 
+/// `asked` takes the provider before the rewrite waits for it.
 async fn attempt_polish(
-    state: &AppState,
+    db: &Database,
     settings: &AppSettings,
     text: &str,
     focused_app: Option<&str>,
     deadline: Instant,
+    asked: &OnceLock<SummaryProviderKind>,
 ) -> DictationPolishResult {
     if let Some(result) = early_polish_dictation_result(settings, text, focused_app) {
         return result;
     }
 
     let models = rewrite_models(settings).await;
-    let dictionary = match state.db.list_dictionary_entries() {
+    // They all belong to the provider that rewrites.
+    if let Some(model) = models.first() {
+        let _ = asked.set(model.provider);
+    }
+    let dictionary = match db.list_dictionary_entries() {
         Ok(dictionary) => dictionary,
         Err(error) => {
             tracing::warn!(error = %error, "Dictation polish could not read the dictionary");
@@ -189,11 +205,12 @@ async fn attempt_polish(
 }
 
 /// `attempt`, or `raw_text` as heard once `deadline` has passed. `style` is the
-/// template the attempt was going to use.
+/// template the attempt was going to use, `asked` the provider it reached.
 async fn within_budget(
     deadline: Instant,
     raw_text: &str,
     style: Option<PolishTemplateId>,
+    asked: &OnceLock<SummaryProviderKind>,
     attempt: impl Future<Output = DictationPolishResult>,
 ) -> DictationPolishResult {
     match tokio::time::timeout_at(deadline.into(), attempt).await {
@@ -202,7 +219,7 @@ async fn within_budget(
             text: raw_text.to_string(),
             outcome: PolishOutcome::TimedOut,
             style,
-            provider: None,
+            provider: asked.get().copied(),
         },
     }
 }
@@ -221,7 +238,7 @@ mod tests {
     use tracing_subscriber::layer::SubscriberExt;
 
     use super::*;
-    use crate::summary::PolishRejection;
+    use crate::summary::{PolishRejection, SummaryProviderChoice};
 
     #[derive(Clone)]
     struct Buffer(Arc<Mutex<Vec<u8>>>);
@@ -333,6 +350,7 @@ mod tests {
             Instant::now() + Duration::from_millis(20),
             "on se voit mardi",
             Some(PolishTemplateId("clean".into())),
+            &OnceLock::new(),
             std::future::pending(),
         )
         .await;
@@ -341,5 +359,53 @@ mod tests {
         assert_eq!(result.text, "on se voit mardi");
         assert_eq!(result.style, Some(PolishTemplateId("clean".into())));
         assert_eq!(result.provider, None);
+    }
+
+    /// SOU-333: a late rewrite counts against the provider that was late.
+    #[tokio::test]
+    async fn a_late_rewrite_names_the_provider_it_was_waiting_for() {
+        use std::io::{Read, Write};
+
+        let ollama = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let settings = AppSettings {
+            ollama_url: format!("http://{}", ollama.local_addr().unwrap()),
+            summary_provider: SummaryProviderChoice::Ollama,
+            ..AppSettings::default()
+        };
+        std::thread::spawn(move || {
+            let mut unanswered = Vec::new();
+            for stream in ollama.incoming() {
+                let mut stream = stream.unwrap();
+                let mut request = [0; 4096];
+                let read = stream.read(&mut request).unwrap();
+                if request[..read].starts_with(b"GET /api/tags ") {
+                    let body = r#"{"models":[{"name":"qwen2.5:7b"}]}"#;
+                    write!(
+                        stream,
+                        "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                        body.len()
+                    )
+                    .unwrap();
+                } else {
+                    unanswered.push(stream);
+                }
+            }
+        });
+        let (db, _dir) = crate::test_helpers::fixtures::test_db();
+        let text = "on se voit mardi";
+        let deadline = Instant::now() + Duration::from_secs(1);
+        let asked = OnceLock::new();
+
+        let result = within_budget(
+            deadline,
+            text,
+            None,
+            &asked,
+            attempt_polish(&db, &settings, text, None, deadline, &asked),
+        )
+        .await;
+
+        assert_eq!(result.outcome, PolishOutcome::TimedOut);
+        assert_eq!(result.provider, Some(SummaryProviderKind::Ollama));
     }
 }
