@@ -156,7 +156,6 @@ pub fn resolve_vad_model_path() -> Option<PathBuf> {
 /// Load the Silero VAD model once so later sessions can reuse it through
 /// [`build_audio_filters`] instead of rebuilding the ONNX session (SOU-286).
 pub fn load_vad_engine(model_path: &Path) -> Result<SharedVadEngine, String> {
-    crate::ort_runtime::ensure_ort_initialized();
     audio_vad::load_engine(model_path)
 }
 

@@ -1,6 +1,6 @@
 use std::path::Path;
 
-use parakeet_rs::{ParakeetTDT, TimestampMode, Transcriber};
+use parakeet_rs::{ExecutionConfig, ParakeetTDT, TimestampMode, Transcriber};
 use tracing::{debug, info};
 
 use super::batch_session::BatchSession;
@@ -19,7 +19,7 @@ const MIN_INFERENCE_SAMPLES: usize = PARAKEET_SAMPLE_RATE as usize / 2;
 /// Batch-oriented: same silence-gap windows as Whisper ([4 s, 7 s], else 7 s).
 /// Revisable snapshots share the loaded model; final windows remain unchanged.
 ///
-/// Uses the bundled ONNX Runtime dylib through ort's load-dynamic mode —
+/// Uses the bundled ONNX Runtime dylib through ort's load-dynamic mode:
 /// see `crate::ort_runtime` for why static linking is forbidden here.
 pub struct ParakeetEngine {
     model: Option<ParakeetTDT>,
@@ -101,13 +101,15 @@ impl ParakeetEngine {
 
 impl TranscriptionEngine for ParakeetEngine {
     fn load_model(&mut self, model_path: &Path) -> Result<(), EngineError> {
-        crate::ort_runtime::ensure_ort_initialized();
+        let environment = crate::ort_runtime::environment()
+            .map_err(|e| EngineError::LoadError(format!("Parakeet model load: {e}")))?;
 
         info!(path = %model_path.display(), "Loading Parakeet TDT model");
 
-        // None = parakeet-rs defaults: CPU execution provider, 4 intra-op
+        // parakeet-rs defaults otherwise: CPU execution provider, 4 intra-op
         // threads. CoreML is slower than CPU for these dynamic-shape graphs.
-        let model = ParakeetTDT::from_pretrained(model_path, None)
+        let config = ExecutionConfig::new().with_environment(environment);
+        let model = ParakeetTDT::from_pretrained(model_path, Some(config))
             .map_err(|e| EngineError::LoadError(format!("Parakeet model load: {e}")))?;
 
         self.model = Some(model);
