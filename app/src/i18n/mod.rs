@@ -93,10 +93,16 @@ impl UiLocale {
         if used_before || !saved.trim().is_empty() {
             return None;
         }
-        let supported = preferred
+        Some(Self::from_preferred(preferred))
+    }
+
+    /// The first of the user's preferred languages the interface has, English
+    /// when it has none of them.
+    pub fn from_preferred<S: AsRef<str>>(preferred: &[S]) -> Self {
+        preferred
             .iter()
-            .find_map(|tag| Self::from_tag(tag.as_ref()));
-        Some(supported.unwrap_or(Self::En))
+            .find_map(|tag| Self::from_tag(tag.as_ref()))
+            .unwrap_or(Self::En)
     }
 
     pub fn strings(self) -> &'static NativeStrings {
@@ -261,6 +267,7 @@ pub struct NativeStrings {
     pub pill: PillStrings,
     pub notifications: NotificationStrings,
     pub messages: MessageStrings,
+    pub startup: StartupStrings,
 }
 
 /// Menu bar menu, and the notifications its copy item answers with.
@@ -389,6 +396,18 @@ pub struct MessageStrings {
     pub calendar_event_missing: &'static str,
 }
 
+/// The alert shown before the app quits because it could not start.
+pub struct StartupStrings {
+    /// Title of the alert.
+    pub failed: &'static str,
+    /// One reason per part that can fail to start.
+    pub audio: &'static str,
+    pub engine: &'static str,
+    pub database: &'static str,
+    /// Holds `{folder}`.
+    pub logs: &'static str,
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -495,6 +514,14 @@ mod tests {
                     page_open_failed,
                     calendar_event_missing,
                 },
+            startup:
+                StartupStrings {
+                    failed,
+                    audio,
+                    engine,
+                    database,
+                    logs,
+                },
         } = strings;
         let mut texts: Vec<(&'static str, &'static [&'static str])> = [
             start_dictation,
@@ -535,6 +562,10 @@ mod tests {
             dictation_copied,
             choose_export_folder,
             calendar_event_missing,
+            failed,
+            audio,
+            engine,
+            database,
         ]
         .into_iter()
         .map(|text| (*text, [].as_slice()))
@@ -581,6 +612,7 @@ mod tests {
             (*sample_rate_reset_failed, ["error"].as_slice()),
             (*folder_open_failed, ["error"].as_slice()),
             (*page_open_failed, ["error"].as_slice()),
+            (*logs, ["folder"].as_slice()),
         ]);
         texts
     }

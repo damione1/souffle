@@ -16,7 +16,7 @@
 use std::path::PathBuf;
 
 use objc2::MainThreadMarker;
-use objc2_app_kit::{NSModalResponseOK, NSSavePanel};
+use objc2_app_kit::{NSAlert, NSAlertStyle, NSModalResponseOK, NSSavePanel};
 use objc2_foundation::NSString;
 
 /// Show a native save panel. Returns `Ok(None)` if the user cancels.
@@ -60,6 +60,23 @@ pub fn pick_save_path(file_name: &str, extension: &str) -> Result<Option<PathBuf
         PathBuf::from(path.to_string()),
         extension,
     )))
+}
+
+/// Show a critical alert and wait until its only button is pressed. Works
+/// before the app's own event loop runs.
+pub fn show_critical_alert(title: &str, body: &str, button: &str) -> Result<(), String> {
+    let Some(mtm) = MainThreadMarker::new() else {
+        return Err("An alert must run on the main thread".into());
+    };
+    crate::tray::activate_app();
+
+    let alert = NSAlert::new(mtm);
+    alert.setAlertStyle(NSAlertStyle::Critical);
+    alert.setMessageText(&NSString::from_str(title));
+    alert.setInformativeText(&NSString::from_str(body));
+    alert.addButtonWithTitle(&NSString::from_str(button));
+    alert.runModal();
+    Ok(())
 }
 
 /// `file_name` without a trailing `.{extension}`, if it has one.

@@ -1,12 +1,12 @@
-use std::sync::OnceLock;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Mutex, OnceLock, PoisonError};
 
 use tracing_appender::non_blocking::WorkerGuard;
 use tracing_subscriber::layer::SubscriberExt;
 use tracing_subscriber::util::SubscriberInitExt;
 use tracing_subscriber::{EnvFilter, fmt, reload};
 
-static LOG_GUARD: OnceLock<WorkerGuard> = OnceLock::new();
+static LOG_GUARD: Mutex<Option<WorkerGuard>> = Mutex::new(None);
 static FILTER_HANDLE: OnceLock<reload::Handle<EnvFilter, tracing_subscriber::Registry>> =
     OnceLock::new();
 
@@ -74,7 +74,7 @@ pub fn init() {
     };
     let file_layer = appender.map(|appender| {
         let (writer, guard) = tracing_appender::non_blocking(appender);
-        let _ = LOG_GUARD.set(guard);
+        keep_guard(Some(guard));
         fmt::layer().with_ansi(false).with_writer(writer)
     });
 
@@ -88,6 +88,18 @@ pub fn init() {
         .with(to_stderr.then(|| fmt::layer().with_writer(std::io::stderr)))
         .with(file_layer)
         .try_init();
+}
+
+fn keep_guard(guard: Option<WorkerGuard>) -> Option<WorkerGuard> {
+    let mut kept = LOG_GUARD.lock().unwrap_or_else(PoisonError::into_inner);
+    std::mem::replace(&mut *kept, guard)
+}
+
+/// Write what the log still holds to its file, then close it: the file gets
+/// nothing after this. `std::process::exit` drops no static, so a process
+/// that ends that way loses its last lines without this call.
+pub fn close() {
+    drop(keep_guard(None));
 }
 
 /// Apply the detailed logging setting: Debug for the `souffle` crate when on,
@@ -107,13 +119,55 @@ pub fn set_detailed(detailed: bool) -> Result<(), String> {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
 
     #[test]
     fn filter_directive_scopes_souffle_only() {
         assert_eq!(filter_directive(false), "souffle=info,warn");
         assert_eq!(filter_directive(true), "souffle=debug,warn");
+    }
+
+    /// A disk that takes its time, so a line is never written by luck.
+    #[derive(Clone, Default)]
+    pub(crate) struct SlowFile(std::sync::Arc<Mutex<Vec<u8>>>);
+
+    impl SlowFile {
+        pub(crate) fn written(&self) -> String {
+            String::from_utf8(self.0.lock().unwrap().clone()).unwrap()
+        }
+    }
+
+    /// Logging as [`init`] sets it up, to `file`.
+    pub(crate) fn subscriber_to(file: SlowFile) -> impl tracing::Subscriber + Send + Sync {
+        let (writer, guard) = tracing_appender::non_blocking(file);
+        keep_guard(Some(guard));
+        tracing_subscriber::registry().with(fmt::layer().with_ansi(false).with_writer(writer))
+    }
+
+    impl std::io::Write for SlowFile {
+        fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+            std::thread::sleep(std::time::Duration::from_millis(100));
+            self.0.lock().unwrap().extend_from_slice(bytes);
+            Ok(bytes.len())
+        }
+
+        fn flush(&mut self) -> std::io::Result<()> {
+            Ok(())
+        }
+    }
+
+    #[test]
+    fn closing_the_log_writes_its_last_line_first() {
+        let file = SlowFile::default();
+
+        tracing::subscriber::with_default(subscriber_to(file.clone()), || {
+            tracing::error!("the last line");
+            close();
+        });
+
+        let written = file.written();
+        assert!(written.contains("the last line"), "{written:?}");
     }
 
     #[test]

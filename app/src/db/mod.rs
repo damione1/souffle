@@ -13,6 +13,7 @@ use std::path::Path;
 use std::sync::Mutex;
 
 use rusqlite::Connection;
+use rusqlite::config::DbConfig;
 use souffle_schema::sql::{column::VERSION, table::SCHEMA_VERSION as VERSION_TABLE};
 use tracing::info;
 
@@ -34,6 +35,11 @@ impl Database {
         }
 
         let conn = Connection::open(db_path).map_err(|e| format!("Open database: {e}"))?;
+        // Closing a connection folds the write-ahead log into the database
+        // and deletes it. Off until the database is known to be sound, so one
+        // that does not open keeps both files as they were.
+        conn.set_db_config(DbConfig::SQLITE_DBCONFIG_NO_CKPT_ON_CLOSE, true)
+            .map_err(|e| format!("Keep the write-ahead log: {e}"))?;
 
         // WAL mode — journal_mode PRAGMA returns a result row, must use query_row
         let _: String = conn
@@ -49,6 +55,10 @@ impl Database {
         };
 
         db.ensure_schema()?;
+        db.conn
+            .acquire()?
+            .set_db_config(DbConfig::SQLITE_DBCONFIG_NO_CKPT_ON_CLOSE, false)
+            .map_err(|e| format!("Release the write-ahead log: {e}"))?;
 
         info!(path = %db_path.display(), "Database opened");
 
@@ -307,5 +317,66 @@ impl Database {
         }
 
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const PAGE: usize = 4096;
+
+    /// A database as a crash leaves it: closed without folding its
+    /// write-ahead log back, then damaged in `damage`.
+    fn damaged_after_a_crash(
+        dir: &Path,
+        damage: std::ops::Range<usize>,
+    ) -> [std::path::PathBuf; 2] {
+        let source = dir.join("source.db");
+        drop(Database::open(&source).unwrap());
+        let running = Database::open(&source).unwrap();
+        running
+            .conn
+            .acquire()
+            .unwrap()
+            .execute_batch(&format!(
+                "UPDATE {VERSION_TABLE} SET {VERSION} = {VERSION} + 1;
+                 UPDATE {VERSION_TABLE} SET {VERSION} = {VERSION} - 1;"
+            ))
+            .unwrap();
+
+        let files = [dir.join("copy.db"), dir.join("copy.db-wal")];
+        std::fs::copy(&source, &files[0]).unwrap();
+        std::fs::copy(dir.join("source.db-wal"), &files[1]).unwrap();
+        let mut bytes = std::fs::read(&files[0]).unwrap();
+        bytes[damage].fill(0xA5);
+        std::fs::write(&files[0], bytes).unwrap();
+        files
+    }
+
+    #[test]
+    fn a_database_that_does_not_open_keeps_its_files_as_they_are() {
+        for damage in [0..PAGE, 100..PAGE] {
+            let dir = tempfile::tempdir().unwrap();
+            let files = damaged_after_a_crash(dir.path(), damage.clone());
+            let before = files.each_ref().map(|file| std::fs::read(file).unwrap());
+            assert!(!before[1].is_empty(), "the test needs a write-ahead log");
+
+            let opened = Database::open(&files[0]);
+
+            assert!(opened.is_err(), "{damage:?} did not stop the database");
+            for (file, before) in files.iter().zip(before) {
+                let after = std::fs::read(file).ok();
+                assert!(after == Some(before), "{damage:?} changed {file:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_database_that_opens_still_folds_its_log_back_when_closed() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("souffle.db");
+        drop(Database::open(&path).unwrap());
+        assert!(!dir.path().join("souffle.db-wal").exists());
     }
 }
