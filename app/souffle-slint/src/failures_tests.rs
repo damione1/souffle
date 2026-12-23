@@ -19,7 +19,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 use tracing_subscriber::layer::SubscriberExt;
 
-const MEETING: &str = "m1";
+pub(crate) const MEETING: &str = "m1";
 
 struct TestPlatform;
 
@@ -29,15 +29,15 @@ impl Platform for TestPlatform {
     }
 }
 
-struct Fixture {
-    window: MainWindow,
-    state: AppHandle,
+pub(crate) struct Fixture {
+    pub(crate) window: MainWindow,
+    pub(crate) state: AppHandle,
     directory: tempfile::TempDir,
 }
 
 impl Fixture {
     /// A window on a database holding one meeting.
-    fn new() -> Self {
+    pub(crate) fn new() -> Self {
         let _ = slint::platform::set_platform(Box::new(TestPlatform));
         let window = crate::settings_kit::new_window().unwrap();
         let directory = tempfile::tempdir().unwrap();
@@ -74,14 +74,14 @@ impl Fixture {
         fixture
     }
 
-    fn sql(&self, sql: &str) {
+    pub(crate) fn sql(&self, sql: &str) {
         rusqlite::Connection::open(self.directory.path().join("fixture.db"))
             .unwrap()
             .execute_batch(sql)
             .unwrap();
     }
 
-    fn refuse(&self, change: &str, table: &str) {
+    pub(crate) fn refuse(&self, change: &str, table: &str) {
         self.sql(&format!(
             "CREATE TRIGGER refuse_{change}_{table} BEFORE {change} ON {table}
              BEGIN SELECT RAISE(ABORT, 'refused by the test'); END"

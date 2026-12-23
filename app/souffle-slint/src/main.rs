@@ -33,6 +33,9 @@ mod onboarding_flags;
 mod onboarding_level;
 mod onboarding_ui;
 mod participants_ui;
+mod pending_notes;
+#[cfg(test)]
+mod pending_notes_tests;
 mod permissions_ui;
 mod quit_shutdown;
 mod settings_drafts;
@@ -1861,6 +1864,7 @@ fn open_meeting_detail(
     transcript_state: &Rc<RefCell<Option<TranscriptState>>>,
     weak: slint::Weak<MainWindow>,
 ) {
+    let unsaved_notes = pending_notes::flush(window).err();
     let state = Arc::clone(handle);
     let meeting = match souffle_lib::commands::get_meeting(state, meeting_id.to_string()) {
         Ok(meeting) => meeting,
@@ -1874,6 +1878,9 @@ fn open_meeting_detail(
     unmount_transcript(window, transcript_state);
     participants_ui::close_detail_editor(window);
     populate_meeting_detail(window, handle, &meeting);
+    if let Some(message) = unsaved_notes {
+        window.set_meeting_detail_export_error(message);
+    }
     load_meeting_audio(window, &meeting.id, player, progress_timer, weak.clone());
     mount_meeting(window, &meeting, transcript_state);
     load_meeting_summary_models(weak.clone(), handle.clone());
@@ -5160,6 +5167,8 @@ fn wire_callbacks(
             let id = window.get_active_meeting_id().to_string();
             wake_resume_ui::detail_closed(&window, &handle, &id);
             window.set_active_meeting_id("".into());
+            // Home, on screen from here, shows a failure.
+            let _ = pending_notes::flush(&window);
             // Port of HomeView.svelte's `$effect` that refreshes whenever
             // `showMeetingDetail` goes false - stopping a meeting lands the
             // user on its detail view without a refresh (deliberately, see
@@ -5204,6 +5213,10 @@ fn wire_callbacks(
             return;
         }
         window.set_meeting_detail_resume_error("".into());
+        // The live notes start from the stored ones.
+        if pending_notes::flush(&window).is_err() {
+            return;
+        }
         let id = window.get_active_meeting_id().to_string();
         let state = handle_resume.clone();
         wake_resume_ui::resume_requested(&window, &id);
@@ -5638,46 +5651,7 @@ fn wire_callbacks(
 
     wire_meeting_detail_rename(window, tauri_handle.clone());
 
-    // Debounced autosave: each edit restarts the timer, dropping the
-    // previous one (a live `slint::Timer` cancels on drop) - mirrors
-    // `onNotesChange`/`flushNotes` in controller.svelte.ts.
-    let notes_timer: Rc<RefCell<Option<slint::Timer>>> = Rc::new(RefCell::new(None));
-    let weak = window.as_weak();
-    let handle = tauri_handle.clone();
-    window.on_meeting_detail_notes_changed(move |value| {
-        let Some(window) = weak.upgrade() else {
-            return;
-        };
-        window.set_meeting_detail_notes_save_state(NotesSaveState::Pending);
-        let meeting_id = window.get_active_meeting_id().to_string();
-        let value = value.to_string();
-        let handle = handle.clone();
-        let weak = weak.clone();
-        let timer = slint::Timer::default();
-        timer.start(slint::TimerMode::SingleShot, NOTES_DEBOUNCE, move || {
-            let state = Arc::clone(&handle);
-            let result = souffle_lib::commands::save_meeting_notes(
-                state,
-                meeting_id.clone(),
-                Some(value.clone()),
-            );
-            if let Some(window) = weak.upgrade() {
-                window.set_meeting_detail_notes_save_state(if result.is_ok() {
-                    NotesSaveState::Saved
-                } else {
-                    NotesSaveState::Idle
-                });
-                let message = UserAction::SaveNotes.outcome(result);
-                if window.get_active_meeting_id() == meeting_id.as_str() {
-                    window.set_meeting_detail_export_error(message);
-                } else if !message.is_empty() {
-                    // The meeting was closed before its notes were saved.
-                    window.set_meeting_status_message(message);
-                }
-            }
-        });
-        *notes_timer.borrow_mut() = Some(timer);
-    });
+    pending_notes::wire(window, tauri_handle.clone());
 
     wire_timeline_item_removed(window, tauri_handle.clone());
 
