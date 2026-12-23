@@ -54,9 +54,9 @@ souffle_lib = { path = "..", package = "souffle" }
 # SOU-137: the paragraph grouper and its pause threshold, declared once for
 # the export, the summary, this UI and the MCP sidecar.
 souffle-schema = { path = "../souffle-schema" }
+tracing = "0.1"
 chrono = "0.4"
 tokio = { version = "1", features = ["sync"] }
-tracing = "0.1"
 serde_json = "1"
 # SOU-187 milestone 7: native audio playback for MeetingDetail (AC14/AC16).
 # Same version already used by the main `souffle` crate for capture.
@@ -98,6 +98,10 @@ slint-kit-build = "=0.10.1"
 [dev-dependencies]
 souffle_lib = { path = "..", package = "souffle", features = ["test-support"] }
 tempfile = "3"
+# Captures the interface's own log lines through the real level filter.
+tracing-subscriber = { version = "0.3", default-features = false, features = ["env-filter", "fmt"] }
+# Makes the temporary database of a test fail. Same version as the main crate.
+rusqlite = "0.33"
 # PNG export of the comparison fixture (examples/typography_qa.rs).
 image = { version = "0.25", default-features = false, features = ["png"] }
 # SOU-256: element lookup by id + geometry, so a test can assert the live

@@ -468,6 +468,7 @@ impl SettingsDraftController {
         let Some(window) = self.window.upgrade() else {
             return;
         };
+        crate::log_settings_save_outcome("a settings draft", outcome);
         let (message, unavailable) = Self::draft_retention_error(outcome);
         window.set_settings_draft_save_error(message.into());
         window.set_settings_draft_save_error_unavailable(unavailable);

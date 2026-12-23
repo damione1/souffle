@@ -28,6 +28,7 @@
 //! this eager, single-shot decode - real extra engineering, deliberately
 //! deferred rather than half-built.
 
+use crate::failures::log_safe;
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use souffle_lib::audio::recorder::{
     WaveformSummary, cached_waveform_summary, decode_ogg_opus_interleaved, downmix_to_mono,
@@ -59,12 +60,12 @@ pub struct AudioPlayer {
 impl AudioPlayer {
     /// Starts playback and the output stream. UI thread only, never from
     /// the output callback.
-    pub fn play(&self) {
+    pub fn play(&self) -> Result<(), String> {
         self.playing.store(true, Ordering::Relaxed);
-        if let Err(e) = self.stream.play() {
-            eprintln!("Warning: audio output stream did not start: {e}");
+        self.stream.play().map_err(|e| {
             self.playing.store(false, Ordering::Relaxed);
-        }
+            e.to_string()
+        })
     }
 
     /// Pauses playback and stops the output stream (`AudioOutputUnitStop`
@@ -74,7 +75,7 @@ impl AudioPlayer {
     pub fn pause(&self) {
         self.playing.store(false, Ordering::Relaxed);
         if let Err(e) = self.stream.pause() {
-            eprintln!("Warning: audio output stream did not stop: {e}");
+            tracing::warn!("Audio output stream did not stop: {}", log_safe(e));
         }
     }
 
@@ -258,7 +259,7 @@ pub fn load(
                 && let Err(e) =
                     store_waveform_summary(path, WAVEFORM_BUCKETS, &summary, decoded_from)
             {
-                eprintln!("Waveform cache not written: {e}");
+                tracing::warn!("Waveform cache not written: {}", log_safe(e));
             }
             summary
         }
@@ -296,7 +297,13 @@ pub fn load(
     let stream_samples = samples.clone();
     let stream_position = position.clone();
     let stream_playing = playing.clone();
-    let err_fn = |e: cpal::StreamError| eprintln!("Erreur flux de sortie audio: {e}");
+    // Called from the audio thread, possibly for every buffer.
+    let mut reported = false;
+    let err_fn = move |e: cpal::StreamError| {
+        if !std::mem::replace(&mut reported, true) {
+            tracing::error!("Audio output stream error: {}", log_safe(e));
+        }
+    };
 
     // Only the two formats actually seen from `default_output_config()` on
     // macOS are handled; the rest of cpal::SampleFormat's many integer/DSD

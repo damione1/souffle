@@ -10,6 +10,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Instant;
 
 use crate::AppHandle;
+use crate::failures::log_safe;
 use souffle_lib::ax_text::FocusedField;
 use souffle_lib::edit_tracking::{READ_EVERY, read_field, track_corrections};
 use souffle_lib::filter::session_terms::SessionCorrection;
@@ -72,7 +73,7 @@ pub(crate) fn schedule(
             .name("edit-learning".into())
             .spawn(move || follow(&handle, generation, pasted_at, dictation));
         if let Err(error) = spawned {
-            eprintln!("Failed to follow the pasted dictation: {error}");
+            tracing::warn!("Failed to follow the pasted dictation: {}", log_safe(error));
         }
     });
 }
@@ -101,7 +102,7 @@ fn learn(handle: &AppHandle, entry_id: &str, corrections: Vec<SessionCorrection>
     ) {
         Ok(learned) => learned,
         Err(error) => {
-            eprintln!("Learn from edit failed: {error}");
+            tracing::warn!("Learn from edit failed: {}", log_safe(error));
             return;
         }
     };
@@ -110,7 +111,7 @@ fn learn(handle: &AppHandle, entry_id: &str, corrections: Vec<SessionCorrection>
         souffle_lib::async_runtime::spawn(async move {
             if let Err(error) = souffle_lib::commands::pill_announce_learned(handle, learned).await
             {
-                eprintln!("Failed to announce a learned word: {error}");
+                tracing::warn!("Failed to announce a learned word: {}", log_safe(error));
             }
         });
     }

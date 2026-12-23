@@ -173,6 +173,7 @@ export component MainWindow inherits Window {
     callback live-participant-add-requested(string);
     callback live-participant-remove-requested(int, string);
     callback live-participant-query-changed(string);
+    // Why the last action on the live meeting failed, export or not.
     in property <string> live-export-error;
 
     // Non-empty while a completed meeting is open in MeetingDetail. Empty
@@ -236,6 +237,7 @@ export component MainWindow inherits Window {
     in property <bool> meeting-detail-can-resume: false;
     in property <string> meeting-detail-resume-error: "";
     in property <string> meeting-detail-delete-error: "";
+    // Why the last action on the open meeting failed, export or not.
     in property <string> meeting-detail-export-error: "";
     in property <string> meeting-detail-audio-export-error: "";
 
@@ -283,6 +285,7 @@ export component MainWindow inherits Window {
     in property <int> settings-sample-rate-hz;
     in property <bool> settings-sample-rate-high;
     in property <bool> settings-resetting-sample-rate;
+    in property <string> settings-sample-rate-error;
     in property <bool> settings-backend-capture-busy: false;
     in property <[MicrophoneRow]> settings-microphones;
     in property <bool> settings-is-laptop;
@@ -1008,6 +1011,7 @@ export component MainWindow inherits Window {
                 sample-rate-hz: root.settings-sample-rate-hz;
                 sample-rate-high: root.settings-sample-rate-high;
                 resetting-sample-rate: root.settings-resetting-sample-rate;
+                sample-rate-error: root.settings-sample-rate-error;
                 microphones: root.settings-microphones;
                 is-laptop: root.settings-is-laptop;
                 clamshell-device-labels: root.settings-clamshell-device-labels;

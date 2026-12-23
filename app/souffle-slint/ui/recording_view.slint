@@ -96,7 +96,8 @@ export component RecordingView inherits Rectangle {
     // SOU-295: only `resumed` is shown here (the detail shows the other).
     in property <WakeResumeNotice> wake-resume-notice: WakeResumeNotice.hidden;
 
-    // Why the last export of the meeting so far failed; empty otherwise.
+    // Why the last action on the meeting so far failed, export or not; empty
+    // otherwise.
     in property <string> export-error;
 
     callback stop-requested();

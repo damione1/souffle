@@ -11,6 +11,7 @@ use souffle_lib::paragraph_correction::{
 use souffle_lib::state::AppState;
 use souffle_lib::transcript::MeetingTranscript;
 
+use crate::failures::log_safe;
 use crate::transcript_window::{TranscriptState, refresh_meeting};
 use crate::{CorrectionUndo, MainWindow, ParagraphEditNotice};
 
@@ -23,7 +24,7 @@ enum Refusal {
 
 impl From<CorrectionError> for Refusal {
     fn from(error: CorrectionError) -> Self {
-        tracing::warn!("Paragraph correction not stored: {error}");
+        tracing::warn!("Paragraph correction not stored: {}", log_safe(&error));
         match error {
             CorrectionError::InUse(_)
             | CorrectionError::Missing
@@ -44,8 +45,9 @@ fn store<T>(
     write: impl FnOnce(Arc<AppState>) -> Result<T, CorrectionError>,
 ) -> Stored<T> {
     let written = write(Arc::clone(state))?;
-    let meeting = get_meeting(Arc::clone(state), meeting_id)
-        .inspect_err(|error| tracing::error!("Reload of a corrected meeting failed: {error}"));
+    let meeting = get_meeting(Arc::clone(state), meeting_id).inspect_err(|error| {
+        tracing::error!("Reload of a corrected meeting failed: {}", log_safe(error))
+    });
     Ok((written, meeting.ok()))
 }
 
@@ -57,7 +59,7 @@ async fn store_on_worker<T: Send + 'static>(
     souffle_lib::async_runtime::spawn_blocking(move || store(&state, meeting_id, write))
         .await
         .unwrap_or_else(|error| {
-            tracing::error!("Paragraph correction worker failed: {error}");
+            tracing::error!("Paragraph correction worker failed: {}", log_safe(error));
             Err(Refusal::Failed)
         })
 }

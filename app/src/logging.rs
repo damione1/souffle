@@ -15,7 +15,7 @@ static FILTER_HANDLE: OnceLock<reload::Handle<EnvFilter, tracing_subscriber::Reg
 static ENV_FILTER_ACTIVE: AtomicBool = AtomicBool::new(false);
 
 /// Global filter for the `souffle` crate; third-party crates stay at `warn`.
-fn filter_directive(detailed: bool) -> &'static str {
+pub fn filter_directive(detailed: bool) -> &'static str {
     if detailed {
         "souffle=debug,warn"
     } else {

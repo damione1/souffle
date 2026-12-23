@@ -76,6 +76,7 @@ export component SettingsView inherits KitAppShell {
     in property <int> sample-rate-hz;
     in property <bool> sample-rate-high;
     in property <bool> resetting-sample-rate;
+    in property <string> sample-rate-error;
     in property <[MicrophoneRow]> microphones;
     in property <bool> is-laptop;
     in property <[string]> clamshell-device-labels;
@@ -535,6 +536,7 @@ export component SettingsView inherits KitAppShell {
                                     sample-rate-hz: root.sample-rate-hz;
                                     sample-rate-high: root.sample-rate-high;
                                     resetting-sample-rate: root.resetting-sample-rate;
+                                    sample-rate-error: root.sample-rate-error;
                                     capture-busy: root.capture-busy;
                                     microphones: root.microphones;
                                     reset-sample-rate-requested => { root.reset-sample-rate-requested(); }

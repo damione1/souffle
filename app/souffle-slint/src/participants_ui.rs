@@ -11,6 +11,7 @@ use slint::{ComponentHandle, Model, ModelRc, VecModel};
 use souffle_lib::participants::KnownParticipant;
 use souffle_lib::transcript::MeetingParticipant;
 
+use crate::failures::{UserAction, log_safe};
 use crate::{AppHandle, MainWindow, MeetingParticipantChip, ParticipantSuggestion};
 
 /// Which of the two editors a request comes from. The recording view and the
@@ -68,6 +69,22 @@ fn show(window: &MainWindow, editor: Editor, participants: &[MeetingParticipant]
     }
 }
 
+/// Shows an edit's participants, or why it failed. Whether it worked.
+fn show_edit(
+    window: &MainWindow,
+    editor: Editor,
+    edited: Result<Vec<MeetingParticipant>, String>,
+) -> bool {
+    let edited = edited.map(|participants| show(window, editor, &participants));
+    let worked = edited.is_ok();
+    let message = UserAction::EditParticipants.outcome(edited);
+    match editor {
+        Editor::Live => window.set_live_export_error(message),
+        Editor::Detail => window.set_meeting_detail_export_error(message),
+    }
+    worked
+}
+
 fn show_suggestions(window: &MainWindow, editor: Editor, known: Vec<KnownParticipant>) {
     match editor {
         Editor::Live => window.set_live_participant_suggestions(suggestions(known)),
@@ -81,7 +98,10 @@ fn suggest(window: &MainWindow, handle: &AppHandle, editor: Editor, query: &str)
     };
     match souffle_lib::commands::suggest_meeting_participants(handle.clone(), id, query.into()) {
         Ok(known) => show_suggestions(window, editor, known),
-        Err(error) => eprintln!("Failed to suggest meeting participants: {error}"),
+        Err(error) => tracing::warn!(
+            "Failed to suggest meeting participants: {}",
+            log_safe(error)
+        ),
     }
 }
 
@@ -89,24 +109,22 @@ fn add(window: &MainWindow, handle: &AppHandle, editor: Editor, name: &str) {
     let Some(id) = meeting_id(window, handle, editor) else {
         return;
     };
-    match souffle_lib::commands::add_meeting_participant(handle.clone(), id, name.into()) {
-        Ok(participants) => show(window, editor, &participants),
-        Err(error) => eprintln!("Failed to add a meeting participant: {error}"),
-    }
+    show_edit(
+        window,
+        editor,
+        souffle_lib::commands::add_meeting_participant(handle.clone(), id, name.into()),
+    );
 }
 
 fn remove(window: &MainWindow, handle: &AppHandle, editor: Editor, index: i32, name: &str) {
     let (Some(id), Ok(index)) = (meeting_id(window, handle, editor), usize::try_from(index)) else {
         return;
     };
-    match souffle_lib::commands::remove_meeting_participant(handle.clone(), id, index, name.into())
-    {
-        Ok(participants) => {
-            show(window, editor, &participants);
-            // The removed name can be suggested again.
-            suggest(window, handle, editor, "");
-        }
-        Err(error) => eprintln!("Failed to remove a meeting participant: {error}"),
+    let removed =
+        souffle_lib::commands::remove_meeting_participant(handle.clone(), id, index, name.into());
+    if show_edit(window, editor, removed) {
+        // The removed name can be suggested again.
+        suggest(window, handle, editor, "");
     }
 }
 
@@ -139,7 +157,10 @@ pub fn state_changed(window: &MainWindow, handle: &AppHandle) {
     };
     match souffle_lib::commands::meeting_participants(handle, &id) {
         Ok(participants) => show(window, Editor::Live, &participants),
-        Err(error) => eprintln!("Failed to load the live meeting participants: {error}"),
+        Err(error) => tracing::error!(
+            "Failed to load the live meeting participants: {}",
+            log_safe(error)
+        ),
     }
 }
 

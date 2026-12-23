@@ -355,6 +355,30 @@ pub struct MessageStrings {
     pub folder_picker_interrupted: &'static str,
     /// Holds `{error}`.
     pub export_interrupted: &'static str,
+    /// Holds `{error}`.
+    pub copy_failed: &'static str,
+    /// Holds `{error}`.
+    pub meeting_open_failed: &'static str,
+    /// Holds `{error}`.
+    pub meeting_rename_failed: &'static str,
+    /// Holds `{error}`.
+    pub history_delete_failed: &'static str,
+    /// Holds `{error}`.
+    pub notes_save_failed: &'static str,
+    /// Holds `{error}`.
+    pub participants_save_failed: &'static str,
+    /// Holds `{error}`.
+    pub dictionary_save_failed: &'static str,
+    /// Holds `{error}`.
+    pub recording_play_failed: &'static str,
+    /// Holds `{error}`.
+    pub sample_rate_reset_failed: &'static str,
+    /// Holds `{error}`.
+    pub folder_open_failed: &'static str,
+    /// Holds `{error}`.
+    pub page_open_failed: &'static str,
+    /// A click on an event that left the list in the meantime.
+    pub calendar_event_missing: &'static str,
 }
 
 #[cfg(test)]
@@ -444,6 +468,18 @@ mod tests {
                     folder_picker_failed,
                     folder_picker_interrupted,
                     export_interrupted,
+                    copy_failed,
+                    meeting_open_failed,
+                    meeting_rename_failed,
+                    history_delete_failed,
+                    notes_save_failed,
+                    participants_save_failed,
+                    dictionary_save_failed,
+                    recording_play_failed,
+                    sample_rate_reset_failed,
+                    folder_open_failed,
+                    page_open_failed,
+                    calendar_event_missing,
                 },
         } = strings;
         let mut texts: Vec<(&'static str, &'static [&'static str])> = [
@@ -478,6 +514,7 @@ mod tests {
             see_release_notes,
             dictation_copied,
             choose_export_folder,
+            calendar_event_missing,
         ]
         .into_iter()
         .map(|text| (*text, [].as_slice()))
@@ -513,6 +550,17 @@ mod tests {
             (*folder_picker_failed, ["error"].as_slice()),
             (*folder_picker_interrupted, ["error"].as_slice()),
             (*export_interrupted, ["error"].as_slice()),
+            (*copy_failed, ["error"].as_slice()),
+            (*meeting_open_failed, ["error"].as_slice()),
+            (*meeting_rename_failed, ["error"].as_slice()),
+            (*history_delete_failed, ["error"].as_slice()),
+            (*notes_save_failed, ["error"].as_slice()),
+            (*participants_save_failed, ["error"].as_slice()),
+            (*dictionary_save_failed, ["error"].as_slice()),
+            (*recording_play_failed, ["error"].as_slice()),
+            (*sample_rate_reset_failed, ["error"].as_slice()),
+            (*folder_open_failed, ["error"].as_slice()),
+            (*page_open_failed, ["error"].as_slice()),
         ]);
         texts
     }
