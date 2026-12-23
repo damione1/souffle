@@ -162,10 +162,10 @@ fn lexemes(text: &str) -> Vec<Lexeme> {
     found
 }
 
-/// Whether the punctuation between two words closes a sentence. A pause
-/// written "..." does not.
+/// Whether what stands between two words closes a sentence. Pauses written
+/// "..." do not, with or without a hesitation between them.
 fn ends_sentence(gap: &str) -> bool {
-    gap.trim() != "..." && gap.contains(['.', '!', '?'])
+    gap.replace("...", "").contains(['.', '!', '?'])
 }
 
 /// Whether `text[start..end]` is only a part of a hyphenated word, as "mail"
@@ -625,6 +625,21 @@ mod tests {
         let mail = [anywhere("mail pro", "damien@example.com")];
         assert_eq!(heard("Envoie un e-mail pro", &mail), None);
         assert_eq!(heard("Un mail pro-forma", &mail), None);
+    }
+
+    #[test]
+    fn a_hesitation_between_two_pauses_does_not_split_a_trigger() {
+        let snippets = [anywhere("mon adresse", "12 rue des Lilas")];
+        for (text, expected) in [
+            (
+                "Voici mon... euh... adresse.",
+                Some("Voici 12 rue des Lilas."),
+            ),
+            ("Voici mon..., adresse.", Some("Voici 12 rue des Lilas.")),
+            ("C'est le mon... euh. Adresse inconnue.", None),
+        ] {
+            assert_eq!(heard(text, &snippets).as_deref(), expected, "{text}");
+        }
     }
 
     #[test]
