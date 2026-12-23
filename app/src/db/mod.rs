@@ -309,17 +309,12 @@ impl Database {
             }
 
             if current_version < 22 {
-                let tx = conn
-                    .transaction()
-                    .map_err(|e| format!("Begin v22 dictionary review migration: {e}"))?;
                 // Created empty: nothing recorded where the words already
                 // there come from, so they count as reviewed.
-                tx.execute_batch(schema::CREATE_DICTIONARY_UNREVIEWED)
-                    .map_err(|e| format!("Schema migration v22 (dictionary review): {e}"))?;
-                tx.execute(&update_version_sql, [22])
-                    .map_err(|e| format!("Update schema version v22: {e}"))?;
-                tx.commit()
-                    .map_err(|e| format!("Commit v22 dictionary review migration: {e}"))?;
+                migration_step(&mut conn, 22, |tx| {
+                    tx.execute_batch(schema::CREATE_DICTIONARY_UNREVIEWED)
+                        .map_err(|e| format!("Schema migration v22 (dictionary review): {e}"))
+                })?;
             }
             info!("Schema migration complete");
         }

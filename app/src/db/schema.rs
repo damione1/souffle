@@ -1524,6 +1524,11 @@ mod tests {
             "",
             "SELECT COUNT(*) FROM pragma_table_info('dictionary_observations')",
         ),
+        (
+            22,
+            "",
+            "SELECT COUNT(*) FROM pragma_table_info('dictionary_unreviewed')",
+        ),
     ];
 
     /// Makes the step to `version` fail once all its changes are written.
