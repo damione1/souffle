@@ -916,6 +916,10 @@ msgstr "Original"
 msgid "history.item.versionRewritten"
 msgstr "Reescrito"
 
+#: ui/components/timeline_item.slint:162
+msgid "history.item.rewriteTimedOut"
+msgstr "Reescritura: límite de tiempo superado"
+
 #: ui/components/audio_player_section.slint:100
 msgid "meeting.player.empty"
 msgstr "Esta reunión no tiene grabación de audio."

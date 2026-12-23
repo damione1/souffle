@@ -916,6 +916,10 @@ msgstr ""
 msgid "history.item.versionRewritten"
 msgstr ""
 
+#: ui/components/timeline_item.slint:162
+msgid "history.item.rewriteTimedOut"
+msgstr ""
+
 #: ui/components/audio_player_section.slint:100
 msgid "meeting.player.empty"
 msgstr ""
