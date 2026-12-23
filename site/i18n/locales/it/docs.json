@@ -91,7 +91,7 @@
       "h": "Primo avvio",
       "blocks": [
         {
-          "p": "La configurazione guidata comprende i permessi necessari a Soufflé, il microfono da usare (quello che scegli va in cima all'elenco di preferenza), il modello vocale da scaricare e la scorciatoia di dettatura. Per l'italiano scegli Parakeet o Whisper: il modello Kyutai predefinito non riconosce l'italiano. La scorciatoia predefinita è <kbd>⌘ ⇧ Space</kbd>."
+          "p": "La configurazione guidata comprende i permessi necessari a Soufflé, il microfono da usare (quello che scegli va in cima all'elenco di preferenza), il modello vocale da scaricare e la scorciatoia di dettatura. Per l'italiano tieni Whisper, il modello predefinito, o scegli Parakeet: Kyutai non riconosce l'italiano. La scorciatoia predefinita è <kbd>⌘ ⇧ Space</kbd>."
         },
         {
           "p": "Al termine della prima configurazione, l'opzione per incollare automaticamente è attiva se hai concesso il permesso Accessibilità: quando interrompi la dettatura, il testo va direttamente nell'app in cui ti trovavi. Senza questo permesso, resta disattivata. Il passaggio della scorciatoia contiene anche l'interruttore “Apri al login”, disattivato per impostazione predefinita. Puoi cambiare tutto in seguito in Impostazioni."
@@ -286,7 +286,7 @@
           "table": [
             [
               "Kyutai STT 1B FR/EN",
-              "Modello predefinito. Solo francese e inglese: per l'italiano scegli Parakeet o Whisper. ~2,4 GB, GPU Metal tramite Candle. Scrive il testo mentre parli."
+              "Solo francese e inglese: per l'italiano scegli Parakeet o Whisper. ~2,4 GB, GPU Metal tramite Candle. Scrive il testo mentre parli."
             ],
             [
               "Kyutai STT 2.6B EN",
@@ -294,7 +294,7 @@
             ],
             [
               "Whisper Large V3 Turbo",
-              "Multilingue, italiano compreso, ~1,6 GB, Metal tramite whisper.cpp. Anteprime in tempo reale che possono cambiare, poi il testo finale quando interrompi; “Io” e “Altri” separati nelle riunioni."
+              "Modello predefinito. Multilingue, italiano compreso, ~1,6 GB, Metal tramite whisper.cpp. Anteprime in tempo reale che possono cambiare, poi il testo finale quando interrompi; “Io” e “Altri” separati nelle riunioni."
             ],
             [
               "Parakeet TDT 0.6B v3",
@@ -666,7 +666,7 @@
           "table": [
             [
               "<code>--engine, --model, --backend</code>",
-              "Gli id forniti da <code>--list-engines</code> e <code>--list-models</code>. Senza nessuna di queste opzioni viene usato il modello selezionato nell'app (quello predefinito, con un avviso, se non è possibile leggere le impostazioni). Con almeno una, la selezione salvata viene ignorata: il motore predefinito è <code>kyutai</code>, che non riconosce l'italiano, il modello è il primo del motore e il backend è quello consigliato. Per l'italiano indica quindi il motore Parakeet o Whisper."
+              "Gli id forniti da <code>--list-engines</code> e <code>--list-models</code>. Senza nessuna di queste opzioni viene usato il modello selezionato nell'app (quello predefinito, con un avviso, se non è possibile leggere le impostazioni). Con almeno una, la selezione salvata viene ignorata: il motore predefinito è <code>whisper</code>, il modello è il primo del motore e il backend è quello consigliato."
             ],
             [
               "<code>--repeat N</code>",

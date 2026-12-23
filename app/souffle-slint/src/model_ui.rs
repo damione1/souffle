@@ -450,6 +450,31 @@ mod tests {
         }
     }
 
+    // SOU-371 AC1, AC5: what the wizard lists and preselects on a new profile.
+    #[test]
+    fn a_new_profile_is_offered_whisper_with_its_size_and_languages() {
+        let catalog = souffle_lib::commands::transcription_catalog_from_settings(
+            &souffle_lib::settings::AppSettings::default(),
+        )
+        .unwrap();
+        let selected = selected_profile(&catalog);
+        let options = list_available_model_options(&catalog);
+        let option = options.iter().find(|o| o.selection() == selected).unwrap();
+        assert_eq!(option.engine_id, souffle_lib::engine::WHISPER_ENGINE_ID);
+        for locale in UiLocale::ALL {
+            let languages = model_languages(&option.languages, locale);
+            assert!(languages.understood, "{locale:?}");
+            assert_eq!(languages.total, 100);
+        }
+        let model = catalog
+            .engines
+            .iter()
+            .flat_map(|engine| &engine.models)
+            .find(|model| model.id == selected.model_id)
+            .unwrap();
+        assert_eq!(model.download_size_bytes, Some(1_620_000_000));
+    }
+
     #[test]
     fn a_regional_variant_counts_as_its_language() {
         for tag in ["en_US", "en-US", "en"] {

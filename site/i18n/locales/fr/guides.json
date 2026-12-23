@@ -5,7 +5,7 @@
     "intro": "Installez l'app sur un Mac compatible, puis téléchargez un modèle vocal. La dictée ne demande ni compte ni fournisseur d'IA. Ajoutez l'audio des réunions selon vos besoins ; les résumés locaux sont une option expérimentale à activer.",
     "steps": [
       "Installez Soufflé avec Homebrew ou le DMG signé disponible sur GitHub, puis ouvrez l'app depuis Applications.",
-      "Autorisez l'accès Microphone, choisissez un modèle vocal et attendez son premier téléchargement. Kyutai 1B, le modèle par défaut, traite le français et l'anglais en continu.",
+      "Autorisez l'accès Microphone, choisissez un modèle vocal et attendez son premier téléchargement. Whisper Large V3 Turbo (1,6 Go), le modèle par défaut, est multilingue. Choisissez plutôt Kyutai 1B pour voir le texte s'afficher en continu, en français ou en anglais.",
       "Enregistrez une courte dictée et vérifiez le texte. Activez le collage automatique et autorisez l'Accessibilité si vous souhaitez insérer le texte dans l'app utilisée."
     ]
   },
@@ -54,7 +54,7 @@
     "description": "Comparez Kyutai, Whisper, Parakeet et Apple Speech dans Soufflé : langues, aperçus en direct, stockage et séparation Moi/Eux en réunion sur Mac Apple Silicon.",
     "intro": "Kyutai produit le texte en continu. Whisper et Parakeet décodent des fenêtres audio pendant l’enregistrement : les aperçus peuvent changer avec le contexte, puis l’arrêt finalise l’audio restant. Apple Speech fournit une reconnaissance progressive sur les systèmes compatibles. Tous distinguent les sources Moi/Eux en réunion.",
     "steps": [
-      "Pour dicter en français et en anglais avec du texte en continu, commencez par Kyutai STT 1B FR/EN. Il permet aussi la séparation Moi/Eux en réunion.",
+      "Commencez par Whisper Large V3 Turbo, le modèle par défaut : il est multilingue. Pour dicter avec du texte en continu, en français ou en anglais seulement, choisissez Kyutai STT 1B FR/EN. Les deux permettent aussi la séparation Moi/Eux en réunion.",
       "Pour les autres langues, comparez Whisper, Parakeet et Apple Speech lorsqu’il est disponible. Whisper et Parakeet affichent des aperçus révisables puis finalisent à l’arrêt ; tous peuvent séparer les sources Moi/Eux en réunion.",
       "Dans Paramètres → Transcription, choisissez un modèle qui prend en charge votre langue et attendez la fin du téléchargement avant de passer hors ligne. Apple Speech exige un Mac et une langue compatibles sous macOS 26 ; ses ressources sont gérées par macOS. Les fichiers du modèle sélectionné se suppriment dans Paramètres → Transcription ; s'il reste sélectionné, il est téléchargé à nouveau au prochain lancement."
     ]

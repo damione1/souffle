@@ -50,7 +50,7 @@
       "id": "dictation",
       "mock": "dictation",
       "title": "Dictado local en las apps de tu Mac.",
-      "body": "Para dictar en español, elige Parakeet o Whisper: muestran una vista previa mientras hablas y entregan el texto final, con puntuación y mayúsculas, al detener la grabación. Después, una IA local puede pulir la redacción antes de que uses el texto. El modelo predeterminado, Kyutai, solo admite francés e inglés.",
+      "body": "Para dictar en español, usa Whisper, el modelo predeterminado, o Parakeet: muestran una vista previa mientras hablas y entregan el texto final, con puntuación y mayúsculas, al detener la grabación. Después, una IA local puede pulir la redacción antes de que uses el texto. Kyutai solo admite francés e inglés.",
       "bullets": [
         "Vista previa mientras hablas y texto definitivo al detener",
         "Pulsa una vez para iniciar y otra para detener, o mantén pulsado para hablar, incluso con una sola tecla modificadora",
@@ -101,8 +101,6 @@
     "cards": [
       {
         "name": "Kyutai STT 1B FR/EN",
-        "tag": "Predeterminado",
-        "featured": true,
         "desc": "Solo francés e inglés, con el texto en tiempo real mientras hablas. Para español, elige Parakeet o Whisper.",
         "chips": [
           "2,4 GB",
@@ -123,6 +121,8 @@
       },
       {
         "name": "Whisper Large V3 Turbo",
+        "tag": "Predeterminado",
+        "featured": true,
         "desc": "Multilingüe, español incluido, con whisper.cpp en la GPU. Muestra vistas previas y completa la transcripción al detener.",
         "chips": [
           "1,6 GB",

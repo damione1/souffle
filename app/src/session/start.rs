@@ -1239,7 +1239,8 @@ mod tests {
             }),
         )
         .unwrap();
-        let profile = default_transcription_profile();
+        // The mock captures at the rate Kyutai declares.
+        let profile = crate::engine::kyutai_1b_profile();
         assert!(actor.remembered_engine_info(&profile).is_none());
         let expected = super::capture_requirements_before_load(&actor, &profile)
             .expect("declared by the engine without a load");

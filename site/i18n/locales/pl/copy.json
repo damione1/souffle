@@ -50,7 +50,7 @@
       "id": "dictation",
       "mock": "dictation",
       "title": "Dyktowanie w każdej aplikacji",
-      "body": "Do dyktowania po polsku wybierz model Parakeet lub Whisper: podgląd widzisz już w trakcie mówienia, a ostateczny tekst z interpunkcją i wielkimi literami powstaje po zatrzymaniu. Lokalne wygładzanie może poprawić styl, zanim użyjesz tekstu.",
+      "body": "Do dyktowania po polsku użyj domyślnego modelu Whisper lub modelu Parakeet: podgląd widzisz już w trakcie mówienia, a ostateczny tekst z interpunkcją i wielkimi literami powstaje po zatrzymaniu. Lokalne wygładzanie może poprawić styl, zanim użyjesz tekstu.",
       "bullets": [
         "Podgląd na żywo w trakcie mówienia, ostateczny tekst po zatrzymaniu",
         "Naciśnij raz, aby zacząć, i raz, aby skończyć, albo przytrzymaj i mów, także z pojedynczym klawiszem modyfikującym",
@@ -101,8 +101,6 @@
     "cards": [
       {
         "name": "Kyutai STT 1B FR/EN",
-        "tag": "Domyślny",
-        "featured": true,
         "desc": "Tylko francuski i angielski, tekst pojawia się w trakcie mówienia. Do polskiego wybierz Parakeet lub Whisper.",
         "chips": [
           "2,4 GB",
@@ -123,6 +121,8 @@
       },
       {
         "name": "Whisper Large V3 Turbo",
+        "tag": "Domyślny",
+        "featured": true,
         "desc": "Wielojęzyczny, obsługuje polski. Działa na GPU przez whisper.cpp, pokazuje podgląd na żywo i kończy transkrypcję po zatrzymaniu.",
         "chips": [
           "1,6 GB",
