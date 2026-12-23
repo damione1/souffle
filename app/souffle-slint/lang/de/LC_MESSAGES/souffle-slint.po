@@ -666,6 +666,10 @@ msgstr "Das Abschließen des Meetings wurde unerwartet unterbrochen."
 msgid "home.meeting.timeout"
 msgstr "Das Abschließen des Meetings hat länger als 30 Sekunden gedauert."
 
+#: ui/components/error_labels.slint:29
+msgid "home.microphone.denied"
+msgstr "Diktieren nicht möglich: Soufflé fehlt die Berechtigung „Mikrofon“. Erlaube sie in den Systemeinstellungen und versuche es dann erneut."
+
 #: ui/components/live_transcript_paragraph.slint:55
 msgid "recording.correct"
 msgstr "Korrigieren"

@@ -26,14 +26,14 @@ use std::time::{Duration, Instant};
 
 use tracing::warn;
 
-use crate::app_events::PillHoldKind;
+use crate::app_events::{DictationFailure, PillHoldKind};
 use crate::db::Database;
 use crate::db::dictionary::LearnedAlias;
 use crate::i18n::{self, PillStrings};
 use crate::native::bridge::{self, NativeAction};
 use crate::settings::{AppBranchId, PILL_POSITION_KEY};
 use crate::state::AppState;
-use crate::state_machine::{AppStateMachine, RecordingKind};
+use crate::state_machine::{AppStateMachine, FailureSource, RecordingKind};
 
 // ---------------------------------------------------------------------------
 // FFI (pill_bridge.h / pill_panel.swift)
@@ -138,6 +138,9 @@ const LEARNED_NOTICE_LASTS: Duration = Duration::from_secs(8);
 /// Longer than what only informs: the user has to decide, and is not asked
 /// again.
 const STYLE_OFFER_LASTS: Duration = Duration::from_secs(12);
+/// How long the pill says why a dictation is not listening: the user was
+/// about to speak and does not look at it yet.
+const FAILURE_LASTS: Duration = Duration::from_secs(5);
 
 /// A style the user may switch on for the app they just dictated in.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -202,6 +205,7 @@ enum PillPresentation {
     Polishing,
     TooShort,
     OriginalKept,
+    Failed(DictationFailure),
     /// The first of the waiting notices.
     Learned,
     /// The first of the waiting notices.
@@ -216,7 +220,7 @@ impl PillPresentation {
             Self::LoadingListening | Self::Loading => PillPanelMode::Loading,
             Self::Finalizing => PillPanelMode::Finalizing,
             Self::Polishing => PillPanelMode::Polishing,
-            Self::TooShort | Self::OriginalKept => PillPanelMode::Notice,
+            Self::TooShort | Self::OriginalKept | Self::Failed(_) => PillPanelMode::Notice,
             Self::Learned => PillPanelMode::Learned,
             Self::StyleOffer => PillPanelMode::StyleOffer,
         }
@@ -333,7 +337,7 @@ impl PillModel {
                 // A meeting never holds: whatever is left is stale.
                 self.hold = None;
             } else if let Some(hold) = self.hold.as_mut()
-                && hold.kind.is_some_and(waits_for_recording)
+                && hold.kind.is_some_and(gives_way_to_recording)
             {
                 // The session the hold waited for exists: what it said no
                 // longer applies, even if that session ends without the
@@ -381,12 +385,13 @@ fn recording_kind(machine: &AppStateMachine) -> Option<Recording> {
     }
 }
 
-/// Holds that cover the time before the machine records.
-fn waits_for_recording(kind: PillHoldKind) -> bool {
+/// Holds that say why the machine does not record.
+fn gives_way_to_recording(kind: PillHoldKind) -> bool {
     match kind {
         PillHoldKind::Starting
         | PillHoldKind::LoadingModelListening
-        | PillHoldKind::LoadingModel => true,
+        | PillHoldKind::LoadingModel
+        | PillHoldKind::Failed(_) => true,
         PillHoldKind::Finalizing
         | PillHoldKind::Polishing
         | PillHoldKind::TooShort
@@ -412,6 +417,7 @@ fn presentation(
             Some(PillPresentation::LoadingListening)
         }
         (None, Some(PillHoldKind::LoadingModel)) => Some(PillPresentation::Loading),
+        (None, Some(PillHoldKind::Failed(failure))) => Some(PillPresentation::Failed(failure)),
         (None, None) => None,
     }
 }
@@ -662,6 +668,17 @@ fn custom_origin() -> Option<(f64, f64)> {
     CUSTOM_ORIGIN.lock().ok().and_then(|guard| *guard)
 }
 
+fn failure_text(failure: DictationFailure, strings: &PillStrings) -> &'static str {
+    match failure {
+        DictationFailure::ModelMissing => strings.model_missing,
+        DictationFailure::ModelNotReady => strings.model_not_ready,
+        DictationFailure::ModelFailed => strings.model_failed,
+        DictationFailure::MicrophoneDenied => strings.microphone_denied,
+        DictationFailure::MicrophoneUnavailable => strings.microphone_unavailable,
+        DictationFailure::Unknown => strings.dictation_failed,
+    }
+}
+
 fn title(presentation: PillPresentation, strings: &PillStrings) -> &'static str {
     match presentation {
         PillPresentation::Dictation => strings.dictating,
@@ -672,6 +689,7 @@ fn title(presentation: PillPresentation, strings: &PillStrings) -> &'static str 
         PillPresentation::Polishing => strings.reformulating,
         PillPresentation::TooShort => strings.too_short,
         PillPresentation::OriginalKept => strings.original_kept,
+        PillPresentation::Failed(failure) => failure_text(failure, strings),
         PillPresentation::Learned => strings.learned,
         PillPresentation::StyleOffer => strings.style_offer,
     }
@@ -687,6 +705,7 @@ fn a11y_label(presentation: PillPresentation, strings: &PillStrings) -> &'static
         PillPresentation::Polishing => strings.reformulating_a11y,
         PillPresentation::TooShort => strings.too_short_a11y,
         PillPresentation::OriginalKept => strings.original_kept_a11y,
+        PillPresentation::Failed(failure) => failure_text(failure, strings),
         PillPresentation::Learned => strings.learned,
         PillPresentation::StyleOffer => strings.style_offer,
     }
@@ -719,7 +738,8 @@ fn apply_presentation(
         | PillPresentation::Finalizing
         | PillPresentation::Polishing
         | PillPresentation::TooShort
-        | PillPresentation::OriginalKept => strings.stop_recording,
+        | PillPresentation::OriginalKept
+        | PillPresentation::Failed(_) => strings.stop_recording,
     };
     let Some(button) = to_cstring(button) else {
         return;
@@ -839,6 +859,37 @@ pub fn update_hold(id: u64, kind: PillHoldKind) {
 /// Safe to call for a hold that is already gone.
 pub fn end_hold(id: u64) {
     model().end_hold(id);
+}
+
+/// Claims the pill to say why a dictation is not listening, until it was on
+/// screen long enough to be read or a later dictation claims it. Follow with
+/// [`sync`].
+pub fn hold_failure(state: &Arc<AppState>, failure: DictationFailure) {
+    let id = begin_hold(PillHoldKind::Failed(failure));
+    let state = Arc::clone(state);
+    crate::async_runtime::spawn(async move {
+        tokio::time::sleep(FAILURE_LASTS).await;
+        end_hold(id);
+        match state.current_machine_state() {
+            Ok(machine) => sync(&state, &machine),
+            Err(e) => warn!("The pill keeps a failed dictation: {e}"),
+        }
+    });
+}
+
+/// Why the dictation `machine` records ends without the user, when its
+/// `source` fails. One being stopped or cancelled no longer listens.
+pub fn lost_dictation(
+    machine: &AppStateMachine,
+    source: FailureSource,
+) -> Option<DictationFailure> {
+    match (recording_kind(machine)?, source) {
+        (Recording::Dictation, FailureSource::AudioCapture) => {
+            Some(DictationFailure::MicrophoneUnavailable)
+        }
+        (Recording::Dictation, FailureSource::Model) => Some(DictationFailure::ModelFailed),
+        (Recording::Meeting, _) => None,
+    }
 }
 
 /// Queues what the pill has to say. Follow with [`sync`], then call
@@ -1802,6 +1853,137 @@ mod tests {
         hud.assert_shown_once();
     }
 
+    const FAILURES: [DictationFailure; 6] = [
+        DictationFailure::ModelMissing,
+        DictationFailure::ModelNotReady,
+        DictationFailure::ModelFailed,
+        DictationFailure::MicrophoneDenied,
+        DictationFailure::MicrophoneUnavailable,
+        DictationFailure::Unknown,
+    ];
+
+    fn failed() -> AppStateMachine {
+        AppStateMachine::Error {
+            source: FailureSource::AudioCapture,
+            message: "microphone lost".into(),
+            recovery: crate::state_machine::ErrorRecovery::RetryFromReady { profile: profile() },
+        }
+    }
+
+    /// SOU-355 AC1, AC2: the sentence shows in the notice mode, which has no
+    /// button and never takes the focus, then the pill hides.
+    #[test]
+    fn a_dictation_that_did_not_start_says_why_then_the_pill_hides() {
+        for failure in FAILURES {
+            let mut hud = Hud::new();
+            let start = hud.begin(PillHoldKind::LoadingModel, &downloaded());
+            let said = hud.begin(PillHoldKind::Failed(failure), &downloaded());
+            hud.end(start, &downloaded());
+            assert_eq!(hud.seen.last(), Some(&Some(P::Failed(failure))));
+            assert_eq!(P::Failed(failure).mode(), PillPanelMode::Notice);
+            hud.end(said, &downloaded());
+            assert!(!hud.on_screen);
+            hud.assert_shown_once();
+        }
+    }
+
+    /// SOU-355 AC1: one line of the pill, in every language.
+    #[test]
+    fn the_reasons_are_short_translated_and_distinct() {
+        for locale in UiLocale::ALL {
+            let strings = &locale.strings().pill;
+            let texts = FAILURES.map(|failure| title(P::Failed(failure), strings));
+            for (index, text) in texts.iter().enumerate() {
+                assert!(text.chars().count() <= 55, "{locale:?}: {text}");
+                assert!(!texts[..index].contains(text), "{locale:?}: {text}");
+            }
+            if locale != UiLocale::En {
+                let english = &UiLocale::En.strings().pill;
+                for (failure, text) in FAILURES.into_iter().zip(texts) {
+                    assert_ne!(text, title(P::Failed(failure), english), "{locale:?}");
+                }
+            }
+        }
+        assert_eq!(
+            title(
+                P::Failed(DictationFailure::ModelMissing),
+                &UiLocale::Fr.strings().pill
+            ),
+            "Aucun modèle, téléchargez-en un dans Paramètres"
+        );
+    }
+
+    /// SOU-355 AC3: neither the end of the message nor the message itself
+    /// comes back over the next dictation, or after it.
+    #[test]
+    fn the_next_dictation_replaces_the_reason_of_the_failed_one() {
+        let mut hud = Hud::new();
+        let reason = PillHoldKind::Failed(DictationFailure::ModelNotReady);
+        let said = hud.begin(reason, &ready());
+        let next = hud.begin(PillHoldKind::Starting, &ready());
+        assert_eq!(hud.presenting, P::Dictation);
+        hud.sync(&dictating());
+        hud.end(said, &dictating());
+        assert_eq!(hud.seen.last(), Some(&Some(P::Dictation)));
+        hud.sync(&stopping());
+        hud.end(next, &ready());
+        assert!(!hud.on_screen);
+
+        let mut hud = Hud::new();
+        hud.begin(reason, &ready());
+        hud.sync(&dictating());
+        assert_eq!(hud.presenting, P::Dictation);
+        hud.sync(&ready());
+        assert!(!hud.on_screen, "the reason must not come back");
+    }
+
+    /// SOU-355 AC5.
+    #[test]
+    fn a_hidden_pill_does_not_say_why_a_dictation_failed() {
+        let mut model = PillModel::new();
+        model.begin_hold(PillHoldKind::Failed(DictationFailure::ModelMissing));
+        let (plan, _) = model.step(&downloaded(), true);
+        assert_eq!(plan, plan_sync(false, false));
+    }
+
+    /// SOU-355 AC1: a microphone that never opens only fails the session
+    /// once the machine records. The reason follows the dictation without
+    /// the pill hiding in between.
+    #[test]
+    fn a_dictation_that_loses_its_microphone_says_so_without_a_gap() {
+        let mut hud = Hud::new();
+        let start = hud.begin(PillHoldKind::Starting, &ready());
+        hud.sync(&dictating());
+        let failure = lost_dictation(&dictating(), FailureSource::AudioCapture).unwrap();
+        let said = hud.model.begin_hold(PillHoldKind::Failed(failure));
+        hud.sync(&failed());
+        assert_eq!(
+            hud.presenting,
+            P::Failed(DictationFailure::MicrophoneUnavailable)
+        );
+        // The shortcut is released: the stop of the dead session.
+        hud.update(start, PillHoldKind::Finalizing, &failed());
+        hud.end(start, &failed());
+        assert!(hud.on_screen);
+        hud.end(said, &failed());
+        assert!(!hud.on_screen);
+        hud.assert_shown_once();
+    }
+
+    /// SOU-355 AC6: Escape puts the machine in `Stopping` first.
+    #[test]
+    fn only_a_dictation_that_still_listens_is_lost() {
+        assert_eq!(
+            lost_dictation(&dictating(), FailureSource::Model),
+            Some(DictationFailure::ModelFailed)
+        );
+        for source in [FailureSource::Model, FailureSource::AudioCapture] {
+            for machine in [stopping(), ready(), in_meeting(), failed()] {
+                assert_eq!(lost_dictation(&machine, source), None, "{machine:?}");
+            }
+        }
+    }
+
     fn learned(term: &str) -> PillNotice {
         PillNotice::Learned(LearnedAlias {
             term: term.into(),
@@ -1959,6 +2141,7 @@ mod tests {
             P::Polishing,
             P::TooShort,
             P::OriginalKept,
+            P::Failed(DictationFailure::Unknown),
             P::Learned,
             P::StyleOffer,
         ] {

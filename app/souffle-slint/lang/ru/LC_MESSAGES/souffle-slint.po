@@ -670,6 +670,10 @@ msgstr "Завершение записи встречи неожиданно п
 msgid "home.meeting.timeout"
 msgstr "Завершение записи встречи заняло больше 30 секунд."
 
+#: ui/components/error_labels.slint:29
+msgid "home.microphone.denied"
+msgstr "Диктовка невозможна: у Soufflé нет разрешения «Микрофон». Разрешите доступ в Системных настройках и повторите попытку."
+
 #: ui/components/live_transcript_paragraph.slint:55
 msgid "recording.correct"
 msgstr "Исправить"

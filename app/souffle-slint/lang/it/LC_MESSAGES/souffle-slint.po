@@ -666,6 +666,10 @@ msgstr "La riunione ha lasciato in modo imprevisto la fase di finalizzazione."
 msgid "home.meeting.timeout"
 msgstr "La finalizzazione della riunione ha superato i 30 secondi."
 
+#: ui/components/error_labels.slint:29
+msgid "home.microphone.denied"
+msgstr "Impossibile dettare: Soufflé non ha il permesso Microfono. Concedilo in Impostazioni di Sistema, poi riprova."
+
 #: ui/components/live_transcript_paragraph.slint:55
 msgid "recording.correct"
 msgstr "Correggi"

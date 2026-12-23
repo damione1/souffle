@@ -44,14 +44,10 @@ pub fn turns_from_sessions(
                 .iter()
                 .all(|&(other, a, b)| other == index || b <= start || a >= end)
         });
-        let nonempty: Vec<_> = segments[start..end]
-            .iter()
-            .filter(|segment| !segment.text.trim().is_empty())
-            .cloned()
-            .collect();
-        for paragraph in
-            paragraphs::group_into_paragraphs(&nonempty, paragraphs::PAUSE_THRESHOLD_SECONDS)
-        {
+        for paragraph in paragraphs::group_into_paragraphs(
+            &segments[start..end],
+            paragraphs::PAUSE_THRESHOLD_SECONDS,
+        ) {
             let mut line = format_turn(&paragraph);
             if sessions.len() > 1
                 && let Some(index) = verified
@@ -96,12 +92,7 @@ fn format_turn(paragraph: &paragraphs::Paragraph) -> String {
 /// Speaker-labeled turns with timestamps, using the same grouping as the
 /// transcript view and the Markdown export (`souffle_schema::paragraphs`).
 pub fn turns_from_segments(segments: &[TranscriptionSegment]) -> Vec<String> {
-    let nonempty: Vec<TranscriptionSegment> = segments
-        .iter()
-        .filter(|segment| !segment.text.trim().is_empty())
-        .cloned()
-        .collect();
-    paragraphs::group_into_paragraphs(&nonempty, paragraphs::PAUSE_THRESHOLD_SECONDS)
+    paragraphs::group_into_paragraphs(segments, paragraphs::PAUSE_THRESHOLD_SECONDS)
         .into_iter()
         .map(|paragraph| format_turn(&paragraph))
         .collect()

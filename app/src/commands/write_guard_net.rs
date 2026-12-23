@@ -175,6 +175,10 @@ const EXEMPT_WRITES: &[(&str, &str)] = &[
         "pill visibility only, a recording keeps the pill; its undo touches the dictionary catalog",
     ),
     (
+        "pill_dictation_failed",
+        "pill visibility lock, no capture or persisted state",
+    ),
+    (
         "pill_hold_begin",
         "pill visibility lock, no capture or persisted state",
     ),
@@ -296,6 +300,7 @@ const READ_ONLY: &[&str] = &[
     "list_todays_calendar_events",
     "meeting_callback_for_test",
     "meeting_participants",
+    "microphone_refused",
     "open_apple_intelligence_settings",
     "open_calendar_settings",
     "open_permission_settings",
