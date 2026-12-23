@@ -3,7 +3,7 @@
 
 use std::collections::HashSet;
 
-use super::learned_pair::{MAX_LEARNED_PAIRS, is_learned_pair_acceptable};
+use super::learned_pair::{MAX_LEARNED_PAIRS, WordPlace, is_placed_pair_acceptable};
 use super::session_terms::{SessionCorrection, tokenize_words};
 use super::text_dictionary::elision_len;
 
@@ -50,14 +50,15 @@ pub struct PastedZone {
 struct FieldWord {
     text: String,
     lower: String,
-    pasted: bool,
+    /// Its place in the dictation, `None` for a word around the paste.
+    pasted: Option<WordPlace>,
 }
 
 impl PastedZone {
     /// `None` when the field does not hold the pasted text. A text the field
     /// holds several times is followed everywhere: the words are the same.
     pub fn locate(field: &str, pasted: &str) -> Option<Self> {
-        let pasted = tokenize_words(pasted);
+        let pasted = pasted_words(pasted);
         let mut words = field_words(field);
         if pasted.is_empty() || pasted.len() > words.len() {
             return None;
@@ -65,12 +66,14 @@ impl PastedZone {
         let mut found = false;
         for start in 0..=words.len() - pasted.len() {
             let window = &mut words[start..start + pasted.len()];
-            if window
+            let shown = window
                 .iter()
                 .zip(&pasted)
-                .all(|(word, text)| word.text == *text)
-            {
-                window.iter_mut().for_each(|word| word.pasted = true);
+                .all(|(word, (text, _))| word.text == *text);
+            if shown {
+                for (word, (_, place)) in window.iter_mut().zip(&pasted) {
+                    word.pasted = Some(*place);
+                }
                 found = true;
             }
         }
@@ -96,13 +99,16 @@ impl PastedZone {
         let untouched = self.words[..head]
             .iter()
             .chain(&self.words[self.words.len() - tail..]);
-        let mut left = untouched.filter(|word| word.pasted).count();
+        let mut left = untouched.filter(|word| word.pasted.is_some()).count();
         let mut replaced = Vec::new();
         for stretch in align(before, after) {
             match stretch {
-                Stretch::Kept(word) => left += usize::from(word.pasted),
+                Stretch::Kept(word) => left += usize::from(word.pasted.is_some()),
                 Stretch::Changed(removed, added) if removed.len() == added.len() => {
-                    replaced.extend(removed.iter().zip(added).filter(|(word, _)| word.pasted))
+                    let pairs = removed.iter().zip(added);
+                    replaced.extend(
+                        pairs.filter_map(|(word, typed)| Some((word.pasted?, word, typed))),
+                    );
                 }
                 // Words added or taken away: nothing says which one stands
                 // for which.
@@ -117,7 +123,7 @@ impl PastedZone {
             return ZoneReading::Present(Vec::new());
         }
         let mut corrections: Vec<SessionCorrection> = Vec::new();
-        for (word, typed) in replaced {
+        for (place, word, typed) in replaced {
             // "l'Olama" corrected to "l'Ollama" is about "Olama".
             let misspelling = &word.text[elision_len(&word.text)..];
             let term = &typed.text[elision_len(&typed.text)..];
@@ -126,7 +132,7 @@ impl PastedZone {
                 .any(|pair| pair.misspelling == misspelling && pair.term == term);
             if !known
                 && heard.contains(misspelling)
-                && is_learned_pair_acceptable(misspelling, term)
+                && is_placed_pair_acceptable(misspelling, term, place)
             {
                 corrections.push(SessionCorrection {
                     misspelling: misspelling.to_string(),
@@ -138,13 +144,32 @@ impl PastedZone {
     }
 }
 
+/// The words of the dictation with their place in its own sentences: the
+/// engine starts it with a capital, wherever it is pasted.
+fn pasted_words(pasted: &str) -> Vec<(String, WordPlace)> {
+    let mut words = Vec::new();
+    for line in pasted.lines() {
+        let mut place = WordPlace::SentenceStart;
+        for token in line.split_whitespace() {
+            for word in tokenize_words(token) {
+                words.push((word, place));
+                place = WordPlace::WithinSentence;
+            }
+            if token.ends_with(['.', '!', '?', '…']) {
+                place = WordPlace::SentenceStart;
+            }
+        }
+    }
+    words
+}
+
 fn field_words(field: &str) -> Vec<FieldWord> {
     tokenize_words(field)
         .into_iter()
         .map(|text| FieldWord {
             lower: text.to_lowercase(),
             text,
-            pasted: false,
+            pasted: None,
         })
         .collect()
 }
@@ -271,6 +296,22 @@ mod tests {
                 [pair("Olama", "Ollama")]
             );
         }
+    }
+
+    #[test]
+    fn the_capital_of_a_first_word_does_not_make_it_a_name() {
+        let pasted = "Cliquer sur Kubernete. Paramétrer le reste\nConfigurer Nextcloude";
+        assert_eq!(
+            corrections(
+                pasted,
+                pasted,
+                "Cliquez sur Kubernetes. Paramétrez le reste\nConfigurez Nextcloud",
+            ),
+            [
+                pair("Kubernete", "Kubernetes"),
+                pair("Nextcloude", "Nextcloud")
+            ]
+        );
     }
 
     #[test]

@@ -19,10 +19,14 @@ const MIN_TOKEN_LEN: usize = 3;
 const MIN_STEM_LEN: usize = 3;
 
 /// French and English endings, without accents, that a plural, an agreement
-/// or a conjugation adds, removes or swaps. Only reached by words the lexicon
-/// does not hold, which already lists the inflected forms of common ones.
-const INFLECTIONS: [&str; 14] = [
-    "", "e", "s", "es", "x", "r", "er", "z", "ez", "nt", "ent", "d", "ed", "ing",
+/// or a conjugation adds, removes or swaps. The conjugated ones are those of
+/// the verbs in -er, which every new French verb joins. Only reached by words
+/// the lexicon does not hold, but it misses many forms of common verbs
+/// ("ajouterons").
+const INFLECTIONS: [&str; 35] = [
+    "", "e", "s", "es", "x", "ee", "ees", "le", "les", "r", "er", "z", "ez", "nt", "ent", "d",
+    "ed", "ing", "ons", "ions", "iez", "ais", "ait", "aient", "erai", "eras", "era", "erons",
+    "erez", "eront", "erais", "erait", "erions", "eriez", "eraient",
 ];
 
 /// Same floor as derived phonetic matches in the dictionary filter.
@@ -71,8 +75,20 @@ pub(crate) fn is_protected_stopword(word_lower: &str) -> bool {
     PROTECTED_STOPWORDS.contains(&folded.as_str())
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum WordPlace {
+    /// Any word has a capital there, not only a name.
+    SentenceStart,
+    WithinSentence,
+}
+
 /// Whether a misspelling→term pair is close enough to an ASR error to keep.
 pub(crate) fn is_learned_pair_acceptable(misspelling: &str, term: &str) -> bool {
+    is_placed_pair_acceptable(misspelling, term, WordPlace::WithinSentence)
+}
+
+/// Same, for a word whose place in the dictation is known.
+pub(crate) fn is_placed_pair_acceptable(misspelling: &str, term: &str, place: WordPlace) -> bool {
     let miss_len = misspelling.chars().count();
     let term_len = term.chars().count();
     if miss_len < MIN_TOKEN_LEN || term_len < MIN_TOKEN_LEN {
@@ -84,7 +100,10 @@ pub(crate) fn is_learned_pair_acceptable(misspelling: &str, term: &str) -> bool 
     if !is_one_word(misspelling) || !is_one_word(term) || differ_only_by_digits(misspelling, term) {
         return false;
     }
-    if is_common_word(misspelling) || is_common_word(term) || is_inflection(misspelling, term) {
+    if is_common_word(misspelling)
+        || is_common_word(term)
+        || is_inflection(misspelling, term, place)
+    {
         return false;
     }
     let miss_lower = misspelling.to_lowercase();
@@ -113,20 +132,32 @@ fn differ_only_by_digits(misspelling: &str, term: &str) -> bool {
 
 /// Whether both are forms of one word. A term with a capital is a name, which
 /// has no plural to agree with: "Kubernete" to "Kubernetes" is a real fix.
-fn is_inflection(misspelling: &str, term: &str) -> bool {
-    if term.chars().any(char::is_uppercase) {
+fn is_inflection(misspelling: &str, term: &str, place: WordPlace) -> bool {
+    let is_name = match place {
+        WordPlace::SentenceStart => term.chars().skip(1).any(char::is_uppercase),
+        WordPlace::WithinSentence => term.chars().any(char::is_uppercase),
+    };
+    if is_name {
         return false;
     }
     let (heard, typed) = (fold(misspelling), fold(term));
-    let stem = heard
-        .char_indices()
+    if heard == typed {
+        // Only accents differ. On the last letter they make another form
+        // ("briefé", "briefe"), before it another spelling.
+        let ends_in_e_acute = |word: &str| word.to_lowercase().ends_with('é');
+        return ends_in_e_acute(misspelling) != ends_in_e_acute(term);
+    }
+    let shared = heard
+        .chars()
         .zip(typed.chars())
-        .find(|((_, left), right)| left != right)
-        .map_or(heard.len().min(typed.len()), |((offset, _), _)| offset);
-    heard != typed
-        && heard[..stem].chars().count() >= MIN_STEM_LEN
-        && INFLECTIONS.contains(&&heard[stem..])
-        && INFLECTIONS.contains(&&typed[stem..])
+        .take_while(|(left, right)| left == right)
+        .count();
+    let is_ending_after = |stem: usize, word: &str| {
+        let ending: String = word.chars().skip(stem).collect();
+        INFLECTIONS.contains(&ending.as_str())
+    };
+    (MIN_STEM_LEN..=shared)
+        .any(|stem| is_ending_after(stem, &heard) && is_ending_after(stem, &typed))
 }
 
 #[cfg(test)]
@@ -162,6 +193,26 @@ mod tests {
     }
 
     #[test]
+    fn rejects_two_forms_of_a_word_the_lexicon_does_not_hold() {
+        for (heard, typed) in [
+            ("ajouteront", "ajouterons"),
+            ("testait", "testais"),
+            ("testait", "testaient"),
+            ("configurer", "configurait"),
+            ("configurée", "configurait"),
+            ("optimisait", "optimiserait"),
+            ("transactionnel", "transactionnelle"),
+            ("transactionnels", "transactionnelles"),
+            ("briefé", "briefe"),
+            ("paramétré", "paramètre"),
+        ] {
+            assert!(!is_common_word(heard) && !is_common_word(typed));
+            assert!(!is_learned_pair_acceptable(heard, typed), "{heard} {typed}");
+            assert!(!is_learned_pair_acceptable(typed, heard), "{typed} {heard}");
+        }
+    }
+
+    #[test]
     fn rejects_another_number_and_what_is_not_one_word() {
         for (heard, typed) in [
             ("1400", "1500"),
@@ -181,6 +232,11 @@ mod tests {
             ("Kubernete", "Kubernetes"),
             ("olama", "Ollama"),
             ("Damian", "Damien"),
+            ("kubele", "kubelet"),
+            ("grafane", "grafana"),
+            ("openaï", "openai"),
+            ("réfacto", "refacto"),
+            ("postgrés", "postgres"),
         ] {
             assert!(is_learned_pair_acceptable(heard, typed), "{heard} {typed}");
         }
