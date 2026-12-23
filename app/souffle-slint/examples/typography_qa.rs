@@ -6,6 +6,7 @@
 //! |empty|error|loading|detail-{empty,error,loading}
 //! |alerts|search|search-empty|detail-{transcript,no-summary,no-provider,no-audio}|update-{downloading,failed}
 //! |live-editor[-error|-loading]|settings-suggestions[-empty|-error|-loading]
+//! |detail-transcript-long-{editor[-changed|-error],corrected,undo-refused} (with SOU276_MOCKUP=1)
 //! SOU276_LANG=fr|en, SOU276_DARK=0|1, SOU276_WIDTH=680|1040, SOU276_HEIGHT=820.
 //! SOU276_MOCKUP=1 applies the design board data (typography_qa/mockup.rs).
 //! SOU276_INPUT="click:520,40;key:right" replays pointer clicks and keys

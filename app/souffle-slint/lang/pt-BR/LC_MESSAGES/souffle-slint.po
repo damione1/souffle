@@ -1336,7 +1336,7 @@ msgstr "Copiar"
 
 #: ui/components/summary_section.slint:307
 msgid "meeting.summary.outdated"
-msgstr "Resumo desatualizado (áudio adicionado depois)"
+msgstr "Resumo desatualizado (reunião alterada depois)"
 
 #: ui/components/summary_section.slint:315
 #: ui/components/summary_section.slint:316
@@ -1509,6 +1509,18 @@ msgstr "Texto do parágrafo"
 msgid "transcript.editor.saveFailed"
 msgstr "Não foi possível salvar a correção. Feche e reabra o parágrafo para tentar de novo."
 
+#: ui/components/live_paragraph_editor.slint:36
+msgid "transcript.editor.meetingChanged"
+msgstr "A correção não foi salva porque a reunião foi retomada ou alterada nesse meio-tempo. Copie o texto e reabra o parágrafo."
+
+#: ui/components/live_paragraph_editor.slint:37
+msgid "transcript.editor.saveFailedTextKept"
+msgstr "Não foi possível salvar a correção. Seu texto continua aqui, tente de novo."
+
+#: ui/main_window.slint:1297
+msgid "transcript.editor.finishedDescription"
+msgstr "Os horários e os interlocutores não mudam. Se já houver um resumo, ele será marcado como desatualizado."
+
 #: ui/components/transcript_section.slint:24
 msgid "transcript.speaker.me"
 msgstr "Eu"
@@ -1549,6 +1561,18 @@ msgstr "Copiado"
 #: ui/components/transcript_section.slint:132
 msgid "transcript.toolbar.copy"
 msgstr "Copiar"
+
+#: ui/components/transcript_section.slint:133
+msgid "transcript.toolbar.undoCorrection"
+msgstr "Desfazer correção"
+
+#: ui/meeting_detail.slint:371
+msgid "transcript.undo.refused"
+msgstr "Não é mais possível desfazer a correção porque a reunião mudou desde então."
+
+#: ui/meeting_detail.slint:372
+msgid "transcript.undo.failed"
+msgstr "Não foi possível desfazer a correção. Tente de novo."
 
 #: ui/components/transcript_section.slint:173
 #: ui/components/transcript_section.slint:188

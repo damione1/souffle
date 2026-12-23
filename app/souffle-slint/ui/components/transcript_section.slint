@@ -6,15 +6,14 @@ import { Theme } from "../theme.slint";
 import { PressedWord, SelectionPoint, SelectionPressOwner, TranscriptSelection } from "transcript_selection.slint";
 import { TranscriptWord, TranscriptWordFlow, DictionaryAliasPopover, TranscriptNaturalWidth } from "transcript_words.slint";
 export { TranscriptWord }
-import { SpeakerRole } from "../types.slint";
+import { CorrectionUndo, SpeakerRole } from "../types.slint";
 import { CompactButton } from "./app_controls.slint";
 
 // Port of MeetingTranscriptSection.svelte - paragraph grouping with speaker
 // labels and session-break dividers, click-to-seek on a paragraph's
 // timestamp, virtualized scrolling (the kit list), and per-word dictionary-alias
-// popover (TranscriptWordLine.svelte, milestone 8d). Not yet ported: bulk
-// edit mode (the "Edit" affordance next to this title) - copying and
-// exporting the transcript (SOU-195-slice) don't need it.
+// popover (TranscriptWordLine.svelte, milestone 8d). A paragraph of a
+// finished meeting is corrected from its own header, as in the live view.
 
 export enum TranscriptLayout { conversation, text }
 
@@ -66,7 +65,9 @@ export component TranscriptToolbar inherits KitCard {
     in-out property <string> search;
     in-out property <TranscriptLayout> layout: TranscriptLayout.conversation;
     in property <bool> can-copy: true;
+    in property <CorrectionUndo> undo;
 
+    callback undo-requested();
     callback search-changed(string);
     // Rust renders the text fresh from the whole meeting, whatever the search
     // currently shows.
@@ -124,6 +125,19 @@ export component TranscriptToolbar inherits KitCard {
             chosen(row) => { root.layout = row.token == 1 ? TranscriptLayout.text : TranscriptLayout.conversation; }
         }
 
+        if root.undo != CorrectionUndo.unavailable && root.undo != CorrectionUndo.refused: VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 0;
+
+            CompactButton {
+                text: @tr("transcript.toolbar.undoCorrection");
+                intent: ButtonIntent.quiet;
+                leading-icon: LucideText.undo();
+                busy: root.undo == CorrectionUndo.running;
+                activated => { root.undo-requested(); }
+            }
+        }
+
         if root.can-copy: VerticalLayout {
             alignment: center;
             horizontal-stretch: 0;
@@ -161,14 +175,32 @@ component TimestampButton inherits KitPressable {
     }
 }
 
+// As tall as the timestamp, so a row that can be corrected is no higher.
+component CorrectButton inherits CompactButton {
+    in property <bool> revealed;
+
+    text: @tr("recording.correct");
+    intent: ButtonIntent.quiet;
+    min-height: 24px;
+    padding-block: 0px;
+    opacity: root.revealed || root.has-focus ? 1.0 : 0.0;
+}
+
 component TranscriptRowHeader inherits HorizontalLayout {
     in property <TranscriptBlock> block;
     in property <bool> has-audio;
     in property <bool> mirrored;
+    in property <bool> hovered;
     callback seek-requested();
+    callback edit-requested();
 
     spacing: 2 * KitThemeContext.current.spacing.unit;
     alignment: root.mirrored ? end : start;
+
+    if root.mirrored && root.block.can-edit: CorrectButton {
+        revealed: root.hovered;
+        activated => { root.edit-requested(); }
+    }
 
     if root.mirrored: TimestampButton {
         accessible-name: @tr("transcript.row.seek", root.block.timestamp);
@@ -191,6 +223,11 @@ component TranscriptRowHeader inherits HorizontalLayout {
         disabled: !root.has-audio;
         activated => { root.seek-requested(); }
     }
+
+    if !root.mirrored && root.block.can-edit: CorrectButton {
+        revealed: root.hovered;
+        activated => { root.edit-requested(); }
+    }
 }
 
 // One paragraph or session break of the list, with the gap below it. A direct
@@ -211,8 +248,11 @@ component TranscriptRow inherits Rectangle {
     in property <SelectionPoint> selection-end;
     in property <length> pointer-x;
     in property <length> pointer-y;
+    // The pointer is over the list and selects nothing.
+    in property <bool> pointer-idle;
 
     callback seek-requested();
+    callback edit-requested();
     callback selection-started(SelectionPoint);
     callback selection-extended(SelectionPoint);
     callback word-pressed(PressedWord);
@@ -246,7 +286,11 @@ component TranscriptRow inherits Rectangle {
                     block: root.block;
                     has-audio: root.has-audio;
                     mirrored: root.layout == TranscriptLayout.conversation && root.mine;
+                    hovered: root.pointer-idle
+                        && root.pointer-y >= root.absolute-position.y
+                        && root.pointer-y < root.absolute-position.y + root.height;
                     seek-requested => { root.seek-requested(); }
+                    edit-requested => { root.edit-requested(); }
                 }
 
                 // SOU-223: click-to-correct words, no underline and no
@@ -350,6 +394,9 @@ component TranscriptRow inherits Rectangle {
 // guessed here and scrolling costs the same whatever the meeting length.
 export component TranscriptSection inherits Rectangle {
     in property <[TranscriptBlock]> blocks;
+    // Counts the times rows of `blocks` were rewritten in place, which
+    // `changed blocks` does not see.
+    in property <int> revision;
     in property <int> segment-count;
     in property <bool> has-audio: false;
     in property <TranscriptLayout> layout: TranscriptLayout.conversation;
@@ -369,6 +416,8 @@ export component TranscriptSection inherits Rectangle {
 
     // (recording-session-index, start-time) of the clicked paragraph.
     callback paragraph-clicked(int, float);
+    // The place in `blocks` of the paragraph to correct.
+    callback edit-requested(int);
     // (term, pronunciation) once the user saves the alias popover.
     callback alias-save-requested(string, string);
     // A click on the transcript that no word or timestamp handled - lets
@@ -389,6 +438,7 @@ export component TranscriptSection inherits Rectangle {
 
     // Another meeting, a search or the other layout shows other rows.
     changed blocks => { selection.clear(); }
+    changed revision => { selection.clear(); }
     changed layout => { selection.clear(); }
 
     selection := TranscriptSelection {
@@ -510,7 +560,9 @@ export component TranscriptSection inherits Rectangle {
                 pointer-x: drag.pointer-x;
                 // Past an edge the drag goes on along the last visible line.
                 pointer-y: clamp(drag.pointer-y, drag.absolute-position.y, drag.absolute-position.y + drag.height - 1px);
+                pointer-idle: drag.has-hover && !selection.pressed;
                 seek-requested => { root.paragraph-clicked(block.recording-session-index, block.start-time); }
+                edit-requested => { root.edit-requested(index); }
                 selection-started(point) => { drag.begin(point); }
                 selection-extended(point) => { drag.reach(point); }
                 word-pressed(word) => { drag.pressed-word = word; }

@@ -1336,7 +1336,7 @@ msgstr "Kopieer"
 
 #: ui/components/summary_section.slint:307
 msgid "meeting.summary.outdated"
-msgstr "Verouderde samenvatting (sindsdien audio toegevoegd)"
+msgstr "Verouderde samenvatting (vergadering sindsdien gewijzigd)"
 
 #: ui/components/summary_section.slint:315
 #: ui/components/summary_section.slint:316
@@ -1509,6 +1509,18 @@ msgstr "Tekst van de alinea"
 msgid "transcript.editor.saveFailed"
 msgstr "Kan de correctie niet bewaren. Sluit de alinea en open die opnieuw om het nog eens te proberen."
 
+#: ui/components/live_paragraph_editor.slint:36
+msgid "transcript.editor.meetingChanged"
+msgstr "De correctie is niet bewaard omdat de vergadering intussen is hervat of gewijzigd. Kopieer je tekst en open de alinea opnieuw."
+
+#: ui/components/live_paragraph_editor.slint:37
+msgid "transcript.editor.saveFailedTextKept"
+msgstr "Kan de correctie niet bewaren. Je tekst staat er nog, probeer het opnieuw."
+
+#: ui/main_window.slint:1297
+msgid "transcript.editor.finishedDescription"
+msgstr "Tijdstempels en sprekers blijven gelijk. Een bestaande samenvatting wordt als verouderd gemarkeerd."
+
 #: ui/components/transcript_section.slint:24
 msgid "transcript.speaker.me"
 msgstr "Ik"
@@ -1549,6 +1561,18 @@ msgstr "Gekopieerd"
 #: ui/components/transcript_section.slint:132
 msgid "transcript.toolbar.copy"
 msgstr "Kopieer"
+
+#: ui/components/transcript_section.slint:133
+msgid "transcript.toolbar.undoCorrection"
+msgstr "Herstel oude tekst"
+
+#: ui/meeting_detail.slint:371
+msgid "transcript.undo.refused"
+msgstr "De oude tekst kan niet meer worden hersteld omdat de vergadering sindsdien is gewijzigd."
+
+#: ui/meeting_detail.slint:372
+msgid "transcript.undo.failed"
+msgstr "Kan de oude tekst niet herstellen. Probeer het opnieuw."
 
 #: ui/components/transcript_section.slint:173
 #: ui/components/transcript_section.slint:188

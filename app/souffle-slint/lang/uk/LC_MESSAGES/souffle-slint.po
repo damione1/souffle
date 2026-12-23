@@ -1365,7 +1365,7 @@ msgstr "Копіювати"
 
 #: ui/components/summary_section.slint:307
 msgid "meeting.summary.outdated"
-msgstr "Підсумок застарів (після нього додано аудіо)"
+msgstr "Підсумок застарів (після нього зустріч змінено)"
 
 #: ui/components/summary_section.slint:315
 #: ui/components/summary_section.slint:316
@@ -1542,6 +1542,18 @@ msgstr ""
 "Не вдалося зберегти виправлення. Закрийте й знову відкрийте абзац, щоб "
 "повторити."
 
+#: ui/components/live_paragraph_editor.slint:36
+msgid "transcript.editor.meetingChanged"
+msgstr "Виправлення не збережено, бо зустріч тим часом продовжили або змінили. Скопіюйте свій текст і знову відкрийте абзац."
+
+#: ui/components/live_paragraph_editor.slint:37
+msgid "transcript.editor.saveFailedTextKept"
+msgstr "Не вдалося зберегти виправлення. Ваш текст на місці, спробуйте ще раз."
+
+#: ui/main_window.slint:1297
+msgid "transcript.editor.finishedDescription"
+msgstr "Часові позначки та мовці не зміняться. Наявний підсумок буде позначено як застарілий."
+
 #: ui/components/transcript_section.slint:24
 msgid "transcript.speaker.me"
 msgstr "Я"
@@ -1582,6 +1594,18 @@ msgstr "Скопійовано"
 #: ui/components/transcript_section.slint:132
 msgid "transcript.toolbar.copy"
 msgstr "Копіювати"
+
+#: ui/components/transcript_section.slint:133
+msgid "transcript.toolbar.undoCorrection"
+msgstr "Скасувати виправлення"
+
+#: ui/meeting_detail.slint:371
+msgid "transcript.undo.refused"
+msgstr "Виправлення вже не можна скасувати, бо зустріч відтоді змінилася."
+
+#: ui/meeting_detail.slint:372
+msgid "transcript.undo.failed"
+msgstr "Не вдалося скасувати виправлення. Спробуйте ще раз."
 
 #: ui/components/transcript_section.slint:173
 #: ui/components/transcript_section.slint:188

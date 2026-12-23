@@ -7462,6 +7462,7 @@ dependencies = [
  "strum",
  "tempfile",
  "tokio",
+ "tracing",
  "unicode-segmentation",
  "uuid",
 ]

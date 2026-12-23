@@ -748,9 +748,30 @@ fn detail(window: &MainWindow, surface: &str) {
     }
     if surface.starts_with("detail-transcript-long") {
         long_transcript(window, surface);
+        correction(window, surface);
     } else if surface == "detail-transcript" {
         window.set_meeting_detail_view(MeetingDetailView::Transcript);
     }
+}
+
+/// The paragraph editor over a finished meeting, and what the toolbar offers
+/// once a correction is stored.
+fn correction(window: &MainWindow, surface: &str) {
+    window.set_meeting_detail_correction_undo(match surface {
+        "detail-transcript-long-corrected" => CorrectionUndo::Available,
+        "detail-transcript-long-undo-refused" => CorrectionUndo::Refused,
+        _ => CorrectionUndo::Unavailable,
+    });
+    window.set_detail_edit_notice(match surface {
+        "detail-transcript-long-editor-changed" => ParagraphEditNotice::MeetingChanged,
+        "detail-transcript-long-editor-error" => ParagraphEditNotice::SaveFailed,
+        _ => ParagraphEditNotice::None,
+    });
+    window.set_detail_edit_text(
+        "Oui, je pense que c'est réaliste. Il faut juste figer la liste des réglages avant lundi."
+            .into(),
+    );
+    window.set_detail_edit_open(surface.starts_with("detail-transcript-long-editor"));
 }
 
 const LONG_TRANSCRIPT_PARAGRAPHS: usize = 60;
@@ -798,7 +819,13 @@ fn long_transcript(window: &MainWindow, surface: &str) {
             (segments, sessions)
         }
     };
-    let blocks = transcript::build_transcript_blocks(&segments, &sessions);
+    let blocks: Vec<TranscriptBlock> = transcript::build_transcript_rows(&segments, &sessions)
+        .into_iter()
+        .map(|row| TranscriptBlock {
+            can_edit: !row.block.is_session_break,
+            ..row.block
+        })
+        .collect();
     let (block_count, word_count) = (
         blocks.len(),
         blocks

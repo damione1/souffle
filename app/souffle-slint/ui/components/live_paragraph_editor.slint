@@ -1,10 +1,11 @@
 import { AlertSeverity, ButtonIntent, DialogSize, DialogTabPolicy, FieldAccess, KitDialog, KitTextArea } from "@kit";
 import { BannerAlert } from "./app_controls.slint";
+import { ParagraphEditNotice } from "../types.slint";
 
 export component LiveParagraphEditor inherits KitDialog {
     in-out property <string> text;
     in property <bool> busy;
-    in property <bool> failed;
+    in property <ParagraphEditNotice> notice;
     callback save-requested(string);
     callback close-requested();
 
@@ -30,8 +31,10 @@ export component LiveParagraphEditor inherits KitDialog {
         accessible-name: @tr("transcript.editor.textLabel");
         access: root.busy ? FieldAccess.disabled : FieldAccess.editable;
     }
-    if root.failed: BannerAlert {
+    if root.notice != ParagraphEditNotice.none: BannerAlert {
         severity: AlertSeverity.error;
-        message: @tr("transcript.editor.saveFailed");
+        message: root.notice == ParagraphEditNotice.meeting-changed ? @tr("transcript.editor.meetingChanged")
+            : root.notice == ParagraphEditNotice.save-failed ? @tr("transcript.editor.saveFailedTextKept")
+            : @tr("transcript.editor.saveFailed");
     }
 }

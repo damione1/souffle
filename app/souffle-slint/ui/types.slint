@@ -34,6 +34,14 @@ export enum MeetingIdleBanner { hidden, silence, max-duration }
 // could not be and waits for the detail's Resume button.
 export enum WakeResumeNotice { hidden, resumed, interrupted }
 
+// Why the paragraph editor is still open after a save. `live-save-failed` is
+// about the meeting being recorded, the others about a finished one.
+export enum ParagraphEditNotice { none, live-save-failed, meeting-changed, save-failed }
+
+// Taking back the last correction of the open meeting. `refused`: the meeting
+// changed since, so that correction can no longer be undone.
+export enum CorrectionUndo { unavailable, available, running, refused, failed }
+
 // Mirrors souffle_lib::engine::Speaker at the compiled UI boundary.
 export enum SpeakerRole { me, them }
 

@@ -11,6 +11,7 @@ mod audio_player;
 mod audio_ui;
 mod command_shortcut;
 mod data_ui;
+mod detail_edit;
 mod edit_learning;
 mod ia_ui;
 mod keyboard_layout;
@@ -82,7 +83,7 @@ use std::sync::{
 };
 use std::time::{Duration, Instant};
 use transcript_selection::SelectionPoint;
-use transcript_window::{TranscriptState, filter_transcript, mount_transcript, unmount_transcript};
+use transcript_window::{TranscriptState, filter_transcript, mount_meeting, unmount_transcript};
 
 /// `AppHandle` was Tauri's cloneable, 'static, `Send`+`Sync` handle used to
 /// reach `AppState` from any thread/task. `Arc<AppState>` has exactly the
@@ -693,19 +694,6 @@ fn load_meeting_summary_models(window_weak: slint::Weak<MainWindow>, state: Arc<
             });
         }
     });
-}
-
-/// Builds `meeting`'s paragraphs and shows them from the top. Separate from
-/// `populate_meeting_detail` because it owns mutable shared state the
-/// header/notes population doesn't need.
-fn load_meeting_transcript_window(
-    window: &MainWindow,
-    meeting: &MeetingTranscript,
-    transcript_state: &Rc<RefCell<Option<TranscriptState>>>,
-) {
-    let blocks =
-        transcript::build_transcript_blocks(&meeting.segments, &meeting.recording_sessions);
-    mount_transcript(window, blocks, transcript_state);
 }
 
 /// Stops and drops any currently loaded audio player/progress timer -
@@ -1805,7 +1793,7 @@ fn open_meeting_detail(
         Ok(meeting) => {
             populate_meeting_detail(window, handle, &meeting);
             load_meeting_audio(window, &meeting.id, player, progress_timer, weak.clone());
-            load_meeting_transcript_window(window, &meeting, transcript_state);
+            mount_meeting(window, &meeting, transcript_state);
             load_meeting_summary_models(weak.clone(), handle.clone());
         }
         Err(e) => eprintln!("Failed to load meeting {meeting_id}: {e}"),
@@ -4423,6 +4411,7 @@ fn wire_callbacks(
             filter_transcript(&window, &transcript_state_for_search, &query);
         }
     });
+    detail_edit::wire_callbacks(window, tauri_handle.clone(), transcript_state.clone());
     let upcoming_cache: Rc<RefCell<Vec<CalendarEvent>>> = Rc::new(RefCell::new(Vec::new()));
     let upcoming_timer: Rc<RefCell<Option<slint::Timer>>> = Rc::new(RefCell::new(None));
 
@@ -8939,7 +8928,7 @@ mod tests {
         let state = Arc::new(state);
         let player = Rc::new(RefCell::new(None));
         let timer = Rc::new(RefCell::new(Some(slint::Timer::default())));
-        let transcript = Rc::new(RefCell::new(Some(TranscriptState { source: vec![] })));
+        let transcript = Rc::new(RefCell::new(Some(TranscriptState::default())));
         wire_meeting_detail_delete(
             &window,
             Arc::clone(&state),

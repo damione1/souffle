@@ -1509,6 +1509,18 @@ msgstr ""
 msgid "transcript.editor.saveFailed"
 msgstr ""
 
+#: ui/components/live_paragraph_editor.slint:36
+msgid "transcript.editor.meetingChanged"
+msgstr ""
+
+#: ui/components/live_paragraph_editor.slint:37
+msgid "transcript.editor.saveFailedTextKept"
+msgstr ""
+
+#: ui/main_window.slint:1297
+msgid "transcript.editor.finishedDescription"
+msgstr ""
+
 #: ui/components/transcript_section.slint:24
 msgid "transcript.speaker.me"
 msgstr ""
@@ -1548,6 +1560,18 @@ msgstr ""
 
 #: ui/components/transcript_section.slint:132
 msgid "transcript.toolbar.copy"
+msgstr ""
+
+#: ui/components/transcript_section.slint:133
+msgid "transcript.toolbar.undoCorrection"
+msgstr ""
+
+#: ui/meeting_detail.slint:371
+msgid "transcript.undo.refused"
+msgstr ""
+
+#: ui/meeting_detail.slint:372
+msgid "transcript.undo.failed"
 msgstr ""
 
 #: ui/components/transcript_section.slint:173
