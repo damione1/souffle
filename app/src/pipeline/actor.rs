@@ -2936,6 +2936,67 @@ mod tests {
     }
 
     #[test]
+    fn a_dictionary_replacement_keeps_every_segment_and_its_timestamps() {
+        use crate::filter::{DictionaryEntry, PipelineConfig, build_text_filters};
+        let entry = |term: &str, aliases: Option<&str>| DictionaryEntry {
+            id: 0,
+            term: term.to_string(),
+            pronunciation: aliases.map(str::to_string),
+            category: None,
+            created_at: String::new(),
+        };
+        let config = PipelineConfig {
+            vad_model_path: None,
+            filler_removal_enabled: false,
+            dictionary_correction_enabled: true,
+            ui_locale: crate::i18n::UiLocale::En,
+        };
+        let filters = Rc::new(RefCell::new(build_text_filters(
+            &config,
+            vec![
+                entry("GitHub", None),
+                entry("Ollama", Some("Olama")),
+                entry("V6", Some("vee six")),
+            ],
+            &[],
+            &[],
+        )));
+        let engine = MockEngine::new();
+        let (collected, callback) = collecting_callback();
+        for (text, start_time, end_time) in [
+            ("pousse sur github", 0.0, 1.4),
+            ("le serveur d'Olama", 1.4, 2.9),
+            ("vee", 3.1, 3.4),
+            ("six", 3.4, 3.8),
+        ] {
+            let segment = TranscriptionSegment {
+                start_time,
+                end_time,
+                is_final: true,
+                ..seg(text)
+            };
+            assert!(super::emit_filtered(&engine, &filters, segment, &callback));
+        }
+        let emitted: Vec<(String, f64, f64)> = collected
+            .lock()
+            .unwrap()
+            .iter()
+            .map(|segment| (segment.text.clone(), segment.start_time, segment.end_time))
+            .collect();
+        // Replaced inside its own segment; an alias spread over two segments
+        // is left as it is, so no segment is merged or retimed.
+        assert_eq!(
+            emitted,
+            [
+                ("pousse sur GitHub".to_string(), 0.0, 1.4),
+                ("le serveur d'Ollama".to_string(), 1.4, 2.9),
+                ("vee".to_string(), 3.1, 3.4),
+                ("six".to_string(), 3.4, 3.8),
+            ]
+        );
+    }
+
+    #[test]
     fn empty_preview_withdrawal_is_published_without_counting_as_speech() {
         let engine = MockEngine::new();
         let (collected, callback) = collecting_callback();

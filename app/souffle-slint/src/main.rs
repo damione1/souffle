@@ -1965,7 +1965,7 @@ fn save_dictionary_alias(handle: &AppHandle, term: &str, pronunciation: &str) {
     let pronunciation = pronunciation.trim();
     let pronunciation = (!pronunciation.is_empty()).then(|| pronunciation.to_string());
     if let Err(e) =
-        souffle_lib::commands::add_dictionary_entry(Arc::clone(handle), term, pronunciation, None)
+        souffle_lib::commands::save_dictionary_alias(Arc::clone(handle), term, pronunciation)
     {
         eprintln!("Failed to add dictionary alias: {e}");
     }
@@ -2907,6 +2907,7 @@ async fn finalize_dictation(
     if raw_text.is_empty() {
         return Ok(());
     }
+    let raw_text = souffle_lib::commands::correct_dictation_text(Arc::clone(&handle), raw_text);
 
     let entry_id =
         souffle_lib::commands::add_dictation_entry(Arc::clone(&handle), raw_text.clone())?;
