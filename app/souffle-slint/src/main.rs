@@ -16,7 +16,6 @@ mod ia_ui;
 mod keyboard_layout;
 mod lists_ui;
 mod live_edit;
-mod live_selection;
 mod markdown;
 mod meeting_idle_ui;
 mod mic_stall_ui;
@@ -39,6 +38,7 @@ mod shortcut_label;
 mod summary;
 mod timeline;
 mod transcript;
+mod transcript_selection;
 mod transcript_window;
 #[cfg(test)]
 mod translation_tests;
@@ -81,6 +81,7 @@ use std::sync::{
     atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering},
 };
 use std::time::{Duration, Instant};
+use transcript_selection::SelectionPoint;
 use transcript_window::{TranscriptState, filter_transcript, mount_transcript, unmount_transcript};
 
 /// `AppHandle` was Tauri's cloneable, 'static, `Send`+`Sync` handle used to
@@ -391,37 +392,40 @@ fn wire_summary_template_edit_callbacks(
 /// Without a search only the page on screen is read, with the kind and day
 /// filters applied by the query, so every page holds a full page of entries
 /// and the total counts the whole filtered history. A search matches titles
-/// across the whole filtered history, the chosen day included, and pages
-/// through its matches. Reads the current filters and search straight off
+/// and texts across the whole filtered history, the chosen day included, and
+/// pages through its matches. Reads the current filters and search straight off
 /// the window (already the source of truth via its in-out properties) rather
 /// than threading them through as parameters.
 fn refresh_timeline(window: &MainWindow, tauri_handle: &AppHandle) {
     settings_kit::refresh_calendar_today(window);
     let scope = timeline_scope(window);
     let search_query = window.get_search_query().to_string();
-    let db = &tauri_handle.db;
+    if search_query.trim().is_empty() {
+        TIMELINE_SEARCH_GENERATION.fetch_add(1, Ordering::AcqRel);
+        let db = &tauri_handle.db;
+        let page = history_page(db, &scope, timeline::requested_page(window));
+        window.set_timeline_has_matches(!page.groups.is_empty());
+        timeline::show_page(window, page);
+        window.set_timeline_is_empty(history_is_empty(db));
+    } else {
+        search_timeline(window, tauri_handle, scope, search_query);
+    }
+}
 
-    let is_empty = db.count_timeline(&TimelineScope::default()).map_or_else(
+fn history_is_empty(db: &souffle_lib::db::Database) -> bool {
+    db.count_timeline(&TimelineScope::default()).map_or_else(
         |e| {
             eprintln!("Failed to count the history: {e}");
             true
         },
         |count| count == 0,
-    );
-    if search_query.trim().is_empty() {
-        TIMELINE_SEARCH_GENERATION.fetch_add(1, Ordering::AcqRel);
-        let page = history_page(db, &scope, timeline::requested_page(window));
-        window.set_timeline_has_matches(!page.groups.is_empty());
-        timeline::show_page(window, page);
-    } else {
-        search_timeline(window, tauri_handle, scope, search_query);
-    }
-    window.set_timeline_is_empty(is_empty);
+    )
 }
 
-/// A search reads the whole filtered history, so it runs off the UI thread.
-/// Typing fast starts several reads that can finish out of order: only the
-/// newest one may write the window.
+/// A search reads the whole filtered history, so it runs off the UI thread,
+/// which then reads nothing itself: it would wait for the search to release
+/// the database. Typing fast starts several searches: a replaced one stops,
+/// and only the newest one may write the window.
 static TIMELINE_SEARCH_GENERATION: AtomicU64 = AtomicU64::new(0);
 
 fn search_timeline(
@@ -431,25 +435,29 @@ fn search_timeline(
     search_query: String,
 ) {
     let generation = TIMELINE_SEARCH_GENERATION.fetch_add(1, Ordering::AcqRel) + 1;
+    let is_current = move || TIMELINE_SEARCH_GENERATION.load(Ordering::Acquire) == generation;
+    let requested = timeline::requested_page(window);
     let weak = window.as_weak();
     let handle = tauri_handle.clone();
     souffle_lib::async_runtime::spawn_blocking(move || {
-        let matches = handle
-            .db
-            .list_timeline(&scope, 0, None)
-            .map(|items| timeline::matching_items(items, &search_query))
-            .unwrap_or_else(|e| {
-                eprintln!("Failed to list the history: {e}");
-                Vec::new()
-            });
+        let db = &handle.db;
+        let found = match timeline::search_page(db, &scope, &search_query, requested, is_current) {
+            Ok(Some(found)) => found,
+            Ok(None) => return,
+            Err(e) => {
+                eprintln!("Failed to search the history: {e}");
+                timeline::page_of(Vec::new(), 0, timeline::HISTORY_PAGE_SIZE)
+            }
+        };
+        let is_empty = history_is_empty(db);
         let _ = slint::invoke_from_event_loop(move || {
-            if TIMELINE_SEARCH_GENERATION.load(Ordering::Acquire) != generation {
+            if !is_current() {
                 return;
             }
             if let Some(window) = weak.upgrade() {
-                let groups = timeline::build_groups(&matches, &search_query);
-                window.set_timeline_has_matches(!groups.is_empty());
-                timeline::show_history(&window, groups);
+                window.set_timeline_has_matches(found.total > 0);
+                timeline::show_found(&window, found);
+                window.set_timeline_is_empty(is_empty);
             }
         });
     });
@@ -489,7 +497,7 @@ fn history_page(
             Vec::new()
         });
     timeline::HistoryPage {
-        groups: timeline::build_groups(&items, ""),
+        groups: timeline::build_groups(&items),
         page,
         page_count,
         total,
@@ -1949,6 +1957,19 @@ fn save_dictionary_alias(handle: &AppHandle, term: &str, pronunciation: &str) {
     }
 }
 
+/// Cmd+C on a transcript selection, live or finished.
+fn copy_transcript_selection(
+    blocks: &slint::ModelRc<TranscriptBlock>,
+    start: SelectionPoint,
+    end: SelectionPoint,
+) {
+    if let Some(text) = transcript_selection::selection_text(blocks, start, end)
+        && let Err(e) = souffle_lib::commands::copy_text(text)
+    {
+        eprintln!("Failed to copy transcript selection: {e}");
+    }
+}
+
 /// SOU-258: shows the recording view on the click, before the session
 /// exists. A meeting's diarized engine reset takes seconds and the start
 /// command only returns once it is done; the view says "Starting…" until
@@ -2926,8 +2947,8 @@ async fn finalize_dictation(
     let outcome = rewrite.outcome;
     souffle_lib::commands::finish_dictation_entry(
         Arc::clone(&handle),
-        entry_id,
-        raw_text,
+        entry_id.clone(),
+        raw_text.clone(),
         text.recorded.clone(),
         rewrite,
     )?;
@@ -2948,8 +2969,12 @@ async fn finalize_dictation(
             edit_learning::schedule(
                 handle,
                 settings.dictionary_learning_mode,
-                text.pasted,
-                focused_app,
+                edit_learning::PastedDictation {
+                    entry_id,
+                    pasted: text.pasted,
+                    heard: raw_text,
+                    target_app: focused_app,
+                },
             );
         }
     } else {
@@ -5285,27 +5310,24 @@ fn wire_callbacks(
     let weak = window.as_weak();
     window.on_live_transcript_copy_selection_requested(
         move |start_block, start_word, start_character, end_block, end_word, end_character| {
-            let Some(window) = weak.upgrade() else {
-                return;
-            };
-            let block = |value: i32| value.max(0) as usize;
-            let start = live_selection::SelectionPoint {
-                block: block(start_block),
-                word: block(start_word),
-                character: block(start_character),
-            };
-            let end = live_selection::SelectionPoint {
-                block: block(end_block),
-                word: block(end_word),
-                character: block(end_character),
-            };
-            let Some(text) =
-                live_selection::selection_text(&window.get_live_transcript_blocks(), start, end)
-            else {
-                return;
-            };
-            if let Err(e) = souffle_lib::commands::copy_text(text) {
-                eprintln!("Failed to copy transcript selection: {e}");
+            if let Some(window) = weak.upgrade() {
+                copy_transcript_selection(
+                    &window.get_live_transcript_blocks(),
+                    SelectionPoint::from_ui(start_block, start_word, start_character),
+                    SelectionPoint::from_ui(end_block, end_word, end_character),
+                );
+            }
+        },
+    );
+    let weak = window.as_weak();
+    window.on_meeting_detail_transcript_copy_selection_requested(
+        move |start_block, start_word, start_character, end_block, end_word, end_character| {
+            if let Some(window) = weak.upgrade() {
+                copy_transcript_selection(
+                    &window.get_meeting_detail_transcript_blocks(),
+                    SelectionPoint::from_ui(start_block, start_word, start_character),
+                    SelectionPoint::from_ui(end_block, end_word, end_character),
+                );
             }
         },
     );
@@ -6845,6 +6867,7 @@ fn wire_callbacks(
     let settings_io_for_learn = settings_io.clone();
     window.on_settings_dictionary_learning_mode_changed(move |mode| {
         let backend_mode = settings_ui::dictionary_learning_from_slint(mode);
+        edit_learning::cancel_pending();
         save_settings_field(
             &settings_io_for_learn,
             souffle_lib::commands::SettingsSaveLane::General,

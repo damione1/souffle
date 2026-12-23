@@ -1,0 +1,95 @@
+// Character selection over a list of transcript paragraphs, shared by the live
+// meeting (recording_view.slint) and the finished one (transcript_section.slint).
+
+// A character of the displayed block model: a word item of a block and a
+// character (grapheme cluster, as `character-count` counts) within that item's
+// `text + trailing-text`.
+export struct SelectionPoint {
+    block: int,
+    word: int,
+    character: int,
+}
+
+export global SelectionRules {
+    public pure function before(a: SelectionPoint, b: SelectionPoint) -> bool {
+        return a.block < b.block
+            || (a.block == b.block && (a.word < b.word
+                || (a.word == b.word && a.character < b.character)));
+    }
+
+    public pure function same(a: SelectionPoint, b: SelectionPoint) -> bool {
+        return a.block == b.block && a.word == b.word && a.character == b.character;
+    }
+
+    public pure function item-before(block-a: int, word-a: int, block-b: int, word-b: int) -> bool {
+        return block-a < block-b || (block-a == block-b && word-a < word-b);
+    }
+}
+
+// Who keeps the mouse press that starts a selection.
+export enum SelectionPressOwner {
+    // The pressed word, which then reports the end of the drag.
+    word,
+    // The view around the words. A virtualized list destroys the pressed row
+    // once it scrolls away, and a release sent to that row would be lost.
+    host,
+}
+
+// The word under a press, for a host that owns the press and tells a click on
+// the word from a drag. `x` and `y` are its bottom-left corner in the window.
+export struct PressedWord {
+    text: string,
+    clickable: bool,
+    x: length,
+    y: length,
+}
+
+// The selection of one list. It belongs to the list and not to its rows, so one
+// drag crosses paragraphs and stays exact when a row is off screen. It holds
+// the keyboard from the press on, and copies on Cmd+C while it has it.
+export component TranscriptSelection inherits FocusScope {
+    out property <bool> pressed: false;
+    property <SelectionPoint> anchor: { block: 0, word: 0, character: 0 };
+    property <SelectionPoint> head: { block: 0, word: 0, character: 0 };
+    out property <SelectionPoint> start: SelectionRules.before(root.anchor, root.head) ? root.anchor : root.head;
+    out property <SelectionPoint> end: SelectionRules.before(root.anchor, root.head) ? root.head : root.anchor;
+    out property <bool> empty: SelectionRules.same(root.anchor, root.head);
+
+    // (start block, word, character, end block, word, character)
+    callback copy-requested(int, int, int, int, int, int);
+
+    public function begin(point: SelectionPoint) {
+        root.anchor = point;
+        root.head = point;
+        root.pressed = true;
+        root.focus();
+    }
+
+    public function extend(point: SelectionPoint) {
+        if (root.pressed) {
+            root.head = point;
+        }
+    }
+
+    public function finish() {
+        root.pressed = false;
+    }
+
+    public function clear() {
+        root.pressed = false;
+        root.anchor = { block: 0, word: 0, character: 0 };
+        root.head = root.anchor;
+    }
+
+    key-pressed(event) => {
+        if (event.modifiers.control
+                && (event.text == "c" || event.text == "C")
+                && !root.empty) {
+            root.copy-requested(root.start.block, root.start.word, root.start.character,
+                root.end.block, root.end.word, root.end.character);
+            accept
+        } else {
+            reject
+        }
+    }
+}

@@ -40,6 +40,8 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
         reformulating: "Редагування…",
         too_short: "Закоротко, говоріть трохи довше",
         original_kept: "Не відредаговано, залишено початковий текст",
+        learned: "«{term}» додано до словника",
+        undo: "Скасувати",
         words: Counted::EastSlavic {
             one: "{count} слово",
             few: "{count} слова",

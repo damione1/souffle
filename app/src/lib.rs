@@ -15,6 +15,7 @@ pub mod db;
 pub mod debug;
 pub mod diagnostics;
 pub mod dictation_cancel;
+pub mod edit_tracking;
 pub mod engine;
 pub mod errors;
 pub mod export;

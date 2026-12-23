@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use souffle_schema::sql::{
     column::{
         DURATION_SECONDS, ID, POLISH_OUTCOME, POLISH_REASON, RAW_TEXT, STARTED_AT, SUMMARY,
@@ -14,7 +16,7 @@ use crate::summary::PolishOutcome;
 
 use super::Database;
 use super::dictation::original_text;
-use super::search::SearchSource;
+use super::search::{ContentQuery, IndexRow, SearchSource};
 
 /// One home history row, dictation or meeting, in the shape both share.
 #[derive(Debug, Clone, PartialEq)]
@@ -39,6 +41,22 @@ pub struct TimelineItem {
 pub struct TimelineScope {
     pub source: Option<SearchSource>,
     pub during: Option<(DateTime<Utc>, DateTime<Utc>)>,
+}
+
+/// What a search matched in a history row.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TimelineMatch {
+    /// The title, which is the whole text for a dictation.
+    Title,
+    /// Only the text behind the title, held by this row of the search index.
+    Content(IndexRow),
+}
+
+/// A history row a search kept.
+#[derive(Debug, Clone, PartialEq)]
+pub struct TimelineHit {
+    pub item: TimelineItem,
+    pub matched: TimelineMatch,
 }
 
 impl TimelineScope {
@@ -132,6 +150,52 @@ impl Database {
             .map_err(|e| format!("Collect: {e}"))?;
 
         Ok(rows)
+    }
+
+    /// The rows of `scope` whose title contains `typed`, ignoring case, or
+    /// whose text holds its words, newest first. The database is free between
+    /// the two reads: a long search must not hold back a recording.
+    pub fn search_timeline(
+        &self,
+        scope: &TimelineScope,
+        typed: &str,
+    ) -> Result<Vec<TimelineHit>, String> {
+        let mut texts = match ContentQuery::parse(typed).map(|query| self.search_content(&query)) {
+            None => HashMap::new(),
+            Some(Ok(texts)) => texts,
+            Some(Err(e)) => {
+                tracing::warn!("Searching the titles only: {e}");
+                HashMap::new()
+            }
+        };
+        let title_part = typed.trim().to_lowercase();
+        let hits = self
+            .list_timeline(scope, 0, None)?
+            .into_iter()
+            .filter_map(|item| {
+                let matched = if item.title.to_lowercase().contains(&title_part) {
+                    TimelineMatch::Title
+                } else {
+                    TimelineMatch::Content(texts.remove(&(item.source, item.id.clone()))?)
+                };
+                Some(TimelineHit { item, matched })
+            })
+            .collect();
+        Ok(hits)
+    }
+
+    /// The words around `typed` in the text of `hit`. `None` when the title
+    /// already shows them, or when the text changed since the search.
+    pub fn hit_excerpt(&self, hit: &TimelineHit, typed: &str) -> Option<String> {
+        let row = match hit.matched {
+            TimelineMatch::Title => return None,
+            TimelineMatch::Content(row) => row,
+        };
+        self.content_excerpt(&ContentQuery::parse(typed)?, row, &hit.item.id)
+            .unwrap_or_else(|e| {
+                tracing::warn!("No excerpt for a search result: {e}");
+                None
+            })
     }
 
     /// Number of rows `list_timeline` has within `scope`.
@@ -392,5 +456,181 @@ mod tests {
             ["last", "first"]
         );
         assert_eq!(db.count_timeline(&dictations).unwrap(), 2);
+    }
+
+    fn spoken_meeting(db: &Database, id: &str, title: &str, day: u32, spoken: &str) {
+        let mut meeting = sample_meeting(id);
+        meeting.title = title.into();
+        meeting.started_at = Utc.with_ymd_and_hms(2026, 3, day, 9, 0, 0).unwrap();
+        meeting.segments[0].text = spoken.into();
+        db.save_meeting(&meeting).unwrap();
+    }
+
+    /// The ids found, newest first, each with its excerpt when it has one.
+    fn found(db: &Database, scope: &TimelineScope, typed: &str) -> Vec<(String, Option<String>)> {
+        db.search_timeline(scope, typed)
+            .unwrap()
+            .into_iter()
+            .map(|hit| (hit.item.id.clone(), db.hit_excerpt(&hit, typed)))
+            .collect()
+    }
+
+    /// SOU-344 AC1.
+    #[test]
+    fn a_word_only_spoken_finds_its_meeting_with_a_short_excerpt() {
+        let (db, _dir) = test_db();
+        let before = "avant ".repeat(200);
+        let after = " après".repeat(200);
+        let spoken = format!("{before}on relance le\nfournisseur de câbles{after}");
+        spoken_meeting(&db, "m1", "Point client", 2, &spoken);
+        spoken_meeting(&db, "m2", "Atelier", 3, "rien à voir");
+
+        for typed in ["fournisseur", "câbles FOURNISSEUR", "fourni"] {
+            let hits = found(&db, &TimelineScope::default(), typed);
+            assert_eq!(hits.len(), 1, "{typed}");
+            assert_eq!(hits[0].0, "m1");
+            let excerpt = hits[0].1.as_deref().expect("an excerpt");
+            assert!(excerpt.contains("le fournisseur de câbles"), "{excerpt}");
+            assert!(excerpt.starts_with('…') && excerpt.ends_with('…'));
+            assert!(excerpt.split(' ').count() <= 16, "{excerpt}");
+        }
+
+        let hits = db
+            .search_timeline(&TimelineScope::default(), "fournisseur")
+            .unwrap();
+        db.save_edited_transcript("m1", Some("texte corrigé"))
+            .unwrap();
+        assert_eq!(
+            db.hit_excerpt(&hits[0], "fournisseur"),
+            None,
+            "the text was edited since the search"
+        );
+    }
+
+    /// SOU-344 AC2.
+    #[test]
+    fn a_title_matches_inside_a_word_whatever_the_case_and_once() {
+        let (db, _dir) = test_db();
+        spoken_meeting(&db, "m1", "Revue Équipe", 2, "équipe au complet");
+        spoken_meeting(&db, "m2", "Point client", 3, "l'équipe avance");
+        db.add_dictation_entry("d1", "Coéquipier absent", "2026-03-04T09:00:00Z")
+            .unwrap();
+
+        let hits = found(&db, &TimelineScope::default(), "  éQuip ");
+        let ids: Vec<_> = hits.iter().map(|(id, _)| id.as_str()).collect();
+        assert_eq!(ids, ["d1", "m2", "m1"]);
+        assert_eq!(hits[0].1, None, "the title already shows the match");
+        assert_eq!(hits[1].1.as_deref(), Some("l'équipe avance second segment"));
+        assert_eq!(hits[2].1, None, "the title already shows the match");
+        assert_eq!(found(&db, &TimelineScope::default(), " ").len(), 3);
+    }
+
+    /// SOU-344 AC3.
+    #[test]
+    fn the_kind_and_the_day_bound_title_and_text_matches() {
+        let (db, _dir) = test_db();
+        for day in [2, 3] {
+            spoken_meeting(&db, &format!("title{day}"), "Budget", day, "rien");
+            spoken_meeting(&db, &format!("text{day}"), "Point", day, "le budget");
+            db.add_dictation_entry(
+                &format!("dictation{day}"),
+                "budget voté",
+                &format!("2026-03-0{day}T10:00:00Z"),
+            )
+            .unwrap();
+        }
+        let ids = |scope: &TimelineScope| -> Vec<String> {
+            found(&db, scope, "budget")
+                .into_iter()
+                .map(|(id, _)| id)
+                .collect()
+        };
+        let second = TimelineScope {
+            source: None,
+            during: Some((
+                Utc.with_ymd_and_hms(2026, 3, 2, 0, 0, 0).unwrap(),
+                Utc.with_ymd_and_hms(2026, 3, 3, 0, 0, 0).unwrap(),
+            )),
+        };
+
+        assert_eq!(ids(&TimelineScope::default()).len(), 6);
+        assert_eq!(
+            ids(&kind(SearchSource::Meeting)),
+            ["text3", "title3", "text2", "title2"]
+        );
+        assert_eq!(
+            ids(&kind(SearchSource::Dictation)),
+            ["dictation3", "dictation2"]
+        );
+        assert_eq!(ids(&second), ["dictation2", "text2", "title2"]);
+        let second_meetings = TimelineScope {
+            source: Some(SearchSource::Meeting),
+            ..second
+        };
+        assert_eq!(ids(&second_meetings), ["text2", "title2"]);
+    }
+
+    /// SOU-344 AC4. The words of the index syntax and of its source columns
+    /// are ordinary words too.
+    #[test]
+    fn free_text_is_searched_as_words_and_never_fails() {
+        let (db, _dir) = test_db();
+        let spoken = "l'équipe dit « d'accord » pour le budget";
+        spoken_meeting(&db, "m1", "Point", 2, spoken);
+        db.add_dictation_entry("d1", "note", "2026-03-02T09:00:00Z")
+            .unwrap();
+
+        for typed in [
+            "l'équipe",
+            "l’équipe",
+            "L'EQUIPE",
+            "\"budget",
+            "\"d'accord\" budget",
+            "budget \"",
+            "(budget)",
+            "budget*",
+            "-budget",
+            "équipe : budget",
+            "budget\0",
+        ] {
+            let hits = db.search_content(&ContentQuery::parse(typed).unwrap());
+            assert_eq!(hits.map(|hits| hits.len()), Ok(1), "{typed:?}");
+            assert_eq!(found(&db, &TimelineScope::default(), typed).len(), 1);
+        }
+        for typed in [
+            "'",
+            "\"",
+            "\"\"",
+            "(",
+            "*",
+            "« »",
+            "NEAR(",
+            "AND",
+            "NOT budget",
+            "content:",
+            "meeting",
+            "dictation",
+            "m1",
+            "d1",
+            "\u{0301}",
+        ] {
+            if let Some(query) = ContentQuery::parse(typed) {
+                assert_eq!(db.search_content(&query), Ok(HashMap::new()), "{typed:?}");
+            }
+            assert_eq!(
+                found(&db, &TimelineScope::default(), typed),
+                [],
+                "{typed:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn only_a_word_of_one_letter_has_to_be_whole() {
+        let (db, _dir) = test_db();
+        spoken_meeting(&db, "m1", "Point", 2, "plan b pour le budget");
+        spoken_meeting(&db, "m2", "Point", 3, "le budget");
+        let count = |typed: &str| found(&db, &TimelineScope::default(), typed).len();
+        assert_eq!((count("b"), count("bu"), count("udget")), (1, 2, 0));
     }
 }

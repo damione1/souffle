@@ -2441,7 +2441,7 @@ msgstr "Leer van correcties"
 
 #: ui/components/settings/dictionary_section.slint:76
 msgid "settings.dictionary.learningHint"
-msgstr "In de stand “Suggesties” stelt Soufflé correcties voor na het plakken en tijdens een vergadering. In de stand “Automatisch” leert Soufflé alleen na het plakken. Leren na het plakken werkt alleen als automatisch plakken aanstaat en lukt. In elke stand gelden je correcties tijdens een vergadering voor de rest van die vergadering als “Correctie met woordenlijst” aanstaat."
+msgstr "In de stand “Suggesties” stelt Soufflé correcties voor na het plakken en tijdens een vergadering. In de stand “Automatisch” voegt Soufflé een term toe zodra je na het plakken van twee dictaten dezelfde correctie hebt gemaakt, en meldt dat met een knop “Herstel”. Leren na het plakken werkt alleen als automatisch plakken aanstaat en lukt. In elke stand gelden je correcties tijdens een vergadering voor de rest van die vergadering als “Correctie met woordenlijst” aanstaat."
 
 #: ui/components/settings/dictionary_section.slint:108
 msgid "settings.dictionary.suggestions.title"
