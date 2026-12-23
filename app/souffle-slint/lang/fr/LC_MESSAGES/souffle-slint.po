@@ -540,6 +540,10 @@ msgstr "Langues : {} et d'autres ({} au total)"
 msgid "onboarding.model.languages.total"
 msgstr "Langues : {} au total"
 
+#: ui/onboarding_view.slint:55
+msgid "onboarding.model.downloadSize"
+msgstr "Téléchargement : {}"
+
 #: ui/onboarding_view.slint:406
 msgid "onboarding.model.languages.notUnderstood"
 msgstr "Ce modèle ne comprend pas le français."
@@ -610,6 +614,10 @@ msgstr "La finalisation de la réunion a dépassé 30 secondes."
 #: ui/components/error_labels.slint:29
 msgid "home.microphone.denied"
 msgstr "Dictée impossible : Soufflé n'a pas l'autorisation Microphone."
+
+#: ui/components/error_labels.slint:32
+msgid "home.capture.restart"
+msgstr "La capture audio s'est arrêtée. Relancez Soufflé pour enregistrer à nouveau."
 
 #: ui/idle_view.slint:106
 msgid "home.recordingNotifications"

@@ -629,6 +629,7 @@ export component MainWindow inherits Window {
     in property <[string]> onboarding-model-labels;
     in property <[string]> onboarding-model-ids;
     in property <int> onboarding-selected-model-index;
+    in property <bool> onboarding-model-needs-download;
     in property <string> onboarding-download-progress-label;
     in property <float> onboarding-download-progress-fraction;
     in property <string> onboarding-toggle-shortcut-label;
@@ -1299,6 +1300,7 @@ export component MainWindow inherits Window {
         model-labels: root.onboarding-model-labels;
         model-ids: root.onboarding-model-ids;
         selected-model-index: root.onboarding-selected-model-index;
+        model-needs-download: root.onboarding-model-needs-download;
         download-progress-label: root.onboarding-download-progress-label;
         download-progress-fraction: root.onboarding-download-progress-fraction;
         toggle-shortcut-label: root.onboarding-toggle-shortcut-label;

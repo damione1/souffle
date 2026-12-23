@@ -16,6 +16,7 @@ import { IntelligenceSection } from "components/settings/intelligence_section.sl
 import { DictationPolishSection } from "components/settings/dictation_polish_section.slint";
 import { AppBranchesSection, AppBranchRow } from "components/settings/app_branches_section.slint";
 import { SummaryTemplatesSection } from "components/settings/summary_templates_section.slint";
+import { ErrorLabels } from "components/error_labels.slint";
 import { ModelSection } from "components/settings/model_section.slint";
 import { DictionarySection, DictionaryRow, DictionarySuggestionRow, DictionaryLearningOption } from "components/settings/dictionary_section.slint";
 import { SnippetsSection, SnippetRow } from "components/settings/snippets_section.slint";
@@ -377,7 +378,7 @@ export component SettingsView inherits KitAppShell {
                                     download-progress-fraction: root.model-download-progress-fraction;
                                     unload-timeout-labels: root.unload-timeout-labels;
                                     unload-timeout-label: root.unload-timeout-label;
-                                    error-message: root.model-error-message;
+                                    error-message: ErrorLabels.message(root.model-error-message);
                                     files-deletable: root.model-files-deletable;
                                     deleting: root.model-deleting;
                                     delete-error: root.model-delete-error;

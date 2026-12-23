@@ -14,6 +14,8 @@ export global TranscriptionLabels {
     pure callback name-in([SpeechName], AppLocale) -> string;
     // Model id, interface language.
     pure callback languages-of(string, AppLocale) -> ModelLanguages;
+    // Model id. Zero when the size is not known.
+    pure callback download-megabytes-of(string) -> float;
 
     public pure function languages-label(languages: ModelLanguages) -> string {
         if languages.summary == LanguageSummary.names {

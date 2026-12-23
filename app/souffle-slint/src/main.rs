@@ -2791,11 +2791,13 @@ const MICROPHONE_DENIED: &str = "MICROPHONE_DENIED";
 /// shows in full. A failure that is not one of our codes left its source in
 /// the machine.
 fn dictation_start_failure(error: &str, machine: &AppStateMachine) -> DictationFailure {
+    use souffle_lib::audio::capture::CAPTURE_WORKER_GONE;
     match error {
         MODEL_NOT_DOWNLOADED => DictationFailure::ModelMissing,
         MODEL_PREPARING => DictationFailure::ModelNotReady,
         MODEL_ERROR => DictationFailure::ModelFailed,
         MICROPHONE_DENIED => DictationFailure::MicrophoneDenied,
+        CAPTURE_WORKER_GONE => DictationFailure::MicrophoneUnavailable,
         _ => match machine {
             AppStateMachine::Error { source, .. } => match source {
                 FailureSource::Model => DictationFailure::ModelFailed,
@@ -3381,7 +3383,7 @@ fn initialize_onboarding(
     guard.devices = startup.devices.clone();
     guard.selected_device = preferred_microphone(&startup.settings);
     guard.model_options = model_ui::list_available_model_options(&startup.catalog);
-    model_ui::wire_model_languages(window, &guard.model_options);
+    model_ui::wire_model_details(window, &guard.model_options);
     guard.selected_model_index = guard.model_options.iter().position(|option| {
         option.engine_id == startup.catalog.selected_engine_id
             && option.model_id == startup.catalog.selected_model_id
@@ -3496,6 +3498,7 @@ fn show_onboarding_step(
                 .map(|o| o.selection());
             drop(guard);
             window.set_onboarding_model_phase(ModelPhase::Pick);
+            window.set_onboarding_model_needs_download(false);
             let Some(selection) = selection else {
                 return;
             };
@@ -3523,7 +3526,9 @@ fn show_onboarding_step(
                     return;
                 }
                 // LoadRequired stays Pick until Continue starts the real load.
-                let model_phase = match result.ok().and_then(Result::ok).map(|s| s.phase) {
+                let phase = result.ok().and_then(Result::ok).map(|s| s.phase);
+                window.set_onboarding_model_needs_download(model_ui::needs_download(phase));
+                let model_phase = match phase {
                     Some(TranscriptionRuntimePhase::Ready) => ModelPhase::Ready,
                     Some(TranscriptionRuntimePhase::Downloading) => ModelPhase::Downloading,
                     Some(TranscriptionRuntimePhase::Loading)
@@ -9512,6 +9517,11 @@ mod tests {
                 "MICROPHONE_DENIED",
                 AppStateMachine::Idle,
                 Failure::MicrophoneDenied,
+            ),
+            (
+                "AUDIO_CAPTURE_GONE",
+                AppStateMachine::Idle,
+                Failure::MicrophoneUnavailable,
             ),
             (
                 "raw diagnostic",

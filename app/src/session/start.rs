@@ -452,7 +452,7 @@ fn start_session_capture(
                     #[cfg(target_os = "macos")]
                     tap_cons: None,
                 })
-                .map_err(|e| format!("Audio start: {e}"))
+                .map_err(|_| crate::audio::capture::CAPTURE_WORKER_GONE.to_string())
         },
         // Stopped during the start: the actor still gets everything up to
         // here, then the EndOfStream the replayed stop waits for.
