@@ -410,6 +410,7 @@ export component MainWindow inherits Window {
     in property <int> settings-dictionary-delete-error-id;
     in property <string> settings-dictionary-delete-error;
     in property <bool> settings-dictionary-editing;
+    in property <bool> settings-snippet-editing;
     // Words to review, 0 once the home reminder is closed or none is left, and
     // where the first of them starts in the list.
     in property <int> dictionary-reminder-count;
@@ -737,18 +738,23 @@ export component MainWindow inherits Window {
     // clickable; onboarding replaces the whole shell.
     if !root.onboarding-open: KitAppShell {
         header := AppHeader {
-            // KitScreen focuses the arriving route. Restore the settings trigger
-            // once that transition has run, including a same-turn reopen veto.
-            changed settings-open => { if !self.settings-open { restore-settings-focus.start(); } else { restore-settings-focus.stop(); } }
+            // Escape reaches the router only from a focus inside it, and the gear
+            // is outside: open Settings take the focus, closed ones give it back.
+            // The timer lets KitScreen focus the arriving route first, and reads
+            // the final state after a same-turn reopen veto.
+            changed settings-open => { place-focus.start(); }
             private property <bool> announcements-open: root.whats-new-open || root.update-available-open;
-            changed announcements-open => { if !self.announcements-open { restore-settings-focus.start(); } }
-            restore-settings-focus := Timer {
+            changed announcements-open => { if !self.announcements-open { place-focus.start(); } }
+            private property <bool> dialog-over-settings: root.settings-open && (root.settings-permissions-dialog-open || root.quit-confirmation-open);
+            changed dialog-over-settings => { if !self.dialog-over-settings { place-focus.start(); } }
+            place-focus := Timer {
                 interval: 0ms;
                 running: false;
                 triggered => {
                     self.stop();
-                    if !header.announcements-open && !root.settings-permissions-dialog-open {
-                        header.focus-settings();
+                    // An open dialog keeps the focus.
+                    if !KitModalContext.open {
+                        if root.settings-open { routes.take-focus(); } else { header.focus-settings(); }
                     }
                 }
             }
@@ -771,8 +777,19 @@ export component MainWindow inherits Window {
         routes := KitRouter {
             vertical-stretch: 1;
             can-go-back: root.settings-open;
+            // An edit on the page on screen is left before the page.
             back => {
-                root.close-settings();
+                if root.settings-recording-field != ShortcutField.none {
+                    root.cancel-settings-capture();
+                } else if root.settings-tab == SettingsTab.transcription && root.settings-dictionary-editing {
+                    root.settings-dictionary-cancel-edit-requested();
+                    self.take-focus();
+                } else if root.settings-tab == SettingsTab.transcription && root.settings-snippet-editing {
+                    root.settings-snippet-cancel-edit-requested();
+                    self.take-focus();
+                } else {
+                    root.close-settings();
+                }
             }
             KitScreen {
                 active: !root.settings-open;
@@ -1239,13 +1256,17 @@ export component MainWindow inherits Window {
                 dictionary-add-requested(term, pronunciation, category) => { root.settings-dictionary-add-requested(term, pronunciation, category); }
                 dictionary-delete-requested(id) => { root.settings-dictionary-delete-requested(id); }
                 dictionary-edit-requested(id) => { root.settings-dictionary-edit-requested(id); }
-                dictionary-cancel-edit-requested => { root.settings-dictionary-cancel-edit-requested(); }
+                // The router takes the focus of the buttons these edits unmount.
+                dictionary-cancel-edit-requested => { root.settings-dictionary-cancel-edit-requested(); routes.take-focus(); }
                 dictionary-save-edit-requested(term, pronunciation, category) => { root.settings-dictionary-save-edit-requested(term, pronunciation, category); }
                 snippet-add-requested(trigger, expansion, placement) => { root.settings-snippet-add-requested(trigger, expansion, placement); }
                 snippet-delete-requested(id) => { root.settings-snippet-delete-requested(id); }
-                snippet-edit-requested(id) => { root.settings-snippet-edit-requested(id); }
-                snippet-cancel-edit-requested => { root.settings-snippet-cancel-edit-requested(); }
-                snippet-save-edit-requested(id, trigger, expansion, placement) => { root.settings-snippet-save-edit-requested(id, trigger, expansion, placement); }
+                snippet-edit-requested(id) => { root.settings-snippet-edit-requested(id); routes.take-focus(); }
+                snippet-cancel-edit-requested => { root.settings-snippet-cancel-edit-requested(); routes.take-focus(); }
+                snippet-save-edit-requested(id, trigger, expansion, placement) => {
+                    root.settings-snippet-save-edit-requested(id, trigger, expansion, placement);
+                    if !root.settings-snippet-editing { routes.take-focus(); }
+                }
             }
         }
     }
