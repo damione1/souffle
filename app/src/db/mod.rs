@@ -258,6 +258,33 @@ impl Database {
                 tx.commit()
                     .map_err(|e| format!("Commit v18 compression migration: {e}"))?;
             }
+
+            if current_version < 19 {
+                use souffle_schema::sql::{column::*, table::DICTATION_ENTRIES};
+                let tx = conn
+                    .transaction()
+                    .map_err(|e| format!("Begin v19 dictation rewrite migration: {e}"))?;
+                // All NULL on existing rows: what they were heard as is gone,
+                // and nothing recorded how their rewrite went.
+                for (column, kind) in [
+                    (RAW_TEXT, "TEXT"),
+                    (POLISH_OUTCOME, "TEXT"),
+                    (POLISH_REASON, "TEXT"),
+                    (POLISH_STYLE, "TEXT"),
+                    (POLISH_PROVIDER, "TEXT"),
+                    (POLISH_DURATION_MS, "INTEGER"),
+                ] {
+                    tx.execute(
+                        &format!("ALTER TABLE {DICTATION_ENTRIES} ADD COLUMN {column} {kind}"),
+                        [],
+                    )
+                    .map_err(|e| format!("Dictation rewrite migration: {e}"))?;
+                }
+                tx.execute(&update_version_sql, [19])
+                    .map_err(|e| format!("Update schema version v19: {e}"))?;
+                tx.commit()
+                    .map_err(|e| format!("Commit v19 dictation rewrite migration: {e}"))?;
+            }
             info!("Schema migration complete");
         }
 

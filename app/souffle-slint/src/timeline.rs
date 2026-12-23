@@ -74,6 +74,7 @@ fn entries(items: &[TimelineItem]) -> impl Iterator<Item = (DateTime<Utc>, Histo
                 duration_label: duration_label.into(),
                 has_summary: item.has_summary,
                 summary_is_stale: item.summary_is_stale,
+                original: item.original.clone().unwrap_or_default().into(),
             },
         )
     })
@@ -358,6 +359,7 @@ mod tests {
             duration_seconds: 0.0,
             has_summary: false,
             summary_is_stale: false,
+            original: None,
         };
         let items = vec![item("a", "Revue Équipe"), item("b", "Point client")];
         let kept = matching_items(items.clone(), "  équipe ");
@@ -441,6 +443,7 @@ mod tests {
                 duration_label: "32:10".into(),
                 has_summary: false,
                 summary_is_stale: false,
+                original: "".into(),
             })
             .collect();
         let group = TimelineDayGroup {
@@ -1107,6 +1110,64 @@ mod tests {
         assert_eq!(group.weekday, 0);
         assert_eq!(group.day_of_month, 21);
         assert_eq!(group.month, 8);
+    }
+
+    /// SOU-333: an expanded rewritten dictation shows either version, and
+    /// "Copy" takes the one on screen.
+    #[test]
+    fn a_rewritten_dictation_shows_and_copies_either_version() {
+        let window = timeline_window();
+        let dictation = HistoryEntry {
+            kind: TimelineKind::Dictation,
+            id: "d1".into(),
+            title: "On se voit mardi.".into(),
+            original: "euh on se voit mardi".into(),
+            time_label: "10:00".into(),
+            ..Default::default()
+        };
+        let group = TimelineDayGroup {
+            day: TimelineDay::Today,
+            weekday: 0,
+            day_of_month: 25,
+            month: 8,
+            entries: slint::ModelRc::new(slint::VecModel::from(vec![dictation])),
+        };
+        window.set_timeline_groups(slint::ModelRc::new(slint::VecModel::from(vec![group])));
+        let copied: Rc<std::cell::RefCell<Vec<String>>> = Rc::default();
+        let copied_sink = copied.clone();
+        window.on_timeline_item_copy_requested(move |text| {
+            copied_sink.borrow_mut().push(text.into());
+        });
+        settle();
+        let versions = || -> Vec<ElementHandle> {
+            ElementHandle::find_by_element_type_name(&window, "SegmentedOption").collect()
+        };
+        assert!(versions().is_empty(), "a folded row offers one version");
+
+        window.set_expanded_dictation_id("d1".into());
+        settle();
+        let copy = window
+            .root_element()
+            .query_descendants()
+            .match_predicate(|element| {
+                element.accessible_role() == Some(AccessibleRole::Button)
+                    && element
+                        .accessible_label()
+                        .is_some_and(|label| label == "Copier" || label == "Copy")
+            })
+            .find_first()
+            .expect("no copy button");
+        copy.invoke_accessible_default_action();
+        let versions = versions();
+        assert_eq!(versions.len(), 2, "original and rewritten");
+        click(&window, &versions[0]);
+        settle();
+        copy.invoke_accessible_default_action();
+
+        assert_eq!(
+            *copied.borrow(),
+            ["On se voit mardi.", "euh on se voit mardi"]
+        );
     }
 
     #[test]

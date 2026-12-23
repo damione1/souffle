@@ -39,6 +39,7 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
         finalizing: "Finalizando…",
         reformulating: "Refinando…",
         too_short: "Curto demais, fale um pouco mais",
+        original_kept: "Não refinado, texto original mantido",
         words: Counted::ZeroOneOther {
             one: "{count} palavra",
             other: "{count} palavras",
@@ -50,6 +51,7 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
         finalizing_a11y: "Finalizando o ditado",
         reformulating_a11y: "Refinando o texto",
         too_short_a11y: "Ditado curto demais, nada foi colado",
+        original_kept_a11y: "O refinamento não foi concluído, o texto original foi mantido",
         shortcut_a11y: "Atalho de ditado: {key}",
     },
     notifications: NotificationStrings {

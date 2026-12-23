@@ -909,6 +909,18 @@ msgstr "Usuń"
 msgid "history.item.confirm"
 msgstr "Potwierdź"
 
+#: ui/components/timeline_item.slint:152
+msgid "history.item.version"
+msgstr "Wyświetlana wersja"
+
+#: ui/components/timeline_item.slint:57
+msgid "history.item.versionOriginal"
+msgstr "Oryginał"
+
+#: ui/components/timeline_item.slint:58
+msgid "history.item.versionRewritten"
+msgstr "Po poprawkach"
+
 #: ui/components/audio_player_section.slint:100
 msgid "meeting.player.empty"
 msgstr "Brak nagrania dźwiękowego z tego spotkania."
