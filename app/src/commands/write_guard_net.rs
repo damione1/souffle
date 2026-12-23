@@ -132,6 +132,10 @@ const EXEMPT_WRITES: &[(&str, &str)] = &[
         "immediate export by product decision (SOU-090), a live meeting is exported as stored so far",
     ),
     (
+        "finish_dictation_entry",
+        "dictation history is independent of the audio lifecycle",
+    ),
+    (
         "flush_live_meeting_segments",
         "persists the live meeting's own finals, a no-op without an accumulator, serialized with the stop save by meeting_flush_lock",
     ),
@@ -207,10 +211,6 @@ const EXEMPT_WRITES: &[(&str, &str)] = &[
     (
         "test_transcribe_wav",
         "debug entry, the engine actor refuses it while a recording session is active",
-    ),
-    (
-        "update_dictation_entry",
-        "dictation history is independent of the audio lifecycle",
     ),
     (
         "update_dictionary_entry",

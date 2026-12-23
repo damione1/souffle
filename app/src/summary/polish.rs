@@ -1,15 +1,17 @@
 use std::collections::HashSet;
 
-use serde::{Deserialize, Serialize};
+use serde::Deserialize;
 use unicode_normalization::{UnicodeNormalization, char::is_combining_mark};
 
 use crate::filter::{DictionaryEntry, pronunciation_aliases};
 use crate::settings::{
     AppBranchPolish, AppBranchRule, AppBranchTarget, AppSettings, DictationPolishTemplate,
+    PolishTemplateId,
 };
 
 use super::{
-    SummarizeProgress, SummaryProviderKind, choose_summary_model, extract::extract_json_payload,
+    PolishFailure, PolishOutcome, PolishRejection, PolishSkip, SummarizeProgress,
+    SummaryProviderKind, choose_summary_model, extract::extract_json_payload,
     generate_with_provider, resolve_provider,
 };
 
@@ -20,14 +22,27 @@ pub const TEMPLATE_NO_FILLERS: &str = "no_fillers";
 pub const TEMPLATE_CHAT: &str = "chat";
 pub const TEMPLATE_CODE: &str = "code";
 
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DictationPolishResult {
+    /// What to paste: the rewrite when it was accepted, otherwise the input
+    /// after invisible-char stripping.
     pub text: String,
-    /// True when polish was skipped (disabled, blank input, or no provider).
-    pub skipped: bool,
-    /// Set when polish was attempted but failed; the returned text is the
-    /// pre-polish input (after invisible-char stripping).
-    pub warning: Option<String>,
+    pub outcome: PolishOutcome,
+    /// The template the rewrite used, or would have used.
+    pub style: Option<PolishTemplateId>,
+    pub provider: Option<SummaryProviderKind>,
+}
+
+impl DictationPolishResult {
+    /// `text` goes out as it is, for `outcome`.
+    pub fn kept(text: &str, outcome: PolishOutcome) -> Self {
+        Self {
+            text: text.to_string(),
+            outcome,
+            style: None,
+            provider: None,
+        }
+    }
 }
 
 #[derive(Debug, Deserialize)]
@@ -203,17 +218,30 @@ impl<'a> AppBranchResolution<'a> {
         }
     }
 
+    /// Why nothing may reach the LLM, when nothing may.
+    fn skip(&self) -> Option<PolishSkip> {
+        match self {
+            Self::Raw { .. } => Some(PolishSkip::AppRule),
+            Self::Global {
+                reason: AppBranchFallback::PolishDisabled,
+                ..
+            } => Some(PolishSkip::Disabled),
+            Self::Rule { .. }
+            | Self::Global {
+                reason:
+                    AppBranchFallback::AppUnavailable
+                    | AppBranchFallback::NoMatch
+                    | AppBranchFallback::InvalidPattern
+                    | AppBranchFallback::MissingTemplate,
+                ..
+            } => None,
+        }
+    }
+
     /// False when nothing may reach the LLM, so callers skip provider
     /// probing and the "reformulating" HUD as well.
     pub fn polishes(&self) -> bool {
-        !matches!(
-            self,
-            Self::Raw { .. }
-                | Self::Global {
-                    reason: AppBranchFallback::PolishDisabled,
-                    ..
-                }
-        )
+        self.skip().is_none()
     }
 }
 
@@ -289,20 +317,18 @@ pub fn early_polish_dictation_result(
 ) -> Option<DictationPolishResult> {
     let stripped = strip_invisible_chars(raw_text);
 
-    if !dictation_polish_applies(settings, focused_app) {
-        return Some(DictationPolishResult {
-            text: stripped.trim().to_string(),
-            skipped: true,
-            warning: None,
-        });
+    if let Some(skip) = resolve_app_branch(settings, focused_app).skip() {
+        return Some(DictationPolishResult::kept(
+            stripped.trim(),
+            PolishOutcome::Skipped(skip),
+        ));
     }
 
     if is_blank_for_polish(&stripped) {
-        return Some(DictationPolishResult {
-            text: String::new(),
-            skipped: true,
-            warning: None,
-        });
+        return Some(DictationPolishResult::kept(
+            "",
+            PolishOutcome::Skipped(PolishSkip::BlankInput),
+        ));
     }
 
     None
@@ -1013,15 +1039,20 @@ fn guard_polish_content(
     template_prompt: &str,
     input: &str,
     output: &str,
-) -> Result<String, &'static str> {
-    let output = clamp_polish_expansion(template_id, input, output);
+) -> Result<String, PolishRejection> {
+    let clamped = clamp_polish_expansion(template_id, input, output);
+    // The clamp found nothing to keep and fell back to the input.
+    if clamped != output && clamped == input.trim() {
+        return Err(PolishRejection::Expansion);
+    }
+    let output = clamped;
     if matches!(template_id, TEMPLATE_CLEAN | TEMPLATE_NO_FILLERS)
         && default_polish_templates().into_iter().any(|template| {
             template.id == template_id && template.prompt.trim() == template_prompt.trim()
         })
         && clean_polish_lost_content(input, &output, template_id == TEMPLATE_NO_FILLERS)
     {
-        Err("Dictation polish dropped source content; using raw text")
+        Err(PolishRejection::ContentDropped)
     } else {
         Ok(output)
     }
@@ -1076,7 +1107,7 @@ fn polish_system_prompt(provider: SummaryProviderKind) -> &'static str {
 }
 
 /// Apply LLM polish when enabled and a provider is available. On failure, returns
-/// the stripped input with a warning so paste/history still succeed.
+/// the stripped input with the reason, so paste and history still succeed.
 pub async fn polish_dictation_text(
     settings: &AppSettings,
     raw_text: &str,
@@ -1102,13 +1133,18 @@ pub async fn polish_dictation_text(
             tracing::debug!(?reason, "App branch uses global polish template");
         }
     }
+    let input = stripped.trim();
     let Some(template) = resolution.template() else {
-        return DictationPolishResult {
-            text: stripped.trim().to_string(),
-            skipped: true,
-            warning: Some("No dictation polish template configured".into()),
-        };
+        return DictationPolishResult::kept(input, PolishOutcome::Error(PolishFailure::NoTemplate));
     };
+    let style = PolishTemplateId(template.id.clone());
+    let failed =
+        |failure: PolishFailure, provider: Option<SummaryProviderKind>| DictationPolishResult {
+            text: input.to_string(),
+            outcome: PolishOutcome::Error(failure),
+            style: Some(style.clone()),
+            provider,
+        };
 
     let model = match choose_summary_model(settings, available_models) {
         Ok(model) => model,
@@ -1116,11 +1152,7 @@ pub async fn polish_dictation_text(
             // Silence here is what made this look like a broken feature: polish
             // was on, nothing happened, and nothing was written down.
             tracing::warn!(reason = err.message(), "Dictation polish skipped");
-            return DictationPolishResult {
-                text: stripped.trim().to_string(),
-                skipped: true,
-                warning: Some(err.message().to_string()),
-            };
+            return failed(PolishFailure::from(&err), None);
         }
     };
 
@@ -1128,23 +1160,12 @@ pub async fn polish_dictation_text(
         Ok(provider) => provider,
         Err(err) => {
             tracing::warn!(model = %model, error = %err, "Dictation polish provider unusable");
-            return DictationPolishResult {
-                text: stripped.trim().to_string(),
-                skipped: true,
-                warning: Some(err),
-            };
+            return failed(PolishFailure::ProviderUnusable, None);
         }
     };
 
-    let template_prompt = match effective_template_prompt(template) {
-        Ok(prompt) => prompt,
-        Err(warning) => {
-            return DictationPolishResult {
-                text: stripped.trim().to_string(),
-                skipped: true,
-                warning: Some(warning),
-            };
-        }
+    let Ok(template_prompt) = effective_template_prompt(template) else {
+        return failed(PolishFailure::EmptyTemplatePrompt, Some(provider));
     };
 
     let prompt = build_polish_user_prompt(&template_prompt, &stripped, dictionary, focused_app);
@@ -1166,54 +1187,50 @@ pub async fn polish_dictation_text(
         Ok(raw) => raw,
         Err(err) => {
             tracing::warn!(model = %model, error = %err, "Dictation polish request failed");
-            return DictationPolishResult {
-                text: stripped.trim().to_string(),
-                skipped: false,
-                warning: Some(err.to_string()),
-            };
+            return failed(PolishFailure::RequestFailed, Some(provider));
         }
     };
 
-    match parse_polish_response(&raw) {
-        Ok(text) => {
-            let text = super::formatters::apply_post_polish_formatters(&text);
-            let text = strip_prompt_leakage(&text, &stripped);
-            let text = match guard_polish_content(
-                template.id.as_str(),
-                &template_prompt,
-                &stripped,
-                &text,
-            ) {
-                Ok(text) => text,
-                Err(warning) => {
-                    tracing::warn!(model = %model, warning, "Dictation polish rejected");
-                    return DictationPolishResult {
-                        text: stripped.trim().to_string(),
-                        skipped: false,
-                        warning: Some(warning.to_string()),
-                    };
-                }
-            };
-            if text.trim().is_empty() {
-                DictationPolishResult {
-                    text: stripped.trim().to_string(),
-                    skipped: false,
-                    warning: Some("Dictation polish returned empty text".into()),
-                }
-            } else {
-                DictationPolishResult {
-                    text,
-                    skipped: false,
-                    warning: None,
-                }
-            }
-        }
-        Err(err) => DictationPolishResult {
-            text: stripped.trim().to_string(),
-            skipped: false,
-            warning: Some(err),
-        },
+    let (text, outcome) =
+        judge_polish_response(template.id.as_str(), &template_prompt, &stripped, &raw);
+    if outcome.kept_original_after_attempt() {
+        tracing::warn!(model = %model, reason = outcome.reason(), "Dictation polish not applied");
     }
+    DictationPolishResult {
+        text,
+        outcome,
+        style: Some(style),
+        provider: Some(provider),
+    }
+}
+
+/// What a provider's answer does to `input`: the text to paste, and whether
+/// it is the rewrite or the input kept for a named reason.
+fn judge_polish_response(
+    template_id: &str,
+    template_prompt: &str,
+    input: &str,
+    raw: &str,
+) -> (String, PolishOutcome) {
+    let kept = |outcome| (input.trim().to_string(), outcome);
+    let Ok(text) = parse_polish_response(raw) else {
+        return kept(PolishOutcome::Error(PolishFailure::InvalidResponse));
+    };
+    let text = super::formatters::apply_post_polish_formatters(&text);
+    let text = strip_prompt_leakage(&text, input);
+    let text = match guard_polish_content(template_id, template_prompt, input, &text) {
+        Ok(text) => text,
+        Err(rejection) => return kept(PolishOutcome::Rejected(rejection)),
+    };
+    if text.trim().is_empty() {
+        return kept(PolishOutcome::Error(PolishFailure::EmptyResponse));
+    }
+    let outcome = if text.trim() == input.trim() {
+        PolishOutcome::Unchanged
+    } else {
+        PolishOutcome::Changed
+    };
+    (text, outcome)
 }
 
 #[cfg(test)]
@@ -1222,12 +1239,15 @@ mod tests {
         SUPERSEDED_CLEAN_PROMPTS, TEMPLATE_BULLETS, TEMPLATE_CLEAN, TEMPLATE_EMAIL,
         TEMPLATE_NO_FILLERS, build_polish_user_prompt, clamp_polish_expansion,
         default_polish_templates, early_polish_dictation_result, effective_template_prompt,
-        guard_polish_content, is_blank_for_polish, is_own_app_name, merge_polish_templates,
-        parse_polish_response, strip_invisible_chars, strip_prompt_leakage,
+        guard_polish_content, is_blank_for_polish, is_own_app_name, judge_polish_response,
+        merge_polish_templates, parse_polish_response, strip_invisible_chars, strip_prompt_leakage,
         superseded_default_prompts,
     };
     use crate::filter::DictionaryEntry;
     use crate::settings::{AppSettings, DictationPolishTemplate};
+    use crate::summary::{
+        PolishFailure, PolishOutcome, PolishRejection, PolishSkip, SummaryProviderKind,
+    };
 
     #[test]
     fn app_branch_shared_chat_and_code_presets_are_available() {
@@ -1522,20 +1542,20 @@ mod tests {
         };
         let early = early_polish_dictation_result(&settings, " ls -la\u{200b} ", Some("Terminal"))
             .expect("forced-off app skips before provider probing");
-        assert!(early.skipped);
+        assert_eq!(early.outcome, PolishOutcome::Skipped(PolishSkip::AppRule));
         assert_eq!(early.text, "ls -la");
-        assert_eq!(early.warning, None);
         let result =
             super::polish_dictation_text(&settings, "ls -la", &[], &[], Some("Terminal")).await;
-        assert!(result.skipped);
+        assert_eq!(result.outcome, PolishOutcome::Skipped(PolishSkip::AppRule));
         assert_eq!(result.text, "ls -la");
-        assert_eq!(result.warning, None);
         let elsewhere =
             super::polish_dictation_text(&settings, "ls -la", &[], &[], Some("Mail")).await;
         assert!(
-            elsewhere.warning.is_some(),
-            "other apps still try to polish"
+            matches!(elsewhere.outcome, PolishOutcome::Error(_)),
+            "other apps still try to polish: {:?}",
+            elsewhere.outcome
         );
+        assert_eq!(elsewhere.text, "ls -la");
     }
 
     #[tokio::test]
@@ -1638,7 +1658,9 @@ mod tests {
             Some(&captured_at_stop),
         )
         .await;
-        assert_eq!(result.warning, None);
+        assert_eq!(result.outcome, PolishOutcome::Unchanged);
+        assert_eq!(result.style.map(|style| style.0).as_deref(), Some("chat"));
+        assert_eq!(result.provider, Some(SummaryProviderKind::Ollama));
         assert!(prompt_rx.recv().unwrap().contains("Shared v1 instruction"));
         settings
             .dictation_polish_templates
@@ -1654,7 +1676,7 @@ mod tests {
             Some("Messages"),
         )
         .await;
-        assert_eq!(result.warning, None);
+        assert_eq!(result.outcome, PolishOutcome::Unchanged);
         assert!(prompt_rx.recv().unwrap().contains("Shared v2 instruction"));
         settings.dictation_app_branches[0].target = crate::settings::AppBranchTarget::Template(
             crate::settings::PolishTemplateId("deleted".into()),
@@ -1662,14 +1684,19 @@ mod tests {
         let result =
             super::polish_dictation_text(&settings, "Dictated text.", &models, &[], Some("Mail"))
                 .await;
-        assert_eq!(result.warning, None);
+        assert_eq!(result.outcome, PolishOutcome::Unchanged);
+        assert_eq!(
+            result.style.map(|style| style.0).as_deref(),
+            Some("bullets")
+        );
         assert!(prompt_rx.recv().unwrap().contains("concise bullet list"));
         server.join().unwrap();
         settings.dictation_polish_enabled = false;
         let result =
             super::polish_dictation_text(&settings, "Dictated text.", &models, &[], Some("Mail"))
                 .await;
-        assert!(result.skipped);
+        assert_eq!(result.outcome, PolishOutcome::Skipped(PolishSkip::Disabled));
+        assert_eq!((result.style, result.provider), (None, None));
         assert_eq!(result.text, "Dictated text.");
     }
 
@@ -1687,7 +1714,7 @@ mod tests {
         template_id: &str,
         input: &str,
         output: &str,
-    ) -> Result<String, &'static str> {
+    ) -> Result<String, PolishRejection> {
         let prompt = default_polish_templates()
             .into_iter()
             .find(|template| template.id == template_id)
@@ -2186,6 +2213,52 @@ mod tests {
         assert!(result.is_ok());
     }
 
+    /// SOU-333: what a provider's answer does is named, whichever way it goes.
+    #[test]
+    fn a_provider_answer_is_judged_into_one_named_result() {
+        let clean = default_polish_templates()
+            .into_iter()
+            .find(|template| template.id == TEMPLATE_CLEAN)
+            .unwrap()
+            .prompt;
+        let input = "euh on se voit mardi a la gare. Ne prends pas la voiture.";
+        let judge = |raw: &str| judge_polish_response(TEMPLATE_CLEAN, &clean, input, raw);
+
+        assert_eq!(
+            judge("On se voit mardi à la gare. Ne prends pas la voiture."),
+            (
+                "On se voit mardi à la gare. Ne prends pas la voiture.".to_string(),
+                PolishOutcome::Changed
+            )
+        );
+        assert_eq!(judge(input), (input.to_string(), PolishOutcome::Unchanged));
+        assert_eq!(
+            judge("On se voit mardi à la gare."),
+            (
+                input.to_string(),
+                PolishOutcome::Rejected(PolishRejection::ContentDropped)
+            )
+        );
+        let padded = format!(
+            "{input} {}",
+            "Merci beaucoup pour votre attention. ".repeat(8)
+        );
+        assert_eq!(
+            judge(&padded),
+            (
+                input.to_string(),
+                PolishOutcome::Rejected(PolishRejection::Expansion)
+            )
+        );
+        assert_eq!(
+            judge("   "),
+            (
+                input.to_string(),
+                PolishOutcome::Error(PolishFailure::InvalidResponse)
+            )
+        );
+    }
+
     #[test]
     fn clamp_polish_expansion_does_not_touch_email_template() {
         let input = "hello";
@@ -2210,9 +2283,8 @@ mod tests {
         };
 
         let result = early_polish_dictation_result(&settings, "hello world", None).unwrap();
-        assert!(result.skipped);
+        assert_eq!(result.outcome, PolishOutcome::Skipped(PolishSkip::Disabled));
         assert_eq!(result.text, "hello world");
-        assert!(result.warning.is_none());
     }
 
     #[test]
@@ -2223,9 +2295,11 @@ mod tests {
         };
 
         let result = early_polish_dictation_result(&settings, "   \u{200b}\n  ", None).unwrap();
-        assert!(result.skipped);
+        assert_eq!(
+            result.outcome,
+            PolishOutcome::Skipped(PolishSkip::BlankInput)
+        );
         assert!(result.text.is_empty());
-        assert!(result.warning.is_none());
     }
 
     #[test]
