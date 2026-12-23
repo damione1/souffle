@@ -510,6 +510,22 @@ msgstr "Лише один раз. Далі все працює офлайн."
 msgid "onboarding.model.loading"
 msgstr "Запуск моделі…"
 
+#: ui/components/transcription_labels.slint:20
+msgid "onboarding.model.languages.names"
+msgstr "Мови: {}"
+
+#: ui/components/transcription_labels.slint:23
+msgid "onboarding.model.languages.ownAndTotal"
+msgstr "Мови: {} та інші (усього {})"
+
+#: ui/components/transcription_labels.slint:26
+msgid "onboarding.model.languages.total"
+msgstr "Мови: усього {}"
+
+#: ui/onboarding_view.slint:406
+msgid "onboarding.model.languages.notUnderstood"
+msgstr "Ця модель не розуміє української мови."
+
 #: ui/onboarding_view.slint:453
 msgid "onboarding.shortcut.instructions"
 msgstr ""

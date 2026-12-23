@@ -504,6 +504,22 @@ msgstr ""
 msgid "onboarding.model.loading"
 msgstr ""
 
+#: ui/components/transcription_labels.slint:20
+msgid "onboarding.model.languages.names"
+msgstr ""
+
+#: ui/components/transcription_labels.slint:23
+msgid "onboarding.model.languages.ownAndTotal"
+msgstr ""
+
+#: ui/components/transcription_labels.slint:26
+msgid "onboarding.model.languages.total"
+msgstr ""
+
+#: ui/onboarding_view.slint:406
+msgid "onboarding.model.languages.notUnderstood"
+msgstr ""
+
 #: ui/onboarding_view.slint:453
 msgid "onboarding.shortcut.instructions"
 msgstr ""

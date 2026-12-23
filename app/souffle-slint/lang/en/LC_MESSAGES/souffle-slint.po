@@ -527,6 +527,22 @@ msgstr "One time only. Everything then runs offline."
 msgid "onboarding.model.loading"
 msgstr "Loading model…"
 
+#: ui/components/transcription_labels.slint:20
+msgid "onboarding.model.languages.names"
+msgstr "Languages: {}"
+
+#: ui/components/transcription_labels.slint:23
+msgid "onboarding.model.languages.ownAndTotal"
+msgstr "Languages: {} and others ({} in total)"
+
+#: ui/components/transcription_labels.slint:26
+msgid "onboarding.model.languages.total"
+msgstr "Languages: {} in total"
+
+#: ui/onboarding_view.slint:406
+msgid "onboarding.model.languages.notUnderstood"
+msgstr "This model does not understand English."
+
 #: ui/onboarding_view.slint:453
 msgid "onboarding.shortcut.instructions"
 msgstr "Click the shortcut, then press the keys you want. Escape cancels."

@@ -67,7 +67,7 @@ impl UiLocale {
     /// The interface language for a language tag such as `fr-CA` or
     /// `pt_PT`: only the language counts, whatever the region or script.
     pub fn from_tag(tag: &str) -> Option<Self> {
-        let language = tag.trim().split(['-', '_', '@', '.']).next()?;
+        let language = language_subtag(tag);
         Self::ALL.into_iter().find(|locale| {
             let code = locale.code();
             let base = code.split_once('-').map_or(code, |(base, _)| base);
@@ -119,6 +119,32 @@ impl UiLocale {
             Self::Ru => &ru::STRINGS,
         }
     }
+}
+
+/// `fr` for a tag such as `fr-CA` or `fr_CA`.
+fn language_subtag(tag: &str) -> &str {
+    let tag = tag.trim();
+    tag.split_once(['-', '_', '@', '.'])
+        .map_or(tag, |(language, _)| language)
+}
+
+/// What the system calls the language of `tag` in the interface language, or
+/// its code when it has no name for it.
+pub fn language_name(tag: &str, locale: UiLocale) -> String {
+    let language = language_subtag(tag);
+    #[cfg(target_os = "macos")]
+    let name = {
+        use objc2_foundation::{NSLocale, NSString};
+        NSLocale::localeWithLocaleIdentifier(&NSString::from_str(locale.code()))
+            .localizedStringForLanguageCode(&NSString::from_str(language))
+            .map(|name| name.to_string())
+    };
+    #[cfg(not(target_os = "macos"))]
+    let name = {
+        let _ = locale;
+        None
+    };
+    name.unwrap_or_else(|| language.to_string())
 }
 
 /// The languages chosen in the macOS settings, preferred first.
