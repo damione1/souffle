@@ -266,17 +266,10 @@ struct LegacyMeetingRow {
     edited_transcript: Option<String>,
 }
 
-pub fn migrate_meetings_to_v3(conn: &mut Connection) -> Result<(), String> {
-    conn.execute_batch("PRAGMA foreign_keys=OFF;")
-        .map_err(|e| format!("Disable foreign keys for v3 migration: {e}"))?;
-
-    let migration_result = (|| -> Result<(), String> {
-        let tx = conn
-            .transaction()
-            .map_err(|e| format!("Begin v3 migration transaction: {e}"))?;
-
-        tx.execute_batch(
-            "
+/// The caller turns foreign keys off around this step.
+pub fn migrate_meetings_to_v3(tx: &Connection) -> Result<(), String> {
+    tx.execute_batch(
+        "
             DROP TABLE IF EXISTS meetings_legacy;
             DROP TABLE IF EXISTS segments_legacy;
             DROP TABLE IF EXISTS embeddings_legacy;
@@ -286,81 +279,81 @@ pub fn migrate_meetings_to_v3(conn: &mut Connection) -> Result<(), String> {
             DROP INDEX IF EXISTS idx_segments_meeting;
             DROP INDEX IF EXISTS idx_embeddings_meeting;
             ",
-        )
-        .map_err(|e| format!("Rename meetings table for v3 migration: {e}"))?;
+    )
+    .map_err(|e| format!("Rename meetings table for v3 migration: {e}"))?;
 
-        tx.execute_batch(&create_meetings_v3())
-            .map_err(|e| format!("Create v3 meetings table: {e}"))?;
-        tx.execute_batch(&create_segments())
-            .map_err(|e| format!("Create v3 segments table: {e}"))?;
-        tx.execute_batch(&create_segments_index())
-            .map_err(|e| format!("Create v3 segments index: {e}"))?;
-        tx.execute_batch(CREATE_EMBEDDINGS)
-            .map_err(|e| format!("Create v3 embeddings table: {e}"))?;
-        tx.execute_batch(CREATE_EMBEDDINGS_INDEX)
-            .map_err(|e| format!("Create v3 embeddings index: {e}"))?;
+    tx.execute_batch(&create_meetings_v3())
+        .map_err(|e| format!("Create v3 meetings table: {e}"))?;
+    tx.execute_batch(&create_segments())
+        .map_err(|e| format!("Create v3 segments table: {e}"))?;
+    tx.execute_batch(&create_segments_index())
+        .map_err(|e| format!("Create v3 segments index: {e}"))?;
+    tx.execute_batch(CREATE_EMBEDDINGS)
+        .map_err(|e| format!("Create v3 embeddings table: {e}"))?;
+    tx.execute_batch(CREATE_EMBEDDINGS_INDEX)
+        .map_err(|e| format!("Create v3 embeddings index: {e}"))?;
 
-        let mut stmt = tx
+    let mut stmt = tx
             .prepare(
                 "SELECT id, title, started_at, ended_at, duration_seconds, engine, transcription_profile, summary, summary_model, summary_generated_at, edited_transcript
                  FROM meetings_legacy",
             )
             .map_err(|e| format!("Prepare legacy meetings query: {e}"))?;
 
-        let legacy_rows = stmt
-            .query_map([], |row| {
-                Ok(LegacyMeetingRow {
-                    id: row.get(0)?,
-                    title: row.get(1)?,
-                    started_at: row.get(2)?,
-                    ended_at: row.get(3)?,
-                    duration_seconds: row.get(4)?,
-                    engine: row.get(5)?,
-                    transcription_profile: row.get(6)?,
-                    summary: row.get(7)?,
-                    summary_model: row.get(8)?,
-                    summary_generated_at: row.get(9)?,
-                    edited_transcript: row.get(10)?,
-                })
+    let legacy_rows = stmt
+        .query_map([], |row| {
+            Ok(LegacyMeetingRow {
+                id: row.get(0)?,
+                title: row.get(1)?,
+                started_at: row.get(2)?,
+                ended_at: row.get(3)?,
+                duration_seconds: row.get(4)?,
+                engine: row.get(5)?,
+                transcription_profile: row.get(6)?,
+                summary: row.get(7)?,
+                summary_model: row.get(8)?,
+                summary_generated_at: row.get(9)?,
+                edited_transcript: row.get(10)?,
             })
-            .map_err(|e| format!("Query legacy meetings: {e}"))?
-            .collect::<Result<Vec<_>, _>>()
-            .map_err(|e| format!("Collect legacy meetings: {e}"))?;
-        drop(stmt);
+        })
+        .map_err(|e| format!("Query legacy meetings: {e}"))?
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(|e| format!("Collect legacy meetings: {e}"))?;
+    drop(stmt);
 
-        for row in legacy_rows {
-            let transcription_profile = row
-                .transcription_profile
-                .as_deref()
-                .map(serde_json::from_str::<TranscriptionProfile>)
-                .transpose()
-                .map_err(|e| {
-                    format!(
-                        "Deserialize legacy transcription profile for '{}': {e}",
-                        row.id
-                    )
-                })?;
-            let transcription_profile =
-                resolve_legacy_transcription_profile(transcription_profile, Some(&row.engine))?;
-
-            let started_at = parse_datetime(&row.started_at)?;
-            let ended_at = row.ended_at.as_deref().map(parse_datetime).transpose()?;
-            let segment_count: i64 = tx
-                .query_row(
-                    "SELECT COUNT(*) FROM segments_legacy WHERE meeting_id = ?1",
-                    params![row.id],
-                    |segment_row| segment_row.get(0),
+    for row in legacy_rows {
+        let transcription_profile = row
+            .transcription_profile
+            .as_deref()
+            .map(serde_json::from_str::<TranscriptionProfile>)
+            .transpose()
+            .map_err(|e| {
+                format!(
+                    "Deserialize legacy transcription profile for '{}': {e}",
+                    row.id
                 )
-                .map_err(|e| format!("Count segments for '{}': {e}", row.id))?;
-            let recording_sessions = vec![legacy_recording_session(
-                &row.id,
-                started_at,
-                ended_at,
-                row.duration_seconds,
-                segment_count.max(0) as usize,
-            )];
+            })?;
+        let transcription_profile =
+            resolve_legacy_transcription_profile(transcription_profile, Some(&row.engine))?;
 
-            tx.execute(
+        let started_at = parse_datetime(&row.started_at)?;
+        let ended_at = row.ended_at.as_deref().map(parse_datetime).transpose()?;
+        let segment_count: i64 = tx
+            .query_row(
+                "SELECT COUNT(*) FROM segments_legacy WHERE meeting_id = ?1",
+                params![row.id],
+                |segment_row| segment_row.get(0),
+            )
+            .map_err(|e| format!("Count segments for '{}': {e}", row.id))?;
+        let recording_sessions = vec![legacy_recording_session(
+            &row.id,
+            started_at,
+            ended_at,
+            row.duration_seconds,
+            segment_count.max(0) as usize,
+        )];
+
+        tx.execute(
                 "INSERT INTO meetings (id, title, started_at, ended_at, duration_seconds, transcription_profile, recording_sessions, summary, summary_is_stale, summary_model, summary_generated_at, edited_transcript)
                  VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)",
                 params![
@@ -381,9 +374,9 @@ pub fn migrate_meetings_to_v3(conn: &mut Connection) -> Result<(), String> {
                 ],
             )
             .map_err(|e| format!("Insert migrated meeting: {e}"))?;
-        }
+    }
 
-        tx.execute(
+    tx.execute(
             "INSERT INTO segments (id, meeting_id, text, start_time, end_time, is_final, language, confidence, sort_order)
              SELECT id, meeting_id, text, start_time, end_time, is_final, language, confidence, sort_order
              FROM segments_legacy",
@@ -391,7 +384,7 @@ pub fn migrate_meetings_to_v3(conn: &mut Connection) -> Result<(), String> {
         )
         .map_err(|e| format!("Copy legacy segments: {e}"))?;
 
-        tx.execute(
+    tx.execute(
             "INSERT INTO embeddings (id, meeting_id, chunk_text, embedding, model_name, dimensions, created_at)
              SELECT id, meeting_id, chunk_text, embedding, model_name, dimensions, created_at
              FROM embeddings_legacy",
@@ -399,38 +392,22 @@ pub fn migrate_meetings_to_v3(conn: &mut Connection) -> Result<(), String> {
         )
         .map_err(|e| format!("Copy legacy embeddings: {e}"))?;
 
-        tx.execute_batch(
-            "
+    tx.execute_batch(
+        "
             DROP TABLE meetings_legacy;
             DROP TABLE segments_legacy;
             DROP TABLE embeddings_legacy;
             ",
-        )
-        .map_err(|e| format!("Drop legacy tables after v3 migration: {e}"))?;
+    )
+    .map_err(|e| format!("Drop legacy tables after v3 migration: {e}"))?;
 
-        tx.commit()
-            .map_err(|e| format!("Commit v3 migration: {e}"))?;
-
-        Ok(())
-    })();
-
-    let foreign_keys_result = conn
-        .execute_batch("PRAGMA foreign_keys=ON;")
-        .map_err(|e| format!("Re-enable foreign keys after v3 migration: {e}"));
-
-    migration_result?;
-    foreign_keys_result?;
     Ok(())
 }
 
 /// Migrate FTS5 text_search from contentless (content='') to content-storing.
 /// Drops the old table, recreates with stored content, and re-indexes all
 /// existing meetings and dictation entries.
-pub fn migrate_text_search_to_v4(conn: &mut Connection) -> Result<(), String> {
-    let tx = conn
-        .transaction()
-        .map_err(|e| format!("Begin v4 migration transaction: {e}"))?;
-
+pub fn migrate_text_search_to_v4(tx: &Connection) -> Result<(), String> {
     // Drop the contentless FTS5 table and recreate as content-storing
     tx.execute_batch("DROP TABLE IF EXISTS text_search;")
         .map_err(|e| format!("Drop contentless text_search: {e}"))?;
@@ -460,9 +437,6 @@ pub fn migrate_text_search_to_v4(conn: &mut Connection) -> Result<(), String> {
          WHERE text != ''",
     )
     .map_err(|e| format!("Re-index dictation in FTS: {e}"))?;
-
-    tx.commit()
-        .map_err(|e| format!("Commit v4 migration: {e}"))?;
 
     Ok(())
 }
