@@ -505,6 +505,54 @@ mod tests {
         );
     }
 
+    /// SOU-354.
+    #[test]
+    fn a_paragraph_stays_one_row_when_a_correction_removes_words() {
+        use souffle_lib::paragraph_correction::{CorrectedText, ParagraphSnapshot, SegmentText};
+
+        for (me, them) in [(None, None), (Some(Speaker::Me), Some(Speaker::Them))] {
+            let mut segments: Vec<_> = "euh donc euh on va on va euh commencer par le budget"
+                .split(' ')
+                .enumerate()
+                .map(|(place, word)| {
+                    let start = place as f64 * 0.6;
+                    seg(word, start, start + 0.5, me)
+                })
+                .collect();
+            segments.push(seg("D'accord.", 20.0, 21.0, them));
+            let rows = build_transcript_rows(&segments, &[]);
+            assert_eq!(rows.len(), 2);
+            let paragraph = ParagraphSnapshot {
+                meeting_id: "meeting".into(),
+                ended_at: chrono::Utc::now(),
+                segments: rows[0]
+                    .segments
+                    .iter()
+                    .map(|&position| SegmentText {
+                        position,
+                        text: segments[position].text.clone(),
+                    })
+                    .collect(),
+            };
+            let typed = CorrectedText::parse("On va commencer par le budget").unwrap();
+            for change in paragraph.corrected(&typed).changes {
+                segments[change.position].text = change.after;
+            }
+
+            let shown: Vec<_> = build_transcript_rows(&segments, &[])
+                .into_iter()
+                .map(|row| (row.block.text.to_string(), row.block.start_time))
+                .collect();
+            assert_eq!(
+                shown,
+                [
+                    ("On va commencer par le budget".to_string(), 0.0),
+                    ("D'accord.".to_string(), 20.0),
+                ]
+            );
+        }
+    }
+
     fn plain_block(text: &str) -> TranscriptBlock {
         TranscriptBlock {
             can_edit: false,

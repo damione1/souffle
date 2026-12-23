@@ -1624,6 +1624,88 @@ mod finished_paragraph_correction {
         assert_eq!(state.db.search_text("relu", 5).unwrap().len(), 1);
     }
 
+    /// SOU-354: the first word goes to the first segment, and the five
+    /// segments after it end up with no word.
+    #[test]
+    fn removing_words_keeps_one_paragraph_in_the_exports_and_the_summary() {
+        const HESITANT: &str = "euh donc euh on va on va euh commencer par le budget";
+        const CLEAN: &str = "On va commencer par le budget";
+        for (name, me, them) in [
+            ("one voice", None, None),
+            ("two voices", Some(Speaker::Me), Some(Speaker::Them)),
+        ] {
+            let (state, _dir) = meeting();
+            let mut heard = stored(&state);
+            let words = HESITANT.split(' ').enumerate().map(|(place, word)| {
+                let start = 10.0 + place as f64 * 0.6;
+                (word, start, me)
+            });
+            heard.segments = std::iter::once(("Bonjour.", 0.0, them))
+                .chain(words)
+                .chain([("D'accord.", 30.0, them)])
+                .map(|(text, start, speaker)| {
+                    let mut segment = sample_segment(text, start, start + 0.5);
+                    segment.speaker = speaker;
+                    segment
+                })
+                .collect();
+            heard.recording_sessions[0].end_segment_index = heard.segments.len() as u64;
+            state.db.save_meeting(&heard).unwrap();
+            let paragraph = ParagraphSnapshot {
+                meeting_id: heard.id.clone(),
+                ended_at: heard.ended_at.unwrap(),
+                segments: (1..=HESITANT.split(' ').count())
+                    .map(|position| SegmentText {
+                        position,
+                        text: heard.segments[position].text.clone(),
+                    })
+                    .collect(),
+            };
+            let outputs = |meeting: &MeetingTranscript| {
+                [
+                    export::render_meeting(meeting, ExportFormat::Markdown).unwrap(),
+                    export::render_transcript_plain_text(meeting),
+                    crate::summary::turns_from_segments(&meeting.segments).join("\n\n"),
+                    crate::summary::turns_from_sessions(
+                        &meeting.segments,
+                        &meeting.recording_sessions,
+                    )
+                    .into_iter()
+                    .map(|turn| turn.line)
+                    .collect::<Vec<_>>()
+                    .join("\n\n"),
+                ]
+            };
+            let before = outputs(&stored(&state));
+
+            let outcome = correct_meeting_paragraph(
+                Arc::clone(&state),
+                paragraph,
+                CorrectedText::parse(CLEAN).unwrap(),
+            )
+            .unwrap();
+            let CorrectionOutcome::Saved(correction) = outcome else {
+                panic!("the text was changed");
+            };
+            let corrected = stored(&state);
+            assert_eq!(corrected.segments[1].text, "On", "{name}");
+            assert!(corrected.segments[2].text.is_empty(), "{name}");
+            for (after, before) in outputs(&corrected).iter().zip(&before) {
+                assert!(before.contains(HESITANT), "{name}: {before}");
+                assert_eq!(*after, before.replace(HESITANT, CLEAN), "{name}");
+            }
+
+            undo_paragraph_correction(Arc::clone(&state), correction).unwrap();
+            let undone = stored(&state);
+            assert_eq!(
+                serde_json::to_value(&undone.segments).unwrap(),
+                serde_json::to_value(&heard.segments).unwrap(),
+                "{name}"
+            );
+            assert_eq!(outputs(&undone), before, "{name}");
+        }
+    }
+
     #[test]
     fn saving_the_same_text_writes_nothing() {
         let (state, _dir) = meeting();
