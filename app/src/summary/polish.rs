@@ -12,9 +12,7 @@ use crate::settings::{
     PolishTemplateId,
 };
 
-use super::polish_prompt::{
-    check_answer, language_too_uncertain, polish_request, strip_answer_labels,
-};
+use super::polish_prompt::{check_answer, polish_request, shipped_style_skip, strip_answer_labels};
 use super::{
     GenerationError, PolishFailure, PolishOutcome, PolishRejection, PolishSkip, SummarizeProgress,
     SummaryProviderKind, apple_intelligence_available, choose_summary_model,
@@ -314,7 +312,7 @@ pub fn dictation_polish_applies(settings: &AppSettings, focused_app: Option<&str
 }
 
 /// Returns immediately when polish does not apply to `focused_app`, the
-/// stripped input is blank, or a shipped style cannot tell its language.
+/// stripped input is blank, or a shipped style leaves it as heard.
 /// Callers can skip provider probing when this returns `Some`.
 pub fn early_polish_dictation_result(
     settings: &AppSettings,
@@ -338,16 +336,10 @@ pub fn early_polish_dictation_result(
         ));
     }
 
-    let uncertain = resolution.template().is_some_and(|template| {
-        effective_template_prompt(template)
-            .is_ok_and(|prompt| language_too_uncertain(&template.id, &prompt, &stripped))
-    });
-    uncertain.then(|| {
-        DictationPolishResult::kept(
-            stripped.trim(),
-            PolishOutcome::Skipped(PolishSkip::UncertainLanguage),
-        )
-    })
+    let template = resolution.template()?;
+    let prompt = effective_template_prompt(template).ok()?;
+    shipped_style_skip(&template.id, &prompt, &stripped)
+        .map(|skip| DictationPolishResult::kept(stripped.trim(), PolishOutcome::Skipped(skip)))
 }
 
 /// User-edited template prompts fall back to shipped defaults when cleared.
@@ -655,7 +647,7 @@ fn strip_prompt_leakage(output: &str, transcript: &str, prompt: &str) -> String 
     kept
 }
 
-fn word_count(text: &str) -> usize {
+pub(super) fn word_count(text: &str) -> usize {
     text.split_whitespace()
         .filter(|word| word.chars().any(char::is_alphanumeric))
         .count()
@@ -1718,10 +1710,12 @@ mod tests {
             "bullets"
         );
         assert!(
-            early_polish_dictation_result(&settings, "See you tomorrow", Some("Mail")).is_none()
+            early_polish_dictation_result(&settings, "See you tomorrow morning", Some("Mail"))
+                .is_none()
         );
         assert!(
-            early_polish_dictation_result(&settings, "See you tomorrow", Some("Notes")).is_some()
+            early_polish_dictation_result(&settings, "See you tomorrow morning", Some("Notes"))
+                .is_some()
         );
     }
 
@@ -1851,15 +1845,15 @@ mod tests {
                 .await;
         assert_eq!(result.outcome, PolishOutcome::Skipped(PolishSkip::AppRule));
         assert_eq!(result.text, "ls -la");
+        let prose = "please list every hidden file";
         let elsewhere =
-            super::polish_dictation_text(&settings, "ls -la", &[], &[], Some("Mail"), later())
-                .await;
+            super::polish_dictation_text(&settings, prose, &[], &[], Some("Mail"), later()).await;
         assert!(
             matches!(elsewhere.outcome, PolishOutcome::Error(_)),
             "other apps still try to polish: {:?}",
             elsewhere.outcome
         );
-        assert_eq!(elsewhere.text, "ls -la");
+        assert_eq!(elsewhere.text, prose);
     }
 
     #[tokio::test]
@@ -1924,7 +1918,7 @@ mod tests {
                     generations += 1;
                     format!(
                         "{}\n",
-                        serde_json::json!({"response": "{\"text\":\"Dictated text.\"}", "done": true})
+                        serde_json::json!({"response": "{\"text\":\"Dictated text for tomorrow.\"}", "done": true})
                     )
                 };
                 write!(stream, "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len()).unwrap();
@@ -1956,7 +1950,7 @@ mod tests {
         assert_ne!(captured_at_stop, frontmost_during_finalize);
         let result = super::polish_dictation_text(
             &settings,
-            "Dictated text.",
+            "Dictated text for tomorrow.",
             &models,
             &[],
             Some(&captured_at_stop),
@@ -1975,7 +1969,7 @@ mod tests {
             .prompt = "Shared v2 instruction".into();
         let result = super::polish_dictation_text(
             &settings,
-            "Dictated text.",
+            "Dictated text for tomorrow.",
             &models,
             &[],
             Some("Messages"),
@@ -1989,7 +1983,7 @@ mod tests {
         );
         let result = super::polish_dictation_text(
             &settings,
-            "Dictated text.",
+            "Dictated text for tomorrow.",
             &models,
             &[],
             Some("Mail"),
@@ -2006,7 +2000,7 @@ mod tests {
         settings.dictation_polish_enabled = false;
         let result = super::polish_dictation_text(
             &settings,
-            "Dictated text.",
+            "Dictated text for tomorrow.",
             &models,
             &[],
             Some("Mail"),
@@ -2015,7 +2009,7 @@ mod tests {
         .await;
         assert_eq!(result.outcome, PolishOutcome::Skipped(PolishSkip::Disabled));
         assert_eq!((result.style, result.provider), (None, None));
-        assert_eq!(result.text, "Dictated text.");
+        assert_eq!(result.text, "Dictated text for tomorrow.");
     }
 
     fn dict_entry(term: &str, pronunciation: Option<&str>) -> DictionaryEntry {
@@ -2845,7 +2839,9 @@ mod tests {
             ..AppSettings::default()
         };
 
-        assert!(early_polish_dictation_result(&settings, "see you tomorrow", None).is_none());
+        assert!(
+            early_polish_dictation_result(&settings, "see you tomorrow morning", None).is_none()
+        );
     }
 
     #[test]

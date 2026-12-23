@@ -6,12 +6,13 @@ use std::fmt::Write;
 
 use strsim::normalized_levenshtein;
 
-use super::PolishRejection;
 use super::dictation_language::DictationLanguage;
 use super::polish::{
     TEMPLATE_BULLETS, TEMPLATE_CHAT, TEMPLATE_CLEAN, TEMPLATE_CODE, TEMPLATE_EMAIL,
     TEMPLATE_NO_FILLERS, build_polish_user_prompt, default_polish_templates, normalized_words,
+    word_count,
 };
+use super::{PolishRejection, PolishSkip};
 use crate::filter::learned_pair::PHONETIC_SIMILARITY_FLOOR;
 use crate::filter::soundex::soundex;
 use crate::filter::{DictionaryEntry, pronunciation_aliases};
@@ -166,15 +167,22 @@ impl ShippedStyle {
     }
 }
 
-/// A shipped style given general instructions translates a dictation whose
-/// language is in doubt. A template of the user may ask for just that.
-pub(super) fn language_too_uncertain(
+const MAX_WORDS_LEFT_AS_HEARD: usize = 3;
+
+/// Why a shipped style leaves this dictation as heard. Its instructions follow
+/// the language, and the wrong ones translate the text. A template of the user
+/// may ask for just that.
+pub(super) fn shipped_style_skip(
     template_id: &str,
     template_prompt: &str,
     transcript: &str,
-) -> bool {
-    ShippedStyle::of(template_id, template_prompt).is_some()
-        && DictationLanguage::of(transcript) == DictationLanguage::Unsure
+) -> Option<PolishSkip> {
+    ShippedStyle::of(template_id, template_prompt)?;
+    if word_count(transcript) <= MAX_WORDS_LEFT_AS_HEARD {
+        return Some(PolishSkip::TooShort);
+    }
+    (DictationLanguage::of(transcript) == DictationLanguage::Unsure)
+        .then_some(PolishSkip::UncertainLanguage)
 }
 
 pub(super) struct PolishRequest {
@@ -478,8 +486,8 @@ mod tests {
     const ENGLISH: &str =
         "their going to deploy the new version tonight so dont touch the database";
     const SPANISH: &str = "no quiero que borres este archivo antes de la reunión";
-    /// Too short for the recognizer to tell French from Italian.
-    const DOUBTFUL: &str = "Ok, merci.";
+    /// The recognizer has no clear answer for this one.
+    const DOUBTFUL: &str = "ok super merci Thomas";
 
     /// Answers every generation with `answer` and hands back the requests.
     fn fake_ollama(answer: String) -> (String, Receiver<serde_json::Value>) {
@@ -753,8 +761,43 @@ mod tests {
         }
     }
 
+    /// SOU-357: "non merci" is read as Italian without a doubt.
     #[tokio::test]
-    async fn a_template_of_the_user_still_gets_a_doubtful_language() {
+    async fn three_words_or_fewer_go_out_as_heard_whatever_the_language() {
+        for text in [
+            "non merci",
+            "ok non merci",
+            "voici mon adresse",
+            "Ok, merci.",
+            "c'est bon ! merci",
+        ] {
+            for template in default_polish_templates() {
+                let settings = settings_with(&template.id, None);
+                let (result, requests) = polish_with(settings, text, "No thanks", &[]).await;
+                assert_eq!(result.text, text, "{}", template.id);
+                assert_eq!(
+                    result.outcome,
+                    PolishOutcome::Skipped(PolishSkip::TooShort),
+                    "{}: {text}",
+                    template.id
+                );
+                assert!(requests.try_recv().is_err(), "{}: {text}", template.id);
+            }
+        }
+    }
+
+    #[tokio::test]
+    async fn four_words_are_still_sent_to_the_model() {
+        let text = "on se voit mardi";
+        for template in default_polish_templates() {
+            let (result, sent) = polish(&template.id, None, text, "On se voit mardi.", &[]).await;
+            assert!(sent.user.contains(text), "{}", template.id);
+            assert_eq!(result.text, "On se voit mardi.", "{}", template.id);
+        }
+    }
+
+    #[tokio::test]
+    async fn a_template_of_the_user_still_gets_a_short_or_doubtful_text() {
         let instruction = "Translate the dictation to English.";
         let edited = settings_with(TEMPLATE_CHAT, Some(instruction));
         let mut created = settings_with("translate", None);
@@ -766,10 +809,13 @@ mod tests {
                 prompt: instruction.into(),
             });
         for settings in [edited, created] {
-            let (result, requests) = polish_with(settings, DOUBTFUL, "Ok, thank you.", &[]).await;
-            assert_eq!(result.text, "Ok, thank you.");
-            let request = requests.recv().unwrap();
-            assert!(request["prompt"].as_str().unwrap().contains(instruction));
+            for text in [DOUBTFUL, "non merci"] {
+                let (result, requests) =
+                    polish_with(settings.clone(), text, "Ok, thank you.", &[]).await;
+                assert_eq!(result.text, "Ok, thank you.");
+                let request = requests.recv().unwrap();
+                assert!(request["prompt"].as_str().unwrap().contains(instruction));
+            }
         }
     }
 

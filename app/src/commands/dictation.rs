@@ -281,6 +281,7 @@ mod tests {
             (PolishOutcome::Error(PolishFailure::RequestFailed), raw),
             (PolishOutcome::TimedOut, raw),
             (PolishOutcome::Skipped(PolishSkip::UncertainLanguage), raw),
+            (PolishOutcome::Skipped(PolishSkip::TooShort), raw),
         ] {
             let rewrite = DictationRewrite {
                 outcome,
