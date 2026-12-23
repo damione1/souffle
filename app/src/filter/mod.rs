@@ -225,7 +225,7 @@ pub fn build_text_filters(
 /// word per segment never shows the live chain a term or an alias of several
 /// words; the assembled text does.
 pub fn correct_dictation(dictionary: Vec<DictionaryEntry>, text: &str) -> String {
-    text_dictionary::DictionaryFilter::with_session_terms(dictionary, &[]).apply(text)
+    text_dictionary::DictionaryFilter::for_finished_dictation(dictionary).apply(text)
 }
 
 #[cfg(test)]
@@ -633,5 +633,52 @@ mod tests {
             correct_dictation(dictionary, &live),
             "le moteur V6 tourne dans Visual Studio Code"
         );
+    }
+
+    /// The word by word pass may already have replaced a word of the alias, or
+    /// of the term, by the time the whole text is read.
+    #[test]
+    fn an_alias_of_several_words_is_replaced_when_the_live_pass_changed_one_of_them() {
+        let dictionary = vec![
+            dictionary_entry("Damien", None),
+            dictionary_entry("Damien Goehrig", Some("Damian Gorig")),
+            dictionary_entry("FluidVoice", Some("fluid boys")),
+            dictionary_entry("Google Chrome", Some("chrome")),
+            dictionary_entry("Xbox", Some("boys")),
+        ];
+        let chain = dictionary_chain(dictionary.clone());
+        for (dictated, expected) in [
+            ("avec Damian Gorig demain", "avec Damien Goehrig demain"),
+            ("essaie fluid boys demain", "essaie FluidVoice demain"),
+            ("ouvre google chrome", "ouvre Google Chrome"),
+            ("ouvre chrome", "ouvre Google Chrome"),
+            ("the boys", "the Xbox"),
+        ] {
+            for live in [word_by_word(&chain, dictated), chain.apply(dictated)] {
+                assert_eq!(
+                    correct_dictation(dictionary.clone(), &live),
+                    expected,
+                    "{live}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn the_second_pass_does_not_double_the_symbol_a_term_starts_with() {
+        let dictionary = vec![
+            dictionary_entry("@damione1", None),
+            dictionary_entry(".NET", Some("net")),
+        ];
+        let chain = dictionary_chain(dictionary.clone());
+        for (dictated, expected) in [
+            ("demande à damione1", "demande à @damione1"),
+            ("écrit en net", "écrit en .NET"),
+        ] {
+            assert_eq!(
+                correct_dictation(dictionary.clone(), &chain.apply(dictated)),
+                expected
+            );
+        }
     }
 }
