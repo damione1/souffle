@@ -138,6 +138,7 @@ enum PillPresentation {
     Finalizing,
     Polishing,
     TooShort,
+    OriginalKept,
 }
 
 impl PillPresentation {
@@ -148,7 +149,7 @@ impl PillPresentation {
             Self::LoadingListening | Self::Loading => PillPanelMode::Loading,
             Self::Finalizing => PillPanelMode::Finalizing,
             Self::Polishing => PillPanelMode::Polishing,
-            Self::TooShort => PillPanelMode::Notice,
+            Self::TooShort | Self::OriginalKept => PillPanelMode::Notice,
         }
     }
 }
@@ -261,7 +262,10 @@ fn waits_for_recording(kind: PillHoldKind) -> bool {
         PillHoldKind::Starting
         | PillHoldKind::LoadingModelListening
         | PillHoldKind::LoadingModel => true,
-        PillHoldKind::Finalizing | PillHoldKind::Polishing | PillHoldKind::TooShort => false,
+        PillHoldKind::Finalizing
+        | PillHoldKind::Polishing
+        | PillHoldKind::TooShort
+        | PillHoldKind::OriginalKept => false,
     }
 }
 
@@ -276,6 +280,7 @@ fn presentation(
         (_, Some(PillHoldKind::Finalizing)) => Some(PillPresentation::Finalizing),
         (_, Some(PillHoldKind::Polishing)) => Some(PillPresentation::Polishing),
         (_, Some(PillHoldKind::TooShort)) => Some(PillPresentation::TooShort),
+        (_, Some(PillHoldKind::OriginalKept)) => Some(PillPresentation::OriginalKept),
         (Some(Recording::Dictation), _) => Some(PillPresentation::Dictation),
         (None, Some(PillHoldKind::Starting)) => Some(PillPresentation::Dictation),
         (None, Some(PillHoldKind::LoadingModelListening)) => {
@@ -508,6 +513,7 @@ fn title(presentation: PillPresentation, strings: &PillStrings) -> &'static str 
         PillPresentation::Finalizing => strings.finalizing,
         PillPresentation::Polishing => strings.reformulating,
         PillPresentation::TooShort => strings.too_short,
+        PillPresentation::OriginalKept => strings.original_kept,
     }
 }
 
@@ -520,6 +526,7 @@ fn a11y_label(presentation: PillPresentation, strings: &PillStrings) -> &'static
         PillPresentation::Finalizing => strings.finalizing_a11y,
         PillPresentation::Polishing => strings.reformulating_a11y,
         PillPresentation::TooShort => strings.too_short_a11y,
+        PillPresentation::OriginalKept => strings.original_kept_a11y,
     }
 }
 
@@ -1575,6 +1582,32 @@ mod tests {
         hud.assert_shown_once();
     }
 
+    /// SOU-333 AC2: once the paste is done, a rewrite that did not land is
+    /// said on the pill, in the user's language, before it goes.
+    #[test]
+    fn a_rewrite_that_did_not_land_is_said_after_the_paste_then_the_pill_hides() {
+        let mut hud = Hud::new();
+        let id = hud.begin(PillHoldKind::Starting, &ready());
+        hud.sync(&dictating());
+        hud.update(id, PillHoldKind::Finalizing, &dictating());
+        hud.sync(&stopping());
+        hud.update(id, PillHoldKind::Polishing, &ready());
+        hud.update(id, PillHoldKind::OriginalKept, &ready());
+        assert_eq!(hud.presenting, P::OriginalKept);
+        assert_eq!(P::OriginalKept.mode(), PillPanelMode::Notice);
+        assert_eq!(
+            title(P::OriginalKept, &UiLocale::Fr.strings().pill),
+            "Non reformulé, texte d'origine conservé"
+        );
+        assert_eq!(
+            title(P::OriginalKept, &UiLocale::En.strings().pill),
+            "Not reformulated, original text kept"
+        );
+        hud.end(id, &ready());
+        assert!(!hud.on_screen);
+        hud.assert_shown_once();
+    }
+
     /// SOU-039 AC7: the chip lives 7 days from the key's last change, and
     /// never shows for a key whose change was not recorded.
     #[test]
@@ -1601,6 +1634,7 @@ mod tests {
             P::Finalizing,
             P::Polishing,
             P::TooShort,
+            P::OriginalKept,
         ] {
             assert_eq!(shortcut_chip(other, now), "", "{other:?}");
         }

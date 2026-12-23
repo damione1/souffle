@@ -39,6 +39,7 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
         finalizing: "Abschließen …",
         reformulating: "Überarbeiten …",
         too_short: "Zu kurz, sprich etwas länger",
+        original_kept: "Nicht überarbeitet, Originaltext beibehalten",
         words: Counted::OneOther {
             one: "{count} Wort",
             other: "{count} Wörter",
@@ -50,6 +51,7 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
         finalizing_a11y: "Diktat wird abgeschlossen",
         reformulating_a11y: "Diktat wird überarbeitet",
         too_short_a11y: "Diktat zu kurz, es wurde nichts eingesetzt",
+        original_kept_a11y: "Die Überarbeitung ist nicht gelungen, der Originaltext bleibt erhalten",
         shortcut_a11y: "Kurzbefehl für das Diktat: {key}",
     },
     notifications: NotificationStrings {

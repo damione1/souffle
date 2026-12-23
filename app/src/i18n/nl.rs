@@ -39,6 +39,7 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
         finalizing: "Afronden…",
         reformulating: "Bijschaven…",
         too_short: "Te kort, spreek iets langer",
+        original_kept: "Niet bijgeschaafd, oorspronkelijke tekst behouden",
         words: Counted::OneOther {
             one: "{count} woord",
             other: "{count} woorden",
@@ -50,6 +51,7 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
         finalizing_a11y: "Dictaat afronden",
         reformulating_a11y: "Bijschaven",
         too_short_a11y: "Dictaat te kort, er is niets geplakt",
+        original_kept_a11y: "Het bijschaven is niet gelukt, de oorspronkelijke tekst is behouden",
         shortcut_a11y: "Sneltoets voor dicteren: {key}",
     },
     notifications: NotificationStrings {

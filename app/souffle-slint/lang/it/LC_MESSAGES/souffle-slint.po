@@ -904,6 +904,18 @@ msgstr "Elimina"
 msgid "history.item.confirm"
 msgstr "Conferma"
 
+#: ui/components/timeline_item.slint:152
+msgid "history.item.version"
+msgstr "Versione mostrata"
+
+#: ui/components/timeline_item.slint:57
+msgid "history.item.versionOriginal"
+msgstr "Originale"
+
+#: ui/components/timeline_item.slint:58
+msgid "history.item.versionRewritten"
+msgstr "Riscritto"
+
 #: ui/components/audio_player_section.slint:100
 msgid "meeting.player.empty"
 msgstr "Nessuna registrazione audio per questa riunione."

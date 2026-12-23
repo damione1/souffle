@@ -333,9 +333,9 @@ export component TimelineSection inherits VerticalLayout {
                     removed => {
                         root.item-removed(entry.kind, entry.id);
                     }
-                    copy-requested => {
+                    copy-requested(text) => {
                         root.confirming-delete-id = "";
-                        root.item-copy-requested(entry.title);
+                        root.item-copy-requested(text);
                     }
                 }
             }

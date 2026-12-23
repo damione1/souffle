@@ -54,7 +54,8 @@ use slint::Model;
 use souffle_lib::app_events::PillHoldKind;
 use souffle_lib::audio::AudioInputDevice;
 use souffle_lib::calendar::CalendarEvent;
-use souffle_lib::commands::SettingsSaveOutcome;
+use souffle_lib::commands::{PolishedDictation, SettingsSaveOutcome};
+use souffle_lib::db::dictation::DictationRewrite;
 use souffle_lib::db::timeline::TimelineScope;
 use souffle_lib::engine::{
     TranscriptionProfileSelection, TranscriptionRuntimePhase, TranscriptionSegment,
@@ -66,6 +67,7 @@ use souffle_lib::permissions::{PermState, PermissionKind as DomainPermissionKind
 use souffle_lib::progress::ProgressChannel;
 use souffle_lib::settings::{AppSettings, ShortcutSettings};
 use souffle_lib::state::AppState;
+use souffle_lib::summary::{PolishOutcome, PolishSkip};
 mod live_transcript;
 mod live_view;
 use live_transcript::LiveTranscript;
@@ -2598,6 +2600,8 @@ impl DictationHud {
 const DICTATION_TOO_SHORT: Duration = Duration::from_millis(500);
 /// How long the pill keeps the "too short" nudge before it goes.
 const DICTATION_TOO_SHORT_NUDGE: Duration = Duration::from_secs(2);
+/// How long the pill says the rewrite did not land, once the text is pasted.
+const DICTATION_ORIGINAL_KEPT_NOTICE: Duration = Duration::from_secs(3);
 
 /// Whether the pill nudges the user after a take: it was too short and
 /// nothing was heard. Words heard in a short take are still pasted.
@@ -2872,15 +2876,16 @@ fn paste_failure(
 /// Persist raw text before the optional network polish, then insert the final
 /// text using the exact settings-owned paste contract. A polish failure never
 /// loses the raw dictation; insertion failures remain visible to the caller.
+/// Answers how the rewrite went, or `None` when nothing was dictated.
 async fn finalize_dictation(
     handle: AppHandle,
     raw_text: String,
     focused_app: Option<String>,
     hud: Option<&DictationHud>,
-) -> Result<(), DictationFinalizeError> {
+) -> Result<Option<PolishOutcome>, DictationFinalizeError> {
     let raw_text = raw_text.trim().to_string();
     if raw_text.is_empty() {
-        return Ok(());
+        return Ok(None);
     }
 
     let entry_id =
@@ -2893,19 +2898,27 @@ async fn finalize_dictation(
         eprintln!("Failed to load snippets: {e}");
         Vec::new()
     });
-    let final_text = match souffle_lib::db::snippets::apply_snippet(&raw_text, &snippets) {
-        Some(expanded) => expanded,
+    let (final_text, rewrite) = match souffle_lib::db::snippets::apply_snippet(&raw_text, &snippets)
+    {
+        Some(expanded) => (
+            expanded,
+            DictationRewrite::without_attempt(PolishOutcome::Skipped(PolishSkip::Snippet)),
+        ),
         None => {
-            polish_dictation_text(&handle, &settings, &raw_text, focused_app.clone(), hud).await
+            let polished =
+                polish_dictation_text(&handle, &settings, &raw_text, focused_app.clone(), hud)
+                    .await;
+            (polished.text, polished.rewrite)
         }
     };
-    if final_text != raw_text {
-        souffle_lib::commands::update_dictation_entry(
-            Arc::clone(&handle),
-            entry_id,
-            final_text.clone(),
-        )?;
-    }
+    let outcome = rewrite.outcome;
+    souffle_lib::commands::finish_dictation_entry(
+        Arc::clone(&handle),
+        entry_id,
+        raw_text,
+        final_text.clone(),
+        rewrite,
+    )?;
 
     if settings.auto_paste {
         if let Err(error) = souffle_lib::commands::paste_text(
@@ -2926,18 +2939,18 @@ async fn finalize_dictation(
     } else {
         souffle_lib::commands::copy_text(final_text)?;
     }
-    Ok(())
+    Ok(Some(outcome))
 }
 
-/// Run the optional LLM polish over `raw_text`, falling back to the raw text
-/// on failure, timeout or an empty result.
+/// Run the optional LLM polish over `raw_text`, which comes back as heard
+/// when the rewrite does not land.
 async fn polish_dictation_text(
     handle: &AppHandle,
     settings: &AppSettings,
     raw_text: &str,
     focused_app: Option<String>,
     hud: Option<&DictationHud>,
-) -> String {
+) -> PolishedDictation {
     // The HUD only says "reformulating" when a polish actually runs:
     // polish_dictation returns immediately (skipped) when it does not apply
     // to the focused app. It keeps saying so until the paste, when it hides.
@@ -2946,31 +2959,8 @@ async fn polish_dictation_text(
     {
         hud.set(PillHoldKind::Polishing);
     }
-    let polished = match tokio::time::timeout(
-        Duration::from_secs(25),
-        souffle_lib::commands::polish_dictation(
-            Arc::clone(handle),
-            raw_text.to_string(),
-            focused_app,
-        ),
-    )
-    .await
-    {
-        Ok(Ok(result)) => result.text.trim().to_string(),
-        Ok(Err(error)) => {
-            eprintln!("Dictation polish failed; using raw text: {error}");
-            String::new()
-        }
-        Err(_) => {
-            eprintln!("Dictation polish timed out; using raw text");
-            String::new()
-        }
-    };
-    if polished.is_empty() {
-        raw_text.to_string()
-    } else {
-        polished
-    }
+    souffle_lib::commands::polish_dictation(Arc::clone(handle), raw_text.to_string(), focused_app)
+        .await
 }
 
 /// All mutable state the onboarding wizard needs across its 4 steps, in one
@@ -4667,7 +4657,14 @@ fn wire_callbacks(
                 let notify_handle = Arc::clone(&handle);
                 let result =
                     finalize_dictation(handle, raw_text.clone(), focused_app, hud.as_ref()).await;
-                drop(hud);
+                // The pill hides now, unless it has to say that the rewrite
+                // did not land.
+                let notice = hud.filter(|_| {
+                    matches!(&result, Ok(Some(outcome)) if outcome.kept_original_after_attempt())
+                });
+                if let Some(hud) = &notice {
+                    hud.set(PillHoldKind::OriginalKept);
+                }
                 // A shortcut dictation runs from another app, where the
                 // banner below goes unseen (SOU-053). The notification only
                 // informs: its action buttons are unreliable on macOS.
@@ -4698,6 +4695,10 @@ fn wire_callbacks(
                     refresh_timeline(&window, &handle_for_refresh);
                 }) {
                     eprintln!("upgrade_in_event_loop failed (finalize dictation): {e}");
+                }
+                if let Some(hud) = notice {
+                    tokio::time::sleep(DICTATION_ORIGINAL_KEPT_NOTICE).await;
+                    drop(hud);
                 }
                 return;
             }

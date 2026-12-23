@@ -39,6 +39,7 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
         finalizing: "Завершение…",
         reformulating: "Правка текста…",
         too_short: "Слишком коротко, говорите чуть дольше",
+        original_kept: "Без правки, оставлен исходный текст",
         words: Counted::EastSlavic {
             one: "{count} слово",
             few: "{count} слова",
@@ -51,6 +52,7 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
         finalizing_a11y: "Завершение диктовки",
         reformulating_a11y: "Правка текста",
         too_short_a11y: "Диктовка слишком короткая, ничего не вставлено",
+        original_kept_a11y: "Правка не удалась, оставлен исходный текст",
         shortcut_a11y: "Сочетание клавиш для диктовки: {key}",
     },
     notifications: NotificationStrings {

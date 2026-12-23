@@ -134,14 +134,18 @@ fn home(window: &MainWindow, surface: &str) {
                     "10:34",
                     true,
                 ),
-                entry(
-                    Dictation,
-                    "b",
-                    "Penser à relancer le fournisseur pour la facture de mars",
-                    "0:32",
-                    "09:48",
-                    false,
-                ),
+                HistoryEntry {
+                    original: "euh penser à relancer le fournisseur pour euh la facture de mars"
+                        .into(),
+                    ..entry(
+                        Dictation,
+                        "b",
+                        "Penser à relancer le fournisseur pour la facture de mars",
+                        "0:32",
+                        "09:48",
+                        false,
+                    )
+                },
                 entry(Meeting, "c", "Point produit hebdo", "28:05", "09:00", true),
                 entry(
                     Dictation,
