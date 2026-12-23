@@ -2,7 +2,7 @@
 //! recording, network, permissions or user preferences are accessed.
 //! SOU276_SURFACE=home|settings-{transcription,ai,audio,interface,meetings,system}
 //! |onboarding-{permissions,microphone,model,shortcut}[-<state>] (typography_qa/wizard.rs)|detail|meeting|dictation
-//! |permissions|update|whats-new|specimen|hud-{dictation,meeting,polishing,loading,finalizing,learned}[-compact]
+//! |permissions|update|whats-new|specimen|hud-{dictation,meeting,polishing,loading,finalizing,learned,style-offer}[-compact]
 //! |empty|error|loading|detail-{empty,error,loading}
 //! |alerts|search|search-empty|detail-{transcript,no-summary,no-provider,no-audio}|update-{downloading,failed}
 //! |live-editor[-error|-loading]|settings-suggestions[-empty|-error|-loading]
@@ -570,11 +570,20 @@ fn main() {
                 PillPanelMode::Notice
             } else if surface.starts_with("hud-learned") {
                 PillPanelMode::Learned
+            } else if surface.starts_with("hud-style-offer") {
+                PillPanelMode::StyleOffer
             } else {
                 PillPanelMode::Dictation
             };
             let strings = &UiLocale::from_setting(&lang).strings().pill;
             let learned = souffle_lib::i18n::fill(strings.learned, &[("term", &"Kubernetes")]);
+            let style = window
+                .global::<PickerLabels>()
+                .invoke_display("__PROFESSIONAL_EMAIL__".into());
+            let style_offer = souffle_lib::i18n::fill(
+                strings.style_offer,
+                &[("style", &style), ("app", &"Mail")],
+            );
             let title = CString::new(match mode {
                 PillPanelMode::Dictation => strings.dictating,
                 PillPanelMode::Meeting => "",
@@ -583,6 +592,7 @@ fn main() {
                 PillPanelMode::Finalizing => strings.finalizing,
                 PillPanelMode::Notice => strings.too_short,
                 PillPanelMode::Learned => &learned,
+                PillPanelMode::StyleOffer => &style_offer,
             })
             .unwrap();
             let a11y = CString::new(match mode {
@@ -593,12 +603,18 @@ fn main() {
                 PillPanelMode::Finalizing => strings.finalizing_a11y,
                 PillPanelMode::Notice => strings.too_short_a11y,
                 PillPanelMode::Learned => &learned,
+                PillPanelMode::StyleOffer => &style_offer,
             })
             .unwrap();
-            let stop = CString::new(if mode == PillPanelMode::Learned {
-                strings.undo
-            } else {
-                strings.stop_recording
+            let stop = CString::new(match mode {
+                PillPanelMode::Learned => strings.undo,
+                PillPanelMode::StyleOffer => strings.use_style,
+                PillPanelMode::Dictation
+                | PillPanelMode::Meeting
+                | PillPanelMode::Polishing
+                | PillPanelMode::Loading
+                | PillPanelMode::Finalizing
+                | PillPanelMode::Notice => strings.stop_recording,
             })
             .unwrap();
             let live = CString::new(match mode {
@@ -613,7 +629,8 @@ fn main() {
                 | PillPanelMode::Loading
                 | PillPanelMode::Finalizing
                 | PillPanelMode::Notice
-                | PillPanelMode::Learned => String::new(),
+                | PillPanelMode::Learned
+                | PillPanelMode::StyleOffer => String::new(),
             })
             .unwrap();
             unsafe {

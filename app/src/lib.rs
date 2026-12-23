@@ -43,6 +43,7 @@ pub mod settings;
 pub mod snippets;
 pub mod state;
 pub mod state_machine;
+pub mod style_proposal;
 pub mod summary;
 pub mod thread_qos;
 pub mod transcript;

@@ -42,6 +42,8 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
         original_kept: "Niet bijgeschaafd, oorspronkelijke tekst behouden",
         learned: "“{term}” toegevoegd aan de woordenlijst",
         undo: "Herstel",
+        style_offer: "Bijschaven met “{style}” in {app}?",
+        use_style: "Schakel in",
         words: Counted::OneOther {
             one: "{count} woord",
             other: "{count} woorden",

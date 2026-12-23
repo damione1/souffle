@@ -18,6 +18,8 @@ use std::sync::Mutex;
 
 use crossbeam_channel::Sender;
 
+use crate::settings::AppBranchId;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AppView {
     Home,
@@ -46,6 +48,8 @@ pub enum NativeAction {
     StopDictation,
     /// Escape pressed during a cancelable toggle dictation (SOU-117).
     CancelDictation,
+    /// The user accepted the style the pill proposed: switch its rule on.
+    EnableAppRule(AppBranchId),
     Navigate(AppView),
     ShowMainWindow,
     /// Flush recoverable Settings drafts before terminating the process.

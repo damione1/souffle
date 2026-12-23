@@ -300,6 +300,10 @@ pub struct PillStrings {
     /// `undo`, a button.
     pub learned: &'static str,
     pub undo: &'static str,
+    /// Holds `{style}`, a style as the settings name it, and `{app}`. Shares
+    /// its line with `use_style`, a button.
+    pub style_offer: &'static str,
+    pub use_style: &'static str,
     /// Dictated words when the pill does not show the text itself.
     pub words: Counted,
     /// The rest is only read by VoiceOver.
@@ -404,6 +408,8 @@ mod tests {
                     original_kept,
                     learned,
                     undo,
+                    style_offer,
+                    use_style,
                     words,
                     stop_recording,
                     dictating_a11y,
@@ -459,6 +465,7 @@ mod tests {
             too_short,
             original_kept,
             undo,
+            use_style,
             stop_recording,
             dictating_a11y,
             meeting_a11y,
@@ -496,6 +503,7 @@ mod tests {
         );
         texts.extend([
             (*learned, ["term"].as_slice()),
+            (*style_offer, ["style", "app"].as_slice()),
             (*shortcut_a11y, ["key"].as_slice()),
             (*meeting_starts_soon, ["minutes"].as_slice()),
             (*meeting_title, ["day", "month", "year"].as_slice()),
