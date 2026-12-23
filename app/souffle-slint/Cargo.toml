@@ -79,6 +79,9 @@ objc2 = "0.6"
 objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "block2", "NSApplication", "NSEvent", "NSResponder"] }
 # #360: the Caps Lock / Fn monitor handler (see `wire_unusable_key_monitor`).
 block2 = "0.6"
+# SOU-350: reads the title bar double-click choice of System Settings. Same
+# version the main `souffle` crate already uses.
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSString", "NSUserDefaults"] }
 
 [[test]]
 # #360: the keyboard-layout FFI (TIS/UCKeyTranslate) must run on the main
