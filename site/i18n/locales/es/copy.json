@@ -3,8 +3,16 @@
     "title": "Soufflé: dictado y transcripción sin conexión en Mac",
     "description": "Dicta y transcribe reuniones en tu Mac, sin subir el audio ni invitar bots. Gratis y de código abierto. Resúmenes experimentales en francés o inglés.",
     "docsTitle": "Documentación de Soufflé: guías para Mac",
-    "imageAlt": "Soufflé en macOS: una ventana de reunión en curso con su transcripción, junto al lema “Tu voz nunca sale de tu Mac.”",
-    "docsDescription": "Instala Soufflé, configura el dictado y las reuniones en Mac, elige un modelo de voz para español y consulta privacidad, exportación y problemas."
+    "imageAlt": "Soufflé en macOS: una ventana de reunión en curso con su transcripción, junto al lema “Dicta y transcribe tus reuniones, en tu Mac.”",
+    "docsDescription": "Instala Soufflé, configura el dictado y las reuniones en Mac, elige un modelo de voz para español y consulta privacidad, exportación y problemas.",
+    "featureList": [
+      "Dictado en cualquier app del Mac",
+      "Transcripción de reuniones sin bot",
+      "Diccionario que aprende de tus correcciones",
+      "Textos rápidos por voz",
+      "Exportación a Markdown, JSON, SRT y VTT",
+      "Servidor MCP local"
+    ]
   },
   "nav": {
     "features": "Funciones",
@@ -24,8 +32,8 @@
   "hero": {
     "badge": "macOS 13+ · APPLE SILICON",
     "titleLines": [
-      "Tu voz nunca",
-      "sale de tu Mac."
+      "Dicta y transcribe tus",
+      "reuniones, en tu Mac."
     ],
     "sub": "Soufflé es una app gratuita y de código abierto para dictar y transcribir reuniones en Mac con Apple Silicon. El reconocimiento de voz se ejecuta en el propio Mac, sin cuenta ni clave de API. Con los ajustes predeterminados, el texto también se queda en tu Mac.",
     "cta": "Descargar en GitHub",
@@ -50,7 +58,7 @@
       "id": "dictation",
       "mock": "dictation",
       "title": "Dictado local en las apps de tu Mac.",
-      "body": "Para dictar en español, elige Parakeet o Whisper: muestran una vista previa mientras hablas y entregan el texto final, con puntuación y mayúsculas, al detener la grabación. Después, una IA local puede pulir la redacción antes de que uses el texto. El modelo predeterminado, Kyutai, solo admite francés e inglés.",
+      "body": "Para dictar en español, usa Whisper, el modelo predeterminado, o Parakeet: muestran una vista previa mientras hablas y entregan el texto final, con puntuación y mayúsculas, al detener la grabación. Después, una IA local puede pulir la redacción antes de que uses el texto. Kyutai solo admite francés e inglés.",
       "bullets": [
         "Vista previa mientras hablas y texto definitivo al detener",
         "Pulsa una vez para iniciar y otra para detener, o mantén pulsado para hablar, incluso con una sola tecla modificadora",
@@ -101,8 +109,6 @@
     "cards": [
       {
         "name": "Kyutai STT 1B FR/EN",
-        "tag": "Predeterminado",
-        "featured": true,
         "desc": "Solo francés e inglés, con el texto en tiempo real mientras hablas. Para español, elige Parakeet o Whisper.",
         "chips": [
           "2,4 GB",
@@ -123,6 +129,8 @@
       },
       {
         "name": "Whisper Large V3 Turbo",
+        "tag": "Predeterminado",
+        "featured": true,
         "desc": "Multilingüe, español incluido, con whisper.cpp en la GPU. Muestra vistas previas y completa la transcripción al detener.",
         "chips": [
           "1,6 GB",

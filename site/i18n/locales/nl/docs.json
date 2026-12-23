@@ -91,7 +91,7 @@
       "h": "Eerste gebruik",
       "blocks": [
         {
-          "p": "Een installatieassistent helpt je met de toestemmingen die Soufflé nodig heeft, de microfoon (je keuze komt boven aan de voorkeursvolgorde), het spraakmodel dat je wilt downloaden en de sneltoets voor dicteren. Spreek je Nederlands, kies dan Parakeet of Whisper in plaats van het standaardmodel Kyutai. De standaardsneltoets is <kbd>⌘ ⇧ Space</kbd>."
+          "p": "Een installatieassistent helpt je met de toestemmingen die Soufflé nodig heeft, de microfoon (je keuze komt boven aan de voorkeursvolgorde), het spraakmodel dat je wilt downloaden en de sneltoets voor dicteren. Spreek je Nederlands, houd dan het standaardmodel Whisper of kies Parakeet, niet Kyutai. De standaardsneltoets is <kbd>⌘ ⇧ Space</kbd>."
         },
         {
           "p": "Als je de eerste configuratie afrondt en Toegankelijkheid is toegestaan, staat automatisch plakken aan: zodra je stopt met dicteren, gaat de tekst rechtstreeks naar de app waarin je bezig was. Zonder die toestemming blijft automatisch plakken uit. De stap voor de sneltoets heeft ook een schakelaar Open na inloggen, die standaard uitstaat. Alles kun je later wijzigen in Instellingen."
@@ -280,13 +280,13 @@
       "h": "Spraakmodellen",
       "blocks": [
         {
-          "p": "Kies in Soufflé Parakeet of Whisper als je Nederlands spreekt. Kyutai, het standaardmodel, herkent alleen Frans en Engels. De spraakherkenning draait lokaal. Modellen die je downloadt, komen van Hugging Face. Apple Speech gebruikt taalbestanden die macOS installeert en beheert. Kies een engine in Instellingen → Transcriptie als er geen opname loopt."
+          "p": "Gebruik in Soufflé Whisper, het standaardmodel, of Parakeet als je Nederlands spreekt. Kyutai herkent alleen Frans en Engels. De spraakherkenning draait lokaal. Modellen die je downloadt, komen van Hugging Face. Apple Speech gebruikt taalbestanden die macOS installeert en beheert. Kies een engine in Instellingen → Transcriptie als er geen opname loopt."
         },
         {
           "table": [
             [
               "Kyutai STT 1B FR/EN",
-              "Standaard. Alleen Frans en Engels, ~2,4 GB, Metal-GPU via Candle. Schrijft de tekst mee terwijl je praat."
+              "Alleen Frans en Engels, ~2,4 GB, Metal-GPU via Candle. Schrijft de tekst mee terwijl je praat."
             ],
             [
               "Kyutai STT 2.6B EN",
@@ -294,7 +294,7 @@
             ],
             [
               "Whisper Large V3 Turbo",
-              "Meertalig, ook Nederlands, ~1,6 GB, Metal via whisper.cpp. Een livevoorbeeld dat kan veranderen, en de definitieve tekst als je stopt. Ik en Anderen gescheiden in vergaderingen."
+              "Standaard. Meertalig, ook Nederlands, ~1,6 GB, Metal via whisper.cpp. Een livevoorbeeld dat kan veranderen, en de definitieve tekst als je stopt. Ik en Anderen gescheiden in vergaderingen."
             ],
             [
               "Parakeet TDT 0.6B v3",
@@ -666,7 +666,7 @@
           "table": [
             [
               "<code>--engine, --model, --backend</code>",
-              "Id’s uit <code>--list-engines</code> en <code>--list-models</code>. Geef je geen van deze opties op, dan wordt het model gebruikt dat in de app is geselecteerd (of het standaardmodel, met een waarschuwing, als de instellingen niet kunnen worden gelezen). Geef je er wel een op, dan wordt de bewaarde selectie genegeerd: de engine is dan standaard <code>kyutai</code>, het model het eerste van die engine en de backend de aanbevolen backend. Kies voor Nederlands dus zelf een andere engine."
+              "Id’s uit <code>--list-engines</code> en <code>--list-models</code>. Geef je geen van deze opties op, dan wordt het model gebruikt dat in de app is geselecteerd (of het standaardmodel, met een waarschuwing, als de instellingen niet kunnen worden gelezen). Geef je er wel een op, dan wordt de bewaarde selectie genegeerd: de engine is dan standaard <code>whisper</code>, het model het eerste van die engine en de backend de aanbevolen backend."
             ],
             [
               "<code>--repeat N</code>",

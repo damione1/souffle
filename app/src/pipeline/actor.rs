@@ -4158,6 +4158,103 @@ mod tests {
     }
 
     #[test]
+    fn a_model_unloaded_during_an_error_is_reloaded_by_the_next_attempt() {
+        use crate::engine::TranscriptionRuntimePhase;
+        use crate::state_machine::{AppStateMachine, FailureSource, StateAction};
+
+        let (audio_tx, audio_rx) = unbounded();
+        let actor = Arc::new(
+            EngineActorHandle::spawn(
+                audio_rx,
+                Arc::new(std::sync::atomic::AtomicU64::new(0)),
+                Arc::new(Mutex::new(None)),
+                Box::new(|_| Ok(Box::new(MockEngine::new()))),
+            )
+            .unwrap(),
+        );
+        let profile = default_transcription_profile();
+        actor
+            .load_model(profile.clone(), PathBuf::from("/tmp"))
+            .unwrap();
+        let (db, _dir) = crate::test_helpers::fixtures::test_db();
+        let (commands, _commands_rx) = unbounded();
+        let state = Arc::new(crate::state::AppState::new(
+            commands,
+            Arc::clone(&actor),
+            Arc::new(db),
+            Arc::new(std::sync::atomic::AtomicU32::new(0)),
+        ));
+        *state.machine.lock().unwrap() = AppStateMachine::RecordingMeeting {
+            profile: profile.clone(),
+            session_id: 1,
+            meeting_id: "fixture".into(),
+        };
+        actor.attach_app(Arc::clone(&state));
+
+        actor
+            .start_session(1, session_config(), Box::new(|_| {}))
+            .unwrap();
+        actor.set_unload_timeout_for_test(Duration::from_millis(50));
+        audio_tx
+            .send(AudioMessage::SessionFailed {
+                session_id: 1,
+                reason: "microphone lost".into(),
+            })
+            .unwrap();
+        assert!(wait_for(
+            || actor.loaded_engine_info().is_none(),
+            Duration::from_secs(5)
+        ));
+        // The actor answers only once the idle unload has told the app.
+        actor.stop_session(Duration::from_secs(5)).unwrap();
+
+        match state.current_machine_state().unwrap() {
+            AppStateMachine::Error {
+                source, message, ..
+            } => {
+                assert_eq!(source, FailureSource::AudioCapture);
+                assert_eq!(message, "microphone lost");
+            }
+            AppStateMachine::Idle
+            | AppStateMachine::Downloading { .. }
+            | AppStateMachine::Downloaded { .. }
+            | AppStateMachine::Loading { .. }
+            | AppStateMachine::Ready { .. }
+            | AppStateMachine::RecordingDictation { .. }
+            | AppStateMachine::RecordingMeeting { .. }
+            | AppStateMachine::Stopping { .. }
+            | AppStateMachine::Unloading { .. } => panic!("the failure must stay visible"),
+        }
+
+        let retried = state.apply_transition(StateAction::Recover).unwrap();
+        assert_eq!(
+            retried.runtime_phase(&profile, true),
+            TranscriptionRuntimePhase::LoadRequired
+        );
+        assert!(!retried.is_model_ready());
+
+        state
+            .apply_transition(StateAction::StartLoad {
+                profile: profile.clone(),
+            })
+            .unwrap();
+        actor.set_unload_timeout(0);
+        actor.load_model(profile, PathBuf::from("/tmp")).unwrap();
+        assert!(
+            state
+                .apply_transition(StateAction::LoadComplete)
+                .unwrap()
+                .is_model_ready()
+        );
+        actor
+            .start_session(2, session_config(), Box::new(|_| {}))
+            .unwrap();
+        audio_tx.send(end_of_stream(2)).unwrap();
+        actor.stop_session(Duration::from_secs(5)).unwrap();
+        actor.shutdown().unwrap();
+    }
+
+    #[test]
     fn unload_timeout_disabled_by_default_never_unloads() {
         let mock = MockEngine::new();
         let unload_count = mock.unload_count_handle();

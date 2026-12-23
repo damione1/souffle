@@ -3,8 +3,16 @@
     "title": "Soufflé: lokaal dicteren en transcriberen op je Mac",
     "description": "Gratis opensource-app om te dicteren en vergaderingen te transcriberen op je Mac. Spraakherkenning in het Nederlands met Parakeet of Whisper, lokaal.",
     "docsTitle": "Soufflé-documentatie: installatie en handleidingen",
-    "imageAlt": "Soufflé op macOS: het venster van een lopende vergadering met een transcript dat meeloopt, naast de slogan “Je stem verlaat je Mac niet.”",
-    "docsDescription": "Installeer Soufflé, stel dicteren en vergaderingen in op je Mac, kies een spraakmodel voor Nederlands en vind hulp bij privacy, export en problemen."
+    "imageAlt": "Soufflé op macOS: het venster van een lopende vergadering met een transcript dat meeloopt, naast de slogan “Dicteer en transcribeer je vergaderingen, op je Mac.”",
+    "docsDescription": "Installeer Soufflé, stel dicteren en vergaderingen in op je Mac, kies een spraakmodel voor Nederlands en vind hulp bij privacy, export en problemen.",
+    "featureList": [
+      "Dicteren in elke Mac-app",
+      "Vergaderingen transcriberen zonder bot",
+      "Woordenlijst die van je correcties leert",
+      "Spraakfragmenten",
+      "Export naar Markdown, JSON, SRT en VTT",
+      "Lokale MCP-server"
+    ]
   },
   "nav": {
     "features": "Functies",
@@ -24,8 +32,8 @@
   "hero": {
     "badge": "macOS 13+ · APPLE SILICON",
     "titleLines": [
-      "Je stem verlaat",
-      "je Mac niet."
+      "Dicteer en transcribeer je",
+      "vergaderingen, op je Mac."
     ],
     "sub": "Met Soufflé dicteer je in je apps en transcribeer je vergaderingen op je Mac. Experimentele samenvattingen, alleen in het Frans of Engels, zijn optioneel. Gratis en open source, zonder account of API-sleutel. Met de standaardinstellingen blijft je tekst op je Mac.",
     "cta": "Download op GitHub",
@@ -50,7 +58,7 @@
       "id": "dictation",
       "mock": "dictation",
       "title": "Lokaal dicteren in je Mac-apps.",
-      "body": "Kies Parakeet of Whisper en dicteer in het Nederlands, met een livevoorbeeld terwijl je praat. Zodra je stopt, staat de definitieve tekst er. Een lokale AI-stap kan de formulering daarna nog bijschaven. Kyutai, het standaardmodel, herkent alleen Frans en Engels en is dus niet geschikt voor Nederlandse spraak naar tekst.",
+      "body": "Dicteer in het Nederlands met Whisper, het standaardmodel, of met Parakeet. Je ziet een livevoorbeeld terwijl je praat. Zodra je stopt, staat de definitieve tekst er. Een lokale AI-stap kan de formulering daarna nog bijschaven. Kyutai herkent alleen Frans en Engels en is dus niet geschikt voor Nederlandse spraak naar tekst.",
       "bullets": [
         "Een livevoorbeeld tijdens het spreken, dat kan veranderen tot je stopt",
         "Druk één keer om te starten en te stoppen, of houd de sneltoets ingedrukt om te praten, ook met één losse speciale toets",
@@ -101,8 +109,6 @@
     "cards": [
       {
         "name": "Kyutai STT 1B FR/EN",
-        "tag": "Standaard",
-        "featured": true,
         "desc": "Alleen Frans en Engels, met tekst terwijl je praat. Dicteer je in het Nederlands, kies dan Parakeet of Whisper.",
         "chips": [
           "2,4 GB",
@@ -123,6 +129,8 @@
       },
       {
         "name": "Whisper Large V3 Turbo",
+        "tag": "Standaard",
+        "featured": true,
         "desc": "Meertalig, ook Nederlands, via whisper.cpp op de GPU. Toont een livevoorbeeld en rondt het transcript af als je stopt.",
         "chips": [
           "1,6 GB",

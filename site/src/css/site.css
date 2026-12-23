@@ -194,11 +194,13 @@ html { scrollbar-color: var(--ink) var(--paper); }
 [data-fit] { display: flex; flex-direction: column; align-items: flex-start; }
 [data-fit] .hl {
   display: inline-block; white-space: nowrap;
-  font-size: clamp(30px, 8.4vw, 132px);
+  font-size: clamp(24px, 7.6vw, 132px);
 }
+/* Capitals with an accent on the second line need air under the first. */
+:lang(fr) .t-xl[data-fit], :lang(pt) .t-xl[data-fit] { line-height: 0.98; }
 .close-title { font-size: clamp(36px, 7.4vw, 102px); overflow-wrap: break-word; }
 .hero-copy { display: flex; flex-direction: column; gap: 12px; }
-.hero-category { color: var(--ox); font-weight: 600; }
+.hero-copy .hero-category { color: var(--ox); font-weight: 600; }
 .demo-label { padding-top: 12px; }
 .t-l, .bill-1, .bill-2, .bill-3, .bill-4 {
   line-height: 0.9;

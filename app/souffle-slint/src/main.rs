@@ -23,6 +23,7 @@ mod ia_ui;
 mod keyboard_layout;
 mod lists_ui;
 mod live_edit;
+mod lost_session_ui;
 mod markdown;
 mod meeting_idle_ui;
 mod mic_stall_ui;
@@ -1354,8 +1355,8 @@ fn load_transcription_model_state(
 /// startup and native transitions all read the same backend snapshot, including
 /// background loads and idle unloads. No poll timer or optimistic ready flag.
 /// Every state transition asks for a runtime refresh, and each refresh reads the
-/// status on its own blocking thread. Two transitions back to back (the idle
-/// unload does Unload then UnloadComplete) can finish out of order, and the
+/// status on its own blocking thread. Two transitions back to back (a model
+/// swap does Unload then UnloadComplete) can finish out of order, and the
 /// stale "Unloading" read used to land last and freeze the header and the
 /// Dictate / Meeting buttons. Only the newest refresh may write the window.
 static MODEL_REFRESH_GENERATION: AtomicU64 = AtomicU64::new(0);
@@ -2313,6 +2314,13 @@ fn replay_pending_stop(window: &MainWindow, pending_stop: &AtomicBool) {
     }
 }
 
+/// The start succeeded: applies what happened to the session meanwhile, while
+/// the view still belonged to the start.
+fn recording_started(window: &MainWindow, handle: &AppHandle, pending_stop: &AtomicBool) {
+    replay_pending_stop(window, pending_stop);
+    lost_session_ui::state_changed(window, handle);
+}
+
 /// Anchors the live elapsed clock to the real recording start time (AC6,
 /// SOU-022): seeds the view's offset from the accumulator's
 /// `session_started_at` wall clock, so the toolbar chrono neither drifts
@@ -2969,12 +2977,48 @@ fn dictation_transcript_disposition(
     }
 }
 
-/// A meeting that failed to stop: its recording view closes all the same.
-fn settle_failed_stop(window: &MainWindow, handle: &AppHandle, error: String) {
+/// A meeting that failed to stop, or whose session died: its recording view
+/// closes all the same, once the notes typed since the last autosave are saved.
+fn settle_failed_stop(window: &MainWindow, handle: &AppHandle, mut error: String) {
     tracing::error!("Failed to stop meeting: {}", log_safe(&error));
+    if let Some(meeting_id) = handle.take_lost_meeting() {
+        let notes = window.get_live_notes().to_string();
+        match souffle_lib::commands::save_meeting_notes(Arc::clone(handle), meeting_id, Some(notes))
+        {
+            Ok(()) => window.set_live_notes("".into()),
+            Err(e) => error = format!("{error} {}", UserAction::SaveNotes.failed(e)),
+        }
+    }
     set_recording_idle(window);
     show_meeting_failure(window, error.into());
     refresh_timeline(window, handle);
+}
+
+/// A dictation whose session ended: its recording view closes, and what was
+/// heard stays in an editable recovery card if it did not end well.
+fn settle_stopped_dictation(
+    window: &MainWindow,
+    live_state: &LiveTranscriptState,
+    stopped: Result<(), String>,
+) {
+    let disposition =
+        dictation_transcript_disposition(DictationEndIntent::Finalize, stopped.is_ok());
+    match stopped {
+        Ok(()) => window.set_transcription_status_message("".into()),
+        Err(e) => {
+            tracing::error!("Failed to stop dictation: {}", log_safe(&e));
+            window.set_transcription_status_message(e.into());
+        }
+    }
+    if disposition == DictationTranscriptDisposition::RetainForRecovery {
+        let recovery = merge_recovery_text(
+            &window.get_dictation_recovery_text(),
+            &window.get_live_text(),
+        );
+        window.set_dictation_recovery_text(recovery.into());
+    }
+    clear_live_transcript(window, live_state);
+    set_recording_idle(window);
 }
 
 async fn stop_meeting(handle: AppHandle) -> Result<String, String> {
@@ -4708,7 +4752,7 @@ fn wire_callbacks(
             souffle_lib::commands::dictation_start_finished(&handle);
             if let Err(e) = weak.upgrade_in_event_loop(move |window| {
                 match settle_recording_start(&window, result) {
-                    Ok(()) => replay_pending_stop(&window, &pending_stop),
+                    Ok(()) => recording_started(&window, &handle, &pending_stop),
                     Err(e) => window.set_transcription_status_message(e.into()),
                 }
             }) {
@@ -4751,7 +4795,7 @@ fn wire_callbacks(
                 match settle_recording_start(&window, result) {
                     Ok(()) => {
                         anchor_live_elapsed_offset(&window, &handle_for_accumulator);
-                        replay_pending_stop(&window, &pending_stop);
+                        recording_started(&window, &handle_for_accumulator, &pending_stop);
                     }
                     Err(e) => window.set_meeting_status_message(e.into()),
                 }
@@ -4916,28 +4960,7 @@ fn wire_callbacks(
                 let live_state = live_state_for_closure.clone();
                 let refresh_handle = handle_for_refresh.clone();
                 if let Err(e) = weak.upgrade_in_event_loop(move |window| {
-                    let disposition = dictation_transcript_disposition(
-                        DictationEndIntent::Finalize,
-                        stopped.is_ok(),
-                    );
-                    match stopped {
-                        Ok(()) => window.set_transcription_status_message("".into()),
-                        Err(e) => {
-                            tracing::error!("Failed to stop dictation: {}", log_safe(&e));
-                            window.set_transcription_status_message(e.into());
-                        }
-                    }
-                    if disposition == DictationTranscriptDisposition::RetainForRecovery {
-                        // IdleView keeps what was heard in an editable
-                        // recovery card until copy/discard.
-                        let recovery = merge_recovery_text(
-                            &window.get_dictation_recovery_text(),
-                            &window.get_live_text(),
-                        );
-                        window.set_dictation_recovery_text(recovery.into());
-                    }
-                    clear_live_transcript(&window, &live_state);
-                    set_recording_idle(&window);
+                    settle_stopped_dictation(&window, &live_state, stopped);
                     sync_dictation_finalizing(&window);
                     refresh_timeline(&window, &refresh_handle);
                 }) {
@@ -5249,7 +5272,7 @@ fn wire_callbacks(
                 match settle_recording_start(&window, result) {
                     Ok(()) => {
                         anchor_live_elapsed_offset(&window, &state);
-                        replay_pending_stop(&window, &pending_stop);
+                        recording_started(&window, &state, &pending_stop);
                     }
                     Err(e) => window.set_meeting_detail_resume_error(e.into()),
                 }
@@ -5681,7 +5704,7 @@ fn wire_callbacks(
                 match settle_recording_start(&window, result) {
                     Ok(()) => {
                         anchor_live_elapsed_offset(&window, &handle_for_accumulator);
-                        replay_pending_stop(&window, &pending_stop);
+                        recording_started(&window, &handle_for_accumulator, &pending_stop);
                     }
                     Err(e) => window.set_meeting_status_message(e.into()),
                 }
@@ -7640,6 +7663,7 @@ fn dispatch_native_action(
             action_guards::refresh(window);
             refresh_model_runtime(window.as_weak(), handle.clone());
             wake_resume_ui::state_changed(window, handle);
+            lost_session_ui::state_changed(window, handle);
             participants_ui::state_changed(window, handle);
         }
         NativeAction::MeetingDeletePermissionsChanged => action_guards::refresh(window),

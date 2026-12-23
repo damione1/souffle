@@ -1,10 +1,18 @@
 {
   "meta": {
-    "title": "Soufflé: private speech-to-text for macOS",
-    "description": "Free, open-source dictation and meeting transcription for Mac. Local speech models, French and English, and experimental local meeting summaries.",
+    "title": "Soufflé: free offline dictation and transcription for Mac",
+    "description": "Dictate into your Mac apps and transcribe meetings offline, with no account and no word limit. Open source, and it learns from your corrections.",
     "docsTitle": "Soufflé documentation: Mac setup and guides",
-    "imageAlt": "Soufflé on macOS: a live meeting window with a running transcript, beside the tagline “Your voice never leaves your Mac.”",
-    "docsDescription": "Install Soufflé, set up dictation and meetings on Mac, choose a local speech model and find privacy, export and troubleshooting guides."
+    "imageAlt": "Soufflé on macOS: a live meeting window with a running transcript, beside the tagline “Dictate and transcribe meetings, on your Mac.”",
+    "docsDescription": "Install Soufflé, set up dictation and meetings on Mac, choose a local speech model and find privacy, export and troubleshooting guides.",
+    "featureList": [
+      "Dictation in any Mac app",
+      "Meeting transcription without a bot",
+      "Custom dictionary that learns from corrections",
+      "Voice snippets",
+      "Export to Markdown, JSON, SRT and VTT",
+      "Local MCP server"
+    ]
   },
   "nav": {
     "features": "Features",
@@ -24,10 +32,10 @@
   "hero": {
     "badge": "macOS 13+ · APPLE SILICON",
     "titleLines": [
-      "Your voice never",
-      "leaves your Mac."
+      "Dictate and transcribe",
+      "meetings, on your Mac."
     ],
-    "sub": "Soufflé dictates into your apps and transcribes meetings on your Mac, with optional experimental summaries. Free and open source, with no account or API key. Text stays local with the default settings.",
+    "sub": "Dictate into your Mac apps and transcribe your meetings, without sending audio anywhere. Free and open source: no account, no subscription, no word limit. Text stays local with the default settings.",
     "cta": "Download on GitHub",
     "note": "Free and open source",
     "caption": "A live meeting transcript, separating you from everyone else. No virtual audio device, nothing uploaded.",
@@ -50,14 +58,14 @@
       "id": "dictation",
       "mock": "dictation",
       "title": "Local dictation in your Mac apps.",
-      "body": "With the default model the text streams in while you are still talking, punctuated and capitalised. A local pass can tidy the phrasing before you use it, and that same model handles French and English without you switching anything.",
+      "body": "The default model, Whisper, shows a live preview while you are still talking, then settles the text, punctuated and capitalised, when you stop. A local pass can tidy the phrasing before you use it, and that same model handles French, English and many other languages without you switching anything.",
       "bullets": [
-        "Text appears as you speak, not once you stop",
+        "A live preview as you speak, the final text when you stop",
         "Press once to start and stop, or hold to talk, including on a lone modifier key",
         "Say a trigger phrase, even in the middle of a sentence, to insert a voice snippet",
         "Make the same correction after two dictations, and Soufflé keeps the spelling",
         "A local LLM pass polishes the wording when a provider is available, with editable prompts",
-        "French and English on the same model, no switching"
+        "French, English and many more languages on the same model, no switching"
       ],
       "overlayAfter": true
     },
@@ -101,9 +109,7 @@
     "cards": [
       {
         "name": "Kyutai STT 1B FR/EN",
-        "tag": "Default",
-        "featured": true,
-        "desc": "French and English, streaming as you talk. The one most people should stay on.",
+        "desc": "French and English only, streaming as you talk.",
         "chips": [
           "2.4 GB",
           "Streaming",
@@ -123,6 +129,8 @@
       },
       {
         "name": "Whisper Large V3 Turbo",
+        "tag": "Default",
+        "featured": true,
         "desc": "Multilingual, through whisper.cpp on the GPU. Shows live previews and finalizes the transcript when you stop.",
         "chips": [
           "1.6 GB",
