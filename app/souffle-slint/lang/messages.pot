@@ -666,6 +666,10 @@ msgstr ""
 msgid "home.meeting.timeout"
 msgstr ""
 
+#: ui/components/error_labels.slint:29
+msgid "home.microphone.denied"
+msgstr ""
+
 #: ui/components/live_transcript_paragraph.slint:55
 msgid "recording.correct"
 msgstr ""

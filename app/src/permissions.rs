@@ -113,16 +113,21 @@ pub struct RepairAccessibilityResult {
 /// `TCCAccessRequest` / `requestAccess` / a tap mount.
 pub fn snapshot() -> PermissionStatus {
     PermissionStatus {
-        microphone: microphone_snapshot_state(
-            microphone_authorization_status(),
-            MICROPHONE_GRANT_OBSERVED.load(Ordering::Relaxed),
-        ),
+        microphone: microphone_status(),
         system_audio: system_audio_status(),
         accessibility: accessibility_status(),
         // EventKit has a real read-only status API, so the snapshot is truthful
         // here (no probe needed).
         calendar: crate::calendar::authorization_state(),
     }
+}
+
+/// Live microphone status, read without prompting or opening a device.
+pub fn microphone_status() -> PermState {
+    microphone_snapshot_state(
+        microphone_authorization_status(),
+        MICROPHONE_GRANT_OBSERVED.load(Ordering::Relaxed),
+    )
 }
 
 /// Live system-audio status, read without creating any audio object.
