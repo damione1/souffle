@@ -1,4 +1,4 @@
-import { AvatarShape, ButtonIntent, ControlSize, ControlWidth, KitAvatar, KitDivider, KitIcon, KitMetrics, KitPressable, KitSegmentedControl, KitThemeContext, OptionRow, Ownership, SegmentedAppearance, Tone } from "@kit";
+import { AvatarShape, ButtonIntent, ControlSize, ControlWidth, KitAvatar, KitDivider, KitIcon, KitKeyResult, KitMetrics, KitPressable, KitSegmentedControl, KitThemeContext, OptionRow, Ownership, SegmentedAppearance, Tone } from "@kit";
 import { LucideShapes } from "@kit-icons/shapes.slint";
 import { LucideAccount } from "@kit-icons/account.slint";
 import { LucideText } from "@kit-icons/text.slint";
@@ -38,17 +38,14 @@ export component TimelineItemRow inherits Rectangle {
     in property <bool> expanded: false;
     in property <bool> first: false;
 
-    // Driven by the parent list (`TimelineSection`), not owned locally: a
-    // plain `TouchArea` click doesn't grab keyboard focus in Slint, so a
-    // local `focus-lost`-based reset never fired when clicking a *different*
-    // row - only a single shared "which row is confirming" id one level up
-    // can be cleared by any other row's click. See `TimelineSection`'s
-    // `confirming-delete-id`.
+    // Driven by the parent list (`TimelineSection`), not owned locally: one
+    // row at most waits for a confirmation. See its `confirming-delete-id`.
     in property <bool> confirming-delete: false;
     callback opened();
     callback removed();
     callback copy-requested(string /* the version on screen */);
     callback confirm-delete-requested();
+    callback confirm-delete-cancelled();
 
     property <MeetingDeletePermission> delete-permission: ActionGuards.meeting-delete(root.entry.id, ActionGuards.revision);
     property <bool> delete-blocked: root.entry.kind == TimelineKind.meeting && root.delete-permission.blocked;
@@ -277,8 +274,20 @@ export component TimelineItemRow inherits Rectangle {
                             text: root.confirm-shown ? @tr("history.item.confirm") : "";
                             activated => {
                                 if root.delete-blocked { return; }
-                                if root.confirming-delete { root.removed(); }
-                                else { root.confirm-delete-requested(); }
+                                if root.confirming-delete { root.removed(); return; }
+                                // Assistive technology presses without focusing.
+                                self.take-focus-quietly();
+                                root.confirm-delete-requested();
+                            }
+                            focus-observed(focused) => {
+                                if !focused && root.confirming-delete { root.confirm-delete-cancelled(); }
+                            }
+                            key-event(event) => {
+                                if event.text == Key.Escape && root.confirming-delete {
+                                    root.confirm-delete-cancelled();
+                                    return KitKeyResult.accept;
+                                }
+                                return KitKeyResult.reject;
                             }
                         }
 
