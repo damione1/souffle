@@ -2028,6 +2028,7 @@ mod tests {
             pronunciation: pronunciation.map(str::to_string),
             category: None,
             created_at: String::new(),
+            to_review: Vec::new(),
         }
     }
 

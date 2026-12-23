@@ -307,6 +307,15 @@ impl Database {
                         .map_err(|e| format!("Schema migration v21 (observations): {e}"))
                 })?;
             }
+
+            if current_version < 22 {
+                // Created empty: nothing recorded where the words already
+                // there come from, so they count as reviewed.
+                migration_step(&mut conn, 22, |tx| {
+                    tx.execute_batch(schema::CREATE_DICTIONARY_UNREVIEWED)
+                        .map_err(|e| format!("Schema migration v22 (dictionary review): {e}"))
+                })?;
+            }
             info!("Schema migration complete");
         }
 

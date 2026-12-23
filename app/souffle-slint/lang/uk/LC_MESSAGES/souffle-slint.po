@@ -3530,3 +3530,30 @@ msgstr "Повторити"
 #: ui/components/settings/about_section.slint:56
 msgid "update.dialog.download"
 msgstr "Завантажити оновлення"
+
+#: ui/components/settings/dictionary_section.slint:388
+msgid "settings.dictionary.review.badge"
+msgstr "На перевірку"
+
+#: ui/components/settings/dictionary_section.slint:405
+msgid "settings.dictionary.review.validate"
+msgstr "Підтвердити"
+
+#: ui/components/settings/dictionary_section.slint:406
+msgid "settings.dictionary.review.validateLabel"
+msgstr "Підтвердити {}"
+
+#: ui/idle_view.slint:151
+msgid "home.dictionaryReview.title"
+msgid_plural "home.dictionaryReview.title.plural"
+msgstr[0] "{n} слово у словнику на перевірку"
+msgstr[1] "{n} слова у словнику на перевірку"
+msgstr[2] "{n} слів у словнику на перевірку"
+
+#: ui/idle_view.slint:152
+msgid "home.dictionaryReview.hint"
+msgstr "Soufflé додав те, чого навчився з ваших виправлень. Словник виправляє ваші транскрипції: помилка, що повторюється, може походити з нього."
+
+#: ui/idle_view.slint:153
+msgid "home.dictionaryReview.open"
+msgstr "Відкрити словник"

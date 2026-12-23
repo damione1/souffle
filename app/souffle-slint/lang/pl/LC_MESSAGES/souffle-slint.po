@@ -3407,3 +3407,30 @@ msgstr "Spróbuj ponownie"
 #: ui/components/settings/about_section.slint:56
 msgid "update.dialog.download"
 msgstr "Pobierz uaktualnienie"
+
+#: ui/components/settings/dictionary_section.slint:388
+msgid "settings.dictionary.review.badge"
+msgstr "Do sprawdzenia"
+
+#: ui/components/settings/dictionary_section.slint:405
+msgid "settings.dictionary.review.validate"
+msgstr "Zatwierdź"
+
+#: ui/components/settings/dictionary_section.slint:406
+msgid "settings.dictionary.review.validateLabel"
+msgstr "Zatwierdź {}"
+
+#: ui/idle_view.slint:151
+msgid "home.dictionaryReview.title"
+msgid_plural "home.dictionaryReview.title.plural"
+msgstr[0] "{n} słowo do sprawdzenia w słowniku"
+msgstr[1] "{n} słowa do sprawdzenia w słowniku"
+msgstr[2] "{n} słów do sprawdzenia w słowniku"
+
+#: ui/idle_view.slint:152
+msgid "home.dictionaryReview.hint"
+msgstr "Soufflé dodał to, czego nauczył się z Twoich poprawek. Słownik poprawia Twoje transkrypcje: powtarzający się błąd może pochodzić właśnie z niego."
+
+#: ui/idle_view.slint:153
+msgid "home.dictionaryReview.open"
+msgstr "Otwórz słownik"
