@@ -12,7 +12,9 @@ use crate::settings::{
     PolishTemplateId,
 };
 
-use super::polish_prompt::{check_answer, polish_request, strip_answer_labels};
+use super::polish_prompt::{
+    check_answer, language_too_uncertain, polish_request, strip_answer_labels,
+};
 use super::{
     GenerationError, PolishFailure, PolishOutcome, PolishRejection, PolishSkip, SummarizeProgress,
     SummaryProviderKind, apple_intelligence_available, choose_summary_model,
@@ -311,9 +313,9 @@ pub fn dictation_polish_applies(settings: &AppSettings, focused_app: Option<&str
     resolve_app_branch(settings, focused_app).polishes()
 }
 
-/// Returns immediately when polish does not apply to `focused_app` or the
-/// stripped input is blank. Callers can skip provider probing when this
-/// returns `Some`.
+/// Returns immediately when polish does not apply to `focused_app`, the
+/// stripped input is blank, or a shipped style cannot tell its language.
+/// Callers can skip provider probing when this returns `Some`.
 pub fn early_polish_dictation_result(
     settings: &AppSettings,
     raw_text: &str,
@@ -321,7 +323,8 @@ pub fn early_polish_dictation_result(
 ) -> Option<DictationPolishResult> {
     let stripped = strip_invisible_chars(raw_text);
 
-    if let Some(skip) = resolve_app_branch(settings, focused_app).skip() {
+    let resolution = resolve_app_branch(settings, focused_app);
+    if let Some(skip) = resolution.skip() {
         return Some(DictationPolishResult::kept(
             stripped.trim(),
             PolishOutcome::Skipped(skip),
@@ -335,7 +338,16 @@ pub fn early_polish_dictation_result(
         ));
     }
 
-    None
+    let uncertain = resolution.template().is_some_and(|template| {
+        effective_template_prompt(template)
+            .is_ok_and(|prompt| language_too_uncertain(&template.id, &prompt, &stripped))
+    });
+    uncertain.then(|| {
+        DictationPolishResult::kept(
+            stripped.trim(),
+            PolishOutcome::Skipped(PolishSkip::UncertainLanguage),
+        )
+    })
 }
 
 /// User-edited template prompts fall back to shipped defaults when cleared.
@@ -1664,8 +1676,12 @@ mod tests {
                 .id,
             "bullets"
         );
-        assert!(early_polish_dictation_result(&settings, "Hello", Some("Mail")).is_none());
-        assert!(early_polish_dictation_result(&settings, "Hello", Some("Notes")).is_some());
+        assert!(
+            early_polish_dictation_result(&settings, "See you tomorrow", Some("Mail")).is_none()
+        );
+        assert!(
+            early_polish_dictation_result(&settings, "See you tomorrow", Some("Notes")).is_some()
+        );
     }
 
     #[test]
@@ -2664,7 +2680,7 @@ mod tests {
             ..AppSettings::default()
         };
 
-        assert!(early_polish_dictation_result(&settings, "hello", None).is_none());
+        assert!(early_polish_dictation_result(&settings, "see you tomorrow", None).is_none());
     }
 
     #[test]
