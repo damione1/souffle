@@ -86,6 +86,7 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
     },
     messages: MessageStrings {
         meeting_title: "Reunião {day}/{month}/{year}",
+        date: "{day}/{month}/{year}",
         updated_to: "Atualizado para v{version}.",
         see_release_notes: "Veja as notas da versão no GitHub.",
         dictation_copied: "Texto do ditado copiado para a área de transferência.",

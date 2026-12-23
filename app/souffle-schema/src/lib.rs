@@ -28,6 +28,8 @@ pub const FLUSH_LIVE_MEETING_REQUEST: &[u8] = b"flush-live-meeting";
 /// sidecar NULL-projects compact fields for older database schemas.
 /// Version 19 keeps the text a dictation was heard as next to the pasted
 /// one, with the result of its rewrite. The sidecar reads neither.
+/// Version 20 records where in a dictation a voice snippet counts. The
+/// sidecar does not read snippets.
 /// Version 21 counts the dictations in which a correction was made. The
 /// sidecar does not read it.
 ///

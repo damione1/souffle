@@ -183,7 +183,7 @@ pub const CREATE_DICTIONARY_OBSERVATIONS: &str = "
 
 /// Voice snippets (SOU-035). `trigger_key` is the case- and accent-folded
 /// form of `trigger` (see `db::snippets::fold_trigger`); uniqueness lives on
-/// it so two triggers the matcher cannot tell apart never coexist.
+/// it so two spellings of one trigger never coexist.
 pub const CREATE_SNIPPETS: &str = "
     CREATE TABLE IF NOT EXISTS snippets (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -577,6 +577,17 @@ pub fn migrate_snippets_to_v15(conn: &Connection) -> Result<(), String> {
     Ok(())
 }
 
+/// Where a trigger counts. Existing ones only ever counted at the start.
+pub fn migrate_snippets_to_v20(conn: &Connection) -> Result<(), String> {
+    conn.execute(
+        "ALTER TABLE snippets ADD COLUMN placement TEXT NOT NULL DEFAULT 'start'
+         CHECK (placement IN ('start', 'anywhere'))",
+        [],
+    )
+    .map_err(|e| format!("Snippet placement migration: {e}"))?;
+    Ok(())
+}
+
 pub fn migrate_speaker_embeddings_to_v13(conn: &Connection) -> Result<(), String> {
     conn.execute(
         "DELETE FROM speakers WHERE id NOT IN (
@@ -878,6 +889,8 @@ mod tests {
         conn.execute_batch(&create_schema_version()).unwrap();
         conn.execute_batch(&create_dictation_entries()).unwrap();
         conn.execute_batch(&super::create_text_search()).unwrap();
+        // Every real v18 database has the snippets a later migration alters.
+        conn.execute_batch(super::CREATE_SNIPPETS).unwrap();
         conn.execute(
             "INSERT INTO dictation_entries (id, text, timestamp)
              VALUES ('old', 'Phrase d''avant la migration', '2026-01-01T00:00:00Z')",
@@ -938,6 +951,41 @@ mod tests {
         assert_eq!(db.search_text("migration", 20).unwrap().len(), 1);
     }
 
+    /// SOU-338 AC5: a snippet saved before the choice existed keeps its text
+    /// and still only counts at the start.
+    #[test]
+    fn v19_migrate_to_v20_keeps_snippets_counting_at_the_start() {
+        use crate::snippets::SnippetPlacement;
+
+        let dir = TempDir::new().unwrap();
+        let db_path = dir.path().join("test.db");
+
+        let conn = Connection::open(&db_path).unwrap();
+        conn.execute_batch(&create_schema_version()).unwrap();
+        conn.execute_batch(super::CREATE_SNIPPETS).unwrap();
+        conn.execute(
+            "INSERT INTO snippets (trigger, trigger_key, expansion, created_at)
+             VALUES ('Signature été', 'signature ete', '  Bien à vous,' || char(10), '2026-01-01T00:00:00Z')",
+            [],
+        )
+        .unwrap();
+        conn.execute("INSERT INTO schema_version (version) VALUES (19)", [])
+            .unwrap();
+        drop(conn);
+
+        let db = Database::open(&db_path).unwrap();
+        let snippets = db.list_snippets().unwrap();
+        assert_eq!(snippets.len(), 1);
+        assert_eq!(snippets[0].trigger, "Signature été");
+        assert_eq!(snippets[0].expansion, "  Bien à vous,\n");
+        assert_eq!(snippets[0].created_at, "2026-01-01T00:00:00Z");
+        assert_eq!(snippets[0].placement, SnippetPlacement::Start);
+        assert!(
+            db.add_snippet("SIGNATURE ETE", "x", SnippetPlacement::Anywhere)
+                .is_err()
+        );
+    }
+
     /// SOU-119: the verdict column is added by a plain ALTER, and existing
     /// meetings keep their row with a NULL value. No value is computed from
     /// the table, which is how the v3 migration went wrong (SOU-076).
@@ -950,6 +998,8 @@ mod tests {
         conn.execute_batch(&create_schema_version()).unwrap();
         conn.execute_batch(&super::create_meetings_v3()).unwrap();
         conn.execute_batch(&create_dictation_entries()).unwrap();
+        // Every real v15 database has the snippets a later migration alters.
+        conn.execute_batch(super::CREATE_SNIPPETS).unwrap();
         conn.execute(
             "INSERT INTO meetings (
                 id, title, started_at, ended_at, duration_seconds,

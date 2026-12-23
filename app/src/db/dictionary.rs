@@ -699,6 +699,8 @@ mod tests {
                 )
                 .unwrap();
             }
+            conn.execute("ALTER TABLE snippets DROP COLUMN placement", [])
+                .unwrap();
         }
         db.conn
             .acquire()
