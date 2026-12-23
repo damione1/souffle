@@ -1167,7 +1167,7 @@
       "icon": "warning",
       "blocks": [
         {
-          "p": "Soufflé prüft die Antwort vor dem Einsetzen. Wenn das Modell nicht antwortet, wenn ein französisches oder englisches Diktat in einer anderen Sprache zurückkommt oder wenn bei „Bereinigung“ oder „Ohne Füllwörter“ ein Teil des Textes verloren geht, wird das Original eingesetzt und das Overlay meldet <em>Nicht überarbeitet, Originaltext beibehalten</em>. Diese Prüfungen finden nicht jeden Fehler."
+          "p": "Soufflé prüft die Antwort vor dem Einsetzen. Wenn das Modell nicht antwortet, wenn ein französisches oder englisches Diktat in einer anderen Sprache zurückkommt oder wenn bei „Bereinigung“ oder „Ohne Füllwörter“ ein Teil des Textes verloren geht, wird das Original eingesetzt und das Overlay meldet <em>Nicht überarbeitet, Originaltext beibehalten</em>. Bei einem Stil, den du geändert oder selbst erstellt hast, werden weder die Sprache noch fehlender Text geprüft. Diese Prüfungen finden nicht jeden Fehler."
         },
         {
           "p": "Bei einem Diktat von bis zu 50 Wörtern wartet Soufflé höchstens 3 Sekunden, für je 50 weitere Wörter 1 Sekunde mehr und nie länger als 8 Sekunden. Danach wird das Original eingesetzt. Öffnest du das Diktat im Verlauf, steht dort, dass das Zeitlimit überschritten wurde."

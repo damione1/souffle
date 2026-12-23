@@ -1167,7 +1167,7 @@
       "icon": "warning",
       "blocks": [
         {
-          "p": "Soufflé comprueba la respuesta antes de pegarla. Si el modelo no responde, si un dictado en francés o inglés vuelve en otro idioma, o si Limpieza o Sin muletillas pierde parte del texto, sale el original y el panel indica <em>Sin reformular, se conserva el texto original</em>. Estas comprobaciones no detectan todos los errores."
+          "p": "Soufflé comprueba la respuesta antes de pegarla. Si el modelo no responde, si un dictado en francés o inglés vuelve en otro idioma, o si Limpieza o Sin muletillas pierde parte del texto, sale el original y el panel indica <em>Sin reformular, se conserva el texto original</em>. En un estilo que hayas modificado o creado, no se comprueban ni el idioma ni la pérdida de texto. Estas comprobaciones no detectan todos los errores."
         },
         {
           "p": "Soufflé espera hasta 3 segundos para un dictado de 50 palabras o menos, 1 segundo más por cada 50 palabras adicionales y nunca más de 8 segundos. Después, pega el original. Al abrir ese dictado en el historial, se indica que se superó el límite de tiempo."
