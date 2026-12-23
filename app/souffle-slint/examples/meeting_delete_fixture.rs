@@ -123,6 +123,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 | NativeAction::QuitFailed(_)
                 | NativeAction::MicStallChanged
                 | NativeAction::InputDevicesChanged
+                | NativeAction::DictionaryChanged
                 | NativeAction::SystemWokeUp
                 | NativeAction::UpdateAvailable { .. } => {}
             }

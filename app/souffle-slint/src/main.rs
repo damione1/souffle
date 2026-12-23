@@ -7246,6 +7246,7 @@ fn wire_callbacks(
         }
     });
     lists_ui::connect_dictionary_editing(window, tauri_handle.clone(), lists_models.clone());
+    lists_ui::connect_dictionary_reload(window, tauri_handle.clone(), lists_models.clone());
 
     let weak = window.as_weak();
     let handle = tauri_handle.clone();
@@ -7739,6 +7740,7 @@ fn dispatch_native_action(
                 reload();
             }
         }),
+        NativeAction::DictionaryChanged => window.invoke_settings_dictionary_reload_requested(),
         NativeAction::MicStallChanged => MIC_STALL_BANNER.with(|slot| {
             if let Some(banner) = slot.borrow().as_ref() {
                 banner.borrow_mut().project(
