@@ -89,7 +89,7 @@ safetensors = "0.7"
 reqwest = { version = "0.12", features = ["stream", "blocking"] }
 futures-util = "0.3"
 sha2 = "0.10"
-tokenizers = { version = "=0.23.1", default-features = false, features = ["onig"] }
+tokenizers = { version = "=0.23.2", default-features = false, features = ["onig"] }
 
 # Phase 6: Whisper engine via whisper.cpp
 whisper-rs = { version = "0.16", features = ["metal", "tracing_backend"] }
@@ -100,12 +100,13 @@ rusqlite = { version = "0.33", features = ["bundled-full"] }
 # NFD + strip-marks fold the frontend matcher applies.
 unicode-normalization = "0.1"
 
-# Pipeline quality filters + Parakeet (all share the bundled ONNX Runtime
-# dylib via ort load-dynamic — never link onnxruntime statically here, its
-# protobuf copy corrupts sentencepiece's; see commit 508f3a4)
-vad-rs = { git = "https://github.com/cjpais/vad-rs", default-features = false, features = ["load-dynamic"] }
-ort = { version = "=2.0.0-rc.12", default-features = false, features = ["load-dynamic"] }
-parakeet-rs = { version = "=0.3.6", default-features = false, features = ["load-dynamic"] }
+# Silero VAD + Parakeet (both share the bundled ONNX Runtime dylib via ort
+# load-dynamic: never link onnxruntime statically here, its protobuf copy
+# corrupts sentencepiece's; see commit 508f3a4). parakeet-rs pins its ort
+# release exactly, so the two versions move together. api-24 is the level of
+# the bundled libonnxruntime 1.24: ort refuses a library older than its level.
+ort = { version = "=2.0.0-rc.15", default-features = false, features = ["load-dynamic", "api-24", "tracing"] }
+parakeet-rs = { version = "=0.5.0", default-features = false, features = ["load-dynamic"] }
 strsim = "0.11"
 regex = "1"
 
