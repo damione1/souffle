@@ -499,7 +499,8 @@ impl SettingsDraftController {
         self.flush_before_exit(on_exit);
     }
 
-    /// Flush any pending/retained Settings draft, then run `on_exit` once the
+    /// Store the meeting notes still waiting for their autosave, flush any
+    /// pending/retained Settings draft, then run `on_exit` once the
     /// flush confirms nothing is left unsaved (`QuitCompletion::Exit`); a
     /// non-commit instead re-opens Settings with the surviving draft and
     /// error, and `on_exit` never runs. Keeps DB work off Slint's event
@@ -511,6 +512,14 @@ impl SettingsDraftController {
     /// ticket's "Zones à risque" is explicit that the updater must not grow
     /// a second copy of it and risk diverging from native-quit behavior.
     pub(crate) fn flush_before_exit(self: &Rc<Self>, on_exit: Rc<dyn Fn()>) {
+        if let Some(window) = self.window.upgrade()
+            && crate::pending_notes::flush(&window).is_err()
+        {
+            // Said on the meeting's page. The notes are no longer pending, so
+            // quitting again leaves without them.
+            let _ = crate::show_main_window(&window);
+            return;
+        }
         let batch = match begin_quit_request(&self.state) {
             QuitFlushDecision::NothingPending => None,
             QuitFlushDecision::Start(batch) => Some(batch),
