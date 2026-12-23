@@ -3,8 +3,16 @@
     "title": "Soufflé: ditado e transcrição offline no Mac",
     "description": "Dite nos seus apps e transcreva reuniões no Mac sem bot, sem conta e sem enviar áudio para a nuvem. Grátis, open source e com modelos para português.",
     "docsTitle": "Documentação do Soufflé: guias para Mac",
-    "imageAlt": "Soufflé no macOS: uma janela de reunião ao vivo com a transcrição em andamento, ao lado da frase “Sua voz nunca sai do seu Mac.”",
-    "docsDescription": "Instale o Soufflé, configure ditado e reuniões, escolha um modelo de voz local e consulte os guias de privacidade, exportação e solução de problemas."
+    "imageAlt": "Soufflé no macOS: uma janela de reunião ao vivo com a transcrição em andamento, ao lado da frase “Dite e transcreva suas reuniões, no seu Mac.”",
+    "docsDescription": "Instale o Soufflé, configure ditado e reuniões, escolha um modelo de voz local e consulte os guias de privacidade, exportação e solução de problemas.",
+    "featureList": [
+      "Ditado em qualquer app do Mac",
+      "Transcrição de reuniões sem bot",
+      "Dicionário que aprende com suas correções",
+      "Trechos de voz",
+      "Exportação em Markdown, JSON, SRT e VTT",
+      "Servidor MCP local"
+    ]
   },
   "nav": {
     "features": "Recursos",
@@ -24,8 +32,8 @@
   "hero": {
     "badge": "macOS 13+ · APPLE SILICON",
     "titleLines": [
-      "Sua voz nunca",
-      "sai do seu Mac."
+      "Dite e transcreva suas",
+      "reuniões, no seu Mac."
     ],
     "sub": "O Soufflé escreve nos seus apps o que você dita e transcreve suas reuniões no próprio Mac, com resumos experimentais opcionais em francês ou inglês. Grátis e open source, sem conta nem chave de API. Com os ajustes padrão, o texto fica no Mac.",
     "cta": "Baixar no GitHub",

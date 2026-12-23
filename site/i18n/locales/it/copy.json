@@ -3,8 +3,16 @@
     "title": "Soufflé: dettatura e trascrizione offline per Mac",
     "description": "Dettatura vocale e trascrizione delle riunioni in locale sul Mac, anche offline. Gratis e open source, senza account e senza bot nelle chiamate.",
     "docsTitle": "Guide di Soufflé per Mac: dettatura e riunioni",
-    "imageAlt": "Soufflé su macOS: la finestra di una riunione in corso con la trascrizione che avanza, accanto alla frase “La tua voce resta sul tuo Mac.”",
-    "docsDescription": "Installa Soufflé, configura dettatura e riunioni sul Mac, scegli il modello vocale per l'italiano e trova le guide su privacy, esportazione e problemi."
+    "imageAlt": "Soufflé su macOS: la finestra di una riunione in corso con la trascrizione che avanza, accanto alla frase “Detta e trascrivi le riunioni, sul tuo Mac.”",
+    "docsDescription": "Installa Soufflé, configura dettatura e riunioni sul Mac, scegli il modello vocale per l'italiano e trova le guide su privacy, esportazione e problemi.",
+    "featureList": [
+      "Dettatura in qualsiasi app del Mac",
+      "Trascrizione delle riunioni senza bot",
+      "Dizionario che impara dalle tue correzioni",
+      "Frammenti vocali",
+      "Esportazione in Markdown, JSON, SRT e VTT",
+      "Server MCP locale"
+    ]
   },
   "nav": {
     "features": "Funzioni",
@@ -24,8 +32,8 @@
   "hero": {
     "badge": "macOS 13+ · APPLE SILICON",
     "titleLines": [
-      "La tua voce resta",
-      "sul tuo Mac."
+      "Detta e trascrivi le",
+      "riunioni, sul tuo Mac."
     ],
     "sub": "Soufflé inserisce il testo dettato nelle tue app e trascrive le riunioni sul Mac. I riepiloghi, facoltativi e sperimentali, vengono generati solo in francese o in inglese. Gratis e open source, senza account né chiave API. Con le impostazioni predefinite, il testo resta in locale.",
     "cta": "Scarica da GitHub",

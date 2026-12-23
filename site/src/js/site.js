@@ -44,7 +44,7 @@
   /* High enough that the measure is what stops a line, not the cap. */
   var MAX = 220;
   /* Low enough that the longest line still fits a 320 px phone. */
-  var MIN = 24;
+  var MIN = 18;
 
   var fit = function () {
     blocks.forEach(function (block) {

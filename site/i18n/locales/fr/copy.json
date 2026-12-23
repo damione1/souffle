@@ -1,10 +1,18 @@
 {
   "meta": {
-    "title": "Soufflé : reconnaissance vocale privée pour macOS",
-    "description": "Dictée et transcription de réunions sur Mac, gratuites et open source. Modèles vocaux locaux, français et anglais, résumés locaux expérimentaux.",
+    "title": "Soufflé : dictée et transcription hors ligne sur Mac",
+    "description": "Dictez dans vos apps Mac et transcrivez vos réunions hors ligne, sans compte ni limite de mots. Gratuit, open source, il apprend de vos corrections.",
     "docsTitle": "Documentation Soufflé : guides pour Mac",
-    "imageAlt": "Soufflé sur macOS : une fenêtre de réunion en direct avec sa transcription, à côté du slogan « Votre voix ne quitte jamais votre Mac. »",
-    "docsDescription": "Installez Soufflé, configurez la dictée et les réunions sur Mac, choisissez un modèle local et retrouvez les guides de confidentialité et de dépannage."
+    "imageAlt": "Soufflé sur macOS : une fenêtre de réunion en direct avec sa transcription, à côté du slogan « Dictez et transcrivez vos réunions, sur votre Mac. »",
+    "docsDescription": "Installez Soufflé, configurez la dictée et les réunions sur Mac, choisissez un modèle local et retrouvez les guides de confidentialité et de dépannage.",
+    "featureList": [
+      "Dictée dans toutes les apps Mac",
+      "Transcription de réunions sans bot",
+      "Dictionnaire qui apprend de vos corrections",
+      "Extraits vocaux",
+      "Export en Markdown, JSON, SRT et VTT",
+      "Serveur MCP local"
+    ]
   },
   "nav": {
     "features": "Fonctions",
@@ -24,10 +32,10 @@
   "hero": {
     "badge": "macOS 13+ · APPLE SILICON",
     "titleLines": [
-      "Votre voix ne quitte",
-      "jamais votre Mac."
+      "Dictez et transcrivez vos",
+      "réunions, sur votre Mac."
     ],
-    "sub": "Soufflé dicte dans vos apps et transcrit les réunions sur votre Mac, avec des résumés expérimentaux facultatifs. Gratuit et open source, sans compte ni clé d'API. Le texte reste local avec les réglages par défaut.",
+    "sub": "Dictez dans vos apps Mac et transcrivez vos réunions, sans envoyer votre voix nulle part. Gratuit et open source : pas de compte, pas d'abonnement, pas de limite de mots. Le texte reste local avec les réglages par défaut.",
     "cta": "Télécharger sur GitHub",
     "note": "Gratuit et open source",
     "caption": "Une transcription de réunion en direct : votre voix d'un côté, celle des autres de l'autre. Sans pilote audio virtuel, sans rien envoyer.",
