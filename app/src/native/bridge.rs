@@ -65,6 +65,9 @@ pub enum NativeAction {
     /// known devices were stored. An open Settings page rebuilds its
     /// microphone list.
     InputDevicesChanged,
+    /// Learning or its undo wrote to the dictionary or to the suggestions. The
+    /// UI re-reads both lists, which Settings may be showing.
+    DictionaryChanged,
     /// The Mac woke from sleep (SOU-295). The UI checks
     /// `commands::peek_sleep_paused_meeting` and resumes the meeting the
     /// sleep stopped, the port of the Svelte-era `SystemWokeUp` event.

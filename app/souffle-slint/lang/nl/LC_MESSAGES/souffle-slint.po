@@ -548,10 +548,6 @@ msgstr "Soufflé"
 msgid "home.recordingNotifications"
 msgstr "Opnamemeldingen"
 
-#: ui/idle_view.slint:117
-msgid "home.paste.repair"
-msgstr "Herstel Toegankelijkheid"
-
 #: ui/idle_view.slint:130
 msgid "home.reformulating"
 msgstr "Bijschaven…"
@@ -668,7 +664,7 @@ msgstr "Het afronden van de vergadering duurde langer dan 30 seconden."
 
 #: ui/components/error_labels.slint:29
 msgid "home.microphone.denied"
-msgstr "Dicteren is niet mogelijk: Soufflé heeft geen toestemming voor de microfoon. Sta dit toe in Systeeminstellingen en probeer het opnieuw."
+msgstr "Dicteren is niet mogelijk: Soufflé heeft geen toestemming voor de microfoon."
 
 #: ui/components/live_transcript_paragraph.slint:55
 msgid "recording.correct"
@@ -3202,6 +3198,7 @@ msgstr "Toestemmingen"
 msgid "settings.permissions.description"
 msgstr "Controleer de macOS-toestemmingen opnieuw als plakken of opnemen niet meer werkt."
 
+#: ui/idle_view.slint:117
 #: ui/components/settings/permissions_section.slint:25
 msgid "settings.permissions.check"
 msgstr "Controleer toestemmingen"
