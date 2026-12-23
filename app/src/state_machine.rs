@@ -328,6 +328,29 @@ impl AppStateMachine {
         }
     }
 
+    /// The meeting being recorded, or finalized after a stop.
+    pub fn recorded_meeting_id(&self) -> Option<&str> {
+        match self {
+            AppStateMachine::RecordingMeeting { meeting_id, .. }
+            | AppStateMachine::Stopping {
+                was_recording: RecordingKind::Meeting { meeting_id },
+                ..
+            } => Some(meeting_id),
+            AppStateMachine::Idle
+            | AppStateMachine::Downloading { .. }
+            | AppStateMachine::Downloaded { .. }
+            | AppStateMachine::Loading { .. }
+            | AppStateMachine::Ready { .. }
+            | AppStateMachine::RecordingDictation { .. }
+            | AppStateMachine::Stopping {
+                was_recording: RecordingKind::Dictation,
+                ..
+            }
+            | AppStateMachine::Unloading { .. }
+            | AppStateMachine::Error { .. } => None,
+        }
+    }
+
     /// Checks whether a model is currently fully loaded and ready to transcribe.
     /// Returns true in Ready, Recording, and Stopping states.
     pub fn is_model_ready(&self) -> bool {
