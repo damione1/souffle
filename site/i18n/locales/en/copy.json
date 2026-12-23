@@ -202,6 +202,35 @@
     ],
     "more": "Export formats, the MCP server and the command line are in the docs."
   },
+  "questions": {
+    "title": "Before you download.",
+    "items": [
+      {
+        "q": "Is it really free?",
+        "a": "Yes. No paid plan, no account, no word limit. The code is open source under the GPL."
+      },
+      {
+        "q": "Does a bot join my meetings?",
+        "a": "No. On macOS 14.4 or later, Soufflé records the sound of your Mac, whatever the call app. On an older macOS it records only your microphone. Tell the others you are recording."
+      },
+      {
+        "q": "Which languages can I speak?",
+        "a": "It depends on the model. Kyutai is made for French and English, Parakeet covers 25 languages, and Whisper covers more. The app shows the list before you choose."
+      },
+      {
+        "q": "Does it work offline?",
+        "a": "Yes, once the speech model is downloaded. The model takes 670 MB to 5.6 GB."
+      },
+      {
+        "q": "Does it work on an Intel Mac or on Windows?",
+        "a": "No. It needs an Apple Silicon Mac."
+      },
+      {
+        "q": "Does it name each person in a meeting?",
+        "a": "Not yet. Your voice is marked Me and all the others are marked Them."
+      }
+    ]
+  },
   "requirements": {
     "title": "What you need",
     "rows": [

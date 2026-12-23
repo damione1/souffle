@@ -202,6 +202,35 @@
     ],
     "more": "Exportformaten, de MCP-server en de opdrachtregel staan in de documentatie."
   },
+  "questions": {
+    "title": "Voordat je downloadt.",
+    "items": [
+      {
+        "q": "Is het echt gratis?",
+        "a": "Ja. Geen betaalde versie, geen account, geen woordlimiet. De code is open source onder de GPL."
+      },
+      {
+        "q": "Komt er een bot in mijn vergaderingen?",
+        "a": "Nee. Vanaf macOS 14.4 neemt Soufflé het geluid van je Mac op, welke belapp je ook gebruikt. Op een oudere versie van macOS wordt alleen je microfoon opgenomen. Vertel de anderen dat je opneemt."
+      },
+      {
+        "q": "Welke talen kan ik spreken?",
+        "a": "Dat hangt van het model af. Kyutai is gemaakt voor Frans en Engels, Parakeet kent 25 talen, waaronder Nederlands, en Whisper nog meer. De app toont de lijst voordat je kiest."
+      },
+      {
+        "q": "Werkt het offline?",
+        "a": "Ja, zodra het spraakmodel is gedownload. Dat neemt 670 MB tot 5,6 GB in beslag."
+      },
+      {
+        "q": "Werkt het op een Intel-Mac of op Windows?",
+        "a": "Nee. Je hebt een Mac met Apple Silicon nodig."
+      },
+      {
+        "q": "Herkent het iedere persoon in een vergadering?",
+        "a": "Nog niet. Jouw stem staat onder Ik en alle andere stemmen staan onder Anderen."
+      }
+    ]
+  },
   "requirements": {
     "title": "Wat je nodig hebt",
     "rows": [
