@@ -3,6 +3,7 @@ import { ButtonIntent, ChatBubbleTone, ChatSide, ControlSize, ControlWidth, Fiel
 import { LucideText } from "@kit-icons/text.slint";
 import { LucideNotifications } from "@kit-icons/notifications.slint";
 import { Theme } from "../theme.slint";
+import { PressedWord, SelectionPoint, SelectionPressOwner, TranscriptSelection } from "transcript_selection.slint";
 import { TranscriptWord, TranscriptWordFlow, DictionaryAliasPopover, TranscriptNaturalWidth } from "transcript_words.slint";
 export { TranscriptWord }
 import { SpeakerRole } from "../types.slint";
@@ -203,10 +204,18 @@ component TranscriptRow inherits Rectangle {
     in property <length> column-width;
     in property <length> gap-above;
     in property <length> gap-below;
+    // The list's selection and, in window coordinates, the pointer extending it.
+    in property <int> block-index;
+    in property <bool> selection-pressed;
+    in property <SelectionPoint> selection-start;
+    in property <SelectionPoint> selection-end;
+    in property <length> pointer-x;
+    in property <length> pointer-y;
 
     callback seek-requested();
-    callback word-clicked(string, length, length);
-    callback background-clicked();
+    callback selection-started(SelectionPoint);
+    callback selection-extended(SelectionPoint);
+    callback word-pressed(PressedWord);
 
     property <length> unit: KitThemeContext.current.spacing.unit;
     property <length> ring-width: 2px;
@@ -221,11 +230,6 @@ component TranscriptRow inherits Rectangle {
     // text averages under 0.29 em a character), so its one-line width is not
     // measured: that costs a second text per word.
     property <bool> fills-bubble: root.block.text.character-count * Typography.reading.size * 0.29 >= root.bubble-text-limit;
-
-    // The list keeps unhandled presses, so the page could never see them.
-    TouchArea {
-        clicked => { root.background-clicked(); }
-    }
 
     HorizontalLayout {
         alignment: center;
@@ -283,14 +287,38 @@ component TranscriptRow inherits Rectangle {
                             words: root.block.words;
                             typography: Typography.reading;
                             line-ratio: 1.55;
-                            word-clicked(word, at-x, at-y) => { root.word-clicked(word, at-x, at-y); }
+                            selection-enabled: true;
+                            press-owner: SelectionPressOwner.host;
+                            selects-past-end: true;
+                            block-index: root.block-index;
+                            selection-pressed: root.selection-pressed;
+                            selection-start: root.selection-start;
+                            selection-end: root.selection-end;
+                            pointer-x: root.pointer-x;
+                            pointer-y: root.pointer-y;
+                            pointer-active: root.selection-pressed;
+                            selection-started(point) => { root.selection-started(point); }
+                            selection-extended(point) => { root.selection-extended(point); }
+                            word-pressed(word) => { root.word-pressed(word); }
                         }
                     }
                 }
 
                 if root.layout == TranscriptLayout.text: TranscriptWordFlow {
                     words: root.block.words;
-                    word-clicked(word, at-x, at-y) => { root.word-clicked(word, at-x, at-y); }
+                    selection-enabled: true;
+                    press-owner: SelectionPressOwner.host;
+                    selects-past-end: true;
+                    block-index: root.block-index;
+                    selection-pressed: root.selection-pressed;
+                    selection-start: root.selection-start;
+                    selection-end: root.selection-end;
+                    pointer-x: root.pointer-x;
+                    pointer-y: root.pointer-y;
+                    pointer-active: root.selection-pressed;
+                    selection-started(point) => { root.selection-started(point); }
+                    selection-extended(point) => { root.selection-extended(point); }
+                    word-pressed(word) => { root.word-pressed(word); }
                 }
             }
 
@@ -346,6 +374,9 @@ export component TranscriptSection inherits Rectangle {
     // A click on the transcript that no word or timestamp handled - lets
     // the page drop keyboard focus from the title field.
     callback background-clicked();
+    // Cmd+C on selected text: (start block, word, character, end block, word,
+    // character), indexing `blocks`.
+    callback copy-selection-requested(int, int, int, int, int, int);
 
     property <length> row-gap: KitLayoutMetrics.space(KitThemeContext.current, LayoutSpace.regular);
 
@@ -354,6 +385,23 @@ export component TranscriptSection inherits Rectangle {
             && (block.recording-session-index < 0 || block.recording-session-index == root.audio-session-index)
             && root.audio-position-seconds >= block.start-time
             && root.audio-position-seconds < block.end-time;
+    }
+
+    // Another meeting, a search or the other layout shows other rows.
+    changed blocks => { selection.clear(); }
+    changed layout => { selection.clear(); }
+
+    selection := TranscriptSelection {
+        focus-on-click: false;
+        focus-on-tab-navigation: false;
+        copy-requested(start-block, start-word, start-character, end-block, end-word, end-character) => {
+            root.copy-selection-requested(start-block, start-word, start-character, end-block, end-word, end-character);
+        }
+        // Using another control ends the selection, switching to another app
+        // does not.
+        focus-lost(reason) => {
+            if (reason != FocusReason.window-activation) { self.clear(); }
+        }
     }
 
     // One shared popover rather than one instance per word. Opens under
@@ -378,24 +426,95 @@ export component TranscriptSection inherits Rectangle {
         }
     }
 
-    list := ListView {
+    // Holds every press of the list that no button takes, and with it the drag:
+    // the row it started on may be gone before the release.
+    drag := TouchArea {
+        // Pointer travel under which a press is still a click on the word.
+        property <length> click-slack: 3px;
+        // The list scrolls while the pointer is past an edge or this close to it.
+        property <length> edge: 8px;
+        property <bool> selecting: false;
+        property <PressedWord> pressed-word;
+        property <SelectionPoint> reached;
+        property <length> pointer-x: self.absolute-position.x + self.mouse-x;
+        property <length> pointer-y: self.absolute-position.y + self.mouse-y;
+        // Negative above the list, positive below it.
+        property <length> overshoot: self.mouse-y < self.edge ? self.mouse-y - self.edge
+            : max(0px, self.mouse-y - (self.height - self.edge));
+
         width: 100%;
         height: 100%;
-        overlay-scrollbars: true;
-        horizontal-scrollbar-policy: always-off;
+        mouse-cursor: selection.pressed ? MouseCursor.text : MouseCursor.default;
 
-        for block[index] in root.blocks: TranscriptRow {
-            width: list.visible-width;
-            block: block;
-            has-audio: root.has-audio;
-            layout: root.layout;
-            playing: root.playing(block);
-            column-width: root.column-width;
-            gap-above: index == 0 ? root.row-gap : 0px;
-            gap-below: index + 1 == root.blocks.length ? root.row-gap + root.bottom-inset : root.row-gap;
-            seek-requested => { root.paragraph-clicked(block.recording-session-index, block.start-time); }
-            word-clicked(word, at-x, at-y) => { alias-popup.open(word, at-x, at-y); }
-            background-clicked => { root.background-clicked(); }
+        function begin(point: SelectionPoint) {
+            self.selecting = false;
+            self.pressed-word = { text: "", clickable: false };
+            self.reached = point;
+            selection.begin(point);
+        }
+
+        function reach(point: SelectionPoint) {
+            self.reached = point;
+            if (self.selecting) { selection.extend(point); }
+        }
+
+        moved => {
+            if (selection.pressed && !self.selecting
+                    && max(abs(self.mouse-x - self.pressed-x), abs(self.mouse-y - self.pressed-y)) > self.click-slack) {
+                self.selecting = true;
+                selection.extend(self.reached);
+            }
+        }
+        clicked => {
+            if (!selection.pressed) {
+                selection.clear();
+                root.background-clicked();
+            } else if (!self.selecting && self.pressed-word.clickable) {
+                alias-popup.open(self.pressed-word.text, self.pressed-word.x, self.pressed-word.y);
+            }
+        }
+        pointer-event(event) => {
+            if (event.kind == PointerEventKind.up || event.kind == PointerEventKind.cancel) {
+                self.selecting = false;
+                selection.finish();
+            }
+        }
+
+        Timer {
+            interval: 16ms;
+            running: selection.pressed && drag.selecting && drag.overshoot != 0px;
+            triggered => {
+                list.content-y = clamp(list.content-y - clamp(drag.overshoot / 4, -24px, 24px), -root.scroll-travel, 0px);
+            }
+        }
+
+        list := ListView {
+            width: 100%;
+            height: 100%;
+            overlay-scrollbars: true;
+            horizontal-scrollbar-policy: always-off;
+
+            for block[index] in root.blocks: TranscriptRow {
+                width: list.visible-width;
+                block: block;
+                block-index: index;
+                has-audio: root.has-audio;
+                layout: root.layout;
+                playing: root.playing(block);
+                column-width: root.column-width;
+                gap-above: index == 0 ? root.row-gap : 0px;
+                gap-below: index + 1 == root.blocks.length ? root.row-gap + root.bottom-inset : root.row-gap;
+                selection-pressed: selection.pressed;
+                selection-start: selection.start;
+                selection-end: selection.end;
+                pointer-x: drag.pointer-x;
+                // Past an edge the drag goes on along the last visible line.
+                pointer-y: clamp(drag.pointer-y, drag.absolute-position.y, drag.absolute-position.y + drag.height - 1px);
+                seek-requested => { root.paragraph-clicked(block.recording-session-index, block.start-time); }
+                selection-started(point) => { drag.begin(point); }
+                selection-extended(point) => { drag.reach(point); }
+                word-pressed(word) => { drag.pressed-word = word; }
+            }
         }
     }
 }

@@ -59,10 +59,14 @@ pub(crate) fn unmount_transcript(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::transcript_selection::{SelectionPoint, selection_text};
     use crate::{MeetingDetailView, TranscriptLayout};
     use i_slint_backend_testing::ElementHandle;
-    use slint::ComponentHandle;
-    use slint::platform::{Platform, WindowAdapter, software_renderer::MinimalSoftwareWindow};
+    use slint::platform::{
+        Clipboard, Key, Platform, PointerEventButton, WindowAdapter, WindowEvent,
+        software_renderer::MinimalSoftwareWindow,
+    };
+    use slint::{ComponentHandle, LogicalPosition};
     use souffle_lib::engine::{Speaker, TranscriptionSegment};
     use souffle_lib::transcript::MeetingRecordingSession;
 
@@ -72,6 +76,7 @@ mod tests {
     thread_local! {
         static TEST_WINDOW: RefCell<Option<Rc<MinimalSoftwareWindow>>> =
             const { RefCell::new(None) };
+        static CLIPBOARD: RefCell<Option<String>> = const { RefCell::new(None) };
     }
 
     struct TestPlatform;
@@ -81,6 +86,10 @@ mod tests {
             let window = MinimalSoftwareWindow::new(Default::default());
             TEST_WINDOW.with(|slot| *slot.borrow_mut() = Some(window.clone()));
             Ok(window)
+        }
+
+        fn set_clipboard_text(&self, text: &str, _clipboard: Clipboard) {
+            CLIPBOARD.with(|slot| *slot.borrow_mut() = Some(text.into()));
         }
     }
 
@@ -540,6 +549,420 @@ mod tests {
         fixture.window.set_meeting_detail_audio_session_index(1);
         settle();
         assert_eq!(ring(), 0, "another session's position rings nothing here");
+    }
+
+    fn start_of(element: &ElementHandle) -> LogicalPosition {
+        LogicalPosition::new(
+            element.absolute_position().x + 0.5,
+            element.absolute_position().y + element.size().height / 2.0,
+        )
+    }
+
+    /// On the character that follows the word, so the word is taken whole.
+    fn end_of(element: &ElementHandle) -> LogicalPosition {
+        LogicalPosition::new(
+            element.absolute_position().x + element.size().width + 0.5,
+            element.absolute_position().y + element.size().height / 2.0,
+        )
+    }
+
+    fn centre_of(element: &ElementHandle) -> LogicalPosition {
+        LogicalPosition::new(
+            element.absolute_position().x + element.size().width / 2.0,
+            element.absolute_position().y + element.size().height / 2.0,
+        )
+    }
+
+    impl Fixture {
+        fn send(&self, event: WindowEvent) {
+            self.window.window().dispatch_event(event);
+        }
+
+        fn press(&self, position: LogicalPosition) {
+            self.send(WindowEvent::PointerMoved { position });
+            self.send(WindowEvent::PointerPressed {
+                position,
+                button: PointerEventButton::Left,
+            });
+        }
+
+        fn move_to(&self, position: LogicalPosition) {
+            self.send(WindowEvent::PointerMoved { position });
+            draw_frames(1);
+        }
+
+        fn release(&self, position: LogicalPosition) {
+            self.send(WindowEvent::PointerReleased {
+                position,
+                button: PointerEventButton::Left,
+            });
+            settle();
+        }
+
+        fn click(&self, position: LogicalPosition) {
+            self.press(position);
+            self.release(position);
+        }
+
+        fn drag(&self, from: LogicalPosition, to: LogicalPosition) {
+            self.press(from);
+            for step in 1..=8 {
+                let t = step as f32 / 8.0;
+                self.move_to(LogicalPosition::new(
+                    from.x + (to.x - from.x) * t,
+                    from.y + (to.y - from.y) * t,
+                ));
+            }
+            self.release(to);
+        }
+
+        fn press_command(&self, key: &str) {
+            // Slint maps Command to the control modifier on Apple platforms.
+            let command: slint::SharedString = Key::Control.into();
+            self.send(WindowEvent::KeyPressed {
+                text: command.clone(),
+            });
+            self.send(WindowEvent::KeyPressed { text: key.into() });
+            self.send(WindowEvent::KeyReleased { text: key.into() });
+            self.send(WindowEvent::KeyReleased { text: command });
+        }
+
+        /// What Cmd+C puts on the clipboard from the transcript, through the
+        /// same lookup as the app.
+        fn copies(&self) -> Rc<RefCell<Option<String>>> {
+            let copied = Rc::new(RefCell::new(None));
+            let sink = copied.clone();
+            let weak = self.window.as_weak();
+            self.window
+                .on_meeting_detail_transcript_copy_selection_requested(
+                    move |start_block, start_word, start_char, end_block, end_word, end_char| {
+                        *sink.borrow_mut() = selection_text(
+                            &weak.unwrap().get_meeting_detail_transcript_blocks(),
+                            SelectionPoint::from_ui(start_block, start_word, start_char),
+                            SelectionPoint::from_ui(end_block, end_word, end_char),
+                        );
+                    },
+                );
+            copied
+        }
+
+        /// `text` as a word of paragraph `number` ("Repère <number>. ..."),
+        /// when that paragraph is on screen.
+        fn find_word(&self, number: usize, text: &str) -> Option<ElementHandle> {
+            let inside = |row: &ElementHandle, element: &ElementHandle| {
+                let y = centre_of(element).y;
+                y >= row.absolute_position().y && y < row.absolute_position().y + row.size().height
+            };
+            let marker = ElementHandle::find_by_accessible_label(&self.window, &number.to_string())
+                .next()?;
+            let row = self.rows().into_iter().find(|row| inside(row, &marker))?;
+            ElementHandle::find_by_accessible_label(&self.window, text)
+                .find(|element| inside(&row, element))
+        }
+
+        fn word(&self, number: usize, text: &str) -> ElementHandle {
+            self.find_word(number, text)
+                .unwrap_or_else(|| panic!("no {text:?} on screen in paragraph {number}"))
+        }
+
+        /// Left and right ends of the painted selection.
+        fn highlight(&self) -> Option<(f32, f32)> {
+            ElementHandle::find_by_element_id(&self.window, "TranscriptWordFlow::highlight")
+                .filter(|mark| mark.size().width > 0.0)
+                .map(|mark| {
+                    let left = mark.absolute_position().x;
+                    (left, left + mark.size().width)
+                })
+                .reduce(|a, b| (a.0.min(b.0), a.1.max(b.1)))
+        }
+
+        fn show(&self, layout: TranscriptLayout) {
+            self.window.set_meeting_detail_transcript_layout(layout);
+            settle();
+        }
+
+        /// The text from "<number>. ..." of paragraph `first` to the number of
+        /// paragraph `last`.
+        fn text_between(&self, first: usize, last: usize) -> String {
+            let state = self.state.borrow();
+            let paragraphs: Vec<&str> = state
+                .as_ref()
+                .unwrap()
+                .source
+                .iter()
+                .filter(|block| !block.is_session_break)
+                .map(|block| block.text.as_str())
+                .collect();
+            let mut lines = vec![
+                paragraphs[first]
+                    .strip_prefix("Repère ")
+                    .unwrap()
+                    .to_string(),
+            ];
+            lines.extend(
+                paragraphs[first + 1..last]
+                    .iter()
+                    .map(|text| text.to_string()),
+            );
+            lines.push(format!("Repère {last}"));
+            lines.join("\n")
+        }
+    }
+
+    const LAYOUTS: [TranscriptLayout; 2] = [TranscriptLayout::Conversation, TranscriptLayout::Text];
+
+    #[test]
+    fn a_drag_highlights_and_copies_the_exact_characters_in_both_layouts() {
+        for layout in LAYOUTS {
+            let fixture = transcript_view(300);
+            fixture.show(layout);
+            let copied = fixture.copies();
+            let (first, last) = (fixture.word(0, "0"), fixture.word(0, "note"));
+            fixture.drag(start_of(&first), end_of(&last));
+            fixture.press_command("c");
+            assert_eq!(
+                copied.take().as_deref(),
+                Some("0. D'accord, je note"),
+                "{layout:?}"
+            );
+            let (left, right) = fixture.highlight().expect("a painted selection");
+            assert!(
+                (left - first.absolute_position().x).abs() < 1.0
+                    && (right - end_of(&last).x).abs() < 1.0,
+                "{layout:?}: painted from {left} to {right}"
+            );
+
+            let full_stop = end_of(&fixture.word(0, "décision"));
+            fixture.drag(
+                start_of(&first),
+                LogicalPosition::new(full_stop.x + 30.0, full_stop.y),
+            );
+            fixture.press_command("c");
+            assert_eq!(
+                copied.take().as_deref(),
+                Some("0. D'accord, je note la décision."),
+                "{layout:?}, past the end of the paragraph"
+            );
+        }
+    }
+
+    // Character positions are measured, which is too slow to do for every
+    // word on screen each time the pointer moves.
+    #[test]
+    fn a_pointer_move_measures_nothing_without_a_press_and_one_word_with_it() {
+        let fixture = transcript_view(300);
+        let calls = Rc::new(std::cell::Cell::new(0usize));
+        let counter = calls.clone();
+        fixture
+            .window
+            .global::<crate::Typography>()
+            .on_char_index_at_x(move |_text, _x, _width, _style| {
+                counter.set(counter.get() + 1);
+                0
+            });
+        let start = start_of(&fixture.word(0, "note"));
+        let next = LogicalPosition::new(start.x + 5.0, start.y);
+        fixture.move_to(start);
+        fixture.move_to(next);
+        assert_eq!(calls.get(), 0, "a move without a press");
+        fixture.press(start);
+        let pressed = calls.get();
+        fixture.move_to(next);
+        fixture.release(next);
+        assert!(
+            (1..=3).contains(&(calls.get() - pressed)),
+            "a move measured {} words",
+            calls.get() - pressed
+        );
+    }
+
+    /// The row the drag started on is destroyed on the way.
+    #[test]
+    fn a_selection_stays_exact_once_its_first_paragraph_is_gone() {
+        for layout in LAYOUTS {
+            let fixture = transcript_view(400);
+            fixture.show(layout);
+            let copied = fixture.copies();
+            let start = start_of(&fixture.word(1, "1"));
+            fixture.press(start);
+            fixture.move_to(LogicalPosition::new(start.x + 40.0, start.y));
+            for _ in 0..10 {
+                let top = fixture.window.get_meeting_detail_transcript_scroll_top();
+                fixture
+                    .window
+                    .set_meeting_detail_transcript_scroll_top(top - 600.0);
+                settle();
+            }
+            assert!(!fixture.has_timestamp("0:20"), "the first row still exists");
+            let middle = fixture.list().absolute_position().y + fixture.list().size().height / 2.0;
+            let (last, number) = (2..400)
+                .filter_map(|number| {
+                    Some((number, fixture.find_word(number, &number.to_string())?))
+                })
+                .find(|(_, element)| element.absolute_position().y > middle)
+                .expect("a paragraph below the middle of the list");
+            fixture.move_to(end_of(&number));
+            fixture.release(end_of(&number));
+            // With the button up, the pointer no longer changes anything.
+            fixture.move_to(LogicalPosition::new(end_of(&number).x, middle - 100.0));
+            settle();
+            fixture.press_command("c");
+            assert_eq!(
+                copied.take(),
+                Some(fixture.text_between(1, last)),
+                "{layout:?}, to paragraph {last}"
+            );
+        }
+    }
+
+    #[test]
+    fn dragging_past_an_edge_scrolls_until_the_release() {
+        let fixture = transcript_view(300);
+        let copied = fixture.copies();
+        let scroll_top = || fixture.window.get_meeting_detail_transcript_scroll_top();
+        let scroll_until = |reached: &dyn Fn(f32) -> bool| {
+            for _ in 0..400 {
+                if reached(scroll_top()) {
+                    return;
+                }
+                std::thread::sleep(std::time::Duration::from_millis(16));
+                draw_frames(1);
+            }
+            panic!("the list stopped at {}", scroll_top());
+        };
+        let list = fixture.list();
+        let (top, bottom) = (
+            list.absolute_position().y,
+            list.absolute_position().y + list.size().height,
+        );
+
+        let start = start_of(&fixture.word(0, "0"));
+        fixture.press(start);
+        let below = LogicalPosition::new(start.x + 10.0, bottom + 40.0);
+        fixture.move_to(below);
+        scroll_until(&|top| top < -1200.0);
+        fixture.release(below);
+        let stopped = scroll_top();
+        std::thread::sleep(std::time::Duration::from_millis(60));
+        settle();
+        assert_eq!(scroll_top(), stopped, "the release stops the scroll");
+        assert!(!fixture.has_timestamp("0:00"), "the first row still exists");
+        fixture.press_command("c");
+        let text = copied.take().expect("a selection");
+        assert!(text.starts_with("0. D'accord"), "{text}");
+        assert!(text.lines().count() > 5, "{text}");
+
+        let area =
+            ElementHandle::find_by_element_id(&fixture.window, "TranscriptWordFlow::word-area")
+                .find(|area| centre_of(area).y > (top + bottom) / 2.0)
+                .expect("a word in the lower half");
+        fixture.press(centre_of(&area));
+        let above = LogicalPosition::new(centre_of(&area).x, top - 40.0);
+        fixture.move_to(above);
+        scroll_until(&|top| top > stopped + 300.0);
+        fixture.release(above);
+    }
+
+    #[test]
+    fn an_unsteady_click_still_opens_the_alias_popover_and_a_drag_does_not() {
+        let fixture = transcript_view(300);
+        let popover = || {
+            ElementHandle::find_by_element_id(&fixture.window, "DictionaryAliasPopover::save-btn")
+                .count()
+        };
+        let word = centre_of(&fixture.word(0, "décision"));
+        fixture.drag(word, end_of(&fixture.word(0, "note")));
+        assert_eq!(popover(), 0, "a drag selects");
+        fixture.press(word);
+        fixture.move_to(LogicalPosition::new(word.x + 2.0, word.y + 1.0));
+        fixture.release(LogicalPosition::new(word.x + 2.0, word.y + 1.0));
+        assert_eq!(popover(), 1, "a click opens the popover");
+    }
+
+    #[test]
+    fn a_pointer_click_on_a_timestamp_seeks() {
+        let fixture = transcript_view(300);
+        let seeks = Rc::new(RefCell::new(Vec::new()));
+        let sink = seeks.clone();
+        fixture
+            .window
+            .on_meeting_detail_transcript_paragraph_clicked(move |session, time| {
+                sink.borrow_mut().push((session, time));
+            });
+        fixture.click(centre_of(&fixture.timestamp("0:20").unwrap()));
+        assert_eq!(*seeks.borrow(), vec![(0, 20.0)]);
+    }
+
+    #[test]
+    fn the_selection_ends_with_what_it_was_made_on() {
+        type Change = (&'static str, fn(&Fixture));
+        let changes: [Change; 5] = [
+            ("another meeting", |fixture| {
+                mount_transcript(&fixture.window, meeting(40), &fixture.state);
+                fixture
+                    .window
+                    .set_meeting_detail_view(MeetingDetailView::Transcript);
+            }),
+            ("the other layout", |fixture| {
+                fixture.show(TranscriptLayout::Text);
+            }),
+            ("the reading view and back", |fixture| {
+                fixture
+                    .window
+                    .set_meeting_detail_view(MeetingDetailView::Reading);
+                settle();
+                fixture
+                    .window
+                    .set_meeting_detail_view(MeetingDetailView::Transcript);
+            }),
+            ("a search", |fixture| {
+                filter_transcript(&fixture.window, &fixture.state, "repère");
+            }),
+            ("a click beside the text", |fixture| {
+                let list = fixture.list().absolute_position();
+                fixture.click(LogicalPosition::new(list.x + 6.0, list.y + 120.0));
+            }),
+        ];
+        for (name, change) in changes {
+            let fixture = transcript_view(300);
+            let copied = fixture.copies();
+            fixture.drag(
+                start_of(&fixture.word(0, "0")),
+                end_of(&fixture.word(0, "note")),
+            );
+            fixture.press_command("c");
+            assert!(copied.take().is_some(), "{name}: nothing was selected");
+            change(&fixture);
+            settle();
+            assert_eq!(fixture.highlight(), None, "{name}: still painted");
+            fixture.press_command("c");
+            assert_eq!(copied.take(), None, "{name}: still copied");
+        }
+    }
+
+    #[test]
+    fn a_focused_text_field_copies_its_own_text() {
+        let fixture = transcript_view(300);
+        let copied = fixture.copies();
+        fixture.drag(
+            start_of(&fixture.word(0, "0")),
+            end_of(&fixture.word(0, "note")),
+        );
+        fixture.press_command("c");
+        assert!(copied.take().is_some(), "nothing was selected");
+
+        let search = ElementHandle::find_by_element_type_name(&fixture.window, "KitSearchField")
+            .next()
+            .expect("the search field");
+        fixture.click(centre_of(&search));
+        for key in ["b", "ê", "t", "a"] {
+            fixture.send(WindowEvent::KeyPressed { text: key.into() });
+            fixture.send(WindowEvent::KeyReleased { text: key.into() });
+        }
+        fixture.press_command("a");
+        fixture.press_command("c");
+        assert_eq!(copied.take(), None, "the transcript took the shortcut");
+        assert_eq!(CLIPBOARD.take().as_deref(), Some("bêta"));
     }
 
     #[test]

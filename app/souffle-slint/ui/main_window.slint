@@ -541,9 +541,10 @@ export component MainWindow inherits Window {
     callback meeting-detail-transcript-alias-save-requested(string, string);
     // Same save as above, from a word clicked in the live meeting view.
     callback live-transcript-alias-save-requested(string, string);
-    // Selected live-transcript characters: (start block, word, character,
-    // end block, word, character).
+    // Selected transcript characters: (start block, word, character,
+    // end block, word, character), indexing the displayed blocks.
     callback live-transcript-copy-selection-requested(int, int, int, int, int, int);
+    callback meeting-detail-transcript-copy-selection-requested(int, int, int, int, int, int);
     // The system action for a double-click on a title bar (window_chrome.rs).
     callback title-bar-double-clicked();
     callback live-paragraph-edit-requested(int);
@@ -884,6 +885,9 @@ export component MainWindow inherits Window {
                 audio-seek-requested(fraction) => { root.meeting-detail-audio-seek-requested(fraction); }
                 transcript-paragraph-clicked(session, time) => { root.meeting-detail-transcript-paragraph-clicked(session, time); }
                 transcript-alias-save-requested(term, pronunciation) => { root.meeting-detail-transcript-alias-save-requested(term, pronunciation); }
+                transcript-copy-selection-requested(start-block, start-word, start-character, end-block, end-word, end-character) => {
+                    root.meeting-detail-transcript-copy-selection-requested(start-block, start-word, start-character, end-block, end-word, end-character);
+                }
                 export-requested(format) => { root.meeting-detail-export-requested(format); }
                 export-audio-requested => { root.meeting-detail-export-audio-requested(); }
                 copy-transcript-requested => { root.meeting-detail-copy-transcript-requested(); }
