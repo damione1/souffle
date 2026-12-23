@@ -295,7 +295,7 @@ fn capture_and_submit_window_geometry(
             settings.window_width = width;
             settings.window_height = height;
         },
-        |_order, _outcome| {},
+        |_order, outcome| log_settings_save_outcome("the window size", outcome),
     );
 }
 
@@ -4258,16 +4258,25 @@ fn start_update_check(window: &MainWindow) {
     let weak = window.as_weak();
     slint::spawn_local(async move {
         let result = souffle_lib::commands::check_for_updates().await;
-        let Some(window) = weak.upgrade() else {
-            return;
-        };
-        let row = match souffle_lib::commands::get_update_download_status() {
-            Ok(download) => update_ui::update_row_from_check(result, &download),
-            Err(error) => update_ui::UpdateRow::CheckFailed { error },
-        };
-        update_ui::set_update_row(&window, row);
+        if let Some(window) = weak.upgrade() {
+            settle_update_check(&window, result);
+        }
     })
     .expect("slint event loop not running");
+}
+
+fn settle_update_check(
+    window: &MainWindow,
+    result: Result<souffle_lib::update_check::UpdateCheckResult, String>,
+) {
+    let row = match souffle_lib::commands::get_update_download_status() {
+        Ok(download) => update_ui::update_row_from_check(result, &download),
+        Err(error) => update_ui::UpdateRow::CheckFailed { error },
+    };
+    if let update_ui::UpdateRow::CheckFailed { error } = &row {
+        tracing::error!("Update check failed: {}", log_safe(error));
+    }
+    update_ui::set_update_row(window, row);
 }
 
 /// How often the Settings row re-reads download progress.

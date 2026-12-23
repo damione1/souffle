@@ -259,8 +259,11 @@ impl SettingsValueController {
         }
 
         let worker_mutation = Arc::clone(&mutation);
-        self.io
-            .submit(lane, move |settings| worker_mutation(settings), |_, _| {});
+        self.io.submit(
+            lane,
+            move |settings| worker_mutation(settings),
+            |_, outcome| crate::log_settings_save_outcome("settings", outcome),
+        );
     }
 
     fn publish_save_outcome(&self, order: SettingsResponseOrder, outcome: &SettingsSaveOutcome) {

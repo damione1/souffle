@@ -1,16 +1,22 @@
 //! SOU-342: a failure of the interface reaches the log without private text,
 //! and the user sees a message. Every database is a temporary file.
-use crate::{AppHandle, AudioRequest, MainWindow, TimelineKind};
+use crate::settings_io::SettingsIoCoordinator;
+use crate::settings_values::{SettingsCache, SettingsValueController};
+use crate::{AppHandle, AudioRequest, CompressionUi, MainWindow, TimelineKind};
 use slint::platform::{Platform, WindowAdapter, software_renderer::MinimalSoftwareWindow};
 use slint::{ComponentHandle, Model};
+use souffle_lib::commands::SummaryCommandError;
 use souffle_lib::engine::TranscriptionSegment;
 use souffle_lib::state::AppState;
 use souffle_lib::state_machine::AppStateMachine;
+use souffle_lib::summary::compress::{CompressionError, CompressionService};
 use souffle_slint::failures::{RepeatedFailure, log_safe};
+use souffle_slint::summary_jobs::SummaryJobs;
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::atomic::{AtomicU32, AtomicU64};
 use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
 use tracing_subscriber::layer::SubscriberExt;
 
 const MEETING: &str = "m1";
@@ -52,6 +58,7 @@ impl Fixture {
             Arc::new(AtomicU32::new(0)),
         );
         state.recordings_root = directory.path().join("recordings");
+        state.compression = Arc::new(CompressionService::new(directory.path().join("no-model")));
         let fixture = Self {
             window,
             state: Arc::new(state),
@@ -255,6 +262,106 @@ fn a_failed_action_shows_a_message_until_it_works() {
     window.invoke_timeline_item_removed(TimelineKind::Meeting, MEETING.into());
     assert!(window.get_timeline_is_empty());
     assert_eq!(window.get_meeting_status_message(), "");
+}
+
+/// Reading that it failed is not enough to find out why the next day.
+#[test]
+fn a_setting_that_cannot_be_saved_is_logged() {
+    let fixture = Fixture::new();
+    let window = &fixture.window;
+    let cache = SettingsCache::with_observed(window, Default::default());
+    let io = SettingsIoCoordinator::new(Arc::clone(&fixture.state), cache.clone());
+    let controller =
+        SettingsValueController::new(window, cache, Rc::clone(&io), Rc::default(), Rc::default());
+    crate::settings_values::wire(window, controller);
+    fixture.refuse("INSERT", "settings");
+
+    let log = fixture.logged(|_| {
+        window.invoke_settings_paste_delay_changed(200);
+        crate::capture_and_submit_window_geometry(window, &io);
+        let deadline = Instant::now() + Duration::from_secs(5);
+        while !io.is_idle_for_test() {
+            assert!(Instant::now() < deadline, "no answer from the worker");
+            io.drain_for_test();
+            std::thread::sleep(Duration::from_millis(2));
+        }
+    });
+
+    let shown = window.get_settings_save_error();
+    assert!(shown.contains("refused"), "{shown}");
+    for saved in ["settings", "the window size"] {
+        assert!(log.contains(&format!("Failed to save {saved}:")), "{log}");
+    }
+}
+
+#[test]
+fn a_summary_that_fails_is_logged() {
+    let log = Fixture::new().logged(|_| {
+        let mut jobs = SummaryJobs::default();
+        let generation = jobs.begin(MEETING).unwrap();
+        let error = SummaryCommandError::Generation {
+            detail: "Ollama error: 500".into(),
+        };
+        assert!(jobs.complete(MEETING, generation, Err(error)));
+    });
+    assert!(
+        log.contains("Summary generation failed: Ollama error: 500"),
+        "{log}"
+    );
+}
+
+#[test]
+fn an_update_check_that_fails_is_logged_and_shown() {
+    let fixture = Fixture::new();
+    let log = fixture.logged(|fixture| {
+        crate::settle_update_check(&fixture.window, Err("no network".into()));
+    });
+    assert_eq!(
+        crate::update_ui::current_update_row(),
+        crate::update_ui::UpdateRow::CheckFailed {
+            error: "no network".into()
+        }
+    );
+    assert!(log.contains("no network"), "{log}");
+}
+
+/// The page reads the state of the compression again every 300 ms.
+#[test]
+fn a_compression_that_fails_is_logged_once() {
+    let fixture = Fixture::new();
+    let window = &fixture.window;
+    let compression = &fixture.state.compression;
+    window.set_active_meeting_id(MEETING.into());
+    window
+        .global::<CompressionUi>()
+        .set_meeting_id(MEETING.into());
+    // The meeting of the fixture has not ended.
+    let failed = souffle_lib::async_runtime::block_on(
+        souffle_lib::commands::generate_compact_transcript_native(
+            Arc::clone(&fixture.state),
+            MEETING.into(),
+            true,
+        ),
+    );
+    assert_eq!(failed, Err(CompressionError::Ongoing));
+    let _running = compression.start_job("another");
+    drop(compression.remove_model());
+    assert_eq!(compression.model_error(), Some(CompressionError::ModelBusy));
+
+    let log = fixture.logged(|fixture| {
+        let _poll = crate::compression_ui::install(window, Arc::clone(&fixture.state));
+        for _ in 0..2 {
+            std::thread::sleep(Duration::from_millis(310));
+            slint::platform::update_timers_and_animations();
+        }
+    });
+
+    let ui = window.global::<CompressionUi>();
+    assert_ne!(ui.get_job_error(), "");
+    assert_ne!(ui.get_model_error(), "");
+    for error in [CompressionError::Ongoing, CompressionError::ModelBusy] {
+        assert_eq!(log.matches(&error.to_string()).count(), 1, "{log}");
+    }
 }
 
 /// The autosave runs every second for as long as the meeting lasts.
