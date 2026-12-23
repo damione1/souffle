@@ -3330,6 +3330,7 @@ fn initialize_onboarding(
     guard.devices = startup.devices.clone();
     guard.selected_device = preferred_microphone(&startup.settings);
     guard.model_options = model_ui::list_available_model_options(&startup.catalog);
+    model_ui::wire_model_languages(window, &guard.model_options);
     guard.selected_model_index = guard.model_options.iter().position(|option| {
         option.engine_id == startup.catalog.selected_engine_id
             && option.model_id == startup.catalog.selected_model_id

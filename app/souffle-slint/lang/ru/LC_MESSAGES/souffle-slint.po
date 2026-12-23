@@ -507,6 +507,22 @@ msgstr "Только один раз. Дальше всё работает оф�
 msgid "onboarding.model.loading"
 msgstr "Загрузка модели…"
 
+#: ui/components/transcription_labels.slint:20
+msgid "onboarding.model.languages.names"
+msgstr "Языки: {}"
+
+#: ui/components/transcription_labels.slint:23
+msgid "onboarding.model.languages.ownAndTotal"
+msgstr "Языки: {} и другие (всего {})"
+
+#: ui/components/transcription_labels.slint:26
+msgid "onboarding.model.languages.total"
+msgstr "Языки: всего {}"
+
+#: ui/onboarding_view.slint:406
+msgid "onboarding.model.languages.notUnderstood"
+msgstr "Эта модель не понимает русский язык."
+
 #: ui/onboarding_view.slint:453
 msgid "onboarding.shortcut.instructions"
 msgstr "Щёлкните сочетание, затем нажмите нужные клавиши. Esc отменяет ввод."

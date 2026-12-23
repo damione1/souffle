@@ -528,6 +528,22 @@ msgstr "Une seule fois. Tout tourne ensuite hors ligne."
 msgid "onboarding.model.loading"
 msgstr "Chargement du modèle…"
 
+#: ui/components/transcription_labels.slint:20
+msgid "onboarding.model.languages.names"
+msgstr "Langues : {}"
+
+#: ui/components/transcription_labels.slint:23
+msgid "onboarding.model.languages.ownAndTotal"
+msgstr "Langues : {} et d'autres ({} au total)"
+
+#: ui/components/transcription_labels.slint:26
+msgid "onboarding.model.languages.total"
+msgstr "Langues : {} au total"
+
+#: ui/onboarding_view.slint:406
+msgid "onboarding.model.languages.notUnderstood"
+msgstr "Ce modèle ne comprend pas le français."
+
 #: ui/onboarding_view.slint:453
 msgid "onboarding.shortcut.instructions"
 msgstr ""

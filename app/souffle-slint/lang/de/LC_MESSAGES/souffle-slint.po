@@ -504,6 +504,22 @@ msgstr "Nur einmal nötig. Danach läuft alles offline."
 msgid "onboarding.model.loading"
 msgstr "Modell wird geladen …"
 
+#: ui/components/transcription_labels.slint:20
+msgid "onboarding.model.languages.names"
+msgstr "Sprachen: {}"
+
+#: ui/components/transcription_labels.slint:23
+msgid "onboarding.model.languages.ownAndTotal"
+msgstr "Sprachen: {} und weitere (insgesamt {})"
+
+#: ui/components/transcription_labels.slint:26
+msgid "onboarding.model.languages.total"
+msgstr "Sprachen: insgesamt {}"
+
+#: ui/onboarding_view.slint:406
+msgid "onboarding.model.languages.notUnderstood"
+msgstr "Dieses Modell versteht kein Deutsch."
+
 #: ui/onboarding_view.slint:453
 msgid "onboarding.shortcut.instructions"
 msgstr "Klicke auf den Kurzbefehl und drücke die neuen Tasten. Esc bricht ab."
