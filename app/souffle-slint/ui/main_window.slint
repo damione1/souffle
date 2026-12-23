@@ -45,8 +45,8 @@ import { RecordingMode, LiveSystemAudio, MicStall, MeetingIdleBanner, WakeResume
 export { SettingsTab, SettingsInteraction, AppTheme, AppLocale, PasteMethod, AudioRetention, AccessState, AccessibilityRepairNotice, PermissionKind, ShortcutField, SummaryProvider, AppleIntelligenceUnavailableReason, SpeakerRole }
 import { Theme } from "theme.slint";
 import { DataStats, ModelDeletionError } from "types.slint";
-import { SpeechName, TranscriptionLabels } from "components/transcription_labels.slint";
-export { SpeechName, TranscriptionLabels }
+import { LanguageSummary, ModelLanguages, SpeechName, TranscriptionLabels } from "components/transcription_labels.slint";
+export { LanguageSummary, ModelLanguages, SpeechName, TranscriptionLabels }
 export { SizeLabels } from "components/size_labels.slint";
 import { TranscriptionUnavailableReason, SystemSettingsPane } from "types.slint";
 import { CorrectionUndo, ParagraphEditNotice } from "types.slint";
@@ -446,7 +446,6 @@ export component MainWindow inherits Window {
     in-out property <bool> quit-confirmation-open: false;
     callback quit-confirmed();
     callback settings-autostart-changed(bool);
-    callback settings-permissions-review-requested();
     callback settings-detailed-logging-changed(bool);
     callback settings-copy-diagnostics-requested();
     callback settings-theme-changed(AppTheme);
@@ -519,6 +518,8 @@ export component MainWindow inherits Window {
     callback settings-dictionary-edit-requested(int);
     callback settings-dictionary-cancel-edit-requested();
     callback settings-dictionary-save-edit-requested(string, string, string);
+    // From Rust: the dictionary changed without the user acting on the lists.
+    callback settings-dictionary-reload-requested();
     callback settings-snippet-add-requested(string, string, SnippetPlacement);
     callback settings-snippet-delete-requested(int);
     callback settings-snippet-edit-requested(int);
@@ -787,7 +788,12 @@ export component MainWindow inherits Window {
                 mic-stall-device: root.mic-stall-device;
                 mic-stall-restart-requested => { root.mic-stall-restart-requested(); }
                 mic-stall-dismissed => { root.mic-stall-dismissed(); }
-                accessibility-repair-requested => { root.settings-permissions-dialog-open = true; }
+                permissions-check-requested => {
+                    root.settings-tab = SettingsTab.system;
+                    root.settings-instrument-input(SettingsInteraction.open);
+                    root.settings-requested();
+                    root.settings-permissions-dialog-open = true;
+                }
                 timeline-groups: root.timeline-groups;
                 timeline-page: root.timeline-page;
                 timeline-page-count: root.timeline-page-count;
@@ -1143,7 +1149,7 @@ export component MainWindow inherits Window {
                     root.settings-tab-changed();
                 }
                 autostart-changed(value) => { root.settings-autostart-changed(value); }
-                permissions-review-requested => { root.settings-permissions-review-requested(); }
+                permissions-review-requested => { root.settings-permissions-dialog-open = true; }
                 detailed-logging-changed(value) => { root.settings-detailed-logging-changed(value); }
                 copy-diagnostics-requested => { root.settings-copy-diagnostics-requested(); }
                 theme-changed(value) => { root.settings-instrument-input(SettingsInteraction.theme); root.settings-theme-changed(value); }

@@ -3021,8 +3021,8 @@ async fn read_live_dictation_text(weak: slint::Weak<MainWindow>) -> String {
     .await
 }
 
-/// Status code `idle_view.slint` translates and pairs with the action that
-/// opens the Permissions dialog.
+/// Status code `error_labels.slint` translates and marks as solved by a
+/// permission, so its alert opens the permissions check.
 const PASTE_ACCESSIBILITY_MISSING: &str = "PASTE_ACCESSIBILITY_MISSING";
 /// Status codes `idle_view.slint` translates for any other paste failure.
 const PASTE_FAILED_COPIED: &str = "PASTE_FAILED_COPIED";
@@ -3330,6 +3330,7 @@ fn initialize_onboarding(
     guard.devices = startup.devices.clone();
     guard.selected_device = preferred_microphone(&startup.settings);
     guard.model_options = model_ui::list_available_model_options(&startup.catalog);
+    model_ui::wire_model_languages(window, &guard.model_options);
     guard.selected_model_index = guard.model_options.iter().position(|option| {
         option.engine_id == startup.catalog.selected_engine_id
             && option.model_id == startup.catalog.selected_model_id
@@ -7246,6 +7247,7 @@ fn wire_callbacks(
         }
     });
     lists_ui::connect_dictionary_editing(window, tauri_handle.clone(), lists_models.clone());
+    lists_ui::connect_dictionary_reload(window, tauri_handle.clone(), lists_models.clone());
 
     let weak = window.as_weak();
     let handle = tauri_handle.clone();
@@ -7514,15 +7516,8 @@ fn wire_callbacks(
 
     wire_settings_capture_cancel(window, pending_modifier);
 
-    let weak = window.as_weak();
     let permissions_for_dialog = permissions.clone();
     window.on_permissions_dialog_changed(move || permissions_for_dialog.sync_activity());
-    window.on_settings_permissions_review_requested(move || {
-        let Some(window) = weak.upgrade() else {
-            return;
-        };
-        window.set_settings_permissions_dialog_open(true);
-    });
 
     let weak = window.as_weak();
     let handle = tauri_handle.clone();
@@ -7746,6 +7741,7 @@ fn dispatch_native_action(
                 reload();
             }
         }),
+        NativeAction::DictionaryChanged => window.invoke_settings_dictionary_reload_requested(),
         NativeAction::MicStallChanged => MIC_STALL_BANNER.with(|slot| {
             if let Some(banner) = slot.borrow().as_ref() {
                 banner.borrow_mut().project(

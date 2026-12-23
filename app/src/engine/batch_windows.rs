@@ -9,6 +9,7 @@
 
 use std::time::{Duration, Instant};
 
+use super::speech_window::SPEECH_FRAME_RMS;
 use super::{EngineError, TranscriptionSegment};
 
 /// Whisper / Parakeet sample rate.
@@ -135,8 +136,16 @@ const MAX_CUT_SAMPLES: usize = SAMPLE_RATE as usize * 7;
 
 /// 10 ms frames at 16 kHz.
 const FRAME_SAMPLES: usize = SAMPLE_RATE as usize / 100;
-/// RMS below this in a 10 ms frame counts as silence.
+/// RMS below this in a 10 ms frame counts as silence for a normal voice.
 pub(super) const SILENCE_FRAME_RMS: f32 = 0.01;
+/// A voice whose loudest frame reaches this level is a normal one. Below it,
+/// the silence level goes down in proportion, so that a quiet speaker's soft
+/// syllables are not taken for a pause.
+pub(super) const NORMAL_VOICE_RMS: f32 = 0.05;
+/// Room tone fluctuates: a pause is silent up to this multiple of its level.
+const ROOM_TONE_MARGIN: f32 = 1.5;
+/// A loudest frame closer than this to the room tone is not a voice.
+const VOICE_TO_ROOM_TONE: f32 = 4.0;
 /// Need this many consecutive silent frames (200 ms) to accept a gap.
 const MIN_GAP_FRAMES: usize = 20;
 
@@ -171,6 +180,28 @@ pub fn find_cut_samples(pcm: &[f32]) -> Option<usize> {
     None
 }
 
+/// RMS below which a frame of `window` is silent, from how loud its voice is.
+/// Never above `SILENCE_FRAME_RMS`, nor so low that the room tone under a
+/// quiet voice hides its pauses.
+fn silence_level(window: &[f32]) -> f32 {
+    let mut levels: Vec<f32> = window
+        .as_chunks::<FRAME_SAMPLES>()
+        .0
+        .iter()
+        .map(|frame| frame_rms(frame))
+        .collect();
+    levels.sort_by(f32::total_cmp);
+    let (Some(&loudest), Some(&room_tone)) = (levels.last(), levels.get(levels.len() / 10)) else {
+        return SILENCE_FRAME_RMS;
+    };
+    if loudest < room_tone * VOICE_TO_ROOM_TONE {
+        return SILENCE_FRAME_RMS;
+    }
+    (SILENCE_FRAME_RMS * loudest / NORMAL_VOICE_RMS)
+        .max(room_tone * ROOM_TONE_MARGIN)
+        .clamp(SPEECH_FRAME_RMS, SILENCE_FRAME_RMS)
+}
+
 /// First 200 ms silence run whose start sits in `[search_start, search_end)`.
 /// Returns the sample index at the start of the gap.
 fn find_silence_cut(pcm: &[f32], search_start: usize, search_end: usize) -> Option<usize> {
@@ -178,13 +209,14 @@ fn find_silence_cut(pcm: &[f32], search_start: usize, search_end: usize) -> Opti
         return None;
     }
 
+    let silence_level = silence_level(&pcm[..search_end]);
     let mut run = 0usize;
     let mut run_start = search_start;
     let mut i = search_start;
 
     while i + FRAME_SAMPLES <= search_end {
         let frame = &pcm[i..i + FRAME_SAMPLES];
-        if frame_rms(frame) < SILENCE_FRAME_RMS {
+        if frame_rms(frame) < silence_level {
             if run == 0 {
                 run_start = i;
             }
@@ -465,6 +497,116 @@ mod tests {
         assert!(
             (start..end).contains(&cut),
             "cut {cut} should sit in the 4.5–4.9 s gap"
+        );
+    }
+
+    /// Final cut positions, in samples, when `pcm` arrives in delivery hops.
+    fn hop_fed_cuts(pcm: &[f32]) -> Vec<usize> {
+        let mut buffer = Vec::new();
+        let mut position = 0;
+        let mut cuts = Vec::new();
+        for hop in pcm.chunks(CHUNK_SAMPLES) {
+            buffer.extend_from_slice(hop);
+            for window in drain_ready_windows(&mut buffer) {
+                position += window.len();
+                cuts.push(position);
+            }
+        }
+        cuts
+    }
+
+    fn scaled(pcm: &[f32], gain: f32) -> Vec<f32> {
+        pcm.iter().map(|sample| sample * gain).collect()
+    }
+
+    /// Deterministic wideband noise with the given peak amplitude.
+    fn room_tone(samples: usize, amplitude: f32) -> Vec<f32> {
+        let mut state = 0x2545_f491_u32;
+        (0..samples)
+            .map(|_| {
+                state ^= state << 13;
+                state ^= state >> 17;
+                state ^= state << 5;
+                (state as f32 / u32::MAX as f32 * 2.0 - 1.0) * amplitude
+            })
+            .collect()
+    }
+
+    /// Speech with a pause at 1 s, soft syllables from 4.3 s to 4.7 s, then
+    /// the end of the word group at 5.5 s.
+    fn phrase_with_soft_syllables() -> Vec<f32> {
+        [
+            sine(1.0, 0.3),
+            silence(0.6),
+            sine(2.7, 0.3),
+            sine(0.4, 0.09),
+            sine(0.8, 0.3),
+            silence(0.6),
+            sine(1.0, 0.3),
+        ]
+        .concat()
+    }
+
+    #[test]
+    fn quiet_voice_is_cut_at_the_same_pause_as_a_normal_one() {
+        let pause = SAMPLE_RATE as usize * 11 / 2;
+        let phrase = phrase_with_soft_syllables();
+        assert_eq!(hop_fed_cuts(&phrase), [pause]);
+        for gain in [0.2, 0.07] {
+            assert_eq!(hop_fed_cuts(&scaled(&phrase, gain)), [pause], "gain {gain}");
+        }
+    }
+
+    #[test]
+    fn quiet_voice_over_room_tone_is_still_cut_in_its_pause() {
+        let quiet = scaled(&phrase_with_soft_syllables(), 0.07);
+        let noisy: Vec<f32> = quiet
+            .iter()
+            .zip(room_tone(quiet.len(), 0.005))
+            .map(|(voice, noise)| voice + noise)
+            .collect();
+        let cuts = hop_fed_cuts(&noisy);
+        assert_eq!(cuts.len(), 1, "{cuts:?}");
+        let seconds = cuts[0] as f64 / f64::from(SAMPLE_RATE);
+        assert!((5.45..=5.55).contains(&seconds), "cut at {seconds} s");
+    }
+
+    #[test]
+    fn window_without_a_voice_is_still_cut_at_four_seconds() {
+        for pcm in [silence(5.0), room_tone(5 * SAMPLE_RATE as usize, 0.008)] {
+            assert_eq!(hop_fed_cuts(&pcm), [MIN_CUT_SAMPLES]);
+        }
+    }
+
+    /// Positions recorded with the fixed 0.01 silence level.
+    #[test]
+    fn cuts_of_a_normal_voice_are_unchanged() {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("fixtures/audio/sou-184/ecorp-q4-intro.wav");
+        let spoken: Vec<f32> = hound::WavReader::open(path)
+            .unwrap()
+            .samples::<i16>()
+            .map(|sample| f32::from(sample.unwrap()) / 32768.0)
+            .collect();
+        let centiseconds = |gain| -> Vec<usize> {
+            hop_fed_cuts(&scaled(&spoken, gain))
+                .iter()
+                .map(|cut| cut / FRAME_SAMPLES)
+                .collect()
+        };
+        assert_eq!(
+            centiseconds(1.0),
+            [
+                491, 975, 1675, 2075, 2621, 3088, 3588, 4288, 4883, 5583, 6148, 6662, 7062, 7702,
+                8160, 8804, 9380, 9872, 10272, 10972, 11598
+            ]
+        );
+        assert_eq!(
+            centiseconds(0.4),
+            [
+                486, 972, 1596, 2062, 2619, 3082, 3576, 4276, 4755, 5200, 5604, 6145, 6657, 7057,
+                7698, 8156, 8802, 9377, 9854, 10254, 10954, 11594
+            ]
         );
     }
 

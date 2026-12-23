@@ -602,7 +602,7 @@ fn answer_notice(state: Arc<AppState>, clicked: PillPanelMode) {
         }
         match notice {
             PillNotice::Learned(learned) => {
-                if let Err(e) = state.db.undo_learned_alias(&learned) {
+                if let Err(e) = crate::commands::undo_learned_alias(state, &learned) {
                     warn!("Failed to undo a learned correction: {e}");
                 }
             }

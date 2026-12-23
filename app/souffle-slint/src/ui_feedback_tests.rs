@@ -386,6 +386,203 @@ fn the_last_wizard_step_needs_no_scrolling_in_an_860px_window() {
     }
 }
 
+fn model_step() -> MainWindow {
+    use crate::{OnboardingStep, model_ui::FlatModelOption};
+    let window = main_window();
+    window
+        .window()
+        .set_size(slint::PhysicalSize::new(WIDTH, 860));
+    let options = [
+        ("english", &["en"][..]),
+        ("european", &["bg", "de", "en", "es", "fr"]),
+        ("system", &["fr_CA"]),
+        ("unavailable", &[]),
+    ]
+    .map(|(model_id, languages)| FlatModelOption {
+        engine_id: "engine".into(),
+        model_id: model_id.into(),
+        backend_id: "backend".into(),
+        label: model_id.into(),
+        languages: languages.iter().map(|tag| tag.to_string()).collect(),
+    });
+    crate::model_ui::wire_model_languages(&window, &options);
+    window.set_onboarding_model_ids(slint::VecModel::from_slice(
+        &options.each_ref().map(|option| option.key().into()),
+    ));
+    window.set_onboarding_model_labels(slint::VecModel::from_slice(
+        &options
+            .each_ref()
+            .map(|option| option.label.as_str().into()),
+    ));
+    window.set_onboarding_open(true);
+    window.set_onboarding_step(OnboardingStep::Model);
+    window.set_onboarding_step_count(4);
+    window.set_onboarding_step_index(2);
+    window
+}
+
+fn show_locale(window: &MainWindow, locale: souffle_lib::i18n::UiLocale) {
+    slint::select_bundled_translation(locale.code()).expect("bundled translation");
+    window.set_settings_locale(locale.into());
+    settle();
+}
+
+// SOU-360 AC1, AC2, AC3, AC5: both lines follow the model and the interface
+// language without the step being shown again.
+#[test]
+fn the_wizard_names_the_languages_of_the_chosen_model() {
+    use souffle_lib::i18n::UiLocale;
+    let window = model_step();
+    const ENGLISH: &str = "This model does not understand English.";
+    const FRENCH: &str = "Ce modèle ne comprend pas le français.";
+    const POLISH: &str = "Ten model nie rozumie języka polskiego.";
+    for (model, locale, line, alert) in [
+        (0, UiLocale::En, "Languages: English", None),
+        (0, UiLocale::Fr, "Langues : anglais", Some(FRENCH)),
+        (
+            1,
+            UiLocale::Fr,
+            "Langues : français et d'autres (5 au total)",
+            None,
+        ),
+        (
+            1,
+            UiLocale::En,
+            "Languages: English and others (5 in total)",
+            None,
+        ),
+        (1, UiLocale::Pl, "Języki: łącznie 5", Some(POLISH)),
+        (2, UiLocale::Fr, "Langues : français", None),
+        (2, UiLocale::En, "Languages: French", Some(ENGLISH)),
+    ] {
+        window.set_onboarding_selected_model_index(model);
+        show_locale(&window, locale);
+        let shown = |text: &str| count_labelled(&window, AccessibleRole::Text, text);
+        assert_eq!(shown(line), 1, "{model} {locale:?}: {line}");
+        for text in [ENGLISH, FRENCH, POLISH] {
+            let expected = usize::from(alert == Some(text));
+            assert_eq!(shown(text), expected, "{model} {locale:?}: {text}");
+        }
+    }
+}
+
+// SOU-360 AC3, AC4, AC7: in each language the alert names that language, fits
+// the step and leaves Continue usable.
+#[test]
+fn the_missing_language_alert_fits_and_does_not_block() {
+    use crate::ModelPhase;
+    use souffle_lib::i18n::UiLocale;
+    let window = model_step();
+    let continued = Rc::new(std::cell::Cell::new(0));
+    window.on_onboarding_continue_requested({
+        let continued = continued.clone();
+        move || continued.set(continued.get() + 1)
+    });
+    let height = |id: &str| {
+        ElementHandle::find_by_element_id(&window, id)
+            .next()
+            .unwrap_or_else(|| panic!("{id}"))
+            .size()
+            .height
+    };
+    let cases = [
+        (
+            UiLocale::En,
+            "This model does not understand English.",
+            "Download and continue",
+        ),
+        (
+            UiLocale::Fr,
+            "Ce modèle ne comprend pas le français.",
+            "Télécharger et continuer",
+        ),
+        (
+            UiLocale::De,
+            "Dieses Modell versteht kein Deutsch.",
+            "Laden und fortfahren",
+        ),
+        (
+            UiLocale::Es,
+            "Este modelo no entiende el español.",
+            "Descargar y continuar",
+        ),
+        (
+            UiLocale::It,
+            "Questo modello non capisce l'italiano.",
+            "Scarica e continua",
+        ),
+        (
+            UiLocale::PtBr,
+            "Este modelo não entende português.",
+            "Baixar e continuar",
+        ),
+        (
+            UiLocale::Nl,
+            "Dit model verstaat geen Nederlands.",
+            "Download en ga verder",
+        ),
+        (
+            UiLocale::Pl,
+            "Ten model nie rozumie języka polskiego.",
+            "Pobierz i kontynuuj",
+        ),
+        (
+            UiLocale::Uk,
+            "Ця модель не розуміє української мови.",
+            "Завантажити й продовжити",
+        ),
+        (
+            UiLocale::Ru,
+            "Эта модель не понимает русский язык.",
+            "Скачать и продолжить",
+        ),
+    ];
+    assert_eq!(cases.map(|(locale, _, _)| locale), UiLocale::ALL);
+    for (locale, alert, button) in cases {
+        let other_language = if locale == UiLocale::En { 2 } else { 0 };
+        window.set_onboarding_selected_model_index(other_language);
+        show_locale(&window, locale);
+        assert_eq!(
+            count_labelled(&window, AccessibleRole::Text, alert),
+            1,
+            "{alert}"
+        );
+        let before = continued.get();
+        click(
+            &window,
+            &labelled(&window, AccessibleRole::Button, &[button]),
+        );
+        assert_eq!(continued.get(), before + 1, "{locale:?}");
+        for phase in [ModelPhase::Downloading, ModelPhase::Pick] {
+            window.set_onboarding_model_phase(phase);
+            settle();
+            let overflow = height("OnboardingView::content") - height("OnboardingView::viewport");
+            assert!(
+                overflow <= 0.5,
+                "{locale:?} {phase:?}: overflows by {overflow}px"
+            );
+        }
+    }
+}
+
+#[test]
+fn a_model_without_known_languages_shows_neither_line_nor_alert() {
+    let window = model_step();
+    show_locale(&window, souffle_lib::i18n::UiLocale::En);
+    window.set_onboarding_selected_model_index(3);
+    settle();
+    let shown = window
+        .root_element()
+        .query_descendants()
+        .match_predicate(|element| {
+            element.accessible_label().is_some_and(|text| {
+                text.starts_with("Languages") || text.contains("does not understand")
+            })
+        })
+        .find_all();
+    assert!(shown.is_empty());
+}
+
 fn count_labelled(window: &MainWindow, role: AccessibleRole, label: &str) -> usize {
     let label = label.to_string();
     window
@@ -490,40 +687,100 @@ fn the_accessibility_repair_line_names_each_state_and_its_action() {
     );
 }
 
-// SOU-329: a paste refused for Accessibility says so, keeps the copy, and
-// leads to the Permissions dialog instead of a raw Enigo error.
+// SOU-370: an alert for a missing permission says what fails and why, and its
+// button lands on the check that Settings opens, where the repair is.
 #[test]
-fn a_paste_refused_for_accessibility_offers_the_repair() {
+fn a_missing_permission_alert_opens_the_check_in_one_click() {
+    for (code, text) in [
+        (
+            "PASTE_ACCESSIBILITY_MISSING",
+            "Collage impossible : Soufflé n'a pas l'autorisation Accessibilité. Le texte a été copié dans le presse-papiers.",
+        ),
+        (
+            "MICROPHONE_DENIED",
+            "Dictée impossible : Soufflé n'a pas l'autorisation Microphone.",
+        ),
+    ] {
+        let window = main_window();
+        slint::select_bundled_translation("fr").expect("bundled translation");
+        let repaired = Rc::new(std::cell::Cell::new(false));
+        window.on_onboarding_repair_requested({
+            let repaired = repaired.clone();
+            move || repaired.set(true)
+        });
+        window.set_transcription_status_message(code.into());
+        settle();
+        assert_eq!(
+            count_labelled(&window, AccessibleRole::Text, text),
+            1,
+            "{code}"
+        );
+        click(
+            &window,
+            &labelled(
+                &window,
+                AccessibleRole::Button,
+                &["Vérifier les permissions"],
+            ),
+        );
+        assert!(window.get_settings_open(), "{code}");
+        assert_eq!(window.get_settings_tab(), SettingsTab::System, "{code}");
+        assert!(window.get_settings_permissions_dialog_open(), "{code}");
+
+        click(
+            &window,
+            &labelled(&window, AccessibleRole::Button, &["Réparer"]),
+        );
+        assert!(repaired.get(), "{code}: the repair stays in the check");
+
+        press(&window, Key::Escape);
+        assert!(!window.get_settings_permissions_dialog_open(), "{code}");
+        assert!(
+            window.get_settings_open(),
+            "{code}: Escape closes the check, not Settings"
+        );
+        assert_eq!(window.get_settings_tab(), SettingsTab::System, "{code}");
+    }
+}
+
+#[test]
+fn an_alert_no_permission_solves_does_not_offer_the_check() {
     let window = main_window();
     slint::select_bundled_translation("fr").expect("bundled translation");
-    window.set_transcription_status_message("PASTE_ACCESSIBILITY_MISSING".into());
+    for code in [
+        "PASTE_FAILED_COPIED",
+        "PASTE_AND_COPY_FAILED",
+        "MODEL_NOT_DOWNLOADED",
+        "MODEL_PREPARING",
+        "MODEL_ERROR",
+    ] {
+        window.set_transcription_status_message(code.into());
+        settle();
+        assert_eq!(
+            count_labelled(&window, AccessibleRole::Button, "Vérifier les permissions"),
+            0,
+            "{code}"
+        );
+    }
+}
+
+// The button of Settings and the one of the alert open the same check.
+#[test]
+fn the_settings_button_opens_the_permissions_check() {
+    let window = main_window();
+    slint::select_bundled_translation("fr").expect("bundled translation");
+    window.set_settings_open(true);
+    window.set_settings_tab(SettingsTab::System);
     settle();
-    assert_eq!(
-        count_labelled(
-            &window,
-            AccessibleRole::Text,
-            "Collage impossible : Soufflé n'a pas l'autorisation Accessibilité. Le texte a été copié dans le presse-papiers."
-        ),
-        1
-    );
-    assert!(!window.get_settings_permissions_dialog_open());
     click(
         &window,
         &labelled(
             &window,
             AccessibleRole::Button,
-            &["Réparer l'accessibilité"],
+            &["Vérifier les permissions"],
         ),
     );
     assert!(window.get_settings_permissions_dialog_open());
-
-    window.set_transcription_status_message("PASTE_FAILED_COPIED".into());
-    settle();
-    assert_eq!(
-        count_labelled(&window, AccessibleRole::Button, "Réparer l'accessibilité"),
-        0,
-        "only the Accessibility cause offers the repair"
-    );
 }
 
 // SOU-056: every paste failure banner follows the interface language and
@@ -569,7 +826,7 @@ fn home_says_why_a_dictation_did_not_start() {
         ),
         (
             "MICROPHONE_DENIED",
-            "Dictée impossible : Soufflé n'a pas l'autorisation Microphone. Accordez-la dans Réglages Système, puis réessayez.",
+            "Dictée impossible : Soufflé n'a pas l'autorisation Microphone.",
         ),
     ] {
         window.set_transcription_status_message(code.into());
@@ -636,6 +893,113 @@ fn a_dictionary_suggestion_is_not_accepted_while_an_entry_is_being_edited() {
     slint::select_bundled_translation("fr").expect("bundled translation");
 }
 
+fn state_in(directory: &std::path::Path) -> Arc<AppState> {
+    let db = souffle_lib::db::Database::open(&directory.join("editor.db")).unwrap();
+    let (_audio_tx, audio_rx) = crossbeam_channel::unbounded();
+    let actor = souffle_lib::pipeline::EngineActorHandle::spawn(
+        audio_rx,
+        Arc::new(std::sync::atomic::AtomicU64::new(0)),
+        Arc::new(Mutex::new(None)),
+        Box::new(|_| Err("No engine in the editor fixture".into())),
+    )
+    .unwrap();
+    let (cmd_tx, _cmd_rx) = crossbeam_channel::unbounded();
+    Arc::new(AppState::new(
+        cmd_tx,
+        Arc::new(actor),
+        Arc::new(db),
+        Arc::new(std::sync::atomic::AtomicU32::new(0)),
+    ))
+}
+
+/// A database read ends on a worker thread.
+fn settle_until(what: &str, reached: impl Fn() -> bool) {
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
+    while !reached() {
+        assert!(std::time::Instant::now() < deadline, "never: {what}");
+        std::thread::yield_now();
+        settle();
+    }
+}
+
+/// SOU-361 AC1 to AC4: the lists follow what is learned while Settings are
+/// open, and the entry being edited in the form stays as typed.
+#[test]
+fn open_settings_follow_what_is_learned_and_keep_the_entry_being_edited() {
+    use slint::Model;
+    use souffle_lib::db::dictionary::DictionaryCorrectionSource;
+
+    let window = main_window();
+    let dir = tempfile::tempdir().unwrap();
+    let state = state_in(dir.path());
+    let edited = state
+        .db
+        .add_dictionary_entry("Ollama", Some("Olama"), None)
+        .unwrap();
+    let models = crate::lists_ui::SettingsListModels::install(&window);
+    models.populate_dictionary(&state.db.list_dictionary_entries().unwrap());
+    crate::lists_ui::connect_dictionary_editing(&window, state.clone(), models.clone());
+    crate::lists_ui::connect_dictionary_reload(&window, state.clone(), models);
+    window.set_settings_open(true);
+    window.set_settings_tab(SettingsTab::Transcription);
+    settle();
+    window.invoke_settings_dictionary_edit_requested(edited.id as i32);
+    window.set_settings_new_dictionary_term_draft("Ollama 2".into());
+
+    let terms = || -> Vec<String> {
+        let rows = window.get_settings_dictionary_entries();
+        rows.iter().map(|row| row.term.to_string()).collect()
+    };
+    let changed = || {
+        crate::dispatch_native_action(
+            &window,
+            &state,
+            &crate::StartupPresentationGate::new(),
+            souffle_lib::native::bridge::NativeAction::DictionaryChanged,
+        );
+    };
+
+    let observe = |dictation| {
+        let learned = state
+            .db
+            .observe_correction("Kubernetis", "Kubernetes", dictation);
+        learned.unwrap()
+    };
+    assert!(observe("first").is_none());
+    let learned = observe("second").expect("learned after two dictations");
+    changed();
+    settle_until("the learned word is listed", || {
+        terms() == ["Kubernetes", "Ollama"]
+    });
+
+    state.db.undo_learned_alias(&learned).unwrap();
+    changed();
+    settle_until("the undone word is gone", || terms() == ["Ollama"]);
+
+    let source = DictionaryCorrectionSource::LiveMeeting;
+    let suggested = state
+        .db
+        .suggest_dictionary_alias("Damian", "Damien", source);
+    assert!(suggested.unwrap());
+    changed();
+    settle_until("the correction to review is listed", || {
+        window.get_settings_dictionary_suggestions().row_count() == 1
+    });
+
+    assert!(window.get_settings_dictionary_editing());
+    assert_eq!(window.get_settings_new_dictionary_term_draft(), "Ollama 2");
+    assert_eq!(
+        window.get_settings_new_dictionary_pronunciation_draft(),
+        "Olama"
+    );
+    window.invoke_settings_dictionary_save_edit_requested(
+        "Ollama 2".into(),
+        "Olama".into(),
+        "".into(),
+    );
+    assert_eq!(terms(), ["Ollama 2"]);
+}
+
 #[derive(Clone, Copy, Debug)]
 enum EditorKind {
     LiveMeeting,
@@ -669,22 +1033,7 @@ impl EditedMeeting {
             .window()
             .set_size(slint::PhysicalSize::new(WIDTH, 760));
         let dir = tempfile::tempdir().unwrap();
-        let db = souffle_lib::db::Database::open(&dir.path().join("editor.db")).unwrap();
-        let (_audio_tx, audio_rx) = crossbeam_channel::unbounded();
-        let actor = souffle_lib::pipeline::EngineActorHandle::spawn(
-            audio_rx,
-            Arc::new(std::sync::atomic::AtomicU64::new(0)),
-            Arc::new(Mutex::new(None)),
-            Box::new(|_| Err("No engine in the editor fixture".into())),
-        )
-        .unwrap();
-        let (cmd_tx, _cmd_rx) = crossbeam_channel::unbounded();
-        let state = Arc::new(AppState::new(
-            cmd_tx,
-            Arc::new(actor),
-            Arc::new(db),
-            Arc::new(std::sync::atomic::AtomicU32::new(0)),
-        ));
+        let state = state_in(dir.path());
         let live = Arc::new(Mutex::new(crate::live_transcript::LiveTranscript::new()));
         let segment = TranscriptionSegment {
             text: "le bugdet".into(),
