@@ -9,7 +9,7 @@ import { TypographySpecimen } from "@typography";
 export { TypographySpecimen }
 import { TypefaceWeight } from "types.slint";
 export { TypefaceWeight }
-import { CivilDateView, KitFieldService, KitAppShell, KitRouter, KitScreen } from "@kit";
+import { CivilDateView, KitFieldService, KitAppShell, KitModalContext, KitRouter, KitScreen } from "@kit";
 export { MeetingExportMenu } from "meeting_detail.slint";
 export { SettingsOptions, SettingsOptionList } from "components/settings/settings_options.slint";
 export { CatalogChoices } from "components/catalog_picker.slint";
@@ -59,7 +59,7 @@ export { TranscriptionUnavailableReason, SystemSettingsPane }
 export { Theme }
 export { Typography }
 import { AppHeader } from "components/app_header.slint";
-import { LiveParagraphEditor } from "components/live_paragraph_editor.slint";
+import { LiveParagraphEditor, ParagraphEditorLayer } from "components/live_paragraph_editor.slint";
 
 export component MainWindow inherits Window {
     init => { Theme.apply-kit-theme(); }
@@ -1283,7 +1283,15 @@ export component MainWindow inherits Window {
         continue-requested => { root.onboarding-continue-requested(); }
     }
 
-    if root.live-edit-open && root.recording-mode == RecordingMode.meeting && !root.recording-stop-pending: LiveParagraphEditor {
+    private property <bool> live-editor-shown: root.live-edit-open && root.recording-mode == RecordingMode.meeting && !root.recording-stop-pending;
+    private property <bool> paragraph-editor-shown: root.live-editor-shown || root.detail-edit-open;
+    // The kit releases a modal layer when an open dialog closes, not when it is
+    // unmounted. These editors are unmounted, so the window releases it.
+    changed paragraph-editor-shown => {
+        if !root.paragraph-editor-shown { KitModalContext.leave(ParagraphEditorLayer.value); }
+    }
+
+    if root.live-editor-shown: LiveParagraphEditor {
         state: { open: true, topmost: !root.settings-permissions-dialog-open && !root.whats-new-open && !root.update-available-open && !root.quit-confirmation-open, busy: false };
         width: 100%;
         height: 100%;
