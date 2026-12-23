@@ -202,6 +202,35 @@
     ],
     "more": "Formaty eksportu, serwer MCP i wiersz poleceń opisuje dokumentacja."
   },
+  "questions": {
+    "title": "Zanim pobierzesz.",
+    "items": [
+      {
+        "q": "Czy to naprawdę nic nie kosztuje?",
+        "a": "Tak. Bez płatnej wersji, bez konta i bez limitu słów. Kod jest otwarty, na licencji GPL."
+      },
+      {
+        "q": "Czy do spotkania dołącza bot?",
+        "a": "Nie. Od macOS 14.4 Soufflé nagrywa dźwięk Maca, niezależnie od aplikacji do rozmów. W starszym systemie nagrywa tylko mikrofon. Uprzedź pozostałe osoby, że nagrywasz."
+      },
+      {
+        "q": "W jakich językach mogę mówić?",
+        "a": "To zależy od modelu. Kyutai jest przeznaczony do francuskiego i angielskiego, Parakeet obsługuje 25 języków, w tym polski, a Whisper jeszcze więcej. Aplikacja pokazuje listę przed wyborem."
+      },
+      {
+        "q": "Czy działa offline?",
+        "a": "Tak, po pobraniu modelu mowy. Model zajmuje od 670 MB do 5,6 GB."
+      },
+      {
+        "q": "Czy działa na Macu z procesorem Intel albo w Windows?",
+        "a": "Nie. Potrzebny jest Mac z Apple Silicon."
+      },
+      {
+        "q": "Czy rozpoznaje każdą osobę na spotkaniu?",
+        "a": "Jeszcze nie. Twój głos jest oznaczony jako Ja, a wszystkie pozostałe jako Inni."
+      }
+    ]
+  },
   "requirements": {
     "title": "Wymagania",
     "rows": [

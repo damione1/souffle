@@ -202,6 +202,35 @@
     ],
     "more": "Les formats d'export, le serveur MCP et la ligne de commande sont dans la doc."
   },
+  "questions": {
+    "title": "Avant de télécharger.",
+    "items": [
+      {
+        "q": "C'est vraiment gratuit ?",
+        "a": "Oui. Pas de version payante, pas de compte, pas de limite de mots. Le code est ouvert, sous licence GPL."
+      },
+      {
+        "q": "Un bot rejoint-il mes réunions ?",
+        "a": "Non. À partir de macOS 14.4, Soufflé enregistre le son de votre Mac, quelle que soit l'app d'appel. Sur un macOS plus ancien, il n'enregistre que votre micro. Prévenez les autres que vous enregistrez."
+      },
+      {
+        "q": "Quelles langues puis-je parler ?",
+        "a": "Cela dépend du modèle. Kyutai est fait pour le français et l'anglais, Parakeet couvre 25 langues et Whisper davantage. L'app affiche la liste avant votre choix."
+      },
+      {
+        "q": "Est-ce que ça marche hors ligne ?",
+        "a": "Oui, une fois le modèle vocal téléchargé. Il prend de 670 Mo à 5,6 Go."
+      },
+      {
+        "q": "Est-ce que ça marche sur un Mac Intel ou sous Windows ?",
+        "a": "Non. Il faut un Mac Apple Silicon."
+      },
+      {
+        "q": "Est-ce qu'il nomme chaque personne en réunion ?",
+        "a": "Pas encore. Votre voix est notée Moi et toutes les autres sont notées Eux."
+      }
+    ]
+  },
   "requirements": {
     "title": "Ce qu'il vous faut",
     "rows": [
