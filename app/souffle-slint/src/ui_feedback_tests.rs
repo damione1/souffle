@@ -490,40 +490,100 @@ fn the_accessibility_repair_line_names_each_state_and_its_action() {
     );
 }
 
-// SOU-329: a paste refused for Accessibility says so, keeps the copy, and
-// leads to the Permissions dialog instead of a raw Enigo error.
+// SOU-370: an alert for a missing permission says what fails and why, and its
+// button lands on the check that Settings opens, where the repair is.
 #[test]
-fn a_paste_refused_for_accessibility_offers_the_repair() {
+fn a_missing_permission_alert_opens_the_check_in_one_click() {
+    for (code, text) in [
+        (
+            "PASTE_ACCESSIBILITY_MISSING",
+            "Collage impossible : Soufflé n'a pas l'autorisation Accessibilité. Le texte a été copié dans le presse-papiers.",
+        ),
+        (
+            "MICROPHONE_DENIED",
+            "Dictée impossible : Soufflé n'a pas l'autorisation Microphone.",
+        ),
+    ] {
+        let window = main_window();
+        slint::select_bundled_translation("fr").expect("bundled translation");
+        let repaired = Rc::new(std::cell::Cell::new(false));
+        window.on_onboarding_repair_requested({
+            let repaired = repaired.clone();
+            move || repaired.set(true)
+        });
+        window.set_transcription_status_message(code.into());
+        settle();
+        assert_eq!(
+            count_labelled(&window, AccessibleRole::Text, text),
+            1,
+            "{code}"
+        );
+        click(
+            &window,
+            &labelled(
+                &window,
+                AccessibleRole::Button,
+                &["Vérifier les permissions"],
+            ),
+        );
+        assert!(window.get_settings_open(), "{code}");
+        assert_eq!(window.get_settings_tab(), SettingsTab::System, "{code}");
+        assert!(window.get_settings_permissions_dialog_open(), "{code}");
+
+        click(
+            &window,
+            &labelled(&window, AccessibleRole::Button, &["Réparer"]),
+        );
+        assert!(repaired.get(), "{code}: the repair stays in the check");
+
+        press(&window, Key::Escape);
+        assert!(!window.get_settings_permissions_dialog_open(), "{code}");
+        assert!(
+            window.get_settings_open(),
+            "{code}: Escape closes the check, not Settings"
+        );
+        assert_eq!(window.get_settings_tab(), SettingsTab::System, "{code}");
+    }
+}
+
+#[test]
+fn an_alert_no_permission_solves_does_not_offer_the_check() {
     let window = main_window();
     slint::select_bundled_translation("fr").expect("bundled translation");
-    window.set_transcription_status_message("PASTE_ACCESSIBILITY_MISSING".into());
+    for code in [
+        "PASTE_FAILED_COPIED",
+        "PASTE_AND_COPY_FAILED",
+        "MODEL_NOT_DOWNLOADED",
+        "MODEL_PREPARING",
+        "MODEL_ERROR",
+    ] {
+        window.set_transcription_status_message(code.into());
+        settle();
+        assert_eq!(
+            count_labelled(&window, AccessibleRole::Button, "Vérifier les permissions"),
+            0,
+            "{code}"
+        );
+    }
+}
+
+// The button of Settings and the one of the alert open the same check.
+#[test]
+fn the_settings_button_opens_the_permissions_check() {
+    let window = main_window();
+    slint::select_bundled_translation("fr").expect("bundled translation");
+    window.set_settings_open(true);
+    window.set_settings_tab(SettingsTab::System);
     settle();
-    assert_eq!(
-        count_labelled(
-            &window,
-            AccessibleRole::Text,
-            "Collage impossible : Soufflé n'a pas l'autorisation Accessibilité. Le texte a été copié dans le presse-papiers."
-        ),
-        1
-    );
-    assert!(!window.get_settings_permissions_dialog_open());
     click(
         &window,
         &labelled(
             &window,
             AccessibleRole::Button,
-            &["Réparer l'accessibilité"],
+            &["Vérifier les permissions"],
         ),
     );
     assert!(window.get_settings_permissions_dialog_open());
-
-    window.set_transcription_status_message("PASTE_FAILED_COPIED".into());
-    settle();
-    assert_eq!(
-        count_labelled(&window, AccessibleRole::Button, "Réparer l'accessibilité"),
-        0,
-        "only the Accessibility cause offers the repair"
-    );
 }
 
 // SOU-056: every paste failure banner follows the interface language and
@@ -569,7 +629,7 @@ fn home_says_why_a_dictation_did_not_start() {
         ),
         (
             "MICROPHONE_DENIED",
-            "Dictée impossible : Soufflé n'a pas l'autorisation Microphone. Accordez-la dans Réglages Système, puis réessayez.",
+            "Dictée impossible : Soufflé n'a pas l'autorisation Microphone.",
         ),
     ] {
         window.set_transcription_status_message(code.into());

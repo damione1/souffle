@@ -548,10 +548,6 @@ msgstr "Soufflé"
 msgid "home.recordingNotifications"
 msgstr "Mitteilungen zur Aufnahme"
 
-#: ui/idle_view.slint:117
-msgid "home.paste.repair"
-msgstr "Bedienungshilfen reparieren"
-
 #: ui/idle_view.slint:130
 msgid "home.reformulating"
 msgstr "Überarbeiten …"
@@ -668,7 +664,7 @@ msgstr "Das Abschließen des Meetings hat länger als 30 Sekunden gedauert."
 
 #: ui/components/error_labels.slint:29
 msgid "home.microphone.denied"
-msgstr "Diktieren nicht möglich: Soufflé fehlt die Berechtigung „Mikrofon“. Erlaube sie in den Systemeinstellungen und versuche es dann erneut."
+msgstr "Diktieren nicht möglich: Soufflé fehlt die Berechtigung „Mikrofon“."
 
 #: ui/components/live_transcript_paragraph.slint:55
 msgid "recording.correct"
@@ -3202,6 +3198,7 @@ msgstr "Berechtigungen"
 msgid "settings.permissions.description"
 msgstr "Prüfe die macOS-Berechtigungen erneut, wenn Einsetzen oder Aufnehmen nicht mehr funktioniert."
 
+#: ui/idle_view.slint:117
 #: ui/components/settings/permissions_section.slint:25
 msgid "settings.permissions.check"
 msgstr "Berechtigungen prüfen"

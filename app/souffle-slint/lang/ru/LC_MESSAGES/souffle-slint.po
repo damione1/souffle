@@ -551,10 +551,6 @@ msgstr "Soufflé"
 msgid "home.recordingNotifications"
 msgstr "Уведомления о записи"
 
-#: ui/idle_view.slint:117
-msgid "home.paste.repair"
-msgstr "Исправить доступ"
-
 #: ui/idle_view.slint:130
 msgid "home.reformulating"
 msgstr "Правка текста…"
@@ -672,7 +668,7 @@ msgstr "Завершение записи встречи заняло больш
 
 #: ui/components/error_labels.slint:29
 msgid "home.microphone.denied"
-msgstr "Диктовка невозможна: у Soufflé нет разрешения «Микрофон». Разрешите доступ в Системных настройках и повторите попытку."
+msgstr "Диктовка невозможна: у Soufflé нет разрешения «Микрофон»."
 
 #: ui/components/live_transcript_paragraph.slint:55
 msgid "recording.correct"
@@ -3211,6 +3207,7 @@ msgstr "Разрешения"
 msgid "settings.permissions.description"
 msgstr "Проверьте разрешения macOS ещё раз, если вставка или запись перестали работать."
 
+#: ui/idle_view.slint:117
 #: ui/components/settings/permissions_section.slint:25
 msgid "settings.permissions.check"
 msgstr "Проверить разрешения"
