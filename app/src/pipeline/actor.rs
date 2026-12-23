@@ -198,9 +198,7 @@ impl EngineActorHandle {
     /// Spawn the actor thread. It owns the audio receiver and (eventually) the engine.
     /// `dropped_counter` is shared with the audio capture callback for health reporting.
     /// `audio_gone_reason` is shared with the audio capture thread: when the
-    /// audio channel disconnects, the actor takes whatever reason capture
-    /// left there (e.g. an unrecoverable mic loss) instead of assuming a
-    /// generic failure.
+    /// audio channel disconnects, the actor logs the panic left there.
     pub fn spawn(
         audio_rx: impl Into<crate::audio::capture::AudioReceiver>,
         dropped_counter: Arc<AtomicU64>,
@@ -446,11 +444,9 @@ struct EngineActor {
     engine: Option<Box<dyn TranscriptionEngine>>,
     app: Option<Arc<AppState>>,
     dropped_counter: Arc<AtomicU64>,
-    /// Reason the audio capture thread set right before it exits after an
-    /// unrecoverable failure (e.g. mic loss with no other source). Read
-    /// (and cleared) when the audio channel disconnects; falls back to a
-    /// generic message when empty (audio thread panicked or exited for some
-    /// other reason).
+    /// The panic that ended the audio capture thread. Read (and cleared) when
+    /// the audio channel disconnects, for the log only: the user is told to
+    /// restart the app, the only way to get the thread back.
     audio_gone_reason: Arc<Mutex<Option<String>>>,
     /// Idle-unload timeout; `None` means "never unload". Reconfigured via
     /// `EngineCommand::SetUnloadTimeout`.
@@ -627,14 +623,8 @@ impl EngineActor {
                         SessionEnd::AudioGone => {
                             // The audio thread vanished mid-session. Rather than
                             // kill the actor (which would silently swallow every
-                            // future command), salvage the meeting and surface a
-                            // recoverable error so the user can retry — same path
-                            // as a session abort. The actor stays alive.
-                            error!("Audio channel disconnected mid-session; recovering");
-                            // The capture thread leaves a specific reason here
-                            // before it exits deliberately (e.g. unrecoverable
-                            // mic loss); fall back to a generic message when
-                            // it's empty (a genuine panic or unexpected exit).
+                            // future command), salvage the meeting and tell the
+                            // user to restart. The actor stays alive.
                             let reason = self
                                 .audio_gone_reason
                                 .lock()
@@ -643,9 +633,10 @@ impl EngineActor {
                                 .unwrap_or_else(|| {
                                     "Audio capture stopped unexpectedly".to_string()
                                 });
+                            error!("Audio channel disconnected mid-session: {reason}");
                             self.handle_session_abort(
                                 crate::state_machine::FailureSource::AudioCapture,
-                                reason,
+                                crate::audio::capture::CAPTURE_WORKER_GONE.to_string(),
                             );
                         }
                     }
@@ -4162,6 +4153,9 @@ mod tests {
         use crate::engine::TranscriptionRuntimePhase;
         use crate::state_machine::{AppStateMachine, FailureSource, StateAction};
 
+        let _guard = crate::audio::capture::status_test_support::LOCK
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
         let (audio_tx, audio_rx) = unbounded();
         let actor = Arc::new(
             EngineActorHandle::spawn(

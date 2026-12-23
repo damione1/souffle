@@ -2791,11 +2791,13 @@ const MICROPHONE_DENIED: &str = "MICROPHONE_DENIED";
 /// shows in full. A failure that is not one of our codes left its source in
 /// the machine.
 fn dictation_start_failure(error: &str, machine: &AppStateMachine) -> DictationFailure {
+    use souffle_lib::audio::capture::CAPTURE_WORKER_GONE;
     match error {
         MODEL_NOT_DOWNLOADED => DictationFailure::ModelMissing,
         MODEL_PREPARING => DictationFailure::ModelNotReady,
         MODEL_ERROR => DictationFailure::ModelFailed,
         MICROPHONE_DENIED => DictationFailure::MicrophoneDenied,
+        CAPTURE_WORKER_GONE => DictationFailure::MicrophoneUnavailable,
         _ => match machine {
             AppStateMachine::Error { source, .. } => match source {
                 FailureSource::Model => DictationFailure::ModelFailed,
@@ -9512,6 +9514,11 @@ mod tests {
                 "MICROPHONE_DENIED",
                 AppStateMachine::Idle,
                 Failure::MicrophoneDenied,
+            ),
+            (
+                "AUDIO_CAPTURE_GONE",
+                AppStateMachine::Idle,
+                Failure::MicrophoneUnavailable,
             ),
             (
                 "raw diagnostic",

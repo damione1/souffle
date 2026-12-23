@@ -682,6 +682,10 @@ msgstr "A finalização da reunião passou de 30 segundos."
 msgid "home.microphone.denied"
 msgstr "Não é possível ditar: o Soufflé não tem a permissão de Microfone."
 
+#: ui/components/error_labels.slint:32
+msgid "home.capture.restart"
+msgstr "A captura de áudio parou. Reabra o Soufflé para gravar novamente."
+
 #: ui/components/live_transcript_paragraph.slint:55
 msgid "recording.correct"
 msgstr "Corrigir"

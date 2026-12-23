@@ -28,6 +28,9 @@ export global ErrorLabels {
         if error == "MICROPHONE_DENIED" {
             return @tr("home.microphone.denied");
         }
+        if error == "AUDIO_CAPTURE_GONE" {
+            return @tr("home.capture.restart");
+        }
         return error;
     }
 

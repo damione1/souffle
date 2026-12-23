@@ -687,6 +687,10 @@ msgstr "Kończenie spotkania trwało ponad 30 sekund."
 msgid "home.microphone.denied"
 msgstr "Nie można dyktować: Soufflé nie ma uprawnienia Mikrofon."
 
+#: ui/components/error_labels.slint:32
+msgid "home.capture.restart"
+msgstr "Przechwytywanie dźwięku zostało przerwane. Uruchom ponownie Soufflé, aby znów nagrywać."
+
 #: ui/components/live_transcript_paragraph.slint:55
 msgid "recording.correct"
 msgstr "Popraw"
