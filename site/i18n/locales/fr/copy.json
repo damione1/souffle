@@ -1,10 +1,18 @@
 {
   "meta": {
-    "title": "Soufflé : reconnaissance vocale privée pour macOS",
-    "description": "Dictée et transcription de réunions sur Mac, gratuites et open source. Modèles vocaux locaux, français et anglais, résumés locaux expérimentaux.",
+    "title": "Soufflé : dictée et transcription hors ligne sur Mac",
+    "description": "Dictez dans vos apps Mac et transcrivez vos réunions hors ligne, sans compte ni limite de mots. Gratuit, open source, il apprend de vos corrections.",
     "docsTitle": "Documentation Soufflé : guides pour Mac",
-    "imageAlt": "Soufflé sur macOS : une fenêtre de réunion en direct avec sa transcription, à côté du slogan « Votre voix ne quitte jamais votre Mac. »",
-    "docsDescription": "Installez Soufflé, configurez la dictée et les réunions sur Mac, choisissez un modèle local et retrouvez les guides de confidentialité et de dépannage."
+    "imageAlt": "Soufflé sur macOS : une fenêtre de réunion en direct avec sa transcription, à côté du slogan « Dictez et transcrivez vos réunions, sur votre Mac. »",
+    "docsDescription": "Installez Soufflé, configurez la dictée et les réunions sur Mac, choisissez un modèle local et retrouvez les guides de confidentialité et de dépannage.",
+    "featureList": [
+      "Dictée dans toutes les apps Mac",
+      "Transcription de réunions sans bot",
+      "Dictionnaire qui apprend de vos corrections",
+      "Extraits vocaux",
+      "Export en Markdown, JSON, SRT et VTT",
+      "Serveur MCP local"
+    ]
   },
   "nav": {
     "features": "Fonctions",
@@ -24,16 +32,29 @@
   "hero": {
     "badge": "macOS 13+ · APPLE SILICON",
     "titleLines": [
-      "Votre voix ne quitte",
-      "jamais votre Mac."
+      "Dictez et transcrivez vos",
+      "réunions, sur votre Mac."
     ],
-    "sub": "Soufflé dicte dans vos apps et transcrit les réunions sur votre Mac, avec des résumés expérimentaux facultatifs. Gratuit et open source, sans compte ni clé d'API. Le texte reste local avec les réglages par défaut.",
+    "sub": "Dictez dans vos apps Mac et transcrivez vos réunions, sans envoyer votre voix nulle part. Gratuit et open source : pas de compte, pas d'abonnement, pas de limite de mots. Le texte reste local avec les réglages par défaut.",
     "cta": "Télécharger sur GitHub",
     "note": "Gratuit et open source",
     "caption": "Une transcription de réunion en direct : votre voix d'un côté, celle des autres de l'autre. Sans pilote audio virtuel, sans rien envoyer.",
     "category": "Dictée et transcription de réunions hors ligne sur Mac"
   },
   "features": [
+    {
+      "id": "dictation",
+      "mock": "dictation",
+      "title": "La dictée locale dans toutes vos apps Mac.",
+      "body": "Whisper, le modèle par défaut, affiche un aperçu pendant que vous parlez encore, puis fixe le texte à l'arrêt, ponctué et avec les majuscules. Un passage local peut en polir la formulation avant que vous l'utilisiez, et ce même modèle gère le français, l'anglais et bien d'autres langues sans que vous ayez à basculer.",
+      "bullets": [
+        "Un aperçu pendant que vous parlez, le texte final à l'arrêt",
+        "Un appui pour lancer et arrêter, ou maintenu tant que vous parlez, y compris sur un modificateur seul",
+        "Une IA locale polit la formulation quand un fournisseur est disponible, avec des instructions que vous pouvez changer",
+        "Français, anglais et bien d'autres langues sur le même modèle, sans bascule"
+      ],
+      "overlayAfter": true
+    },
     {
       "id": "meetings",
       "mock": "home",
@@ -43,23 +64,8 @@
         "L'enregistrement audio est optionnel : vous choisissez combien de temps le garder, et vous le réécoutez en cliquant dans la transcription",
         "Cliquez sur « Reprendre » pour ajouter une session à la même réunion",
         "Si le moteur cale ou que le micro lâche, la réunion n'est pas perdue : Soufflé reprend ou sauve ce qu'il peut",
-        "Tout est classé par jour, par pages de 30, avec une recherche sur le titre des réunions et le texte des dictées, et un filtre sur un seul jour"
+        "Tout est groupé par jour, avec un filtre pour un seul jour. La recherche trouve ce qui a été dit en réunion, pas seulement le titre."
       ]
-    },
-    {
-      "id": "dictation",
-      "mock": "dictation",
-      "title": "La dictée locale dans toutes vos apps Mac.",
-      "body": "Avec le modèle par défaut, le texte s'affiche pendant que vous parlez encore, ponctué et avec les majuscules. Un passage local peut en polir la formulation avant que vous l'utilisiez, et ce même modèle gère le français et l'anglais sans que vous ayez à basculer.",
-      "bullets": [
-        "Le texte s'affiche pendant que vous parlez, pas à la fin",
-        "Un appui pour lancer et arrêter, ou maintenu tant que vous parlez, y compris sur un modificateur seul",
-        "Dites une phrase déclencheur, même au milieu d'une phrase, pour insérer un extrait vocal",
-        "Faites la même correction après deux dictées : Soufflé garde l'orthographe",
-        "Une IA locale polit la formulation quand un fournisseur est disponible, avec des instructions que vous pouvez changer",
-        "Français et anglais sur le même modèle, sans bascule"
-      ],
-      "overlayAfter": true
     },
     {
       "id": "summaries",
@@ -88,6 +94,36 @@
     ],
     "caption": "Appuyez sur le raccourci n'importe où, parlez : le texte propre atterrit là où votre curseur était déjà."
   },
+  "vocabulary": {
+    "title": "Soufflé apprend les mots que vous utilisez.",
+    "sub": "Noms, jargon, textes tapés chaque jour : réglez-les une fois, ou laissez vos corrections le faire.",
+    "points": [
+      {
+        "h": "Votre dictionnaire",
+        "d": "Ajoutez des noms et des termes techniques : Soufflé les écrit à votre façon."
+      },
+      {
+        "h": "Apprend de vos corrections",
+        "d": "Faites la même correction après deux dictées et le mot est ajouté. Un clic l'annule."
+      },
+      {
+        "h": "Extraits vocaux",
+        "d": "Dites une courte phrase, même au milieu d'une autre, pour insérer une adresse, une signature ou la date du jour."
+      },
+      {
+        "h": "Un style par application",
+        "d": "Activez une règle : votre messagerie reçoit des messages courts et naturels, et votre éditeur de code a pour consigne de laisser les noms de fichiers et les commandes tels quels."
+      }
+    ],
+    "said": "Vous dites",
+    "written": "Soufflé écrit",
+    "example": {
+      "said": "On se retrouve demain à 9 heures, mon adresse.",
+      "written": "On se retrouve demain à 9 heures, 12 rue des Lilas.",
+      "note": "Ici, la phrase « mon adresse » a été enregistrée avec une adresse inventée."
+    },
+    "more": "Configurer votre vocabulaire"
+  },
   "rewrite": {
     "title": "Ce que vous dites, ce qui est collé.",
     "body": "À l'arrêt, un modèle de langage sur votre Mac peut corriger le texte avant de le coller. Ces trois résultats sont réels : des phrases d'essai saisies au clavier, puis réécrites par Apple Intelligence avec le style Nettoyage.",
@@ -101,9 +137,7 @@
     "cards": [
       {
         "name": "Kyutai STT 1B FR/EN",
-        "tag": "Par défaut",
-        "featured": true,
-        "desc": "Français et anglais, affichés au fil de la parole. Celui sur lequel la plupart des gens devraient rester.",
+        "desc": "Français et anglais seulement, affichés au fil de la parole.",
         "chips": [
           "2,4 Go",
           "Au fil de la parole",
@@ -123,6 +157,8 @@
       },
       {
         "name": "Whisper Large V3 Turbo",
+        "tag": "Par défaut",
+        "featured": true,
         "desc": "Multilingue, via whisper.cpp sur le GPU. Affiche des aperçus en direct puis finalise la transcription à l’arrêt.",
         "chips": [
           "1,6 Go",
@@ -151,7 +187,7 @@
       {
         "icon": "folder",
         "h": "Exportez tout",
-        "d": "Une réunion ou toute l'archive, en fichiers ordinaires que vous ouvrez avec n'importe quoi."
+        "d": "Une réunion en Markdown, JSON, SRT ou VTT, ou toute l'archive en fichiers ordinaires."
       },
       {
         "icon": "trash",
@@ -161,10 +197,40 @@
       {
         "icon": "plug",
         "h": "Branchez vos propres outils",
-        "d": "Vos transcriptions peuvent être cherchées et lues par les outils que vous utilisez déjà, en lecture seule et sur votre machine."
+        "d": "Un serveur MCP local permet à votre assistant IA de chercher dans vos réunions, en lecture seule. Il est inclus et gratuit."
       }
     ],
-    "more": "Les formats d'export, le serveur MCP et la ligne de commande sont dans la doc."
+    "more": "Les exports et le dossier de données sont expliqués dans la doc.",
+    "moreTools": "Connecter votre assistant ou utiliser la ligne de commande"
+  },
+  "questions": {
+    "title": "Avant de télécharger.",
+    "items": [
+      {
+        "q": "C'est vraiment gratuit ?",
+        "a": "Oui. Pas de version payante, pas de compte, pas de limite de mots. Le code est ouvert, sous licence GPL."
+      },
+      {
+        "q": "Un bot rejoint-il mes réunions ?",
+        "a": "Non. À partir de macOS 14.4, Soufflé enregistre le son de votre Mac, quelle que soit l'app d'appel. Sur un macOS plus ancien, il n'enregistre que votre micro. Prévenez les autres que vous enregistrez."
+      },
+      {
+        "q": "Quelles langues puis-je parler ?",
+        "a": "Cela dépend du modèle. Kyutai est fait pour le français et l'anglais, Parakeet couvre 25 langues et Whisper davantage. L'app affiche la liste avant votre choix."
+      },
+      {
+        "q": "Est-ce que ça marche hors ligne ?",
+        "a": "Oui, une fois le modèle vocal téléchargé. Il prend de 670 Mo à 5,6 Go."
+      },
+      {
+        "q": "Est-ce que ça marche sur un Mac Intel ou sous Windows ?",
+        "a": "Non. Il faut un Mac Apple Silicon."
+      },
+      {
+        "q": "Est-ce qu'il nomme chaque personne en réunion ?",
+        "a": "Pas encore. Votre voix est notée Moi et toutes les autres sont notées Eux."
+      }
+    ]
   },
   "requirements": {
     "title": "Ce qu'il vous faut",

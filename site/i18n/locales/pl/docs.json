@@ -91,7 +91,7 @@
       "h": "Pierwsze uruchomienie",
       "blocks": [
         {
-          "p": "Asystent konfiguracji przeprowadza przez potrzebne uprawnienia, wybór mikrofonu (trafia na początek listy preferencji), pobranie modelu mowy i ustawienie skrótu dyktowania. Domyślnym modelem jest Kyutai, który obsługuje tylko francuski i angielski, więc do polskiego wybierz tu Parakeet lub Whisper. Domyślny skrót to <kbd>⌘ ⇧ Space</kbd>."
+          "p": "Asystent konfiguracji przeprowadza przez potrzebne uprawnienia, wybór mikrofonu (trafia na początek listy preferencji), pobranie modelu mowy i ustawienie skrótu dyktowania. Domyślnym modelem jest Whisper, który obsługuje polski. Możesz też wybrać Parakeet, ale nie Kyutai: obsługuje tylko francuski i angielski. Domyślny skrót to <kbd>⌘ ⇧ Space</kbd>."
         },
         {
           "p": "Po zakończeniu pierwszej konfiguracji automatyczne wklejanie jest włączone, jeśli nadano uprawnienie Dostępność: gdy skończysz dyktować, tekst trafia prosto do używanej aplikacji. Bez tego uprawnienia automatyczne wklejanie pozostaje wyłączone. W kroku ze skrótem jest też przełącznik „Otwieraj podczas logowania”, domyślnie wyłączony. Wszystko to możesz później zmienić na stronie Ustawienia."
@@ -271,7 +271,7 @@
           "p": "To Ty konfigurujesz to połączenie i decydujesz, jakie dane otrzymuje usługa. Soufflé nie włącza automatycznie udostępniania ani synchronizacji w chmurze."
         },
         {
-          "p": "Więcej informacji: <a href=\"/pl/docs/privacy-and-data/#mcp\">podłącz klienta MCP do swoich transkrypcji</a>."
+          "p": "Więcej informacji: <a href=\"/pl/docs/mcp-and-command-line/\">podłącz klienta MCP do swoich transkrypcji</a>."
         }
       ]
     },
@@ -286,7 +286,7 @@
           "table": [
             [
               "Kyutai STT 1B FR/EN",
-              "Domyślny. Tylko francuski i angielski, ~2,4 GB, GPU Metal przez Candle. Wypisuje tekst na bieżąco, gdy mówisz. Nie obsługuje polskiego."
+              "Tylko francuski i angielski, ~2,4 GB, GPU Metal przez Candle. Wypisuje tekst na bieżąco, gdy mówisz. Nie obsługuje polskiego."
             ],
             [
               "Kyutai STT 2.6B EN",
@@ -294,7 +294,7 @@
             ],
             [
               "Whisper Large V3 Turbo",
-              "Wielojęzyczny, obsługuje polski, ~1,6 GB, Metal przez whisper.cpp. Zmienny podgląd na żywo, a po zatrzymaniu ostateczny tekst. Na spotkaniach podział Ja/Inni."
+              "Domyślny. Wielojęzyczny, obsługuje polski, ~1,6 GB, Metal przez whisper.cpp. Zmienny podgląd na żywo, a po zatrzymaniu ostateczny tekst. Na spotkaniach podział Ja/Inni."
             ],
             [
               "Parakeet TDT 0.6B v3",
@@ -666,7 +666,7 @@
           "table": [
             [
               "<code>--engine, --model, --backend</code>",
-              "Identyfikatory z <code>--list-engines</code> i <code>--list-models</code>. Bez tych opcji używany jest model wybrany w aplikacji (albo model domyślny, z ostrzeżeniem, jeśli nie da się odczytać ustawień). Jeśli podasz choć jedną z nich, zapisany wybór jest pomijany: domyślnym silnikiem jest wtedy <code>kyutai</code> (tylko francuski i angielski), modelem pierwszy model silnika, a backendem zalecany. Do polskiego podaj silnik jawnie."
+              "Identyfikatory z <code>--list-engines</code> i <code>--list-models</code>. Bez tych opcji używany jest model wybrany w aplikacji (albo model domyślny, z ostrzeżeniem, jeśli nie da się odczytać ustawień). Jeśli podasz choć jedną z nich, zapisany wybór jest pomijany: domyślnym silnikiem jest wtedy <code>whisper</code>, modelem pierwszy model silnika, a backendem zalecany."
             ],
             [
               "<code>--repeat N</code>",
@@ -1234,6 +1234,15 @@
         },
         {
           "p": "<strong>Poprawki ze słownika</strong> w sekcji Ustawienia → Dźwięk wyłącza poprawianie bez usuwania terminów."
+        }
+      ]
+    },
+    {
+      "id": "connected-tools",
+      "h": "Serwer MCP i wiersz poleceń",
+      "blocks": [
+        {
+          "p": "Serwer MCP i wiersz poleceń mają teraz <a href=\"/pl/docs/mcp-and-command-line/\">osobny poradnik</a>. Sam serwer nie nawiązuje połączeń sieciowych, ale podłączony klient może wysyłać odczytane dane do własnego dostawcy AI."
         }
       ]
     }

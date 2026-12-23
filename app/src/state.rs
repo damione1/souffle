@@ -193,6 +193,9 @@ pub struct AppState {
     /// `clear_sleep_paused_meeting` (or implicitly by `launch_meeting`,
     /// which clears it on every recording start).
     pub sleep_paused_meeting_id: Mutex<Option<String>>,
+    /// The meeting whose session died, until the UI has saved the notes typed
+    /// since its last autosave: the error state does not name it.
+    lost_meeting_id: Mutex<Option<String>>,
     /// Serializes `apply_live_paragraph_edit`. Each edit reads the accumulator,
     /// rewrites it, then writes the rows it mirrors, and the accumulator lock
     /// is released in between so a segment arriving mid-edit is not blocked on
@@ -238,6 +241,7 @@ impl AppState {
             audio_rms,
             machine: Mutex::new(AppStateMachine::Idle),
             sleep_paused_meeting_id: Mutex::new(None),
+            lost_meeting_id: Mutex::new(None),
             live_edit_lock: Mutex::new(()),
             ptt_paused_until: Mutex::new(None),
             ptt_start_armed: AtomicBool::new(false),
@@ -326,18 +330,13 @@ impl AppState {
         Ok(self.machine.acquire()?.clone())
     }
 
-    /// The engine actor unloaded an idle model to reclaim memory. Mirrors the
-    /// Unload/UnloadComplete pair already used when swapping models, so the
-    /// state machine (and therefore the frontend) never disagrees with the
-    /// actor about whether a model is actually loaded. A no-op (logged) if
-    /// the machine isn't in `Ready` (e.g. a recording start raced the timer).
+    /// The engine actor released an idle model to reclaim memory. From
+    /// `Ready` or an error, the machine records that the next attempt must
+    /// load it again. Refused (logged) in any other state (e.g. a recording
+    /// start raced the timer).
     pub fn unload_idle_model(&self) {
-        if let Err(e) = self.apply_transition(StateAction::Unload { next_profile: None }) {
-            warn!("Idle model unload: failed to start transition: {e}");
-            return;
-        }
-        if let Err(e) = self.apply_transition(StateAction::UnloadComplete) {
-            warn!("Idle model unload: failed to complete transition: {e}");
+        if let Err(e) = self.apply_transition(StateAction::EngineGone) {
+            warn!("Idle model unload: failed to apply transition: {e}");
         }
     }
 
@@ -391,6 +390,11 @@ impl AppState {
         let mut lost_dictation = None;
         let failed = self.transition_unsynced::<String>(|machine| {
             lost_dictation = crate::pill::lost_dictation(machine, source);
+            *self
+                .lost_meeting_id
+                .lock()
+                .unwrap_or_else(|p| p.into_inner()) =
+                machine.recorded_meeting_id().map(str::to_string);
             Ok(StateAction::Fail { source, message })
         });
         match failed {
@@ -403,6 +407,14 @@ impl AppState {
             }
             Err(e) => warn!("Failed to apply Fail transition after session abort: {e}"),
         }
+    }
+
+    /// The meeting whose session died last, named once.
+    pub fn take_lost_meeting(&self) -> Option<String> {
+        self.lost_meeting_id
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .take()
     }
 
     /// Close the header of a meeting whose start failed. Only the meeting

@@ -70,10 +70,23 @@
       "privacy",
       "data-location",
       "export",
+      "connected-tools"
+    ],
+    "icon": "shield",
+    "movedAnchors": {
+      "connected-tools": [
+        "mcp",
+        "cli"
+      ]
+    }
+  },
+  {
+    "slug": "mcp-and-command-line",
+    "sections": [
       "mcp",
       "cli"
     ],
-    "icon": "shield"
+    "icon": "plug"
   },
   {
     "slug": "troubleshooting",

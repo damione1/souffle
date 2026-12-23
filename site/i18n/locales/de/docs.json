@@ -271,7 +271,7 @@
           "p": "Diese Verbindung richtest du selbst ein und entscheidest, welche Daten der Dienst erhält. Soufflé aktiviert von sich aus weder eine Freigabe noch eine Synchronisierung über die Cloud."
         },
         {
-          "p": "Mehr dazu: <a href=\"/de/docs/privacy-and-data/#mcp\">einen MCP-Client mit deinen Transkripten verbinden</a>."
+          "p": "Mehr dazu: <a href=\"/de/docs/mcp-and-command-line/\">einen MCP-Client mit deinen Transkripten verbinden</a>."
         }
       ]
     },
@@ -286,7 +286,7 @@
           "table": [
             [
               "Kyutai STT 1B FR/EN",
-              "Voreingestellt, aber nur für Französisch und Englisch. Etwa 2,4 GB, Metal-GPU über Candle. Schreibt fortlaufend mit, während du sprichst. Für Deutsch: Parakeet oder Whisper."
+              "Nur für Französisch und Englisch. Etwa 2,4 GB, Metal-GPU über Candle. Schreibt fortlaufend mit, während du sprichst. Für Deutsch: Parakeet oder Whisper."
             ],
             [
               "Kyutai STT 2.6B EN",
@@ -294,7 +294,7 @@
             ],
             [
               "Whisper Large V3 Turbo",
-              "Mehrsprachig, auch für Deutsch, etwa 1,6 GB, Metal über whisper.cpp. Live-Vorschau, die sich noch ändern kann, endgültiger Text beim Stoppen. In Meetings sind „Ich“ und „Andere“ getrennt."
+              "Voreingestellt. Mehrsprachig, auch für Deutsch, etwa 1,6 GB, Metal über whisper.cpp. Live-Vorschau, die sich noch ändern kann, endgültiger Text beim Stoppen. In Meetings sind „Ich“ und „Andere“ getrennt."
             ],
             [
               "Parakeet TDT 0.6B v3",
@@ -666,7 +666,7 @@
           "table": [
             [
               "<code>--engine, --model, --backend</code>",
-              "IDs aus <code>--list-engines</code> und <code>--list-models</code>. Ohne diese Optionen wird das in der App ausgewählte Modell verwendet (oder das voreingestellte Modell mit einer Warnung, wenn sich die Einstellungen nicht lesen lassen; es versteht nur Französisch und Englisch). Mit einer dieser Optionen wird die gesicherte Auswahl ignoriert: Als Engine gilt dann <code>kyutai</code>, als Modell das erste der Engine und als Backend das empfohlene. Gib für Deutsch deshalb eine passende Engine an."
+              "IDs aus <code>--list-engines</code> und <code>--list-models</code>. Ohne diese Optionen wird das in der App ausgewählte Modell verwendet (oder das voreingestellte Modell mit einer Warnung, wenn sich die Einstellungen nicht lesen lassen). Mit einer dieser Optionen wird die gesicherte Auswahl ignoriert: Als Engine gilt dann <code>whisper</code>, als Modell das erste der Engine und als Backend das empfohlene."
             ],
             [
               "<code>--repeat N</code>",
@@ -1234,6 +1234,15 @@
         },
         {
           "p": "<strong>Korrektur per Wörterbuch</strong> unter Einstellungen → Audio schaltet die Korrektur ab, ohne deine Begriffe zu löschen."
+        }
+      ]
+    },
+    {
+      "id": "connected-tools",
+      "h": "MCP-Server und Kommandozeile",
+      "blocks": [
+        {
+          "p": "MCP-Server und Kommandozeile haben jetzt <a href=\"/de/docs/mcp-and-command-line/\">eine eigene Anleitung</a>. Der Server baut selbst keine Netzwerkverbindung auf, aber der verbundene Client kann das Gelesene an seinen eigenen KI-Anbieter senden."
         }
       ]
     }

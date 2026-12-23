@@ -3,8 +3,16 @@
     "title": "Soufflé: ditado e transcrição offline no Mac",
     "description": "Dite nos seus apps e transcreva reuniões no Mac sem bot, sem conta e sem enviar áudio para a nuvem. Grátis, open source e com modelos para português.",
     "docsTitle": "Documentação do Soufflé: guias para Mac",
-    "imageAlt": "Soufflé no macOS: uma janela de reunião ao vivo com a transcrição em andamento, ao lado da frase “Sua voz nunca sai do seu Mac.”",
-    "docsDescription": "Instale o Soufflé, configure ditado e reuniões, escolha um modelo de voz local e consulte os guias de privacidade, exportação e solução de problemas."
+    "imageAlt": "Soufflé no macOS: uma janela de reunião ao vivo com a transcrição em andamento, ao lado da frase “Dite e transcreva suas reuniões, no seu Mac.”",
+    "docsDescription": "Instale o Soufflé, configure ditado e reuniões, escolha um modelo de voz local e consulte os guias de privacidade, exportação e solução de problemas.",
+    "featureList": [
+      "Ditado em qualquer app do Mac",
+      "Transcrição de reuniões sem bot",
+      "Dicionário que aprende com suas correções",
+      "Trechos de voz",
+      "Exportação em Markdown, JSON, SRT e VTT",
+      "Servidor MCP local"
+    ]
   },
   "nav": {
     "features": "Recursos",
@@ -24,8 +32,8 @@
   "hero": {
     "badge": "macOS 13+ · APPLE SILICON",
     "titleLines": [
-      "Sua voz nunca",
-      "sai do seu Mac."
+      "Dite e transcreva suas",
+      "reuniões, no seu Mac."
     ],
     "sub": "O Soufflé escreve nos seus apps o que você dita e transcreve suas reuniões no próprio Mac, com resumos experimentais opcionais em francês ou inglês. Grátis e open source, sem conta nem chave de API. Com os ajustes padrão, o texto fica no Mac.",
     "cta": "Baixar no GitHub",
@@ -35,6 +43,19 @@
   },
   "features": [
     {
+      "id": "dictation",
+      "mock": "dictation",
+      "title": "Ditado local nos apps do seu Mac.",
+      "body": "Com Parakeet ou Whisper, você dita em português: uma prévia aparece enquanto você fala, e o texto é finalizado quando você para. Uma etapa local pode melhorar a redação antes de você usar o texto.",
+      "bullets": [
+        "Whisper, o modelo padrão, e Parakeet reconhecem português; o Kyutai, só francês e inglês",
+        "Pressione uma vez para iniciar e parar, ou segure para falar, até com uma única tecla modificadora",
+        "Um LLM local melhora a redação quando há um provedor disponível, com prompts editáveis",
+        "Depois de baixar o modelo, digitar por voz funciona sem internet"
+      ],
+      "overlayAfter": true
+    },
+    {
       "id": "meetings",
       "mock": "home",
       "title": "Reuniões transcritas: sua voz separada da dos outros.",
@@ -43,23 +64,8 @@
         "Áudio Opus opcional com prazo de retenção, reproduzido com um clique na transcrição",
         "Pare e use Retomar mais tarde: uma reunião pode ter várias sessões",
         "Recupera ou salva a sessão se o motor travar ou o microfone sumir",
-        "Tudo agrupado por dia, em páginas de 30 itens, com busca por título de reunião e texto ditado e filtro para um único dia"
+        "Tudo agrupado por dia, com filtro para um único dia. A busca encontra o que foi dito em uma reunião, não só o título."
       ]
-    },
-    {
-      "id": "dictation",
-      "mock": "dictation",
-      "title": "Ditado local nos apps do seu Mac.",
-      "body": "Com Parakeet ou Whisper, você dita em português: uma prévia aparece enquanto você fala, e o texto é finalizado quando você para. Uma etapa local pode melhorar a redação antes de você usar o texto.",
-      "bullets": [
-        "Parakeet e Whisper reconhecem português; o Kyutai, modelo padrão, só francês e inglês",
-        "Pressione uma vez para iniciar e parar, ou segure para falar, até com uma única tecla modificadora",
-        "Diga uma frase de ativação, até no meio de uma frase, para inserir um trecho de voz",
-        "Faça a mesma correção depois de dois ditados, e o Soufflé guarda a grafia",
-        "Um LLM local melhora a redação quando há um provedor disponível, com prompts editáveis",
-        "Depois de baixar o modelo, digitar por voz funciona sem internet"
-      ],
-      "overlayAfter": true
     },
     {
       "id": "summaries",
@@ -88,6 +94,36 @@
     ],
     "caption": "Pressione o atalho em qualquer lugar, fale, e o texto refinado aparece onde o cursor já estava."
   },
+  "vocabulary": {
+    "title": "O Soufflé aprende as palavras que você usa.",
+    "sub": "Nomes, jargões, textos que você digita todo dia: configure uma vez ou deixe que suas correções façam isso.",
+    "points": [
+      {
+        "h": "Seu próprio dicionário",
+        "d": "Adicione nomes e termos técnicos, e o Soufflé escreve do seu jeito."
+      },
+      {
+        "h": "Aprende com suas correções",
+        "d": "Faça a mesma correção depois de dois ditados e a palavra é adicionada. Um clique desfaz."
+      },
+      {
+        "h": "Trechos de voz",
+        "d": "Diga uma frase curta, até no meio de outra, para inserir um endereço, uma assinatura ou a data de hoje."
+      },
+      {
+        "h": "Um estilo para cada app",
+        "d": "Ative uma regra: seu app de mensagens recebe textos curtos e naturais, e a regra do editor de código pede para manter nomes de arquivos e comandos como estão."
+      }
+    ],
+    "said": "Você diz",
+    "written": "O Soufflé escreve",
+    "example": {
+      "said": "A gente se vê amanhã às 9, meu endereço.",
+      "written": "A gente se vê amanhã às 9, Rua dos Lilases, 12.",
+      "note": "Aqui, a frase “meu endereço” foi salva com um endereço inventado."
+    },
+    "more": "Configurar seu vocabulário"
+  },
   "rewrite": {
     "title": "O que você diz, o que é colado.",
     "body": "Quando você para, um modelo de linguagem no seu Mac pode corrigir o texto antes de colar. Estes três resultados são reais: frases de teste digitadas e depois reescritas pela Apple Intelligence com o estilo Limpeza. Os exemplos estão em inglês.",
@@ -97,12 +133,10 @@
   },
   "models": {
     "title": "Escolha seu modelo de voz local.",
-    "sub": "Para transcrever em português, escolha Parakeet ou Whisper: os dois mostram prévias ao vivo, que podem mudar, e finalizam o texto quando você para. O Kyutai, modelo padrão, só reconhece francês e inglês. Os quatro modelos disponíveis para download rodam localmente. O Apple Speech é outra opção local em Macs compatíveis que rodam o macOS 26, com recursos de idioma gerenciados pelo sistema.",
+    "sub": "Para transcrever em português, use o Whisper, modelo padrão, ou o Parakeet: os dois mostram prévias ao vivo, que podem mudar, e finalizam o texto quando você para. O Kyutai só reconhece francês e inglês. Os quatro modelos disponíveis para download rodam localmente. O Apple Speech é outra opção local em Macs compatíveis que rodam o macOS 26, com recursos de idioma gerenciados pelo sistema.",
     "cards": [
       {
         "name": "Kyutai STT 1B FR/EN",
-        "tag": "Padrão",
-        "featured": true,
         "desc": "Só francês e inglês, com o texto aparecendo continuamente enquanto você fala. Para português, escolha Parakeet ou Whisper.",
         "chips": [
           "2,4 GB",
@@ -123,6 +157,8 @@
       },
       {
         "name": "Whisper Large V3 Turbo",
+        "tag": "Padrão",
+        "featured": true,
         "desc": "Multilíngue, inclui português, roda na GPU com whisper.cpp. Mostra prévias ao vivo e finaliza a transcrição quando você para.",
         "chips": [
           "1,6 GB",
@@ -151,7 +187,7 @@
       {
         "icon": "folder",
         "h": "Exporte o que quiser",
-        "d": "Uma reunião ou todo o seu histórico, em arquivos comuns que abrem em qualquer programa."
+        "d": "Uma reunião em Markdown, JSON, SRT ou VTT, ou todo o seu histórico em arquivos comuns."
       },
       {
         "icon": "trash",
@@ -161,10 +197,40 @@
       {
         "icon": "plug",
         "h": "Conecte suas ferramentas",
-        "d": "As ferramentas que você já usa podem buscar e ler suas transcrições, sem alterá-las e no seu computador."
+        "d": "Um servidor MCP local permite que seu assistente de IA busque nas suas reuniões, em modo somente leitura. Já vem incluído e é grátis."
       }
     ],
-    "more": "Os formatos de exportação, o servidor MCP e a linha de comando estão na documentação."
+    "more": "A exportação e a pasta de dados são explicadas na documentação.",
+    "moreTools": "Conecte seu assistente ou use a linha de comando"
+  },
+  "questions": {
+    "title": "Antes de baixar.",
+    "items": [
+      {
+        "q": "É grátis mesmo?",
+        "a": "Sim. Sem versão paga, sem conta, sem limite de palavras. O código é aberto, sob a licença GPL."
+      },
+      {
+        "q": "Um bot entra nas minhas reuniões?",
+        "a": "Não. A partir do macOS 14.4, o Soufflé grava o som do seu Mac, qualquer que seja o app de chamada. Em versões mais antigas do macOS, ele grava só o seu microfone. Avise aos outros que você está gravando."
+      },
+      {
+        "q": "Em que idiomas posso falar?",
+        "a": "Depende do modelo. O Kyutai é feito para francês e inglês, o Parakeet cobre 25 idiomas, incluindo português, e o Whisper cobre mais. O app mostra a lista antes da escolha."
+      },
+      {
+        "q": "Funciona offline?",
+        "a": "Sim, depois de baixar o modelo de voz. Ele ocupa de 670 MB a 5,6 GB."
+      },
+      {
+        "q": "Funciona em um Mac com Intel ou no Windows?",
+        "a": "Não. É preciso um Mac com Apple Silicon."
+      },
+      {
+        "q": "Ele identifica cada pessoa da reunião?",
+        "a": "Ainda não. Sua voz aparece como Eu e todas as outras como Outros."
+      }
+    ]
   },
   "requirements": {
     "title": "Do que você precisa",

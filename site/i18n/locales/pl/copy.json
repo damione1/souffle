@@ -3,8 +3,16 @@
     "title": "Soufflé: dyktowanie i transkrypcja offline na Macu",
     "description": "Bezpłatna aplikacja open source na Maca. Dyktuj po polsku i transkrybuj spotkania lokalnie, bez chmury i bota, z modelem Parakeet lub Whisper.",
     "docsTitle": "Dokumentacja Soufflé: konfiguracja i poradniki dla Maca",
-    "imageAlt": "Soufflé w systemie macOS: okno spotkania z transkrypcją na żywo, a obok hasło „Twój głos nigdy nie opuszcza Maca.”",
-    "docsDescription": "Zainstaluj Soufflé, skonfiguruj dyktowanie i spotkania, wybierz model dla języka polskiego. Poradniki o prywatności, eksporcie i problemach."
+    "imageAlt": "Soufflé w systemie macOS: okno spotkania z transkrypcją na żywo, a obok hasło „Dyktuj i transkrybuj spotkania na Macu.”",
+    "docsDescription": "Zainstaluj Soufflé, skonfiguruj dyktowanie i spotkania, wybierz model dla języka polskiego. Poradniki o prywatności, eksporcie i problemach.",
+    "featureList": [
+      "Dyktowanie w każdej aplikacji na Macu",
+      "Transkrypcja spotkań bez bota",
+      "Słownik, który uczy się z Twoich poprawek",
+      "Wstawki głosowe",
+      "Eksport do formatów Markdown, JSON, SRT i VTT",
+      "Lokalny serwer MCP"
+    ]
   },
   "nav": {
     "features": "Funkcje",
@@ -24,8 +32,8 @@
   "hero": {
     "badge": "macOS 13+ · APPLE SILICON",
     "titleLines": [
-      "Twój głos nigdy",
-      "nie opuszcza Maca."
+      "Dyktuj i transkrybuj",
+      "spotkania na Macu."
     ],
     "sub": "Zamiana mowy na tekst bezpośrednio na Macu: z Soufflé dyktujesz w swoich aplikacjach i transkrybujesz spotkania. Opcjonalne, eksperymentalne podsumowania powstają tylko po francusku lub angielsku. Bezpłatnie, open source, bez konta i klucza API. Przy domyślnych ustawieniach tekst zostaje na Macu.",
     "cta": "Pobierz z GitHuba",
@@ -35,6 +43,19 @@
   },
   "features": [
     {
+      "id": "dictation",
+      "mock": "dictation",
+      "title": "Dyktowanie w każdej aplikacji",
+      "body": "Do dyktowania po polsku użyj domyślnego modelu Whisper lub modelu Parakeet: podgląd widzisz już w trakcie mówienia, a ostateczny tekst z interpunkcją i wielkimi literami powstaje po zatrzymaniu. Lokalne wygładzanie może poprawić styl, zanim użyjesz tekstu.",
+      "bullets": [
+        "Podgląd na żywo w trakcie mówienia, ostateczny tekst po zatrzymaniu",
+        "Naciśnij raz, aby zacząć, i raz, aby skończyć, albo przytrzymaj i mów, także z pojedynczym klawiszem modyfikującym",
+        "Lokalny model LLM wygładza styl, gdy dostępny jest dostawca AI, a instrukcje możesz edytować",
+        "Parakeet i Whisper same rozpoznają język, bez ręcznego przełączania"
+      ],
+      "overlayAfter": true
+    },
+    {
       "id": "meetings",
       "mock": "home",
       "title": "Transkrypcja spotkań: Twój głos oddzielnie od innych",
@@ -43,23 +64,8 @@
         "Opcjonalny dźwięk w formacie Opus z ustawianym czasem przechowywania, odtwarzany kliknięciem w transkrypcję",
         "Zatrzymaj, a później kliknij „Wznów”: jedno spotkanie może mieć kilka sesji",
         "Odzyskuje sesję lub ratuje nagrany tekst, gdy silnik się zatnie albo zniknie mikrofon",
-        "Wszystko pogrupowane według dni, po 30 pozycji na stronie, z wyszukiwaniem po tytułach spotkań i tekście dyktowania oraz filtrem jednego dnia"
+        "Wszystko pogrupowane według dni, z filtrem jednego dnia. Wyszukiwanie znajduje to, co padło na spotkaniu, a nie tylko jego tytuł."
       ]
-    },
-    {
-      "id": "dictation",
-      "mock": "dictation",
-      "title": "Dyktowanie w każdej aplikacji",
-      "body": "Do dyktowania po polsku wybierz model Parakeet lub Whisper: podgląd widzisz już w trakcie mówienia, a ostateczny tekst z interpunkcją i wielkimi literami powstaje po zatrzymaniu. Lokalne wygładzanie może poprawić styl, zanim użyjesz tekstu.",
-      "bullets": [
-        "Podgląd na żywo w trakcie mówienia, ostateczny tekst po zatrzymaniu",
-        "Naciśnij raz, aby zacząć, i raz, aby skończyć, albo przytrzymaj i mów, także z pojedynczym klawiszem modyfikującym",
-        "Powiedz frazę wyzwalającą, także w środku zdania, aby wstawić wstawkę głosową",
-        "Wprowadź tę samą poprawkę po dwóch dyktowaniach, a Soufflé zapamięta pisownię",
-        "Lokalny model LLM wygładza styl, gdy dostępny jest dostawca AI, a instrukcje możesz edytować",
-        "Parakeet i Whisper same rozpoznają język, bez ręcznego przełączania"
-      ],
-      "overlayAfter": true
     },
     {
       "id": "summaries",
@@ -88,6 +94,36 @@
     ],
     "caption": "Naciśnij skrót w dowolnym miejscu i mów, a wygładzony tekst trafi tam, gdzie był kursor."
   },
+  "vocabulary": {
+    "title": "Soufflé uczy się Twoich słów.",
+    "sub": "Nazwy własne, żargon, teksty wpisywane codziennie: ustaw je raz albo pozwól, by zrobiły to Twoje poprawki.",
+    "points": [
+      {
+        "h": "Twój własny słownik",
+        "d": "Dodaj nazwy i terminy techniczne, a Soufflé zapisze je po Twojemu."
+      },
+      {
+        "h": "Uczy się z poprawek",
+        "d": "Wprowadź tę samą poprawkę po dwóch dyktowaniach, a słowo zostanie dodane. Cofniesz to jednym kliknięciem."
+      },
+      {
+        "h": "Wstawki głosowe",
+        "d": "Powiedz krótką frazę, nawet w środku zdania, aby wstawić adres, podpis lub dzisiejszą datę."
+      },
+      {
+        "h": "Styl dla każdej aplikacji",
+        "d": "Włącz regułę, a komunikator dostanie krótkie, naturalne wiadomości. W edytorze kodu Soufflé ma za zadanie zostawić nazwy plików i polecenia bez zmian."
+      }
+    ],
+    "said": "Mówisz",
+    "written": "Soufflé zapisuje",
+    "example": {
+      "said": "Widzimy się jutro o 9, mój adres.",
+      "written": "Widzimy się jutro o 9, ul. Liliowa 12.",
+      "note": "Tutaj fraza „mój adres” została zapisana ze zmyślonym adresem."
+    },
+    "more": "Skonfiguruj swój słownik"
+  },
   "rewrite": {
     "title": "Co mówisz, co zostaje wklejone.",
     "body": "Po zatrzymaniu model językowy na twoim Macu może poprawić tekst przed wklejeniem. Te trzy wyniki są prawdziwe: zdania testowe wpisane na klawiaturze i poprawione przez Apple Intelligence w stylu „Porządkowanie”. Przykłady są po angielsku.",
@@ -101,8 +137,6 @@
     "cards": [
       {
         "name": "Kyutai STT 1B FR/EN",
-        "tag": "Domyślny",
-        "featured": true,
         "desc": "Tylko francuski i angielski, tekst pojawia się w trakcie mówienia. Do polskiego wybierz Parakeet lub Whisper.",
         "chips": [
           "2,4 GB",
@@ -123,6 +157,8 @@
       },
       {
         "name": "Whisper Large V3 Turbo",
+        "tag": "Domyślny",
+        "featured": true,
         "desc": "Wielojęzyczny, obsługuje polski. Działa na GPU przez whisper.cpp, pokazuje podgląd na żywo i kończy transkrypcję po zatrzymaniu.",
         "chips": [
           "1,6 GB",
@@ -151,7 +187,7 @@
       {
         "icon": "folder",
         "h": "Eksportuj, co chcesz",
-        "d": "Jedno spotkanie albo całe archiwum, jako zwykłe pliki, które otworzysz w dowolnym programie."
+        "d": "Jedno spotkanie w formacie Markdown, JSON, SRT lub VTT albo całe archiwum jako zwykłe pliki."
       },
       {
         "icon": "trash",
@@ -161,10 +197,40 @@
       {
         "icon": "plug",
         "h": "Podłącz własne narzędzia",
-        "d": "Narzędzia, których już używasz, mogą przeszukiwać i czytać Twoje transkrypcje, tylko do odczytu i na Twoim komputerze."
+        "d": "Dzięki lokalnemu serwerowi MCP Twój asystent AI może przeszukiwać spotkania, z dostępem tylko do odczytu. Serwer jest częścią aplikacji i nic nie kosztuje."
       }
     ],
-    "more": "Formaty eksportu, serwer MCP i wiersz poleceń opisuje dokumentacja."
+    "more": "Eksport i folder danych opisuje dokumentacja.",
+    "moreTools": "Podłącz asystenta lub użyj wiersza poleceń"
+  },
+  "questions": {
+    "title": "Zanim pobierzesz.",
+    "items": [
+      {
+        "q": "Czy to naprawdę nic nie kosztuje?",
+        "a": "Tak. Bez płatnej wersji, bez konta i bez limitu słów. Kod jest otwarty, na licencji GPL."
+      },
+      {
+        "q": "Czy do spotkania dołącza bot?",
+        "a": "Nie. Od macOS 14.4 Soufflé nagrywa dźwięk Maca, niezależnie od aplikacji do rozmów. W starszym systemie nagrywa tylko mikrofon. Uprzedź pozostałe osoby, że nagrywasz."
+      },
+      {
+        "q": "W jakich językach mogę mówić?",
+        "a": "To zależy od modelu. Kyutai jest przeznaczony do francuskiego i angielskiego, Parakeet obsługuje 25 języków, w tym polski, a Whisper jeszcze więcej. Aplikacja pokazuje listę przed wyborem."
+      },
+      {
+        "q": "Czy działa offline?",
+        "a": "Tak, po pobraniu modelu mowy. Model zajmuje od 670 MB do 5,6 GB."
+      },
+      {
+        "q": "Czy działa na Macu z procesorem Intel albo w Windows?",
+        "a": "Nie. Potrzebny jest Mac z Apple Silicon."
+      },
+      {
+        "q": "Czy rozpoznaje każdą osobę na spotkaniu?",
+        "a": "Jeszcze nie. Twój głos jest oznaczony jako Ja, a wszystkie pozostałe jako Inni."
+      }
+    ]
   },
   "requirements": {
     "title": "Wymagania",

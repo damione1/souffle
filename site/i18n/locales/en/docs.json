@@ -271,7 +271,7 @@
           "p": "You configure this connection yourself and choose what data the service receives. Soufflé does not enable cloud sharing or synchronization automatically."
         },
         {
-          "p": "Learn more: <a href=\"/docs/privacy-and-data/#mcp\">connect an MCP client to your transcripts</a>."
+          "p": "Learn more: <a href=\"/docs/mcp-and-command-line/\">connect an MCP client to your transcripts</a>."
         }
       ]
     },
@@ -286,7 +286,7 @@
           "table": [
             [
               "Kyutai STT 1B FR/EN",
-              "Default. French and English, ~2.4 GB, Metal GPU via Candle. Streams text while you speak."
+              "French and English only, ~2.4 GB, Metal GPU via Candle. Streams text while you speak."
             ],
             [
               "Kyutai STT 2.6B EN",
@@ -294,7 +294,7 @@
             ],
             [
               "Whisper Large V3 Turbo",
-              "Multilingual, ~1.6 GB, Metal via whisper.cpp. Revisable live previews, then final text when you stop; separate Me/Them in meetings."
+              "Default. Multilingual, ~1.6 GB, Metal via whisper.cpp. Revisable live previews, then final text when you stop; separate Me/Them in meetings."
             ],
             [
               "Parakeet TDT 0.6B v3",
@@ -666,7 +666,7 @@
           "table": [
             [
               "<code>--engine, --model, --backend</code>",
-              "Ids from <code>--list-engines</code> and <code>--list-models</code>. Without any of them, the model selected in the app is used (the default model, with a warning, if the settings cannot be read). With any of them, the saved selection is ignored: the engine defaults to <code>kyutai</code>, the model to the engine's first one, the backend to the recommended one."
+              "Ids from <code>--list-engines</code> and <code>--list-models</code>. Without any of them, the model selected in the app is used (the default model, with a warning, if the settings cannot be read). With any of them, the saved selection is ignored: the engine defaults to <code>whisper</code>, the model to the engine's first one, the backend to the recommended one."
             ],
             [
               "<code>--repeat N</code>",
@@ -1234,6 +1234,15 @@
         },
         {
           "p": "<strong>Dictionary correction</strong>, in Settings → Audio, turns the correction off without deleting your terms."
+        }
+      ]
+    },
+    {
+      "id": "connected-tools",
+      "h": "MCP server and command line",
+      "blocks": [
+        {
+          "p": "The MCP server and the command line now have <a href=\"/docs/mcp-and-command-line/\">their own guide</a>. The server makes no network connection of its own, but the client you connect can send what it reads to its own AI provider."
         }
       ]
     }
