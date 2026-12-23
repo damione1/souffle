@@ -897,52 +897,113 @@ fn negation_count(text: &str, words: &[String]) -> usize {
 struct NormalizedClause<'a> {
     raw_sentence: &'a str,
     words: Vec<String>,
+    /// A self-correction follows it and may have cancelled it.
+    taken_back: bool,
 }
 
 /// Splits text into clauses so a negation retained for one instruction cannot
 /// mask a negation dropped from another one. Source and output must both go
 /// through here: comparing a whole sentence with a clause rejects correct text.
 fn normalized_clauses<'a>(sentences: &[NormalizedSentence<'a>]) -> Vec<NormalizedClause<'a>> {
-    sentences
-        .iter()
-        .flat_map(|sentence| {
-            sentence
-                .words
-                .split(|word| {
-                    matches!(
-                        word.as_str(),
-                        "and" | "but" | "then" | "et" | "mais" | "puis"
-                    )
-                })
-                .filter(|words| !words.is_empty())
-                .map(|words| NormalizedClause {
-                    raw_sentence: sentence.raw,
-                    words: words.to_vec(),
-                })
-        })
-        .collect()
+    let mut clauses = Vec::new();
+    for (index, sentence) in sentences.iter().enumerate() {
+        let retracted = is_retraction_or_retracted(sentences, index);
+        for words in sentence.words.split(|word| {
+            matches!(
+                word.as_str(),
+                "and" | "but" | "then" | "et" | "mais" | "puis"
+            )
+        }) {
+            let (taken_back, settled) = split_at_self_corrections(words);
+            clauses.extend(
+                taken_back
+                    .into_iter()
+                    .map(|words| (words, true))
+                    .chain([(settled, retracted)])
+                    .filter(|(words, _)| !words.is_empty())
+                    .map(|(words, taken_back)| NormalizedClause {
+                        raw_sentence: sentence.raw,
+                        words: words.to_vec(),
+                        taken_back,
+                    }),
+            );
+        }
+    }
+    clauses
 }
 
-/// Keeps what follows the last self-correction command of a clause.
-fn after_self_correction(words: &[String]) -> &[String] {
-    (0..words.len())
-        .rev()
-        .find(|&index| starts_with_self_correction(&words[index..]))
-        .map_or(words, |index| &words[index + 2..])
+/// Separates what each self-correction command of a clause takes back from what
+/// follows the last one.
+fn split_at_self_corrections(words: &[String]) -> (Vec<&[String]>, &[String]) {
+    let mut taken_back = Vec::new();
+    let mut rest = words;
+    while let Some(index) =
+        (0..rest.len()).find(|&index| starts_with_self_correction(&rest[index..]))
+    {
+        taken_back.push(&rest[..index]);
+        rest = &rest[index + 2..];
+    }
+    (taken_back, rest)
+}
+
+fn first_negation(raw_sentence: &str, words: &[String]) -> Option<usize> {
+    let has_n_apostrophe = contains_french_n_apostrophe(raw_sentence);
+    (0..words.len()).find(|&index| {
+        is_explicit_negation_word(&words[index])
+            || (has_n_apostrophe && words[index] == "n")
+            || words
+                .get(index..index + 2)
+                .is_some_and(is_english_contraction)
+    })
+}
+
+/// The word a clause negates: the one after "ne" or "not", but the one before a
+/// "pas" or a "no" that stands alone.
+fn negated_word<'a>(clause: &'a NormalizedClause<'_>) -> Option<&'a str> {
+    let words = &clause.words;
+    let position = first_negation(clause.raw_sentence, words)?;
+    // "Ne l'envoie pas" without its negation is "envoie-le", so these pronouns
+    // do not tell whether the negated words are still there.
+    let is_negated = |word: &&String| {
+        !is_negation_component(word) && !matches!(word.as_str(), "l" | "m" | "me" | "te")
+    };
+    let before = words[..position].iter().rev().find(is_negated);
+    let after = words[position..].iter().find(is_negated);
+    let word = match words[position].as_str() {
+        "pas" | "jamais" | "rien" | "aucun" | "aucune" | "no" | "nothing" | "nobody" | "none" => {
+            before.or(after)
+        }
+        _ => after.or(before),
+    };
+    word.map(String::as_str)
+}
+
+/// A self-correction cancels the negation it takes back when the output drops
+/// the negated word, or only says it where the dictation did not negate it.
+fn negation_outlives_self_correction(
+    taken_back: &NormalizedClause<'_>,
+    input_clauses: &[NormalizedClause<'_>],
+    output_clauses: &[NormalizedClause<'_>],
+) -> bool {
+    let Some(negated) = negated_word(taken_back) else {
+        return false;
+    };
+    let mentions = |clause: &NormalizedClause<'_>| -> usize {
+        clause.words.iter().filter(|word| *word == negated).count()
+    };
+    let not_negated: usize = input_clauses
+        .iter()
+        .filter(|clause| negated_word(clause) != Some(negated))
+        .map(mentions)
+        .sum();
+    output_clauses.iter().map(mentions).sum::<usize>() > not_negated
 }
 
 /// Weighs the words next to the first negation, the closest ones the most.
 /// Punctuation added by the model can split a long source clause, so words far
 /// from the negation say nothing about which output clause must carry it.
 fn negation_anchors<'a>(raw_sentence: &str, words: &'a [String]) -> Vec<(&'a str, usize)> {
-    let has_n_apostrophe = contains_french_n_apostrophe(raw_sentence);
-    let Some(position) = (0..words.len()).find(|&index| {
-        is_explicit_negation_word(&words[index])
-            || (has_n_apostrophe && words[index] == "n")
-            || words
-                .get(index..index + 2)
-                .is_some_and(is_english_contraction)
-    }) else {
+    let Some(position) = first_negation(raw_sentence, words) else {
         return Vec::new();
     };
     let is_anchor = |word: &&String| !is_negation_component(word);
@@ -956,17 +1017,12 @@ fn negation_anchors<'a>(raw_sentence: &str, words: &'a [String]) -> Vec<(&'a str
 }
 
 fn negation_lost_by_instruction(input: &str, output: &str, allow_filler_removal: bool) -> bool {
-    let input_sentences: Vec<_> = {
-        let sentences = normalized_sentences(input);
-        let kept: Vec<bool> = (0..sentences.len())
-            .map(|index| !is_retraction_or_retracted(&sentences, index))
-            .collect();
-        sentences
-            .into_iter()
-            .zip(kept)
-            .filter_map(|(sentence, kept)| kept.then_some(sentence))
-            .collect()
-    };
+    let mut input_clauses = normalized_clauses(&normalized_sentences(input));
+    if allow_filler_removal {
+        for clause in &mut input_clauses {
+            clause.words.retain(|word| !is_filler_word(word));
+        }
+    }
     let output_clauses = normalized_clauses(&normalized_sentences(output));
     let output_negations: usize = output_clauses
         .iter()
@@ -974,18 +1030,17 @@ fn negation_lost_by_instruction(input: &str, output: &str, allow_filler_removal:
         .sum();
     let mut required_negations = 0;
 
-    for clause in normalized_clauses(&input_sentences) {
-        let words: Vec<String> = after_self_correction(&clause.words)
-            .iter()
-            .filter(|word| !allow_filler_removal || !is_filler_word(word))
-            .cloned()
-            .collect();
-        if !contains_negation(clause.raw_sentence, &words) {
+    for clause in &input_clauses {
+        if !contains_negation(clause.raw_sentence, &clause.words) {
             continue;
         }
-        required_negations += 1;
+        if !clause.taken_back {
+            required_negations += 1;
+        } else if !negation_outlives_self_correction(clause, &input_clauses, &output_clauses) {
+            continue;
+        }
 
-        let anchors = negation_anchors(clause.raw_sentence, &words);
+        let anchors = negation_anchors(clause.raw_sentence, &clause.words);
         if anchors.is_empty() {
             continue;
         }
@@ -1328,7 +1383,7 @@ fn judge_polish_response(
     };
     let text = super::formatters::apply_post_polish_formatters(&text);
     let text = match instructed_in {
-        Some(language) => strip_answer_labels(language, &text, input),
+        Some(language) => strip_answer_labels(template_id, language, &text, input),
         None => text,
     };
     let text = strip_prompt_leakage(&text, input);
@@ -2393,6 +2448,98 @@ mod tests {
             ),
         ] {
             assert!(guard_builtin_polish_content(TEMPLATE_CLEAN, input, output).is_err());
+        }
+    }
+
+    #[test]
+    fn clean_polish_rejects_a_negation_lost_before_a_self_correction() {
+        for (input, lost, corrected) in [
+            (
+                "je ne peux pas venir lundi non attends mardi",
+                "Je peux venir mardi.",
+                "Je ne peux pas venir mardi.",
+            ),
+            (
+                "je viens pas lundi non attends mardi",
+                "Je viens mardi.",
+                "Je ne viens pas mardi.",
+            ),
+            (
+                "il n'a pas parlé à Julie non pardon à Sophie",
+                "Il a parlé à Sophie.",
+                "Il n'a pas parlé à Sophie.",
+            ),
+            (
+                "ne l'envoie pas à Julie non pardon à Sophie",
+                "Envoie-le à Sophie.",
+                "Ne l'envoie pas à Sophie.",
+            ),
+            (
+                "ne touche pas à la prod, envoie le mail à Julie, non pardon, à Sophie",
+                "Touche à la prod, envoie le mail à Julie, non pardon, à Sophie.",
+                "Ne touche pas à la prod, envoie le mail à Sophie.",
+            ),
+            (
+                "I can't come on Monday no wait Tuesday",
+                "I can come on Tuesday.",
+                "I can't come on Tuesday.",
+            ),
+            (
+                "Do not deploy tonight. No sorry, I meant tomorrow night.",
+                "Deploy tomorrow night.",
+                "Do not deploy tomorrow night.",
+            ),
+            (
+                "Je ne peux pas venir lundi. Non, attends, mardi.",
+                "Je peux venir mardi.",
+                "Je ne peux pas venir mardi.",
+            ),
+        ] {
+            let result = guard_builtin_polish_content(TEMPLATE_CLEAN, input, lost);
+            assert!(result.is_err(), "{input} => {lost}");
+            let result = guard_builtin_polish_content(TEMPLATE_CLEAN, input, corrected);
+            assert_eq!(result.as_deref(), Ok(corrected), "{input}");
+        }
+    }
+
+    #[test]
+    fn clean_polish_accepts_a_self_correction_that_cancels_a_negation() {
+        for (input, output) in [
+            (
+                "je ne viens pas lundi non attends je viens mardi",
+                "Je viens mardi.",
+            ),
+            (
+                "je ne viens pas lundi non attends on se voit mardi et je te rappelle",
+                "On se voit mardi et je te rappelle.",
+            ),
+            (
+                "le rapport n'est pas prêt non attends il est prêt",
+                "Le rapport est prêt.",
+            ),
+            (
+                "there is no meeting on Monday no wait there is one on Tuesday",
+                "There is a meeting on Tuesday.",
+            ),
+            (
+                "Do not send it to Bob. No sorry, send it to Alice.",
+                "Send it to Alice.",
+            ),
+            (
+                "je ne viens pas lundi non attends je ne viens pas mardi",
+                "Je ne viens pas mardi.",
+            ),
+            (
+                "je ne peux pas lundi non attends pas mardi",
+                "Je ne peux pas mardi.",
+            ),
+            (
+                "la réunion est jeudi non attends vendredi non pardon samedi",
+                "La réunion est samedi.",
+            ),
+        ] {
+            let result = guard_builtin_polish_content(TEMPLATE_CLEAN, input, output);
+            assert_eq!(result.as_deref(), Ok(output), "{input}");
         }
     }
 
