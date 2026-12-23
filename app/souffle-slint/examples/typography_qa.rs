@@ -10,7 +10,7 @@
 //! SOU276_MOCKUP=1 applies the design board data (typography_qa/mockup.rs).
 //! SOU276_INPUT="click:520,40;key:right" replays pointer clicks and keys
 //! (left, right, tab, escape, enter) before the snapshot, one every 400 ms;
-//! "wait:0" skips a slot.
+//! "drag:80,200,300,260" drags between two points; "wait:0" skips a slot.
 //! SOU276_SNAPSHOT=<png path> renders the settled window to a file and exits
 //! (see capture_mockup_surfaces.sh; use SLINT_SCALE_FACTOR=1 to match the mockups).
 //!
@@ -138,6 +138,37 @@ fn replay(window: &MainWindow, step: &str) {
                 // Leave the target so the capture shows no hover.
                 WindowEvent::PointerExited,
             ]
+        }
+        "drag" => {
+            let points: Vec<f32> = value
+                .split(',')
+                .map(|value| value.parse().expect("drag:x,y,x,y"))
+                .collect();
+            let [from_x, from_y, to_x, to_y] = points[..] else {
+                panic!("drag:x,y,x,y");
+            };
+            let at = |share: f32| {
+                slint::LogicalPosition::new(
+                    from_x + (to_x - from_x) * share,
+                    from_y + (to_y - from_y) * share,
+                )
+            };
+            let button = PointerEventButton::Left;
+            let mut events = vec![
+                WindowEvent::PointerMoved { position: at(0.0) },
+                WindowEvent::PointerPressed {
+                    position: at(0.0),
+                    button,
+                },
+            ];
+            events.extend((1..=20).map(|step| WindowEvent::PointerMoved {
+                position: at(step as f32 / 20.0),
+            }));
+            events.push(WindowEvent::PointerReleased {
+                position: at(1.0),
+                button,
+            });
+            events
         }
         // Skips a slot, to let a simulated download finish.
         "wait" => Vec::new(),

@@ -1,12 +1,13 @@
-//! Text for a character selection over the live transcript.
+//! Text for a character selection over a transcript, live or finished.
 //!
-//! Slint owns the selection as a start and end point in the on-screen word
-//! model; this turns that into the exact characters the user highlighted.
+//! Slint owns the selection (`transcript_selection.slint`) as a start and end
+//! point in the displayed block model; this turns that into the exact
+//! characters the user highlighted.
 
 use slint::Model;
 use unicode_segmentation::UnicodeSegmentation;
 
-use crate::TranscriptBlock;
+use crate::{TranscriptBlock, TranscriptWord};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct SelectionPoint {
@@ -15,9 +16,33 @@ pub(crate) struct SelectionPoint {
     pub(crate) character: usize,
 }
 
+impl SelectionPoint {
+    /// A point as Slint reports it.
+    pub(crate) fn from_ui(block: i32, word: i32, character: i32) -> Self {
+        let index = |value: i32| value.max(0) as usize;
+        Self {
+            block: index(block),
+            word: index(word),
+            character: index(character),
+        }
+    }
+}
+
 fn ordered(a: SelectionPoint, b: SelectionPoint) -> (SelectionPoint, SelectionPoint) {
     let key = |p: SelectionPoint| (p.block, p.word, p.character);
     if key(a) <= key(b) { (a, b) } else { (b, a) }
+}
+
+/// Byte offset of a character in `text` followed by `trailing_text`. The view
+/// counts the two apart, so an accent split from its letter is one more
+/// character there than in the joined run.
+fn byte_offset(word: &TranscriptWord, character: usize) -> usize {
+    word.text
+        .graphemes(true)
+        .chain(word.trailing_text.graphemes(true))
+        .take(character)
+        .map(str::len)
+        .sum()
 }
 
 /// The selected characters, paragraphs separated by a newline, outer
@@ -59,18 +84,22 @@ pub(crate) fn selection_text<M: Model<Data = TranscriptBlock>>(
                 continue;
             };
             let run = format!("{}{}", word.text, word.trailing_text);
-            let run_len = run.graphemes(true).count();
             let from = if block_index == start.block && word_index == start.word {
-                start.character.min(run_len)
+                byte_offset(&word, start.character)
             } else {
                 0
             };
             let to = if block_index == end.block && word_index == end.word {
-                end.character.min(run_len)
+                byte_offset(&word, end.character)
             } else {
-                run_len
+                run.len()
             };
-            paragraph.extend(run.graphemes(true).skip(from).take(to.saturating_sub(from)));
+            // A character that an end of the selection cuts is taken whole.
+            paragraph.extend(
+                run.grapheme_indices(true)
+                    .filter(|(at, character)| at + character.len() > from && *at < to)
+                    .map(|(_, character)| character),
+            );
         }
         if !paragraph.is_empty() {
             if !text.is_empty() {
@@ -86,7 +115,7 @@ pub(crate) fn selection_text<M: Model<Data = TranscriptBlock>>(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{SpeakerRole, TranscriptWord};
+    use crate::SpeakerRole;
     use slint::{ModelRc, VecModel};
 
     fn word(text: &str, trailing: &str) -> TranscriptWord {
@@ -220,6 +249,50 @@ mod tests {
         assert_eq!(
             selection_text(&blocks, point(0, 0, 3), point(0, 0, 4)),
             Some("e\u{301}".to_string())
+        );
+    }
+
+    #[test]
+    fn emoji_sequences_are_copied_whole() {
+        let blocks = model(vec![block(&[
+            ("Bravo", " \u{1F469}\u{200D}\u{1F469}\u{200D}\u{1F467} "),
+            ("merci", " \u{1F1EB}\u{1F1F7}"),
+        ])]);
+        assert_eq!(
+            selection_text(&blocks, point(0, 0, 6), point(0, 0, 7)),
+            Some("\u{1F469}\u{200D}\u{1F469}\u{200D}\u{1F467}".to_string())
+        );
+        assert_eq!(
+            selection_text(&blocks, point(0, 0, 6), point(0, 1, 7)),
+            Some(
+                "\u{1F469}\u{200D}\u{1F469}\u{200D}\u{1F467} merci \u{1F1EB}\u{1F1F7}".to_string()
+            )
+        );
+    }
+
+    // The view splits a decomposed accent from its letter (`build_words`) and
+    // counts it as a character of the trailing run.
+    #[test]
+    fn a_letter_split_from_its_accent_stays_whole_and_shifts_nothing() {
+        let mut row = block(&[]);
+        row.words = ModelRc::new(VecModel::from(crate::transcript::build_words(
+            "cafe\u{301} noir",
+        )));
+        let blocks = model(vec![row]);
+        assert_eq!(
+            selection_text(&blocks, point(0, 0, 0), point(0, 0, 4)),
+            Some("cafe\u{301}".to_string()),
+            "the end falls between the letter and its accent"
+        );
+        assert_eq!(
+            selection_text(&blocks, point(0, 0, 4), point(0, 1, 4)),
+            Some("e\u{301} noir".to_string()),
+            "the start falls between the letter and its accent"
+        );
+        assert_eq!(
+            selection_text(&blocks, point(0, 0, 5), point(0, 1, 0)),
+            None,
+            "only the space after the accent is selected"
         );
     }
 
