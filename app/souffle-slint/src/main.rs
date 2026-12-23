@@ -1352,8 +1352,8 @@ fn load_transcription_model_state(
 /// startup and native transitions all read the same backend snapshot, including
 /// background loads and idle unloads. No poll timer or optimistic ready flag.
 /// Every state transition asks for a runtime refresh, and each refresh reads the
-/// status on its own blocking thread. Two transitions back to back (the idle
-/// unload does Unload then UnloadComplete) can finish out of order, and the
+/// status on its own blocking thread. Two transitions back to back (a model
+/// swap does Unload then UnloadComplete) can finish out of order, and the
 /// stale "Unloading" read used to land last and freeze the header and the
 /// Dictate / Meeting buttons. Only the newest refresh may write the window.
 static MODEL_REFRESH_GENERATION: AtomicU64 = AtomicU64::new(0);

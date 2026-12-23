@@ -330,18 +330,13 @@ impl AppState {
         Ok(self.machine.acquire()?.clone())
     }
 
-    /// The engine actor unloaded an idle model to reclaim memory. Mirrors the
-    /// Unload/UnloadComplete pair already used when swapping models, so the
-    /// state machine (and therefore the frontend) never disagrees with the
-    /// actor about whether a model is actually loaded. A no-op (logged) if
-    /// the machine isn't in `Ready` (e.g. a recording start raced the timer).
+    /// The engine actor released an idle model to reclaim memory. From
+    /// `Ready` or an error, the machine records that the next attempt must
+    /// load it again. Refused (logged) in any other state (e.g. a recording
+    /// start raced the timer).
     pub fn unload_idle_model(&self) {
-        if let Err(e) = self.apply_transition(StateAction::Unload { next_profile: None }) {
-            warn!("Idle model unload: failed to start transition: {e}");
-            return;
-        }
-        if let Err(e) = self.apply_transition(StateAction::UnloadComplete) {
-            warn!("Idle model unload: failed to complete transition: {e}");
+        if let Err(e) = self.apply_transition(StateAction::EngineGone) {
+            warn!("Idle model unload: failed to apply transition: {e}");
         }
     }
 

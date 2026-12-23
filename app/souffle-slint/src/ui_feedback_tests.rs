@@ -1,5 +1,5 @@
 //! The real window paths behind the settings focus ring and the microphone rows.
-use crate::{MainWindow, RecordingMode, SettingsTab, audio_ui, microphone_list};
+use crate::{MainWindow, RecordingMode, SettingsTab, ShortcutField, audio_ui, microphone_list};
 use i_slint_backend_testing::{AccessibleRole, ElementHandle, ElementQuery, ElementRoot};
 use slint::platform::software_renderer::{MinimalSoftwareWindow, Rgb565Pixel};
 use slint::platform::{
@@ -209,6 +209,236 @@ fn the_keyboard_rings_the_tab_it_moves_to_and_the_gear_it_returns_to() {
     let shown = rings(&window);
     assert_eq!(shown.len(), 1, "gear after a keyboard close");
     assert!(surrounds(&shown[0], &gear(&window)));
+}
+
+fn assert_escape_leaves_settings_for_the_gear(window: &MainWindow, context: &str) {
+    press(window, Key::Escape);
+    assert!(!window.get_settings_open(), "{context}: Settings stay open");
+    let shown = rings(window);
+    assert_eq!(shown.len(), 1, "{context}: focus after the close");
+    assert!(surrounds(&shown[0], &gear(window)), "{context}");
+}
+
+/// SOU-378 AC1 and AC3.
+#[test]
+fn escape_closes_settings_that_were_just_opened_and_returns_to_the_gear() {
+    let window = main_window();
+    click(&window, &gear(&window));
+    assert!(window.get_settings_open());
+    assert_eq!(rings(&window).len(), 0, "a mouse opening shows no ring");
+    assert_escape_leaves_settings_for_the_gear(&window, "mouse");
+
+    // The focus is on the gear again, so the keyboard opens from there.
+    for key in [Key::Return, Key::Space] {
+        press(&window, key);
+        assert!(window.get_settings_open());
+        assert_escape_leaves_settings_for_the_gear(&window, "keyboard");
+    }
+
+    window.invoke_settings_requested();
+    settle();
+    assert_escape_leaves_settings_for_the_gear(&window, "menu bar");
+}
+
+/// SOU-378 AC2: a dialog closes first, whether it opened with Settings or over
+/// them, and the page answers right after.
+#[test]
+fn escape_closes_a_dialog_then_settings() {
+    type Open = fn(&MainWindow, bool);
+    type IsOpen = fn(&MainWindow) -> bool;
+    let dialogs: [(&str, Open, IsOpen); 4] = [
+        (
+            "permissions",
+            |window, open| window.set_settings_permissions_dialog_open(open),
+            |window| window.get_settings_permissions_dialog_open(),
+        ),
+        (
+            "what's new",
+            |window, open| window.set_whats_new_open(open),
+            |window| window.get_whats_new_open(),
+        ),
+        (
+            "update",
+            |window, open| window.set_update_available_open(open),
+            |window| window.get_update_available_open(),
+        ),
+        (
+            "quit",
+            |window, open| window.set_quit_confirmation_open(open),
+            |window| window.get_quit_confirmation_open(),
+        ),
+    ];
+    for (name, open, is_open) in dialogs {
+        for with_settings in [true, false] {
+            let context = format!("{name}, opened with Settings: {with_settings}");
+            let window = main_window();
+            window.set_onboarding_open(false);
+            window.invoke_settings_requested();
+            if !with_settings {
+                settle();
+            }
+            open(&window, true);
+            settle();
+            assert!(is_open(&window), "{context}");
+
+            press(&window, Key::Escape);
+            assert!(!is_open(&window), "{context}");
+            assert!(window.get_settings_open(), "{context}: both closed");
+            assert_escape_leaves_settings_for_the_gear(&window, &context);
+        }
+    }
+}
+
+/// SOU-378 AC2.
+#[test]
+fn escape_closes_an_open_menu_then_settings() {
+    let window = main_window();
+    click(&window, &gear(&window));
+    window.set_settings_tab(SettingsTab::Interface);
+    settle();
+    let menu_is_open = || {
+        window
+            .root_element()
+            .query_descendants()
+            .match_predicate(|element| element.accessible_expanded() == Some(true))
+            .find_first()
+            .is_some()
+    };
+    let picker = ElementQuery::from_root(&window)
+        .match_inherits("KitSelect")
+        .find_first()
+        .expect("the language picker");
+    click(&window, &picker);
+    assert!(menu_is_open());
+
+    press(&window, Key::Escape);
+    assert!(!menu_is_open());
+    assert!(window.get_settings_open());
+    assert_escape_leaves_settings_for_the_gear(&window, "menu");
+}
+
+/// SOU-378 AC2.
+#[test]
+fn escape_cancels_a_shortcut_capture_then_settings() {
+    let window = main_window();
+    let weak = window.as_weak();
+    window.on_settings_shortcut_cancelled(move || {
+        let window = weak.unwrap();
+        window.set_settings_recording_field(ShortcutField::None);
+    });
+    click(&window, &gear(&window));
+    window.set_settings_tab(SettingsTab::Interface);
+    // The recorder no longer has the focus, as after a click elsewhere.
+    window.set_settings_recording_field(ShortcutField::Toggle);
+    settle();
+
+    press(&window, Key::Escape);
+    assert_eq!(window.get_settings_recording_field(), ShortcutField::None);
+    assert!(window.get_settings_open());
+    assert_escape_leaves_settings_for_the_gear(&window, "capture");
+}
+
+/// SOU-378 AC2: the edit is cancelled as its button does, from the button that
+/// opened it or from a field, and only where it is on screen.
+#[test]
+fn escape_cancels_a_dictionary_edit_then_settings() {
+    let window = main_window();
+    slint::select_bundled_translation("en").expect("bundled translation");
+    let dir = tempfile::tempdir().unwrap();
+    let state = state_in(dir.path());
+    state
+        .db
+        .add_dictionary_entry("Ollama", Some("Olama"), None)
+        .unwrap();
+    let models = crate::lists_ui::SettingsListModels::install(&window);
+    models.populate_dictionary(&state.db.list_dictionary_entries().unwrap());
+    crate::lists_ui::connect_dictionary_editing(&window, state, models);
+    let button = |label: &str| labelled(&window, AccessibleRole::Button, &[label]);
+
+    for from_field in [false, true] {
+        click(&window, &gear(&window));
+        window.set_settings_tab(SettingsTab::Transcription);
+        settle();
+        click(&window, &button("Edit"));
+        assert!(window.get_settings_dictionary_editing());
+        if from_field {
+            let field = ElementQuery::from_root(&window)
+                .match_inherits("KitTextField")
+                .find_first()
+                .expect("the term field");
+            click(&window, &field);
+        }
+        press(&window, Key::Escape);
+        assert!(!window.get_settings_dictionary_editing());
+        assert_eq!(window.get_settings_new_dictionary_term_draft(), "");
+        assert!(window.get_settings_open(), "from a field: {from_field}");
+        assert_escape_leaves_settings_for_the_gear(&window, "dictionary edit");
+    }
+
+    click(&window, &gear(&window));
+    settle();
+    click(&window, &button("Edit"));
+    click(&window, &button("Cancel"));
+    assert!(window.get_settings_open());
+    assert_escape_leaves_settings_for_the_gear(&window, "cancelled with the button");
+
+    click(&window, &gear(&window));
+    click(&window, &button("Edit"));
+    click(&window, &labelled(&window, AccessibleRole::Tab, &["Audio"]));
+    assert_escape_leaves_settings_for_the_gear(&window, "edit on another tab");
+    assert!(window.get_settings_dictionary_editing(), "kept as typed");
+    slint::select_bundled_translation("fr").expect("bundled translation");
+}
+
+/// SOU-378 AC2: the row being edited replaces the buttons that had the focus.
+#[test]
+fn escape_cancels_a_snippet_edit_then_settings() {
+    let window = main_window();
+    slint::select_bundled_translation("en").expect("bundled translation");
+    let models = crate::lists_ui::SettingsListModels::install(&window);
+    let snippets = Rc::new([souffle_lib::db::snippets::SnippetEntry {
+        id: 1,
+        trigger: "signature mail".into(),
+        expansion: "Regards".into(),
+        placement: souffle_lib::snippets::SnippetPlacement::Anywhere,
+        created_at: String::new(),
+    }]);
+    models.populate_snippets(&*snippets, None);
+    window.on_settings_snippet_edit_requested({
+        let (models, snippets) = (models.clone(), snippets.clone());
+        move |id| models.populate_snippets(&*snippets, Some(i64::from(id)))
+    });
+    window.on_settings_snippet_cancel_edit_requested({
+        let (models, snippets) = (models.clone(), snippets.clone());
+        move || models.populate_snippets(&*snippets, None)
+    });
+    window.on_settings_snippet_save_edit_requested({
+        let (models, snippets) = (models.clone(), snippets.clone());
+        move |_, _, _, _| models.populate_snippets(&*snippets, None)
+    });
+    window.set_settings_edit_snippet_trigger_draft("signature mail".into());
+    window.set_settings_edit_snippet_expansion_draft("Regards".into());
+    let button = |label: &str| labelled(&window, AccessibleRole::Button, &[label]);
+    let editing = || {
+        use slint::Model;
+        window.get_settings_snippets().iter().any(|row| row.editing)
+    };
+
+    for close in [None, Some("Cancel"), Some("Save")] {
+        click(&window, &gear(&window));
+        window.set_settings_tab(SettingsTab::Transcription);
+        settle();
+        click(&window, &button("Edit"));
+        assert!(editing());
+        match close {
+            None => press(&window, Key::Escape),
+            Some(label) => click(&window, &button(label)),
+        }
+        assert!(!editing(), "{close:?}");
+        assert!(window.get_settings_open(), "{close:?}");
+        assert_escape_leaves_settings_for_the_gear(&window, &format!("snippet {close:?}"));
+    }
+    slint::select_bundled_translation("fr").expect("bundled translation");
 }
 
 #[test]

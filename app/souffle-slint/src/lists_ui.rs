@@ -357,6 +357,7 @@ impl SettingsListModels {
                 }
             })
             .sum();
+        window.set_settings_snippet_editing(self.snippets.iter().any(|row| row.editing));
         window.set_settings_snippets_count(self.snippets.row_count() as i32);
         window.set_settings_snippets_content_height(height);
     }
