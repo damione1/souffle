@@ -233,7 +233,7 @@ impl TranscriptionEngine for WhisperEngine {
 
         self.model = Some(LoadedWhisperModel {
             ctx,
-            detector: SpeechDetector::load(),
+            detector: SpeechDetector::for_whisper(),
             model_path: bin_path,
         });
 

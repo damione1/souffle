@@ -510,6 +510,22 @@ msgstr "Лише один раз. Далі все працює офлайн."
 msgid "onboarding.model.loading"
 msgstr "Запуск моделі…"
 
+#: ui/components/transcription_labels.slint:20
+msgid "onboarding.model.languages.names"
+msgstr "Мови: {}"
+
+#: ui/components/transcription_labels.slint:23
+msgid "onboarding.model.languages.ownAndTotal"
+msgstr "Мови: {} та інші (усього {})"
+
+#: ui/components/transcription_labels.slint:26
+msgid "onboarding.model.languages.total"
+msgstr "Мови: усього {}"
+
+#: ui/onboarding_view.slint:406
+msgid "onboarding.model.languages.notUnderstood"
+msgstr "Ця модель не розуміє української мови."
+
 #: ui/onboarding_view.slint:453
 msgid "onboarding.shortcut.instructions"
 msgstr ""
@@ -556,10 +572,6 @@ msgstr "Soufflé"
 #: ui/idle_view.slint:106
 msgid "home.recordingNotifications"
 msgstr "Сповіщення про запис"
-
-#: ui/idle_view.slint:117
-msgid "home.paste.repair"
-msgstr "Відновити Доступність"
 
 #: ui/idle_view.slint:130
 msgid "home.reformulating"
@@ -681,7 +693,7 @@ msgstr "Завершення зустрічі триває понад 30 сек�
 
 #: ui/components/error_labels.slint:29
 msgid "home.microphone.denied"
-msgstr "Диктування неможливе: Soufflé не має дозволу «Мікрофон». Надайте доступ у Системних параметрах і повторіть спробу."
+msgstr "Диктування неможливе: Soufflé не має дозволу «Мікрофон»."
 
 #: ui/components/live_transcript_paragraph.slint:55
 msgid "recording.correct"
@@ -3335,6 +3347,7 @@ msgstr ""
 "Перевірте дозволи macOS ще раз, якщо вставлення або запис перестали "
 "працювати."
 
+#: ui/idle_view.slint:117
 #: ui/components/settings/permissions_section.slint:25
 msgid "settings.permissions.check"
 msgstr "Перевірити дозволи"

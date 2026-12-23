@@ -507,6 +507,22 @@ msgstr "Только один раз. Дальше всё работает оф�
 msgid "onboarding.model.loading"
 msgstr "Загрузка модели…"
 
+#: ui/components/transcription_labels.slint:20
+msgid "onboarding.model.languages.names"
+msgstr "Языки: {}"
+
+#: ui/components/transcription_labels.slint:23
+msgid "onboarding.model.languages.ownAndTotal"
+msgstr "Языки: {} и другие (всего {})"
+
+#: ui/components/transcription_labels.slint:26
+msgid "onboarding.model.languages.total"
+msgstr "Языки: всего {}"
+
+#: ui/onboarding_view.slint:406
+msgid "onboarding.model.languages.notUnderstood"
+msgstr "Эта модель не понимает русский язык."
+
 #: ui/onboarding_view.slint:453
 msgid "onboarding.shortcut.instructions"
 msgstr "Щёлкните сочетание, затем нажмите нужные клавиши. Esc отменяет ввод."
@@ -550,10 +566,6 @@ msgstr "Soufflé"
 #: ui/idle_view.slint:106
 msgid "home.recordingNotifications"
 msgstr "Уведомления о записи"
-
-#: ui/idle_view.slint:117
-msgid "home.paste.repair"
-msgstr "Исправить доступ"
 
 #: ui/idle_view.slint:130
 msgid "home.reformulating"
@@ -672,7 +684,7 @@ msgstr "Завершение записи встречи заняло больш
 
 #: ui/components/error_labels.slint:29
 msgid "home.microphone.denied"
-msgstr "Диктовка невозможна: у Soufflé нет разрешения «Микрофон». Разрешите доступ в Системных настройках и повторите попытку."
+msgstr "Диктовка невозможна: у Soufflé нет разрешения «Микрофон»."
 
 #: ui/components/live_transcript_paragraph.slint:55
 msgid "recording.correct"
@@ -3211,6 +3223,7 @@ msgstr "Разрешения"
 msgid "settings.permissions.description"
 msgstr "Проверьте разрешения macOS ещё раз, если вставка или запись перестали работать."
 
+#: ui/idle_view.slint:117
 #: ui/components/settings/permissions_section.slint:25
 msgid "settings.permissions.check"
 msgstr "Проверить разрешения"

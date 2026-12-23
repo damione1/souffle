@@ -504,6 +504,22 @@ msgstr "Solo una vez. Después todo funciona sin conexión."
 msgid "onboarding.model.loading"
 msgstr "Cargando el modelo…"
 
+#: ui/components/transcription_labels.slint:20
+msgid "onboarding.model.languages.names"
+msgstr "Idiomas: {}"
+
+#: ui/components/transcription_labels.slint:23
+msgid "onboarding.model.languages.ownAndTotal"
+msgstr "Idiomas: {} y otros ({} en total)"
+
+#: ui/components/transcription_labels.slint:26
+msgid "onboarding.model.languages.total"
+msgstr "Idiomas: {} en total"
+
+#: ui/onboarding_view.slint:406
+msgid "onboarding.model.languages.notUnderstood"
+msgstr "Este modelo no entiende el español."
+
 #: ui/onboarding_view.slint:453
 msgid "onboarding.shortcut.instructions"
 msgstr "Haz clic en el atajo y pulsa las teclas que quieras. Esc cancela."
@@ -547,10 +563,6 @@ msgstr "Soufflé"
 #: ui/idle_view.slint:106
 msgid "home.recordingNotifications"
 msgstr "Notificaciones de grabación"
-
-#: ui/idle_view.slint:117
-msgid "home.paste.repair"
-msgstr "Reparar Accesibilidad"
 
 #: ui/idle_view.slint:130
 msgid "home.reformulating"
@@ -668,7 +680,7 @@ msgstr "La finalización de la reunión superó los 30 segundos."
 
 #: ui/components/error_labels.slint:29
 msgid "home.microphone.denied"
-msgstr "No se puede dictar: Soufflé no tiene el permiso de Micrófono. Concédelo en Ajustes del Sistema y reinténtalo."
+msgstr "No se puede dictar: Soufflé no tiene el permiso de Micrófono."
 
 #: ui/components/live_transcript_paragraph.slint:55
 msgid "recording.correct"
@@ -3202,6 +3214,7 @@ msgstr "Permisos"
 msgid "settings.permissions.description"
 msgstr "Vuelve a comprobar los permisos de macOS si el pegado o la grabación dejan de funcionar."
 
+#: ui/idle_view.slint:117
 #: ui/components/settings/permissions_section.slint:25
 msgid "settings.permissions.check"
 msgstr "Comprobar los permisos"

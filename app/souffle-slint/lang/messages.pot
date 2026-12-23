@@ -504,6 +504,22 @@ msgstr ""
 msgid "onboarding.model.loading"
 msgstr ""
 
+#: ui/components/transcription_labels.slint:20
+msgid "onboarding.model.languages.names"
+msgstr ""
+
+#: ui/components/transcription_labels.slint:23
+msgid "onboarding.model.languages.ownAndTotal"
+msgstr ""
+
+#: ui/components/transcription_labels.slint:26
+msgid "onboarding.model.languages.total"
+msgstr ""
+
+#: ui/onboarding_view.slint:406
+msgid "onboarding.model.languages.notUnderstood"
+msgstr ""
+
 #: ui/onboarding_view.slint:453
 msgid "onboarding.shortcut.instructions"
 msgstr ""
@@ -546,10 +562,6 @@ msgstr ""
 
 #: ui/idle_view.slint:106
 msgid "home.recordingNotifications"
-msgstr ""
-
-#: ui/idle_view.slint:117
-msgid "home.paste.repair"
 msgstr ""
 
 #: ui/idle_view.slint:130
@@ -3202,6 +3214,7 @@ msgstr ""
 msgid "settings.permissions.description"
 msgstr ""
 
+#: ui/idle_view.slint:117
 #: ui/components/settings/permissions_section.slint:25
 msgid "settings.permissions.check"
 msgstr ""
