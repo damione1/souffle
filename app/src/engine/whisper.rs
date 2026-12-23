@@ -1,11 +1,14 @@
 use std::path::{Path, PathBuf};
 
 use tracing::{debug, info};
-use whisper_rs::{FullParams, SamplingStrategy, WhisperContext, WhisperContextParameters};
+use whisper_rs::{
+    FullParams, SamplingStrategy, WhisperContext, WhisperContextParameters, WhisperSegment,
+    WhisperTokenId,
+};
 
 use super::batch_session::BatchSession;
 use super::batch_windows::{CHUNK_SAMPLES, SAMPLE_RATE as WHISPER_SAMPLE_RATE};
-use super::hallucination::drop_hallucinations;
+use super::hallucination::{FirstWord, drop_hallucinations};
 use super::speech_window::SpeechDetector;
 use super::{
     AudioInputRequirements, EngineError, TranscriptionEngine, TranscriptionSegment,
@@ -66,6 +69,22 @@ fn strip_special_tokens(text: &str) -> String {
     }
 
     collapse_whitespace(&result)
+}
+
+/// How sure the decoder was of the first word of `segment`. Tokens from
+/// `end_of_text` up are timestamps and control tokens, not text.
+fn first_word(segment: &WhisperSegment<'_>, end_of_text: WhisperTokenId) -> FirstWord {
+    FirstWord::from_probability(
+        (0..segment.n_tokens())
+            .filter_map(|index| segment.get_token(index))
+            .filter(|token| token.token_id() < end_of_text)
+            .find(|token| {
+                token
+                    .to_str_lossy()
+                    .is_ok_and(|text| text.chars().any(char::is_alphanumeric))
+            })
+            .map(|token| token.token_probability()),
+    )
 }
 
 struct LoadedWhisperModel {
@@ -188,7 +207,8 @@ impl WhisperEngine {
                 continue;
             }
 
-            segments.push(TranscriptionSegment {
+            let first_word = first_word(&seg, model.ctx.token_eot());
+            let segment = TranscriptionSegment {
                 text,
                 start_time: lead_seconds + seg.start_timestamp() as f64 / 100.0,
                 end_time: lead_seconds + seg.end_timestamp() as f64 / 100.0,
@@ -196,7 +216,8 @@ impl WhisperEngine {
                 language: detected_lang.clone().or_else(|| language.map(String::from)),
                 confidence: Some(1.0 - no_speech),
                 speaker: None,
-            });
+            };
+            segments.push((segment, first_word));
         }
 
         Ok((drop_hallucinations(segments), detected_lang))
@@ -379,6 +400,86 @@ mod tests {
         assert!(engine.flush().unwrap().is_empty());
     }
 
+    /// Mono 16 kHz samples of `text` spoken by a macOS voice, between pauses.
+    fn spoken(voice: &str, text: &str) -> Vec<f32> {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("voice.wav");
+        let status = std::process::Command::new("/usr/bin/say")
+            .args(["-v", voice, "--data-format=LEI16@16000", "-o"])
+            .arg(&path)
+            .arg(text)
+            .status()
+            .unwrap();
+        assert!(status.success());
+        let mut pcm = vec![0.0; 8_000];
+        pcm.extend(
+            hound::WavReader::open(path)
+                .unwrap()
+                .samples::<i16>()
+                .map(|sample| sample.unwrap() as f32 / 32768.0),
+        );
+        pcm.resize(pcm.len() + 12_800, 0.0);
+        pcm
+    }
+
+    fn final_texts(engine: &mut WhisperEngine, pcm: &[f32], language: &str) -> Vec<String> {
+        engine.reset_state().unwrap();
+        let mut segments = Vec::new();
+        for chunk in pcm.chunks(CHUNK_SAMPLES) {
+            segments.extend(engine.transcribe(chunk, Some(language)).unwrap());
+        }
+        segments.extend(engine.flush().unwrap());
+        segments
+            .iter()
+            .filter(|segment| segment.is_final)
+            .map(|segment| segment.text.trim().to_string())
+            .collect()
+    }
+
+    #[test]
+    #[ignore = "requires catalogue Whisper weights and the macOS voices"]
+    fn weight_backed_spoken_thanks_is_kept_and_invented_thanks_is_not() {
+        whisper_rs::install_logging_hooks();
+        crate::ort_runtime::ensure_ort_initialized_for_test();
+        let profile =
+            crate::engine::resolve_transcription_profile(Some("whisper"), None, None).unwrap();
+        let mut engine = WhisperEngine::new();
+        engine
+            .load_model(&crate::models::model_dir(&profile))
+            .unwrap();
+        engine.set_preview_enabled(false);
+        for (voice, language, text, sentence) in [
+            ("Thomas", "fr", "Merci.", "On se retrouve demain à la gare."),
+            (
+                "Samantha",
+                "en",
+                "Thank you.",
+                "We meet at the station tomorrow.",
+            ),
+        ] {
+            let normal = spoken(voice, text);
+            for gain in [1.0, 0.1] {
+                let pcm: Vec<f32> = normal.iter().map(|sample| sample * gain).collect();
+                assert_eq!(
+                    final_texts(&mut engine, &pcm, language),
+                    [text],
+                    "gain {gain}"
+                );
+            }
+            // The energy rule alone lets this noise reach the decoder.
+            engine.model.as_mut().unwrap().detector = SpeechDetector::default();
+            let noise: Vec<f32> = (0..16_000)
+                .map(|i| ((i % 17) as f32 / 17.0 - 0.5) * 0.04)
+                .collect();
+            assert!(final_texts(&mut engine, &noise, language).is_empty());
+            let mut meeting = spoken(voice, sentence);
+            meeting.resize(8 * 16_000, 0.0);
+            meeting.extend(noise);
+            assert_eq!(final_texts(&mut engine, &meeting, language), [sentence]);
+            engine.model.as_mut().unwrap().detector = SpeechDetector::for_whisper();
+        }
+    }
+
     #[test]
     fn strip_special_tokens_removes_timing_tokens() {
         let input = "[_BEG_] Le cuisinier secoue les nouilles.[_TT_150]";
@@ -511,7 +612,7 @@ mod tests {
             .map(|i| ((i % 17) as f32 / 17.0 - 0.5) * 0.04)
             .collect();
         assert!(SpeechDetector::default().speech_span(&room).is_some());
-        let segs = vec![TranscriptionSegment {
+        let thanks = TranscriptionSegment {
             text: "Thank you.".into(),
             start_time: 0.0,
             end_time: 1.0,
@@ -519,8 +620,8 @@ mod tests {
             language: Some("en".into()),
             confidence: Some(0.4),
             speaker: None,
-        }];
-        assert!(drop_hallucinations(segs).is_empty());
+        };
+        assert!(drop_hallucinations(vec![(thanks, FirstWord::Guessed)]).is_empty());
     }
 
     #[test]
