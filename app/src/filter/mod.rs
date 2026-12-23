@@ -642,14 +642,14 @@ mod tests {
         let dictionary = vec![
             dictionary_entry("Damien", None),
             dictionary_entry("Damien Goehrig", Some("Damian Gorig")),
-            dictionary_entry("FluidVoice", Some("fluid boys")),
+            dictionary_entry("FluidChoice", Some("fluid boys")),
             dictionary_entry("Google Chrome", Some("chrome")),
             dictionary_entry("Xbox", Some("boys")),
         ];
         let chain = dictionary_chain(dictionary.clone());
         for (dictated, expected) in [
             ("avec Damian Gorig demain", "avec Damien Goehrig demain"),
-            ("essaie fluid boys demain", "essaie FluidVoice demain"),
+            ("essaie fluid boys demain", "essaie FluidChoice demain"),
             ("ouvre google chrome", "ouvre Google Chrome"),
             ("ouvre chrome", "ouvre Google Chrome"),
             ("the boys", "the Xbox"),

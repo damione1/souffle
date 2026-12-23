@@ -681,12 +681,12 @@ mod tests {
     #[test]
     fn exact_pronunciation_alias_replaces_multi_word_phrase() {
         let f = DictionaryFilter::with_session_terms(
-            vec![entry_with_pronunciation("FluidVoice", "fluid boys")],
+            vec![entry_with_pronunciation("FluidChoice", "fluid boys")],
             &[],
         );
-        assert_eq!(f.apply("fluid boys"), "FluidVoice");
-        assert_eq!(f.apply("try fluid boys today"), "try FluidVoice today");
-        assert_eq!(f.apply("FLUID BOYS"), "FluidVoice");
+        assert_eq!(f.apply("fluid boys"), "FluidChoice");
+        assert_eq!(f.apply("try fluid boys today"), "try FluidChoice today");
+        assert_eq!(f.apply("FLUID BOYS"), "FluidChoice");
     }
 
     #[test]
@@ -712,12 +712,12 @@ mod tests {
     fn longest_exact_alias_wins_on_overlap() {
         let f = DictionaryFilter::with_session_terms(
             vec![
-                entry_with_pronunciation("FluidVoice", "fluid boys"),
+                entry_with_pronunciation("FluidChoice", "fluid boys"),
                 entry_with_pronunciation("Xbox", "boys"),
             ],
             &[],
         );
-        assert_eq!(f.apply("fluid boys"), "FluidVoice");
+        assert_eq!(f.apply("fluid boys"), "FluidChoice");
         assert_eq!(f.apply("the boys"), "the Xbox");
     }
 
@@ -745,7 +745,7 @@ mod tests {
         // The pass over the finished dictation sees it whole
         // (`filter::correct_dictation`).
         let f = DictionaryFilter::with_session_terms(
-            vec![entry_with_pronunciation("FluidVoice", "fluid boys")],
+            vec![entry_with_pronunciation("FluidChoice", "fluid boys")],
             &[],
         );
         assert_eq!(f.apply("fluid"), "fluid");
