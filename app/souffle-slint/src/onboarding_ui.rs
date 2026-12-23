@@ -21,7 +21,7 @@ const ROWS: [PermissionKind; 3] = [
     PermissionKind::Accessibility,
 ];
 
-fn state_of(status: &PermissionStatus, kind: PermissionKind) -> PermState {
+pub fn state_of(status: &PermissionStatus, kind: PermissionKind) -> PermState {
     match kind {
         PermissionKind::Microphone => status.microphone,
         PermissionKind::SystemAudio => status.system_audio,
