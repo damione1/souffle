@@ -296,6 +296,10 @@ pub struct PillStrings {
     pub too_short: &'static str,
     /// A rewrite was due and what was heard went out instead.
     pub original_kept: &'static str,
+    /// Holds `{term}`, the word learning just added. Shares its line with
+    /// `undo`, a button.
+    pub learned: &'static str,
+    pub undo: &'static str,
     /// Dictated words when the pill does not show the text itself.
     pub words: Counted,
     /// The rest is only read by VoiceOver.
@@ -398,6 +402,8 @@ mod tests {
                     reformulating,
                     too_short,
                     original_kept,
+                    learned,
+                    undo,
                     words,
                     stop_recording,
                     dictating_a11y,
@@ -452,6 +458,7 @@ mod tests {
             reformulating,
             too_short,
             original_kept,
+            undo,
             stop_recording,
             dictating_a11y,
             meeting_a11y,
@@ -488,6 +495,7 @@ mod tests {
                 .map(|form| (form, ["count"].as_slice())),
         );
         texts.extend([
+            (*learned, ["term"].as_slice()),
             (*shortcut_a11y, ["key"].as_slice()),
             (*meeting_starts_soon, ["minutes"].as_slice()),
             (*meeting_title, ["day", "month", "year"].as_slice()),

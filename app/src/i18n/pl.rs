@@ -40,6 +40,8 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
         reformulating: "Wygładzanie…",
         too_short: "Za krótko, mów trochę dłużej",
         original_kept: "Nie wygładzono, zachowano oryginalny tekst",
+        learned: "Dodano „{term}” do słownika",
+        undo: "Cofnij",
         words: Counted::Polish {
             one: "{count} słowo",
             few: "{count} słowa",

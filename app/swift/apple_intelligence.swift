@@ -143,8 +143,11 @@ public func processTextWithSystemPrompt(
                 model: model,
                 instructions: swiftSystemPrompt
             )
+            // Zero asks for the most likely answer every time.
+            let greedy = requestedTemperature == 0
             let options = GenerationOptions(
-                temperature: requestedTemperature,
+                sampling: greedy ? .greedy : nil,
+                temperature: greedy ? nil : requestedTemperature,
                 maximumResponseTokens: tokenLimit > 0 ? tokenLimit : nil
             )
             let generation = try await session.respond(

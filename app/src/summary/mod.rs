@@ -1,6 +1,7 @@
 mod apple;
 mod chunking;
 pub mod compress;
+mod dictation_language;
 mod extract;
 mod formatters;
 mod language;
@@ -9,6 +10,7 @@ pub mod metrics;
 mod ollama;
 mod polish;
 mod polish_outcome;
+mod polish_prompt;
 mod prompts;
 mod reduce;
 mod templates;

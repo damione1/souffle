@@ -16,7 +16,6 @@ mod ia_ui;
 mod keyboard_layout;
 mod lists_ui;
 mod live_edit;
-mod live_selection;
 mod markdown;
 mod meeting_idle_ui;
 mod mic_stall_ui;
@@ -39,6 +38,7 @@ mod shortcut_label;
 mod summary;
 mod timeline;
 mod transcript;
+mod transcript_selection;
 mod transcript_window;
 #[cfg(test)]
 mod translation_tests;
@@ -81,6 +81,7 @@ use std::sync::{
     atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering},
 };
 use std::time::{Duration, Instant};
+use transcript_selection::SelectionPoint;
 use transcript_window::{TranscriptState, filter_transcript, mount_transcript, unmount_transcript};
 
 /// `AppHandle` was Tauri's cloneable, 'static, `Send`+`Sync` handle used to
@@ -1956,6 +1957,19 @@ fn save_dictionary_alias(handle: &AppHandle, term: &str, pronunciation: &str) {
     }
 }
 
+/// Cmd+C on a transcript selection, live or finished.
+fn copy_transcript_selection(
+    blocks: &slint::ModelRc<TranscriptBlock>,
+    start: SelectionPoint,
+    end: SelectionPoint,
+) {
+    if let Some(text) = transcript_selection::selection_text(blocks, start, end)
+        && let Err(e) = souffle_lib::commands::copy_text(text)
+    {
+        eprintln!("Failed to copy transcript selection: {e}");
+    }
+}
+
 /// SOU-258: shows the recording view on the click, before the session
 /// exists. A meeting's diarized engine reset takes seconds and the start
 /// command only returns once it is done; the view says "Starting…" until
@@ -2933,8 +2947,8 @@ async fn finalize_dictation(
     let outcome = rewrite.outcome;
     souffle_lib::commands::finish_dictation_entry(
         Arc::clone(&handle),
-        entry_id,
-        raw_text,
+        entry_id.clone(),
+        raw_text.clone(),
         text.recorded.clone(),
         rewrite,
     )?;
@@ -2955,8 +2969,12 @@ async fn finalize_dictation(
             edit_learning::schedule(
                 handle,
                 settings.dictionary_learning_mode,
-                text.pasted,
-                focused_app,
+                edit_learning::PastedDictation {
+                    entry_id,
+                    pasted: text.pasted,
+                    heard: raw_text,
+                    target_app: focused_app,
+                },
             );
         }
     } else {
@@ -5285,27 +5303,24 @@ fn wire_callbacks(
     let weak = window.as_weak();
     window.on_live_transcript_copy_selection_requested(
         move |start_block, start_word, start_character, end_block, end_word, end_character| {
-            let Some(window) = weak.upgrade() else {
-                return;
-            };
-            let block = |value: i32| value.max(0) as usize;
-            let start = live_selection::SelectionPoint {
-                block: block(start_block),
-                word: block(start_word),
-                character: block(start_character),
-            };
-            let end = live_selection::SelectionPoint {
-                block: block(end_block),
-                word: block(end_word),
-                character: block(end_character),
-            };
-            let Some(text) =
-                live_selection::selection_text(&window.get_live_transcript_blocks(), start, end)
-            else {
-                return;
-            };
-            if let Err(e) = souffle_lib::commands::copy_text(text) {
-                eprintln!("Failed to copy transcript selection: {e}");
+            if let Some(window) = weak.upgrade() {
+                copy_transcript_selection(
+                    &window.get_live_transcript_blocks(),
+                    SelectionPoint::from_ui(start_block, start_word, start_character),
+                    SelectionPoint::from_ui(end_block, end_word, end_character),
+                );
+            }
+        },
+    );
+    let weak = window.as_weak();
+    window.on_meeting_detail_transcript_copy_selection_requested(
+        move |start_block, start_word, start_character, end_block, end_word, end_character| {
+            if let Some(window) = weak.upgrade() {
+                copy_transcript_selection(
+                    &window.get_meeting_detail_transcript_blocks(),
+                    SelectionPoint::from_ui(start_block, start_word, start_character),
+                    SelectionPoint::from_ui(end_block, end_word, end_character),
+                );
             }
         },
     );
@@ -6845,6 +6860,7 @@ fn wire_callbacks(
     let settings_io_for_learn = settings_io.clone();
     window.on_settings_dictionary_learning_mode_changed(move |mode| {
         let backend_mode = settings_ui::dictionary_learning_from_slint(mode);
+        edit_learning::cancel_pending();
         save_settings_field(
             &settings_io_for_learn,
             souffle_lib::commands::SettingsSaveLane::General,

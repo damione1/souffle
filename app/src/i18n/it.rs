@@ -40,6 +40,8 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
         reformulating: "Riformulazione…",
         too_short: "Troppo breve, parla un po' più a lungo",
         original_kept: "Non riformulato, testo originale mantenuto",
+        learned: "“{term}” aggiunto al dizionario",
+        undo: "Annulla",
         words: Counted::OneOther {
             one: "{count} parola",
             other: "{count} parole",

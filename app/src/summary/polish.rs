@@ -4,11 +4,13 @@ use serde::Deserialize;
 use unicode_normalization::{UnicodeNormalization, char::is_combining_mark};
 
 use crate::filter::{DictionaryEntry, pronunciation_aliases};
+use crate::lid::LanguageCode;
 use crate::settings::{
     AppBranchPolish, AppBranchRule, AppBranchTarget, AppSettings, DictationPolishTemplate,
     PolishTemplateId,
 };
 
+use super::polish_prompt::{check_answer, polish_request, strip_answer_labels};
 use super::{
     PolishFailure, PolishOutcome, PolishRejection, PolishSkip, SummarizeProgress,
     SummaryProviderKind, choose_summary_model, extract::extract_json_payload,
@@ -614,7 +616,7 @@ fn expanded_too_much(input: &str, output: &str) -> bool {
 }
 
 /// Splits text into lowercase, accent-insensitive lexical tokens.
-fn normalized_words(text: &str) -> Vec<String> {
+pub(super) fn normalized_words(text: &str) -> Vec<String> {
     let mut words = Vec::new();
     let mut word = String::new();
     for ch in text.nfd().filter(|ch| !is_combining_mark(*ch)) {
@@ -1168,16 +1170,23 @@ pub async fn polish_dictation_text(
         return failed(PolishFailure::EmptyTemplatePrompt, Some(provider));
     };
 
-    let prompt = build_polish_user_prompt(&template_prompt, &stripped, dictionary, focused_app);
+    let request = polish_request(
+        &template.id,
+        &template_prompt,
+        &stripped,
+        dictionary,
+        focused_app,
+        polish_system_prompt(provider),
+    );
     let no_op = |_: SummarizeProgress| {};
     let raw = match generate_with_provider(
         provider,
         super::apple::RequestPurpose::DictationPolish,
         &model,
         &settings.ollama_url,
-        polish_system_prompt(provider),
-        prompt,
-        0.1,
+        &request.system,
+        request.user,
+        request.temperature,
         super::ollama::polish_budget(super::estimate_tokens(&stripped)),
         &no_op,
         false,
@@ -1191,8 +1200,13 @@ pub async fn polish_dictation_text(
         }
     };
 
-    let (text, outcome) =
-        judge_polish_response(template.id.as_str(), &template_prompt, &stripped, &raw);
+    let (text, outcome) = judge_polish_response(
+        template.id.as_str(),
+        &template_prompt,
+        request.instructed_in,
+        &stripped,
+        &raw,
+    );
     if outcome.kept_original_after_attempt() {
         tracing::warn!(model = %model, reason = outcome.reason(), "Dictation polish not applied");
     }
@@ -1205,10 +1219,12 @@ pub async fn polish_dictation_text(
 }
 
 /// What a provider's answer does to `input`: the text to paste, and whether
-/// it is the rewrite or the input kept for a named reason.
+/// it is the rewrite or the input kept for a named reason. `instructed_in` is
+/// the language of the instructions it answers, when they were per language.
 fn judge_polish_response(
     template_id: &str,
     template_prompt: &str,
+    instructed_in: Option<LanguageCode>,
     input: &str,
     raw: &str,
 ) -> (String, PolishOutcome) {
@@ -1217,7 +1233,15 @@ fn judge_polish_response(
         return kept(PolishOutcome::Error(PolishFailure::InvalidResponse));
     };
     let text = super::formatters::apply_post_polish_formatters(&text);
+    let text = match instructed_in {
+        Some(language) => strip_answer_labels(language, &text, input),
+        None => text,
+    };
     let text = strip_prompt_leakage(&text, input);
+    if let Some(Err(rejection)) = instructed_in.map(|language| check_answer(language, input, &text))
+    {
+        return kept(PolishOutcome::Rejected(rejection));
+    }
     let text = match guard_polish_content(template_id, template_prompt, input, &text) {
         Ok(text) => text,
         Err(rejection) => return kept(PolishOutcome::Rejected(rejection)),
@@ -1244,6 +1268,7 @@ mod tests {
         superseded_default_prompts,
     };
     use crate::filter::DictionaryEntry;
+    use crate::lid::LanguageCode;
     use crate::settings::{AppSettings, DictationPolishTemplate};
     use crate::summary::{
         PolishFailure, PolishOutcome, PolishRejection, PolishSkip, SummaryProviderKind,
@@ -2222,7 +2247,9 @@ mod tests {
             .unwrap()
             .prompt;
         let input = "euh on se voit mardi a la gare. Ne prends pas la voiture.";
-        let judge = |raw: &str| judge_polish_response(TEMPLATE_CLEAN, &clean, input, raw);
+        let judge = |raw: &str| {
+            judge_polish_response(TEMPLATE_CLEAN, &clean, Some(LanguageCode::Fr), input, raw)
+        };
 
         assert_eq!(
             judge("On se voit mardi à la gare. Ne prends pas la voiture."),

@@ -36,9 +36,6 @@ mod typography;
 // The live implementation stays in the app binary, so its modules are pulled
 // in by path. Only a fraction of timeline/transcript is used here.
 #[allow(dead_code)]
-#[path = "../src/live_selection.rs"]
-mod live_selection;
-#[allow(dead_code)]
 #[path = "../src/live_transcript.rs"]
 mod live_transcript;
 #[allow(dead_code)]
@@ -50,6 +47,9 @@ mod timeline;
 #[allow(dead_code)]
 #[path = "../src/transcript.rs"]
 mod transcript;
+#[allow(dead_code)]
+#[path = "../src/transcript_selection.rs"]
+mod transcript_selection;
 
 use std::cell::Cell;
 use std::rc::Rc;
@@ -60,6 +60,7 @@ use souffle_lib::engine::{Speaker, TranscriptionSegment};
 
 use live_transcript::LiveTranscript;
 use live_view::LiveTranscriptState;
+use transcript_selection::SelectionPoint;
 
 /// (lane, sentence). Each sentence is streamed word by word as growing
 /// partials, then committed as one final.
@@ -141,15 +142,10 @@ fn main() {
             let Some(window) = weak.upgrade() else {
                 return;
             };
-            let point = |block: i32, word: i32, character: i32| live_selection::SelectionPoint {
-                block: block.max(0) as usize,
-                word: word.max(0) as usize,
-                character: character.max(0) as usize,
-            };
-            let Some(text) = live_selection::selection_text(
+            let Some(text) = transcript_selection::selection_text(
                 &window.get_live_transcript_blocks(),
-                point(start_block, start_word, start_character),
-                point(end_block, end_word, end_character),
+                SelectionPoint::from_ui(start_block, start_word, start_character),
+                SelectionPoint::from_ui(end_block, end_word, end_character),
             ) else {
                 return;
             };
