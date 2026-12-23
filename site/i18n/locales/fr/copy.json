@@ -54,8 +54,8 @@
       "bullets": [
         "Le texte s'affiche pendant que vous parlez, pas à la fin",
         "Un appui pour lancer et arrêter, ou maintenu tant que vous parlez, y compris sur un modificateur seul",
-        "Dites une phrase déclencheur pour coller un extrait vocal au lieu d'une dictée libre",
-        "Corrigez un nom mal entendu une fois : il reste corrigé ensuite",
+        "Dites une phrase déclencheur, même au milieu d'une phrase, pour insérer un extrait vocal",
+        "Faites la même correction après deux dictées : Soufflé garde l'orthographe",
         "Une IA locale polit la formulation quand un fournisseur est disponible, avec des instructions que vous pouvez changer",
         "Français et anglais sur le même modèle, sans bascule"
       ],
@@ -87,6 +87,13 @@
       "Collé"
     ],
     "caption": "Appuyez sur le raccourci n'importe où, parlez : le texte propre atterrit là où votre curseur était déjà."
+  },
+  "rewrite": {
+    "title": "Ce que vous dites, ce qui est collé.",
+    "body": "À l'arrêt, un modèle de langage sur votre Mac peut corriger le texte avant de le coller. Ces trois résultats sont réels : des phrases d'essai saisies au clavier, puis réécrites par Apple Intelligence avec le style Nettoyage.",
+    "before": "Avant",
+    "after": "Après",
+    "wrong": "Celui-ci est faux : le nom annulé est toujours là. Relisez avant d'envoyer. L'original reste dans l'historique."
   },
   "models": {
     "title": "Choisissez votre modèle de transcription local.",

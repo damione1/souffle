@@ -109,10 +109,10 @@
           "p": "Apps die gesimuleerd plakken weigeren (terminals, beveiligde velden), kunnen in plaats daarvan gesimuleerde toetsaanslagen krijgen. Als automatisch plakken aanstaat, biedt Plakmethode in Instellingen → Interface → Geavanceerd drie keuzes: Klembord (⌘V), Gesimuleerd typen of Actief veld. Die laatste schrijft via Toegankelijkheid rechtstreeks in het actieve veld."
         },
         {
-          "p": "Na het dicteren kun je twee functies gebruiken die je afzonderlijk kunt uitschakelen. <strong>Dictaat bijschaven</strong> staat standaard aan als er een AI-aanbieder beschikbaar is. Deze stap stuurt het ruwe transcript door een lokaal taalmodel met een aanpasbaar promptsjabloon (Opschonen, Zakelijke e-mail, Opsomming, Zonder stopwoordjes) en heeft Apple Intelligence of Ollama nodig. <strong>Leer van correcties</strong> staat standaard op Automatisch en let vlak na het plakken op het veld: verbeter een verkeerd verstane naam met de hand en Soufflé onthoudt die spelling in de persoonlijke woordenlijst onder Instellingen → Transcriptie. Daarvoor moet automatisch plakken aanstaan en het plakken lukken. De stand Suggesties vraagt eerst om bevestiging en stelt ook tijdens een vergadering correcties voor."
+          "p": "Na het dicteren kun je twee functies gebruiken die je afzonderlijk kunt uitschakelen. <strong>Dictaat bijschaven</strong> staat standaard aan als er een AI-aanbieder beschikbaar is. Een taalmodel verbetert de tekst dan voor het plakken, in de stijl die je kiest. Daarvoor is Apple Intelligence of Ollama nodig. Zie <a href=\"/nl/docs/rewriting/\">Herschrijven en stijlen</a>. <strong>Leer van correcties</strong> staat standaard op Automatisch en let vlak na het plakken op het veld: maak na twee dictaten dezelfde correctie en Soufflé bewaart die spelling in de persoonlijke woordenlijst, in Instellingen → Transcriptie, en laat je dat herstellen. Daarvoor moet automatisch plakken aanstaan en het plakken lukken. De stand Suggesties vraagt eerst om bevestiging en stelt ook tijdens een vergadering correcties voor."
         },
         {
-          "p": "<strong>Spraakfragmenten</strong> vind je onder Instellingen → Transcriptie: zeg een activeringszin aan het begin van een dictaat en Soufflé plakt de vervangende tekst. Hoofdletters en accenten tellen niet mee en dat dictaat wordt niet bijgeschaafd met AI. In de menubalk vind je ook <em>Kopieer laatste transcript</em> als je het vorige dictaat terug wilt, en <em>Pauzeer sneltoets (1 u)</em> als je de toets voor iets anders nodig hebt."
+          "p": "<strong>Spraakfragmenten</strong> vind je in Instellingen → Transcriptie: zeg een activeringszin en Soufflé voegt de kant-en-klare tekst in, ook midden in een zin. Zie <a href=\"/nl/docs/vocabulary/\">Woordenlijst en fragmenten</a>. In de menubalk vind je ook <em>Kopieer laatste transcript</em> als je het vorige dictaat terug wilt, en <em>Pauzeer sneltoets (1 u)</em> als je de toets voor iets anders nodig hebt."
         },
         {
           "p": "Optionele geluiden bij het starten en stoppen bevestigen dat de sneltoets werkte."
@@ -356,7 +356,7 @@
             ],
             [
               "Dictaat bijschaven<br><span class=\"docs-tab\">AI</span>",
-              "De stap met een lokaal taalmodel en de bijbehorende promptsjablonen, die je kunt aanpassen. Standaard aan als Apple Intelligence of Ollama beschikbaar is."
+              "De stap met een lokaal taalmodel, de zes stijlen, die je kunt aanpassen, en de regels voor afzonderlijke apps. Standaard aan als Apple Intelligence of Ollama beschikbaar is."
             ],
             [
               "Persoonlijke woordenlijst<br><span class=\"docs-tab\">Transcriptie</span>",
@@ -364,7 +364,7 @@
             ],
             [
               "Spraakfragmenten<br><span class=\"docs-tab\">Transcriptie</span>",
-              "Activeringszinnen die aan het begin van een dictaat een vooraf geschreven tekst invoegen. Bij een overeenkomst wordt het bijschaven overgeslagen."
+              "Activeringszinnen die worden vervangen door een kant-en-klare tekst, aan het begin van een dictaat of ergens anders erin. Het bijschaven verandert die tekst nooit."
             ],
             [
               "Voorkeursvolgorde<br><span class=\"docs-tab\">Audio</span>",
@@ -843,6 +843,9 @@
       "blocks": [
         {
           "p": "Copyright © 2026 Damien Goehrig. Uitgebracht onder de GNU General Public License v3.0 of later. Je mag de software vrij gebruiken, bestuderen, aanpassen en verspreiden, op voorwaarde dat afgeleide werken onder dezelfde licentie worden gepubliceerd."
+        },
+        {
+          "p": "De woordenlijst herkent gewone woorden dankzij twee lijsten: Lexique 3.83 van Boris New, Christophe Pallier en medewerkers (<a href=\"http://www.lexique.org/\">lexique.org</a>, <a href=\"https://creativecommons.org/licenses/by-sa/4.0/\">CC BY-SA 4.0</a>) voor het Frans, en SCOWL van Kevin Atkinson en medewerkers (<a href=\"http://wordlist.aspell.net/\">wordlist.aspell.net</a>) voor het Engels. Beide zijn gefilterd en ingekort."
         }
       ]
     },
@@ -1071,6 +1074,168 @@
           "p": "De workflow bouwt, ondertekent en notariseert de app en laat daarna een conceptrelease achter om te controleren voor publicatie. De volledige checklist staat in <a href=\"https://github.com/damione1/souffle/blob/master/docs/engineering/ci.md\">docs/engineering/ci.md</a> en de kortere versie in <a href=\"https://github.com/damione1/souffle/blob/master/CONTRIBUTING.md\">CONTRIBUTING.md</a>."
         }
       ]
+    },
+    {
+      "id": "rewrite",
+      "h": "Een dictaat herschrijven",
+      "icon": "pencil",
+      "blocks": [
+        {
+          "p": "Als je stopt, kan Soufflé de verstane tekst naar een taalmodel sturen en de verbeterde versie plakken. Met <strong>Schaaf dictaten bij met AI</strong>, in Instellingen → AI, zet je dit aan of uit. Het staat standaard aan en heeft Apple Intelligence of Ollama nodig. Zonder een van beide wordt de tekst geplakt zoals hij is verstaan."
+        },
+        {
+          "p": "Voor Frans en Engels zijn er eigen instructies, met voorbeelden in dezelfde taal. Andere talen gebruiken algemene instructies, net als een stijl waarvan je de tekst hebt aangepast."
+        },
+        {
+          "p": "Open in de geschiedenis een herschreven dictaat om te wisselen tussen <em>Herschreven</em> en <em>Origineel</em>."
+        }
+      ]
+    },
+    {
+      "id": "rewrite-styles",
+      "h": "Zes stijlen",
+      "icon": "layers",
+      "blocks": [
+        {
+          "p": "Een stijl is een tekst met instructies die je kunt aanpassen in Instellingen → AI. <strong>Sjabloon voor bijschaven</strong> bepaalt welke overal geldt. Dit vraagt elke stijl aan het model."
+        },
+        {
+          "table": [
+            [
+              "Opschonen",
+              "Verbeter spelling, grammatica en leestekens, laat weg wat je terugneemt en behoud je eigen woorden."
+            ],
+            [
+              "Zakelijke e-mail",
+              "Schrijf een duidelijke zakelijke e-mail."
+            ],
+            [
+              "Opsomming",
+              "Maak een lijst met één idee per regel."
+            ],
+            [
+              "Zonder stopwoordjes",
+              "Haal aarzelingen, afgebroken zinnen en herhaalde woorden weg en behoud de rest."
+            ],
+            [
+              "Chatbericht",
+              "Schrijf een kort bericht in een natuurlijke toon."
+            ],
+            [
+              "Code-editor",
+              "Laat namen in code, bestandspaden en opdrachten staan en verbeter alleen de zinnen eromheen."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rewrite-apps",
+      "h": "Een stijl per app",
+      "icon": "sliders",
+      "blocks": [
+        {
+          "p": "<strong>Regels per app</strong>, in Instellingen → AI, geven een app een eigen stijl. Er staan er vier klaar, allemaal uitgeschakeld."
+        },
+        {
+          "table": [
+            [
+              "Slack",
+              "Chatbericht"
+            ],
+            [
+              "Mail",
+              "Zakelijke e-mail"
+            ],
+            [
+              "Xcode, Visual Studio Code",
+              "Code-editor"
+            ]
+          ]
+        },
+        {
+          "p": "Na het eerste herschreven dictaat in een van deze apps vraagt de overlay of je de bijbehorende stijl wilt gebruiken. <strong>Schakel in</strong> zet de regel aan. Reageer je niet, dan verdwijnt de vraag, blijft de regel uit en vraagt Soufflé het niet opnieuw."
+        },
+        {
+          "p": "Kies voor elke regel <em>Volg algemene instelling</em>, <em>Schaaf altijd bij</em> of <em>Plak ongewijzigd</em>. De eerste actieve regel die past, geldt. Het patroon wordt vergeleken met de naam die de app aan macOS doorgeeft. Die kan afwijken van de naam onder het symbool: pas het patroon aan als een regel niets doet."
+        }
+      ]
+    },
+    {
+      "id": "rewrite-limits",
+      "h": "Wanneer het origineel wordt geplakt",
+      "icon": "warning",
+      "blocks": [
+        {
+          "p": "Soufflé controleert het antwoord voordat het wordt geplakt. Als het model niet antwoordt, als een Frans of Engels dictaat in een andere taal terugkomt, of als Opschonen of Zonder stopwoordjes een deel van de tekst kwijtraakt, wordt het origineel geplakt en toont de overlay <em>Niet bijgeschaafd, oorspronkelijke tekst behouden</em>. Deze controles vinden niet elke fout."
+        },
+        {
+          "p": "Soufflé wacht hoogstens 3 seconden bij een dictaat van maximaal 50 woorden, 1 seconde extra per 50 woorden daarboven en nooit langer dan 8 seconden. Daarna wordt het origineel geplakt."
+        },
+        {
+          "p": "Het resultaat kan fout zijn. Met Opschonen en Apple Intelligence werd “send it to Mark sorry to Alice before noon” veranderd in “Send it to Mark. Sorry to Alice before noon.” Lees de tekst na voordat je hem verstuurt."
+        }
+      ]
+    },
+    {
+      "id": "dictionary",
+      "h": "Persoonlijke woordenlijst",
+      "icon": "file",
+      "blocks": [
+        {
+          "p": "De <strong>Persoonlijke woordenlijst</strong>, in Instellingen → Transcriptie, bevat namen en vaktermen die je op jouw manier wilt spellen. Vul <em>Uitspraak (optioneel)</em> in als een term anders verschijnt: noteer wat Soufflé heeft geschreven, met komma's tussen verschillende vormen. Die vormen worden exact vervangen."
+        },
+        {
+          "p": "Andere woorden worden op spelling en klank met je termen vergeleken. Een gewoon Frans of Engels woord wordt nooit vervangen omdat het op een term lijkt. De vergelijking op klank geldt alleen voor Latijnse letters: een term in een ander alfabet wordt op spelling vergeleken."
+        },
+        {
+          "p": "<strong>Leer van correcties</strong> vult de woordenlijst voor je. In de stand <em>Automatisch</em> wordt een term toegevoegd zodra je na twee dictaten dezelfde correctie hebt gemaakt, en de overlay meldt dat met een knop <em>Herstel</em>. De stand <em>Suggesties</em> vraagt het eerst en stelt ook tijdens een vergadering correcties voor. Automatisch plakken moet aanstaan, want Soufflé let op het veld vlak na het plakken."
+        }
+      ]
+    },
+    {
+      "id": "snippets",
+      "h": "Spraakfragmenten",
+      "icon": "clipboard",
+      "blocks": [
+        {
+          "p": "<strong>Spraakfragmenten</strong>, in Instellingen → Transcriptie, vervangen een zin die je zegt door een kant-en-klare tekst, zoals een adres of een handtekening. Hoofdletters, accenten en leestekens tellen niet mee."
+        },
+        {
+          "p": "Met <em>Overal in het dictaat, niet alleen aan het begin</em> werkt de activeringszin ook midden in een andere zin. Zonder deze optie telt hij alleen aan het begin. Fragmenten van vóór deze optie tellen alleen aan het begin, tot je ze wijzigt."
+        },
+        {
+          "p": "<code>{date}</code>, <code>{time}</code> en <code>{clipboard}</code> worden tijdens het dicteren vervangen door de datum, de tijd en de inhoud van het klembord. De inhoud van het klembord wordt geplakt, maar niet in de geschiedenis bewaard."
+        },
+        {
+          "p": "Het herschrijven verandert nooit de tekst van een fragment. Raakt er een kwijt, dan wordt het oorspronkelijke dictaat met de fragmenten geplakt. Een dictaat dat alleen uit fragmenten bestaat, wordt niet herschreven."
+        }
+      ]
+    },
+    {
+      "id": "vocabulary-engines",
+      "h": "Wat elk spraakmodel met je woorden doet",
+      "icon": "mic",
+      "blocks": [
+        {
+          "p": "Geen enkel spraakmodel krijgt je woordenlijst. De correctie gebeurt in de tekst die het model schrijft, dus een term moet dicht genoeg bij zijn spelling, klank of uitspraak uitkomen. Ook bij het herschrijven worden termen uit je woordenlijst meegegeven."
+        },
+        {
+          "table": [
+            [
+              "Kyutai STT 1B FR/EN<br>Kyutai STT 2.6B EN",
+              "Schrijven woord voor woord. Een term van één woord wordt verbeterd zodra hij verschijnt, een term van meer woorden aan het einde van het dictaat."
+            ],
+            [
+              "Whisper Large V3 Turbo<br>Parakeet TDT 0.6B v3<br>Apple Speech",
+              "Zowel het voorbeeld als de definitieve tekst wordt verbeterd."
+            ]
+          ]
+        },
+        {
+          "p": "<strong>Correctie met woordenlijst</strong>, in Instellingen → Audio, zet de correctie uit zonder je termen te verwijderen."
+        }
+      ]
     }
   ],
   "startHere": "Nieuw bij Soufflé?",
@@ -1081,7 +1246,7 @@
   "quickStart": "Begin hier",
   "nextSteps": "Volgende stappen",
   "updated": "Bijgewerkt",
-  "updatedDate": "26 november 2026",
+  "updatedDate": "22 december 2026",
   "readGuide": "Handleiding:",
   "experimental": "Experimenteel"
 }

@@ -109,10 +109,10 @@
           "p": "Apps que recusam uma colagem sintética (terminais, campos seguros) podem receber teclas simuladas. Com a colagem automática ativada, Método de colagem, em Ajustes → Interface → Avançado, oferece três opções: Área de transferência (⌘V), Digitação simulada ou Campo focado, que escreve direto no campo em foco usando a Acessibilidade."
         },
         {
-          "p": "Duas etapas agem sobre o texto na saída, e cada uma pode ser desativada. <strong>Refinamento do ditado</strong>, ativado por padrão quando há um provedor disponível, passa a transcrição bruta por um LLM local com um template de prompt editável (Limpeza, E-mail profissional, Tópicos, Sem hesitações) e precisa da Apple Intelligence ou do Ollama. <strong>Aprender com correções</strong>, em Automático por padrão, observa o campo logo depois de uma colagem: corrija à mão um nome mal reconhecido e o Soufflé guarda essa grafia para a próxima vez, no dicionário personalizado, em Ajustes → Transcrição. Para isso, a colagem automática precisa estar ativada e funcionar. O modo Sugestões pergunta antes de adicionar e também propõe correções durante uma reunião."
+          "p": "Duas etapas agem sobre o texto na saída, e cada uma pode ser desativada. <strong>Refinamento do ditado</strong>, ativado por padrão quando há um provedor disponível, corrige o texto com um modelo de linguagem antes de colar, no estilo que você escolher, e precisa da Apple Intelligence ou do Ollama. Veja <a href=\"/pt-br/docs/rewriting/\">Reescrita e estilos</a>. <strong>Aprender com correções</strong>, em Automático por padrão, observa o campo logo depois de uma colagem: faça a mesma correção depois de dois ditados e o Soufflé guarda essa grafia no dicionário personalizado, em Ajustes → Transcrição, e permite desfazer. Para isso, a colagem automática precisa estar ativada e funcionar. O modo Sugestões pergunta antes de adicionar e também propõe correções durante uma reunião."
         },
         {
-          "p": "<strong>Trechos de voz</strong> ficam em Ajustes → Transcrição: diga uma frase de ativação no início de um ditado e o Soufflé cola o texto associado, sem diferenciar maiúsculas nem acentos e sem refinamento por IA nesse ditado. A barra de menus também oferece <em>Copiar última transcrição</em>, para recuperar o ditado anterior, e <em>Pausar atalho (1 h)</em>, para quando você precisa da tecla para outra coisa."
+          "p": "<strong>Trechos de voz</strong> ficam em Ajustes → Transcrição: diga uma frase de ativação e o Soufflé insere o texto pronto, até no meio de uma frase. Veja <a href=\"/pt-br/docs/vocabulary/\">Vocabulário e trechos</a>. A barra de menus também oferece <em>Copiar última transcrição</em>, para recuperar o ditado anterior, e <em>Pausar atalho (1 h)</em>, para quando você precisa da tecla para outra coisa."
         },
         {
           "p": "Sons opcionais de início e fim confirmam que o atalho funcionou."
@@ -356,7 +356,7 @@
             ],
             [
               "Refinamento do ditado<br><span class=\"docs-tab\">IA</span>",
-              "A etapa com LLM local e seus templates de prompt, que você pode editar. Ativado por padrão quando a Apple Intelligence ou o Ollama está disponível."
+              "A etapa com LLM local, seus seis estilos, que você pode editar, e as regras para cada app. Ativado por padrão quando a Apple Intelligence ou o Ollama está disponível."
             ],
             [
               "Dicionário personalizado<br><span class=\"docs-tab\">Transcrição</span>",
@@ -364,7 +364,7 @@
             ],
             [
               "Trechos de voz<br><span class=\"docs-tab\">Transcrição</span>",
-              "Frases de ativação que viram um bloco de texto pronto no início de um ditado. Quando há correspondência, o refinamento é ignorado."
+              "Frases de ativação substituídas por um texto pronto, no início de um ditado ou em qualquer parte dele. O refinamento nunca altera esse texto."
             ],
             [
               "Ordem de preferência<br><span class=\"docs-tab\">Áudio</span>",
@@ -843,6 +843,9 @@
       "blocks": [
         {
           "p": "Copyright © 2026 Damien Goehrig. Publicado sob a GNU General Public License v3.0 ou posterior. Você pode usar, estudar, modificar e redistribuir o Soufflé livremente, desde que as obras derivadas sejam publicadas sob a mesma licença."
+        },
+        {
+          "p": "O dicionário reconhece as palavras comuns com duas listas: Lexique 3.83, de Boris New, Christophe Pallier e colaboradores (<a href=\"http://www.lexique.org/\">lexique.org</a>, <a href=\"https://creativecommons.org/licenses/by-sa/4.0/\">CC BY-SA 4.0</a>), para o francês, e SCOWL, de Kevin Atkinson e colaboradores (<a href=\"http://wordlist.aspell.net/\">wordlist.aspell.net</a>), para o inglês. As duas foram filtradas e reduzidas."
         }
       ]
     },
@@ -1071,6 +1074,168 @@
           "p": "O workflow compila, assina e autentica o app e deixa uma release em rascunho para ser conferida antes da publicação. A lista completa está em <a href=\"https://github.com/damione1/souffle/blob/master/docs/engineering/ci.md\">docs/engineering/ci.md</a>, e a versão resumida em <a href=\"https://github.com/damione1/souffle/blob/master/CONTRIBUTING.md\">CONTRIBUTING.md</a>."
         }
       ]
+    },
+    {
+      "id": "rewrite",
+      "h": "Reescrever um ditado",
+      "icon": "pencil",
+      "blocks": [
+        {
+          "p": "Quando você para, o Soufflé pode enviar o texto ouvido a um modelo de linguagem e colar a versão corrigida. <strong>Refinar o ditado com IA</strong>, em Ajustes → IA, ativa ou desativa essa etapa. Ela vem ativada por padrão e precisa da Apple Intelligence ou do Ollama. Sem nenhum dos dois, o texto sai como foi ouvido."
+        },
+        {
+          "p": "O francês e o inglês têm instruções próprias, com exemplos no mesmo idioma. Os outros idiomas usam instruções gerais, assim como um estilo cujo texto você editou."
+        },
+        {
+          "p": "No histórico, abra um ditado reescrito para alternar entre <em>Reescrito</em> e <em>Original</em>."
+        }
+      ]
+    },
+    {
+      "id": "rewrite-styles",
+      "h": "Seis estilos",
+      "icon": "layers",
+      "blocks": [
+        {
+          "p": "Um estilo é um texto de instruções que você pode editar em Ajustes → IA. <strong>Template de refinamento</strong> define o que é usado em todos os lugares. Veja o que cada um pede ao modelo."
+        },
+        {
+          "table": [
+            [
+              "Limpeza",
+              "Corrigir ortografia, concordância e pontuação, tirar o que você retifica e manter suas palavras."
+            ],
+            [
+              "E-mail profissional",
+              "Escrever um e-mail profissional claro."
+            ],
+            [
+              "Tópicos",
+              "Fazer uma lista com uma ideia por linha."
+            ],
+            [
+              "Sem hesitações",
+              "Tirar hesitações, frases interrompidas e palavras repetidas, e manter o resto."
+            ],
+            [
+              "Mensagem de chat",
+              "Escrever uma mensagem curta em tom natural."
+            ],
+            [
+              "Editor de código",
+              "Deixar identificadores, caminhos de arquivo e comandos como estão e corrigir só as frases em volta."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rewrite-apps",
+      "h": "Um estilo por app",
+      "icon": "sliders",
+      "blocks": [
+        {
+          "p": "As <strong>Regras por app</strong>, em Ajustes → IA, dão a um app o próprio estilo. Quatro já vêm prontas, todas desativadas."
+        },
+        {
+          "table": [
+            [
+              "Slack",
+              "Mensagem de chat"
+            ],
+            [
+              "Mail",
+              "E-mail profissional"
+            ],
+            [
+              "Xcode, Visual Studio Code",
+              "Editor de código"
+            ]
+          ]
+        },
+        {
+          "p": "Depois do primeiro ditado reescrito em um desses apps, o painel pergunta se você quer usar o estilo dele. <strong>Ativar</strong> liga a regra. Se você não responder, a pergunta some, a regra continua desativada e o Soufflé não pergunta de novo."
+        },
+        {
+          "p": "Em cada regra, escolha <em>Seguir o ajuste global</em>, <em>Sempre refinar</em> ou <em>Colar sem alterações</em>. Vale a primeira regra ativa que corresponder. O padrão dela é comparado com o nome que o app informa ao macOS, que pode ser diferente do nome sob o ícone: mude o padrão se uma regra não fizer efeito."
+        }
+      ]
+    },
+    {
+      "id": "rewrite-limits",
+      "h": "Quando o original é colado",
+      "icon": "warning",
+      "blocks": [
+        {
+          "p": "O Soufflé verifica a resposta antes de colar. Se o modelo não responde, se um ditado em francês ou inglês volta em outro idioma, ou se Limpeza ou Sem hesitações perde parte do texto, sai o original e o painel mostra <em>Não refinado, texto original mantido</em>. Essas verificações não pegam todos os erros."
+        },
+        {
+          "p": "O Soufflé espera até 3 segundos por um ditado de 50 palavras ou menos, mais 1 segundo a cada 50 palavras além disso, e nunca mais de 8 segundos. Depois, cola o original."
+        },
+        {
+          "p": "O resultado pode estar errado. Com Limpeza e a Apple Intelligence, “send it to Mark sorry to Alice before noon” virou “Send it to Mark. Sorry to Alice before noon.” Releia antes de enviar."
+        }
+      ]
+    },
+    {
+      "id": "dictionary",
+      "h": "Dicionário personalizado",
+      "icon": "file",
+      "blocks": [
+        {
+          "p": "O <strong>Dicionário personalizado</strong>, em Ajustes → Transcrição, guarda os nomes e termos técnicos que devem ser escritos do seu jeito. Preencha <em>Pronúncia opcional</em> quando um termo sair de outra forma: escreva o que o Soufflé escreveu, com vírgulas entre várias formas. Essas formas são substituídas exatamente."
+        },
+        {
+          "p": "As outras palavras são comparadas com seus termos pela grafia e pelo som. Uma palavra comum do francês ou do inglês nunca é substituída por se parecer com um termo. A comparação pelo som cobre apenas letras latinas: um termo em outro alfabeto é comparado pela grafia."
+        },
+        {
+          "p": "<strong>Aprender com correções</strong> preenche o dicionário por você. No modo <em>Automático</em>, um termo é adicionado quando você faz a mesma correção depois de dois ditados, e o painel avisa com um botão <em>Desfazer</em>. O modo <em>Sugestões</em> pergunta antes e também propõe correções durante uma reunião. A colagem automática precisa estar ativada, porque o Soufflé observa o campo logo depois de colar."
+        }
+      ]
+    },
+    {
+      "id": "snippets",
+      "h": "Trechos de voz",
+      "icon": "clipboard",
+      "blocks": [
+        {
+          "p": "Os <strong>Trechos de voz</strong>, em Ajustes → Transcrição, substituem uma frase que você diz por um texto pronto, como um endereço ou uma assinatura. Maiúsculas, acentos e pontuação não fazem diferença."
+        },
+        {
+          "p": "Com <em>Em qualquer parte do ditado, não só no início</em>, a frase também funciona no meio de outra. Sem essa opção, ela só conta no início. Os trechos criados antes dessa opção só contam no início até você mudá-los."
+        },
+        {
+          "p": "<code>{date}</code>, <code>{time}</code> e <code>{clipboard}</code> são substituídos, ao ditar, pela data, pela hora e pelo conteúdo da área de transferência. Esse conteúdo é colado, mas não fica no histórico."
+        },
+        {
+          "p": "A reescrita nunca altera o texto de um trecho. Se ela perder um, sai o ditado original com seus trechos. Um ditado feito só de trechos não é reescrito."
+        }
+      ]
+    },
+    {
+      "id": "vocabulary-engines",
+      "h": "O que cada modelo de voz faz com suas palavras",
+      "icon": "mic",
+      "blocks": [
+        {
+          "p": "Nenhum modelo de voz recebe seu dicionário. A correção é feita no texto que o modelo escreve, então um termo precisa sair próximo da grafia, do som ou da pronúncia dele. A reescrita também recebe termos do seu dicionário."
+        },
+        {
+          "table": [
+            [
+              "Kyutai STT 1B FR/EN<br>Kyutai STT 2.6B EN",
+              "Escrevem palavra por palavra. Um termo de uma só palavra é corrigido assim que aparece; um de várias palavras, no fim do ditado."
+            ],
+            [
+              "Whisper Large V3 Turbo<br>Parakeet TDT 0.6B v3<br>Apple Speech",
+              "A prévia e o texto final são corrigidos."
+            ]
+          ]
+        },
+        {
+          "p": "<strong>Correção por dicionário</strong>, em Ajustes → Áudio, desativa a correção sem apagar seus termos."
+        }
+      ]
     }
   ],
   "startHere": "Primeira vez com o Soufflé?",
@@ -1081,7 +1246,7 @@
   "quickStart": "Comece aqui",
   "nextSteps": "Próximos passos",
   "updated": "Atualizado em",
-  "updatedDate": "26 de novembro de 2026",
+  "updatedDate": "22 de dezembro de 2026",
   "readGuide": "Guia:",
   "experimental": "Experimental"
 }

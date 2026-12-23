@@ -109,10 +109,10 @@
           "p": "Alcune app (terminali, campi protetti) rifiutano il testo incollato: in questo caso Soufflé può simularne la digitazione. Quando l'opzione per incollare automaticamente è attiva, “Metodo per incollare” in Impostazioni → Interfaccia → Avanzate offre tre scelte: Appunti (⌘V), Digitazione simulata o Campo di destinazione, che scrive direttamente nel campo attivo tramite Accessibilità."
         },
         {
-          "p": "Al termine della dettatura entrano in gioco due funzioni che puoi disattivare separatamente. La <strong>rifinitura della dettatura</strong>, attiva per impostazione predefinita quando è disponibile un servizio AI, invia la trascrizione grezza a un LLM locale con un template di prompt modificabile (Pulizia, Email professionale, Elenco puntato, Senza intercalari) e richiede Apple Intelligence o Ollama. <strong>Impara dalle correzioni</strong>, inizialmente impostata su “Automatico”, osserva il campo subito dopo l'inserimento: correggi a mano un nome capito male e Soufflé conserva quella grafia per la volta successiva, nel dizionario personalizzato in Impostazioni → Trascrizione. Perché funzioni, il testo deve essere stato incollato automaticamente. La modalità “Suggerimenti” chiede conferma prima di aggiungere una voce, e propone correzioni anche durante una riunione."
+          "p": "Al termine della dettatura entrano in gioco due funzioni che puoi disattivare separatamente. La <strong>rifinitura della dettatura</strong>, attiva per impostazione predefinita quando è disponibile un servizio AI, fa correggere il testo da un modello linguistico prima di incollarlo, nello stile che scegli, e richiede Apple Intelligence o Ollama. Vedi <a href=\"/it/docs/rewriting/\">Riscrittura e stili</a>. <strong>Impara dalle correzioni</strong>, inizialmente impostata su “Automatico”, osserva il campo subito dopo l'inserimento: fai la stessa correzione dopo due dettature e Soufflé conserva quella grafia nel dizionario personalizzato, in Impostazioni → Trascrizione, e ti permette di annullare. Perché funzioni, il testo deve essere stato incollato automaticamente. La modalità “Suggerimenti” chiede conferma prima di aggiungere una voce, e propone correzioni anche durante una riunione."
         },
         {
-          "p": "I <strong>frammenti vocali</strong> si trovano in Impostazioni → Trascrizione: pronuncia una frase di attivazione all'inizio di una dettatura e Soufflé incolla il testo associato, senza distinguere maiuscole e accenti e senza rifinitura con l'AI per quella dettatura. La barra dei menu offre anche <em>Copia ultima trascrizione</em>, quando ti serve di nuovo la dettatura precedente, e <em>Sospendi scorciatoia (1 h)</em>, quando ti serve quel tasto per altro."
+          "p": "I <strong>frammenti vocali</strong> si trovano in Impostazioni → Trascrizione: pronuncia una frase di attivazione e Soufflé inserisce il testo già pronto, anche in mezzo a una frase. Vedi <a href=\"/it/docs/vocabulary/\">Vocabolario e frammenti</a>. La barra dei menu offre anche <em>Copia ultima trascrizione</em>, quando ti serve di nuovo la dettatura precedente, e <em>Sospendi scorciatoia (1 h)</em>, quando ti serve quel tasto per altro."
         },
         {
           "p": "Suoni di inizio e fine facoltativi confermano che la scorciatoia ha funzionato."
@@ -356,7 +356,7 @@
             ],
             [
               "Rifinitura della dettatura<br><span class=\"docs-tab\">AI</span>",
-              "Il passaggio con un LLM locale e i suoi template di prompt, che puoi modificare. Attiva per impostazione predefinita quando è disponibile Apple Intelligence o Ollama."
+              "Il passaggio con un LLM locale, i suoi sei stili, che puoi modificare, e le regole per le singole app. Attiva per impostazione predefinita quando è disponibile Apple Intelligence o Ollama."
             ],
             [
               "Dizionario personalizzato<br><span class=\"docs-tab\">Trascrizione</span>",
@@ -364,7 +364,7 @@
             ],
             [
               "Frammenti vocali<br><span class=\"docs-tab\">Trascrizione</span>",
-              "Frasi di attivazione che, all'inizio di una dettatura, si trasformano in un testo già pronto. Quando una frase corrisponde, la rifinitura viene saltata."
+              "Frasi di attivazione sostituite da un testo già pronto, all'inizio di una dettatura o in qualsiasi punto. La rifinitura non cambia mai quel testo."
             ],
             [
               "Ordine di preferenza<br><span class=\"docs-tab\">Audio</span>",
@@ -843,6 +843,9 @@
       "blocks": [
         {
           "p": "Copyright © 2026 Damien Goehrig. Distribuito con licenza GNU General Public License v3.0 o successiva. Puoi usarlo, studiarlo, modificarlo e ridistribuirlo liberamente, a condizione che le opere derivate siano pubblicate con la stessa licenza."
+        },
+        {
+          "p": "Il dizionario riconosce le parole comuni grazie a due elenchi: Lexique 3.83, di Boris New, Christophe Pallier e collaboratori (<a href=\"http://www.lexique.org/\">lexique.org</a>, <a href=\"https://creativecommons.org/licenses/by-sa/4.0/\">CC BY-SA 4.0</a>), per il francese, e SCOWL, di Kevin Atkinson e collaboratori (<a href=\"http://wordlist.aspell.net/\">wordlist.aspell.net</a>), per l'inglese. Entrambi sono stati filtrati e ridotti."
         }
       ]
     },
@@ -1071,6 +1074,168 @@
           "p": "Il workflow compila, firma e fa autenticare l'app da Apple, poi lascia una bozza di release da controllare prima della pubblicazione. La checklist completa è in <a href=\"https://github.com/damione1/souffle/blob/master/docs/engineering/ci.md\">docs/engineering/ci.md</a>, quella breve in <a href=\"https://github.com/damione1/souffle/blob/master/CONTRIBUTING.md\">CONTRIBUTING.md</a>."
         }
       ]
+    },
+    {
+      "id": "rewrite",
+      "h": "Riscrivere una dettatura",
+      "icon": "pencil",
+      "blocks": [
+        {
+          "p": "Quando interrompi, Soufflé può inviare il testo che ha sentito a un modello linguistico e incollare la versione corretta. <strong>Rifinisci la dettatura con l'AI</strong>, in Impostazioni → AI, attiva o disattiva questo passaggio. È attivo per impostazione predefinita e richiede Apple Intelligence o Ollama. Senza nessuno dei due, il testo esce così come è stato sentito."
+        },
+        {
+          "p": "Il francese e l'inglese hanno istruzioni proprie, con esempi nella stessa lingua. Le altre lingue usano istruzioni generali, come anche uno stile di cui hai modificato il testo."
+        },
+        {
+          "p": "Nella cronologia, apri una dettatura riscritta per passare da <em>Riscritto</em> a <em>Originale</em>."
+        }
+      ]
+    },
+    {
+      "id": "rewrite-styles",
+      "h": "Sei stili",
+      "icon": "layers",
+      "blocks": [
+        {
+          "p": "Uno stile è un testo di istruzioni che puoi modificare in Impostazioni → AI. <strong>Template di rifinitura</strong> stabilisce quello usato ovunque. Ecco che cosa chiede ciascuno al modello."
+        },
+        {
+          "table": [
+            [
+              "Pulizia",
+              "Correggere ortografia, concordanze e punteggiatura, togliere ciò che ritratti e conservare le tue parole."
+            ],
+            [
+              "Email professionale",
+              "Scrivere un'email professionale chiara."
+            ],
+            [
+              "Elenco puntato",
+              "Fare un elenco con un'idea per riga."
+            ],
+            [
+              "Senza intercalari",
+              "Togliere esitazioni, false partenze e parole ripetute, e conservare il resto."
+            ],
+            [
+              "Messaggio in chat",
+              "Scrivere un messaggio breve in tono naturale."
+            ],
+            [
+              "Editor di codice",
+              "Lasciare come sono identificatori, percorsi dei file e comandi, e correggere solo le frasi intorno."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rewrite-apps",
+      "h": "Uno stile per app",
+      "icon": "sliders",
+      "blocks": [
+        {
+          "p": "Le <strong>Regole per app</strong>, in Impostazioni → AI, danno a un'app il suo stile. Quattro sono già pronte, tutte disattivate."
+        },
+        {
+          "table": [
+            [
+              "Slack",
+              "Messaggio in chat"
+            ],
+            [
+              "Mail",
+              "Email professionale"
+            ],
+            [
+              "Xcode, Visual Studio Code",
+              "Editor di codice"
+            ]
+          ]
+        },
+        {
+          "p": "Dopo la prima dettatura riscritta in una di queste app, l'overlay chiede se usare il suo stile. <strong>Attiva</strong> mette in funzione la regola. Se non rispondi, la domanda scompare, la regola resta disattivata e Soufflé non la ripropone."
+        },
+        {
+          "p": "Per ogni regola scegli <em>Impostazione globale</em>, <em>Rifinisci sempre</em> o <em>Incolla così com'è</em>. Vale la prima regola attiva che corrisponde. Il suo testo viene confrontato con il nome che l'app comunica a macOS, che può essere diverso da quello sotto l'icona: cambialo se una regola non ha effetto."
+        }
+      ]
+    },
+    {
+      "id": "rewrite-limits",
+      "h": "Quando viene incollato l'originale",
+      "icon": "warning",
+      "blocks": [
+        {
+          "p": "Soufflé controlla la risposta prima di incollarla. Se il modello non risponde, se una dettatura in francese o in inglese torna in un'altra lingua, o se Pulizia o Senza intercalari perde una parte del testo, esce l'originale e l'overlay indica <em>Non riformulato, testo originale mantenuto</em>. Questi controlli non trovano tutti gli errori."
+        },
+        {
+          "p": "Soufflé aspetta fino a 3 secondi per una dettatura di 50 parole o meno, 1 secondo in più ogni 50 parole aggiuntive e mai più di 8 secondi. Poi incolla l'originale."
+        },
+        {
+          "p": "Il risultato può essere sbagliato. Con Pulizia e Apple Intelligence, “send it to Mark sorry to Alice before noon” è diventato “Send it to Mark. Sorry to Alice before noon.” Rileggi prima di inviare."
+        }
+      ]
+    },
+    {
+      "id": "dictionary",
+      "h": "Dizionario personalizzato",
+      "icon": "file",
+      "blocks": [
+        {
+          "p": "Il <strong>Dizionario personalizzato</strong>, in Impostazioni → Trascrizione, raccoglie i nomi e i termini tecnici da scrivere a modo tuo. Compila <em>Pronuncia facoltativa</em> quando un termine esce in un'altra forma: scrivi quello che ha scritto Soufflé, con una virgola tra più forme. Quelle forme vengono sostituite in modo esatto."
+        },
+        {
+          "p": "Le altre parole vengono confrontate con i tuoi termini per grafia e per suono. Una parola comune del francese o dell'inglese non viene mai sostituita perché assomiglia a un termine. Il confronto per suono riguarda solo le lettere latine: un termine in un altro alfabeto viene confrontato per grafia."
+        },
+        {
+          "p": "<strong>Impara dalle correzioni</strong> riempie il dizionario per te. In modalità <em>Automatico</em> un termine viene aggiunto quando hai fatto la stessa correzione dopo due dettature, e l'overlay te lo segnala con un pulsante <em>Annulla</em>. La modalità <em>Suggerimenti</em> chiede prima, e propone correzioni anche durante una riunione. L'inserimento automatico deve essere attivo, perché Soufflé osserva il campo subito dopo aver incollato."
+        }
+      ]
+    },
+    {
+      "id": "snippets",
+      "h": "Frammenti vocali",
+      "icon": "clipboard",
+      "blocks": [
+        {
+          "p": "I <strong>Frammenti vocali</strong>, in Impostazioni → Trascrizione, sostituiscono una frase che pronunci con un testo già pronto, come un indirizzo o una firma. Maiuscole, accenti e punteggiatura non contano."
+        },
+        {
+          "p": "Con <em>Ovunque nella dettatura, non solo all'inizio</em>, la frase funziona anche in mezzo a un'altra. Senza questa opzione conta solo all'inizio. I frammenti creati prima di questa opzione contano solo all'inizio finché non li modifichi."
+        },
+        {
+          "p": "<code>{date}</code>, <code>{time}</code> e <code>{clipboard}</code> vengono sostituiti durante la dettatura con la data, l'ora e il contenuto degli appunti. Il contenuto degli appunti viene incollato, ma non resta nella cronologia."
+        },
+        {
+          "p": "La riscrittura non cambia mai il testo di un frammento. Se ne perde uno, esce la dettatura originale con i suoi frammenti. Una dettatura fatta solo di frammenti non viene riscritta."
+        }
+      ]
+    },
+    {
+      "id": "vocabulary-engines",
+      "h": "Che cosa fa ogni modello vocale con le tue parole",
+      "icon": "mic",
+      "blocks": [
+        {
+          "p": "Nessun modello vocale riceve il tuo dizionario. La correzione avviene sul testo che il modello scrive, quindi un termine deve uscire vicino alla sua grafia, al suo suono o alla sua pronuncia. Anche la riscrittura riceve termini dal tuo dizionario."
+        },
+        {
+          "table": [
+            [
+              "Kyutai STT 1B FR/EN<br>Kyutai STT 2.6B EN",
+              "Scrivono parola per parola. Un termine di una sola parola viene corretto appena appare, uno di più parole alla fine della dettatura."
+            ],
+            [
+              "Whisper Large V3 Turbo<br>Parakeet TDT 0.6B v3<br>Apple Speech",
+              "Vengono corretti sia l'anteprima sia il testo finale."
+            ]
+          ]
+        },
+        {
+          "p": "<strong>Correzione con dizionario</strong>, in Impostazioni → Audio, disattiva la correzione senza eliminare i tuoi termini."
+        }
+      ]
     }
   ],
   "startHere": "Non conosci ancora Soufflé?",
@@ -1081,7 +1246,7 @@
   "quickStart": "Inizia da qui",
   "nextSteps": "Prossimi passi",
   "updated": "Aggiornato il",
-  "updatedDate": "26 novembre 2026",
+  "updatedDate": "22 dicembre 2026",
   "readGuide": "Guida:",
   "experimental": "Sperimentale"
 }

@@ -54,8 +54,8 @@
       "bullets": [
         "Vista previa mientras hablas y texto definitivo al detener",
         "Pulsa una vez para iniciar y otra para detener, o mantén pulsado para hablar, incluso con una sola tecla modificadora",
-        "Di una frase de activación para pegar un texto rápido en lugar de dictar libremente",
-        "Corrige a mano una sola vez un nombre mal entendido y quedará corregido",
+        "Di una frase de activación, incluso en medio de una frase, para insertar un texto rápido",
+        "Haz la misma corrección después de dos dictados y Soufflé recordará la grafía",
         "Una IA local pule la redacción cuando hay un proveedor disponible, con instrucciones que puedes editar",
         "Español, inglés y otros idiomas con Parakeet o Whisper"
       ],
@@ -87,6 +87,13 @@
       "Pegado"
     ],
     "caption": "Pulsa el atajo en cualquier parte, habla y el texto pulido llega a donde ya estaba el cursor."
+  },
+  "rewrite": {
+    "title": "Lo que dices, lo que se pega.",
+    "body": "Al detener, un modelo de lenguaje en tu Mac puede corregir el texto antes de pegarlo. Estos tres resultados son reales: frases de prueba escritas con el teclado y reescritas por Apple Intelligence con el estilo Limpieza. Los ejemplos están en inglés.",
+    "before": "Antes",
+    "after": "Después",
+    "wrong": "Este resultado es incorrecto: el nombre rectificado sigue ahí. Relee antes de enviar. El original se conserva en el historial."
   },
   "models": {
     "title": "Elige tu modelo de voz local.",
