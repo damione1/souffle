@@ -30,4 +30,9 @@ export global ErrorLabels {
         }
         return error;
     }
+
+    // The errors a macOS permission solves, whose alert opens the check.
+    public pure function needs-permission(error: string) -> bool {
+        return error == "PASTE_ACCESSIBILITY_MISSING" || error == "MICROPHONE_DENIED";
+    }
 }

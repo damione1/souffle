@@ -635,6 +635,29 @@ mod tests {
         );
     }
 
+    /// SOU-369: Kyutai may put a comma behind each word of the alias.
+    #[test]
+    fn commas_heard_inside_an_alias_do_not_keep_it_from_the_final_text() {
+        let dictionary = vec![
+            dictionary_entry("Visual Studio Code", Some("vise studio")),
+            dictionary_entry("FluidChoice", Some("fluid boys")),
+            dictionary_entry("Xbox", Some("boys")),
+        ];
+        let chain = dictionary_chain(dictionary.clone());
+        for (dictated, expected) in [
+            (
+                "ouvre, vise, studio, maintenant.",
+                "ouvre, Visual Studio Code, maintenant.",
+            ),
+            ("essaie fluid, boys, demain", "essaie FluidChoice, demain"),
+        ] {
+            assert_eq!(
+                correct_dictation(dictionary.clone(), &word_by_word(&chain, dictated)),
+                expected
+            );
+        }
+    }
+
     /// The word by word pass may already have replaced a word of the alias, or
     /// of the term, by the time the whole text is read.
     #[test]

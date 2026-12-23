@@ -60,7 +60,7 @@ export component IdleView inherits Rectangle {
     callback timeline-item-removed(TimelineKind, string);
     callback timeline-item-copy-requested(string);
     callback calendar-setup-requested();
-    callback accessibility-repair-requested();
+    callback permissions-check-requested();
     callback calendar-event-start-requested(string);
 
     // Wheel/trackpad anywhere on the page scrolls the history, like a web
@@ -114,8 +114,8 @@ export component IdleView inherits Rectangle {
                     if root.transcription-status-message != "": StatusBanner {
                         vertical-stretch: 0;
                         message: ErrorLabels.message(root.transcription-status-message);
-                        action-label: root.transcription-status-message == "PASTE_ACCESSIBILITY_MISSING" ? @tr("home.paste.repair") : "";
-                        action-triggered => { root.accessibility-repair-requested(); }
+                        action-label: ErrorLabels.needs-permission(root.transcription-status-message) ? @tr("settings.permissions.check") : "";
+                        action-triggered => { root.permissions-check-requested(); }
                         dismissed => { root.dismiss-transcription-status(); }
                     }
                     if root.mic-stall-visible: MicStallBanner {

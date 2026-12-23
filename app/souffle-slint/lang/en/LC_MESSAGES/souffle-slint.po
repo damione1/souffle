@@ -527,6 +527,22 @@ msgstr "One time only. Everything then runs offline."
 msgid "onboarding.model.loading"
 msgstr "Loading model…"
 
+#: ui/components/transcription_labels.slint:20
+msgid "onboarding.model.languages.names"
+msgstr "Languages: {}"
+
+#: ui/components/transcription_labels.slint:23
+msgid "onboarding.model.languages.ownAndTotal"
+msgstr "Languages: {} and others ({} in total)"
+
+#: ui/components/transcription_labels.slint:26
+msgid "onboarding.model.languages.total"
+msgstr "Languages: {} in total"
+
+#: ui/onboarding_view.slint:406
+msgid "onboarding.model.languages.notUnderstood"
+msgstr "This model does not understand English."
+
 #: ui/onboarding_view.slint:453
 msgid "onboarding.shortcut.instructions"
 msgstr "Click the shortcut, then press the keys you want. Escape cancels."
@@ -591,7 +607,7 @@ msgstr "Meeting finalization timed out after 30 seconds."
 
 #: ui/components/error_labels.slint:29
 msgid "home.microphone.denied"
-msgstr "Dictation is not possible: Soufflé does not have the Microphone permission. Allow it in System Settings, then try again."
+msgstr "Dictation is not possible: Soufflé does not have the Microphone permission."
 
 #: ui/idle_view.slint:106
 msgid "home.recordingNotifications"
@@ -2815,6 +2831,7 @@ msgstr "App Permissions"
 msgid "settings.permissions.description"
 msgstr "Recheck macOS permissions if pasting or recording stops working."
 
+#: ui/idle_view.slint:117
 #: ui/components/settings/permissions_section.slint:25
 msgid "settings.permissions.check"
 msgstr "Check permissions"
@@ -2899,7 +2916,7 @@ msgstr ""
 
 #: ui/components/onboarding/permissions_step.slint:55
 msgid "permissions.denied"
-msgstr "Denied. Open System Settings to allow it."
+msgstr "Denied. Allow it in System Settings, then relaunch Soufflé."
 
 #: ui/components/onboarding/permissions_step.slint:56
 msgid "permissions.noMicrophone"
@@ -3040,10 +3057,6 @@ msgstr "Paste failed. The text was copied to the clipboard."
 #: ui/components/error_labels.slint:11
 msgid "home.paste.failed"
 msgstr "Paste and copy failed. Recover the text below."
-
-#: ui/idle_view.slint:117
-msgid "home.paste.repair"
-msgstr "Repair Accessibility"
 
 #: ui/idle_view.slint:293
 msgid "home.pagination.page"

@@ -5,14 +5,15 @@
 //! builds the picker's flat option list and formats display strings - port
 //! of `features/transcription/catalog.ts`'s pure functions.
 
-use crate::MainWindow;
+use crate::{LanguageSummary, MainWindow, ModelLanguages};
 use slint::{ComponentHandle, Model};
 use souffle_lib::engine::{
     TranscriptionCatalog, TranscriptionModelDescriptor, TranscriptionProfileSelection,
     TranscriptionRuntimeBackendDescriptor, TranscriptionRuntimePhase,
 };
-use souffle_lib::i18n::UiLocale;
+use souffle_lib::i18n::{UiLocale, language_name};
 use souffle_lib::models::DownloadProgress;
+use std::collections::HashMap;
 use strum::VariantArray;
 
 pub struct FlatModelOption {
@@ -20,6 +21,8 @@ pub struct FlatModelOption {
     pub model_id: String,
     pub backend_id: String,
     pub label: String,
+    /// Language tags, as the catalogue gives them.
+    pub languages: Vec<String>,
 }
 
 impl FlatModelOption {
@@ -76,6 +79,7 @@ pub fn list_available_model_options(catalog: &TranscriptionCatalog) -> Vec<FlatM
                         } else {
                             format!("{} \u{2014} {}", engine.label, model.label)
                         },
+                        languages: model.supported_languages.clone(),
                     })
                 })
         })
@@ -84,6 +88,52 @@ pub fn list_available_model_options(catalog: &TranscriptionCatalog) -> Vec<FlatM
 
 pub fn find_option<'a>(options: &'a [FlatModelOption], key: &str) -> Option<&'a FlatModelOption> {
     options.iter().find(|o| o.key() == key)
+}
+
+/// Beyond this many languages the wizard gives their number, not their names.
+const MAX_NAMED_LANGUAGES: usize = 3;
+
+/// What the wizard says of the languages of a model in the interface language.
+pub fn model_languages(tags: &[String], locale: UiLocale) -> ModelLanguages {
+    let understood = tags
+        .iter()
+        .any(|tag| UiLocale::from_tag(tag) == Some(locale));
+    let (summary, names) = if tags.is_empty() {
+        (LanguageSummary::Unknown, String::new())
+    } else if tags.len() <= MAX_NAMED_LANGUAGES {
+        let names: Vec<String> = tags.iter().map(|tag| language_name(tag, locale)).collect();
+        (LanguageSummary::Names, names.join(", "))
+    } else if understood {
+        (
+            LanguageSummary::OwnAndTotal,
+            language_name(locale.code(), locale),
+        )
+    } else {
+        (LanguageSummary::Total, String::new())
+    };
+    ModelLanguages {
+        summary,
+        names: names.into(),
+        total: i32::try_from(tags.len()).expect("a language count fits Slint"),
+        understood,
+    }
+}
+
+/// The answer depends on the model and the interface language alone, so the
+/// wizard follows a change of either by itself.
+pub fn wire_model_languages(window: &MainWindow, options: &[FlatModelOption]) {
+    let languages: HashMap<String, Vec<String>> = options
+        .iter()
+        .map(|option| (option.key(), option.languages.clone()))
+        .collect();
+    window
+        .global::<crate::TranscriptionLabels>()
+        .on_languages_of(move |model, locale| {
+            languages
+                .get(model.as_str())
+                .map(|tags| model_languages(tags, locale.into()))
+                .unwrap_or_default()
+        });
 }
 
 /// Port of `findTranscriptionModel(...)?.label` - the bare model label
@@ -365,6 +415,74 @@ mod tests {
                 .any(|o| o.engine_id == catalog.selected_engine_id)
         );
         assert_eq!(window.get_settings_unload_timeout_label(), "15 min");
+    }
+
+    fn tags(tags: &[&str]) -> Vec<String> {
+        tags.iter().map(|tag| tag.to_string()).collect()
+    }
+
+    // SOU-360 AC3, AC6
+    #[test]
+    fn each_model_understands_exactly_its_interface_languages() {
+        use souffle_lib::engine::{
+            KYUTAI_MODEL_2_6B_ID, KYUTAI_MODEL_ID, PARAKEET_MODEL_TDT_06B_V3_ID,
+            WHISPER_MODEL_TURBO_ID,
+        };
+        let catalog = souffle_lib::commands::transcription_catalog_from_settings(
+            &souffle_lib::settings::AppSettings::default(),
+        )
+        .unwrap();
+        let options = list_available_model_options(&catalog);
+        for (model, understood) in [
+            (KYUTAI_MODEL_ID, &[UiLocale::En, UiLocale::Fr][..]),
+            (KYUTAI_MODEL_2_6B_ID, &[UiLocale::En]),
+            (WHISPER_MODEL_TURBO_ID, &UiLocale::ALL),
+            (PARAKEET_MODEL_TDT_06B_V3_ID, &UiLocale::ALL),
+        ] {
+            let option = options.iter().find(|o| o.model_id == model).unwrap();
+            for locale in UiLocale::ALL {
+                assert_eq!(
+                    model_languages(&option.languages, locale).understood,
+                    understood.contains(&locale),
+                    "{model} {locale:?}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn a_regional_variant_counts_as_its_language() {
+        for tag in ["en_US", "en-US", "en"] {
+            let languages = model_languages(&tags(&[tag]), UiLocale::En);
+            assert!(languages.understood, "{tag}");
+            assert_eq!(languages.names, "English", "{tag}");
+            assert!(!model_languages(&tags(&[tag]), UiLocale::Fr).understood);
+        }
+        assert!(model_languages(&tags(&["pt_PT"]), UiLocale::PtBr).understood);
+        assert!(!model_languages(&tags(&["et"]), UiLocale::Es).understood);
+    }
+
+    #[test]
+    fn a_long_list_is_cut_to_the_interface_language_and_the_total() {
+        let few = model_languages(&tags(&["fr", "en"]), UiLocale::De);
+        assert_eq!(few.summary, LanguageSummary::Names);
+        assert_eq!(few.names, "Französisch, Englisch");
+
+        let many = tags(&["bg", "de", "fr", "it"]);
+        let own = model_languages(&many, UiLocale::Fr);
+        assert_eq!(own.summary, LanguageSummary::OwnAndTotal);
+        assert_eq!((own.names.as_str(), own.total), ("français", 4));
+
+        let without = model_languages(&many, UiLocale::Pl);
+        assert_eq!(without.summary, LanguageSummary::Total);
+        assert_eq!((without.names.as_str(), without.total), ("", 4));
+        assert!(!without.understood);
+    }
+
+    #[test]
+    fn an_unknown_language_list_says_nothing() {
+        let languages = model_languages(&[], UiLocale::Fr);
+        assert_eq!(languages.summary, LanguageSummary::Unknown);
     }
 
     #[test]

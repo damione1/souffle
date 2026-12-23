@@ -504,6 +504,22 @@ msgstr "Eenmalig. Daarna werkt alles offline."
 msgid "onboarding.model.loading"
 msgstr "Model laden…"
 
+#: ui/components/transcription_labels.slint:20
+msgid "onboarding.model.languages.names"
+msgstr "Talen: {}"
+
+#: ui/components/transcription_labels.slint:23
+msgid "onboarding.model.languages.ownAndTotal"
+msgstr "Talen: {} en andere ({} in totaal)"
+
+#: ui/components/transcription_labels.slint:26
+msgid "onboarding.model.languages.total"
+msgstr "Talen: {} in totaal"
+
+#: ui/onboarding_view.slint:406
+msgid "onboarding.model.languages.notUnderstood"
+msgstr "Dit model verstaat geen Nederlands."
+
 #: ui/onboarding_view.slint:453
 msgid "onboarding.shortcut.instructions"
 msgstr "Klik op de sneltoets en druk op de gewenste toetsen. Esc annuleert."
@@ -547,10 +563,6 @@ msgstr "Soufflé"
 #: ui/idle_view.slint:106
 msgid "home.recordingNotifications"
 msgstr "Opnamemeldingen"
-
-#: ui/idle_view.slint:117
-msgid "home.paste.repair"
-msgstr "Herstel Toegankelijkheid"
 
 #: ui/idle_view.slint:130
 msgid "home.reformulating"
@@ -668,7 +680,7 @@ msgstr "Het afronden van de vergadering duurde langer dan 30 seconden."
 
 #: ui/components/error_labels.slint:29
 msgid "home.microphone.denied"
-msgstr "Dicteren is niet mogelijk: Soufflé heeft geen toestemming voor de microfoon. Sta dit toe in Systeeminstellingen en probeer het opnieuw."
+msgstr "Dicteren is niet mogelijk: Soufflé heeft geen toestemming voor de microfoon."
 
 #: ui/components/live_transcript_paragraph.slint:55
 msgid "recording.correct"
@@ -3202,6 +3214,7 @@ msgstr "Toestemmingen"
 msgid "settings.permissions.description"
 msgstr "Controleer de macOS-toestemmingen opnieuw als plakken of opnemen niet meer werkt."
 
+#: ui/idle_view.slint:117
 #: ui/components/settings/permissions_section.slint:25
 msgid "settings.permissions.check"
 msgstr "Controleer toestemmingen"
@@ -3282,7 +3295,7 @@ msgstr "Toegankelijkheid geweigerd? Open Systeeminstellingen > Privacy en beveil
 
 #: ui/components/onboarding/permissions_step.slint:55
 msgid "permissions.denied"
-msgstr "Geweigerd. Open Systeeminstellingen om toestemming te geven."
+msgstr "Geweigerd. Geef toestemming in Systeeminstellingen en start Soufflé opnieuw."
 
 #: ui/components/onboarding/permissions_step.slint:56
 msgid "permissions.noMicrophone"

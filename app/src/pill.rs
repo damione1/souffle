@@ -602,7 +602,7 @@ fn answer_notice(state: Arc<AppState>, clicked: PillPanelMode) {
         }
         match notice {
             PillNotice::Learned(learned) => {
-                if let Err(e) = state.db.undo_learned_alias(&learned) {
+                if let Err(e) = crate::commands::undo_learned_alias(state, &learned) {
                     warn!("Failed to undo a learned correction: {e}");
                 }
             }
@@ -1911,6 +1911,20 @@ mod tests {
             ),
             "Aucun modèle, téléchargez-en un dans Paramètres"
         );
+    }
+
+    /// SOU-367: a grant given since the refusal leaves nothing to do in System
+    /// Settings, so the pill leads to the app, whose alert opens the check.
+    #[test]
+    fn a_refused_microphone_leads_to_the_app_in_every_language() {
+        for locale in UiLocale::ALL {
+            let text = title(
+                P::Failed(DictationFailure::MicrophoneDenied),
+                &locale.strings().pill,
+            );
+            assert!(text.ends_with(" Soufflé"), "{locale:?}: {text}");
+            assert!(text.chars().count() <= 46, "{locale:?}: {text}");
+        }
     }
 
     /// SOU-355 AC3: neither the end of the message nor the message itself

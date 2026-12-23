@@ -504,6 +504,22 @@ msgstr "Nur einmal nötig. Danach läuft alles offline."
 msgid "onboarding.model.loading"
 msgstr "Modell wird geladen …"
 
+#: ui/components/transcription_labels.slint:20
+msgid "onboarding.model.languages.names"
+msgstr "Sprachen: {}"
+
+#: ui/components/transcription_labels.slint:23
+msgid "onboarding.model.languages.ownAndTotal"
+msgstr "Sprachen: {} und weitere (insgesamt {})"
+
+#: ui/components/transcription_labels.slint:26
+msgid "onboarding.model.languages.total"
+msgstr "Sprachen: insgesamt {}"
+
+#: ui/onboarding_view.slint:406
+msgid "onboarding.model.languages.notUnderstood"
+msgstr "Dieses Modell versteht kein Deutsch."
+
 #: ui/onboarding_view.slint:453
 msgid "onboarding.shortcut.instructions"
 msgstr "Klicke auf den Kurzbefehl und drücke die neuen Tasten. Esc bricht ab."
@@ -547,10 +563,6 @@ msgstr "Soufflé"
 #: ui/idle_view.slint:106
 msgid "home.recordingNotifications"
 msgstr "Mitteilungen zur Aufnahme"
-
-#: ui/idle_view.slint:117
-msgid "home.paste.repair"
-msgstr "Bedienungshilfen reparieren"
 
 #: ui/idle_view.slint:130
 msgid "home.reformulating"
@@ -668,7 +680,7 @@ msgstr "Das Abschließen des Meetings hat länger als 30 Sekunden gedauert."
 
 #: ui/components/error_labels.slint:29
 msgid "home.microphone.denied"
-msgstr "Diktieren nicht möglich: Soufflé fehlt die Berechtigung „Mikrofon“. Erlaube sie in den Systemeinstellungen und versuche es dann erneut."
+msgstr "Diktieren nicht möglich: Soufflé fehlt die Berechtigung „Mikrofon“."
 
 #: ui/components/live_transcript_paragraph.slint:55
 msgid "recording.correct"
@@ -3202,6 +3214,7 @@ msgstr "Berechtigungen"
 msgid "settings.permissions.description"
 msgstr "Prüfe die macOS-Berechtigungen erneut, wenn Einsetzen oder Aufnehmen nicht mehr funktioniert."
 
+#: ui/idle_view.slint:117
 #: ui/components/settings/permissions_section.slint:25
 msgid "settings.permissions.check"
 msgstr "Berechtigungen prüfen"
@@ -3282,7 +3295,7 @@ msgstr "Bedienungshilfen verweigert? Öffne Systemeinstellungen > Datenschutz & 
 
 #: ui/components/onboarding/permissions_step.slint:55
 msgid "permissions.denied"
-msgstr "Verweigert. Öffne die Systemeinstellungen, um den Zugriff zu erlauben."
+msgstr "Verweigert. Erlaube den Zugriff in den Systemeinstellungen und starte Soufflé dann neu."
 
 #: ui/components/onboarding/permissions_step.slint:56
 msgid "permissions.noMicrophone"

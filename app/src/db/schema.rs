@@ -266,17 +266,10 @@ struct LegacyMeetingRow {
     edited_transcript: Option<String>,
 }
 
-pub fn migrate_meetings_to_v3(conn: &mut Connection) -> Result<(), String> {
-    conn.execute_batch("PRAGMA foreign_keys=OFF;")
-        .map_err(|e| format!("Disable foreign keys for v3 migration: {e}"))?;
-
-    let migration_result = (|| -> Result<(), String> {
-        let tx = conn
-            .transaction()
-            .map_err(|e| format!("Begin v3 migration transaction: {e}"))?;
-
-        tx.execute_batch(
-            "
+/// The caller turns foreign keys off around this step.
+pub fn migrate_meetings_to_v3(tx: &Connection) -> Result<(), String> {
+    tx.execute_batch(
+        "
             DROP TABLE IF EXISTS meetings_legacy;
             DROP TABLE IF EXISTS segments_legacy;
             DROP TABLE IF EXISTS embeddings_legacy;
@@ -286,81 +279,81 @@ pub fn migrate_meetings_to_v3(conn: &mut Connection) -> Result<(), String> {
             DROP INDEX IF EXISTS idx_segments_meeting;
             DROP INDEX IF EXISTS idx_embeddings_meeting;
             ",
-        )
-        .map_err(|e| format!("Rename meetings table for v3 migration: {e}"))?;
+    )
+    .map_err(|e| format!("Rename meetings table for v3 migration: {e}"))?;
 
-        tx.execute_batch(&create_meetings_v3())
-            .map_err(|e| format!("Create v3 meetings table: {e}"))?;
-        tx.execute_batch(&create_segments())
-            .map_err(|e| format!("Create v3 segments table: {e}"))?;
-        tx.execute_batch(&create_segments_index())
-            .map_err(|e| format!("Create v3 segments index: {e}"))?;
-        tx.execute_batch(CREATE_EMBEDDINGS)
-            .map_err(|e| format!("Create v3 embeddings table: {e}"))?;
-        tx.execute_batch(CREATE_EMBEDDINGS_INDEX)
-            .map_err(|e| format!("Create v3 embeddings index: {e}"))?;
+    tx.execute_batch(&create_meetings_v3())
+        .map_err(|e| format!("Create v3 meetings table: {e}"))?;
+    tx.execute_batch(&create_segments())
+        .map_err(|e| format!("Create v3 segments table: {e}"))?;
+    tx.execute_batch(&create_segments_index())
+        .map_err(|e| format!("Create v3 segments index: {e}"))?;
+    tx.execute_batch(CREATE_EMBEDDINGS)
+        .map_err(|e| format!("Create v3 embeddings table: {e}"))?;
+    tx.execute_batch(CREATE_EMBEDDINGS_INDEX)
+        .map_err(|e| format!("Create v3 embeddings index: {e}"))?;
 
-        let mut stmt = tx
+    let mut stmt = tx
             .prepare(
                 "SELECT id, title, started_at, ended_at, duration_seconds, engine, transcription_profile, summary, summary_model, summary_generated_at, edited_transcript
                  FROM meetings_legacy",
             )
             .map_err(|e| format!("Prepare legacy meetings query: {e}"))?;
 
-        let legacy_rows = stmt
-            .query_map([], |row| {
-                Ok(LegacyMeetingRow {
-                    id: row.get(0)?,
-                    title: row.get(1)?,
-                    started_at: row.get(2)?,
-                    ended_at: row.get(3)?,
-                    duration_seconds: row.get(4)?,
-                    engine: row.get(5)?,
-                    transcription_profile: row.get(6)?,
-                    summary: row.get(7)?,
-                    summary_model: row.get(8)?,
-                    summary_generated_at: row.get(9)?,
-                    edited_transcript: row.get(10)?,
-                })
+    let legacy_rows = stmt
+        .query_map([], |row| {
+            Ok(LegacyMeetingRow {
+                id: row.get(0)?,
+                title: row.get(1)?,
+                started_at: row.get(2)?,
+                ended_at: row.get(3)?,
+                duration_seconds: row.get(4)?,
+                engine: row.get(5)?,
+                transcription_profile: row.get(6)?,
+                summary: row.get(7)?,
+                summary_model: row.get(8)?,
+                summary_generated_at: row.get(9)?,
+                edited_transcript: row.get(10)?,
             })
-            .map_err(|e| format!("Query legacy meetings: {e}"))?
-            .collect::<Result<Vec<_>, _>>()
-            .map_err(|e| format!("Collect legacy meetings: {e}"))?;
-        drop(stmt);
+        })
+        .map_err(|e| format!("Query legacy meetings: {e}"))?
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(|e| format!("Collect legacy meetings: {e}"))?;
+    drop(stmt);
 
-        for row in legacy_rows {
-            let transcription_profile = row
-                .transcription_profile
-                .as_deref()
-                .map(serde_json::from_str::<TranscriptionProfile>)
-                .transpose()
-                .map_err(|e| {
-                    format!(
-                        "Deserialize legacy transcription profile for '{}': {e}",
-                        row.id
-                    )
-                })?;
-            let transcription_profile =
-                resolve_legacy_transcription_profile(transcription_profile, Some(&row.engine))?;
-
-            let started_at = parse_datetime(&row.started_at)?;
-            let ended_at = row.ended_at.as_deref().map(parse_datetime).transpose()?;
-            let segment_count: i64 = tx
-                .query_row(
-                    "SELECT COUNT(*) FROM segments_legacy WHERE meeting_id = ?1",
-                    params![row.id],
-                    |segment_row| segment_row.get(0),
+    for row in legacy_rows {
+        let transcription_profile = row
+            .transcription_profile
+            .as_deref()
+            .map(serde_json::from_str::<TranscriptionProfile>)
+            .transpose()
+            .map_err(|e| {
+                format!(
+                    "Deserialize legacy transcription profile for '{}': {e}",
+                    row.id
                 )
-                .map_err(|e| format!("Count segments for '{}': {e}", row.id))?;
-            let recording_sessions = vec![legacy_recording_session(
-                &row.id,
-                started_at,
-                ended_at,
-                row.duration_seconds,
-                segment_count.max(0) as usize,
-            )];
+            })?;
+        let transcription_profile =
+            resolve_legacy_transcription_profile(transcription_profile, Some(&row.engine))?;
 
-            tx.execute(
+        let started_at = parse_datetime(&row.started_at)?;
+        let ended_at = row.ended_at.as_deref().map(parse_datetime).transpose()?;
+        let segment_count: i64 = tx
+            .query_row(
+                "SELECT COUNT(*) FROM segments_legacy WHERE meeting_id = ?1",
+                params![row.id],
+                |segment_row| segment_row.get(0),
+            )
+            .map_err(|e| format!("Count segments for '{}': {e}", row.id))?;
+        let recording_sessions = vec![legacy_recording_session(
+            &row.id,
+            started_at,
+            ended_at,
+            row.duration_seconds,
+            segment_count.max(0) as usize,
+        )];
+
+        tx.execute(
                 "INSERT INTO meetings (id, title, started_at, ended_at, duration_seconds, transcription_profile, recording_sessions, summary, summary_is_stale, summary_model, summary_generated_at, edited_transcript)
                  VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)",
                 params![
@@ -381,9 +374,9 @@ pub fn migrate_meetings_to_v3(conn: &mut Connection) -> Result<(), String> {
                 ],
             )
             .map_err(|e| format!("Insert migrated meeting: {e}"))?;
-        }
+    }
 
-        tx.execute(
+    tx.execute(
             "INSERT INTO segments (id, meeting_id, text, start_time, end_time, is_final, language, confidence, sort_order)
              SELECT id, meeting_id, text, start_time, end_time, is_final, language, confidence, sort_order
              FROM segments_legacy",
@@ -391,7 +384,7 @@ pub fn migrate_meetings_to_v3(conn: &mut Connection) -> Result<(), String> {
         )
         .map_err(|e| format!("Copy legacy segments: {e}"))?;
 
-        tx.execute(
+    tx.execute(
             "INSERT INTO embeddings (id, meeting_id, chunk_text, embedding, model_name, dimensions, created_at)
              SELECT id, meeting_id, chunk_text, embedding, model_name, dimensions, created_at
              FROM embeddings_legacy",
@@ -399,38 +392,22 @@ pub fn migrate_meetings_to_v3(conn: &mut Connection) -> Result<(), String> {
         )
         .map_err(|e| format!("Copy legacy embeddings: {e}"))?;
 
-        tx.execute_batch(
-            "
+    tx.execute_batch(
+        "
             DROP TABLE meetings_legacy;
             DROP TABLE segments_legacy;
             DROP TABLE embeddings_legacy;
             ",
-        )
-        .map_err(|e| format!("Drop legacy tables after v3 migration: {e}"))?;
+    )
+    .map_err(|e| format!("Drop legacy tables after v3 migration: {e}"))?;
 
-        tx.commit()
-            .map_err(|e| format!("Commit v3 migration: {e}"))?;
-
-        Ok(())
-    })();
-
-    let foreign_keys_result = conn
-        .execute_batch("PRAGMA foreign_keys=ON;")
-        .map_err(|e| format!("Re-enable foreign keys after v3 migration: {e}"));
-
-    migration_result?;
-    foreign_keys_result?;
     Ok(())
 }
 
 /// Migrate FTS5 text_search from contentless (content='') to content-storing.
 /// Drops the old table, recreates with stored content, and re-indexes all
 /// existing meetings and dictation entries.
-pub fn migrate_text_search_to_v4(conn: &mut Connection) -> Result<(), String> {
-    let tx = conn
-        .transaction()
-        .map_err(|e| format!("Begin v4 migration transaction: {e}"))?;
-
+pub fn migrate_text_search_to_v4(tx: &Connection) -> Result<(), String> {
     // Drop the contentless FTS5 table and recreate as content-storing
     tx.execute_batch("DROP TABLE IF EXISTS text_search;")
         .map_err(|e| format!("Drop contentless text_search: {e}"))?;
@@ -460,9 +437,6 @@ pub fn migrate_text_search_to_v4(conn: &mut Connection) -> Result<(), String> {
          WHERE text != ''",
     )
     .map_err(|e| format!("Re-index dictation in FTS: {e}"))?;
-
-    tx.commit()
-        .map_err(|e| format!("Commit v4 migration: {e}"))?;
 
     Ok(())
 }
@@ -1440,5 +1414,193 @@ mod tests {
         assert!(columns.iter().any(|column| column == "summary_is_stale"));
         assert!(columns.iter().any(|column| column == "calendar_event_id"));
         assert!(columns.iter().any(|column| column == "participants"));
+    }
+
+    /// What step `.0` changes, as a query that is true once it ran. `.1` puts
+    /// in place the rows a step needs to have something to change.
+    const STEPS: [(i64, &str, &str); super::SCHEMA_VERSION as usize] = [
+        (1, "", "SELECT COUNT(*) FROM pragma_table_info('meetings')"),
+        (
+            2,
+            "",
+            "SELECT COUNT(*) FROM pragma_table_info('meetings') WHERE name='transcription_profile'",
+        ),
+        (
+            3,
+            "",
+            "SELECT COUNT(*) FROM pragma_table_info('meetings') WHERE name='recording_sessions'",
+        ),
+        (
+            4,
+            "",
+            "SELECT COUNT(*) FROM sqlite_master WHERE name='text_search' AND sql NOT LIKE '%content=%'",
+        ),
+        (
+            5,
+            "",
+            "SELECT COUNT(*) FROM pragma_table_info('dictionary')",
+        ),
+        (
+            6,
+            "",
+            "SELECT COUNT(*) FROM pragma_table_info('meetings') WHERE name='notes'",
+        ),
+        (
+            7,
+            "",
+            "SELECT COUNT(*) FROM pragma_table_info('segments') WHERE name='speaker'",
+        ),
+        (
+            8,
+            "",
+            "SELECT COUNT(*) FROM pragma_table_info('meetings') WHERE name IN ('calendar_event_id', 'participants')",
+        ),
+        (
+            9,
+            "INSERT INTO dictionary (term, phonetic_code, created_at) VALUES ('Robert', 'R163', '2026-01-01T00:00:00Z')",
+            "SELECT COUNT(*) FROM dictionary WHERE phonetic_code IS NULL",
+        ),
+        (
+            10,
+            "",
+            "SELECT COUNT(*) = 0 FROM pragma_table_info('embeddings')",
+        ),
+        (
+            11,
+            "",
+            "SELECT COUNT(*) FROM pragma_table_info('meetings') WHERE name='structured_summary'",
+        ),
+        (12, "", "SELECT COUNT(*) FROM pragma_table_info('speakers')"),
+        (
+            13,
+            "",
+            "SELECT COUNT(*) FROM pragma_table_info('speaker_embeddings')",
+        ),
+        (
+            14,
+            "INSERT INTO settings (key, value) VALUES ('model_unload_timeout_minutes', '0')",
+            "SELECT COUNT(*) FROM settings WHERE value='60'",
+        ),
+        (15, "", "SELECT COUNT(*) FROM pragma_table_info('snippets')"),
+        (
+            16,
+            "",
+            "SELECT COUNT(*) FROM pragma_table_info('meetings') WHERE name='system_audio'",
+        ),
+        (
+            17,
+            "",
+            "SELECT COUNT(*) FROM pragma_table_info('dictionary_suggestions')",
+        ),
+        (
+            18,
+            "",
+            "SELECT COUNT(*) FROM pragma_table_info('meetings') WHERE name LIKE 'compact_%'",
+        ),
+        (
+            19,
+            "",
+            "SELECT COUNT(*) FROM pragma_table_info('dictation_entries') WHERE name='raw_text'",
+        ),
+        (
+            20,
+            "",
+            "SELECT COUNT(*) FROM pragma_table_info('snippets') WHERE name='placement'",
+        ),
+        (
+            21,
+            "",
+            "SELECT COUNT(*) FROM pragma_table_info('dictionary_observations')",
+        ),
+    ];
+
+    /// Makes the step to `version` fail once all its changes are written.
+    fn fail_step(conn: &Connection, version: i64) {
+        conn.execute_batch(&format!(
+            "CREATE TRIGGER fail_insert BEFORE INSERT ON schema_version
+             WHEN NEW.version = {version} BEGIN SELECT RAISE(ABORT, 'step stopped'); END;
+             CREATE TRIGGER fail_update BEFORE UPDATE ON schema_version
+             WHEN NEW.version = {version} BEGIN SELECT RAISE(ABORT, 'step stopped'); END;"
+        ))
+        .unwrap();
+    }
+
+    fn let_steps_pass(conn: &Connection) {
+        conn.execute_batch("DROP TRIGGER fail_insert; DROP TRIGGER fail_update;")
+            .unwrap();
+    }
+
+    fn stored_version(conn: &Connection) -> i64 {
+        conn.query_row(
+            "SELECT COALESCE(MAX(version), 0) FROM schema_version",
+            [],
+            |row| row.get(0),
+        )
+        .unwrap()
+    }
+
+    fn stored_schema(path: &std::path::Path) -> Vec<(String, String, Option<String>)> {
+        let conn = Connection::open(path).unwrap();
+        let mut stmt = conn
+            .prepare("SELECT type, name, sql FROM sqlite_master ORDER BY type, name")
+            .unwrap();
+        stmt.query_map([], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)))
+            .unwrap()
+            .collect::<Result<_, _>>()
+            .unwrap()
+    }
+
+    #[test]
+    fn a_failed_migration_step_leaves_no_trace_and_the_next_open_resumes() {
+        let dir = tempfile::tempdir().unwrap();
+        let fresh = dir.path().join("fresh.db");
+        drop(Database::open(&fresh).unwrap());
+        let fresh_schema = stored_schema(&fresh);
+
+        let mut problems = Vec::new();
+        for (version, seed, applied) in STEPS {
+            let path = dir.path().join(format!("v{version}.db"));
+            let conn = Connection::open(&path).unwrap();
+            conn.execute_batch(&super::create_schema_version()).unwrap();
+            if !seed.is_empty() {
+                // Stop one step earlier, where the seeded table exists.
+                fail_step(&conn, version - 1);
+                assert!(Database::open(&path).is_err());
+                conn.execute_batch(seed).unwrap();
+                let_steps_pass(&conn);
+            }
+            fail_step(&conn, version);
+            drop(conn);
+
+            let error = Database::open(&path).err().unwrap_or_default();
+            assert!(error.contains("step stopped"), "v{version}: {error}");
+            let conn = Connection::open(&path).unwrap();
+            assert_eq!(stored_version(&conn), version - 1);
+            if conn.query_row(applied, [], |row| row.get(0)).unwrap() {
+                problems.push(format!("v{version} left changes behind"));
+            }
+            let_steps_pass(&conn);
+            drop(conn);
+
+            match Database::open(&path) {
+                Err(e) => problems.push(format!("v{version} does not resume: {e}")),
+                Ok(db) => {
+                    let conn = db.conn.lock().unwrap();
+                    assert_eq!(stored_version(&conn), super::SCHEMA_VERSION);
+                    assert!(
+                        conn.query_row(applied, [], |row| row.get::<_, bool>(0))
+                            .unwrap()
+                    );
+                    let foreign_keys: bool = conn
+                        .query_row("PRAGMA foreign_keys", [], |row| row.get(0))
+                        .unwrap();
+                    assert!(foreign_keys, "v{version} left foreign keys off");
+                    drop(conn);
+                    drop(db);
+                    assert_eq!(stored_schema(&path), fresh_schema, "v{version}");
+                }
+            }
+        }
+        assert!(problems.is_empty(), "{problems:#?}");
     }
 }

@@ -504,6 +504,22 @@ msgstr "Una sola volta. Poi funziona tutto offline."
 msgid "onboarding.model.loading"
 msgstr "Caricamento del modello…"
 
+#: ui/components/transcription_labels.slint:20
+msgid "onboarding.model.languages.names"
+msgstr "Lingue: {}"
+
+#: ui/components/transcription_labels.slint:23
+msgid "onboarding.model.languages.ownAndTotal"
+msgstr "Lingue: {} e altre ({} in totale)"
+
+#: ui/components/transcription_labels.slint:26
+msgid "onboarding.model.languages.total"
+msgstr "Lingue: {} in totale"
+
+#: ui/onboarding_view.slint:406
+msgid "onboarding.model.languages.notUnderstood"
+msgstr "Questo modello non capisce l'italiano."
+
 #: ui/onboarding_view.slint:453
 msgid "onboarding.shortcut.instructions"
 msgstr "Fai clic sulla scorciatoia, poi premi i tasti che vuoi usare. Esc annulla."
@@ -547,10 +563,6 @@ msgstr "Soufflé"
 #: ui/idle_view.slint:106
 msgid "home.recordingNotifications"
 msgstr "Notifiche di registrazione"
-
-#: ui/idle_view.slint:117
-msgid "home.paste.repair"
-msgstr "Ripara Accessibilità"
 
 #: ui/idle_view.slint:130
 msgid "home.reformulating"
@@ -668,7 +680,7 @@ msgstr "La finalizzazione della riunione ha superato i 30 secondi."
 
 #: ui/components/error_labels.slint:29
 msgid "home.microphone.denied"
-msgstr "Impossibile dettare: Soufflé non ha il permesso Microfono. Concedilo in Impostazioni di Sistema, poi riprova."
+msgstr "Impossibile dettare: Soufflé non ha il permesso Microfono."
 
 #: ui/components/live_transcript_paragraph.slint:55
 msgid "recording.correct"
@@ -3202,6 +3214,7 @@ msgstr "Permessi"
 msgid "settings.permissions.description"
 msgstr "Verifica di nuovo i permessi di macOS se l'app smette di incollare o registrare."
 
+#: ui/idle_view.slint:117
 #: ui/components/settings/permissions_section.slint:25
 msgid "settings.permissions.check"
 msgstr "Verifica permessi"
@@ -3282,7 +3295,7 @@ msgstr "Accessibilità negata? Apri Impostazioni di Sistema > Privacy e Sicurezz
 
 #: ui/components/onboarding/permissions_step.slint:55
 msgid "permissions.denied"
-msgstr "Negato. Apri Impostazioni di Sistema per consentirlo."
+msgstr "Negato. Consentilo in Impostazioni di Sistema, poi riavvia Soufflé."
 
 #: ui/components/onboarding/permissions_step.slint:56
 msgid "permissions.noMicrophone"
