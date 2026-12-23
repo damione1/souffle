@@ -60,7 +60,7 @@
       "title": "Ditado local nos apps do seu Mac.",
       "body": "Com Parakeet ou Whisper, você dita em português: uma prévia aparece enquanto você fala, e o texto é finalizado quando você para. Uma etapa local pode melhorar a redação antes de você usar o texto.",
       "bullets": [
-        "Parakeet e Whisper reconhecem português; o Kyutai, modelo padrão, só francês e inglês",
+        "Whisper, o modelo padrão, e Parakeet reconhecem português; o Kyutai, só francês e inglês",
         "Pressione uma vez para iniciar e parar, ou segure para falar, até com uma única tecla modificadora",
         "Diga uma frase de ativação, até no meio de uma frase, para inserir um trecho de voz",
         "Faça a mesma correção depois de dois ditados, e o Soufflé guarda a grafia",
@@ -105,12 +105,10 @@
   },
   "models": {
     "title": "Escolha seu modelo de voz local.",
-    "sub": "Para transcrever em português, escolha Parakeet ou Whisper: os dois mostram prévias ao vivo, que podem mudar, e finalizam o texto quando você para. O Kyutai, modelo padrão, só reconhece francês e inglês. Os quatro modelos disponíveis para download rodam localmente. O Apple Speech é outra opção local em Macs compatíveis que rodam o macOS 26, com recursos de idioma gerenciados pelo sistema.",
+    "sub": "Para transcrever em português, use o Whisper, modelo padrão, ou o Parakeet: os dois mostram prévias ao vivo, que podem mudar, e finalizam o texto quando você para. O Kyutai só reconhece francês e inglês. Os quatro modelos disponíveis para download rodam localmente. O Apple Speech é outra opção local em Macs compatíveis que rodam o macOS 26, com recursos de idioma gerenciados pelo sistema.",
     "cards": [
       {
         "name": "Kyutai STT 1B FR/EN",
-        "tag": "Padrão",
-        "featured": true,
         "desc": "Só francês e inglês, com o texto aparecendo continuamente enquanto você fala. Para português, escolha Parakeet ou Whisper.",
         "chips": [
           "2,4 GB",
@@ -131,6 +129,8 @@
       },
       {
         "name": "Whisper Large V3 Turbo",
+        "tag": "Padrão",
+        "featured": true,
         "desc": "Multilíngue, inclui português, roda na GPU com whisper.cpp. Mostra prévias ao vivo e finaliza a transcrição quando você para.",
         "chips": [
           "1,6 GB",

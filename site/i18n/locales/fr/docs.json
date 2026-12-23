@@ -286,7 +286,7 @@
           "table": [
             [
               "Kyutai STT 1B FR/EN",
-              "Par défaut. Français et anglais, ~2,4 Go, GPU Metal via Candle. Affiche le texte pendant que vous parlez."
+              "Français et anglais seulement, ~2,4 Go, GPU Metal via Candle. Affiche le texte pendant que vous parlez."
             ],
             [
               "Kyutai STT 2.6B EN",
@@ -294,7 +294,7 @@
             ],
             [
               "Whisper Large V3 Turbo",
-              "Multilingue, ~1,6 Go, Metal via whisper.cpp. Aperçus révisables en direct puis texte final à l’arrêt ; séparation Moi/Eux en réunion."
+              "Par défaut. Multilingue, ~1,6 Go, Metal via whisper.cpp. Aperçus révisables en direct puis texte final à l’arrêt ; séparation Moi/Eux en réunion."
             ],
             [
               "Parakeet TDT 0.6B v3",
@@ -666,7 +666,7 @@
           "table": [
             [
               "<code>--engine, --model, --backend</code>",
-              "Identifiants donnés par <code>--list-engines</code> et <code>--list-models</code>. Sans aucune de ces options, le modèle choisi dans l'app est utilisé (le modèle par défaut, avec un avertissement, si les réglages sont illisibles). Dès que l'une est donnée, le choix enregistré est ignoré : le moteur vaut <code>kyutai</code> par défaut, le modèle le premier du moteur, le backend celui recommandé."
+              "Identifiants donnés par <code>--list-engines</code> et <code>--list-models</code>. Sans aucune de ces options, le modèle choisi dans l'app est utilisé (le modèle par défaut, avec un avertissement, si les réglages sont illisibles). Dès que l'une est donnée, le choix enregistré est ignoré : le moteur vaut <code>whisper</code> par défaut, le modèle le premier du moteur, le backend celui recommandé."
             ],
             [
               "<code>--repeat N</code>",

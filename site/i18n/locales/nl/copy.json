@@ -58,7 +58,7 @@
       "id": "dictation",
       "mock": "dictation",
       "title": "Lokaal dicteren in je Mac-apps.",
-      "body": "Kies Parakeet of Whisper en dicteer in het Nederlands, met een livevoorbeeld terwijl je praat. Zodra je stopt, staat de definitieve tekst er. Een lokale AI-stap kan de formulering daarna nog bijschaven. Kyutai, het standaardmodel, herkent alleen Frans en Engels en is dus niet geschikt voor Nederlandse spraak naar tekst.",
+      "body": "Dicteer in het Nederlands met Whisper, het standaardmodel, of met Parakeet. Je ziet een livevoorbeeld terwijl je praat. Zodra je stopt, staat de definitieve tekst er. Een lokale AI-stap kan de formulering daarna nog bijschaven. Kyutai herkent alleen Frans en Engels en is dus niet geschikt voor Nederlandse spraak naar tekst.",
       "bullets": [
         "Een livevoorbeeld tijdens het spreken, dat kan veranderen tot je stopt",
         "Druk één keer om te starten en te stoppen, of houd de sneltoets ingedrukt om te praten, ook met één losse speciale toets",
@@ -109,8 +109,6 @@
     "cards": [
       {
         "name": "Kyutai STT 1B FR/EN",
-        "tag": "Standaard",
-        "featured": true,
         "desc": "Alleen Frans en Engels, met tekst terwijl je praat. Dicteer je in het Nederlands, kies dan Parakeet of Whisper.",
         "chips": [
           "2,4 GB",
@@ -131,6 +129,8 @@
       },
       {
         "name": "Whisper Large V3 Turbo",
+        "tag": "Standaard",
+        "featured": true,
         "desc": "Meertalig, ook Nederlands, via whisper.cpp op de GPU. Toont een livevoorbeeld en rondt het transcript af als je stopt.",
         "chips": [
           "1,6 GB",
