@@ -82,6 +82,17 @@ impl SpeechDetector {
             }
         }
     }
+
+    /// The part of `window` to decode, padded back to `min_samples` with
+    /// digital silence, and the time of its first sample inside the window.
+    /// `None` when the window holds no speech.
+    pub fn speech_audio(&self, window: &[f32], min_samples: usize) -> Option<(Vec<f32>, f64)> {
+        let span = self.speech_span(window)?;
+        let lead_seconds = span.start as f64 / SAMPLE_RATE as f64;
+        let mut audio = window[span].to_vec();
+        audio.resize(audio.len().max(min_samples), 0.0);
+        Some((audio, lead_seconds))
+    }
 }
 
 fn peak(frame: &[f32]) -> f32 {
