@@ -184,7 +184,12 @@ pub fn find_cut_samples(pcm: &[f32]) -> Option<usize> {
 /// Never above `SILENCE_FRAME_RMS`, nor so low that the room tone under a
 /// quiet voice hides its pauses.
 fn silence_level(window: &[f32]) -> f32 {
-    let mut levels: Vec<f32> = window.chunks_exact(FRAME_SAMPLES).map(frame_rms).collect();
+    let mut levels: Vec<f32> = window
+        .as_chunks::<FRAME_SAMPLES>()
+        .0
+        .iter()
+        .map(|frame| frame_rms(frame))
+        .collect();
     levels.sort_by(f32::total_cmp);
     let (Some(&loudest), Some(&room_tone)) = (levels.last(), levels.get(levels.len() / 10)) else {
         return SILENCE_FRAME_RMS;
