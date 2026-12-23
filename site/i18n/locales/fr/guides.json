@@ -20,8 +20,8 @@
     ]
   },
   "rewriting": {
-    "title": "Réécriture et styles",
-    "description": "Comment Soufflé réécrit une dictée : les six styles, un style par application, et les cas où le texte d'origine est collé à la place.",
+    "title": "Corriger et réécrire un texte dicté sur Mac",
+    "description": "Corrigez une dictée avant le collage, avec six styles et un style par app. Le modèle tourne sur votre Mac et l'original reste dans l'historique.",
     "intro": "Un modèle de langage peut corriger une dictée avant de la coller. L'original reste dans l'historique.",
     "steps": [
       "Activez Retoucher la dictée avec l'IA dans Paramètres → IA.",
@@ -30,8 +30,8 @@
     ]
   },
   "vocabulary": {
-    "title": "Vocabulaire et extraits",
-    "description": "Apprenez à Soufflé vos noms et vos termes techniques, insérez des textes préparés à la voix, et voyez ce que chaque modèle vocal en fait.",
+    "title": "Dictionnaire de dictée et extraits vocaux sur Mac",
+    "description": "Apprenez vos noms et vos termes à Soufflé, laissez-le apprendre de vos corrections et insérez des textes préparés à la voix, sur Mac.",
     "intro": "Le dictionnaire corrige les mots que vous utilisez. Les extraits remplacent une phrase que vous dites par un texte préparé.",
     "steps": [
       "Ajoutez un terme dans Paramètres → Transcription.",

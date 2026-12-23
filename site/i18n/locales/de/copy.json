@@ -3,8 +3,16 @@
     "title": "Soufflé: Lokal diktieren und transkribieren am Mac",
     "description": "Kostenlose Open-Source-App für Macs mit Apple Silicon: offline diktieren und Meetings lokal transkribieren, ohne Cloud-Upload, Konto oder Bot.",
     "docsTitle": "Soufflé-Dokumentation: Anleitungen für den Mac",
-    "imageAlt": "Soufflé auf macOS: Fenster eines laufenden Meetings mit Live-Transkript, daneben der Slogan „Deine Stimme verlässt nie deinen Mac.“",
-    "docsDescription": "Soufflé installieren, Diktat und Meetings einrichten, ein lokales Transkriptionsmodell wählen. Mit Hilfe zu Datenschutz, Export und Problemen."
+    "imageAlt": "Soufflé auf macOS: Fenster eines laufenden Meetings mit Live-Transkript, daneben der Slogan „Diktiere und transkribiere Meetings auf deinem Mac.“",
+    "docsDescription": "Soufflé installieren, Diktat und Meetings einrichten, ein lokales Transkriptionsmodell wählen. Mit Hilfe zu Datenschutz, Export und Problemen.",
+    "featureList": [
+      "Diktieren in jeder Mac-App",
+      "Meeting-Transkription ohne Bot",
+      "Wörterbuch, das aus deinen Korrekturen lernt",
+      "Textbausteine per Sprache",
+      "Export als Markdown, JSON, SRT und VTT",
+      "Lokaler MCP-Server"
+    ]
   },
   "nav": {
     "features": "Funktionen",
@@ -24,8 +32,8 @@
   "hero": {
     "badge": "macOS 13+ · APPLE SILICON",
     "titleLines": [
-      "Deine Stimme verlässt",
-      "nie deinen Mac."
+      "Diktiere und transkribiere",
+      "Meetings auf deinem Mac."
     ],
     "sub": "Mit Soufflé diktierst du direkt in deine Apps und transkribierst Meetings auf deinem Mac, auf Wunsch mit experimentellen Zusammenfassungen. Kostenlos und Open Source, ohne Konto oder API-Schlüssel. Mit den Standardeinstellungen bleibt der Text lokal.",
     "cta": "Download auf GitHub",

@@ -20,8 +20,8 @@
     ]
   },
   "rewriting": {
-    "title": "Rewriting and styles",
-    "description": "How Soufflé rewrites a dictation: the six styles, one style per app, and when the original text is pasted instead.",
+    "title": "Clean up and rewrite dictated text on Mac",
+    "description": "Correct a dictation before it is pasted, with six styles and a style for each app. The model runs on your Mac and the original stays in the history.",
     "intro": "A language model can correct a dictation before it is pasted. The original stays in the history.",
     "steps": [
       "Turn on Polish dictation with AI in Settings → AI.",
@@ -30,8 +30,8 @@
     ]
   },
   "vocabulary": {
-    "title": "Vocabulary and snippets",
-    "description": "Teach Soufflé your names and technical terms, insert prepared texts by voice, and see what each speech model does with them.",
+    "title": "Dictation dictionary and voice snippets on Mac",
+    "description": "Teach Soufflé your names and technical terms, let it learn from your corrections, and insert prepared texts by voice in a dictation on Mac.",
     "intro": "The dictionary corrects the words you use. Snippets replace a phrase you say with a text you prepared.",
     "steps": [
       "Add a term in Settings → Transcription.",

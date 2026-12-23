@@ -3,8 +3,16 @@
     "title": "Soufflé: lokaal dicteren en transcriberen op je Mac",
     "description": "Gratis opensource-app om te dicteren en vergaderingen te transcriberen op je Mac. Spraakherkenning in het Nederlands met Parakeet of Whisper, lokaal.",
     "docsTitle": "Soufflé-documentatie: installatie en handleidingen",
-    "imageAlt": "Soufflé op macOS: het venster van een lopende vergadering met een transcript dat meeloopt, naast de slogan “Je stem verlaat je Mac niet.”",
-    "docsDescription": "Installeer Soufflé, stel dicteren en vergaderingen in op je Mac, kies een spraakmodel voor Nederlands en vind hulp bij privacy, export en problemen."
+    "imageAlt": "Soufflé op macOS: het venster van een lopende vergadering met een transcript dat meeloopt, naast de slogan “Dicteer en transcribeer je vergaderingen, op je Mac.”",
+    "docsDescription": "Installeer Soufflé, stel dicteren en vergaderingen in op je Mac, kies een spraakmodel voor Nederlands en vind hulp bij privacy, export en problemen.",
+    "featureList": [
+      "Dicteren in elke Mac-app",
+      "Vergaderingen transcriberen zonder bot",
+      "Woordenlijst die van je correcties leert",
+      "Spraakfragmenten",
+      "Export naar Markdown, JSON, SRT en VTT",
+      "Lokale MCP-server"
+    ]
   },
   "nav": {
     "features": "Functies",
@@ -24,8 +32,8 @@
   "hero": {
     "badge": "macOS 13+ · APPLE SILICON",
     "titleLines": [
-      "Je stem verlaat",
-      "je Mac niet."
+      "Dicteer en transcribeer je",
+      "vergaderingen, op je Mac."
     ],
     "sub": "Met Soufflé dicteer je in je apps en transcribeer je vergaderingen op je Mac. Experimentele samenvattingen, alleen in het Frans of Engels, zijn optioneel. Gratis en open source, zonder account of API-sleutel. Met de standaardinstellingen blijft je tekst op je Mac.",
     "cta": "Download op GitHub",
