@@ -1125,14 +1125,17 @@ fn the_home_reminder_opens_the_list_and_comes_back_only_for_a_new_word() {
     settle();
     assert!(window.get_settings_open());
     assert_eq!(window.get_settings_tab(), SettingsTab::Transcription);
-    // Only the rows on screen exist: the list is scrolled to the first word to
-    // review, and the page to the list.
-    let validate = labelled(window, AccessibleRole::Button, &["Confirm Kubernetes"]);
-    assert!(
-        (0.0..760.0).contains(&centre(&validate).y),
-        "{:?}",
-        centre(&validate)
-    );
+    // The list is scrolled to the first word to review, and the page to the
+    // list: its button is inside what the page shows, below the tabs.
+    let page = ElementQuery::from_root(window)
+        .match_inherits("SettingsTabPage")
+        .find_first()
+        .expect("the settings page");
+    settle_until("the first word to review is on screen", || {
+        let validate = labelled(window, AccessibleRole::Button, &["Confirm Kubernetes"]);
+        let top = validate.absolute_position().y - page.absolute_position().y;
+        top >= 0.0 && top + validate.size().height <= page.size().height
+    });
 
     window.set_settings_open(false);
     settle();

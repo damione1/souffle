@@ -53,6 +53,8 @@ export component DictionarySection inherits VerticalLayout {
     // Asks for the list to be scrolled into view. The timer answers once the
     // section is laid out, which it is not yet when Settings have just opened.
     in property <bool> reveal-requested;
+    // The list ends the section.
+    out property <length> list-height: dictionary-list.height;
 
     callback revealed();
     callback validate-requested(int);

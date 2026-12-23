@@ -43,10 +43,6 @@ export component SettingsTabPage inherits KitScrollArea {
     clip: true;
     gap: LayoutSpace.none;
     overlay-scrollbars: true;
-    // A section taller than the viewport shows its end.
-    public function show-end-of(top: length, extent: length) {
-        root.content-y = -clamp(top + max(0px, extent - root.visible-height), 0px, max(0px, root.content-height - root.visible-height));
-    }
     enabled: root.active;
     focusable: root.active && self.scrollable;
     VerticalLayout {

@@ -409,7 +409,7 @@ export component SettingsView inherits KitAppShell {
                                     editing: root.dictionary-editing;
                                     reveal-requested: root.dictionary-reveal-requested;
                                     revealed => {
-                                        trans-page.show-end-of(self.y, self.height);
+                                        trans-page.reveal(self.y + self.height - self.list-height, self.y + self.height);
                                         root.dictionary-revealed();
                                     }
                                     validate-requested(id) => { root.dictionary-validate-requested(id); }
