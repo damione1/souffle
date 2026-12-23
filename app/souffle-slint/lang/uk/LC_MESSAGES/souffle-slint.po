@@ -3432,7 +3432,7 @@ msgstr ""
 
 #: ui/components/onboarding/permissions_step.slint:55
 msgid "permissions.denied"
-msgstr "Відхилено. Щоб дозволити, відкрийте Системні параметри."
+msgstr "Відхилено. Надайте доступ у Системних параметрах, а потім перезапустіть Soufflé."
 
 #: ui/components/onboarding/permissions_step.slint:56
 msgid "permissions.noMicrophone"

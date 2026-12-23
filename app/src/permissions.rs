@@ -3,7 +3,9 @@
 //! Reading a status never opens a device. The microphone answers from
 //! `AVCaptureDevice`'s `authorizationStatus` and is asked for through
 //! `requestAccessForMediaType:completionHandler:`, whose completion block is
-//! the only in-process signal that carries a fresh answer. System audio is
+//! the only in-process signal that carries a fresh answer. A refusal lasts as
+//! long as the process, so a fresh one reads TCC to tell it from a grant
+//! given since (SOU-367). System audio is
 //! read through TCC's `TCCAccessPreflight` SPI, re-read from a fresh process
 //! whenever the answer is not a grant (SOU-309), and asked for by mounting
 //! the tap. Accessibility (needed for the synthesized Cmd+V paste and for the
@@ -64,10 +66,11 @@ pub enum PermState {
     /// Kept distinct from `Denied` because the fix isn't the same: plug in
     /// or pick a device, not open System Settings.
     NoDevice,
-    /// Accessibility only: TCC grants it, read from a fresh process, but
-    /// this process's own `AXIsProcessTrusted` still says no. Paste and the
-    /// AX reads need the in-process answer, so System Settings has nothing
-    /// left to fix; the cache usually catches up, and a relaunch always does.
+    /// Accessibility and microphone: TCC grants it, read from a fresh
+    /// process, but this process still has the old refusal. Paste, the AX
+    /// reads and the capture need the in-process answer, so System Settings
+    /// has nothing left to fix. The Accessibility cache usually catches up,
+    /// the microphone one does not, and a relaunch always does.
     GrantedStale,
 }
 
@@ -124,10 +127,33 @@ pub fn snapshot() -> PermissionStatus {
 
 /// Live microphone status, read without prompting or opening a device.
 pub fn microphone_status() -> PermState {
+    microphone_status_with(microphone_in_process(), fresh_microphone_preflight)
+}
+
+/// Whether a capture started by this process would get silence. A grant given
+/// since the refusal does not change that, so no helper runs.
+pub fn microphone_refused() -> bool {
+    microphone_in_process() == PermState::Denied
+}
+
+fn microphone_in_process() -> PermState {
     microphone_snapshot_state(
         microphone_authorization_status(),
         MICROPHONE_GRANT_OBSERVED.load(Ordering::Relaxed),
     )
+}
+
+/// Only a refusal is worth a fresh read. A helper that cannot answer leaves
+/// it as it is, and the panel still offers System Settings.
+fn microphone_status_with(
+    in_process: PermState,
+    fresh: impl FnOnce() -> Option<PermState>,
+) -> PermState {
+    if in_process == PermState::Denied && fresh() == Some(PermState::Granted) {
+        PermState::GrantedStale
+    } else {
+        in_process
+    }
 }
 
 /// Live system-audio status, read without creating any audio object.
@@ -490,12 +516,14 @@ fn accessibility_state_with(
 
 const TCC_SERVICE_ACCESSIBILITY: &str = "kTCCServiceAccessibility";
 const TCC_SERVICE_AUDIO_CAPTURE: &str = "kTCCServiceAudioCapture";
+const TCC_SERVICE_MICROPHONE: &str = "kTCCServiceMicrophone";
 
 /// Each turns the app's own executable into a one-shot reader of one TCC
 /// service. An exact second argument, so nothing Finder or launchd passes
 /// (`-psn_...`) can reach it.
 const ACCESSIBILITY_PREFLIGHT_HELPER_ARG: &str = "--internal-tcc-preflight-accessibility";
 const AUDIO_CAPTURE_PREFLIGHT_HELPER_ARG: &str = "--internal-tcc-preflight-audio-capture";
+const MICROPHONE_PREFLIGHT_HELPER_ARG: &str = "--internal-tcc-preflight-microphone";
 
 /// A healthy helper answers in 10 to 20 ms. The deadline only bounds a
 /// wedged one; the in-process answer stands in.
@@ -531,6 +559,7 @@ fn preflight_helper_service(args: &[String]) -> Option<&'static str> {
     match args {
         [_, arg] if arg == ACCESSIBILITY_PREFLIGHT_HELPER_ARG => Some(TCC_SERVICE_ACCESSIBILITY),
         [_, arg] if arg == AUDIO_CAPTURE_PREFLIGHT_HELPER_ARG => Some(TCC_SERVICE_AUDIO_CAPTURE),
+        [_, arg] if arg == MICROPHONE_PREFLIGHT_HELPER_ARG => Some(TCC_SERVICE_MICROPHONE),
         _ => None,
     }
 }
@@ -597,6 +626,10 @@ fn fresh_accessibility_preflight() -> Option<PermState> {
 
 fn fresh_audio_capture_preflight() -> Option<PermState> {
     fresh_preflight(AUDIO_CAPTURE_PREFLIGHT_HELPER_ARG)
+}
+
+fn fresh_microphone_preflight() -> Option<PermState> {
+    fresh_preflight(MICROPHONE_PREFLIGHT_HELPER_ARG)
 }
 
 #[cfg(not(target_os = "macos"))]
@@ -1435,6 +1468,7 @@ mod tests {
                 AUDIO_CAPTURE_PREFLIGHT_HELPER_ARG,
                 TCC_SERVICE_AUDIO_CAPTURE,
             ),
+            (MICROPHONE_PREFLIGHT_HELPER_ARG, TCC_SERVICE_MICROPHONE),
         ] {
             assert_eq!(
                 preflight_helper_service(&args(&["souffle", helper_arg])),
@@ -1830,6 +1864,24 @@ mod tests {
             microphone_snapshot_state(PermState::Granted, false),
             PermState::Granted
         );
+    }
+
+    /// SOU-367: macOS keeps the refusal it gave this process. A fresh one
+    /// tells a grant given since, which only a relaunch makes effective.
+    #[test]
+    fn a_microphone_grant_this_process_missed_asks_for_a_relaunch() {
+        let refused_then = |fresh| microphone_status_with(PermState::Denied, || fresh);
+        assert_eq!(
+            refused_then(Some(PermState::Granted)),
+            PermState::GrantedStale
+        );
+        for fresh in [Some(PermState::Denied), Some(PermState::Unknown), None] {
+            assert_eq!(refused_then(fresh), PermState::Denied, "{fresh:?}");
+        }
+        for settled in [PermState::Granted, PermState::Unknown] {
+            let status = microphone_status_with(settled, || panic!("only a refusal is re-read"));
+            assert_eq!(status, settled);
+        }
     }
 
     /// AC5: the reported failure was a process that read NotDetermined two

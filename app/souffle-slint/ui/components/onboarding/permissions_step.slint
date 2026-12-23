@@ -46,13 +46,19 @@ export component PermissionsStep inherits VerticalLayout {
         if kind == PermissionKind.accessibility { return LucideDevices.keyboard(); }
         return LucideTime.calendar-clock();
     }
-    pure function row-action-label(kind: PermissionKind) -> string {
+    // Accessibility says it on the repair line, once the grant stays unseen.
+    pure function row-needs-relaunch(kind: PermissionKind, state: AccessState) -> bool {
+        return kind == PermissionKind.microphone && state == AccessState.granted-stale;
+    }
+    pure function row-action-label(kind: PermissionKind, state: AccessState) -> string {
+        if row-needs-relaunch(kind, state) { return @tr("permissions.relaunch"); }
         if kind == PermissionKind.accessibility { return @tr("permissions.openSettings"); }
         return @tr("permissions.allow");
     }
     pure function row-hint(kind: PermissionKind, state: AccessState) -> string {
         if kind == PermissionKind.accessibility && state == AccessState.denied { return @tr("permissions.accessibilityDenied"); }
         if kind == PermissionKind.microphone && state == AccessState.denied { return @tr("permissions.denied"); }
+        if row-needs-relaunch(kind, state) { return @tr("permissions.relaunchHint"); }
         if kind == PermissionKind.microphone && state == AccessState.no-device { return @tr("permissions.noMicrophone"); }
         return "";
     }
@@ -139,9 +145,15 @@ export component PermissionsStep inherits VerticalLayout {
                 if row.state != AccessState.granted && row.state != AccessState.unsupported: CompactButton {
                     modal-layer: root.modal-layer;
                     intent: ButtonIntent.secondary;
-                    text: row.busy ? @tr("permissions.checking") : row-action-label(row.kind);
+                    text: row.busy ? @tr("permissions.checking") : row-action-label(row.kind, row.state);
                     disabled: row.busy;
-                    activated => { root.grant-requested(row.kind); }
+                    activated => {
+                        if row-needs-relaunch(row.kind, row.state) {
+                            root.relaunch-requested();
+                        } else {
+                            root.grant-requested(row.kind);
+                        }
+                    }
                 }
             }
         }
