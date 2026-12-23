@@ -19,6 +19,26 @@
       "Incolla il testo copiato, o attiva l'opzione per incollare automaticamente. Se un'app rifiuta l'inserimento, controlla il permesso Accessibilità o scegli “Digitazione simulata” in Impostazioni → Interfaccia → Avanzate."
     ]
   },
+  "rewriting": {
+    "title": "Riscrittura e stili",
+    "description": "Come Soufflé riscrive una dettatura: i sei stili, uno stile per app e quando viene incollato il testo originale.",
+    "intro": "Un modello linguistico può correggere una dettatura prima di incollarla. L'originale resta nella cronologia.",
+    "steps": [
+      "Attiva Rifinisci la dettatura con l'AI in Impostazioni → AI.",
+      "Scegli uno stile, poi detta.",
+      "Rileggi il risultato e apri la cronologia per vedere l'originale."
+    ]
+  },
+  "vocabulary": {
+    "title": "Vocabolario e frammenti",
+    "description": "Insegna a Soufflé i tuoi nomi e termini tecnici, inserisci testi già pronti con la voce e guarda che cosa ne fa ogni modello vocale.",
+    "intro": "Il dizionario corregge le parole che usi. I frammenti sostituiscono una frase che pronunci con un testo già pronto.",
+    "steps": [
+      "Aggiungi un termine in Impostazioni → Trascrizione.",
+      "Dettalo, e aggiungi una pronuncia se esce ancora sbagliato.",
+      "Crea un frammento per un testo che scrivi spesso."
+    ]
+  },
   "meetings": {
     "title": "Trascrivere riunioni sul Mac, senza bot",
     "description": "Trascrivi le riunioni in locale sul Mac: microfono e audio di sistema, voci Io e Altri separate, nessun bot nella chiamata e sessioni da riprendere.",

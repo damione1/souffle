@@ -86,6 +86,10 @@ const EXEMPT_WRITES: &[(&str, &str)] = &[
         "update download is independent of capture; install is the guarded step",
     ),
     (
+        "claim_style_proposal",
+        "one bookkeeping key of the settings store, no preference and no capture state",
+    ),
+    (
         "clear_dictation_history",
         "dictation history is independent of the audio lifecycle",
     ),
@@ -183,8 +187,16 @@ const EXEMPT_WRITES: &[(&str, &str)] = &[
         "pill visibility lock, no capture or persisted state",
     ),
     (
+        "pill_offer_style",
+        "pill visibility only, a recording keeps the pill; a yes goes through the settings writer",
+    ),
+    (
         "polish_dictation",
         "post-processing of a finished dictation, settings snapshot taken at call time",
+    ),
+    (
+        "prewarm_dictation_polish",
+        "loads the rewrite model for a dictation, no capture or persisted state",
     ),
     (
         "prime_input_route_snapshot",

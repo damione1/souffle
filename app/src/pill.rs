@@ -31,7 +31,7 @@ use crate::db::Database;
 use crate::db::dictionary::LearnedAlias;
 use crate::i18n::{self, PillStrings};
 use crate::native::bridge::{self, NativeAction};
-use crate::settings::PILL_POSITION_KEY;
+use crate::settings::{AppBranchId, PILL_POSITION_KEY};
 use crate::state::AppState;
 use crate::state_machine::{AppStateMachine, RecordingKind};
 
@@ -54,6 +54,8 @@ pub enum PillPanelMode {
     Notice = 5,
     /// A sentence with a button that undoes what it says.
     Learned = 6,
+    /// A question with a button that accepts it.
+    StyleOffer = 7,
 }
 
 type PillStopCallback = unsafe extern "C" fn(recording_mode: i32);
@@ -133,13 +135,57 @@ struct Hold {
 /// How long the user can read and undo what was learned. Only the time the
 /// notice is on screen counts, not the time a dictation covers it.
 const LEARNED_NOTICE_LASTS: Duration = Duration::from_secs(8);
+/// Longer than what only informs: the user has to decide, and is not asked
+/// again.
+const STYLE_OFFER_LASTS: Duration = Duration::from_secs(12);
 
-/// An addition to the dictionary the user has not been told about yet, or is
-/// being told about.
+/// A style the user may switch on for the app they just dictated in.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StyleOffer {
+    pub rule: AppBranchId,
+    pub app: String,
+    /// The style as the settings name it.
+    pub style: String,
+}
+
+/// What the pill says on its own, outside a dictation.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum PillNotice {
+    /// An addition to the dictionary.
+    Learned(LearnedAlias),
+    StyleOffer(StyleOffer),
+}
+
+impl PillNotice {
+    fn presentation(&self) -> PillPresentation {
+        match self {
+            Self::Learned(_) => PillPresentation::Learned,
+            Self::StyleOffer(_) => PillPresentation::StyleOffer,
+        }
+    }
+
+    fn lasts(&self) -> Duration {
+        match self {
+            Self::Learned(_) => LEARNED_NOTICE_LASTS,
+            Self::StyleOffer(_) => STYLE_OFFER_LASTS,
+        }
+    }
+
+    fn fill(&self, text: &str) -> String {
+        match self {
+            Self::Learned(learned) => i18n::fill(text, &[("term", &learned.term)]),
+            Self::StyleOffer(offer) => {
+                i18n::fill(text, &[("style", &offer.style), ("app", &offer.app)])
+            }
+        }
+    }
+}
+
+/// A notice the user has not seen yet, or is seeing.
 #[derive(Debug)]
-struct LearnedNotice {
+struct WaitingNotice {
     id: u64,
-    learned: LearnedAlias,
+    notice: PillNotice,
     left: Duration,
 }
 
@@ -156,8 +202,10 @@ enum PillPresentation {
     Polishing,
     TooShort,
     OriginalKept,
-    /// The first of the waiting [`LearnedNotice`]s.
+    /// The first of the waiting notices.
     Learned,
+    /// The first of the waiting notices.
+    StyleOffer,
 }
 
 impl PillPresentation {
@@ -170,6 +218,7 @@ impl PillPresentation {
             Self::Polishing => PillPanelMode::Polishing,
             Self::TooShort | Self::OriginalKept => PillPanelMode::Notice,
             Self::Learned => PillPanelMode::Learned,
+            Self::StyleOffer => PillPanelMode::StyleOffer,
         }
     }
 }
@@ -184,7 +233,7 @@ struct PillModel {
     /// ordered out, so `false` matches it before the first sync.
     shown: bool,
     /// Said one at a time, whenever no recording or hold needs the pill.
-    notices: VecDeque<LearnedNotice>,
+    notices: VecDeque<WaitingNotice>,
     last_notice_id: u64,
     /// Whether the previous `sync` left the first notice on screen.
     notice_shown: bool,
@@ -203,12 +252,12 @@ impl PillModel {
         }
     }
 
-    fn announce(&mut self, learned: LearnedAlias) -> u64 {
+    fn announce(&mut self, notice: PillNotice) -> u64 {
         self.last_notice_id += 1;
-        self.notices.push_back(LearnedNotice {
+        self.notices.push_back(WaitingNotice {
             id: self.last_notice_id,
-            learned,
-            left: LEARNED_NOTICE_LASTS,
+            left: notice.lasts(),
+            notice,
         });
         self.last_notice_id
     }
@@ -226,13 +275,16 @@ impl PillModel {
         self.notices.iter().any(|notice| notice.id == id)
     }
 
-    /// What the notice on screen said, now that its button was clicked.
-    fn take_notice(&mut self) -> Option<LearnedAlias> {
-        if !self.notice_shown {
+    /// The notice on screen, now that its button was clicked. `clicked` is
+    /// what the panel showed then: a click that lands as the queue moves on
+    /// must not answer the next notice.
+    fn take_notice(&mut self, clicked: PillPanelMode) -> Option<PillNotice> {
+        let first = self.notices.front()?;
+        if !self.notice_shown || first.notice.presentation().mode() != clicked {
             return None;
         }
         self.notice_shown = false;
-        self.notices.pop_front().map(|notice| notice.learned)
+        self.notices.pop_front().map(|waiting| waiting.notice)
     }
 
     fn begin_hold(&mut self, kind: PillHoldKind) -> u64 {
@@ -285,11 +337,12 @@ impl PillModel {
         }
         self.was_recording = now_recording;
 
-        let presentation = presentation(recording, self.hold.and_then(|hold| hold.kind))
-            .or_else(|| (!self.notices.is_empty()).then_some(PillPresentation::Learned));
-        self.notice_shown = presentation == Some(PillPresentation::Learned);
+        let dictating = presentation(recording, self.hold.and_then(|hold| hold.kind));
+        let notice = self.notices.front().filter(|_| dictating.is_none());
+        self.notice_shown = notice.is_some();
+        let presentation = dictating.or(notice.map(|waiting| waiting.notice.presentation()));
         // The user hides the pill of recordings; what changes the dictionary
-        // on its own is always said.
+        // on its own is always said, and a style is only ever proposed here.
         let show = presentation.is_some() && (!hidden || self.notice_shown);
         let plan = plan_sync(self.shown, show);
         self.shown = show;
@@ -489,9 +542,11 @@ fn install_stop_callback(state: Arc<AppState>) {
             Arc::clone(state)
         };
 
-        if recording_mode == PillPanelMode::Learned as i32 {
-            undo_learned(state);
-            return;
+        for notice in [PillPanelMode::Learned, PillPanelMode::StyleOffer] {
+            if recording_mode == notice as i32 {
+                answer_notice(state, notice);
+                return;
+            }
         }
 
         let Ok(machine) = state.current_machine_state() else {
@@ -522,17 +577,26 @@ fn install_stop_callback(state: Arc<AppState>) {
 
 /// The button of the notice on screen. Swift calls on the main thread, which
 /// must not wait for the database.
-fn undo_learned(state: Arc<AppState>) {
+fn answer_notice(state: Arc<AppState>, clicked: PillPanelMode) {
     crate::async_runtime::spawn_blocking(move || {
-        let Some(learned) = model().take_notice() else {
+        let Some(notice) = model().take_notice(clicked) else {
             return;
         };
         match state.current_machine_state() {
             Ok(machine) => sync(&state, &machine),
-            Err(e) => warn!("The pill keeps an undone notice: {e}"),
+            Err(e) => warn!("The pill keeps an answered notice: {e}"),
         }
-        if let Err(e) = state.db.undo_learned_alias(&learned) {
-            warn!("Failed to undo a learned correction: {e}");
+        match notice {
+            PillNotice::Learned(learned) => {
+                if let Err(e) = state.db.undo_learned_alias(&learned) {
+                    warn!("Failed to undo a learned correction: {e}");
+                }
+            }
+            // The window owns the settings: it saves the rule in order with
+            // its own edits and refreshes an open Settings page.
+            PillNotice::StyleOffer(offer) => {
+                bridge::dispatch(NativeAction::EnableAppRule(offer.rule));
+            }
         }
     });
 }
@@ -601,6 +665,7 @@ fn title(presentation: PillPresentation, strings: &PillStrings) -> &'static str 
         PillPresentation::TooShort => strings.too_short,
         PillPresentation::OriginalKept => strings.original_kept,
         PillPresentation::Learned => strings.learned,
+        PillPresentation::StyleOffer => strings.style_offer,
     }
 }
 
@@ -615,6 +680,7 @@ fn a11y_label(presentation: PillPresentation, strings: &PillStrings) -> &'static
         PillPresentation::TooShort => strings.too_short_a11y,
         PillPresentation::OriginalKept => strings.original_kept_a11y,
         PillPresentation::Learned => strings.learned,
+        PillPresentation::StyleOffer => strings.style_offer,
     }
 }
 
@@ -622,14 +688,22 @@ fn to_cstring(s: &str) -> Option<std::ffi::CString> {
     std::ffi::CString::new(s).ok()
 }
 
-/// `term` is the learned word, for the one presentation that names it.
-fn apply_presentation(presentation: PillPresentation, term: &str, strings: &PillStrings) {
-    let with_term = |text| to_cstring(&i18n::fill(text, &[("term", &term)]));
-    let Some(title) = with_term(title(presentation, strings)) else {
+/// `notice` fills the sentence of the presentations that say one.
+fn apply_presentation(
+    presentation: PillPresentation,
+    notice: Option<&PillNotice>,
+    strings: &PillStrings,
+) {
+    let filled = |text: &str| match notice {
+        Some(notice) => to_cstring(&notice.fill(text)),
+        None => to_cstring(text),
+    };
+    let Some(title) = filled(title(presentation, strings)) else {
         return;
     };
     let button = match presentation {
         PillPresentation::Learned => strings.undo,
+        PillPresentation::StyleOffer => strings.use_style,
         PillPresentation::Dictation
         | PillPresentation::Meeting
         | PillPresentation::LoadingListening
@@ -642,7 +716,7 @@ fn apply_presentation(presentation: PillPresentation, term: &str, strings: &Pill
     let Some(button) = to_cstring(button) else {
         return;
     };
-    let Some(a11y) = with_term(a11y_label(presentation, strings)) else {
+    let Some(a11y) = filled(a11y_label(presentation, strings)) else {
         return;
     };
     unsafe {
@@ -759,13 +833,13 @@ pub fn end_hold(id: u64) {
     model().end_hold(id);
 }
 
-/// Queues what was learned for the pill to say. Follow with [`sync`], then
-/// call [`age_learned`] with the returned id until it answers `false`.
-pub fn announce_learned(learned: LearnedAlias) -> u64 {
-    model().announce(learned)
+/// Queues what the pill has to say. Follow with [`sync`], then call
+/// [`age_notice`] with the returned id until it answers `false`.
+pub fn announce(notice: PillNotice) -> u64 {
+    model().announce(notice)
 }
 
-pub fn age_learned(id: u64, elapsed: Duration) -> bool {
+pub fn age_notice(id: u64, elapsed: Duration) -> bool {
     model().age_notice(id, elapsed)
 }
 
@@ -779,11 +853,8 @@ pub fn sync(state: &AppState, machine: &AppStateMachine) {
     let (plan, presentation) = model.step(machine, is_hidden());
 
     if plan.apply_mode {
-        let term = model
-            .notices
-            .front()
-            .map_or("", |notice| notice.learned.term.as_str());
-        apply_presentation(presentation, term, &i18n::current().strings().pill);
+        let notice = model.notices.front().map(|waiting| &waiting.notice);
+        apply_presentation(presentation, notice, &i18n::current().strings().pill);
     }
 
     if plan.reset_on_hide {
@@ -1723,13 +1794,13 @@ mod tests {
         hud.assert_shown_once();
     }
 
-    fn learned(term: &str) -> LearnedAlias {
-        LearnedAlias {
+    fn learned(term: &str) -> PillNotice {
+        PillNotice::Learned(LearnedAlias {
             term: term.into(),
             misspelling: "misheard".into(),
             entry_id: 1,
             addition: crate::db::dictionary::Addition::Entry,
-        }
+        })
     }
 
     #[test]
@@ -1738,10 +1809,11 @@ mod tests {
         let hold = hud.begin(PillHoldKind::Starting, &ready());
         let first = hud.model.announce(learned("Kubernetes"));
         let second = hud.model.announce(learned("Ollama"));
+        let undo = PillPanelMode::Learned;
         hud.sync(&dictating());
         assert_eq!(hud.presenting, P::Dictation);
         assert!(hud.model.age_notice(first, LEARNED_NOTICE_LASTS), "unseen");
-        assert_eq!(hud.model.take_notice(), None, "nothing to undo on screen");
+        assert_eq!(hud.model.take_notice(undo), None, "nothing to undo yet");
 
         hud.end(hold, &ready());
         assert_eq!(hud.presenting, P::Learned);
@@ -1750,7 +1822,7 @@ mod tests {
         assert!(!hud.model.age_notice(first, LEARNED_NOTICE_LASTS / 2));
 
         hud.sync(&ready());
-        assert_eq!(hud.model.take_notice(), Some(learned("Ollama")));
+        assert_eq!(hud.model.take_notice(undo), Some(learned("Ollama")));
         assert!(!hud.model.age_notice(second, Duration::ZERO));
         hud.sync(&ready());
         assert!(!hud.on_screen);
@@ -1773,6 +1845,61 @@ mod tests {
             "« Kubernetes » ajouté au dictionnaire"
         );
         assert_eq!(UiLocale::Fr.strings().pill.undo, "Annuler");
+    }
+
+    fn chat_in_slack() -> PillNotice {
+        PillNotice::StyleOffer(StyleOffer {
+            rule: AppBranchId("seed-slack".into()),
+            app: "Slack".into(),
+            style: "Chat".into(),
+        })
+    }
+
+    #[test]
+    fn a_proposed_style_waits_for_the_paste_and_leaves_when_ignored() {
+        let mut hud = Hud::new();
+        let hold = hud.begin(PillHoldKind::Finalizing, &stopping());
+        let id = hud.model.announce(chat_in_slack());
+        hud.sync(&ready());
+        assert_eq!(hud.presenting, P::Finalizing);
+        assert!(hud.model.age_notice(id, STYLE_OFFER_LASTS), "unseen");
+
+        hud.end(hold, &ready());
+        assert_eq!(hud.presenting, P::StyleOffer);
+        hud.sync(&dictating());
+        assert_eq!(
+            hud.presenting,
+            P::Dictation,
+            "the next dictation goes first"
+        );
+        hud.sync(&ready());
+        assert_eq!(hud.presenting, P::StyleOffer);
+
+        assert!(!hud.model.age_notice(id, STYLE_OFFER_LASTS));
+        hud.sync(&ready());
+        assert!(!hud.on_screen);
+        assert_eq!(hud.model.take_notice(PillPanelMode::StyleOffer), None);
+    }
+
+    #[test]
+    fn only_the_button_of_the_proposal_accepts_it() {
+        let mut hud = Hud::new();
+        hud.model.announce(chat_in_slack());
+        hud.sync(&ready());
+        assert_eq!(
+            hud.model.take_notice(PillPanelMode::Learned),
+            None,
+            "a late click on Undo is not a yes"
+        );
+        assert_eq!(
+            hud.model.take_notice(PillPanelMode::StyleOffer),
+            Some(chat_in_slack())
+        );
+        let strings = &UiLocale::Fr.strings().pill;
+        assert_eq!(
+            chat_in_slack().fill(title(P::StyleOffer, strings)),
+            "Retoucher avec « Chat » dans Slack ?"
+        );
     }
 
     /// SOU-039 AC7: the chip lives 7 days from the key's last change, and
@@ -1803,6 +1930,7 @@ mod tests {
             P::TooShort,
             P::OriginalKept,
             P::Learned,
+            P::StyleOffer,
         ] {
             assert_eq!(shortcut_chip(other, now), "", "{other:?}");
         }

@@ -42,6 +42,8 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
         original_kept: "Non riformulato, testo originale mantenuto",
         learned: "“{term}” aggiunto al dizionario",
         undo: "Annulla",
+        style_offer: "Rifinire con “{style}” in {app}?",
+        use_style: "Attiva",
         words: Counted::OneOther {
             one: "{count} parola",
             other: "{count} parole",

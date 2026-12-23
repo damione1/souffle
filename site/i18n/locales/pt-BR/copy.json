@@ -54,8 +54,8 @@
       "bullets": [
         "Parakeet e Whisper reconhecem português; o Kyutai, modelo padrão, só francês e inglês",
         "Pressione uma vez para iniciar e parar, ou segure para falar, até com uma única tecla modificadora",
-        "Diga uma frase de ativação para colar um trecho de voz em vez de um ditado livre",
-        "Corrija à mão uma vez um nome mal reconhecido, e ele continua corrigido",
+        "Diga uma frase de ativação, até no meio de uma frase, para inserir um trecho de voz",
+        "Faça a mesma correção depois de dois ditados, e o Soufflé guarda a grafia",
         "Um LLM local melhora a redação quando há um provedor disponível, com prompts editáveis",
         "Depois de baixar o modelo, digitar por voz funciona sem internet"
       ],
@@ -87,6 +87,13 @@
       "Colado"
     ],
     "caption": "Pressione o atalho em qualquer lugar, fale, e o texto refinado aparece onde o cursor já estava."
+  },
+  "rewrite": {
+    "title": "O que você diz, o que é colado.",
+    "body": "Quando você para, um modelo de linguagem no seu Mac pode corrigir o texto antes de colar. Estes três resultados são reais: frases de teste digitadas e depois reescritas pela Apple Intelligence com o estilo Limpeza. Os exemplos estão em inglês.",
+    "before": "Antes",
+    "after": "Depois",
+    "wrong": "Este está errado: o nome retificado continua lá. Releia antes de enviar. O original fica no histórico."
   },
   "models": {
     "title": "Escolha seu modelo de voz local.",

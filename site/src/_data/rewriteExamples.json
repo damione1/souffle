@@ -1,0 +1,36 @@
+{
+  "en": [
+    {
+      "before": "i has seen the report and it look good but the last chart are wrong",
+      "after": "I have seen the report, and it looks good, but the last chart is wrong.",
+      "right": true
+    },
+    {
+      "before": "we need to brake this ticket in two smaller ones and re estimate them on monday",
+      "after": "We need to break this ticket into two smaller ones and reestimate them on Monday.",
+      "right": true
+    },
+    {
+      "before": "send it to Mark sorry to Alice before noon",
+      "after": "Send it to Mark. Sorry to Alice before noon.",
+      "right": false
+    }
+  ],
+  "fr": [
+    {
+      "before": "envoie le document à Julie non pardon à Sophie avant midi",
+      "after": "Envoie le document à Sophie avant midi.",
+      "right": true
+    },
+    {
+      "before": "on a recu les devis mais ils sont trop chère par rapport a ce qu'on avais prévu",
+      "after": "On a reçu les devis, mais ils sont trop chers par rapport à ce qu'on avait prévu.",
+      "right": true
+    },
+    {
+      "before": "le budget est de trois mille euros non attends cinq mille euros pour le trimestre",
+      "after": "Le budget est de trois mille euros, mais cinq mille euros pour le trimestre.",
+      "right": false
+    }
+  ]
+}

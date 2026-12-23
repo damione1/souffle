@@ -19,6 +19,26 @@
       "Setze den kopierten Text selbst ein oder aktiviere das automatische Einsetzen. Nimmt eine App den Text nicht an, prüfe die Berechtigung „Bedienungshilfen“ oder wähle „Simulierte Tastatureingabe“ unter Einstellungen → Oberfläche → Erweitert."
     ]
   },
+  "rewriting": {
+    "title": "Überarbeitung und Stile",
+    "description": "So überarbeitet Soufflé ein Diktat: die sechs Stile, ein Stil pro App und wann stattdessen der Originaltext eingesetzt wird.",
+    "intro": "Ein Sprachmodell kann ein Diktat korrigieren, bevor es eingesetzt wird. Das Original bleibt im Verlauf.",
+    "steps": [
+      "Schalte unter Einstellungen → KI die Option „Diktat mit KI überarbeiten“ ein.",
+      "Wähle einen Stil und diktiere.",
+      "Lies das Ergebnis durch und öffne den Verlauf, wenn du das Original brauchst."
+    ]
+  },
+  "vocabulary": {
+    "title": "Wortschatz und Textbausteine",
+    "description": "Bring Soufflé deine Namen und Fachbegriffe bei, setze vorbereitete Texte per Stimme ein und sieh, was jedes Sprachmodell damit macht.",
+    "intro": "Das Wörterbuch korrigiert die Wörter, die du verwendest. Textbausteine ersetzen eine gesprochene Phrase durch einen vorbereiteten Text.",
+    "steps": [
+      "Füge unter Einstellungen → Transkription einen Begriff hinzu.",
+      "Diktiere ihn und ergänze eine Aussprache, wenn er noch falsch ankommt.",
+      "Lege einen Textbaustein für einen Text an, den du oft tippst."
+    ]
+  },
   "meetings": {
     "title": "Meetings auf dem Mac lokal transkribieren",
     "description": "Meetings ohne Bot und ohne Cloud transkribieren: Mikrofon und Systemaudio aufnehmen, „Ich“ und „Andere“ trennen, Aufnahmen später fortsetzen.",

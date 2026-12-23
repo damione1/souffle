@@ -42,6 +42,8 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
         original_kept: "Nie wygładzono, zachowano oryginalny tekst",
         learned: "Dodano „{term}” do słownika",
         undo: "Cofnij",
+        style_offer: "Użyć „{style}” w aplikacji {app}?",
+        use_style: "Włącz",
         words: Counted::Polish {
             one: "{count} słowo",
             few: "{count} słowa",

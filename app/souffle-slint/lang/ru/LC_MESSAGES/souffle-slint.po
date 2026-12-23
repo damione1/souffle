@@ -920,6 +920,10 @@ msgstr "Оригинал"
 msgid "history.item.versionRewritten"
 msgstr "После правки"
 
+#: ui/components/timeline_item.slint:162
+msgid "history.item.rewriteTimedOut"
+msgstr "Правка: превышен лимит времени"
+
 #: ui/components/audio_player_section.slint:100
 msgid "meeting.player.empty"
 msgstr "У этой встречи нет аудиозаписи."
@@ -2224,6 +2228,22 @@ msgstr "Добавить замену"
 msgid "settings.snippets.empty"
 msgstr "Замен пока нет."
 
+#: ui/components/settings/snippets_section.slint:160
+msgid "settings.snippets.tryExample"
+msgstr "Выберите пример, чтобы заполнить форму, и измените его под себя:"
+
+#: ui/components/settings/snippets_section.slint:169
+msgid "settings.snippets.emailTrigger"
+msgstr "мой адрес почты"
+
+#: ui/components/settings/snippets_section.slint:169
+msgid "settings.snippets.emailText"
+msgstr "imya.familiya@example.com"
+
+#: ui/components/settings/snippets_section.slint:170
+msgid "settings.snippets.dateTrigger"
+msgstr "вставь дату"
+
 #: ui/components/settings/snippets_section.slint:211
 msgid "settings.snippets.edit"
 msgstr "Изменить"
@@ -2551,6 +2571,10 @@ msgstr "Добавить"
 #: ui/components/settings/dictionary_section.slint:251
 msgid "settings.dictionary.empty"
 msgstr "Записей пока нет."
+
+#: ui/components/settings/dictionary_section.slint:278
+msgid "settings.dictionary.tryExample"
+msgstr "Добавьте имена и термины, которые распознаются неверно: коллегу, клиента, продукт. Выберите пример, чтобы заполнить форму:"
 
 #: ui/components/settings/dictionary_section.slint:334
 msgid "settings.dictionary.edit"

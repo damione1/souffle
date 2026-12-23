@@ -42,6 +42,7 @@ On [usesouffle.app/docs](https://usesouffle.app/docs/), in English and French:
 
 - [Get started](https://usesouffle.app/docs/getting-started/): install, requirements, permissions, first run
 - [Dictation](https://usesouffle.app/docs/dictation/) and [meetings](https://usesouffle.app/docs/meetings/)
+- [Rewriting and styles](https://usesouffle.app/docs/rewriting/): a language model can correct a dictation before it is pasted, with a style for each app
 - [Speech models](https://usesouffle.app/docs/models/)
 - [Summaries and compaction](https://usesouffle.app/docs/summaries/) (experimental)
 - [Privacy and data](https://usesouffle.app/docs/privacy-and-data/): network connections, data location, export, [MCP server](https://usesouffle.app/docs/privacy-and-data/#mcp) and [command line](https://usesouffle.app/docs/privacy-and-data/#cli)

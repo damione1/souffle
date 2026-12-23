@@ -19,6 +19,26 @@
       "Collez le texte copié ou activez le collage automatique. Si une app refuse l'insertion, vérifiez l'Accessibilité ou choisissez Frappe simulée dans Paramètres → Interface → Avancé."
     ]
   },
+  "rewriting": {
+    "title": "Réécriture et styles",
+    "description": "Comment Soufflé réécrit une dictée : les six styles, un style par application, et les cas où le texte d'origine est collé à la place.",
+    "intro": "Un modèle de langage peut corriger une dictée avant de la coller. L'original reste dans l'historique.",
+    "steps": [
+      "Activez Retoucher la dictée avec l'IA dans Paramètres → IA.",
+      "Choisissez un style, puis dictez.",
+      "Relisez le résultat, et ouvrez l'historique pour retrouver l'original."
+    ]
+  },
+  "vocabulary": {
+    "title": "Vocabulaire et extraits",
+    "description": "Apprenez à Soufflé vos noms et vos termes techniques, insérez des textes préparés à la voix, et voyez ce que chaque modèle vocal en fait.",
+    "intro": "Le dictionnaire corrige les mots que vous utilisez. Les extraits remplacent une phrase que vous dites par un texte préparé.",
+    "steps": [
+      "Ajoutez un terme dans Paramètres → Transcription.",
+      "Dictez-le, et ajoutez une prononciation s'il sort encore mal.",
+      "Créez un extrait pour un texte que vous tapez souvent."
+    ]
+  },
   "meetings": {
     "title": "Transcrire une réunion en local sur Mac",
     "description": "Transcrivez les réunions en local, capturez l’audio système, séparez Moi/Eux avec les moteurs de Soufflé et reprenez une session sur Mac.",

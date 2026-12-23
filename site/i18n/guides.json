@@ -20,6 +20,25 @@
     "icon": "mic"
   },
   {
+    "slug": "rewriting",
+    "sections": [
+      "rewrite",
+      "rewrite-styles",
+      "rewrite-apps",
+      "rewrite-limits"
+    ],
+    "icon": "pencil"
+  },
+  {
+    "slug": "vocabulary",
+    "sections": [
+      "dictionary",
+      "snippets",
+      "vocabulary-engines"
+    ],
+    "icon": "clipboard"
+  },
+  {
     "slug": "meetings",
     "sections": [
       "meetings"

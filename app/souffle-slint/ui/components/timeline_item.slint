@@ -25,6 +25,8 @@ export struct HistoryEntry {
     // What a dictation was heard as, when `title` is its rewrite. Empty
     // otherwise.
     original: string,
+    // The rewrite ran out of time, so `title` is what was heard.
+    rewrite-timed-out: bool,
     // The words a search matched when `title` does not show them. Empty
     // otherwise.
     excerpt: string,
@@ -152,6 +154,13 @@ export component TimelineItemRow inherits Rectangle {
                     if root.has-excerpt: excerpt := AppText {
                         text: root.entry.excerpt;
                         overflow: elide;
+                        typography: Typography.secondary;
+                        color: Theme.text-muted;
+                    }
+
+                    if root.is-dictation && root.expanded && root.entry.rewrite-timed-out: rewrite-note := AppText {
+                        text: @tr("history.item.rewriteTimedOut");
+                        wrap: word-wrap;
                         typography: Typography.secondary;
                         color: Theme.text-muted;
                     }

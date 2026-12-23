@@ -28,6 +28,9 @@ pub struct TimelineItem {
     /// What a dictation was heard as, when `title` is its rewrite or its
     /// snippet expansion.
     pub original: Option<String>,
+    /// How the rewrite of a dictation went. `None` for a meeting, and for a
+    /// dictation without a recorded outcome.
+    pub rewrite: Option<PolishOutcome>,
     pub at: DateTime<Utc>,
     pub duration_seconds: f64,
     pub has_summary: bool,
@@ -139,6 +142,7 @@ impl Database {
                     id: row.get(1)?,
                     title,
                     original,
+                    rewrite: outcome,
                     at: at.with_timezone(&Utc),
                     duration_seconds: row.get(4)?,
                     has_summary: row.get(5)?,
@@ -279,6 +283,37 @@ mod tests {
         for id in ["rejected", "old", "m"] {
             assert_eq!(originals[id], None, "{id}");
         }
+    }
+
+    /// SOU-336 AC1: the history can say why a dictation went out as heard.
+    #[test]
+    fn a_dictation_carries_how_its_rewrite_went() {
+        use crate::db::dictation::DictationRewrite;
+
+        let (db, _dir) = test_db();
+        meeting_at(&db, "m", 0);
+        for id in ["late", "rewritten", "unfinished"] {
+            db.add_dictation_entry(id, "on se voit mardi", "2026-03-02T09:01:00Z")
+                .unwrap();
+        }
+        for (id, text, outcome) in [
+            ("late", "on se voit mardi", PolishOutcome::TimedOut),
+            ("rewritten", "On se voit mardi.", PolishOutcome::Changed),
+        ] {
+            let rewrite = DictationRewrite::without_attempt(outcome);
+            db.finish_dictation_entry(id, "on se voit mardi", text, &rewrite)
+                .unwrap();
+        }
+
+        let rewrites: HashMap<_, _> = db
+            .list_timeline(&TimelineScope::default(), 0, None)
+            .unwrap()
+            .into_iter()
+            .map(|item| (item.id, item.rewrite))
+            .collect();
+        assert_eq!(rewrites["late"], Some(PolishOutcome::TimedOut));
+        assert_eq!(rewrites["rewritten"], Some(PolishOutcome::Changed));
+        assert_eq!((rewrites["unfinished"], rewrites["m"]), (None, None));
     }
 
     #[test]

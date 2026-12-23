@@ -916,6 +916,10 @@ msgstr "Original"
 msgid "history.item.versionRewritten"
 msgstr "Reescrito"
 
+#: ui/components/timeline_item.slint:162
+msgid "history.item.rewriteTimedOut"
+msgstr "Reescritura: límite de tiempo superado"
+
 #: ui/components/audio_player_section.slint:100
 msgid "meeting.player.empty"
 msgstr "Esta reunión no tiene grabación de audio."
@@ -2219,6 +2223,22 @@ msgstr "Añadir texto rápido"
 msgid "settings.snippets.empty"
 msgstr "Ningún texto rápido."
 
+#: ui/components/settings/snippets_section.slint:160
+msgid "settings.snippets.tryExample"
+msgstr "Elige un ejemplo para rellenar el formulario y adáptalo:"
+
+#: ui/components/settings/snippets_section.slint:169
+msgid "settings.snippets.emailTrigger"
+msgstr "mi correo electrónico"
+
+#: ui/components/settings/snippets_section.slint:169
+msgid "settings.snippets.emailText"
+msgstr "nombre.apellido@example.com"
+
+#: ui/components/settings/snippets_section.slint:170
+msgid "settings.snippets.dateTrigger"
+msgstr "inserta la fecha"
+
 #: ui/components/settings/snippets_section.slint:211
 msgid "settings.snippets.edit"
 msgstr "Editar"
@@ -2546,6 +2566,10 @@ msgstr "Añadir"
 #: ui/components/settings/dictionary_section.slint:251
 msgid "settings.dictionary.empty"
 msgstr "Ninguna entrada."
+
+#: ui/components/settings/dictionary_section.slint:278
+msgid "settings.dictionary.tryExample"
+msgstr "Añade los nombres y términos que se transcriben mal: un compañero, un cliente, un producto. Elige un ejemplo para rellenar el formulario:"
 
 #: ui/components/settings/dictionary_section.slint:334
 msgid "settings.dictionary.edit"

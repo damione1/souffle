@@ -42,6 +42,8 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
         original_kept: "Без правки, оставлен исходный текст",
         learned: "«{term}» добавлено в словарь",
         undo: "Отменить",
+        style_offer: "Шаблон «{style}» для {app}?",
+        use_style: "Включить",
         words: Counted::EastSlavic {
             one: "{count} слово",
             few: "{count} слова",

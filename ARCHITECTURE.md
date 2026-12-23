@@ -1,6 +1,6 @@
 # Architecture
 
-Soufflé is a macOS app for Apple Silicon written in Rust, with a native [Slint](https://slint.dev/) interface and a small amount of Swift for the floating recording overlay, Apple Speech and Apple Intelligence. Everything runs in one process except the read-only MCP sidecar.
+Soufflé is a macOS app for Apple Silicon written in Rust, with a native [Slint](https://slint.dev/) interface and a small amount of Swift for the floating recording overlay, Apple Speech and Apple Intelligence. Everything runs in one process except the read-only MCP sidecar and the [Apple Intelligence helpers](#apple-intelligence-helpers).
 
 This document describes the parts that are expensive to rediscover: who owns what, which thread does what, and the rules that keep the app from freezing or losing a transcript. It names files and symbols, never line numbers. For how to build and check a change, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
@@ -57,6 +57,7 @@ grep -rhoE '\.name\("[a-z-]+"' app/src app/souffle-slint/src | sort -u
 | `native-action-receiver` | `souffle-slint/src/main.rs` | Forwards `NativeAction`s from the backend onto the Slint event loop. |
 | `global-hotkey-events`, `tray-icon-events`, `tray-menu-events` | `native/shortcuts.rs`, `tray.rs` | Event loops of the shortcut and menu bar libraries. |
 | `single-instance-listener` | `native/single_instance.rs` | The local Unix socket: a second launch reopens the window, and the MCP sidecar asks for a live meeting flush. |
+| `apple-ai-helper` | `apple_intelligence/dictation_helper.rs` | The helper process that rewrites dictations: start, requests, deadline, idle stop. Started by the first dictation that is rewritten; `apple-ai-requests` and `apple-ai-answers` hold the two pipes of a running process. |
 | tokio runtime | `async_runtime.rs` | Two workers for the calendar, retention and update check schedulers, plus `spawn_blocking` for slow commands. |
 
 Short-lived named threads (`model-download`, `feedback-sound`, `mic-open`, `ort-warm`, `quit-*`, and others) do one job and exit. CoreAudio also calls into Rust from its own real-time threads; those callbacks never block and never take a lock that another thread may hold for long.
@@ -120,6 +121,15 @@ When it changes, `sync_transition` sends `NativeAction::RefreshRuntime` and the 
 - A crash loses at most the final segments of one unflushed batch.
 - If a session dies while recording (engine failure, microphone lost), `AppState::abort_active_session` stops capture, saves the accumulated meeting to history, and moves the machine to its error state.
 - Before the MCP sidecar reads an ongoing meeting, it asks the app over the local socket to flush what it still holds in memory.
+
+## Apple Intelligence helpers
+
+A Swift `fatalError` cannot be caught from Rust, so FoundationModels only ever runs in a child process: this same binary, started with an internal flag (`apple_intelligence.rs`).
+
+- A **meeting summary** starts a process per request, with a long timeout and one retry.
+- **Dictations** share one process, because someone is waiting to paste. It starts when a dictation begins in an app whose dictations are rewritten, loads the model while the user speaks, stays for the next dictation and stops after five idle minutes. A rewrite gets one attempt and a budget that depends on its length (`polish_time_budget`); past it, the process is killed, the text goes out as heard and the next dictation starts another process.
+
+A helper watches for the end of the app itself (`end_with_parent`), so none outlives a quit, a crash or a forced quit.
 
 ## Database
 

@@ -54,8 +54,8 @@
       "bullets": [
         "Een livevoorbeeld tijdens het spreken, dat kan veranderen tot je stopt",
         "Druk één keer om te starten en te stoppen, of houd de sneltoets ingedrukt om te praten, ook met één losse speciale toets",
-        "Zeg een activeringszin om een spraakfragment te plakken in plaats van vrij te dicteren",
-        "Verbeter een verkeerd verstane naam één keer met de hand en Soufflé onthoudt de spelling",
+        "Zeg een activeringszin, ook midden in een zin, om een spraakfragment in te voegen",
+        "Maak na twee dictaten dezelfde correctie en Soufflé onthoudt de spelling",
         "Een lokaal taalmodel schaaft de formulering bij als er een AI-engine beschikbaar is, met prompts die je zelf kunt aanpassen",
         "Parakeet herkent 25 talen, waaronder Nederlands, zonder dat je van taal hoeft te wisselen"
       ],
@@ -87,6 +87,13 @@
       "Geplakt"
     ],
     "caption": "Druk in een willekeurige app op de sneltoets, praat, en de bijgeschaafde tekst komt waar je cursor al stond."
+  },
+  "rewrite": {
+    "title": "Wat je zegt, wat er wordt geplakt.",
+    "body": "Als je stopt, kan een taalmodel op je Mac de tekst verbeteren voordat die wordt geplakt. Deze drie resultaten zijn echt: getypte testzinnen, daarna herschreven door Apple Intelligence met de stijl Opschonen. De voorbeelden zijn in het Engels.",
+    "before": "Voor",
+    "after": "Na",
+    "wrong": "Dit resultaat is fout: de teruggenomen naam staat er nog. Lees de tekst na voordat je hem verstuurt. Het origineel blijft in de geschiedenis."
   },
   "models": {
     "title": "Kies je lokale spraakmodel.",

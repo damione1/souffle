@@ -1,8 +1,10 @@
 use std::collections::HashSet;
+use std::time::Instant;
 
 use serde::Deserialize;
 use unicode_normalization::{UnicodeNormalization, char::is_combining_mark};
 
+use crate::apple_intelligence::{AppleIntelligenceError, DictationHelper};
 use crate::filter::{DictionaryEntry, pronunciation_aliases};
 use crate::lid::LanguageCode;
 use crate::settings::{
@@ -12,9 +14,9 @@ use crate::settings::{
 
 use super::polish_prompt::{check_answer, polish_request, strip_answer_labels};
 use super::{
-    PolishFailure, PolishOutcome, PolishRejection, PolishSkip, SummarizeProgress,
-    SummaryProviderKind, choose_summary_model, extract::extract_json_payload,
-    generate_with_provider, resolve_provider,
+    GenerationError, PolishFailure, PolishOutcome, PolishRejection, PolishSkip, SummarizeProgress,
+    SummaryProviderKind, apple_intelligence_available, choose_summary_model,
+    extract::extract_json_payload, generate_with_provider, resolve_provider, rewrite_models_with,
 };
 
 pub const TEMPLATE_CLEAN: &str = "clean";
@@ -1108,14 +1110,101 @@ fn polish_system_prompt(provider: SummaryProviderKind) -> &'static str {
     }
 }
 
+/// What has to be ready for the rewrite of a dictation that is starting.
+#[derive(Debug, PartialEq, Eq)]
+enum Prewarm {
+    AppleIntelligence { system_prompt: String },
+    Ollama { model: String },
+}
+
+/// `None` when a dictation into `focused_app` will not be rewritten.
+/// `previous` is the last dictation: the instructions follow its language,
+/// and two dictations in a row are usually in the same one.
+async fn plan_prewarm(
+    settings: &AppSettings,
+    apple_available: bool,
+    focused_app: Option<&str>,
+    previous: Option<&str>,
+) -> Option<Prewarm> {
+    let resolution = resolve_app_branch(settings, focused_app);
+    if !resolution.polishes() {
+        return None;
+    }
+    let template = resolution.template()?;
+    let template_prompt = effective_template_prompt(template).ok()?;
+    let models = rewrite_models_with(settings, apple_available).await;
+    let model = choose_summary_model(settings, &models).ok()?;
+    let provider = models.iter().find(|known| known.id == model)?.provider;
+    Some(match provider {
+        SummaryProviderKind::AppleIntelligence => Prewarm::AppleIntelligence {
+            system_prompt: polish_request(
+                &template.id,
+                &template_prompt,
+                previous.unwrap_or_default(),
+                &[],
+                focused_app,
+                polish_system_prompt(provider),
+            )
+            .system
+            .into_owned(),
+        },
+        SummaryProviderKind::Ollama => Prewarm::Ollama { model },
+    })
+}
+
+/// Load the model while the user is still speaking, so the wait at the end is
+/// only for the rewrite. Starts nothing where dictations are pasted as heard.
+pub async fn prewarm_dictation_polish(
+    settings: &AppSettings,
+    focused_app: Option<&str>,
+    previous: Option<&str>,
+) {
+    let plan = plan_prewarm(
+        settings,
+        apple_intelligence_available(),
+        focused_app,
+        previous,
+    )
+    .await;
+    match plan {
+        None => {}
+        Some(Prewarm::AppleIntelligence { system_prompt }) => {
+            DictationHelper::shared().prewarm(system_prompt);
+        }
+        Some(Prewarm::Ollama { model }) => {
+            if let Err(error) = super::ollama::load_model(&settings.ollama_url, &model).await {
+                tracing::warn!(model = %model, error = %error, "Dictation polish model was not loaded ahead");
+            }
+        }
+    }
+}
+
+/// How the rewrite ends when the request brought nothing back.
+fn outcome_of_failed_request(error: &GenerationError) -> PolishOutcome {
+    match error {
+        GenerationError::Apple(AppleIntelligenceError::Timeout(_)) => PolishOutcome::TimedOut,
+        GenerationError::Apple(
+            AppleIntelligenceError::ProcessFailure(_)
+            | AppleIntelligenceError::FatalBridge(_)
+            | AppleIntelligenceError::ContextOverflow(_)
+            | AppleIntelligenceError::GuardrailViolation(_)
+            | AppleIntelligenceError::UnsupportedLanguage(_)
+            | AppleIntelligenceError::Provider(_),
+        )
+        | GenerationError::Provider(_) => PolishOutcome::Error(PolishFailure::RequestFailed),
+    }
+}
+
 /// Apply LLM polish when enabled and a provider is available. On failure, returns
 /// the stripped input with the reason, so paste and history still succeed.
+/// Apple Intelligence gives up at `deadline`; the caller bounds the rest.
 pub async fn polish_dictation_text(
     settings: &AppSettings,
     raw_text: &str,
     available_models: &[super::SummaryModelDescriptor],
     dictionary: &[DictionaryEntry],
     focused_app: Option<&str>,
+    deadline: Instant,
 ) -> DictationPolishResult {
     let stripped = strip_invisible_chars(raw_text);
 
@@ -1181,7 +1270,7 @@ pub async fn polish_dictation_text(
     let no_op = |_: SummarizeProgress| {};
     let raw = match generate_with_provider(
         provider,
-        super::apple::RequestPurpose::DictationPolish,
+        super::apple::RequestPurpose::DictationPolish { deadline },
         &model,
         &settings.ollama_url,
         &request.system,
@@ -1196,7 +1285,12 @@ pub async fn polish_dictation_text(
         Ok(raw) => raw,
         Err(err) => {
             tracing::warn!(model = %model, error = %err, "Dictation polish request failed");
-            return failed(PolishFailure::RequestFailed, Some(provider));
+            return DictationPolishResult {
+                text: input.to_string(),
+                outcome: outcome_of_failed_request(&err),
+                style: Some(style),
+                provider: Some(provider),
+            };
         }
     };
 
@@ -1553,6 +1647,77 @@ mod tests {
         ));
     }
 
+    fn later() -> std::time::Instant {
+        std::time::Instant::now() + std::time::Duration::from_secs(60)
+    }
+
+    /// SOU-336 AC3: what starts a helper is the plan, and there is none where
+    /// dictations are pasted as heard.
+    #[tokio::test]
+    async fn only_an_app_whose_dictations_are_rewritten_gets_a_model_ready() {
+        use super::{Prewarm, plan_prewarm};
+        use crate::settings::AppBranchPolish;
+
+        const FRENCH: &str = "n'oublie pas de relire le contrat avant la réunion";
+        let plan = async |enabled: bool, terminal: AppBranchPolish, app: &str, previous| {
+            let settings = AppSettings {
+                dictation_polish_enabled: enabled,
+                dictation_app_branches: vec![branch_with("Terminal", "code", terminal)],
+                ..AppSettings::default()
+            };
+            plan_prewarm(&settings, true, Some(app), previous).await
+        };
+
+        for (enabled, terminal, app) in [
+            (false, AppBranchPolish::Inherit, "Mail"),
+            (false, AppBranchPolish::Inherit, "Terminal"),
+            (true, AppBranchPolish::Never, "Terminal"),
+        ] {
+            let planned = plan(enabled, terminal, app, Some(FRENCH)).await;
+            assert_eq!(planned, None, "{app}, rewrite on: {enabled}");
+        }
+
+        for (previous, instructions) in [
+            (Some(FRENCH), "Tu corriges le texte brut"),
+            (
+                Some("please read the contract before the meeting"),
+                "You correct the raw text",
+            ),
+            (None, super::super::apple::DICTATION_POLISH_SYSTEM_PROMPT),
+        ] {
+            let planned = plan(true, AppBranchPolish::Never, "Mail", previous).await;
+            let Some(Prewarm::AppleIntelligence { system_prompt }) = planned else {
+                panic!("Mail is rewritten: {planned:?}");
+            };
+            assert!(system_prompt.starts_with(instructions), "{system_prompt}");
+        }
+    }
+
+    /// SOU-336 AC1: the history says the budget ran out, not that a request failed.
+    #[test]
+    fn only_a_spent_budget_ends_as_a_timeout() {
+        use super::super::GenerationError;
+        use super::outcome_of_failed_request;
+        use crate::apple_intelligence::AppleIntelligenceError as Error;
+
+        let failed = PolishOutcome::Error(PolishFailure::RequestFailed);
+        for (error, outcome) in [
+            (Error::Timeout("spent".into()), PolishOutcome::TimedOut),
+            (Error::ProcessFailure("signal 6".into()), failed),
+            (Error::FatalBridge("no executable".into()), failed),
+            (Error::GuardrailViolation("refused".into()), failed),
+        ] {
+            assert_eq!(
+                outcome_of_failed_request(&GenerationError::Apple(error)),
+                outcome
+            );
+        }
+        assert_eq!(
+            outcome_of_failed_request(&GenerationError::Provider("offline".into())),
+            failed
+        );
+    }
+
     #[tokio::test]
     async fn app_override_never_pastes_raw_without_reaching_a_provider() {
         let settings = AppSettings {
@@ -1570,11 +1735,13 @@ mod tests {
         assert_eq!(early.outcome, PolishOutcome::Skipped(PolishSkip::AppRule));
         assert_eq!(early.text, "ls -la");
         let result =
-            super::polish_dictation_text(&settings, "ls -la", &[], &[], Some("Terminal")).await;
+            super::polish_dictation_text(&settings, "ls -la", &[], &[], Some("Terminal"), later())
+                .await;
         assert_eq!(result.outcome, PolishOutcome::Skipped(PolishSkip::AppRule));
         assert_eq!(result.text, "ls -la");
         let elsewhere =
-            super::polish_dictation_text(&settings, "ls -la", &[], &[], Some("Mail")).await;
+            super::polish_dictation_text(&settings, "ls -la", &[], &[], Some("Mail"), later())
+                .await;
         assert!(
             matches!(elsewhere.outcome, PolishOutcome::Error(_)),
             "other apps still try to polish: {:?}",
@@ -1681,6 +1848,7 @@ mod tests {
             &models,
             &[],
             Some(&captured_at_stop),
+            later(),
         )
         .await;
         assert_eq!(result.outcome, PolishOutcome::Unchanged);
@@ -1699,6 +1867,7 @@ mod tests {
             &models,
             &[],
             Some("Messages"),
+            later(),
         )
         .await;
         assert_eq!(result.outcome, PolishOutcome::Unchanged);
@@ -1706,9 +1875,15 @@ mod tests {
         settings.dictation_app_branches[0].target = crate::settings::AppBranchTarget::Template(
             crate::settings::PolishTemplateId("deleted".into()),
         );
-        let result =
-            super::polish_dictation_text(&settings, "Dictated text.", &models, &[], Some("Mail"))
-                .await;
+        let result = super::polish_dictation_text(
+            &settings,
+            "Dictated text.",
+            &models,
+            &[],
+            Some("Mail"),
+            later(),
+        )
+        .await;
         assert_eq!(result.outcome, PolishOutcome::Unchanged);
         assert_eq!(
             result.style.map(|style| style.0).as_deref(),
@@ -1717,9 +1892,15 @@ mod tests {
         assert!(prompt_rx.recv().unwrap().contains("concise bullet list"));
         server.join().unwrap();
         settings.dictation_polish_enabled = false;
-        let result =
-            super::polish_dictation_text(&settings, "Dictated text.", &models, &[], Some("Mail"))
-                .await;
+        let result = super::polish_dictation_text(
+            &settings,
+            "Dictated text.",
+            &models,
+            &[],
+            Some("Mail"),
+            later(),
+        )
+        .await;
         assert_eq!(result.outcome, PolishOutcome::Skipped(PolishSkip::Disabled));
         assert_eq!((result.style, result.provider), (None, None));
         assert_eq!(result.text, "Dictated text.");
