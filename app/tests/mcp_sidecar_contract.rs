@@ -513,3 +513,56 @@ fn sidecar_reads_and_finds_a_corrected_paragraph() {
     assert!(sidecar.search_meetings("schema", 10).unwrap().is_empty());
     assert_eq!(sidecar.search_meetings("format", 10).unwrap().len(), 1);
 }
+
+/// SOU-354: a correction that empties most segments of a paragraph.
+#[test]
+fn sidecar_keeps_a_paragraph_whole_when_a_correction_removes_words() {
+    use souffle_lib::engine::Speaker;
+    use souffle_lib::paragraph_correction::{CorrectedText, ParagraphSnapshot, SegmentText};
+
+    for (speaker, expected) in [
+        (None, "On va commencer par le budget"),
+        (Some(Speaker::Me), "Me: On va commencer par le budget"),
+    ] {
+        let dir = TempDir::new().unwrap();
+        let db_path = dir.path().join(souffle_schema::DB_FILENAME);
+        let app_db = Database::open(&db_path).unwrap();
+        let mut meeting = build_meeting("shortened", "Shortened meeting", false);
+        meeting.segments = "euh donc euh on va on va euh commencer par le budget"
+            .split(' ')
+            .enumerate()
+            .map(|(place, word)| TranscriptionSegment {
+                text: word.to_string(),
+                start_time: place as f64 * 0.6,
+                end_time: place as f64 * 0.6 + 0.5,
+                is_final: true,
+                language: None,
+                confidence: None,
+                speaker,
+            })
+            .collect();
+        meeting.recording_sessions[0].end_segment_index = meeting.segments.len() as u64;
+        app_db.save_meeting(&meeting).unwrap();
+        let paragraph = ParagraphSnapshot {
+            meeting_id: meeting.id.clone(),
+            ended_at: meeting.ended_at.unwrap(),
+            segments: meeting
+                .segments
+                .iter()
+                .enumerate()
+                .map(|(position, segment)| SegmentText {
+                    position,
+                    text: segment.text.clone(),
+                })
+                .collect(),
+        };
+        let typed = CorrectedText::parse("On va commencer par le budget").unwrap();
+        app_db
+            .store_correction(&paragraph.corrected(&typed))
+            .unwrap();
+
+        let sidecar = McpDb::open(&db_path).unwrap();
+        let detail = sidecar.get_meeting("shortened", IncludeSet::all()).unwrap();
+        assert_eq!(detail.transcript.unwrap(), expected);
+    }
+}
