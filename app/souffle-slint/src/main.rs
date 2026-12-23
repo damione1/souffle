@@ -799,6 +799,7 @@ fn wire_timeline_item_removed(window: &MainWindow, handle: AppHandle) {
         if let Err(error) = result {
             window.set_meeting_status_message(UserAction::DeleteHistoryItem.failed(error));
         } else {
+            window.set_meeting_status_message("".into());
             if kind == TimelineKind::Dictation && window.get_expanded_dictation_id() == id {
                 window.set_expanded_dictation_id("".into());
             }
@@ -882,7 +883,7 @@ fn restore_meeting_audio_on_show(window: &MainWindow) {
         std::path::PathBuf::from(path),
         SessionAudioStart {
             seconds,
-            play: false,
+            request: AudioRequest::Page,
         },
         &parking.player,
         &parking.progress_timer,
@@ -1728,7 +1729,7 @@ fn load_meeting_audio(
         std::path::PathBuf::from(&session.path),
         SessionAudioStart {
             seconds: 0.0,
-            play: false,
+            request: AudioRequest::Page,
         },
         player,
         progress_timer,
@@ -1750,11 +1751,31 @@ fn reset_meeting_audio_labels(window: &MainWindow) {
     window.set_meeting_detail_audio_is_playing(false);
 }
 
-/// Where a freshly loaded session starts: seek position within the session
-/// and whether playback resumes at once (a click while already playing).
+/// Where a freshly loaded session starts, and who asked for it.
 struct SessionAudioStart {
     seconds: f64,
-    play: bool,
+    request: AudioRequest,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum AudioRequest {
+    /// The meeting's page, as it opens or shows again.
+    Page,
+    /// A click on a paragraph, which keeps playing if it already was.
+    Paragraph { play: bool },
+}
+
+/// A recording session that did not load leaves the page without a player.
+fn settle_failed_audio(window: &MainWindow, request: AudioRequest, error: String) {
+    match request {
+        AudioRequest::Paragraph { .. } => {
+            window.set_meeting_detail_audio_export_error(UserAction::PlayRecording.failed(error))
+        }
+        AudioRequest::Page => {
+            tracing::error!("Failed to load meeting audio: {}", log_safe(error));
+        }
+    }
+    window.set_meeting_detail_has_audio(false);
 }
 
 /// Loads one recording session's file into the player, off the UI thread
@@ -1785,7 +1806,8 @@ fn load_session_audio(
                 AUDIO_LOAD_GENERATION.load(Ordering::Relaxed) == generation
             })
         })
-        .await;
+        .await
+        .unwrap_or_else(|e| Err(format!("Meeting audio load task failed: {e}")));
         if AUDIO_LOAD_GENERATION.load(Ordering::Relaxed) != generation {
             // Left the detail or opened another meeting while decoding:
             // dropping the stale player here closes its stream.
@@ -1796,13 +1818,13 @@ fn load_session_audio(
         };
         window.set_meeting_detail_audio_loading(false);
         match result {
-            Ok(Ok((loaded, summary))) => {
+            Ok((loaded, summary)) => {
                 apply_waveform_summary(&window, &summary);
                 window.set_meeting_detail_audio_duration_label(
                     timeline::format_duration(loaded.duration_seconds()).into(),
                 );
                 loaded.seek_to_seconds(start.seconds);
-                if start.play
+                if start.request == (AudioRequest::Paragraph { play: true })
                     && let Err(e) = loaded.play()
                 {
                     window
@@ -1815,26 +1837,15 @@ fn load_session_audio(
                     start_audio_progress_timer(weak.clone(), player.clone(), &progress_timer);
                 }
             }
-            Ok(Err(e)) => {
-                if start.play {
-                    window
-                        .set_meeting_detail_audio_export_error(UserAction::PlayRecording.failed(e));
-                } else {
-                    tracing::error!("Failed to load meeting audio: {}", log_safe(e));
-                }
-                window.set_meeting_detail_has_audio(false);
-            }
-            Err(e) => {
-                tracing::error!("Meeting audio load task failed: {}", log_safe(e));
-                window.set_meeting_detail_has_audio(false);
-            }
+            Err(e) => settle_failed_audio(&window, start.request, e),
         }
     })
     .expect("slint event loop not running");
 }
 
-/// Opens a meeting in MeetingDetail: stops whatever audio was previously
-/// loaded, fetches the meeting, and populates header/notes/transcript/audio.
+/// Opens a meeting in MeetingDetail: fetches the meeting, stops whatever audio
+/// was previously loaded, and populates header/notes/transcript/audio. One
+/// that cannot be read leaves the meeting already open as it is.
 /// Shared by "open from Timeline" and "just stopped this meeting recording",
 /// the latter of which must land the user on the meeting they just
 /// finished, not back on the Timeline.
@@ -1848,18 +1859,31 @@ fn open_meeting_detail(
     transcript_state: &Rc<RefCell<Option<TranscriptState>>>,
     weak: slint::Weak<MainWindow>,
 ) {
+    let state = Arc::clone(handle);
+    let meeting = match souffle_lib::commands::get_meeting(state, meeting_id.to_string()) {
+        Ok(meeting) => meeting,
+        Err(e) => {
+            show_meeting_failure(window, UserAction::OpenMeeting.failed(e));
+            refresh_timeline(window, handle);
+            return;
+        }
+    };
     stop_audio_player(player, progress_timer);
     unmount_transcript(window, transcript_state);
     participants_ui::close_detail_editor(window);
-    let state = Arc::clone(handle);
-    match souffle_lib::commands::get_meeting(state, meeting_id.to_string()) {
-        Ok(meeting) => {
-            populate_meeting_detail(window, handle, &meeting);
-            load_meeting_audio(window, &meeting.id, player, progress_timer, weak.clone());
-            mount_meeting(window, &meeting, transcript_state);
-            load_meeting_summary_models(weak.clone(), handle.clone());
-        }
-        Err(e) => window.set_meeting_status_message(UserAction::OpenMeeting.failed(e)),
+    populate_meeting_detail(window, handle, &meeting);
+    load_meeting_audio(window, &meeting.id, player, progress_timer, weak.clone());
+    mount_meeting(window, &meeting, transcript_state);
+    load_meeting_summary_models(weak.clone(), handle.clone());
+}
+
+/// Shows why a meeting did not open or stop where the user is: on the page of
+/// the open meeting, which hides Home, or on Home.
+fn show_meeting_failure(window: &MainWindow, message: slint::SharedString) {
+    if window.get_active_meeting_id().is_empty() {
+        window.set_meeting_status_message(message);
+    } else {
+        window.set_meeting_detail_resume_error(message);
     }
 }
 
@@ -2850,6 +2874,14 @@ fn dictation_transcript_disposition(
         DictationEndIntent::Finalize => DictationTranscriptDisposition::RetainForRecovery,
         DictationEndIntent::Cancel => DictationTranscriptDisposition::Clear,
     }
+}
+
+/// A meeting that failed to stop: its recording view closes all the same.
+fn settle_failed_stop(window: &MainWindow, handle: &AppHandle, error: String) {
+    tracing::error!("Failed to stop meeting: {}", log_safe(&error));
+    set_recording_idle(window);
+    show_meeting_failure(window, error.into());
+    refresh_timeline(window, handle);
 }
 
 async fn stop_meeting(handle: AppHandle) -> Result<String, String> {
@@ -4722,12 +4754,7 @@ fn wire_callbacks(
                                 meeting_id.into(),
                             );
                         }
-                        Err(e) => {
-                            tracing::error!("Failed to stop meeting: {}", log_safe(&e));
-                            set_recording_idle(&window);
-                            window.set_meeting_status_message(e.into());
-                            refresh_timeline(&window, &handle_for_refresh);
-                        }
+                        Err(e) => settle_failed_stop(&window, &handle_for_refresh, e),
                     }
                 }) {
                     tracing::warn!(
@@ -5416,7 +5443,7 @@ fn wire_callbacks(
                     std::path::PathBuf::from(path),
                     SessionAudioStart {
                         seconds,
-                        play: was_playing,
+                        request: AudioRequest::Paragraph { play: was_playing },
                     },
                     &player_for_paragraph,
                     &progress_timer_for_paragraph,

@@ -1,8 +1,9 @@
 //! SOU-342: a failure of the interface reaches the log without private text,
 //! and the user sees a message. Every database is a temporary file.
-use crate::{AppHandle, MainWindow, TimelineKind};
-use slint::ComponentHandle;
+use crate::{AppHandle, AudioRequest, MainWindow, TimelineKind};
 use slint::platform::{Platform, WindowAdapter, software_renderer::MinimalSoftwareWindow};
+use slint::{ComponentHandle, Model};
+use souffle_lib::engine::TranscriptionSegment;
 use souffle_lib::state::AppState;
 use souffle_lib::state_machine::AppStateMachine;
 use souffle_slint::failures::{RepeatedFailure, log_safe};
@@ -123,6 +124,88 @@ fn a_meeting_that_cannot_be_opened_is_logged_without_its_text_and_shown() {
     assert!(!log.contains("Camille"), "{log}");
     let message = fixture.window.get_meeting_status_message();
     assert!(message.contains("Deserialize participants"), "{message}");
+    assert!(
+        !fixture.window.get_timeline_is_empty(),
+        "a meeting just recorded is listed even if its page does not open"
+    );
+}
+
+/// Home is hidden behind an open meeting, which must not be emptied for
+/// another that cannot be shown.
+#[test]
+fn a_meeting_that_cannot_be_opened_leaves_the_open_one_in_place() {
+    let fixture = Fixture::new();
+    let window = &fixture.window;
+    let transcript = Rc::default();
+    let mut open = fixture.state.db.load_meeting(MEETING).unwrap();
+    open.segments = vec![TranscriptionSegment {
+        text: "Bonjour".into(),
+        start_time: 0.0,
+        end_time: 1.0,
+        is_final: true,
+        language: None,
+        confidence: None,
+        speaker: None,
+    }];
+    window.set_active_meeting_id("open".into());
+    crate::transcript_window::mount_meeting(window, &open, &transcript);
+    let blocks = || window.get_meeting_detail_transcript_blocks().row_count();
+    assert_eq!(blocks(), 1);
+    fixture.sql("UPDATE meetings SET participants = 'unreadable'");
+
+    crate::open_meeting_detail(
+        window,
+        &fixture.state,
+        MEETING,
+        &Rc::default(),
+        &Rc::default(),
+        &transcript,
+        window.as_weak(),
+    );
+
+    assert_eq!(blocks(), 1);
+    assert_eq!(window.get_active_meeting_id(), "open");
+    let message = window.get_meeting_detail_resume_error();
+    assert!(message.contains("Deserialize participants"), "{message}");
+    assert_eq!(window.get_meeting_status_message(), "");
+}
+
+#[test]
+fn a_meeting_that_cannot_be_stopped_says_so_where_the_user_lands() {
+    let fixture = Fixture::new();
+    let window = &fixture.window;
+    let failed = "MEETING_FINALIZATION_TIMEOUT";
+
+    crate::settle_failed_stop(window, &fixture.state, failed.into());
+    assert_eq!(window.get_meeting_status_message(), failed);
+
+    // Resumed from its page, which shows again under the recording.
+    window.set_meeting_status_message("".into());
+    window.set_active_meeting_id(MEETING.into());
+    crate::settle_failed_stop(window, &fixture.state, failed.into());
+    assert_eq!(window.get_meeting_detail_resume_error(), failed);
+    assert_eq!(window.get_meeting_status_message(), "");
+}
+
+#[test]
+fn a_recording_the_user_asked_for_says_why_it_does_not_load() {
+    let fixture = Fixture::new();
+    let window = &fixture.window;
+    for (request, shown) in [
+        (AudioRequest::Page, false),
+        (AudioRequest::Paragraph { play: false }, true),
+        (AudioRequest::Paragraph { play: true }, true),
+    ] {
+        window.set_meeting_detail_has_audio(true);
+        window.set_meeting_detail_audio_export_error("".into());
+        let log = fixture.logged(|_| {
+            crate::settle_failed_audio(window, request, "truncated file".into());
+        });
+        let message = window.get_meeting_detail_audio_export_error();
+        assert_eq!(message.contains("truncated file"), shown, "{request:?}");
+        assert!(log.contains("truncated file"), "{request:?}: {log}");
+        assert!(!window.get_meeting_detail_has_audio());
+    }
 }
 
 #[test]
@@ -167,6 +250,11 @@ fn a_failed_action_shows_a_message_until_it_works() {
     window.invoke_meeting_detail_rename("After".into());
     assert_eq!(window.get_meeting_detail_title(), "After");
     assert_eq!(window.get_meeting_detail_export_error(), "");
+
+    fixture.sql("DROP TRIGGER refuse_DELETE_meetings");
+    window.invoke_timeline_item_removed(TimelineKind::Meeting, MEETING.into());
+    assert!(window.get_timeline_is_empty());
+    assert_eq!(window.get_meeting_status_message(), "");
 }
 
 /// The autosave runs every second for as long as the meeting lasts.
