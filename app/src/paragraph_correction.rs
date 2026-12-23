@@ -118,9 +118,10 @@ impl ParagraphSnapshot {
 }
 
 /// French puts a no-break space before "?" or "!": it belongs to the word.
+/// Alone, it is not one.
 fn words(text: &str) -> impl Iterator<Item = &str> {
     text.split(|c: char| c.is_whitespace() && !matches!(c, '\u{a0}' | '\u{202f}'))
-        .filter(|word| !word.is_empty())
+        .filter(|word| !word.trim().is_empty())
 }
 
 /// Each segment's text once the paragraph reads as `corrected`. A word that
@@ -300,5 +301,13 @@ mod tests {
             CorrectedText::parse(" deux \n mots "),
             Some(CorrectedText("deux mots".into()))
         );
+    }
+
+    /// Renderers trim it, so it would hide the paragraph.
+    #[test]
+    fn a_no_break_space_alone_is_not_a_word() {
+        assert_eq!(CorrectedText::parse("\u{a0}"), None);
+        assert_eq!(CorrectedText::parse(" \u{202f}\n\u{a0} "), None);
+        assert_eq!(after(&["un", "deux"], "un \u{a0} deux"), ["un", "deux"]);
     }
 }

@@ -24,9 +24,18 @@ pub struct SearchResult {
     pub rank: f64,
 }
 
-/// Words kept around a match: few enough for the match to stay visible on one
-/// line of the history.
+/// Words of an excerpt, enough to fill its line in the history.
 const EXCERPT_WORDS: i64 = 16;
+
+/// Words of an excerpt whose match would otherwise be past the end of that
+/// line: FTS5 starts at the beginning of the sentence when it can.
+const SHORT_EXCERPT_WORDS: i64 = 8;
+
+/// Characters of an excerpt sure to show in the narrowest window.
+const EXCERPT_LINE: usize = 55;
+
+/// Marks the end of each match in what FTS5 returns.
+const MATCH_END: &str = "\u{1}";
 
 /// Shortest last word that also finds the longer words it begins. One letter
 /// begins a word of nearly every meeting.
@@ -107,19 +116,28 @@ impl Database {
         id: &str,
     ) -> Result<Option<String>, String> {
         let conn = self.conn.acquire()?;
-        let excerpt: Option<String> = conn
+        let excerpts: Option<[String; 2]> = conn
             .query_row(
                 &format!(
-                    "SELECT snippet({TEXT_SEARCH}, 0, '', '', '…', {EXCERPT_WORDS})
+                    "SELECT snippet({TEXT_SEARCH}, 0, '', ?4, '…', {EXCERPT_WORDS}),
+                            snippet({TEXT_SEARCH}, 0, '', ?4, '…', {SHORT_EXCERPT_WORDS})
                      FROM {TEXT_SEARCH}
                      WHERE {TEXT_SEARCH} MATCH ?1 AND ROWID = ?2 AND {SOURCE_ID} = ?3"
                 ),
-                params![query.0, row.0, id],
-                |row| row.get(0),
+                params![query.0, row.0, id, MATCH_END],
+                |row| Ok([row.get(0)?, row.get(1)?]),
             )
             .optional()
             .map_err(|e| index_error(&e))?;
-        Ok(excerpt.map(|text| text.split_whitespace().collect::<Vec<_>>().join(" ")))
+        let one_line = |text: String| text.split_whitespace().collect::<Vec<_>>().join(" ");
+        Ok(excerpts.map(|[long, short]| {
+            let long = one_line(long);
+            let in_sight = long
+                .rfind(MATCH_END)
+                .is_none_or(|end| long[..end].chars().count() <= EXCERPT_LINE);
+            let excerpt = if in_sight { long } else { one_line(short) };
+            excerpt.replace(MATCH_END, "")
+        }))
     }
 
     /// Full-text search across meetings and dictation entries.
