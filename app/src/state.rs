@@ -347,7 +347,7 @@ impl AppState {
     /// the PipelineError event (the pipeline layer owns that event; this is
     /// the app-level cleanup that follows it).
     pub fn abort_active_session(
-        &self,
+        self: &Arc<Self>,
         source: crate::state_machine::FailureSource,
         message: String,
     ) {
@@ -388,8 +388,20 @@ impl AppState {
         }
         drop(flushing);
 
-        if let Err(e) = self.apply_transition(StateAction::Fail { source, message }) {
-            warn!("Failed to apply Fail transition after session abort: {e}");
+        let mut lost_dictation = None;
+        let failed = self.transition_unsynced::<String>(|machine| {
+            lost_dictation = crate::pill::lost_dictation(machine, source);
+            Ok(StateAction::Fail { source, message })
+        });
+        match failed {
+            Ok(machine) => {
+                // Before the sync, or the pill would hide and come back.
+                if let Some(failure) = lost_dictation {
+                    crate::pill::hold_failure(self, failure);
+                }
+                self.sync_transition(&machine);
+            }
+            Err(e) => warn!("Failed to apply Fail transition after session abort: {e}"),
         }
     }
 
