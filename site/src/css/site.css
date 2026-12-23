@@ -198,6 +198,7 @@ html { scrollbar-color: var(--ink) var(--paper); }
 }
 /* Capitals with an accent on the second line need air under the first. */
 :lang(fr) .t-xl[data-fit], :lang(pt) .t-xl[data-fit] { line-height: 0.98; }
+:is(:lang(de), :lang(fr), :lang(pt)) .hero .t-l { line-height: 0.98; }
 .close-title { font-size: clamp(36px, 7.4vw, 102px); overflow-wrap: break-word; }
 .hero-copy { display: flex; flex-direction: column; gap: 12px; }
 .hero-copy .hero-category { color: var(--ox); font-weight: 600; }
@@ -438,6 +439,8 @@ html { scrollbar-color: var(--ink) var(--paper); }
   padding: 11px 0; border-bottom: 1px solid var(--rule-faint);
 }
 .kv div > :last-child { text-align: right; }
+.act-cols .kv div > :first-child { flex-shrink: 0; }
+.act-cols .kv div > :last-child { text-wrap: balance; }
 
 /* ─── The three-point runs (privacy, your data) ───
    Columns divided by hairlines, not boxes. No icon tiles. */

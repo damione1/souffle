@@ -6,6 +6,7 @@ isHome: true
 tags: sitemap
 ---
 {% from "icons.njk" import icon %}
+{% from "partials/copyline.njk" import copyline %}
 {% from "mocks/mocks.njk" import meeting, dictation, home, outcomes, overlay %}
 {% set docs = "/" + locale.dir + "docs/" %}
 
@@ -20,13 +21,6 @@ tags: sitemap
   {%- elif name == "dictation" %}{{ dictation(t) }}
   {%- elif name == "outcomes" %}{{ outcomes(t) }}
   {%- else %}{{ meeting(t) }}{% endif %}
-{% endmacro %}
-
-{% macro copyline(cmd, label) %}
-<button class="copyline t-2xs" data-copy="{{ cmd }}" type="button">
-  <code>{{ cmd }}</code>
-  <span class="copyline-do t-3xs">{{ label }}</span>
-</button>
 {% endmacro %}
 
 {# ── THE TOP OF THE SHEET ── #}
@@ -72,7 +66,12 @@ tags: sitemap
         </ul>
       </div>
       {% set featureGuide = guides | guideForSection(f.id) %}
-      <a class="more-link t-2xs" href="{{ docs }}{{ featureGuide.slug }}/">{{ t.docs.readGuide }} {{ featureGuide[locale.code].title }}{{ icon("arrow", 14) }}</a>
+      <div class="more-links">
+        {%- if t.pages[f.id] %}
+        <a class="more-link t-2xs" href="/{{ locale.dir }}{{ f.id }}/">{{ t.pages[f.id].linkLabel }}{{ icon("arrow", 14) }}</a>
+        {%- endif %}
+        <a class="more-link t-2xs" href="{{ docs }}{{ featureGuide.slug }}/">{{ t.docs.readGuide }} {{ featureGuide[locale.code].title }}{{ icon("arrow", 14) }}</a>
+      </div>
       <figure class="act-plate">{{ plate(f.mock, t) }}<figcaption class="t-3xs dim demo-label">{{ t.mock.demoLabel }}</figcaption></figure>
       {%- if f.overlayAfter %}{% include "partials/overlay-section.njk" %}{% endif %}
     </article>

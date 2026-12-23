@@ -8,7 +8,8 @@ import registry from '../i18n/registry.js';
 import { build, fixtureLocales, site } from './fixtures.mjs';
 
 const added = registry.map(({ code }) => code).filter((code) => code !== 'en' && code !== 'fr');
-const pages = ['', 'contact/', 'docs/', 'docs/summaries/', 'docs/mcp-and-command-line/'];
+const landings = ['dictation', 'meetings'];
+const pages = ['', 'contact/', 'docs/', 'docs/summaries/', 'docs/mcp-and-command-line/', ...landings.map((page) => `${page}/`)];
 
 test('every language goes live from its own directory alone', async (t) => {
   const fixture = await fixtureLocales(added);
@@ -42,6 +43,20 @@ test('every language goes live from its own directory alone', async (t) => {
     const privacy = await readFile(join(output, language.dir, 'docs/privacy-and-data/index.html'), 'utf8');
     for (const id of ['mcp', 'cli']) assert.equal(privacy.split(`id="${id}"`).length, 2, `${language.code} old #${id} address`);
     assert.ok(privacy.includes(`href="/${language.dir}docs/mcp-and-command-line/">`), language.code);
+    const home = await readFile(join(output, language.dir, 'index.html'), 'utf8');
+    for (const page of landings) {
+      const where = `${language.code} /${page}/`;
+      const html = await readFile(join(output, language.dir, page, 'index.html'), 'utf8');
+      const guide = await readFile(join(output, language.dir, 'docs', page, 'index.html'), 'utf8');
+      const link = `href="/${language.dir}${page}/"`;
+      assert.ok(sitemap.includes(`<loc>${url(language.dir, `${page}/`)}</loc>`), where);
+      assert.equal(html.match(/<h1[ >]/g).length, 1, where);
+      assert.match(html, /class="act-solid" href="[^"]+\.dmg"/, where);
+      assert.ok(!html.includes('application/ld+json'), where);
+      assert.ok(html.includes(`href="/${language.dir}docs/${page}/"`), `${where} links its guide`);
+      assert.ok(html.includes(`href="/${language.dir}${landings.find((other) => other !== page)}/"`), `${where} links the other page`);
+      assert.ok(home.includes(link) && guide.includes(link), `${where} is linked from the home page and its guide`);
+    }
     const missing = await readFile(join(output, language.dir, '404.html'), 'utf8');
     assert.ok(missing.includes('content="noindex"') && !missing.includes('rel="alternate"'), language.code);
     assert.ok(!sitemap.includes(`${language.dir}404`));
@@ -78,6 +93,16 @@ test('an incomplete or altered language stops the build and names the problem', 
   assert.throws(() => loadLocales(fixture.dir), /must keep the links of the English copy, with internal ones under \/de\//);
   await writeFile(docs, text);
 
+  const landing = join(fixture.dir, 'de/pages.json');
+  const landingText = await readFile(landing, 'utf8');
+  const partial = JSON.parse(landingText);
+  delete partial.dictation.h1;
+  await writeFile(landing, JSON.stringify(partial));
+  assert.throws(() => loadLocales(fixture.dir), /pages\.json: missing dictation\.h1/);
+  await rm(landing);
+  assert.throws(() => loadLocales(fixture.dir), /"de" is incomplete: missing pages\.json/);
+  await writeFile(landing, landingText);
+
   await rm(join(fixture.dir, 'de/contact.json'));
   assert.throws(() => loadLocales(fixture.dir), /"de" is incomplete: missing contact\.json/);
   const failure = await build(fixture.dir, join(fixture.root, 'out')).then(() => null, (error) => error);
@@ -92,13 +117,29 @@ test('an incomplete or altered language stops the build and names the problem', 
   assert.throws(() => loadLocales(fixture.dir), /"nl" is incomplete: missing copy\.json/);
 });
 
+test('the dictation and meetings pages have their own texts', async () => {
+  const strings = (value) => [...leaves(value)].map(([, text]) => text).filter((text) => typeof text === 'string');
+  for (const { code, copy, docs, guides, pages: own } of loadLocales()) {
+    assert.deepEqual(Object.keys(own), landings, code);
+    for (const page of landings) {
+      const { title, description } = own[page];
+      assert.ok(title.length <= 60 && title.includes('Soufflé') && title.includes('Mac'), `${code} ${page} title: ${title}`);
+      assert.ok(description.length <= 160, `${code} ${page} description: ${description.length}`);
+    }
+    const elsewhere = new Set(strings({ copy, docs, guides }));
+    assert.deepEqual(strings(own).filter((text) => text.length > 40 && elsewhere.has(text)), [], code);
+    const models = own.dictation.sections.find(({ id }) => id === 'models').rows.map(({ k }) => k);
+    assert.deepEqual(models, [...copy.models.cards.map(({ name }) => name), 'Apple Speech'], code);
+  }
+});
+
 test('extended-script languages only use letters their font has', async () => {
   const covered = new Set(JSON.parse(await readFile(join(site, 'tests/inter-coverage.json'), 'utf8')));
   const absent = (value) => [...new Set([...leaves(value)].flatMap(([, text]) => typeof text === 'string' ? [...text] : []))]
     .filter((character) => character !== '\n' && !covered.has(character.codePointAt(0)));
   assert.deepEqual(absent('ĄĆĘŁŃÓŚŹŻąćęłńóśźż ІЇЄҐіїєґ ЁЫЭЪёыэъ „”“»«’ʼ – … · → › ⌘⇧ ₴₽ №'), []);
   for (const language of loadLocales().filter(({ script }) => script === 'extended')) {
-    assert.deepEqual(absent([language.copy, language.docs, language.guides, language.contact, language.label]), [], language.code);
+    assert.deepEqual(absent([language.copy, language.docs, language.guides, language.contact, language.pages, language.label]), [], language.code);
   }
   const faces = await readFile(join(site, 'src/css/inter-faces.css'), 'utf8');
   for (const [, file] of faces.matchAll(/url\("\/(fonts\/[^"]+)"\)/g)) await access(join(site, 'src', file));
