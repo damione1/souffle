@@ -1,11 +1,18 @@
 //! The real window paths behind the settings focus ring and the microphone rows.
-use crate::{MainWindow, SettingsTab, audio_ui, microphone_list};
+use crate::{MainWindow, RecordingMode, SettingsTab, audio_ui, microphone_list};
 use i_slint_backend_testing::{AccessibleRole, ElementHandle, ElementQuery, ElementRoot};
 use slint::platform::software_renderer::{MinimalSoftwareWindow, Rgb565Pixel};
-use slint::platform::{Key, Platform, PointerEventButton, WindowAdapter, WindowEvent};
+use slint::platform::{
+    EventLoopProxy, Key, Platform, PointerEventButton, WindowAdapter, WindowEvent,
+};
 use slint::{ComponentHandle, LogicalPosition};
 use souffle_lib::audio::{AudioInputDevice, InputPriority, KnownDevice, TransportType};
+use souffle_lib::engine::{Speaker, TranscriptionSegment};
+use souffle_lib::state::{AppState, MeetingAccumulator};
+use std::cell::RefCell;
 use std::rc::Rc;
+use std::sync::mpsc::{Receiver, Sender};
+use std::sync::{Arc, Mutex};
 
 const WIDTH: u32 = 1040;
 const HEIGHT: u32 = 1900;
@@ -15,9 +22,38 @@ thread_local! {
         const { std::cell::RefCell::new(None) };
 }
 
-struct TestPlatform;
+type UiEvent = Box<dyn FnOnce() + Send>;
+
+thread_local!(static EVENTS: (Sender<UiEvent>, Receiver<UiEvent>) = std::sync::mpsc::channel());
+
+struct TestProxy(Sender<UiEvent>);
+
+impl EventLoopProxy for TestProxy {
+    fn quit_event_loop(&self) -> Result<(), slint::EventLoopError> {
+        Ok(())
+    }
+
+    fn invoke_from_event_loop(&self, event: UiEvent) -> Result<(), slint::EventLoopError> {
+        self.0
+            .send(event)
+            .map_err(|_| slint::EventLoopError::EventLoopTerminated)
+    }
+}
+
+struct TestPlatform {
+    registering: std::cell::Cell<bool>,
+}
 
 impl Platform for TestPlatform {
+    /// None while the platform registers: that proxy would serve every test
+    /// thread. Later calls ask for the one of this thread.
+    fn new_event_loop_proxy(&self) -> Option<Box<dyn EventLoopProxy>> {
+        if self.registering.replace(false) {
+            return None;
+        }
+        Some(Box::new(TestProxy(EVENTS.with(|events| events.0.clone()))))
+    }
+
     fn create_window_adapter(&self) -> Result<Rc<dyn WindowAdapter>, slint::PlatformError> {
         let window = MinimalSoftwareWindow::new(Default::default());
         TEST_WINDOW.with(|slot| *slot.borrow_mut() = Some(window.clone()));
@@ -39,6 +75,9 @@ fn settle() {
     let mut frame = vec![Rgb565Pixel::default(); (size.width * size.height) as usize];
     for _ in 0..8 {
         CLOCK.with(|clock| clock.set(clock.get() + 100));
+        while let Some(event) = EVENTS.with(|events| events.1.try_recv().ok()) {
+            event();
+        }
         slint::platform::update_timers_and_animations();
         window.request_redraw();
         window.draw_if_needed(|renderer| {
@@ -48,7 +87,9 @@ fn settle() {
 }
 
 fn main_window() -> MainWindow {
-    let _ = slint::platform::set_platform(Box::new(TestPlatform));
+    let _ = slint::platform::set_platform(Box::new(TestPlatform {
+        registering: std::cell::Cell::new(true),
+    }));
     let window = crate::settings_kit::new_window().unwrap();
     crate::typography::initialize(&window).unwrap();
     window
@@ -106,13 +147,14 @@ fn click(window: &MainWindow, element: &ElementHandle) {
     settle();
 }
 
-fn press(window: &MainWindow, key: Key) {
+fn press(window: &MainWindow, key: impl Into<slint::SharedString>) {
+    let text = key.into();
     window
         .window()
-        .dispatch_event(WindowEvent::KeyPressed { text: key.into() });
+        .dispatch_event(WindowEvent::KeyPressed { text: text.clone() });
     window
         .window()
-        .dispatch_event(WindowEvent::KeyReleased { text: key.into() });
+        .dispatch_event(WindowEvent::KeyReleased { text });
     settle();
 }
 
@@ -592,4 +634,310 @@ fn a_dictionary_suggestion_is_not_accepted_while_an_entry_is_being_edited() {
         );
     }
     slint::select_bundled_translation("fr").expect("bundled translation");
+}
+
+#[derive(Clone, Copy, Debug)]
+enum EditorKind {
+    LiveMeeting,
+    FinishedMeeting,
+}
+
+#[derive(Clone, Copy, Debug)]
+enum EditorClose {
+    Save,
+    Cancel,
+    CloseButton,
+    Escape,
+    Backdrop,
+}
+
+/// A window whose meeting has one paragraph to correct, with the real editor
+/// callbacks behind it.
+struct EditedMeeting {
+    window: MainWindow,
+    state: Arc<AppState>,
+    live: crate::live_view::LiveTranscriptState,
+    kind: EditorKind,
+    _dir: tempfile::TempDir,
+}
+
+impl EditedMeeting {
+    fn new(kind: EditorKind) -> Self {
+        let window = main_window();
+        window.set_onboarding_open(false);
+        window
+            .window()
+            .set_size(slint::PhysicalSize::new(WIDTH, 760));
+        let dir = tempfile::tempdir().unwrap();
+        let db = souffle_lib::db::Database::open(&dir.path().join("editor.db")).unwrap();
+        let (_audio_tx, audio_rx) = crossbeam_channel::unbounded();
+        let actor = souffle_lib::pipeline::EngineActorHandle::spawn(
+            audio_rx,
+            Arc::new(std::sync::atomic::AtomicU64::new(0)),
+            Arc::new(Mutex::new(None)),
+            Box::new(|_| Err("No engine in the editor fixture".into())),
+        )
+        .unwrap();
+        let (cmd_tx, _cmd_rx) = crossbeam_channel::unbounded();
+        let state = Arc::new(AppState::new(
+            cmd_tx,
+            Arc::new(actor),
+            Arc::new(db),
+            Arc::new(std::sync::atomic::AtomicU32::new(0)),
+        ));
+        let live = Arc::new(Mutex::new(crate::live_transcript::LiveTranscript::new()));
+        let segment = TranscriptionSegment {
+            text: "le bugdet".into(),
+            start_time: 0.0,
+            end_time: 1.0,
+            is_final: true,
+            language: None,
+            confidence: None,
+            speaker: Some(Speaker::Me),
+        };
+        let accumulator = MeetingAccumulator {
+            write_lease: None,
+            id: "meeting".into(),
+            title: "Point budget".into(),
+            existing_segments: Vec::new(),
+            new_segments: vec![segment.clone()],
+            recording_sessions: Vec::new(),
+            session_started_at: chrono::Utc::now(),
+            transcription_profile: souffle_lib::engine::default_transcription_profile(),
+            summary: None,
+            summary_is_stale: false,
+            summary_model: None,
+            summary_generated_at: None,
+            structured_summary: None,
+            notes: None,
+            calendar_event_id: None,
+            participants: Vec::new(),
+            persisted_new_count: 0,
+        };
+        match kind {
+            EditorKind::LiveMeeting => {
+                crate::live_edit::wire_callbacks(&window, state.clone(), live.clone());
+                *state.meeting_accumulator.lock().unwrap() = Some(accumulator);
+                window.set_recording_mode(RecordingMode::Meeting);
+                crate::live_view::apply_live_segment(&window, &live, &segment);
+            }
+            EditorKind::FinishedMeeting => {
+                let transcript = Rc::new(RefCell::new(None));
+                crate::detail_edit::wire_callbacks(&window, state.clone(), transcript.clone());
+                let meeting = accumulator.into_transcript(chrono::Utc::now());
+                state.db.save_meeting(&meeting).unwrap();
+                window.set_active_meeting_id("meeting".into());
+                window.set_meeting_detail_transcript_segment_count(1);
+                crate::transcript_window::mount_meeting(&window, &meeting, &transcript);
+                window.set_meeting_detail_view(crate::MeetingDetailView::Transcript);
+            }
+        }
+        settle();
+        Self {
+            window,
+            state,
+            live,
+            kind,
+            _dir: dir,
+        }
+    }
+
+    fn is_open(&self) -> bool {
+        self.editor().is_some()
+    }
+
+    fn editor(&self) -> Option<ElementHandle> {
+        ElementQuery::from_root(&self.window)
+            .match_inherits("LiveParagraphEditor")
+            .find_first()
+    }
+
+    fn in_editor(&self, type_name: &str) -> Vec<ElementHandle> {
+        self.editor()
+            .expect("the editor is open")
+            .query_descendants()
+            .match_inherits(type_name)
+            .find_all()
+    }
+
+    fn open(&self) {
+        click(
+            &self.window,
+            &labelled(
+                &self.window,
+                AccessibleRole::Button,
+                &["Corriger", "Correct"],
+            ),
+        );
+        assert!(self.is_open(), "{:?}: the editor opens", self.kind);
+    }
+
+    fn typed(&self) -> String {
+        match self.kind {
+            EditorKind::LiveMeeting => self.window.get_live_edit_text(),
+            EditorKind::FinishedMeeting => self.window.get_detail_edit_text(),
+        }
+        .into()
+    }
+
+    fn stored(&self) -> String {
+        match self.kind {
+            EditorKind::LiveMeeting => {
+                let accumulator = self.state.meeting_accumulator.lock().unwrap();
+                accumulator.as_ref().unwrap().new_segments[0].text.clone()
+            }
+            EditorKind::FinishedMeeting => {
+                let meeting = self.state.db.load_meeting("meeting").unwrap();
+                meeting.segments[0].text.clone()
+            }
+        }
+    }
+
+    fn close(&self, path: EditorClose) {
+        let window = &self.window;
+        match path {
+            EditorClose::Save => click(window, &self.in_editor("DialogActionButton")[1]),
+            EditorClose::Cancel => click(window, &self.in_editor("DialogActionButton")[0]),
+            EditorClose::CloseButton => click(window, &self.in_editor("DialogCloseButton")[0]),
+            EditorClose::Escape => press(window, Key::Escape),
+            // The press lands on the scrim, above the gear.
+            EditorClose::Backdrop => click(window, &gear(window)),
+        }
+        // A save ends on a worker thread.
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
+        while self.is_open() {
+            assert!(
+                std::time::Instant::now() < deadline,
+                "{:?} {path:?}: the editor stays open",
+                self.kind
+            );
+            std::thread::yield_now();
+            settle();
+        }
+        assert!(!window.get_settings_open(), "{:?} {path:?}", self.kind);
+    }
+
+    fn assert_background_is_inert(&self, context: &str) {
+        let gear = gear(&self.window);
+        assert_eq!(gear.accessible_enabled(), Some(false), "{context}");
+        gear.invoke_accessible_default_action();
+        settle();
+        assert!(!self.window.get_settings_open(), "{context}");
+    }
+
+    /// The gear opens Settings with the mouse, then closes it again.
+    fn assert_window_answers(&self, context: &str) {
+        for open in [true, false] {
+            click(&self.window, &gear(&self.window));
+            assert_eq!(self.window.get_settings_open(), open, "{context}");
+        }
+    }
+}
+
+/// SOU-364 AC1, AC2, AC3 and AC4: twice in a row, so a second correction
+/// starts from the same window state as the first.
+#[test]
+fn the_window_answers_after_every_way_to_close_a_paragraph_editor() {
+    for kind in [EditorKind::FinishedMeeting, EditorKind::LiveMeeting] {
+        for path in [
+            EditorClose::Save,
+            EditorClose::Cancel,
+            EditorClose::CloseButton,
+            EditorClose::Escape,
+            EditorClose::Backdrop,
+        ] {
+            let meeting = EditedMeeting::new(kind);
+            meeting.assert_window_answers("before any correction");
+            for round in 1..=2 {
+                let context = format!("{kind:?} {path:?} round {round}");
+                let before = meeting.stored();
+                meeting.open();
+                assert_eq!(meeting.typed(), before, "{context}");
+                meeting.assert_background_is_inert(&context);
+
+                click(&meeting.window, &meeting.in_editor("KitTextArea")[0]);
+                press(&meeting.window, Key::End);
+                press(&meeting.window, 'x');
+                assert_eq!(meeting.typed(), format!("{before}x"), "{context}");
+
+                meeting.close(path);
+                let expected = match path {
+                    EditorClose::Save => format!("{before}x"),
+                    EditorClose::Cancel
+                    | EditorClose::CloseButton
+                    | EditorClose::Escape
+                    | EditorClose::Backdrop => before,
+                };
+                assert_eq!(meeting.stored(), expected, "{context}");
+                meeting.assert_window_answers(&context);
+            }
+        }
+    }
+}
+
+/// SOU-364 AC4: the keyboard is in the editor as soon as it opens.
+#[test]
+fn escape_closes_a_paragraph_editor_that_was_just_opened() {
+    for kind in [EditorKind::FinishedMeeting, EditorKind::LiveMeeting] {
+        let meeting = EditedMeeting::new(kind);
+        for _ in 0..2 {
+            meeting.open();
+            meeting.close(EditorClose::Escape);
+        }
+        meeting.assert_window_answers(&format!("{kind:?}"));
+    }
+}
+
+/// SOU-364 AC2.
+#[test]
+fn the_window_answers_when_the_meeting_stops_under_its_paragraph_editor() {
+    type Stop = fn(&EditedMeeting);
+    let stops: [(&str, Stop); 3] = [
+        ("stop requested", |meeting| {
+            meeting.window.set_recording_stop_pending(true)
+        }),
+        ("recording over", |meeting| {
+            meeting.window.set_recording_mode(RecordingMode::Idle)
+        }),
+        ("transcript cleared", |meeting| {
+            crate::clear_live_transcript(&meeting.window, &meeting.live)
+        }),
+    ];
+    for (name, stop) in stops {
+        let meeting = EditedMeeting::new(EditorKind::LiveMeeting);
+        meeting.open();
+        stop(&meeting);
+        settle();
+        assert!(!meeting.is_open(), "{name}");
+        meeting.assert_window_answers(name);
+    }
+}
+
+/// SOU-364 AC3: the two dialogs do not release the window for each other.
+#[test]
+fn a_permissions_dialog_over_a_paragraph_editor_keeps_the_window_inert() {
+    for kind in [EditorKind::FinishedMeeting, EditorKind::LiveMeeting] {
+        let meeting = EditedMeeting::new(kind);
+        let window = &meeting.window;
+        meeting.open();
+        window.set_settings_permissions_dialog_open(true);
+        settle();
+        meeting.assert_background_is_inert("both dialogs");
+        window.set_settings_permissions_dialog_open(false);
+        settle();
+        meeting.assert_background_is_inert("the editor again");
+
+        window.set_settings_permissions_dialog_open(true);
+        settle();
+        match kind {
+            EditorKind::LiveMeeting => window.set_recording_mode(RecordingMode::Idle),
+            EditorKind::FinishedMeeting => window.set_detail_edit_open(false),
+        }
+        settle();
+        assert!(!meeting.is_open());
+        meeting.assert_background_is_inert("the permissions dialog alone");
+        window.set_settings_permissions_dialog_open(false);
+        settle();
+        meeting.assert_window_answers("both closed");
+    }
 }
