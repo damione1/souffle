@@ -2507,6 +2507,14 @@ msgstr "es. tecnologia"
 msgid "settings.dictionary.category"
 msgstr "Categoria facoltativa"
 
+#: ui/components/settings/dictionary_section.slint:244
+msgid "settings.dictionary.cancel"
+msgstr "Annulla"
+
+#: ui/components/settings/dictionary_section.slint:249
+msgid "settings.dictionary.save"
+msgstr "Salva"
+
 #: ui/components/settings/dictionary_section.slint:234
 msgid "settings.dictionary.add"
 msgstr "Aggiungi"
@@ -2514,6 +2522,10 @@ msgstr "Aggiungi"
 #: ui/components/settings/dictionary_section.slint:251
 msgid "settings.dictionary.empty"
 msgstr "Nessuna voce."
+
+#: ui/components/settings/dictionary_section.slint:334
+msgid "settings.dictionary.edit"
+msgstr "Modifica"
 
 #: ui/components/settings/dictionary_section.slint:311
 msgid "settings.dictionary.delete"

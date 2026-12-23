@@ -120,6 +120,28 @@ impl Database {
         Ok(changed)
     }
 
+    /// Saves what the user typed for a term in a transcript word's popover:
+    /// each alias joins the ones the term already has, and a term the
+    /// dictionary does not hold yet is added, with or without an alias.
+    pub fn save_dictionary_alias(&self, term: &str, aliases: Option<&str>) -> Result<(), String> {
+        let mut conn = self.conn.acquire()?;
+        let tx = conn
+            .transaction()
+            .map_err(|e| format!("Begin alias save: {e}"))?;
+        let aliases = pronunciation_aliases(term, aliases);
+        if aliases.is_empty() && find_term(&tx, term)?.is_none() {
+            tx.execute(
+                "INSERT INTO dictionary (term, created_at) VALUES (?1, ?2)",
+                params![term.trim(), chrono::Utc::now().to_rfc3339()],
+            )
+            .map_err(|e| format!("Insert dictionary entry: {e}"))?;
+        }
+        for alias in &aliases {
+            upsert_alias(&tx, term, alias)?;
+        }
+        tx.commit().map_err(|e| format!("Commit alias save: {e}"))
+    }
+
     pub fn suggest_dictionary_alias(
         &self,
         misspelling: &str,
@@ -296,6 +318,41 @@ impl Database {
 mod tests {
     use super::*;
     use crate::test_helpers::fixtures::test_db;
+
+    #[test]
+    fn saving_an_alias_for_a_known_term_adds_it_to_the_ones_it_has() {
+        let (db, _dir) = test_db();
+        let existing = db
+            .add_dictionary_entry("Ollama", Some("Olama"), Some("tech"))
+            .unwrap();
+        db.save_dictionary_alias("ollama", Some("Oh lama")).unwrap();
+        db.save_dictionary_alias("Ollama", Some("olama, Ollama, au lama"))
+            .unwrap();
+        db.save_dictionary_alias("Ollama", None).unwrap();
+        let entries = db.list_dictionary_entries().unwrap();
+        assert_eq!(entries.len(), 1);
+        assert_eq!(entries[0].id, existing.id);
+        assert_eq!(entries[0].term, "Ollama");
+        assert_eq!(entries[0].category.as_deref(), Some("tech"));
+        assert_eq!(
+            entries[0].pronunciation.as_deref(),
+            Some("Olama, Oh lama, au lama")
+        );
+    }
+
+    #[test]
+    fn saving_an_unknown_term_adds_it_with_or_without_an_alias() {
+        let (db, _dir) = test_db();
+        db.save_dictionary_alias("Kyutai", Some("  ")).unwrap();
+        db.save_dictionary_alias("Parakeet", Some("para kit"))
+            .unwrap();
+        let entries = db.list_dictionary_entries().unwrap();
+        let saved: Vec<(&str, Option<&str>)> = entries
+            .iter()
+            .map(|entry| (entry.term.as_str(), entry.pronunciation.as_deref()))
+            .collect();
+        assert_eq!(saved, [("Kyutai", None), ("Parakeet", Some("para kit"))]);
+    }
 
     #[test]
     fn acceptance_merges_only_missing_alias_and_preserves_known_term_metadata() {

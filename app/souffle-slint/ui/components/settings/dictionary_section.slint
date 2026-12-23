@@ -43,12 +43,19 @@ export component DictionarySection inherits VerticalLayout {
     in property <string> add-error;
     in property <int> delete-error-id;
     in property <string> delete-error;
+    // True while the form above the list holds an existing entry, which it
+    // saves instead of adding one. Which entry is tracked in Rust
+    // (`connect_dictionary_editing` in lists_ui.rs), as for snippets.
+    in property <bool> editing;
 
     callback learning-mode-changed(DictionaryLearningMode);
     callback suggestion-accept-requested(int);
     callback suggestion-dismiss-requested(int);
     callback add-requested(string, string, string);
     callback delete-requested(int);
+    callback edit-requested(int);
+    callback cancel-edit-requested();
+    callback save-edit-requested(string, string, string);
 
     pure function mode-token(mode: DictionaryLearningMode) -> int {
         return mode == DictionaryLearningMode.disabled ? 0 : mode == DictionaryLearningMode.suggestions ? 1 : 2;
@@ -207,7 +214,7 @@ export component DictionarySection inherits VerticalLayout {
                 KitOverline { label: @tr("settings.dictionary.termColumn"); horizontal-stretch: 1; min-width: 0px; preferred-width: 0px; }
                 KitOverline { label: @tr("settings.dictionary.pronunciationColumn"); horizontal-stretch: 1; min-width: 0px; preferred-width: 0px; }
                 KitOverline { label: @tr("settings.dictionary.categoryColumn"); width: root.category-width; }
-                Rectangle { width: add-button.width; height: 1px; horizontal-stretch: 0; }
+                Rectangle { width: form-actions.width; height: 1px; horizontal-stretch: 0; }
             }
 
             HorizontalLayout {
@@ -230,12 +237,25 @@ export component DictionarySection inherits VerticalLayout {
                     accessible-name: @tr("settings.dictionary.category");
                     width: root.category-width;
                 }
-                add-button := KitButton {
-                    text: @tr("settings.dictionary.add");
-                    intent: ButtonIntent.primary;
-                    disabled: root.new-term-draft == "";
-                    activated => {
-                        root.add-requested(root.new-term-draft, root.new-pronunciation-draft, root.new-category-draft);
+                form-actions := HorizontalLayout {
+                    spacing: 12px;
+                    horizontal-stretch: 0;
+                    if root.editing: KitButton {
+                        text: @tr("settings.dictionary.cancel");
+                        intent: ButtonIntent.quiet;
+                        activated => { root.cancel-edit-requested(); }
+                    }
+                    KitButton {
+                        text: root.editing ? @tr("settings.dictionary.save") : @tr("settings.dictionary.add");
+                        intent: ButtonIntent.primary;
+                        disabled: root.new-term-draft == "";
+                        activated => {
+                            if root.editing {
+                                root.save-edit-requested(root.new-term-draft, root.new-pronunciation-draft, root.new-category-draft);
+                            } else {
+                                root.add-requested(root.new-term-draft, root.new-pronunciation-draft, root.new-category-draft);
+                            }
+                        }
                     }
                 }
             }
@@ -307,11 +327,22 @@ export component DictionarySection inherits VerticalLayout {
                             KitBadge { text: row.category; subtle: true; }
                         }
                     }
-                    CompactButton {
-                        text: @tr("settings.dictionary.delete");
-                        intent: ButtonIntent.quiet;
-                        leading-icon: LucideFiles.trash();
-                        activated => { root.delete-requested(row.id); }
+                    HorizontalLayout {
+                        spacing: 6px;
+                        horizontal-stretch: 0;
+                        CompactButton {
+                            text: @tr("settings.dictionary.edit");
+                            intent: ButtonIntent.quiet;
+                            activated => { root.edit-requested(row.id); }
+                        }
+                        CompactButton {
+                            text: @tr("settings.dictionary.delete");
+                            intent: ButtonIntent.quiet;
+                            leading-icon: LucideFiles.trash();
+                            // The form may hold this entry: leave it first.
+                            disabled: root.editing;
+                            activated => { root.delete-requested(row.id); }
+                        }
                     }
                 }
 

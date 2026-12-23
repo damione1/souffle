@@ -125,11 +125,6 @@ export component RecordingView inherits Rectangle {
         ? root.selection-focus : root.selection-anchor;
     property <length> live-pointer-x: live-pointer.absolute-position.x + live-pointer.mouse-x;
     property <length> live-pointer-y: live-pointer.absolute-position.y + live-pointer.mouse-y;
-    // Native window dragging by the background would steal the transcript
-    // drag; main.rs turns it off while the pointer is over this card.
-    property <bool> transcript-hovered: live-pointer.has-hover;
-    changed transcript-hovered => { root.transcript-hover-changed(root.transcript-hovered); }
-    callback transcript-hover-changed(bool);
     callback copy-selection-requested(int, int, int, int, int, int);
 
     function clear-live-selection() {

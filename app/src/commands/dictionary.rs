@@ -45,6 +45,40 @@ pub fn update_dictionary_entry(
         .update_dictionary_entry(id, term, pronunciation.as_deref(), category.as_deref())
 }
 
+/// Saves the term and the alias typed in a transcript word's popover. The
+/// alias joins the ones an existing term already has.
+pub fn save_dictionary_alias(
+    state: Arc<AppState>,
+    term: String,
+    alias: Option<String>,
+) -> Result<(), String> {
+    let term = term.trim();
+    if term.is_empty() {
+        return Err("Term cannot be empty".into());
+    }
+    state.db.save_dictionary_alias(term, alias.as_deref())
+}
+
+/// Runs the dictionary over a finished dictation, where a term or an alias
+/// of several words is whole even when the engine emitted one word at a
+/// time. A dictionary that cannot be read leaves the text as dictated.
+pub fn correct_dictation_text(state: Arc<AppState>, text: String) -> String {
+    let dictionary = AppSettings::load_read_only(&state.db).and_then(|settings| {
+        if settings.dictionary_correction {
+            state.db.list_dictionary_entries()
+        } else {
+            Ok(Vec::new())
+        }
+    });
+    match dictionary {
+        Ok(dictionary) => crate::filter::correct_dictation(dictionary, &text),
+        Err(error) => {
+            tracing::warn!("Dictionary pass skipped: {error}");
+            text
+        }
+    }
+}
+
 /// Deletes a specific dictionary entry by ID.
 pub fn delete_dictionary_entry(state: Arc<AppState>, id: i64) -> Result<(), String> {
     state.db.delete_dictionary_entry(id)

@@ -47,6 +47,7 @@ mod typography;
 mod ui_feedback_tests;
 mod update_ui;
 mod wake_resume_ui;
+mod window_chrome;
 
 use settings_values::SettingsCache;
 use slint::Model;
@@ -148,32 +149,6 @@ fn copy_to_clipboard(text: &str) {
         Err(e) => eprintln!("Failed to open clipboard: {e}"),
     }
 }
-
-/// Native counterpart of `with_movable_by_window_background`: disabled while
-/// the pointer is over the live transcript card, so a drag there selects text
-/// instead of moving the window.
-#[cfg(target_os = "macos")]
-fn set_background_window_drag(window: &MainWindow, enabled: bool) {
-    use slint::winit_030::WinitWindowAccessor;
-    use slint::winit_030::winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
-    window.window().with_winit_window(|winit_window| {
-        let Ok(handle) = winit_window.window_handle() else {
-            return;
-        };
-        let RawWindowHandle::AppKit(handle) = handle.as_raw() else {
-            return;
-        };
-        let view = handle.ns_view.as_ptr().cast::<objc2::runtime::AnyObject>();
-        let ns_window: *mut objc2::runtime::AnyObject = unsafe { objc2::msg_send![view, window] };
-        if !ns_window.is_null() {
-            let _: () =
-                unsafe { objc2::msg_send![ns_window, setMovableByWindowBackground: enabled] };
-        }
-    });
-}
-
-#[cfg(not(target_os = "macos"))]
-fn set_background_window_drag(_window: &MainWindow, _enabled: bool) {}
 
 fn messages() -> &'static i18n::MessageStrings {
     &i18n::current().strings().messages
@@ -1968,7 +1943,7 @@ fn save_dictionary_alias(handle: &AppHandle, term: &str, pronunciation: &str) {
     let pronunciation = pronunciation.trim();
     let pronunciation = (!pronunciation.is_empty()).then(|| pronunciation.to_string());
     if let Err(e) =
-        souffle_lib::commands::add_dictionary_entry(Arc::clone(handle), term, pronunciation, None)
+        souffle_lib::commands::save_dictionary_alias(Arc::clone(handle), term, pronunciation)
     {
         eprintln!("Failed to add dictionary alias: {e}");
     }
@@ -2913,6 +2888,7 @@ async fn finalize_dictation(
     if raw_text.is_empty() {
         return Ok(None);
     }
+    let raw_text = souffle_lib::commands::correct_dictation_text(Arc::clone(&handle), raw_text);
 
     let entry_id =
         souffle_lib::commands::add_dictation_entry(Arc::clone(&handle), raw_text.clone())?;
@@ -5327,14 +5303,7 @@ fn wire_callbacks(
         },
     );
 
-    let weak = window.as_weak();
-    window.on_live_transcript_hover_changed(move |hovered| {
-        let Some(window) = weak.upgrade() else {
-            return;
-        };
-        set_background_window_drag(&window, !hovered);
-    });
-
+    window_chrome::wire(window);
     participants_ui::wire(window, &tauri_handle);
 
     let weak = window.as_weak();
@@ -6912,7 +6881,7 @@ fn wire_callbacks(
             return;
         };
         let state = Arc::clone(&handle);
-        let draft = lists_ui::DictionaryAddDraft {
+        let draft = lists_ui::DictionaryDraft {
             term: term.to_string(),
             pronunciation: pronunciation.to_string(),
             category: category.to_string(),
@@ -6968,6 +6937,7 @@ fn wire_callbacks(
             }
         }
     });
+    lists_ui::connect_dictionary_editing(window, tauri_handle.clone(), lists_models.clone());
 
     let weak = window.as_weak();
     let handle = tauri_handle.clone();
@@ -7568,16 +7538,7 @@ fn main() {
         let selector = slint::BackendSelector::new()
             .renderer_name("skia".into())
             .with_winit_window_attributes_hook(move |attrs| {
-                use slint::winit_030::winit::platform::macos::WindowAttributesExtMacOS;
-                attrs
-                    .with_inner_size(slint::winit_030::winit::dpi::LogicalSize::new(
-                        initial_width,
-                        initial_height,
-                    ))
-                    .with_titlebar_transparent(true)
-                    .with_title_hidden(true)
-                    .with_fullsize_content_view(true)
-                    .with_movable_by_window_background(true)
+                window_chrome::window_attributes(attrs, initial_width, initial_height)
             });
         // `require_metal()` exists only as evidence for the opt-in Settings
         // instrumentation (SOU-210): it proves the measured surface really is

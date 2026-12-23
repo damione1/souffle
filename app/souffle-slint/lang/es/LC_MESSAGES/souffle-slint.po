@@ -2507,6 +2507,14 @@ msgstr "p. ej., tecnología"
 msgid "settings.dictionary.category"
 msgstr "Categoría opcional"
 
+#: ui/components/settings/dictionary_section.slint:244
+msgid "settings.dictionary.cancel"
+msgstr "Cancelar"
+
+#: ui/components/settings/dictionary_section.slint:249
+msgid "settings.dictionary.save"
+msgstr "Guardar"
+
 #: ui/components/settings/dictionary_section.slint:234
 msgid "settings.dictionary.add"
 msgstr "Añadir"
@@ -2514,6 +2522,10 @@ msgstr "Añadir"
 #: ui/components/settings/dictionary_section.slint:251
 msgid "settings.dictionary.empty"
 msgstr "Ninguna entrada."
+
+#: ui/components/settings/dictionary_section.slint:334
+msgid "settings.dictionary.edit"
+msgstr "Editar"
 
 #: ui/components/settings/dictionary_section.slint:311
 msgid "settings.dictionary.delete"
