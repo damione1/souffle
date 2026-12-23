@@ -239,6 +239,10 @@ const EXEMPT_WRITES: &[(&str, &str)] = &[
         "debug entry, the engine actor refuses it while a recording session is active",
     ),
     (
+        "undo_learned_alias",
+        "dictionary catalog: the running pipeline keeps its snapshot, the next one rereads it",
+    ),
+    (
         "update_dictionary_entry",
         "dictionary catalog: the running pipeline keeps its snapshot, the next one rereads it",
     ),

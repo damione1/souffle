@@ -519,6 +519,8 @@ export component MainWindow inherits Window {
     callback settings-dictionary-edit-requested(int);
     callback settings-dictionary-cancel-edit-requested();
     callback settings-dictionary-save-edit-requested(string, string, string);
+    // From Rust: the dictionary changed without the user acting on the lists.
+    callback settings-dictionary-reload-requested();
     callback settings-snippet-add-requested(string, string, SnippetPlacement);
     callback settings-snippet-delete-requested(int);
     callback settings-snippet-edit-requested(int);
