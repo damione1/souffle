@@ -293,7 +293,8 @@ pub struct TrayStrings {
 /// Floating recording pill. Each title is one line that is cut when it is too
 /// long: `dictating` has 96 pt (about 14 characters), `finalizing` and
 /// `reformulating` 104 pt (about 15), `loading`, `loading_listening`,
-/// `too_short` and `original_kept` 380 pt (about 55).
+/// `too_short`, `original_kept` and the reasons of a dictation that failed
+/// 380 pt (about 55).
 pub struct PillStrings {
     pub dictating: &'static str,
     pub loading: &'static str,
@@ -303,6 +304,13 @@ pub struct PillStrings {
     pub too_short: &'static str,
     /// A rewrite was due and what was heard went out instead.
     pub original_kept: &'static str,
+    /// The next six say why a dictation is not listening.
+    pub model_missing: &'static str,
+    pub model_not_ready: &'static str,
+    pub model_failed: &'static str,
+    pub microphone_denied: &'static str,
+    pub microphone_unavailable: &'static str,
+    pub dictation_failed: &'static str,
     /// Holds `{term}`, the word learning just added. Shares its line with
     /// `undo`, a button.
     pub learned: &'static str,
@@ -449,6 +457,12 @@ mod tests {
                     reformulating,
                     too_short,
                     original_kept,
+                    model_missing,
+                    model_not_ready,
+                    model_failed,
+                    microphone_denied,
+                    microphone_unavailable,
+                    dictation_failed,
                     learned,
                     undo,
                     style_offer,
@@ -527,6 +541,12 @@ mod tests {
             reformulating,
             too_short,
             original_kept,
+            model_missing,
+            model_not_ready,
+            model_failed,
+            microphone_denied,
+            microphone_unavailable,
+            dictation_failed,
             undo,
             use_style,
             stop_recording,

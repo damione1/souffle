@@ -166,6 +166,17 @@ impl ShippedStyle {
     }
 }
 
+/// A shipped style given general instructions translates a dictation whose
+/// language is in doubt. A template of the user may ask for just that.
+pub(super) fn language_too_uncertain(
+    template_id: &str,
+    template_prompt: &str,
+    transcript: &str,
+) -> bool {
+    ShippedStyle::of(template_id, template_prompt).is_some()
+        && DictationLanguage::of(transcript) == DictationLanguage::Unsure
+}
+
 pub(super) struct PolishRequest {
     pub(super) system: Cow<'static, str>,
     pub(super) user: String,
@@ -456,11 +467,11 @@ mod tests {
     use std::time::{Duration, Instant};
 
     use crate::filter::DictionaryEntry;
-    use crate::settings::AppSettings;
+    use crate::settings::{AppSettings, DictationPolishTemplate};
     use crate::summary::{
-        DictationPolishResult, SummaryModelDescriptor, SummaryProviderKind, TEMPLATE_BULLETS,
-        TEMPLATE_CHAT, TEMPLATE_CLEAN, TEMPLATE_CODE, TEMPLATE_EMAIL, TEMPLATE_NO_FILLERS,
-        default_polish_templates, polish_dictation_text,
+        DictationPolishResult, PolishOutcome, PolishSkip, SummaryModelDescriptor,
+        SummaryProviderKind, TEMPLATE_BULLETS, TEMPLATE_CHAT, TEMPLATE_CLEAN, TEMPLATE_CODE,
+        TEMPLATE_EMAIL, TEMPLATE_NO_FILLERS, default_polish_templates, polish_dictation_text,
     };
 
     const FRENCH: &str = "n'oublie pas de faire le back up de la base de donnée avant la migration";
@@ -526,9 +537,21 @@ mod tests {
         answer: &str,
         dictionary: &[DictionaryEntry],
     ) -> (DictationPolishResult, Sent) {
-        let (ollama_url, requests) = fake_ollama(answer.to_string());
+        let settings = settings_with(template_id, edited_prompt);
+        let (result, requests) = polish_with(settings, text, answer, dictionary).await;
+        let request = requests.recv().unwrap();
+        let field = |name: &str| request[name].as_str().unwrap().to_string();
+        let sent = Sent {
+            system: field("system"),
+            user: field("prompt"),
+            temperature: request["options"]["temperature"].as_f64().unwrap(),
+            num_ctx: request["options"]["num_ctx"].as_u64().unwrap(),
+        };
+        (result, sent)
+    }
+
+    fn settings_with(template_id: &str, edited_prompt: Option<&str>) -> AppSettings {
         let mut settings = AppSettings {
-            ollama_url,
             dictation_polish_enabled: true,
             dictation_polish_template_id: template_id.into(),
             ..AppSettings::default()
@@ -541,6 +564,21 @@ mod tests {
                 .unwrap()
                 .prompt = prompt.into();
         }
+        settings
+    }
+
+    /// The result, and the generations that were asked for.
+    async fn polish_with(
+        settings: AppSettings,
+        text: &str,
+        answer: &str,
+        dictionary: &[DictionaryEntry],
+    ) -> (DictationPolishResult, Receiver<serde_json::Value>) {
+        let (ollama_url, requests) = fake_ollama(answer.to_string());
+        let settings = AppSettings {
+            ollama_url,
+            ..settings
+        };
         let models = [SummaryModelDescriptor {
             id: "qwen2.5:7b".into(),
             label: "Fixture".into(),
@@ -551,15 +589,7 @@ mod tests {
         let result =
             polish_dictation_text(&settings, text, &models, dictionary, Some("Mail"), deadline)
                 .await;
-        let request = requests.recv().unwrap();
-        let field = |name: &str| request[name].as_str().unwrap().to_string();
-        let sent = Sent {
-            system: field("system"),
-            user: field("prompt"),
-            temperature: request["options"]["temperature"].as_f64().unwrap(),
-            num_ctx: request["options"]["num_ctx"].as_u64().unwrap(),
-        };
-        (result, sent)
+        (result, requests)
     }
 
     fn term(term: &str, pronunciation: Option<&str>) -> DictionaryEntry {
@@ -682,9 +712,9 @@ mod tests {
         let dictionary: Vec<_> = (0..40)
             .map(|n| term(&format!("Zorglub{n}"), None))
             .collect();
-        for text in [SPANISH, DOUBTFUL] {
+        for (text, edited) in [(SPANISH, None), (DOUBTFUL, Some("Shorten the dictation."))] {
             for template_id in [TEMPLATE_CLEAN, TEMPLATE_EMAIL] {
-                let (result, sent) = polish(template_id, None, text, text, &dictionary).await;
+                let (result, sent) = polish(template_id, edited, text, text, &dictionary).await;
                 assert_eq!(
                     sent.system,
                     crate::constants::OLLAMA_DICTATION_POLISH_PROMPT
@@ -692,7 +722,7 @@ mod tests {
                 assert_eq!(
                     sent.user,
                     super::super::polish::build_polish_user_prompt(
-                        &shipped_prompt(template_id),
+                        &edited.map_or_else(|| shipped_prompt(template_id), str::to_string),
                         text,
                         &dictionary,
                         Some("Mail")
@@ -701,6 +731,45 @@ mod tests {
                 assert!((sent.temperature - 0.1).abs() < 1e-6);
                 assert_eq!(result.outcome.code(), "unchanged");
             }
+        }
+    }
+
+    /// SOU-357: general instructions had the model translate these.
+    #[tokio::test]
+    async fn a_doubtful_language_goes_out_as_heard_without_asking_a_model() {
+        for text in [DOUBTFUL, "review la pull request de Thomas"] {
+            for template in default_polish_templates() {
+                let settings = settings_with(&template.id, None);
+                let (result, requests) = polish_with(settings, text, "Ok, thank you.", &[]).await;
+                assert_eq!(result.text, text, "{}", template.id);
+                assert_eq!(
+                    result.outcome,
+                    PolishOutcome::Skipped(PolishSkip::UncertainLanguage),
+                    "{}: {text}",
+                    template.id
+                );
+                assert!(requests.try_recv().is_err(), "{}: {text}", template.id);
+            }
+        }
+    }
+
+    #[tokio::test]
+    async fn a_template_of_the_user_still_gets_a_doubtful_language() {
+        let instruction = "Translate the dictation to English.";
+        let edited = settings_with(TEMPLATE_CHAT, Some(instruction));
+        let mut created = settings_with("translate", None);
+        created
+            .dictation_polish_templates
+            .push(DictationPolishTemplate {
+                id: "translate".into(),
+                label: "Translate".into(),
+                prompt: instruction.into(),
+            });
+        for settings in [edited, created] {
+            let (result, requests) = polish_with(settings, DOUBTFUL, "Ok, thank you.", &[]).await;
+            assert_eq!(result.text, "Ok, thank you.");
+            let request = requests.recv().unwrap();
+            assert!(request["prompt"].as_str().unwrap().contains(instruction));
         }
     }
 

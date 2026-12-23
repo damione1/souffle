@@ -238,6 +238,23 @@ pub enum PillHoldKind {
     /// The rewrite did not land and what was heard went out: a notice, then
     /// the pill goes.
     OriginalKept,
+    /// The dictation did not start, or lost its microphone: the reason, then
+    /// the pill goes.
+    Failed(DictationFailure),
+}
+
+/// Why a dictation the user asked for is not listening, as the pill says it.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum DictationFailure {
+    ModelMissing,
+    /// Downloading, loading or unloading.
+    ModelNotReady,
+    ModelFailed,
+    MicrophoneDenied,
+    MicrophoneUnavailable,
+    /// Anything else. The details are on Home and in the log.
+    Unknown,
 }
 
 /// Phase of the in-app updater download pipeline (not the app state machine).

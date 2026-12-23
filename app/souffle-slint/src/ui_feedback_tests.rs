@@ -515,6 +515,31 @@ fn paste_failure_banners_are_translated() {
     slint::select_bundled_translation("fr").expect("bundled translation");
 }
 
+// SOU-355 AC4: Home keeps the full reason of a dictation that did not start.
+#[test]
+fn home_says_why_a_dictation_did_not_start() {
+    let window = main_window();
+    slint::select_bundled_translation("fr").expect("bundled translation");
+    for (code, text) in [
+        (
+            "MODEL_NOT_DOWNLOADED",
+            "Modèle non téléchargé - ouvrez Paramètres pour le télécharger.",
+        ),
+        (
+            "MICROPHONE_DENIED",
+            "Dictée impossible : Soufflé n'a pas l'autorisation Microphone. Accordez-la dans Réglages Système, puis réessayez.",
+        ),
+    ] {
+        window.set_transcription_status_message(code.into());
+        settle();
+        assert_eq!(
+            count_labelled(&window, AccessibleRole::Text, text),
+            1,
+            "{code}"
+        );
+    }
+}
+
 #[test]
 fn the_high_rate_alert_names_the_rate_in_kilohertz() {
     let window = main_window();

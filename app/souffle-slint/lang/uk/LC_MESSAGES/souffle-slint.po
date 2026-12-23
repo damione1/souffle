@@ -679,6 +679,10 @@ msgstr "Завершення зустрічі несподівано перер�
 msgid "home.meeting.timeout"
 msgstr "Завершення зустрічі триває понад 30 секунд."
 
+#: ui/components/error_labels.slint:29
+msgid "home.microphone.denied"
+msgstr "Диктування неможливе: Soufflé не має дозволу «Мікрофон». Надайте доступ у Системних параметрах і повторіть спробу."
+
 #: ui/components/live_transcript_paragraph.slint:55
 msgid "recording.correct"
 msgstr "Виправити"

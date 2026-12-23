@@ -54,6 +54,9 @@ pub enum PolishSkip {
     BlankInput,
     /// Only voice snippets were said.
     Snippet,
+    /// Too short or too mixed to name its language: a shipped style could
+    /// translate it.
+    UncertainLanguage,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -67,7 +70,7 @@ pub enum PolishOutcome {
 }
 
 impl PolishOutcome {
-    pub const ALL: [Self; 22] = [
+    pub const ALL: [Self; 23] = [
         Self::Changed,
         Self::Unchanged,
         Self::Rejected(PolishRejection::ContentDropped),
@@ -90,6 +93,7 @@ impl PolishOutcome {
         Self::Skipped(PolishSkip::AppRule),
         Self::Skipped(PolishSkip::BlankInput),
         Self::Skipped(PolishSkip::Snippet),
+        Self::Skipped(PolishSkip::UncertainLanguage),
     ];
 
     /// Stored and exported spelling of the result.
@@ -132,6 +136,7 @@ impl PolishOutcome {
                 PolishSkip::AppRule => "app_rule",
                 PolishSkip::BlankInput => "blank_input",
                 PolishSkip::Snippet => "snippet",
+                PolishSkip::UncertainLanguage => "uncertain_language",
             }),
         }
     }
@@ -182,6 +187,7 @@ mod tests {
             PolishOutcome::Skipped(PolishSkip::AppRule) => 19,
             PolishOutcome::Skipped(PolishSkip::BlankInput) => 20,
             PolishOutcome::Skipped(PolishSkip::Snippet) => 21,
+            PolishOutcome::Skipped(PolishSkip::UncertainLanguage) => 22,
         }
     }
 
