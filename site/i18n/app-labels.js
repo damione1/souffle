@@ -78,7 +78,7 @@ const emphasis = (value) => [...value.matchAll(/<(em|strong)>(.*?)<\/\1>/g)].map
 const under = (path, prefixes) => prefixes.some((prefix) => path === prefix || path.startsWith(`${prefix}.`));
 
 /** Every text of a language as path to string, e.g. "docs.sections.2.h". */
-export const texts = ({ copy, docs, guides, contact }) => new Map([...leaves({ copy, docs, guides, contact })]
+export const texts = ({ copy, docs, guides, contact, pages }) => new Map([...leaves({ copy, docs, guides, contact, pages })]
   .filter(([, value]) => typeof value === "string").map(([path, value]) => [path, value]));
 
 function readChain(text, labels, separator, first) {

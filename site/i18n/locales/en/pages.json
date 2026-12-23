@@ -1,0 +1,280 @@
+{
+  "dictation": {
+    "title": "Free offline dictation for Mac | Soufflé",
+    "description": "Speak in Mail, Slack or your editor and the text lands at your cursor. Soufflé runs on your Mac, works offline and is free, with no word limit.",
+    "linkLabel": "Offline dictation on Mac: what Soufflé does",
+    "h1": "Offline dictation for every app on your Mac",
+    "lede": "Soufflé is a free, open-source dictation app for Apple Silicon Macs. Press a shortcut, speak, and the text goes into the app you are using. The speech model runs on your Mac, so it works offline once the model is downloaded.",
+    "steps": {
+      "title": "How it works",
+      "items": [
+        {
+          "h": "Press the shortcut",
+          "d": "⌘ ⇧ Space starts a dictation from any app. You can change it, or pick a key to hold while you talk."
+        },
+        {
+          "h": "Speak",
+          "d": "A small overlay shows that Soufflé is listening. Press the shortcut again to stop, or Esc to cancel the dictation."
+        },
+        {
+          "h": "The text arrives",
+          "d": "With the Accessibility permission, Soufflé inserts the text where your cursor is. Without it, or if you prefer, the text is copied and you paste it yourself."
+        }
+      ]
+    },
+    "sections": [
+      {
+        "id": "dictionary",
+        "title": "Your words, spelled your way",
+        "body": "Speech models miss names and jargon. Soufflé fixes them after the model has written, from a dictionary that stays on your Mac.",
+        "facts": [
+          "Add a name or a technical term once. If it still comes out wrong, add the way it was misheard.",
+          "Fix the same word after two dictations and Soufflé adds it for you. One click takes it back.",
+          "Voice snippets: say a short phrase and the text you prepared is written in its place. A snippet can be set to work in the middle of a sentence too.",
+          "A snippet can hold today's date, the time or what is in your clipboard.",
+          "Common French and English words are left alone, even when they sound like one of your terms."
+        ],
+        "more": "Set up the dictionary and snippets"
+      },
+      {
+        "id": "rewrite",
+        "title": "An optional rewrite before the text lands",
+        "body": "When you stop, a language model can correct the text before it is inserted. It runs through Apple Intelligence or Ollama. With neither, the text goes out as it was heard. You can turn the rewrite off.",
+        "facts": [
+          "Six styles, from a light cleanup to a short chat message. You can edit what each one asks for.",
+          "One style per app: rules for Slack, Mail, Xcode and Visual Studio Code are ready, and stay off until you turn them on.",
+          "Soufflé checks the answer. If the model is too slow, or a cleanup loses part of what you said, your own words go out instead.",
+          "What you said stays in the history next to the rewrite. A rewrite can still be wrong, so reread before you send."
+        ],
+        "more": "See the styles and their limits"
+      },
+      {
+        "id": "models",
+        "title": "Your language decides the model",
+        "body": "You pick one speech model and can switch later. It is downloaded once, then it runs on your Mac.",
+        "rows": [
+          {
+            "k": "Kyutai STT 1B FR/EN",
+            "v": "French and English. Writes while you speak. 2.4 GB."
+          },
+          {
+            "k": "Kyutai STT 2.6B EN",
+            "v": "English only. Writes while you speak. 5.6 GB."
+          },
+          {
+            "k": "Whisper Large V3 Turbo",
+            "v": "100 languages. Shows a preview, then the final text when you stop. 1.6 GB."
+          },
+          {
+            "k": "Parakeet TDT 0.6B v3",
+            "v": "25 languages. Shows a preview, then the final text when you stop. 670 MB."
+          },
+          {
+            "k": "Apple Speech",
+            "v": "The languages macOS provides, on Apple Silicon Macs with macOS 26 or later. Writes while you speak."
+          }
+        ],
+        "more": "Compare the models"
+      },
+      {
+        "id": "privacy",
+        "title": "What leaves your Mac",
+        "body": "Your voice does not. The app makes a few connections, and none of them carries audio.",
+        "facts": [
+          "The speech model is downloaded once from Hugging Face.",
+          "The app asks GitHub whether a newer version exists. You can turn that off.",
+          "The optional rewrite stays on your Mac with Apple Intelligence or a local Ollama. If you enter the address of a remote Ollama server, that server receives the text.",
+          "There is no account, no subscription and no word limit. The code is open source under the GPL."
+        ],
+        "more": "See every connection"
+      },
+      {
+        "id": "requirements",
+        "title": "What you need",
+        "body": "An Apple Silicon Mac, and room on the disk for one speech model.",
+        "rows": [
+          {
+            "k": "Mac",
+            "v": "Apple Silicon"
+          },
+          {
+            "k": "macOS",
+            "v": "13 or later"
+          },
+          {
+            "k": "Disk",
+            "v": "670 MB to 5.6 GB, depending on the model"
+          },
+          {
+            "k": "Permissions",
+            "v": "The microphone, and the Accessibility permission to insert text"
+          },
+          {
+            "k": "Rewrite",
+            "v": "Optional: Apple Intelligence or Ollama"
+          }
+        ],
+        "more": "Install it and make a first dictation"
+      },
+      {
+        "id": "limits",
+        "title": "What it does not do",
+        "body": "Better to know before you download.",
+        "facts": [
+          "It runs on Apple Silicon Macs only. There is no build for Intel Macs, Windows or Linux.",
+          "Whisper and Parakeet do not write word by word. They show a preview and settle the text when you stop.",
+          "Your dictionary is not given to the speech model. A term has to come out close to its spelling or its sound to be corrected.",
+          "Learning from your corrections only works when Soufflé inserts the text itself.",
+          "The rewrite needs Apple Intelligence or Ollama, and its checks do not catch every mistake."
+        ]
+      }
+    ],
+    "also": {
+      "title": "It transcribes meetings too",
+      "body": "The same app writes down a call from the sound of your Mac, with no bot. Your voice is marked Me. All the remote voices share one label, Them."
+    },
+    "close": {
+      "title": "Dictate your next message.",
+      "sub": "Download the app, pick a speech model once, then press the shortcut and talk."
+    }
+  },
+  "meetings": {
+    "title": "Free local meeting transcription for Mac | Soufflé",
+    "description": "Transcribe a call from the sound of your Mac, with no bot in the meeting. Your voice is kept apart from the others. Free, open source, offline.",
+    "linkLabel": "Meeting transcription with no bot: what Soufflé does",
+    "h1": "Transcribe meetings on your Mac, with no bot in the call",
+    "lede": "Soufflé records your microphone and the sound of your Mac, then writes the meeting as text. Nobody joins the call, and the audio stays on your Mac. Your voice is marked Me, everyone else is marked Them.",
+    "steps": {
+      "title": "How it works",
+      "items": [
+        {
+          "h": "Start when the call starts",
+          "d": "Start a meeting in Soufflé, or from one of today's calendar events. The call app does not matter: Soufflé listens to your Mac, not to the app."
+        },
+        {
+          "h": "Two sources, side by side",
+          "d": "Your microphone is one source. The sound your Mac plays is the other. Both are transcribed while the meeting goes on."
+        },
+        {
+          "h": "Stop, and the text is yours",
+          "d": "The transcript is saved on your Mac. Search what was said, correct a paragraph, or export the meeting."
+        }
+      ]
+    },
+    "sections": [
+      {
+        "id": "meetings",
+        "title": "Me and Them, and nothing finer",
+        "body": "<em class=\"me\">Me</em> is what your microphone hears. <em class=\"them\">Them</em> is what your Mac plays: every remote voice together, whoever is speaking.",
+        "facts": [
+          "Soufflé does not tell the remote people apart, and it does not put names on voices.",
+          "Any other sound your Mac plays during the call ends up under the same label.",
+          "People in the room with you speak into your microphone, so they are marked as you.",
+          "You can list who attended, by hand or from the calendar event. The list is a note: it does not say who said what."
+        ],
+        "more": "How to record a meeting"
+      },
+      {
+        "id": "autostop",
+        "title": "Less to watch during the call",
+        "body": "Soufflé can remind you before a meeting and stop on its own after it, so you can stay in the conversation.",
+        "facts": [
+          "Turn on the calendar integration and Soufflé reminds you shortly before an event starts.",
+          "After 10 minutes without speech, it warns you, then stops 2 minutes later. One switch turns this off.",
+          "If your Mac goes to sleep, the meeting is stopped properly and Soufflé offers to pick it up on wake.",
+          "A stopped meeting can take another session later. Both stay in the same transcript."
+        ]
+      },
+      {
+        "id": "export",
+        "title": "Leave with your text",
+        "body": "A meeting can go wherever you work, in formats other tools already read.",
+        "facts": [
+          "Markdown and JSON, for your notes and your scripts.",
+          "SRT and VTT, for subtitles.",
+          "Keeping the audio is your choice, and it is off at first. Turn it on to keep recordings for 7 days, 30 days or until you delete them.",
+          "The whole archive exports as a folder of ordinary files."
+        ],
+        "more": "See the export formats"
+      },
+      {
+        "id": "mcp",
+        "title": "Ask your assistant about a meeting",
+        "body": "A local MCP server ships with the app. An MCP client can search your meetings and read a transcript, and it cannot change them.",
+        "facts": [
+          "Five tools: list the meetings, read one, search them, fetch the latest, list your dictations.",
+          "The server opens the database read-only, on your Mac.",
+          "What the client reads can then travel to the AI provider behind it. Look at its settings before you connect it."
+        ],
+        "more": "Connect an MCP client"
+      },
+      {
+        "id": "summaries",
+        "title": "Summaries, as an experiment",
+        "body": "Soufflé can ask a model to summarize a meeting. This part is experimental, and it is off until you turn it on.",
+        "facts": [
+          "It runs through Apple Intelligence or Ollama.",
+          "Check a summary against the transcript. The transcript stays the reference.",
+          "A summary is written in French or in English, whatever language the meeting was in."
+        ],
+        "more": "Read what to expect"
+      },
+      {
+        "id": "consent",
+        "title": "Tell people you are recording",
+        "body": "Nothing joins the call, so nobody sees a recording notice. Telling the others is up to you.",
+        "facts": [
+          "Say it when the call starts, and ask for consent where the law or your workplace requires it.",
+          "The rules differ from one country to the next. Soufflé does not check them for you."
+        ]
+      },
+      {
+        "id": "requirements",
+        "title": "What you need",
+        "body": "The other side of the call needs a recent macOS.",
+        "rows": [
+          {
+            "k": "Mac",
+            "v": "Apple Silicon"
+          },
+          {
+            "k": "macOS",
+            "v": "14.4 or later to capture the other side. Before that, only your microphone is recorded."
+          },
+          {
+            "k": "Disk",
+            "v": "670 MB to 5.6 GB, depending on the speech model"
+          },
+          {
+            "k": "Permissions",
+            "v": "The microphone, and the permission to record the sound of your Mac"
+          },
+          {
+            "k": "Calendar access",
+            "v": "Optional"
+          }
+        ],
+        "more": "Install it and grant the permissions"
+      },
+      {
+        "id": "limits",
+        "title": "What it does not do",
+        "body": "The limits, stated plainly.",
+        "facts": [
+          "Apple Silicon Macs only. No Intel Mac, no Windows, no Linux.",
+          "Them groups all the remote people. There are no speaker names.",
+          "Before macOS 14.4, the other side of the call is not captured.",
+          "Summaries are experimental. A long meeting is hard on a small model that runs on a Mac."
+        ]
+      }
+    ],
+    "also": {
+      "title": "It dictates too",
+      "body": "Outside meetings, the same app types what you say into Mail, Slack or your editor, offline and from one shortcut."
+    },
+    "close": {
+      "title": "Try it on your next call.",
+      "sub": "Download the app, pick a speech model once, and start the meeting from your Mac."
+    }
+  }
+}
