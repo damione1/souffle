@@ -3383,7 +3383,7 @@ fn initialize_onboarding(
     guard.devices = startup.devices.clone();
     guard.selected_device = preferred_microphone(&startup.settings);
     guard.model_options = model_ui::list_available_model_options(&startup.catalog);
-    model_ui::wire_model_languages(window, &guard.model_options);
+    model_ui::wire_model_details(window, &guard.model_options);
     guard.selected_model_index = guard.model_options.iter().position(|option| {
         option.engine_id == startup.catalog.selected_engine_id
             && option.model_id == startup.catalog.selected_model_id
@@ -3498,6 +3498,7 @@ fn show_onboarding_step(
                 .map(|o| o.selection());
             drop(guard);
             window.set_onboarding_model_phase(ModelPhase::Pick);
+            window.set_onboarding_model_needs_download(false);
             let Some(selection) = selection else {
                 return;
             };
@@ -3525,7 +3526,9 @@ fn show_onboarding_step(
                     return;
                 }
                 // LoadRequired stays Pick until Continue starts the real load.
-                let model_phase = match result.ok().and_then(Result::ok).map(|s| s.phase) {
+                let phase = result.ok().and_then(Result::ok).map(|s| s.phase);
+                window.set_onboarding_model_needs_download(model_ui::needs_download(phase));
+                let model_phase = match phase {
                     Some(TranscriptionRuntimePhase::Ready) => ModelPhase::Ready,
                     Some(TranscriptionRuntimePhase::Downloading) => ModelPhase::Downloading,
                     Some(TranscriptionRuntimePhase::Loading)

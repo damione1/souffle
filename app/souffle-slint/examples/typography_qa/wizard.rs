@@ -109,6 +109,10 @@ pub(super) fn apply(window: &MainWindow, surface: &str) {
             total: 2,
             understood: matches!(UiLocale::from(locale), UiLocale::Fr | UiLocale::En),
         });
+    window
+        .global::<TranscriptionLabels>()
+        .on_download_megabytes_of(|_| 2400.);
+    window.set_onboarding_model_needs_download(true);
     window.set_onboarding_model_phase(ModelPhase::Pick);
     window.set_onboarding_toggle_shortcut_label(shortcut_label(window).into());
     window.set_onboarding_accessibility_granted(false);

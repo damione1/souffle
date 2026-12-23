@@ -519,6 +519,10 @@ msgstr "Языки: {} и другие (всего {})"
 msgid "onboarding.model.languages.total"
 msgstr "Языки: всего {}"
 
+#: ui/onboarding_view.slint:55
+msgid "onboarding.model.downloadSize"
+msgstr "Скачивание: {}"
+
 #: ui/onboarding_view.slint:406
 msgid "onboarding.model.languages.notUnderstood"
 msgstr "Эта модель не понимает русский язык."

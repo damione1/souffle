@@ -23,6 +23,8 @@ pub struct FlatModelOption {
     pub label: String,
     /// Language tags, as the catalogue gives them.
     pub languages: Vec<String>,
+    /// As the catalogue gives it; `None` when the system provides the model.
+    pub download_size_bytes: Option<u64>,
 }
 
 impl FlatModelOption {
@@ -80,6 +82,7 @@ pub fn list_available_model_options(catalog: &TranscriptionCatalog) -> Vec<FlatM
                             format!("{} \u{2014} {}", engine.label, model.label)
                         },
                         languages: model.supported_languages.clone(),
+                        download_size_bytes: model.download_size_bytes,
                     })
                 })
         })
@@ -119,21 +122,49 @@ pub fn model_languages(tags: &[String], locale: UiLocale) -> ModelLanguages {
     }
 }
 
-/// The answer depends on the model and the interface language alone, so the
+/// The answers depend on the model and the interface language alone, so the
 /// wizard follows a change of either by itself.
-pub fn wire_model_languages(window: &MainWindow, options: &[FlatModelOption]) {
+pub fn wire_model_details(window: &MainWindow, options: &[FlatModelOption]) {
+    let labels = window.global::<crate::TranscriptionLabels>();
     let languages: HashMap<String, Vec<String>> = options
         .iter()
         .map(|option| (option.key(), option.languages.clone()))
         .collect();
-    window
-        .global::<crate::TranscriptionLabels>()
-        .on_languages_of(move |model, locale| {
-            languages
-                .get(model.as_str())
-                .map(|tags| model_languages(tags, locale.into()))
-                .unwrap_or_default()
-        });
+    labels.on_languages_of(move |model, locale| {
+        languages
+            .get(model.as_str())
+            .map(|tags| model_languages(tags, locale.into()))
+            .unwrap_or_default()
+    });
+    // Decimal megabytes, the unit of every download size in the app.
+    let megabytes: HashMap<String, f32> = options
+        .iter()
+        .filter_map(|option| {
+            let bytes = option.download_size_bytes?;
+            Some((option.key(), (bytes as f64 / 1_000_000.) as f32))
+        })
+        .collect();
+    labels.on_download_megabytes_of(move |model| {
+        megabytes.get(model.as_str()).copied().unwrap_or_default()
+    });
+}
+
+/// Whether Continue starts by downloading the model. Without a clear answer
+/// the wizard announces no download.
+pub fn needs_download(phase: Option<TranscriptionRuntimePhase>) -> bool {
+    match phase {
+        Some(TranscriptionRuntimePhase::DownloadRequired) => true,
+        Some(
+            TranscriptionRuntimePhase::Downloading
+            | TranscriptionRuntimePhase::LoadRequired
+            | TranscriptionRuntimePhase::Loading
+            | TranscriptionRuntimePhase::Ready
+            | TranscriptionRuntimePhase::Unloading
+            | TranscriptionRuntimePhase::Failed
+            | TranscriptionRuntimePhase::AudioFailed,
+        )
+        | None => false,
+    }
 }
 
 /// Port of `findTranscriptionModel(...)?.label` - the bare model label
@@ -473,6 +504,26 @@ mod tests {
             .find(|model| model.id == selected.model_id)
             .unwrap();
         assert_eq!(model.download_size_bytes, Some(1_620_000_000));
+        assert_eq!(option.download_size_bytes, model.download_size_bytes);
+    }
+
+    // SOU-384 AC4: a model already on disk is only loaded.
+    #[test]
+    fn only_a_model_missing_from_the_disk_needs_a_download() {
+        use TranscriptionRuntimePhase as Phase;
+        assert!(needs_download(Some(Phase::DownloadRequired)));
+        for phase in [
+            Phase::Downloading,
+            Phase::LoadRequired,
+            Phase::Loading,
+            Phase::Ready,
+            Phase::Unloading,
+            Phase::Failed,
+            Phase::AudioFailed,
+        ] {
+            assert!(!needs_download(Some(phase)), "{phase:?}");
+        }
+        assert!(!needs_download(None));
     }
 
     #[test]

@@ -12,6 +12,7 @@ import { ShortcutRecorderButton, ShortcutNoticeText, ShortcutPresentation } from
 import { AccessibilityRepairNotice, AppLocale, ModelPhase, OnboardingStep, PermissionKind, ShortcutNotice } from "types.slint";
 import { Theme } from "theme.slint";
 import { BannerAlert, CompactButton } from "./components/app_controls.slint";
+import { SizeLabels } from "components/size_labels.slint";
 import { LanguageSummary, ModelLanguages, TranscriptionLabels } from "components/transcription_labels.slint";
 
 // First-run wizard. Model download and shortcut capture reuse the same Rust
@@ -47,6 +48,13 @@ export component OnboardingView inherits Rectangle {
     in property <[string]> model-ids;
     in property <int> selected-model-index;
     property <ModelLanguages> model-languages: TranscriptionLabels.languages-of(root.model-ids[root.selected-model-index], root.locale);
+    // The model is not on this Mac yet.
+    in property <bool> model-needs-download;
+    property <float> download-megabytes: root.model-needs-download && root.model-phase == ModelPhase.pick
+        ? TranscriptionLabels.download-megabytes-of(root.model-ids[root.selected-model-index]) : 0;
+    property <string> languages-text: TranscriptionLabels.languages-label(root.model-languages);
+    property <string> download-size-text: root.download-megabytes > 0
+        ? @tr("onboarding.model.downloadSize", SizeLabels.model-download(root.download-megabytes)) : "";
     in property <string> download-progress-label;
     in property <float> download-progress-fraction;
 
@@ -395,8 +403,8 @@ export component OnboardingView inherits Rectangle {
                                         selected-index(index) => { root.model-picked(index); }
                                     }
                                 }
-                                if root.model-languages.summary != LanguageSummary.unknown: AppText {
-                                    text: TranscriptionLabels.languages-label(root.model-languages);
+                                if root.languages-text != "" || root.download-size-text != "": model-details := AppText {
+                                    text: root.languages-text + (root.languages-text != "" && root.download-size-text != "" ? " · " : "") + root.download-size-text;
                                     typography: Typography.hint;
                                     color: Theme.text-muted;
                                     wrap: word-wrap;

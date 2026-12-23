@@ -516,6 +516,10 @@ msgstr "Talen: {} en andere ({} in totaal)"
 msgid "onboarding.model.languages.total"
 msgstr "Talen: {} in totaal"
 
+#: ui/onboarding_view.slint:55
+msgid "onboarding.model.downloadSize"
+msgstr "Downloadgrootte: {}"
+
 #: ui/onboarding_view.slint:406
 msgid "onboarding.model.languages.notUnderstood"
 msgstr "Dit model verstaat geen Nederlands."
