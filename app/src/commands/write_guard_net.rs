@@ -181,6 +181,10 @@ const EXEMPT_WRITES: &[(&str, &str)] = &[
         "post-processing of a finished dictation, settings snapshot taken at call time",
     ),
     (
+        "prewarm_dictation_polish",
+        "loads the rewrite model for a dictation, no capture or persisted state",
+    ),
+    (
         "prime_input_route_snapshot",
         "boot-time device bookkeeping before any capture",
     ),
