@@ -2266,6 +2266,22 @@ msgstr "Додати фрагмент"
 msgid "settings.snippets.empty"
 msgstr "Немає фрагментів."
 
+#: ui/components/settings/snippets_section.slint:160
+msgid "settings.snippets.tryExample"
+msgstr "Виберіть приклад, щоб заповнити форму, а потім змініть його:"
+
+#: ui/components/settings/snippets_section.slint:169
+msgid "settings.snippets.emailTrigger"
+msgstr "моя електронна адреса"
+
+#: ui/components/settings/snippets_section.slint:169
+msgid "settings.snippets.emailText"
+msgstr "imya.prizvyshche@example.com"
+
+#: ui/components/settings/snippets_section.slint:170
+msgid "settings.snippets.dateTrigger"
+msgstr "встав дату"
+
 #: ui/components/settings/snippets_section.slint:211
 msgid "settings.snippets.edit"
 msgstr "Змінити"
@@ -2616,6 +2632,10 @@ msgstr "Додати"
 #: ui/components/settings/dictionary_section.slint:251
 msgid "settings.dictionary.empty"
 msgstr "Немає записів."
+
+#: ui/components/settings/dictionary_section.slint:278
+msgid "settings.dictionary.tryExample"
+msgstr "Додайте імена й терміни, які розпізнаються неправильно: колегу, клієнта, продукт. Виберіть приклад, щоб заповнити форму:"
 
 #: ui/components/settings/dictionary_section.slint:334
 msgid "settings.dictionary.edit"

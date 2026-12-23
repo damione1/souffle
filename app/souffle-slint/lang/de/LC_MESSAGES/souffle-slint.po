@@ -2195,6 +2195,22 @@ msgstr "Textbaustein hinzufügen"
 msgid "settings.snippets.empty"
 msgstr "Keine Textbausteine."
 
+#: ui/components/settings/snippets_section.slint:160
+msgid "settings.snippets.tryExample"
+msgstr "Wähle ein Beispiel, um das Formular auszufüllen, und passe es an:"
+
+#: ui/components/settings/snippets_section.slint:169
+msgid "settings.snippets.emailTrigger"
+msgstr "meine E-Mail-Adresse"
+
+#: ui/components/settings/snippets_section.slint:169
+msgid "settings.snippets.emailText"
+msgstr "vorname.nachname@example.com"
+
+#: ui/components/settings/snippets_section.slint:170
+msgid "settings.snippets.dateTrigger"
+msgstr "Datum einfügen"
+
 #: ui/components/settings/snippets_section.slint:211
 msgid "settings.snippets.edit"
 msgstr "Bearbeiten"
@@ -2522,6 +2538,10 @@ msgstr "Hinzufügen"
 #: ui/components/settings/dictionary_section.slint:251
 msgid "settings.dictionary.empty"
 msgstr "Keine Einträge."
+
+#: ui/components/settings/dictionary_section.slint:278
+msgid "settings.dictionary.tryExample"
+msgstr "Füge Namen und Begriffe hinzu, die falsch erkannt werden: Kollegen, Kunden, Produkte. Wähle ein Beispiel, um das Formular auszufüllen:"
 
 #: ui/components/settings/dictionary_section.slint:334
 msgid "settings.dictionary.edit"

@@ -2195,6 +2195,22 @@ msgstr "Adicionar trecho"
 msgid "settings.snippets.empty"
 msgstr "Nenhum trecho."
 
+#: ui/components/settings/snippets_section.slint:160
+msgid "settings.snippets.tryExample"
+msgstr "Escolha um exemplo para preencher o formulário e adapte-o:"
+
+#: ui/components/settings/snippets_section.slint:169
+msgid "settings.snippets.emailTrigger"
+msgstr "meu endereço de e-mail"
+
+#: ui/components/settings/snippets_section.slint:169
+msgid "settings.snippets.emailText"
+msgstr "nome.sobrenome@example.com"
+
+#: ui/components/settings/snippets_section.slint:170
+msgid "settings.snippets.dateTrigger"
+msgstr "inserir a data"
+
 #: ui/components/settings/snippets_section.slint:211
 msgid "settings.snippets.edit"
 msgstr "Editar"
@@ -2522,6 +2538,10 @@ msgstr "Adicionar"
 #: ui/components/settings/dictionary_section.slint:251
 msgid "settings.dictionary.empty"
 msgstr "Nenhuma entrada."
+
+#: ui/components/settings/dictionary_section.slint:278
+msgid "settings.dictionary.tryExample"
+msgstr "Adicione os nomes e termos transcritos errado: um colega, um cliente, um produto. Escolha um exemplo para preencher o formulário:"
 
 #: ui/components/settings/dictionary_section.slint:334
 msgid "settings.dictionary.edit"

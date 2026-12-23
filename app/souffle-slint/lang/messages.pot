@@ -2195,6 +2195,22 @@ msgstr ""
 msgid "settings.snippets.empty"
 msgstr ""
 
+#: ui/components/settings/snippets_section.slint:160
+msgid "settings.snippets.tryExample"
+msgstr ""
+
+#: ui/components/settings/snippets_section.slint:169
+msgid "settings.snippets.emailTrigger"
+msgstr ""
+
+#: ui/components/settings/snippets_section.slint:169
+msgid "settings.snippets.emailText"
+msgstr ""
+
+#: ui/components/settings/snippets_section.slint:170
+msgid "settings.snippets.dateTrigger"
+msgstr ""
+
 #: ui/components/settings/snippets_section.slint:211
 msgid "settings.snippets.edit"
 msgstr ""
@@ -2521,6 +2537,10 @@ msgstr ""
 
 #: ui/components/settings/dictionary_section.slint:251
 msgid "settings.dictionary.empty"
+msgstr ""
+
+#: ui/components/settings/dictionary_section.slint:278
+msgid "settings.dictionary.tryExample"
 msgstr ""
 
 #: ui/components/settings/dictionary_section.slint:334
