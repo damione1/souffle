@@ -695,6 +695,10 @@ msgstr "Завершення зустрічі триває понад 30 сек�
 msgid "home.microphone.denied"
 msgstr "Диктування неможливе: Soufflé не має дозволу «Мікрофон»."
 
+#: ui/components/error_labels.slint:32
+msgid "home.capture.restart"
+msgstr "Захоплення звуку зупинилося. Перезапустіть Soufflé, щоб записувати знову."
+
 #: ui/components/live_transcript_paragraph.slint:55
 msgid "recording.correct"
 msgstr "Виправити"
