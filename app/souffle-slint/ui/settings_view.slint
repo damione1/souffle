@@ -189,6 +189,7 @@ export component SettingsView inherits KitAppShell {
     in property <int> dictionary-delete-error-id;
     in property <string> dictionary-delete-error;
     in property <bool> dictionary-editing;
+    in property <bool> dictionary-reveal-requested;
     in property <[SnippetRow]> snippets;
     in property <string> snippet-add-error;
     in property <int> snippet-delete-error-id;
@@ -278,6 +279,8 @@ export component SettingsView inherits KitAppShell {
     callback dictionary-edit-requested(int);
     callback dictionary-cancel-edit-requested();
     callback dictionary-save-edit-requested(string, string, string);
+    callback dictionary-validate-requested(int);
+    callback dictionary-revealed();
     callback snippet-add-requested(string, string, SnippetPlacement);
     callback snippet-delete-requested(int);
     callback snippet-edit-requested(int);
@@ -404,6 +407,12 @@ export component SettingsView inherits KitAppShell {
                                     delete-error-id: root.dictionary-delete-error-id;
                                     delete-error: root.dictionary-delete-error;
                                     editing: root.dictionary-editing;
+                                    reveal-requested: root.dictionary-reveal-requested;
+                                    revealed => {
+                                        trans-page.reveal(self.y + self.height - self.list-height, self.y + self.height);
+                                        root.dictionary-revealed();
+                                    }
+                                    validate-requested(id) => { root.dictionary-validate-requested(id); }
                                     learning-mode-changed(value) => { root.dictionary-learning-mode-changed(value); }
                                     suggestion-accept-requested(id) => { root.dictionary-suggestion-accept-requested(id); }
                                     suggestion-dismiss-requested(id) => { root.dictionary-suggestion-dismiss-requested(id); }

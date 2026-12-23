@@ -3446,3 +3446,29 @@ msgstr "{} KB"
 #: ui/components/size_labels.slint:12
 msgid "storage.size.downloadProgress"
 msgstr "{} / {} MB"
+
+#: ui/components/settings/dictionary_section.slint:388
+msgid "settings.dictionary.review.badge"
+msgstr "To review"
+
+#: ui/components/settings/dictionary_section.slint:405
+msgid "settings.dictionary.review.validate"
+msgstr "Confirm"
+
+#: ui/components/settings/dictionary_section.slint:406
+msgid "settings.dictionary.review.validateLabel"
+msgstr "Confirm {}"
+
+#: ui/idle_view.slint:151
+msgid "home.dictionaryReview.title"
+msgid_plural "home.dictionaryReview.title.plural"
+msgstr[0] "{n} word to review in the dictionary"
+msgstr[1] "{n} words to review in the dictionary"
+
+#: ui/idle_view.slint:152
+msgid "home.dictionaryReview.hint"
+msgstr "Soufflé added what it learned from your corrections. The dictionary corrects your transcriptions: a mistake that keeps coming back may come from it."
+
+#: ui/idle_view.slint:153
+msgid "home.dictionaryReview.open"
+msgstr "Open the dictionary"

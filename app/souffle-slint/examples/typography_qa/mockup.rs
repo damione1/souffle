@@ -9,7 +9,7 @@ use souffle_lib::audio::{AudioInputDevice, InputPriority, KnownDevice, Transport
 use souffle_lib::db::dictionary::DictionarySuggestion;
 use souffle_lib::db::snippets::SnippetEntry;
 use souffle_lib::engine::{Speaker, TranscriptionSegment};
-use souffle_lib::filter::DictionaryEntry;
+use souffle_lib::filter::{DictionaryEntry, UnreviewedAlias};
 use souffle_lib::settings::{AppSettings, SummaryTemplate};
 use souffle_lib::snippets::SnippetPlacement;
 use souffle_lib::summary::{
@@ -95,6 +95,9 @@ fn home(window: &MainWindow, surface: &str) {
     }
     window.set_settings_calendar_enabled(true);
     window.set_settings_calendar_permission(AccessState::Granted);
+    if std::env::var("SOU276_DICTIONARY").as_deref() == Ok("review") {
+        window.set_dictionary_reminder_count(2);
+    }
     if surface == "search-empty" {
         window.set_search_query("budget 2027".into());
         window.set_kind_filter(TimelineFilter::Meeting);
@@ -981,6 +984,7 @@ fn dictionary_entry(
         pronunciation: Some(pronunciation.into()),
         category: category.map(Into::into),
         created_at: String::new(),
+        to_review: Vec::new(),
     }
 }
 
@@ -1013,6 +1017,25 @@ fn settings(window: &MainWindow) {
         dictionary_entry(1, "Kubernetes", "coubernétisse", Some("tech")),
         dictionary_entry(2, "Soufflé", "soufflet", Some("produit")),
     ]);
+    // SOU276_DICTIONARY=review: two words learned automatically, one of them
+    // an alias of a word typed by hand.
+    if std::env::var("SOU276_DICTIONARY").as_deref() == Ok("review") {
+        let learned = |entry: DictionaryEntry, alias: &str| DictionaryEntry {
+            to_review: vec![UnreviewedAlias {
+                alias: alias.into(),
+                reminder_dismissed: false,
+            }],
+            ..entry
+        };
+        lists.populate_dictionary(&[
+            learned(
+                dictionary_entry(1, "Kubernetes", "coubernétisse, Kubernetis", Some("tech")),
+                "Kubernetis",
+            ),
+            learned(dictionary_entry(3, "Ollama", "Olama", None), "Olama"),
+            dictionary_entry(2, "Soufflé", "soufflet", Some("produit")),
+        ]);
+    }
     lists.populate_snippets(
         &[snippet(1, "mon adresse", "12 rue des Lilas, 75011 Paris")],
         None,

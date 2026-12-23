@@ -7248,6 +7248,7 @@ fn wire_callbacks(
     });
     lists_ui::connect_dictionary_editing(window, tauri_handle.clone(), lists_models.clone());
     lists_ui::connect_dictionary_reload(window, tauri_handle.clone(), lists_models.clone());
+    lists_ui::connect_dictionary_review(window, tauri_handle.clone(), lists_models.clone());
 
     let weak = window.as_weak();
     let handle = tauri_handle.clone();
@@ -7936,6 +7937,8 @@ fn main() {
         settings_drafts,
         live_state,
     );
+    // The home reminder counts the words to review.
+    window.invoke_settings_dictionary_reload_requested();
     let startup_app_handle = handle.clone();
 
     let weak = window.as_weak();

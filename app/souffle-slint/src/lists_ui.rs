@@ -104,12 +104,77 @@ pub(crate) fn connect_dictionary_reload(
     });
 }
 
+/// The two answers to a learned word: "Validate" on its row, and closing the
+/// home reminder.
+pub(crate) fn connect_dictionary_review(
+    window: &MainWindow,
+    handle: Arc<AppState>,
+    models: Rc<SettingsListModels>,
+) {
+    let weak = window.as_weak();
+    let state = Arc::clone(&handle);
+    let dismissed_models = Rc::clone(&models);
+    window.on_settings_dictionary_validate_requested(move |id| {
+        let weak = weak.clone();
+        let handle = Arc::clone(&state);
+        let models = Rc::clone(&models);
+        slint::spawn_local(async move {
+            let state = Arc::clone(&handle);
+            let written = souffle_lib::async_runtime::spawn_blocking(move || {
+                souffle_lib::commands::validate_dictionary_entry(state, id.into())
+            })
+            .await
+            .unwrap_or_else(|error| Err(error.to_string()));
+            let outcome = match written {
+                Ok(()) => reload_dictionary(handle, &models).await,
+                Err(error) => Err(error),
+            };
+            let Some(window) = weak.upgrade() else { return };
+            if let Err(error) = &outcome {
+                tracing::error!("Dictionary entry not validated: {}", log_safe(error));
+                window.set_settings_dictionary_delete_error_id(id);
+            }
+            window.set_settings_dictionary_delete_error(outcome.err().unwrap_or_default().into());
+            models.publish_dictionary_size(&window);
+        })
+        .expect("dictionary validation on UI thread");
+    });
+
+    let weak = window.as_weak();
+    window.on_dictionary_reminder_dismissed(move || {
+        if let Some(window) = weak.upgrade() {
+            window.set_dictionary_reminder_count(0);
+        }
+        let handle = Arc::clone(&handle);
+        let models = Rc::clone(&dismissed_models);
+        slint::spawn_local(async move {
+            let state = Arc::clone(&handle);
+            let written = souffle_lib::async_runtime::spawn_blocking(move || {
+                souffle_lib::commands::dismiss_dictionary_reminder(state)
+            })
+            .await
+            .unwrap_or_else(|error| Err(error.to_string()));
+            // A read already in flight may still count the closed reminder.
+            let outcome = match written {
+                Ok(()) => reload_dictionary(handle, &models).await,
+                Err(error) => Err(error),
+            };
+            if let Err(error) = outcome {
+                tracing::error!("Dictionary reminder not dismissed: {}", log_safe(error));
+            }
+        })
+        .expect("dictionary reminder on UI thread");
+    });
+}
+
 // Row heights mirror the explicit delegate heights in
 // `components/settings/dictionary_section.slint` /
 // `snippets_section.slint`. Their sum sizes a list that is shorter than its
 // maximum height.
 const DICTIONARY_ROW_HEIGHT_PX: f32 = 51.0;
-const DICTIONARY_ERROR_ROW_HEIGHT_PX: f32 = 72.0;
+const DICTIONARY_REVIEW_LINE_HEIGHT_PX: f32 = 34.0;
+const DICTIONARY_ERROR_LINE_HEIGHT_PX: f32 = 21.0;
+const DICTIONARY_VIEWPORT_HEIGHT_PX: f32 = 357.0;
 const SUGGESTION_ROW_HEIGHT_PX: f32 = 52.0;
 const SNIPPET_ROW_HEIGHT_PX: f32 = 58.0;
 const SNIPPET_ERROR_ROW_HEIGHT_PX: f32 = 80.0;
@@ -171,6 +236,7 @@ impl SettingsListModels {
         sync_rows_by_id(&self.dictionary, rows, |row| row.id);
         if let Some(window) = self.window.upgrade() {
             self.publish_dictionary_size(&window);
+            window.set_dictionary_reminder_count(reminder_count(entries));
         }
     }
 
@@ -253,19 +319,25 @@ impl SettingsListModels {
     fn publish_dictionary_size(&self, window: &MainWindow) {
         let error_id = window.get_settings_dictionary_delete_error_id();
         let has_error = !window.get_settings_dictionary_delete_error().is_empty();
-        let height: f32 = self
-            .dictionary
-            .iter()
-            .map(|row| {
-                if has_error && row.id == error_id {
-                    DICTIONARY_ERROR_ROW_HEIGHT_PX
-                } else {
-                    DICTIONARY_ROW_HEIGHT_PX
-                }
-            })
-            .sum();
+        let mut height = 0.0;
+        let mut first_to_review = None;
+        for row in self.dictionary.iter() {
+            if !row.to_review.is_empty() {
+                first_to_review.get_or_insert(height);
+                height += DICTIONARY_REVIEW_LINE_HEIGHT_PX;
+            }
+            if has_error && row.id == error_id {
+                height += DICTIONARY_ERROR_LINE_HEIGHT_PX;
+            }
+            height += DICTIONARY_ROW_HEIGHT_PX;
+        }
+        // The list cannot scroll past its last screen.
+        let last_screen = (height - DICTIONARY_VIEWPORT_HEIGHT_PX).max(0.0);
         window.set_settings_dictionary_count(self.dictionary.row_count() as i32);
         window.set_settings_dictionary_content_height(height);
+        window.set_settings_dictionary_first_to_review(
+            first_to_review.unwrap_or_default().min(last_screen),
+        );
     }
 
     /// Snippets counterpart of `publish_dictionary_size`.
@@ -296,6 +368,27 @@ fn dictionary_row(entry: &DictionaryEntry) -> DictionaryRow {
         term: entry.term.as_str().into(),
         aliases_display: entry.pronunciation.clone().unwrap_or_default().into(),
         category: entry.category.clone().unwrap_or_default().into(),
+        to_review: entry
+            .to_review
+            .iter()
+            .map(|review| review.alias.as_str())
+            .collect::<Vec<_>>()
+            .join(", ")
+            .into(),
+    }
+}
+
+/// How many words the home reminder announces: all those to review, or none
+/// when it was closed and nothing was learned since.
+fn reminder_count(entries: &[DictionaryEntry]) -> i32 {
+    let to_review = || entries.iter().filter(|entry| !entry.to_review.is_empty());
+    let reminds = to_review()
+        .flat_map(|entry| &entry.to_review)
+        .any(|review| !review.reminder_dismissed);
+    if reminds {
+        to_review().count() as i32
+    } else {
+        0
     }
 }
 
@@ -531,6 +624,7 @@ mod tests {
             pronunciation: Some("Kubernetis".into()),
             category: None,
             created_at: String::new(),
+            to_review: Vec::new(),
         };
         models.populate_dictionary(std::slice::from_ref(&accepted));
         models.populate_suggestions(&[]);
@@ -563,6 +657,7 @@ mod tests {
                 pronunciation: None,
                 category: None,
                 created_at: String::new(),
+                to_review: Vec::new(),
             })
             .collect();
         let snippets: Vec<SnippetEntry> = (1..=500)
@@ -608,7 +703,7 @@ mod tests {
         models.populate_dictionary(&dictionary);
         assert_eq!(
             window.get_settings_dictionary_content_height(),
-            499.0 * DICTIONARY_ROW_HEIGHT_PX + DICTIONARY_ERROR_ROW_HEIGHT_PX
+            500.0 * DICTIONARY_ROW_HEIGHT_PX + DICTIONARY_ERROR_LINE_HEIGHT_PX
         );
         models.populate_snippets(&snippets, Some(3));
         assert_eq!(

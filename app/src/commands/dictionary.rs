@@ -115,6 +115,16 @@ pub fn undo_learned_alias(state: Arc<AppState>, learned: &LearnedAlias) -> Resul
     Ok(())
 }
 
+/// The user has checked what automatic learning added to an entry.
+pub fn validate_dictionary_entry(state: Arc<AppState>, id: i64) -> Result<(), String> {
+    state.db.validate_dictionary_entry(id)
+}
+
+/// Closes the home reminder until something new is learned.
+pub fn dismiss_dictionary_reminder(state: Arc<AppState>) -> Result<(), String> {
+    state.db.dismiss_dictionary_reminder()
+}
+
 pub fn list_dictionary_suggestions(
     state: Arc<AppState>,
 ) -> Result<Vec<DictionarySuggestion>, String> {

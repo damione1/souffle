@@ -124,6 +124,15 @@ pub struct DictionaryEntry {
     pub pronunciation: Option<String>,
     pub category: Option<String>,
     pub created_at: String,
+    /// The aliases learned automatically that the user has not checked yet.
+    pub to_review: Vec<UnreviewedAlias>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct UnreviewedAlias {
+    pub alias: String,
+    /// The home reminder was closed while it was counting this alias.
+    pub reminder_dismissed: bool,
 }
 
 pub(crate) fn pronunciation_aliases(term: &str, pronunciation: Option<&str>) -> Vec<String> {
@@ -485,6 +494,7 @@ mod tests {
             pronunciation: aliases.map(str::to_string),
             category: None,
             created_at: String::new(),
+            to_review: Vec::new(),
         }
     }
 

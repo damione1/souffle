@@ -45,6 +45,10 @@ export component IdleView inherits Rectangle {
     in property <AccessState> calendar-permission;
     in property <[UpcomingEvent]> upcoming;
 
+    in property <int> dictionary-reminder-count;
+
+    callback dictionary-review-requested();
+    callback dictionary-reminder-dismissed();
     callback dictate-requested();
     callback meeting-requested();
     callback filter-changed(TimelineFilter);
@@ -92,7 +96,7 @@ export component IdleView inherits Rectangle {
         spacing: KitThemeContext.current.spacing.unit * 6;
 
         if root.transcription-status-message != "" || root.mic-stall-visible || root.dictation-finalizing
-            || root.dictation-recovery-text != "" || root.meeting-status-message != "": Rectangle {
+            || root.dictation-recovery-text != "" || root.meeting-status-message != "" || root.dictionary-reminder-count > 0: Rectangle {
             vertical-stretch: 0;
             height: min(notice-list.preferred-height - Theme.shadow-bleed, root.height * 0.45);
 
@@ -141,6 +145,14 @@ export component IdleView inherits Rectangle {
                         severity: AlertSeverity.error;
                         message: ErrorLabels.message(root.meeting-status-message);
                         dismissed => { root.dismiss-meeting-status(); }
+                    }
+                    if root.dictionary-reminder-count > 0: StatusBanner {
+                        vertical-stretch: 0;
+                        title: @tr("home.dictionaryReview.title" | "home.dictionaryReview.title.plural" % root.dictionary-reminder-count);
+                        message: @tr("home.dictionaryReview.hint");
+                        action-label: @tr("home.dictionaryReview.open");
+                        action-triggered => { root.dictionary-review-requested(); }
+                        dismissed => { root.dictionary-reminder-dismissed(); }
                     }
                 }
             }

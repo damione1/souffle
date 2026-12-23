@@ -3387,3 +3387,29 @@ msgstr "Erneut versuchen"
 #: ui/components/settings/about_section.slint:56
 msgid "update.dialog.download"
 msgstr "Update laden"
+
+#: ui/components/settings/dictionary_section.slint:388
+msgid "settings.dictionary.review.badge"
+msgstr "Zu prüfen"
+
+#: ui/components/settings/dictionary_section.slint:405
+msgid "settings.dictionary.review.validate"
+msgstr "Bestätigen"
+
+#: ui/components/settings/dictionary_section.slint:406
+msgid "settings.dictionary.review.validateLabel"
+msgstr "{} bestätigen"
+
+#: ui/idle_view.slint:151
+msgid "home.dictionaryReview.title"
+msgid_plural "home.dictionaryReview.title.plural"
+msgstr[0] "{n} Wort im Wörterbuch zu prüfen"
+msgstr[1] "{n} Wörter im Wörterbuch zu prüfen"
+
+#: ui/idle_view.slint:152
+msgid "home.dictionaryReview.hint"
+msgstr "Soufflé hat aus deinen Korrekturen gelernt und das Wörterbuch ergänzt. Es korrigiert deine Transkriptionen: Ein Fehler, der sich wiederholt, kann daher kommen."
+
+#: ui/idle_view.slint:153
+msgid "home.dictionaryReview.open"
+msgstr "Wörterbuch öffnen"
