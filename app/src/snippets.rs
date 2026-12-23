@@ -12,7 +12,7 @@ use unicode_normalization::char::is_combining_mark;
 
 use crate::db::dictation::DictationRewrite;
 use crate::db::snippets::{SnippetEntry, fold_trigger};
-use crate::filter::text_filler::FillerRemovalFilter;
+use crate::filter::text_filler::{FillerRemovalFilter, ends_sentence};
 use crate::i18n::{self, UiLocale};
 use crate::summary::{PolishOutcome, PolishRejection};
 
@@ -160,12 +160,6 @@ fn lexemes(text: &str) -> Vec<Lexeme> {
         }
     }
     found
-}
-
-/// Whether what stands between two words closes a sentence. Pauses written
-/// "..." do not, with or without a hesitation between them.
-fn ends_sentence(gap: &str) -> bool {
-    gap.replace("...", "").contains(['.', '!', '?'])
 }
 
 /// Whether `text[start..end]` is only a part of a hyphenated word, as "mail"
@@ -639,6 +633,39 @@ mod tests {
             ("C'est le mon... euh. Adresse inconnue.", None),
         ] {
             assert_eq!(heard(text, &snippets).as_deref(), expected, "{text}");
+        }
+    }
+
+    /// SOU-353 AC4: the live text has lost its hesitations when the triggers
+    /// are looked for.
+    #[test]
+    fn a_trigger_cut_by_a_hesitation_is_replaced_after_the_filler_filter() {
+        use crate::filter::{PipelineConfig, build_text_filters};
+        let config = PipelineConfig {
+            vad_model_path: None,
+            filler_removal_enabled: true,
+            dictionary_correction_enabled: false,
+            ui_locale: UiLocale::Fr,
+        };
+        let chain = build_text_filters(&config, vec![], &[], &[]);
+        let snippets = [anywhere("mon adresse", "12 rue des Lilas")];
+        for (dictated, expected) in [
+            (
+                "Voici mon... euh... adresse.",
+                Some("Voici 12 rue des Lilas."),
+            ),
+            ("Voici mon… euh… adresse.", Some("Voici 12 rue des Lilas.")),
+            ("C'est le mon. Euh. Adresse inconnue.", None),
+        ] {
+            let word_by_word = dictated
+                .split(' ')
+                .map(|word| chain.apply(word))
+                .filter(|word| !word.is_empty())
+                .collect::<Vec<_>>()
+                .join(" ");
+            for live in [chain.apply(dictated), word_by_word] {
+                assert_eq!(heard(&live, &snippets).as_deref(), expected, "{live}");
+            }
         }
     }
 
