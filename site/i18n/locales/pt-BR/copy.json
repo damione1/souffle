@@ -187,7 +187,7 @@
       {
         "icon": "folder",
         "h": "Exporte o que quiser",
-        "d": "Uma reunião ou todo o seu histórico, em arquivos comuns que abrem em qualquer programa."
+        "d": "Uma reunião em Markdown, JSON, SRT ou VTT, ou todo o seu histórico em arquivos comuns."
       },
       {
         "icon": "trash",
@@ -197,10 +197,11 @@
       {
         "icon": "plug",
         "h": "Conecte suas ferramentas",
-        "d": "As ferramentas que você já usa podem buscar e ler suas transcrições, sem alterá-las e no seu computador."
+        "d": "Um servidor MCP local permite que seu assistente de IA busque nas suas reuniões, em modo somente leitura. Já vem incluído e é grátis."
       }
     ],
-    "more": "Os formatos de exportação, o servidor MCP e a linha de comando estão na documentação."
+    "more": "A exportação e a pasta de dados são explicadas na documentação.",
+    "moreTools": "Conecte seu assistente ou use a linha de comando"
   },
   "questions": {
     "title": "Antes de baixar.",

@@ -187,7 +187,7 @@
       {
         "icon": "folder",
         "h": "Exportez tout",
-        "d": "Une réunion ou toute l'archive, en fichiers ordinaires que vous ouvrez avec n'importe quoi."
+        "d": "Une réunion en Markdown, JSON, SRT ou VTT, ou toute l'archive en fichiers ordinaires."
       },
       {
         "icon": "trash",
@@ -197,10 +197,11 @@
       {
         "icon": "plug",
         "h": "Branchez vos propres outils",
-        "d": "Vos transcriptions peuvent être cherchées et lues par les outils que vous utilisez déjà, en lecture seule et sur votre machine."
+        "d": "Un serveur MCP local permet à votre assistant IA de chercher dans vos réunions, en lecture seule. Il est inclus et gratuit."
       }
     ],
-    "more": "Les formats d'export, le serveur MCP et la ligne de commande sont dans la doc."
+    "more": "Les exports et le dossier de données sont expliqués dans la doc.",
+    "moreTools": "Connecter votre assistant ou utiliser la ligne de commande"
   },
   "questions": {
     "title": "Avant de télécharger.",

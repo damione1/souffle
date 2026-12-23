@@ -271,7 +271,7 @@
           "p": "Je stelt deze verbinding zelf in en bepaalt welke gegevens de dienst krijgt. Soufflé schakelt nooit automatisch delen via de cloud of synchronisatie in."
         },
         {
-          "p": "Meer informatie: <a href=\"/nl/docs/privacy-and-data/#mcp\">verbind een MCP-client met je transcripten</a>."
+          "p": "Meer informatie: <a href=\"/nl/docs/mcp-and-command-line/\">verbind een MCP-client met je transcripten</a>."
         }
       ]
     },
@@ -1234,6 +1234,15 @@
         },
         {
           "p": "<strong>Correctie met woordenlijst</strong>, in Instellingen → Audio, zet de correctie uit zonder je termen te verwijderen."
+        }
+      ]
+    },
+    {
+      "id": "connected-tools",
+      "h": "MCP-server en opdrachtregel",
+      "blocks": [
+        {
+          "p": "De MCP-server en de opdrachtregel hebben nu <a href=\"/nl/docs/mcp-and-command-line/\">een eigen handleiding</a>. De server maakt zelf geen netwerkverbinding, maar de client die je verbindt, kan wat die leest naar de eigen AI-aanbieder sturen."
         }
       ]
     }

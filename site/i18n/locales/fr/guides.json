@@ -71,12 +71,22 @@
   },
   "privacy-and-data": {
     "title": "Confidentialité, données et exports de Soufflé",
-    "description": "Consultez les connexions réseau de Soufflé, le stockage local, l'export et la suppression, ainsi que MCP et le CLI. Comprenez l'exception d'un Ollama distant.",
-    "intro": "La reconnaissance vocale est locale et votre archive reste dans un dossier que vous contrôlez. Ce guide liste les connexions réseau, explique l'export et la suppression, et présente l'accès aux transcriptions par MCP ou en ligne de commande.",
+    "description": "Connexions réseau de Soufflé, stockage local, export et suppression : le détail, l'exception d'un Ollama distant et ce qu'un outil connecté peut lire.",
+    "intro": "La reconnaissance vocale est locale et votre archive reste dans un dossier que vous contrôlez. Ce guide liste les connexions réseau, explique l'export et la suppression, et dit ce qu'un outil connecté peut faire de vos transcriptions.",
     "steps": [
       "Gardez Ollama sur localhost pour que les requêtes de résumé et de retouche de la dictée restent sur ce Mac. Un serveur distant que vous choisissez reçoit le texte envoyé pour ces tâches.",
       "Dans Paramètres → Système → Données, révélez ou exportez votre archive. Sauvegardez le dossier de données avant de le déplacer ou de le supprimer.",
       "Exportez une réunion pour une transcription précise, ou l'archive entière pour l'ensemble. Connectez un client MCP seulement si vous souhaitez lui donner accès à vos transcriptions locales."
+    ]
+  },
+  "mcp-and-command-line": {
+    "title": "Serveur MCP local et ligne de commande",
+    "description": "Laissez Claude Desktop, Claude Code ou un autre client MCP chercher dans vos réunions et vos dictées Soufflé. Serveur local, en lecture seule, gratuit.",
+    "intro": "Vos transcriptions peuvent être lues par les outils que vous utilisez déjà. Le serveur ouvre la base en lecture seule et ne se connecte pas au réseau. Le client que vous connectez peut envoyer ce qu'il lit à son propre fournisseur d'IA.",
+    "steps": [
+      "Ouvrez Paramètres → Système → Serveur MCP et copiez la configuration.",
+      "Collez-la dans votre client MCP, puis relancez-le.",
+      "Demandez-lui de retrouver une réunion récente."
     ]
   },
   "troubleshooting": {

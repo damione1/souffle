@@ -187,7 +187,7 @@
       {
         "icon": "folder",
         "h": "Alles exportieren",
-        "d": "Ein Meeting oder das ganze Archiv, als gewöhnliche Dateien, die sich überall öffnen lassen."
+        "d": "Ein Meeting als Markdown, JSON, SRT oder VTT oder das ganze Archiv als gewöhnliche Dateien."
       },
       {
         "icon": "trash",
@@ -197,10 +197,11 @@
       {
         "icon": "plug",
         "h": "Eigene Tools anbinden",
-        "d": "Tools, die du schon verwendest, können deine Transkripte durchsuchen und lesen: nur mit Lesezugriff und auf deinem Mac."
+        "d": "Über einen lokalen MCP-Server kann dein KI-Assistent deine Meetings durchsuchen, nur mit Lesezugriff. Der Server ist enthalten und kostenlos."
       }
     ],
-    "more": "Exportformate, MCP-Server und Kommandozeile sind in den Anleitungen beschrieben."
+    "more": "Export und Datenordner sind in den Anleitungen erklärt.",
+    "moreTools": "Assistenten verbinden oder die Kommandozeile nutzen"
   },
   "questions": {
     "title": "Vor dem Download.",

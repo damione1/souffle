@@ -72,11 +72,21 @@
   "privacy-and-data": {
     "title": "Privacy, dati locali ed esportazione in Soufflé",
     "description": "Quali connessioni di rete usa Soufflé, dove salva i dati sul Mac, come esportarli o eliminarli e che cosa cambia con un server Ollama remoto.",
-    "intro": "In Soufflé il riconoscimento vocale avviene in locale e l'archivio si trova in una cartella che controlli tu. Dopo il download del modello, la trascrizione funziona offline. Questa guida elenca le connessioni di rete, spiega come esportare ed eliminare i dati e mostra come usare le trascrizioni con un client MCP o dalla riga di comando.",
+    "intro": "In Soufflé il riconoscimento vocale avviene in locale e l'archivio si trova in una cartella che controlli tu. Dopo il download del modello, la trascrizione funziona offline. Questa guida elenca le connessioni di rete, spiega come esportare ed eliminare i dati e dice che cosa può fare con le trascrizioni uno strumento collegato.",
     "steps": [
       "Lascia Ollama su localhost se vuoi che le richieste per riepiloghi e rifinitura restino su questo Mac. Un server remoto scelto da te riceve il testo inviato per queste attività.",
       "In Impostazioni → Sistema → Dati puoi mostrare o esportare l'archivio. Fai un backup della cartella dei dati prima di spostarla o eliminarla.",
       "Per una sola trascrizione esporta la riunione; per avere tutto esporta l'archivio. Collega un client MCP solo se vuoi dargli accesso alle trascrizioni locali."
+    ]
+  },
+  "mcp-and-command-line": {
+    "title": "Server MCP locale e riga di comando",
+    "description": "Lascia che Claude Desktop, Claude Code o un altro client MCP cerchi nelle tue riunioni e dettature di Soufflé. Server locale, in sola lettura, gratuito.",
+    "intro": "Gli strumenti che usi già possono leggere le tue trascrizioni. Il server apre il database in sola lettura e non si collega alla rete. Il client che colleghi può inviare ciò che legge al proprio fornitore di AI.",
+    "steps": [
+      "Apri Impostazioni → Sistema → Server MCP e copia la configurazione.",
+      "Incollala nel tuo client MCP, poi riavvialo.",
+      "Chiedigli di trovare una riunione recente."
     ]
   },
   "troubleshooting": {

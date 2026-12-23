@@ -271,7 +271,7 @@
           "p": "Configuri tu questo collegamento e scegli quali dati riceve il servizio. Soufflé non attiva automaticamente nessuna condivisione o sincronizzazione nel cloud."
         },
         {
-          "p": "Per saperne di più: <a href=\"/it/docs/privacy-and-data/#mcp\">collega un client MCP alle tue trascrizioni</a>."
+          "p": "Per saperne di più: <a href=\"/it/docs/mcp-and-command-line/\">collega un client MCP alle tue trascrizioni</a>."
         }
       ]
     },
@@ -1234,6 +1234,15 @@
         },
         {
           "p": "<strong>Correzione con dizionario</strong>, in Impostazioni → Audio, disattiva la correzione senza eliminare i tuoi termini."
+        }
+      ]
+    },
+    {
+      "id": "connected-tools",
+      "h": "Server MCP e riga di comando",
+      "blocks": [
+        {
+          "p": "Il server MCP e la riga di comando hanno ora <a href=\"/it/docs/mcp-and-command-line/\">una guida dedicata</a>. Il server non apre connessioni di rete proprie, ma il client che colleghi può inviare ciò che legge al proprio fornitore di AI."
         }
       ]
     }
