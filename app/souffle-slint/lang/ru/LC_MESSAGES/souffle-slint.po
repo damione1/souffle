@@ -519,6 +519,10 @@ msgstr "Языки: {} и другие (всего {})"
 msgid "onboarding.model.languages.total"
 msgstr "Языки: всего {}"
 
+#: ui/onboarding_view.slint:55
+msgid "onboarding.model.downloadSize"
+msgstr "Скачивание: {}"
+
 #: ui/onboarding_view.slint:406
 msgid "onboarding.model.languages.notUnderstood"
 msgstr "Эта модель не понимает русский язык."
@@ -685,6 +689,10 @@ msgstr "Завершение записи встречи заняло больш
 #: ui/components/error_labels.slint:29
 msgid "home.microphone.denied"
 msgstr "Диктовка невозможна: у Soufflé нет разрешения «Микрофон»."
+
+#: ui/components/error_labels.slint:32
+msgid "home.capture.restart"
+msgstr "Захват звука остановлен. Перезапустите Soufflé, чтобы снова записывать."
 
 #: ui/components/live_transcript_paragraph.slint:55
 msgid "recording.correct"

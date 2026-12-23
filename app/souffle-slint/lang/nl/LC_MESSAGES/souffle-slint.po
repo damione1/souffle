@@ -516,6 +516,10 @@ msgstr "Talen: {} en andere ({} in totaal)"
 msgid "onboarding.model.languages.total"
 msgstr "Talen: {} in totaal"
 
+#: ui/onboarding_view.slint:55
+msgid "onboarding.model.downloadSize"
+msgstr "Downloadgrootte: {}"
+
 #: ui/onboarding_view.slint:406
 msgid "onboarding.model.languages.notUnderstood"
 msgstr "Dit model verstaat geen Nederlands."
@@ -681,6 +685,10 @@ msgstr "Het afronden van de vergadering duurde langer dan 30 seconden."
 #: ui/components/error_labels.slint:29
 msgid "home.microphone.denied"
 msgstr "Dicteren is niet mogelijk: Soufflé heeft geen toestemming voor de microfoon."
+
+#: ui/components/error_labels.slint:32
+msgid "home.capture.restart"
+msgstr "De audio-opname is gestopt. Start Soufflé opnieuw om weer op te nemen."
 
 #: ui/components/live_transcript_paragraph.slint:55
 msgid "recording.correct"

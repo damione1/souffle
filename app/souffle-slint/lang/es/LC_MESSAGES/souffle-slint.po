@@ -516,6 +516,10 @@ msgstr "Idiomas: {} y otros ({} en total)"
 msgid "onboarding.model.languages.total"
 msgstr "Idiomas: {} en total"
 
+#: ui/onboarding_view.slint:55
+msgid "onboarding.model.downloadSize"
+msgstr "Descarga: {}"
+
 #: ui/onboarding_view.slint:406
 msgid "onboarding.model.languages.notUnderstood"
 msgstr "Este modelo no entiende el español."
@@ -681,6 +685,10 @@ msgstr "La finalización de la reunión superó los 30 segundos."
 #: ui/components/error_labels.slint:29
 msgid "home.microphone.denied"
 msgstr "No se puede dictar: Soufflé no tiene el permiso de Micrófono."
+
+#: ui/components/error_labels.slint:32
+msgid "home.capture.restart"
+msgstr "La captura de audio se ha detenido. Vuelve a abrir Soufflé para grabar de nuevo."
 
 #: ui/components/live_transcript_paragraph.slint:55
 msgid "recording.correct"

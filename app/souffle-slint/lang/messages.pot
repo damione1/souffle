@@ -516,6 +516,10 @@ msgstr ""
 msgid "onboarding.model.languages.total"
 msgstr ""
 
+#: ui/onboarding_view.slint:55
+msgid "onboarding.model.downloadSize"
+msgstr ""
+
 #: ui/onboarding_view.slint:406
 msgid "onboarding.model.languages.notUnderstood"
 msgstr ""
@@ -680,6 +684,10 @@ msgstr ""
 
 #: ui/components/error_labels.slint:29
 msgid "home.microphone.denied"
+msgstr ""
+
+#: ui/components/error_labels.slint:32
+msgid "home.capture.restart"
 msgstr ""
 
 #: ui/components/live_transcript_paragraph.slint:55
