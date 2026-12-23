@@ -410,6 +410,11 @@ export component MainWindow inherits Window {
     in property <int> settings-dictionary-delete-error-id;
     in property <string> settings-dictionary-delete-error;
     in property <bool> settings-dictionary-editing;
+    // Words to review, 0 once the home reminder is closed or none is left, and
+    // where the first of them starts in the list.
+    in property <int> dictionary-reminder-count;
+    in property <float> settings-dictionary-first-to-review;
+    private property <bool> dictionary-reveal-requested;
     in-out property <string> settings-new-dictionary-term-draft: "";
     in-out property <string> settings-new-dictionary-pronunciation-draft: "";
     in-out property <string> settings-new-dictionary-category-draft: "";
@@ -519,6 +524,8 @@ export component MainWindow inherits Window {
     callback settings-dictionary-edit-requested(int);
     callback settings-dictionary-cancel-edit-requested();
     callback settings-dictionary-save-edit-requested(string, string, string);
+    callback settings-dictionary-validate-requested(int);
+    callback dictionary-reminder-dismissed();
     // From Rust: the dictionary changed without the user acting on the lists.
     callback settings-dictionary-reload-requested();
     callback settings-snippet-add-requested(string, string, SnippetPlacement);
@@ -833,6 +840,15 @@ export component MainWindow inherits Window {
                     root.settings-requested();
                 }
                 calendar-event-start-requested(id) => { root.calendar-event-start-requested(id); }
+                dictionary-reminder-count: root.dictionary-reminder-count;
+                dictionary-reminder-dismissed => { root.dictionary-reminder-dismissed(); }
+                dictionary-review-requested => {
+                    root.settings-tab = SettingsTab.transcription;
+                    root.settings-dictionary-scroll-top = -root.settings-dictionary-first-to-review * 1px;
+                    root.dictionary-reveal-requested = true;
+                    root.settings-instrument-input(SettingsInteraction.open);
+                    root.settings-requested();
+                }
             }
 
             if root.recording-mode == RecordingMode.idle && root.active-meeting-id != "": MeetingDetail {
@@ -1121,6 +1137,9 @@ export component MainWindow inherits Window {
                 dictionary-delete-error-id: root.settings-dictionary-delete-error-id;
                 dictionary-delete-error: root.settings-dictionary-delete-error;
                 dictionary-editing: root.settings-dictionary-editing;
+                dictionary-reveal-requested: root.settings-open && root.dictionary-reveal-requested;
+                dictionary-revealed => { root.dictionary-reveal-requested = false; }
+                dictionary-validate-requested(id) => { root.settings-dictionary-validate-requested(id); }
                 new-dictionary-term-draft <=> root.settings-new-dictionary-term-draft;
                 new-dictionary-pronunciation-draft <=> root.settings-new-dictionary-pronunciation-draft;
                 new-dictionary-category-draft <=> root.settings-new-dictionary-category-draft;

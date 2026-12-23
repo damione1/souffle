@@ -1,5 +1,5 @@
 import { AppText, Typography } from "@typography";
-import { FieldSetAppearance, ButtonIntent, ControlSize, KitBadge, KitButton, KitFieldSeparator, KitFieldSet, KitSegmentedControl, KitSurface, KitText, KitTextField, KitThemeContext, LayoutSpace, ListView, OptionRow, Ownership, SurfaceLevel, TypographyRole, TextViewFont, KitOverline, SegmentedAppearance, ControlWidth, SurfaceBorder } from "@kit";
+import { FieldSetAppearance, ButtonIntent, ControlSize, KitBadge, KitButton, KitFieldSeparator, KitFieldSet, KitSegmentedControl, KitSurface, KitText, KitTextField, KitThemeContext, LayoutSpace, ListView, OptionRow, Ownership, SurfaceLevel, Tone, TypographyRole, TextViewFont, KitOverline, SegmentedAppearance, ControlWidth, SurfaceBorder } from "@kit";
 import { LucideFiles } from "@kit-icons/files.slint";
 import { Theme } from "../../theme.slint";
 import { DictionaryLearningMode } from "../../types.slint";
@@ -10,6 +10,8 @@ export struct DictionaryRow {
     term: string,
     aliases-display: string,
     category: string,
+    // What automatic learning added and nobody checked yet; empty once reviewed.
+    to-review: string,
 }
 
 export struct DictionaryLearningOption { mode: DictionaryLearningMode }
@@ -48,6 +50,12 @@ export component DictionarySection inherits VerticalLayout {
     // (`connect_dictionary_editing` in lists_ui.rs), as for snippets.
     in property <bool> editing;
 
+    // Asks for the list to be scrolled into view. The timer answers once the
+    // section is laid out, which it is not yet when Settings have just opened.
+    in property <bool> reveal-requested;
+
+    callback revealed();
+    callback validate-requested(int);
     callback learning-mode-changed(DictionaryLearningMode);
     callback suggestion-accept-requested(int);
     callback suggestion-dismiss-requested(int);
@@ -71,6 +79,12 @@ export component DictionarySection inherits VerticalLayout {
 
     spacing: 20px;
     alignment: start;
+
+    Timer {
+        interval: 10ms;
+        running: root.reveal-requested;
+        triggered => { root.revealed(); }
+    }
 
     KitFieldSet {
         theme: KitThemeContext.current;
@@ -304,7 +318,7 @@ export component DictionarySection inherits VerticalLayout {
 
         for row in root.entries: Rectangle {
             width: dictionary-list.visible-width;
-            height: root.delete-error != "" && root.delete-error-id == row.id ? 72px : 51px;
+            height: 51px + (row.to-review != "" ? 34px : 0px) + (root.delete-error != "" && root.delete-error-id == row.id ? 21px : 0px);
 
             KitFieldSeparator { y: 0px; }
             VerticalLayout {
@@ -331,6 +345,8 @@ export component DictionarySection inherits VerticalLayout {
                         text: row.aliases-display;
                         role: TypographyRole.caption;
                         font: TextViewFont.monospace;
+                        // One line leaves the review line its room.
+                        wrap: row.to-review != "" ? TextWrap.no-wrap : TextWrap.word-wrap;
                         overflow: elide;
                         vertical-alignment: center;
                         horizontal-stretch: 1;
@@ -362,6 +378,37 @@ export component DictionarySection inherits VerticalLayout {
                             disabled: root.editing;
                             activated => { root.delete-requested(row.id); }
                         }
+                    }
+                }
+
+                if row.to-review != "": HorizontalLayout {
+                    spacing: 12px;
+                    VerticalLayout {
+                        alignment: center;
+                        horizontal-stretch: 0;
+                        KitBadge {
+                            text: @tr("settings.dictionary.review.badge");
+                            tone: Tone.warning;
+                            subtle: true;
+                            dot: true;
+                        }
+                    }
+                    KitText {
+                        text: row.to-review;
+                        role: TypographyRole.caption;
+                        tone: Tone.warning;
+                        font: TextViewFont.monospace;
+                        wrap: no-wrap;
+                        overflow: elide;
+                        vertical-alignment: center;
+                        horizontal-stretch: 1;
+                    }
+                    CompactButton {
+                        text: @tr("settings.dictionary.review.validate");
+                        accessible-label: @tr("settings.dictionary.review.validateLabel", row.term);
+                        intent: ButtonIntent.primary;
+                        horizontal-stretch: 0;
+                        activated => { root.validate-requested(row.id); }
                     }
                 }
 

@@ -181,6 +181,18 @@ pub const CREATE_DICTIONARY_OBSERVATIONS: &str = "
     );
 ";
 
+/// Aliases that automatic learning added and the user has not checked yet. A
+/// word is to be reviewed while it has a row here. `reminder_dismissed` is set
+/// on the rows the home reminder was closed for.
+pub const CREATE_DICTIONARY_UNREVIEWED: &str = "
+    CREATE TABLE IF NOT EXISTS dictionary_unreviewed (
+        entry_id INTEGER NOT NULL REFERENCES dictionary(id) ON DELETE CASCADE,
+        alias TEXT NOT NULL,
+        reminder_dismissed INTEGER NOT NULL DEFAULT 0 CHECK(reminder_dismissed IN (0, 1)),
+        PRIMARY KEY (entry_id, alias)
+    );
+";
+
 /// Voice snippets (SOU-035). `trigger_key` is the case- and accent-folded
 /// form of `trigger` (see `db::snippets::fold_trigger`); uniqueness lives on
 /// it so two spellings of one trigger never coexist.

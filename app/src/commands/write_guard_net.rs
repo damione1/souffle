@@ -126,6 +126,10 @@ const EXEMPT_WRITES: &[(&str, &str)] = &[
         "pill visibility only, no capture or persisted state",
     ),
     (
+        "dismiss_dictionary_reminder",
+        "marks a home reminder as read, no dictionary rule and no capture state",
+    ),
+    (
         "dismiss_dictionary_suggestion",
         "local suggestion queue, never rewrites a transcript",
     ),
@@ -249,6 +253,10 @@ const EXEMPT_WRITES: &[(&str, &str)] = &[
     (
         "update_snippet",
         "snippet catalog is independent of the audio lifecycle",
+    ),
+    (
+        "validate_dictionary_entry",
+        "clears a review mark, the rules a running pipeline uses do not change",
     ),
 ];
 

@@ -3374,3 +3374,29 @@ msgstr "Riprova"
 #: ui/components/settings/about_section.slint:56
 msgid "update.dialog.download"
 msgstr "Scarica aggiornamento"
+
+#: ui/components/settings/dictionary_section.slint:388
+msgid "settings.dictionary.review.badge"
+msgstr "Da rivedere"
+
+#: ui/components/settings/dictionary_section.slint:405
+msgid "settings.dictionary.review.validate"
+msgstr "Conferma"
+
+#: ui/components/settings/dictionary_section.slint:406
+msgid "settings.dictionary.review.validateLabel"
+msgstr "Conferma {}"
+
+#: ui/idle_view.slint:151
+msgid "home.dictionaryReview.title"
+msgid_plural "home.dictionaryReview.title.plural"
+msgstr[0] "{n} parola da rivedere nel dizionario"
+msgstr[1] "{n} parole da rivedere nel dizionario"
+
+#: ui/idle_view.slint:152
+msgid "home.dictionaryReview.hint"
+msgstr "Soufflé ha aggiunto ciò che ha imparato dalle tue correzioni. Il dizionario corregge le tue trascrizioni: un errore che si ripete può venire da lì."
+
+#: ui/idle_view.slint:153
+msgid "home.dictionaryReview.open"
+msgstr "Apri il dizionario"

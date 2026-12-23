@@ -3383,3 +3383,30 @@ msgstr "Повторить"
 #: ui/components/settings/about_section.slint:56
 msgid "update.dialog.download"
 msgstr "Скачать обновление"
+
+#: ui/components/settings/dictionary_section.slint:388
+msgid "settings.dictionary.review.badge"
+msgstr "На проверку"
+
+#: ui/components/settings/dictionary_section.slint:405
+msgid "settings.dictionary.review.validate"
+msgstr "Подтвердить"
+
+#: ui/components/settings/dictionary_section.slint:406
+msgid "settings.dictionary.review.validateLabel"
+msgstr "Подтвердить {}"
+
+#: ui/idle_view.slint:151
+msgid "home.dictionaryReview.title"
+msgid_plural "home.dictionaryReview.title.plural"
+msgstr[0] "{n} слово в словаре на проверку"
+msgstr[1] "{n} слова в словаре на проверку"
+msgstr[2] "{n} слов в словаре на проверку"
+
+#: ui/idle_view.slint:152
+msgid "home.dictionaryReview.hint"
+msgstr "Soufflé добавил то, чему научился на ваших исправлениях. Словарь исправляет ваши транскрипции: повторяющаяся ошибка может быть связана с ним."
+
+#: ui/idle_view.slint:153
+msgid "home.dictionaryReview.open"
+msgstr "Открыть словарь"

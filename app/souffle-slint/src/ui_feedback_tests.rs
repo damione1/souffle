@@ -743,6 +743,169 @@ fn open_settings_follow_what_is_learned_and_keep_the_entry_being_edited() {
     assert_eq!(terms(), ["Ollama 2"]);
 }
 
+/// The real lists on a database of their own, with the actions of the user and
+/// what the backend announces.
+struct LearnedWords {
+    window: MainWindow,
+    state: Arc<AppState>,
+    _dir: tempfile::TempDir,
+}
+
+impl LearnedWords {
+    fn new() -> Self {
+        let window = main_window();
+        slint::select_bundled_translation("en").expect("bundled translation");
+        window.set_onboarding_open(false);
+        let dir = tempfile::tempdir().unwrap();
+        let state = state_in(dir.path());
+        let models = crate::lists_ui::SettingsListModels::install(&window);
+        crate::lists_ui::connect_dictionary_reload(&window, state.clone(), models.clone());
+        crate::lists_ui::connect_dictionary_review(&window, state.clone(), models);
+        Self {
+            window,
+            state,
+            _dir: dir,
+        }
+    }
+
+    fn learn(&self, misspelling: &str, term: &str) {
+        for dictation in ["first", "second"] {
+            self.state
+                .db
+                .observe_correction(misspelling, term, dictation)
+                .unwrap();
+        }
+        self.reload();
+    }
+
+    fn reload(&self) {
+        crate::dispatch_native_action(
+            &self.window,
+            &self.state,
+            &crate::StartupPresentationGate::new(),
+            souffle_lib::native::bridge::NativeAction::DictionaryChanged,
+        );
+    }
+
+    fn count(&self, role: AccessibleRole, label: &str) -> usize {
+        let label = label.to_string();
+        self.window
+            .root_element()
+            .query_descendants()
+            .match_predicate(move |element| {
+                element.accessible_role() == Some(role)
+                    && element
+                        .accessible_label()
+                        .is_some_and(|text| text == label.as_str())
+            })
+            .find_all()
+            .len()
+    }
+}
+
+/// SOU-363 AC1, AC2 and AC3.
+#[test]
+fn a_learned_word_is_marked_on_its_row_until_it_is_validated() {
+    let words = LearnedWords::new();
+    let window = &words.window;
+    words
+        .state
+        .db
+        .add_dictionary_entry("Ollama", Some("Olama"), None)
+        .unwrap();
+    window.set_settings_open(true);
+    window.set_settings_tab(SettingsTab::Transcription);
+    words.learn("Kubernetis", "Kubernetes");
+    let marks = || words.count(AccessibleRole::Text, "To review");
+    settle_until("the learned word is marked", || marks() == 1);
+    assert_eq!(words.count(AccessibleRole::Button, "Confirm Ollama"), 0);
+    let height = window.get_settings_dictionary_content_height();
+
+    click(
+        window,
+        &labelled(window, AccessibleRole::Button, &["Confirm Kubernetes"]),
+    );
+    settle_until("the mark is gone", || marks() == 0);
+    assert_eq!(window.get_settings_dictionary_count(), 2);
+    assert!(window.get_settings_dictionary_content_height() < height);
+    slint::select_bundled_translation("fr").expect("bundled translation");
+}
+
+/// SOU-363 AC5, AC6 and AC7.
+#[test]
+fn the_home_reminder_opens_the_list_and_comes_back_only_for_a_new_word() {
+    let words = LearnedWords::new();
+    let window = &words.window;
+    window
+        .window()
+        .set_size(slint::PhysicalSize::new(WIDTH, 760));
+    for index in 0..40 {
+        let term = format!("Alpha {index:02}");
+        words
+            .state
+            .db
+            .add_dictionary_entry(&term, None, None)
+            .unwrap();
+    }
+    words.reload();
+    settle_until("the list is read", || {
+        window.get_settings_dictionary_count() == 40
+    });
+    assert_eq!(window.get_dictionary_reminder_count(), 0);
+
+    words.learn("Kubernetis", "Kubernetes");
+    words.learn("Olama", "Ollama");
+    let shown = |count| {
+        let title = format!("{count} words to review in the dictionary");
+        words.count(AccessibleRole::Groupbox, &title) == 1
+    };
+    settle_until("the reminder counts both words", || shown(2));
+    let hint = "Soufflé added what it learned from your corrections. The dictionary corrects your transcriptions: a mistake that keeps coming back may come from it.";
+    assert_eq!(words.count(AccessibleRole::Text, hint), 1);
+
+    let open = labelled(window, AccessibleRole::Button, &["Open the dictionary"]);
+    click(window, &open);
+    settle();
+    assert!(window.get_settings_open());
+    assert_eq!(window.get_settings_tab(), SettingsTab::Transcription);
+    // Only the rows on screen exist: the list is scrolled to the first word to
+    // review, and the page to the list.
+    let validate = labelled(window, AccessibleRole::Button, &["Confirm Kubernetes"]);
+    assert!(
+        (0.0..760.0).contains(&centre(&validate).y),
+        "{:?}",
+        centre(&validate)
+    );
+
+    window.set_settings_open(false);
+    settle();
+    let close = ElementQuery::from_root(window)
+        .match_inherits("StatusBanner")
+        .find_first()
+        .expect("the reminder")
+        .query_descendants()
+        .match_inherits("KitIconButton")
+        .find_first()
+        .expect("its close button");
+    click(window, &close);
+    let waiting = || {
+        let entries = words.state.db.list_dictionary_entries().unwrap();
+        let mut aliases = entries.iter().flat_map(|entry| &entry.to_review);
+        aliases.any(|review| !review.reminder_dismissed)
+    };
+    settle_until("the choice is stored", || !waiting());
+    words.reload();
+    for _ in 0..20 {
+        std::thread::sleep(std::time::Duration::from_millis(5));
+        settle();
+        assert_eq!(window.get_dictionary_reminder_count(), 0);
+    }
+
+    words.learn("Damian", "Damien");
+    settle_until("a new word brings it back with all of them", || shown(3));
+    slint::select_bundled_translation("fr").expect("bundled translation");
+}
+
 #[derive(Clone, Copy, Debug)]
 enum EditorKind {
     LiveMeeting,

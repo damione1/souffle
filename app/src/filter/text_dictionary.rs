@@ -442,6 +442,7 @@ mod tests {
             pronunciation: None,
             category: None,
             created_at: String::new(),
+            to_review: Vec::new(),
         }
     }
 

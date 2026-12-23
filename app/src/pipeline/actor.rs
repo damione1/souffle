@@ -2944,6 +2944,7 @@ mod tests {
             pronunciation: aliases.map(str::to_string),
             category: None,
             created_at: String::new(),
+            to_review: Vec::new(),
         };
         let config = PipelineConfig {
             vad_model_path: None,

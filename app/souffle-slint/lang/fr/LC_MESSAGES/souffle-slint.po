@@ -3450,3 +3450,29 @@ msgstr "{} Ko"
 #: ui/components/size_labels.slint:12
 msgid "storage.size.downloadProgress"
 msgstr "{} / {} Mo"
+
+#: ui/components/settings/dictionary_section.slint:388
+msgid "settings.dictionary.review.badge"
+msgstr "À valider"
+
+#: ui/components/settings/dictionary_section.slint:405
+msgid "settings.dictionary.review.validate"
+msgstr "Valider"
+
+#: ui/components/settings/dictionary_section.slint:406
+msgid "settings.dictionary.review.validateLabel"
+msgstr "Valider {}"
+
+#: ui/idle_view.slint:151
+msgid "home.dictionaryReview.title"
+msgid_plural "home.dictionaryReview.title.plural"
+msgstr[0] "{n} mot à valider dans le dictionnaire"
+msgstr[1] "{n} mots à valider dans le dictionnaire"
+
+#: ui/idle_view.slint:152
+msgid "home.dictionaryReview.hint"
+msgstr "Soufflé a ajouté ce qu'il a appris de vos corrections. Le dictionnaire corrige vos transcriptions : une erreur qui se répète peut venir de lui."
+
+#: ui/idle_view.slint:153
+msgid "home.dictionaryReview.open"
+msgstr "Ouvrir le dictionnaire"
