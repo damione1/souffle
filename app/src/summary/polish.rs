@@ -1383,7 +1383,7 @@ fn judge_polish_response(
     };
     let text = super::formatters::apply_post_polish_formatters(&text);
     let text = match instructed_in {
-        Some(language) => strip_answer_labels(language, &text, input),
+        Some(language) => strip_answer_labels(template_id, language, &text, input),
         None => text,
     };
     let text = strip_prompt_leakage(&text, input);
