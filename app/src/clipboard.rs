@@ -92,6 +92,11 @@ pub fn paste_text(text: &str, delay_ms: u64, method: PasteMethod) -> Result<(), 
     Ok(())
 }
 
+/// The text on the clipboard, when it holds some.
+pub fn text() -> Option<String> {
+    Clipboard::new().ok()?.get_text().ok()
+}
+
 /// Write `text` to the clipboard without pasting: no synthetic Cmd+V, no AX.
 /// Backs the tray's "Copy Last Transcription" action, which exists partly to
 /// work around SOU-010 (a paste landing with the wrong clipboard contents):
@@ -100,6 +105,11 @@ pub fn paste_text(text: &str, delay_ms: u64, method: PasteMethod) -> Result<(), 
 /// otherwise `restore_clipboard` would see its own text still on the
 /// pasteboard and dutifully overwrite this copy with the pre-paste clipboard.
 pub fn copy_text(text: &str) -> Result<(), String> {
+    // As in `paste_text`: nothing to copy must not empty the clipboard.
+    if is_blank(text) {
+        return Ok(());
+    }
+
     // Hold RESTORE across cancel + write: otherwise a restore that already
     // passed `take_if_current` can still `set_text` the pre-paste clipboard
     // after this copy returns. Same mutex as `restore_clipboard`.
@@ -628,6 +638,14 @@ mod tests {
         // any permission check or Enigo init.
         assert_eq!(paste_text("   ", 0, PasteMethod::Clipboard), Ok(()));
         assert_eq!(paste_text("", 0, PasteMethod::Type), Ok(()));
+    }
+
+    /// SOU-338 AC4: a snippet of an empty clipboard is copied without error
+    /// when the automatic paste is off.
+    #[test]
+    fn copy_text_is_a_no_op_for_blank_text() {
+        assert_eq!(copy_text(""), Ok(()));
+        assert_eq!(copy_text(" \n"), Ok(()));
     }
 
     #[test]

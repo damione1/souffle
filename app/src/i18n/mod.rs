@@ -330,6 +330,8 @@ pub struct MessageStrings {
     /// Title of a new meeting, in the date order of the language. Holds
     /// `{day}`, `{month}` and `{year}`, all numbers.
     pub meeting_title: &'static str,
+    /// A date, with the placeholders and the order of `meeting_title`.
+    pub date: &'static str,
     /// Holds `{version}`.
     pub updated_to: &'static str,
     /// Shown in the update dialog when a release has no notes.
@@ -421,6 +423,7 @@ mod tests {
             messages:
                 MessageStrings {
                     meeting_title,
+                    date,
                     updated_to,
                     see_release_notes,
                     dictation_copied,
@@ -488,6 +491,7 @@ mod tests {
             (*shortcut_a11y, ["key"].as_slice()),
             (*meeting_starts_soon, ["minutes"].as_slice()),
             (*meeting_title, ["day", "month", "year"].as_slice()),
+            (*date, ["day", "month", "year"].as_slice()),
             (*updated_to, ["version"].as_slice()),
             (*dictation_copy_failed, ["error"].as_slice()),
             (*folder_picker_failed, ["error"].as_slice()),

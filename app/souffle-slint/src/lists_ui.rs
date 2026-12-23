@@ -9,11 +9,12 @@
 //! lists themselves are kit `ListView`s (SOU-229), which create a row only
 //! while it is on screen, so these models hold every entry.
 
-use crate::{DictionaryRow, DictionarySuggestionRow, MainWindow, SnippetRow};
+use crate::{DictionaryRow, DictionarySuggestionRow, MainWindow, SnippetRow, SnippetTriggers};
 use slint::{ComponentHandle, Model, VecModel};
 use souffle_lib::db::dictionary::DictionarySuggestion;
 use souffle_lib::db::snippets::SnippetEntry;
 use souffle_lib::filter::DictionaryEntry;
+use souffle_lib::snippets::SnippetPlacement;
 use std::cell::Cell;
 use std::rc::Rc;
 
@@ -85,7 +86,7 @@ const DICTIONARY_ERROR_ROW_HEIGHT_PX: f32 = 72.0;
 const SUGGESTION_ROW_HEIGHT_PX: f32 = 52.0;
 const SNIPPET_ROW_HEIGHT_PX: f32 = 58.0;
 const SNIPPET_ERROR_ROW_HEIGHT_PX: f32 = 80.0;
-const SNIPPET_EDITING_ROW_HEIGHT_PX: f32 = 236.0;
+const SNIPPET_EDITING_ROW_HEIGHT_PX: f32 = 270.0;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct DictionaryAddDraft {
@@ -98,6 +99,7 @@ pub(crate) struct DictionaryAddDraft {
 pub(crate) struct SnippetDraft {
     pub trigger: String,
     pub expansion: String,
+    pub placement: SnippetPlacement,
 }
 
 #[derive(Debug)]
@@ -128,6 +130,9 @@ impl SettingsListModels {
         });
         window.set_settings_dictionary_entries(models.dictionary.clone().into());
         window.set_settings_snippets(models.snippets.clone().into());
+        let triggers = window.global::<SnippetTriggers>();
+        triggers.on_suggested_placement(|trigger| SnippetPlacement::suggested_for(&trigger).into());
+        triggers.on_too_common(|trigger| souffle_lib::snippets::is_too_common(&trigger));
         window.set_settings_dictionary_suggestions(models.suggestions.clone().into());
         models
     }
@@ -331,9 +336,9 @@ pub(crate) fn submit_dictionary_delete(
 
 pub(crate) fn submit_snippet_add(
     draft: SnippetDraft,
-    add: impl FnOnce(&str, &str) -> Result<SnippetEntry, String>,
+    add: impl FnOnce(&str, &str, SnippetPlacement) -> Result<SnippetEntry, String>,
 ) -> ListMutation<SnippetEntry, SnippetDraft> {
-    match add(&draft.trigger, &draft.expansion) {
+    match add(&draft.trigger, &draft.expansion, draft.placement) {
         Ok(entry) => ListMutation::Committed(entry),
         Err(error) => ListMutation::Rejected { draft, error },
     }
@@ -351,9 +356,9 @@ pub(crate) fn submit_snippet_delete(
 
 pub(crate) fn submit_snippet_update(
     draft: SnippetDraft,
-    update: impl FnOnce(&str, &str) -> Result<(), String>,
+    update: impl FnOnce(&str, &str, SnippetPlacement) -> Result<(), String>,
 ) -> ListMutation<(), SnippetDraft> {
-    match update(&draft.trigger, &draft.expansion) {
+    match update(&draft.trigger, &draft.expansion, draft.placement) {
         Ok(()) => ListMutation::Committed(()),
         Err(error) => ListMutation::Rejected { draft, error },
     }
@@ -423,6 +428,7 @@ mod tests {
                 id,
                 trigger: format!("trigger {id}"),
                 expansion: format!("expansion {id}"),
+                placement: SnippetPlacement::Start,
                 created_at: String::new(),
             })
             .collect();
@@ -469,6 +475,28 @@ mod tests {
         );
     }
 
+    /// SOU-338: "anywhere" is on from two words, until the box is used.
+    #[test]
+    fn a_new_snippet_follows_its_trigger_until_a_placement_is_picked() {
+        let _ = slint::platform::set_platform(Box::new(TestPlatform));
+        let window = crate::settings_kit::new_window().unwrap();
+        let _models = SettingsListModels::install(&window);
+        let triggers = window.global::<SnippetTriggers>();
+        let placement = |trigger: &str| -> SnippetPlacement {
+            triggers.invoke_new_placement(trigger.into()).into()
+        };
+        assert_eq!(placement("signature"), SnippetPlacement::Start);
+        assert_eq!(placement("signature mail"), SnippetPlacement::Anywhere);
+
+        triggers.set_new_choice(crate::SnippetPlacementChoice::Start);
+        assert_eq!(placement("signature mail"), SnippetPlacement::Start);
+        triggers.set_new_choice(crate::SnippetPlacementChoice::Anywhere);
+        assert_eq!(placement("signature"), SnippetPlacement::Anywhere);
+
+        assert!(triggers.invoke_too_common("merci".into()));
+        assert!(!triggers.invoke_too_common("signature".into()));
+    }
+
     #[test]
     fn injected_dictionary_database_failures_return_every_field_and_deleted_id() {
         let draft = DictionaryAddDraft {
@@ -503,8 +531,9 @@ mod tests {
         let add_draft = SnippetDraft {
             trigger: "adresse".into(),
             expansion: "123 rue Test".into(),
+            placement: SnippetPlacement::Start,
         };
-        match submit_snippet_add(add_draft.clone(), |_, _| {
+        match submit_snippet_add(add_draft.clone(), |_, _, _| {
             Err("injected snippet insert failure".into())
         }) {
             ListMutation::Rejected { draft, error } => {
@@ -517,8 +546,9 @@ mod tests {
         let edit_draft = SnippetDraft {
             trigger: "signature pro".into(),
             expansion: "Bien cordialement".into(),
+            placement: SnippetPlacement::Anywhere,
         };
-        match submit_snippet_update(edit_draft.clone(), |_, _| {
+        match submit_snippet_update(edit_draft.clone(), |_, _, _| {
             Err("injected snippet update failure".into())
         }) {
             ListMutation::Rejected { draft, error } => {
