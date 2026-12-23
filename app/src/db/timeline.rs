@@ -542,6 +542,33 @@ mod tests {
         );
     }
 
+    /// The history cuts the end of an excerpt that does not fit on its line:
+    /// about 60 characters are left in the narrowest window.
+    #[test]
+    fn an_excerpt_shows_the_words_it_is_there_for() {
+        let (db, _dir) = test_db();
+        let spoken = "On a bien avancé. Alors du coup je pense que la semaine prochaine \
+                      on pourra finalement relancer le fournisseur de câbles. Merci à \
+                      tous pour votre présence ce matin.";
+        spoken_meeting(&db, "m1", "Point client", 2, spoken);
+        let excerpt = |typed: &str| {
+            let mut hits = found(&db, &TimelineScope::default(), typed);
+            hits.remove(0).1.expect("an excerpt")
+        };
+
+        for typed in ["fournisseur", "le fournisseur", "relancer fourni"] {
+            let excerpt = excerpt(typed);
+            let (before, _) = excerpt.split_once("fournisseur").expect(&excerpt);
+            assert!(before.chars().count() < 45, "{typed}: {excerpt}");
+        }
+        assert_eq!(
+            excerpt("semaine"),
+            "…Alors du coup je pense que la semaine prochaine on pourra finalement \
+             relancer le fournisseur de…",
+            "a match near the start leaves room for more words"
+        );
+    }
+
     /// SOU-344 AC2.
     #[test]
     fn a_title_matches_inside_a_word_whatever_the_case_and_once() {
