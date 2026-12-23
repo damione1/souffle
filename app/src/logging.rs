@@ -119,7 +119,7 @@ pub fn set_detailed(detailed: bool) -> Result<(), String> {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
 
     #[test]
@@ -130,7 +130,20 @@ mod tests {
 
     /// A disk that takes its time, so a line is never written by luck.
     #[derive(Clone, Default)]
-    struct SlowFile(std::sync::Arc<Mutex<Vec<u8>>>);
+    pub(crate) struct SlowFile(std::sync::Arc<Mutex<Vec<u8>>>);
+
+    impl SlowFile {
+        pub(crate) fn written(&self) -> String {
+            String::from_utf8(self.0.lock().unwrap().clone()).unwrap()
+        }
+    }
+
+    /// Logging as [`init`] sets it up, to `file`.
+    pub(crate) fn subscriber_to(file: SlowFile) -> impl tracing::Subscriber + Send + Sync {
+        let (writer, guard) = tracing_appender::non_blocking(file);
+        keep_guard(Some(guard));
+        tracing_subscriber::registry().with(fmt::layer().with_ansi(false).with_writer(writer))
+    }
 
     impl std::io::Write for SlowFile {
         fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
@@ -147,17 +160,13 @@ mod tests {
     #[test]
     fn closing_the_log_writes_its_last_line_first() {
         let file = SlowFile::default();
-        let (writer, guard) = tracing_appender::non_blocking(file.clone());
-        keep_guard(Some(guard));
-        let subscriber =
-            tracing_subscriber::registry().with(fmt::layer().with_ansi(false).with_writer(writer));
 
-        tracing::subscriber::with_default(subscriber, || {
+        tracing::subscriber::with_default(subscriber_to(file.clone()), || {
             tracing::error!("the last line");
             close();
         });
 
-        let written = String::from_utf8(file.0.lock().unwrap().clone()).unwrap();
+        let written = file.written();
         assert!(written.contains("the last line"), "{written:?}");
     }
 

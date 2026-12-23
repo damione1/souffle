@@ -70,6 +70,7 @@ mod tests {
     use super::*;
     use crate::constants::{DB_FILENAME, app_data_dir};
     use crate::db::Database;
+    use crate::logging::tests::{SlowFile, subscriber_to};
 
     const CHILD: &str = "SOUFFLE_TEST_STARTUP_FAILURE";
     const TEST_IDENTIFIER: &str = "com.souffle.startup-failure-test";
@@ -102,7 +103,8 @@ mod tests {
 
     /// Runs in a process of its own, whose home is a temporary folder.
     fn fail_to_start(part: &str) -> ! {
-        logging::init();
+        let log = SlowFile::default();
+        let _logging = tracing::subscriber::set_default(subscriber_to(log.clone()));
         let failure = match part {
             "audio" => StartupFailure::Audio("no thread left".into()),
             "engine" => StartupFailure::Engine("no thread left".into()),
@@ -114,16 +116,9 @@ mod tests {
         };
         failure.exit_after(|alert| {
             println!("SHOWN {}", alert.title);
-            println!("LOG {}", logged());
+            println!("LOG {}", log.written());
             Ok(())
         })
-    }
-
-    fn logged() -> String {
-        std::fs::read_dir(logging::log_dir())
-            .unwrap()
-            .map(|entry| std::fs::read_to_string(entry.unwrap().path()).unwrap())
-            .collect()
     }
 
     #[test]
@@ -156,7 +151,6 @@ mod tests {
                 .env(CHILD, part)
                 .env("HOME", home.path())
                 .env("SOUFFLE_APP_IDENTIFIER", TEST_IDENTIFIER)
-                .env_remove("SOUFFLE_LOG")
                 .output()
                 .unwrap();
 
