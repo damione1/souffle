@@ -105,10 +105,38 @@ impl DictionaryFilter {
             }
             filter.add_term(correction.term.clone(), TermOrigin::SessionCorrection);
         }
-        for phrases in filter.phrases.values_mut() {
+        filter.sort_phrases();
+        filter
+    }
+
+    /// For a finished dictation, which the live filter may have corrected one
+    /// word at a time. A phrase is also known the way that left it: when
+    /// "boys" is an alias of its own, "fluid boys" reads "fluid Xbox" by now.
+    pub fn for_finished_dictation(entries: Vec<DictionaryEntry>) -> Self {
+        let mut filter = Self::with_session_terms(entries, &[]);
+        let mut corrected: Vec<(String, String)> = filter
+            .phrases
+            .values()
+            .flatten()
+            .filter(|phrase| phrase.lower.contains(' '))
+            .map(|phrase| {
+                let words = phrase.lower.split(' ').map(|word| filter.apply(word));
+                (words.collect::<Vec<_>>().join(" "), phrase.term.clone())
+            })
+            .collect();
+        corrected.sort();
+        for (spoken, term) in &corrected {
+            filter.add_phrase(spoken, term);
+        }
+        filter.sort_phrases();
+        filter
+    }
+
+    /// Longest first; between two of one length, the first added wins.
+    fn sort_phrases(&mut self) {
+        for phrases in self.phrases.values_mut() {
             phrases.sort_by_key(|phrase| std::cmp::Reverse(phrase.lower.chars().count()));
         }
-        filter
     }
 
     /// The first source to bring a term keeps it: the user's entry wins over
@@ -151,19 +179,28 @@ impl DictionaryFilter {
     /// text resumes, which is past `end` when a phrase of several words matched.
     fn correct_word(&self, text: &str, start: usize, end: usize, corrected: &mut String) -> usize {
         if let Some((term, resume)) = self.phrase_at(text, start, end) {
-            corrected.push_str(term);
+            push_term(corrected, term);
             return resume;
         }
-        let after_elision = start + elision_len(&text[start..end]);
-        corrected.push_str(&text[start..after_elision]);
-        if after_elision > start
-            && let Some((term, resume)) = self.phrase_at(text, after_elision, end)
+        let word = &text[start..end];
+        let elision = elision_len(word);
+        if elision > 0
+            && let Some((term, resume)) = self.phrase_at(text, start + elision, end)
         {
-            corrected.push_str(term);
+            let heard = text[start..resume].to_lowercase();
+            if !elision_opens_term(&heard, elision, &term.to_lowercase()) {
+                corrected.push_str(&word[..elision]);
+            }
+            push_term(corrected, term);
             return resume;
         }
-        let word = &text[after_elision..end];
-        corrected.push_str(self.resembling_term(word).unwrap_or(word));
+        match self.resembling_term(word) {
+            Some((kept, term)) => {
+                corrected.push_str(&word[..kept]);
+                push_term(corrected, term);
+            }
+            None => corrected.push_str(word),
+        }
         end
     }
 
@@ -181,44 +218,92 @@ impl DictionaryFilter {
             })
     }
 
-    /// The term a word is close enough to be a recognition error of. A word
-    /// that is a term already, or an ordinary word, is never one.
-    fn resembling_term(&self, word: &str) -> Option<&str> {
-        let length = word.chars().count();
-        if length < MIN_WORD_LEN {
+    /// The term a word is close enough to be a recognition error of, and how
+    /// many bytes of the word stay in front of it: its elision, unless the
+    /// term starts with it. A word that is a term already, or an ordinary
+    /// word, is never one.
+    fn resembling_term(&self, word: &str) -> Option<(usize, &str)> {
+        let elision = elision_len(word);
+        let name = HeardWord::new(&word[elision..]);
+        if name.length < MIN_WORD_LEN || self.is_term(&name) || is_common_word(&word[elision..]) {
             return None;
         }
-        let lower = word.to_lowercase();
-        if self.terms.iter().any(|term| term.lower == lower) || is_common_word(word) {
+        let whole = (elision > 0).then(|| HeardWord::new(word));
+        if whole.as_ref().is_some_and(|whole| self.is_term(whole)) {
             return None;
         }
-        let code = soundex(word);
 
-        let mut best: Option<(&str, f64)> = None;
+        let mut best: Option<(usize, &str, f64)> = None;
         for term in &self.terms {
-            let similarity = normalized_levenshtein(&lower, &term.lower);
-            let same_sound = code.is_some() && code == term.phonetic_code;
-            let close_sound = same_sound
-                && length >= MIN_PHONETIC_WORD_LEN
-                && similarity >= PHONETIC_SIMILARITY_FLOOR;
-            let accepted = match term.origin {
-                TermOrigin::Dictionary | TermOrigin::SessionCorrection => {
-                    close_sound || similarity >= LEVENSHTEIN_THRESHOLD
+            let behind_elision = term.score(&name);
+            // "l'ENA" is no "Lena": without an elision of its own, a term
+            // must resemble what is behind this one first.
+            let (kept, score) = match &whole {
+                Some(whole)
+                    if (behind_elision.is_some() || elision_len(&term.text) > 0)
+                        && elision_opens_term(&whole.lower, elision, &term.lower) =>
+                {
+                    (0, term.score(whole))
                 }
-                TermOrigin::SessionTerm => close_sound,
+                Some(_) | None => (elision, behind_elision),
             };
-            // A shared sound breaks a tie between two close spellings.
-            let score = if same_sound {
-                similarity + 0.1
-            } else {
-                similarity
-            };
-            if accepted && best.is_none_or(|(_, best_score)| score > best_score) {
-                best = Some((&term.text, score));
+            if let Some(score) = score
+                && best.is_none_or(|(_, _, best_score)| score > best_score)
+            {
+                best = Some((kept, &term.text, score));
             }
         }
-        best.map(|(term, _)| term)
+        best.map(|(kept, term, _)| (kept, term))
     }
+
+    fn is_term(&self, word: &HeardWord) -> bool {
+        self.terms.iter().any(|term| term.lower == word.lower)
+    }
+}
+
+/// A dictated word, as it is compared with every term.
+struct HeardWord {
+    lower: String,
+    length: usize,
+    code: Option<String>,
+}
+
+impl HeardWord {
+    fn new(word: &str) -> Self {
+        Self {
+            lower: word.to_lowercase(),
+            length: word.chars().count(),
+            code: soundex(word),
+        }
+    }
+}
+
+impl Term {
+    /// How close `word` is, `None` when too far to be a recognition error.
+    fn score(&self, word: &HeardWord) -> Option<f64> {
+        let similarity = normalized_levenshtein(&word.lower, &self.lower);
+        let same_sound = word.code.is_some() && word.code == self.phonetic_code;
+        let close_sound = same_sound
+            && word.length >= MIN_PHONETIC_WORD_LEN
+            && similarity >= PHONETIC_SIMILARITY_FLOOR;
+        let accepted = match self.origin {
+            TermOrigin::Dictionary | TermOrigin::SessionCorrection => {
+                close_sound || similarity >= LEVENSHTEIN_THRESHOLD
+            }
+            TermOrigin::SessionTerm => close_sound,
+        };
+        // A shared sound breaks a tie between two close spellings.
+        let bonus = if same_sound { 0.1 } else { 0.0 };
+        accepted.then_some(similarity + bonus)
+    }
+}
+
+/// Writes `term`, without the symbol it starts with when the text already has
+/// it there: "@damien" read a second time must not become "@@damien".
+fn push_term(corrected: &mut String, term: &str) {
+    let symbol = term.find(char::is_alphanumeric).unwrap_or(0);
+    let written = corrected.ends_with(&term[..symbol]);
+    corrected.push_str(if written { &term[symbol..] } else { term });
 }
 
 /// A term is written the way the dictionary spells it ("github" becomes
@@ -258,6 +343,15 @@ pub(super) fn elision_len(word: &str) -> usize {
         .find(|(_, c)| is_apostrophe(*c))
         .filter(|(offset, _)| ELISIONS.contains(&word[..*offset].to_lowercase().as_str()))
         .map_or(0, |(offset, apostrophe)| offset + apostrophe.len_utf8())
+}
+
+/// Whether the first `elision` bytes of `heard_lower` are how the term itself
+/// starts ("N'Diaye" for "Ndiaye", "L'Oreal" for "L'Oréal"), and not a word in
+/// front of it ("l'Ollama").
+fn elision_opens_term(heard_lower: &str, elision: usize, term_lower: &str) -> bool {
+    term_lower.starts_with(heard_lower[..elision].trim_end_matches(is_apostrophe))
+        && normalized_levenshtein(heard_lower, term_lower)
+            > normalized_levenshtein(&heard_lower[elision..], term_lower)
 }
 
 /// Where `phrase_lower` ends when `text` holds it at `start`, whatever the
@@ -708,6 +802,44 @@ mod tests {
         );
         // A close spelling is judged on the word behind the elision too.
         assert_eq!(f.apply("l'Ollamma"), "l'Ollama");
+    }
+
+    #[test]
+    fn an_elision_that_is_part_of_the_name_is_corrected_with_it() {
+        for (term, alias, dictated, expected) in [
+            ("Ndiaye", None, "avec N'Diaye", "avec Ndiaye"),
+            ("Ndiaye", Some("Diaye"), "avec N'Diaye", "avec Ndiaye"),
+            ("L'Oréal", None, "chez L'Oreal", "chez L'Oréal"),
+            ("L'Oréal", None, "chez L’Oreal", "chez L'Oréal"),
+            ("L'Oréal", Some("Oreal"), "chez L'Oreal", "chez L'Oréal"),
+            ("D'Angelo", None, "voir D'Angello", "voir D'Angelo"),
+        ] {
+            let f = DictionaryFilter::with_session_terms(
+                vec![DictionaryEntry {
+                    pronunciation: alias.map(str::to_string),
+                    ..entry(term)
+                }],
+                &[],
+            );
+            assert_eq!(f.apply(dictated), expected, "{term}, alias {alias:?}");
+            assert_eq!(f.apply(expected), expected, "{term}, alias {alias:?}");
+        }
+    }
+
+    #[test]
+    fn an_elision_in_front_of_another_name_does_not_make_it_the_term() {
+        let f = DictionaryFilter::with_session_terms(
+            vec![entry("Lena"), entry("Ollama")],
+            &["Loïse".to_string(), "D'Angelo".to_string()],
+        );
+        for dictated in [
+            "il a fait l'ENA",
+            "dans l'Oise",
+            "le serveur d'Ollama",
+            "le livre d'Angelo",
+        ] {
+            assert_eq!(f.apply(dictated), dictated);
+        }
     }
 
     #[test]

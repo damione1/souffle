@@ -92,9 +92,12 @@ pub fn paste_text(text: &str, delay_ms: u64, method: PasteMethod) -> Result<(), 
     Ok(())
 }
 
-/// The text on the clipboard, when it holds some.
+/// The text the user has on the clipboard, when it holds some. The previous
+/// dictation can still be there, waiting for its restore.
 pub fn text() -> Option<String> {
-    Clipboard::new().ok()?.get_text().ok()
+    let burst = lock_restore();
+    let held = Clipboard::new().ok()?.get_text().ok();
+    burst.users_text(held)
 }
 
 /// Write `text` to the clipboard without pasting: no synthetic Cmd+V, no AX.
@@ -232,7 +235,7 @@ fn paste_via_cmd_v(text: &str, delay_ms: u64, enigo: &mut Enigo) -> Result<(), S
     // immediately so an overlapping paste during verify/⌘V keeps the
     // pre-burst clipboard, not the transcription.
     let previous = PasteboardSnapshot::from_pasteboard();
-    let restore_gen = register_restore(previous);
+    let restore_gen = register_restore(previous, text);
 
     let mut clipboard = Clipboard::new().map_err(|e| format!("Clipboard init: {e}"))?;
     clipboard
@@ -394,6 +397,8 @@ pub fn test_paste_keycode() -> Result<u16, String> {
 struct RestoreBurst {
     generation: u64,
     original: Option<PasteboardSnapshot>,
+    /// What the latest paste wrote over `original`.
+    pasted: String,
 }
 
 /// Accessibility is missing: write `text` for a manual ⌘V and return the
@@ -433,6 +438,7 @@ impl RestoreBurst {
         Self {
             generation: 0,
             original: None,
+            pasted: String::new(),
         }
     }
 
@@ -451,6 +457,17 @@ impl RestoreBurst {
             return None;
         }
         Some(self.original.take())
+    }
+
+    /// The text on the clipboard of the user, `held` being what the
+    /// pasteboard serves now: a paste not undone yet is not theirs.
+    fn users_text(&self, held: Option<String>) -> Option<String> {
+        match &self.original {
+            Some(original) if holds_text(held.as_deref(), &self.pasted) => {
+                original.first_plain_text()
+            }
+            Some(_) | None => held,
+        }
     }
 
     /// Disown any in-flight restore: bumping the generation makes its
@@ -474,8 +491,10 @@ fn cancel_pending_restore() {
     lock_restore().cancel_pending_restore();
 }
 
-fn register_restore(previous: Option<PasteboardSnapshot>) -> Option<u64> {
-    let (generation, has_snapshot) = lock_restore().begin(previous);
+fn register_restore(previous: Option<PasteboardSnapshot>, pasted: &str) -> Option<u64> {
+    let mut burst = lock_restore();
+    let (generation, has_snapshot) = burst.begin(previous);
+    burst.pasted = pasted.to_string();
     has_snapshot.then_some(generation)
 }
 
@@ -708,6 +727,32 @@ mod tests {
             burst.take_if_current(second),
             Some(text_snap("notes")),
             "the newest restore puts back what was there before either paste"
+        );
+    }
+
+    /// SOU-338: a dictation pasted while the next one ends is still on the
+    /// pasteboard when a `{clipboard}` snippet of that next one reads it.
+    #[test]
+    fn a_paste_waiting_for_its_restore_is_not_the_text_of_the_user() {
+        let held = |text: &str| Some(text.to_string());
+        let mut burst = RestoreBurst::new();
+        assert_eq!(burst.users_text(held("link")), held("link"));
+
+        let (generation, _) = burst.begin(text_snap("link"));
+        burst.pasted = "first dictation".to_string();
+        assert_eq!(burst.users_text(held("link")), held("link"));
+        assert_eq!(burst.users_text(held("first dictation")), held("link"));
+        assert_eq!(
+            burst.users_text(held("copied since")),
+            held("copied since"),
+            "the user copied something else in the meantime"
+        );
+
+        let _ = burst.take_if_current(generation);
+        assert_eq!(
+            burst.users_text(held("first dictation")),
+            held("first dictation"),
+            "once nothing waits to be restored, the pasteboard is the user's"
         );
     }
 

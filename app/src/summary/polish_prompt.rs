@@ -363,23 +363,42 @@ fn sound_alike(heard: &str, target: &str) -> bool {
 }
 
 /// Drops the label a model may repeat before its answer, and any further
-/// example it goes on to make up. A label that was dictated stays.
+/// example it goes on to make up. The answer then has the word of the label
+/// more often than the dictation: a label that was dictated stays.
 pub(super) fn strip_answer_labels(
+    template_id: &str,
     language: LanguageCode,
     answer: &str,
     transcript: &str,
 ) -> String {
-    let wording = wording(language);
-    let is_labelled = |line: &str| {
-        after_label(line, wording.heard).is_some() || after_label(line, wording.corrected).is_some()
-    };
-    if transcript.lines().any(is_labelled) {
+    // The styles that rewrite are never shown the labels.
+    if matches!(
+        template_id,
+        TEMPLATE_EMAIL | TEMPLATE_BULLETS | TEMPLATE_CHAT
+    ) {
         return answer.to_string();
     }
-    let kept: Vec<&str> = after_label(answer, wording.corrected)
-        .unwrap_or(answer)
+    let Wording {
+        heard, corrected, ..
+    } = wording(language);
+    let mentions = |text: &str, label: &str| {
+        let label = normalized_words(label);
+        normalized_words(text)
+            .iter()
+            .filter(|word| label.contains(word))
+            .count()
+    };
+    let is_added = |text: &str, label: &str| mentions(text, label) > mentions(transcript, label);
+    let text = after_label(answer, corrected)
+        .filter(|_| is_added(answer, corrected))
+        .unwrap_or(answer);
+    let kept: Vec<&str> = text
         .lines()
-        .take_while(|line| !is_labelled(line))
+        .take_while(|line| {
+            ![heard, corrected]
+                .into_iter()
+                .any(|label| after_label(line, label).is_some() && is_added(text, label))
+        })
         .collect();
     kept.join("\n").trim().to_string()
 }
@@ -753,6 +772,40 @@ mod tests {
             result.text,
             "N'oublie pas de faire le backup de la base de données avant la migration."
         );
+    }
+
+    #[tokio::test]
+    async fn a_label_that_was_dictated_is_pasted() {
+        for (template_id, text, answer) in [
+            (
+                TEMPLATE_EMAIL,
+                "voici le programme du cours la dictée aura lieu lundi et le corrigé sera donné mardi",
+                "Voici le programme de la dictée :\nDictée : lundi\nCorrigé : mardi",
+            ),
+            (
+                TEMPLATE_CLEAN,
+                "corrigé deux points les exercices trois et quatre sont à rendre lundi matin",
+                "Corrigé : les exercices 3 et 4 sont à rendre lundi matin.",
+            ),
+            (
+                TEMPLATE_NO_FILLERS,
+                "please add these two lines to the release notes for this week new line dictation colon rewrites are faster",
+                "Please add these two lines to the release notes for this week:\nDictation: rewrites are faster",
+            ),
+        ] {
+            let (result, _) = polish(template_id, None, text, answer, &[]).await;
+            assert_eq!(result.text, answer);
+        }
+    }
+
+    #[tokio::test]
+    async fn a_label_the_model_adds_is_dropped_when_its_word_was_dictated_elsewhere() {
+        let text = "corrige la dictée de Paul avant lundi soir";
+        let corrected = "Corrige la dictée de Paul avant lundi soir.";
+        let answer =
+            format!("Corrigé : {corrected}\n\nDictée : autre chose\nCorrigé : Autre chose.");
+        let (result, _) = polish(TEMPLATE_CLEAN, None, text, &answer, &[]).await;
+        assert_eq!(result.text, corrected);
     }
 
     #[tokio::test]
