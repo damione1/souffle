@@ -392,37 +392,40 @@ fn wire_summary_template_edit_callbacks(
 /// Without a search only the page on screen is read, with the kind and day
 /// filters applied by the query, so every page holds a full page of entries
 /// and the total counts the whole filtered history. A search matches titles
-/// across the whole filtered history, the chosen day included, and pages
-/// through its matches. Reads the current filters and search straight off
+/// and texts across the whole filtered history, the chosen day included, and
+/// pages through its matches. Reads the current filters and search straight off
 /// the window (already the source of truth via its in-out properties) rather
 /// than threading them through as parameters.
 fn refresh_timeline(window: &MainWindow, tauri_handle: &AppHandle) {
     settings_kit::refresh_calendar_today(window);
     let scope = timeline_scope(window);
     let search_query = window.get_search_query().to_string();
-    let db = &tauri_handle.db;
+    if search_query.trim().is_empty() {
+        TIMELINE_SEARCH_GENERATION.fetch_add(1, Ordering::AcqRel);
+        let db = &tauri_handle.db;
+        let page = history_page(db, &scope, timeline::requested_page(window));
+        window.set_timeline_has_matches(!page.groups.is_empty());
+        timeline::show_page(window, page);
+        window.set_timeline_is_empty(history_is_empty(db));
+    } else {
+        search_timeline(window, tauri_handle, scope, search_query);
+    }
+}
 
-    let is_empty = db.count_timeline(&TimelineScope::default()).map_or_else(
+fn history_is_empty(db: &souffle_lib::db::Database) -> bool {
+    db.count_timeline(&TimelineScope::default()).map_or_else(
         |e| {
             eprintln!("Failed to count the history: {e}");
             true
         },
         |count| count == 0,
-    );
-    if search_query.trim().is_empty() {
-        TIMELINE_SEARCH_GENERATION.fetch_add(1, Ordering::AcqRel);
-        let page = history_page(db, &scope, timeline::requested_page(window));
-        window.set_timeline_has_matches(!page.groups.is_empty());
-        timeline::show_page(window, page);
-    } else {
-        search_timeline(window, tauri_handle, scope, search_query);
-    }
-    window.set_timeline_is_empty(is_empty);
+    )
 }
 
-/// A search reads the whole filtered history, so it runs off the UI thread.
-/// Typing fast starts several reads that can finish out of order: only the
-/// newest one may write the window.
+/// A search reads the whole filtered history, so it runs off the UI thread,
+/// which then reads nothing itself: it would wait for the search to release
+/// the database. Typing fast starts several searches: a replaced one stops,
+/// and only the newest one may write the window.
 static TIMELINE_SEARCH_GENERATION: AtomicU64 = AtomicU64::new(0);
 
 fn search_timeline(
@@ -432,25 +435,29 @@ fn search_timeline(
     search_query: String,
 ) {
     let generation = TIMELINE_SEARCH_GENERATION.fetch_add(1, Ordering::AcqRel) + 1;
+    let is_current = move || TIMELINE_SEARCH_GENERATION.load(Ordering::Acquire) == generation;
+    let requested = timeline::requested_page(window);
     let weak = window.as_weak();
     let handle = tauri_handle.clone();
     souffle_lib::async_runtime::spawn_blocking(move || {
-        let matches = handle
-            .db
-            .list_timeline(&scope, 0, None)
-            .map(|items| timeline::matching_items(items, &search_query))
-            .unwrap_or_else(|e| {
-                eprintln!("Failed to list the history: {e}");
-                Vec::new()
-            });
+        let db = &handle.db;
+        let found = match timeline::search_page(db, &scope, &search_query, requested, is_current) {
+            Ok(Some(found)) => found,
+            Ok(None) => return,
+            Err(e) => {
+                eprintln!("Failed to search the history: {e}");
+                timeline::page_of(Vec::new(), 0, timeline::HISTORY_PAGE_SIZE)
+            }
+        };
+        let is_empty = history_is_empty(db);
         let _ = slint::invoke_from_event_loop(move || {
-            if TIMELINE_SEARCH_GENERATION.load(Ordering::Acquire) != generation {
+            if !is_current() {
                 return;
             }
             if let Some(window) = weak.upgrade() {
-                let groups = timeline::build_groups(&matches, &search_query);
-                window.set_timeline_has_matches(!groups.is_empty());
-                timeline::show_history(&window, groups);
+                window.set_timeline_has_matches(found.total > 0);
+                timeline::show_found(&window, found);
+                window.set_timeline_is_empty(is_empty);
             }
         });
     });
@@ -490,7 +497,7 @@ fn history_page(
             Vec::new()
         });
     timeline::HistoryPage {
-        groups: timeline::build_groups(&items, ""),
+        groups: timeline::build_groups(&items),
         page,
         page_count,
         total,

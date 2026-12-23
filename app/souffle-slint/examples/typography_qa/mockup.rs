@@ -102,6 +102,11 @@ fn home(window: &MainWindow, surface: &str) {
         window.set_timeline_groups(model(Vec::new()));
         return;
     }
+    if surface == "search" {
+        window.set_search_query("fournisseur".into());
+        window.set_timeline_groups(model(search_results()));
+        return;
+    }
     window.set_upcoming_events(model(vec![
         event(
             "Point produit hebdo",
@@ -198,66 +203,129 @@ fn home(window: &MainWindow, surface: &str) {
     }
 }
 
+/// A search found in a dictation, and in what was said in two meetings.
+fn search_results() -> Vec<TimelineDayGroup> {
+    use TimelineKind::{Dictation, Meeting};
+    vec![
+        TimelineDayGroup {
+            day: TimelineDay::Today,
+            entries: model(vec![
+                HistoryEntry {
+                    excerpt: "…il faut que Camille rappelle le fournisseur avant vendredi, sinon on décale la livraison…"
+                        .into(),
+                    ..entry(
+                        Meeting,
+                        "a",
+                        "Revue design : écran réunions",
+                        "41:12",
+                        "10:34",
+                        true,
+                    )
+                },
+                entry(
+                    Dictation,
+                    "b",
+                    "Penser à relancer le fournisseur pour la facture de mars",
+                    "",
+                    "09:48",
+                    false,
+                ),
+            ]),
+            ..Default::default()
+        },
+        TimelineDayGroup {
+            day: TimelineDay::Yesterday,
+            entries: model(vec![HistoryEntry {
+                excerpt: "Le fournisseur de câbles a répondu.".into(),
+                ..entry(
+                    Meeting,
+                    "e",
+                    "Atelier roadmap T1",
+                    "1:12:44",
+                    "16:20",
+                    false,
+                )
+            }]),
+            ..Default::default()
+        },
+    ]
+}
+
+fn long_history_entry((day, index): (i32, i32)) -> HistoryEntry {
+    let id = format!("history-{day}-{index}");
+    if index % 2 == 0 {
+        entry(
+            TimelineKind::Meeting,
+            &id,
+            &format!("Point d'équipe {day}.{index}"),
+            "28:05",
+            "09:00",
+            index % 4 == 0,
+        )
+    } else {
+        entry(
+            TimelineKind::Dictation,
+            &id,
+            "Penser à relancer le fournisseur pour la facture de mars",
+            "0:32",
+            "09:48",
+            false,
+        )
+    }
+}
+
 /// `days` earlier days of six entries each, to load the history list.
 fn long_history(window: &MainWindow, days: i32) {
-    use TimelineKind::{Dictation, Meeting};
     const ENTRIES_PER_DAY: i32 = 6;
-    // Fresh models on every call, as `timeline::build_groups` returns them.
-    // `keep` is the search: which entries of a day match.
-    let groups = move |keep: fn(i32) -> bool| -> Vec<TimelineDayGroup> {
-        (0..days)
-            .map(|day| TimelineDayGroup {
-                day: TimelineDay::Earlier,
-                weekday: day % 7,
-                day_of_month: 1 + day % 28,
-                month: (day / 28) % 12,
-                entries: model(
-                    (0..ENTRIES_PER_DAY)
-                        .filter(|index| keep(*index))
-                        .map(|index| {
-                            let id = format!("history-{day}-{index}");
-                            if index % 2 == 0 {
-                                entry(
-                                    Meeting,
-                                    &id,
-                                    &format!("Point d'équipe {day}.{index}"),
-                                    "28:05",
-                                    "09:00",
-                                    index % 4 == 0,
-                                )
-                            } else {
-                                entry(
-                                    Dictation,
-                                    &id,
-                                    "Penser à relancer le fournisseur pour la facture de mars",
-                                    "0:32",
-                                    "09:48",
-                                    false,
-                                )
-                            }
-                        })
-                        .collect(),
-                ),
-            })
-            .collect()
-    };
     // The app's page size unless SOU276_HISTORY_PAGE_SIZE gives another.
     let page_size = std::env::var("SOU276_HISTORY_PAGE_SIZE")
         .ok()
         .and_then(|value| value.parse::<usize>().ok())
         .unwrap_or(timeline::HISTORY_PAGE_SIZE);
+    // Fresh models on every call, as `timeline::build_groups` returns them.
+    // `keep` is the search: which entries of a day match.
+    let show = move |window: &MainWindow, keep: fn(i32) -> bool| {
+        let kept = (0..days)
+            .flat_map(|day| (0..ENTRIES_PER_DAY).map(move |index| (day, index)))
+            .filter(|(_, index)| keep(*index))
+            .collect();
+        let page = timeline::page_of(kept, timeline::requested_page(window), page_size);
+        let groups = page
+            .items
+            .chunk_by(|(day, _), (next, _)| day == next)
+            .map(|entries| {
+                let day = entries[0].0;
+                TimelineDayGroup {
+                    day: TimelineDay::Earlier,
+                    weekday: day % 7,
+                    day_of_month: 1 + day % 28,
+                    month: (day / 28) % 12,
+                    entries: model(entries.iter().map(|at| long_history_entry(*at)).collect()),
+                }
+            })
+            .collect();
+        timeline::show_page(
+            window,
+            timeline::HistoryPage {
+                groups,
+                page: page.page,
+                page_count: page.page_count,
+                total: page.total,
+            },
+        );
+    };
     if let Some(page) = std::env::var("SOU276_HISTORY_PAGE")
         .ok()
         .and_then(|value| value.parse::<i32>().ok())
     {
         window.set_timeline_page(page);
     }
-    timeline::show_history_paged(window, groups(|_| true), page_size);
+    show(window, |_| true);
     // The pager of the fixture: the app's does the same after its query.
     let weak = window.as_weak();
     window.on_timeline_page_changed(move |_| {
         if let Some(window) = weak.upgrade() {
-            timeline::show_history_paged(&window, groups(|_| true), page_size);
+            show(&window, |_| true);
         }
     });
     if !scroll_bench::enabled() {
@@ -285,15 +353,14 @@ fn long_history(window: &MainWindow, days: i32) {
             format!("{label} {name}"),
             40,
             move |window, step| {
-                let shown = if search && step % 2 == 0 {
-                    groups(|index| index % 3 == 0)
-                } else {
-                    groups(|_| true)
-                };
                 if paging {
                     window.set_timeline_page((step % 2) as i32);
                 }
-                timeline::show_history_paged(window, shown, page_size);
+                if search && step % 2 == 0 {
+                    show(window, |index| index % 3 == 0);
+                } else {
+                    show(window, |_| true);
+                }
             },
         );
         return;

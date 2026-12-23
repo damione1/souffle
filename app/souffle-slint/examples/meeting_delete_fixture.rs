@@ -174,6 +174,6 @@ fn refresh(window: &MainWindow, state: &AppState) {
         )
         .unwrap();
     window.set_timeline_groups(slint::ModelRc::new(slint::VecModel::from(
-        timeline::build_groups(&items, ""),
+        timeline::build_groups(&items),
     )));
 }
