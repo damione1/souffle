@@ -4,7 +4,7 @@
 //! download and shortcut capture. Nothing is saved or requested from macOS.
 use super::{audio_ui, model, strings};
 use slint::{ComponentHandle, Model, SharedString, Timer, TimerMode};
-use souffle_lib::i18n::UiLocale;
+use souffle_lib::i18n::{UiLocale, language_name};
 use souffle_slint::*;
 use std::{cell::Cell, rc::Rc, time::Duration};
 
@@ -98,6 +98,17 @@ pub(super) fn apply(window: &MainWindow, surface: &str) {
     window.set_onboarding_model_labels(strings(&["Kyutai STT 1B · FR + EN · streaming"]));
     window.set_onboarding_model_ids(strings(&["kyutai"]));
     window.set_onboarding_selected_model_index(0);
+    window
+        .global::<TranscriptionLabels>()
+        .on_languages_of(|_, locale| ModelLanguages {
+            summary: LanguageSummary::Names,
+            names: ["fr", "en"]
+                .map(|tag| language_name(tag, locale.into()))
+                .join(", ")
+                .into(),
+            total: 2,
+            understood: matches!(UiLocale::from(locale), UiLocale::Fr | UiLocale::En),
+        });
     window.set_onboarding_model_phase(ModelPhase::Pick);
     window.set_onboarding_toggle_shortcut_label(shortcut_label(window).into());
     window.set_onboarding_accessibility_granted(false);
@@ -165,6 +176,17 @@ pub(super) fn apply(window: &MainWindow, surface: &str) {
         // The bare surface keeps the state the design board draws.
         (OnboardingStep::Model, "") | (OnboardingStep::Model, "downloading") => downloading(),
         (OnboardingStep::Model, "pick") => {}
+        (OnboardingStep::Model, "language-missing") => {
+            window.set_onboarding_model_labels(strings(&["Kyutai STT 2.6B · EN · streaming"]));
+            window
+                .global::<TranscriptionLabels>()
+                .on_languages_of(|_, locale| ModelLanguages {
+                    summary: LanguageSummary::Names,
+                    names: language_name("en", locale.into()).into(),
+                    total: 1,
+                    understood: false,
+                });
+        }
         (OnboardingStep::Model, "loading") => {
             window.set_onboarding_model_phase(ModelPhase::Loading);
             window.set_onboarding_busy(true);

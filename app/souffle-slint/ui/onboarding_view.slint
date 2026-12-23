@@ -11,6 +11,7 @@ import { ShortcutRecorderButton, ShortcutNoticeText, ShortcutPresentation } from
 import { AccessibilityRepairNotice, AppLocale, ModelPhase, OnboardingStep, PermissionKind, ShortcutNotice } from "types.slint";
 import { Theme } from "theme.slint";
 import { BannerAlert, CompactButton } from "./components/app_controls.slint";
+import { LanguageSummary, ModelLanguages, TranscriptionLabels } from "components/transcription_labels.slint";
 
 // First-run wizard. Model download and shortcut capture reuse the same Rust
 // modules the Settings tab uses, through their own `onboarding-*` window
@@ -44,6 +45,7 @@ export component OnboardingView inherits Rectangle {
     in property <[string]> model-labels;
     in property <[string]> model-ids;
     in property <int> selected-model-index;
+    property <ModelLanguages> model-languages: TranscriptionLabels.languages-of(root.model-ids[root.selected-model-index], root.locale);
     in property <string> download-progress-label;
     in property <float> download-progress-fraction;
 
@@ -391,6 +393,17 @@ export component OnboardingView inherits Rectangle {
                                         trigger-elevation: ElevationLevel.xs;
                                         selected-index(index) => { root.model-picked(index); }
                                     }
+                                }
+                                if root.model-languages.summary != LanguageSummary.unknown: AppText {
+                                    text: TranscriptionLabels.languages-label(root.model-languages);
+                                    typography: Typography.hint;
+                                    color: Theme.text-muted;
+                                    wrap: word-wrap;
+                                }
+                                if root.model-languages.summary != LanguageSummary.unknown && !root.model-languages.understood: BannerAlert {
+                                    severity: AlertSeverity.warning;
+                                    // Each catalogue names its own language here.
+                                    message: @tr("onboarding.model.languages.notUnderstood");
                                 }
                                 if root.model-phase == ModelPhase.downloading: KitSurface {
                                     level: SurfaceLevel.inset;

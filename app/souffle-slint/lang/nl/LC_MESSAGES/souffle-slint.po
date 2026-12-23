@@ -504,6 +504,22 @@ msgstr "Eenmalig. Daarna werkt alles offline."
 msgid "onboarding.model.loading"
 msgstr "Model laden…"
 
+#: ui/components/transcription_labels.slint:20
+msgid "onboarding.model.languages.names"
+msgstr "Talen: {}"
+
+#: ui/components/transcription_labels.slint:23
+msgid "onboarding.model.languages.ownAndTotal"
+msgstr "Talen: {} en andere ({} in totaal)"
+
+#: ui/components/transcription_labels.slint:26
+msgid "onboarding.model.languages.total"
+msgstr "Talen: {} in totaal"
+
+#: ui/onboarding_view.slint:406
+msgid "onboarding.model.languages.notUnderstood"
+msgstr "Dit model verstaat geen Nederlands."
+
 #: ui/onboarding_view.slint:453
 msgid "onboarding.shortcut.instructions"
 msgstr "Klik op de sneltoets en druk op de gewenste toetsen. Esc annuleert."

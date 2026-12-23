@@ -504,6 +504,22 @@ msgstr "Só uma vez. Depois, tudo roda offline."
 msgid "onboarding.model.loading"
 msgstr "Carregando o modelo…"
 
+#: ui/components/transcription_labels.slint:20
+msgid "onboarding.model.languages.names"
+msgstr "Idiomas: {}"
+
+#: ui/components/transcription_labels.slint:23
+msgid "onboarding.model.languages.ownAndTotal"
+msgstr "Idiomas: {} e outros ({} no total)"
+
+#: ui/components/transcription_labels.slint:26
+msgid "onboarding.model.languages.total"
+msgstr "Idiomas: {} no total"
+
+#: ui/onboarding_view.slint:406
+msgid "onboarding.model.languages.notUnderstood"
+msgstr "Este modelo não entende português."
+
 #: ui/onboarding_view.slint:453
 msgid "onboarding.shortcut.instructions"
 msgstr "Clique no atalho e pressione as teclas desejadas. Esc cancela."

@@ -32,6 +32,24 @@ const KYUTAI_2_6B_CANDLE_ARTIFACT_ID: &str = "hf-candle-stt-2-6b-en";
 const WHISPER_TURBO_GGML_ARTIFACT_ID: &str = "hf-ggml-large-v3-turbo";
 const PARAKEET_TDT_06B_V3_ONNX_ARTIFACT_ID: &str = "hf-onnx-parakeet-tdt-0-6b-v3";
 
+/// The languages of https://github.com/openai/whisper/blob/main/whisper/tokenizer.py
+/// that `large-v3-turbo` knows.
+const WHISPER_LARGE_V3_LANGUAGES: [&str; 100] = [
+    "en", "zh", "de", "es", "ru", "ko", "fr", "ja", "pt", "tr", "pl", "ca", "nl", "ar", "sv", "it",
+    "id", "hi", "fi", "vi", "he", "uk", "el", "ms", "cs", "ro", "da", "hu", "ta", "no", "th", "ur",
+    "hr", "bg", "lt", "la", "mi", "ml", "cy", "sk", "te", "fa", "lv", "bn", "sr", "az", "sl", "kn",
+    "et", "mk", "br", "eu", "is", "hy", "ne", "mn", "bs", "kk", "sq", "sw", "gl", "mr", "pa", "si",
+    "km", "sn", "yo", "so", "af", "oc", "ka", "be", "tg", "sd", "gu", "am", "yi", "lo", "uz", "fo",
+    "ht", "ps", "tk", "nn", "mt", "sa", "lb", "my", "bo", "tl", "mg", "as", "tt", "haw", "ln",
+    "ha", "ba", "jw", "su", "yue",
+];
+
+/// The languages of https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3
+const PARAKEET_TDT_06B_V3_LANGUAGES: [&str; 25] = [
+    "bg", "hr", "cs", "da", "nl", "en", "et", "fi", "fr", "de", "el", "hu", "it", "lv", "lt", "mt",
+    "pl", "pt", "ro", "sk", "sl", "es", "sv", "ru", "uk",
+];
+
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize, PartialEq, Eq)]
 pub struct TranscriptionProfileSelection {
     pub engine_id: String,
@@ -866,7 +884,7 @@ fn whisper_turbo_model_descriptor() -> TranscriptionModelDescriptor {
                 .to_string(),
         download_size_bytes: Some(1_620_000_000),
         recommended_memory_bytes: Some(3_000_000_000),
-        supported_languages: vec!["multilingual".to_string()],
+        supported_languages: WHISPER_LARGE_V3_LANGUAGES.map(String::from).to_vec(),
         capabilities: TranscriptionCapabilities {
             supports_streaming: false,
             supports_batch_transcription: true,
@@ -919,7 +937,7 @@ fn parakeet_tdt_06b_v3_model_descriptor() -> TranscriptionModelDescriptor {
         description: "Multilingual Parakeet model (25 languages incl. French and English) with punctuation and capitalization. Quantized int8, CPU inference.".to_string(),
         download_size_bytes: Some(672_000_000),
         recommended_memory_bytes: Some(3_000_000_000),
-        supported_languages: vec!["multilingual".to_string()],
+        supported_languages: PARAKEET_TDT_06B_V3_LANGUAGES.map(String::from).to_vec(),
         capabilities: TranscriptionCapabilities {
             supports_streaming: false,
             supports_batch_transcription: true,
@@ -1015,6 +1033,27 @@ fn slug_id(value: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // SOU-360 AC6
+    #[test]
+    fn whisper_declares_the_languages_its_runtime_decodes() {
+        let runtime: Vec<&str> = (0..=whisper_rs::get_lang_max_id())
+            .filter_map(whisper_rs::get_lang_str)
+            .collect();
+        assert_eq!(
+            whisper_turbo_model_descriptor().supported_languages,
+            runtime
+        );
+    }
+
+    #[test]
+    fn parakeet_declares_its_25_languages() {
+        let declared = parakeet_tdt_06b_v3_model_descriptor().supported_languages;
+        let distinct: std::collections::HashSet<_> = declared.iter().collect();
+        assert_eq!(distinct.len(), 25);
+        assert_eq!(declared.len(), 25);
+        assert!(declared.iter().all(|tag| tag.len() == 2), "{declared:?}");
+    }
 
     #[test]
     fn speech_catalogue_keeps_locale_data_and_recovery_reason_without_fake_backends() {

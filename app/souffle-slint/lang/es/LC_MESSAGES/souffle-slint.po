@@ -504,6 +504,22 @@ msgstr "Solo una vez. Después todo funciona sin conexión."
 msgid "onboarding.model.loading"
 msgstr "Cargando el modelo…"
 
+#: ui/components/transcription_labels.slint:20
+msgid "onboarding.model.languages.names"
+msgstr "Idiomas: {}"
+
+#: ui/components/transcription_labels.slint:23
+msgid "onboarding.model.languages.ownAndTotal"
+msgstr "Idiomas: {} y otros ({} en total)"
+
+#: ui/components/transcription_labels.slint:26
+msgid "onboarding.model.languages.total"
+msgstr "Idiomas: {} en total"
+
+#: ui/onboarding_view.slint:406
+msgid "onboarding.model.languages.notUnderstood"
+msgstr "Este modelo no entiende el español."
+
 #: ui/onboarding_view.slint:453
 msgid "onboarding.shortcut.instructions"
 msgstr "Haz clic en el atajo y pulsa las teclas que quieras. Esc cancela."

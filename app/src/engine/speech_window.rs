@@ -9,9 +9,10 @@
 //! that rejects silence, then the bundled Silero model, which also rejects
 //! room tone and noise. Without the model the energy rule decides alone.
 
+use std::borrow::Cow;
 use std::ops::Range;
 
-use super::batch_windows::{SAMPLE_RATE, SILENCE_FRAME_RMS, pcm_rms};
+use super::batch_windows::{NORMAL_VOICE_RMS, SAMPLE_RATE, SILENCE_FRAME_RMS, pcm_rms};
 use crate::filter::{SharedVadEngine, load_vad_engine, resolve_vad_model_path, speech_span};
 
 /// 20 ms frames: short enough that a brief word is not averaged away by the
@@ -21,7 +22,7 @@ const FRAME_SAMPLES: usize = SAMPLE_RATE as usize / 50;
 /// A window holds speech only if at least one frame reaches both levels
 /// (about -60 dBFS RMS and -50 dBFS peak). Digital silence and a muted or
 /// noise-gated input stay below; the quietest usable speech is well above.
-const SPEECH_FRAME_RMS: f32 = 1e-3;
+pub(super) const SPEECH_FRAME_RMS: f32 = 1e-3;
 const SPEECH_FRAME_PEAK: f32 = 3e-3;
 
 /// Edge frames more than 26 dB below the loudest frame are trimmed. The
@@ -44,14 +45,43 @@ const MIN_VAD_SAMPLES: usize = SAMPLE_RATE as usize / 2;
 /// recurrent state, which must not disturb the stream's.
 #[derive(Default)]
 pub(super) struct SpeechDetector {
+    vad_level: VadLevel,
     vad: Option<SharedVadEngine>,
 }
 
+/// Level at which Silero hears a window. Its score depends on it: a quiet voice
+/// can pass for silence.
+#[derive(Clone, Copy, Default)]
+enum VadLevel {
+    #[default]
+    AsCaptured,
+    /// A quiet window is raised until its loudest frame is that of a normal
+    /// voice.
+    Normal,
+}
+
+impl VadLevel {
+    fn apply(self, window: &[f32]) -> Cow<'_, [f32]> {
+        match self {
+            Self::AsCaptured => Cow::Borrowed(window),
+            Self::Normal => at_normal_level(window),
+        }
+    }
+}
+
 impl SpeechDetector {
+    pub fn for_whisper() -> Self {
+        Self::load(VadLevel::AsCaptured)
+    }
+
+    pub fn for_parakeet() -> Self {
+        Self::load(VadLevel::Normal)
+    }
+
     /// Load the bundled Silero model. Building the session costs a few
     /// hundred milliseconds, so this belongs next to the model load, not to a
     /// session start. Without the model the detector is energy-only.
-    pub fn load() -> Self {
+    fn load(vad_level: VadLevel) -> Self {
         let vad = resolve_vad_model_path().and_then(|path| {
             load_vad_engine(&path)
                 .inspect_err(|error| {
@@ -59,7 +89,7 @@ impl SpeechDetector {
                 })
                 .ok()
         });
-        Self { vad }
+        Self { vad_level, vad }
     }
 
     /// Sample range of `window` to decode, `None` when it holds no speech.
@@ -74,7 +104,7 @@ impl SpeechDetector {
         else {
             return Some(energy);
         };
-        match speech_span(vad, window) {
+        match speech_span(vad, &self.vad_level.apply(window)) {
             Ok(span) => span.map(|span| padded(span, window.len())),
             Err(error) => {
                 tracing::warn!(%error, "Window speech detection failed; using energy span");
@@ -93,6 +123,18 @@ impl SpeechDetector {
         audio.resize(audio.len().max(min_samples), 0.0);
         Some((audio, lead_seconds))
     }
+}
+
+fn at_normal_level(window: &[f32]) -> Cow<'_, [f32]> {
+    let loudest = window
+        .chunks(FRAME_SAMPLES)
+        .map(pcm_rms)
+        .fold(0.0, f32::max);
+    if loudest <= 0.0 || loudest >= NORMAL_VOICE_RMS {
+        return Cow::Borrowed(window);
+    }
+    let gain = NORMAL_VOICE_RMS / loudest;
+    Cow::Owned(window.iter().map(|sample| sample * gain).collect())
 }
 
 fn peak(frame: &[f32]) -> f32 {
@@ -239,7 +281,7 @@ mod tests {
         assert_eq!(detector.speech_span(&window), energy_span(&window));
     }
 
-    fn silero_detector() -> Option<SpeechDetector> {
+    fn silero_detector(load: fn() -> SpeechDetector) -> Option<SpeechDetector> {
         if resolve_vad_model_path().is_none()
             || crate::ort_runtime::resolve_resource("libonnxruntime.dylib").is_none()
         {
@@ -247,7 +289,7 @@ mod tests {
             return None;
         }
         crate::ort_runtime::ensure_ort_initialized_for_test();
-        let detector = SpeechDetector::load();
+        let detector = load();
         assert!(
             detector.vad.is_some(),
             "bundled Silero model failed to load"
@@ -270,7 +312,7 @@ mod tests {
 
     #[test]
     fn silero_rejects_a_window_of_noise_the_energy_rule_accepts() {
-        let Some(detector) = silero_detector() else {
+        let Some(detector) = silero_detector(SpeechDetector::for_whisper) else {
             return;
         };
         for window in [room_tone(4.0, 0.02), fixture("sou-274/washing-machine.wav")] {
@@ -281,7 +323,7 @@ mod tests {
 
     #[test]
     fn silero_trims_room_tone_around_spoken_audio() {
-        let Some(detector) = silero_detector() else {
+        let Some(detector) = silero_detector(SpeechDetector::for_whisper) else {
             return;
         };
         let speech = fixture("sou-030/hesitation-a-gap0100ms.wav");
@@ -305,7 +347,7 @@ mod tests {
 
     #[test]
     fn silero_keeps_a_one_second_hesitation_inside_the_span() {
-        let Some(detector) = silero_detector() else {
+        let Some(detector) = silero_detector(SpeechDetector::for_whisper) else {
             return;
         };
         let speech = fixture("sou-030/hesitation-a-gap1000ms.wav");
@@ -319,9 +361,67 @@ mod tests {
         );
     }
 
+    fn voice_in_room_tone() -> Vec<f32> {
+        fixture("sou-030/hesitation-a-gap0100ms.wav")
+            .iter()
+            .zip(room_tone(10.0, 0.12))
+            .map(|(voice, noise)| voice + noise)
+            .collect()
+    }
+
+    /// Whisper's detector scores the captured samples, never a raised copy.
+    #[test]
+    fn whisper_detector_hears_a_quiet_window_as_captured() {
+        let Some(detector) = silero_detector(SpeechDetector::for_whisper) else {
+            return;
+        };
+        let vad = detector.vad.as_ref().unwrap();
+        let normal = voice_in_room_tone();
+        for gain in [1.0, 0.05, 0.02] {
+            let window: Vec<f32> = normal.iter().map(|sample| sample * gain).collect();
+            let captured = speech_span(vad, &window).unwrap();
+            assert_eq!(
+                detector.speech_span(&window),
+                captured.map(|span| padded(span, window.len())),
+                "gain {gain}"
+            );
+        }
+    }
+
+    #[test]
+    fn silero_keeps_of_a_quiet_voice_all_it_keeps_of_a_normal_one() {
+        let Some(detector) = silero_detector(SpeechDetector::for_parakeet) else {
+            return;
+        };
+        let normal = voice_in_room_tone();
+        let reference = seconds(&detector.speech_span(&normal).unwrap());
+        for gain in [0.05, 0.02] {
+            let quiet: Vec<f32> = normal.iter().map(|sample| sample * gain).collect();
+            let span = detector.speech_span(&quiet);
+            let (start, end) = seconds(&span.unwrap_or_else(|| panic!("gain {gain}: no speech")));
+            assert!(start <= reference.0 + 0.1, "gain {gain}: start {start}");
+            assert!(end >= reference.1 - 0.1, "gain {gain}: end {end}");
+        }
+    }
+
+    #[test]
+    fn silero_still_rejects_faint_noise() {
+        let Some(detector) = silero_detector(SpeechDetector::for_parakeet) else {
+            return;
+        };
+        let machine = fixture("sou-274/washing-machine.wav");
+        for gain in [0.02, 0.05, 0.1] {
+            let faint: Vec<f32> = machine.iter().map(|sample| sample * gain).collect();
+            for window in [faint, room_tone(4.0, 0.2 * gain)] {
+                assert!(energy_span(&window).is_some(), "gain {gain}");
+                assert_eq!(detector.speech_span(&window), None, "gain {gain}");
+            }
+        }
+    }
+
     #[test]
     fn silero_leaves_a_short_remainder_to_the_energy_rule() {
-        let Some(detector) = silero_detector() else {
+        let Some(detector) = silero_detector(SpeechDetector::for_whisper) else {
             return;
         };
         let tail = tone(0.3, 0.01);
