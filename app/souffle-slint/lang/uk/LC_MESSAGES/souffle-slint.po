@@ -522,6 +522,10 @@ msgstr "Мови: {} та інші (усього {})"
 msgid "onboarding.model.languages.total"
 msgstr "Мови: усього {}"
 
+#: ui/onboarding_view.slint:55
+msgid "onboarding.model.downloadSize"
+msgstr "Завантаження: {}"
+
 #: ui/onboarding_view.slint:406
 msgid "onboarding.model.languages.notUnderstood"
 msgstr "Ця модель не розуміє української мови."

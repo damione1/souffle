@@ -625,19 +625,26 @@ fn model_step() -> MainWindow {
         .window()
         .set_size(slint::PhysicalSize::new(WIDTH, 860));
     let options = [
-        ("english", &["en"][..]),
-        ("european", &["bg", "de", "en", "es", "fr"]),
-        ("system", &["fr_CA"]),
-        ("unavailable", &[]),
+        ("english", &["en"][..], Some(5_620_000_000)),
+        (
+            "european",
+            &["bg", "de", "en", "es", "fr"],
+            Some(1_620_000_000),
+        ),
+        ("system", &["fr_CA"], None),
+        ("unavailable", &[], Some(672_000_000)),
     ]
-    .map(|(model_id, languages)| FlatModelOption {
-        engine_id: "engine".into(),
-        model_id: model_id.into(),
-        backend_id: "backend".into(),
-        label: model_id.into(),
-        languages: languages.iter().map(|tag| tag.to_string()).collect(),
-    });
-    crate::model_ui::wire_model_languages(&window, &options);
+    .map(
+        |(model_id, languages, download_size_bytes)| FlatModelOption {
+            engine_id: "engine".into(),
+            model_id: model_id.into(),
+            backend_id: "backend".into(),
+            label: model_id.into(),
+            languages: languages.iter().map(|tag| tag.to_string()).collect(),
+            download_size_bytes,
+        },
+    );
+    crate::model_ui::wire_model_details(&window, &options);
     window.set_onboarding_model_ids(slint::VecModel::from_slice(
         &options.each_ref().map(|option| option.key().into()),
     ));
@@ -705,6 +712,7 @@ fn the_missing_language_alert_fits_and_does_not_block() {
     use crate::ModelPhase;
     use souffle_lib::i18n::UiLocale;
     let window = model_step();
+    window.set_onboarding_model_needs_download(true);
     let continued = Rc::new(std::cell::Cell::new(0));
     window.on_onboarding_continue_requested({
         let continued = continued.clone();
@@ -794,6 +802,109 @@ fn the_missing_language_alert_fits_and_does_not_block() {
                 "{locale:?} {phase:?}: overflows by {overflow}px"
             );
         }
+    }
+}
+
+fn model_details(window: &MainWindow) -> Option<String> {
+    settle();
+    ElementHandle::find_by_element_id(window, "OnboardingView::model-details")
+        .next()
+        .map(|line| line.accessible_label().expect("a text").to_string())
+}
+
+// SOU-384 AC1, AC2, AC3: the size sits beside the languages and follows the
+// chosen model without the step being shown again.
+#[test]
+fn the_wizard_announces_the_download_size_of_the_chosen_model() {
+    use souffle_lib::i18n::UiLocale;
+    let window = model_step();
+    window.set_onboarding_model_needs_download(true);
+    for (locale, lines) in [
+        (
+            UiLocale::En,
+            [
+                "Languages: English · Download: 5.62 GB",
+                "Languages: English and others (5 in total) · Download: 1.62 GB",
+                "Languages: French",
+                "Download: 672 MB",
+            ],
+        ),
+        (
+            UiLocale::Fr,
+            [
+                "Langues : anglais · Téléchargement : 5,62 Go",
+                "Langues : français et d'autres (5 au total) · Téléchargement : 1,62 Go",
+                "Langues : français",
+                "Téléchargement : 672 Mo",
+            ],
+        ),
+    ] {
+        show_locale(&window, locale);
+        for (model, line) in (0..).zip(lines) {
+            window.set_onboarding_selected_model_index(model);
+            assert_eq!(model_details(&window).as_deref(), Some(line));
+        }
+    }
+}
+
+#[test]
+fn the_download_size_stays_on_the_languages_line_and_fits_the_step() {
+    let window = model_step();
+    window.set_onboarding_model_needs_download(true);
+    let height = |id: &str| {
+        ElementHandle::find_by_element_id(&window, id)
+            .next()
+            .unwrap_or_else(|| panic!("{id}"))
+            .size()
+            .height
+    };
+    for locale in souffle_lib::i18n::UiLocale::ALL {
+        show_locale(&window, locale);
+        for model in [0, 1] {
+            window.set_onboarding_selected_model_index(model);
+            window.set_onboarding_model_needs_download(false);
+            settle();
+            let languages_only = height("OnboardingView::model-details");
+            window.set_onboarding_model_needs_download(true);
+            settle();
+            let with_size = height("OnboardingView::model-details");
+            assert_eq!(with_size, languages_only, "{locale:?} {model}: wraps");
+            let overflow = height("OnboardingView::content") - height("OnboardingView::viewport");
+            assert!(
+                overflow <= 0.5,
+                "{locale:?} {model}: overflows by {overflow}px"
+            );
+        }
+    }
+}
+
+// SOU-384 AC4.
+#[test]
+fn the_wizard_announces_no_size_without_a_download_to_start() {
+    use crate::ModelPhase;
+    let window = model_step();
+    show_locale(&window, souffle_lib::i18n::UiLocale::En);
+    window.set_onboarding_selected_model_index(0);
+    assert_eq!(
+        model_details(&window).as_deref(),
+        Some("Languages: English")
+    );
+    window.set_onboarding_selected_model_index(3);
+    assert_eq!(model_details(&window), None);
+
+    window.set_onboarding_model_needs_download(true);
+    window.set_onboarding_selected_model_index(0);
+    for phase in [
+        ModelPhase::Downloading,
+        ModelPhase::Loading,
+        ModelPhase::Ready,
+    ] {
+        window.set_onboarding_model_phase(phase);
+        assert_eq!(
+            model_details(&window).as_deref(),
+            Some("Languages: English"),
+            "{phase:?}"
+        );
     }
 }
 

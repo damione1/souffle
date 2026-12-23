@@ -516,6 +516,10 @@ msgstr "Sprachen: {} und weitere (insgesamt {})"
 msgid "onboarding.model.languages.total"
 msgstr "Sprachen: insgesamt {}"
 
+#: ui/onboarding_view.slint:55
+msgid "onboarding.model.downloadSize"
+msgstr "Downloadgröße: {}"
+
 #: ui/onboarding_view.slint:406
 msgid "onboarding.model.languages.notUnderstood"
 msgstr "Dieses Modell versteht kein Deutsch."
