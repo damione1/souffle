@@ -106,8 +106,9 @@ struct EditTracker {
     heard: HeardWords,
     zone: Option<PastedZone>,
     last: Option<LastText>,
-    /// Corrections of the last text read twice in a row. A text read once may
-    /// hold a word the user is still typing.
+    /// Corrections of the last text read twice in a row, less those a newer one
+    /// no longer shows. A text read once may hold a word the user is still
+    /// typing.
     stable: Vec<SessionCorrection>,
     settled: Vec<SessionCorrection>,
     reported: HashSet<(String, String)>,
@@ -151,7 +152,8 @@ impl EditTracker {
                         if unchanged {
                             self.read_again(at);
                         } else {
-                            let zone = zone.read(&text, &self.heard);
+                            let seen = self.last.as_ref().map(|last| last.corrections.as_slice());
+                            let zone = zone.read(&text, &self.heard, seen.unwrap_or_default());
                             self.read_new(at, text, zone);
                         }
                     }
@@ -173,7 +175,12 @@ impl EditTracker {
 
     fn read_new(&mut self, at: Duration, text: String, zone: ZoneReading) {
         let corrections = match zone {
-            ZoneReading::Present(corrections) => corrections,
+            ZoneReading::Present(corrections) => {
+                // The user went on after a pause, and finished the word or
+                // put it back.
+                self.stable.retain(|pair| corrections.contains(pair));
+                corrections
+            }
             // The message was sent: what it said just before is final.
             ZoneReading::Gone => {
                 self.settle();
@@ -309,6 +316,47 @@ mod tests {
             ]),
             []
         );
+    }
+
+    #[test]
+    fn a_pair_the_newest_text_no_longer_shows_is_not_reported_at_the_end() {
+        let paused_in_the_word = "On passe sur Kubernete demain";
+        for (paused, then) in [(paused_in_the_word, FIXED), (FIXED, PASTED)] {
+            for end in [Some(text("")), Some(FieldRead::Left), None] {
+                let mut readings = vec![
+                    (1, text(PASTED)),
+                    (2, text(paused)),
+                    (3, text(paused)),
+                    (4, text(then)),
+                ];
+                readings.extend(end.map(|end| (5, end)));
+                assert_eq!(track(readings), [], "{paused:?} then {then:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_fix_in_a_stable_text_is_kept_when_words_are_typed_next_to_it() {
+        for typed in [
+            "On passe sur Kubernetes demain matin",
+            "On passe sur Kubernetes en prod demain",
+            "On passe sur un Kubernetes",
+        ] {
+            for (fixed, then, is_stable) in [
+                (vec![FIXED, FIXED], vec![typed], true),
+                (vec![FIXED], vec![typed, typed], true),
+                (vec![FIXED], vec![typed], false),
+            ] {
+                let shown = [vec![PASTED], fixed, then, vec![""]].concat();
+                let expected = if is_stable {
+                    kubernetes_after(shown.len())
+                } else {
+                    Vec::new()
+                };
+                let readings = (1..).zip(shown.iter().copied().map(text)).collect();
+                assert_eq!(track(readings), expected, "{shown:?}");
+            }
+        }
     }
 
     #[test]

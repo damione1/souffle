@@ -54,6 +54,13 @@ struct FieldWord {
     pasted: Option<WordPlace>,
 }
 
+impl FieldWord {
+    /// "l'Olama" corrected to "l'Ollama" is about "Olama".
+    fn bare(&self) -> &str {
+        &self.text[elision_len(&self.text)..]
+    }
+}
+
 impl PastedZone {
     /// `None` when the field does not hold the pasted text. A text the field
     /// holds several times is followed everywhere: the words are the same.
@@ -76,7 +83,9 @@ impl PastedZone {
         found.then_some(Self { words })
     }
 
-    pub fn read(&self, field: &str, heard: &HeardWords) -> ZoneReading {
+    /// `seen` are the corrections of the previous reading: one of them still
+    /// counts when words were typed next to it since.
+    pub fn read(&self, field: &str, heard: &HeardWords, seen: &[SessionCorrection]) -> ZoneReading {
         let now = field_words(field);
         let same = |(before, after): &(&FieldWord, &FieldWord)| before.lower == after.lower;
         let head = self.words.iter().zip(&now).take_while(same).count();
@@ -96,33 +105,37 @@ impl PastedZone {
             .iter()
             .chain(&self.words[self.words.len() - tail..]);
         let mut left = untouched.filter(|word| word.pasted.is_some()).count();
-        let mut replaced = Vec::new();
+        let mut changed = Vec::new();
         for stretch in align(before, after) {
             match stretch {
                 Stretch::Kept(word) => left += usize::from(word.pasted.is_some()),
-                Stretch::Changed(removed, added) if removed.len() == added.len() => {
-                    let pairs = removed.iter().zip(added);
-                    replaced.extend(
-                        pairs.filter_map(|(word, typed)| Some((word.pasted?, word, typed))),
-                    );
-                }
-                // Words added or taken away: nothing says which one stands
-                // for which.
-                Stretch::Changed(..) => {}
+                Stretch::Changed(removed, added) => changed.push((removed, added)),
             }
         }
+        let still_there = seen.iter().filter(|pair| {
+            changed.iter().any(|(removed, added)| {
+                removed.iter().any(|word| word.bare() == pair.misspelling)
+                    && added.iter().any(|word| word.bare() == pair.term)
+            })
+        });
+        let mut corrections: Vec<SessionCorrection> = still_there.cloned().collect();
+        // With words added or taken away, nothing says which one stands for
+        // which.
+        let replaced: Vec<_> = changed
+            .iter()
+            .filter(|(removed, added)| removed.len() == added.len())
+            .flat_map(|(removed, added)| removed.iter().zip(*added))
+            .filter_map(|(word, typed)| Some((word.pasted?, word, typed)))
+            .collect();
 
-        if left == 0 && replaced.is_empty() {
+        if left == 0 && replaced.is_empty() && corrections.is_empty() {
             return ZoneReading::Gone;
         }
         if replaced.len() > MAX_LEARNED_PAIRS {
             return ZoneReading::Present(Vec::new());
         }
-        let mut corrections: Vec<SessionCorrection> = Vec::new();
         for (place, word, typed) in replaced {
-            // "l'Olama" corrected to "l'Ollama" is about "Olama".
-            let misspelling = &word.text[elision_len(&word.text)..];
-            let term = &typed.text[elision_len(&typed.text)..];
+            let (misspelling, term) = (word.bare(), typed.bare());
             let known = corrections
                 .iter()
                 .any(|pair| pair.misspelling == misspelling && pair.term == term);
@@ -235,7 +248,7 @@ mod tests {
     fn corrections(field: &str, pasted: &str, edited: &str) -> Vec<(String, String)> {
         match PastedZone::locate(field, pasted)
             .expect("the paste is in the field")
-            .read(edited, &HeardWords::new(pasted))
+            .read(edited, &HeardWords::new(pasted), &[])
         {
             ZoneReading::Gone => panic!("the paste is still there"),
             ZoneReading::Present(pairs) => pairs
@@ -281,11 +294,11 @@ mod tests {
         let zone = PastedZone::locate(pasted, pasted).unwrap();
         let edited = "Bonjour, on passe sur Kubernetes.";
         assert_eq!(
-            zone.read(edited, &HeardWords::new("on passe sur cube")),
+            zone.read(edited, &HeardWords::new("on passe sur cube"), &[]),
             ZoneReading::Present(Vec::new())
         );
         assert_ne!(
-            zone.read(edited, &HeardWords::new("euh on passe sur kubernetis")),
+            zone.read(edited, &HeardWords::new("euh on passe sur kubernetis"), &[]),
             ZoneReading::Present(Vec::new())
         );
     }
@@ -364,8 +377,35 @@ mod tests {
     fn a_sent_message_is_gone_and_a_word_being_retyped_is_not() {
         let zone = PastedZone::locate("Kubernetis", "Kubernetis").unwrap();
         let heard = HeardWords::new("Kubernetis");
-        assert_eq!(zone.read("", &heard), ZoneReading::Gone);
-        assert_eq!(zone.read("Kub", &heard), ZoneReading::Present(Vec::new()));
+        assert_eq!(zone.read("", &heard, &[]), ZoneReading::Gone);
+        assert_eq!(
+            zone.read("Kub", &heard, &[]),
+            ZoneReading::Present(Vec::new())
+        );
+    }
+
+    #[test]
+    fn words_typed_next_to_a_correction_seen_before_do_not_hide_it() {
+        let pasted = "Kubernetis puis Kubernetis";
+        let zone = PastedZone::locate(pasted, pasted).unwrap();
+        let heard = HeardWords::new(pasted);
+        let fixed = "Kubernetes puis Kubernetes";
+        let ZoneReading::Present(seen) = zone.read(fixed, &heard, &[]) else {
+            panic!("the paste is still there");
+        };
+        for (typed, reading) in [
+            (
+                "un Kubernetes puis un Kubernetes",
+                ZoneReading::Present(seen.clone()),
+            ),
+            (
+                "un Kubernetis puis un Kubernetis",
+                ZoneReading::Present(Vec::new()),
+            ),
+            ("Un tout autre message", ZoneReading::Gone),
+        ] {
+            assert_eq!(zone.read(typed, &heard, &seen), reading, "{typed}");
+        }
     }
 
     #[test]
