@@ -1353,7 +1353,7 @@ msgstr "Kopiuj"
 
 #: ui/components/summary_section.slint:307
 msgid "meeting.summary.outdated"
-msgstr "Nieaktualne podsumowanie (dodano nowy dźwięk)"
+msgstr "Nieaktualne podsumowanie (spotkanie później zmieniono)"
 
 #: ui/components/summary_section.slint:315
 #: ui/components/summary_section.slint:316
@@ -1526,6 +1526,18 @@ msgstr "Tekst akapitu"
 msgid "transcript.editor.saveFailed"
 msgstr "Nie udało się zapisać poprawki. Zamknij i ponownie otwórz akapit, aby spróbować jeszcze raz."
 
+#: ui/components/live_paragraph_editor.slint:36
+msgid "transcript.editor.meetingChanged"
+msgstr "Poprawka nie została zapisana, bo w międzyczasie spotkanie wznowiono lub zmieniono. Skopiuj tekst i ponownie otwórz akapit."
+
+#: ui/components/live_paragraph_editor.slint:37
+msgid "transcript.editor.saveFailedTextKept"
+msgstr "Nie udało się zapisać poprawki. Twój tekst nadal tu jest, spróbuj jeszcze raz."
+
+#: ui/main_window.slint:1297
+msgid "transcript.editor.finishedDescription"
+msgstr "Znaczniki czasu i rozmówcy pozostają bez zmian. Istniejące podsumowanie zostanie oznaczone jako nieaktualne."
+
 #: ui/components/transcript_section.slint:24
 msgid "transcript.speaker.me"
 msgstr "Ja"
@@ -1566,6 +1578,18 @@ msgstr "Skopiowano"
 #: ui/components/transcript_section.slint:132
 msgid "transcript.toolbar.copy"
 msgstr "Kopiuj"
+
+#: ui/components/transcript_section.slint:133
+msgid "transcript.toolbar.undoCorrection"
+msgstr "Cofnij poprawkę"
+
+#: ui/meeting_detail.slint:371
+msgid "transcript.undo.refused"
+msgstr "Nie można już cofnąć poprawki, bo spotkanie od tego czasu się zmieniło."
+
+#: ui/meeting_detail.slint:372
+msgid "transcript.undo.failed"
+msgstr "Nie udało się cofnąć poprawki. Spróbuj jeszcze raz."
 
 #: ui/components/transcript_section.slint:173
 #: ui/components/transcript_section.slint:188

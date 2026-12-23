@@ -1138,7 +1138,7 @@ msgstr "Copier"
 
 #: ui/components/summary_section.slint:307
 msgid "meeting.summary.outdated"
-msgstr "Résumé obsolète (audio ajouté depuis)"
+msgstr "Résumé obsolète (réunion modifiée depuis)"
 
 #: ui/components/summary_section.slint:315
 #: ui/components/summary_section.slint:316
@@ -1240,6 +1240,18 @@ msgid "transcript.editor.saveFailed"
 msgstr ""
 "Correction impossible. Fermez puis rouvrez le paragraphe pour réessayer."
 
+#: ui/components/live_paragraph_editor.slint:36
+msgid "transcript.editor.meetingChanged"
+msgstr "La correction n’a pas été enregistrée, car la réunion a été reprise ou modifiée entre-temps. Copiez votre texte, puis rouvrez le paragraphe."
+
+#: ui/components/live_paragraph_editor.slint:37
+msgid "transcript.editor.saveFailedTextKept"
+msgstr "La correction n’a pas pu être enregistrée. Votre texte est toujours là, réessayez."
+
+#: ui/main_window.slint:1297
+msgid "transcript.editor.finishedDescription"
+msgstr "Les horodatages et les interlocuteurs ne changent pas. Un résumé existant sera signalé comme obsolète."
+
 #: ui/components/transcript_section.slint:24
 msgid "transcript.speaker.me"
 msgstr "Moi"
@@ -1280,6 +1292,18 @@ msgstr "Copié"
 #: ui/components/transcript_section.slint:132
 msgid "transcript.toolbar.copy"
 msgstr "Copier"
+
+#: ui/components/transcript_section.slint:133
+msgid "transcript.toolbar.undoCorrection"
+msgstr "Annuler la correction"
+
+#: ui/meeting_detail.slint:371
+msgid "transcript.undo.refused"
+msgstr "La correction ne peut plus être annulée, car la réunion a changé depuis."
+
+#: ui/meeting_detail.slint:372
+msgid "transcript.undo.failed"
+msgstr "La correction n’a pas pu être annulée. Réessayez."
 
 #: ui/components/transcript_section.slint:173
 #: ui/components/transcript_section.slint:188

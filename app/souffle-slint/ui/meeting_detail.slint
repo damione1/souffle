@@ -7,7 +7,7 @@ import { LucideDesign } from "@kit-icons/design.slint";
 import { LucideFiles } from "@kit-icons/files.slint";
 import { LucideArrows } from "@kit-icons/arrows.slint";
 import { LucideMultimedia } from "@kit-icons/multimedia.slint";
-import { NotesSaveState, MeetingExportFormat, WakeResumeNotice } from "types.slint";
+import { CorrectionUndo, NotesSaveState, MeetingExportFormat, WakeResumeNotice } from "types.slint";
 import { ActionGuards, MeetingDeletePermission } from "action_guards.slint";
 import { StatusBanner } from "components/status_banner.slint";
 import { AudioPlayerSection } from "components/audio_player_section.slint";
@@ -84,6 +84,7 @@ export component MeetingDetail inherits Rectangle {
     in property <float> audio-position-seconds: 0.0;
     in property <int> audio-session-index: -1;
     in property <[TranscriptBlock]> transcript-blocks;
+    in property <int> transcript-revision;
     in property <int> transcript-segment-count;
     // The transcript list's own scroll position, exposed so main_window.slint
     // can put it back at the top for another meeting or a new search.
@@ -139,6 +140,9 @@ export component MeetingDetail inherits Rectangle {
     callback audio-play-pause-requested();
     callback audio-seek-requested(float);
     callback transcript-paragraph-clicked(int, float);
+    callback transcript-edit-requested(int);
+    in property <CorrectionUndo> correction-undo;
+    callback correction-undo-requested();
     callback transcript-alias-save-requested(string, string);
     callback transcript-copy-selection-requested(int, int, int, int, int, int);
     callback transcript-search-changed(string);
@@ -357,6 +361,15 @@ export component MeetingDetail inherits Rectangle {
                         layout <=> root.transcript-layout;
                         search-changed(query) => { root.transcript-search-changed(query); }
                         copy-requested => { root.copy-transcript-requested(); }
+                        undo: root.correction-undo;
+                        undo-requested => { root.correction-undo-requested(); }
+                    }
+
+                    if root.show-transcript && (root.correction-undo == CorrectionUndo.refused || root.correction-undo == CorrectionUndo.failed): BannerAlert {
+                        severity: AlertSeverity.error;
+                        message: root.correction-undo == CorrectionUndo.refused
+                            ? @tr("transcript.undo.refused")
+                            : @tr("transcript.undo.failed");
                     }
 
                     if root.wake-resume-notice == WakeResumeNotice.interrupted: StatusBanner {
@@ -612,6 +625,7 @@ export component MeetingDetail inherits Rectangle {
             if root.show-transcript: TranscriptSection {
                 vertical-stretch: 1;
                 blocks: root.transcript-blocks;
+                revision: root.transcript-revision;
                 segment-count: root.transcript-segment-count;
                 has-audio: root.has-audio;
                 layout: root.transcript-layout;
@@ -623,6 +637,7 @@ export component MeetingDetail inherits Rectangle {
                 scroll-top <=> root.transcript-scroll-top;
                 changed scroll-travel => { root.transcript-scroll-travel = self.scroll-travel; }
                 paragraph-clicked(session, time) => { root.transcript-paragraph-clicked(session, time); }
+                edit-requested(row) => { root.transcript-edit-requested(row); }
                 background-clicked => { focus-bg.focus(); }
                 alias-save-requested(term, pronunciation) => { root.transcript-alias-save-requested(term, pronunciation); }
                 copy-selection-requested(start-block, start-word, start-character, end-block, end-word, end-character) => {

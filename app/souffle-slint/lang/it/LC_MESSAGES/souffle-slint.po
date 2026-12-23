@@ -1340,7 +1340,7 @@ msgstr "Copia"
 
 #: ui/components/summary_section.slint:307
 msgid "meeting.summary.outdated"
-msgstr "Riepilogo non aggiornato (audio aggiunto in seguito)"
+msgstr "Riepilogo non aggiornato (riunione modificata in seguito)"
 
 #: ui/components/summary_section.slint:315
 #: ui/components/summary_section.slint:316
@@ -1513,6 +1513,18 @@ msgstr "Testo del paragrafo"
 msgid "transcript.editor.saveFailed"
 msgstr "Impossibile salvare la correzione. Chiudi e riapri il paragrafo per riprovare."
 
+#: ui/components/live_paragraph_editor.slint:36
+msgid "transcript.editor.meetingChanged"
+msgstr "La correzione non è stata salvata perché nel frattempo la riunione è stata ripresa o modificata. Copia il testo, poi riapri il paragrafo."
+
+#: ui/components/live_paragraph_editor.slint:37
+msgid "transcript.editor.saveFailedTextKept"
+msgstr "Impossibile salvare la correzione. Il testo è ancora qui, riprova."
+
+#: ui/main_window.slint:1297
+msgid "transcript.editor.finishedDescription"
+msgstr "Gli orari e gli interlocutori non cambiano. Un riepilogo già presente verrà indicato come non aggiornato."
+
 #: ui/components/transcript_section.slint:24
 msgid "transcript.speaker.me"
 msgstr "Io"
@@ -1553,6 +1565,18 @@ msgstr "Copiato"
 #: ui/components/transcript_section.slint:132
 msgid "transcript.toolbar.copy"
 msgstr "Copia"
+
+#: ui/components/transcript_section.slint:133
+msgid "transcript.toolbar.undoCorrection"
+msgstr "Annulla correzione"
+
+#: ui/meeting_detail.slint:371
+msgid "transcript.undo.refused"
+msgstr "La correzione non può più essere annullata perché nel frattempo la riunione è cambiata."
+
+#: ui/meeting_detail.slint:372
+msgid "transcript.undo.failed"
+msgstr "Impossibile annullare la correzione. Riprova."
 
 #: ui/components/transcript_section.slint:173
 #: ui/components/transcript_section.slint:188

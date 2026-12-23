@@ -37,6 +37,12 @@ pub enum MeetingDeleteError {
     Failed(String),
 }
 
+impl From<MeetingDeleteBlockReason> for MeetingDeleteError {
+    fn from(reason: MeetingDeleteBlockReason) -> Self {
+        Self::Blocked(reason)
+    }
+}
+
 /// Why closing the header of a meeting whose start failed did not complete.
 #[derive(Debug, thiserror::Error)]
 pub enum MeetingRecoveryError {
@@ -160,14 +166,27 @@ impl MeetingAccess {
         id: &str,
         action: impl FnOnce() -> Result<T, String>,
     ) -> Result<T, MeetingDeleteError> {
+        self.while_released(machine, id, || action().map_err(MeetingDeleteError::Failed))
+    }
+
+    /// Run `action` on a meeting no writer owns. Nothing can start or resume
+    /// it before `action` returns, so its writes are never lost to a recorder
+    /// that read the meeting just before them.
+    pub(crate) fn while_released<T, E>(
+        &self,
+        machine: &Mutex<AppStateMachine>,
+        id: &str,
+        action: impl FnOnce() -> Result<T, E>,
+    ) -> Result<T, E>
+    where
+        E: From<MeetingDeleteBlockReason> + From<PoisonedLock>,
+    {
         let writers = lock(&self.writers, PoisonedLock::Writers)?;
-        // Keep both locks until DB and disk deletion have finished. Normal
+        // Keep both locks until the DB and disk writes have finished. Normal
         // start/resume are protected by their lease before touching either.
         let machine = lock(machine, PoisonedLock::Machine)?;
         let block = blocked_reason(&writers, &machine, id)?;
-        guard_action(block, action)
-            .map_err(MeetingDeleteError::Blocked)?
-            .map_err(MeetingDeleteError::Failed)
+        guard_action(block, action)?
     }
 }
 

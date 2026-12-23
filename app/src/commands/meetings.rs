@@ -4,6 +4,9 @@ use std::sync::Arc;
 use crate::db::search::SearchResult;
 use crate::engine::TranscriptionSegment;
 use crate::export::{self, ExportFormat};
+use crate::paragraph_correction::{
+    CorrectedText, CorrectionError, CorrectionOutcome, ParagraphCorrection, ParagraphSnapshot,
+};
 use crate::progress::ProgressChannel;
 use crate::settings::AppSettings;
 use crate::state::AppState;
@@ -136,7 +139,7 @@ mod delete_guard {
     use crate::state_machine::{AppStateMachine, RecordingKind};
     use crate::test_helpers::fixtures::{sample_meeting, test_db};
 
-    fn fixture() -> (Arc<AppState>, tempfile::TempDir) {
+    pub(super) fn fixture() -> (Arc<AppState>, tempfile::TempDir) {
         let (db, dir) = test_db();
         db.save_meeting(&sample_meeting("active")).unwrap();
         db.save_meeting(&sample_meeting("old")).unwrap();
@@ -666,6 +669,38 @@ pub fn save_edited_transcript(
     state
         .db
         .save_edited_transcript(&id, edited_transcript.as_deref())
+}
+
+/// Correct one paragraph of a finished meeting. Refused when the meeting is
+/// being recorded again, or is no longer the one the paragraph was read from.
+pub fn correct_meeting_paragraph(
+    state: Arc<AppState>,
+    paragraph: ParagraphSnapshot,
+    corrected: CorrectedText,
+) -> Result<CorrectionOutcome, CorrectionError> {
+    let correction = paragraph.corrected(&corrected);
+    if correction.changes.iter().all(|c| c.before == c.after) {
+        return Ok(CorrectionOutcome::Unchanged);
+    }
+    state
+        .meeting_access
+        .while_released(&state.machine, &correction.meeting_id, || {
+            state.db.store_correction(&correction)
+        })?;
+    Ok(CorrectionOutcome::Saved(correction))
+}
+
+/// Put back the text a correction replaced, under the same conditions.
+pub fn undo_paragraph_correction(
+    state: Arc<AppState>,
+    correction: ParagraphCorrection,
+) -> Result<(), CorrectionError> {
+    let restored = correction.reversed();
+    state
+        .meeting_access
+        .while_released(&state.machine, &restored.meeting_id, || {
+            state.db.store_correction(&restored)
+        })
 }
 
 /// Apply a live paragraph edit during an active meeting: patch the edited
@@ -1273,5 +1308,332 @@ mod live_edit {
             .join(" ");
         assert_eq!(original, "hello how");
         assert_eq!(segments[1].text, "hi");
+    }
+}
+
+/// SOU-349: a paragraph of a finished meeting, made of several segments.
+#[cfg(test)]
+mod finished_paragraph_correction {
+    use super::*;
+    use crate::db::Database;
+    use crate::db::compression::CompactCommit;
+    use crate::db::timeline::TimelineScope;
+    use crate::engine::{Speaker, default_transcription_profile};
+    use crate::meeting_access::MeetingDeleteBlockReason;
+    use crate::paragraph_correction::SegmentText;
+    use crate::state_machine::AppStateMachine;
+    use crate::test_helpers::fixtures::sample_segment;
+    use crate::transcript::{CompactTranscript, MeetingTranscript};
+
+    const HEARD: &str = "Bonjour à tous on commence par le bugdet de mars.";
+    const TYPED: &str = "Bonjour à tous on commence par le budget prévisionnel de mars.";
+
+    fn meeting() -> (Arc<AppState>, tempfile::TempDir) {
+        let (state, dir) = super::delete_guard::fixture();
+        let mut meeting = state.db.load_meeting("old").unwrap();
+        meeting.segments = [
+            ("Bonjour à tous", 0.0, 1.0, Speaker::Me),
+            ("on commence par le bugdet", 1.1, 2.0, Speaker::Me),
+            ("de mars.", 2.1, 3.0, Speaker::Me),
+            ("", 3.0, 3.2, Speaker::Me),
+            ("Très bien.", 10.0, 11.0, Speaker::Them),
+        ]
+        .map(|(text, start, end, speaker)| {
+            let mut segment = sample_segment(text, start, end);
+            segment.speaker = Some(speaker);
+            segment
+        })
+        .to_vec();
+        meeting.recording_sessions[0].end_segment_index = 5;
+        meeting.summary = Some("Le point de mars".into());
+        state.db.save_meeting(&meeting).unwrap();
+        (state, dir)
+    }
+
+    fn stored(state: &AppState) -> MeetingTranscript {
+        state.db.load_meeting("old").unwrap()
+    }
+
+    fn texts(meeting: &MeetingTranscript) -> Vec<&str> {
+        meeting.segments.iter().map(|s| s.text.as_str()).collect()
+    }
+
+    /// The first paragraph: segments 0 to 2.
+    fn opened(state: &AppState) -> ParagraphSnapshot {
+        let meeting = stored(state);
+        ParagraphSnapshot {
+            meeting_id: meeting.id,
+            ended_at: meeting.ended_at.unwrap(),
+            segments: meeting.segments[..3]
+                .iter()
+                .enumerate()
+                .map(|(position, segment)| SegmentText {
+                    position,
+                    text: segment.text.clone(),
+                })
+                .collect(),
+        }
+    }
+
+    fn correct(
+        state: &Arc<AppState>,
+        paragraph: ParagraphSnapshot,
+    ) -> Result<CorrectionOutcome, CorrectionError> {
+        correct_meeting_paragraph(
+            Arc::clone(state),
+            paragraph,
+            CorrectedText::parse(TYPED).unwrap(),
+        )
+    }
+
+    fn corrected(state: &Arc<AppState>) -> ParagraphCorrection {
+        match correct(state, opened(state)).unwrap() {
+            CorrectionOutcome::Saved(correction) => correction,
+            CorrectionOutcome::Unchanged => panic!("the text was changed"),
+        }
+    }
+
+    /// AC1.
+    #[test]
+    fn a_correction_survives_a_restart_and_reaches_every_export() {
+        let (state, dir) = meeting();
+        corrected(&state);
+        drop(state);
+
+        let reopened = Database::open(&dir.path().join("test.db")).unwrap();
+        let meeting = reopened.load_meeting("old").unwrap();
+        assert_eq!(
+            texts(&meeting),
+            [
+                "Bonjour à tous",
+                "on commence par le budget prévisionnel",
+                "de mars.",
+                "",
+                "Très bien."
+            ]
+        );
+        for format in [
+            ExportFormat::Markdown,
+            ExportFormat::Json,
+            ExportFormat::Srt,
+            ExportFormat::Vtt,
+        ] {
+            let export = export::render_meeting(&meeting, format).unwrap();
+            assert!(export.contains("le budget prévisionnel"), "{format:?}");
+            assert!(!export.contains("bugdet"), "{format:?}");
+        }
+    }
+
+    /// AC2.
+    #[test]
+    fn search_finds_the_new_words_and_no_longer_the_old_one() {
+        let (state, _dir) = meeting();
+        let found = |word: &str| {
+            state
+                .db
+                .search_timeline(&TimelineScope::default(), word)
+                .unwrap()
+                .iter()
+                .any(|hit| hit.item.id == "old")
+        };
+        assert!(found("bugdet") && !found("prévisionnel"));
+        corrected(&state);
+        assert!(!found("bugdet"), "the old word is gone from the meeting");
+        assert!(found("prévisionnel") && found("mars"));
+    }
+
+    /// AC3, and the compact version that the same transaction invalidates.
+    #[test]
+    fn a_correction_outdates_the_summary_and_the_compact_version() {
+        let (state, _dir) = meeting();
+        let compaction = state.db.begin_compaction("old").unwrap();
+        let compact = CompactTranscript {
+            text: "[0:00] Le bugdet".into(),
+            model: "synthetic".into(),
+            rate: 0.5,
+            generated_at: chrono::Utc::now().to_rfc3339(),
+            is_stale: false,
+            source_sha256: compaction.input.source_sha256.clone(),
+            approx_tokens: 6,
+        };
+        assert_eq!(
+            state
+                .db
+                .commit_compaction("old", &compaction, &compact)
+                .unwrap(),
+            CompactCommit::Committed
+        );
+        let before = stored(&state);
+        assert!(!before.summary_is_stale && !before.compact_transcript.unwrap().is_stale);
+
+        corrected(&state);
+
+        let after = stored(&state);
+        assert!(after.summary_is_stale, "the summary predates the text");
+        assert!(after.compact_transcript.unwrap().is_stale);
+        assert_eq!(after.summary, before.summary, "nothing is regenerated");
+    }
+
+    /// AC4.
+    #[test]
+    fn a_correction_keeps_the_segments_their_times_and_their_speakers() {
+        let (state, _dir) = meeting();
+        let without_text = |mut meeting: MeetingTranscript| {
+            for segment in &mut meeting.segments {
+                segment.text.clear();
+            }
+            (
+                serde_json::to_value(&meeting.segments).unwrap(),
+                serde_json::to_value(&meeting.recording_sessions).unwrap(),
+                meeting.duration_seconds,
+            )
+        };
+        let before = without_text(stored(&state));
+        corrected(&state);
+        assert_eq!(without_text(stored(&state)), before);
+    }
+
+    /// AC5.
+    #[test]
+    fn a_meeting_resumed_or_changed_during_the_edit_refuses_the_correction() {
+        type Change = fn(&AppState);
+        let changes: [(&str, Change); 5] = [
+            ("resumed", |state| {
+                let mut header = stored(state);
+                header.ended_at = None;
+                state.db.upsert_meeting_header(&header).unwrap();
+            }),
+            ("resumed, then finished again", |state| {
+                let mut meeting = stored(state);
+                meeting.ended_at = meeting.ended_at.map(|end| end + chrono::Duration::hours(1));
+                meeting.segments.push(sample_segment("La suite.", 0.0, 1.0));
+                state.db.save_meeting(&meeting).unwrap();
+            }),
+            ("another correction of the paragraph", |state| {
+                state
+                    .db
+                    .update_segment_texts("old", &[(2, "d'avril.".into())])
+                    .unwrap();
+            }),
+            ("fewer segments", |state| {
+                let mut meeting = stored(state);
+                meeting.segments.truncate(2);
+                state.db.save_meeting(&meeting).unwrap();
+            }),
+            ("a whole edited transcript", |state| {
+                state
+                    .db
+                    .save_edited_transcript("old", Some("Texte relu"))
+                    .unwrap();
+            }),
+        ];
+        for (name, change) in changes {
+            let (state, _dir) = meeting();
+            let paragraph = opened(&state);
+            change(&state);
+            let before = serde_json::to_value(stored(&state)).unwrap();
+            let result = correct(&state, paragraph);
+            assert!(
+                matches!(
+                    result,
+                    Err(CorrectionError::Changed | CorrectionError::EditedAsWhole)
+                ),
+                "{name}: {result:?}"
+            );
+            assert_eq!(
+                serde_json::to_value(stored(&state)).unwrap(),
+                before,
+                "{name}"
+            );
+        }
+
+        let (state, _dir) = meeting();
+        let paragraph = opened(&state);
+        state.db.delete_meeting("old").unwrap();
+        assert!(matches!(
+            correct(&state, paragraph),
+            Err(CorrectionError::Missing)
+        ));
+    }
+
+    /// AC5: the header is not rewritten yet, but the resumed meeting already
+    /// belongs to its recorder, which saves the segments it read at the start.
+    #[test]
+    fn a_meeting_held_by_a_recording_refuses_the_correction() {
+        let (state, _dir) = meeting();
+        let before = serde_json::to_value(stored(&state)).unwrap();
+        let lease = state.meeting_access.reserve("old").unwrap();
+        assert!(matches!(
+            correct(&state, opened(&state)),
+            Err(CorrectionError::InUse(MeetingDeleteBlockReason::Starting))
+        ));
+        drop(lease);
+        *state.machine.lock().unwrap() = AppStateMachine::RecordingMeeting {
+            profile: default_transcription_profile(),
+            session_id: 1,
+            meeting_id: "old".into(),
+        };
+        assert!(matches!(
+            correct(&state, opened(&state)),
+            Err(CorrectionError::InUse(MeetingDeleteBlockReason::Recording))
+        ));
+        assert_eq!(serde_json::to_value(stored(&state)).unwrap(), before);
+    }
+
+    /// AC6.
+    #[test]
+    fn undo_brings_the_original_text_back() {
+        let (state, _dir) = meeting();
+        let before = stored(&state);
+        let correction = corrected(&state);
+        undo_paragraph_correction(Arc::clone(&state), correction.clone()).unwrap();
+        let after = stored(&state);
+        assert_eq!(texts(&after), texts(&before));
+        assert!(
+            export::render_transcript_plain_text(&after).contains(HEARD),
+            "the paragraph reads as it did"
+        );
+        assert_eq!(state.db.search_text("bugdet", 5).unwrap().len(), 1);
+        assert!(
+            state.db.search_text("prévisionnel", 5).unwrap().is_empty(),
+            "the correction left the index"
+        );
+        assert!(
+            matches!(
+                undo_paragraph_correction(Arc::clone(&state), correction),
+                Err(CorrectionError::Changed)
+            ),
+            "the text it would replace is no longer there"
+        );
+    }
+
+    /// AC7.
+    #[test]
+    fn a_meeting_with_an_edited_transcript_keeps_it() {
+        let (state, _dir) = meeting();
+        state
+            .db
+            .save_edited_transcript("old", Some("Texte relu en entier"))
+            .unwrap();
+        let before = serde_json::to_value(stored(&state)).unwrap();
+        assert!(matches!(
+            correct(&state, opened(&state)),
+            Err(CorrectionError::EditedAsWhole)
+        ));
+        assert_eq!(serde_json::to_value(stored(&state)).unwrap(), before);
+        assert_eq!(state.db.search_text("relu", 5).unwrap().len(), 1);
+    }
+
+    #[test]
+    fn saving_the_same_text_writes_nothing() {
+        let (state, _dir) = meeting();
+        let outcome = correct_meeting_paragraph(
+            Arc::clone(&state),
+            opened(&state),
+            CorrectedText::parse(HEARD).unwrap(),
+        )
+        .unwrap();
+        assert_eq!(outcome, CorrectionOutcome::Unchanged);
+        assert!(!stored(&state).summary_is_stale);
     }
 }

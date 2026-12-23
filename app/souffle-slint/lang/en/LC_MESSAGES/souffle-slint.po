@@ -1130,7 +1130,7 @@ msgstr "Copy"
 
 #: ui/components/summary_section.slint:307
 msgid "meeting.summary.outdated"
-msgstr "Outdated summary (audio added since)"
+msgstr "Outdated summary (meeting changed since)"
 
 #: ui/components/summary_section.slint:315
 #: ui/components/summary_section.slint:316
@@ -1232,6 +1232,18 @@ msgid "transcript.editor.saveFailed"
 msgstr ""
 "Could not save the correction. Close and reopen the paragraph to try again."
 
+#: ui/components/live_paragraph_editor.slint:36
+msgid "transcript.editor.meetingChanged"
+msgstr "The correction was not saved because the meeting was resumed or changed in the meantime. Copy your text, then reopen the paragraph."
+
+#: ui/components/live_paragraph_editor.slint:37
+msgid "transcript.editor.saveFailedTextKept"
+msgstr "Could not save the correction. Your text is still here, try again."
+
+#: ui/main_window.slint:1297
+msgid "transcript.editor.finishedDescription"
+msgstr "Timestamps and speakers stay the same. An existing summary will be marked as outdated."
+
 #: ui/components/transcript_section.slint:24
 msgid "transcript.speaker.me"
 msgstr "Me"
@@ -1272,6 +1284,18 @@ msgstr "Copied"
 #: ui/components/transcript_section.slint:132
 msgid "transcript.toolbar.copy"
 msgstr "Copy"
+
+#: ui/components/transcript_section.slint:133
+msgid "transcript.toolbar.undoCorrection"
+msgstr "Undo correction"
+
+#: ui/meeting_detail.slint:371
+msgid "transcript.undo.refused"
+msgstr "The correction can no longer be undone because the meeting has changed since."
+
+#: ui/meeting_detail.slint:372
+msgid "transcript.undo.failed"
+msgstr "Could not undo the correction. Try again."
 
 #: ui/components/transcript_section.slint:173
 #: ui/components/transcript_section.slint:188
