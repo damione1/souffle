@@ -1170,7 +1170,7 @@
           "p": "Soufflé controleert het antwoord voordat het wordt geplakt. Als het model niet antwoordt, als een Frans of Engels dictaat in een andere taal terugkomt, of als Opschonen of Zonder stopwoordjes een deel van de tekst kwijtraakt, wordt het origineel geplakt en toont de overlay <em>Niet bijgeschaafd, oorspronkelijke tekst behouden</em>. Deze controles vinden niet elke fout."
         },
         {
-          "p": "Soufflé wacht hoogstens 3 seconden bij een dictaat van maximaal 50 woorden, 1 seconde extra per 50 woorden daarboven en nooit langer dan 8 seconden. Daarna wordt het origineel geplakt."
+          "p": "Soufflé wacht hoogstens 3 seconden bij een dictaat van maximaal 50 woorden, 1 seconde extra per 50 woorden daarboven en nooit langer dan 8 seconden. Daarna wordt het origineel geplakt. Open je dat dictaat in de geschiedenis, dan staat erbij dat de tijdslimiet is overschreden."
         },
         {
           "p": "Het resultaat kan fout zijn. Met Opschonen en Apple Intelligence werd “send it to Mark sorry to Alice before noon” veranderd in “Send it to Mark. Sorry to Alice before noon.” Lees de tekst na voordat je hem verstuurt."

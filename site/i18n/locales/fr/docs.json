@@ -1170,10 +1170,10 @@
           "p": "Soufflé vérifie la réponse avant de la coller. Si le modèle ne répond pas, si une dictée en français ou en anglais revient dans une autre langue, ou si Nettoyage ou Sans hésitations perd une partie du texte, l'original part et le bandeau indique <em>Non reformulé, texte d'origine conservé</em>. Ces contrôles n'attrapent pas toutes les erreurs."
         },
         {
-          "p": "Soufflé attend jusqu'à 3 secondes pour une dictée de 50 mots ou moins, plus 1 seconde par tranche de 50 mots au-delà, et jamais plus de 8 secondes. Ensuite, l'original est collé."
+          "p": "Soufflé attend jusqu'à 3 secondes pour une dictée de 50 mots ou moins, plus 1 seconde par tranche de 50 mots au-delà, et jamais plus de 8 secondes. Ensuite, l'original est collé. Quand vous ouvrez cette dictée dans l'historique, elle indique que le délai a été dépassé."
         },
         {
-          "p": "Le résultat peut être faux. Avec Nettoyage et Apple Intelligence, « envoie le document à Julie non pardon à Sophie avant midi » est devenu « Envoie le document à Julie, non pardon, à Sophie avant midi. » Relisez avant d'envoyer."
+          "p": "Le résultat peut être faux. Avec Nettoyage et Apple Intelligence, « le budget est de trois mille euros non attends cinq mille euros pour le trimestre » est devenu « Le budget est de trois mille euros, mais cinq mille euros pour le trimestre. » Relisez avant d'envoyer."
         }
       ]
     },

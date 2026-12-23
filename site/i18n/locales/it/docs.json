@@ -1170,7 +1170,7 @@
           "p": "Soufflé controlla la risposta prima di incollarla. Se il modello non risponde, se una dettatura in francese o in inglese torna in un'altra lingua, o se Pulizia o Senza intercalari perde una parte del testo, esce l'originale e l'overlay indica <em>Non riformulato, testo originale mantenuto</em>. Questi controlli non trovano tutti gli errori."
         },
         {
-          "p": "Soufflé aspetta fino a 3 secondi per una dettatura di 50 parole o meno, 1 secondo in più ogni 50 parole aggiuntive e mai più di 8 secondi. Poi incolla l'originale."
+          "p": "Soufflé aspetta fino a 3 secondi per una dettatura di 50 parole o meno, 1 secondo in più ogni 50 parole aggiuntive e mai più di 8 secondi. Poi incolla l'originale. Quando apri quella dettatura nella cronologia, è indicato che il tempo limite è stato superato."
         },
         {
           "p": "Il risultato può essere sbagliato. Con Pulizia e Apple Intelligence, “send it to Mark sorry to Alice before noon” è diventato “Send it to Mark. Sorry to Alice before noon.” Rileggi prima di inviare."

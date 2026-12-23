@@ -7,7 +7,7 @@
     },
     {
       "before": "we need to brake this ticket in two smaller ones and re estimate them on monday",
-      "after": "We need to break this ticket into two smaller ones and re-estimate them on Monday.",
+      "after": "We need to break this ticket into two smaller ones and reestimate them on Monday.",
       "right": true
     },
     {
@@ -18,8 +18,8 @@
   ],
   "fr": [
     {
-      "before": "le budget est de trois mille euros non attends cinq mille euros pour le trimestre",
-      "after": "Le budget est de cinq mille euros pour le trimestre.",
+      "before": "envoie le document à Julie non pardon à Sophie avant midi",
+      "after": "Envoie le document à Sophie avant midi.",
       "right": true
     },
     {
@@ -28,8 +28,8 @@
       "right": true
     },
     {
-      "before": "envoie le document à Julie non pardon à Sophie avant midi",
-      "after": "Envoie le document à Julie, non pardon, à Sophie avant midi.",
+      "before": "le budget est de trois mille euros non attends cinq mille euros pour le trimestre",
+      "after": "Le budget est de trois mille euros, mais cinq mille euros pour le trimestre.",
       "right": false
     }
   ]

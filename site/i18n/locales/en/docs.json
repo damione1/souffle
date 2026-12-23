@@ -1170,7 +1170,7 @@
           "p": "Soufflé checks the answer before pasting it. If the model does not answer, if a French or English dictation comes back in another language, or if Cleanup or No fillers loses part of the text, the original goes out and the pill says <em>Not reformulated, original text kept</em>. These checks do not catch every mistake."
         },
         {
-          "p": "Soufflé waits up to 3 seconds for a dictation of 50 words or fewer, plus 1 second for every 50 words beyond that, and never more than 8 seconds. After that, the original is pasted."
+          "p": "Soufflé waits up to 3 seconds for a dictation of 50 words or fewer, plus 1 second for every 50 words beyond that, and never more than 8 seconds. After that, the original is pasted. When you open the dictation in the history, it says that time ran out."
         },
         {
           "p": "The result can be wrong. With Cleanup and Apple Intelligence, “send it to Mark sorry to Alice before noon” became “Send it to Mark. Sorry to Alice before noon.” Reread before you send."

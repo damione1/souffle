@@ -1170,7 +1170,7 @@
           "p": "Soufflé comprueba la respuesta antes de pegarla. Si el modelo no responde, si un dictado en francés o inglés vuelve en otro idioma, o si Limpieza o Sin muletillas pierde parte del texto, sale el original y el panel indica <em>Sin reformular, se conserva el texto original</em>. Estas comprobaciones no detectan todos los errores."
         },
         {
-          "p": "Soufflé espera hasta 3 segundos para un dictado de 50 palabras o menos, 1 segundo más por cada 50 palabras adicionales y nunca más de 8 segundos. Después, pega el original."
+          "p": "Soufflé espera hasta 3 segundos para un dictado de 50 palabras o menos, 1 segundo más por cada 50 palabras adicionales y nunca más de 8 segundos. Después, pega el original. Al abrir ese dictado en el historial, se indica que se superó el límite de tiempo."
         },
         {
           "p": "El resultado puede ser incorrecto. Con Limpieza y Apple Intelligence, “send it to Mark sorry to Alice before noon” se convirtió en “Send it to Mark. Sorry to Alice before noon.” Relee antes de enviar."

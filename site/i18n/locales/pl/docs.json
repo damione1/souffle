@@ -1170,7 +1170,7 @@
           "p": "Soufflé sprawdza odpowiedź przed wklejeniem. Jeśli model nie odpowie, jeśli dyktowanie po francusku lub angielsku wróci w innym języku albo jeśli styl „Porządkowanie” lub „Bez wtrąceń” zgubi część tekstu, wklejany jest oryginał, a nakładka pokazuje <em>Nie wygładzono, zachowano oryginalny tekst</em>. Te kontrole nie wychwytują każdego błędu."
         },
         {
-          "p": "Soufflé czeka do 3 sekund przy dyktowaniu do 50 słów, o 1 sekundę dłużej na każde kolejne 50 słów i nigdy dłużej niż 8 sekund. Potem wkleja oryginał."
+          "p": "Soufflé czeka do 3 sekund przy dyktowaniu do 50 słów, o 1 sekundę dłużej na każde kolejne 50 słów i nigdy dłużej niż 8 sekund. Potem wkleja oryginał. Po otwarciu tego dyktowania w historii zobaczysz informację, że przekroczono limit czasu."
         },
         {
           "p": "Wynik może być błędny. W stylu „Porządkowanie” z Apple Intelligence z „send it to Mark sorry to Alice before noon” powstało „Send it to Mark. Sorry to Alice before noon.” Przeczytaj tekst przed wysłaniem."

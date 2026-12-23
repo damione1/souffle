@@ -93,7 +93,7 @@
     "body": "À l'arrêt, un modèle de langage sur votre Mac peut corriger le texte avant de le coller. Ces trois résultats sont réels : des phrases d'essai saisies au clavier, puis réécrites par Apple Intelligence avec le style Nettoyage.",
     "before": "Avant",
     "after": "Après",
-    "wrong": "Celui-ci est faux : le nom annulé est toujours là. Relisez avant d'envoyer. L'original reste dans l'historique."
+    "wrong": "Celui-ci est faux : le montant annulé est toujours là. Relisez avant d'envoyer. L'original reste dans l'historique."
   },
   "models": {
     "title": "Choisissez votre modèle de transcription local.",

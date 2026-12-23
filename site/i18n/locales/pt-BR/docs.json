@@ -1170,7 +1170,7 @@
           "p": "O Soufflé verifica a resposta antes de colar. Se o modelo não responde, se um ditado em francês ou inglês volta em outro idioma, ou se Limpeza ou Sem hesitações perde parte do texto, sai o original e o painel mostra <em>Não refinado, texto original mantido</em>. Essas verificações não pegam todos os erros."
         },
         {
-          "p": "O Soufflé espera até 3 segundos por um ditado de 50 palavras ou menos, mais 1 segundo a cada 50 palavras além disso, e nunca mais de 8 segundos. Depois, cola o original."
+          "p": "O Soufflé espera até 3 segundos por um ditado de 50 palavras ou menos, mais 1 segundo a cada 50 palavras além disso, e nunca mais de 8 segundos. Depois, cola o original. Ao abrir esse ditado no histórico, aparece o aviso de que o tempo limite foi excedido."
         },
         {
           "p": "O resultado pode estar errado. Com Limpeza e a Apple Intelligence, “send it to Mark sorry to Alice before noon” virou “Send it to Mark. Sorry to Alice before noon.” Releia antes de enviar."
