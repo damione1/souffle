@@ -2,6 +2,12 @@ import { AlertSeverity, ButtonIntent, DialogSize, DialogTabPolicy, FieldAccess, 
 import { BannerAlert } from "./app_controls.slint";
 import { ParagraphEditNotice } from "../types.slint";
 
+// No other dialog uses this layer, so releasing it never frees the window
+// under one of them.
+export global ParagraphEditorLayer {
+    out property <int> value: 5;
+}
+
 export component LiveParagraphEditor inherits KitDialog {
     in-out property <string> text;
     in property <bool> busy;
@@ -13,7 +19,7 @@ export component LiveParagraphEditor inherits KitDialog {
     description: @tr("transcript.editor.description");
     close-label: @tr("transcript.editor.close");
     tab-policy: DialogTabPolicy.native;
-    modal-layer: 1;
+    modal-layer: ParagraphEditorLayer.value;
     size: DialogSize.medium;
     actions: [
         { token: 1, text: @tr("transcript.editor.cancel"), intent: ButtonIntent.secondary, disabled: root.busy },
