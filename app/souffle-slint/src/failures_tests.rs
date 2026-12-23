@@ -1,0 +1,247 @@
+//! SOU-342: a failure of the interface reaches the log without private text,
+//! and the user sees a message. Every database is a temporary file.
+use crate::{AppHandle, MainWindow, TimelineKind};
+use slint::ComponentHandle;
+use slint::platform::{Platform, WindowAdapter, software_renderer::MinimalSoftwareWindow};
+use souffle_lib::state::AppState;
+use souffle_lib::state_machine::AppStateMachine;
+use souffle_slint::failures::{RepeatedFailure, log_safe};
+use std::cell::RefCell;
+use std::rc::Rc;
+use std::sync::atomic::{AtomicU32, AtomicU64};
+use std::sync::{Arc, Mutex};
+use tracing_subscriber::layer::SubscriberExt;
+
+const MEETING: &str = "m1";
+
+struct TestPlatform;
+
+impl Platform for TestPlatform {
+    fn create_window_adapter(&self) -> Result<Rc<dyn WindowAdapter>, slint::PlatformError> {
+        Ok(MinimalSoftwareWindow::new(Default::default()))
+    }
+}
+
+struct Fixture {
+    window: MainWindow,
+    state: AppHandle,
+    directory: tempfile::TempDir,
+}
+
+impl Fixture {
+    /// A window on a database holding one meeting.
+    fn new() -> Self {
+        let _ = slint::platform::set_platform(Box::new(TestPlatform));
+        let window = crate::settings_kit::new_window().unwrap();
+        let directory = tempfile::tempdir().unwrap();
+        let db = souffle_lib::db::Database::open(&directory.path().join("fixture.db")).unwrap();
+        let (_audio_tx, audio_rx) = crossbeam_channel::unbounded();
+        let actor = souffle_lib::pipeline::EngineActorHandle::spawn(
+            audio_rx,
+            Arc::new(AtomicU64::new(0)),
+            Arc::new(Mutex::new(None)),
+            Box::new(|_| Err("No engine in this fixture".into())),
+        )
+        .unwrap();
+        let (cmd_tx, _cmd_rx) = crossbeam_channel::unbounded();
+        let mut state = AppState::new(
+            cmd_tx,
+            Arc::new(actor),
+            Arc::new(db),
+            Arc::new(AtomicU32::new(0)),
+        );
+        state.recordings_root = directory.path().join("recordings");
+        let fixture = Self {
+            window,
+            state: Arc::new(state),
+            directory,
+        };
+        let profile =
+            serde_json::to_string(&souffle_lib::engine::default_transcription_profile()).unwrap();
+        fixture.sql(&format!(
+            "INSERT INTO meetings (id, title, started_at, duration_seconds,
+                                   transcription_profile, recording_sessions, summary_is_stale)
+             VALUES ('{MEETING}', 'Before', '2026-03-01T10:00:00Z', 12, '{profile}', '[]', 0)"
+        ));
+        fixture
+    }
+
+    fn sql(&self, sql: &str) {
+        rusqlite::Connection::open(self.directory.path().join("fixture.db"))
+            .unwrap()
+            .execute_batch(sql)
+            .unwrap();
+    }
+
+    fn refuse(&self, change: &str, table: &str) {
+        self.sql(&format!(
+            "CREATE TRIGGER refuse_{change}_{table} BEFORE {change} ON {table}
+             BEGIN SELECT RAISE(ABORT, 'refused by the test'); END"
+        ));
+    }
+
+    /// What `run` writes to a log file under the level filter of the app.
+    fn logged(&self, run: impl FnOnce(&Self)) -> String {
+        let path = self.directory.path().join("souffle.log");
+        let subscriber = tracing_subscriber::registry()
+            .with(tracing_subscriber::EnvFilter::new(
+                souffle_lib::logging::filter_directive(false),
+            ))
+            .with(
+                tracing_subscriber::fmt::layer()
+                    .with_ansi(false)
+                    .with_writer(Mutex::new(std::fs::File::create(&path).unwrap())),
+            );
+        tracing::subscriber::with_default(subscriber, || run(self));
+        std::fs::read_to_string(path).unwrap()
+    }
+}
+
+/// The stored text comes back in the error of the parser that refuses it.
+#[test]
+fn a_meeting_that_cannot_be_opened_is_logged_without_its_text_and_shown() {
+    let fixture = Fixture::new();
+    fixture.sql("UPDATE meetings SET participants = '\"Camille wants the quote\"'");
+
+    let log = fixture.logged(|fixture| {
+        crate::open_meeting_detail(
+            &fixture.window,
+            &fixture.state,
+            MEETING,
+            &Rc::default(),
+            &Rc::default(),
+            &Rc::default(),
+            fixture.window.as_weak(),
+        );
+    });
+
+    assert!(
+        log.contains("ERROR souffle_slint::failures: OpenMeeting failed"),
+        "{log}"
+    );
+    assert!(log.contains("Deserialize participants"), "{log}");
+    assert!(!log.contains("Camille"), "{log}");
+    let message = fixture.window.get_meeting_status_message();
+    assert!(message.contains("Deserialize participants"), "{message}");
+}
+
+#[test]
+fn a_failed_action_shows_a_message_until_it_works() {
+    let fixture = Fixture::new();
+    let window = &fixture.window;
+    window.set_active_meeting_id(MEETING.into());
+    window.set_meeting_detail_title("Before".into());
+    crate::wire_meeting_detail_rename(window, Arc::clone(&fixture.state));
+    crate::participants_ui::wire(window, &fixture.state);
+    crate::wire_timeline_item_removed(window, Arc::clone(&fixture.state));
+
+    fixture.refuse("UPDATE", "meetings");
+    fixture.refuse("DELETE", "meetings");
+    fixture.refuse("INSERT", "dictionary");
+    let log = fixture.logged(|fixture| {
+        window.invoke_meeting_detail_rename("Private title".into());
+        assert!(window.get_meeting_detail_export_error().contains("refused"));
+        assert_eq!(window.get_meeting_detail_title(), "Before");
+
+        window.set_meeting_detail_export_error("".into());
+        window.invoke_meeting_detail_participant_add_requested("Private name".into());
+        assert!(window.get_meeting_detail_export_error().contains("refused"));
+
+        window.invoke_timeline_item_removed(TimelineKind::Meeting, MEETING.into());
+        assert!(window.get_meeting_status_message().contains("refused"));
+
+        let message = crate::save_dictionary_alias(&fixture.state, "Private term", "private alias");
+        assert!(message.contains("refused"), "{message}");
+    });
+    for action in [
+        "RenameMeeting",
+        "EditParticipants",
+        "DeleteHistoryItem",
+        "SaveDictionaryEntry",
+    ] {
+        assert!(log.contains(&format!("{action} failed")), "{action}: {log}");
+    }
+    assert!(!log.to_lowercase().contains("private"), "{log}");
+
+    fixture.sql("DROP TRIGGER refuse_UPDATE_meetings");
+    window.invoke_meeting_detail_rename("After".into());
+    assert_eq!(window.get_meeting_detail_title(), "After");
+    assert_eq!(window.get_meeting_detail_export_error(), "");
+}
+
+/// The autosave runs every second for as long as the meeting lasts.
+#[test]
+fn an_autosave_that_keeps_failing_is_logged_once() {
+    let fixture = Fixture::new();
+    fixture.refuse("UPDATE", "meetings");
+    *fixture.state.machine.lock().unwrap() = AppStateMachine::RecordingMeeting {
+        profile: souffle_lib::engine::default_transcription_profile(),
+        session_id: 1,
+        meeting_id: MEETING.into(),
+    };
+    fixture.window.set_live_notes("Private note".into());
+
+    let log = fixture.logged(|fixture| {
+        let autosave = crate::live_notes_autosave(Arc::clone(&fixture.state));
+        let saved = RefCell::new(None);
+        for _ in 0..3 {
+            autosave(&fixture.window, &saved);
+        }
+    });
+
+    assert_eq!(log.matches("Failed to autosave").count(), 1, "{log}");
+    assert!(!log.contains("Private note"), "{log}");
+}
+
+#[test]
+fn a_repeated_failure_is_news_when_it_starts_and_when_its_cause_changes() {
+    let failure = RepeatedFailure::default();
+    let failed = |cause: &'static str| failure.news(&Err::<(), _>(cause));
+    assert_eq!(failed("busy").as_deref(), Some("busy"));
+    assert_eq!(failed("busy"), None);
+    assert_eq!(failed("full").as_deref(), Some("full"));
+    assert_eq!(failure.news(&Ok::<_, String>(())), None);
+    assert_eq!(failed("full").as_deref(), Some("full"));
+}
+
+#[test]
+fn a_logged_error_keeps_its_cause_and_loses_the_text_it_repeats() {
+    let parser = serde_json::from_str::<Vec<u8>>(r#""he said \"hello\" to me""#).unwrap_err();
+    for (error, logged) in [
+        (
+            parser.to_string(),
+            "invalid type: string [removed], expected a sequence at line 1 column 25",
+        ),
+        (
+            "unknown variant `my `own` words`, expected `a`".into(),
+            "unknown variant [removed]",
+        ),
+        (
+            "fts5: syntax error near \"my words\"".into(),
+            "fts5: syntax error near [removed]",
+        ),
+        (
+            "task 3 panicked with message \"byte 2 is inside 'é' of my words".into(),
+            "task 3 panicked with message [removed]",
+        ),
+        ("byte 2 of\nmy words".into(), "byte 2 of"),
+        (
+            "Write /Users/camille/My notes/a.md: Permission denied (os error 13)".into(),
+            "Write [removed](os error 13)",
+        ),
+        (
+            "Invalid destination:~/My notes".into(),
+            "Invalid destination:~[removed]",
+        ),
+        (
+            "url (http://127.0.0.1:11434/api/tags)".into(),
+            "url (http://127.0.0.1:11434/api/tags)",
+        ),
+        (
+            "Unknown model 'a' / 'b' and/or c".into(),
+            "Unknown model 'a' / 'b' and/or c",
+        ),
+    ] {
+        assert_eq!(log_safe(&error), logged);
+    }
+}

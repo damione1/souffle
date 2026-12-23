@@ -14,6 +14,7 @@ use souffle_lib::permissions::{
     PermState, PermissionKind, PermissionStatus, RepairAccessibilityResult,
 };
 
+use crate::failures::{RepeatedFailure, log_safe};
 use crate::{AccessibilityRepairNotice, MainWindow, onboarding_ui};
 
 const PERMISSION_POLL_INTERVAL: Duration = Duration::from_millis(600);
@@ -156,6 +157,7 @@ pub(crate) struct PermissionController {
     observation_revision: Cell<u64>,
     applied_revision: Cell<u64>,
     last_repair: Cell<Option<RepairReport>>,
+    read_failure: RepeatedFailure,
     /// Since when every observation has read `GrantedStale`.
     stale_since: Cell<Option<Instant>>,
     /// SOU-282: the main window's visibility, shared with
@@ -178,6 +180,7 @@ impl PermissionController {
             observation_revision: Cell::new(0),
             applied_revision: Cell::new(0),
             last_repair: Cell::new(None),
+            read_failure: RepeatedFailure::default(),
             stale_since: Cell::new(None),
             window_visible,
         })
@@ -231,7 +234,7 @@ impl PermissionController {
         // Advisory only: without an event loop (unit tests) there is no
         // surface to warn on.
         if let Err(error) = lookup {
-            eprintln!("Duplicate app lookup not scheduled: {error}");
+            tracing::warn!("Duplicate app lookup not scheduled: {}", log_safe(error));
         }
     }
 
@@ -334,6 +337,9 @@ impl PermissionController {
         let Some(window) = self.window.upgrade() else {
             return;
         };
+        if let Some(error) = self.read_failure.news(&result) {
+            tracing::error!("Failed to read the permissions: {error}");
+        }
         match result {
             Ok(status) => {
                 self.track_staleness(status.accessibility);
@@ -364,6 +370,7 @@ impl PermissionController {
             if let Err(error) = request
                 && let Some(window) = controller.window.upgrade()
             {
+                tracing::error!("Failed to request a permission: {}", log_safe(&error));
                 window.set_onboarding_permissions_error(error.into());
             }
         })
@@ -406,7 +413,10 @@ impl PermissionController {
                     }
                     controller.start_repair_cooldown();
                 }
-                Err(error) => window.set_onboarding_permissions_error(error.into()),
+                Err(error) => {
+                    tracing::error!("Failed to repair Accessibility: {}", log_safe(&error));
+                    window.set_onboarding_permissions_error(error.into());
+                }
             }
             controller.apply_observation(revision, observation);
             controller.project();

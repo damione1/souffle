@@ -3,6 +3,10 @@
 // no webview, no Tauri runtime. AC5 pattern: state and actions cross the
 // Rust<->UI boundary as plain Slint properties and callbacks - direct
 // in-process function calls, no IPC, no serialization.
+//
+// The packaged app's stderr goes nowhere: report errors through `tracing`,
+// which reaches the log file.
+#![deny(clippy::print_stderr)]
 use souffle_slint::*;
 
 mod action_guards;
@@ -12,6 +16,8 @@ mod audio_ui;
 mod command_shortcut;
 mod data_ui;
 mod edit_learning;
+#[cfg(test)]
+mod failures_tests;
 mod ia_ui;
 mod keyboard_layout;
 mod lists_ui;
@@ -70,6 +76,7 @@ use souffle_lib::settings::{AppSettings, ShortcutSettings};
 use souffle_lib::snippets::{DictationText, SnippetContext, SnippetDictation};
 use souffle_lib::state::AppState;
 use souffle_lib::summary::{PolishOutcome, PolishSkip};
+use souffle_slint::failures::{RepeatedFailure, UserAction, log_safe};
 mod live_transcript;
 mod live_view;
 use live_transcript::LiveTranscript;
@@ -141,15 +148,20 @@ fn persist_shortcut_candidate<E>(
 /// Shared by the diagnostics and MCP snippet "Copy" buttons - no webview
 /// clipboard API to fall back on in this headless shell (see the `arboard`
 /// dependency comment in Cargo.toml).
-fn copy_to_clipboard(text: &str) {
-    match arboard::Clipboard::new() {
-        Ok(mut clipboard) => {
-            if let Err(e) = clipboard.set_text(text) {
-                eprintln!("Failed to write to clipboard: {e}");
-            }
-        }
-        Err(e) => eprintln!("Failed to open clipboard: {e}"),
+fn copy_to_clipboard(text: &str) -> Result<(), String> {
+    arboard::Clipboard::new()
+        .and_then(|mut clipboard| clipboard.set_text(text))
+        .map_err(|e| e.to_string())
+}
+
+/// Shows why an action of Settings > System failed, in the status line of
+/// the data card. Success clears an earlier failure, not an export's result.
+fn show_data_action_outcome(window: &MainWindow, action: UserAction, result: Result<(), String>) {
+    if result.is_ok() && !window.get_settings_data_export_status_is_error() {
+        return;
     }
+    window.set_settings_data_export_status_is_error(result.is_err());
+    window.set_settings_data_export_status(action.outcome(result));
 }
 
 fn messages() -> &'static i18n::MessageStrings {
@@ -214,6 +226,7 @@ fn monitor_archive_export(weak: slint::Weak<MainWindow>, destination: String) {
                 }
             },
             Err(error) => {
+                tracing::error!("Archive export lost: {}", log_safe(&error));
                 window.set_settings_data_export_status(error.into());
                 window.set_settings_data_export_status_is_error(true);
             }
@@ -223,15 +236,18 @@ fn monitor_archive_export(weak: slint::Weak<MainWindow>, destination: String) {
 }
 
 fn log_settings_save_outcome(context: &str, outcome: &SettingsSaveOutcome) {
-    match outcome {
-        SettingsSaveOutcome::Observed { result, .. } => {
-            if let Err(error) = result {
-                eprintln!("Failed to save {context}: {error}");
-            }
-        }
+    let result = match outcome {
+        SettingsSaveOutcome::Observed { result, .. } => result,
         SettingsSaveOutcome::Unavailable { result, read_error } => {
-            eprintln!("{context} state unavailable after save {result:?}: {read_error}");
+            tracing::error!(
+                "Settings unreadable after saving {context}: {}",
+                log_safe(read_error)
+            );
+            result
         }
+    };
+    if let Err(error) = result {
+        tracing::error!("Failed to save {context}: {}", log_safe(error));
     }
 }
 
@@ -288,10 +304,10 @@ fn capture_and_submit_window_geometry(
 pub(crate) fn select_app_locale(window: &MainWindow, locale: AppLocale) {
     let locale_str = settings_ui::locale_from_slint(locale);
     if let Err(e) = slint::select_bundled_translation(locale_str) {
-        eprintln!("Translation error: {:?}", e);
+        tracing::error!("Interface language not applied: {}", log_safe(e));
     } else {
         window.global::<SettingsOptions>().invoke_localize();
-        eprintln!("Translation selected: {}", locale_str);
+        tracing::debug!("Interface language: {locale_str}");
     }
 }
 
@@ -416,7 +432,7 @@ fn refresh_timeline(window: &MainWindow, tauri_handle: &AppHandle) {
 fn history_is_empty(db: &souffle_lib::db::Database) -> bool {
     db.count_timeline(&TimelineScope::default()).map_or_else(
         |e| {
-            eprintln!("Failed to count the history: {e}");
+            tracing::error!("Failed to count the history: {}", log_safe(e));
             true
         },
         |count| count == 0,
@@ -446,7 +462,7 @@ fn search_timeline(
             Ok(Some(found)) => found,
             Ok(None) => return,
             Err(e) => {
-                eprintln!("Failed to search the history: {e}");
+                tracing::error!("Failed to search the history: {}", log_safe(e));
                 timeline::page_of(Vec::new(), 0, timeline::HISTORY_PAGE_SIZE)
             }
         };
@@ -487,14 +503,14 @@ fn history_page(
 ) -> timeline::HistoryPage {
     let size = timeline::HISTORY_PAGE_SIZE;
     let total = db.count_timeline(scope).unwrap_or_else(|e| {
-        eprintln!("Failed to count the history: {e}");
+        tracing::error!("Failed to count the history: {}", log_safe(e));
         0
     });
     let (page, page_count) = timeline::page_bounds(total, requested, size);
     let items = db
         .list_timeline(scope, page * size, Some(size))
         .unwrap_or_else(|e| {
-            eprintln!("Failed to list the history: {e}");
+            tracing::error!("Failed to list the history: {}", log_safe(e));
             Vec::new()
         });
     timeline::HistoryPage {
@@ -751,8 +767,28 @@ fn wire_meeting_detail_delete(
                 refresh_timeline(&window, &handle);
             }
             Err(souffle_lib::meeting_access::MeetingDeleteError::Blocked(_)) => {}
-            Err(error) => window.set_meeting_detail_delete_error(error.to_string().into()),
+            Err(error) => {
+                tracing::error!("Failed to delete a meeting: {}", log_safe(&error));
+                window.set_meeting_detail_delete_error(error.to_string().into());
+            }
         }
+    });
+}
+
+fn wire_meeting_detail_rename(window: &MainWindow, handle: AppHandle) {
+    let weak = window.as_weak();
+    window.on_meeting_detail_rename(move |new_title| {
+        let Some(window) = weak.upgrade() else {
+            return;
+        };
+        let id = window.get_active_meeting_id().to_string();
+        let state = Arc::clone(&handle);
+        let renamed = souffle_lib::commands::rename_meeting(state, id, new_title.to_string());
+        if renamed.is_ok() {
+            window.set_meeting_detail_title(new_title);
+            refresh_timeline(&window, &handle);
+        }
+        window.set_meeting_detail_export_error(UserAction::RenameMeeting.outcome(renamed));
     });
 }
 
@@ -769,11 +805,12 @@ fn wire_timeline_item_removed(window: &MainWindow, handle: AppHandle) {
                 Err(error) => Err(error.to_string()),
             },
         };
-        if let Err(error) = result {
-            eprintln!("Failed to delete {kind:?} {id}: {error}");
+        let Some(window) = weak.upgrade() else {
             return;
-        }
-        if let Some(window) = weak.upgrade() {
+        };
+        if let Err(error) = result {
+            window.set_meeting_status_message(UserAction::DeleteHistoryItem.failed(error));
+        } else {
             if kind == TimelineKind::Dictation && window.get_expanded_dictation_id() == id {
                 window.set_expanded_dictation_id("".into());
             }
@@ -844,7 +881,7 @@ fn restore_meeting_audio_on_show(window: &MainWindow) {
         return;
     }
     let sessions = souffle_lib::commands::get_meeting_audio(parked.meeting_id.clone())
-        .inspect_err(|e| eprintln!("Failed to list meeting audio: {e}"))
+        .inspect_err(|e| tracing::error!("Failed to list meeting audio: {}", log_safe(e)))
         .unwrap_or_default();
     let Some((session_index, path, seconds)) = audio_player::plan_resume(&sessions, &parked) else {
         reset_meeting_audio_labels(window);
@@ -949,7 +986,7 @@ fn spawn_settings_load_stage<T: Send + 'static>(
                     publish(&window, value);
                 }
             }
-            Err(error) => eprintln!("Failed to load {label}: {error}"),
+            Err(error) => tracing::error!("Failed to load {label}: {}", log_safe(error)),
         }
     })
     .expect("slint event loop not running");
@@ -1043,7 +1080,7 @@ fn refresh_upcoming(
                     apply_upcoming(&window, &today.events, &cache);
                 }
             }
-            Err(e) => eprintln!("Failed to load today's calendar: {e}"),
+            Err(e) => tracing::warn!("Failed to load today's calendar: {}", log_safe(e)),
         }
     })
     .expect("slint event loop not running");
@@ -1174,6 +1211,10 @@ fn refresh_summary_providers(
         let status = match status {
             Ok(status) => status,
             Err(error) => {
+                tracing::error!(
+                    "Failed to check the summary providers: {}",
+                    log_safe(&error)
+                );
                 window.set_settings_summary_refresh_error(error.into());
                 return;
             }
@@ -1204,6 +1245,18 @@ thread_local! {
 }
 
 fn project_model_error(window: &MainWindow, message: slint::SharedString) {
+    thread_local! {
+        // An engine in error is projected again on every runtime refresh.
+        static FAILURE: RepeatedFailure = RepeatedFailure::default();
+    }
+    let status = if message.is_empty() {
+        Ok(())
+    } else {
+        Err(&message)
+    };
+    if let Some(error) = FAILURE.with(|failure| failure.news(&status)) {
+        tracing::error!("Transcription model error: {error}");
+    }
     QUIT_FAILURE.with(|failure| {
         window.set_settings_model_error_message(
             failure.borrow().as_ref().unwrap_or(&message).clone(),
@@ -1527,11 +1580,11 @@ fn load_audio_devices(
         let (devices, lid_closed) = match worker.await {
             Ok((Ok(devices), lid_closed)) => (devices, lid_closed),
             Ok((Err(error), lid_closed)) => {
-                eprintln!("Failed to list audio devices: {error}");
+                tracing::error!("Failed to list audio devices: {}", log_safe(error));
                 (Vec::new(), lid_closed)
             }
             Err(error) => {
-                eprintln!("Failed to join audio device worker: {error}");
+                tracing::error!("Failed to join audio device worker: {}", log_safe(error));
                 (Vec::new(), false)
             }
         };
@@ -1581,6 +1634,7 @@ fn project_sample_rate(window: &MainWindow, hz: Option<u32>) {
     window
         .set_settings_sample_rate_hz(hz.and_then(|hz| i32::try_from(hz).ok()).unwrap_or_default());
     window.set_settings_sample_rate_high(hz.is_some_and(audio_ui::sample_rate_blocks_conferencing));
+    window.set_settings_sample_rate_error("".into());
 }
 
 /// A microphone was plugged in or removed. The input-route thread stored the
@@ -1672,7 +1726,7 @@ fn load_meeting_audio(
     weak: slint::Weak<MainWindow>,
 ) {
     let sessions = souffle_lib::commands::get_meeting_audio(meeting_id.to_string())
-        .inspect_err(|e| eprintln!("Failed to list meeting audio: {e}"))
+        .inspect_err(|e| tracing::error!("Failed to list meeting audio: {}", log_safe(e)))
         .unwrap_or_default();
     let Some(session) = sessions.first() else {
         reset_meeting_audio_labels(window);
@@ -1760,8 +1814,11 @@ fn load_session_audio(
                     timeline::format_duration(loaded.duration_seconds()).into(),
                 );
                 loaded.seek_to_seconds(start.seconds);
-                if start.play {
-                    loaded.play();
+                if start.play
+                    && let Err(e) = loaded.play()
+                {
+                    window
+                        .set_meeting_detail_audio_export_error(UserAction::PlayRecording.failed(e));
                 }
                 project_audio_position(&window, &loaded);
                 let playing = loaded.is_playing();
@@ -1771,11 +1828,16 @@ fn load_session_audio(
                 }
             }
             Ok(Err(e)) => {
-                eprintln!("Failed to load meeting audio: {e}");
+                if start.play {
+                    window
+                        .set_meeting_detail_audio_export_error(UserAction::PlayRecording.failed(e));
+                } else {
+                    tracing::error!("Failed to load meeting audio: {}", log_safe(e));
+                }
                 window.set_meeting_detail_has_audio(false);
             }
             Err(e) => {
-                eprintln!("Meeting audio load task failed: {e}");
+                tracing::error!("Meeting audio load task failed: {}", log_safe(e));
                 window.set_meeting_detail_has_audio(false);
             }
         }
@@ -1809,7 +1871,7 @@ fn open_meeting_detail(
             load_meeting_transcript_window(window, &meeting, transcript_state);
             load_meeting_summary_models(weak.clone(), handle.clone());
         }
-        Err(e) => eprintln!("Failed to load meeting {meeting_id}: {e}"),
+        Err(e) => window.set_meeting_status_message(UserAction::OpenMeeting.failed(e)),
     }
 }
 
@@ -1943,32 +2005,34 @@ fn clear_live_transcript(window: &MainWindow, live_state: &LiveTranscriptState) 
 /// Saves a dictionary alias from a transcript word's popover - the
 /// post-meeting transcript and the live meeting view share it (SOU-223,
 /// SOU-256 AC5). A blank term is ignored, a blank pronunciation stored as
-/// none.
-fn save_dictionary_alias(handle: &AppHandle, term: &str, pronunciation: &str) {
+/// none. Returns the message to show.
+fn save_dictionary_alias(
+    handle: &AppHandle,
+    term: &str,
+    pronunciation: &str,
+) -> slint::SharedString {
     let term = term.trim().to_string();
     if term.is_empty() {
-        return;
+        return slint::SharedString::default();
     }
     let pronunciation = pronunciation.trim();
     let pronunciation = (!pronunciation.is_empty()).then(|| pronunciation.to_string());
-    if let Err(e) =
+    UserAction::SaveDictionaryEntry.outcome(
         souffle_lib::commands::save_dictionary_alias(Arc::clone(handle), term, pronunciation)
-    {
-        eprintln!("Failed to add dictionary alias: {e}");
-    }
+            .map(|_| ()),
+    )
 }
 
-/// Cmd+C on a transcript selection, live or finished.
+/// Cmd+C on a transcript selection, live or finished. Returns the message to
+/// show.
 fn copy_transcript_selection(
     blocks: &slint::ModelRc<TranscriptBlock>,
     start: SelectionPoint,
     end: SelectionPoint,
-) {
-    if let Some(text) = transcript_selection::selection_text(blocks, start, end)
-        && let Err(e) = souffle_lib::commands::copy_text(text)
-    {
-        eprintln!("Failed to copy transcript selection: {e}");
-    }
+) -> slint::SharedString {
+    let copied = transcript_selection::selection_text(blocks, start, end)
+        .map_or(Ok(()), souffle_lib::commands::copy_text);
+    UserAction::Copy.outcome(copied)
 }
 
 /// SOU-258: shows the recording view on the click, before the session
@@ -2025,7 +2089,8 @@ fn show_recording_starting_with_cancel(
 /// the recording view live.
 fn settle_recording_start(window: &MainWindow, result: Result<(), String>) -> Result<(), String> {
     window.set_recording_starting(false);
-    if result.is_err() {
+    if let Err(error) = &result {
+        tracing::error!("Recording did not start: {}", log_safe(error));
         window.set_recording_stop_pending(false);
         set_recording_idle(window);
     }
@@ -2196,6 +2261,7 @@ fn recording_meeting_id(handle: &AppHandle) -> Option<String> {
 /// The live meeting notes autosave: saves the notes field whenever it
 /// differs from what was last saved for the meeting being recorded.
 fn live_notes_autosave(handle: AppHandle) -> LiveNotesAutosave {
+    let failure = RepeatedFailure::default();
     Box::new(move |window, saved_live_notes| {
         let Some(meeting_id) = recording_meeting_id(&handle) else {
             *saved_live_notes.borrow_mut() = None;
@@ -2205,13 +2271,16 @@ fn live_notes_autosave(handle: AppHandle) -> LiveNotesAutosave {
         if saved_live_notes.borrow().as_ref() == Some(&(meeting_id.clone(), notes.clone())) {
             return;
         }
-        match souffle_lib::commands::save_meeting_notes(
+        let saved = souffle_lib::commands::save_meeting_notes(
             Arc::clone(&handle),
             meeting_id.clone(),
             Some(notes.clone()),
-        ) {
-            Ok(()) => *saved_live_notes.borrow_mut() = Some((meeting_id, notes)),
-            Err(error) => eprintln!("Failed to autosave live meeting notes: {error}"),
+        );
+        if let Some(error) = failure.news(&saved) {
+            tracing::error!("Failed to autosave live meeting notes: {error}");
+        }
+        if saved.is_ok() {
+            *saved_live_notes.borrow_mut() = Some((meeting_id, notes));
         }
     })
 }
@@ -2593,7 +2662,7 @@ impl DictationHud {
                 stop_requested: OnceLock::new(),
             }),
             Err(error) => {
-                eprintln!("Failed to show the dictation HUD: {error}");
+                tracing::warn!("Failed to show the dictation HUD: {}", log_safe(error));
                 None
             }
         }
@@ -2601,7 +2670,7 @@ impl DictationHud {
 
     fn set(&self, kind: PillHoldKind) {
         if let Err(error) = souffle_lib::commands::pill_hold_update(&self.handle, self.hold, kind) {
-            eprintln!("Failed to update the dictation HUD: {error}");
+            tracing::warn!("Failed to update the dictation HUD: {}", log_safe(error));
         }
     }
 
@@ -2635,7 +2704,7 @@ fn dictation_too_short(take: Duration, raw_text: &str) -> bool {
 impl Drop for DictationHud {
     fn drop(&mut self) {
         if let Err(error) = souffle_lib::commands::pill_hold_end(&self.handle, self.hold) {
-            eprintln!("Failed to release the dictation HUD: {error}");
+            tracing::warn!("Failed to release the dictation HUD: {}", log_safe(error));
         }
     }
 }
@@ -2881,11 +2950,11 @@ fn paste_failure(
     let status = if paste_error == souffle_lib::clipboard::ACCESSIBILITY_STALE_ERROR {
         PASTE_ACCESSIBILITY_MISSING.to_string()
     } else {
-        eprintln!("Dictation paste failed: {paste_error}");
+        tracing::error!("Dictation paste failed: {}", log_safe(&paste_error));
         match copy() {
             Ok(()) => PASTE_FAILED_COPIED.to_string(),
             Err(copy_error) => {
-                eprintln!("Dictation fallback copy failed: {copy_error}");
+                tracing::error!("Dictation fallback copy failed: {}", log_safe(copy_error));
                 PASTE_AND_COPY_FAILED.to_string()
             }
         }
@@ -2918,7 +2987,7 @@ async fn finalize_dictation(
     // Voice snippets: only what was said around them is rewritten. An
     // unreadable snippet store must not block the dictation from finishing.
     let snippets = souffle_lib::commands::list_snippets(Arc::clone(&handle)).unwrap_or_else(|e| {
-        eprintln!("Failed to load snippets: {e}");
+        tracing::error!("Failed to load snippets: {}", log_safe(e));
         Vec::new()
     });
     let context = SnippetContext::live(i18n::current());
@@ -3142,8 +3211,8 @@ fn show_onboarding_step(
             // `wizard_steps` never returns an empty list and `step_index`
             // is clamped by advance/back, so this is a programming error,
             // not a state to render.
-            eprintln!(
-                "onboarding: step index {} out of range ({} steps)",
+            tracing::error!(
+                "Onboarding step index {} out of range ({} steps)",
                 guard.step_index,
                 guard.steps.len()
             );
@@ -3781,6 +3850,7 @@ fn apply_onboarding_shortcut(
             true
         }
         Err(e) => {
+            tracing::error!("Failed to save the onboarding shortcut: {}", log_safe(&e));
             window.set_onboarding_shortcut_error(e.to_string().into());
             false
         }
@@ -3819,6 +3889,7 @@ fn start_onboarding_model_transition(
             Ok(Some(status)) => status,
             Ok(None) => return,
             Err(error) => {
+                tracing::error!("Onboarding model status unavailable: {}", log_safe(&error));
                 window.set_onboarding_busy(false);
                 window.set_onboarding_continue_enabled(true);
                 window.set_onboarding_status_message(error.into());
@@ -3861,7 +3932,10 @@ fn start_onboarding_model_transition(
                     match result {
                         Ok(Some(())) => window.set_onboarding_model_phase(ModelPhase::Ready),
                         Ok(None) => {}
-                        Err(e) => window.set_onboarding_status_message(e.into()),
+                        Err(e) => {
+                            tracing::error!("Onboarding model did not load: {}", log_safe(&e));
+                            window.set_onboarding_status_message(e.into());
+                        }
                     }
                 }
             }
@@ -3895,6 +3969,7 @@ fn start_onboarding_model_transition(
                     && let Err(error) = result
                     && let Some(window) = weak.upgrade()
                 {
+                    tracing::error!("Onboarding model download failed: {}", log_safe(&error));
                     window.set_onboarding_busy(false);
                     window.set_onboarding_continue_enabled(true);
                     window.set_onboarding_status_message(error.into());
@@ -3969,6 +4044,7 @@ fn onboarding_model_download_channel(
                     }
                 }
                 souffle_lib::models::DownloadStatus::Error(e) => {
+                    tracing::error!("Onboarding model file not downloaded: {}", log_safe(e));
                     window.set_onboarding_busy(false);
                     window.set_onboarding_continue_enabled(true);
                     window.set_onboarding_status_message(e.as_str().into());
@@ -4077,8 +4153,10 @@ fn wire_update_dialogs(
     window.on_update_open_release_requested(move || {
         if let Some(window) = weak.upgrade() {
             let url = window.get_update_release_url().to_string();
-            if !url.is_empty() {
-                let _ = souffle_lib::commands::open_release_page(url);
+            if !url.is_empty()
+                && let Err(e) = souffle_lib::commands::open_release_page(url)
+            {
+                window.set_update_error_message(UserAction::OpenWebPage.failed(e));
             }
         }
     });
@@ -4089,14 +4167,22 @@ fn wire_update_dialogs(
     // (whole-line links from `check_for_updates`/`whatsNewFallback`), same
     // constraint `open_release_page` enforces server-side - mirrors the
     // Svelte version's own comment on why this restriction exists.
+    let weak = window.as_weak();
     window.on_whats_new_link_clicked(move |url| {
-        if url.starts_with("https://github.com/") {
-            let _ = souffle_lib::commands::open_release_page(url.to_string());
+        if url.starts_with("https://github.com/")
+            && let Err(e) = souffle_lib::commands::open_release_page(url.to_string())
+            && let Some(window) = weak.upgrade()
+        {
+            window.set_meeting_status_message(UserAction::OpenWebPage.failed(e));
         }
     });
+    let weak = window.as_weak();
     window.on_update_link_clicked(move |url| {
-        if url.starts_with("https://github.com/") {
-            let _ = souffle_lib::commands::open_release_page(url.to_string());
+        if url.starts_with("https://github.com/")
+            && let Err(e) = souffle_lib::commands::open_release_page(url.to_string())
+            && let Some(window) = weak.upgrade()
+        {
+            window.set_update_error_message(UserAction::OpenWebPage.failed(e));
         }
     });
 }
@@ -4200,6 +4286,7 @@ fn start_update_download(
                 window.set_update_error_message(status.error.clone().unwrap_or_default().into());
             }
             Err(e) => {
+                tracing::error!("Update download failed: {}", log_safe(e));
                 window.set_update_phase(UpdatePhase::Failed);
                 window.set_update_error_message(e.as_str().into());
             }
@@ -4237,16 +4324,12 @@ fn request_update_install(
     settings_drafts: &Rc<settings_drafts::SettingsDraftController>,
 ) {
     // Refuse before the draft flush, window hide or Installing projection.
-    match souffle_lib::commands::get_update_install_block(handle.clone()) {
-        Ok(None) => {}
-        Ok(Some(reason)) => {
-            update_ui::project_install_block(window, Some(reason));
-            return;
-        }
-        Err(error) => {
-            eprintln!("Cannot validate update installation: {error}");
-            return;
-        }
+    let blocked = update_ui::install_block_for_display(
+        souffle_lib::commands::get_update_install_block(handle.clone()),
+    );
+    if blocked.is_some() {
+        update_ui::project_install_block(window, blocked);
+        return;
     }
     let weak = window.as_weak();
     let handle = handle.clone();
@@ -4272,6 +4355,7 @@ fn request_update_install(
             let Some(window) = weak.upgrade() else {
                 return;
             };
+            tracing::error!("Update not installed: {}", log_safe(&error));
             let _ = show_main_window(&window);
             window.set_update_error_message(error.as_str().into());
             let status = souffle_lib::commands::get_update_download_status();
@@ -4380,11 +4464,6 @@ fn settings_capture_action_allowed(state: &souffle_lib::state::AppState) -> bool
 /// Milestone 3 wires the real Timeline (this function); milestones 4-6 wire
 /// dictate/meeting start and opening a meeting's detail. Until then those
 /// two callbacks only log - no fabricated state change on click.
-///
-/// Plain `eprintln!`, not `tracing`: this dev shell's own diagnostics are
-/// unrelated to the production log file/filter (`SOUFFLE_LOG`, scoped to the
-/// `souffle` lib crate's own targets), which was the wrong tool here and
-/// silently swallowed these lines during milestone 2 verification.
 fn wire_callbacks(
     window: &MainWindow,
     tauri_handle: AppHandle,
@@ -4468,7 +4547,7 @@ fn wire_callbacks(
                     Err(e) => window.set_transcription_status_message(e.into()),
                 }
             }) {
-                eprintln!("upgrade_in_event_loop failed (dictate): {e}");
+                tracing::warn!("upgrade_in_event_loop failed (dictate): {}", log_safe(e));
             }
         });
         // Beside the start, never before it: the microphone comes first.
@@ -4512,7 +4591,7 @@ fn wire_callbacks(
                     Err(e) => window.set_meeting_status_message(e.into()),
                 }
             }) {
-                eprintln!("upgrade_in_event_loop failed (meeting): {e}");
+                tracing::warn!("upgrade_in_event_loop failed (meeting): {}", log_safe(e));
             }
         });
     });
@@ -4620,14 +4699,17 @@ fn wire_callbacks(
                             );
                         }
                         Err(e) => {
-                            eprintln!("Failed to stop meeting: {e}");
+                            tracing::error!("Failed to stop meeting: {}", log_safe(&e));
                             set_recording_idle(&window);
                             window.set_meeting_status_message(e.into());
                             refresh_timeline(&window, &handle_for_refresh);
                         }
                     }
                 }) {
-                    eprintln!("upgrade_in_event_loop failed (stop meeting): {e}");
+                    tracing::warn!(
+                        "upgrade_in_event_loop failed (stop meeting): {}",
+                        log_safe(e)
+                    );
                 }
             } else {
                 // SOU-296: once the engine has stopped, the recording is
@@ -4673,7 +4755,7 @@ fn wire_callbacks(
                     match stopped {
                         Ok(()) => window.set_transcription_status_message("".into()),
                         Err(e) => {
-                            eprintln!("Failed to stop dictation: {e}");
+                            tracing::error!("Failed to stop dictation: {}", log_safe(&e));
                             window.set_transcription_status_message(e.into());
                         }
                     }
@@ -4691,7 +4773,10 @@ fn wire_callbacks(
                     sync_dictation_finalizing(&window);
                     refresh_timeline(&window, &refresh_handle);
                 }) {
-                    eprintln!("upgrade_in_event_loop failed (stop dictation): {e}");
+                    tracing::warn!(
+                        "upgrade_in_event_loop failed (stop dictation): {}",
+                        log_safe(e)
+                    );
                 }
                 // The next dictation may start and stop while this one is
                 // still being polished; its stop must not be swallowed.
@@ -4736,7 +4821,7 @@ fn wire_callbacks(
                         true,
                     )
                 {
-                    eprintln!("Paste failure notification failed: {e}");
+                    tracing::warn!("Paste failure notification failed: {}", log_safe(e));
                 }
                 if finalizing {
                     DICTATIONS_FINALIZING.fetch_sub(1, Ordering::AcqRel);
@@ -4744,7 +4829,7 @@ fn wire_callbacks(
                 if let Err(e) = weak.upgrade_in_event_loop(move |window| {
                     sync_dictation_finalizing(&window);
                     if let Err(e) = result {
-                        eprintln!("Failed to finalize dictation: {}", e.status);
+                        tracing::error!("Failed to finalize dictation: {}", log_safe(&e.status));
                         window.set_transcription_status_message(e.status.into());
                         let recovery =
                             merge_recovery_text(&window.get_dictation_recovery_text(), &raw_text);
@@ -4752,7 +4837,10 @@ fn wire_callbacks(
                     }
                     refresh_timeline(&window, &handle_for_refresh);
                 }) {
-                    eprintln!("upgrade_in_event_loop failed (finalize dictation): {e}");
+                    tracing::warn!(
+                        "upgrade_in_event_loop failed (finalize dictation): {}",
+                        log_safe(e)
+                    );
                 }
                 if let Some(hud) = notice {
                     tokio::time::sleep(DICTATION_ORIGINAL_KEPT_NOTICE).await;
@@ -4803,12 +4891,15 @@ fn wire_callbacks(
                 match result {
                     Ok(()) => window.set_transcription_status_message("".into()),
                     Err(error) => {
-                        eprintln!("Failed to cancel dictation cleanly: {error}");
+                        tracing::error!("Failed to cancel dictation cleanly: {}", log_safe(&error));
                         window.set_transcription_status_message(error.into());
                     }
                 }
             }) {
-                eprintln!("upgrade_in_event_loop failed (cancel dictation): {error}");
+                tracing::warn!(
+                    "upgrade_in_event_loop failed (cancel dictation): {}",
+                    log_safe(error)
+                );
             }
             stop_in_flight.store(false, Ordering::Release);
         });
@@ -4908,9 +4999,9 @@ fn wire_callbacks(
             return;
         };
         let summary = window.get_meeting_detail_summary().to_string();
-        if let Err(e) = souffle_lib::commands::copy_text(summary) {
-            eprintln!("Failed to copy meeting summary: {e}");
-        }
+        window.set_meeting_detail_export_error(
+            UserAction::Copy.outcome(souffle_lib::commands::copy_text(summary)),
+        );
     });
 
     let weak_resume = window.as_weak();
@@ -4982,14 +5073,14 @@ fn wire_callbacks(
                         anchor_live_elapsed_offset(&window, &state);
                         replay_pending_stop(&window, &pending_stop);
                     }
-                    Err(e) => {
-                        eprintln!("Failed to resume meeting: {e:?}");
-                        window.set_meeting_detail_resume_error(e.into());
-                    }
+                    Err(e) => window.set_meeting_detail_resume_error(e.into()),
                 }
                 wake_resume_ui::resume_settled(&window, &id, resumed);
             }) {
-                eprintln!("upgrade_in_event_loop failed (meeting resume): {e}");
+                tracing::warn!(
+                    "upgrade_in_event_loop failed (meeting resume): {}",
+                    log_safe(e)
+                );
             }
         });
     });
@@ -5122,6 +5213,7 @@ fn wire_callbacks(
             })
             .await;
             if let (Some(window), Err(e)) = (weak_for_done.upgrade(), result) {
+                tracing::error!("Meeting export failed: {}", log_safe(&e));
                 window.set_meeting_detail_export_error(e.into());
             }
         })
@@ -5149,6 +5241,7 @@ fn wire_callbacks(
             })
             .await;
             if let (Some(window), Err(e)) = (weak_for_done.upgrade(), result) {
+                tracing::error!("Meeting audio export failed: {}", log_safe(&e));
                 window.set_meeting_detail_audio_export_error(e.into());
             }
         })
@@ -5175,6 +5268,7 @@ fn wire_callbacks(
             meeting_id.clone(),
             Some(window.get_live_notes().to_string()),
         ) {
+            tracing::error!("Live meeting export failed: {}", log_safe(&e));
             window.set_live_export_error(e.into());
             return;
         }
@@ -5193,6 +5287,7 @@ fn wire_callbacks(
             })
             .await;
             if let (Some(window), Err(e)) = (weak_for_done.upgrade(), result) {
+                tracing::error!("Live meeting export failed: {}", log_safe(&e));
                 window.set_live_export_error(e.into());
             }
         })
@@ -5206,15 +5301,13 @@ fn wire_callbacks(
             return;
         };
         let id = window.get_active_meeting_id().to_string();
-        match souffle_lib::commands::get_meeting(handle_copy.clone(), id) {
-            Ok(meeting) => {
-                let text = souffle_lib::export::render_transcript_plain_text(&meeting);
-                if let Err(e) = souffle_lib::commands::copy_text(text) {
-                    window.set_meeting_detail_export_error(e.into());
-                }
-            }
-            Err(e) => window.set_meeting_detail_export_error(e.into()),
-        }
+        let copied =
+            souffle_lib::commands::get_meeting(handle_copy.clone(), id).and_then(|meeting| {
+                souffle_lib::commands::copy_text(souffle_lib::export::render_transcript_plain_text(
+                    &meeting,
+                ))
+            });
+        window.set_meeting_detail_export_error(UserAction::Copy.outcome(copied));
     });
 
     let weak = window.as_weak();
@@ -5232,14 +5325,16 @@ fn wire_callbacks(
             p.pause();
             stop_audio_progress_timer(&progress_timer_for_play);
         } else {
-            p.play();
-            if p.is_playing() {
+            let started = p.play();
+            if started.is_ok() {
                 start_audio_progress_timer(
                     weak.clone(),
                     player_for_play.clone(),
                     &progress_timer_for_play,
                 );
             }
+            window
+                .set_meeting_detail_audio_export_error(UserAction::PlayRecording.outcome(started));
         }
         project_audio_position(&window, p);
     });
@@ -5271,7 +5366,7 @@ fn wire_callbacks(
         };
         let sessions =
             souffle_lib::commands::get_meeting_audio(window.get_active_meeting_id().to_string())
-                .inspect_err(|e| eprintln!("Failed to list meeting audio: {e}"))
+                .inspect_err(|e| tracing::error!("Failed to list meeting audio: {}", log_safe(e)))
                 .unwrap_or_default();
         match audio_player::plan_paragraph_seek(
             &sessions,
@@ -5307,25 +5402,33 @@ fn wire_callbacks(
         }
     });
 
+    let weak = window.as_weak();
     let handle = tauri_handle.clone();
     window.on_meeting_detail_transcript_alias_save_requested(move |term, pronunciation| {
-        save_dictionary_alias(&handle, &term, &pronunciation);
+        let message = save_dictionary_alias(&handle, &term, &pronunciation);
+        if let Some(window) = weak.upgrade() {
+            window.set_meeting_detail_export_error(message);
+        }
     });
     // SOU-256 AC5: the live meeting view's word click saves the same way.
+    let weak = window.as_weak();
     let handle = tauri_handle.clone();
     window.on_live_transcript_alias_save_requested(move |term, pronunciation| {
-        save_dictionary_alias(&handle, &term, &pronunciation);
+        let message = save_dictionary_alias(&handle, &term, &pronunciation);
+        if let Some(window) = weak.upgrade() {
+            window.set_live_export_error(message);
+        }
     });
 
     let weak = window.as_weak();
     window.on_live_transcript_copy_selection_requested(
         move |start_block, start_word, start_character, end_block, end_word, end_character| {
             if let Some(window) = weak.upgrade() {
-                copy_transcript_selection(
+                window.set_live_export_error(copy_transcript_selection(
                     &window.get_live_transcript_blocks(),
                     SelectionPoint::from_ui(start_block, start_word, start_character),
                     SelectionPoint::from_ui(end_block, end_word, end_character),
-                );
+                ));
             }
         },
     );
@@ -5333,11 +5436,11 @@ fn wire_callbacks(
     window.on_meeting_detail_transcript_copy_selection_requested(
         move |start_block, start_word, start_character, end_block, end_word, end_character| {
             if let Some(window) = weak.upgrade() {
-                copy_transcript_selection(
+                window.set_meeting_detail_export_error(copy_transcript_selection(
                     &window.get_meeting_detail_transcript_blocks(),
                     SelectionPoint::from_ui(start_block, start_word, start_character),
                     SelectionPoint::from_ui(end_block, end_word, end_character),
-                );
+                ));
             }
         },
     );
@@ -5345,22 +5448,7 @@ fn wire_callbacks(
     window_chrome::wire(window);
     participants_ui::wire(window, &tauri_handle);
 
-    let weak = window.as_weak();
-    let handle = tauri_handle.clone();
-    window.on_meeting_detail_rename(move |new_title| {
-        let Some(window) = weak.upgrade() else {
-            return;
-        };
-        let id = window.get_active_meeting_id().to_string();
-        let state = Arc::clone(&handle);
-        match souffle_lib::commands::rename_meeting(state, id, new_title.to_string()) {
-            Ok(()) => {
-                window.set_meeting_detail_title(new_title);
-                refresh_timeline(&window, &handle);
-            }
-            Err(e) => eprintln!("Failed to rename meeting: {e}"),
-        }
-    });
+    wire_meeting_detail_rename(window, tauri_handle.clone());
 
     // Debounced autosave: each edit restarts the timer, dropping the
     // previous one (a live `slint::Timer` cancels on drop) - mirrors
@@ -5386,12 +5474,17 @@ fn wire_callbacks(
                 Some(value.clone()),
             );
             if let Some(window) = weak.upgrade() {
-                match result {
-                    Ok(()) => window.set_meeting_detail_notes_save_state(NotesSaveState::Saved),
-                    Err(e) => {
-                        eprintln!("Failed to save meeting notes: {e}");
-                        window.set_meeting_detail_notes_save_state(NotesSaveState::Idle);
-                    }
+                window.set_meeting_detail_notes_save_state(if result.is_ok() {
+                    NotesSaveState::Saved
+                } else {
+                    NotesSaveState::Idle
+                });
+                let message = UserAction::SaveNotes.outcome(result);
+                if window.get_active_meeting_id() == meeting_id.as_str() {
+                    window.set_meeting_detail_export_error(message);
+                } else if !message.is_empty() {
+                    // The meeting was closed before its notes were saved.
+                    window.set_meeting_status_message(message);
                 }
             }
         });
@@ -5400,9 +5493,12 @@ fn wire_callbacks(
 
     wire_timeline_item_removed(window, tauri_handle.clone());
 
+    let weak = window.as_weak();
     window.on_timeline_item_copy_requested(move |text| {
-        if let Err(e) = souffle_lib::commands::copy_text(text.to_string()) {
-            eprintln!("Failed to copy dictation: {e}");
+        if let Err(e) = souffle_lib::commands::copy_text(text.to_string())
+            && let Some(window) = weak.upgrade()
+        {
+            window.set_transcription_status_message(UserAction::CopyDictation.failed(e));
         }
     });
 
@@ -5417,11 +5513,12 @@ fn wire_callbacks(
             .iter()
             .find(|event| timeline::occurrence_key(event) == occurrence_id.as_str())
             .cloned();
-        let Some(event) = event else {
-            eprintln!("calendar start: no cached event for {occurrence_id}");
+        let Some(window) = weak.upgrade() else {
             return;
         };
-        let Some(window) = weak.upgrade() else {
+        let Some(event) = event else {
+            tracing::error!("Calendar start: the event is no longer listed");
+            window.set_meeting_status_message(messages().calendar_event_missing.into());
             return;
         };
         if window.get_recording_mode() != RecordingMode::Idle {
@@ -5450,7 +5547,10 @@ fn wire_callbacks(
                     Err(e) => window.set_meeting_status_message(e.into()),
                 }
             }) {
-                eprintln!("upgrade_in_event_loop failed (calendar start): {e}");
+                tracing::warn!(
+                    "upgrade_in_event_loop failed (calendar start): {}",
+                    log_safe(e)
+                );
             }
         });
     });
@@ -5801,16 +5901,7 @@ fn wire_callbacks(
         completion: impl FnOnce(settings_io::SettingsResponseOrder, &SettingsSaveOutcome) + 'static,
     ) {
         io.submit(lane, mutate, move |order, outcome| {
-            match outcome {
-                SettingsSaveOutcome::Observed { result, .. } => {
-                    if let Err(error) = result {
-                        eprintln!("Failed to save settings: {error}");
-                    }
-                }
-                SettingsSaveOutcome::Unavailable { result, read_error } => {
-                    eprintln!("Settings state unavailable after save {result:?}: {read_error}");
-                }
-            }
+            log_settings_save_outcome("settings", outcome);
             completion(order, outcome);
         });
     }
@@ -5846,6 +5937,7 @@ fn wire_callbacks(
             }
             Ok(None) => false,
             Err(e) => {
+                tracing::error!("Failed to save a shortcut: {}", log_safe(&e));
                 window.set_settings_shortcut_error_kind(settings_ui::capture_error_to_slint(&e));
                 window.set_settings_shortcut_error(e.to_string().into());
                 false
@@ -6266,6 +6358,7 @@ fn wire_callbacks(
             return;
         };
         window.set_settings_resetting_sample_rate(true);
+        window.set_settings_sample_rate_error("".into());
         let weak = weak.clone();
         let load_state = audio_device_load_for_reset_rate.clone();
         let state = handle_for_reset_rate.clone();
@@ -6281,7 +6374,9 @@ fn wire_callbacks(
                         project_sample_rate(&window, Some(hz));
                     }
                 }
-                Err(e) => eprintln!("Failed to reset sample rate: {e}"),
+                Err(e) => {
+                    window.set_settings_sample_rate_error(UserAction::ResetSampleRate.failed(e));
+                }
             }
         })
         .expect("slint event loop not running");
@@ -6316,6 +6411,7 @@ fn wire_callbacks(
                     return;
                 }
                 Err(error) => {
+                    tracing::error!("Archive export folder not chosen: {}", log_safe(&error));
                     window.set_settings_data_exporting(false);
                     window.set_settings_data_export_status(error.into());
                     window.set_settings_data_export_status_is_error(true);
@@ -6329,6 +6425,7 @@ fn wire_callbacks(
                     monitor_archive_export(weak, directory);
                 }
                 Err(error) => {
+                    tracing::error!("Archive export did not start: {}", log_safe(&error));
                     window.set_settings_data_exporting(false);
                     window.set_settings_data_export_status(error.into());
                     window.set_settings_data_export_status_is_error(true);
@@ -6338,9 +6435,11 @@ fn wire_callbacks(
         .expect("slint event loop not running");
     });
 
+    let weak = window.as_weak();
     window.on_settings_data_reveal_requested(move || {
-        if let Err(e) = souffle_lib::commands::reveal_data_dir() {
-            eprintln!("Failed to reveal data directory: {e}");
+        let revealed = souffle_lib::commands::reveal_data_dir();
+        if let Some(window) = weak.upgrade() {
+            show_data_action_outcome(&window, UserAction::OpenDataFolder, revealed);
         }
     });
 
@@ -6349,7 +6448,8 @@ fn wire_callbacks(
         let Some(window) = weak.upgrade() else {
             return;
         };
-        copy_to_clipboard(&window.get_settings_mcp_claude_desktop_snippet());
+        let copied = copy_to_clipboard(&window.get_settings_mcp_claude_desktop_snippet());
+        show_data_action_outcome(&window, UserAction::Copy, copied);
     });
 
     let weak = window.as_weak();
@@ -6357,7 +6457,8 @@ fn wire_callbacks(
         let Some(window) = weak.upgrade() else {
             return;
         };
-        copy_to_clipboard(&window.get_settings_mcp_claude_code_command());
+        let copied = copy_to_clipboard(&window.get_settings_mcp_claude_code_command());
+        show_data_action_outcome(&window, UserAction::Copy, copied);
     });
 
     let weak = window.as_weak();
@@ -6509,7 +6610,10 @@ fn wire_callbacks(
                     settings_drafts_for_pull,
                     settings_io_for_pull,
                 ),
-                Err(e) => window.set_settings_ollama_pull_error(e.into()),
+                Err(e) => {
+                    tracing::error!("Summary model download failed: {}", log_safe(&e));
+                    window.set_settings_ollama_pull_error(e.into());
+                }
             }
         })
         .expect("slint event loop not running");
@@ -6939,7 +7043,7 @@ fn wire_callbacks(
                 let state = Arc::clone(&handle);
                 match souffle_lib::commands::list_dictionary(state) {
                     Ok(entries) => lists_models_0.populate_dictionary(&entries),
-                    Err(e) => eprintln!("Failed to reload dictionary: {e}"),
+                    Err(e) => tracing::error!("Failed to reload dictionary: {}", log_safe(e)),
                 }
             }
             lists_ui::ListMutation::Rejected { draft, error } => {
@@ -6968,7 +7072,7 @@ fn wire_callbacks(
                 let state = Arc::clone(&handle);
                 match souffle_lib::commands::list_dictionary(state) {
                     Ok(entries) => lists_models_1.populate_dictionary(&entries),
-                    Err(e) => eprintln!("Failed to reload dictionary: {e}"),
+                    Err(e) => tracing::error!("Failed to reload dictionary: {}", log_safe(e)),
                 }
             }
             lists_ui::ListMutation::Rejected { draft: id, error } => {
@@ -7010,7 +7114,7 @@ fn wire_callbacks(
                         lists_models_2.populate_snippets(&entries, None);
                         *snippets_list_state_for_add.borrow_mut() = entries;
                     }
-                    Err(e) => eprintln!("Failed to reload snippets: {e}"),
+                    Err(e) => tracing::error!("Failed to reload snippets: {}", log_safe(e)),
                 }
             }
             lists_ui::ListMutation::Rejected { draft, error } => {
@@ -7044,7 +7148,7 @@ fn wire_callbacks(
                         lists_models_3.populate_snippets(&entries, editing);
                         *snippets_list_state_for_delete.borrow_mut() = entries;
                     }
-                    Err(e) => eprintln!("Failed to reload snippets: {e}"),
+                    Err(e) => tracing::error!("Failed to reload snippets: {}", log_safe(e)),
                 }
             }
             lists_ui::ListMutation::Rejected { draft: id, error } => {
@@ -7122,7 +7226,7 @@ fn wire_callbacks(
                         lists_models_6.populate_snippets(&entries, None);
                         *snippets_list_state_for_save.borrow_mut() = entries;
                     }
-                    Err(e) => eprintln!("Failed to reload snippets: {e}"),
+                    Err(e) => tracing::error!("Failed to reload snippets: {}", log_safe(e)),
                 }
             }
             lists_ui::ListMutation::Rejected { draft, error } => {
@@ -7277,10 +7381,8 @@ fn wire_callbacks(
                 return;
             };
             window.set_settings_copying_diagnostics(false);
-            match text {
-                Ok(text) => copy_to_clipboard(&text),
-                Err(error) => eprintln!("Failed to build diagnostics text: {error}"),
-            }
+            let copied = text.and_then(|text| copy_to_clipboard(&text));
+            show_data_action_outcome(&window, UserAction::Copy, copied);
         })
         .expect("slint event loop not running");
     });
@@ -7305,9 +7407,9 @@ fn wire_callbacks(
                 window.set_dictation_recovery_text("".into());
                 window.set_transcription_status_message(messages().dictation_copied.into());
             }
-            Err(error) => window.set_transcription_status_message(
-                i18n::fill(messages().dictation_copy_failed, &[("error", &error)]).into(),
-            ),
+            Err(error) => {
+                window.set_transcription_status_message(UserAction::CopyDictation.failed(error));
+            }
         }
     });
     let weak = window.as_weak();
@@ -7744,7 +7846,10 @@ fn main() {
                         );
                     }
                     Err(error) => {
-                        eprintln!("Startup runtime snapshot is unavailable: {error}");
+                        tracing::error!(
+                            "Startup runtime snapshot is unavailable: {}",
+                            log_safe(&error)
+                        );
                         project_model_error(&window, error.into());
                     }
                 }
@@ -7753,7 +7858,7 @@ fn main() {
             .expect("slint event loop not running");
         }
         settings_io::SettingsSnapshotResult::Unavailable => {
-            eprintln!("Startup Settings snapshot is unavailable; using UI defaults");
+            tracing::error!("Startup Settings snapshot is unavailable; using UI defaults");
             let Some(window) = weak.upgrade() else {
                 return;
             };
@@ -8082,7 +8187,7 @@ fn relaunch_after_flush(
         if let Err(e) = souffle_lib::native::relaunch::relaunch_after_exit() {
             // Quitting anyway: the user asked to leave this process, and
             // reopening by hand works just the same.
-            eprintln!("Could not schedule the relaunch: {e}");
+            tracing::error!("Could not schedule the relaunch: {}", log_safe(e));
         }
         quit_after_finalizing_recording(&handle);
     });
@@ -8132,7 +8237,10 @@ fn quit_after_finalizing_recording(handle: &AppHandle) {
                     shutdown.wait(QUIT_ENGINE_SHUTDOWN_BUDGET, move || actor.shutdown())
                 });
             if let Err(error) = cleanup {
-                eprintln!("Could not release the transcription engine before quit: {error}");
+                tracing::error!(
+                    "Could not release the transcription engine before quit: {}",
+                    log_safe(&error)
+                );
                 QUIT_FINALIZATION_STARTED.store(false, Ordering::Release);
                 souffle_lib::native::bridge::dispatch(NativeAction::QuitFailed(error));
                 return;
@@ -8140,7 +8248,10 @@ fn quit_after_finalizing_recording(handle: &AppHandle) {
             std::process::exit(0);
         });
     if let Err(e) = spawned {
-        eprintln!("Could not finalize the recording before quit: {e}");
+        tracing::error!(
+            "Could not finalize the recording before quit: {}",
+            log_safe(&e)
+        );
         QUIT_FINALIZATION_STARTED.store(false, Ordering::Release);
         souffle_lib::native::bridge::dispatch(NativeAction::QuitFailed(format!(
             "Could not finalize the recording before quit: {e}"

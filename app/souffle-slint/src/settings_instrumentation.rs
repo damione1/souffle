@@ -1,9 +1,9 @@
 //! Opt-in Settings latency instrumentation (SOU-210).
 //!
-//! Enable with `SOUFFLE_SETTINGS_INSTRUMENT=1`. Every line is JSON prefixed
-//! with `SOUFFLE_SETTINGS_METRIC ` so Instruments/signpost exports and stderr
-//! captures can be joined without treating an accessibility notification as
-//! a presentation timestamp.
+//! Enable with `SOUFFLE_SETTINGS_INSTRUMENT=1`. Every log event ends in JSON
+//! prefixed with `SOUFFLE_SETTINGS_METRIC ` so Instruments/signpost exports and
+//! the log can be joined without treating an accessibility notification as a
+//! presentation timestamp.
 
 use crate::{MainWindow, SettingsInteraction};
 use serde_json::json;
@@ -148,7 +148,7 @@ pub(crate) fn enabled() -> bool {
 
 fn emit(value: serde_json::Value) {
     if enabled() {
-        eprintln!("SOUFFLE_SETTINGS_METRIC {value}");
+        tracing::info!("SOUFFLE_SETTINGS_METRIC {value}");
     }
 }
 

@@ -25,6 +25,7 @@ use std::time::Duration;
 use slint::ComponentHandle;
 use souffle_lib::state_machine::AppStateMachine;
 
+use crate::failures::log_safe;
 use crate::{AppHandle, MainWindow, RecordingMode, TimelineKind, WakeResumeNotice};
 
 /// How long a wake-resume waits for the sleep-triggered stop to finish
@@ -196,7 +197,10 @@ fn close_stale_meeting_view(window: &MainWindow, handle: &AppHandle, meeting_id:
             Some(notes),
         )
     {
-        eprintln!("Failed to save the notes of a meeting stopped by sleep: {e}");
+        tracing::error!(
+            "Failed to save the notes of a meeting stopped by sleep: {}",
+            log_safe(e)
+        );
     }
     window.set_live_notes("".into());
     crate::set_recording_idle(window);

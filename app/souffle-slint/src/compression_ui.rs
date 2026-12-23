@@ -345,7 +345,13 @@ pub fn install(window: &MainWindow, state: Arc<AppState>) -> slint::Timer {
                 if w.get_active_meeting_id().as_str() == id {
                     match result {
                         Ok(()) => w.global::<CompressionUi>().set_copied(true),
-                        Err(error) => w.global::<CompressionUi>().set_job_error(error.into()),
+                        Err(error) => {
+                            tracing::error!(
+                                "Compact transcript not copied: {}",
+                                crate::failures::log_safe(&error)
+                            );
+                            w.global::<CompressionUi>().set_job_error(error.into());
+                        }
                     }
                 }
             });

@@ -9,6 +9,7 @@
 //! lists themselves are kit `ListView`s (SOU-229), which create a row only
 //! while it is on screen, so these models hold every entry.
 
+use crate::failures::log_safe;
 use crate::{DictionaryRow, DictionarySuggestionRow, MainWindow, SnippetRow, SnippetTriggers};
 use slint::{ComponentHandle, Model, VecModel};
 use souffle_lib::db::dictionary::DictionarySuggestion;
@@ -69,6 +70,9 @@ pub(crate) fn mutate_dictionary_suggestion(
                 Ok(Err(error)) => outcome = Err(error),
                 Err(error) => outcome = Err(error.to_string()),
             }
+        }
+        if let Err(error) = &outcome {
+            tracing::error!("Dictionary suggestion not settled: {}", log_safe(error));
         }
         if let Some(window) = weak.upgrade() {
             window.set_settings_dictionary_suggestion_busy(false);
@@ -326,6 +330,11 @@ impl DictionaryDraft {
     }
 }
 
+fn rejected<T, D>(draft: D, error: String) -> ListMutation<T, D> {
+    tracing::warn!("Dictionary or snippet change refused: {}", log_safe(&error));
+    ListMutation::Rejected { draft, error }
+}
+
 pub(crate) fn submit_dictionary_add(
     draft: DictionaryDraft,
     add: impl FnOnce(String, Option<String>, Option<String>) -> Result<DictionaryEntry, String>,
@@ -333,7 +342,7 @@ pub(crate) fn submit_dictionary_add(
     let (term, pronunciation, category) = draft.fields();
     match add(term, pronunciation, category) {
         Ok(entry) => ListMutation::Committed(entry),
-        Err(error) => ListMutation::Rejected { draft, error },
+        Err(error) => rejected(draft, error),
     }
 }
 
@@ -344,7 +353,7 @@ pub(crate) fn submit_dictionary_update(
     let (term, pronunciation, category) = draft.fields();
     match update(term, pronunciation, category) {
         Ok(()) => ListMutation::Committed(()),
-        Err(error) => ListMutation::Rejected { draft, error },
+        Err(error) => rejected(draft, error),
     }
 }
 
@@ -373,7 +382,8 @@ pub(crate) fn connect_dictionary_editing(
         let entry = match souffle_lib::commands::list_dictionary(Arc::clone(&read_handle)) {
             Ok(entries) => entries.into_iter().find(|entry| entry.id == id),
             Err(e) => {
-                eprintln!("Failed to load dictionary: {e}");
+                tracing::error!("Failed to load dictionary: {}", log_safe(&e));
+                window.set_settings_dictionary_add_error(e.into());
                 None
             }
         };
@@ -424,7 +434,7 @@ pub(crate) fn connect_dictionary_editing(
                 show_dictionary_draft(&window, DictionaryDraft::default());
                 match souffle_lib::commands::list_dictionary(Arc::clone(&handle)) {
                     Ok(entries) => models.populate_dictionary(&entries),
-                    Err(e) => eprintln!("Failed to reload dictionary: {e}"),
+                    Err(e) => tracing::error!("Failed to reload dictionary: {}", log_safe(e)),
                 }
             }
             ListMutation::Rejected { draft, error } => {
@@ -441,7 +451,7 @@ pub(crate) fn submit_dictionary_delete(
 ) -> ListMutation<(), i64> {
     match delete(id) {
         Ok(()) => ListMutation::Committed(()),
-        Err(error) => ListMutation::Rejected { draft: id, error },
+        Err(error) => rejected(id, error),
     }
 }
 
@@ -451,7 +461,7 @@ pub(crate) fn submit_snippet_add(
 ) -> ListMutation<SnippetEntry, SnippetDraft> {
     match add(&draft.trigger, &draft.expansion, draft.placement) {
         Ok(entry) => ListMutation::Committed(entry),
-        Err(error) => ListMutation::Rejected { draft, error },
+        Err(error) => rejected(draft, error),
     }
 }
 
@@ -461,7 +471,7 @@ pub(crate) fn submit_snippet_delete(
 ) -> ListMutation<(), i64> {
     match delete(id) {
         Ok(()) => ListMutation::Committed(()),
-        Err(error) => ListMutation::Rejected { draft: id, error },
+        Err(error) => rejected(id, error),
     }
 }
 
@@ -471,7 +481,7 @@ pub(crate) fn submit_snippet_update(
 ) -> ListMutation<(), SnippetDraft> {
     match update(&draft.trigger, &draft.expansion, draft.placement) {
         Ok(()) => ListMutation::Committed(()),
-        Err(error) => ListMutation::Rejected { draft, error },
+        Err(error) => rejected(draft, error),
     }
 }
 
