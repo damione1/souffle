@@ -47,6 +47,11 @@ path = "tests/native_termination_main_thread.rs"
 harness = false
 
 [[test]]
+name = "pill_button_main_thread"
+path = "tests/pill_button_main_thread.rs"
+harness = false
+
+[[test]]
 name = "apple_helper_lifetime"
 path = "tests/apple_helper_lifetime.rs"
 harness = false
