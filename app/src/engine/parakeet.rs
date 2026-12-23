@@ -1,6 +1,6 @@
 use std::path::Path;
 
-use parakeet_rs::{ExecutionConfig, ParakeetTDT, TimestampMode, Transcriber};
+use parakeet_rs::{ExecutionConfig, ParakeetTDT, TimestampMode, Transcriber, TranscriptionResult};
 use tracing::{debug, info};
 
 use super::batch_session::BatchSession;
@@ -15,6 +15,11 @@ use super::{
 /// Minimum audio worth an inference pass on flush (0.5 second).
 const MIN_INFERENCE_SAMPLES: usize = PARAKEET_SAMPLE_RATE as usize / 2;
 
+struct LoadedParakeetModel {
+    tdt: ParakeetTDT,
+    detector: SpeechDetector,
+}
+
 /// NVIDIA Parakeet TDT engine via parakeet-rs (ONNX Runtime, CPU).
 /// Batch-oriented: same silence-gap windows as Whisper ([4 s, 7 s], else 7 s).
 /// Revisable snapshots share the loaded model; final windows remain unchanged.
@@ -22,7 +27,7 @@ const MIN_INFERENCE_SAMPLES: usize = PARAKEET_SAMPLE_RATE as usize / 2;
 /// Uses the bundled ONNX Runtime dylib through ort's load-dynamic mode:
 /// see `crate::ort_runtime` for why static linking is forbidden here.
 pub struct ParakeetEngine {
-    model: Option<ParakeetTDT>,
+    model: Option<LoadedParakeetModel>,
     session: BatchSession,
 }
 
@@ -41,62 +46,74 @@ impl ParakeetEngine {
     }
 
     fn run_inference(
-        model: &mut ParakeetTDT,
-        audio: Vec<f32>,
-        offset: f64,
+        model: &mut LoadedParakeetModel,
+        window: &[f32],
     ) -> Result<Vec<TranscriptionSegment>, EngineError> {
-        if SpeechDetector::default().speech_span(&audio).is_none() {
-            return Ok(vec![]);
-        }
-
-        let result = model
-            .transcribe_samples(
-                audio,
-                PARAKEET_SAMPLE_RATE,
-                1,
-                Some(TimestampMode::Sentences),
-            )
-            .map_err(|e| EngineError::InferenceError(format!("Parakeet inference: {e}")))?;
-
-        if crate::debug::transcription_debug_enabled() {
-            debug!(
-                target: crate::logging::TRANSCRIPT_TARGET,
-                sentences = result.tokens.len(),
-                text = %result.text,
-                "Parakeet inference complete"
-            );
-        }
-
-        let mut segments: Vec<TranscriptionSegment> = result
-            .tokens
-            .iter()
-            .filter(|token| !token.text.trim().is_empty())
-            .map(|token| TranscriptionSegment {
-                text: token.text.clone(),
-                start_time: token.start as f64 + offset,
-                end_time: token.end as f64 + offset,
-                is_final: true,
-                language: None,
-                confidence: None,
-                speaker: None,
-            })
-            .collect();
-
-        // Sentence grouping can come back empty even when text was decoded
-        if segments.is_empty() && !result.text.trim().is_empty() {
-            segments.push(TranscriptionSegment {
-                text: result.text,
-                start_time: offset,
-                end_time: offset,
-                is_final: true,
-                language: None,
-                confidence: None,
-                speaker: None,
-            });
-        }
-
-        Ok(drop_hallucinations(segments))
+        decode_window(&model.detector, window, |audio| {
+            model
+                .tdt
+                .transcribe_samples(
+                    audio,
+                    PARAKEET_SAMPLE_RATE,
+                    1,
+                    Some(TimestampMode::Sentences),
+                )
+                .map_err(|e| EngineError::InferenceError(format!("Parakeet inference: {e}")))
+        })
     }
+}
+
+/// Decode the speech of one captured window. Segment times stay relative to
+/// the start of `window`. Silence around the speech is trimmed first: TDT can
+/// answer it with an invented word, or drop the words next to it.
+fn decode_window(
+    detector: &SpeechDetector,
+    window: &[f32],
+    decode: impl FnOnce(Vec<f32>) -> Result<TranscriptionResult, EngineError>,
+) -> Result<Vec<TranscriptionSegment>, EngineError> {
+    let Some((audio, lead_seconds)) = detector.speech_audio(window, MIN_INFERENCE_SAMPLES) else {
+        return Ok(vec![]);
+    };
+    let result = decode(audio)?;
+
+    if crate::debug::transcription_debug_enabled() {
+        debug!(
+            target: crate::logging::TRANSCRIPT_TARGET,
+            sentences = result.tokens.len(),
+            text = %result.text,
+            "Parakeet inference complete"
+        );
+    }
+
+    let mut segments: Vec<TranscriptionSegment> = result
+        .tokens
+        .iter()
+        .filter(|token| !token.text.trim().is_empty())
+        .map(|token| TranscriptionSegment {
+            text: token.text.clone(),
+            start_time: lead_seconds + token.start as f64,
+            end_time: lead_seconds + token.end as f64,
+            is_final: true,
+            language: None,
+            confidence: None,
+            speaker: None,
+        })
+        .collect();
+
+    // Sentence grouping can come back empty even when text was decoded
+    if segments.is_empty() && !result.text.trim().is_empty() {
+        segments.push(TranscriptionSegment {
+            text: result.text,
+            start_time: lead_seconds,
+            end_time: lead_seconds,
+            is_final: true,
+            language: None,
+            confidence: None,
+            speaker: None,
+        });
+    }
+
+    Ok(drop_hallucinations(segments))
 }
 
 impl TranscriptionEngine for ParakeetEngine {
@@ -109,10 +126,13 @@ impl TranscriptionEngine for ParakeetEngine {
         // parakeet-rs defaults otherwise: CPU execution provider, 4 intra-op
         // threads. CoreML is slower than CPU for these dynamic-shape graphs.
         let config = ExecutionConfig::new().with_environment(environment);
-        let model = ParakeetTDT::from_pretrained(model_path, Some(config))
+        let tdt = ParakeetTDT::from_pretrained(model_path, Some(config))
             .map_err(|e| EngineError::LoadError(format!("Parakeet model load: {e}")))?;
 
-        self.model = Some(model);
+        self.model = Some(LoadedParakeetModel {
+            tdt,
+            detector: SpeechDetector::load(),
+        });
         info!("Parakeet TDT model loaded");
         Ok(())
     }
@@ -131,7 +151,7 @@ impl TranscriptionEngine for ParakeetEngine {
     ) -> Result<Vec<TranscriptionSegment>, EngineError> {
         let model = self.model.as_mut().ok_or(EngineError::NotInitialized)?;
         self.session.transcribe(audio, None, |pcm, _, _| {
-            Ok((Self::run_inference(model, pcm.to_vec(), 0.0)?, None))
+            Ok((Self::run_inference(model, pcm)?, None))
         })
     }
 
@@ -142,14 +162,14 @@ impl TranscriptionEngine for ParakeetEngine {
     ) -> Result<Vec<TranscriptionSegment>, EngineError> {
         let model = self.model.as_mut().ok_or(EngineError::NotInitialized)?;
         self.session.dual(mic, system, |pcm, _, _| {
-            Ok((Self::run_inference(model, pcm.to_vec(), 0.0)?, None))
+            Ok((Self::run_inference(model, pcm)?, None))
         })
     }
 
     fn flush(&mut self) -> Result<Vec<TranscriptionSegment>, EngineError> {
         let model = self.model.as_mut().ok_or(EngineError::NotInitialized)?;
         self.session.flush(MIN_INFERENCE_SAMPLES, |pcm, _, _| {
-            Ok((Self::run_inference(model, pcm.to_vec(), 0.0)?, None))
+            Ok((Self::run_inference(model, pcm)?, None))
         })
     }
 
@@ -192,6 +212,156 @@ impl TranscriptionEngine for ParakeetEngine {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use parakeet_rs::TimedToken;
+
+    fn silence(seconds: f64) -> Vec<f32> {
+        vec![0.0; (seconds * f64::from(PARAKEET_SAMPLE_RATE)) as usize]
+    }
+
+    fn speech(seconds: f64) -> Vec<f32> {
+        (0..(seconds * f64::from(PARAKEET_SAMPLE_RATE)) as usize)
+            .map(|i| (i as f32 * 0.05).sin() * 0.3)
+            .collect()
+    }
+
+    /// Runs one window through the engine's decode path with a decoder that
+    /// answers `result`. Returns the seconds of audio it was handed, `None`
+    /// when it was never called, and the segments.
+    fn decode_with(
+        detector: &SpeechDetector,
+        window: &[f32],
+        result: TranscriptionResult,
+    ) -> (Option<f64>, Vec<TranscriptionSegment>) {
+        let mut decoded = None;
+        let segments = decode_window(detector, window, |audio| {
+            decoded = Some(audio.len() as f64 / f64::from(PARAKEET_SAMPLE_RATE));
+            Ok(result)
+        })
+        .unwrap();
+        (decoded, segments)
+    }
+
+    fn heard(text: &str, start: f32, end: f32) -> TranscriptionResult {
+        TranscriptionResult {
+            text: text.into(),
+            tokens: vec![TimedToken {
+                text: text.into(),
+                start,
+                end,
+            }],
+        }
+    }
+
+    #[test]
+    fn silence_after_the_last_word_is_not_handed_to_the_decoder() {
+        let window = [speech(2.0), silence(3.0)].concat();
+        let (decoded, segments) = decode_with(
+            &SpeechDetector::default(),
+            &window,
+            heard("And choose French.", 0.0, 2.0),
+        );
+        let decoded = decoded.expect("the window holds speech");
+        assert!((2.0..=2.35).contains(&decoded), "{decoded} s decoded");
+        assert_eq!(segments[0].text, "And choose French.");
+    }
+
+    #[test]
+    fn times_keep_the_window_origin_when_its_start_is_trimmed() {
+        let window = [silence(2.0), speech(1.0), silence(1.0)].concat();
+        let detector = SpeechDetector::default();
+        let (_, segments) = decode_with(&detector, &window, heard("Hello.", 0.3, 1.3));
+        assert!((segments[0].start_time - 2.0).abs() <= 0.03, "{segments:?}");
+        assert!((segments[0].end_time - 3.0).abs() <= 0.03, "{segments:?}");
+
+        let untimed = TranscriptionResult {
+            text: "Hello.".into(),
+            tokens: vec![],
+        };
+        let (_, segments) = decode_with(&detector, &window, untimed);
+        assert!((segments[0].start_time - 1.7).abs() <= 0.03, "{segments:?}");
+    }
+
+    #[test]
+    fn short_spoken_answer_is_decoded_and_kept() {
+        let window = [silence(1.0), speech(0.3), silence(2.0)].concat();
+        for answer in ["Yeah.", "Oui."] {
+            let (decoded, segments) =
+                decode_with(&SpeechDetector::default(), &window, heard(answer, 0.3, 0.6));
+            assert!(decoded.is_some_and(|s| s >= 0.5), "{decoded:?}");
+            assert_eq!(segments.len(), 1);
+            assert_eq!(segments[0].text, answer);
+        }
+    }
+
+    /// Low-pass noise, as a quiet room sounds: loud enough for the energy
+    /// rule, and the decoder answers "Yeah." to half a second of it.
+    fn room_tone(seconds: f64) -> Vec<f32> {
+        let mut state = 0x2545_f491_u32;
+        let mut level = 0.0;
+        silence(seconds)
+            .iter()
+            .map(|_| {
+                state ^= state << 13;
+                state ^= state >> 17;
+                state ^= state << 5;
+                level = 0.8 * level + 0.2 * (state as f32 / u32::MAX as f32 * 2.0 - 1.0);
+                level * 0.016
+            })
+            .collect()
+    }
+
+    /// A cut after the last word leaves a remainder shorter than the decoder
+    /// minimum. The flush pads it to half a second, enough for Silero.
+    #[test]
+    fn short_remainder_is_decoded_only_when_it_holds_speech() {
+        if crate::filter::resolve_vad_model_path().is_none()
+            || crate::ort_runtime::resolve_resource("libonnxruntime.dylib").is_none()
+        {
+            eprintln!("skipping: bundled Silero model or ONNX Runtime not found");
+            return;
+        }
+        crate::ort_runtime::ensure_ort_initialized_for_test();
+        let detector = SpeechDetector::load();
+        let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("fixtures/audio/sou-030/hesitation-a-gap0100ms.wav");
+        let spoken: Vec<f32> = hound::WavReader::open(path)
+            .unwrap()
+            .samples::<i16>()
+            .map(|sample| f32::from(sample.unwrap()) / 32768.0)
+            .collect();
+        let start = detector.speech_span(&spoken).unwrap().start + 8_000;
+        let flushed = |mut remainder: Vec<f32>| {
+            remainder.resize(MIN_INFERENCE_SAMPLES, 0.0);
+            decode_with(&detector, &remainder, heard("Yeah.", 0.0, 0.3)).0
+        };
+        assert_eq!(flushed(room_tone(0.3)), None);
+        assert_eq!(
+            flushed(spoken[start..start + 4_800].to_vec()),
+            Some(MIN_INFERENCE_SAMPLES as f64 / f64::from(PARAKEET_SAMPLE_RATE))
+        );
+    }
+
+    #[test]
+    #[ignore = "requires downloaded Parakeet model (~670MB)"]
+    fn weight_backed_room_tone_yields_no_word() {
+        crate::ort_runtime::ensure_ort_initialized_for_test();
+        let profile = crate::engine::resolve_transcription_profile(
+            Some(crate::engine::PARAKEET_ENGINE_ID),
+            None,
+            None,
+        )
+        .unwrap();
+        let mut engine = ParakeetEngine::new();
+        engine
+            .load_model(&crate::models::model_dir(&profile))
+            .unwrap();
+        for seconds in [0.3, 0.5, 0.55, 3.0] {
+            let mut segments = engine.transcribe(&room_tone(seconds), None).unwrap();
+            segments.extend(engine.flush().unwrap());
+            assert!(segments.is_empty(), "{seconds} s: {segments:?}");
+            engine.reset_state().unwrap();
+        }
+    }
 
     #[test]
     fn batch_engines_support_source_lanes() {

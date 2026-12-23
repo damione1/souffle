@@ -68,19 +68,6 @@ fn strip_special_tokens(text: &str) -> String {
     collapse_whitespace(&result)
 }
 
-/// The part of `window` worth decoding, padded back to the decoder minimum,
-/// and the time of its first sample inside the window. `None` when the
-/// window holds no speech.
-fn speech_audio(detector: &SpeechDetector, window: &[f32]) -> Option<(Vec<f32>, f64)> {
-    let span = detector.speech_span(window)?;
-    let lead_seconds = span.start as f64 / WHISPER_SAMPLE_RATE as f64;
-    let mut audio = window[span].to_vec();
-    if audio.len() < MIN_INFERENCE_SAMPLES {
-        audio.resize(MIN_INFERENCE_SAMPLES, 0.0);
-    }
-    Some((audio, lead_seconds))
-}
-
 struct LoadedWhisperModel {
     ctx: WhisperContext,
     detector: SpeechDetector,
@@ -122,7 +109,9 @@ impl WhisperEngine {
         window: &[f32],
         language: Option<&str>,
     ) -> Result<(Vec<TranscriptionSegment>, Option<String>), EngineError> {
-        let Some((audio, lead_seconds)) = speech_audio(&model.detector, window) else {
+        let Some((audio, lead_seconds)) =
+            model.detector.speech_audio(window, MIN_INFERENCE_SAMPLES)
+        else {
             return Ok((vec![], None));
         };
 
@@ -473,8 +462,16 @@ mod tests {
 
     #[test]
     fn silent_window_is_not_decoded() {
-        assert!(speech_audio(&SpeechDetector::default(), &vec![0.0f32; 16_000]).is_none());
-        assert!(speech_audio(&SpeechDetector::default(), &[]).is_none());
+        assert!(
+            SpeechDetector::default()
+                .speech_audio(&vec![0.0f32; 16_000], MIN_INFERENCE_SAMPLES)
+                .is_none()
+        );
+        assert!(
+            SpeechDetector::default()
+                .speech_audio(&[], MIN_INFERENCE_SAMPLES)
+                .is_none()
+        );
     }
 
     #[test]
@@ -482,7 +479,9 @@ mod tests {
         let mut window = vec![0.0f32; 2 * 16_000];
         window.extend((0..3 * 16_000).map(|i| (i as f32 * 0.05).sin() * 0.3));
         window.resize(7 * 16_000, 0.0);
-        let (audio, lead_seconds) = speech_audio(&SpeechDetector::default(), &window).unwrap();
+        let (audio, lead_seconds) = SpeechDetector::default()
+            .speech_audio(&window, MIN_INFERENCE_SAMPLES)
+            .unwrap();
         assert!((1.69..=1.71).contains(&lead_seconds), "{lead_seconds}");
         let decoded_seconds = audio.len() as f64 / 16_000.0;
         assert!(
@@ -495,7 +494,9 @@ mod tests {
     fn short_tail_is_padded_back_to_the_decoder_minimum() {
         // SOU-075: a short remainder is still decoded, never discarded.
         let tail: Vec<f32> = (0..800).map(|i| (i as f32 * 0.1).sin() * 0.01).collect();
-        let (audio, lead_seconds) = speech_audio(&SpeechDetector::default(), &tail).unwrap();
+        let (audio, lead_seconds) = SpeechDetector::default()
+            .speech_audio(&tail, MIN_INFERENCE_SAMPLES)
+            .unwrap();
         assert_eq!(lead_seconds, 0.0);
         assert_eq!(audio.len(), MIN_INFERENCE_SAMPLES);
         assert_eq!(&audio[..tail.len()], &tail[..]);
