@@ -170,12 +170,18 @@ export component IdleView inherits Rectangle {
                 leading-icon-size: 16px;
                 text <=> root.search-query;
                 placeholder: @tr("home.searchPlaceholder");
-                edited(text) => { root.search-changed(text); }
+                edited(text) => {
+                    timeline-section.dismiss-delete-confirmation();
+                    root.search-changed(text);
+                }
             }
 
             DateFilter {
                 date <=> root.date-filter;
-                date-changed => { root.date-filter-changed(); }
+                date-changed => {
+                    timeline-section.dismiss-delete-confirmation();
+                    root.date-filter-changed();
+                }
             }
 
             HorizontalLayout {
@@ -191,7 +197,10 @@ export component IdleView inherits Rectangle {
                     text-size: Typography.hint-emphasis.size;
                     text-weight: Typography.hint-emphasis.weight;
                     selected: root.kind-filter == TimelineFilter.all;
-                    activate => { root.filter-changed(TimelineFilter.all); }
+                    activate => {
+                        timeline-section.dismiss-delete-confirmation();
+                        root.filter-changed(TimelineFilter.all);
+                    }
                 }
                 KitChipButton {
                     label: @tr("home.filter.meetings");
@@ -200,7 +209,10 @@ export component IdleView inherits Rectangle {
                     text-size: Typography.hint-emphasis.size;
                     text-weight: Typography.hint-emphasis.weight;
                     selected: root.kind-filter == TimelineFilter.meeting;
-                    activate => { root.filter-changed(TimelineFilter.meeting); }
+                    activate => {
+                        timeline-section.dismiss-delete-confirmation();
+                        root.filter-changed(TimelineFilter.meeting);
+                    }
                 }
                 KitChipButton {
                     label: @tr("home.filter.dictations");
@@ -209,7 +221,10 @@ export component IdleView inherits Rectangle {
                     text-size: Typography.hint-emphasis.size;
                     text-weight: Typography.hint-emphasis.weight;
                     selected: root.kind-filter == TimelineFilter.dictation;
-                    activate => { root.filter-changed(TimelineFilter.dictation); }
+                    activate => {
+                        timeline-section.dismiss-delete-confirmation();
+                        root.filter-changed(TimelineFilter.dictation);
+                    }
                 }
             }
         }
@@ -260,6 +275,7 @@ export component IdleView inherits Rectangle {
                             groups: root.timeline-groups;
                             is-empty: root.timeline-is-empty;
                             has-matches: root.timeline-has-matches;
+                            entry-total: root.timeline-total;
                             day-without-entries: root.date-filter.year > 0 && root.search-query == "";
                             live-meeting-id: root.live-meeting-id;
                             expanded-dictation-id: root.expanded-dictation-id;
@@ -293,7 +309,10 @@ export component IdleView inherits Rectangle {
                                 position-label: @tr("home.pagination.page" | "home.pagination.page.plural" % root.timeline-total, root.timeline-page + 1, root.timeline-page-count);
                                 page-index: root.timeline-page;
                                 page-count: root.timeline-page-count;
-                                page-changed(page) => { root.timeline-page-requested(page); }
+                                page-changed(page) => {
+                                    timeline-section.dismiss-delete-confirmation();
+                                    root.timeline-page-requested(page);
+                                }
                             }
                         }
                     }

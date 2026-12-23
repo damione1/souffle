@@ -1555,4 +1555,204 @@ mod tests {
         settle();
         assert_eq!(removed.borrow().as_slice(), &["meeting-0"]);
     }
+
+    const DELETE: [&str; 2] = ["Supprimer", "Delete"];
+    const CONFIRM: [&str; 2] = ["Confirmer la suppression", "Confirm deletion"];
+
+    fn buttons_named(window: &MainWindow, labels: [&'static str; 2]) -> Vec<ElementHandle> {
+        window
+            .root_element()
+            .query_descendants()
+            .match_predicate(move |element| {
+                element.accessible_role() == Some(AccessibleRole::Button)
+                    && element
+                        .accessible_label()
+                        .is_some_and(|label| labels.contains(&label.as_str()))
+            })
+            .find_all()
+    }
+
+    fn asks_to_confirm(window: &MainWindow) -> bool {
+        settle();
+        !buttons_named(window, CONFIRM).is_empty()
+    }
+
+    /// A history of ten entries, the first one waiting for its confirmation.
+    fn window_with_a_pending_deletion() -> MainWindow {
+        let window = timeline_window();
+        show_numbered(&window, 0..10, 5);
+        settle();
+        click(&window, &buttons_named(&window, DELETE)[0]);
+        assert!(asks_to_confirm(&window), "the first click asks to confirm");
+        window
+    }
+
+    #[test]
+    fn escape_cancels_a_pending_deletion() {
+        let window = window_with_a_pending_deletion();
+        type_key(
+            &window,
+            &slint::SharedString::from(slint::platform::Key::Escape),
+        );
+        assert!(!asks_to_confirm(&window));
+
+        // Asked through assistive technology, which presses without focusing.
+        buttons_named(&window, DELETE)[0].invoke_accessible_default_action();
+        assert!(asks_to_confirm(&window));
+        type_key(
+            &window,
+            &slint::SharedString::from(slint::platform::Key::Escape),
+        );
+        assert!(!asks_to_confirm(&window));
+    }
+
+    #[test]
+    fn a_click_elsewhere_cancels_a_pending_deletion() {
+        let window = window_with_a_pending_deletion();
+        let click_at = |x: f32, y: f32| {
+            let position = slint::LogicalPosition::new(x, y);
+            let button = slint::platform::PointerEventButton::Left;
+            for event in [
+                slint::platform::WindowEvent::PointerPressed { position, button },
+                slint::platform::WindowEvent::PointerReleased { position, button },
+            ] {
+                window.window().dispatch_event(event);
+            }
+        };
+        click_at(WIDTH as f32 / 2., 20.);
+        assert!(!asks_to_confirm(&window), "the empty header");
+
+        let search = ElementHandle::find_by_element_type_name(&window, "KitSearchField")
+            .next()
+            .expect("search field");
+        click(&window, &buttons_named(&window, DELETE)[0]);
+        assert!(asks_to_confirm(&window));
+        click(&window, &search);
+        assert!(!asks_to_confirm(&window), "the search field");
+
+        click(&window, &buttons_named(&window, DELETE)[0]);
+        assert!(asks_to_confirm(&window));
+        click_at(6., HEIGHT as f32 - 6.);
+        assert!(!asks_to_confirm(&window), "the side of the page");
+    }
+
+    #[test]
+    fn a_search_cancels_a_pending_deletion() {
+        let window = window_with_a_pending_deletion();
+        ElementHandle::find_by_element_type_name(&window, "KitSearchField")
+            .next()
+            .expect("search field")
+            .set_accessible_value("budget");
+        assert_eq!(window.get_search_query().as_str(), "budget");
+        assert!(!asks_to_confirm(&window));
+    }
+
+    #[test]
+    fn a_filter_cancels_a_pending_deletion() {
+        let window = window_with_a_pending_deletion();
+        ElementHandle::find_by_element_type_name(&window, "KitChipButton")
+            .nth(1)
+            .expect("the meetings filter")
+            .invoke_accessible_default_action();
+        assert!(!asks_to_confirm(&window), "the kind of entry");
+
+        let window = window_with_a_pending_deletion();
+        ElementHandle::find_by_element_type_name(&window, "KitDatePicker")
+            .next()
+            .expect("the day filter")
+            .query_descendants()
+            .match_accessible_role(AccessibleRole::Button)
+            .find_first()
+            .expect("the button that opens the calendar")
+            .invoke_accessible_default_action();
+        settle();
+        assert!(!asks_to_confirm(&window), "the calendar of the day filter");
+    }
+
+    #[test]
+    fn another_page_cancels_a_pending_deletion() {
+        let window = window_with_a_pending_deletion();
+        pager_buttons(&window)[1].invoke_accessible_default_action();
+        assert_eq!(window.get_timeline_page(), 1);
+        assert!(!asks_to_confirm(&window));
+    }
+
+    #[test]
+    fn leaving_the_home_cancels_a_pending_deletion() {
+        let window = window_with_a_pending_deletion();
+        window.set_settings_open(true);
+        settle();
+        window.set_settings_open(false);
+        assert!(!asks_to_confirm(&window), "the settings");
+
+        let window = window_with_a_pending_deletion();
+        window.set_active_meeting_id("m3".into());
+        settle();
+        window.set_active_meeting_id("".into());
+        assert!(!asks_to_confirm(&window), "a meeting");
+
+        let window = window_with_a_pending_deletion();
+        window.set_recording_mode(crate::RecordingMode::Meeting);
+        settle();
+        window.set_recording_mode(crate::RecordingMode::Idle);
+        assert!(!asks_to_confirm(&window), "a recording");
+    }
+
+    #[test]
+    fn a_new_entry_cancels_a_pending_deletion() {
+        let window = window_with_a_pending_deletion();
+        show_numbered(&window, 0..10, 5);
+        assert!(asks_to_confirm(&window), "the same history again");
+
+        // Newest first: the entry that arrives takes the first row.
+        let arrival = |total: usize| {
+            show_page(
+                &window,
+                HistoryPage {
+                    groups: vec![numbered_day(9, vec![99, 0, 1, 2, 3])],
+                    page: 0,
+                    page_count: total.div_ceil(5),
+                    total,
+                },
+            );
+        };
+        arrival(11);
+        assert!(!asks_to_confirm(&window));
+
+        // The same number of entries: the oldest one left at the same time.
+        show_numbered(&window, 0..10, 5);
+        settle();
+        click(&window, &buttons_named(&window, DELETE)[1]);
+        assert!(asks_to_confirm(&window));
+        arrival(10);
+        assert!(!asks_to_confirm(&window));
+
+        // Seen from an older page, only the number of entries changes.
+        window.set_timeline_page(1);
+        show_numbered(&window, 0..10, 5);
+        settle();
+        click(&window, &buttons_named(&window, DELETE)[0]);
+        assert!(asks_to_confirm(&window));
+        window.set_timeline_total(11);
+        assert!(!asks_to_confirm(&window));
+    }
+
+    #[test]
+    fn two_clicks_in_a_row_delete_the_entry_they_are_on() {
+        let window = window_with_a_pending_deletion();
+        let removed: Rc<std::cell::RefCell<Vec<String>>> = Rc::default();
+        let sink = removed.clone();
+        window.on_timeline_item_removed(move |_, id| sink.borrow_mut().push(id.into()));
+
+        // The first entry waits: a click on another one asks for that one.
+        // Its own button reads "Confirm", so the second entry comes first.
+        click(&window, &buttons_named(&window, DELETE)[0]);
+        assert!(asks_to_confirm(&window));
+        assert_eq!(buttons_named(&window, CONFIRM).len(), 1);
+        assert!(removed.borrow().is_empty());
+
+        click(&window, &buttons_named(&window, CONFIRM)[0]);
+        assert_eq!(removed.borrow().as_slice(), ["m1"]);
+        assert!(!asks_to_confirm(&window), "a failed deletion asks again");
+    }
 }
