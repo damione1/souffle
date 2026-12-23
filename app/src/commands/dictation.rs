@@ -6,13 +6,24 @@ use crate::db::dictation::DictationRewrite;
 use crate::settings::{AppSettings, PolishTemplateId};
 use crate::state::AppState;
 use crate::summary::{
-    DictationPolishResult, PolishFailure, PolishOutcome, SummaryProviderKind, check_providers,
-    early_polish_dictation_result, polish_dictation_text, resolve_app_branch,
+    DictationPolishResult, PolishFailure, PolishOutcome, SummaryProviderKind,
+    early_polish_dictation_result, polish_dictation_text, resolve_app_branch, rewrite_models,
 };
 
 /// How long a finished dictation waits for its rewrite before it goes out as
-/// heard.
-pub const DICTATION_POLISH_BUDGET: Duration = Duration::from_secs(25);
+/// heard: 3 s up to 50 words, 1 s more for each further 50, 8 s at most.
+fn polish_time_budget(text: &str) -> Duration {
+    const WORDS_PER_STEP: usize = 50;
+    let steps = text.split_whitespace().count().div_ceil(WORDS_PER_STEP);
+    Duration::from_secs(match steps {
+        0 | 1 => 3,
+        2 => 4,
+        3 => 5,
+        4 => 6,
+        5 => 7,
+        6.. => 8,
+    })
+}
 
 /// The text to paste for one dictation and how its rewrite went.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -87,25 +98,50 @@ pub fn clear_dictation_history(state: Arc<AppState>) -> Result<(), String> {
     Ok(())
 }
 
+/// Get the rewrite of a dictation that is starting ready while the user is
+/// still speaking. Starts nothing when `focused_app` gets its text as heard.
+pub async fn prewarm_dictation_polish(state: Arc<AppState>, focused_app: Option<String>) {
+    let settings = match AppSettings::load(&state.db) {
+        Ok(settings) => settings,
+        Err(error) => {
+            tracing::warn!(error = %error, "Dictation polish could not read the settings");
+            return;
+        }
+    };
+    let previous = state
+        .db
+        .list_dictation_entries(1)
+        .ok()
+        .and_then(|entries| entries.into_iter().next())
+        .map(|entry| entry.text);
+    crate::summary::prewarm_dictation_polish(
+        &settings,
+        focused_app.as_deref(),
+        previous.as_deref(),
+    )
+    .await;
+}
+
 /// Optional LLM polish pass for dictation text before paste/history. Always
-/// answers within `DICTATION_POLISH_BUDGET`, with `text` as heard whenever
-/// the rewrite did not land.
+/// answers within `polish_time_budget`, with `text` as heard whenever the
+/// rewrite did not land.
 pub async fn polish_dictation(
     state: Arc<AppState>,
     text: String,
     focused_app: Option<String>,
 ) -> PolishedDictation {
     let started = Instant::now();
+    let deadline = started + polish_time_budget(&text);
     let result = match AppSettings::load(&state.db) {
         Ok(settings) => {
             let style = resolve_app_branch(&settings, focused_app.as_deref())
                 .template()
                 .map(|template| PolishTemplateId(template.id.clone()));
             within_budget(
-                DICTATION_POLISH_BUDGET,
+                deadline,
                 &text,
                 style,
-                attempt_polish(&state, &settings, &text, focused_app.as_deref()),
+                attempt_polish(&state, &settings, &text, focused_app.as_deref(), deadline),
             )
             .await
         }
@@ -135,12 +171,13 @@ async fn attempt_polish(
     settings: &AppSettings,
     text: &str,
     focused_app: Option<&str>,
+    deadline: Instant,
 ) -> DictationPolishResult {
     if let Some(result) = early_polish_dictation_result(settings, text, focused_app) {
         return result;
     }
 
-    let providers = check_providers(&settings.ollama_url).await;
+    let models = rewrite_models(settings).await;
     let dictionary = match state.db.list_dictionary_entries() {
         Ok(dictionary) => dictionary,
         Err(error) => {
@@ -148,18 +185,18 @@ async fn attempt_polish(
             return DictationPolishResult::kept(text, PolishOutcome::Error(PolishFailure::Storage));
         }
     };
-    polish_dictation_text(settings, text, &providers.models, &dictionary, focused_app).await
+    polish_dictation_text(settings, text, &models, &dictionary, focused_app, deadline).await
 }
 
-/// `attempt`, or `raw_text` as heard once `budget` is spent. `style` is the
+/// `attempt`, or `raw_text` as heard once `deadline` has passed. `style` is the
 /// template the attempt was going to use.
 async fn within_budget(
-    budget: Duration,
+    deadline: Instant,
     raw_text: &str,
     style: Option<PolishTemplateId>,
     attempt: impl Future<Output = DictationPolishResult>,
 ) -> DictationPolishResult {
-    match tokio::time::timeout(budget, attempt).await {
+    match tokio::time::timeout_at(deadline.into(), attempt).await {
         Ok(result) => result,
         Err(_) => DictationPolishResult {
             text: raw_text.to_string(),
@@ -267,12 +304,33 @@ mod tests {
         }
     }
 
+    #[test]
+    fn the_wait_grows_with_the_dictation_up_to_eight_seconds() {
+        for (words, seconds) in [
+            (0, 3),
+            (1, 3),
+            (50, 3),
+            (51, 4),
+            (100, 4),
+            (101, 5),
+            (250, 7),
+            (251, 8),
+            (5000, 8),
+        ] {
+            assert_eq!(
+                polish_time_budget(&"mot ".repeat(words)),
+                Duration::from_secs(seconds),
+                "{words} words"
+            );
+        }
+    }
+
     /// A provider that never answers ends as a named timeout with the text
     /// as heard, not as a silent fallback.
     #[tokio::test]
     async fn a_rewrite_that_outlasts_its_budget_times_out_with_the_text_as_heard() {
         let result = within_budget(
-            Duration::from_millis(20),
+            Instant::now() + Duration::from_millis(20),
             "on se voit mardi",
             Some(PolishTemplateId("clean".into())),
             std::future::pending(),

@@ -929,6 +929,10 @@ msgstr "Оригінал"
 msgid "history.item.versionRewritten"
 msgstr "Після редагування"
 
+#: ui/components/timeline_item.slint:162
+msgid "history.item.rewriteTimedOut"
+msgstr "Редагування: перевищено ліміт часу"
+
 #: ui/components/audio_player_section.slint:100
 msgid "meeting.player.empty"
 msgstr "Для цієї зустрічі немає аудіозапису."

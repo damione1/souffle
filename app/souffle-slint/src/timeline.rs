@@ -6,6 +6,7 @@ use souffle_lib::calendar::CalendarEvent;
 use souffle_lib::db::Database;
 use souffle_lib::db::search::SearchSource;
 use souffle_lib::db::timeline::{TimelineItem, TimelineScope};
+use souffle_lib::summary::PolishOutcome;
 
 use crate::{
     HistoryEntry, TimelineDay, TimelineDayGroup, TimelineFilter, TimelineKind, UpcomingEvent,
@@ -69,6 +70,7 @@ fn history_entry(item: &TimelineItem, excerpt: Option<&str>) -> HistoryEntry {
         has_summary: item.has_summary,
         summary_is_stale: item.summary_is_stale,
         original: item.original.clone().unwrap_or_default().into(),
+        rewrite_timed_out: item.rewrite == Some(PolishOutcome::TimedOut),
         excerpt: excerpt.unwrap_or_default().into(),
     }
 }
@@ -1083,6 +1085,7 @@ mod tests {
                     id: format!("m{index}"),
                     title: String::new(),
                     original: None,
+                    rewrite: None,
                     at: day_start(date(2026, 3, day_of(index))),
                     duration_seconds: 0.0,
                     has_summary: false,
@@ -1391,6 +1394,45 @@ mod tests {
             *copied.borrow(),
             ["On se voit mardi.", "euh on se voit mardi"]
         );
+    }
+
+    /// SOU-336 AC1: only a rewrite that ran out of time says so, and only
+    /// once its row is expanded.
+    #[test]
+    fn an_expanded_dictation_says_that_its_rewrite_ran_out_of_time() {
+        use slint::Model;
+
+        let dictation = |rewrite| TimelineItem {
+            source: SearchSource::Dictation,
+            id: "d1".into(),
+            title: "on se voit mardi".into(),
+            original: None,
+            rewrite,
+            at: Utc::now(),
+            duration_seconds: 0.0,
+            has_summary: false,
+            summary_is_stale: false,
+        };
+        for rewrite in PolishOutcome::ALL.map(Some).into_iter().chain([None]) {
+            let groups = build_groups(&[dictation(rewrite)]);
+            let row = groups[0].entries.iter().next().expect("one row");
+            assert_eq!(
+                row.rewrite_timed_out,
+                rewrite == Some(PolishOutcome::TimedOut),
+                "{rewrite:?}"
+            );
+        }
+
+        let window = timeline_window();
+        let shown = |rewrite, expanded: &str| -> usize {
+            show_groups(&window, build_groups(&[dictation(rewrite)]));
+            window.set_expanded_dictation_id(expanded.into());
+            settle();
+            ElementHandle::find_by_element_id(&window, "TimelineItemRow::rewrite-note").count()
+        };
+        assert_eq!(shown(Some(PolishOutcome::TimedOut), ""), 0, "folded");
+        assert_eq!(shown(Some(PolishOutcome::TimedOut), "d1"), 1, "expanded");
+        assert_eq!(shown(Some(PolishOutcome::Unchanged), "d1"), 0);
     }
 
     #[test]

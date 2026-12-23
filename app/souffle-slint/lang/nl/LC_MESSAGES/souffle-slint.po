@@ -916,6 +916,10 @@ msgstr "Origineel"
 msgid "history.item.versionRewritten"
 msgstr "Herschreven"
 
+#: ui/components/timeline_item.slint:162
+msgid "history.item.rewriteTimedOut"
+msgstr "Herschrijven: tijdslimiet overschreden"
+
 #: ui/components/audio_player_section.slint:100
 msgid "meeting.player.empty"
 msgstr "Geen audio-opname voor deze vergadering."

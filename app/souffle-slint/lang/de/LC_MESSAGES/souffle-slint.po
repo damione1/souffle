@@ -916,6 +916,10 @@ msgstr "Original"
 msgid "history.item.versionRewritten"
 msgstr "Überarbeitet"
 
+#: ui/components/timeline_item.slint:162
+msgid "history.item.rewriteTimedOut"
+msgstr "Überarbeitung: Zeitlimit überschritten"
+
 #: ui/components/audio_player_section.slint:100
 msgid "meeting.player.empty"
 msgstr "Keine Audioaufnahme für dieses Meeting."
