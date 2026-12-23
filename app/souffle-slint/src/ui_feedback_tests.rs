@@ -541,3 +541,30 @@ fn the_high_rate_alert_names_the_rate_in_kilohertz() {
         assert!(shown.is_some(), "{locale}: {expected} is not shown");
     }
 }
+
+/// Saving the form writes back the aliases it was opened with, so one accepted
+/// meanwhile for the same entry would be lost.
+#[test]
+fn a_dictionary_suggestion_is_not_accepted_while_an_entry_is_being_edited() {
+    let window = main_window();
+    slint::select_bundled_translation("en").expect("bundled translation");
+    window.set_settings_open(true);
+    window.set_settings_tab(SettingsTab::Transcription);
+    let models = crate::lists_ui::SettingsListModels::install(&window);
+    models.populate_suggestions(&[souffle_lib::db::dictionary::DictionarySuggestion {
+        id: 1,
+        misspelling: "Olama".into(),
+        term: "Ollama".into(),
+    }]);
+    for editing in [false, true] {
+        window.set_settings_dictionary_editing(editing);
+        settle();
+        let accept = labelled(&window, AccessibleRole::Button, &["Accept Olama → Ollama"]);
+        assert_eq!(
+            accept.accessible_enabled(),
+            Some(!editing),
+            "editing: {editing}"
+        );
+    }
+    slint::select_bundled_translation("fr").expect("bundled translation");
+}
