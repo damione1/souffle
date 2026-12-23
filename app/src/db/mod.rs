@@ -111,124 +111,118 @@ impl Database {
             );
 
             if current_version < 1 {
-                for sql in schema::schema_v1() {
-                    conn.execute_batch(&sql)
-                        .map_err(|e| format!("Schema migration v1: {e}"))?;
-                }
+                migration_step(&mut conn, 1, |tx| {
+                    for sql in schema::schema_v1() {
+                        tx.execute_batch(&sql)
+                            .map_err(|e| format!("Schema migration v1: {e}"))?;
+                    }
 
-                conn.execute(&format!("DELETE FROM {VERSION_TABLE}"), [])
-                    .map_err(|e| format!("Reset schema version for v1: {e}"))?;
-                conn.execute(
-                    &format!("INSERT INTO {VERSION_TABLE} ({VERSION}) VALUES (1)"),
-                    [],
-                )
-                .map_err(|e| format!("Insert schema version v1: {e}"))?;
+                    tx.execute(&format!("DELETE FROM {VERSION_TABLE}"), [])
+                        .map_err(|e| format!("Reset schema version for v1: {e}"))?;
+                    tx.execute(
+                        &format!("INSERT INTO {VERSION_TABLE} ({VERSION}) VALUES (0)"),
+                        [],
+                    )
+                    .map_err(|e| format!("Insert schema version row: {e}"))?;
+                    Ok(())
+                })?;
             }
 
             if current_version < 2 {
-                for sql in schema::SCHEMA_V2 {
-                    conn.execute_batch(sql)
-                        .map_err(|e| format!("Schema migration v2: {e}"))?;
-                }
-
-                conn.execute(&update_version_sql, [2])
-                    .map_err(|e| format!("Update schema version v2: {e}"))?;
+                migration_step(&mut conn, 2, |tx| {
+                    for sql in schema::SCHEMA_V2 {
+                        tx.execute_batch(sql)
+                            .map_err(|e| format!("Schema migration v2: {e}"))?;
+                    }
+                    Ok(())
+                })?;
             }
 
             if current_version < 3 {
-                schema::migrate_meetings_to_v3(&mut conn)?;
-                conn.execute(&update_version_sql, [3])
-                    .map_err(|e| format!("Update schema version v3: {e}"))?;
+                // SQLite ignores this pragma inside a transaction, so it has
+                // to surround the step.
+                conn.execute_batch("PRAGMA foreign_keys=OFF;")
+                    .map_err(|e| format!("Disable foreign keys for v3 migration: {e}"))?;
+                let migrated = migration_step(&mut conn, 3, schema::migrate_meetings_to_v3);
+                let foreign_keys = conn
+                    .execute_batch("PRAGMA foreign_keys=ON;")
+                    .map_err(|e| format!("Re-enable foreign keys after v3 migration: {e}"));
+                migrated?;
+                foreign_keys?;
             }
 
             if current_version < 4 {
-                schema::migrate_text_search_to_v4(&mut conn)?;
-                conn.execute(&update_version_sql, [4])
-                    .map_err(|e| format!("Update schema version v4: {e}"))?;
+                migration_step(&mut conn, 4, schema::migrate_text_search_to_v4)?;
             }
 
             if current_version < 5 {
-                conn.execute_batch(schema::CREATE_DICTIONARY)
-                    .map_err(|e| format!("Schema migration v5 (dictionary): {e}"))?;
-                conn.execute(&update_version_sql, [5])
-                    .map_err(|e| format!("Update schema version v5: {e}"))?;
+                migration_step(&mut conn, 5, |tx| {
+                    tx.execute_batch(schema::CREATE_DICTIONARY)
+                        .map_err(|e| format!("Schema migration v5 (dictionary): {e}"))
+                })?;
             }
 
             // Historical ALTER statements below are frozen migration snapshots:
             // they must keep the identifiers that shipped in those versions.
             if current_version < 6 {
-                conn.execute("ALTER TABLE meetings ADD COLUMN notes TEXT", [])
-                    .map_err(|e| format!("Schema migration v6 (meeting notes): {e}"))?;
-                conn.execute(&update_version_sql, [6])
-                    .map_err(|e| format!("Update schema version v6: {e}"))?;
+                migration_step(&mut conn, 6, |tx| {
+                    tx.execute_batch("ALTER TABLE meetings ADD COLUMN notes TEXT")
+                        .map_err(|e| format!("Schema migration v6 (meeting notes): {e}"))
+                })?;
             }
 
             if current_version < 7 {
-                conn.execute("ALTER TABLE segments ADD COLUMN speaker TEXT", [])
-                    .map_err(|e| format!("Schema migration v7 (segment speaker): {e}"))?;
-                conn.execute(&update_version_sql, [7])
-                    .map_err(|e| format!("Update schema version v7: {e}"))?;
+                migration_step(&mut conn, 7, |tx| {
+                    tx.execute_batch("ALTER TABLE segments ADD COLUMN speaker TEXT")
+                        .map_err(|e| format!("Schema migration v7 (segment speaker): {e}"))
+                })?;
             }
 
             if current_version < 8 {
-                conn.execute("ALTER TABLE meetings ADD COLUMN calendar_event_id TEXT", [])
-                    .map_err(|e| format!("Schema migration v8 (calendar event id): {e}"))?;
-                // JSON array of MeetingParticipant
-                conn.execute("ALTER TABLE meetings ADD COLUMN participants TEXT", [])
-                    .map_err(|e| format!("Schema migration v8 (participants): {e}"))?;
-                conn.execute(&update_version_sql, [8])
-                    .map_err(|e| format!("Update schema version v8: {e}"))?;
+                migration_step(&mut conn, 8, |tx| {
+                    tx.execute_batch("ALTER TABLE meetings ADD COLUMN calendar_event_id TEXT")
+                        .map_err(|e| format!("Schema migration v8 (calendar event id): {e}"))?;
+                    // JSON array of MeetingParticipant
+                    tx.execute_batch("ALTER TABLE meetings ADD COLUMN participants TEXT")
+                        .map_err(|e| format!("Schema migration v8 (participants): {e}"))
+                })?;
             }
 
             if current_version < 9 {
-                schema::migrate_dictionary_phonetics_to_v9(&conn)?;
-                conn.execute(&update_version_sql, [9])
-                    .map_err(|e| format!("Update schema version v9: {e}"))?;
+                migration_step(&mut conn, 9, schema::migrate_dictionary_phonetics_to_v9)?;
             }
 
             if current_version < 10 {
-                schema::migrate_drop_embeddings_to_v10(&conn)?;
-                conn.execute(&update_version_sql, [10])
-                    .map_err(|e| format!("Update schema version v10: {e}"))?;
+                migration_step(&mut conn, 10, schema::migrate_drop_embeddings_to_v10)?;
             }
 
             if current_version < 11 {
-                schema::migrate_add_structured_summary_to_v11(&conn)?;
-                conn.execute(&update_version_sql, [11])
-                    .map_err(|e| format!("Update schema version v11: {e}"))?;
+                migration_step(&mut conn, 11, schema::migrate_add_structured_summary_to_v11)?;
             }
 
             if current_version < 12 {
-                schema::migrate_add_speakers_to_v12(&conn)?;
-                conn.execute(&update_version_sql, [12])
-                    .map_err(|e| format!("Update schema version v12: {e}"))?;
+                migration_step(&mut conn, 12, schema::migrate_add_speakers_to_v12)?;
             }
 
             if current_version < 13 {
-                schema::migrate_speaker_embeddings_to_v13(&conn)?;
-                conn.execute(&update_version_sql, [13])
-                    .map_err(|e| format!("Update schema version v13: {e}"))?;
+                migration_step(&mut conn, 13, schema::migrate_speaker_embeddings_to_v13)?;
             }
 
             if current_version < 14 {
-                schema::migrate_model_unload_default_to_v14(&conn)?;
-                conn.execute(&update_version_sql, [14])
-                    .map_err(|e| format!("Update schema version v14: {e}"))?;
+                migration_step(&mut conn, 14, schema::migrate_model_unload_default_to_v14)?;
             }
 
             if current_version < 15 {
-                schema::migrate_snippets_to_v15(&conn)?;
-                conn.execute(&update_version_sql, [15])
-                    .map_err(|e| format!("Update schema version v15: {e}"))?;
+                migration_step(&mut conn, 15, schema::migrate_snippets_to_v15)?;
             }
 
             if current_version < 16 {
                 // JSON MeetingSystemAudio; NULL on meetings recorded before
                 // the leg was tracked, which reads as "unknown", not "fine".
-                conn.execute("ALTER TABLE meetings ADD COLUMN system_audio TEXT", [])
-                    .map_err(|e| format!("Schema migration v16 (system audio): {e}"))?;
-                conn.execute(&update_version_sql, [16])
-                    .map_err(|e| format!("Update schema version v16: {e}"))?;
+                migration_step(&mut conn, 16, |tx| {
+                    tx.execute_batch("ALTER TABLE meetings ADD COLUMN system_audio TEXT")
+                        .map_err(|e| format!("Schema migration v16 (system audio): {e}"))
+                })?;
             }
 
             if current_version < 17 {
@@ -308,10 +302,10 @@ impl Database {
             }
 
             if current_version < 21 {
-                conn.execute_batch(schema::CREATE_DICTIONARY_OBSERVATIONS)
-                    .map_err(|e| format!("Schema migration v21 (observations): {e}"))?;
-                conn.execute(&update_version_sql, [21])
-                    .map_err(|e| format!("Update schema version v21: {e}"))?;
+                migration_step(&mut conn, 21, |tx| {
+                    tx.execute_batch(schema::CREATE_DICTIONARY_OBSERVATIONS)
+                        .map_err(|e| format!("Schema migration v21 (observations): {e}"))
+                })?;
             }
 
             if current_version < 22 {
@@ -332,6 +326,26 @@ impl Database {
 
         Ok(())
     }
+}
+
+/// Applies one step and records its version in the same transaction, so a step
+/// that fails or is interrupted leaves the database at the previous version.
+fn migration_step(
+    conn: &mut Connection,
+    version: i64,
+    apply: impl FnOnce(&Connection) -> Result<(), String>,
+) -> Result<(), String> {
+    let tx = conn
+        .transaction()
+        .map_err(|e| format!("Begin v{version} migration: {e}"))?;
+    apply(&tx)?;
+    tx.execute(
+        &format!("UPDATE {VERSION_TABLE} SET {VERSION} = ?1"),
+        [version],
+    )
+    .map_err(|e| format!("Update schema version v{version}: {e}"))?;
+    tx.commit()
+        .map_err(|e| format!("Commit v{version} migration: {e}"))
 }
 
 #[cfg(test)]

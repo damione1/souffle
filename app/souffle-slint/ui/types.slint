@@ -123,7 +123,7 @@ export enum SnippetPlacementChoice { suggested, start, anywhere }
 @rust-attr(derive(strum::VariantArray))
 export enum AudioRetention { off, keep-7d, keep-30d, keep-forever }
 
-export enum AccessState { granted, denied, unknown, unsupported, no-device }
+export enum AccessState { granted, denied, unknown, unsupported, no-device, granted-stale }
 
 // What the Accessibility repair line says, decided in `permissions_ui.rs`.
 export enum AccessibilityRepairNotice { none, healthy, enable-in-settings, not-registered, relaunch }

@@ -3295,7 +3295,7 @@ msgstr "Toegankelijkheid geweigerd? Open Systeeminstellingen > Privacy en beveil
 
 #: ui/components/onboarding/permissions_step.slint:55
 msgid "permissions.denied"
-msgstr "Geweigerd. Open Systeeminstellingen om toestemming te geven."
+msgstr "Geweigerd. Geef toestemming in Systeeminstellingen en start Soufflé opnieuw."
 
 #: ui/components/onboarding/permissions_step.slint:56
 msgid "permissions.noMicrophone"

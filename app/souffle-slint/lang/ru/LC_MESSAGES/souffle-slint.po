@@ -3304,7 +3304,7 @@ msgstr "Нет разрешения «Универсальный доступ»?
 
 #: ui/components/onboarding/permissions_step.slint:55
 msgid "permissions.denied"
-msgstr "Отказано. Чтобы разрешить доступ, откройте Системные настройки."
+msgstr "Отказано. Разрешите доступ в Системных настройках, затем перезапустите Soufflé."
 
 #: ui/components/onboarding/permissions_step.slint:56
 msgid "permissions.noMicrophone"

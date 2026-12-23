@@ -3295,7 +3295,7 @@ msgstr "Accessibilità negata? Apri Impostazioni di Sistema > Privacy e Sicurezz
 
 #: ui/components/onboarding/permissions_step.slint:55
 msgid "permissions.denied"
-msgstr "Negato. Apri Impostazioni di Sistema per consentirlo."
+msgstr "Negato. Consentilo in Impostazioni di Sistema, poi riavvia Soufflé."
 
 #: ui/components/onboarding/permissions_step.slint:56
 msgid "permissions.noMicrophone"
