@@ -28,11 +28,15 @@ pub const FLUSH_LIVE_MEETING_REQUEST: &[u8] = b"flush-live-meeting";
 /// sidecar NULL-projects compact fields for older database schemas.
 /// Version 19 keeps the text a dictation was heard as next to the pasted
 /// one, with the result of its rewrite. The sidecar reads neither.
+/// Version 20 records where in a dictation a voice snippet counts. The
+/// sidecar does not read snippets.
+/// Version 21 counts the dictations in which a correction was made. The
+/// sidecar does not read it.
 ///
 /// Both the writer (`db::schema` in the app) and the reader (`souffle-mcp`)
 /// build against this number. The sidecar refuses to serve a database whose
 /// stored version is higher, because the columns it reads may have moved.
-pub const SCHEMA_VERSION: i64 = 19;
+pub const SCHEMA_VERSION: i64 = 21;
 
 /// Who produced a segment in a meeting: the microphone is the local user
 /// (`Me`), system audio is everyone else (`Them`). `None` = single-stream

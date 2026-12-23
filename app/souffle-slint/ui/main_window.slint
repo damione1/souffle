@@ -32,7 +32,10 @@ import { MarkdownBlock } from "components/onboarding/markdown_block.slint";
 import { CalendarRow } from "components/settings/calendar_section.slint";
 import { MicrophoneRow } from "components/settings/microphone_section.slint";
 import { DictionaryRow, DictionarySuggestionRow, DictionaryLearningOption } from "components/settings/dictionary_section.slint";
-import { SnippetRow } from "components/settings/snippets_section.slint";
+import { SnippetRow, SnippetTriggers } from "components/settings/snippets_section.slint";
+export { SnippetTriggers }
+import { SnippetPlacement, SnippetPlacementChoice } from "types.slint";
+export { SnippetPlacement, SnippetPlacementChoice }
 import { AppBranchRow } from "components/settings/app_branches_section.slint";
 import { TimelineDayGroup, UpcomingEvent } from "components/timeline_section.slint";
 import { TranscriptBlock, TranscriptLayout } from "components/transcript_section.slint";
@@ -504,11 +507,11 @@ export component MainWindow inherits Window {
     callback settings-dictionary-edit-requested(int);
     callback settings-dictionary-cancel-edit-requested();
     callback settings-dictionary-save-edit-requested(string, string, string);
-    callback settings-snippet-add-requested(string, string);
+    callback settings-snippet-add-requested(string, string, SnippetPlacement);
     callback settings-snippet-delete-requested(int);
     callback settings-snippet-edit-requested(int);
     callback settings-snippet-cancel-edit-requested();
-    callback settings-snippet-save-edit-requested(int, string, string);
+    callback settings-snippet-save-edit-requested(int, string, string, SnippetPlacement);
 
     callback dictate-requested();
     callback meeting-requested();
@@ -1192,11 +1195,11 @@ export component MainWindow inherits Window {
                 dictionary-edit-requested(id) => { root.settings-dictionary-edit-requested(id); }
                 dictionary-cancel-edit-requested => { root.settings-dictionary-cancel-edit-requested(); }
                 dictionary-save-edit-requested(term, pronunciation, category) => { root.settings-dictionary-save-edit-requested(term, pronunciation, category); }
-                snippet-add-requested(trigger, expansion) => { root.settings-snippet-add-requested(trigger, expansion); }
+                snippet-add-requested(trigger, expansion, placement) => { root.settings-snippet-add-requested(trigger, expansion, placement); }
                 snippet-delete-requested(id) => { root.settings-snippet-delete-requested(id); }
                 snippet-edit-requested(id) => { root.settings-snippet-edit-requested(id); }
                 snippet-cancel-edit-requested => { root.settings-snippet-cancel-edit-requested(); }
-                snippet-save-edit-requested(id, trigger, expansion) => { root.settings-snippet-save-edit-requested(id, trigger, expansion); }
+                snippet-save-edit-requested(id, trigger, expansion, placement) => { root.settings-snippet-save-edit-requested(id, trigger, expansion, placement); }
             }
         }
     }

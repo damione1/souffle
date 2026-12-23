@@ -165,6 +165,10 @@ const EXEMPT_WRITES: &[(&str, &str)] = &[
         "clipboard and accessibility paste, intent is checked by the orchestrator",
     ),
     (
+        "pill_announce_learned",
+        "pill visibility only, a recording keeps the pill; its undo touches the dictionary catalog",
+    ),
+    (
         "pill_hold_begin",
         "pill visibility lock, no capture or persisted state",
     ),
@@ -285,7 +289,6 @@ const READ_ONLY: &[&str] = &[
     "open_system_settings",
     "peek_sleep_paused_meeting",
     "quit_needs_confirmation",
-    "read_focused_text",
     "read_selected_text",
     "resolve_capture_device",
     "resolve_mcp_binary_path",

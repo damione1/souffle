@@ -40,6 +40,8 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
         reformulating: "Wygładzanie…",
         too_short: "Za krótko, mów trochę dłużej",
         original_kept: "Nie wygładzono, zachowano oryginalny tekst",
+        learned: "Dodano „{term}” do słownika",
+        undo: "Cofnij",
         words: Counted::Polish {
             one: "{count} słowo",
             few: "{count} słowa",
@@ -85,6 +87,7 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
     },
     messages: MessageStrings {
         meeting_title: "Spotkanie {day}.{month}.{year}",
+        date: "{day}.{month}.{year}",
         updated_to: "Uaktualniono do v{version}.",
         see_release_notes: "Informacje o wersji znajdziesz na GitHubie.",
         dictation_copied: "Tekst dyktowania skopiowano do schowka.",

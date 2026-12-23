@@ -2138,64 +2138,76 @@ msgstr "Ativar sons"
 msgid "settings.sounds.description"
 msgstr "Tocar um som quando a gravação começa e para."
 
-#: ui/components/settings/snippets_section.slint:45
+#: ui/components/settings/snippets_section.slint:77
 msgid "settings.snippets.title"
 msgstr "TRECHOS DE VOZ"
 
-#: ui/components/settings/snippets_section.slint:52
+#: ui/components/settings/snippets_section.slint:84
 msgid "settings.snippets.description"
-msgstr "Diga uma frase de ativação no início de um ditado"
+msgstr "Diga uma frase de ativação em um ditado"
 
-#: ui/components/settings/snippets_section.slint:53
+#: ui/components/settings/snippets_section.slint:85
 msgid "settings.snippets.matchingHint"
-msgstr "A comparação ignora maiúsculas, minúsculas e acentos; a IA não refina o texto quando um trecho corresponde."
+msgstr "A comparação ignora maiúsculas, minúsculas, acentos e pontuação. A IA nunca altera o texto inserido."
 
-#: ui/components/settings/snippets_section.slint:71
-#: ui/components/settings/snippets_section.slint:184
+#: ui/components/settings/snippets_section.slint:38
+msgid "settings.snippets.anywhere"
+msgstr "Em qualquer parte do ditado, não só no início"
+
+#: ui/components/settings/snippets_section.slint:43
+msgid "settings.snippets.tooCommon"
+msgstr "Esta frase é muito comum: o trecho pode ser inserido sem você querer."
+
+#: ui/components/settings/snippets_section.slint:125
+msgid "settings.snippets.variables"
+msgstr "{0}, {1} e {2} são substituídos ao ditar."
+
+#: ui/components/settings/snippets_section.slint:103
+#: ui/components/settings/snippets_section.slint:226
 msgid "settings.snippets.triggerColumn"
 msgstr "ATIVAÇÃO"
 
-#: ui/components/settings/snippets_section.slint:74
-#: ui/components/settings/snippets_section.slint:75
-#: ui/components/settings/snippets_section.slint:187
+#: ui/components/settings/snippets_section.slint:106
+#: ui/components/settings/snippets_section.slint:107
+#: ui/components/settings/snippets_section.slint:229
 msgid "settings.snippets.trigger"
 msgstr "Frase de ativação"
 
-#: ui/components/settings/snippets_section.slint:82
-#: ui/components/settings/snippets_section.slint:189
+#: ui/components/settings/snippets_section.slint:114
+#: ui/components/settings/snippets_section.slint:231
 msgid "settings.snippets.expansionColumn"
 msgstr "EXPANSÃO"
 
-#: ui/components/settings/snippets_section.slint:85
+#: ui/components/settings/snippets_section.slint:117
 msgid "settings.snippets.expansion"
 msgstr "Texto a inserir"
 
-#: ui/components/settings/snippets_section.slint:86
-#: ui/components/settings/snippets_section.slint:192
+#: ui/components/settings/snippets_section.slint:118
+#: ui/components/settings/snippets_section.slint:234
 msgid "settings.snippets.textLabel"
 msgstr "Texto do trecho de voz"
 
-#: ui/components/settings/snippets_section.slint:99
+#: ui/components/settings/snippets_section.slint:141
 msgid "settings.snippets.add"
 msgstr "Adicionar trecho"
 
-#: ui/components/settings/snippets_section.slint:111
+#: ui/components/settings/snippets_section.slint:153
 msgid "settings.snippets.empty"
 msgstr "Nenhum trecho."
 
-#: ui/components/settings/snippets_section.slint:169
+#: ui/components/settings/snippets_section.slint:211
 msgid "settings.snippets.edit"
 msgstr "Editar"
 
-#: ui/components/settings/snippets_section.slint:174
+#: ui/components/settings/snippets_section.slint:216
 msgid "settings.snippets.delete"
 msgstr "Apagar"
 
-#: ui/components/settings/snippets_section.slint:202
+#: ui/components/settings/snippets_section.slint:257
 msgid "settings.snippets.cancel"
 msgstr "Cancelar"
 
-#: ui/components/settings/snippets_section.slint:207
+#: ui/components/settings/snippets_section.slint:262
 msgid "settings.snippets.save"
 msgstr "Salvar"
 
@@ -2429,7 +2441,7 @@ msgstr "Aprender com correções"
 
 #: ui/components/settings/dictionary_section.slint:76
 msgid "settings.dictionary.learningHint"
-msgstr "O modo “Sugestões” propõe correções após uma colagem e durante uma reunião. O modo “Automático” só aprende após uma colagem. Para aprender após uma colagem, a colagem automática precisa estar ativada e funcionar. Em qualquer modo, suas correções durante uma reunião valem para o restante dela se “Correção por dicionário” estiver ativada."
+msgstr "O modo “Sugestões” propõe correções após uma colagem e durante uma reunião. O modo “Automático” adiciona um termo quando você faz a mesma correção após a colagem de dois ditados, e avisa com um botão “Desfazer”. Para aprender após uma colagem, a colagem automática precisa estar ativada e funcionar. Em qualquer modo, suas correções durante uma reunião valem para o restante dela se “Correção por dicionário” estiver ativada."
 
 #: ui/components/settings/dictionary_section.slint:108
 msgid "settings.dictionary.suggestions.title"

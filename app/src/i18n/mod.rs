@@ -296,6 +296,10 @@ pub struct PillStrings {
     pub too_short: &'static str,
     /// A rewrite was due and what was heard went out instead.
     pub original_kept: &'static str,
+    /// Holds `{term}`, the word learning just added. Shares its line with
+    /// `undo`, a button.
+    pub learned: &'static str,
+    pub undo: &'static str,
     /// Dictated words when the pill does not show the text itself.
     pub words: Counted,
     /// The rest is only read by VoiceOver.
@@ -330,6 +334,8 @@ pub struct MessageStrings {
     /// Title of a new meeting, in the date order of the language. Holds
     /// `{day}`, `{month}` and `{year}`, all numbers.
     pub meeting_title: &'static str,
+    /// A date, with the placeholders and the order of `meeting_title`.
+    pub date: &'static str,
     /// Holds `{version}`.
     pub updated_to: &'static str,
     /// Shown in the update dialog when a release has no notes.
@@ -396,6 +402,8 @@ mod tests {
                     reformulating,
                     too_short,
                     original_kept,
+                    learned,
+                    undo,
                     words,
                     stop_recording,
                     dictating_a11y,
@@ -421,6 +429,7 @@ mod tests {
             messages:
                 MessageStrings {
                     meeting_title,
+                    date,
                     updated_to,
                     see_release_notes,
                     dictation_copied,
@@ -449,6 +458,7 @@ mod tests {
             reformulating,
             too_short,
             original_kept,
+            undo,
             stop_recording,
             dictating_a11y,
             meeting_a11y,
@@ -485,9 +495,11 @@ mod tests {
                 .map(|form| (form, ["count"].as_slice())),
         );
         texts.extend([
+            (*learned, ["term"].as_slice()),
             (*shortcut_a11y, ["key"].as_slice()),
             (*meeting_starts_soon, ["minutes"].as_slice()),
             (*meeting_title, ["day", "month", "year"].as_slice()),
+            (*date, ["day", "month", "year"].as_slice()),
             (*updated_to, ["version"].as_slice()),
             (*dictation_copy_failed, ["error"].as_slice()),
             (*folder_picker_failed, ["error"].as_slice()),

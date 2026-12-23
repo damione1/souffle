@@ -40,6 +40,8 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
         reformulating: "Редагування…",
         too_short: "Закоротко, говоріть трохи довше",
         original_kept: "Не відредаговано, залишено початковий текст",
+        learned: "«{term}» додано до словника",
+        undo: "Скасувати",
         words: Counted::EastSlavic {
             one: "{count} слово",
             few: "{count} слова",
@@ -85,6 +87,7 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
     },
     messages: MessageStrings {
         meeting_title: "Зустріч {day}.{month}.{year}",
+        date: "{day}.{month}.{year}",
         updated_to: "Оновлено до v{version}.",
         see_release_notes: "Перегляньте примітки до випуску на GitHub.",
         dictation_copied: "Текст диктування скопійовано в буфер обміну.",

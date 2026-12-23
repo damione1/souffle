@@ -40,6 +40,8 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
         reformulating: "Bijschaven…",
         too_short: "Te kort, spreek iets langer",
         original_kept: "Niet bijgeschaafd, oorspronkelijke tekst behouden",
+        learned: "“{term}” toegevoegd aan de woordenlijst",
+        undo: "Herstel",
         words: Counted::OneOther {
             one: "{count} woord",
             other: "{count} woorden",
@@ -84,6 +86,7 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
     },
     messages: MessageStrings {
         meeting_title: "Vergadering {day}-{month}-{year}",
+        date: "{day}-{month}-{year}",
         updated_to: "Bijgewerkt naar v{version}.",
         see_release_notes: "Bekijk de release-opmerkingen op GitHub.",
         dictation_copied: "Tekst van het dictaat naar het klembord gekopieerd.",

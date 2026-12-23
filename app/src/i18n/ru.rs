@@ -40,6 +40,8 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
         reformulating: "Правка текста…",
         too_short: "Слишком коротко, говорите чуть дольше",
         original_kept: "Без правки, оставлен исходный текст",
+        learned: "«{term}» добавлено в словарь",
+        undo: "Отменить",
         words: Counted::EastSlavic {
             one: "{count} слово",
             few: "{count} слова",
@@ -85,6 +87,7 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
     },
     messages: MessageStrings {
         meeting_title: "Встреча {day}.{month}.{year}",
+        date: "{day}.{month}.{year}",
         updated_to: "Обновлено до версии {version}.",
         see_release_notes: "Примечания к выпуску смотрите на GitHub.",
         dictation_copied: "Текст диктовки скопирован в буфер обмена.",

@@ -66,6 +66,7 @@ use souffle_lib::native::bridge::{AppView, NativeAction};
 use souffle_lib::permissions::{PermState, PermissionKind as DomainPermissionKind};
 use souffle_lib::progress::ProgressChannel;
 use souffle_lib::settings::{AppSettings, ShortcutSettings};
+use souffle_lib::snippets::{DictationText, SnippetContext, SnippetDictation};
 use souffle_lib::state::AppState;
 use souffle_lib::summary::{PolishOutcome, PolishSkip};
 mod live_transcript;
@@ -2906,53 +2907,71 @@ async fn finalize_dictation(
     let entry_id =
         souffle_lib::commands::add_dictation_entry(Arc::clone(&handle), raw_text.clone())?;
     let settings = souffle_lib::commands::get_settings(Arc::clone(&handle))?;
-    // Voice snippet: a registered trigger at the start of the raw transcript
-    // pastes its expansion as-is and skips the polish. An unreadable snippet
-    // store must not block the dictation from finishing.
+    // Voice snippets: only what was said around them is rewritten. An
+    // unreadable snippet store must not block the dictation from finishing.
     let snippets = souffle_lib::commands::list_snippets(Arc::clone(&handle)).unwrap_or_else(|e| {
         eprintln!("Failed to load snippets: {e}");
         Vec::new()
     });
-    let (final_text, rewrite) = match souffle_lib::db::snippets::apply_snippet(&raw_text, &snippets)
-    {
-        Some(expanded) => (
-            expanded,
-            DictationRewrite::without_attempt(PolishOutcome::Skipped(PolishSkip::Snippet)),
-        ),
+    let context = SnippetContext::live(i18n::current());
+    let (text, rewrite) = match SnippetDictation::find(&raw_text, &snippets, &context) {
         None => {
             let polished =
                 polish_dictation_text(&handle, &settings, &raw_text, focused_app.clone(), hud)
                     .await;
-            (polished.text, polished.rewrite)
+            (
+                DictationText::without_clipboard(polished.text),
+                polished.rewrite,
+            )
         }
+        Some(dictation) => match dictation.text_to_rewrite() {
+            Some(masked) => {
+                let polished =
+                    polish_dictation_text(&handle, &settings, &masked, focused_app.clone(), hud)
+                        .await;
+                dictation.restore(&polished.text, polished.rewrite)
+            }
+            None => (
+                dictation.as_heard(),
+                DictationRewrite::without_attempt(PolishOutcome::Skipped(PolishSkip::Snippet)),
+            ),
+        },
     };
     let outcome = rewrite.outcome;
     souffle_lib::commands::finish_dictation_entry(
         Arc::clone(&handle),
-        entry_id,
-        raw_text,
-        final_text.clone(),
+        entry_id.clone(),
+        raw_text.clone(),
+        text.recorded.clone(),
         rewrite,
     )?;
 
     if settings.auto_paste {
         if let Err(error) = souffle_lib::commands::paste_text(
-            final_text.clone(),
+            text.pasted.clone(),
             settings.paste_delay_ms,
             settings.paste_method,
         ) {
             return Err(paste_failure(error, || {
-                souffle_lib::commands::copy_text(final_text)
+                souffle_lib::commands::copy_text(text.pasted)
             }));
         }
-        edit_learning::schedule(
-            handle,
-            settings.dictionary_learning_mode,
-            final_text,
-            focused_app,
-        );
+        // Words of the clipboard must not reach the dictionary, which the
+        // rewrite reads.
+        if !text.holds_clipboard() {
+            edit_learning::schedule(
+                handle,
+                settings.dictionary_learning_mode,
+                edit_learning::PastedDictation {
+                    entry_id,
+                    pasted: text.pasted,
+                    heard: raw_text,
+                    target_app: focused_app,
+                },
+            );
+        }
     } else {
-        souffle_lib::commands::copy_text(final_text)?;
+        souffle_lib::commands::copy_text(text.pasted)?;
     }
     Ok(Some(outcome))
 }
@@ -6834,6 +6853,7 @@ fn wire_callbacks(
     let settings_io_for_learn = settings_io.clone();
     window.on_settings_dictionary_learning_mode_changed(move |mode| {
         let backend_mode = settings_ui::dictionary_learning_from_slint(mode);
+        edit_learning::cancel_pending();
         save_settings_field(
             &settings_io_for_learn,
             souffle_lib::commands::SettingsSaveLane::General,
@@ -6939,7 +6959,7 @@ fn wire_callbacks(
     let handle = tauri_handle.clone();
     let snippets_list_state_for_add = snippets_list_state.clone();
     let lists_models_2 = lists_models.clone();
-    window.on_settings_snippet_add_requested(move |trigger, expansion| {
+    window.on_settings_snippet_add_requested(move |trigger, expansion, placement| {
         let Some(window) = weak.upgrade() else {
             return;
         };
@@ -6947,15 +6967,19 @@ fn wire_callbacks(
         let draft = lists_ui::SnippetDraft {
             trigger: trigger.to_string(),
             expansion: expansion.to_string(),
+            placement: placement.into(),
         };
-        let result = lists_ui::submit_snippet_add(draft, move |trigger, expansion| {
-            souffle_lib::commands::add_snippet(state, trigger, expansion)
+        let result = lists_ui::submit_snippet_add(draft, move |trigger, expansion, placement| {
+            souffle_lib::commands::add_snippet(state, trigger, expansion, placement)
         });
         match result {
             lists_ui::ListMutation::Committed(_) => {
                 window.set_settings_snippet_add_error("".into());
                 window.set_settings_new_snippet_trigger_draft("".into());
                 window.set_settings_new_snippet_expansion_draft("".into());
+                window
+                    .global::<SnippetTriggers>()
+                    .set_new_choice(SnippetPlacementChoice::Suggested);
                 let state = Arc::clone(&handle);
                 match souffle_lib::commands::list_snippets(state) {
                     Ok(entries) => {
@@ -7021,6 +7045,9 @@ fn wire_callbacks(
         };
         window.set_settings_edit_snippet_trigger_draft(entry.trigger.as_str().into());
         window.set_settings_edit_snippet_expansion_draft(entry.expansion.as_str().into());
+        window
+            .global::<SnippetTriggers>()
+            .set_edited_placement(entry.placement.into());
         window.set_settings_snippet_update_error("".into());
         *snippet_editing_for_edit.borrow_mut() = Some(id);
         lists_models_4.populate_snippets(&entries, Some(id));
@@ -7043,7 +7070,7 @@ fn wire_callbacks(
     let snippets_list_state_for_save = snippets_list_state.clone();
     let snippet_editing_for_save = snippet_editing.clone();
     let lists_models_6 = lists_models.clone();
-    window.on_settings_snippet_save_edit_requested(move |id, trigger, expansion| {
+    window.on_settings_snippet_save_edit_requested(move |id, trigger, expansion, placement| {
         let Some(window) = weak.upgrade() else {
             return;
         };
@@ -7051,10 +7078,14 @@ fn wire_callbacks(
         let draft = lists_ui::SnippetDraft {
             trigger: trigger.to_string(),
             expansion: expansion.to_string(),
+            placement: placement.into(),
         };
-        let result = lists_ui::submit_snippet_update(draft, move |trigger, expansion| {
-            souffle_lib::commands::update_snippet(state, id as i64, trigger, expansion)
-        });
+        let result =
+            lists_ui::submit_snippet_update(draft, move |trigger, expansion, placement| {
+                souffle_lib::commands::update_snippet(
+                    state, id as i64, trigger, expansion, placement,
+                )
+            });
         match result {
             lists_ui::ListMutation::Committed(()) => {
                 window.set_settings_snippet_update_error("".into());
