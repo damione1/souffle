@@ -10,7 +10,7 @@
 }
 
 .t-xl { line-height: 0.95; letter-spacing: -0.04em; }
-[data-fit] .hl { font-size: clamp(24px, 6vw, 96px); }
+[data-fit] .hl { font-size: clamp(18px, 5.6vw, 96px); }
 .close-title { font-size: clamp(26px, 5.2vw, 72px); }
 .t-l, .bill-1, .bill-2, .bill-3, .bill-4 { line-height: 1; overflow-wrap: break-word; hyphens: auto; }
 .t-l    { font-size: clamp(25px, 4.4vw, 60px); }

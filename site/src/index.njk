@@ -33,11 +33,11 @@ tags: sitemap
 <section class="band drenched">
   <div class="sheet hero">
     <h1 class="t-xl" data-fit>
-      {%- for line in t.hero.titleLines %}<span class="hl">{{ line }}</span>{% endfor %}
+      {%- for line in t.hero.titleLines %}<span class="hl">{{ line }}</span> {% endfor %}
     </h1>
 
     <div class="hero-under">
-      <div class="hero-copy"><p class="t-2xs hero-category">{{ t.hero.category }}</p><p class="t-s measure">{{ t.hero.sub }}</p></div>
+      <div class="hero-copy"><p class="t-s hero-category">{{ t.hero.category }}</p><p class="t-s measure">{{ t.hero.sub }}</p></div>
       <div class="hero-do">
         <a class="act-solid" href="{{ release.url }}" {% include "partials/download-attributes.njk" %}>{{ t.hero.cta }}{{ icon("arrow", 22) }}</a>
         {{ copyline(site.brew, t.nav.copy) }}
@@ -76,6 +76,7 @@ tags: sitemap
       <figure class="act-plate">{{ plate(f.mock, t) }}<figcaption class="t-3xs dim demo-label">{{ t.mock.demoLabel }}</figcaption></figure>
       {%- if f.overlayAfter %}{% include "partials/overlay-section.njk" %}{% endif %}
     </article>
+    {%- if f.id == "dictation" %}{% include "partials/vocabulary-section.njk" %}{% endif %}
     {%- endfor %}
   </div>
 </section>
@@ -134,7 +135,26 @@ tags: sitemap
       {%- endfor %}
     </div>
     {% set exportGuide = guides | guideForSection("export") %}
-    <a class="more-link t-2xs" href="{{ docs }}{{ exportGuide.slug }}/#export">{{ t.owndata.more }}{{ icon("arrow", 14) }}</a>
+    {% set toolsGuide = guides | guideForSection("mcp") %}
+    <div class="more-links">
+      <a class="more-link t-2xs" href="{{ docs }}{{ exportGuide.slug }}/#export">{{ t.owndata.more }}{{ icon("arrow", 14) }}</a>
+      <a class="more-link t-2xs" href="{{ docs }}{{ toolsGuide.slug }}/">{{ t.owndata.moreTools }}{{ icon("arrow", 14) }}</a>
+    </div>
+  </div>
+</section>
+
+{# Limits are answers too: nothing here is folded behind a click. #}
+<section id="questions" class="band">
+  <div class="sheet act">
+    <h2 class="bill-4">{{ t.questions.title }}</h2>
+    <div class="answers">
+      {%- for item in t.questions.items %}
+      <div>
+        <h3 class="t-s">{{ item.q }}</h3>
+        <p class="t-xs">{{ item.a }}</p>
+      </div>
+      {%- endfor %}
+    </div>
   </div>
 </section>
 

@@ -5,7 +5,7 @@
     "intro": "Soufflé werkt alleen op een Mac met Apple Silicon, vanaf macOS 13. Installeer de app en download daarna één spraakmodel. Om te dicteren heb je geen account of AI-aanbieder nodig. Audio van vergaderingen voeg je toe als je die nodig hebt. Lokale samenvattingen zijn experimenteel, optioneel en alleen in het Frans of Engels.",
     "steps": [
       "Installeer Soufflé met Homebrew of met de ondertekende DMG van GitHub en open de app vanuit de map Apps.",
-      "Geef de toestemming Microfoon, kies een spraakmodel en wacht tot het voor de eerste keer is gedownload. Kies voor Nederlands Parakeet (25 talen, ~670 MB) of Whisper (meertalig, ~1,6 GB). Het standaardmodel Kyutai 1B herkent alleen Frans en Engels.",
+      "Geef de toestemming Microfoon, kies een spraakmodel en wacht tot het voor de eerste keer is gedownload. Gebruik voor Nederlands het standaardmodel Whisper (meertalig, ~1,6 GB) of kies Parakeet (25 talen, ~670 MB). Kyutai 1B herkent alleen Frans en Engels.",
       "Neem een kort dictaat op en controleer de tekst. Schakel automatisch plakken in en geef toestemming voor Toegankelijkheid als je de tekst wilt invoegen in de app die je gebruikte."
     ]
   },
@@ -52,9 +52,9 @@
   "models": {
     "title": "Spraakmodel kiezen voor Nederlands op je Mac",
     "description": "Kies Parakeet of Whisper voor Nederlandse spraakherkenning in Soufflé. Vergelijk talen, opslag en Ik/Anderen. Kyutai werkt alleen in Frans en Engels.",
-    "intro": "Kies in Soufflé Parakeet of Whisper als je Nederlands spreekt. Kyutai, het standaardmodel, herkent alleen Frans en Engels en schrijft de tekst direct mee. Whisper en Parakeet verwerken tijdens de opname stukken audio, zodat het livevoorbeeld kan veranderen als er meer context is. Als je stopt, wordt de resterende audio verwerkt. Apple Speech herkent de tekst geleidelijk op ondersteunde systemen. Alle engines maken in vergaderingen hetzelfde onderscheid tussen Ik en Anderen.",
+    "intro": "Kies in Soufflé Parakeet of Whisper als je Nederlands spreekt. Whisper is het standaardmodel. Kyutai herkent alleen Frans en Engels en schrijft de tekst direct mee. Whisper en Parakeet verwerken tijdens de opname stukken audio, zodat het livevoorbeeld kan veranderen als er meer context is. Als je stopt, wordt de resterende audio verwerkt. Apple Speech herkent de tekst geleidelijk op ondersteunde systemen. Alle engines maken in vergaderingen hetzelfde onderscheid tussen Ik en Anderen.",
     "steps": [
-      "Begin voor Nederlands met Parakeet TDT 0.6B v3: 25 talen, automatisch herkend, en de kleinste download. Kies Kyutai STT 1B FR/EN alleen als je in het Frans of Engels dicteert. Beide houden in vergaderingen Ik en Anderen gescheiden.",
+      "Begin voor Nederlands met het standaardmodel Whisper Large V3 Turbo, of met Parakeet TDT 0.6B v3: 25 talen, automatisch herkend, en de kleinste download. Kies Kyutai STT 1B FR/EN alleen als je in het Frans of Engels dicteert. Alle drie houden in vergaderingen Ik en Anderen gescheiden.",
       "Vergelijk Parakeet met Whisper, en met Apple Speech als dat jouw taal op je Mac ondersteunt. Whisper en Parakeet tonen een livevoorbeeld dat kan veranderen en ronden de tekst af als je stopt. Alle drie kunnen in vergaderingen Ik en Anderen gescheiden houden.",
       "Kies in Instellingen → Transcriptie een model dat je taal ondersteunt en wacht tot de download klaar is voordat je offline gaat. Apple Speech vereist een ondersteunde Mac met macOS 26 en taalbestanden, die macOS beheert. De bestanden van het geselecteerde model kun je verwijderen in Instellingen → Transcriptie. Blijft het model geselecteerd, dan wordt het bij de volgende start opnieuw gedownload."
     ]
@@ -71,12 +71,22 @@
   },
   "privacy-and-data": {
     "title": "Privacy, lokale gegevens en export in Soufflé",
-    "description": "Bekijk welke netwerkverbindingen Soufflé maakt, waar je gegevens staan en hoe je ze exporteert of verwijdert. Met uitleg over MCP en externe Ollama.",
-    "intro": "De spraakherkenning draait lokaal en je archief staat in een map die je zelf beheert. Deze handleiding noemt alle netwerkverbindingen, legt uit hoe exporteren en verwijderen werkt en laat zien hoe MCP-clients of de opdrachtregel je transcripten kunnen gebruiken.",
+    "description": "Netwerkverbindingen, gegevensmap, export en verwijderen in Soufflé. Met uitleg over een externe Ollama-server en wat een verbonden programma kan lezen.",
+    "intro": "De spraakherkenning draait lokaal en je archief staat in een map die je zelf beheert. Deze handleiding noemt alle netwerkverbindingen, legt uit hoe exporteren en verwijderen werkt en vertelt wat een verbonden programma met je transcripten kan doen.",
     "steps": [
       "Laat Ollama op localhost staan als verzoeken voor samenvattingen en het bijschaven van dictaten op deze Mac moeten blijven. Een externe server die je kiest, ontvangt de tekst voor die taken.",
       "Gebruik Instellingen → Systeem → Gegevens om je archief te tonen of te exporteren. Maak een reservekopie van de gegevensmap voordat je die verplaatst of verwijdert.",
       "Exporteer één vergadering voor een los transcript, of het archief voor alles. Verbind een MCP-client alleen als je wilt dat die toegang krijgt tot je lokale transcripten."
+    ]
+  },
+  "mcp-and-command-line": {
+    "title": "Lokale MCP-server en opdrachtregel",
+    "description": "Laat Claude Desktop, Claude Code of een andere MCP-client je vergaderingen en dictaten in Soufflé doorzoeken. Lokale server, alleen-lezen en gratis.",
+    "intro": "Programma’s die je al gebruikt, kunnen je transcripten lezen. De server opent de database alleen-lezen en maakt geen netwerkverbinding. De client die je verbindt, kan wat die leest naar de eigen AI-aanbieder sturen.",
+    "steps": [
+      "Open Instellingen → Systeem → MCP-server en kopieer de configuratie.",
+      "Plak die in je MCP-client en start de client opnieuw.",
+      "Vraag de client een recente vergadering op te zoeken."
     ]
   },
   "troubleshooting": {

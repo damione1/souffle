@@ -4,8 +4,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::app_events::MeetingSystemAudio;
 use crate::engine::{
-    TranscriptionProfile, TranscriptionSegment, default_transcription_profile,
-    resolve_transcription_profile,
+    TranscriptionProfile, TranscriptionSegment, kyutai_1b_profile, resolve_transcription_profile,
 };
 
 /// A meeting participant: a calendar attendee captured when the meeting is
@@ -207,7 +206,7 @@ pub fn resolve_legacy_transcription_profile(
         return Ok(TranscriptionProfile::from_legacy_engine(engine_label));
     }
 
-    Ok(default_transcription_profile())
+    Ok(kyutai_1b_profile())
 }
 
 pub fn legacy_recording_session(
@@ -274,7 +273,7 @@ impl From<&MeetingTranscript> for MeetingListItem {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::engine::TranscriptionSegment;
+    use crate::engine::{TranscriptionSegment, default_transcription_profile};
 
     #[test]
     fn meeting_transcript_serialization_round_trip() {
@@ -367,7 +366,10 @@ mod tests {
     #[test]
     fn resolve_legacy_profile_both_none() {
         let p = resolve_legacy_transcription_profile(None, None).unwrap();
-        assert_eq!(p, default_transcription_profile());
+        assert_eq!(
+            (p.engine_id.as_str(), p.model_id.as_str()),
+            ("kyutai", "stt-1b-en_fr")
+        );
     }
 
     #[test]

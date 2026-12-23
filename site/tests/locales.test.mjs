@@ -8,7 +8,7 @@ import registry from '../i18n/registry.js';
 import { build, fixtureLocales, site } from './fixtures.mjs';
 
 const added = registry.map(({ code }) => code).filter((code) => code !== 'en' && code !== 'fr');
-const pages = ['', 'contact/', 'docs/', 'docs/summaries/'];
+const pages = ['', 'contact/', 'docs/', 'docs/summaries/', 'docs/mcp-and-command-line/'];
 
 test('every language goes live from its own directory alone', async (t) => {
   const fixture = await fixtureLocales(added);
@@ -39,6 +39,9 @@ test('every language goes live from its own directory alone', async (t) => {
       if (!page) assert.ok(html.includes(`"inLanguage":"${language.code}"`), where);
     }
     assert.ok(sitemap.includes(`<loc>${url(language.dir, 'docs/')}</loc>`), language.code);
+    const privacy = await readFile(join(output, language.dir, 'docs/privacy-and-data/index.html'), 'utf8');
+    for (const id of ['mcp', 'cli']) assert.equal(privacy.split(`id="${id}"`).length, 2, `${language.code} old #${id} address`);
+    assert.ok(privacy.includes(`href="/${language.dir}docs/mcp-and-command-line/">`), language.code);
     const missing = await readFile(join(output, language.dir, '404.html'), 'utf8');
     assert.ok(missing.includes('content="noindex"') && !missing.includes('rel="alternate"'), language.code);
     assert.ok(!sitemap.includes(`${language.dir}404`));
@@ -65,7 +68,7 @@ test('an incomplete or altered language stops the build and names the problem', 
   await altered((copy) => { copy.nav.docs = ''; }, /nav\.docs is empty/);
   await altered((copy) => { copy.nav.extra = 'x'; }, /unexpected nav\.extra/);
   await altered((copy) => { copy.features.pop(); }, /missing features\.2\.title/);
-  await altered((copy) => { copy.features[0].mock = 'x'; }, /features\.0\.mock must stay "home"/);
+  await altered((copy) => { copy.features[0].mock = 'x'; }, /features\.0\.mock must stay "dictation"/);
   await altered((copy) => { copy.cta.sub = 'x'; }, /cta\.sub must keep the HTML tags/);
   await altered((copy) => { copy.nav.docs = 'a \u2014 b'; }, /nav\.docs contains an em-dash/);
 

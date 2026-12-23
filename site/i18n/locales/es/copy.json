@@ -3,8 +3,16 @@
     "title": "Soufflé: dictado y transcripción sin conexión en Mac",
     "description": "Dicta y transcribe reuniones en tu Mac, sin subir el audio ni invitar bots. Gratis y de código abierto. Resúmenes experimentales en francés o inglés.",
     "docsTitle": "Documentación de Soufflé: guías para Mac",
-    "imageAlt": "Soufflé en macOS: una ventana de reunión en curso con su transcripción, junto al lema “Tu voz nunca sale de tu Mac.”",
-    "docsDescription": "Instala Soufflé, configura el dictado y las reuniones en Mac, elige un modelo de voz para español y consulta privacidad, exportación y problemas."
+    "imageAlt": "Soufflé en macOS: una ventana de reunión en curso con su transcripción, junto al lema “Dicta y transcribe tus reuniones, en tu Mac.”",
+    "docsDescription": "Instala Soufflé, configura el dictado y las reuniones en Mac, elige un modelo de voz para español y consulta privacidad, exportación y problemas.",
+    "featureList": [
+      "Dictado en cualquier app del Mac",
+      "Transcripción de reuniones sin bot",
+      "Diccionario que aprende de tus correcciones",
+      "Textos rápidos por voz",
+      "Exportación a Markdown, JSON, SRT y VTT",
+      "Servidor MCP local"
+    ]
   },
   "nav": {
     "features": "Funciones",
@@ -24,8 +32,8 @@
   "hero": {
     "badge": "macOS 13+ · APPLE SILICON",
     "titleLines": [
-      "Tu voz nunca",
-      "sale de tu Mac."
+      "Dicta y transcribe tus",
+      "reuniones, en tu Mac."
     ],
     "sub": "Soufflé es una app gratuita y de código abierto para dictar y transcribir reuniones en Mac con Apple Silicon. El reconocimiento de voz se ejecuta en el propio Mac, sin cuenta ni clave de API. Con los ajustes predeterminados, el texto también se queda en tu Mac.",
     "cta": "Descargar en GitHub",
@@ -35,6 +43,19 @@
   },
   "features": [
     {
+      "id": "dictation",
+      "mock": "dictation",
+      "title": "Dictado local en las apps de tu Mac.",
+      "body": "Para dictar en español, usa Whisper, el modelo predeterminado, o Parakeet: muestran una vista previa mientras hablas y entregan el texto final, con puntuación y mayúsculas, al detener la grabación. Después, una IA local puede pulir la redacción antes de que uses el texto. Kyutai solo admite francés e inglés.",
+      "bullets": [
+        "Vista previa mientras hablas y texto definitivo al detener",
+        "Pulsa una vez para iniciar y otra para detener, o mantén pulsado para hablar, incluso con una sola tecla modificadora",
+        "Una IA local pule la redacción cuando hay un proveedor disponible, con instrucciones que puedes editar",
+        "Español, inglés y otros idiomas con Parakeet o Whisper"
+      ],
+      "overlayAfter": true
+    },
+    {
       "id": "meetings",
       "mock": "home",
       "title": "Transcripciones de reuniones: tu voz, separada de las demás.",
@@ -43,23 +64,8 @@
         "Audio Opus opcional, con el plazo de conservación que elijas, que puedes volver a escuchar haciendo clic en la transcripción",
         "Detén la grabación y pulsa Reanudar más tarde: una misma reunión puede tener varias sesiones",
         "Si el motor se bloquea o el micrófono desaparece, recupera la sesión o salva lo que ya se ha grabado",
-        "Todo agrupado por día, en páginas de 30, con búsqueda por título de reunión y texto dictado, y un filtro para ver un solo día"
+        "Todo agrupado por día, con un filtro para un solo día. La búsqueda encuentra lo que se dijo en una reunión, no solo su título."
       ]
-    },
-    {
-      "id": "dictation",
-      "mock": "dictation",
-      "title": "Dictado local en las apps de tu Mac.",
-      "body": "Para dictar en español, elige Parakeet o Whisper: muestran una vista previa mientras hablas y entregan el texto final, con puntuación y mayúsculas, al detener la grabación. Después, una IA local puede pulir la redacción antes de que uses el texto. El modelo predeterminado, Kyutai, solo admite francés e inglés.",
-      "bullets": [
-        "Vista previa mientras hablas y texto definitivo al detener",
-        "Pulsa una vez para iniciar y otra para detener, o mantén pulsado para hablar, incluso con una sola tecla modificadora",
-        "Di una frase de activación, incluso en medio de una frase, para insertar un texto rápido",
-        "Haz la misma corrección después de dos dictados y Soufflé recordará la grafía",
-        "Una IA local pule la redacción cuando hay un proveedor disponible, con instrucciones que puedes editar",
-        "Español, inglés y otros idiomas con Parakeet o Whisper"
-      ],
-      "overlayAfter": true
     },
     {
       "id": "summaries",
@@ -88,6 +94,36 @@
     ],
     "caption": "Pulsa el atajo en cualquier parte, habla y el texto pulido llega a donde ya estaba el cursor."
   },
+  "vocabulary": {
+    "title": "Soufflé aprende las palabras que usas.",
+    "sub": "Nombres, jerga, textos que escribes a diario: configúralos una vez o deja que lo hagan tus correcciones.",
+    "points": [
+      {
+        "h": "Tu propio diccionario",
+        "d": "Añade nombres y términos técnicos, y Soufflé los escribirá a tu manera."
+      },
+      {
+        "h": "Soufflé aprende de tus correcciones",
+        "d": "Haz la misma corrección tras dos dictados y la palabra se añade. Se deshace con un clic."
+      },
+      {
+        "h": "Textos rápidos por voz",
+        "d": "Di una frase corta, incluso en medio de otra, para insertar una dirección, una firma o la fecha de hoy."
+      },
+      {
+        "h": "Un estilo para cada app",
+        "d": "Activa una regla: tu app de chat recibe mensajes cortos y naturales, y la regla del editor de código pide dejar tal cual los nombres de archivo y los comandos."
+      }
+    ],
+    "said": "Dices",
+    "written": "Soufflé escribe",
+    "example": {
+      "said": "Nos vemos mañana a las 9, mi dirección.",
+      "written": "Nos vemos mañana a las 9, calle de las Lilas, 12.",
+      "note": "Aquí, la frase “mi dirección” se guardó con una dirección inventada."
+    },
+    "more": "Configurar tu vocabulario"
+  },
   "rewrite": {
     "title": "Lo que dices, lo que se pega.",
     "body": "Al detener, un modelo de lenguaje en tu Mac puede corregir el texto antes de pegarlo. Estos tres resultados son reales: frases de prueba escritas con el teclado y reescritas por Apple Intelligence con el estilo Limpieza. Los ejemplos están en inglés.",
@@ -101,8 +137,6 @@
     "cards": [
       {
         "name": "Kyutai STT 1B FR/EN",
-        "tag": "Predeterminado",
-        "featured": true,
         "desc": "Solo francés e inglés, con el texto en tiempo real mientras hablas. Para español, elige Parakeet o Whisper.",
         "chips": [
           "2,4 GB",
@@ -123,6 +157,8 @@
       },
       {
         "name": "Whisper Large V3 Turbo",
+        "tag": "Predeterminado",
+        "featured": true,
         "desc": "Multilingüe, español incluido, con whisper.cpp en la GPU. Muestra vistas previas y completa la transcripción al detener.",
         "chips": [
           "1,6 GB",
@@ -151,7 +187,7 @@
       {
         "icon": "folder",
         "h": "Exporta lo que quieras",
-        "d": "Una reunión o todo tu historial, en archivos corrientes que se abren con cualquier programa."
+        "d": "Una reunión en Markdown, JSON, SRT o VTT, o todo tu historial en archivos corrientes."
       },
       {
         "icon": "trash",
@@ -161,10 +197,40 @@
       {
         "icon": "plug",
         "h": "Conecta tus propias herramientas",
-        "d": "Las herramientas que ya usas pueden buscar y leer tus transcripciones, en modo de solo lectura y en tu equipo."
+        "d": "Un servidor MCP local permite que tu asistente de IA busque en tus reuniones, en modo de solo lectura. Está incluido y es gratis."
       }
     ],
-    "more": "Los formatos de exportación, el servidor MCP y la línea de comandos están en la documentación."
+    "more": "La exportación y la carpeta de datos se explican en la documentación.",
+    "moreTools": "Conecta tu asistente o usa la línea de comandos"
+  },
+  "questions": {
+    "title": "Antes de descargar.",
+    "items": [
+      {
+        "q": "¿Es gratis de verdad?",
+        "a": "Sí. Sin versión de pago, sin cuenta y sin límite de palabras. El código es abierto, con licencia GPL."
+      },
+      {
+        "q": "¿Entra un bot en mis reuniones?",
+        "a": "No. A partir de macOS 14.4, Soufflé graba el sonido de tu Mac, sea cual sea la app de llamadas. En versiones anteriores solo graba tu micrófono. Avisa a los demás de que estás grabando."
+      },
+      {
+        "q": "¿En qué idiomas puedo hablar?",
+        "a": "Depende del modelo. Kyutai está hecho para francés e inglés, Parakeet cubre 25 idiomas, entre ellos el español, y Whisper cubre más. La app muestra la lista antes de que elijas."
+      },
+      {
+        "q": "¿Funciona sin conexión?",
+        "a": "Sí, una vez descargado el modelo de voz. Ocupa de 670 MB a 5,6 GB."
+      },
+      {
+        "q": "¿Funciona en un Mac con Intel o en Windows?",
+        "a": "No. Hace falta un Mac con Apple Silicon."
+      },
+      {
+        "q": "¿Pone nombre a cada persona de la reunión?",
+        "a": "Todavía no. Tu voz aparece como Yo y todas las demás como Otros."
+      }
+    ]
   },
   "requirements": {
     "title": "Qué necesitas",

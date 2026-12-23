@@ -5,7 +5,7 @@
     "intro": "Installez l'app sur un Mac compatible, puis téléchargez un modèle vocal. La dictée ne demande ni compte ni fournisseur d'IA. Ajoutez l'audio des réunions selon vos besoins ; les résumés locaux sont une option expérimentale à activer.",
     "steps": [
       "Installez Soufflé avec Homebrew ou le DMG signé disponible sur GitHub, puis ouvrez l'app depuis Applications.",
-      "Autorisez l'accès Microphone, choisissez un modèle vocal et attendez son premier téléchargement. Kyutai 1B, le modèle par défaut, traite le français et l'anglais en continu.",
+      "Autorisez l'accès Microphone, choisissez un modèle vocal et attendez son premier téléchargement. Whisper Large V3 Turbo (1,6 Go), le modèle par défaut, est multilingue. Choisissez plutôt Kyutai 1B pour voir le texte s'afficher en continu, en français ou en anglais.",
       "Enregistrez une courte dictée et vérifiez le texte. Activez le collage automatique et autorisez l'Accessibilité si vous souhaitez insérer le texte dans l'app utilisée."
     ]
   },
@@ -20,8 +20,8 @@
     ]
   },
   "rewriting": {
-    "title": "Réécriture et styles",
-    "description": "Comment Soufflé réécrit une dictée : les six styles, un style par application, et les cas où le texte d'origine est collé à la place.",
+    "title": "Corriger et réécrire un texte dicté sur Mac",
+    "description": "Corrigez une dictée avant le collage, avec six styles et un style par app. Le modèle tourne sur votre Mac et l'original reste dans l'historique.",
     "intro": "Un modèle de langage peut corriger une dictée avant de la coller. L'original reste dans l'historique.",
     "steps": [
       "Activez Retoucher la dictée avec l'IA dans Paramètres → IA.",
@@ -30,8 +30,8 @@
     ]
   },
   "vocabulary": {
-    "title": "Vocabulaire et extraits",
-    "description": "Apprenez à Soufflé vos noms et vos termes techniques, insérez des textes préparés à la voix, et voyez ce que chaque modèle vocal en fait.",
+    "title": "Dictionnaire de dictée et extraits vocaux sur Mac",
+    "description": "Apprenez vos noms et vos termes à Soufflé, laissez-le apprendre de vos corrections et insérez des textes préparés à la voix, sur Mac.",
     "intro": "Le dictionnaire corrige les mots que vous utilisez. Les extraits remplacent une phrase que vous dites par un texte préparé.",
     "steps": [
       "Ajoutez un terme dans Paramètres → Transcription.",
@@ -54,7 +54,7 @@
     "description": "Comparez Kyutai, Whisper, Parakeet et Apple Speech dans Soufflé : langues, aperçus en direct, stockage et séparation Moi/Eux en réunion sur Mac Apple Silicon.",
     "intro": "Kyutai produit le texte en continu. Whisper et Parakeet décodent des fenêtres audio pendant l’enregistrement : les aperçus peuvent changer avec le contexte, puis l’arrêt finalise l’audio restant. Apple Speech fournit une reconnaissance progressive sur les systèmes compatibles. Tous distinguent les sources Moi/Eux en réunion.",
     "steps": [
-      "Pour dicter en français et en anglais avec du texte en continu, commencez par Kyutai STT 1B FR/EN. Il permet aussi la séparation Moi/Eux en réunion.",
+      "Commencez par Whisper Large V3 Turbo, le modèle par défaut : il est multilingue. Pour dicter avec du texte en continu, en français ou en anglais seulement, choisissez Kyutai STT 1B FR/EN. Les deux permettent aussi la séparation Moi/Eux en réunion.",
       "Pour les autres langues, comparez Whisper, Parakeet et Apple Speech lorsqu’il est disponible. Whisper et Parakeet affichent des aperçus révisables puis finalisent à l’arrêt ; tous peuvent séparer les sources Moi/Eux en réunion.",
       "Dans Paramètres → Transcription, choisissez un modèle qui prend en charge votre langue et attendez la fin du téléchargement avant de passer hors ligne. Apple Speech exige un Mac et une langue compatibles sous macOS 26 ; ses ressources sont gérées par macOS. Les fichiers du modèle sélectionné se suppriment dans Paramètres → Transcription ; s'il reste sélectionné, il est téléchargé à nouveau au prochain lancement."
     ]
@@ -71,12 +71,22 @@
   },
   "privacy-and-data": {
     "title": "Confidentialité, données et exports de Soufflé",
-    "description": "Consultez les connexions réseau de Soufflé, le stockage local, l'export et la suppression, ainsi que MCP et le CLI. Comprenez l'exception d'un Ollama distant.",
-    "intro": "La reconnaissance vocale est locale et votre archive reste dans un dossier que vous contrôlez. Ce guide liste les connexions réseau, explique l'export et la suppression, et présente l'accès aux transcriptions par MCP ou en ligne de commande.",
+    "description": "Connexions réseau de Soufflé, stockage local, export et suppression : le détail, l'exception d'un Ollama distant et ce qu'un outil connecté peut lire.",
+    "intro": "La reconnaissance vocale est locale et votre archive reste dans un dossier que vous contrôlez. Ce guide liste les connexions réseau, explique l'export et la suppression, et dit ce qu'un outil connecté peut faire de vos transcriptions.",
     "steps": [
       "Gardez Ollama sur localhost pour que les requêtes de résumé et de retouche de la dictée restent sur ce Mac. Un serveur distant que vous choisissez reçoit le texte envoyé pour ces tâches.",
       "Dans Paramètres → Système → Données, révélez ou exportez votre archive. Sauvegardez le dossier de données avant de le déplacer ou de le supprimer.",
       "Exportez une réunion pour une transcription précise, ou l'archive entière pour l'ensemble. Connectez un client MCP seulement si vous souhaitez lui donner accès à vos transcriptions locales."
+    ]
+  },
+  "mcp-and-command-line": {
+    "title": "Serveur MCP local et ligne de commande",
+    "description": "Laissez Claude Desktop, Claude Code ou un autre client MCP chercher dans vos réunions et vos dictées Soufflé. Serveur local, en lecture seule, gratuit.",
+    "intro": "Vos transcriptions peuvent être lues par les outils que vous utilisez déjà. Le serveur ouvre la base en lecture seule et ne se connecte pas au réseau. Le client que vous connectez peut envoyer ce qu'il lit à son propre fournisseur d'IA.",
+    "steps": [
+      "Ouvrez Paramètres → Système → Serveur MCP et copiez la configuration.",
+      "Collez-la dans votre client MCP, puis relancez-le.",
+      "Demandez-lui de retrouver une réunion récente."
     ]
   },
   "troubleshooting": {

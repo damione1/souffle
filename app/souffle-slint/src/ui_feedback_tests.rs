@@ -1,5 +1,5 @@
 //! The real window paths behind the settings focus ring and the microphone rows.
-use crate::{MainWindow, RecordingMode, SettingsTab, audio_ui, microphone_list};
+use crate::{MainWindow, RecordingMode, SettingsTab, ShortcutField, audio_ui, microphone_list};
 use i_slint_backend_testing::{AccessibleRole, ElementHandle, ElementQuery, ElementRoot};
 use slint::platform::software_renderer::{MinimalSoftwareWindow, Rgb565Pixel};
 use slint::platform::{
@@ -9,6 +9,7 @@ use slint::{ComponentHandle, LogicalPosition};
 use souffle_lib::audio::{AudioInputDevice, InputPriority, KnownDevice, TransportType};
 use souffle_lib::engine::{Speaker, TranscriptionSegment};
 use souffle_lib::state::{AppState, MeetingAccumulator};
+use souffle_lib::state_machine::{AppStateMachine, FailureSource, StateAction};
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::mpsc::{Receiver, Sender};
@@ -208,6 +209,236 @@ fn the_keyboard_rings_the_tab_it_moves_to_and_the_gear_it_returns_to() {
     let shown = rings(&window);
     assert_eq!(shown.len(), 1, "gear after a keyboard close");
     assert!(surrounds(&shown[0], &gear(&window)));
+}
+
+fn assert_escape_leaves_settings_for_the_gear(window: &MainWindow, context: &str) {
+    press(window, Key::Escape);
+    assert!(!window.get_settings_open(), "{context}: Settings stay open");
+    let shown = rings(window);
+    assert_eq!(shown.len(), 1, "{context}: focus after the close");
+    assert!(surrounds(&shown[0], &gear(window)), "{context}");
+}
+
+/// SOU-378 AC1 and AC3.
+#[test]
+fn escape_closes_settings_that_were_just_opened_and_returns_to_the_gear() {
+    let window = main_window();
+    click(&window, &gear(&window));
+    assert!(window.get_settings_open());
+    assert_eq!(rings(&window).len(), 0, "a mouse opening shows no ring");
+    assert_escape_leaves_settings_for_the_gear(&window, "mouse");
+
+    // The focus is on the gear again, so the keyboard opens from there.
+    for key in [Key::Return, Key::Space] {
+        press(&window, key);
+        assert!(window.get_settings_open());
+        assert_escape_leaves_settings_for_the_gear(&window, "keyboard");
+    }
+
+    window.invoke_settings_requested();
+    settle();
+    assert_escape_leaves_settings_for_the_gear(&window, "menu bar");
+}
+
+/// SOU-378 AC2: a dialog closes first, whether it opened with Settings or over
+/// them, and the page answers right after.
+#[test]
+fn escape_closes_a_dialog_then_settings() {
+    type Open = fn(&MainWindow, bool);
+    type IsOpen = fn(&MainWindow) -> bool;
+    let dialogs: [(&str, Open, IsOpen); 4] = [
+        (
+            "permissions",
+            |window, open| window.set_settings_permissions_dialog_open(open),
+            |window| window.get_settings_permissions_dialog_open(),
+        ),
+        (
+            "what's new",
+            |window, open| window.set_whats_new_open(open),
+            |window| window.get_whats_new_open(),
+        ),
+        (
+            "update",
+            |window, open| window.set_update_available_open(open),
+            |window| window.get_update_available_open(),
+        ),
+        (
+            "quit",
+            |window, open| window.set_quit_confirmation_open(open),
+            |window| window.get_quit_confirmation_open(),
+        ),
+    ];
+    for (name, open, is_open) in dialogs {
+        for with_settings in [true, false] {
+            let context = format!("{name}, opened with Settings: {with_settings}");
+            let window = main_window();
+            window.set_onboarding_open(false);
+            window.invoke_settings_requested();
+            if !with_settings {
+                settle();
+            }
+            open(&window, true);
+            settle();
+            assert!(is_open(&window), "{context}");
+
+            press(&window, Key::Escape);
+            assert!(!is_open(&window), "{context}");
+            assert!(window.get_settings_open(), "{context}: both closed");
+            assert_escape_leaves_settings_for_the_gear(&window, &context);
+        }
+    }
+}
+
+/// SOU-378 AC2.
+#[test]
+fn escape_closes_an_open_menu_then_settings() {
+    let window = main_window();
+    click(&window, &gear(&window));
+    window.set_settings_tab(SettingsTab::Interface);
+    settle();
+    let menu_is_open = || {
+        window
+            .root_element()
+            .query_descendants()
+            .match_predicate(|element| element.accessible_expanded() == Some(true))
+            .find_first()
+            .is_some()
+    };
+    let picker = ElementQuery::from_root(&window)
+        .match_inherits("KitSelect")
+        .find_first()
+        .expect("the language picker");
+    click(&window, &picker);
+    assert!(menu_is_open());
+
+    press(&window, Key::Escape);
+    assert!(!menu_is_open());
+    assert!(window.get_settings_open());
+    assert_escape_leaves_settings_for_the_gear(&window, "menu");
+}
+
+/// SOU-378 AC2.
+#[test]
+fn escape_cancels_a_shortcut_capture_then_settings() {
+    let window = main_window();
+    let weak = window.as_weak();
+    window.on_settings_shortcut_cancelled(move || {
+        let window = weak.unwrap();
+        window.set_settings_recording_field(ShortcutField::None);
+    });
+    click(&window, &gear(&window));
+    window.set_settings_tab(SettingsTab::Interface);
+    // The recorder no longer has the focus, as after a click elsewhere.
+    window.set_settings_recording_field(ShortcutField::Toggle);
+    settle();
+
+    press(&window, Key::Escape);
+    assert_eq!(window.get_settings_recording_field(), ShortcutField::None);
+    assert!(window.get_settings_open());
+    assert_escape_leaves_settings_for_the_gear(&window, "capture");
+}
+
+/// SOU-378 AC2: the edit is cancelled as its button does, from the button that
+/// opened it or from a field, and only where it is on screen.
+#[test]
+fn escape_cancels_a_dictionary_edit_then_settings() {
+    let window = main_window();
+    slint::select_bundled_translation("en").expect("bundled translation");
+    let dir = tempfile::tempdir().unwrap();
+    let state = state_in(dir.path());
+    state
+        .db
+        .add_dictionary_entry("Ollama", Some("Olama"), None)
+        .unwrap();
+    let models = crate::lists_ui::SettingsListModels::install(&window);
+    models.populate_dictionary(&state.db.list_dictionary_entries().unwrap());
+    crate::lists_ui::connect_dictionary_editing(&window, state, models);
+    let button = |label: &str| labelled(&window, AccessibleRole::Button, &[label]);
+
+    for from_field in [false, true] {
+        click(&window, &gear(&window));
+        window.set_settings_tab(SettingsTab::Transcription);
+        settle();
+        click(&window, &button("Edit"));
+        assert!(window.get_settings_dictionary_editing());
+        if from_field {
+            let field = ElementQuery::from_root(&window)
+                .match_inherits("KitTextField")
+                .find_first()
+                .expect("the term field");
+            click(&window, &field);
+        }
+        press(&window, Key::Escape);
+        assert!(!window.get_settings_dictionary_editing());
+        assert_eq!(window.get_settings_new_dictionary_term_draft(), "");
+        assert!(window.get_settings_open(), "from a field: {from_field}");
+        assert_escape_leaves_settings_for_the_gear(&window, "dictionary edit");
+    }
+
+    click(&window, &gear(&window));
+    settle();
+    click(&window, &button("Edit"));
+    click(&window, &button("Cancel"));
+    assert!(window.get_settings_open());
+    assert_escape_leaves_settings_for_the_gear(&window, "cancelled with the button");
+
+    click(&window, &gear(&window));
+    click(&window, &button("Edit"));
+    click(&window, &labelled(&window, AccessibleRole::Tab, &["Audio"]));
+    assert_escape_leaves_settings_for_the_gear(&window, "edit on another tab");
+    assert!(window.get_settings_dictionary_editing(), "kept as typed");
+    slint::select_bundled_translation("fr").expect("bundled translation");
+}
+
+/// SOU-378 AC2: the row being edited replaces the buttons that had the focus.
+#[test]
+fn escape_cancels_a_snippet_edit_then_settings() {
+    let window = main_window();
+    slint::select_bundled_translation("en").expect("bundled translation");
+    let models = crate::lists_ui::SettingsListModels::install(&window);
+    let snippets = Rc::new([souffle_lib::db::snippets::SnippetEntry {
+        id: 1,
+        trigger: "signature mail".into(),
+        expansion: "Regards".into(),
+        placement: souffle_lib::snippets::SnippetPlacement::Anywhere,
+        created_at: String::new(),
+    }]);
+    models.populate_snippets(&*snippets, None);
+    window.on_settings_snippet_edit_requested({
+        let (models, snippets) = (models.clone(), snippets.clone());
+        move |id| models.populate_snippets(&*snippets, Some(i64::from(id)))
+    });
+    window.on_settings_snippet_cancel_edit_requested({
+        let (models, snippets) = (models.clone(), snippets.clone());
+        move || models.populate_snippets(&*snippets, None)
+    });
+    window.on_settings_snippet_save_edit_requested({
+        let (models, snippets) = (models.clone(), snippets.clone());
+        move |_, _, _, _| models.populate_snippets(&*snippets, None)
+    });
+    window.set_settings_edit_snippet_trigger_draft("signature mail".into());
+    window.set_settings_edit_snippet_expansion_draft("Regards".into());
+    let button = |label: &str| labelled(&window, AccessibleRole::Button, &[label]);
+    let editing = || {
+        use slint::Model;
+        window.get_settings_snippets().iter().any(|row| row.editing)
+    };
+
+    for close in [None, Some("Cancel"), Some("Save")] {
+        click(&window, &gear(&window));
+        window.set_settings_tab(SettingsTab::Transcription);
+        settle();
+        click(&window, &button("Edit"));
+        assert!(editing());
+        match close {
+            None => press(&window, Key::Escape),
+            Some(label) => click(&window, &button(label)),
+        }
+        assert!(!editing(), "{close:?}");
+        assert!(window.get_settings_open(), "{close:?}");
+        assert_escape_leaves_settings_for_the_gear(&window, &format!("snippet {close:?}"));
+    }
+    slint::select_bundled_translation("fr").expect("bundled translation");
 }
 
 #[test]
@@ -1053,6 +1284,168 @@ fn open_settings_follow_what_is_learned_and_keep_the_entry_being_edited() {
     assert_eq!(terms(), ["Ollama 2"]);
 }
 
+/// A session on screen, as its start left it, with what the user typed since.
+struct LiveSession {
+    window: MainWindow,
+    state: Arc<AppState>,
+    _dir: tempfile::TempDir,
+}
+
+impl LiveSession {
+    const MEETING: &str = "live";
+
+    fn new(mode: RecordingMode) -> Self {
+        let window = main_window();
+        let dir = tempfile::tempdir().unwrap();
+        let state = state_in(dir.path());
+        let profile = souffle_lib::engine::default_transcription_profile();
+        *state.machine.lock().unwrap() = match mode {
+            RecordingMode::Idle => AppStateMachine::Ready { profile },
+            RecordingMode::Dictation => AppStateMachine::RecordingDictation {
+                profile,
+                session_id: 1,
+            },
+            RecordingMode::Meeting => {
+                let segment = TranscriptionSegment {
+                    text: "bonjour".into(),
+                    start_time: 0.0,
+                    end_time: 1.0,
+                    is_final: true,
+                    language: None,
+                    confidence: None,
+                    speaker: None,
+                };
+                *state.meeting_accumulator.lock().unwrap() =
+                    Some(accumulated_meeting(Self::MEETING, segment));
+                AppStateMachine::RecordingMeeting {
+                    profile,
+                    session_id: 1,
+                    meeting_id: Self::MEETING.into(),
+                }
+            }
+        };
+        window.set_recording_mode(mode);
+        Self {
+            window,
+            state,
+            _dir: dir,
+        }
+    }
+
+    fn refresh(&self) {
+        crate::dispatch_native_action(
+            &self.window,
+            &self.state,
+            &crate::StartupPresentationGate::new(),
+            souffle_lib::native::bridge::NativeAction::RefreshRuntime,
+        );
+    }
+}
+
+/// SOU-372 AC1 and AC2.
+#[test]
+fn a_meeting_that_dies_closes_its_view_keeps_its_notes_and_says_why() {
+    let live = LiveSession::new(RecordingMode::Meeting);
+    let window = &live.window;
+    window.set_live_notes("typed after the failure".into());
+    let weak = window.as_weak();
+    let state = Arc::clone(&live.state);
+    window.on_stop_requested(move || {
+        let stopped = souffle_lib::async_runtime::block_on(crate::stop_meeting(Arc::clone(&state)));
+        crate::settle_failed_stop(&weak.unwrap(), &state, stopped.unwrap_err());
+    });
+
+    live.state
+        .abort_active_session(FailureSource::AudioCapture, "The microphone is gone".into());
+    live.refresh();
+
+    assert_eq!(window.get_recording_mode(), RecordingMode::Idle);
+    assert_eq!(
+        window.get_meeting_status_message(),
+        "The microphone is gone"
+    );
+    let stored = live.state.db.load_meeting(LiveSession::MEETING).unwrap();
+    assert_eq!(stored.notes.as_deref(), Some("typed after the failure"));
+}
+
+/// SOU-372 AC2: the failure lands while the Stop button's own stop drains, so
+/// the notes are those typed until the view closes. The next session that
+/// dies has no meeting to name.
+#[test]
+fn a_meeting_that_dies_while_it_stops_keeps_its_notes_too() {
+    let live = LiveSession::new(RecordingMode::Meeting);
+    live.state
+        .apply_transition(StateAction::StopRecording)
+        .unwrap();
+    live.state
+        .abort_active_session(FailureSource::Model, "The engine is gone".into());
+    live.window.set_live_notes("typed during the stop".into());
+
+    crate::settle_failed_stop(&live.window, &live.state, "The engine is gone".into());
+    let stored = || {
+        let meeting = live.state.db.load_meeting(LiveSession::MEETING).unwrap();
+        meeting.notes.unwrap_or_default()
+    };
+    assert_eq!(stored(), "typed during the stop");
+
+    live.window.set_live_notes("another meeting".into());
+    crate::settle_failed_stop(&live.window, &live.state, "Not recording".into());
+    assert_eq!(stored(), "typed during the stop");
+}
+
+/// SOU-372 AC1 and AC4.
+#[test]
+fn a_dictation_that_dies_closes_its_view_and_keeps_its_text_for_recovery() {
+    let live = LiveSession::new(RecordingMode::Dictation);
+    let window = &live.window;
+    window.set_live_text("on se voit mardi".into());
+    let weak = window.as_weak();
+    let state = Arc::clone(&live.state);
+    window.on_stop_requested(move || {
+        let stopped =
+            souffle_lib::async_runtime::block_on(crate::stop_dictation(Arc::clone(&state)));
+        let transcript = Arc::new(Mutex::new(crate::live_transcript::LiveTranscript::new()));
+        crate::settle_stopped_dictation(&weak.unwrap(), &transcript, stopped);
+    });
+
+    live.state
+        .abort_active_session(FailureSource::Model, "The engine is gone".into());
+    live.refresh();
+
+    assert_eq!(window.get_recording_mode(), RecordingMode::Idle);
+    assert_eq!(
+        window.get_transcription_status_message(),
+        "The engine is gone"
+    );
+    assert_eq!(window.get_dictation_recovery_text(), "on se voit mardi");
+    assert_eq!(window.get_live_text(), "");
+}
+
+/// SOU-372 AC3: a session can die between its start and the end of its
+/// "Starting" state, and nothing changes in the machine afterwards.
+#[test]
+fn a_session_that_dies_during_its_start_is_closed_once_the_start_settles() {
+    let live = LiveSession::new(RecordingMode::Meeting);
+    let window = &live.window;
+    let stops = Rc::new(std::cell::Cell::new(0));
+    let counter = Rc::clone(&stops);
+    window.on_stop_requested(move || counter.set(counter.get() + 1));
+    window.set_recording_starting(true);
+
+    live.state
+        .abort_active_session(FailureSource::Model, "The engine is gone".into());
+    live.refresh();
+    assert_eq!(stops.get(), 0, "the start owns its view");
+
+    crate::settle_recording_start(window, Ok(())).unwrap();
+    crate::recording_started(
+        window,
+        &live.state,
+        &std::sync::atomic::AtomicBool::new(false),
+    );
+    assert_eq!(stops.get(), 1);
+}
+
 /// The real lists on a database of their own, with the actions of the user and
 /// what the backend announces.
 struct LearnedWords {
@@ -1219,6 +1612,28 @@ fn the_home_reminder_opens_the_list_and_comes_back_only_for_a_new_word() {
     slint::select_bundled_translation("fr").expect("bundled translation");
 }
 
+fn accumulated_meeting(id: &str, segment: TranscriptionSegment) -> MeetingAccumulator {
+    MeetingAccumulator {
+        write_lease: None,
+        id: id.into(),
+        title: "Point budget".into(),
+        existing_segments: Vec::new(),
+        new_segments: vec![segment],
+        recording_sessions: Vec::new(),
+        session_started_at: chrono::Utc::now(),
+        transcription_profile: souffle_lib::engine::default_transcription_profile(),
+        summary: None,
+        summary_is_stale: false,
+        summary_model: None,
+        summary_generated_at: None,
+        structured_summary: None,
+        notes: None,
+        calendar_event_id: None,
+        participants: Vec::new(),
+        persisted_new_count: 0,
+    }
+}
+
 #[derive(Clone, Copy, Debug)]
 enum EditorKind {
     LiveMeeting,
@@ -1263,25 +1678,7 @@ impl EditedMeeting {
             confidence: None,
             speaker: Some(Speaker::Me),
         };
-        let accumulator = MeetingAccumulator {
-            write_lease: None,
-            id: "meeting".into(),
-            title: "Point budget".into(),
-            existing_segments: Vec::new(),
-            new_segments: vec![segment.clone()],
-            recording_sessions: Vec::new(),
-            session_started_at: chrono::Utc::now(),
-            transcription_profile: souffle_lib::engine::default_transcription_profile(),
-            summary: None,
-            summary_is_stale: false,
-            summary_model: None,
-            summary_generated_at: None,
-            structured_summary: None,
-            notes: None,
-            calendar_event_id: None,
-            participants: Vec::new(),
-            persisted_new_count: 0,
-        };
+        let accumulator = accumulated_meeting("meeting", segment.clone());
         match kind {
             EditorKind::LiveMeeting => {
                 crate::live_edit::wire_callbacks(&window, state.clone(), live.clone());

@@ -5,7 +5,7 @@
     "intro": "Comprueba que tu Mac es compatible, instala la app y descarga un modelo de voz. Para transcribir en español, elige Parakeet o Whisper. El dictado no necesita cuenta ni proveedor de IA. Añade el audio de las reuniones cuando te haga falta; los resúmenes locales son experimentales, opcionales y solo se generan en francés o inglés.",
     "steps": [
       "Instala Soufflé con Homebrew o con el DMG firmado de GitHub y ábrelo desde Aplicaciones.",
-      "Concede el permiso de Micrófono, elige un modelo de voz y espera a que se descargue por primera vez. Para español, elige Parakeet TDT 0.6B v3 (670 MB) o Whisper Large V3 Turbo (1,6 GB): el modelo predeterminado, Kyutai 1B, solo admite francés e inglés.",
+      "Concede el permiso de Micrófono, elige un modelo de voz y espera a que se descargue por primera vez. El predeterminado, Whisper Large V3 Turbo (1,6 GB), admite español; Parakeet TDT 0.6B v3 (670 MB) también. Kyutai 1B solo admite francés e inglés.",
       "Graba un dictado corto y revisa el texto. Activa el pegado automático y concede el permiso de Accesibilidad si quieres que el texto se inserte en la app que estabas usando."
     ]
   },
@@ -54,7 +54,7 @@
     "description": "Compara Parakeet, Whisper, Kyutai y Apple Speech en Mac: idiomas, tamaño y separación de Yo y Otros. Para español, elige Parakeet o Whisper.",
     "intro": "Para transcribir en español con Soufflé, elige Parakeet TDT 0.6B v3 o Whisper Large V3 Turbo. Ambos descodifican el audio por tramos durante la grabación, así que la vista previa puede cambiar a medida que llega más contexto; al detener, completan el audio restante. Kyutai escribe el texto en tiempo real, pero solo admite francés e inglés. Apple Speech ofrece reconocimiento progresivo en los sistemas compatibles. En las reuniones, todos distinguen igual las fuentes Yo/Otros.",
     "steps": [
-      "Para dictar en español, empieza por Parakeet TDT 0.6B v3, el más ligero (670 MB), o por Whisper Large V3 Turbo (1,6 GB). Kyutai STT 1B FR/EN, el predeterminado, escribe en tiempo real, pero solo en francés e inglés. Todos sirven para separar Yo/Otros en las reuniones.",
+      "Para dictar en español, empieza por Whisper Large V3 Turbo (1,6 GB), el predeterminado, o por Parakeet TDT 0.6B v3, el más ligero (670 MB). Kyutai STT 1B FR/EN escribe en tiempo real, pero solo en francés e inglés. Todos sirven para separar Yo/Otros en las reuniones.",
       "Para otros idiomas, compara Whisper, Parakeet y Apple Speech, si está disponible. Whisper y Parakeet muestran vistas previas revisables y completan el texto al detener; todos pueden mantener separadas las fuentes Yo/Otros en las reuniones.",
       "En Ajustes → Transcripción, elige un modelo compatible con tu idioma y espera a que termine la descarga antes de quedarte sin conexión. Apple Speech requiere un Mac compatible con macOS 26 y recursos de idioma, que gestiona macOS. Los archivos del modelo seleccionado se pueden eliminar en Ajustes → Transcripción; si sigue seleccionado, se vuelve a descargar la próxima vez que se abra la app."
     ]
@@ -71,12 +71,22 @@
   },
   "privacy-and-data": {
     "title": "Privacidad, datos locales y exportación",
-    "description": "Consulta qué conexiones hace Soufflé, dónde guarda tus datos y cómo exportarlos o eliminarlos. Incluye MCP, terminal y Ollama remoto.",
-    "intro": "El reconocimiento de voz se ejecuta en tu Mac y tu historial está en una carpeta que controlas tú. Esta guía enumera las conexiones de red, explica cómo exportar y eliminar los datos y muestra cómo los clientes MCP o la línea de comandos pueden usar tus transcripciones.",
+    "description": "Conexiones de red de Soufflé, carpeta de datos, exportación y eliminación. Incluye el caso de un Ollama remoto y qué puede leer una herramienta conectada.",
+    "intro": "El reconocimiento de voz se ejecuta en tu Mac y tu historial está en una carpeta que controlas tú. Esta guía enumera las conexiones de red, explica cómo exportar y eliminar los datos y dice qué puede hacer con tus transcripciones una herramienta conectada.",
     "steps": [
       "Deja Ollama en localhost si quieres que las solicitudes de resumen y de pulido del dictado se queden en tu Mac. Si eliges un servidor remoto, recibe el texto que se envía para esas tareas.",
       "Usa Ajustes → Sistema → Datos para mostrar o exportar tu historial. Haz una copia de seguridad de la carpeta de datos antes de moverla o eliminarla.",
       "Exporta una reunión si solo necesitas una transcripción, o exporta todos los datos si lo quieres todo. Conecta un cliente MCP solo cuando quieras darle acceso a tus transcripciones locales."
+    ]
+  },
+  "mcp-and-command-line": {
+    "title": "Servidor MCP local y línea de comandos",
+    "description": "Deja que Claude Desktop, Claude Code u otro cliente MCP busque en tus reuniones y dictados de Soufflé. Servidor local, de solo lectura y gratuito.",
+    "intro": "Las herramientas que ya usas pueden leer tus transcripciones. El servidor abre la base de datos en modo de solo lectura y no se conecta a la red. El cliente que conectes puede enviar lo que lee a su propio proveedor de IA.",
+    "steps": [
+      "Abre Ajustes → Sistema → Servidor MCP y copia la configuración.",
+      "Pégala en tu cliente MCP y reinícialo.",
+      "Pídele que busque una reunión reciente."
     ]
   },
   "troubleshooting": {
