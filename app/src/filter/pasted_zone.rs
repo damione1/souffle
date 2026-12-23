@@ -66,11 +66,7 @@ impl PastedZone {
         let mut found = false;
         for start in 0..=words.len() - pasted.len() {
             let window = &mut words[start..start + pasted.len()];
-            let shown = window
-                .iter()
-                .zip(&pasted)
-                .all(|(word, (text, _))| word.text == *text);
-            if shown {
+            if shows(window, &pasted) {
                 for (word, (_, place)) in window.iter_mut().zip(&pasted) {
                     word.pasted = Some(*place);
                 }
@@ -161,6 +157,25 @@ fn pasted_words(pasted: &str) -> Vec<(String, WordPlace)> {
         }
     }
     words
+}
+
+/// Whether `window` holds the pasted words. Nothing puts a space around a
+/// paste: the first or the last word can be run into the text it was put
+/// against, like "demain.Ensuite" after two dictations in a row.
+fn shows(window: &[FieldWord], pasted: &[(String, WordPlace)]) -> bool {
+    const PUNCTUATION: [char; 7] = ['.', '!', '?', '…', ',', ';', ':'];
+    let last = pasted.len() - 1;
+    let words = window.iter().map(|word| word.text.as_str());
+    words
+        .zip(pasted)
+        .enumerate()
+        .all(|(index, (word, (text, _)))| {
+            let before = word.strip_suffix(text.as_str());
+            let after = word.strip_prefix(text.as_str());
+            word == text
+                || (index == 0 && before.is_some_and(|before| before.ends_with(PUNCTUATION)))
+                || (index == last && after.is_some_and(|after| after.starts_with(PUNCTUATION)))
+        })
 }
 
 fn field_words(field: &str) -> Vec<FieldWord> {
@@ -312,6 +327,20 @@ mod tests {
                 pair("Nextcloude", "Nextcloud")
             ]
         );
+    }
+
+    #[test]
+    fn a_paste_run_into_the_text_around_it_is_found() {
+        for (field, edited) in [
+            ("On y va.Voir Olama demain", "On y va.Voir Ollama demain"),
+            ("Voir Olama demain.Merci", "Voir Ollama demain.Merci"),
+        ] {
+            assert_eq!(
+                corrections(field, "Voir Olama demain", edited),
+                [pair("Olama", "Ollama")]
+            );
+        }
+        assert!(PastedZone::locate("le lendemain", "demain").is_none());
     }
 
     #[test]
