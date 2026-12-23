@@ -101,7 +101,8 @@ impl Editor {
                 match outcome {
                     CorrectionOutcome::Unchanged => {}
                     CorrectionOutcome::Saved(correction) => {
-                        self.project(window, meeting, Some(correction));
+                        let meeting_id = correction.meeting_id.clone();
+                        self.project(window, &meeting_id, meeting, Some(correction));
                     }
                 }
             }
@@ -114,7 +115,7 @@ impl Editor {
 
     fn undone(&self, window: &MainWindow, meeting_id: &str, result: Stored<()>) {
         match result {
-            Ok(((), meeting)) => self.project(window, meeting, None),
+            Ok(((), meeting)) => self.project(window, meeting_id, meeting, None),
             Err(refusal) if window.get_active_meeting_id() == meeting_id => {
                 window.set_meeting_detail_correction_undo(match refusal {
                     Refusal::MeetingChanged => CorrectionUndo::Refused,
@@ -126,20 +127,23 @@ impl Editor {
     }
 
     /// Shows the stored text and what it outdates, unless another meeting was
-    /// opened meanwhile. `undo` is the correction that can now be taken back.
+    /// opened meanwhile. `undo` is the correction that can now be taken back,
+    /// known even when `meeting` could not be read again.
     fn project(
         &self,
         window: &MainWindow,
+        meeting_id: &str,
         meeting: Option<MeetingTranscript>,
         undo: Option<ParagraphCorrection>,
     ) {
-        let Some(meeting) = meeting.filter(|m| window.get_active_meeting_id() == m.id.as_str())
-        else {
+        if window.get_active_meeting_id() != meeting_id {
             return;
-        };
-        refresh_meeting(window, &meeting, &self.transcript);
-        window.set_meeting_detail_summary_is_stale(meeting.summary_is_stale);
-        crate::compression_ui::populate(window, &meeting);
+        }
+        if let Some(meeting) = meeting {
+            refresh_meeting(window, &meeting, &self.transcript);
+            window.set_meeting_detail_summary_is_stale(meeting.summary_is_stale);
+            crate::compression_ui::populate(window, &meeting);
+        }
         window.set_meeting_detail_correction_undo(match &undo {
             Some(_) => CorrectionUndo::Available,
             None => CorrectionUndo::Unavailable,
@@ -258,7 +262,7 @@ mod tests {
         window: MainWindow,
         state: Arc<AppState>,
         editor: Editor,
-        _dir: tempfile::TempDir,
+        dir: tempfile::TempDir,
     }
 
     /// A finished meeting open in MeetingDetail: a segment that an earlier
@@ -331,7 +335,7 @@ mod tests {
                 transcript,
                 draft: RefCell::new(None),
             },
-            _dir: dir,
+            dir,
         }
     }
 
@@ -358,6 +362,13 @@ mod tests {
                 undo_paragraph_correction(state, last.unwrap())
             });
             self.editor.undone(&self.window, "meeting", result);
+        }
+
+        fn break_reload(&self) {
+            rusqlite::Connection::open(self.dir.path().join("detail.db"))
+                .unwrap()
+                .execute("UPDATE meetings SET participants = '\"unreadable\"'", [])
+                .unwrap();
         }
     }
 
@@ -451,6 +462,49 @@ mod tests {
         detail.save();
         assert!(!window.get_detail_edit_open(), "the draft was still there");
         assert_eq!(detail.shown(), "on commence par le budget");
+    }
+
+    /// The write goes through, but the meeting cannot be read again after it.
+    #[test]
+    fn a_stored_undo_ends_even_if_the_meeting_cannot_be_read_again() {
+        let detail = detail();
+        let window = &detail.window;
+        detail.editor.open(window, 0);
+        window.set_detail_edit_text("on commence par le budget".into());
+        detail.save();
+
+        detail.break_reload();
+        window.set_meeting_detail_correction_undo(CorrectionUndo::Running);
+        detail.undo();
+        assert_eq!(
+            window.get_meeting_detail_correction_undo(),
+            CorrectionUndo::Unavailable
+        );
+        let transcript = detail.editor.transcript.borrow();
+        assert_eq!(transcript.as_ref().unwrap().last_correction, None);
+        drop(transcript);
+        detail.editor.open(window, 0);
+        assert!(window.get_detail_edit_open(), "nothing runs any more");
+    }
+
+    #[test]
+    fn a_stored_correction_can_be_undone_even_if_the_meeting_cannot_be_read_again() {
+        let detail = detail();
+        let window = &detail.window;
+        detail.break_reload();
+        detail.editor.open(window, 0);
+        window.set_detail_edit_text("on commence par le budget".into());
+        detail.save();
+        assert!(!window.get_detail_edit_open(), "the write went through");
+        assert_eq!(
+            window.get_meeting_detail_correction_undo(),
+            CorrectionUndo::Available
+        );
+        detail.undo();
+        assert_eq!(
+            window.get_meeting_detail_correction_undo(),
+            CorrectionUndo::Unavailable
+        );
     }
 
     #[test]
