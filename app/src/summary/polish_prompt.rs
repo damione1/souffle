@@ -434,6 +434,7 @@ fn recites_example(wording: &Wording, said: &[String], answered: &[String]) -> b
 mod tests {
     use std::io::{BufRead, BufReader, Read, Write};
     use std::sync::mpsc::{Receiver, channel};
+    use std::time::{Duration, Instant};
 
     use crate::filter::DictionaryEntry;
     use crate::settings::AppSettings;
@@ -495,6 +496,7 @@ mod tests {
         system: String,
         user: String,
         temperature: f64,
+        num_ctx: u64,
     }
 
     /// Runs the shipped pipeline on `text` with a provider that says `answer`.
@@ -526,14 +528,17 @@ mod tests {
             provider: SummaryProviderKind::Ollama,
             can_summarize: true,
         }];
+        let deadline = Instant::now() + Duration::from_secs(60);
         let result =
-            polish_dictation_text(&settings, text, &models, dictionary, Some("Mail")).await;
+            polish_dictation_text(&settings, text, &models, dictionary, Some("Mail"), deadline)
+                .await;
         let request = requests.recv().unwrap();
         let field = |name: &str| request[name].as_str().unwrap().to_string();
         let sent = Sent {
             system: field("system"),
             user: field("prompt"),
             temperature: request["options"]["temperature"].as_f64().unwrap(),
+            num_ctx: request["options"]["num_ctx"].as_u64().unwrap(),
         };
         (result, sent)
     }
@@ -578,6 +583,21 @@ mod tests {
             assert_eq!(sent.user, user_end);
             assert_eq!(sent.temperature, 0.0);
         }
+    }
+
+    /// A different window would make Ollama load the model twice.
+    #[tokio::test]
+    async fn ollama_loads_ahead_with_the_window_of_the_rewrite() {
+        let (url, requests) = fake_ollama(String::new());
+        super::super::ollama::load_model(&url, "qwen2.5:7b")
+            .await
+            .unwrap();
+        let load = requests.recv().unwrap();
+        assert_eq!(load["prompt"], "");
+        assert_eq!(load["model"], "qwen2.5:7b");
+
+        let (_, sent) = polish(TEMPLATE_CLEAN, None, FRENCH, FRENCH, &[]).await;
+        assert_eq!(load["options"]["num_ctx"], sent.num_ctx);
     }
 
     #[tokio::test]

@@ -33,7 +33,7 @@ pub use polish::{
     AppBranchFallback, AppBranchResolution, DictationPolishResult, TEMPLATE_BULLETS, TEMPLATE_CHAT,
     TEMPLATE_CLEAN, TEMPLATE_CODE, TEMPLATE_EMAIL, TEMPLATE_NO_FILLERS, default_polish_templates,
     dictation_polish_applies, early_polish_dictation_result, effective_template_prompt,
-    merge_polish_templates, polish_dictation_text, resolve_app_branch,
+    merge_polish_templates, polish_dictation_text, prewarm_dictation_polish, resolve_app_branch,
 };
 pub use polish_outcome::{PolishFailure, PolishOutcome, PolishRejection, PolishSkip};
 pub use prompts::{
@@ -299,13 +299,54 @@ pub fn apple_intelligence_available() -> bool {
     apple::validate_availability().is_ok()
 }
 
-/// List every summary provider/model currently available on this machine.
-pub async fn check_providers(ollama_url: &str) -> SummaryProvidersStatus {
-    let url = if ollama_url.trim().is_empty() {
+fn ollama_url_or_default(ollama_url: &str) -> &str {
+    let url = ollama_url.trim();
+    if url.is_empty() {
         OLLAMA_DEFAULT_URL
     } else {
-        ollama_url.trim()
-    };
+        url
+    }
+}
+
+fn ollama_model_descriptors(installed: &[String]) -> impl Iterator<Item = SummaryModelDescriptor> {
+    ollama::sorted_summary_capable_models(installed)
+        .into_iter()
+        .map(|model| SummaryModelDescriptor {
+            id: model.clone(),
+            label: model,
+            provider: SummaryProviderKind::Ollama,
+            can_summarize: true,
+        })
+}
+
+/// The models a dictation rewrite can choose from. The user is waiting, so
+/// Ollama is only asked when Apple Intelligence will not answer.
+pub async fn rewrite_models(
+    settings: &crate::settings::AppSettings,
+) -> Vec<SummaryModelDescriptor> {
+    rewrite_models_with(settings, apple_intelligence_available()).await
+}
+
+async fn rewrite_models_with(
+    settings: &crate::settings::AppSettings,
+    apple_available: bool,
+) -> Vec<SummaryModelDescriptor> {
+    match (settings.summary_provider, apple_available) {
+        (SummaryProviderChoice::Auto | SummaryProviderChoice::AppleIntelligence, true) => {
+            vec![apple_model_descriptor()]
+        }
+        (SummaryProviderChoice::AppleIntelligence, false) => Vec::new(),
+        (SummaryProviderChoice::Auto, false) | (SummaryProviderChoice::Ollama, _) => {
+            let url = ollama_url_or_default(&settings.ollama_url);
+            let (_, installed) = ollama::check_available(Some(url)).await;
+            ollama_model_descriptors(&installed).collect()
+        }
+    }
+}
+
+/// List every summary provider/model currently available on this machine.
+pub async fn check_providers(ollama_url: &str) -> SummaryProvidersStatus {
+    let url = ollama_url_or_default(ollama_url);
 
     let (ollama_available, ollama_models) = ollama::check_available(Some(url)).await;
     let apple_intelligence_is_stub = apple_intelligence::is_stub_linked();
@@ -319,14 +360,7 @@ pub async fn check_providers(ollama_url: &str) -> SummaryProvidersStatus {
     if apple_intelligence_available {
         models.push(apple_model_descriptor());
     }
-    for model in ollama::sorted_summary_capable_models(&ollama_models) {
-        models.push(SummaryModelDescriptor {
-            id: model.clone(),
-            label: model,
-            provider: SummaryProviderKind::Ollama,
-            can_summarize: true,
-        });
-    }
+    models.extend(ollama_model_descriptors(&ollama_models));
 
     SummaryProvidersStatus {
         ollama_url: url.to_string(),
@@ -467,30 +501,44 @@ pub(crate) async fn generate_with_provider(
         }
         SummaryProviderKind::AppleIntelligence => {
             let system = system.to_string();
-            let measurement_context = metrics::context();
-            // One supervisor owns the helper deadline, termination and reaping.
-            let timeout = purpose.timeout();
             let max_tokens = apple::response_token_limit(budget);
-            let full = tokio::task::spawn_blocking(move || {
-                apple::generate_guarded(
-                    |attempt_timeout| {
-                        apple_intelligence::process_text_with_system_prompt(
-                            &system,
-                            &prompt,
-                            temperature,
-                            max_tokens,
-                            attempt_timeout,
+            // One supervisor owns the helper deadline, termination and reaping.
+            let full = match purpose {
+                apple::RequestPurpose::DictationPolish { deadline } => {
+                    let request = apple_intelligence::GenerationRequest {
+                        system_prompt: system,
+                        user_content: prompt,
+                        temperature,
+                        max_tokens,
+                    };
+                    apple_intelligence::DictationHelper::shared()
+                        .generate(request, deadline)
+                        .await?
+                }
+                apple::RequestPurpose::MeetingSummary => {
+                    let measurement_context = metrics::context();
+                    tokio::task::spawn_blocking(move || {
+                        apple::generate_guarded(
+                            |attempt_timeout| {
+                                apple_intelligence::process_text_with_system_prompt(
+                                    &system,
+                                    &prompt,
+                                    temperature,
+                                    max_tokens,
+                                    attempt_timeout,
+                                )
+                            },
+                            apple::REQUEST_TIMEOUT,
+                            apple::RETRY_BACKOFF,
+                            measurement_context
+                                .as_ref()
+                                .map(|context| (context, temperature)),
                         )
-                    },
-                    timeout,
-                    apple::RETRY_BACKOFF,
-                    measurement_context
-                        .as_ref()
-                        .map(|context| (context, temperature)),
-                )
-            })
-            .await
-            .map_err(|e| format!("Apple Intelligence task: {e}"))??;
+                    })
+                    .await
+                    .map_err(|e| format!("Apple Intelligence task: {e}"))??
+                }
+            };
             // FoundationModels has no token-streaming FFI in this build (it needs a
             // callback-based cdecl bridge, and the real Swift side only compiles on
             // CI): deliver the whole response as one chunk. Real generation only
@@ -906,7 +954,7 @@ mod tests {
         APPLE_INTELLIGENCE_MODEL_ID, ChunkConfig, ModelChoiceError, SummaryModelDescriptor,
         SummaryProviderChoice, SummaryProviderKind, apple, check_providers, choose_summary_model,
         final_summary_is_truncated, ollama, reduce_call_system_prompt, resolve_provider,
-        run_reduce_tree, sanitize_summary, structured_extract_for_persist,
+        rewrite_models_with, run_reduce_tree, sanitize_summary, structured_extract_for_persist,
     };
     use crate::transcript::StructuredSummary;
 
@@ -1133,6 +1181,52 @@ mod tests {
             );
         } else {
             assert!(resolve_provider(APPLE_INTELLIGENCE_MODEL_ID).is_err());
+        }
+    }
+
+    /// Ollama's answer can take seconds, and the user is waiting for the text.
+    #[tokio::test]
+    async fn a_rewrite_asks_ollama_only_when_apple_intelligence_will_not_answer() {
+        use std::io::{Read, Write};
+        use std::sync::Arc;
+        use std::sync::atomic::{AtomicUsize, Ordering};
+
+        use SummaryProviderChoice::{AppleIntelligence, Auto, Ollama};
+
+        let ollama = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}", ollama.local_addr().unwrap());
+        let probes = Arc::new(AtomicUsize::new(0));
+        let counted = Arc::clone(&probes);
+        std::thread::spawn(move || {
+            for stream in ollama.incoming() {
+                let mut stream = stream.unwrap();
+                counted.fetch_add(1, Ordering::SeqCst);
+                let _ = stream.read(&mut [0; 4096]).unwrap();
+                let body = r#"{"models":[{"name":"qwen2.5:7b"}]}"#;
+                write!(
+                    stream,
+                    "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                    body.len()
+                )
+                .unwrap();
+            }
+        });
+        for (choice, apple_available, expected, probed) in [
+            (AppleIntelligence, true, Some("apple-intelligence"), 0),
+            (Auto, true, Some("apple-intelligence"), 0),
+            (AppleIntelligence, false, None, 0),
+            (Auto, false, Some("qwen2.5:7b"), 1),
+            (Ollama, true, Some("qwen2.5:7b"), 1),
+        ] {
+            let settings = crate::settings::AppSettings {
+                ollama_url: url.clone(),
+                ..settings_with(choice, "qwen2.5:7b")
+            };
+            let models = rewrite_models_with(&settings, apple_available).await;
+            let case = format!("{choice:?}, Apple Intelligence available: {apple_available}");
+            let chosen = choose_summary_model(&settings, &models).ok();
+            assert_eq!(chosen.as_deref(), expected, "{case}");
+            assert_eq!(probes.swap(0, Ordering::SeqCst), probed, "{case}");
         }
     }
 

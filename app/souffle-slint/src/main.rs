@@ -4443,6 +4443,7 @@ fn wire_callbacks(
         if window.get_recording_mode() != RecordingMode::Idle {
             return;
         }
+        let focused_app = souffle_lib::commands::frontmost_app_name().unwrap_or(None);
         show_recording_starting(
             &window,
             &live_state_dict,
@@ -4452,6 +4453,7 @@ fn wire_callbacks(
         );
         souffle_lib::commands::announce_dictation_start(&handle);
         let weak = weak.clone();
+        let prewarm_handle = Arc::clone(&handle);
         let handle = handle.clone();
         let live_state = live_state_dict.clone();
         let pending_stop = Arc::clone(&pending_stop_dict);
@@ -4468,6 +4470,11 @@ fn wire_callbacks(
                 eprintln!("upgrade_in_event_loop failed (dictate): {e}");
             }
         });
+        // Beside the start, never before it: the microphone comes first.
+        souffle_lib::async_runtime::spawn(souffle_lib::commands::prewarm_dictation_polish(
+            prewarm_handle,
+            focused_app,
+        ));
     });
 
     let weak = window.as_weak();
