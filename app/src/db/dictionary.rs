@@ -46,9 +46,20 @@ pub struct LearnedAlias {
     pub(crate) addition: Addition,
 }
 
+impl LearnedAlias {
+    /// Once the alias that created an entry is undone, the entry only stays for
+    /// those learned after it: undoing the last of them has to remove it.
+    pub(crate) fn take_over_from(&mut self, undone: &Self) {
+        if undone.addition == Addition::Entry && undone.entry_id == self.entry_id {
+            self.addition = Addition::Entry;
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Addition {
-    /// The term was not in the dictionary.
+    /// The term was not in the dictionary, or only was for what the user has
+    /// undone since.
     Entry,
     /// The term was there and only got one more alias.
     Alias,

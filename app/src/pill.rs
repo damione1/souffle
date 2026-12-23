@@ -284,7 +284,15 @@ impl PillModel {
             return None;
         }
         self.notice_shown = false;
-        self.notices.pop_front().map(|waiting| waiting.notice)
+        let taken = self.notices.pop_front()?.notice;
+        if let PillNotice::Learned(undone) = &taken {
+            for waiting in &mut self.notices {
+                if let PillNotice::Learned(learned) = &mut waiting.notice {
+                    learned.take_over_from(undone);
+                }
+            }
+        }
+        Some(taken)
     }
 
     fn begin_hold(&mut self, kind: PillHoldKind) -> u64 {
@@ -1826,6 +1834,28 @@ mod tests {
         assert!(!hud.model.age_notice(second, Duration::ZERO));
         hud.sync(&ready());
         assert!(!hud.on_screen);
+    }
+
+    #[test]
+    fn undoing_all_that_was_learned_for_a_term_leaves_nothing_of_it() {
+        let (db, _dir) = crate::test_helpers::fixtures::test_db();
+        let mut hud = Hud::new();
+        for dictation in ["first", "second"] {
+            for misheard in ["Kubernetis", "Kubernates"] {
+                let learned = db.observe_correction(misheard, "Kubernetes", dictation);
+                if let Some(learned) = learned.unwrap() {
+                    hud.model.announce(PillNotice::Learned(learned));
+                }
+            }
+        }
+        for _ in 0..2 {
+            hud.sync(&ready());
+            match hud.model.take_notice(PillPanelMode::Learned) {
+                Some(PillNotice::Learned(learned)) => db.undo_learned_alias(&learned).unwrap(),
+                other => panic!("a learned word was expected: {other:?}"),
+            }
+        }
+        assert_eq!(db.list_dictionary_entries().unwrap().len(), 0);
     }
 
     #[test]
