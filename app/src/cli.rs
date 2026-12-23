@@ -568,12 +568,14 @@ fn run_transcription(
     })
 }
 
+/// Final segments only: a preview repeats words that a final delivers later.
 /// Engine-specific token normalization only (no filler/dictionary
 /// filter chain — that's pipeline post-processing, not part of the engine's
 /// own output contract).
 fn join_segments(engine: &dyn TranscriptionEngine, segments: &[TranscriptionSegment]) -> String {
     let parts: Vec<String> = segments
         .iter()
+        .filter(|s| s.is_final)
         .map(|s| engine.normalize_text(&s.text))
         .filter(|s| !s.trim().is_empty())
         .collect();
@@ -1090,6 +1092,94 @@ mod tests {
         assert_eq!(outcome.runs.len(), 1);
         assert!(outcome.runs[0].wall_ms >= 0.0);
         assert!(outcome.audio_seconds > 0.0);
+    }
+
+    fn preview(text: &str) -> TranscriptionSegment {
+        TranscriptionSegment {
+            is_final: false,
+            ..segment(text)
+        }
+    }
+
+    /// One `(transcribe calls, flush)` script for a run of the mock engine.
+    type Pass = (Vec<Vec<TranscriptionSegment>>, Vec<TranscriptionSegment>);
+
+    /// The last text of a run per pass. `run_transcription` always appends the
+    /// silence suffix, so each pass gets one call per frame of it.
+    fn transcribe_passes(passes: Vec<Pass>) -> String {
+        let calls = silence_suffix_samples(crate::constants::SAMPLE_RATE)
+            .div_ceil(crate::constants::MIMI_FRAME_SIZE);
+        let repeat = passes.len() as u32;
+        let mut engine = MockEngine::new();
+        for (mut transcribed, flushed) in passes {
+            assert!(transcribed.len() <= calls);
+            transcribed.resize(calls, vec![]);
+            engine
+                .transcribe_responses
+                .extend(transcribed.into_iter().map(Ok));
+            engine.flush_responses.push_back(Ok(flushed));
+        }
+        run_transcription(&mut engine, &[], repeat).unwrap().text
+    }
+
+    // SOU-386 AC1, AC2: one preview per word, closed when the next word opens
+    // and by the flush for the last one.
+    #[test]
+    fn kyutai_word_previews_stay_out_of_the_text() {
+        let text = transcribe_passes(vec![(
+            vec![
+                vec![preview("bonjour")],
+                vec![segment("bonjour"), preview("tout")],
+                vec![segment("tout"), preview("le")],
+            ],
+            vec![segment("le"), preview("monde"), segment("monde")],
+        )]);
+        assert_eq!(text, "bonjour tout le monde");
+    }
+
+    // SOU-386 AC1, AC2: Whisper and Parakeet preview the growing window, then
+    // withdraw the preview and decode the window again.
+    #[test]
+    fn batch_window_previews_stay_out_of_the_text() {
+        let text = transcribe_passes(vec![(
+            vec![
+                vec![preview("the first")],
+                vec![preview("the first window")],
+                vec![preview(""), segment("The first window.")],
+                vec![preview("and the")],
+            ],
+            vec![preview(""), segment("And the tail.")],
+        )]);
+        assert_eq!(text, "The first window. And the tail.");
+    }
+
+    // SOU-386 AC1, AC2: Apple Speech revises a phrase until its final result.
+    #[test]
+    fn apple_speech_revisions_stay_out_of_the_text() {
+        let text = transcribe_passes(vec![(
+            vec![
+                vec![preview("see"), preview("see you")],
+                vec![segment("See you tomorrow."), preview("at")],
+            ],
+            vec![preview("at nine"), segment("At nine."), preview("")],
+        )]);
+        assert_eq!(text, "See you tomorrow. At nine.");
+    }
+
+    // SOU-386 AC3
+    #[test]
+    fn repeated_passes_do_not_share_text() {
+        let text = transcribe_passes(vec![
+            (
+                vec![vec![preview("one")], vec![segment("one")]],
+                vec![segment("first tail")],
+            ),
+            (
+                vec![vec![preview("two")], vec![segment("two")]],
+                vec![segment("second tail")],
+            ),
+        ]);
+        assert_eq!(text, "two second tail");
     }
 
     #[test]
