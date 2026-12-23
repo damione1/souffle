@@ -636,6 +636,113 @@ fn a_dictionary_suggestion_is_not_accepted_while_an_entry_is_being_edited() {
     slint::select_bundled_translation("fr").expect("bundled translation");
 }
 
+fn state_in(directory: &std::path::Path) -> Arc<AppState> {
+    let db = souffle_lib::db::Database::open(&directory.join("editor.db")).unwrap();
+    let (_audio_tx, audio_rx) = crossbeam_channel::unbounded();
+    let actor = souffle_lib::pipeline::EngineActorHandle::spawn(
+        audio_rx,
+        Arc::new(std::sync::atomic::AtomicU64::new(0)),
+        Arc::new(Mutex::new(None)),
+        Box::new(|_| Err("No engine in the editor fixture".into())),
+    )
+    .unwrap();
+    let (cmd_tx, _cmd_rx) = crossbeam_channel::unbounded();
+    Arc::new(AppState::new(
+        cmd_tx,
+        Arc::new(actor),
+        Arc::new(db),
+        Arc::new(std::sync::atomic::AtomicU32::new(0)),
+    ))
+}
+
+/// A database read ends on a worker thread.
+fn settle_until(what: &str, reached: impl Fn() -> bool) {
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
+    while !reached() {
+        assert!(std::time::Instant::now() < deadline, "never: {what}");
+        std::thread::yield_now();
+        settle();
+    }
+}
+
+/// SOU-361 AC1 to AC4: the lists follow what is learned while Settings are
+/// open, and the entry being edited in the form stays as typed.
+#[test]
+fn open_settings_follow_what_is_learned_and_keep_the_entry_being_edited() {
+    use slint::Model;
+    use souffle_lib::db::dictionary::DictionaryCorrectionSource;
+
+    let window = main_window();
+    let dir = tempfile::tempdir().unwrap();
+    let state = state_in(dir.path());
+    let edited = state
+        .db
+        .add_dictionary_entry("Ollama", Some("Olama"), None)
+        .unwrap();
+    let models = crate::lists_ui::SettingsListModels::install(&window);
+    models.populate_dictionary(&state.db.list_dictionary_entries().unwrap());
+    crate::lists_ui::connect_dictionary_editing(&window, state.clone(), models.clone());
+    crate::lists_ui::connect_dictionary_reload(&window, state.clone(), models);
+    window.set_settings_open(true);
+    window.set_settings_tab(SettingsTab::Transcription);
+    settle();
+    window.invoke_settings_dictionary_edit_requested(edited.id as i32);
+    window.set_settings_new_dictionary_term_draft("Ollama 2".into());
+
+    let terms = || -> Vec<String> {
+        let rows = window.get_settings_dictionary_entries();
+        rows.iter().map(|row| row.term.to_string()).collect()
+    };
+    let changed = || {
+        crate::dispatch_native_action(
+            &window,
+            &state,
+            &crate::StartupPresentationGate::new(),
+            souffle_lib::native::bridge::NativeAction::DictionaryChanged,
+        );
+    };
+
+    let observe = |dictation| {
+        let learned = state
+            .db
+            .observe_correction("Kubernetis", "Kubernetes", dictation);
+        learned.unwrap()
+    };
+    assert!(observe("first").is_none());
+    let learned = observe("second").expect("learned after two dictations");
+    changed();
+    settle_until("the learned word is listed", || {
+        terms() == ["Kubernetes", "Ollama"]
+    });
+
+    state.db.undo_learned_alias(&learned).unwrap();
+    changed();
+    settle_until("the undone word is gone", || terms() == ["Ollama"]);
+
+    let source = DictionaryCorrectionSource::LiveMeeting;
+    let suggested = state
+        .db
+        .suggest_dictionary_alias("Damian", "Damien", source);
+    assert!(suggested.unwrap());
+    changed();
+    settle_until("the correction to review is listed", || {
+        window.get_settings_dictionary_suggestions().row_count() == 1
+    });
+
+    assert!(window.get_settings_dictionary_editing());
+    assert_eq!(window.get_settings_new_dictionary_term_draft(), "Ollama 2");
+    assert_eq!(
+        window.get_settings_new_dictionary_pronunciation_draft(),
+        "Olama"
+    );
+    window.invoke_settings_dictionary_save_edit_requested(
+        "Ollama 2".into(),
+        "Olama".into(),
+        "".into(),
+    );
+    assert_eq!(terms(), ["Ollama 2"]);
+}
+
 #[derive(Clone, Copy, Debug)]
 enum EditorKind {
     LiveMeeting,
@@ -669,22 +776,7 @@ impl EditedMeeting {
             .window()
             .set_size(slint::PhysicalSize::new(WIDTH, 760));
         let dir = tempfile::tempdir().unwrap();
-        let db = souffle_lib::db::Database::open(&dir.path().join("editor.db")).unwrap();
-        let (_audio_tx, audio_rx) = crossbeam_channel::unbounded();
-        let actor = souffle_lib::pipeline::EngineActorHandle::spawn(
-            audio_rx,
-            Arc::new(std::sync::atomic::AtomicU64::new(0)),
-            Arc::new(Mutex::new(None)),
-            Box::new(|_| Err("No engine in the editor fixture".into())),
-        )
-        .unwrap();
-        let (cmd_tx, _cmd_rx) = crossbeam_channel::unbounded();
-        let state = Arc::new(AppState::new(
-            cmd_tx,
-            Arc::new(actor),
-            Arc::new(db),
-            Arc::new(std::sync::atomic::AtomicU32::new(0)),
-        ));
+        let state = state_in(dir.path());
         let live = Arc::new(Mutex::new(crate::live_transcript::LiveTranscript::new()));
         let segment = TranscriptionSegment {
             text: "le bugdet".into(),

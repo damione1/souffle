@@ -46,31 +46,10 @@ pub(crate) fn mutate_dictionary_suggestion(
             Ok(result) => result,
             Err(error) => Err(error.to_string()),
         };
-        let mut outcome = outcome;
-        // Other dictionary actions remain usable. If one publishes while our
-        // read is in flight, read again rather than overwriting its result.
-        while outcome.is_ok() {
-            let revision = models.dictionary_revision();
-            let read_handle = handle.clone();
-            let read = souffle_lib::async_runtime::spawn_blocking(move || {
-                let entries = souffle_lib::commands::list_dictionary(read_handle.clone())?;
-                let suggestions = souffle_lib::commands::list_dictionary_suggestions(read_handle)?;
-                Ok::<_, String>((entries, suggestions))
-            })
-            .await;
-            if weak.upgrade().is_none() {
-                return;
-            }
-            match read {
-                Ok(Ok((entries, suggestions))) => {
-                    if models.populate_dictionary_snapshot(revision, &entries, &suggestions) {
-                        break;
-                    }
-                }
-                Ok(Err(error)) => outcome = Err(error),
-                Err(error) => outcome = Err(error.to_string()),
-            }
-        }
+        let outcome = match outcome {
+            Ok(()) => reload_dictionary(handle, &models).await,
+            Err(error) => Err(error),
+        };
         if let Err(error) = &outcome {
             tracing::error!("Dictionary suggestion not settled: {}", log_safe(error));
         }
@@ -81,6 +60,48 @@ pub(crate) fn mutate_dictionary_suggestion(
         }
     })
     .expect("dictionary suggestion future on UI thread");
+}
+
+/// Shows both lists as the database has them. Other dictionary actions remain
+/// usable: if one publishes while the read is in flight, read again rather
+/// than overwriting its result.
+async fn reload_dictionary(
+    handle: Arc<AppState>,
+    models: &SettingsListModels,
+) -> Result<(), String> {
+    loop {
+        let revision = models.dictionary_revision();
+        let handle = Arc::clone(&handle);
+        let (entries, suggestions) = souffle_lib::async_runtime::spawn_blocking(move || {
+            let entries = souffle_lib::commands::list_dictionary(handle.clone())?;
+            let suggestions = souffle_lib::commands::list_dictionary_suggestions(handle)?;
+            Ok::<_, String>((entries, suggestions))
+        })
+        .await
+        .map_err(|error| error.to_string())??;
+        if models.populate_dictionary_snapshot(revision, &entries, &suggestions) {
+            return Ok(());
+        }
+    }
+}
+
+/// Follows what is written to the dictionary behind the window. The form above
+/// the list is left alone: it may hold an entry being edited.
+pub(crate) fn connect_dictionary_reload(
+    window: &MainWindow,
+    handle: Arc<AppState>,
+    models: Rc<SettingsListModels>,
+) {
+    window.on_settings_dictionary_reload_requested(move || {
+        let handle = Arc::clone(&handle);
+        let models = Rc::clone(&models);
+        slint::spawn_local(async move {
+            if let Err(error) = reload_dictionary(handle, &models).await {
+                tracing::error!("Failed to reload dictionary: {}", log_safe(error));
+            }
+        })
+        .expect("dictionary reload on UI thread");
+    });
 }
 
 // Row heights mirror the explicit delegate heights in
