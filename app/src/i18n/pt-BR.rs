@@ -1,5 +1,6 @@
 use super::{
-    Counted, MessageStrings, NativeStrings, Notice, NotificationStrings, PillStrings, TrayStrings,
+    Counted, MessageStrings, NativeStrings, Notice, NotificationStrings, PillStrings,
+    StartupStrings, TrayStrings,
 };
 
 #[rustfmt::skip]
@@ -109,5 +110,12 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
         folder_open_failed: "Não foi possível abrir a pasta: {error}",
         page_open_failed: "Não foi possível abrir a página da web: {error}",
         calendar_event_missing: "Este evento não está mais na lista.",
+    },
+    startup: StartupStrings {
+        failed: "Não foi possível iniciar o Soufflé",
+        audio: "Não foi possível iniciar a captura de áudio. Feche alguns outros apps e abra o Soufflé novamente.",
+        engine: "Não foi possível iniciar o motor de transcrição. Feche alguns outros apps e abra o Soufflé novamente.",
+        database: "Não foi possível abrir o banco de dados com suas reuniões, seus ditados e seus ajustes. Nada foi apagado.",
+        logs: "Os arquivos de log com os detalhes estão nesta pasta:\n{folder}",
     },
 };

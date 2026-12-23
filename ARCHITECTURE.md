@@ -25,7 +25,7 @@ The backend does not know about Slint. The UI calls backend functions directly (
 
 | Module | Role |
 |---|---|
-| `bootstrap` | Brings up the whole app: database, audio thread, engine actor, tray, overlay, schedulers. Returns the shared `Arc<AppState>`. |
+| `bootstrap` | Brings up the whole app: database, audio thread, engine actor, tray, overlay, schedulers. Returns the shared `Arc<AppState>`. When the audio thread, the engine actor or the database cannot start, `startup_failure` logs the error, shows an alert and exits. |
 | `state`, `state_machine` | `AppState` (every shared handle) and `AppStateMachine`, the single authority on what the app is doing. |
 | `audio` | Capture (`capture.rs`), system audio tap, mixer and echo cancellation, resampler, device watching, meeting recorder. |
 | `pipeline` | The engine actor (`actor.rs`) and its session modes, health and meeting idle detection. |
