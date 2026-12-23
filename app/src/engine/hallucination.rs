@@ -18,8 +18,8 @@ const SUBTITLE_AUTHORS: &[&str] = &["amara", "amara org"];
 
 /// Probability of its first word from which a thanks alone was heard. Invented
 /// on noise, the first word is one guess among many: up to 0.70 measured on
-/// Large V3 Turbo. Spoken in the decoding language, at a normal or a low
-/// voice, it stays above 0.79.
+/// Large V3 Turbo. Spoken in the decoding language without noise, at a normal
+/// or a low voice, it is at least 0.81.
 const HEARD_WORD_PROBABILITY: f32 = 0.75;
 
 /// Whether the decoder heard the first word of a segment or guessed it.
