@@ -57,6 +57,8 @@ export component TranscriptWordFlow inherits KitWrap {
     // The last word also answers for the free space at its right: a character
     // is reached from the next one, which the last of a paragraph lacks.
     in property <bool> selects-past-end: false;
+    // How far that free space goes on after the paragraph's own width.
+    in property <length> margin-past-end: 0px;
     in property <SelectionPoint> selection-start: { block: 0, word: 0, character: 0 };
     in property <SelectionPoint> selection-end: { block: 0, word: 0, character: 0 };
     // Window pointer position and whether it is inside the transcript
@@ -98,13 +100,13 @@ export component TranscriptWordFlow inherits KitWrap {
         width: word-label.preferred-width + trailing-label.preferred-width;
         height: max(word-label.preferred-height, trailing-label.preferred-height, root.typography.size * root.line-ratio);
 
+        private property <bool> takes-past-end: root.selects-past-end && i == root.words.length - 1;
         private property <length> local-pointer-x: root.pointer-x - self.absolute-position.x;
         private property <bool> pointer-inside: root.selection-enabled
             && root.selection-pressed
             && root.pointer-active
             && self.local-pointer-x >= 0px
-            && (self.local-pointer-x < self.width
-                || (root.selects-past-end && i == root.words.length - 1))
+            && (self.local-pointer-x < self.width || self.takes-past-end)
             && root.pointer-y >= self.absolute-position.y
             && root.pointer-y < self.absolute-position.y + self.height;
         private property <int> pointer-character: self.pointer-inside
@@ -152,7 +154,8 @@ export component TranscriptWordFlow inherits KitWrap {
         // behind the word area, so word presses keep their click handling.
         TouchArea {
             x: 0px;
-            width: item.width;
+            width: item.takes-past-end
+                ? max(item.width, root.width + root.margin-past-end - item.x) : item.width;
             height: parent.height;
             enabled: root.selection-enabled && !root.press-handed-over;
             mouse-cursor: root.selection-enabled ? text : default;

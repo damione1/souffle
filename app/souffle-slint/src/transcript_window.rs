@@ -893,6 +893,25 @@ mod tests {
         }
     }
 
+    /// Dragged from right to left, a selection starts after the last character.
+    #[test]
+    fn a_drag_back_from_the_end_of_a_paragraph_takes_its_last_character_in_both_layouts() {
+        for layout in LAYOUTS {
+            let fixture = transcript_view(300);
+            fixture.show(layout);
+            let copied = fixture.copies();
+            let full_stop = end_of(&fixture.word(0, "décision"));
+            let after = LogicalPosition::new(full_stop.x + 10.0, full_stop.y);
+            fixture.drag(after, start_of(&fixture.word(0, "la")));
+            fixture.press_command("c");
+            assert_eq!(copied.take().as_deref(), Some("la décision."), "{layout:?}");
+
+            fixture.click(after);
+            fixture.press_command("c");
+            assert_eq!(copied.take(), None, "{layout:?}: a click selects nothing");
+        }
+    }
+
     // Character positions are measured, which is too slow to do for every
     // word on screen each time the pointer moves.
     #[test]
