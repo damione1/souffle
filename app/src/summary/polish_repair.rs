@@ -6,7 +6,7 @@ use std::sync::OnceLock;
 use regex::{Captures, Regex};
 
 use super::PolishRejection;
-use super::formatters::{has_spoken_line_break, tidy_line_breaks};
+use super::formatters::{apply_post_polish_formatters, has_spoken_line_break, tidy_line_breaks};
 use super::polish::{normalized_words, starts_with_self_correction};
 use crate::lid::LanguageCode;
 
@@ -171,14 +171,19 @@ fn restore_spoken_hours(transcript: &str, answer: &str) -> Result<String, Polish
     Ok(text)
 }
 
-/// How messages end, as `normalized_words` spells it.
+/// How messages end, as `normalized_words` spells it. A star stands for any
+/// ending of the word.
 fn closings(language: LanguageCode) -> &'static [&'static str] {
     match language {
         LanguageCode::Fr => &[
-            "bisou",
-            "bise",
-            "embrasse",
+            "bisou*",
+            "gros bisou*",
+            "bise*",
+            "grosses bises",
+            "je t embrasse",
+            "je vous embrasse",
             "cordialement",
+            "bien cordialement",
             "amicalement",
             "salutations",
             "sincerement",
@@ -186,6 +191,8 @@ fn closings(language: LanguageCode) -> &'static [&'static str] {
             "bien a vous",
             "bien a toi",
             "merci",
+            "je vous remercie",
+            "je te remercie",
             "salut",
             "ciao",
             "au revoir",
@@ -198,18 +205,22 @@ fn closings(language: LanguageCode) -> &'static [&'static str] {
             "bonne soiree",
             "bonne nuit",
             "bonsoir",
-            "bonne fin de",
+            "bonne fin de journee",
+            "bonne fin de semaine",
             "bon week end",
             "bon weekend",
         ],
         LanguageCode::En => &[
             "cheers",
-            "thank",
+            "thank*",
+            "many thanks",
             "regards",
+            "best regards",
+            "kind regards",
             "sincerely",
             "best wishes",
-            "love",
             "bye",
+            "goodbye",
             "see you",
             "take care",
             "talk soon",
@@ -220,8 +231,38 @@ fn closings(language: LanguageCode) -> &'static [&'static str] {
     }
 }
 
-/// A closing with a name still counts, a sentence does not.
-const MAX_CLOSING_WORDS: usize = 5;
+/// How many words `formula` takes at the start of `words`.
+fn formula_length(words: &[String], formula: &str) -> Option<usize> {
+    let mut length = 0;
+    for expected in formula.split(' ') {
+        let word = words.get(length)?;
+        let found = match expected.strip_suffix('*') {
+            Some(stem) => word.starts_with(stem),
+            None => word == expected,
+        };
+        if !found {
+            return None;
+        }
+        length += 1;
+    }
+    Some(length)
+}
+
+fn count_formula(words: &[String], formula: &str) -> usize {
+    (0..words.len())
+        .filter(|start| formula_length(&words[*start..], formula).is_some())
+        .count()
+}
+
+/// A closing may go on with a name, as in "bonne soirée Julie".
+const MAX_WORDS_AFTER_FORMULA: usize = 2;
+
+/// "Merci de confirmer" asks for something, it closes nothing.
+fn continues_as_sentence(words: &[String]) -> bool {
+    words
+        .first()
+        .is_some_and(|word| matches!(word.as_str(), "de" | "d" | "pour" | "for" | "to"))
+}
 
 struct SpokenClosing<'a> {
     text: &'a str,
@@ -229,19 +270,15 @@ struct SpokenClosing<'a> {
     on_its_own_line: bool,
 }
 
-/// The last words of the dictation, when a pause sets them apart and they
+/// The last words of the dictation, when a mark sets them apart and they
 /// close the message.
 fn spoken_closing<'a>(language: LanguageCode, transcript: &'a str) -> Option<SpokenClosing<'a>> {
     let is_mark = |ch: char| matches!(ch, '.' | ',' | ';' | '!' | '?' | '\n');
-    let said = transcript.trim_end_matches(|ch: char| is_mark(ch) || ch.is_whitespace());
-    let start = said.rfind(is_mark)? + 1;
-    let (before, text) = (&said[..start], said[start..].trim());
-    let words = normalized_words(text);
-    if words.len() > MAX_CLOSING_WORDS || starts_with_self_correction(&words) {
-        return None;
-    }
+    let is_edge = |ch: char| is_mark(ch) || ch.is_whitespace();
+    let said = transcript.trim_end_matches(is_edge);
+    let (before, text) = said.split_at(said.rfind(is_mark)? + 1);
     let last_said = before
-        .trim_end_matches(|ch: char| is_mark(ch) || ch.is_whitespace())
+        .trim_end_matches(is_edge)
         .rsplit(is_mark)
         .next()
         .unwrap_or_default();
@@ -249,22 +286,18 @@ fn spoken_closing<'a>(language: LanguageCode, transcript: &'a str) -> Option<Spo
     if starts_with_self_correction(&normalized_words(last_said)) {
         return None;
     }
-    let spelled = words.join(" ");
-    let formula = closings(language)
-        .iter()
-        .copied()
-        .find(|formula| spelled.starts_with(formula) || spelled.ends_with(formula))
-        .or_else(|| {
-            closings(language)
-                .iter()
-                .copied()
-                .find(|formula| spelled.contains(formula))
-        })?;
+    let words = normalized_words(text);
+    let formula = closings(language).iter().copied().find(|formula| {
+        formula_length(&words, formula).is_some_and(|length| {
+            let rest = &words[length..];
+            rest.len() <= MAX_WORDS_AFTER_FORMULA && !continues_as_sentence(rest)
+        })
+    })?;
+    let gap = &before[before.trim_end_matches(is_edge).len()..];
     Some(SpokenClosing {
-        text,
+        text: text.trim(),
         formula,
-        on_its_own_line: before.trim_end_matches([' ', ',', '.']).ends_with('\n')
-            || has_spoken_line_break(last_said),
+        on_its_own_line: gap.contains('\n'),
     })
 }
 
@@ -275,18 +308,18 @@ fn restore_closing(
     transcript: &str,
     answer: &str,
 ) -> Result<String, PolishRejection> {
-    let Some(closing) = spoken_closing(language, transcript) else {
+    let transcript = apply_post_polish_formatters(transcript);
+    let Some(closing) = spoken_closing(language, &transcript) else {
         return Ok(answer.to_string());
     };
-    let said = normalized_words(transcript).join(" ");
-    let answered = normalized_words(answer).join(" ");
-    let count = |text: &str, formula: &str| text.matches(formula).count();
-    if count(&answered, closing.formula) >= count(&said, closing.formula) {
+    let said = normalized_words(&transcript);
+    let answered = normalized_words(answer);
+    if count_formula(&answered, closing.formula) >= count_formula(&said, closing.formula) {
         return Ok(answer.to_string());
     }
     let replaced = closings(language)
         .iter()
-        .any(|formula| count(&answered, formula) > count(&said, formula));
+        .any(|formula| count_formula(&answered, formula) > count_formula(&said, formula));
     if replaced {
         return match rule {
             ClosingRule::Keep => Err(PolishRejection::ContentDropped),
@@ -435,6 +468,11 @@ mod tests {
                 "La réunion est déplacée à jeudi,\nBisous.",
             ),
             (
+                "la réunion est déplacée à jeudi à la ligne gros bisous",
+                "La réunion est déplacée à jeudi.",
+                "La réunion est déplacée à jeudi.\nGros bisous.",
+            ),
+            (
                 "Le dossier est prêt. Bonne soirée Julie !",
                 "Le dossier est prêt.",
                 "Le dossier est prêt. Bonne soirée Julie.",
@@ -479,10 +517,37 @@ mod tests {
                 "On se voit demain.",
             ),
             ("On se voit jeudi, avec Paul.", "On se voit jeudi."),
+            (
+                "Julie est absente aujourd'hui, elle sera là demain.",
+                "Julie est absente aujourd'hui ; elle sera présente demain.",
+            ),
+            (
+                "Le rapport est en retard, il sera bientôt prêt.",
+                "Le rapport est en retard, mais il arrive sous peu.",
+            ),
+            (
+                "Le devis est prêt, merci de confirmer.",
+                "Le devis est prêt. Veuillez confirmer.",
+            ),
             ("bisous", "Bisous."),
             ("Le dossier est prêt, bisous.", ""),
         ] {
             assert_eq!(repair(said, answer).as_deref(), Ok(answer));
         }
+    }
+
+    #[test]
+    fn the_last_words_of_a_sentence_are_not_a_closing() {
+        let answer = "The demo went well, they said goodbye.";
+        assert_eq!(
+            repair_answer(
+                ClosingRule::KeepOrReplace,
+                Some(LanguageCode::En),
+                "the demo went well, they told us bye",
+                answer,
+            )
+            .as_deref(),
+            Ok(answer)
+        );
     }
 }
