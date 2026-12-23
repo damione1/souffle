@@ -43,6 +43,19 @@
   },
   "features": [
     {
+      "id": "dictation",
+      "mock": "dictation",
+      "title": "La dictée locale dans toutes vos apps Mac.",
+      "body": "Whisper, le modèle par défaut, affiche un aperçu pendant que vous parlez encore, puis fixe le texte à l'arrêt, ponctué et avec les majuscules. Un passage local peut en polir la formulation avant que vous l'utilisiez, et ce même modèle gère le français, l'anglais et bien d'autres langues sans que vous ayez à basculer.",
+      "bullets": [
+        "Un aperçu pendant que vous parlez, le texte final à l'arrêt",
+        "Un appui pour lancer et arrêter, ou maintenu tant que vous parlez, y compris sur un modificateur seul",
+        "Une IA locale polit la formulation quand un fournisseur est disponible, avec des instructions que vous pouvez changer",
+        "Français, anglais et bien d'autres langues sur le même modèle, sans bascule"
+      ],
+      "overlayAfter": true
+    },
+    {
       "id": "meetings",
       "mock": "home",
       "title": "Réunions : votre voix séparée de celle des autres.",
@@ -51,23 +64,8 @@
         "L'enregistrement audio est optionnel : vous choisissez combien de temps le garder, et vous le réécoutez en cliquant dans la transcription",
         "Cliquez sur « Reprendre » pour ajouter une session à la même réunion",
         "Si le moteur cale ou que le micro lâche, la réunion n'est pas perdue : Soufflé reprend ou sauve ce qu'il peut",
-        "Tout est classé par jour, par pages de 30, avec une recherche sur le titre des réunions et le texte des dictées, et un filtre sur un seul jour"
+        "Tout est groupé par jour, avec un filtre pour un seul jour. La recherche trouve ce qui a été dit en réunion, pas seulement le titre."
       ]
-    },
-    {
-      "id": "dictation",
-      "mock": "dictation",
-      "title": "La dictée locale dans toutes vos apps Mac.",
-      "body": "Whisper, le modèle par défaut, affiche un aperçu pendant que vous parlez encore, puis fixe le texte à l'arrêt, ponctué et avec les majuscules. Un passage local peut en polir la formulation avant que vous l'utilisiez, et ce même modèle gère le français, l'anglais et bien d'autres langues sans que vous ayez à basculer.",
-      "bullets": [
-        "Un aperçu pendant que vous parlez, le texte final à l'arrêt",
-        "Un appui pour lancer et arrêter, ou maintenu tant que vous parlez, y compris sur un modificateur seul",
-        "Dites une phrase déclencheur, même au milieu d'une phrase, pour insérer un extrait vocal",
-        "Faites la même correction après deux dictées : Soufflé garde l'orthographe",
-        "Une IA locale polit la formulation quand un fournisseur est disponible, avec des instructions que vous pouvez changer",
-        "Français, anglais et bien d'autres langues sur le même modèle, sans bascule"
-      ],
-      "overlayAfter": true
     },
     {
       "id": "summaries",
@@ -95,6 +93,36 @@
       "Collé"
     ],
     "caption": "Appuyez sur le raccourci n'importe où, parlez : le texte propre atterrit là où votre curseur était déjà."
+  },
+  "vocabulary": {
+    "title": "Soufflé apprend les mots que vous utilisez.",
+    "sub": "Noms, jargon, textes tapés chaque jour : réglez-les une fois, ou laissez vos corrections le faire.",
+    "points": [
+      {
+        "h": "Votre dictionnaire",
+        "d": "Ajoutez des noms et des termes techniques : Soufflé les écrit à votre façon."
+      },
+      {
+        "h": "Apprend de vos corrections",
+        "d": "Faites la même correction après deux dictées et le mot est ajouté. Un clic l'annule."
+      },
+      {
+        "h": "Extraits vocaux",
+        "d": "Dites une courte phrase, même au milieu d'une autre, pour insérer une adresse, une signature ou la date du jour."
+      },
+      {
+        "h": "Un style par application",
+        "d": "Activez une règle : votre messagerie reçoit des messages courts et naturels, et votre éditeur de code a pour consigne de laisser les noms de fichiers et les commandes tels quels."
+      }
+    ],
+    "said": "Vous dites",
+    "written": "Soufflé écrit",
+    "example": {
+      "said": "On se retrouve demain à 9 heures, mon adresse.",
+      "written": "On se retrouve demain à 9 heures, 12 rue des Lilas.",
+      "note": "Ici, la phrase « mon adresse » a été enregistrée avec une adresse inventée."
+    },
+    "more": "Configurer votre vocabulaire"
   },
   "rewrite": {
     "title": "Ce que vous dites, ce qui est collé.",

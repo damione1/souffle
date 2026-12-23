@@ -76,6 +76,7 @@ tags: sitemap
       <figure class="act-plate">{{ plate(f.mock, t) }}<figcaption class="t-3xs dim demo-label">{{ t.mock.demoLabel }}</figcaption></figure>
       {%- if f.overlayAfter %}{% include "partials/overlay-section.njk" %}{% endif %}
     </article>
+    {%- if f.id == "dictation" %}{% include "partials/vocabulary-section.njk" %}{% endif %}
     {%- endfor %}
   </div>
 </section>
