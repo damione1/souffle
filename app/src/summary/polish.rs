@@ -12,7 +12,11 @@ use crate::settings::{
     PolishTemplateId,
 };
 
-use super::polish_prompt::{check_answer, polish_request, shipped_style_skip, strip_answer_labels};
+use super::polish_prompt::{
+    REQUEST_REMINDERS, check_answer, closing_rule, polish_request, shipped_style_skip,
+    strip_answer_labels,
+};
+use super::polish_repair::repair_answer;
 use super::{
     GenerationError, PolishFailure, PolishOutcome, PolishRejection, PolishSkip, SummarizeProgress,
     SummaryProviderKind, apple_intelligence_available, choose_summary_model,
@@ -532,6 +536,17 @@ pub fn build_polish_user_prompt(
     dictionary: &[DictionaryEntry],
     focused_app: Option<&str>,
 ) -> String {
+    build_reminded_user_prompt(template_prompt, transcript, dictionary, focused_app, None)
+}
+
+/// `reminder` is a rule the model only follows right above the dictation.
+pub(super) fn build_reminded_user_prompt(
+    template_prompt: &str,
+    transcript: &str,
+    dictionary: &[DictionaryEntry],
+    focused_app: Option<&str>,
+    reminder: Option<&str>,
+) -> String {
     // Context first, transcript last, nothing after. Putting "Target app:"
     // after the transcript made Apple Intelligence echo it (or keep writing).
     let mut prompt = String::from(
@@ -553,6 +568,10 @@ pub fn build_polish_user_prompt(
         prompt.push_str(
             "\nMatch that app's usual tone and formatting conventions. Do not mention the app name in the output.",
         );
+    }
+    if let Some(reminder) = reminder {
+        prompt.push_str("\n\n");
+        prompt.push_str(reminder);
     }
     prompt.push_str("\n\nDictation transcript:\n---\n");
     prompt.push_str(transcript.trim());
@@ -634,7 +653,7 @@ fn strip_prompt_leakage(output: &str, transcript: &str, prompt: &str) -> String 
     let said = marker_words(transcript);
     let prompt = marker_words(prompt);
     let mut cut = output.len();
-    for marker in PROMPT_LEAK_MARKERS {
+    for marker in PROMPT_LEAK_MARKERS.iter().chain(&REQUEST_REMINDERS) {
         if let Some(idx) = find_prompt_copy(output, marker, &said, &prompt) {
             cut = cut.min(idx);
         }
@@ -693,7 +712,7 @@ fn is_filler_word(word: &str) -> bool {
 }
 
 /// Recognizes a sentence that opens with a command retracting prior content.
-fn starts_with_self_correction(words: &[String]) -> bool {
+pub(super) fn starts_with_self_correction(words: &[String]) -> bool {
     matches!(
         words,
         [first, second, ..]
@@ -1441,6 +1460,13 @@ fn judge_polish_response(
         None => text,
     };
     let text = strip_prompt_leakage(&text, input, prompt);
+    let text = match closing_rule(template_id, template_prompt) {
+        Some(rule) => match repair_answer(rule, instructed_in, input, &text) {
+            Ok(text) => text,
+            Err(rejection) => return kept(PolishOutcome::Rejected(rejection)),
+        },
+        None => text,
+    };
     if let Some(Err(rejection)) = instructed_in.map(|language| check_answer(language, input, &text))
     {
         return kept(PolishOutcome::Rejected(rejection));

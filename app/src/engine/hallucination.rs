@@ -221,19 +221,24 @@ fn strip_credits(text: &str) -> Option<String> {
     })
 }
 
-/// Clean one decoded window. Credits are removed from every segment. A short
-/// sign-off is ordinary speech next to other words, so sign-off segments are
-/// dropped only when nothing else was decoded in the window.
-pub(super) fn drop_hallucinations(
-    segments: Vec<TranscriptionSegment>,
-) -> Vec<TranscriptionSegment> {
-    let kept: Vec<TranscriptionSegment> = segments
+/// Remove the credits from every segment of one decoded window.
+pub(super) fn drop_credits(segments: Vec<TranscriptionSegment>) -> Vec<TranscriptionSegment> {
+    segments
         .into_iter()
         .filter_map(|mut segment| {
             segment.text = strip_credits(&segment.text)?;
             Some(segment)
         })
-        .collect();
+        .collect()
+}
+
+/// Clean one window decoded by Whisper, which answers silence with a sign-off.
+/// A short sign-off is ordinary speech next to other words, so sign-off
+/// segments are dropped only when nothing else was decoded in the window.
+pub(super) fn drop_hallucinations(
+    segments: Vec<TranscriptionSegment>,
+) -> Vec<TranscriptionSegment> {
+    let kept = drop_credits(segments);
     if kept.iter().all(|segment| is_sign_off(&segment.text)) {
         return Vec::new();
     }

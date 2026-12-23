@@ -5,7 +5,7 @@
     "intro": "Parti da un Mac supportato, installa l'app, poi scarica un modello vocale che riconosce l'italiano. Per dettare non servono né account né servizi AI. L'audio delle riunioni si aggiunge quando serve. I riepiloghi sono una funzione sperimentale da attivare, disponibile solo in francese o in inglese.",
     "steps": [
       "Installa Soufflé con Homebrew o con il DMG firmato da GitHub, poi aprilo dalla cartella Applicazioni.",
-      "Concedi il permesso Microfono, poi scegli Parakeet o Whisper: il modello Kyutai predefinito non riconosce l'italiano. Attendi la fine del primo download.",
+      "Concedi il permesso Microfono, poi tieni Whisper, il modello predefinito, o scegli Parakeet: riconoscono entrambi l'italiano, Kyutai no. Attendi la fine del primo download.",
       "Registra una breve dettatura e controlla il testo. Se vuoi che venga inserito nell'app che stavi usando, attiva l'opzione per incollare automaticamente e concedi il permesso Accessibilità."
     ]
   },
@@ -54,7 +54,7 @@
     "description": "Parakeet o Whisper per dettare e trascrivere in italiano sul Mac: lingue, anteprime in tempo reale, spazio su disco e voci Io e Altri nelle riunioni.",
     "intro": "Per l'italiano, in Soufflé scegli Parakeet TDT 0.6B v3 (circa 670 MB) o Whisper Large V3 Turbo (circa 1,6 GB). Entrambi funzionano in locale su Mac con Apple Silicon. Elaborano l'audio a finestre durante la registrazione, quindi le anteprime possono cambiare quando arriva altro contesto; quando interrompi, viene completato l'audio rimanente. Kyutai scrive in streaming, ma solo in francese e in inglese. Sui sistemi compatibili, Apple Speech offre il riconoscimento progressivo. Nelle riunioni tutti distinguono allo stesso modo “Io” e “Altri”.",
     "steps": [
-      "Per l'italiano scegli Parakeet, il più leggero, o Whisper. Il modello Kyutai predefinito riconosce solo francese e inglese. Nelle riunioni, sia Parakeet sia Whisper separano “Io” da “Altri”.",
+      "Per l'italiano usa Whisper, il modello predefinito, o Parakeet, il più leggero. Kyutai riconosce solo francese e inglese. Nelle riunioni, sia Parakeet sia Whisper separano “Io” da “Altri”.",
       "Confronta Parakeet e Whisper con la tua voce e il tuo microfono: mostrano anteprime che possono cambiare e il testo finale quando interrompi. Apple Speech è un'altra opzione, se il tuo Mac e la tua lingua sono supportati. Tutti mantengono separate le voci “Io” e “Altri” nelle riunioni.",
       "In Impostazioni → Trascrizione, scegli un modello che supporti la tua lingua e attendi la fine del download prima di lavorare offline. Apple Speech richiede hardware compatibile con macOS 26 e risorse linguistiche gestite da macOS. Puoi eliminare i file del modello selezionato in Impostazioni → Trascrizione: se resta selezionato, viene scaricato di nuovo al prossimo avvio."
     ]
@@ -72,11 +72,21 @@
   "privacy-and-data": {
     "title": "Privacy, dati locali ed esportazione in Soufflé",
     "description": "Quali connessioni di rete usa Soufflé, dove salva i dati sul Mac, come esportarli o eliminarli e che cosa cambia con un server Ollama remoto.",
-    "intro": "In Soufflé il riconoscimento vocale avviene in locale e l'archivio si trova in una cartella che controlli tu. Dopo il download del modello, la trascrizione funziona offline. Questa guida elenca le connessioni di rete, spiega come esportare ed eliminare i dati e mostra come usare le trascrizioni con un client MCP o dalla riga di comando.",
+    "intro": "In Soufflé il riconoscimento vocale avviene in locale e l'archivio si trova in una cartella che controlli tu. Dopo il download del modello, la trascrizione funziona offline. Questa guida elenca le connessioni di rete, spiega come esportare ed eliminare i dati e dice che cosa può fare con le trascrizioni uno strumento collegato.",
     "steps": [
       "Lascia Ollama su localhost se vuoi che le richieste per riepiloghi e rifinitura restino su questo Mac. Un server remoto scelto da te riceve il testo inviato per queste attività.",
       "In Impostazioni → Sistema → Dati puoi mostrare o esportare l'archivio. Fai un backup della cartella dei dati prima di spostarla o eliminarla.",
       "Per una sola trascrizione esporta la riunione; per avere tutto esporta l'archivio. Collega un client MCP solo se vuoi dargli accesso alle trascrizioni locali."
+    ]
+  },
+  "mcp-and-command-line": {
+    "title": "Server MCP locale e riga di comando",
+    "description": "Lascia che Claude Desktop, Claude Code o un altro client MCP cerchi nelle tue riunioni e dettature di Soufflé. Server locale, in sola lettura, gratuito.",
+    "intro": "Gli strumenti che usi già possono leggere le tue trascrizioni. Il server apre il database in sola lettura e non si collega alla rete. Il client che colleghi può inviare ciò che legge al proprio fornitore di AI.",
+    "steps": [
+      "Apri Impostazioni → Sistema → Server MCP e copia la configurazione.",
+      "Incollala nel tuo client MCP, poi riavvialo.",
+      "Chiedigli di trovare una riunione recente."
     ]
   },
   "troubleshooting": {

@@ -11,6 +11,7 @@ mod ollama;
 mod polish;
 mod polish_outcome;
 mod polish_prompt;
+mod polish_repair;
 mod prompts;
 mod reduce;
 mod templates;

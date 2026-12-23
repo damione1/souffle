@@ -4,8 +4,8 @@ use parakeet_rs::{ExecutionConfig, ParakeetTDT, TimestampMode, Transcriber, Tran
 use tracing::{debug, info};
 
 use super::batch_session::BatchSession;
-use super::batch_windows::{CHUNK_SAMPLES, SAMPLE_RATE as PARAKEET_SAMPLE_RATE};
-use super::hallucination::drop_hallucinations;
+use super::batch_windows::{CHUNK_SAMPLES, MAX_CUT_SAMPLES, SAMPLE_RATE as PARAKEET_SAMPLE_RATE};
+use super::hallucination::drop_credits;
 use super::speech_window::SpeechDetector;
 use super::{
     AudioInputRequirements, EngineError, TranscriptionEngine, TranscriptionSegment,
@@ -14,6 +14,10 @@ use super::{
 
 /// Minimum audio worth an inference pass on flush (0.5 second).
 const MIN_INFERENCE_SAMPLES: usize = PARAKEET_SAMPLE_RATE as usize / 2;
+
+/// Digital silence put next to the decoded speech (0.5 second). TDT needs a
+/// quiet edge: without it, it misreads or drops the last word and short answers.
+const PAUSE_SAMPLES: usize = PARAKEET_SAMPLE_RATE as usize / 2;
 
 struct LoadedParakeetModel {
     tdt: ParakeetTDT,
@@ -64,17 +68,35 @@ impl ParakeetEngine {
 }
 
 /// Decode the speech of one captured window. Segment times stay relative to
-/// the start of `window`. Silence around the speech is trimmed first: TDT can
-/// answer it with an invented word, or drop the words next to it.
+/// the start of `window`. The captured silence around the speech is replaced by
+/// a short digital one: TDT can answer room tone with an invented word, or drop
+/// the words next to it.
+///
+/// A side where the speech may have been cut in two gets none, because silence
+/// there makes TDT invent the rest of the word: the start when speech reaches
+/// it, and the end of a window that ran to its longest without a pause.
 fn decode_window(
     detector: &SpeechDetector,
     window: &[f32],
     decode: impl FnOnce(Vec<f32>) -> Result<TranscriptionResult, EngineError>,
 ) -> Result<Vec<TranscriptionSegment>, EngineError> {
-    let Some((audio, lead_seconds)) = detector.speech_audio(window, MIN_INFERENCE_SAMPLES) else {
+    let Some(span) = detector.speech_span(window) else {
         return Ok(vec![]);
     };
+    let seconds = |samples: usize| samples as f64 / f64::from(PARAKEET_SAMPLE_RATE);
+    let (lead_seconds, end_seconds) = (seconds(span.start), seconds(span.end));
+    let pause_before = if span.start > 0 { PAUSE_SAMPLES } else { 0 };
+    let cut_in_speech = span.end == window.len() && window.len() >= MAX_CUT_SAMPLES;
+    let pause_after = if cut_in_speech { 0 } else { PAUSE_SAMPLES };
+
+    let mut audio = vec![0.0; pause_before];
+    audio.extend_from_slice(&window[span]);
+    audio.resize((audio.len() + pause_after).max(MIN_INFERENCE_SAMPLES), 0.0);
     let result = decode(audio)?;
+    // A final full stop can be timed inside the added silence.
+    let window_time = |decoded: f32| {
+        (lead_seconds + f64::from(decoded) - seconds(pause_before)).clamp(lead_seconds, end_seconds)
+    };
 
     if crate::debug::transcription_debug_enabled() {
         debug!(
@@ -91,8 +113,8 @@ fn decode_window(
         .filter(|token| !token.text.trim().is_empty())
         .map(|token| TranscriptionSegment {
             text: token.text.clone(),
-            start_time: lead_seconds + token.start as f64,
-            end_time: lead_seconds + token.end as f64,
+            start_time: window_time(token.start),
+            end_time: window_time(token.end),
             is_final: true,
             language: None,
             confidence: None,
@@ -113,7 +135,7 @@ fn decode_window(
         });
     }
 
-    Ok(drop_hallucinations(segments))
+    Ok(drop_credits(segments))
 }
 
 impl TranscriptionEngine for ParakeetEngine {
@@ -261,7 +283,7 @@ mod tests {
             heard("And choose French.", 0.0, 2.0),
         );
         let decoded = decoded.expect("the window holds speech");
-        assert!((2.0..=2.35).contains(&decoded), "{decoded} s decoded");
+        assert!((2.5..=2.85).contains(&decoded), "{decoded} s decoded");
         assert_eq!(segments[0].text, "And choose French.");
     }
 
@@ -269,9 +291,19 @@ mod tests {
     fn times_keep_the_window_origin_when_its_start_is_trimmed() {
         let window = [silence(2.0), speech(1.0), silence(1.0)].concat();
         let detector = SpeechDetector::default();
-        let (_, segments) = decode_with(&detector, &window, heard("Hello.", 0.3, 1.3));
+        let segments = decode_window(&detector, &window, |audio| {
+            let second = |sample: usize| sample as f32 / PARAKEET_SAMPLE_RATE as f32;
+            let first = audio.iter().position(|sample| *sample != 0.0).unwrap();
+            let last = audio.iter().rposition(|sample| *sample != 0.0).unwrap();
+            Ok(heard("Hello.", second(first), second(last)))
+        })
+        .unwrap();
         assert!((segments[0].start_time - 2.0).abs() <= 0.03, "{segments:?}");
         assert!((segments[0].end_time - 3.0).abs() <= 0.03, "{segments:?}");
+
+        let (_, segments) = decode_with(&detector, &window, heard("Hello.", 0.0, 2.6));
+        assert!((segments[0].start_time - 1.7).abs() <= 0.03, "{segments:?}");
+        assert!((segments[0].end_time - 3.3).abs() <= 0.03, "{segments:?}");
 
         let untimed = TranscriptionResult {
             text: "Hello.".into(),
@@ -279,6 +311,44 @@ mod tests {
         };
         let (_, segments) = decode_with(&detector, &window, untimed);
         assert!((segments[0].start_time - 1.7).abs() <= 0.03, "{segments:?}");
+    }
+
+    #[test]
+    fn speech_between_pauses_is_decoded_between_two_half_seconds_of_silence() {
+        let window = [room_tone(1.0), speech(1.0), room_tone(1.0)].concat();
+        let detector = SpeechDetector::default();
+        let span = detector.speech_span(&window).unwrap();
+        let mut decoded = vec![];
+        decode_window(&detector, &window, |audio| {
+            decoded = audio;
+            Ok(heard("Oui.", 0.8, 1.8))
+        })
+        .unwrap();
+        let pause = silence(0.5);
+        // Not assert_eq: a failure would print every sample.
+        assert!(decoded == [&pause, &window[span], &pause].concat());
+    }
+
+    /// Silence next to a word cut in two makes the decoder invent the rest.
+    #[test]
+    fn no_silence_is_added_where_continuous_speech_was_cut() {
+        let detector = SpeechDetector::default();
+        let seconds = |window: &[f32]| decode_with(&detector, window, heard("Mot.", 0.0, 1.0)).0;
+        assert_eq!(seconds(&speech(7.0)), Some(7.0));
+        assert_eq!(seconds(&speech(2.0)), Some(2.5));
+    }
+
+    #[test]
+    fn thanks_said_alone_are_kept_and_credits_are_not() {
+        let window = [silence(1.0), speech(0.5), silence(1.0)].concat();
+        let kept = |text: &str| {
+            let (_, segments) =
+                decode_with(&SpeechDetector::default(), &window, heard(text, 0.8, 1.3));
+            segments.into_iter().map(|s| s.text).collect::<Vec<_>>()
+        };
+        assert_eq!(kept("Merci."), ["Merci."]);
+        assert_eq!(kept("Thank you."), ["Thank you."]);
+        assert!(kept("Sous-titrage Société Radio-Canada").is_empty());
     }
 
     #[test]
@@ -335,10 +405,7 @@ mod tests {
             decode_with(&detector, &remainder, heard("Yeah.", 0.0, 0.3)).0
         };
         assert_eq!(flushed(room_tone(0.3)), None);
-        assert_eq!(
-            flushed(spoken[start..start + 4_800].to_vec()),
-            Some(MIN_INFERENCE_SAMPLES as f64 / f64::from(PARAKEET_SAMPLE_RATE))
-        );
+        assert_eq!(flushed(spoken[start..start + 4_800].to_vec()), Some(1.0));
     }
 
     #[test]

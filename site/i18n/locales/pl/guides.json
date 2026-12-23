@@ -5,7 +5,7 @@
     "intro": "Potrzebujesz zgodnego Maca, aplikacji i jednego modelu mowy. Dyktowanie nie wymaga konta ani dostawcy AI. Nagrywanie dźwięku spotkań dodasz, gdy będzie potrzebne, a lokalne podsumowania to eksperymentalna opcja, którą włącza się osobno i która tworzy tekst tylko po francusku lub angielsku.",
     "steps": [
       "Zainstaluj Soufflé przez Homebrew lub z podpisanego pliku DMG z GitHuba, a potem otwórz aplikację z folderu Aplikacje.",
-      "Nadaj uprawnienie Mikrofon, wybierz model mowy i poczekaj na jego pierwsze pobranie. Do języka polskiego wybierz Parakeet lub Whisper, zanim zaczniesz dyktować: domyślny model Kyutai 1B obsługuje tylko francuski i angielski.",
+      "Nadaj uprawnienie Mikrofon, wybierz model mowy i poczekaj na jego pierwsze pobranie. Do języka polskiego zostaw domyślny model Whisper lub wybierz Parakeet: Kyutai 1B obsługuje tylko francuski i angielski.",
       "Nagraj krótkie dyktowanie i sprawdź tekst. Jeśli ma trafiać prosto do używanej aplikacji, włącz automatyczne wklejanie i nadaj uprawnienie Dostępność."
     ]
   },
@@ -52,9 +52,9 @@
   "models": {
     "title": "Jaki model rozpoznawania mowy wybrać do polskiego?",
     "description": "Do języka polskiego wybierz Parakeet lub Whisper. Porównaj modele w Soufflé: języki, podgląd na żywo, podział Ja/Inni, rozmiar i działanie offline.",
-    "intro": "Do dyktowania i transkrypcji po polsku wybierz w Soufflé model Parakeet TDT 0.6B v3 lub Whisper Large V3 Turbo. Domyślny model Kyutai STT 1B FR/EN obsługuje tylko francuski i angielski. Parakeet i Whisper przetwarzają dźwięk fragmentami już podczas nagrywania, więc podgląd może się zmieniać wraz z kontekstem, a po zatrzymaniu powstaje ostateczny tekst. Kyutai wypisuje tekst na bieżąco. Apple Speech rozpoznaje mowę stopniowo na zgodnych systemach. Na spotkaniach wszystkie stosują ten sam podział Ja/Inni.",
+    "intro": "Do dyktowania i transkrypcji po polsku wybierz w Soufflé model Parakeet TDT 0.6B v3 lub Whisper Large V3 Turbo. Whisper jest modelem domyślnym. Kyutai STT 1B FR/EN obsługuje tylko francuski i angielski. Parakeet i Whisper przetwarzają dźwięk fragmentami już podczas nagrywania, więc podgląd może się zmieniać wraz z kontekstem, a po zatrzymaniu powstaje ostateczny tekst. Kyutai wypisuje tekst na bieżąco. Apple Speech rozpoznaje mowę stopniowo na zgodnych systemach. Na spotkaniach wszystkie stosują ten sam podział Ja/Inni.",
     "steps": [
-      "Do polskiego zacznij od modelu Parakeet: jest najmniejszy (670 MB) i szybki na CPU. Whisper (1,6 GB) działa na GPU. Oba same rozpoznają język, pokazują podgląd na żywo i na spotkaniach stosują podział Ja/Inni.",
+      "Do polskiego zacznij od domyślnego modelu Whisper (1,6 GB), który działa na GPU. Parakeet jest najmniejszy (670 MB) i szybki na CPU. Oba same rozpoznają język, pokazują podgląd na żywo i na spotkaniach stosują podział Ja/Inni.",
       "Jeśli dyktujesz po francusku lub angielsku, możesz użyć Kyutai STT 1B FR/EN, który wypisuje tekst na bieżąco. Dostępność Apple Speech zależy od Maca oraz jego języka i regionu. Te modele również stosują na spotkaniach podział Ja/Inni.",
       "W sekcji Ustawienia → Transkrypcja wybierz model obsługujący Twój język i poczekaj na zakończenie pobierania, zanim przejdziesz w tryb offline. Apple Speech wymaga zgodnego Maca z macOS 26 i zasobów językowych, którymi zarządza macOS. Pliki wybranego modelu usuniesz w sekcji Ustawienia → Transkrypcja. Jeśli model pozostanie wybrany, zostanie pobrany ponownie przy następnym uruchomieniu."
     ]
@@ -71,12 +71,22 @@
   },
   "privacy-and-data": {
     "title": "Prywatność, dane lokalne i eksport w Soufflé",
-    "description": "Sprawdź, z czym łączy się Soufflé, gdzie leżą dane oraz jak je wyeksportować lub usunąć. Poznaj serwer MCP i wyjątek: zdalny serwer Ollama.",
-    "intro": "Rozpoznawanie mowy działa lokalnie, a archiwum leży w folderze, nad którym masz pełną kontrolę. Ten poradnik wymienia połączenia sieciowe, wyjaśnia eksport i usuwanie danych oraz pokazuje, jak używać transkrypcji w klientach MCP i w wierszu poleceń.",
+    "description": "Sprawdź, z czym łączy się Soufflé, gdzie leżą dane i jak je wyeksportować lub usunąć. Poznaj wyjątek (zdalny serwer Ollama) i dostęp podłączonych narzędzi.",
+    "intro": "Rozpoznawanie mowy działa lokalnie, a archiwum leży w folderze, nad którym masz pełną kontrolę. Ten poradnik wymienia połączenia sieciowe, wyjaśnia eksport i usuwanie danych oraz mówi, co podłączone narzędzie może zrobić z transkrypcjami.",
     "steps": [
       "Zostaw Ollama pod adresem localhost, jeśli teksty do podsumowań i wygładzania dyktowania mają pozostać na tym Macu. Wybrany przez Ciebie zdalny serwer otrzymuje tekst wysyłany do tych zadań.",
       "Archiwum pokażesz w Finderze lub wyeksportujesz w sekcji Ustawienia → System → Dane. Zrób kopię folderu danych, zanim go przeniesiesz lub usuniesz.",
       "Wyeksportuj spotkanie, jeśli potrzebujesz jednej transkrypcji, albo całe archiwum. Klienta MCP podłącz tylko wtedy, gdy ma mieć dostęp do Twoich lokalnych transkrypcji."
+    ]
+  },
+  "mcp-and-command-line": {
+    "title": "Lokalny serwer MCP i wiersz poleceń",
+    "description": "Pozwól, by Claude Desktop, Claude Code lub inny klient MCP przeszukiwał Twoje spotkania i dyktowania w Soufflé. Lokalnie, tylko do odczytu, bezpłatnie.",
+    "intro": "Narzędzia, których już używasz, mogą czytać Twoje transkrypcje. Serwer otwiera bazę tylko do odczytu i nie łączy się z siecią. Podłączony klient może wysyłać odczytane dane do własnego dostawcy AI.",
+    "steps": [
+      "Otwórz Ustawienia → System → Serwer MCP i skopiuj konfigurację.",
+      "Wklej ją w kliencie MCP i uruchom go ponownie.",
+      "Poproś go o znalezienie niedawnego spotkania."
     ]
   },
   "troubleshooting": {

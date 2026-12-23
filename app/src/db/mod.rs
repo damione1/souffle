@@ -54,7 +54,7 @@ impl Database {
             conn: Mutex::new(conn),
         };
 
-        db.ensure_schema()?;
+        let created = db.ensure_schema()?;
         db.conn
             .acquire()?
             .set_db_config(DbConfig::SQLITE_DBCONFIG_NO_CKPT_ON_CLOSE, false)
@@ -64,6 +64,11 @@ impl Database {
 
         // Run data migrations from JSON files
         if let Some(app_data_dir) = db_path.parent() {
+            // Read before the imports below move these files away.
+            let older_than_database = created
+                && ["settings.json", "meetings", "dictation_history.json"]
+                    .iter()
+                    .any(|name| app_data_dir.join(name).exists());
             if let Err(e) = db.migrate_json_meetings(app_data_dir) {
                 tracing::warn!("JSON meeting migration: {e}");
             }
@@ -73,13 +78,18 @@ impl Database {
             if let Err(e) = db.migrate_dictation_json(app_data_dir) {
                 tracing::warn!("Dictation migration: {e}");
             }
+            if older_than_database {
+                let conn = db.conn.acquire()?;
+                schema::keep_kyutai_in_v23(&conn)?;
+            }
         }
 
         Ok(db)
     }
 
-    /// Ensure the database schema is at the current version.
-    fn ensure_schema(&self) -> Result<(), String> {
+    /// Ensure the database schema is at the current version. Returns whether
+    /// the database was new.
+    fn ensure_schema(&self) -> Result<bool, String> {
         let mut conn = self.conn.acquire()?;
 
         // Check if schema_version table exists
@@ -316,10 +326,20 @@ impl Database {
                         .map_err(|e| format!("Schema migration v22 (dictionary review): {e}"))
                 })?;
             }
+
+            // A new database has no model to keep: it starts on the default.
+            if current_version < 23 {
+                migration_step(&mut conn, 23, |tx| {
+                    if current_version == 0 {
+                        return Ok(());
+                    }
+                    schema::keep_kyutai_in_v23(tx)
+                })?;
+            }
             info!("Schema migration complete");
         }
 
-        Ok(())
+        Ok(current_version == 0)
     }
 }
 
