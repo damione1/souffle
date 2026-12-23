@@ -618,7 +618,12 @@ fn starts_with_self_correction(words: &[String]) -> bool {
         [first, second, ..]
             if matches!(
                 (first.as_str(), second.as_str()),
-                ("scratch", "that") | ("no", "wait") | ("non", "attends") | ("never", "mind")
+                ("scratch", "that")
+                    | ("no", "wait")
+                    | ("no", "sorry")
+                    | ("non", "attends")
+                    | ("non", "pardon")
+                    | ("never", "mind")
             )
     )
 }
@@ -859,77 +864,113 @@ fn negation_count(text: &str, words: &[String]) -> usize {
     english + french_strong + french_lead
 }
 
-/// Splits provider output into clauses so a negation retained for one
-/// instruction cannot mask a negation dropped from another one.
-fn normalized_clauses(output: &str) -> Vec<Vec<String>> {
-    let mut clauses = Vec::new();
-    for sentence in normalized_sentences(output) {
-        let mut current = Vec::new();
-        for word in sentence.words {
-            if matches!(
-                word.as_str(),
-                "and" | "but" | "then" | "et" | "mais" | "puis"
-            ) {
-                if !current.is_empty() {
-                    clauses.push(std::mem::take(&mut current));
-                }
-            } else {
-                current.push(word);
-            }
-        }
-        if !current.is_empty() {
-            clauses.push(current);
-        }
-    }
-    clauses
+struct NormalizedClause<'a> {
+    raw_sentence: &'a str,
+    words: Vec<String>,
+}
+
+/// Splits text into clauses so a negation retained for one instruction cannot
+/// mask a negation dropped from another one. Source and output must both go
+/// through here: comparing a whole sentence with a clause rejects correct text.
+fn normalized_clauses<'a>(sentences: &[NormalizedSentence<'a>]) -> Vec<NormalizedClause<'a>> {
+    sentences
+        .iter()
+        .flat_map(|sentence| {
+            sentence
+                .words
+                .split(|word| {
+                    matches!(
+                        word.as_str(),
+                        "and" | "but" | "then" | "et" | "mais" | "puis"
+                    )
+                })
+                .filter(|words| !words.is_empty())
+                .map(|words| NormalizedClause {
+                    raw_sentence: sentence.raw,
+                    words: words.to_vec(),
+                })
+        })
+        .collect()
+}
+
+/// Keeps what follows the last self-correction command of a clause.
+fn after_self_correction(words: &[String]) -> &[String] {
+    (0..words.len())
+        .rev()
+        .find(|&index| starts_with_self_correction(&words[index..]))
+        .map_or(words, |index| &words[index + 2..])
+}
+
+/// Weighs the words next to the first negation, the closest ones the most.
+/// Punctuation added by the model can split a long source clause, so words far
+/// from the negation say nothing about which output clause must carry it.
+fn negation_anchors<'a>(raw_sentence: &str, words: &'a [String]) -> Vec<(&'a str, usize)> {
+    let has_n_apostrophe = contains_french_n_apostrophe(raw_sentence);
+    let Some(position) = (0..words.len()).find(|&index| {
+        is_explicit_negation_word(&words[index])
+            || (has_n_apostrophe && words[index] == "n")
+            || words
+                .get(index..index + 2)
+                .is_some_and(is_english_contraction)
+    }) else {
+        return Vec::new();
+    };
+    let is_anchor = |word: &&String| !is_negation_component(word);
+    let before = words[..position].iter().rev().find(is_anchor);
+    let after = words[position..].iter().filter(is_anchor);
+    before
+        .map(|word| (word.as_str(), 3))
+        .into_iter()
+        .chain(after.map(String::as_str).zip([4, 2, 1]))
+        .collect()
 }
 
 fn negation_lost_by_instruction(input: &str, output: &str, allow_filler_removal: bool) -> bool {
-    let input_sentences = normalized_sentences(input);
-    let output_clauses = normalized_clauses(output);
+    let input_sentences: Vec<_> = {
+        let sentences = normalized_sentences(input);
+        let kept: Vec<bool> = (0..sentences.len())
+            .map(|index| !is_retraction_or_retracted(&sentences, index))
+            .collect();
+        sentences
+            .into_iter()
+            .zip(kept)
+            .filter_map(|(sentence, kept)| kept.then_some(sentence))
+            .collect()
+    };
+    let output_clauses = normalized_clauses(&normalized_sentences(output));
     let output_negations: usize = output_clauses
         .iter()
-        .map(|clause| negation_count(output, clause))
+        .map(|clause| negation_count(clause.raw_sentence, &clause.words))
         .sum();
     let mut required_negations = 0;
 
-    for (index, sentence) in input_sentences.iter().enumerate() {
-        if is_retraction_or_retracted(&input_sentences, index) {
-            continue;
-        }
-        let words: Vec<String> = required_sentence_words(&sentence.words)
+    for clause in normalized_clauses(&input_sentences) {
+        let words: Vec<String> = after_self_correction(&clause.words)
             .iter()
             .filter(|word| !allow_filler_removal || !is_filler_word(word))
             .cloned()
             .collect();
-        if !contains_negation(sentence.raw, &words) {
+        if !contains_negation(clause.raw_sentence, &words) {
             continue;
         }
         required_negations += 1;
 
-        let anchors: HashSet<&str> = words
-            .iter()
-            .map(String::as_str)
-            .filter(|word| !is_negation_component(word))
-            .collect();
-        let best_overlap = output_clauses
-            .iter()
-            .map(|clause| {
-                clause
-                    .iter()
-                    .filter(|word| anchors.contains(word.as_str()))
-                    .count()
-            })
-            .max()
-            .unwrap_or(0);
+        let anchors = negation_anchors(clause.raw_sentence, &words);
+        if anchors.is_empty() {
+            continue;
+        }
+        let overlap = |clause: &NormalizedClause<'_>| -> usize {
+            anchors
+                .iter()
+                .filter(|(anchor, _)| clause.words.iter().any(|word| word == anchor))
+                .map(|(_, weight)| weight)
+                .sum()
+        };
+        let best_overlap = output_clauses.iter().map(overlap).max().unwrap_or(0);
         if best_overlap == 0
             || !output_clauses.iter().any(|clause| {
-                clause
-                    .iter()
-                    .filter(|word| anchors.contains(word.as_str()))
-                    .count()
-                    == best_overlap
-                    && contains_negation(output, clause)
+                overlap(clause) == best_overlap
+                    && contains_negation(clause.raw_sentence, &clause.words)
             })
         {
             return true;
@@ -2040,6 +2081,86 @@ mod tests {
         );
 
         assert!(result.is_err());
+    }
+
+    #[test]
+    fn clean_polish_accepts_unchanged_text_with_a_negation_in_one_clause() {
+        for text in [
+            "On garde la version actuelle pour la démo et on ne touche pas au reste.",
+            "Je veux bien venir demain avec toute l'équipe mais je ne serai pas là avant midi.",
+            "Il faut que tu relises le document ce soir et surtout n'oublie pas la conclusion.",
+            "Send the report to the whole team today but don't share the budget.",
+            "Non. Je viendrai demain matin.",
+        ] {
+            let result = guard_builtin_polish_content(TEMPLATE_CLEAN, text, text);
+            assert_eq!(result.as_deref(), Ok(text));
+        }
+    }
+
+    #[test]
+    fn clean_polish_accepts_repairs_around_a_negation() {
+        for (input, output) in [
+            (
+                "so I think we should ship the bill tomorrow and not weight for the review",
+                "So I think we should ship the bill tomorrow and not wait for the review.",
+            ),
+            (
+                "il y a trop de bruit dans la salle de réunion je ne viens pas",
+                "Il y a trop de bruit dans la salle de réunion. Je ne viens pas.",
+            ),
+            (
+                "tu ne peut pas venir la salle est prise",
+                "Tu ne peux pas venir. La salle est prise.",
+            ),
+        ] {
+            let result = guard_builtin_polish_content(TEMPLATE_CLEAN, input, output);
+            assert_eq!(result.as_deref(), Ok(output));
+        }
+    }
+
+    #[test]
+    fn clean_polish_does_not_read_a_self_correction_as_a_negation() {
+        for (input, output) in [
+            (
+                "la réunion est décalée à jeudi non attends vendredi à quatorze heures",
+                "La réunion est décalée à vendredi à 14 heures.",
+            ),
+            (
+                "envoie le document à Julie non pardon à Sophie avant midi",
+                "Envoie le document à Sophie avant midi.",
+            ),
+            (
+                "new sync at three pm no wait four pm with the design team",
+                "New sync at 4 pm with the design team.",
+            ),
+        ] {
+            let result = guard_builtin_polish_content(TEMPLATE_CLEAN, input, output);
+            assert_eq!(result.as_deref(), Ok(output));
+        }
+    }
+
+    #[test]
+    fn clean_polish_rejects_a_negation_lost_or_moved_between_clauses() {
+        for (input, output) in [
+            (
+                "On garde la version actuelle et on ne touche pas au reste.",
+                "On garde la version actuelle et on touche au reste.",
+            ),
+            (
+                "Ne supprime pas la branche mais envoie le rapport.",
+                "Supprime la branche mais n'envoie pas le rapport.",
+            ),
+            (
+                "Ne touche pas à la prod et envoie le mail à Julie non pardon à Sophie.",
+                "Touche à la prod et envoie le mail à Sophie.",
+            ),
+            (
+                "il y a trop de bruit dans la salle je ne viens pas",
+                "Il y a trop de bruit dans la salle. Je viens.",
+            ),
+        ] {
+            assert!(guard_builtin_polish_content(TEMPLATE_CLEAN, input, output).is_err());
+        }
     }
 
     #[test]
