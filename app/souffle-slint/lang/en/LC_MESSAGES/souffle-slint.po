@@ -2057,7 +2057,7 @@ msgstr "Learn from corrections"
 
 #: ui/components/settings/dictionary_section.slint:76
 msgid "settings.dictionary.learningHint"
-msgstr "In Suggestions mode, Soufflé suggests corrections after pasting and during meetings. In Automatic mode, it learns only after pasting. Learning after a paste requires auto-paste to be on and to succeed. In every mode, your corrections during a meeting apply to the rest of that meeting if “Dictionary correction” is on."
+msgstr "In Suggestions mode, Soufflé suggests corrections after pasting and during meetings. In Automatic mode, it adds a term once you have made the same correction after pasting two dictations, and tells you so with an Undo button. Learning after a paste requires auto-paste to be on and to succeed. In every mode, your corrections during a meeting apply to the rest of that meeting if “Dictionary correction” is on."
 
 #: ui/components/settings/dictionary_section.slint:108
 msgid "settings.dictionary.suggestions.title"

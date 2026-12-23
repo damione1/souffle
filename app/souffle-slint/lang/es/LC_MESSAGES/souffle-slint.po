@@ -2441,7 +2441,7 @@ msgstr "Aprender de las correcciones"
 
 #: ui/components/settings/dictionary_section.slint:76
 msgid "settings.dictionary.learningHint"
-msgstr "El modo “Sugerencias” propone correcciones después de pegar y durante una reunión. El modo “Automático” solo aprende después de pegar. Para aprender después de pegar, el pegado automático debe estar activado y completarse. En cualquier modo, tus correcciones durante una reunión se aplican al resto de esa reunión si “Corrección con diccionario” está activada."
+msgstr "El modo “Sugerencias” propone correcciones después de pegar y durante una reunión. El modo “Automático” añade un término cuando has hecho la misma corrección después de pegar dos dictados, y te avisa con un botón “Deshacer”. Para aprender después de pegar, el pegado automático debe estar activado y completarse. En cualquier modo, tus correcciones durante una reunión se aplican al resto de esa reunión si “Corrección con diccionario” está activada."
 
 #: ui/components/settings/dictionary_section.slint:108
 msgid "settings.dictionary.suggestions.title"

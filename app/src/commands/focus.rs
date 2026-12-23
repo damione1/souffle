@@ -10,8 +10,3 @@ pub fn frontmost_app_name() -> Result<Option<String>, String> {
 pub fn read_selected_text() -> Result<Option<String>, String> {
     ax_text::selected_text()
 }
-
-/// Full value of the focused accessibility element, if readable.
-pub fn read_focused_text() -> Result<Option<String>, String> {
-    ax_text::focused_text()
-}

@@ -2071,7 +2071,7 @@ msgstr "Apprentissage depuis les corrections"
 
 #: ui/components/settings/dictionary_section.slint:76
 msgid "settings.dictionary.learningHint"
-msgstr "Le mode « Suggestions » propose des corrections après un collage et pendant une réunion. Le mode « Automatique » n'apprend qu'après un collage. L'apprentissage après collage demande que le collage automatique soit activé et réussisse. Quel que soit le mode, vos corrections en réunion s'appliquent à la suite de celle-ci si « Correction par dictionnaire » est activée."
+msgstr "Le mode « Suggestions » propose des corrections après un collage et pendant une réunion. Le mode « Automatique » ajoute un terme quand vous avez fait la même correction après le collage de deux dictées, et vous le signale avec un bouton « Annuler ». L'apprentissage après collage demande que le collage automatique soit activé et réussisse. Quel que soit le mode, vos corrections en réunion s'appliquent à la suite de celle-ci si « Correction par dictionnaire » est activée."
 
 #: ui/components/settings/dictionary_section.slint:108
 msgid "settings.dictionary.suggestions.title"

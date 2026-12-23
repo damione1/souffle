@@ -36,7 +36,7 @@ fn is_listed(folded: &str) -> bool {
 
 /// The form the lists are stored in: lowercase, no accent, ligatures spelled
 /// out. Must stay the fold of `scripts/build_lexicon.py`.
-fn fold(word: &str) -> String {
+pub(super) fn fold(word: &str) -> String {
     let mut folded = String::with_capacity(word.len());
     for c in word.nfd().filter(|c| !is_combining_mark(*c)) {
         match c {

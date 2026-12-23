@@ -170,6 +170,17 @@ pub const CREATE_DICTIONARY_SUGGESTIONS: &str = "
     );
 ";
 
+/// One row per dictation in which the user made the correction, until there are
+/// enough of them to learn it. Only the word pair, never the text around it.
+pub const CREATE_DICTIONARY_OBSERVATIONS: &str = "
+    CREATE TABLE IF NOT EXISTS dictionary_observations (
+        misspelling_key TEXT NOT NULL,
+        term_key TEXT NOT NULL,
+        dictation_id TEXT NOT NULL,
+        PRIMARY KEY (misspelling_key, term_key, dictation_id)
+    );
+";
+
 /// Voice snippets (SOU-035). `trigger_key` is the case- and accent-folded
 /// form of `trigger` (see `db::snippets::fold_trigger`); uniqueness lives on
 /// it so two spellings of one trigger never coexist.

@@ -6,15 +6,21 @@ use crate::lock_ext::MutexExt;
 use super::Database;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum DictionaryCorrectionSource {
-    PostPaste,
+pub enum DictionaryCorrectionSource<'a> {
+    /// Made in the field this dictation was pasted into.
+    PostPaste {
+        dictation_id: &'a str,
+    },
     LiveMeeting,
 }
 
-impl DictionaryCorrectionSource {
+/// How [`DictionaryCorrectionSource::PostPaste`] is stored.
+const POST_PASTE: i64 = 0;
+
+impl DictionaryCorrectionSource<'_> {
     fn database_value(self) -> i64 {
         match self {
-            Self::PostPaste => 0,
+            Self::PostPaste { .. } => POST_PASTE,
             Self::LiveMeeting => 1,
         }
     }
@@ -25,6 +31,27 @@ pub struct DictionarySuggestion {
     pub id: i64,
     pub misspelling: String,
     pub term: String,
+}
+
+/// Dictations in which the same correction has to be made before Automatic
+/// turns it into a rule: made once, it may be a rewording.
+const DICTATIONS_TO_LEARN: i64 = 2;
+
+/// What automatic learning added to the dictionary, for the user to undo.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LearnedAlias {
+    pub term: String,
+    pub(crate) misspelling: String,
+    pub(crate) entry_id: i64,
+    pub(crate) addition: Addition,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Addition {
+    /// The term was not in the dictionary.
+    Entry,
+    /// The term was there and only got one more alias.
+    Alias,
 }
 
 fn normalized(value: &str) -> String {
@@ -48,14 +75,19 @@ impl SuggestionState {
 
 /// The canonical learning upsert, shared by automatic learning and acceptance.
 /// Its caller holds a transaction, so alias merges cannot lose concurrent edits.
-fn upsert_alias(conn: &Connection, term: &str, misspelling: &str) -> Result<bool, String> {
+/// `None` when the term already has the alias, else the entry it is in now.
+fn upsert_alias(
+    conn: &Connection,
+    term: &str,
+    misspelling: &str,
+) -> Result<Option<(i64, Addition)>, String> {
     let entry = find_term(conn, term)?;
     if let Some((id, existing_term, pronunciation)) = entry {
         if pronunciation_aliases(&existing_term, pronunciation.as_deref())
             .iter()
             .any(|alias| normalized(alias) == normalized(misspelling))
         {
-            return Ok(false);
+            return Ok(None);
         }
         let aliases = match pronunciation
             .as_deref()
@@ -70,6 +102,7 @@ fn upsert_alias(conn: &Connection, term: &str, misspelling: &str) -> Result<bool
             params![aliases, id],
         )
         .map_err(|e| format!("Merge dictionary alias: {e}"))?;
+        Ok(Some((id, Addition::Alias)))
     } else {
         conn.execute(
             "INSERT INTO dictionary (term, phonetic_code, created_at) VALUES (?1, ?2, ?3)",
@@ -80,8 +113,23 @@ fn upsert_alias(conn: &Connection, term: &str, misspelling: &str) -> Result<bool
             ],
         )
         .map_err(|e| format!("Insert learned dictionary entry: {e}"))?;
+        Ok(Some((conn.last_insert_rowid(), Addition::Entry)))
     }
-    Ok(true)
+}
+
+/// Whether there is nothing to learn from the pair: the dictionary has it, or
+/// it wrote the "misheard" word itself, which is one of its terms.
+fn is_known(conn: &Connection, misspelling: &str, term: &str) -> Result<bool, String> {
+    if find_term(conn, misspelling)?.is_some() {
+        return Ok(true);
+    }
+    Ok(
+        find_term(conn, term)?.is_some_and(|(_, existing_term, pronunciation)| {
+            pronunciation_aliases(&existing_term, pronunciation.as_deref())
+                .iter()
+                .any(|alias| normalized(alias) == normalized(misspelling))
+        }),
+    )
 }
 
 type LearnedTerm = (i64, String, Option<String>);
@@ -109,15 +157,112 @@ fn find_term(conn: &Connection, term: &str) -> Result<Option<LearnedTerm>, Strin
 }
 
 impl Database {
-    pub fn upsert_dictionary_alias(&self, term: &str, misspelling: &str) -> Result<bool, String> {
+    /// Counts a correction made in `dictation_id` and adds it to the
+    /// dictionary once enough dictations had it. `None` when nothing was
+    /// added: too early, already known, or refused by the user before.
+    pub fn observe_correction(
+        &self,
+        misspelling: &str,
+        term: &str,
+        dictation_id: &str,
+    ) -> Result<Option<LearnedAlias>, String> {
         let mut conn = self.conn.acquire()?;
         let tx = conn
             .transaction()
-            .map_err(|e| format!("Begin alias upsert: {e}"))?;
-        let changed = upsert_alias(&tx, term, misspelling)?;
+            .map_err(|e| format!("Begin correction count: {e}"))?;
+        let keys = (normalized(misspelling), normalized(term));
+        let refused: bool = tx
+            .query_row(
+                "SELECT EXISTS(SELECT 1 FROM dictionary_suggestions WHERE misspelling_key = ?1 AND term_key = ?2 AND state = ?3)",
+                params![keys.0, keys.1, SuggestionState::Dismissed.database_value()],
+                |row| row.get(0),
+            )
+            .map_err(|e| format!("Read refused correction: {e}"))?;
+        if refused || is_known(&tx, misspelling, term)? {
+            return Ok(None);
+        }
+        tx.execute(
+            "INSERT INTO dictionary_observations (misspelling_key, term_key, dictation_id) VALUES (?1, ?2, ?3) ON CONFLICT DO NOTHING",
+            params![keys.0, keys.1, dictation_id],
+        )
+        .map_err(|e| format!("Count correction: {e}"))?;
+        let dictations: i64 = tx
+            .query_row(
+                "SELECT COUNT(*) FROM dictionary_observations WHERE misspelling_key = ?1 AND term_key = ?2",
+                params![keys.0, keys.1],
+                |row| row.get(0),
+            )
+            .map_err(|e| format!("Read correction count: {e}"))?;
+        let mut learned = None;
+        if dictations >= DICTATIONS_TO_LEARN {
+            learned =
+                upsert_alias(&tx, term, misspelling)?.map(|(entry_id, addition)| LearnedAlias {
+                    term: term.trim().to_string(),
+                    misspelling: misspelling.trim().to_string(),
+                    entry_id,
+                    addition,
+                });
+            for table in ["dictionary_observations", "dictionary_suggestions"] {
+                tx.execute(
+                    &format!("DELETE FROM {table} WHERE misspelling_key = ?1 AND term_key = ?2"),
+                    params![keys.0, keys.1],
+                )
+                .map_err(|e| format!("Clear learned correction: {e}"))?;
+            }
+        }
         tx.commit()
-            .map_err(|e| format!("Commit alias upsert: {e}"))?;
-        Ok(changed)
+            .map_err(|e| format!("Commit correction count: {e}"))?;
+        Ok(learned)
+    }
+
+    /// Takes back exactly what [`Self::observe_correction`] added, and keeps
+    /// the refusal so the pair is never learned or suggested again.
+    pub fn undo_learned_alias(&self, learned: &LearnedAlias) -> Result<(), String> {
+        let mut conn = self.conn.acquire()?;
+        let tx = conn
+            .transaction()
+            .map_err(|e| format!("Begin undo of a learned alias: {e}"))?;
+        let entry: Option<(String, Option<String>)> = tx
+            .query_row(
+                "SELECT term, phonetic_code FROM dictionary WHERE id = ?1",
+                params![learned.entry_id],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )
+            .optional()
+            .map_err(|e| format!("Read learned entry: {e}"))?;
+        if let Some((term, pronunciation)) = entry {
+            let mut aliases = pronunciation_aliases(&term, pronunciation.as_deref());
+            aliases.retain(|alias| normalized(alias) != normalized(&learned.misspelling));
+            // A learned entry left without an alias would still correct what
+            // sounds like it.
+            if learned.addition == Addition::Entry && aliases.is_empty() {
+                tx.execute(
+                    "DELETE FROM dictionary WHERE id = ?1",
+                    params![learned.entry_id],
+                )
+            } else {
+                let aliases = (!aliases.is_empty()).then(|| aliases.join(", "));
+                tx.execute(
+                    "UPDATE dictionary SET phonetic_code = ?1 WHERE id = ?2",
+                    params![aliases, learned.entry_id],
+                )
+            }
+            .map_err(|e| format!("Undo learned alias: {e}"))?;
+        }
+        tx.execute(
+            "INSERT INTO dictionary_suggestions (misspelling, term, misspelling_key, term_key, source, state) VALUES (?1, ?2, ?3, ?4, ?5, ?6) ON CONFLICT(misspelling_key, term_key) DO UPDATE SET state = excluded.state",
+            params![
+                learned.misspelling,
+                learned.term,
+                normalized(&learned.misspelling),
+                normalized(&learned.term),
+                POST_PASTE,
+                SuggestionState::Dismissed.database_value()
+            ],
+        )
+        .map_err(|e| format!("Remember refused correction: {e}"))?;
+        tx.commit()
+            .map_err(|e| format!("Commit undo of a learned alias: {e}"))
     }
 
     /// Saves what the user typed for a term in a transcript word's popover:
@@ -146,14 +291,10 @@ impl Database {
         &self,
         misspelling: &str,
         term: &str,
-        source: DictionaryCorrectionSource,
+        source: DictionaryCorrectionSource<'_>,
     ) -> Result<bool, String> {
         let conn = self.conn.acquire()?;
-        if let Some((_, existing_term, pronunciation)) = find_term(&conn, term)?
-            && pronunciation_aliases(&existing_term, pronunciation.as_deref())
-                .iter()
-                .any(|alias| normalized(alias) == normalized(misspelling))
-        {
+        if is_known(&conn, misspelling, term)? {
             return Ok(false);
         }
         let inserted = conn.execute(
@@ -206,7 +347,7 @@ impl Database {
             .map_err(|e| format!("Read suggestion for acceptance: {e}"))?;
         let changed = match pair {
             Some((misspelling, term)) => {
-                let changed = upsert_alias(&tx, &term, &misspelling)?;
+                let changed = upsert_alias(&tx, &term, &misspelling)?.is_some();
                 tx.execute(
                     "DELETE FROM dictionary_suggestions WHERE id = ?1",
                     params![id],
@@ -319,6 +460,11 @@ mod tests {
     use super::*;
     use crate::test_helpers::fixtures::test_db;
 
+    const POST_PASTED: DictionaryCorrectionSource<'static> =
+        DictionaryCorrectionSource::PostPaste {
+            dictation_id: "dictation",
+        };
+
     #[test]
     fn saving_an_alias_for_a_known_term_adds_it_to_the_ones_it_has() {
         let (db, _dir) = test_db();
@@ -360,12 +506,8 @@ mod tests {
         let existing = db
             .add_dictionary_entry("Kubernetes", Some("kubes"), Some("tech"))
             .unwrap();
-        db.suggest_dictionary_alias(
-            "Kubernetis",
-            "KUBERNETES",
-            DictionaryCorrectionSource::PostPaste,
-        )
-        .unwrap();
+        db.suggest_dictionary_alias("Kubernetis", "KUBERNETES", POST_PASTED)
+            .unwrap();
         let id = db.list_dictionary_suggestions().unwrap()[0].id;
         assert!(db.accept_dictionary_suggestion(id).unwrap());
         assert!(!db.accept_dictionary_suggestion(id).unwrap());
@@ -394,12 +536,8 @@ mod tests {
         let (db, _dir) = test_db();
         let db = std::sync::Arc::new(db);
         for misspelling in ["Kubernetis", "Kubernates"] {
-            db.suggest_dictionary_alias(
-                misspelling,
-                "Kubernetes",
-                DictionaryCorrectionSource::PostPaste,
-            )
-            .unwrap();
+            db.suggest_dictionary_alias(misspelling, "Kubernetes", POST_PASTED)
+                .unwrap();
         }
         let pending = db.list_dictionary_suggestions().unwrap();
         let workers = (0..8)
@@ -428,17 +566,96 @@ mod tests {
     #[test]
     fn failed_acceptance_keeps_pending_pair_and_rolls_back_dictionary_write() {
         let (db, _dir) = test_db();
-        db.suggest_dictionary_alias(
-            "Kubernetis",
-            "Kubernetes",
-            DictionaryCorrectionSource::PostPaste,
-        )
-        .unwrap();
+        db.suggest_dictionary_alias("Kubernetis", "Kubernetes", POST_PASTED)
+            .unwrap();
         let pending = db.list_dictionary_suggestions().unwrap();
         db.conn.acquire().unwrap().execute_batch("CREATE TRIGGER fail_accept BEFORE DELETE ON dictionary_suggestions BEGIN SELECT RAISE(ABORT, 'injected failure'); END;").unwrap();
         assert!(db.accept_dictionary_suggestion(pending[0].id).is_err());
         assert_eq!(db.list_dictionary_suggestions().unwrap(), pending);
         assert!(db.list_dictionary_entries().unwrap().is_empty());
+    }
+
+    fn corrected(db: &Database, dictated: &str) -> String {
+        crate::filter::correct_dictation(db.list_dictionary_entries().unwrap(), dictated)
+    }
+
+    #[test]
+    fn a_correction_becomes_a_rule_in_its_second_dictation_and_not_before() {
+        let (db, dir) = test_db();
+        let observe =
+            |db: &Database, id: &str| db.observe_correction("Kubernetis", "Kubernetes", id);
+        assert_eq!(observe(&db, "first").unwrap(), None);
+        assert_eq!(observe(&db, "first").unwrap(), None, "same dictation");
+        assert_eq!(corrected(&db, "sur Kubernetis"), "sur Kubernetis");
+        drop(db);
+
+        let db = Database::open(&dir.path().join("test.db")).unwrap();
+        let learned = db
+            .observe_correction("KUBERNETIS", "Kubernetes", "second")
+            .unwrap()
+            .expect("two dictations had it");
+        assert_eq!(learned.term, "Kubernetes");
+        assert_eq!(corrected(&db, "sur Kubernetis"), "sur Kubernetes");
+        assert_eq!(observe(&db, "third").unwrap(), None, "already known");
+        assert_eq!(db.list_dictionary_entries().unwrap().len(), 1);
+    }
+
+    #[test]
+    fn an_undone_rule_stops_applying_and_is_never_learned_or_suggested_again() {
+        let (db, _dir) = test_db();
+        let observe = |id: &str| db.observe_correction("Kubernetis", "Kubernetes", id);
+        observe("first").unwrap();
+        let learned = observe("second").unwrap().unwrap();
+        db.undo_learned_alias(&learned).unwrap();
+        db.undo_learned_alias(&learned).unwrap();
+        assert_eq!(corrected(&db, "sur Kubernetis"), "sur Kubernetis");
+        for id in ["third", "fourth", "fifth"] {
+            assert_eq!(observe(id).unwrap(), None);
+        }
+        assert!(
+            !db.suggest_dictionary_alias("Kubernetis", "Kubernetes", POST_PASTED)
+                .unwrap()
+        );
+        assert!(db.list_dictionary_entries().unwrap().is_empty());
+        assert!(db.list_dictionary_suggestions().unwrap().is_empty());
+    }
+
+    #[test]
+    fn undoing_an_alias_gives_an_existing_entry_back_as_it_was() {
+        let (db, _dir) = test_db();
+        db.add_dictionary_entry("Kubernetes", Some("kubes"), Some("tech"))
+            .unwrap();
+        db.suggest_dictionary_alias("Cubernetis", "kubernetes", POST_PASTED)
+            .unwrap();
+        db.observe_correction("Cubernetis", "kubernetes", "first")
+            .unwrap();
+        let learned = db
+            .observe_correction("Cubernetis", "kubernetes", "second")
+            .unwrap()
+            .unwrap();
+        assert!(db.list_dictionary_suggestions().unwrap().is_empty());
+        let pronunciation = || {
+            db.list_dictionary_entries().unwrap()[0]
+                .pronunciation
+                .clone()
+        };
+        assert_eq!(pronunciation().as_deref(), Some("kubes, Cubernetis"));
+        db.undo_learned_alias(&learned).unwrap();
+        assert_eq!(pronunciation().as_deref(), Some("kubes"));
+    }
+
+    #[test]
+    fn a_term_of_the_dictionary_never_becomes_the_alias_of_another() {
+        let (db, _dir) = test_db();
+        db.add_dictionary_entry("Kubernetis", None, None).unwrap();
+        for id in ["first", "second", "third"] {
+            assert_eq!(
+                db.observe_correction("Kubernetis", "Kubernetes", id)
+                    .unwrap(),
+                None
+            );
+        }
+        assert_eq!(db.list_dictionary_entries().unwrap().len(), 1);
     }
 
     #[test]
@@ -509,6 +726,48 @@ mod tests {
         let sidecar = souffle_mcp::db::McpDb::open(&path).unwrap();
         assert_eq!(
             sidecar.schema_version().unwrap(),
+            souffle_schema::SCHEMA_VERSION
+        );
+    }
+
+    #[test]
+    fn v21_migration_counts_corrections_and_keeps_the_dictionary() {
+        let (db, dir) = test_db();
+        db.add_dictionary_entry("Ollama", Some("olama"), Some("tech"))
+            .unwrap();
+        db.suggest_dictionary_alias("Kubernetis", "Kubernetes", POST_PASTED)
+            .unwrap();
+        db.conn
+            .acquire()
+            .unwrap()
+            .execute_batch(
+                "DROP TABLE dictionary_observations; UPDATE schema_version SET version = 20;",
+            )
+            .unwrap();
+        let entries = |db: &Database| format!("{:?}", db.list_dictionary_entries().unwrap());
+        let before = (entries(&db), db.list_dictionary_suggestions().unwrap());
+        drop(db);
+
+        let path = dir.path().join("test.db");
+        let db = Database::open(&path).unwrap();
+        assert_eq!(
+            (entries(&db), db.list_dictionary_suggestions().unwrap()),
+            before
+        );
+        assert_eq!(
+            db.observe_correction("Damian", "Damien", "first").unwrap(),
+            None
+        );
+        assert!(
+            db.observe_correction("Damian", "Damien", "second")
+                .unwrap()
+                .is_some()
+        );
+        assert_eq!(
+            souffle_mcp::db::McpDb::open(&path)
+                .unwrap()
+                .schema_version()
+                .unwrap(),
             souffle_schema::SCHEMA_VERSION
         );
     }

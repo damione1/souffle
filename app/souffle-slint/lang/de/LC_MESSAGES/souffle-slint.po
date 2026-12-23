@@ -2441,7 +2441,7 @@ msgstr "Aus Korrekturen lernen"
 
 #: ui/components/settings/dictionary_section.slint:76
 msgid "settings.dictionary.learningHint"
-msgstr "Im Modus „Vorschläge“ schlägt Soufflé nach dem Einsetzen und während eines Meetings Korrekturen vor. Im Modus „Automatisch“ lernt Soufflé nur nach dem Einsetzen. Dafür muss das automatische Einsetzen aktiviert sein und gelingen. In jedem Modus gelten deine Korrekturen aus einem Meeting für dessen weiteren Verlauf, wenn „Korrektur per Wörterbuch“ aktiviert ist."
+msgstr "Im Modus „Vorschläge“ schlägt Soufflé nach dem Einsetzen und während eines Meetings Korrekturen vor. Im Modus „Automatisch“ nimmt Soufflé einen Begriff auf, sobald du nach dem Einsetzen von zwei Diktaten dieselbe Korrektur vorgenommen hast, und weist dich mit der Schaltfläche „Widerrufen“ darauf hin. Zum Lernen nach dem Einsetzen muss das automatische Einsetzen aktiviert sein und gelingen. In jedem Modus gelten deine Korrekturen aus einem Meeting für dessen weiteren Verlauf, wenn „Korrektur per Wörterbuch“ aktiviert ist."
 
 #: ui/components/settings/dictionary_section.slint:108
 msgid "settings.dictionary.suggestions.title"
