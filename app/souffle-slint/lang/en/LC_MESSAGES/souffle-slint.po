@@ -2900,7 +2900,7 @@ msgstr ""
 
 #: ui/components/onboarding/permissions_step.slint:55
 msgid "permissions.denied"
-msgstr "Denied. Open System Settings to allow it."
+msgstr "Denied. Allow it in System Settings, then relaunch Soufflé."
 
 #: ui/components/onboarding/permissions_step.slint:56
 msgid "permissions.noMicrophone"

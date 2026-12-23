@@ -3279,7 +3279,7 @@ msgstr "Bedienungshilfen verweigert? Öffne Systemeinstellungen > Datenschutz & 
 
 #: ui/components/onboarding/permissions_step.slint:55
 msgid "permissions.denied"
-msgstr "Verweigert. Öffne die Systemeinstellungen, um den Zugriff zu erlauben."
+msgstr "Verweigert. Erlaube den Zugriff in den Systemeinstellungen und starte Soufflé dann neu."
 
 #: ui/components/onboarding/permissions_step.slint:56
 msgid "permissions.noMicrophone"

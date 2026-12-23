@@ -2917,7 +2917,7 @@ msgstr ""
 
 #: ui/components/onboarding/permissions_step.slint:55
 msgid "permissions.denied"
-msgstr "Refusé. Ouvrez Réglages Système pour l'autoriser."
+msgstr "Refusé. Autorisez-le dans Réglages Système, puis relancez Soufflé."
 
 #: ui/components/onboarding/permissions_step.slint:56
 msgid "permissions.noMicrophone"

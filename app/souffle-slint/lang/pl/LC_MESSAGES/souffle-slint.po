@@ -3299,7 +3299,7 @@ msgstr "Odmówiono dostępu? Otwórz Ustawienia systemowe > Prywatność i ochro
 
 #: ui/components/onboarding/permissions_step.slint:55
 msgid "permissions.denied"
-msgstr "Odmówiono dostępu. Otwórz Ustawienia systemowe, aby zezwolić."
+msgstr "Odmówiono dostępu. Zezwól na niego w Ustawieniach systemowych, a potem uruchom ponownie Soufflé."
 
 #: ui/components/onboarding/permissions_step.slint:56
 msgid "permissions.noMicrophone"
