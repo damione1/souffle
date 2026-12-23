@@ -2429,7 +2429,7 @@ msgstr "Impara dalle correzioni"
 
 #: ui/components/settings/dictionary_section.slint:76
 msgid "settings.dictionary.learningHint"
-msgstr "La modalità “Suggerimenti” propone correzioni dopo che il testo è stato incollato e durante una riunione. La modalità “Automatico” impara solo dopo che il testo è stato incollato. In questo caso l'opzione “Incolla automaticamente dopo la dettatura” deve essere attiva e l'operazione deve riuscire. In ogni modalità, le correzioni fatte in una riunione valgono per il resto della riunione se “Correzione con dizionario” è attiva."
+msgstr "La modalità “Suggerimenti” propone correzioni dopo che il testo è stato incollato e durante una riunione. La modalità “Automatico” aggiunge un termine quando hai fatto la stessa correzione dopo aver incollato due dettature, e te lo segnala con un pulsante “Annulla”. Per imparare dal testo incollato, l'opzione “Incolla automaticamente dopo la dettatura” deve essere attiva e l'operazione deve riuscire. In ogni modalità, le correzioni fatte in una riunione valgono per il resto della riunione se “Correzione con dizionario” è attiva."
 
 #: ui/components/settings/dictionary_section.slint:108
 msgid "settings.dictionary.suggestions.title"

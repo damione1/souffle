@@ -2915,8 +2915,8 @@ async fn finalize_dictation(
     let outcome = rewrite.outcome;
     souffle_lib::commands::finish_dictation_entry(
         Arc::clone(&handle),
-        entry_id,
-        raw_text,
+        entry_id.clone(),
+        raw_text.clone(),
         final_text.clone(),
         rewrite,
     )?;
@@ -2934,8 +2934,12 @@ async fn finalize_dictation(
         edit_learning::schedule(
             handle,
             settings.dictionary_learning_mode,
-            final_text,
-            focused_app,
+            edit_learning::PastedDictation {
+                entry_id,
+                pasted: final_text,
+                heard: raw_text,
+                target_app: focused_app,
+            },
         );
     } else {
         souffle_lib::commands::copy_text(final_text)?;
@@ -6823,6 +6827,7 @@ fn wire_callbacks(
     let settings_io_for_learn = settings_io.clone();
     window.on_settings_dictionary_learning_mode_changed(move |mode| {
         let backend_mode = settings_ui::dictionary_learning_from_slint(mode);
+        edit_learning::cancel_pending();
         save_settings_field(
             &settings_io_for_learn,
             souffle_lib::commands::SettingsSaveLane::General,

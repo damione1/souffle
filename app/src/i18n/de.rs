@@ -40,6 +40,8 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
         reformulating: "Überarbeiten …",
         too_short: "Zu kurz, sprich etwas länger",
         original_kept: "Nicht überarbeitet, Originaltext beibehalten",
+        learned: "„{term}“ zum Wörterbuch hinzugefügt",
+        undo: "Widerrufen",
         words: Counted::OneOther {
             one: "{count} Wort",
             other: "{count} Wörter",

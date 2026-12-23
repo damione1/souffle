@@ -40,6 +40,8 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
         reformulating: "Bijschaven…",
         too_short: "Te kort, spreek iets langer",
         original_kept: "Niet bijgeschaafd, oorspronkelijke tekst behouden",
+        learned: "“{term}” toegevoegd aan de woordenlijst",
+        undo: "Herstel",
         words: Counted::OneOther {
             one: "{count} woord",
             other: "{count} woorden",

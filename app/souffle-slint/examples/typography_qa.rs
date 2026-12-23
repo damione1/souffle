@@ -2,7 +2,7 @@
 //! recording, network, permissions or user preferences are accessed.
 //! SOU276_SURFACE=home|settings-{transcription,ai,audio,interface,meetings,system}
 //! |onboarding-{permissions,microphone,model,shortcut}[-<state>] (typography_qa/wizard.rs)|detail|meeting|dictation
-//! |permissions|update|whats-new|specimen|hud-{dictation,meeting,polishing,loading,finalizing}[-compact]
+//! |permissions|update|whats-new|specimen|hud-{dictation,meeting,polishing,loading,finalizing,learned}[-compact]
 //! |empty|error|loading|detail-{empty,error,loading}
 //! |alerts|search-empty|detail-{transcript,no-summary,no-provider,no-audio}|update-{downloading,failed}
 //! |live-editor[-error|-loading]|settings-suggestions[-empty|-error|-loading]
@@ -537,10 +537,13 @@ fn main() {
                 PillPanelMode::Finalizing
             } else if surface.starts_with("hud-notice") {
                 PillPanelMode::Notice
+            } else if surface.starts_with("hud-learned") {
+                PillPanelMode::Learned
             } else {
                 PillPanelMode::Dictation
             };
             let strings = &UiLocale::from_setting(&lang).strings().pill;
+            let learned = souffle_lib::i18n::fill(strings.learned, &[("term", &"Kubernetes")]);
             let title = CString::new(match mode {
                 PillPanelMode::Dictation => strings.dictating,
                 PillPanelMode::Meeting => "",
@@ -548,6 +551,7 @@ fn main() {
                 PillPanelMode::Loading => strings.loading_listening,
                 PillPanelMode::Finalizing => strings.finalizing,
                 PillPanelMode::Notice => strings.too_short,
+                PillPanelMode::Learned => &learned,
             })
             .unwrap();
             let a11y = CString::new(match mode {
@@ -557,9 +561,15 @@ fn main() {
                 PillPanelMode::Loading => strings.loading_listening,
                 PillPanelMode::Finalizing => strings.finalizing_a11y,
                 PillPanelMode::Notice => strings.too_short_a11y,
+                PillPanelMode::Learned => &learned,
             })
             .unwrap();
-            let stop = CString::new(strings.stop_recording).unwrap();
+            let stop = CString::new(if mode == PillPanelMode::Learned {
+                strings.undo
+            } else {
+                strings.stop_recording
+            })
+            .unwrap();
             let live = CString::new(match mode {
                 PillPanelMode::Dictation | PillPanelMode::Finalizing
                     if !surface.ends_with("-compact") =>
@@ -571,7 +581,8 @@ fn main() {
                 | PillPanelMode::Polishing
                 | PillPanelMode::Loading
                 | PillPanelMode::Finalizing
-                | PillPanelMode::Notice => String::new(),
+                | PillPanelMode::Notice
+                | PillPanelMode::Learned => String::new(),
             })
             .unwrap();
             unsafe {

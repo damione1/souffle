@@ -1,16 +1,29 @@
 //! Guards on machine-learned misspelling→term pairs.
 //!
-//! User-typed pronunciations may rewrite a stopword. A pair inferred from an
+//! User-typed pronunciations may rewrite any word. A pair inferred from an
 //! edit may not: it has to look like a recognition error (phonetically close)
-//! and must not start from a protected function word.
+//! of a word the lexicon does not know, not like an ordinary word put in the
+//! plural or conjugated.
 
 use strsim::normalized_levenshtein;
+
+use super::lexicon::{fold, is_common_word};
 
 /// Cap on pairs learned from one edit. Beyond this the edit is a rewrite,
 /// not a handful of ASR fixes, and nothing is learned from it.
 pub(crate) const MAX_LEARNED_PAIRS: usize = 8;
 
 const MIN_TOKEN_LEN: usize = 3;
+
+/// Shortest stem two forms of one word share.
+const MIN_STEM_LEN: usize = 3;
+
+/// French and English endings, without accents, that a plural, an agreement
+/// or a conjugation adds, removes or swaps. Only reached by words the lexicon
+/// does not hold, which already lists the inflected forms of common ones.
+const INFLECTIONS: [&str; 14] = [
+    "", "e", "s", "es", "x", "r", "er", "z", "ez", "nt", "ent", "d", "ed", "ing",
+];
 
 /// Same floor as derived phonetic matches in the dictionary filter.
 pub(crate) const PHONETIC_SIMILARITY_FLOOR: f64 = 0.65;
@@ -68,12 +81,52 @@ pub(crate) fn is_learned_pair_acceptable(misspelling: &str, term: &str) -> bool 
     if misspelling.eq_ignore_ascii_case(term) {
         return false;
     }
-    let miss_lower = misspelling.to_lowercase();
-    if is_protected_stopword(&miss_lower) {
+    if !is_one_word(misspelling) || !is_one_word(term) || differ_only_by_digits(misspelling, term) {
         return false;
     }
+    if is_common_word(misspelling) || is_common_word(term) || is_inflection(misspelling, term) {
+        return false;
+    }
+    let miss_lower = misspelling.to_lowercase();
     let similarity = normalized_levenshtein(&miss_lower, &term.to_lowercase());
     similarity >= PHONETIC_SIMILARITY_FLOOR
+}
+
+/// An address, a path or two words run together is no vocabulary, and a comma
+/// would split the alias it is stored as.
+fn is_one_word(token: &str) -> bool {
+    token
+        .chars()
+        .all(|c| c.is_alphanumeric() || matches!(c, '\'' | '’' | '-' | '.' | '_'))
+}
+
+/// Another date, time or version number is another fact, not a better spelling.
+fn differ_only_by_digits(misspelling: &str, term: &str) -> bool {
+    let letters = |text: &str| {
+        text.chars()
+            .filter(|c| !c.is_numeric())
+            .flat_map(char::to_lowercase)
+            .collect::<String>()
+    };
+    letters(misspelling) == letters(term)
+}
+
+/// Whether both are forms of one word. A term with a capital is a name, which
+/// has no plural to agree with: "Kubernete" to "Kubernetes" is a real fix.
+fn is_inflection(misspelling: &str, term: &str) -> bool {
+    if term.chars().any(char::is_uppercase) {
+        return false;
+    }
+    let (heard, typed) = (fold(misspelling), fold(term));
+    let stem = heard
+        .char_indices()
+        .zip(typed.chars())
+        .find(|((_, left), right)| left != right)
+        .map_or(heard.len().min(typed.len()), |((offset, _), _)| offset);
+    heard != typed
+        && heard[..stem].chars().count() >= MIN_STEM_LEN
+        && INFLECTIONS.contains(&&heard[stem..])
+        && INFLECTIONS.contains(&&typed[stem..])
 }
 
 #[cfg(test)]
@@ -93,7 +146,43 @@ mod tests {
     }
 
     #[test]
+    fn rejects_an_agreement_a_conjugation_and_ordinary_words() {
+        for (heard, typed) in [
+            ("rapport", "rapports"),
+            ("rapports", "rapport"),
+            ("déployer", "déployé"),
+            ("envoie", "envoies"),
+            ("report", "reports"),
+            ("refactorer", "refactoré"),
+            ("kubectl", "kubectls"),
+            ("deploiment", "déploiement"),
+        ] {
+            assert!(!is_learned_pair_acceptable(heard, typed), "{heard} {typed}");
+        }
+    }
+
+    #[test]
+    fn rejects_another_number_and_what_is_not_one_word() {
+        for (heard, typed) in [
+            ("1400", "1500"),
+            ("14h30", "14h35"),
+            ("GPT4", "GPT5"),
+            ("exempel@test.org", "exemple@test.org"),
+            ("Olama,puis", "Ollama,puis"),
+        ] {
+            assert!(!is_learned_pair_acceptable(heard, typed), "{heard} {typed}");
+        }
+    }
+
+    #[test]
     fn keeps_a_close_asr_misspelling() {
-        assert!(is_learned_pair_acceptable("Kubernetis", "Kubernetes"));
+        for (heard, typed) in [
+            ("Kubernetis", "Kubernetes"),
+            ("Kubernete", "Kubernetes"),
+            ("olama", "Ollama"),
+            ("Damian", "Damien"),
+        ] {
+            assert!(is_learned_pair_acceptable(heard, typed), "{heard} {typed}");
+        }
     }
 }

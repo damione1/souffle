@@ -285,6 +285,13 @@ impl Database {
                 tx.commit()
                     .map_err(|e| format!("Commit v19 dictation rewrite migration: {e}"))?;
             }
+
+            if current_version < 21 {
+                conn.execute_batch(schema::CREATE_DICTIONARY_OBSERVATIONS)
+                    .map_err(|e| format!("Schema migration v21 (observations): {e}"))?;
+                conn.execute(&update_version_sql, [21])
+                    .map_err(|e| format!("Update schema version v21: {e}"))?;
+            }
             info!("Schema migration complete");
         }
 
