@@ -1,4 +1,5 @@
 //! Native compression projection shared by the app and synthetic QA fixture.
+use crate::failures::{RepeatedFailure, log_safe};
 use crate::{
     CompactJobPhase, CompactLine, CompressionModelPhase, CompressionUi, MainWindow, SummarizationUi,
 };
@@ -156,6 +157,8 @@ pub fn install(window: &MainWindow, state: Arc<AppState>) -> slint::Timer {
     let weak = window.as_weak();
     let service = state.compression.clone();
     let poll_state = state.clone();
+    let model_failure = RepeatedFailure::default();
+    let mut logged_job = None;
     let timer = slint::Timer::default();
     timer.start(
         slint::TimerMode::Repeated,
@@ -180,9 +183,12 @@ pub fn install(window: &MainWindow, state: Arc<AppState>) -> slint::Timer {
                 ui.set_download_megabytes(megabytes(*total));
             }
             ui.set_cache_present(service.model_dir.exists());
+            let model_error = service.model_error();
+            if let Some(error) = model_failure.news(&model_error.as_ref().map_or(Ok(()), Err)) {
+                tracing::error!("Compression model failed: {error}");
+            }
             ui.set_model_error(
-                service
-                    .model_error()
+                model_error
                     .map(|error| failure_text(&w, &error))
                     .unwrap_or_default(),
             );
@@ -214,6 +220,7 @@ pub fn install(window: &MainWindow, state: Arc<AppState>) -> slint::Timer {
                     let ui_generation = ui.get_ui_generation().to_string();
                     let state = poll_state.clone();
                     let weak = weak.clone();
+                    let generation = generation.clone();
                     souffle_lib::async_runtime::spawn(async move {
                         let meeting = state.db.load_meeting(&id);
                         let service = state.compression.clone();
@@ -238,6 +245,10 @@ pub fn install(window: &MainWindow, state: Arc<AppState>) -> slint::Timer {
                             .min(100) as i32,
                     ),
                     CompactJobStatus::Failed { error } => {
+                        if logged_job != generation {
+                            tracing::error!("Compression failed: {}", log_safe(&error));
+                            logged_job = generation;
+                        }
                         ui.set_job_error(failure_text(&w, &error))
                     }
                     CompactJobStatus::Idle
@@ -346,10 +357,7 @@ pub fn install(window: &MainWindow, state: Arc<AppState>) -> slint::Timer {
                     match result {
                         Ok(()) => w.global::<CompressionUi>().set_copied(true),
                         Err(error) => {
-                            tracing::error!(
-                                "Compact transcript not copied: {}",
-                                crate::failures::log_safe(&error)
-                            );
+                            tracing::error!("Compact transcript not copied: {}", log_safe(&error));
                             w.global::<CompressionUi>().set_job_error(error.into());
                         }
                     }
