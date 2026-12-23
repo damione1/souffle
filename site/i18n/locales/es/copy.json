@@ -43,6 +43,19 @@
   },
   "features": [
     {
+      "id": "dictation",
+      "mock": "dictation",
+      "title": "Dictado local en las apps de tu Mac.",
+      "body": "Para dictar en español, elige Parakeet o Whisper: muestran una vista previa mientras hablas y entregan el texto final, con puntuación y mayúsculas, al detener la grabación. Después, una IA local puede pulir la redacción antes de que uses el texto. El modelo predeterminado, Kyutai, solo admite francés e inglés.",
+      "bullets": [
+        "Vista previa mientras hablas y texto definitivo al detener",
+        "Pulsa una vez para iniciar y otra para detener, o mantén pulsado para hablar, incluso con una sola tecla modificadora",
+        "Una IA local pule la redacción cuando hay un proveedor disponible, con instrucciones que puedes editar",
+        "Español, inglés y otros idiomas con Parakeet o Whisper"
+      ],
+      "overlayAfter": true
+    },
+    {
       "id": "meetings",
       "mock": "home",
       "title": "Transcripciones de reuniones: tu voz, separada de las demás.",
@@ -51,23 +64,8 @@
         "Audio Opus opcional, con el plazo de conservación que elijas, que puedes volver a escuchar haciendo clic en la transcripción",
         "Detén la grabación y pulsa Reanudar más tarde: una misma reunión puede tener varias sesiones",
         "Si el motor se bloquea o el micrófono desaparece, recupera la sesión o salva lo que ya se ha grabado",
-        "Todo agrupado por día, en páginas de 30, con búsqueda por título de reunión y texto dictado, y un filtro para ver un solo día"
+        "Todo agrupado por día, con un filtro para un solo día. La búsqueda encuentra lo que se dijo en una reunión, no solo su título."
       ]
-    },
-    {
-      "id": "dictation",
-      "mock": "dictation",
-      "title": "Dictado local en las apps de tu Mac.",
-      "body": "Para dictar en español, elige Parakeet o Whisper: muestran una vista previa mientras hablas y entregan el texto final, con puntuación y mayúsculas, al detener la grabación. Después, una IA local puede pulir la redacción antes de que uses el texto. El modelo predeterminado, Kyutai, solo admite francés e inglés.",
-      "bullets": [
-        "Vista previa mientras hablas y texto definitivo al detener",
-        "Pulsa una vez para iniciar y otra para detener, o mantén pulsado para hablar, incluso con una sola tecla modificadora",
-        "Di una frase de activación, incluso en medio de una frase, para insertar un texto rápido",
-        "Haz la misma corrección después de dos dictados y Soufflé recordará la grafía",
-        "Una IA local pule la redacción cuando hay un proveedor disponible, con instrucciones que puedes editar",
-        "Español, inglés y otros idiomas con Parakeet o Whisper"
-      ],
-      "overlayAfter": true
     },
     {
       "id": "summaries",
@@ -95,6 +93,36 @@
       "Pegado"
     ],
     "caption": "Pulsa el atajo en cualquier parte, habla y el texto pulido llega a donde ya estaba el cursor."
+  },
+  "vocabulary": {
+    "title": "Soufflé aprende las palabras que usas.",
+    "sub": "Nombres, jerga, textos que escribes a diario: configúralos una vez o deja que lo hagan tus correcciones.",
+    "points": [
+      {
+        "h": "Tu propio diccionario",
+        "d": "Añade nombres y términos técnicos, y Soufflé los escribirá a tu manera."
+      },
+      {
+        "h": "Soufflé aprende de tus correcciones",
+        "d": "Haz la misma corrección tras dos dictados y la palabra se añade. Se deshace con un clic."
+      },
+      {
+        "h": "Textos rápidos por voz",
+        "d": "Di una frase corta, incluso en medio de otra, para insertar una dirección, una firma o la fecha de hoy."
+      },
+      {
+        "h": "Un estilo para cada app",
+        "d": "Activa una regla: tu app de chat recibe mensajes cortos y naturales, y la regla del editor de código pide dejar tal cual los nombres de archivo y los comandos."
+      }
+    ],
+    "said": "Dices",
+    "written": "Soufflé escribe",
+    "example": {
+      "said": "Nos vemos mañana a las 9, mi dirección.",
+      "written": "Nos vemos mañana a las 9, calle de las Lilas, 12.",
+      "note": "Aquí, la frase “mi dirección” se guardó con una dirección inventada."
+    },
+    "more": "Configurar tu vocabulario"
   },
   "rewrite": {
     "title": "Lo que dices, lo que se pega.",

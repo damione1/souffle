@@ -43,6 +43,19 @@
   },
   "features": [
     {
+      "id": "dictation",
+      "mock": "dictation",
+      "title": "Local dictation in your Mac apps.",
+      "body": "With the default model the text streams in while you are still talking, punctuated and capitalised. A local pass can tidy the phrasing before you use it, and that same model handles French and English without you switching anything.",
+      "bullets": [
+        "Text appears as you speak, not once you stop",
+        "Press once to start and stop, or hold to talk, including on a lone modifier key",
+        "A local LLM pass polishes the wording when a provider is available, with editable prompts",
+        "French and English on the same model, no switching"
+      ],
+      "overlayAfter": true
+    },
+    {
       "id": "meetings",
       "mock": "home",
       "title": "Meeting transcripts: your voice, separated from the others.",
@@ -51,23 +64,8 @@
         "Optional Opus audio with a retention policy, replayable by clicking the transcript",
         "Stop, then Resume later: one meeting can hold several sessions",
         "Recovers or salvages the session if the engine stalls or the mic disappears",
-        "Everything grouped by day, one page of 30 at a time, searchable by meeting title and dictation text, with a filter for a single day"
+        "Everything grouped by day, with a filter for a single day. Search finds what was said in a meeting, not only its title."
       ]
-    },
-    {
-      "id": "dictation",
-      "mock": "dictation",
-      "title": "Local dictation in your Mac apps.",
-      "body": "With the default model the text streams in while you are still talking, punctuated and capitalised. A local pass can tidy the phrasing before you use it, and that same model handles French and English without you switching anything.",
-      "bullets": [
-        "Text appears as you speak, not once you stop",
-        "Press once to start and stop, or hold to talk, including on a lone modifier key",
-        "Say a trigger phrase, even in the middle of a sentence, to insert a voice snippet",
-        "Make the same correction after two dictations, and Soufflé keeps the spelling",
-        "A local LLM pass polishes the wording when a provider is available, with editable prompts",
-        "French and English on the same model, no switching"
-      ],
-      "overlayAfter": true
     },
     {
       "id": "summaries",
@@ -95,6 +93,36 @@
       "Pasted"
     ],
     "caption": "Press the shortcut anywhere, talk, and the tidied text lands where your cursor already was."
+  },
+  "vocabulary": {
+    "title": "It learns the words you use.",
+    "sub": "Names, jargon, texts you type every day: set them once, or let your corrections do it.",
+    "points": [
+      {
+        "h": "Your own dictionary",
+        "d": "Add names and technical terms, and Soufflé writes them your way."
+      },
+      {
+        "h": "Learns from your corrections",
+        "d": "Make the same fix after two dictations and the word is added. One click undoes it."
+      },
+      {
+        "h": "Voice snippets",
+        "d": "Say a short phrase, even mid-sentence, to insert an address, a signature or today's date."
+      },
+      {
+        "h": "A style for each app",
+        "d": "Turn on a rule, and your chat app gets short, natural messages while your code editor is asked to leave file names and commands as they are."
+      }
+    ],
+    "said": "You say",
+    "written": "Soufflé writes",
+    "example": {
+      "said": "See you tomorrow at 9, my address.",
+      "written": "See you tomorrow at 9, 12 Lilac Street.",
+      "note": "Here, the phrase \"my address\" was saved with a made-up address."
+    },
+    "more": "Set up your vocabulary"
   },
   "rewrite": {
     "title": "What you say, what gets pasted.",

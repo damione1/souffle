@@ -65,7 +65,7 @@ test('an incomplete or altered language stops the build and names the problem', 
   await altered((copy) => { copy.nav.docs = ''; }, /nav\.docs is empty/);
   await altered((copy) => { copy.nav.extra = 'x'; }, /unexpected nav\.extra/);
   await altered((copy) => { copy.features.pop(); }, /missing features\.2\.title/);
-  await altered((copy) => { copy.features[0].mock = 'x'; }, /features\.0\.mock must stay "home"/);
+  await altered((copy) => { copy.features[0].mock = 'x'; }, /features\.0\.mock must stay "dictation"/);
   await altered((copy) => { copy.cta.sub = 'x'; }, /cta\.sub must keep the HTML tags/);
   await altered((copy) => { copy.nav.docs = 'a \u2014 b'; }, /nav\.docs contains an em-dash/);
 

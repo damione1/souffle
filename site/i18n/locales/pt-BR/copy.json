@@ -43,6 +43,19 @@
   },
   "features": [
     {
+      "id": "dictation",
+      "mock": "dictation",
+      "title": "Ditado local nos apps do seu Mac.",
+      "body": "Com Parakeet ou Whisper, você dita em português: uma prévia aparece enquanto você fala, e o texto é finalizado quando você para. Uma etapa local pode melhorar a redação antes de você usar o texto.",
+      "bullets": [
+        "Parakeet e Whisper reconhecem português; o Kyutai, modelo padrão, só francês e inglês",
+        "Pressione uma vez para iniciar e parar, ou segure para falar, até com uma única tecla modificadora",
+        "Um LLM local melhora a redação quando há um provedor disponível, com prompts editáveis",
+        "Depois de baixar o modelo, digitar por voz funciona sem internet"
+      ],
+      "overlayAfter": true
+    },
+    {
       "id": "meetings",
       "mock": "home",
       "title": "Reuniões transcritas: sua voz separada da dos outros.",
@@ -51,23 +64,8 @@
         "Áudio Opus opcional com prazo de retenção, reproduzido com um clique na transcrição",
         "Pare e use Retomar mais tarde: uma reunião pode ter várias sessões",
         "Recupera ou salva a sessão se o motor travar ou o microfone sumir",
-        "Tudo agrupado por dia, em páginas de 30 itens, com busca por título de reunião e texto ditado e filtro para um único dia"
+        "Tudo agrupado por dia, com filtro para um único dia. A busca encontra o que foi dito em uma reunião, não só o título."
       ]
-    },
-    {
-      "id": "dictation",
-      "mock": "dictation",
-      "title": "Ditado local nos apps do seu Mac.",
-      "body": "Com Parakeet ou Whisper, você dita em português: uma prévia aparece enquanto você fala, e o texto é finalizado quando você para. Uma etapa local pode melhorar a redação antes de você usar o texto.",
-      "bullets": [
-        "Parakeet e Whisper reconhecem português; o Kyutai, modelo padrão, só francês e inglês",
-        "Pressione uma vez para iniciar e parar, ou segure para falar, até com uma única tecla modificadora",
-        "Diga uma frase de ativação, até no meio de uma frase, para inserir um trecho de voz",
-        "Faça a mesma correção depois de dois ditados, e o Soufflé guarda a grafia",
-        "Um LLM local melhora a redação quando há um provedor disponível, com prompts editáveis",
-        "Depois de baixar o modelo, digitar por voz funciona sem internet"
-      ],
-      "overlayAfter": true
     },
     {
       "id": "summaries",
@@ -95,6 +93,36 @@
       "Colado"
     ],
     "caption": "Pressione o atalho em qualquer lugar, fale, e o texto refinado aparece onde o cursor já estava."
+  },
+  "vocabulary": {
+    "title": "O Soufflé aprende as palavras que você usa.",
+    "sub": "Nomes, jargões, textos que você digita todo dia: configure uma vez ou deixe que suas correções façam isso.",
+    "points": [
+      {
+        "h": "Seu próprio dicionário",
+        "d": "Adicione nomes e termos técnicos, e o Soufflé escreve do seu jeito."
+      },
+      {
+        "h": "Aprende com suas correções",
+        "d": "Faça a mesma correção depois de dois ditados e a palavra é adicionada. Um clique desfaz."
+      },
+      {
+        "h": "Trechos de voz",
+        "d": "Diga uma frase curta, até no meio de outra, para inserir um endereço, uma assinatura ou a data de hoje."
+      },
+      {
+        "h": "Um estilo para cada app",
+        "d": "Ative uma regra: seu app de mensagens recebe textos curtos e naturais, e a regra do editor de código pede para manter nomes de arquivos e comandos como estão."
+      }
+    ],
+    "said": "Você diz",
+    "written": "O Soufflé escreve",
+    "example": {
+      "said": "A gente se vê amanhã às 9, meu endereço.",
+      "written": "A gente se vê amanhã às 9, Rua dos Lilases, 12.",
+      "note": "Aqui, a frase “meu endereço” foi salva com um endereço inventado."
+    },
+    "more": "Configurar seu vocabulário"
   },
   "rewrite": {
     "title": "O que você diz, o que é colado.",

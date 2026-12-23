@@ -43,6 +43,19 @@
   },
   "features": [
     {
+      "id": "dictation",
+      "mock": "dictation",
+      "title": "Dettatura locale nelle app del Mac.",
+      "body": "Per dettare in italiano scegli Parakeet o Whisper: mentre parli vedi un'anteprima che può ancora cambiare, e quando interrompi arriva il testo finale, con punteggiatura e maiuscole. La rifinitura con l'AI prima dell'inserimento è facoltativa.",
+      "bullets": [
+        "Anteprima mentre parli, testo finale quando interrompi",
+        "Premi una volta per avviare e interrompere, o tieni premuto mentre parli, anche con un solo tasto modificatore",
+        "Rifinitura facoltativa con un LLM locale, se disponibile, con prompt modificabili",
+        "Parakeet riconosce 25 lingue, italiano compreso"
+      ],
+      "overlayAfter": true
+    },
+    {
       "id": "meetings",
       "mock": "home",
       "title": "Riunioni trascritte: la tua voce, separata dalle altre.",
@@ -51,23 +64,8 @@
         "Audio Opus facoltativo, con durata di conservazione a scelta, da riascoltare con un clic sulla trascrizione",
         "Interrompi, poi premi Riprendi quando vuoi: una riunione può contenere più sessioni",
         "Se il motore si blocca o il microfono sparisce, Soufflé riprende la sessione o salva ciò che può",
-        "Tutto raggruppato per giorno, in pagine da 30, con ricerca nei titoli delle riunioni e nel testo delle dettature e un filtro per singolo giorno"
+        "Tutto raggruppato per giorno, con un filtro per un singolo giorno. La ricerca trova quello che è stato detto in una riunione, non solo il titolo."
       ]
-    },
-    {
-      "id": "dictation",
-      "mock": "dictation",
-      "title": "Dettatura locale nelle app del Mac.",
-      "body": "Per dettare in italiano scegli Parakeet o Whisper: mentre parli vedi un'anteprima che può ancora cambiare, e quando interrompi arriva il testo finale, con punteggiatura e maiuscole. La rifinitura con l'AI prima dell'inserimento è facoltativa.",
-      "bullets": [
-        "Anteprima mentre parli, testo finale quando interrompi",
-        "Premi una volta per avviare e interrompere, o tieni premuto mentre parli, anche con un solo tasto modificatore",
-        "Pronuncia una frase di attivazione, anche in mezzo a una frase, per inserire un frammento vocale",
-        "Fai la stessa correzione dopo due dettature e Soufflé si ricorda la grafia",
-        "Rifinitura facoltativa con un LLM locale, se disponibile, con prompt modificabili",
-        "Parakeet riconosce 25 lingue, italiano compreso"
-      ],
-      "overlayAfter": true
     },
     {
       "id": "summaries",
@@ -95,6 +93,36 @@
       "Incollato"
     ],
     "caption": "Premi la scorciatoia in qualsiasi app, parla, e il testo arriva dove si trovava già il cursore."
+  },
+  "vocabulary": {
+    "title": "Soufflé impara le parole che usi.",
+    "sub": "Nomi, gergo, testi che scrivi ogni giorno: impostali una volta, o lascia che ci pensino le tue correzioni.",
+    "points": [
+      {
+        "h": "Il tuo dizionario",
+        "d": "Aggiungi nomi e termini tecnici, e Soufflé li scrive a modo tuo."
+      },
+      {
+        "h": "Soufflé impara dalle tue correzioni",
+        "d": "Fai la stessa correzione dopo due dettature e la parola viene aggiunta. Basta un clic per annullare."
+      },
+      {
+        "h": "Frammenti vocali",
+        "d": "Di' una breve frase, anche in mezzo a un'altra, per inserire un indirizzo, una firma o la data di oggi."
+      },
+      {
+        "h": "Uno stile per ogni app",
+        "d": "Attiva una regola: la tua app di chat riceve messaggi brevi e naturali, e la regola dell'editor di codice chiede di lasciare invariati i nomi dei file e i comandi."
+      }
+    ],
+    "said": "Tu dici",
+    "written": "Soufflé scrive",
+    "example": {
+      "said": "Ci vediamo domani alle 9, il mio indirizzo.",
+      "written": "Ci vediamo domani alle 9, via dei Lillà 12.",
+      "note": "Qui la frase “il mio indirizzo” è stata salvata con un indirizzo inventato."
+    },
+    "more": "Configura il tuo vocabolario"
   },
   "rewrite": {
     "title": "Quello che dici, quello che viene incollato.",

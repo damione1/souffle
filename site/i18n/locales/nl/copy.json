@@ -43,6 +43,19 @@
   },
   "features": [
     {
+      "id": "dictation",
+      "mock": "dictation",
+      "title": "Lokaal dicteren in je Mac-apps.",
+      "body": "Kies Parakeet of Whisper en dicteer in het Nederlands, met een livevoorbeeld terwijl je praat. Zodra je stopt, staat de definitieve tekst er. Een lokale AI-stap kan de formulering daarna nog bijschaven. Kyutai, het standaardmodel, herkent alleen Frans en Engels en is dus niet geschikt voor Nederlandse spraak naar tekst.",
+      "bullets": [
+        "Een livevoorbeeld tijdens het spreken, dat kan veranderen tot je stopt",
+        "Druk één keer om te starten en te stoppen, of houd de sneltoets ingedrukt om te praten, ook met één losse speciale toets",
+        "Een lokaal taalmodel schaaft de formulering bij als er een AI-engine beschikbaar is, met prompts die je zelf kunt aanpassen",
+        "Parakeet herkent 25 talen, waaronder Nederlands, zonder dat je van taal hoeft te wisselen"
+      ],
+      "overlayAfter": true
+    },
+    {
       "id": "meetings",
       "mock": "home",
       "title": "Transcripten van vergaderingen: jouw stem, los van de rest.",
@@ -51,23 +64,8 @@
         "Bewaar desgewenst de audio als Opus, met een bewaartermijn, en speel die af door op het transcript te klikken",
         "Stop en kies later Hervat: één vergadering kan uit meerdere sessies bestaan",
         "Herstelt of redt de sessie als de engine vastloopt of de microfoon wegvalt",
-        "Alles gegroepeerd per dag, 30 onderdelen per pagina, doorzoekbaar op vergadertitel en dictaattekst, met een filter voor één dag"
+        "Alles gegroepeerd per dag, met een filter voor één dag. De zoekfunctie vindt wat er in een vergadering is gezegd, niet alleen de titel."
       ]
-    },
-    {
-      "id": "dictation",
-      "mock": "dictation",
-      "title": "Lokaal dicteren in je Mac-apps.",
-      "body": "Kies Parakeet of Whisper en dicteer in het Nederlands, met een livevoorbeeld terwijl je praat. Zodra je stopt, staat de definitieve tekst er. Een lokale AI-stap kan de formulering daarna nog bijschaven. Kyutai, het standaardmodel, herkent alleen Frans en Engels en is dus niet geschikt voor Nederlandse spraak naar tekst.",
-      "bullets": [
-        "Een livevoorbeeld tijdens het spreken, dat kan veranderen tot je stopt",
-        "Druk één keer om te starten en te stoppen, of houd de sneltoets ingedrukt om te praten, ook met één losse speciale toets",
-        "Zeg een activeringszin, ook midden in een zin, om een spraakfragment in te voegen",
-        "Maak na twee dictaten dezelfde correctie en Soufflé onthoudt de spelling",
-        "Een lokaal taalmodel schaaft de formulering bij als er een AI-engine beschikbaar is, met prompts die je zelf kunt aanpassen",
-        "Parakeet herkent 25 talen, waaronder Nederlands, zonder dat je van taal hoeft te wisselen"
-      ],
-      "overlayAfter": true
     },
     {
       "id": "summaries",
@@ -95,6 +93,36 @@
       "Geplakt"
     ],
     "caption": "Druk in een willekeurige app op de sneltoets, praat, en de bijgeschaafde tekst komt waar je cursor al stond."
+  },
+  "vocabulary": {
+    "title": "Soufflé leert jouw woorden.",
+    "sub": "Namen, vakjargon, teksten die je elke dag typt: stel ze één keer in, of laat je correcties het werk doen.",
+    "points": [
+      {
+        "h": "Je eigen woordenlijst",
+        "d": "Voeg namen en vaktermen toe, en Soufflé schrijft ze op jouw manier."
+      },
+      {
+        "h": "Leert van je correcties",
+        "d": "Maak na twee dictaten dezelfde correctie en het woord wordt toegevoegd. Met één klik maak je dat ongedaan."
+      },
+      {
+        "h": "Spraakfragmenten",
+        "d": "Zeg een korte zin, ook midden in een andere, om een adres, een handtekening of de datum van vandaag in te voegen."
+      },
+      {
+        "h": "Een stijl per app",
+        "d": "Zet een regel aan: je chatapp krijgt korte, natuurlijke berichten, en voor je code-editor geldt de instructie om bestandsnamen en commando’s te laten zoals ze zijn."
+      }
+    ],
+    "said": "Jij zegt",
+    "written": "Soufflé schrijft",
+    "example": {
+      "said": "We zien elkaar morgen om 9 uur, mijn adres.",
+      "written": "We zien elkaar morgen om 9 uur, Seringenstraat 12.",
+      "note": "Hier is de zin “mijn adres” opgeslagen met een verzonnen adres."
+    },
+    "more": "Stel je woordenlijst in"
   },
   "rewrite": {
     "title": "Wat je zegt, wat er wordt geplakt.",

@@ -452,9 +452,14 @@ html { scrollbar-color: var(--ink) var(--paper); }
   padding: 22px 26px 4px; border-left: 1px solid var(--rule-faint);
 }
 .points > div:first-child { padding-left: 0; border-left: 0; }
+.points-pairs { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: none; }
+.points-pairs > div { padding-bottom: 18px; }
+.points-pairs > div:nth-child(odd) { padding-left: 0; border-left: 0; }
+.points-pairs > div:nth-child(n + 3) { border-top: 1px solid var(--rule-faint); }
 @supports not (grid-template-rows: subgrid) { .points > div { display: block; } .points h3 { margin-bottom: 8px; } }
 
 .more-link { display: inline-flex; align-items: baseline; gap: 10px; margin-top: 22px; border-bottom: 1px solid var(--ink); padding-bottom: 2px; }
+.more-links { display: flex; flex-wrap: wrap; column-gap: 28px; }
 .more-link:hover { color: var(--ox); border-color: var(--ox); }
 
 /* ─── The tail block ───
@@ -596,7 +601,7 @@ html { scrollbar-color: var(--ink) var(--paper); }
   .overlay-stage > .win { grid-row: auto; }
   .overlay-stage .mock-caption, .overlay-stage .stage-steps { grid-column: 1; grid-row: auto; }
   .act-cols { grid-template-columns: minmax(0, 1fr); gap: 24px; }
-  .points { grid-template-columns: minmax(0, 1fr); }
+  .points, .points-pairs { grid-template-columns: minmax(0, 1fr); }
   .points > div { padding: 18px 0 4px; border-left: 0; border-top: 1px solid var(--rule-faint); }
   .points > div:first-child { border-top: 0; padding-top: 18px; }
   .bill-row { grid-template-columns: minmax(0, 1fr); gap: 10px; }
