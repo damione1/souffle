@@ -9,6 +9,7 @@ use slint::{ComponentHandle, LogicalPosition};
 use souffle_lib::audio::{AudioInputDevice, InputPriority, KnownDevice, TransportType};
 use souffle_lib::engine::{Speaker, TranscriptionSegment};
 use souffle_lib::state::{AppState, MeetingAccumulator};
+use souffle_lib::state_machine::{AppStateMachine, FailureSource, StateAction};
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::mpsc::{Receiver, Sender};
@@ -1283,6 +1284,168 @@ fn open_settings_follow_what_is_learned_and_keep_the_entry_being_edited() {
     assert_eq!(terms(), ["Ollama 2"]);
 }
 
+/// A session on screen, as its start left it, with what the user typed since.
+struct LiveSession {
+    window: MainWindow,
+    state: Arc<AppState>,
+    _dir: tempfile::TempDir,
+}
+
+impl LiveSession {
+    const MEETING: &str = "live";
+
+    fn new(mode: RecordingMode) -> Self {
+        let window = main_window();
+        let dir = tempfile::tempdir().unwrap();
+        let state = state_in(dir.path());
+        let profile = souffle_lib::engine::default_transcription_profile();
+        *state.machine.lock().unwrap() = match mode {
+            RecordingMode::Idle => AppStateMachine::Ready { profile },
+            RecordingMode::Dictation => AppStateMachine::RecordingDictation {
+                profile,
+                session_id: 1,
+            },
+            RecordingMode::Meeting => {
+                let segment = TranscriptionSegment {
+                    text: "bonjour".into(),
+                    start_time: 0.0,
+                    end_time: 1.0,
+                    is_final: true,
+                    language: None,
+                    confidence: None,
+                    speaker: None,
+                };
+                *state.meeting_accumulator.lock().unwrap() =
+                    Some(accumulated_meeting(Self::MEETING, segment));
+                AppStateMachine::RecordingMeeting {
+                    profile,
+                    session_id: 1,
+                    meeting_id: Self::MEETING.into(),
+                }
+            }
+        };
+        window.set_recording_mode(mode);
+        Self {
+            window,
+            state,
+            _dir: dir,
+        }
+    }
+
+    fn refresh(&self) {
+        crate::dispatch_native_action(
+            &self.window,
+            &self.state,
+            &crate::StartupPresentationGate::new(),
+            souffle_lib::native::bridge::NativeAction::RefreshRuntime,
+        );
+    }
+}
+
+/// SOU-372 AC1 and AC2.
+#[test]
+fn a_meeting_that_dies_closes_its_view_keeps_its_notes_and_says_why() {
+    let live = LiveSession::new(RecordingMode::Meeting);
+    let window = &live.window;
+    window.set_live_notes("typed after the failure".into());
+    let weak = window.as_weak();
+    let state = Arc::clone(&live.state);
+    window.on_stop_requested(move || {
+        let stopped = souffle_lib::async_runtime::block_on(crate::stop_meeting(Arc::clone(&state)));
+        crate::settle_failed_stop(&weak.unwrap(), &state, stopped.unwrap_err());
+    });
+
+    live.state
+        .abort_active_session(FailureSource::AudioCapture, "The microphone is gone".into());
+    live.refresh();
+
+    assert_eq!(window.get_recording_mode(), RecordingMode::Idle);
+    assert_eq!(
+        window.get_meeting_status_message(),
+        "The microphone is gone"
+    );
+    let stored = live.state.db.load_meeting(LiveSession::MEETING).unwrap();
+    assert_eq!(stored.notes.as_deref(), Some("typed after the failure"));
+}
+
+/// SOU-372 AC2: the failure lands while the Stop button's own stop drains, so
+/// the notes are those typed until the view closes. The next session that
+/// dies has no meeting to name.
+#[test]
+fn a_meeting_that_dies_while_it_stops_keeps_its_notes_too() {
+    let live = LiveSession::new(RecordingMode::Meeting);
+    live.state
+        .apply_transition(StateAction::StopRecording)
+        .unwrap();
+    live.state
+        .abort_active_session(FailureSource::Model, "The engine is gone".into());
+    live.window.set_live_notes("typed during the stop".into());
+
+    crate::settle_failed_stop(&live.window, &live.state, "The engine is gone".into());
+    let stored = || {
+        let meeting = live.state.db.load_meeting(LiveSession::MEETING).unwrap();
+        meeting.notes.unwrap_or_default()
+    };
+    assert_eq!(stored(), "typed during the stop");
+
+    live.window.set_live_notes("another meeting".into());
+    crate::settle_failed_stop(&live.window, &live.state, "Not recording".into());
+    assert_eq!(stored(), "typed during the stop");
+}
+
+/// SOU-372 AC1 and AC4.
+#[test]
+fn a_dictation_that_dies_closes_its_view_and_keeps_its_text_for_recovery() {
+    let live = LiveSession::new(RecordingMode::Dictation);
+    let window = &live.window;
+    window.set_live_text("on se voit mardi".into());
+    let weak = window.as_weak();
+    let state = Arc::clone(&live.state);
+    window.on_stop_requested(move || {
+        let stopped =
+            souffle_lib::async_runtime::block_on(crate::stop_dictation(Arc::clone(&state)));
+        let transcript = Arc::new(Mutex::new(crate::live_transcript::LiveTranscript::new()));
+        crate::settle_stopped_dictation(&weak.unwrap(), &transcript, stopped);
+    });
+
+    live.state
+        .abort_active_session(FailureSource::Model, "The engine is gone".into());
+    live.refresh();
+
+    assert_eq!(window.get_recording_mode(), RecordingMode::Idle);
+    assert_eq!(
+        window.get_transcription_status_message(),
+        "The engine is gone"
+    );
+    assert_eq!(window.get_dictation_recovery_text(), "on se voit mardi");
+    assert_eq!(window.get_live_text(), "");
+}
+
+/// SOU-372 AC3: a session can die between its start and the end of its
+/// "Starting" state, and nothing changes in the machine afterwards.
+#[test]
+fn a_session_that_dies_during_its_start_is_closed_once_the_start_settles() {
+    let live = LiveSession::new(RecordingMode::Meeting);
+    let window = &live.window;
+    let stops = Rc::new(std::cell::Cell::new(0));
+    let counter = Rc::clone(&stops);
+    window.on_stop_requested(move || counter.set(counter.get() + 1));
+    window.set_recording_starting(true);
+
+    live.state
+        .abort_active_session(FailureSource::Model, "The engine is gone".into());
+    live.refresh();
+    assert_eq!(stops.get(), 0, "the start owns its view");
+
+    crate::settle_recording_start(window, Ok(())).unwrap();
+    crate::recording_started(
+        window,
+        &live.state,
+        &std::sync::atomic::AtomicBool::new(false),
+    );
+    assert_eq!(stops.get(), 1);
+}
+
 /// The real lists on a database of their own, with the actions of the user and
 /// what the backend announces.
 struct LearnedWords {
@@ -1449,6 +1612,28 @@ fn the_home_reminder_opens_the_list_and_comes_back_only_for_a_new_word() {
     slint::select_bundled_translation("fr").expect("bundled translation");
 }
 
+fn accumulated_meeting(id: &str, segment: TranscriptionSegment) -> MeetingAccumulator {
+    MeetingAccumulator {
+        write_lease: None,
+        id: id.into(),
+        title: "Point budget".into(),
+        existing_segments: Vec::new(),
+        new_segments: vec![segment],
+        recording_sessions: Vec::new(),
+        session_started_at: chrono::Utc::now(),
+        transcription_profile: souffle_lib::engine::default_transcription_profile(),
+        summary: None,
+        summary_is_stale: false,
+        summary_model: None,
+        summary_generated_at: None,
+        structured_summary: None,
+        notes: None,
+        calendar_event_id: None,
+        participants: Vec::new(),
+        persisted_new_count: 0,
+    }
+}
+
 #[derive(Clone, Copy, Debug)]
 enum EditorKind {
     LiveMeeting,
@@ -1493,25 +1678,7 @@ impl EditedMeeting {
             confidence: None,
             speaker: Some(Speaker::Me),
         };
-        let accumulator = MeetingAccumulator {
-            write_lease: None,
-            id: "meeting".into(),
-            title: "Point budget".into(),
-            existing_segments: Vec::new(),
-            new_segments: vec![segment.clone()],
-            recording_sessions: Vec::new(),
-            session_started_at: chrono::Utc::now(),
-            transcription_profile: souffle_lib::engine::default_transcription_profile(),
-            summary: None,
-            summary_is_stale: false,
-            summary_model: None,
-            summary_generated_at: None,
-            structured_summary: None,
-            notes: None,
-            calendar_event_id: None,
-            participants: Vec::new(),
-            persisted_new_count: 0,
-        };
+        let accumulator = accumulated_meeting("meeting", segment.clone());
         match kind {
             EditorKind::LiveMeeting => {
                 crate::live_edit::wire_callbacks(&window, state.clone(), live.clone());
