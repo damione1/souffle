@@ -305,6 +305,25 @@ mod tests {
         assert!(legacy.join("config.json").is_file());
     }
 
+    // SOU-409 AC1, AC2, AC4: deleting a model removes its whole directory.
+    #[test]
+    fn whisper_models_do_not_share_a_directory() {
+        use crate::engine::{
+            WHISPER_ENGINE_ID, WHISPER_MODEL_TURBO_ID, WHISPER_MODEL_TURBO_Q5_ID,
+            resolve_transcription_profile,
+        };
+        let dir = |model| {
+            model_dir(
+                &resolve_transcription_profile(Some(WHISPER_ENGINE_ID), Some(model), None).unwrap(),
+            )
+        };
+        let turbo = dir(WHISPER_MODEL_TURBO_ID);
+        let q5 = dir(WHISPER_MODEL_TURBO_Q5_ID);
+        assert!(turbo.ends_with("models/whisper/turbo/whisper-rs"));
+        assert!(q5.ends_with("models/whisper/turbo-q5/whisper-rs"));
+        assert!(!q5.starts_with(&turbo) && !turbo.starts_with(&q5));
+    }
+
     #[test]
     fn relocate_same_path_is_noop() {
         let tmp = TempDir::new().unwrap();

@@ -17,6 +17,7 @@ pub const KYUTAI_MODEL_ID: &str = "stt-1b-en_fr";
 pub const KYUTAI_MODEL_2_6B_ID: &str = "stt-2.6b-en";
 pub const WHISPER_ENGINE_ID: &str = "whisper";
 pub const WHISPER_MODEL_TURBO_ID: &str = "turbo";
+pub const WHISPER_MODEL_TURBO_Q5_ID: &str = "turbo-q5";
 pub const PARAKEET_ENGINE_ID: &str = "parakeet";
 pub const PARAKEET_MODEL_TDT_06B_V3_ID: &str = "parakeet-tdt-0.6b-v3";
 pub const CANDLE_BACKEND_ID: &str = "candle";
@@ -36,6 +37,7 @@ pub const DEFAULT_BACKEND_ID: &str = WHISPER_RS_BACKEND_ID;
 const KYUTAI_1B_CANDLE_ARTIFACT_ID: &str = "hf-candle-stt-1b-en-fr";
 const KYUTAI_2_6B_CANDLE_ARTIFACT_ID: &str = "hf-candle-stt-2-6b-en";
 const WHISPER_TURBO_GGML_ARTIFACT_ID: &str = "hf-ggml-large-v3-turbo";
+const WHISPER_TURBO_Q5_GGML_ARTIFACT_ID: &str = "hf-ggml-large-v3-turbo-q5-0";
 const PARAKEET_TDT_06B_V3_ONNX_ARTIFACT_ID: &str = "hf-onnx-parakeet-tdt-0-6b-v3";
 
 /// The languages of https://github.com/openai/whisper/blob/main/whisper/tokenizer.py
@@ -520,7 +522,10 @@ pub fn transcription_engine_catalog() -> Vec<TranscriptionEngineDescriptor> {
             id: WHISPER_ENGINE_ID.to_string(),
             label: "Whisper".to_string(),
             description: "Multilingual speech recognition family with strong batch transcription support.".to_string(),
-            models: vec![whisper_turbo_model_descriptor()],
+            models: vec![
+                whisper_turbo_model_descriptor(),
+                whisper_turbo_q5_model_descriptor(),
+            ],
         },
         TranscriptionEngineDescriptor {
             id: PARAKEET_ENGINE_ID.to_string(),
@@ -913,13 +918,48 @@ fn whisper_turbo_model_descriptor() -> TranscriptionModelDescriptor {
         },
         available_in_app: true,
         availability_note: None,
-        backends: vec![whisper_rs_backend()],
+        backends: vec![whisper_rs_backend(ModelArtifactDescriptor {
+            id: WHISPER_TURBO_GGML_ARTIFACT_ID.to_string(),
+            label: "Hugging Face".to_string(),
+            description: "GGML F16 weights for whisper-large-v3-turbo.".to_string(),
+            provider: "huggingface".to_string(),
+            repository: "ggerganov/whisper.cpp".to_string(),
+            revision: None,
+            file_format: "ggml".to_string(),
+            download_size_bytes: Some(1_620_000_000),
+            required_files: vec!["ggml-large-v3-turbo.bin".to_string()],
+        })],
         unavailable_reason: None,
         recommended_backend_id: WHISPER_RS_BACKEND_ID.to_string(),
     }
 }
 
-fn whisper_rs_backend() -> TranscriptionRuntimeBackendDescriptor {
+/// The same model as Turbo with 5-bit weights: only the file differs.
+fn whisper_turbo_q5_model_descriptor() -> TranscriptionModelDescriptor {
+    const SIZE_BYTES: u64 = 574_041_195;
+    TranscriptionModelDescriptor {
+        id: WHISPER_MODEL_TURBO_Q5_ID.to_string(),
+        label: "Large V3 Turbo Q5".to_string(),
+        description:
+            "Smaller download of Large V3 Turbo, with 5-bit weights. Batch transcription with Metal acceleration."
+                .to_string(),
+        download_size_bytes: Some(SIZE_BYTES),
+        backends: vec![whisper_rs_backend(ModelArtifactDescriptor {
+            id: WHISPER_TURBO_Q5_GGML_ARTIFACT_ID.to_string(),
+            label: "Hugging Face".to_string(),
+            description: "GGML Q5_0 weights for whisper-large-v3-turbo.".to_string(),
+            provider: "huggingface".to_string(),
+            repository: "ggerganov/whisper.cpp".to_string(),
+            revision: Some("5359861c739e955e79d9a303bcbc70fb988958b1".to_string()),
+            file_format: "ggml".to_string(),
+            download_size_bytes: Some(SIZE_BYTES),
+            required_files: vec!["ggml-large-v3-turbo-q5_0.bin".to_string()],
+        })],
+        ..whisper_turbo_model_descriptor()
+    }
+}
+
+fn whisper_rs_backend(artifact: ModelArtifactDescriptor) -> TranscriptionRuntimeBackendDescriptor {
     TranscriptionRuntimeBackendDescriptor {
         id: WHISPER_RS_BACKEND_ID.to_string(),
         label: "whisper.cpp".to_string(),
@@ -928,17 +968,7 @@ fn whisper_rs_backend() -> TranscriptionRuntimeBackendDescriptor {
         available_in_app: true,
         availability_note: None,
         assets: ModelAssetSource::Files {
-            artifacts: vec![ModelArtifactDescriptor {
-                id: WHISPER_TURBO_GGML_ARTIFACT_ID.to_string(),
-                label: "Hugging Face".to_string(),
-                description: "GGML F16 weights for whisper-large-v3-turbo.".to_string(),
-                provider: "huggingface".to_string(),
-                repository: "ggerganov/whisper.cpp".to_string(),
-                revision: None,
-                file_format: "ggml".to_string(),
-                download_size_bytes: Some(1_620_000_000),
-                required_files: vec!["ggml-large-v3-turbo.bin".to_string()],
-            }],
+            artifacts: vec![artifact],
         },
     }
 }
@@ -1141,6 +1171,34 @@ mod tests {
         assert_eq!(p.engine_id, WHISPER_ENGINE_ID);
         assert_eq!(p.model_id, WHISPER_MODEL_TURBO_ID);
         assert_eq!(p.backend_id, WHISPER_RS_BACKEND_ID);
+    }
+
+    // SOU-409 AC2, AC3: a profile saved without a model id gets the first one.
+    #[test]
+    fn whisper_offers_turbo_first_then_q5() {
+        let cat = transcription_engine_catalog();
+        let whisper = cat.iter().find(|e| e.id == WHISPER_ENGINE_ID).unwrap();
+        let ids: Vec<_> = whisper.models.iter().map(|m| m.id.as_str()).collect();
+        assert_eq!(ids, [WHISPER_MODEL_TURBO_ID, WHISPER_MODEL_TURBO_Q5_ID]);
+        let p = resolve_transcription_profile(Some(WHISPER_ENGINE_ID), None, None).unwrap();
+        assert_eq!(p.model_id, WHISPER_MODEL_TURBO_ID);
+    }
+
+    // SOU-409 AC1, AC2
+    #[test]
+    fn each_whisper_model_has_its_own_file() {
+        let artifact = |model| {
+            let profile =
+                resolve_transcription_profile(Some(WHISPER_ENGINE_ID), Some(model), None).unwrap();
+            resolve_transcription_artifact(&profile).unwrap()
+        };
+        let turbo = artifact(WHISPER_MODEL_TURBO_ID);
+        assert_eq!(turbo.required_files, ["ggml-large-v3-turbo.bin"]);
+        assert_eq!(turbo.download_size_bytes, Some(1_620_000_000));
+        let q5 = artifact(WHISPER_MODEL_TURBO_Q5_ID);
+        assert_eq!(q5.required_files, ["ggml-large-v3-turbo-q5_0.bin"]);
+        assert_eq!(q5.download_size_bytes, Some(574_041_195));
+        assert_ne!(q5.id, turbo.id);
     }
 
     #[test]

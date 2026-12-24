@@ -457,7 +457,7 @@ mod tests {
     fn each_model_understands_exactly_its_interface_languages() {
         use souffle_lib::engine::{
             KYUTAI_MODEL_2_6B_ID, KYUTAI_MODEL_ID, PARAKEET_MODEL_TDT_06B_V3_ID,
-            WHISPER_MODEL_TURBO_ID,
+            WHISPER_MODEL_TURBO_ID, WHISPER_MODEL_TURBO_Q5_ID,
         };
         let catalog = souffle_lib::commands::transcription_catalog_from_settings(
             &souffle_lib::settings::AppSettings::default(),
@@ -468,6 +468,7 @@ mod tests {
             (KYUTAI_MODEL_ID, &[UiLocale::En, UiLocale::Fr][..]),
             (KYUTAI_MODEL_2_6B_ID, &[UiLocale::En]),
             (WHISPER_MODEL_TURBO_ID, &UiLocale::ALL),
+            (WHISPER_MODEL_TURBO_Q5_ID, &UiLocale::ALL),
             (PARAKEET_MODEL_TDT_06B_V3_ID, &UiLocale::ALL),
         ] {
             let option = options.iter().find(|o| o.model_id == model).unwrap();
