@@ -1700,6 +1700,58 @@ fn a_learned_word_is_marked_on_its_row_until_it_is_validated() {
     slint::select_bundled_translation("fr").expect("bundled translation");
 }
 
+/// SOU-378 AC2: each answer removes the button that had the focus.
+#[test]
+fn escape_closes_settings_after_an_answer_to_a_learned_word() {
+    for answer in [
+        "Confirm Kubernetes",
+        "Delete",
+        "Accept Olama → Ollama",
+        "Dismiss Olama → Ollama",
+    ] {
+        let words = LearnedWords::new();
+        let window = &words.window;
+        let (weak, state) = (window.as_weak(), words.state.clone());
+        window.on_settings_dictionary_delete_requested(move |id| {
+            state.db.delete_dictionary_entry(id.into()).unwrap();
+            weak.unwrap().invoke_settings_dictionary_reload_requested();
+        });
+        let (weak, state) = (window.as_weak(), words.state.clone());
+        window.on_settings_dictionary_suggestion_accept_requested(move |id| {
+            state.db.accept_dictionary_suggestion(id.into()).unwrap();
+            weak.unwrap().invoke_settings_dictionary_reload_requested();
+        });
+        let (weak, state) = (window.as_weak(), words.state.clone());
+        window.on_settings_dictionary_suggestion_dismiss_requested(move |id| {
+            state.db.dismiss_dictionary_suggestion(id.into()).unwrap();
+            weak.unwrap().invoke_settings_dictionary_reload_requested();
+        });
+        words.learn("Kubernetis", "Kubernetes");
+        words
+            .state
+            .db
+            .suggest_dictionary_alias(
+                "Olama",
+                "Ollama",
+                souffle_lib::db::dictionary::DictionaryCorrectionSource::LiveMeeting,
+            )
+            .unwrap();
+        words.reload();
+        click(window, &gear(window));
+        window.set_settings_tab(SettingsTab::Transcription);
+        settle_until("both lists are read", || {
+            words.count(AccessibleRole::Button, answer) == 1
+        });
+        click(window, &labelled(window, AccessibleRole::Button, &[answer]));
+        settle_until("the answer is stored", || {
+            words.count(AccessibleRole::Button, answer) == 0
+        });
+        assert!(window.get_settings_open(), "{answer}");
+        assert_escape_leaves_settings_for_the_gear(window, answer);
+    }
+    slint::select_bundled_translation("fr").expect("bundled translation");
+}
+
 /// SOU-363 AC5, AC6 and AC7.
 #[test]
 fn the_home_reminder_opens_the_list_and_comes_back_only_for_a_new_word() {

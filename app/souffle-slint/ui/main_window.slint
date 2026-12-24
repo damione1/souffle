@@ -1161,7 +1161,8 @@ export component MainWindow inherits Window {
                 dictionary-editing: root.settings-dictionary-editing;
                 dictionary-reveal-requested: root.settings-open && root.dictionary-reveal-requested;
                 dictionary-revealed => { root.dictionary-reveal-requested = false; }
-                dictionary-validate-requested(id) => { root.settings-dictionary-validate-requested(id); }
+                // Each answer removes its button, so the router takes the focus.
+                dictionary-validate-requested(id) => { root.settings-dictionary-validate-requested(id); routes.take-focus(); }
                 new-dictionary-term-draft <=> root.settings-new-dictionary-term-draft;
                 new-dictionary-pronunciation-draft <=> root.settings-new-dictionary-pronunciation-draft;
                 new-dictionary-category-draft <=> root.settings-new-dictionary-category-draft;
@@ -1252,10 +1253,10 @@ export component MainWindow inherits Window {
                 unload-timeout-changed(value) => { root.settings-unload-timeout-changed(value); }
                 delete-model-requested => { root.settings-delete-model-requested(); }
                 dictionary-learning-mode-changed(value) => { root.settings-dictionary-learning-mode-changed(value); }
-                dictionary-suggestion-accept-requested(id) => { root.settings-dictionary-suggestion-accept-requested(id); }
-                dictionary-suggestion-dismiss-requested(id) => { root.settings-dictionary-suggestion-dismiss-requested(id); }
+                dictionary-suggestion-accept-requested(id) => { root.settings-dictionary-suggestion-accept-requested(id); routes.take-focus(); }
+                dictionary-suggestion-dismiss-requested(id) => { root.settings-dictionary-suggestion-dismiss-requested(id); routes.take-focus(); }
                 dictionary-add-requested(term, pronunciation, category) => { root.settings-dictionary-add-requested(term, pronunciation, category); }
-                dictionary-delete-requested(id) => { root.settings-dictionary-delete-requested(id); }
+                dictionary-delete-requested(id) => { root.settings-dictionary-delete-requested(id); routes.take-focus(); }
                 dictionary-edit-requested(id) => { root.settings-dictionary-edit-requested(id); }
                 // The router takes the focus of the buttons these edits unmount.
                 dictionary-cancel-edit-requested => { root.settings-dictionary-cancel-edit-requested(); routes.take-focus(); }
