@@ -2647,6 +2647,28 @@ mod tests {
         }
     }
 
+    /// SOU-399 AC5
+    #[test]
+    fn a_correction_may_open_on_an_interjection() {
+        for style in [
+            TEMPLATE_EMAIL,
+            TEMPLATE_BULLETS,
+            TEMPLATE_CHAT,
+            TEMPLATE_CODE,
+        ] {
+            for said in [
+                "Il vient pas lundi. Ah non attends, il vient mardi matin.",
+                "Il vient pas lundi. Euh, non, pardon, il vient mardi matin.",
+                "Il vient pas lundi. Non non, attends, il vient mardi matin.",
+            ] {
+                let answer = "Il vient mardi matin.";
+                assert_eq!(judge_shipped(style, said, answer).0, answer, "{style}");
+                let flipped = "Il ne vient pas mardi matin.";
+                assert_eq!(judge_shipped(style, said, flipped).0, said, "{style}");
+            }
+        }
+    }
+
     /// SOU-399 AC1, AC2
     #[test]
     fn a_correction_takes_back_no_negation_said_earlier() {

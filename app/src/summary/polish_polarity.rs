@@ -2,7 +2,7 @@
 //! drops "ne", so a small model reads "personne est venu" as "une personne est
 //! venue" and writes the opposite of what was said.
 
-use super::polish::{normalized_words, split_at_last_self_correction};
+use super::polish::{is_filler_word, normalized_words, split_at_last_self_correction};
 use super::polish_fidelity::is_among;
 
 /// Which side of the comparison a text is.
@@ -60,13 +60,17 @@ fn spelled_out(text: &str) -> Vec<String> {
 }
 
 /// Leaves out what the speaker took back: "il vient pas non attends il vient".
-/// A correction that opens a sentence takes back the one before.
+/// A correction that opens a sentence, "ah non attends", takes back the one
+/// before.
 fn clauses_that_stand(text: &str) -> Vec<Clause> {
     let mut sentences: Vec<Vec<Clause>> = Vec::new();
     for sentence in text.split(['.', '!', '?', '\n', '\r', '…']) {
         let mut standing = sentence;
         if let Some((taken_back, kept)) = split_at_last_self_correction(sentence) {
-            if clauses(taken_back).is_empty() {
+            if normalized_words(taken_back)
+                .iter()
+                .all(|word| is_interjection(word))
+            {
                 sentences.pop();
             }
             standing = kept;
@@ -77,6 +81,15 @@ fn clauses_that_stand(text: &str) -> Vec<Clause> {
         }
     }
     sentences.into_iter().flatten().collect()
+}
+
+/// Says nothing that a correction could take back.
+fn is_interjection(word: &str) -> bool {
+    is_filler_word(word)
+        || matches!(
+            word,
+            "ah" | "oh" | "ben" | "bah" | "bon" | "enfin" | "mais" | "non"
+        )
 }
 
 impl Clause {
