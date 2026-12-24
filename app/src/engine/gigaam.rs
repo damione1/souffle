@@ -11,6 +11,7 @@ use realfft::num_complex::Complex;
 use realfft::{RealFftPlanner, RealToComplex};
 use tracing::info;
 
+use super::speech_window::SpeechDetector;
 use super::{
     AudioInputRequirements, EngineError, SilenceHandling, Speaker, TranscriptionEngine,
     TranscriptionSegment, collapse_whitespace,
@@ -277,6 +278,8 @@ impl Lane {
 #[derive(Default)]
 struct AudioBuffer {
     samples: [Vec<f32>; 2],
+    /// The block before `samples`, to tell whether the tail follows speech.
+    previous: [Vec<f32>; 2],
     offset: u64,
 }
 
@@ -294,13 +297,15 @@ impl AudioBuffer {
 
     fn advance(&mut self, count: usize) {
         self.offset += count as u64;
-        for lane in &mut self.samples {
-            lane.drain(..count.min(lane.len()));
+        for (lane, previous) in self.samples.iter_mut().zip(&mut self.previous) {
+            previous.clear();
+            previous.extend(lane.drain(..count.min(lane.len())));
         }
     }
 
     fn reset(&mut self, preserve_timeline: bool) {
         self.advance(self.samples[0].len());
+        self.previous = Default::default();
         if !preserve_timeline {
             self.offset = 0;
         }
@@ -318,10 +323,13 @@ struct Model {
 struct Loaded {
     model: Model,
     mel: MelFrontend,
+    detector: SpeechDetector,
     lanes: [Lane; 2],
     audio: AudioBuffer,
     buffered_only: bool,
     retract_previews: bool,
+    /// Words decoded before a failure, published by the next successful call.
+    recovered: Vec<TranscriptionSegment>,
 }
 
 fn push_segment(
@@ -591,10 +599,10 @@ impl Model {
     fn decode_frames(
         &mut self,
         lane: &mut Lane,
-        encoded: &[f32],
-        frames: usize,
+        (encoded, frames): (&[f32], usize),
         span: Range<f64>,
         speaker: Option<Speaker>,
+        accept_new_words: bool,
         segments: &mut Vec<TranscriptionSegment>,
     ) -> Result<(), EngineError> {
         let blank = self.pieces.len() as i64;
@@ -610,6 +618,10 @@ impl Model {
                 let token = self.joint_token(lane, &frame)?;
                 if token as i64 == blank {
                     break;
+                }
+                if !accept_new_words && self.pieces.get(token).is_some_and(|p| p.starts_with('▁'))
+                {
+                    return Ok(());
                 }
                 let start = span.start + frame_index as f64 * FRAME_SECONDS;
                 let end = (start + FRAME_SECONDS).min(span.end);
@@ -627,8 +639,8 @@ impl Model {
 }
 
 impl Loaded {
-    fn take_retractions(&mut self, dual: bool) -> Vec<TranscriptionSegment> {
-        let mut segments = Vec::new();
+    fn take_carried(&mut self, dual: bool) -> Vec<TranscriptionSegment> {
+        let mut segments = std::mem::take(&mut self.recovered);
         if std::mem::take(&mut self.retract_previews) {
             let time = self.audio.offset as f64 / SAMPLE_RATE as f64;
             for &speaker in speakers(dual) {
@@ -644,14 +656,16 @@ impl Loaded {
         them: Option<&[f32]>,
     ) -> Result<Vec<TranscriptionSegment>, EngineError> {
         self.audio.append(me, them);
-        let mut segments = self.take_retractions(them.is_some());
+        let mut segments = self.take_carried(them.is_some());
         self.buffered_only = true;
         while mel_frame_count(self.audio.samples[0].len()) >= MEL_FRAMES_PER_STEP {
             self.buffered_only = false;
-            let result = self.decode_block(MEL_FRAMES_PER_STEP, them.is_some(), &mut segments);
+            let result =
+                self.decode_block(MEL_FRAMES_PER_STEP, them.is_some(), false, &mut segments);
             // Both lanes consume the same block even if only one inference failed.
             self.audio.advance(STEP_SAMPLES);
             if let Err(error) = result {
+                self.keep_decoded_words(them.is_some(), segments);
                 self.reset_decoder(true);
                 return Err(error);
             }
@@ -659,10 +673,14 @@ impl Loaded {
         Ok(segments)
     }
 
+    /// The model often invents a word ("Okay.", "Да.") when a stream closes
+    /// without speech. A closing block after a quiet tail may only finish the
+    /// last word, with its punctuation.
     fn decode_block(
         &mut self,
         frames: usize,
         dual: bool,
+        closing: bool,
         segments: &mut Vec<TranscriptionSegment>,
     ) -> Result<(), EngineError> {
         let start = self.audio.offset as f64 / SAMPLE_RATE as f64;
@@ -680,10 +698,30 @@ impl Loaded {
                     "Invalid GigaAM frame count: {valid}"
                 )));
             }
-            self.model
-                .decode_frames(lane, &encoded, valid, start..end, source, segments)?;
+            let accept_new_words = !closing || {
+                let tail = [
+                    self.audio.previous[index].as_slice(),
+                    self.audio.samples[index].as_slice(),
+                ]
+                .concat();
+                self.detector.speech_span(&tail).is_some()
+            };
+            self.model.decode_frames(
+                lane,
+                (&encoded, valid),
+                start..end,
+                source,
+                accept_new_words,
+                segments,
+            )?;
         }
         Ok(())
+    }
+
+    fn keep_decoded_words(&mut self, dual: bool, mut segments: Vec<TranscriptionSegment>) {
+        finish_pending(&mut self.lanes, dual, &mut segments);
+        segments.retain(|segment| segment.is_final);
+        self.recovered.extend(segments);
     }
 
     fn reset_decoder(&mut self, retract_previews: bool) {
@@ -729,6 +767,11 @@ impl GigaAmEngine {
 
     fn reset_lanes(&mut self, preserve_timeline: bool) {
         if let Some(loaded) = self.model.as_mut() {
+            if preserve_timeline {
+                loaded.keep_decoded_words(self.diarize, Vec::new());
+            } else {
+                loaded.recovered.clear();
+            }
             loaded.audio.reset(preserve_timeline);
             loaded.reset_decoder(preserve_timeline);
         }
@@ -748,10 +791,12 @@ impl TranscriptionEngine for GigaAmEngine {
         self.model = Some(Loaded {
             model,
             mel: MelFrontend::new(),
+            detector: SpeechDetector::for_parakeet(),
             lanes: [Lane::new(blank), Lane::new(blank)],
             audio: AudioBuffer::default(),
             buffered_only: false,
             retract_previews: false,
+            recovered: Vec::new(),
         });
         info!("GigaAM model loaded");
         Ok(())
@@ -791,10 +836,10 @@ impl TranscriptionEngine for GigaAmEngine {
     fn flush(&mut self) -> Result<Vec<TranscriptionSegment>, EngineError> {
         let loaded = self.model.as_mut().ok_or(EngineError::NotInitialized)?;
         self.salvage.clear();
-        let mut segments = loaded.take_retractions(self.diarize);
+        let mut segments = loaded.take_carried(self.diarize);
         let frames = mel_frame_count(loaded.audio.samples[0].len());
         let result = if frames > 0 {
-            loaded.decode_block(frames, self.diarize, &mut segments)
+            loaded.decode_block(frames, self.diarize, true, &mut segments)
         } else {
             Ok(())
         };
@@ -1000,7 +1045,9 @@ mod tests {
         assert!(lane.word.is_none());
     }
 
-    // GIGAAM_TEST_WAV: https://cdn.chatwm.opensmodel.sberdevices.ru/GigaAM/example.wav
+    // The fixture is the text of the lab's example,
+    // https://cdn.chatwm.opensmodel.sberdevices.ru/GigaAM/example.wav.
+    // GIGAAM_TEST_TEXT gives the text of another 16 kHz sound.
     #[test]
     #[ignore = "requires GigaAM streaming model files; set GIGAAM_TEST_MODEL_DIR and GIGAAM_TEST_WAV"]
     fn transcribes_the_russian_reference_example() {
@@ -1020,7 +1067,9 @@ mod tests {
             .map(|sample| sample.unwrap() as f32 / 32768.0)
             .collect();
 
-        let expected = include_str!("../../fixtures/gigaam-example.txt").trim();
+        let expected = std::env::var("GIGAAM_TEST_TEXT")
+            .unwrap_or_else(|_| include_str!("../../fixtures/gigaam-example.txt").to_string());
+        let expected = expected.trim();
 
         let mut engine = GigaAmEngine::new();
         engine.load_model(&model_dir).unwrap();
@@ -1133,6 +1182,62 @@ mod tests {
         assert!(loaded.lanes[0].position > 0);
     }
 
+    fn loaded_with_pending_words(diarize: bool) -> GigaAmEngine {
+        let model_dir = std::env::var_os("GIGAAM_TEST_MODEL_DIR").unwrap();
+        let mut engine = GigaAmEngine::new();
+        engine.load_model(Path::new(&model_dir)).unwrap();
+        engine.set_diarization(diarize);
+        for (lane, text) in engine
+            .model
+            .as_mut()
+            .unwrap()
+            .lanes
+            .iter_mut()
+            .zip(["first", "second"])
+        {
+            lane.word = Some(PendingWord {
+                text: text.into(),
+                start_time: 0.0,
+                end_time: FRAME_SECONDS,
+            });
+        }
+        engine
+    }
+
+    fn final_texts(segments: &[TranscriptionSegment]) -> Vec<&str> {
+        segments
+            .iter()
+            .filter(|segment| segment.is_final)
+            .map(|segment| segment.text.as_str())
+            .collect()
+    }
+
+    #[test]
+    #[ignore = "requires GIGAAM_TEST_MODEL_DIR"]
+    fn words_decoded_before_a_failed_step_come_with_the_next_call() {
+        let mut engine = loaded_with_pending_words(true);
+        engine.model.as_mut().unwrap().lanes[1].caches[0].clear();
+        let block = [0.0; STEP_SAMPLES + HOP];
+        assert!(engine.transcribe_dual(&block, &block).is_err());
+        let chunk = [0.0; CHUNK_SAMPLES];
+        let next = engine.transcribe_dual(&chunk, &chunk).unwrap();
+        assert_eq!(final_texts(&next), ["first", "second"]);
+        let after = engine.transcribe_dual(&chunk, &chunk).unwrap();
+        assert!(final_texts(&after).is_empty());
+    }
+
+    #[test]
+    #[ignore = "requires GIGAAM_TEST_MODEL_DIR"]
+    fn a_stall_reset_keeps_the_pending_word_and_a_new_session_does_not() {
+        let mut engine = loaded_with_pending_words(false);
+        engine.reset_state_preserving_timeline().unwrap();
+        assert_eq!(final_texts(&engine.flush().unwrap()), ["first"]);
+        let mut engine = loaded_with_pending_words(false);
+        engine.reset_state_preserving_timeline().unwrap();
+        engine.reset_state().unwrap();
+        assert!(engine.flush().unwrap().is_empty());
+    }
+
     #[test]
     #[ignore = "requires GIGAAM_TEST_MODEL_DIR"]
     fn failed_flush_recovers_both_words_once() {
@@ -1160,6 +1265,28 @@ mod tests {
         assert_eq!(words[1].speaker, Some(Speaker::Them));
         assert_eq!(words[1].text, "second");
         assert!(engine.salvage_pending_after_flush_error().is_empty());
+    }
+
+    #[test]
+    #[ignore = "requires GIGAAM_TEST_MODEL_DIR"]
+    fn half_a_minute_of_silence_writes_nothing() {
+        let model_dir = std::env::var_os("GIGAAM_TEST_MODEL_DIR").unwrap();
+        let mut engine = GigaAmEngine::new();
+        engine.load_model(Path::new(&model_dir)).unwrap();
+        for dual in [false, true] {
+            engine.set_diarization(dual);
+            engine.reset_state().unwrap();
+            let mut segments = Vec::new();
+            for chunk in vec![0.0; 30 * SAMPLE_RATE as usize].chunks(CHUNK_SAMPLES) {
+                segments.extend(if dual {
+                    engine.transcribe_dual(chunk, chunk).unwrap()
+                } else {
+                    engine.transcribe(chunk, None).unwrap()
+                });
+            }
+            segments.extend(engine.flush().unwrap());
+            assert!(segments.is_empty(), "{segments:?}");
+        }
     }
 
     #[test]
