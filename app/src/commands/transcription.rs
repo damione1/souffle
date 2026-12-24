@@ -1341,7 +1341,7 @@ mod tests {
                 .start(path, || fixture.session_dies())
                 .expect_err("the session died while it was starting");
 
-            assert!(error.contains("Invalid state transition"), "{error}");
+            assert_eq!(error, "microphone lost");
             assert!(
                 fixture
                     .commands
