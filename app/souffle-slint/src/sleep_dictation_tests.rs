@@ -243,6 +243,27 @@ fn a_wake_during_the_drain_still_offers_the_last_words() {
     });
 }
 
+/// The app's usual order: the capture answers the handler at once, and the
+/// interface only gets to its stop later, possibly on wake.
+#[test]
+fn a_microphone_closed_before_the_interface_stops_loses_no_word() {
+    alone(|| {
+        let dictation = Dictation::speaking();
+        let session = dictation.session();
+        souffle_lib::commands::handle_system_will_sleep(&dictation.state);
+        dictation.finish_the_drain(session);
+        settle_until("the engine takes the end of the audio", || {
+            dictation.microphone.is_empty()
+        });
+        std::thread::sleep(std::time::Duration::from_millis(300));
+        dictation.act(NativeAction::RefreshRuntime);
+        dictation.act(NativeAction::SystemWokeUp);
+        dictation.act(NativeAction::SystemWillSleep);
+        dictation.wait_for_the_view_to_close();
+        dictation.assert_offered(ALL_WORDS);
+    });
+}
+
 /// AC3: a stop asks for a paste, which the sleep calls off.
 #[test]
 fn a_stop_just_before_the_sleep_offers_the_text_instead_of_pasting_it() {
