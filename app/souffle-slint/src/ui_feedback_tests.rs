@@ -68,7 +68,7 @@ impl Platform for TestPlatform {
 
 thread_local!(static CLOCK: std::cell::Cell<u64> = const { std::cell::Cell::new(0) });
 
-pub(crate) fn settle() {
+fn settle() {
     let window = TEST_WINDOW
         .with(|slot| slot.borrow().clone())
         .expect("no test window");
@@ -1327,7 +1327,7 @@ pub(crate) fn state_in(directory: &std::path::Path) -> Arc<AppState> {
 }
 
 /// A database read ends on a worker thread.
-pub(crate) fn settle_until(what: &str, reached: impl Fn() -> bool) {
+fn settle_until(what: &str, reached: impl Fn() -> bool) {
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
     while !reached() {
         assert!(std::time::Instant::now() < deadline, "never: {what}");

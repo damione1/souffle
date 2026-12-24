@@ -241,7 +241,7 @@ fn a_session_that_dies_while_it_stops_keeps_the_press_until_the_stop_ends() {
 }
 
 #[test]
-fn no_meeting_starts_over_the_dictation_that_waits() {
+fn asking_for_a_meeting_forgets_the_dictation_that_waits() {
     let dictation = Dictation::recording();
     dictation.act(NativeAction::PttStop);
     dictation.act(NativeAction::PttStart);
@@ -251,5 +251,5 @@ fn no_meeting_starts_over_the_dictation_that_waits() {
         RecordingMode::Dictation
     );
     dictation.end();
-    assert_eq!(dictation.starts.get(), 1);
+    assert_eq!(dictation.starts.get(), 0);
 }

@@ -4847,6 +4847,8 @@ fn wire_callbacks(
             return;
         };
         if window.get_recording_mode() != RecordingMode::Idle {
+            // Someone who asks for a meeting no longer wants the dictation.
+            next_dictation_ui::cancel(&handle);
             return;
         }
         show_recording_starting(
