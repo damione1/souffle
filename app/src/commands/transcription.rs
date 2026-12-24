@@ -784,13 +784,15 @@ pub fn notify_paste_failed(
 /// it through the exact same path a user-initiated stop takes — segments are
 /// already persisted incrementally, so the background drain+save loses
 /// nothing — and remember its id so the frontend can offer to resume after
-/// wake. A dictation session is just stopped the normal way too; it's
-/// ephemeral, and the existing stop path already saves the partial
-/// transcript to history.
+/// wake. A dictation only has its microphone closed here: its text lives in
+/// the UI, which ends it on `SystemWillSleep` and offers the text instead of
+/// pasting it.
 ///
 /// Must not block: the drain runs in a spawned task, not inline, since this
 /// fires from the AppKit notification callback on the main thread.
 pub fn handle_system_will_sleep(state: &Arc<AppState>) {
+    state.system_sleep.began();
+    crate::native::bridge::dispatch(crate::native::bridge::NativeAction::SystemWillSleep);
     // Nobody is there to speak once the previous dictation has ended.
     let forgotten = state.next_dictation.cancel();
     let Ok(machine) = state.current_machine_state() else {
@@ -802,24 +804,21 @@ pub fn handle_system_will_sleep(state: &Arc<AppState>) {
     let Some(stop) = sleep_stop(&machine) else {
         return;
     };
-    if let SleepStop::Meeting { meeting_id } = &stop {
-        state.set_sleep_paused_meeting(meeting_id.clone());
-    }
-
     info!("System will sleep: stopping the active recording session");
-    let state = Arc::clone(state);
-    crate::async_runtime::spawn(async move {
-        // `Stopping` also satisfies `is_recording()`, so a sleep landing
-        // right as a user-initiated stop is already in flight harmlessly
-        // no-ops here (the command below rejects a non-matching state).
-        let result = match stop {
-            SleepStop::Meeting { .. } => stop_meeting_recording(state).await.map(|_| ()),
-            SleepStop::Dictation => stop_transcription(state).await,
-        };
-        if let Err(e) = result {
-            warn!("Sleep-triggered stop failed: {e}");
+    match stop {
+        SleepStop::Meeting { meeting_id } => {
+            state.set_sleep_paused_meeting(meeting_id);
+            let state = Arc::clone(state);
+            crate::async_runtime::spawn(async move {
+                if let Err(e) = stop_meeting_recording(state).await {
+                    warn!("Sleep-triggered stop failed: {e}");
+                }
+            });
         }
-    });
+        SleepStop::Dictation => {
+            let _ = state.audio_cmd_sender.send(AudioCommand::Stop);
+        }
+    }
 }
 
 /// Called from the `NSWorkspace` did-wake observer on the main thread.

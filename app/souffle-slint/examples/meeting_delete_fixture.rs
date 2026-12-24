@@ -124,6 +124,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 | NativeAction::MicStallChanged
                 | NativeAction::InputDevicesChanged
                 | NativeAction::DictionaryChanged
+                | NativeAction::SystemWillSleep
                 | NativeAction::SystemWokeUp
                 | NativeAction::UpdateAvailable { .. } => {}
             }

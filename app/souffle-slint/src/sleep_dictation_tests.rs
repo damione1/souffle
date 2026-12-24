@@ -1,0 +1,429 @@
+//! SOU-398: the Mac goes to sleep during a dictation. The sleep is always the
+//! handler's call, and the microphone is the test's own channel.
+use crate::ui_feedback_tests::{alone, main_window, settle_until};
+use crate::{AppHandle, DictationDelivery, MainWindow, RecordingMode};
+use slint::ComponentHandle;
+use souffle_lib::audio::{AudioChunk, AudioMessage};
+use souffle_lib::engine::mock::MockEngine;
+use souffle_lib::engine::{
+    TranscriptionEngine, TranscriptionSegment, default_transcription_profile,
+};
+use souffle_lib::native::bridge::NativeAction;
+use souffle_lib::settings::AppSettings;
+use souffle_lib::state::AppState;
+use souffle_lib::state_machine::AppStateMachine;
+use std::cell::Cell;
+use std::rc::Rc;
+use std::sync::{Arc, Mutex};
+
+const SPOKEN: &str = "on se voit";
+const LAST_WORDS: &str = "mardi";
+const ALL_WORDS: &str = "on se voit mardi";
+
+fn segment(text: &str, start_time: f64) -> TranscriptionSegment {
+    TranscriptionSegment {
+        text: text.into(),
+        start_time,
+        end_time: start_time + 1.0,
+        is_final: true,
+        language: None,
+        confidence: None,
+        speaker: None,
+    }
+}
+
+/// The real recording callbacks on a real session of a scripted engine: it
+/// hears [`SPOKEN`], and [`LAST_WORDS`] only once the microphone's end has
+/// reached it. The next start is replaced by a count.
+struct Dictation {
+    window: MainWindow,
+    state: AppHandle,
+    microphone: crossbeam_channel::Sender<AudioMessage>,
+    starts: Rc<Cell<u32>>,
+    /// Kept open: a stop fails once the capture thread is gone.
+    _capture: crossbeam_channel::Receiver<souffle_lib::state::AudioCommand>,
+    _dir: tempfile::TempDir,
+}
+
+impl Dictation {
+    fn speaking() -> Self {
+        let dictation = Self::with_engine(
+            MockEngine::new()
+                .with_transcribe_response(Ok(vec![segment(SPOKEN, 0.0)]), 1)
+                .with_flush_response(Ok(vec![segment(LAST_WORDS, 1.0)])),
+        );
+        dictation
+            .microphone
+            .send(AudioMessage::Chunk(AudioChunk {
+                queue_permit: None,
+                session_id: dictation.session(),
+                samples: vec![0.1; souffle_lib::constants::MIMI_FRAME_SIZE],
+                captured_at: std::time::Instant::now(),
+                speaker: None,
+            }))
+            .unwrap();
+        settle_until("the first words are shown", || {
+            dictation.window.get_live_text().trim() == SPOKEN
+        });
+        dictation
+    }
+
+    fn silent() -> Self {
+        Self::with_engine(MockEngine::new())
+    }
+
+    fn with_engine(engine: MockEngine) -> Self {
+        let window = main_window();
+        let dir = tempfile::tempdir().unwrap();
+        let db = souffle_lib::db::Database::open(&dir.path().join("sleep.db")).unwrap();
+        AppSettings {
+            feedback_sounds_enabled: false,
+            dictation_polish_enabled: false,
+            filler_removal: false,
+            ..AppSettings::default()
+        }
+        .save(&db)
+        .unwrap();
+        let (microphone, audio) = crossbeam_channel::unbounded();
+        let engine = Mutex::new(Some(engine));
+        let actor = souffle_lib::pipeline::EngineActorHandle::spawn(
+            audio,
+            Arc::default(),
+            Arc::default(),
+            Box::new(move |_| {
+                let engine: Box<dyn TranscriptionEngine> =
+                    Box::new(engine.lock().unwrap().take().unwrap());
+                Ok(engine)
+            }),
+        )
+        .unwrap();
+        let profile = default_transcription_profile();
+        actor
+            .load_model(profile.clone(), dir.path().to_path_buf())
+            .unwrap();
+        let (commands, capture) = crossbeam_channel::unbounded();
+        let mut state = AppState::new(commands, Arc::new(actor), Arc::new(db), Arc::default());
+        state.vad_model_path = None;
+        *state.machine.lock().unwrap() = AppStateMachine::Ready { profile };
+        let state = Arc::new(state);
+
+        let cache =
+            crate::settings_values::SettingsCache::with_observed(&window, Default::default());
+        let io = crate::settings_io::SettingsIoCoordinator::new(Arc::clone(&state), cache.clone());
+        let live: crate::LiveTranscriptState =
+            Arc::new(Mutex::new(crate::live_transcript::LiveTranscript::new()));
+        let drafts = crate::settings_drafts::SettingsDraftController::new(&window, Rc::clone(&io));
+        crate::wire_callbacks(
+            &window,
+            Arc::clone(&state),
+            crate::permissions_ui::PermissionController::new(&window, Rc::default()),
+            cache,
+            io,
+            drafts,
+            Arc::clone(&live),
+        );
+        let starts = Rc::new(Cell::new(0));
+        let count = Rc::clone(&starts);
+        window.on_dictate_requested(move || count.set(count.get() + 1));
+
+        window.set_recording_mode(RecordingMode::Dictation);
+        souffle_lib::async_runtime::block_on(souffle_lib::commands::start_transcription(
+            Arc::clone(&state),
+            crate::live_segment_channel(window.as_weak(), live),
+            false,
+        ))
+        .unwrap();
+        Self {
+            window,
+            state,
+            microphone,
+            starts,
+            _capture: capture,
+            _dir: dir,
+        }
+    }
+
+    fn session(&self) -> u64 {
+        match self.state.current_machine_state().unwrap() {
+            AppStateMachine::RecordingDictation { session_id, .. } => session_id,
+            AppStateMachine::Idle
+            | AppStateMachine::Downloading { .. }
+            | AppStateMachine::Downloaded { .. }
+            | AppStateMachine::Loading { .. }
+            | AppStateMachine::Ready { .. }
+            | AppStateMachine::RecordingMeeting { .. }
+            | AppStateMachine::Stopping { .. }
+            | AppStateMachine::Unloading { .. }
+            | AppStateMachine::Error { .. } => panic!("no dictation is recording"),
+        }
+    }
+
+    fn act(&self, action: NativeAction) {
+        crate::dispatch_native_action(
+            &self.window,
+            &self.state,
+            &crate::StartupPresentationGate::new(),
+            action,
+        );
+    }
+
+    /// The handler, then the action it sends to the UI.
+    fn sleep(&self) {
+        souffle_lib::commands::handle_system_will_sleep(&self.state);
+        self.act(NativeAction::SystemWillSleep);
+    }
+
+    fn wait_for_the_drain(&self) {
+        settle_until("the stop drains", || {
+            matches!(
+                self.state.current_machine_state().unwrap(),
+                AppStateMachine::Stopping { .. }
+            )
+        });
+    }
+
+    /// The microphone's end reaches the engine, so the drain can finish.
+    fn finish_the_drain(&self, session_id: u64) {
+        self.microphone
+            .send(AudioMessage::EndOfStream { session_id })
+            .unwrap();
+    }
+
+    fn wait_for_the_view_to_close(&self) {
+        settle_until("the recording view closes", || {
+            self.window.get_recording_mode() == RecordingMode::Idle
+        });
+        assert_eq!(self.window.get_transcription_status_message(), "");
+        assert_eq!(self.window.get_live_text(), "");
+    }
+
+    fn history(&self) -> Vec<String> {
+        let entries = self.state.db.list_dictation_entries(10).unwrap();
+        entries.into_iter().map(|entry| entry.text).collect()
+    }
+
+    fn assert_offered(&self, text: &str) {
+        assert_eq!(self.window.get_dictation_recovery_text(), text);
+        assert_eq!(self.history(), [text]);
+    }
+}
+
+/// AC1, AC2: nobody touches anything.
+#[test]
+fn a_sleep_closes_the_view_and_offers_the_whole_text() {
+    alone(|| {
+        let dictation = Dictation::speaking();
+        let session = dictation.session();
+        dictation.sleep();
+        dictation.finish_the_drain(session);
+        dictation.wait_for_the_view_to_close();
+        dictation.act(NativeAction::SystemWokeUp);
+        dictation.assert_offered(ALL_WORDS);
+    });
+}
+
+/// AC1, AC2, the other order.
+#[test]
+fn a_wake_during_the_drain_still_offers_the_last_words() {
+    alone(|| {
+        let dictation = Dictation::speaking();
+        let session = dictation.session();
+        dictation.sleep();
+        dictation.wait_for_the_drain();
+        dictation.act(NativeAction::SystemWokeUp);
+        dictation.act(NativeAction::RefreshRuntime);
+        assert_eq!(
+            dictation.window.get_recording_mode(),
+            RecordingMode::Dictation,
+            "the last words are not there yet"
+        );
+        dictation.finish_the_drain(session);
+        dictation.wait_for_the_view_to_close();
+        dictation.assert_offered(ALL_WORDS);
+    });
+}
+
+/// The app's usual order: the capture answers the handler at once, and the
+/// interface only gets to its stop later, possibly on wake.
+#[test]
+fn a_microphone_closed_before_the_interface_stops_loses_no_word() {
+    alone(|| {
+        let dictation = Dictation::speaking();
+        let session = dictation.session();
+        souffle_lib::commands::handle_system_will_sleep(&dictation.state);
+        dictation.finish_the_drain(session);
+        settle_until("the engine takes the end of the audio", || {
+            dictation.microphone.is_empty()
+        });
+        std::thread::sleep(std::time::Duration::from_millis(300));
+        dictation.act(NativeAction::RefreshRuntime);
+        dictation.act(NativeAction::SystemWokeUp);
+        dictation.act(NativeAction::SystemWillSleep);
+        dictation.wait_for_the_view_to_close();
+        dictation.assert_offered(ALL_WORDS);
+    });
+}
+
+/// AC3: a stop asks for a paste, which the sleep calls off.
+#[test]
+fn a_stop_just_before_the_sleep_offers_the_text_instead_of_pasting_it() {
+    alone(|| {
+        for stop in [NativeAction::PttStop, NativeAction::ToggleDictation] {
+            let dictation = Dictation::speaking();
+            let session = dictation.session();
+            dictation.act(stop);
+            dictation.wait_for_the_drain();
+            dictation.sleep();
+            dictation.finish_the_drain(session);
+            dictation.wait_for_the_view_to_close();
+            dictation.assert_offered(ALL_WORDS);
+            assert_eq!(dictation.starts.get(), 0);
+        }
+    });
+}
+
+/// AC3: a key released or a click made on wake is one stop with the sleep's.
+#[test]
+fn a_stop_just_after_the_sleep_changes_nothing() {
+    alone(|| {
+        let dictation = Dictation::speaking();
+        let session = dictation.session();
+        dictation.sleep();
+        dictation.act(NativeAction::PttStop);
+        dictation.window.invoke_stop_requested();
+        dictation.finish_the_drain(session);
+        dictation.wait_for_the_view_to_close();
+        dictation.assert_offered(ALL_WORDS);
+        assert_eq!(dictation.starts.get(), 0);
+    });
+}
+
+/// AC3: the click reaches the UI between the sleep and the action it sends.
+#[test]
+fn a_stop_between_the_sleep_and_its_action_does_not_paste() {
+    alone(|| {
+        let dictation = Dictation::speaking();
+        let session = dictation.session();
+        souffle_lib::commands::handle_system_will_sleep(&dictation.state);
+        dictation.window.invoke_stop_requested();
+        dictation.act(NativeAction::SystemWillSleep);
+        dictation.finish_the_drain(session);
+        dictation.wait_for_the_view_to_close();
+        dictation.assert_offered(ALL_WORDS);
+    });
+}
+
+/// AC3: the recording was over, its text was still being prepared.
+#[test]
+fn a_sleep_before_the_paste_withholds_it() {
+    let dictation = Dictation::silent();
+    let started = dictation.state.system_sleep.mark();
+    souffle_lib::commands::handle_system_will_sleep(&dictation.state);
+    let delivery = souffle_lib::async_runtime::block_on(crate::finalize_dictation(
+        Arc::clone(&dictation.state),
+        ALL_WORDS.into(),
+        None,
+        None,
+        None,
+        started,
+    ));
+    assert_eq!(delivery, Ok(DictationDelivery::Withheld));
+    assert_eq!(dictation.history(), [ALL_WORDS]);
+}
+
+/// AC4.
+#[test]
+fn an_empty_dictation_closes_the_view_and_offers_nothing() {
+    alone(|| {
+        let dictation = Dictation::silent();
+        let session = dictation.session();
+        dictation.sleep();
+        dictation.finish_the_drain(session);
+        dictation.wait_for_the_view_to_close();
+        assert_eq!(dictation.window.get_dictation_recovery_text(), "");
+        assert!(dictation.history().is_empty());
+    });
+}
+
+/// AC5, and AC2: the card stays when the next dictation starts.
+#[test]
+fn a_dictation_asked_for_on_wake_starts_once_and_keeps_the_card() {
+    alone(|| {
+        let dictation = Dictation::speaking();
+        let session = dictation.session();
+        dictation.sleep();
+        dictation.wait_for_the_drain();
+        dictation.act(NativeAction::SystemWokeUp);
+        dictation.act(NativeAction::ToggleDictation);
+        dictation.finish_the_drain(session);
+        dictation.wait_for_the_view_to_close();
+        assert_eq!(dictation.starts.get(), 1);
+
+        let live = Arc::new(Mutex::new(crate::live_transcript::LiveTranscript::new()));
+        crate::show_recording_starting(
+            &dictation.window,
+            &live,
+            RecordingMode::Dictation,
+            &Default::default(),
+            Box::new(|_, _| {}),
+        );
+        dictation.assert_offered(ALL_WORDS);
+        crate::set_recording_idle(&dictation.window);
+    });
+}
+
+/// AC5: nobody is there to speak once the previous one has ended.
+#[test]
+fn a_dictation_waiting_when_the_mac_sleeps_does_not_start_on_wake() {
+    alone(|| {
+        let dictation = Dictation::speaking();
+        let session = dictation.session();
+        dictation.act(NativeAction::PttStop);
+        dictation.act(NativeAction::PttStart);
+        dictation.sleep();
+        dictation.act(NativeAction::SystemWokeUp);
+        dictation.finish_the_drain(session);
+        dictation.wait_for_the_view_to_close();
+        assert_eq!(dictation.starts.get(), 0);
+        dictation.assert_offered(ALL_WORDS);
+    });
+}
+
+/// The view belongs to the start: the stop is kept until it settles.
+#[test]
+fn a_sleep_during_the_start_ends_the_dictation_once_it_has_started() {
+    alone(|| {
+        let dictation = Dictation::speaking();
+        let session = dictation.session();
+        dictation.window.set_recording_starting(true);
+        dictation.sleep();
+        assert!(dictation.window.get_recording_stop_pending());
+
+        crate::settle_recording_start(&dictation.window, Ok(())).unwrap();
+        crate::recording_started(
+            &dictation.window,
+            &dictation.state,
+            &std::sync::atomic::AtomicBool::new(true),
+        );
+        dictation.finish_the_drain(session);
+        dictation.wait_for_the_view_to_close();
+        dictation.assert_offered(ALL_WORDS);
+    });
+}
+
+/// AC5: the backend stops a meeting, and its view waits for the wake.
+#[test]
+fn a_sleep_leaves_a_meeting_and_a_resting_app_alone() {
+    let dictation = Dictation::silent();
+    let stops = Rc::new(Cell::new(0));
+    let count = Rc::clone(&stops);
+    dictation
+        .window
+        .on_stop_requested(move || count.set(count.get() + 1));
+    for mode in [RecordingMode::Meeting, RecordingMode::Idle] {
+        dictation.window.set_recording_mode(mode);
+        dictation.act(NativeAction::SystemWillSleep);
+        assert_eq!(dictation.window.get_recording_mode(), mode);
+    }
+    assert_eq!(stops.get(), 0);
+}

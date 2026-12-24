@@ -53,6 +53,9 @@ mod settings_ui;
 mod settings_values;
 mod shortcut_capture;
 mod shortcut_label;
+#[cfg(test)]
+mod sleep_dictation_tests;
+mod sleep_dictation_ui;
 mod style_offer_ui;
 mod summary;
 mod timeline;
@@ -89,6 +92,7 @@ use souffle_lib::snippets::{DictationText, SnippetContext, SnippetDictation};
 use souffle_lib::state::AppState;
 use souffle_lib::state_machine::{AppStateMachine, FailureSource};
 use souffle_lib::summary::{PolishOutcome, PolishSkip};
+use souffle_lib::system_sleep::SleepMark;
 use souffle_slint::failures::{RepeatedFailure, UserAction, log_safe};
 mod live_transcript;
 mod live_view;
@@ -2969,6 +2973,8 @@ async fn stop_dictation(handle: AppHandle) -> Result<(), String> {
 enum DictationEndIntent {
     Finalize,
     Cancel,
+    /// The Mac went to sleep since the dictation was asked for.
+    Interrupted,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -2985,6 +2991,7 @@ fn dictation_transcript_disposition(
         DictationEndIntent::Finalize if succeeded => DictationTranscriptDisposition::Clear,
         DictationEndIntent::Finalize => DictationTranscriptDisposition::RetainForRecovery,
         DictationEndIntent::Cancel => DictationTranscriptDisposition::Clear,
+        DictationEndIntent::Interrupted => DictationTranscriptDisposition::RetainForRecovery,
     }
 }
 
@@ -3010,10 +3017,10 @@ fn settle_failed_stop(window: &MainWindow, handle: &AppHandle, mut error: String
 fn settle_stopped_dictation(
     window: &MainWindow,
     live_state: &LiveTranscriptState,
+    intent: DictationEndIntent,
     stopped: Result<(), String>,
 ) {
-    let disposition =
-        dictation_transcript_disposition(DictationEndIntent::Finalize, stopped.is_ok());
+    let disposition = dictation_transcript_disposition(intent, stopped.is_ok());
     match stopped {
         Ok(()) => window.set_transcription_status_message("".into()),
         Err(e) => {
@@ -3038,6 +3045,7 @@ fn settle_ended_dictation(
     window: &MainWindow,
     handle: &AppHandle,
     live_state: &LiveTranscriptState,
+    intent: DictationEndIntent,
     stopped: Result<(), String>,
     microphone_silent: bool,
     say: impl FnOnce(DictationFailure),
@@ -3047,7 +3055,7 @@ fn settle_ended_dictation(
         Ok(()) => PreviousEnding::Well,
         Err(error) => failed_ending(handle, error),
     };
-    settle_stopped_dictation(window, live_state, stopped);
+    settle_stopped_dictation(window, live_state, intent, stopped);
     next_dictation_ui::previous_ended(window, handle, ending, say);
 }
 
@@ -3189,20 +3197,50 @@ struct SettledDictation {
     settings: AppSettings,
 }
 
+/// Where a finalized dictation went.
+#[derive(Debug, PartialEq, Eq)]
+enum DictationDelivery {
+    NothingDictated,
+    Inserted(PolishOutcome),
+    /// The Mac slept meanwhile: the text is the user's to place.
+    Withheld,
+}
+
 /// Persist raw text before the optional network polish, then insert the final
 /// text using the exact settings-owned paste contract. A polish failure never
 /// loses the raw dictation; insertion failures remain visible to the caller.
-/// Answers how the rewrite went, or `None` when nothing was dictated.
 async fn finalize_dictation(
     handle: AppHandle,
     raw_text: String,
     focused_app: Option<String>,
     hud: Option<&DictationHud>,
     paste_turn: Option<PasteTurn>,
-) -> Result<Option<PolishOutcome>, DictationFinalizeError> {
+    started: SleepMark,
+) -> Result<DictationDelivery, DictationFinalizeError> {
     let raw_text = raw_text.trim().to_string();
     if raw_text.is_empty() {
-        return Ok(None);
+        return Ok(DictationDelivery::NothingDictated);
+    }
+    let settled = settle_dictation(&handle, raw_text, focused_app.clone(), hud).await?;
+
+    // Held until this text is out, whichever way.
+    let mut paste_turn = paste_turn;
+    if let Some(turn) = &mut paste_turn {
+        turn.wait().await;
+    }
+    if handle.system_sleep.slept_since(started) {
+        return Ok(DictationDelivery::Withheld);
+    }
+    insert_dictation(handle, settled, focused_app).map(DictationDelivery::Inserted)
+}
+
+fn insert_dictation(
+    handle: AppHandle,
+    dictation: SettledDictation,
+    focused_app: Option<String>,
+) -> Result<PolishOutcome, DictationFinalizeError> {
+    if cfg!(test) {
+        unreachable!("a test must not type into the app in front");
     }
     let SettledDictation {
         entry_id,
@@ -3210,14 +3248,7 @@ async fn finalize_dictation(
         text,
         outcome,
         settings,
-    } = settle_dictation(&handle, raw_text, focused_app.clone(), hud).await?;
-
-    // Held until this text is out, whichever way.
-    let mut paste_turn = paste_turn;
-    if let Some(turn) = &mut paste_turn {
-        turn.wait().await;
-    }
-
+    } = dictation;
     if settings.auto_paste {
         if let Err(error) = souffle_lib::commands::paste_text(
             text.pasted.clone(),
@@ -3245,7 +3276,7 @@ async fn finalize_dictation(
     } else {
         souffle_lib::commands::copy_text(text.pasted)?;
     }
-    Ok(Some(outcome))
+    Ok(outcome)
 }
 
 /// Save `raw_text` as heard, then rewrite it and expand its snippets.
@@ -4792,6 +4823,8 @@ fn wire_callbacks(
     let pending_stop_dict = Arc::clone(&pending_stop);
     let dictation_hud: DictationHudSlot = Arc::new(Mutex::new(None));
     let dictation_hud_for_start = Arc::clone(&dictation_hud);
+    let dictation_started = Rc::new(Cell::new(tauri_handle.system_sleep.mark()));
+    let dictation_started_for_stop = Rc::clone(&dictation_started);
     window.on_dictate_requested(move || {
         let Some(window) = weak.upgrade() else {
             return;
@@ -4799,6 +4832,7 @@ fn wire_callbacks(
         if window.get_recording_mode() != RecordingMode::Idle {
             return;
         }
+        dictation_started.set(handle.system_sleep.mark());
         let focused_app = souffle_lib::commands::frontmost_app_name().unwrap_or(None);
         show_recording_starting(
             &window,
@@ -4935,6 +4969,7 @@ fn wire_callbacks(
             handle.next_dictation.previous_is_ending();
             paste_line.join()
         });
+        let started = dictation_started_for_stop.get();
         let live_notes = current.get_live_notes().to_string();
         let focused_app = souffle_lib::commands::frontmost_app_name().unwrap_or(None);
         let weak = weak.clone();
@@ -5007,16 +5042,23 @@ fn wire_callbacks(
                     Ok(()) => read_live_dictation_text(weak.clone()).await,
                     Err(_) => String::new(),
                 };
-                let microphone_silent = before_stop.is_ok_and(|machine| {
-                    microphone_never_answered(
-                        &machine,
-                        &raw_text,
-                        souffle_lib::commands::get_mic_stall_notice().as_ref(),
-                    )
-                });
+                let intent = sleep_dictation_ui::end_intent(&handle, started);
+                let interrupted = intent == DictationEndIntent::Interrupted;
+                if interrupted {
+                    sleep_dictation_ui::keep_in_history(&handle, &raw_text);
+                }
+                let microphone_silent = !interrupted
+                    && before_stop.is_ok_and(|machine| {
+                        microphone_never_answered(
+                            &machine,
+                            &raw_text,
+                            souffle_lib::commands::get_mic_stall_notice().as_ref(),
+                        )
+                    });
                 let too_short = stopped.is_ok()
                     && take.is_some_and(|take| dictation_too_short(take, &raw_text));
-                let finalizing = stopped.is_ok()
+                let finalizing = !interrupted
+                    && stopped.is_ok()
                     && !raw_text.trim().is_empty()
                     && souffle_lib::commands::get_settings(Arc::clone(&handle)).is_ok_and(
                         |settings| {
@@ -5040,6 +5082,7 @@ fn wire_callbacks(
                         &window,
                         &refresh_handle,
                         &live_state,
+                        intent,
                         stopped,
                         microphone_silent,
                         say_dictation_failed_later(Arc::clone(&refresh_handle)),
@@ -5056,7 +5099,7 @@ fn wire_callbacks(
                     say_dictation_failed(&handle, DictationFailure::MicrophoneUnavailable);
                     return;
                 }
-                if stop_failed {
+                if stop_failed || interrupted {
                     return;
                 }
                 // Nothing to paste: the next dictation need not wait for the
@@ -5073,17 +5116,18 @@ fn wire_callbacks(
                     focused_app.clone(),
                     hud.as_ref(),
                     paste_turn,
+                    started,
                 )
                 .await;
                 // The pill hides now, unless it has to say that the rewrite
                 // did not land.
                 let notice = hud.filter(|_| {
-                    matches!(&result, Ok(Some(outcome)) if outcome.kept_original_after_attempt())
+                    matches!(&result, Ok(DictationDelivery::Inserted(outcome)) if outcome.kept_original_after_attempt())
                 });
                 if let Some(hud) = &notice {
                     hud.set(PillHoldKind::OriginalKept);
                 }
-                if let Ok(Some(outcome)) = &result {
+                if let Ok(DictationDelivery::Inserted(outcome)) = &result {
                     style_offer_ui::schedule(
                         weak.clone(),
                         Arc::clone(&notify_handle),
@@ -5111,9 +5155,21 @@ fn wire_callbacks(
                 }
                 if let Err(e) = weak.upgrade_in_event_loop(move |window| {
                     sync_dictation_finalizing(&window);
-                    if let Err(e) = result {
-                        tracing::error!("Failed to finalize dictation: {}", log_safe(&e.status));
-                        window.set_transcription_status_message(e.status.into());
+                    let undelivered = match result {
+                        Ok(DictationDelivery::NothingDictated | DictationDelivery::Inserted(_)) => {
+                            false
+                        }
+                        Ok(DictationDelivery::Withheld) => true,
+                        Err(e) => {
+                            tracing::error!(
+                                "Failed to finalize dictation: {}",
+                                log_safe(&e.status)
+                            );
+                            window.set_transcription_status_message(e.status.into());
+                            true
+                        }
+                    };
+                    if undelivered {
                         let recovery =
                             merge_recovery_text(&window.get_dictation_recovery_text(), &raw_text);
                         window.set_dictation_recovery_text(recovery.into());
@@ -7754,6 +7810,7 @@ fn dispatch_native_action(
             participants_ui::state_changed(window, handle);
         }
         NativeAction::MeetingDeletePermissionsChanged => action_guards::refresh(window),
+        NativeAction::SystemWillSleep => sleep_dictation_ui::system_will_sleep(window),
         NativeAction::SystemWokeUp => wake_resume_ui::system_woke(window, handle),
         NativeAction::ToggleDictation => match window.get_recording_mode() {
             RecordingMode::Idle => window.invoke_dictate_requested(),
@@ -10211,6 +10268,12 @@ mod tests {
             dictation_transcript_disposition(DictationEndIntent::Cancel, false),
             DictationTranscriptDisposition::Clear
         );
+        for succeeded in [true, false] {
+            assert_eq!(
+                dictation_transcript_disposition(DictationEndIntent::Interrupted, succeeded),
+                DictationTranscriptDisposition::RetainForRecovery
+            );
+        }
     }
 
     #[test]

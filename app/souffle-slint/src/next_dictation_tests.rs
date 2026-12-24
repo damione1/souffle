@@ -86,6 +86,7 @@ impl Dictation {
             &self.window,
             &self.state,
             &self.live,
+            crate::DictationEndIntent::Finalize,
             stopped,
             microphone_silent,
             |failure| said = Some(failure),
