@@ -88,6 +88,7 @@ mod tests {
     };
     use crate::constants::{OLLAMA_MAP_PROMPT, OLLAMA_MERGE_PROMPT, OLLAMA_SUMMARIZE_PROMPT};
     use crate::engine::TranscriptionSegment;
+    use crate::i18n::UiLocale;
     use crate::lid::LanguageCode;
 
     fn seg(language: Option<&str>) -> TranscriptionSegment {
@@ -165,6 +166,25 @@ mod tests {
             resolve_summary_language(&unidentified, ""),
             LanguageCode::En
         );
+
+        for locale in UiLocale::ALL {
+            let expected = match locale {
+                UiLocale::Fr => LanguageCode::Fr,
+                UiLocale::En
+                | UiLocale::De
+                | UiLocale::Es
+                | UiLocale::It
+                | UiLocale::PtBr
+                | UiLocale::Nl
+                | UiLocale::Pl
+                | UiLocale::Uk
+                | UiLocale::Ru => LanguageCode::En,
+            };
+            assert_eq!(
+                resolve_summary_language(&unidentified, locale.code()),
+                expected
+            );
+        }
 
         let tied = [seg(Some("fr")), seg(Some("en"))];
         assert_eq!(resolve_summary_language(&tied, "fr"), LanguageCode::Fr);

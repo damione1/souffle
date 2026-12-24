@@ -28,6 +28,10 @@ AppleLLMResponse* process_text_with_system_prompt_apple(
     int max_tokens
 );
 
+// Load the model and keep a session ready for the next request with this
+// system prompt. Returns before the model is loaded.
+void prewarm_apple_intelligence(const char* system_prompt);
+
 // Free memory allocated by the Apple LLM response.
 void free_apple_llm_response(AppleLLMResponse* response);
 

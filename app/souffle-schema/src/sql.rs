@@ -41,6 +41,13 @@ pub mod column {
     pub const SORT_ORDER: &str = "sort_order";
     pub const SPEAKER: &str = "speaker";
     pub const TIMESTAMP: &str = "timestamp";
+    /// The dictation as heard, before a snippet or a rewrite replaced it.
+    pub const RAW_TEXT: &str = "raw_text";
+    pub const POLISH_OUTCOME: &str = "polish_outcome";
+    pub const POLISH_REASON: &str = "polish_reason";
+    pub const POLISH_STYLE: &str = "polish_style";
+    pub const POLISH_PROVIDER: &str = "polish_provider";
+    pub const POLISH_DURATION_MS: &str = "polish_duration_ms";
     pub const CONTENT: &str = "content";
     pub const SOURCE_TYPE: &str = "source_type";
     pub const SOURCE_ID: &str = "source_id";

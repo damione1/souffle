@@ -619,7 +619,6 @@ fn main() -> Result<(), slint::PlatformError> {
                 .with_titlebar_transparent(true)
                 .with_title_hidden(true)
                 .with_fullsize_content_view(true)
-                .with_movable_by_window_background(true)
         });
     selector.select()?;
     #[cfg(target_os = "macos")]
@@ -632,11 +631,11 @@ fn main() -> Result<(), slint::PlatformError> {
     w.global::<SettingsOptions>().invoke_localize();
     w.global::<Theme>().set_dark(palette == "dark");
     w.global::<Theme>().invoke_apply_kit_theme();
-    w.set_settings_locale(if locale == "en" {
-        AppLocale::En
-    } else {
-        AppLocale::Fr
-    });
+    let language = souffle_lib::i18n::UiLocale::ALL
+        .iter()
+        .position(|known| known.code() == locale)
+        .unwrap();
+    w.set_settings_locale(<AppLocale as strum::VariantArray>::VARIANTS[language]);
     w.set_model_runtime_phase(TranscriptionPhase::Ready);
     w.set_header_model_label(
         "Whisper Large V3 Turbo · Multilingual transcription model for meetings and interviews"

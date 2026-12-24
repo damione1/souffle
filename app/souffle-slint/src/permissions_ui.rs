@@ -14,6 +14,7 @@ use souffle_lib::permissions::{
     PermState, PermissionKind, PermissionStatus, RepairAccessibilityResult,
 };
 
+use crate::failures::{RepeatedFailure, log_safe};
 use crate::{AccessibilityRepairNotice, MainWindow, onboarding_ui};
 
 const PERMISSION_POLL_INTERVAL: Duration = Duration::from_millis(600);
@@ -156,6 +157,10 @@ pub(crate) struct PermissionController {
     observation_revision: Cell<u64>,
     applied_revision: Cell<u64>,
     last_repair: Cell<Option<RepairReport>>,
+    /// Why the last request or repair failed, for the line under the rows.
+    /// Each poll writes that line again and must not erase it.
+    action_error: RefCell<Option<(PermissionKind, String)>>,
+    read_failure: RepeatedFailure,
     /// Since when every observation has read `GrantedStale`.
     stale_since: Cell<Option<Instant>>,
     /// SOU-282: the main window's visibility, shared with
@@ -178,6 +183,8 @@ impl PermissionController {
             observation_revision: Cell::new(0),
             applied_revision: Cell::new(0),
             last_repair: Cell::new(None),
+            action_error: RefCell::new(None),
+            read_failure: RepeatedFailure::default(),
             stale_since: Cell::new(None),
             window_visible,
         })
@@ -231,7 +238,7 @@ impl PermissionController {
         // Advisory only: without an event loop (unit tests) there is no
         // surface to warn on.
         if let Err(error) = lookup {
-            eprintln!("Duplicate app lookup not scheduled: {error}");
+            tracing::warn!("Duplicate app lookup not scheduled: {}", log_safe(error));
         }
     }
 
@@ -285,6 +292,7 @@ impl PermissionController {
                 // The notice is display-only: it must not reappear stale on
                 // the next open.
                 self.last_repair.set(None);
+                self.show_action_error(None);
                 self.project();
             }
             PollTransition::Unchanged => {}
@@ -320,6 +328,14 @@ impl PermissionController {
         .expect("slint event loop not running");
     }
 
+    fn show_action_error(&self, error: Option<(PermissionKind, String)>) {
+        if let Some(window) = self.window.upgrade() {
+            let text = error.as_ref().map(|(_, text)| text.as_str());
+            window.set_onboarding_permissions_error(text.unwrap_or_default().into());
+        }
+        self.action_error.replace(error);
+    }
+
     fn begin_observation(&self) -> u64 {
         let revision = self.observation_revision.get().wrapping_add(1);
         self.observation_revision.set(revision);
@@ -334,11 +350,17 @@ impl PermissionController {
         let Some(window) = self.window.upgrade() else {
             return;
         };
+        if let Some(error) = self.read_failure.news(&result) {
+            tracing::error!("Failed to read the permissions: {error}");
+        }
         match result {
             Ok(status) => {
                 self.track_staleness(status.accessibility);
+                let unresolved = self.action_error.take().filter(|(kind, _)| {
+                    onboarding_ui::state_of(&status, *kind) != PermState::Granted
+                });
+                self.show_action_error(unresolved);
                 self.state.borrow_mut().observe(status);
-                window.set_onboarding_permissions_error("".into());
                 self.project();
             }
             Err(error) => window.set_onboarding_permissions_error(error.into()),
@@ -350,6 +372,7 @@ impl PermissionController {
             return;
         };
         self.state.borrow_mut().busy[index] = true;
+        self.show_action_error(None);
         self.project();
         let revision = self.begin_observation();
         let controller = Rc::downgrade(self);
@@ -360,14 +383,23 @@ impl PermissionController {
                 return;
             };
             controller.state.borrow_mut().busy[index] = false;
-            controller.apply_observation(revision, observation);
-            if let Err(error) = request
-                && let Some(window) = controller.window.upgrade()
-            {
-                window.set_onboarding_permissions_error(error.into());
-            }
+            controller.settle_request(kind, revision, request, observation);
         })
         .expect("slint event loop not running");
+    }
+
+    fn settle_request(
+        &self,
+        kind: PermissionKind,
+        revision: u64,
+        request: Result<PermState, String>,
+        observation: Result<PermissionStatus, String>,
+    ) {
+        if let Err(error) = request {
+            tracing::error!("Failed to request a permission: {}", log_safe(&error));
+            self.show_action_error(Some((kind, error)));
+        }
+        self.apply_observation(revision, observation);
     }
 
     pub(crate) fn open_settings(&self, kind: PermissionKind) {
@@ -380,6 +412,7 @@ impl PermissionController {
         };
         window.set_onboarding_repair_busy(true);
         self.last_repair.set(None);
+        self.show_action_error(None);
         self.project();
         self.repair_in_flight.set(true);
         let revision = self.begin_observation();
@@ -389,29 +422,40 @@ impl PermissionController {
             // The repair result says what was attempted, never what TCC now
             // grants. Only a fresh observation may change the row to Granted.
             let observation = souffle_lib::commands::get_permission_status().await;
-            let Some(controller) = controller.upgrade() else {
-                return;
-            };
-            controller.repair_in_flight.set(false);
-            let Some(window) = controller.window.upgrade() else {
-                return;
-            };
-            window.set_onboarding_repair_busy(false);
-            match repair {
-                Ok(result) => {
-                    // A surface closed before the repair finished keeps no
-                    // notice for the next open.
-                    if controller.surface_active() {
-                        controller.last_repair.set(Some(repair_report(&result)));
-                    }
-                    controller.start_repair_cooldown();
-                }
-                Err(error) => window.set_onboarding_permissions_error(error.into()),
+            if let Some(controller) = controller.upgrade() {
+                controller.settle_repair(revision, repair, observation);
             }
-            controller.apply_observation(revision, observation);
-            controller.project();
         })
         .expect("slint event loop not running");
+    }
+
+    fn settle_repair(
+        self: &Rc<Self>,
+        revision: u64,
+        repair: Result<RepairAccessibilityResult, String>,
+        observation: Result<PermissionStatus, String>,
+    ) {
+        self.repair_in_flight.set(false);
+        let Some(window) = self.window.upgrade() else {
+            return;
+        };
+        window.set_onboarding_repair_busy(false);
+        match repair {
+            Ok(result) => {
+                // A surface closed before the repair finished keeps no
+                // notice for the next open.
+                if self.surface_active() {
+                    self.last_repair.set(Some(repair_report(&result)));
+                }
+                self.start_repair_cooldown();
+            }
+            Err(error) => {
+                tracing::error!("Failed to repair Accessibility: {}", log_safe(&error));
+                self.show_action_error(Some((PermissionKind::Accessibility, error)));
+            }
+        }
+        self.apply_observation(revision, observation);
+        self.project();
     }
 
     fn start_repair_cooldown(self: &Rc<Self>) {
@@ -633,6 +677,59 @@ mod tests {
         assert_eq!(controller.stale_since.get(), Some(first));
         controller.track_staleness(PermState::Granted);
         assert_eq!(controller.stale_since.get(), None);
+    }
+
+    impl PermissionController {
+        /// The error under the rows after one more poll.
+        fn error_after_poll(&self, state: PermState) -> slint::SharedString {
+            self.apply_observation(self.begin_observation(), Ok(status(state)));
+            let window = self.window.upgrade().unwrap();
+            window.get_onboarding_permissions_error()
+        }
+    }
+
+    // SOU-342: the poll reads the permissions every 600 ms.
+    #[test]
+    fn a_failed_repair_says_why_until_the_permission_is_granted() {
+        i_slint_backend_testing::init_no_event_loop();
+        let window = crate::settings_kit::new_window().unwrap();
+        let controller = PermissionController::new(&window, Rc::new(Cell::new(true)));
+        let failed = "tccutil reset Accessibility failed (exit 70)";
+
+        controller.settle_repair(
+            controller.begin_observation(),
+            Err(failed.into()),
+            Ok(status(PermState::Denied)),
+        );
+        assert_eq!(window.get_onboarding_permissions_error(), failed);
+        assert_eq!(controller.error_after_poll(PermState::Denied), failed);
+        assert_eq!(controller.error_after_poll(PermState::Granted), "");
+        assert_eq!(controller.error_after_poll(PermState::Denied), "");
+    }
+
+    #[test]
+    fn a_failed_permission_request_says_why_until_the_panel_closes() {
+        i_slint_backend_testing::init_no_event_loop();
+        let window = crate::settings_kit::new_window().unwrap();
+        let controller = PermissionController::new(&window, Rc::new(Cell::new(true)));
+        // A pending read keeps this test independent of macOS permission state.
+        controller.refresh_in_flight.set(true);
+        window.set_settings_permissions_dialog_open(true);
+        controller.sync_activity();
+        let failed = "Permission request failed: task 3 panicked";
+
+        controller.settle_request(
+            PermissionKind::Microphone,
+            controller.begin_observation(),
+            Err(failed.into()),
+            Ok(status(PermState::Denied)),
+        );
+        assert_eq!(controller.error_after_poll(PermState::Denied), failed);
+
+        window.set_settings_permissions_dialog_open(false);
+        controller.sync_activity();
+        assert_eq!(window.get_onboarding_permissions_error(), "");
+        assert_eq!(controller.error_after_poll(PermState::Denied), "");
     }
 
     #[test]

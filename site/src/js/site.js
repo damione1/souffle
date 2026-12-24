@@ -43,7 +43,8 @@
   var REF = 100;
   /* High enough that the measure is what stops a line, not the cap. */
   var MAX = 220;
-  var MIN = 30;
+  /* Low enough that the longest line still fits a 320 px phone. */
+  var MIN = 18;
 
   var fit = function () {
     blocks.forEach(function (block) {
@@ -115,6 +116,13 @@
      measured at its largest state once and pinned to that width, so the row
      holds still while the type inside it steps. */
   var reserve = function () {
+    // The folded menu stretches links across a row. Measuring that width
+    // as a minimum would push the menu past its gutter after a tablet resize.
+    var toggle = document.querySelector(".run-toggle");
+    if (toggle && getComputedStyle(toggle).display !== "none") {
+      Object.keys(runLinks).forEach(function (key) { runLinks[key].style.minWidth = ""; });
+      return;
+    }
     Object.keys(runLinks).forEach(function (key) {
       var a = runLinks[key];
       a.style.minWidth = "";
@@ -224,7 +232,7 @@
 })();
 
 /* Narrow screens: the bill of acts folds into the top line, opened by the
-   toggle. CSS hides the panel above 780px, so a class left behind by a
+   toggle. CSS hides the panel above 1080px, so a class left behind by a
    resize costs nothing. */
 (function () {
   "use strict";
@@ -247,7 +255,7 @@
   });
 
   run.addEventListener("click", function (e) {
-    if (e.target.closest(".run-acts a, .run-langs a")) set(false);
+    if (e.target.closest(".run-acts a")) set(false);
   });
 
   document.addEventListener("keydown", function (e) {
@@ -258,5 +266,26 @@
     if (!e.target.closest("#margin-run")) set(false);
   });
 
-  window.matchMedia("(min-width: 781px)").addEventListener("change", function () { set(false); });
+  window.matchMedia("(min-width: 1081px)").addEventListener("change", function () { set(false); });
+})();
+
+/* The language list is a plain <details>, so it opens without this script.
+   What is added here is leaving it: Escape, a click or a tab elsewhere. */
+(function () {
+  "use strict";
+  var langs = document.querySelector(".run-langs");
+  if (!langs) return;
+
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "Escape" || !langs.open) return;
+    var inside = langs.contains(document.activeElement);
+    langs.open = false;
+    if (inside) langs.querySelector("summary").focus();
+  });
+  document.addEventListener("click", function (e) {
+    if (!langs.contains(e.target)) langs.open = false;
+  });
+  langs.addEventListener("focusout", function (e) {
+    if (e.relatedTarget && !langs.contains(e.relatedTarget)) langs.open = false;
+  });
 })();

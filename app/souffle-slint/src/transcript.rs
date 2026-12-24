@@ -9,7 +9,9 @@
 
 use souffle_lib::engine::{Speaker, TranscriptionSegment};
 use souffle_lib::transcript::MeetingRecordingSession;
-use souffle_schema::paragraphs::{PAUSE_THRESHOLD_SECONDS, group_into_paragraphs};
+use souffle_schema::paragraphs::{
+    PAUSE_THRESHOLD_SECONDS, SegmentLike, group_into_paragraph_segments, group_into_paragraphs,
+};
 
 use crate::{SpeakerRole, TranscriptBlock, TranscriptWord};
 
@@ -104,15 +106,53 @@ fn transcript_words(text: &str) -> slint::ModelRc<TranscriptWord> {
     slint::ModelRc::new(slint::VecModel::from(build_words(text)))
 }
 
+/// A block of the finished transcript, with the places in the meeting of the
+/// segments it shows (none for a session break).
+pub struct TranscriptRow {
+    pub block: TranscriptBlock,
+    pub segments: Vec<usize>,
+}
+
+struct Placed<'a> {
+    position: usize,
+    segment: &'a TranscriptionSegment,
+}
+
+impl SegmentLike for Placed<'_> {
+    fn text(&self) -> &str {
+        self.segment.text()
+    }
+    fn start_time(&self) -> f64 {
+        self.segment.start_time()
+    }
+    fn end_time(&self) -> f64 {
+        self.segment.end_time()
+    }
+    fn speaker(&self) -> Option<Speaker> {
+        self.segment.speaker()
+    }
+}
+
 /// Groups one contiguous run of segments (already known to belong to a
-/// single recording session, or none) into paragraph blocks with the shared
-/// grouper. The timestamp is re-formatted as `mm:ss` (the Slint display
-/// format) rather than the paragraph's own `m:ss` export form.
-fn paragraph_blocks(
+/// single recording session, or none, and starting at `first` in the meeting)
+/// into paragraph blocks with the shared grouper. The timestamp is
+/// re-formatted as `mm:ss` (the Slint display format) rather than the
+/// paragraph's own `m:ss` export form.
+fn paragraph_rows(
     segments: &[TranscriptionSegment],
+    first: usize,
     session_index: Option<usize>,
-) -> Vec<TranscriptBlock> {
-    let paragraphs = group_into_paragraphs(segments, PAUSE_THRESHOLD_SECONDS);
+) -> Vec<TranscriptRow> {
+    let placed: Vec<Placed> = segments
+        .iter()
+        .enumerate()
+        .map(|(offset, segment)| Placed {
+            position: first + offset,
+            segment,
+        })
+        .collect();
+    let sources = group_into_paragraph_segments(&placed, PAUSE_THRESHOLD_SECONDS);
+    let paragraphs = group_into_paragraphs(&placed, PAUSE_THRESHOLD_SECONDS);
     let run_end = segments.iter().map(|s| s.end_time).fold(0.0, f64::max);
     let ends: Vec<f64> = paragraphs
         .iter()
@@ -123,9 +163,10 @@ fn paragraph_blocks(
     paragraphs
         .into_iter()
         .zip(ends)
-        .map(|(p, end_time)| {
+        .zip(sources)
+        .map(|((p, end_time), source)| {
             let (has_speaker, speaker) = speaker_fields(p.speaker);
-            TranscriptBlock {
+            let block = TranscriptBlock {
                 can_edit: false,
                 is_session_break: false,
                 has_speaker,
@@ -138,6 +179,10 @@ fn paragraph_blocks(
                 end_time: end_time as f32,
                 end_label: "".into(),
                 start_label: "".into(),
+            };
+            TranscriptRow {
+                block,
+                segments: source.iter().map(|placed| placed.position).collect(),
             }
         })
         .collect()
@@ -161,7 +206,7 @@ fn session_break_block() -> TranscriptBlock {
 }
 
 fn push_range(
-    blocks: &mut Vec<TranscriptBlock>,
+    rows: &mut Vec<TranscriptRow>,
     segments: &[TranscriptionSegment],
     start: usize,
     end: usize,
@@ -172,16 +217,30 @@ fn push_range(
         return;
     }
     if *appended_any {
-        blocks.push(session_break_block());
+        rows.push(TranscriptRow {
+            block: session_break_block(),
+            segments: Vec::new(),
+        });
     }
-    blocks.extend(paragraph_blocks(&segments[start..end], session_index));
+    rows.extend(paragraph_rows(&segments[start..end], start, session_index));
     *appended_any = true;
 }
 
+#[cfg(test)]
 pub fn build_transcript_blocks(
     segments: &[TranscriptionSegment],
     recording_sessions: &[MeetingRecordingSession],
 ) -> Vec<TranscriptBlock> {
+    build_transcript_rows(segments, recording_sessions)
+        .into_iter()
+        .map(|row| row.block)
+        .collect()
+}
+
+pub fn build_transcript_rows(
+    segments: &[TranscriptionSegment],
+    recording_sessions: &[MeetingRecordingSession],
+) -> Vec<TranscriptRow> {
     if segments.is_empty() {
         return Vec::new();
     }
@@ -200,14 +259,14 @@ pub fn build_transcript_blocks(
         .collect();
     sessions.sort_by_key(|(_, start, _)| *start);
 
-    let mut blocks = Vec::new();
+    let mut rows = Vec::new();
     let mut consumed_until = 0usize;
     let mut appended_any = false;
     for (session_index, start, end) in sessions {
         let start = start.max(consumed_until);
         if start > consumed_until {
             push_range(
-                &mut blocks,
+                &mut rows,
                 segments,
                 consumed_until,
                 start,
@@ -216,7 +275,7 @@ pub fn build_transcript_blocks(
             );
         }
         push_range(
-            &mut blocks,
+            &mut rows,
             segments,
             start,
             end,
@@ -227,7 +286,7 @@ pub fn build_transcript_blocks(
     }
     if consumed_until < segments.len() {
         push_range(
-            &mut blocks,
+            &mut rows,
             segments,
             consumed_until,
             segments.len(),
@@ -235,7 +294,7 @@ pub fn build_transcript_blocks(
             &mut appended_any,
         );
     }
-    blocks
+    rows
 }
 
 const PREVIEW_MAX_CHARS: usize = 600;
@@ -256,18 +315,26 @@ pub fn preview_text(blocks: &[TranscriptBlock]) -> String {
     preview
 }
 
-/// The paragraphs whose text contains `query`, case-insensitively. Session
-/// breaks only separate paragraphs that follow each other, so they are
-/// dropped while a query is active.
-pub fn filter_blocks(blocks: &[TranscriptBlock], query: &str) -> Vec<TranscriptBlock> {
+/// The places in `blocks` of the paragraphs whose text contains `query`,
+/// case-insensitively. Session breaks only separate paragraphs that follow
+/// each other, so they are dropped while a query is active.
+pub fn matching_blocks(blocks: &[TranscriptBlock], query: &str) -> Vec<usize> {
     let query = query.trim().to_lowercase();
-    if query.is_empty() {
-        return blocks.to_vec();
-    }
     blocks
         .iter()
-        .filter(|b| !b.is_session_break && b.text.to_lowercase().contains(&query))
-        .cloned()
+        .enumerate()
+        .filter(|(_, block)| {
+            query.is_empty()
+                || !block.is_session_break && block.text.to_lowercase().contains(&query)
+        })
+        .map(|(index, _)| index)
+        .collect()
+}
+
+pub fn filter_blocks(blocks: &[TranscriptBlock], query: &str) -> Vec<TranscriptBlock> {
+    matching_blocks(blocks, query)
+        .into_iter()
+        .map(|index| blocks[index].clone())
         .collect()
 }
 
@@ -407,6 +474,85 @@ mod tests {
         assert_eq!(blocks[2].recording_session_index, 1);
     }
 
+    #[test]
+    fn a_row_knows_the_places_of_its_segments_in_the_meeting() {
+        let now = chrono::Utc::now();
+        // Each session counts its time from zero, and "" is a segment that a
+        // correction emptied. The lanes of the second session interleave.
+        let segments = vec![
+            seg("Un", 0.0, 1.0, Some(Speaker::Me)),
+            seg("", 1.0, 1.2, Some(Speaker::Me)),
+            seg("deux", 1.3, 2.0, Some(Speaker::Me)),
+            seg("Trois", 0.0, 1.0, Some(Speaker::Me)),
+            seg("Quatre", 0.5, 2.0, Some(Speaker::Them)),
+            seg("cinq", 1.1, 1.9, Some(Speaker::Me)),
+        ];
+        let sessions = [(0, 3), (3, 6)].map(|(start, end)| {
+            MeetingRecordingSession::completed(format!("s{start}"), now, now, start, end)
+        });
+        let rows: Vec<_> = build_transcript_rows(&segments, &sessions)
+            .into_iter()
+            .map(|row| (row.block.text.to_string(), row.segments))
+            .collect();
+        assert_eq!(
+            rows,
+            [
+                ("Un deux".to_string(), vec![0, 2]),
+                (String::new(), vec![]),
+                ("Trois cinq".to_string(), vec![3, 5]),
+                ("Quatre".to_string(), vec![4]),
+            ]
+        );
+    }
+
+    /// SOU-354.
+    #[test]
+    fn a_paragraph_stays_one_row_when_a_correction_removes_words() {
+        use souffle_lib::paragraph_correction::{CorrectedText, ParagraphSnapshot, SegmentText};
+
+        for (me, them) in [(None, None), (Some(Speaker::Me), Some(Speaker::Them))] {
+            let mut segments: Vec<_> = "euh donc euh on va on va euh commencer par le budget"
+                .split(' ')
+                .enumerate()
+                .map(|(place, word)| {
+                    let start = place as f64 * 0.6;
+                    seg(word, start, start + 0.5, me)
+                })
+                .collect();
+            segments.push(seg("D'accord.", 20.0, 21.0, them));
+            let rows = build_transcript_rows(&segments, &[]);
+            assert_eq!(rows.len(), 2);
+            let paragraph = ParagraphSnapshot {
+                meeting_id: "meeting".into(),
+                ended_at: chrono::Utc::now(),
+                segments: rows[0]
+                    .segments
+                    .iter()
+                    .map(|&position| SegmentText {
+                        position,
+                        text: segments[position].text.clone(),
+                    })
+                    .collect(),
+            };
+            let typed = CorrectedText::parse("On va commencer par le budget").unwrap();
+            for change in paragraph.corrected(&typed).changes {
+                segments[change.position].text = change.after;
+            }
+
+            let shown: Vec<_> = build_transcript_rows(&segments, &[])
+                .into_iter()
+                .map(|row| (row.block.text.to_string(), row.block.start_time))
+                .collect();
+            assert_eq!(
+                shown,
+                [
+                    ("On va commencer par le budget".to_string(), 0.0),
+                    ("D'accord.".to_string(), 20.0),
+                ]
+            );
+        }
+    }
+
     fn plain_block(text: &str) -> TranscriptBlock {
         TranscriptBlock {
             can_edit: false,
@@ -455,7 +601,7 @@ mod tests {
             seg("Premier", 0.0, 2.0, None),
             seg("Second", 60.0, 63.0, None),
         ];
-        let blocks = paragraph_blocks(&segments, None);
+        let blocks = build_transcript_blocks(&segments, &[]);
         assert_eq!(blocks.len(), 2);
         assert_eq!(blocks[0].end_time, 60.0);
         assert_eq!(blocks[1].end_time, 63.0);

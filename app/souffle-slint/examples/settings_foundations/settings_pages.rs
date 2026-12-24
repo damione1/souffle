@@ -562,7 +562,7 @@ async fn audio(w: &MainWindow, path: &Path) {
     w.set_settings_is_laptop(true);
     w.set_settings_system_audio_supported(true);
     w.set_settings_meeting_autostop_enabled(true);
-    w.set_settings_sample_rate_label("96 kHz".into());
+    w.set_settings_sample_rate_hz(96_000);
     w.set_settings_sample_rate_high(true);
     settle(w);
     let page = id(w, "SettingsView::audio-page");
@@ -724,7 +724,7 @@ async fn audio_actions(w: &MainWindow, path: &Path) {
     w.set_settings_is_laptop(true);
     w.set_settings_system_audio_supported(true);
     w.set_settings_meeting_autostop_enabled(true);
-    w.set_settings_sample_rate_label("96 kHz".into());
+    w.set_settings_sample_rate_hz(96_000);
     w.set_settings_sample_rate_high(true);
     let log: Log = Default::default();
     macro_rules! record {

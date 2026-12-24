@@ -15,6 +15,7 @@ use std::sync::atomic::{AtomicU32, AtomicU64};
 use tracing::{info, warn};
 
 use crate::audio::AudioCapture;
+use crate::startup_failure::StartupFailure;
 use crate::state::{AppState, AudioCommand};
 use crate::{
     commands, constants, db, debug, engine, logging, permissions, pipeline, power, settings,
@@ -57,7 +58,10 @@ pub fn acquire_single_instance() -> bool {
 /// Bring up the whole application: audio thread, engine actor, database,
 /// global shortcuts, tray, pill, calendar/update schedulers. Returns the
 /// shared state the UI layer drives everything else through.
-pub fn bootstrap() -> Arc<AppState> {
+///
+/// `used_before`: whether the first-run setup was already completed or
+/// begun. If not, the interface takes the language of the Mac.
+pub fn bootstrap(used_before: bool) -> Arc<AppState> {
     // Must run before logging or the database open the data dir.
     constants::migrate_legacy_data_dir();
     logging::init();
@@ -71,40 +75,27 @@ pub fn bootstrap() -> Arc<AppState> {
     let dropped_counter = Arc::new(AtomicU64::new(0));
     let audio_gone_reason = Arc::new(Mutex::new(None));
 
-    let (cmd_tx, audio_rx) = match AudioCapture::spawn(
+    let (cmd_tx, audio_rx) = AudioCapture::spawn(
         Arc::clone(&audio_rms),
         Arc::clone(&dropped_counter),
         Arc::clone(&audio_gone_reason),
-    ) {
-        Ok(channels) => channels,
-        Err(e) => {
-            tracing::error!("Fatal: {e}");
-            std::process::exit(1);
-        }
-    };
+    )
+    .unwrap_or_else(|e| StartupFailure::Audio(e).show_and_exit());
 
-    let engine_actor = match pipeline::EngineActorHandle::spawn(
+    let engine_actor = pipeline::EngineActorHandle::spawn(
         audio_rx,
         dropped_counter,
         audio_gone_reason,
         Box::new(engine::create_engine),
-    ) {
-        Ok(actor) => Arc::new(actor),
-        Err(e) => {
-            tracing::error!("Fatal: {e}");
-            std::process::exit(1);
-        }
-    };
+    )
+    .map(Arc::new)
+    .unwrap_or_else(|e| StartupFailure::Engine(e).show_and_exit());
     engine_actor.delete_engine_input_capture_after_sessions(engine_input_capture);
 
     let db_path = constants::app_data_dir().join(crate::constants::DB_FILENAME);
-    let database = match db::Database::open(&db_path) {
-        Ok(db) => Arc::new(db),
-        Err(e) => {
-            tracing::error!("Fatal: Failed to open database: {e}");
-            std::process::exit(1);
-        }
-    };
+    let database = db::Database::open(&db_path)
+        .map(Arc::new)
+        .unwrap_or_else(|e| StartupFailure::Database(e).show_and_exit());
     match database.recover_unfinished_meetings() {
         Ok(0) => {}
         Ok(n) => info!(
@@ -116,6 +107,12 @@ pub fn bootstrap() -> Arc<AppState> {
 
     let state = Arc::new(AppState::new(cmd_tx, engine_actor, database, audio_rms));
     state.engine_actor.attach_app(Arc::clone(&state));
+    let flush_state = Arc::downgrade(&state);
+    crate::native::single_instance::on_flush_request(move || {
+        flush_state
+            .upgrade()
+            .map_or(0, |state| commands::flush_live_meeting_segments(&state))
+    });
 
     // Launch Services must resolve this binary before TCC looks it up, or
     // System Settings shows the row of a previous build. Registering is not
@@ -136,15 +133,26 @@ pub fn bootstrap() -> Arc<AppState> {
     crate::native::shortcuts::spawn_event_loop(Arc::clone(&state));
 
     match settings::AppSettings::load(&state.db) {
-        Ok(app_settings) => {
+        Ok(mut app_settings) => {
+            if let Err(e) = app_settings.adopt_first_launch_locale(
+                &state.db,
+                used_before,
+                &crate::i18n::system_languages(),
+            ) {
+                warn!("Failed to save the language of the Mac: {e}");
+            }
             // Before the pill panel and tray exist, so their first sync
             // already has the right language.
-            settings::remember_ui_locale(&app_settings.locale);
+            crate::i18n::remember(&app_settings.locale);
             debug::set_transcription_debug(app_settings.detailed_logging);
             if let Err(e) = logging::set_detailed(app_settings.detailed_logging) {
                 warn!("Failed to apply detailed logging: {e}");
             }
-            crate::pill::restore_from_db(&state.db, app_settings.pill_hidden);
+            crate::pill::restore_from_db(
+                &state.db,
+                app_settings.pill_hidden,
+                app_settings.pill_echo,
+            );
             state
                 .engine_actor
                 .set_unload_timeout(app_settings.model_unload_timeout_minutes);
@@ -155,15 +163,6 @@ pub fn bootstrap() -> Arc<AppState> {
                 ));
             let _ = state.audio_cmd_sender.send(AudioCommand::SetInputPolicy {
                 priority: app_settings.input_priority,
-            });
-            // Directory walk over recordings/ can take a moment with a large
-            // history; never block startup on it.
-            let retention = app_settings.meeting_audio_retention;
-            std::thread::spawn(move || {
-                crate::audio::retention::sweep_expired_recordings(
-                    retention,
-                    std::time::SystemTime::now(),
-                );
             });
         }
         Err(e) => warn!("Failed to load settings on startup: {e}"),
@@ -177,8 +176,10 @@ pub fn bootstrap() -> Arc<AppState> {
         move || commands::handle_system_will_sleep(&will_sleep_state),
         || {
             commands::handle_system_did_wake();
-            // Timers do not advance during sleep; re-plan reminders now.
+            // Timers do not advance during sleep; re-plan reminders and
+            // re-evaluate audio retention now.
             crate::calendar::scheduler::wake();
+            crate::audio::retention::scheduler::wake();
         },
     );
 
@@ -226,6 +227,7 @@ pub fn bootstrap() -> Arc<AppState> {
     }
 
     crate::calendar::scheduler::spawn(Arc::clone(&state));
+    crate::audio::retention::scheduler::spawn(Arc::clone(&state));
     crate::update_check::scheduler::spawn(Arc::clone(&state));
 
     // Load the ONNX Runtime dylib off the critical path so the first

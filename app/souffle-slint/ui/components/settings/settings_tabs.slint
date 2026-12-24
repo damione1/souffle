@@ -19,7 +19,7 @@ export component SettingsTabBar inherits KitTabs {
     init => { root.refresh-theme(); }
     changed base-theme => { root.refresh-theme(); }
     theme: root.tab-theme;
-    accessible-name: @tr("Sections des paramètres");
+    accessible-name: @tr("settings.tabs.label");
     activation: TabActivation.automatic;
     ownership: Ownership.controlled;
     private property <SettingsOptionList> choices: SettingsOptions.tab-options(root.current);

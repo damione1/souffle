@@ -191,6 +191,13 @@ cp app/icons/icon.icns "$contents/Resources/icon.icns"
 mkdir -p "$contents/Resources/licenses/Inter"
 cp app/souffle-typography/assets/LICENSE.txt app/souffle-typography/assets/README.md \
   "$contents/Resources/licenses/Inter/"
+# The word lists themselves are compiled into the binary; their notices ship
+# beside it.
+mkdir -p "$contents/Resources/licenses/lexicon"
+cp app/resources/lexicon/NOTICE.md app/resources/lexicon/SCOWL-Copyright.txt \
+  "$contents/Resources/licenses/lexicon/"
+mkdir -p "$contents/Resources/licenses/parakeet"
+cp docs/licenses/parakeet-CC-BY-4.0.md "$contents/Resources/licenses/parakeet/"
 
 # Info.plist: base bundle keys, plus every usage-description key from
 # app/Info.plist (the file `tauri_build::build()` used to merge in

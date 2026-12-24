@@ -43,7 +43,10 @@ void pill_panel_set_capture_excluded(int excluded);
 
 /// Update the mode, labels, and layout.
 /// `mode`: 0 = dictation, 1 = meeting (compact), 2 = polishing,
-/// 3 = loading the model, 4 = finalizing after the stop
+/// 3 = loading the model, 4 = finalizing after the stop,
+/// 5 = a notice sentence with no recording controls,
+/// 6 and 7 = a sentence with a text button titled `stop_label`, for what was
+/// learned (6) and for a proposed style (7)
 /// `title` / `stop_label` / `a11y_label` are copied immediately (UTF-8);
 /// they may be NULL (treated as empty).
 void pill_panel_set_mode(int mode, const char* title, const char* stop_label, const char* a11y_label);
@@ -53,6 +56,11 @@ void pill_panel_set_mode(int mode, const char* title, const char* stop_label, co
 /// `provisional_utf16` UTF-16 units of `text` are words the engine has not
 /// confirmed yet; they are drawn dimmed.
 void pill_panel_set_live_text(const char* text, int provisional_utf16);
+
+/// Show `text` as a chip next to the dictation title (the push-to-talk key
+/// in its first days). NULL or empty hides it. `a11y_label` is what
+/// VoiceOver reads for the chip.
+void pill_panel_set_chip(const char* text, const char* a11y_label);
 
 /// Push a new RMS audio level for the waveform bars (0.0–1.0).
 /// May be called from any thread; internally dispatched to the main thread.
@@ -79,7 +87,8 @@ int pill_panel_get_origin(double* out_x, double* out_y);
 /// can dispatch to dictation stop or the meeting controller.
 typedef void (*PillStopCallback)(int recording_mode);
 
-/// Register the callback that fires when the user taps Stop.
+/// Register the callback that fires when the user taps Stop, or the text
+/// button of modes 6 and 7.
 /// Replaces any previously registered callback. Pass NULL to clear.
 void pill_panel_set_stop_callback(PillStopCallback callback);
 

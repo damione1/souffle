@@ -3,8 +3,14 @@ permalink: sitemap.xml
 eleventyExcludeFromCollections: true
 ---
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  {% for entry in collections.sitemap %}
-  <url><loc>{{ site.url }}{{ entry.url }}</loc></url>
-  {% endfor %}
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+  {%- for entry in collections.sitemap %}
+  <url>
+    <loc>{{ site.url }}{{ entry.url }}</loc>
+    {%- for language in locales %}
+    <xhtml:link rel="alternate" hreflang="{{ language.htmlLang }}" href="{{ site.url }}/{{ language.dir }}{{ entry.data.translationPath }}"/>
+    {%- endfor %}
+    <xhtml:link rel="alternate" hreflang="x-default" href="{{ site.url }}/{{ entry.data.translationPath }}"/>
+  </url>
+  {%- endfor %}
 </urlset>

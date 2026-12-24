@@ -1,6 +1,8 @@
+mod dictation_helper;
+
 use std::ffi::{CStr, CString};
 use std::fmt;
-use std::io::{Read, Write};
+use std::io::{BufRead, ErrorKind, Read, Write};
 use std::os::raw::{c_char, c_int};
 use std::process::{Child, Command, ExitStatus, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -9,6 +11,8 @@ use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
 use serde::{Deserialize, Serialize};
+
+pub(crate) use dictation_helper::DictationHelper;
 
 /// Stable reasons emitted by the FoundationModels bridge when Apple
 /// Intelligence cannot run. The Swift bridge is an external boundary: a
@@ -145,6 +149,84 @@ impl AppleIntelligenceError {
     }
 }
 
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) struct GenerationRequest {
+    pub(crate) system_prompt: String,
+    pub(crate) user_content: String,
+    pub(crate) temperature: f32,
+    pub(crate) max_tokens: i32,
+}
+
+/// What a helper process can be asked, one after the other until its stdin
+/// closes.
+#[derive(Debug, Clone, PartialEq)]
+enum HelperRequest {
+    /// Load the model and read these instructions. Not answered.
+    Prewarm {
+        system_prompt: String,
+    },
+    Generate(GenerationRequest),
+}
+
+impl HelperRequest {
+    const PREWARM: u8 = 1;
+    const GENERATE: u8 = 2;
+
+    fn encode(&self) -> Result<Vec<u8>, String> {
+        let mut encoded = Vec::new();
+        match self {
+            Self::Prewarm { system_prompt } => {
+                write_field(&mut encoded, system_prompt.as_bytes())?;
+                encoded.push(Self::PREWARM);
+            }
+            Self::Generate(GenerationRequest {
+                system_prompt,
+                user_content,
+                temperature,
+                max_tokens,
+            }) => {
+                write_field(&mut encoded, system_prompt.as_bytes())?;
+                encoded.push(Self::GENERATE);
+                write_field(&mut encoded, user_content.as_bytes())?;
+                encoded.extend_from_slice(&temperature.to_le_bytes());
+                encoded.extend_from_slice(&max_tokens.to_le_bytes());
+            }
+        }
+        Ok(encoded)
+    }
+
+    fn read(reader: &mut impl Read) -> Result<Self, String> {
+        let system_prompt = String::from_utf8(read_field(reader)?)
+            .map_err(|e| format!("Invalid helper system prompt: {e}"))?;
+        let mut kind = [0u8; 1];
+        reader
+            .read_exact(&mut kind)
+            .map_err(|e| format!("Read helper request kind: {e}"))?;
+        match kind[0] {
+            Self::PREWARM => Ok(Self::Prewarm { system_prompt }),
+            Self::GENERATE => {
+                let user_content = String::from_utf8(read_field(reader)?)
+                    .map_err(|e| format!("Invalid helper user content: {e}"))?;
+                let mut temperature = [0u8; 4];
+                reader
+                    .read_exact(&mut temperature)
+                    .map_err(|e| format!("Read helper temperature: {e}"))?;
+                let mut max_tokens = [0u8; 4];
+                reader
+                    .read_exact(&mut max_tokens)
+                    .map_err(|e| format!("Read helper token limit: {e}"))?;
+                Ok(Self::Generate(GenerationRequest {
+                    system_prompt,
+                    user_content,
+                    temperature: f32::from_le_bytes(temperature),
+                    max_tokens: i32::from_le_bytes(max_tokens),
+                }))
+            }
+            kind => Err(format!("Unknown helper request {kind}")),
+        }
+    }
+}
+
 #[derive(Debug)]
 struct HelperOutput {
     status: ExitStatus,
@@ -162,11 +244,10 @@ impl ChildReaper {
         self.0.as_mut().expect("helper child already reaped")
     }
 
-    fn kill_and_reap(&mut self) {
-        if let Some(mut child) = self.0.take() {
-            let _ = child.kill();
-            let _ = child.wait();
-        }
+    fn kill_and_reap(&mut self) -> Option<ExitStatus> {
+        let mut child = self.0.take()?;
+        let _ = child.kill();
+        child.wait().ok()
     }
 
     fn finish(&mut self) -> Result<ExitStatus, String> {
@@ -196,6 +277,7 @@ unsafe extern "C" {
         max_tokens: i32,
     ) -> *mut AppleLLMResponse;
     fn free_apple_llm_response(response: *mut AppleLLMResponse);
+    fn prewarm_apple_intelligence(system_prompt: *const c_char);
 }
 
 #[cfg(not(all(target_os = "macos", target_arch = "aarch64")))]
@@ -279,7 +361,17 @@ fn should_trip_bridge_circuit_breaker(
     false
 }
 
-/// Run one on-device Foundation Models generation with separate system and user prompts.
+/// This binary again, as a helper process.
+fn helper_command() -> Result<Command, AppleIntelligenceError> {
+    let executable = std::env::current_exe().map_err(|error| {
+        AppleIntelligenceError::FatalBridge(format!("Resolve helper executable: {error}"))
+    })?;
+    let mut command = Command::new(executable);
+    command.arg(HELPER_ARG);
+    Ok(command)
+}
+
+/// Run one on-device Foundation Models generation in a process of its own.
 pub fn process_text_with_system_prompt(
     system_prompt: &str,
     user_content: &str,
@@ -294,17 +386,18 @@ pub fn process_text_with_system_prompt(
                 "disabled after a previous process failure".into(),
             ));
         }
-        let executable = std::env::current_exe().map_err(|e| {
-            let err =
-                AppleIntelligenceError::FatalBridge(format!("Resolve helper executable: {e}"));
-            if should_trip_bridge_circuit_breaker(None, Some(&err)) {
+        let command = helper_command().inspect_err(|error| {
+            if should_trip_bridge_circuit_breaker(None, Some(error)) {
                 APPLE_AI_BRIDGE_HEALTHY.store(false, Ordering::Release);
             }
-            err
         })?;
-        let request = encode_helper_request(system_prompt, user_content, temperature, max_tokens)?;
-        let mut command = Command::new(executable);
-        command.arg(HELPER_ARG);
+        let request = HelperRequest::Generate(GenerationRequest {
+            system_prompt: system_prompt.into(),
+            user_content: user_content.into(),
+            temperature,
+            max_tokens,
+        })
+        .encode()?;
         let output = match run_helper_process(command, &request, timeout) {
             Ok(output) => output,
             Err(error) => {
@@ -342,41 +435,6 @@ pub fn process_text_with_system_prompt(
         );
         Err("Apple Intelligence is only supported on Apple Silicon macOS".into())
     }
-}
-
-fn encode_helper_request(
-    system_prompt: &str,
-    user_content: &str,
-    temperature: f32,
-    max_tokens: i32,
-) -> Result<Vec<u8>, String> {
-    let mut request = Vec::new();
-    write_field(&mut request, system_prompt.as_bytes())?;
-    write_field(&mut request, user_content.as_bytes())?;
-    request.extend_from_slice(&temperature.to_le_bytes());
-    request.extend_from_slice(&max_tokens.to_le_bytes());
-    Ok(request)
-}
-
-fn decode_helper_request(mut reader: impl Read) -> Result<(String, String, f32, i32), String> {
-    let system = String::from_utf8(read_field(&mut reader)?)
-        .map_err(|e| format!("Invalid helper system prompt: {e}"))?;
-    let user = String::from_utf8(read_field(&mut reader)?)
-        .map_err(|e| format!("Invalid helper user content: {e}"))?;
-    let mut temperature = [0u8; 4];
-    reader
-        .read_exact(&mut temperature)
-        .map_err(|e| format!("Read helper temperature: {e}"))?;
-    let mut max_tokens = [0u8; 4];
-    reader
-        .read_exact(&mut max_tokens)
-        .map_err(|e| format!("Read helper token limit: {e}"))?;
-    Ok((
-        system,
-        user,
-        f32::from_le_bytes(temperature),
-        i32::from_le_bytes(max_tokens),
-    ))
 }
 
 fn read_bounded(
@@ -427,10 +485,7 @@ fn spawn_helper_with_deadline(
     mut command: Command,
     deadline_at: Instant,
 ) -> Result<Child, AppleIntelligenceError> {
-    command
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped());
+    command.stdin(Stdio::piped()).stdout(Stdio::piped());
     // A rendezvous channel is intentional: if recv_timeout expires, a late
     // sender cannot deposit an owned Child into an abandoned buffered channel.
     // Its send fails and the spawn thread kills + reaps that late child.
@@ -478,7 +533,7 @@ fn spawn_helper_with_deadline(
 }
 
 fn run_helper_process(
-    command: Command,
+    mut command: Command,
     request: &[u8],
     deadline: Duration,
 ) -> Result<HelperOutput, AppleIntelligenceError> {
@@ -486,6 +541,7 @@ fn run_helper_process(
     // generation, response draining and process reaping.
     let started = Instant::now();
     let deadline_at = started + deadline;
+    command.stderr(Stdio::piped());
     let child = spawn_helper_with_deadline(command, deadline_at)?;
     let mut child = ChildReaper(Some(child));
     if started.elapsed() >= deadline {
@@ -599,21 +655,16 @@ fn run_helper_process(
 }
 
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
-fn process_text_in_helper(
-    system_prompt: &str,
-    user_content: &str,
-    temperature: f32,
-    max_tokens: i32,
-) -> Result<String, AppleIntelligenceError> {
-    let system_cstr = CString::new(system_prompt).map_err(|e| e.to_string())?;
-    let user_cstr = CString::new(user_content).map_err(|e| e.to_string())?;
+fn process_text_in_helper(request: &GenerationRequest) -> Result<String, AppleIntelligenceError> {
+    let system_cstr = CString::new(request.system_prompt.as_str()).map_err(|e| e.to_string())?;
+    let user_cstr = CString::new(request.user_content.as_str()).map_err(|e| e.to_string())?;
 
     let response_ptr = unsafe {
         process_text_with_system_prompt_apple(
             system_cstr.as_ptr(),
             user_cstr.as_ptr(),
-            temperature,
-            max_tokens,
+            request.temperature,
+            request.max_tokens,
         )
     };
 
@@ -644,6 +695,23 @@ fn process_text_in_helper(
     unsafe { free_apple_llm_response(response_ptr) };
 
     result
+}
+
+#[cfg(not(all(target_os = "macos", target_arch = "aarch64")))]
+fn process_text_in_helper(_request: &GenerationRequest) -> Result<String, AppleIntelligenceError> {
+    Err("Apple Intelligence helper is unavailable on this platform".into())
+}
+
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn prewarm_in_helper(system_prompt: &str) -> Result<(), String> {
+    let system_cstr = CString::new(system_prompt).map_err(|e| e.to_string())?;
+    unsafe { prewarm_apple_intelligence(system_cstr.as_ptr()) };
+    Ok(())
+}
+
+#[cfg(not(all(target_os = "macos", target_arch = "aarch64")))]
+fn prewarm_in_helper(_system_prompt: &str) -> Result<(), String> {
+    Ok(())
 }
 
 fn write_field(writer: &mut impl Write, value: &[u8]) -> Result<(), String> {
@@ -686,16 +754,29 @@ fn encode_helper_response(
     Ok(encoded)
 }
 
-fn decode_helper_response(encoded: &[u8]) -> Result<String, AppleIntelligenceError> {
-    let Some((&status, payload)) = encoded.split_first() else {
-        return Err("Apple Intelligence helper returned an empty response".into());
-    };
-    let text = String::from_utf8(read_field(&mut &*payload)?)
+fn decode_helper_response(mut encoded: &[u8]) -> Result<String, AppleIntelligenceError> {
+    read_helper_response(&mut encoded)?
+}
+
+/// The next answer of a helper: the outer error means the process no longer
+/// follows the protocol, the inner one is what the provider said.
+fn read_helper_response(
+    reader: &mut impl Read,
+) -> Result<Result<String, AppleIntelligenceError>, String> {
+    let mut status = [0u8; 1];
+    reader
+        .read_exact(&mut status)
+        .map_err(|e| format!("Apple Intelligence helper returned an empty response: {e}"))?;
+    let text = String::from_utf8(read_field(reader)?)
         .map_err(|e| format!("Apple Intelligence helper returned invalid UTF-8: {e}"))?;
-    match status {
-        1 => Ok(text),
-        0 => Err(serde_json::from_str(&text).map_err(|e| format!("Invalid helper error: {e}"))?),
-        value => Err(format!("Apple Intelligence helper returned invalid status {value}").into()),
+    match status[0] {
+        1 => Ok(Ok(text)),
+        0 => serde_json::from_str(&text)
+            .map(Err)
+            .map_err(|e| format!("Invalid helper error: {e}")),
+        value => Err(format!(
+            "Apple Intelligence helper returned invalid status {value}"
+        )),
     }
 }
 
@@ -707,42 +788,88 @@ pub(crate) fn try_run_helper(args: &[String]) -> Option<i32> {
     if args.get(1).map(String::as_str) != Some(HELPER_ARG) {
         return None;
     }
-    let result = (|| -> Result<String, AppleIntelligenceError> {
-        let stdin = std::io::stdin().lock();
-        let (system, user, temperature, max_tokens) = decode_helper_request(stdin)?;
-        #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
-        {
-            process_text_in_helper(&system, &user, temperature, max_tokens)
-        }
-        #[cfg(not(all(target_os = "macos", target_arch = "aarch64")))]
-        {
-            let _ = (system, user, temperature, max_tokens);
-            Err("Apple Intelligence helper is unavailable on this platform".into())
-        }
-    })();
-    let encoded = match encode_helper_response(result) {
-        Ok(encoded) => encoded,
-        Err(error) => {
-            eprintln!("Encode Apple Intelligence helper response: {error}");
-            return Some(1);
-        }
-    };
-    match std::io::stdout().write_all(&encoded) {
+    end_with_parent();
+    match serve(&mut std::io::stdin().lock(), &mut std::io::stdout().lock()) {
         Ok(()) => Some(0),
         Err(error) => {
-            eprintln!("Write Apple Intelligence helper response: {error}");
+            eprintln!("Apple Intelligence helper: {error}");
             Some(1)
         }
     }
 }
 
+/// Serves requests until the app closes the pipe after one of them.
+fn serve(requests: &mut impl BufRead, answers: &mut impl Write) -> Result<(), String> {
+    loop {
+        match HelperRequest::read(requests) {
+            Ok(HelperRequest::Prewarm { system_prompt }) => prewarm_in_helper(&system_prompt)?,
+            Ok(HelperRequest::Generate(request)) => {
+                write_answer(answers, process_text_in_helper(&request))?;
+            }
+            // Where the next request would start is unknown.
+            Err(error) => return write_answer(answers, Err(error.into())),
+        }
+        let next = requests
+            .fill_buf()
+            .map_err(|e| format!("Read next request: {e}"))?;
+        if next.is_empty() {
+            return Ok(());
+        }
+    }
+}
+
+fn write_answer(
+    answers: &mut impl Write,
+    answer: Result<String, AppleIntelligenceError>,
+) -> Result<(), String> {
+    let encoded = encode_helper_response(answer)?;
+    answers
+        .write_all(&encoded)
+        .and_then(|()| answers.flush())
+        .map_err(|e| format!("Write response: {e}"))
+}
+
+/// Quitting the app calls `exit`, which drops nothing, and a killed app runs
+/// no code at all, so the helper watches for the end of its parent itself,
+/// even in the middle of a generation.
+fn end_with_parent() {
+    let parent = unsafe { libc::getppid() };
+    let watching = std::thread::Builder::new()
+        .name("apple-ai-parent".into())
+        .spawn(move || {
+            wait_for_exit(parent);
+            unsafe { libc::_exit(0) }
+        });
+    // 1 is launchd, which adopts the children of a process that is gone.
+    if parent == 1 || watching.is_err() {
+        std::process::exit(1);
+    }
+}
+
+/// Returns at once for a process that is already gone, or cannot be watched.
+fn wait_for_exit(pid: libc::pid_t) {
+    let exit = libc::kevent {
+        ident: pid as libc::uintptr_t,
+        filter: libc::EVFILT_PROC,
+        flags: libc::EV_ADD | libc::EV_ONESHOT,
+        fflags: libc::NOTE_EXIT,
+        data: 0,
+        udata: std::ptr::null_mut(),
+    };
+    let mut event = exit;
+    let queue = unsafe { libc::kqueue() };
+    while unsafe { libc::kevent(queue, &exit, 1, &mut event, 1, std::ptr::null()) } == -1
+        && std::io::Error::last_os_error().kind() == ErrorKind::Interrupted
+    {}
+}
+
 #[cfg(test)]
 mod tests {
     use super::{
-        AppleIntelligenceUnavailableReason, check_apple_intelligence_availability,
-        decode_helper_request, decode_helper_response, encode_helper_request,
-        encode_helper_response, is_stub_linked, read_bounded, run_helper_process,
-        should_trip_bridge_circuit_breaker, unavailable_reason,
+        AppleIntelligenceUnavailableReason, GenerationRequest, HelperRequest,
+        check_apple_intelligence_availability, decode_helper_response, encode_helper_response,
+        is_stub_linked, read_bounded, run_helper_process, should_trip_bridge_circuit_breaker,
+        unavailable_reason,
     };
     use std::io::Cursor;
     use std::process::Command;
@@ -794,13 +921,25 @@ mod tests {
 
     #[test]
     fn helper_protocol_round_trips_request_and_response() {
-        let req = encode_helper_request("sys", "user", 0.25, 700).unwrap();
-        let (system, user, temperature, max_tokens) =
-            decode_helper_request(Cursor::new(req)).unwrap();
-        assert_eq!(system, "sys");
-        assert_eq!(user, "user");
-        assert!((temperature - 0.25).abs() < f32::EPSILON);
-        assert_eq!(max_tokens, 700);
+        let asked = [
+            HelperRequest::Prewarm {
+                system_prompt: "sys".into(),
+            },
+            HelperRequest::Generate(GenerationRequest {
+                system_prompt: "sys".into(),
+                user_content: "user".into(),
+                temperature: 0.25,
+                max_tokens: 700,
+            }),
+        ];
+        let sent: Vec<u8> = asked
+            .iter()
+            .flat_map(|request| request.encode().unwrap())
+            .collect();
+        let mut received = Cursor::new(sent);
+        for request in asked {
+            assert_eq!(HelperRequest::read(&mut received), Ok(request));
+        }
 
         let success = encode_helper_response(Ok("bonjour".into())).unwrap();
         assert_eq!(decode_helper_response(&success).as_deref(), Ok("bonjour"));

@@ -55,12 +55,15 @@ jobs:
         run: |
           test -n "$GA_MEASUREMENT_ID"
           npm ci
-          npm run build
+          npm test
 
       # A build that silently produced nothing would otherwise be published
       # over a working site as an empty directory.
       - name: Check the build produced a page
         run: test -s site/_site/index.html
+
+      - name: Validate contact Worker bundle
+        run: npx --yes wrangler@4.154.0 deploy --dry-run --config site/cloudflare/wrangler.toml
 
       - name: Deploy to Cloudflare Pages
         uses: cloudflare/wrangler-action@v3

@@ -30,6 +30,9 @@ public func processTextWithSystemPrompt(
     return responsePtr
 }
 
+@_cdecl("prewarm_apple_intelligence")
+public func prewarmAppleIntelligence(_ systemPrompt: UnsafePointer<CChar>) {}
+
 @_cdecl("free_apple_llm_response")
 public func freeAppleLLMResponse(_ response: UnsafeMutablePointer<AppleLLMResponse>?) {
     guard let response = response else { return }

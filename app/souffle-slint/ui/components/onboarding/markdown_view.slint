@@ -27,7 +27,7 @@ export component MarkdownView inherits VerticalLayout {
         }
         if block.kind == MarkdownBlockKind.bullet: HorizontalLayout {
             spacing: 8px;
-            AppText { text: @tr("•"); color: Theme.accent; typography: Typography.content; }
+            AppText { text: @tr("markdown.bullet"); color: Theme.accent; typography: Typography.content; }
             AppText {
                 text: block.text;
                 color: Theme.text-secondary;

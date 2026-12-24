@@ -27,18 +27,16 @@ fn main() {
         .select()
         .unwrap();
     let locale = std::env::var("SPEECH_SETTINGS_LOCALE").unwrap_or_else(|_| "fr".into());
-    slint::select_bundled_translation(&locale).unwrap();
     let window = MainWindow::new().unwrap();
+    slint::select_bundled_translation(&locale).unwrap();
     typography::initialize(&window).expect("Inter renderer font resolution failed");
     window
         .window()
         .set_size(slint::LogicalSize::new(860., 780.));
     window.global::<Theme>().set_dark(true);
-    window.set_settings_locale(match locale.as_str() {
-        "fr" => AppLocale::Fr,
-        "en" => AppLocale::En,
-        other => panic!("Unsupported UI locale: {other}"),
-    });
+    let ui_locale = souffle_lib::i18n::UiLocale::from_tag(&locale)
+        .unwrap_or_else(|| panic!("Unsupported UI locale: {locale}"));
+    window.set_settings_locale(ui_locale.into());
     window.set_onboarding_open(false);
     window.set_settings_open(true);
     window.set_settings_tab(SettingsTab::Transcription);

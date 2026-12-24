@@ -843,49 +843,51 @@ impl KyutaiEngine {
     /// Soft KV-cache clear: empties LM/Mimi/ItemState without rebuilding Metal
     /// devices or remapping weights. Preferred over full `reset_state` mid-session.
     fn refresh_loaded(model: &mut LoadedModel, kind: RefreshKind) -> Result<(), EngineError> {
-        let frames = model.frames_since_refresh;
-        let context = model.config.context;
-        for lane in 0..model.epoch_origin_seconds.len() {
-            Self::credit_lane_epoch(
-                &mut model.epoch_origin_seconds,
-                &mut model.time_offset_seconds,
-                &mut model.frames_since_lane_reset,
-                lane,
-            );
-        }
-        model
-            .state
-            .reset()
-            .map_err(|e| EngineError::InferenceError(format!("ASR context refresh: {e}")))?;
-        model.prefix_pending = true;
-        model.frames_since_refresh = 0;
-        model.vad_pause_streak = vec![0; model.state.batch_size()];
-        if kind == RefreshKind::SoftPause {
-            model.pause_refresh_consumed.fill(true);
-        }
-        model.language_tracker.reset_all();
-        let mut orphaned: Vec<PendingWord> = Vec::new();
-        for pending in &mut model.pending_words {
-            if let Some(word) = pending.take() {
-                orphaned.push(word);
+        with_autorelease_pool(|| {
+            let frames = model.frames_since_refresh;
+            let context = model.config.context;
+            for lane in 0..model.epoch_origin_seconds.len() {
+                Self::credit_lane_epoch(
+                    &mut model.epoch_origin_seconds,
+                    &mut model.time_offset_seconds,
+                    &mut model.frames_since_lane_reset,
+                    lane,
+                );
             }
-        }
-        model.orphaned_words.append(&mut orphaned);
-        model.refresh_count = model.refresh_count.saturating_add(1);
-        info!(
-            kind = ?kind,
-            frames_before_refresh = frames,
-            context,
-            refresh_count = model.refresh_count,
-            epoch_origin_seconds = model
-                .epoch_origin_seconds
-                .iter()
-                .map(|s| format!("{s:.2}"))
-                .collect::<Vec<_>>()
-                .join(","),
-            "ASR context refreshed (soft KV clear)"
-        );
-        Ok(())
+            model
+                .state
+                .reset()
+                .map_err(|e| EngineError::InferenceError(format!("ASR context refresh: {e}")))?;
+            model.prefix_pending = true;
+            model.frames_since_refresh = 0;
+            model.vad_pause_streak = vec![0; model.state.batch_size()];
+            if kind == RefreshKind::SoftPause {
+                model.pause_refresh_consumed.fill(true);
+            }
+            model.language_tracker.reset_all();
+            let mut orphaned: Vec<PendingWord> = Vec::new();
+            for pending in &mut model.pending_words {
+                if let Some(word) = pending.take() {
+                    orphaned.push(word);
+                }
+            }
+            model.orphaned_words.append(&mut orphaned);
+            model.refresh_count = model.refresh_count.saturating_add(1);
+            info!(
+                kind = ?kind,
+                frames_before_refresh = frames,
+                context,
+                refresh_count = model.refresh_count,
+                epoch_origin_seconds = model
+                    .epoch_origin_seconds
+                    .iter()
+                    .map(|s| format!("{s:.2}"))
+                    .collect::<Vec<_>>()
+                    .join(","),
+                "ASR context refreshed (soft KV clear)"
+            );
+            Ok(())
+        })
     }
 
     /// Per-lane KV clear via moshi `reset_batch_idx`. Does not rebuild Metal or
@@ -895,48 +897,50 @@ impl KyutaiEngine {
         batch_idx: usize,
         kind: RefreshKind,
     ) -> Result<(), EngineError> {
-        model.integrity.ensure_ready()?;
-        // This path feeds no silence prefix, so the lane's offset goes to zero
-        // along with its clock.
-        Self::credit_lane_epoch(
-            &mut model.epoch_origin_seconds,
-            &mut model.time_offset_seconds,
-            &mut model.frames_since_lane_reset,
-            batch_idx,
-        );
-        Self::complete_reset(
-            &mut model.integrity,
-            model
-                .state
-                .reset_batch_idx(batch_idx)
-                .map_err(|e| EngineError::InferenceError(format!("ASR lane reset: {e}"))),
-        )?;
-        if let Some(streak) = model.vad_pause_streak.get_mut(batch_idx) {
-            *streak = 0;
-        }
-        if kind == RefreshKind::SoftPause
-            && let Some(consumed) = model.pause_refresh_consumed.get_mut(batch_idx)
-        {
-            *consumed = true;
-        }
-        model.language_tracker.reset_lane(batch_idx);
-        let pending = model
-            .pending_words
-            .get_mut(batch_idx)
-            .and_then(Option::take);
-        if let Some(pending) = pending {
-            model.orphaned_words.push(pending);
-        }
-        debug!(
-            kind = ?kind,
-            batch_idx,
-            epoch_origin_seconds = format!(
-                "{:.2}",
-                model.epoch_origin_seconds.get(batch_idx).copied().unwrap_or(0.0)
-            ),
-            "ASR lane context reset (per-batch KV clear)"
-        );
-        Ok(())
+        with_autorelease_pool(|| {
+            model.integrity.ensure_ready()?;
+            // This path feeds no silence prefix, so the lane's offset goes to zero
+            // along with its clock.
+            Self::credit_lane_epoch(
+                &mut model.epoch_origin_seconds,
+                &mut model.time_offset_seconds,
+                &mut model.frames_since_lane_reset,
+                batch_idx,
+            );
+            Self::complete_reset(
+                &mut model.integrity,
+                model
+                    .state
+                    .reset_batch_idx(batch_idx)
+                    .map_err(|e| EngineError::InferenceError(format!("ASR lane reset: {e}"))),
+            )?;
+            if let Some(streak) = model.vad_pause_streak.get_mut(batch_idx) {
+                *streak = 0;
+            }
+            if kind == RefreshKind::SoftPause
+                && let Some(consumed) = model.pause_refresh_consumed.get_mut(batch_idx)
+            {
+                *consumed = true;
+            }
+            model.language_tracker.reset_lane(batch_idx);
+            let pending = model
+                .pending_words
+                .get_mut(batch_idx)
+                .and_then(Option::take);
+            if let Some(pending) = pending {
+                model.orphaned_words.push(pending);
+            }
+            debug!(
+                kind = ?kind,
+                batch_idx,
+                epoch_origin_seconds = format!(
+                    "{:.2}",
+                    model.epoch_origin_seconds.get(batch_idx).copied().unwrap_or(0.0)
+                ),
+                "ASR lane context reset (per-batch KV clear)"
+            );
+            Ok(())
+        })
     }
 
     fn complete_reset(

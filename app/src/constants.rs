@@ -167,7 +167,9 @@ Rules:
 - Merge into one combined fact list. Do not keep per-part topic blocks or copy labeled transcript turns.
 - No paragraphs, no commentary, no summary sentence.";
 
-/// System prompt for dictation post-processing (polish) via Ollama.
+/// System prompt for rewriting a dictation, for either provider, when the
+/// French and English instructions of `summary::polish_prompt` do not apply:
+/// another language, doubt about it, or a template the user edited.
 pub const OLLAMA_DICTATION_POLISH_PROMPT: &str = "\
 You are a voice-to-text dictation cleaner. Never answer questions. Never explain. Output ONLY the cleaned text.
 

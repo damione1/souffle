@@ -17,7 +17,9 @@
 //! The decoded buffer is always a 48kHz **mono downmix** of whatever channel
 //! layout the file has: a legacy mono recording as-is, a diarized stereo
 //! recording (left = you, right = the other participants) folded into one
-//! "merged meeting" mix. No lane selector is exposed here.
+//! "merged meeting" mix. No lane selector is exposed here. The two lanes
+//! only stay apart long enough to take their waveform peaks (SOU-301), from
+//! the same decode the mix is folded from.
 //!
 //! Known limitation, not solved here: the entire recording is held decoded
 //! in memory as f32 (48kHz mono is ~192KB/s), which is fine for a typical
@@ -26,10 +28,11 @@
 //! this eager, single-shot decode - real extra engineering, deliberately
 //! deferred rather than half-built.
 
+use crate::failures::log_safe;
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use souffle_lib::audio::recorder::{
-    WaveformSummary, cached_waveform_summary, decode_ogg_opus, store_waveform_summary,
-    waveform_peaks, waveform_source,
+    WaveformSummary, cached_waveform_summary, decode_ogg_opus_interleaved, downmix_to_mono,
+    store_waveform_summary, waveform_lane_peaks, waveform_peaks, waveform_source,
 };
 use souffle_lib::audio::resampler::Resampler;
 use souffle_lib::transcript::MeetingAudioSession;
@@ -57,12 +60,12 @@ pub struct AudioPlayer {
 impl AudioPlayer {
     /// Starts playback and the output stream. UI thread only, never from
     /// the output callback.
-    pub fn play(&self) {
+    pub fn play(&self) -> Result<(), String> {
         self.playing.store(true, Ordering::Relaxed);
-        if let Err(e) = self.stream.play() {
-            eprintln!("Warning: audio output stream did not start: {e}");
+        self.stream.play().map_err(|e| {
             self.playing.store(false, Ordering::Relaxed);
-        }
+            e.to_string()
+        })
     }
 
     /// Pauses playback and stops the output stream (`AudioOutputUnitStop`
@@ -72,7 +75,7 @@ impl AudioPlayer {
     pub fn pause(&self) {
         self.playing.store(false, Ordering::Relaxed);
         if let Err(e) = self.stream.pause() {
-            eprintln!("Warning: audio output stream did not stop: {e}");
+            tracing::warn!("Audio output stream did not stop: {}", log_safe(e));
         }
     }
 
@@ -237,19 +240,26 @@ pub fn load(
     // Stamped before decoding: if the file changes meanwhile, the cache is
     // not written under the new stamp with the old content's peaks.
     let decoded_from = waveform_source(path);
-    let decoded = decode_ogg_opus(path)?;
-    let summary = match cached_summary(path) {
+    let (interleaved, channels) = decode_ogg_opus_interleaved(path)?;
+    let cached = cached_summary(path);
+    let lanes = (cached.is_none() && channels == 2)
+        .then(|| waveform_lane_peaks(&interleaved, WAVEFORM_BUCKETS))
+        .flatten();
+    let decoded = downmix_to_mono(&interleaved, channels);
+    drop(interleaved);
+    let summary = match cached {
         Some(summary) => summary,
         None => {
             let summary = WaveformSummary {
                 peaks: waveform_peaks(&decoded, WAVEFORM_BUCKETS),
                 duration_seconds: seconds_from_index(decoded.len(), DECODE_RATE),
+                lanes,
             };
             if let Some(decoded_from) = &decoded_from
                 && let Err(e) =
                     store_waveform_summary(path, WAVEFORM_BUCKETS, &summary, decoded_from)
             {
-                eprintln!("Waveform cache not written: {e}");
+                tracing::warn!("Waveform cache not written: {}", log_safe(e));
             }
             summary
         }
@@ -287,7 +297,13 @@ pub fn load(
     let stream_samples = samples.clone();
     let stream_position = position.clone();
     let stream_playing = playing.clone();
-    let err_fn = |e: cpal::StreamError| eprintln!("Erreur flux de sortie audio: {e}");
+    // Called from the audio thread, possibly for every buffer.
+    let mut reported = false;
+    let err_fn = move |e: cpal::StreamError| {
+        if !std::mem::replace(&mut reported, true) {
+            tracing::error!("Audio output stream error: {}", log_safe(e));
+        }
+    };
 
     // Only the two formats actually seen from `default_output_config()` on
     // macOS are handled; the rest of cpal::SampleFormat's many integer/DSD
@@ -357,26 +373,66 @@ pub fn load(
 /// strip). One `Path` item for the whole overview instead of a layout plus a
 /// `Rectangle` per bar (SOU-258).
 pub fn waveform_commands(peaks: &[f32]) -> String {
-    use std::fmt::Write as _;
-    const BAR_WIDTH: f32 = 0.53;
-    const CAP_RADIUS_X: f32 = BAR_WIDTH / 2.0;
-    // 1.5px of the 44px strip, so the ends of a 3px bar are round.
-    const CAP_RADIUS_Y: f32 = 1.5 / 44.0;
     // ~2px of the 44px strip: silence still reads as a flat line.
     const MIN_HEIGHT: f32 = 0.04;
     let mut commands = String::with_capacity(peaks.len() * 32);
     for (i, peak) in peaks.iter().enumerate() {
         let height = peak.clamp(MIN_HEIGHT, 1.0);
-        let ry = CAP_RADIUS_Y.min(height / 2.0);
-        let start = (1.0 - height) / 2.0 + ry;
-        let side = height - 2.0 * ry;
-        let _ = write!(
-            commands,
-            "M{i} {start:.3}a{CAP_RADIUS_X} {ry:.3} 0 0 1 {BAR_WIDTH} 0v{side:.3}\
-             a{CAP_RADIUS_X} {ry:.3} 0 0 1 -{BAR_WIDTH} 0z"
-        );
+        push_bar(&mut commands, i, (1.0 - height) / 2.0, height);
     }
     commands
+}
+
+/// Which side of the middle line a lane of a diarized recording grows on.
+#[derive(Clone, Copy)]
+pub enum WaveformLane {
+    /// Your microphone: upwards.
+    Me,
+    /// The other participants: downwards.
+    Them,
+}
+
+/// Same viewbox and bar shape as [`waveform_commands`], for one lane of a
+/// diarized recording: its bars start at the middle line and grow away from
+/// it. A silent bucket draws nothing, the strip's own middle line shows
+/// through there.
+pub fn lane_commands(peaks: &[f32], lane: WaveformLane) -> String {
+    // 4px of the 44px strip kept clear around the middle line.
+    const GAP: f32 = 4.0 / 44.0;
+    const MAX_HEIGHT: f32 = (1.0 - GAP) / 2.0;
+    // Under ~0.5px a bar is noise on the middle line, not a level.
+    const MIN_HEIGHT: f32 = 0.5 / 44.0;
+    let mut commands = String::with_capacity(peaks.len() * 32);
+    for (i, peak) in peaks.iter().enumerate() {
+        let height = peak.clamp(0.0, 1.0) * MAX_HEIGHT;
+        if height < MIN_HEIGHT {
+            continue;
+        }
+        let top = match lane {
+            WaveformLane::Me => (1.0 - GAP) / 2.0 - height,
+            WaveformLane::Them => (1.0 + GAP) / 2.0,
+        };
+        push_bar(&mut commands, i, top, height);
+    }
+    commands
+}
+
+/// Appends one bar with rounded ends, `height` tall from `top`, in column
+/// `index` of the viewbox.
+fn push_bar(commands: &mut String, index: usize, top: f32, height: f32) {
+    use std::fmt::Write as _;
+    const BAR_WIDTH: f32 = 0.53;
+    const CAP_RADIUS_X: f32 = BAR_WIDTH / 2.0;
+    // 1.5px of the 44px strip, so the ends of a 3px bar are round.
+    const CAP_RADIUS_Y: f32 = 1.5 / 44.0;
+    let ry = CAP_RADIUS_Y.min(height / 2.0);
+    let start = top + ry;
+    let side = height - 2.0 * ry;
+    let _ = write!(
+        commands,
+        "M{index} {start:.3}a{CAP_RADIUS_X} {ry:.3} 0 0 1 {BAR_WIDTH} 0v{side:.3}\
+         a{CAP_RADIUS_X} {ry:.3} 0 0 1 -{BAR_WIDTH} 0z"
+    );
 }
 
 /// Writes one output callback's worth of interleaved audio: the current
@@ -448,6 +504,19 @@ mod tests {
         );
         assert!(commands.contains("M1 0.500a0.265 0.020 0 0 1 0.53 0v0.000"));
         assert!(waveform_commands(&[]).is_empty());
+    }
+
+    #[test]
+    fn lane_commands_grow_away_from_the_middle_line() {
+        let me = lane_commands(&[1.0, 0.0], WaveformLane::Me);
+        let them = lane_commands(&[0.0, 1.0], WaveformLane::Them);
+        // A silent bucket draws no bar at all.
+        assert_eq!(me.matches('M').count(), 1);
+        assert_eq!(them.matches('M').count(), 1);
+        // Your lane fills the top half, the others' the bottom half.
+        assert!(me.starts_with("M0 0.034a0.265 0.034 0 0 1 0.53 0v0.386"));
+        assert!(them.starts_with("M1 0.580a0.265 0.034 0 0 1 0.53 0v0.386"));
+        assert!(lane_commands(&[], WaveformLane::Me).is_empty());
     }
 
     fn session(session_index: usize) -> MeetingAudioSession {

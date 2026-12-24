@@ -24,13 +24,13 @@ export component DictationRecovery inherits KitCard {
 
         VerticalLayout {
             AppText {
-                text: @tr("Dictée à récupérer");
+                text: @tr("dictation.recovery.title");
                 typography: Typography.body-strong;
                 color: Theme.text-primary;
                 wrap: word-wrap;
             }
             AppText {
-                text: @tr("Le texte reste ici tant que vous ne l’avez pas copié ou supprimé.");
+                text: @tr("dictation.recovery.retentionHint");
                 typography: Typography.hint;
                 color: Theme.text-muted;
                 wrap: word-wrap;
@@ -42,17 +42,17 @@ export component DictationRecovery inherits KitCard {
             max-lines: 4;
             padding-inline: 12px;
             padding-block: 12px;
-            accessible-name: @tr("Texte de dictée à récupérer");
+            accessible-name: @tr("dictation.recovery.textLabel");
         }
         KitInline {
             alignment: end;
             KitButton {
-                text: @tr("Supprimer");
+                text: @tr("dictation.recovery.delete");
                 intent: ButtonIntent.quiet;
                 activated => { root.discard-requested(); }
             }
             KitButton {
-                text: @tr("Copier le texte");
+                text: @tr("dictation.recovery.copy");
                 intent: ButtonIntent.primary;
                 leading-icon: LucideText.copy();
                 activated => { root.copy-requested(); }

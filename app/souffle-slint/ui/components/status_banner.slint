@@ -8,7 +8,7 @@ export component StatusBanner inherits BannerAlert {
 
     severity: AlertSeverity.warning;
     dismissible: true;
-    dismiss-label: @tr("Fermer");
+    dismiss-label: @tr("banner.dismiss");
     if root.action-label != "": CompactButton {
         text: root.action-label;
         intent: root.action-intent;

@@ -1,16 +1,17 @@
 //! Data reproducing the states drawn on the design boards, applied on top of the
 //! typography fixture when SOU276_MOCKUP=1. French boards, no live services.
 use super::{
-    audio_ui, ia_ui, lists_ui, live_view, microphone_list, model, scroll_bench, strings, timeline,
-    transcript, transcript_window,
+    audio_ui, ia_ui, lists_ui, live_view, microphone_list, model, model_ui, scroll_bench, strings,
+    timeline, transcript, transcript_window, wizard,
 };
 use slint::{ComponentHandle, Model};
 use souffle_lib::audio::{AudioInputDevice, InputPriority, KnownDevice, TransportType};
 use souffle_lib::db::dictionary::DictionarySuggestion;
 use souffle_lib::db::snippets::SnippetEntry;
 use souffle_lib::engine::{Speaker, TranscriptionSegment};
-use souffle_lib::filter::DictionaryEntry;
+use souffle_lib::filter::{DictionaryEntry, UnreviewedAlias};
 use souffle_lib::settings::{AppSettings, SummaryTemplate};
+use souffle_lib::snippets::SnippetPlacement;
 use souffle_lib::summary::{
     SummaryModelDescriptor, SummaryProviderChoice, SummaryProviderKind, SummaryProvidersStatus,
 };
@@ -21,20 +22,16 @@ use std::{cell::RefCell, rc::Rc};
 pub(super) fn apply(window: &MainWindow, surface: &str) {
     // The boards draw the meeting summaries, which sit behind an opt-in.
     window.global::<SummarizationUi>().set_enabled(true);
-    window.global::<CompressionUi>().set_model_size(
-        format!(
-            "{:.1} MB",
-            souffle_lib::models::compression::download_bytes() as f64 / 1_000_000.
-        )
-        .into(),
+    window.global::<CompressionUi>().set_model_megabytes(
+        (souffle_lib::models::compression::download_bytes() as f64 / 1_000_000.) as f32,
     );
     window.set_dictation_shortcut("⌥ Espace".into());
-    window.set_header_model_label("Kyutai STT 1B".into());
+    window.set_header_model_label(model_ui::selected_model_short_label(&wizard::catalog()).into());
     if surface.starts_with("settings-") {
         settings(window);
         settings_state(window, surface);
     } else if surface.starts_with("onboarding-") {
-        super::wizard::apply(window, surface);
+        wizard::apply(window, surface);
     } else if surface.starts_with("detail") {
         detail(window, surface);
     } else if surface == "meeting" || surface == "dictation" {
@@ -98,11 +95,19 @@ fn home(window: &MainWindow, surface: &str) {
     }
     window.set_settings_calendar_enabled(true);
     window.set_settings_calendar_permission(AccessState::Granted);
+    if std::env::var("SOU276_DICTIONARY").as_deref() == Ok("review") {
+        window.set_dictionary_reminder_count(2);
+    }
     if surface == "search-empty" {
         window.set_search_query("budget 2027".into());
         window.set_kind_filter(TimelineFilter::Meeting);
         window.set_timeline_has_matches(false);
         window.set_timeline_groups(model(Vec::new()));
+        return;
+    }
+    if surface == "search" {
+        window.set_search_query("fournisseur".into());
+        window.set_timeline_groups(model(search_results()));
         return;
     }
     window.set_upcoming_events(model(vec![
@@ -138,14 +143,18 @@ fn home(window: &MainWindow, surface: &str) {
                     "10:34",
                     true,
                 ),
-                entry(
-                    Dictation,
-                    "b",
-                    "Penser à relancer le fournisseur pour la facture de mars",
-                    "0:32",
-                    "09:48",
-                    false,
-                ),
+                HistoryEntry {
+                    original: "euh penser à relancer le fournisseur pour euh la facture de mars"
+                        .into(),
+                    ..entry(
+                        Dictation,
+                        "b",
+                        "Penser à relancer le fournisseur pour la facture de mars",
+                        "0:32",
+                        "09:48",
+                        false,
+                    )
+                },
                 entry(Meeting, "c", "Point produit hebdo", "28:05", "09:00", true),
                 entry(
                     Dictation,
@@ -197,66 +206,129 @@ fn home(window: &MainWindow, surface: &str) {
     }
 }
 
+/// A search found in a dictation, and in what was said in two meetings.
+fn search_results() -> Vec<TimelineDayGroup> {
+    use TimelineKind::{Dictation, Meeting};
+    vec![
+        TimelineDayGroup {
+            day: TimelineDay::Today,
+            entries: model(vec![
+                HistoryEntry {
+                    excerpt: "…il faut que Camille rappelle le fournisseur avant vendredi, sinon on décale la livraison…"
+                        .into(),
+                    ..entry(
+                        Meeting,
+                        "a",
+                        "Revue design : écran réunions",
+                        "41:12",
+                        "10:34",
+                        true,
+                    )
+                },
+                entry(
+                    Dictation,
+                    "b",
+                    "Penser à relancer le fournisseur pour la facture de mars",
+                    "",
+                    "09:48",
+                    false,
+                ),
+            ]),
+            ..Default::default()
+        },
+        TimelineDayGroup {
+            day: TimelineDay::Yesterday,
+            entries: model(vec![HistoryEntry {
+                excerpt: "Le fournisseur de câbles a répondu.".into(),
+                ..entry(
+                    Meeting,
+                    "e",
+                    "Atelier roadmap T1",
+                    "1:12:44",
+                    "16:20",
+                    false,
+                )
+            }]),
+            ..Default::default()
+        },
+    ]
+}
+
+fn long_history_entry((day, index): (i32, i32)) -> HistoryEntry {
+    let id = format!("history-{day}-{index}");
+    if index % 2 == 0 {
+        entry(
+            TimelineKind::Meeting,
+            &id,
+            &format!("Point d'équipe {day}.{index}"),
+            "28:05",
+            "09:00",
+            index % 4 == 0,
+        )
+    } else {
+        entry(
+            TimelineKind::Dictation,
+            &id,
+            "Penser à relancer le fournisseur pour la facture de mars",
+            "0:32",
+            "09:48",
+            false,
+        )
+    }
+}
+
 /// `days` earlier days of six entries each, to load the history list.
 fn long_history(window: &MainWindow, days: i32) {
-    use TimelineKind::{Dictation, Meeting};
     const ENTRIES_PER_DAY: i32 = 6;
-    // Fresh models on every call, as `timeline::build_groups` returns them.
-    // `keep` is the search: which entries of a day match.
-    let groups = move |keep: fn(i32) -> bool| -> Vec<TimelineDayGroup> {
-        (0..days)
-            .map(|day| TimelineDayGroup {
-                day: TimelineDay::Earlier,
-                weekday: day % 7,
-                day_of_month: 1 + day % 28,
-                month: (day / 28) % 12,
-                entries: model(
-                    (0..ENTRIES_PER_DAY)
-                        .filter(|index| keep(*index))
-                        .map(|index| {
-                            let id = format!("history-{day}-{index}");
-                            if index % 2 == 0 {
-                                entry(
-                                    Meeting,
-                                    &id,
-                                    &format!("Point d'équipe {day}.{index}"),
-                                    "28:05",
-                                    "09:00",
-                                    index % 4 == 0,
-                                )
-                            } else {
-                                entry(
-                                    Dictation,
-                                    &id,
-                                    "Penser à relancer le fournisseur pour la facture de mars",
-                                    "0:32",
-                                    "09:48",
-                                    false,
-                                )
-                            }
-                        })
-                        .collect(),
-                ),
-            })
-            .collect()
-    };
     // The app's page size unless SOU276_HISTORY_PAGE_SIZE gives another.
     let page_size = std::env::var("SOU276_HISTORY_PAGE_SIZE")
         .ok()
         .and_then(|value| value.parse::<usize>().ok())
         .unwrap_or(timeline::HISTORY_PAGE_SIZE);
+    // Fresh models on every call, as `timeline::build_groups` returns them.
+    // `keep` is the search: which entries of a day match.
+    let show = move |window: &MainWindow, keep: fn(i32) -> bool| {
+        let kept = (0..days)
+            .flat_map(|day| (0..ENTRIES_PER_DAY).map(move |index| (day, index)))
+            .filter(|(_, index)| keep(*index))
+            .collect();
+        let page = timeline::page_of(kept, timeline::requested_page(window), page_size);
+        let groups = page
+            .items
+            .chunk_by(|(day, _), (next, _)| day == next)
+            .map(|entries| {
+                let day = entries[0].0;
+                TimelineDayGroup {
+                    day: TimelineDay::Earlier,
+                    weekday: day % 7,
+                    day_of_month: 1 + day % 28,
+                    month: (day / 28) % 12,
+                    entries: model(entries.iter().map(|at| long_history_entry(*at)).collect()),
+                }
+            })
+            .collect();
+        timeline::show_page(
+            window,
+            timeline::HistoryPage {
+                groups,
+                page: page.page,
+                page_count: page.page_count,
+                total: page.total,
+            },
+        );
+    };
     if let Some(page) = std::env::var("SOU276_HISTORY_PAGE")
         .ok()
         .and_then(|value| value.parse::<i32>().ok())
     {
         window.set_timeline_page(page);
     }
-    timeline::show_history_paged(window, groups(|_| true), page_size);
+    show(window, |_| true);
     // The pager of the fixture: the app's does the same after its query.
     let weak = window.as_weak();
     window.on_timeline_page_changed(move |_| {
         if let Some(window) = weak.upgrade() {
-            timeline::show_history_paged(&window, groups(|_| true), page_size);
+            show(&window, |_| true);
         }
     });
     if !scroll_bench::enabled() {
@@ -284,15 +356,14 @@ fn long_history(window: &MainWindow, days: i32) {
             format!("{label} {name}"),
             40,
             move |window, step| {
-                let shown = if search && step % 2 == 0 {
-                    groups(|index| index % 3 == 0)
-                } else {
-                    groups(|_| true)
-                };
                 if paging {
                     window.set_timeline_page((step % 2) as i32);
                 }
-                timeline::show_history_paged(window, shown, page_size);
+                if search && step % 2 == 0 {
+                    show(window, |index| index % 3 == 0);
+                } else {
+                    show(window, |_| true);
+                }
             },
         );
         return;
@@ -406,6 +477,32 @@ fn paragraph(speaker: SpeakerRole, timestamp: &str, text: &str, tail: &str) -> T
     }
 }
 
+fn participant_chip(
+    name: &str,
+    is_organizer: bool,
+    is_current_user: bool,
+) -> MeetingParticipantChip {
+    MeetingParticipantChip {
+        name: name.into(),
+        is_organizer,
+        is_current_user,
+    }
+}
+
+/// What the editor offers once opened: participants of earlier meetings.
+fn participant_suggestions() -> slint::ModelRc<ParticipantSuggestion> {
+    model(vec![
+        ParticipantSuggestion {
+            name: "Léa Fontaine".into(),
+            email: "lea.fontaine@exemple.fr".into(),
+        },
+        ParticipantSuggestion {
+            name: "Hugo Lambert".into(),
+            email: "".into(),
+        },
+    ])
+}
+
 fn recording(window: &MainWindow, surface: &str) {
     if surface == "dictation" {
         let block = paragraph(
@@ -434,6 +531,11 @@ fn recording(window: &MainWindow, surface: &str) {
             paragraph(SpeakerRole::Me, "23:31", "Oui, je pense que c'est réaliste. Il faut juste figer la liste des réglages avant lundi, sinon on risque de glisser sur la documentation.", ""),
             paragraph(SpeakerRole::Them, "23:49", "D'accord. Je note la décision et je prépare le point pour le comité de jeudi.", "On pourra aussi"),
         ]));
+        window.set_live_participants(model(vec![
+            participant_chip("Camille Roy", true, false),
+            participant_chip("Damien", false, true),
+        ]));
+        window.set_live_participant_suggestions(participant_suggestions());
         window.set_meeting_idle_banner(MeetingIdleBanner::Silence);
         window.set_meeting_idle_minutes(4);
         window.set_live_elapsed_offset_seconds(24 * 60 + 8);
@@ -501,15 +603,12 @@ fn detail(window: &MainWindow, surface: &str) {
             ("Inès Bailly", false, false),
         ]
         .into_iter()
-        .map(
-            |(name, is_organizer, is_current_user)| MeetingParticipantChip {
-                name: name.into(),
-                is_organizer,
-                is_current_user,
-            },
-        )
+        .map(|(name, is_organizer, is_current_user)| {
+            participant_chip(name, is_organizer, is_current_user)
+        })
         .collect::<Vec<_>>(),
     ));
+    window.set_meeting_detail_participant_suggestions(participant_suggestions());
     window.set_meeting_detail_can_resume(true);
     window.set_meeting_detail_summary_available_models(strings(&["Compte rendu détaillé"]));
     window.set_meeting_detail_summary_available_model_ids(strings(&["detailed"]));
@@ -652,9 +751,30 @@ fn detail(window: &MainWindow, surface: &str) {
     }
     if surface.starts_with("detail-transcript-long") {
         long_transcript(window, surface);
+        correction(window, surface);
     } else if surface == "detail-transcript" {
         window.set_meeting_detail_view(MeetingDetailView::Transcript);
     }
+}
+
+/// The paragraph editor over a finished meeting, and what the toolbar offers
+/// once a correction is stored.
+fn correction(window: &MainWindow, surface: &str) {
+    window.set_meeting_detail_correction_undo(match surface {
+        "detail-transcript-long-corrected" => CorrectionUndo::Available,
+        "detail-transcript-long-undo-refused" => CorrectionUndo::Refused,
+        _ => CorrectionUndo::Unavailable,
+    });
+    window.set_detail_edit_notice(match surface {
+        "detail-transcript-long-editor-changed" => ParagraphEditNotice::MeetingChanged,
+        "detail-transcript-long-editor-error" => ParagraphEditNotice::SaveFailed,
+        _ => ParagraphEditNotice::None,
+    });
+    window.set_detail_edit_text(
+        "Oui, je pense que c'est réaliste. Il faut juste figer la liste des réglages avant lundi."
+            .into(),
+    );
+    window.set_detail_edit_open(surface.starts_with("detail-transcript-long-editor"));
 }
 
 const LONG_TRANSCRIPT_PARAGRAPHS: usize = 60;
@@ -702,7 +822,13 @@ fn long_transcript(window: &MainWindow, surface: &str) {
             (segments, sessions)
         }
     };
-    let blocks = transcript::build_transcript_blocks(&segments, &sessions);
+    let blocks: Vec<TranscriptBlock> = transcript::build_transcript_rows(&segments, &sessions)
+        .into_iter()
+        .map(|row| TranscriptBlock {
+            can_edit: !row.block.is_session_break,
+            ..row.block
+        })
+        .collect();
     let (block_count, word_count) = (
         blocks.len(),
         blocks
@@ -858,6 +984,7 @@ fn dictionary_entry(
         pronunciation: Some(pronunciation.into()),
         category: category.map(Into::into),
         created_at: String::new(),
+        to_review: Vec::new(),
     }
 }
 
@@ -866,6 +993,7 @@ fn snippet(id: i64, trigger: &str, expansion: &str) -> SnippetEntry {
         id,
         trigger: trigger.into(),
         expansion: expansion.into(),
+        placement: SnippetPlacement::suggested_for(trigger),
         created_at: String::new(),
     }
 }
@@ -876,11 +1004,7 @@ fn settings(window: &MainWindow) {
     window.set_settings_update_row(UpdateRowStatus::UpToDate);
 
     // Transcription
-    window.set_settings_model_labels(strings(&["Kyutai STT 1B"]));
-    window.set_settings_model_ids(strings(&["kyutai"]));
-    window.set_settings_selected_model_id("kyutai".into());
-    window.set_settings_selected_model_label("Kyutai STT 1B".into());
-    window.set_settings_model_files_deletable(true);
+    model_ui::populate_options(window, &wizard::catalog(), 15, &[0, 15]);
     window.set_settings_unload_timeout_labels(strings(&["__NEVER__", "15 min"]));
     window.set_settings_unload_timeout_label("15 min".into());
     let lists = lists_ui::SettingsListModels::install(window);
@@ -889,6 +1013,25 @@ fn settings(window: &MainWindow) {
         dictionary_entry(1, "Kubernetes", "coubernétisse", Some("tech")),
         dictionary_entry(2, "Soufflé", "soufflet", Some("produit")),
     ]);
+    // SOU276_DICTIONARY=review: two words learned automatically, one of them
+    // an alias of a word typed by hand.
+    if std::env::var("SOU276_DICTIONARY").as_deref() == Ok("review") {
+        let learned = |entry: DictionaryEntry, alias: &str| DictionaryEntry {
+            to_review: vec![UnreviewedAlias {
+                alias: alias.into(),
+                reminder_dismissed: false,
+            }],
+            ..entry
+        };
+        lists.populate_dictionary(&[
+            learned(
+                dictionary_entry(1, "Kubernetes", "coubernétisse, Kubernetis", Some("tech")),
+                "Kubernetis",
+            ),
+            learned(dictionary_entry(3, "Ollama", "Olama", None), "Olama"),
+            dictionary_entry(2, "Soufflé", "soufflet", Some("produit")),
+        ]);
+    }
     lists.populate_snippets(
         &[snippet(1, "mon adresse", "12 rue des Lilas, 75011 Paris")],
         None,
@@ -953,7 +1096,7 @@ fn settings(window: &MainWindow) {
         device("airpods", "AirPods", TransportType::Bluetooth, false),
     ];
     audio_ui::populate_clamshell_picker(window, &devices, None);
-    window.set_settings_sample_rate_label("96 kHz".into());
+    window.set_settings_sample_rate_hz(96_000);
     window.set_settings_sample_rate_high(true);
     // SOU276_MICROPHONES=mixed puts the unplugged row between two connected
     // ones, =connected leaves no unplugged row.
@@ -1093,6 +1236,13 @@ fn long_lists(window: &MainWindow, position: ListPosition) {
         window.set_settings_dictionary_delete_error("Suppression impossible.".into());
         window.set_settings_snippet_delete_error_id(3);
         window.set_settings_snippet_delete_error("Suppression impossible.".into());
+        // A trigger too common to be safe, in the form and in the edited row.
+        window.set_settings_new_snippet_trigger_draft("merci".into());
+        window.set_settings_edit_snippet_trigger_draft("merci à vous".into());
+        window.set_settings_edit_snippet_expansion_draft("Merci {clipboard}, le {date}.".into());
+        window
+            .global::<SnippetTriggers>()
+            .set_edited_placement(SnippetPlacement::Anywhere.into());
     }
     lists.populate_suggestions(
         &(1..=LONG_SUGGESTION_ROWS)

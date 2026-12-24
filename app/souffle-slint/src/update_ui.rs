@@ -10,6 +10,7 @@
 
 use std::cell::RefCell;
 
+use crate::failures::RepeatedFailure;
 use crate::{
     InstallBlockReason as SlintInstallBlockReason, MainWindow, UpdatePhase, UpdateRowStatus,
 };
@@ -65,18 +66,19 @@ pub fn refresh_install_block(window: &MainWindow, block: Option<InstallBlockReas
     }
 }
 
-/// An unavailable authority is not permission to install. The command still
-/// reports its error on an actual click; projections conservatively disable.
+/// An unavailable authority is not permission to install: it reads as a busy
+/// app, on a projection and on an actual click.
 pub fn install_block_for_display(
     result: Result<Option<InstallBlockReason>, String>,
 ) -> Option<InstallBlockReason> {
-    match result {
-        Ok(block) => block,
-        Err(error) => {
-            eprintln!("Cannot read update installation permission: {error}");
-            Some(InstallBlockReason::RuntimeBusy)
-        }
+    thread_local! {
+        // A visible refusal is read again every second.
+        static FAILURE: RepeatedFailure = RepeatedFailure::default();
     }
+    if let Some(error) = FAILURE.with(|failure| failure.news(&result)) {
+        tracing::error!("Cannot read update installation permission: {error}");
+    }
+    result.unwrap_or(Some(InstallBlockReason::RuntimeBusy))
 }
 
 /// Where Settings > "Mises à jour" is in its check -> download -> install

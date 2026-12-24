@@ -28,7 +28,7 @@ export component AudioSection inherits KitFieldSet {
     callback dictionary-correction-changed(bool);
 
     theme: KitThemeContext.current;
-    legend: @tr("AUDIO");
+    legend: @tr("settings.audio.title");
     appearance: FieldSetAppearance.card;
 
     if root.system-audio-supported: SettingsFieldRow {
@@ -37,15 +37,15 @@ export component AudioSection inherits KitFieldSet {
         changed control-focused => {
             if self.control-focused { self.ensure-visible(KitThemes.scroll-behavior(self.theme)); }
         }
-        label: @tr("Capturer l'audio système");
-        description: @tr("Inclure le son des haut-parleurs (l'autre côté d'un appel) dans les réunions.");
+        label: @tr("settings.audio.captureSystemAudio");
+        description: @tr("settings.audio.captureSystemAudioHint");
 
         system-audio-switch := KitSwitch {
             label-position: ChoiceLabelPosition.start;
             padding-inline: 0px;
             ownership: Ownership.controlled;
             control-width: ControlWidth.intrinsic;
-            accessible-label: @tr("Capturer l'audio système");
+            accessible-label: @tr("settings.audio.captureSystemAudio");
             checked: root.capture-system-audio;
             toggled(new) => { root.capture-system-audio-changed(new); }
         }
@@ -57,15 +57,15 @@ export component AudioSection inherits KitFieldSet {
         changed control-focused => {
             if self.control-focused { self.ensure-visible(KitThemes.scroll-behavior(self.theme)); }
         }
-        label: @tr("Arrêt automatique des réunions");
-        description: @tr("Arrête la réunion après 10 minutes de silence, puis 2 minutes pour annuler, et dans tous les cas au bout de 4 heures. Désactivé, aucune de ces limites ne s'applique.");
+        label: @tr("settings.audio.autoStop");
+        description: @tr("settings.audio.autoStopHint");
 
         autostop-switch := KitSwitch {
             label-position: ChoiceLabelPosition.start;
             padding-inline: 0px;
             ownership: Ownership.controlled;
             control-width: ControlWidth.intrinsic;
-            accessible-label: @tr("Arrêt automatique des réunions");
+            accessible-label: @tr("settings.audio.autoStop");
             checked: root.meeting-autostop-enabled;
             toggled(new) => { root.meeting-autostop-enabled-changed(new); }
         }
@@ -77,15 +77,15 @@ export component AudioSection inherits KitFieldSet {
         changed control-focused => {
             if self.control-focused { self.ensure-visible(KitThemes.scroll-behavior(self.theme)); }
         }
-        label: @tr("Suppression des hésitations");
-        description: @tr("Retirer les \"euh\", \"hum\" et autres marqueurs d'hésitation.");
+        label: @tr("settings.audio.removeHesitations");
+        description: @tr("settings.audio.removeHesitationsHint");
 
         filler-switch := KitSwitch {
             label-position: ChoiceLabelPosition.start;
             padding-inline: 0px;
             ownership: Ownership.controlled;
             control-width: ControlWidth.intrinsic;
-            accessible-label: @tr("Suppression des hésitations");
+            accessible-label: @tr("settings.audio.removeHesitations");
             checked: root.filler-removal;
             toggled(new) => { root.filler-removal-changed(new); }
         }
@@ -97,15 +97,15 @@ export component AudioSection inherits KitFieldSet {
         changed control-focused => {
             if self.control-focused { self.ensure-visible(KitThemes.scroll-behavior(self.theme)); }
         }
-        label: @tr("Correction par dictionnaire");
-        description: @tr("Appliquer automatiquement les corrections du dictionnaire personnel.");
+        label: @tr("settings.audio.dictionaryCorrection");
+        description: @tr("settings.audio.dictionaryCorrectionHint");
 
         dictionary-switch := KitSwitch {
             label-position: ChoiceLabelPosition.start;
             padding-inline: 0px;
             ownership: Ownership.controlled;
             control-width: ControlWidth.intrinsic;
-            accessible-label: @tr("Correction par dictionnaire");
+            accessible-label: @tr("settings.audio.dictionaryCorrection");
             checked: root.dictionary-correction;
             toggled(new) => { root.dictionary-correction-changed(new); }
         }
@@ -120,11 +120,11 @@ export component AudioSection inherits KitFieldSet {
             changed control-focused => {
                 if self.control-focused { self.ensure-visible(KitThemes.scroll-behavior(self.theme)); }
             }
-            label: @tr("Microphone quand le capot est fermé");
-            description: @tr("Utiliser ce microphone à la place quand le capot est fermé avec un écran externe connecté.");
+            label: @tr("settings.audio.closedLidMicrophone");
+            description: @tr("settings.audio.closedLidHint");
 
             clamshell-picker := CatalogPicker {
-                control-label: @tr("Microphone quand le capot est fermé");
+                control-label: @tr("settings.audio.closedLidMicrophone");
                 model: root.clamshell-device-labels;
                 option-values: root.clamshell-device-ids;
                 default-device-index: root.default-device-index;

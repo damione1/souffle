@@ -5,7 +5,7 @@ import { SettingsFieldRow } from "../app_controls.slint";
 
 export component SummarizationSection inherits KitFieldSet {
     theme: KitThemeContext.current;
-    legend: @tr("EXPÉRIMENTAL");
+    legend: @tr("settings.summaries.experimental");
     appearance: FieldSetAppearance.card;
 
     SettingsFieldRow {
@@ -14,15 +14,15 @@ export component SummarizationSection inherits KitFieldSet {
         changed control-focused => {
             if self.control-focused { self.ensure-visible(KitThemes.scroll-behavior(self.theme)); }
         }
-        label: @tr("Résumés de réunion");
-        description: @tr("Active les résumés de réunion et la compaction expérimentaux. La qualité des longs résumés locaux reste à évaluer.");
+        label: @tr("settings.summaries.enable");
+        description: @tr("settings.summaries.description");
 
         summarization-switch := KitSwitch {
             label-position: ChoiceLabelPosition.start;
             padding-inline: 0px;
             ownership: Ownership.controlled;
             control-width: ControlWidth.intrinsic;
-            accessible-label: @tr("Résumés de réunion");
+            accessible-label: @tr("settings.summaries.enable");
             checked: SummarizationUi.enabled;
             toggled(new) => { SummarizationUi.enabled-changed(new); }
         }

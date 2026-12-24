@@ -1,4 +1,4 @@
-//! ONNX Runtime initialization shared by every ort consumer (Silero VAD,
+//! ONNX Runtime environment shared by every ort consumer (Silero VAD,
 //! Parakeet engine).
 //!
 //! ort uses the `load-dynamic` feature so ONNX Runtime is dlopen'ed from the
@@ -8,8 +8,22 @@
 //! TrainerSpec::SharedDtor). Never link onnxruntime statically in this app.
 
 use std::path::PathBuf;
+use std::sync::OnceLock;
+
+use ort::environment::Environment;
 
 const ORT_DYLIB_FILENAME: &str = "libonnxruntime.dylib";
+
+/// Why no ONNX Runtime session can be created in this process.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+pub enum OrtUnavailable {
+    #[error("ONNX Runtime library ({}) not found", ORT_DYLIB_FILENAME)]
+    LibraryNotFound,
+    #[error("ONNX Runtime library could not be loaded: {0}")]
+    LibraryRejected(String),
+    #[error("ONNX Runtime environment could not be created: {0}")]
+    EnvironmentFailed(String),
+}
 
 /// Search for a bundled resource file in standard locations
 /// (next to the binary in dev, in the .app bundle when packaged).
@@ -33,27 +47,36 @@ pub fn resolve_resource(filename: &str) -> Option<PathBuf> {
     candidates.into_iter().find(|path| path.exists())
 }
 
-/// Initialize ONNX Runtime with the bundled dylib (load-dynamic mode).
-/// Must be called before creating any ort session (VAD filter, Parakeet).
+/// The ONNX Runtime environment of this process, created from the bundled
+/// dylib (load-dynamic mode) on first use. Every session (VAD filter,
+/// Parakeet) is built in it: ONNX Runtime allows one environment per process.
+/// The first outcome is kept, so a failed load is reported to every caller.
+pub fn environment() -> Result<Environment, OrtUnavailable> {
+    static ENVIRONMENT: OnceLock<Result<Environment, OrtUnavailable>> = OnceLock::new();
+    ENVIRONMENT
+        .get_or_init(|| {
+            let loaded = load_environment();
+            if let Err(error) = &loaded {
+                tracing::warn!(%error, "VAD and ONNX engines will be unavailable");
+            }
+            loaded
+        })
+        .clone()
+}
+
+fn load_environment() -> Result<Environment, OrtUnavailable> {
+    let dylib_path = resolve_resource(ORT_DYLIB_FILENAME).ok_or(OrtUnavailable::LibraryNotFound)?;
+    tracing::info!(path = %dylib_path.display(), "Loading ONNX Runtime dylib");
+    ort::init_from(&dylib_path)
+        .map_err(|error| OrtUnavailable::LibraryRejected(error.to_string()))?
+        .build()
+        .map_err(|error| OrtUnavailable::EnvironmentFailed(error.to_string()))
+}
+
+/// Load ONNX Runtime ahead of the first session that needs it.
 /// Safe to call multiple times — only the first call does anything.
 pub fn ensure_ort_initialized() {
-    use std::sync::Once;
-    static INIT: Once = Once::new();
-    INIT.call_once(|| {
-        if let Some(dylib_path) = resolve_resource(ORT_DYLIB_FILENAME) {
-            tracing::info!(path = %dylib_path.display(), "Loading ONNX Runtime dylib");
-            match ort::init_from(&dylib_path) {
-                Ok(builder) => {
-                    builder.commit();
-                }
-                Err(e) => tracing::warn!("Failed to init ort with bundled dylib: {e}"),
-            }
-        } else {
-            tracing::warn!(
-                "ONNX Runtime dylib ({ORT_DYLIB_FILENAME}) not found — VAD and ONNX engines will be unavailable"
-            );
-        }
-    });
+    let _ = environment();
 }
 
 /// How long a test waits for [`ensure_ort_initialized`] before failing. A
@@ -63,8 +86,8 @@ pub fn ensure_ort_initialized() {
 pub(crate) const TEST_ORT_INIT_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(30);
 
 /// Test-only entry point: every test that builds an ort session goes through
-/// here, so the bundled dylib is loaded by the single `Once` above and never
-/// by ort's own lazy init racing it on another test thread (SOU-132).
+/// here first, so the bundled dylib is loaded once by `environment` above,
+/// under a deadline (SOU-132).
 ///
 /// Panics, naming the step, when the initialization does not return within
 /// [`TEST_ORT_INIT_TIMEOUT`], instead of holding the test runner forever.
@@ -132,6 +155,19 @@ where
 mod tests {
     use super::*;
     use std::time::Duration;
+
+    /// ort refuses a library older than the API level it was built for, so
+    /// this fails when the `api-NN` feature and the bundled dylib drift apart.
+    #[test]
+    fn bundled_library_is_accepted_by_this_ort_release() {
+        if resolve_resource(ORT_DYLIB_FILENAME).is_none() {
+            eprintln!("skipping: bundled ONNX Runtime not found");
+            return;
+        }
+        ensure_ort_initialized_for_test();
+        assert_eq!(environment().map(drop), Ok(()));
+        assert_eq!(environment().map(drop), Ok(()), "later callers share it");
+    }
 
     #[test]
     fn run_within_returns_the_value_of_a_step_that_finishes() {

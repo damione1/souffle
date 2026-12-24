@@ -40,18 +40,22 @@ export component TimelineSection inherits VerticalLayout {
     // "lundi 21 septembre"). The date order is part of the translated
     // pattern so English can read "Monday, September 21".
     pure function day-label(group: TimelineDayGroup) -> string {
-        if group.day == TimelineDay.today { return @tr("Aujourd'hui"); }
-        if group.day == TimelineDay.yesterday { return @tr("Hier"); }
-        return @tr("{0} {1} {2}", root.weekday-name(group.weekday), group.day-of-month, root.month-name(group.month));
+        if group.day == TimelineDay.today { return @tr("history.timeline.today"); }
+        if group.day == TimelineDay.yesterday { return @tr("history.timeline.yesterday"); }
+        return @tr("history.timeline.date", root.weekday-name(group.weekday), group.day-of-month, root.month-name(group.month));
     }
     pure function weekday-name(index: int) -> string {
-        return [@tr("lundi"), @tr("mardi"), @tr("mercredi"), @tr("jeudi"), @tr("vendredi"), @tr("samedi"), @tr("dimanche")][index];
+        return [@tr("history.timeline.weekday.monday"), @tr("history.timeline.weekday.tuesday"), @tr("history.timeline.weekday.wednesday"), @tr("history.timeline.weekday.thursday"), @tr("history.timeline.weekday.friday"), @tr("history.timeline.weekday.saturday"), @tr("history.timeline.weekday.sunday")][index];
     }
     pure function month-name(index: int) -> string {
-        return [@tr("janvier"), @tr("février"), @tr("mars"), @tr("avril"), @tr("mai"), @tr("juin"), @tr("juillet"), @tr("août"), @tr("septembre"), @tr("octobre"), @tr("novembre"), @tr("décembre")][index];
+        return [@tr("history.timeline.month.january"), @tr("history.timeline.month.february"), @tr("history.timeline.month.march"), @tr("history.timeline.month.april"), @tr("history.timeline.month.may"), @tr("history.timeline.month.june"), @tr("history.timeline.month.july"), @tr("history.timeline.month.august"), @tr("history.timeline.month.september"), @tr("history.timeline.month.october"), @tr("history.timeline.month.november"), @tr("history.timeline.month.december")][index];
     }
     in property <bool> is-empty;
     in property <bool> has-matches: true;
+    // Every entry of the list, the other pages included.
+    in property <int> entry-total;
+    // The only filter left without a match is the chosen day.
+    in property <bool> day-without-entries;
     in property <string> live-meeting-id;
     in property <string> expanded-dictation-id;
     in property <bool> calendar-enabled: false;
@@ -66,16 +70,19 @@ export component TimelineSection inherits VerticalLayout {
     callback event-start-requested(string /* occurrence id */);
 
     // Shared across every `TimelineItemRow`: at most one row is ever
-    // "confirming delete" at a time. Owning this here (not locally per row)
-    // is what lets clicking a *different* row's title/copy/delete discard
-    // an in-flight confirm on the row you clicked away from - a plain
-    // `TouchArea` click doesn't grab keyboard focus in Slint, so there is no
-    // per-row "focus lost" signal to hook instead (Damien, 2026-09-23).
+    // "confirming delete" at a time. The request holds as long as its button
+    // has the focus and the list stays the same.
     property <string> confirming-delete-id: "";
 
     public function dismiss-delete-confirmation() {
         root.confirming-delete-id = "";
     }
+
+    // The rows move under the pointer when an entry arrives. Newest first: it
+    // takes the first row, or only adds to the count seen from another page.
+    private property <string> newest-shown-id: root.groups.length > 0 && root.groups[0].entries.length > 0 ? root.groups[0].entries[0].id : "";
+    changed newest-shown-id => { root.dismiss-delete-confirmation(); }
+    changed entry-total => { root.dismiss-delete-confirmation(); }
 
     // Same predicate as TimelineSection.svelte's `showCalendarSetupCta`.
     property <bool> show-calendar-setup: root.upcoming.length == 0 && (!root.calendar-enabled || root.calendar-permission == AccessState.denied);
@@ -95,7 +102,7 @@ export component TimelineSection inherits VerticalLayout {
         spacing: root.section-spacing;
 
         AppText {
-            text: @tr("À VENIR AUJOURD'HUI");
+            text: @tr("history.timeline.upcoming");
             typography: Typography.timeline-heading;
             color: Theme.text-muted;
         }
@@ -143,13 +150,13 @@ export component TimelineSection inherits VerticalLayout {
                         }
 
                         if event.phase == UpcomingPhase.now: KitBadge {
-                            text: @tr("En cours");
+                            text: @tr("history.timeline.inProgress");
                             tone: Tone.accent;
                             subtle: true;
                             dot: true;
                         }
                         if event.phase == UpcomingPhase.next: KitBadge {
-                            text: @tr("Suivant");
+                            text: @tr("history.timeline.upNext");
                             tone: Tone.neutral;
                             outline: true;
                             label-ink: Theme.text-secondary;
@@ -192,7 +199,7 @@ export component TimelineSection inherits VerticalLayout {
                                 width: root.row-action-width;
 
                                 if event.phase == UpcomingPhase.now || event.phase == UpcomingPhase.next || event.phase == UpcomingPhase.later: KitIconButton {
-                                    accessible-name: @tr("Démarrer la transcription");
+                                    accessible-name: @tr("history.timeline.start");
                                     control-size: ControlSize.compact;
                                     disabled: !root.can-start-event;
                                     glyph: {stroke: LucideArrows.play().stroke, fill: LucideArrows.play().stroke, viewbox: LucideArrows.play().viewbox};
@@ -234,13 +241,13 @@ export component TimelineSection inherits VerticalLayout {
                 spacing: KitThemeContext.current.spacing.unit / 2;
 
                 AppText {
-                    text: @tr("Affichez vos réunions du jour ici");
+                    text: @tr("history.timeline.calendar.title");
                     wrap: word-wrap;
                     typography: Typography.body-strong;
                     color: Theme.text-primary;
                 }
                 AppText {
-                    text: @tr("Connectez le calendrier macOS pour des rappels et un démarrage en un clic.");
+                    text: @tr("history.timeline.calendar.hint");
                     wrap: word-wrap;
                     typography: Typography.content;
                     color: Theme.text-muted;
@@ -253,8 +260,8 @@ export component TimelineSection inherits VerticalLayout {
 
                 CompactButton {
                     intent: ButtonIntent.primary;
-                    text: @tr("Configurer");
-                    accessible-name: @tr("Configurer le calendrier");
+                    text: @tr("history.timeline.calendar.configure");
+                    accessible-name: @tr("history.timeline.calendar.configureLabel");
                     activated => { root.calendar-setup-requested(); }
                 }
             }
@@ -275,8 +282,8 @@ export component TimelineSection inherits VerticalLayout {
         title-weight: Typography.dialog-strong.weight;
         description-size: Typography.body.size;
         description-max-width: 340px;
-        title: @tr("Rien ici pour l'instant");
-        description: @tr("Vos dictées et réunions apparaîtront ici, du plus récent au plus ancien.");
+        title: @tr("history.timeline.empty.title");
+        description: @tr("history.timeline.empty.hint");
     }
     if !root.is-empty && !root.has-matches: KitEmptyState {
         width: root.width;
@@ -292,8 +299,8 @@ export component TimelineSection inherits VerticalLayout {
         title-weight: Typography.hero-title.weight;
         description-size: Typography.body.size;
         description-max-width: 360px;
-        title: @tr("Aucun résultat");
-        description: @tr("Essayez d'autres mots-clés : la recherche couvre toutes les transcriptions.");
+        title: @tr("history.timeline.search.noResults");
+        description: root.day-without-entries ? @tr("history.timeline.day.empty") : @tr("history.timeline.search.hint");
     }
     if !root.is-empty && root.has-matches: VerticalLayout {
         width: root.width;
@@ -324,16 +331,18 @@ export component TimelineSection inherits VerticalLayout {
                     expanded: entry.kind == TimelineKind.dictation && entry.id == root.expanded-dictation-id;
                     confirming-delete: root.confirming-delete-id == entry.id;
                     confirm-delete-requested => { root.confirming-delete-id = entry.id; }
+                    confirm-delete-cancelled => { root.dismiss-delete-confirmation(); }
                     opened => {
                         root.confirming-delete-id = "";
                         root.item-opened(entry.kind, entry.id);
                     }
                     removed => {
+                        root.confirming-delete-id = "";
                         root.item-removed(entry.kind, entry.id);
                     }
-                    copy-requested => {
+                    copy-requested(text) => {
                         root.confirming-delete-id = "";
-                        root.item-copy-requested(entry.title);
+                        root.item-copy-requested(text);
                     }
                 }
             }

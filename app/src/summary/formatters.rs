@@ -31,6 +31,49 @@ pub fn apply_post_polish_formatters(text: &str) -> String {
     squeeze_horizontal_whitespace(&out)
 }
 
+fn breaks_line(replacement: &str) -> bool {
+    replacement.starts_with('\n')
+}
+
+/// Whether a command such as "à la ligne" was said.
+pub(super) fn has_spoken_line_break(text: &str) -> bool {
+    SPOKEN_COMMANDS
+        .iter()
+        .filter(|(_, replacement)| breaks_line(replacement))
+        .any(|(phrase, replacement)| replace_phrase(text, phrase, replacement) != text)
+}
+
+/// The recognizer puts marks around a spoken line break. Those that followed
+/// it now open a line, or stand alone on it.
+pub(super) fn tidy_line_breaks(text: &str) -> String {
+    let mut lines = text.split('\n');
+    let mut kept: Vec<&str> = lines.next().into_iter().collect();
+    for line in lines {
+        let rest = without_leading_marks(line);
+        if rest.is_empty() && !line.trim().is_empty() {
+            continue;
+        }
+        kept.push(rest);
+    }
+    kept.join("\n").trim_end().to_string()
+}
+
+fn without_leading_marks(line: &str) -> &str {
+    let mut rest = line;
+    loop {
+        let trimmed = rest.trim_start();
+        let after = match trimmed.strip_prefix([',', ';']) {
+            Some(after) => after,
+            // ".env" and "..." keep their point.
+            None => match trimmed.strip_prefix('.') {
+                Some(after) if after.is_empty() || after.starts_with(char::is_whitespace) => after,
+                Some(_) | None => return rest,
+            },
+        };
+        rest = after.trim_start();
+    }
+}
+
 fn replace_phrase(text: &str, phrase: &str, replacement: &str) -> String {
     let hay: Vec<char> = text.chars().collect();
     let needle: Vec<char> = phrase.chars().collect();
@@ -144,7 +187,22 @@ fn squeeze_line(line: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{SPOKEN_COMMANDS, apply_post_polish_formatters};
+    use super::{SPOKEN_COMMANDS, apply_post_polish_formatters, tidy_line_breaks};
+
+    #[test]
+    fn a_line_break_leaves_no_mark_alone_or_first_on_a_line() {
+        for (text, expected) in [
+            ("à jeudi, à la ligne.", "à jeudi,"),
+            ("à jeudi, à la ligne, bisous.", "à jeudi,\nbisous."),
+            ("à jeudi. À la ligne. Bisous.", "à jeudi.\nBisous."),
+            ("fin, nouveau paragraphe, suite", "fin,\n\nsuite"),
+            ("à la ligne .env à la ligne ... suite", "\n.env\n... suite"),
+            ("a\n  - b", "a\n - b"),
+        ] {
+            let formatted = apply_post_polish_formatters(text);
+            assert_eq!(tidy_line_breaks(&formatted), expected, "{text}");
+        }
+    }
 
     #[test]
     fn spoken_commands_are_listed_longest_first() {

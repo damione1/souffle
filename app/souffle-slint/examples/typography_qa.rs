@@ -2,15 +2,17 @@
 //! recording, network, permissions or user preferences are accessed.
 //! SOU276_SURFACE=home|settings-{transcription,ai,audio,interface,meetings,system}
 //! |onboarding-{permissions,microphone,model,shortcut}[-<state>] (typography_qa/wizard.rs)|detail|meeting|dictation
-//! |permissions|update|whats-new|specimen|hud-{dictation,meeting,polishing,loading,finalizing}[-compact]
+//! |permissions|update|whats-new|specimen|hud-{dictation,meeting,polishing,loading,finalizing,learned,style-offer}[-compact]
 //! |empty|error|loading|detail-{empty,error,loading}
-//! |alerts|search-empty|detail-{transcript,no-summary,no-provider,no-audio}|update-{downloading,failed}
+//! |alerts|search|search-empty|detail-{transcript,no-summary,no-provider,no-audio}|update-{downloading,failed}
 //! |live-editor[-error|-loading]|settings-suggestions[-empty|-error|-loading]
+//! |detail-transcript-long-{editor[-changed|-error],corrected,undo-refused} (with SOU276_MOCKUP=1)
 //! SOU276_LANG=fr|en, SOU276_DARK=0|1, SOU276_WIDTH=680|1040, SOU276_HEIGHT=820.
 //! SOU276_MOCKUP=1 applies the design board data (typography_qa/mockup.rs).
+//! SOU276_MODEL=<model id> selects that transcription model, with SOU276_MOCKUP=1.
 //! SOU276_INPUT="click:520,40;key:right" replays pointer clicks and keys
 //! (left, right, tab, escape, enter) before the snapshot, one every 400 ms;
-//! "wait:0" skips a slot.
+//! "drag:80,200,300,260" drags between two points; "wait:0" skips a slot.
 //! SOU276_SNAPSHOT=<png path> renders the settled window to a file and exits
 //! (see capture_mockup_surfaces.sh; use SLINT_SCALE_FACTOR=1 to match the mockups).
 //!
@@ -27,6 +29,7 @@
 //! SOU276_HISTORY_REFRESH_SEARCH=1 to alternate a search and its clearing,
 //! SOU276_HISTORY_REFRESH_PAGES=1 to alternate two pages).
 //! SOU276_HISTORY_PAGE_SIZE=<n> and SOU276_HISTORY_PAGE=<n> override the page.
+use souffle_lib::i18n::UiLocale;
 use souffle_slint::*;
 #[allow(dead_code)]
 #[path = "../src/audio_ui.rs"]
@@ -46,6 +49,9 @@ mod live_view;
 #[allow(dead_code)]
 #[path = "../src/microphone_list.rs"]
 mod microphone_list;
+#[allow(dead_code)]
+#[path = "../src/model_ui.rs"]
+mod model_ui;
 #[allow(dead_code)]
 #[path = "../src/settings_kit.rs"]
 mod settings_kit;
@@ -138,6 +144,37 @@ fn replay(window: &MainWindow, step: &str) {
                 WindowEvent::PointerExited,
             ]
         }
+        "drag" => {
+            let points: Vec<f32> = value
+                .split(',')
+                .map(|value| value.parse().expect("drag:x,y,x,y"))
+                .collect();
+            let [from_x, from_y, to_x, to_y] = points[..] else {
+                panic!("drag:x,y,x,y");
+            };
+            let at = |share: f32| {
+                slint::LogicalPosition::new(
+                    from_x + (to_x - from_x) * share,
+                    from_y + (to_y - from_y) * share,
+                )
+            };
+            let button = PointerEventButton::Left;
+            let mut events = vec![
+                WindowEvent::PointerMoved { position: at(0.0) },
+                WindowEvent::PointerPressed {
+                    position: at(0.0),
+                    button,
+                },
+            ];
+            events.extend((1..=20).map(|step| WindowEvent::PointerMoved {
+                position: at(step as f32 / 20.0),
+            }));
+            events.push(WindowEvent::PointerReleased {
+                position: at(1.0),
+                button,
+            });
+            events
+        }
         // Skips a slot, to let a simulated download finish.
         "wait" => Vec::new(),
         "key" => {
@@ -212,18 +249,14 @@ fn main() {
     } else {
         AppTheme::Light
     });
-    window.set_settings_locale(if lang == "en" {
-        AppLocale::En
-    } else {
-        AppLocale::Fr
-    });
+    window.set_settings_locale(UiLocale::from_setting(&lang).into());
     window.set_dictation_shortcut("⌘ ⌥ ⇧ D".into());
     window.set_header_model_label("Apple Speech & Inter".into());
     window.set_model_runtime_phase(TranscriptionPhase::Ready);
-    window.set_settings_selected_model_label("Apple Speech — Français & English".into());
+    window.set_settings_selected_model_label("Apple Speech Français & English".into());
     window.set_settings_model_labels(strings(&[
-        "Apple Speech — Français & English",
-        "Whisper — Large v3",
+        "Apple Speech Français & English",
+        "Whisper Large V3 Turbo",
     ]));
     window.set_settings_summary_model_labels(strings(&[
         "Apple Intelligence",
@@ -371,8 +404,8 @@ fn main() {
     window.set_onboarding_device_labels(strings(&["Microphone — Équipe & USB"]));
     window.set_onboarding_selected_device_index(0);
     window.set_onboarding_model_labels(strings(&[
-        "Apple Speech — Français & English",
-        "Whisper — Large v3",
+        "Apple Speech Français & English",
+        "Whisper Large V3 Turbo",
     ]));
     window.set_onboarding_selected_model_index(0);
     window.set_onboarding_toggle_shortcut_label("⌘ ⌥ ⇧ D".into());
@@ -538,36 +571,55 @@ fn main() {
                 PillPanelMode::Loading
             } else if surface.starts_with("hud-finalizing") {
                 PillPanelMode::Finalizing
+            } else if surface.starts_with("hud-notice") {
+                PillPanelMode::Notice
+            } else if surface.starts_with("hud-learned") {
+                PillPanelMode::Learned
+            } else if surface.starts_with("hud-style-offer") {
+                PillPanelMode::StyleOffer
             } else {
                 PillPanelMode::Dictation
             };
-            let title = CString::new(match (mode, lang == "fr") {
-                (PillPanelMode::Dictation, true) => "Dictée",
-                (PillPanelMode::Dictation, false) => "Dictating",
-                (PillPanelMode::Meeting, _) => "",
-                (PillPanelMode::Polishing, true) => "Reformulation…",
-                (PillPanelMode::Polishing, false) => "Reformulating…",
-                (PillPanelMode::Loading, true) => {
-                    "Chargement du modèle, vous pouvez commencer à parler"
-                }
-                (PillPanelMode::Loading, false) => "Loading the model, you can start speaking",
-                (PillPanelMode::Finalizing, true) => "Finalisation…",
-                (PillPanelMode::Finalizing, false) => "Finalizing…",
+            let strings = &UiLocale::from_setting(&lang).strings().pill;
+            let learned = souffle_lib::i18n::fill(strings.learned, &[("term", &"Kubernetes")]);
+            let style = window
+                .global::<PickerLabels>()
+                .invoke_display("__PROFESSIONAL_EMAIL__".into());
+            let style_offer = souffle_lib::i18n::fill(
+                strings.style_offer,
+                &[("style", &style), ("app", &"Mail")],
+            );
+            let title = CString::new(match mode {
+                PillPanelMode::Dictation => strings.dictating,
+                PillPanelMode::Meeting => "",
+                PillPanelMode::Polishing => strings.reformulating,
+                PillPanelMode::Loading => strings.loading_listening,
+                PillPanelMode::Finalizing => strings.finalizing,
+                PillPanelMode::Notice => strings.too_short,
+                PillPanelMode::Learned => &learned,
+                PillPanelMode::StyleOffer => &style_offer,
             })
             .unwrap();
-            let a11y = match mode {
-                PillPanelMode::Meeting => {
-                    CString::new(if lang == "fr" { "Réunion" } else { "Meeting" }).unwrap()
-                }
+            let a11y = CString::new(match mode {
+                PillPanelMode::Dictation => strings.dictating_a11y,
+                PillPanelMode::Meeting => strings.meeting_a11y,
+                PillPanelMode::Polishing => strings.reformulating_a11y,
+                PillPanelMode::Loading => strings.loading_listening,
+                PillPanelMode::Finalizing => strings.finalizing_a11y,
+                PillPanelMode::Notice => strings.too_short_a11y,
+                PillPanelMode::Learned => &learned,
+                PillPanelMode::StyleOffer => &style_offer,
+            })
+            .unwrap();
+            let stop = CString::new(match mode {
+                PillPanelMode::Learned => strings.undo,
+                PillPanelMode::StyleOffer => strings.use_style,
                 PillPanelMode::Dictation
+                | PillPanelMode::Meeting
                 | PillPanelMode::Polishing
                 | PillPanelMode::Loading
-                | PillPanelMode::Finalizing => title.clone(),
-            };
-            let stop = CString::new(if lang == "en" {
-                "Stop recording"
-            } else {
-                "Arrêter l'enregistrement"
+                | PillPanelMode::Finalizing
+                | PillPanelMode::Notice => strings.stop_recording,
             })
             .unwrap();
             let live = CString::new(match mode {
@@ -580,7 +632,10 @@ fn main() {
                 | PillPanelMode::Meeting
                 | PillPanelMode::Polishing
                 | PillPanelMode::Loading
-                | PillPanelMode::Finalizing => String::new(),
+                | PillPanelMode::Finalizing
+                | PillPanelMode::Notice
+                | PillPanelMode::Learned
+                | PillPanelMode::StyleOffer => String::new(),
             })
             .unwrap();
             unsafe {

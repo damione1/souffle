@@ -1,0 +1,280 @@
+{
+  "dictation": {
+    "title": "Dictado por voz sin conexión en Mac, gratis | Soufflé",
+    "description": "Habla en Mail, Slack o tu editor y el texto aparece donde está el cursor. Soufflé funciona en tu Mac, sin conexión, gratis y sin límite de palabras.",
+    "linkLabel": "Dictado sin conexión en Mac: qué hace Soufflé",
+    "h1": "Dictado sin conexión en todas las apps de tu Mac",
+    "lede": "Soufflé es una app de dictado gratuita y de código abierto para Mac con Apple Silicon. Pulsa un atajo, habla y el texto llega a la app que estás usando. El modelo de voz se ejecuta en tu Mac, así que, una vez descargado, puedes dictar sin conexión.",
+    "steps": {
+      "title": "Cómo funciona",
+      "items": [
+        {
+          "h": "Pulsa el atajo",
+          "d": "⌘ ⇧ Space inicia un dictado desde cualquier app. Puedes cambiar el atajo o elegir una tecla y mantenerla pulsada mientras hablas."
+        },
+        {
+          "h": "Habla",
+          "d": "Un pequeño panel flotante indica que Soufflé está escuchando. Vuelve a pulsar el atajo para detener el dictado, o pulsa Esc para cancelarlo."
+        },
+        {
+          "h": "El texto llega a su sitio",
+          "d": "Con el permiso de Accesibilidad, Soufflé inserta el texto donde tienes el cursor. Sin ese permiso, o si lo prefieres así, el texto se copia y lo pegas tú."
+        }
+      ]
+    },
+    "sections": [
+      {
+        "id": "dictionary",
+        "title": "Tus palabras, escritas a tu manera",
+        "body": "Los modelos de voz fallan con los nombres propios y la jerga. Soufflé los corrige después de la transcripción, con un diccionario que se queda en tu Mac.",
+        "facts": [
+          "Añade un nombre o un término técnico una sola vez. Si sigue saliendo mal, añade también la forma en que se transcribió.",
+          "Corrige la misma palabra tras dos dictados y Soufflé la añade por ti. Si no la quieres, la quitas con un clic.",
+          "Textos rápidos por voz: di una frase corta y en su lugar se escribe el texto que has preparado. También puedes configurarlos para que funcionen en medio de una frase.",
+          "Un texto rápido puede incluir la fecha de hoy, la hora o el contenido del portapapeles.",
+          "Las palabras corrientes del francés y del inglés no se tocan, aunque suenen como uno de tus términos."
+        ],
+        "more": "Configurar el diccionario y los textos rápidos"
+      },
+      {
+        "id": "rewrite",
+        "title": "Una reescritura opcional antes de insertar el texto",
+        "body": "Al detener el dictado, un modelo de lenguaje puede corregir el texto antes de insertarlo. Funciona con Apple Intelligence u Ollama. Si no tienes ninguno de los dos, el texto sale tal como se transcribió. La reescritura se puede desactivar.",
+        "facts": [
+          "Seis estilos, desde una limpieza ligera hasta un mensaje corto de chat. Puedes editar las instrucciones de cada uno.",
+          "Un estilo para cada app: ya hay reglas preparadas para Slack, Mail, Xcode y Visual Studio Code, desactivadas hasta que tú las actives.",
+          "Soufflé comprueba la respuesta. Si el modelo tarda demasiado, o si una limpieza pierde parte de lo que has dicho, se usan tus propias palabras.",
+          "Lo que has dicho se conserva en el historial junto a la reescritura. Aun así, una reescritura puede contener errores: relee antes de enviar."
+        ],
+        "more": "Ver los estilos y sus límites"
+      },
+      {
+        "id": "models",
+        "title": "Tu idioma decide el modelo",
+        "body": "Eliges un modelo de voz y puedes cambiarlo más adelante. Se descarga una vez y, a partir de ahí, se ejecuta en tu Mac.",
+        "rows": [
+          {
+            "k": "Kyutai STT 1B FR/EN",
+            "v": "Francés e inglés. Escribe mientras hablas. 2,4 GB."
+          },
+          {
+            "k": "Kyutai STT 2.6B EN",
+            "v": "Solo inglés. Escribe mientras hablas. 5,6 GB."
+          },
+          {
+            "k": "Whisper Large V3 Turbo",
+            "v": "100 idiomas, español incluido. Muestra una vista previa y, al detener, el texto final. 1,6 GB."
+          },
+          {
+            "k": "Parakeet TDT 0.6B v3",
+            "v": "25 idiomas, español incluido. Muestra una vista previa y, al detener, el texto final. 670 MB."
+          },
+          {
+            "k": "Apple Speech",
+            "v": "Los idiomas que ofrece macOS, en Mac con Apple Silicon y macOS 26 o posterior. Escribe mientras hablas."
+          }
+        ],
+        "more": "Comparar los modelos"
+      },
+      {
+        "id": "privacy",
+        "title": "Qué sale de tu Mac",
+        "body": "Tu voz, no. La app hace unas pocas conexiones y ninguna envía audio.",
+        "facts": [
+          "El modelo de voz se descarga una vez desde Hugging Face.",
+          "La app consulta en GitHub si hay una versión más reciente. Puedes desactivar esa comprobación.",
+          "La reescritura opcional se queda en tu Mac con Apple Intelligence o un Ollama local. Si introduces la dirección de un servidor de Ollama remoto, ese servidor recibe el texto.",
+          "No hay cuenta, ni suscripción, ni límite de palabras. El código es abierto, con licencia GPL."
+        ],
+        "more": "Ver todas las conexiones"
+      },
+      {
+        "id": "requirements",
+        "title": "Qué necesitas",
+        "body": "Un Mac con Apple Silicon y espacio en disco para un modelo de voz.",
+        "rows": [
+          {
+            "k": "Mac",
+            "v": "Apple Silicon"
+          },
+          {
+            "k": "macOS",
+            "v": "13 o posterior"
+          },
+          {
+            "k": "Disco",
+            "v": "De 670 MB a 5,6 GB, según el modelo"
+          },
+          {
+            "k": "Permisos",
+            "v": "El micrófono, y el permiso de Accesibilidad para insertar el texto"
+          },
+          {
+            "k": "Reescritura",
+            "v": "Opcional: Apple Intelligence u Ollama"
+          }
+        ],
+        "more": "Instalar la app y hacer un primer dictado"
+      },
+      {
+        "id": "limits",
+        "title": "Lo que no hace",
+        "body": "Mejor saberlo antes de descargar.",
+        "facts": [
+          "Solo funciona en Mac con Apple Silicon. No hay versión para Mac con Intel, Windows ni Linux.",
+          "Whisper y Parakeet no escriben palabra por palabra. Muestran una vista previa y dan el texto definitivo al detener.",
+          "El modelo de voz no recibe tu diccionario. Un término solo se corrige si lo transcrito se le parece en la grafía o en el sonido.",
+          "Soufflé solo aprende de tus correcciones cuando es la propia app la que inserta el texto.",
+          "La reescritura necesita Apple Intelligence u Ollama, y sus comprobaciones no detectan todos los errores."
+        ]
+      }
+    ],
+    "also": {
+      "title": "También transcribe reuniones",
+      "body": "La misma app transcribe una llamada a partir del sonido de tu Mac, sin bot. Tu voz aparece como Yo. Todas las voces remotas comparten una sola etiqueta, Otros."
+    },
+    "close": {
+      "title": "Dicta tu próximo mensaje.",
+      "sub": "Descarga la app, elige un modelo de voz una sola vez, pulsa el atajo y habla."
+    }
+  },
+  "meetings": {
+    "title": "Transcribir reuniones en Mac, en local y gratis | Soufflé",
+    "description": "Transcribe una llamada con el sonido de tu Mac, sin bot en la reunión. Tu voz queda separada de las demás. Gratis, de código abierto y sin conexión.",
+    "linkLabel": "Transcripción de reuniones sin bot: qué hace Soufflé",
+    "h1": "Transcribe reuniones en tu Mac, sin bot en la llamada",
+    "lede": "Soufflé graba tu micrófono y el sonido de tu Mac, y convierte la reunión en texto. Nadie más entra en la llamada y el audio se queda en tu Mac. Tu voz aparece como Yo; todas las demás, como Otros.",
+    "steps": {
+      "title": "Cómo funciona",
+      "items": [
+        {
+          "h": "Empieza a la vez que la llamada",
+          "d": "Inicia una reunión en Soufflé o desde uno de los eventos de hoy en tu calendario. Da igual la app de llamadas: Soufflé escucha tu Mac, no la app."
+        },
+        {
+          "h": "Dos fuentes en paralelo",
+          "d": "Tu micrófono es una fuente. El sonido que reproduce tu Mac es la otra. Las dos se transcriben mientras dura la reunión."
+        },
+        {
+          "h": "Detén la grabación y el texto es tuyo",
+          "d": "La transcripción se guarda en tu Mac. Busca lo que se dijo, corrige un párrafo o exporta la reunión."
+        }
+      ]
+    },
+    "sections": [
+      {
+        "id": "meetings",
+        "title": "Yo y Otros, sin más distinciones",
+        "body": "<em class=\"me\">Yo</em> es lo que capta tu micrófono. <em class=\"them\">Otros</em> es lo que reproduce tu Mac: todas las voces remotas juntas, hable quien hable.",
+        "facts": [
+          "Soufflé no distingue entre las personas que están a distancia ni pone nombre a las voces.",
+          "Cualquier otro sonido que reproduzca tu Mac durante la llamada acaba con la misma etiqueta.",
+          "Si hay más personas contigo en la sala, tu micrófono también las capta, así que aparecen con tu etiqueta.",
+          "Puedes anotar quién asistió, a mano o a partir del evento del calendario. Esa lista es solo una nota: no indica quién dijo qué."
+        ],
+        "more": "Cómo grabar una reunión"
+      },
+      {
+        "id": "autostop",
+        "title": "Menos cosas que vigilar durante la llamada",
+        "body": "Soufflé puede avisarte antes de una reunión y detenerse por sí mismo al terminar, para que puedas centrarte en la conversación.",
+        "facts": [
+          "Activa la integración con el calendario y Soufflé te avisará poco antes de que empiece un evento.",
+          "Tras 10 minutos sin voz, te avisa y se detiene 2 minutos después. Puedes desactivar esta función con un solo interruptor.",
+          "Si tu Mac entra en reposo, la reunión se detiene correctamente y Soufflé te propone reanudarla cuando vuelve a activarse.",
+          "A una reunión detenida se le puede añadir otra sesión más tarde. Las dos quedan en la misma transcripción."
+        ]
+      },
+      {
+        "id": "export",
+        "title": "Llévate tu texto",
+        "body": "Puedes llevar una reunión a donde trabajes, en formatos que otras herramientas ya leen.",
+        "facts": [
+          "Markdown y JSON, para tus notas y tus scripts.",
+          "SRT y VTT, para subtítulos.",
+          "Tú decides si se conserva el audio; al principio, la opción está desactivada. Actívala para guardar las grabaciones 7 días, 30 días o hasta que las elimines.",
+          "Todo el historial se exporta como una carpeta de archivos corrientes."
+        ],
+        "more": "Ver los formatos de exportación"
+      },
+      {
+        "id": "mcp",
+        "title": "Pregunta a tu asistente por una reunión",
+        "body": "La app incluye un servidor MCP local. Un cliente MCP puede buscar en tus reuniones y leer una transcripción, pero no modificarlas.",
+        "facts": [
+          "Cinco herramientas: ver la lista de reuniones, leer una, buscar en ellas, obtener la última y ver la lista de tus dictados.",
+          "El servidor abre la base de datos en modo de solo lectura, en tu Mac.",
+          "Lo que lee el cliente puede acabar en el proveedor de IA que utiliza. Revisa la configuración del cliente antes de conectarlo."
+        ],
+        "more": "Conectar un cliente MCP"
+      },
+      {
+        "id": "summaries",
+        "title": "Resúmenes, en fase experimental",
+        "body": "Soufflé puede pedir a un modelo que resuma una reunión. Es una función experimental y está desactivada hasta que tú la actives.",
+        "facts": [
+          "Funciona con Apple Intelligence u Ollama.",
+          "Contrasta el resumen con la transcripción, que sigue siendo la referencia.",
+          "Los resúmenes se escriben en francés o en inglés, sea cual sea el idioma de la reunión."
+        ],
+        "more": "Leer qué puedes esperar"
+      },
+      {
+        "id": "consent",
+        "title": "Avisa de que estás grabando",
+        "body": "Como nada entra en la llamada, nadie ve un aviso de grabación. Te toca a ti decírselo a los demás.",
+        "facts": [
+          "Dilo al empezar la llamada y pide el consentimiento cuando lo exija la ley o tu empresa.",
+          "Las normas cambian de un país a otro. Soufflé no las comprueba por ti."
+        ]
+      },
+      {
+        "id": "requirements",
+        "title": "Qué necesitas",
+        "body": "Para captar el otro lado de la llamada hace falta un macOS reciente.",
+        "rows": [
+          {
+            "k": "Mac",
+            "v": "Apple Silicon"
+          },
+          {
+            "k": "macOS",
+            "v": "14.4 o posterior para captar el otro lado. En versiones anteriores, solo se graba tu micrófono."
+          },
+          {
+            "k": "Disco",
+            "v": "De 670 MB a 5,6 GB, según el modelo de voz"
+          },
+          {
+            "k": "Permisos",
+            "v": "El micrófono, y el permiso para grabar el sonido de tu Mac"
+          },
+          {
+            "k": "Acceso al calendario",
+            "v": "Opcional"
+          }
+        ],
+        "more": "Instalar la app y conceder los permisos"
+      },
+      {
+        "id": "limits",
+        "title": "Lo que no hace",
+        "body": "Los límites, sin rodeos.",
+        "facts": [
+          "Solo Mac con Apple Silicon. Ni Mac con Intel, ni Windows, ni Linux.",
+          "La etiqueta Otros reúne a todas las personas que están a distancia. No se indica el nombre de quien habla.",
+          "En versiones anteriores a macOS 14.4 no se capta el otro lado de la llamada.",
+          "Los resúmenes son experimentales. A un modelo pequeño que se ejecuta en un Mac le cuesta resumir una reunión larga."
+        ]
+      }
+    ],
+    "also": {
+      "title": "También sirve para dictar",
+      "body": "Fuera de las reuniones, la misma app escribe en Mail, Slack o tu editor lo que dices, sin conexión y con un solo atajo."
+    },
+    "close": {
+      "title": "Pruébalo en tu próxima llamada.",
+      "sub": "Descarga la app, elige un modelo de voz una sola vez e inicia la reunión desde tu Mac."
+    }
+  }
+}

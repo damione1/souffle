@@ -1,5 +1,16 @@
-use crate::app_events::PillHoldKind;
+use std::sync::Arc;
+use std::time::Duration;
+
+use tracing::warn;
+
+use crate::app_events::{DictationFailure, PillHoldKind};
+use crate::db::dictionary::LearnedAlias;
+use crate::pill::{PillNotice, StyleOffer};
 use crate::state::AppState;
+use crate::style_proposal::StyleProposal;
+use crate::summary::PolishOutcome;
+
+const NOTICE_TICK: Duration = Duration::from_millis(250);
 
 /// Claim the floating pill for a dictation that is starting (SOU-326), so
 /// it shows from the shortcut on, before the state machine records. Returns
@@ -27,5 +38,61 @@ pub fn pill_hold_update(state: &AppState, id: u64, kind: PillHoldKind) -> Result
 pub fn pill_hold_end(state: &AppState, id: u64) -> Result<(), String> {
     crate::pill::end_hold(id);
     crate::pill::sync(state, &state.current_machine_state()?);
+    Ok(())
+}
+
+/// Say on the pill why a dictation is not listening. It hides by itself, and
+/// a later dictation replaces it. Off the main thread, like the holds.
+pub fn pill_dictation_failed(
+    state: &Arc<AppState>,
+    failure: DictationFailure,
+) -> Result<(), String> {
+    crate::pill::hold_failure(state, failure);
+    crate::pill::sync(state, &state.current_machine_state()?);
+    Ok(())
+}
+
+/// Say on the pill what automatic learning added, with a button to undo it.
+pub async fn pill_announce_learned(
+    state: Arc<AppState>,
+    learned: LearnedAlias,
+) -> Result<(), String> {
+    say_notice(state, PillNotice::Learned(learned)).await
+}
+
+/// The style to propose after a dictation in `app` whose rewrite ended with
+/// `outcome`. Answers it once: follow with [`pill_offer_style`]. A failure is
+/// logged and proposes nothing, the dictation itself is already pasted.
+pub fn claim_style_proposal(
+    state: &AppState,
+    app: Option<&str>,
+    outcome: PolishOutcome,
+) -> Option<StyleProposal> {
+    crate::style_proposal::claim(&state.db, app, outcome).unwrap_or_else(|e| {
+        warn!("Failed to look for a style to propose: {e}");
+        None
+    })
+}
+
+/// Propose a style on the pill, with a button that switches its rule on. The
+/// rule stays off when the user lets the question go.
+pub async fn pill_offer_style(state: Arc<AppState>, offer: StyleOffer) {
+    if let Err(e) = say_notice(state, PillNotice::StyleOffer(offer)).await {
+        warn!("Failed to propose a style: {e}");
+    }
+}
+
+/// Ends once the user had the time to read the notice or answered it; a
+/// recording or a dictation being finished keeps the pill until then.
+async fn say_notice(state: Arc<AppState>, notice: PillNotice) -> Result<(), String> {
+    let id = crate::pill::announce(notice);
+    crate::pill::sync(&state, &state.current_machine_state()?);
+    loop {
+        tokio::time::sleep(NOTICE_TICK).await;
+        if !crate::pill::age_notice(id, NOTICE_TICK) {
+            break;
+        }
+    }
+    crate::pill::sync(&state, &state.current_machine_state()?);
     Ok(())
 }

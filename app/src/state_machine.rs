@@ -91,6 +91,8 @@ pub enum StateAction {
         next_profile: Option<TranscriptionProfile>,
     },
     UnloadComplete,
+    /// The engine actor has already released an idle model.
+    EngineGone,
     Fail {
         source: FailureSource,
         message: String,
@@ -192,7 +194,11 @@ impl AppStateMachine {
             // Background stop/drain can complete after an abort. Its completion
             // must not erase the original failure or produce a new error.
             (failed @ Error { .. }, StopComplete) => Ok(failed),
-            (Error { message, .. }, StopRecording) => Err(message),
+            // A session can also die before the machine records it.
+            (
+                Error { message, .. },
+                StopRecording | StartDictation { .. } | StartMeeting { .. },
+            ) => Err(message),
             // `Fail` is total over every model-loaded state. The async/decoupled
             // stop widens the `Stopping` window, so an abort can land while the
             // machine is Stopping (or already Ready) — without these arms it would
@@ -230,6 +236,23 @@ impl AppStateMachine {
                 },
                 UnloadComplete,
             ) => Ok(Downloaded { profile }),
+
+            // The engine is already released: no `Unloading` step. A failure
+            // keeps its message, but its retry must load the model again.
+            (Ready { profile }, EngineGone) => Ok(Downloaded { profile }),
+            (
+                Error {
+                    source,
+                    message,
+                    recovery: ErrorRecovery::RetryFromReady { profile },
+                },
+                EngineGone,
+            ) => Ok(Error {
+                source,
+                message,
+                recovery: ErrorRecovery::RetryFromDownloaded { profile },
+            }),
+            (failed @ Error { .. }, EngineGone) => Ok(failed),
 
             // --- Error recovery ---
             (
@@ -306,6 +329,29 @@ impl AppStateMachine {
             | AppStateMachine::Ready { .. }
             | AppStateMachine::Unloading { .. }
             | AppStateMachine::Error { .. } => false,
+        }
+    }
+
+    /// The meeting being recorded, or finalized after a stop.
+    pub fn recorded_meeting_id(&self) -> Option<&str> {
+        match self {
+            AppStateMachine::RecordingMeeting { meeting_id, .. }
+            | AppStateMachine::Stopping {
+                was_recording: RecordingKind::Meeting { meeting_id },
+                ..
+            } => Some(meeting_id),
+            AppStateMachine::Idle
+            | AppStateMachine::Downloading { .. }
+            | AppStateMachine::Downloaded { .. }
+            | AppStateMachine::Loading { .. }
+            | AppStateMachine::Ready { .. }
+            | AppStateMachine::RecordingDictation { .. }
+            | AppStateMachine::Stopping {
+                was_recording: RecordingKind::Dictation,
+                ..
+            }
+            | AppStateMachine::Unloading { .. }
+            | AppStateMachine::Error { .. } => None,
         }
     }
 
@@ -690,6 +736,99 @@ mod tests {
             .unwrap();
         let state = state.transition(StateAction::UnloadComplete).unwrap();
         assert!(matches!(state, AppStateMachine::Downloaded { .. }));
+    }
+
+    #[test]
+    fn engine_gone_from_ready_needs_a_load() {
+        let state = AppStateMachine::Ready {
+            profile: test_profile(),
+        }
+        .transition(StateAction::EngineGone)
+        .unwrap();
+        match state {
+            AppStateMachine::Downloaded { profile } => {
+                assert_eq!(profile.model_id, test_profile().model_id)
+            }
+            other => panic!("Expected Downloaded, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn engine_gone_during_an_error_keeps_the_failure_and_never_recovers_to_ready() {
+        let profile = test_profile();
+        for failure in [FailureSource::Model, FailureSource::AudioCapture] {
+            for (recovery, expected) in [
+                (
+                    ErrorRecovery::RetryFromReady {
+                        profile: profile.clone(),
+                    },
+                    "downloaded",
+                ),
+                (
+                    ErrorRecovery::RetryFromDownloaded {
+                        profile: profile.clone(),
+                    },
+                    "downloaded",
+                ),
+                (ErrorRecovery::RetryFromIdle, "idle"),
+            ] {
+                let state = AppStateMachine::Error {
+                    source: failure,
+                    message: "original diagnostic".into(),
+                    recovery,
+                }
+                .transition(StateAction::EngineGone)
+                .unwrap();
+                match &state {
+                    AppStateMachine::Error {
+                        source, message, ..
+                    } => {
+                        assert_eq!(*source, failure);
+                        assert_eq!(message, "original diagnostic");
+                    }
+                    other => panic!("Expected Error, got {other:?}"),
+                }
+                let recovered = state.transition(StateAction::Recover).unwrap();
+                assert_eq!(recovered.variant_name(), expected);
+            }
+        }
+    }
+
+    #[test]
+    fn engine_gone_is_refused_in_every_other_state() {
+        let profile = test_profile();
+        for state in [
+            AppStateMachine::Idle,
+            AppStateMachine::Downloading {
+                profile: profile.clone(),
+            },
+            AppStateMachine::Downloaded {
+                profile: profile.clone(),
+            },
+            AppStateMachine::Loading {
+                profile: profile.clone(),
+            },
+            AppStateMachine::RecordingDictation {
+                profile: profile.clone(),
+                session_id: 1,
+            },
+            AppStateMachine::RecordingMeeting {
+                profile: profile.clone(),
+                session_id: 1,
+                meeting_id: "m1".into(),
+            },
+            AppStateMachine::Stopping {
+                profile: profile.clone(),
+                was_recording: RecordingKind::Dictation,
+            },
+            AppStateMachine::Unloading {
+                profile,
+                next_profile: None,
+            },
+        ] {
+            let name = state.variant_name();
+            assert!(state.transition(StateAction::EngineGone).is_err(), "{name}");
+        }
     }
 
     #[test]

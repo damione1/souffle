@@ -1,0 +1,41 @@
+// Rust reports these errors as codes. Any other text shows as it is.
+export global ErrorLabels {
+    public pure function message(error: string) -> string {
+        if error == "PASTE_ACCESSIBILITY_MISSING" {
+            return @tr("home.paste.permissionDenied");
+        }
+        if error == "PASTE_FAILED_COPIED" {
+            return @tr("home.paste.copied");
+        }
+        if error == "PASTE_AND_COPY_FAILED" {
+            return @tr("home.paste.failed");
+        }
+        if error == "MODEL_NOT_DOWNLOADED" {
+            return @tr("home.model.notDownloaded");
+        }
+        if error == "MODEL_PREPARING" {
+            return @tr("home.model.preparing");
+        }
+        if error == "MODEL_ERROR" {
+            return @tr("home.model.error");
+        }
+        if error == "MEETING_FINALIZATION_UNEXPECTED_STATE" {
+            return @tr("home.meeting.unexpectedState");
+        }
+        if error == "MEETING_FINALIZATION_TIMEOUT" {
+            return @tr("home.meeting.timeout");
+        }
+        if error == "MICROPHONE_DENIED" {
+            return @tr("home.microphone.denied");
+        }
+        if error == "AUDIO_CAPTURE_GONE" {
+            return @tr("home.capture.restart");
+        }
+        return error;
+    }
+
+    // The errors a macOS permission solves, whose alert opens the check.
+    public pure function needs-permission(error: string) -> bool {
+        return error == "PASTE_ACCESSIBILITY_MISSING" || error == "MICROPHONE_DENIED";
+    }
+}

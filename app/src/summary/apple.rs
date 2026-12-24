@@ -1,4 +1,4 @@
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use crate::apple_intelligence;
 use crate::constants::{
@@ -17,31 +17,21 @@ pub const DICTATION_POLISH_SYSTEM_PROMPT: &str = OLLAMA_DICTATION_POLISH_PROMPT;
 /// expiry without leaking threads or orphaned processes.
 pub const REQUEST_TIMEOUT: Duration = Duration::from_secs(120);
 
-/// Shorter wall-clock budget for latency-sensitive dictation polish requests.
-pub const POLISH_TIMEOUT: Duration = Duration::from_secs(20);
-
 /// Pause before retrying a transient failure other than a timeout, so a
 /// transient condition such as `rate_limited` has a chance to clear.
 pub const RETRY_BACKOFF: Duration = Duration::from_secs(2);
 
-/// Attempts per request: the original call plus one retry.
+/// Attempts per meeting request: the original call plus one retry.
 pub const MAX_ATTEMPTS: u32 = 2;
 
 /// The caller declares the purpose; prompt wording and translations cannot
 /// change the wall-clock budget.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum RequestPurpose {
-    DictationPolish,
+    /// Someone is waiting to paste: one attempt, answered by `deadline`.
+    DictationPolish { deadline: Instant },
+    /// `REQUEST_TIMEOUT` for each of `MAX_ATTEMPTS`.
     MeetingSummary,
-}
-
-impl RequestPurpose {
-    pub(crate) fn timeout(self) -> Duration {
-        match self {
-            Self::DictationPolish => POLISH_TIMEOUT,
-            Self::MeetingSummary => REQUEST_TIMEOUT,
-        }
-    }
 }
 
 pub fn validate_availability() -> Result<(), String> {
@@ -134,15 +124,8 @@ mod tests {
     use apple_intelligence::AppleIntelligenceError as Error;
 
     #[test]
-    fn budgets_are_explicit_by_purpose() {
-        assert_eq!(
-            RequestPurpose::DictationPolish.timeout(),
-            Duration::from_secs(20)
-        );
-        assert_eq!(
-            RequestPurpose::MeetingSummary.timeout(),
-            Duration::from_secs(120)
-        );
+    fn meeting_budgets_are_explicit() {
+        assert_eq!(REQUEST_TIMEOUT, Duration::from_secs(120));
         assert_eq!(response_token_limit(super::super::ollama::MAP_BUDGET), 700);
         assert_eq!(response_token_limit(super::super::ollama::REDUCE_BUDGET), 0);
         assert_eq!(
@@ -161,7 +144,7 @@ mod tests {
             let mut calls = 0;
             generate_guarded(
                 |timeout| {
-                    assert_eq!(timeout, RequestPurpose::MeetingSummary.timeout());
+                    assert_eq!(timeout, REQUEST_TIMEOUT);
                     calls += 1;
                     if calls == 1 {
                         Err(Error::Timeout("expired".into()))
@@ -169,7 +152,7 @@ mod tests {
                         Ok("summary".into())
                     }
                 },
-                RequestPurpose::MeetingSummary.timeout(),
+                REQUEST_TIMEOUT,
                 Duration::ZERO,
                 Some((&context, 0.2)),
             )

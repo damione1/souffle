@@ -34,7 +34,7 @@ export component UpdateAvailableDialog inherits KitDialog {
     title-size: Typography.preview.size;
     title-weight: Typography.dialog-strong.weight;
     description-size: Typography.field-label.size;
-    close-label: @tr("SettingsPermissionsDialog" => "Fermer");
+    close-label: @tr("settings.permissionsDialog.close");
     in property <string> latest-version;
     in property <[MarkdownBlock]> release-notes-blocks;
     in property <UpdatePhase> phase: UpdatePhase.idle;
@@ -48,19 +48,19 @@ export component UpdateAvailableDialog inherits KitDialog {
     callback dismiss-requested();
     callback link-clicked(string);
 
-    private property <DialogAction> later: {token: 1, text: @tr("Plus tard"), intent: ButtonIntent.quiet};
+    private property <DialogAction> later: {token: 1, text: @tr("update.dialog.later"), intent: ButtonIntent.quiet};
 
-    title: @tr("Mise à jour disponible");
-    description: @tr("Version {}", root.latest-version);
+    title: @tr("update.dialog.title");
+    description: @tr("update.dialog.version", root.latest-version);
     actions: root.phase == UpdatePhase.downloading
-        ? [root.later, {token: 2, text: @tr("Téléchargement…"), intent: ButtonIntent.primary, disabled: true}]
+        ? [root.later, {token: 2, text: @tr("update.dialog.downloading"), intent: ButtonIntent.primary, disabled: true}]
         : root.phase == UpdatePhase.ready
-        ? [root.later, {token: 3, text: @tr("Installer et redémarrer"), intent: ButtonIntent.primary, disabled: root.install-blocked}]
+        ? [root.later, {token: 3, text: @tr("update.dialog.installAndRestart"), intent: ButtonIntent.primary, disabled: root.install-blocked}]
         : root.phase == UpdatePhase.failed
         ? [root.later,
-           {token: 5, text: @tr("Ouvrir la page de release"), intent: ButtonIntent.quiet},
-           {token: 4, text: @tr("Réessayer"), intent: ButtonIntent.primary}]
-        : [root.later, {token: 2, text: @tr("Télécharger la mise à jour"), intent: ButtonIntent.primary}];
+           {token: 5, text: @tr("update.dialog.releasePage"), intent: ButtonIntent.quiet},
+           {token: 4, text: @tr("update.dialog.retry"), intent: ButtonIntent.primary}]
+        : [root.later, {token: 2, text: @tr("update.dialog.download"), intent: ButtonIntent.primary}];
 
     dismiss(reason) => { root.dismiss-requested(); }
     action-activated(token) => {
@@ -78,7 +78,7 @@ export component UpdateAvailableDialog inherits KitDialog {
 
     if root.phase == UpdatePhase.downloading: KitProgress {
         mode: ProgressMode.indeterminate;
-        caption: @tr("Téléchargement…");
+        caption: @tr("update.dialog.downloading");
         accessible-label: self.caption;
     }
 

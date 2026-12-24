@@ -9,7 +9,7 @@ use souffle_schema::sql::{
 };
 
 use chrono::{DateTime, Utc};
-use rusqlite::{Connection, params};
+use rusqlite::{Connection, OptionalExtension, params};
 
 use crate::engine::TranscriptionProfile;
 use crate::transcript::{legacy_recording_session, resolve_legacy_transcription_profile};
@@ -170,9 +170,32 @@ pub const CREATE_DICTIONARY_SUGGESTIONS: &str = "
     );
 ";
 
+/// One row per dictation in which the user made the correction, until there are
+/// enough of them to learn it. Only the word pair, never the text around it.
+pub const CREATE_DICTIONARY_OBSERVATIONS: &str = "
+    CREATE TABLE IF NOT EXISTS dictionary_observations (
+        misspelling_key TEXT NOT NULL,
+        term_key TEXT NOT NULL,
+        dictation_id TEXT NOT NULL,
+        PRIMARY KEY (misspelling_key, term_key, dictation_id)
+    );
+";
+
+/// Aliases that automatic learning added and the user has not checked yet. A
+/// word is to be reviewed while it has a row here. `reminder_dismissed` is set
+/// on the rows the home reminder was closed for.
+pub const CREATE_DICTIONARY_UNREVIEWED: &str = "
+    CREATE TABLE IF NOT EXISTS dictionary_unreviewed (
+        entry_id INTEGER NOT NULL REFERENCES dictionary(id) ON DELETE CASCADE,
+        alias TEXT NOT NULL,
+        reminder_dismissed INTEGER NOT NULL DEFAULT 0 CHECK(reminder_dismissed IN (0, 1)),
+        PRIMARY KEY (entry_id, alias)
+    );
+";
+
 /// Voice snippets (SOU-035). `trigger_key` is the case- and accent-folded
 /// form of `trigger` (see `db::snippets::fold_trigger`); uniqueness lives on
-/// it so two triggers the matcher cannot tell apart never coexist.
+/// it so two spellings of one trigger never coexist.
 pub const CREATE_SNIPPETS: &str = "
     CREATE TABLE IF NOT EXISTS snippets (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -255,17 +278,10 @@ struct LegacyMeetingRow {
     edited_transcript: Option<String>,
 }
 
-pub fn migrate_meetings_to_v3(conn: &mut Connection) -> Result<(), String> {
-    conn.execute_batch("PRAGMA foreign_keys=OFF;")
-        .map_err(|e| format!("Disable foreign keys for v3 migration: {e}"))?;
-
-    let migration_result = (|| -> Result<(), String> {
-        let tx = conn
-            .transaction()
-            .map_err(|e| format!("Begin v3 migration transaction: {e}"))?;
-
-        tx.execute_batch(
-            "
+/// The caller turns foreign keys off around this step.
+pub fn migrate_meetings_to_v3(tx: &Connection) -> Result<(), String> {
+    tx.execute_batch(
+        "
             DROP TABLE IF EXISTS meetings_legacy;
             DROP TABLE IF EXISTS segments_legacy;
             DROP TABLE IF EXISTS embeddings_legacy;
@@ -275,81 +291,81 @@ pub fn migrate_meetings_to_v3(conn: &mut Connection) -> Result<(), String> {
             DROP INDEX IF EXISTS idx_segments_meeting;
             DROP INDEX IF EXISTS idx_embeddings_meeting;
             ",
-        )
-        .map_err(|e| format!("Rename meetings table for v3 migration: {e}"))?;
+    )
+    .map_err(|e| format!("Rename meetings table for v3 migration: {e}"))?;
 
-        tx.execute_batch(&create_meetings_v3())
-            .map_err(|e| format!("Create v3 meetings table: {e}"))?;
-        tx.execute_batch(&create_segments())
-            .map_err(|e| format!("Create v3 segments table: {e}"))?;
-        tx.execute_batch(&create_segments_index())
-            .map_err(|e| format!("Create v3 segments index: {e}"))?;
-        tx.execute_batch(CREATE_EMBEDDINGS)
-            .map_err(|e| format!("Create v3 embeddings table: {e}"))?;
-        tx.execute_batch(CREATE_EMBEDDINGS_INDEX)
-            .map_err(|e| format!("Create v3 embeddings index: {e}"))?;
+    tx.execute_batch(&create_meetings_v3())
+        .map_err(|e| format!("Create v3 meetings table: {e}"))?;
+    tx.execute_batch(&create_segments())
+        .map_err(|e| format!("Create v3 segments table: {e}"))?;
+    tx.execute_batch(&create_segments_index())
+        .map_err(|e| format!("Create v3 segments index: {e}"))?;
+    tx.execute_batch(CREATE_EMBEDDINGS)
+        .map_err(|e| format!("Create v3 embeddings table: {e}"))?;
+    tx.execute_batch(CREATE_EMBEDDINGS_INDEX)
+        .map_err(|e| format!("Create v3 embeddings index: {e}"))?;
 
-        let mut stmt = tx
+    let mut stmt = tx
             .prepare(
                 "SELECT id, title, started_at, ended_at, duration_seconds, engine, transcription_profile, summary, summary_model, summary_generated_at, edited_transcript
                  FROM meetings_legacy",
             )
             .map_err(|e| format!("Prepare legacy meetings query: {e}"))?;
 
-        let legacy_rows = stmt
-            .query_map([], |row| {
-                Ok(LegacyMeetingRow {
-                    id: row.get(0)?,
-                    title: row.get(1)?,
-                    started_at: row.get(2)?,
-                    ended_at: row.get(3)?,
-                    duration_seconds: row.get(4)?,
-                    engine: row.get(5)?,
-                    transcription_profile: row.get(6)?,
-                    summary: row.get(7)?,
-                    summary_model: row.get(8)?,
-                    summary_generated_at: row.get(9)?,
-                    edited_transcript: row.get(10)?,
-                })
+    let legacy_rows = stmt
+        .query_map([], |row| {
+            Ok(LegacyMeetingRow {
+                id: row.get(0)?,
+                title: row.get(1)?,
+                started_at: row.get(2)?,
+                ended_at: row.get(3)?,
+                duration_seconds: row.get(4)?,
+                engine: row.get(5)?,
+                transcription_profile: row.get(6)?,
+                summary: row.get(7)?,
+                summary_model: row.get(8)?,
+                summary_generated_at: row.get(9)?,
+                edited_transcript: row.get(10)?,
             })
-            .map_err(|e| format!("Query legacy meetings: {e}"))?
-            .collect::<Result<Vec<_>, _>>()
-            .map_err(|e| format!("Collect legacy meetings: {e}"))?;
-        drop(stmt);
+        })
+        .map_err(|e| format!("Query legacy meetings: {e}"))?
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(|e| format!("Collect legacy meetings: {e}"))?;
+    drop(stmt);
 
-        for row in legacy_rows {
-            let transcription_profile = row
-                .transcription_profile
-                .as_deref()
-                .map(serde_json::from_str::<TranscriptionProfile>)
-                .transpose()
-                .map_err(|e| {
-                    format!(
-                        "Deserialize legacy transcription profile for '{}': {e}",
-                        row.id
-                    )
-                })?;
-            let transcription_profile =
-                resolve_legacy_transcription_profile(transcription_profile, Some(&row.engine))?;
-
-            let started_at = parse_datetime(&row.started_at)?;
-            let ended_at = row.ended_at.as_deref().map(parse_datetime).transpose()?;
-            let segment_count: i64 = tx
-                .query_row(
-                    "SELECT COUNT(*) FROM segments_legacy WHERE meeting_id = ?1",
-                    params![row.id],
-                    |segment_row| segment_row.get(0),
+    for row in legacy_rows {
+        let transcription_profile = row
+            .transcription_profile
+            .as_deref()
+            .map(serde_json::from_str::<TranscriptionProfile>)
+            .transpose()
+            .map_err(|e| {
+                format!(
+                    "Deserialize legacy transcription profile for '{}': {e}",
+                    row.id
                 )
-                .map_err(|e| format!("Count segments for '{}': {e}", row.id))?;
-            let recording_sessions = vec![legacy_recording_session(
-                &row.id,
-                started_at,
-                ended_at,
-                row.duration_seconds,
-                segment_count.max(0) as usize,
-            )];
+            })?;
+        let transcription_profile =
+            resolve_legacy_transcription_profile(transcription_profile, Some(&row.engine))?;
 
-            tx.execute(
+        let started_at = parse_datetime(&row.started_at)?;
+        let ended_at = row.ended_at.as_deref().map(parse_datetime).transpose()?;
+        let segment_count: i64 = tx
+            .query_row(
+                "SELECT COUNT(*) FROM segments_legacy WHERE meeting_id = ?1",
+                params![row.id],
+                |segment_row| segment_row.get(0),
+            )
+            .map_err(|e| format!("Count segments for '{}': {e}", row.id))?;
+        let recording_sessions = vec![legacy_recording_session(
+            &row.id,
+            started_at,
+            ended_at,
+            row.duration_seconds,
+            segment_count.max(0) as usize,
+        )];
+
+        tx.execute(
                 "INSERT INTO meetings (id, title, started_at, ended_at, duration_seconds, transcription_profile, recording_sessions, summary, summary_is_stale, summary_model, summary_generated_at, edited_transcript)
                  VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)",
                 params![
@@ -370,9 +386,9 @@ pub fn migrate_meetings_to_v3(conn: &mut Connection) -> Result<(), String> {
                 ],
             )
             .map_err(|e| format!("Insert migrated meeting: {e}"))?;
-        }
+    }
 
-        tx.execute(
+    tx.execute(
             "INSERT INTO segments (id, meeting_id, text, start_time, end_time, is_final, language, confidence, sort_order)
              SELECT id, meeting_id, text, start_time, end_time, is_final, language, confidence, sort_order
              FROM segments_legacy",
@@ -380,7 +396,7 @@ pub fn migrate_meetings_to_v3(conn: &mut Connection) -> Result<(), String> {
         )
         .map_err(|e| format!("Copy legacy segments: {e}"))?;
 
-        tx.execute(
+    tx.execute(
             "INSERT INTO embeddings (id, meeting_id, chunk_text, embedding, model_name, dimensions, created_at)
              SELECT id, meeting_id, chunk_text, embedding, model_name, dimensions, created_at
              FROM embeddings_legacy",
@@ -388,38 +404,22 @@ pub fn migrate_meetings_to_v3(conn: &mut Connection) -> Result<(), String> {
         )
         .map_err(|e| format!("Copy legacy embeddings: {e}"))?;
 
-        tx.execute_batch(
-            "
+    tx.execute_batch(
+        "
             DROP TABLE meetings_legacy;
             DROP TABLE segments_legacy;
             DROP TABLE embeddings_legacy;
             ",
-        )
-        .map_err(|e| format!("Drop legacy tables after v3 migration: {e}"))?;
+    )
+    .map_err(|e| format!("Drop legacy tables after v3 migration: {e}"))?;
 
-        tx.commit()
-            .map_err(|e| format!("Commit v3 migration: {e}"))?;
-
-        Ok(())
-    })();
-
-    let foreign_keys_result = conn
-        .execute_batch("PRAGMA foreign_keys=ON;")
-        .map_err(|e| format!("Re-enable foreign keys after v3 migration: {e}"));
-
-    migration_result?;
-    foreign_keys_result?;
     Ok(())
 }
 
 /// Migrate FTS5 text_search from contentless (content='') to content-storing.
 /// Drops the old table, recreates with stored content, and re-indexes all
 /// existing meetings and dictation entries.
-pub fn migrate_text_search_to_v4(conn: &mut Connection) -> Result<(), String> {
-    let tx = conn
-        .transaction()
-        .map_err(|e| format!("Begin v4 migration transaction: {e}"))?;
-
+pub fn migrate_text_search_to_v4(tx: &Connection) -> Result<(), String> {
     // Drop the contentless FTS5 table and recreate as content-storing
     tx.execute_batch("DROP TABLE IF EXISTS text_search;")
         .map_err(|e| format!("Drop contentless text_search: {e}"))?;
@@ -449,9 +449,6 @@ pub fn migrate_text_search_to_v4(conn: &mut Connection) -> Result<(), String> {
          WHERE text != ''",
     )
     .map_err(|e| format!("Re-index dictation in FTS: {e}"))?;
-
-    tx.commit()
-        .map_err(|e| format!("Commit v4 migration: {e}"))?;
 
     Ok(())
 }
@@ -560,9 +557,65 @@ pub fn migrate_model_unload_default_to_v14(conn: &Connection) -> Result<(), Stri
     Ok(())
 }
 
+/// Kyutai 1B was the default until this version, so a profile with no usable
+/// model stored was running on it and stays on it. The lists are those of
+/// that time and must not follow the catalogue.
+pub fn keep_kyutai_in_v23(conn: &Connection) -> Result<(), String> {
+    const KEYS: [&str; 3] = [
+        "transcription_engine_id",
+        "transcription_model_id",
+        "transcription_backend_id",
+    ];
+    const KYUTAI_1B: [&str; 3] = ["kyutai", "stt-1b-en_fr", "candle"];
+    const OTHER_MODELS: [[&str; 3]; 4] = [
+        ["kyutai", "stt-2.6b-en", "candle"],
+        ["whisper", "turbo", "whisper-rs"],
+        ["parakeet", "parakeet-tdt-0.6b-v3", "onnx-ort"],
+        ["apple-speech", "system-locale", "speech-analyzer"],
+    ];
+
+    let mut stored = KYUTAI_1B.map(String::from);
+    for (key, id) in KEYS.into_iter().zip(&mut stored) {
+        let row = conn
+            .query_row("SELECT value FROM settings WHERE key = ?1", [key], |row| {
+                row.get::<_, String>(0)
+            })
+            .optional()
+            .map_err(|e| format!("Read the stored model: {e}"))?;
+        if let Some(value) = row.and_then(|row| serde_json::from_str::<String>(&row).ok())
+            && !value.trim().is_empty()
+        {
+            *id = value.trim().to_string();
+        }
+    }
+    let model = OTHER_MODELS
+        .into_iter()
+        .find(|model| stored == *model)
+        .unwrap_or(KYUTAI_1B);
+    for (key, id) in KEYS.into_iter().zip(model) {
+        conn.execute(
+            "INSERT OR REPLACE INTO settings (key, value) VALUES (?1, ?2)",
+            params![key, format!("\"{id}\"")],
+        )
+        .map_err(|e| format!("Keep the model of an existing profile: {e}"))?;
+    }
+    Ok(())
+}
+
 pub fn migrate_snippets_to_v15(conn: &Connection) -> Result<(), String> {
     conn.execute_batch(CREATE_SNIPPETS)
         .map_err(|e| format!("Create snippets table: {e}"))?;
+    Ok(())
+}
+
+/// Where a trigger counts. Existing ones only ever counted at the start.
+pub fn migrate_snippets_to_v20(conn: &Connection) -> Result<(), String> {
+    conn.execute(
+        "ALTER TABLE snippets ADD COLUMN placement TEXT NOT NULL DEFAULT 'start'
+         CHECK (placement IN ('start', 'anywhere'))",
+        [],
+    )
+    .map_err(|e| format!("Snippet placement migration: {e}"))?;
     Ok(())
 }
 
@@ -824,9 +877,11 @@ mod tests {
 
         let conn = Connection::open(&db_path).unwrap();
         conn.execute_batch(&create_schema_version()).unwrap();
-        // Every real v14 database has a meetings table, and later migrations
-        // alter it.
+        conn.execute_batch(CREATE_SETTINGS).unwrap();
+        // Every real v14 database has a meetings and a dictation table, and
+        // later migrations alter them.
         conn.execute_batch(&super::create_meetings_v3()).unwrap();
+        conn.execute_batch(&create_dictation_entries()).unwrap();
         conn.execute("INSERT INTO schema_version (version) VALUES (14)", [])
             .unwrap();
         drop(conn);
@@ -855,6 +910,116 @@ mod tests {
         );
     }
 
+    /// SOU-333: a dictation written before both versions were kept stays
+    /// readable and searchable, with nothing invented for its rewrite.
+    #[test]
+    fn v18_migrate_to_v19_keeps_dictations_and_adds_rewrite_columns() {
+        let dir = TempDir::new().unwrap();
+        let db_path = dir.path().join("test.db");
+
+        let conn = Connection::open(&db_path).unwrap();
+        conn.execute_batch(&create_schema_version()).unwrap();
+        conn.execute_batch(CREATE_SETTINGS).unwrap();
+        conn.execute_batch(&create_dictation_entries()).unwrap();
+        conn.execute_batch(&super::create_text_search()).unwrap();
+        // Every real v18 database has the snippets a later migration alters.
+        conn.execute_batch(super::CREATE_SNIPPETS).unwrap();
+        conn.execute(
+            "INSERT INTO dictation_entries (id, text, timestamp)
+             VALUES ('old', 'Phrase d''avant la migration', '2026-01-01T00:00:00Z')",
+            [],
+        )
+        .unwrap();
+        conn.execute(
+            "INSERT INTO text_search (content, source_type, source_id)
+             VALUES ('Phrase d''avant la migration', 'dictation', 'old')",
+            [],
+        )
+        .unwrap();
+        conn.execute("INSERT INTO schema_version (version) VALUES (18)", [])
+            .unwrap();
+        drop(conn);
+
+        let db = Database::open(&db_path).unwrap();
+        {
+            let conn = db.conn.lock().unwrap();
+            let stored: (String, String) = conn
+                .query_row(
+                    "SELECT text, timestamp FROM dictation_entries WHERE id = 'old'",
+                    [],
+                    |row| Ok((row.get(0)?, row.get(1)?)),
+                )
+                .unwrap();
+            assert_eq!(
+                stored,
+                (
+                    "Phrase d'avant la migration".to_string(),
+                    "2026-01-01T00:00:00Z".to_string()
+                )
+            );
+            for column in [
+                "raw_text",
+                "polish_outcome",
+                "polish_reason",
+                "polish_style",
+                "polish_provider",
+                "polish_duration_ms",
+            ] {
+                let value: Option<String> = conn
+                    .query_row(
+                        &format!("SELECT {column} FROM dictation_entries WHERE id = 'old'"),
+                        [],
+                        |row| row.get(0),
+                    )
+                    .unwrap_or_else(|e| panic!("v19 must add {column}: {e}"));
+                assert_eq!(value, None, "{column} of an old row stays NULL");
+            }
+            let version: i64 = conn
+                .query_row("SELECT MAX(version) FROM schema_version", [], |row| {
+                    row.get(0)
+                })
+                .unwrap();
+            assert_eq!(version, super::SCHEMA_VERSION);
+        }
+        assert_eq!(db.search_text("migration", 20).unwrap().len(), 1);
+    }
+
+    /// SOU-338 AC5: a snippet saved before the choice existed keeps its text
+    /// and still only counts at the start.
+    #[test]
+    fn v19_migrate_to_v20_keeps_snippets_counting_at_the_start() {
+        use crate::snippets::SnippetPlacement;
+
+        let dir = TempDir::new().unwrap();
+        let db_path = dir.path().join("test.db");
+
+        let conn = Connection::open(&db_path).unwrap();
+        conn.execute_batch(&create_schema_version()).unwrap();
+        conn.execute_batch(CREATE_SETTINGS).unwrap();
+        conn.execute_batch(super::CREATE_SNIPPETS).unwrap();
+        conn.execute(
+            "INSERT INTO snippets (trigger, trigger_key, expansion, created_at)
+             VALUES ('Signature été', 'signature ete', '  Bien à vous,' || char(10), '2026-01-01T00:00:00Z')",
+            [],
+        )
+        .unwrap();
+        conn.execute("INSERT INTO schema_version (version) VALUES (19)", [])
+            .unwrap();
+        drop(conn);
+
+        let db = Database::open(&db_path).unwrap();
+        let snippets = db.list_snippets().unwrap();
+        assert_eq!(snippets.len(), 1);
+        assert_eq!(snippets[0].trigger, "Signature été");
+        assert_eq!(snippets[0].expansion, "  Bien à vous,\n");
+        assert_eq!(snippets[0].created_at, "2026-01-01T00:00:00Z");
+        assert_eq!(snippets[0].placement, SnippetPlacement::Start);
+        assert!(
+            db.add_snippet("SIGNATURE ETE", "x", SnippetPlacement::Anywhere)
+                .is_err()
+        );
+    }
+
     /// SOU-119: the verdict column is added by a plain ALTER, and existing
     /// meetings keep their row with a NULL value. No value is computed from
     /// the table, which is how the v3 migration went wrong (SOU-076).
@@ -865,7 +1030,11 @@ mod tests {
 
         let conn = Connection::open(&db_path).unwrap();
         conn.execute_batch(&create_schema_version()).unwrap();
+        conn.execute_batch(CREATE_SETTINGS).unwrap();
         conn.execute_batch(&super::create_meetings_v3()).unwrap();
+        conn.execute_batch(&create_dictation_entries()).unwrap();
+        // Every real v15 database has the snippets a later migration alters.
+        conn.execute_batch(super::CREATE_SNIPPETS).unwrap();
         conn.execute(
             "INSERT INTO meetings (
                 id, title, started_at, ended_at, duration_seconds,
@@ -1306,5 +1475,344 @@ mod tests {
         assert!(columns.iter().any(|column| column == "summary_is_stale"));
         assert!(columns.iter().any(|column| column == "calendar_event_id"));
         assert!(columns.iter().any(|column| column == "participants"));
+    }
+
+    /// What step `.0` changes, as a query that is true once it ran. `.1` puts
+    /// in place what a step needs to have something to change.
+    const STEPS: [(i64, &str, &str); super::SCHEMA_VERSION as usize] = [
+        (1, "", "SELECT COUNT(*) FROM pragma_table_info('meetings')"),
+        (
+            2,
+            "",
+            "SELECT COUNT(*) FROM pragma_table_info('meetings') WHERE name='transcription_profile'",
+        ),
+        (
+            3,
+            "",
+            "SELECT COUNT(*) FROM pragma_table_info('meetings') WHERE name='recording_sessions'",
+        ),
+        (
+            4,
+            "",
+            "SELECT COUNT(*) FROM sqlite_master WHERE name='text_search' AND sql NOT LIKE '%content=%'",
+        ),
+        (
+            5,
+            "",
+            "SELECT COUNT(*) FROM pragma_table_info('dictionary')",
+        ),
+        (
+            6,
+            "",
+            "SELECT COUNT(*) FROM pragma_table_info('meetings') WHERE name='notes'",
+        ),
+        (
+            7,
+            "",
+            "SELECT COUNT(*) FROM pragma_table_info('segments') WHERE name='speaker'",
+        ),
+        (
+            8,
+            "",
+            "SELECT COUNT(*) FROM pragma_table_info('meetings') WHERE name IN ('calendar_event_id', 'participants')",
+        ),
+        (
+            9,
+            "INSERT INTO dictionary (term, phonetic_code, created_at) VALUES ('Robert', 'R163', '2026-01-01T00:00:00Z')",
+            "SELECT COUNT(*) FROM dictionary WHERE phonetic_code IS NULL",
+        ),
+        (
+            10,
+            "",
+            "SELECT COUNT(*) = 0 FROM pragma_table_info('embeddings')",
+        ),
+        (
+            11,
+            "",
+            "SELECT COUNT(*) FROM pragma_table_info('meetings') WHERE name='structured_summary'",
+        ),
+        (12, "", "SELECT COUNT(*) FROM pragma_table_info('speakers')"),
+        (
+            13,
+            "",
+            "SELECT COUNT(*) FROM pragma_table_info('speaker_embeddings')",
+        ),
+        (
+            14,
+            "INSERT INTO settings (key, value) VALUES ('model_unload_timeout_minutes', '0')",
+            "SELECT COUNT(*) FROM settings WHERE value='60'",
+        ),
+        (15, "", "SELECT COUNT(*) FROM pragma_table_info('snippets')"),
+        (
+            16,
+            "",
+            "SELECT COUNT(*) FROM pragma_table_info('meetings') WHERE name='system_audio'",
+        ),
+        (
+            17,
+            "",
+            "SELECT COUNT(*) FROM pragma_table_info('dictionary_suggestions')",
+        ),
+        (
+            18,
+            "",
+            "SELECT COUNT(*) FROM pragma_table_info('meetings') WHERE name LIKE 'compact_%'",
+        ),
+        (
+            19,
+            "",
+            "SELECT COUNT(*) FROM pragma_table_info('dictation_entries') WHERE name='raw_text'",
+        ),
+        (
+            20,
+            "",
+            "SELECT COUNT(*) FROM pragma_table_info('snippets') WHERE name='placement'",
+        ),
+        (
+            21,
+            "",
+            "SELECT COUNT(*) FROM pragma_table_info('dictionary_observations')",
+        ),
+        (
+            22,
+            "",
+            "SELECT COUNT(*) FROM pragma_table_info('dictionary_unreviewed')",
+        ),
+        (
+            23,
+            "PRAGMA user_version = 0",
+            "SELECT COUNT(*) FROM settings WHERE key='transcription_engine_id' AND value='\"kyutai\"'",
+        ),
+    ];
+
+    /// Makes the step to `version` fail once all its changes are written.
+    fn fail_step(conn: &Connection, version: i64) {
+        conn.execute_batch(&format!(
+            "CREATE TRIGGER fail_insert BEFORE INSERT ON schema_version
+             WHEN NEW.version = {version} BEGIN SELECT RAISE(ABORT, 'step stopped'); END;
+             CREATE TRIGGER fail_update BEFORE UPDATE ON schema_version
+             WHEN NEW.version = {version} BEGIN SELECT RAISE(ABORT, 'step stopped'); END;"
+        ))
+        .unwrap();
+    }
+
+    fn let_steps_pass(conn: &Connection) {
+        conn.execute_batch("DROP TRIGGER fail_insert; DROP TRIGGER fail_update;")
+            .unwrap();
+    }
+
+    fn stored_version(conn: &Connection) -> i64 {
+        conn.query_row(
+            "SELECT COALESCE(MAX(version), 0) FROM schema_version",
+            [],
+            |row| row.get(0),
+        )
+        .unwrap()
+    }
+
+    fn stored_schema(path: &std::path::Path) -> Vec<(String, String, Option<String>)> {
+        let conn = Connection::open(path).unwrap();
+        let mut stmt = conn
+            .prepare("SELECT type, name, sql FROM sqlite_master ORDER BY type, name")
+            .unwrap();
+        stmt.query_map([], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)))
+            .unwrap()
+            .collect::<Result<_, _>>()
+            .unwrap()
+    }
+
+    const KYUTAI_1B: [&str; 3] = ["kyutai", "stt-1b-en_fr", "candle"];
+    const WHISPER_TURBO: [&str; 3] = ["whisper", "turbo", "whisper-rs"];
+    const MODEL_KEYS: [&str; 3] = [
+        "transcription_engine_id",
+        "transcription_model_id",
+        "transcription_backend_id",
+    ];
+
+    fn selected_model(db: &Database) -> [String; 3] {
+        let settings = crate::settings::AppSettings::load_read_only(db).unwrap();
+        [
+            settings.transcription_engine_id,
+            settings.transcription_model_id,
+            settings.transcription_backend_id,
+        ]
+    }
+
+    /// The database of a v22 app that stored `rows` as its model.
+    fn v22_database(path: &std::path::Path, rows: [Option<&str>; 3]) {
+        let db = Database::open(path).unwrap();
+        for (key, value) in MODEL_KEYS.into_iter().zip(rows) {
+            match value {
+                Some(value) => db
+                    .set_setting(key, &serde_json::to_string(value).unwrap())
+                    .unwrap(),
+                None => db.delete_setting(key).unwrap(),
+            }
+        }
+        db.conn
+            .lock()
+            .unwrap()
+            .execute_batch("UPDATE schema_version SET version = 22; PRAGMA user_version = 0;")
+            .unwrap();
+    }
+
+    // SOU-371 AC1
+    #[test]
+    fn a_new_profile_starts_on_whisper_and_stays_there() {
+        let dir = TempDir::new().unwrap();
+        let path = dir.path().join("test.db");
+        for _ in 0..2 {
+            assert_eq!(
+                selected_model(&Database::open(&path).unwrap()),
+                WHISPER_TURBO
+            );
+        }
+    }
+
+    // SOU-371 AC1: a first launch that was interrupted leaves no model to keep.
+    #[test]
+    fn a_new_profile_interrupted_at_any_step_still_starts_on_whisper() {
+        for version in 1..=super::SCHEMA_VERSION {
+            let dir = TempDir::new().unwrap();
+            let path = dir.path().join("test.db");
+            let conn = Connection::open(&path).unwrap();
+            conn.execute_batch(&create_schema_version()).unwrap();
+            fail_step(&conn, version);
+            assert!(Database::open(&path).is_err(), "v{version}");
+            let_steps_pass(&conn);
+            for _ in 0..2 {
+                assert_eq!(
+                    selected_model(&Database::open(&path).unwrap()),
+                    WHISPER_TURBO,
+                    "v{version}"
+                );
+            }
+        }
+    }
+
+    // SOU-371 AC2, AC3
+    #[test]
+    fn an_existing_profile_keeps_the_model_it_used() {
+        let english = ["kyutai", "stt-2.6b-en", "candle"];
+        let parakeet = ["parakeet", "parakeet-tdt-0.6b-v3", "onnx-ort"];
+        let cases = [
+            ([None; 3], KYUTAI_1B),
+            ([Some(""); 3], KYUTAI_1B),
+            ([Some(" "), None, None], KYUTAI_1B),
+            ([Some("kyutai"), None, None], KYUTAI_1B),
+            ([Some("retired-engine"), None, None], KYUTAI_1B),
+            (
+                [Some("whisper"), Some("turbo"), Some("ctranslate2")],
+                KYUTAI_1B,
+            ),
+            (KYUTAI_1B.map(Some), KYUTAI_1B),
+            ([Some("kyutai"), Some("stt-2.6b-en"), None], english),
+            (english.map(Some), english),
+            (parakeet.map(Some), parakeet),
+            (WHISPER_TURBO.map(Some), WHISPER_TURBO),
+        ];
+        for (rows, expected) in cases {
+            let dir = TempDir::new().unwrap();
+            let path = dir.path().join("test.db");
+            v22_database(&path, rows);
+            for _ in 0..2 {
+                assert_eq!(
+                    selected_model(&Database::open(&path).unwrap()),
+                    expected,
+                    "{rows:?}"
+                );
+            }
+        }
+    }
+
+    // SOU-371 AC2: whether this Mac can run it is not decided here.
+    #[test]
+    fn an_existing_profile_on_apple_speech_keeps_its_rows() {
+        let dir = TempDir::new().unwrap();
+        let path = dir.path().join("test.db");
+        let apple = ["apple-speech", "system-locale", "speech-analyzer"];
+        v22_database(&path, apple.map(Some));
+        let db = Database::open(&path).unwrap();
+        for (key, value) in MODEL_KEYS.into_iter().zip(apple) {
+            assert_eq!(db.get_setting(key).unwrap(), Some(format!("\"{value}\"")));
+        }
+    }
+
+    // SOU-371 AC2: a profile older than the database has no version to tell
+    // it from a new one, only the files it left.
+    #[test]
+    fn a_profile_older_than_the_database_stays_on_kyutai() {
+        for (file, content) in [
+            ("settings.json", r#"{"auto_paste":true}"#),
+            ("dictation_history.json", r#"{"entries":[]}"#),
+            ("meetings/notes.txt", ""),
+        ] {
+            let dir = TempDir::new().unwrap();
+            let file = dir.path().join(file);
+            std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+            std::fs::write(&file, content).unwrap();
+            let path = dir.path().join("test.db");
+            for _ in 0..2 {
+                assert_eq!(
+                    selected_model(&Database::open(&path).unwrap()),
+                    KYUTAI_1B,
+                    "{file:?}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn a_failed_migration_step_leaves_no_trace_and_the_next_open_resumes() {
+        let dir = tempfile::tempdir().unwrap();
+        let fresh = dir.path().join("fresh.db");
+        drop(Database::open(&fresh).unwrap());
+        let fresh_schema = stored_schema(&fresh);
+
+        let mut problems = Vec::new();
+        for (version, seed, applied) in STEPS {
+            let path = dir.path().join(format!("v{version}.db"));
+            let conn = Connection::open(&path).unwrap();
+            conn.execute_batch(&super::create_schema_version()).unwrap();
+            if !seed.is_empty() {
+                // Stop one step earlier, where the seeded table exists.
+                fail_step(&conn, version - 1);
+                assert!(Database::open(&path).is_err());
+                conn.execute_batch(seed).unwrap();
+                let_steps_pass(&conn);
+            }
+            fail_step(&conn, version);
+            drop(conn);
+
+            let error = Database::open(&path).err().unwrap_or_default();
+            assert!(error.contains("step stopped"), "v{version}: {error}");
+            let conn = Connection::open(&path).unwrap();
+            assert_eq!(stored_version(&conn), version - 1);
+            if conn.query_row(applied, [], |row| row.get(0)).unwrap() {
+                problems.push(format!("v{version} left changes behind"));
+            }
+            let_steps_pass(&conn);
+            drop(conn);
+
+            match Database::open(&path) {
+                Err(e) => problems.push(format!("v{version} does not resume: {e}")),
+                Ok(db) => {
+                    let conn = db.conn.lock().unwrap();
+                    assert_eq!(stored_version(&conn), super::SCHEMA_VERSION);
+                    assert!(
+                        conn.query_row(applied, [], |row| row.get::<_, bool>(0))
+                            .unwrap()
+                    );
+                    let foreign_keys: bool = conn
+                        .query_row("PRAGMA foreign_keys", [], |row| row.get(0))
+                        .unwrap();
+                    assert!(foreign_keys, "v{version} left foreign keys off");
+                    drop(conn);
+                    drop(db);
+                    assert_eq!(stored_schema(&path), fresh_schema, "v{version}");
+                }
+            }
+        }
+        assert!(problems.is_empty(), "{problems:#?}");
     }
 }

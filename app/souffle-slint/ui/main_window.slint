@@ -9,7 +9,7 @@ import { TypographySpecimen } from "@typography";
 export { TypographySpecimen }
 import { TypefaceWeight } from "types.slint";
 export { TypefaceWeight }
-import { KitFieldService, KitAppShell, KitRouter, KitScreen } from "@kit";
+import { CivilDateView, KitFieldService, KitAppShell, KitModalContext, KitRouter, KitScreen } from "@kit";
 export { MeetingExportMenu } from "meeting_detail.slint";
 export { SettingsOptions, SettingsOptionList } from "components/settings/settings_options.slint";
 export { CatalogChoices } from "components/catalog_picker.slint";
@@ -19,18 +19,23 @@ import { ActionGuards, MeetingDeletePermission } from "action_guards.slint";
 import { MeetingDeleteBlockReason } from "types.slint";
 export { ActionGuards, MeetingDeletePermission, MeetingDeleteBlockReason }
 import { RecordingView } from "recording_view.slint";
-import { MeetingDetail, MeetingDetailView, MeetingParticipantChip, MeetingMeta } from "meeting_detail.slint";
+import { MeetingDetail, MeetingDetailView, MeetingMeta } from "meeting_detail.slint";
+import { MeetingParticipantChip, ParticipantSuggestion } from "components/participants_editor.slint";
 import { SettingsView } from "settings_view.slint";
 import { OnboardingView } from "onboarding_view.slint";
 import { PermissionRow } from "components/onboarding/permissions_step.slint";
 import { SettingsPermissionsDialog } from "components/settings/settings_permissions_dialog.slint";
 import { WhatsNewDialog } from "components/onboarding/whats_new_dialog.slint";
 import { UpdateAvailableDialog } from "components/onboarding/update_available_dialog.slint";
+import { QuitConfirmDialog } from "components/quit_confirm_dialog.slint";
 import { MarkdownBlock } from "components/onboarding/markdown_block.slint";
 import { CalendarRow } from "components/settings/calendar_section.slint";
 import { MicrophoneRow } from "components/settings/microphone_section.slint";
 import { DictionaryRow, DictionarySuggestionRow, DictionaryLearningOption } from "components/settings/dictionary_section.slint";
-import { SnippetRow } from "components/settings/snippets_section.slint";
+import { SnippetRow, SnippetTriggers } from "components/settings/snippets_section.slint";
+export { SnippetTriggers }
+import { SnippetPlacement, SnippetPlacementChoice } from "types.slint";
+export { SnippetPlacement, SnippetPlacementChoice }
 import { AppBranchRow } from "components/settings/app_branches_section.slint";
 import { TimelineDayGroup, UpcomingEvent } from "components/timeline_section.slint";
 import { TranscriptBlock, TranscriptLayout } from "components/transcript_section.slint";
@@ -39,10 +44,12 @@ import { StructuredActionItem } from "components/summary_section.slint";
 import { RecordingMode, LiveSystemAudio, MicStall, MeetingIdleBanner, WakeResumeNotice,SpeakerRole, TimelineFilter, TimelineKind, NotesSaveState, ModelPhase, TranscriptionPhase, UpcomingPhase, SettingsTab, SettingsInteraction, AppTheme, AppLocale, PasteMethod, AudioRetention, AccessState, AccessibilityRepairNotice, PermissionKind, ShortcutField, ShortcutNotice, SettingsCaptureError, SummaryProvider, AppleIntelligenceUnavailableReason, OnboardingStep, UpdatePhase, InstallBlockReason, UpdateRowStatus, MeetingExportFormat, DictionaryLearningMode } from "types.slint";
 export { SettingsTab, SettingsInteraction, AppTheme, AppLocale, PasteMethod, AudioRetention, AccessState, AccessibilityRepairNotice, PermissionKind, ShortcutField, SummaryProvider, AppleIntelligenceUnavailableReason, SpeakerRole }
 import { Theme } from "theme.slint";
-import { ModelDeletionError } from "types.slint";
-import { TranscriptionLabels } from "components/transcription_labels.slint";
-export { TranscriptionLabels }
+import { DataStats, ModelDeletionError } from "types.slint";
+import { LanguageSummary, ModelHighlights, ModelLanguages, ModelLimit, ModelStrength, SpeechName, TranscriptionLabels } from "components/transcription_labels.slint";
+export { LanguageSummary, ModelHighlights, ModelLanguages, ModelLimit, ModelStrength, SpeechName, TranscriptionLabels }
+export { SizeLabels } from "components/size_labels.slint";
 import { TranscriptionUnavailableReason, SystemSettingsPane } from "types.slint";
+import { CorrectionUndo, ParagraphEditNotice } from "types.slint";
 export { TranscriptionUnavailableReason, SystemSettingsPane }
 // Re-exported (not just imported) so Slint's codegen generates a Rust
 // accessor for it (`window.global::<Theme>()`) - main.rs sets `Theme.dark`
@@ -52,11 +59,11 @@ export { TranscriptionUnavailableReason, SystemSettingsPane }
 export { Theme }
 export { Typography }
 import { AppHeader } from "components/app_header.slint";
-import { LiveParagraphEditor } from "components/live_paragraph_editor.slint";
+import { LiveParagraphEditor, ParagraphEditorLayer } from "components/live_paragraph_editor.slint";
 
 export component MainWindow inherits Window {
     init => { Theme.apply-kit-theme(); }
-    title: @tr("Soufflé");
+    title: @tr("app.window.title");
     // SOU-242: bumped from the original Tauri window (860x1040, still in
     // tauri.conf.json for the retired frontend) - onboarding/permissions and
     // the home view rendered visibly cramped at the old default on a fresh
@@ -83,6 +90,8 @@ export component MainWindow inherits Window {
     out property <bool> model-ready: root.model-runtime-phase == TranscriptionPhase.ready;
     in-out property <string> search-query;
     in-out property <TimelineFilter> kind-filter: TimelineFilter.all;
+    // The day the history is narrowed to; year 0 when no day is chosen.
+    in-out property <CivilDateView> date-filter;
     in property <string> transcription-status-message;
     in property <string> meeting-status-message;
     // One page of the history. The search and the filter apply to the whole
@@ -123,6 +132,13 @@ export component MainWindow inherits Window {
     in property <bool> live-edit-busy;
     in property <bool> live-edit-failed;
     in-out property <string> live-edit-text;
+    // The paragraph editor of a finished meeting. Separate from the live one,
+    // so a recording that starts meanwhile leaves the typed text alone.
+    in property <bool> detail-edit-open;
+    in property <bool> detail-edit-busy;
+    in property <ParagraphEditNotice> detail-edit-notice;
+    in-out property <string> detail-edit-text;
+    in property <CorrectionUndo> meeting-detail-correction-undo;
     in property <int> live-elapsed-offset-seconds: 0;
     in property <float> audio-level: 0.0;
     // SOU-282: false while the window is closed or fully covered (winit
@@ -149,6 +165,16 @@ export component MainWindow inherits Window {
     in property <WakeResumeNotice> wake-resume-notice: WakeResumeNotice.hidden;
     callback wake-resume-notice-dismissed();
     in-out property <string> live-notes;
+    // SOU-316: the participants of the meeting being recorded, written by
+    // `participants_ui` like the meeting-detail ones below.
+    in property <[MeetingParticipantChip]> live-participants;
+    in property <[ParticipantSuggestion]> live-participant-suggestions;
+    in-out property <bool> live-participants-editing;
+    callback live-participant-add-requested(string);
+    callback live-participant-remove-requested(int, string);
+    callback live-participant-query-changed(string);
+    // Why the last action on the live meeting failed, export or not.
+    in property <string> live-export-error;
 
     // Non-empty while a completed meeting is open in MeetingDetail. Empty
     // means "show the Timeline instead" - checked together with
@@ -159,6 +185,8 @@ export component MainWindow inherits Window {
     in property <MeetingMeta> meeting-detail-meta;
     in property <string> meeting-detail-model-label;
     in property <[MeetingParticipantChip]> meeting-detail-participants;
+    in property <[ParticipantSuggestion]> meeting-detail-participant-suggestions;
+    in-out property <bool> meeting-detail-participants-editing;
     in-out property <string> meeting-detail-notes;
     in property <NotesSaveState> meeting-detail-notes-save-state;
     in property <bool> meeting-detail-has-audio;
@@ -166,12 +194,16 @@ export component MainWindow inherits Window {
     in property <bool> meeting-detail-audio-loading;
     in property <string> meeting-detail-audio-waveform-commands;
     in property <int> meeting-detail-audio-waveform-bars;
+    in property <bool> meeting-detail-audio-two-lanes;
+    in property <string> meeting-detail-audio-lane-me-commands;
+    in property <string> meeting-detail-audio-lane-them-commands;
     in property <float> meeting-detail-audio-progress;
     in property <string> meeting-detail-audio-position-label;
     in property <string> meeting-detail-audio-duration-label;
     in property <float> meeting-detail-audio-position-seconds;
     in property <int> meeting-detail-audio-session-index: -1;
     in property <[TranscriptBlock]> meeting-detail-transcript-blocks;
+    in-out property <int> meeting-detail-transcript-revision;
     in property <int> meeting-detail-transcript-segment-count;
     in property <string> meeting-detail-transcript-preview;
     in-out property <string> meeting-detail-transcript-search;
@@ -205,6 +237,7 @@ export component MainWindow inherits Window {
     in property <bool> meeting-detail-can-resume: false;
     in property <string> meeting-detail-resume-error: "";
     in property <string> meeting-detail-delete-error: "";
+    // Why the last action on the open meeting failed, export or not.
     in property <string> meeting-detail-export-error: "";
     in property <string> meeting-detail-audio-export-error: "";
 
@@ -227,6 +260,7 @@ export component MainWindow inherits Window {
     in property <int> settings-paste-delay-min;
     in property <int> settings-paste-delay-max;
     in property <bool> settings-pill-hidden;
+    in property <bool> settings-pill-echo: true;
     in property <bool> settings-feedback-sounds-enabled;
     in property <string> settings-toggle-shortcut-label;
     in property <string> settings-ptt-shortcut-label;
@@ -244,12 +278,14 @@ export component MainWindow inherits Window {
     in property <int> settings-calendar-reminder-minutes;
     in property <int> settings-calendar-reminder-minutes-min;
     in property <int> settings-calendar-reminder-minutes-max;
+    in property <bool> settings-calendar-only-with-others;
     in property <[CalendarRow]> settings-calendars;
     in property <[string]> settings-audio-device-ids;
     in property <int> settings-default-device-index: -1;
-    in property <string> settings-sample-rate-label;
+    in property <int> settings-sample-rate-hz;
     in property <bool> settings-sample-rate-high;
     in property <bool> settings-resetting-sample-rate;
+    in property <string> settings-sample-rate-error;
     in property <bool> settings-backend-capture-busy: false;
     in property <[MicrophoneRow]> settings-microphones;
     in property <bool> settings-is-laptop;
@@ -261,8 +297,7 @@ export component MainWindow inherits Window {
     in property <bool> settings-meeting-autostop-enabled;
     in property <bool> settings-filler-removal;
     in property <bool> settings-dictionary-correction;
-    in property <string> settings-data-stats-line;
-    in property <string> settings-data-recordings-line;
+    in property <DataStats> settings-data-stats;
     in property <AudioRetention> settings-meeting-audio-retention;
     in property <bool> settings-data-exporting;
     in property <string> settings-data-export-status;
@@ -374,6 +409,13 @@ export component MainWindow inherits Window {
     in property <string> settings-dictionary-add-error;
     in property <int> settings-dictionary-delete-error-id;
     in property <string> settings-dictionary-delete-error;
+    in property <bool> settings-dictionary-editing;
+    in property <bool> settings-snippet-editing;
+    // Words to review, 0 once the home reminder is closed or none is left, and
+    // where the first of them starts in the list.
+    in property <int> dictionary-reminder-count;
+    in property <float> settings-dictionary-first-to-review;
+    private property <bool> dictionary-reveal-requested;
     in-out property <string> settings-new-dictionary-term-draft: "";
     in-out property <string> settings-new-dictionary-pronunciation-draft: "";
     in-out property <string> settings-new-dictionary-category-draft: "";
@@ -407,8 +449,9 @@ export component MainWindow inherits Window {
         root.settings-closed();
     }
     callback settings-quit-requested();
+    in-out property <bool> quit-confirmation-open: false;
+    callback quit-confirmed();
     callback settings-autostart-changed(bool);
-    callback settings-permissions-review-requested();
     callback settings-detailed-logging-changed(bool);
     callback settings-copy-diagnostics-requested();
     callback settings-theme-changed(AppTheme);
@@ -417,6 +460,7 @@ export component MainWindow inherits Window {
     callback settings-paste-method-changed(PasteMethod);
     callback settings-paste-delay-changed(int);
     callback settings-pill-hidden-changed(bool);
+    callback settings-pill-echo-changed(bool);
     callback settings-feedback-sounds-enabled-changed(bool);
     callback settings-shortcut-record-requested(ShortcutField);
     callback settings-shortcut-captured(ShortcutField, string, bool, bool, bool, bool);
@@ -425,6 +469,7 @@ export component MainWindow inherits Window {
     callback settings-shortcut-cancelled();
     callback settings-calendar-enabled-changed(bool);
     callback settings-calendar-reminder-minutes-changed(int);
+    callback settings-calendar-only-with-others-changed(bool);
     callback settings-calendar-toggled(string);
     callback settings-calendar-open-system-settings-requested();
     callback settings-reset-sample-rate-requested();
@@ -476,15 +521,23 @@ export component MainWindow inherits Window {
     callback settings-dictionary-suggestion-dismiss-requested(int);
     callback settings-dictionary-add-requested(string, string, string);
     callback settings-dictionary-delete-requested(int);
-    callback settings-snippet-add-requested(string, string);
+    callback settings-dictionary-edit-requested(int);
+    callback settings-dictionary-cancel-edit-requested();
+    callback settings-dictionary-save-edit-requested(string, string, string);
+    callback settings-dictionary-validate-requested(int);
+    callback dictionary-reminder-dismissed();
+    // From Rust: the dictionary changed without the user acting on the lists.
+    callback settings-dictionary-reload-requested();
+    callback settings-snippet-add-requested(string, string, SnippetPlacement);
     callback settings-snippet-delete-requested(int);
     callback settings-snippet-edit-requested(int);
     callback settings-snippet-cancel-edit-requested();
-    callback settings-snippet-save-edit-requested(int, string, string);
+    callback settings-snippet-save-edit-requested(int, string, string, SnippetPlacement);
 
     callback dictate-requested();
     callback meeting-requested();
     callback filter-changed(TimelineFilter);
+    callback date-filter-changed();
     callback search-changed(string);
     callback dismiss-transcription-status();
     callback copy-dictation-recovery();
@@ -502,23 +555,31 @@ export component MainWindow inherits Window {
     callback meeting-detail-copy-summary();
     callback meeting-detail-delete();
     callback meeting-detail-rename(string);
+    callback meeting-detail-participant-add-requested(string);
+    callback meeting-detail-participant-remove-requested(int, string);
+    callback meeting-detail-participant-query-changed(string);
     callback meeting-detail-notes-changed(string);
     callback meeting-detail-audio-play-pause-requested();
     callback meeting-detail-audio-seek-requested(float);
     callback meeting-detail-transcript-paragraph-clicked(int, float);
+    callback meeting-detail-paragraph-edit-requested(int);
+    callback detail-paragraph-edit-cancelled();
+    callback detail-paragraph-edit-saved(string);
+    callback meeting-detail-correction-undo-requested();
     callback meeting-detail-transcript-alias-save-requested(string, string);
     // Same save as above, from a word clicked in the live meeting view.
     callback live-transcript-alias-save-requested(string, string);
-    // Selected live-transcript characters: (start block, word, character,
-    // end block, word, character).
+    // Selected transcript characters: (start block, word, character,
+    // end block, word, character), indexing the displayed blocks.
     callback live-transcript-copy-selection-requested(int, int, int, int, int, int);
-    // main.rs disables native window dragging by the background while the
-    // pointer is over the transcript card, so its drag selects text.
-    callback live-transcript-hover-changed(bool);
+    callback meeting-detail-transcript-copy-selection-requested(int, int, int, int, int, int);
+    // The system action for a double-click on a title bar (window_chrome.rs).
+    callback title-bar-double-clicked();
     callback live-paragraph-edit-requested(int);
     callback live-paragraph-edit-saved(string);
     callback live-paragraph-edit-cancelled();
     callback meeting-detail-export-requested(MeetingExportFormat);
+    callback live-export-requested(MeetingExportFormat);
     callback meeting-detail-export-audio-requested();
     callback meeting-detail-copy-transcript-requested();
 
@@ -568,6 +629,7 @@ export component MainWindow inherits Window {
     in property <[string]> onboarding-model-labels;
     in property <[string]> onboarding-model-ids;
     in property <int> onboarding-selected-model-index;
+    in property <bool> onboarding-model-needs-download;
     in property <string> onboarding-download-progress-label;
     in property <float> onboarding-download-progress-fraction;
     in property <string> onboarding-toggle-shortcut-label;
@@ -646,22 +708,54 @@ export component MainWindow inherits Window {
         triggered => { root.update-install-permission-refresh-requested(); }
     }
 
+    // A click that lands on no control moves the focus here, so the field
+    // that held it commits and loses its ring. Everything else is drawn above.
+    focus-sink := FocusScope {
+        x: 0px;
+        y: 0px;
+        width: root.width;
+        height: root.height;
+        TouchArea {
+            clicked => { focus-sink.focus(); }
+        }
+    }
+
+    // The window moves from this band only: the header's height on every
+    // screen, first setup included. Like the focus sink it lies under the
+    // content, so a control keeps its press and empty header space falls
+    // through to it. A double-click asks for the system title bar action.
+    title-bar := WindowMoveArea {
+        x: 0px;
+        y: 0px;
+        width: root.width;
+        height: Theme.header-height;
+        TouchArea {
+            clicked => { focus-sink.focus(); }
+            double-clicked => { root.title-bar-double-clicked(); }
+        }
+    }
+
     // The header stays mounted above Home and Settings so the gear remains
     // clickable; onboarding replaces the whole shell.
     if !root.onboarding-open: KitAppShell {
         header := AppHeader {
-            // KitScreen focuses the arriving route. Restore the settings trigger
-            // once that transition has run, including a same-turn reopen veto.
-            changed settings-open => { if !self.settings-open { restore-settings-focus.start(); } else { restore-settings-focus.stop(); } }
+            // Escape reaches the router only from a focus inside it, and the gear
+            // is outside: open Settings take the focus, closed ones give it back.
+            // The timer lets KitScreen focus the arriving route first, and reads
+            // the final state after a same-turn reopen veto.
+            changed settings-open => { place-focus.start(); }
             private property <bool> announcements-open: root.whats-new-open || root.update-available-open;
-            changed announcements-open => { if !self.announcements-open { restore-settings-focus.start(); } }
-            restore-settings-focus := Timer {
+            changed announcements-open => { if !self.announcements-open { place-focus.start(); } }
+            private property <bool> dialog-over-settings: root.settings-open && (root.settings-permissions-dialog-open || root.quit-confirmation-open);
+            changed dialog-over-settings => { if !self.dialog-over-settings { place-focus.start(); } }
+            place-focus := Timer {
                 interval: 0ms;
                 running: false;
                 triggered => {
                     self.stop();
-                    if !header.announcements-open && !root.settings-permissions-dialog-open {
-                        header.focus-settings();
+                    // An open dialog keeps the focus.
+                    if !KitModalContext.open {
+                        if root.settings-open { routes.take-focus(); } else { header.focus-settings(); }
                     }
                 }
             }
@@ -684,8 +778,19 @@ export component MainWindow inherits Window {
         routes := KitRouter {
             vertical-stretch: 1;
             can-go-back: root.settings-open;
+            // An edit on the page on screen is left before the page.
             back => {
-                root.close-settings();
+                if root.settings-recording-field != ShortcutField.none {
+                    root.cancel-settings-capture();
+                } else if root.settings-tab == SettingsTab.transcription && root.settings-dictionary-editing {
+                    root.settings-dictionary-cancel-edit-requested();
+                    self.take-focus();
+                } else if root.settings-tab == SettingsTab.transcription && root.settings-snippet-editing {
+                    root.settings-snippet-cancel-edit-requested();
+                    self.take-focus();
+                } else {
+                    root.close-settings();
+                }
             }
             KitScreen {
                 active: !root.settings-open;
@@ -698,6 +803,7 @@ export component MainWindow inherits Window {
                 model-ready: root.model-ready || root.model-runtime-phase == TranscriptionPhase.load-required;
                 search-query <=> root.search-query;
                 kind-filter: root.kind-filter;
+                date-filter <=> root.date-filter;
                 transcription-status-message: root.transcription-status-message;
                 dictation-finalizing: root.dictation-finalizing;
                 dictation-recovery-text <=> root.dictation-recovery-text;
@@ -707,7 +813,12 @@ export component MainWindow inherits Window {
                 mic-stall-device: root.mic-stall-device;
                 mic-stall-restart-requested => { root.mic-stall-restart-requested(); }
                 mic-stall-dismissed => { root.mic-stall-dismissed(); }
-                accessibility-repair-requested => { root.settings-permissions-dialog-open = true; }
+                permissions-check-requested => {
+                    root.settings-tab = SettingsTab.system;
+                    root.settings-instrument-input(SettingsInteraction.open);
+                    root.settings-requested();
+                    root.settings-permissions-dialog-open = true;
+                }
                 timeline-groups: root.timeline-groups;
                 timeline-page: root.timeline-page;
                 timeline-page-count: root.timeline-page-count;
@@ -734,6 +845,10 @@ export component MainWindow inherits Window {
                     root.timeline-page = 0;
                     root.search-changed(query);
                 }
+                date-filter-changed => {
+                    root.timeline-page = 0;
+                    root.date-filter-changed();
+                }
                 dismiss-transcription-status => { root.dismiss-transcription-status(); }
                 copy-dictation-recovery => { root.copy-dictation-recovery(); }
                 discard-dictation-recovery => { root.discard-dictation-recovery(); }
@@ -747,6 +862,15 @@ export component MainWindow inherits Window {
                     root.settings-requested();
                 }
                 calendar-event-start-requested(id) => { root.calendar-event-start-requested(id); }
+                dictionary-reminder-count: root.dictionary-reminder-count;
+                dictionary-reminder-dismissed => { root.dictionary-reminder-dismissed(); }
+                dictionary-review-requested => {
+                    root.settings-tab = SettingsTab.transcription;
+                    root.settings-dictionary-scroll-top = -root.settings-dictionary-first-to-review * 1px;
+                    root.dictionary-reveal-requested = true;
+                    root.settings-instrument-input(SettingsInteraction.open);
+                    root.settings-requested();
+                }
             }
 
             if root.recording-mode == RecordingMode.idle && root.active-meeting-id != "": MeetingDetail {
@@ -756,6 +880,11 @@ export component MainWindow inherits Window {
                 meta: root.meeting-detail-meta;
                 model-label: root.meeting-detail-model-label;
                 participants: root.meeting-detail-participants;
+                participant-suggestions: root.meeting-detail-participant-suggestions;
+                participants-editing <=> root.meeting-detail-participants-editing;
+                participant-add-requested(name) => { root.meeting-detail-participant-add-requested(name); }
+                participant-remove-requested(index, name) => { root.meeting-detail-participant-remove-requested(index, name); }
+                participant-query-changed(query) => { root.meeting-detail-participant-query-changed(query); }
                 notes <=> root.meeting-detail-notes;
                 notes-save-state: root.meeting-detail-notes-save-state;
                 has-audio: root.meeting-detail-has-audio;
@@ -763,6 +892,9 @@ export component MainWindow inherits Window {
                 audio-loading: root.meeting-detail-audio-loading;
                 audio-waveform-commands: root.meeting-detail-audio-waveform-commands;
                 audio-waveform-bars: root.meeting-detail-audio-waveform-bars;
+                audio-two-lanes: root.meeting-detail-audio-two-lanes;
+                audio-lane-me-commands: root.meeting-detail-audio-lane-me-commands;
+                audio-lane-them-commands: root.meeting-detail-audio-lane-them-commands;
                 audio-progress: root.meeting-detail-audio-progress;
                 audio-position-label: root.meeting-detail-audio-position-label;
                 audio-duration-label: root.meeting-detail-audio-duration-label;
@@ -773,6 +905,7 @@ export component MainWindow inherits Window {
                 transcript-layout <=> root.meeting-detail-transcript-layout;
                 transcript-search-changed(query) => { root.transcript-search-changed(query); }
                 transcript-blocks: root.meeting-detail-transcript-blocks;
+                transcript-revision: root.meeting-detail-transcript-revision;
                 transcript-segment-count: root.meeting-detail-transcript-segment-count;
                 transcript-scroll-top <=> root.meeting-detail-transcript-scroll-top;
                 transcript-scroll-travel <=> root.meeting-detail-transcript-scroll-travel;
@@ -811,7 +944,13 @@ export component MainWindow inherits Window {
                 audio-play-pause-requested => { root.meeting-detail-audio-play-pause-requested(); }
                 audio-seek-requested(fraction) => { root.meeting-detail-audio-seek-requested(fraction); }
                 transcript-paragraph-clicked(session, time) => { root.meeting-detail-transcript-paragraph-clicked(session, time); }
+                transcript-edit-requested(row) => { root.meeting-detail-paragraph-edit-requested(row); }
+                correction-undo: root.meeting-detail-correction-undo;
+                correction-undo-requested => { root.meeting-detail-correction-undo-requested(); }
                 transcript-alias-save-requested(term, pronunciation) => { root.meeting-detail-transcript-alias-save-requested(term, pronunciation); }
+                transcript-copy-selection-requested(start-block, start-word, start-character, end-block, end-word, end-character) => {
+                    root.meeting-detail-transcript-copy-selection-requested(start-block, start-word, start-character, end-block, end-word, end-character);
+                }
                 export-requested(format) => { root.meeting-detail-export-requested(format); }
                 export-audio-requested => { root.meeting-detail-export-audio-requested(); }
                 copy-transcript-requested => { root.meeting-detail-copy-transcript-requested(); }
@@ -833,6 +972,12 @@ export component MainWindow inherits Window {
                 audio-level: root.audio-level;
                 window-visible: root.window-visible;
                 notes <=> root.live-notes;
+                participants: root.live-participants;
+                participant-suggestions: root.live-participant-suggestions;
+                participants-editing <=> root.live-participants-editing;
+                participant-add-requested(name) => { root.live-participant-add-requested(name); }
+                participant-remove-requested(index, name) => { root.live-participant-remove-requested(index, name); }
+                participant-query-changed(query) => { root.live-participant-query-changed(query); }
                 system-audio: root.live-system-audio;
                 auto-paste: root.settings-auto-paste;
                 mic-stall-visible: root.mic-stall-visible;
@@ -846,11 +991,12 @@ export component MainWindow inherits Window {
                 wake-resume-notice: root.wake-resume-notice;
                 wake-resume-notice-dismissed => { root.wake-resume-notice-dismissed(); }
                 stop-requested => { root.stop-requested(); }
+                export-error: root.live-export-error;
+                export-requested(format) => { root.live-export-requested(format); }
                 alias-save-requested(term, pronunciation) => { root.live-transcript-alias-save-requested(term, pronunciation); }
                 copy-selection-requested(start-block, start-word, start-character, end-block, end-word, end-character) => {
                     root.live-transcript-copy-selection-requested(start-block, start-word, start-character, end-block, end-word, end-character);
                 }
-                transcript-hover-changed(hovered) => { root.live-transcript-hover-changed(hovered); }
                 paragraph-edit-requested(row) => { root.live-paragraph-edit-requested(row); }
             }
 
@@ -880,6 +1026,7 @@ export component MainWindow inherits Window {
                 paste-delay-min: root.settings-paste-delay-min;
                 paste-delay-max: root.settings-paste-delay-max;
                 pill-hidden: root.settings-pill-hidden;
+                pill-echo: root.settings-pill-echo;
                 feedback-sounds-enabled: root.settings-feedback-sounds-enabled;
                 toggle-shortcut-label: root.settings-toggle-shortcut-label;
                 ptt-shortcut-label: root.settings-ptt-shortcut-label;
@@ -897,12 +1044,14 @@ export component MainWindow inherits Window {
                 calendar-reminder-minutes: root.settings-calendar-reminder-minutes;
                 calendar-reminder-minutes-min: root.settings-calendar-reminder-minutes-min;
                 calendar-reminder-minutes-max: root.settings-calendar-reminder-minutes-max;
+                calendar-only-with-others: root.settings-calendar-only-with-others;
                 calendars: root.settings-calendars;
                 audio-device-ids: root.settings-audio-device-ids;
                 default-device-index: root.settings-default-device-index;
-                sample-rate-label: root.settings-sample-rate-label;
+                sample-rate-hz: root.settings-sample-rate-hz;
                 sample-rate-high: root.settings-sample-rate-high;
                 resetting-sample-rate: root.settings-resetting-sample-rate;
+                sample-rate-error: root.settings-sample-rate-error;
                 microphones: root.settings-microphones;
                 is-laptop: root.settings-is-laptop;
                 clamshell-device-labels: root.settings-clamshell-device-labels;
@@ -913,8 +1062,7 @@ export component MainWindow inherits Window {
                 meeting-autostop-enabled: root.settings-meeting-autostop-enabled;
                 filler-removal: root.settings-filler-removal;
                 dictionary-correction: root.settings-dictionary-correction;
-                data-stats-line: root.settings-data-stats-line;
-                data-recordings-line: root.settings-data-recordings-line;
+                data-stats: root.settings-data-stats;
                 meeting-audio-retention: root.settings-meeting-audio-retention;
                 data-exporting: root.settings-data-exporting;
                 data-export-status: root.settings-data-export-status;
@@ -1010,6 +1158,11 @@ export component MainWindow inherits Window {
                 dictionary-add-error: root.settings-dictionary-add-error;
                 dictionary-delete-error-id: root.settings-dictionary-delete-error-id;
                 dictionary-delete-error: root.settings-dictionary-delete-error;
+                dictionary-editing: root.settings-dictionary-editing;
+                dictionary-reveal-requested: root.settings-open && root.dictionary-reveal-requested;
+                dictionary-revealed => { root.dictionary-reveal-requested = false; }
+                // Each answer removes its button, so the router takes the focus.
+                dictionary-validate-requested(id) => { root.settings-dictionary-validate-requested(id); routes.take-focus(); }
                 new-dictionary-term-draft <=> root.settings-new-dictionary-term-draft;
                 new-dictionary-pronunciation-draft <=> root.settings-new-dictionary-pronunciation-draft;
                 new-dictionary-category-draft <=> root.settings-new-dictionary-category-draft;
@@ -1034,7 +1187,7 @@ export component MainWindow inherits Window {
                     root.settings-tab-changed();
                 }
                 autostart-changed(value) => { root.settings-autostart-changed(value); }
-                permissions-review-requested => { root.settings-permissions-review-requested(); }
+                permissions-review-requested => { root.settings-permissions-dialog-open = true; }
                 detailed-logging-changed(value) => { root.settings-detailed-logging-changed(value); }
                 copy-diagnostics-requested => { root.settings-copy-diagnostics-requested(); }
                 theme-changed(value) => { root.settings-instrument-input(SettingsInteraction.theme); root.settings-theme-changed(value); }
@@ -1043,6 +1196,7 @@ export component MainWindow inherits Window {
                 paste-method-changed(value) => { root.settings-paste-method-changed(value); }
                 paste-delay-changed(value) => { root.settings-instrument-input(SettingsInteraction.number); root.settings-paste-delay-changed(value); }
                 pill-hidden-changed(value) => { root.settings-pill-hidden-changed(value); }
+                pill-echo-changed(value) => { root.settings-pill-echo-changed(value); }
                 feedback-sounds-enabled-changed(value) => { root.settings-feedback-sounds-enabled-changed(value); }
                 shortcut-record-requested(field) => { root.settings-shortcut-record-requested(field); }
                 shortcut-captured(field, text, ctrl, shift, alt, meta) => { root.settings-shortcut-captured(field, text, ctrl, shift, alt, meta); }
@@ -1051,6 +1205,7 @@ export component MainWindow inherits Window {
                 shortcut-cancelled => { root.settings-shortcut-cancelled(); }
                 calendar-enabled-changed(value) => { root.settings-calendar-enabled-changed(value); }
                 calendar-reminder-minutes-changed(value) => { root.settings-calendar-reminder-minutes-changed(value); }
+                calendar-only-with-others-changed(value) => { root.settings-calendar-only-with-others-changed(value); }
                 calendar-toggled(id) => { root.settings-calendar-toggled(id); }
                 calendar-open-system-settings-requested => { root.settings-calendar-open-system-settings-requested(); }
                 reset-sample-rate-requested => { root.settings-reset-sample-rate-requested(); }
@@ -1098,15 +1253,22 @@ export component MainWindow inherits Window {
                 unload-timeout-changed(value) => { root.settings-unload-timeout-changed(value); }
                 delete-model-requested => { root.settings-delete-model-requested(); }
                 dictionary-learning-mode-changed(value) => { root.settings-dictionary-learning-mode-changed(value); }
-                dictionary-suggestion-accept-requested(id) => { root.settings-dictionary-suggestion-accept-requested(id); }
-                dictionary-suggestion-dismiss-requested(id) => { root.settings-dictionary-suggestion-dismiss-requested(id); }
+                dictionary-suggestion-accept-requested(id) => { root.settings-dictionary-suggestion-accept-requested(id); routes.take-focus(); }
+                dictionary-suggestion-dismiss-requested(id) => { root.settings-dictionary-suggestion-dismiss-requested(id); routes.take-focus(); }
                 dictionary-add-requested(term, pronunciation, category) => { root.settings-dictionary-add-requested(term, pronunciation, category); }
-                dictionary-delete-requested(id) => { root.settings-dictionary-delete-requested(id); }
-                snippet-add-requested(trigger, expansion) => { root.settings-snippet-add-requested(trigger, expansion); }
+                dictionary-delete-requested(id) => { root.settings-dictionary-delete-requested(id); routes.take-focus(); }
+                dictionary-edit-requested(id) => { root.settings-dictionary-edit-requested(id); }
+                // The router takes the focus of the buttons these edits unmount.
+                dictionary-cancel-edit-requested => { root.settings-dictionary-cancel-edit-requested(); routes.take-focus(); }
+                dictionary-save-edit-requested(term, pronunciation, category) => { root.settings-dictionary-save-edit-requested(term, pronunciation, category); }
+                snippet-add-requested(trigger, expansion, placement) => { root.settings-snippet-add-requested(trigger, expansion, placement); }
                 snippet-delete-requested(id) => { root.settings-snippet-delete-requested(id); }
-                snippet-edit-requested(id) => { root.settings-snippet-edit-requested(id); }
-                snippet-cancel-edit-requested => { root.settings-snippet-cancel-edit-requested(); }
-                snippet-save-edit-requested(id, trigger, expansion) => { root.settings-snippet-save-edit-requested(id, trigger, expansion); }
+                snippet-edit-requested(id) => { root.settings-snippet-edit-requested(id); routes.take-focus(); }
+                snippet-cancel-edit-requested => { root.settings-snippet-cancel-edit-requested(); routes.take-focus(); }
+                snippet-save-edit-requested(id, trigger, expansion, placement) => {
+                    root.settings-snippet-save-edit-requested(id, trigger, expansion, placement);
+                    if !root.settings-snippet-editing { routes.take-focus(); }
+                }
             }
         }
     }
@@ -1139,6 +1301,7 @@ export component MainWindow inherits Window {
         model-labels: root.onboarding-model-labels;
         model-ids: root.onboarding-model-ids;
         selected-model-index: root.onboarding-selected-model-index;
+        model-needs-download: root.onboarding-model-needs-download;
         download-progress-label: root.onboarding-download-progress-label;
         download-progress-fraction: root.onboarding-download-progress-fraction;
         toggle-shortcut-label: root.onboarding-toggle-shortcut-label;
@@ -1169,19 +1332,39 @@ export component MainWindow inherits Window {
         continue-requested => { root.onboarding-continue-requested(); }
     }
 
-    if root.live-edit-open && root.recording-mode == RecordingMode.meeting && !root.recording-stop-pending: LiveParagraphEditor {
-        state: { open: true, topmost: !root.settings-permissions-dialog-open && !root.whats-new-open && !root.update-available-open, busy: false };
+    private property <bool> live-editor-shown: root.live-edit-open && root.recording-mode == RecordingMode.meeting && !root.recording-stop-pending;
+    private property <bool> paragraph-editor-shown: root.live-editor-shown || root.detail-edit-open;
+    // The kit releases a modal layer when an open dialog closes, not when it is
+    // unmounted. These editors are unmounted, so the window releases it.
+    changed paragraph-editor-shown => {
+        if !root.paragraph-editor-shown { KitModalContext.leave(ParagraphEditorLayer.value); }
+    }
+
+    if root.live-editor-shown: LiveParagraphEditor {
+        state: { open: true, topmost: !root.settings-permissions-dialog-open && !root.whats-new-open && !root.update-available-open && !root.quit-confirmation-open, busy: false };
         width: 100%;
         height: 100%;
         text <=> root.live-edit-text;
         busy: root.live-edit-busy;
-        failed: root.live-edit-failed;
+        notice: root.live-edit-failed ? ParagraphEditNotice.live-save-failed : ParagraphEditNotice.none;
         close-requested => { root.live-paragraph-edit-cancelled(); }
         save-requested(text) => { root.live-paragraph-edit-saved(text); }
     }
 
+    if root.detail-edit-open: LiveParagraphEditor {
+        state: { open: true, topmost: !root.settings-permissions-dialog-open && !root.whats-new-open && !root.update-available-open && !root.quit-confirmation-open, busy: false };
+        width: 100%;
+        height: 100%;
+        description: @tr("transcript.editor.finishedDescription");
+        text <=> root.detail-edit-text;
+        busy: root.detail-edit-busy;
+        notice: root.detail-edit-notice;
+        close-requested => { root.detail-paragraph-edit-cancelled(); }
+        save-requested(text) => { root.detail-paragraph-edit-saved(text); }
+    }
+
     SettingsPermissionsDialog {
-        state: { open: root.settings-permissions-dialog-open, topmost: root.settings-permissions-dialog-open && !root.whats-new-open && !root.update-available-open, busy: false };
+        state: { open: root.settings-permissions-dialog-open, topmost: root.settings-permissions-dialog-open && !root.whats-new-open && !root.update-available-open && !root.quit-confirmation-open, busy: false };
         width: 100%;
         height: 100%;
         rows: root.onboarding-permission-rows;
@@ -1200,7 +1383,7 @@ export component MainWindow inherits Window {
     private property <bool> whats-new-visited;
     changed whats-new-open => { if root.whats-new-open { root.whats-new-visited = true; } }
     if root.whats-new-open || root.whats-new-visited: WhatsNewDialog {
-        state: { open: root.whats-new-open, topmost: root.whats-new-open && !root.update-available-open, busy: false };
+        state: { open: root.whats-new-open, topmost: root.whats-new-open && !root.update-available-open && !root.quit-confirmation-open, busy: false };
         width: 100%;
         height: 100%;
         version: root.whats-new-version;
@@ -1215,7 +1398,7 @@ export component MainWindow inherits Window {
     private property <bool> update-available-visited;
     changed update-available-open => { if root.update-available-open { root.update-available-visited = true; } }
     if root.update-available-open || root.update-available-visited: UpdateAvailableDialog {
-        state: { open: root.update-available-open, topmost: root.update-available-open, busy: false };
+        state: { open: root.update-available-open, topmost: root.update-available-open && !root.quit-confirmation-open, busy: false };
         width: 100%;
         height: 100%;
         latest-version: root.update-latest-version;
@@ -1232,5 +1415,18 @@ export component MainWindow inherits Window {
             root.update-dismiss-requested();
         }
         link-clicked(url) => { root.update-link-clicked(url); }
+    }
+
+    private property <bool> quit-confirmation-visited;
+    changed quit-confirmation-open => { if root.quit-confirmation-open { root.quit-confirmation-visited = true; } }
+    if root.quit-confirmation-open || root.quit-confirmation-visited: QuitConfirmDialog {
+        state: { open: root.quit-confirmation-open, topmost: root.quit-confirmation-open, busy: false };
+        width: 100%;
+        height: 100%;
+        cancelled => { root.quit-confirmation-open = false; }
+        confirmed => {
+            root.quit-confirmation-open = false;
+            root.quit-confirmed();
+        }
     }
 }

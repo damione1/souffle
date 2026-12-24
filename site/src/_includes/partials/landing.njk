@@ -1,0 +1,76 @@
+{% from "icons.njk" import icon %}
+{% from "partials/copyline.njk" import copyline %}
+{% set p = t.pages[landing] %}
+{% set home = "/" + locale.dir %}
+{% set docs = home + "docs/" %}
+{# The page, its guide, the home feature and the docs section share one id. #}
+{% set matching = guides | guideForSection(landing) %}
+
+<section class="band drenched">
+  <div class="sheet hero">
+    <h1 class="t-l">{{ p.h1 }}</h1>
+    <div class="hero-under" style="border-bottom:0">
+      <div class="hero-copy"><p class="t-s measure">{{ p.lede }}</p></div>
+      <div class="hero-do">
+        <a class="act-solid" href="{{ release.url }}" {% include "partials/download-attributes.njk" %}>{{ t.hero.cta }}{{ icon("arrow", 22) }}</a>
+        {{ copyline(site.brew, t.nav.copy) }}
+        <p class="t-3xs dim" style="padding-top:10px;border-top:1px solid var(--rule)">{{ t.hero.note }} · {{ t.hero.badge }}</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="how">
+  <div class="sheet act">
+    <h2 class="bill-3">{{ p.steps.title }}</h2>
+    <div class="points">
+      {%- for step in p.steps.items %}
+      <div><h3 class="t-m">{{ step.h }}</h3><p class="t-xs dim">{{ step.d }}</p></div>
+      {%- endfor %}
+    </div>
+    <a class="more-link t-2xs" href="{{ docs }}{{ matching.slug }}/">{{ t.docs.readGuide }} {{ matching[locale.code].title }}{{ icon("arrow", 14) }}</a>
+  </div>
+</section>
+
+{%- for s in p.sections %}
+<section class="band" id="{{ s.id }}">
+  <div class="sheet act">
+    <h2 class="bill-4">{{ s.title }}</h2>
+    <div class="act-cols">
+      <p class="t-s">{{ s.body | safe }}</p>
+      {%- if s.rows %}
+      <div class="kv t-xs">
+        {%- for r in s.rows %}<div><span class="dim">{{ r.k }}</span><span>{{ r.v }}</span></div>{% endfor %}
+      </div>
+      {%- else %}
+      <ul class="facts t-xs">{% for f in s.facts %}<li>{{ f }}</li>{% endfor %}</ul>
+      {%- endif %}
+    </div>
+    {%- if s.more %}{% set target = guides | guideForSection(s.id) %}
+    <a class="more-link t-2xs" href="{{ docs }}{{ target.slug }}/#{{ s.id }}">{{ s.more }}{{ icon("arrow", 14) }}</a>
+    {%- endif %}
+  </div>
+</section>
+{%- endfor %}
+
+<section class="band">
+  <div class="sheet act">
+    <h2 class="bill-4">{{ p.also.title }}</h2>
+    <p class="t-s measure" style="margin-top:20px">{{ p.also.body }}</p>
+    <a class="more-link t-2xs" href="{{ home }}{{ sibling }}/">{{ t.pages[sibling].linkLabel }}{{ icon("arrow", 14) }}</a>
+  </div>
+</section>
+
+<section id="download" class="band drenched">
+  <div class="sheet close">
+    <h2 class="t-xl close-title">{{ p.close.title }}</h2>
+    <div class="close-under">
+      <p class="t-s measure">{{ p.close.sub }}</p>
+      <div class="close-do">
+        <a class="act-solid" href="{{ release.url }}" {% include "partials/download-attributes.njk" %}>{{ t.cta.primary }}{{ icon("arrow", 22) }}</a>
+        <a class="act-ruled" href="{{ site.repo }}">{{ t.cta.secondary }}{{ icon("arrow", 22) }}</a>
+        {{ copyline(site.brew, t.nav.copy) }}
+      </div>
+    </div>
+  </div>
+</section>

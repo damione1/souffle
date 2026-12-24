@@ -15,6 +15,14 @@ pub struct SetupFlags {
     pub setup_done: bool,
 }
 
+impl SetupFlags {
+    /// Someone already used this install, even if they left the wizard
+    /// before its last step.
+    pub fn used_before(self) -> bool {
+        self.permissions_done || self.setup_done
+    }
+}
+
 fn permissions_marker() -> PathBuf {
     souffle_lib::constants::app_data_dir().join(".permissions_onboarded")
 }
@@ -150,6 +158,18 @@ pub fn wizard_steps(flags: SetupFlags) -> Vec<OnboardingStep> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_an_untouched_install_counts_as_never_used() {
+        assert!(!SetupFlags::default().used_before());
+        for (permissions_done, setup_done) in [(true, false), (false, true), (true, true)] {
+            let flags = SetupFlags {
+                permissions_done,
+                setup_done,
+            };
+            assert!(flags.used_before(), "{flags:?}");
+        }
+    }
 
     #[test]
     fn wizard_steps_skips_permissions_when_already_done() {

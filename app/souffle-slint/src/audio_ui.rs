@@ -82,16 +82,6 @@ pub fn sample_rate_blocks_conferencing(hz: u32) -> bool {
     hz > CONFERENCING_SAMPLE_RATE_HZ
 }
 
-pub fn format_sample_rate_hz(hz: u32) -> String {
-    if hz.is_multiple_of(1000) {
-        format!("{} kHz", hz / 1000)
-    } else if hz.is_multiple_of(100) {
-        format!("{:.1} kHz", hz as f64 / 1000.0)
-    } else {
-        format!("{hz} Hz")
-    }
-}
-
 /// Formats a minute count the same way in both directions of the round
 /// trip: `minute_label` builds the dropdown text, `parse_minute_label`
 /// recovers the value from it - no separate lookup table to keep in sync.
@@ -151,13 +141,6 @@ mod tests {
     fn minute_label_uses_hours_above_an_even_hour() {
         assert_eq!(minute_label(120), "2 h");
         assert_eq!(minute_label(90), "90 min");
-    }
-
-    #[test]
-    fn format_sample_rate_prefers_khz() {
-        assert_eq!(format_sample_rate_hz(48_000), "48 kHz");
-        assert_eq!(format_sample_rate_hz(44_100), "44.1 kHz");
-        assert_eq!(format_sample_rate_hz(8_000), "8 kHz");
     }
 
     #[test]

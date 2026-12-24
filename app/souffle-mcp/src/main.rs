@@ -7,6 +7,7 @@
 
 use rmcp::{ServiceExt, transport::stdio};
 use souffle_mcp::db::{McpDb, resolve_db_path};
+use souffle_mcp::live::app_socket_path;
 use souffle_mcp::server::SouffleMcpServer;
 
 #[tokio::main]
@@ -21,7 +22,7 @@ async fn main() {
         }
     };
 
-    let server = SouffleMcpServer::new(db);
+    let server = SouffleMcpServer::new(db).with_app_socket(app_socket_path(&db_path));
 
     let service = match server.serve(stdio()).await {
         Ok(service) => service,

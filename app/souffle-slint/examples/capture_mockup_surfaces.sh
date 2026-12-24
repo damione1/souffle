@@ -25,6 +25,7 @@ Accueil-Clair home 0 1040 1180
 Accueil-Sombre home 1 1040 1180
 Accueil-Premier-Lancement empty 0 1040 700
 Accueil-Alertes alerts 0 1040 1060
+Accueil-Recherche search 0 1040 760
 Accueil-Recherche-Vide search-empty 0 1040 660
 Onboarding-1-Permissions onboarding-permissions 0 1040 860
 Onboarding-2-Micro onboarding-microphone 0 1040 860

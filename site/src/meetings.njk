@@ -1,0 +1,9 @@
+---
+layout: layouts/base.njk
+pagination: { data: locales, size: 1, alias: loc, addAllPagesToCollections: true }
+permalink: "{{ loc.dir }}meetings/index.html"
+landing: meetings
+sibling: dictation
+tags: sitemap
+---
+{% include "partials/landing.njk" %}

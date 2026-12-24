@@ -177,7 +177,7 @@
   Meeting.prototype.renderAll = function () {
     var self = this;
     this.body.innerHTML = "";
-    this.paras.forEach(function (tpl) { self.body.appendChild(self.node(tpl, tpl.innerHTML.trim(), "")); });
+    this.paras.forEach(function (tpl) { self.body.appendChild(self.node(tpl, tpl.content.textContent.trim(), "")); });
   };
   Meeting.prototype.follow = function () {
     this.body.scrollTop = this.body.scrollHeight;
@@ -222,7 +222,7 @@
         return;
       }
       var tpl = self.paras[index];
-      var all = words(tpl.innerHTML.trim());
+      var all = words(tpl.content.textContent.trim());
       // The line is stamped with the running clock, so the transcript and the
       // elapsed time can never disagree.
       var node = self.node(tpl, "", "", self.timer ? formatClock(self.timer.seconds) : null);
@@ -299,7 +299,15 @@
         return;
       }
       i += 1;
-      self.target.textContent = all.slice(0, i).join("");
+      // The newest words stay dimmed until they settle, like the app's partial text.
+      var commitTo = i >= all.length ? i : Math.max(0, i - 5);
+      self.target.textContent = all.slice(0, commitTo).join("");
+      if (commitTo < i) {
+        var tail = document.createElement("span");
+        tail.className = "dict-tentative";
+        tail.textContent = all.slice(commitTo, i).join("");
+        self.target.appendChild(tail);
+      }
     });
   };
   Dictation.prototype.stop = function () {

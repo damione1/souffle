@@ -12,7 +12,7 @@ export component CompressionSection inherits VerticalLayout {
 
     KitFieldSet {
         theme: KitThemeContext.current;
-        legend: @tr("COMPRESSION DES TRANSCRIPTIONS");
+        legend: @tr("settings.compression.title");
         appearance: FieldSetAppearance.card;
 
         SettingsFieldRow {
@@ -22,8 +22,8 @@ export component CompressionSection inherits VerticalLayout {
             changed control-focused => {
                 if self.control-focused { self.ensure-visible(KitThemes.scroll-behavior(self.theme)); }
             }
-            label: @tr("Compresser les longues transcriptions avant le résumé");
-            description: @tr("Réduit l'entrée des étapes intermédiaires et enregistre la version compacte avec la réunion. Les résumés courts utilisent le texte original.");
+            label: @tr("settings.compression.enable");
+            description: @tr("settings.compression.description");
 
             summary-switch := KitSwitch {
                 theme: KitThemeContext.current;
@@ -31,7 +31,7 @@ export component CompressionSection inherits VerticalLayout {
                 padding-inline: 0px;
                 ownership: Ownership.controlled;
                 control-width: ControlWidth.intrinsic;
-                accessible-label: @tr("Compresser avant le résumé");
+                accessible-label: @tr("settings.compression.enableLabel");
                 checked: CompressionUi.summary-enabled;
                 toggled(new) => { CompressionUi.summary-changed(new); }
             }
@@ -46,7 +46,7 @@ export component CompressionStorageSection inherits VerticalLayout {
 
     KitFieldSet {
         theme: KitThemeContext.current;
-        legend: @tr("MODÈLE DE COMPRESSION LOCAL");
+        legend: @tr("settings.compressionModel.title");
         appearance: FieldSetAppearance.card;
 
         KitFieldSeparator { }
@@ -59,7 +59,7 @@ export component CompressionStorageSection inherits VerticalLayout {
             spacing: 8px;
             CompressionStatus { allow-removal: true; }
             AppText {
-                text: @tr("LLMLingua-2 de Microsoft, local et hors ligne après installation.");
+                text: @tr("settings.compressionModel.description");
                 typography: Typography.secondary;
                 color: Theme.text-muted;
                 wrap: word-wrap;

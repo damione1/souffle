@@ -3,7 +3,7 @@
 use crate::MainWindow;
 use slint::{ComponentHandle, ModelRc, VecModel};
 use souffle_lib::audio::level_probe::LevelProbe;
-use souffle_lib::permissions::{PermState, snapshot};
+use souffle_lib::permissions::{PermState, microphone_status};
 use std::cell::RefCell;
 use std::collections::VecDeque;
 use std::sync::atomic::Ordering;
@@ -23,7 +23,7 @@ impl LevelMonitor {
     /// Keep the probe in step with the wizard: running on the microphone step
     /// with access granted, stopped and zeroed everywhere else.
     pub fn sync(&mut self, window: &MainWindow, on_microphone_step: bool, uid: &str) {
-        if !on_microphone_step || snapshot().microphone != PermState::Granted {
+        if !on_microphone_step || microphone_status() != PermState::Granted {
             self.stop(window);
             return;
         }

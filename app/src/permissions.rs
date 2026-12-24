@@ -3,9 +3,12 @@
 //! Reading a status never opens a device. The microphone answers from
 //! `AVCaptureDevice`'s `authorizationStatus` and is asked for through
 //! `requestAccessForMediaType:completionHandler:`, whose completion block is
-//! the only in-process signal that carries a fresh answer. System audio is
-//! read through TCC's `TCCAccessPreflight` SPI and asked for by mounting the
-//! tap. Accessibility (needed for the synthesized Cmd+V paste and for the
+//! the only in-process signal that carries a fresh answer. A refusal lasts as
+//! long as the process, so a fresh one reads TCC to tell it from a grant
+//! given since (SOU-367). System audio is
+//! read through TCC's `TCCAccessPreflight` SPI, re-read from a fresh process
+//! whenever the answer is not a grant (SOU-309), and asked for by mounting
+//! the tap. Accessibility (needed for the synthesized Cmd+V paste and for the
 //! native single-key shortcut tap) is granted only when this process's own
 //! `AXIsProcessTrusted` says so, since that is what paste checks; when it
 //! says no, a fresh process reads TCC to tell a refusal from a grant this
@@ -40,12 +43,13 @@ const TCC_INSERT_SETTLE: Duration = Duration::from_millis(400);
 /// claiming a permission the user has since revoked.
 static MICROPHONE_GRANT_OBSERVED: AtomicBool = AtomicBool::new(false);
 
-/// A system-audio grant reported by the tap this process mounted.
+/// A system-audio grant reported by this process's own request.
 ///
-/// Same contract as `MICROPHONE_GRANT_OBSERVED`, for the one case the read
-/// path cannot answer: `TCCAccessPreflight` gone from a future macOS. Without
-/// it the row would stick on "Grant" for a permission the user has already
-/// given, which is the defect SOU-120 opened. In this process only.
+/// Same contract as `MICROPHONE_GRANT_OBSERVED`, for the cases no read can
+/// answer: `TCCAccessPreflight` gone from a future macOS, or a refusal that
+/// no fresh process could re-read. Without it the row would stick on "Grant"
+/// for a permission the user has already given, which is the defect SOU-120
+/// opened. In this process only.
 static SYSTEM_AUDIO_GRANT_OBSERVED: AtomicBool = AtomicBool::new(false);
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
@@ -62,10 +66,11 @@ pub enum PermState {
     /// Kept distinct from `Denied` because the fix isn't the same: plug in
     /// or pick a device, not open System Settings.
     NoDevice,
-    /// Accessibility only: TCC grants it, read from a fresh process, but
-    /// this process's own `AXIsProcessTrusted` still says no. Paste and the
-    /// AX reads need the in-process answer, so System Settings has nothing
-    /// left to fix; the cache usually catches up, and a relaunch always does.
+    /// Accessibility and microphone: TCC grants it, read from a fresh
+    /// process, but this process still has the old refusal. Paste, the AX
+    /// reads and the capture need the in-process answer, so System Settings
+    /// has nothing left to fix. The Accessibility cache usually catches up,
+    /// the microphone one does not, and a relaunch always does.
     GrantedStale,
 }
 
@@ -111,10 +116,7 @@ pub struct RepairAccessibilityResult {
 /// `TCCAccessRequest` / `requestAccess` / a tap mount.
 pub fn snapshot() -> PermissionStatus {
     PermissionStatus {
-        microphone: microphone_snapshot_state(
-            microphone_authorization_status(),
-            MICROPHONE_GRANT_OBSERVED.load(Ordering::Relaxed),
-        ),
+        microphone: microphone_status(),
         system_audio: system_audio_status(),
         accessibility: accessibility_status(),
         // EventKit has a real read-only status API, so the snapshot is truthful
@@ -123,42 +125,90 @@ pub fn snapshot() -> PermissionStatus {
     }
 }
 
+/// Live microphone status, read without prompting or opening a device.
+pub fn microphone_status() -> PermState {
+    microphone_status_with(microphone_in_process(), fresh_microphone_preflight)
+}
+
+/// Whether a capture started by this process would get silence. A grant given
+/// since the refusal does not change that, so no helper runs.
+pub fn microphone_refused() -> bool {
+    microphone_in_process() == PermState::Denied
+}
+
+fn microphone_in_process() -> PermState {
+    microphone_snapshot_state(
+        microphone_authorization_status(),
+        MICROPHONE_GRANT_OBSERVED.load(Ordering::Relaxed),
+    )
+}
+
+/// Only a refusal is worth a fresh read. A helper that cannot answer leaves
+/// it as it is, and the panel still offers System Settings.
+fn microphone_status_with(
+    in_process: PermState,
+    fresh: impl FnOnce() -> Option<PermState>,
+) -> PermState {
+    if in_process == PermState::Denied && fresh() == Some(PermState::Granted) {
+        PermState::GrantedStale
+    } else {
+        in_process
+    }
+}
+
 /// Live system-audio status, read without creating any audio object.
 pub fn system_audio_status() -> PermState {
     system_audio_state_with(
         system_audio_supported(),
         audio_capture_preflight,
+        fresh_audio_capture_preflight,
         SYSTEM_AUDIO_GRANT_OBSERVED.load(Ordering::Relaxed),
     )
 }
 
 /// A read never mounts a tap, not even when the SPI is missing. Mounting one
 /// would block the caller for two seconds and, on a fresh install, raise the
-/// AudioCapture prompt nobody asked for — on every 600 ms poll of the panel.
+/// AudioCapture prompt nobody asked for, on every 600 ms poll of the panel.
 /// With no SPI the honest answer is "not determined", narrowed by the one
 /// grant this process may have seen itself.
 ///
-/// A `Denied` from the SPI does **not** beat a grant this process observed.
-/// Apple's own Settings copy for AudioCapture (and every TCC service except
-/// Accessibility) tells the user the change takes effect on Quit & Reopen —
-/// so a mid-session `Denied` is either "revoked but this process still has
-/// it" or a false reading (seen after an Accessibility round-trip on an
-/// ad-hoc Nightly, where `CreateProcessTap` still succeeds). Bouncing the
-/// row back to Grant while the tap works is worse than a stale Granted
-/// until restart.
+/// A "granted" reply is never cached by libTCC, so it is taken as is and no
+/// helper runs. Any other answer may be a cached leftover (SOU-308), and a
+/// fresh process decides, even against a grant this process observed: that
+/// is how a revocation shows.
+///
+/// The observed grant only stands in when nothing fresh can answer. There a
+/// `Denied` may be the false reading seen after an Accessibility round-trip
+/// (SOU-130), and bouncing the row back to Grant while the tap works is
+/// worse than a stale Granted until restart.
 pub fn system_audio_state_with(
     supported: bool,
-    preflight: impl FnOnce() -> Option<PermState>,
+    in_process: impl FnOnce() -> Option<PermState>,
+    fresh: impl FnOnce() -> Option<PermState>,
     observed_grant: bool,
 ) -> PermState {
     if !supported {
         return PermState::Unsupported;
     }
-    match preflight() {
-        Some(PermState::Granted) => PermState::Granted,
-        Some(PermState::Denied | PermState::Unknown) | None if observed_grant => PermState::Granted,
-        Some(state) => state,
-        None => PermState::Unknown,
+    let cached = match in_process() {
+        Some(PermState::Granted) => return PermState::Granted,
+        Some(cached) => cached,
+        None if observed_grant => return PermState::Granted,
+        None => return PermState::Unknown,
+    };
+    match fresh() {
+        Some(state) => {
+            if observed_grant && state != PermState::Granted {
+                // Surfaced so a return of the SOU-130 bounce is measurable.
+                tracing::debug!(
+                    ?state,
+                    "A fresh TCC read contradicts the AudioCapture grant this process observed"
+                );
+            }
+            state
+        }
+        None if observed_grant => PermState::Granted,
+        None => cached,
     }
 }
 
@@ -464,10 +514,16 @@ fn accessibility_state_with(
     }
 }
 
-/// Turns the app's own executable into a one-shot Accessibility reader. An
-/// exact second argument, so nothing Finder or launchd passes (`-psn_...`)
-/// can reach it.
-const PREFLIGHT_HELPER_ARG: &str = "--internal-tcc-preflight-accessibility";
+const TCC_SERVICE_ACCESSIBILITY: &str = "kTCCServiceAccessibility";
+const TCC_SERVICE_AUDIO_CAPTURE: &str = "kTCCServiceAudioCapture";
+const TCC_SERVICE_MICROPHONE: &str = "kTCCServiceMicrophone";
+
+/// Each turns the app's own executable into a one-shot reader of one TCC
+/// service. An exact second argument, so nothing Finder or launchd passes
+/// (`-psn_...`) can reach it.
+const ACCESSIBILITY_PREFLIGHT_HELPER_ARG: &str = "--internal-tcc-preflight-accessibility";
+const AUDIO_CAPTURE_PREFLIGHT_HELPER_ARG: &str = "--internal-tcc-preflight-audio-capture";
+const MICROPHONE_PREFLIGHT_HELPER_ARG: &str = "--internal-tcc-preflight-microphone";
 
 /// A healthy helper answers in 10 to 20 ms. The deadline only bounds a
 /// wedged one; the in-process answer stands in.
@@ -499,29 +555,34 @@ fn preflight_state_from_exit(code: Option<i32>) -> Option<PermState> {
     }
 }
 
-fn is_preflight_helper(args: &[String]) -> bool {
-    matches!(args, [_, arg] if arg == PREFLIGHT_HELPER_ARG)
+fn preflight_helper_service(args: &[String]) -> Option<&'static str> {
+    match args {
+        [_, arg] if arg == ACCESSIBILITY_PREFLIGHT_HELPER_ARG => Some(TCC_SERVICE_ACCESSIBILITY),
+        [_, arg] if arg == AUDIO_CAPTURE_PREFLIGHT_HELPER_ARG => Some(TCC_SERVICE_AUDIO_CAPTURE),
+        [_, arg] if arg == MICROPHONE_PREFLIGHT_HELPER_ARG => Some(TCC_SERVICE_MICROPHONE),
+        _ => None,
+    }
 }
 
 /// Helper mode, dispatched from `main` before the single-instance guard and
-/// the bootstrap. It only reads: one `TCCAccessPreflight`, no prompt, no
-/// device, no log. tccd attributes the child to the app that spawned it
+/// the bootstrap. It only reads: one `TCCAccessPreflight` for the service
+/// its argument names, no prompt, no device, no log. tccd attributes the child to the app that spawned it
 /// (`responsible=`), so it answers for Soufflé, from an empty cache.
 pub fn try_run_preflight_helper(args: &[String]) -> Option<i32> {
-    is_preflight_helper(args).then(|| preflight_exit_code(accessibility_preflight()))
+    preflight_helper_service(args).map(|service| preflight_exit_code(tcc_preflight(service)))
 }
 
 /// Spawned only from inside an `.app`: a bare binary (a test harness, a
 /// `cargo run`) would not understand the argument.
 #[cfg(all(target_os = "macos", feature = "private-tcc"))]
-fn fresh_accessibility_preflight() -> Option<PermState> {
+fn fresh_preflight(helper_arg: &'static str) -> Option<PermState> {
     use std::process::{Command, Stdio};
     use std::time::Instant;
 
     let exe = std::env::current_exe().ok()?;
     app_bundle_path_from_exe(&exe)?;
     let mut child = match Command::new(&exe)
-        .arg(PREFLIGHT_HELPER_ARG)
+        .arg(helper_arg)
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null())
@@ -529,7 +590,7 @@ fn fresh_accessibility_preflight() -> Option<PermState> {
     {
         Ok(child) => child,
         Err(error) => {
-            tracing::warn!(%error, "Accessibility preflight helper did not start");
+            tracing::warn!(%error, helper_arg, "TCC preflight helper did not start");
             return None;
         }
     };
@@ -543,11 +604,11 @@ fn fresh_accessibility_preflight() -> Option<PermState> {
             Ok(None) => {
                 let _ = child.kill();
                 let _ = child.wait();
-                tracing::warn!("Accessibility preflight helper timed out");
+                tracing::warn!(helper_arg, "TCC preflight helper timed out");
                 return None;
             }
             Err(error) => {
-                tracing::warn!(%error, "Accessibility preflight helper wait failed");
+                tracing::warn!(%error, helper_arg, "TCC preflight helper wait failed");
                 return None;
             }
         }
@@ -555,8 +616,20 @@ fn fresh_accessibility_preflight() -> Option<PermState> {
 }
 
 #[cfg(not(all(target_os = "macos", feature = "private-tcc")))]
-fn fresh_accessibility_preflight() -> Option<PermState> {
+fn fresh_preflight(_helper_arg: &'static str) -> Option<PermState> {
     None
+}
+
+fn fresh_accessibility_preflight() -> Option<PermState> {
+    fresh_preflight(ACCESSIBILITY_PREFLIGHT_HELPER_ARG)
+}
+
+fn fresh_audio_capture_preflight() -> Option<PermState> {
+    fresh_preflight(AUDIO_CAPTURE_PREFLIGHT_HELPER_ARG)
+}
+
+fn fresh_microphone_preflight() -> Option<PermState> {
+    fresh_preflight(MICROPHONE_PREFLIGHT_HELPER_ARG)
 }
 
 #[cfg(not(target_os = "macos"))]
@@ -578,7 +651,7 @@ fn ax_trusted_now() -> bool {
 }
 
 fn accessibility_preflight() -> Option<PermState> {
-    tcc_preflight("kTCCServiceAccessibility")
+    tcc_preflight(TCC_SERVICE_ACCESSIBILITY)
 }
 
 /// Whether Grant must open the Accessibility pane itself, given TCC's answer
@@ -966,7 +1039,6 @@ fn tcc_preflight(service: &str) -> Option<PermState> {
         ))
     }))?;
 
-    let is_audio_capture = service == "kTCCServiceAudioCapture";
     let service = CFString::from_str(service);
     let raw = unsafe {
         preflight(
@@ -974,18 +1046,7 @@ fn tcc_preflight(service: &str) -> Option<PermState> {
             std::ptr::null(),
         )
     };
-    let state = tcc_preflight_state(raw);
-    if is_audio_capture
-        && matches!(state, Some(PermState::Denied))
-        && SYSTEM_AUDIO_GRANT_OBSERVED.load(Ordering::Relaxed)
-    {
-        // Surfaced so a Nightly ad-hoc bounce is measurable in the log.
-        tracing::debug!(
-            raw,
-            "TCCAccessPreflight returned Denied for AudioCapture after this process observed a grant"
-        );
-    }
-    state
+    tcc_preflight_state(raw)
 }
 
 #[cfg(not(all(target_os = "macos", feature = "private-tcc")))]
@@ -994,7 +1055,7 @@ fn tcc_preflight(_service: &str) -> Option<PermState> {
 }
 
 fn audio_capture_preflight() -> Option<PermState> {
-    tcc_preflight("kTCCServiceAudioCapture")
+    tcc_preflight(TCC_SERVICE_AUDIO_CAPTURE)
 }
 
 /// `TCCAccessRequest(service, NULL, completion)` — the AudioCap / Hyprnote
@@ -1068,7 +1129,7 @@ fn tcc_request(_service: &str) -> Option<bool> {
 }
 
 fn tcc_request_audio_capture() -> Option<bool> {
-    tcc_request("kTCCServiceAudioCapture")
+    tcc_request(TCC_SERVICE_AUDIO_CAPTURE)
 }
 
 /// AudioCap, Hyprnote and screenpipe all read the same three values out of
@@ -1152,7 +1213,7 @@ fn request_system_audio_with(
         observed.store(true, Ordering::Relaxed);
         return PermState::Granted;
     }
-    system_audio_state_with(true, || spi, observed.load(Ordering::Relaxed))
+    system_audio_state_with(true, || spi, || None, observed.load(Ordering::Relaxed))
 }
 
 /// Trigger the native prompt (or open Settings) for one permission and return
@@ -1398,18 +1459,35 @@ mod tests {
     #[test]
     fn preflight_helper_runs_only_on_its_exact_argument() {
         let args = |list: &[&str]| list.iter().map(|s| s.to_string()).collect::<Vec<_>>();
-        assert!(is_preflight_helper(&args(&[
-            "souffle",
-            PREFLIGHT_HELPER_ARG
-        ])));
+        for (helper_arg, service) in [
+            (
+                ACCESSIBILITY_PREFLIGHT_HELPER_ARG,
+                TCC_SERVICE_ACCESSIBILITY,
+            ),
+            (
+                AUDIO_CAPTURE_PREFLIGHT_HELPER_ARG,
+                TCC_SERVICE_AUDIO_CAPTURE,
+            ),
+            (MICROPHONE_PREFLIGHT_HELPER_ARG, TCC_SERVICE_MICROPHONE),
+        ] {
+            assert_eq!(
+                preflight_helper_service(&args(&["souffle", helper_arg])),
+                Some(service)
+            );
+            for list in [
+                &["souffle", helper_arg, "extra"][..],
+                &[helper_arg],
+                &["souffle", "run", helper_arg],
+            ] {
+                assert_eq!(try_run_preflight_helper(&args(list)), None, "{list:?}");
+            }
+        }
         for list in [
             &["souffle"][..],
             &["souffle", "-psn_0_123456"],
             &["souffle", "--internal-tcc-preflight"],
-            &["souffle", PREFLIGHT_HELPER_ARG, "extra"],
-            &[PREFLIGHT_HELPER_ARG],
+            &["souffle", "--internal-tcc-preflight-audio"],
         ] {
-            assert!(!is_preflight_helper(&args(list)), "{list:?}");
             assert_eq!(try_run_preflight_helper(&args(list)), None, "{list:?}");
         }
     }
@@ -1788,6 +1866,24 @@ mod tests {
         );
     }
 
+    /// SOU-367: macOS keeps the refusal it gave this process. A fresh one
+    /// tells a grant given since, which only a relaunch makes effective.
+    #[test]
+    fn a_microphone_grant_this_process_missed_asks_for_a_relaunch() {
+        let refused_then = |fresh| microphone_status_with(PermState::Denied, || fresh);
+        assert_eq!(
+            refused_then(Some(PermState::Granted)),
+            PermState::GrantedStale
+        );
+        for fresh in [Some(PermState::Denied), Some(PermState::Unknown), None] {
+            assert_eq!(refused_then(fresh), PermState::Denied, "{fresh:?}");
+        }
+        for settled in [PermState::Granted, PermState::Unknown] {
+            let status = microphone_status_with(settled, || panic!("only a refusal is re-read"));
+            assert_eq!(status, settled);
+        }
+    }
+
     /// AC5: the reported failure was a process that read NotDetermined two
     /// seconds before the user granted the permission and kept returning it
     /// from the AVFoundation cache, so the row showed "Grant" forever. A
@@ -1834,7 +1930,63 @@ mod tests {
             (PermState::Denied, PermState::Denied),
             (PermState::Unknown, PermState::Unknown),
         ] {
-            assert_eq!(system_audio_state_with(true, || Some(raw), false), expected);
+            assert_eq!(
+                system_audio_state_with(true, || Some(raw), || None, false),
+                expected
+            );
+        }
+    }
+
+    /// SOU-309: libTCC never caches a "granted" reply, so it needs no helper.
+    /// Any other in-process answer can be a cached leftover, and a fresh
+    /// process decides.
+    #[test]
+    fn system_audio_rereads_every_answer_short_of_granted() {
+        let helper_calls = Cell::new(0);
+        for observed in [false, true] {
+            assert_eq!(
+                system_audio_state_with(
+                    true,
+                    || Some(PermState::Granted),
+                    counted(&helper_calls, Some(PermState::Denied)),
+                    observed
+                ),
+                PermState::Granted
+            );
+        }
+        assert_eq!(helper_calls.get(), 0, "a grant spawns nothing");
+
+        for cached in [PermState::Denied, PermState::Unknown] {
+            assert_eq!(
+                system_audio_state_with(
+                    true,
+                    || Some(cached),
+                    counted(&helper_calls, Some(PermState::Granted)),
+                    false
+                ),
+                PermState::Granted,
+                "cached {cached:?}"
+            );
+        }
+        assert_eq!(
+            system_audio_state_with(
+                true,
+                || Some(PermState::Unknown),
+                counted(&helper_calls, Some(PermState::Denied)),
+                false
+            ),
+            PermState::Denied
+        );
+        assert_eq!(helper_calls.get(), 3);
+    }
+
+    #[test]
+    fn a_system_audio_helper_that_cannot_answer_keeps_the_in_process_value() {
+        for cached in [PermState::Denied, PermState::Unknown] {
+            assert_eq!(
+                system_audio_state_with(true, || Some(cached), || None, false),
+                cached
+            );
         }
     }
 
@@ -1844,37 +1996,60 @@ mod tests {
     #[test]
     fn system_audio_without_the_spi_reads_unknown_and_never_probes() {
         assert_eq!(
-            system_audio_state_with(true, || None, false),
+            system_audio_state_with(
+                true,
+                || None,
+                || panic!("no SPI in process means none in the helper either"),
+                false
+            ),
             PermState::Unknown,
             "a null dlsym must degrade to Unknown, not panic and not probe"
         );
     }
 
-    /// The one case the read cannot answer on its own: no SPI, but this
-    /// process mounted the tap itself and saw the grant. Without this the row
-    /// would stick on "Grant" forever (SOU-120). A later SPI `Denied` must
-    /// not bounce it either: AudioCapture changes take effect on Quit &
-    /// Reopen, and a false Denied after an Accessibility round-trip left the
-    /// row on Grant while CreateProcessTap still succeeded.
+    /// The cases no read can answer: no SPI, or a refusal no fresh process
+    /// could re-read, while this process saw the grant itself. Without this
+    /// the row would stick on "Grant" forever (SOU-120), or bounce back to it
+    /// on a false Denied after an Accessibility round-trip while
+    /// CreateProcessTap still succeeded (SOU-130).
     #[test]
-    fn system_audio_uses_a_grant_this_process_observed() {
+    fn system_audio_uses_a_grant_this_process_observed_when_nothing_fresh_answers() {
         assert_eq!(
-            system_audio_state_with(true, || None, true),
+            system_audio_state_with(
+                true,
+                || None,
+                || panic!("no SPI in process means none in the helper either"),
+                true
+            ),
             PermState::Granted
         );
+        for cached in [PermState::Unknown, PermState::Denied] {
+            assert_eq!(
+                system_audio_state_with(true, || Some(cached), || None, true),
+                PermState::Granted,
+                "an observed grant must survive an unverified SPI {cached:?}"
+            );
+        }
+    }
+
+    /// SOU-309 AC2: a fresh answer is TCC's current verdict, so it beats a
+    /// grant this process observed earlier in the session.
+    #[test]
+    fn a_fresh_system_audio_refusal_beats_an_observed_grant() {
+        for fresh in [PermState::Denied, PermState::Unknown] {
+            assert_eq!(
+                system_audio_state_with(true, || Some(PermState::Denied), || Some(fresh), true),
+                fresh
+            );
+        }
         assert_eq!(
-            system_audio_state_with(true, || Some(PermState::Unknown), true),
+            system_audio_state_with(
+                true,
+                || Some(PermState::Denied),
+                || Some(PermState::Granted),
+                true
+            ),
             PermState::Granted
-        );
-        assert_eq!(
-            system_audio_state_with(true, || Some(PermState::Denied), true),
-            PermState::Granted,
-            "an observed grant must survive a mid-session SPI Denied"
-        );
-        assert_eq!(
-            system_audio_state_with(true, || Some(PermState::Denied), false),
-            PermState::Denied,
-            "without an observed grant, Denied is honest"
         );
     }
 
@@ -1973,6 +2148,7 @@ mod tests {
             system_audio_state_with(
                 false,
                 || panic!("an unsupported OS must not be asked"),
+                || panic!("an unsupported OS must not spawn a helper"),
                 true
             ),
             PermState::Unsupported

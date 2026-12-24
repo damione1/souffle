@@ -1,0 +1,39 @@
+---
+pagination: { data: locales, size: 1, alias: loc }
+permalink: "{{ loc.dir }}og.html"
+eleventyExcludeFromCollections: true
+---
+{% from "icons.njk" import logo %}
+{% from "mocks/mocks.njk" import meeting %}
+<!doctype html>
+<html lang="{{ locale.htmlLang }}">
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="/css/site.css">
+  <link rel="stylesheet" href="/css/mocks.css">
+  {% if locale.script == "extended" %}<link rel="stylesheet" href="/css/inter-faces.css">
+  <link rel="stylesheet" href="/css/inter.css">{% endif %}
+  <style>
+    body { width: 1200px; height: 630px; overflow: hidden; background: var(--amber); position: relative; }
+    .og-top { height: 75px; padding: 0 47px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--rule); }
+    .og-top .wordmark span { font-size: 20px; }
+    .og-top .t-3xs { font-size: 12.5px; }
+    .og-text { position: absolute; left: 44px; top: 75px; bottom: 0; width: 500px; display: flex; flex-direction: column; justify-content: center; gap: 24px; }
+    .og-text .t-s { font-size: 18px; line-height: 1.32; }
+    .og-foot { display: flex; flex-wrap: wrap; gap: 6px 18px; padding-top: 13px; border-top: 1px solid var(--rule); font-size: 12.5px; }
+    .og-window { position: absolute; left: 560px; top: 179px; width: 641px; }
+    .og-window .win { border-radius: 14px 14px 0 0; }
+  </style>
+</head>
+<body>
+  <div class="og-top"><span class="wordmark">{{ logo(28) }}<span>{{ site.name }}</span></span><span class="t-3xs">{{ t.hero.badge }}</span></div>
+  <div class="og-text">
+    <h1 class="t-xl" data-fit>{% for line in t.hero.titleLines %}<span class="hl">{{ line }}</span>{% endfor %}</h1>
+    <p class="t-s">{{ t.hero.sub }}</p>
+    <p class="og-foot t-3xs"><b>usesouffle.app</b><span>{{ t.hero.note }}</span></p>
+  </div>
+  <div class="og-window">{{ meeting(t) }}</div>
+  <script src="/js/site.js"></script>
+  <script src="/js/mocks.js"></script>
+</body>
+</html>

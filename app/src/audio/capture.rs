@@ -283,6 +283,15 @@ const PEAK_CHUNKS_PER_SECOND: usize = 2 * (1000 / MEETING_TICK.as_millis() as us
 /// chunks do not provide a strict byte or duration bound.
 pub const AUDIO_QUEUE_CAPACITY: usize = AUDIO_BACKLOG_CAP_SECONDS as usize * PEAK_CHUNKS_PER_SECOND;
 
+/// Queue slots audio can never take, as its budget stops at
+/// [`AUDIO_QUEUE_CAPACITY`]: a session's end or failure still fits when the
+/// engine reads nothing.
+const CONTROL_MESSAGE_ROOM: usize = 64;
+
+/// What the user is told once the capture thread is dead: only a restart of
+/// the app brings it back. `error_labels.slint` translates it.
+pub const CAPTURE_WORKER_GONE: &str = "AUDIO_CAPTURE_GONE";
+
 /// Admission is measured in lane chunks, independently of message count.
 #[derive(Debug)]
 pub(crate) struct AudioQueueBudget {
@@ -478,7 +487,7 @@ const LEVEL_EMIT_INTERVAL: Duration = Duration::from_millis(66);
 /// while the UI still claims to be recording. ~10s at the `MIC_CHECK_INTERVAL`
 /// cadence — failures closer together than that interval do not increment
 /// the counter (a BT/dock DeviceList burst must not burn the 5 slots in ms
-/// and then kill the capture thread for the process lifetime).
+/// and then end the session).
 const DICTATION_ABORT_AFTER_FAILURES: u32 = 5;
 
 /// `spawn_tap` can block this thread for up to 5s. A missing tap is retried
@@ -854,6 +863,126 @@ fn mic_open_is_busy<T>(
         .any(|p| p.device_name == device_name && p.open.is_running())
 }
 
+/// Opens still inside CoreAudio after the caller stopped waiting for them,
+/// and what a meeting needs to put a late value to work. Generic over the
+/// value and the adoption so the poll, adopt and reap sequence runs without
+/// a device.
+struct MicOpenSlot<T, A> {
+    /// The `mic-open` worker of the last attempt, once the caller stopped
+    /// waiting for it. A new open *of the same device* is refused while it
+    /// runs, so a wedged device cannot stack one stuck thread and one AUHAL
+    /// per retry; on a meeting it is also where the stream comes from when
+    /// the device finally answers.
+    pending: Option<PendingMicOpen<T>>,
+    /// Abandoned opens still inside CoreAudio, left behind when an open of
+    /// another device started. Nothing is waited for from them any more;
+    /// they are kept only so a new open of their device stays `Busy`, and
+    /// dropped as soon as their worker returns.
+    orphans: Vec<PendingMicOpen<T>>,
+    /// Everything needed to put a late stream to work, set when a meeting
+    /// gave up waiting for one. Absent on the dictation path, which has
+    /// nothing to adopt into and ends the session instead.
+    adoption: Option<A>,
+}
+
+/// A value the kept open delivered after the caller stopped waiting, with
+/// the adoption that was held for it, if any.
+struct LateMicOpen<T, A> {
+    value: T,
+    adoption: Option<A>,
+    elapsed_ms: u64,
+}
+
+impl<T, A> MicOpenSlot<T, A> {
+    fn new() -> Self {
+        Self {
+            pending: None,
+            orphans: Vec::new(),
+            adoption: None,
+        }
+    }
+
+    /// Keep the adoption of an open that ran past the bound: `poll` hands
+    /// it over if the device ever answers. Only a timeout gets here with an
+    /// open of its own; `Busy` belongs to an earlier attempt whose adoption
+    /// is already held, and must not clobber it.
+    fn hold_adoption(&mut self, error: &MicOpenError, adoption: A) {
+        if matches!(error, MicOpenError::TimedOut(_)) {
+            self.adoption = Some(adoption);
+        }
+    }
+
+    /// Look at the kept open once. Anything but an open still inside
+    /// CoreAudio clears it along with its adoption; a delivered value is
+    /// handed back with that adoption.
+    fn poll(&mut self) -> Option<LateMicOpen<T, A>> {
+        let pending = &self.pending.as_ref()?.open;
+        let elapsed_ms = pending.elapsed().as_millis() as u64;
+        // Asked first, and on purpose: a worker that sends and exits between
+        // the look and this question would otherwise be read as a dead end
+        // while its value sits unread in the channel.
+        let was_running = pending.is_running();
+        let value = match pending.try_take() {
+            Ok(None) if was_running => return None,
+            Ok(None) => None,
+            Ok(Some(value)) => Some(value),
+            Err(error) => {
+                warn!(elapsed_ms, error, "Late microphone open failed");
+                None
+            }
+        };
+        self.pending = None;
+        let adoption = self.adoption.take();
+        value.map(|value| LateMicOpen {
+            value,
+            adoption,
+            elapsed_ms,
+        })
+    }
+
+    /// Forget a worker that has come back. Keeping a finished one only hides
+    /// the next open behind a guard that no longer guards anything.
+    ///
+    /// Drains first: a value delivered between the last `poll` and here (the
+    /// gap inside `check_mic_health` between poll and `start`) would
+    /// otherwise be dropped with the receiver and never released: the cpal
+    /// 0.15 `StreamInner` leak, and a missed adoption.
+    fn reap(&mut self) -> Option<LateMicOpen<T, A>> {
+        self.orphans.retain(|p| p.open.is_running());
+        if self
+            .pending
+            .as_ref()
+            .is_none_or(|pending| pending.open.is_running())
+        {
+            return None;
+        }
+        let delivered = self
+            .pending
+            .take()
+            .and_then(|mut pending| pending.open.abandon());
+        let adoption = self.adoption.take();
+        delivered.map(|value| LateMicOpen {
+            value,
+            adoption,
+            elapsed_ms: 0,
+        })
+    }
+
+    /// Abandon the current open and, while its worker still runs, keep it
+    /// among the orphans keyed by its device. Drains before forgetting, same
+    /// reason as `reap`: the value it returns was delivered between the last
+    /// look and now, and the worker will not release it.
+    fn orphan(&mut self) -> Option<T> {
+        let mut pending = self.pending.take()?;
+        self.adoption = None;
+        let delivered = pending.open.abandon();
+        if pending.open.is_running() {
+            self.orphans.push(pending);
+        }
+        delivered
+    }
+}
+
 /// What the UI is told about an open that did not yield a stream. A refusal
 /// by cpal is not a stall: the device answered, and a retry may work.
 fn mic_stall_kind(error: &MicOpenError) -> Option<MicStallKind> {
@@ -1136,6 +1265,202 @@ mod mic_open_tests {
             );
             std::thread::sleep(Duration::from_millis(5));
         }
+    }
+
+    /// A slot as a meeting leaves it after a timeout: the open still out,
+    /// and the adoption of session 9 on the built-in microphone held for it.
+    fn slot_waiting_on(pending: PendingMicOpen<u32>) -> MicOpenSlot<u32, (u64, &'static str)> {
+        let mut slot = MicOpenSlot::new();
+        slot.pending = Some(pending);
+        slot.hold_adoption(
+            &MicOpenError::TimedOut(MIC_OPEN_TIMEOUT),
+            (9, "BuiltInMicrophoneDevice"),
+        );
+        slot
+    }
+
+    fn verdict_for(
+        late: &LateMicOpen<u32, (u64, &'static str)>,
+        active_session: Option<u64>,
+        current_device: &str,
+    ) -> AdoptionVerdict {
+        let (session, device) = late
+            .adoption
+            .expect("the held adoption must come with the value");
+        adoption_verdict(AdoptionContext {
+            adoption_session: session,
+            active_session,
+            meeting_session: Some(session),
+            adoption_device: Some(device),
+            current_device: Some(current_device),
+            has_stream: false,
+        })
+    }
+
+    /// The `cb8e105` guard: a worker that delivered and returned between two
+    /// looks must hand its value over at the reap, not drop it unreleased.
+    #[test]
+    fn a_reap_hands_over_what_a_finished_open_delivered() {
+        let (pending, release) = stuck_open("Dock Mic");
+        let mut slot = slot_waiting_on(pending);
+        let _ = release.send(());
+        wait_finished(slot.pending.as_ref().unwrap());
+
+        let late = slot
+            .reap()
+            .expect("the value a finished open delivered must not be forgotten");
+        assert_eq!(late.value, OPENED);
+        assert_eq!(late.adoption, Some((9, "BuiltInMicrophoneDevice")));
+        assert!(slot.pending.is_none(), "a finished worker guards nothing");
+        assert!(slot.adoption.is_none());
+    }
+
+    #[test]
+    fn a_reap_leaves_an_open_still_out_alone_and_drops_returned_orphans() {
+        let (pending, _release) = stuck_open("Dock Mic");
+        let mut slot = slot_waiting_on(pending);
+        let (orphan, release_orphan) = stuck_open("AirPods");
+        slot.orphans.push(orphan);
+        let _ = release_orphan.send(());
+        wait_finished(&slot.orphans[0]);
+
+        assert!(slot.reap().is_none());
+        assert!(slot.pending.is_some(), "the open is still inside CoreAudio");
+        assert!(slot.adoption.is_some(), "the meeting still waits on it");
+        assert!(slot.orphans.is_empty(), "a returned orphan guards nothing");
+    }
+
+    #[test]
+    fn a_poll_waits_while_the_open_is_still_out() {
+        let (pending, _release) = stuck_open("Dock Mic");
+        let mut slot = slot_waiting_on(pending);
+
+        assert!(slot.poll().is_none());
+        assert!(slot.pending.is_some());
+        assert_eq!(slot.adoption, Some((9, "BuiltInMicrophoneDevice")));
+    }
+
+    /// A worker that sent and returned before the poll looked is read as a
+    /// delivery, never as a dead end, and its value goes to the meeting that
+    /// held an adoption for it.
+    #[test]
+    fn a_poll_hands_a_late_value_to_the_meeting_waiting_for_it() {
+        let (pending, release) = stuck_open("Dock Mic");
+        let mut slot = slot_waiting_on(pending);
+        let _ = release.send(());
+        wait_finished(slot.pending.as_ref().unwrap());
+
+        let late = slot.poll().expect("a delivered value must be handed over");
+        assert_eq!(late.value, OPENED);
+        assert!(slot.pending.is_none());
+        assert!(slot.adoption.is_none());
+        assert_eq!(
+            verdict_for(&late, Some(9), "BuiltInMicrophoneDevice"),
+            AdoptionVerdict::Install
+        );
+    }
+
+    #[test]
+    fn a_poll_hands_over_a_value_the_world_moved_away_from_for_release() {
+        for (what, active_session, current_device) in [
+            ("session ended", None, "BuiltInMicrophoneDevice"),
+            ("device changed", Some(9), "AirPodsDevice"),
+        ] {
+            let (pending, release) = stuck_open("Dock Mic");
+            let mut slot = slot_waiting_on(pending);
+            let _ = release.send(());
+            wait_finished(slot.pending.as_ref().unwrap());
+
+            let late = slot
+                .poll()
+                .unwrap_or_else(|| panic!("{what}: the value must come back to be released"));
+            assert!(
+                matches!(
+                    verdict_for(&late, active_session, current_device),
+                    AdoptionVerdict::Release(_)
+                ),
+                "{what}: a stream nobody can use must be released"
+            );
+            assert!(slot.pending.is_none() && slot.adoption.is_none());
+        }
+    }
+
+    #[test]
+    fn a_poll_clears_an_open_that_failed_late() {
+        let (pending, opened) = open_with_timeout(
+            Duration::from_millis(20),
+            |_abandoned| {
+                std::thread::sleep(Duration::from_millis(100));
+                Err::<u32, String>("Failed to start stream: device gone".into())
+            },
+            |_| {},
+        );
+        assert!(matches!(opened, Err(MicOpenError::TimedOut(_))));
+        let pending = PendingMicOpen {
+            device_name: "Dock Mic".into(),
+            open: pending.expect("a spawned worker must be handed back"),
+        };
+        wait_finished(&pending);
+        let mut slot = slot_waiting_on(pending);
+
+        assert!(slot.poll().is_none());
+        assert!(slot.pending.is_none(), "a failed open guards nothing");
+        assert!(slot.adoption.is_none(), "nothing will arrive for it");
+    }
+
+    /// Nobody listening any more and the worker gone: a dead end, cleared
+    /// rather than kept as a guard on a device that has answered.
+    #[test]
+    fn a_poll_clears_a_returned_open_nobody_listens_to() {
+        let (mut pending, release) = stuck_open("Dock Mic");
+        assert_eq!(pending.open.abandon(), None);
+        let _ = release.send(());
+        wait_finished(&pending);
+        let mut slot = slot_waiting_on(pending);
+
+        assert!(slot.poll().is_none());
+        assert!(slot.pending.is_none());
+        assert!(slot.adoption.is_none());
+    }
+
+    /// Only a timeout leaves an open of its own out. A `Busy` start belongs
+    /// to the earlier attempt whose adoption is already held.
+    #[test]
+    fn only_a_timeout_replaces_the_held_adoption() {
+        let mut slot = MicOpenSlot::<u32, u64>::new();
+        slot.hold_adoption(&MicOpenError::TimedOut(MIC_OPEN_TIMEOUT), 9);
+        for refused in [
+            MicOpenError::Busy,
+            MicOpenError::Parked,
+            MicOpenError::Failed("gone".into()),
+        ] {
+            slot.hold_adoption(&refused, 10);
+            assert_eq!(slot.adoption, Some(9), "{refused} clobbered the adoption");
+        }
+        slot.hold_adoption(&MicOpenError::TimedOut(MIC_OPEN_TIMEOUT), 11);
+        assert_eq!(slot.adoption, Some(11));
+    }
+
+    #[test]
+    fn orphaning_releases_what_was_delivered_and_keeps_only_a_running_worker() {
+        let (pending, release) = stuck_open("Dock Mic");
+        let mut slot = slot_waiting_on(pending);
+        let _ = release.send(());
+        wait_finished(slot.pending.as_ref().unwrap());
+        assert_eq!(slot.orphan(), Some(OPENED), "the caller must release it");
+        assert!(slot.orphans.is_empty(), "a returned worker guards nothing");
+        assert!(slot.adoption.is_none());
+
+        let (pending, _release) = stuck_open("AirPods");
+        let mut slot = slot_waiting_on(pending);
+        assert_eq!(slot.orphan(), None);
+        assert!(slot.pending.is_none());
+        assert!(slot.adoption.is_none());
+        assert_eq!(
+            slot.orphans.len(),
+            1,
+            "a running worker keeps its device Busy"
+        );
     }
 
     /// SOU-126 AC1/AC2: a stuck open refuses its own device only.
@@ -2504,25 +2829,13 @@ pub struct AudioCapture {
     /// resolves back to the same wedged device does not hand it a fresh
     /// bound to burn (the app's own tap churn emits those events).
     mic_open_timed_out: Option<(String, Instant)>,
-    /// The `mic-open` worker of the last attempt, once the caller stopped
-    /// waiting for it. A new open *of the same device* is refused while it
-    /// runs, so a wedged device cannot stack one stuck thread and one AUHAL
-    /// per retry; on a meeting it is also where the stream comes from when
-    /// the device finally answers.
-    mic_open_pending: Option<PendingMicOpen<Stream>>,
-    /// Abandoned opens still inside CoreAudio, left behind when an open of
-    /// another device started. Nothing is waited for from them any more;
-    /// they are kept only so a new open of their device stays `Busy`, and
-    /// dropped as soon as their worker returns.
-    mic_open_orphans: Vec<PendingMicOpen<Stream>>,
+    /// Opens still inside CoreAudio after the caller stopped waiting, and
+    /// what a meeting needs to put the late stream to work.
+    mic_open: MicOpenSlot<Stream, MicAdoption>,
     /// The stall the current `start` hit, if any. Tells a device that is not
     /// answering from one that refused outright, for the device this start
     /// targeted only: a stuck open on another device says nothing about it.
     start_stall: Option<MicStallKind>,
-    /// Everything needed to put a late stream to work, set when a meeting
-    /// gave up waiting for one. Absent on the dictation path, which has
-    /// nothing to adopt into and ends the session instead.
-    mic_open_adoption: Option<MicAdoption>,
     /// Set by the cpal error callback when the stream dies (e.g. its device
     /// disappeared); the next mic health check rebuilds the capture leg.
     stream_failed: Arc<std::sync::atomic::AtomicBool>,
@@ -2539,31 +2852,44 @@ pub struct AudioCapture {
     /// Bursts of CoreAudio DeviceList / DefaultInput notifications must not
     /// increment the counter faster than `MIC_CHECK_INTERVAL`.
     last_counted_failure: Option<Instant>,
-    /// Shared with the engine actor. Set right before this thread exits
-    /// after giving up on an unrecoverable microphone, so the actor's
-    /// AudioGone handler can surface a mic-specific message instead of its
-    /// generic fallback.
+    /// Shared with the engine actor. Holds the panic that ends this thread,
+    /// for the log line of the actor's AudioGone handler.
     audio_gone_reason: Arc<Mutex<Option<String>>>,
+    /// Test-only: answers a start in place of the hardware.
+    #[cfg(test)]
+    scripted_start: Option<ScriptedStart>,
 }
+
+#[cfg(test)]
+type ScriptedStart = Box<dyn FnMut(&mut AudioCapture, u64) -> Result<(), String>>;
 
 impl AudioCapture {
     /// Spawn the audio thread. Returns channels for commanding it and receiving audio.
     /// `dropped_counter` is incremented for every chunk lost to a full channel;
     /// the engine actor resets and reads it for health reporting.
-    /// `audio_gone_reason` is shared with the engine actor: this thread sets
-    /// it right before an unrecoverable failure ends the whole capture
-    /// thread, so the actor's `AudioGone` handler can surface a specific
-    /// message instead of its generic fallback.
+    /// `audio_gone_reason` is shared with the engine actor: a panic that ends
+    /// this thread leaves its diagnostic there.
     pub fn spawn(
         audio_rms: Arc<AtomicU32>,
         dropped_counter: Arc<AtomicU64>,
         audio_gone_reason: Arc<Mutex<Option<String>>>,
     ) -> Result<(Sender<AudioCommand>, AudioReceiver), String> {
+        Self::spawn_with(audio_rms, dropped_counter, audio_gone_reason, |_| {})
+    }
+
+    /// `prepare` runs on the audio thread, before its first command.
+    fn spawn_with(
+        audio_rms: Arc<AtomicU32>,
+        dropped_counter: Arc<AtomicU64>,
+        audio_gone_reason: Arc<Mutex<Option<String>>>,
+        prepare: impl FnOnce(&mut Self) + Send + 'static,
+    ) -> Result<(Sender<AudioCommand>, AudioReceiver), String> {
         let (cmd_tx, cmd_rx) = crossbeam_channel::unbounded::<AudioCommand>();
         // Bounded channel: many small chunks per second from cpal; inference (Kyutai/Metal)
         // can lag real-time. If this fills, try_send drops audio while RMS/waveform still
         // updates — use a generous bound so the inference thread can catch up.
-        let (audio_tx, audio_rx) = crossbeam_channel::bounded::<AudioMessage>(AUDIO_QUEUE_CAPACITY);
+        let (audio_tx, audio_rx) =
+            crossbeam_channel::bounded::<AudioMessage>(AUDIO_QUEUE_CAPACITY + CONTROL_MESSAGE_ROOM);
 
         let audio_budget = AudioQueueBudget::new(AUDIO_QUEUE_CAPACITY);
         let audio_receiver = AudioReceiver {
@@ -2600,10 +2926,8 @@ impl AudioCapture {
                     last_mic_callback_ms: Arc::new(AtomicU64::new(0)),
                     route_attempt_uid: None,
                     mic_open_timed_out: None,
-                    mic_open_pending: None,
-                    mic_open_orphans: Vec::new(),
+                    mic_open: MicOpenSlot::new(),
                     start_stall: None,
-                    mic_open_adoption: None,
                     stream_failed: Arc::new(std::sync::atomic::AtomicBool::new(false)),
                     last_mic_check: Instant::now(),
                     level_throttle: AudioLevelThrottle::new(),
@@ -2611,7 +2935,10 @@ impl AudioCapture {
                     mic_loss_warned: false,
                     last_counted_failure: None,
                     audio_gone_reason,
+                    #[cfg(test)]
+                    scripted_start: None,
                 };
+                prepare(&mut capture);
 
                 // Block on commands while idle; during sessions, wake
                 // periodically to run the meeting mixer and mic health checks.
@@ -2649,12 +2976,7 @@ impl AudioCapture {
                                 }
                                 if capture.last_mic_check.elapsed() >= MIC_CHECK_INTERVAL {
                                     capture.last_mic_check = Instant::now();
-                                    if capture.check_mic_health(MicCheckTrigger::Tick) {
-                                        tracing::error!(
-                                            "Microphone unrecoverable; ending session to keep the app alive"
-                                        );
-                                        break;
-                                    }
+                                    capture.check_mic_health(MicCheckTrigger::Tick);
                                 }
                                 capture.emit_throttled_audio_level();
                                 continue;
@@ -2711,8 +3033,7 @@ impl AudioCapture {
                                 // saved" — which is false: nothing was
                                 // recorded, and the reason was never shown.
                                 if !capture_system_audio && capture.mic_open_stalled() {
-                                    capture.abort_after_failed_start(e);
-                                    break;
+                                    capture.fail_session(session_id, e);
                                 }
                             }
                         }
@@ -2733,21 +3054,13 @@ impl AudioCapture {
                                 info!("Clamshell-mode microphone preference cleared");
                             }
                             capture.clamshell_device = uid;
-                            if capture.refresh_input_route() {
-                                break;
-                            }
+                            capture.refresh_input_route();
                         }
                         AudioCommand::SetInputPolicy { priority } => {
                             capture.input_priority = priority;
-                            if capture.refresh_input_route() {
-                                break;
-                            }
+                            capture.refresh_input_route();
                         }
-                        AudioCommand::RefreshInputRoute => {
-                            if capture.refresh_input_route() {
-                                break;
-                            }
-                        }
+                        AudioCommand::RefreshInputRoute => capture.refresh_input_route(),
                     }
                 }
 
@@ -2841,10 +3154,10 @@ impl AudioCapture {
         // Not `reap_pending_mic_open`: this runs mid-start, where a late
         // stream must be released, never adopted into the session being
         // rebuilt.
-        self.mic_open_orphans.retain(|p| p.open.is_running());
+        self.mic_open.orphans.retain(|p| p.open.is_running());
         if mic_open_is_busy(
-            self.mic_open_pending.as_ref(),
-            &self.mic_open_orphans,
+            self.mic_open.pending.as_ref(),
+            &self.mic_open.orphans,
             device_name,
         ) {
             return Err(MicOpenError::Busy);
@@ -2866,7 +3179,7 @@ impl AudioCapture {
         // Kept, not abandoned: the caller decides. A meeting waits for it on
         // its own clock (`poll_pending_mic_open`); everything else abandons
         // it right away.
-        self.mic_open_pending = pending.map(|open| PendingMicOpen {
+        self.mic_open.pending = pending.map(|open| PendingMicOpen {
             device_name: device_name.to_string(),
             open,
         });
@@ -2928,15 +3241,15 @@ impl AudioCapture {
     /// all, so the common path does not enumerate twice. A target that
     /// cannot be resolved here is left to the normal path to report.
     fn start_target_is_busy(&self) -> Option<String> {
-        if self.mic_open_pending.is_none() && self.mic_open_orphans.is_empty() {
+        if self.mic_open.pending.is_none() && self.mic_open.orphans.is_empty() {
             return None;
         }
         let known_devices = list_input_devices_impl();
         let device = self.find_device(&known_devices).ok()?;
         let (_, device_name) = Self::resolved_device_identity(&device, &known_devices);
         mic_open_is_busy(
-            self.mic_open_pending.as_ref(),
-            &self.mic_open_orphans,
+            self.mic_open.pending.as_ref(),
+            &self.mic_open.orphans,
             &device_name,
         )
         .then_some(device_name)
@@ -3033,6 +3346,13 @@ impl AudioCapture {
         self.mic_device_object_id = None;
         self.last_mic_callback_ms
             .store(unix_now_ms(), Ordering::Relaxed);
+
+        #[cfg(test)]
+        if let Some(mut script) = self.scripted_start.take() {
+            let started = script(self, session_id);
+            self.scripted_start = Some(script);
+            return started;
+        }
 
         let known_devices = list_input_devices_impl();
         if capture_system_audio {
@@ -3489,24 +3809,17 @@ impl AudioCapture {
                 self.active_session_id.store(0, Ordering::Release);
                 let (dead_prod, dead_cons) = HeapRb::<f32>::new(1).split();
                 drop(dead_prod);
-                if matches!(e, MicOpenError::TimedOut(_)) {
-                    // This attempt's open is still inside CoreAudio. Keep its
-                    // ring: `poll_pending_mic_open` hands it to the mixer if
-                    // the device ever answers, and only then is the gate
-                    // reopened. Only a timeout gets here with an open of its
-                    // own; `Busy` belongs to an earlier attempt whose ring is
-                    // already held, and must not clobber it.
-                    self.mic_open_adoption = Some(MicAdoption {
+                self.mic_open.hold_adoption(
+                    &e,
+                    MicAdoption {
                         session_id,
                         device_uid: self.mic_device_uid.clone(),
                         mic_cons,
                         sample_rate,
                         channels,
                         mic_gain,
-                    });
-                } else {
-                    drop(mic_cons);
-                }
+                    },
+                );
                 (dead_cons, Some(e.to_string()))
             }
         };
@@ -3637,15 +3950,13 @@ impl AudioCapture {
     /// The session keeps its id, so the engine actor sees one continuous
     /// stream; at most a couple of seconds of audio are lost.
     ///
-    /// Returns `true` if the microphone is unrecoverable and has no other
-    /// audio source to fall back on (dictation): the session has already
-    /// been ended and the caller must break its run loop so the whole
-    /// thread exits. Returns `false` in every other case, including a
-    /// meeting session that lost its mic but keeps retrying while the
-    /// system-audio leg still captures the other participants.
-    fn check_mic_health(&mut self, trigger: MicCheckTrigger) -> bool {
+    /// A microphone that stays unrecoverable with no other audio source to
+    /// fall back on (dictation) fails the session, never this thread. A
+    /// meeting that lost its mic keeps retrying while the system-audio leg
+    /// still captures the other participants.
+    fn check_mic_health(&mut self, trigger: MicCheckTrigger) {
         let Some(params) = self.active_params.clone() else {
-            return false;
+            return;
         };
 
         #[cfg(all(target_os = "macos", feature = "experimental-native-aec"))]
@@ -3663,7 +3974,7 @@ impl AudioCapture {
         // rebuild decision: the session has a microphone again and there is
         // nothing to rebuild.
         self.poll_pending_mic_open();
-        self.mic_open_orphans.retain(|p| p.open.is_running());
+        self.mic_open.orphans.retain(|p| p.open.is_running());
 
         // The session's device is still inside CoreAudio from a timed-out
         // open: rebuilding it would only hit `Busy` and climb the mic-loss
@@ -3673,15 +3984,15 @@ impl AudioCapture {
         // does not enumerate for that, the wedged device being one of those
         // it would have to ask.
         let session_open_out = self.mic_device_name.as_deref().is_some_and(|name| {
-            mic_open_is_busy(self.mic_open_pending.as_ref(), &self.mic_open_orphans, name)
+            mic_open_is_busy(self.mic_open.pending.as_ref(), &self.mic_open.orphans, name)
         });
         if session_open_out {
             match trigger {
-                MicCheckTrigger::Tick => return false,
+                MicCheckTrigger::Tick => return,
                 MicCheckTrigger::RouteEvent => {
                     let resolved = self.resolved_input_uid(&list_input_devices_impl());
                     if resolved.is_none() || resolved == self.mic_device_uid {
-                        return false;
+                        return;
                     }
                 }
             }
@@ -3715,7 +4026,7 @@ impl AudioCapture {
             && resolved != self.route_attempt_uid;
 
         if !should_rebuild_mic(failed, stale, replaced, not_alive, resolved_changed) {
-            return false;
+            return;
         }
 
         if resolved_changed {
@@ -3757,7 +4068,6 @@ impl AudioCapture {
                         resolved, self.mic_device_uid
                     );
                 }
-                false
             }
             Err(e) => {
                 // start() may have dropped the tap before failing (no owned
@@ -3768,7 +4078,7 @@ impl AudioCapture {
                 self.report_start_failure(params.capture_system_audio, &e);
                 if params.capture_system_audio && MeetingBackend::selected().requires_microphone() {
                     self.fail_session(params.session_id, format!("Apple microphone could not be rebuilt: {e}. The recording so far was saved."));
-                    return false;
+                    return;
                 }
                 let (n, counted_at) = count_rebuild_failure(
                     self.mic_rebuild_failures,
@@ -3787,21 +4097,24 @@ impl AudioCapture {
                     has_fallback_audio(self.tap_is_live()),
                     self.mic_loss_warned,
                 ) {
-                    MicLossAction::KeepRetrying => false,
+                    MicLossAction::KeepRetrying => {}
                     MicLossAction::WarnOnce => {
                         self.mic_loss_warned = true;
                         self.emit_pipeline_warning(
                             "Microphone lost; still recording system audio.".to_string(),
                         );
-                        false
                     }
                     MicLossAction::Abort => {
                         warn!(
                             "Microphone unrecoverable after {} attempts; ending session",
                             self.mic_rebuild_failures
                         );
-                        self.abort_after_mic_loss();
-                        true
+                        self.fail_session(
+                            params.session_id,
+                            "The microphone was lost and could not be reconnected; \
+                             the recording so far was saved."
+                                .to_string(),
+                        );
                     }
                 }
             }
@@ -3812,13 +4125,7 @@ impl AudioCapture {
     /// Called on explicit route events (device pick, policy change, CoreAudio
     /// device-list or default-input change), so a previously non-converged
     /// target is fair game again.
-    ///
-    /// Returns `true` when the microphone is unrecoverable and the session
-    /// has been torn down: the caller must break the audio thread so the
-    /// actor observes AudioGone. Returning without exiting left the actor
-    /// waiting on a channel that never closed, and `Stop` could no longer
-    /// send EndOfStream (`active_params` was already cleared).
-    fn refresh_input_route(&mut self) -> bool {
+    fn refresh_input_route(&mut self) {
         self.route_attempt_uid = None;
         // The park is not cleared here. A route event is not evidence that
         // the wedged device recovered, and CoreAudio emits one every time
@@ -3828,14 +4135,8 @@ impl AudioCapture {
         // input is not delayed by it.
         if self.active_params.is_some() {
             self.last_mic_check = Instant::now();
-            if self.check_mic_health(MicCheckTrigger::RouteEvent) {
-                tracing::error!(
-                    "Microphone unrecoverable after input route change; ending session"
-                );
-                return true;
-            }
+            self.check_mic_health(MicCheckTrigger::RouteEvent);
         }
-        false
     }
 
     fn clear_mic_loss_ladder(&mut self) {
@@ -4076,12 +4377,9 @@ impl AudioCapture {
 
     /// Tear down all session state after a fatal, unrecoverable capture
     /// failure, without running any of the (possibly corrupt) flush paths.
-    /// Shared by the panic recovery path and the terminal mic-loss path:
-    /// both end with the caller breaking the audio thread's run loop, so
-    /// the thread exits and the engine actor observes the closed audio
-    /// channel (AudioGone) and recovers — salvaging the meeting accumulated
-    /// so far and surfacing a recoverable error — instead of the whole app
-    /// aborting.
+    /// Shared by the panic path, where the thread then exits and the engine
+    /// actor recovers from the closed audio channel (AudioGone), and by
+    /// `fail_session`, where the thread stays.
     fn teardown_session_state(&mut self) {
         self.active_session_id.store(0, Ordering::Release);
         self.audio_rms.store(0f32.to_bits(), Ordering::Relaxed);
@@ -4127,55 +4425,20 @@ impl AudioCapture {
         self.orphan_pending_mic_open("the session stopped waiting for it");
     }
 
-    /// Abandon the current open and, while its worker still runs, keep it
-    /// among the orphans keyed by its device. Drains before forgetting, same
-    /// reason as `reap_pending_mic_open`: a stream delivered in between would
-    /// otherwise drop without its `pause()`.
+    /// Abandon the current open, releasing a stream it delivered since the
+    /// last look: the worker will not release that one itself.
     fn orphan_pending_mic_open(&mut self, why: &str) {
-        let Some(mut pending) = self.mic_open_pending.take() else {
-            return;
-        };
-        self.mic_open_adoption = None;
-        if let Some(stream) = pending.open.abandon() {
-            // It answered between the last look and now, so the worker will
-            // not release it.
+        if let Some(stream) = self.mic_open.orphan() {
             release_late_mic_stream(stream, why);
-        }
-        if pending.open.is_running() {
-            self.mic_open_orphans.push(pending);
         }
     }
 
-    /// Drop a worker that has come back. Keeping a finished one only hides
-    /// the next open behind a guard that no longer guards anything.
-    ///
-    /// Drains first: a stream delivered between the last `poll_pending_mic_open`
-    /// and here (the gap inside `check_mic_health` between poll and `start`)
-    /// would otherwise be dropped with the receiver and never `pause()`d —
-    /// the cpal 0.15 `StreamInner` leak, and a missed adoption.
+    /// Drop a worker that has come back, installing what it delivered when
+    /// the meeting is still waiting on it and releasing it when the world
+    /// moved on (route change rebuild, etc.).
     fn reap_pending_mic_open(&mut self) {
-        self.mic_open_orphans.retain(|p| p.open.is_running());
-        let finished = self
-            .mic_open_pending
-            .as_ref()
-            .is_some_and(|pending| !pending.open.is_running());
-        if !finished {
-            return;
-        }
-        let delivered = self
-            .mic_open_pending
-            .as_mut()
-            .and_then(|pending| pending.open.abandon());
-        self.mic_open_pending = None;
-        // Prefer install when the meeting is still waiting on this open;
-        // release when the world moved on (route change rebuild, etc.).
-        if let Some(stream) = delivered {
-            if self.adopt_mic_stream(stream, 0) {
-                self.mic_open_timed_out = None;
-                self.clear_mic_loss_ladder();
-            }
-        } else {
-            self.mic_open_adoption = None;
+        if let Some(late) = self.mic_open.reap() {
+            self.adopt_late_mic_open(late);
         }
     }
 
@@ -4183,8 +4446,8 @@ impl AudioCapture {
     ///
     /// A meeting keeps running on the system-audio leg while the device is
     /// not answering, so the open is left out rather than abandoned: when
-    /// CoreAudio finally returns a stream — a minute later, in the case that
-    /// opened SOU-125 — the mic leg comes back without the user doing
+    /// CoreAudio finally returns a stream (a minute later, in the case that
+    /// opened SOU-125) the mic leg comes back without the user doing
     /// anything, and without another bound being spent to find out.
     ///
     /// Nothing the stream captured before this point can reach the session:
@@ -4193,35 +4456,15 @@ impl AudioCapture {
     /// stream from pushing frames minutes out of place and shifting the
     /// diarized lanes apart.
     fn poll_pending_mic_open(&mut self) {
-        let Some(PendingMicOpen { open: pending, .. }) = &self.mic_open_pending else {
-            return;
-        };
-        let elapsed_ms = pending.elapsed().as_millis() as u64;
-        // Asked first, and on purpose: a worker that sends and exits between
-        // the look and this question would otherwise be read as a dead end
-        // while its stream sits unread in the channel.
-        let was_running = pending.is_running();
-        match pending.try_take() {
-            Ok(None) => {
-                if !was_running {
-                    self.mic_open_pending = None;
-                    self.mic_open_adoption = None;
-                }
-            }
-            Ok(Some(stream)) => {
-                let adopted = self.adopt_mic_stream(stream, elapsed_ms);
-                self.mic_open_pending = None;
-                self.mic_open_adoption = None;
-                if adopted {
-                    self.mic_open_timed_out = None;
-                    self.clear_mic_loss_ladder();
-                }
-            }
-            Err(error) => {
-                warn!(elapsed_ms, error, "Late microphone open failed");
-                self.mic_open_pending = None;
-                self.mic_open_adoption = None;
-            }
+        if let Some(late) = self.mic_open.poll() {
+            self.adopt_late_mic_open(late);
+        }
+    }
+
+    fn adopt_late_mic_open(&mut self, late: LateMicOpen<Stream, MicAdoption>) {
+        if self.adopt_mic_stream(late.value, late.adoption, late.elapsed_ms) {
+            self.mic_open_timed_out = None;
+            self.clear_mic_loss_ladder();
         }
     }
 
@@ -4229,8 +4472,13 @@ impl AudioCapture {
     /// for it. Returns whether it was taken up; a stream belonging to a
     /// session that has since ended, or to one that already has a
     /// microphone, is released instead.
-    fn adopt_mic_stream(&mut self, stream: Stream, elapsed_ms: u64) -> bool {
-        let Some(adoption) = self.mic_open_adoption.take() else {
+    fn adopt_mic_stream(
+        &mut self,
+        stream: Stream,
+        adoption: Option<MicAdoption>,
+        elapsed_ms: u64,
+    ) -> bool {
+        let Some(adoption) = adoption else {
             release_late_mic_stream(stream, "nothing was waiting for it");
             return false;
         };
@@ -4282,42 +4530,20 @@ impl AudioCapture {
     }
 
     /// End only this session, keeping the capture worker available for retry.
-    /// IO is stopped before the reliable send: this may wait for ASR setup to
-    /// drain the bounded queue, but never runs in a realtime callback.
+    /// The queue keeps room for this message, so a full one does not hold the
+    /// worker; the timeout only bounds what should not happen.
     fn fail_session(&mut self, session_id: u64, reason: String) {
         self.teardown_session_state();
         if self
             .audio_sender
-            .send(AudioMessage::SessionFailed { session_id, reason })
+            .send_timeout(
+                AudioMessage::SessionFailed { session_id, reason },
+                Duration::from_secs(1),
+            )
             .is_err()
         {
-            debug!("Session failure recipient already closed");
+            warn!("Could not deliver the session failure (channel full or closed)");
         }
-    }
-
-    /// End a dictation start that never captured audio, carrying its reason.
-    fn abort_after_failed_start(&mut self, reason: String) {
-        if let Ok(mut slot) = self.audio_gone_reason.lock() {
-            *slot = Some(reason);
-        }
-        self.teardown_session_state();
-    }
-
-    /// Ends a dictation session whose microphone could not be rebuilt after
-    /// repeated attempts and has no other audio source to fall back on.
-    /// Records the reason for the engine actor's `AudioGone` handler before
-    /// tearing down — see `teardown_session_state` for why exiting this
-    /// thread is what lets the actor salvage and fail the session, exactly
-    /// like a panic abort.
-    fn abort_after_mic_loss(&mut self) {
-        if let Ok(mut reason) = self.audio_gone_reason.lock() {
-            *reason = Some(
-                "The microphone was lost and could not be reconnected; \
-                 the recording so far was saved."
-                    .to_string(),
-            );
-        }
-        self.teardown_session_state();
     }
 
     /// Emit what the mic resampler still holds before a rebuild replaces it,
@@ -4555,6 +4781,369 @@ impl AudioCapture {
         }
 
         Ok(config.with_sample_rate(rate).into())
+    }
+}
+
+#[cfg(test)]
+mod worker_survival_tests {
+    use super::{
+        AudioCapture, AudioChunk, AudioMessage, AudioReceiver, DICTATION_ABORT_AFTER_FAILURES,
+        MIC_CHECK_INTERVAL, MicStallKind, offer_chunk, status_test_support,
+    };
+    use crate::engine::default_transcription_profile;
+    use crate::engine::mock::MockEngine;
+    use crate::pipeline::EngineActorHandle;
+    use crate::state::{AppState, AudioCommand};
+    use crate::state_machine::{AppStateMachine, FailureSource, StateAction};
+    use crossbeam_channel::Sender;
+    use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};
+    use std::sync::{Arc, Mutex};
+    use std::time::{Duration, Instant};
+
+    const WAIT: Duration = Duration::from_secs(5);
+
+    struct Worker {
+        commands: Sender<AudioCommand>,
+        audio: AudioReceiver,
+        gone_reason: Arc<Mutex<Option<String>>>,
+    }
+
+    fn worker(prepare: impl FnOnce(&mut AudioCapture) + Send + 'static) -> Worker {
+        let gone_reason = Arc::new(Mutex::new(None));
+        let (commands, audio) = AudioCapture::spawn_with(
+            Arc::new(AtomicU32::new(0)),
+            Arc::new(AtomicU64::new(0)),
+            Arc::clone(&gone_reason),
+            prepare,
+        )
+        .unwrap();
+        Worker {
+            commands,
+            audio,
+            gone_reason,
+        }
+    }
+
+    fn start(session_id: u64) -> AudioCommand {
+        AudioCommand::Start {
+            session_id,
+            target_sample_rate: 24_000,
+            mic_gain: 1.0,
+            capture_system_audio: false,
+            diarize: false,
+            record_path: None,
+            meeting_audio_diagnostic: false,
+            meeting_lease: None,
+            #[cfg(target_os = "macos")]
+            tap: None,
+            #[cfg(target_os = "macos")]
+            tap_cons: None,
+        }
+    }
+
+    /// An unplugged microphone, without the real wait between two rebuilds.
+    fn unplugged(capture: &mut AudioCapture) -> Result<(), String> {
+        capture.stream_failed.store(true, Ordering::Relaxed);
+        capture.last_counted_failure = None;
+        if let Some(past) = Instant::now().checked_sub(MIC_CHECK_INTERVAL) {
+            capture.last_mic_check = past;
+        }
+        Err("No input device available".into())
+    }
+
+    fn stuck(capture: &mut AudioCapture) -> Result<(), String> {
+        capture.start_stall = Some(MicStallKind::TimedOut);
+        Err("Microphone device did not open".into())
+    }
+
+    fn failure_of(audio: &AudioReceiver, session: u64) -> String {
+        loop {
+            match audio.recv_timeout(WAIT).expect("the failure is reported") {
+                AudioMessage::SessionFailed { session_id, reason } => {
+                    assert_eq!(session_id, session);
+                    return reason;
+                }
+                AudioMessage::Chunk(_)
+                | AudioMessage::DiarizedPair { .. }
+                | AudioMessage::EndOfStream { .. } => {}
+            }
+        }
+    }
+
+    fn assert_session_runs(worker: &Worker, session: u64) {
+        worker.commands.send(start(session)).unwrap();
+        worker.commands.send(AudioCommand::Stop).unwrap();
+        match worker.audio.recv_timeout(WAIT).expect("the session ends") {
+            AudioMessage::EndOfStream { session_id } => assert_eq!(session_id, session),
+            other @ (AudioMessage::Chunk(_)
+            | AudioMessage::DiarizedPair { .. }
+            | AudioMessage::SessionFailed { .. }) => panic!("expected a clean stop, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn a_new_session_starts_after_five_failed_microphone_rebuilds() {
+        let _guard = status_test_support::LOCK
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        let attempts = Arc::new(AtomicU32::new(0));
+        let counted = Arc::clone(&attempts);
+        let worker = worker(move |capture| {
+            capture.scripted_start = Some(Box::new(move |capture, session| match session {
+                1 => {
+                    counted.fetch_add(1, Ordering::SeqCst);
+                    unplugged(capture)
+                }
+                _ => Ok(()),
+            }));
+        });
+
+        worker.commands.send(start(1)).unwrap();
+        assert!(failure_of(&worker.audio, 1).contains("could not be reconnected"));
+        assert_eq!(
+            attempts.load(Ordering::SeqCst),
+            1 + DICTATION_ABORT_AFTER_FAILURES
+        );
+        assert_session_runs(&worker, 2);
+    }
+
+    #[test]
+    fn a_stuck_microphone_at_start_does_not_block_the_next_session() {
+        let _guard = status_test_support::LOCK
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        let worker = worker(|capture| {
+            capture.scripted_start = Some(Box::new(|capture, session| match session {
+                1 => stuck(capture),
+                _ => Ok(()),
+            }));
+        });
+
+        worker.commands.send(start(1)).unwrap();
+        assert_eq!(
+            failure_of(&worker.audio, 1),
+            "Microphone device did not open"
+        );
+        assert_session_runs(&worker, 2);
+    }
+
+    #[test]
+    fn a_full_audio_queue_neither_holds_the_worker_nor_loses_the_failure() {
+        let _guard = status_test_support::LOCK
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        let worker = worker(|capture| {
+            while offer_chunk(
+                &capture.audio_sender,
+                AudioChunk {
+                    queue_permit: None,
+                    session_id: 1,
+                    samples: vec![0.0],
+                    captured_at: Instant::now(),
+                    speaker: None,
+                },
+                &capture.dropped_counter,
+                &capture.audio_budget,
+            ) {}
+            capture.scripted_start = Some(Box::new(|capture, _| stuck(capture)));
+        });
+
+        worker.commands.send(start(1)).unwrap();
+        let (done, answered) = crossbeam_channel::bounded(1);
+        worker
+            .commands
+            .send(AudioCommand::Discard {
+                session_id: 1,
+                done,
+            })
+            .unwrap();
+        answered
+            .recv_timeout(WAIT)
+            .expect("nobody reads the queue, the worker still answers");
+        assert_eq!(
+            failure_of(&worker.audio, 1),
+            "Microphone device did not open"
+        );
+    }
+
+    fn app_for(
+        audio: AudioReceiver,
+        gone_reason: Arc<Mutex<Option<String>>>,
+        commands: Sender<AudioCommand>,
+    ) -> (Arc<AppState>, tempfile::TempDir) {
+        let actor = Arc::new(
+            EngineActorHandle::spawn(
+                audio,
+                Arc::new(AtomicU64::new(0)),
+                gone_reason,
+                Box::new(|_| Ok(Box::new(MockEngine::new()))),
+            )
+            .unwrap(),
+        );
+        let (db, dir) = crate::test_helpers::fixtures::test_db();
+        let state = Arc::new(AppState::new(
+            commands,
+            Arc::clone(&actor),
+            Arc::new(db),
+            Arc::new(AtomicU32::new(0)),
+        ));
+        actor.attach_app(Arc::clone(&state));
+        (state, dir)
+    }
+
+    fn recording(session_id: u64) -> AppStateMachine {
+        AppStateMachine::RecordingMeeting {
+            profile: default_transcription_profile(),
+            session_id,
+            meeting_id: "lost-microphone".into(),
+        }
+    }
+
+    fn failure_shown(state: &AppState) -> (FailureSource, String) {
+        let deadline = Instant::now() + WAIT;
+        loop {
+            if let AppStateMachine::Error {
+                source, message, ..
+            } = state.current_machine_state().unwrap()
+            {
+                return (source, message);
+            }
+            assert!(Instant::now() < deadline, "the session must fail");
+            std::thread::sleep(Duration::from_millis(10));
+        }
+    }
+
+    #[test]
+    fn a_microphone_lost_while_the_model_loads_saves_the_text_and_allows_a_retry() {
+        let _guard = status_test_support::LOCK
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        let (failed, failure) = crossbeam_channel::bounded(1);
+        let worker = worker(move |capture| {
+            let mut left = DICTATION_ABORT_AFTER_FAILURES;
+            capture.scripted_start = Some(Box::new(move |capture, session| match session {
+                1 => {
+                    if left == 0 {
+                        let _ = failed.send(());
+                    }
+                    left = left.saturating_sub(1);
+                    unplugged(capture)
+                }
+                _ => Ok(()),
+            }));
+        });
+        let commands = worker.commands.clone();
+        let (state, _dir) = app_for(worker.audio, worker.gone_reason, worker.commands);
+        let actor = Arc::clone(&state.engine_actor);
+        let profile = default_transcription_profile();
+        let expected = actor
+            .load_model(profile.clone(), std::path::PathBuf::from("/tmp"))
+            .unwrap();
+        actor.unload_model().unwrap();
+
+        *state.machine.lock().unwrap() = recording(1);
+        let mut segment = crate::test_helpers::fixtures::sample_segment("kept words", 0.0, 1.0);
+        segment.is_final = true;
+        *state.meeting_accumulator.lock().unwrap() = Some(crate::state::MeetingAccumulator {
+            write_lease: None,
+            id: "lost-microphone".into(),
+            title: "Weekly".into(),
+            existing_segments: Vec::new(),
+            new_segments: vec![segment],
+            recording_sessions: Vec::new(),
+            session_started_at: chrono::Utc::now(),
+            transcription_profile: profile.clone(),
+            summary: None,
+            summary_is_stale: false,
+            summary_model: None,
+            summary_generated_at: None,
+            structured_summary: None,
+            notes: None,
+            calendar_event_id: None,
+            participants: Vec::new(),
+            persisted_new_count: 0,
+        });
+        state.capture_start.begin(1);
+        crate::session::start::start_dictation_loading_blocking(
+            &actor,
+            &commands,
+            &state.db,
+            &state.capture_start,
+            None,
+            1,
+            &expected,
+            || {
+                failure.recv_timeout(WAIT).unwrap();
+                actor
+                    .load_model(profile.clone(), std::path::PathBuf::from("/tmp"))
+                    .map(|_| ())
+            },
+            Box::new(|_| {}),
+        )
+        .unwrap();
+
+        let (source, message) = failure_shown(&state);
+        assert_eq!(source, FailureSource::AudioCapture);
+        assert!(message.contains("could not be reconnected"), "{message}");
+        let saved = state.db.load_meeting("lost-microphone").unwrap();
+        assert_eq!(saved.segments[0].text, "kept words");
+
+        state.apply_transition(StateAction::Recover).unwrap();
+        state.capture_start.begin(2);
+        crate::session::start::start_dictation_loading_blocking(
+            &actor,
+            &commands,
+            &state.db,
+            &state.capture_start,
+            None,
+            2,
+            &expected,
+            || Ok(()),
+            Box::new(|_| {}),
+        )
+        .expect("the same worker captures the next session");
+        crate::session::stop::stop_pipeline_blocking(&actor, &commands).unwrap();
+        actor.shutdown().unwrap();
+    }
+
+    #[test]
+    fn a_panicked_worker_asks_for_a_restart_now_and_on_every_retry() {
+        let _guard = status_test_support::LOCK
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        let worker = worker(|capture| {
+            capture.scripted_start = Some(Box::new(|_, _| panic!("simulated capture panic")));
+        });
+        let commands = worker.commands.clone();
+        let (state, _dir) = app_for(worker.audio, worker.gone_reason, worker.commands);
+        let actor = Arc::clone(&state.engine_actor);
+        let profile = default_transcription_profile();
+        let expected = actor
+            .load_model(profile, std::path::PathBuf::from("/tmp"))
+            .unwrap();
+        *state.machine.lock().unwrap() = recording(1);
+        let start = |session| {
+            state.capture_start.begin(session);
+            crate::session::start::start_dictation_loading_blocking(
+                &actor,
+                &commands,
+                &state.db,
+                &state.capture_start,
+                None,
+                session,
+                &expected,
+                || Ok(()),
+                Box::new(|_| {}),
+            )
+        };
+
+        start(1).unwrap();
+        assert_eq!(
+            failure_shown(&state),
+            (FailureSource::AudioCapture, "AUDIO_CAPTURE_GONE".into())
+        );
+        assert_eq!(start(2), Err("AUDIO_CAPTURE_GONE".into()));
+        actor.shutdown().unwrap();
     }
 }
 

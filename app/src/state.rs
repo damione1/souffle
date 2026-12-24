@@ -85,7 +85,7 @@ pub struct MeetingAccumulator {
     pub notes: Option<String>,
     /// Calendar event this meeting was started from, when any.
     pub calendar_event_id: Option<String>,
-    /// Attendees captured from the calendar event.
+    /// Attendees captured from the calendar event, and names added by hand.
     pub participants: Vec<MeetingParticipant>,
     /// How many of `new_segments` have already been flushed to the DB by the
     /// incremental persistence path. Lets a crash mid-meeting lose at most the
@@ -168,6 +168,10 @@ pub struct AppState {
     pub engine_actor: Arc<EngineActorHandle>,
     pub next_audio_session_id: Mutex<u64>,
     pub meeting_accumulator: Arc<Mutex<Option<MeetingAccumulator>>>,
+    /// Serializes every DB write of the meeting's segments: the incremental
+    /// batches, an on-demand flush, and the authoritative save at stop. Taken
+    /// before `meeting_accumulator`, never while holding it.
+    pub meeting_flush_lock: Arc<Mutex<()>>,
     pub db: Arc<Database>,
     pub compression: Arc<crate::summary::compress::CompressionService>,
     /// Recording storage for this state/profile. Fixtures set it to their
@@ -189,6 +193,9 @@ pub struct AppState {
     /// `clear_sleep_paused_meeting` (or implicitly by `launch_meeting`,
     /// which clears it on every recording start).
     pub sleep_paused_meeting_id: Mutex<Option<String>>,
+    /// The meeting whose session died, until the UI has saved the notes typed
+    /// since its last autosave: the error state does not name it.
+    lost_meeting_id: Mutex<Option<String>>,
     /// Serializes `apply_live_paragraph_edit`. Each edit reads the accumulator,
     /// rewrites it, then writes the rows it mirrors, and the accumulator lock
     /// is released in between so a segment arriving mid-edit is not blocked on
@@ -210,6 +217,10 @@ pub struct AppState {
     /// Capture of a session that is still starting (SOU-260): lets a stop
     /// that lands before the engine is ready stop the microphone at once.
     pub capture_start: crate::audio::start_gate::CaptureStartGate,
+    /// A dictation asked for while the previous one is ending. Here rather
+    /// than in the UI: a system sleep and a quit cancel it too.
+    pub next_dictation: crate::next_dictation::NextDictation,
+    pub system_sleep: crate::system_sleep::SystemSleep,
 }
 
 impl AppState {
@@ -225,6 +236,7 @@ impl AppState {
             engine_actor,
             next_audio_session_id: Mutex::new(0),
             meeting_accumulator: Arc::new(Mutex::new(None)),
+            meeting_flush_lock: Arc::new(Mutex::new(())),
             db,
             compression: crate::summary::compress::CompressionService::shared(),
             recordings_root: crate::audio::recorder::recordings_root(),
@@ -233,6 +245,7 @@ impl AppState {
             audio_rms,
             machine: Mutex::new(AppStateMachine::Idle),
             sleep_paused_meeting_id: Mutex::new(None),
+            lost_meeting_id: Mutex::new(None),
             live_edit_lock: Mutex::new(()),
             ptt_paused_until: Mutex::new(None),
             ptt_start_armed: AtomicBool::new(false),
@@ -240,6 +253,8 @@ impl AppState {
             modifier_ptt_shortcut: std::sync::Arc::new(std::sync::RwLock::new(None)),
             modifier_toggle_shortcut: std::sync::Arc::new(std::sync::RwLock::new(None)),
             capture_start: crate::audio::start_gate::CaptureStartGate::new(),
+            next_dictation: crate::next_dictation::NextDictation::default(),
+            system_sleep: crate::system_sleep::SystemSleep::default(),
         }
     }
 
@@ -321,18 +336,13 @@ impl AppState {
         Ok(self.machine.acquire()?.clone())
     }
 
-    /// The engine actor unloaded an idle model to reclaim memory. Mirrors the
-    /// Unload/UnloadComplete pair already used when swapping models, so the
-    /// state machine (and therefore the frontend) never disagrees with the
-    /// actor about whether a model is actually loaded. A no-op (logged) if
-    /// the machine isn't in `Ready` (e.g. a recording start raced the timer).
+    /// The engine actor released an idle model to reclaim memory. From
+    /// `Ready` or an error, the machine records that the next attempt must
+    /// load it again. Refused (logged) in any other state (e.g. a recording
+    /// start raced the timer).
     pub fn unload_idle_model(&self) {
-        if let Err(e) = self.apply_transition(StateAction::Unload { next_profile: None }) {
-            warn!("Idle model unload: failed to start transition: {e}");
-            return;
-        }
-        if let Err(e) = self.apply_transition(StateAction::UnloadComplete) {
-            warn!("Idle model unload: failed to complete transition: {e}");
+        if let Err(e) = self.apply_transition(StateAction::EngineGone) {
+            warn!("Idle model unload: failed to apply transition: {e}");
         }
     }
 
@@ -342,7 +352,7 @@ impl AppState {
     /// the PipelineError event (the pipeline layer owns that event; this is
     /// the app-level cleanup that follows it).
     pub fn abort_active_session(
-        &self,
+        self: &Arc<Self>,
         source: crate::state_machine::FailureSource,
         message: String,
     ) {
@@ -356,6 +366,7 @@ impl AppState {
         // Salvage an in-progress meeting: stop_meeting_recording can no
         // longer run once the machine is in Error, so the accumulated
         // segments would otherwise be lost.
+        let flushing = self.meeting_flush_lock.lock();
         let accumulator = self
             .meeting_accumulator
             .lock()
@@ -380,10 +391,86 @@ impl AppState {
             }
             drop(write_lease);
         }
+        drop(flushing);
 
-        if let Err(e) = self.apply_transition(StateAction::Fail { source, message }) {
-            warn!("Failed to apply Fail transition after session abort: {e}");
+        let mut lost_dictation = None;
+        let failed = self.transition_unsynced::<String>(|machine| {
+            lost_dictation = crate::pill::lost_dictation(machine, source);
+            *self
+                .lost_meeting_id
+                .lock()
+                .unwrap_or_else(|p| p.into_inner()) =
+                machine.recorded_meeting_id().map(str::to_string);
+            Ok(StateAction::Fail { source, message })
+        });
+        match failed {
+            Ok(machine) => {
+                // Before the sync, or the pill would hide and come back.
+                if let Some(failure) = lost_dictation {
+                    crate::pill::hold_failure(self, failure);
+                }
+                self.sync_transition(&machine);
+            }
+            Err(e) => warn!("Failed to apply Fail transition after session abort: {e}"),
         }
+    }
+
+    /// The meeting whose session died last, named once.
+    pub fn take_lost_meeting(&self) -> Option<String> {
+        self.lost_meeting_id
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .take()
+    }
+
+    /// Close the header of a meeting whose start failed. Only the meeting
+    /// `lease` reserves is touched: another unfinished id is not owned here
+    /// and must not be loaded then recreated after an authorized deletion.
+    /// The lease is borrowed, so the reservation outlives this recovery and
+    /// ends with its last writer.
+    pub(crate) fn recover_failed_meeting_start(
+        &self,
+        meeting_id: &str,
+        lease: Option<&crate::meeting_access::MeetingLease>,
+    ) -> Result<usize, crate::meeting_access::MeetingRecoveryError> {
+        self.recover_failed_meeting_start_with(meeting_id, lease, &|id| self.has_recorded_audio(id))
+    }
+
+    pub(crate) fn recover_failed_meeting_start_with(
+        &self,
+        meeting_id: &str,
+        lease: Option<&crate::meeting_access::MeetingLease>,
+        has_recorded_audio: &dyn Fn(&str) -> Result<bool, String>,
+    ) -> Result<usize, crate::meeting_access::MeetingRecoveryError> {
+        use crate::meeting_access::MeetingRecoveryError;
+        if let Some(lease) = lease {
+            lease.set_phase(crate::meeting_access::MeetingDeleteBlockReason::Finalizing);
+        }
+        if !self
+            .db
+            .meeting_exists(meeting_id)
+            .map_err(MeetingRecoveryError::Database)?
+        {
+            return Err(MeetingRecoveryError::Missing(meeting_id.to_string()));
+        }
+        let probe_failed = std::cell::Cell::new(false);
+        self.db
+            .recover_unfinished_meeting_with(meeting_id, &|id| {
+                has_recorded_audio(id).inspect_err(|_| probe_failed.set(true))
+            })
+            .map_err(|error| {
+                if probe_failed.get() {
+                    MeetingRecoveryError::Audio(error)
+                } else {
+                    MeetingRecoveryError::Database(error)
+                }
+            })
+    }
+
+    pub(crate) fn has_recorded_audio(&self, id: &str) -> Result<bool, String> {
+        crate::audio::recorder::list_session_files_in(&self.recordings_root.join(id))
+            .map(|files| !files.is_empty())
+            .map_err(|e| format!("List session files for {id}: {e}"))
     }
 
     /// Remember that a meeting recording was stopped by the system-sleep

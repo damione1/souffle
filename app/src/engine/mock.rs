@@ -26,13 +26,20 @@ impl BatchSourceDecoder {
             now,
         }
     }
+    /// Single mixed stream, as in dictation.
+    pub fn mono(now: std::time::Instant) -> Self {
+        Self {
+            session: super::batch_session::BatchSession::default(),
+            now,
+        }
+    }
     pub fn set_clock(&mut self, now: std::time::Instant) {
         self.now = now;
     }
     fn decode(
         pcm: &[f32],
         _: &[f32],
-        _: Option<&str>,
+        _: super::batch_session::WindowLanguage<'_>,
     ) -> Result<(Vec<TranscriptionSegment>, Option<String>), EngineError> {
         let name = if pcm[0] > 0.15 { "Système" } else { "Micro" };
         Ok((

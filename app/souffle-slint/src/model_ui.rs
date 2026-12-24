@@ -5,19 +5,32 @@
 //! builds the picker's flat option list and formats display strings - port
 //! of `features/transcription/catalog.ts`'s pure functions.
 
-use crate::MainWindow;
-use slint::ComponentHandle;
+use crate::{
+    LanguageSummary, MainWindow, ModelHighlights, ModelLanguages, ModelLimit, ModelStrength,
+};
+use slint::{ComponentHandle, Model};
 use souffle_lib::engine::{
-    TranscriptionCatalog, TranscriptionModelDescriptor, TranscriptionProfileSelection,
+    ModelLifecycle, TranscriptionCatalog, TranscriptionEngineDescriptor,
+    TranscriptionModelDescriptor, TranscriptionProfileSelection,
     TranscriptionRuntimeBackendDescriptor, TranscriptionRuntimePhase,
 };
+use souffle_lib::i18n::{UiLocale, language_name};
 use souffle_lib::models::DownloadProgress;
+use std::collections::HashMap;
+use strum::VariantArray;
 
 pub struct FlatModelOption {
     pub engine_id: String,
     pub model_id: String,
     pub backend_id: String,
     pub label: String,
+    /// Full name of the model to take instead, when this one is deprecated.
+    pub advised_instead: Option<String>,
+    pub highlights: souffle_lib::engine::ModelHighlights,
+    /// Language tags, as the catalogue gives them.
+    pub languages: Vec<String>,
+    /// As the catalogue gives it; `None` when the system provides the model.
+    pub download_size_bytes: Option<u64>,
 }
 
 impl FlatModelOption {
@@ -53,6 +66,27 @@ pub fn model_available(model: &TranscriptionModelDescriptor) -> bool {
     model.available_in_app && model.backends.iter().any(backend_available)
 }
 
+fn full_name(
+    engine: &TranscriptionEngineDescriptor,
+    model: &TranscriptionModelDescriptor,
+) -> String {
+    format!("{} {}", engine.label, model.label)
+}
+
+fn advised_instead(
+    engine: &TranscriptionEngineDescriptor,
+    model: &TranscriptionModelDescriptor,
+) -> Option<String> {
+    match &model.lifecycle {
+        ModelLifecycle::Current => None,
+        ModelLifecycle::Deprecated { advised_model_id } => engine
+            .models
+            .iter()
+            .find(|candidate| candidate.id == *advised_model_id)
+            .map(|advised| full_name(engine, advised)),
+    }
+}
+
 /// Port of `listAvailableModelOptions()`.
 pub fn list_available_model_options(catalog: &TranscriptionCatalog) -> Vec<FlatModelOption> {
     catalog
@@ -72,13 +106,12 @@ pub fn list_available_model_options(catalog: &TranscriptionCatalog) -> Vec<FlatM
                         label: if engine.id == souffle_lib::engine::APPLE_SPEECH_ENGINE_ID {
                             "__APPLE_SPEECH_SYSTEM__".into()
                         } else {
-                            let name = model
-                                .label
-                                .strip_prefix(&engine.label)
-                                .and_then(|suffix| suffix.strip_prefix('-'))
-                                .unwrap_or(&model.label);
-                            format!("{} \u{2014} {name}", engine.label)
+                            full_name(engine, model)
                         },
+                        advised_instead: advised_instead(engine, model),
+                        highlights: model.highlights.clone(),
+                        languages: model.supported_languages.clone(),
+                        download_size_bytes: model.download_size_bytes,
                     })
                 })
         })
@@ -89,8 +122,112 @@ pub fn find_option<'a>(options: &'a [FlatModelOption], key: &str) -> Option<&'a 
     options.iter().find(|o| o.key() == key)
 }
 
+/// Beyond this many languages the wizard gives their number, not their names.
+const MAX_NAMED_LANGUAGES: usize = 3;
+
+/// What the wizard says of the languages of a model in the interface language.
+pub fn model_languages(tags: &[String], locale: UiLocale) -> ModelLanguages {
+    let understood = tags
+        .iter()
+        .any(|tag| UiLocale::from_tag(tag) == Some(locale));
+    let (summary, names) = if tags.is_empty() {
+        (LanguageSummary::Unknown, String::new())
+    } else if tags.len() <= MAX_NAMED_LANGUAGES {
+        let names: Vec<String> = tags.iter().map(|tag| language_name(tag, locale)).collect();
+        (LanguageSummary::Names, names.join(", "))
+    } else if understood {
+        (
+            LanguageSummary::OwnAndTotal,
+            language_name(locale.code(), locale),
+        )
+    } else {
+        (LanguageSummary::Total, String::new())
+    };
+    ModelLanguages {
+        summary,
+        names: names.into(),
+        total: i32::try_from(tags.len()).expect("a language count fits Slint"),
+        understood,
+    }
+}
+
+/// The answers depend on the model and the interface language alone, so both
+/// pickers follow a change of either by themselves.
+pub fn wire_model_details(window: &MainWindow, options: &[FlatModelOption]) {
+    let labels = window.global::<crate::TranscriptionLabels>();
+    let languages: HashMap<String, Vec<String>> = options
+        .iter()
+        .map(|option| (option.key(), option.languages.clone()))
+        .collect();
+    labels.on_languages_of(move |model, locale| {
+        languages
+            .get(model.as_str())
+            .map(|tags| model_languages(tags, locale.into()))
+            .unwrap_or_default()
+    });
+    let highlights: HashMap<String, (Vec<ModelStrength>, ModelLimit, i32)> = options
+        .iter()
+        .map(|option| {
+            let strengths = option.highlights.strengths.iter().map(|&s| s.into());
+            let languages =
+                i32::try_from(option.languages.len()).expect("a language count fits Slint");
+            let limit = option.highlights.limit.into();
+            (option.key(), (strengths.collect(), limit, languages))
+        })
+        .collect();
+    labels.on_highlights_of(move |model| {
+        highlights
+            .get(model.as_str())
+            .map(|(strengths, limit, languages)| ModelHighlights {
+                strengths: slint::VecModel::from_slice(strengths),
+                limit: *limit,
+                languages: *languages,
+            })
+            .unwrap_or_default()
+    });
+    let advised: HashMap<String, String> = options
+        .iter()
+        .filter_map(|option| Some((option.key(), option.advised_instead.clone()?)))
+        .collect();
+    labels.on_advised_instead_of(move |model| {
+        advised
+            .get(model.as_str())
+            .map(Into::into)
+            .unwrap_or_default()
+    });
+    // Decimal megabytes, the unit of every download size in the app.
+    let megabytes: HashMap<String, f32> = options
+        .iter()
+        .filter_map(|option| {
+            let bytes = option.download_size_bytes?;
+            Some((option.key(), (bytes as f64 / 1_000_000.) as f32))
+        })
+        .collect();
+    labels.on_download_megabytes_of(move |model| {
+        megabytes.get(model.as_str()).copied().unwrap_or_default()
+    });
+}
+
+/// Whether Continue starts by downloading the model. Without a clear answer
+/// the wizard announces no download.
+pub fn needs_download(phase: Option<TranscriptionRuntimePhase>) -> bool {
+    match phase {
+        Some(TranscriptionRuntimePhase::DownloadRequired) => true,
+        Some(
+            TranscriptionRuntimePhase::Downloading
+            | TranscriptionRuntimePhase::LoadRequired
+            | TranscriptionRuntimePhase::Loading
+            | TranscriptionRuntimePhase::Ready
+            | TranscriptionRuntimePhase::Unloading
+            | TranscriptionRuntimePhase::Failed
+            | TranscriptionRuntimePhase::AudioFailed,
+        )
+        | None => false,
+    }
+}
+
 /// Port of `findTranscriptionModel(...)?.label` - the bare model label
-/// ("STT 1B FR/EN"), not `list_available_model_options`'s "Engine — Model"
+/// ("STT 1B FR/EN"), not `list_available_model_options`'s "Engine Model"
 /// (that combined form is for the settings picker, which needs to
 /// disambiguate engines; `App.svelte`'s `StatusChip` reads this instead).
 pub fn model_short_label(
@@ -198,20 +335,25 @@ pub fn populate_options(
             .map(|s| s.replace('_', "-"))
             .unwrap_or_default();
         labels.set_speech_locale_code(code.as_str().into());
-        labels.set_speech_name_en(
-            model
-                .localized_labels
-                .get("en")
-                .map_or(code.as_str(), String::as_str)
-                .into(),
-        );
-        labels.set_speech_name_fr(
-            model
-                .localized_labels
-                .get("fr")
-                .map_or(code.as_str(), String::as_str)
-                .into(),
-        );
+        let names = crate::AppLocale::VARIANTS
+            .iter()
+            .map(|&locale| crate::SpeechName {
+                locale,
+                name: model
+                    .localized_labels
+                    .get(UiLocale::from(locale).code())
+                    .unwrap_or(&code)
+                    .into(),
+            })
+            .collect::<Vec<_>>();
+        labels.on_name_in(|names, locale| {
+            names
+                .iter()
+                .find(|entry| entry.locale == locale)
+                .map(|entry| entry.name)
+                .unwrap_or_default()
+        });
+        labels.set_speech_names(slint::VecModel::from_slice(&names));
     }
     window.set_settings_apple_speech_unavailable(unavailable_reason.is_some());
     if let Some(reason) = unavailable_reason {
@@ -236,6 +378,7 @@ pub fn populate_options(
         });
     window.set_settings_model_files_deletable(files_deletable);
     let options = list_available_model_options(catalog);
+    wire_model_details(window, &options);
     let labels: Vec<slint::SharedString> =
         options.iter().map(|o| o.label.as_str().into()).collect();
     window.set_settings_model_labels(std::rc::Rc::new(slint::VecModel::from(labels)).into());
@@ -272,23 +415,6 @@ mod tests {
     use souffle_lib::models::DownloadStatus;
 
     #[test]
-    fn gigaam_picker_shows_the_engine_once_and_keeps_the_full_header() {
-        let catalog = souffle_lib::commands::transcription_catalog_from_settings(
-            &souffle_lib::settings::AppSettings::default(),
-        )
-        .unwrap();
-        let option = list_available_model_options(&catalog)
-            .into_iter()
-            .find(|option| option.engine_id == souffle_lib::engine::GIGAAM_ENGINE_ID)
-            .unwrap();
-        assert_eq!(option.label, "GigaAM \u{2014} v4 E2E RNNT");
-        assert_eq!(
-            model_short_label(&catalog, &option.engine_id, &option.model_id),
-            "GigaAM-v4 E2E RNNT"
-        );
-    }
-
-    #[test]
     fn speech_settings_project_locale_in_both_languages_and_preserve_timeout() {
         struct Platform;
         impl slint::platform::Platform for Platform {
@@ -322,6 +448,7 @@ mod tests {
         model.localized_labels = [
             ("en".into(), "English (United States)".into()),
             ("fr".into(), "anglais (États-Unis)".into()),
+            ("pt-BR".into(), "inglês (Estados Unidos)".into()),
         ]
         .into();
         model.backends = vec![TranscriptionRuntimeBackendDescriptor {
@@ -350,6 +477,7 @@ mod tests {
         for (locale, expected) in [
             (crate::AppLocale::En, "English (United States)"),
             (crate::AppLocale::Fr, "anglais (États-Unis)"),
+            (crate::AppLocale::PtBr, "inglês (Estados Unidos)"),
         ] {
             window.set_settings_locale(locale);
             slint::platform::update_timers_and_animations();
@@ -378,6 +506,121 @@ mod tests {
                 .any(|o| o.engine_id == catalog.selected_engine_id)
         );
         assert_eq!(window.get_settings_unload_timeout_label(), "15 min");
+    }
+
+    fn tags(tags: &[&str]) -> Vec<String> {
+        tags.iter().map(|tag| tag.to_string()).collect()
+    }
+
+    // SOU-360 AC3, AC6
+    #[test]
+    fn each_model_understands_exactly_its_interface_languages() {
+        use souffle_lib::engine::{
+            KYUTAI_MODEL_2_6B_ID, KYUTAI_MODEL_ID, PARAKEET_MODEL_TDT_06B_V3_ID,
+            PARAKEET_MODEL_ULTRA_ID, WHISPER_MODEL_TURBO_ID, WHISPER_MODEL_TURBO_Q5_ID,
+        };
+        let catalog = souffle_lib::commands::transcription_catalog_from_settings(
+            &souffle_lib::settings::AppSettings::default(),
+        )
+        .unwrap();
+        let options = list_available_model_options(&catalog);
+        for (model, understood) in [
+            (KYUTAI_MODEL_ID, &[UiLocale::En, UiLocale::Fr][..]),
+            (KYUTAI_MODEL_2_6B_ID, &[UiLocale::En]),
+            (WHISPER_MODEL_TURBO_ID, &UiLocale::ALL),
+            (WHISPER_MODEL_TURBO_Q5_ID, &UiLocale::ALL),
+            (PARAKEET_MODEL_ULTRA_ID, &UiLocale::ALL),
+            (PARAKEET_MODEL_TDT_06B_V3_ID, &UiLocale::ALL),
+        ] {
+            let option = options.iter().find(|o| o.model_id == model).unwrap();
+            for locale in UiLocale::ALL {
+                assert_eq!(
+                    model_languages(&option.languages, locale).understood,
+                    understood.contains(&locale),
+                    "{model} {locale:?}"
+                );
+            }
+        }
+    }
+
+    // SOU-371 AC1, AC5: what the wizard lists and preselects on a new profile.
+    #[test]
+    fn a_new_profile_is_offered_whisper_with_its_size_and_languages() {
+        let catalog = souffle_lib::commands::transcription_catalog_from_settings(
+            &souffle_lib::settings::AppSettings::default(),
+        )
+        .unwrap();
+        let selected = selected_profile(&catalog);
+        let options = list_available_model_options(&catalog);
+        let option = options.iter().find(|o| o.selection() == selected).unwrap();
+        assert_eq!(option.engine_id, souffle_lib::engine::WHISPER_ENGINE_ID);
+        for locale in UiLocale::ALL {
+            let languages = model_languages(&option.languages, locale);
+            assert!(languages.understood, "{locale:?}");
+            assert_eq!(languages.total, 100);
+        }
+        let model = catalog
+            .engines
+            .iter()
+            .flat_map(|engine| &engine.models)
+            .find(|model| model.id == selected.model_id)
+            .unwrap();
+        assert_eq!(model.download_size_bytes, Some(1_620_000_000));
+        assert_eq!(option.download_size_bytes, model.download_size_bytes);
+    }
+
+    // SOU-384 AC4: a model already on disk is only loaded.
+    #[test]
+    fn only_a_model_missing_from_the_disk_needs_a_download() {
+        use TranscriptionRuntimePhase as Phase;
+        assert!(needs_download(Some(Phase::DownloadRequired)));
+        for phase in [
+            Phase::Downloading,
+            Phase::LoadRequired,
+            Phase::Loading,
+            Phase::Ready,
+            Phase::Unloading,
+            Phase::Failed,
+            Phase::AudioFailed,
+        ] {
+            assert!(!needs_download(Some(phase)), "{phase:?}");
+        }
+        assert!(!needs_download(None));
+    }
+
+    #[test]
+    fn a_regional_variant_counts_as_its_language() {
+        for tag in ["en_US", "en-US", "en"] {
+            let languages = model_languages(&tags(&[tag]), UiLocale::En);
+            assert!(languages.understood, "{tag}");
+            assert_eq!(languages.names, "English", "{tag}");
+            assert!(!model_languages(&tags(&[tag]), UiLocale::Fr).understood);
+        }
+        assert!(model_languages(&tags(&["pt_PT"]), UiLocale::PtBr).understood);
+        assert!(!model_languages(&tags(&["et"]), UiLocale::Es).understood);
+    }
+
+    #[test]
+    fn a_long_list_is_cut_to_the_interface_language_and_the_total() {
+        let few = model_languages(&tags(&["fr", "en"]), UiLocale::De);
+        assert_eq!(few.summary, LanguageSummary::Names);
+        assert_eq!(few.names, "Französisch, Englisch");
+
+        let many = tags(&["bg", "de", "fr", "it"]);
+        let own = model_languages(&many, UiLocale::Fr);
+        assert_eq!(own.summary, LanguageSummary::OwnAndTotal);
+        assert_eq!((own.names.as_str(), own.total), ("français", 4));
+
+        let without = model_languages(&many, UiLocale::Pl);
+        assert_eq!(without.summary, LanguageSummary::Total);
+        assert_eq!((without.names.as_str(), without.total), ("", 4));
+        assert!(!without.understood);
+    }
+
+    #[test]
+    fn an_unknown_language_list_says_nothing() {
+        let languages = model_languages(&[], UiLocale::Fr);
+        assert_eq!(languages.summary, LanguageSummary::Unknown);
     }
 
     #[test]

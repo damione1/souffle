@@ -16,7 +16,7 @@ export component CatalogPicker inherits KitSelect {
     in property <int> default-device-index: -1;
     in property <bool> enabled: true;
     in property <length> combo-width: Theme.settings-control-width;
-    in property <string> control-label: @tr("SettingsPicker" => "Sélection");
+    in property <string> control-label: @tr("settings.picker.selection");
     private property <SettingsOptionList> catalogue: CatalogChoices.snapshot(root.model, root.option-values, root.current-value, root.default-device-index);
     in property <SelectionRef> selection: root.catalogue.selected;
     public pure function selection-at(index: int) -> SelectionRef {
@@ -38,7 +38,7 @@ export component CatalogPicker inherits KitSelect {
     options: root.catalogue.rows;
     selected: root.selection;
     access: root.enabled ? FieldAccess.editable : FieldAccess.disabled;
-    empty-label: @tr("SettingsPicker" => "Aucune option");
+    empty-label: @tr("settings.picker.empty");
     chosen(row) => {
         let index = CatalogChoices.index-of(self.options, row);
         if index >= 0 && index < root.option-values.length {

@@ -141,6 +141,11 @@ const EN_STOPWORDS: &[&str] = &[
     "those", "some", "any", "all", "out", "over", "after", "before", "between", "through",
 ];
 
+/// The frequent French and English words above.
+pub(crate) fn stopwords() -> impl Iterator<Item = &'static str> {
+    FR_STOPWORDS.iter().chain(EN_STOPWORDS).copied()
+}
+
 fn normalize_token(raw: &str) -> String {
     raw.trim()
         .trim_matches(|c: char| !c.is_alphanumeric())

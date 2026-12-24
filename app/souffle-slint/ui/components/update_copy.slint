@@ -6,14 +6,14 @@ import { InstallBlockReason } from "../types.slint";
 // never the raw enum token.
 export global UpdateCopy {
     public pure function install-block-label(reason: InstallBlockReason) -> string {
-        if reason == InstallBlockReason.runtime-busy { return @tr("Une opération est en cours. Réessayez dans un instant."); }
-        if reason == InstallBlockReason.starting { return @tr("Attendez la fin du démarrage de l'enregistrement."); }
-        if reason == InstallBlockReason.recording-dictation { return @tr("Terminez la dictée avant d'installer."); }
-        if reason == InstallBlockReason.recording-meeting { return @tr("Arrêtez la réunion avant d'installer."); }
-        if reason == InstallBlockReason.stopping { return @tr("Attendez la fin de l'arrêt de l'enregistrement."); }
-        if reason == InstallBlockReason.downloading { return @tr("Attendez la fin du téléchargement du modèle."); }
-        if reason == InstallBlockReason.loading { return @tr("Attendez la fin du chargement du modèle."); }
-        if reason == InstallBlockReason.unloading { return @tr("Attendez la fin du déchargement du modèle."); }
+        if reason == InstallBlockReason.runtime-busy { return @tr("update.blocked.busy"); }
+        if reason == InstallBlockReason.starting { return @tr("update.blocked.starting"); }
+        if reason == InstallBlockReason.recording-dictation { return @tr("update.blocked.dictation"); }
+        if reason == InstallBlockReason.recording-meeting { return @tr("update.blocked.meeting"); }
+        if reason == InstallBlockReason.stopping { return @tr("update.blocked.stopping"); }
+        if reason == InstallBlockReason.downloading { return @tr("update.blocked.downloading"); }
+        if reason == InstallBlockReason.loading { return @tr("update.blocked.loading"); }
+        if reason == InstallBlockReason.unloading { return @tr("update.blocked.unloading"); }
         return "";
     }
 }

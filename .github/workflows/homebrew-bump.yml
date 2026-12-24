@@ -31,7 +31,7 @@ jobs:
           TAG: ${{ github.event.release.tag_name || github.event.inputs.tag }}
         run: |
           VERSION="${TAG#v}"
-          ASSET="Souffle_${VERSION}_aarch64.dmg"
+          ASSET="Souffle.dmg"
           gh release download "$TAG" --repo "${{ github.repository }}" --pattern "$ASSET" --dir .
           SHA=$(shasum -a 256 "$ASSET" | cut -d' ' -f1)
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"

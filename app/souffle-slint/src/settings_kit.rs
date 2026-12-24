@@ -1,16 +1,55 @@
 //! Install kit services and project Soufflé's catalogues and enums into kit options.
 use crate::{
     AppLocale, CatalogChoices, MainWindow, MeetingExportFormat, MeetingExportMenu, PickerLabels,
-    SettingsOptionList, SettingsOptions,
+    SettingsOptionList, SettingsOptions, TranscriptionLabels,
 };
 use slint::{ComponentHandle, Model, ModelExt, SharedString, VecModel};
 use slint_kit::Choices;
 use slint_kit::ui::{OptionRow, SelectionRef};
 use strum::VariantArray;
 
+/// The calendar's today is the host's to set: the local date, again after
+/// a date rollover.
+pub(crate) fn refresh_calendar_today(window: &MainWindow) {
+    use chrono::Datelike;
+    let today = chrono::Local::now().date_naive();
+    window
+        .global::<slint_kit::ui::KitCalendarService>()
+        .set_today(slint_kit::ui::CivilDateView {
+            year: today.year(),
+            month: today.month() as i32,
+            day: today.day() as i32,
+        });
+}
+
+/// One row per text format, then the audio row when there is one; its token
+/// follows the formats so the Slint side can tell them apart.
+fn meeting_export_rows(window: &MainWindow, audio: Option<(SharedString, bool)>) -> Vec<OptionRow> {
+    let menu = window.global::<MeetingExportMenu>();
+    let formats = MeetingExportFormat::VARIANTS
+        .iter()
+        .map(|&format| (menu.invoke_label(format), false));
+    formats
+        .chain(audio)
+        .enumerate()
+        .map(|(index, (label, disabled))| OptionRow {
+            token: i32::try_from(index).expect("meeting export formats fit a kit option token"),
+            generation: 1,
+            label,
+            disabled,
+            ..Default::default()
+        })
+        .collect()
+}
+
 pub(crate) fn new_window() -> Result<MainWindow, slint::PlatformError> {
     let window = MainWindow::new()?;
+    // Slint otherwise displays the source (our key) on unsupported system
+    // locales until the asynchronous settings projection completes.
+    slint::select_bundled_translation(souffle_lib::i18n::current().code())
+        .expect("every interface language must be bundled");
     slint_kit::install(&window);
+    refresh_calendar_today(&window);
 
     let weak = window.as_weak();
     let export_menu = window.global::<MeetingExportMenu>();
@@ -19,21 +58,16 @@ pub(crate) fn new_window() -> Result<MainWindow, slint::PlatformError> {
         let Some(window) = weak.upgrade() else {
             return Default::default();
         };
-        let menu = window.global::<MeetingExportMenu>();
-        let labels = MeetingExportFormat::VARIANTS
-            .iter()
-            .map(|&format| menu.invoke_label(format));
-        let rows = labels
-            .chain(has_audio.then_some(audio_label))
-            .enumerate()
-            .map(|(index, label)| OptionRow {
-                token: i32::try_from(index).expect("meeting export formats fit a kit option token"),
-                generation: 1,
-                label,
-                ..Default::default()
-            })
-            .collect::<Vec<_>>();
-        VecModel::from_slice(&rows)
+        let audio = has_audio.then_some((audio_label, false));
+        VecModel::from_slice(&meeting_export_rows(&window, audio))
+    });
+    let weak = window.as_weak();
+    export_menu.on_live_rows(move |audio_unavailable_label| {
+        let Some(window) = weak.upgrade() else {
+            return Default::default();
+        };
+        let audio = Some((audio_unavailable_label, true));
+        VecModel::from_slice(&meeting_export_rows(&window, audio))
     });
     let weak = window.as_weak();
     let choices = window.global::<CatalogChoices>();
@@ -48,6 +82,7 @@ pub(crate) fn new_window() -> Result<MainWindow, slint::PlatformError> {
         }
         let translations = window.global::<PickerLabels>();
         let options = window.global::<SettingsOptions>();
+        let models = window.global::<TranscriptionLabels>();
         let rows = (0..ids.row_count()).map(|index| {
             let id = ids.row_data_tracked(index).expect("catalogue id");
             let label = labels.row_data_tracked(index).expect("catalogue label");
@@ -60,9 +95,13 @@ pub(crate) fn new_window() -> Result<MainWindow, slint::PlatformError> {
             } else {
                 translations.invoke_display(label)
             };
-            (id, text.to_string())
+            let text = models.invoke_option_name(text, id.clone());
+            slint_kit::SelectOption {
+                description: models.invoke_option_description(id.clone()).into(),
+                ..slint_kit::SelectOption::new(id, text)
+            }
         });
-        let Ok(choices) = Choices::new(rows) else {
+        let Ok(choices) = Choices::from_options(rows.collect()) else {
             return Default::default();
         };
         let selected = choices.selection(&current).or_else(|| {
@@ -146,7 +185,7 @@ fn duration_parts(label: &str) -> Option<(i32, bool)> {
     Some((count.parse().ok()?, hours))
 }
 
-/// French comes first on screen. Tokens stay enum indices.
+/// French comes first on screen, then the enum order. Tokens stay enum indices.
 fn locale_options(
     current: AppLocale,
     label: impl Fn(AppLocale) -> SharedString,
@@ -244,7 +283,21 @@ mod tests {
             .iter()
             .map(|row| enum_value(row, AppLocale::En))
             .collect::<Vec<_>>();
-        assert_eq!(values, [AppLocale::Fr, AppLocale::En]);
+        assert_eq!(
+            values,
+            [
+                AppLocale::Fr,
+                AppLocale::En,
+                AppLocale::De,
+                AppLocale::Es,
+                AppLocale::It,
+                AppLocale::PtBr,
+                AppLocale::Nl,
+                AppLocale::Pl,
+                AppLocale::Uk,
+                AppLocale::Ru,
+            ]
+        );
         let selected = options
             .rows
             .iter()

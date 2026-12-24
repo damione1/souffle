@@ -1,5 +1,5 @@
 import { AppText, Typography } from "@typography";
-import { FieldSetAppearance, ButtonIntent, ControlSize, KitBadge, KitButton, KitFieldSeparator, KitFieldSet, KitSegmentedControl, KitSurface, KitText, KitTextField, KitThemeContext, LayoutSpace, ListView, OptionRow, Ownership, SurfaceLevel, TypographyRole, TextViewFont, KitOverline, SegmentedAppearance, ControlWidth, SurfaceBorder } from "@kit";
+import { FieldSetAppearance, ButtonIntent, ControlSize, KitBadge, KitButton, KitFieldSeparator, KitFieldSet, KitSegmentedControl, KitSurface, KitText, KitTextField, KitThemeContext, LayoutSpace, ListView, OptionRow, Ownership, SurfaceLevel, Tone, TypographyRole, TextViewFont, KitOverline, SegmentedAppearance, ControlWidth, SurfaceBorder } from "@kit";
 import { LucideFiles } from "@kit-icons/files.slint";
 import { Theme } from "../../theme.slint";
 import { DictionaryLearningMode } from "../../types.slint";
@@ -10,6 +10,8 @@ export struct DictionaryRow {
     term: string,
     aliases-display: string,
     category: string,
+    // What automatic learning added and nobody checked yet; empty once reviewed.
+    to-review: string,
 }
 
 export struct DictionaryLearningOption { mode: DictionaryLearningMode }
@@ -38,15 +40,32 @@ export component DictionarySection inherits VerticalLayout {
     in-out property <string> new-term-draft: "";
     in-out property <string> new-pronunciation-draft: "";
     in-out property <string> new-category-draft: "";
+    // Reserve the same space in each row for localized examples and actions.
+    private property <length> category-width: 144px;
     in property <string> add-error;
     in property <int> delete-error-id;
     in property <string> delete-error;
+    // True while the form above the list holds an existing entry, which it
+    // saves instead of adding one. Which entry is tracked in Rust
+    // (`connect_dictionary_editing` in lists_ui.rs), as for snippets.
+    in property <bool> editing;
 
+    // Asks for the list to be scrolled into view. The timer answers once the
+    // section is laid out, which it is not yet when Settings have just opened.
+    in property <bool> reveal-requested;
+    // The list ends the section.
+    out property <length> list-height: dictionary-list.height;
+
+    callback revealed();
+    callback validate-requested(int);
     callback learning-mode-changed(DictionaryLearningMode);
     callback suggestion-accept-requested(int);
     callback suggestion-dismiss-requested(int);
     callback add-requested(string, string, string);
     callback delete-requested(int);
+    callback edit-requested(int);
+    callback cancel-edit-requested();
+    callback save-edit-requested(string, string, string);
 
     pure function mode-token(mode: DictionaryLearningMode) -> int {
         return mode == DictionaryLearningMode.disabled ? 0 : mode == DictionaryLearningMode.suggestions ? 1 : 2;
@@ -55,23 +74,29 @@ export component DictionarySection inherits VerticalLayout {
         return token == 0 ? DictionaryLearningMode.disabled : token == 1 ? DictionaryLearningMode.suggestions : DictionaryLearningMode.automatic;
     }
     property <[OptionRow]> learning-rows: [
-        { token: 0, generation: 0, label: @tr("Désactivé") },
-        { token: 1, generation: 0, label: @tr("Suggestions") },
-        { token: 2, generation: 0, label: @tr("Automatique") },
+        { token: 0, generation: 0, label: @tr("settings.dictionary.mode.disabled") },
+        { token: 1, generation: 0, label: @tr("settings.dictionary.mode.suggestions") },
+        { token: 2, generation: 0, label: @tr("settings.dictionary.mode.automatic") },
     ];
 
     spacing: 20px;
     alignment: start;
 
+    Timer {
+        interval: 10ms;
+        running: root.reveal-requested;
+        triggered => { root.revealed(); }
+    }
+
     KitFieldSet {
         theme: KitThemeContext.current;
-        legend: @tr("DICTIONNAIRE PERSONNALISÉ");
+        legend: @tr("settings.dictionary.title");
         appearance: FieldSetAppearance.card;
 
     SettingsFieldRow {
         theme: KitThemeContext.current;
-        label: @tr("Apprentissage depuis les corrections");
-        description: @tr("Suggestions propose des corrections après un collage et pendant une réunion. Automatique n'apprend qu'après un collage. L'apprentissage après collage demande que le collage automatique soit activé et réussisse. Quel que soit le mode, vos corrections en réunion s'appliquent à la suite de celle-ci si « Correction par dictionnaire » est activée.");
+        label: @tr("settings.dictionary.learning");
+        description: @tr("settings.dictionary.learningHint");
     }
 
     HorizontalLayout {
@@ -85,7 +110,7 @@ export component DictionarySection inherits VerticalLayout {
             appearance: SegmentedAppearance.raised;
             control-width: ControlWidth.intrinsic;
             horizontal-stretch: 0;
-            label: @tr("Apprentissage depuis les corrections");
+            label: @tr("settings.dictionary.learning");
             options: root.learning-rows;
             selected: { present: true, token: root.mode-token(root.learning-mode) };
             chosen(row) => {
@@ -103,7 +128,7 @@ export component DictionarySection inherits VerticalLayout {
             padding-top: 12px;
             padding-bottom: 6px;
             spacing: 8px;
-            KitOverline { label: @tr("CORRECTIONS À VALIDER"); }
+            KitOverline { label: @tr("settings.dictionary.suggestions.title"); }
             if root.suggestion-error != "": AppText {
                 text: root.suggestion-error; color: Theme.danger; typography: Typography.caption; wrap: word-wrap;
             }
@@ -137,8 +162,8 @@ export component DictionarySection inherits VerticalLayout {
                                 alignment: start;
                                 horizontal-stretch: 1;
                                 AppText {
-                                    text: @tr("Correction :");
-                                    accessible-label: @tr("Correction : {} → {}", row.misspelling, row.term);
+                                    text: @tr("settings.dictionary.suggestions.correction");
+                                    accessible-label: @tr("settings.dictionary.suggestions.change", row.misspelling, row.term);
                                     typography: Typography.content;
                                     color: Theme.text-primary;
                                     vertical-alignment: center;
@@ -168,17 +193,19 @@ export component DictionarySection inherits VerticalLayout {
                                 }
                             }
                             CompactButton {
-                                text: @tr("Ignorer");
-                                accessible-label: @tr("Ignorer {} → {}", row.misspelling, row.term);
+                                text: @tr("settings.dictionary.suggestions.dismiss");
+                                accessible-label: @tr("settings.dictionary.suggestions.dismissLabel", row.misspelling, row.term);
                                 intent: ButtonIntent.quiet;
                                 disabled: root.suggestion-busy;
                                 activated => { root.suggestion-dismiss-requested(row.id); }
                             }
                             CompactButton {
-                                text: @tr("Accepter");
-                                accessible-label: @tr("Accepter {} → {}", row.misspelling, row.term);
+                                text: @tr("settings.dictionary.suggestions.accept");
+                                accessible-label: @tr("settings.dictionary.suggestions.acceptLabel", row.misspelling, row.term);
                                 intent: ButtonIntent.primary;
-                                disabled: root.suggestion-busy;
+                                // The form may hold this entry, and saving it
+                                // would drop the alias just accepted.
+                                disabled: root.suggestion-busy || root.editing;
                                 activated => { root.suggestion-accept-requested(row.id); }
                             }
                         }
@@ -202,38 +229,51 @@ export component DictionarySection inherits VerticalLayout {
 
             HorizontalLayout {
                 spacing: 12px;
-                KitOverline { label: @tr("TERME"); horizontal-stretch: 1; min-width: 0px; preferred-width: 0px; }
-                KitOverline { label: @tr("PRONONCIATION"); horizontal-stretch: 1; min-width: 0px; preferred-width: 0px; }
-                KitOverline { label: @tr("CATÉGORIE"); width: 100px; }
-                Rectangle { width: 110px; height: 1px; horizontal-stretch: 0; }
+                KitOverline { label: @tr("settings.dictionary.termColumn"); horizontal-stretch: 1; min-width: 0px; preferred-width: 0px; }
+                KitOverline { label: @tr("settings.dictionary.pronunciationColumn"); horizontal-stretch: 1; min-width: 0px; preferred-width: 0px; }
+                KitOverline { label: @tr("settings.dictionary.categoryColumn"); width: root.category-width; }
+                Rectangle { width: form-actions.width; height: 1px; horizontal-stretch: 0; }
             }
 
             HorizontalLayout {
                 spacing: 12px;
                 KitTextField {
                     text <=> root.new-term-draft;
-                    placeholder: @tr("ex. Kubernetes");
-                    accessible-name: @tr("Terme");
+                    placeholder: @tr("settings.dictionary.termExample");
+                    accessible-name: @tr("settings.dictionary.term");
                     horizontal-stretch: 1;
                 }
                 KitTextField {
                     text <=> root.new-pronunciation-draft;
-                    placeholder: @tr("ex. vaysix");
-                    accessible-name: @tr("Prononciation facultative");
+                    placeholder: @tr("settings.dictionary.pronunciationExample");
+                    accessible-name: @tr("settings.dictionary.pronunciation");
                     horizontal-stretch: 1;
                 }
                 KitTextField {
                     text <=> root.new-category-draft;
-                    placeholder: @tr("ex. tech");
-                    accessible-name: @tr("Catégorie facultative");
-                    width: 100px;
+                    placeholder: @tr("settings.dictionary.categoryExample");
+                    accessible-name: @tr("settings.dictionary.category");
+                    width: root.category-width;
                 }
-                KitButton {
-                    text: @tr("Ajouter");
-                    intent: ButtonIntent.primary;
-                    disabled: root.new-term-draft == "";
-                    activated => {
-                        root.add-requested(root.new-term-draft, root.new-pronunciation-draft, root.new-category-draft);
+                form-actions := HorizontalLayout {
+                    spacing: 12px;
+                    horizontal-stretch: 0;
+                    if root.editing: KitButton {
+                        text: @tr("settings.dictionary.cancel");
+                        intent: ButtonIntent.quiet;
+                        activated => { root.cancel-edit-requested(); }
+                    }
+                    KitButton {
+                        text: root.editing ? @tr("settings.dictionary.save") : @tr("settings.dictionary.add");
+                        intent: ButtonIntent.primary;
+                        disabled: root.new-term-draft == "";
+                        activated => {
+                            if root.editing {
+                                root.save-edit-requested(root.new-term-draft, root.new-pronunciation-draft, root.new-category-draft);
+                            } else {
+                                root.add-requested(root.new-term-draft, root.new-pronunciation-draft, root.new-category-draft);
+                            }
+                        }
                     }
                 }
             }
@@ -245,10 +285,27 @@ export component DictionarySection inherits VerticalLayout {
             typography: Typography.caption;
         }
 
-        if root.entry-count == 0: AppText {
-            text: @tr("Aucune entrée.");
-            typography: Typography.secondary;
-            color: Theme.text-muted;
+        if root.entry-count == 0: VerticalLayout {
+            spacing: 8px;
+            AppText {
+                text: @tr("settings.dictionary.empty");
+                typography: Typography.secondary;
+                color: Theme.text-muted;
+            }
+            AppText {
+                text: @tr("settings.dictionary.tryExample");
+                typography: Typography.secondary;
+                color: Theme.text-muted;
+                wrap: word-wrap;
+            }
+            HorizontalLayout {
+                alignment: start;
+                spacing: 8px;
+                for example in ["Kubernetes", "PostgreSQL", "Siobhán"]: CompactButton {
+                    text: example;
+                    activated => { root.new-term-draft = example; }
+                }
+            }
         }
     }
 
@@ -263,7 +320,7 @@ export component DictionarySection inherits VerticalLayout {
 
         for row in root.entries: Rectangle {
             width: dictionary-list.visible-width;
-            height: root.delete-error != "" && root.delete-error-id == row.id ? 72px : 51px;
+            height: 51px + (row.to-review != "" ? 34px : 0px) + (root.delete-error != "" && root.delete-error-id == row.id ? 21px : 0px);
 
             KitFieldSeparator { y: 0px; }
             VerticalLayout {
@@ -290,6 +347,8 @@ export component DictionarySection inherits VerticalLayout {
                         text: row.aliases-display;
                         role: TypographyRole.caption;
                         font: TextViewFont.monospace;
+                        // One line leaves the review line its room.
+                        wrap: row.to-review != "" ? TextWrap.no-wrap : TextWrap.word-wrap;
                         overflow: elide;
                         vertical-alignment: center;
                         horizontal-stretch: 1;
@@ -297,7 +356,7 @@ export component DictionarySection inherits VerticalLayout {
                     }
                     // Reserved even without a category.
                     HorizontalLayout {
-                        min-width: 100px;
+                        min-width: root.category-width;
                         horizontal-stretch: 0;
                         alignment: end;
                         if row.category != "": VerticalLayout {
@@ -305,11 +364,53 @@ export component DictionarySection inherits VerticalLayout {
                             KitBadge { text: row.category; subtle: true; }
                         }
                     }
+                    HorizontalLayout {
+                        spacing: 6px;
+                        horizontal-stretch: 0;
+                        CompactButton {
+                            text: @tr("settings.dictionary.edit");
+                            intent: ButtonIntent.quiet;
+                            activated => { root.edit-requested(row.id); }
+                        }
+                        CompactButton {
+                            text: @tr("settings.dictionary.delete");
+                            intent: ButtonIntent.quiet;
+                            leading-icon: LucideFiles.trash();
+                            // The form may hold this entry: leave it first.
+                            disabled: root.editing;
+                            activated => { root.delete-requested(row.id); }
+                        }
+                    }
+                }
+
+                if row.to-review != "": HorizontalLayout {
+                    spacing: 12px;
+                    VerticalLayout {
+                        alignment: center;
+                        horizontal-stretch: 0;
+                        KitBadge {
+                            text: @tr("settings.dictionary.review.badge");
+                            tone: Tone.warning;
+                            subtle: true;
+                            dot: true;
+                        }
+                    }
+                    KitText {
+                        text: row.to-review;
+                        role: TypographyRole.caption;
+                        tone: Tone.warning;
+                        font: TextViewFont.monospace;
+                        wrap: no-wrap;
+                        overflow: elide;
+                        vertical-alignment: center;
+                        horizontal-stretch: 1;
+                    }
                     CompactButton {
-                        text: @tr("Supprimer");
-                        intent: ButtonIntent.quiet;
-                        leading-icon: LucideFiles.trash();
-                        activated => { root.delete-requested(row.id); }
+                        text: @tr("settings.dictionary.review.validate");
+                        accessible-label: @tr("settings.dictionary.review.validateLabel", row.term);
+                        intent: ButtonIntent.primary;
+                        horizontal-stretch: 0;
+                        activated => { root.validate-requested(row.id); }
                     }
                 }
 

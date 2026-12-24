@@ -1,7 +1,8 @@
 //! Transient Escape binding that discards an in-progress toggle dictation.
 //!
 //! Armed only while the machine is `RecordingDictation` *and* the session
-//! asked for it (toggle, not push-to-talk). `native::shortcuts::register_shortcuts`
+//! asked for it (toggle, not push-to-talk), or while the next dictation waits
+//! for the previous one to end (SOU-389). `native::shortcuts::register_shortcuts`
 //! calls `unregister_all`, so this module re-applies the binding afterwards
 //! when a cancelable session is still live. The actual keypress -> action
 //! dispatch lives in `native::shortcuts::spawn_event_loop` (SOU-191); this
@@ -20,8 +21,8 @@ static WANTED: AtomicBool = AtomicBool::new(false);
 static ARMED: AtomicBool = AtomicBool::new(false);
 
 /// Whether Escape should currently steal the key from the foreground app.
-pub fn should_arm(wanted: bool, machine: &AppStateMachine) -> bool {
-    wanted && matches!(machine, AppStateMachine::RecordingDictation { .. })
+pub fn should_arm(wanted: bool, next_queued: bool, machine: &AppStateMachine) -> bool {
+    next_queued || (wanted && matches!(machine, AppStateMachine::RecordingDictation { .. }))
 }
 
 pub fn set_wanted(wanted: bool) {
@@ -38,7 +39,11 @@ pub fn sync(state: &AppState, machine: &AppStateMachine) {
     if !in_dictation {
         WANTED.store(false, Ordering::SeqCst);
     }
-    let should = should_arm(WANTED.load(Ordering::SeqCst), machine);
+    let should = should_arm(
+        WANTED.load(Ordering::SeqCst),
+        state.next_dictation.is_queued(),
+        machine,
+    );
     let armed = ARMED.load(Ordering::SeqCst);
     if should == armed {
         return;
@@ -52,6 +57,9 @@ pub fn sync(state: &AppState, machine: &AppStateMachine) {
 }
 
 fn arm() {
+    if !shortcuts::is_listening() {
+        return;
+    }
     match shortcuts::arm_escape_cancel() {
         Ok(()) => {
             ARMED.store(true, Ordering::SeqCst);
@@ -114,12 +122,26 @@ mod tests {
             recovery: crate::state_machine::ErrorRecovery::RetryFromReady { profile: profile() },
         };
 
-        assert!(should_arm(true, &dictation));
-        assert!(!should_arm(false, &dictation));
-        assert!(!should_arm(true, &meeting));
-        assert!(!should_arm(true, &stopping));
-        assert!(!should_arm(true, &ready));
-        assert!(!should_arm(true, &error));
-        assert!(!should_arm(true, &AppStateMachine::Idle));
+        assert!(should_arm(true, false, &dictation));
+        assert!(!should_arm(false, false, &dictation));
+        assert!(!should_arm(true, false, &meeting));
+        assert!(!should_arm(true, false, &stopping));
+        assert!(!should_arm(true, false, &ready));
+        assert!(!should_arm(true, false, &error));
+        assert!(!should_arm(true, false, &AppStateMachine::Idle));
+    }
+
+    #[test]
+    fn arms_while_the_next_dictation_waits_for_the_previous_one() {
+        let stopping = AppStateMachine::Stopping {
+            profile: profile(),
+            was_recording: RecordingKind::Dictation,
+        };
+        assert!(should_arm(false, true, &stopping));
+        assert!(should_arm(
+            false,
+            true,
+            &AppStateMachine::Ready { profile: profile() }
+        ));
     }
 }

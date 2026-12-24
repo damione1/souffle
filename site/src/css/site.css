@@ -194,11 +194,14 @@ html { scrollbar-color: var(--ink) var(--paper); }
 [data-fit] { display: flex; flex-direction: column; align-items: flex-start; }
 [data-fit] .hl {
   display: inline-block; white-space: nowrap;
-  font-size: clamp(30px, 8.4vw, 132px);
+  font-size: clamp(24px, 7.6vw, 132px);
 }
+/* Capitals with an accent on the second line need air under the first. */
+:lang(fr) .t-xl[data-fit], :lang(pt) .t-xl[data-fit] { line-height: 0.98; }
+:is(:lang(de), :lang(fr), :lang(pt)) .hero .t-l { line-height: 0.98; }
 .close-title { font-size: clamp(36px, 7.4vw, 102px); overflow-wrap: break-word; }
 .hero-copy { display: flex; flex-direction: column; gap: 12px; }
-.hero-category { color: var(--ox); font-weight: 600; }
+.hero-copy .hero-category { color: var(--ox); font-weight: 600; }
 .demo-label { padding-top: 12px; }
 .t-l, .bill-1, .bill-2, .bill-3, .bill-4 {
   line-height: 0.9;
@@ -258,9 +261,32 @@ html { scrollbar-color: var(--ink) var(--paper); }
 .run-acts a { padding: 4px 9px; }
 /* Billing as navigation: the act in play is inverted out of the sheet. */
 .run-acts a[data-act].is-playing { background: var(--ink); color: var(--amber); }
-.run-langs { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
-.run-langs a { padding: 4px 8px; }
+.run-langs { position: relative; flex-shrink: 0; }
+.run-langs summary {
+  display: flex; align-items: center; gap: 6px; padding: 4px 8px;
+  border: 1px solid var(--rule); cursor: pointer; list-style: none; white-space: nowrap;
+}
+.run-langs summary::-webkit-details-marker { display: none; }
+.run-langs summary svg { transform: rotate(90deg); }
+.run-langs summary:hover { border-color: var(--ink); }
+.run-langs[open] summary { background: var(--ink); color: var(--amber); border-color: var(--ink); }
+.run-langs[open] summary svg { transform: rotate(-90deg); }
+.run-langs ul {
+  position: absolute; z-index: 10; top: calc(100% + 6px); right: 0;
+  min-width: 200px; max-height: calc(100vh - 80px); overflow-y: auto;
+  background: var(--ground); border: 1px solid var(--ink);
+}
+.run-langs li + li { border-top: 1px solid var(--rule); }
+.run-langs a {
+  display: flex; align-items: center; min-height: 36px; padding: 6px 14px;
+  font-size: 14px; letter-spacing: 0; text-transform: none; white-space: nowrap;
+  font-variation-settings: "wdth" 100;
+}
+.run-langs a:hover { color: var(--ox); }
+.run-langs a:focus-visible { outline-offset: -4px; }
 .run-langs a[aria-current="true"] { background: var(--ink); color: var(--amber); }
+.run-langs a[aria-current="true"]:focus-visible { outline-color: var(--amber); }
+.unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .run-word { flex-shrink: 0; padding: 4px 0; border-bottom: 2px solid var(--ink); }
 .run-word:hover { color: var(--ox); border-color: var(--ox); }
 .run-toggle { display: none; padding: 5px 10px; border: 1px solid var(--ink); flex-shrink: 0; }
@@ -413,6 +439,8 @@ html { scrollbar-color: var(--ink) var(--paper); }
   padding: 11px 0; border-bottom: 1px solid var(--rule-faint);
 }
 .kv div > :last-child { text-align: right; }
+.act-cols .kv div > :first-child { flex-shrink: 0; }
+.act-cols .kv div > :last-child { text-wrap: balance; }
 
 /* ─── The three-point runs (privacy, your data) ───
    Columns divided by hairlines, not boxes. No icon tiles. */
@@ -427,9 +455,23 @@ html { scrollbar-color: var(--ink) var(--paper); }
   padding: 22px 26px 4px; border-left: 1px solid var(--rule-faint);
 }
 .points > div:first-child { padding-left: 0; border-left: 0; }
+.points-pairs { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: none; }
+.points-pairs > div { padding-bottom: 18px; }
+.points-pairs > div:nth-child(odd) { padding-left: 0; border-left: 0; }
+.points-pairs > div:nth-child(n + 3) { border-top: 1px solid var(--rule-faint); }
 @supports not (grid-template-rows: subgrid) { .points > div { display: block; } .points h3 { margin-bottom: 8px; } }
 
 .more-link { display: inline-flex; align-items: baseline; gap: 10px; margin-top: 22px; border-bottom: 1px solid var(--ink); padding-bottom: 2px; }
+/* ─── Questions before a download ─── */
+.answers { margin-top: clamp(24px, 3vw, 38px); border-top: 1px solid var(--rule); }
+.answers > div {
+  display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 8px clamp(16px, 2.4vw, 40px); align-items: baseline;
+  padding: clamp(14px, 1.6vw, 20px) 0; border-bottom: 1px solid var(--rule-faint);
+}
+.answers h3 { font-weight: 700; }
+
+.more-links { display: flex; flex-wrap: wrap; column-gap: 28px; }
 .more-link:hover { color: var(--ox); border-color: var(--ox); }
 
 /* ─── The tail block ───
@@ -510,7 +552,7 @@ html { scrollbar-color: var(--ink) var(--paper); }
   display: grid; grid-template-columns: 218px minmax(0, 1fr);
   gap: clamp(32px, 4.5vw, 72px); align-items: start;
 }
-.docs-side { position: sticky; top: 24px; display: flex; flex-direction: column; gap: 22px; }
+.docs-side { position: sticky; top: 24px; display: flex; flex-direction: column; gap: 22px; max-height: calc(100vh - 48px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
 .docs-group { display: flex; flex-direction: column; }
 .docs-group-h { padding-bottom: 6px; margin-bottom: 4px; border-bottom: 1px solid var(--rule); color: var(--fg-2); }
 .docs-group a { padding: 5px 0; border-bottom: 1px solid var(--rule-faint); }
@@ -519,6 +561,7 @@ html { scrollbar-color: var(--ink) var(--paper); }
 .docs-body { min-width: 0; display: flex; flex-direction: column; gap: clamp(34px, 4vw, 54px); }
 .docs-lede { display: flex; flex-direction: column; gap: 16px; padding-bottom: 22px; border-bottom: 1px solid var(--rule); }
 .docs-section { min-width: 0; display: flex; flex-direction: column; gap: 14px; scroll-margin-top: 22px; }
+.docs-anchor { position: absolute; scroll-margin-top: 22px; }
 .docs-section h2 { padding-bottom: 10px; border-bottom: 1px solid var(--rule); }
 .docs-p code, .docs-v code { font-family: var(--font-mono); font-size: 0.9em; color: var(--ox); overflow-wrap: anywhere; }
 .docs-p kbd, .docs-v kbd { font-family: var(--font-mono); font-size: 0.88em; padding: 2px 6px; border: 1px solid var(--rule); }
@@ -547,6 +590,19 @@ html { scrollbar-color: var(--ink) var(--paper); }
 .docs-navigation summary { cursor: pointer; padding: 12px 0; border-block: 1px solid var(--rule); }
 .docs-menu { display: flex; flex-direction: column; gap: 24px; padding-top: 18px; }
 .docs-group a[aria-current="page"] { font-weight: 700; color: var(--ox); }
+.guide-link { display: flex; align-items: center; flex-wrap: wrap; gap: 7px 10px; }
+.guide-link-label { display: flex; align-items: flex-start; gap: 9px; min-width: 0; flex: 1 1 140px; }
+.guide-link-label > svg { flex-shrink: 0; margin-top: 0.2em; }
+.guide-link-label > span { min-width: 0; }
+.experimental-stamp {
+  display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0;
+  padding: 3px 7px; border: 3px double currentColor; border-radius: 3px;
+  color: var(--ox); font-size: 10px; font-weight: 700; line-height: 1.3;
+  font-variation-settings: "wdth" 100; letter-spacing: 0.08em;
+  text-transform: uppercase; white-space: nowrap;
+}
+.docs-section-heading { display: flex; align-items: baseline; gap: 12px; }
+.docs-section-heading > svg { flex-shrink: 0; align-self: flex-start; margin-top: 0.12em; }
 
 /* ─── Narrow ─── */
 @media (max-width: 1080px) {
@@ -558,30 +614,49 @@ html { scrollbar-color: var(--ink) var(--paper); }
   .overlay-stage > .win { grid-row: auto; }
   .overlay-stage .mock-caption, .overlay-stage .stage-steps { grid-column: 1; grid-row: auto; }
   .act-cols { grid-template-columns: minmax(0, 1fr); gap: 24px; }
-  .points { grid-template-columns: minmax(0, 1fr); }
+  .points, .points-pairs, .answers > div { grid-template-columns: minmax(0, 1fr); }
   .points > div { padding: 18px 0 4px; border-left: 0; border-top: 1px solid var(--rule-faint); }
   .points > div:first-child { border-top: 0; padding-top: 18px; }
   .bill-row { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .docs { grid-template-columns: minmax(0, 1fr); gap: 28px; }
-  .docs-side { position: static; }
+  .docs-side { position: static; max-height: none; overflow-y: visible; }
   .guide-list { grid-template-columns: minmax(0, 1fr); }
-}
-@media (max-width: 780px) {
   .margin-run { gap: 12px; }
-  .copyline { align-items: flex-start; flex-wrap: wrap; }
-  .copyline code { white-space: normal; overflow-wrap: anywhere; }
-  .run-acts, .run-langs { display: none; }
+  .run-acts { display: none; }
   .margin-run.is-open { flex-wrap: wrap; }
-  .margin-run.is-open .run-acts,
-  .margin-run.is-open .run-langs {
+  .margin-run.is-open .run-acts {
     display: flex; width: 100%; order: 3;
     padding-top: 10px; margin-left: 0; border-top: 1px solid var(--rule);
   }
   .margin-run.is-open .run-acts { flex-direction: column; align-items: stretch; }
-  .margin-run.is-open .run-acts a { padding: 10px 0; border-bottom: 1px solid var(--rule-faint); }
-  .run-toggle { display: inline-flex; }
-  .run-word { margin-left: auto; flex-shrink: 1; min-width: 0; text-align: center; }
+  .margin-run.is-open .run-acts a {
+    display: flex; align-items: center; justify-content: flex-start; text-align: left;
+    min-height: 44px; padding: 10px 0; border-bottom: 1px solid var(--rule-faint);
+    font-size: 13.5px; font-variation-settings: "wdth" 92; letter-spacing: 0.08em;
+    transition: none;
+  }
+  .margin-run { position: relative; }
+  .run-langs { position: static; margin-left: auto; }
+  .run-langs ul { top: calc(100% - 8px); right: var(--gut); min-width: 240px; }
+  .run-langs summary { justify-content: center; min-width: 44px; min-height: 44px; }
+  .run-langs a { min-height: 44px; }
+  .run-toggle { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; }
+  .run-word { display: flex; align-items: center; justify-content: center; min-height: 44px; flex-shrink: 1; min-width: 0; text-align: center; }
+}
+/* The smallest phones have no room for the name beside the download link. */
+@media (max-width: 374px) {
+  .wordmark span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+@media (max-width: 780px) {
+  .copyline { align-items: flex-start; flex-wrap: wrap; }
+  .copyline code { white-space: normal; overflow-wrap: anywhere; }
   .kv div { flex-direction: column; gap: 2px; }
   .kv div > :last-child { text-align: left; }
   .docs-row { grid-template-columns: minmax(0, 1fr); gap: 3px; }
+}
+
+/* Long compounds, German and Dutch above all, are wider than a phone. */
+h1, h2, h3 { overflow-wrap: break-word; }
+@media (max-width: 560px) {
+  :is(h1, h2, h3):lang(de), :is(h1, h2, h3):lang(nl) { hyphens: auto; }
 }

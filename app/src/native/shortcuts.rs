@@ -11,6 +11,7 @@
 //! ticket except for how it reports back (see `native::bridge`).
 
 use std::str::FromStr;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, OnceLock};
 
 use global_hotkey::hotkey::HotKey;
@@ -215,6 +216,14 @@ fn role_for(id: u32) -> Option<Role> {
         .and_then(|guard| guard.iter().find(|(hk, _)| hk.id() == id).map(|(_, r)| *r))
 }
 
+static LISTENING: AtomicBool = AtomicBool::new(false);
+
+/// Whether presses are read. Without it (tests, the headless CLI) a binding
+/// would only take the key away from the other apps.
+pub fn is_listening() -> bool {
+    LISTENING.load(Ordering::SeqCst)
+}
+
 /// Blocks on the `global-hotkey` event channel and dispatches. Must run on a
 /// dedicated background thread — `GlobalHotKeyEvent::receiver()` is a plain
 /// `crossbeam_channel::Receiver`, registration itself happens wherever
@@ -222,6 +231,7 @@ fn role_for(id: u32) -> Option<Role> {
 /// thread, same requirement `dictation_cancel.rs` already documented for the
 /// Tauri plugin — a CFRunLoop must be alive on the registering thread).
 pub fn spawn_event_loop(state: std::sync::Arc<AppState>) {
+    LISTENING.store(true, Ordering::SeqCst);
     std::thread::Builder::new()
         .name("global-hotkey-events".into())
         .spawn(move || {
@@ -271,7 +281,11 @@ pub fn spawn_event_loop(state: std::sync::Arc<AppState>) {
                         let Ok(machine) = state.current_machine_state() else {
                             continue;
                         };
-                        if crate::dictation_cancel::should_arm(true, &machine) {
+                        if crate::dictation_cancel::should_arm(
+                            true,
+                            state.next_dictation.is_queued(),
+                            &machine,
+                        ) {
                             bridge::dispatch(NativeAction::CancelDictation);
                         }
                     }

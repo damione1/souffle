@@ -18,14 +18,27 @@ pub mod sql;
 pub const APP_IDENTIFIER: &str = "com.souffle.desktop";
 pub const NIGHTLY_APP_IDENTIFIER: &str = "com.souffle.desktop.nightly";
 pub const DB_FILENAME: &str = "souffle.db";
+/// Unix socket the running app listens on, next to the database.
+pub const SOCKET_FILENAME: &str = "souffle.sock";
+/// Sent on that socket by the sidecar before it reads an ongoing meeting: the
+/// app writes the final segments it still holds in memory, then replies.
+pub const FLUSH_LIVE_MEETING_REQUEST: &[u8] = b"flush-live-meeting";
 
 /// Schema version 18 adds versioned, source-bound compact transcripts. The
 /// sidecar NULL-projects compact fields for older database schemas.
+/// Version 19 keeps the text a dictation was heard as next to the pasted
+/// one, with the result of its rewrite. The sidecar reads neither.
+/// Version 20 records where in a dictation a voice snippet counts. The
+/// sidecar does not read snippets.
+/// Version 21 counts the dictations in which a correction was made. The
+/// sidecar does not read it.
+/// Version 23 stores the speech model of the profiles that relied on the
+/// former default. The sidecar does not read settings.
 ///
 /// Both the writer (`db::schema` in the app) and the reader (`souffle-mcp`)
 /// build against this number. The sidecar refuses to serve a database whose
 /// stored version is higher, because the columns it reads may have moved.
-pub const SCHEMA_VERSION: i64 = 18;
+pub const SCHEMA_VERSION: i64 = 23;
 
 /// Who produced a segment in a meeting: the microphone is the local user
 /// (`Me`), system audio is everyone else (`Them`). `None` = single-stream
@@ -120,21 +133,6 @@ impl rusqlite::ToSql for SearchSource {
         Ok(rusqlite::types::ToSqlOutput::from(self.as_str()))
     }
 }
-#[cfg(test)]
-mod search_source_tests {
-    use super::*;
-    #[test]
-    fn shared_source_keeps_disk_and_json_encodings() {
-        for source in [SearchSource::Meeting, SearchSource::Dictation] {
-            let wire = serde_json::to_string(&source).unwrap();
-            assert_eq!(wire, format!("\"{}\"", source.as_str()));
-            assert_eq!(SearchSource::parse(source.as_str()), Some(source));
-            assert_eq!(serde_json::from_str::<SearchSource>(&wire).unwrap(), source);
-        }
-        assert_eq!(SearchSource::parse("unknown"), None);
-        assert_eq!(Speaker::parse("spk:legacy"), None);
-    }
-}
 
 /// A lossy, extractive first pass over a meeting. Exact citations use the transcript.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, specta::Type, schemars::JsonSchema)]
@@ -160,4 +158,20 @@ impl CompactTranscript {
 /// Conservative estimate shared by summary budgets and MCP responses.
 pub fn estimate_tokens(text: &str) -> usize {
     (text.split_whitespace().count() as f32 * 1.8).ceil() as usize
+}
+
+#[cfg(test)]
+mod search_source_tests {
+    use super::*;
+    #[test]
+    fn shared_source_keeps_disk_and_json_encodings() {
+        for source in [SearchSource::Meeting, SearchSource::Dictation] {
+            let wire = serde_json::to_string(&source).unwrap();
+            assert_eq!(wire, format!("\"{}\"", source.as_str()));
+            assert_eq!(SearchSource::parse(source.as_str()), Some(source));
+            assert_eq!(serde_json::from_str::<SearchSource>(&wire).unwrap(), source);
+        }
+        assert_eq!(SearchSource::parse("unknown"), None);
+        assert_eq!(Speaker::parse("spk:legacy"), None);
+    }
 }

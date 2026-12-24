@@ -401,14 +401,15 @@ fn push_token(
 
 impl Model {
     fn load(model_path: &Path) -> Result<Self, EngineError> {
-        crate::ort_runtime::ensure_ort_initialized();
+        let environment = crate::ort_runtime::environment()
+            .map_err(|e| EngineError::LoadError(format!("GigaAM: {e}")))?;
         let pieces = load_pieces(&model_path.join("pieces.txt"))?;
         let open = |name: &str| -> Result<Session, EngineError> {
             let path = model_path.join(name);
             if !path.exists() {
                 return Err(EngineError::ModelNotFound(path));
             }
-            Session::builder()
+            Session::builder(&environment)
                 .map_err(|e| EngineError::LoadError(format!("GigaAM {name}: {e}")))?
                 .with_optimization_level(GraphOptimizationLevel::Level3)
                 .map_err(|e| EngineError::LoadError(format!("GigaAM {name}: {e}")))?

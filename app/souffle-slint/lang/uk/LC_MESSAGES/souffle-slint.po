@@ -1,0 +1,3642 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: \n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-22 03:01+0000\n"
+"PO-Revision-Date: \n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"Language: uk\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && "
+"n%10<=4 && (n%100<12 || n%100>14) ? 1 : 2);\n"
+
+#: ui/action_guards.slint:19
+msgid "meeting.guard.deleteCheckFailed"
+msgstr "Не вдалося перевірити, чи можна видалити цю зустріч."
+
+#: ui/action_guards.slint:22
+msgid "meeting.guard.starting"
+msgstr "Ця зустріч запускається."
+
+#: ui/action_guards.slint:25
+msgid "meeting.guard.recording"
+msgstr "Ця зустріч записується."
+
+#: ui/action_guards.slint:28
+msgid "meeting.guard.finalizing"
+msgstr "Ця зустріч завершується."
+
+#: ui/meeting_detail.slint:42
+msgid "meeting.detail.export.markdown"
+msgstr "Markdown (.md)"
+
+#: ui/meeting_detail.slint:43
+msgid "meeting.detail.export.json"
+msgstr "JSON (.json)"
+
+#: ui/meeting_detail.slint:44
+msgid "meeting.detail.export.srt"
+msgstr "Субтитри (.srt)"
+
+#: ui/meeting_detail.slint:45
+msgid "meeting.detail.export.vtt"
+msgstr "Субтитри (.vtt)"
+
+#: ui/meeting_detail.slint:162
+msgid "meeting.detail.reading"
+msgstr "Читання"
+
+#: ui/meeting_detail.slint:163
+#: ui/meeting_detail.slint:525
+msgid "meeting.detail.transcript"
+msgstr "Стенограма"
+
+#: ui/meeting_detail.slint:203
+msgid "meeting.detail.backToHistory"
+msgstr "Назад до історії"
+
+#: ui/meeting_detail.slint:204
+msgid "meeting.detail.history"
+msgstr "Історія"
+
+#: ui/meeting_detail.slint:225
+msgid "meeting.detail.rename"
+msgstr "Перейменувати зустріч"
+
+#: ui/meeting_detail.slint:241
+msgid "meeting.detail.title"
+msgstr "Назва зустрічі"
+
+#: ui/meeting_detail.slint:254
+msgid "meeting.detail.dateTime"
+msgstr "{0}.{1}.{2} {3}:{4}"
+
+#: ui/meeting_detail.slint:258
+msgid "meeting.detail.segmentCount"
+msgid_plural "meeting.detail.segmentCount.plural"
+msgstr[0] "{n} сегмент"
+msgstr[1] "{n} сегменти"
+msgstr[2] "{n} сегментів"
+
+#: ui/meeting_detail.slint:260
+msgid "meeting.detail.sessionCount"
+msgid_plural "meeting.detail.sessionCount.plural"
+msgstr[0] "{n} сеанс"
+msgstr[1] "{n} сеанси"
+msgstr[2] "{n} сеансів"
+
+#: ui/meeting_detail.slint:289
+msgid "meeting.detail.resumeLabel"
+msgstr "Продовжити запис"
+
+#: ui/meeting_detail.slint:290
+#: ui/meeting_detail.slint:363
+msgid "meeting.detail.resume"
+msgstr "Продовжити"
+
+#: ui/meeting_detail.slint:298
+msgid "meeting.detail.export"
+msgstr "Експортувати"
+
+#: ui/meeting_detail.slint:299
+msgid "meeting.detail.exportLabel"
+msgstr "Експортувати зустріч"
+
+#: ui/meeting_detail.slint:302
+msgid "meeting.detail.export.audio"
+msgstr "Аудіо (.ogg)"
+
+#: ui/meeting_detail.slint:347
+msgid "meeting.detail.view"
+msgstr "Подання зустрічі"
+
+#: ui/meeting_detail.slint:362
+msgid "meeting.detail.interrupted"
+msgstr "Режим сну перервав цю зустріч. Щоб продовжити, відновіть запис."
+
+#: ui/meeting_detail.slint:399
+msgid "meeting.detail.empty"
+msgstr "Ця зустріч не містить записів."
+
+#: ui/meeting_detail.slint:406
+msgid "meeting.detail.noContent"
+msgstr "Немає ні аудіо, ні стенограми, ні підсумку."
+
+#: ui/meeting_detail.slint:473
+msgid "meeting.detail.notes.title"
+msgstr "Нотатки"
+
+#: ui/meeting_detail.slint:481
+msgid "meeting.detail.notes.saved"
+msgstr "Збережено"
+
+#: ui/meeting_detail.slint:486
+msgid "meeting.detail.notes.saving"
+msgstr "Збереження…"
+
+#: ui/meeting_detail.slint:497
+msgid "meeting.detail.notes.placeholder"
+msgstr "Додайте важливі рішення, завдання та імена…"
+
+#: ui/meeting_detail.slint:498
+msgid "meeting.detail.notes.input"
+msgstr "Нотатки зустрічі"
+
+#: ui/meeting_detail.slint:503
+msgid "meeting.detail.notes.help"
+msgstr "Нотатки зберігаються разом із зустріччю та покращують підсумок."
+
+#: ui/meeting_detail.slint:533
+msgid "meeting.detail.showTranscript"
+msgstr "Переглянути всю стенограму"
+
+#: ui/meeting_detail.slint:540
+msgid "meeting.detail.noTranscript"
+msgstr "Для цієї зустрічі немає розпізнаного тексту."
+
+#: ui/meeting_detail.slint:563
+#: ui/meeting_detail.slint:564
+msgid "meeting.detail.delete"
+msgstr "Видалити зустріч"
+
+#: ui/meeting_detail.slint:572
+msgid "meeting.detail.deletePrompt"
+msgstr "Видалити цю зустріч остаточно?"
+
+#: ui/meeting_detail.slint:579
+#: ui/meeting_detail.slint:580
+msgid "meeting.detail.confirmDelete"
+msgstr "Так, видалити"
+
+#: ui/meeting_detail.slint:591
+msgid "meeting.detail.cancelDelete"
+msgstr "Скасувати"
+
+#: ui/meeting_detail.slint:605
+msgid "meeting.detail.deleteFailed"
+msgstr "Не вдалося видалити зустріч: {}"
+
+#: ui/settings_view.slint:300
+msgid "settings.window.done"
+msgstr "Готово"
+
+#: ui/settings_view.slint:301
+msgid "settings.window.close"
+msgstr "Закрити параметри"
+
+#: ui/settings_view.slint:309
+msgid "settings.window.title"
+msgstr "Параметри"
+
+#: ui/settings_view.slint:317
+msgid "settings.window.savedStateUnknown"
+msgstr "Стан збережених параметрів невідомий: {}"
+
+#: ui/settings_view.slint:318
+msgid "settings.window.saveError"
+msgstr "Збереження параметрів: {}"
+
+#: ui/settings_view.slint:325
+msgid "settings.window.draftStateUnknown"
+msgstr "Чернетку збережено, стан параметрів невідомий: {}"
+
+#: ui/settings_view.slint:326
+msgid "settings.window.draftKept"
+msgstr "Чернетку збережено: {}"
+
+#: ui/recording_view.slint:198
+msgid "recording.tentativeText"
+msgstr " {}"
+
+#: ui/recording_view.slint:241
+msgid "recording.meeting"
+msgstr "Зустріч наживо"
+
+#: ui/recording_view.slint:241
+msgid "recording.dictation"
+msgstr "Диктування"
+
+#: ui/recording_view.slint:275
+msgid "recording.exportSnapshot"
+msgstr "Експортувати поточний стан"
+
+#: ui/recording_view.slint:276
+msgid "recording.exportSnapshotLabel"
+msgstr "Експортувати поточний стан зустрічі"
+
+#: ui/recording_view.slint:279
+msgid "recording.audioAfterStop"
+msgstr "Аудіо: доступне після зупинки"
+
+#: ui/recording_view.slint:291
+msgid "recording.stopLabel"
+msgstr "Зупинити запис"
+
+#: ui/recording_view.slint:292
+msgid "recording.stop"
+msgstr "Зупинити"
+
+#: ui/recording_view.slint:327
+msgid "recording.resumed"
+msgstr "Запис відновлено після режиму сну."
+
+#: ui/recording_view.slint:339
+msgid "recording.micOnlyWarningLabel"
+msgstr ""
+"Увага. Записується лише ваш мікрофон. Звук інших учасників недоступний."
+
+#: ui/recording_view.slint:340
+msgid "recording.micOnlyWarning"
+msgstr "Записується лише ваш мікрофон. Звук інших учасників недоступний."
+
+#: ui/recording_view.slint:351
+msgid "recording.durationLimit"
+msgstr "Досягнуто максимальної тривалості зустрічі. Запис зупиняється."
+
+#: ui/recording_view.slint:352
+msgid "recording.silenceWarning"
+msgstr "Мовлення не виявлено протягом {} хв. Запис незабаром зупиниться."
+
+#: ui/recording_view.slint:354
+msgid "recording.keepRecording"
+msgstr "Не зупиняти запис"
+
+#: ui/recording_view.slint:359
+msgid "recording.stopNow"
+msgstr "Зупинити зараз"
+
+#: ui/recording_view.slint:388
+#: ui/recording_view.slint:524
+msgid "recording.starting"
+msgstr "Запуск…"
+
+#: ui/recording_view.slint:388
+#: ui/recording_view.slint:524
+msgid "recording.listening"
+msgstr "Слухаю…"
+
+#: ui/recording_view.slint:418
+msgid "recording.autoPasteHint"
+msgstr "Автоматично вставиться в останній застосунок після зупинки"
+
+#: ui/recording_view.slint:469
+msgid "recording.transcript"
+msgstr "СТЕНОГРАМА НАЖИВО"
+
+#: ui/recording_view.slint:476
+msgid "recording.systemAudioActive"
+msgstr "Системний звук активний"
+
+#: ui/recording_view.slint:477
+msgid "recording.systemAudioChecking"
+msgstr "Перевірка системного звуку"
+
+#: ui/recording_view.slint:478
+msgid "recording.micOnly"
+msgstr "Лише мікрофон"
+
+#: ui/recording_view.slint:600
+msgid "recording.notes.title"
+msgstr "НОТАТКИ"
+
+#: ui/recording_view.slint:614
+msgid "recording.notes.placeholder"
+msgstr "Записуйте рішення, завдання, імена…"
+
+#: ui/recording_view.slint:615
+msgid "recording.notes.input"
+msgstr "Нотатки зустрічі"
+
+#: ui/compression.slint:6
+msgid "compression.error.cancelled"
+msgstr "Стиснення скасовано."
+
+#: ui/compression.slint:7
+msgid "compression.error.interrupted"
+msgstr "Стиснення перервано записом. Повторіть після запису."
+
+#: ui/compression.slint:8
+msgid "compression.error.recording"
+msgstr "Триває запис. Повторіть після запису."
+
+#: ui/compression.slint:9
+msgid "compression.error.engineBusy"
+msgstr "Рушій зайнятий. Повторіть за мить."
+
+#: ui/compression.slint:10
+msgid "compression.error.transcriptChanged"
+msgstr "Стенограма змінилася. Запустіть стиснення знову."
+
+#: ui/compression.slint:11
+msgid "compression.error.meetingDeleted"
+msgstr "Цю зустріч видалено."
+
+#: ui/compression.slint:12
+msgid "compression.error.ongoing"
+msgstr "Буде доступно після завершення запису."
+
+#: ui/compression.slint:13
+#: ui/compression.slint:26
+msgid "compression.error.emptyTranscript"
+msgstr "Стенограма не містить тексту."
+
+#: ui/compression.slint:14
+msgid "compression.error.modelUnavailable"
+msgstr ""
+"Модель стиснення недоступна. Для підсумку використовується початковий текст."
+
+#: ui/compression.slint:15
+msgid "compression.error.alreadyRunning"
+msgstr "Стиснення для цієї зустрічі вже триває."
+
+#: ui/compression.slint:16
+msgid "compression.error.modelBusy"
+msgstr ""
+"Модель стиснення зайнята. Повторіть після завершення поточної операції."
+
+#: ui/compression.slint:17
+msgid "compression.error.removeModel"
+msgstr "Не вдалося видалити модель: {}"
+
+#: ui/compression.slint:18
+msgid "compression.error.prepareModel"
+msgstr "Не вдалося підготувати модель: {}"
+
+#: ui/compression.slint:19
+msgid "compression.error.invalidModel"
+msgstr "Недійсна модель стиснення: {}"
+
+#: ui/compression.slint:20
+msgid "compression.error.failed"
+msgstr "Помилка стиснення: {}"
+
+#: ui/compression.slint:21
+#: ui/compression.slint:25
+msgid "compression.error.database"
+msgstr "Помилка бази даних: {}"
+
+#: ui/compression.slint:22
+msgid "compression.error.runtime"
+msgstr "Помилка рушія стиснення: {}"
+
+#: ui/compression.slint:27
+msgid "compression.error.provider"
+msgstr "Постачальник підсумків недоступний: {}"
+
+#: ui/compression.slint:28
+msgid "compression.error.meetingBusy"
+msgstr "Ця зустріч ще записується або завершується."
+
+#: ui/compression.slint:29
+msgid "compression.error.summary"
+msgstr "Не вдалося створити підсумок: {}"
+
+#: ui/onboarding_view.slint:80
+msgid "onboarding.model.error"
+msgstr "Помилка моделі."
+
+#: ui/onboarding_view.slint:84
+msgid "onboarding.permissions.title"
+msgstr "Дозволи"
+
+#: ui/onboarding_view.slint:85
+#: ui/onboarding_view.slint:316
+msgid "onboarding.microphone.title"
+msgstr "Виберіть мікрофон"
+
+#: ui/onboarding_view.slint:86
+#: ui/onboarding_view.slint:379
+#: ui/onboarding_view.slint:388
+msgid "onboarding.model.title"
+msgstr "Модель транскрибування"
+
+#: ui/onboarding_view.slint:87
+msgid "onboarding.shortcut.title"
+msgstr "Клавіатурне скорочення"
+
+#: ui/onboarding_view.slint:91
+msgid "onboarding.permissions.description"
+msgstr "Для роботи Soufflé потрібні ці дозволи macOS."
+
+#: ui/onboarding_view.slint:92
+msgid "onboarding.microphone.description"
+msgstr "Цей вибір можна змінити пізніше в розділі «Параметри»."
+
+#: ui/onboarding_view.slint:93
+msgid "onboarding.model.description"
+msgstr "Завантажується один раз, далі все працює офлайн."
+
+#: ui/onboarding_view.slint:94
+msgid "onboarding.shortcut.description"
+msgstr "Запускає та зупиняє диктування з будь-якого застосунку."
+
+#: ui/onboarding_view.slint:106
+msgid "onboarding.downloadAndContinue"
+msgstr "Завантажити й продовжити"
+
+#: ui/onboarding_view.slint:107
+msgid "onboarding.finish"
+msgstr "Завершити"
+
+#: ui/onboarding_view.slint:108
+msgid "onboarding.continue"
+msgstr "Продовжити"
+
+#: ui/onboarding_view.slint:168
+#: ui/onboarding_view.slint:195
+msgid "onboarding.appName"
+msgstr "Soufflé"
+
+#: ui/onboarding_view.slint:175
+#: ui/onboarding_view.slint:200
+msgid "onboarding.tagline"
+msgstr "Локальне розпізнавання мовлення для диктування й зустрічей."
+
+#: ui/onboarding_view.slint:210
+msgid "onboarding.privacy"
+msgstr "Ваше мовлення розпізнається на цьому Mac. Без облікового запису."
+
+#: ui/components/settings/interface_section.slint:177
+#: ui/onboarding_view.slint:225
+msgid "settings.interface.languageLabel"
+msgstr "Мова інтерфейсу"
+
+#: ui/onboarding_view.slint:236
+#: ui/onboarding_view.slint:255
+msgid "onboarding.stepCounter"
+msgstr "Крок {} із {}"
+
+#: ui/onboarding_view.slint:237
+msgid "onboarding.stepTemplate"
+msgstr "Крок {{current}} із {{total}}"
+
+#: ui/onboarding_view.slint:238
+msgid "onboarding.currentStep"
+msgstr "Поточний крок"
+
+#: ui/onboarding_view.slint:323
+msgid "onboarding.refresh"
+msgstr "Оновити"
+
+#: ui/onboarding_view.slint:342
+#: ui/onboarding_view.slint:356
+msgid "onboarding.inputLevel"
+msgstr "Рівень сигналу"
+
+#: ui/onboarding_view.slint:347
+msgid "onboarding.microphone.test"
+msgstr "Скажіть щось, щоб перевірити, чи мікрофон чує ваш голос."
+
+#: ui/onboarding_view.slint:361
+msgid "onboarding.microphone.missing"
+msgstr "Мікрофон не виявлено. Під’єднайте його та натисніть «Оновити»."
+
+#: ui/onboarding_view.slint:372
+msgid "onboarding.model.ready"
+msgstr "Модель готова."
+
+#: ui/onboarding_view.slint:402
+msgid "onboarding.model.downloading"
+msgstr "Завантаження моделі…"
+
+#: ui/onboarding_view.slint:407
+msgid "onboarding.model.offline"
+msgstr "Лише один раз. Далі все працює офлайн."
+
+#: ui/onboarding_view.slint:420
+msgid "onboarding.model.loading"
+msgstr "Запуск моделі…"
+
+#: ui/components/transcription_labels.slint:20
+msgid "onboarding.model.languages.names"
+msgstr "Мови: {}"
+
+#: ui/components/transcription_labels.slint:23
+msgid "onboarding.model.languages.ownAndTotal"
+msgstr "Мови: {} та інші (усього {})"
+
+#: ui/components/transcription_labels.slint:26
+msgid "onboarding.model.languages.total"
+msgstr "Мови: усього {}"
+
+#: ui/onboarding_view.slint:55
+msgid "onboarding.model.downloadSize"
+msgstr "Завантаження: {}"
+
+#: ui/onboarding_view.slint:406
+msgid "onboarding.model.languages.notUnderstood"
+msgstr "Ця модель не розуміє української мови."
+
+#: ui/onboarding_view.slint:453
+msgid "onboarding.shortcut.instructions"
+msgstr ""
+"Клацніть скорочення, а потім натисніть потрібні клавіші. Escape скасовує."
+
+#: ui/onboarding_view.slint:475
+msgid "onboarding.shortcut.needsAccessibility"
+msgstr ""
+"Для автоматичного вставлення потрібен дозвіл «Доступність», який ще не "
+"надано. Текст натомість потраплятиме до історії."
+
+#: ui/onboarding_view.slint:477
+msgid "onboarding.reviewPermissions"
+msgstr "Перевірити дозволи"
+
+#: ui/onboarding_view.slint:489
+msgid "onboarding.launchAtLogin"
+msgstr "Запускати під час входу"
+
+#: ui/onboarding_view.slint:490
+msgid "onboarding.launchAtLoginHint"
+msgstr "Автоматично відкривати Soufflé під час запуску Mac."
+
+#: ui/onboarding_view.slint:499
+msgid "onboarding.launchAtLoginLabel"
+msgstr "Запускати Soufflé під час входу"
+
+#: ui/onboarding_view.slint:507
+msgid "onboarding.launchAtLoginFailed"
+msgstr "macOS не застосувала цей вибір. Перемикач показує поточний стан."
+
+#: ui/onboarding_view.slint:520
+msgid "onboarding.back"
+msgstr "Назад"
+
+#: ui/onboarding_view.slint:527
+msgid "onboarding.permissions.skipHint"
+msgstr "Дозволи можна надати пізніше."
+
+#: ui/main_window.slint:62
+msgid "app.window.title"
+msgstr "Soufflé"
+
+#: ui/idle_view.slint:106
+msgid "home.recordingNotifications"
+msgstr "Сповіщення про запис"
+
+#: ui/idle_view.slint:130
+msgid "home.reformulating"
+msgstr "Редагування…"
+
+#: ui/components/settings/interface_section.slint:255
+#: ui/components/settings/interface_section.slint:289
+#: ui/idle_view.slint:165
+msgid "settings.interface.clear"
+msgstr "Очистити"
+
+#: ui/idle_view.slint:166
+msgid "home.search.label"
+msgstr "Пошук у стенограмах і зустрічах"
+
+#: ui/idle_view.slint:172
+msgid "home.searchPlaceholder"
+msgstr "Пошук у стенограмах і зустрічах"
+
+#: ui/idle_view.slint:188
+msgid "home.filter.all"
+msgstr "Усі"
+
+#: ui/idle_view.slint:197
+msgid "home.filter.meetings"
+msgstr "Зустрічі"
+
+#: ui/idle_view.slint:206
+msgid "home.filter.dictations"
+msgstr "Диктування"
+
+#: ui/idle_view.slint:229
+msgid "home.history"
+msgstr "Історія"
+
+#: ui/idle_view.slint:290
+msgid "home.pagination.label"
+msgstr "Сторінки історії"
+
+#: ui/idle_view.slint:291
+msgid "home.pagination.previous"
+msgstr "Назад"
+
+#: ui/idle_view.slint:292
+msgid "home.pagination.next"
+msgstr "Далі"
+
+#: ui/idle_view.slint:293
+msgid "home.pagination.page"
+msgid_plural "home.pagination.page.plural"
+msgstr[0] "Сторінка {} із {} · {n} елемент"
+msgstr[1] "Сторінка {} із {} · {n} елементи"
+msgstr[2] "Сторінка {} із {} · {n} елементів"
+
+#: ui/components/transcript_words.slint:355
+msgid "dictionary.alias.title"
+msgstr "Псевдонім у словнику"
+
+#: ui/components/transcript_words.slint:362
+msgid "dictionary.alias.close"
+msgstr "Закрити"
+
+#: ui/components/transcript_words.slint:374
+#: ui/components/transcript_words.slint:382
+msgid "dictionary.alias.term"
+msgstr "Правильний термін"
+
+#: ui/components/transcript_words.slint:392
+#: ui/components/transcript_words.slint:400
+msgid "dictionary.alias.pronunciation"
+msgstr "Почута вимова"
+
+#: ui/components/transcript_words.slint:407
+msgid "dictionary.alias.futureOnly"
+msgstr ""
+"Уже розпізнаний текст не змінюється. Псевдонім діятиме для наступних записів."
+
+#: ui/components/transcript_words.slint:414
+msgid "dictionary.alias.saveLabel"
+msgstr "Зберегти псевдонім"
+
+#: ui/components/transcript_words.slint:415
+msgid "dictionary.alias.save"
+msgstr "Зберегти"
+
+#: ui/components/error_labels.slint:5
+msgid "home.paste.permissionDenied"
+msgstr ""
+"Не вдалося вставити: Soufflé не має дозволу «Доступність». Текст скопійовано "
+"в буфер обміну."
+
+#: ui/components/error_labels.slint:8
+msgid "home.paste.copied"
+msgstr "Не вдалося вставити. Текст скопійовано в буфер обміну."
+
+#: ui/components/error_labels.slint:11
+msgid "home.paste.failed"
+msgstr "Не вдалося ні вставити, ні скопіювати. Скопіюйте текст нижче."
+
+#: ui/components/error_labels.slint:14
+msgid "home.model.notDownloaded"
+msgstr "Модель не завантажено. Відкрийте «Параметри», щоб завантажити її."
+
+#: ui/components/error_labels.slint:17
+msgid "home.model.preparing"
+msgstr "Модель готується. Повторіть, коли вона буде готова."
+
+#: ui/components/error_labels.slint:20
+msgid "home.model.error"
+msgstr "Помилка моделі. Повторіть спробу в розділі «Параметри»."
+
+#: ui/components/error_labels.slint:23
+msgid "home.meeting.unexpectedState"
+msgstr "Завершення зустрічі несподівано перервалося."
+
+#: ui/components/error_labels.slint:26
+msgid "home.meeting.timeout"
+msgstr "Завершення зустрічі триває понад 30 секунд."
+
+#: ui/components/error_labels.slint:29
+msgid "home.microphone.denied"
+msgstr "Диктування неможливе: Soufflé не має дозволу «Мікрофон»."
+
+#: ui/components/error_labels.slint:32
+msgid "home.capture.restart"
+msgstr "Захоплення звуку зупинилося. Перезапустіть Soufflé, щоб записувати знову."
+
+#: ui/components/live_transcript_paragraph.slint:55
+msgid "recording.correct"
+msgstr "Виправити"
+
+#: ui/components/catalog_picker.slint:19
+msgid "settings.picker.selection"
+msgstr "Вибір"
+
+#: ui/components/catalog_picker.slint:41
+#: ui/components/settings/settings_options.slint:116
+msgid "settings.picker.empty"
+msgstr "Немає варіантів"
+
+#: ui/components/date_filter.slint:21
+msgid "datePicker.choose"
+msgstr "Вибрати день"
+
+#: ui/components/date_filter.slint:22
+msgid "datePicker.calendar"
+msgstr "Календар"
+
+#: ui/components/date_filter.slint:23
+#: ui/components/date_filter.slint:24
+msgid "datePicker.format"
+msgstr "%d.%m.%Y"
+
+#: ui/components/date_filter.slint:25
+msgid "datePicker.placeholder"
+msgstr "ДД.ММ.РРРР"
+
+#: ui/components/date_filter.slint:26
+msgid "datePicker.accessibleFormat"
+msgstr "%A, %-d, %B %Y"
+
+#: ui/components/date_filter.slint:27
+msgid "datePicker.today"
+msgstr "Сьогодні"
+
+#: ui/components/date_filter.slint:28
+msgid "datePicker.previousMonth"
+msgstr "Попередній місяць"
+
+#: ui/components/date_filter.slint:29
+msgid "datePicker.nextMonth"
+msgstr "Наступний місяць"
+
+#: ui/components/date_filter.slint:30
+msgid "datePicker.previousYear"
+msgstr "Попередній рік"
+
+#: ui/components/date_filter.slint:31
+msgid "datePicker.nextYear"
+msgstr "Наступний рік"
+
+#: ui/components/date_filter.slint:32
+msgid "datePicker.previousYears"
+msgstr "Попередні роки"
+
+#: ui/components/date_filter.slint:33
+msgid "datePicker.nextYears"
+msgstr "Наступні роки"
+
+#: ui/components/date_filter.slint:34
+msgid "datePicker.chooseMonthYear"
+msgstr "Вибрати місяць і рік"
+
+#: ui/components/date_filter.slint:35
+msgid "datePicker.month.january"
+msgstr "Січень"
+
+#: ui/components/date_filter.slint:35
+msgid "datePicker.month.february"
+msgstr "Лютий"
+
+#: ui/components/date_filter.slint:35
+msgid "datePicker.month.march"
+msgstr "Березень"
+
+#: ui/components/date_filter.slint:35
+msgid "datePicker.month.april"
+msgstr "Квітень"
+
+#: ui/components/date_filter.slint:35
+msgid "datePicker.month.may"
+msgstr "Травень"
+
+#: ui/components/date_filter.slint:35
+msgid "datePicker.month.june"
+msgstr "Червень"
+
+#: ui/components/date_filter.slint:35
+msgid "datePicker.month.july"
+msgstr "Липень"
+
+#: ui/components/date_filter.slint:35
+msgid "datePicker.month.august"
+msgstr "Серпень"
+
+#: ui/components/date_filter.slint:35
+msgid "datePicker.month.september"
+msgstr "Вересень"
+
+#: ui/components/date_filter.slint:35
+msgid "datePicker.month.october"
+msgstr "Жовтень"
+
+#: ui/components/date_filter.slint:35
+msgid "datePicker.month.november"
+msgstr "Листопад"
+
+#: ui/components/date_filter.slint:35
+msgid "datePicker.month.december"
+msgstr "Грудень"
+
+#: ui/components/date_filter.slint:36
+msgid "datePicker.shortMonth.january"
+msgstr "Січ."
+
+#: ui/components/date_filter.slint:36
+msgid "datePicker.shortMonth.february"
+msgstr "Лют."
+
+#: ui/components/date_filter.slint:36
+msgid "datePicker.shortMonth.march"
+msgstr "Бер."
+
+#: ui/components/date_filter.slint:36
+msgid "datePicker.shortMonth.april"
+msgstr "Квіт."
+
+#: ui/components/date_filter.slint:36
+msgid "datePicker.shortMonth.may"
+msgstr "Трав."
+
+#: ui/components/date_filter.slint:36
+msgid "datePicker.shortMonth.june"
+msgstr "Черв."
+
+#: ui/components/date_filter.slint:36
+msgid "datePicker.shortMonth.july"
+msgstr "Лип."
+
+#: ui/components/date_filter.slint:36
+msgid "datePicker.shortMonth.august"
+msgstr "Серп."
+
+#: ui/components/date_filter.slint:36
+msgid "datePicker.shortMonth.september"
+msgstr "Вер."
+
+#: ui/components/date_filter.slint:36
+msgid "datePicker.shortMonth.october"
+msgstr "Жовт."
+
+#: ui/components/date_filter.slint:36
+msgid "datePicker.shortMonth.november"
+msgstr "Лист."
+
+#: ui/components/date_filter.slint:36
+msgid "datePicker.shortMonth.december"
+msgstr "Груд."
+
+#: ui/components/date_filter.slint:37
+msgid "datePicker.weekday.monday"
+msgstr "Понеділок"
+
+#: ui/components/date_filter.slint:37
+msgid "datePicker.weekday.tuesday"
+msgstr "Вівторок"
+
+#: ui/components/date_filter.slint:37
+msgid "datePicker.weekday.wednesday"
+msgstr "Середа"
+
+#: ui/components/date_filter.slint:37
+msgid "datePicker.weekday.thursday"
+msgstr "Четвер"
+
+#: ui/components/date_filter.slint:37
+msgid "datePicker.weekday.friday"
+msgstr "П’ятниця"
+
+#: ui/components/date_filter.slint:37
+msgid "datePicker.weekday.saturday"
+msgstr "Субота"
+
+#: ui/components/date_filter.slint:37
+msgid "datePicker.weekday.sunday"
+msgstr "Неділя"
+
+#: ui/components/date_filter.slint:38
+msgid "datePicker.shortWeekday.monday"
+msgstr "Пн"
+
+#: ui/components/date_filter.slint:38
+msgid "datePicker.shortWeekday.tuesday"
+msgstr "Вт"
+
+#: ui/components/date_filter.slint:38
+msgid "datePicker.shortWeekday.wednesday"
+msgstr "Ср"
+
+#: ui/components/date_filter.slint:38
+msgid "datePicker.shortWeekday.thursday"
+msgstr "Чт"
+
+#: ui/components/date_filter.slint:38
+msgid "datePicker.shortWeekday.friday"
+msgstr "Пт"
+
+#: ui/components/date_filter.slint:38
+msgid "datePicker.shortWeekday.saturday"
+msgstr "Сб"
+
+#: ui/components/date_filter.slint:38
+msgid "datePicker.shortWeekday.sunday"
+msgstr "Нд"
+
+#: ui/components/timeline_item.slint:170
+msgid "history.item.copied"
+msgstr "Скопійовано!"
+
+#: ui/components/timeline_item.slint:170
+msgid "history.item.copy"
+msgstr "Копіювати"
+
+#: ui/components/timeline_item.slint:219
+msgid "history.item.confirmDelete"
+msgstr "Підтвердити видалення"
+
+#: ui/components/timeline_item.slint:219
+msgid "history.item.delete"
+msgstr "Видалити"
+
+#: ui/components/timeline_item.slint:220
+msgid "history.item.confirm"
+msgstr "Підтвердити"
+
+#: ui/components/timeline_item.slint:152
+msgid "history.item.version"
+msgstr "Показана версія"
+
+#: ui/components/timeline_item.slint:57
+msgid "history.item.versionOriginal"
+msgstr "Оригінал"
+
+#: ui/components/timeline_item.slint:58
+msgid "history.item.versionRewritten"
+msgstr "Після редагування"
+
+#: ui/components/timeline_item.slint:162
+msgid "history.item.rewriteTimedOut"
+msgstr "Редагування: перевищено ліміт часу"
+
+#: ui/components/audio_player_section.slint:100
+msgid "meeting.player.empty"
+msgstr "Для цієї зустрічі немає аудіозапису."
+
+#: ui/components/audio_player_section.slint:130
+#: ui/components/audio_player_section.slint:176
+msgid "meeting.player.loading"
+msgstr "Завантаження аудіо…"
+
+#: ui/components/audio_player_section.slint:130
+msgid "meeting.player.pause"
+msgstr "Пауза"
+
+#: ui/components/audio_player_section.slint:130
+msgid "meeting.player.play"
+msgstr "Відтворити"
+
+#: ui/components/audio_player_section.slint:160
+msgid "meeting.player.position"
+msgstr "Позиція відтворення"
+
+#: ui/components/compact_transcript_section.slint:53
+msgid "meeting.compact.title"
+msgstr "Стисла версія (експериментально)"
+
+#: ui/components/compact_transcript_section.slint:61
+msgid "meeting.compact.regenerate"
+msgstr "Створити знову"
+
+#: ui/components/compact_transcript_section.slint:61
+msgid "meeting.compact.generate"
+msgstr "Створити"
+
+#: ui/components/compact_transcript_section.slint:66
+msgid "meeting.compact.cancel"
+msgstr "Скасувати"
+
+#: ui/components/compact_transcript_section.slint:67
+msgid "meeting.compact.copied"
+msgstr "Скопійовано"
+
+#: ui/components/compact_transcript_section.slint:67
+msgid "meeting.compact.copy"
+msgstr "Копіювати"
+
+#: ui/components/compact_transcript_section.slint:70
+msgid "meeting.compact.afterRecording"
+msgstr "Буде доступно після завершення запису."
+
+#: ui/components/compact_transcript_section.slint:73
+msgid "meeting.compact.outdated"
+msgstr ""
+"Цю стислу версію створено до останніх змін у стенограмі. Створіть її знову "
+"перед використанням."
+
+#: ui/components/compact_transcript_section.slint:77
+msgid "meeting.compact.waitingForModel"
+msgstr "Очікування моделі…"
+
+#: ui/components/compact_transcript_section.slint:77
+msgid "meeting.compact.waitingForEngine"
+msgstr "Очікування рушія стиснення…"
+
+#: ui/components/compact_transcript_section.slint:81
+msgid "meeting.compact.progress"
+msgstr "Стиснення: {}%"
+
+#: ui/components/compact_transcript_section.slint:85
+msgid "meeting.compact.compressionFailed"
+msgstr "Помилка стиснення: {}"
+
+#: ui/components/compact_transcript_section.slint:89
+msgid "meeting.compact.transcriptChanged"
+msgstr "Стенограма змінилася. Створіть стислу версію знову."
+
+#: ui/components/compact_transcript_section.slint:93
+msgid "meeting.compact.interrupted"
+msgstr "Стиснення перервано записом. Повторіть після запису."
+
+#: ui/components/compact_transcript_section.slint:97
+msgid "meeting.compact.failed"
+msgstr "Помилка операції: {}"
+
+#: ui/components/compact_transcript_section.slint:103
+msgid "meeting.compact.tokenCount"
+msgid_plural "meeting.compact.tokenCount.plural"
+msgstr[0] "LLMLingua-2 · ціль {}% · {} · приблизно {n} токен"
+msgstr[1] "LLMLingua-2 · ціль {}% · {} · приблизно {n} токени"
+msgstr[2] "LLMLingua-2 · ціль {}% · {} · приблизно {n} токенів"
+
+#: ui/components/compact_transcript_section.slint:113
+msgid "meeting.compact.preview"
+msgstr "Стисла версія"
+
+#: ui/components/compact_transcript_section.slint:128
+msgid "meeting.compact.collapse"
+msgstr "Згорнути перегляд"
+
+#: ui/components/compact_transcript_section.slint:128
+msgid "meeting.compact.expand"
+msgstr "Розгорнути перегляд"
+
+#: ui/components/compact_transcript_section.slint:130
+msgid "meeting.compact.lowTargetHint"
+msgstr "За низького значення слова пропускаються."
+
+#: ui/components/timeline_section.slint:43
+msgid "history.timeline.today"
+msgstr "Сьогодні"
+
+#: ui/components/timeline_section.slint:44
+msgid "history.timeline.yesterday"
+msgstr "Учора"
+
+#: ui/components/timeline_section.slint:45
+msgid "history.timeline.date"
+msgstr "{0}, {1} {2}"
+
+#: ui/components/timeline_section.slint:48
+msgid "history.timeline.weekday.monday"
+msgstr "Понеділок"
+
+#: ui/components/timeline_section.slint:48
+msgid "history.timeline.weekday.tuesday"
+msgstr "Вівторок"
+
+#: ui/components/timeline_section.slint:48
+msgid "history.timeline.weekday.wednesday"
+msgstr "Середа"
+
+#: ui/components/timeline_section.slint:48
+msgid "history.timeline.weekday.thursday"
+msgstr "Четвер"
+
+#: ui/components/timeline_section.slint:48
+msgid "history.timeline.weekday.friday"
+msgstr "П’ятниця"
+
+#: ui/components/timeline_section.slint:48
+msgid "history.timeline.weekday.saturday"
+msgstr "Субота"
+
+#: ui/components/timeline_section.slint:48
+msgid "history.timeline.weekday.sunday"
+msgstr "Неділя"
+
+#: ui/components/timeline_section.slint:51
+msgid "history.timeline.month.january"
+msgstr "січня"
+
+#: ui/components/timeline_section.slint:51
+msgid "history.timeline.month.february"
+msgstr "лютого"
+
+#: ui/components/timeline_section.slint:51
+msgid "history.timeline.month.march"
+msgstr "березня"
+
+#: ui/components/timeline_section.slint:51
+msgid "history.timeline.month.april"
+msgstr "квітня"
+
+#: ui/components/timeline_section.slint:51
+msgid "history.timeline.month.may"
+msgstr "травня"
+
+#: ui/components/timeline_section.slint:51
+msgid "history.timeline.month.june"
+msgstr "червня"
+
+#: ui/components/timeline_section.slint:51
+msgid "history.timeline.month.july"
+msgstr "липня"
+
+#: ui/components/timeline_section.slint:51
+msgid "history.timeline.month.august"
+msgstr "серпня"
+
+#: ui/components/timeline_section.slint:51
+msgid "history.timeline.month.september"
+msgstr "вересня"
+
+#: ui/components/timeline_section.slint:51
+msgid "history.timeline.month.october"
+msgstr "жовтня"
+
+#: ui/components/timeline_section.slint:51
+msgid "history.timeline.month.november"
+msgstr "листопада"
+
+#: ui/components/timeline_section.slint:51
+msgid "history.timeline.month.december"
+msgstr "грудня"
+
+#: ui/components/timeline_section.slint:100
+msgid "history.timeline.upcoming"
+msgstr "ДАЛІ СЬОГОДНІ"
+
+#: ui/components/timeline_section.slint:148
+msgid "history.timeline.inProgress"
+msgstr "Триває"
+
+#: ui/components/timeline_section.slint:154
+msgid "history.timeline.upNext"
+msgstr "Наступна"
+
+#: ui/components/timeline_section.slint:197
+msgid "history.timeline.start"
+msgstr "Почати транскрибування"
+
+#: ui/components/timeline_section.slint:239
+msgid "history.timeline.calendar.title"
+msgstr "Переглядайте тут сьогоднішні зустрічі"
+
+#: ui/components/timeline_section.slint:245
+msgid "history.timeline.calendar.hint"
+msgstr ""
+"Під’єднайте календар macOS, щоб отримувати нагадування й починати запис "
+"одним клацанням."
+
+#: ui/components/timeline_section.slint:258
+msgid "history.timeline.calendar.configure"
+msgstr "Налаштувати"
+
+#: ui/components/timeline_section.slint:259
+msgid "history.timeline.calendar.configureLabel"
+msgstr "Налаштувати календар"
+
+#: ui/components/timeline_section.slint:280
+msgid "history.timeline.empty.title"
+msgstr "Тут поки нічого немає"
+
+#: ui/components/timeline_section.slint:281
+msgid "history.timeline.empty.hint"
+msgstr ""
+"Тут з’являться ваші диктування та зустрічі, від найновіших до найстаріших."
+
+#: ui/components/timeline_section.slint:297
+msgid "history.timeline.search.noResults"
+msgstr "Немає результатів"
+
+#: ui/components/timeline_section.slint:298
+msgid "history.timeline.day.empty"
+msgstr "Цього дня нічого немає. Виберіть інший день або очистьте дату."
+
+#: ui/components/timeline_section.slint:298
+msgid "history.timeline.search.hint"
+msgstr "Спробуйте інші ключові слова: пошук охоплює всі стенограми."
+
+#: ui/components/transcription_labels.slint:14
+msgid "transcription.appleSpeech.languageAndRegion"
+msgstr "Apple Speech · {} [{}]"
+
+#: ui/components/transcription_labels.slint
+msgid "transcription.model.strength.writesWhileSpeaking"
+msgstr "Пише, поки ви говорите"
+
+#: ui/components/transcription_labels.slint
+msgid "transcription.model.strength.manyLanguages"
+msgid_plural "transcription.model.strength.manyLanguages.plural"
+msgstr[0] "Розуміє {n} мову"
+msgstr[1] "Розуміє {n} мови"
+msgstr[2] "Розуміє {n} мов"
+
+#: ui/components/transcription_labels.slint
+msgid "transcription.model.strength.largeEnglishModel"
+msgstr "Велика модель лише для англійської"
+
+#: ui/components/transcription_labels.slint
+msgid "transcription.model.strength.fewWrongWords"
+msgstr "Мало помилок у наших тестах французькою й англійською"
+
+#: ui/components/transcription_labels.slint
+msgid "transcription.model.strength.lighterThanTurbo"
+msgstr "Легка версія Turbo: займає приблизно втричі менше місця"
+
+#: ui/components/transcription_labels.slint
+msgid "transcription.model.strength.lessMemoryThanTurbo"
+msgstr "Потребує приблизно у 2 рази менше пам’яті, ніж Turbo"
+
+#: ui/components/transcription_labels.slint
+msgid "transcription.model.strength.fasterThanWhisper"
+msgstr "Швидша за Whisper у наших тестах"
+
+#: ui/components/transcription_labels.slint
+msgid "transcription.model.strength.managedByMacos"
+msgstr "macOS встановлює модель і керує нею"
+
+#: ui/components/transcription_labels.slint
+msgid "transcription.model.limit.frenchAndEnglishOnly"
+msgstr "Лише французька й англійська"
+
+#: ui/components/transcription_labels.slint
+msgid "transcription.model.limit.heavyAndMaySkipWords"
+msgstr "Великий файл; можливі пропуски в довгій промові без пауз"
+
+#: ui/components/transcription_labels.slint
+msgid "transcription.model.limit.heavierThanQ5"
+msgstr "Займає більше місця й пам’яті, ніж версія Q5"
+
+#: ui/components/transcription_labels.slint
+msgid "transcription.model.limit.slowerAndMaySkipSentences"
+msgstr "Трохи повільніша; можливі пропуски в довгій промові без пауз"
+
+#: ui/components/transcription_labels.slint
+msgid "transcription.model.limit.moreWrongWordsThanWhisper"
+msgstr "Більше хибних слів, ніж у Whisper у наших тестах"
+
+#: ui/components/transcription_labels.slint
+msgid "transcription.model.limit.fewerLanguagesThanWhisper"
+msgstr "Менше мов, ніж у Whisper"
+
+#: ui/components/transcription_labels.slint
+msgid "transcription.model.limit.macLanguageOnly"
+msgstr "Одна мова за раз: мова вашого Mac"
+
+#: ui/components/model_choice.slint
+msgid "transcription.model.deprecated"
+msgstr "Застаріла"
+
+#: ui/components/model_choice.slint
+msgid "transcription.model.deprecated.advice"
+msgstr "Натомість радимо {}."
+
+#: ui/components/transcription_labels.slint
+msgid "transcription.model.deprecated.name"
+msgstr "{} (застаріла)"
+
+#: ui/components/transcription_labels.slint:17
+msgid "transcription.appleSpeech.name"
+msgstr "Apple Speech"
+
+#: ui/components/transcription_labels.slint:17
+msgid "transcription.appleSpeech.language"
+msgstr "Apple Speech ({})"
+
+#: ui/components/mic_stall_banner.slint:15
+msgid "recording.microphone.stillStalled"
+msgstr ""
+"Мікрофон «{}» досі не відповідає: його останнє відкриття зависло в macOS. "
+"Виберіть інший мікрофон або перезапустіть Soufflé, щоб знову ним "
+"користуватися."
+
+#: ui/components/mic_stall_banner.slint:17
+msgid "recording.microphone.stalled"
+msgstr ""
+"Мікрофон «{}» не відповідає. Soufflé незабаром повторить спробу. Виберіть "
+"інший мікрофон або перезапустіть Soufflé."
+
+#. MicStall.timed-out
+#: ui/components/mic_stall_banner.slint:19
+msgid "recording.microphone.timeout"
+msgstr ""
+"Мікрофон «{}» не відповів вчасно. Виберіть інший мікрофон або перезапустіть "
+"Soufflé, якщо він і далі не працює."
+
+#: ui/components/mic_stall_banner.slint:20
+msgid "recording.microphone.restart"
+msgstr "Перезапустити Soufflé"
+
+#: ui/components/compression_status.slint:16
+msgid "compression.model.queued"
+msgstr "Установлення моделі в черзі…"
+
+#: ui/components/compression_status.slint:17
+msgid "compression.model.downloading"
+msgstr "Завантаження моделі: {}"
+
+#: ui/components/compression_status.slint:18
+msgid "compression.model.preparing"
+msgstr "Підготовка локальної моделі fp16…"
+
+#: ui/components/compression_status.slint:21
+msgid "compression.model.missing"
+msgstr "Модель стиснення не завантажено ({})"
+
+#: ui/components/compression_status.slint:22
+msgid "compression.model.removing"
+msgstr "Видалення моделі…"
+
+#: ui/components/compression_status.slint:23
+msgid "compression.model.ready"
+msgstr "Локальна модель готова ({})"
+
+#: ui/components/compression_status.slint:24
+msgid "compression.model.reinstall"
+msgstr "Модель стиснення потрібно встановити знову."
+
+#: ui/components/compression_status.slint:34
+msgid "compression.model.retry"
+msgstr "Повторити завантаження"
+
+#: ui/components/compression_status.slint:34
+msgid "compression.model.download"
+msgstr "Завантажити модель"
+
+#: ui/components/compression_status.slint:38
+msgid "compression.model.cancelDownload"
+msgstr "Скасувати завантаження"
+
+#: ui/components/compression_status.slint:42
+msgid "compression.model.confirmRemove"
+msgstr "Підтвердити видалення"
+
+#: ui/components/compression_status.slint:42
+msgid "compression.model.remove"
+msgstr "Видалити модель стиснення"
+
+#: ui/components/compression_status.slint:46
+msgid "compression.model.cancel"
+msgstr "Скасувати"
+
+#: ui/components/compression_status.slint:48
+msgid "compression.model.removalHint"
+msgstr ""
+"Стислі версії та параметри збережуться. Модель можна буде завантажити знову."
+
+#: ui/components/app_header.slint:17
+msgid "app.header.modelError"
+msgstr "Помилка моделі"
+
+#: ui/components/app_header.slint:18
+msgid "app.header.captureError"
+msgstr "Помилка запису звуку"
+
+#: ui/components/app_header.slint:19
+msgid "app.header.recording"
+msgstr "Запис"
+
+#: ui/components/app_header.slint:20
+msgid "app.header.downloadRequired"
+msgstr "Потрібне завантаження"
+
+#: ui/components/app_header.slint:21
+msgid "app.header.downloading"
+msgstr "Завантаження…"
+
+#: ui/components/app_header.slint:22
+msgid "app.header.loadRequired"
+msgstr "Потрібен запуск"
+
+#: ui/components/app_header.slint:23
+msgid "app.header.loading"
+msgstr "Запуск…"
+
+#: ui/components/app_header.slint:24
+msgid "app.header.ready"
+msgstr "Готово"
+
+#: ui/components/app_header.slint:25
+msgid "app.header.unloading"
+msgstr "Вивантаження…"
+
+#: ui/components/app_header.slint:64
+msgid "app.header.appName"
+msgstr "Soufflé"
+
+#: ui/components/app_header.slint:91
+msgid "app.header.settings"
+msgstr "Параметри"
+
+#: ui/components/summary_section.slint:29
+msgid "meeting.summary.title"
+msgstr "Підсумок"
+
+#: ui/components/summary_section.slint:157
+msgid "meeting.summary.providerUnavailable"
+msgstr ""
+"Немає доступного постачальника підсумків. Увімкніть Apple Intelligence або "
+"під’єднайте Ollama: Параметри › ШІ."
+
+#: ui/components/summary_section.slint:163
+#: ui/components/summary_section.slint:299
+msgid "meeting.summary.failed"
+msgstr "Не вдалося створити підсумок: {}"
+
+#: ui/components/summary_section.slint:165
+msgid "meeting.summary.retry"
+msgstr "Повторити"
+
+#: ui/components/summary_section.slint:211
+#: ui/components/summary_section.slint:240
+msgid "meeting.summary.generateTitle"
+msgstr "Створити підсумок (експериментально)"
+
+#: ui/components/summary_section.slint:217
+msgid "meeting.summary.generateHint"
+msgstr "Ключові тези та завдання, створені на пристрої"
+
+#: ui/components/summary_section.slint:241
+msgid "meeting.summary.generate"
+msgstr "Створити"
+
+#: ui/components/summary_section.slint:266
+msgid "meeting.summary.generating"
+msgstr "Створення…"
+
+#: ui/components/summary_section.slint:289
+msgid "meeting.summary.copyLabel"
+msgstr "Копіювати підсумок"
+
+#: ui/components/summary_section.slint:290
+msgid "meeting.summary.copied"
+msgstr "Скопійовано"
+
+#: ui/components/summary_section.slint:290
+msgid "meeting.summary.copy"
+msgstr "Копіювати"
+
+#: ui/components/summary_section.slint:307
+msgid "meeting.summary.outdated"
+msgstr "Підсумок застарів (після нього зустріч змінено)"
+
+#: ui/components/summary_section.slint:315
+#: ui/components/summary_section.slint:316
+msgid "meeting.summary.keyPoints"
+msgstr "Ключові тези"
+
+#: ui/components/summary_section.slint:358
+msgid "meeting.summary.decisions"
+msgstr "Рішення"
+
+#: ui/components/summary_section.slint:362
+msgid "meeting.summary.actions"
+msgstr "Завдання"
+
+#: ui/components/summary_section.slint:373
+msgid "meeting.summary.actionPrefix"
+msgstr "→ {}"
+
+#: ui/components/summary_section.slint:381
+msgid "meeting.summary.questions"
+msgstr "Відкриті питання"
+
+#: ui/components/summary_section.slint:392
+#: ui/components/summary_section.slint:393
+msgid "meeting.summary.regenerate"
+msgstr "Створити знову"
+
+#: ui/components/dictation_recovery.slint:27
+msgid "dictation.recovery.title"
+msgstr "Диктування для відновлення"
+
+#: ui/components/dictation_recovery.slint:33
+msgid "dictation.recovery.retentionHint"
+msgstr "Текст залишається тут, доки ви його не скопіюєте або не видалите."
+
+#: ui/components/dictation_recovery.slint:45
+msgid "dictation.recovery.textLabel"
+msgstr "Текст диктування для відновлення"
+
+#: ui/components/dictation_recovery.slint:50
+msgid "dictation.recovery.delete"
+msgstr "Видалити"
+
+#: ui/components/dictation_recovery.slint:55
+msgid "dictation.recovery.copy"
+msgstr "Копіювати текст"
+
+#: ui/components/onboarding/update_available_dialog.slint:37
+#: ui/components/onboarding/whats_new_dialog.slint:22
+#: ui/components/quit_confirm_dialog.slint:17
+#: ui/components/settings/settings_permissions_dialog.slint:22
+msgid "settings.permissionsDialog.close"
+msgstr "Закрити"
+
+#: ui/components/quit_confirm_dialog.slint:22
+msgid "quit.meeting.title"
+msgstr "Вийти під час зустрічі?"
+
+#: ui/components/quit_confirm_dialog.slint:23
+msgid "quit.meeting.description"
+msgstr ""
+"Перш ніж Soufflé закриється, запис поточної зустрічі буде зупинено й "
+"збережено."
+
+#: ui/components/quit_confirm_dialog.slint:25
+msgid "quit.meeting.keepRecording"
+msgstr "Не зупиняти запис"
+
+#: ui/components/quit_confirm_dialog.slint:26
+msgid "quit.meeting.stopAndQuit"
+msgstr "Зупинити й вийти"
+
+#: ui/components/size_labels.slint:4
+msgid "storage.size.gigabytes"
+msgstr "{} ГБ"
+
+#: ui/components/size_labels.slint:5
+#: ui/components/size_labels.slint:9
+msgid "storage.size.megabytes"
+msgstr "{} МБ"
+
+#: ui/components/size_labels.slint:6
+msgid "storage.size.kilobytes"
+msgstr "{} КБ"
+
+#: ui/components/size_labels.slint:12
+msgid "storage.size.downloadProgress"
+msgstr "{} / {} МБ"
+
+#: ui/components/action_hero.slint:104
+msgid "home.actions.dictateLabel"
+msgstr "Почати диктування"
+
+#: ui/components/action_hero.slint:106
+msgid "home.actions.dictate"
+msgstr "Диктувати"
+
+#: ui/components/action_hero.slint:112
+msgid "home.actions.setShortcut"
+msgstr "Призначте скорочення"
+
+#: ui/components/action_hero.slint:112
+msgid "home.actions.press"
+msgstr "Натисніть"
+
+#: ui/components/action_hero.slint:127
+#: ui/components/action_hero.slint:129
+msgid "home.actions.startMeeting"
+msgstr "Почати зустріч"
+
+#: ui/components/action_hero.slint:135
+msgid "home.actions.startMeetingHint"
+msgstr "Транскрибувати наживо із системним звуком"
+
+#: ui/components/participants_editor.slint:36
+msgid "meeting.participant.organizerSelf"
+msgstr "{} (організатор) (ви)"
+
+#: ui/components/participants_editor.slint:37
+msgid "meeting.participant.organizer"
+msgstr "{} (організатор)"
+
+#: ui/components/participants_editor.slint:38
+msgid "meeting.participant.self"
+msgstr "{} (ви)"
+
+#: ui/components/participants_editor.slint:86
+msgid "meeting.participant.add"
+msgstr "Додати учасника"
+
+#: ui/components/participants_editor.slint:99
+msgid "meeting.participant.remove"
+msgstr "Вилучити: {}"
+
+#: ui/components/participants_editor.slint:116
+msgid "meeting.participant.name"
+msgstr "Ім’я учасника"
+
+#: ui/components/participants_editor.slint:117
+msgid "meeting.participant.nameInput"
+msgstr "Ім’я учасника, якого потрібно додати"
+
+#: ui/components/participants_editor.slint:126
+msgid "meeting.participant.done"
+msgstr "Готово"
+
+#: ui/components/live_paragraph_editor.slint:11
+msgid "transcript.editor.title"
+msgstr "Виправити абзац"
+
+#: ui/components/live_paragraph_editor.slint:12
+msgid "transcript.editor.description"
+msgstr "Змінюється лише підтверджений текст. Запис триває."
+
+#: ui/components/live_paragraph_editor.slint:13
+msgid "transcript.editor.close"
+msgstr "Закрити"
+
+#: ui/components/live_paragraph_editor.slint:18
+msgid "transcript.editor.cancel"
+msgstr "Скасувати"
+
+#: ui/components/live_paragraph_editor.slint:19
+msgid "transcript.editor.save"
+msgstr "Зберегти"
+
+#: ui/components/live_paragraph_editor.slint:30
+msgid "transcript.editor.textLabel"
+msgstr "Текст абзацу"
+
+#: ui/components/live_paragraph_editor.slint:35
+msgid "transcript.editor.saveFailed"
+msgstr ""
+"Не вдалося зберегти виправлення. Закрийте й знову відкрийте абзац, щоб "
+"повторити."
+
+#: ui/components/live_paragraph_editor.slint:36
+msgid "transcript.editor.meetingChanged"
+msgstr "Виправлення не збережено, бо зустріч тим часом продовжили або змінили. Скопіюйте свій текст і знову відкрийте абзац."
+
+#: ui/components/live_paragraph_editor.slint:37
+msgid "transcript.editor.saveFailedTextKept"
+msgstr "Не вдалося зберегти виправлення. Ваш текст на місці, спробуйте ще раз."
+
+#: ui/main_window.slint:1297
+msgid "transcript.editor.finishedDescription"
+msgstr "Часові позначки та мовці не зміняться. Наявний підсумок буде позначено як застарілий."
+
+#: ui/components/transcript_section.slint:24
+msgid "transcript.speaker.me"
+msgstr "Я"
+
+#: ui/components/transcript_section.slint:25
+msgid "transcript.speaker.them"
+msgstr "Інші"
+
+#: ui/components/transcript_section.slint:76
+msgid "transcript.toolbar.chat"
+msgstr "Розмова"
+
+#: ui/components/transcript_section.slint:77
+msgid "transcript.toolbar.text"
+msgstr "Текст"
+
+#: ui/components/transcript_section.slint:106
+msgid "transcript.toolbar.clear"
+msgstr "Очистити"
+
+#: ui/components/transcript_section.slint:107
+#: ui/components/transcript_section.slint:108
+msgid "transcript.toolbar.search"
+msgstr "Пошук у стенограмі"
+
+#: ui/components/transcript_section.slint:120
+msgid "transcript.toolbar.view"
+msgstr "Подання стенограми"
+
+#: ui/components/transcript_section.slint:131
+msgid "transcript.toolbar.copyLabel"
+msgstr "Копіювати стенограму"
+
+#: ui/components/transcript_section.slint:132
+msgid "transcript.toolbar.copied"
+msgstr "Скопійовано"
+
+#: ui/components/transcript_section.slint:132
+msgid "transcript.toolbar.copy"
+msgstr "Копіювати"
+
+#: ui/components/transcript_section.slint:133
+msgid "transcript.toolbar.undoCorrection"
+msgstr "Скасувати виправлення"
+
+#: ui/meeting_detail.slint:371
+msgid "transcript.undo.refused"
+msgstr "Виправлення вже не можна скасувати, бо зустріч відтоді змінилася."
+
+#: ui/meeting_detail.slint:372
+msgid "transcript.undo.failed"
+msgstr "Не вдалося скасувати виправлення. Спробуйте ще раз."
+
+#: ui/components/transcript_section.slint:173
+#: ui/components/transcript_section.slint:188
+msgid "transcript.row.seek"
+msgstr "Перейти до {}"
+
+#: ui/components/transcript_section.slint:305
+msgid "transcript.sessionEnd"
+msgstr "Кінець попереднього запису"
+
+#: ui/components/transcript_section.slint:305
+msgid "transcript.sessionStart"
+msgstr "Новий сеанс запису"
+
+#: ui/components/transcript_section.slint:374
+msgid "transcript.empty"
+msgstr "Для цієї зустрічі немає розпізнаного тексту."
+
+#: ui/components/transcript_section.slint:375
+msgid "transcript.noMatches"
+msgstr "Немає фрагментів, що відповідають пошуку."
+
+#: ui/components/status_banner.slint:11
+msgid "banner.dismiss"
+msgstr "Закрити"
+
+#: ui/components/picker_labels.slint:6
+msgid "picker.defaultDevice"
+msgstr "{} (стандартно)"
+
+#: ui/components/picker_labels.slint:10
+msgid "picker.automatic"
+msgstr "Автоматично"
+
+#: ui/components/picker_labels.slint:12
+msgid "picker.followDefaultDevice"
+msgstr "Стандартний пристрій"
+
+#: ui/components/picker_labels.slint:13
+msgid "picker.unavailableDevice"
+msgstr "Інший (недоступний)"
+
+#: ui/components/picker_labels.slint:14
+msgid "picker.never"
+msgstr "Ніколи"
+
+#: ui/components/picker_labels.slint:15
+msgid "picker.default"
+msgstr "Стандартно"
+
+#: ui/components/picker_labels.slint:16
+msgid "picker.detailed"
+msgstr "Докладний протокол"
+
+#: ui/components/picker_labels.slint:17
+msgid "picker.brief"
+msgstr "Короткий огляд"
+
+#: ui/components/picker_labels.slint:18
+msgid "picker.builtIn"
+msgstr "Вбудований"
+
+#: ui/components/picker_labels.slint:19
+msgid "picker.usb"
+msgstr "USB"
+
+#: ui/components/picker_labels.slint:20
+msgid "picker.bluetooth"
+msgstr "Bluetooth"
+
+#: ui/components/picker_labels.slint:21
+msgid "picker.virtual"
+msgstr "Віртуальний"
+
+#: ui/components/picker_labels.slint:22
+msgid "picker.aggregate"
+msgstr "Агрегований"
+
+#: ui/components/picker_labels.slint:23
+msgid "picker.unknown"
+msgstr "Невідомо"
+
+#: ui/components/picker_labels.slint:24
+msgid "picker.template.cleanup"
+msgstr "Очищення"
+
+#: ui/components/picker_labels.slint:25
+msgid "picker.template.email"
+msgstr "Діловий лист"
+
+#: ui/components/picker_labels.slint:26
+msgid "picker.template.bullets"
+msgstr "Маркований список"
+
+#: ui/components/picker_labels.slint:27
+msgid "picker.template.noFillers"
+msgstr "Без слів-паразитів"
+
+#: ui/components/picker_labels.slint:28
+msgid "picker.template.chat"
+msgstr "Повідомлення в чаті"
+
+#: ui/components/picker_labels.slint:29
+msgid "picker.template.code"
+msgstr "Редактор коду"
+
+#: ui/components/picker_labels.slint:30
+msgid "picker.template.missing"
+msgstr "Шаблон не знайдено"
+
+#: ui/components/picker_labels.slint:31
+msgid "picker.polish.inherit"
+msgstr "За загальним параметром"
+
+#: ui/components/picker_labels.slint:32
+msgid "picker.polish.always"
+msgstr "Завжди редагувати"
+
+#: ui/components/picker_labels.slint:33
+msgid "picker.polish.never"
+msgstr "Вставляти без змін"
+
+#: ui/components/update_copy.slint:9
+msgid "update.blocked.busy"
+msgstr "Триває операція. Повторіть за мить."
+
+#: ui/components/update_copy.slint:10
+msgid "update.blocked.starting"
+msgstr "Зачекайте, доки запис запуститься."
+
+#: ui/components/update_copy.slint:11
+msgid "update.blocked.dictation"
+msgstr "Завершіть диктування перед установленням."
+
+#: ui/components/update_copy.slint:12
+msgid "update.blocked.meeting"
+msgstr "Зупиніть зустріч перед установленням."
+
+#: ui/components/update_copy.slint:13
+msgid "update.blocked.stopping"
+msgstr "Зачекайте, доки запис зупиниться."
+
+#: ui/components/update_copy.slint:14
+msgid "update.blocked.downloading"
+msgstr "Зачекайте, доки модель завантажиться."
+
+#: ui/components/update_copy.slint:15
+msgid "update.blocked.loading"
+msgstr "Зачекайте, доки модель запуститься."
+
+#: ui/components/update_copy.slint:16
+msgid "update.blocked.unloading"
+msgstr "Зачекайте, доки модель вивантажиться."
+
+#: ui/components/settings/audio_section.slint:31
+msgid "settings.audio.title"
+msgstr "АУДІО"
+
+#: ui/components/settings/audio_section.slint:40
+#: ui/components/settings/audio_section.slint:48
+msgid "settings.audio.captureSystemAudio"
+msgstr "Записувати системний звук"
+
+#: ui/components/settings/audio_section.slint:41
+msgid "settings.audio.captureSystemAudioHint"
+msgstr "Додавати до зустрічей звук із динаміків (іншу сторону дзвінка)."
+
+#: ui/components/settings/audio_section.slint:60
+#: ui/components/settings/audio_section.slint:68
+msgid "settings.audio.autoStop"
+msgstr "Автозупинка зустрічей"
+
+#: ui/components/settings/audio_section.slint:61
+msgid "settings.audio.autoStopHint"
+msgstr ""
+"Зупиняє зустріч після 10 хвилин тиші та ще 2 хвилин на скасування, а "
+"найпізніше через 4 години. Якщо вимкнено, жодне з цих обмежень не діє."
+
+#: ui/components/settings/audio_section.slint:80
+#: ui/components/settings/audio_section.slint:88
+msgid "settings.audio.removeHesitations"
+msgstr "Вилучення вагань"
+
+#: ui/components/settings/audio_section.slint:81
+msgid "settings.audio.removeHesitationsHint"
+msgstr ""
+"Прибирати «um», «euh» та інші англійські й французькі звуки вагання."
+
+#: ui/components/settings/audio_section.slint:100
+#: ui/components/settings/audio_section.slint:108
+msgid "settings.audio.dictionaryCorrection"
+msgstr "Виправлення за словником"
+
+#: ui/components/settings/audio_section.slint:101
+msgid "settings.audio.dictionaryCorrectionHint"
+msgstr "Автоматично застосовувати виправлення з власного словника."
+
+#: ui/components/settings/audio_section.slint:123
+#: ui/components/settings/audio_section.slint:127
+msgid "settings.audio.closedLidMicrophone"
+msgstr "Мікрофон, коли кришку закрито"
+
+#: ui/components/settings/audio_section.slint:124
+msgid "settings.audio.closedLidHint"
+msgstr ""
+"Використовувати натомість цей мікрофон, коли кришку закрито й під’єднано "
+"зовнішній монітор."
+
+#: ui/components/settings/app_branches_section.slint:40
+msgid "settings.appRules.title"
+msgstr "РЕДАГУВАННЯ ДЛЯ ЗАСТОСУНКІВ"
+
+#: ui/components/settings/app_branches_section.slint:45
+msgid "settings.appRules.rules"
+msgstr "Правила для застосунків"
+
+#: ui/components/settings/app_branches_section.slint:46
+msgid "settings.appRules.rulesHint"
+msgstr ""
+"Діє перше ввімкнене дійсне правило. Назва застосунку має містити зразок, "
+"регістр не враховується. Кожне правило може використовувати загальний "
+"параметр, завжди редагувати текст або вставляти його без змін, не "
+"звертаючись до ШІ."
+
+#: ui/components/settings/app_branches_section.slint:56
+msgid "settings.appRules.application"
+msgstr "Назва застосунку"
+
+#: ui/components/settings/app_branches_section.slint:57
+msgid "settings.appRules.newRule"
+msgstr "Нове правило для застосунку"
+
+#: ui/components/settings/app_branches_section.slint:61
+msgid "settings.appRules.newTemplate"
+msgstr "Шаблон нового правила"
+
+#: ui/components/settings/app_branches_section.slint:68
+msgid "settings.appRules.add"
+msgstr "Додати"
+
+#: ui/components/settings/app_branches_section.slint:97
+msgid "settings.appRules.enable"
+msgstr "Увімкнути правило {}"
+
+#: ui/components/settings/app_branches_section.slint:103
+msgid "settings.appRules.pattern"
+msgstr "Зразок назви для правила"
+
+#: ui/components/settings/app_branches_section.slint:108
+msgid "settings.appRules.template"
+msgstr "Спільний шаблон правила"
+
+#: ui/components/settings/app_branches_section.slint:119
+msgid "settings.appRules.polishFor"
+msgstr "Редагування ШІ: {}"
+
+#: ui/components/settings/app_branches_section.slint:128
+msgid "settings.appRules.moveUp"
+msgstr "Перемістити вгору"
+
+#: ui/components/settings/app_branches_section.slint:134
+msgid "settings.appRules.moveDown"
+msgstr "Перемістити вниз"
+
+#: ui/components/settings/app_branches_section.slint:140
+msgid "settings.appRules.delete"
+msgstr "Видалити"
+
+#: ui/components/settings/summary_templates_section.slint:29
+msgid "settings.summaryTemplates.title"
+msgstr "ШАБЛОНИ ПІДСУМКІВ"
+
+#: ui/components/settings/summary_templates_section.slint:39
+msgid "settings.summaryTemplates.default"
+msgstr "Стандартний шаблон"
+
+#: ui/components/settings/summary_templates_section.slint:40
+msgid "settings.summaryTemplates.defaultHint"
+msgstr ""
+"Стандартний шаблон використовується, коли ви створюєте підсумок завершеної "
+"зустрічі."
+
+#: ui/components/settings/summary_templates_section.slint:44
+msgid "settings.summaryTemplates.defaultLabel"
+msgstr "Стандартний шаблон підсумку"
+
+#: ui/components/settings/summary_templates_section.slint:59
+msgid "settings.summaryTemplates.edit"
+msgstr "Змінити"
+
+#: ui/components/settings/summary_templates_section.slint:60
+msgid "settings.summaryTemplates.builtInHint"
+msgstr "Вбудований шаблон: промпт можна змінити, але не видалити."
+
+#: ui/components/settings/summary_templates_section.slint:68
+msgid "settings.summaryTemplates.editLabel"
+msgstr "Шаблон підсумку, який потрібно змінити"
+
+#: ui/components/settings/summary_templates_section.slint:75
+msgid "settings.summaryTemplates.delete"
+msgstr "Видалити"
+
+#: ui/components/settings/summary_templates_section.slint:91
+msgid "settings.summaryTemplates.name"
+msgstr "Назва"
+
+#: ui/components/settings/summary_templates_section.slint:96
+msgid "settings.summaryTemplates.nameLabel"
+msgstr "Назва шаблону підсумку"
+
+#: ui/components/settings/summary_templates_section.slint:112
+msgid "settings.summaryTemplates.instructions"
+msgstr "Інструкції"
+
+#: ui/components/settings/summary_templates_section.slint:113
+msgid "settings.summaryTemplates.instructionsHint"
+msgstr "Промпт, який надсилається ШІ для створення підсумку."
+
+#: ui/components/settings/summary_templates_section.slint:120
+msgid "settings.summaryTemplates.instructionLabel"
+msgstr "Інструкція для створення підсумку"
+
+#: ui/components/settings/summary_templates_section.slint:121
+msgid "settings.summaryTemplates.promptLabel"
+msgstr "Інструкція шаблону підсумку"
+
+#: ui/components/settings/summary_templates_section.slint:134
+#: ui/components/settings/summary_templates_section.slint:143
+msgid "settings.summaryTemplates.newName"
+msgstr "Назва нового шаблону"
+
+#: ui/components/settings/summary_templates_section.slint:144
+msgid "settings.summaryTemplates.newNameLabel"
+msgstr "Назва нового шаблону підсумку"
+
+#: ui/components/settings/summary_templates_section.slint:155
+msgid "settings.summaryTemplates.add"
+msgstr "Додати"
+
+#: ui/components/settings/settings_permissions_dialog.slint:20
+msgid "settings.permissionsDialog.title"
+msgstr "Дозволи macOS"
+
+#: ui/components/settings/settings_permissions_dialog.slint:21
+msgid "settings.permissionsDialog.description"
+msgstr ""
+"Перевірте кожен дозвіл. Відновлення скидає лише запис «Доступність», а потім "
+"знову запитує доступ."
+
+#: ui/components/settings/settings_permissions_dialog.slint:36
+msgid "settings.permissionsDialog.done"
+msgstr "Готово"
+
+#: ui/components/settings/settings_advanced_block.slint:16
+msgid "settings.advanced.title"
+msgstr "Додатково"
+
+#: ui/components/settings/settings_tabs.slint:22
+msgid "settings.tabs.label"
+msgstr "Розділи параметрів"
+
+#: ui/components/settings/interface_section.slint:14
+msgid "shortcut.error.modifierRequired"
+msgstr ""
+"Скорочення має містити клавішу-модифікатор (Cmd, Ctrl, Shift, Option) або "
+"бути функціональною клавішею."
+
+#: ui/components/settings/interface_section.slint:15
+msgid "shortcut.error.unsupported"
+msgstr "Ця клавіша не може бути скороченням."
+
+#: ui/components/settings/interface_section.slint:16
+msgid "shortcut.error.reservedCharacter"
+msgstr "Це скорочення лише з ⌥ (або ⌥⇧): символ цієї комбінації, наприклад | з ⌥⇧L на AZERTY, більше не можна буде ввести в жодному застосунку."
+
+#: ui/components/settings/interface_section.slint:40
+msgid "shortcut.recorder.listening"
+msgstr "Натисніть…"
+
+#: ui/components/settings/interface_section.slint:40
+msgid "shortcut.recorder.unset"
+msgstr "Не призначено"
+
+#: ui/components/settings/interface_section.slint:46
+msgid "shortcut.recorder.label"
+msgstr "Записати скорочення"
+
+#: ui/components/settings/interface_section.slint:162
+msgid "settings.interface.title"
+msgstr "ІНТЕРФЕЙС"
+
+#: ui/components/settings/interface_section.slint:172
+msgid "settings.interface.language"
+msgstr "Мова"
+
+#: ui/components/settings/interface_section.slint:173
+msgid "settings.interface.languageHint"
+msgstr "Виберіть мову інтерфейсу."
+
+#: ui/components/settings/interface_section.slint:190
+msgid "settings.interface.theme"
+msgstr "Тема"
+
+#: ui/components/settings/interface_section.slint:191
+msgid "settings.interface.themeHint"
+msgstr "Виберіть вигляд інтерфейсу."
+
+#: ui/components/settings/interface_section.slint:199
+msgid "settings.interface.themeLabel"
+msgstr "Тема інтерфейсу"
+
+#: ui/components/settings/interface_section.slint:214
+#: ui/components/settings/interface_section.slint:223
+msgid "settings.interface.autoPaste"
+msgstr "Автовставлення після диктування"
+
+#: ui/components/settings/interface_section.slint:215
+msgid "settings.interface.autoPasteHint"
+msgstr "Автоматично вставляє текст після зупинки запису."
+
+#: ui/components/settings/interface_section.slint:236
+msgid "settings.interface.toggleRecording"
+msgstr "Почати або зупинити запис"
+
+#: ui/components/settings/interface_section.slint:237
+msgid "settings.interface.toggleRecordingHint"
+msgstr "Натисніть один раз, щоб почати або зупинити диктування."
+
+#: ui/components/settings/interface_section.slint:270
+msgid "settings.interface.pushToTalk"
+msgstr "Утримуйте й говоріть"
+
+#: ui/components/settings/interface_section.slint:271
+msgid "settings.interface.pushToTalkHint"
+msgstr "Утримуйте, щоб записувати, відпустіть, щоб зупинити."
+
+#: ui/components/settings/interface_section.slint:301
+#: ui/components/settings/interface_section.slint:324
+msgid "settings.interface.shortcutRecording"
+msgstr "Завершіть запис, перш ніж змінювати скорочення."
+
+#: ui/components/settings/interface_section.slint:310
+msgid "settings.interface.shortcutPermission"
+msgstr ""
+"Скорочення з однієї клавіші не працюватиме, доки не надано дозвіл "
+"«Доступність»."
+
+#: ui/components/settings/interface_section.slint:313
+msgid "settings.interface.checkPermissions"
+msgstr "Перевірити дозволи"
+
+#: ui/components/settings/interface_section.slint:325
+msgid "settings.interface.busy"
+msgstr "Триває операція. Повторіть за мить."
+
+#: ui/components/settings/interface_section.slint:345
+#: ui/components/settings/interface_section.slint:354
+msgid "settings.interface.hideOverlay"
+msgstr "Приховати спливну панель запису"
+
+#: ui/components/settings/interface_section.slint:346
+msgid "settings.interface.hideOverlayHint"
+msgstr ""
+"Не показувати спливну панель під час диктування або зустрічі. Її можна "
+"перетягнути: положення запам’ятовується й залишається в межах екрана, якщо "
+"роздільна здатність зміниться."
+
+#: ui/components/settings/interface_section.slint:367
+#: ui/components/settings/interface_section.slint:376
+msgid "settings.interface.showOverlayText"
+msgstr "Показувати продиктований текст на спливній панелі"
+
+#: ui/components/settings/interface_section.slint:368
+msgid "settings.interface.showOverlayTextHint"
+msgstr ""
+"Вимкніть для паролів і конфіденційних нотаток: тоді спливна панель показує "
+"лише кількість слів."
+
+#: ui/components/settings/interface_section.slint:391
+#: ui/components/settings/interface_section.slint:396
+msgid "settings.interface.pasteMethod"
+msgstr "Спосіб вставлення"
+
+#: ui/components/settings/interface_section.slint:392
+msgid "settings.interface.pasteMethodHint"
+msgstr ""
+"«Цільове поле» вставляє текст у виділене місце через Доступність. Виберіть "
+"«Імітація набору», якщо застосунок не приймає програмне ⌘V (термінали, "
+"захищені поля)."
+
+#: ui/components/settings/interface_section.slint:411
+msgid "settings.interface.pasteDelay"
+msgstr "Затримка вставлення (мс)"
+
+#: ui/components/settings/interface_section.slint:412
+msgid "settings.interface.pasteDelayHint"
+msgstr ""
+"Час очікування перед вставленням. Збільште, якщо текст потрапляє не в той "
+"застосунок."
+
+#: ui/components/settings/interface_section.slint:425
+msgid "settings.interface.increase"
+msgstr "Збільшити"
+
+#: ui/components/settings/interface_section.slint:426
+msgid "settings.interface.decrease"
+msgstr "Зменшити"
+
+#: ui/components/settings/interface_section.slint:427
+msgid "settings.interface.pasteDelayLabel"
+msgstr "Затримка вставлення в мілісекундах"
+
+#: ui/components/settings/dictation_polish_section.slint:35
+msgid "settings.polish.title"
+msgstr "РЕДАГУВАННЯ ДИКТУВАННЯ"
+
+#: ui/components/settings/dictation_polish_section.slint:45
+#: ui/components/settings/dictation_polish_section.slint:54
+msgid "settings.polish.enable"
+msgstr "Редагувати диктування за допомогою ШІ"
+
+#: ui/components/settings/dictation_polish_section.slint:46
+msgid "settings.polish.enableHint"
+msgstr ""
+"Після диктування рушій ШІ (Apple Intelligence або Ollama) редагує "
+"розпізнаний текст за шаблоном редагування. Правила для застосунків можуть "
+"примусово вмикати або вимикати редагування."
+
+#: ui/components/settings/dictation_polish_section.slint:67
+#: ui/components/settings/dictation_polish_section.slint:72
+msgid "settings.polish.template"
+msgstr "Шаблон редагування"
+
+#: ui/components/settings/dictation_polish_section.slint:68
+msgid "settings.polish.defaultHint"
+msgstr ""
+"Використовується, коли жодне правило для застосунку не вибирає інший шаблон."
+
+#: ui/components/settings/dictation_polish_section.slint:87
+msgid "settings.polish.edit"
+msgstr "Змінити"
+
+#: ui/components/settings/dictation_polish_section.slint:88
+msgid "settings.polish.builtInHint"
+msgstr "Вбудований шаблон: промпт можна змінити, але не видалити."
+
+#: ui/components/settings/dictation_polish_section.slint:89
+msgid "settings.polish.usedBy"
+msgstr ""
+"Правила, що його використовують: {}. Якщо видалити шаблон, вони повернуться "
+"до стандартного шаблону редагування."
+
+#: ui/components/settings/dictation_polish_section.slint:98
+msgid "settings.polish.editLabel"
+msgstr "Шаблон редагування, який потрібно змінити"
+
+#: ui/components/settings/dictation_polish_section.slint:105
+msgid "settings.polish.delete"
+msgstr "Видалити"
+
+#: ui/components/settings/dictation_polish_section.slint:117
+msgid "settings.polish.deleted"
+msgstr ""
+"Шаблон видалено. Ці правила тепер використовують стандартний шаблон "
+"редагування: {}."
+
+#: ui/components/settings/dictation_polish_section.slint:129
+msgid "settings.polish.name"
+msgstr "Назва"
+
+#: ui/components/settings/dictation_polish_section.slint:134
+msgid "settings.polish.nameLabel"
+msgstr "Назва шаблону редагування"
+
+#: ui/components/settings/dictation_polish_section.slint:151
+msgid "settings.polish.instructions"
+msgstr "Інструкції"
+
+#: ui/components/settings/dictation_polish_section.slint:152
+msgid "settings.polish.instructionsHint"
+msgstr "Промпт, який надсилається ШІ для редагування розпізнаного тексту."
+
+#: ui/components/settings/dictation_polish_section.slint:164
+#: ui/components/settings/dictation_polish_section.slint:165
+msgid "settings.polish.prompt"
+msgstr "Інструкція для редагування"
+
+#: ui/components/settings/dictation_polish_section.slint:181
+msgid "settings.polish.newTemplate"
+msgstr "Новий шаблон редагування"
+
+#: ui/components/settings/dictation_polish_section.slint:182
+msgid "settings.polish.newTemplateHint"
+msgstr ""
+"За основу береться інструкція «Очищення». Потім пов’яжіть шаблон із "
+"застосунком у правилах нижче."
+
+#: ui/components/settings/dictation_polish_section.slint:183
+msgid "settings.polish.limit"
+msgstr ""
+"Досягнуто максимальної кількості шаблонів. Видаліть один, щоб додати інший."
+
+#: ui/components/settings/dictation_polish_section.slint:192
+msgid "settings.polish.newName"
+msgstr "Назва нового шаблону"
+
+#: ui/components/settings/dictation_polish_section.slint:193
+msgid "settings.polish.newNameLabel"
+msgstr "Назва нового шаблону редагування"
+
+#: ui/components/settings/dictation_polish_section.slint:204
+msgid "settings.polish.add"
+msgstr "Додати"
+
+#: ui/components/settings/feedback_sounds_section.slint:11
+msgid "settings.sounds.title"
+msgstr "ЗВУКИ ДИКТУВАННЯ"
+
+#: ui/components/settings/feedback_sounds_section.slint:20
+#: ui/components/settings/feedback_sounds_section.slint:28
+msgid "settings.sounds.enable"
+msgstr "Увімкнути звуки"
+
+#: ui/components/settings/feedback_sounds_section.slint:21
+msgid "settings.sounds.description"
+msgstr "Відтворювати звук на початку й наприкінці запису."
+
+#: ui/components/settings/snippets_section.slint:77
+msgid "settings.snippets.title"
+msgstr "ГОЛОСОВІ ФРАГМЕНТИ"
+
+#: ui/components/settings/snippets_section.slint:84
+msgid "settings.snippets.description"
+msgstr "Скажіть фразу-тригер під час диктування"
+
+#: ui/components/settings/snippets_section.slint:85
+msgid "settings.snippets.matchingHint"
+msgstr "Регістр, діакритичні знаки й пунктуація не враховуються. ШІ ніколи не змінює вставлений текст."
+
+#: ui/components/settings/snippets_section.slint:38
+msgid "settings.snippets.anywhere"
+msgstr "Будь-де в диктуванні, а не лише на початку"
+
+#: ui/components/settings/snippets_section.slint:43
+msgid "settings.snippets.tooCommon"
+msgstr "Ця фраза дуже поширена: фрагмент може вставитися випадково."
+
+#: ui/components/settings/snippets_section.slint:125
+msgid "settings.snippets.variables"
+msgstr "{0}, {1} і {2} замінюються під час диктування."
+
+#: ui/components/settings/snippets_section.slint:103
+#: ui/components/settings/snippets_section.slint:226
+msgid "settings.snippets.triggerColumn"
+msgstr "ТРИГЕР"
+
+#: ui/components/settings/snippets_section.slint:106
+#: ui/components/settings/snippets_section.slint:107
+#: ui/components/settings/snippets_section.slint:229
+msgid "settings.snippets.trigger"
+msgstr "Фраза-тригер"
+
+#: ui/components/settings/snippets_section.slint:114
+#: ui/components/settings/snippets_section.slint:231
+msgid "settings.snippets.expansionColumn"
+msgstr "ТЕКСТ ФРАГМЕНТА"
+
+#: ui/components/settings/snippets_section.slint:117
+msgid "settings.snippets.expansion"
+msgstr "Текст для вставлення"
+
+#: ui/components/settings/snippets_section.slint:118
+#: ui/components/settings/snippets_section.slint:234
+msgid "settings.snippets.textLabel"
+msgstr "Текст голосового фрагмента"
+
+#: ui/components/settings/snippets_section.slint:141
+msgid "settings.snippets.add"
+msgstr "Додати фрагмент"
+
+#: ui/components/settings/snippets_section.slint:153
+msgid "settings.snippets.empty"
+msgstr "Немає фрагментів."
+
+#: ui/components/settings/snippets_section.slint:160
+msgid "settings.snippets.tryExample"
+msgstr "Виберіть приклад, щоб заповнити форму, а потім змініть його:"
+
+#: ui/components/settings/snippets_section.slint:169
+msgid "settings.snippets.emailTrigger"
+msgstr "моя електронна адреса"
+
+#: ui/components/settings/snippets_section.slint:169
+msgid "settings.snippets.emailText"
+msgstr "imya.prizvyshche@example.com"
+
+#: ui/components/settings/snippets_section.slint:170
+msgid "settings.snippets.dateTrigger"
+msgstr "встав дату"
+
+#: ui/components/settings/snippets_section.slint:211
+msgid "settings.snippets.edit"
+msgstr "Змінити"
+
+#: ui/components/settings/snippets_section.slint:216
+msgid "settings.snippets.delete"
+msgstr "Видалити"
+
+#: ui/components/settings/snippets_section.slint:257
+msgid "settings.snippets.cancel"
+msgstr "Скасувати"
+
+#: ui/components/settings/snippets_section.slint:262
+msgid "settings.snippets.save"
+msgstr "Зберегти"
+
+#: ui/components/settings/compression_section.slint:15
+msgid "settings.compression.title"
+msgstr "СТИСНЕННЯ СТЕНОГРАМ"
+
+#: ui/components/settings/compression_section.slint:25
+msgid "settings.compression.enable"
+msgstr "Стискати довгі стенограми перед створенням підсумку"
+
+#: ui/components/settings/compression_section.slint:26
+msgid "settings.compression.description"
+msgstr ""
+"Зменшує обсяг тексту для проміжних етапів і зберігає стислу версію разом із "
+"зустріччю. Для коротких підсумків використовується початковий текст."
+
+#: ui/components/settings/compression_section.slint:34
+msgid "settings.compression.enableLabel"
+msgstr "Стискати перед створенням підсумку"
+
+#: ui/components/settings/compression_section.slint:49
+msgid "settings.compressionModel.title"
+msgstr "ЛОКАЛЬНА МОДЕЛЬ СТИСНЕННЯ"
+
+#: ui/components/settings/compression_section.slint:62
+msgid "settings.compressionModel.description"
+msgstr "Microsoft LLMLingua-2, працює локально й офлайн після встановлення."
+
+#: ui/components/settings/autostart_section.slint:11
+msgid "settings.startup.title"
+msgstr "ЗАПУСК"
+
+#: ui/components/settings/autostart_section.slint:20
+msgid "settings.startup.launchAtLogin"
+msgstr "Запускати під час входу"
+
+#: ui/components/settings/autostart_section.slint:21
+msgid "settings.startup.description"
+msgstr "Автоматично відкривати Soufflé під час запуску Mac."
+
+#: ui/components/settings/autostart_section.slint:28
+msgid "settings.startup.launchAtLoginLabel"
+msgstr "Запускати Soufflé під час входу"
+
+#: ui/components/settings/model_delete_row.slint:34
+msgid "settings.modelDelete.title"
+msgstr "Видалити завантажену модель"
+
+#: ui/components/settings/model_delete_row.slint:35
+msgid "settings.modelDelete.deleting"
+msgstr "Видалення: {}…"
+
+#: ui/components/settings/model_delete_row.slint:36
+#: ui/components/settings/model_delete_row.slint:79
+msgid "settings.modelDelete.recording"
+msgstr "Завершіть запис, перш ніж видаляти модель."
+
+#: ui/components/settings/model_delete_row.slint:37
+msgid "settings.modelDelete.unavailable"
+msgstr ""
+"Видалити можна лише завантажену модель, коли з нею не виконується жодна "
+"операція."
+
+#: ui/components/settings/model_delete_row.slint:38
+msgid "settings.modelDelete.confirmHint"
+msgstr ""
+"Видалити файли моделі {}? Доки ця модель вибрана, Soufflé завантажить її "
+"знову під час наступного запуску."
+
+#: ui/components/settings/model_delete_row.slint:39
+msgid "settings.modelDelete.description"
+msgstr ""
+"Видаляє файли моделі {} з диска. Якщо модель запущена, вона спершу "
+"вивантажується."
+
+#: ui/components/settings/model_delete_row.slint:47
+msgid "settings.modelDelete.delete"
+msgstr "Видалити"
+
+#: ui/components/settings/model_delete_row.slint:55
+msgid "settings.modelDelete.cancel"
+msgstr "Скасувати"
+
+#: ui/components/settings/model_delete_row.slint:62
+msgid "settings.modelDelete.confirm"
+msgstr "Підтвердити"
+
+#: ui/components/settings/model_delete_row.slint:78
+msgid "settings.modelDelete.busy"
+msgstr "Зачекайте, доки операція з моделлю завершиться, а потім видаліть її."
+
+#: ui/components/settings/microphone_section.slint:54
+msgid "settings.microphone.defaultSuffix"
+msgstr " · стандартно"
+
+#: ui/components/settings/microphone_section.slint:55
+msgid "settings.microphone.unpluggedSuffix"
+msgstr " · від’єднано {}"
+
+#: ui/components/settings/microphone_section.slint:70
+msgid "settings.microphone.moveUp"
+msgstr "Перемістити вгору: {}"
+
+#: ui/components/settings/microphone_section.slint:79
+msgid "settings.microphone.moveDown"
+msgstr "Перемістити вниз: {}"
+
+#: ui/components/settings/microphone_section.slint:95
+msgid "settings.microphone.remove"
+msgstr "Видалити: {}"
+
+#: ui/components/settings/microphone_section.slint:106
+msgid "settings.microphone.justNow"
+msgstr "щойно"
+
+#: ui/components/settings/microphone_section.slint:108
+msgid "settings.microphone.minutesAgo"
+msgstr "{} хв тому"
+
+#: ui/components/settings/microphone_section.slint:109
+msgid "settings.microphone.hoursAgo"
+msgstr "{} год тому"
+
+#: ui/components/settings/microphone_section.slint:110
+msgid "settings.microphone.daysAgo"
+msgstr "{} дн. тому"
+
+#: ui/components/settings/microphone_section.slint:119
+msgid "settings.microphone.highRate"
+msgstr ""
+"Для мікрофона встановлено {} кГц. Така висока частота може заважати "
+"відеодзвінкам під час запису."
+
+#: ui/components/settings/microphone_section.slint:126
+msgid "settings.microphone.title"
+msgstr "МІКРОФОН"
+
+#: ui/components/settings/microphone_section.slint:134
+msgid "settings.microphone.preferenceOrder"
+msgstr "Порядок пріоритету"
+
+#: ui/components/settings/microphone_section.slint:135
+msgid "settings.microphone.preferenceHint"
+msgstr ""
+"Soufflé слухає перший під’єднаний мікрофон зі списку. Перемістіть униз ті, "
+"які не хочете використовувати."
+
+#: ui/components/settings/microphone_section.slint:170
+msgid "settings.microphone.recording"
+msgstr "Завершіть запис, перш ніж скидати частоту мікрофона."
+
+#: ui/components/settings/microphone_section.slint:175
+msgid "settings.microphone.resetting"
+msgstr "Скидання…"
+
+#: ui/components/settings/microphone_section.slint:175
+msgid "settings.microphone.reset"
+msgstr "Скинути до 48 кГц"
+
+#: ui/components/settings/calendar_section.slint:37
+msgid "settings.calendar.title"
+msgstr "КАЛЕНДАР"
+
+#: ui/components/settings/calendar_section.slint:47
+#: ui/components/settings/calendar_section.slint:56
+msgid "settings.calendar.integration"
+msgstr "Інтеграція з календарем"
+
+#: ui/components/settings/calendar_section.slint:48
+msgid "settings.calendar.integrationHint"
+msgstr ""
+"Показувати сьогоднішні зустрічі на головній сторінці, нагадувати про їхній "
+"початок і пропонувати запис, якщо після початку використовується мікрофон."
+
+#: ui/components/settings/calendar_section.slint:65
+msgid "settings.calendar.denied"
+msgstr "Доступ до календаря відхилено."
+
+#: ui/components/settings/calendar_section.slint:69
+msgid "settings.calendar.openSettings"
+msgstr "Відкрити Системні параметри"
+
+#: ui/components/settings/calendar_section.slint:83
+msgid "settings.calendar.reminder"
+msgstr "Нагадування перед зустріччю"
+
+#: ui/components/settings/calendar_section.slint:84
+msgid "settings.calendar.reminderHint"
+msgstr "За скільки хвилин до початку події надходить нагадування."
+
+#: ui/components/settings/calendar_section.slint:95
+msgid "settings.calendar.increase"
+msgstr "Збільшити"
+
+#: ui/components/settings/calendar_section.slint:96
+msgid "settings.calendar.decrease"
+msgstr "Зменшити"
+
+#: ui/components/settings/calendar_section.slint:97
+msgid "settings.calendar.reminderLabel"
+msgstr "Нагадування перед зустріччю, у хвилинах"
+
+#: ui/components/settings/calendar_section.slint:98
+msgid "settings.calendar.minuteSuffix"
+msgstr " хв"
+
+#: ui/components/settings/calendar_section.slint:119
+#: ui/components/settings/calendar_section.slint:128
+msgid "settings.calendar.sharedOnly"
+msgstr "Лише зустрічі з іншими учасниками"
+
+#: ui/components/settings/calendar_section.slint:120
+msgid "settings.calendar.sharedOnlyHint"
+msgstr ""
+"Приховувати події без інших учасників, наприклад особисті справи, на "
+"головній сторінці, у нагадуваннях та в автоматичному запуску."
+
+#: ui/components/settings/calendar_section.slint:150
+msgid "settings.calendar.calendars"
+msgstr "Календарі"
+
+#: ui/components/settings/calendar_section.slint:155
+msgid "settings.calendar.calendarsHint"
+msgstr ""
+"Усі календарі враховано; зніміть позначки з тих, які потрібно приховати."
+
+#: ui/components/settings/dictionary_section.slint:60
+msgid "settings.dictionary.mode.disabled"
+msgstr "Вимкнено"
+
+#: ui/components/settings/dictionary_section.slint:61
+msgid "settings.dictionary.mode.suggestions"
+msgstr "Пропозиції"
+
+#: ui/components/settings/dictionary_section.slint:62
+msgid "settings.dictionary.mode.automatic"
+msgstr "Автоматично"
+
+#: ui/components/settings/dictionary_section.slint:70
+msgid "settings.dictionary.title"
+msgstr "ВЛАСНИЙ СЛОВНИК"
+
+#: ui/components/settings/dictionary_section.slint:75
+#: ui/components/settings/dictionary_section.slint:90
+msgid "settings.dictionary.learning"
+msgstr "Навчання на виправленнях"
+
+#: ui/components/settings/dictionary_section.slint:76
+msgid "settings.dictionary.learningHint"
+msgstr ""
+"У режимі «Пропозиції» Soufflé пропонує виправлення після вставлення та під час "
+"зустрічі. У режимі «Автоматично» Soufflé додає слово, коли ви зробили те саме "
+"виправлення після вставлення двох диктувань, і повідомляє про це з кнопкою "
+"«Скасувати». Для навчання після вставлення автовставлення має бути ввімкнене "
+"й спрацювати. У будь-якому режимі ваші виправлення під час "
+"зустрічі діють до її кінця, якщо ввімкнено «Виправлення за словником»."
+
+#: ui/components/settings/dictionary_section.slint:108
+msgid "settings.dictionary.suggestions.title"
+msgstr "ВИПРАВЛЕННЯ НА ПЕРЕВІРКУ"
+
+#: ui/components/settings/dictionary_section.slint:142
+msgid "settings.dictionary.suggestions.correction"
+msgstr "Виправлення:"
+
+#: ui/components/settings/dictionary_section.slint:143
+msgid "settings.dictionary.suggestions.change"
+msgstr "Виправлення: {} → {}"
+
+#: ui/components/settings/dictionary_section.slint:173
+msgid "settings.dictionary.suggestions.dismiss"
+msgstr "Відхилити"
+
+#: ui/components/settings/dictionary_section.slint:174
+msgid "settings.dictionary.suggestions.dismissLabel"
+msgstr "Відхилити {} → {}"
+
+#: ui/components/settings/dictionary_section.slint:180
+msgid "settings.dictionary.suggestions.accept"
+msgstr "Прийняти"
+
+#: ui/components/settings/dictionary_section.slint:181
+msgid "settings.dictionary.suggestions.acceptLabel"
+msgstr "Прийняти {} → {}"
+
+#: ui/components/settings/dictionary_section.slint:207
+msgid "settings.dictionary.termColumn"
+msgstr "ТЕРМІН"
+
+#: ui/components/settings/dictionary_section.slint:208
+msgid "settings.dictionary.pronunciationColumn"
+msgstr "ВИМОВА"
+
+#: ui/components/settings/dictionary_section.slint:209
+msgid "settings.dictionary.categoryColumn"
+msgstr "КАТЕГОРІЯ"
+
+#: ui/components/settings/dictionary_section.slint:217
+msgid "settings.dictionary.termExample"
+msgstr "напр. Kubernetes"
+
+#: ui/components/settings/dictionary_section.slint:218
+msgid "settings.dictionary.term"
+msgstr "Термін"
+
+#: ui/components/settings/dictionary_section.slint:223
+msgid "settings.dictionary.pronunciationExample"
+msgstr "напр. вейсікс"
+
+#: ui/components/settings/dictionary_section.slint:224
+msgid "settings.dictionary.pronunciation"
+msgstr "Вимова (необов’язково)"
+
+#: ui/components/settings/dictionary_section.slint:229
+msgid "settings.dictionary.categoryExample"
+msgstr "напр. техніка"
+
+#: ui/components/settings/dictionary_section.slint:230
+msgid "settings.dictionary.category"
+msgstr "Категорія (необов’язково)"
+
+#: ui/components/settings/dictionary_section.slint:244
+msgid "settings.dictionary.cancel"
+msgstr "Скасувати"
+
+#: ui/components/settings/dictionary_section.slint:249
+msgid "settings.dictionary.save"
+msgstr "Зберегти"
+
+#: ui/components/settings/dictionary_section.slint:234
+msgid "settings.dictionary.add"
+msgstr "Додати"
+
+#: ui/components/settings/dictionary_section.slint:251
+msgid "settings.dictionary.empty"
+msgstr "Немає записів."
+
+#: ui/components/settings/dictionary_section.slint:278
+msgid "settings.dictionary.tryExample"
+msgstr "Додайте імена й терміни, які розпізнаються неправильно: колегу, клієнта, продукт. Виберіть приклад, щоб заповнити форму:"
+
+#: ui/components/settings/dictionary_section.slint:334
+msgid "settings.dictionary.edit"
+msgstr "Змінити"
+
+#: ui/components/settings/dictionary_section.slint:311
+msgid "settings.dictionary.delete"
+msgstr "Видалити"
+
+#: ui/components/settings/settings_options.slint:10
+msgid "controls.selection"
+msgstr "Вибір"
+
+#: ui/components/settings/settings_options.slint:11
+msgid "controls.clearText"
+msgstr "Очистити текст"
+
+#: ui/components/settings/settings_options.slint:12
+msgid "controls.clearSearch"
+msgstr "Очистити пошук"
+
+#: ui/components/settings/settings_options.slint:13
+msgid "controls.clearSelection"
+msgstr "Очистити вибір"
+
+#: ui/components/settings/settings_options.slint:14
+msgid "controls.searchOptions"
+msgstr "Пошук серед варіантів"
+
+#: ui/components/settings/settings_options.slint:15
+msgid "controls.noMatch"
+msgstr "Немає відповідних варіантів"
+
+#: ui/components/settings/settings_options.slint:16
+msgid "controls.dismiss"
+msgstr "Закрити: {}"
+
+#: ui/components/settings/settings_options.slint:17
+msgid "controls.choose"
+msgstr "Виберіть варіант"
+
+#: ui/components/settings/settings_options.slint:18
+msgid "controls.unavailableSelection"
+msgstr "Вибраний варіант недоступний"
+
+#: ui/components/settings/settings_options.slint:19
+msgid "controls.editing"
+msgstr "Редагування тексту"
+
+#: ui/components/settings/settings_options.slint:20
+msgid "controls.undo"
+msgstr "Скасувати"
+
+#: ui/components/settings/settings_options.slint:21
+msgid "controls.redo"
+msgstr "Повторити"
+
+#: ui/components/settings/settings_options.slint:22
+msgid "controls.cut"
+msgstr "Вирізати"
+
+#: ui/components/settings/settings_options.slint:23
+msgid "controls.copy"
+msgstr "Копіювати"
+
+#: ui/components/settings/settings_options.slint:24
+msgid "controls.paste"
+msgstr "Вставити"
+
+#: ui/components/settings/settings_options.slint:25
+msgid "controls.selectAll"
+msgstr "Вибрати все"
+
+#: ui/components/settings/settings_options.slint:26
+msgid "controls.validation.step"
+msgstr "Введіть значення, що відповідає вказаному кроку."
+
+#: ui/components/settings/settings_options.slint:27
+msgid "controls.validation.invalid"
+msgstr "Введіть дійсне значення."
+
+#: ui/components/settings/settings_options.slint:28
+msgid "controls.validation.minimum"
+msgstr "Мінімальне значення: {}."
+
+#: ui/components/settings/settings_options.slint:29
+msgid "controls.validation.maximum"
+msgstr "Максимальне значення: {}."
+
+#: ui/components/settings/settings_options.slint:30
+msgid "controls.unavailable"
+msgstr "Недоступно"
+
+#: ui/components/settings/settings_options.slint:31
+msgid "controls.calendar.navigation"
+msgstr ""
+"Клавіші зі стрілками змінюють день або тиждень. Home та End переходять до "
+"меж тижня. Page Up та Page Down змінюють місяць. Утримуйте Shift, щоб "
+"змінити рік."
+
+#: ui/components/settings/settings_options.slint:32
+msgid "controls.calendar.invalid"
+msgstr "Календар налаштовано неправильно. Перевірте дати, межі та доступність."
+
+#: ui/components/settings/settings_options.slint:37
+msgid "controls.duration.hours"
+msgid_plural "controls.duration.hours.plural"
+msgstr[0] "{n} година"
+msgstr[1] "{n} години"
+msgstr[2] "{n} годин"
+
+#: ui/components/settings/settings_options.slint:37
+msgid "controls.duration.minutes"
+msgid_plural "controls.duration.minutes.plural"
+msgstr[0] "{n} хвилина"
+msgstr[1] "{n} хвилини"
+msgstr[2] "{n} хвилин"
+
+#: ui/components/settings/settings_options.slint:60
+msgid "settings.interface.theme.dark"
+msgstr "Темна"
+
+#: ui/components/settings/settings_options.slint:61
+msgid "settings.interface.theme.light"
+msgstr "Світла"
+
+#: ui/components/settings/settings_options.slint:62
+msgid "settings.interface.theme.system"
+msgstr "Система"
+
+#: ui/components/settings/settings_options.slint:69
+msgid "settings.interface.pasteMethod.clipboard"
+msgstr "Буфер обміну (⌘V)"
+
+#: ui/components/settings/settings_options.slint:70
+msgid "settings.interface.pasteMethod.typing"
+msgstr "Імітація набору"
+
+#: ui/components/settings/settings_options.slint:71
+msgid "settings.interface.pasteMethod.targetField"
+msgstr "Цільове поле"
+
+#: ui/components/settings/settings_options.slint:78
+msgid "settings.data.retention.week"
+msgstr "Зберігати 7 днів"
+
+#: ui/components/settings/settings_options.slint:79
+msgid "settings.data.retention.month"
+msgstr "Зберігати 30 днів"
+
+#: ui/components/settings/settings_options.slint:80
+msgid "settings.data.retention.forever"
+msgstr "Зберігати безстроково"
+
+#: ui/components/settings/settings_options.slint:81
+msgid "settings.data.retention.none"
+msgstr "Не зберігати"
+
+#: ui/components/settings/intelligence_section.slint:113
+#: ui/components/settings/settings_options.slint:88
+msgid "settings.ai.appleEngine"
+msgstr "Apple Intelligence"
+
+#: ui/components/settings/settings_options.slint:89
+msgid "settings.ai.ollamaServer"
+msgstr "Ollama"
+
+#: ui/components/settings/settings_options.slint:90
+msgid "settings.ai.automatic"
+msgstr "Автоматично"
+
+#: ui/components/settings/settings_options.slint:97
+msgid "settings.tabs.transcription"
+msgstr "Транскрибування"
+
+#: ui/components/settings/settings_options.slint:98
+msgid "settings.tabs.ai"
+msgstr "ШІ"
+
+#: ui/components/settings/settings_options.slint:99
+msgid "settings.tabs.audio"
+msgstr "Аудіо"
+
+#: ui/components/settings/settings_options.slint:100
+msgid "settings.tabs.interface"
+msgstr "Інтерфейс"
+
+#: ui/components/settings/settings_options.slint:101
+msgid "settings.tabs.meetings"
+msgstr "Зустрічі"
+
+#: ui/components/settings/settings_options.slint:102
+msgid "settings.tabs.system"
+msgstr "Система"
+
+#: ui/components/settings/about_section.slint:32
+msgid "settings.about.checkingStatus"
+msgstr "Пошук нової версії…"
+
+#: ui/components/settings/about_section.slint:33
+msgid "settings.about.upToDate"
+msgstr "Soufflé має найновішу версію."
+
+#: ui/components/settings/about_section.slint:34
+msgid "settings.about.checkFailed"
+msgstr "Не вдалося перевірити оновлення: {}"
+
+#: ui/components/settings/about_section.slint:35
+msgid "settings.about.updateAvailable"
+msgstr "Доступна версія {}."
+
+#: ui/components/settings/about_section.slint:38
+msgid "settings.about.downloadProgress"
+msgstr "Завантаження версії {}: {}%"
+
+#: ui/components/settings/about_section.slint:39
+msgid "settings.about.downloadingVersion"
+msgstr "Завантаження версії {}…"
+
+#: ui/components/settings/about_section.slint:44
+msgid "settings.about.ready"
+msgstr "Версія {} готова до встановлення."
+
+#: ui/components/settings/about_section.slint:46
+msgid "settings.about.installing"
+msgstr "Установлення версії {}. Soufflé перезапуститься."
+
+#: ui/components/settings/about_section.slint:47
+msgid "settings.about.updateFailed"
+msgstr "Не вдалося оновити: {}"
+
+#: ui/components/settings/about_section.slint:52
+#: ui/components/settings/about_section.slint:54
+#: ui/components/settings/about_section.slint:55
+msgid "settings.about.checkUpdates"
+msgstr "Перевірити оновлення"
+
+#: ui/components/settings/about_section.slint:53
+msgid "settings.about.checking"
+msgstr "Перевірка…"
+
+#: ui/components/settings/about_section.slint:58
+msgid "settings.about.downloadPercent"
+msgstr "Завантаження… {}%"
+
+#: ui/components/settings/about_section.slint:58
+msgid "settings.about.downloading"
+msgstr "Завантаження…"
+
+#: ui/components/settings/about_section.slint:60
+msgid "settings.about.installAndRestart"
+msgstr "Установити й перезапустити"
+
+#: ui/components/settings/about_section.slint:61
+msgid "settings.about.restarting"
+msgstr "Перезапуск…"
+
+#: ui/components/settings/about_section.slint:62
+msgid "settings.about.retry"
+msgstr "Повторити"
+
+#: ui/components/settings/about_section.slint:85
+msgid "settings.about.title"
+msgstr "ПРО ПРОГРАМУ"
+
+#: ui/components/settings/about_section.slint:89
+msgid "settings.about.version"
+msgstr "Версія"
+
+#: ui/components/settings/about_section.slint:92
+msgid "settings.about.localBuild"
+msgstr "Локальна збірка"
+
+#: ui/components/settings/about_section.slint:92
+msgid "settings.about.versionNumber"
+msgstr "v{}"
+
+#: ui/components/settings/about_section.slint:109
+msgid "settings.about.updates"
+msgstr "Оновлення"
+
+#: ui/components/settings/about_section.slint:127
+msgid "settings.about.automaticCheck"
+msgstr "Автоматична перевірка"
+
+#: ui/components/settings/about_section.slint:128
+msgid "settings.about.automaticCheckHint"
+msgstr "Перевіряти оновлення під час запуску, а потім приблизно раз на день."
+
+#: ui/components/settings/about_section.slint:136
+msgid "settings.about.automaticCheckLabel"
+msgstr "Автоматична перевірка оновлень"
+
+#: ui/components/settings/diagnostics_section.slint:20
+msgid "settings.diagnostics.title"
+msgstr "ДІАГНОСТИКА"
+
+#: ui/components/settings/diagnostics_section.slint:30
+#: ui/components/settings/diagnostics_section.slint:39
+msgid "settings.diagnostics.logging"
+msgstr "Докладне журналювання"
+
+#: ui/components/settings/diagnostics_section.slint:31
+msgid "settings.diagnostics.loggingHint"
+msgstr ""
+"Записує у файл журналу більше подробиць для усунення проблем, зокрема "
+"розпізнаний текст. Під час диктування або зустрічі також зберігає перші 3 "
+"секунди звуку з мікрофона у файлі, який видаляється одразу після завершення "
+"сеансу."
+
+#: ui/components/settings/diagnostics_section.slint:57
+msgid "settings.diagnostics.copying"
+msgstr "Копіювання…"
+
+#: ui/components/settings/diagnostics_section.slint:57
+msgid "settings.diagnostics.copy"
+msgstr "Копіювати дані діагностики"
+
+#: ui/components/settings/intelligence_section.slint:46
+msgid "settings.ai.apple.unsupported"
+msgstr "Цей Mac не підтримує Apple Intelligence."
+
+#: ui/components/settings/intelligence_section.slint:47
+msgid "settings.ai.apple.disabled"
+msgstr ""
+"Увімкніть Apple Intelligence у Системних параметрах, а потім знову відкрийте "
+"Soufflé."
+
+#: ui/components/settings/intelligence_section.slint:48
+msgid "settings.ai.apple.downloading"
+msgstr "macOS ще завантажує модель на пристрій. Повторіть спробу пізніше."
+
+#: ui/components/settings/intelligence_section.slint:49
+msgid "settings.ai.apple.requiresUpdate"
+msgstr "Для Apple Intelligence потрібна macOS 26 або новіша."
+
+#: ui/components/settings/intelligence_section.slint:50
+msgid "settings.ai.apple.unsupportedBuild"
+msgstr "Ця збірка не підтримує Apple Intelligence."
+
+#: ui/components/settings/intelligence_section.slint:51
+msgid "settings.ai.apple.requiresSilicon"
+msgstr "Для Apple Intelligence потрібен чип Apple Silicon."
+
+#: ui/components/settings/intelligence_section.slint:52
+msgid "settings.ai.apple.unavailable"
+msgstr "Apple Intelligence недоступний."
+
+#: ui/components/settings/intelligence_section.slint:57
+msgid "settings.ai.title"
+msgstr "РУШІЙ ШІ"
+
+#: ui/components/settings/intelligence_section.slint:67
+msgid "settings.ai.engine"
+msgstr "Рушій"
+
+#: ui/components/settings/intelligence_section.slint:68
+msgid "settings.ai.engineHint"
+msgstr "Рушій, який створює підсумки та редагує диктування."
+
+#: ui/components/settings/intelligence_section.slint:72
+msgid "settings.ai.engineLabel"
+msgstr "Рушій ШІ"
+
+#: ui/components/settings/intelligence_section.slint:82
+msgid "settings.ai.appleUnavailable"
+msgstr "Apple Intelligence недоступний на цьому пристрої."
+
+#: ui/components/settings/intelligence_section.slint:83
+msgid "settings.ai.ollama.noModels"
+msgstr "Немає встановлених сумісних моделей Ollama."
+
+#: ui/components/settings/intelligence_section.slint:84
+msgid "settings.ai.ollama.offline"
+msgstr "Сервер Ollama не відповідає за цією адресою."
+
+#: ui/components/settings/intelligence_section.slint:86
+#: ui/components/settings/intelligence_section.slint:101
+msgid "settings.ai.retry"
+msgstr "Повторити"
+
+#: ui/components/settings/intelligence_section.slint:120
+msgid "settings.ai.available"
+msgstr "Доступно"
+
+#: ui/components/settings/intelligence_section.slint:120
+msgid "settings.ai.unavailable"
+msgstr "Недоступно"
+
+#: ui/components/settings/intelligence_section.slint:127
+msgid "settings.ai.systemSettings"
+msgstr "Системні параметри"
+
+#: ui/components/settings/intelligence_section.slint:144
+#: ui/components/settings/intelligence_section.slint:150
+msgid "settings.ai.ollama.url"
+msgstr "URL-адреса Ollama"
+
+#: ui/components/settings/intelligence_section.slint:145
+msgid "settings.ai.ollama.urlHint"
+msgstr "Адреса локального або віддаленого сервера Ollama."
+
+#: ui/components/settings/intelligence_section.slint:153
+msgid "settings.ai.ollama.urlPlaceholder"
+msgstr "http://localhost:11434"
+
+#: ui/components/settings/intelligence_section.slint:166
+#: ui/components/settings/intelligence_section.slint:170
+msgid "settings.ai.ollama.model"
+msgstr "Модель Ollama"
+
+#: ui/components/settings/intelligence_section.slint:181
+msgid "settings.ai.downloadFailed"
+msgstr "Не вдалося завантажити: {}"
+
+#: ui/components/settings/intelligence_section.slint:187
+msgid "settings.ai.noModel"
+msgstr "Немає встановлених сумісних моделей."
+
+#: ui/components/settings/intelligence_section.slint:189
+msgid "settings.ai.downloading"
+msgstr "Завантаження: {}…"
+
+#: ui/components/settings/intelligence_section.slint:194
+msgid "settings.ai.download"
+msgstr "Завантажити {}"
+
+#: ui/components/settings/data_section.slint:24
+msgid "codeBlock.label"
+msgstr "Блок коду, який можна виділити"
+
+#: ui/components/settings/data_section.slint:40
+msgid "copyButton.label"
+msgstr "Копіювати"
+
+#: ui/components/settings/data_section.slint:73
+msgid "settings.data.title"
+msgstr "ДАНІ"
+
+#: ui/components/settings/data_section.slint:86
+msgid "settings.data.meetingCount"
+msgid_plural "settings.data.meetingCount.plural"
+msgstr[0] "{n} зустріч"
+msgstr[1] "{n} зустрічі"
+msgstr[2] "{n} зустрічей"
+
+#: ui/components/settings/data_section.slint:87
+msgid "settings.data.dictationCount"
+msgid_plural "settings.data.dictationCount.plural"
+msgstr[0] "{n} диктування"
+msgstr[1] "{n} диктування"
+msgstr[2] "{n} диктувань"
+
+#: ui/components/settings/data_section.slint:93
+msgid "settings.data.audioSize"
+msgstr "Аудіозаписи: {}"
+
+#: ui/components/settings/data_section.slint:108
+#: ui/components/settings/data_section.slint:113
+msgid "settings.data.retention"
+msgstr "Зберігання аудіо зустрічей"
+
+#: ui/components/settings/data_section.slint:109
+msgid "settings.data.retentionHint"
+msgstr "Скільки часу зберігати необроблені аудіозаписи."
+
+#: ui/components/settings/data_section.slint:126
+msgid "settings.data.export"
+msgstr "Експортувати дані"
+
+#: ui/components/settings/data_section.slint:127
+msgid "settings.data.exportHint"
+msgstr "Експортувати зустрічі, диктування та журнал у папку."
+
+#: ui/components/settings/data_section.slint:131
+msgid "settings.data.exporting"
+msgstr "Експорт…"
+
+#: ui/components/settings/data_section.slint:131
+msgid "settings.data.exportButton"
+msgstr "Експортувати…"
+
+#: ui/components/settings/data_section.slint:144
+msgid "settings.data.folder"
+msgstr "Показати папку з даними"
+
+#: ui/components/settings/data_section.slint:149
+msgid "settings.data.reveal"
+msgstr "Показати у Finder"
+
+#: ui/components/settings/data_section.slint:160
+msgid "settings.data.exportingTo"
+msgstr "Експорт у {}…"
+
+#: ui/components/settings/data_section.slint:161
+msgid "settings.data.exported"
+msgstr "Експорт завершено: {}."
+
+#: ui/components/settings/data_section.slint:171
+msgid "settings.data.mcp.title"
+msgstr "СЕРВЕР MCP"
+
+#: ui/components/settings/data_section.slint:182
+msgid "settings.data.mcp.description"
+msgstr ""
+"Дає змогу Claude Desktop, Claude Code або іншому клієнту MCP читати ваші "
+"зустрічі та історію диктувань. Сервер локальний і працює лише для читання, "
+"але під’єднаний клієнт може надсилати прочитане своєму постачальнику ШІ."
+
+#: ui/components/settings/data_section.slint:193
+msgid "settings.data.mcp.missing"
+msgstr "У застосунку немає сервера MCP. Установіть Soufflé знову."
+
+#: ui/components/settings/data_section.slint:212
+msgid "settings.data.mcp.desktop"
+msgstr "Конфігурація Claude Desktop"
+
+#: ui/components/settings/data_section.slint:217
+msgid "settings.data.mcp.desktopHint"
+msgstr "Вставте в claude_desktop_config.json у розділ mcpServers."
+
+#: ui/components/settings/data_section.slint:247
+msgid "settings.data.mcp.code"
+msgstr "Claude Code"
+
+#: ui/components/settings/data_section.slint:252
+msgid "settings.data.mcp.codeHint"
+msgstr "Виконайте один раз у терміналі, щоб зареєструвати сервер."
+
+#: ui/components/settings/model_section.slint:40
+msgid "settings.model.title"
+msgstr "МОДЕЛЬ ТРАНСКРИБУВАННЯ"
+
+#: ui/components/settings/model_section.slint:49
+#: ui/components/settings/model_section.slint:77
+msgid "settings.model.selector"
+msgstr "Модель транскрибування"
+
+#: ui/components/settings/model_section.slint:51
+msgid "settings.model.recording"
+msgstr "Завершіть запис, перш ніж змінювати модель."
+
+#: ui/components/settings/model_section.slint:52
+msgid "settings.model.description"
+msgstr ""
+"Виберіть модель: вона сама завантажиться й запуститься. Усе працює на цьому "
+"Mac."
+
+#: ui/components/settings/model_section.slint:61
+msgid "settings.model.downloadRequired"
+msgstr "Потрібне завантаження"
+
+#: ui/components/settings/model_section.slint:62
+msgid "settings.model.downloading"
+msgstr "Завантаження…"
+
+#: ui/components/settings/model_section.slint:63
+msgid "settings.model.loadRequired"
+msgstr "Потрібен запуск"
+
+#: ui/components/settings/model_section.slint:64
+msgid "settings.model.loading"
+msgstr "Запуск…"
+
+#: ui/components/settings/model_section.slint:65
+msgid "settings.model.ready"
+msgstr "Готово"
+
+#: ui/components/settings/model_section.slint:66
+msgid "settings.model.unloading"
+msgstr "Вивантаження…"
+
+#: ui/components/settings/model_section.slint:67
+msgid "settings.model.error"
+msgstr "Помилка моделі"
+
+#: ui/components/settings/model_section.slint:68
+msgid "settings.model.captureError"
+msgstr "Помилка запису звуку"
+
+#: ui/components/settings/model_section.slint:90
+msgid "settings.model.apple.languageHint"
+msgstr ""
+"Показано мову, яку Apple Speech підтримує для мови й регіону цього Mac. Щоб "
+"змінити її, відкрийте Системні параметри > Загальні > Мова і регіон, а потім "
+"перезапустіть Soufflé."
+
+#: ui/components/settings/model_section.slint:90
+msgid "settings.model.apple.privacy"
+msgstr ""
+"Транскрибування працює без увімкнення Siri або Apple Intelligence. Моделлю "
+"керує macOS."
+
+#: ui/components/settings/model_section.slint:92
+#: ui/components/settings/model_section.slint:117
+msgid "settings.model.openLanguageSettings"
+msgstr "Відкрити «Мова і регіон»"
+
+#: ui/components/settings/model_section.slint:101
+msgid "settings.model.apple.unavailable"
+msgstr "Apple Speech недоступний"
+
+#: ui/components/settings/model_section.slint:103
+msgid "settings.model.apple.requiresUpdate"
+msgstr ""
+"Для Apple Speech потрібна macOS 26 або новіша. Перевірте оновлення macOS або "
+"виберіть іншу модель."
+
+#: ui/components/settings/model_section.slint:105
+msgid "settings.model.apple.unsupported"
+msgstr ""
+"Apple Speech не підтримується на цьому Mac. Виберіть іншу модель "
+"транскрибування."
+
+#: ui/components/settings/model_section.slint:107
+msgid "settings.model.apple.unsupportedBuild"
+msgstr ""
+"Ця версія Soufflé не містить Apple Speech. Установіть сумісну версію або "
+"виберіть іншу модель."
+
+#: ui/components/settings/model_section.slint:109
+msgid "settings.model.apple.unsupportedLocale"
+msgstr ""
+"Apple Speech не підтримує поточні мову й регіон цього Mac. Змініть їх тут: "
+"Системні параметри > Загальні > Мова і регіон, а потім перезапустіть Soufflé "
+"або виберіть іншу модель."
+
+#: ui/components/settings/model_section.slint:111
+msgid "settings.model.apple.missingResources"
+msgstr ""
+"Ресурси Apple Speech недоступні для мови цього Mac. Виберіть іншу мову в "
+"розділі «Мова і регіон», а потім перезапустіть Soufflé або скористайтеся "
+"іншою моделлю."
+
+#: ui/components/settings/model_section.slint:113
+msgid "settings.model.apple.checkFailed"
+msgstr ""
+"Не вдалося перевірити доступність Apple Speech. Перезапустіть Soufflé, щоб "
+"повторити, або виберіть іншу модель."
+
+#: ui/components/settings/model_section.slint:121
+msgid "settings.model.openSoftwareUpdate"
+msgstr "Відкрити «Оновлення ПЗ»"
+
+#: ui/components/settings/model_section.slint:148
+#: ui/components/settings/model_section.slint:152
+msgid "settings.model.unloadDelay"
+msgstr "Затримка вивантаження"
+
+#: ui/components/settings/model_section.slint:149
+msgid "settings.model.unloadDelayHint"
+msgstr "Вивантажувати модель із пам’яті після періоду бездіяльності."
+
+#: ui/components/settings/permissions_section.slint:11
+msgid "settings.permissions.title"
+msgstr "ДОЗВОЛИ"
+
+#: ui/components/settings/permissions_section.slint:20
+msgid "settings.permissions.label"
+msgstr "Дозволи"
+
+#: ui/components/settings/permissions_section.slint:21
+msgid "settings.permissions.description"
+msgstr ""
+"Перевірте дозволи macOS ще раз, якщо вставлення або запис перестали "
+"працювати."
+
+#: ui/idle_view.slint:117
+#: ui/components/settings/permissions_section.slint:25
+msgid "settings.permissions.check"
+msgstr "Перевірити дозволи"
+
+#: ui/components/settings/summarization_section.slint:8
+msgid "settings.summaries.experimental"
+msgstr "ЕКСПЕРИМЕНТАЛЬНО"
+
+#: ui/components/settings/summarization_section.slint:17
+#: ui/components/settings/summarization_section.slint:25
+msgid "settings.summaries.enable"
+msgstr "Підсумки зустрічей"
+
+#: ui/components/settings/summarization_section.slint:18
+msgid "settings.summaries.description"
+msgstr ""
+"Вмикає експериментальні підсумки та стислі версії зустрічей. Якість довгих "
+"локальних підсумків ще оцінюється."
+
+#: ui/components/onboarding/whats_new_dialog.slint:21
+msgid "update.releaseNotes.title"
+msgstr "Примітки до випуску"
+
+#: ui/components/onboarding/whats_new_dialog.slint:29
+msgid "update.releaseNotes.whatsNew"
+msgstr "Що нового"
+
+#: ui/components/onboarding/whats_new_dialog.slint:30
+msgid "update.releaseNotes.version"
+msgstr "Оновлено до v{}"
+
+#: ui/components/onboarding/whats_new_dialog.slint:39
+msgid "update.releaseNotes.done"
+msgstr "Зрозуміло"
+
+#: ui/components/onboarding/permissions_step.slint:30
+msgid "permissions.microphone"
+msgstr "Мікрофон"
+
+#: ui/components/onboarding/permissions_step.slint:31
+msgid "permissions.systemAudio"
+msgstr "Системний звук"
+
+#: ui/components/onboarding/permissions_step.slint:32
+msgid "permissions.accessibility"
+msgstr "Доступність"
+
+#: ui/components/onboarding/permissions_step.slint:33
+msgid "permissions.calendar"
+msgstr "Календар"
+
+#: ui/components/onboarding/permissions_step.slint:37
+msgid "permissions.microphoneHint"
+msgstr "Потрібен для диктування та зустрічей."
+
+#: ui/components/onboarding/permissions_step.slint:38
+msgid "permissions.systemAudioHint"
+msgstr "Записує іншу сторону дзвінка під час зустрічей."
+
+#: ui/components/onboarding/permissions_step.slint:39
+msgid "permissions.accessibilityHint"
+msgstr "Потрібна для автовставлення та деяких скорочень."
+
+#: ui/components/onboarding/permissions_step.slint:40
+msgid "permissions.calendarHint"
+msgstr "Показує сьогоднішні зустрічі на головній сторінці."
+
+#: ui/components/onboarding/permissions_step.slint:50
+#: ui/components/onboarding/permissions_step.slint:188
+msgid "permissions.openSettings"
+msgstr "Системні параметри"
+
+#: ui/components/onboarding/permissions_step.slint:51
+msgid "permissions.allow"
+msgstr "Дозволити"
+
+#: ui/components/onboarding/permissions_step.slint:54
+msgid "permissions.accessibilityDenied"
+msgstr ""
+"Доступ відхилено? Відкрийте Системні параметри > Приватність і безпека > "
+"Доступність."
+
+#: ui/components/onboarding/permissions_step.slint:55
+msgid "permissions.denied"
+msgstr "Відхилено. Надайте доступ у Системних параметрах, а потім перезапустіть Soufflé."
+
+#: ui/components/onboarding/permissions_step.slint:56
+msgid "permissions.noMicrophone"
+msgstr "Мікрофон не виявлено."
+
+#: ui/components/onboarding/permissions_step.slint:60
+msgid "permissions.repairUnneeded"
+msgstr "Доступність працює, відновлювати нічого не треба."
+
+#: ui/components/onboarding/permissions_step.slint:61
+msgid "permissions.enableAccessibility"
+msgstr ""
+"Увімкніть Soufflé тут: Системні параметри > Приватність і безпека > "
+"Доступність."
+
+#: ui/components/onboarding/permissions_step.slint:62
+msgid "permissions.registerAccessibility"
+msgstr ""
+"macOS не додала Soufflé до списку. Додайте його тут: Системні параметри > "
+"Приватність і безпека > Доступність."
+
+#: ui/components/onboarding/permissions_step.slint:63
+msgid "permissions.relaunchHint"
+msgstr "Дозвіл надано, перезапустіть Soufflé."
+
+#: ui/components/onboarding/permissions_step.slint:64
+msgid "permissions.repairHint"
+msgstr "Проблема не зникає? Відновіть запис «Доступність»."
+
+#: ui/components/onboarding/permissions_step.slint:67
+msgid "permissions.systemSettings"
+msgstr "Системні параметри"
+
+#: ui/components/onboarding/permissions_step.slint:129
+msgid "permissions.granted"
+msgstr "Надано"
+
+#: ui/components/onboarding/permissions_step.slint:135
+msgid "permissions.unsupported"
+msgstr "Не підтримується"
+
+#: ui/components/onboarding/permissions_step.slint:142
+#: ui/components/onboarding/permissions_step.slint:202
+msgid "permissions.checking"
+msgstr "Перевірка…"
+
+#: ui/components/onboarding/permissions_step.slint:196
+msgid "permissions.relaunch"
+msgstr "Перезапустити Soufflé"
+
+#: ui/components/onboarding/permissions_step.slint:202
+msgid "permissions.repair"
+msgstr "Відновити"
+
+#: ui/components/onboarding/permissions_step.slint:209
+msgid "permissions.duplicateInstall"
+msgstr ""
+"Установлено ще одну копію Soufflé ({}). macOS може надати дозвіл "
+"«Доступність» саме їй: видаліть її, якщо не користуєтеся нею."
+
+#: ui/components/onboarding/markdown_view.slint:30
+msgid "markdown.bullet"
+msgstr "•"
+
+#: ui/components/onboarding/update_available_dialog.slint:51
+msgid "update.dialog.later"
+msgstr "Пізніше"
+
+#: ui/components/onboarding/update_available_dialog.slint:53
+msgid "update.dialog.title"
+msgstr "Доступне оновлення"
+
+#: ui/components/onboarding/update_available_dialog.slint:54
+msgid "update.dialog.version"
+msgstr "Версія {}"
+
+#: ui/components/onboarding/update_available_dialog.slint:56
+#: ui/components/onboarding/update_available_dialog.slint:81
+msgid "update.dialog.downloading"
+msgstr "Завантаження…"
+
+#: ui/components/onboarding/update_available_dialog.slint:58
+msgid "update.dialog.installAndRestart"
+msgstr "Установити й перезапустити"
+
+#: ui/components/onboarding/update_available_dialog.slint:61
+msgid "update.dialog.releasePage"
+msgstr "Відкрити сторінку випуску"
+
+#: ui/components/onboarding/update_available_dialog.slint:62
+msgid "update.dialog.retry"
+msgstr "Повторити"
+
+#: ui/components/onboarding/update_available_dialog.slint:63
+#: ui/components/settings/about_section.slint:56
+msgid "update.dialog.download"
+msgstr "Завантажити оновлення"
+
+#: ui/components/settings/dictionary_section.slint:388
+msgid "settings.dictionary.review.badge"
+msgstr "На перевірку"
+
+#: ui/components/settings/dictionary_section.slint:405
+msgid "settings.dictionary.review.validate"
+msgstr "Підтвердити"
+
+#: ui/components/settings/dictionary_section.slint:406
+msgid "settings.dictionary.review.validateLabel"
+msgstr "Підтвердити {}"
+
+#: ui/idle_view.slint:151
+msgid "home.dictionaryReview.title"
+msgid_plural "home.dictionaryReview.title.plural"
+msgstr[0] "{n} слово у словнику на перевірку"
+msgstr[1] "{n} слова у словнику на перевірку"
+msgstr[2] "{n} слів у словнику на перевірку"
+
+#: ui/idle_view.slint:152
+msgid "home.dictionaryReview.hint"
+msgstr "Soufflé додав те, чого навчився з ваших виправлень. Словник виправляє ваші транскрипції: помилка, що повторюється, може походити з нього."
+
+#: ui/idle_view.slint:153
+msgid "home.dictionaryReview.open"
+msgstr "Відкрити словник"

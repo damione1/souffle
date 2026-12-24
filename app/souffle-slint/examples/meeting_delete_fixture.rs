@@ -89,9 +89,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let window = MainWindow::new()?;
     typography::initialize(&window)?;
     // Creating the component registers its bundled translations first.
-    if let Ok(locale) = std::env::var("GUARD_LOCALE") {
-        slint::select_bundled_translation(&locale)?;
-    }
+    let locale = std::env::var("GUARD_LOCALE").unwrap_or_else(|_| "fr".into());
+    slint::select_bundled_translation(&locale)?;
     window
         .window()
         .set_size(slint::LogicalSize::new(860.0, 780.0));
@@ -118,11 +117,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 | NativeAction::StopDictation
                 | NativeAction::CancelDictation
                 | NativeAction::Navigate(_)
+                | NativeAction::EnableAppRule(_)
                 | NativeAction::ShowMainWindow
                 | NativeAction::Quit
                 | NativeAction::QuitFailed(_)
                 | NativeAction::MicStallChanged
                 | NativeAction::InputDevicesChanged
+                | NativeAction::DictionaryChanged
+                | NativeAction::SystemWillSleep
                 | NativeAction::SystemWokeUp
                 | NativeAction::UpdateAvailable { .. } => {}
             }
@@ -152,7 +154,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             Err(MeetingDeleteError::Blocked(reason)) => {
                 eprintln!("Fixture refused deletion: {reason:?}")
             }
-            Err(MeetingDeleteError::Failed(error)) => eprintln!("Fixture error: {error}"),
+            Err(error) => eprintln!("Fixture error: {error}"),
         }
     });
     window.on_meeting_detail_delete(move || {
@@ -166,8 +168,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 }
 
 fn refresh(window: &MainWindow, state: &AppState) {
-    let meetings = state.db.list_meetings().unwrap();
+    let items = state
+        .db
+        .list_timeline(
+            &souffle_lib::db::timeline::TimelineScope::default(),
+            0,
+            None,
+        )
+        .unwrap();
     window.set_timeline_groups(slint::ModelRc::new(slint::VecModel::from(
-        timeline::build_groups(&[], &meetings, TimelineFilter::All, ""),
+        timeline::build_groups(&items),
     )));
 }

@@ -1,0 +1,43 @@
+import { CivilDateView, CommitPolicy, ControlSize, DatePickerTrigger, KitDatePicker } from "@kit";
+
+// Single day filter of the home history. Empty by default; choosing or
+// clearing a day reports it through `date-changed`.
+export component DateFilter inherits Rectangle {
+    in-out property <CivilDateView> date;
+    callback date-changed();
+
+    horizontal-stretch: 0;
+    width: 204px;
+    height: picker.preferred-height;
+
+    picker := KitDatePicker {
+        width: 100%;
+        control-size: ControlSize.comfortable;
+        trigger-style: DatePickerTrigger.icon-button;
+        clearable: true;
+        commit-policy: CommitPolicy.on-change-when-valid;
+        accepted-date <=> root.date;
+        description: "";
+        calendar-accessible-name: @tr("datePicker.choose");
+        calendar-button-label: @tr("datePicker.calendar");
+        display-pattern: @tr("datePicker.format");
+        entry-pattern: @tr("datePicker.format");
+        placeholder: @tr("datePicker.placeholder");
+        accessible-date-pattern: @tr("datePicker.accessibleFormat");
+        today-label: @tr("datePicker.today");
+        previous-month-label: @tr("datePicker.previousMonth");
+        next-month-label: @tr("datePicker.nextMonth");
+        previous-year-label: @tr("datePicker.previousYear");
+        next-year-label: @tr("datePicker.nextYear");
+        previous-years-label: @tr("datePicker.previousYears");
+        next-years-label: @tr("datePicker.nextYears");
+        view-switch-label: @tr("datePicker.chooseMonthYear");
+        month-names: [@tr("datePicker.month.january"), @tr("datePicker.month.february"), @tr("datePicker.month.march"), @tr("datePicker.month.april"), @tr("datePicker.month.may"), @tr("datePicker.month.june"), @tr("datePicker.month.july"), @tr("datePicker.month.august"), @tr("datePicker.month.september"), @tr("datePicker.month.october"), @tr("datePicker.month.november"), @tr("datePicker.month.december")];
+        month-short-names: [@tr("datePicker.shortMonth.january"), @tr("datePicker.shortMonth.february"), @tr("datePicker.shortMonth.march"), @tr("datePicker.shortMonth.april"), @tr("datePicker.shortMonth.may"), @tr("datePicker.shortMonth.june"), @tr("datePicker.shortMonth.july"), @tr("datePicker.shortMonth.august"), @tr("datePicker.shortMonth.september"), @tr("datePicker.shortMonth.october"), @tr("datePicker.shortMonth.november"), @tr("datePicker.shortMonth.december")];
+        weekday-names: [@tr("datePicker.weekday.monday"), @tr("datePicker.weekday.tuesday"), @tr("datePicker.weekday.wednesday"), @tr("datePicker.weekday.thursday"), @tr("datePicker.weekday.friday"), @tr("datePicker.weekday.saturday"), @tr("datePicker.weekday.sunday")];
+        weekday-short-names: [@tr("datePicker.shortWeekday.monday"), @tr("datePicker.shortWeekday.tuesday"), @tr("datePicker.shortWeekday.wednesday"), @tr("datePicker.shortWeekday.thursday"), @tr("datePicker.shortWeekday.friday"), @tr("datePicker.shortWeekday.saturday"), @tr("datePicker.shortWeekday.sunday")];
+        weekdays: self.weekday-short-names;
+        chosen => { root.date-changed(); }
+        cleared => { root.date-changed(); }
+    }
+}

@@ -1,0 +1,39 @@
+{
+  "eyebrow": "Schreib mir",
+  "title": "Kontakt zu Soufflé",
+  "intro": "Hast du eine Frage, Feedback oder ein Projekt, über das du sprechen möchtest? Schreib mir hier eine Nachricht.",
+  "name": "Dein Name",
+  "email": "Deine E-Mail-Adresse",
+  "topic": "Worum geht es?",
+  "message": "Deine Nachricht",
+  "topics": {
+    "project": "Projekt oder Zusammenarbeit",
+    "support": "Hilfe und Support",
+    "feedback": "Feedback",
+    "other": "Etwas anderes"
+  },
+  "messageHelp": "10 bis 5.000 Zeichen. Bitte sende keine Passwörter, Zugangsdaten oder vertraulichen Quellcode.",
+  "privacy": "Name, E-Mail-Adresse und Nachricht gehen an den Autor des Projekts, damit er deine Anfrage beantworten kann. Dieses Formular nutzt Cloudflare Turnstile zum Schutz vor Spam.",
+  "submit": "Nachricht senden",
+  "sending": "Wird gesendet …",
+  "loading": "Formular wird vorbereitet …",
+  "checking": "Schließe vor dem Senden die Spam-Prüfung ab.",
+  "sent": "Deine Nachricht wurde gesendet. Vielen Dank! Ich antworte dir per E-Mail.",
+  "challenge": "Die Spam-Prüfung ist abgelaufen oder konnte nicht bestätigt werden. Bitte führe sie erneut durch.",
+  "unavailable": "Das Formular ist vorübergehend nicht verfügbar. Dein Text bleibt erhalten. Versuche es später noch einmal oder nutze die GitHub-Issues.",
+  "rate": "Zu viele Versuche. Warte bitte eine Minute, bevor du es erneut versuchst. Dein Text bleibt erhalten.",
+  "invalid": "Bitte prüfe die markierten Felder.",
+  "tooLarge": "Die Nachricht ist zu lang. Bitte kürze sie und versuche es erneut.",
+  "fields": {
+    "name": "Gib deinen Namen ein (höchstens 100 Zeichen).",
+    "email": "Gib eine gültige E-Mail-Adresse ein.",
+    "topic": "Wähle ein Thema aus der Liste.",
+    "message": "Schreib zwischen 10 und 5.000 Zeichen."
+  },
+  "fallback": "Du kannst auch ein Issue auf GitHub eröffnen.",
+  "noScript": "Für die Spam-Prüfung ist JavaScript nötig. Du kannst auch ein Issue auf GitHub eröffnen.",
+  "asideTitle": "Was mir weiterhilft",
+  "asideText": "Beschreib kurz den Zusammenhang und was du erreichen möchtest. Bei technischen Problemen nenne bitte auch dein Betriebssystem und dessen Version.",
+  "issues": "Einen reproduzierbaren Fehler gefunden?",
+  "issueLink": "GitHub-Issue eröffnen"
+}

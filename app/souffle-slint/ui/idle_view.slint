@@ -1,11 +1,13 @@
 import { AppText, AppTextInput, Typography, TypographyStyle } from "@typography";
-import { AlertSeverity, ChipAppearance, ControlSize, KitChipButton, KitPagination, KitScrollArea, KitSearchField, KitThemeContext, Ownership } from "@kit";
+import { AlertSeverity, ChipAppearance, CivilDateView, ControlSize, KitChipButton, KitPagination, KitScrollArea, KitSearchField, KitThemeContext, Ownership } from "@kit";
 import { Theme } from "theme.slint";
 import { ActionHero } from "components/action_hero.slint";
 import { StatusBanner } from "components/status_banner.slint";
 import { MicStallBanner } from "components/mic_stall_banner.slint";
 import { TimelineSection, TimelineDayGroup, UpcomingEvent } from "components/timeline_section.slint";
 import { DictationRecovery } from "components/dictation_recovery.slint";
+import { DateFilter } from "components/date_filter.slint";
+import { ErrorLabels } from "components/error_labels.slint";
 import { TimelineFilter, TimelineKind, AccessState, MicStall } from "types.slint";
 
 // Port of components/HomeView.svelte's idle branch. The hero, search, and
@@ -15,6 +17,7 @@ export component IdleView inherits Rectangle {
     in property <bool> model-ready: true;
     in-out property <string> search-query;
     in property <TimelineFilter> kind-filter: TimelineFilter.all;
+    in-out property <CivilDateView> date-filter;
     in property <string> transcription-status-message;
     // SOU-296: a stopped dictation whose text is still being polished.
     // The recording view is already gone, so this line is what tells the
@@ -42,9 +45,14 @@ export component IdleView inherits Rectangle {
     in property <AccessState> calendar-permission;
     in property <[UpcomingEvent]> upcoming;
 
+    in property <int> dictionary-reminder-count;
+
+    callback dictionary-review-requested();
+    callback dictionary-reminder-dismissed();
     callback dictate-requested();
     callback meeting-requested();
     callback filter-changed(TimelineFilter);
+    callback date-filter-changed();
     callback search-changed(string);
     callback dismiss-transcription-status();
     callback copy-dictation-recovery();
@@ -56,43 +64,25 @@ export component IdleView inherits Rectangle {
     callback timeline-item-removed(TimelineKind, string);
     callback timeline-item-copy-requested(string);
     callback calendar-setup-requested();
-    callback accessibility-repair-requested();
+    callback permissions-check-requested();
     callback calendar-event-start-requested(string);
-
-    pure function translate-error(error: string) -> string {
-        if error == "PASTE_ACCESSIBILITY_MISSING" {
-            return @tr("Collage impossible : Soufflé n'a pas l'autorisation Accessibilité. Le texte a été copié dans le presse-papiers.");
-        }
-        if error == "MODEL_NOT_DOWNLOADED" {
-            return @tr("Modèle non téléchargé - ouvrez Réglages pour le télécharger.");
-        }
-        if error == "MODEL_PREPARING" {
-            return @tr("Le modèle est en cours de préparation. Réessayez lorsqu’il est prêt.");
-        }
-        if error == "MODEL_ERROR" {
-            return @tr("Le modèle est en erreur. Réessayez depuis Réglages.");
-        }
-        if error == "MEETING_FINALIZATION_UNEXPECTED_STATE" {
-            return @tr("La réunion a quitté son état de finalisation de façon inattendue.");
-        }
-        if error == "MEETING_FINALIZATION_TIMEOUT" {
-            return @tr("La finalisation de la réunion a dépassé 30 secondes.");
-        }
-        return error;
-    }
 
     // Wheel/trackpad anywhere on the page scrolls the history, like a web
     // page: history-scroll only spans the centred column, so the side
     // gutters (and the cards/search above it) used to swallow the scroll.
     // Declared first so it sits under everything and only gets the scrolls
     // nothing else took.
-    TouchArea {
-        clicked => {
-            timeline-section.dismiss-delete-confirmation();
-        }
-        scroll-event(event) => {
-            history-scroll.content-y = clamp(history-scroll.content-y + event.delta-y, min(0px, history-scroll.visible-height - history-scroll.content-height), 0px);
-            accept
+    // A click on it also takes the focus off the field that holds it.
+    backdrop-focus := FocusScope {
+        TouchArea {
+            clicked => {
+                backdrop-focus.focus();
+                timeline-section.dismiss-delete-confirmation();
+            }
+            scroll-event(event) => {
+                history-scroll.content-y = clamp(history-scroll.content-y + event.delta-y, min(0px, history-scroll.visible-height - history-scroll.content-height), 0px);
+                accept
+            }
         }
     }
 
@@ -106,7 +96,7 @@ export component IdleView inherits Rectangle {
         spacing: KitThemeContext.current.spacing.unit * 6;
 
         if root.transcription-status-message != "" || root.mic-stall-visible || root.dictation-finalizing
-            || root.dictation-recovery-text != "" || root.meeting-status-message != "": Rectangle {
+            || root.dictation-recovery-text != "" || root.meeting-status-message != "" || root.dictionary-reminder-count > 0: Rectangle {
             vertical-stretch: 0;
             height: min(notice-list.preferred-height - Theme.shadow-bleed, root.height * 0.45);
 
@@ -117,7 +107,7 @@ export component IdleView inherits Rectangle {
                 height: parent.height + Theme.shadow-bleed;
                 overlay-scrollbars: true;
                 focusable: self.scrollable;
-                label: @tr("Notifications de capture");
+                label: @tr("home.recordingNotifications");
 
                 notice-list := VerticalLayout {
                     width: notices.visible-width;
@@ -127,9 +117,9 @@ export component IdleView inherits Rectangle {
                     spacing: KitThemeContext.current.spacing.unit * 6;
                     if root.transcription-status-message != "": StatusBanner {
                         vertical-stretch: 0;
-                        message: root.translate-error(root.transcription-status-message);
-                        action-label: root.transcription-status-message == "PASTE_ACCESSIBILITY_MISSING" ? @tr("Réparer l'accessibilité") : "";
-                        action-triggered => { root.accessibility-repair-requested(); }
+                        message: ErrorLabels.message(root.transcription-status-message);
+                        action-label: ErrorLabels.needs-permission(root.transcription-status-message) ? @tr("settings.permissions.check") : "";
+                        action-triggered => { root.permissions-check-requested(); }
                         dismissed => { root.dismiss-transcription-status(); }
                     }
                     if root.mic-stall-visible: MicStallBanner {
@@ -141,7 +131,7 @@ export component IdleView inherits Rectangle {
                     }
                     if root.dictation-finalizing: AppText {
                         vertical-stretch: 0;
-                        text: @tr("Reformulation…");
+                        text: @tr("home.reformulating");
                         typography: Typography.body;
                         color: Theme.text-muted;
                     }
@@ -153,8 +143,16 @@ export component IdleView inherits Rectangle {
                     if root.meeting-status-message != "": StatusBanner {
                         vertical-stretch: 0;
                         severity: AlertSeverity.error;
-                        message: root.translate-error(root.meeting-status-message);
+                        message: ErrorLabels.message(root.meeting-status-message);
                         dismissed => { root.dismiss-meeting-status(); }
+                    }
+                    if root.dictionary-reminder-count > 0: StatusBanner {
+                        vertical-stretch: 0;
+                        title: @tr("home.dictionaryReview.title" | "home.dictionaryReview.title.plural" % root.dictionary-reminder-count);
+                        message: @tr("home.dictionaryReview.hint");
+                        action-label: @tr("home.dictionaryReview.open");
+                        action-triggered => { root.dictionary-review-requested(); }
+                        dismissed => { root.dictionary-reminder-dismissed(); }
                     }
                 }
             }
@@ -176,15 +174,26 @@ export component IdleView inherits Rectangle {
             KitSearchField {
                 horizontal-stretch: 1;
                 control-size: ControlSize.comfortable;
-                clear-label: @tr("InterfaceSection" => "Effacer");
-                accessible-name: @tr("SearchField" => "Rechercher les transcriptions et réunions");
+                clear-label: @tr("settings.interface.clear");
+                accessible-name: @tr("home.search.label");
                 corner-radius: 12px;
                 field-fill: Theme.surface-1;
                 leading-icon-ink: Theme.text-muted;
                 leading-icon-size: 16px;
                 text <=> root.search-query;
-                placeholder: @tr("Rechercher transcriptions et réunions");
-                edited(text) => { root.search-changed(text); }
+                placeholder: @tr("home.searchPlaceholder");
+                edited(text) => {
+                    timeline-section.dismiss-delete-confirmation();
+                    root.search-changed(text);
+                }
+            }
+
+            DateFilter {
+                date <=> root.date-filter;
+                date-changed => {
+                    timeline-section.dismiss-delete-confirmation();
+                    root.date-filter-changed();
+                }
             }
 
             HorizontalLayout {
@@ -194,31 +203,40 @@ export component IdleView inherits Rectangle {
                 cross-axis-alignment: center;
 
                 KitChipButton {
-                    label: @tr("Tout");
+                    label: @tr("home.filter.all");
                     appearance: ChipAppearance.solid;
                     padding-inline: 14px;
                     text-size: Typography.hint-emphasis.size;
                     text-weight: Typography.hint-emphasis.weight;
                     selected: root.kind-filter == TimelineFilter.all;
-                    activate => { root.filter-changed(TimelineFilter.all); }
+                    activate => {
+                        timeline-section.dismiss-delete-confirmation();
+                        root.filter-changed(TimelineFilter.all);
+                    }
                 }
                 KitChipButton {
-                    label: @tr("Réunions");
+                    label: @tr("home.filter.meetings");
                     appearance: ChipAppearance.solid;
                     padding-inline: 14px;
                     text-size: Typography.hint-emphasis.size;
                     text-weight: Typography.hint-emphasis.weight;
                     selected: root.kind-filter == TimelineFilter.meeting;
-                    activate => { root.filter-changed(TimelineFilter.meeting); }
+                    activate => {
+                        timeline-section.dismiss-delete-confirmation();
+                        root.filter-changed(TimelineFilter.meeting);
+                    }
                 }
                 KitChipButton {
-                    label: @tr("Dictées");
+                    label: @tr("home.filter.dictations");
                     appearance: ChipAppearance.solid;
                     padding-inline: 14px;
                     text-size: Typography.hint-emphasis.size;
                     text-weight: Typography.hint-emphasis.weight;
                     selected: root.kind-filter == TimelineFilter.dictation;
-                    activate => { root.filter-changed(TimelineFilter.dictation); }
+                    activate => {
+                        timeline-section.dismiss-delete-confirmation();
+                        root.filter-changed(TimelineFilter.dictation);
+                    }
                 }
             }
         }
@@ -235,7 +253,7 @@ export component IdleView inherits Rectangle {
                 height: parent.height;
                 overlay-scrollbars: true;
                 focusable: self.scrollable;
-                label: @tr("Historique");
+                label: @tr("home.history");
                 // Desktop history scrolls by wheel/trackpad. Disabling mouse
                 // drag-panning lets a plain press/release in an empty content
                 // gap reach the page underlay and cancel delete confirmation;
@@ -248,8 +266,13 @@ export component IdleView inherits Rectangle {
                     width: history-scroll.visible-width;
                     height: max(history-content.preferred-height, history-scroll.visible-height);
 
-                    TouchArea {
-                        clicked => { timeline-section.dismiss-delete-confirmation(); }
+                    list-focus := FocusScope {
+                        TouchArea {
+                            clicked => {
+                                list-focus.focus();
+                                timeline-section.dismiss-delete-confirmation();
+                            }
+                        }
                     }
 
                     history-content := VerticalLayout {
@@ -264,6 +287,8 @@ export component IdleView inherits Rectangle {
                             groups: root.timeline-groups;
                             is-empty: root.timeline-is-empty;
                             has-matches: root.timeline-has-matches;
+                            entry-total: root.timeline-total;
+                            day-without-entries: root.date-filter.year > 0 && root.search-query == "";
                             live-meeting-id: root.live-meeting-id;
                             expanded-dictation-id: root.expanded-dictation-id;
                             calendar-enabled: root.calendar-enabled;
@@ -290,13 +315,16 @@ export component IdleView inherits Rectangle {
                             history-pages := KitPagination {
                                 control-size: ControlSize.compact;
                                 ownership: Ownership.controlled;
-                                accessible-name: @tr("Pages de l'historique");
-                                previous-label: @tr("Précédent");
-                                next-label: @tr("Suivant");
-                                position-label: @tr("Page {} sur {} · {} éléments", root.timeline-page + 1, root.timeline-page-count, root.timeline-total);
+                                accessible-name: @tr("home.pagination.label");
+                                previous-label: @tr("home.pagination.previous");
+                                next-label: @tr("home.pagination.next");
+                                position-label: @tr("home.pagination.page" | "home.pagination.page.plural" % root.timeline-total, root.timeline-page + 1, root.timeline-page-count);
                                 page-index: root.timeline-page;
                                 page-count: root.timeline-page-count;
-                                page-changed(page) => { root.timeline-page-requested(page); }
+                                page-changed(page) => {
+                                    timeline-section.dismiss-delete-confirmation();
+                                    root.timeline-page-requested(page);
+                                }
                             }
                         }
                     }

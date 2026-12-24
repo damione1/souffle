@@ -785,13 +785,14 @@ mod tests {
                 let Some(window) = weak.upgrade() else {
                     return;
                 };
-                let point =
-                    |block: i32, word: i32, character: i32| crate::live_selection::SelectionPoint {
+                let point = |block: i32, word: i32, character: i32| {
+                    crate::transcript_selection::SelectionPoint {
                         block: block.max(0) as usize,
                         word: word.max(0) as usize,
                         character: character.max(0) as usize,
-                    };
-                *sink.borrow_mut() = crate::live_selection::selection_text(
+                    }
+                };
+                *sink.borrow_mut() = crate::transcript_selection::selection_text(
                     &window.get_live_transcript_blocks(),
                     point(start_block, start_word, start_character),
                     point(end_block, end_word, end_character),

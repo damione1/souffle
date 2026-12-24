@@ -156,7 +156,7 @@ pub fn catalog() -> Result<Catalog> {
             .iter()
             .copied()
             .find(|&id| crate::audio::output_route::device_uid(id).is_ok_and(|u| u == uid))
-            .ok_or_else(|| format!("CoreAudio device disappeared while resolving UID {uid:?}"))?;
+            .ok_or_else(|| "CoreAudio device disappeared while resolving its UID".to_string())?;
         Ok(Device {
             id,
             uid,
@@ -186,11 +186,9 @@ pub fn catalog() -> Result<Catalog> {
 fn resolve(devices: &[Device], uid: &str) -> Result<Device> {
     parse_uid(uid)?;
     let mut matches = devices.iter().filter(|d| d.uid == uid);
-    let device = matches
-        .next()
-        .ok_or_else(|| format!("requested device UID not available: {uid:?}"))?;
+    let device = matches.next().ok_or("requested device UID not available")?;
     if matches.next().is_some() {
-        return Err(format!("ambiguous device UID: {uid:?}").into());
+        return Err("ambiguous device UID".into());
     }
     if !(8000.0..=192000.0).contains(&device.nominal_rate) {
         return Err(format!("unsupported current device rate: {}", device.nominal_rate).into());
@@ -266,8 +264,8 @@ impl Selection {
 pub fn confirm(expected: &Device, id: u32, uid: &str) -> Result<()> {
     if id != expected.id || uid != expected.uid {
         return Err(format!(
-            "device readback mismatch: requested {} ({:?}, {}), got {uid:?} ({id})",
-            expected.name, expected.uid, expected.id
+            "device readback mismatch: requested {} (id {}), got id {id}",
+            expected.name, expected.id
         )
         .into());
     }

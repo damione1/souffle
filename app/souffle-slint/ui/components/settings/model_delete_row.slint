@@ -31,12 +31,12 @@ export component ModelDeleteRow inherits VerticalLayout {
 
     SettingsFieldRow {
         theme: KitThemeContext.current;
-        label: @tr("Supprimer le modèle téléchargé");
-        description: root.deleting ? @tr("Suppression de {}…", root.model-label)
-            : root.capture-busy ? @tr("Terminez l'enregistrement avant de supprimer le modèle.")
-            : !root.can-delete ? @tr("Le modèle doit être téléchargé, sans opération en cours, pour être supprimé.")
-            : root.confirming ? @tr("Supprimer les fichiers de {} ? Tant que ce modèle reste sélectionné, Soufflé le téléchargera à nouveau au prochain lancement.", root.model-label)
-            : @tr("Supprime les fichiers de {} du disque. S'il est chargé, il est d'abord déchargé.", root.model-label);
+        label: @tr("settings.modelDelete.title");
+        description: root.deleting ? @tr("settings.modelDelete.deleting", root.model-label)
+            : root.capture-busy ? @tr("settings.modelDelete.recording")
+            : !root.can-delete ? @tr("settings.modelDelete.unavailable")
+            : root.confirming ? @tr("settings.modelDelete.confirmHint", root.model-label)
+            : @tr("settings.modelDelete.description", root.model-label);
 
         HorizontalLayout {
             spacing: 8px;
@@ -44,7 +44,7 @@ export component ModelDeleteRow inherits VerticalLayout {
 
             if !root.confirming: CompactButton {
                 theme: KitThemeContext.current;
-                text: @tr("Supprimer");
+                text: @tr("settings.modelDelete.delete");
                 intent: ButtonIntent.destructive;
                 disabled: !root.can-delete;
                 activated => { root.confirming = true; }
@@ -52,14 +52,14 @@ export component ModelDeleteRow inherits VerticalLayout {
 
             if root.confirming: CompactButton {
                 theme: KitThemeContext.current;
-                text: @tr("Annuler");
+                text: @tr("settings.modelDelete.cancel");
                 intent: ButtonIntent.quiet;
                 activated => { root.confirming = false; }
             }
 
             if root.confirming: CompactButton {
                 theme: KitThemeContext.current;
-                text: @tr("Confirmer");
+                text: @tr("settings.modelDelete.confirm");
                 intent: ButtonIntent.destructive;
                 disabled: !root.can-delete;
                 activated => {
@@ -75,8 +75,8 @@ export component ModelDeleteRow inherits VerticalLayout {
         padding-right: 20px;
         padding-bottom: 12px;
         AppText {
-            text: root.delete-error-kind == ModelDeletionError.transition-busy ? @tr("Attendez la fin de l'opération sur le modèle avant de le supprimer.")
-                : root.delete-error-kind == ModelDeletionError.active-model ? @tr("Terminez l'enregistrement avant de supprimer le modèle.")
+            text: root.delete-error-kind == ModelDeletionError.transition-busy ? @tr("settings.modelDelete.busy")
+                : root.delete-error-kind == ModelDeletionError.active-model ? @tr("settings.modelDelete.recording")
                 : root.delete-error;
             color: Theme.danger;
             typography: Typography.small;

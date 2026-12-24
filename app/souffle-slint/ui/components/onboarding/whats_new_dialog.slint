@@ -18,16 +18,16 @@ export component WhatsNewDialog inherits KitDialog {
     title-size: Typography.preview.size;
     title-weight: Typography.dialog-strong.weight;
     description-size: Typography.field-label.size;
-    body-label: @tr("Notes de version");
-    close-label: @tr("SettingsPermissionsDialog" => "Fermer");
+    body-label: @tr("update.releaseNotes.title");
+    close-label: @tr("settings.permissionsDialog.close");
     in property <string> version;
     in property <[MarkdownBlock]> content-blocks;
 
     callback dismissed();
     callback link-clicked(string);
 
-    title: @tr("Nouveautés");
-    description: @tr("Mis à jour vers v{}", root.version);
+    title: @tr("update.releaseNotes.whatsNew");
+    description: @tr("update.releaseNotes.version", root.version);
     dismiss(reason) => { root.dismissed(); }
 
     MarkdownView {
@@ -36,6 +36,6 @@ export component WhatsNewDialog inherits KitDialog {
         link-clicked(url) => { root.link-clicked(url); }
     }
 
-    actions: [{token: 1, text: @tr("Compris"), intent: ButtonIntent.primary}];
+    actions: [{token: 1, text: @tr("update.releaseNotes.done"), intent: ButtonIntent.primary}];
     action-activated(token) => { root.dismissed(); }
 }

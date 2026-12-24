@@ -7,11 +7,14 @@
 //! more uncertain FFI surface for no real benefit over a local socket, since
 //! both processes are always the same user on the same machine.
 
-use std::io::Write;
+use std::io::{Read, Write};
 use std::os::fd::IntoRawFd;
 use std::os::unix::net::{UnixListener, UnixStream};
 use std::path::PathBuf;
+use std::sync::OnceLock;
+use std::time::Duration;
 
+use souffle_schema::{FLUSH_LIVE_MEETING_REQUEST, SOCKET_FILENAME};
 use tracing::warn;
 
 use crate::constants::app_data_dir;
@@ -22,7 +25,20 @@ fn lock_path() -> PathBuf {
 }
 
 fn socket_path() -> PathBuf {
-    app_data_dir().join("souffle.sock")
+    app_data_dir().join(SOCKET_FILENAME)
+}
+
+/// Longest wait for a client to finish writing its request.
+const REQUEST_READ_TIMEOUT: Duration = Duration::from_millis(500);
+
+type FlushHandler = Box<dyn Fn() -> usize + Send + Sync>;
+
+static FLUSH_HANDLER: OnceLock<FlushHandler> = OnceLock::new();
+
+/// Answer the MCP sidecar's live-meeting flush requests with `handler`, which
+/// returns how many segments it wrote. Set once, after startup.
+pub fn on_flush_request(handler: impl Fn() -> usize + Send + Sync + 'static) {
+    let _ = FLUSH_HANDLER.set(Box::new(handler));
 }
 
 /// Try to become the primary instance. Returns `true` if this process should
@@ -74,11 +90,35 @@ fn start_socket_listener() {
         .name("single-instance-listener".into())
         .spawn(move || {
             for stream in listener.incoming().flatten() {
-                drop(stream);
-                bridge::dispatch(NativeAction::ShowMainWindow);
+                if serve_request(stream) == Request::Show {
+                    bridge::dispatch(NativeAction::ShowMainWindow);
+                }
             }
         })
         .expect("failed to spawn single-instance listener thread");
+}
+
+#[derive(Debug, PartialEq, Eq)]
+enum Request {
+    Show,
+    FlushLiveMeeting,
+}
+
+/// A second launch writes a show request and hangs up; the MCP sidecar sends a
+/// flush request and waits for the reply. Anything else raises the window, as
+/// every connection did before the sidecar used this socket.
+fn serve_request(mut stream: UnixStream) -> Request {
+    let mut request = Vec::new();
+    let _ = stream.set_read_timeout(Some(REQUEST_READ_TIMEOUT));
+    let _ = (&mut stream)
+        .take(FLUSH_LIVE_MEETING_REQUEST.len() as u64 + 1)
+        .read_to_end(&mut request);
+    if request != FLUSH_LIVE_MEETING_REQUEST {
+        return Request::Show;
+    }
+    let written = FLUSH_HANDLER.get().map_or(0, |flush| flush());
+    let _ = stream.write_all(written.to_string().as_bytes());
+    Request::FlushLiveMeeting
 }
 
 fn notify_existing_instance() {
@@ -87,5 +127,33 @@ fn notify_existing_instance() {
             let _ = stream.write_all(b"show");
         }
         Err(e) => warn!("Could not reach the running Soufflé instance: {e}"),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn flush_request_runs_the_handler_and_replies_without_raising_the_window() {
+        on_flush_request(|| 3);
+        let (mut client, server) = UnixStream::pair().unwrap();
+        client.write_all(FLUSH_LIVE_MEETING_REQUEST).unwrap();
+        client.shutdown(std::net::Shutdown::Write).unwrap();
+
+        assert_eq!(serve_request(server), Request::FlushLiveMeeting);
+        let mut reply = String::new();
+        client.read_to_string(&mut reply).unwrap();
+        assert_eq!(reply, "3");
+    }
+
+    #[test]
+    fn any_other_request_raises_the_window() {
+        for request in [&b"show"[..], b"", b"flush-live-meeting-and-more"] {
+            let (mut client, server) = UnixStream::pair().unwrap();
+            client.write_all(request).unwrap();
+            client.shutdown(std::net::Shutdown::Write).unwrap();
+            assert_eq!(serve_request(server), Request::Show);
+        }
     }
 }

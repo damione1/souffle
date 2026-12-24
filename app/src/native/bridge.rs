@@ -18,6 +18,8 @@ use std::sync::Mutex;
 
 use crossbeam_channel::Sender;
 
+use crate::settings::AppBranchId;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AppView {
     Home,
@@ -46,6 +48,8 @@ pub enum NativeAction {
     StopDictation,
     /// Escape pressed during a cancelable toggle dictation (SOU-117).
     CancelDictation,
+    /// The user accepted the style the pill proposed: switch its rule on.
+    EnableAppRule(AppBranchId),
     Navigate(AppView),
     ShowMainWindow,
     /// Flush recoverable Settings drafts before terminating the process.
@@ -61,6 +65,13 @@ pub enum NativeAction {
     /// known devices were stored. An open Settings page rebuilds its
     /// microphone list.
     InputDevicesChanged,
+    /// Learning, its undo or a transcript word's popover wrote to the
+    /// dictionary or to the suggestions. The UI re-reads both lists, which
+    /// Settings may be showing, and the home reminder.
+    DictionaryChanged,
+    /// The Mac is about to sleep. The UI ends the dictation in progress through
+    /// its own stop, which alone knows the text; it may only get to it on wake.
+    SystemWillSleep,
     /// The Mac woke from sleep (SOU-295). The UI checks
     /// `commands::peek_sleep_paused_meeting` and resumes the meeting the
     /// sleep stopped, the port of the Svelte-era `SystemWokeUp` event.

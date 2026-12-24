@@ -27,7 +27,10 @@ pub async fn list_todays_calendar_events(state: Arc<AppState>) -> Result<TodayCa
     }
 
     let events = crate::async_runtime::spawn_blocking(move || {
-        calendar::fetch_todays_events(&settings.calendar_selected_ids)
+        calendar::fetch_todays_events(
+            &settings.calendar_selected_ids,
+            settings.calendar_only_with_others,
+        )
     })
     .await
     .map_err(|e| format!("Calendar query failed: {e}"))??;

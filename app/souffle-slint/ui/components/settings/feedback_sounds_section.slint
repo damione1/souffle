@@ -8,7 +8,7 @@ export component FeedbackSoundsSection inherits KitFieldSet {
     callback enabled-changed(bool);
 
     theme: KitThemeContext.current;
-    legend: @tr("SONS DE DICTÉE");
+    legend: @tr("settings.sounds.title");
     appearance: FieldSetAppearance.card;
 
     SettingsFieldRow {
@@ -17,15 +17,15 @@ export component FeedbackSoundsSection inherits KitFieldSet {
         changed control-focused => {
             if self.control-focused { self.ensure-visible(KitThemes.scroll-behavior(self.theme)); }
         }
-        label: @tr("Activer les sons");
-        description: @tr("Jouer un son au démarrage et à l'arrêt de l'enregistrement.");
+        label: @tr("settings.sounds.enable");
+        description: @tr("settings.sounds.description");
 
         sounds-switch := KitSwitch {
             label-position: ChoiceLabelPosition.start;
             padding-inline: 0px;
             ownership: Ownership.controlled;
             control-width: ControlWidth.intrinsic;
-            accessible-label: @tr("Activer les sons");
+            accessible-label: @tr("settings.sounds.enable");
             checked: root.enabled;
             toggled(new) => { root.enabled-changed(new); }
         }

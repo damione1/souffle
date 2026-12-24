@@ -83,6 +83,12 @@ pub fn local_day_end() -> DateTime<Utc> {
     DateTime::from_timestamp(end, 0).unwrap_or_else(|| Utc::now() + ChronoDuration::days(1))
 }
 
+/// Whether anyone besides the current user is listed on the event. Personal
+/// blocks have no attendee, or only the user as organizer.
+pub fn has_other_participant(event: &CalendarEvent) -> bool {
+    event.participants.iter().any(|p| !p.is_current_user)
+}
+
 /// Strip a `mailto:` scheme from a participant URL, keeping only plausible
 /// email addresses.
 fn email_from_participant_url(url: &str) -> Option<String> {
@@ -332,10 +338,12 @@ mod macos {
     }
 
     /// Timed events of the local day, sorted by start. `selected_calendar_ids`
-    /// empty means all calendars. Recurring events arrive expanded into
+    /// empty means all calendars; `only_with_others` drops events without
+    /// another participant. Recurring events arrive expanded into
     /// occurrences (that's what `eventsMatchingPredicate` does).
     pub fn fetch_todays_events(
         selected_calendar_ids: &[String],
+        only_with_others: bool,
     ) -> Result<Vec<CalendarEvent>, String> {
         if authorization_state() != PermState::Granted {
             return Err("Calendar access not granted".to_string());
@@ -356,6 +364,7 @@ mod macos {
                     selected_calendar_ids.is_empty()
                         || selected_calendar_ids.contains(&e.calendar_id)
                 })
+                .filter(|e| !only_with_others || has_other_participant(e))
                 .collect();
             out.sort_by_key(|e| e.start);
             Ok(out)
@@ -393,6 +402,7 @@ pub fn list_calendars() -> Result<Vec<CalendarInfo>, String> {
 #[cfg(not(target_os = "macos"))]
 pub fn fetch_todays_events(
     _selected_calendar_ids: &[String],
+    _only_with_others: bool,
 ) -> Result<Vec<CalendarEvent>, String> {
     Ok(Vec::new())
 }
@@ -415,6 +425,45 @@ mod tests {
             (2026, 7, 6)
         );
         assert!(now.timestamp() >= start && now.timestamp() < end);
+    }
+
+    fn participant(is_current_user: bool, is_organizer: bool) -> MeetingParticipant {
+        MeetingParticipant {
+            name: "Someone".into(),
+            email: None,
+            is_organizer,
+            is_current_user,
+        }
+    }
+
+    fn event_with(participants: Vec<MeetingParticipant>) -> CalendarEvent {
+        CalendarEvent {
+            id: "event".into(),
+            title: "Event".into(),
+            start: Utc::now(),
+            end: Utc::now(),
+            calendar_id: "cal".into(),
+            calendar_title: "Cal".into(),
+            participants,
+            location: None,
+            url: None,
+            description: None,
+        }
+    }
+
+    #[test]
+    fn other_participant_predicate() {
+        assert!(!has_other_participant(&event_with(Vec::new())));
+        assert!(!has_other_participant(&event_with(vec![participant(
+            true, true
+        )])));
+        assert!(has_other_participant(&event_with(vec![
+            participant(true, true),
+            participant(false, false),
+        ])));
+        assert!(has_other_participant(&event_with(vec![participant(
+            false, true
+        )])));
     }
 
     #[test]

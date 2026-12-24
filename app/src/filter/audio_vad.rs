@@ -2,12 +2,12 @@ use std::ops::Range;
 use std::path::Path;
 use std::sync::{Arc, Mutex};
 
+use ort::session::{Session, builder::GraphOptimizationLevel};
+use ort::value::Tensor;
 use tracing::debug;
-use vad_rs::Vad;
 
 use super::{AudioFilter, AudioFilterKind};
 
-/// Silero VAD v4 via vad-rs (file-based ONNX model loading).
 /// VAD sample rate: Silero expects 16kHz.
 const VAD_SAMPLE_RATE: u32 = 16_000;
 
@@ -25,17 +25,92 @@ const HANGOVER_FRAMES: u32 = 15;
 /// Prevents single-frame noise spikes from being classified as speech.
 const ONSET_FRAMES: u32 = 2;
 
+/// Silero's recurrent state: two LSTM layers of 64 units, batch of one.
+const STATE_SHAPE: [usize; 3] = [2, 1, 64];
+const STATE_LEN: usize = 2 * 64;
+
+/// Silero VAD v4 (file-based ONNX model) with its recurrent state.
+pub struct SileroSession {
+    session: Session,
+    hidden: Vec<f32>,
+    cell: Vec<f32>,
+}
+
+fn describe(error: impl std::fmt::Display) -> String {
+    error.to_string()
+}
+
+impl SileroSession {
+    fn load(model_path: &Path) -> Result<Self, String> {
+        let environment = crate::ort_runtime::environment().map_err(describe)?;
+        let session = Session::builder(&environment)
+            .map_err(describe)?
+            .with_optimization_level(GraphOptimizationLevel::Level3)
+            .map_err(describe)?
+            .with_intra_threads(1)
+            .map_err(describe)?
+            .with_inter_threads(1)
+            .map_err(describe)?
+            .commit_from_file(model_path)
+            .map_err(describe)?;
+        Ok(Self {
+            session,
+            hidden: vec![0.0; STATE_LEN],
+            cell: vec![0.0; STATE_LEN],
+        })
+    }
+
+    /// Speech probability of one frame. Advances the recurrent state.
+    fn speech_probability(&mut self, frame: &[f32]) -> Result<f32, String> {
+        let outputs = self
+            .session
+            .run(ort::inputs![
+                "input" => Tensor::from_array(([1, frame.len()], frame.to_vec())).map_err(describe)?,
+                "sr" => Tensor::from_array(([1usize], vec![i64::from(VAD_SAMPLE_RATE)])).map_err(describe)?,
+                "h" => Tensor::from_array((STATE_SHAPE, self.hidden.clone())).map_err(describe)?,
+                "c" => Tensor::from_array((STATE_SHAPE, self.cell.clone())).map_err(describe)?,
+            ])
+            .map_err(describe)?;
+        let read = |name: &'static str, len: usize| -> Result<Vec<f32>, String> {
+            let (_, data) = outputs
+                .get(name)
+                .ok_or_else(|| format!("output `{name}` missing"))?
+                .try_extract_tensor::<f32>()
+                .map_err(describe)?;
+            if data.len() == len {
+                Ok(data.to_vec())
+            } else {
+                Err(format!(
+                    "output `{name}` holds {} values, expected {len}",
+                    data.len()
+                ))
+            }
+        };
+        let hidden = read("hn", STATE_LEN)?;
+        let cell = read("cn", STATE_LEN)?;
+        let probability = read("output", 1)?[0];
+        drop(outputs);
+        self.hidden = hidden;
+        self.cell = cell;
+        Ok(probability)
+    }
+
+    fn reset(&mut self) {
+        self.hidden.fill(0.0);
+        self.cell.fill(0.0);
+    }
+}
+
 /// A loaded Silero ONNX session shared across dictation sessions (SOU-286).
 /// Building one costs 190-290 ms (graph load + Level3 optimization), so the
 /// engine actor keeps it alive with the transcription model and hands a clone
 /// to each session's filter, which resets it before use.
-pub type SharedVadEngine = Arc<Mutex<Vad>>;
+pub type SharedVadEngine = Arc<Mutex<SileroSession>>;
 
-/// Load the Silero ONNX model into a shareable engine. ONNX Runtime must
-/// already be initialized (`ort_runtime::ensure_ort_initialized`).
+/// Load the Silero ONNX model into a shareable engine, in the process's ONNX
+/// Runtime environment (`ort_runtime::environment`).
 pub fn load_engine(model_path: &Path) -> Result<SharedVadEngine, String> {
-    let engine = Vad::new(model_path, VAD_SAMPLE_RATE as usize)
-        .map_err(|e| format!("Silero VAD init: {e}"))?;
+    let engine = SileroSession::load(model_path).map_err(|e| format!("Silero VAD init: {e}"))?;
     Ok(Arc::new(Mutex::new(engine)))
 }
 
@@ -57,13 +132,13 @@ pub fn speech_span(engine: &SharedVadEngine, pcm: &[f32]) -> Result<Option<Range
     let mut run = 0usize;
     for (index, frame) in pcm.chunks(VAD_FRAME_SAMPLES).enumerate() {
         let scored = if frame.len() == VAD_FRAME_SAMPLES {
-            vad.compute(frame)
+            vad.speech_probability(frame)
         } else {
             let mut padded = frame.to_vec();
             padded.resize(VAD_FRAME_SAMPLES, 0.0);
-            vad.compute(&padded)
+            vad.speech_probability(&padded)
         };
-        let prob = scored.map_err(|e| format!("Silero VAD compute: {e}"))?.prob;
+        let prob = scored.map_err(|e| format!("Silero VAD compute: {e}"))?;
         if prob < SPEECH_THRESHOLD {
             run = 0;
             continue;
@@ -135,13 +210,13 @@ impl SileroVadFilter {
             .engine
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner())
-            .compute(frame);
+            .speech_probability(frame);
         let is_voice = match computed {
-            Ok(result) => {
-                let voice = result.prob >= SPEECH_THRESHOLD;
+            Ok(probability) => {
+                let voice = probability >= SPEECH_THRESHOLD;
                 if crate::debug::transcription_debug_enabled() {
                     debug!(
-                        probability = format!("{:.3}", result.prob),
+                        probability = format!("{probability:.3}"),
                         speech = voice,
                         "VAD frame"
                     );

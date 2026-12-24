@@ -5,11 +5,16 @@ import { LucideDevelopment } from "@kit-icons/development.slint";
 import { LucideCommunication } from "@kit-icons/communication.slint";
 import { LucideSecurity } from "@kit-icons/security.slint";
 import { CatalogPicker } from "components/catalog_picker.slint";
+import { ModelHighlightList, ModelPicker } from "components/model_choice.slint";
+import { ErrorLabels } from "components/error_labels.slint";
+import { ClosedSettingsPicker, SettingsOptions } from "components/settings/settings_options.slint";
 import { PermissionsStep, PermissionRow } from "components/onboarding/permissions_step.slint";
 import { ShortcutRecorderButton, ShortcutNoticeText, ShortcutPresentation } from "components/settings/interface_section.slint";
 import { AccessibilityRepairNotice, AppLocale, ModelPhase, OnboardingStep, PermissionKind, ShortcutNotice } from "types.slint";
 import { Theme } from "theme.slint";
 import { BannerAlert, CompactButton } from "./components/app_controls.slint";
+import { SizeLabels } from "components/size_labels.slint";
+import { LanguageSummary, ModelLanguages, TranscriptionLabels } from "components/transcription_labels.slint";
 
 // First-run wizard. Model download and shortcut capture reuse the same Rust
 // modules the Settings tab uses, through their own `onboarding-*` window
@@ -43,6 +48,14 @@ export component OnboardingView inherits Rectangle {
     in property <[string]> model-labels;
     in property <[string]> model-ids;
     in property <int> selected-model-index;
+    property <ModelLanguages> model-languages: TranscriptionLabels.languages-of(root.model-ids[root.selected-model-index], root.locale);
+    // The model is not on this Mac yet.
+    in property <bool> model-needs-download;
+    property <float> download-megabytes: root.model-needs-download && root.model-phase == ModelPhase.pick
+        ? TranscriptionLabels.download-megabytes-of(root.model-ids[root.selected-model-index]) : 0;
+    property <string> languages-text: TranscriptionLabels.languages-label(root.model-languages);
+    property <string> download-size-text: root.download-megabytes > 0
+        ? @tr("onboarding.model.downloadSize", SizeLabels.model-download(root.download-megabytes)) : "";
     in property <string> download-progress-label;
     in property <float> download-progress-fraction;
 
@@ -76,21 +89,21 @@ export component OnboardingView inherits Rectangle {
     callback continue-requested();
 
     pure function status-text(message: string) -> string {
-        if message == "MODEL_ERROR" { return @tr("Le modèle est en erreur."); }
-        return message;
+        if message == "MODEL_ERROR" { return @tr("onboarding.model.error"); }
+        return ErrorLabels.message(message);
     }
     pure function step-title(step: OnboardingStep) -> string {
-        if step == OnboardingStep.permissions { return @tr("Permissions"); }
-        if step == OnboardingStep.microphone { return @tr("Choisissez votre microphone"); }
-        if step == OnboardingStep.model { return @tr("Modèle de transcription"); }
-        if step == OnboardingStep.shortcut { return @tr("Raccourci clavier"); }
+        if step == OnboardingStep.permissions { return @tr("onboarding.permissions.title"); }
+        if step == OnboardingStep.microphone { return @tr("onboarding.microphone.title"); }
+        if step == OnboardingStep.model { return @tr("onboarding.model.title"); }
+        if step == OnboardingStep.shortcut { return @tr("onboarding.shortcut.title"); }
         return "";
     }
     pure function step-subtitle(step: OnboardingStep) -> string {
-        if step == OnboardingStep.permissions { return @tr("Soufflé a besoin de ces autorisations macOS pour fonctionner."); }
-        if step == OnboardingStep.microphone { return @tr("Vous pourrez changer ce choix plus tard dans les Réglages."); }
-        if step == OnboardingStep.model { return @tr("Téléchargé une seule fois, tout tourne ensuite hors ligne."); }
-        if step == OnboardingStep.shortcut { return @tr("Utilisé pour démarrer et arrêter la dictée depuis n'importe quelle application."); }
+        if step == OnboardingStep.permissions { return @tr("onboarding.permissions.description"); }
+        if step == OnboardingStep.microphone { return @tr("onboarding.microphone.description"); }
+        if step == OnboardingStep.model { return @tr("onboarding.model.description"); }
+        if step == OnboardingStep.shortcut { return @tr("onboarding.shortcut.description"); }
         return "";
     }
 
@@ -102,9 +115,9 @@ export component OnboardingView inherits Rectangle {
     property <bool> has-microphone: root.device-labels.length > 1;
     property <bool> microphone-missing: root.step == OnboardingStep.microphone && !root.has-microphone;
     property <bool> is-last-step: root.step-index == root.step-count - 1;
-    property <string> continue-label: root.step == OnboardingStep.model && root.model-phase != ModelPhase.ready ? @tr("Télécharger et continuer")
-        : root.is-last-step ? @tr("Terminer")
-        : @tr("Continuer");
+    property <string> continue-label: root.step == OnboardingStep.model && root.model-phase != ModelPhase.ready ? @tr("onboarding.downloadAndContinue")
+        : root.is-last-step ? @tr("onboarding.finish")
+        : @tr("onboarding.continue");
 
     background: Theme.canvas;
     clip: true;
@@ -164,14 +177,14 @@ export component OnboardingView inherits Rectangle {
                             VerticalLayout {
                                 padding-top: 6px;
                                 AppText {
-                                    text: @tr("Soufflé");
+                                    text: @tr("onboarding.appName");
                                     typography: Typography.onboarding-title;
                                     color: Theme.text-primary;
                                     horizontal-alignment: center;
                                 }
                             }
                             AppText {
-                                text: @tr("Transcription vocale locale pour la dictée et les réunions.");
+                                text: @tr("onboarding.tagline");
                                 typography: Typography.reading;
                                 color: Theme.text-muted;
                                 horizontal-alignment: center;
@@ -191,12 +204,12 @@ export component OnboardingView inherits Rectangle {
                                 alignment: center;
                                 spacing: 2px;
                                 AppText {
-                                    text: @tr("Soufflé");
+                                    text: @tr("onboarding.appName");
                                     typography: Typography.onboarding-title;
                                     color: Theme.text-primary;
                                 }
                                 AppText {
-                                    text: @tr("Transcription vocale locale pour la dictée et les réunions.");
+                                    text: @tr("onboarding.tagline");
                                     typography: Typography.reading;
                                     color: Theme.text-muted;
                                 }
@@ -206,7 +219,7 @@ export component OnboardingView inherits Rectangle {
                             padding-top: 4px;
                             alignment: center;
                             KitBadge {
-                                text: @tr("Votre audio est transcrit sur ce Mac. Pas de compte.");
+                                text: @tr("onboarding.privacy");
                                 tone: Tone.accent;
                                 subtle: true;
                                 leading-icon: LucideSecurity.lock();
@@ -219,15 +232,11 @@ export component OnboardingView inherits Rectangle {
                             KitInline {
                                 alignment: center;
                                 gap: compact;
-                                CompactButton {
-                                    text: "English";
-                                    intent: root.locale == AppLocale.en ? ButtonIntent.primary : ButtonIntent.secondary;
-                                    activated => { root.locale-changed(AppLocale.en); }
-                                }
-                                CompactButton {
-                                    text: "Français";
-                                    intent: root.locale == AppLocale.fr ? ButtonIntent.primary : ButtonIntent.secondary;
-                                    activated => { root.locale-changed(AppLocale.fr); }
+                                ClosedSettingsPicker {
+                                    theme: KitThemeContext.current;
+                                    label: @tr("settings.interface.languageLabel");
+                                    choices: SettingsOptions.locale-options(root.locale);
+                                    chosen(row) => { root.locale-changed(SettingsOptions.locale-value(row, root.locale)); }
                                 }
                             }
                         }
@@ -236,9 +245,9 @@ export component OnboardingView inherits Rectangle {
                     if root.step-count > 1: KitPager {
                         count: root.step-count;
                         index: root.step-index;
-                        accessible-name: @tr("Étape {} sur {}", root.step-index + 1, root.step-count);
-                        page-template: @tr("Étape {{current}} sur {{total}}");
-                        current-label: @tr("Étape en cours");
+                        accessible-name: @tr("onboarding.stepCounter", root.step-index + 1, root.step-count);
+                        page-template: @tr("onboarding.stepTemplate");
+                        current-label: @tr("onboarding.currentStep");
                     }
 
                     KitCard {
@@ -255,7 +264,7 @@ export component OnboardingView inherits Rectangle {
                             KitStack {
                                 gap: tight;
                                 AppText {
-                                    text: @tr("Étape {} sur {}", root.step-index + 1, root.step-count).to-uppercase();
+                                    text: @tr("onboarding.stepCounter", root.step-index + 1, root.step-count).to-uppercase();
                                     typography: Typography.timeline-heading;
                                     color: Theme.text-muted;
                                 }
@@ -316,14 +325,14 @@ export component OnboardingView inherits Rectangle {
                                         option-values: root.device-ids;
                                         default-device-index: root.default-device-index;
                                         selection: self.selection-at(root.selected-device-index);
-                                        control-label: @tr("Choisissez votre microphone");
+                                        control-label: @tr("onboarding.microphone.title");
                                         selected-index(index) => { root.device-changed(index); }
                                     }
                                     VerticalLayout {
                                         alignment: center;
                                         horizontal-stretch: 0;
                                         refresh-btn := CompactButton {
-                                            text: @tr("Actualiser");
+                                            text: @tr("onboarding.refresh");
                                             activated => { root.refresh-devices-requested(); }
                                         }
                                     }
@@ -342,12 +351,12 @@ export component OnboardingView inherits Rectangle {
                                             gap: tight;
                                             horizontal-stretch: 1;
                                             AppText {
-                                                text: @tr("Niveau d'entrée").to-uppercase();
+                                                text: @tr("onboarding.inputLevel").to-uppercase();
                                                 typography: Typography.timeline-heading;
                                                 color: Theme.text-muted;
                                             }
                                             AppText {
-                                                text: @tr("Parlez pour vérifier que le micro capte votre voix.");
+                                                text: @tr("onboarding.microphone.test");
                                                 typography: Typography.hint;
                                                 color: Theme.text-muted;
                                                 wrap: word-wrap;
@@ -356,12 +365,12 @@ export component OnboardingView inherits Rectangle {
                                         KitLevelMeter {
                                             levels: root.audio-levels;
                                             level: root.audio-level;
-                                            accessible-name: @tr("Niveau d'entrée");
+                                            accessible-name: @tr("onboarding.inputLevel");
                                         }
                                     }
                                 }
                                 if !root.has-microphone: AppText {
-                                    text: @tr("Aucun microphone détecté. Branchez-en un puis actualisez.");
+                                    text: @tr("onboarding.microphone.missing");
                                     typography: Typography.hint;
                                     color: Theme.text-muted;
                                     wrap: word-wrap;
@@ -372,28 +381,43 @@ export component OnboardingView inherits Rectangle {
                                 gap: regular;
 
                                 if root.model-phase == ModelPhase.ready: AppText {
-                                    text: @tr("Modèle prêt.");
+                                    text: @tr("onboarding.model.ready");
                                     typography: Typography.body;
                                     color: Theme.text-secondary;
                                 }
                                 if root.model-phase != ModelPhase.ready: KitStack {
                                     gap: tight;
                                     AppText {
-                                        text: @tr("Modèle de transcription").to-uppercase();
+                                        text: @tr("onboarding.model.title").to-uppercase();
                                         typography: Typography.timeline-heading;
                                         color: Theme.text-muted;
                                     }
-                                    CatalogPicker {
+                                    ModelPicker {
                                         width: parent.width;
                                         model: root.model-labels;
                                         option-values: root.model-ids;
                                         selection: self.selection-at(root.selected-model-index);
-                                        control-label: @tr("Modèle de transcription");
+                                        control-label: @tr("onboarding.model.title");
                                         enabled: !root.busy && root.model-phase == ModelPhase.pick;
                                         full-ink-when-disabled: true;
                                         trigger-elevation: ElevationLevel.xs;
                                         selected-index(index) => { root.model-picked(index); }
                                     }
+                                }
+                                // The ready step no longer names the model.
+                                if root.model-phase != ModelPhase.ready: ModelHighlightList {
+                                    model-id: root.model-ids[root.selected-model-index];
+                                }
+                                if root.languages-text != "" || root.download-size-text != "": model-details := AppText {
+                                    text: root.languages-text + (root.languages-text != "" && root.download-size-text != "" ? " · " : "") + root.download-size-text;
+                                    typography: Typography.hint;
+                                    color: Theme.text-muted;
+                                    wrap: word-wrap;
+                                }
+                                if root.model-languages.summary != LanguageSummary.unknown && !root.model-languages.understood: BannerAlert {
+                                    severity: AlertSeverity.warning;
+                                    // Each catalogue names its own language here.
+                                    message: @tr("onboarding.model.languages.notUnderstood");
                                 }
                                 if root.model-phase == ModelPhase.downloading: KitSurface {
                                     level: SurfaceLevel.inset;
@@ -402,12 +426,12 @@ export component OnboardingView inherits Rectangle {
                                     inset: regular;
                                     gap: compact;
                                     KitProgress {
-                                        label: @tr("Téléchargement du modèle…");
+                                        label: @tr("onboarding.model.downloading");
                                         value: root.download-progress-fraction;
                                         value-text: root.download-progress-label;
                                     }
                                     AppText {
-                                        text: @tr("Une seule fois. Tout tourne ensuite hors ligne.");
+                                        text: @tr("onboarding.model.offline");
                                         typography: Typography.secondary;
                                         color: Theme.text-muted;
                                         wrap: word-wrap;
@@ -420,7 +444,7 @@ export component OnboardingView inherits Rectangle {
                                     inset: regular;
                                     KitProgress {
                                         mode: ProgressMode.indeterminate;
-                                        label: @tr("Chargement du modèle…");
+                                        label: @tr("onboarding.model.loading");
                                     }
                                 }
                             }
@@ -453,7 +477,7 @@ export component OnboardingView inherits Rectangle {
                                         }
                                     }
                                     AppText {
-                                        text: @tr("Cliquez sur le raccourci, puis appuyez sur les touches voulues. Échap annule.");
+                                        text: @tr("onboarding.shortcut.instructions");
                                         typography: Typography.hint;
                                         color: Theme.text-muted;
                                         horizontal-alignment: center;
@@ -475,9 +499,9 @@ export component OnboardingView inherits Rectangle {
 
                                 if !root.accessibility-granted: BannerAlert {
                                     severity: AlertSeverity.warning;
-                                    message: @tr("Le collage automatique a besoin de l'Accessibilité, qui n'est pas encore accordée. Le texte ira dans votre historique à la place.");
+                                    message: @tr("onboarding.shortcut.needsAccessibility");
                                     CompactButton {
-                                        text: @tr("Vérifier les permissions");
+                                        text: @tr("onboarding.reviewPermissions");
                                         activated => { root.review-accessibility-requested(); }
                                     }
                                 }
@@ -489,8 +513,8 @@ export component OnboardingView inherits Rectangle {
                                     changed control-focused => {
                                         if self.control-focused { self.ensure-visible(KitThemes.scroll-behavior(self.theme)); }
                                     }
-                                    label: @tr("Lancer à l'ouverture de session");
-                                    description: @tr("Ouvrir Soufflé automatiquement au démarrage du Mac.");
+                                    label: @tr("onboarding.launchAtLogin");
+                                    description: @tr("onboarding.launchAtLoginHint");
 
                                     autostart-switch := KitSwitch {
                                         theme: KitThemeContext.current;
@@ -499,7 +523,7 @@ export component OnboardingView inherits Rectangle {
                                         ownership: Ownership.controlled;
                                         control-width: ControlWidth.intrinsic;
                                         access: root.busy ? FieldAccess.disabled : FieldAccess.editable;
-                                        accessible-label: @tr("Lancer Soufflé à l'ouverture de session");
+                                        accessible-label: @tr("onboarding.launchAtLoginLabel");
                                         checked: root.autostart-enabled;
                                         toggled(new) => { root.autostart-changed(new); }
                                     }
@@ -507,7 +531,7 @@ export component OnboardingView inherits Rectangle {
 
                                 if root.autostart-failed: BannerAlert {
                                     severity: AlertSeverity.error;
-                                    message: @tr("macOS n'a pas appliqué ce choix. L'interrupteur montre l'état actuel.");
+                                    message: @tr("onboarding.launchAtLoginFailed");
                                 }
                             }
                         }
@@ -520,14 +544,14 @@ export component OnboardingView inherits Rectangle {
             spacing: 12px;
 
             if root.step-index > 0: KitButton {
-                text: @tr("Retour");
+                text: @tr("onboarding.back");
                 leading-icon: LucideArrows.arrow-left();
                 intent: ButtonIntent.quiet;
                 disabled: root.busy;
                 activated => { root.back-requested(); }
             }
             if root.step-index == 0 && root.step == OnboardingStep.permissions: AppText {
-                text: @tr("Vous pourrez les accorder plus tard.");
+                text: @tr("onboarding.permissions.skipHint");
                 typography: Typography.hint;
                 color: Theme.text-muted;
                 vertical-alignment: center;

@@ -501,6 +501,36 @@ pub async fn generate_stream(
     result
 }
 
+/// Load `model` ahead of a generation: an empty prompt loads it and generates
+/// nothing. The window has to be the one the generation will ask for, or
+/// Ollama loads the model a second time.
+pub async fn load_model(url: &str, model: &str) -> Result<(), String> {
+    let client = http_client()?;
+    let native = native_context_length(&client, url, model).await;
+    let budget = polish_budget(0);
+    let body = GenerateRequest {
+        model: model.to_string(),
+        prompt: String::new(),
+        system: String::new(),
+        stream: false,
+        format: None,
+        keep_alive: Some("15m".into()),
+        options: GenerateOptions {
+            temperature: 0.0,
+            num_ctx: resolve_num_ctx(native, budget.num_ctx, 0),
+            num_predict: budget.num_predict,
+        },
+    };
+    client
+        .post(format!("{url}/api/generate"))
+        .json(&body)
+        .send()
+        .await
+        .and_then(reqwest::Response::error_for_status)
+        .map(|_| ())
+        .map_err(|e| format!("Ollama load: {e}"))
+}
+
 fn record_measured_tokens(line: &[u8], measurement: Option<&super::metrics::CallGuard>) {
     if let Some(measurement) = measurement
         && let Ok(chunk) = serde_json::from_slice::<GenerateChunk>(line)

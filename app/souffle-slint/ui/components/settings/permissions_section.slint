@@ -8,7 +8,7 @@ export component PermissionsSection inherits KitFieldSet {
     callback review-requested();
 
     theme: KitThemeContext.current;
-    legend: @tr("PERMISSIONS");
+    legend: @tr("settings.permissions.title");
     appearance: FieldSetAppearance.card;
 
     SettingsFieldRow {
@@ -17,12 +17,12 @@ export component PermissionsSection inherits KitFieldSet {
         changed control-focused => {
             if self.control-focused { self.ensure-visible(KitThemes.scroll-behavior(self.theme)); }
         }
-        label: @tr("Permissions");
-        description: @tr("Revérifier les permissions macOS si le collage ou l'enregistrement cesse de fonctionner.");
+        label: @tr("settings.permissions.label");
+        description: @tr("settings.permissions.description");
 
         permissions-button := CompactButton {
             intent: ButtonIntent.secondary;
-            text: @tr("Vérifier les permissions");
+            text: @tr("settings.permissions.check");
             activated => { root.review-requested(); }
         }
     }

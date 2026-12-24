@@ -1,0 +1,540 @@
+{
+  "meta": {
+    "title": "Soufflé: ditado e transcrição offline no Mac",
+    "description": "Dite nos seus apps e transcreva reuniões no Mac sem bot, sem conta e sem enviar áudio para a nuvem. Grátis, open source e com modelos para português.",
+    "docsTitle": "Documentação do Soufflé: guias para Mac",
+    "imageAlt": "Soufflé no macOS: uma janela de reunião ao vivo com a transcrição em andamento, ao lado da frase “Dite e transcreva suas reuniões, no seu Mac.”",
+    "docsDescription": "Instale o Soufflé, configure ditado e reuniões, escolha um modelo de voz local e consulte os guias de privacidade, exportação e solução de problemas.",
+    "featureList": [
+      "Ditado em qualquer app do Mac",
+      "Transcrição de reuniões sem bot",
+      "Dicionário que aprende com suas correções",
+      "Trechos de voz",
+      "Exportação em Markdown, JSON, SRT e VTT",
+      "Servidor MCP local"
+    ]
+  },
+  "nav": {
+    "features": "Recursos",
+    "models": "Modelos",
+    "privacy": "Privacidade",
+    "docs": "Docs",
+    "github": "GitHub",
+    "home": "Início",
+    "releases": "Versões",
+    "download": "Baixar",
+    "menu": "Menu",
+    "copy": "Copiar",
+    "downloadGithub": "Baixar no GitHub",
+    "contact": "Contato",
+    "language": "Idioma"
+  },
+  "hero": {
+    "badge": "macOS 13+ · APPLE SILICON",
+    "titleLines": [
+      "Dite e transcreva suas",
+      "reuniões, no seu Mac."
+    ],
+    "sub": "O Soufflé escreve nos seus apps o que você dita e transcreve suas reuniões no próprio Mac, com resumos experimentais opcionais em francês ou inglês. Grátis e open source, sem conta nem chave de API. Com os ajustes padrão, o texto fica no Mac.",
+    "cta": "Baixar no GitHub",
+    "note": "Grátis e open source",
+    "caption": "A transcrição de uma reunião ao vivo, com a sua voz separada da dos outros. Sem dispositivo de áudio virtual, sem nada enviado.",
+    "category": "Ditado offline e transcrição de reuniões no Mac"
+  },
+  "features": [
+    {
+      "id": "dictation",
+      "mock": "dictation",
+      "title": "Ditado local nos apps do seu Mac.",
+      "body": "Com Parakeet ou Whisper, você dita em português: uma prévia aparece enquanto você fala, e o texto é finalizado quando você para. Uma etapa local pode melhorar a redação antes de você usar o texto.",
+      "bullets": [
+        "Whisper, o modelo padrão, e Parakeet reconhecem português; o Kyutai, só francês e inglês",
+        "Pressione uma vez para iniciar e parar, ou segure para falar, até com uma única tecla modificadora",
+        "Um LLM local melhora a redação quando há um provedor disponível, com prompts editáveis",
+        "Depois de baixar o modelo, digitar por voz funciona sem internet"
+      ],
+      "overlayAfter": true
+    },
+    {
+      "id": "meetings",
+      "mock": "home",
+      "title": "Reuniões transcritas: sua voz separada da dos outros.",
+      "body": "A captura do áudio do sistema separa <em class=\"me\">Eu</em> de <em class=\"them\">Outros</em> com Parakeet, Whisper, Kyutai ou Apple Speech, quando disponível, sem dispositivo de áudio virtual e sem bot na chamada. O Soufflé avisa quando uma reunião do calendário começa, percebe quando ela parece ter terminado e propõe retomar a gravação quando o Mac sai do repouso.",
+      "bullets": [
+        "Áudio Opus opcional com prazo de retenção, reproduzido com um clique na transcrição",
+        "Pare e use Retomar mais tarde: uma reunião pode ter várias sessões",
+        "Recupera ou salva a sessão se o motor travar ou o microfone sumir",
+        "Tudo agrupado por dia, com filtro para um único dia. A busca encontra o que foi dito em uma reunião, não só o título."
+      ]
+    },
+    {
+      "id": "summaries",
+      "mock": "outcomes",
+      "title": "Resumos locais, em avaliação.",
+      "body": "Resumir fielmente uma reunião longa ainda é difícil para um modelo local pequeno. Por enquanto, os resumos saem apenas em francês ou inglês, mesmo em reuniões em português, como neste exemplo. O Soufflé testa a Apple Intelligence, o Ollama e a compactação com LLMLingua-2 em diferentes configurações Apple Silicon. Uma transcrição útil vem primeiro; os resumos de reuniões não são apresentados como um recurso validado.",
+      "bullets": [
+        "Os resumos e a compactação vêm desativados; ative-os em Ajustes → IA",
+        "Meta fixa: manter 65% do texto antes das etapas intermediárias dos resumos longos"
+      ]
+    }
+  ],
+  "overlay": {
+    "title": "O mesmo ditado, em todos os apps que você usa.",
+    "body": "O Soufflé não é uma janela em que você digita. Pressione o atalho e um pequeno painel flutuante aparece por cima do que você está usando; depois, o texto aparece no campo em que o cursor já estava. Chat, e-mail, editor, terminal: para o painel, tanto faz, e ele fica fora das gravações de tela.",
+    "bullets": [
+      "O texto aparece onde o cursor já estava, sem copiar e colar",
+      "Terminais e campos seguros podem receber teclas simuladas",
+      "Sons opcionais de início e fim, para você saber que o atalho funcionou"
+    ],
+    "steps": [
+      "Atalho",
+      "Ditando",
+      "Refinando…",
+      "Colado"
+    ],
+    "caption": "Pressione o atalho em qualquer lugar, fale, e o texto refinado aparece onde o cursor já estava."
+  },
+  "vocabulary": {
+    "title": "O Soufflé aprende as palavras que você usa.",
+    "sub": "Nomes, jargões, textos que você digita todo dia: configure uma vez ou deixe que suas correções façam isso.",
+    "points": [
+      {
+        "h": "Seu próprio dicionário",
+        "d": "Adicione nomes e termos técnicos, e o Soufflé escreve do seu jeito."
+      },
+      {
+        "h": "Aprende com suas correções",
+        "d": "Faça a mesma correção depois de dois ditados e a palavra é adicionada. Um clique desfaz."
+      },
+      {
+        "h": "Trechos de voz",
+        "d": "Diga uma frase curta, até no meio de outra, para inserir um endereço, uma assinatura ou a data de hoje."
+      },
+      {
+        "h": "Um estilo para cada app",
+        "d": "Ative uma regra: seu app de mensagens recebe textos curtos e naturais, e a regra do editor de código pede para manter nomes de arquivos e comandos como estão."
+      }
+    ],
+    "said": "Você diz",
+    "written": "O Soufflé escreve",
+    "example": {
+      "said": "A gente se vê amanhã às 9, meu endereço.",
+      "written": "A gente se vê amanhã às 9, Rua dos Lilases, 12.",
+      "note": "Aqui, a frase “meu endereço” foi salva com um endereço inventado."
+    },
+    "more": "Configurar seu vocabulário"
+  },
+  "rewrite": {
+    "title": "O que você diz, o que é colado.",
+    "body": "Quando você para, um modelo de linguagem no seu Mac pode corrigir o texto antes de colar. Estes três resultados são reais: frases de teste digitadas e depois reescritas pela Apple Intelligence com o estilo Limpeza. Os exemplos estão em inglês.",
+    "before": "Antes",
+    "after": "Depois",
+    "wrong": "Este está errado: o nome retificado continua lá. Releia antes de enviar. O original fica no histórico."
+  },
+  "models": {
+    "title": "Escolha seu modelo de voz local.",
+    "sub": "Para transcrever em português, use o Whisper, modelo padrão, ou o Parakeet: os dois mostram prévias ao vivo, que podem mudar, e finalizam o texto quando você para. O Kyutai só reconhece francês e inglês. Os quatro modelos disponíveis para download rodam localmente. O Apple Speech é outra opção local em Macs compatíveis que rodam o macOS 26, com recursos de idioma gerenciados pelo sistema.",
+    "cards": [
+      {
+        "name": "Kyutai STT 1B FR/EN",
+        "desc": "Só francês e inglês, com o texto aparecendo continuamente enquanto você fala. Para português, escolha Parakeet ou Whisper.",
+        "chips": [
+          "2,4 GB",
+          "Texto contínuo",
+          "Metal · Candle",
+          "FR + EN"
+        ]
+      },
+      {
+        "name": "Kyutai STT 2.6B EN",
+        "desc": "Só inglês, com texto contínuo e qualidade bem superior, se você tiver espaço em disco e paciência.",
+        "chips": [
+          "5,6 GB",
+          "Texto contínuo",
+          "Metal · Candle",
+          "EN"
+        ]
+      },
+      {
+        "name": "Whisper Large V3 Turbo",
+        "tag": "Padrão",
+        "featured": true,
+        "desc": "Multilíngue, inclui português, roda na GPU com whisper.cpp. Mostra prévias ao vivo e finaliza a transcrição quando você para.",
+        "chips": [
+          "1,6 GB",
+          "Prévias ao vivo",
+          "Metal · whisper.cpp",
+          "Multilíngue"
+        ]
+      },
+      {
+        "name": "Parakeet TDT 0.6B v3",
+        "tag": "O menor",
+        "desc": "25 idiomas, incluindo português, com pontuação e maiúsculas, rápido na CPU. Mostra prévias ao vivo e finaliza quando você para.",
+        "chips": [
+          "670 MB int8",
+          "Prévias ao vivo",
+          "CPU · ONNX",
+          "25 idiomas"
+        ]
+      }
+    ]
+  },
+  "owndata": {
+    "title": "Tudo continua seu, para levar aonde quiser.",
+    "sub": "Sem formato proprietário, sem taxa de exportação, sem nada que prenda você.",
+    "points": [
+      {
+        "icon": "folder",
+        "h": "Exporte o que quiser",
+        "d": "Uma reunião em Markdown, JSON, SRT ou VTT, ou todo o seu histórico em arquivos comuns."
+      },
+      {
+        "icon": "trash",
+        "h": "Apague com a mesma facilidade",
+        "d": "Apague qualquer reunião ou ditado pelo app. Para eliminar tudo, inclusive o áudio gravado, encerre o app e apague uma única pasta."
+      },
+      {
+        "icon": "plug",
+        "h": "Conecte suas ferramentas",
+        "d": "Um servidor MCP local permite que seu assistente de IA busque nas suas reuniões, em modo somente leitura. Já vem incluído e é grátis."
+      }
+    ],
+    "more": "A exportação e a pasta de dados são explicadas na documentação.",
+    "moreTools": "Conecte seu assistente ou use a linha de comando"
+  },
+  "questions": {
+    "title": "Antes de baixar.",
+    "items": [
+      {
+        "q": "É grátis mesmo?",
+        "a": "Sim. Sem versão paga, sem conta, sem limite de palavras. O código é aberto, sob a licença GPL."
+      },
+      {
+        "q": "Um bot entra nas minhas reuniões?",
+        "a": "Não. A partir do macOS 14.4, o Soufflé grava o som do seu Mac, qualquer que seja o app de chamada. Em versões mais antigas do macOS, ele grava só o seu microfone. Avise aos outros que você está gravando."
+      },
+      {
+        "q": "Em que idiomas posso falar?",
+        "a": "Depende do modelo. O Kyutai é feito para francês e inglês, o Parakeet cobre 25 idiomas, incluindo português, e o Whisper cobre mais. O app mostra a lista antes da escolha."
+      },
+      {
+        "q": "Funciona offline?",
+        "a": "Sim, depois de baixar o modelo de voz. Ele ocupa de 670 MB a 5,6 GB."
+      },
+      {
+        "q": "Funciona em um Mac com Intel ou no Windows?",
+        "a": "Não. É preciso um Mac com Apple Silicon."
+      },
+      {
+        "q": "Ele identifica cada pessoa da reunião?",
+        "a": "Ainda não. Sua voz aparece como Eu e todas as outras como Outros."
+      }
+    ]
+  },
+  "requirements": {
+    "title": "Do que você precisa",
+    "rows": [
+      {
+        "k": "Mac",
+        "v": "Apple Silicon. Não há versão para Intel."
+      },
+      {
+        "k": "macOS",
+        "v": "13+ para ditado, 14.4+ para capturar<br>os outros participantes"
+      },
+      {
+        "k": "Disco",
+        "v": "De 670 MB a 5,6 GB, conforme o modelo escolhido"
+      },
+      {
+        "k": "Resumos",
+        "v": "Apple Intelligence (macOS 26+)<br>ou um Ollama local"
+      }
+    ],
+    "permTitle": "Permissões, pedidas quando necessário",
+    "permSub": "Você pode pular a etapa de permissões na configuração. Para conferir as quatro permissões depois, acesse Ajustes → Sistema → Permissões → Verificar permissões. Ao abrir, o Soufflé pede permissão para enviar notificações separadamente.",
+    "perms": [
+      {
+        "k": "Microfone",
+        "v": "Grava sua voz"
+      },
+      {
+        "k": "Áudio do sistema",
+        "v": "Captura o que os outros dizem"
+      },
+      {
+        "k": "Acessibilidade",
+        "v": "Cola no app que você estava usando"
+      },
+      {
+        "k": "Calendário",
+        "v": "Lista os eventos do dia, opcional"
+      },
+      {
+        "k": "Notificações",
+        "v": "Lembretes do calendário e avisos. A permissão é pedida ao abrir o app"
+      }
+    ],
+    "statusTitle": "Open source, em desenvolvimento ativo.",
+    "status": "Todas as versões são assinadas e autenticadas pela Apple, e o código é coberto por um amplo conjunto de testes. Os Macs variam muito em hardware e roteamento de áudio; se algo não funcionar no seu, abra uma issue com os detalhes."
+  },
+  "cta": {
+    "title": "Experimente na sua próxima reunião.",
+    "sub": "Baixe o <code>.dmg</code>, escolha um modelo uma vez, e o resto acontece no seu Mac.",
+    "primary": "Baixar no GitHub",
+    "secondary": "Código no GitHub"
+  },
+  "footer": {
+    "docs": "Documentação",
+    "releases": "Versões",
+    "issues": "Relatar um problema",
+    "github": "GitHub"
+  },
+  "mock": {
+    "winMeeting": "Soufflé · Reunião ao vivo",
+    "winHome": "Soufflé",
+    "winDictation": "Soufflé · Ditado",
+    "winOutcomes": "Soufflé · Alinhamento de produto",
+    "liveMeeting": "Reunião ao vivo",
+    "liveDictation": "Ditado",
+    "stop": "Parar",
+    "statusReady": "Pronto",
+    "statusModel": "TDT 0.6B v3",
+    "liveTranscript": "Transcrição ao vivo",
+    "systemAudio": "Áudio do sistema ativo",
+    "me": "Eu",
+    "them": "Outros",
+    "notesTitle": "Notas",
+    "notesSaved": "Salvo",
+    "notesText": "Angela cuida da comunicação com o cliente. O teste geral passou em staging. Tyrell ainda precisa aprovar o comunicado.",
+    "dictate": "Ditar",
+    "press": "Pressione",
+    "meeting": "Iniciar reunião",
+    "meetingHint": "Transcrever ao vivo com áudio do sistema",
+    "search": "Buscar transcrições e reuniões",
+    "upcoming": "Ainda hoje",
+    "today": "Hoje",
+    "now": "Em andamento",
+    "autopaste": "Ao parar, o texto é colado automaticamente no último app",
+    "decisions": "Decisões",
+    "actionItems": "Ações",
+    "openQuestions": "Perguntas em aberto",
+    "pillDictation": "Ditando",
+    "pillPolishing": "Refinando…",
+    "transcript": [
+      {
+        "who": "them",
+        "at": "12:41",
+        "text": "Certo, o backup criptografado é o que está travando. Não dá para lançar a migração da E Corp antes de terminar a troca das chaves."
+      },
+      {
+        "who": "me",
+        "at": "12:44",
+        "text": "Entendi. Posso trocar as chaves hoje à noite se a gente passar a revisão do pentest para quinta."
+      },
+      {
+        "who": "them",
+        "at": "12:47",
+        "text": "Por mim, tudo bem. Seguramos o deploy até a troca terminar, e eu aviso a Darlene que o prazo mudou dois dias."
+      }
+    ],
+    "dictationText": "Responder à conversa sobre a auditoria de segurança. Acho que devemos manter o nível de acesso atual até a migração terminar e rever isso no próximo trimestre.",
+    "events": [
+      {
+        "title": "Alinhamento de produto",
+        "time": "10:00–10:45",
+        "people": "4",
+        "now": true
+      },
+      {
+        "title": "Conversa com Angela",
+        "time": "14:30–15:00"
+      }
+    ],
+    "timeline": [
+      {
+        "title": "Alinhamento de produto",
+        "kind": "meeting",
+        "summary": true,
+        "duration": "32:10",
+        "at": "10:00"
+      },
+      {
+        "title": "Responder à conversa sobre a auditoria de segurança. Acho que devemos manter o nível de acesso atual até…",
+        "kind": "dictation",
+        "at": "09:12"
+      },
+      {
+        "title": "Revisão de design",
+        "kind": "meeting",
+        "summary": true,
+        "duration": "18:44",
+        "at": "08:30"
+      }
+    ],
+    "outcomeDecisions": [
+      "Hold the deploy until the key rotation lands",
+      "Pentest review moves to Thursday"
+    ],
+    "outcomeActions": [
+      {
+        "text": "Rotate the encryption keys",
+        "owner": "Elliot Alderson"
+      },
+      {
+        "text": "Tell Darlene the timeline moved by two days",
+        "owner": "Angela"
+      },
+      {
+        "text": "Re-run the security dry run on staging",
+        "owner": "Elliot Alderson"
+      },
+      {
+        "text": "Book the follow-up for next Tuesday",
+        "owner": "Tyrell"
+      }
+    ],
+    "outcomeQuestions": [
+      "Do we need a fallback if the rotation runs long?",
+      "Who signs off on the disclosure?"
+    ],
+    "chat": {
+      "app": "Chat da E Corp",
+      "workspace": "Corp",
+      "channelsLabel": "Canais",
+      "dmsLabel": "Mensagens diretas",
+      "channels": [
+        {
+          "name": "geral"
+        },
+        {
+          "name": "versao-4-2",
+          "active": true
+        },
+        {
+          "name": "design"
+        },
+        {
+          "name": "suporte",
+          "unread": "3"
+        }
+      ],
+      "dms": [
+        {
+          "name": "Angela Moss",
+          "initials": "A",
+          "colour": "#6f6480",
+          "presence": "online"
+        },
+        {
+          "name": "Tyrell Wellick",
+          "initials": "T",
+          "colour": "#4d6a88",
+          "presence": "away",
+          "unread": "1"
+        },
+        {
+          "name": "Shama Biswas",
+          "initials": "S",
+          "colour": "#5a7a72",
+          "presence": "online"
+        }
+      ],
+      "active": "versao-4-2",
+      "topic": "Checklist e pendências do lançamento 4.2",
+      "members": "9",
+      "me": {
+        "name": "Elliot Alderson",
+        "initials": "E",
+        "colour": "#5b6b8c",
+        "at": "10:04"
+      },
+      "messages": [
+        {
+          "from": "Angela Moss",
+          "initials": "A",
+          "colour": "#6f6480",
+          "at": "09:58",
+          "text": "O cliente quer saber quando podemos divulgar o comunicado. O que eu respondo?"
+        },
+        {
+          "from": "Tyrell Wellick",
+          "initials": "T",
+          "colour": "#4d6a88",
+          "at": "10:02",
+          "text": "Depende da troca das chaves, não? Prefiro não prometer uma data que a gente depois vai mudar."
+        }
+      ],
+      "placeholder": "Mensagem para #versao-4-2",
+      "raw": "então fala pra eles que tá parado por causa da migração hum da troca das chaves e aí a gente anuncia quando terminar provavelmente uns dois dias depois",
+      "polished": "Está parado por causa da troca das chaves. Quando ela terminar, podemos anunciar, provavelmente uns dois dias depois."
+    },
+    "shortcutKeys": [
+      "⌘",
+      "⇧",
+      "Space"
+    ],
+    "shortcutCaption": "Pressione o atalho",
+    "meetingElapsed": "12:40",
+    "demoLabel": "Demonstração com dados fictícios",
+    "statusRecording": "Gravando",
+    "filterAll": "Tudo",
+    "filterMeetings": "Reuniões",
+    "filterDictations": "Ditados",
+    "history": "Histórico",
+    "resume": "Retomar",
+    "export": "Exportar",
+    "reading": "Leitura",
+    "transcription": "Transcrição",
+    "summary": "Resumo",
+    "copy": "Copiar",
+    "keyPoints": "Pontos principais",
+    "keyPointsList": [
+      "The encrypted backup blocks the E Corp migration until the key rotation is done.",
+      "Elliot rotates the keys tonight, and the pentest review moves to Thursday.",
+      "The deploy is held until the rotation lands, a two-day slip."
+    ],
+    "viewTranscript": "Ver transcrição completa",
+    "meta": [
+      "18/06/2026 10:00",
+      "32:10",
+      "94 segmentos"
+    ],
+    "playerAt": "15:38 / 32:10",
+    "participants": [
+      "Angela Moss (quem organiza)",
+      "Tyrell Wellick",
+      "Elliot Alderson (você)"
+    ]
+  },
+  "privacy": {
+    "title": "Privacidade por concepção, não por promessa.",
+    "sub": "Depois de baixar o modelo, a transcrição roda no Mac, sem internet. A Apple Intelligence ou um Ollama local também mantêm no computador o texto dos resumos e do refinamento do ditado. Um servidor Ollama remoto escolhido por você recebe o texto enviado a ele.",
+    "points": [
+      {
+        "icon": "shield",
+        "h": "Um histórico local",
+        "d": "Seu áudio, suas transcrições, notas e resumos ficam em um banco de dados local que você pode exportar ou apagar. Você decide se um servidor Ollama remoto processa o texto."
+      },
+      {
+        "icon": "cloudoff",
+        "h": "Funciona offline",
+        "d": "Com o modelo de voz no disco, a transcrição continua funcionando com o Wi-Fi desligado, no avião, em qualquer lugar."
+      },
+      {
+        "icon": "person",
+        "h": "Nenhuma conta, nunca",
+        "d": "Sem cadastro, sem assinatura, sem chave de API para colar. Você baixa e funciona."
+      }
+    ],
+    "more": "Todas as conexões de saída que o app faz estão listadas. Veja quais são e por quê."
+  },
+  "notFound": {
+    "title": "Página não encontrada",
+    "body": "Este endereço não existe. Encontre abaixo o download e os guias do Soufflé.",
+    "home": "Início",
+    "docs": "Documentação",
+    "description": "Encontre a página inicial e a documentação do Soufflé."
+  }
+}

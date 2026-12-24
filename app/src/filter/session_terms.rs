@@ -108,7 +108,7 @@ pub(crate) fn cap_learned_pairs(corrections: Vec<SessionCorrection>) -> Vec<Sess
 }
 
 /// Splits text into space-separated tokens, stripping non-alphanumeric characters.
-fn tokenize_words(text: &str) -> Vec<String> {
+pub(super) fn tokenize_words(text: &str) -> Vec<String> {
     text.split_whitespace()
         .map(|token| {
             token
