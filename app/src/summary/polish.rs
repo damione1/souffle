@@ -2614,6 +2614,10 @@ mod tests {
                 "Mon numéro est le 06 12 34 56 78.",
             ),
             (
+                "my number is one two one six two two one ten",
+                "My number is 121622110.",
+            ),
+            (
                 "rappelle moi demain à dix-huit heures trente",
                 "Rappelle-moi demain à 18 h 30.",
             ),

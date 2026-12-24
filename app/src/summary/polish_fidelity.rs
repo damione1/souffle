@@ -59,7 +59,7 @@ pub(super) fn has_digits(words: &[String]) -> bool {
         .any(|word| word.starts_with(|ch: char| ch.is_ascii_digit()))
 }
 
-/// French and English numbers long enough to be content.
+/// French and English numbers. "Un" and "une" are mostly articles.
 pub(super) fn is_spelled_number(word: &str) -> bool {
     matches!(
         word,
@@ -68,9 +68,11 @@ pub(super) fn is_spelled_number(word: &str) -> bool {
             | "trois"
             | "quatre"
             | "cinq"
+            | "six"
             | "sept"
             | "huit"
             | "neuf"
+            | "dix"
             | "onze"
             | "douze"
             | "treize"
@@ -90,12 +92,15 @@ pub(super) fn is_spelled_number(word: &str) -> bool {
             | "cent"
             | "cents"
             | "mille"
+            | "one"
+            | "two"
             | "three"
             | "four"
             | "five"
             | "seven"
             | "eight"
             | "nine"
+            | "ten"
             | "eleven"
             | "twelve"
             | "thirteen"
