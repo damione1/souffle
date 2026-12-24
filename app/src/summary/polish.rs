@@ -881,7 +881,8 @@ fn is_english_contraction(pair: &[String]) -> bool {
     pair[1] == "t"
         && matches!(
             pair[0].as_str(),
-            "aren"
+            "ain"
+                | "aren"
                 | "can"
                 | "couldn"
                 | "didn"
@@ -922,10 +923,13 @@ pub(super) fn gains_negation(said: &[String], answered: &[String]) -> bool {
             .any(|word| word != "ne" && is_explicit_negation_word(word))
             || words.windows(2).any(is_english_contraction)
     };
-    // The recognizer may write "dont" for "don't".
+    // "Nan" and "nah" are spoken forms of "no", and the recognizer may write
+    // "dont" for "don't".
     let is_unmarked = |word: &String| {
-        word.strip_suffix('t')
-            .is_some_and(|stem| is_english_contraction(&[stem.to_string(), "t".to_string()]))
+        matches!(word.as_str(), "nan" | "nah" | "nope")
+            || word
+                .strip_suffix('t')
+                .is_some_and(|stem| is_english_contraction(&[stem.to_string(), "t".to_string()]))
     };
     denies(answered) && !denies(said) && !said.iter().any(is_unmarked)
 }
@@ -936,7 +940,8 @@ fn is_negation_component(word: &str) -> bool {
         || word == "t"
         || matches!(
             word,
-            "aren"
+            "ain"
+                | "aren"
                 | "can"
                 | "couldn"
                 | "didn"
@@ -2718,6 +2723,21 @@ mod tests {
             "il la pas fait hier soir je m'en occupe",
             "Il l'a fait hier soir, je m'en occupe.",
         )]);
+    }
+
+    /// SOU-388 AC6, with answers of Apple Intelligence.
+    #[test]
+    fn a_spoken_no_may_be_written_properly() {
+        assert_every_style_pastes_the_rewrite(&[
+            (
+                "nan c'est bon je m'occupe du dossier",
+                "Non, c'est bon, je m'occupe du dossier.",
+            ),
+            (
+                "I ain't got time to finish the report today",
+                "I don't have time to finish the report today.",
+            ),
+        ]);
     }
 
     /// SOU-399 AC5
