@@ -139,6 +139,26 @@ fn decode_window(
     Ok(segments)
 }
 
+/// Decode what each source still holds. One source must not be judged at the
+/// level of the voice of the other.
+fn flush_session(
+    session: &mut BatchSession,
+    mut voice: Voice,
+    mut decode: impl FnMut(
+        &[f32],
+        WindowLanguage<'_>,
+        &mut Voice,
+    ) -> Result<Vec<TranscriptionSegment>, EngineError>,
+) -> Result<Vec<TranscriptionSegment>, EngineError> {
+    let two_sources = matches!(session, BatchSession::Dual { .. });
+    session.flush(MIN_INFERENCE_SAMPLES, |pcm, _, language| {
+        if two_sources {
+            voice = Voice::default();
+        }
+        Ok((decode(pcm, language, &mut voice)?, None))
+    })
+}
+
 impl TranscriptionEngine for CohereEngine {
     fn load_model(&mut self, model_path: &Path) -> Result<(), EngineError> {
         let environment = crate::ort_runtime::environment()
@@ -193,14 +213,9 @@ impl TranscriptionEngine for CohereEngine {
 
     fn flush(&mut self) -> Result<Vec<TranscriptionSegment>, EngineError> {
         let model = self.model.as_mut().ok_or(EngineError::NotInitialized)?;
-        let mut voice = match self.session {
-            BatchSession::Mono(_) => self.voice,
-            BatchSession::Dual { .. } => Voice::default(),
-        };
-        self.session
-            .flush(MIN_INFERENCE_SAMPLES, |pcm, _, language| {
-                Ok((Self::run_inference(model, pcm, language, &mut voice)?, None))
-            })
+        flush_session(&mut self.session, self.voice, |pcm, language, voice| {
+            Self::run_inference(model, pcm, language, voice)
+        })
     }
 
     fn supports_diarization(&self) -> bool {
@@ -352,6 +367,30 @@ mod tests {
         assert_eq!(decode(&louder, ""), level);
         assert_eq!(decode(&silence(2.0), "Yeah."), level);
         assert_eq!(decode(&louder, "Oui."), loudest_frame(&louder));
+    }
+
+    #[test]
+    fn a_flush_keeps_the_level_of_one_source_and_never_shares_it_between_two() {
+        let second = speech(1.0);
+        for (mut session, expected) in [
+            (BatchSession::default(), vec![0.5]),
+            (BatchSession::controlled_dual(), vec![0.0, 0.0]),
+        ] {
+            let idle = |_: &[f32], _: &[f32], _: WindowLanguage<'_>| Ok((vec![], None));
+            if expected.len() == 2 {
+                session.dual(&second, &second, idle).unwrap();
+            } else {
+                session.transcribe(&second, None, idle).unwrap();
+            }
+            let mut levels = vec![];
+            flush_session(&mut session, Voice(0.5), |_, _, voice| {
+                levels.push(voice.0);
+                voice.0 = 1.0;
+                Ok(vec![])
+            })
+            .unwrap();
+            assert_eq!(levels, expected);
+        }
     }
 
     #[test]
