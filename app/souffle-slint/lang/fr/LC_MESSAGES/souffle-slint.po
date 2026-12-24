@@ -1048,6 +1048,10 @@ msgstr "Plus de mots faux que Whisper dans nos essais"
 msgid "transcription.model.limit.macLanguageOnly"
 msgstr "Une seule langue à la fois, celle de votre Mac"
 
+#: ui/components/transcription_labels.slint
+msgid "transcription.model.limit.noRussianAndMaySwitchLanguage"
+msgstr "Ni russe ni ukrainien ; un mot seul peut changer de langue"
+
 #: ui/components/mic_stall_banner.slint:15
 msgid "recording.microphone.stillStalled"
 msgstr ""

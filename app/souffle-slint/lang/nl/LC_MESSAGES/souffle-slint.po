@@ -1249,6 +1249,10 @@ msgstr "Meer foute woorden dan Whisper in onze tests"
 msgid "transcription.model.limit.macLanguageOnly"
 msgstr "Eén taal tegelijk, die van je Mac"
 
+#: ui/components/transcription_labels.slint
+msgid "transcription.model.limit.noRussianAndMaySwitchLanguage"
+msgstr "Geen Russisch of Oekraïens; los woord soms in andere taal"
+
 #: ui/components/transcription_labels.slint:17
 msgid "transcription.appleSpeech.name"
 msgstr "Apple Speech"

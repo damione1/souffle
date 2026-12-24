@@ -1269,6 +1269,10 @@ msgstr "Більше хибних слів, ніж у Whisper у наших те
 msgid "transcription.model.limit.macLanguageOnly"
 msgstr "Одна мова за раз: мова вашого Mac"
 
+#: ui/components/transcription_labels.slint
+msgid "transcription.model.limit.noRussianAndMaySwitchLanguage"
+msgstr "Без російської й української; одне слово може змінити мову"
+
 #: ui/components/transcription_labels.slint:17
 msgid "transcription.appleSpeech.name"
 msgstr "Apple Speech"

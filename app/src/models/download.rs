@@ -127,6 +127,7 @@ pub fn download_model(
     model_dir: &Path,
     progress_callback: impl Fn(DownloadProgress),
 ) -> Result<(), String> {
+    let repository = published_repository(artifact)?;
     std::fs::create_dir_all(model_dir).map_err(|e| format!("Failed to create model dir: {e}"))?;
 
     // Build the full file list from required_files + any config.json extras
@@ -135,7 +136,8 @@ pub fn download_model(
     // If config.json is required, download it first to discover extras
     let has_config = files_to_download.iter().any(|f| f == "config.json");
     if has_config {
-        let config_extras = download_and_discover_config(artifact, model_dir, &progress_callback)?;
+        let config_extras =
+            download_and_discover_config(repository, model_dir, &progress_callback)?;
         for extra in &config_extras {
             if !files_to_download.contains(extra) {
                 files_to_download.push(extra.clone());
@@ -169,11 +171,7 @@ pub fn download_model(
     for repo_file in &files_to_download {
         info!(file = %repo_file, "Downloading");
 
-        let url = hf_download_url(
-            &artifact.repository,
-            repo_file,
-            artifact.revision.as_deref(),
-        );
+        let url = hf_download_url(repository, repo_file, artifact.revision.as_deref());
         let dest = model_dir.join(repo_file);
 
         download_file_with_progress(
@@ -205,7 +203,7 @@ pub fn download_model(
 /// Download config.json via hf-hub (small file, no progress needed),
 /// then discover any extra files it references.
 fn download_and_discover_config(
-    artifact: &ModelArtifactDescriptor,
+    repository: &str,
     model_dir: &Path,
     progress_callback: &impl Fn(DownloadProgress),
 ) -> Result<Vec<String>, String> {
@@ -219,7 +217,7 @@ fn download_and_discover_config(
     });
 
     let api = hf_hub::api::sync::Api::new().map_err(|e| format!("HuggingFace API init: {e}"))?;
-    let repo = api.model(artifact.repository.clone());
+    let repo = api.model(repository.to_string());
 
     let config_cached = repo
         .get("config.json")
@@ -250,6 +248,12 @@ fn download_and_discover_config(
         }
     }
     Ok(extras)
+}
+
+fn published_repository(artifact: &ModelArtifactDescriptor) -> Result<&str, String> {
+    artifact.repository.as_deref().ok_or_else(|| {
+        "The files of this model are not published yet, so it cannot be downloaded".to_string()
+    })
 }
 
 /// Build the HuggingFace download URL for a file in a repo.
@@ -389,7 +393,7 @@ mod tests {
             label: "Test".into(),
             description: "Test artifact".into(),
             provider: "huggingface".into(),
-            repository: "test/repo".into(),
+            repository: Some("test/repo".into()),
             revision: None,
             file_format: "safetensors".into(),
             download_size_bytes: None,
@@ -403,7 +407,7 @@ mod tests {
             label: "Test".into(),
             description: "Test artifact".into(),
             provider: "huggingface".into(),
-            repository: "test/repo".into(),
+            repository: Some("test/repo".into()),
             revision: None,
             file_format: "ggml".into(),
             download_size_bytes: Some(1_620_000_000),
@@ -622,12 +626,29 @@ mod tests {
         let artifact = resolve_transcription_artifact(&profile).unwrap();
         assert_eq!(
             hf_download_url(
-                &artifact.repository,
+                published_repository(&artifact).unwrap(),
                 &artifact.required_files[0],
                 artifact.revision.as_deref(),
             ),
             "https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-large-v3-turbo-q5_0.bin"
         );
+    }
+
+    // SOU-423 AC5
+    #[test]
+    fn a_model_without_a_published_source_is_refused_before_any_request() {
+        let artifact = ModelArtifactDescriptor {
+            repository: None,
+            ..whisper_artifact()
+        };
+        let dir = TempDir::new().unwrap();
+        let model_dir = dir.path().join("model");
+        let error = download_model(&artifact, &model_dir, |_| {
+            panic!("nothing starts without a source");
+        })
+        .unwrap_err();
+        assert!(error.contains("not published yet"), "{error}");
+        assert!(!model_dir.exists());
     }
 
     #[test]

@@ -1256,6 +1256,10 @@ msgstr "Więcej błędnych słów niż Whisper w naszych testach"
 msgid "transcription.model.limit.macLanguageOnly"
 msgstr "Jeden język naraz, ten z twojego Maca"
 
+#: ui/components/transcription_labels.slint
+msgid "transcription.model.limit.noRussianAndMaySwitchLanguage"
+msgstr "Bez rosyjskiego i ukraińskiego; jedno słowo może zmienić język"
+
 #: ui/components/transcription_labels.slint:17
 msgid "transcription.appleSpeech.name"
 msgstr "Apple Speech"

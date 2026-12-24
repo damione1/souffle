@@ -127,6 +127,7 @@ impl From<souffle_lib::engine::ModelLimit> for crate::ModelLimit {
             Domain::SlowerAndMaySkipSentences => Self::SlowerAndMaySkipSentences,
             Domain::MoreWrongWordsThanWhisper => Self::MoreWrongWordsThanWhisper,
             Domain::MacLanguageOnly => Self::MacLanguageOnly,
+            Domain::NoRussianAndMaySwitchLanguage => Self::NoRussianAndMaySwitchLanguage,
         }
     }
 }

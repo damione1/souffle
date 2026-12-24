@@ -1,5 +1,5 @@
 //! Text filter for the credits and sign-offs speech decoders invent on
-//! silence. Shared by the batch engines (Whisper and Parakeet).
+//! silence. Shared by the batch engines (Whisper, Parakeet and Cohere).
 //!
 //! The models were trained on subtitled video, so a window that ends in
 //! silence tends to be completed with a subtitle credit or a video sign-off.

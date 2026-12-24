@@ -1249,6 +1249,10 @@ msgstr "Mehr falsche Wörter als Whisper in unseren Tests"
 msgid "transcription.model.limit.macLanguageOnly"
 msgstr "Nur eine Sprache auf einmal, die deines Mac"
 
+#: ui/components/transcription_labels.slint
+msgid "transcription.model.limit.noRussianAndMaySwitchLanguage"
+msgstr "Kein Russisch/Ukrainisch; Einzelwörter evtl. falsche Sprache"
+
 #: ui/components/transcription_labels.slint:17
 msgid "transcription.appleSpeech.name"
 msgstr "Apple Speech"

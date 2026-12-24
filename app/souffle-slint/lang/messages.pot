@@ -1249,6 +1249,10 @@ msgstr ""
 msgid "transcription.model.limit.macLanguageOnly"
 msgstr ""
 
+#: ui/components/transcription_labels.slint
+msgid "transcription.model.limit.noRussianAndMaySwitchLanguage"
+msgstr ""
+
 #: ui/components/transcription_labels.slint:17
 msgid "transcription.appleSpeech.name"
 msgstr ""

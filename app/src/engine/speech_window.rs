@@ -78,6 +78,12 @@ impl SpeechDetector {
         Self::load(VadLevel::Normal)
     }
 
+    /// As captured: raised to a normal level, the breath left after the last
+    /// word passes for a voice, and Cohere writes "Yeah." on it.
+    pub fn for_cohere() -> Self {
+        Self::load(VadLevel::AsCaptured)
+    }
+
     /// Load the bundled Silero model. Building the session costs a few
     /// hundred milliseconds, so this belongs next to the model load, not to a
     /// session start. Without the model the detector is energy-only.
