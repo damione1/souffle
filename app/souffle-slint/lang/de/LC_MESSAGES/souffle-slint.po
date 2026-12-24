@@ -1251,7 +1251,7 @@ msgstr "Nur eine Sprache auf einmal, die deines Mac"
 
 #: ui/components/transcription_labels.slint
 msgid "transcription.model.limit.noRussianAndMaySwitchLanguage"
-msgstr "Kein Russisch/Ukrainisch; Einzelwörter evtl. falsche Sprache"
+msgstr "Kein Russisch/Ukrainisch; einzelne Wörter evtl. in anderer Sprache"
 
 #: ui/components/transcription_labels.slint:17
 msgid "transcription.appleSpeech.name"

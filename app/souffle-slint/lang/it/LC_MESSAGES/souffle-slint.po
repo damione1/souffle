@@ -1251,7 +1251,7 @@ msgstr "Una sola lingua alla volta, quella del tuo Mac"
 
 #: ui/components/transcription_labels.slint
 msgid "transcription.model.limit.noRussianAndMaySwitchLanguage"
-msgstr "Né russo né ucraino; una parola sola può cambiare lingua"
+msgstr "Né russo né ucraino; una parola sola può uscire in un'altra lingua"
 
 #: ui/components/transcription_labels.slint:17
 msgid "transcription.appleSpeech.name"

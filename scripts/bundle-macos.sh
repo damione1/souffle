@@ -196,6 +196,8 @@ cp app/souffle-typography/assets/LICENSE.txt app/souffle-typography/assets/READM
 mkdir -p "$contents/Resources/licenses/lexicon"
 cp app/resources/lexicon/NOTICE.md app/resources/lexicon/SCOWL-Copyright.txt \
   "$contents/Resources/licenses/lexicon/"
+mkdir -p "$contents/Resources/licenses/cohere"
+cp docs/licenses/cohere-transcribe-Apache-2.0.md "$contents/Resources/licenses/cohere/"
 
 # Info.plist: base bundle keys, plus every usage-description key from
 # app/Info.plist (the file `tauri_build::build()` used to merge in

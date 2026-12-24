@@ -1050,7 +1050,7 @@ msgstr "Une seule langue à la fois, celle de votre Mac"
 
 #: ui/components/transcription_labels.slint
 msgid "transcription.model.limit.noRussianAndMaySwitchLanguage"
-msgstr "Ni russe ni ukrainien ; un mot seul peut changer de langue"
+msgstr "Ni russe ni ukrainien ; un mot seul peut sortir dans une autre langue"
 
 #: ui/components/mic_stall_banner.slint:15
 msgid "recording.microphone.stillStalled"
