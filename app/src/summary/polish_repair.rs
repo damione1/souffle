@@ -137,9 +137,17 @@ fn midnight_in_digits() -> &'static Regex {
 /// "midi" and "minuit" that were said stay in words.
 fn restore_spoken_hours(transcript: &str, answer: &str) -> Result<String, PolishRejection> {
     let mut text = answer.to_string();
-    for (word, digits) in [("midi", noon_in_digits()), ("minuit", midnight_in_digits())] {
+    let said = normalized_words(transcript).join(" ");
+    for (word, digits, spelled) in [
+        ("midi", noon_in_digits(), &["douze heure"][..]),
+        (
+            "minuit",
+            midnight_in_digits(),
+            &["vingt quatre heure", "zero heure"][..],
+        ),
+    ] {
         let count = |text: &str| {
-            normalized_words(text)
+            normalized_words(&text.to_lowercase().replace("après-midi", " "))
                 .iter()
                 .filter(|candidate| *candidate == word)
                 .count()
@@ -148,8 +156,8 @@ fn restore_spoken_hours(transcript: &str, answer: &str) -> Result<String, Polish
         if lost == 0 || !digits.is_match(&text) {
             continue;
         }
-        // The digits may be another hour that was said as such.
-        if digits.is_match(transcript) {
+        // The digits may be another hour, or a length of time, said as such.
+        if digits.is_match(transcript) || spelled.iter().any(|hours| said.contains(hours)) {
             return Err(PolishRejection::ContentDropped);
         }
         text = digits
@@ -445,6 +453,36 @@ mod tests {
                 "{answer}"
             );
         }
+    }
+
+    /// AC3
+    #[test]
+    fn a_length_of_time_never_becomes_noon_or_midnight() {
+        for (said, answer) in [
+            (
+                "Réponse sous vingt-quatre heures, avant minuit.",
+                "Réponse sous 24 heures, avant 0 h.",
+            ),
+            (
+                "On travaille douze heures, jusqu'à midi.",
+                "On travaille 12 heures, jusqu'à 12 h.",
+            ),
+        ] {
+            assert_eq!(
+                repair(said, answer),
+                Err(PolishRejection::ContentDropped),
+                "{answer}"
+            );
+        }
+        let answer = "La réunion de 12 h 30 est déplacée à 15 h.";
+        assert_eq!(
+            repair(
+                "la réunion de douze heures trente est déplacée à trois heures de l'après-midi",
+                answer
+            )
+            .as_deref(),
+            Ok(answer)
+        );
     }
 
     #[test]
