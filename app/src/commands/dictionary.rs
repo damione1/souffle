@@ -49,7 +49,8 @@ pub fn update_dictionary_entry(
 }
 
 /// Saves the term and the alias typed in a transcript word's popover. The
-/// alias joins the ones an existing term already has.
+/// alias joins the ones an existing term already has. The home reminder counts
+/// one word less when this answered the last alias to review of a word.
 pub fn save_dictionary_alias(
     state: Arc<AppState>,
     term: String,
@@ -59,7 +60,9 @@ pub fn save_dictionary_alias(
     if term.is_empty() {
         return Err("Term cannot be empty".into());
     }
-    state.db.save_dictionary_alias(term, alias.as_deref())
+    state.db.save_dictionary_alias(term, alias.as_deref())?;
+    bridge::dispatch(NativeAction::DictionaryChanged);
+    Ok(())
 }
 
 /// Runs the dictionary over a finished dictation, where a term or an alias

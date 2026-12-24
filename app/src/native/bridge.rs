@@ -65,8 +65,9 @@ pub enum NativeAction {
     /// known devices were stored. An open Settings page rebuilds its
     /// microphone list.
     InputDevicesChanged,
-    /// Learning or its undo wrote to the dictionary or to the suggestions. The
-    /// UI re-reads both lists, which Settings may be showing.
+    /// Learning, its undo or a transcript word's popover wrote to the
+    /// dictionary or to the suggestions. The UI re-reads both lists, which
+    /// Settings may be showing, and the home reminder.
     DictionaryChanged,
     /// The Mac is about to sleep. The UI ends the dictation in progress through
     /// its own stop, which alone knows the text; it may only get to it on wake.

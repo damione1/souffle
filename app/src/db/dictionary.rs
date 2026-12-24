@@ -203,6 +203,23 @@ fn mark_reviewed(conn: &Connection, entry_id: i64) -> Result<(), String> {
     Ok(())
 }
 
+fn mark_alias_reviewed(conn: &Connection, term: &str, alias: &str) -> Result<(), String> {
+    let Some((entry_id, _, _)) = find_term(conn, term)? else {
+        return Ok(());
+    };
+    let waiting = unreviewed_aliases(conn)?.remove(&entry_id);
+    for waiting in waiting.into_iter().flatten() {
+        if normalized(&waiting.alias) == normalized(alias) {
+            conn.execute(
+                "DELETE FROM dictionary_unreviewed WHERE entry_id = ?1 AND alias = ?2",
+                params![entry_id, waiting.alias],
+            )
+            .map_err(|e| format!("Mark dictionary alias as reviewed: {e}"))?;
+        }
+    }
+    Ok(())
+}
+
 impl Database {
     /// Counts a correction made in `dictation_id` and adds it to the
     /// dictionary once enough dictations had it. `None` when nothing was
@@ -326,7 +343,8 @@ impl Database {
 
     /// Saves what the user typed for a term in a transcript word's popover:
     /// each alias joins the ones the term already has, and a term the
-    /// dictionary does not hold yet is added, with or without an alias.
+    /// dictionary does not hold yet is added, with or without an alias. An
+    /// alias the app had already learned counts as reviewed.
     pub fn save_dictionary_alias(&self, term: &str, aliases: Option<&str>) -> Result<(), String> {
         let mut conn = self.conn.acquire()?;
         let tx = conn
@@ -341,7 +359,9 @@ impl Database {
             .map_err(|e| format!("Insert dictionary entry: {e}"))?;
         }
         for alias in &aliases {
-            upsert_alias(&tx, term, alias)?;
+            if upsert_alias(&tx, term, alias)?.is_none() {
+                mark_alias_reviewed(&tx, term, alias)?;
+            }
         }
         tx.commit().map_err(|e| format!("Commit alias save: {e}"))
     }
@@ -961,6 +981,28 @@ mod tests {
         assert!(db.accept_dictionary_suggestion(pending[0].id).unwrap());
         assert_eq!(db.list_dictionary_entries().unwrap().len(), 3);
         assert!(to_review(&db).is_empty());
+    }
+
+    /// SOU-363 AC3: the user typed the same alias in a transcript word's
+    /// popover, which answers for this alias and no other.
+    #[test]
+    fn a_learned_alias_typed_by_hand_is_no_longer_to_review() {
+        let (db, _dir) = test_db();
+        learn(&db, "Kubernetis", "Kubernetes");
+        learn(&db, "Kubernates", "Kubernetes");
+        db.save_dictionary_alias("Kubernetes", None).unwrap();
+        assert_eq!(to_review(&db)[0].1, ["Kubernetis", "Kubernates"]);
+        db.save_dictionary_alias("kubernetes", Some("kubernetis"))
+            .unwrap();
+        assert_eq!(
+            to_review(&db),
+            [("Kubernetes".into(), vec!["Kubernates".into()])]
+        );
+        let entries = db.list_dictionary_entries().unwrap();
+        assert_eq!(
+            entries[0].pronunciation.as_deref(),
+            Some("Kubernetis, Kubernates")
+        );
     }
 
     #[test]
