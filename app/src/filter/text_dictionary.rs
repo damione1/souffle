@@ -349,7 +349,7 @@ fn word_end(text: &str, start: usize) -> usize {
 }
 
 /// How many bytes of `word` are a French elision, zero when it has none.
-pub(super) fn elision_len(word: &str) -> usize {
+pub(crate) fn elision_len(word: &str) -> usize {
     word.char_indices()
         .find(|(_, c)| is_apostrophe(*c))
         .filter(|(offset, _)| ELISIONS.contains(&word[..*offset].to_lowercase().as_str()))

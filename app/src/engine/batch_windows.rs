@@ -132,7 +132,7 @@ fn empty_preview(offset: f64) -> TranscriptionSegment {
 }
 
 const MIN_CUT_SAMPLES: usize = SAMPLE_RATE as usize * 4;
-pub(super) const MAX_CUT_SAMPLES: usize = SAMPLE_RATE as usize * 7;
+const MAX_CUT_SAMPLES: usize = SAMPLE_RATE as usize * 7;
 
 /// 10 ms frames at 16 kHz.
 const FRAME_SAMPLES: usize = SAMPLE_RATE as usize / 100;

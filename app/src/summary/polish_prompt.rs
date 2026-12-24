@@ -16,8 +16,9 @@ use super::polish_fidelity::Latitude;
 use super::polish_repair::ClosingRule;
 use super::{PolishRejection, PolishSkip};
 use crate::filter::learned_pair::PHONETIC_SIMILARITY_FLOOR;
+use crate::filter::lexicon::is_common_word;
 use crate::filter::soundex::soundex;
-use crate::filter::{DictionaryEntry, pronunciation_aliases};
+use crate::filter::{DictionaryEntry, elision_len, pronunciation_aliases};
 use crate::lid::LanguageCode;
 
 struct Example {
@@ -349,10 +350,14 @@ const MIN_FUZZY_LETTERS: usize = 4;
 /// Enough alike for a spelling that also sounds the same.
 const SOUND_ALIKE_FLOOR: f64 = 0.5;
 
+/// Several ordinary words are only a term misheard when at most one letter in
+/// ten differs: "visuel studio code". One ordinary word never is.
+const ORDINARY_WORDS_FLOOR: f64 = 0.9;
+
 /// The dictionary terms that may be what was meant somewhere in the
 /// dictation, nearest first.
 fn near_terms(dictionary: &[DictionaryEntry], transcript: &str) -> Vec<DictionaryEntry> {
-    let words = normalized_words(transcript);
+    let words = heard_words(transcript);
     let mut near: Vec<(f64, &DictionaryEntry)> = dictionary
         .iter()
         .filter_map(|entry| {
@@ -373,34 +378,103 @@ fn near_terms(dictionary: &[DictionaryEntry], transcript: &str) -> Vec<Dictionar
 
 /// How close `spelling` comes to some run of dictated words, spaces aside: a
 /// recognizer writes "guite hub" for "GitHub".
-fn nearness(spelling: &str, words: &[String]) -> Option<f64> {
+fn nearness(spelling: &str, words: &[HeardWord]) -> Option<f64> {
     let parts = normalized_words(spelling);
     let target = parts.concat();
-    let letters = target.chars().count();
-    if letters == 0 {
-        return None;
-    }
     (1..=parts.len() + 1)
         .flat_map(|run| words.windows(run))
         .filter_map(|run| {
-            let heard_letters: usize = run.iter().map(|word| word.chars().count()).sum();
-            let (shorter, longer) = (letters.min(heard_letters), letters.max(heard_letters));
-            if (shorter as f64) < SOUND_ALIKE_FLOOR * longer as f64 {
-                return None;
-            }
-            let heard = run.concat();
-            if heard == target {
-                return Some(1.0);
-            }
-            if letters < MIN_FUZZY_LETTERS {
-                return None;
-            }
-            let similarity = normalized_levenshtein(&heard, &target);
-            (similarity >= PHONETIC_SIMILARITY_FLOOR
-                || (similarity >= SOUND_ALIKE_FLOOR && sound_alike(&heard, &target)))
-            .then_some(similarity)
+            closeness(&letters_of(run), &target)
+                .filter(|&similarity| may_be_misheard(run, &target, similarity))
         })
         .max_by(f64::total_cmp)
+}
+
+fn closeness(heard: &str, target: &str) -> Option<f64> {
+    if target.is_empty() {
+        return None;
+    }
+    let (heard_letters, letters) = (heard.chars().count(), target.chars().count());
+    let (shorter, longer) = (letters.min(heard_letters), letters.max(heard_letters));
+    if (shorter as f64) < SOUND_ALIKE_FLOOR * longer as f64 {
+        return None;
+    }
+    if heard == target {
+        return Some(1.0);
+    }
+    if letters < MIN_FUZZY_LETTERS {
+        return None;
+    }
+    let similarity = normalized_levenshtein(heard, target);
+    (similarity >= PHONETIC_SIMILARITY_FLOOR
+        || (similarity >= SOUND_ALIKE_FLOOR && sound_alike(heard, target)))
+    .then_some(similarity)
+}
+
+/// Whether `run`, this close to `target`, can be a recognition error of it. A
+/// recognizer that misses a name mostly writes something that is no word: "Viz
+/// Studio". Ordinary words were heard well, "visé le studio" included, unless
+/// they spell the target or very nearly do. Its digits do not count: they may
+/// have been heard in letters.
+fn may_be_misheard(run: &[HeardWord], target: &str, similarity: f64) -> bool {
+    let heard = letters_of(run);
+    if heard == target || heard == target.replace(|ch: char| ch.is_ascii_digit(), "") {
+        return true;
+    }
+    if run.len() > 1 && similarity >= ORDINARY_WORDS_FLOOR {
+        return true;
+    }
+    // An odd word that only stands beside the likeness proves nothing: the
+    // name in "visé le studio Pixar".
+    run.iter().enumerate().any(|(odd, word)| {
+        !word.ordinary && {
+            let rest = letters_of(&run[..odd]) + &letters_of(&run[odd + 1..]);
+            normalized_levenshtein(&rest, target) < similarity
+        }
+    })
+}
+
+/// A normalized word of the dictation. An ordinary one says nothing of a
+/// recognition error.
+struct HeardWord {
+    letters: String,
+    ordinary: bool,
+}
+
+fn letters_of(run: &[HeardWord]) -> String {
+    run.iter().map(|word| word.letters.as_str()).collect()
+}
+
+/// The words of `normalized_words`, which cuts at apostrophes: what is left of
+/// "I'll" or "lorsqu'il" is no word by itself, and is as ordinary as the whole.
+fn heard_words(transcript: &str) -> Vec<HeardWord> {
+    transcript
+        .split_whitespace()
+        .flat_map(|dictated| {
+            let dictated = dictated.trim_matches(|ch: char| !ch.is_alphanumeric());
+            let contraction = dictated.contains(['\'', '’']) && is_common_word(dictated);
+            let elision = elision_len(dictated) > 0;
+            normalized_words(dictated)
+                .into_iter()
+                .enumerate()
+                .map(move |(place, letters)| HeardWord {
+                    ordinary: contraction || (elision && place == 0) || is_ordinary(&letters),
+                    letters,
+                })
+        })
+        .collect()
+}
+
+/// The word lists hold every letter of the alphabet, but one alone is only a
+/// word, or an English possessive, for these.
+fn is_ordinary(word: &str) -> bool {
+    if word.chars().all(char::is_numeric) {
+        return true;
+    }
+    if word.chars().count() == 1 {
+        return matches!(word, "a" | "i" | "o" | "s" | "y");
+    }
+    is_common_word(word)
 }
 
 /// Same consonants whatever the first letter: "cooper netties" and
@@ -1346,6 +1420,109 @@ mod tests {
             let lines = sent.user.lines().filter(|line| line.starts_with("- "));
             assert_eq!(lines.count(), 30, "{}", sent.user);
             assert!(sent.user.contains("- V6"), "the nearest terms go first");
+        }
+    }
+
+    /// The model writes a term it is shown over words that were heard well.
+    #[tokio::test]
+    async fn ordinary_words_close_to_a_term_do_not_send_it() {
+        let editor = || term("Visual Studio Code", None);
+        let editor_heard_as = || term("Visual Studio Code", Some("vise studio"));
+        for (text, entry) in [
+            ("Elle a visé le studio du premier étage.", editor()),
+            ("Elle a visé le studio du premier étage.", editor_heard_as()),
+            ("Ils ont visé les studios de la vallée.", editor_heard_as()),
+            ("Elle a visé le studio Pixar cette année.", editor()),
+            ("On a visité le studio avec la cliente.", editor_heard_as()),
+            (
+                "They will revise the studio lease tomorrow.",
+                editor_heard_as(),
+            ),
+            (
+                "On se retrouve dans la salle de la cour.",
+                term("Delacourt", None),
+            ),
+            (
+                "Je passe te voir demain matin au bureau.",
+                term("Martin", None),
+            ),
+            (
+                "We put the files on the cloud last night.",
+                term("Cloudia", None),
+            ),
+            (
+                "The main street was closed all morning.",
+                term("Mainstreet AI", None),
+            ),
+            ("I'll call you back tomorrow morning.", term("Illy", None)),
+            (
+                "It wasn’t ready when we left yesterday.",
+                term("Watson", None),
+            ),
+            ("It hasn't arrived at the office yet.", term("Hassan", None)),
+            (
+                "Lorsqu'il arrive au bureau, tout est prêt.",
+                term("Lorsk", None),
+            ),
+        ] {
+            for template_id in [TEMPLATE_CLEAN, TEMPLATE_CHAT] {
+                let line = format!("- {}", entry.term);
+                let (_, sent) =
+                    polish(template_id, None, text, text, std::slice::from_ref(&entry)).await;
+                assert!(!sent.user.contains(&line), "{text}: {}", sent.user);
+            }
+        }
+    }
+
+    #[tokio::test]
+    async fn a_misheard_term_is_still_sent() {
+        let editor = || term("Visual Studio Code", None);
+        let editor_heard_as = || term("Visual Studio Code", Some("vise studio"));
+        for (text, entry) in [
+            (
+                "Ouvre Viz Studio maintenant s'il te plaît.",
+                editor_heard_as(),
+            ),
+            (
+                "Ouvre V Studio maintenant s'il te plaît.",
+                editor_heard_as(),
+            ),
+            (
+                "Ouvre visez studio maintenant s'il te plaît.",
+                editor_heard_as(),
+            ),
+            (
+                "Ouvre visuel studio code maintenant s'il te plaît.",
+                editor(),
+            ),
+            (
+                "Ouvre Vizual Studio Kode maintenant s'il te plaît.",
+                editor(),
+            ),
+            (
+                "Elle a visé le studio, puis ouvre Viz Studio.",
+                editor_heard_as(),
+            ),
+            (
+                "Le serveur d'Olama est tombé ce matin.",
+                term("Ollama", None),
+            ),
+            (
+                "J'ai rendez-vous avec le docteur Kenville.",
+                term("Quenneville", None),
+            ),
+            (
+                "J'ai rendez-vous avec madame Wellet demain.",
+                term("Ouellette", None),
+            ),
+            (
+                "Je dîne avec madame brise bois demain soir.",
+                term("Brisebois", None),
+            ),
+        ] {
+            let line = format!("- {}", entry.term);
+            let (_, sent) = polish(TEMPLATE_CLEAN, None, text, text, &[entry]).await;
+            assert!(sent.user.contains(&line), "{text}: {}", sent.user);
         }
     }
 }

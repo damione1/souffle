@@ -3,8 +3,8 @@
 //!
 //! The view is closed through the Stop button's own handler. The backend
 //! refuses that stop with the failure, so the handler shows it, saves the notes
-//! of a meeting and keeps the text of a dictation for recovery. It also ignores
-//! a stop already in flight, which closes the view itself.
+//! of a meeting and keeps the text of a dictation for recovery. A stop already
+//! in flight closes the view itself.
 
 use souffle_lib::state_machine::AppStateMachine;
 
@@ -45,6 +45,11 @@ fn view_outlived_session(
 
 /// On each `NativeAction::RefreshRuntime`, and once a start has settled.
 pub fn state_changed(window: &MainWindow, handle: &AppHandle) {
+    // The stop in flight closes the view, and tells a dictation that waits for
+    // it that it cannot start.
+    if handle.next_dictation.is_previous_ending() {
+        return;
+    }
     let Ok(machine) = handle.current_machine_state() else {
         return;
     };

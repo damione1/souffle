@@ -3,10 +3,10 @@ use std::path::{Path, PathBuf};
 use tracing::{debug, info};
 use whisper_rs::{
     FullParams, SamplingStrategy, WhisperContext, WhisperContextParameters, WhisperSegment,
-    WhisperTokenId,
+    WhisperState, WhisperTokenId,
 };
 
-use super::batch_session::BatchSession;
+use super::batch_session::{BatchSession, WindowLanguage};
 use super::batch_windows::{CHUNK_SAMPLES, SAMPLE_RATE as WHISPER_SAMPLE_RATE};
 use super::hallucination::{FirstWord, drop_hallucinations};
 use super::speech_window::SpeechDetector;
@@ -32,6 +32,15 @@ const MIN_INFERENCE_SAMPLES: usize = WHISPER_SAMPLE_RATE as usize;
 /// (temperatures 0.2 to 1.0) with greedy sampling and `best_of` 1.
 const DICTATION_ENTROPY_THRESHOLD: f32 = 2.8;
 const DICTATION_LOGPROB_THRESHOLD: f32 = -1.25;
+
+/// From this probability on, a detected language is trusted over the one heard
+/// before. Below it a single word or a noisy window is often misread, and a
+/// window decoded in the wrong language comes out translated.
+const SURE_LANGUAGE_PROBABILITY: f32 = 0.9;
+
+/// Shortest speech that can set the session language: "OK" or "stop" sound the
+/// same in many languages.
+const LASTING_LANGUAGE_SAMPLES: usize = 3 * WHISPER_SAMPLE_RATE as usize;
 
 /// Segments with no-speech probability above this are discarded.
 const NO_SPEECH_PROB_THRESHOLD: f32 = 0.6;
@@ -87,6 +96,43 @@ fn first_word(segment: &WhisperSegment<'_>, end_of_text: WhisperTokenId) -> Firs
     )
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct DecodeLanguage<'a> {
+    code: &'a str,
+    /// Whether later uncertain windows should fall back on it.
+    remember: bool,
+}
+
+impl<'a> DecodeLanguage<'a> {
+    fn known(code: &'a str) -> Self {
+        Self {
+            code,
+            remember: false,
+        }
+    }
+}
+
+/// The language to decode a window in, from what was detected on its
+/// `speech_samples` and the language `heard` earlier in the session.
+fn decode_language<'a>(
+    detected: &'a str,
+    probability: f32,
+    speech_samples: usize,
+    heard: Option<&'a str>,
+) -> DecodeLanguage<'a> {
+    if probability >= SURE_LANGUAGE_PROBABILITY {
+        DecodeLanguage {
+            code: detected,
+            remember: speech_samples >= LASTING_LANGUAGE_SAMPLES,
+        }
+    } else {
+        DecodeLanguage {
+            code: heard.unwrap_or(detected),
+            remember: false,
+        }
+    }
+}
+
 struct LoadedWhisperModel {
     ctx: WhisperContext,
     detector: SpeechDetector,
@@ -120,13 +166,13 @@ impl WhisperEngine {
     }
 
     /// Run inference on the speech span of one captured window. Returns the
-    /// detected language code alongside the transcription segments, whose
-    /// times stay relative to the start of `window`.
+    /// transcription segments, whose times stay relative to the start of
+    /// `window`, and the detected language when it is worth remembering.
     fn run_inference(
         model: &LoadedWhisperModel,
         dictation_decoding: bool,
         window: &[f32],
-        language: Option<&str>,
+        language: WindowLanguage<'_>,
     ) -> Result<(Vec<TranscriptionSegment>, Option<String>), EngineError> {
         let Some((audio, lead_seconds)) =
             model.detector.speech_audio(window, MIN_INFERENCE_SAMPLES)
@@ -138,6 +184,15 @@ impl WhisperEngine {
             .ctx
             .create_state()
             .map_err(|e| EngineError::InferenceError(format!("Whisper state creation: {e}")))?;
+
+        let language = match language {
+            WindowLanguage::Fixed(code) => DecodeLanguage::known(code),
+            // One person dictates: a language heard for sure holds, and the
+            // stop does not wait for one more encoder pass.
+            WindowLanguage::Heard(code) if dictation_decoding => DecodeLanguage::known(code),
+            WindowLanguage::Heard(code) => Self::detect_language(&mut state, &audio, Some(code))?,
+            WindowLanguage::Unknown => Self::detect_language(&mut state, &audio, None)?,
+        };
 
         let mut params = FullParams::new(SamplingStrategy::Greedy { best_of: 1 });
         params.set_n_threads(WHISPER_N_THREADS);
@@ -154,24 +209,11 @@ impl WhisperEngine {
             params.set_logprob_thold(DICTATION_LOGPROB_THRESHOLD);
         }
 
-        // IMPORTANT: do NOT use set_detect_language(true) — in whisper.cpp that
-        // flag means "detect language and return WITHOUT transcribing" (early return 0).
-        // For auto-detection that also transcribes, set language to None instead.
-        if let Some(lang) = language {
-            params.set_language(Some(lang));
-        } else {
-            params.set_language(None);
-        }
+        params.set_language(Some(language.code));
 
         state
             .full(params, &audio)
             .map_err(|e| EngineError::InferenceError(format!("Whisper inference: {e}")))?;
-
-        // Extract detected language from state (works for both auto-detect and explicit)
-        let detected_lang = {
-            let lang_id = state.full_lang_id_from_state();
-            whisper_rs::get_lang_str(lang_id).map(String::from)
-        };
 
         let n_segments = state.full_n_segments();
         if crate::debug::transcription_debug_enabled() {
@@ -179,7 +221,6 @@ impl WhisperEngine {
                 n_segments,
                 audio_samples = audio.len(),
                 language = ?language,
-                detected = ?detected_lang,
                 "Whisper inference complete"
             );
         }
@@ -213,14 +254,37 @@ impl WhisperEngine {
                 start_time: lead_seconds + seg.start_timestamp() as f64 / 100.0,
                 end_time: lead_seconds + seg.end_timestamp() as f64 / 100.0,
                 is_final: true,
-                language: detected_lang.clone().or_else(|| language.map(String::from)),
+                language: Some(language.code.to_owned()),
                 confidence: Some(1.0 - no_speech),
                 speaker: None,
             };
             segments.push((segment, first_word));
         }
 
-        Ok((drop_hallucinations(segments), detected_lang))
+        Ok((
+            drop_hallucinations(segments),
+            language.remember.then(|| language.code.to_owned()),
+        ))
+    }
+
+    fn detect_language<'a>(
+        state: &mut WhisperState,
+        audio: &[f32],
+        heard: Option<&'a str>,
+    ) -> Result<DecodeLanguage<'a>, EngineError> {
+        let failed = |e| EngineError::InferenceError(format!("Whisper language detection: {e}"));
+        let threads = WHISPER_N_THREADS as usize;
+        state.pcm_to_mel(audio, threads).map_err(failed)?;
+        let (id, probabilities) = state.lang_detect(0, threads).map_err(failed)?;
+        let detected = whisper_rs::get_lang_str(id).ok_or_else(|| {
+            EngineError::InferenceError(format!("Whisper language detection: unknown id {id}"))
+        })?;
+        let probability = usize::try_from(id)
+            .ok()
+            .and_then(|index| probabilities.get(index))
+            .copied()
+            .unwrap_or(0.0);
+        Ok(decode_language(detected, probability, audio.len(), heard))
     }
 }
 
@@ -480,6 +544,40 @@ mod tests {
         }
     }
 
+    /// SOU-391: a lane forced into the first language it heard translates
+    /// whoever speaks another one.
+    #[test]
+    #[ignore = "requires catalogue Whisper weights and the macOS voices"]
+    fn weight_backed_meeting_in_two_languages_keeps_both() {
+        whisper_rs::install_logging_hooks();
+        crate::ort_runtime::ensure_ort_initialized_for_test();
+        let profile =
+            crate::engine::resolve_transcription_profile(Some("whisper"), None, None).unwrap();
+        let mut engine = WhisperEngine::new();
+        engine
+            .load_model(&crate::models::model_dir(&profile))
+            .unwrap();
+        engine.set_preview_enabled(false);
+        let mut pcm = spoken(
+            "Samantha",
+            "Thanks for joining, shall we start with the delivery date?",
+        );
+        pcm.resize(7 * 16_000, 0.0);
+        pcm.extend(spoken(
+            "Thomas",
+            "On pensait livrer la nouvelle version au mois de janvier.",
+        ));
+        pcm.resize(14 * 16_000, 0.0);
+        let mut segments = Vec::new();
+        for chunk in pcm.chunks(CHUNK_SAMPLES) {
+            segments.extend(engine.transcribe(chunk, None).unwrap());
+        }
+        segments.extend(engine.flush().unwrap());
+        let text: String = segments.iter().map(|s| s.text.as_str()).collect();
+        assert!(text.contains("delivery date"), "{text}");
+        assert!(text.contains("janvier"), "translated: {text}");
+    }
+
     #[test]
     fn strip_special_tokens_removes_timing_tokens() {
         let input = "[_BEG_] Le cuisinier secoue les nouilles.[_TT_150]";
@@ -549,6 +647,26 @@ mod tests {
         }];
         remember_detected_language(&mut cached, Some("fr"), Some("en".into()), &speech);
         assert!(cached.is_none());
+    }
+
+    #[test]
+    fn only_a_sure_detection_overrides_the_language_heard_before() {
+        let seconds = |s: usize| s * WHISPER_SAMPLE_RATE as usize;
+        let decoded = |detected, probability, speech, heard| {
+            let language = decode_language(detected, probability, speech, heard);
+            (language.code, language.remember)
+        };
+        // Uncertain: the session language, or the best guess without one,
+        // which must not bind the windows that follow.
+        assert_eq!(decoded("en", 0.47, seconds(7), None), ("en", false));
+        assert_eq!(decoded("en", 0.52, seconds(4), Some("fr")), ("fr", false));
+        assert_eq!(decoded("pt", 0.62, seconds(1), Some("fr")), ("fr", false));
+        // Sure: the speaker changed language.
+        assert_eq!(decoded("fr", 0.99, seconds(7), Some("en")), ("fr", true));
+        assert_eq!(decoded("fr", 0.99, seconds(7), None), ("fr", true));
+        // A single word is heard as it is, without setting the session language.
+        assert_eq!(decoded("en", 0.98, seconds(1), Some("fr")), ("en", false));
+        assert_eq!(decoded("en", 0.98, seconds(1), None), ("en", false));
     }
 
     #[test]

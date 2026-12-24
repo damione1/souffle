@@ -4,7 +4,7 @@ use parakeet_rs::{ExecutionConfig, ParakeetTDT, TimestampMode, Transcriber, Tran
 use tracing::{debug, info};
 
 use super::batch_session::BatchSession;
-use super::batch_windows::{CHUNK_SAMPLES, MAX_CUT_SAMPLES, SAMPLE_RATE as PARAKEET_SAMPLE_RATE};
+use super::batch_windows::{CHUNK_SAMPLES, SAMPLE_RATE as PARAKEET_SAMPLE_RATE};
 use super::hallucination::drop_credits;
 use super::speech_window::SpeechDetector;
 use super::{
@@ -15,8 +15,8 @@ use super::{
 /// Minimum audio worth an inference pass on flush (0.5 second).
 const MIN_INFERENCE_SAMPLES: usize = PARAKEET_SAMPLE_RATE as usize / 2;
 
-/// Digital silence put next to the decoded speech (0.5 second). TDT needs a
-/// quiet edge: without it, it misreads or drops the last word and short answers.
+/// Digital silence put on each side of an utterance said alone (0.5 second).
+/// Without it, TDT can drop the last word of a short one.
 const PAUSE_SAMPLES: usize = PARAKEET_SAMPLE_RATE as usize / 2;
 
 struct LoadedParakeetModel {
@@ -68,13 +68,14 @@ impl ParakeetEngine {
 }
 
 /// Decode the speech of one captured window. Segment times stay relative to
-/// the start of `window`. The captured silence around the speech is replaced by
-/// a short digital one: TDT can answer room tone with an invented word, or drop
-/// the words next to it.
+/// the start of `window`. Silence around the speech is trimmed first: TDT can
+/// answer it with an invented word, or drop the words next to it.
 ///
-/// A side where the speech may have been cut in two gets none, because silence
-/// there makes TDT invent the rest of the word: the start when speech reaches
-/// it, and the end of a window that ran to its longest without a pause.
+/// Quiet on both sides means a whole utterance, which gets a short digital
+/// silence instead. Speech that reaches an edge of the window is a piece of a
+/// longer dictation and gets none: the model normalizes each window as a whole,
+/// so silence added there shifts every word of it, and French can come out in
+/// English or go missing.
 fn decode_window(
     detector: &SpeechDetector,
     window: &[f32],
@@ -85,17 +86,16 @@ fn decode_window(
     };
     let seconds = |samples: usize| samples as f64 / f64::from(PARAKEET_SAMPLE_RATE);
     let (lead_seconds, end_seconds) = (seconds(span.start), seconds(span.end));
-    let pause_before = if span.start > 0 { PAUSE_SAMPLES } else { 0 };
-    let cut_in_speech = span.end == window.len() && window.len() >= MAX_CUT_SAMPLES;
-    let pause_after = if cut_in_speech { 0 } else { PAUSE_SAMPLES };
+    let said_alone = span.start > 0 && span.end < window.len();
+    let pause = if said_alone { PAUSE_SAMPLES } else { 0 };
 
-    let mut audio = vec![0.0; pause_before];
+    let mut audio = vec![0.0; pause];
     audio.extend_from_slice(&window[span]);
-    audio.resize((audio.len() + pause_after).max(MIN_INFERENCE_SAMPLES), 0.0);
+    audio.resize((audio.len() + pause).max(MIN_INFERENCE_SAMPLES), 0.0);
     let result = decode(audio)?;
     // A final full stop can be timed inside the added silence.
     let window_time = |decoded: f32| {
-        (lead_seconds + f64::from(decoded) - seconds(pause_before)).clamp(lead_seconds, end_seconds)
+        (lead_seconds + f64::from(decoded) - seconds(pause)).clamp(lead_seconds, end_seconds)
     };
 
     if crate::debug::transcription_debug_enabled() {
@@ -283,7 +283,7 @@ mod tests {
             heard("And choose French.", 0.0, 2.0),
         );
         let decoded = decoded.expect("the window holds speech");
-        assert!((2.5..=2.85).contains(&decoded), "{decoded} s decoded");
+        assert!((2.0..=2.35).contains(&decoded), "{decoded} s decoded");
         assert_eq!(segments[0].text, "And choose French.");
     }
 
@@ -329,13 +329,30 @@ mod tests {
         assert!(decoded == [&pause, &window[span], &pause].concat());
     }
 
-    /// Silence next to a word cut in two makes the decoder invent the rest.
+    /// Silence added to a piece of a longer dictation makes the decoder answer
+    /// in English, lose words, or invent a "Thank you.".
     #[test]
-    fn no_silence_is_added_where_continuous_speech_was_cut() {
+    fn no_silence_is_added_to_a_piece_of_a_longer_dictation() {
         let detector = SpeechDetector::default();
-        let seconds = |window: &[f32]| decode_with(&detector, window, heard("Mot.", 0.0, 1.0)).0;
-        assert_eq!(seconds(&speech(7.0)), Some(7.0));
-        assert_eq!(seconds(&speech(2.0)), Some(2.5));
+        for (piece, window) in [
+            ("cut without a pause", speech(7.0)),
+            (
+                "first, cut at a pause",
+                [silence(1.0), speech(4.0)].concat(),
+            ),
+            ("last, after a cut", [speech(1.0), silence(2.0)].concat()),
+            ("between two cuts", speech(5.0)),
+        ] {
+            let span = detector.speech_span(&window).unwrap();
+            let mut decoded = vec![];
+            decode_window(&detector, &window, |audio| {
+                decoded = audio;
+                Ok(heard("Mot.", 0.0, 1.0))
+            })
+            .unwrap();
+            // Not assert_eq: a failure would print every sample.
+            assert!(decoded == window[span], "{piece}");
+        }
     }
 
     #[test]
@@ -405,7 +422,10 @@ mod tests {
             decode_with(&detector, &remainder, heard("Yeah.", 0.0, 0.3)).0
         };
         assert_eq!(flushed(room_tone(0.3)), None);
-        assert_eq!(flushed(spoken[start..start + 4_800].to_vec()), Some(1.0));
+        assert_eq!(
+            flushed(spoken[start..start + 4_800].to_vec()),
+            Some(MIN_INFERENCE_SAMPLES as f64 / f64::from(PARAKEET_SAMPLE_RATE))
+        );
     }
 
     #[test]
