@@ -1,6 +1,6 @@
-//! Shared batch-window cutting for Whisper and Parakeet.
+//! Shared batch-window cutting for Whisper, Parakeet and Cohere.
 //!
-//! Both engines are stateless per window. Fixed 5 s non-overlapping cuts
+//! These engines are stateless per window. Fixed 5 s non-overlapping cuts
 //! split words at the boundary (`data | platform`, `Snow | flake`) and
 //! push Parakeet into inventing a completion (`The next one is the same
 //! thing.`). Cut on a silence gap in [4 s, 7 s] instead; if none, cut at
@@ -12,7 +12,7 @@ use std::time::{Duration, Instant};
 use super::speech_window::SPEECH_FRAME_RMS;
 use super::{EngineError, TranscriptionSegment};
 
-/// Whisper / Parakeet sample rate.
+/// Whisper / Parakeet / Cohere sample rate.
 pub const SAMPLE_RATE: u32 = 16_000;
 
 /// Audio delivery hop, independent of the final inference-window length.

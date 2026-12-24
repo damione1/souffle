@@ -516,14 +516,19 @@ mod tests {
     #[test]
     fn each_model_understands_exactly_its_interface_languages() {
         use souffle_lib::engine::{
-            KYUTAI_MODEL_2_6B_ID, KYUTAI_MODEL_ID, PARAKEET_MODEL_TDT_06B_V3_ID,
-            PARAKEET_MODEL_ULTRA_ID, WHISPER_MODEL_TURBO_ID, WHISPER_MODEL_TURBO_Q5_ID,
+            COHERE_MODEL_TRANSCRIBE_2_NANO_ID, KYUTAI_MODEL_2_6B_ID, KYUTAI_MODEL_ID,
+            PARAKEET_MODEL_TDT_06B_V3_ID, PARAKEET_MODEL_ULTRA_ID, WHISPER_MODEL_TURBO_ID,
+            WHISPER_MODEL_TURBO_Q5_ID,
         };
         let catalog = souffle_lib::commands::transcription_catalog_from_settings(
             &souffle_lib::settings::AppSettings::default(),
         )
         .unwrap();
         let options = list_available_model_options(&catalog);
+        let without_russian = UiLocale::ALL
+            .into_iter()
+            .filter(|locale| !matches!(locale, UiLocale::Ru | UiLocale::Uk))
+            .collect::<Vec<_>>();
         for (model, understood) in [
             (KYUTAI_MODEL_ID, &[UiLocale::En, UiLocale::Fr][..]),
             (KYUTAI_MODEL_2_6B_ID, &[UiLocale::En]),
@@ -531,6 +536,7 @@ mod tests {
             (WHISPER_MODEL_TURBO_Q5_ID, &UiLocale::ALL),
             (PARAKEET_MODEL_ULTRA_ID, &UiLocale::ALL),
             (PARAKEET_MODEL_TDT_06B_V3_ID, &UiLocale::ALL),
+            (COHERE_MODEL_TRANSCRIBE_2_NANO_ID, &without_russian),
         ] {
             let option = options.iter().find(|o| o.model_id == model).unwrap();
             for locale in UiLocale::ALL {

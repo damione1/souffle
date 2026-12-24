@@ -660,6 +660,30 @@ mod tests {
         );
     }
 
+    // SOU-423 AC5
+    #[test]
+    fn cohere_nano_downloads_the_pinned_revision() {
+        use crate::engine::{
+            COHERE_ENGINE_ID, resolve_transcription_artifact, resolve_transcription_profile,
+        };
+        let profile = resolve_transcription_profile(Some(COHERE_ENGINE_ID), None, None).unwrap();
+        let artifact = resolve_transcription_artifact(&profile).unwrap();
+        let urls: Vec<String> = artifact
+            .required_files
+            .iter()
+            .map(|file| hf_download_url(&artifact.repository, file, artifact.revision.as_deref()))
+            .collect();
+        let base = "https://huggingface.co/damgoe/cohere-transcribe-2.0-nano-onnx-int8/resolve/c34bf692ae11a1c134899d7ebecf25485557eff1";
+        assert_eq!(
+            urls,
+            [
+                format!("{base}/encoder_model_quantized.onnx"),
+                format!("{base}/decoder_model_merged_quantized.onnx"),
+                format!("{base}/tokenizer.json"),
+            ]
+        );
+    }
+
     #[test]
     fn delete_model_files_nonexistent_dir_ok() {
         assert!(delete_model_files(std::path::Path::new("/nonexistent/delete/test")).is_ok());

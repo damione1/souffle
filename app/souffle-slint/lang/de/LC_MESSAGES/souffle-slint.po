@@ -1265,6 +1265,10 @@ msgstr "Wir empfehlen stattdessen {}."
 msgid "transcription.model.deprecated.name"
 msgstr "{} (veraltet)"
 
+#: ui/components/transcription_labels.slint
+msgid "transcription.model.limit.noRussianAndMaySwitchLanguage"
+msgstr "Kein Russisch/Ukrainisch; einzelne Wörter evtl. in anderer Sprache"
+
 #: ui/components/transcription_labels.slint:17
 msgid "transcription.appleSpeech.name"
 msgstr "Apple Speech"

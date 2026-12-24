@@ -1265,6 +1265,10 @@ msgstr "We raden in plaats daarvan {} aan."
 msgid "transcription.model.deprecated.name"
 msgstr "{} (verouderd)"
 
+#: ui/components/transcription_labels.slint
+msgid "transcription.model.limit.noRussianAndMaySwitchLanguage"
+msgstr "Geen Russisch of Oekraïens; los woord soms in andere taal"
+
 #: ui/components/transcription_labels.slint:17
 msgid "transcription.appleSpeech.name"
 msgstr "Apple Speech"

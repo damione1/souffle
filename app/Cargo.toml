@@ -110,13 +110,13 @@ rusqlite = { version = "0.33", features = ["bundled-full"] }
 # NFD + strip-marks fold the frontend matcher applies.
 unicode-normalization = "0.1"
 
-# Silero VAD + Parakeet (both share the bundled ONNX Runtime dylib via ort
+# Silero VAD + Parakeet + Cohere (all share the bundled ONNX Runtime dylib via ort
 # load-dynamic: never link onnxruntime statically here, its protobuf copy
 # corrupts sentencepiece's; see commit 508f3a4). parakeet-rs pins its ort
 # release exactly, so the two versions move together. api-24 is the level of
 # the bundled libonnxruntime 1.24: ort refuses a library older than its level.
 ort = { version = "=2.0.0-rc.15", default-features = false, features = ["load-dynamic", "api-24", "tracing"] }
-parakeet-rs = { version = "=0.5.0", default-features = false, features = ["load-dynamic"] }
+parakeet-rs = { version = "=0.5.0", default-features = false, features = ["load-dynamic", "cohere"] }
 strsim = "0.11"
 regex = "1"
 

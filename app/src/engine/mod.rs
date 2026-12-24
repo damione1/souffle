@@ -1,6 +1,7 @@
 pub mod apple_speech;
 mod batch_session;
 pub mod batch_windows;
+pub mod cohere;
 mod hallucination;
 pub mod kyutai;
 pub mod parakeet;
@@ -21,6 +22,8 @@ pub const WHISPER_MODEL_TURBO_Q5_ID: &str = "turbo-q5";
 pub const PARAKEET_ENGINE_ID: &str = "parakeet";
 pub const PARAKEET_MODEL_ULTRA_ID: &str = "parakeet-ultra";
 pub const PARAKEET_MODEL_TDT_06B_V3_ID: &str = "parakeet-tdt-0.6b-v3";
+pub const COHERE_ENGINE_ID: &str = "cohere";
+pub const COHERE_MODEL_TRANSCRIBE_2_NANO_ID: &str = "transcribe-2.0-nano";
 pub const CANDLE_BACKEND_ID: &str = "candle";
 pub const WHISPER_RS_BACKEND_ID: &str = "whisper-rs";
 pub const CTRANSLATE2_BACKEND_ID: &str = "ctranslate2";
@@ -41,6 +44,7 @@ const WHISPER_TURBO_GGML_ARTIFACT_ID: &str = "hf-ggml-large-v3-turbo";
 const WHISPER_TURBO_Q5_GGML_ARTIFACT_ID: &str = "hf-ggml-large-v3-turbo-q5-0";
 const PARAKEET_ULTRA_ONNX_ARTIFACT_ID: &str = "hf-onnx-parakeet-ultra";
 const PARAKEET_TDT_06B_V3_ONNX_ARTIFACT_ID: &str = "hf-onnx-parakeet-tdt-0-6b-v3";
+const COHERE_TRANSCRIBE_2_NANO_ONNX_ARTIFACT_ID: &str = "hf-onnx-cohere-transcribe-2-0-nano";
 
 /// The languages of https://github.com/openai/whisper/blob/main/whisper/tokenizer.py
 /// that `large-v3-turbo` knows.
@@ -59,6 +63,11 @@ const WHISPER_LARGE_V3_LANGUAGES: [&str; 100] = [
 const PARAKEET_TDT_06B_V3_LANGUAGES: [&str; 25] = [
     "bg", "hr", "cs", "da", "nl", "en", "et", "fi", "fr", "de", "el", "hu", "it", "lv", "lt", "mt",
     "pl", "pt", "ro", "sk", "sl", "es", "sv", "ru", "uk",
+];
+
+/// The languages of https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano
+const COHERE_TRANSCRIBE_2_LANGUAGES: [&str; 14] = [
+    "ar", "de", "el", "en", "es", "fr", "it", "ja", "ko", "nl", "pl", "pt", "vi", "zh",
 ];
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize, PartialEq, Eq)]
@@ -269,6 +278,9 @@ pub enum ModelLimit {
     /// 25 against 100, from their `supported_languages`.
     FewerLanguagesThanWhisper,
     MacLanguageOnly,
+    /// Model card for the languages. Measured, SOU-412: 3 of 65 sounds under
+    /// 4 s came out in another language.
+    NoRussianAndMaySwitchLanguage,
 }
 
 #[derive(Debug, Clone, Copy, serde::Serialize, serde::Deserialize, PartialEq, Eq)]
@@ -603,6 +615,12 @@ pub fn transcription_engine_catalog() -> Vec<TranscriptionEngineDescriptor> {
             ],
         },
         TranscriptionEngineDescriptor {
+            id: COHERE_ENGINE_ID.to_string(),
+            label: "Cohere".to_string(),
+            description: "Cohere speech recognition family with multilingual transcription, punctuation, and capitalization.".to_string(),
+            models: vec![cohere_transcribe_2_nano_model_descriptor()],
+        },
+        TranscriptionEngineDescriptor {
             id: APPLE_SPEECH_ENGINE_ID.into(), label: "Apple Speech".into(),
             description: "On-device transcription using system-managed SpeechAnalyzer assets.".into(),
             models: vec![apple_speech_model_descriptor()],
@@ -763,6 +781,7 @@ pub fn create_engine(
         (KYUTAI_ENGINE_ID, CANDLE_BACKEND_ID) => Ok(Box::new(kyutai::KyutaiEngine::new())),
         (WHISPER_ENGINE_ID, WHISPER_RS_BACKEND_ID) => Ok(Box::new(whisper::WhisperEngine::new())),
         (PARAKEET_ENGINE_ID, ORT_BACKEND_ID) => Ok(Box::new(parakeet::ParakeetEngine::new())),
+        (COHERE_ENGINE_ID, ORT_BACKEND_ID) => Ok(Box::new(cohere::CohereEngine::new())),
         (APPLE_SPEECH_ENGINE_ID, APPLE_SPEECH_BACKEND_ID) => {
             resolve_transcription_selection(&profile.selection())?;
             Ok(Box::new(apple_speech::AppleSpeechEngine::default()))
@@ -795,7 +814,9 @@ pub fn declared_capture(profile: &TranscriptionProfile) -> Option<DeclaredCaptur
     };
     let audio = match (profile.engine_id.as_str(), profile.backend_id.as_str()) {
         (KYUTAI_ENGINE_ID, CANDLE_BACKEND_ID) => kyutai_audio_requirements(),
-        (WHISPER_ENGINE_ID, WHISPER_RS_BACKEND_ID) | (PARAKEET_ENGINE_ID, ORT_BACKEND_ID) => batch,
+        (WHISPER_ENGINE_ID, WHISPER_RS_BACKEND_ID)
+        | (PARAKEET_ENGINE_ID, ORT_BACKEND_ID)
+        | (COHERE_ENGINE_ID, ORT_BACKEND_ID) => batch,
         _ => return None,
     };
     Some(DeclaredCapture {
@@ -1170,6 +1191,68 @@ fn parakeet_ort_backend(
         assets: ModelAssetSource::Files {
             artifacts: vec![artifact],
         },
+    }
+}
+
+fn cohere_transcribe_2_nano_model_descriptor() -> TranscriptionModelDescriptor {
+    const SIZE_BYTES: u64 = 519_045_076;
+    TranscriptionModelDescriptor {
+        id: COHERE_MODEL_TRANSCRIBE_2_NANO_ID.to_string(),
+        label: "Transcribe 2.0 Nano".to_string(),
+        localized_labels: Default::default(),
+        description: "Multilingual Cohere model (14 languages incl. French and English) with punctuation and capitalization. Quantized int8, CPU inference.".to_string(),
+        lifecycle: ModelLifecycle::Current,
+        highlights: ModelHighlights {
+            strengths: vec![ModelStrength::ManyLanguages],
+            limit: ModelLimit::NoRussianAndMaySwitchLanguage,
+        },
+        download_size_bytes: Some(SIZE_BYTES),
+        recommended_memory_bytes: Some(3_000_000_000),
+        supported_languages: COHERE_TRANSCRIBE_2_LANGUAGES.map(String::from).to_vec(),
+        capabilities: TranscriptionCapabilities {
+            supports_streaming: false,
+            supports_batch_transcription: true,
+            supports_language_auto_detect: true,
+            supports_word_timestamps: false,
+            supports_partial_results: true,
+        },
+        audio_input: AudioInputRequirements {
+            sample_rate_hz: batch_windows::SAMPLE_RATE,
+            channels: 1,
+            chunk_size_samples: batch_windows::CHUNK_SAMPLES as u32,
+        },
+        available_in_app: true,
+        availability_note: None,
+        backends: vec![TranscriptionRuntimeBackendDescriptor {
+            id: ORT_BACKEND_ID.to_string(),
+            label: "ONNX Runtime".to_string(),
+            description:
+                "ONNX Runtime via parakeet-rs, sharing the app's bundled dynamic runtime."
+                    .to_string(),
+            recommended: true,
+            available_in_app: true,
+            availability_note: None,
+            assets: ModelAssetSource::Files {
+                artifacts: vec![ModelArtifactDescriptor {
+                    id: COHERE_TRANSCRIBE_2_NANO_ONNX_ARTIFACT_ID.to_string(),
+                    label: "Hugging Face".to_string(),
+                    description: "ONNX conversion (int8) of CohereLabs/cohere-transcribe-2.0-nano."
+                        .to_string(),
+                    provider: "huggingface".to_string(),
+                    repository: "damgoe/cohere-transcribe-2.0-nano-onnx-int8".to_string(),
+                    revision: Some("c34bf692ae11a1c134899d7ebecf25485557eff1".to_string()),
+                    file_format: "onnx".to_string(),
+                    download_size_bytes: Some(SIZE_BYTES),
+                    required_files: vec![
+                        "encoder_model_quantized.onnx".to_string(),
+                        "decoder_model_merged_quantized.onnx".to_string(),
+                        "tokenizer.json".to_string(),
+                    ],
+                }],
+            },
+        }],
+        unavailable_reason: None,
+        recommended_backend_id: ORT_BACKEND_ID.to_string(),
     }
 }
 
@@ -1549,6 +1632,24 @@ mod tests {
         assert!(!artifact.required_files.iter().any(|f| f == "config.json"));
     }
 
+    // SOU-423 AC2
+    #[test]
+    fn cohere_nano_runs_on_its_own_files() {
+        let profile = resolve_transcription_profile(Some(COHERE_ENGINE_ID), None, None).unwrap();
+        assert_eq!(profile.model_id, COHERE_MODEL_TRANSCRIBE_2_NANO_ID);
+        assert_eq!(profile.backend_id, ORT_BACKEND_ID);
+        assert!(create_engine(&profile).is_ok());
+        let artifact = resolve_transcription_artifact(&profile).unwrap();
+        assert_eq!(
+            artifact.required_files,
+            [
+                "encoder_model_quantized.onnx",
+                "decoder_model_merged_quantized.onnx",
+                "tokenizer.json",
+            ]
+        );
+    }
+
     #[test]
     fn resolve_profile_trims_whitespace() {
         let p = resolve_transcription_profile(
@@ -1739,6 +1840,12 @@ mod tests {
             resolve_transcription_profile(
                 Some(PARAKEET_ENGINE_ID),
                 Some(PARAKEET_MODEL_ULTRA_ID),
+                Some(ORT_BACKEND_ID),
+            )
+            .unwrap(),
+            resolve_transcription_profile(
+                Some(COHERE_ENGINE_ID),
+                Some(COHERE_MODEL_TRANSCRIBE_2_NANO_ID),
                 Some(ORT_BACKEND_ID),
             )
             .unwrap(),

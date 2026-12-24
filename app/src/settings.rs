@@ -1724,6 +1724,7 @@ mod tests {
             ("", ["whisper", "turbo", "whisper-rs"]),
             ("kyutai", ["kyutai", "stt-1b-en_fr", "candle"]),
             ("parakeet", ["parakeet", "parakeet-tdt-0.6b-v3", "onnx-ort"]),
+            ("cohere", ["cohere", "transcribe-2.0-nano", "onnx-ort"]),
         ] {
             let clean = AppSettings {
                 transcription_engine_id: engine.into(),

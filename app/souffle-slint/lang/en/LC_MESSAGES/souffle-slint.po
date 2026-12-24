@@ -1057,6 +1057,10 @@ msgstr "We recommend {} instead."
 msgid "transcription.model.deprecated.name"
 msgstr "{} (deprecated)"
 
+#: ui/components/transcription_labels.slint
+msgid "transcription.model.limit.noRussianAndMaySwitchLanguage"
+msgstr "No Russian or Ukrainian; a lone word may come out in another language"
+
 #: ui/components/mic_stall_banner.slint:15
 msgid "recording.microphone.stillStalled"
 msgstr ""

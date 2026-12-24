@@ -1285,6 +1285,10 @@ msgstr "Натомість радимо {}."
 msgid "transcription.model.deprecated.name"
 msgstr "{} (застаріла)"
 
+#: ui/components/transcription_labels.slint
+msgid "transcription.model.limit.noRussianAndMaySwitchLanguage"
+msgstr "Без російської й української; одне слово може вийти іншою мовою"
+
 #: ui/components/transcription_labels.slint:17
 msgid "transcription.appleSpeech.name"
 msgstr "Apple Speech"
