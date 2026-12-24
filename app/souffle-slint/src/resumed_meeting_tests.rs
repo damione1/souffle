@@ -4,10 +4,11 @@ use crate::failures_tests::MEETING;
 use crate::new_meeting_tests::{FAILURE, Starts};
 use crate::resumed_meeting::Resuming;
 use crate::{NotesSaveState, RecordingMode, TimelineKind};
+use souffle_lib::state_machine::{AppStateMachine, FailureSource};
 use std::sync::atomic::AtomicBool;
 
 /// A resume asked for on the page of the meeting. As for a new meeting, its
-/// end is played by [`Self::fail`].
+/// end is played by [`Self::fail`] or [`Self::succeed`].
 pub(crate) struct Resume<'a> {
     starts: &'a Starts,
     resuming: Resuming,
@@ -41,6 +42,19 @@ impl<'a> Resume<'a> {
         let window = self.starts.window();
         assert_eq!(window.get_recording_mode(), RecordingMode::Idle);
         assert_eq!(window.get_meeting_detail_resume_error(), FAILURE);
+    }
+
+    fn succeed(&self) {
+        self.starts.machine(AppStateMachine::RecordingMeeting {
+            profile: souffle_lib::engine::default_transcription_profile(),
+            session_id: 1,
+            meeting_id: MEETING.into(),
+        });
+        self.settle(Ok(()));
+        assert_eq!(
+            self.starts.window().get_recording_mode(),
+            RecordingMode::Meeting
+        );
     }
 }
 
@@ -129,4 +143,41 @@ fn a_meeting_that_cannot_be_read_does_not_resume() {
     assert_eq!(window.get_recording_mode(), RecordingMode::Idle);
     assert_ne!(window.get_meeting_detail_resume_error(), "");
     assert_eq!(window.get_meeting_detail_notes(), "agenda");
+}
+
+/// A resume whose session dies after more notes were typed.
+fn resumed_session_dies(starts: &Starts) {
+    Resume::ask(starts).succeed();
+    starts.type_notes("agenda, call Camille");
+    let state = &starts.fixture.state;
+    state.abort_active_session(FailureSource::Model, "The engine is gone".into());
+    crate::settle_failed_stop(starts.window(), state, "The engine is gone".into());
+}
+
+/// The page was open under the recording. Editing it from the older notes would
+/// erase those of the session.
+#[test]
+fn the_page_shows_the_notes_of_a_resumed_session_that_died() {
+    let starts = with_notes("agenda");
+    resumed_session_dies(&starts);
+
+    assert_eq!(starts.stored().as_deref(), Some("agenda, call Camille"));
+    let window = starts.window();
+    assert_eq!(window.get_meeting_detail_notes(), "agenda, call Camille");
+    assert_eq!(
+        window.get_meeting_detail_resume_error(),
+        "The engine is gone"
+    );
+}
+
+#[test]
+fn notes_of_a_dead_session_that_cannot_be_stored_stay_on_the_page() {
+    let starts = with_notes("agenda");
+    starts.fixture.refuse("UPDATE", "meetings");
+    resumed_session_dies(&starts);
+
+    let window = starts.window();
+    assert_eq!(window.get_meeting_detail_notes(), "agenda, call Camille");
+    let message = window.get_meeting_detail_resume_error();
+    assert!(message.contains("refused"), "{message}");
 }

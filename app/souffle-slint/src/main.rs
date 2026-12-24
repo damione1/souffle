@@ -3003,17 +3003,34 @@ fn dictation_transcript_disposition(
 
 /// A meeting that failed to stop, or whose session died: its recording view
 /// closes all the same, once the notes typed since the last autosave are saved.
+/// The page it was resumed from is read again: it shows the meeting as it was
+/// before, and editing those older notes would erase the newer ones.
 fn settle_failed_stop(window: &MainWindow, handle: &AppHandle, mut error: String) {
     tracing::error!("Failed to stop meeting: {}", log_safe(&error));
+    let page = window.get_active_meeting_id();
+    let mut unsaved_on_page = None;
     if let Some(meeting_id) = handle.take_lost_meeting() {
-        let notes = window.get_live_notes().to_string();
-        match souffle_lib::commands::save_meeting_notes(Arc::clone(handle), meeting_id, Some(notes))
-        {
+        let notes = window.get_live_notes();
+        let on_page = page == meeting_id.as_str();
+        match souffle_lib::commands::save_meeting_notes(
+            Arc::clone(handle),
+            meeting_id,
+            Some(notes.to_string()),
+        ) {
             Ok(()) => window.set_live_notes("".into()),
-            Err(e) => error = format!("{error} {}", UserAction::SaveNotes.failed(e)),
+            Err(e) => {
+                error = format!("{error} {}", UserAction::SaveNotes.failed(e));
+                unsaved_on_page = on_page.then_some(notes);
+            }
         }
     }
     set_recording_idle(window);
+    if !page.is_empty() {
+        window.invoke_timeline_item_opened(TimelineKind::Meeting, page);
+    }
+    if let Some(notes) = unsaved_on_page {
+        window.set_meeting_detail_notes(notes);
+    }
     show_meeting_failure(window, error.into());
     refresh_timeline(window, handle);
 }

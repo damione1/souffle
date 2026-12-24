@@ -103,7 +103,7 @@ impl Starts {
         });
     }
 
-    fn machine(&self, machine: AppStateMachine) {
+    pub(crate) fn machine(&self, machine: AppStateMachine) {
         *self.fixture.state.machine.lock().unwrap() = machine;
     }
 
