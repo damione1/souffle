@@ -2661,6 +2661,33 @@ mod tests {
         ]);
     }
 
+    /// SOU-399 AC2, AC5
+    #[test]
+    fn a_denied_infinitive_stays_denied() {
+        for style in [TEMPLATE_EMAIL, TEMPLATE_BULLETS, TEMPLATE_CHAT] {
+            let said = "dis-lui de pas envoyer le contrat avant lundi";
+            let flipped = "Veuillez lui demander d'envoyer le contrat avant lundi.";
+            assert_eq!(judge_shipped(style, said, flipped).0, said, "{style}");
+
+            for (said, answer) in [
+                (
+                    said,
+                    "Veuillez lui demander de ne pas envoyer le contrat avant lundi.",
+                ),
+                (
+                    "merci de pas envoyer le dossier avant lundi",
+                    "Veuillez ne pas envoyer le dossier avant lundi, merci.",
+                ),
+                (
+                    "je pars tôt demain pour pas être en retard",
+                    "Je pars tôt demain afin d'être à l'heure.",
+                ),
+            ] {
+                assert_eq!(judge_shipped(style, said, answer).0, answer, "{style}");
+            }
+        }
+    }
+
     /// SOU-399 AC5
     #[test]
     fn a_polite_rewording_without_the_negated_word_is_no_flip() {

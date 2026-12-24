@@ -173,6 +173,10 @@ impl Clause {
             // They may be the subject of the verb that follows.
             "personne" | "rien" => verb.into_iter().chain(after).collect(),
             "aucun" | "aucune" => after.or(verb).into_iter().collect(),
+            // "Dis-lui de pas venir": an infinitive comes after its denial.
+            _ if matches!(self.before(index, 1), "ne" | "de" | "pour") => {
+                after.into_iter().collect()
+            }
             _ => match verb {
                 // "Faut pas oublier" may become "il faut penser à".
                 Some(verb) if is_modal(verb) && !after.is_some_and(|w| w.starts_with("oubli")) => {
@@ -322,7 +326,10 @@ fn is_grammar(word: &str) -> bool {
 fn is_auxiliary(word: &str) -> bool {
     matches!(
         word,
-        "ai" | "as"
+        "avoir"
+            | "etre"
+            | "ai"
+            | "as"
             | "a"
             | "avons"
             | "avez"
