@@ -230,6 +230,9 @@ impl PillPresentation {
 #[derive(Debug)]
 struct PillModel {
     hold: Option<Hold>,
+    /// The dictation still ending while `hold` says that the next one was too
+    /// short. It then has the pill back.
+    under_nudge: Option<Hold>,
     last_hold_id: u64,
     /// Last `recording` value observed by `sync`, for its rising edge.
     was_recording: bool,
@@ -247,6 +250,7 @@ impl PillModel {
     const fn new() -> Self {
         Self {
             hold: None,
+            under_nudge: None,
             last_hold_id: 0,
             was_recording: false,
             shown: false,
@@ -301,16 +305,22 @@ impl PillModel {
 
     fn begin_hold(&mut self, kind: PillHoldKind) -> u64 {
         self.last_hold_id += 1;
-        self.hold = Some(Hold {
+        let previous = self.hold.replace(Hold {
             id: self.last_hold_id,
             kind: Some(kind),
         });
+        self.under_nudge = if kind == PillHoldKind::TooShort {
+            self.under_nudge.or(previous)
+        } else {
+            None
+        };
         self.last_hold_id
     }
 
     /// `false` when `id` no longer owns the pill: a later dictation does.
     fn update_hold(&mut self, id: u64, kind: PillHoldKind) -> bool {
-        match self.hold.as_mut().filter(|hold| hold.id == id) {
+        let held = [&mut self.hold, &mut self.under_nudge];
+        match held.into_iter().flatten().find(|hold| hold.id == id) {
             Some(hold) => {
                 hold.kind = Some(kind);
                 true
@@ -321,7 +331,10 @@ impl PillModel {
 
     fn end_hold(&mut self, id: u64) -> bool {
         if self.hold.is_some_and(|hold| hold.id == id) {
-            self.hold = None;
+            self.hold = self.under_nudge.take();
+            true
+        } else if self.under_nudge.is_some_and(|hold| hold.id == id) {
+            self.under_nudge = None;
             true
         } else {
             false
@@ -336,15 +349,20 @@ impl PillModel {
             if recording == Some(Recording::Meeting) {
                 // A meeting never holds: whatever is left is stale.
                 self.hold = None;
-            } else if let Some(hold) = self.hold.as_mut()
-                && hold.kind.is_some_and(gives_way_to_recording)
-            {
+                self.under_nudge = None;
+            } else {
                 // The session the hold waited for exists: what it said no
                 // longer applies, even if that session ends without the
                 // dictation releasing it (an abort, the system going to
                 // sleep). A hold already past that point (the user stopped
                 // while the model was loading) keeps its message.
-                hold.kind = None;
+                for hold in [&mut self.hold, &mut self.under_nudge]
+                    .into_iter()
+                    .flatten()
+                    .filter(|hold| hold.kind.is_some_and(gives_way_to_recording))
+                {
+                    hold.kind = None;
+                }
             }
         }
         self.was_recording = now_recording;
@@ -1413,6 +1431,51 @@ mod tests {
         assert_eq!(hud.seen.last(), Some(&Some(P::LoadingListening)));
         hud.end(second, &ready());
         assert_eq!(hud.seen.last(), Some(&None));
+    }
+
+    /// SOU-389 AC2, SOU-326: a hold released before its dictation could start
+    /// is said over the one still ending, which then has the pill back.
+    #[test]
+    fn a_nudge_gives_the_pill_back_to_the_dictation_that_still_ends() {
+        let mut hud = Hud::new();
+        let ending = hud.begin(PillHoldKind::Starting, &ready());
+        hud.sync(&dictating());
+        hud.update(ending, PillHoldKind::Finalizing, &dictating());
+        hud.sync(&stopping());
+
+        let first = hud.begin(PillHoldKind::TooShort, &stopping());
+        let second = hud.begin(PillHoldKind::TooShort, &stopping());
+        hud.update(ending, PillHoldKind::Polishing, &ready());
+        hud.end(first, &ready());
+        assert_eq!(hud.presenting, P::TooShort);
+        hud.end(second, &ready());
+        assert_eq!(hud.seen.last(), Some(&Some(P::Polishing)));
+        hud.update(ending, PillHoldKind::OriginalKept, &ready());
+        assert_eq!(hud.presenting, P::OriginalKept);
+        hud.end(ending, &ready());
+        assert!(!hud.on_screen);
+        hud.assert_shown_once();
+    }
+
+    /// What a nudge covers does not come back once it is over, nor once
+    /// something else has the pill.
+    #[test]
+    fn a_nudge_does_not_bring_back_a_dictation_that_has_ended() {
+        let hidden_after = |meanwhile: fn(&mut Hud, u64)| {
+            let mut hud = Hud::new();
+            let covered = hud.begin(PillHoldKind::Starting, &ready());
+            let nudge = hud.begin(PillHoldKind::TooShort, &ready());
+            meanwhile(&mut hud, covered);
+            hud.end(nudge, &ready());
+            assert!(!hud.on_screen);
+        };
+        hidden_after(|hud, covered| hud.end(covered, &ready()));
+        hidden_after(|hud, _| hud.sync(&dictating()));
+        hidden_after(|hud, _| hud.sync(&in_meeting()));
+        hidden_after(|hud, _| {
+            let later = hud.begin(PillHoldKind::Starting, &ready());
+            hud.end(later, &ready());
+        });
     }
 
     #[test]
