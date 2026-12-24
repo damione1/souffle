@@ -1266,8 +1266,24 @@ msgid "transcription.model.limit.moreWrongWordsThanWhisper"
 msgstr "Більше хибних слів, ніж у Whisper у наших тестах"
 
 #: ui/components/transcription_labels.slint
+msgid "transcription.model.limit.fewerLanguagesThanWhisper"
+msgstr "Менше мов, ніж у Whisper"
+
+#: ui/components/transcription_labels.slint
 msgid "transcription.model.limit.macLanguageOnly"
 msgstr "Одна мова за раз: мова вашого Mac"
+
+#: ui/components/model_choice.slint
+msgid "transcription.model.deprecated"
+msgstr "Застаріла"
+
+#: ui/components/model_choice.slint
+msgid "transcription.model.deprecated.advice"
+msgstr "Натомість радимо {}."
+
+#: ui/components/transcription_labels.slint
+msgid "transcription.model.deprecated.name"
+msgstr "{} (застаріла)"
 
 #: ui/components/transcription_labels.slint:17
 msgid "transcription.appleSpeech.name"

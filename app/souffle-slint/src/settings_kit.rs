@@ -95,6 +95,7 @@ pub(crate) fn new_window() -> Result<MainWindow, slint::PlatformError> {
             } else {
                 translations.invoke_display(label)
             };
+            let text = models.invoke_option_name(text, id.clone());
             slint_kit::SelectOption {
                 description: models.invoke_option_description(id.clone()).into(),
                 ..slint_kit::SelectOption::new(id, text)

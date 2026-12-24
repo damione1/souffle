@@ -1246,7 +1246,23 @@ msgid "transcription.model.limit.moreWrongWordsThanWhisper"
 msgstr ""
 
 #: ui/components/transcription_labels.slint
+msgid "transcription.model.limit.fewerLanguagesThanWhisper"
+msgstr ""
+
+#: ui/components/transcription_labels.slint
 msgid "transcription.model.limit.macLanguageOnly"
+msgstr ""
+
+#: ui/components/model_choice.slint
+msgid "transcription.model.deprecated"
+msgstr ""
+
+#: ui/components/model_choice.slint
+msgid "transcription.model.deprecated.advice"
+msgstr ""
+
+#: ui/components/transcription_labels.slint
+msgid "transcription.model.deprecated.name"
 msgstr ""
 
 #: ui/components/transcription_labels.slint:17
