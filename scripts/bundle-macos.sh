@@ -198,6 +198,8 @@ cp app/resources/lexicon/NOTICE.md app/resources/lexicon/SCOWL-Copyright.txt \
   "$contents/Resources/licenses/lexicon/"
 mkdir -p "$contents/Resources/licenses/parakeet"
 cp docs/licenses/parakeet-CC-BY-4.0.md "$contents/Resources/licenses/parakeet/"
+mkdir -p "$contents/Resources/licenses/cohere"
+cp docs/licenses/cohere-transcribe-Apache-2.0.md "$contents/Resources/licenses/cohere/"
 mkdir -p "$contents/Resources/licenses/gigaam"
 cp docs/licenses/gigaam-MIT.md "$contents/Resources/licenses/gigaam/"
 

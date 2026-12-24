@@ -4687,6 +4687,7 @@ mod tests {
             Box::new(crate::engine::whisper::WhisperEngine::new())
                 as Box<dyn crate::engine::TranscriptionEngine>,
             Box::new(crate::engine::parakeet::ParakeetEngine::new()),
+            Box::new(crate::engine::cohere::CohereEngine::new()),
         ] {
             let req = engine.audio_requirements();
             let frames = super::vad_hold_frames(
@@ -5196,6 +5197,7 @@ mod tests {
         for engine in [
             Box::new(crate::engine::whisper::WhisperEngine::new()) as Box<dyn TranscriptionEngine>,
             Box::new(crate::engine::parakeet::ParakeetEngine::new()),
+            Box::new(crate::engine::cohere::CohereEngine::new()),
         ] {
             let speech = Arc::new(std::sync::atomic::AtomicBool::new(true));
             let chain = crate::filter::AudioFilterChain::new(vec![Box::new(ToggleVad(
