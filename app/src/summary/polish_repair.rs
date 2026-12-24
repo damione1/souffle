@@ -137,7 +137,10 @@ fn midnight_in_digits() -> &'static Regex {
 /// "midi" and "minuit" that were said stay in words.
 fn restore_spoken_hours(transcript: &str, answer: &str) -> Result<String, PolishRejection> {
     let mut text = answer.to_string();
-    let said = normalized_words(transcript).join(" ");
+    // "Soixante-douze heures" is no twelve o'clock.
+    let said = normalized_words(transcript)
+        .join(" ")
+        .replace("soixante douze", " ");
     for (word, digits, spelled) in [
         ("midi", noon_in_digits(), &["douze heure"][..]),
         (
@@ -478,6 +481,14 @@ mod tests {
                 "{answer}"
             );
         }
+        assert_eq!(
+            repair(
+                "Réponse sous soixante-douze heures, avant midi.",
+                "Réponse sous 72 heures, avant 12 h.",
+            )
+            .as_deref(),
+            Ok("Réponse sous 72 heures, avant midi.")
+        );
         let answer = "La réunion de 12 h 30 est déplacée à 15 h.";
         assert_eq!(
             repair(
