@@ -20,6 +20,9 @@ const SPOKEN: &str = "on se voit";
 const LAST_WORDS: &str = "mardi";
 const ALL_WORDS: &str = "on se voit mardi";
 
+/// What went to the app in front, which a test must not type into.
+pub(crate) static INSERTED: Mutex<Vec<String>> = Mutex::new(Vec::new());
+
 fn segment(text: &str, start_time: f64) -> TranscriptionSegment {
     TranscriptionSegment {
         text: text.into(),
@@ -32,12 +35,19 @@ fn segment(text: &str, start_time: f64) -> TranscriptionSegment {
     }
 }
 
-/// The real recording callbacks on a real session of a scripted engine: it
-/// hears [`SPOKEN`], and [`LAST_WORDS`] only once the microphone's end has
-/// reached it. The next start is replaced by a count.
+/// Hears [`SPOKEN`], and [`LAST_WORDS`] only once the microphone's end has
+/// reached it.
+fn hearing_engine() -> MockEngine {
+    MockEngine::new()
+        .with_transcribe_response(Ok(vec![segment(SPOKEN, 0.0)]), 1)
+        .with_flush_response(Ok(vec![segment(LAST_WORDS, 1.0)]))
+}
+
+/// The real recording callbacks on a real session of a scripted engine.
 struct Dictation {
     window: MainWindow,
     state: AppHandle,
+    live: crate::LiveTranscriptState,
     microphone: crossbeam_channel::Sender<AudioMessage>,
     starts: Rc<Cell<u32>>,
     /// Kept open: a stop fails once the capture thread is gone.
@@ -47,24 +57,8 @@ struct Dictation {
 
 impl Dictation {
     fn speaking() -> Self {
-        let dictation = Self::with_engine(
-            MockEngine::new()
-                .with_transcribe_response(Ok(vec![segment(SPOKEN, 0.0)]), 1)
-                .with_flush_response(Ok(vec![segment(LAST_WORDS, 1.0)])),
-        );
-        dictation
-            .microphone
-            .send(AudioMessage::Chunk(AudioChunk {
-                queue_permit: None,
-                session_id: dictation.session(),
-                samples: vec![0.1; souffle_lib::constants::MIMI_FRAME_SIZE],
-                captured_at: std::time::Instant::now(),
-                speaker: None,
-            }))
-            .unwrap();
-        settle_until("the first words are shown", || {
-            dictation.window.get_live_text().trim() == SPOKEN
-        });
+        let dictation = Self::with_engine(hearing_engine());
+        dictation.speak();
         dictation
     }
 
@@ -72,7 +66,28 @@ impl Dictation {
         Self::with_engine(MockEngine::new())
     }
 
+    /// In progress, with a count in place of the next start.
     fn with_engine(engine: MockEngine) -> Self {
+        let dictation = Self::at_rest(engine);
+        let count = Rc::clone(&dictation.starts);
+        dictation
+            .window
+            .on_dictate_requested(move || count.set(count.get() + 1));
+        dictation
+            .window
+            .set_recording_mode(RecordingMode::Dictation);
+        let live = Arc::clone(&dictation.live);
+        souffle_lib::async_runtime::block_on(souffle_lib::commands::start_transcription(
+            Arc::clone(&dictation.state),
+            crate::live_segment_channel(dictation.window.as_weak(), live),
+            false,
+        ))
+        .unwrap();
+        dictation
+    }
+
+    /// Not started: a shortcut goes through the real start.
+    fn at_rest(engine: MockEngine) -> Self {
         let window = main_window();
         let dir = tempfile::tempdir().unwrap();
         let db = souffle_lib::db::Database::open(&dir.path().join("sleep.db")).unwrap();
@@ -122,25 +137,34 @@ impl Dictation {
             drafts,
             Arc::clone(&live),
         );
-        let starts = Rc::new(Cell::new(0));
-        let count = Rc::clone(&starts);
-        window.on_dictate_requested(move || count.set(count.get() + 1));
-
-        window.set_recording_mode(RecordingMode::Dictation);
-        souffle_lib::async_runtime::block_on(souffle_lib::commands::start_transcription(
-            Arc::clone(&state),
-            crate::live_segment_channel(window.as_weak(), live),
-            false,
-        ))
-        .unwrap();
         Self {
             window,
             state,
+            live,
             microphone,
-            starts,
+            starts: Rc::default(),
             _capture: capture,
             _dir: dir,
         }
+    }
+
+    fn speak(&self) {
+        self.send_speech();
+        settle_until("the first words are shown", || {
+            self.window.get_live_text().trim() == SPOKEN
+        });
+    }
+
+    fn send_speech(&self) {
+        self.microphone
+            .send(AudioMessage::Chunk(AudioChunk {
+                queue_permit: None,
+                session_id: self.session(),
+                samples: vec![0.1; souffle_lib::constants::MIMI_FRAME_SIZE],
+                captured_at: std::time::Instant::now(),
+                speaker: None,
+            }))
+            .unwrap();
     }
 
     fn session(&self) -> u64 {
@@ -205,6 +229,7 @@ impl Dictation {
     fn assert_offered(&self, text: &str) {
         assert_eq!(self.window.get_dictation_recovery_text(), text);
         assert_eq!(self.history(), [text]);
+        assert!(INSERTED.lock().unwrap().is_empty());
     }
 }
 
@@ -408,6 +433,32 @@ fn a_sleep_during_the_start_ends_the_dictation_once_it_has_started() {
         dictation.finish_the_drain(session);
         dictation.wait_for_the_view_to_close();
         dictation.assert_offered(ALL_WORDS);
+    });
+}
+
+/// AC5: only a sleep during the dictation keeps its text from being pasted.
+#[test]
+fn a_dictation_asked_for_after_a_sleep_is_pasted() {
+    alone(|| {
+        let dictation = Dictation::at_rest(hearing_engine());
+        dictation.sleep();
+        dictation.act(NativeAction::SystemWokeUp);
+
+        dictation.act(NativeAction::ToggleDictation);
+        settle_until("the dictation has started", || {
+            !dictation.window.get_recording_starting()
+        });
+        dictation.speak();
+        let session = dictation.session();
+        dictation.act(NativeAction::ToggleDictation);
+        dictation.finish_the_drain(session);
+        dictation.wait_for_the_view_to_close();
+        assert_eq!(dictation.window.get_dictation_recovery_text(), "");
+        settle_until("the text is pasted", || {
+            !INSERTED.lock().unwrap().is_empty()
+        });
+        assert_eq!(*INSERTED.lock().unwrap(), [ALL_WORDS]);
+        assert_eq!(dictation.history(), [ALL_WORDS]);
     });
 }
 

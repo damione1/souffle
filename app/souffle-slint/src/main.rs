@@ -2890,7 +2890,8 @@ async fn start_dictation_session(
 ) -> Result<(), String> {
     edit_learning::cancel_pending();
     let load = model_load_required(&handle).await?;
-    if souffle_lib::commands::microphone_refused().await? {
+    // Under test, macOS would answer for the terminal.
+    if !cfg!(test) && souffle_lib::commands::microphone_refused().await? {
         return Err(MICROPHONE_DENIED.into());
     }
     let captures_while_loading = load.as_ref().is_some_and(|selection| {
@@ -3239,8 +3240,14 @@ fn insert_dictation(
     dictation: SettledDictation,
     focused_app: Option<String>,
 ) -> Result<PolishOutcome, DictationFinalizeError> {
+    // A test must not type into the app in front.
+    #[cfg(test)]
+    sleep_dictation_tests::INSERTED
+        .lock()
+        .unwrap()
+        .push(dictation.text.pasted.clone());
     if cfg!(test) {
-        unreachable!("a test must not type into the app in front");
+        return Ok(dictation.outcome);
     }
     let SettledDictation {
         entry_id,
