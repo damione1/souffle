@@ -29,6 +29,9 @@ mod meeting_idle_ui;
 mod mic_stall_ui;
 mod microphone_list;
 mod model_ui;
+mod new_meeting;
+#[cfg(test)]
+mod new_meeting_tests;
 #[cfg(test)]
 mod next_dictation_tests;
 mod next_dictation_ui;
@@ -4851,13 +4854,7 @@ fn wire_callbacks(
             next_dictation_ui::cancel(&handle);
             return;
         }
-        show_recording_starting(
-            &window,
-            &live_state_req,
-            RecordingMode::Meeting,
-            &pending_stop_meeting,
-            live_notes_autosave(handle.clone()),
-        );
+        new_meeting::begin(&window, &live_state_req, &pending_stop_meeting, &handle);
         let weak = weak.clone();
         let handle = handle.clone();
         let live_state = live_state_req.clone();
@@ -4866,13 +4863,7 @@ fn wire_callbacks(
             let handle_for_accumulator = handle.clone();
             let result = start_meeting(handle, weak.clone(), live_state).await;
             if let Err(e) = weak.upgrade_in_event_loop(move |window| {
-                match settle_recording_start(&window, result) {
-                    Ok(()) => {
-                        anchor_live_elapsed_offset(&window, &handle_for_accumulator);
-                        recording_started(&window, &handle_for_accumulator, &pending_stop);
-                    }
-                    Err(e) => window.set_meeting_status_message(e.into()),
-                }
+                new_meeting::settle(&window, &handle_for_accumulator, &pending_stop, result);
             }) {
                 tracing::warn!("upgrade_in_event_loop failed (meeting): {}", log_safe(e));
             }
@@ -5794,13 +5785,7 @@ fn wire_callbacks(
         if window.get_recording_mode() != RecordingMode::Idle {
             return;
         }
-        show_recording_starting(
-            &window,
-            &live_state_cal,
-            RecordingMode::Meeting,
-            &pending_stop_cal,
-            live_notes_autosave(handle.clone()),
-        );
+        new_meeting::begin(&window, &live_state_cal, &pending_stop_cal, &handle);
         let weak = weak.clone();
         let handle = handle.clone();
         let live_state = live_state_cal.clone();
@@ -5809,13 +5794,7 @@ fn wire_callbacks(
             let handle_for_accumulator = handle.clone();
             let result = start_meeting_from_event(handle, weak.clone(), event, live_state).await;
             if let Err(e) = weak.upgrade_in_event_loop(move |window| {
-                match settle_recording_start(&window, result) {
-                    Ok(()) => {
-                        anchor_live_elapsed_offset(&window, &handle_for_accumulator);
-                        recording_started(&window, &handle_for_accumulator, &pending_stop);
-                    }
-                    Err(e) => window.set_meeting_status_message(e.into()),
-                }
+                new_meeting::settle(&window, &handle_for_accumulator, &pending_stop, result);
             }) {
                 tracing::warn!(
                     "upgrade_in_event_loop failed (calendar start): {}",
