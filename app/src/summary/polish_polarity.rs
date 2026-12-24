@@ -117,7 +117,11 @@ impl Clause {
     /// Whether the word at `index` denies the words around it.
     fn is_denial(&self, index: usize) -> bool {
         match self.word(index) {
-            "pas" => !self.is_noun(index) && self.word(index + 1) != "mal",
+            // "Il la pas vu" is "il l'a pas vu": the noun is masculine.
+            "pas" => {
+                (!self.is_noun(index) || matches!(self.before(index, 1), "la" | "ma" | "ta" | "sa"))
+                    && self.word(index + 1) != "mal"
+            }
             "jamais" => self.before(index, 1) != "si",
             "rien" | "aucun" | "aucune" => true,
             "personne" => self.personne(index) == Some(Personne::Nobody),

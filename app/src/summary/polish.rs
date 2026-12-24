@@ -2701,6 +2701,25 @@ mod tests {
         )]);
     }
 
+    /// SOU-399 AC5, with the answer of Apple Intelligence for the first.
+    #[test]
+    fn a_negation_after_a_misheard_verb_is_no_step() {
+        assert_every_style_pastes_the_rewrite(&[
+            (
+                "il la pas fait hier soir je m'en occupe",
+                "Il ne l'a pas fait hier soir, je m'en occupe.",
+            ),
+            (
+                "elle ma pas dit si le client venait demain",
+                "Elle ne m'a pas dit si le client venait demain.",
+            ),
+        ]);
+        assert_every_style_pastes_the_dictation(&[(
+            "il la pas fait hier soir je m'en occupe",
+            "Il l'a fait hier soir, je m'en occupe.",
+        )]);
+    }
+
     /// SOU-399 AC5
     #[test]
     fn a_polite_rewording_without_the_negated_word_is_no_flip() {
