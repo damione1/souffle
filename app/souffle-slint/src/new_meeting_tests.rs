@@ -1,27 +1,28 @@
 //! SOU-397: what is typed while a new meeting starts is never lost.
 use crate::failures_tests::{Fixture, MEETING};
+use crate::resumed_meeting_tests::Resume;
 use crate::settings_drafts::SettingsDraftController;
 use crate::settings_io::SettingsIoCoordinator;
 use crate::settings_values::SettingsCache;
-use crate::{LiveTranscriptState, MainWindow, NOTES_DEBOUNCE, RecordingMode, TimelineKind};
+use crate::{LiveTranscriptState, MainWindow, NOTES_DEBOUNCE, RecordingMode};
 use souffle_lib::state_machine::AppStateMachine;
 use std::rc::Rc;
 use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-const FAILURE: &str = "The model is not loaded";
+pub(crate) const FAILURE: &str = "The model is not loaded";
 
 /// The real callbacks. The model never gets ready, so the start they launch is
 /// refused before it reaches the microphone, and [`Self::fail`] or
 /// [`Self::succeed`] plays its end.
-struct Starts {
-    fixture: Fixture,
+pub(crate) struct Starts {
+    pub(crate) fixture: Fixture,
     live: LiveTranscriptState,
 }
 
 impl Starts {
-    fn new() -> Self {
+    pub(crate) fn new() -> Self {
         let fixture = Fixture::new();
         let window = &fixture.window;
         let cache = SettingsCache::with_observed(window, Default::default());
@@ -43,7 +44,7 @@ impl Starts {
         starts
     }
 
-    fn window(&self) -> &MainWindow {
+    pub(crate) fn window(&self) -> &MainWindow {
         &self.fixture.window
     }
 
@@ -51,7 +52,7 @@ impl Starts {
         self.window().get_live_notes().to_string()
     }
 
-    fn type_notes(&self, text: &str) {
+    pub(crate) fn type_notes(&self, text: &str) {
         self.window().set_live_notes(text.into());
     }
 
@@ -106,7 +107,7 @@ impl Starts {
         *self.fixture.state.machine.lock().unwrap() = machine;
     }
 
-    fn stored(&self) -> Option<String> {
+    pub(crate) fn stored(&self) -> Option<String> {
         self.fixture.state.db.load_meeting(MEETING).unwrap().notes
     }
 }
@@ -197,12 +198,9 @@ fn a_resume_neither_takes_nor_erases_the_waiting_notes() {
     starts.type_notes("typed while starting");
     starts.fail();
 
-    let window = starts.window();
-    window.invoke_timeline_item_opened(TimelineKind::Meeting, MEETING.into());
-    window.invoke_meeting_detail_resume();
-    assert!(window.get_recording_starting());
+    let resume = Resume::ask(&starts);
     assert_eq!(starts.field(), "notes of the old meeting");
-    crate::settle_recording_start(window, Err(FAILURE.into())).unwrap_err();
+    resume.fail();
     assert_eq!(starts.stored().as_deref(), Some("notes of the old meeting"));
 
     starts.ask();

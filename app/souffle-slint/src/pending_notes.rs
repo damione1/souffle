@@ -55,12 +55,41 @@ pub fn wire(window: &MainWindow, handle: AppHandle) {
 }
 
 /// Stores the notes still waiting for the autosave, if any. Every way out of
-/// the page goes through here first. The error is the message already shown:
-/// on the page of the meeting, or on Home once it is closed.
+/// the page goes through here first.
 pub fn flush(window: &MainWindow) -> Result<(), SharedString> {
-    let Some(notes) = AUTOSAVE.with(|slot| slot.borrow_mut().pending.take()) else {
-        return Ok(());
-    };
+    let pending = AUTOSAVE.with(|slot| slot.borrow_mut().pending.take());
+    pending.map_or(Ok(()), |notes| store(window, notes))
+}
+
+/// The meeting is deleted: its notes go with it.
+pub fn discard(meeting_id: &str) {
+    AUTOSAVE.with(|slot| {
+        slot.borrow_mut()
+            .pending
+            .take_if(|notes| notes.meeting_id == meeting_id);
+    });
+}
+
+/// Notes typed in the recording view, for a meeting whose page is back on
+/// screen: they go on there, stored at once. Refused, they stay in its field.
+pub fn carry_over(window: &MainWindow, handle: &AppHandle, meeting_id: &str, text: SharedString) {
+    if window.get_active_meeting_id() == meeting_id {
+        window.set_meeting_detail_notes(text.clone());
+    }
+    // The page or Home shows the failure.
+    let _ = store(
+        window,
+        PendingNotes {
+            handle: Arc::clone(handle),
+            meeting_id: meeting_id.to_string(),
+            text: text.into(),
+        },
+    );
+}
+
+/// The error is the message already shown: on the page of the meeting, or on
+/// Home once it is closed.
+fn store(window: &MainWindow, notes: PendingNotes) -> Result<(), SharedString> {
     let saved = souffle_lib::commands::save_meeting_notes(
         notes.handle,
         notes.meeting_id.clone(),

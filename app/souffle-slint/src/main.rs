@@ -45,6 +45,9 @@ mod pending_notes;
 mod pending_notes_tests;
 mod permissions_ui;
 mod quit_shutdown;
+mod resumed_meeting;
+#[cfg(test)]
+mod resumed_meeting_tests;
 mod settings_drafts;
 mod settings_instrumentation;
 mod settings_io;
@@ -762,6 +765,7 @@ fn wire_meeting_detail_delete(
         }
         match action_guards::delete_from_handler(&handle, &id) {
             Ok(()) => {
+                pending_notes::discard(&id);
                 stop_audio_player(&player, &progress_timer);
                 wake_resume_ui::detail_closed(&window, &handle, &id);
                 if stopped_by_sleep(&handle, &id) {
@@ -5378,33 +5382,33 @@ fn wire_callbacks(
         // The detail view may have stayed open past the resume window:
         // re-check against the stored end before resuming. A meeting the
         // sleep stopped is exempt (SOU-295).
-        let meeting = state.db.load_meeting(&id);
-        let expired = meeting.as_ref().is_ok_and(|m| {
-            !meeting_can_resume(
-                m.ended_at,
-                chrono::Utc::now(),
-                stopped_by_sleep(&state, &id),
-            )
-        });
-        if expired {
+        let meeting = match state.db.load_meeting(&id) {
+            Ok(meeting) => meeting,
+            // Its notes are unknown, and the recording would store a blank
+            // field over them.
+            Err(e) => {
+                show_meeting_failure(&window, UserAction::OpenMeeting.failed(e));
+                return;
+            }
+        };
+        if !meeting_can_resume(
+            meeting.ended_at,
+            chrono::Utc::now(),
+            stopped_by_sleep(&state, &id),
+        ) {
             window.set_meeting_detail_can_resume(false);
             return;
         }
         // Same path as a new meeting (SOU-258): the recording view shows on
         // the click, and a failed resume returns to the detail with its
         // error.
-        show_recording_starting(
+        let resuming = resumed_meeting::begin(
             &window,
             &live_state_res,
-            RecordingMode::Meeting,
             &pending_stop_resume,
-            live_notes_autosave(state.clone()),
+            &state,
+            &meeting,
         );
-        // The live notes field starts from the meeting's notes: blank, the
-        // notes autosave would erase them from the resumed meeting.
-        if let Ok(meeting) = &meeting {
-            window.set_live_notes(meeting.notes.clone().unwrap_or_default().into());
-        }
         let channel = live_segment_channel(weak_resume.clone(), live_state_res.clone());
         let weak = weak_resume.clone();
         let pending_stop = Arc::clone(&pending_stop_resume);
@@ -5413,25 +5417,13 @@ fn wire_callbacks(
             // model (e.g. unloaded while the Mac slept) is loaded first.
             let result = match ensure_model_ready(&state).await {
                 Ok(()) => {
-                    souffle_lib::commands::resume_meeting_recording(
-                        state.clone(),
-                        id.clone(),
-                        channel,
-                    )
-                    .await
+                    souffle_lib::commands::resume_meeting_recording(state.clone(), id, channel)
+                        .await
                 }
                 Err(e) => Err(e),
             };
             if let Err(e) = weak.upgrade_in_event_loop(move |window| {
-                let resumed = result.is_ok();
-                match settle_recording_start(&window, result) {
-                    Ok(()) => {
-                        anchor_live_elapsed_offset(&window, &state);
-                        recording_started(&window, &state, &pending_stop);
-                    }
-                    Err(e) => window.set_meeting_detail_resume_error(e.into()),
-                }
-                wake_resume_ui::resume_settled(&window, &id, resumed);
+                resumed_meeting::settle(&window, &state, &pending_stop, &resuming, result);
             }) {
                 tracing::warn!(
                     "upgrade_in_event_loop failed (meeting resume): {}",

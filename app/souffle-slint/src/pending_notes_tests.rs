@@ -5,6 +5,7 @@ use crate::settings_drafts::SettingsDraftController;
 use crate::settings_io::SettingsIoCoordinator;
 use crate::settings_values::SettingsCache;
 use crate::{MainWindow, NOTES_DEBOUNCE, NotesSaveState, TimelineKind};
+use souffle_lib::state_machine::AppStateMachine;
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::{Arc, Mutex};
@@ -148,6 +149,18 @@ fn the_saved_status_is_about_the_meeting_on_screen() {
     notes.type_notes("second");
     notes.wait_for_the_autosave();
     assert_eq!(status(), NotesSaveState::Saved);
+}
+
+#[test]
+fn deleting_a_meeting_drops_the_notes_just_typed() {
+    let notes = Notes::new();
+    let window = notes.window();
+    *notes.fixture.state.machine.lock().unwrap() = AppStateMachine::Idle;
+    notes.type_notes("last words");
+    window.invoke_meeting_detail_delete();
+    assert_eq!(window.get_active_meeting_id(), "");
+    notes.wait_for_the_autosave();
+    assert_eq!(window.get_meeting_status_message(), "");
 }
 
 /// The live notes start from the stored ones, and their autosave writes them
