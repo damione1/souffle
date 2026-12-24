@@ -1,0 +1,54 @@
+import { AppText, Typography } from "@typography";
+import { KitIcon, KitThemeContext } from "@kit";
+import { LucideMath } from "@kit-icons/math.slint";
+import { CatalogPicker } from "catalog_picker.slint";
+import { ModelHighlights, TranscriptionLabels } from "transcription_labels.slint";
+import { Theme } from "../theme.slint";
+
+// The settings and the first-run wizard choose a model with the same list and
+// the same strengths and limit under it.
+
+// Two lines under each name: the main strength, then the limit.
+export component ModelPicker inherits CatalogPicker {
+    row-height: 68px * KitThemeContext.current.text-scale;
+    popup-height: 440px;
+    // Room for the longest name, the Russian one of Apple Speech.
+    popup-width: max(root.width, 530px);
+}
+
+component HighlightLine inherits HorizontalLayout {
+    in property <string> text;
+    in property <bool> strength;
+    spacing: 8px;
+    VerticalLayout {
+        horizontal-stretch: 0;
+        padding-top: 1px;
+        alignment: start;
+        KitIcon {
+            width: 14px;
+            height: 14px;
+            glyph: root.strength ? LucideMath.plus() : LucideMath.minus();
+            ink: root.strength ? Theme.success : Theme.text-muted;
+        }
+    }
+    AppText {
+        text: root.text;
+        typography: Typography.hint;
+        color: Theme.text-secondary;
+        wrap: word-wrap;
+        horizontal-stretch: 1;
+    }
+}
+
+export component ModelHighlightList inherits VerticalLayout {
+    in property <string> model-id;
+    property <ModelHighlights> highlights: TranscriptionLabels.highlights-of(root.model-id);
+    spacing: 4px;
+    for strength in root.highlights.strengths: HighlightLine {
+        strength: true;
+        text: TranscriptionLabels.strength-label(strength, root.highlights.languages);
+    }
+    if root.highlights.strengths.length > 0: HighlightLine {
+        text: TranscriptionLabels.limit-label(root.highlights.limit);
+    }
+}

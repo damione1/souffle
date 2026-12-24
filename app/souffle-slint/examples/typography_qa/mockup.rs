@@ -1,8 +1,8 @@
 //! Data reproducing the states drawn on the design boards, applied on top of the
 //! typography fixture when SOU276_MOCKUP=1. French boards, no live services.
 use super::{
-    audio_ui, ia_ui, lists_ui, live_view, microphone_list, model, scroll_bench, strings, timeline,
-    transcript, transcript_window,
+    audio_ui, ia_ui, lists_ui, live_view, microphone_list, model, model_ui, scroll_bench, strings,
+    timeline, transcript, transcript_window, wizard,
 };
 use slint::{ComponentHandle, Model};
 use souffle_lib::audio::{AudioInputDevice, InputPriority, KnownDevice, TransportType};
@@ -26,12 +26,12 @@ pub(super) fn apply(window: &MainWindow, surface: &str) {
         (souffle_lib::models::compression::download_bytes() as f64 / 1_000_000.) as f32,
     );
     window.set_dictation_shortcut("⌥ Espace".into());
-    window.set_header_model_label("Kyutai STT 1B".into());
+    window.set_header_model_label(model_ui::selected_model_short_label(&wizard::catalog()).into());
     if surface.starts_with("settings-") {
         settings(window);
         settings_state(window, surface);
     } else if surface.starts_with("onboarding-") {
-        super::wizard::apply(window, surface);
+        wizard::apply(window, surface);
     } else if surface.starts_with("detail") {
         detail(window, surface);
     } else if surface == "meeting" || surface == "dictation" {
@@ -1004,10 +1004,7 @@ fn settings(window: &MainWindow) {
     window.set_settings_update_row(UpdateRowStatus::UpToDate);
 
     // Transcription
-    window.set_settings_model_labels(strings(&["Kyutai STT 1B"]));
-    window.set_settings_model_ids(strings(&["kyutai"]));
-    window.set_settings_selected_model_id("kyutai".into());
-    window.set_settings_selected_model_label("Kyutai STT 1B".into());
+    model_ui::populate_options(window, &wizard::catalog(), 15, &[0, 15]);
     window.set_settings_model_files_deletable(true);
     window.set_settings_unload_timeout_labels(strings(&["__NEVER__", "15 min"]));
     window.set_settings_unload_timeout_label("15 min".into());

@@ -1,7 +1,7 @@
 //! Install kit services and project Soufflé's catalogues and enums into kit options.
 use crate::{
     AppLocale, CatalogChoices, MainWindow, MeetingExportFormat, MeetingExportMenu, PickerLabels,
-    SettingsOptionList, SettingsOptions,
+    SettingsOptionList, SettingsOptions, TranscriptionLabels,
 };
 use slint::{ComponentHandle, Model, ModelExt, SharedString, VecModel};
 use slint_kit::Choices;
@@ -82,6 +82,7 @@ pub(crate) fn new_window() -> Result<MainWindow, slint::PlatformError> {
         }
         let translations = window.global::<PickerLabels>();
         let options = window.global::<SettingsOptions>();
+        let models = window.global::<TranscriptionLabels>();
         let rows = (0..ids.row_count()).map(|index| {
             let id = ids.row_data_tracked(index).expect("catalogue id");
             let label = labels.row_data_tracked(index).expect("catalogue label");
@@ -94,9 +95,12 @@ pub(crate) fn new_window() -> Result<MainWindow, slint::PlatformError> {
             } else {
                 translations.invoke_display(label)
             };
-            (id, text.to_string())
+            slint_kit::SelectOption {
+                description: models.invoke_option_description(id.clone()).into(),
+                ..slint_kit::SelectOption::new(id, text)
+            }
         });
-        let Ok(choices) = Choices::new(rows) else {
+        let Ok(choices) = Choices::from_options(rows.collect()) else {
             return Default::default();
         };
         let selected = choices.selection(&current).or_else(|| {

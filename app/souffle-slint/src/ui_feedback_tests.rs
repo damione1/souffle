@@ -672,6 +672,13 @@ fn model_step() -> MainWindow {
             model_id: model_id.into(),
             backend_id: "backend".into(),
             label: model_id.into(),
+            highlights: souffle_lib::engine::ModelHighlights {
+                strengths: vec![
+                    souffle_lib::engine::ModelStrength::LighterThanTurbo,
+                    souffle_lib::engine::ModelStrength::LessMemoryThanTurbo,
+                ],
+                limit: souffle_lib::engine::ModelLimit::SlowerAndMaySkipSentences,
+            },
             languages: languages.iter().map(|tag| tag.to_string()).collect(),
             download_size_bytes,
         },
@@ -734,6 +741,86 @@ fn the_wizard_names_the_languages_of_the_chosen_model() {
             let expected = usize::from(alert == Some(text));
             assert_eq!(shown(text), expected, "{model} {locale:?}: {text}");
         }
+    }
+}
+
+// SOU-409: both pickers name every offered model in full and show the same
+// strengths and limit, worded in each interface language.
+#[test]
+fn both_pickers_say_the_same_of_every_model() {
+    use crate::{
+        CatalogChoices, ModelPhase, OnboardingStep, SettingsTab, TranscriptionLabels, model_ui,
+    };
+    use slint::Model;
+    use souffle_lib::i18n::UiLocale;
+    let window = main_window();
+    let settings = souffle_lib::settings::AppSettings::default();
+    let mut catalog =
+        souffle_lib::commands::transcription_catalog_from_settings(&settings).unwrap();
+    let options = model_ui::list_available_model_options(&catalog);
+    for name in [
+        "Kyutai STT 1B FR/EN",
+        "Kyutai STT 2.6B EN",
+        "Whisper Large V3 Turbo",
+        "Whisper Large V3 Turbo Q5",
+        "Parakeet TDT 0.6B v3",
+    ] {
+        assert!(options.iter().any(|option| option.label == name), "{name}");
+    }
+    model_ui::populate_options(&window, &catalog, 15, &[0, 15]);
+    window.set_onboarding_model_labels(window.get_settings_model_labels());
+    window.set_onboarding_model_ids(window.get_settings_model_ids());
+    window.set_onboarding_step(OnboardingStep::Model);
+    window.set_settings_tab(SettingsTab::Transcription);
+    window.set_settings_open(true);
+    let lines = |key: String| {
+        let labels = window.global::<TranscriptionLabels>();
+        let highlights = labels.invoke_highlights_of(key.into());
+        let mut lines: Vec<_> = highlights
+            .strengths
+            .iter()
+            .map(|strength| labels.invoke_strength_label(strength, highlights.languages))
+            .collect();
+        lines.push(labels.invoke_limit_label(highlights.limit));
+        lines
+    };
+    for locale in UiLocale::ALL {
+        slint::select_bundled_translation(locale.code()).unwrap();
+        for option in &options {
+            let lines = lines(option.key());
+            assert!(lines.len() >= 2, "{}", option.label);
+            assert!(lines.iter().all(|line| !line.is_empty()), "{locale:?}");
+        }
+    }
+    show_locale(&window, UiLocale::Fr);
+    for (index, option) in options.iter().enumerate() {
+        let selection = option.selection();
+        catalog.selected_engine_id = selection.engine_id;
+        catalog.selected_model_id = selection.model_id;
+        catalog.selected_backend_id = selection.backend_id;
+        model_ui::populate_options(&window, &catalog, 15, &[0, 15]);
+        window.set_onboarding_selected_model_index(index as i32);
+        for wizard in [false, true] {
+            window.set_onboarding_open(wizard);
+            settle();
+            for line in lines(option.key()) {
+                let shown = count_labelled(&window, AccessibleRole::Text, &line);
+                assert_eq!(shown, 1, "{} wizard={wizard}: {line}", option.label);
+            }
+        }
+    }
+    window.set_onboarding_model_phase(ModelPhase::Ready);
+    settle();
+    let last = lines(options.last().unwrap().key());
+    assert_eq!(count_labelled(&window, AccessibleRole::Text, &last[0]), 0);
+    let rows = window.global::<CatalogChoices>().invoke_snapshot(
+        window.get_settings_model_labels(),
+        window.get_settings_model_ids(),
+        window.get_settings_selected_model_id(),
+        -1,
+    );
+    for row in rows.rows.iter() {
+        assert_eq!(row.description.lines().count(), 2, "{}", row.label);
     }
 }
 
