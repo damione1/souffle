@@ -923,6 +923,30 @@ mod failed_start_recovery {
         );
     }
 
+    /// A finished meeting in which nothing was said looks like the empty shell
+    /// of a new one.
+    #[test]
+    fn a_failed_resume_leaves_a_silent_meeting_as_it_was() {
+        let (state, _dir) = fixture(true);
+        let stored = || serde_json::to_value(state.db.load_meeting("silent").unwrap()).unwrap();
+        for notes in [None, Some("call Camille")] {
+            let mut silent = sample_meeting("silent");
+            silent.segments.clear();
+            silent.recording_sessions[0].end_segment_index = 0;
+            silent.notes = notes.map(str::to_string);
+            state.db.save_meeting(&silent).unwrap();
+            let before = stored();
+
+            let result = crate::async_runtime::block_on(super::resume_meeting_recording(
+                Arc::clone(&state),
+                "silent".into(),
+                crate::progress::ProgressChannel::new(|_| {}),
+            ));
+            assert!(result.is_err(), "fixture has no loaded engine");
+            assert_eq!(stored(), before);
+        }
+    }
+
     #[test]
     fn recovery_does_not_resurrect_an_unowned_meeting_deleted_after_load() {
         let (state, _dir) = fixture(false);
