@@ -52,6 +52,9 @@ impl TranscriptionEngine for MeasuredEngine {
     fn minimum_vad_hold_seconds(&self) -> f64 {
         self.inner.minimum_vad_hold_seconds()
     }
+    fn emission_delay_seconds(&self) -> f64 {
+        self.inner.emission_delay_seconds()
+    }
     fn load_model(&mut self, p: &Path) -> Result<(), EngineError> {
         self.inner.load_model(p)
     }

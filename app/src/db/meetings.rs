@@ -400,12 +400,12 @@ impl Database {
     /// segment timestamps are relative to whichever session produced them, so
     /// only the segments beyond the last *closed* session belong to the one
     /// that crashed. Empty shells (a started meeting with no persisted
-    /// segments) are deleted unless audio was already recorded for them, in
-    /// which case the header is kept so `get_meeting_audio` can still find
-    /// it: a finalized header with no transcript is more useful than an
-    /// orphaned `.ogg` no `meetings` row points to. Notes keep a meeting too:
-    /// they exist nowhere else. Everything else gets its crashed session closed
-    /// off and `ended_at`/`duration_seconds`
+    /// segments, never finished) are deleted unless audio was already recorded
+    /// for them, in which case the header is kept so `get_meeting_audio` can
+    /// still find it: a finalized header with no transcript is more useful
+    /// than an orphaned `.ogg` no `meetings` row points to. Notes keep a
+    /// meeting too: they exist nowhere else. Everything else gets its crashed
+    /// session closed off and `ended_at`/`duration_seconds`
     /// recomputed from the full session list, then is rewritten (which also
     /// rebuilds FTS). Returns the number of meetings salvaged. This global
     /// recovery runs at startup before runtime actions are available. Runtime
@@ -457,7 +457,15 @@ impl Database {
         if meeting.ended_at.is_some() {
             return Ok(0);
         }
-        if meeting.segments.is_empty() {
+        let closed_segment_count = meeting
+            .recording_sessions
+            .last()
+            .map(|s| s.end_segment_index);
+        let total_segment_count = meeting.segments.len() as u64;
+        // Finished once, then resumed for nothing: it gets its end back below,
+        // even if nothing was ever said in it.
+        let was_finished = closed_segment_count == Some(total_segment_count);
+        if meeting.segments.is_empty() && !was_finished {
             let has_notes = meeting
                 .notes
                 .as_deref()
@@ -471,12 +479,7 @@ impl Database {
             return Ok(1);
         }
 
-        let closed_segment_count = meeting
-            .recording_sessions
-            .last()
-            .map(|s| s.end_segment_index)
-            .unwrap_or(0);
-        let total_segment_count = meeting.segments.len() as u64;
+        let closed_segment_count = closed_segment_count.unwrap_or(0);
         if total_segment_count > closed_segment_count {
             let crashed_segments = &meeting.segments[closed_segment_count as usize..];
             let crashed_duration = crashed_segments
@@ -666,19 +669,23 @@ impl Database {
 
     pub fn save_meeting_notes(&self, id: &str, notes: Option<&str>) -> Result<(), String> {
         let conn = self.conn.acquire()?;
-        conn.execute(
-            &format!(
-                "UPDATE {MEETINGS}
+        let updated = conn
+            .execute(
+                &format!(
+                    "UPDATE {MEETINGS}
              SET {NOTES} = ?1,
                  {SUMMARY_IS_STALE} = CASE
                    WHEN {SUMMARY} IS NOT NULL AND {NOTES} IS DISTINCT FROM ?1 THEN 1
                    ELSE {SUMMARY_IS_STALE}
                  END
              WHERE {ID} = ?2"
-            ),
-            params![notes, id],
-        )
-        .map_err(|e| format!("Update meeting notes: {e}"))?;
+                ),
+                params![notes, id],
+            )
+            .map_err(|e| format!("Update meeting notes: {e}"))?;
+        if updated == 0 {
+            return Err("This meeting no longer exists".into());
+        }
         Ok(())
     }
 
@@ -1839,6 +1846,16 @@ mod tests {
         let loaded = db.load_meeting("m1").unwrap();
         assert_eq!(loaded.edited_transcript.as_deref(), Some("corrigé"));
         assert!(!loaded.summary_is_stale);
+    }
+
+    #[test]
+    fn save_meeting_notes_refuses_a_meeting_that_no_longer_exists() {
+        let (db, _dir) = test_db();
+        assert!(
+            db.save_meeting_notes("gone", Some("remember this"))
+                .is_err()
+        );
+        assert!(!db.meeting_exists("gone").unwrap());
     }
 
     #[test]

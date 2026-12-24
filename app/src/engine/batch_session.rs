@@ -48,6 +48,9 @@ impl Lane {
         }
     }
     fn reset(&mut self, preserve: bool) {
+        // Recovery discards a wedged window but must not rewind the capture
+        // clock by its buffered duration.
+        self.consumed += self.pcm.len();
         self.pcm.clear();
         self.preview.reset();
         if !preserve {
@@ -158,12 +161,6 @@ impl BatchSession {
                 them,
                 next_preview,
             } => {
-                if preserve {
-                    // Recovery discards a wedged window but must not rewind
-                    // either source's capture clock by its buffered duration.
-                    me.consumed += me.pcm.len();
-                    them.consumed += them.pcm.len();
-                }
                 me.reset(preserve);
                 them.reset(preserve);
                 *next_preview = Speaker::Me;
@@ -536,6 +533,17 @@ mod tests {
             .unwrap();
         assert!(requested.iter().all(Option::is_none));
         assert!(out.iter().all(|s| s.start_time == 0.0));
+    }
+
+    #[test]
+    fn mono_recovery_preserves_the_capture_clock() {
+        let mut session = BatchSession::default();
+        session.set_preview_enabled(false);
+        session.transcribe(&[0.1; 16000 * 3], None, decode).unwrap();
+        session.reset(true);
+        session.transcribe(&[0.1; 3200], None, decode).unwrap();
+        let out = session.flush(8000, decode).unwrap();
+        assert_eq!(out[0].start_time, 3.0);
     }
 
     #[test]

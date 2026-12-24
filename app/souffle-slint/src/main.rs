@@ -45,6 +45,9 @@ mod pending_notes;
 mod pending_notes_tests;
 mod permissions_ui;
 mod quit_shutdown;
+mod resumed_meeting;
+#[cfg(test)]
+mod resumed_meeting_tests;
 mod settings_drafts;
 mod settings_instrumentation;
 mod settings_io;
@@ -626,7 +629,9 @@ fn stopped_by_sleep(handle: &AppHandle, meeting_id: &str) -> bool {
 }
 
 /// Loads a meeting and pushes it into MeetingDetail's properties - mirrors
-/// `controller.svelte.ts`'s `openMeeting`/`loadMeeting` effect.
+/// `controller.svelte.ts`'s `openMeeting`/`loadMeeting` effect. The notes are
+/// left out: a summary that arrives comes through here while the user may be
+/// typing, and only [`open_meeting_detail`] fills them.
 fn populate_meeting_detail(window: &MainWindow, handle: &AppHandle, meeting: &MeetingTranscript) {
     compression_ui::populate(window, meeting);
     window.set_active_meeting_id(meeting.id.clone().into());
@@ -643,8 +648,6 @@ fn populate_meeting_detail(window: &MainWindow, handle: &AppHandle, meeting: &Me
     window.set_meeting_detail_export_error("".into());
     window.set_meeting_detail_audio_export_error("".into());
     participants_ui::show_detail(window, &meeting.participants);
-    window.set_meeting_detail_notes(meeting.notes.clone().unwrap_or_default().into());
-    window.set_meeting_detail_notes_save_state(NotesSaveState::Idle);
     window.set_meeting_detail_transcript_segment_count(meeting.segments.len() as i32);
 
     let summary_text = meeting.summary.clone().unwrap_or_default();
@@ -762,6 +765,7 @@ fn wire_meeting_detail_delete(
         }
         match action_guards::delete_from_handler(&handle, &id) {
             Ok(()) => {
+                pending_notes::discard(&id);
                 stop_audio_player(&player, &progress_timer);
                 wake_resume_ui::detail_closed(&window, &handle, &id);
                 if stopped_by_sleep(&handle, &id) {
@@ -1891,6 +1895,8 @@ fn open_meeting_detail(
     unmount_transcript(window, transcript_state);
     participants_ui::close_detail_editor(window);
     populate_meeting_detail(window, handle, &meeting);
+    window.set_meeting_detail_notes(meeting.notes.clone().unwrap_or_default().into());
+    window.set_meeting_detail_notes_save_state(NotesSaveState::Idle);
     if let Some(message) = unsaved_notes {
         window.set_meeting_detail_export_error(message);
     }
@@ -2890,7 +2896,8 @@ async fn start_dictation_session(
 ) -> Result<(), String> {
     edit_learning::cancel_pending();
     let load = model_load_required(&handle).await?;
-    if souffle_lib::commands::microphone_refused().await? {
+    // Under test, macOS would answer for the terminal.
+    if !cfg!(test) && souffle_lib::commands::microphone_refused().await? {
         return Err(MICROPHONE_DENIED.into());
     }
     let captures_while_loading = load.as_ref().is_some_and(|selection| {
@@ -2997,17 +3004,34 @@ fn dictation_transcript_disposition(
 
 /// A meeting that failed to stop, or whose session died: its recording view
 /// closes all the same, once the notes typed since the last autosave are saved.
+/// The page it was resumed from is read again: it shows the meeting as it was
+/// before, and editing those older notes would erase the newer ones.
 fn settle_failed_stop(window: &MainWindow, handle: &AppHandle, mut error: String) {
     tracing::error!("Failed to stop meeting: {}", log_safe(&error));
+    let page = window.get_active_meeting_id();
+    let mut unsaved_on_page = None;
     if let Some(meeting_id) = handle.take_lost_meeting() {
-        let notes = window.get_live_notes().to_string();
-        match souffle_lib::commands::save_meeting_notes(Arc::clone(handle), meeting_id, Some(notes))
-        {
+        let notes = window.get_live_notes();
+        let on_page = page == meeting_id.as_str();
+        match souffle_lib::commands::save_meeting_notes(
+            Arc::clone(handle),
+            meeting_id,
+            Some(notes.to_string()),
+        ) {
             Ok(()) => window.set_live_notes("".into()),
-            Err(e) => error = format!("{error} {}", UserAction::SaveNotes.failed(e)),
+            Err(e) => {
+                error = format!("{error} {}", UserAction::SaveNotes.failed(e));
+                unsaved_on_page = on_page.then_some(notes);
+            }
         }
     }
     set_recording_idle(window);
+    if !page.is_empty() {
+        window.invoke_timeline_item_opened(TimelineKind::Meeting, page);
+    }
+    if let Some(notes) = unsaved_on_page {
+        window.set_meeting_detail_notes(notes);
+    }
     show_meeting_failure(window, error.into());
     refresh_timeline(window, handle);
 }
@@ -3239,8 +3263,14 @@ fn insert_dictation(
     dictation: SettledDictation,
     focused_app: Option<String>,
 ) -> Result<PolishOutcome, DictationFinalizeError> {
+    // A test must not type into the app in front.
+    #[cfg(test)]
+    sleep_dictation_tests::INSERTED
+        .lock()
+        .unwrap()
+        .push(dictation.text.pasted.clone());
     if cfg!(test) {
-        unreachable!("a test must not type into the app in front");
+        return Ok(dictation.outcome);
     }
     let SettledDictation {
         entry_id,
@@ -4825,6 +4855,11 @@ fn wire_callbacks(
     let dictation_hud_for_start = Arc::clone(&dictation_hud);
     let dictation_started = Rc::new(Cell::new(tauri_handle.system_sleep.mark()));
     let dictation_started_for_stop = Rc::clone(&dictation_started);
+    // Escape landed while the dictation was starting: the stop replayed once
+    // it has started discards it.
+    let discard_start = Rc::new(Cell::new(false));
+    let discard_start_for_stop = Rc::clone(&discard_start);
+    let discard_start_for_cancel = Rc::clone(&discard_start);
     window.on_dictate_requested(move || {
         let Some(window) = weak.upgrade() else {
             return;
@@ -4833,6 +4868,7 @@ fn wire_callbacks(
             return;
         }
         dictation_started.set(handle.system_sleep.mark());
+        discard_start.set(false);
         let focused_app = souffle_lib::commands::frontmost_app_name().unwrap_or(None);
         show_recording_starting(
             &window,
@@ -4956,6 +4992,13 @@ fn wire_callbacks(
             }
             return;
         }
+        if discard_start_for_stop.take()
+            && let Some(current) = weak.upgrade()
+            && current.get_recording_mode() == RecordingMode::Dictation
+        {
+            current.invoke_cancel_dictation_requested();
+            return;
+        }
         if stop_in_flight_for_request.swap(true, Ordering::AcqRel) {
             next_dictation_ui::cancel(&handle_for_stop_request);
             return;
@@ -4969,8 +5012,10 @@ fn wire_callbacks(
             handle.next_dictation.previous_is_ending();
             paste_line.join()
         });
+        let stopped_by_sleep = (mode == RecordingMode::Meeting)
+            .then(|| wake_resume_ui::refuse(&handle))
+            .flatten();
         let started = dictation_started_for_stop.get();
-        let live_notes = current.get_live_notes().to_string();
         let focused_app = souffle_lib::commands::frontmost_app_name().unwrap_or(None);
         let weak = weak.clone();
         let handle = handle.clone();
@@ -4980,20 +5025,14 @@ fn wire_callbacks(
         souffle_lib::async_runtime::spawn(async move {
             let handle_for_refresh = handle.clone();
             if mode == RecordingMode::Meeting {
-                let result = match stop_meeting(handle.clone()).await {
-                    Ok(meeting_id) => wait_for_meeting_finalization(&handle, &meeting_id)
-                        .await
-                        .map(|()| meeting_id),
+                let stopping = stop_meeting(handle.clone()).await;
+                let stopped = match stopping.or_else(|error| stopped_by_sleep.ok_or(error)) {
+                    Ok(meeting_id) => {
+                        let finalized = wait_for_meeting_finalization(&handle, &meeting_id).await;
+                        Ok((meeting_id, finalized))
+                    }
                     Err(error) => Err(error),
-                }
-                .and_then(|meeting_id| {
-                    souffle_lib::commands::save_meeting_notes(
-                        Arc::clone(&handle),
-                        meeting_id.clone(),
-                        Some(live_notes),
-                    )?;
-                    Ok(meeting_id)
-                });
+                };
                 // Send-safe on purpose: this closure cannot capture the
                 // Rc<RefCell<AudioPlayer>> player state (Rc isn't Send, and
                 // upgrade_in_event_loop requires it) - re-invoking the
@@ -5003,7 +5042,16 @@ fn wire_callbacks(
                 if let Err(e) = weak.upgrade_in_event_loop(move |window| {
                     let value = live_state_for_closure.clone();
                     clear_live_transcript(&window, &value);
-                    match result {
+                    let ended = stopped.and_then(|(meeting_id, finalized)| {
+                        // The notes can be edited until the view closes.
+                        souffle_lib::commands::save_meeting_notes(
+                            handle,
+                            meeting_id.clone(),
+                            Some(window.get_live_notes().to_string()),
+                        )?;
+                        finalized.map(|()| meeting_id)
+                    });
+                    match ended {
                         // A stopped meeting recording lands the user back on
                         // that meeting's detail, not the Timeline - they
                         // were just looking at it live.
@@ -5197,6 +5245,14 @@ fn wire_callbacks(
     let value_cancel = live_state.clone();
     let dictation_hud_for_cancel = Arc::clone(&dictation_hud);
     window.on_cancel_dictation_requested(move || {
+        if let Some(current) = weak.upgrade()
+            && current.get_recording_starting()
+            && current.get_recording_mode() == RecordingMode::Dictation
+        {
+            discard_start_for_cancel.set(true);
+            current.invoke_stop_requested();
+            return;
+        }
         if stop_in_flight_for_cancel.swap(true, Ordering::AcqRel) {
             return;
         }
@@ -5378,33 +5434,33 @@ fn wire_callbacks(
         // The detail view may have stayed open past the resume window:
         // re-check against the stored end before resuming. A meeting the
         // sleep stopped is exempt (SOU-295).
-        let meeting = state.db.load_meeting(&id);
-        let expired = meeting.as_ref().is_ok_and(|m| {
-            !meeting_can_resume(
-                m.ended_at,
-                chrono::Utc::now(),
-                stopped_by_sleep(&state, &id),
-            )
-        });
-        if expired {
+        let meeting = match state.db.load_meeting(&id) {
+            Ok(meeting) => meeting,
+            // Its notes are unknown, and the recording would store a blank
+            // field over them.
+            Err(e) => {
+                show_meeting_failure(&window, UserAction::OpenMeeting.failed(e));
+                return;
+            }
+        };
+        if !meeting_can_resume(
+            meeting.ended_at,
+            chrono::Utc::now(),
+            stopped_by_sleep(&state, &id),
+        ) {
             window.set_meeting_detail_can_resume(false);
             return;
         }
         // Same path as a new meeting (SOU-258): the recording view shows on
         // the click, and a failed resume returns to the detail with its
         // error.
-        show_recording_starting(
+        let resuming = resumed_meeting::begin(
             &window,
             &live_state_res,
-            RecordingMode::Meeting,
             &pending_stop_resume,
-            live_notes_autosave(state.clone()),
+            &state,
+            &meeting,
         );
-        // The live notes field starts from the meeting's notes: blank, the
-        // notes autosave would erase them from the resumed meeting.
-        if let Ok(meeting) = &meeting {
-            window.set_live_notes(meeting.notes.clone().unwrap_or_default().into());
-        }
         let channel = live_segment_channel(weak_resume.clone(), live_state_res.clone());
         let weak = weak_resume.clone();
         let pending_stop = Arc::clone(&pending_stop_resume);
@@ -5413,25 +5469,13 @@ fn wire_callbacks(
             // model (e.g. unloaded while the Mac slept) is loaded first.
             let result = match ensure_model_ready(&state).await {
                 Ok(()) => {
-                    souffle_lib::commands::resume_meeting_recording(
-                        state.clone(),
-                        id.clone(),
-                        channel,
-                    )
-                    .await
+                    souffle_lib::commands::resume_meeting_recording(state.clone(), id, channel)
+                        .await
                 }
                 Err(e) => Err(e),
             };
             if let Err(e) = weak.upgrade_in_event_loop(move |window| {
-                let resumed = result.is_ok();
-                match settle_recording_start(&window, result) {
-                    Ok(()) => {
-                        anchor_live_elapsed_offset(&window, &state);
-                        recording_started(&window, &state, &pending_stop);
-                    }
-                    Err(e) => window.set_meeting_detail_resume_error(e.into()),
-                }
-                wake_resume_ui::resume_settled(&window, &id, resumed);
+                resumed_meeting::settle(&window, &state, &pending_stop, &resuming, result);
             }) {
                 tracing::warn!(
                     "upgrade_in_event_loop failed (meeting resume): {}",

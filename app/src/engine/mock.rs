@@ -26,6 +26,13 @@ impl BatchSourceDecoder {
             now,
         }
     }
+    /// Single mixed stream, as in dictation.
+    pub fn mono(now: std::time::Instant) -> Self {
+        Self {
+            session: super::batch_session::BatchSession::default(),
+            now,
+        }
+    }
     pub fn set_clock(&mut self, now: std::time::Instant) {
         self.now = now;
     }
