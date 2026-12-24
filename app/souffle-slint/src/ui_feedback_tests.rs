@@ -1554,6 +1554,41 @@ fn a_meeting_that_dies_while_it_stops_keeps_its_notes_too() {
     assert_eq!(stored(), "typed during the stop");
 }
 
+/// SOU-372 AC2, for a stop that ends well: the notes can be edited until the
+/// view closes.
+#[test]
+fn notes_typed_while_a_meeting_stops_are_stored() {
+    alone(|| {
+        let live = LiveSession::new(RecordingMode::Meeting);
+        let window = &live.window;
+        let cache =
+            crate::settings_values::SettingsCache::with_observed(window, Default::default());
+        let io =
+            crate::settings_io::SettingsIoCoordinator::new(Arc::clone(&live.state), cache.clone());
+        let drafts = crate::settings_drafts::SettingsDraftController::new(window, Rc::clone(&io));
+        crate::wire_callbacks(
+            window,
+            Arc::clone(&live.state),
+            crate::permissions_ui::PermissionController::new(window, Rc::default()),
+            cache,
+            io,
+            drafts,
+            Arc::new(Mutex::new(crate::live_transcript::LiveTranscript::new())),
+        );
+
+        window.set_live_notes("typed before the stop".into());
+        window.invoke_stop_requested();
+        window.set_live_notes("typed during the stop".into());
+        settle_until("the recording view closes", || {
+            window.get_recording_mode() == RecordingMode::Idle
+        });
+        assert_eq!(window.get_meeting_status_message(), "");
+        assert_eq!(window.get_meeting_detail_notes(), "typed during the stop");
+        let stored = live.state.db.load_meeting(LiveSession::MEETING).unwrap();
+        assert_eq!(stored.notes.as_deref(), Some("typed during the stop"));
+    });
+}
+
 /// SOU-372 AC1 and AC4.
 #[test]
 fn a_dictation_that_dies_closes_its_view_and_keeps_its_text_for_recovery() {

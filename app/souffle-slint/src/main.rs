@@ -4990,7 +4990,6 @@ fn wire_callbacks(
             paste_line.join()
         });
         let started = dictation_started_for_stop.get();
-        let live_notes = current.get_live_notes().to_string();
         let focused_app = souffle_lib::commands::frontmost_app_name().unwrap_or(None);
         let weak = weak.clone();
         let handle = handle.clone();
@@ -5000,20 +4999,13 @@ fn wire_callbacks(
         souffle_lib::async_runtime::spawn(async move {
             let handle_for_refresh = handle.clone();
             if mode == RecordingMode::Meeting {
-                let result = match stop_meeting(handle.clone()).await {
-                    Ok(meeting_id) => wait_for_meeting_finalization(&handle, &meeting_id)
-                        .await
-                        .map(|()| meeting_id),
+                let stopped = match stop_meeting(handle.clone()).await {
+                    Ok(meeting_id) => {
+                        let finalized = wait_for_meeting_finalization(&handle, &meeting_id).await;
+                        Ok((meeting_id, finalized))
+                    }
                     Err(error) => Err(error),
-                }
-                .and_then(|meeting_id| {
-                    souffle_lib::commands::save_meeting_notes(
-                        Arc::clone(&handle),
-                        meeting_id.clone(),
-                        Some(live_notes),
-                    )?;
-                    Ok(meeting_id)
-                });
+                };
                 // Send-safe on purpose: this closure cannot capture the
                 // Rc<RefCell<AudioPlayer>> player state (Rc isn't Send, and
                 // upgrade_in_event_loop requires it) - re-invoking the
@@ -5023,7 +5015,16 @@ fn wire_callbacks(
                 if let Err(e) = weak.upgrade_in_event_loop(move |window| {
                     let value = live_state_for_closure.clone();
                     clear_live_transcript(&window, &value);
-                    match result {
+                    let ended = stopped.and_then(|(meeting_id, finalized)| {
+                        // The notes can be edited until the view closes.
+                        souffle_lib::commands::save_meeting_notes(
+                            handle,
+                            meeting_id.clone(),
+                            Some(window.get_live_notes().to_string()),
+                        )?;
+                        finalized.map(|()| meeting_id)
+                    });
+                    match ended {
                         // A stopped meeting recording lands the user back on
                         // that meeting's detail, not the Timeline - they
                         // were just looking at it live.
