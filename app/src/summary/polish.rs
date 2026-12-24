@@ -1,6 +1,8 @@
 use std::collections::HashSet;
+use std::sync::OnceLock;
 use std::time::Instant;
 
+use regex::Regex;
 use serde::Deserialize;
 use unicode_normalization::{UnicodeNormalization, char::is_combining_mark};
 
@@ -12,7 +14,7 @@ use crate::settings::{
     PolishTemplateId,
 };
 
-use super::polish_fidelity::check_is_rewrite;
+use super::polish_fidelity::{check_is_rewrite, has_digits, is_spelled_number};
 use super::polish_prompt::{
     check_answer, closing_rule, latitude, polish_request, shipped_style_skip, strip_answer_labels,
     strip_copied_instructions,
@@ -729,6 +731,18 @@ pub(super) fn starts_with_self_correction(words: &[String]) -> bool {
     )
 }
 
+/// The text before and after the last command that takes something back,
+/// whatever marks the recognizer put in it: "non, attends".
+pub(super) fn split_at_last_self_correction(text: &str) -> Option<(&str, &str)> {
+    static WORD: OnceLock<Regex> = OnceLock::new();
+    let word = WORD.get_or_init(|| Regex::new(r"[\p{L}\p{N}]+").expect("word regex"));
+    let words: Vec<_> = word.find_iter(text).collect();
+    let command = words.windows(2).rev().find(|pair| {
+        starts_with_self_correction(&[pair[0], pair[1]].map(|word| word.as_str().to_lowercase()))
+    })?;
+    Some((&text[..command[0].start()], &text[command[1].end()..]))
+}
+
 /// Recognizes a standalone correction command with no replacement content.
 fn is_self_correction_sentence(words: &[String]) -> bool {
     words.len() == 2 && starts_with_self_correction(words)
@@ -769,10 +783,11 @@ fn required_sentence_words(words: &[String]) -> &[String] {
 }
 
 /// Detects a source sentence whose substantive or distinctive content vanished.
+/// The words that `may_go` do not count.
 fn dropped_substantive_sentence(
     input: &str,
     output_words: &HashSet<String>,
-    allow_filler_removal: bool,
+    may_go: &impl Fn(&str) -> bool,
 ) -> bool {
     let sentences = normalized_sentences(input);
 
@@ -784,7 +799,7 @@ fn dropped_substantive_sentence(
         let words: Vec<&str> = required_sentence_words(&sentence.words)
             .iter()
             .map(String::as_str)
-            .filter(|word| !allow_filler_removal || !is_filler_word(word))
+            .filter(|word| !may_go(word))
             .collect();
         if words.len() < 2 {
             return false;
@@ -820,7 +835,7 @@ fn dropped_substantive_sentence(
 }
 
 /// Returns source words that the selected template is required to retain.
-fn retained_input_words(input: &str, allow_filler_removal: bool) -> Vec<String> {
+fn retained_input_words(input: &str, may_go: &impl Fn(&str) -> bool) -> Vec<String> {
     let sentences = normalized_sentences(input);
     let mut retained = Vec::new();
     for (index, sentence) in sentences.iter().enumerate() {
@@ -830,7 +845,7 @@ fn retained_input_words(input: &str, allow_filler_removal: bool) -> Vec<String> 
         retained.extend(
             required_sentence_words(&sentence.words)
                 .iter()
-                .filter(|word| !allow_filler_removal || !is_filler_word(word))
+                .filter(|word| !may_go(word))
                 .cloned(),
         );
     }
@@ -866,7 +881,8 @@ fn is_english_contraction(pair: &[String]) -> bool {
     pair[1] == "t"
         && matches!(
             pair[0].as_str(),
-            "aren"
+            "ain"
+                | "aren"
                 | "can"
                 | "couldn"
                 | "didn"
@@ -907,10 +923,13 @@ pub(super) fn gains_negation(said: &[String], answered: &[String]) -> bool {
             .any(|word| word != "ne" && is_explicit_negation_word(word))
             || words.windows(2).any(is_english_contraction)
     };
-    // The recognizer may write "dont" for "don't".
+    // "Nan" and "nah" are spoken forms of "no", and the recognizer may write
+    // "dont" for "don't".
     let is_unmarked = |word: &String| {
-        word.strip_suffix('t')
-            .is_some_and(|stem| is_english_contraction(&[stem.to_string(), "t".to_string()]))
+        matches!(word.as_str(), "nan" | "nah" | "nope")
+            || word
+                .strip_suffix('t')
+                .is_some_and(|stem| is_english_contraction(&[stem.to_string(), "t".to_string()]))
     };
     denies(answered) && !denies(said) && !said.iter().any(is_unmarked)
 }
@@ -921,7 +940,8 @@ fn is_negation_component(word: &str) -> bool {
         || word == "t"
         || matches!(
             word,
-            "aren"
+            "ain"
+                | "aren"
                 | "can"
                 | "couldn"
                 | "didn"
@@ -1156,10 +1176,15 @@ fn negation_lost_by_instruction(input: &str, output: &str, allow_filler_removal:
 /// The clean templates may repair individual words, but they must not silently
 /// lose a substantive sentence or produce an obvious low-overlap rewrite such
 /// as a whole-language translation. Filler words are excluded only for the
-/// template that explicitly permits removing them.
+/// template that explicitly permits removing them, spelled numbers only when
+/// the output has digits.
 fn clean_polish_lost_content(input: &str, output: &str, allow_filler_removal: bool) -> bool {
-    let input_words = retained_input_words(input, allow_filler_removal);
     let output_word_list = normalized_words(output);
+    let in_digits = has_digits(&output_word_list);
+    let may_go = |word: &str| {
+        (allow_filler_removal && is_filler_word(word)) || (in_digits && is_spelled_number(word))
+    };
+    let input_words = retained_input_words(input, &may_go);
     let output_words: HashSet<String> = output_word_list.iter().cloned().collect();
     if input_words.is_empty() || output_words.is_empty() {
         return !input_words.is_empty();
@@ -1177,7 +1202,7 @@ fn clean_polish_lost_content(input: &str, output: &str, allow_filler_removal: bo
         return true;
     }
 
-    dropped_substantive_sentence(input, &output_words, allow_filler_removal)
+    dropped_substantive_sentence(input, &output_words, &may_go)
 }
 
 /// Applies the template-specific expansion and content-preservation checks.
@@ -2570,6 +2595,187 @@ mod tests {
                 "La même personne est venue et on compte 10 euros par personne.",
             ),
         ]);
+    }
+
+    /// SOU-388 AC6, with answers of Apple Intelligence for the first three.
+    #[test]
+    fn spelled_numbers_may_come_back_in_digits() {
+        assert_every_style_pastes_the_rewrite(&[
+            (
+                "Le total est de mille deux cent quarante-sept euros et cinquante centimes.",
+                "Le total est de 1 247 euros et 50 centimes.",
+            ),
+            (
+                "the invoice is for one thousand two hundred and fifty dollars",
+                "The invoice is for 1250 dollars.",
+            ),
+            (
+                "Mon numéro est le zéro six douze trente-quatre cinquante-six soixante-dix-huit.",
+                "Mon numéro est le 06 12 34 56 78.",
+            ),
+            (
+                "my number is one two one six two two one ten",
+                "My number is 121622110.",
+            ),
+            (
+                "rappelle moi demain à dix-huit heures trente",
+                "Rappelle-moi demain à 18 h 30.",
+            ),
+        ]);
+        assert_every_style_pastes_the_dictation(&[
+            ("combien font douze fois quinze", "Cela fait 180."),
+            ("how much is twelve times fifteen", "That makes 180."),
+        ]);
+    }
+
+    /// SOU-388 AC6, SOU-399 AC5: the recognizers write "Non, pardon,".
+    #[test]
+    fn a_negation_taken_back_between_commas_may_go() {
+        let said = "Il vient pas lundi, non, pardon, il vient mardi matin.";
+        assert_every_style_pastes_the_rewrite(&[
+            (said, "Il vient mardi matin."),
+            // What Apple Intelligence answers.
+            (said, "Il ne vient pas lundi, il vient mardi matin."),
+            (
+                "Il vient pas mardi. Non, attends, il vient mardi matin.",
+                "Il vient mardi matin.",
+            ),
+        ]);
+        let bare = "il vient pas lundi non pardon il vient mardi matin";
+        for said in [said, bare] {
+            assert_every_style_pastes_the_dictation(&[
+                (said, "Il ne vient pas mardi matin."),
+                (said, "Il vient lundi, il ne vient pas mardi matin."),
+                (said, "Il ne vient pas mardi matin, il vient lundi."),
+            ]);
+        }
+    }
+
+    /// SOU-399 AC5
+    #[test]
+    fn a_correction_may_open_on_an_interjection() {
+        for style in [
+            TEMPLATE_EMAIL,
+            TEMPLATE_BULLETS,
+            TEMPLATE_CHAT,
+            TEMPLATE_CODE,
+        ] {
+            for said in [
+                "Il vient pas lundi. Ah non attends, il vient mardi matin.",
+                "Il vient pas lundi. Euh, non, pardon, il vient mardi matin.",
+                "Il vient pas lundi. Non non, attends, il vient mardi matin.",
+            ] {
+                let answer = "Il vient mardi matin.";
+                assert_eq!(judge_shipped(style, said, answer).0, answer, "{style}");
+                let flipped = "Il ne vient pas mardi matin.";
+                assert_eq!(judge_shipped(style, said, flipped).0, said, "{style}");
+            }
+        }
+    }
+
+    /// SOU-399 AC1, AC2
+    #[test]
+    fn a_correction_takes_back_no_negation_said_earlier() {
+        assert_every_style_pastes_the_dictation(&[
+            (
+                "Personne est venu hier. On se voit jeudi, non attends, vendredi.",
+                "Une personne est venue hier. On se voit vendredi.",
+            ),
+            (
+                "personne est venu hier on se voit jeudi non attends vendredi",
+                "Une personne est venue hier, on se voit vendredi.",
+            ),
+            (
+                "Il vient pas à la réunion. On se voit jeudi, non attends, vendredi.",
+                "Il vient à la réunion. On se voit vendredi.",
+            ),
+        ]);
+    }
+
+    /// SOU-399 AC2, AC5
+    #[test]
+    fn a_denied_infinitive_stays_denied() {
+        for style in [TEMPLATE_EMAIL, TEMPLATE_BULLETS, TEMPLATE_CHAT] {
+            let said = "dis-lui de pas envoyer le contrat avant lundi";
+            let flipped = "Veuillez lui demander d'envoyer le contrat avant lundi.";
+            assert_eq!(judge_shipped(style, said, flipped).0, said, "{style}");
+
+            for (said, answer) in [
+                (
+                    said,
+                    "Veuillez lui demander de ne pas envoyer le contrat avant lundi.",
+                ),
+                (
+                    "merci de pas envoyer le dossier avant lundi",
+                    "Veuillez ne pas envoyer le dossier avant lundi, merci.",
+                ),
+                (
+                    "je pars tôt demain pour pas être en retard",
+                    "Je pars tôt demain afin d'être à l'heure.",
+                ),
+            ] {
+                assert_eq!(judge_shipped(style, said, answer).0, answer, "{style}");
+            }
+        }
+    }
+
+    /// SOU-399 AC1
+    #[test]
+    fn nobody_never_becomes_somebody_with_another_verb() {
+        assert_every_style_pastes_the_dictation(&[(
+            "personne est venu au rendez-vous ce matin",
+            "Quelqu'un est passé au rendez-vous ce matin.",
+        )]);
+        assert_every_style_pastes_the_rewrite(&[(
+            "personne est venu mais quelqu'un a appelé ce matin",
+            "Personne n'est venu, mais quelqu'un a appelé ce matin.",
+        )]);
+    }
+
+    /// SOU-399 AC5, with the answer of Apple Intelligence for the first.
+    #[test]
+    fn a_negation_after_a_misheard_verb_is_no_step() {
+        assert_every_style_pastes_the_rewrite(&[
+            (
+                "il la pas fait hier soir je m'en occupe",
+                "Il ne l'a pas fait hier soir, je m'en occupe.",
+            ),
+            (
+                "elle ma pas dit si le client venait demain",
+                "Elle ne m'a pas dit si le client venait demain.",
+            ),
+        ]);
+        assert_every_style_pastes_the_dictation(&[(
+            "il la pas fait hier soir je m'en occupe",
+            "Il l'a fait hier soir, je m'en occupe.",
+        )]);
+    }
+
+    /// SOU-388 AC6, with answers of Apple Intelligence.
+    #[test]
+    fn a_spoken_no_may_be_written_properly() {
+        assert_every_style_pastes_the_rewrite(&[
+            (
+                "nan c'est bon je m'occupe du dossier",
+                "Non, c'est bon, je m'occupe du dossier.",
+            ),
+            (
+                "I ain't got time to finish the report today",
+                "I don't have time to finish the report today.",
+            ),
+        ]);
+    }
+
+    /// SOU-377 AC6, SOU-388 AC6: one check accepts it, the next must too.
+    #[test]
+    fn thanks_may_be_written_out_by_a_style_that_rephrases() {
+        let said = "merci pour le fichier on se voit pour le point";
+        let answer = "Je vous remercie pour le fichier. Je pourrai vous voir pour le point.";
+        assert_eq!(
+            judge_shipped(TEMPLATE_EMAIL, said, answer),
+            (answer.to_string(), PolishOutcome::Changed)
+        );
+        assert_eq!(judge_shipped(TEMPLATE_CLEAN, said, answer).0, said);
     }
 
     /// SOU-399 AC5

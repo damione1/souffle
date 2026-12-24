@@ -2,7 +2,7 @@
 //! drops "ne", so a small model reads "personne est venu" as "une personne est
 //! venue" and writes the opposite of what was said.
 
-use super::polish::{normalized_words, starts_with_self_correction};
+use super::polish::{is_filler_word, normalized_words, split_at_last_self_correction};
 use super::polish_fidelity::is_among;
 
 /// Which side of the comparison a text is.
@@ -13,7 +13,7 @@ enum Source {
     Written,
 }
 
-/// What "personne" stands for.
+/// What "personne" or "quelqu'un" stands for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Personne {
     Nobody,
@@ -60,22 +60,36 @@ fn spelled_out(text: &str) -> Vec<String> {
 }
 
 /// Leaves out what the speaker took back: "il vient pas non attends il vient".
-fn clauses_that_stand(mut clauses: Vec<Clause>) -> Vec<Clause> {
-    let correction = clauses
-        .iter()
-        .enumerate()
-        .rev()
-        .find_map(|(index, clause)| {
-            (0..clause.words.len())
-                .rev()
-                .find(|start| starts_with_self_correction(&clause.words[*start..]))
-                .map(|start| (index, start))
-        });
-    if let Some((index, start)) = correction {
-        clauses.drain(..index);
-        clauses[0].words.drain(..start + 2);
+/// A correction that opens a sentence, "ah non attends", takes back the one
+/// before.
+fn clauses_that_stand(text: &str) -> Vec<Clause> {
+    let mut sentences: Vec<Vec<Clause>> = Vec::new();
+    for sentence in text.split(['.', '!', '?', '\n', '\r', '…']) {
+        let mut standing = sentence;
+        if let Some((taken_back, kept)) = split_at_last_self_correction(sentence) {
+            if normalized_words(taken_back)
+                .iter()
+                .all(|word| is_interjection(word))
+            {
+                sentences.pop();
+            }
+            standing = kept;
+        }
+        let standing = clauses(standing);
+        if !standing.is_empty() {
+            sentences.push(standing);
+        }
     }
-    clauses
+    sentences.into_iter().flatten().collect()
+}
+
+/// Says nothing that a correction could take back.
+fn is_interjection(word: &str) -> bool {
+    is_filler_word(word)
+        || matches!(
+            word,
+            "ah" | "oh" | "ben" | "bah" | "bon" | "enfin" | "mais" | "non"
+        )
 }
 
 impl Clause {
@@ -103,19 +117,24 @@ impl Clause {
     }
 
     fn personne(&self, index: usize) -> Option<Personne> {
-        (self.word(index) == "personne").then(|| {
-            if self.is_noun(index) || matches!(self.before(index, 1), "par" | "en") {
-                Personne::Somebody
-            } else {
-                Personne::Nobody
+        match self.word(index) {
+            "quelqu" => Some(Personne::Somebody),
+            "personne" if self.is_noun(index) || matches!(self.before(index, 1), "par" | "en") => {
+                Some(Personne::Somebody)
             }
-        })
+            "personne" => Some(Personne::Nobody),
+            _ => None,
+        }
     }
 
     /// Whether the word at `index` denies the words around it.
     fn is_denial(&self, index: usize) -> bool {
         match self.word(index) {
-            "pas" => !self.is_noun(index) && self.word(index + 1) != "mal",
+            // "Il la pas vu" is "il l'a pas vu": the noun is masculine.
+            "pas" => {
+                (!self.is_noun(index) || matches!(self.before(index, 1), "la" | "ma" | "ta" | "sa"))
+                    && self.word(index + 1) != "mal"
+            }
             "jamais" => self.before(index, 1) != "si",
             "rien" | "aucun" | "aucune" => true,
             "personne" => self.personne(index) == Some(Personne::Nobody),
@@ -172,6 +191,10 @@ impl Clause {
             // They may be the subject of the verb that follows.
             "personne" | "rien" => verb.into_iter().chain(after).collect(),
             "aucun" | "aucune" => after.or(verb).into_iter().collect(),
+            // "Dis-lui de pas venir": an infinitive comes after its denial.
+            _ if matches!(self.before(index, 1), "ne" | "de" | "pour") => {
+                after.into_iter().collect()
+            }
             _ => match verb {
                 // "Faut pas oublier" may become "il faut penser à".
                 Some(verb) if is_modal(verb) && !after.is_some_and(|w| w.starts_with("oubli")) => {
@@ -321,7 +344,10 @@ fn is_grammar(word: &str) -> bool {
 fn is_auxiliary(word: &str) -> bool {
     matches!(
         word,
-        "ai" | "as"
+        "avoir"
+            | "etre"
+            | "ai"
+            | "as"
             | "a"
             | "avons"
             | "avez"
@@ -384,7 +410,7 @@ fn is_other_denial(word: &str, source: Source) -> bool {
     }
 }
 
-/// How often "personne" is `meaning`.
+/// How often `meaning` is said.
 fn count(clauses: &[Clause], meaning: Personne) -> usize {
     clauses
         .iter()
@@ -395,8 +421,14 @@ fn count(clauses: &[Clause], meaning: Personne) -> usize {
 
 /// Whether `other` affirms what a clause of `denying` denies. A word that is
 /// gone was reworded, not affirmed: "n'oublie pas de rappeler" may become
-/// "veuillez rappeler".
-fn affirms_what_was_denied(denying: &[Clause], other: &[Clause], source: Source) -> bool {
+/// "veuillez rappeler". What the speaker took back is still in `said`, and may
+/// stay next to what replaced it: "il ne vient pas lundi, il vient mardi".
+fn affirms_what_was_denied(
+    denying: &[Clause],
+    other: &[Clause],
+    source: Source,
+    said: &[Clause],
+) -> bool {
     // "Personne, à part Paul, n'est venu" puts the verb in another clause.
     let keeps_nobody = count(other, Personne::Nobody) >= count(denying, Personne::Nobody);
     // "Y en a pas" names nothing to look for.
@@ -422,6 +454,23 @@ fn affirms_what_was_denied(denying: &[Clause], other: &[Clause], source: Source)
                 let words = clause.denied(index);
                 if words.is_empty() {
                     return loses_a_denial;
+                }
+                let names_what_was_taken_back = clause.words.iter().any(|word| {
+                    !is_grammar(word)
+                        && !is_auxiliary(word)
+                        && said.iter().any(|clause| clause.mentions(word))
+                        && !other.iter().any(|clause| clause.mentions(word))
+                });
+                let keeps_both = names_what_was_taken_back
+                    && words.iter().any(|word| {
+                        said.iter()
+                            .any(|clause| clause.mentions(word) && clause.denies(source))
+                            && denying.iter().any(|clause| {
+                                clause.mentions(word) && !clause.denies(Source::Written)
+                            })
+                    });
+                if keeps_both {
+                    return false;
                 }
                 let denied: Vec<bool> = words
                     .into_iter()
@@ -449,11 +498,13 @@ fn swaps_personne(said: &[Clause], written: &[Clause]) -> bool {
 
 /// Whether the answer turned a denial into an affirmation, or the reverse.
 pub(super) fn flips_negation(transcript: &str, answer: &str) -> bool {
-    let said = clauses_that_stand(clauses(transcript));
+    let said = clauses(transcript);
+    let standing = clauses_that_stand(transcript);
     let written = clauses(answer);
+    // Without punctuation a correction seems to take back all that was said.
     swaps_personne(&said, &written)
-        || affirms_what_was_denied(&said, &written, Source::Written)
-        || affirms_what_was_denied(&written, &said, Source::Dictated)
+        || affirms_what_was_denied(&standing, &written, Source::Written, &[])
+        || affirms_what_was_denied(&written, &standing, Source::Dictated, &said)
 }
 
 pub(super) fn says_nobody(text: &str) -> bool {
