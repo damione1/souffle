@@ -11,8 +11,8 @@ converted files or this app.
   `0000000000000000000000000000000000000000`.
 - Changes: exported from safetensors to ONNX in streaming mode, only the head
   that writes punctuation kept, encoder weights reduced to 8 bits. No training.
-- The first version of the app's engine for this model was written by Max
-  Siomin, <https://github.com/MaxSiominDev/souffle>.
+- The first version of the app's engine for this model was written by
+  MaxSiominDev, <https://github.com/MaxSiominDev/souffle>.
 
 ## License
 
