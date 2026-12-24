@@ -17,6 +17,8 @@ pub enum PolishRejection {
     CopiedExample,
     /// The place of a voice snippet was lost or repeated.
     SnippetAltered,
+    /// A shipped style replied to the dictation, or carried it out.
+    NotARewrite,
 }
 
 /// A rewrite was due and no usable text came back.
@@ -74,7 +76,7 @@ pub enum PolishOutcome {
 }
 
 impl PolishOutcome {
-    pub const ALL: [Self; 24] = [
+    pub const ALL: [Self; 25] = [
         Self::Changed,
         Self::Unchanged,
         Self::Rejected(PolishRejection::ContentDropped),
@@ -99,6 +101,7 @@ impl PolishOutcome {
         Self::Skipped(PolishSkip::Snippet),
         Self::Skipped(PolishSkip::UncertainLanguage),
         Self::Skipped(PolishSkip::TooShort),
+        Self::Rejected(PolishRejection::NotARewrite),
     ];
 
     /// Stored and exported spelling of the result.
@@ -123,6 +126,7 @@ impl PolishOutcome {
                 PolishRejection::OtherLanguage => "other_language",
                 PolishRejection::CopiedExample => "copied_example",
                 PolishRejection::SnippetAltered => "snippet_altered",
+                PolishRejection::NotARewrite => "not_a_rewrite",
             }),
             Self::Error(failure) => Some(match failure {
                 PolishFailure::NoTemplate => "no_template",
@@ -195,6 +199,7 @@ mod tests {
             PolishOutcome::Skipped(PolishSkip::Snippet) => 21,
             PolishOutcome::Skipped(PolishSkip::UncertainLanguage) => 22,
             PolishOutcome::Skipped(PolishSkip::TooShort) => 23,
+            PolishOutcome::Rejected(PolishRejection::NotARewrite) => 24,
         }
     }
 

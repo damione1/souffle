@@ -1,18 +1,28 @@
 //! Which language one dictation is in, read on this Mac by Apple's
-//! NaturalLanguage recognizer. Decides which rewrite instructions apply.
+//! NaturalLanguage recognizer. Decides which rewrite instructions apply. The
+//! same framework names the verb a request opens on.
 
 use objc2::rc::{Retained, autoreleasepool};
 use objc2::{AllocAnyThread, extern_class, msg_send};
-use objc2_foundation::{NSDictionary, NSNumber, NSObject, NSString};
+use objc2_foundation::{NSArray, NSDictionary, NSNumber, NSObject, NSRange, NSString};
 
 use crate::lid::LanguageCode;
 
 #[link(name = "NaturalLanguage", kind = "framework")]
-unsafe extern "C" {}
+unsafe extern "C" {
+    static NLTagSchemeLexicalClass: &'static NSString;
+    static NLTagSchemeLemma: &'static NSString;
+    static NLTagVerb: &'static NSString;
+}
 
 extern_class!(
     #[unsafe(super(NSObject))]
     struct NLLanguageRecognizer;
+);
+
+extern_class!(
+    #[unsafe(super(NSObject))]
+    struct NLTagger;
 );
 
 /// Below this the recognizer is guessing. Very short texts score low:
@@ -61,10 +71,79 @@ fn likeliest_language(text: &str) -> Option<(String, f64)> {
     })
 }
 
+/// The word a text opens on, in lowercase.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) struct OpeningWord {
+    pub(super) text: String,
+    pub(super) is_verb: bool,
+    /// Its dictionary form, when the system knows the word.
+    pub(super) lemma: Option<String>,
+}
+
+pub(super) fn opening_word(language: LanguageCode, text: &str) -> Option<OpeningWord> {
+    const WORD: isize = 0;
+    let text = &text[text.find(char::is_alphanumeric)?..];
+    let end = text
+        .find(|ch: char| !ch.is_alphanumeric())
+        .unwrap_or(text.len());
+    let tag = match language {
+        LanguageCode::Fr => "fr",
+        LanguageCode::En => "en",
+    };
+    autoreleasepool(|_| {
+        let content = NSString::from_str(text);
+        // SAFETY: the tagger is created here and never leaves this thread, the
+        // range and the index lie inside the text it holds, which is not
+        // empty, and each selector is declared with these types by the
+        // framework. The statics are constants of the framework.
+        let (is_verb, lemma) = unsafe {
+            let schemes = NSArray::from_slice(&[NLTagSchemeLexicalClass, NLTagSchemeLemma]);
+            let tagger: Retained<NLTagger> =
+                msg_send![NLTagger::alloc(), initWithTagSchemes: &*schemes];
+            let () = msg_send![&tagger, setString: &*content];
+            let () = msg_send![
+                &tagger,
+                setLanguage: &*NSString::from_str(tag),
+                range: NSRange::new(0, content.length())
+            ];
+            let first = |scheme: &NSString| -> Option<Retained<NSString>> {
+                msg_send![
+                    &tagger,
+                    tagAtIndex: 0usize,
+                    unit: WORD,
+                    scheme: scheme,
+                    tokenRange: std::ptr::null_mut::<NSRange>()
+                ]
+            };
+            let is_verb = first(NLTagSchemeLexicalClass).is_some_and(|class| *class == *NLTagVerb);
+            (is_verb, first(NLTagSchemeLemma))
+        };
+        Some(OpeningWord {
+            text: text[..end].to_lowercase(),
+            is_verb,
+            lemma: lemma.map(|lemma| lemma.to_string().to_lowercase()),
+        })
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::DictationLanguage::{self, Other, Supported, Unsure};
+    use super::opening_word;
     use crate::lid::LanguageCode::{En, Fr};
+
+    #[test]
+    fn the_verb_a_request_opens_on_is_known_by_its_dictionary_form() {
+        let traduis = opening_word(Fr, "Traduis cette phrase en anglais.").unwrap();
+        assert!(traduis.is_verb);
+        assert_eq!(traduis.text, "traduis");
+        assert_eq!(traduis.lemma.as_deref(), Some("traduire"));
+        let miswritten = opening_word(Fr, "- Traduce cette phrase en anglais.").unwrap();
+        assert_eq!(miswritten.text, "traduce");
+        assert_ne!(miswritten.lemma, traduis.lemma);
+        assert!(!opening_word(En, "The report is ready.").unwrap().is_verb);
+        assert_eq!(opening_word(Fr, "…"), None);
+    }
 
     #[test]
     fn only_a_clear_french_or_english_text_is_supported() {
