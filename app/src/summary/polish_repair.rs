@@ -7,7 +7,7 @@ use regex::{Captures, Regex};
 
 use super::PolishRejection;
 use super::formatters::{apply_post_polish_formatters, has_spoken_line_break, tidy_line_breaks};
-use super::polish::{normalized_words, starts_with_self_correction};
+use super::polish::{normalized_words, split_at_last_self_correction};
 use crate::lid::LanguageCode;
 
 /// What a style may do to the closing of a message.
@@ -265,11 +265,13 @@ fn count_formula(words: &[String], formula: &str) -> usize {
 /// A closing may go on with a name, as in "bonne soirée Julie".
 const MAX_WORDS_AFTER_FORMULA: usize = 2;
 
-/// "Merci de confirmer" asks for something, it closes nothing.
+/// "Merci de confirmer" asks for something, it closes nothing. "Merci
+/// d'avance" does.
 fn continues_as_sentence(words: &[String]) -> bool {
     words
         .first()
         .is_some_and(|word| matches!(word.as_str(), "de" | "d" | "pour" | "for" | "to"))
+        && !words.starts_with(&["d", "avance"].map(String::from))
 }
 
 struct SpokenClosing<'a> {
@@ -285,13 +287,10 @@ fn spoken_closing<'a>(language: LanguageCode, transcript: &'a str) -> Option<Spo
     let is_edge = |ch: char| is_mark(ch) || ch.is_whitespace();
     let said = transcript.trim_end_matches(is_edge);
     let (before, text) = said.split_at(said.rfind(is_mark)? + 1);
-    let last_said = before
-        .trim_end_matches(is_edge)
-        .rsplit(is_mark)
-        .next()
-        .unwrap_or_default();
     // "jeudi, non attends, à demain" corrects a day.
-    if starts_with_self_correction(&normalized_words(last_said)) {
+    let corrects = split_at_last_self_correction(before)
+        .is_some_and(|(_, after)| !after.trim_end_matches(is_edge).contains(is_mark));
+    if corrects {
         return None;
     }
     let words = normalized_words(text);
@@ -335,8 +334,13 @@ fn restore_closing(
         };
     }
     let answer = answer.trim_end();
-    let separator = if closing.on_its_own_line { '\n' } else { ' ' };
-    let starts_sentence = closing.on_its_own_line || answer.ends_with(['.', '!', '?']);
+    let ends_a_list = answer
+        .lines()
+        .next_back()
+        .is_some_and(|line| line.trim_start().starts_with(['-', '•', '*']));
+    let on_its_own_line = closing.on_its_own_line || ends_a_list;
+    let separator = if on_its_own_line { '\n' } else { ' ' };
+    let starts_sentence = on_its_own_line || answer.ends_with(['.', '!', '?']);
     let mut letters = closing.text.chars();
     let first: String = letters
         .next()
@@ -535,6 +539,35 @@ mod tests {
         );
     }
 
+    /// AC2, with the answer of Apple Intelligence for the first.
+    #[test]
+    fn thanks_in_advance_are_put_back() {
+        let said = "Peux-tu m'envoyer le dossier avant jeudi, merci d'avance.";
+        assert_eq!(
+            repair(said, "- Peux-tu m'envoyer le dossier avant jeudi ?").as_deref(),
+            Ok("- Peux-tu m'envoyer le dossier avant jeudi ?\nMerci d'avance.")
+        );
+        for answer in [
+            "Pourriez-vous m'envoyer le dossier avant jeudi ? Merci par avance.",
+            "Pourriez-vous m'envoyer le dossier avant jeudi ? Je vous remercie d'avance.",
+        ] {
+            assert_eq!(repair(said, answer).as_deref(), Ok(answer));
+        }
+    }
+
+    /// AC2
+    #[test]
+    fn a_closing_is_no_part_of_the_last_list_item() {
+        assert_eq!(
+            repair(
+                "la réunion est jeudi, il faut prévenir Paul, bisous.",
+                "- La réunion est jeudi\n- Il faut prévenir Paul",
+            )
+            .as_deref(),
+            Ok("- La réunion est jeudi\n- Il faut prévenir Paul\nBisous.")
+        );
+    }
+
     /// AC2
     #[test]
     fn only_the_email_style_may_replace_a_closing() {
@@ -552,6 +585,10 @@ mod tests {
         for (said, answer) in [
             (
                 "On se voit jeudi, non attends, à demain.",
+                "On se voit demain.",
+            ),
+            (
+                "On se voit jeudi, non, attends, à demain.",
                 "On se voit demain.",
             ),
             ("On se voit jeudi, avec Paul.", "On se voit jeudi."),
