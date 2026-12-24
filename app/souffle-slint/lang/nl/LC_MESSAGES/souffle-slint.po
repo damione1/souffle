@@ -1215,7 +1215,7 @@ msgstr "Lichte versie van Turbo: ongeveer 3 keer minder schijfruimte"
 
 #: ui/components/transcription_labels.slint
 msgid "transcription.model.strength.lessMemoryThanTurbo"
-msgstr "Gebruikt ongeveer 2,3 keer minder geheugen dan Turbo"
+msgstr "Gebruikt ongeveer 2 keer minder geheugen dan Turbo"
 
 #: ui/components/transcription_labels.slint
 msgid "transcription.model.strength.fasterThanWhisper"

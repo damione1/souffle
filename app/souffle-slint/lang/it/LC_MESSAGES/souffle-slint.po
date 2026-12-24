@@ -1215,7 +1215,7 @@ msgstr "Versione leggera di Turbo: occupa circa 3 volte meno spazio"
 
 #: ui/components/transcription_labels.slint
 msgid "transcription.model.strength.lessMemoryThanTurbo"
-msgstr "Usa circa 2,3 volte meno memoria di Turbo"
+msgstr "Usa circa 2 volte meno memoria di Turbo"
 
 #: ui/components/transcription_labels.slint
 msgid "transcription.model.strength.fasterThanWhisper"
