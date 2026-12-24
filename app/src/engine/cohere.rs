@@ -35,9 +35,9 @@ pub struct CohereEngine {
     voice: Voice,
 }
 
-/// Level of the loudest frame of the last window that gave text, 0 before the
-/// first one. The breath left after the last word of a dictation is told from
-/// a word by it. Kept for a single source only: with two, each window already
+/// Level of the loudest frame of the last window that gave text, previews
+/// included, 0 before the first one. The breath left after the last word of a
+/// dictation is told from a word by it. Kept for a single source only: with two, each window already
 /// passed the detector of its source as it was captured.
 #[derive(Clone, Copy, Default)]
 struct Voice(f32);
