@@ -7,7 +7,8 @@ use super::ModelChoiceError;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PolishRejection {
     /// A clean template lost a sentence, a negation or most of the words, or a
-    /// shipped style turned a request or an hour into something else.
+    /// shipped style turned a request, an hour or a French negation into
+    /// something else.
     ContentDropped,
     /// A clean template added far more than was dictated.
     Expansion,
