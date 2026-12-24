@@ -32,7 +32,7 @@ impl BatchSourceDecoder {
     fn decode(
         pcm: &[f32],
         _: &[f32],
-        _: Option<&str>,
+        _: super::batch_session::WindowLanguage<'_>,
     ) -> Result<(Vec<TranscriptionSegment>, Option<String>), EngineError> {
         let name = if pcm[0] > 0.15 { "Système" } else { "Micro" };
         Ok((
