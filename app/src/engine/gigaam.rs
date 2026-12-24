@@ -395,7 +395,10 @@ fn push_token(
         end_time: frame.end,
     });
     word.text.push_str(text);
-    word.end_time = frame.end;
+    // Punctuation is often decoded after the pause that follows the word.
+    if text.contains(char::is_alphanumeric) {
+        word.end_time = frame.end;
+    }
     push_segment(
         segments,
         word.text.clone(),
@@ -1021,12 +1024,24 @@ mod tests {
         let texts: Vec<_> = finals.iter().map(|s| s.text.as_str()).collect();
         assert_eq!(texts, ["Hello,", "world", "all", "good?"]);
         assert_eq!(finals[0].start_time, 0.4);
-        assert!((finals[0].end_time - 0.48).abs() < 1e-6);
+        assert!((finals[0].end_time - 0.44).abs() < 1e-6);
         assert!((finals[1].end_time - 0.84).abs() < 1e-6);
         assert_eq!(finals[2].start_time, 0.88);
         assert_eq!(finals[3].start_time, 1.2);
         let previews: Vec<_> = segments.iter().filter(|s| !s.is_final).collect();
         assert_eq!(previews.last().unwrap().text, "good?");
+    }
+
+    #[test]
+    fn late_punctuation_does_not_stretch_the_word() {
+        let pieces = ["▁last".to_string(), ".".to_string()];
+        let mut lane = Lane::new(VOCAB_SIZE as i64);
+        let mut segments = Vec::new();
+        push_token(&pieces, &mut lane, 0, 1.0..1.04, None, &mut segments).unwrap();
+        push_token(&pieces, &mut lane, 1, 19.2..19.24, None, &mut segments).unwrap();
+        finish_word(&mut lane, None, &mut segments);
+        let word = segments.last().unwrap();
+        assert_eq!((word.text.as_str(), word.end_time), ("last.", 1.04));
     }
 
     #[test]
