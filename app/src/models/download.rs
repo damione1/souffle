@@ -660,6 +660,37 @@ mod tests {
         );
     }
 
+    // SOU-416 AC4
+    #[test]
+    fn gigaam_downloads_its_five_files_at_a_pinned_revision() {
+        use crate::engine::{
+            GIGAAM_ENGINE_ID, resolve_transcription_artifact, resolve_transcription_profile,
+        };
+        let profile = resolve_transcription_profile(Some(GIGAAM_ENGINE_ID), None, None).unwrap();
+        let artifact = resolve_transcription_artifact(&profile).unwrap();
+        let revision = artifact.revision.as_deref().unwrap();
+        assert!(revision.len() == 40 && revision.chars().all(|c| c.is_ascii_hexdigit()));
+        assert!(revision.chars().any(|c| c != '0'), "revision not set yet");
+        let urls: Vec<_> = artifact
+            .required_files
+            .iter()
+            .map(|file| hf_download_url(&artifact.repository, file, Some(revision)))
+            .collect();
+        let base = format!(
+            "https://huggingface.co/damgoe/gigaam-v4-streaming-onnx-int8/resolve/{revision}"
+        );
+        assert_eq!(
+            urls,
+            [
+                format!("{base}/frontend.onnx"),
+                format!("{base}/step.onnx"),
+                format!("{base}/decoder.onnx"),
+                format!("{base}/joint.onnx"),
+                format!("{base}/pieces.txt"),
+            ]
+        );
+    }
+
     #[test]
     fn delete_model_files_nonexistent_dir_ok() {
         assert!(delete_model_files(std::path::Path::new("/nonexistent/delete/test")).is_ok());

@@ -44,9 +44,10 @@ const WHISPER_TURBO_GGML_ARTIFACT_ID: &str = "hf-ggml-large-v3-turbo";
 const WHISPER_TURBO_Q5_GGML_ARTIFACT_ID: &str = "hf-ggml-large-v3-turbo-q5-0";
 const PARAKEET_ULTRA_ONNX_ARTIFACT_ID: &str = "hf-onnx-parakeet-ultra";
 const PARAKEET_TDT_06B_V3_ONNX_ARTIFACT_ID: &str = "hf-onnx-parakeet-tdt-0-6b-v3";
-const GIGAAM_V4_RNNT_STREAM_ARTIFACT_ID: &str = "hf-onnx-gigaam-v4-rnnt-stream-fp32";
-const GIGAAM_V4_RNNT_STREAM_REPOSITORY: &str = "maxsyomin/gigaam-v4-e2e-rnnt-stream-fp32-onnx";
-const GIGAAM_V4_RNNT_STREAM_REVISION: &str = "5304a2130e749c7587136047cc3783297d939b0a";
+const GIGAAM_V4_RNNT_STREAM_ARTIFACT_ID: &str = "hf-onnx-gigaam-v4-streaming-int8";
+const GIGAAM_V4_RNNT_STREAM_REPOSITORY: &str = "damgoe/gigaam-v4-streaming-onnx-int8";
+const GIGAAM_V4_RNNT_STREAM_BYTES: u64 = 278_096_886;
+const GIGAAM_V4_RNNT_STREAM_REVISION: &str = "0000000000000000000000000000000000000000";
 
 /// The languages of https://github.com/openai/whisper/blob/main/whisper/tokenizer.py
 /// that `large-v3-turbo` knows.
@@ -264,6 +265,8 @@ pub enum ModelStrength {
 #[serde(rename_all = "snake_case")]
 pub enum ModelLimit {
     FrenchAndEnglishOnly,
+    /// Model card: it was trained for these two languages.
+    RussianAndEnglishOnly,
     /// 5.62 GB, and no pause detector.
     HeavyAndMaySkipWords,
     HeavierThanQ5,
@@ -1202,17 +1205,17 @@ fn gigaam_audio_requirements() -> AudioInputRequirements {
 fn gigaam_v4_e2e_rnnt_model_descriptor() -> TranscriptionModelDescriptor {
     TranscriptionModelDescriptor {
         id: GIGAAM_MODEL_V4_E2E_RNNT_ID.to_string(),
-        label: "GigaAM-v4 E2E RNNT".to_string(),
+        label: "v4".to_string(),
         localized_labels: Default::default(),
         description:
-            "Russian and English with punctuation and capitalization. FP32, CPU inference."
+            "Russian and English with punctuation and capitalization. Quantized int8, CPU inference."
                 .to_string(),
         lifecycle: ModelLifecycle::Current,
         highlights: ModelHighlights {
             strengths: vec![ModelStrength::WritesWhileSpeaking],
-            limit: ModelLimit::FewerLanguagesThanWhisper,
+            limit: ModelLimit::RussianAndEnglishOnly,
         },
-        download_size_bytes: Some(958_682_940),
+        download_size_bytes: Some(GIGAAM_V4_RNNT_STREAM_BYTES),
         recommended_memory_bytes: Some(2_000_000_000),
         supported_languages: vec!["ru".to_string(), "en".to_string()],
         capabilities: TranscriptionCapabilities {
@@ -1243,12 +1246,13 @@ fn gigaam_ort_backend() -> TranscriptionRuntimeBackendDescriptor {
             artifacts: vec![ModelArtifactDescriptor {
                 id: GIGAAM_V4_RNNT_STREAM_ARTIFACT_ID.to_string(),
                 label: "Hugging Face".to_string(),
-                description: "Streaming FP32 export of ai-sage/GigaAM-v4 RNN-T.".to_string(),
+                description: "Unofficial streaming ONNX conversion (int8) of GigaAM v4. Credits in docs/licenses/gigaam-MIT.md."
+                    .to_string(),
                 provider: "huggingface".to_string(),
                 repository: GIGAAM_V4_RNNT_STREAM_REPOSITORY.to_string(),
                 revision: Some(GIGAAM_V4_RNNT_STREAM_REVISION.to_string()),
                 file_format: "onnx".to_string(),
-                download_size_bytes: Some(958_682_940),
+                download_size_bytes: Some(GIGAAM_V4_RNNT_STREAM_BYTES),
                 required_files: vec![
                     "frontend.onnx".to_string(),
                     "step.onnx".to_string(),

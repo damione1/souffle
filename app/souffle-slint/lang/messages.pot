@@ -1230,6 +1230,10 @@ msgid "transcription.model.limit.frenchAndEnglishOnly"
 msgstr ""
 
 #: ui/components/transcription_labels.slint
+msgid "transcription.model.limit.russianAndEnglishOnly"
+msgstr ""
+
+#: ui/components/transcription_labels.slint
 msgid "transcription.model.limit.heavyAndMaySkipWords"
 msgstr ""
 

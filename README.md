@@ -75,7 +75,7 @@ Before changing the code, read [ARCHITECTURE.md](ARCHITECTURE.md) for the thread
 
 ## Community
 
-[MaxSiominDev/souffle](https://github.com/MaxSiominDev/souffle) is a fork that adds GigaAM-v4, a streaming speech model tuned for Russian.
+[MaxSiominDev/souffle](https://github.com/MaxSiominDev/souffle) is the fork where the GigaAM-v4 engine for Russian and English was first written. The engine in Soufflé starts from that work.
 
 ## License
 

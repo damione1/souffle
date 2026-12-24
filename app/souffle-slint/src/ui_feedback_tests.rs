@@ -766,6 +766,7 @@ fn both_pickers_say_the_same_of_every_model() {
         "Whisper Large V3 Turbo Q5",
         "Parakeet Ultra",
         "Parakeet TDT 0.6B v3",
+        "GigaAM v4",
     ] {
         assert!(options.iter().any(|option| option.label == name), "{name}");
     }

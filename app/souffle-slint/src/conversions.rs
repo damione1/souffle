@@ -122,6 +122,7 @@ impl From<souffle_lib::engine::ModelLimit> for crate::ModelLimit {
         use souffle_lib::engine::ModelLimit as Domain;
         match limit {
             Domain::FrenchAndEnglishOnly => Self::FrenchAndEnglishOnly,
+            Domain::RussianAndEnglishOnly => Self::RussianAndEnglishOnly,
             Domain::HeavyAndMaySkipWords => Self::HeavyAndMaySkipWords,
             Domain::HeavierThanQ5 => Self::HeavierThanQ5,
             Domain::SlowerAndMaySkipSentences => Self::SlowerAndMaySkipSentences,
