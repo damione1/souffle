@@ -40,6 +40,14 @@ const EDGE_PAD_SAMPLES: usize = SAMPLE_RATE as usize * 3 / 10;
 /// (SOU-075): the energy rule decides alone.
 const MIN_VAD_SAMPLES: usize = SAMPLE_RATE as usize / 2;
 
+/// What a breath raised to a normal level can pass for: a sound shorter than
+/// this, padding included, and more than 12 dB below the voice it follows.
+/// Measured on 693 sounds, at the level of a normal voice and down to 28 dB
+/// lower: breath and room tone after the last word stay under 0.22 of the
+/// voice before them, faint last words above 0.30.
+const MAX_BREATH_SAMPLES: usize = SAMPLE_RATE as usize * 3 / 2;
+const MIN_WORD_TO_VOICE: f32 = 0.25;
+
 /// Finds the span to decode in a window. Owns its Silero session, apart from
 /// the one gating the live stream: each window is scored from a fresh
 /// recurrent state, which must not disturb the stream's.
@@ -64,7 +72,7 @@ impl VadLevel {
     fn apply(self, window: &[f32]) -> Cow<'_, [f32]> {
         match self {
             Self::AsCaptured => Cow::Borrowed(window),
-            Self::Normal => at_normal_level(window),
+            Self::Normal => raised(window, loudest_frame(window)),
         }
     }
 }
@@ -78,10 +86,8 @@ impl SpeechDetector {
         Self::load(VadLevel::Normal)
     }
 
-    /// As captured: raised to a normal level, the breath left after the last
-    /// word passes for a voice, and Cohere writes "Yeah." on it.
     pub fn for_cohere() -> Self {
-        Self::load(VadLevel::AsCaptured)
+        Self::load(VadLevel::Normal)
     }
 
     /// Load the bundled Silero model. Building the session costs a few
@@ -102,6 +108,25 @@ impl SpeechDetector {
     /// Silero frames are scored at the stream gate's threshold (0.3), then
     /// 300 ms are kept on each side of the first and last speech frame.
     pub fn speech_span(&self, window: &[f32]) -> Option<Range<usize>> {
+        self.span_of(window, &self.vad_level.apply(window))
+    }
+
+    /// Like `speech_span`, for a window that follows a voice whose loudest
+    /// frame is `voice_rms`, 0 when nothing was said yet. A short sound far
+    /// below that voice is raised no more than the voice itself, so that a
+    /// breath after the last word is not heard as a word.
+    pub fn speech_span_after(&self, window: &[f32], voice_rms: f32) -> Option<Range<usize>> {
+        let span = self.speech_span(window)?;
+        if span.len() >= MAX_BREATH_SAMPLES
+            || loudest_frame(window) >= voice_rms * MIN_WORD_TO_VOICE
+        {
+            return Some(span);
+        }
+        self.span_of(window, &raised(window, voice_rms))
+    }
+
+    /// The span of `window` when Silero hears it as `heard`.
+    fn span_of(&self, window: &[f32], heard: &[f32]) -> Option<Range<usize>> {
         let energy = energy_span(window)?;
         let Some(vad) = self
             .vad
@@ -110,7 +135,7 @@ impl SpeechDetector {
         else {
             return Some(energy);
         };
-        match speech_span(vad, &self.vad_level.apply(window)) {
+        match speech_span(vad, heard) {
             Ok(span) => span.map(|span| padded(span, window.len())),
             Err(error) => {
                 tracing::warn!(%error, "Window speech detection failed; using energy span");
@@ -131,15 +156,19 @@ impl SpeechDetector {
     }
 }
 
-fn at_normal_level(window: &[f32]) -> Cow<'_, [f32]> {
-    let loudest = window
+pub(super) fn loudest_frame(window: &[f32]) -> f32 {
+    window
         .chunks(FRAME_SAMPLES)
         .map(pcm_rms)
-        .fold(0.0, f32::max);
-    if loudest <= 0.0 || loudest >= NORMAL_VOICE_RMS {
+        .fold(0.0, f32::max)
+}
+
+/// `window` with the gain that brings `level` to that of a normal voice.
+fn raised(window: &[f32], level: f32) -> Cow<'_, [f32]> {
+    if level <= 0.0 || level >= NORMAL_VOICE_RMS {
         return Cow::Borrowed(window);
     }
-    let gain = NORMAL_VOICE_RMS / loudest;
+    let gain = NORMAL_VOICE_RMS / level;
     Cow::Owned(window.iter().map(|sample| sample * gain).collect())
 }
 
@@ -396,18 +425,56 @@ mod tests {
 
     #[test]
     fn silero_keeps_of_a_quiet_voice_all_it_keeps_of_a_normal_one() {
-        let Some(detector) = silero_detector(SpeechDetector::for_parakeet) else {
+        for load in [SpeechDetector::for_parakeet, SpeechDetector::for_cohere] {
+            let Some(detector) = silero_detector(load) else {
+                return;
+            };
+            let normal = voice_in_room_tone();
+            let reference = seconds(&detector.speech_span(&normal).unwrap());
+            for gain in [0.05, 0.02] {
+                let quiet: Vec<f32> = normal.iter().map(|sample| sample * gain).collect();
+                let span = detector.speech_span(&quiet);
+                let (start, end) =
+                    seconds(&span.unwrap_or_else(|| panic!("gain {gain}: no speech")));
+                assert!(start <= reference.0 + 0.1, "gain {gain}: start {start}");
+                assert!(end >= reference.1 - 0.1, "gain {gain}: end {end}");
+            }
+        }
+    }
+
+    /// A short sound that only a raised level lets Silero hear is a breath when
+    /// it is far below the voice before it, a word otherwise. A whole sentence
+    /// is always kept: someone else can be further from the microphone.
+    #[test]
+    fn a_faint_sound_after_a_voice_is_judged_at_the_level_of_that_voice() {
+        let Some(detector) = silero_detector(SpeechDetector::for_cohere) else {
             return;
         };
-        let normal = voice_in_room_tone();
-        let reference = seconds(&detector.speech_span(&normal).unwrap());
-        for gain in [0.05, 0.02] {
-            let quiet: Vec<f32> = normal.iter().map(|sample| sample * gain).collect();
-            let span = detector.speech_span(&quiet);
-            let (start, end) = seconds(&span.unwrap_or_else(|| panic!("gain {gain}: no speech")));
-            assert!(start <= reference.0 + 0.1, "gain {gain}: start {start}");
-            assert!(end >= reference.1 - 0.1, "gain {gain}: end {end}");
+        let sentence: Vec<f32> = fixture("sou-030/hesitation-a-gap0100ms.wav")
+            .iter()
+            .map(|sample| sample * 0.02)
+            .collect();
+        let mut word = sentence[72_000..78_400].to_vec();
+        word.resize(samples(1.0), 0.0);
+        let as_captured = SpeechDetector::for_whisper();
+        assert_eq!(as_captured.speech_span(&word), None);
+
+        let raised = detector.speech_span(&word);
+        assert!(
+            raised
+                .as_ref()
+                .is_some_and(|s| s.len() < MAX_BREATH_SAMPLES)
+        );
+        let level = loudest_frame(&word);
+        for voice in [0.0, level, level * 3.0] {
+            assert_eq!(detector.speech_span_after(&word, voice), raised, "{voice}");
         }
+        assert_eq!(detector.speech_span_after(&word, NORMAL_VOICE_RMS), None);
+        assert!(
+            detector
+                .speech_span_after(&sentence, NORMAL_VOICE_RMS * 4.0)
+                .is_some()
+        );
     }
 
     #[test]

@@ -6,7 +6,7 @@ use tracing::{debug, info};
 use super::batch_session::{BatchSession, WindowLanguage};
 use super::batch_windows::{CHUNK_SAMPLES, SAMPLE_RATE};
 use super::hallucination::drop_credits;
-use super::speech_window::SpeechDetector;
+use super::speech_window::{SpeechDetector, loudest_frame};
 use super::{
     AudioInputRequirements, COHERE_TRANSCRIBE_2_LANGUAGES, EngineError, TranscriptionEngine,
     TranscriptionSegment, collapse_whitespace,
@@ -16,8 +16,7 @@ use super::{
 const MIN_INFERENCE_SAMPLES: usize = SAMPLE_RATE as usize / 2;
 
 /// Digital silence put on each side of an utterance said alone (0.25 second).
-/// Without it, the model answers "Thank you." to the breath left after the
-/// last word of a long dictation.
+/// Without it, the model can answer a very short sound with "Thank you.".
 const PAUSE_SAMPLES: usize = SAMPLE_RATE as usize / 4;
 
 struct LoadedCohereModel {
@@ -33,7 +32,15 @@ struct LoadedCohereModel {
 pub struct CohereEngine {
     model: Option<LoadedCohereModel>,
     session: BatchSession,
+    voice: Voice,
 }
+
+/// Level of the loudest frame of the last window that gave text, 0 before the
+/// first one. The breath left after the last word of a dictation is told from
+/// a word by it. Kept for a single source only: with two, each window already
+/// passed the detector of its source as it was captured.
+#[derive(Clone, Copy, Default)]
+struct Voice(f32);
 
 impl Default for CohereEngine {
     fn default() -> Self {
@@ -46,6 +53,7 @@ impl CohereEngine {
         Self {
             model: None,
             session: BatchSession::default(),
+            voice: Voice::default(),
         }
     }
 
@@ -53,8 +61,9 @@ impl CohereEngine {
         model: &mut LoadedCohereModel,
         window: &[f32],
         language: WindowLanguage<'_>,
+        voice: &mut Voice,
     ) -> Result<Vec<TranscriptionSegment>, EngineError> {
-        decode_window(&model.detector, window, |audio| {
+        decode_window(&model.detector, window, voice, |audio| {
             model
                 .asr
                 .transcribe(
@@ -90,9 +99,10 @@ fn prompt_language(language: WindowLanguage<'_>) -> Option<&str> {
 fn decode_window(
     detector: &SpeechDetector,
     window: &[f32],
+    voice: &mut Voice,
     decode: impl FnOnce(&[f32]) -> Result<String, EngineError>,
 ) -> Result<Vec<TranscriptionSegment>, EngineError> {
-    let Some(span) = detector.speech_span(window) else {
+    let Some(span) = detector.speech_span_after(window, voice.0) else {
         return Ok(vec![]);
     };
     let said_alone = span.start > 0 && span.end < window.len();
@@ -114,7 +124,7 @@ fn decode_window(
         return Ok(vec![]);
     }
     let seconds = |samples: usize| samples as f64 / f64::from(SAMPLE_RATE);
-    Ok(drop_credits(vec![TranscriptionSegment {
+    let segments = drop_credits(vec![TranscriptionSegment {
         text,
         start_time: seconds(span.start),
         end_time: seconds(span.end),
@@ -122,7 +132,11 @@ fn decode_window(
         language: None,
         confidence: None,
         speaker: None,
-    }]))
+    }]);
+    if !segments.is_empty() {
+        voice.0 = loudest_frame(window);
+    }
+    Ok(segments)
 }
 
 impl TranscriptionEngine for CohereEngine {
@@ -147,6 +161,7 @@ impl TranscriptionEngine for CohereEngine {
     fn unload_model(&mut self) -> Result<(), EngineError> {
         self.model = None;
         self.session.reset(false);
+        self.voice = Voice::default();
         info!("Cohere Transcribe model unloaded");
         Ok(())
     }
@@ -157,9 +172,10 @@ impl TranscriptionEngine for CohereEngine {
         language: Option<&str>,
     ) -> Result<Vec<TranscriptionSegment>, EngineError> {
         let model = self.model.as_mut().ok_or(EngineError::NotInitialized)?;
+        let voice = &mut self.voice;
         self.session
             .transcribe(audio, language, |pcm, _, language| {
-                Ok((Self::run_inference(model, pcm, language)?, None))
+                Ok((Self::run_inference(model, pcm, language, voice)?, None))
             })
     }
 
@@ -170,15 +186,20 @@ impl TranscriptionEngine for CohereEngine {
     ) -> Result<Vec<TranscriptionSegment>, EngineError> {
         let model = self.model.as_mut().ok_or(EngineError::NotInitialized)?;
         self.session.dual(mic, system, |pcm, _, language| {
-            Ok((Self::run_inference(model, pcm, language)?, None))
+            let voice = &mut Voice::default();
+            Ok((Self::run_inference(model, pcm, language, voice)?, None))
         })
     }
 
     fn flush(&mut self) -> Result<Vec<TranscriptionSegment>, EngineError> {
         let model = self.model.as_mut().ok_or(EngineError::NotInitialized)?;
+        let mut voice = match self.session {
+            BatchSession::Mono(_) => self.voice,
+            BatchSession::Dual { .. } => Voice::default(),
+        };
         self.session
             .flush(MIN_INFERENCE_SAMPLES, |pcm, _, language| {
-                Ok((Self::run_inference(model, pcm, language)?, None))
+                Ok((Self::run_inference(model, pcm, language, &mut voice)?, None))
             })
     }
 
@@ -190,6 +211,7 @@ impl TranscriptionEngine for CohereEngine {
     }
     fn reset_state(&mut self) -> Result<(), EngineError> {
         self.session.reset(false);
+        self.voice = Voice::default();
         Ok(())
     }
     fn reset_state_preserving_timeline(&mut self) -> Result<(), EngineError> {
@@ -240,10 +262,15 @@ mod tests {
     /// called, and the segments made of its answer.
     fn decode_with(window: &[f32], answer: &str) -> (Option<f64>, Vec<TranscriptionSegment>) {
         let mut decoded = None;
-        let segments = decode_window(&SpeechDetector::default(), window, |audio| {
-            decoded = Some(audio.len() as f64 / f64::from(SAMPLE_RATE));
-            Ok(answer.to_owned())
-        })
+        let segments = decode_window(
+            &SpeechDetector::default(),
+            window,
+            &mut Voice::default(),
+            |audio| {
+                decoded = Some(audio.len() as f64 / f64::from(SAMPLE_RATE));
+                Ok(answer.to_owned())
+            },
+        )
         .unwrap();
         (decoded, segments)
     }
@@ -291,13 +318,40 @@ mod tests {
             let span = detector.speech_span(&window).unwrap();
             let pause = silence(pause);
             let expected = [&pause, &window[span], &pause].concat();
-            decode_window(&detector, &window, |audio| {
+            decode_window(&detector, &window, &mut Voice::default(), |audio| {
                 // Not assert_eq: a failure would print every sample.
                 assert!(audio == expected);
                 Ok("Mot.".into())
             })
             .unwrap();
         }
+    }
+
+    #[test]
+    fn a_short_answer_said_alone_is_kept() {
+        let window = [silence(1.0), speech(0.5), silence(1.0)].concat();
+        for answer in ["Yeah.", "Thank you.", "Merci.", "Oui."] {
+            let (_, segments) = decode_with(&window, answer);
+            assert_eq!(segments.len(), 1, "{answer}");
+            assert_eq!(segments[0].text, answer);
+        }
+    }
+
+    #[test]
+    fn only_a_window_that_gave_text_sets_the_level_of_the_voice() {
+        let detector = SpeechDetector::default();
+        let mut voice = Voice::default();
+        let mut decode = |window: &[f32], answer: &str| {
+            decode_window(&detector, window, &mut voice, |_| Ok(answer.to_owned())).unwrap();
+            voice.0
+        };
+        let window = speech(2.0);
+        let level = loudest_frame(&window);
+        let louder: Vec<f32> = window.iter().map(|sample| sample * 2.0).collect();
+        assert_eq!(decode(&window, "Bonjour."), level);
+        assert_eq!(decode(&louder, ""), level);
+        assert_eq!(decode(&silence(2.0), "Yeah."), level);
+        assert_eq!(decode(&louder, "Oui."), loudest_frame(&louder));
     }
 
     #[test]
