@@ -1246,8 +1246,24 @@ msgid "transcription.model.limit.moreWrongWordsThanWhisper"
 msgstr "Más palabras erróneas que Whisper en nuestras pruebas"
 
 #: ui/components/transcription_labels.slint
+msgid "transcription.model.limit.fewerLanguagesThanWhisper"
+msgstr "Menos idiomas que Whisper"
+
+#: ui/components/transcription_labels.slint
 msgid "transcription.model.limit.macLanguageOnly"
 msgstr "Un solo idioma a la vez, el de tu Mac"
+
+#: ui/components/model_choice.slint
+msgid "transcription.model.deprecated"
+msgstr "Obsoleto"
+
+#: ui/components/model_choice.slint
+msgid "transcription.model.deprecated.advice"
+msgstr "Recomendamos {} en su lugar."
+
+#: ui/components/transcription_labels.slint
+msgid "transcription.model.deprecated.name"
+msgstr "{} (obsoleto)"
 
 #: ui/components/transcription_labels.slint:17
 msgid "transcription.appleSpeech.name"

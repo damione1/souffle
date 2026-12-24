@@ -324,6 +324,26 @@ mod tests {
         assert!(!q5.starts_with(&turbo) && !turbo.starts_with(&q5));
     }
 
+    // SOU-425 AC1, AC3: both models have files of the same names.
+    #[test]
+    fn parakeet_models_do_not_share_a_directory() {
+        use crate::engine::{
+            PARAKEET_ENGINE_ID, PARAKEET_MODEL_TDT_06B_V3_ID, PARAKEET_MODEL_ULTRA_ID,
+            resolve_transcription_profile,
+        };
+        let dir = |model| {
+            model_dir(
+                &resolve_transcription_profile(Some(PARAKEET_ENGINE_ID), Some(model), None)
+                    .unwrap(),
+            )
+        };
+        let ultra = dir(PARAKEET_MODEL_ULTRA_ID);
+        let v3 = dir(PARAKEET_MODEL_TDT_06B_V3_ID);
+        assert!(ultra.ends_with("models/parakeet/parakeet-ultra/onnx-ort"));
+        assert!(v3.ends_with("models/parakeet/parakeet-tdt-0.6b-v3/onnx-ort"));
+        assert!(!ultra.starts_with(&v3) && !v3.starts_with(&ultra));
+    }
+
     #[test]
     fn relocate_same_path_is_noop() {
         let tmp = TempDir::new().unwrap();

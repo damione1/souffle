@@ -6,7 +6,7 @@ export enum LanguageSummary { unknown, names, own-and-total, total }
 export struct ModelLanguages { summary: LanguageSummary, names: string, total: int, understood: bool }
 
 export enum ModelStrength { writes-while-speaking, many-languages, large-english-model, few-wrong-words, lighter-than-turbo, less-memory-than-turbo, faster-than-whisper, managed-by-macos }
-export enum ModelLimit { french-and-english-only, heavy-and-may-skip-words, heavier-than-q5, slower-and-may-skip-sentences, more-wrong-words-than-whisper, mac-language-only }
+export enum ModelLimit { french-and-english-only, heavy-and-may-skip-words, heavier-than-q5, slower-and-may-skip-sentences, more-wrong-words-than-whisper, fewer-languages-than-whisper, mac-language-only }
 // No strengths when the model is not known.
 export struct ModelHighlights { strengths: [ModelStrength], limit: ModelLimit, languages: int }
 
@@ -21,6 +21,9 @@ export global TranscriptionLabels {
     pure callback languages-of(string, AppLocale) -> ModelLanguages;
     // Model id.
     pure callback highlights-of(string) -> ModelHighlights;
+    // Model id. The full name of the model to take instead; empty unless the
+    // model is deprecated.
+    pure callback advised-instead-of(string) -> string;
     // Model id. Zero when the size is not known.
     pure callback download-megabytes-of(string) -> float;
 
@@ -54,8 +57,12 @@ export global TranscriptionLabels {
         if limit == ModelLimit.heavier-than-q5 { return @tr("transcription.model.limit.heavierThanQ5"); }
         if limit == ModelLimit.slower-and-may-skip-sentences { return @tr("transcription.model.limit.slowerAndMaySkipSentences"); }
         if limit == ModelLimit.more-wrong-words-than-whisper { return @tr("transcription.model.limit.moreWrongWordsThanWhisper"); }
+        if limit == ModelLimit.fewer-languages-than-whisper { return @tr("transcription.model.limit.fewerLanguagesThanWhisper"); }
         if limit == ModelLimit.mac-language-only { return @tr("transcription.model.limit.macLanguageOnly"); }
         return "";
+    }
+    public pure function option-name(name: string, model-id: string) -> string {
+        return self.advised-instead-of(model-id) == "" ? name : @tr("transcription.model.deprecated.name", name);
     }
     // The main strength and the limit under a name in the list; empty for an
     // option that is not a model.
