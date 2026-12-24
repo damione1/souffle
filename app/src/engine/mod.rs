@@ -1201,6 +1201,7 @@ fn cohere_transcribe_2_nano_model_descriptor() -> TranscriptionModelDescriptor {
         label: "Transcribe 2.0 Nano".to_string(),
         localized_labels: Default::default(),
         description: "Multilingual Cohere model (14 languages incl. French and English) with punctuation and capitalization. Quantized int8, CPU inference.".to_string(),
+        lifecycle: ModelLifecycle::Current,
         highlights: ModelHighlights {
             strengths: vec![ModelStrength::ManyLanguages],
             limit: ModelLimit::NoRussianAndMaySwitchLanguage,
