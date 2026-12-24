@@ -217,6 +217,9 @@ pub struct AppState {
     /// Capture of a session that is still starting (SOU-260): lets a stop
     /// that lands before the engine is ready stop the microphone at once.
     pub capture_start: crate::audio::start_gate::CaptureStartGate,
+    /// A dictation asked for while the previous one is ending. Here rather
+    /// than in the UI: a system sleep and a quit cancel it too.
+    pub next_dictation: crate::next_dictation::NextDictation,
 }
 
 impl AppState {
@@ -249,6 +252,7 @@ impl AppState {
             modifier_ptt_shortcut: std::sync::Arc::new(std::sync::RwLock::new(None)),
             modifier_toggle_shortcut: std::sync::Arc::new(std::sync::RwLock::new(None)),
             capture_start: crate::audio::start_gate::CaptureStartGate::new(),
+            next_dictation: crate::next_dictation::NextDictation::default(),
         }
     }
 

@@ -649,6 +649,7 @@ pub fn finalize_recording_before_quit(state: &Arc<AppState>, budget: Duration) {
         }
     };
 
+    state.next_dictation.close();
     halt_starting_capture(state);
     wait_while(&|| state.capture_start.start_in_flight());
 
@@ -790,9 +791,14 @@ pub fn notify_paste_failed(
 /// Must not block: the drain runs in a spawned task, not inline, since this
 /// fires from the AppKit notification callback on the main thread.
 pub fn handle_system_will_sleep(state: &Arc<AppState>) {
+    // Nobody is there to speak once the previous dictation has ended.
+    let forgotten = state.next_dictation.cancel();
     let Ok(machine) = state.current_machine_state() else {
         return;
     };
+    if forgotten {
+        crate::dictation_cancel::sync(state, &machine);
+    }
     let Some(stop) = sleep_stop(&machine) else {
         return;
     };
@@ -1363,6 +1369,22 @@ mod tests {
         #[test]
         fn a_resumed_meeting_that_dies_as_the_engine_answers_is_released() {
             assert_refused_start_is_released(StartPath::ResumedMeeting);
+        }
+
+        /// SOU-389 AC5: nobody is there to speak after a sleep or a quit.
+        #[test]
+        fn a_sleep_and_a_quit_forget_the_dictation_that_waits() {
+            let forgets = |leave: fn(&Arc<AppState>)| {
+                let fixture = Fixture::new();
+                fixture.state.next_dictation.previous_is_ending();
+                assert!(fixture.state.next_dictation.press());
+                leave(&fixture.state);
+                assert!(!fixture.state.next_dictation.close());
+            };
+            forgets(super::super::handle_system_will_sleep);
+            forgets(|state| {
+                super::super::finalize_recording_before_quit(state, Duration::from_secs(1));
+            });
         }
 
         #[test]
