@@ -1005,7 +1005,6 @@ fn settings(window: &MainWindow) {
 
     // Transcription
     model_ui::populate_options(window, &wizard::catalog(), 15, &[0, 15]);
-    window.set_settings_model_files_deletable(true);
     window.set_settings_unload_timeout_labels(strings(&["__NEVER__", "15 min"]));
     window.set_settings_unload_timeout_label("15 min".into());
     let lists = lists_ui::SettingsListModels::install(window);

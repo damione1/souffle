@@ -206,6 +206,13 @@ pub(super) fn apply(window: &MainWindow, surface: &str) {
         (OnboardingStep::Model, "pick") => {}
         (OnboardingStep::Model, "language-missing") => {
             select_model(window, KYUTAI_MODEL_2_6B_ID);
+            // Every downloadable model knows English: force the state in that interface too.
+            window
+                .global::<TranscriptionLabels>()
+                .on_languages_of(|_, locale| ModelLanguages {
+                    understood: false,
+                    ..model_ui::model_languages(&["en".into()], locale.into())
+                });
         }
         (OnboardingStep::Model, "loading") => {
             window.set_onboarding_model_phase(ModelPhase::Loading);
