@@ -71,6 +71,14 @@ fn a_learned_word_its_undo_and_a_suggestion_each_say_the_dictionary_changed() {
     assert!(state.db.list_dictionary_entries().unwrap().is_empty());
     assert_eq!(announced(), 1, "its undo");
 
+    commands::save_dictionary_alias(
+        state.clone(),
+        "Kubernetes".into(),
+        Some("Kubernetis".into()),
+    )
+    .unwrap();
+    assert_eq!(announced(), 1, "an alias typed in a transcript");
+
     use_mode(DictionaryLearningMode::Suggestions);
     correct("third", "Kubernates");
     assert_eq!(state.db.list_dictionary_suggestions().unwrap().len(), 1);
