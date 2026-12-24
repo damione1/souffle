@@ -51,6 +51,78 @@ fn is_content(word: &str) -> bool {
     word.chars().count() >= MIN_CONTENT_LETTERS && !is_filler_word(word)
 }
 
+/// Whether numbers were written in digits, as the instructions ask. Those that
+/// were spelled are not lost then.
+pub(super) fn has_digits(words: &[String]) -> bool {
+    words
+        .iter()
+        .any(|word| word.starts_with(|ch: char| ch.is_ascii_digit()))
+}
+
+/// French and English numbers. "Un" and "une" are mostly articles.
+pub(super) fn is_spelled_number(word: &str) -> bool {
+    matches!(
+        word,
+        "zero"
+            | "deux"
+            | "trois"
+            | "quatre"
+            | "cinq"
+            | "six"
+            | "sept"
+            | "huit"
+            | "neuf"
+            | "dix"
+            | "onze"
+            | "douze"
+            | "treize"
+            | "quatorze"
+            | "quinze"
+            | "seize"
+            | "vingt"
+            | "vingts"
+            | "trente"
+            | "quarante"
+            | "cinquante"
+            | "soixante"
+            | "septante"
+            | "huitante"
+            | "octante"
+            | "nonante"
+            | "cent"
+            | "cents"
+            | "mille"
+            | "one"
+            | "two"
+            | "three"
+            | "four"
+            | "five"
+            | "seven"
+            | "eight"
+            | "nine"
+            | "ten"
+            | "eleven"
+            | "twelve"
+            | "thirteen"
+            | "fourteen"
+            | "fifteen"
+            | "sixteen"
+            | "seventeen"
+            | "eighteen"
+            | "nineteen"
+            | "twenty"
+            | "thirty"
+            | "forty"
+            | "fifty"
+            | "sixty"
+            | "seventy"
+            | "eighty"
+            | "ninety"
+            | "hundred"
+            | "thousand"
+    )
+}
+
 /// `word`, another form of it, or the way it was heard: "GitHub" is among
 /// "guite hub".
 pub(super) fn is_among(word: &str, words: &[String]) -> bool {
@@ -101,9 +173,10 @@ pub(super) fn check_is_rewrite(
 }
 
 fn keeps_the_words(said: &[String], answered: &[String]) -> bool {
+    let in_digits = has_digits(answered);
     let content: Vec<&String> = words_that_stand(said)
         .iter()
-        .filter(|word| is_content(word))
+        .filter(|word| is_content(word) && !(in_digits && is_spelled_number(word)))
         .collect();
     let kept = content
         .iter()
@@ -152,11 +225,13 @@ fn keeps_opening(
     if words_that_stand(said).len() < said.len() {
         return true;
     }
-    let is_kept = is_among(opening, answered);
     let keeps_wording = match latitude {
         Latitude::Correct => true,
         Latitude::Rephrase => false,
     };
+    let is_thanks = |word: &String| word.starts_with("remerci");
+    let is_kept = is_among(opening, answered)
+        || (!keeps_wording && opening == "merci" && answered.iter().any(is_thanks));
     if keeps_wording && is_kept && is_content(new_opening) && !is_among(new_opening, said) {
         return false;
     }

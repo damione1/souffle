@@ -2896,7 +2896,8 @@ async fn start_dictation_session(
 ) -> Result<(), String> {
     edit_learning::cancel_pending();
     let load = model_load_required(&handle).await?;
-    if souffle_lib::commands::microphone_refused().await? {
+    // Under test, macOS would answer for the terminal.
+    if !cfg!(test) && souffle_lib::commands::microphone_refused().await? {
         return Err(MICROPHONE_DENIED.into());
     }
     let captures_while_loading = load.as_ref().is_some_and(|selection| {
@@ -3262,8 +3263,14 @@ fn insert_dictation(
     dictation: SettledDictation,
     focused_app: Option<String>,
 ) -> Result<PolishOutcome, DictationFinalizeError> {
+    // A test must not type into the app in front.
+    #[cfg(test)]
+    sleep_dictation_tests::INSERTED
+        .lock()
+        .unwrap()
+        .push(dictation.text.pasted.clone());
     if cfg!(test) {
-        unreachable!("a test must not type into the app in front");
+        return Ok(dictation.outcome);
     }
     let SettledDictation {
         entry_id,
@@ -4848,6 +4855,11 @@ fn wire_callbacks(
     let dictation_hud_for_start = Arc::clone(&dictation_hud);
     let dictation_started = Rc::new(Cell::new(tauri_handle.system_sleep.mark()));
     let dictation_started_for_stop = Rc::clone(&dictation_started);
+    // Escape landed while the dictation was starting: the stop replayed once
+    // it has started discards it.
+    let discard_start = Rc::new(Cell::new(false));
+    let discard_start_for_stop = Rc::clone(&discard_start);
+    let discard_start_for_cancel = Rc::clone(&discard_start);
     window.on_dictate_requested(move || {
         let Some(window) = weak.upgrade() else {
             return;
@@ -4856,6 +4868,7 @@ fn wire_callbacks(
             return;
         }
         dictation_started.set(handle.system_sleep.mark());
+        discard_start.set(false);
         let focused_app = souffle_lib::commands::frontmost_app_name().unwrap_or(None);
         show_recording_starting(
             &window,
@@ -4979,6 +4992,13 @@ fn wire_callbacks(
             }
             return;
         }
+        if discard_start_for_stop.take()
+            && let Some(current) = weak.upgrade()
+            && current.get_recording_mode() == RecordingMode::Dictation
+        {
+            current.invoke_cancel_dictation_requested();
+            return;
+        }
         if stop_in_flight_for_request.swap(true, Ordering::AcqRel) {
             next_dictation_ui::cancel(&handle_for_stop_request);
             return;
@@ -4992,8 +5012,10 @@ fn wire_callbacks(
             handle.next_dictation.previous_is_ending();
             paste_line.join()
         });
+        let stopped_by_sleep = (mode == RecordingMode::Meeting)
+            .then(|| wake_resume_ui::refuse(&handle))
+            .flatten();
         let started = dictation_started_for_stop.get();
-        let live_notes = current.get_live_notes().to_string();
         let focused_app = souffle_lib::commands::frontmost_app_name().unwrap_or(None);
         let weak = weak.clone();
         let handle = handle.clone();
@@ -5003,20 +5025,14 @@ fn wire_callbacks(
         souffle_lib::async_runtime::spawn(async move {
             let handle_for_refresh = handle.clone();
             if mode == RecordingMode::Meeting {
-                let result = match stop_meeting(handle.clone()).await {
-                    Ok(meeting_id) => wait_for_meeting_finalization(&handle, &meeting_id)
-                        .await
-                        .map(|()| meeting_id),
+                let stopping = stop_meeting(handle.clone()).await;
+                let stopped = match stopping.or_else(|error| stopped_by_sleep.ok_or(error)) {
+                    Ok(meeting_id) => {
+                        let finalized = wait_for_meeting_finalization(&handle, &meeting_id).await;
+                        Ok((meeting_id, finalized))
+                    }
                     Err(error) => Err(error),
-                }
-                .and_then(|meeting_id| {
-                    souffle_lib::commands::save_meeting_notes(
-                        Arc::clone(&handle),
-                        meeting_id.clone(),
-                        Some(live_notes),
-                    )?;
-                    Ok(meeting_id)
-                });
+                };
                 // Send-safe on purpose: this closure cannot capture the
                 // Rc<RefCell<AudioPlayer>> player state (Rc isn't Send, and
                 // upgrade_in_event_loop requires it) - re-invoking the
@@ -5026,7 +5042,16 @@ fn wire_callbacks(
                 if let Err(e) = weak.upgrade_in_event_loop(move |window| {
                     let value = live_state_for_closure.clone();
                     clear_live_transcript(&window, &value);
-                    match result {
+                    let ended = stopped.and_then(|(meeting_id, finalized)| {
+                        // The notes can be edited until the view closes.
+                        souffle_lib::commands::save_meeting_notes(
+                            handle,
+                            meeting_id.clone(),
+                            Some(window.get_live_notes().to_string()),
+                        )?;
+                        finalized.map(|()| meeting_id)
+                    });
+                    match ended {
                         // A stopped meeting recording lands the user back on
                         // that meeting's detail, not the Timeline - they
                         // were just looking at it live.
@@ -5220,6 +5245,14 @@ fn wire_callbacks(
     let value_cancel = live_state.clone();
     let dictation_hud_for_cancel = Arc::clone(&dictation_hud);
     window.on_cancel_dictation_requested(move || {
+        if let Some(current) = weak.upgrade()
+            && current.get_recording_starting()
+            && current.get_recording_mode() == RecordingMode::Dictation
+        {
+            discard_start_for_cancel.set(true);
+            current.invoke_stop_requested();
+            return;
+        }
         if stop_in_flight_for_cancel.swap(true, Ordering::AcqRel) {
             return;
         }

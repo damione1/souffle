@@ -194,7 +194,11 @@ impl AppStateMachine {
             // Background stop/drain can complete after an abort. Its completion
             // must not erase the original failure or produce a new error.
             (failed @ Error { .. }, StopComplete) => Ok(failed),
-            (Error { message, .. }, StopRecording) => Err(message),
+            // A session can also die before the machine records it.
+            (
+                Error { message, .. },
+                StopRecording | StartDictation { .. } | StartMeeting { .. },
+            ) => Err(message),
             // `Fail` is total over every model-loaded state. The async/decoupled
             // stop widens the `Stopping` window, so an abort can land while the
             // machine is Stopping (or already Ready) — without these arms it would

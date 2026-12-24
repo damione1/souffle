@@ -14,7 +14,9 @@
 //!   handler, and say "Recording resumed after sleep";
 //! - if the wait times out, open the meeting with "Sleep interrupted this
 //!   meeting" so its Resume button is at hand, and leaving it without resuming
-//!   drops the offer (`commands::clear_sleep_paused_meeting`).
+//!   drops the offer (`commands::clear_sleep_paused_meeting`);
+//! - a Stop pressed on the recording view meanwhile ends the meeting: nothing
+//!   resumes it ([`refuse`]).
 //!
 //! The detail's one-hour resume window does not apply to that meeting while
 //! the backend still holds its id (see `meeting_can_resume`).
@@ -170,6 +172,15 @@ fn disarm() {
         state.pending = None;
         state.timeout.stop();
     });
+}
+
+/// Stop was pressed on the recording view. Returns the meeting it shows if the
+/// sleep has already stopped it.
+pub fn refuse(handle: &AppHandle) -> Option<String> {
+    disarm();
+    let stopped_by_sleep = handle.peek_sleep_paused_meeting();
+    handle.clear_sleep_paused_meeting();
+    stopped_by_sleep
 }
 
 /// The recording view still shows the meeting the sleep stopped behind the
