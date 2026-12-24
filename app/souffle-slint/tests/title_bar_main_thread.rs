@@ -3,8 +3,8 @@
 //! has no title bar, so only a winit window shows who answers there.
 //!
 //! The events go through the queue of this process alone. The window is
-//! transparent, ignores the real mouse and belongs to an app that can never
-//! become active.
+//! transparent before it is first shown, ignores the real mouse and belongs to
+//! an app that can never become active.
 use souffle_slint::*;
 
 // The unit tests of both modules compile here too but only run under libtest,
@@ -23,6 +23,7 @@ use objc2_app_kit::{
     NSApplication, NSEvent, NSEventModifierFlags, NSEventType, NSWindow, NSWindowButton,
 };
 use objc2_foundation::{NSDictionary, NSPoint, NSProcessInfo, NSString, NSUserDefaults, ns_string};
+use slint::winit_030::WinitWindowAccessor;
 use slint::winit_030::winit::event_loop::EventLoop;
 use slint::winit_030::winit::platform::macos::{ActivationPolicy, EventLoopBuilderExtMacOS};
 use slint::{ComponentHandle, LogicalPosition};
@@ -64,14 +65,26 @@ fn post(window: &NSWindow, kind: NSEventType, at: LogicalPosition, clicks_in_a_r
     NSApplication::sharedApplication(mtm).postEvent_atStart(&event, false);
 }
 
+/// Nothing of this test may reach the user's screen or take their focus.
+fn assert_unseen(window: &NSWindow) {
+    let mtm = MainThreadMarker::new().expect("OS main thread");
+    assert_eq!(window.alphaValue(), 0., "the window stays transparent");
+    assert!(
+        !NSApplication::sharedApplication(mtm).isActive(),
+        "the app never becomes active"
+    );
+}
+
 async fn double_click(window: &NSWindow, at: LogicalPosition) {
+    // Queued in one go: Slint times the presses as it receives them, so a busy
+    // main thread between two posts would make them two single clicks.
     for clicks_in_a_row in [1, 2] {
         post(window, NSEventType::LeftMouseDown, at, clicks_in_a_row);
         post(window, NSEventType::LeftMouseUp, at, clicks_in_a_row);
-        wait(60).await;
     }
     // The zoom animation, then long enough for the next press to be a new gesture.
     wait(1200).await;
+    assert_unseen(window);
 }
 
 fn gear(window: &MainWindow) -> LogicalPosition {
@@ -90,25 +103,30 @@ fn gear(window: &MainWindow) -> LogicalPosition {
     LogicalPosition::new(origin.x + gear.size().width / 2., origin.y + 8.)
 }
 
-async fn native_window(mtm: MainThreadMarker) -> Retained<NSWindow> {
-    loop {
-        if let Some(window) = NSApplication::sharedApplication(mtm)
-            .windows()
-            .firstObject()
-        {
-            window.setAlphaValue(0.);
-            window.setIgnoresMouseEvents(true);
-            if window.isVisible() {
-                return window;
-            }
-        }
-        wait(1).await;
-    }
+/// Slint makes a shown window transparent until its first frame, then puts
+/// back the alpha it found: that one has to be zero already.
+async fn show_transparent(window: &MainWindow, mtm: MainThreadMarker) -> Retained<NSWindow> {
+    window
+        .window()
+        .winit_window()
+        .await
+        .expect("a native window");
+    let native = NSApplication::sharedApplication(mtm)
+        .windows()
+        .firstObject()
+        .expect("the main window");
+    assert!(!native.isVisible(), "the window is not shown yet");
+    native.setAlphaValue(0.);
+    native.setIgnoresMouseEvents(true);
+    window.show().expect("shown");
+    assert!(native.isVisible(), "AppKit has the window on screen");
+    native
 }
 
 async fn check(window: MainWindow, mtm: MainThreadMarker) {
-    let native = native_window(mtm).await;
+    let native = show_transparent(&window, mtm).await;
     wait(500).await;
+    assert_unseen(&native);
     assert!(!native.isZoomed());
     let middle = |y: f32| LogicalPosition::new(WIDTH as f32 / 2., y);
     let mut failures = Vec::new();
@@ -237,7 +255,6 @@ fn main() {
         .expect("winit backend");
     let window = settings_kit::new_window().expect("main window");
     window_chrome::wire(&window);
-    window.show().expect("shown");
     let driven = window.clone_strong();
     slint::spawn_local(check(driven, mtm)).expect("event loop");
     slint::run_event_loop_until_quit().expect("event loop");
