@@ -91,7 +91,7 @@
       "h": "Pierwsze uruchomienie",
       "blocks": [
         {
-          "p": "Asystent konfiguracji przeprowadza przez potrzebne uprawnienia, wybór mikrofonu (trafia na początek listy preferencji), pobranie modelu mowy i ustawienie skrótu dyktowania. Domyślnym modelem jest Kyutai, który obsługuje tylko francuski i angielski, więc do polskiego wybierz tu Parakeet lub Whisper. Domyślny skrót to <kbd>⌘ ⇧ Space</kbd>."
+          "p": "Asystent konfiguracji przeprowadza przez potrzebne uprawnienia, wybór mikrofonu (trafia na początek listy preferencji), pobranie modelu mowy i ustawienie skrótu dyktowania. Domyślnym modelem jest Whisper, który obsługuje polski. Możesz też wybrać Parakeet, ale nie Kyutai: obsługuje tylko francuski i angielski. Domyślny skrót to <kbd>⌘ ⇧ Space</kbd>."
         },
         {
           "p": "Po zakończeniu pierwszej konfiguracji automatyczne wklejanie jest włączone, jeśli nadano uprawnienie Dostępność: gdy skończysz dyktować, tekst trafia prosto do używanej aplikacji. Bez tego uprawnienia automatyczne wklejanie pozostaje wyłączone. W kroku ze skrótem jest też przełącznik „Otwieraj podczas logowania”, domyślnie wyłączony. Wszystko to możesz później zmienić na stronie Ustawienia."
@@ -109,10 +109,10 @@
           "p": "Aplikacje, które odrzucają symulowane wklejanie (terminale, pola zabezpieczone), mogą zamiast tego otrzymać symulowane naciśnięcia klawiszy. Gdy automatyczne wklejanie jest włączone, opcja „Metoda wklejania” w sekcji Ustawienia → Interfejs → Zaawansowane ma trzy możliwości: „Schowek (⌘V)”, „Symulacja pisania” i „Pole docelowe”, które wpisuje tekst wprost do aktywnego pola dzięki uprawnieniu Dostępność."
         },
         {
-          "p": "Po zakończeniu dyktowania działają dwie funkcje, które możesz wyłączyć niezależnie od siebie. <strong>Wygładzanie dyktowania</strong>, domyślnie włączone, gdy dostępny jest dostawca, przepuszcza surowy tekst przez lokalny model LLM z edytowalnym szablonem instrukcji (Porządkowanie, E-mail służbowy, Lista punktowana, Bez wtrąceń) i wymaga Apple Intelligence lub Ollama. Apple nie wymienia obecnie polskiego wśród języków Apple Intelligence. <strong>Nauka na podstawie poprawek</strong>, domyślnie w trybie „Automatycznie”, obserwuje pole tuż po wklejeniu: popraw ręcznie źle usłyszane nazwisko, a Soufflé zapisze tę pisownię na przyszłość w sekcji „Własny słownik” (Ustawienia → Transkrypcja). Wymaga to włączonego automatycznego wklejania i udanego wklejenia. Tryb „Sugestie” pyta przed dodaniem i proponuje poprawki także podczas spotkania."
+          "p": "Po zakończeniu dyktowania działają dwie funkcje, które możesz wyłączyć niezależnie od siebie. <strong>Wygładzanie dyktowania</strong>, domyślnie włączone, gdy dostępny jest dostawca, poprawia tekst za pomocą modelu językowego przed wklejeniem, w wybranym stylu, i wymaga Apple Intelligence lub Ollama. Apple nie wymienia obecnie polskiego wśród języków Apple Intelligence. Zobacz <a href=\"/pl/docs/rewriting/\">Poprawianie tekstu i style</a>. <strong>Nauka na podstawie poprawek</strong>, domyślnie w trybie „Automatycznie”, obserwuje pole tuż po wklejeniu: wprowadź tę samą poprawkę po dwóch dyktowaniach, a Soufflé zapisze tę pisownię w sekcji „Własny słownik” (Ustawienia → Transkrypcja) i pozwoli to cofnąć. Wymaga to włączonego automatycznego wklejania i udanego wklejenia. Tryb „Sugestie” pyta przed dodaniem i proponuje poprawki także podczas spotkania."
         },
         {
-          "p": "<strong>Wstawki głosowe</strong> znajdziesz w sekcji Ustawienia → Transkrypcja: powiedz frazę wyzwalającą na początku dyktowania, a Soufflé wklei przypisany do niej tekst. Wielkość liter i znaki diakrytyczne nie mają znaczenia, a takie dyktowanie nie jest wygładzane przez AI. Menu Soufflé na pasku menu ma też polecenia <em>Kopiuj ostatnią transkrypcję</em>, gdy chcesz odzyskać poprzedni tekst, i <em>Wstrzymaj skrót (1 h)</em>, gdy potrzebujesz tego klawisza do czegoś innego."
+          "p": "<strong>Wstawki głosowe</strong> znajdziesz w sekcji Ustawienia → Transkrypcja: powiedz frazę wyzwalającą, a Soufflé wstawi gotowy tekst, także w środku zdania. Zobacz <a href=\"/pl/docs/vocabulary/\">Słownictwo i wstawki</a>. Menu Soufflé na pasku menu ma też polecenia <em>Kopiuj ostatnią transkrypcję</em>, gdy chcesz odzyskać poprzedni tekst, i <em>Wstrzymaj skrót (1 h)</em>, gdy potrzebujesz tego klawisza do czegoś innego."
         },
         {
           "p": "Opcjonalne dźwięki rozpoczęcia i zakończenia potwierdzają, że skrót zadziałał."
@@ -271,7 +271,7 @@
           "p": "To Ty konfigurujesz to połączenie i decydujesz, jakie dane otrzymuje usługa. Soufflé nie włącza automatycznie udostępniania ani synchronizacji w chmurze."
         },
         {
-          "p": "Więcej informacji: <a href=\"/pl/docs/privacy-and-data/#mcp\">podłącz klienta MCP do swoich transkrypcji</a>."
+          "p": "Więcej informacji: <a href=\"/pl/docs/mcp-and-command-line/\">podłącz klienta MCP do swoich transkrypcji</a>."
         }
       ]
     },
@@ -286,7 +286,7 @@
           "table": [
             [
               "Kyutai STT 1B FR/EN",
-              "Domyślny. Tylko francuski i angielski, ~2,4 GB, GPU Metal przez Candle. Wypisuje tekst na bieżąco, gdy mówisz. Nie obsługuje polskiego."
+              "Tylko francuski i angielski, ~2,4 GB, GPU Metal przez Candle. Wypisuje tekst na bieżąco, gdy mówisz. Nie obsługuje polskiego."
             ],
             [
               "Kyutai STT 2.6B EN",
@@ -294,7 +294,7 @@
             ],
             [
               "Whisper Large V3 Turbo",
-              "Wielojęzyczny, obsługuje polski, ~1,6 GB, Metal przez whisper.cpp. Zmienny podgląd na żywo, a po zatrzymaniu ostateczny tekst. Na spotkaniach podział Ja/Inni."
+              "Domyślny. Wielojęzyczny, obsługuje polski, ~1,6 GB, Metal przez whisper.cpp. Zmienny podgląd na żywo, a po zatrzymaniu ostateczny tekst. Na spotkaniach podział Ja/Inni."
             ],
             [
               "Parakeet TDT 0.6B v3",
@@ -356,7 +356,7 @@
             ],
             [
               "Wygładzanie dyktowania<br><span class=\"docs-tab\">AI</span>",
-              "Lokalny model LLM i jego szablony instrukcji, które możesz edytować. Domyślnie włączone, gdy dostępne jest Apple Intelligence lub Ollama."
+              "Lokalny model LLM, jego sześć stylów, które możesz edytować, oraz reguły dla poszczególnych aplikacji. Domyślnie włączone, gdy dostępne jest Apple Intelligence lub Ollama."
             ],
             [
               "Własny słownik<br><span class=\"docs-tab\">Transkrypcja</span>",
@@ -364,7 +364,7 @@
             ],
             [
               "Wstawki głosowe<br><span class=\"docs-tab\">Transkrypcja</span>",
-              "Frazy wyzwalające, które na początku dyktowania zamieniają się w przygotowany tekst. Dopasowana wstawka pomija wygładzanie."
+              "Frazy wyzwalające zamieniane na gotowy tekst, na początku dyktowania lub w dowolnym jego miejscu. Wygładzanie nigdy nie zmienia tego tekstu."
             ],
             [
               "Kolejność preferencji<br><span class=\"docs-tab\">Dźwięk</span>",
@@ -666,7 +666,7 @@
           "table": [
             [
               "<code>--engine, --model, --backend</code>",
-              "Identyfikatory z <code>--list-engines</code> i <code>--list-models</code>. Bez tych opcji używany jest model wybrany w aplikacji (albo model domyślny, z ostrzeżeniem, jeśli nie da się odczytać ustawień). Jeśli podasz choć jedną z nich, zapisany wybór jest pomijany: domyślnym silnikiem jest wtedy <code>kyutai</code> (tylko francuski i angielski), modelem pierwszy model silnika, a backendem zalecany. Do polskiego podaj silnik jawnie."
+              "Identyfikatory z <code>--list-engines</code> i <code>--list-models</code>. Bez tych opcji używany jest model wybrany w aplikacji (albo model domyślny, z ostrzeżeniem, jeśli nie da się odczytać ustawień). Jeśli podasz choć jedną z nich, zapisany wybór jest pomijany: domyślnym silnikiem jest wtedy <code>whisper</code>, modelem pierwszy model silnika, a backendem zalecany."
             ],
             [
               "<code>--repeat N</code>",
@@ -843,6 +843,9 @@
       "blocks": [
         {
           "p": "Copyright © 2026 Damien Goehrig. Udostępniane na licencji GNU General Public License v3.0 lub nowszej. Możesz swobodnie używać, analizować, zmieniać i rozpowszechniać ten program, pod warunkiem że dzieła pochodne są publikowane na tej samej licencji."
+        },
+        {
+          "p": "Słownik rozpoznaje pospolite słowa dzięki dwóm listom: Lexique 3.83, autorzy Boris New, Christophe Pallier i współtwórcy (<a href=\"http://www.lexique.org/\">lexique.org</a>, <a href=\"https://creativecommons.org/licenses/by-sa/4.0/\">CC BY-SA 4.0</a>), dla francuskiego oraz SCOWL, autorzy Kevin Atkinson i współtwórcy (<a href=\"http://wordlist.aspell.net/\">wordlist.aspell.net</a>), dla angielskiego. Obie zostały przefiltrowane i skrócone."
         }
       ]
     },
@@ -1071,6 +1074,177 @@
           "p": "Workflow buduje i podpisuje aplikację, przesyła ją do poświadczenia przez Apple i zostawia szkic wydania do sprawdzenia przed publikacją. Pełna lista kontrolna jest w pliku <a href=\"https://github.com/damione1/souffle/blob/master/docs/engineering/ci.md\">docs/engineering/ci.md</a>, a krótsza wersja w <a href=\"https://github.com/damione1/souffle/blob/master/CONTRIBUTING.md\">CONTRIBUTING.md</a>."
         }
       ]
+    },
+    {
+      "id": "rewrite",
+      "h": "Poprawianie dyktowanego tekstu",
+      "icon": "pencil",
+      "blocks": [
+        {
+          "p": "Po zatrzymaniu Soufflé może wysłać usłyszany tekst do modelu językowego i wkleić poprawioną wersję. Opcja <strong>Wygładzaj dyktowany tekst z pomocą AI</strong> w sekcji Ustawienia → AI włącza lub wyłącza ten krok. Jest domyślnie włączona i wymaga Apple Intelligence lub Ollama. Apple nie wymienia obecnie polskiego wśród języków Apple Intelligence. Bez żadnego z tych rozwiązań tekst jest wklejany tak, jak został usłyszany."
+        },
+        {
+          "p": "Francuski i angielski mają własne instrukcje z przykładami w tym samym języku. Pozostałe języki korzystają z instrukcji ogólnych, podobnie jak styl, którego treść została zmieniona."
+        },
+        {
+          "p": "W historii otwórz poprawione dyktowanie, aby przełączać się między wersjami <em>Po poprawkach</em> i <em>Oryginał</em>."
+        }
+      ]
+    },
+    {
+      "id": "rewrite-styles",
+      "h": "Sześć stylów",
+      "icon": "layers",
+      "blocks": [
+        {
+          "p": "Styl to tekst instrukcji, który możesz edytować w sekcji Ustawienia → AI. <strong>Szablon wygładzania</strong> określa styl używany wszędzie. Oto, o co każdy z nich prosi model."
+        },
+        {
+          "table": [
+            [
+              "Porządkowanie",
+              "Popraw pisownię, gramatykę i interpunkcję, usuń to, co mówiący odwołuje, i zachowaj jego słowa."
+            ],
+            [
+              "E-mail służbowy",
+              "Napisz jasny e-mail służbowy."
+            ],
+            [
+              "Lista punktowana",
+              "Zrób listę z jedną myślą w wierszu."
+            ],
+            [
+              "Bez wtrąceń",
+              "Usuń zająknięcia, urwane początki i powtórzone słowa, a resztę zachowaj."
+            ],
+            [
+              "Wiadomość na czacie",
+              "Napisz krótką wiadomość w naturalnym tonie."
+            ],
+            [
+              "Edytor kodu",
+              "Zostaw bez zmian identyfikatory, ścieżki plików i polecenia, popraw tylko zdania wokół nich."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rewrite-apps",
+      "h": "Osobny styl dla aplikacji",
+      "icon": "sliders",
+      "blocks": [
+        {
+          "p": "<strong>Reguły dla aplikacji</strong> w sekcji Ustawienia → AI nadają aplikacji własny styl. Cztery są już przygotowane, wszystkie wyłączone."
+        },
+        {
+          "table": [
+            [
+              "Slack",
+              "Wiadomość na czacie"
+            ],
+            [
+              "Mail",
+              "E-mail służbowy"
+            ],
+            [
+              "Xcode, Visual Studio Code",
+              "Edytor kodu"
+            ]
+          ]
+        },
+        {
+          "p": "Po pierwszym poprawionym dyktowaniu w jednej z tych aplikacji nakładka pyta, czy użyć jej stylu. Przycisk <strong>Włącz</strong> włącza regułę. Jeśli nie odpowiesz, pytanie zniknie, reguła pozostanie wyłączona, a Soufflé nie zapyta ponownie."
+        },
+        {
+          "p": "Dla każdej reguły wybierz <em>Ustawienie globalne</em>, <em>Zawsze wygładzaj</em> lub <em>Wklej bez zmian</em>. Obowiązuje pierwsza pasująca aktywna reguła. Jej wzorzec jest porównywany z nazwą, którą aplikacja podaje systemowi macOS. Może ona różnić się od nazwy pod ikoną: zmień wzorzec, jeśli reguła nie działa."
+        }
+      ]
+    },
+    {
+      "id": "rewrite-limits",
+      "h": "Kiedy wklejany jest oryginał",
+      "icon": "warning",
+      "blocks": [
+        {
+          "p": "Soufflé sprawdza odpowiedź przed wklejeniem. Jeśli model nie odpowie, jeśli dyktowanie po francusku lub angielsku wróci w innym języku albo jeśli styl „Porządkowanie” lub „Bez wtrąceń” zgubi część tekstu, wklejany jest oryginał, a nakładka pokazuje <em>Nie wygładzono, zachowano oryginalny tekst</em>. W stylu, który został przez ciebie zmieniony lub utworzony, nie są sprawdzane ani język, ani utrata tekstu. Te kontrole nie wychwytują każdego błędu."
+        },
+        {
+          "p": "Soufflé czeka do 3 sekund przy dyktowaniu do 50 słów, o 1 sekundę dłużej na każde kolejne 50 słów i nigdy dłużej niż 8 sekund. Potem wkleja oryginał. Po otwarciu tego dyktowania w historii zobaczysz informację, że przekroczono limit czasu."
+        },
+        {
+          "p": "Wynik może być błędny. W stylu „Porządkowanie” z Apple Intelligence z „send it to Mark sorry to Alice before noon” powstało „Send it to Mark. Sorry to Alice before noon.” Przeczytaj tekst przed wysłaniem."
+        }
+      ]
+    },
+    {
+      "id": "dictionary",
+      "h": "Własny słownik",
+      "icon": "file",
+      "blocks": [
+        {
+          "p": "<strong>Własny słownik</strong> w sekcji Ustawienia → Transkrypcja zawiera nazwy i terminy techniczne, które mają być pisane po twojemu. Wypełnij pole <em>Wymowa (opcjonalnie)</em>, gdy termin zapisuje się inaczej: wpisz to, co napisało Soufflé, a kilka form oddziel przecinkami. Te formy są zastępowane dokładnie."
+        },
+        {
+          "p": "Pozostałe słowa są porównywane z twoimi terminami pod względem pisowni i brzmienia. Pospolite słowo francuskie lub angielskie nigdy nie zostanie zastąpione tylko dlatego, że przypomina termin. Porównanie brzmienia obejmuje tylko litery łacińskie: termin w innym alfabecie jest porównywany pod względem pisowni."
+        },
+        {
+          "p": "<strong>Nauka na podstawie poprawek</strong> wypełnia słownik za ciebie. W trybie <em>Automatycznie</em> termin zostaje dodany, gdy po dwóch dyktowaniach wprowadzisz tę samą poprawkę, a nakładka informuje o tym, pokazując przycisk <em>Cofnij</em>. Tryb <em>Sugestie</em> najpierw pyta i proponuje poprawki także podczas spotkania. Automatyczne wklejanie musi być włączone, ponieważ Soufflé obserwuje pole tuż po wklejeniu."
+        }
+      ]
+    },
+    {
+      "id": "snippets",
+      "h": "Wstawki głosowe",
+      "icon": "clipboard",
+      "blocks": [
+        {
+          "p": "<strong>Wstawki głosowe</strong> w sekcji Ustawienia → Transkrypcja zamieniają wypowiedzianą frazę na gotowy tekst, na przykład adres lub podpis. Wielkość liter, znaki diakrytyczne i interpunkcja nie mają znaczenia."
+        },
+        {
+          "p": "Z opcją <em>W dowolnym miejscu dyktowania, nie tylko na początku</em> fraza działa także w środku zdania. Bez niej liczy się tylko na początku. Wstawki utworzone przed dodaniem tej opcji działają tylko na początku, dopóki ich nie zmienisz."
+        },
+        {
+          "p": "<code>{date}</code>, <code>{time}</code> i <code>{clipboard}</code> są podczas dyktowania zastępowane datą, godziną i zawartością schowka. Zawartość schowka jest wklejana, ale nie zostaje w historii."
+        },
+        {
+          "p": "Poprawianie nigdy nie zmienia tekstu wstawki. Jeśli któraś się zgubi, wklejane jest oryginalne dyktowanie z wstawkami. Dyktowanie złożone z samych wstawek nie jest poprawiane."
+        }
+      ]
+    },
+    {
+      "id": "vocabulary-engines",
+      "h": "Co każdy model mowy robi z twoimi słowami",
+      "icon": "mic",
+      "blocks": [
+        {
+          "p": "Żaden model mowy nie otrzymuje twojego słownika. Poprawiany jest tekst, który model zapisał, więc termin musi wyjść blisko swojej pisowni, brzmienia lub wymowy. Model poprawiający tekst także otrzymuje terminy ze słownika."
+        },
+        {
+          "table": [
+            [
+              "Kyutai STT 1B FR/EN<br>Kyutai STT 2.6B EN",
+              "Piszą słowo po słowie. Termin z jednego słowa jest poprawiany od razu, a termin z kilku słów po zakończeniu dyktowania."
+            ],
+            [
+              "Whisper Large V3 Turbo<br>Parakeet TDT 0.6B v3<br>Apple Speech",
+              "Poprawiany jest zarówno podgląd, jak i ostateczny tekst."
+            ]
+          ]
+        },
+        {
+          "p": "<strong>Poprawki ze słownika</strong> w sekcji Ustawienia → Dźwięk wyłącza poprawianie bez usuwania terminów."
+        }
+      ]
+    },
+    {
+      "id": "connected-tools",
+      "h": "Serwer MCP i wiersz poleceń",
+      "blocks": [
+        {
+          "p": "Serwer MCP i wiersz poleceń mają teraz <a href=\"/pl/docs/mcp-and-command-line/\">osobny poradnik</a>. Sam serwer nie nawiązuje połączeń sieciowych, ale podłączony klient może wysyłać odczytane dane do własnego dostawcy AI."
+        }
+      ]
     }
   ],
   "startHere": "Pierwszy raz z Soufflé?",
@@ -1081,7 +1255,7 @@
   "quickStart": "Zacznij tutaj",
   "nextSteps": "Co dalej",
   "updated": "Aktualizacja:",
-  "updatedDate": "26 listopada 2026",
+  "updatedDate": "22 grudnia 2026",
   "readGuide": "Poradnik:",
   "experimental": "Eksperymentalne"
 }

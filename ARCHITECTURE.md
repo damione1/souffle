@@ -1,6 +1,6 @@
 # Architecture
 
-Soufflé is a macOS app for Apple Silicon written in Rust, with a native [Slint](https://slint.dev/) interface and a small amount of Swift for the floating recording overlay, Apple Speech and Apple Intelligence. Everything runs in one process except the read-only MCP sidecar.
+Soufflé is a macOS app for Apple Silicon written in Rust, with a native [Slint](https://slint.dev/) interface and a small amount of Swift for the floating recording overlay, Apple Speech and Apple Intelligence. Everything runs in one process except the read-only MCP sidecar and the [Apple Intelligence helpers](#apple-intelligence-helpers).
 
 This document describes the parts that are expensive to rediscover: who owns what, which thread does what, and the rules that keep the app from freezing or losing a transcript. It names files and symbols, never line numbers. For how to build and check a change, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
@@ -25,7 +25,7 @@ The backend does not know about Slint. The UI calls backend functions directly (
 
 | Module | Role |
 |---|---|
-| `bootstrap` | Brings up the whole app: database, audio thread, engine actor, tray, overlay, schedulers. Returns the shared `Arc<AppState>`. |
+| `bootstrap` | Brings up the whole app: database, audio thread, engine actor, tray, overlay, schedulers. Returns the shared `Arc<AppState>`. When the audio thread, the engine actor or the database cannot start, `startup_failure` logs the error, shows an alert and exits. |
 | `state`, `state_machine` | `AppState` (every shared handle) and `AppStateMachine`, the single authority on what the app is doing. |
 | `audio` | Capture (`capture.rs`), system audio tap, mixer and echo cancellation, resampler, device watching, meeting recorder. |
 | `pipeline` | The engine actor (`actor.rs`) and its session modes, health and meeting idle detection. |
@@ -33,6 +33,8 @@ The backend does not know about Slint. The UI calls backend functions directly (
 | `filter` | Audio filters (Silero VAD) and text filters (dictionary, fillers, whitespace). |
 | `commands` | Everything the UI can ask for: start and stop sessions, settings, meetings, models, data. |
 | `session` | What a recording session does below its commands: the capture and engine start and stop sequences, the per-segment callbacks, the stop a system sleep asks for. |
+| `system_sleep` | Counts the Mac's sleeps, so a dictation that lived through one offers its text instead of pasting it. |
+| `next_dictation` | The one dictation asked for while the previous one is still ending: the interface starts it as soon as it can, and a release, Escape, a sleep or a quit forgets it. |
 | `db` | SQLite access: schema, migrations, meetings, dictation, search. |
 | `summary` | Local summaries and compaction (experimental). |
 | `native`, `pill`, `tray` | AppKit integration: app delegate, shortcuts, single instance, the floating overlay, the menu bar item. |
@@ -57,6 +59,7 @@ grep -rhoE '\.name\("[a-z-]+"' app/src app/souffle-slint/src | sort -u
 | `native-action-receiver` | `souffle-slint/src/main.rs` | Forwards `NativeAction`s from the backend onto the Slint event loop. |
 | `global-hotkey-events`, `tray-icon-events`, `tray-menu-events` | `native/shortcuts.rs`, `tray.rs` | Event loops of the shortcut and menu bar libraries. |
 | `single-instance-listener` | `native/single_instance.rs` | The local Unix socket: a second launch reopens the window, and the MCP sidecar asks for a live meeting flush. |
+| `apple-ai-helper` | `apple_intelligence/dictation_helper.rs` | The helper process that rewrites dictations: start, requests, deadline, idle stop. Started by the first dictation that is rewritten; `apple-ai-requests` and `apple-ai-answers` hold the two pipes of a running process. |
 | tokio runtime | `async_runtime.rs` | Two workers for the calendar, retention and update check schedulers, plus `spawn_blocking` for slow commands. |
 
 Short-lived named threads (`model-download`, `feedback-sound`, `mic-open`, `ort-warm`, `quit-*`, and others) do one job and exit. CoreAudio also calls into Rust from its own real-time threads; those callbacks never block and never take a lock that another thread may hold for long.
@@ -110,7 +113,7 @@ When it changes, `sync_transition` sends `NativeAction::RefreshRuntime` and the 
 3. **Engine and filters.** The engine produces `TranscriptionSegment`s, tentative or final. Text filters (dictionary, fillers, whitespace) run on each one, then the session's `SegmentCallback` is called, still on `engine-actor`.
 4. **Callback.** The callback is built in `app/src/session/segment.rs`:
    - every segment goes to the UI through a `ProgressChannel`, which the UI turns into a `slint::invoke_from_event_loop` call;
-   - for a dictation, the text also feeds the overlay preview, and the final text is saved to the history (`add_dictation_entry`) once the dictation stops;
+   - for a dictation, the text also feeds the overlay preview, and the final text is saved to the history (`add_dictation_entry`) once the dictation stops. The dictionary first runs once more over that whole text (`correct_dictation_text`): a term or an alias of several words can be spread over segments, one word each with Kyutai;
    - for a meeting, final segments are kept in the `MeetingAccumulator` and appended to SQLite in small batches (`Database::append_segments`, threshold `MEETING_FLUSH_THRESHOLD`). Each append also reindexes the meeting for full-text search, so a live meeting is searchable.
 5. **Stop.** Stopping drains the audio queue up to the end of the stream, flushes the engine, and saves the whole meeting (`Database::save_meeting`).
 
@@ -120,6 +123,15 @@ When it changes, `sync_transition` sends `NativeAction::RefreshRuntime` and the 
 - A crash loses at most the final segments of one unflushed batch.
 - If a session dies while recording (engine failure, microphone lost), `AppState::abort_active_session` stops capture, saves the accumulated meeting to history, and moves the machine to its error state.
 - Before the MCP sidecar reads an ongoing meeting, it asks the app over the local socket to flush what it still holds in memory.
+
+## Apple Intelligence helpers
+
+A Swift `fatalError` cannot be caught from Rust, so FoundationModels only ever runs in a child process: this same binary, started with an internal flag (`apple_intelligence.rs`).
+
+- A **meeting summary** starts a process per request, with a long timeout and one retry.
+- **Dictations** share one process, because someone is waiting to paste. It starts when a dictation begins in an app whose dictations are rewritten, loads the model while the user speaks, stays for the next dictation and stops after five idle minutes. A rewrite gets one attempt and a budget that depends on its length (`polish_time_budget`); past it, the process is killed, the text goes out as heard and the next dictation starts another process.
+
+A helper watches for the end of the app itself (`end_with_parent`), so none outlives a quit, a crash or a forced quit.
 
 ## Database
 

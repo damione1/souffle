@@ -1,0 +1,25 @@
+{% from "icons.njk" import icon %}
+{#
+  Real outputs, kept verbatim in src/_data/rewriteExamples.json: French ones on
+  the French page, English ones everywhere else. One of them is wrong on purpose.
+#}
+{% set exampleLanguage = "fr" if locale.code == "fr" else "en" %}
+{% set rewriteGuide = guides | guideForSection("rewrite") %}
+<section id="rewriting" class="band">
+  <div class="sheet act">
+    <h2 class="bill-3" data-act-watch="features">{{ t.rewrite.title }}</h2>
+    <p class="t-s measure" style="margin-top:20px">{{ t.rewrite.body }}</p>
+    <div class="bill-list" style="margin-top:clamp(22px,2.6vw,34px)">
+      {%- for example in rewriteExamples[exampleLanguage] %}
+      <div class="bill-row">
+        <p class="t-xs"><span class="t-3xs dim">{{ t.rewrite.before }}</span><br><span lang="{{ exampleLanguage }}">{{ example.before }}</span></p>
+        <p class="t-xs"><span class="t-3xs dim">{{ t.rewrite.after }}</span><br><b lang="{{ exampleLanguage }}">{{ example.after }}</b></p>
+        {%- if not example.right %}
+        <p class="t-2xs">{{ t.rewrite.wrong }}</p>
+        {%- endif %}
+      </div>
+      {%- endfor %}
+    </div>
+    <a class="more-link t-2xs" href="{{ docs }}{{ rewriteGuide.slug }}/">{{ t.docs.readGuide }} {{ rewriteGuide[locale.code].title }}{{ icon("arrow", 14) }}</a>
+  </div>
+</section>

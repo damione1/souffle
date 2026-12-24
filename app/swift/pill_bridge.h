@@ -44,7 +44,9 @@ void pill_panel_set_capture_excluded(int excluded);
 /// Update the mode, labels, and layout.
 /// `mode`: 0 = dictation, 1 = meeting (compact), 2 = polishing,
 /// 3 = loading the model, 4 = finalizing after the stop,
-/// 5 = a notice sentence with no recording controls
+/// 5 = a notice sentence with no recording controls,
+/// 6 and 7 = a sentence with a text button titled `stop_label`, for what was
+/// learned (6) and for a proposed style (7)
 /// `title` / `stop_label` / `a11y_label` are copied immediately (UTF-8);
 /// they may be NULL (treated as empty).
 void pill_panel_set_mode(int mode, const char* title, const char* stop_label, const char* a11y_label);
@@ -85,7 +87,8 @@ int pill_panel_get_origin(double* out_x, double* out_y);
 /// can dispatch to dictation stop or the meeting controller.
 typedef void (*PillStopCallback)(int recording_mode);
 
-/// Register the callback that fires when the user taps Stop.
+/// Register the callback that fires when the user taps Stop, or the text
+/// button of modes 6 and 7.
 /// Replaces any previously registered callback. Pass NULL to clear.
 void pill_panel_set_stop_callback(PillStopCallback callback);
 

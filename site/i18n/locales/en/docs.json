@@ -109,10 +109,10 @@
           "p": "Apps that reject a synthetic paste (terminals, secure fields) can receive simulated keystrokes instead. While auto-paste is on, Paste method in Settings → Interface → Advanced offers three choices: Clipboard (⌘V), Simulated typing, or Targeted field, which writes straight into the focused field through Accessibility."
         },
         {
-          "p": "You can turn these two dictation features on or off independently. <strong>Dictation polish</strong>, on by default when a provider is available, sends the raw transcript through a local LLM with an editable prompt template (Cleanup, Professional email, Bullets, No fillers) and needs Apple Intelligence or Ollama. <strong>Learn from corrections</strong>, set to Automatic by default, watches the field just after a paste: correct a misheard name by hand and Soufflé keeps that spelling for next time, in the custom dictionary under Settings → Transcription. This needs auto-paste to be on and the paste to succeed. The Suggestions mode asks before adding, and also offers corrections during a meeting."
+          "p": "You can turn these two dictation features on or off independently. <strong>Dictation polish</strong>, on by default when a provider is available, has a language model correct the text before it is pasted, in the style you choose, and needs Apple Intelligence or Ollama. See <a href=\"/docs/rewriting/\">Rewriting and styles</a>. <strong>Learn from corrections</strong>, set to Automatic by default, watches the field just after a paste: make the same correction after two dictations and Soufflé keeps that spelling, in the custom dictionary in Settings → Transcription, and offers to undo it. This needs auto-paste to be on and the paste to succeed. The Suggestions mode asks before adding, and also offers corrections during a meeting."
         },
         {
-          "p": "<strong>Voice snippets</strong> live under Settings → Transcription: say a trigger phrase at the start of a dictation and Soufflé pastes the expansion instead, case- and accent-insensitive, with no AI polish on that take. The menu bar also offers <em>Copy Last Transcription</em> when you need the previous take back, and <em>Pause Shortcut (1h)</em> when you need the key for something else."
+          "p": "<strong>Voice snippets</strong> are in Settings → Transcription: say a trigger phrase and Soufflé inserts the text you prepared, even in the middle of a sentence. See <a href=\"/docs/vocabulary/\">Vocabulary and snippets</a>. The menu bar also offers <em>Copy Last Transcription</em> when you need the previous take back, and <em>Pause Shortcut (1h)</em> when you need the key for something else."
         },
         {
           "p": "Optional start and stop sounds confirm the shortcut landed."
@@ -271,7 +271,7 @@
           "p": "You configure this connection yourself and choose what data the service receives. Soufflé does not enable cloud sharing or synchronization automatically."
         },
         {
-          "p": "Learn more: <a href=\"/docs/privacy-and-data/#mcp\">connect an MCP client to your transcripts</a>."
+          "p": "Learn more: <a href=\"/docs/mcp-and-command-line/\">connect an MCP client to your transcripts</a>."
         }
       ]
     },
@@ -286,7 +286,7 @@
           "table": [
             [
               "Kyutai STT 1B FR/EN",
-              "Default. French and English, ~2.4 GB, Metal GPU via Candle. Streams text while you speak."
+              "French and English only, ~2.4 GB, Metal GPU via Candle. Streams text while you speak."
             ],
             [
               "Kyutai STT 2.6B EN",
@@ -294,7 +294,7 @@
             ],
             [
               "Whisper Large V3 Turbo",
-              "Multilingual, ~1.6 GB, Metal via whisper.cpp. Revisable live previews, then final text when you stop; separate Me/Them in meetings."
+              "Default. Multilingual, ~1.6 GB, Metal via whisper.cpp. Revisable live previews, then final text when you stop; separate Me/Them in meetings."
             ],
             [
               "Parakeet TDT 0.6B v3",
@@ -356,7 +356,7 @@
             ],
             [
               "Dictation polish<br><span class=\"docs-tab\">AI</span>",
-              "The local LLM pass and its prompt templates, which you can edit. On by default when Apple Intelligence or Ollama is available."
+              "The local LLM pass, its six styles, which you can edit, and the rules per application. On by default when Apple Intelligence or Ollama is available."
             ],
             [
               "Custom dictionary<br><span class=\"docs-tab\">Transcription</span>",
@@ -364,7 +364,7 @@
             ],
             [
               "Voice snippets<br><span class=\"docs-tab\">Transcription</span>",
-              "Trigger phrases that expand to a prepared block of text at the start of a dictation. Matching skips the polish pass."
+              "Trigger phrases replaced by a text you prepared, at the start of a dictation or anywhere in it. The polish pass never changes that text."
             ],
             [
               "Preference order<br><span class=\"docs-tab\">Audio</span>",
@@ -666,7 +666,7 @@
           "table": [
             [
               "<code>--engine, --model, --backend</code>",
-              "Ids from <code>--list-engines</code> and <code>--list-models</code>. Without any of them, the model selected in the app is used (the default model, with a warning, if the settings cannot be read). With any of them, the saved selection is ignored: the engine defaults to <code>kyutai</code>, the model to the engine's first one, the backend to the recommended one."
+              "Ids from <code>--list-engines</code> and <code>--list-models</code>. Without any of them, the model selected in the app is used (the default model, with a warning, if the settings cannot be read). With any of them, the saved selection is ignored: the engine defaults to <code>whisper</code>, the model to the engine's first one, the backend to the recommended one."
             ],
             [
               "<code>--repeat N</code>",
@@ -843,6 +843,9 @@
       "blocks": [
         {
           "p": "Copyright © 2026 Damien Goehrig. Released under the GNU General Public License v3.0 or later. You are free to use, study, modify and redistribute it, provided derivative works are published under the same license."
+        },
+        {
+          "p": "The dictionary recognizes common words with two word lists: Lexique 3.83 by Boris New, Christophe Pallier and contributors (<a href=\"http://www.lexique.org/\">lexique.org</a>, <a href=\"https://creativecommons.org/licenses/by-sa/4.0/\">CC BY-SA 4.0</a>) for French, and SCOWL by Kevin Atkinson and contributors (<a href=\"http://wordlist.aspell.net/\">wordlist.aspell.net</a>) for English. Both were filtered and reduced."
         }
       ]
     },
@@ -1071,6 +1074,177 @@
           "p": "The workflow builds, signs and notarizes the app, then leaves a draft release to check before it is published. The full checklist is in <a href=\"https://github.com/damione1/souffle/blob/master/docs/engineering/ci.md\">docs/engineering/ci.md</a>, and the shorter version in <a href=\"https://github.com/damione1/souffle/blob/master/CONTRIBUTING.md\">CONTRIBUTING.md</a>."
         }
       ]
+    },
+    {
+      "id": "rewrite",
+      "h": "Rewriting a dictation",
+      "icon": "pencil",
+      "blocks": [
+        {
+          "p": "When you stop, Soufflé can send the text it heard to a language model and paste the corrected version. <strong>Polish dictation with AI</strong>, in Settings → AI, turns this on or off. It is on by default and needs Apple Intelligence or Ollama. Without either, the text goes out as heard."
+        },
+        {
+          "p": "French and English have instructions written for them, with examples in the same language. Other languages use general instructions, and so does a style whose text you have edited."
+        },
+        {
+          "p": "In the history, open a rewritten dictation to switch between <em>Rewritten</em> and <em>Original</em>."
+        }
+      ]
+    },
+    {
+      "id": "rewrite-styles",
+      "h": "Six styles",
+      "icon": "layers",
+      "blocks": [
+        {
+          "p": "A style is a text of instructions that you can edit in Settings → AI. <strong>Polishing template</strong> sets the one used everywhere. Here is what each one asks of the model."
+        },
+        {
+          "table": [
+            [
+              "Cleanup",
+              "Correct spelling, agreement and punctuation, drop what you take back, and keep your words."
+            ],
+            [
+              "Professional email",
+              "Write a clear professional email."
+            ],
+            [
+              "Bullets",
+              "Make a list with one idea per line."
+            ],
+            [
+              "No fillers",
+              "Remove hesitations, false starts and repeated words, and keep the rest."
+            ],
+            [
+              "Chat message",
+              "Write a short message in a natural tone."
+            ],
+            [
+              "Code editor",
+              "Leave identifiers, file paths and commands as they are, and correct only the sentences around them."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rewrite-apps",
+      "h": "One style per app",
+      "icon": "sliders",
+      "blocks": [
+        {
+          "p": "<strong>Per-app rules</strong>, in Settings → AI, give an app its own style. Four are ready to use, and all are off."
+        },
+        {
+          "table": [
+            [
+              "Slack",
+              "Chat message"
+            ],
+            [
+              "Mail",
+              "Professional email"
+            ],
+            [
+              "Xcode, Visual Studio Code",
+              "Code editor"
+            ]
+          ]
+        },
+        {
+          "p": "After the first dictation rewritten in one of these apps, the pill asks whether to use its style. <strong>Enable</strong> turns the rule on. If you leave the question alone, it goes away, the rule stays off and Soufflé does not ask again."
+        },
+        {
+          "p": "For each rule, choose <em>Follow the global setting</em>, <em>Always polish</em> or <em>Paste as is</em>. The first active rule that matches wins. Its pattern is compared with the name the app gives macOS, which can differ from the one under its icon: change the pattern if a rule does nothing."
+        }
+      ]
+    },
+    {
+      "id": "rewrite-limits",
+      "h": "When the original is pasted",
+      "icon": "warning",
+      "blocks": [
+        {
+          "p": "Soufflé checks the answer before pasting it. If the model does not answer, if a French or English dictation comes back in another language, or if Cleanup or No fillers loses part of the text, the original goes out and the pill says <em>Not reformulated, original text kept</em>. For a style you have edited or created, neither the language nor the lost text is checked. These checks do not catch every mistake."
+        },
+        {
+          "p": "Soufflé waits up to 3 seconds for a dictation of 50 words or fewer, plus 1 second for every 50 words beyond that, and never more than 8 seconds. After that, the original is pasted. When you open the dictation in the history, it says that time ran out."
+        },
+        {
+          "p": "The result can be wrong. With Cleanup and Apple Intelligence, “send it to Mark sorry to Alice before noon” became “Send it to Mark. Sorry to Alice before noon.” Reread before you send."
+        }
+      ]
+    },
+    {
+      "id": "dictionary",
+      "h": "Custom dictionary",
+      "icon": "file",
+      "blocks": [
+        {
+          "p": "The <strong>Custom dictionary</strong>, in Settings → Transcription, holds the names and technical terms to spell your way. Fill in <em>Optional pronunciation</em> when a term comes out as something else: write what Soufflé wrote, with commas between several forms. Those forms are replaced exactly."
+        },
+        {
+          "p": "Other words are compared with your terms by spelling and by sound. A common French or English word is never replaced because it looks or sounds similar. The comparison by sound covers Latin letters only: a term in another alphabet is compared by spelling."
+        },
+        {
+          "p": "<strong>Learn from corrections</strong> fills the dictionary for you. In <em>Automatic</em> mode, a term is added once you have made the same correction after two dictations, and the pill tells you with an <em>Undo</em> button. <em>Suggestions</em> asks first, and also offers corrections during a meeting. Auto-paste has to be on, because Soufflé watches the field just after a paste."
+        }
+      ]
+    },
+    {
+      "id": "snippets",
+      "h": "Voice snippets",
+      "icon": "clipboard",
+      "blocks": [
+        {
+          "p": "<strong>Voice snippets</strong>, in Settings → Transcription, replace a phrase you say with a text you prepared, such as an address or a signature. Case, accents and punctuation do not matter."
+        },
+        {
+          "p": "With <em>Anywhere in the dictation, not only at the start</em>, the phrase also works in the middle of a sentence. Without it, the phrase counts only at the start. Snippets created before this option keep counting only at the start until you change them."
+        },
+        {
+          "p": "<code>{date}</code>, <code>{time}</code> and <code>{clipboard}</code> are replaced when you dictate. The clipboard content is pasted but not kept in the history."
+        },
+        {
+          "p": "The rewrite never changes the text of a snippet. If it loses one, the original dictation goes out with its snippets. A dictation made only of snippets is not rewritten."
+        }
+      ]
+    },
+    {
+      "id": "vocabulary-engines",
+      "h": "What each speech model does with your words",
+      "icon": "mic",
+      "blocks": [
+        {
+          "p": "No speech model receives your dictionary. The correction happens on the text the model writes, so a term has to come out close to its spelling, its sound or its pronunciation. The rewrite also receives terms from your dictionary."
+        },
+        {
+          "table": [
+            [
+              "Kyutai STT 1B FR/EN<br>Kyutai STT 2.6B EN",
+              "Write word by word. A one-word term is corrected as it appears, a term of several words once the dictation ends."
+            ],
+            [
+              "Whisper Large V3 Turbo<br>Parakeet TDT 0.6B v3<br>Apple Speech",
+              "The preview and the final text are both corrected."
+            ]
+          ]
+        },
+        {
+          "p": "<strong>Dictionary correction</strong>, in Settings → Audio, turns the correction off without deleting your terms."
+        }
+      ]
+    },
+    {
+      "id": "connected-tools",
+      "h": "MCP server and command line",
+      "blocks": [
+        {
+          "p": "The MCP server and the command line now have <a href=\"/docs/mcp-and-command-line/\">their own guide</a>. The server makes no network connection of its own, but the client you connect can send what it reads to its own AI provider."
+        }
+      ]
     }
   ],
   "startHere": "New to Soufflé?",
@@ -1081,7 +1255,7 @@
   "quickStart": "Start here",
   "nextSteps": "Next steps",
   "updated": "Updated",
-  "updatedDate": "November 26, 2026",
+  "updatedDate": "December 22, 2026",
   "readGuide": "Guide:",
   "experimental": "Experimental"
 }

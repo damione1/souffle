@@ -1,6 +1,9 @@
+use std::collections::HashMap;
+
 use strsim::normalized_levenshtein;
 
 use super::learned_pair::{PHONETIC_SIMILARITY_FLOOR, is_protected_stopword};
+use super::lexicon::is_common_word;
 use super::soundex::soundex;
 use super::{DictionaryEntry, TextFilter, TextFilterKind};
 
@@ -19,52 +22,60 @@ const MIN_WORD_LEN: usize = 3;
 /// Levenshtein spelling-correction path below is unaffected by this floor.
 const MIN_PHONETIC_WORD_LEN: usize = 4;
 
+/// French elided forms: they stay in front of the word they introduce, which
+/// is matched on its own ("d'Olama" is "d'" then "Olama").
+const ELISIONS: [&str; 15] = [
+    "c", "d", "j", "l", "m", "n", "s", "t", "qu", "jusqu", "lorsqu", "puisqu", "quoiqu", "presqu",
+    "quelqu",
+];
+
+/// Replaces what the user dictated by the dictionary's spelling of it.
+///
+/// A word is first looked up exactly, whatever its case: an alias gives its
+/// term, and a term gives its own case. Only a word found neither there nor
+/// among ordinary words is then compared with the terms by spelling and sound.
 pub struct DictionaryFilter {
-    entries: Vec<DictionaryMatch>,
-    exact_aliases: Vec<ExactAlias>,
+    terms: Vec<Term>,
+    /// By lowercase first word, longest phrase first.
+    phrases: HashMap<String, Vec<Phrase>>,
 }
 
-struct ExactAlias {
-    alias_lower: String,
+/// Text that stands for a term when dictated exactly.
+struct Phrase {
+    lower: String,
     term: String,
+    gap: WordGap,
 }
 
-struct DictionaryMatch {
-    term: String,
-    term_lower: String,
+/// What may stand between two words of a phrase.
+#[derive(Clone, Copy)]
+enum WordGap {
+    Spaces,
+    /// An engine may hear a pause inside an alias and write a comma there. A
+    /// term's own words are not read across one: "Jean, Pierre" is a list.
+    SpacesOrComma,
+}
+
+/// Who put a term in front of the filter, which sets how far it reaches.
+enum TermOrigin {
+    /// A dictionary entry: a close spelling or a close sound is corrected.
+    Dictionary,
+    /// Typed by the user while correcting this session's transcript; reaches
+    /// as far as a dictionary entry.
+    SessionCorrection,
+    /// Injected for the session (participants, meeting jargon), not chosen
+    /// by the user: only a close sound is corrected, so that "Martin" leaves
+    /// a word spelled almost like it alone.
+    SessionTerm,
+}
+
+struct Term {
+    text: String,
+    lower: String,
+    /// The term's own Soundex. None for a term with a digit ("V6", "K8s"),
+    /// whose alphabetic code would collide with unrelated short words.
     phonetic_code: Option<String>,
-    /// Session-scoped terms (participant names, meeting jargon) were not
-    /// chosen by the user, so they only match through Soundex plus a
-    /// similarity floor — never through Levenshtein alone. This keeps
-    /// injected names like "Martin" from rewriting ordinary words such as
-    /// "matin" (similarity 0.83, above the fuzzy threshold).
-    phonetic_only: bool,
-    /// True when `phonetic_code` came from a pronunciation the user typed in
-    /// explicitly, rather than being derived from the term's own spelling.
-    /// A deliberate instruction ("correct this sound to this term") is
-    /// exempt from the stopword list and similarity floor below: the user
-    /// asked for it, so a Soundex hit on it isn't a coincidence.
-    explicit_pronunciation: bool,
-}
-
-/// Phonetic code used for matching: the user-provided pronunciation wins;
-/// otherwise the term's own Soundex, except for digit-bearing terms ("V6",
-/// "K8s") whose alphabetic Soundex would collide with unrelated short words.
-/// Returns the code plus whether it came from an explicit pronunciation.
-/// Derives the phonetic code for a term, returning the code and whether it is phonetic-only.
-fn derive_phonetic_code(term: &str, pronunciation: Option<&str>) -> (Option<String>, bool) {
-    if let Some(p) = pronunciation.map(str::trim).filter(|p| !p.is_empty()) {
-        let primary = p
-            .split(',')
-            .map(str::trim)
-            .find(|alias| !alias.is_empty())
-            .unwrap_or(p);
-        return (soundex(primary), true);
-    }
-    if term.chars().any(|c| c.is_ascii_digit()) {
-        return (None, false);
-    }
-    (soundex(term), false)
+    origin: TermOrigin,
 }
 
 impl DictionaryFilter {
@@ -80,251 +91,321 @@ impl DictionaryFilter {
         session_terms: &[String],
         session_corrections: &[super::session_terms::SessionCorrection],
     ) -> Self {
-        let mut exact_aliases = Vec::new();
-        let mut matches: Vec<DictionaryMatch> = Vec::with_capacity(entries.len());
-        for e in entries {
-            for alias in super::pronunciation_aliases(&e.term, e.pronunciation.as_deref()) {
-                exact_aliases.push(ExactAlias {
-                    alias_lower: alias.to_lowercase(),
-                    term: e.term.clone(),
-                });
+        let mut filter = Self {
+            terms: Vec::with_capacity(entries.len()),
+            phrases: HashMap::new(),
+        };
+        for entry in entries {
+            for alias in super::pronunciation_aliases(&entry.term, entry.pronunciation.as_deref()) {
+                filter.add_phrase(&alias, &entry.term, WordGap::SpacesOrComma);
             }
-            let term_lower = e.term.to_lowercase();
-            let (phonetic_code, explicit_pronunciation) =
-                derive_phonetic_code(&e.term, e.pronunciation.as_deref());
-            matches.push(DictionaryMatch {
-                term: e.term,
-                term_lower,
-                phonetic_code,
-                phonetic_only: false,
-                explicit_pronunciation,
-            });
+            if imposes_its_case(&entry.term) {
+                filter.add_phrase(&entry.term, &entry.term, WordGap::Spaces);
+            }
+            filter.add_term(entry.term, TermOrigin::Dictionary);
         }
         for term in session_terms {
-            let term_lower = term.to_lowercase();
-            // A user entry for the same term wins over the session variant.
-            if matches.iter().any(|m| m.term_lower == term_lower) {
-                continue;
-            }
-            matches.push(DictionaryMatch {
-                term: term.clone(),
-                term_lower,
-                phonetic_code: soundex(term),
-                phonetic_only: true,
-                explicit_pronunciation: false,
-            });
+            filter.add_term(term.clone(), TermOrigin::SessionTerm);
         }
         for correction in session_corrections {
-            let miss = correction.misspelling.trim();
-            if !miss.is_empty()
-                && miss.to_lowercase() != correction.term.to_lowercase()
-                && !is_protected_stopword(&miss.to_lowercase())
+            let misspelling = correction.misspelling.trim().to_lowercase();
+            if misspelling != correction.term.to_lowercase() && !is_protected_stopword(&misspelling)
             {
-                exact_aliases.push(ExactAlias {
-                    alias_lower: miss.to_lowercase(),
-                    term: correction.term.clone(),
-                });
+                filter.add_phrase(&misspelling, &correction.term, WordGap::Spaces);
             }
-            let term_lower = correction.term.to_lowercase();
-            if matches.iter().any(|m| m.term_lower == term_lower) {
-                continue;
-            }
-            matches.push(DictionaryMatch {
-                term: correction.term.clone(),
-                term_lower,
-                phonetic_code: soundex(&correction.misspelling),
-                phonetic_only: false,
-                // Learned from a live edit, not typed as a pronunciation:
-                // it goes through the derived floors, not the explicit bypass.
-                explicit_pronunciation: false,
-            });
+            filter.add_term(correction.term.clone(), TermOrigin::SessionCorrection);
         }
-        exact_aliases.sort_by(|a, b| {
-            b.alias_lower
-                .chars()
-                .count()
-                .cmp(&a.alias_lower.chars().count())
-        });
-        Self {
-            entries: matches,
-            exact_aliases,
+        filter.sort_phrases();
+        filter
+    }
+
+    /// For a finished dictation, which the live filter may have corrected one
+    /// word at a time. A phrase is also known the way that left it: when
+    /// "boys" is an alias of its own, "fluid boys" reads "fluid Xbox" by now.
+    pub fn for_finished_dictation(entries: Vec<DictionaryEntry>) -> Self {
+        let mut filter = Self::with_session_terms(entries, &[]);
+        let mut corrected: Vec<(String, String, WordGap)> = filter
+            .phrases
+            .values()
+            .flatten()
+            .filter(|phrase| phrase.lower.contains(' '))
+            .map(|phrase| {
+                let words = phrase.lower.split(' ').map(|word| filter.apply(word));
+                let spoken = words.collect::<Vec<_>>().join(" ");
+                (spoken, phrase.term.clone(), phrase.gap)
+            })
+            .collect();
+        corrected.sort_by(|a, b| (&a.0, &a.1).cmp(&(&b.0, &b.1)));
+        for (spoken, term, gap) in &corrected {
+            filter.add_phrase(spoken, term, *gap);
+        }
+        filter.sort_phrases();
+        filter
+    }
+
+    /// Longest first; between two of one length, the first added wins.
+    fn sort_phrases(&mut self) {
+        for phrases in self.phrases.values_mut() {
+            phrases.sort_by_key(|phrase| std::cmp::Reverse(phrase.lower.chars().count()));
         }
     }
 
-    /// Finds a fuzzy or phonetic replacement for a given word.
-    fn find_replacement(&self, word: &str) -> Option<&str> {
-        let word_char_count = word.chars().count();
-        if word_char_count < MIN_WORD_LEN {
+    /// The first source to bring a term keeps it: the user's entry wins over
+    /// the session's variant of the same term.
+    fn add_term(&mut self, text: String, origin: TermOrigin) {
+        let lower = text.to_lowercase();
+        if self.terms.iter().any(|term| term.lower == lower) {
+            return;
+        }
+        let phonetic_code = if text.chars().any(|c| c.is_ascii_digit()) {
+            None
+        } else {
+            soundex(&text)
+        };
+        self.terms.push(Term {
+            text,
+            lower,
+            phonetic_code,
+            origin,
+        });
+    }
+
+    fn add_phrase(&mut self, spoken: &str, term: &str, gap: WordGap) {
+        let lower = spoken
+            .split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ")
+            .to_lowercase();
+        if !lower.starts_with(char::is_alphanumeric) {
+            return;
+        }
+        let first_word = lower[..word_end(&lower, 0)].to_string();
+        self.phrases.entry(first_word).or_default().push(Phrase {
+            lower,
+            term: term.to_string(),
+            gap,
+        });
+    }
+
+    /// Writes what replaces the word at `start..end` and returns where the
+    /// text resumes, which is past `end` when a phrase of several words matched.
+    fn correct_word(&self, text: &str, start: usize, end: usize, corrected: &mut String) -> usize {
+        if let Some((term, resume)) = self.phrase_at(text, start, end) {
+            push_term(corrected, term);
+            return resume;
+        }
+        let word = &text[start..end];
+        let elision = elision_len(word);
+        if elision > 0
+            && let Some((term, resume)) = self.phrase_at(text, start + elision, end)
+        {
+            let heard = text[start..resume].to_lowercase();
+            if !elision_opens_term(&heard, elision, &term.to_lowercase()) {
+                corrected.push_str(&word[..elision]);
+            }
+            push_term(corrected, term);
+            return resume;
+        }
+        match self.resembling_term(word) {
+            Some((kept, term)) => {
+                corrected.push_str(&word[..kept]);
+                push_term(corrected, term);
+            }
+            None => corrected.push_str(word),
+        }
+        end
+    }
+
+    /// The term whose alias, or whose own spelling, is dictated at `start`.
+    fn phrase_at(&self, text: &str, start: usize, word_end: usize) -> Option<(&str, usize)> {
+        if self.phrases.is_empty() {
             return None;
         }
-        let word_lower = word.to_lowercase();
-        let word_soundex = soundex(word);
-        let is_stopword = is_protected_stopword(&word_lower);
+        self.phrases
+            .get(&text[start..word_end].to_lowercase())?
+            .iter()
+            .find_map(|phrase| {
+                match_phrase_at(text, start, phrase).map(|resume| (phrase.term.as_str(), resume))
+            })
+    }
 
-        let mut best_match: Option<(&str, f64)> = None;
+    /// The term a word is close enough to be a recognition error of, and how
+    /// many bytes of the word stay in front of it: its elision, unless the
+    /// term starts with it. A word that is a term already, or an ordinary
+    /// word, is never one.
+    fn resembling_term(&self, word: &str) -> Option<(usize, &str)> {
+        let elision = elision_len(word);
+        let name = HeardWord::new(&word[elision..]);
+        if name.length < MIN_WORD_LEN || self.is_term(&name) || is_common_word(&word[elision..]) {
+            return None;
+        }
+        let whole = (elision > 0).then(|| HeardWord::new(word));
+        if whole.as_ref().is_some_and(|whole| self.is_term(whole)) {
+            return None;
+        }
 
-        for entry in &self.entries {
-            // Skip if the word already matches exactly
-            if word_lower == entry.term_lower {
+        let mut best: Option<(usize, &str, f64)> = None;
+        for term in &self.terms {
+            let behind_elision = term.score(&name);
+            // "l'ENA" is no "Lena": without an elision of its own, a term
+            // must resemble what is behind this one first.
+            let (kept, score) = match &whole {
+                Some(whole)
+                    if (behind_elision.is_some() || elision_len(&term.text) > 0)
+                        && elision_opens_term(&whole.lower, elision, &term.lower) =>
+                {
+                    (0, term.score(whole))
+                }
+                Some(_) | None => (elision, behind_elision),
+            };
+            if let Some(score) = score
+                && best.is_none_or(|(_, _, best_score)| score > best_score)
+            {
+                best = Some((kept, &term.text, score));
+            }
+        }
+        best.map(|(kept, term, _)| (kept, term))
+    }
+
+    fn is_term(&self, word: &HeardWord) -> bool {
+        self.terms.iter().any(|term| term.lower == word.lower)
+    }
+}
+
+/// A dictated word, as it is compared with every term.
+struct HeardWord {
+    lower: String,
+    length: usize,
+    code: Option<String>,
+}
+
+impl HeardWord {
+    fn new(word: &str) -> Self {
+        Self {
+            lower: word.to_lowercase(),
+            length: word.chars().count(),
+            code: soundex(word),
+        }
+    }
+}
+
+impl Term {
+    /// How close `word` is, `None` when too far to be a recognition error.
+    fn score(&self, word: &HeardWord) -> Option<f64> {
+        let similarity = normalized_levenshtein(&word.lower, &self.lower);
+        let same_sound = word.code.is_some() && word.code == self.phonetic_code;
+        let close_sound = same_sound
+            && word.length >= MIN_PHONETIC_WORD_LEN
+            && similarity >= PHONETIC_SIMILARITY_FLOOR;
+        let accepted = match self.origin {
+            TermOrigin::Dictionary | TermOrigin::SessionCorrection => {
+                close_sound || similarity >= LEVENSHTEIN_THRESHOLD
+            }
+            TermOrigin::SessionTerm => close_sound,
+        };
+        // A shared sound breaks a tie between two close spellings.
+        let bonus = if same_sound { 0.1 } else { 0.0 };
+        accepted.then_some(similarity + bonus)
+    }
+}
+
+/// Writes `term`, without the symbol it starts with when the text already has
+/// it there: "@damien" read a second time must not become "@@damien".
+fn push_term(corrected: &mut String, term: &str) {
+    let symbol = term.find(char::is_alphanumeric).unwrap_or(0);
+    let written = corrected.ends_with(&term[..symbol]);
+    corrected.push_str(if written { &term[symbol..] } else { term });
+}
+
+/// A term is written the way the dictionary spells it ("github" becomes
+/// "GitHub"), unless it is one ordinary word: an entry "Rose" must not put a
+/// capital on every rose.
+fn imposes_its_case(term: &str) -> bool {
+    term.split_whitespace().nth(1).is_some() || !is_common_word(term)
+}
+
+fn is_apostrophe(c: char) -> bool {
+    matches!(c, '\'' | '’')
+}
+
+/// Whether the word that reaches `rest` goes on into it: letters and digits,
+/// or an apostrophe or a hyphen with one right behind ("d'accord", "week-end").
+fn continues_word(rest: &str) -> bool {
+    let mut chars = rest.chars();
+    match chars.next() {
+        Some(c) if c.is_alphanumeric() => true,
+        Some(c) if is_apostrophe(c) || c == '-' => chars.next().is_some_and(char::is_alphanumeric),
+        Some(_) | None => false,
+    }
+}
+
+/// Where the word starting at `start` ends.
+fn word_end(text: &str, start: usize) -> usize {
+    let mut end = start;
+    while continues_word(&text[end..]) {
+        end += text[end..].chars().next().map_or(0, char::len_utf8);
+    }
+    end
+}
+
+/// How many bytes of `word` are a French elision, zero when it has none.
+pub(crate) fn elision_len(word: &str) -> usize {
+    word.char_indices()
+        .find(|(_, c)| is_apostrophe(*c))
+        .filter(|(offset, _)| ELISIONS.contains(&word[..*offset].to_lowercase().as_str()))
+        .map_or(0, |(offset, apostrophe)| offset + apostrophe.len_utf8())
+}
+
+/// Whether the first `elision` bytes of `heard_lower` are how the term itself
+/// starts ("N'Diaye" for "Ndiaye", "L'Oreal" for "L'Oréal"), and not a word in
+/// front of it ("l'Ollama").
+fn elision_opens_term(heard_lower: &str, elision: usize, term_lower: &str) -> bool {
+    term_lower.starts_with(heard_lower[..elision].trim_end_matches(is_apostrophe))
+        && normalized_levenshtein(heard_lower, term_lower)
+            > normalized_levenshtein(&heard_lower[elision..], term_lower)
+}
+
+/// Where `phrase` ends when `text` holds it at `start`, whatever the case, as
+/// whole words.
+fn match_phrase_at(text: &str, start: usize, phrase: &Phrase) -> Option<usize> {
+    let mut rest = &text[start..];
+    for expected in phrase.lower.chars() {
+        rest = if expected == ' ' {
+            phrase.gap.skip(rest)?
+        } else {
+            let mut chars = rest.chars();
+            if !char_eq_ignore_case(chars.next()?, expected) {
                 return None;
             }
-
-            // A protected stopword can only be corrected by an explicit
-            // user-typed pronunciation, never by a coincidental Soundex or
-            // fuzzy-spelling hit.
-            if is_stopword && !entry.explicit_pronunciation {
-                continue;
-            }
-
-            // Check Levenshtein similarity
-            let similarity = normalized_levenshtein(&word_lower, &entry.term_lower);
-
-            // Check Soundex match
-            let soundex_match = match (&word_soundex, &entry.phonetic_code) {
-                (Some(w), Some(e)) => w == e,
-                _ => false,
-            };
-
-            let accepted = if entry.explicit_pronunciation {
-                // The user typed this pronunciation on purpose: honor it
-                // exactly as before, with no extra length/similarity floor.
-                similarity >= LEVENSHTEIN_THRESHOLD || soundex_match
-            } else {
-                let derived_phonetic_match = soundex_match
-                    && word_char_count >= MIN_PHONETIC_WORD_LEN
-                    && similarity >= PHONETIC_SIMILARITY_FLOOR;
-                if entry.phonetic_only {
-                    // Session terms never get the plain-spelling path either:
-                    // they were not chosen by the user (see struct doc).
-                    derived_phonetic_match
-                } else {
-                    similarity >= LEVENSHTEIN_THRESHOLD || derived_phonetic_match
-                }
-            };
-            if accepted {
-                let score = if soundex_match {
-                    similarity + 0.1 // Boost soundex matches slightly
-                } else {
-                    similarity
-                };
-                if best_match.is_none() || score > best_match.unwrap().1 {
-                    best_match = Some((&entry.term, score));
-                }
-            }
-        }
-
-        best_match.map(|(term, _)| term)
+            chars.as_str()
+        };
     }
+    (!continues_word(rest)).then_some(text.len() - rest.len())
+}
 
-    /// Applies exact pronunciation aliases to the text, replacing them with the corresponding term.
-    fn apply_exact_aliases(&self, text: &str) -> String {
-        if self.exact_aliases.is_empty() {
-            return text.to_string();
-        }
-
-        let mut result = String::with_capacity(text.len());
-        let mut byte_index = 0;
-        while byte_index < text.len() {
-            if at_word_start(text, byte_index) {
-                let mut matched = false;
-                for alias in &self.exact_aliases {
-                    if let Some(end) = match_alias_at(text, byte_index, &alias.alias_lower) {
-                        result.push_str(&alias.term);
-                        byte_index = end;
-                        matched = true;
-                        break;
-                    }
-                }
-                if matched {
-                    continue;
-                }
-            }
-            let ch = text[byte_index..]
-                .chars()
-                .next()
-                .expect("byte_index on char boundary");
-            result.push(ch);
-            byte_index += ch.len_utf8();
-        }
-        result
-    }
-
-    /// Applies fuzzy and phonetic matching to individual words in the text.
-    fn apply_fuzzy(&self, text: &str) -> String {
-        let mut result = String::with_capacity(text.len());
-        let mut chars = text.char_indices().peekable();
-
-        while let Some(&(start, ch)) = chars.peek() {
-            if ch.is_alphanumeric() {
-                let mut end = start;
-                while let Some(&(i, c)) = chars.peek() {
-                    if is_word_char(c) {
-                        end = i + c.len_utf8();
-                        chars.next();
-                    } else {
-                        break;
-                    }
-                }
-                let word = &text[start..end];
-                if let Some(replacement) = self.find_replacement(word) {
-                    result.push_str(replacement);
-                } else {
-                    result.push_str(word);
-                }
-            } else {
-                result.push(ch);
-                chars.next();
-            }
-        }
-
-        result
+impl WordGap {
+    /// What follows the gap `rest` starts with, `None` when it starts with
+    /// none. A line break always separates.
+    fn skip(self, rest: &str) -> Option<&str> {
+        let is_space = |c: char| c.is_whitespace() && !matches!(c, '\n' | '\r');
+        let spaced = rest.trim_start_matches(is_space);
+        let after = match self {
+            Self::Spaces => spaced,
+            Self::SpacesOrComma => spaced
+                .strip_prefix(',')
+                .map_or(spaced, |behind| behind.trim_start_matches(is_space)),
+        };
+        (after.len() < rest.len()).then_some(after)
     }
 }
 
-/// Determines if a character is part of a word.
-fn is_word_char(c: char) -> bool {
-    c.is_alphanumeric() || c == '\'' || c == '-'
-}
-
-/// Checks if the given byte index is at the start of a word in the text.
-fn at_word_start(text: &str, byte_index: usize) -> bool {
-    let Some(ch) = text[byte_index..].chars().next() else {
-        return false;
-    };
-    if !is_word_char(ch) {
-        return false;
-    }
-    byte_index == 0
-        || text[..byte_index]
-            .chars()
-            .next_back()
-            .is_none_or(|prev| !is_word_char(prev))
-}
-
-/// Attempts to match a multi-word or single-word alias exactly starting at the given byte index.
-fn match_alias_at(text: &str, byte_start: usize, alias_lower: &str) -> Option<usize> {
-    let mut consumed = 0;
-    let mut text_chars = text[byte_start..].chars();
-    for alias_ch in alias_lower.chars() {
-        let ch = text_chars.next()?;
-        if !char_eq_ignore_case(ch, alias_ch) {
-            return None;
-        }
-        consumed += ch.len_utf8();
-    }
-    if text_chars.next().is_some_and(is_word_char) {
-        return None;
-    }
-    Some(byte_start + consumed)
-}
-
-/// Checks if two characters are equal ignoring ASCII case.
-fn char_eq_ignore_case(text_ch: char, alias_lower_ch: char) -> bool {
-    if text_ch == alias_lower_ch {
+/// Checks if two characters are equal ignoring case.
+fn char_eq_ignore_case(text_ch: char, phrase_lower_ch: char) -> bool {
+    if text_ch == phrase_lower_ch {
         return true;
     }
     let mut lower = text_ch.to_lowercase();
-    lower.next() == Some(alias_lower_ch) && lower.next().is_none()
+    lower.next() == Some(phrase_lower_ch) && lower.next().is_none()
 }
 
 impl TextFilter for DictionaryFilter {
@@ -333,14 +414,20 @@ impl TextFilter for DictionaryFilter {
     }
 
     fn apply(&self, text: &str) -> String {
-        if self.entries.is_empty() {
+        if self.terms.is_empty() {
             return text.to_string();
         }
-        if self.exact_aliases.is_empty() {
-            self.apply_fuzzy(text)
-        } else {
-            self.apply_fuzzy(&self.apply_exact_aliases(text))
+        let mut corrected = String::with_capacity(text.len());
+        let mut copied = 0;
+        while let Some(start) = text[copied..]
+            .find(char::is_alphanumeric)
+            .map(|offset| copied + offset)
+        {
+            corrected.push_str(&text[copied..start]);
+            copied = self.correct_word(text, start, word_end(text, start), &mut corrected);
         }
+        corrected.push_str(&text[copied..]);
+        corrected
     }
 }
 
@@ -355,6 +442,7 @@ mod tests {
             pronunciation: None,
             category: None,
             created_at: String::new(),
+            to_review: Vec::new(),
         }
     }
 
@@ -421,14 +509,15 @@ mod tests {
     }
 
     #[test]
-    fn pronunciation_drives_phonetic_matching() {
+    fn an_alias_replaces_the_exact_word_only() {
         let f = DictionaryFilter::with_session_terms(
             vec![entry_with_pronunciation("V6", "vésix")],
             &[],
         );
         assert_eq!(f.apply("le vésix arrive"), "le V6 arrive");
-        assert_eq!(f.apply("le vesix arrive"), "le V6 arrive");
-        // Unrelated words with a different Soundex stay untouched.
+        assert_eq!(f.apply("le Vésix arrive"), "le V6 arrive");
+        // Another word with the alias's Soundex is not the alias.
+        assert_eq!(f.apply("le vesix arrive"), "le vesix arrive");
         assert_eq!(f.apply("il va faire"), "il va faire");
         assert_eq!(f.apply("tu vas bien"), "tu vas bien");
     }
@@ -452,14 +541,18 @@ mod tests {
 
     #[test]
     fn session_terms_never_match_through_levenshtein_alone() {
-        // "matin" vs "Martin": similarity 0.83 (above the fuzzy threshold)
-        // but different Soundex — a user entry would rewrite it, a session
-        // term must not.
+        // "Mactin" vs "Martin": similarity 0.83 (above the fuzzy threshold)
+        // but different Soundex: a user entry rewrites it, a session term
+        // must not.
         let f = DictionaryFilter::with_session_terms(vec![], &["Martin".to_string()]);
-        assert_eq!(f.apply("le matin venu"), "le matin venu");
+        assert_eq!(f.apply("le Mactin venu"), "le Mactin venu");
 
         let user = DictionaryFilter::with_session_terms(vec![entry("Martin")], &[]);
-        assert_eq!(user.apply("le matin venu"), "le Martin venu");
+        assert_eq!(user.apply("le Mactin venu"), "le Martin venu");
+
+        // "matin" is just as close, and an ordinary word: neither touches it.
+        assert_eq!(f.apply("le matin venu"), "le matin venu");
+        assert_eq!(user.apply("le matin venu"), "le matin venu");
     }
 
     #[test]
@@ -558,6 +651,9 @@ mod tests {
         let f = DictionaryFilter::with_session_terms(vec![entry("Toy")], &[]);
         assert_eq!(soundex("toi"), soundex("Toy"));
         assert_eq!(f.apply("regarde toi"), "regarde toi");
+        // Same shape with a word no lexicon knows, so only the floor holds.
+        assert_eq!(soundex("tuy"), soundex("Toy"));
+        assert_eq!(f.apply("regarde tuy"), "regarde tuy");
     }
 
     #[test]
@@ -584,6 +680,10 @@ mod tests {
         assert_eq!(soundex("marche"), soundex("Mauriac"));
         assert!(normalized_levenshtein("marche", "mauriac") < PHONETIC_SIMILARITY_FLOOR);
         assert_eq!(f.apply("il marche vite"), "il marche vite");
+        // Same shape with a word no lexicon knows, so only the floor holds.
+        assert_eq!(soundex("marchu"), soundex("Mauriac"));
+        assert!(normalized_levenshtein("marchu", "mauriac") < PHONETIC_SIMILARITY_FLOOR);
+        assert_eq!(f.apply("il marchu vite"), "il marchu vite");
     }
 
     #[test]
@@ -595,18 +695,20 @@ mod tests {
         assert_eq!(f.apply("le vésix arrive"), "le V6 arrive");
         assert_eq!(f.apply("le vee six arrive"), "le V6 arrive");
         assert_eq!(f.apply("le VEE SIX arrive"), "le V6 arrive");
-        assert_eq!(f.apply("le vesix arrive"), "le V6 arrive");
+        assert_eq!(f.apply("le vee   six arrive"), "le V6 arrive");
+        assert_eq!(f.apply("dis 'vee six' ici"), "dis 'V6' ici");
+        assert_eq!(f.apply("le vesix arrive"), "le vesix arrive");
     }
 
     #[test]
     fn exact_pronunciation_alias_replaces_multi_word_phrase() {
         let f = DictionaryFilter::with_session_terms(
-            vec![entry_with_pronunciation("FluidVoice", "fluid boys")],
+            vec![entry_with_pronunciation("FluidChoice", "fluid boys")],
             &[],
         );
-        assert_eq!(f.apply("fluid boys"), "FluidVoice");
-        assert_eq!(f.apply("try fluid boys today"), "try FluidVoice today");
-        assert_eq!(f.apply("FLUID BOYS"), "FluidVoice");
+        assert_eq!(f.apply("fluid boys"), "FluidChoice");
+        assert_eq!(f.apply("try fluid boys today"), "try FluidChoice today");
+        assert_eq!(f.apply("FLUID BOYS"), "FluidChoice");
     }
 
     #[test]
@@ -632,12 +734,12 @@ mod tests {
     fn longest_exact_alias_wins_on_overlap() {
         let f = DictionaryFilter::with_session_terms(
             vec![
-                entry_with_pronunciation("FluidVoice", "fluid boys"),
+                entry_with_pronunciation("FluidChoice", "fluid boys"),
                 entry_with_pronunciation("Xbox", "boys"),
             ],
             &[],
         );
-        assert_eq!(f.apply("fluid boys"), "FluidVoice");
+        assert_eq!(f.apply("fluid boys"), "FluidChoice");
         assert_eq!(f.apply("the boys"), "the Xbox");
     }
 
@@ -660,13 +762,215 @@ mod tests {
 
     #[test]
     fn kyutai_multi_word_alias_limitation() {
-        // Multi-word aliases do not fire when processed word-by-word (like Kyutai segments).
-        // This is a known limitation.
+        // An alias of several words cannot fire on one word at a time, which
+        // is all an engine emitting one word per segment shows this filter.
+        // The pass over the finished dictation sees it whole
+        // (`filter::correct_dictation`).
         let f = DictionaryFilter::with_session_terms(
-            vec![entry_with_pronunciation("FluidVoice", "fluid boys")],
+            vec![entry_with_pronunciation("FluidChoice", "fluid boys")],
             &[],
         );
         assert_eq!(f.apply("fluid"), "fluid");
         assert_eq!(f.apply("boys"), "boys");
+    }
+
+    #[test]
+    fn a_term_is_written_with_its_own_case() {
+        let f = DictionaryFilter::with_session_terms(
+            vec![entry("GitHub"), entry("Visual Studio Code")],
+            &[],
+        );
+        assert_eq!(f.apply("pousse sur github"), "pousse sur GitHub");
+        assert_eq!(
+            f.apply("GITHUB, puis visual studio code."),
+            "GitHub, puis Visual Studio Code."
+        );
+        assert_eq!(f.apply("mygithub"), "mygithub");
+    }
+
+    #[test]
+    fn a_term_that_is_an_ordinary_word_keeps_the_dictated_case() {
+        let f = DictionaryFilter::with_session_terms(
+            vec![entry("Rose"), entry("Orange"), entry("AI")],
+            &[],
+        );
+        assert_eq!(
+            f.apply("une rose orange, j'ai fini"),
+            "une rose orange, j'ai fini"
+        );
+        assert_eq!(
+            f.apply("Rose travaille chez Orange"),
+            "Rose travaille chez Orange"
+        );
+    }
+
+    #[test]
+    fn a_session_term_does_not_impose_its_case() {
+        let f = DictionaryFilter::with_session_terms(vec![], &["GitHub".to_string()]);
+        assert_eq!(f.apply("pousse sur github"), "pousse sur github");
+    }
+
+    #[test]
+    fn a_french_elision_stays_in_front_of_the_replaced_word() {
+        let f = DictionaryFilter::with_session_terms(
+            vec![entry_with_pronunciation("Ollama", "Olama")],
+            &[],
+        );
+        assert_eq!(f.apply("le serveur d'Olama"), "le serveur d'Ollama");
+        assert_eq!(f.apply("L’olama et l'ollama"), "L’Ollama et l'Ollama");
+        assert_eq!(
+            f.apply("qu'Olama, jusqu'à Olama"),
+            "qu'Ollama, jusqu'à Ollama"
+        );
+        // A close spelling is judged on the word behind the elision too.
+        assert_eq!(f.apply("l'Ollamma"), "l'Ollama");
+    }
+
+    #[test]
+    fn an_elision_that_is_part_of_the_name_is_corrected_with_it() {
+        for (term, alias, dictated, expected) in [
+            ("Ndiaye", None, "avec N'Diaye", "avec Ndiaye"),
+            ("Ndiaye", Some("Diaye"), "avec N'Diaye", "avec Ndiaye"),
+            ("L'Oréal", None, "chez L'Oreal", "chez L'Oréal"),
+            ("L'Oréal", None, "chez L’Oreal", "chez L'Oréal"),
+            ("L'Oréal", Some("Oreal"), "chez L'Oreal", "chez L'Oréal"),
+            ("D'Angelo", None, "voir D'Angello", "voir D'Angelo"),
+        ] {
+            let f = DictionaryFilter::with_session_terms(
+                vec![DictionaryEntry {
+                    pronunciation: alias.map(str::to_string),
+                    ..entry(term)
+                }],
+                &[],
+            );
+            assert_eq!(f.apply(dictated), expected, "{term}, alias {alias:?}");
+            assert_eq!(f.apply(expected), expected, "{term}, alias {alias:?}");
+        }
+    }
+
+    #[test]
+    fn an_elision_in_front_of_another_name_does_not_make_it_the_term() {
+        let f = DictionaryFilter::with_session_terms(
+            vec![entry("Lena"), entry("Ollama")],
+            &["Loïse".to_string(), "D'Angelo".to_string()],
+        );
+        for dictated in [
+            "il a fait l'ENA",
+            "dans l'Oise",
+            "le serveur d'Ollama",
+            "le livre d'Angelo",
+        ] {
+            assert_eq!(f.apply(dictated), dictated);
+        }
+    }
+
+    #[test]
+    fn an_english_contraction_is_not_an_elision() {
+        let f = DictionaryFilter::with_session_terms(
+            vec![entry_with_pronunciation("Dawn", "don")],
+            &[],
+        );
+        assert_eq!(f.apply("ask don"), "ask Dawn");
+        assert_eq!(f.apply("I don't know"), "I don't know");
+    }
+
+    #[test]
+    fn a_second_pass_changes_nothing() {
+        let f = DictionaryFilter::with_session_terms(
+            vec![
+                entry("GitHub"),
+                entry("Damien"),
+                entry_with_pronunciation("Ollama", "Olama"),
+                entry_with_pronunciation("V6", "vee six"),
+            ],
+            &[],
+        );
+        for dictated in [
+            "pousse le vee six de Damian sur github, d'Olama",
+            "pousse le vee, six de Damian sur github, d'Olama",
+        ] {
+            let once = f.apply(dictated);
+            assert_eq!(once, "pousse le V6 de Damien sur GitHub, d'Ollama");
+            assert_eq!(f.apply(&once), once);
+        }
+    }
+
+    #[test]
+    fn a_comma_between_the_words_of_an_alias_goes_away_with_them() {
+        let f = DictionaryFilter::with_session_terms(
+            vec![
+                entry_with_pronunciation("Visual Studio Code", "vise studio, vis au studio"),
+                entry_with_pronunciation("FluidChoice", "fluid boys"),
+                entry_with_pronunciation("Xbox", "boys"),
+            ],
+            &[],
+        );
+        for (dictated, expected) in [
+            (
+                "ouvre, vise, studio, maintenant.",
+                "ouvre, Visual Studio Code, maintenant.",
+            ),
+            ("ouvre Vise,studio.", "ouvre Visual Studio Code."),
+            ("ouvre vise , studio", "ouvre Visual Studio Code"),
+            ("ouvre vis, au, studio", "ouvre Visual Studio Code"),
+            ("ouvre vis au, studio", "ouvre Visual Studio Code"),
+            ("l'écran d'vise, studio", "l'écran d'Visual Studio Code"),
+            ("fluid, boys", "FluidChoice"),
+        ] {
+            assert_eq!(f.apply(dictated), expected, "{dictated}");
+        }
+    }
+
+    #[test]
+    fn anything_but_one_comma_separates_the_words_of_an_alias() {
+        let f = DictionaryFilter::with_session_terms(
+            vec![entry_with_pronunciation(
+                "Visual Studio Code",
+                "vise studio",
+            )],
+            &[],
+        );
+        for dictated in [
+            "vise. studio",
+            "vise? studio",
+            "vise ? studio",
+            "vise\u{a0}? studio",
+            "vise: studio",
+            "vise : studio",
+            "vise\u{a0}: studio",
+            "vise! studio",
+            "vise; studio",
+            "vise... studio",
+            "vise,, studio",
+            "vise,. studio",
+            "vise\nstudio",
+            "vise \n studio",
+            "vise,\nstudio",
+            "vise\n, studio",
+            "vise\r\nstudio",
+            "visual\nstudio code",
+        ] {
+            assert_eq!(f.apply(dictated), dictated, "{dictated:?}");
+        }
+    }
+
+    #[test]
+    fn a_list_without_the_whole_alias_is_left_alone() {
+        let f = DictionaryFilter::with_session_terms(
+            vec![
+                entry_with_pronunciation("Visual Studio Code", "vise studio"),
+                entry("Jean Pierre"),
+            ],
+            &[],
+        );
+        for dictated in [
+            "un viseur, vise, des lentilles, studio",
+            "studio, vise",
+            "vise, studios",
+            "avec Jean, Pierre et Marie",
+        ] {
+            assert_eq!(f.apply(dictated), dictated);
+        }
+        assert_eq!(f.apply("avec jean pierre"), "avec Jean Pierre");
     }
 }

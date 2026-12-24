@@ -3,6 +3,7 @@ import { KitModalContext, ButtonIntent, ControlSize, KitCard, KitIconButton, Kit
 import { LucideMath } from "@kit-icons/math.slint";
 import { Theme } from "../theme.slint";
 import { CompactButton } from "./app_controls.slint";
+import { PressedWord, SelectionPoint, SelectionPressOwner, SelectionRules } from "transcript_selection.slint";
 
 // Click-a-word -> dictionary alias (SOU-223), shared by the post-meeting
 // transcript (transcript_section.slint) and the live meeting view
@@ -28,31 +29,6 @@ export struct TranscriptWord {
     provisional: bool,
 }
 
-// Character position in the live transcript: a word item and a character
-// (grapheme cluster, as `character-count` counts) within that item's
-// `text + trailing-text`.
-export struct SelectionPoint {
-    block: int,
-    word: int,
-    character: int,
-}
-
-export global SelectionRules {
-    public pure function before(a: SelectionPoint, b: SelectionPoint) -> bool {
-        return a.block < b.block
-            || (a.block == b.block && (a.word < b.word
-                || (a.word == b.word && a.character < b.character)));
-    }
-
-    public pure function same(a: SelectionPoint, b: SelectionPoint) -> bool {
-        return a.block == b.block && a.word == b.word && a.character == b.character;
-    }
-
-    public pure function item-before(block-a: int, word-a: int, block-b: int, word-b: int) -> bool {
-        return block-a < block-b || (block-a == block-b && word-a < word-b);
-    }
-}
-
 // SOU-223: a paragraph as a wrapping `FlexboxLayout` of `Text` items, a
 // clickable word being a plain `Text` in a `TouchArea` - no link styling,
 // no underline (see `TranscriptBlock.words` in transcript_section.slint for
@@ -69,12 +45,20 @@ export component TranscriptWordFlow inherits KitWrap {
     // of its bottom-left corner (where the alias popover opens).
     callback word-clicked(string, length, length);
 
-    // Character selection for the live transcript. Off by default so the
-    // post-meeting transcript and the dictation surface keep their
-    // click-only word areas.
+    // Character selection, held by the view's `TranscriptSelection`. Off by
+    // default so the dictation surface keeps its click-only word areas.
     in property <bool> selection-enabled: false;
+    in property <SelectionPressOwner> press-owner: SelectionPressOwner.word;
+    // A TouchArea disabled by its own press handler lets that press through to
+    // the area behind it, here the host's.
+    private property <bool> press-handed-over: root.press-owner == SelectionPressOwner.host && root.selection-pressed;
     in property <int> block-index: 0;
     in property <bool> selection-pressed: false;
+    // The last word also answers for the free space at its right: a character
+    // is reached from the next one, which the last of a paragraph lacks.
+    in property <bool> selects-past-end: false;
+    // How far that free space goes on after the paragraph's own width.
+    in property <length> margin-past-end: 0px;
     in property <SelectionPoint> selection-start: { block: 0, word: 0, character: 0 };
     in property <SelectionPoint> selection-end: { block: 0, word: 0, character: 0 };
     // Window pointer position and whether it is inside the transcript
@@ -84,7 +68,10 @@ export component TranscriptWordFlow inherits KitWrap {
     in property <bool> pointer-active: false;
     callback selection-started(SelectionPoint);
     callback selection-extended(SelectionPoint);
+    // Only when the word owns the press.
     callback selection-ended();
+    // Follows `selection-started` when the press is on the word itself.
+    callback word-pressed(PressedWord);
 
     // Character x within a word item: `text` then `trailing`. The global
     // measures Inter's advances and stretches them to the width Slint laid
@@ -113,12 +100,13 @@ export component TranscriptWordFlow inherits KitWrap {
         width: word-label.preferred-width + trailing-label.preferred-width;
         height: max(word-label.preferred-height, trailing-label.preferred-height, root.typography.size * root.line-ratio);
 
+        private property <bool> takes-past-end: root.selects-past-end && i == root.words.length - 1;
         private property <length> local-pointer-x: root.pointer-x - self.absolute-position.x;
         private property <bool> pointer-inside: root.selection-enabled
             && root.selection-pressed
             && root.pointer-active
             && self.local-pointer-x >= 0px
-            && self.local-pointer-x < self.width
+            && (self.local-pointer-x < self.width || self.takes-past-end)
             && root.pointer-y >= self.absolute-position.y
             && root.pointer-y < self.absolute-position.y + self.height;
         private property <int> pointer-character: self.pointer-inside
@@ -154,7 +142,7 @@ export component TranscriptWordFlow inherits KitWrap {
                 trailing-label.preferred-width, self.selected-to)
             : 0px;
 
-        Rectangle {
+        highlight := Rectangle {
             visible: item.selection-visible;
             x: item.selection-x-from;
             width: item.selection-x-to - item.selection-x-from;
@@ -166,9 +154,10 @@ export component TranscriptWordFlow inherits KitWrap {
         // behind the word area, so word presses keep their click handling.
         TouchArea {
             x: 0px;
-            width: item.width;
+            width: item.takes-past-end
+                ? max(item.width, root.width + root.margin-past-end - item.x) : item.width;
             height: parent.height;
-            enabled: root.selection-enabled;
+            enabled: root.selection-enabled && !root.press-handed-over;
             mouse-cursor: root.selection-enabled ? text : default;
             pointer-event(event) => {
                 if (event.button == PointerEventButton.left
@@ -178,7 +167,8 @@ export component TranscriptWordFlow inherits KitWrap {
                             word-label.preferred-width, word.trailing-text,
                             trailing-label.preferred-width) });
                 }
-                if (event.kind == PointerEventKind.up || event.kind == PointerEventKind.cancel) {
+                if (root.press-owner == SelectionPressOwner.word
+                        && (event.kind == PointerEventKind.up || event.kind == PointerEventKind.cancel)) {
                     root.selection-ended();
                 }
             }
@@ -190,7 +180,7 @@ export component TranscriptWordFlow inherits KitWrap {
             // it overlap the punctuation drawn at word-area.width.
             x: 0px;
             width: word-label.preferred-width;
-            enabled: root.selection-enabled || word.clickable;
+            enabled: (root.selection-enabled || word.clickable) && !root.press-handed-over;
             mouse-cursor: root.selection-enabled ? text : (word.clickable ? pointer : default);
             clicked => {
                 if (root.selection-enabled) {
@@ -215,8 +205,12 @@ export component TranscriptWordFlow inherits KitWrap {
                         character: run-character(self.mouse-x, word.text,
                             word-label.preferred-width, word.trailing-text,
                             trailing-label.preferred-width) });
+                    root.word-pressed({ text: word.text, clickable: word.clickable,
+                        x: self.absolute-position.x,
+                        y: self.absolute-position.y + self.height });
                 }
-                if (event.kind == PointerEventKind.up || event.kind == PointerEventKind.cancel) {
+                if (root.press-owner == SelectionPressOwner.word
+                        && (event.kind == PointerEventKind.up || event.kind == PointerEventKind.cancel)) {
                     root.selection-ended();
                 }
             }

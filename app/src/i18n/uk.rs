@@ -1,5 +1,6 @@
 use super::{
-    Counted, MessageStrings, NativeStrings, Notice, NotificationStrings, PillStrings, TrayStrings,
+    Counted, MessageStrings, NativeStrings, Notice, NotificationStrings, PillStrings,
+    StartupStrings, TrayStrings,
 };
 
 #[rustfmt::skip]
@@ -39,6 +40,17 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
         finalizing: "Завершення…",
         reformulating: "Редагування…",
         too_short: "Закоротко, говоріть трохи довше",
+        original_kept: "Не відредаговано, залишено початковий текст",
+        model_missing: "Немає моделі, завантажте її в «Параметрах»",
+        model_not_ready: "Модель ще не готова, повторіть трохи згодом",
+        model_failed: "Помилка моделі, повторіть у «Параметрах»",
+        microphone_denied: "Немає доступу до мікрофона, відкрийте Soufflé",
+        microphone_unavailable: "Мікрофон не відповідає, диктування зупинено",
+        dictation_failed: "Не вдалося почати диктування, повторіть спробу",
+        learned: "«{term}» додано до словника",
+        undo: "Скасувати",
+        style_offer: "Шаблон «{style}» для {app}?",
+        use_style: "Увімкнути",
         words: Counted::EastSlavic {
             one: "{count} слово",
             few: "{count} слова",
@@ -51,6 +63,7 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
         finalizing_a11y: "Завершення диктування",
         reformulating_a11y: "Редагування",
         too_short_a11y: "Диктування закоротке, нічого не вставлено",
+        original_kept_a11y: "Редагування не вдалося, залишено початковий текст",
         shortcut_a11y: "Скорочення для диктування: {key}",
     },
     notifications: NotificationStrings {
@@ -83,6 +96,7 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
     },
     messages: MessageStrings {
         meeting_title: "Зустріч {day}.{month}.{year}",
+        date: "{day}.{month}.{year}",
         updated_to: "Оновлено до v{version}.",
         see_release_notes: "Перегляньте примітки до випуску на GitHub.",
         dictation_copied: "Текст диктування скопійовано в буфер обміну.",
@@ -91,5 +105,24 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
         folder_picker_failed: "Не вдалося відкрити вибір папки: {error}",
         folder_picker_interrupted: "Вибір папки перервано: {error}",
         export_interrupted: "Відстеження експорту перервано: {error}",
+        copy_failed: "Не вдалося скопіювати: {error}",
+        meeting_open_failed: "Не вдалося відкрити зустріч: {error}",
+        meeting_rename_failed: "Не вдалося перейменувати зустріч: {error}",
+        history_delete_failed: "Не вдалося видалити цей елемент: {error}",
+        notes_save_failed: "Не вдалося зберегти нотатки: {error}",
+        participants_save_failed: "Не вдалося змінити список учасників: {error}",
+        dictionary_save_failed: "Не вдалося додати слово до словника: {error}",
+        recording_play_failed: "Не вдалося відтворити запис: {error}",
+        sample_rate_reset_failed: "Не вдалося скинути частоту мікрофона: {error}",
+        folder_open_failed: "Не вдалося відкрити папку: {error}",
+        page_open_failed: "Не вдалося відкрити вебсторінку: {error}",
+        calendar_event_missing: "Цієї події вже немає у списку.",
+    },
+    startup: StartupStrings {
+        failed: "Не вдалося запустити Soufflé",
+        audio: "Не вдалося запустити запис звуку. Закрийте кілька інших застосунків і знову відкрийте Soufflé.",
+        engine: "Не вдалося запустити рушій транскрибування. Закрийте кілька інших застосунків і знову відкрийте Soufflé.",
+        database: "Не вдалося відкрити базу даних із вашими зустрічами, диктуваннями та параметрами. Нічого не видалено.",
+        logs: "Файли журналу з подробицями містяться в цій папці:\n{folder}",
     },
 };

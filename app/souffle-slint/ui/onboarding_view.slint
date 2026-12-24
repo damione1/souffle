@@ -5,12 +5,15 @@ import { LucideDevelopment } from "@kit-icons/development.slint";
 import { LucideCommunication } from "@kit-icons/communication.slint";
 import { LucideSecurity } from "@kit-icons/security.slint";
 import { CatalogPicker } from "components/catalog_picker.slint";
+import { ErrorLabels } from "components/error_labels.slint";
 import { ClosedSettingsPicker, SettingsOptions } from "components/settings/settings_options.slint";
 import { PermissionsStep, PermissionRow } from "components/onboarding/permissions_step.slint";
 import { ShortcutRecorderButton, ShortcutNoticeText, ShortcutPresentation } from "components/settings/interface_section.slint";
 import { AccessibilityRepairNotice, AppLocale, ModelPhase, OnboardingStep, PermissionKind, ShortcutNotice } from "types.slint";
 import { Theme } from "theme.slint";
 import { BannerAlert, CompactButton } from "./components/app_controls.slint";
+import { SizeLabels } from "components/size_labels.slint";
+import { LanguageSummary, ModelLanguages, TranscriptionLabels } from "components/transcription_labels.slint";
 
 // First-run wizard. Model download and shortcut capture reuse the same Rust
 // modules the Settings tab uses, through their own `onboarding-*` window
@@ -44,6 +47,14 @@ export component OnboardingView inherits Rectangle {
     in property <[string]> model-labels;
     in property <[string]> model-ids;
     in property <int> selected-model-index;
+    property <ModelLanguages> model-languages: TranscriptionLabels.languages-of(root.model-ids[root.selected-model-index], root.locale);
+    // The model is not on this Mac yet.
+    in property <bool> model-needs-download;
+    property <float> download-megabytes: root.model-needs-download && root.model-phase == ModelPhase.pick
+        ? TranscriptionLabels.download-megabytes-of(root.model-ids[root.selected-model-index]) : 0;
+    property <string> languages-text: TranscriptionLabels.languages-label(root.model-languages);
+    property <string> download-size-text: root.download-megabytes > 0
+        ? @tr("onboarding.model.downloadSize", SizeLabels.model-download(root.download-megabytes)) : "";
     in property <string> download-progress-label;
     in property <float> download-progress-fraction;
 
@@ -78,7 +89,7 @@ export component OnboardingView inherits Rectangle {
 
     pure function status-text(message: string) -> string {
         if message == "MODEL_ERROR" { return @tr("onboarding.model.error"); }
-        return message;
+        return ErrorLabels.message(message);
     }
     pure function step-title(step: OnboardingStep) -> string {
         if step == OnboardingStep.permissions { return @tr("onboarding.permissions.title"); }
@@ -391,6 +402,17 @@ export component OnboardingView inherits Rectangle {
                                         trigger-elevation: ElevationLevel.xs;
                                         selected-index(index) => { root.model-picked(index); }
                                     }
+                                }
+                                if root.languages-text != "" || root.download-size-text != "": model-details := AppText {
+                                    text: root.languages-text + (root.languages-text != "" && root.download-size-text != "" ? " · " : "") + root.download-size-text;
+                                    typography: Typography.hint;
+                                    color: Theme.text-muted;
+                                    wrap: word-wrap;
+                                }
+                                if root.model-languages.summary != LanguageSummary.unknown && !root.model-languages.understood: BannerAlert {
+                                    severity: AlertSeverity.warning;
+                                    // Each catalogue names its own language here.
+                                    message: @tr("onboarding.model.languages.notUnderstood");
                                 }
                                 if root.model-phase == ModelPhase.downloading: KitSurface {
                                     level: SurfaceLevel.inset;

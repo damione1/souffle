@@ -34,6 +34,14 @@ export enum MeetingIdleBanner { hidden, silence, max-duration }
 // could not be and waits for the detail's Resume button.
 export enum WakeResumeNotice { hidden, resumed, interrupted }
 
+// Why the paragraph editor is still open after a save. `live-save-failed` is
+// about the meeting being recorded, the others about a finished one.
+export enum ParagraphEditNotice { none, live-save-failed, meeting-changed, save-failed }
+
+// Taking back the last correction of the open meeting. `refused`: the meeting
+// changed since, so that correction can no longer be undone.
+export enum CorrectionUndo { unavailable, available, running, refused, failed }
+
 // Mirrors souffle_lib::engine::Speaker at the compiled UI boundary.
 export enum SpeakerRole { me, them }
 
@@ -106,11 +114,16 @@ export enum AppLocale { en, fr, de, es, it, pt-br, nl, pl, uk, ru }
 @rust-attr(derive(strum::VariantArray))
 export enum PasteMethod { clipboard, typing, ax }
 export enum DictionaryLearningMode { disabled, suggestions, automatic }
+// Where in a dictation a snippet trigger counts.
+export enum SnippetPlacement { start, anywhere }
+// The placement of a snippet being added. It follows the trigger as it is
+// typed until one is picked.
+export enum SnippetPlacementChoice { suggested, start, anywhere }
 
 @rust-attr(derive(strum::VariantArray))
 export enum AudioRetention { off, keep-7d, keep-30d, keep-forever }
 
-export enum AccessState { granted, denied, unknown, unsupported, no-device }
+export enum AccessState { granted, denied, unknown, unsupported, no-device, granted-stale }
 
 // What the Accessibility repair line says, decided in `permissions_ui.rs`.
 export enum AccessibilityRepairNotice { none, healthy, enable-in-settings, not-registered, relaunch }

@@ -11,6 +11,7 @@ use std::path::Path;
 /// Commands that consult the state machine before writing.
 const GUARDED: &[&str] = &[
     "can_delete_model",
+    "correct_meeting_paragraph",
     "delete_meeting",
     "delete_model",
     "download_model",
@@ -39,6 +40,7 @@ const GUARDED: &[&str] = &[
     "summarize_meeting",
     "summarize_meeting_typed",
     "summarize_meeting_with_settings",
+    "undo_paragraph_correction",
 ];
 
 /// Writes that deliberately skip the machine, with the reason they are safe.
@@ -84,6 +86,10 @@ const EXEMPT_WRITES: &[(&str, &str)] = &[
         "update download is independent of capture; install is the guarded step",
     ),
     (
+        "claim_style_proposal",
+        "one bookkeeping key of the settings store, no preference and no capture state",
+    ),
+    (
         "clear_dictation_history",
         "dictation history is independent of the audio lifecycle",
     ),
@@ -120,6 +126,10 @@ const EXEMPT_WRITES: &[(&str, &str)] = &[
         "pill visibility only, no capture or persisted state",
     ),
     (
+        "dismiss_dictionary_reminder",
+        "marks a home reminder as read, no dictionary rule and no capture state",
+    ),
+    (
         "dismiss_dictionary_suggestion",
         "local suggestion queue, never rewrites a transcript",
     ),
@@ -130,6 +140,10 @@ const EXEMPT_WRITES: &[(&str, &str)] = &[
     (
         "export_archive",
         "immediate export by product decision (SOU-090), a live meeting is exported as stored so far",
+    ),
+    (
+        "finish_dictation_entry",
+        "dictation history is independent of the audio lifecycle",
     ),
     (
         "flush_live_meeting_segments",
@@ -161,6 +175,14 @@ const EXEMPT_WRITES: &[(&str, &str)] = &[
         "clipboard and accessibility paste, intent is checked by the orchestrator",
     ),
     (
+        "pill_announce_learned",
+        "pill visibility only, a recording keeps the pill; its undo touches the dictionary catalog",
+    ),
+    (
+        "pill_dictation_failed",
+        "pill visibility lock, no capture or persisted state",
+    ),
+    (
         "pill_hold_begin",
         "pill visibility lock, no capture or persisted state",
     ),
@@ -173,8 +195,16 @@ const EXEMPT_WRITES: &[(&str, &str)] = &[
         "pill visibility lock, no capture or persisted state",
     ),
     (
+        "pill_offer_style",
+        "pill visibility only, a recording keeps the pill; a yes goes through the settings writer",
+    ),
+    (
         "polish_dictation",
         "post-processing of a finished dictation, settings snapshot taken at call time",
+    ),
+    (
+        "prewarm_dictation_polish",
+        "loads the rewrite model for a dictation, no capture or persisted state",
     ),
     (
         "prime_input_route_snapshot",
@@ -201,6 +231,10 @@ const EXEMPT_WRITES: &[(&str, &str)] = &[
         "TCC permission request, independent of the engine state",
     ),
     (
+        "save_dictionary_alias",
+        "dictionary catalog: the running pipeline keeps its snapshot, the next one rereads it",
+    ),
+    (
         "save_meeting_notes",
         "title and notes of a live meeting are editable by design, accumulator and database stay in sync",
     ),
@@ -209,8 +243,8 @@ const EXEMPT_WRITES: &[(&str, &str)] = &[
         "debug entry, the engine actor refuses it while a recording session is active",
     ),
     (
-        "update_dictation_entry",
-        "dictation history is independent of the audio lifecycle",
+        "undo_learned_alias",
+        "dictionary catalog: the running pipeline keeps its snapshot, the next one rereads it",
     ),
     (
         "update_dictionary_entry",
@@ -220,12 +254,17 @@ const EXEMPT_WRITES: &[(&str, &str)] = &[
         "update_snippet",
         "snippet catalog is independent of the audio lifecycle",
     ),
+    (
+        "validate_dictionary_entry",
+        "clears a review mark, the rules a running pipeline uses do not change",
+    ),
 ];
 
 /// Reads, probes, pure predicates, notices and system panel openers.
 const READ_ONLY: &[&str] = &[
     "check_for_updates",
     "check_summary_providers",
+    "correct_dictation_text",
     "dictation_captures_while_loading",
     "export_meeting_audio_filename",
     "export_meeting_filename",
@@ -273,6 +312,7 @@ const READ_ONLY: &[&str] = &[
     "list_todays_calendar_events",
     "meeting_callback_for_test",
     "meeting_participants",
+    "microphone_refused",
     "open_apple_intelligence_settings",
     "open_calendar_settings",
     "open_permission_settings",
@@ -280,7 +320,6 @@ const READ_ONLY: &[&str] = &[
     "open_system_settings",
     "peek_sleep_paused_meeting",
     "quit_needs_confirmation",
-    "read_focused_text",
     "read_selected_text",
     "resolve_capture_device",
     "resolve_mcp_binary_path",

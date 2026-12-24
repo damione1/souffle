@@ -504,6 +504,26 @@ msgstr ""
 msgid "onboarding.model.loading"
 msgstr ""
 
+#: ui/components/transcription_labels.slint:20
+msgid "onboarding.model.languages.names"
+msgstr ""
+
+#: ui/components/transcription_labels.slint:23
+msgid "onboarding.model.languages.ownAndTotal"
+msgstr ""
+
+#: ui/components/transcription_labels.slint:26
+msgid "onboarding.model.languages.total"
+msgstr ""
+
+#: ui/onboarding_view.slint:55
+msgid "onboarding.model.downloadSize"
+msgstr ""
+
+#: ui/onboarding_view.slint:406
+msgid "onboarding.model.languages.notUnderstood"
+msgstr ""
+
 #: ui/onboarding_view.slint:453
 msgid "onboarding.shortcut.instructions"
 msgstr ""
@@ -546,10 +566,6 @@ msgstr ""
 
 #: ui/idle_view.slint:106
 msgid "home.recordingNotifications"
-msgstr ""
-
-#: ui/idle_view.slint:117
-msgid "home.paste.repair"
 msgstr ""
 
 #: ui/idle_view.slint:130
@@ -664,6 +680,14 @@ msgstr ""
 
 #: ui/components/error_labels.slint:26
 msgid "home.meeting.timeout"
+msgstr ""
+
+#: ui/components/error_labels.slint:29
+msgid "home.microphone.denied"
+msgstr ""
+
+#: ui/components/error_labels.slint:32
+msgid "home.capture.restart"
 msgstr ""
 
 #: ui/components/live_transcript_paragraph.slint:55
@@ -902,6 +926,22 @@ msgstr ""
 
 #: ui/components/timeline_item.slint:220
 msgid "history.item.confirm"
+msgstr ""
+
+#: ui/components/timeline_item.slint:152
+msgid "history.item.version"
+msgstr ""
+
+#: ui/components/timeline_item.slint:57
+msgid "history.item.versionOriginal"
+msgstr ""
+
+#: ui/components/timeline_item.slint:58
+msgid "history.item.versionRewritten"
+msgstr ""
+
+#: ui/components/timeline_item.slint:162
+msgid "history.item.rewriteTimedOut"
 msgstr ""
 
 #: ui/components/audio_player_section.slint:100
@@ -1497,6 +1537,18 @@ msgstr ""
 msgid "transcript.editor.saveFailed"
 msgstr ""
 
+#: ui/components/live_paragraph_editor.slint:36
+msgid "transcript.editor.meetingChanged"
+msgstr ""
+
+#: ui/components/live_paragraph_editor.slint:37
+msgid "transcript.editor.saveFailedTextKept"
+msgstr ""
+
+#: ui/main_window.slint:1297
+msgid "transcript.editor.finishedDescription"
+msgstr ""
+
 #: ui/components/transcript_section.slint:24
 msgid "transcript.speaker.me"
 msgstr ""
@@ -1536,6 +1588,18 @@ msgstr ""
 
 #: ui/components/transcript_section.slint:132
 msgid "transcript.toolbar.copy"
+msgstr ""
+
+#: ui/components/transcript_section.slint:133
+msgid "transcript.toolbar.undoCorrection"
+msgstr ""
+
+#: ui/meeting_detail.slint:371
+msgid "transcript.undo.refused"
+msgstr ""
+
+#: ui/meeting_detail.slint:372
+msgid "transcript.undo.failed"
 msgstr ""
 
 #: ui/components/transcript_section.slint:173
@@ -2126,64 +2190,92 @@ msgstr ""
 msgid "settings.sounds.description"
 msgstr ""
 
-#: ui/components/settings/snippets_section.slint:45
+#: ui/components/settings/snippets_section.slint:77
 msgid "settings.snippets.title"
 msgstr ""
 
-#: ui/components/settings/snippets_section.slint:52
+#: ui/components/settings/snippets_section.slint:84
 msgid "settings.snippets.description"
 msgstr ""
 
-#: ui/components/settings/snippets_section.slint:53
+#: ui/components/settings/snippets_section.slint:85
 msgid "settings.snippets.matchingHint"
 msgstr ""
 
-#: ui/components/settings/snippets_section.slint:71
-#: ui/components/settings/snippets_section.slint:184
+#: ui/components/settings/snippets_section.slint:38
+msgid "settings.snippets.anywhere"
+msgstr ""
+
+#: ui/components/settings/snippets_section.slint:43
+msgid "settings.snippets.tooCommon"
+msgstr ""
+
+#: ui/components/settings/snippets_section.slint:125
+msgid "settings.snippets.variables"
+msgstr ""
+
+#: ui/components/settings/snippets_section.slint:103
+#: ui/components/settings/snippets_section.slint:226
 msgid "settings.snippets.triggerColumn"
 msgstr ""
 
-#: ui/components/settings/snippets_section.slint:74
-#: ui/components/settings/snippets_section.slint:75
-#: ui/components/settings/snippets_section.slint:187
+#: ui/components/settings/snippets_section.slint:106
+#: ui/components/settings/snippets_section.slint:107
+#: ui/components/settings/snippets_section.slint:229
 msgid "settings.snippets.trigger"
 msgstr ""
 
-#: ui/components/settings/snippets_section.slint:82
-#: ui/components/settings/snippets_section.slint:189
+#: ui/components/settings/snippets_section.slint:114
+#: ui/components/settings/snippets_section.slint:231
 msgid "settings.snippets.expansionColumn"
 msgstr ""
 
-#: ui/components/settings/snippets_section.slint:85
+#: ui/components/settings/snippets_section.slint:117
 msgid "settings.snippets.expansion"
 msgstr ""
 
-#: ui/components/settings/snippets_section.slint:86
-#: ui/components/settings/snippets_section.slint:192
+#: ui/components/settings/snippets_section.slint:118
+#: ui/components/settings/snippets_section.slint:234
 msgid "settings.snippets.textLabel"
 msgstr ""
 
-#: ui/components/settings/snippets_section.slint:99
+#: ui/components/settings/snippets_section.slint:141
 msgid "settings.snippets.add"
 msgstr ""
 
-#: ui/components/settings/snippets_section.slint:111
+#: ui/components/settings/snippets_section.slint:153
 msgid "settings.snippets.empty"
 msgstr ""
 
+#: ui/components/settings/snippets_section.slint:160
+msgid "settings.snippets.tryExample"
+msgstr ""
+
 #: ui/components/settings/snippets_section.slint:169
+msgid "settings.snippets.emailTrigger"
+msgstr ""
+
+#: ui/components/settings/snippets_section.slint:169
+msgid "settings.snippets.emailText"
+msgstr ""
+
+#: ui/components/settings/snippets_section.slint:170
+msgid "settings.snippets.dateTrigger"
+msgstr ""
+
+#: ui/components/settings/snippets_section.slint:211
 msgid "settings.snippets.edit"
 msgstr ""
 
-#: ui/components/settings/snippets_section.slint:174
+#: ui/components/settings/snippets_section.slint:216
 msgid "settings.snippets.delete"
 msgstr ""
 
-#: ui/components/settings/snippets_section.slint:202
+#: ui/components/settings/snippets_section.slint:257
 msgid "settings.snippets.cancel"
 msgstr ""
 
-#: ui/components/settings/snippets_section.slint:207
+#: ui/components/settings/snippets_section.slint:262
 msgid "settings.snippets.save"
 msgstr ""
 
@@ -2483,12 +2575,28 @@ msgstr ""
 msgid "settings.dictionary.category"
 msgstr ""
 
+#: ui/components/settings/dictionary_section.slint:244
+msgid "settings.dictionary.cancel"
+msgstr ""
+
+#: ui/components/settings/dictionary_section.slint:249
+msgid "settings.dictionary.save"
+msgstr ""
+
 #: ui/components/settings/dictionary_section.slint:234
 msgid "settings.dictionary.add"
 msgstr ""
 
 #: ui/components/settings/dictionary_section.slint:251
 msgid "settings.dictionary.empty"
+msgstr ""
+
+#: ui/components/settings/dictionary_section.slint:278
+msgid "settings.dictionary.tryExample"
+msgstr ""
+
+#: ui/components/settings/dictionary_section.slint:334
+msgid "settings.dictionary.edit"
 msgstr ""
 
 #: ui/components/settings/dictionary_section.slint:311
@@ -3114,6 +3222,7 @@ msgstr ""
 msgid "settings.permissions.description"
 msgstr ""
 
+#: ui/idle_view.slint:117
 #: ui/components/settings/permissions_section.slint:25
 msgid "settings.permissions.check"
 msgstr ""
@@ -3285,4 +3394,30 @@ msgstr ""
 #: ui/components/onboarding/update_available_dialog.slint:63
 #: ui/components/settings/about_section.slint:56
 msgid "update.dialog.download"
+msgstr ""
+
+#: ui/components/settings/dictionary_section.slint:388
+msgid "settings.dictionary.review.badge"
+msgstr ""
+
+#: ui/components/settings/dictionary_section.slint:405
+msgid "settings.dictionary.review.validate"
+msgstr ""
+
+#: ui/components/settings/dictionary_section.slint:406
+msgid "settings.dictionary.review.validateLabel"
+msgstr ""
+
+#: ui/idle_view.slint:151
+msgid "home.dictionaryReview.title"
+msgid_plural "home.dictionaryReview.title.plural"
+msgstr[0] ""
+msgstr[1] ""
+
+#: ui/idle_view.slint:152
+msgid "home.dictionaryReview.hint"
+msgstr ""
+
+#: ui/idle_view.slint:153
+msgid "home.dictionaryReview.open"
 msgstr ""

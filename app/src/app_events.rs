@@ -207,7 +207,7 @@ pub enum InputRouteReason {
     Lost,
 }
 
-/// Live microphone-route change, formerly a FluidVoice-style toast.
+/// Live microphone-route change.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct InputRouteNotice {
     pub reason: InputRouteReason,
@@ -235,6 +235,26 @@ pub enum PillHoldKind {
     Polishing,
     /// The take was too short to hold any words: a nudge, then the pill goes.
     TooShort,
+    /// The rewrite did not land and what was heard went out: a notice, then
+    /// the pill goes.
+    OriginalKept,
+    /// The dictation did not start, or lost its microphone: the reason, then
+    /// the pill goes.
+    Failed(DictationFailure),
+}
+
+/// Why a dictation the user asked for is not listening, as the pill says it.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum DictationFailure {
+    ModelMissing,
+    /// Downloading, loading or unloading.
+    ModelNotReady,
+    ModelFailed,
+    MicrophoneDenied,
+    MicrophoneUnavailable,
+    /// Anything else. The details are on Home and in the log.
+    Unknown,
 }
 
 /// Phase of the in-app updater download pipeline (not the app state machine).

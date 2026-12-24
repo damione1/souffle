@@ -20,6 +20,25 @@
     "icon": "mic"
   },
   {
+    "slug": "rewriting",
+    "sections": [
+      "rewrite",
+      "rewrite-styles",
+      "rewrite-apps",
+      "rewrite-limits"
+    ],
+    "icon": "pencil"
+  },
+  {
+    "slug": "vocabulary",
+    "sections": [
+      "dictionary",
+      "snippets",
+      "vocabulary-engines"
+    ],
+    "icon": "clipboard"
+  },
+  {
     "slug": "meetings",
     "sections": [
       "meetings"
@@ -51,10 +70,23 @@
       "privacy",
       "data-location",
       "export",
+      "connected-tools"
+    ],
+    "icon": "shield",
+    "movedAnchors": {
+      "connected-tools": [
+        "mcp",
+        "cli"
+      ]
+    }
+  },
+  {
+    "slug": "mcp-and-command-line",
+    "sections": [
       "mcp",
       "cli"
     ],
-    "icon": "shield"
+    "icon": "plug"
   },
   {
     "slug": "troubleshooting",

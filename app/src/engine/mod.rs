@@ -27,10 +27,34 @@ pub const APPLE_SPEECH_ENGINE_ID: &str = "apple-speech";
 pub const APPLE_SPEECH_MODEL_ID: &str = "system-locale";
 pub const APPLE_SPEECH_BACKEND_ID: &str = "speech-analyzer";
 
+/// What a new profile starts on. A profile that already exists keeps its own
+/// model: changing these needs a schema step like `keep_kyutai_in_v23`.
+pub const DEFAULT_ENGINE_ID: &str = WHISPER_ENGINE_ID;
+pub const DEFAULT_MODEL_ID: &str = WHISPER_MODEL_TURBO_ID;
+pub const DEFAULT_BACKEND_ID: &str = WHISPER_RS_BACKEND_ID;
+
 const KYUTAI_1B_CANDLE_ARTIFACT_ID: &str = "hf-candle-stt-1b-en-fr";
 const KYUTAI_2_6B_CANDLE_ARTIFACT_ID: &str = "hf-candle-stt-2-6b-en";
 const WHISPER_TURBO_GGML_ARTIFACT_ID: &str = "hf-ggml-large-v3-turbo";
 const PARAKEET_TDT_06B_V3_ONNX_ARTIFACT_ID: &str = "hf-onnx-parakeet-tdt-0-6b-v3";
+
+/// The languages of https://github.com/openai/whisper/blob/main/whisper/tokenizer.py
+/// that `large-v3-turbo` knows.
+const WHISPER_LARGE_V3_LANGUAGES: [&str; 100] = [
+    "en", "zh", "de", "es", "ru", "ko", "fr", "ja", "pt", "tr", "pl", "ca", "nl", "ar", "sv", "it",
+    "id", "hi", "fi", "vi", "he", "uk", "el", "ms", "cs", "ro", "da", "hu", "ta", "no", "th", "ur",
+    "hr", "bg", "lt", "la", "mi", "ml", "cy", "sk", "te", "fa", "lv", "bn", "sr", "az", "sl", "kn",
+    "et", "mk", "br", "eu", "is", "hy", "ne", "mn", "bs", "kk", "sq", "sw", "gl", "mr", "pa", "si",
+    "km", "sn", "yo", "so", "af", "oc", "ka", "be", "tg", "sd", "gu", "am", "yi", "lo", "uz", "fo",
+    "ht", "ps", "tk", "nn", "mt", "sa", "lb", "my", "bo", "tl", "mg", "as", "tt", "haw", "ln",
+    "ha", "ba", "jw", "su", "yue",
+];
+
+/// The languages of https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3
+const PARAKEET_TDT_06B_V3_LANGUAGES: [&str; 25] = [
+    "bg", "hr", "cs", "da", "nl", "en", "et", "fi", "fr", "de", "el", "hu", "it", "lv", "lt", "mt",
+    "pl", "pt", "ro", "sk", "sl", "es", "sv", "ru", "uk",
+];
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize, PartialEq, Eq)]
 pub struct TranscriptionProfileSelection {
@@ -42,9 +66,9 @@ pub struct TranscriptionProfileSelection {
 impl Default for TranscriptionProfileSelection {
     fn default() -> Self {
         Self {
-            engine_id: KYUTAI_ENGINE_ID.to_string(),
-            model_id: KYUTAI_MODEL_ID.to_string(),
-            backend_id: CANDLE_BACKEND_ID.to_string(),
+            engine_id: DEFAULT_ENGINE_ID.to_string(),
+            model_id: DEFAULT_MODEL_ID.to_string(),
+            backend_id: DEFAULT_BACKEND_ID.to_string(),
         }
     }
 }
@@ -74,7 +98,7 @@ impl TranscriptionProfile {
             || trimmed.eq_ignore_ascii_case("kyutai")
             || trimmed.contains("Kyutai")
         {
-            return default_transcription_profile();
+            return kyutai_1b_profile();
         }
 
         Self {
@@ -332,10 +356,11 @@ pub trait TranscriptionEngine {
         1.0
     }
     /// Seconds by which this engine's emitted words lag behind the audio
-    /// that produced them (e.g. Kyutai's ASR delay). Used to size the
-    /// single-stream VAD drain window: how long to keep feeding audio to
-    /// the engine after speech stops, so a trailing word doesn't stay stuck
-    /// behind the next utterance. 0 for engines with no such lag.
+    /// that produced them (e.g. Kyutai's ASR delay, or the longest window of
+    /// a batch engine). Used to size the single-stream VAD drain window: how
+    /// long to keep feeding audio to the engine after speech stops, so a
+    /// trailing word doesn't stay stuck behind the next utterance. 0 for
+    /// engines with no such lag.
     fn emission_delay_seconds(&self) -> f64 {
         0.0
     }
@@ -512,12 +537,19 @@ pub fn transcription_engine_catalog() -> Vec<TranscriptionEngineDescriptor> {
 }
 
 pub fn default_transcription_profile() -> TranscriptionProfile {
+    resolve_transcription_selection(&TranscriptionProfileSelection::default())
+        .expect("default transcription profile must resolve")
+}
+
+/// What a meeting saved without a profile was recorded with: Kyutai was the
+/// only engine then. Not the default, which may change.
+pub(crate) fn kyutai_1b_profile() -> TranscriptionProfile {
     resolve_transcription_profile(
         Some(KYUTAI_ENGINE_ID),
         Some(KYUTAI_MODEL_ID),
         Some(CANDLE_BACKEND_ID),
     )
-    .expect("default transcription profile must resolve")
+    .expect("the Kyutai 1B profile must resolve")
 }
 
 pub fn resolve_transcription_profile(
@@ -529,7 +561,7 @@ pub fn resolve_transcription_profile(
     let engine_id = engine_id
         .map(str::trim)
         .filter(|value| !value.is_empty())
-        .unwrap_or(KYUTAI_ENGINE_ID);
+        .unwrap_or(DEFAULT_ENGINE_ID);
     let engine = catalog
         .iter()
         .find(|candidate| candidate.id == engine_id)
@@ -543,7 +575,7 @@ pub fn resolve_transcription_profile(
                 .models
                 .first()
                 .map(|model| model.id.as_str())
-                .unwrap_or(KYUTAI_MODEL_ID)
+                .unwrap_or(DEFAULT_MODEL_ID)
         });
     let model = engine
         .models
@@ -866,7 +898,7 @@ fn whisper_turbo_model_descriptor() -> TranscriptionModelDescriptor {
                 .to_string(),
         download_size_bytes: Some(1_620_000_000),
         recommended_memory_bytes: Some(3_000_000_000),
-        supported_languages: vec!["multilingual".to_string()],
+        supported_languages: WHISPER_LARGE_V3_LANGUAGES.map(String::from).to_vec(),
         capabilities: TranscriptionCapabilities {
             supports_streaming: false,
             supports_batch_transcription: true,
@@ -919,7 +951,7 @@ fn parakeet_tdt_06b_v3_model_descriptor() -> TranscriptionModelDescriptor {
         description: "Multilingual Parakeet model (25 languages incl. French and English) with punctuation and capitalization. Quantized int8, CPU inference.".to_string(),
         download_size_bytes: Some(672_000_000),
         recommended_memory_bytes: Some(3_000_000_000),
-        supported_languages: vec!["multilingual".to_string()],
+        supported_languages: PARAKEET_TDT_06B_V3_LANGUAGES.map(String::from).to_vec(),
         capabilities: TranscriptionCapabilities {
             supports_streaming: false,
             supports_batch_transcription: true,
@@ -1016,6 +1048,27 @@ fn slug_id(value: &str) -> String {
 mod tests {
     use super::*;
 
+    // SOU-360 AC6
+    #[test]
+    fn whisper_declares_the_languages_its_runtime_decodes() {
+        let runtime: Vec<&str> = (0..=whisper_rs::get_lang_max_id())
+            .filter_map(whisper_rs::get_lang_str)
+            .collect();
+        assert_eq!(
+            whisper_turbo_model_descriptor().supported_languages,
+            runtime
+        );
+    }
+
+    #[test]
+    fn parakeet_declares_its_25_languages() {
+        let declared = parakeet_tdt_06b_v3_model_descriptor().supported_languages;
+        let distinct: std::collections::HashSet<_> = declared.iter().collect();
+        assert_eq!(distinct.len(), 25);
+        assert_eq!(declared.len(), 25);
+        assert!(declared.iter().all(|tag| tag.len() == 2), "{declared:?}");
+    }
+
     #[test]
     fn speech_catalogue_keeps_locale_data_and_recovery_reason_without_fake_backends() {
         let available = apple_speech::Availability::Available {
@@ -1083,11 +1136,11 @@ mod tests {
     }
 
     #[test]
-    fn default_profile_uses_kyutai_1b_candle() {
+    fn default_profile_uses_whisper_turbo() {
         let p = default_transcription_profile();
-        assert_eq!(p.engine_id, KYUTAI_ENGINE_ID);
-        assert_eq!(p.model_id, KYUTAI_MODEL_ID);
-        assert_eq!(p.backend_id, CANDLE_BACKEND_ID);
+        assert_eq!(p.engine_id, WHISPER_ENGINE_ID);
+        assert_eq!(p.model_id, WHISPER_MODEL_TURBO_ID);
+        assert_eq!(p.backend_id, WHISPER_RS_BACKEND_ID);
     }
 
     #[test]
@@ -1119,9 +1172,9 @@ mod tests {
     #[test]
     fn resolve_profile_defaults() {
         let p = resolve_transcription_profile(None, None, None).unwrap();
-        assert_eq!(p.engine_id, KYUTAI_ENGINE_ID);
-        assert_eq!(p.model_id, KYUTAI_MODEL_ID);
-        assert_eq!(p.backend_id, CANDLE_BACKEND_ID);
+        assert_eq!(p.engine_id, WHISPER_ENGINE_ID);
+        assert_eq!(p.model_id, WHISPER_MODEL_TURBO_ID);
+        assert_eq!(p.backend_id, WHISPER_RS_BACKEND_ID);
     }
 
     #[test]
@@ -1261,9 +1314,9 @@ mod tests {
     #[test]
     fn resolve_profile_empty_uses_defaults() {
         let p = resolve_transcription_profile(Some(""), Some(""), Some("")).unwrap();
-        assert_eq!(p.engine_id, KYUTAI_ENGINE_ID);
-        assert_eq!(p.model_id, KYUTAI_MODEL_ID);
-        assert_eq!(p.backend_id, CANDLE_BACKEND_ID);
+        assert_eq!(p.engine_id, WHISPER_ENGINE_ID);
+        assert_eq!(p.model_id, WHISPER_MODEL_TURBO_ID);
+        assert_eq!(p.backend_id, WHISPER_RS_BACKEND_ID);
     }
 
     #[test]
@@ -1280,7 +1333,7 @@ mod tests {
 
     #[test]
     fn create_engine_kyutai() {
-        let profile = default_transcription_profile();
+        let profile = kyutai_1b_profile();
         let e = create_engine(&profile);
         assert!(e.is_ok());
     }
@@ -1413,7 +1466,7 @@ mod tests {
     #[test]
     fn declared_capture_matches_what_each_engine_reports() {
         let profiles = [
-            default_transcription_profile(),
+            kyutai_1b_profile(),
             resolve_transcription_profile(
                 Some(KYUTAI_ENGINE_ID),
                 Some(KYUTAI_MODEL_2_6B_ID),
@@ -1466,7 +1519,7 @@ mod tests {
 
     #[test]
     fn create_engine_kyutai_returns_correct_audio_requirements() {
-        let profile = default_transcription_profile();
+        let profile = kyutai_1b_profile();
         let engine = create_engine(&profile).unwrap();
         let reqs = engine.audio_requirements();
         assert_eq!(reqs.sample_rate_hz, crate::constants::SAMPLE_RATE);

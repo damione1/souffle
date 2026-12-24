@@ -54,6 +54,42 @@ private final class ResultBox: @unchecked Sendable {
     }
 }
 
+// Use `.permissiveContentTransformations` so summarizing, extracting, or
+// polishing user-supplied transcripts does not trip open-ended generative
+// safety guardrails on sensitive discussion topics.
+@available(macOS 26.0, *)
+private func transformationModel() -> SystemLanguageModel {
+    SystemLanguageModel(
+        useCase: .general,
+        guardrails: .permissiveContentTransformations
+    )
+}
+
+/// A session that has read its instructions and answered nothing yet.
+@available(macOS 26.0, *)
+private final class PreparedSession {
+    let instructions: String
+    let session: LanguageModelSession
+
+    init(instructions: String) {
+        self.instructions = instructions
+        session = LanguageModelSession(model: transformationModel(), instructions: instructions)
+        session.prewarm()
+    }
+}
+
+// A helper handles its requests one at a time, on one thread. `AnyObject`
+// because a global cannot require macOS 26.
+private var preparedSession: AnyObject?
+
+@_cdecl("prewarm_apple_intelligence")
+public func prewarmAppleIntelligence(_ systemPrompt: UnsafePointer<CChar>) {
+    guard #available(macOS 26.0, *), transformationModel().availability == .available else {
+        return
+    }
+    preparedSession = PreparedSession(instructions: String(cString: systemPrompt))
+}
+
 @_cdecl("is_apple_intelligence_available")
 public func isAppleIntelligenceAvailable() -> Int32 {
     guard #available(macOS 26.0, *) else {
@@ -112,13 +148,7 @@ public func processTextWithSystemPrompt(
         return responsePtr
     }
 
-    // Use `.permissiveContentTransformations` so summarizing, extracting, or
-    // polishing user-supplied meeting transcripts does not trip open-ended
-    // generative safety guardrails on sensitive discussion topics.
-    let model = SystemLanguageModel(
-        useCase: .general,
-        guardrails: .permissiveContentTransformations
-    )
+    let model = transformationModel()
     guard model.availability == .available else {
         responsePtr.pointee.error_message = duplicateCString(
             "Apple Intelligence is not currently available on this device."
@@ -129,22 +159,29 @@ public func processTextWithSystemPrompt(
     let tokenLimit = max(0, Int(maxTokens))
     let requestedTemperature: Double? =
         temperature.isFinite && temperature >= 0 ? Double(temperature) : nil
+    // A fresh session per request keeps every call single-turn: no context
+    // accumulates across map/reduce chunks (each prompt re-provides its own
+    // transcript excerpt), and one wedged request cannot poison later ones
+    // through shared session state. A prepared session serves once.
+    let prepared = preparedSession as? PreparedSession
+    preparedSession = nil
+    let session =
+        if let prepared, prepared.instructions == swiftSystemPrompt {
+            prepared.session
+        } else {
+            LanguageModelSession(model: model, instructions: swiftSystemPrompt)
+        }
     let semaphore = DispatchSemaphore(value: 0)
     let box = ResultBox()
 
     Task.detached(priority: .userInitiated) {
         defer { semaphore.signal() }
         do {
-            // A fresh session per request keeps every call single-turn: no
-            // context accumulates across map/reduce chunks (each prompt
-            // re-provides its own transcript excerpt), and one wedged
-            // request cannot poison later ones through shared session state.
-            let session = LanguageModelSession(
-                model: model,
-                instructions: swiftSystemPrompt
-            )
+            // Zero asks for the most likely answer every time.
+            let greedy = requestedTemperature == 0
             let options = GenerationOptions(
-                temperature: requestedTemperature,
+                sampling: greedy ? .greedy : nil,
+                temperature: greedy ? nil : requestedTemperature,
                 maximumResponseTokens: tokenLimit > 0 ? tokenLimit : nil
             )
             let generation = try await session.respond(

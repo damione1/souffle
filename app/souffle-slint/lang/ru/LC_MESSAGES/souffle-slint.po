@@ -507,6 +507,26 @@ msgstr "Только один раз. Дальше всё работает оф�
 msgid "onboarding.model.loading"
 msgstr "Загрузка модели…"
 
+#: ui/components/transcription_labels.slint:20
+msgid "onboarding.model.languages.names"
+msgstr "Языки: {}"
+
+#: ui/components/transcription_labels.slint:23
+msgid "onboarding.model.languages.ownAndTotal"
+msgstr "Языки: {} и другие (всего {})"
+
+#: ui/components/transcription_labels.slint:26
+msgid "onboarding.model.languages.total"
+msgstr "Языки: всего {}"
+
+#: ui/onboarding_view.slint:55
+msgid "onboarding.model.downloadSize"
+msgstr "Скачивание: {}"
+
+#: ui/onboarding_view.slint:406
+msgid "onboarding.model.languages.notUnderstood"
+msgstr "Эта модель не понимает русский язык."
+
 #: ui/onboarding_view.slint:453
 msgid "onboarding.shortcut.instructions"
 msgstr "Щёлкните сочетание, затем нажмите нужные клавиши. Esc отменяет ввод."
@@ -550,10 +570,6 @@ msgstr "Soufflé"
 #: ui/idle_view.slint:106
 msgid "home.recordingNotifications"
 msgstr "Уведомления о записи"
-
-#: ui/idle_view.slint:117
-msgid "home.paste.repair"
-msgstr "Исправить доступ"
 
 #: ui/idle_view.slint:130
 msgid "home.reformulating"
@@ -669,6 +685,14 @@ msgstr "Завершение записи встречи неожиданно п
 #: ui/components/error_labels.slint:26
 msgid "home.meeting.timeout"
 msgstr "Завершение записи встречи заняло больше 30 секунд."
+
+#: ui/components/error_labels.slint:29
+msgid "home.microphone.denied"
+msgstr "Диктовка невозможна: у Soufflé нет разрешения «Микрофон»."
+
+#: ui/components/error_labels.slint:32
+msgid "home.capture.restart"
+msgstr "Захват звука остановлен. Перезапустите Soufflé, чтобы снова записывать."
 
 #: ui/components/live_transcript_paragraph.slint:55
 msgid "recording.correct"
@@ -907,6 +931,22 @@ msgstr "Удалить"
 #: ui/components/timeline_item.slint:220
 msgid "history.item.confirm"
 msgstr "Подтвердить"
+
+#: ui/components/timeline_item.slint:152
+msgid "history.item.version"
+msgstr "Показанная версия"
+
+#: ui/components/timeline_item.slint:57
+msgid "history.item.versionOriginal"
+msgstr "Оригинал"
+
+#: ui/components/timeline_item.slint:58
+msgid "history.item.versionRewritten"
+msgstr "После правки"
+
+#: ui/components/timeline_item.slint:162
+msgid "history.item.rewriteTimedOut"
+msgstr "Правка: превышен лимит времени"
 
 #: ui/components/audio_player_section.slint:100
 msgid "meeting.player.empty"
@@ -1329,7 +1369,7 @@ msgstr "Скопировать"
 
 #: ui/components/summary_section.slint:307
 msgid "meeting.summary.outdated"
-msgstr "Сводка устарела (добавлено новое аудио)"
+msgstr "Сводка устарела (встреча с тех пор изменилась)"
 
 #: ui/components/summary_section.slint:315
 #: ui/components/summary_section.slint:316
@@ -1502,6 +1542,18 @@ msgstr "Текст абзаца"
 msgid "transcript.editor.saveFailed"
 msgstr "Не удалось сохранить исправление. Закройте абзац и откройте его снова, чтобы повторить попытку."
 
+#: ui/components/live_paragraph_editor.slint:36
+msgid "transcript.editor.meetingChanged"
+msgstr "Исправление не сохранено, потому что за это время встречу возобновили или изменили. Скопируйте свой текст и снова откройте абзац."
+
+#: ui/components/live_paragraph_editor.slint:37
+msgid "transcript.editor.saveFailedTextKept"
+msgstr "Не удалось сохранить исправление. Ваш текст на месте, попробуйте ещё раз."
+
+#: ui/main_window.slint:1297
+msgid "transcript.editor.finishedDescription"
+msgstr "Метки времени и собеседники не изменятся. Готовая сводка будет отмечена как устаревшая."
+
 #: ui/components/transcript_section.slint:24
 msgid "transcript.speaker.me"
 msgstr "Я"
@@ -1542,6 +1594,18 @@ msgstr "Скопировано"
 #: ui/components/transcript_section.slint:132
 msgid "transcript.toolbar.copy"
 msgstr "Скопировать"
+
+#: ui/components/transcript_section.slint:133
+msgid "transcript.toolbar.undoCorrection"
+msgstr "Отменить исправление"
+
+#: ui/meeting_detail.slint:371
+msgid "transcript.undo.refused"
+msgstr "Исправление уже нельзя отменить, потому что встреча с тех пор изменилась."
+
+#: ui/meeting_detail.slint:372
+msgid "transcript.undo.failed"
+msgstr "Не удалось отменить исправление. Попробуйте ещё раз."
 
 #: ui/components/transcript_section.slint:173
 #: ui/components/transcript_section.slint:188
@@ -2131,64 +2195,92 @@ msgstr "Включить звуки"
 msgid "settings.sounds.description"
 msgstr "Воспроизводить звук в начале и в конце записи."
 
-#: ui/components/settings/snippets_section.slint:45
+#: ui/components/settings/snippets_section.slint:77
 msgid "settings.snippets.title"
 msgstr "ГОЛОСОВЫЕ ЗАМЕНЫ"
 
-#: ui/components/settings/snippets_section.slint:52
+#: ui/components/settings/snippets_section.slint:84
 msgid "settings.snippets.description"
-msgstr "Произнесите фразу-триггер в начале диктовки"
+msgstr "Произнесите фразу-триггер во время диктовки"
 
-#: ui/components/settings/snippets_section.slint:53
+#: ui/components/settings/snippets_section.slint:85
 msgid "settings.snippets.matchingHint"
-msgstr "Регистр и диакритика не учитываются. Если замена сработала, правка с помощью ИИ не применяется."
+msgstr "Регистр, диакритика и пунктуация не учитываются. ИИ никогда не меняет вставленный текст."
 
-#: ui/components/settings/snippets_section.slint:71
-#: ui/components/settings/snippets_section.slint:184
+#: ui/components/settings/snippets_section.slint:38
+msgid "settings.snippets.anywhere"
+msgstr "В любом месте диктовки, а не только в начале"
+
+#: ui/components/settings/snippets_section.slint:43
+msgid "settings.snippets.tooCommon"
+msgstr "Эта фраза очень распространена: замена может сработать случайно."
+
+#: ui/components/settings/snippets_section.slint:125
+msgid "settings.snippets.variables"
+msgstr "{0}, {1} и {2} заменяются во время диктовки."
+
+#: ui/components/settings/snippets_section.slint:103
+#: ui/components/settings/snippets_section.slint:226
 msgid "settings.snippets.triggerColumn"
 msgstr "ТРИГГЕР"
 
-#: ui/components/settings/snippets_section.slint:74
-#: ui/components/settings/snippets_section.slint:75
-#: ui/components/settings/snippets_section.slint:187
+#: ui/components/settings/snippets_section.slint:106
+#: ui/components/settings/snippets_section.slint:107
+#: ui/components/settings/snippets_section.slint:229
 msgid "settings.snippets.trigger"
 msgstr "Фраза-триггер"
 
-#: ui/components/settings/snippets_section.slint:82
-#: ui/components/settings/snippets_section.slint:189
+#: ui/components/settings/snippets_section.slint:114
+#: ui/components/settings/snippets_section.slint:231
 msgid "settings.snippets.expansionColumn"
 msgstr "ТЕКСТ ЗАМЕНЫ"
 
-#: ui/components/settings/snippets_section.slint:85
+#: ui/components/settings/snippets_section.slint:117
 msgid "settings.snippets.expansion"
 msgstr "Текст для вставки"
 
-#: ui/components/settings/snippets_section.slint:86
-#: ui/components/settings/snippets_section.slint:192
+#: ui/components/settings/snippets_section.slint:118
+#: ui/components/settings/snippets_section.slint:234
 msgid "settings.snippets.textLabel"
 msgstr "Текст голосовой замены"
 
-#: ui/components/settings/snippets_section.slint:99
+#: ui/components/settings/snippets_section.slint:141
 msgid "settings.snippets.add"
 msgstr "Добавить замену"
 
-#: ui/components/settings/snippets_section.slint:111
+#: ui/components/settings/snippets_section.slint:153
 msgid "settings.snippets.empty"
 msgstr "Замен пока нет."
 
+#: ui/components/settings/snippets_section.slint:160
+msgid "settings.snippets.tryExample"
+msgstr "Выберите пример, чтобы заполнить форму, и измените его под себя:"
+
 #: ui/components/settings/snippets_section.slint:169
+msgid "settings.snippets.emailTrigger"
+msgstr "мой адрес почты"
+
+#: ui/components/settings/snippets_section.slint:169
+msgid "settings.snippets.emailText"
+msgstr "imya.familiya@example.com"
+
+#: ui/components/settings/snippets_section.slint:170
+msgid "settings.snippets.dateTrigger"
+msgstr "вставь дату"
+
+#: ui/components/settings/snippets_section.slint:211
 msgid "settings.snippets.edit"
 msgstr "Изменить"
 
-#: ui/components/settings/snippets_section.slint:174
+#: ui/components/settings/snippets_section.slint:216
 msgid "settings.snippets.delete"
 msgstr "Удалить"
 
-#: ui/components/settings/snippets_section.slint:202
+#: ui/components/settings/snippets_section.slint:257
 msgid "settings.snippets.cancel"
 msgstr "Отменить"
 
-#: ui/components/settings/snippets_section.slint:207
+#: ui/components/settings/snippets_section.slint:262
 msgid "settings.snippets.save"
 msgstr "Сохранить"
 
@@ -2422,7 +2514,7 @@ msgstr "Учиться на исправлениях"
 
 #: ui/components/settings/dictionary_section.slint:76
 msgid "settings.dictionary.learningHint"
-msgstr "«Предложения»: Soufflé предлагает исправления после вставки и во время встречи. «Автоматически»: словарь пополняется только после вставки. Для этого автовставка должна быть включена и сработать. В любом режиме ваши исправления во время встречи применяются до её конца, если включён параметр «Исправление по словарю»."
+msgstr "«Предложения»: Soufflé предлагает исправления после вставки и во время встречи. «Автоматически»: слово добавляется, когда вы сделали одно и то же исправление после вставки двух диктовок, и Soufflé сообщает об этом с кнопкой «Отменить». Чтобы учиться после вставки, автовставка должна быть включена и сработать. В любом режиме ваши исправления во время встречи применяются до её конца, если включён параметр «Исправление по словарю»."
 
 #: ui/components/settings/dictionary_section.slint:108
 msgid "settings.dictionary.suggestions.title"
@@ -2488,6 +2580,14 @@ msgstr "напр. техника"
 msgid "settings.dictionary.category"
 msgstr "Категория (необязательно)"
 
+#: ui/components/settings/dictionary_section.slint:244
+msgid "settings.dictionary.cancel"
+msgstr "Отменить"
+
+#: ui/components/settings/dictionary_section.slint:249
+msgid "settings.dictionary.save"
+msgstr "Сохранить"
+
 #: ui/components/settings/dictionary_section.slint:234
 msgid "settings.dictionary.add"
 msgstr "Добавить"
@@ -2495,6 +2595,14 @@ msgstr "Добавить"
 #: ui/components/settings/dictionary_section.slint:251
 msgid "settings.dictionary.empty"
 msgstr "Записей пока нет."
+
+#: ui/components/settings/dictionary_section.slint:278
+msgid "settings.dictionary.tryExample"
+msgstr "Добавьте имена и термины, которые распознаются неверно: коллегу, клиента, продукт. Выберите пример, чтобы заполнить форму:"
+
+#: ui/components/settings/dictionary_section.slint:334
+msgid "settings.dictionary.edit"
+msgstr "Изменить"
 
 #: ui/components/settings/dictionary_section.slint:311
 msgid "settings.dictionary.delete"
@@ -3123,6 +3231,7 @@ msgstr "Разрешения"
 msgid "settings.permissions.description"
 msgstr "Проверьте разрешения macOS ещё раз, если вставка или запись перестали работать."
 
+#: ui/idle_view.slint:117
 #: ui/components/settings/permissions_section.slint:25
 msgid "settings.permissions.check"
 msgstr "Проверить разрешения"
@@ -3203,7 +3312,7 @@ msgstr "Нет разрешения «Универсальный доступ»?
 
 #: ui/components/onboarding/permissions_step.slint:55
 msgid "permissions.denied"
-msgstr "Отказано. Чтобы разрешить доступ, откройте Системные настройки."
+msgstr "Отказано. Разрешите доступ в Системных настройках, затем перезапустите Soufflé."
 
 #: ui/components/onboarding/permissions_step.slint:56
 msgid "permissions.noMicrophone"
@@ -3295,3 +3404,30 @@ msgstr "Повторить"
 #: ui/components/settings/about_section.slint:56
 msgid "update.dialog.download"
 msgstr "Скачать обновление"
+
+#: ui/components/settings/dictionary_section.slint:388
+msgid "settings.dictionary.review.badge"
+msgstr "На проверку"
+
+#: ui/components/settings/dictionary_section.slint:405
+msgid "settings.dictionary.review.validate"
+msgstr "Подтвердить"
+
+#: ui/components/settings/dictionary_section.slint:406
+msgid "settings.dictionary.review.validateLabel"
+msgstr "Подтвердить {}"
+
+#: ui/idle_view.slint:151
+msgid "home.dictionaryReview.title"
+msgid_plural "home.dictionaryReview.title.plural"
+msgstr[0] "{n} слово в словаре на проверку"
+msgstr[1] "{n} слова в словаре на проверку"
+msgstr[2] "{n} слов в словаре на проверку"
+
+#: ui/idle_view.slint:152
+msgid "home.dictionaryReview.hint"
+msgstr "Soufflé добавил то, чему научился на ваших исправлениях. Словарь исправляет ваши транскрипции: повторяющаяся ошибка может быть связана с ним."
+
+#: ui/idle_view.slint:153
+msgid "home.dictionaryReview.open"
+msgstr "Открыть словарь"

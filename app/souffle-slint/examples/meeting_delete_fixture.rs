@@ -117,11 +117,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 | NativeAction::StopDictation
                 | NativeAction::CancelDictation
                 | NativeAction::Navigate(_)
+                | NativeAction::EnableAppRule(_)
                 | NativeAction::ShowMainWindow
                 | NativeAction::Quit
                 | NativeAction::QuitFailed(_)
                 | NativeAction::MicStallChanged
                 | NativeAction::InputDevicesChanged
+                | NativeAction::DictionaryChanged
+                | NativeAction::SystemWillSleep
                 | NativeAction::SystemWokeUp
                 | NativeAction::UpdateAvailable { .. } => {}
             }
@@ -174,6 +177,6 @@ fn refresh(window: &MainWindow, state: &AppState) {
         )
         .unwrap();
     window.set_timeline_groups(slint::ModelRc::new(slint::VecModel::from(
-        timeline::build_groups(&items, ""),
+        timeline::build_groups(&items),
     )));
 }

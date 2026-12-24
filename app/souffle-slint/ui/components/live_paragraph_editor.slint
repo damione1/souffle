@@ -1,10 +1,17 @@
 import { AlertSeverity, ButtonIntent, DialogSize, DialogTabPolicy, FieldAccess, KitDialog, KitTextArea } from "@kit";
 import { BannerAlert } from "./app_controls.slint";
+import { ParagraphEditNotice } from "../types.slint";
+
+// No other dialog uses this layer, so releasing it never frees the window
+// under one of them.
+export global ParagraphEditorLayer {
+    out property <int> value: 5;
+}
 
 export component LiveParagraphEditor inherits KitDialog {
     in-out property <string> text;
     in property <bool> busy;
-    in property <bool> failed;
+    in property <ParagraphEditNotice> notice;
     callback save-requested(string);
     callback close-requested();
 
@@ -12,7 +19,7 @@ export component LiveParagraphEditor inherits KitDialog {
     description: @tr("transcript.editor.description");
     close-label: @tr("transcript.editor.close");
     tab-policy: DialogTabPolicy.native;
-    modal-layer: 1;
+    modal-layer: ParagraphEditorLayer.value;
     size: DialogSize.medium;
     actions: [
         { token: 1, text: @tr("transcript.editor.cancel"), intent: ButtonIntent.secondary, disabled: root.busy },
@@ -30,8 +37,10 @@ export component LiveParagraphEditor inherits KitDialog {
         accessible-name: @tr("transcript.editor.textLabel");
         access: root.busy ? FieldAccess.disabled : FieldAccess.editable;
     }
-    if root.failed: BannerAlert {
+    if root.notice != ParagraphEditNotice.none: BannerAlert {
         severity: AlertSeverity.error;
-        message: @tr("transcript.editor.saveFailed");
+        message: root.notice == ParagraphEditNotice.meeting-changed ? @tr("transcript.editor.meetingChanged")
+            : root.notice == ParagraphEditNotice.save-failed ? @tr("transcript.editor.saveFailedTextKept")
+            : @tr("transcript.editor.saveFailed");
     }
 }

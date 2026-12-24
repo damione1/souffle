@@ -250,6 +250,44 @@ fn collecting_channel() -> (
     (collected, channel)
 }
 
+/// SOU-334: the transcript popover used to add a whole entry, which the
+/// dictionary refuses for a term it already holds, so a second alias was lost.
+#[tokio::test]
+async fn a_second_alias_saved_from_a_transcript_word_joins_the_first() {
+    let h = build_harness(MockEngine::new());
+    for alias in ["Olama", "Oh lama"] {
+        commands::save_dictionary_alias(h.state.clone(), "Ollama".into(), Some(alias.into()))
+            .unwrap();
+    }
+    let entries = h.db.list_dictionary_entries().unwrap();
+    assert_eq!(entries.len(), 1);
+    assert_eq!(entries[0].term, "Ollama");
+    assert_eq!(entries[0].pronunciation.as_deref(), Some("Olama, Oh lama"));
+    assert!(commands::save_dictionary_alias(h.state.clone(), "  ".into(), None).is_err());
+}
+
+/// SOU-334: an engine that emits one word per segment never shows the live
+/// filter an alias of several words; the pass over the finished dictation does.
+#[tokio::test]
+async fn a_finished_dictation_gets_its_alias_of_several_words_replaced() {
+    let h = build_harness(MockEngine::new());
+    commands::add_dictionary_entry(h.state.clone(), "V6".into(), Some("vee six".into()), None)
+        .unwrap();
+    let dictated = "le moteur vee six tourne";
+    assert_eq!(
+        commands::correct_dictation_text(h.state.clone(), dictated.into()),
+        dictated,
+        "the harness turns dictionary correction off"
+    );
+    let mut settings = AppSettings::load(&h.db).unwrap();
+    settings.dictionary_correction = true;
+    settings.save(&h.db).unwrap();
+    assert_eq!(
+        commands::correct_dictation_text(h.state.clone(), dictated.into()),
+        "le moteur V6 tourne"
+    );
+}
+
 #[tokio::test]
 async fn dictionary_learning_modes_keep_live_session_and_manual_aliases_immediate() {
     use souffle_lib::engine::Speaker;

@@ -5,7 +5,7 @@
     "intro": "Du brauchst einen kompatiblen Mac, die App und ein Transkriptionsmodell. Zum Diktieren ist weder ein Konto noch ein KI-Anbieter nötig. Meeting-Audio richtest du bei Bedarf ein. Lokale Zusammenfassungen sind experimentell, müssen eigens aktiviert werden und entstehen derzeit nur auf Französisch oder Englisch.",
     "steps": [
       "Installiere Soufflé mit Homebrew oder der signierten DMG von GitHub und öffne es dann aus dem Ordner „Programme“.",
-      "Erteile die Berechtigung „Mikrofon“ und wähle für Deutsch Parakeet (670 MB) oder Whisper (1,6 GB). Das voreingestellte Kyutai 1B versteht nur Französisch und Englisch. Warte dann, bis der erste Download abgeschlossen ist.",
+      "Erteile die Berechtigung „Mikrofon“ und behalte für Deutsch das voreingestellte Whisper (1,6 GB) oder wähle Parakeet (670 MB). Kyutai 1B versteht nur Französisch und Englisch. Warte dann, bis der erste Download abgeschlossen ist.",
       "Nimm ein kurzes Diktat auf und prüfe den Text. Soll er direkt in die gerade genutzte App eingesetzt werden, aktiviere das automatische Einsetzen und erteile die Berechtigung „Bedienungshilfen“."
     ]
   },
@@ -17,6 +17,26 @@
       "Setze den Cursor an die gewünschte Stelle und drücke deinen Diktat-Kurzbefehl. „Aufnahme umschalten“ oder „Gedrückt halten zum Sprechen“ legst du unter Einstellungen → Oberfläche fest.",
       "Sprich und stoppe dann die Aufnahme. Parakeet und Whisper zeigen beim Sprechen eine Live-Vorschau und legen den Text beim Stoppen fest. Kyutai schreibt fortlaufend mit, aber nur auf Französisch und Englisch.",
       "Setze den kopierten Text selbst ein oder aktiviere das automatische Einsetzen. Nimmt eine App den Text nicht an, prüfe die Berechtigung „Bedienungshilfen“ oder wähle „Simulierte Tastatureingabe“ unter Einstellungen → Oberfläche → Erweitert."
+    ]
+  },
+  "rewriting": {
+    "title": "Überarbeitung und Stile",
+    "description": "So überarbeitet Soufflé ein Diktat: die sechs Stile, ein Stil pro App und wann stattdessen der Originaltext eingesetzt wird.",
+    "intro": "Ein Sprachmodell kann ein Diktat korrigieren, bevor es eingesetzt wird. Das Original bleibt im Verlauf.",
+    "steps": [
+      "Schalte unter Einstellungen → KI die Option „Diktat mit KI überarbeiten“ ein.",
+      "Wähle einen Stil und diktiere.",
+      "Lies das Ergebnis durch und öffne den Verlauf, wenn du das Original brauchst."
+    ]
+  },
+  "vocabulary": {
+    "title": "Wortschatz und Textbausteine",
+    "description": "Bring Soufflé deine Namen und Fachbegriffe bei, setze vorbereitete Texte per Stimme ein und sieh, was jedes Sprachmodell damit macht.",
+    "intro": "Das Wörterbuch korrigiert die Wörter, die du verwendest. Textbausteine ersetzen eine gesprochene Phrase durch einen vorbereiteten Text.",
+    "steps": [
+      "Füge unter Einstellungen → Transkription einen Begriff hinzu.",
+      "Diktiere ihn und ergänze eine Aussprache, wenn er noch falsch ankommt.",
+      "Lege einen Textbaustein für einen Text an, den du oft tippst."
     ]
   },
   "meetings": {
@@ -34,7 +54,7 @@
     "description": "Modelle für Soufflé im Vergleich: Sprachen, Live-Vorschau, Speicherbedarf und die Trennung von „Ich“ und „Andere“. Für Deutsch: Parakeet oder Whisper.",
     "intro": "Für Deutsch wählst du in Soufflé Parakeet oder Whisper. Beide Modelle laufen lokal auf deinem Mac und zeigen während der Aufnahme eine Live-Vorschau, die sich noch ändern kann. Der endgültige Text steht fest, sobald du die Aufnahme stoppst. Kyutai schreibt fortlaufend mit, versteht aber nur Französisch und Englisch. Apple Speech erkennt Sprache auf kompatiblen Systemen schrittweise. Alle trennen in Meetings „Ich“ und „Andere“.",
     "steps": [
-      "Beginne für Deutsch mit Parakeet (670 MB) oder Whisper (1,6 GB). Parakeet ist am kleinsten und läuft schnell auf der CPU, Whisper nutzt die GPU und versteht mehr Sprachen. Beide trennen in Meetings auch „Ich“ und „Andere“.",
+      "Beginne für Deutsch mit dem voreingestellten Whisper (1,6 GB) oder mit Parakeet (670 MB). Parakeet ist am kleinsten und läuft schnell auf der CPU, Whisper nutzt die GPU und versteht mehr Sprachen. Beide trennen in Meetings auch „Ich“ und „Andere“.",
       "Diktierst du nur auf Französisch oder Englisch, ist Kyutai STT 1B FR/EN mit fortlaufendem Text eine Alternative. Auf kompatiblen Macs kannst du auch Apple Speech vergleichen. „Ich“ und „Andere“ bleiben in Meetings mit jeder Engine getrennt.",
       "Wähle unter Einstellungen → Transkription ein Modell, das deine Sprache unterstützt, und warte, bis der Download abgeschlossen ist, bevor du offline gehst. Apple Speech setzt einen kompatiblen Mac mit macOS 26 und passende Sprachdaten voraus, die macOS verwaltet. Die Dateien des ausgewählten Modells kannst du unter Einstellungen → Transkription löschen. Bleibt es ausgewählt, wird es beim nächsten Start erneut heruntergeladen."
     ]
@@ -51,12 +71,22 @@
   },
   "privacy-and-data": {
     "title": "Datenschutz, lokale Daten und Export in Soufflé",
-    "description": "Welche Netzwerkverbindungen Soufflé nutzt, wo deine Daten liegen und wie du sie exportierst oder löschst. Mit MCP, CLI und Sonderfall Remote-Ollama.",
-    "intro": "Die Spracherkennung läuft lokal, und dein Archiv liegt in einem Ordner, über den du bestimmst. Diese Anleitung listet die Netzwerkverbindungen auf, erklärt Export und Löschen und zeigt, wie MCP-Clients oder die Kommandozeile auf deine Transkripte zugreifen.",
+    "description": "Netzwerkverbindungen, Datenordner, Export und Löschen in Soufflé. Mit dem Sonderfall entfernter Ollama-Server und dem, was ein verbundenes Tool lesen kann.",
+    "intro": "Die Spracherkennung läuft lokal, und dein Archiv liegt in einem Ordner, über den du bestimmst. Diese Anleitung listet die Netzwerkverbindungen auf, erklärt Export und Löschen und sagt, was ein verbundenes Tool mit deinen Transkripten tun kann.",
     "steps": [
       "Lass Ollama auf localhost, wenn Anfragen für Zusammenfassungen und Diktatüberarbeitung auf diesem Mac bleiben sollen. Ein entfernter Server, den du auswählst, erhält den dafür gesendeten Text.",
       "Unter Einstellungen → System → Daten zeigst du dein Archiv an oder exportierst es. Sichere den Datenordner, bevor du ihn verschiebst oder löschst.",
       "Exportiere ein Meeting, wenn du ein einzelnes Transkript brauchst, oder das ganze Archiv. Verbinde einen MCP-Client nur, wenn er auf deine lokalen Transkripte zugreifen soll."
+    ]
+  },
+  "mcp-and-command-line": {
+    "title": "Lokaler MCP-Server und Kommandozeile",
+    "description": "Lass Claude Desktop, Claude Code oder einen anderen MCP-Client deine Meetings und Diktate in Soufflé durchsuchen. Lokaler Server, nur Lesezugriff, kostenlos.",
+    "intro": "Tools, die du schon verwendest, können deine Transkripte lesen. Der Server öffnet die Datenbank nur zum Lesen und baut keine Netzwerkverbindung auf. Der verbundene Client kann das Gelesene an seinen eigenen KI-Anbieter senden.",
+    "steps": [
+      "Öffne Einstellungen → System → MCP-Server und kopiere die Konfiguration.",
+      "Füge sie in deinen MCP-Client ein und starte ihn neu.",
+      "Bitte ihn, ein kürzlich geführtes Meeting zu finden."
     ]
   },
   "troubleshooting": {

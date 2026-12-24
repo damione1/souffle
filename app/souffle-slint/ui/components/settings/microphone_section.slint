@@ -113,6 +113,8 @@ export component MicrophoneSection inherits KitFieldSet {
     in property <int> sample-rate-hz; // shown by the high rate alert
     in property <bool> sample-rate-high;
     in property <bool> resetting-sample-rate;
+    // Why the last reset failed; empty otherwise.
+    in property <string> sample-rate-error;
     in property <bool> capture-busy;
     in property <[MicrophoneRow]> microphones;
     private property <length> device-row-height: 61px;
@@ -165,8 +167,9 @@ export component MicrophoneSection inherits KitFieldSet {
 
     if root.sample-rate-high: SettingsNoticeRow {
         rate-alert := BannerAlert { actions-placement: AlertActions.trailing;
-            severity: AlertSeverity.warning;
-            message: root.capture-busy
+            severity: root.sample-rate-error != "" ? AlertSeverity.error : AlertSeverity.warning;
+            message: root.sample-rate-error != "" ? root.sample-rate-error
+                : root.capture-busy
                 ? root.rate-warning + " " + @tr("settings.microphone.recording")
                 : root.rate-warning;
 

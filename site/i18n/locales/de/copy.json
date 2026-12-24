@@ -3,8 +3,16 @@
     "title": "Soufflé: Lokal diktieren und transkribieren am Mac",
     "description": "Kostenlose Open-Source-App für Macs mit Apple Silicon: offline diktieren und Meetings lokal transkribieren, ohne Cloud-Upload, Konto oder Bot.",
     "docsTitle": "Soufflé-Dokumentation: Anleitungen für den Mac",
-    "imageAlt": "Soufflé auf macOS: Fenster eines laufenden Meetings mit Live-Transkript, daneben der Slogan „Deine Stimme verlässt nie deinen Mac.“",
-    "docsDescription": "Soufflé installieren, Diktat und Meetings einrichten, ein lokales Transkriptionsmodell wählen. Mit Hilfe zu Datenschutz, Export und Problemen."
+    "imageAlt": "Soufflé auf macOS: Fenster eines laufenden Meetings mit Live-Transkript, daneben der Slogan „Diktiere und transkribiere Meetings auf deinem Mac.“",
+    "docsDescription": "Soufflé installieren, Diktat und Meetings einrichten, ein lokales Transkriptionsmodell wählen. Mit Hilfe zu Datenschutz, Export und Problemen.",
+    "featureList": [
+      "Diktieren in jeder Mac-App",
+      "Meeting-Transkription ohne Bot",
+      "Wörterbuch, das aus deinen Korrekturen lernt",
+      "Textbausteine per Sprache",
+      "Export als Markdown, JSON, SRT und VTT",
+      "Lokaler MCP-Server"
+    ]
   },
   "nav": {
     "features": "Funktionen",
@@ -24,8 +32,8 @@
   "hero": {
     "badge": "macOS 13+ · APPLE SILICON",
     "titleLines": [
-      "Deine Stimme verlässt",
-      "nie deinen Mac."
+      "Diktiere und transkribiere",
+      "Meetings auf deinem Mac."
     ],
     "sub": "Mit Soufflé diktierst du direkt in deine Apps und transkribierst Meetings auf deinem Mac, auf Wunsch mit experimentellen Zusammenfassungen. Kostenlos und Open Source, ohne Konto oder API-Schlüssel. Mit den Standardeinstellungen bleibt der Text lokal.",
     "cta": "Download auf GitHub",
@@ -35,6 +43,19 @@
   },
   "features": [
     {
+      "id": "dictation",
+      "mock": "dictation",
+      "title": "Lokal in deinen Mac-Apps diktieren.",
+      "body": "Sprache zu Text, direkt auf deinem Mac: Für Deutsch wählst du Parakeet oder Whisper. Beide zeigen schon während des Sprechens eine Live-Vorschau, die sich noch ändern kann. Der endgültige Text steht fest, sobald du stoppst, mit Satzzeichen und Großschreibung. Auf Wunsch überarbeitet ein lokales Sprachmodell noch die Formulierung.",
+      "bullets": [
+        "Live-Vorschau beim Sprechen, endgültiger Text beim Stoppen",
+        "Einmal drücken zum Starten und Stoppen oder beim Sprechen gedrückt halten, auch mit einer einzelnen Sondertaste",
+        "Ein lokales Sprachmodell überarbeitet den Text, wenn ein Anbieter verfügbar ist, mit anpassbaren Prompts",
+        "Whisper versteht viele Sprachen, Parakeet 25, darunter Deutsch"
+      ],
+      "overlayAfter": true
+    },
+    {
       "id": "meetings",
       "mock": "home",
       "title": "Meeting-Transkripte: deine Stimme, getrennt von den anderen.",
@@ -43,23 +64,8 @@
         "Auf Wunsch mit Opus-Audio und einstellbarer Aufbewahrungsdauer, abspielbar per Klick ins Transkript",
         "Stoppen und später mit „Fortsetzen“ weitermachen: Ein Meeting kann mehrere Aufnahmen enthalten",
         "Hängt die Engine oder verschwindet das Mikrofon, läuft die Aufnahme weiter oder Soufflé rettet, was schon da ist",
-        "Alles nach Tagen sortiert, 30 Einträge pro Seite, durchsuchbar nach Meeting-Titel und Diktattext, mit Filter für einzelne Tage"
+        "Alles nach Tagen gruppiert, mit einem Filter für einen einzelnen Tag. Die Suche findet, was in einem Meeting gesagt wurde, nicht nur seinen Titel."
       ]
-    },
-    {
-      "id": "dictation",
-      "mock": "dictation",
-      "title": "Lokal in deinen Mac-Apps diktieren.",
-      "body": "Sprache zu Text, direkt auf deinem Mac: Für Deutsch wählst du Parakeet oder Whisper. Beide zeigen schon während des Sprechens eine Live-Vorschau, die sich noch ändern kann. Der endgültige Text steht fest, sobald du stoppst, mit Satzzeichen und Großschreibung. Auf Wunsch überarbeitet ein lokales Sprachmodell noch die Formulierung.",
-      "bullets": [
-        "Live-Vorschau beim Sprechen, endgültiger Text beim Stoppen",
-        "Einmal drücken zum Starten und Stoppen oder beim Sprechen gedrückt halten, auch mit einer einzelnen Sondertaste",
-        "Mit einer Auslösephrase setzt du einen Textbaustein statt eines freien Diktats ein",
-        "Einen falsch verstandenen Namen korrigierst du einmal von Hand, danach stimmt er",
-        "Ein lokales Sprachmodell überarbeitet den Text, wenn ein Anbieter verfügbar ist, mit anpassbaren Prompts",
-        "Whisper versteht viele Sprachen, Parakeet 25, darunter Deutsch"
-      ],
-      "overlayAfter": true
     },
     {
       "id": "summaries",
@@ -88,14 +94,49 @@
     ],
     "caption": "Drück in einer beliebigen App den Kurzbefehl und sprich: Der überarbeitete Text landet dort, wo dein Cursor schon war."
   },
+  "vocabulary": {
+    "title": "Soufflé lernt deine Wörter.",
+    "sub": "Namen, Fachbegriffe, Texte, die du jeden Tag tippst: einmal einrichten, oder Soufflé lernt sie aus deinen Korrekturen.",
+    "points": [
+      {
+        "h": "Dein eigenes Wörterbuch",
+        "d": "Trag Namen und Fachbegriffe ein, und Soufflé schreibt sie so, wie du es willst."
+      },
+      {
+        "h": "Lernt aus Korrekturen",
+        "d": "Korrigierst du nach zwei Diktaten dasselbe, kommt das Wort ins Wörterbuch. Ein Klick macht es rückgängig."
+      },
+      {
+        "h": "Textbausteine",
+        "d": "Sag eine kurze Phrase, auch mitten im Satz, und Soufflé fügt eine Adresse, eine Signatur oder das heutige Datum ein."
+      },
+      {
+        "h": "Ein Stil pro App",
+        "d": "Aktiviere eine Regel: Deine Chat-App bekommt kurze, natürliche Nachrichten, und für deinen Code-Editor gilt die Vorgabe, Dateinamen und Befehle unverändert zu lassen."
+      }
+    ],
+    "said": "Du sagst",
+    "written": "Soufflé schreibt",
+    "example": {
+      "said": "Wir treffen uns morgen um 9 Uhr, meine Adresse.",
+      "written": "Wir treffen uns morgen um 9 Uhr, Fliederweg 12.",
+      "note": "Hier ist die Phrase „meine Adresse“ mit einer erfundenen Adresse gespeichert."
+    },
+    "more": "Wortschatz einrichten"
+  },
+  "rewrite": {
+    "title": "Was du sagst, was eingesetzt wird.",
+    "body": "Wenn du stoppst, kann ein Sprachmodell auf deinem Mac den Text vor dem Einsetzen korrigieren. Diese drei Ergebnisse sind echt: getippte Testsätze, überarbeitet von Apple Intelligence mit dem Stil „Bereinigung“. Die Beispiele sind auf Englisch.",
+    "before": "Vorher",
+    "after": "Nachher",
+    "wrong": "Dieses Ergebnis ist falsch: Der zurückgenommene Name steht noch da. Lies den Text durch, bevor du ihn abschickst. Das Original bleibt im Verlauf."
+  },
   "models": {
     "title": "Wähle dein lokales Transkriptionsmodell.",
     "sub": "Vier Modelle zum Herunterladen laufen lokal auf deinem Mac. Für Deutsch eignen sich Parakeet und Whisper: Beide zeigen eine Live-Vorschau, die sich noch ändern kann, und legen den Text beim Stoppen fest. Kyutai schreibt fortlaufend mit, versteht aber nur Französisch und Englisch. Apple Speech ist eine weitere lokale Option auf kompatiblen Macs mit macOS 26, die Sprachdaten dafür verwaltet das System.",
     "cards": [
       {
         "name": "Kyutai STT 1B FR/EN",
-        "tag": "Standard",
-        "featured": true,
         "desc": "Nur Französisch und Englisch, fortlaufend beim Sprechen. Für Deutsch: Parakeet oder Whisper.",
         "chips": [
           "2,4 GB",
@@ -116,6 +157,8 @@
       },
       {
         "name": "Whisper Large V3 Turbo",
+        "tag": "Standard",
+        "featured": true,
         "desc": "Mehrsprachig, auch für Deutsch, über whisper.cpp auf der GPU. Zeigt eine Live-Vorschau und legt das Transkript fest, wenn du stoppst.",
         "chips": [
           "1,6 GB",
@@ -144,7 +187,7 @@
       {
         "icon": "folder",
         "h": "Alles exportieren",
-        "d": "Ein Meeting oder das ganze Archiv, als gewöhnliche Dateien, die sich überall öffnen lassen."
+        "d": "Ein Meeting als Markdown, JSON, SRT oder VTT oder das ganze Archiv als gewöhnliche Dateien."
       },
       {
         "icon": "trash",
@@ -154,10 +197,40 @@
       {
         "icon": "plug",
         "h": "Eigene Tools anbinden",
-        "d": "Tools, die du schon verwendest, können deine Transkripte durchsuchen und lesen: nur mit Lesezugriff und auf deinem Mac."
+        "d": "Über einen lokalen MCP-Server kann dein KI-Assistent deine Meetings durchsuchen, nur mit Lesezugriff. Der Server ist enthalten und kostenlos."
       }
     ],
-    "more": "Exportformate, MCP-Server und Kommandozeile sind in den Anleitungen beschrieben."
+    "more": "Export und Datenordner sind in den Anleitungen erklärt.",
+    "moreTools": "Assistenten verbinden oder die Kommandozeile nutzen"
+  },
+  "questions": {
+    "title": "Vor dem Download.",
+    "items": [
+      {
+        "q": "Ist es wirklich kostenlos?",
+        "a": "Ja. Keine Bezahlversion, kein Konto, keine Wortbegrenzung. Der Code ist Open Source und steht unter der GPL."
+      },
+      {
+        "q": "Tritt ein Bot meinen Meetings bei?",
+        "a": "Nein. Ab macOS 14.4 nimmt Soufflé den Ton deines Macs auf, egal, welche App du für das Gespräch nutzt. Unter älteren macOS-Versionen wird nur dein Mikrofon aufgenommen. Sag den anderen, dass du aufnimmst."
+      },
+      {
+        "q": "Welche Sprachen kann ich sprechen?",
+        "a": "Das hängt vom Modell ab. Kyutai ist für Französisch und Englisch gemacht, Parakeet kann 25 Sprachen, darunter Deutsch, und Whisper noch mehr. Die App zeigt dir die Liste vor der Auswahl."
+      },
+      {
+        "q": "Funktioniert es offline?",
+        "a": "Ja, sobald das Sprachmodell geladen ist. Es belegt 670 MB bis 5,6 GB."
+      },
+      {
+        "q": "Läuft es auf einem Intel-Mac oder unter Windows?",
+        "a": "Nein. Du brauchst einen Mac mit Apple Silicon."
+      },
+      {
+        "q": "Erkennt es die einzelnen Personen in einem Meeting?",
+        "a": "Noch nicht. Deine Stimme steht unter Ich, alle anderen Stimmen unter Andere."
+      }
+    ]
   },
   "requirements": {
     "title": "Was du brauchst",

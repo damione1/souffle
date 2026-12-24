@@ -1,5 +1,6 @@
 use super::{
-    Counted, MessageStrings, NativeStrings, Notice, NotificationStrings, PillStrings, TrayStrings,
+    Counted, MessageStrings, NativeStrings, Notice, NotificationStrings, PillStrings,
+    StartupStrings, TrayStrings,
 };
 
 #[rustfmt::skip]
@@ -39,6 +40,17 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
         finalizing: "Finalizing…",
         reformulating: "Reformulating…",
         too_short: "Too short, speak a little longer",
+        original_kept: "Not reformulated, original text kept",
+        model_missing: "No model yet, download one in Settings",
+        model_not_ready: "The model is not ready yet, try again shortly",
+        model_failed: "Model error, try again from Settings",
+        microphone_denied: "No microphone access, open Soufflé",
+        microphone_unavailable: "The microphone is not responding, dictation stopped",
+        dictation_failed: "The dictation could not start, try again",
+        learned: "“{term}” added to the dictionary",
+        undo: "Undo",
+        style_offer: "Polish with “{style}” in {app}?",
+        use_style: "Enable",
         words: Counted::OneOther {
             one: "{count} word",
             other: "{count} words",
@@ -50,6 +62,7 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
         finalizing_a11y: "Finalizing the dictation",
         reformulating_a11y: "Reformulating",
         too_short_a11y: "Dictation too short, nothing was pasted",
+        original_kept_a11y: "The reformulation did not go through, the original text was kept",
         shortcut_a11y: "Dictation shortcut: {key}",
     },
     notifications: NotificationStrings {
@@ -82,6 +95,7 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
     },
     messages: MessageStrings {
         meeting_title: "Meeting {month}/{day}/{year}",
+        date: "{month}/{day}/{year}",
         updated_to: "Updated to v{version}.",
         see_release_notes: "See the release notes on GitHub.",
         dictation_copied: "Dictation text copied to the clipboard.",
@@ -90,5 +104,24 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
         folder_picker_failed: "Could not open the folder picker: {error}",
         folder_picker_interrupted: "The folder picker was interrupted: {error}",
         export_interrupted: "Export tracking was interrupted: {error}",
+        copy_failed: "Could not copy: {error}",
+        meeting_open_failed: "Could not open the meeting: {error}",
+        meeting_rename_failed: "Could not rename the meeting: {error}",
+        history_delete_failed: "Could not delete this item: {error}",
+        notes_save_failed: "Could not save the notes: {error}",
+        participants_save_failed: "Could not update the participants: {error}",
+        dictionary_save_failed: "Could not add the word to the dictionary: {error}",
+        recording_play_failed: "Could not play the recording: {error}",
+        sample_rate_reset_failed: "Could not reset the microphone rate: {error}",
+        folder_open_failed: "Could not open the folder: {error}",
+        page_open_failed: "Could not open the web page: {error}",
+        calendar_event_missing: "This event is no longer in the list.",
+    },
+    startup: StartupStrings {
+        failed: "Soufflé could not start",
+        audio: "Audio capture could not start. Quit a few other apps, then open Soufflé again.",
+        engine: "The transcription engine could not start. Quit a few other apps, then open Soufflé again.",
+        database: "The database that holds your meetings, dictations and settings could not be opened. Nothing was deleted.",
+        logs: "The log files with the details are in this folder:\n{folder}",
     },
 };

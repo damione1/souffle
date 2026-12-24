@@ -1,5 +1,6 @@
 //! Per-meeting summary lifecycle independent of which detail happens to be open.
 //! Owned values are cloned under a short lock before any UI dispatch or await.
+use crate::failures::log_safe;
 use slint::ComponentHandle;
 use souffle_lib::{commands::SummaryCommandError, summary::SummarizeProgress};
 use std::{
@@ -117,7 +118,10 @@ impl SummaryJobs {
             id.into(),
             match result {
                 Ok(()) => SummaryJob::Succeeded { generation },
-                Err(error) => SummaryJob::Failed { generation, error },
+                Err(error) => {
+                    tracing::error!("Meeting summary failed: {}", log_safe(&error));
+                    SummaryJob::Failed { generation, error }
+                }
             },
         );
         true

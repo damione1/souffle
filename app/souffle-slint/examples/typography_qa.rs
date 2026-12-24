@@ -2,15 +2,16 @@
 //! recording, network, permissions or user preferences are accessed.
 //! SOU276_SURFACE=home|settings-{transcription,ai,audio,interface,meetings,system}
 //! |onboarding-{permissions,microphone,model,shortcut}[-<state>] (typography_qa/wizard.rs)|detail|meeting|dictation
-//! |permissions|update|whats-new|specimen|hud-{dictation,meeting,polishing,loading,finalizing}[-compact]
+//! |permissions|update|whats-new|specimen|hud-{dictation,meeting,polishing,loading,finalizing,learned,style-offer}[-compact]
 //! |empty|error|loading|detail-{empty,error,loading}
-//! |alerts|search-empty|detail-{transcript,no-summary,no-provider,no-audio}|update-{downloading,failed}
+//! |alerts|search|search-empty|detail-{transcript,no-summary,no-provider,no-audio}|update-{downloading,failed}
 //! |live-editor[-error|-loading]|settings-suggestions[-empty|-error|-loading]
+//! |detail-transcript-long-{editor[-changed|-error],corrected,undo-refused} (with SOU276_MOCKUP=1)
 //! SOU276_LANG=fr|en, SOU276_DARK=0|1, SOU276_WIDTH=680|1040, SOU276_HEIGHT=820.
 //! SOU276_MOCKUP=1 applies the design board data (typography_qa/mockup.rs).
 //! SOU276_INPUT="click:520,40;key:right" replays pointer clicks and keys
 //! (left, right, tab, escape, enter) before the snapshot, one every 400 ms;
-//! "wait:0" skips a slot.
+//! "drag:80,200,300,260" drags between two points; "wait:0" skips a slot.
 //! SOU276_SNAPSHOT=<png path> renders the settled window to a file and exits
 //! (see capture_mockup_surfaces.sh; use SLINT_SCALE_FACTOR=1 to match the mockups).
 //!
@@ -138,6 +139,37 @@ fn replay(window: &MainWindow, step: &str) {
                 // Leave the target so the capture shows no hover.
                 WindowEvent::PointerExited,
             ]
+        }
+        "drag" => {
+            let points: Vec<f32> = value
+                .split(',')
+                .map(|value| value.parse().expect("drag:x,y,x,y"))
+                .collect();
+            let [from_x, from_y, to_x, to_y] = points[..] else {
+                panic!("drag:x,y,x,y");
+            };
+            let at = |share: f32| {
+                slint::LogicalPosition::new(
+                    from_x + (to_x - from_x) * share,
+                    from_y + (to_y - from_y) * share,
+                )
+            };
+            let button = PointerEventButton::Left;
+            let mut events = vec![
+                WindowEvent::PointerMoved { position: at(0.0) },
+                WindowEvent::PointerPressed {
+                    position: at(0.0),
+                    button,
+                },
+            ];
+            events.extend((1..=20).map(|step| WindowEvent::PointerMoved {
+                position: at(step as f32 / 20.0),
+            }));
+            events.push(WindowEvent::PointerReleased {
+                position: at(1.0),
+                button,
+            });
+            events
         }
         // Skips a slot, to let a simulated download finish.
         "wait" => Vec::new(),
@@ -537,10 +569,22 @@ fn main() {
                 PillPanelMode::Finalizing
             } else if surface.starts_with("hud-notice") {
                 PillPanelMode::Notice
+            } else if surface.starts_with("hud-learned") {
+                PillPanelMode::Learned
+            } else if surface.starts_with("hud-style-offer") {
+                PillPanelMode::StyleOffer
             } else {
                 PillPanelMode::Dictation
             };
             let strings = &UiLocale::from_setting(&lang).strings().pill;
+            let learned = souffle_lib::i18n::fill(strings.learned, &[("term", &"Kubernetes")]);
+            let style = window
+                .global::<PickerLabels>()
+                .invoke_display("__PROFESSIONAL_EMAIL__".into());
+            let style_offer = souffle_lib::i18n::fill(
+                strings.style_offer,
+                &[("style", &style), ("app", &"Mail")],
+            );
             let title = CString::new(match mode {
                 PillPanelMode::Dictation => strings.dictating,
                 PillPanelMode::Meeting => "",
@@ -548,6 +592,8 @@ fn main() {
                 PillPanelMode::Loading => strings.loading_listening,
                 PillPanelMode::Finalizing => strings.finalizing,
                 PillPanelMode::Notice => strings.too_short,
+                PillPanelMode::Learned => &learned,
+                PillPanelMode::StyleOffer => &style_offer,
             })
             .unwrap();
             let a11y = CString::new(match mode {
@@ -557,9 +603,21 @@ fn main() {
                 PillPanelMode::Loading => strings.loading_listening,
                 PillPanelMode::Finalizing => strings.finalizing_a11y,
                 PillPanelMode::Notice => strings.too_short_a11y,
+                PillPanelMode::Learned => &learned,
+                PillPanelMode::StyleOffer => &style_offer,
             })
             .unwrap();
-            let stop = CString::new(strings.stop_recording).unwrap();
+            let stop = CString::new(match mode {
+                PillPanelMode::Learned => strings.undo,
+                PillPanelMode::StyleOffer => strings.use_style,
+                PillPanelMode::Dictation
+                | PillPanelMode::Meeting
+                | PillPanelMode::Polishing
+                | PillPanelMode::Loading
+                | PillPanelMode::Finalizing
+                | PillPanelMode::Notice => strings.stop_recording,
+            })
+            .unwrap();
             let live = CString::new(match mode {
                 PillPanelMode::Dictation | PillPanelMode::Finalizing
                     if !surface.ends_with("-compact") =>
@@ -571,7 +629,9 @@ fn main() {
                 | PillPanelMode::Polishing
                 | PillPanelMode::Loading
                 | PillPanelMode::Finalizing
-                | PillPanelMode::Notice => String::new(),
+                | PillPanelMode::Notice
+                | PillPanelMode::Learned
+                | PillPanelMode::StyleOffer => String::new(),
             })
             .unwrap();
             unsafe {

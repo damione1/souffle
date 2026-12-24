@@ -1,5 +1,6 @@
 use super::{
-    Counted, MessageStrings, NativeStrings, Notice, NotificationStrings, PillStrings, TrayStrings,
+    Counted, MessageStrings, NativeStrings, Notice, NotificationStrings, PillStrings,
+    StartupStrings, TrayStrings,
 };
 
 #[rustfmt::skip]
@@ -39,6 +40,17 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
         finalizing: "Завершение…",
         reformulating: "Правка текста…",
         too_short: "Слишком коротко, говорите чуть дольше",
+        original_kept: "Без правки, оставлен исходный текст",
+        model_missing: "Нет модели, скачайте её в настройках",
+        model_not_ready: "Модель ещё не готова, повторите чуть позже",
+        model_failed: "Ошибка модели, повторите в настройках",
+        microphone_denied: "Нет доступа к микрофону, откройте Soufflé",
+        microphone_unavailable: "Микрофон не отвечает, диктовка остановлена",
+        dictation_failed: "Не удалось начать диктовку, повторите попытку",
+        learned: "«{term}» добавлено в словарь",
+        undo: "Отменить",
+        style_offer: "Шаблон «{style}» для {app}?",
+        use_style: "Включить",
         words: Counted::EastSlavic {
             one: "{count} слово",
             few: "{count} слова",
@@ -51,6 +63,7 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
         finalizing_a11y: "Завершение диктовки",
         reformulating_a11y: "Правка текста",
         too_short_a11y: "Диктовка слишком короткая, ничего не вставлено",
+        original_kept_a11y: "Правка не удалась, оставлен исходный текст",
         shortcut_a11y: "Сочетание клавиш для диктовки: {key}",
     },
     notifications: NotificationStrings {
@@ -83,6 +96,7 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
     },
     messages: MessageStrings {
         meeting_title: "Встреча {day}.{month}.{year}",
+        date: "{day}.{month}.{year}",
         updated_to: "Обновлено до версии {version}.",
         see_release_notes: "Примечания к выпуску смотрите на GitHub.",
         dictation_copied: "Текст диктовки скопирован в буфер обмена.",
@@ -91,5 +105,24 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
         folder_picker_failed: "Не удалось открыть окно выбора папки: {error}",
         folder_picker_interrupted: "Выбор папки прерван: {error}",
         export_interrupted: "Отслеживание экспорта прервано: {error}",
+        copy_failed: "Не удалось скопировать: {error}",
+        meeting_open_failed: "Не удалось открыть встречу: {error}",
+        meeting_rename_failed: "Не удалось переименовать встречу: {error}",
+        history_delete_failed: "Не удалось удалить этот элемент: {error}",
+        notes_save_failed: "Не удалось сохранить заметки: {error}",
+        participants_save_failed: "Не удалось изменить список участников: {error}",
+        dictionary_save_failed: "Не удалось добавить слово в словарь: {error}",
+        recording_play_failed: "Не удалось воспроизвести запись: {error}",
+        sample_rate_reset_failed: "Не удалось сбросить частоту микрофона: {error}",
+        folder_open_failed: "Не удалось открыть папку: {error}",
+        page_open_failed: "Не удалось открыть веб-страницу: {error}",
+        calendar_event_missing: "Этого события больше нет в списке.",
+    },
+    startup: StartupStrings {
+        failed: "Не удалось запустить Soufflé",
+        audio: "Не удалось запустить захват звука. Закройте несколько других приложений и снова откройте Soufflé.",
+        engine: "Не удалось запустить движок транскрибации. Закройте несколько других приложений и снова откройте Soufflé.",
+        database: "Не удалось открыть базу данных с вашими встречами, диктовками и настройками. Ничего не удалено.",
+        logs: "Файлы журнала с подробностями находятся в этой папке:\n{folder}",
     },
 };

@@ -92,6 +92,14 @@ pub fn paste_text(text: &str, delay_ms: u64, method: PasteMethod) -> Result<(), 
     Ok(())
 }
 
+/// The text the user has on the clipboard, when it holds some. The previous
+/// dictation can still be there, waiting for its restore.
+pub fn text() -> Option<String> {
+    let burst = lock_restore();
+    let held = Clipboard::new().ok()?.get_text().ok();
+    burst.users_text(held)
+}
+
 /// Write `text` to the clipboard without pasting: no synthetic Cmd+V, no AX.
 /// Backs the tray's "Copy Last Transcription" action, which exists partly to
 /// work around SOU-010 (a paste landing with the wrong clipboard contents):
@@ -100,6 +108,11 @@ pub fn paste_text(text: &str, delay_ms: u64, method: PasteMethod) -> Result<(), 
 /// otherwise `restore_clipboard` would see its own text still on the
 /// pasteboard and dutifully overwrite this copy with the pre-paste clipboard.
 pub fn copy_text(text: &str) -> Result<(), String> {
+    // As in `paste_text`: nothing to copy must not empty the clipboard.
+    if is_blank(text) {
+        return Ok(());
+    }
+
     // Hold RESTORE across cancel + write: otherwise a restore that already
     // passed `take_if_current` can still `set_text` the pre-paste clipboard
     // after this copy returns. Same mutex as `restore_clipboard`.
@@ -222,7 +235,7 @@ fn paste_via_cmd_v(text: &str, delay_ms: u64, enigo: &mut Enigo) -> Result<(), S
     // immediately so an overlapping paste during verify/⌘V keeps the
     // pre-burst clipboard, not the transcription.
     let previous = PasteboardSnapshot::from_pasteboard();
-    let restore_gen = register_restore(previous);
+    let restore_gen = register_restore(previous, text);
 
     let mut clipboard = Clipboard::new().map_err(|e| format!("Clipboard init: {e}"))?;
     clipboard
@@ -384,6 +397,8 @@ pub fn test_paste_keycode() -> Result<u16, String> {
 struct RestoreBurst {
     generation: u64,
     original: Option<PasteboardSnapshot>,
+    /// What the latest paste wrote over `original`.
+    pasted: String,
 }
 
 /// Accessibility is missing: write `text` for a manual ⌘V and return the
@@ -423,6 +438,7 @@ impl RestoreBurst {
         Self {
             generation: 0,
             original: None,
+            pasted: String::new(),
         }
     }
 
@@ -441,6 +457,17 @@ impl RestoreBurst {
             return None;
         }
         Some(self.original.take())
+    }
+
+    /// The text on the clipboard of the user, `held` being what the
+    /// pasteboard serves now: a paste not undone yet is not theirs.
+    fn users_text(&self, held: Option<String>) -> Option<String> {
+        match &self.original {
+            Some(original) if holds_text(held.as_deref(), &self.pasted) => {
+                original.first_plain_text()
+            }
+            Some(_) | None => held,
+        }
     }
 
     /// Disown any in-flight restore: bumping the generation makes its
@@ -464,8 +491,10 @@ fn cancel_pending_restore() {
     lock_restore().cancel_pending_restore();
 }
 
-fn register_restore(previous: Option<PasteboardSnapshot>) -> Option<u64> {
-    let (generation, has_snapshot) = lock_restore().begin(previous);
+fn register_restore(previous: Option<PasteboardSnapshot>, pasted: &str) -> Option<u64> {
+    let mut burst = lock_restore();
+    let (generation, has_snapshot) = burst.begin(previous);
+    burst.pasted = pasted.to_string();
     has_snapshot.then_some(generation)
 }
 
@@ -630,6 +659,14 @@ mod tests {
         assert_eq!(paste_text("", 0, PasteMethod::Type), Ok(()));
     }
 
+    /// SOU-338 AC4: a snippet of an empty clipboard is copied without error
+    /// when the automatic paste is off.
+    #[test]
+    fn copy_text_is_a_no_op_for_blank_text() {
+        assert_eq!(copy_text(""), Ok(()));
+        assert_eq!(copy_text(" \n"), Ok(()));
+    }
+
     #[test]
     fn holds_text_requires_an_exact_match() {
         assert!(holds_text(Some("hello"), "hello"));
@@ -690,6 +727,32 @@ mod tests {
             burst.take_if_current(second),
             Some(text_snap("notes")),
             "the newest restore puts back what was there before either paste"
+        );
+    }
+
+    /// SOU-338: a dictation pasted while the next one ends is still on the
+    /// pasteboard when a `{clipboard}` snippet of that next one reads it.
+    #[test]
+    fn a_paste_waiting_for_its_restore_is_not_the_text_of_the_user() {
+        let held = |text: &str| Some(text.to_string());
+        let mut burst = RestoreBurst::new();
+        assert_eq!(burst.users_text(held("link")), held("link"));
+
+        let (generation, _) = burst.begin(text_snap("link"));
+        burst.pasted = "first dictation".to_string();
+        assert_eq!(burst.users_text(held("link")), held("link"));
+        assert_eq!(burst.users_text(held("first dictation")), held("link"));
+        assert_eq!(
+            burst.users_text(held("copied since")),
+            held("copied since"),
+            "the user copied something else in the meantime"
+        );
+
+        let _ = burst.take_if_current(generation);
+        assert_eq!(
+            burst.users_text(held("first dictation")),
+            held("first dictation"),
+            "once nothing waits to be restored, the pasteboard is the user's"
         );
     }
 

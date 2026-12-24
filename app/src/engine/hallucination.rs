@@ -8,15 +8,37 @@
 
 use super::TranscriptionSegment;
 
-/// Short sign-offs. Dropped only when they are the entire segment: as the
-/// tail of a longer segment they are ordinary speech ("... merci.").
-const SIGN_OFFS: &[&str] = &[
-    "thank you",
-    "thank you thank you",
-    "merci",
-    "amara",
-    "amara org",
-];
+/// Short thanks. People say them alone and the decoder invents them on noise:
+/// only its own certainty tells which.
+const THANKS: &[&str] = &["thank you", "thank you thank you", "merci"];
+
+/// Subtitle author names. Dropped only when they are the entire segment: in a
+/// sentence they are what someone talks about.
+const SUBTITLE_AUTHORS: &[&str] = &["amara", "amara org"];
+
+/// Probability of its first word from which a thanks alone was heard. Invented
+/// on noise, the first word is one guess among many: up to 0.70 measured on
+/// Large V3 Turbo. Spoken in the decoding language without noise, at a normal
+/// or a low voice, it is at least 0.81.
+const HEARD_WORD_PROBABILITY: f32 = 0.75;
+
+/// Whether the decoder heard the first word of a segment or guessed it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum FirstWord {
+    Heard,
+    Guessed,
+}
+
+impl FirstWord {
+    /// `None` when the decoder gave no word a probability.
+    pub fn from_probability(probability: Option<f32>) -> Self {
+        if probability.is_some_and(|probability| probability >= HEARD_WORD_PROBABILITY) {
+            Self::Heard
+        } else {
+            Self::Guessed
+        }
+    }
+}
 
 /// Openings of an attribution. A sentence starting with one of these is a
 /// credit only when it then names [`ATTRIBUTION_SOURCE`] or holds a name of at
@@ -156,8 +178,11 @@ fn is_credit(key: &str) -> bool {
                 .any(|phrase| is_video_sign_off(key, phrase)))
 }
 
-fn is_sign_off(text: &str) -> bool {
-    SIGN_OFFS.contains(&key(text).as_str())
+/// Whether a segment that is alone in its window was invented.
+fn is_invented_alone(text: &str, first_word: FirstWord) -> bool {
+    let key = key(text);
+    SUBTITLE_AUTHORS.contains(&key.as_str())
+        || (THANKS.contains(&key.as_str()) && first_word == FirstWord::Guessed)
 }
 
 /// Byte offset where the last sentence of `text` starts, when it has more
@@ -221,23 +246,33 @@ fn strip_credits(text: &str) -> Option<String> {
     })
 }
 
-/// Clean one decoded window. Credits are removed from every segment. A short
-/// sign-off is ordinary speech next to other words, so sign-off segments are
-/// dropped only when nothing else was decoded in the window.
+fn without_credits(mut segment: TranscriptionSegment) -> Option<TranscriptionSegment> {
+    segment.text = strip_credits(&segment.text)?;
+    Some(segment)
+}
+
+/// Remove the credits from every segment of one decoded window.
+pub(super) fn drop_credits(segments: Vec<TranscriptionSegment>) -> Vec<TranscriptionSegment> {
+    segments.into_iter().filter_map(without_credits).collect()
+}
+
+/// Clean one window decoded by Whisper, which answers noise with a thanks. Next
+/// to other words a thanks is ordinary speech, so guessed ones are dropped only
+/// when nothing else was decoded in the window.
 pub(super) fn drop_hallucinations(
-    segments: Vec<TranscriptionSegment>,
+    decoded: Vec<(TranscriptionSegment, FirstWord)>,
 ) -> Vec<TranscriptionSegment> {
-    let kept: Vec<TranscriptionSegment> = segments
+    let kept: Vec<_> = decoded
         .into_iter()
-        .filter_map(|mut segment| {
-            segment.text = strip_credits(&segment.text)?;
-            Some(segment)
-        })
+        .filter_map(|(segment, first_word)| Some((without_credits(segment)?, first_word)))
         .collect();
-    if kept.iter().all(|segment| is_sign_off(&segment.text)) {
+    if kept
+        .iter()
+        .all(|(segment, first_word)| is_invented_alone(&segment.text, *first_word))
+    {
         return Vec::new();
     }
-    kept
+    kept.into_iter().map(|(segment, _)| segment).collect()
 }
 
 #[cfg(test)]
@@ -256,11 +291,22 @@ mod tests {
         }
     }
 
-    /// Text left from a window that decoded to this single segment.
+    /// Texts left from a window whose segments all start with `first_word`.
+    fn window(texts: &[&str], first_word: FirstWord) -> Vec<String> {
+        drop_hallucinations(
+            texts
+                .iter()
+                .map(|text| (segment(text), first_word))
+                .collect(),
+        )
+        .into_iter()
+        .map(|segment| segment.text)
+        .collect()
+    }
+
+    /// Text left from a window that decoded to this single segment, on a guess.
     fn strip_hallucination(text: &str) -> Option<String> {
-        drop_hallucinations(vec![segment(text)])
-            .pop()
-            .map(|segment| segment.text)
+        window(&[text], FirstWord::Guessed).pop()
     }
 
     const CREDITS: &[&str] = &[
@@ -314,6 +360,37 @@ mod tests {
     fn whole_segment_credits_are_dropped() {
         for text in CREDITS {
             assert_eq!(strip_hallucination(text), None, "{text:?}");
+        }
+    }
+
+    #[test]
+    fn a_thanks_alone_is_kept_when_its_first_word_was_heard() {
+        for text in ["Merci.", " Merci !", "Thank you.", "Thank you. Thank you."] {
+            assert_eq!(window(&[text], FirstWord::Heard), [text]);
+        }
+        assert_eq!(
+            window(&["Merci.", "Sous-titrage Radio-Canada"], FirstWord::Heard),
+            ["Merci."]
+        );
+    }
+
+    #[test]
+    fn a_heard_first_word_does_not_save_a_credit() {
+        for text in CREDITS.iter().chain(&["Amara", " Amara.org"]) {
+            assert!(window(&[text], FirstWord::Heard).is_empty(), "{text:?}");
+        }
+    }
+
+    #[test]
+    fn a_first_word_is_heard_from_the_measured_probability_up() {
+        for (probability, expected) in [
+            (Some(0.79), FirstWord::Heard),
+            (Some(0.75), FirstWord::Heard),
+            (Some(0.70), FirstWord::Guessed),
+            (Some(f32::NAN), FirstWord::Guessed),
+            (None, FirstWord::Guessed),
+        ] {
+            assert_eq!(FirstWord::from_probability(probability), expected);
         }
     }
 
@@ -454,32 +531,35 @@ mod tests {
 
     #[test]
     fn sign_off_segment_next_to_speech_is_kept() {
-        let kept = drop_hallucinations(vec![segment("On en reparle demain."), segment("Merci.")]);
-        let texts: Vec<&str> = kept.iter().map(|s| s.text.as_str()).collect();
-        assert_eq!(texts, ["On en reparle demain.", "Merci."]);
+        assert_eq!(
+            window(&["On en reparle demain.", "Merci."], FirstWord::Guessed),
+            ["On en reparle demain.", "Merci."]
+        );
     }
 
     #[test]
     fn window_of_sign_off_segments_only_is_dropped() {
-        assert!(drop_hallucinations(vec![segment("Thank you."), segment("Thank you.")]).is_empty());
-        assert!(
-            drop_hallucinations(vec![
-                segment("Merci."),
-                segment("Sous-titrage Radio-Canada")
-            ])
-            .is_empty()
-        );
-        assert!(drop_hallucinations(Vec::new()).is_empty());
+        for texts in [
+            &["Thank you.", "Thank you."][..],
+            &["Merci.", "Sous-titrage Radio-Canada"],
+            &[],
+        ] {
+            assert!(window(texts, FirstWord::Guessed).is_empty(), "{texts:?}");
+        }
     }
 
     #[test]
     fn every_segment_of_a_window_is_filtered() {
-        let kept = drop_hallucinations(vec![
-            segment("Bonjour à tous."),
-            segment("Sous-titrage Société Radio-Canada"),
-            segment("On commence. Sous-titrage Radio-Canada"),
-        ]);
-        let texts: Vec<&str> = kept.iter().map(|s| s.text.as_str()).collect();
-        assert_eq!(texts, ["Bonjour à tous.", "On commence."]);
+        assert_eq!(
+            window(
+                &[
+                    "Bonjour à tous.",
+                    "Sous-titrage Société Radio-Canada",
+                    "On commence. Sous-titrage Radio-Canada",
+                ],
+                FirstWord::Guessed
+            ),
+            ["Bonjour à tous.", "On commence."]
+        );
     }
 }

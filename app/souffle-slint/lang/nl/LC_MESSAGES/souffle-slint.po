@@ -504,6 +504,26 @@ msgstr "Eenmalig. Daarna werkt alles offline."
 msgid "onboarding.model.loading"
 msgstr "Model laden…"
 
+#: ui/components/transcription_labels.slint:20
+msgid "onboarding.model.languages.names"
+msgstr "Talen: {}"
+
+#: ui/components/transcription_labels.slint:23
+msgid "onboarding.model.languages.ownAndTotal"
+msgstr "Talen: {} en andere ({} in totaal)"
+
+#: ui/components/transcription_labels.slint:26
+msgid "onboarding.model.languages.total"
+msgstr "Talen: {} in totaal"
+
+#: ui/onboarding_view.slint:55
+msgid "onboarding.model.downloadSize"
+msgstr "Downloadgrootte: {}"
+
+#: ui/onboarding_view.slint:406
+msgid "onboarding.model.languages.notUnderstood"
+msgstr "Dit model verstaat geen Nederlands."
+
 #: ui/onboarding_view.slint:453
 msgid "onboarding.shortcut.instructions"
 msgstr "Klik op de sneltoets en druk op de gewenste toetsen. Esc annuleert."
@@ -547,10 +567,6 @@ msgstr "Soufflé"
 #: ui/idle_view.slint:106
 msgid "home.recordingNotifications"
 msgstr "Opnamemeldingen"
-
-#: ui/idle_view.slint:117
-msgid "home.paste.repair"
-msgstr "Herstel Toegankelijkheid"
 
 #: ui/idle_view.slint:130
 msgid "home.reformulating"
@@ -665,6 +681,14 @@ msgstr "Het afronden van de vergadering is onverwacht afgebroken."
 #: ui/components/error_labels.slint:26
 msgid "home.meeting.timeout"
 msgstr "Het afronden van de vergadering duurde langer dan 30 seconden."
+
+#: ui/components/error_labels.slint:29
+msgid "home.microphone.denied"
+msgstr "Dicteren is niet mogelijk: Soufflé heeft geen toestemming voor de microfoon."
+
+#: ui/components/error_labels.slint:32
+msgid "home.capture.restart"
+msgstr "De audio-opname is gestopt. Start Soufflé opnieuw om weer op te nemen."
 
 #: ui/components/live_transcript_paragraph.slint:55
 msgid "recording.correct"
@@ -903,6 +927,22 @@ msgstr "Verwijder"
 #: ui/components/timeline_item.slint:220
 msgid "history.item.confirm"
 msgstr "Bevestig"
+
+#: ui/components/timeline_item.slint:152
+msgid "history.item.version"
+msgstr "Getoonde versie"
+
+#: ui/components/timeline_item.slint:57
+msgid "history.item.versionOriginal"
+msgstr "Origineel"
+
+#: ui/components/timeline_item.slint:58
+msgid "history.item.versionRewritten"
+msgstr "Herschreven"
+
+#: ui/components/timeline_item.slint:162
+msgid "history.item.rewriteTimedOut"
+msgstr "Herschrijven: tijdslimiet overschreden"
 
 #: ui/components/audio_player_section.slint:100
 msgid "meeting.player.empty"
@@ -1324,7 +1364,7 @@ msgstr "Kopieer"
 
 #: ui/components/summary_section.slint:307
 msgid "meeting.summary.outdated"
-msgstr "Verouderde samenvatting (sindsdien audio toegevoegd)"
+msgstr "Verouderde samenvatting (vergadering sindsdien gewijzigd)"
 
 #: ui/components/summary_section.slint:315
 #: ui/components/summary_section.slint:316
@@ -1497,6 +1537,18 @@ msgstr "Tekst van de alinea"
 msgid "transcript.editor.saveFailed"
 msgstr "Kan de correctie niet bewaren. Sluit de alinea en open die opnieuw om het nog eens te proberen."
 
+#: ui/components/live_paragraph_editor.slint:36
+msgid "transcript.editor.meetingChanged"
+msgstr "De correctie is niet bewaard omdat de vergadering intussen is hervat of gewijzigd. Kopieer je tekst en open de alinea opnieuw."
+
+#: ui/components/live_paragraph_editor.slint:37
+msgid "transcript.editor.saveFailedTextKept"
+msgstr "Kan de correctie niet bewaren. Je tekst staat er nog, probeer het opnieuw."
+
+#: ui/main_window.slint:1297
+msgid "transcript.editor.finishedDescription"
+msgstr "Tijdstempels en sprekers blijven gelijk. Een bestaande samenvatting wordt als verouderd gemarkeerd."
+
 #: ui/components/transcript_section.slint:24
 msgid "transcript.speaker.me"
 msgstr "Ik"
@@ -1537,6 +1589,18 @@ msgstr "Gekopieerd"
 #: ui/components/transcript_section.slint:132
 msgid "transcript.toolbar.copy"
 msgstr "Kopieer"
+
+#: ui/components/transcript_section.slint:133
+msgid "transcript.toolbar.undoCorrection"
+msgstr "Herstel oude tekst"
+
+#: ui/meeting_detail.slint:371
+msgid "transcript.undo.refused"
+msgstr "De oude tekst kan niet meer worden hersteld omdat de vergadering sindsdien is gewijzigd."
+
+#: ui/meeting_detail.slint:372
+msgid "transcript.undo.failed"
+msgstr "Kan de oude tekst niet herstellen. Probeer het opnieuw."
 
 #: ui/components/transcript_section.slint:173
 #: ui/components/transcript_section.slint:188
@@ -2126,64 +2190,92 @@ msgstr "Schakel geluiden in"
 msgid "settings.sounds.description"
 msgstr "Speel een geluid af als de opname start en stopt."
 
-#: ui/components/settings/snippets_section.slint:45
+#: ui/components/settings/snippets_section.slint:77
 msgid "settings.snippets.title"
 msgstr "SPRAAKFRAGMENTEN"
 
-#: ui/components/settings/snippets_section.slint:52
+#: ui/components/settings/snippets_section.slint:84
 msgid "settings.snippets.description"
-msgstr "Zeg een activeringszin aan het begin van een dictaat"
+msgstr "Zeg een activeringszin in een dictaat"
 
-#: ui/components/settings/snippets_section.slint:53
+#: ui/components/settings/snippets_section.slint:85
 msgid "settings.snippets.matchingHint"
-msgstr "Hoofdletters en accenten tellen niet mee. Als een fragment overeenkomt, wordt de tekst niet bijgeschaafd met AI."
+msgstr "Hoofdletters, accenten en leestekens tellen niet mee. De ingevoegde tekst wordt nooit bijgeschaafd met AI."
 
-#: ui/components/settings/snippets_section.slint:71
-#: ui/components/settings/snippets_section.slint:184
+#: ui/components/settings/snippets_section.slint:38
+msgid "settings.snippets.anywhere"
+msgstr "Overal in het dictaat, niet alleen aan het begin"
+
+#: ui/components/settings/snippets_section.slint:43
+msgid "settings.snippets.tooCommon"
+msgstr "Deze zin komt vaak voor: het fragment kan ongewild worden ingevoegd."
+
+#: ui/components/settings/snippets_section.slint:125
+msgid "settings.snippets.variables"
+msgstr "{0}, {1} en {2} worden tijdens het dicteren vervangen."
+
+#: ui/components/settings/snippets_section.slint:103
+#: ui/components/settings/snippets_section.slint:226
 msgid "settings.snippets.triggerColumn"
 msgstr "ACTIVERINGSZIN"
 
-#: ui/components/settings/snippets_section.slint:74
-#: ui/components/settings/snippets_section.slint:75
-#: ui/components/settings/snippets_section.slint:187
+#: ui/components/settings/snippets_section.slint:106
+#: ui/components/settings/snippets_section.slint:107
+#: ui/components/settings/snippets_section.slint:229
 msgid "settings.snippets.trigger"
 msgstr "Activeringszin"
 
-#: ui/components/settings/snippets_section.slint:82
-#: ui/components/settings/snippets_section.slint:189
+#: ui/components/settings/snippets_section.slint:114
+#: ui/components/settings/snippets_section.slint:231
 msgid "settings.snippets.expansionColumn"
 msgstr "VERVANGENDE TEKST"
 
-#: ui/components/settings/snippets_section.slint:85
+#: ui/components/settings/snippets_section.slint:117
 msgid "settings.snippets.expansion"
 msgstr "In te voegen tekst"
 
-#: ui/components/settings/snippets_section.slint:86
-#: ui/components/settings/snippets_section.slint:192
+#: ui/components/settings/snippets_section.slint:118
+#: ui/components/settings/snippets_section.slint:234
 msgid "settings.snippets.textLabel"
 msgstr "Tekst van het spraakfragment"
 
-#: ui/components/settings/snippets_section.slint:99
+#: ui/components/settings/snippets_section.slint:141
 msgid "settings.snippets.add"
 msgstr "Voeg fragment toe"
 
-#: ui/components/settings/snippets_section.slint:111
+#: ui/components/settings/snippets_section.slint:153
 msgid "settings.snippets.empty"
 msgstr "Geen fragmenten."
 
+#: ui/components/settings/snippets_section.slint:160
+msgid "settings.snippets.tryExample"
+msgstr "Kies een voorbeeld om het formulier in te vullen en pas het aan:"
+
 #: ui/components/settings/snippets_section.slint:169
+msgid "settings.snippets.emailTrigger"
+msgstr "mijn e-mailadres"
+
+#: ui/components/settings/snippets_section.slint:169
+msgid "settings.snippets.emailText"
+msgstr "voornaam.achternaam@example.com"
+
+#: ui/components/settings/snippets_section.slint:170
+msgid "settings.snippets.dateTrigger"
+msgstr "voeg de datum in"
+
+#: ui/components/settings/snippets_section.slint:211
 msgid "settings.snippets.edit"
 msgstr "Wijzig"
 
-#: ui/components/settings/snippets_section.slint:174
+#: ui/components/settings/snippets_section.slint:216
 msgid "settings.snippets.delete"
 msgstr "Verwijder"
 
-#: ui/components/settings/snippets_section.slint:202
+#: ui/components/settings/snippets_section.slint:257
 msgid "settings.snippets.cancel"
 msgstr "Annuleer"
 
-#: ui/components/settings/snippets_section.slint:207
+#: ui/components/settings/snippets_section.slint:262
 msgid "settings.snippets.save"
 msgstr "Bewaar"
 
@@ -2417,7 +2509,7 @@ msgstr "Leer van correcties"
 
 #: ui/components/settings/dictionary_section.slint:76
 msgid "settings.dictionary.learningHint"
-msgstr "In de stand “Suggesties” stelt Soufflé correcties voor na het plakken en tijdens een vergadering. In de stand “Automatisch” leert Soufflé alleen na het plakken. Leren na het plakken werkt alleen als automatisch plakken aanstaat en lukt. In elke stand gelden je correcties tijdens een vergadering voor de rest van die vergadering als “Correctie met woordenlijst” aanstaat."
+msgstr "In de stand “Suggesties” stelt Soufflé correcties voor na het plakken en tijdens een vergadering. In de stand “Automatisch” voegt Soufflé een term toe zodra je na het plakken van twee dictaten dezelfde correctie hebt gemaakt, en meldt dat met een knop “Herstel”. Leren na het plakken werkt alleen als automatisch plakken aanstaat en lukt. In elke stand gelden je correcties tijdens een vergadering voor de rest van die vergadering als “Correctie met woordenlijst” aanstaat."
 
 #: ui/components/settings/dictionary_section.slint:108
 msgid "settings.dictionary.suggestions.title"
@@ -2483,6 +2575,14 @@ msgstr "bijv. techniek"
 msgid "settings.dictionary.category"
 msgstr "Categorie (optioneel)"
 
+#: ui/components/settings/dictionary_section.slint:244
+msgid "settings.dictionary.cancel"
+msgstr "Annuleer"
+
+#: ui/components/settings/dictionary_section.slint:249
+msgid "settings.dictionary.save"
+msgstr "Bewaar"
+
 #: ui/components/settings/dictionary_section.slint:234
 msgid "settings.dictionary.add"
 msgstr "Voeg toe"
@@ -2490,6 +2590,14 @@ msgstr "Voeg toe"
 #: ui/components/settings/dictionary_section.slint:251
 msgid "settings.dictionary.empty"
 msgstr "Geen termen."
+
+#: ui/components/settings/dictionary_section.slint:278
+msgid "settings.dictionary.tryExample"
+msgstr "Voeg namen en termen toe die verkeerd worden herkend: een collega, een klant, een product. Kies een voorbeeld om het formulier in te vullen:"
+
+#: ui/components/settings/dictionary_section.slint:334
+msgid "settings.dictionary.edit"
+msgstr "Wijzig"
 
 #: ui/components/settings/dictionary_section.slint:311
 msgid "settings.dictionary.delete"
@@ -3114,6 +3222,7 @@ msgstr "Toestemmingen"
 msgid "settings.permissions.description"
 msgstr "Controleer de macOS-toestemmingen opnieuw als plakken of opnemen niet meer werkt."
 
+#: ui/idle_view.slint:117
 #: ui/components/settings/permissions_section.slint:25
 msgid "settings.permissions.check"
 msgstr "Controleer toestemmingen"
@@ -3194,7 +3303,7 @@ msgstr "Toegankelijkheid geweigerd? Open Systeeminstellingen > Privacy en beveil
 
 #: ui/components/onboarding/permissions_step.slint:55
 msgid "permissions.denied"
-msgstr "Geweigerd. Open Systeeminstellingen om toestemming te geven."
+msgstr "Geweigerd. Geef toestemming in Systeeminstellingen en start Soufflé opnieuw."
 
 #: ui/components/onboarding/permissions_step.slint:56
 msgid "permissions.noMicrophone"
@@ -3286,3 +3395,29 @@ msgstr "Probeer opnieuw"
 #: ui/components/settings/about_section.slint:56
 msgid "update.dialog.download"
 msgstr "Download update"
+
+#: ui/components/settings/dictionary_section.slint:388
+msgid "settings.dictionary.review.badge"
+msgstr "Te controleren"
+
+#: ui/components/settings/dictionary_section.slint:405
+msgid "settings.dictionary.review.validate"
+msgstr "Bevestig"
+
+#: ui/components/settings/dictionary_section.slint:406
+msgid "settings.dictionary.review.validateLabel"
+msgstr "Bevestig {}"
+
+#: ui/idle_view.slint:151
+msgid "home.dictionaryReview.title"
+msgid_plural "home.dictionaryReview.title.plural"
+msgstr[0] "{n} woord te controleren in de woordenlijst"
+msgstr[1] "{n} woorden te controleren in de woordenlijst"
+
+#: ui/idle_view.slint:152
+msgid "home.dictionaryReview.hint"
+msgstr "Soufflé heeft toegevoegd wat het van je correcties heeft geleerd. De woordenlijst corrigeert je transcripties: een fout die steeds terugkomt, kan daarvandaan komen."
+
+#: ui/idle_view.slint:153
+msgid "home.dictionaryReview.open"
+msgstr "Open de woordenlijst"

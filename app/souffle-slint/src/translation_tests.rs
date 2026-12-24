@@ -126,6 +126,36 @@ fn every_locale_shows_its_bundled_translation_and_plural_forms() {
     }
 }
 
+// SOU-384 AC5, AC6: 1000 megabytes to the gigabyte, as in the catalogue.
+#[test]
+fn a_model_download_size_reads_naturally_in_every_language() {
+    let _ = slint::platform::set_platform(Box::new(TestPlatform));
+    let window = MainWindow::new().unwrap();
+    let sizes = window.global::<SizeLabels>();
+    for locale in UiLocale::ALL {
+        let (whisper, parakeet) = match locale {
+            UiLocale::En => ("1.62 GB", "672 MB"),
+            UiLocale::Fr => ("1,62 Go", "672 Mo"),
+            UiLocale::Uk | UiLocale::Ru => ("1,62 ГБ", "672 МБ"),
+            UiLocale::De
+            | UiLocale::Es
+            | UiLocale::It
+            | UiLocale::PtBr
+            | UiLocale::Nl
+            | UiLocale::Pl => ("1,62 GB", "672 MB"),
+        };
+        slint::select_bundled_translation(locale.code()).unwrap();
+        // Some catalogues keep the unit on the line with a no-break space.
+        let shown = |megabytes| {
+            sizes
+                .invoke_model_download(megabytes)
+                .replace('\u{a0}', " ")
+        };
+        assert_eq!(shown(1620.), whisper, "{locale:?}");
+        assert_eq!(shown(672.), parakeet, "{locale:?}");
+    }
+}
+
 #[test]
 fn sizes_use_the_units_and_decimal_separator_of_the_language() {
     let _ = slint::platform::set_platform(Box::new(TestPlatform));

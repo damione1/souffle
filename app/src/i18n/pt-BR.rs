@@ -1,5 +1,6 @@
 use super::{
-    Counted, MessageStrings, NativeStrings, Notice, NotificationStrings, PillStrings, TrayStrings,
+    Counted, MessageStrings, NativeStrings, Notice, NotificationStrings, PillStrings,
+    StartupStrings, TrayStrings,
 };
 
 #[rustfmt::skip]
@@ -39,6 +40,17 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
         finalizing: "Finalizando…",
         reformulating: "Refinando…",
         too_short: "Curto demais, fale um pouco mais",
+        original_kept: "Não refinado, texto original mantido",
+        model_missing: "Nenhum modelo, baixe um em Ajustes",
+        model_not_ready: "O modelo ainda não está pronto, tente em instantes",
+        model_failed: "Erro no modelo, tente de novo em Ajustes",
+        microphone_denied: "Sem acesso ao microfone, abra o Soufflé",
+        microphone_unavailable: "O microfone não responde, ditado interrompido",
+        dictation_failed: "Não foi possível iniciar o ditado, tente de novo",
+        learned: "“{term}” adicionado ao dicionário",
+        undo: "Desfazer",
+        style_offer: "Refinar com “{style}” em {app}?",
+        use_style: "Ativar",
         words: Counted::ZeroOneOther {
             one: "{count} palavra",
             other: "{count} palavras",
@@ -50,6 +62,7 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
         finalizing_a11y: "Finalizando o ditado",
         reformulating_a11y: "Refinando o texto",
         too_short_a11y: "Ditado curto demais, nada foi colado",
+        original_kept_a11y: "O refinamento não foi concluído, o texto original foi mantido",
         shortcut_a11y: "Atalho de ditado: {key}",
     },
     notifications: NotificationStrings {
@@ -82,6 +95,7 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
     },
     messages: MessageStrings {
         meeting_title: "Reunião {day}/{month}/{year}",
+        date: "{day}/{month}/{year}",
         updated_to: "Atualizado para v{version}.",
         see_release_notes: "Veja as notas da versão no GitHub.",
         dictation_copied: "Texto do ditado copiado para a área de transferência.",
@@ -90,5 +104,24 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
         folder_picker_failed: "Não foi possível abrir o seletor de pastas: {error}",
         folder_picker_interrupted: "O seletor de pastas foi interrompido: {error}",
         export_interrupted: "O acompanhamento da exportação foi interrompido: {error}",
+        copy_failed: "Não foi possível copiar: {error}",
+        meeting_open_failed: "Não foi possível abrir a reunião: {error}",
+        meeting_rename_failed: "Não foi possível renomear a reunião: {error}",
+        history_delete_failed: "Não foi possível apagar este item: {error}",
+        notes_save_failed: "Não foi possível salvar as notas: {error}",
+        participants_save_failed: "Não foi possível alterar os participantes: {error}",
+        dictionary_save_failed: "Não foi possível adicionar a palavra ao dicionário: {error}",
+        recording_play_failed: "Não foi possível reproduzir a gravação: {error}",
+        sample_rate_reset_failed: "Não foi possível redefinir a taxa do microfone: {error}",
+        folder_open_failed: "Não foi possível abrir a pasta: {error}",
+        page_open_failed: "Não foi possível abrir a página da web: {error}",
+        calendar_event_missing: "Este evento não está mais na lista.",
+    },
+    startup: StartupStrings {
+        failed: "Não foi possível iniciar o Soufflé",
+        audio: "Não foi possível iniciar a captura de áudio. Feche alguns outros apps e abra o Soufflé novamente.",
+        engine: "Não foi possível iniciar o motor de transcrição. Feche alguns outros apps e abra o Soufflé novamente.",
+        database: "Não foi possível abrir o banco de dados com suas reuniões, seus ditados e seus ajustes. Nada foi apagado.",
+        logs: "Os arquivos de log com os detalhes estão nesta pasta:\n{folder}",
     },
 };

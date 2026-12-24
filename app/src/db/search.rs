@@ -1,9 +1,11 @@
+use std::collections::HashMap;
+
 use souffle_schema::sql::{
-    column::{RANK, SOURCE_ID, SOURCE_TYPE},
+    column::{CONTENT, RANK, SOURCE_ID, SOURCE_TYPE},
     table::TEXT_SEARCH,
 };
 
-use rusqlite::params;
+use rusqlite::{OptionalExtension, params};
 use serde::{Deserialize, Serialize};
 
 use crate::lock_ext::MutexExt;
@@ -22,7 +24,122 @@ pub struct SearchResult {
     pub rank: f64,
 }
 
+/// Words of an excerpt, enough to fill its line in the history.
+const EXCERPT_WORDS: i64 = 16;
+
+/// Words of an excerpt whose match would otherwise be past the end of that
+/// line: FTS5 starts at the beginning of the sentence when it can.
+const SHORT_EXCERPT_WORDS: i64 = 8;
+
+/// Characters of an excerpt sure to show in the narrowest window.
+const EXCERPT_LINE: usize = 55;
+
+/// Marks the end of each match in what FTS5 returns.
+const MATCH_END: &str = "\u{1}";
+
+/// Shortest last word that also finds the longer words it begins. One letter
+/// begins a word of nearly every meeting.
+const MIN_PREFIX_LETTERS: usize = 2;
+
+/// Free text from a search field, as an FTS5 expression. An apostrophe or an
+/// unpaired quote is a syntax error there, and `meeting` alone would match the
+/// source column of every meeting, so each word is quoted and only the indexed
+/// text is searched.
+pub struct ContentQuery(String);
+
+impl ContentQuery {
+    /// `None` when nothing in `typed` is part of a word.
+    pub fn parse(typed: &str) -> Option<Self> {
+        let words: Vec<&str> = typed
+            .split(|c: char| c.is_whitespace() || c.is_control())
+            .filter(|word| word.contains(char::is_alphanumeric))
+            .collect();
+        let last = words.last()?;
+        let letters = last.chars().filter(|c| c.is_alphanumeric()).count();
+        let prefix = if letters >= MIN_PREFIX_LETTERS {
+            "*"
+        } else {
+            ""
+        };
+        let quoted: Vec<String> = words
+            .iter()
+            .map(|word| format!("\"{}\"", word.replace('"', "\"\"")))
+            .collect();
+        Some(Self(format!("{CONTENT} : ({}{prefix})", quoted.join(" "))))
+    }
+}
+
+/// A row of the search index. The index may drop it at any time, when the text
+/// it holds is edited or deleted.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct IndexRow(i64);
+
+/// FTS5 repeats what was searched in its error messages, and those reach the
+/// log: only the error code is kept.
+fn index_error(error: &rusqlite::Error) -> String {
+    format!("Search index: {:?}", error.sqlite_error_code())
+}
+
 impl Database {
+    /// Every meeting and dictation whose text matches `query`.
+    pub(super) fn search_content(
+        &self,
+        query: &ContentQuery,
+    ) -> Result<HashMap<(SearchSource, String), IndexRow>, String> {
+        let conn = self.conn.acquire()?;
+        let mut stmt = conn
+            .prepare(&format!(
+                "SELECT ROWID, {SOURCE_TYPE}, {SOURCE_ID} FROM {TEXT_SEARCH}
+                 WHERE {TEXT_SEARCH} MATCH ?1"
+            ))
+            .map_err(|e| index_error(&e))?;
+        let rows = stmt
+            .query_map(params![query.0], |row| {
+                let source: String = row.get(1)?;
+                Ok((SearchSource::parse(&source), row.get(2)?, row.get(0)?))
+            })
+            .map_err(|e| index_error(&e))?
+            .collect::<Result<Vec<(Option<SearchSource>, String, i64)>, _>>()
+            .map_err(|e| index_error(&e))?;
+        Ok(rows
+            .into_iter()
+            .filter_map(|(source, id, row)| Some(((source?, id), IndexRow(row))))
+            .collect())
+    }
+
+    /// The words around what `query` matches in the text of `id`, on one line.
+    /// `None` when `row` no longer holds a text of `id` that matches.
+    pub(super) fn content_excerpt(
+        &self,
+        query: &ContentQuery,
+        row: IndexRow,
+        id: &str,
+    ) -> Result<Option<String>, String> {
+        let conn = self.conn.acquire()?;
+        let excerpts: Option<[String; 2]> = conn
+            .query_row(
+                &format!(
+                    "SELECT snippet({TEXT_SEARCH}, 0, '', ?4, '…', {EXCERPT_WORDS}),
+                            snippet({TEXT_SEARCH}, 0, '', ?4, '…', {SHORT_EXCERPT_WORDS})
+                     FROM {TEXT_SEARCH}
+                     WHERE {TEXT_SEARCH} MATCH ?1 AND ROWID = ?2 AND {SOURCE_ID} = ?3"
+                ),
+                params![query.0, row.0, id, MATCH_END],
+                |row| Ok([row.get(0)?, row.get(1)?]),
+            )
+            .optional()
+            .map_err(|e| index_error(&e))?;
+        let one_line = |text: String| text.split_whitespace().collect::<Vec<_>>().join(" ");
+        Ok(excerpts.map(|[long, short]| {
+            let long = one_line(long);
+            let in_sight = long
+                .rfind(MATCH_END)
+                .is_none_or(|end| long[..end].chars().count() <= EXCERPT_LINE);
+            let excerpt = if in_sight { long } else { one_line(short) };
+            excerpt.replace(MATCH_END, "")
+        }))
+    }
+
     /// Full-text search across meetings and dictation entries.
     /// Returns highlighted snippets with `<mark>` tags around matched terms.
     pub fn search_text(&self, query: &str, limit: i64) -> Result<Vec<SearchResult>, String> {

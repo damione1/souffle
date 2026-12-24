@@ -1,16 +1,29 @@
 use std::collections::HashSet;
+use std::sync::OnceLock;
+use std::time::Instant;
 
-use serde::{Deserialize, Serialize};
+use regex::Regex;
+use serde::Deserialize;
 use unicode_normalization::{UnicodeNormalization, char::is_combining_mark};
 
+use crate::apple_intelligence::{AppleIntelligenceError, DictationHelper};
 use crate::filter::{DictionaryEntry, pronunciation_aliases};
+use crate::lid::LanguageCode;
 use crate::settings::{
     AppBranchPolish, AppBranchRule, AppBranchTarget, AppSettings, DictationPolishTemplate,
+    PolishTemplateId,
 };
 
+use super::polish_fidelity::{check_is_rewrite, has_digits, is_spelled_number};
+use super::polish_prompt::{
+    check_answer, closing_rule, latitude, polish_request, shipped_style_skip, strip_answer_labels,
+    strip_copied_instructions,
+};
+use super::polish_repair::repair_answer;
 use super::{
-    SummarizeProgress, SummaryProviderKind, choose_summary_model, extract::extract_json_payload,
-    generate_with_provider, resolve_provider,
+    GenerationError, PolishFailure, PolishOutcome, PolishRejection, PolishSkip, SummarizeProgress,
+    SummaryProviderKind, apple_intelligence_available, choose_summary_model,
+    extract::extract_json_payload, generate_with_provider, resolve_provider, rewrite_models_with,
 };
 
 pub const TEMPLATE_CLEAN: &str = "clean";
@@ -20,14 +33,27 @@ pub const TEMPLATE_NO_FILLERS: &str = "no_fillers";
 pub const TEMPLATE_CHAT: &str = "chat";
 pub const TEMPLATE_CODE: &str = "code";
 
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DictationPolishResult {
+    /// What to paste: the rewrite when it was accepted, otherwise the input
+    /// after invisible-char stripping.
     pub text: String,
-    /// True when polish was skipped (disabled, blank input, or no provider).
-    pub skipped: bool,
-    /// Set when polish was attempted but failed; the returned text is the
-    /// pre-polish input (after invisible-char stripping).
-    pub warning: Option<String>,
+    pub outcome: PolishOutcome,
+    /// The template the rewrite used, or would have used.
+    pub style: Option<PolishTemplateId>,
+    pub provider: Option<SummaryProviderKind>,
+}
+
+impl DictationPolishResult {
+    /// `text` goes out as it is, for `outcome`.
+    pub fn kept(text: &str, outcome: PolishOutcome) -> Self {
+        Self {
+            text: text.to_string(),
+            outcome,
+            style: None,
+            provider: None,
+        }
+    }
 }
 
 #[derive(Debug, Deserialize)]
@@ -56,8 +82,11 @@ pub fn default_polish_templates() -> Vec<DictationPolishTemplate> {
         DictationPolishTemplate {
             id: TEMPLATE_EMAIL.to_string(),
             label: "Professional email".to_string(),
-            prompt: "Rewrite the dictation as a clear professional email. Fix grammar and \
-                      punctuation. Preserve the meaning and original language."
+            prompt: "Turn the dictation into a clear professional email with as few changes as \
+                      possible. Keep what each sentence says: do not add, remove or change an \
+                      action, and keep a request a request. Always fix grammar, capitals and \
+                      punctuation, with a mark at the end of every sentence. Replace wording \
+                      that is too familiar for work. Preserve the original language."
                 .to_string(),
         },
         DictationPolishTemplate {
@@ -115,9 +144,15 @@ const SUPERSEDED_CLEAN_PROMPTS: &[&str] = &[
      (French or English). Never add content that was not dictated.",
 ];
 
+const SUPERSEDED_EMAIL_PROMPTS: &[&str] = &[
+    "Rewrite the dictation as a clear professional email. Fix grammar and \
+     punctuation. Preserve the meaning and original language.",
+];
+
 fn superseded_default_prompts(id: &str) -> &'static [&'static str] {
     match id {
         TEMPLATE_CLEAN => SUPERSEDED_CLEAN_PROMPTS,
+        TEMPLATE_EMAIL => SUPERSEDED_EMAIL_PROMPTS,
         _ => &[],
     }
 }
@@ -203,17 +238,30 @@ impl<'a> AppBranchResolution<'a> {
         }
     }
 
+    /// Why nothing may reach the LLM, when nothing may.
+    fn skip(&self) -> Option<PolishSkip> {
+        match self {
+            Self::Raw { .. } => Some(PolishSkip::AppRule),
+            Self::Global {
+                reason: AppBranchFallback::PolishDisabled,
+                ..
+            } => Some(PolishSkip::Disabled),
+            Self::Rule { .. }
+            | Self::Global {
+                reason:
+                    AppBranchFallback::AppUnavailable
+                    | AppBranchFallback::NoMatch
+                    | AppBranchFallback::InvalidPattern
+                    | AppBranchFallback::MissingTemplate,
+                ..
+            } => None,
+        }
+    }
+
     /// False when nothing may reach the LLM, so callers skip provider
     /// probing and the "reformulating" HUD as well.
     pub fn polishes(&self) -> bool {
-        !matches!(
-            self,
-            Self::Raw { .. }
-                | Self::Global {
-                    reason: AppBranchFallback::PolishDisabled,
-                    ..
-                }
-        )
+        self.skip().is_none()
     }
 }
 
@@ -279,9 +327,9 @@ pub fn dictation_polish_applies(settings: &AppSettings, focused_app: Option<&str
     resolve_app_branch(settings, focused_app).polishes()
 }
 
-/// Returns immediately when polish does not apply to `focused_app` or the
-/// stripped input is blank. Callers can skip provider probing when this
-/// returns `Some`.
+/// Returns immediately when polish does not apply to `focused_app`, the
+/// stripped input is blank, or a shipped style leaves it as heard.
+/// Callers can skip provider probing when this returns `Some`.
 pub fn early_polish_dictation_result(
     settings: &AppSettings,
     raw_text: &str,
@@ -289,23 +337,25 @@ pub fn early_polish_dictation_result(
 ) -> Option<DictationPolishResult> {
     let stripped = strip_invisible_chars(raw_text);
 
-    if !dictation_polish_applies(settings, focused_app) {
-        return Some(DictationPolishResult {
-            text: stripped.trim().to_string(),
-            skipped: true,
-            warning: None,
-        });
+    let resolution = resolve_app_branch(settings, focused_app);
+    if let Some(skip) = resolution.skip() {
+        return Some(DictationPolishResult::kept(
+            stripped.trim(),
+            PolishOutcome::Skipped(skip),
+        ));
     }
 
     if is_blank_for_polish(&stripped) {
-        return Some(DictationPolishResult {
-            text: String::new(),
-            skipped: true,
-            warning: None,
-        });
+        return Some(DictationPolishResult::kept(
+            "",
+            PolishOutcome::Skipped(PolishSkip::BlankInput),
+        ));
     }
 
-    None
+    let template = resolution.template()?;
+    let prompt = effective_template_prompt(template).ok()?;
+    shipped_style_skip(&template.id, &prompt, &stripped)
+        .map(|skip| DictationPolishResult::kept(stripped.trim(), PolishOutcome::Skipped(skip)))
 }
 
 /// User-edited template prompts fall back to shipped defaults when cleared.
@@ -489,6 +539,17 @@ pub fn build_polish_user_prompt(
     dictionary: &[DictionaryEntry],
     focused_app: Option<&str>,
 ) -> String {
+    build_reminded_user_prompt(template_prompt, transcript, dictionary, focused_app, None)
+}
+
+/// `reminder` is a rule the model only follows right above the dictation.
+pub(super) fn build_reminded_user_prompt(
+    template_prompt: &str,
+    transcript: &str,
+    dictionary: &[DictionaryEntry],
+    focused_app: Option<&str>,
+    reminder: Option<&str>,
+) -> String {
     // Context first, transcript last, nothing after. Putting "Target app:"
     // after the transcript made Apple Intelligence echo it (or keep writing).
     let mut prompt = String::from(
@@ -510,6 +571,10 @@ pub fn build_polish_user_prompt(
         prompt.push_str(
             "\nMatch that app's usual tone and formatting conventions. Do not mention the app name in the output.",
         );
+    }
+    if let Some(reminder) = reminder {
+        prompt.push_str("\n\n");
+        prompt.push_str(reminder);
     }
     prompt.push_str("\n\nDictation transcript:\n---\n");
     prompt.push_str(transcript.trim());
@@ -546,15 +611,53 @@ fn find_ignore_ascii_case(hay: &str, needle: &str) -> Option<usize> {
     hay.to_ascii_lowercase().find(&needle.to_ascii_lowercase())
 }
 
+/// Words to compare with a marker. The recognizer may drop an apostrophe, so
+/// "app's" and "apps" are the same word.
+fn marker_words(text: &str) -> Vec<String> {
+    normalized_words(&text.replace(['\'', '’'], ""))
+}
+
+fn contains_run(words: &[String], run: &[String]) -> bool {
+    words.windows(run.len()).any(|window| window == run)
+}
+
+/// Enough words after a marker to reach past the name of the target app.
+const COPIED_WORDS: usize = 5;
+
+/// Where `output` starts copying the prompt at `marker`. The punctuation of a
+/// marker comes from the model, so once its words were dictated only the prompt
+/// text that follows, and was not dictated, tells a copy from the dictation.
+fn find_prompt_copy(
+    output: &str,
+    marker: &str,
+    said: &[String],
+    prompt: &[String],
+) -> Option<usize> {
+    let marker_run = marker_words(marker);
+    if !contains_run(said, &marker_run) {
+        return find_ignore_ascii_case(output, marker);
+    }
+    output
+        .to_ascii_lowercase()
+        .match_indices(&marker.to_ascii_lowercase())
+        .map(|(idx, _)| idx)
+        .find(|idx| {
+            let mut run = marker_words(&output[*idx..]);
+            run.truncate(marker_run.len() + COPIED_WORDS);
+            run.len() == marker_run.len() + COPIED_WORDS
+                && run.iter().any(|word| !said.contains(word))
+                && contains_run(prompt, &run)
+        })
+}
+
 /// Drop instruction text the model copied out of the user prompt. Markers
 /// that were actually dictated are left alone.
-fn strip_prompt_leakage(output: &str, transcript: &str) -> String {
+fn strip_prompt_leakage(output: &str, transcript: &str, prompt: &str) -> String {
+    let said = marker_words(transcript);
+    let prompt = marker_words(prompt);
     let mut cut = output.len();
     for marker in PROMPT_LEAK_MARKERS {
-        if find_ignore_ascii_case(transcript, marker).is_some() {
-            continue;
-        }
-        if let Some(idx) = find_ignore_ascii_case(output, marker) {
+        if let Some(idx) = find_prompt_copy(output, marker, &said, &prompt) {
             cut = cut.min(idx);
         }
     }
@@ -575,7 +678,7 @@ fn strip_prompt_leakage(output: &str, transcript: &str) -> String {
     kept
 }
 
-fn word_count(text: &str) -> usize {
+pub(super) fn word_count(text: &str) -> usize {
     text.split_whitespace()
         .filter(|word| word.chars().any(char::is_alphanumeric))
         .count()
@@ -588,7 +691,7 @@ fn expanded_too_much(input: &str, output: &str) -> bool {
 }
 
 /// Splits text into lowercase, accent-insensitive lexical tokens.
-fn normalized_words(text: &str) -> Vec<String> {
+pub(super) fn normalized_words(text: &str) -> Vec<String> {
     let mut words = Vec::new();
     let mut word = String::new();
     for ch in text.nfd().filter(|ch| !is_combining_mark(*ch)) {
@@ -607,20 +710,37 @@ fn normalized_words(text: &str) -> Vec<String> {
 }
 
 /// Returns whether a normalized token is removable speech filler.
-fn is_filler_word(word: &str) -> bool {
+pub(super) fn is_filler_word(word: &str) -> bool {
     matches!(word, "um" | "uh" | "erm" | "euh" | "hum" | "hmm" | "like")
 }
 
 /// Recognizes a sentence that opens with a command retracting prior content.
-fn starts_with_self_correction(words: &[String]) -> bool {
+pub(super) fn starts_with_self_correction(words: &[String]) -> bool {
     matches!(
         words,
         [first, second, ..]
             if matches!(
                 (first.as_str(), second.as_str()),
-                ("scratch", "that") | ("no", "wait") | ("non", "attends") | ("never", "mind")
+                ("scratch", "that")
+                    | ("no", "wait")
+                    | ("no", "sorry")
+                    | ("non", "attends")
+                    | ("non", "pardon")
+                    | ("never", "mind")
             )
     )
+}
+
+/// The text before and after the last command that takes something back,
+/// whatever marks the recognizer put in it: "non, attends".
+pub(super) fn split_at_last_self_correction(text: &str) -> Option<(&str, &str)> {
+    static WORD: OnceLock<Regex> = OnceLock::new();
+    let word = WORD.get_or_init(|| Regex::new(r"[\p{L}\p{N}]+").expect("word regex"));
+    let words: Vec<_> = word.find_iter(text).collect();
+    let command = words.windows(2).rev().find(|pair| {
+        starts_with_self_correction(&[pair[0], pair[1]].map(|word| word.as_str().to_lowercase()))
+    })?;
+    Some((&text[..command[0].start()], &text[command[1].end()..]))
 }
 
 /// Recognizes a standalone correction command with no replacement content.
@@ -663,10 +783,11 @@ fn required_sentence_words(words: &[String]) -> &[String] {
 }
 
 /// Detects a source sentence whose substantive or distinctive content vanished.
+/// The words that `may_go` do not count.
 fn dropped_substantive_sentence(
     input: &str,
     output_words: &HashSet<String>,
-    allow_filler_removal: bool,
+    may_go: &impl Fn(&str) -> bool,
 ) -> bool {
     let sentences = normalized_sentences(input);
 
@@ -678,7 +799,7 @@ fn dropped_substantive_sentence(
         let words: Vec<&str> = required_sentence_words(&sentence.words)
             .iter()
             .map(String::as_str)
-            .filter(|word| !allow_filler_removal || !is_filler_word(word))
+            .filter(|word| !may_go(word))
             .collect();
         if words.len() < 2 {
             return false;
@@ -714,7 +835,7 @@ fn dropped_substantive_sentence(
 }
 
 /// Returns source words that the selected template is required to retain.
-fn retained_input_words(input: &str, allow_filler_removal: bool) -> Vec<String> {
+fn retained_input_words(input: &str, may_go: &impl Fn(&str) -> bool) -> Vec<String> {
     let sentences = normalized_sentences(input);
     let mut retained = Vec::new();
     for (index, sentence) in sentences.iter().enumerate() {
@@ -724,7 +845,7 @@ fn retained_input_words(input: &str, allow_filler_removal: bool) -> Vec<String> 
         retained.extend(
             required_sentence_words(&sentence.words)
                 .iter()
-                .filter(|word| !allow_filler_removal || !is_filler_word(word))
+                .filter(|word| !may_go(word))
                 .cloned(),
         );
     }
@@ -760,7 +881,8 @@ fn is_english_contraction(pair: &[String]) -> bool {
     pair[1] == "t"
         && matches!(
             pair[0].as_str(),
-            "aren"
+            "ain"
+                | "aren"
                 | "can"
                 | "couldn"
                 | "didn"
@@ -792,13 +914,34 @@ fn contains_negation(text: &str, words: &[String]) -> bool {
         || (contains_french_n_apostrophe(text) && words.iter().any(|word| word == "n"))
 }
 
+/// Whether `answered` denies something and `said` nothing. "Ne" alone does not
+/// count: speech drops it, as in "j'ai plus le temps".
+pub(super) fn gains_negation(said: &[String], answered: &[String]) -> bool {
+    let denies = |words: &[String]| {
+        words
+            .iter()
+            .any(|word| word != "ne" && is_explicit_negation_word(word))
+            || words.windows(2).any(is_english_contraction)
+    };
+    // "Nan" and "nah" are spoken forms of "no", and the recognizer may write
+    // "dont" for "don't".
+    let is_unmarked = |word: &String| {
+        matches!(word.as_str(), "nan" | "nah" | "nope")
+            || word
+                .strip_suffix('t')
+                .is_some_and(|stem| is_english_contraction(&[stem.to_string(), "t".to_string()]))
+    };
+    denies(answered) && !denies(said) && !said.iter().any(is_unmarked)
+}
+
 fn is_negation_component(word: &str) -> bool {
     is_explicit_negation_word(word)
         || word == "n"
         || word == "t"
         || matches!(
             word,
-            "aren"
+            "ain"
+                | "aren"
                 | "can"
                 | "couldn"
                 | "didn"
@@ -859,77 +1002,168 @@ fn negation_count(text: &str, words: &[String]) -> usize {
     english + french_strong + french_lead
 }
 
-/// Splits provider output into clauses so a negation retained for one
-/// instruction cannot mask a negation dropped from another one.
-fn normalized_clauses(output: &str) -> Vec<Vec<String>> {
+struct NormalizedClause<'a> {
+    raw_sentence: &'a str,
+    words: Vec<String>,
+    /// A self-correction follows it and may have cancelled it.
+    taken_back: bool,
+}
+
+/// Splits text into clauses so a negation retained for one instruction cannot
+/// mask a negation dropped from another one. Source and output must both go
+/// through here: comparing a whole sentence with a clause rejects correct text.
+fn normalized_clauses<'a>(sentences: &[NormalizedSentence<'a>]) -> Vec<NormalizedClause<'a>> {
     let mut clauses = Vec::new();
-    for sentence in normalized_sentences(output) {
-        let mut current = Vec::new();
-        for word in sentence.words {
-            if matches!(
+    for (index, sentence) in sentences.iter().enumerate() {
+        let retracted = is_retraction_or_retracted(sentences, index);
+        for words in sentence.words.split(|word| {
+            matches!(
                 word.as_str(),
                 "and" | "but" | "then" | "et" | "mais" | "puis"
-            ) {
-                if !current.is_empty() {
-                    clauses.push(std::mem::take(&mut current));
-                }
-            } else {
-                current.push(word);
-            }
-        }
-        if !current.is_empty() {
-            clauses.push(current);
+            )
+        }) {
+            let (taken_back, settled) = split_at_self_corrections(words);
+            clauses.extend(
+                taken_back
+                    .into_iter()
+                    .map(|words| (words, true))
+                    .chain([(settled, retracted)])
+                    .filter(|(words, _)| !words.is_empty())
+                    .map(|(words, taken_back)| NormalizedClause {
+                        raw_sentence: sentence.raw,
+                        words: words.to_vec(),
+                        taken_back,
+                    }),
+            );
         }
     }
     clauses
 }
 
+/// Separates what each self-correction command of a clause takes back from what
+/// follows the last one.
+fn split_at_self_corrections(words: &[String]) -> (Vec<&[String]>, &[String]) {
+    let mut taken_back = Vec::new();
+    let mut rest = words;
+    while let Some(index) =
+        (0..rest.len()).find(|&index| starts_with_self_correction(&rest[index..]))
+    {
+        taken_back.push(&rest[..index]);
+        rest = &rest[index + 2..];
+    }
+    (taken_back, rest)
+}
+
+fn first_negation(raw_sentence: &str, words: &[String]) -> Option<usize> {
+    let has_n_apostrophe = contains_french_n_apostrophe(raw_sentence);
+    (0..words.len()).find(|&index| {
+        is_explicit_negation_word(&words[index])
+            || (has_n_apostrophe && words[index] == "n")
+            || words
+                .get(index..index + 2)
+                .is_some_and(is_english_contraction)
+    })
+}
+
+/// The word a clause negates: the one after "ne" or "not", but the one before a
+/// "pas" or a "no" that stands alone.
+fn negated_word<'a>(clause: &'a NormalizedClause<'_>) -> Option<&'a str> {
+    let words = &clause.words;
+    let position = first_negation(clause.raw_sentence, words)?;
+    // "Ne l'envoie pas" without its negation is "envoie-le", so these pronouns
+    // do not tell whether the negated words are still there.
+    let is_negated = |word: &&String| {
+        !is_negation_component(word) && !matches!(word.as_str(), "l" | "m" | "me" | "te")
+    };
+    let before = words[..position].iter().rev().find(is_negated);
+    let after = words[position..].iter().find(is_negated);
+    let word = match words[position].as_str() {
+        "pas" | "jamais" | "rien" | "aucun" | "aucune" | "no" | "nothing" | "nobody" | "none" => {
+            before.or(after)
+        }
+        _ => after.or(before),
+    };
+    word.map(String::as_str)
+}
+
+/// A self-correction cancels the negation it takes back when the output drops
+/// the negated word, or only says it where the dictation did not negate it.
+fn negation_outlives_self_correction(
+    taken_back: &NormalizedClause<'_>,
+    input_clauses: &[NormalizedClause<'_>],
+    output_clauses: &[NormalizedClause<'_>],
+) -> bool {
+    let Some(negated) = negated_word(taken_back) else {
+        return false;
+    };
+    let mentions = |clause: &NormalizedClause<'_>| -> usize {
+        clause.words.iter().filter(|word| *word == negated).count()
+    };
+    let not_negated: usize = input_clauses
+        .iter()
+        .filter(|clause| negated_word(clause) != Some(negated))
+        .map(mentions)
+        .sum();
+    output_clauses.iter().map(mentions).sum::<usize>() > not_negated
+}
+
+/// Weighs the words next to the first negation, the closest ones the most.
+/// Punctuation added by the model can split a long source clause, so words far
+/// from the negation say nothing about which output clause must carry it.
+fn negation_anchors<'a>(raw_sentence: &str, words: &'a [String]) -> Vec<(&'a str, usize)> {
+    let Some(position) = first_negation(raw_sentence, words) else {
+        return Vec::new();
+    };
+    let is_anchor = |word: &&String| !is_negation_component(word);
+    let before = words[..position].iter().rev().find(is_anchor);
+    let after = words[position..].iter().filter(is_anchor);
+    before
+        .map(|word| (word.as_str(), 3))
+        .into_iter()
+        .chain(after.map(String::as_str).zip([4, 2, 1]))
+        .collect()
+}
+
 fn negation_lost_by_instruction(input: &str, output: &str, allow_filler_removal: bool) -> bool {
-    let input_sentences = normalized_sentences(input);
-    let output_clauses = normalized_clauses(output);
+    let mut input_clauses = normalized_clauses(&normalized_sentences(input));
+    if allow_filler_removal {
+        for clause in &mut input_clauses {
+            clause.words.retain(|word| !is_filler_word(word));
+        }
+    }
+    let output_clauses = normalized_clauses(&normalized_sentences(output));
     let output_negations: usize = output_clauses
         .iter()
-        .map(|clause| negation_count(output, clause))
+        .map(|clause| negation_count(clause.raw_sentence, &clause.words))
         .sum();
     let mut required_negations = 0;
 
-    for (index, sentence) in input_sentences.iter().enumerate() {
-        if is_retraction_or_retracted(&input_sentences, index) {
+    for clause in &input_clauses {
+        if !contains_negation(clause.raw_sentence, &clause.words) {
             continue;
         }
-        let words: Vec<String> = required_sentence_words(&sentence.words)
-            .iter()
-            .filter(|word| !allow_filler_removal || !is_filler_word(word))
-            .cloned()
-            .collect();
-        if !contains_negation(sentence.raw, &words) {
+        if !clause.taken_back {
+            required_negations += 1;
+        } else if !negation_outlives_self_correction(clause, &input_clauses, &output_clauses) {
             continue;
         }
-        required_negations += 1;
 
-        let anchors: HashSet<&str> = words
-            .iter()
-            .map(String::as_str)
-            .filter(|word| !is_negation_component(word))
-            .collect();
-        let best_overlap = output_clauses
-            .iter()
-            .map(|clause| {
-                clause
-                    .iter()
-                    .filter(|word| anchors.contains(word.as_str()))
-                    .count()
-            })
-            .max()
-            .unwrap_or(0);
+        let anchors = negation_anchors(clause.raw_sentence, &clause.words);
+        if anchors.is_empty() {
+            continue;
+        }
+        let overlap = |clause: &NormalizedClause<'_>| -> usize {
+            anchors
+                .iter()
+                .filter(|(anchor, _)| clause.words.iter().any(|word| word == anchor))
+                .map(|(_, weight)| weight)
+                .sum()
+        };
+        let best_overlap = output_clauses.iter().map(overlap).max().unwrap_or(0);
         if best_overlap == 0
             || !output_clauses.iter().any(|clause| {
-                clause
-                    .iter()
-                    .filter(|word| anchors.contains(word.as_str()))
-                    .count()
-                    == best_overlap
-                    && contains_negation(output, clause)
+                overlap(clause) == best_overlap
+                    && contains_negation(clause.raw_sentence, &clause.words)
             })
         {
             return true;
@@ -942,10 +1176,15 @@ fn negation_lost_by_instruction(input: &str, output: &str, allow_filler_removal:
 /// The clean templates may repair individual words, but they must not silently
 /// lose a substantive sentence or produce an obvious low-overlap rewrite such
 /// as a whole-language translation. Filler words are excluded only for the
-/// template that explicitly permits removing them.
+/// template that explicitly permits removing them, spelled numbers only when
+/// the output has digits.
 fn clean_polish_lost_content(input: &str, output: &str, allow_filler_removal: bool) -> bool {
-    let input_words = retained_input_words(input, allow_filler_removal);
     let output_word_list = normalized_words(output);
+    let in_digits = has_digits(&output_word_list);
+    let may_go = |word: &str| {
+        (allow_filler_removal && is_filler_word(word)) || (in_digits && is_spelled_number(word))
+    };
+    let input_words = retained_input_words(input, &may_go);
     let output_words: HashSet<String> = output_word_list.iter().cloned().collect();
     if input_words.is_empty() || output_words.is_empty() {
         return !input_words.is_empty();
@@ -963,7 +1202,7 @@ fn clean_polish_lost_content(input: &str, output: &str, allow_filler_removal: bo
         return true;
     }
 
-    dropped_substantive_sentence(input, &output_words, allow_filler_removal)
+    dropped_substantive_sentence(input, &output_words, &may_go)
 }
 
 /// Applies the template-specific expansion and content-preservation checks.
@@ -972,15 +1211,20 @@ fn guard_polish_content(
     template_prompt: &str,
     input: &str,
     output: &str,
-) -> Result<String, &'static str> {
-    let output = clamp_polish_expansion(template_id, input, output);
+) -> Result<String, PolishRejection> {
+    let clamped = clamp_polish_expansion(template_id, input, output);
+    // The clamp found nothing to keep and fell back to the input.
+    if clamped != output && clamped == input.trim() {
+        return Err(PolishRejection::Expansion);
+    }
+    let output = clamped;
     if matches!(template_id, TEMPLATE_CLEAN | TEMPLATE_NO_FILLERS)
         && default_polish_templates().into_iter().any(|template| {
             template.id == template_id && template.prompt.trim() == template_prompt.trim()
         })
         && clean_polish_lost_content(input, &output, template_id == TEMPLATE_NO_FILLERS)
     {
-        Err("Dictation polish dropped source content; using raw text")
+        Err(PolishRejection::ContentDropped)
     } else {
         Ok(output)
     }
@@ -1034,14 +1278,101 @@ fn polish_system_prompt(provider: SummaryProviderKind) -> &'static str {
     }
 }
 
+/// What has to be ready for the rewrite of a dictation that is starting.
+#[derive(Debug, PartialEq, Eq)]
+enum Prewarm {
+    AppleIntelligence { system_prompt: String },
+    Ollama { model: String },
+}
+
+/// `None` when a dictation into `focused_app` will not be rewritten.
+/// `previous` is the last dictation: the instructions follow its language,
+/// and two dictations in a row are usually in the same one.
+async fn plan_prewarm(
+    settings: &AppSettings,
+    apple_available: bool,
+    focused_app: Option<&str>,
+    previous: Option<&str>,
+) -> Option<Prewarm> {
+    let resolution = resolve_app_branch(settings, focused_app);
+    if !resolution.polishes() {
+        return None;
+    }
+    let template = resolution.template()?;
+    let template_prompt = effective_template_prompt(template).ok()?;
+    let models = rewrite_models_with(settings, apple_available).await;
+    let model = choose_summary_model(settings, &models).ok()?;
+    let provider = models.iter().find(|known| known.id == model)?.provider;
+    Some(match provider {
+        SummaryProviderKind::AppleIntelligence => Prewarm::AppleIntelligence {
+            system_prompt: polish_request(
+                &template.id,
+                &template_prompt,
+                previous.unwrap_or_default(),
+                &[],
+                focused_app,
+                polish_system_prompt(provider),
+            )
+            .system
+            .into_owned(),
+        },
+        SummaryProviderKind::Ollama => Prewarm::Ollama { model },
+    })
+}
+
+/// Load the model while the user is still speaking, so the wait at the end is
+/// only for the rewrite. Starts nothing where dictations are pasted as heard.
+pub async fn prewarm_dictation_polish(
+    settings: &AppSettings,
+    focused_app: Option<&str>,
+    previous: Option<&str>,
+) {
+    let plan = plan_prewarm(
+        settings,
+        apple_intelligence_available(),
+        focused_app,
+        previous,
+    )
+    .await;
+    match plan {
+        None => {}
+        Some(Prewarm::AppleIntelligence { system_prompt }) => {
+            DictationHelper::shared().prewarm(system_prompt);
+        }
+        Some(Prewarm::Ollama { model }) => {
+            if let Err(error) = super::ollama::load_model(&settings.ollama_url, &model).await {
+                tracing::warn!(model = %model, error = %error, "Dictation polish model was not loaded ahead");
+            }
+        }
+    }
+}
+
+/// How the rewrite ends when the request brought nothing back.
+fn outcome_of_failed_request(error: &GenerationError) -> PolishOutcome {
+    match error {
+        GenerationError::Apple(AppleIntelligenceError::Timeout(_)) => PolishOutcome::TimedOut,
+        GenerationError::Apple(
+            AppleIntelligenceError::ProcessFailure(_)
+            | AppleIntelligenceError::FatalBridge(_)
+            | AppleIntelligenceError::ContextOverflow(_)
+            | AppleIntelligenceError::GuardrailViolation(_)
+            | AppleIntelligenceError::UnsupportedLanguage(_)
+            | AppleIntelligenceError::Provider(_),
+        )
+        | GenerationError::Provider(_) => PolishOutcome::Error(PolishFailure::RequestFailed),
+    }
+}
+
 /// Apply LLM polish when enabled and a provider is available. On failure, returns
-/// the stripped input with a warning so paste/history still succeed.
+/// the stripped input with the reason, so paste and history still succeed.
+/// Apple Intelligence gives up at `deadline`; the caller bounds the rest.
 pub async fn polish_dictation_text(
     settings: &AppSettings,
     raw_text: &str,
     available_models: &[super::SummaryModelDescriptor],
     dictionary: &[DictionaryEntry],
     focused_app: Option<&str>,
+    deadline: Instant,
 ) -> DictationPolishResult {
     let stripped = strip_invisible_chars(raw_text);
 
@@ -1061,13 +1392,18 @@ pub async fn polish_dictation_text(
             tracing::debug!(?reason, "App branch uses global polish template");
         }
     }
+    let input = stripped.trim();
     let Some(template) = resolution.template() else {
-        return DictationPolishResult {
-            text: stripped.trim().to_string(),
-            skipped: true,
-            warning: Some("No dictation polish template configured".into()),
-        };
+        return DictationPolishResult::kept(input, PolishOutcome::Error(PolishFailure::NoTemplate));
     };
+    let style = PolishTemplateId(template.id.clone());
+    let failed =
+        |failure: PolishFailure, provider: Option<SummaryProviderKind>| DictationPolishResult {
+            text: input.to_string(),
+            outcome: PolishOutcome::Error(failure),
+            style: Some(style.clone()),
+            provider,
+        };
 
     let model = match choose_summary_model(settings, available_models) {
         Ok(model) => model,
@@ -1075,11 +1411,7 @@ pub async fn polish_dictation_text(
             // Silence here is what made this look like a broken feature: polish
             // was on, nothing happened, and nothing was written down.
             tracing::warn!(reason = err.message(), "Dictation polish skipped");
-            return DictationPolishResult {
-                text: stripped.trim().to_string(),
-                skipped: true,
-                warning: Some(err.message().to_string()),
-            };
+            return failed(PolishFailure::from(&err), None);
         }
     };
 
@@ -1087,35 +1419,31 @@ pub async fn polish_dictation_text(
         Ok(provider) => provider,
         Err(err) => {
             tracing::warn!(model = %model, error = %err, "Dictation polish provider unusable");
-            return DictationPolishResult {
-                text: stripped.trim().to_string(),
-                skipped: true,
-                warning: Some(err),
-            };
+            return failed(PolishFailure::ProviderUnusable, None);
         }
     };
 
-    let template_prompt = match effective_template_prompt(template) {
-        Ok(prompt) => prompt,
-        Err(warning) => {
-            return DictationPolishResult {
-                text: stripped.trim().to_string(),
-                skipped: true,
-                warning: Some(warning),
-            };
-        }
+    let Ok(template_prompt) = effective_template_prompt(template) else {
+        return failed(PolishFailure::EmptyTemplatePrompt, Some(provider));
     };
 
-    let prompt = build_polish_user_prompt(&template_prompt, &stripped, dictionary, focused_app);
+    let request = polish_request(
+        &template.id,
+        &template_prompt,
+        &stripped,
+        dictionary,
+        focused_app,
+        polish_system_prompt(provider),
+    );
     let no_op = |_: SummarizeProgress| {};
     let raw = match generate_with_provider(
         provider,
-        super::apple::RequestPurpose::DictationPolish,
+        super::apple::RequestPurpose::DictationPolish { deadline },
         &model,
         &settings.ollama_url,
-        polish_system_prompt(provider),
-        prompt,
-        0.1,
+        &request.system,
+        request.user.clone(),
+        request.temperature,
         super::ollama::polish_budget(super::estimate_tokens(&stripped)),
         &no_op,
         false,
@@ -1126,67 +1454,107 @@ pub async fn polish_dictation_text(
         Err(err) => {
             tracing::warn!(model = %model, error = %err, "Dictation polish request failed");
             return DictationPolishResult {
-                text: stripped.trim().to_string(),
-                skipped: false,
-                warning: Some(err.to_string()),
+                text: input.to_string(),
+                outcome: outcome_of_failed_request(&err),
+                style: Some(style),
+                provider: Some(provider),
             };
         }
     };
 
-    match parse_polish_response(&raw) {
-        Ok(text) => {
-            let text = super::formatters::apply_post_polish_formatters(&text);
-            let text = strip_prompt_leakage(&text, &stripped);
-            let text = match guard_polish_content(
-                template.id.as_str(),
-                &template_prompt,
-                &stripped,
-                &text,
-            ) {
-                Ok(text) => text,
-                Err(warning) => {
-                    tracing::warn!(model = %model, warning, "Dictation polish rejected");
-                    return DictationPolishResult {
-                        text: stripped.trim().to_string(),
-                        skipped: false,
-                        warning: Some(warning.to_string()),
-                    };
-                }
-            };
-            if text.trim().is_empty() {
-                DictationPolishResult {
-                    text: stripped.trim().to_string(),
-                    skipped: false,
-                    warning: Some("Dictation polish returned empty text".into()),
-                }
-            } else {
-                DictationPolishResult {
-                    text,
-                    skipped: false,
-                    warning: None,
-                }
-            }
-        }
-        Err(err) => DictationPolishResult {
-            text: stripped.trim().to_string(),
-            skipped: false,
-            warning: Some(err),
-        },
+    let (text, outcome) = judge_polish_response(
+        template.id.as_str(),
+        &template_prompt,
+        &request.user,
+        request.instructed_in,
+        &stripped,
+        &raw,
+    );
+    if outcome.kept_original_after_attempt() {
+        tracing::warn!(model = %model, reason = outcome.reason(), "Dictation polish not applied");
     }
+    DictationPolishResult {
+        text,
+        outcome,
+        style: Some(style),
+        provider: Some(provider),
+    }
+}
+
+/// What a provider's answer does to `input`: the text to paste, and whether
+/// it is the rewrite or the input kept for a named reason. `prompt` is the user
+/// prompt it answers and `instructed_in` the language of the instructions, when
+/// they were per language.
+fn judge_polish_response(
+    template_id: &str,
+    template_prompt: &str,
+    prompt: &str,
+    instructed_in: Option<LanguageCode>,
+    input: &str,
+    raw: &str,
+) -> (String, PolishOutcome) {
+    let kept = |outcome| (input.trim().to_string(), outcome);
+    let Ok(text) = parse_polish_response(raw) else {
+        return kept(PolishOutcome::Error(PolishFailure::InvalidResponse));
+    };
+    let text = super::formatters::apply_post_polish_formatters(&text);
+    let text = match instructed_in {
+        Some(language) => strip_answer_labels(template_id, language, &text, input),
+        None => text,
+    };
+    let text = strip_prompt_leakage(&text, input, prompt);
+    let text = match instructed_in {
+        Some(language) => strip_copied_instructions(language, &text, input, prompt),
+        None => text,
+    };
+    let text = match closing_rule(template_id, template_prompt) {
+        Some(rule) => match repair_answer(rule, instructed_in, input, &text) {
+            Ok(text) => text,
+            Err(rejection) => return kept(PolishOutcome::Rejected(rejection)),
+        },
+        None => text,
+    };
+    if let Some(Err(rejection)) = instructed_in.map(|language| check_answer(language, input, &text))
+    {
+        return kept(PolishOutcome::Rejected(rejection));
+    }
+    let text = match guard_polish_content(template_id, template_prompt, input, &text) {
+        Ok(text) => text,
+        Err(rejection) => return kept(PolishOutcome::Rejected(rejection)),
+    };
+    if text.trim().is_empty() {
+        return kept(PolishOutcome::Error(PolishFailure::EmptyResponse));
+    }
+    if let Some((latitude, language)) = latitude(template_id, template_prompt).zip(instructed_in)
+        && let Err(rejection) = check_is_rewrite(latitude, language, input, &text)
+    {
+        return kept(PolishOutcome::Rejected(rejection));
+    }
+    let outcome = if text.trim() == input.trim() {
+        PolishOutcome::Unchanged
+    } else {
+        PolishOutcome::Changed
+    };
+    (text, outcome)
 }
 
 #[cfg(test)]
 mod tests {
     use super::{
-        SUPERSEDED_CLEAN_PROMPTS, TEMPLATE_BULLETS, TEMPLATE_CLEAN, TEMPLATE_EMAIL,
-        TEMPLATE_NO_FILLERS, build_polish_user_prompt, clamp_polish_expansion,
-        default_polish_templates, early_polish_dictation_result, effective_template_prompt,
-        guard_polish_content, is_blank_for_polish, is_own_app_name, merge_polish_templates,
-        parse_polish_response, strip_invisible_chars, strip_prompt_leakage,
+        PROMPT_LEAK_MARKERS, SUPERSEDED_CLEAN_PROMPTS, TEMPLATE_BULLETS, TEMPLATE_CHAT,
+        TEMPLATE_CLEAN, TEMPLATE_CODE, TEMPLATE_EMAIL, TEMPLATE_NO_FILLERS,
+        build_polish_user_prompt, clamp_polish_expansion, default_polish_templates,
+        early_polish_dictation_result, effective_template_prompt, guard_polish_content,
+        is_blank_for_polish, is_own_app_name, judge_polish_response, merge_polish_templates,
+        parse_polish_response, polish_request, strip_invisible_chars, strip_prompt_leakage,
         superseded_default_prompts,
     };
     use crate::filter::DictionaryEntry;
+    use crate::lid::LanguageCode;
     use crate::settings::{AppSettings, DictationPolishTemplate};
+    use crate::summary::{
+        PolishFailure, PolishOutcome, PolishRejection, PolishSkip, SummaryProviderKind,
+    };
 
     #[test]
     fn app_branch_shared_chat_and_code_presets_are_available() {
@@ -1429,8 +1797,14 @@ mod tests {
                 .id,
             "bullets"
         );
-        assert!(early_polish_dictation_result(&settings, "Hello", Some("Mail")).is_none());
-        assert!(early_polish_dictation_result(&settings, "Hello", Some("Notes")).is_some());
+        assert!(
+            early_polish_dictation_result(&settings, "See you tomorrow morning", Some("Mail"))
+                .is_none()
+        );
+        assert!(
+            early_polish_dictation_result(&settings, "See you tomorrow morning", Some("Notes"))
+                .is_some()
+        );
     }
 
     #[test]
@@ -1467,6 +1841,77 @@ mod tests {
         ));
     }
 
+    fn later() -> std::time::Instant {
+        std::time::Instant::now() + std::time::Duration::from_secs(60)
+    }
+
+    /// SOU-336 AC3: what starts a helper is the plan, and there is none where
+    /// dictations are pasted as heard.
+    #[tokio::test]
+    async fn only_an_app_whose_dictations_are_rewritten_gets_a_model_ready() {
+        use super::{Prewarm, plan_prewarm};
+        use crate::settings::AppBranchPolish;
+
+        const FRENCH: &str = "n'oublie pas de relire le contrat avant la réunion";
+        let plan = async |enabled: bool, terminal: AppBranchPolish, app: &str, previous| {
+            let settings = AppSettings {
+                dictation_polish_enabled: enabled,
+                dictation_app_branches: vec![branch_with("Terminal", "code", terminal)],
+                ..AppSettings::default()
+            };
+            plan_prewarm(&settings, true, Some(app), previous).await
+        };
+
+        for (enabled, terminal, app) in [
+            (false, AppBranchPolish::Inherit, "Mail"),
+            (false, AppBranchPolish::Inherit, "Terminal"),
+            (true, AppBranchPolish::Never, "Terminal"),
+        ] {
+            let planned = plan(enabled, terminal, app, Some(FRENCH)).await;
+            assert_eq!(planned, None, "{app}, rewrite on: {enabled}");
+        }
+
+        for (previous, instructions) in [
+            (Some(FRENCH), "Tu corriges le texte brut"),
+            (
+                Some("please read the contract before the meeting"),
+                "You correct the raw text",
+            ),
+            (None, super::super::apple::DICTATION_POLISH_SYSTEM_PROMPT),
+        ] {
+            let planned = plan(true, AppBranchPolish::Never, "Mail", previous).await;
+            let Some(Prewarm::AppleIntelligence { system_prompt }) = planned else {
+                panic!("Mail is rewritten: {planned:?}");
+            };
+            assert!(system_prompt.starts_with(instructions), "{system_prompt}");
+        }
+    }
+
+    /// SOU-336 AC1: the history says the budget ran out, not that a request failed.
+    #[test]
+    fn only_a_spent_budget_ends_as_a_timeout() {
+        use super::super::GenerationError;
+        use super::outcome_of_failed_request;
+        use crate::apple_intelligence::AppleIntelligenceError as Error;
+
+        let failed = PolishOutcome::Error(PolishFailure::RequestFailed);
+        for (error, outcome) in [
+            (Error::Timeout("spent".into()), PolishOutcome::TimedOut),
+            (Error::ProcessFailure("signal 6".into()), failed),
+            (Error::FatalBridge("no executable".into()), failed),
+            (Error::GuardrailViolation("refused".into()), failed),
+        ] {
+            assert_eq!(
+                outcome_of_failed_request(&GenerationError::Apple(error)),
+                outcome
+            );
+        }
+        assert_eq!(
+            outcome_of_failed_request(&GenerationError::Provider("offline".into())),
+            failed
+        );
+    }
+
     #[tokio::test]
     async fn app_override_never_pastes_raw_without_reaching_a_provider() {
         let settings = AppSettings {
@@ -1481,20 +1926,22 @@ mod tests {
         };
         let early = early_polish_dictation_result(&settings, " ls -la\u{200b} ", Some("Terminal"))
             .expect("forced-off app skips before provider probing");
-        assert!(early.skipped);
+        assert_eq!(early.outcome, PolishOutcome::Skipped(PolishSkip::AppRule));
         assert_eq!(early.text, "ls -la");
-        assert_eq!(early.warning, None);
         let result =
-            super::polish_dictation_text(&settings, "ls -la", &[], &[], Some("Terminal")).await;
-        assert!(result.skipped);
+            super::polish_dictation_text(&settings, "ls -la", &[], &[], Some("Terminal"), later())
+                .await;
+        assert_eq!(result.outcome, PolishOutcome::Skipped(PolishSkip::AppRule));
         assert_eq!(result.text, "ls -la");
-        assert_eq!(result.warning, None);
+        let prose = "please list every hidden file";
         let elsewhere =
-            super::polish_dictation_text(&settings, "ls -la", &[], &[], Some("Mail")).await;
+            super::polish_dictation_text(&settings, prose, &[], &[], Some("Mail"), later()).await;
         assert!(
-            elsewhere.warning.is_some(),
-            "other apps still try to polish"
+            matches!(elsewhere.outcome, PolishOutcome::Error(_)),
+            "other apps still try to polish: {:?}",
+            elsewhere.outcome
         );
+        assert_eq!(elsewhere.text, prose);
     }
 
     #[tokio::test]
@@ -1559,7 +2006,7 @@ mod tests {
                     generations += 1;
                     format!(
                         "{}\n",
-                        serde_json::json!({"response": "{\"text\":\"Dictated text.\"}", "done": true})
+                        serde_json::json!({"response": "{\"text\":\"Dictated text for tomorrow.\"}", "done": true})
                     )
                 };
                 write!(stream, "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len()).unwrap();
@@ -1591,13 +2038,16 @@ mod tests {
         assert_ne!(captured_at_stop, frontmost_during_finalize);
         let result = super::polish_dictation_text(
             &settings,
-            "Dictated text.",
+            "Dictated text for tomorrow.",
             &models,
             &[],
             Some(&captured_at_stop),
+            later(),
         )
         .await;
-        assert_eq!(result.warning, None);
+        assert_eq!(result.outcome, PolishOutcome::Unchanged);
+        assert_eq!(result.style.map(|style| style.0).as_deref(), Some("chat"));
+        assert_eq!(result.provider, Some(SummaryProviderKind::Ollama));
         assert!(prompt_rx.recv().unwrap().contains("Shared v1 instruction"));
         settings
             .dictation_polish_templates
@@ -1607,29 +2057,47 @@ mod tests {
             .prompt = "Shared v2 instruction".into();
         let result = super::polish_dictation_text(
             &settings,
-            "Dictated text.",
+            "Dictated text for tomorrow.",
             &models,
             &[],
             Some("Messages"),
+            later(),
         )
         .await;
-        assert_eq!(result.warning, None);
+        assert_eq!(result.outcome, PolishOutcome::Unchanged);
         assert!(prompt_rx.recv().unwrap().contains("Shared v2 instruction"));
         settings.dictation_app_branches[0].target = crate::settings::AppBranchTarget::Template(
             crate::settings::PolishTemplateId("deleted".into()),
         );
-        let result =
-            super::polish_dictation_text(&settings, "Dictated text.", &models, &[], Some("Mail"))
-                .await;
-        assert_eq!(result.warning, None);
+        let result = super::polish_dictation_text(
+            &settings,
+            "Dictated text for tomorrow.",
+            &models,
+            &[],
+            Some("Mail"),
+            later(),
+        )
+        .await;
+        assert_eq!(result.outcome, PolishOutcome::Unchanged);
+        assert_eq!(
+            result.style.map(|style| style.0).as_deref(),
+            Some("bullets")
+        );
         assert!(prompt_rx.recv().unwrap().contains("concise bullet list"));
         server.join().unwrap();
         settings.dictation_polish_enabled = false;
-        let result =
-            super::polish_dictation_text(&settings, "Dictated text.", &models, &[], Some("Mail"))
-                .await;
-        assert!(result.skipped);
-        assert_eq!(result.text, "Dictated text.");
+        let result = super::polish_dictation_text(
+            &settings,
+            "Dictated text for tomorrow.",
+            &models,
+            &[],
+            Some("Mail"),
+            later(),
+        )
+        .await;
+        assert_eq!(result.outcome, PolishOutcome::Skipped(PolishSkip::Disabled));
+        assert_eq!((result.style, result.provider), (None, None));
+        assert_eq!(result.text, "Dictated text for tomorrow.");
     }
 
     fn dict_entry(term: &str, pronunciation: Option<&str>) -> DictionaryEntry {
@@ -1639,6 +2107,7 @@ mod tests {
             pronunciation: pronunciation.map(str::to_string),
             category: None,
             created_at: String::new(),
+            to_review: Vec::new(),
         }
     }
 
@@ -1646,7 +2115,7 @@ mod tests {
         template_id: &str,
         input: &str,
         output: &str,
-    ) -> Result<String, &'static str> {
+    ) -> Result<String, PolishRejection> {
         let prompt = default_polish_templates()
             .into_iter()
             .find(|template| template.id == template_id)
@@ -1752,6 +2221,39 @@ mod tests {
                 "the upgraded prompt must carry the repair instruction"
             );
         }
+    }
+
+    /// The wording of 0.19.0 and earlier, copied so that the test does not
+    /// follow the list it checks.
+    const EMAIL_PROMPT_UP_TO_0_19: &str = "Rewrite the dictation as a clear professional email. \
+         Fix grammar and punctuation. Preserve the meaning and original language.";
+
+    #[test]
+    fn an_unedited_email_template_receives_the_current_prompt() {
+        let merged = merge_polish_templates(vec![DictationPolishTemplate {
+            id: TEMPLATE_EMAIL.to_string(),
+            label: "Professional email".to_string(),
+            prompt: EMAIL_PROMPT_UP_TO_0_19.to_string(),
+        }]);
+        assert_eq!(merged, default_polish_templates());
+        assert_ne!(merged[1].prompt, EMAIL_PROMPT_UP_TO_0_19);
+    }
+
+    #[test]
+    fn email_templates_edited_or_created_by_the_user_do_not_change() {
+        let template = |id: &str, prompt: String| DictationPolishTemplate {
+            id: id.to_string(),
+            label: "Mine".to_string(),
+            prompt,
+        };
+        let edited = template(
+            TEMPLATE_EMAIL,
+            format!("{EMAIL_PROMPT_UP_TO_0_19} Sign with my first name."),
+        );
+        let created = template("my_email", EMAIL_PROMPT_UP_TO_0_19.to_string());
+        let merged = merge_polish_templates(vec![edited.clone(), created.clone()]);
+        assert_eq!(merged[1], edited);
+        assert_eq!(merged.last(), Some(&created));
     }
 
     #[test]
@@ -1892,14 +2394,486 @@ mod tests {
     fn strip_prompt_leakage_drops_echoed_target_app_block() {
         let transcript = "Bonjour mesdames et messieurs, chers enfants,";
         let leaked = "Bonjour mesdames et messieurs, chers enfants,\n\n---\n\nTarget app: Soufflé\nMatch that app's usual tone and formatting conventions. Do not mention the app name in the output.";
-        assert_eq!(strip_prompt_leakage(leaked, transcript), transcript);
+        let prompt = build_polish_user_prompt("Clean this", transcript, &[], Some("Notes"));
+        assert_eq!(
+            strip_prompt_leakage(leaked, transcript, &prompt),
+            transcript
+        );
     }
 
     #[test]
     fn strip_prompt_leakage_keeps_a_dictated_target_app_line() {
         let transcript = "Target app: Mail\nPlease send this";
         let output = "Target app: Mail\nPlease send this.";
-        assert_eq!(strip_prompt_leakage(output, transcript), output);
+        let prompt = build_polish_user_prompt("Clean this", transcript, &[], Some("Mail"));
+        assert_eq!(strip_prompt_leakage(output, transcript, &prompt), output);
+    }
+
+    /// Judges `raw` against the request a shipped style really sends.
+    fn judge_shipped(template_id: &str, input: &str, raw: &str) -> (String, PolishOutcome) {
+        let template_prompt = default_polish_templates()
+            .into_iter()
+            .find(|template| template.id == template_id)
+            .unwrap()
+            .prompt;
+        let request = polish_request(
+            template_id,
+            &template_prompt,
+            input,
+            &[],
+            Some("Mail"),
+            "system",
+        );
+        judge_polish_response(
+            template_id,
+            &template_prompt,
+            &request.user,
+            request.instructed_in,
+            input,
+            raw,
+        )
+    }
+
+    const SHIPPED: [&str; 6] = [
+        TEMPLATE_CLEAN,
+        TEMPLATE_EMAIL,
+        TEMPLATE_BULLETS,
+        TEMPLATE_NO_FILLERS,
+        TEMPLATE_CHAT,
+        TEMPLATE_CODE,
+    ];
+
+    fn assert_every_style_pastes_the_dictation(cases: &[(&str, &str)]) {
+        for (input, answer) in cases {
+            for style in SHIPPED {
+                let (text, outcome) = judge_shipped(style, input, answer);
+                assert_eq!(text, *input, "{style}: {answer}");
+                assert!(
+                    matches!(outcome, PolishOutcome::Rejected(_)),
+                    "{style}: {answer}"
+                );
+            }
+        }
+    }
+
+    fn assert_every_style_pastes_the_rewrite(cases: &[(&str, &str)]) {
+        for (input, answer) in cases {
+            for style in SHIPPED {
+                assert_eq!(
+                    judge_shipped(style, input, answer),
+                    ((*answer).to_string(), PolishOutcome::Changed),
+                    "{style}: {input}"
+                );
+            }
+        }
+    }
+
+    /// SOU-399 AC1, AC4
+    #[test]
+    fn nobody_never_becomes_somebody() {
+        assert_every_style_pastes_the_dictation(&[
+            (
+                "personne est venu au rendez-vous on fait quoi maintenant",
+                "Une personne est venue au rendez-vous, on fait quoi maintenant ?",
+            ),
+            (
+                "personne est venu au rendez-vous on fait quoi maintenant",
+                "Quelqu'un est venu au rendez-vous, on fait quoi maintenant ?",
+            ),
+            (
+                "personne est venu ce matin j'ai pas compris pourquoi",
+                "Une personne est venue ce matin, je n'ai pas compris pourquoi.",
+            ),
+            (
+                "j'ai pas le temps ce matin et personne a répondu au téléphone",
+                "Je n'ai pas le temps ce matin et une personne a répondu au téléphone.",
+            ),
+        ]);
+    }
+
+    /// SOU-399 AC1, AC5
+    #[test]
+    fn nobody_may_be_written_in_full() {
+        assert_every_style_pastes_the_rewrite(&[
+            (
+                "personne est venu au rendez-vous on fait quoi maintenant",
+                "Personne n'est venu au rendez-vous, on fait quoi maintenant ?",
+            ),
+            (
+                "personne à part Paul est venu au rendez-vous",
+                "Personne, à part Paul, n'est venu au rendez-vous.",
+            ),
+        ]);
+    }
+
+    /// SOU-399 AC1, AC5
+    #[test]
+    fn a_style_that_rephrases_may_say_nobody_in_other_words() {
+        for style in [TEMPLATE_EMAIL, TEMPLATE_BULLETS, TEMPLATE_CHAT] {
+            let answer = "Aucune personne n'est venue au rendez-vous ce matin.";
+            assert_eq!(
+                judge_shipped(style, "personne est venu au rendez-vous ce matin", answer),
+                (answer.to_string(), PolishOutcome::Changed)
+            );
+        }
+    }
+
+    /// SOU-399 AC2, AC4
+    #[test]
+    fn a_negation_said_without_ne_never_becomes_an_affirmation() {
+        assert_every_style_pastes_the_dictation(&[
+            (
+                "j'ai rien vu dans le dossier partagé",
+                "J'ai vu dans le dossier partagé.",
+            ),
+            (
+                "il vient pas à la réunion de demain",
+                "Il vient à la réunion de demain.",
+            ),
+            (
+                "y a aucun problème avec la livraison",
+                "Il y a un problème avec la livraison.",
+            ),
+            (
+                "je l'ai pas vu ce matin j'ai pas le temps de chercher",
+                "Je l'ai vu ce matin, je n'ai pas le temps de chercher.",
+            ),
+            (
+                "on peut pas livrer la commande lundi matin",
+                "On peut livrer la commande lundi matin.",
+            ),
+        ]);
+    }
+
+    /// SOU-399 AC2, AC5
+    #[test]
+    fn a_negation_said_without_ne_may_be_written_in_full() {
+        assert_every_style_pastes_the_rewrite(&[
+            (
+                "j'ai rien vu dans le dossier partagé",
+                "Je n'ai rien vu dans le dossier partagé.",
+            ),
+            (
+                "il vient pas à la réunion de demain",
+                "Il ne vient pas à la réunion de demain.",
+            ),
+            (
+                "y a aucun problème avec la livraison",
+                "Il n'y a aucun problème avec la livraison.",
+            ),
+            (
+                "ce matin rien a changé dans le dossier partagé",
+                "Ce matin, rien n'a changé dans le dossier partagé.",
+            ),
+        ]);
+    }
+
+    /// SOU-399 AC3
+    #[test]
+    fn somebody_never_becomes_nobody() {
+        assert_every_style_pastes_the_dictation(&[
+            (
+                "une personne est venue au rendez-vous ce matin",
+                "Personne n'est venu au rendez-vous ce matin.",
+            ),
+            (
+                "cette personne est venue ce matin j'ai pas pu la voir",
+                "Personne n'est venu ce matin, je n'ai pas pu la voir.",
+            ),
+        ]);
+        assert_every_style_pastes_the_rewrite(&[
+            (
+                "une personne est venue au rendez-vous ce matin",
+                "Une personne est venue au rendez-vous ce matin.",
+            ),
+            (
+                "cette personne est venue ce matin j'ai pas pu la voir",
+                "Cette personne est venue ce matin, je n'ai pas pu la voir.",
+            ),
+            (
+                "la même personne est venue et on compte dix euros par personne",
+                "La même personne est venue et on compte 10 euros par personne.",
+            ),
+        ]);
+    }
+
+    /// SOU-388 AC6, with answers of Apple Intelligence for the first three.
+    #[test]
+    fn spelled_numbers_may_come_back_in_digits() {
+        assert_every_style_pastes_the_rewrite(&[
+            (
+                "Le total est de mille deux cent quarante-sept euros et cinquante centimes.",
+                "Le total est de 1 247 euros et 50 centimes.",
+            ),
+            (
+                "the invoice is for one thousand two hundred and fifty dollars",
+                "The invoice is for 1250 dollars.",
+            ),
+            (
+                "Mon numéro est le zéro six douze trente-quatre cinquante-six soixante-dix-huit.",
+                "Mon numéro est le 06 12 34 56 78.",
+            ),
+            (
+                "my number is one two one six two two one ten",
+                "My number is 121622110.",
+            ),
+            (
+                "rappelle moi demain à dix-huit heures trente",
+                "Rappelle-moi demain à 18 h 30.",
+            ),
+        ]);
+        assert_every_style_pastes_the_dictation(&[
+            ("combien font douze fois quinze", "Cela fait 180."),
+            ("how much is twelve times fifteen", "That makes 180."),
+        ]);
+    }
+
+    /// SOU-388 AC6, SOU-399 AC5: the recognizers write "Non, pardon,".
+    #[test]
+    fn a_negation_taken_back_between_commas_may_go() {
+        let said = "Il vient pas lundi, non, pardon, il vient mardi matin.";
+        assert_every_style_pastes_the_rewrite(&[
+            (said, "Il vient mardi matin."),
+            // What Apple Intelligence answers.
+            (said, "Il ne vient pas lundi, il vient mardi matin."),
+            (
+                "Il vient pas mardi. Non, attends, il vient mardi matin.",
+                "Il vient mardi matin.",
+            ),
+        ]);
+        let bare = "il vient pas lundi non pardon il vient mardi matin";
+        for said in [said, bare] {
+            assert_every_style_pastes_the_dictation(&[
+                (said, "Il ne vient pas mardi matin."),
+                (said, "Il vient lundi, il ne vient pas mardi matin."),
+                (said, "Il ne vient pas mardi matin, il vient lundi."),
+            ]);
+        }
+    }
+
+    /// SOU-399 AC5
+    #[test]
+    fn a_correction_may_open_on_an_interjection() {
+        for style in [
+            TEMPLATE_EMAIL,
+            TEMPLATE_BULLETS,
+            TEMPLATE_CHAT,
+            TEMPLATE_CODE,
+        ] {
+            for said in [
+                "Il vient pas lundi. Ah non attends, il vient mardi matin.",
+                "Il vient pas lundi. Euh, non, pardon, il vient mardi matin.",
+                "Il vient pas lundi. Non non, attends, il vient mardi matin.",
+            ] {
+                let answer = "Il vient mardi matin.";
+                assert_eq!(judge_shipped(style, said, answer).0, answer, "{style}");
+                let flipped = "Il ne vient pas mardi matin.";
+                assert_eq!(judge_shipped(style, said, flipped).0, said, "{style}");
+            }
+        }
+    }
+
+    /// SOU-399 AC1, AC2
+    #[test]
+    fn a_correction_takes_back_no_negation_said_earlier() {
+        assert_every_style_pastes_the_dictation(&[
+            (
+                "Personne est venu hier. On se voit jeudi, non attends, vendredi.",
+                "Une personne est venue hier. On se voit vendredi.",
+            ),
+            (
+                "personne est venu hier on se voit jeudi non attends vendredi",
+                "Une personne est venue hier, on se voit vendredi.",
+            ),
+            (
+                "Il vient pas à la réunion. On se voit jeudi, non attends, vendredi.",
+                "Il vient à la réunion. On se voit vendredi.",
+            ),
+        ]);
+    }
+
+    /// SOU-399 AC2, AC5
+    #[test]
+    fn a_denied_infinitive_stays_denied() {
+        for style in [TEMPLATE_EMAIL, TEMPLATE_BULLETS, TEMPLATE_CHAT] {
+            let said = "dis-lui de pas envoyer le contrat avant lundi";
+            let flipped = "Veuillez lui demander d'envoyer le contrat avant lundi.";
+            assert_eq!(judge_shipped(style, said, flipped).0, said, "{style}");
+
+            for (said, answer) in [
+                (
+                    said,
+                    "Veuillez lui demander de ne pas envoyer le contrat avant lundi.",
+                ),
+                (
+                    "merci de pas envoyer le dossier avant lundi",
+                    "Veuillez ne pas envoyer le dossier avant lundi, merci.",
+                ),
+                (
+                    "je pars tôt demain pour pas être en retard",
+                    "Je pars tôt demain afin d'être à l'heure.",
+                ),
+            ] {
+                assert_eq!(judge_shipped(style, said, answer).0, answer, "{style}");
+            }
+        }
+    }
+
+    /// SOU-399 AC1
+    #[test]
+    fn nobody_never_becomes_somebody_with_another_verb() {
+        assert_every_style_pastes_the_dictation(&[(
+            "personne est venu au rendez-vous ce matin",
+            "Quelqu'un est passé au rendez-vous ce matin.",
+        )]);
+        assert_every_style_pastes_the_rewrite(&[(
+            "personne est venu mais quelqu'un a appelé ce matin",
+            "Personne n'est venu, mais quelqu'un a appelé ce matin.",
+        )]);
+    }
+
+    /// SOU-399 AC5, with the answer of Apple Intelligence for the first.
+    #[test]
+    fn a_negation_after_a_misheard_verb_is_no_step() {
+        assert_every_style_pastes_the_rewrite(&[
+            (
+                "il la pas fait hier soir je m'en occupe",
+                "Il ne l'a pas fait hier soir, je m'en occupe.",
+            ),
+            (
+                "elle ma pas dit si le client venait demain",
+                "Elle ne m'a pas dit si le client venait demain.",
+            ),
+        ]);
+        assert_every_style_pastes_the_dictation(&[(
+            "il la pas fait hier soir je m'en occupe",
+            "Il l'a fait hier soir, je m'en occupe.",
+        )]);
+    }
+
+    /// SOU-388 AC6, with answers of Apple Intelligence.
+    #[test]
+    fn a_spoken_no_may_be_written_properly() {
+        assert_every_style_pastes_the_rewrite(&[
+            (
+                "nan c'est bon je m'occupe du dossier",
+                "Non, c'est bon, je m'occupe du dossier.",
+            ),
+            (
+                "I ain't got time to finish the report today",
+                "I don't have time to finish the report today.",
+            ),
+        ]);
+    }
+
+    /// SOU-377 AC6, SOU-388 AC6: one check accepts it, the next must too.
+    #[test]
+    fn thanks_may_be_written_out_by_a_style_that_rephrases() {
+        let said = "merci pour le fichier on se voit pour le point";
+        let answer = "Je vous remercie pour le fichier. Je pourrai vous voir pour le point.";
+        assert_eq!(
+            judge_shipped(TEMPLATE_EMAIL, said, answer),
+            (answer.to_string(), PolishOutcome::Changed)
+        );
+        assert_eq!(judge_shipped(TEMPLATE_CLEAN, said, answer).0, said);
+    }
+
+    /// SOU-399 AC5
+    #[test]
+    fn a_polite_rewording_without_the_negated_word_is_no_flip() {
+        let (text, outcome) = judge_shipped(
+            TEMPLATE_EMAIL,
+            "n'oublie pas de rappeler le plombier et de lui demander combien ça va coûter",
+            "Veuillez rappeler le plombier et lui demander combien cela va coûter.",
+        );
+        assert_eq!(outcome, PolishOutcome::Changed, "{text}");
+    }
+
+    #[test]
+    fn a_dictated_word_instructions_never_cuts_the_rewrite() {
+        for (input, line, bullets) in [
+            (
+                "here are the instructions first open the app then click on settings and choose French",
+                "Here are the instructions: first open the app, then click on settings and choose French.",
+                "Here are the instructions:\n- First open the app\n- Then click on settings\n- Choose French",
+            ),
+            (
+                "voici les instructions d'abord ouvre l'application puis clique sur les réglages et choisis le français",
+                "Voici les instructions: d'abord ouvre l'application, puis clique sur les réglages et choisis le français.",
+                "Voici les instructions:\n- D'abord ouvre l'application\n- Puis clique sur les réglages\n- Choisis le français",
+            ),
+        ] {
+            for (style, answer) in [
+                (super::TEMPLATE_CHAT, line),
+                (TEMPLATE_EMAIL, line),
+                (TEMPLATE_BULLETS, bullets),
+                (super::TEMPLATE_CODE, line),
+                (TEMPLATE_CLEAN, line),
+                (TEMPLATE_NO_FILLERS, line),
+            ] {
+                assert_eq!(
+                    judge_shipped(style, input, answer),
+                    (answer.to_string(), PolishOutcome::Changed),
+                    "{style}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn every_marker_is_kept_when_its_words_were_dictated_and_cut_otherwise() {
+        for marker in PROMPT_LEAK_MARKERS {
+            let output = format!("Please note this. {marker} blue and green.");
+            let heard = marker.to_lowercase().replace([':', '/', '\''], "");
+            for transcript in [
+                format!("please note this {heard} blue and green"),
+                format!("please note this {marker} blue and green"),
+            ] {
+                let prompt = build_polish_user_prompt("Clean this", &transcript, &[], Some("Mail"));
+                assert_eq!(
+                    strip_prompt_leakage(&output, &transcript, &prompt),
+                    output,
+                    "{marker}"
+                );
+            }
+            let transcript = "please note this blue and green";
+            let prompt = build_polish_user_prompt("Clean this", transcript, &[], Some("Mail"));
+            assert_eq!(
+                strip_prompt_leakage(&output, transcript, &prompt),
+                "Please note this.",
+                "{marker}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_copied_instruction_is_removed_even_when_its_marker_was_dictated() {
+        let input = "please follow the instructions for the target app before noon";
+        let said = "Please follow the instructions: they are for the target app, before noon.";
+        let chat = default_polish_templates()
+            .into_iter()
+            .find(|template| template.id == super::TEMPLATE_CHAT)
+            .unwrap()
+            .prompt;
+        for copied in [
+            format!("Instructions:\n{chat}"),
+            "Target app: Mail\nMatch that app's usual tone and formatting conventions.".into(),
+        ] {
+            assert_eq!(
+                judge_shipped(super::TEMPLATE_CHAT, input, &format!("{said}\n\n{copied}")),
+                (said.to_string(), PolishOutcome::Changed),
+                "{copied}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_dictated_target_app_is_kept_when_it_is_the_focused_app() {
+        let transcript = "the target app is visual studio code";
+        let output = "Target app: Visual Studio Code";
+        let prompt =
+            build_polish_user_prompt("Clean this", transcript, &[], Some("Visual Studio Code"));
+        assert_eq!(strip_prompt_leakage(output, transcript, &prompt), output);
     }
 
     #[test]
@@ -2043,6 +3017,178 @@ mod tests {
     }
 
     #[test]
+    fn clean_polish_accepts_unchanged_text_with_a_negation_in_one_clause() {
+        for text in [
+            "On garde la version actuelle pour la démo et on ne touche pas au reste.",
+            "Je veux bien venir demain avec toute l'équipe mais je ne serai pas là avant midi.",
+            "Il faut que tu relises le document ce soir et surtout n'oublie pas la conclusion.",
+            "Send the report to the whole team today but don't share the budget.",
+            "Non. Je viendrai demain matin.",
+        ] {
+            let result = guard_builtin_polish_content(TEMPLATE_CLEAN, text, text);
+            assert_eq!(result.as_deref(), Ok(text));
+        }
+    }
+
+    #[test]
+    fn clean_polish_accepts_repairs_around_a_negation() {
+        for (input, output) in [
+            (
+                "so I think we should ship the bill tomorrow and not weight for the review",
+                "So I think we should ship the bill tomorrow and not wait for the review.",
+            ),
+            (
+                "il y a trop de bruit dans la salle de réunion je ne viens pas",
+                "Il y a trop de bruit dans la salle de réunion. Je ne viens pas.",
+            ),
+            (
+                "tu ne peut pas venir la salle est prise",
+                "Tu ne peux pas venir. La salle est prise.",
+            ),
+        ] {
+            let result = guard_builtin_polish_content(TEMPLATE_CLEAN, input, output);
+            assert_eq!(result.as_deref(), Ok(output));
+        }
+    }
+
+    #[test]
+    fn clean_polish_does_not_read_a_self_correction_as_a_negation() {
+        for (input, output) in [
+            (
+                "la réunion est décalée à jeudi non attends vendredi à quatorze heures",
+                "La réunion est décalée à vendredi à 14 heures.",
+            ),
+            (
+                "envoie le document à Julie non pardon à Sophie avant midi",
+                "Envoie le document à Sophie avant midi.",
+            ),
+            (
+                "new sync at three pm no wait four pm with the design team",
+                "New sync at 4 pm with the design team.",
+            ),
+        ] {
+            let result = guard_builtin_polish_content(TEMPLATE_CLEAN, input, output);
+            assert_eq!(result.as_deref(), Ok(output));
+        }
+    }
+
+    #[test]
+    fn clean_polish_rejects_a_negation_lost_or_moved_between_clauses() {
+        for (input, output) in [
+            (
+                "On garde la version actuelle et on ne touche pas au reste.",
+                "On garde la version actuelle et on touche au reste.",
+            ),
+            (
+                "Ne supprime pas la branche mais envoie le rapport.",
+                "Supprime la branche mais n'envoie pas le rapport.",
+            ),
+            (
+                "Ne touche pas à la prod et envoie le mail à Julie non pardon à Sophie.",
+                "Touche à la prod et envoie le mail à Sophie.",
+            ),
+            (
+                "il y a trop de bruit dans la salle je ne viens pas",
+                "Il y a trop de bruit dans la salle. Je viens.",
+            ),
+        ] {
+            assert!(guard_builtin_polish_content(TEMPLATE_CLEAN, input, output).is_err());
+        }
+    }
+
+    #[test]
+    fn clean_polish_rejects_a_negation_lost_before_a_self_correction() {
+        for (input, lost, corrected) in [
+            (
+                "je ne peux pas venir lundi non attends mardi",
+                "Je peux venir mardi.",
+                "Je ne peux pas venir mardi.",
+            ),
+            (
+                "je viens pas lundi non attends mardi",
+                "Je viens mardi.",
+                "Je ne viens pas mardi.",
+            ),
+            (
+                "il n'a pas parlé à Julie non pardon à Sophie",
+                "Il a parlé à Sophie.",
+                "Il n'a pas parlé à Sophie.",
+            ),
+            (
+                "ne l'envoie pas à Julie non pardon à Sophie",
+                "Envoie-le à Sophie.",
+                "Ne l'envoie pas à Sophie.",
+            ),
+            (
+                "ne touche pas à la prod, envoie le mail à Julie, non pardon, à Sophie",
+                "Touche à la prod, envoie le mail à Julie, non pardon, à Sophie.",
+                "Ne touche pas à la prod, envoie le mail à Sophie.",
+            ),
+            (
+                "I can't come on Monday no wait Tuesday",
+                "I can come on Tuesday.",
+                "I can't come on Tuesday.",
+            ),
+            (
+                "Do not deploy tonight. No sorry, I meant tomorrow night.",
+                "Deploy tomorrow night.",
+                "Do not deploy tomorrow night.",
+            ),
+            (
+                "Je ne peux pas venir lundi. Non, attends, mardi.",
+                "Je peux venir mardi.",
+                "Je ne peux pas venir mardi.",
+            ),
+        ] {
+            let result = guard_builtin_polish_content(TEMPLATE_CLEAN, input, lost);
+            assert!(result.is_err(), "{input} => {lost}");
+            let result = guard_builtin_polish_content(TEMPLATE_CLEAN, input, corrected);
+            assert_eq!(result.as_deref(), Ok(corrected), "{input}");
+        }
+    }
+
+    #[test]
+    fn clean_polish_accepts_a_self_correction_that_cancels_a_negation() {
+        for (input, output) in [
+            (
+                "je ne viens pas lundi non attends je viens mardi",
+                "Je viens mardi.",
+            ),
+            (
+                "je ne viens pas lundi non attends on se voit mardi et je te rappelle",
+                "On se voit mardi et je te rappelle.",
+            ),
+            (
+                "le rapport n'est pas prêt non attends il est prêt",
+                "Le rapport est prêt.",
+            ),
+            (
+                "there is no meeting on Monday no wait there is one on Tuesday",
+                "There is a meeting on Tuesday.",
+            ),
+            (
+                "Do not send it to Bob. No sorry, send it to Alice.",
+                "Send it to Alice.",
+            ),
+            (
+                "je ne viens pas lundi non attends je ne viens pas mardi",
+                "Je ne viens pas mardi.",
+            ),
+            (
+                "je ne peux pas lundi non attends pas mardi",
+                "Je ne peux pas mardi.",
+            ),
+            (
+                "la réunion est jeudi non attends vendredi non pardon samedi",
+                "La réunion est samedi.",
+            ),
+        ] {
+            let result = guard_builtin_polish_content(TEMPLATE_CLEAN, input, output);
+            assert_eq!(result.as_deref(), Ok(output), "{input}");
+        }
+    }
+
+    #[test]
     fn edited_builtin_prompt_skips_the_builtin_preservation_guard() {
         let result = guard_polish_content(
             TEMPLATE_CLEAN,
@@ -2063,6 +3209,61 @@ mod tests {
         );
 
         assert!(result.is_ok());
+    }
+
+    /// SOU-333: what a provider's answer does is named, whichever way it goes.
+    #[test]
+    fn a_provider_answer_is_judged_into_one_named_result() {
+        let clean = default_polish_templates()
+            .into_iter()
+            .find(|template| template.id == TEMPLATE_CLEAN)
+            .unwrap()
+            .prompt;
+        let input = "euh on se voit mardi a la gare. Ne prends pas la voiture.";
+        let judge = |raw: &str| {
+            judge_polish_response(
+                TEMPLATE_CLEAN,
+                &clean,
+                input,
+                Some(LanguageCode::Fr),
+                input,
+                raw,
+            )
+        };
+
+        assert_eq!(
+            judge("On se voit mardi à la gare. Ne prends pas la voiture."),
+            (
+                "On se voit mardi à la gare. Ne prends pas la voiture.".to_string(),
+                PolishOutcome::Changed
+            )
+        );
+        assert_eq!(judge(input), (input.to_string(), PolishOutcome::Unchanged));
+        assert_eq!(
+            judge("On se voit mardi à la gare."),
+            (
+                input.to_string(),
+                PolishOutcome::Rejected(PolishRejection::ContentDropped)
+            )
+        );
+        let padded = format!(
+            "{input} {}",
+            "Merci beaucoup pour votre attention. ".repeat(8)
+        );
+        assert_eq!(
+            judge(&padded),
+            (
+                input.to_string(),
+                PolishOutcome::Rejected(PolishRejection::Expansion)
+            )
+        );
+        assert_eq!(
+            judge("   "),
+            (
+                input.to_string(),
+                PolishOutcome::Error(PolishFailure::InvalidResponse)
+            )
+        );
     }
 
     #[test]
@@ -2089,9 +3290,8 @@ mod tests {
         };
 
         let result = early_polish_dictation_result(&settings, "hello world", None).unwrap();
-        assert!(result.skipped);
+        assert_eq!(result.outcome, PolishOutcome::Skipped(PolishSkip::Disabled));
         assert_eq!(result.text, "hello world");
-        assert!(result.warning.is_none());
     }
 
     #[test]
@@ -2102,9 +3302,11 @@ mod tests {
         };
 
         let result = early_polish_dictation_result(&settings, "   \u{200b}\n  ", None).unwrap();
-        assert!(result.skipped);
+        assert_eq!(
+            result.outcome,
+            PolishOutcome::Skipped(PolishSkip::BlankInput)
+        );
         assert!(result.text.is_empty());
-        assert!(result.warning.is_none());
     }
 
     #[test]
@@ -2114,7 +3316,9 @@ mod tests {
             ..AppSettings::default()
         };
 
-        assert!(early_polish_dictation_result(&settings, "hello", None).is_none());
+        assert!(
+            early_polish_dictation_result(&settings, "see you tomorrow morning", None).is_none()
+        );
     }
 
     #[test]

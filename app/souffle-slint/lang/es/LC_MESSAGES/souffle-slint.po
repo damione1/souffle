@@ -504,6 +504,26 @@ msgstr "Solo una vez. Después todo funciona sin conexión."
 msgid "onboarding.model.loading"
 msgstr "Cargando el modelo…"
 
+#: ui/components/transcription_labels.slint:20
+msgid "onboarding.model.languages.names"
+msgstr "Idiomas: {}"
+
+#: ui/components/transcription_labels.slint:23
+msgid "onboarding.model.languages.ownAndTotal"
+msgstr "Idiomas: {} y otros ({} en total)"
+
+#: ui/components/transcription_labels.slint:26
+msgid "onboarding.model.languages.total"
+msgstr "Idiomas: {} en total"
+
+#: ui/onboarding_view.slint:55
+msgid "onboarding.model.downloadSize"
+msgstr "Descarga: {}"
+
+#: ui/onboarding_view.slint:406
+msgid "onboarding.model.languages.notUnderstood"
+msgstr "Este modelo no entiende el español."
+
 #: ui/onboarding_view.slint:453
 msgid "onboarding.shortcut.instructions"
 msgstr "Haz clic en el atajo y pulsa las teclas que quieras. Esc cancela."
@@ -547,10 +567,6 @@ msgstr "Soufflé"
 #: ui/idle_view.slint:106
 msgid "home.recordingNotifications"
 msgstr "Notificaciones de grabación"
-
-#: ui/idle_view.slint:117
-msgid "home.paste.repair"
-msgstr "Reparar Accesibilidad"
 
 #: ui/idle_view.slint:130
 msgid "home.reformulating"
@@ -665,6 +681,14 @@ msgstr "La reunión salió del estado de finalización de forma inesperada."
 #: ui/components/error_labels.slint:26
 msgid "home.meeting.timeout"
 msgstr "La finalización de la reunión superó los 30 segundos."
+
+#: ui/components/error_labels.slint:29
+msgid "home.microphone.denied"
+msgstr "No se puede dictar: Soufflé no tiene el permiso de Micrófono."
+
+#: ui/components/error_labels.slint:32
+msgid "home.capture.restart"
+msgstr "La captura de audio se ha detenido. Vuelve a abrir Soufflé para grabar de nuevo."
 
 #: ui/components/live_transcript_paragraph.slint:55
 msgid "recording.correct"
@@ -903,6 +927,22 @@ msgstr "Eliminar"
 #: ui/components/timeline_item.slint:220
 msgid "history.item.confirm"
 msgstr "Confirmar"
+
+#: ui/components/timeline_item.slint:152
+msgid "history.item.version"
+msgstr "Versión mostrada"
+
+#: ui/components/timeline_item.slint:57
+msgid "history.item.versionOriginal"
+msgstr "Original"
+
+#: ui/components/timeline_item.slint:58
+msgid "history.item.versionRewritten"
+msgstr "Reescrito"
+
+#: ui/components/timeline_item.slint:162
+msgid "history.item.rewriteTimedOut"
+msgstr "Reescritura: límite de tiempo superado"
 
 #: ui/components/audio_player_section.slint:100
 msgid "meeting.player.empty"
@@ -1324,7 +1364,7 @@ msgstr "Copiar"
 
 #: ui/components/summary_section.slint:307
 msgid "meeting.summary.outdated"
-msgstr "Resumen desactualizado (se añadió audio después)"
+msgstr "Resumen desactualizado (la reunión cambió después)"
 
 #: ui/components/summary_section.slint:315
 #: ui/components/summary_section.slint:316
@@ -1497,6 +1537,18 @@ msgstr "Texto del párrafo"
 msgid "transcript.editor.saveFailed"
 msgstr "No se pudo guardar la corrección. Cierra el párrafo y vuelve a abrirlo para reintentarlo."
 
+#: ui/components/live_paragraph_editor.slint:36
+msgid "transcript.editor.meetingChanged"
+msgstr "La corrección no se guardó porque la reunión se reanudó o cambió mientras tanto. Copia tu texto y vuelve a abrir el párrafo."
+
+#: ui/components/live_paragraph_editor.slint:37
+msgid "transcript.editor.saveFailedTextKept"
+msgstr "No se pudo guardar la corrección. Tu texto sigue aquí, inténtalo de nuevo."
+
+#: ui/main_window.slint:1297
+msgid "transcript.editor.finishedDescription"
+msgstr "Las marcas de tiempo y los interlocutores no cambian. Si ya hay un resumen, se marcará como desactualizado."
+
 #: ui/components/transcript_section.slint:24
 msgid "transcript.speaker.me"
 msgstr "Yo"
@@ -1537,6 +1589,18 @@ msgstr "Copiado"
 #: ui/components/transcript_section.slint:132
 msgid "transcript.toolbar.copy"
 msgstr "Copiar"
+
+#: ui/components/transcript_section.slint:133
+msgid "transcript.toolbar.undoCorrection"
+msgstr "Deshacer la corrección"
+
+#: ui/meeting_detail.slint:371
+msgid "transcript.undo.refused"
+msgstr "La corrección ya no se puede deshacer porque la reunión ha cambiado desde entonces."
+
+#: ui/meeting_detail.slint:372
+msgid "transcript.undo.failed"
+msgstr "No se pudo deshacer la corrección. Inténtalo de nuevo."
 
 #: ui/components/transcript_section.slint:173
 #: ui/components/transcript_section.slint:188
@@ -2126,64 +2190,92 @@ msgstr "Activar los sonidos"
 msgid "settings.sounds.description"
 msgstr "Reproduce un sonido al iniciar y al detener la grabación."
 
-#: ui/components/settings/snippets_section.slint:45
+#: ui/components/settings/snippets_section.slint:77
 msgid "settings.snippets.title"
 msgstr "TEXTOS RÁPIDOS POR VOZ"
 
-#: ui/components/settings/snippets_section.slint:52
+#: ui/components/settings/snippets_section.slint:84
 msgid "settings.snippets.description"
-msgstr "Di una frase de activación al principio de un dictado"
+msgstr "Di una frase de activación en un dictado"
 
-#: ui/components/settings/snippets_section.slint:53
+#: ui/components/settings/snippets_section.slint:85
 msgid "settings.snippets.matchingHint"
-msgstr "La comparación no distingue mayúsculas ni acentos; no se aplica el pulido con IA cuando coincide un texto rápido."
+msgstr "La comparación no distingue mayúsculas, acentos ni puntuación. El pulido con IA nunca cambia el texto insertado."
 
-#: ui/components/settings/snippets_section.slint:71
-#: ui/components/settings/snippets_section.slint:184
+#: ui/components/settings/snippets_section.slint:38
+msgid "settings.snippets.anywhere"
+msgstr "En cualquier parte del dictado, no solo al principio"
+
+#: ui/components/settings/snippets_section.slint:43
+msgid "settings.snippets.tooCommon"
+msgstr "Esta frase es muy común: el texto rápido podría insertarse sin que lo quieras."
+
+#: ui/components/settings/snippets_section.slint:125
+msgid "settings.snippets.variables"
+msgstr "{0}, {1} y {2} se sustituyen al dictar."
+
+#: ui/components/settings/snippets_section.slint:103
+#: ui/components/settings/snippets_section.slint:226
 msgid "settings.snippets.triggerColumn"
 msgstr "ACTIVACIÓN"
 
-#: ui/components/settings/snippets_section.slint:74
-#: ui/components/settings/snippets_section.slint:75
-#: ui/components/settings/snippets_section.slint:187
+#: ui/components/settings/snippets_section.slint:106
+#: ui/components/settings/snippets_section.slint:107
+#: ui/components/settings/snippets_section.slint:229
 msgid "settings.snippets.trigger"
 msgstr "Frase de activación"
 
-#: ui/components/settings/snippets_section.slint:82
-#: ui/components/settings/snippets_section.slint:189
+#: ui/components/settings/snippets_section.slint:114
+#: ui/components/settings/snippets_section.slint:231
 msgid "settings.snippets.expansionColumn"
 msgstr "TEXTO"
 
-#: ui/components/settings/snippets_section.slint:85
+#: ui/components/settings/snippets_section.slint:117
 msgid "settings.snippets.expansion"
 msgstr "Texto para insertar"
 
-#: ui/components/settings/snippets_section.slint:86
-#: ui/components/settings/snippets_section.slint:192
+#: ui/components/settings/snippets_section.slint:118
+#: ui/components/settings/snippets_section.slint:234
 msgid "settings.snippets.textLabel"
 msgstr "Contenido del texto rápido por voz"
 
-#: ui/components/settings/snippets_section.slint:99
+#: ui/components/settings/snippets_section.slint:141
 msgid "settings.snippets.add"
 msgstr "Añadir texto rápido"
 
-#: ui/components/settings/snippets_section.slint:111
+#: ui/components/settings/snippets_section.slint:153
 msgid "settings.snippets.empty"
 msgstr "Ningún texto rápido."
 
+#: ui/components/settings/snippets_section.slint:160
+msgid "settings.snippets.tryExample"
+msgstr "Elige un ejemplo para rellenar el formulario y adáptalo:"
+
 #: ui/components/settings/snippets_section.slint:169
+msgid "settings.snippets.emailTrigger"
+msgstr "mi correo electrónico"
+
+#: ui/components/settings/snippets_section.slint:169
+msgid "settings.snippets.emailText"
+msgstr "nombre.apellido@example.com"
+
+#: ui/components/settings/snippets_section.slint:170
+msgid "settings.snippets.dateTrigger"
+msgstr "inserta la fecha"
+
+#: ui/components/settings/snippets_section.slint:211
 msgid "settings.snippets.edit"
 msgstr "Editar"
 
-#: ui/components/settings/snippets_section.slint:174
+#: ui/components/settings/snippets_section.slint:216
 msgid "settings.snippets.delete"
 msgstr "Eliminar"
 
-#: ui/components/settings/snippets_section.slint:202
+#: ui/components/settings/snippets_section.slint:257
 msgid "settings.snippets.cancel"
 msgstr "Cancelar"
 
-#: ui/components/settings/snippets_section.slint:207
+#: ui/components/settings/snippets_section.slint:262
 msgid "settings.snippets.save"
 msgstr "Guardar"
 
@@ -2417,7 +2509,7 @@ msgstr "Aprender de las correcciones"
 
 #: ui/components/settings/dictionary_section.slint:76
 msgid "settings.dictionary.learningHint"
-msgstr "El modo “Sugerencias” propone correcciones después de pegar y durante una reunión. El modo “Automático” solo aprende después de pegar. Para aprender después de pegar, el pegado automático debe estar activado y completarse. En cualquier modo, tus correcciones durante una reunión se aplican al resto de esa reunión si “Corrección con diccionario” está activada."
+msgstr "El modo “Sugerencias” propone correcciones después de pegar y durante una reunión. El modo “Automático” añade un término cuando has hecho la misma corrección después de pegar dos dictados, y te avisa con un botón “Deshacer”. Para aprender después de pegar, el pegado automático debe estar activado y completarse. En cualquier modo, tus correcciones durante una reunión se aplican al resto de esa reunión si “Corrección con diccionario” está activada."
 
 #: ui/components/settings/dictionary_section.slint:108
 msgid "settings.dictionary.suggestions.title"
@@ -2483,6 +2575,14 @@ msgstr "p. ej., tecnología"
 msgid "settings.dictionary.category"
 msgstr "Categoría opcional"
 
+#: ui/components/settings/dictionary_section.slint:244
+msgid "settings.dictionary.cancel"
+msgstr "Cancelar"
+
+#: ui/components/settings/dictionary_section.slint:249
+msgid "settings.dictionary.save"
+msgstr "Guardar"
+
 #: ui/components/settings/dictionary_section.slint:234
 msgid "settings.dictionary.add"
 msgstr "Añadir"
@@ -2490,6 +2590,14 @@ msgstr "Añadir"
 #: ui/components/settings/dictionary_section.slint:251
 msgid "settings.dictionary.empty"
 msgstr "Ninguna entrada."
+
+#: ui/components/settings/dictionary_section.slint:278
+msgid "settings.dictionary.tryExample"
+msgstr "Añade los nombres y términos que se transcriben mal: un compañero, un cliente, un producto. Elige un ejemplo para rellenar el formulario:"
+
+#: ui/components/settings/dictionary_section.slint:334
+msgid "settings.dictionary.edit"
+msgstr "Editar"
 
 #: ui/components/settings/dictionary_section.slint:311
 msgid "settings.dictionary.delete"
@@ -3114,6 +3222,7 @@ msgstr "Permisos"
 msgid "settings.permissions.description"
 msgstr "Vuelve a comprobar los permisos de macOS si el pegado o la grabación dejan de funcionar."
 
+#: ui/idle_view.slint:117
 #: ui/components/settings/permissions_section.slint:25
 msgid "settings.permissions.check"
 msgstr "Comprobar los permisos"
@@ -3194,7 +3303,7 @@ msgstr "¿Accesibilidad denegada? Abre Ajustes del Sistema > Privacidad y seguri
 
 #: ui/components/onboarding/permissions_step.slint:55
 msgid "permissions.denied"
-msgstr "Denegado. Abre Ajustes del Sistema para permitirlo."
+msgstr "Denegado. Permítelo en Ajustes del Sistema y vuelve a abrir Soufflé."
 
 #: ui/components/onboarding/permissions_step.slint:56
 msgid "permissions.noMicrophone"
@@ -3286,3 +3395,29 @@ msgstr "Reintentar"
 #: ui/components/settings/about_section.slint:56
 msgid "update.dialog.download"
 msgstr "Descargar actualización"
+
+#: ui/components/settings/dictionary_section.slint:388
+msgid "settings.dictionary.review.badge"
+msgstr "Por revisar"
+
+#: ui/components/settings/dictionary_section.slint:405
+msgid "settings.dictionary.review.validate"
+msgstr "Validar"
+
+#: ui/components/settings/dictionary_section.slint:406
+msgid "settings.dictionary.review.validateLabel"
+msgstr "Validar {}"
+
+#: ui/idle_view.slint:151
+msgid "home.dictionaryReview.title"
+msgid_plural "home.dictionaryReview.title.plural"
+msgstr[0] "{n} palabra por revisar en el diccionario"
+msgstr[1] "{n} palabras por revisar en el diccionario"
+
+#: ui/idle_view.slint:152
+msgid "home.dictionaryReview.hint"
+msgstr "Soufflé ha añadido lo que aprendió de tus correcciones. El diccionario corrige tus transcripciones: un error que se repite puede venir de él."
+
+#: ui/idle_view.slint:153
+msgid "home.dictionaryReview.open"
+msgstr "Abrir el diccionario"

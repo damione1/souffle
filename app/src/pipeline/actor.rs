@@ -198,9 +198,7 @@ impl EngineActorHandle {
     /// Spawn the actor thread. It owns the audio receiver and (eventually) the engine.
     /// `dropped_counter` is shared with the audio capture callback for health reporting.
     /// `audio_gone_reason` is shared with the audio capture thread: when the
-    /// audio channel disconnects, the actor takes whatever reason capture
-    /// left there (e.g. an unrecoverable mic loss) instead of assuming a
-    /// generic failure.
+    /// audio channel disconnects, the actor logs the panic left there.
     pub fn spawn(
         audio_rx: impl Into<crate::audio::capture::AudioReceiver>,
         dropped_counter: Arc<AtomicU64>,
@@ -446,11 +444,9 @@ struct EngineActor {
     engine: Option<Box<dyn TranscriptionEngine>>,
     app: Option<Arc<AppState>>,
     dropped_counter: Arc<AtomicU64>,
-    /// Reason the audio capture thread set right before it exits after an
-    /// unrecoverable failure (e.g. mic loss with no other source). Read
-    /// (and cleared) when the audio channel disconnects; falls back to a
-    /// generic message when empty (audio thread panicked or exited for some
-    /// other reason).
+    /// The panic that ended the audio capture thread. Read (and cleared) when
+    /// the audio channel disconnects, for the log only: the user is told to
+    /// restart the app, the only way to get the thread back.
     audio_gone_reason: Arc<Mutex<Option<String>>>,
     /// Idle-unload timeout; `None` means "never unload". Reconfigured via
     /// `EngineCommand::SetUnloadTimeout`.
@@ -627,14 +623,8 @@ impl EngineActor {
                         SessionEnd::AudioGone => {
                             // The audio thread vanished mid-session. Rather than
                             // kill the actor (which would silently swallow every
-                            // future command), salvage the meeting and surface a
-                            // recoverable error so the user can retry — same path
-                            // as a session abort. The actor stays alive.
-                            error!("Audio channel disconnected mid-session; recovering");
-                            // The capture thread leaves a specific reason here
-                            // before it exits deliberately (e.g. unrecoverable
-                            // mic loss); fall back to a generic message when
-                            // it's empty (a genuine panic or unexpected exit).
+                            // future command), salvage the meeting and tell the
+                            // user to restart. The actor stays alive.
                             let reason = self
                                 .audio_gone_reason
                                 .lock()
@@ -643,9 +633,10 @@ impl EngineActor {
                                 .unwrap_or_else(|| {
                                     "Audio capture stopped unexpectedly".to_string()
                                 });
+                            error!("Audio channel disconnected mid-session: {reason}");
                             self.handle_session_abort(
                                 crate::state_machine::FailureSource::AudioCapture,
-                                reason,
+                                crate::audio::capture::CAPTURE_WORKER_GONE.to_string(),
                             );
                         }
                     }
@@ -986,25 +977,7 @@ impl EngineActor {
                 duration_ms = filters_start.elapsed().as_millis(),
                 "Audio filter chain built"
             );
-            // Bounded window (in engine frames) to keep feeding the engine
-            // after VAD gates speech, so the emission-delayed tail word
-            // drains instead of staying stuck behind the next utterance.
-            let drain_window_frames = vad_hold_frames(
-                (engine.emission_delay_seconds() + 0.5).max(engine.minimum_vad_hold_seconds()),
-                sample_rate,
-                info.audio.chunk_size_samples,
-            );
-            let lookback_frames = vad_hold_frames(
-                VAD_LOOKBACK_SECONDS.max(engine.minimum_vad_hold_seconds()),
-                sample_rate,
-                info.audio.chunk_size_samples,
-            );
-            Box::new(SingleMode::new(
-                audio_filters,
-                drain_window_frames,
-                lookback_frames,
-                sample_rate,
-            ))
+            Box::new(SingleMode::for_engine(audio_filters, engine.as_ref()))
         };
 
         // Capture already started while setup ran (SOU-260). Claiming this
@@ -1347,6 +1320,26 @@ struct SingleMode {
 }
 
 impl SingleMode {
+    fn for_engine(audio_filters: AudioFilterChain, engine: &dyn TranscriptionEngine) -> Self {
+        let audio = engine.audio_requirements();
+        let hold_frames =
+            |seconds| vad_hold_frames(seconds, audio.sample_rate_hz, audio.chunk_size_samples);
+        // Bounded window (in engine frames) to keep feeding the engine
+        // after VAD gates speech, so the emission-delayed tail word
+        // drains instead of staying stuck behind the next utterance.
+        let drain_window_frames = hold_frames(
+            (engine.emission_delay_seconds() + 0.5).max(engine.minimum_vad_hold_seconds()),
+        );
+        let lookback_frames =
+            hold_frames(VAD_LOOKBACK_SECONDS.max(engine.minimum_vad_hold_seconds()));
+        Self::new(
+            audio_filters,
+            drain_window_frames,
+            lookback_frames,
+            audio.sample_rate_hz,
+        )
+    }
+
     fn new(
         audio_filters: AudioFilterChain,
         drain_window_frames: usize,
@@ -2936,6 +2929,68 @@ mod tests {
     }
 
     #[test]
+    fn a_dictionary_replacement_keeps_every_segment_and_its_timestamps() {
+        use crate::filter::{DictionaryEntry, PipelineConfig, build_text_filters};
+        let entry = |term: &str, aliases: Option<&str>| DictionaryEntry {
+            id: 0,
+            term: term.to_string(),
+            pronunciation: aliases.map(str::to_string),
+            category: None,
+            created_at: String::new(),
+            to_review: Vec::new(),
+        };
+        let config = PipelineConfig {
+            vad_model_path: None,
+            filler_removal_enabled: false,
+            dictionary_correction_enabled: true,
+            ui_locale: crate::i18n::UiLocale::En,
+        };
+        let filters = Rc::new(RefCell::new(build_text_filters(
+            &config,
+            vec![
+                entry("GitHub", None),
+                entry("Ollama", Some("Olama")),
+                entry("V6", Some("vee six")),
+            ],
+            &[],
+            &[],
+        )));
+        let engine = MockEngine::new();
+        let (collected, callback) = collecting_callback();
+        for (text, start_time, end_time) in [
+            ("pousse sur github", 0.0, 1.4),
+            ("le serveur d'Olama", 1.4, 2.9),
+            ("vee", 3.1, 3.4),
+            ("six", 3.4, 3.8),
+        ] {
+            let segment = TranscriptionSegment {
+                start_time,
+                end_time,
+                is_final: true,
+                ..seg(text)
+            };
+            assert!(super::emit_filtered(&engine, &filters, segment, &callback));
+        }
+        let emitted: Vec<(String, f64, f64)> = collected
+            .lock()
+            .unwrap()
+            .iter()
+            .map(|segment| (segment.text.clone(), segment.start_time, segment.end_time))
+            .collect();
+        // Replaced inside its own segment; an alias spread over two segments
+        // is left as it is, so no segment is merged or retimed.
+        assert_eq!(
+            emitted,
+            [
+                ("pousse sur GitHub".to_string(), 0.0, 1.4),
+                ("le serveur d'Ollama".to_string(), 1.4, 2.9),
+                ("vee".to_string(), 3.1, 3.4),
+                ("six".to_string(), 3.4, 3.8),
+            ]
+        );
+    }
+
+    #[test]
     fn empty_preview_withdrawal_is_published_without_counting_as_speech() {
         let engine = MockEngine::new();
         let (collected, callback) = collecting_callback();
@@ -4096,6 +4151,106 @@ mod tests {
     }
 
     #[test]
+    fn a_model_unloaded_during_an_error_is_reloaded_by_the_next_attempt() {
+        use crate::engine::TranscriptionRuntimePhase;
+        use crate::state_machine::{AppStateMachine, FailureSource, StateAction};
+
+        let _guard = crate::audio::capture::status_test_support::LOCK
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        let (audio_tx, audio_rx) = unbounded();
+        let actor = Arc::new(
+            EngineActorHandle::spawn(
+                audio_rx,
+                Arc::new(std::sync::atomic::AtomicU64::new(0)),
+                Arc::new(Mutex::new(None)),
+                Box::new(|_| Ok(Box::new(MockEngine::new()))),
+            )
+            .unwrap(),
+        );
+        let profile = default_transcription_profile();
+        actor
+            .load_model(profile.clone(), PathBuf::from("/tmp"))
+            .unwrap();
+        let (db, _dir) = crate::test_helpers::fixtures::test_db();
+        let (commands, _commands_rx) = unbounded();
+        let state = Arc::new(crate::state::AppState::new(
+            commands,
+            Arc::clone(&actor),
+            Arc::new(db),
+            Arc::new(std::sync::atomic::AtomicU32::new(0)),
+        ));
+        *state.machine.lock().unwrap() = AppStateMachine::RecordingMeeting {
+            profile: profile.clone(),
+            session_id: 1,
+            meeting_id: "fixture".into(),
+        };
+        actor.attach_app(Arc::clone(&state));
+
+        actor
+            .start_session(1, session_config(), Box::new(|_| {}))
+            .unwrap();
+        actor.set_unload_timeout_for_test(Duration::from_millis(50));
+        audio_tx
+            .send(AudioMessage::SessionFailed {
+                session_id: 1,
+                reason: "microphone lost".into(),
+            })
+            .unwrap();
+        assert!(wait_for(
+            || actor.loaded_engine_info().is_none(),
+            Duration::from_secs(5)
+        ));
+        // The actor answers only once the idle unload has told the app.
+        actor.stop_session(Duration::from_secs(5)).unwrap();
+
+        match state.current_machine_state().unwrap() {
+            AppStateMachine::Error {
+                source, message, ..
+            } => {
+                assert_eq!(source, FailureSource::AudioCapture);
+                assert_eq!(message, "microphone lost");
+            }
+            AppStateMachine::Idle
+            | AppStateMachine::Downloading { .. }
+            | AppStateMachine::Downloaded { .. }
+            | AppStateMachine::Loading { .. }
+            | AppStateMachine::Ready { .. }
+            | AppStateMachine::RecordingDictation { .. }
+            | AppStateMachine::RecordingMeeting { .. }
+            | AppStateMachine::Stopping { .. }
+            | AppStateMachine::Unloading { .. } => panic!("the failure must stay visible"),
+        }
+
+        let retried = state.apply_transition(StateAction::Recover).unwrap();
+        assert_eq!(
+            retried.runtime_phase(&profile, true),
+            TranscriptionRuntimePhase::LoadRequired
+        );
+        assert!(!retried.is_model_ready());
+
+        state
+            .apply_transition(StateAction::StartLoad {
+                profile: profile.clone(),
+            })
+            .unwrap();
+        actor.set_unload_timeout(0);
+        actor.load_model(profile, PathBuf::from("/tmp")).unwrap();
+        assert!(
+            state
+                .apply_transition(StateAction::LoadComplete)
+                .unwrap()
+                .is_model_ready()
+        );
+        actor
+            .start_session(2, session_config(), Box::new(|_| {}))
+            .unwrap();
+        audio_tx.send(end_of_stream(2)).unwrap();
+        actor.stop_session(Duration::from_secs(5)).unwrap();
+        actor.shutdown().unwrap();
+    }
+
+    #[test]
     fn unload_timeout_disabled_by_default_never_unloads() {
         let mock = MockEngine::new();
         let unload_count = mock.unload_count_handle();
@@ -4998,6 +5153,53 @@ mod tests {
         let segments = mode.step(&mut engine, chunk_size).unwrap();
         assert!(segments.is_some());
         assert_eq!(segments.unwrap()[0].text, "speech");
+    }
+
+    /// The noise of a room can hide a pause from the window cutter. A word said
+    /// before it must be final before the gate closes: from then on the silence
+    /// that is dropped is added to the time of whatever comes out.
+    #[test]
+    fn a_word_said_before_a_long_noisy_pause_keeps_its_time() {
+        use crate::engine::TranscriptionEngine;
+        use crate::engine::mock::BatchSourceDecoder;
+
+        let tone = |amplitude: f32| -> Vec<f32> {
+            (0..1600)
+                .map(|i| (i as f32 * 0.4).sin() * amplitude)
+                .collect()
+        };
+        let word = tone(0.03);
+        let noise = [&tone(0.003)[..800], &tone(0.01)[..800]].concat();
+        for engine in [
+            Box::new(crate::engine::whisper::WhisperEngine::new()) as Box<dyn TranscriptionEngine>,
+            Box::new(crate::engine::parakeet::ParakeetEngine::new()),
+        ] {
+            let speech = Arc::new(std::sync::atomic::AtomicBool::new(true));
+            let chain = crate::filter::AudioFilterChain::new(vec![Box::new(ToggleVad(
+                Arc::clone(&speech),
+            ))]);
+            let mut mode = SingleMode::for_engine(chain, engine.as_ref());
+            let mut decoder = BatchSourceDecoder::mono(Instant::now());
+            decoder.set_preview_enabled(false);
+            let mut finals = Vec::new();
+            for (frames, said, samples) in
+                [(10, true, &word), (600, false, &noise), (70, true, &word)]
+            {
+                speech.store(said, Ordering::SeqCst);
+                for _ in 0..frames {
+                    mode.ingest(AudioChunk {
+                        queue_permit: None,
+                        session_id: 1,
+                        samples: samples.clone(),
+                        captured_at: Instant::now(),
+                        speaker: None,
+                    });
+                    finals.extend(mode.step(&mut decoder, 1600).unwrap().unwrap_or_default());
+                }
+            }
+            assert!(mode.vad_evicted > 0, "the pause outlasts what is replayed");
+            assert_eq!(finals[0].start_time, 0.0);
+        }
     }
 
     #[test]

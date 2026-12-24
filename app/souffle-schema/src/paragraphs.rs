@@ -111,6 +111,17 @@ fn seg_end<S: SegmentLike>(seg: &S) -> f64 {
     }
 }
 
+/// No text at all: a correction removed the words, but the speaker did speak
+/// then, so this time is not a pause. Blank text comes from an engine and
+/// says nothing about speech.
+fn is_emptied<S: SegmentLike>(seg: &S) -> bool {
+    seg.text().is_empty()
+}
+
+fn has_words<S: SegmentLike>(segments: &[&S]) -> bool {
+    segments.iter().any(|seg| !seg.text().trim().is_empty())
+}
+
 struct Turn<'a, S> {
     start: f64,
     last_end: f64,
@@ -129,13 +140,16 @@ struct Turn<'a, S> {
 /// - Overlap: close at the earlier of the next sentence end or 1s after
 ///   the interrupter started, but only when the interrupted turn is long
 ///   enough to be a monologue.
+///
+/// Emptied segments keep their place in a turn, so a correction leaves the
+/// turns as they were. A turn with no words left is dropped.
 fn cluster_into_turns<S: SegmentLike>(segments: &[S], pause_threshold: f64) -> Vec<Turn<'_, S>> {
     let mut lane_order: Vec<Speaker> = Vec::new();
     let mut lanes: std::collections::HashMap<Speaker, Vec<&S>> = std::collections::HashMap::new();
     let mut untagged: Vec<&S> = Vec::new();
 
     for seg in segments {
-        if seg.text().trim().is_empty() {
+        if seg.text().trim().is_empty() && !is_emptied(seg) {
             continue;
         }
         match seg.speaker() {
@@ -165,6 +179,7 @@ fn cluster_into_turns<S: SegmentLike>(segments: &[S], pause_threshold: f64) -> V
             segments: vec![seg],
         });
     }
+    turns.retain(|turn| has_words(&turn.segments));
 
     split_interrupted_turns(turns, HANDOFF_GAP_S, INTERRUPT_HOLD_S, MONOLOGUE_MIN_S)
 }
@@ -286,18 +301,22 @@ fn split_interrupted_turns<'a, S: SegmentLike>(
         let tail_end = tail_segs.iter().map(|s| seg_end(*s)).fold(0.0, f64::max);
         let tail_start = tail_segs[0].start_time();
         let speaker = turn.speaker;
-        out.push(Turn {
-            start: turn.start,
-            last_end: head_end,
-            speaker,
-            segments: head_segs,
-        });
-        remaining.push(Turn {
-            start: tail_start,
-            last_end: tail_end,
-            speaker,
-            segments: tail_segs,
-        });
+        if has_words(&head_segs) {
+            out.push(Turn {
+                start: turn.start,
+                last_end: head_end,
+                speaker,
+                segments: head_segs,
+            });
+        }
+        if has_words(&tail_segs) {
+            remaining.push(Turn {
+                start: tail_start,
+                last_end: tail_end,
+                speaker,
+                segments: tail_segs,
+            });
+        }
     }
     out
 }
@@ -316,6 +335,12 @@ fn paragraphs_from_refs<'a, S: SegmentLike>(
     for seg in segments {
         let text = seg.text().trim();
         if text.is_empty() {
+            if is_emptied(*seg)
+                && !current.is_empty()
+                && seg.start_time() - last_end < pause_threshold
+            {
+                last_end = last_end.max(seg_end(*seg));
+            }
             continue;
         }
         if !current.is_empty() {
@@ -545,6 +570,140 @@ mod tests {
         assert_eq!(result.len(), 2);
         assert_eq!(result[0].timestamp, "0:10");
         assert_eq!(result[1].text, "after");
+    }
+
+    /// SOU-354: twelve words said in one breath, all but the first and the
+    /// last removed by a correction.
+    fn mostly_emptied(speaker: Option<Speaker>) -> Vec<FixtureSegment> {
+        (0..12)
+            .map(|word| {
+                let text = match word {
+                    0 => "On",
+                    11 => "commence",
+                    _ => "",
+                };
+                let start = 10.0 + f64::from(word) * 0.6;
+                FixtureSegment {
+                    speaker,
+                    ..seg(text, start, start + 0.5, Speaker::Me)
+                }
+            })
+            .collect()
+    }
+
+    #[test]
+    fn emptied_segments_do_not_cut_a_paragraph() {
+        for speaker in [None, Some(Speaker::Me)] {
+            let result = group_into_paragraphs(&mostly_emptied(speaker), PAUSE_THRESHOLD_SECONDS);
+            assert_eq!(texts(&result), [(speaker, "On commence")]);
+            assert_eq!(result[0].start_time, 10.0);
+        }
+    }
+
+    #[test]
+    fn crosstalk_over_emptied_segments_does_not_cut_a_paragraph() {
+        // Overlaps the emptied words, and Me stops within the hold.
+        let mut segments = vec![
+            seg("On", 0.0, 0.3, Speaker::Me),
+            seg("", 0.4, 0.9, Speaker::Me),
+            seg("", 1.0, 1.5, Speaker::Me),
+            seg("", 1.6, 2.1, Speaker::Me),
+            seg("commence", 2.2, 2.6, Speaker::Me),
+        ];
+        segments.push(seg("oui", 1.4, 1.6, Speaker::Them));
+        let result = group_into_paragraphs(&segments, PAUSE_THRESHOLD_SECONDS);
+        assert_eq!(
+            texts(&result),
+            [
+                (Some(Speaker::Me), "On commence"),
+                (Some(Speaker::Them), "oui"),
+            ]
+        );
+    }
+
+    #[test]
+    fn a_real_pause_around_emptied_segments_still_cuts() {
+        // The pause comes after the emptied segment, then before it.
+        for (start, end) in [(1.1, 2.0), (3.0, 3.9)] {
+            for speaker in [None, Some(Speaker::Me)] {
+                let segments = [("avant", 0.0, 1.0), ("", start, end), ("après", 4.0, 5.0)].map(
+                    |(text, start, end)| FixtureSegment {
+                        speaker,
+                        ..seg(text, start, end, Speaker::Me)
+                    },
+                );
+                let result = group_into_paragraphs(&segments, PAUSE_THRESHOLD_SECONDS);
+                assert_eq!(
+                    texts(&result),
+                    [(speaker, "avant"), (speaker, "après")],
+                    "emptied from {start} to {end}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn an_emptied_paragraph_disappears_without_joining_its_neighbours() {
+        for speaker in [None, Some(Speaker::Me)] {
+            // Set apart by pauses, then by the sentence cap.
+            for (before, emptied, after) in [
+                ((0.0, 1.0), (3.0, 4.0), (6.0, 7.0)),
+                ((0.0, 1.0), (1.1, 4.0), (4.1, 5.0)),
+            ] {
+                let segments = [
+                    ("Un. Deux. Trois. Quatre.", before),
+                    ("", emptied),
+                    ("Après.", after),
+                ]
+                .map(|(text, (start, end))| FixtureSegment {
+                    speaker,
+                    ..seg(text, start, end, Speaker::Me)
+                });
+                let result = group_into_paragraphs(&segments, PAUSE_THRESHOLD_SECONDS);
+                assert_eq!(
+                    texts(&result),
+                    [(speaker, "Un. Deux. Trois. Quatre."), (speaker, "Après.")]
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn a_turn_emptied_after_an_interruption_does_not_cut_the_other_speaker() {
+        // Me's words after "Non" are gone: what is left of that turn must not
+        // interrupt Them in turn.
+        let segments = [
+            seg("On commence", 0.0, 1.0, Speaker::Me),
+            seg("", 1.0, 2.0, Speaker::Me),
+            seg("", 2.5, 3.5, Speaker::Me),
+            seg("Non", 1.5, 2.4, Speaker::Them),
+            seg("pas", 2.4, 3.0, Speaker::Them),
+            seg("encore", 3.6, 4.5, Speaker::Them),
+        ];
+        let result = group_into_paragraphs(&segments, PAUSE_THRESHOLD_SECONDS);
+        assert_eq!(
+            texts(&result),
+            [
+                (Some(Speaker::Me), "On commence"),
+                (Some(Speaker::Them), "Non pas encore"),
+            ]
+        );
+    }
+
+    /// An engine can store blank text, a correction stores none: the time of
+    /// a blank segment stays a pause in a meeting nobody corrected.
+    #[test]
+    fn a_blank_segment_is_still_a_pause() {
+        for speaker in [None, Some(Speaker::Me)] {
+            let segments = [("avant", 0.0, 1.0), (" ", 1.1, 3.0), ("après", 3.1, 4.0)].map(
+                |(text, start, end)| FixtureSegment {
+                    speaker,
+                    ..seg(text, start, end, Speaker::Me)
+                },
+            );
+            let result = group_into_paragraphs(&segments, PAUSE_THRESHOLD_SECONDS);
+            assert_eq!(texts(&result), [(speaker, "avant"), (speaker, "après")]);
+        }
     }
 
     #[test]

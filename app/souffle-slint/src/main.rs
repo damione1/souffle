@@ -3,6 +3,10 @@
 // no webview, no Tauri runtime. AC5 pattern: state and actions cross the
 // Rust<->UI boundary as plain Slint properties and callbacks - direct
 // in-process function calls, no IPC, no serialization.
+//
+// The packaged app's stderr goes nowhere: report errors through `tracing`,
+// which reaches the log file.
+#![deny(clippy::print_stderr)]
 use souffle_slint::*;
 
 mod action_guards;
@@ -11,23 +15,39 @@ mod audio_player;
 mod audio_ui;
 mod command_shortcut;
 mod data_ui;
+mod detail_edit;
 mod edit_learning;
+#[cfg(test)]
+mod failures_tests;
 mod ia_ui;
 mod keyboard_layout;
 mod lists_ui;
 mod live_edit;
-mod live_selection;
+mod lost_session_ui;
 mod markdown;
 mod meeting_idle_ui;
 mod mic_stall_ui;
 mod microphone_list;
 mod model_ui;
+mod new_meeting;
+#[cfg(test)]
+mod new_meeting_tests;
+#[cfg(test)]
+mod next_dictation_tests;
+mod next_dictation_ui;
 mod onboarding_flags;
 mod onboarding_level;
 mod onboarding_ui;
 mod participants_ui;
+mod paste_line;
+mod pending_notes;
+#[cfg(test)]
+mod pending_notes_tests;
 mod permissions_ui;
 mod quit_shutdown;
+mod resumed_meeting;
+#[cfg(test)]
+mod resumed_meeting_tests;
 mod settings_drafts;
 mod settings_instrumentation;
 mod settings_io;
@@ -36,9 +56,14 @@ mod settings_ui;
 mod settings_values;
 mod shortcut_capture;
 mod shortcut_label;
+#[cfg(test)]
+mod sleep_dictation_tests;
+mod sleep_dictation_ui;
+mod style_offer_ui;
 mod summary;
 mod timeline;
 mod transcript;
+mod transcript_selection;
 mod transcript_window;
 #[cfg(test)]
 mod translation_tests;
@@ -47,13 +72,15 @@ mod typography;
 mod ui_feedback_tests;
 mod update_ui;
 mod wake_resume_ui;
+mod window_chrome;
 
 use settings_values::SettingsCache;
 use slint::Model;
-use souffle_lib::app_events::PillHoldKind;
+use souffle_lib::app_events::{DictationFailure, PillHoldKind};
 use souffle_lib::audio::AudioInputDevice;
 use souffle_lib::calendar::CalendarEvent;
-use souffle_lib::commands::SettingsSaveOutcome;
+use souffle_lib::commands::{PolishedDictation, SettingsSaveOutcome};
+use souffle_lib::db::dictation::DictationRewrite;
 use souffle_lib::db::timeline::TimelineScope;
 use souffle_lib::engine::{
     TranscriptionProfileSelection, TranscriptionRuntimePhase, TranscriptionSegment,
@@ -64,11 +91,18 @@ use souffle_lib::native::bridge::{AppView, NativeAction};
 use souffle_lib::permissions::{PermState, PermissionKind as DomainPermissionKind};
 use souffle_lib::progress::ProgressChannel;
 use souffle_lib::settings::{AppSettings, ShortcutSettings};
+use souffle_lib::snippets::{DictationText, SnippetContext, SnippetDictation};
 use souffle_lib::state::AppState;
+use souffle_lib::state_machine::{AppStateMachine, FailureSource};
+use souffle_lib::summary::{PolishOutcome, PolishSkip};
+use souffle_lib::system_sleep::SleepMark;
+use souffle_slint::failures::{RepeatedFailure, UserAction, log_safe};
 mod live_transcript;
 mod live_view;
 use live_transcript::LiveTranscript;
 use live_view::{LiveTranscriptState, push_dictation_words, push_live_blocks};
+use next_dictation_ui::PreviousEnding;
+use paste_line::{PasteLine, PasteTurn};
 use souffle_lib::transcript::{MeetingCalendarContext, MeetingTranscript};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -77,7 +111,8 @@ use std::sync::{
     atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering},
 };
 use std::time::{Duration, Instant};
-use transcript_window::{TranscriptState, filter_transcript, mount_transcript, unmount_transcript};
+use transcript_selection::SelectionPoint;
+use transcript_window::{TranscriptState, filter_transcript, mount_meeting, unmount_transcript};
 
 /// `AppHandle` was Tauri's cloneable, 'static, `Send`+`Sync` handle used to
 /// reach `AppState` from any thread/task. `Arc<AppState>` has exactly the
@@ -135,42 +170,21 @@ fn persist_shortcut_candidate<E>(
 /// Shared by the diagnostics and MCP snippet "Copy" buttons - no webview
 /// clipboard API to fall back on in this headless shell (see the `arboard`
 /// dependency comment in Cargo.toml).
-fn copy_to_clipboard(text: &str) {
-    match arboard::Clipboard::new() {
-        Ok(mut clipboard) => {
-            if let Err(e) = clipboard.set_text(text) {
-                eprintln!("Failed to write to clipboard: {e}");
-            }
-        }
-        Err(e) => eprintln!("Failed to open clipboard: {e}"),
+fn copy_to_clipboard(text: &str) -> Result<(), String> {
+    arboard::Clipboard::new()
+        .and_then(|mut clipboard| clipboard.set_text(text))
+        .map_err(|e| e.to_string())
+}
+
+/// Shows why an action of Settings > System failed, in the status line of
+/// the data card. Success clears an earlier failure, not an export's result.
+fn show_data_action_outcome(window: &MainWindow, action: UserAction, result: Result<(), String>) {
+    if result.is_ok() && !window.get_settings_data_export_status_is_error() {
+        return;
     }
+    window.set_settings_data_export_status_is_error(result.is_err());
+    window.set_settings_data_export_status(action.outcome(result));
 }
-
-/// Native counterpart of `with_movable_by_window_background`: disabled while
-/// the pointer is over the live transcript card, so a drag there selects text
-/// instead of moving the window.
-#[cfg(target_os = "macos")]
-fn set_background_window_drag(window: &MainWindow, enabled: bool) {
-    use slint::winit_030::WinitWindowAccessor;
-    use slint::winit_030::winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
-    window.window().with_winit_window(|winit_window| {
-        let Ok(handle) = winit_window.window_handle() else {
-            return;
-        };
-        let RawWindowHandle::AppKit(handle) = handle.as_raw() else {
-            return;
-        };
-        let view = handle.ns_view.as_ptr().cast::<objc2::runtime::AnyObject>();
-        let ns_window: *mut objc2::runtime::AnyObject = unsafe { objc2::msg_send![view, window] };
-        if !ns_window.is_null() {
-            let _: () =
-                unsafe { objc2::msg_send![ns_window, setMovableByWindowBackground: enabled] };
-        }
-    });
-}
-
-#[cfg(not(target_os = "macos"))]
-fn set_background_window_drag(_window: &MainWindow, _enabled: bool) {}
 
 fn messages() -> &'static i18n::MessageStrings {
     &i18n::current().strings().messages
@@ -234,6 +248,7 @@ fn monitor_archive_export(weak: slint::Weak<MainWindow>, destination: String) {
                 }
             },
             Err(error) => {
+                tracing::error!("Archive export lost: {}", log_safe(&error));
                 window.set_settings_data_export_status(error.into());
                 window.set_settings_data_export_status_is_error(true);
             }
@@ -243,15 +258,18 @@ fn monitor_archive_export(weak: slint::Weak<MainWindow>, destination: String) {
 }
 
 fn log_settings_save_outcome(context: &str, outcome: &SettingsSaveOutcome) {
-    match outcome {
-        SettingsSaveOutcome::Observed { result, .. } => {
-            if let Err(error) = result {
-                eprintln!("Failed to save {context}: {error}");
-            }
-        }
+    let result = match outcome {
+        SettingsSaveOutcome::Observed { result, .. } => result,
         SettingsSaveOutcome::Unavailable { result, read_error } => {
-            eprintln!("{context} state unavailable after save {result:?}: {read_error}");
+            tracing::error!(
+                "Settings unreadable after saving {context}: {}",
+                log_safe(read_error)
+            );
+            result
         }
+    };
+    if let Err(error) = result {
+        tracing::error!("Failed to save {context}: {}", log_safe(error));
     }
 }
 
@@ -298,7 +316,7 @@ fn capture_and_submit_window_geometry(
             settings.window_width = width;
             settings.window_height = height;
         },
-        |_order, _outcome| {},
+        |_order, outcome| log_settings_save_outcome("the window size", outcome),
     );
 }
 
@@ -308,10 +326,10 @@ fn capture_and_submit_window_geometry(
 pub(crate) fn select_app_locale(window: &MainWindow, locale: AppLocale) {
     let locale_str = settings_ui::locale_from_slint(locale);
     if let Err(e) = slint::select_bundled_translation(locale_str) {
-        eprintln!("Translation error: {:?}", e);
+        tracing::error!("Interface language not applied: {}", log_safe(e));
     } else {
         window.global::<SettingsOptions>().invoke_localize();
-        eprintln!("Translation selected: {}", locale_str);
+        tracing::debug!("Interface language: {locale_str}");
     }
 }
 
@@ -413,37 +431,40 @@ fn wire_summary_template_edit_callbacks(
 /// Without a search only the page on screen is read, with the kind and day
 /// filters applied by the query, so every page holds a full page of entries
 /// and the total counts the whole filtered history. A search matches titles
-/// across the whole filtered history, the chosen day included, and pages
-/// through its matches. Reads the current filters and search straight off
+/// and texts across the whole filtered history, the chosen day included, and
+/// pages through its matches. Reads the current filters and search straight off
 /// the window (already the source of truth via its in-out properties) rather
 /// than threading them through as parameters.
 fn refresh_timeline(window: &MainWindow, tauri_handle: &AppHandle) {
     settings_kit::refresh_calendar_today(window);
     let scope = timeline_scope(window);
     let search_query = window.get_search_query().to_string();
-    let db = &tauri_handle.db;
-
-    let is_empty = db.count_timeline(&TimelineScope::default()).map_or_else(
-        |e| {
-            eprintln!("Failed to count the history: {e}");
-            true
-        },
-        |count| count == 0,
-    );
     if search_query.trim().is_empty() {
         TIMELINE_SEARCH_GENERATION.fetch_add(1, Ordering::AcqRel);
+        let db = &tauri_handle.db;
         let page = history_page(db, &scope, timeline::requested_page(window));
         window.set_timeline_has_matches(!page.groups.is_empty());
         timeline::show_page(window, page);
+        window.set_timeline_is_empty(history_is_empty(db));
     } else {
         search_timeline(window, tauri_handle, scope, search_query);
     }
-    window.set_timeline_is_empty(is_empty);
 }
 
-/// A search reads the whole filtered history, so it runs off the UI thread.
-/// Typing fast starts several reads that can finish out of order: only the
-/// newest one may write the window.
+fn history_is_empty(db: &souffle_lib::db::Database) -> bool {
+    db.count_timeline(&TimelineScope::default()).map_or_else(
+        |e| {
+            tracing::error!("Failed to count the history: {}", log_safe(e));
+            true
+        },
+        |count| count == 0,
+    )
+}
+
+/// A search reads the whole filtered history, so it runs off the UI thread,
+/// which then reads nothing itself: it would wait for the search to release
+/// the database. Typing fast starts several searches: a replaced one stops,
+/// and only the newest one may write the window.
 static TIMELINE_SEARCH_GENERATION: AtomicU64 = AtomicU64::new(0);
 
 fn search_timeline(
@@ -453,25 +474,29 @@ fn search_timeline(
     search_query: String,
 ) {
     let generation = TIMELINE_SEARCH_GENERATION.fetch_add(1, Ordering::AcqRel) + 1;
+    let is_current = move || TIMELINE_SEARCH_GENERATION.load(Ordering::Acquire) == generation;
+    let requested = timeline::requested_page(window);
     let weak = window.as_weak();
     let handle = tauri_handle.clone();
     souffle_lib::async_runtime::spawn_blocking(move || {
-        let matches = handle
-            .db
-            .list_timeline(&scope, 0, None)
-            .map(|items| timeline::matching_items(items, &search_query))
-            .unwrap_or_else(|e| {
-                eprintln!("Failed to list the history: {e}");
-                Vec::new()
-            });
+        let db = &handle.db;
+        let found = match timeline::search_page(db, &scope, &search_query, requested, is_current) {
+            Ok(Some(found)) => found,
+            Ok(None) => return,
+            Err(e) => {
+                tracing::error!("Failed to search the history: {}", log_safe(e));
+                timeline::page_of(Vec::new(), 0, timeline::HISTORY_PAGE_SIZE)
+            }
+        };
+        let is_empty = history_is_empty(db);
         let _ = slint::invoke_from_event_loop(move || {
-            if TIMELINE_SEARCH_GENERATION.load(Ordering::Acquire) != generation {
+            if !is_current() {
                 return;
             }
             if let Some(window) = weak.upgrade() {
-                let groups = timeline::build_groups(&matches, &search_query);
-                window.set_timeline_has_matches(!groups.is_empty());
-                timeline::show_history(&window, groups);
+                window.set_timeline_has_matches(found.total > 0);
+                timeline::show_found(&window, found);
+                window.set_timeline_is_empty(is_empty);
             }
         });
     });
@@ -500,18 +525,18 @@ fn history_page(
 ) -> timeline::HistoryPage {
     let size = timeline::HISTORY_PAGE_SIZE;
     let total = db.count_timeline(scope).unwrap_or_else(|e| {
-        eprintln!("Failed to count the history: {e}");
+        tracing::error!("Failed to count the history: {}", log_safe(e));
         0
     });
     let (page, page_count) = timeline::page_bounds(total, requested, size);
     let items = db
         .list_timeline(scope, page * size, Some(size))
         .unwrap_or_else(|e| {
-            eprintln!("Failed to list the history: {e}");
+            tracing::error!("Failed to list the history: {}", log_safe(e));
             Vec::new()
         });
     timeline::HistoryPage {
-        groups: timeline::build_groups(&items, ""),
+        groups: timeline::build_groups(&items),
         page,
         page_count,
         total,
@@ -604,7 +629,9 @@ fn stopped_by_sleep(handle: &AppHandle, meeting_id: &str) -> bool {
 }
 
 /// Loads a meeting and pushes it into MeetingDetail's properties - mirrors
-/// `controller.svelte.ts`'s `openMeeting`/`loadMeeting` effect.
+/// `controller.svelte.ts`'s `openMeeting`/`loadMeeting` effect. The notes are
+/// left out: a summary that arrives comes through here while the user may be
+/// typing, and only [`open_meeting_detail`] fills them.
 fn populate_meeting_detail(window: &MainWindow, handle: &AppHandle, meeting: &MeetingTranscript) {
     compression_ui::populate(window, meeting);
     window.set_active_meeting_id(meeting.id.clone().into());
@@ -621,8 +648,6 @@ fn populate_meeting_detail(window: &MainWindow, handle: &AppHandle, meeting: &Me
     window.set_meeting_detail_export_error("".into());
     window.set_meeting_detail_audio_export_error("".into());
     participants_ui::show_detail(window, &meeting.participants);
-    window.set_meeting_detail_notes(meeting.notes.clone().unwrap_or_default().into());
-    window.set_meeting_detail_notes_save_state(NotesSaveState::Idle);
     window.set_meeting_detail_transcript_segment_count(meeting.segments.len() as i32);
 
     let summary_text = meeting.summary.clone().unwrap_or_default();
@@ -709,19 +734,6 @@ fn load_meeting_summary_models(window_weak: slint::Weak<MainWindow>, state: Arc<
     });
 }
 
-/// Builds `meeting`'s paragraphs and shows them from the top. Separate from
-/// `populate_meeting_detail` because it owns mutable shared state the
-/// header/notes population doesn't need.
-fn load_meeting_transcript_window(
-    window: &MainWindow,
-    meeting: &MeetingTranscript,
-    transcript_state: &Rc<RefCell<Option<TranscriptState>>>,
-) {
-    let blocks =
-        transcript::build_transcript_blocks(&meeting.segments, &meeting.recording_sessions);
-    mount_transcript(window, blocks, transcript_state);
-}
-
 /// Stops and drops any currently loaded audio player/progress timer -
 /// dropping `AudioPlayer` stops its `cpal` stream. Called before loading a
 /// different meeting's audio and when leaving MeetingDetail, so switching
@@ -753,6 +765,7 @@ fn wire_meeting_detail_delete(
         }
         match action_guards::delete_from_handler(&handle, &id) {
             Ok(()) => {
+                pending_notes::discard(&id);
                 stop_audio_player(&player, &progress_timer);
                 wake_resume_ui::detail_closed(&window, &handle, &id);
                 if stopped_by_sleep(&handle, &id) {
@@ -764,8 +777,28 @@ fn wire_meeting_detail_delete(
                 refresh_timeline(&window, &handle);
             }
             Err(souffle_lib::meeting_access::MeetingDeleteError::Blocked(_)) => {}
-            Err(error) => window.set_meeting_detail_delete_error(error.to_string().into()),
+            Err(error) => {
+                tracing::error!("Failed to delete a meeting: {}", log_safe(&error));
+                window.set_meeting_detail_delete_error(error.to_string().into());
+            }
         }
+    });
+}
+
+fn wire_meeting_detail_rename(window: &MainWindow, handle: AppHandle) {
+    let weak = window.as_weak();
+    window.on_meeting_detail_rename(move |new_title| {
+        let Some(window) = weak.upgrade() else {
+            return;
+        };
+        let id = window.get_active_meeting_id().to_string();
+        let state = Arc::clone(&handle);
+        let renamed = souffle_lib::commands::rename_meeting(state, id, new_title.to_string());
+        if renamed.is_ok() {
+            window.set_meeting_detail_title(new_title);
+            refresh_timeline(&window, &handle);
+        }
+        window.set_meeting_detail_export_error(UserAction::RenameMeeting.outcome(renamed));
     });
 }
 
@@ -782,11 +815,13 @@ fn wire_timeline_item_removed(window: &MainWindow, handle: AppHandle) {
                 Err(error) => Err(error.to_string()),
             },
         };
-        if let Err(error) = result {
-            eprintln!("Failed to delete {kind:?} {id}: {error}");
+        let Some(window) = weak.upgrade() else {
             return;
-        }
-        if let Some(window) = weak.upgrade() {
+        };
+        if let Err(error) = result {
+            window.set_meeting_status_message(UserAction::DeleteHistoryItem.failed(error));
+        } else {
+            window.set_meeting_status_message("".into());
             if kind == TimelineKind::Dictation && window.get_expanded_dictation_id() == id {
                 window.set_expanded_dictation_id("".into());
             }
@@ -857,7 +892,7 @@ fn restore_meeting_audio_on_show(window: &MainWindow) {
         return;
     }
     let sessions = souffle_lib::commands::get_meeting_audio(parked.meeting_id.clone())
-        .inspect_err(|e| eprintln!("Failed to list meeting audio: {e}"))
+        .inspect_err(|e| tracing::error!("Failed to list meeting audio: {}", log_safe(e)))
         .unwrap_or_default();
     let Some((session_index, path, seconds)) = audio_player::plan_resume(&sessions, &parked) else {
         reset_meeting_audio_labels(window);
@@ -870,7 +905,7 @@ fn restore_meeting_audio_on_show(window: &MainWindow) {
         std::path::PathBuf::from(path),
         SessionAudioStart {
             seconds,
-            play: false,
+            request: AudioRequest::Page,
         },
         &parking.player,
         &parking.progress_timer,
@@ -962,7 +997,7 @@ fn spawn_settings_load_stage<T: Send + 'static>(
                     publish(&window, value);
                 }
             }
-            Err(error) => eprintln!("Failed to load {label}: {error}"),
+            Err(error) => tracing::error!("Failed to load {label}: {}", log_safe(error)),
         }
     })
     .expect("slint event loop not running");
@@ -1056,7 +1091,7 @@ fn refresh_upcoming(
                     apply_upcoming(&window, &today.events, &cache);
                 }
             }
-            Err(e) => eprintln!("Failed to load today's calendar: {e}"),
+            Err(e) => tracing::warn!("Failed to load today's calendar: {}", log_safe(e)),
         }
     })
     .expect("slint event loop not running");
@@ -1187,6 +1222,10 @@ fn refresh_summary_providers(
         let status = match status {
             Ok(status) => status,
             Err(error) => {
+                tracing::error!(
+                    "Failed to check the summary providers: {}",
+                    log_safe(&error)
+                );
                 window.set_settings_summary_refresh_error(error.into());
                 return;
             }
@@ -1217,6 +1256,18 @@ thread_local! {
 }
 
 fn project_model_error(window: &MainWindow, message: slint::SharedString) {
+    thread_local! {
+        // An engine in error is projected again on every runtime refresh.
+        static FAILURE: RepeatedFailure = RepeatedFailure::default();
+    }
+    let status = if message.is_empty() {
+        Ok(())
+    } else {
+        Err(&message)
+    };
+    if let Some(error) = FAILURE.with(|failure| failure.news(&status)) {
+        tracing::error!("Transcription model error: {error}");
+    }
     QUIT_FAILURE.with(|failure| {
         window.set_settings_model_error_message(
             failure.borrow().as_ref().unwrap_or(&message).clone(),
@@ -1321,8 +1372,8 @@ fn load_transcription_model_state(
 /// startup and native transitions all read the same backend snapshot, including
 /// background loads and idle unloads. No poll timer or optimistic ready flag.
 /// Every state transition asks for a runtime refresh, and each refresh reads the
-/// status on its own blocking thread. Two transitions back to back (the idle
-/// unload does Unload then UnloadComplete) can finish out of order, and the
+/// status on its own blocking thread. Two transitions back to back (a model
+/// swap does Unload then UnloadComplete) can finish out of order, and the
 /// stale "Unloading" read used to land last and freeze the header and the
 /// Dictate / Meeting buttons. Only the newest refresh may write the window.
 static MODEL_REFRESH_GENERATION: AtomicU64 = AtomicU64::new(0);
@@ -1540,11 +1591,11 @@ fn load_audio_devices(
         let (devices, lid_closed) = match worker.await {
             Ok((Ok(devices), lid_closed)) => (devices, lid_closed),
             Ok((Err(error), lid_closed)) => {
-                eprintln!("Failed to list audio devices: {error}");
+                tracing::error!("Failed to list audio devices: {}", log_safe(error));
                 (Vec::new(), lid_closed)
             }
             Err(error) => {
-                eprintln!("Failed to join audio device worker: {error}");
+                tracing::error!("Failed to join audio device worker: {}", log_safe(error));
                 (Vec::new(), false)
             }
         };
@@ -1594,6 +1645,7 @@ fn project_sample_rate(window: &MainWindow, hz: Option<u32>) {
     window
         .set_settings_sample_rate_hz(hz.and_then(|hz| i32::try_from(hz).ok()).unwrap_or_default());
     window.set_settings_sample_rate_high(hz.is_some_and(audio_ui::sample_rate_blocks_conferencing));
+    window.set_settings_sample_rate_error("".into());
 }
 
 /// A microphone was plugged in or removed. The input-route thread stored the
@@ -1685,7 +1737,7 @@ fn load_meeting_audio(
     weak: slint::Weak<MainWindow>,
 ) {
     let sessions = souffle_lib::commands::get_meeting_audio(meeting_id.to_string())
-        .inspect_err(|e| eprintln!("Failed to list meeting audio: {e}"))
+        .inspect_err(|e| tracing::error!("Failed to list meeting audio: {}", log_safe(e)))
         .unwrap_or_default();
     let Some(session) = sessions.first() else {
         reset_meeting_audio_labels(window);
@@ -1699,7 +1751,7 @@ fn load_meeting_audio(
         std::path::PathBuf::from(&session.path),
         SessionAudioStart {
             seconds: 0.0,
-            play: false,
+            request: AudioRequest::Page,
         },
         player,
         progress_timer,
@@ -1721,11 +1773,31 @@ fn reset_meeting_audio_labels(window: &MainWindow) {
     window.set_meeting_detail_audio_is_playing(false);
 }
 
-/// Where a freshly loaded session starts: seek position within the session
-/// and whether playback resumes at once (a click while already playing).
+/// Where a freshly loaded session starts, and who asked for it.
 struct SessionAudioStart {
     seconds: f64,
-    play: bool,
+    request: AudioRequest,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum AudioRequest {
+    /// The meeting's page, as it opens or shows again.
+    Page,
+    /// A click on a paragraph, which keeps playing if it already was.
+    Paragraph { play: bool },
+}
+
+/// A recording session that did not load leaves the page without a player.
+fn settle_failed_audio(window: &MainWindow, request: AudioRequest, error: String) {
+    match request {
+        AudioRequest::Paragraph { .. } => {
+            window.set_meeting_detail_audio_export_error(UserAction::PlayRecording.failed(error))
+        }
+        AudioRequest::Page => {
+            tracing::error!("Failed to load meeting audio: {}", log_safe(error));
+        }
+    }
+    window.set_meeting_detail_has_audio(false);
 }
 
 /// Loads one recording session's file into the player, off the UI thread
@@ -1756,7 +1828,8 @@ fn load_session_audio(
                 AUDIO_LOAD_GENERATION.load(Ordering::Relaxed) == generation
             })
         })
-        .await;
+        .await
+        .unwrap_or_else(|e| Err(format!("Meeting audio load task failed: {e}")));
         if AUDIO_LOAD_GENERATION.load(Ordering::Relaxed) != generation {
             // Left the detail or opened another meeting while decoding:
             // dropping the stale player here closes its stream.
@@ -1767,14 +1840,17 @@ fn load_session_audio(
         };
         window.set_meeting_detail_audio_loading(false);
         match result {
-            Ok(Ok((loaded, summary))) => {
+            Ok((loaded, summary)) => {
                 apply_waveform_summary(&window, &summary);
                 window.set_meeting_detail_audio_duration_label(
                     timeline::format_duration(loaded.duration_seconds()).into(),
                 );
                 loaded.seek_to_seconds(start.seconds);
-                if start.play {
-                    loaded.play();
+                if start.request == (AudioRequest::Paragraph { play: true })
+                    && let Err(e) = loaded.play()
+                {
+                    window
+                        .set_meeting_detail_audio_export_error(UserAction::PlayRecording.failed(e));
                 }
                 project_audio_position(&window, &loaded);
                 let playing = loaded.is_playing();
@@ -1783,21 +1859,15 @@ fn load_session_audio(
                     start_audio_progress_timer(weak.clone(), player.clone(), &progress_timer);
                 }
             }
-            Ok(Err(e)) => {
-                eprintln!("Failed to load meeting audio: {e}");
-                window.set_meeting_detail_has_audio(false);
-            }
-            Err(e) => {
-                eprintln!("Meeting audio load task failed: {e}");
-                window.set_meeting_detail_has_audio(false);
-            }
+            Err(e) => settle_failed_audio(&window, start.request, e),
         }
     })
     .expect("slint event loop not running");
 }
 
-/// Opens a meeting in MeetingDetail: stops whatever audio was previously
-/// loaded, fetches the meeting, and populates header/notes/transcript/audio.
+/// Opens a meeting in MeetingDetail: fetches the meeting, stops whatever audio
+/// was previously loaded, and populates header/notes/transcript/audio. One
+/// that cannot be read leaves the meeting already open as it is.
 /// Shared by "open from Timeline" and "just stopped this meeting recording",
 /// the latter of which must land the user on the meeting they just
 /// finished, not back on the Timeline.
@@ -1811,18 +1881,37 @@ fn open_meeting_detail(
     transcript_state: &Rc<RefCell<Option<TranscriptState>>>,
     weak: slint::Weak<MainWindow>,
 ) {
+    let unsaved_notes = pending_notes::flush(window).err();
+    let state = Arc::clone(handle);
+    let meeting = match souffle_lib::commands::get_meeting(state, meeting_id.to_string()) {
+        Ok(meeting) => meeting,
+        Err(e) => {
+            show_meeting_failure(window, UserAction::OpenMeeting.failed(e));
+            refresh_timeline(window, handle);
+            return;
+        }
+    };
     stop_audio_player(player, progress_timer);
     unmount_transcript(window, transcript_state);
     participants_ui::close_detail_editor(window);
-    let state = Arc::clone(handle);
-    match souffle_lib::commands::get_meeting(state, meeting_id.to_string()) {
-        Ok(meeting) => {
-            populate_meeting_detail(window, handle, &meeting);
-            load_meeting_audio(window, &meeting.id, player, progress_timer, weak.clone());
-            load_meeting_transcript_window(window, &meeting, transcript_state);
-            load_meeting_summary_models(weak.clone(), handle.clone());
-        }
-        Err(e) => eprintln!("Failed to load meeting {meeting_id}: {e}"),
+    populate_meeting_detail(window, handle, &meeting);
+    window.set_meeting_detail_notes(meeting.notes.clone().unwrap_or_default().into());
+    window.set_meeting_detail_notes_save_state(NotesSaveState::Idle);
+    if let Some(message) = unsaved_notes {
+        window.set_meeting_detail_export_error(message);
+    }
+    load_meeting_audio(window, &meeting.id, player, progress_timer, weak.clone());
+    mount_meeting(window, &meeting, transcript_state);
+    load_meeting_summary_models(weak.clone(), handle.clone());
+}
+
+/// Shows why a meeting did not open or stop where the user is: on the page of
+/// the open meeting, which hides Home, or on Home.
+fn show_meeting_failure(window: &MainWindow, message: slint::SharedString) {
+    if window.get_active_meeting_id().is_empty() {
+        window.set_meeting_status_message(message);
+    } else {
+        window.set_meeting_detail_resume_error(message);
     }
 }
 
@@ -1871,11 +1960,11 @@ async fn model_load_required(
         match status.phase {
             TranscriptionRuntimePhase::Ready => Ok(None),
             TranscriptionRuntimePhase::LoadRequired => Ok(Some(selection)),
-            TranscriptionRuntimePhase::DownloadRequired => Err("MODEL_NOT_DOWNLOADED".into()),
+            TranscriptionRuntimePhase::DownloadRequired => Err(MODEL_NOT_DOWNLOADED.into()),
             TranscriptionRuntimePhase::Downloading
             | TranscriptionRuntimePhase::Loading
-            | TranscriptionRuntimePhase::Unloading => Err("MODEL_PREPARING".into()),
-            TranscriptionRuntimePhase::Failed => Err("MODEL_ERROR".into()),
+            | TranscriptionRuntimePhase::Unloading => Err(MODEL_PREPARING.into()),
+            TranscriptionRuntimePhase::Failed => Err(MODEL_ERROR.into()),
             TranscriptionRuntimePhase::AudioFailed => {
                 // A concurrent new audio failure retains its own diagnostic.
                 Err(worker_handle
@@ -1956,19 +2045,34 @@ fn clear_live_transcript(window: &MainWindow, live_state: &LiveTranscriptState) 
 /// Saves a dictionary alias from a transcript word's popover - the
 /// post-meeting transcript and the live meeting view share it (SOU-223,
 /// SOU-256 AC5). A blank term is ignored, a blank pronunciation stored as
-/// none.
-fn save_dictionary_alias(handle: &AppHandle, term: &str, pronunciation: &str) {
+/// none. Returns the message to show.
+fn save_dictionary_alias(
+    handle: &AppHandle,
+    term: &str,
+    pronunciation: &str,
+) -> slint::SharedString {
     let term = term.trim().to_string();
     if term.is_empty() {
-        return;
+        return slint::SharedString::default();
     }
     let pronunciation = pronunciation.trim();
     let pronunciation = (!pronunciation.is_empty()).then(|| pronunciation.to_string());
-    if let Err(e) =
-        souffle_lib::commands::add_dictionary_entry(Arc::clone(handle), term, pronunciation, None)
-    {
-        eprintln!("Failed to add dictionary alias: {e}");
-    }
+    UserAction::SaveDictionaryEntry.outcome(
+        souffle_lib::commands::save_dictionary_alias(Arc::clone(handle), term, pronunciation)
+            .map(|_| ()),
+    )
+}
+
+/// Cmd+C on a transcript selection, live or finished. Returns the message to
+/// show.
+fn copy_transcript_selection(
+    blocks: &slint::ModelRc<TranscriptBlock>,
+    start: SelectionPoint,
+    end: SelectionPoint,
+) -> slint::SharedString {
+    let copied = transcript_selection::selection_text(blocks, start, end)
+        .map_or(Ok(()), souffle_lib::commands::copy_text);
+    UserAction::Copy.outcome(copied)
 }
 
 /// SOU-258: shows the recording view on the click, before the session
@@ -2025,7 +2129,8 @@ fn show_recording_starting_with_cancel(
 /// the recording view live.
 fn settle_recording_start(window: &MainWindow, result: Result<(), String>) -> Result<(), String> {
     window.set_recording_starting(false);
-    if result.is_err() {
+    if let Err(error) = &result {
+        tracing::error!("Recording did not start: {}", log_safe(error));
         window.set_recording_stop_pending(false);
         set_recording_idle(window);
     }
@@ -2196,6 +2301,7 @@ fn recording_meeting_id(handle: &AppHandle) -> Option<String> {
 /// The live meeting notes autosave: saves the notes field whenever it
 /// differs from what was last saved for the meeting being recorded.
 fn live_notes_autosave(handle: AppHandle) -> LiveNotesAutosave {
+    let failure = RepeatedFailure::default();
     Box::new(move |window, saved_live_notes| {
         let Some(meeting_id) = recording_meeting_id(&handle) else {
             *saved_live_notes.borrow_mut() = None;
@@ -2205,13 +2311,16 @@ fn live_notes_autosave(handle: AppHandle) -> LiveNotesAutosave {
         if saved_live_notes.borrow().as_ref() == Some(&(meeting_id.clone(), notes.clone())) {
             return;
         }
-        match souffle_lib::commands::save_meeting_notes(
+        let saved = souffle_lib::commands::save_meeting_notes(
             Arc::clone(&handle),
             meeting_id.clone(),
             Some(notes.clone()),
-        ) {
-            Ok(()) => *saved_live_notes.borrow_mut() = Some((meeting_id, notes)),
-            Err(error) => eprintln!("Failed to autosave live meeting notes: {error}"),
+        );
+        if let Some(error) = failure.news(&saved) {
+            tracing::error!("Failed to autosave live meeting notes: {error}");
+        }
+        if saved.is_ok() {
+            *saved_live_notes.borrow_mut() = Some((meeting_id, notes));
         }
     })
 }
@@ -2222,6 +2331,13 @@ fn replay_pending_stop(window: &MainWindow, pending_stop: &AtomicBool) {
     if pending_stop.swap(false, Ordering::AcqRel) {
         window.invoke_stop_requested();
     }
+}
+
+/// The start succeeded: applies what happened to the session meanwhile, while
+/// the view still belonged to the start.
+fn recording_started(window: &MainWindow, handle: &AppHandle, pending_stop: &AtomicBool) {
+    replay_pending_stop(window, pending_stop);
+    lost_session_ui::state_changed(window, handle);
 }
 
 /// Anchors the live elapsed clock to the real recording start time (AC6,
@@ -2593,7 +2709,7 @@ impl DictationHud {
                 stop_requested: OnceLock::new(),
             }),
             Err(error) => {
-                eprintln!("Failed to show the dictation HUD: {error}");
+                tracing::warn!("Failed to show the dictation HUD: {}", log_safe(error));
                 None
             }
         }
@@ -2601,7 +2717,7 @@ impl DictationHud {
 
     fn set(&self, kind: PillHoldKind) {
         if let Err(error) = souffle_lib::commands::pill_hold_update(&self.handle, self.hold, kind) {
-            eprintln!("Failed to update the dictation HUD: {error}");
+            tracing::warn!("Failed to update the dictation HUD: {}", log_safe(error));
         }
     }
 
@@ -2623,6 +2739,8 @@ impl DictationHud {
 const DICTATION_TOO_SHORT: Duration = Duration::from_millis(500);
 /// How long the pill keeps the "too short" nudge before it goes.
 const DICTATION_TOO_SHORT_NUDGE: Duration = Duration::from_secs(2);
+/// How long the pill says the rewrite did not land, once the text is pasted.
+const DICTATION_ORIGINAL_KEPT_NOTICE: Duration = Duration::from_secs(3);
 
 /// Whether the pill nudges the user after a take: it was too short and
 /// nothing was heard. Words heard in a short take are still pasted.
@@ -2633,7 +2751,7 @@ fn dictation_too_short(take: Duration, raw_text: &str) -> bool {
 impl Drop for DictationHud {
     fn drop(&mut self) {
         if let Err(error) = souffle_lib::commands::pill_hold_end(&self.handle, self.hold) {
-            eprintln!("Failed to release the dictation HUD: {error}");
+            tracing::warn!("Failed to release the dictation HUD: {}", log_safe(error));
         }
     }
 }
@@ -2682,7 +2800,95 @@ fn dictation_start_hold(loads_model: bool, captures_while_loading: bool) -> Pill
     }
 }
 
+/// Status codes `error_labels.slint` translates.
+const MODEL_NOT_DOWNLOADED: &str = "MODEL_NOT_DOWNLOADED";
+const MODEL_PREPARING: &str = "MODEL_PREPARING";
+const MODEL_ERROR: &str = "MODEL_ERROR";
+const MICROPHONE_DENIED: &str = "MICROPHONE_DENIED";
+
+/// What the pill says of a dictation start that ended on `error`, which Home
+/// shows in full. A failure that is not one of our codes left its source in
+/// the machine.
+fn dictation_start_failure(error: &str, machine: &AppStateMachine) -> DictationFailure {
+    use souffle_lib::audio::capture::CAPTURE_WORKER_GONE;
+    match error {
+        MODEL_NOT_DOWNLOADED => DictationFailure::ModelMissing,
+        MODEL_PREPARING => DictationFailure::ModelNotReady,
+        MODEL_ERROR => DictationFailure::ModelFailed,
+        MICROPHONE_DENIED => DictationFailure::MicrophoneDenied,
+        CAPTURE_WORKER_GONE => DictationFailure::MicrophoneUnavailable,
+        _ => match machine {
+            AppStateMachine::Error { source, .. } => match source {
+                FailureSource::Model => DictationFailure::ModelFailed,
+                FailureSource::AudioCapture => DictationFailure::MicrophoneUnavailable,
+            },
+            AppStateMachine::Idle
+            | AppStateMachine::Downloading { .. }
+            | AppStateMachine::Downloaded { .. }
+            | AppStateMachine::Loading { .. }
+            | AppStateMachine::Ready { .. }
+            | AppStateMachine::RecordingDictation { .. }
+            | AppStateMachine::RecordingMeeting { .. }
+            | AppStateMachine::Stopping { .. }
+            | AppStateMachine::Unloading { .. } => DictationFailure::Unknown,
+        },
+    }
+}
+
+/// Whether a dictation that ends with `heard` never had its microphone: the
+/// device still does not answer, and the user stopped before the capture gave
+/// up on it.
+fn microphone_never_answered(
+    before_stop: &AppStateMachine,
+    heard: &str,
+    stalled: Option<&souffle_lib::audio::capture::MicStallNotice>,
+) -> bool {
+    matches!(before_stop, AppStateMachine::RecordingDictation { .. })
+        && heard.trim().is_empty()
+        && stalled.is_some()
+}
+
+fn say_dictation_failed(handle: &AppHandle, failure: DictationFailure) {
+    if let Err(error) = souffle_lib::commands::pill_dictation_failed(handle, failure) {
+        tracing::warn!("Failed to say why a dictation failed: {}", log_safe(error));
+    }
+}
+
+/// Starts a dictation. Whatever keeps it from starting is also said on the
+/// pill: a shortcut is pressed from another app, where Home goes unseen.
 async fn start_dictation(
+    handle: AppHandle,
+    weak: slint::Weak<MainWindow>,
+    live_state: LiveTranscriptState,
+    hud: DictationHudSlot,
+) -> Result<(), String> {
+    let started =
+        start_dictation_session(Arc::clone(&handle), weak, live_state, Arc::clone(&hud)).await;
+    report_dictation_start(
+        started,
+        || handle.current_machine_state(),
+        |failure| {
+            say_dictation_failed(&handle, failure);
+            // The reason holds the pill now, releasing the start leaves it.
+            put_dictation_hud(&hud, None);
+        },
+    )
+}
+
+fn report_dictation_start(
+    started: Result<(), String>,
+    machine: impl FnOnce() -> Result<AppStateMachine, String>,
+    say: impl FnOnce(DictationFailure),
+) -> Result<(), String> {
+    if let Err(error) = &started {
+        say(machine().map_or(DictationFailure::Unknown, |machine| {
+            dictation_start_failure(error, &machine)
+        }));
+    }
+    started
+}
+
+async fn start_dictation_session(
     handle: AppHandle,
     weak: slint::Weak<MainWindow>,
     live_state: LiveTranscriptState,
@@ -2690,6 +2896,10 @@ async fn start_dictation(
 ) -> Result<(), String> {
     edit_learning::cancel_pending();
     let load = model_load_required(&handle).await?;
+    // Under test, macOS would answer for the terminal.
+    if !cfg!(test) && souffle_lib::commands::microphone_refused().await? {
+        return Err(MICROPHONE_DENIED.into());
+    }
     let captures_while_loading = load.as_ref().is_some_and(|selection| {
         souffle_lib::commands::dictation_captures_while_loading(&handle, selection)
     });
@@ -2705,7 +2915,7 @@ async fn start_dictation(
     // work - so it is armed there right after, as
     // `start_transcription(.., true)` did inline.
     let channel = live_segment_channel(weak, live_state);
-    let started = match load {
+    match load {
         None => {
             souffle_lib::commands::start_transcription(Arc::clone(&handle), channel, false).await
         }
@@ -2718,11 +2928,7 @@ async fn start_dictation(
             )
             .await
         }
-    };
-    if let Err(error) = started {
-        put_dictation_hud(&hud, None);
-        return Err(error);
-    }
+    }?;
     run_on_main_thread(move || {
         souffle_lib::dictation_cancel::set_wanted(true);
         if let Ok(machine) = handle.current_machine_state() {
@@ -2774,6 +2980,8 @@ async fn stop_dictation(handle: AppHandle) -> Result<(), String> {
 enum DictationEndIntent {
     Finalize,
     Cancel,
+    /// The Mac went to sleep since the dictation was asked for.
+    Interrupted,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -2790,7 +2998,116 @@ fn dictation_transcript_disposition(
         DictationEndIntent::Finalize if succeeded => DictationTranscriptDisposition::Clear,
         DictationEndIntent::Finalize => DictationTranscriptDisposition::RetainForRecovery,
         DictationEndIntent::Cancel => DictationTranscriptDisposition::Clear,
+        DictationEndIntent::Interrupted => DictationTranscriptDisposition::RetainForRecovery,
     }
+}
+
+/// A meeting that failed to stop, or whose session died: its recording view
+/// closes all the same, once the notes typed since the last autosave are saved.
+/// The page it was resumed from is read again: it shows the meeting as it was
+/// before, and editing those older notes would erase the newer ones.
+fn settle_failed_stop(window: &MainWindow, handle: &AppHandle, mut error: String) {
+    tracing::error!("Failed to stop meeting: {}", log_safe(&error));
+    let page = window.get_active_meeting_id();
+    let mut unsaved_on_page = None;
+    if let Some(meeting_id) = handle.take_lost_meeting() {
+        let notes = window.get_live_notes();
+        let on_page = page == meeting_id.as_str();
+        match souffle_lib::commands::save_meeting_notes(
+            Arc::clone(handle),
+            meeting_id,
+            Some(notes.to_string()),
+        ) {
+            Ok(()) => window.set_live_notes("".into()),
+            Err(e) => {
+                error = format!("{error} {}", UserAction::SaveNotes.failed(e));
+                unsaved_on_page = on_page.then_some(notes);
+            }
+        }
+    }
+    set_recording_idle(window);
+    if !page.is_empty() {
+        window.invoke_timeline_item_opened(TimelineKind::Meeting, page);
+    }
+    if let Some(notes) = unsaved_on_page {
+        window.set_meeting_detail_notes(notes);
+    }
+    show_meeting_failure(window, error.into());
+    refresh_timeline(window, handle);
+}
+
+/// A dictation whose session ended: its recording view closes, and what was
+/// heard stays in an editable recovery card if it did not end well.
+fn settle_stopped_dictation(
+    window: &MainWindow,
+    live_state: &LiveTranscriptState,
+    intent: DictationEndIntent,
+    stopped: Result<(), String>,
+) {
+    let disposition = dictation_transcript_disposition(intent, stopped.is_ok());
+    match stopped {
+        Ok(()) => window.set_transcription_status_message("".into()),
+        Err(e) => {
+            tracing::error!("Failed to stop dictation: {}", log_safe(&e));
+            window.set_transcription_status_message(e.into());
+        }
+    }
+    if disposition == DictationTranscriptDisposition::RetainForRecovery {
+        let recovery = merge_recovery_text(
+            &window.get_dictation_recovery_text(),
+            &window.get_live_text(),
+        );
+        window.set_dictation_recovery_text(recovery.into());
+    }
+    clear_live_transcript(window, live_state);
+    set_recording_idle(window);
+}
+
+/// The end of a stop, as one main-thread turn: the view closes and a dictation
+/// asked for meanwhile starts, or `say` tells why it does not.
+fn settle_ended_dictation(
+    window: &MainWindow,
+    handle: &AppHandle,
+    live_state: &LiveTranscriptState,
+    intent: DictationEndIntent,
+    stopped: Result<(), String>,
+    microphone_silent: bool,
+    say: impl FnOnce(DictationFailure),
+) {
+    let ending = match &stopped {
+        Ok(()) if microphone_silent => PreviousEnding::AlreadyExplained,
+        Ok(()) => PreviousEnding::Well,
+        Err(error) => failed_ending(handle, error),
+    };
+    settle_stopped_dictation(window, live_state, intent, stopped);
+    next_dictation_ui::previous_ended(window, handle, ending, say);
+}
+
+fn failed_ending(handle: &AppHandle, error: &str) -> PreviousEnding {
+    PreviousEnding::Failed(
+        handle
+            .current_machine_state()
+            .map_or(DictationFailure::Unknown, |machine| {
+                dictation_start_failure(error, &machine)
+            }),
+    )
+}
+
+/// [`say_dictation_failed`] from the main thread, where the pill is not held.
+fn say_dictation_failed_later(handle: AppHandle) -> impl FnOnce(DictationFailure) {
+    move |failure| {
+        souffle_lib::async_runtime::spawn(async move { say_dictation_failed(&handle, failure) });
+    }
+}
+
+/// The hold key went up before its dictation could start: nothing was heard,
+/// and the pill says so.
+fn say_released_too_soon(handle: AppHandle) {
+    souffle_lib::async_runtime::spawn(async move {
+        let nudge = DictationHud::show(&handle, PillHoldKind::TooShort);
+        tokio::time::sleep(DICTATION_TOO_SHORT_NUDGE).await;
+        drop(nudge);
+    });
 }
 
 async fn stop_meeting(handle: AppHandle) -> Result<String, String> {
@@ -2798,7 +3115,7 @@ async fn stop_meeting(handle: AppHandle) -> Result<String, String> {
 }
 
 async fn wait_for_meeting_finalization(handle: &AppHandle, meeting_id: &str) -> Result<(), String> {
-    use souffle_lib::state_machine::{AppStateMachine, RecordingKind};
+    use souffle_lib::state_machine::RecordingKind;
 
     let deadline = tokio::time::Instant::now() + Duration::from_secs(30);
     loop {
@@ -2844,8 +3161,8 @@ async fn read_live_dictation_text(weak: slint::Weak<MainWindow>) -> String {
     .await
 }
 
-/// Status code `idle_view.slint` translates and pairs with the action that
-/// opens the Permissions dialog.
+/// Status code `error_labels.slint` translates and marks as solved by a
+/// permission, so its alert opens the permissions check.
 const PASTE_ACCESSIBILITY_MISSING: &str = "PASTE_ACCESSIBILITY_MISSING";
 /// Status codes `idle_view.slint` translates for any other paste failure.
 const PASTE_FAILED_COPIED: &str = "PASTE_FAILED_COPIED";
@@ -2879,11 +3196,11 @@ fn paste_failure(
     let status = if paste_error == souffle_lib::clipboard::ACCESSIBILITY_STALE_ERROR {
         PASTE_ACCESSIBILITY_MISSING.to_string()
     } else {
-        eprintln!("Dictation paste failed: {paste_error}");
+        tracing::error!("Dictation paste failed: {}", log_safe(&paste_error));
         match copy() {
             Ok(()) => PASTE_FAILED_COPIED.to_string(),
             Err(copy_error) => {
-                eprintln!("Dictation fallback copy failed: {copy_error}");
+                tracing::error!("Dictation fallback copy failed: {}", log_safe(copy_error));
                 PASTE_AND_COPY_FAILED.to_string()
             }
         }
@@ -2894,6 +3211,25 @@ fn paste_failure(
     }
 }
 
+/// A dictation whose text is final, ready to go out.
+struct SettledDictation {
+    entry_id: String,
+    /// The same dictation before its rewrite.
+    heard: String,
+    text: DictationText,
+    outcome: PolishOutcome,
+    settings: AppSettings,
+}
+
+/// Where a finalized dictation went.
+#[derive(Debug, PartialEq, Eq)]
+enum DictationDelivery {
+    NothingDictated,
+    Inserted(PolishOutcome),
+    /// The Mac slept meanwhile: the text is the user's to place.
+    Withheld,
+}
+
 /// Persist raw text before the optional network polish, then insert the final
 /// text using the exact settings-owned paste contract. A polish failure never
 /// loses the raw dictation; insertion failures remain visible to the caller.
@@ -2902,100 +3238,163 @@ async fn finalize_dictation(
     raw_text: String,
     focused_app: Option<String>,
     hud: Option<&DictationHud>,
-) -> Result<(), DictationFinalizeError> {
+    paste_turn: Option<PasteTurn>,
+    started: SleepMark,
+) -> Result<DictationDelivery, DictationFinalizeError> {
     let raw_text = raw_text.trim().to_string();
     if raw_text.is_empty() {
-        return Ok(());
+        return Ok(DictationDelivery::NothingDictated);
     }
+    let settled = settle_dictation(&handle, raw_text, focused_app.clone(), hud).await?;
 
-    let entry_id =
-        souffle_lib::commands::add_dictation_entry(Arc::clone(&handle), raw_text.clone())?;
-    let settings = souffle_lib::commands::get_settings(Arc::clone(&handle))?;
-    // Voice snippet: a registered trigger at the start of the raw transcript
-    // pastes its expansion as-is and skips the polish. An unreadable snippet
-    // store must not block the dictation from finishing.
-    let snippets = souffle_lib::commands::list_snippets(Arc::clone(&handle)).unwrap_or_else(|e| {
-        eprintln!("Failed to load snippets: {e}");
-        Vec::new()
-    });
-    let final_text = match souffle_lib::db::snippets::apply_snippet(&raw_text, &snippets) {
-        Some(expanded) => expanded,
-        None => {
-            polish_dictation_text(&handle, &settings, &raw_text, focused_app.clone(), hud).await
-        }
-    };
-    if final_text != raw_text {
-        souffle_lib::commands::update_dictation_entry(
-            Arc::clone(&handle),
-            entry_id,
-            final_text.clone(),
-        )?;
+    // Held until this text is out, whichever way.
+    let mut paste_turn = paste_turn;
+    if let Some(turn) = &mut paste_turn {
+        turn.wait().await;
     }
+    if handle.system_sleep.slept_since(started) {
+        return Ok(DictationDelivery::Withheld);
+    }
+    insert_dictation(handle, settled, focused_app).map(DictationDelivery::Inserted)
+}
 
+fn insert_dictation(
+    handle: AppHandle,
+    dictation: SettledDictation,
+    focused_app: Option<String>,
+) -> Result<PolishOutcome, DictationFinalizeError> {
+    // A test must not type into the app in front.
+    #[cfg(test)]
+    sleep_dictation_tests::INSERTED
+        .lock()
+        .unwrap()
+        .push(dictation.text.pasted.clone());
+    if cfg!(test) {
+        return Ok(dictation.outcome);
+    }
+    let SettledDictation {
+        entry_id,
+        heard,
+        text,
+        outcome,
+        settings,
+    } = dictation;
     if settings.auto_paste {
         if let Err(error) = souffle_lib::commands::paste_text(
-            final_text.clone(),
+            text.pasted.clone(),
             settings.paste_delay_ms,
             settings.paste_method,
         ) {
             return Err(paste_failure(error, || {
-                souffle_lib::commands::copy_text(final_text)
+                souffle_lib::commands::copy_text(text.pasted)
             }));
         }
-        edit_learning::schedule(
-            handle,
-            settings.dictionary_learning_mode,
-            final_text,
-            focused_app,
-        );
+        // Words of the clipboard must not reach the dictionary, which the
+        // rewrite reads.
+        if !text.holds_clipboard() {
+            edit_learning::schedule(
+                handle,
+                settings.dictionary_learning_mode,
+                edit_learning::PastedDictation {
+                    entry_id,
+                    pasted: text.pasted,
+                    heard,
+                    target_app: focused_app,
+                },
+            );
+        }
     } else {
-        souffle_lib::commands::copy_text(final_text)?;
+        souffle_lib::commands::copy_text(text.pasted)?;
     }
-    Ok(())
+    Ok(outcome)
 }
 
-/// Run the optional LLM polish over `raw_text`, falling back to the raw text
-/// on failure, timeout or an empty result.
+/// Save `raw_text` as heard, then rewrite it and expand its snippets.
+async fn settle_dictation(
+    handle: &AppHandle,
+    raw_text: String,
+    focused_app: Option<String>,
+    hud: Option<&DictationHud>,
+) -> Result<SettledDictation, String> {
+    let raw_text = souffle_lib::commands::correct_dictation_text(Arc::clone(handle), raw_text);
+
+    let entry_id =
+        souffle_lib::commands::add_dictation_entry(Arc::clone(handle), raw_text.clone())?;
+    let settings = souffle_lib::commands::get_settings(Arc::clone(handle))?;
+    // Voice snippets: only what was said around them is rewritten. An
+    // unreadable snippet store must not block the dictation from finishing.
+    let snippets = souffle_lib::commands::list_snippets(Arc::clone(handle)).unwrap_or_else(|e| {
+        tracing::error!("Failed to load snippets: {}", log_safe(e));
+        Vec::new()
+    });
+    let context = SnippetContext::live(i18n::current());
+    let (text, rewrite) = match SnippetDictation::find(&raw_text, &snippets, &context) {
+        None => {
+            let polished =
+                polish_dictation_text(handle, &settings, &raw_text, focused_app, hud).await;
+            (
+                DictationText::without_clipboard(polished.text),
+                polished.rewrite,
+            )
+        }
+        Some(dictation) => match dictation.text_to_rewrite() {
+            Some(masked) => {
+                let polished =
+                    polish_dictation_text(handle, &settings, &masked, focused_app, hud).await;
+                dictation.restore(&polished.text, polished.rewrite)
+            }
+            None => (
+                dictation.as_heard(),
+                DictationRewrite::without_attempt(PolishOutcome::Skipped(PolishSkip::Snippet)),
+            ),
+        },
+    };
+    let outcome = rewrite.outcome;
+    // The user is waiting for the paste. What was heard is already saved, or
+    // the entry was deleted during the rewrite.
+    if let Err(error) = souffle_lib::commands::finish_dictation_entry(
+        Arc::clone(handle),
+        entry_id.clone(),
+        raw_text.clone(),
+        text.recorded.clone(),
+        rewrite,
+    ) {
+        tracing::error!("Failed to record a dictation rewrite: {}", log_safe(error));
+    }
+    Ok(SettledDictation {
+        entry_id,
+        heard: raw_text,
+        text,
+        outcome,
+        settings,
+    })
+}
+
+/// Run the optional LLM polish over `raw_text`, which comes back as heard
+/// when the rewrite does not land.
 async fn polish_dictation_text(
     handle: &AppHandle,
     settings: &AppSettings,
     raw_text: &str,
     focused_app: Option<String>,
     hud: Option<&DictationHud>,
-) -> String {
+) -> PolishedDictation {
     // The HUD only says "reformulating" when a polish actually runs:
     // polish_dictation returns immediately (skipped) when it does not apply
-    // to the focused app. It keeps saying so until the paste, when it hides.
-    if souffle_lib::summary::dictation_polish_applies(settings, focused_app.as_deref())
+    // to the focused app or to this text. It keeps saying so until the paste,
+    // when it hides.
+    if souffle_lib::summary::early_polish_dictation_result(
+        settings,
+        raw_text,
+        focused_app.as_deref(),
+    )
+    .is_none()
         && let Some(hud) = hud
     {
         hud.set(PillHoldKind::Polishing);
     }
-    let polished = match tokio::time::timeout(
-        Duration::from_secs(25),
-        souffle_lib::commands::polish_dictation(
-            Arc::clone(handle),
-            raw_text.to_string(),
-            focused_app,
-        ),
-    )
-    .await
-    {
-        Ok(Ok(result)) => result.text.trim().to_string(),
-        Ok(Err(error)) => {
-            eprintln!("Dictation polish failed; using raw text: {error}");
-            String::new()
-        }
-        Err(_) => {
-            eprintln!("Dictation polish timed out; using raw text");
-            String::new()
-        }
-    };
-    if polished.is_empty() {
-        raw_text.to_string()
-    } else {
-        polished
-    }
+    souffle_lib::commands::polish_dictation(Arc::clone(handle), raw_text.to_string(), focused_app)
+        .await
 }
 
 /// All mutable state the onboarding wizard needs across its 4 steps, in one
@@ -3107,6 +3506,7 @@ fn initialize_onboarding(
     guard.devices = startup.devices.clone();
     guard.selected_device = preferred_microphone(&startup.settings);
     guard.model_options = model_ui::list_available_model_options(&startup.catalog);
+    model_ui::wire_model_details(window, &guard.model_options);
     guard.selected_model_index = guard.model_options.iter().position(|option| {
         option.engine_id == startup.catalog.selected_engine_id
             && option.model_id == startup.catalog.selected_model_id
@@ -3135,8 +3535,8 @@ fn show_onboarding_step(
             // `wizard_steps` never returns an empty list and `step_index`
             // is clamped by advance/back, so this is a programming error,
             // not a state to render.
-            eprintln!(
-                "onboarding: step index {} out of range ({} steps)",
+            tracing::error!(
+                "Onboarding step index {} out of range ({} steps)",
                 guard.step_index,
                 guard.steps.len()
             );
@@ -3221,6 +3621,7 @@ fn show_onboarding_step(
                 .map(|o| o.selection());
             drop(guard);
             window.set_onboarding_model_phase(ModelPhase::Pick);
+            window.set_onboarding_model_needs_download(false);
             let Some(selection) = selection else {
                 return;
             };
@@ -3248,7 +3649,9 @@ fn show_onboarding_step(
                     return;
                 }
                 // LoadRequired stays Pick until Continue starts the real load.
-                let model_phase = match result.ok().and_then(Result::ok).map(|s| s.phase) {
+                let phase = result.ok().and_then(Result::ok).map(|s| s.phase);
+                window.set_onboarding_model_needs_download(model_ui::needs_download(phase));
+                let model_phase = match phase {
                     Some(TranscriptionRuntimePhase::Ready) => ModelPhase::Ready,
                     Some(TranscriptionRuntimePhase::Downloading) => ModelPhase::Downloading,
                     Some(TranscriptionRuntimePhase::Loading)
@@ -3774,6 +4177,7 @@ fn apply_onboarding_shortcut(
             true
         }
         Err(e) => {
+            tracing::error!("Failed to save the onboarding shortcut: {}", log_safe(&e));
             window.set_onboarding_shortcut_error(e.to_string().into());
             false
         }
@@ -3812,6 +4216,7 @@ fn start_onboarding_model_transition(
             Ok(Some(status)) => status,
             Ok(None) => return,
             Err(error) => {
+                tracing::error!("Onboarding model status unavailable: {}", log_safe(&error));
                 window.set_onboarding_busy(false);
                 window.set_onboarding_continue_enabled(true);
                 window.set_onboarding_status_message(error.into());
@@ -3854,7 +4259,10 @@ fn start_onboarding_model_transition(
                     match result {
                         Ok(Some(())) => window.set_onboarding_model_phase(ModelPhase::Ready),
                         Ok(None) => {}
-                        Err(e) => window.set_onboarding_status_message(e.into()),
+                        Err(e) => {
+                            tracing::error!("Onboarding model did not load: {}", log_safe(&e));
+                            window.set_onboarding_status_message(e.into());
+                        }
                     }
                 }
             }
@@ -3888,6 +4296,7 @@ fn start_onboarding_model_transition(
                     && let Err(error) = result
                     && let Some(window) = weak.upgrade()
                 {
+                    tracing::error!("Onboarding model download failed: {}", log_safe(&error));
                     window.set_onboarding_busy(false);
                     window.set_onboarding_continue_enabled(true);
                     window.set_onboarding_status_message(error.into());
@@ -3902,7 +4311,7 @@ fn start_onboarding_model_transition(
             TranscriptionRuntimePhase::Failed => {
                 window.set_onboarding_busy(false);
                 window.set_onboarding_continue_enabled(true);
-                window.set_onboarding_status_message("MODEL_ERROR".into());
+                window.set_onboarding_status_message(MODEL_ERROR.into());
             }
             TranscriptionRuntimePhase::AudioFailed => {
                 window.set_onboarding_busy(false);
@@ -3962,6 +4371,7 @@ fn onboarding_model_download_channel(
                     }
                 }
                 souffle_lib::models::DownloadStatus::Error(e) => {
+                    tracing::error!("Onboarding model file not downloaded: {}", log_safe(e));
                     window.set_onboarding_busy(false);
                     window.set_onboarding_continue_enabled(true);
                     window.set_onboarding_status_message(e.as_str().into());
@@ -4070,8 +4480,10 @@ fn wire_update_dialogs(
     window.on_update_open_release_requested(move || {
         if let Some(window) = weak.upgrade() {
             let url = window.get_update_release_url().to_string();
-            if !url.is_empty() {
-                let _ = souffle_lib::commands::open_release_page(url);
+            if !url.is_empty()
+                && let Err(e) = souffle_lib::commands::open_release_page(url)
+            {
+                window.set_update_error_message(UserAction::OpenWebPage.failed(e));
             }
         }
     });
@@ -4082,14 +4494,22 @@ fn wire_update_dialogs(
     // (whole-line links from `check_for_updates`/`whatsNewFallback`), same
     // constraint `open_release_page` enforces server-side - mirrors the
     // Svelte version's own comment on why this restriction exists.
+    let weak = window.as_weak();
     window.on_whats_new_link_clicked(move |url| {
-        if url.starts_with("https://github.com/") {
-            let _ = souffle_lib::commands::open_release_page(url.to_string());
+        if url.starts_with("https://github.com/")
+            && let Err(e) = souffle_lib::commands::open_release_page(url.to_string())
+            && let Some(window) = weak.upgrade()
+        {
+            window.set_meeting_status_message(UserAction::OpenWebPage.failed(e));
         }
     });
+    let weak = window.as_weak();
     window.on_update_link_clicked(move |url| {
-        if url.starts_with("https://github.com/") {
-            let _ = souffle_lib::commands::open_release_page(url.to_string());
+        if url.starts_with("https://github.com/")
+            && let Err(e) = souffle_lib::commands::open_release_page(url.to_string())
+            && let Some(window) = weak.upgrade()
+        {
+            window.set_update_error_message(UserAction::OpenWebPage.failed(e));
         }
     });
 }
@@ -4110,16 +4530,25 @@ fn start_update_check(window: &MainWindow) {
     let weak = window.as_weak();
     slint::spawn_local(async move {
         let result = souffle_lib::commands::check_for_updates().await;
-        let Some(window) = weak.upgrade() else {
-            return;
-        };
-        let row = match souffle_lib::commands::get_update_download_status() {
-            Ok(download) => update_ui::update_row_from_check(result, &download),
-            Err(error) => update_ui::UpdateRow::CheckFailed { error },
-        };
-        update_ui::set_update_row(&window, row);
+        if let Some(window) = weak.upgrade() {
+            settle_update_check(&window, result);
+        }
     })
     .expect("slint event loop not running");
+}
+
+fn settle_update_check(
+    window: &MainWindow,
+    result: Result<souffle_lib::update_check::UpdateCheckResult, String>,
+) {
+    let row = match souffle_lib::commands::get_update_download_status() {
+        Ok(download) => update_ui::update_row_from_check(result, &download),
+        Err(error) => update_ui::UpdateRow::CheckFailed { error },
+    };
+    if let update_ui::UpdateRow::CheckFailed { error } = &row {
+        tracing::error!("Update check failed: {}", log_safe(error));
+    }
+    update_ui::set_update_row(window, row);
 }
 
 /// How often the Settings row re-reads download progress.
@@ -4193,6 +4622,7 @@ fn start_update_download(
                 window.set_update_error_message(status.error.clone().unwrap_or_default().into());
             }
             Err(e) => {
+                tracing::error!("Update download failed: {}", log_safe(e));
                 window.set_update_phase(UpdatePhase::Failed);
                 window.set_update_error_message(e.as_str().into());
             }
@@ -4230,16 +4660,12 @@ fn request_update_install(
     settings_drafts: &Rc<settings_drafts::SettingsDraftController>,
 ) {
     // Refuse before the draft flush, window hide or Installing projection.
-    match souffle_lib::commands::get_update_install_block(handle.clone()) {
-        Ok(None) => {}
-        Ok(Some(reason)) => {
-            update_ui::project_install_block(window, Some(reason));
-            return;
-        }
-        Err(error) => {
-            eprintln!("Cannot validate update installation: {error}");
-            return;
-        }
+    let blocked = update_ui::install_block_for_display(
+        souffle_lib::commands::get_update_install_block(handle.clone()),
+    );
+    if blocked.is_some() {
+        update_ui::project_install_block(window, blocked);
+        return;
     }
     let weak = window.as_weak();
     let handle = handle.clone();
@@ -4265,6 +4691,7 @@ fn request_update_install(
             let Some(window) = weak.upgrade() else {
                 return;
             };
+            tracing::error!("Update not installed: {}", log_safe(&error));
             let _ = show_main_window(&window);
             window.set_update_error_message(error.as_str().into());
             let status = souffle_lib::commands::get_update_download_status();
@@ -4373,11 +4800,6 @@ fn settings_capture_action_allowed(state: &souffle_lib::state::AppState) -> bool
 /// Milestone 3 wires the real Timeline (this function); milestones 4-6 wire
 /// dictate/meeting start and opening a meeting's detail. Until then those
 /// two callbacks only log - no fabricated state change on click.
-///
-/// Plain `eprintln!`, not `tracing`: this dev shell's own diagnostics are
-/// unrelated to the production log file/filter (`SOUFFLE_LOG`, scoped to the
-/// `souffle` lib crate's own targets), which was the wrong tool here and
-/// silently swallowed these lines during milestone 2 verification.
 fn wire_callbacks(
     window: &MainWindow,
     tauri_handle: AppHandle,
@@ -4417,6 +4839,7 @@ fn wire_callbacks(
             filter_transcript(&window, &transcript_state_for_search, &query);
         }
     });
+    detail_edit::wire_callbacks(window, tauri_handle.clone(), transcript_state.clone());
     let upcoming_cache: Rc<RefCell<Vec<CalendarEvent>>> = Rc::new(RefCell::new(Vec::new()));
     let upcoming_timer: Rc<RefCell<Option<slint::Timer>>> = Rc::new(RefCell::new(None));
 
@@ -4430,6 +4853,13 @@ fn wire_callbacks(
     let pending_stop_dict = Arc::clone(&pending_stop);
     let dictation_hud: DictationHudSlot = Arc::new(Mutex::new(None));
     let dictation_hud_for_start = Arc::clone(&dictation_hud);
+    let dictation_started = Rc::new(Cell::new(tauri_handle.system_sleep.mark()));
+    let dictation_started_for_stop = Rc::clone(&dictation_started);
+    // Escape landed while the dictation was starting: the stop replayed once
+    // it has started discards it.
+    let discard_start = Rc::new(Cell::new(false));
+    let discard_start_for_stop = Rc::clone(&discard_start);
+    let discard_start_for_cancel = Rc::clone(&discard_start);
     window.on_dictate_requested(move || {
         let Some(window) = weak.upgrade() else {
             return;
@@ -4437,6 +4867,9 @@ fn wire_callbacks(
         if window.get_recording_mode() != RecordingMode::Idle {
             return;
         }
+        dictation_started.set(handle.system_sleep.mark());
+        discard_start.set(false);
+        let focused_app = souffle_lib::commands::frontmost_app_name().unwrap_or(None);
         show_recording_starting(
             &window,
             &live_state_dict,
@@ -4446,6 +4879,7 @@ fn wire_callbacks(
         );
         souffle_lib::commands::announce_dictation_start(&handle);
         let weak = weak.clone();
+        let prewarm_handle = Arc::clone(&handle);
         let handle = handle.clone();
         let live_state = live_state_dict.clone();
         let pending_stop = Arc::clone(&pending_stop_dict);
@@ -4455,13 +4889,26 @@ fn wire_callbacks(
             souffle_lib::commands::dictation_start_finished(&handle);
             if let Err(e) = weak.upgrade_in_event_loop(move |window| {
                 match settle_recording_start(&window, result) {
-                    Ok(()) => replay_pending_stop(&window, &pending_stop),
-                    Err(e) => window.set_transcription_status_message(e.into()),
+                    Ok(()) => recording_started(&window, &handle, &pending_stop),
+                    Err(e) => {
+                        window.set_transcription_status_message(e.into());
+                        next_dictation_ui::previous_ended(
+                            &window,
+                            &handle,
+                            PreviousEnding::AlreadyExplained,
+                            say_dictation_failed_later(Arc::clone(&handle)),
+                        );
+                    }
                 }
             }) {
-                eprintln!("upgrade_in_event_loop failed (dictate): {e}");
+                tracing::warn!("upgrade_in_event_loop failed (dictate): {}", log_safe(e));
             }
         });
+        // Beside the start, never before it: the microphone comes first.
+        souffle_lib::async_runtime::spawn(souffle_lib::commands::prewarm_dictation_polish(
+            prewarm_handle,
+            focused_app,
+        ));
     });
 
     let weak = window.as_weak();
@@ -4473,15 +4920,11 @@ fn wire_callbacks(
             return;
         };
         if window.get_recording_mode() != RecordingMode::Idle {
+            // Someone who asks for a meeting no longer wants the dictation.
+            next_dictation_ui::cancel(&handle);
             return;
         }
-        show_recording_starting(
-            &window,
-            &live_state_req,
-            RecordingMode::Meeting,
-            &pending_stop_meeting,
-            live_notes_autosave(handle.clone()),
-        );
+        new_meeting::begin(&window, &live_state_req, &pending_stop_meeting, &handle);
         let weak = weak.clone();
         let handle = handle.clone();
         let live_state = live_state_req.clone();
@@ -4490,15 +4933,9 @@ fn wire_callbacks(
             let handle_for_accumulator = handle.clone();
             let result = start_meeting(handle, weak.clone(), live_state).await;
             if let Err(e) = weak.upgrade_in_event_loop(move |window| {
-                match settle_recording_start(&window, result) {
-                    Ok(()) => {
-                        anchor_live_elapsed_offset(&window, &handle_for_accumulator);
-                        replay_pending_stop(&window, &pending_stop);
-                    }
-                    Err(e) => window.set_meeting_status_message(e.into()),
-                }
+                new_meeting::settle(&window, &handle_for_accumulator, &pending_stop, result);
             }) {
-                eprintln!("upgrade_in_event_loop failed (meeting): {e}");
+                tracing::warn!("upgrade_in_event_loop failed (meeting): {}", log_safe(e));
             }
         });
     });
@@ -4525,6 +4962,7 @@ fn wire_callbacks(
     let pending_stop_for_request = Arc::clone(&pending_stop);
     let handle_for_stop_request = tauri_handle.clone();
     let dictation_hud_for_stop = Arc::clone(&dictation_hud);
+    let paste_line = PasteLine::default();
     window.on_stop_requested(move || {
         // The session does not exist yet: stopping now would fail and
         // leave the start to complete into a recording nobody asked for.
@@ -4538,6 +4976,8 @@ fn wire_callbacks(
             pending_stop_for_request.store(true, Ordering::Release);
             current.set_recording_stop_pending(true);
             if current.get_recording_mode() == RecordingMode::Dictation {
+                next_dictation_ui::cancel(&handle_for_stop_request);
+                handle_for_stop_request.next_dictation.previous_is_ending();
                 // The HUD stops inviting the user to speak right away, and
                 // stays up while the model finishes loading and what was
                 // said is transcribed (SOU-326).
@@ -4552,7 +4992,15 @@ fn wire_callbacks(
             }
             return;
         }
+        if discard_start_for_stop.take()
+            && let Some(current) = weak.upgrade()
+            && current.get_recording_mode() == RecordingMode::Dictation
+        {
+            current.invoke_cancel_dictation_requested();
+            return;
+        }
         if stop_in_flight_for_request.swap(true, Ordering::AcqRel) {
+            next_dictation_ui::cancel(&handle_for_stop_request);
             return;
         }
         let Some(current) = weak.upgrade() else {
@@ -4560,7 +5008,14 @@ fn wire_callbacks(
             return;
         };
         let mode = current.get_recording_mode();
-        let live_notes = current.get_live_notes().to_string();
+        let paste_turn = (mode == RecordingMode::Dictation).then(|| {
+            handle.next_dictation.previous_is_ending();
+            paste_line.join()
+        });
+        let stopped_by_sleep = (mode == RecordingMode::Meeting)
+            .then(|| wake_resume_ui::refuse(&handle))
+            .flatten();
+        let started = dictation_started_for_stop.get();
         let focused_app = souffle_lib::commands::frontmost_app_name().unwrap_or(None);
         let weak = weak.clone();
         let handle = handle.clone();
@@ -4570,20 +5025,14 @@ fn wire_callbacks(
         souffle_lib::async_runtime::spawn(async move {
             let handle_for_refresh = handle.clone();
             if mode == RecordingMode::Meeting {
-                let result = match stop_meeting(handle.clone()).await {
-                    Ok(meeting_id) => wait_for_meeting_finalization(&handle, &meeting_id)
-                        .await
-                        .map(|()| meeting_id),
+                let stopping = stop_meeting(handle.clone()).await;
+                let stopped = match stopping.or_else(|error| stopped_by_sleep.ok_or(error)) {
+                    Ok(meeting_id) => {
+                        let finalized = wait_for_meeting_finalization(&handle, &meeting_id).await;
+                        Ok((meeting_id, finalized))
+                    }
                     Err(error) => Err(error),
-                }
-                .and_then(|meeting_id| {
-                    souffle_lib::commands::save_meeting_notes(
-                        Arc::clone(&handle),
-                        meeting_id.clone(),
-                        Some(live_notes),
-                    )?;
-                    Ok(meeting_id)
-                });
+                };
                 // Send-safe on purpose: this closure cannot capture the
                 // Rc<RefCell<AudioPlayer>> player state (Rc isn't Send, and
                 // upgrade_in_event_loop requires it) - re-invoking the
@@ -4593,7 +5042,16 @@ fn wire_callbacks(
                 if let Err(e) = weak.upgrade_in_event_loop(move |window| {
                     let value = live_state_for_closure.clone();
                     clear_live_transcript(&window, &value);
-                    match result {
+                    let ended = stopped.and_then(|(meeting_id, finalized)| {
+                        // The notes can be edited until the view closes.
+                        souffle_lib::commands::save_meeting_notes(
+                            handle,
+                            meeting_id.clone(),
+                            Some(window.get_live_notes().to_string()),
+                        )?;
+                        finalized.map(|()| meeting_id)
+                    });
+                    match ended {
                         // A stopped meeting recording lands the user back on
                         // that meeting's detail, not the Timeline - they
                         // were just looking at it live.
@@ -4605,15 +5063,13 @@ fn wire_callbacks(
                                 meeting_id.into(),
                             );
                         }
-                        Err(e) => {
-                            eprintln!("Failed to stop meeting: {e}");
-                            set_recording_idle(&window);
-                            window.set_meeting_status_message(e.into());
-                            refresh_timeline(&window, &handle_for_refresh);
-                        }
+                        Err(e) => settle_failed_stop(&window, &handle_for_refresh, e),
                     }
                 }) {
-                    eprintln!("upgrade_in_event_loop failed (stop meeting): {e}");
+                    tracing::warn!(
+                        "upgrade_in_event_loop failed (stop meeting): {}",
+                        log_safe(e)
+                    );
                 }
             } else {
                 // SOU-296: once the engine has stopped, the recording is
@@ -4628,14 +5084,29 @@ fn wire_callbacks(
                 if let Some(hud) = &hud {
                     hud.set(PillHoldKind::Finalizing);
                 }
+                let before_stop = handle.current_machine_state();
                 let stopped = stop_dictation(handle.clone()).await;
                 let raw_text = match stopped {
                     Ok(()) => read_live_dictation_text(weak.clone()).await,
                     Err(_) => String::new(),
                 };
+                let intent = sleep_dictation_ui::end_intent(&handle, started);
+                let interrupted = intent == DictationEndIntent::Interrupted;
+                if interrupted {
+                    sleep_dictation_ui::keep_in_history(&handle, &raw_text);
+                }
+                let microphone_silent = !interrupted
+                    && before_stop.is_ok_and(|machine| {
+                        microphone_never_answered(
+                            &machine,
+                            &raw_text,
+                            souffle_lib::commands::get_mic_stall_notice().as_ref(),
+                        )
+                    });
                 let too_short = stopped.is_ok()
                     && take.is_some_and(|take| dictation_too_short(take, &raw_text));
-                let finalizing = stopped.is_ok()
+                let finalizing = !interrupted
+                    && stopped.is_ok()
                     && !raw_text.trim().is_empty()
                     && souffle_lib::commands::get_settings(Arc::clone(&handle)).is_ok_and(
                         |settings| {
@@ -4652,47 +5123,66 @@ fn wire_callbacks(
                 let live_state = live_state_for_closure.clone();
                 let refresh_handle = handle_for_refresh.clone();
                 if let Err(e) = weak.upgrade_in_event_loop(move |window| {
-                    let disposition = dictation_transcript_disposition(
-                        DictationEndIntent::Finalize,
-                        stopped.is_ok(),
+                    // The next dictation may start and stop while this one is
+                    // still being polished; its stop must not be swallowed.
+                    stop_in_flight.store(false, Ordering::Release);
+                    settle_ended_dictation(
+                        &window,
+                        &refresh_handle,
+                        &live_state,
+                        intent,
+                        stopped,
+                        microphone_silent,
+                        say_dictation_failed_later(Arc::clone(&refresh_handle)),
                     );
-                    match stopped {
-                        Ok(()) => window.set_transcription_status_message("".into()),
-                        Err(e) => {
-                            eprintln!("Failed to stop dictation: {e}");
-                            window.set_transcription_status_message(e.into());
-                        }
-                    }
-                    if disposition == DictationTranscriptDisposition::RetainForRecovery {
-                        // IdleView keeps what was heard in an editable
-                        // recovery card until copy/discard.
-                        let recovery = merge_recovery_text(
-                            &window.get_dictation_recovery_text(),
-                            &window.get_live_text(),
-                        );
-                        window.set_dictation_recovery_text(recovery.into());
-                    }
-                    clear_live_transcript(&window, &live_state);
-                    set_recording_idle(&window);
                     sync_dictation_finalizing(&window);
                     refresh_timeline(&window, &refresh_handle);
                 }) {
-                    eprintln!("upgrade_in_event_loop failed (stop dictation): {e}");
+                    tracing::warn!(
+                        "upgrade_in_event_loop failed (stop dictation): {}",
+                        log_safe(e)
+                    );
                 }
-                // The next dictation may start and stop while this one is
-                // still being polished; its stop must not be swallowed.
-                stop_in_flight.store(false, Ordering::Release);
-                if stop_failed {
+                if microphone_silent {
+                    say_dictation_failed(&handle, DictationFailure::MicrophoneUnavailable);
                     return;
                 }
+                if stop_failed || interrupted {
+                    return;
+                }
+                // Nothing to paste: the next dictation need not wait for the
+                // nudge below.
+                let paste_turn = paste_turn.filter(|_| !raw_text.trim().is_empty());
                 if too_short && let Some(hud) = &hud {
                     hud.set(PillHoldKind::TooShort);
                     tokio::time::sleep(DICTATION_TOO_SHORT_NUDGE).await;
                 }
                 let notify_handle = Arc::clone(&handle);
-                let result =
-                    finalize_dictation(handle, raw_text.clone(), focused_app, hud.as_ref()).await;
-                drop(hud);
+                let result = finalize_dictation(
+                    handle,
+                    raw_text.clone(),
+                    focused_app.clone(),
+                    hud.as_ref(),
+                    paste_turn,
+                    started,
+                )
+                .await;
+                // The pill hides now, unless it has to say that the rewrite
+                // did not land.
+                let notice = hud.filter(|_| {
+                    matches!(&result, Ok(DictationDelivery::Inserted(outcome)) if outcome.kept_original_after_attempt())
+                });
+                if let Some(hud) = &notice {
+                    hud.set(PillHoldKind::OriginalKept);
+                }
+                if let Ok(DictationDelivery::Inserted(outcome)) = &result {
+                    style_offer_ui::schedule(
+                        weak.clone(),
+                        Arc::clone(&notify_handle),
+                        focused_app,
+                        *outcome,
+                    );
+                }
                 // A shortcut dictation runs from another app, where the
                 // banner below goes unseen (SOU-053). The notification only
                 // informs: its action buttons are unreliable on macOS.
@@ -4706,23 +5196,42 @@ fn wire_callbacks(
                         true,
                     )
                 {
-                    eprintln!("Paste failure notification failed: {e}");
+                    tracing::warn!("Paste failure notification failed: {}", log_safe(e));
                 }
                 if finalizing {
                     DICTATIONS_FINALIZING.fetch_sub(1, Ordering::AcqRel);
                 }
                 if let Err(e) = weak.upgrade_in_event_loop(move |window| {
                     sync_dictation_finalizing(&window);
-                    if let Err(e) = result {
-                        eprintln!("Failed to finalize dictation: {}", e.status);
-                        window.set_transcription_status_message(e.status.into());
+                    let undelivered = match result {
+                        Ok(DictationDelivery::NothingDictated | DictationDelivery::Inserted(_)) => {
+                            false
+                        }
+                        Ok(DictationDelivery::Withheld) => true,
+                        Err(e) => {
+                            tracing::error!(
+                                "Failed to finalize dictation: {}",
+                                log_safe(&e.status)
+                            );
+                            window.set_transcription_status_message(e.status.into());
+                            true
+                        }
+                    };
+                    if undelivered {
                         let recovery =
                             merge_recovery_text(&window.get_dictation_recovery_text(), &raw_text);
                         window.set_dictation_recovery_text(recovery.into());
                     }
                     refresh_timeline(&window, &handle_for_refresh);
                 }) {
-                    eprintln!("upgrade_in_event_loop failed (finalize dictation): {e}");
+                    tracing::warn!(
+                        "upgrade_in_event_loop failed (finalize dictation): {}",
+                        log_safe(e)
+                    );
+                }
+                if let Some(hud) = notice {
+                    tokio::time::sleep(DICTATION_ORIGINAL_KEPT_NOTICE).await;
+                    drop(hud);
                 }
                 return;
             }
@@ -4736,6 +5245,14 @@ fn wire_callbacks(
     let value_cancel = live_state.clone();
     let dictation_hud_for_cancel = Arc::clone(&dictation_hud);
     window.on_cancel_dictation_requested(move || {
+        if let Some(current) = weak.upgrade()
+            && current.get_recording_starting()
+            && current.get_recording_mode() == RecordingMode::Dictation
+        {
+            discard_start_for_cancel.set(true);
+            current.invoke_stop_requested();
+            return;
+        }
         if stop_in_flight_for_cancel.swap(true, Ordering::AcqRel) {
             return;
         }
@@ -4747,6 +5264,7 @@ fn wire_callbacks(
             stop_in_flight_for_cancel.store(false, Ordering::Release);
             return;
         }
+        handle.next_dictation.previous_is_ending();
         let weak = weak.clone();
         let handle = handle.clone();
         let stop_in_flight = Arc::clone(&stop_in_flight_for_cancel);
@@ -4756,8 +5274,13 @@ fn wire_callbacks(
             // A cancelled dictation pastes nothing: the HUD goes with the
             // recording.
             drop(take_dictation_hud(&dictation_hud));
-            let result = stop_dictation(handle).await;
+            let result = stop_dictation(Arc::clone(&handle)).await;
             if let Err(error) = weak.upgrade_in_event_loop(move |window| {
+                stop_in_flight.store(false, Ordering::Release);
+                let ending = match &result {
+                    Ok(()) => PreviousEnding::Well,
+                    Err(error) => failed_ending(&handle, error),
+                };
                 match dictation_transcript_disposition(DictationEndIntent::Cancel, result.is_ok()) {
                     DictationTranscriptDisposition::Clear => {
                         let value = live_state_for_closure.clone();
@@ -4769,14 +5292,22 @@ fn wire_callbacks(
                 match result {
                     Ok(()) => window.set_transcription_status_message("".into()),
                     Err(error) => {
-                        eprintln!("Failed to cancel dictation cleanly: {error}");
+                        tracing::error!("Failed to cancel dictation cleanly: {}", log_safe(&error));
                         window.set_transcription_status_message(error.into());
                     }
                 }
+                next_dictation_ui::previous_ended(
+                    &window,
+                    &handle,
+                    ending,
+                    say_dictation_failed_later(Arc::clone(&handle)),
+                );
             }) {
-                eprintln!("upgrade_in_event_loop failed (cancel dictation): {error}");
+                tracing::warn!(
+                    "upgrade_in_event_loop failed (cancel dictation): {}",
+                    log_safe(error)
+                );
             }
-            stop_in_flight.store(false, Ordering::Release);
         });
     });
 
@@ -4847,6 +5378,8 @@ fn wire_callbacks(
             let id = window.get_active_meeting_id().to_string();
             wake_resume_ui::detail_closed(&window, &handle, &id);
             window.set_active_meeting_id("".into());
+            // Home, on screen from here, shows a failure.
+            let _ = pending_notes::flush(&window);
             // Port of HomeView.svelte's `$effect` that refreshes whenever
             // `showMeetingDetail` goes false - stopping a meeting lands the
             // user on its detail view without a refresh (deliberately, see
@@ -4874,9 +5407,9 @@ fn wire_callbacks(
             return;
         };
         let summary = window.get_meeting_detail_summary().to_string();
-        if let Err(e) = souffle_lib::commands::copy_text(summary) {
-            eprintln!("Failed to copy meeting summary: {e}");
-        }
+        window.set_meeting_detail_export_error(
+            UserAction::Copy.outcome(souffle_lib::commands::copy_text(summary)),
+        );
     });
 
     let weak_resume = window.as_weak();
@@ -4891,39 +5424,43 @@ fn wire_callbacks(
             return;
         }
         window.set_meeting_detail_resume_error("".into());
+        // The live notes start from the stored ones.
+        if pending_notes::flush(&window).is_err() {
+            return;
+        }
         let id = window.get_active_meeting_id().to_string();
         let state = handle_resume.clone();
         wake_resume_ui::resume_requested(&window, &id);
         // The detail view may have stayed open past the resume window:
         // re-check against the stored end before resuming. A meeting the
         // sleep stopped is exempt (SOU-295).
-        let meeting = state.db.load_meeting(&id);
-        let expired = meeting.as_ref().is_ok_and(|m| {
-            !meeting_can_resume(
-                m.ended_at,
-                chrono::Utc::now(),
-                stopped_by_sleep(&state, &id),
-            )
-        });
-        if expired {
+        let meeting = match state.db.load_meeting(&id) {
+            Ok(meeting) => meeting,
+            // Its notes are unknown, and the recording would store a blank
+            // field over them.
+            Err(e) => {
+                show_meeting_failure(&window, UserAction::OpenMeeting.failed(e));
+                return;
+            }
+        };
+        if !meeting_can_resume(
+            meeting.ended_at,
+            chrono::Utc::now(),
+            stopped_by_sleep(&state, &id),
+        ) {
             window.set_meeting_detail_can_resume(false);
             return;
         }
         // Same path as a new meeting (SOU-258): the recording view shows on
         // the click, and a failed resume returns to the detail with its
         // error.
-        show_recording_starting(
+        let resuming = resumed_meeting::begin(
             &window,
             &live_state_res,
-            RecordingMode::Meeting,
             &pending_stop_resume,
-            live_notes_autosave(state.clone()),
+            &state,
+            &meeting,
         );
-        // The live notes field starts from the meeting's notes: blank, the
-        // notes autosave would erase them from the resumed meeting.
-        if let Ok(meeting) = &meeting {
-            window.set_live_notes(meeting.notes.clone().unwrap_or_default().into());
-        }
         let channel = live_segment_channel(weak_resume.clone(), live_state_res.clone());
         let weak = weak_resume.clone();
         let pending_stop = Arc::clone(&pending_stop_resume);
@@ -4932,30 +5469,18 @@ fn wire_callbacks(
             // model (e.g. unloaded while the Mac slept) is loaded first.
             let result = match ensure_model_ready(&state).await {
                 Ok(()) => {
-                    souffle_lib::commands::resume_meeting_recording(
-                        state.clone(),
-                        id.clone(),
-                        channel,
-                    )
-                    .await
+                    souffle_lib::commands::resume_meeting_recording(state.clone(), id, channel)
+                        .await
                 }
                 Err(e) => Err(e),
             };
             if let Err(e) = weak.upgrade_in_event_loop(move |window| {
-                let resumed = result.is_ok();
-                match settle_recording_start(&window, result) {
-                    Ok(()) => {
-                        anchor_live_elapsed_offset(&window, &state);
-                        replay_pending_stop(&window, &pending_stop);
-                    }
-                    Err(e) => {
-                        eprintln!("Failed to resume meeting: {e:?}");
-                        window.set_meeting_detail_resume_error(e.into());
-                    }
-                }
-                wake_resume_ui::resume_settled(&window, &id, resumed);
+                resumed_meeting::settle(&window, &state, &pending_stop, &resuming, result);
             }) {
-                eprintln!("upgrade_in_event_loop failed (meeting resume): {e}");
+                tracing::warn!(
+                    "upgrade_in_event_loop failed (meeting resume): {}",
+                    log_safe(e)
+                );
             }
         });
     });
@@ -5088,6 +5613,7 @@ fn wire_callbacks(
             })
             .await;
             if let (Some(window), Err(e)) = (weak_for_done.upgrade(), result) {
+                tracing::error!("Meeting export failed: {}", log_safe(&e));
                 window.set_meeting_detail_export_error(e.into());
             }
         })
@@ -5115,6 +5641,7 @@ fn wire_callbacks(
             })
             .await;
             if let (Some(window), Err(e)) = (weak_for_done.upgrade(), result) {
+                tracing::error!("Meeting audio export failed: {}", log_safe(&e));
                 window.set_meeting_detail_audio_export_error(e.into());
             }
         })
@@ -5141,6 +5668,7 @@ fn wire_callbacks(
             meeting_id.clone(),
             Some(window.get_live_notes().to_string()),
         ) {
+            tracing::error!("Live meeting export failed: {}", log_safe(&e));
             window.set_live_export_error(e.into());
             return;
         }
@@ -5159,6 +5687,7 @@ fn wire_callbacks(
             })
             .await;
             if let (Some(window), Err(e)) = (weak_for_done.upgrade(), result) {
+                tracing::error!("Live meeting export failed: {}", log_safe(&e));
                 window.set_live_export_error(e.into());
             }
         })
@@ -5172,15 +5701,13 @@ fn wire_callbacks(
             return;
         };
         let id = window.get_active_meeting_id().to_string();
-        match souffle_lib::commands::get_meeting(handle_copy.clone(), id) {
-            Ok(meeting) => {
-                let text = souffle_lib::export::render_transcript_plain_text(&meeting);
-                if let Err(e) = souffle_lib::commands::copy_text(text) {
-                    window.set_meeting_detail_export_error(e.into());
-                }
-            }
-            Err(e) => window.set_meeting_detail_export_error(e.into()),
-        }
+        let copied =
+            souffle_lib::commands::get_meeting(handle_copy.clone(), id).and_then(|meeting| {
+                souffle_lib::commands::copy_text(souffle_lib::export::render_transcript_plain_text(
+                    &meeting,
+                ))
+            });
+        window.set_meeting_detail_export_error(UserAction::Copy.outcome(copied));
     });
 
     let weak = window.as_weak();
@@ -5198,14 +5725,16 @@ fn wire_callbacks(
             p.pause();
             stop_audio_progress_timer(&progress_timer_for_play);
         } else {
-            p.play();
-            if p.is_playing() {
+            let started = p.play();
+            if started.is_ok() {
                 start_audio_progress_timer(
                     weak.clone(),
                     player_for_play.clone(),
                     &progress_timer_for_play,
                 );
             }
+            window
+                .set_meeting_detail_audio_export_error(UserAction::PlayRecording.outcome(started));
         }
         project_audio_position(&window, p);
     });
@@ -5237,7 +5766,7 @@ fn wire_callbacks(
         };
         let sessions =
             souffle_lib::commands::get_meeting_audio(window.get_active_meeting_id().to_string())
-                .inspect_err(|e| eprintln!("Failed to list meeting audio: {e}"))
+                .inspect_err(|e| tracing::error!("Failed to list meeting audio: {}", log_safe(e)))
                 .unwrap_or_default();
         match audio_player::plan_paragraph_seek(
             &sessions,
@@ -5263,7 +5792,7 @@ fn wire_callbacks(
                     std::path::PathBuf::from(path),
                     SessionAudioStart {
                         seconds,
-                        play: was_playing,
+                        request: AudioRequest::Paragraph { play: was_playing },
                     },
                     &player_for_paragraph,
                     &progress_timer_for_paragraph,
@@ -5273,112 +5802,64 @@ fn wire_callbacks(
         }
     });
 
+    let weak = window.as_weak();
     let handle = tauri_handle.clone();
     window.on_meeting_detail_transcript_alias_save_requested(move |term, pronunciation| {
-        save_dictionary_alias(&handle, &term, &pronunciation);
+        let message = save_dictionary_alias(&handle, &term, &pronunciation);
+        if let Some(window) = weak.upgrade() {
+            window.set_meeting_detail_export_error(message);
+        }
     });
     // SOU-256 AC5: the live meeting view's word click saves the same way.
+    let weak = window.as_weak();
     let handle = tauri_handle.clone();
     window.on_live_transcript_alias_save_requested(move |term, pronunciation| {
-        save_dictionary_alias(&handle, &term, &pronunciation);
+        let message = save_dictionary_alias(&handle, &term, &pronunciation);
+        if let Some(window) = weak.upgrade() {
+            window.set_live_export_error(message);
+        }
     });
 
     let weak = window.as_weak();
     window.on_live_transcript_copy_selection_requested(
         move |start_block, start_word, start_character, end_block, end_word, end_character| {
-            let Some(window) = weak.upgrade() else {
-                return;
-            };
-            let block = |value: i32| value.max(0) as usize;
-            let start = live_selection::SelectionPoint {
-                block: block(start_block),
-                word: block(start_word),
-                character: block(start_character),
-            };
-            let end = live_selection::SelectionPoint {
-                block: block(end_block),
-                word: block(end_word),
-                character: block(end_character),
-            };
-            let Some(text) =
-                live_selection::selection_text(&window.get_live_transcript_blocks(), start, end)
-            else {
-                return;
-            };
-            if let Err(e) = souffle_lib::commands::copy_text(text) {
-                eprintln!("Failed to copy transcript selection: {e}");
+            if let Some(window) = weak.upgrade() {
+                window.set_live_export_error(copy_transcript_selection(
+                    &window.get_live_transcript_blocks(),
+                    SelectionPoint::from_ui(start_block, start_word, start_character),
+                    SelectionPoint::from_ui(end_block, end_word, end_character),
+                ));
+            }
+        },
+    );
+    let weak = window.as_weak();
+    window.on_meeting_detail_transcript_copy_selection_requested(
+        move |start_block, start_word, start_character, end_block, end_word, end_character| {
+            if let Some(window) = weak.upgrade() {
+                window.set_meeting_detail_export_error(copy_transcript_selection(
+                    &window.get_meeting_detail_transcript_blocks(),
+                    SelectionPoint::from_ui(start_block, start_word, start_character),
+                    SelectionPoint::from_ui(end_block, end_word, end_character),
+                ));
             }
         },
     );
 
-    let weak = window.as_weak();
-    window.on_live_transcript_hover_changed(move |hovered| {
-        let Some(window) = weak.upgrade() else {
-            return;
-        };
-        set_background_window_drag(&window, !hovered);
-    });
-
+    window_chrome::wire(window);
     participants_ui::wire(window, &tauri_handle);
 
-    let weak = window.as_weak();
-    let handle = tauri_handle.clone();
-    window.on_meeting_detail_rename(move |new_title| {
-        let Some(window) = weak.upgrade() else {
-            return;
-        };
-        let id = window.get_active_meeting_id().to_string();
-        let state = Arc::clone(&handle);
-        match souffle_lib::commands::rename_meeting(state, id, new_title.to_string()) {
-            Ok(()) => {
-                window.set_meeting_detail_title(new_title);
-                refresh_timeline(&window, &handle);
-            }
-            Err(e) => eprintln!("Failed to rename meeting: {e}"),
-        }
-    });
+    wire_meeting_detail_rename(window, tauri_handle.clone());
 
-    // Debounced autosave: each edit restarts the timer, dropping the
-    // previous one (a live `slint::Timer` cancels on drop) - mirrors
-    // `onNotesChange`/`flushNotes` in controller.svelte.ts.
-    let notes_timer: Rc<RefCell<Option<slint::Timer>>> = Rc::new(RefCell::new(None));
-    let weak = window.as_weak();
-    let handle = tauri_handle.clone();
-    window.on_meeting_detail_notes_changed(move |value| {
-        let Some(window) = weak.upgrade() else {
-            return;
-        };
-        window.set_meeting_detail_notes_save_state(NotesSaveState::Pending);
-        let meeting_id = window.get_active_meeting_id().to_string();
-        let value = value.to_string();
-        let handle = handle.clone();
-        let weak = weak.clone();
-        let timer = slint::Timer::default();
-        timer.start(slint::TimerMode::SingleShot, NOTES_DEBOUNCE, move || {
-            let state = Arc::clone(&handle);
-            let result = souffle_lib::commands::save_meeting_notes(
-                state,
-                meeting_id.clone(),
-                Some(value.clone()),
-            );
-            if let Some(window) = weak.upgrade() {
-                match result {
-                    Ok(()) => window.set_meeting_detail_notes_save_state(NotesSaveState::Saved),
-                    Err(e) => {
-                        eprintln!("Failed to save meeting notes: {e}");
-                        window.set_meeting_detail_notes_save_state(NotesSaveState::Idle);
-                    }
-                }
-            }
-        });
-        *notes_timer.borrow_mut() = Some(timer);
-    });
+    pending_notes::wire(window, tauri_handle.clone());
 
     wire_timeline_item_removed(window, tauri_handle.clone());
 
+    let weak = window.as_weak();
     window.on_timeline_item_copy_requested(move |text| {
-        if let Err(e) = souffle_lib::commands::copy_text(text.to_string()) {
-            eprintln!("Failed to copy dictation: {e}");
+        if let Err(e) = souffle_lib::commands::copy_text(text.to_string())
+            && let Some(window) = weak.upgrade()
+        {
+            window.set_transcription_status_message(UserAction::CopyDictation.failed(e));
         }
     });
 
@@ -5393,23 +5874,18 @@ fn wire_callbacks(
             .iter()
             .find(|event| timeline::occurrence_key(event) == occurrence_id.as_str())
             .cloned();
-        let Some(event) = event else {
-            eprintln!("calendar start: no cached event for {occurrence_id}");
+        let Some(window) = weak.upgrade() else {
             return;
         };
-        let Some(window) = weak.upgrade() else {
+        let Some(event) = event else {
+            tracing::error!("Calendar start: the event is no longer listed");
+            window.set_meeting_status_message(messages().calendar_event_missing.into());
             return;
         };
         if window.get_recording_mode() != RecordingMode::Idle {
             return;
         }
-        show_recording_starting(
-            &window,
-            &live_state_cal,
-            RecordingMode::Meeting,
-            &pending_stop_cal,
-            live_notes_autosave(handle.clone()),
-        );
+        new_meeting::begin(&window, &live_state_cal, &pending_stop_cal, &handle);
         let weak = weak.clone();
         let handle = handle.clone();
         let live_state = live_state_cal.clone();
@@ -5418,15 +5894,12 @@ fn wire_callbacks(
             let handle_for_accumulator = handle.clone();
             let result = start_meeting_from_event(handle, weak.clone(), event, live_state).await;
             if let Err(e) = weak.upgrade_in_event_loop(move |window| {
-                match settle_recording_start(&window, result) {
-                    Ok(()) => {
-                        anchor_live_elapsed_offset(&window, &handle_for_accumulator);
-                        replay_pending_stop(&window, &pending_stop);
-                    }
-                    Err(e) => window.set_meeting_status_message(e.into()),
-                }
+                new_meeting::settle(&window, &handle_for_accumulator, &pending_stop, result);
             }) {
-                eprintln!("upgrade_in_event_loop failed (calendar start): {e}");
+                tracing::warn!(
+                    "upgrade_in_event_loop failed (calendar start): {}",
+                    log_safe(e)
+                );
             }
         });
     });
@@ -5777,16 +6250,7 @@ fn wire_callbacks(
         completion: impl FnOnce(settings_io::SettingsResponseOrder, &SettingsSaveOutcome) + 'static,
     ) {
         io.submit(lane, mutate, move |order, outcome| {
-            match outcome {
-                SettingsSaveOutcome::Observed { result, .. } => {
-                    if let Err(error) = result {
-                        eprintln!("Failed to save settings: {error}");
-                    }
-                }
-                SettingsSaveOutcome::Unavailable { result, read_error } => {
-                    eprintln!("Settings state unavailable after save {result:?}: {read_error}");
-                }
-            }
+            log_settings_save_outcome("settings", outcome);
             completion(order, outcome);
         });
     }
@@ -5822,6 +6286,7 @@ fn wire_callbacks(
             }
             Ok(None) => false,
             Err(e) => {
+                tracing::error!("Failed to save a shortcut: {}", log_safe(&e));
                 window.set_settings_shortcut_error_kind(settings_ui::capture_error_to_slint(&e));
                 window.set_settings_shortcut_error(e.to_string().into());
                 false
@@ -6242,6 +6707,7 @@ fn wire_callbacks(
             return;
         };
         window.set_settings_resetting_sample_rate(true);
+        window.set_settings_sample_rate_error("".into());
         let weak = weak.clone();
         let load_state = audio_device_load_for_reset_rate.clone();
         let state = handle_for_reset_rate.clone();
@@ -6257,7 +6723,9 @@ fn wire_callbacks(
                         project_sample_rate(&window, Some(hz));
                     }
                 }
-                Err(e) => eprintln!("Failed to reset sample rate: {e}"),
+                Err(e) => {
+                    window.set_settings_sample_rate_error(UserAction::ResetSampleRate.failed(e));
+                }
             }
         })
         .expect("slint event loop not running");
@@ -6292,6 +6760,7 @@ fn wire_callbacks(
                     return;
                 }
                 Err(error) => {
+                    tracing::error!("Archive export folder not chosen: {}", log_safe(&error));
                     window.set_settings_data_exporting(false);
                     window.set_settings_data_export_status(error.into());
                     window.set_settings_data_export_status_is_error(true);
@@ -6305,6 +6774,7 @@ fn wire_callbacks(
                     monitor_archive_export(weak, directory);
                 }
                 Err(error) => {
+                    tracing::error!("Archive export did not start: {}", log_safe(&error));
                     window.set_settings_data_exporting(false);
                     window.set_settings_data_export_status(error.into());
                     window.set_settings_data_export_status_is_error(true);
@@ -6314,9 +6784,11 @@ fn wire_callbacks(
         .expect("slint event loop not running");
     });
 
+    let weak = window.as_weak();
     window.on_settings_data_reveal_requested(move || {
-        if let Err(e) = souffle_lib::commands::reveal_data_dir() {
-            eprintln!("Failed to reveal data directory: {e}");
+        let revealed = souffle_lib::commands::reveal_data_dir();
+        if let Some(window) = weak.upgrade() {
+            show_data_action_outcome(&window, UserAction::OpenDataFolder, revealed);
         }
     });
 
@@ -6325,7 +6797,8 @@ fn wire_callbacks(
         let Some(window) = weak.upgrade() else {
             return;
         };
-        copy_to_clipboard(&window.get_settings_mcp_claude_desktop_snippet());
+        let copied = copy_to_clipboard(&window.get_settings_mcp_claude_desktop_snippet());
+        show_data_action_outcome(&window, UserAction::Copy, copied);
     });
 
     let weak = window.as_weak();
@@ -6333,7 +6806,8 @@ fn wire_callbacks(
         let Some(window) = weak.upgrade() else {
             return;
         };
-        copy_to_clipboard(&window.get_settings_mcp_claude_code_command());
+        let copied = copy_to_clipboard(&window.get_settings_mcp_claude_code_command());
+        show_data_action_outcome(&window, UserAction::Copy, copied);
     });
 
     let weak = window.as_weak();
@@ -6485,7 +6959,10 @@ fn wire_callbacks(
                     settings_drafts_for_pull,
                     settings_io_for_pull,
                 ),
-                Err(e) => window.set_settings_ollama_pull_error(e.into()),
+                Err(e) => {
+                    tracing::error!("Summary model download failed: {}", log_safe(&e));
+                    window.set_settings_ollama_pull_error(e.into());
+                }
             }
         })
         .expect("slint event loop not running");
@@ -6853,6 +7330,7 @@ fn wire_callbacks(
     let settings_io_for_learn = settings_io.clone();
     window.on_settings_dictionary_learning_mode_changed(move |mode| {
         let backend_mode = settings_ui::dictionary_learning_from_slint(mode);
+        edit_learning::cancel_pending();
         save_settings_field(
             &settings_io_for_learn,
             souffle_lib::commands::SettingsSaveLane::General,
@@ -6896,7 +7374,7 @@ fn wire_callbacks(
             return;
         };
         let state = Arc::clone(&handle);
-        let draft = lists_ui::DictionaryAddDraft {
+        let draft = lists_ui::DictionaryDraft {
             term: term.to_string(),
             pronunciation: pronunciation.to_string(),
             category: category.to_string(),
@@ -6914,7 +7392,7 @@ fn wire_callbacks(
                 let state = Arc::clone(&handle);
                 match souffle_lib::commands::list_dictionary(state) {
                     Ok(entries) => lists_models_0.populate_dictionary(&entries),
-                    Err(e) => eprintln!("Failed to reload dictionary: {e}"),
+                    Err(e) => tracing::error!("Failed to reload dictionary: {}", log_safe(e)),
                 }
             }
             lists_ui::ListMutation::Rejected { draft, error } => {
@@ -6943,7 +7421,7 @@ fn wire_callbacks(
                 let state = Arc::clone(&handle);
                 match souffle_lib::commands::list_dictionary(state) {
                     Ok(entries) => lists_models_1.populate_dictionary(&entries),
-                    Err(e) => eprintln!("Failed to reload dictionary: {e}"),
+                    Err(e) => tracing::error!("Failed to reload dictionary: {}", log_safe(e)),
                 }
             }
             lists_ui::ListMutation::Rejected { draft: id, error } => {
@@ -6952,12 +7430,15 @@ fn wire_callbacks(
             }
         }
     });
+    lists_ui::connect_dictionary_editing(window, tauri_handle.clone(), lists_models.clone());
+    lists_ui::connect_dictionary_reload(window, tauri_handle.clone(), lists_models.clone());
+    lists_ui::connect_dictionary_review(window, tauri_handle.clone(), lists_models.clone());
 
     let weak = window.as_weak();
     let handle = tauri_handle.clone();
     let snippets_list_state_for_add = snippets_list_state.clone();
     let lists_models_2 = lists_models.clone();
-    window.on_settings_snippet_add_requested(move |trigger, expansion| {
+    window.on_settings_snippet_add_requested(move |trigger, expansion, placement| {
         let Some(window) = weak.upgrade() else {
             return;
         };
@@ -6965,22 +7446,26 @@ fn wire_callbacks(
         let draft = lists_ui::SnippetDraft {
             trigger: trigger.to_string(),
             expansion: expansion.to_string(),
+            placement: placement.into(),
         };
-        let result = lists_ui::submit_snippet_add(draft, move |trigger, expansion| {
-            souffle_lib::commands::add_snippet(state, trigger, expansion)
+        let result = lists_ui::submit_snippet_add(draft, move |trigger, expansion, placement| {
+            souffle_lib::commands::add_snippet(state, trigger, expansion, placement)
         });
         match result {
             lists_ui::ListMutation::Committed(_) => {
                 window.set_settings_snippet_add_error("".into());
                 window.set_settings_new_snippet_trigger_draft("".into());
                 window.set_settings_new_snippet_expansion_draft("".into());
+                window
+                    .global::<SnippetTriggers>()
+                    .set_new_choice(SnippetPlacementChoice::Suggested);
                 let state = Arc::clone(&handle);
                 match souffle_lib::commands::list_snippets(state) {
                     Ok(entries) => {
                         lists_models_2.populate_snippets(&entries, None);
                         *snippets_list_state_for_add.borrow_mut() = entries;
                     }
-                    Err(e) => eprintln!("Failed to reload snippets: {e}"),
+                    Err(e) => tracing::error!("Failed to reload snippets: {}", log_safe(e)),
                 }
             }
             lists_ui::ListMutation::Rejected { draft, error } => {
@@ -7014,7 +7499,7 @@ fn wire_callbacks(
                         lists_models_3.populate_snippets(&entries, editing);
                         *snippets_list_state_for_delete.borrow_mut() = entries;
                     }
-                    Err(e) => eprintln!("Failed to reload snippets: {e}"),
+                    Err(e) => tracing::error!("Failed to reload snippets: {}", log_safe(e)),
                 }
             }
             lists_ui::ListMutation::Rejected { draft: id, error } => {
@@ -7039,6 +7524,9 @@ fn wire_callbacks(
         };
         window.set_settings_edit_snippet_trigger_draft(entry.trigger.as_str().into());
         window.set_settings_edit_snippet_expansion_draft(entry.expansion.as_str().into());
+        window
+            .global::<SnippetTriggers>()
+            .set_edited_placement(entry.placement.into());
         window.set_settings_snippet_update_error("".into());
         *snippet_editing_for_edit.borrow_mut() = Some(id);
         lists_models_4.populate_snippets(&entries, Some(id));
@@ -7061,7 +7549,7 @@ fn wire_callbacks(
     let snippets_list_state_for_save = snippets_list_state.clone();
     let snippet_editing_for_save = snippet_editing.clone();
     let lists_models_6 = lists_models.clone();
-    window.on_settings_snippet_save_edit_requested(move |id, trigger, expansion| {
+    window.on_settings_snippet_save_edit_requested(move |id, trigger, expansion, placement| {
         let Some(window) = weak.upgrade() else {
             return;
         };
@@ -7069,10 +7557,14 @@ fn wire_callbacks(
         let draft = lists_ui::SnippetDraft {
             trigger: trigger.to_string(),
             expansion: expansion.to_string(),
+            placement: placement.into(),
         };
-        let result = lists_ui::submit_snippet_update(draft, move |trigger, expansion| {
-            souffle_lib::commands::update_snippet(state, id as i64, trigger, expansion)
-        });
+        let result =
+            lists_ui::submit_snippet_update(draft, move |trigger, expansion, placement| {
+                souffle_lib::commands::update_snippet(
+                    state, id as i64, trigger, expansion, placement,
+                )
+            });
         match result {
             lists_ui::ListMutation::Committed(()) => {
                 window.set_settings_snippet_update_error("".into());
@@ -7085,7 +7577,7 @@ fn wire_callbacks(
                         lists_models_6.populate_snippets(&entries, None);
                         *snippets_list_state_for_save.borrow_mut() = entries;
                     }
-                    Err(e) => eprintln!("Failed to reload snippets: {e}"),
+                    Err(e) => tracing::error!("Failed to reload snippets: {}", log_safe(e)),
                 }
             }
             lists_ui::ListMutation::Rejected { draft, error } => {
@@ -7209,15 +7701,8 @@ fn wire_callbacks(
 
     wire_settings_capture_cancel(window, pending_modifier);
 
-    let weak = window.as_weak();
     let permissions_for_dialog = permissions.clone();
     window.on_permissions_dialog_changed(move || permissions_for_dialog.sync_activity());
-    window.on_settings_permissions_review_requested(move || {
-        let Some(window) = weak.upgrade() else {
-            return;
-        };
-        window.set_settings_permissions_dialog_open(true);
-    });
 
     let weak = window.as_weak();
     let handle = tauri_handle.clone();
@@ -7240,10 +7725,8 @@ fn wire_callbacks(
                 return;
             };
             window.set_settings_copying_diagnostics(false);
-            match text {
-                Ok(text) => copy_to_clipboard(&text),
-                Err(error) => eprintln!("Failed to build diagnostics text: {error}"),
-            }
+            let copied = text.and_then(|text| copy_to_clipboard(&text));
+            show_data_action_outcome(&window, UserAction::Copy, copied);
         })
         .expect("slint event loop not running");
     });
@@ -7268,9 +7751,9 @@ fn wire_callbacks(
                 window.set_dictation_recovery_text("".into());
                 window.set_transcription_status_message(messages().dictation_copied.into());
             }
-            Err(error) => window.set_transcription_status_message(
-                i18n::fill(messages().dictation_copy_failed, &[("error", &error)]).into(),
-            ),
+            Err(error) => {
+                window.set_transcription_status_message(UserAction::CopyDictation.failed(error));
+            }
         }
     });
     let weak = window.as_weak();
@@ -7367,29 +7850,35 @@ fn dispatch_native_action(
             action_guards::refresh(window);
             refresh_model_runtime(window.as_weak(), handle.clone());
             wake_resume_ui::state_changed(window, handle);
+            lost_session_ui::state_changed(window, handle);
             participants_ui::state_changed(window, handle);
         }
         NativeAction::MeetingDeletePermissionsChanged => action_guards::refresh(window),
+        NativeAction::SystemWillSleep => sleep_dictation_ui::system_will_sleep(window),
         NativeAction::SystemWokeUp => wake_resume_ui::system_woke(window, handle),
         NativeAction::ToggleDictation => match window.get_recording_mode() {
             RecordingMode::Idle => window.invoke_dictate_requested(),
-            RecordingMode::Dictation => window.invoke_stop_requested(),
+            RecordingMode::Dictation => next_dictation_ui::toggled(window, handle),
             // A meeting owns the recording session (SOU-044): the toggle
             // shortcut must not start dictation on top of it.
             RecordingMode::Meeting => {}
         },
-        NativeAction::PttStart => {
-            if window.get_recording_mode() == RecordingMode::Idle {
-                window.invoke_dictate_requested();
-            }
-        }
+        NativeAction::PttStart => match window.get_recording_mode() {
+            RecordingMode::Idle => window.invoke_dictate_requested(),
+            RecordingMode::Dictation => next_dictation_ui::hold_pressed(handle),
+            RecordingMode::Meeting => {}
+        },
         NativeAction::PttStop => {
-            if window.get_recording_mode() == RecordingMode::Dictation {
+            if next_dictation_ui::cancel(handle) {
+                say_released_too_soon(Arc::clone(handle));
+            } else if window.get_recording_mode() == RecordingMode::Dictation {
                 window.invoke_stop_requested();
             }
         }
         NativeAction::CancelDictation => {
-            if window.get_recording_mode() == RecordingMode::Dictation {
+            if !next_dictation_ui::cancel(handle)
+                && window.get_recording_mode() == RecordingMode::Dictation
+            {
                 window.invoke_cancel_dictation_requested();
             }
         }
@@ -7399,9 +7888,14 @@ fn dispatch_native_action(
             }
         }
         NativeAction::StopDictation => {
-            if window.get_recording_mode() == RecordingMode::Dictation {
+            if !next_dictation_ui::cancel(handle)
+                && window.get_recording_mode() == RecordingMode::Dictation
+            {
                 window.invoke_stop_requested();
             }
+        }
+        NativeAction::EnableAppRule(rule) => {
+            window.invoke_settings_app_branch_enabled(rule.0.into(), true);
         }
         NativeAction::Navigate(AppView::Home) => {
             if !startup_gate.dispatch_or_defer(Some(AppView::Home)) {
@@ -7440,6 +7934,7 @@ fn dispatch_native_action(
                 reload();
             }
         }),
+        NativeAction::DictionaryChanged => window.invoke_settings_dictionary_reload_requested(),
         NativeAction::MicStallChanged => MIC_STALL_BANNER.with(|slot| {
             if let Some(banner) = slot.borrow().as_ref() {
                 banner.borrow_mut().project(
@@ -7541,16 +8036,7 @@ fn main() {
         let selector = slint::BackendSelector::new()
             .renderer_name("skia".into())
             .with_winit_window_attributes_hook(move |attrs| {
-                use slint::winit_030::winit::platform::macos::WindowAttributesExtMacOS;
-                attrs
-                    .with_inner_size(slint::winit_030::winit::dpi::LogicalSize::new(
-                        initial_width,
-                        initial_height,
-                    ))
-                    .with_titlebar_transparent(true)
-                    .with_title_hidden(true)
-                    .with_fullsize_content_view(true)
-                    .with_movable_by_window_background(true)
+                window_chrome::window_attributes(attrs, initial_width, initial_height)
             });
         // `require_metal()` exists only as evidence for the opt-in Settings
         // instrumentation (SOU-210): it proves the measured surface really is
@@ -7643,6 +8129,8 @@ fn main() {
         settings_drafts,
         live_state,
     );
+    // The home reminder counts the words to review.
+    window.invoke_settings_dictionary_reload_requested();
     let startup_app_handle = handle.clone();
 
     let weak = window.as_weak();
@@ -7713,7 +8201,10 @@ fn main() {
                         );
                     }
                     Err(error) => {
-                        eprintln!("Startup runtime snapshot is unavailable: {error}");
+                        tracing::error!(
+                            "Startup runtime snapshot is unavailable: {}",
+                            log_safe(&error)
+                        );
                         project_model_error(&window, error.into());
                     }
                 }
@@ -7722,7 +8213,7 @@ fn main() {
             .expect("slint event loop not running");
         }
         settings_io::SettingsSnapshotResult::Unavailable => {
-            eprintln!("Startup Settings snapshot is unavailable; using UI defaults");
+            tracing::error!("Startup Settings snapshot is unavailable; using UI defaults");
             let Some(window) = weak.upgrade() else {
                 return;
             };
@@ -8051,7 +8542,7 @@ fn relaunch_after_flush(
         if let Err(e) = souffle_lib::native::relaunch::relaunch_after_exit() {
             // Quitting anyway: the user asked to leave this process, and
             // reopening by hand works just the same.
-            eprintln!("Could not schedule the relaunch: {e}");
+            tracing::error!("Could not schedule the relaunch: {}", log_safe(e));
         }
         quit_after_finalizing_recording(&handle);
     });
@@ -8101,7 +8592,10 @@ fn quit_after_finalizing_recording(handle: &AppHandle) {
                     shutdown.wait(QUIT_ENGINE_SHUTDOWN_BUDGET, move || actor.shutdown())
                 });
             if let Err(error) = cleanup {
-                eprintln!("Could not release the transcription engine before quit: {error}");
+                tracing::error!(
+                    "Could not release the transcription engine before quit: {}",
+                    log_safe(&error)
+                );
                 QUIT_FINALIZATION_STARTED.store(false, Ordering::Release);
                 souffle_lib::native::bridge::dispatch(NativeAction::QuitFailed(error));
                 return;
@@ -8109,7 +8603,10 @@ fn quit_after_finalizing_recording(handle: &AppHandle) {
             std::process::exit(0);
         });
     if let Err(e) = spawned {
-        eprintln!("Could not finalize the recording before quit: {e}");
+        tracing::error!(
+            "Could not finalize the recording before quit: {}",
+            log_safe(&e)
+        );
         QUIT_FINALIZATION_STARTED.store(false, Ordering::Release);
         souffle_lib::native::bridge::dispatch(NativeAction::QuitFailed(format!(
             "Could not finalize the recording before quit: {e}"
@@ -8928,7 +9425,7 @@ mod tests {
         let state = Arc::new(state);
         let player = Rc::new(RefCell::new(None));
         let timer = Rc::new(RefCell::new(Some(slint::Timer::default())));
-        let transcript = Rc::new(RefCell::new(Some(TranscriptState { source: vec![] })));
+        let transcript = Rc::new(RefCell::new(Some(TranscriptState::default())));
         wire_meeting_detail_delete(
             &window,
             Arc::clone(&state),
@@ -9179,6 +9676,93 @@ mod tests {
         assert!(!dictation_too_short(short, "Oui"));
         assert!(!dictation_too_short(DICTATION_TOO_SHORT, ""));
         assert!(!dictation_too_short(Duration::from_secs(4), ""));
+    }
+
+    /// SOU-355 AC1, AC4: every refused start reaches the pill with its own
+    /// reason, and Home and the log still get the error itself.
+    #[test]
+    fn a_dictation_that_cannot_start_gives_the_pill_its_reason_and_home_the_error() {
+        use souffle_lib::app_events::DictationFailure as Failure;
+        use souffle_lib::state_machine::{AppStateMachine, ErrorRecovery, FailureSource};
+
+        let failed = |source| AppStateMachine::Error {
+            source,
+            message: "raw diagnostic".into(),
+            recovery: ErrorRecovery::RetryFromIdle,
+        };
+        for (error, machine, expected) in [
+            (
+                "MODEL_NOT_DOWNLOADED",
+                AppStateMachine::Idle,
+                Failure::ModelMissing,
+            ),
+            (
+                "MODEL_PREPARING",
+                AppStateMachine::Idle,
+                Failure::ModelNotReady,
+            ),
+            ("MODEL_ERROR", AppStateMachine::Idle, Failure::ModelFailed),
+            (
+                "MICROPHONE_DENIED",
+                AppStateMachine::Idle,
+                Failure::MicrophoneDenied,
+            ),
+            (
+                "AUDIO_CAPTURE_GONE",
+                AppStateMachine::Idle,
+                Failure::MicrophoneUnavailable,
+            ),
+            (
+                "raw diagnostic",
+                failed(FailureSource::Model),
+                Failure::ModelFailed,
+            ),
+            (
+                "raw diagnostic",
+                failed(FailureSource::AudioCapture),
+                Failure::MicrophoneUnavailable,
+            ),
+            ("raw diagnostic", AppStateMachine::Idle, Failure::Unknown),
+        ] {
+            let said = Cell::new(None);
+            let result = super::report_dictation_start(
+                Err(error.into()),
+                || Ok(machine),
+                |failure| said.set(Some(failure)),
+            );
+            assert_eq!(said.get(), Some(expected), "{error}");
+            assert_eq!(result, Err(error.to_string()));
+        }
+        assert_eq!(
+            super::report_dictation_start(
+                Ok(()),
+                || panic!("a start that worked is not looked into"),
+                |_| panic!("a start that worked has no reason to give"),
+            ),
+            Ok(())
+        );
+    }
+
+    /// SOU-355 AC1: push-to-talk released before the capture gave up on a
+    /// stuck microphone. A failed session said its reason already.
+    #[test]
+    fn a_take_whose_microphone_never_answered_is_not_silently_empty() {
+        use souffle_lib::audio::capture::{MicStallKind, MicStallNotice};
+        use souffle_lib::state_machine::AppStateMachine;
+
+        let dictating = AppStateMachine::RecordingDictation {
+            profile: Default::default(),
+            session_id: 1,
+        };
+        let stalled = MicStallNotice {
+            kind: MicStallKind::TimedOut,
+            device_name: "Dock Mic".into(),
+        };
+        let silent = super::microphone_never_answered;
+        assert!(silent(&dictating, " ", Some(&stalled)));
+        assert!(!silent(&dictating, "Oui", Some(&stalled)));
+        assert!(!silent(&dictating, "", None));
+        assert!(!silent(&AppStateMachine::Idle, "", Some(&stalled)));
     }
 
     fn participants_fixture() -> (Arc<AppState>, tempfile::TempDir) {
@@ -9728,6 +10312,12 @@ mod tests {
             dictation_transcript_disposition(DictationEndIntent::Cancel, false),
             DictationTranscriptDisposition::Clear
         );
+        for succeeded in [true, false] {
+            assert_eq!(
+                dictation_transcript_disposition(DictationEndIntent::Interrupted, succeeded),
+                DictationTranscriptDisposition::RetainForRecovery
+            );
+        }
     }
 
     #[test]

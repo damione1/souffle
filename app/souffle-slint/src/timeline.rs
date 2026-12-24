@@ -1,12 +1,12 @@
-//! Port of features/timeline/controller.svelte.ts's pure functions
-//! (toTimelineItems, groupByDay, day label formatting). Everything else in
-//! that controller (search debounce, FTS result matching) is not wired yet -
-//! see the "not wired yet" comments in main.rs.
+//! The home history: day groups of the rows the database returns, and the
+//! pages they are shown and searched in.
 
 use chrono::{DateTime, Datelike, Duration, Local, NaiveDate, NaiveTime, TimeZone, Utc};
 use souffle_lib::calendar::CalendarEvent;
+use souffle_lib::db::Database;
 use souffle_lib::db::search::SearchSource;
-use souffle_lib::db::timeline::TimelineItem;
+use souffle_lib::db::timeline::{TimelineItem, TimelineScope};
+use souffle_lib::summary::PolishOutcome;
 
 use crate::{
     HistoryEntry, TimelineDay, TimelineDayGroup, TimelineFilter, TimelineKind, UpcomingEvent,
@@ -53,30 +53,26 @@ fn day_group(day: NaiveDate, today: NaiveDate, entries: Vec<HistoryEntry>) -> Ti
     }
 }
 
-/// One entry per dictation/meeting, in the order the database returned
-/// them (newest first), paired with the instant its day group is keyed on.
-fn entries(items: &[TimelineItem]) -> impl Iterator<Item = (DateTime<Utc>, HistoryEntry)> + '_ {
-    items.iter().map(|item| {
-        let (kind, duration_label) = match item.source {
-            SearchSource::Dictation => (TimelineKind::Dictation, String::new()),
-            SearchSource::Meeting => (
-                TimelineKind::Meeting,
-                format_duration(item.duration_seconds),
-            ),
-        };
-        (
-            item.at,
-            HistoryEntry {
-                kind,
-                id: item.id.clone().into(),
-                title: item.title.clone().into(),
-                time_label: time_label(item.at).into(),
-                duration_label: duration_label.into(),
-                has_summary: item.has_summary,
-                summary_is_stale: item.summary_is_stale,
-            },
-        )
-    })
+fn history_entry(item: &TimelineItem, excerpt: Option<&str>) -> HistoryEntry {
+    let (kind, duration_label) = match item.source {
+        SearchSource::Dictation => (TimelineKind::Dictation, String::new()),
+        SearchSource::Meeting => (
+            TimelineKind::Meeting,
+            format_duration(item.duration_seconds),
+        ),
+    };
+    HistoryEntry {
+        kind,
+        id: item.id.clone().into(),
+        title: item.title.clone().into(),
+        time_label: time_label(item.at).into(),
+        duration_label: duration_label.into(),
+        has_summary: item.has_summary,
+        summary_is_stale: item.summary_is_stale,
+        original: item.original.clone().unwrap_or_default().into(),
+        rewrite_timed_out: item.rewrite == Some(PolishOutcome::TimedOut),
+        excerpt: excerpt.unwrap_or_default().into(),
+    }
 }
 
 /// Which history rows the kind filter ("all" | "meeting" | "dictation")
@@ -105,24 +101,21 @@ fn day_start(day: NaiveDate) -> DateTime<Utc> {
         .map_or_else(|| midnight.and_utc(), |at| at.with_timezone(&Utc))
 }
 
-/// The rows whose title contains `search_query`, case-insensitively.
-pub fn matching_items(items: Vec<TimelineItem>, search_query: &str) -> Vec<TimelineItem> {
-    let query = search_query.trim().to_lowercase();
-    items
-        .into_iter()
-        .filter(|item| query.is_empty() || item.title.to_lowercase().contains(&query))
-        .collect()
+/// Day groups of `items`, in the order the database returned them (newest
+/// first).
+pub fn build_groups(items: &[TimelineItem]) -> Vec<TimelineDayGroup> {
+    group_by_day(
+        items
+            .iter()
+            .map(|item| (item.at, history_entry(item, None))),
+    )
 }
 
-/// Day groups of `items` (already filtered by kind, newest first) whose
-/// title contains `search_query`, ignoring case.
-pub fn build_groups(items: &[TimelineItem], search_query: &str) -> Vec<TimelineDayGroup> {
-    let query = search_query.trim().to_lowercase();
+fn group_by_day(
+    entries: impl Iterator<Item = (DateTime<Utc>, HistoryEntry)>,
+) -> Vec<TimelineDayGroup> {
     let mut groups: Vec<(NaiveDate, Vec<HistoryEntry>)> = Vec::new();
-    for (at, entry) in entries(items) {
-        if !query.is_empty() && !entry.title.to_lowercase().contains(&query) {
-            continue;
-        }
+    for (at, entry) in entries {
         let day = day_key(at);
         match groups.last_mut() {
             Some((last_day, items)) if *last_day == day => items.push(entry),
@@ -158,53 +151,92 @@ pub fn page_bounds(total: usize, requested: usize, size: usize) -> (usize, usize
     (requested.min(page_count.saturating_sub(1)), page_count)
 }
 
-/// Cuts `groups` (the whole filtered history, newest first) into pages of
-/// `size` entries and returns the one at `requested`, or the last one when
-/// the history no longer reaches that far. A day cut by a page boundary
-/// keeps its heading on both pages.
-pub fn page_of(groups: Vec<TimelineDayGroup>, requested: usize, size: usize) -> HistoryPage {
-    use slint::Model;
+/// One page of a list, cut away from the UI thread.
+#[derive(Debug, PartialEq)]
+pub struct Page<T> {
+    pub items: Vec<T>,
+    pub page: usize,
+    pub page_count: usize,
+    /// Items on every page.
+    pub total: usize,
+}
+
+/// Cuts `items` into pages of `size` and returns the one at `requested`, or
+/// the last one when the list no longer reaches that far.
+pub fn page_of<T>(items: Vec<T>, requested: usize, size: usize) -> Page<T> {
     let size = size.max(1);
-    let total: usize = groups.iter().map(|group| group.entries.row_count()).sum();
+    let total = items.len();
     let (page, page_count) = page_bounds(total, requested, size);
-    let (first, end) = (page * size, (page + 1) * size);
-    let mut seen = 0;
-    let mut shown = Vec::new();
-    for group in groups {
-        let count = group.entries.row_count();
-        let (from, to) = (first.max(seen), end.min(seen + count));
-        if from < to {
-            let entries: Vec<HistoryEntry> = group
-                .entries
-                .iter()
-                .skip(from - seen)
-                .take(to - from)
-                .collect();
-            shown.push(TimelineDayGroup {
-                entries: std::rc::Rc::new(slint::VecModel::from(entries)).into(),
-                ..group
-            });
-        }
-        seen += count;
-    }
-    HistoryPage {
-        groups: shown,
+    Page {
+        items: items.into_iter().skip(page * size).take(size).collect(),
         page,
         page_count,
         total,
     }
 }
 
-/// Shows the page of `groups` the window is on. `groups` is the whole
-/// filtered history: the page stays where it is across a refresh, and moves
-/// back only when the history got too short for it.
-pub fn show_history(window: &crate::MainWindow, groups: Vec<TimelineDayGroup>) {
-    show_history_paged(window, groups, HISTORY_PAGE_SIZE);
+/// A row a search kept, with the words it matched when its title does not
+/// show them.
+#[derive(Debug)]
+pub struct FoundItem {
+    pub item: TimelineItem,
+    pub excerpt: Option<String>,
 }
 
-pub fn show_history_paged(window: &crate::MainWindow, groups: Vec<TimelineDayGroup>, size: usize) {
-    let page = page_of(groups, requested_page(window), size);
-    show_page(window, page);
+/// Page `requested` of what `typed` matches within `scope`. Slow on a large
+/// history: call it off the UI thread. `None` once `is_current` says that a
+/// newer search replaced this one.
+pub fn search_page(
+    db: &Database,
+    scope: &TimelineScope,
+    typed: &str,
+    requested: usize,
+    is_current: impl Fn() -> bool,
+) -> Result<Option<Page<FoundItem>>, String> {
+    if !is_current() {
+        return Ok(None);
+    }
+    let hits = page_of(
+        db.search_timeline(scope, typed)?,
+        requested,
+        HISTORY_PAGE_SIZE,
+    );
+    let mut items = Vec::with_capacity(hits.items.len());
+    for hit in hits.items {
+        if !is_current() {
+            return Ok(None);
+        }
+        let excerpt = db.hit_excerpt(&hit, typed);
+        items.push(FoundItem {
+            item: hit.item,
+            excerpt,
+        });
+    }
+    Ok(Some(Page {
+        items,
+        page: hits.page,
+        page_count: hits.page_count,
+        total: hits.total,
+    }))
+}
+
+/// Shows `found` as the history.
+pub fn show_found(window: &crate::MainWindow, found: Page<FoundItem>) {
+    let groups = group_by_day(found.items.iter().map(|found| {
+        (
+            found.item.at,
+            history_entry(&found.item, found.excerpt.as_deref()),
+        )
+    }));
+    show_page(
+        window,
+        HistoryPage {
+            groups,
+            page: found.page,
+            page_count: found.page_count,
+            total: found.total,
+        },
+    );
 }
 
 /// The page the window asks for.
@@ -348,24 +380,185 @@ mod tests {
     const WIDTH: u32 = 1040;
     const HEIGHT: u32 = 1280;
 
-    #[test]
-    fn a_search_keeps_only_the_titles_that_contain_it_whatever_the_case() {
-        let item = |id: &str, title: &str| TimelineItem {
-            source: SearchSource::Meeting,
+    fn temp_db() -> (Database, tempfile::TempDir) {
+        let dir = tempfile::tempdir().unwrap();
+        let db = Database::open(&dir.path().join("history.db")).unwrap();
+        (db, dir)
+    }
+
+    fn save_meeting(db: &Database, id: &str, title: &str, at: DateTime<Utc>, spoken: &str) {
+        db.save_meeting(&souffle_lib::transcript::MeetingTranscript {
             id: id.into(),
             title: title.into(),
-            at: Utc::now(),
-            duration_seconds: 0.0,
-            has_summary: false,
+            started_at: at,
+            ended_at: Some(at),
+            duration_seconds: 90.,
+            transcription_profile: Default::default(),
+            recording_sessions: vec![],
+            segments: vec![souffle_lib::engine::TranscriptionSegment {
+                text: spoken.into(),
+                start_time: 0.0,
+                end_time: 1.0,
+                is_final: true,
+                language: None,
+                confidence: None,
+                speaker: None,
+            }],
+            summary: None,
             summary_is_stale: false,
-        };
-        let items = vec![item("a", "Revue Équipe"), item("b", "Point client")];
-        let kept = matching_items(items.clone(), "  équipe ");
+            summary_model: None,
+            summary_generated_at: None,
+            structured_summary: None,
+            compact_transcript: None,
+            edited_transcript: None,
+            notes: None,
+            calendar_event_id: None,
+            participants: vec![],
+            system_audio: None,
+        })
+        .unwrap();
+    }
+
+    fn search(db: &Database, typed: &str, requested: usize) -> Page<FoundItem> {
+        search_page(db, &TimelineScope::default(), typed, requested, || true)
+            .unwrap()
+            .expect("nothing replaced this search")
+    }
+
+    #[test]
+    fn a_search_keeps_only_the_titles_that_contain_it_whatever_the_case() {
+        let (db, _dir) = temp_db();
+        save_meeting(&db, "a", "Revue Équipe", Utc::now(), "");
+        save_meeting(&db, "b", "Point client", Utc::now(), "");
+        let kept = search(&db, "  équipe ", 0);
         assert_eq!(
-            kept.iter().map(|i| i.id.as_str()).collect::<Vec<_>>(),
+            kept.items
+                .iter()
+                .map(|found| found.item.id.as_str())
+                .collect::<Vec<_>>(),
             ["a"]
         );
-        assert_eq!(matching_items(items, "").len(), 2);
+        assert_eq!(search(&db, "", 0).total, 2);
+    }
+
+    /// SOU-344: every match is reachable, page after page, and each row says
+    /// why it is there.
+    #[test]
+    fn a_word_only_spoken_shows_its_excerpt_on_every_page_of_the_search() {
+        let (db, _dir) = temp_db();
+        let start = Utc.with_ymd_and_hms(2026, 3, 2, 9, 0, 0).unwrap();
+        for index in 0..45 {
+            let at = start + Duration::minutes(index);
+            let spoken = "on relance le fournisseur";
+            save_meeting(&db, &format!("m{index:02}"), "Point client", at, spoken);
+        }
+        save_meeting(&db, "other", "Point client", start, "rien");
+
+        let first = search(&db, "fournisseur", 0);
+        assert_eq!((first.page, first.page_count, first.total), (0, 2, 45));
+        assert_eq!(first.items.len(), HISTORY_PAGE_SIZE);
+        let last = search(&db, "fournisseur", 7);
+        assert_eq!((last.page, last.items.len()), (1, 15));
+        assert_eq!(last.items[14].item.id, "m00");
+
+        let window = timeline_window();
+        show_found(&window, last);
+        settle();
+        assert_eq!(rows(&window), 15);
+        assert_eq!(window.get_timeline_total(), 45);
+        let excerpts: Vec<_> =
+            ElementHandle::find_by_element_id(&window, "TimelineItemRow::excerpt").collect();
+        assert_eq!(excerpts.len(), 15);
+        assert_eq!(
+            excerpts[0].accessible_label().as_deref(),
+            Some("on relance le fournisseur")
+        );
+        assert!(excerpts[0].size().height > 0.0);
+
+        show_found(&window, search(&db, "client", 0));
+        settle();
+        assert_eq!(
+            ElementHandle::find_by_element_id(&window, "TimelineItemRow::excerpt").count(),
+            0,
+            "the title shows the match"
+        );
+    }
+
+    /// SOU-344 AC5: 1,000 meetings of an hour and 4,000 dictations.
+    #[test]
+    #[ignore = "measurement: prints what a search costs over 5,000 entries"]
+    fn search_cost_over_five_thousand_entries() {
+        const VOCABULARY: f64 = 20_000.0;
+        let mut seed: u64 = 344;
+        let mut spoken = |words: usize| -> String {
+            (0..words)
+                .map(|_| {
+                    seed = seed.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1);
+                    // The most frequent words are the shortest, as in speech.
+                    let rank = VOCABULARY.powf((seed >> 33) as f64 / f64::from(1_u32 << 31));
+                    let mut left = rank as usize;
+                    let mut word = String::new();
+                    while left > 0 {
+                        word.push_str(["de", "la", "mi", "so", "ru", "pe", "ta", "no"][left % 8]);
+                        left /= 8;
+                    }
+                    word + " "
+                })
+                .collect()
+        };
+        let (db, _dir) = temp_db();
+        let start = Utc.with_ymd_and_hms(2026, 1, 1, 9, 0, 0).unwrap();
+        for index in 0..5_000 {
+            let at = start + Duration::minutes(index);
+            let id = format!("entry-{index}");
+            if index % 5 == 0 {
+                save_meeting(&db, &id, "Point client", at, &spoken(8_000));
+            } else {
+                db.add_dictation_entry(&id, &spoken(40), &at.to_rfc3339())
+                    .unwrap();
+            }
+        }
+
+        let window = timeline_window();
+        for typed in ["l", "la", "lade", "ladela mimi", "client", "absent"] {
+            let begun = std::time::Instant::now();
+            let hits = db
+                .search_timeline(&TimelineScope::default(), typed)
+                .unwrap()
+                .len();
+            let matching = begun.elapsed();
+            let begun = std::time::Instant::now();
+            let page = search(&db, typed, 0);
+            let whole = begun.elapsed();
+            let begun = std::time::Instant::now();
+            show_found(&window, page);
+            println!(
+                "{typed:?}: {hits} hits, matching {matching:?}, whole search {whole:?}, UI thread {:?}",
+                begun.elapsed()
+            );
+        }
+    }
+
+    #[test]
+    fn a_replaced_search_stops_before_its_next_read() {
+        let (db, _dir) = temp_db();
+        for id in ["a", "b", "c"] {
+            save_meeting(&db, id, "Point", Utc::now(), "budget");
+        }
+        let checks = std::cell::Cell::new(0);
+        let replaced_after = |count: usize| {
+            checks.set(0);
+            search_page(&db, &TimelineScope::default(), "budget", 0, || {
+                checks.set(checks.get() + 1);
+                checks.get() <= count
+            })
+            .unwrap()
+        };
+        assert!(replaced_after(0).is_none());
+        assert_eq!(checks.get(), 1);
+        assert!(replaced_after(2).is_none());
+        assert_eq!(checks.get(), 3, "the last excerpts are not read");
+        assert_eq!(replaced_after(9).map(|found| found.total), Some(3));
     }
 
     #[test]
@@ -441,6 +634,7 @@ mod tests {
                 duration_label: "32:10".into(),
                 has_summary: false,
                 summary_is_stale: false,
+                ..Default::default()
             })
             .collect();
         let group = TimelineDayGroup {
@@ -843,8 +1037,12 @@ mod tests {
         assert_eq!(model.row_count(), 0);
     }
 
-    fn numbered_day(day_of_month: i32, entries: std::ops::Range<usize>) -> TimelineDayGroup {
+    fn numbered_day(
+        day_of_month: i32,
+        entries: impl IntoIterator<Item = usize>,
+    ) -> TimelineDayGroup {
         let entries: Vec<(String, String)> = entries
+            .into_iter()
             .map(|index| (format!("m{index}"), format!("Réunion {index}")))
             .collect();
         history_day(
@@ -875,46 +1073,77 @@ mod tests {
 
     #[test]
     fn a_day_cut_by_a_page_keeps_its_heading_on_both_pages() {
-        let history = || {
-            vec![
-                numbered_day(9, 0..4),
-                numbered_day(8, 4..7),
-                numbered_day(7, 7..12),
-            ]
+        let day_of = |index: usize| match index {
+            0..4 => 9,
+            4..7 => 8,
+            _ => 7,
+        };
+        let history = || -> Vec<TimelineItem> {
+            (0..12)
+                .map(|index| TimelineItem {
+                    source: SearchSource::Dictation,
+                    id: format!("m{index}"),
+                    title: String::new(),
+                    original: None,
+                    rewrite: None,
+                    at: day_start(date(2026, 3, day_of(index))),
+                    duration_seconds: 0.0,
+                    has_summary: false,
+                    summary_is_stale: false,
+                })
+                .collect()
         };
         let label = |ids: &[&str]| ids.iter().map(|id| id.to_string()).collect::<Vec<_>>();
 
         let first = page_of(history(), 0, 5);
         assert_eq!((first.page, first.page_count, first.total), (0, 3, 12));
         assert_eq!(
-            ids(&first.groups),
+            ids(&build_groups(&first.items)),
             [(9, label(&["m0", "m1", "m2", "m3"])), (8, label(&["m4"]))]
         );
         let second = page_of(history(), 1, 5);
         assert_eq!(
-            ids(&second.groups),
+            ids(&build_groups(&second.items)),
             [(8, label(&["m5", "m6"])), (7, label(&["m7", "m8", "m9"]))]
         );
         let last = page_of(history(), 2, 5);
-        assert_eq!(ids(&last.groups), [(7, label(&["m10", "m11"]))]);
+        assert_eq!(
+            ids(&build_groups(&last.items)),
+            [(7, label(&["m10", "m11"]))]
+        );
     }
 
     #[test]
     fn a_page_past_the_end_falls_back_to_the_last_one_and_never_shows_nothing() {
         // The only entry of page 3 was deleted: ten entries are left.
-        let after_delete = page_of(vec![numbered_day(9, 0..10)], 2, 5);
+        let after_delete = page_of((0..10).collect(), 2, 5);
         assert_eq!((after_delete.page, after_delete.page_count), (1, 2));
-        assert_eq!(ids(&after_delete.groups)[0].1.len(), 5);
+        assert_eq!(after_delete.items, [5, 6, 7, 8, 9]);
 
-        let one_page = page_of(vec![numbered_day(9, 0..5)], 4, 5);
+        let one_page = page_of((0..5).collect(), 4, 5);
         assert_eq!(
             (one_page.page, one_page.page_count, one_page.total),
             (0, 1, 5)
         );
 
-        let empty = page_of(Vec::new(), 3, 5);
+        let empty = page_of(Vec::<usize>::new(), 3, 5);
         assert_eq!((empty.page, empty.page_count, empty.total), (0, 0, 0));
-        assert!(empty.groups.is_empty());
+        assert!(empty.items.is_empty());
+    }
+
+    /// Shows the page the window is on of a history of `entries`, all on one
+    /// day.
+    fn show_numbered(window: &MainWindow, entries: std::ops::Range<usize>, size: usize) {
+        let page = page_of(entries.collect(), requested_page(window), size);
+        show_page(
+            window,
+            HistoryPage {
+                groups: vec![numbered_day(9, page.items)],
+                page: page.page,
+                page_count: page.page_count,
+                total: page.total,
+            },
+        );
     }
 
     fn rows(window: &MainWindow) -> usize {
@@ -940,7 +1169,7 @@ mod tests {
         window
             .window()
             .set_size(slint::PhysicalSize::new(WIDTH, 4000));
-        show_history_paged(&window, vec![numbered_day(9, 0..23)], 10);
+        show_numbered(&window, 0..23, 10);
         settle();
         assert_eq!(
             (
@@ -953,18 +1182,18 @@ mod tests {
         assert_eq!(rows(&window), 10, "only the page is instantiated");
 
         window.set_timeline_page(2);
-        show_history_paged(&window, vec![numbered_day(9, 0..23)], 10);
+        show_numbered(&window, 0..23, 10);
         settle();
         assert_eq!(rows(&window), 3);
 
         // The same history again, as after a finished recording.
-        show_history_paged(&window, vec![numbered_day(9, 0..23)], 10);
+        show_numbered(&window, 0..23, 10);
         assert_eq!(window.get_timeline_page(), 2);
 
         // The three entries of the last page are deleted one after the other.
-        show_history_paged(&window, vec![numbered_day(9, 0..21)], 10);
+        show_numbered(&window, 0..21, 10);
         assert_eq!(window.get_timeline_page(), 2);
-        show_history_paged(&window, vec![numbered_day(9, 0..20)], 10);
+        show_numbered(&window, 0..20, 10);
         settle();
         assert_eq!(
             (window.get_timeline_page(), window.get_timeline_page_count()),
@@ -987,14 +1216,14 @@ mod tests {
             // The window already moved: the app only loads that page.
             let window = weak.unwrap();
             assert_eq!(window.get_timeline_page(), page);
-            show_history_paged(&window, vec![numbered_day(9, 0..23)], 10);
+            show_numbered(&window, 0..23, 10);
         });
 
-        show_history_paged(&window, vec![numbered_day(9, 0..10)], 10);
+        show_numbered(&window, 0..10, 10);
         settle();
         assert!(pager(&window).is_none(), "one page needs no pager");
 
-        show_history_paged(&window, vec![numbered_day(9, 0..23)], 10);
+        show_numbered(&window, 0..23, 10);
         settle();
         let buttons = pager_buttons(&window);
         assert_eq!(buttons.len(), 2);
@@ -1034,7 +1263,7 @@ mod tests {
             .on_search_changed(move |_| sink.borrow_mut().push(weak.unwrap().get_timeline_page()));
 
         window.set_timeline_page(2);
-        show_history_paged(&window, vec![numbered_day(9, 0..23)], 10);
+        show_numbered(&window, 0..23, 10);
         settle();
         let chips: Vec<_> =
             ElementHandle::find_by_element_type_name(&window, "KitChipButton").collect();
@@ -1058,7 +1287,7 @@ mod tests {
     #[test]
     fn a_page_change_returns_to_the_top_of_the_history() {
         let window = timeline_window();
-        show_history_paged(&window, vec![numbered_day(9, 0..60)], 20);
+        show_numbered(&window, 0..60, 20);
         settle();
         let top = || {
             ElementHandle::find_by_element_id(&window, "IdleView::history-content")
@@ -1078,7 +1307,7 @@ mod tests {
         settle();
         assert!(top() < rest - 300.0, "the history scrolled");
         window.set_timeline_page(1);
-        show_history_paged(&window, vec![numbered_day(9, 0..60)], 20);
+        show_numbered(&window, 0..60, 20);
         settle();
         assert_eq!(top(), rest);
     }
@@ -1107,6 +1336,103 @@ mod tests {
         assert_eq!(group.weekday, 0);
         assert_eq!(group.day_of_month, 21);
         assert_eq!(group.month, 8);
+    }
+
+    /// SOU-333: an expanded rewritten dictation shows either version, and
+    /// "Copy" takes the one on screen.
+    #[test]
+    fn a_rewritten_dictation_shows_and_copies_either_version() {
+        let window = timeline_window();
+        let dictation = HistoryEntry {
+            kind: TimelineKind::Dictation,
+            id: "d1".into(),
+            title: "On se voit mardi.".into(),
+            original: "euh on se voit mardi".into(),
+            time_label: "10:00".into(),
+            ..Default::default()
+        };
+        let group = TimelineDayGroup {
+            day: TimelineDay::Today,
+            weekday: 0,
+            day_of_month: 25,
+            month: 8,
+            entries: slint::ModelRc::new(slint::VecModel::from(vec![dictation])),
+        };
+        window.set_timeline_groups(slint::ModelRc::new(slint::VecModel::from(vec![group])));
+        let copied: Rc<std::cell::RefCell<Vec<String>>> = Rc::default();
+        let copied_sink = copied.clone();
+        window.on_timeline_item_copy_requested(move |text| {
+            copied_sink.borrow_mut().push(text.into());
+        });
+        settle();
+        let versions = || -> Vec<ElementHandle> {
+            ElementHandle::find_by_element_type_name(&window, "SegmentedOption").collect()
+        };
+        assert!(versions().is_empty(), "a folded row offers one version");
+
+        window.set_expanded_dictation_id("d1".into());
+        settle();
+        let copy = window
+            .root_element()
+            .query_descendants()
+            .match_predicate(|element| {
+                element.accessible_role() == Some(AccessibleRole::Button)
+                    && element
+                        .accessible_label()
+                        .is_some_and(|label| label == "Copier" || label == "Copy")
+            })
+            .find_first()
+            .expect("no copy button");
+        copy.invoke_accessible_default_action();
+        let versions = versions();
+        assert_eq!(versions.len(), 2, "original and rewritten");
+        click(&window, &versions[0]);
+        settle();
+        copy.invoke_accessible_default_action();
+
+        assert_eq!(
+            *copied.borrow(),
+            ["On se voit mardi.", "euh on se voit mardi"]
+        );
+    }
+
+    /// SOU-336 AC1: only a rewrite that ran out of time says so, and only
+    /// once its row is expanded.
+    #[test]
+    fn an_expanded_dictation_says_that_its_rewrite_ran_out_of_time() {
+        use slint::Model;
+
+        let dictation = |rewrite| TimelineItem {
+            source: SearchSource::Dictation,
+            id: "d1".into(),
+            title: "on se voit mardi".into(),
+            original: None,
+            rewrite,
+            at: Utc::now(),
+            duration_seconds: 0.0,
+            has_summary: false,
+            summary_is_stale: false,
+        };
+        for rewrite in PolishOutcome::ALL.map(Some).into_iter().chain([None]) {
+            let groups = build_groups(&[dictation(rewrite)]);
+            let row = groups[0].entries.iter().next().expect("one row");
+            assert_eq!(
+                row.rewrite_timed_out,
+                rewrite == Some(PolishOutcome::TimedOut),
+                "{rewrite:?}"
+            );
+        }
+
+        let window = timeline_window();
+        let shown = |rewrite, expanded: &str| -> usize {
+            show_groups(&window, build_groups(&[dictation(rewrite)]));
+            window.set_expanded_dictation_id(expanded.into());
+            settle();
+            ElementHandle::find_by_element_id(&window, "TimelineItemRow::rewrite-note").count()
+        };
+        assert_eq!(shown(Some(PolishOutcome::TimedOut), ""), 0, "folded");
+        assert_eq!(shown(Some(PolishOutcome::TimedOut), "d1"), 1, "expanded");
+        assert_eq!(shown(Some(PolishOutcome::Unchanged), "d1"), 0);
     }
 
     #[test]
@@ -1228,5 +1554,205 @@ mod tests {
             .dispatch_event(slint::platform::WindowEvent::PointerReleased { position, button });
         settle();
         assert_eq!(removed.borrow().as_slice(), &["meeting-0"]);
+    }
+
+    const DELETE: [&str; 2] = ["Supprimer", "Delete"];
+    const CONFIRM: [&str; 2] = ["Confirmer la suppression", "Confirm deletion"];
+
+    fn buttons_named(window: &MainWindow, labels: [&'static str; 2]) -> Vec<ElementHandle> {
+        window
+            .root_element()
+            .query_descendants()
+            .match_predicate(move |element| {
+                element.accessible_role() == Some(AccessibleRole::Button)
+                    && element
+                        .accessible_label()
+                        .is_some_and(|label| labels.contains(&label.as_str()))
+            })
+            .find_all()
+    }
+
+    fn asks_to_confirm(window: &MainWindow) -> bool {
+        settle();
+        !buttons_named(window, CONFIRM).is_empty()
+    }
+
+    /// A history of ten entries, the first one waiting for its confirmation.
+    fn window_with_a_pending_deletion() -> MainWindow {
+        let window = timeline_window();
+        show_numbered(&window, 0..10, 5);
+        settle();
+        click(&window, &buttons_named(&window, DELETE)[0]);
+        assert!(asks_to_confirm(&window), "the first click asks to confirm");
+        window
+    }
+
+    #[test]
+    fn escape_cancels_a_pending_deletion() {
+        let window = window_with_a_pending_deletion();
+        type_key(
+            &window,
+            &slint::SharedString::from(slint::platform::Key::Escape),
+        );
+        assert!(!asks_to_confirm(&window));
+
+        // Asked through assistive technology, which presses without focusing.
+        buttons_named(&window, DELETE)[0].invoke_accessible_default_action();
+        assert!(asks_to_confirm(&window));
+        type_key(
+            &window,
+            &slint::SharedString::from(slint::platform::Key::Escape),
+        );
+        assert!(!asks_to_confirm(&window));
+    }
+
+    #[test]
+    fn a_click_elsewhere_cancels_a_pending_deletion() {
+        let window = window_with_a_pending_deletion();
+        let click_at = |x: f32, y: f32| {
+            let position = slint::LogicalPosition::new(x, y);
+            let button = slint::platform::PointerEventButton::Left;
+            for event in [
+                slint::platform::WindowEvent::PointerPressed { position, button },
+                slint::platform::WindowEvent::PointerReleased { position, button },
+            ] {
+                window.window().dispatch_event(event);
+            }
+        };
+        click_at(WIDTH as f32 / 2., 20.);
+        assert!(!asks_to_confirm(&window), "the empty header");
+
+        let search = ElementHandle::find_by_element_type_name(&window, "KitSearchField")
+            .next()
+            .expect("search field");
+        click(&window, &buttons_named(&window, DELETE)[0]);
+        assert!(asks_to_confirm(&window));
+        click(&window, &search);
+        assert!(!asks_to_confirm(&window), "the search field");
+
+        click(&window, &buttons_named(&window, DELETE)[0]);
+        assert!(asks_to_confirm(&window));
+        click_at(6., HEIGHT as f32 - 6.);
+        assert!(!asks_to_confirm(&window), "the side of the page");
+    }
+
+    #[test]
+    fn a_search_cancels_a_pending_deletion() {
+        let window = window_with_a_pending_deletion();
+        ElementHandle::find_by_element_type_name(&window, "KitSearchField")
+            .next()
+            .expect("search field")
+            .set_accessible_value("budget");
+        assert_eq!(window.get_search_query().as_str(), "budget");
+        assert!(!asks_to_confirm(&window));
+    }
+
+    #[test]
+    fn a_filter_cancels_a_pending_deletion() {
+        let window = window_with_a_pending_deletion();
+        ElementHandle::find_by_element_type_name(&window, "KitChipButton")
+            .nth(1)
+            .expect("the meetings filter")
+            .invoke_accessible_default_action();
+        assert!(!asks_to_confirm(&window), "the kind of entry");
+
+        let window = window_with_a_pending_deletion();
+        ElementHandle::find_by_element_type_name(&window, "KitDatePicker")
+            .next()
+            .expect("the day filter")
+            .query_descendants()
+            .match_accessible_role(AccessibleRole::Button)
+            .find_first()
+            .expect("the button that opens the calendar")
+            .invoke_accessible_default_action();
+        settle();
+        assert!(!asks_to_confirm(&window), "the calendar of the day filter");
+    }
+
+    #[test]
+    fn another_page_cancels_a_pending_deletion() {
+        let window = window_with_a_pending_deletion();
+        pager_buttons(&window)[1].invoke_accessible_default_action();
+        assert_eq!(window.get_timeline_page(), 1);
+        assert!(!asks_to_confirm(&window));
+    }
+
+    #[test]
+    fn leaving_the_home_cancels_a_pending_deletion() {
+        let window = window_with_a_pending_deletion();
+        window.set_settings_open(true);
+        settle();
+        window.set_settings_open(false);
+        assert!(!asks_to_confirm(&window), "the settings");
+
+        let window = window_with_a_pending_deletion();
+        window.set_active_meeting_id("m3".into());
+        settle();
+        window.set_active_meeting_id("".into());
+        assert!(!asks_to_confirm(&window), "a meeting");
+
+        let window = window_with_a_pending_deletion();
+        window.set_recording_mode(crate::RecordingMode::Meeting);
+        settle();
+        window.set_recording_mode(crate::RecordingMode::Idle);
+        assert!(!asks_to_confirm(&window), "a recording");
+    }
+
+    #[test]
+    fn a_new_entry_cancels_a_pending_deletion() {
+        let window = window_with_a_pending_deletion();
+        show_numbered(&window, 0..10, 5);
+        assert!(asks_to_confirm(&window), "the same history again");
+
+        // Newest first: the entry that arrives takes the first row.
+        let arrival = |total: usize| {
+            show_page(
+                &window,
+                HistoryPage {
+                    groups: vec![numbered_day(9, vec![99, 0, 1, 2, 3])],
+                    page: 0,
+                    page_count: total.div_ceil(5),
+                    total,
+                },
+            );
+        };
+        arrival(11);
+        assert!(!asks_to_confirm(&window));
+
+        // The same number of entries: the oldest one left at the same time.
+        show_numbered(&window, 0..10, 5);
+        settle();
+        click(&window, &buttons_named(&window, DELETE)[1]);
+        assert!(asks_to_confirm(&window));
+        arrival(10);
+        assert!(!asks_to_confirm(&window));
+
+        // Seen from an older page, only the number of entries changes.
+        window.set_timeline_page(1);
+        show_numbered(&window, 0..10, 5);
+        settle();
+        click(&window, &buttons_named(&window, DELETE)[0]);
+        assert!(asks_to_confirm(&window));
+        window.set_timeline_total(11);
+        assert!(!asks_to_confirm(&window));
+    }
+
+    #[test]
+    fn two_clicks_in_a_row_delete_the_entry_they_are_on() {
+        let window = window_with_a_pending_deletion();
+        let removed: Rc<std::cell::RefCell<Vec<String>>> = Rc::default();
+        let sink = removed.clone();
+        window.on_timeline_item_removed(move |_, id| sink.borrow_mut().push(id.into()));
+
+        // The first entry waits: a click on another one asks for that one.
+        // Its own button reads "Confirm", so the second entry comes first.
+        click(&window, &buttons_named(&window, DELETE)[0]);
+        assert!(asks_to_confirm(&window));
+        assert_eq!(buttons_named(&window, CONFIRM).len(), 1);
+        assert!(removed.borrow().is_empty());
+
+        click(&window, &buttons_named(&window, CONFIRM)[0]);
+        assert_eq!(removed.borrow().as_slice(), ["m1"]);
+        assert!(!asks_to_confirm(&window), "a failed deletion asks again");
     }
 }

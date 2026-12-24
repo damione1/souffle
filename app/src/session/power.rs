@@ -8,30 +8,27 @@ pub(crate) enum SleepStop {
     /// Stop the meeting and remember its id, so the UI can offer to resume
     /// it after wake.
     Meeting { meeting_id: String },
-    /// Stop through the dictation path. A session already stopping gets
-    /// this too: the dictation stop refuses it, so the sleep changes nothing.
+    /// Close the microphone; the UI ends the dictation.
     Dictation,
 }
 
 /// Which stop a system sleep triggers in this machine state, if any.
 pub(crate) fn sleep_stop(machine: &AppStateMachine) -> Option<SleepStop> {
-    if !machine.is_recording() {
-        return None;
-    }
-    Some(match machine {
-        AppStateMachine::RecordingMeeting { meeting_id, .. } => SleepStop::Meeting {
+    match machine {
+        AppStateMachine::RecordingMeeting { meeting_id, .. } => Some(SleepStop::Meeting {
             meeting_id: meeting_id.clone(),
-        },
+        }),
+        AppStateMachine::RecordingDictation { .. } => Some(SleepStop::Dictation),
         AppStateMachine::Idle
         | AppStateMachine::Downloading { .. }
         | AppStateMachine::Downloaded { .. }
         | AppStateMachine::Loading { .. }
         | AppStateMachine::Ready { .. }
-        | AppStateMachine::RecordingDictation { .. }
+        // Its own stop closes the microphone.
         | AppStateMachine::Stopping { .. }
         | AppStateMachine::Unloading { .. }
-        | AppStateMachine::Error { .. } => SleepStop::Dictation,
-    })
+        | AppStateMachine::Error { .. } => None,
+    }
 }
 
 #[cfg(test)]
@@ -64,10 +61,10 @@ mod tests {
         assert_eq!(sleep_stop(&machine), Some(SleepStop::Dictation));
     }
 
-    /// A sleep landing while a stop still drains takes the dictation path,
-    /// which refuses it: the meeting is not named a second time.
+    /// A sleep landing while a stop still drains leaves it alone: the meeting
+    /// is not named a second time.
     #[test]
-    fn a_stop_already_in_flight_never_names_a_meeting() {
+    fn a_stop_already_in_flight_is_left_alone() {
         for was_recording in [
             RecordingKind::Dictation,
             RecordingKind::Meeting {
@@ -78,7 +75,7 @@ mod tests {
                 profile: default_transcription_profile(),
                 was_recording,
             };
-            assert_eq!(sleep_stop(&machine), Some(SleepStop::Dictation));
+            assert_eq!(sleep_stop(&machine), None);
         }
     }
 

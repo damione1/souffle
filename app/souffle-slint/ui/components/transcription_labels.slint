@@ -2,6 +2,9 @@ import { AppLocale } from "../types.slint";
 
 export struct SpeechName { locale: AppLocale, name: string }
 
+export enum LanguageSummary { unknown, names, own-and-total, total }
+export struct ModelLanguages { summary: LanguageSummary, names: string, total: int, understood: bool }
+
 // Names are open catalogue data localized by Foundation. Copy and formatting
 // stay here so the picker, popup and header all follow the active UI language.
 export global TranscriptionLabels {
@@ -9,6 +12,23 @@ export global TranscriptionLabels {
     in-out property <string> speech-locale-code;
     in-out property <[SpeechName]> speech-names;
     pure callback name-in([SpeechName], AppLocale) -> string;
+    // Model id, interface language.
+    pure callback languages-of(string, AppLocale) -> ModelLanguages;
+    // Model id. Zero when the size is not known.
+    pure callback download-megabytes-of(string) -> float;
+
+    public pure function languages-label(languages: ModelLanguages) -> string {
+        if languages.summary == LanguageSummary.names {
+            return @tr("onboarding.model.languages.names", languages.names);
+        }
+        if languages.summary == LanguageSummary.own-and-total {
+            return @tr("onboarding.model.languages.ownAndTotal", languages.names, languages.total);
+        }
+        if languages.summary == LanguageSummary.total {
+            return @tr("onboarding.model.languages.total", languages.total);
+        }
+        return "";
+    }
 
     public pure function speech-label() -> string {
         return @tr("transcription.appleSpeech.languageAndRegion", self.name-in(self.speech-names, self.app-locale), self.speech-locale-code);

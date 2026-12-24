@@ -14,7 +14,9 @@
 //!   handler, and say "Recording resumed after sleep";
 //! - if the wait times out, open the meeting with "Sleep interrupted this
 //!   meeting" so its Resume button is at hand, and leaving it without resuming
-//!   drops the offer (`commands::clear_sleep_paused_meeting`).
+//!   drops the offer (`commands::clear_sleep_paused_meeting`);
+//! - a Stop pressed on the recording view meanwhile ends the meeting: nothing
+//!   resumes it ([`refuse`]).
 //!
 //! The detail's one-hour resume window does not apply to that meeting while
 //! the backend still holds its id (see `meeting_can_resume`).
@@ -25,6 +27,7 @@ use std::time::Duration;
 use slint::ComponentHandle;
 use souffle_lib::state_machine::AppStateMachine;
 
+use crate::failures::log_safe;
 use crate::{AppHandle, MainWindow, RecordingMode, TimelineKind, WakeResumeNotice};
 
 /// How long a wake-resume waits for the sleep-triggered stop to finish
@@ -171,6 +174,15 @@ fn disarm() {
     });
 }
 
+/// Stop was pressed on the recording view. Returns the meeting it shows if the
+/// sleep has already stopped it.
+pub fn refuse(handle: &AppHandle) -> Option<String> {
+    disarm();
+    let stopped_by_sleep = handle.peek_sleep_paused_meeting();
+    handle.clear_sleep_paused_meeting();
+    stopped_by_sleep
+}
+
 /// The recording view still shows the meeting the sleep stopped behind the
 /// UI's back: close it as a stop would, keeping the notes typed since the
 /// last autosave.
@@ -196,7 +208,10 @@ fn close_stale_meeting_view(window: &MainWindow, handle: &AppHandle, meeting_id:
             Some(notes),
         )
     {
-        eprintln!("Failed to save the notes of a meeting stopped by sleep: {e}");
+        tracing::error!(
+            "Failed to save the notes of a meeting stopped by sleep: {}",
+            log_safe(e)
+        );
     }
     window.set_live_notes("".into());
     crate::set_recording_idle(window);

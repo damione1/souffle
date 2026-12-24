@@ -1,0 +1,30 @@
+{% from "icons.njk" import icon %}
+{#
+  The snippet example is what app/src/snippets.rs does with this text: the
+  phrase is replaced, the rest of the sentence stays as it was dictated.
+#}
+{% set vocabularyGuide = guides | guideForSection("dictionary") %}
+{% set stylesGuide = guides | guideForSection("rewrite-apps") %}
+<article class="act" id="vocabulary" data-act-watch="features">
+  <div class="act-head"><h2 class="bill-3">{{ t.vocabulary.title }}</h2></div>
+  <p class="t-s measure" style="margin-top:20px">{{ t.vocabulary.sub }}</p>
+  <div class="points points-pairs">
+    {%- for p in t.vocabulary.points %}
+    <div>
+      <h3 class="t-m">{{ p.h }}</h3>
+      <p class="t-xs">{{ p.d }}</p>
+    </div>
+    {%- endfor %}
+  </div>
+  <div class="bill-list" style="margin-top:clamp(22px,2.6vw,34px)">
+    <div class="bill-row">
+      <p class="t-xs"><span class="t-3xs dim">{{ t.vocabulary.said }}</span><br>{{ t.vocabulary.example.said }}</p>
+      <p class="t-xs"><span class="t-3xs dim">{{ t.vocabulary.written }}</span><br><b>{{ t.vocabulary.example.written }}</b></p>
+      <p class="t-2xs">{{ t.vocabulary.example.note }}</p>
+    </div>
+  </div>
+  <p class="more-links">
+    <a class="more-link t-2xs" href="{{ docs }}{{ vocabularyGuide.slug }}/">{{ t.vocabulary.more }}{{ icon("arrow", 14) }}</a>
+    <a class="more-link t-2xs" href="{{ docs }}{{ stylesGuide.slug }}/">{{ t.docs.readGuide }} {{ stylesGuide[locale.code].title }}{{ icon("arrow", 14) }}</a>
+  </p>
+</article>

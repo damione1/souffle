@@ -3,17 +3,17 @@ import { ButtonIntent, ChatBubbleTone, ChatSide, ControlSize, ControlWidth, Fiel
 import { LucideText } from "@kit-icons/text.slint";
 import { LucideNotifications } from "@kit-icons/notifications.slint";
 import { Theme } from "../theme.slint";
+import { PressedWord, SelectionPoint, SelectionPressOwner, TranscriptSelection } from "transcript_selection.slint";
 import { TranscriptWord, TranscriptWordFlow, DictionaryAliasPopover, TranscriptNaturalWidth } from "transcript_words.slint";
 export { TranscriptWord }
-import { SpeakerRole } from "../types.slint";
+import { CorrectionUndo, SpeakerRole } from "../types.slint";
 import { CompactButton } from "./app_controls.slint";
 
 // Port of MeetingTranscriptSection.svelte - paragraph grouping with speaker
 // labels and session-break dividers, click-to-seek on a paragraph's
 // timestamp, virtualized scrolling (the kit list), and per-word dictionary-alias
-// popover (TranscriptWordLine.svelte, milestone 8d). Not yet ported: bulk
-// edit mode (the "Edit" affordance next to this title) - copying and
-// exporting the transcript (SOU-195-slice) don't need it.
+// popover (TranscriptWordLine.svelte, milestone 8d). A paragraph of a
+// finished meeting is corrected from its own header, as in the live view.
 
 export enum TranscriptLayout { conversation, text }
 
@@ -65,7 +65,9 @@ export component TranscriptToolbar inherits KitCard {
     in-out property <string> search;
     in-out property <TranscriptLayout> layout: TranscriptLayout.conversation;
     in property <bool> can-copy: true;
+    in property <CorrectionUndo> undo;
 
+    callback undo-requested();
     callback search-changed(string);
     // Rust renders the text fresh from the whole meeting, whatever the search
     // currently shows.
@@ -123,6 +125,19 @@ export component TranscriptToolbar inherits KitCard {
             chosen(row) => { root.layout = row.token == 1 ? TranscriptLayout.text : TranscriptLayout.conversation; }
         }
 
+        if root.undo != CorrectionUndo.unavailable && root.undo != CorrectionUndo.refused: VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 0;
+
+            CompactButton {
+                text: @tr("transcript.toolbar.undoCorrection");
+                intent: ButtonIntent.quiet;
+                leading-icon: LucideText.undo();
+                busy: root.undo == CorrectionUndo.running;
+                activated => { root.undo-requested(); }
+            }
+        }
+
         if root.can-copy: VerticalLayout {
             alignment: center;
             horizontal-stretch: 0;
@@ -160,14 +175,32 @@ component TimestampButton inherits KitPressable {
     }
 }
 
+// As tall as the timestamp, so a row that can be corrected is no higher.
+component CorrectButton inherits CompactButton {
+    in property <bool> revealed;
+
+    text: @tr("recording.correct");
+    intent: ButtonIntent.quiet;
+    min-height: 24px;
+    padding-block: 0px;
+    opacity: root.revealed || root.has-focus ? 1.0 : 0.0;
+}
+
 component TranscriptRowHeader inherits HorizontalLayout {
     in property <TranscriptBlock> block;
     in property <bool> has-audio;
     in property <bool> mirrored;
+    in property <bool> hovered;
     callback seek-requested();
+    callback edit-requested();
 
     spacing: 2 * KitThemeContext.current.spacing.unit;
     alignment: root.mirrored ? end : start;
+
+    if root.mirrored && root.block.can-edit: CorrectButton {
+        revealed: root.hovered;
+        activated => { root.edit-requested(); }
+    }
 
     if root.mirrored: TimestampButton {
         accessible-name: @tr("transcript.row.seek", root.block.timestamp);
@@ -190,6 +223,11 @@ component TranscriptRowHeader inherits HorizontalLayout {
         disabled: !root.has-audio;
         activated => { root.seek-requested(); }
     }
+
+    if !root.mirrored && root.block.can-edit: CorrectButton {
+        revealed: root.hovered;
+        activated => { root.edit-requested(); }
+    }
 }
 
 // One paragraph or session break of the list, with the gap below it. A direct
@@ -203,10 +241,21 @@ component TranscriptRow inherits Rectangle {
     in property <length> column-width;
     in property <length> gap-above;
     in property <length> gap-below;
+    // The list's selection and, in window coordinates, the pointer extending it.
+    in property <int> block-index;
+    in property <bool> selection-pressed;
+    in property <SelectionPoint> selection-start;
+    in property <SelectionPoint> selection-end;
+    in property <length> pointer-x;
+    in property <length> pointer-y;
+    // The pointer is over the list and selects nothing.
+    in property <bool> pointer-idle;
 
     callback seek-requested();
-    callback word-clicked(string, length, length);
-    callback background-clicked();
+    callback edit-requested();
+    callback selection-started(SelectionPoint);
+    callback selection-extended(SelectionPoint);
+    callback word-pressed(PressedWord);
 
     property <length> unit: KitThemeContext.current.spacing.unit;
     property <length> ring-width: 2px;
@@ -221,11 +270,6 @@ component TranscriptRow inherits Rectangle {
     // text averages under 0.29 em a character), so its one-line width is not
     // measured: that costs a second text per word.
     property <bool> fills-bubble: root.block.text.character-count * Typography.reading.size * 0.29 >= root.bubble-text-limit;
-
-    // The list keeps unhandled presses, so the page could never see them.
-    TouchArea {
-        clicked => { root.background-clicked(); }
-    }
 
     HorizontalLayout {
         alignment: center;
@@ -242,7 +286,11 @@ component TranscriptRow inherits Rectangle {
                     block: root.block;
                     has-audio: root.has-audio;
                     mirrored: root.layout == TranscriptLayout.conversation && root.mine;
+                    hovered: root.pointer-idle
+                        && root.pointer-y >= root.absolute-position.y
+                        && root.pointer-y < root.absolute-position.y + root.height;
                     seek-requested => { root.seek-requested(); }
+                    edit-requested => { root.edit-requested(); }
                 }
 
                 // SOU-223: click-to-correct words, no underline and no
@@ -283,14 +331,39 @@ component TranscriptRow inherits Rectangle {
                             words: root.block.words;
                             typography: Typography.reading;
                             line-ratio: 1.55;
-                            word-clicked(word, at-x, at-y) => { root.word-clicked(word, at-x, at-y); }
+                            selection-enabled: true;
+                            press-owner: SelectionPressOwner.host;
+                            selects-past-end: true;
+                            margin-past-end: root.bubble-padding;
+                            block-index: root.block-index;
+                            selection-pressed: root.selection-pressed;
+                            selection-start: root.selection-start;
+                            selection-end: root.selection-end;
+                            pointer-x: root.pointer-x;
+                            pointer-y: root.pointer-y;
+                            pointer-active: root.selection-pressed;
+                            selection-started(point) => { root.selection-started(point); }
+                            selection-extended(point) => { root.selection-extended(point); }
+                            word-pressed(word) => { root.word-pressed(word); }
                         }
                     }
                 }
 
                 if root.layout == TranscriptLayout.text: TranscriptWordFlow {
                     words: root.block.words;
-                    word-clicked(word, at-x, at-y) => { root.word-clicked(word, at-x, at-y); }
+                    selection-enabled: true;
+                    press-owner: SelectionPressOwner.host;
+                    selects-past-end: true;
+                    block-index: root.block-index;
+                    selection-pressed: root.selection-pressed;
+                    selection-start: root.selection-start;
+                    selection-end: root.selection-end;
+                    pointer-x: root.pointer-x;
+                    pointer-y: root.pointer-y;
+                    pointer-active: root.selection-pressed;
+                    selection-started(point) => { root.selection-started(point); }
+                    selection-extended(point) => { root.selection-extended(point); }
+                    word-pressed(word) => { root.word-pressed(word); }
                 }
             }
 
@@ -322,6 +395,9 @@ component TranscriptRow inherits Rectangle {
 // guessed here and scrolling costs the same whatever the meeting length.
 export component TranscriptSection inherits Rectangle {
     in property <[TranscriptBlock]> blocks;
+    // Counts the times rows of `blocks` were rewritten in place, which
+    // `changed blocks` does not see.
+    in property <int> revision;
     in property <int> segment-count;
     in property <bool> has-audio: false;
     in property <TranscriptLayout> layout: TranscriptLayout.conversation;
@@ -341,11 +417,16 @@ export component TranscriptSection inherits Rectangle {
 
     // (recording-session-index, start-time) of the clicked paragraph.
     callback paragraph-clicked(int, float);
+    // The place in `blocks` of the paragraph to correct.
+    callback edit-requested(int);
     // (term, pronunciation) once the user saves the alias popover.
     callback alias-save-requested(string, string);
     // A click on the transcript that no word or timestamp handled - lets
     // the page drop keyboard focus from the title field.
     callback background-clicked();
+    // Cmd+C on selected text: (start block, word, character, end block, word,
+    // character), indexing `blocks`.
+    callback copy-selection-requested(int, int, int, int, int, int);
 
     property <length> row-gap: KitLayoutMetrics.space(KitThemeContext.current, LayoutSpace.regular);
 
@@ -354,6 +435,24 @@ export component TranscriptSection inherits Rectangle {
             && (block.recording-session-index < 0 || block.recording-session-index == root.audio-session-index)
             && root.audio-position-seconds >= block.start-time
             && root.audio-position-seconds < block.end-time;
+    }
+
+    // Another meeting, a search or the other layout shows other rows.
+    changed blocks => { selection.clear(); }
+    changed revision => { selection.clear(); }
+    changed layout => { selection.clear(); }
+
+    selection := TranscriptSelection {
+        focus-on-click: false;
+        focus-on-tab-navigation: false;
+        copy-requested(start-block, start-word, start-character, end-block, end-word, end-character) => {
+            root.copy-selection-requested(start-block, start-word, start-character, end-block, end-word, end-character);
+        }
+        // Using another control ends the selection, switching to another app
+        // does not.
+        focus-lost(reason) => {
+            if (reason != FocusReason.window-activation) { self.clear(); }
+        }
     }
 
     // One shared popover rather than one instance per word. Opens under
@@ -378,24 +477,97 @@ export component TranscriptSection inherits Rectangle {
         }
     }
 
-    list := ListView {
+    // Holds every press of the list that no button takes, and with it the drag:
+    // the row it started on may be gone before the release.
+    drag := TouchArea {
+        // Pointer travel under which a press is still a click on the word.
+        property <length> click-slack: 3px;
+        // The list scrolls while the pointer is past an edge or this close to it.
+        property <length> edge: 8px;
+        property <bool> selecting: false;
+        property <PressedWord> pressed-word;
+        property <SelectionPoint> reached;
+        property <length> pointer-x: self.absolute-position.x + self.mouse-x;
+        property <length> pointer-y: self.absolute-position.y + self.mouse-y;
+        // Negative above the list, positive below it.
+        property <length> overshoot: self.mouse-y < self.edge ? self.mouse-y - self.edge
+            : max(0px, self.mouse-y - (self.height - self.edge));
+
         width: 100%;
         height: 100%;
-        overlay-scrollbars: true;
-        horizontal-scrollbar-policy: always-off;
+        mouse-cursor: selection.pressed ? MouseCursor.text : MouseCursor.default;
 
-        for block[index] in root.blocks: TranscriptRow {
-            width: list.visible-width;
-            block: block;
-            has-audio: root.has-audio;
-            layout: root.layout;
-            playing: root.playing(block);
-            column-width: root.column-width;
-            gap-above: index == 0 ? root.row-gap : 0px;
-            gap-below: index + 1 == root.blocks.length ? root.row-gap + root.bottom-inset : root.row-gap;
-            seek-requested => { root.paragraph-clicked(block.recording-session-index, block.start-time); }
-            word-clicked(word, at-x, at-y) => { alias-popup.open(word, at-x, at-y); }
-            background-clicked => { root.background-clicked(); }
+        function begin(point: SelectionPoint) {
+            self.selecting = false;
+            self.pressed-word = { text: "", clickable: false };
+            self.reached = point;
+            selection.begin(point);
+        }
+
+        function reach(point: SelectionPoint) {
+            self.reached = point;
+            if (self.selecting) { selection.extend(point); }
+        }
+
+        moved => {
+            if (selection.pressed && !self.selecting
+                    && max(abs(self.mouse-x - self.pressed-x), abs(self.mouse-y - self.pressed-y)) > self.click-slack) {
+                self.selecting = true;
+                selection.extend(self.reached);
+            }
+        }
+        clicked => {
+            if (!selection.pressed) {
+                selection.clear();
+                root.background-clicked();
+            } else if (!self.selecting && self.pressed-word.clickable) {
+                alias-popup.open(self.pressed-word.text, self.pressed-word.x, self.pressed-word.y);
+            }
+        }
+        pointer-event(event) => {
+            if (event.kind == PointerEventKind.up || event.kind == PointerEventKind.cancel) {
+                self.selecting = false;
+                selection.finish();
+            }
+        }
+
+        Timer {
+            interval: 16ms;
+            running: selection.pressed && drag.selecting && drag.overshoot != 0px;
+            triggered => {
+                list.content-y = clamp(list.content-y - clamp(drag.overshoot / 4, -24px, 24px), -root.scroll-travel, 0px);
+            }
+        }
+
+        list := ListView {
+            width: 100%;
+            height: 100%;
+            overlay-scrollbars: true;
+            horizontal-scrollbar-policy: always-off;
+
+            for block[index] in root.blocks: TranscriptRow {
+                width: list.visible-width;
+                block: block;
+                block-index: index;
+                has-audio: root.has-audio;
+                layout: root.layout;
+                playing: root.playing(block);
+                column-width: root.column-width;
+                gap-above: index == 0 ? root.row-gap : 0px;
+                gap-below: index + 1 == root.blocks.length ? root.row-gap + root.bottom-inset : root.row-gap;
+                selection-pressed: selection.pressed;
+                selection-start: selection.start;
+                selection-end: selection.end;
+                pointer-x: drag.pointer-x;
+                // Past an edge the drag goes on along the last visible line.
+                pointer-y: clamp(drag.pointer-y, drag.absolute-position.y, drag.absolute-position.y + drag.height - 1px);
+                pointer-idle: drag.has-hover && !selection.pressed;
+                seek-requested => { root.paragraph-clicked(block.recording-session-index, block.start-time); }
+                edit-requested => { root.edit-requested(index); }
+                selection-started(point) => { drag.begin(point); }
+                selection-extended(point) => { drag.reach(point); }
+                word-pressed(word) => { drag.pressed-word = word; }
+            }
         }
     }
 }

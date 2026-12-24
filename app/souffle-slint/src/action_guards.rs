@@ -1,3 +1,4 @@
+use crate::failures::RepeatedFailure;
 use crate::{ActionGuards, MainWindow, MeetingDeleteBlockReason, MeetingDeletePermission};
 use slint::ComponentHandle;
 use souffle_lib::meeting_access::{
@@ -33,19 +34,21 @@ pub fn permission(block: Option<Reason>) -> MeetingDeletePermission {
 
 pub fn install(window: &MainWindow, state: &Arc<AppState>) {
     let handle = Arc::clone(state);
+    let failure = RepeatedFailure::default();
     window
         .global::<ActionGuards>()
         .on_meeting_delete(move |id, _revision| {
-            match souffle_lib::commands::get_meeting_delete_block(&handle, &id) {
+            let block = souffle_lib::commands::get_meeting_delete_block(&handle, &id);
+            if let Some(error) = failure.news(&block) {
+                tracing::error!("Cannot check meeting deletion: {error}");
+            }
+            match block {
                 Ok(block) => permission(block),
-                Err(error) => {
-                    eprintln!("Cannot check meeting deletion: {error}");
-                    MeetingDeletePermission {
-                        blocked: true,
-                        check_failed: true,
-                        ..permission(None)
-                    }
-                }
+                Err(_) => MeetingDeletePermission {
+                    blocked: true,
+                    check_failed: true,
+                    ..permission(None)
+                },
             }
         });
     refresh(window);

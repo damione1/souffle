@@ -1,5 +1,6 @@
 use super::{
-    Counted, MessageStrings, NativeStrings, Notice, NotificationStrings, PillStrings, TrayStrings,
+    Counted, MessageStrings, NativeStrings, Notice, NotificationStrings, PillStrings,
+    StartupStrings, TrayStrings,
 };
 
 #[rustfmt::skip]
@@ -39,6 +40,17 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
         finalizing: "Abschließen …",
         reformulating: "Überarbeiten …",
         too_short: "Zu kurz, sprich etwas länger",
+        original_kept: "Nicht überarbeitet, Originaltext beibehalten",
+        model_missing: "Kein Modell, lade eines in den Einstellungen",
+        model_not_ready: "Das Modell ist noch nicht bereit, gleich noch mal",
+        model_failed: "Modellfehler, versuche es in den Einstellungen",
+        microphone_denied: "Kein Mikrofonzugriff, öffne Soufflé",
+        microphone_unavailable: "Das Mikrofon reagiert nicht, Diktat beendet",
+        dictation_failed: "Das Diktat konnte nicht starten, versuche es erneut",
+        learned: "„{term}“ zum Wörterbuch hinzugefügt",
+        undo: "Widerrufen",
+        style_offer: "In {app} mit „{style}“ überarbeiten?",
+        use_style: "Aktivieren",
         words: Counted::OneOther {
             one: "{count} Wort",
             other: "{count} Wörter",
@@ -50,6 +62,7 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
         finalizing_a11y: "Diktat wird abgeschlossen",
         reformulating_a11y: "Diktat wird überarbeitet",
         too_short_a11y: "Diktat zu kurz, es wurde nichts eingesetzt",
+        original_kept_a11y: "Die Überarbeitung ist nicht gelungen, der Originaltext bleibt erhalten",
         shortcut_a11y: "Kurzbefehl für das Diktat: {key}",
     },
     notifications: NotificationStrings {
@@ -82,6 +95,7 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
     },
     messages: MessageStrings {
         meeting_title: "Meeting {day}.{month}.{year}",
+        date: "{day}.{month}.{year}",
         updated_to: "Auf v{version} aktualisiert.",
         see_release_notes: "Sieh dir die Versionshinweise auf GitHub an.",
         dictation_copied: "Text des Diktats in die Zwischenablage kopiert.",
@@ -90,5 +104,24 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
         folder_picker_failed: "Die Ordnerauswahl konnte nicht geöffnet werden: {error}",
         folder_picker_interrupted: "Die Ordnerauswahl wurde unterbrochen: {error}",
         export_interrupted: "Die Verfolgung des Exports wurde unterbrochen: {error}",
+        copy_failed: "Kopieren fehlgeschlagen: {error}",
+        meeting_open_failed: "Das Meeting konnte nicht geöffnet werden: {error}",
+        meeting_rename_failed: "Das Meeting konnte nicht umbenannt werden: {error}",
+        history_delete_failed: "Dieser Eintrag konnte nicht gelöscht werden: {error}",
+        notes_save_failed: "Die Notizen konnten nicht gespeichert werden: {error}",
+        participants_save_failed: "Die Teilnehmenden konnten nicht geändert werden: {error}",
+        dictionary_save_failed: "Das Wort konnte nicht zum Wörterbuch hinzugefügt werden: {error}",
+        recording_play_failed: "Die Aufnahme konnte nicht abgespielt werden: {error}",
+        sample_rate_reset_failed: "Die Abtastrate des Mikrofons konnte nicht zurückgesetzt werden: {error}",
+        folder_open_failed: "Der Ordner konnte nicht geöffnet werden: {error}",
+        page_open_failed: "Die Webseite konnte nicht geöffnet werden: {error}",
+        calendar_event_missing: "Dieser Termin steht nicht mehr in der Liste.",
+    },
+    startup: StartupStrings {
+        failed: "Soufflé konnte nicht starten",
+        audio: "Die Audioaufnahme konnte nicht gestartet werden. Beende einige andere Apps und öffne Soufflé dann erneut.",
+        engine: "Die Transkriptions-Engine konnte nicht gestartet werden. Beende einige andere Apps und öffne Soufflé dann erneut.",
+        database: "Die Datenbank mit deinen Meetings, Diktaten und Einstellungen konnte nicht geöffnet werden. Es wurde nichts gelöscht.",
+        logs: "Die Protokolldateien mit den Details liegen in diesem Ordner:\n{folder}",
     },
 };

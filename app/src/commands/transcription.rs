@@ -117,15 +117,36 @@ pub async fn start_transcription(
     Ok(())
 }
 
-/// The engine answered for `session_id`: the machine records, and a stop
-/// goes the normal way from here.
+/// The engine answered for `session_id`: `action` makes the machine record,
+/// and a stop goes the normal way from here. The session can have died in the
+/// meantime, in which case the machine refuses and the start is over.
+fn capture_session_started(
+    state: &AppState,
+    session_id: u64,
+    action: StateAction,
+) -> Result<(), String> {
+    match state.apply_transition(action) {
+        Ok(_) => {
+            state.capture_start.settle(session_id);
+            Ok(())
+        }
+        Err(error) => {
+            state.capture_start.abandon(session_id);
+            Err(error)
+        }
+    }
+}
+
 fn dictation_session_started(
     state: &AppState,
     session_id: u64,
     cancel_on_escape: bool,
 ) -> Result<(), String> {
-    state.apply_transition(StateAction::StartDictation { session_id })?;
-    state.capture_start.settle(session_id);
+    capture_session_started(
+        state,
+        session_id,
+        StateAction::StartDictation { session_id },
+    )?;
     crate::dictation_cancel::set_wanted(cancel_on_escape);
     if let Ok(machine) = state.current_machine_state() {
         crate::dictation_cancel::sync(state, &machine);
@@ -344,11 +365,14 @@ pub async fn start_meeting_recording(
 
     let session_id = launch_meeting(&state, accumulator, event_description, channel).await?;
 
-    state.apply_transition(StateAction::StartMeeting {
+    capture_session_started(
+        &state,
         session_id,
-        meeting_id,
-    })?;
-    state.capture_start.settle(session_id);
+        StateAction::StartMeeting {
+            session_id,
+            meeting_id,
+        },
+    )?;
 
     info!("Meeting recording started");
     Ok(())
@@ -412,11 +436,14 @@ pub async fn resume_meeting_recording(
 
     let session_id = launch_meeting(&state, accumulator, None, channel).await?;
 
-    state.apply_transition(StateAction::StartMeeting {
+    capture_session_started(
+        &state,
         session_id,
-        meeting_id: meeting_id.clone(),
-    })?;
-    state.capture_start.settle(session_id);
+        StateAction::StartMeeting {
+            session_id,
+            meeting_id: meeting_id.clone(),
+        },
+    )?;
 
     info!(meeting_id = %meeting_id, "Meeting recording resumed");
     Ok(())
@@ -622,6 +649,7 @@ pub fn finalize_recording_before_quit(state: &Arc<AppState>, budget: Duration) {
         }
     };
 
+    state.next_dictation.close();
     halt_starting_capture(state);
     wait_while(&|| state.capture_start.start_in_flight());
 
@@ -756,37 +784,41 @@ pub fn notify_paste_failed(
 /// it through the exact same path a user-initiated stop takes — segments are
 /// already persisted incrementally, so the background drain+save loses
 /// nothing — and remember its id so the frontend can offer to resume after
-/// wake. A dictation session is just stopped the normal way too; it's
-/// ephemeral, and the existing stop path already saves the partial
-/// transcript to history.
+/// wake. A dictation only has its microphone closed here: its text lives in
+/// the UI, which ends it on `SystemWillSleep` and offers the text instead of
+/// pasting it.
 ///
 /// Must not block: the drain runs in a spawned task, not inline, since this
 /// fires from the AppKit notification callback on the main thread.
 pub fn handle_system_will_sleep(state: &Arc<AppState>) {
+    state.system_sleep.began();
+    crate::native::bridge::dispatch(crate::native::bridge::NativeAction::SystemWillSleep);
+    // Nobody is there to speak once the previous dictation has ended.
+    let forgotten = state.next_dictation.cancel();
     let Ok(machine) = state.current_machine_state() else {
         return;
     };
+    if forgotten {
+        crate::dictation_cancel::sync(state, &machine);
+    }
     let Some(stop) = sleep_stop(&machine) else {
         return;
     };
-    if let SleepStop::Meeting { meeting_id } = &stop {
-        state.set_sleep_paused_meeting(meeting_id.clone());
-    }
-
     info!("System will sleep: stopping the active recording session");
-    let state = Arc::clone(state);
-    crate::async_runtime::spawn(async move {
-        // `Stopping` also satisfies `is_recording()`, so a sleep landing
-        // right as a user-initiated stop is already in flight harmlessly
-        // no-ops here (the command below rejects a non-matching state).
-        let result = match stop {
-            SleepStop::Meeting { .. } => stop_meeting_recording(state).await.map(|_| ()),
-            SleepStop::Dictation => stop_transcription(state).await,
-        };
-        if let Err(e) = result {
-            warn!("Sleep-triggered stop failed: {e}");
+    match stop {
+        SleepStop::Meeting { meeting_id } => {
+            state.set_sleep_paused_meeting(meeting_id);
+            let state = Arc::clone(state);
+            crate::async_runtime::spawn(async move {
+                if let Err(e) = stop_meeting_recording(state).await {
+                    warn!("Sleep-triggered stop failed: {e}");
+                }
+            });
         }
-    });
+        SleepStop::Dictation => {
+            let _ = state.audio_cmd_sender.send(AudioCommand::Stop);
+        }
+    }
 }
 
 /// Called from the `NSWorkspace` did-wake observer on the main thread.
@@ -889,6 +921,30 @@ mod failed_start_recovery {
             crate::commands::get_meeting_delete_block(&state, "A").unwrap(),
             None
         );
+    }
+
+    /// A finished meeting in which nothing was said looks like the empty shell
+    /// of a new one.
+    #[test]
+    fn a_failed_resume_leaves_a_silent_meeting_as_it_was() {
+        let (state, _dir) = fixture(true);
+        let stored = || serde_json::to_value(state.db.load_meeting("silent").unwrap()).unwrap();
+        for notes in [None, Some("call Camille")] {
+            let mut silent = sample_meeting("silent");
+            silent.segments.clear();
+            silent.recording_sessions[0].end_segment_index = 0;
+            silent.notes = notes.map(str::to_string);
+            state.db.save_meeting(&silent).unwrap();
+            let before = stored();
+
+            let result = crate::async_runtime::block_on(super::resume_meeting_recording(
+                Arc::clone(&state),
+                "silent".into(),
+                crate::progress::ProgressChannel::new(|_| {}),
+            ));
+            assert!(result.is_err(), "fixture has no loaded engine");
+            assert_eq!(stored(), before);
+        }
     }
 
     #[test]
@@ -1152,5 +1208,273 @@ mod tests {
         assert_eq!(title_not_saved, "Copié. Appuyez sur ⌘V");
         assert!(body_not_saved.contains("Accessibilité"));
         assert!(!body_not_saved.contains("l'historique"));
+    }
+
+    mod start_outcome {
+        use std::path::PathBuf;
+        use std::sync::atomic::{AtomicU32, AtomicU64};
+        use std::sync::{Arc, Mutex};
+        use std::time::{Duration, Instant};
+
+        use crate::audio::AudioMessage;
+        use crate::engine::mock::MockEngine;
+        use crate::engine::{TranscriptionEngine, default_transcription_profile};
+        use crate::progress::ProgressChannel;
+        use crate::state::{AppState, AudioCommand};
+        use crate::state_machine::{AppStateMachine, FailureSource};
+
+        #[derive(Debug, Clone, Copy)]
+        enum StartPath {
+            Dictation,
+            NewMeeting,
+            ResumedMeeting,
+        }
+
+        const RESUMED_ID: &str = "resumed";
+
+        impl StartPath {
+            fn run(self, state: Arc<AppState>) -> Result<(), String> {
+                let channel = ProgressChannel::new(|_| {});
+                crate::async_runtime::block_on(async move {
+                    match self {
+                        Self::Dictation => {
+                            super::super::start_transcription(state, channel, false).await
+                        }
+                        Self::NewMeeting => {
+                            super::super::start_meeting_recording(
+                                state,
+                                "Weekly".into(),
+                                None,
+                                channel,
+                            )
+                            .await
+                        }
+                        Self::ResumedMeeting => {
+                            super::super::resume_meeting_recording(
+                                state,
+                                RESUMED_ID.into(),
+                                channel,
+                            )
+                            .await
+                        }
+                    }
+                })
+            }
+        }
+
+        struct Fixture {
+            state: Arc<AppState>,
+            commands: crossbeam_channel::Receiver<AudioCommand>,
+            audio: crossbeam_channel::Sender<AudioMessage>,
+            _dir: tempfile::TempDir,
+        }
+
+        impl Fixture {
+            fn new() -> Self {
+                let dir = tempfile::tempdir().unwrap();
+                let db = crate::db::Database::open(&dir.path().join("test.db")).unwrap();
+                crate::settings::AppSettings {
+                    capture_system_audio: false,
+                    feedback_sounds_enabled: false,
+                    ..Default::default()
+                }
+                .save(&db)
+                .unwrap();
+                db.save_meeting(&crate::test_helpers::fixtures::sample_meeting(RESUMED_ID))
+                    .unwrap();
+
+                let (audio, audio_rx) = crossbeam_channel::unbounded();
+                let engine = Mutex::new(Some(MockEngine::new()));
+                let actor = crate::pipeline::EngineActorHandle::spawn(
+                    audio_rx,
+                    Arc::new(AtomicU64::new(0)),
+                    Arc::new(Mutex::new(None)),
+                    Box::new(move |_| {
+                        engine
+                            .lock()
+                            .unwrap()
+                            .take()
+                            .map(|engine| Box::new(engine) as Box<dyn TranscriptionEngine>)
+                            .ok_or_else(|| "taken".to_string())
+                    }),
+                )
+                .unwrap();
+                let profile = default_transcription_profile();
+                actor
+                    .load_model(profile.clone(), PathBuf::from("/tmp"))
+                    .unwrap();
+
+                let (command_tx, commands) = crossbeam_channel::unbounded();
+                let mut state = AppState::new(
+                    command_tx,
+                    Arc::new(actor),
+                    Arc::new(db),
+                    Arc::new(AtomicU32::new(0)),
+                );
+                state.recordings_root = dir.path().join("recordings");
+                state.vad_model_path = None;
+                *state.machine.lock().unwrap() = AppStateMachine::Ready { profile };
+                Self {
+                    state: Arc::new(state),
+                    commands,
+                    audio,
+                    _dir: dir,
+                }
+            }
+
+            /// Run `path`, with `during` landing once the start is under way
+            /// and before its capture begins.
+            fn start(&self, path: StartPath, during: impl FnOnce()) -> Result<(), String> {
+                let starter = self.state.capture_start.with_start_boundary(|_| {
+                    let state = Arc::clone(&self.state);
+                    let starter = std::thread::spawn(move || path.run(state));
+                    let deadline = Instant::now() + Duration::from_secs(5);
+                    while !self.state.capture_start.start_in_flight() {
+                        assert!(Instant::now() < deadline, "{path:?} never began");
+                        std::thread::yield_now();
+                    }
+                    during();
+                    starter
+                });
+                starter.join().unwrap()
+            }
+
+            fn session_dies(&self) {
+                self.state
+                    .abort_active_session(FailureSource::AudioCapture, "microphone lost".into());
+            }
+
+            fn end_engine_session(&self) {
+                self.audio
+                    .send(AudioMessage::EndOfStream { session_id: 1 })
+                    .unwrap();
+                self.state
+                    .engine_actor
+                    .stop_session(Duration::from_secs(5))
+                    .expect("the engine had accepted the session");
+            }
+        }
+
+        fn assert_refused_start_is_released(path: StartPath) {
+            let _guard = crate::audio::capture::status_test_support::LOCK
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner());
+            let fixture = Fixture::new();
+
+            let error = fixture
+                .start(path, || fixture.session_dies())
+                .expect_err("the session died while it was starting");
+
+            assert_eq!(error, "microphone lost");
+            assert!(
+                fixture
+                    .commands
+                    .try_iter()
+                    .any(|command| matches!(command, AudioCommand::Start { session_id: 1, .. })),
+                "the start got as far as capturing"
+            );
+            fixture.end_engine_session();
+            assert!(!fixture.state.capture_start.start_in_flight());
+            assert!(!crate::commands::settings_capture_busy(&fixture.state).unwrap());
+            assert!(fixture.state.meeting_accumulator.lock().unwrap().is_none());
+        }
+
+        #[test]
+        fn a_dictation_that_dies_as_the_engine_answers_is_released() {
+            assert_refused_start_is_released(StartPath::Dictation);
+        }
+
+        #[test]
+        fn a_new_meeting_that_dies_as_the_engine_answers_is_released() {
+            assert_refused_start_is_released(StartPath::NewMeeting);
+        }
+
+        #[test]
+        fn a_resumed_meeting_that_dies_as_the_engine_answers_is_released() {
+            assert_refused_start_is_released(StartPath::ResumedMeeting);
+        }
+
+        /// SOU-389 AC5: nobody is there to speak after a sleep or a quit.
+        #[test]
+        fn a_sleep_and_a_quit_forget_the_dictation_that_waits() {
+            let forgets = |leave: fn(&Arc<AppState>)| {
+                let fixture = Fixture::new();
+                fixture.state.next_dictation.previous_is_ending();
+                assert!(fixture.state.next_dictation.press());
+                leave(&fixture.state);
+                assert!(!fixture.state.next_dictation.close());
+            };
+            forgets(super::super::handle_system_will_sleep);
+            forgets(|state| {
+                super::super::finalize_recording_before_quit(state, Duration::from_secs(1));
+            });
+        }
+
+        #[test]
+        fn a_stop_during_a_start_that_then_dies_is_not_left_pending() {
+            let _guard = crate::audio::capture::status_test_support::LOCK
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner());
+            let fixture = Fixture::new();
+
+            fixture
+                .start(StartPath::Dictation, || {
+                    assert!(super::super::halt_starting_capture(&fixture.state));
+                    fixture.session_dies();
+                })
+                .expect_err("the session died while it was starting");
+
+            let capture_ended = fixture
+                .commands
+                .try_iter()
+                .skip_while(|command| !matches!(command, AudioCommand::Start { .. }))
+                .any(|command| matches!(command, AudioCommand::Stop));
+            assert!(capture_ended, "the stop still cuts the capture");
+            fixture.end_engine_session();
+            assert!(!super::super::starting_capture_stop_requested(
+                &fixture.state
+            ));
+        }
+
+        #[test]
+        fn a_stop_during_a_successful_start_is_kept_for_the_session() {
+            let _guard = crate::audio::capture::status_test_support::LOCK
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner());
+            for path in [
+                StartPath::Dictation,
+                StartPath::NewMeeting,
+                StartPath::ResumedMeeting,
+            ] {
+                let fixture = Fixture::new();
+
+                fixture
+                    .start(path, || {
+                        assert!(super::super::halt_starting_capture(&fixture.state));
+                    })
+                    .unwrap();
+
+                let machine = fixture.state.current_machine_state().unwrap();
+                assert!(machine.is_recording(), "{path:?}");
+                assert!(!fixture.state.capture_start.start_in_flight(), "{path:?}");
+                let sent: Vec<_> = fixture.commands.try_iter().collect();
+                assert!(
+                    matches!(
+                        sent[..],
+                        [
+                            AudioCommand::Start { session_id: 1, .. },
+                            AudioCommand::Stop
+                        ]
+                    ),
+                    "{path:?}"
+                );
+                assert!(
+                    fixture.state.capture_start.take_halted_at().is_some(),
+                    "{path:?}: a start that succeeded was abandoned"
+                );
+                drop(sent);
+                fixture.end_engine_session();
+            }
+        }
     }
 }

@@ -9,7 +9,8 @@ import { Theme } from "theme.slint";
 import { MicStallBanner } from "components/mic_stall_banner.slint";
 import { StatusBanner } from "components/status_banner.slint";
 import { TranscriptBlock } from "components/transcript_section.slint";
-import { SelectionPoint, SelectionRules, TranscriptWord, TranscriptWordFlow, DictionaryAliasPopover } from "components/transcript_words.slint";
+import { SelectionPoint, TranscriptSelection } from "components/transcript_selection.slint";
+import { TranscriptWord, TranscriptWordFlow, DictionaryAliasPopover } from "components/transcript_words.slint";
 import { LiveTranscriptParagraph } from "components/live_transcript_paragraph.slint";
 import { BannerAlert, CompactButton } from "./components/app_controls.slint";
 import { MeetingParticipantChip, ParticipantSuggestion, ParticipantsEditor } from "components/participants_editor.slint";
@@ -95,7 +96,8 @@ export component RecordingView inherits Rectangle {
     // SOU-295: only `resumed` is shown here (the detail shows the other).
     in property <WakeResumeNotice> wake-resume-notice: WakeResumeNotice.hidden;
 
-    // Why the last export of the meeting so far failed; empty otherwise.
+    // Why the last action on the meeting so far failed, export or not; empty
+    // otherwise.
     in property <string> export-error;
 
     callback stop-requested();
@@ -114,66 +116,25 @@ export component RecordingView inherits Rectangle {
     callback alias-save-requested(string, string);
     callback paragraph-edit-requested(int);
     // Character selection over the live transcript (see TranscriptWordFlow).
-    // The card owns it so one drag can cross paragraph rows.
     in property <int> selection-reset-token: 0;
-    property <SelectionPoint> selection-anchor: { block: 0, word: 0, character: 0 };
-    property <SelectionPoint> selection-focus: { block: 0, word: 0, character: 0 };
-    property <bool> selection-pressed: false;
-    property <SelectionPoint> selection-start: SelectionRules.before(root.selection-anchor, root.selection-focus)
-        ? root.selection-anchor : root.selection-focus;
-    property <SelectionPoint> selection-end: SelectionRules.before(root.selection-anchor, root.selection-focus)
-        ? root.selection-focus : root.selection-anchor;
     property <length> live-pointer-x: live-pointer.absolute-position.x + live-pointer.mouse-x;
     property <length> live-pointer-y: live-pointer.absolute-position.y + live-pointer.mouse-y;
-    // Native window dragging by the background would steal the transcript
-    // drag; main.rs turns it off while the pointer is over this card.
-    property <bool> transcript-hovered: live-pointer.has-hover;
-    changed transcript-hovered => { root.transcript-hover-changed(root.transcript-hovered); }
-    callback transcript-hover-changed(bool);
     callback copy-selection-requested(int, int, int, int, int, int);
 
-    function clear-live-selection() {
-        root.selection-pressed = false;
-        root.selection-anchor = { block: 0, word: 0, character: 0 };
-        root.selection-focus = root.selection-anchor;
-    }
-    changed selection-reset-token => { root.clear-live-selection(); }
-
-    function start-selection(point: SelectionPoint) {
-        root.selection-anchor = point;
-        root.selection-focus = point;
-        root.selection-pressed = true;
-        transcript-focus.focus();
-    }
+    changed selection-reset-token => { selection.clear(); }
 
     function extend-selection(point: SelectionPoint) {
-        if (root.selection-pressed) {
-            // A plain click stays a click (dictionary alias) and keeps
-            // following; only a real drag stops the view moving under it.
-            if (!SelectionRules.same(point, root.selection-anchor)) {
-                root.live-follow = false;
-            }
-            root.selection-focus = point;
+        selection.extend(point);
+        // A plain click stays a click (dictionary alias) and keeps
+        // following; only a real drag stops the view moving under it.
+        if (selection.pressed && !selection.empty) {
+            root.live-follow = false;
         }
     }
 
-    function finish-selection() {
-        root.selection-pressed = false;
-    }
-
-    transcript-focus := FocusScope {
-        key-pressed(event) => {
-            if (event.modifiers.control
-                    && (event.text == "c" || event.text == "C")
-                    && !SelectionRules.same(root.selection-start, root.selection-end)) {
-                root.copy-selection-requested(root.selection-start.block,
-                    root.selection-start.word, root.selection-start.character,
-                    root.selection-end.block, root.selection-end.word,
-                    root.selection-end.character);
-                accept
-            } else {
-                reject
-            }
+    selection := TranscriptSelection {
+        copy-requested(start-block, start-word, start-character, end-block, end-word, end-character) => {
+            root.copy-selection-requested(start-block, start-word, start-character, end-block, end-word, end-character);
         }
     }
 
@@ -444,7 +405,7 @@ export component RecordingView inherits Rectangle {
                         // One hover tracker for the card; the repeated paragraphs keep
                         // their own word/action hitboxes instead of nesting row trackers.
                         live-pointer := TouchArea {
-                            clicked => { root.clear-live-selection(); }
+                            clicked => { selection.clear(); }
                             // Click a finalized word -> add it to the dictionary, same popover
                             // as the post-meeting transcript (SOU-223). It stays outside the
                             // card's layout: the layout would give it a row and own its x/y.
@@ -490,7 +451,7 @@ export component RecordingView inherits Rectangle {
                                     // A mouse drag over the transcript selects text;
                                     // wheel, trackpad and the scrollbar still scroll.
                                     mouse-drag-pan-enabled: false;
-                                    clicked => { root.clear-live-selection(); }
+                                    clicked => { selection.clear(); }
 
                                     changed content-height => {
                                         if root.live-follow {
@@ -531,9 +492,9 @@ export component RecordingView inherits Rectangle {
                                             block-index: i;
                                             editing-enabled: !root.starting && !root.stop-pending;
                                             selection-enabled: true;
-                                            selection-pressed: root.selection-pressed;
-                                            selection-start: root.selection-start;
-                                            selection-end: root.selection-end;
+                                            selection-pressed: selection.pressed;
+                                            selection-start: selection.start;
+                                            selection-end: selection.end;
                                             // Clipped rows must not react to the fixed
                                             // card header while their top is scrolled away.
                                             pointer-active: live-pointer.has-hover
@@ -545,9 +506,9 @@ export component RecordingView inherits Rectangle {
                                             pointer-y: root.live-pointer-y;
                                             edit-requested => { root.paragraph-edit-requested(i); }
                                             word-clicked(word, at-x, at-y) => { live-alias.open(word, at-x, at-y); }
-                                            selection-started(point) => { root.start-selection(point); }
+                                            selection-started(point) => { selection.begin(point); }
                                             selection-extended(point) => { root.extend-selection(point); }
-                                            selection-ended => { root.finish-selection(); }
+                                            selection-ended => { selection.finish(); }
                                         }
                                     }
                                 }

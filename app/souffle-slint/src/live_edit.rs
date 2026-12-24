@@ -6,7 +6,7 @@ use std::{cell::RefCell, rc::Rc, sync::Arc};
 use slint::ComponentHandle;
 use souffle_lib::{commands::LiveParagraphEditContext, state::AppState};
 
-use crate::{MainWindow, RecordingMode, live_view::LiveTranscriptState};
+use crate::{MainWindow, RecordingMode, failures::log_safe, live_view::LiveTranscriptState};
 
 struct EditDraft {
     generation: u64,
@@ -121,11 +121,11 @@ pub fn wire_callbacks(window: &MainWindow, state: Arc<AppState>, live: LiveTrans
                     window.set_live_edit_open(false);
                 }
                 Ok(Err(error)) => {
-                    eprintln!("Live paragraph edit failed: {error}");
+                    tracing::error!("Live paragraph edit failed: {}", log_safe(error));
                     window.set_live_edit_failed(true);
                 }
                 Err(error) => {
-                    eprintln!("Live paragraph edit worker failed: {error}");
+                    tracing::error!("Live paragraph edit worker failed: {}", log_safe(error));
                     window.set_live_edit_failed(true);
                 }
             }

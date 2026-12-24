@@ -15,6 +15,7 @@ use rusqlite::{OptionalExtension, params};
 use crate::app_events::MeetingSystemAudio;
 use crate::engine::{Speaker, TranscriptionProfile, TranscriptionSegment};
 use crate::lock_ext::MutexExt;
+use crate::paragraph_correction::{CorrectionError, ParagraphCorrection};
 use crate::participants::{KnownParticipant, known_participants};
 
 use super::search::SearchSource;
@@ -321,17 +322,90 @@ impl Database {
         Ok(())
     }
 
+    /// Store a corrected paragraph of a finished meeting, only if the meeting
+    /// is still the one the correction was written for. The segments, the
+    /// search index, the summary and the compact version move together.
+    pub fn store_correction(
+        &self,
+        correction: &ParagraphCorrection,
+    ) -> Result<(), CorrectionError> {
+        let database = |e: rusqlite::Error| CorrectionError::Database(format!("Correction: {e}"));
+        let id = correction.meeting_id.as_str();
+        let mut conn = self.conn.acquire().map_err(CorrectionError::Database)?;
+        let tx = conn
+            .transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)
+            .map_err(database)?;
+        let header: Option<(Option<String>, Option<String>)> = tx
+            .query_row(
+                &format!("SELECT {ENDED_AT}, {EDITED_TRANSCRIPT} FROM {MEETINGS} WHERE {ID} = ?1"),
+                [id],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )
+            .optional()
+            .map_err(database)?;
+        let (ended_at, edited_transcript) = header.ok_or(CorrectionError::Missing)?;
+        if edited_transcript.is_some_and(|text| !text.is_empty()) {
+            return Err(CorrectionError::EditedAsWhole);
+        }
+        // A resumed meeting has no end, then another one.
+        let ended_at = ended_at
+            .as_deref()
+            .map(parse_datetime)
+            .transpose()
+            .map_err(CorrectionError::Database)?;
+        if ended_at != Some(correction.ended_at) {
+            return Err(CorrectionError::Changed);
+        }
+        let compact_before = invalidation_snapshot(&tx, id).map_err(CorrectionError::Database)?;
+        let stored: Vec<(i64, String)> = tx
+            .prepare(&format!(
+                "SELECT {ID}, {TEXT} FROM {SEGMENTS} WHERE {MEETING_ID} = ?1 ORDER BY {SORT_ORDER}"
+            ))
+            .map_err(database)?
+            .query_map([id], |row| Ok((row.get(0)?, row.get(1)?)))
+            .map_err(database)?
+            .collect::<Result<_, _>>()
+            .map_err(database)?;
+        for change in &correction.changes {
+            let Some((segment, _)) = stored
+                .get(change.position)
+                .filter(|(_, text)| *text == change.before)
+            else {
+                return Err(CorrectionError::Changed);
+            };
+            if change.after != change.before {
+                tx.execute(
+                    &format!("UPDATE {SEGMENTS} SET {TEXT} = ?2 WHERE {ID} = ?1"),
+                    params![segment, change.after],
+                )
+                .map_err(database)?;
+            }
+        }
+        tx.execute(
+            &format!(
+                "UPDATE {MEETINGS} SET {SUMMARY_IS_STALE} = 1
+                 WHERE {ID} = ?1 AND {SUMMARY} IS NOT NULL"
+            ),
+            [id],
+        )
+        .map_err(database)?;
+        reindex_segment_fts(&tx, id).map_err(CorrectionError::Database)?;
+        invalidate_changed(&tx, id, compact_before).map_err(CorrectionError::Database)?;
+        tx.commit().map_err(database)
+    }
+
     /// Finalize meetings left with `ended_at IS NULL` by a crash mid-recording.
     ///
     /// A meeting is "header + N recording sessions", not "header + segments":
     /// segment timestamps are relative to whichever session produced them, so
     /// only the segments beyond the last *closed* session belong to the one
     /// that crashed. Empty shells (a started meeting with no persisted
-    /// segments) are deleted unless audio was already recorded for them, in
-    /// which case the header is kept so `get_meeting_audio` can still find
-    /// it: a finalized header with no transcript is more useful than an
-    /// orphaned `.ogg` no `meetings` row points to. Everything else gets its
-    /// crashed session closed off and `ended_at`/`duration_seconds`
+    /// segments, never finished) are deleted unless audio was already recorded
+    /// for them, in which case the header is kept so `get_meeting_audio` can
+    /// still find it: a finalized header with no transcript is more useful
+    /// than an orphaned `.ogg` no `meetings` row points to. Notes keep a
+    /// meeting too: they exist nowhere else. Everything else gets its crashed
+    /// session closed off and `ended_at`/`duration_seconds`
     /// recomputed from the full session list, then is rewritten (which also
     /// rebuilds FTS). Returns the number of meetings salvaged. This global
     /// recovery runs at startup before runtime actions are available. Runtime
@@ -383,8 +457,20 @@ impl Database {
         if meeting.ended_at.is_some() {
             return Ok(0);
         }
-        if meeting.segments.is_empty() {
-            if !has_recorded_audio(id)? {
+        let closed_segment_count = meeting
+            .recording_sessions
+            .last()
+            .map(|s| s.end_segment_index);
+        let total_segment_count = meeting.segments.len() as u64;
+        // Finished once, then resumed for nothing: it gets its end back below,
+        // even if nothing was ever said in it.
+        let was_finished = closed_segment_count == Some(total_segment_count);
+        if meeting.segments.is_empty() && !was_finished {
+            let has_notes = meeting
+                .notes
+                .as_deref()
+                .is_some_and(|notes| !notes.trim().is_empty());
+            if !has_recorded_audio(id)? && !has_notes {
                 self.delete_meeting(id)?;
                 return Ok(0);
             }
@@ -393,12 +479,7 @@ impl Database {
             return Ok(1);
         }
 
-        let closed_segment_count = meeting
-            .recording_sessions
-            .last()
-            .map(|s| s.end_segment_index)
-            .unwrap_or(0);
-        let total_segment_count = meeting.segments.len() as u64;
+        let closed_segment_count = closed_segment_count.unwrap_or(0);
         if total_segment_count > closed_segment_count {
             let crashed_segments = &meeting.segments[closed_segment_count as usize..];
             let crashed_duration = crashed_segments
@@ -588,19 +669,23 @@ impl Database {
 
     pub fn save_meeting_notes(&self, id: &str, notes: Option<&str>) -> Result<(), String> {
         let conn = self.conn.acquire()?;
-        conn.execute(
-            &format!(
-                "UPDATE {MEETINGS}
+        let updated = conn
+            .execute(
+                &format!(
+                    "UPDATE {MEETINGS}
              SET {NOTES} = ?1,
                  {SUMMARY_IS_STALE} = CASE
                    WHEN {SUMMARY} IS NOT NULL AND {NOTES} IS DISTINCT FROM ?1 THEN 1
                    ELSE {SUMMARY_IS_STALE}
                  END
              WHERE {ID} = ?2"
-            ),
-            params![notes, id],
-        )
-        .map_err(|e| format!("Update meeting notes: {e}"))?;
+                ),
+                params![notes, id],
+            )
+            .map_err(|e| format!("Update meeting notes: {e}"))?;
+        if updated == 0 {
+            return Err("This meeting no longer exists".into());
+        }
         Ok(())
     }
 
@@ -1655,6 +1740,38 @@ mod tests {
         assert!(!db.meeting_exists(id).unwrap(), "empty shell pruned");
     }
 
+    /// SOU-397: a crash before the first words, or a resume that fails.
+    #[test]
+    fn recover_unfinished_keeps_a_meeting_that_only_has_notes() {
+        let (db, _dir) = test_db();
+        let no_audio = |_: &str| Ok(false);
+        for (id, notes) in [("typed", Some("call Camille")), ("blank", Some("  \n"))] {
+            let mut shell = sample_meeting(id);
+            shell.segments.clear();
+            shell.ended_at = None;
+            shell.notes = notes.map(str::to_string);
+            db.upsert_meeting_header(&shell).unwrap();
+        }
+
+        assert_eq!(db.recover_unfinished_meetings_with(&no_audio).unwrap(), 1);
+        assert!(!db.meeting_exists("blank").unwrap(), "nothing was typed");
+        let kept = db.load_meeting("typed").unwrap();
+        assert_eq!(kept.notes.as_deref(), Some("call Camille"));
+        assert!(kept.ended_at.is_some(), "it is over");
+
+        let mut resumed = kept;
+        resumed.ended_at = None;
+        db.upsert_meeting_header(&resumed).unwrap();
+        assert_eq!(
+            db.recover_unfinished_meeting_with("typed", &no_audio)
+                .unwrap(),
+            1
+        );
+        let kept = db.load_meeting("typed").unwrap();
+        assert_eq!(kept.notes.as_deref(), Some("call Camille"));
+        assert!(kept.ended_at.is_some());
+    }
+
     #[test]
     fn upsert_header_preserves_edited_transcript_on_resume() {
         let (db, _dir) = test_db();
@@ -1729,6 +1846,16 @@ mod tests {
         let loaded = db.load_meeting("m1").unwrap();
         assert_eq!(loaded.edited_transcript.as_deref(), Some("corrigé"));
         assert!(!loaded.summary_is_stale);
+    }
+
+    #[test]
+    fn save_meeting_notes_refuses_a_meeting_that_no_longer_exists() {
+        let (db, _dir) = test_db();
+        assert!(
+            db.save_meeting_notes("gone", Some("remember this"))
+                .is_err()
+        );
+        assert!(!db.meeting_exists("gone").unwrap());
     }
 
     #[test]

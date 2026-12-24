@@ -16,6 +16,7 @@ import { IntelligenceSection } from "components/settings/intelligence_section.sl
 import { DictationPolishSection } from "components/settings/dictation_polish_section.slint";
 import { AppBranchesSection, AppBranchRow } from "components/settings/app_branches_section.slint";
 import { SummaryTemplatesSection } from "components/settings/summary_templates_section.slint";
+import { ErrorLabels } from "components/error_labels.slint";
 import { ModelSection } from "components/settings/model_section.slint";
 import { DictionarySection, DictionaryRow, DictionarySuggestionRow, DictionaryLearningOption } from "components/settings/dictionary_section.slint";
 import { SnippetsSection, SnippetRow } from "components/settings/snippets_section.slint";
@@ -24,7 +25,7 @@ import { KitAppShell, KitStack, KitInline, KitFocusBackground, KitAlert, KitText
 import { LucideArrows } from "@kit-icons/arrows.slint";
 import { SettingsOptions } from "components/settings/settings_options.slint";
 import { SettingsTabBar, SettingsTabPage } from "components/settings/settings_tabs.slint";
-import { DataStats, TranscriptionPhase, AppTheme, AppLocale, PasteMethod, AudioRetention, AccessState, ShortcutField, ShortcutNotice, SettingsCaptureError, SummaryProvider, AppleIntelligenceUnavailableReason, SettingsTab, InstallBlockReason, UpdateRowStatus, DictionaryLearningMode } from "types.slint";
+import { DataStats, TranscriptionPhase, AppTheme, AppLocale, PasteMethod, AudioRetention, AccessState, ShortcutField, ShortcutNotice, SettingsCaptureError, SummaryProvider, AppleIntelligenceUnavailableReason, SettingsTab, InstallBlockReason, UpdateRowStatus, DictionaryLearningMode, SnippetPlacement } from "types.slint";
 import { ModelDeletionError, TranscriptionUnavailableReason, SystemSettingsPane } from "types.slint";
 import { CompactButton } from "./components/app_controls.slint";
 
@@ -76,6 +77,7 @@ export component SettingsView inherits KitAppShell {
     in property <int> sample-rate-hz;
     in property <bool> sample-rate-high;
     in property <bool> resetting-sample-rate;
+    in property <string> sample-rate-error;
     in property <[MicrophoneRow]> microphones;
     in property <bool> is-laptop;
     in property <[string]> clamshell-device-labels;
@@ -187,6 +189,8 @@ export component SettingsView inherits KitAppShell {
     in property <string> dictionary-add-error;
     in property <int> dictionary-delete-error-id;
     in property <string> dictionary-delete-error;
+    in property <bool> dictionary-editing;
+    in property <bool> dictionary-reveal-requested;
     in property <[SnippetRow]> snippets;
     in property <string> snippet-add-error;
     in property <int> snippet-delete-error-id;
@@ -273,11 +277,16 @@ export component SettingsView inherits KitAppShell {
     callback dictionary-suggestion-dismiss-requested(int);
     callback dictionary-add-requested(string, string, string);
     callback dictionary-delete-requested(int);
-    callback snippet-add-requested(string, string);
+    callback dictionary-edit-requested(int);
+    callback dictionary-cancel-edit-requested();
+    callback dictionary-save-edit-requested(string, string, string);
+    callback dictionary-validate-requested(int);
+    callback dictionary-revealed();
+    callback snippet-add-requested(string, string, SnippetPlacement);
     callback snippet-delete-requested(int);
     callback snippet-edit-requested(int);
     callback snippet-cancel-edit-requested();
-    callback snippet-save-edit-requested(int, string, string);
+    callback snippet-save-edit-requested(int, string, string, SnippetPlacement);
 
     KitFocusBackground {
         HorizontalLayout {
@@ -369,7 +378,7 @@ export component SettingsView inherits KitAppShell {
                                     download-progress-fraction: root.model-download-progress-fraction;
                                     unload-timeout-labels: root.unload-timeout-labels;
                                     unload-timeout-label: root.unload-timeout-label;
-                                    error-message: root.model-error-message;
+                                    error-message: ErrorLabels.message(root.model-error-message);
                                     files-deletable: root.model-files-deletable;
                                     deleting: root.model-deleting;
                                     delete-error: root.model-delete-error;
@@ -398,11 +407,21 @@ export component SettingsView inherits KitAppShell {
                                     add-error: root.dictionary-add-error;
                                     delete-error-id: root.dictionary-delete-error-id;
                                     delete-error: root.dictionary-delete-error;
+                                    editing: root.dictionary-editing;
+                                    reveal-requested: root.dictionary-reveal-requested;
+                                    revealed => {
+                                        trans-page.reveal(self.y + self.height - self.list-height, self.y + self.height);
+                                        root.dictionary-revealed();
+                                    }
+                                    validate-requested(id) => { root.dictionary-validate-requested(id); }
                                     learning-mode-changed(value) => { root.dictionary-learning-mode-changed(value); }
                                     suggestion-accept-requested(id) => { root.dictionary-suggestion-accept-requested(id); }
                                     suggestion-dismiss-requested(id) => { root.dictionary-suggestion-dismiss-requested(id); }
                                     add-requested(term, pronunciation, category) => { root.dictionary-add-requested(term, pronunciation, category); }
                                     delete-requested(id) => { root.dictionary-delete-requested(id); }
+                                    edit-requested(id) => { root.dictionary-edit-requested(id); }
+                                    cancel-edit-requested => { root.dictionary-cancel-edit-requested(); }
+                                    save-edit-requested(term, pronunciation, category) => { root.dictionary-save-edit-requested(term, pronunciation, category); }
                                 }
 
                                 if trans-page.mounted: SnippetsSection {
@@ -418,11 +437,11 @@ export component SettingsView inherits KitAppShell {
                                     edit-trigger-draft <=> root.edit-snippet-trigger-draft;
                                     edit-expansion-draft <=> root.edit-snippet-expansion-draft;
                                     update-error: root.snippet-update-error;
-                                    add-requested(trigger, expansion) => { root.snippet-add-requested(trigger, expansion); }
+                                    add-requested(trigger, expansion, placement) => { root.snippet-add-requested(trigger, expansion, placement); }
                                     delete-requested(id) => { root.snippet-delete-requested(id); }
                                     edit-requested(id) => { root.snippet-edit-requested(id); }
                                     cancel-edit-requested => { root.snippet-cancel-edit-requested(); }
-                                    save-edit-requested(id, trigger, expansion) => { root.snippet-save-edit-requested(id, trigger, expansion); }
+                                    save-edit-requested(id, trigger, expansion, placement) => { root.snippet-save-edit-requested(id, trigger, expansion, placement); }
                                 }
                         }
 
@@ -527,6 +546,7 @@ export component SettingsView inherits KitAppShell {
                                     sample-rate-hz: root.sample-rate-hz;
                                     sample-rate-high: root.sample-rate-high;
                                     resetting-sample-rate: root.resetting-sample-rate;
+                                    sample-rate-error: root.sample-rate-error;
                                     capture-busy: root.capture-busy;
                                     microphones: root.microphones;
                                     reset-sample-rate-requested => { root.reset-sample-rate-requested(); }

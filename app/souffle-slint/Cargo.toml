@@ -54,6 +54,7 @@ souffle_lib = { path = "..", package = "souffle" }
 # SOU-137: the paragraph grouper and its pause threshold, declared once for
 # the export, the summary, this UI and the MCP sidecar.
 souffle-schema = { path = "../souffle-schema" }
+tracing = "0.1"
 chrono = "0.4"
 tokio = { version = "1", features = ["sync"] }
 serde_json = "1"
@@ -76,14 +77,22 @@ uuid = { version = "1", features = ["v4"] }
 # keyboard-layout label lookup. Same versions the
 # main `souffle` crate already uses.
 objc2 = "0.6"
-objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "block2", "NSApplication", "NSEvent", "NSResponder"] }
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "block2", "NSApplication", "NSControl", "NSEvent", "NSResponder", "NSView", "NSWindow"] }
 # #360: the Caps Lock / Fn monitor handler (see `wire_unusable_key_monitor`).
 block2 = "0.6"
+# SOU-350: reads the title bar double-click choice of System Settings. Same
+# version the main `souffle` crate already uses.
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSGeometry", "NSString", "NSUserDefaults", "objc2-core-foundation"] }
 
 [[test]]
 # #360: the keyboard-layout FFI (TIS/UCKeyTranslate) must run on the main
 # thread, which libtest does not give its tests; this harness runs `main`.
 name = "keyboard_layout_main_thread"
+harness = false
+
+[[test]]
+# SOU-366: a real NSWindow and its event queue, on the main thread as well.
+name = "title_bar_main_thread"
 harness = false
 
 [build-dependencies]
@@ -94,6 +103,10 @@ slint-kit-build = "=0.10.1"
 [dev-dependencies]
 souffle_lib = { path = "..", package = "souffle", features = ["test-support"] }
 tempfile = "3"
+# Captures the interface's own log lines through the real level filter.
+tracing-subscriber = { version = "0.3", default-features = false, features = ["env-filter", "fmt"] }
+# Makes the temporary database of a test fail. Same version as the main crate.
+rusqlite = "0.33"
 # PNG export of the comparison fixture (examples/typography_qa.rs).
 image = { version = "0.25", default-features = false, features = ["png"] }
 # SOU-256: element lookup by id + geometry, so a test can assert the live

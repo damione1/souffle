@@ -5,7 +5,7 @@
     "intro": "Start with a supported Mac, install the app, then download one speech model. Dictation needs no account or AI provider. Add meeting audio as needed; local summaries are an experimental opt-in.",
     "steps": [
       "Install Soufflé with Homebrew or the signed DMG from GitHub, then open it from Applications.",
-      "Grant Microphone access, choose a speech model and wait for its first download. Keep the default Kyutai 1B model for streaming French and English.",
+      "Grant Microphone access, choose a speech model and wait for its first download. The default, Whisper Large V3 Turbo (1.6 GB), is multilingual. Choose Kyutai 1B instead to stream French or English text as you speak.",
       "Record a short dictation and check the text. Enable auto-paste and grant Accessibility access if you want the text inserted into the app you were using."
     ]
   },
@@ -17,6 +17,26 @@
       "Put the cursor where you want the text, then press your dictation shortcut. Set Toggle recording or Push to talk in Settings → Interface.",
       "Speak, then stop the recording. Kyutai streams text while you speak; Whisper and Parakeet produce the result once you stop.",
       "Paste the copied text, or enable auto-paste. If an app rejects insertion, check Accessibility access or choose Simulated typing in Settings → Interface → Advanced."
+    ]
+  },
+  "rewriting": {
+    "title": "Clean up and rewrite dictated text on Mac",
+    "description": "Correct a dictation before it is pasted, with six styles and a style for each app. The model runs on your Mac and the original stays in the history.",
+    "intro": "A language model can correct a dictation before it is pasted. The original stays in the history.",
+    "steps": [
+      "Turn on Polish dictation with AI in Settings → AI.",
+      "Choose a style, then dictate.",
+      "Reread the result, and open the history to see the original."
+    ]
+  },
+  "vocabulary": {
+    "title": "Dictation dictionary and voice snippets on Mac",
+    "description": "Teach Soufflé your names and technical terms, let it learn from your corrections, and insert prepared texts by voice in a dictation on Mac.",
+    "intro": "The dictionary corrects the words you use. Snippets replace a phrase you say with a text you prepared.",
+    "steps": [
+      "Add a term in Settings → Transcription.",
+      "Dictate it, and add a pronunciation if it still comes out wrong.",
+      "Create a snippet for a text you type often."
     ]
   },
   "meetings": {
@@ -34,7 +54,7 @@
     "description": "Compare local Kyutai, Whisper, Parakeet and Apple Speech in Soufflé: languages, live previews, storage and Me/Them meeting source separation on Apple Silicon.",
     "intro": "Kyutai streams text directly. Whisper and Parakeet decode audio windows while recording, so previews may change as more context arrives; stopping finalizes the remaining audio. Apple Speech provides progressive recognition on supported systems. All use the same Me/Them source distinction for meetings.",
     "steps": [
-      "For streaming dictation in French and English, start with Kyutai STT 1B FR/EN. It is also suitable for Me/Them separation in meetings.",
+      "Start with Whisper Large V3 Turbo, the default: it is multilingual. For dictation that streams as you speak, in French or English only, choose Kyutai STT 1B FR/EN. Both are also suitable for Me/Them separation in meetings.",
       "For other languages, compare Whisper, Parakeet and available Apple Speech. Whisper and Parakeet show revisable live previews and finalize at stop; all can keep Me/Them sources separate in meetings.",
       "In Settings → Transcription, choose a model that supports your language and let it finish downloading before you go offline. Apple Speech requires supported macOS 26 hardware and language assets; macOS manages those assets. The selected model's files can be deleted in Settings → Transcription; if it stays selected, it is downloaded again at the next launch."
     ]
@@ -51,12 +71,22 @@
   },
   "privacy-and-data": {
     "title": "Privacy, local data and exports in Soufflé",
-    "description": "See Soufflé's network connections, local data folder, export and deletion options, plus MCP and command-line access. Understand the remote Ollama exception.",
-    "intro": "Speech recognition runs locally and your archive lives in a folder you control. This guide lists network connections, explains exports and deletion, and shows how MCP clients or the command line can use your transcripts.",
+    "description": "See Soufflé's network connections, local data folder, export and deletion options. Understand the remote Ollama exception and what a connected tool can read.",
+    "intro": "Speech recognition runs locally and your archive lives in a folder you control. This guide lists network connections, explains exports and deletion, and says what a connected tool can do with your transcripts.",
     "steps": [
       "Leave Ollama on localhost if you want summary and dictation-polish requests to remain on this Mac. A remote server you choose receives the text sent for those tasks.",
       "Use Settings → System → Data to reveal or export your archive. Back up the data folder before moving or deleting it.",
       "Choose a meeting export for a single transcript, or use the archive export for everything. Connect an MCP client only when you want it to have access to your local transcripts."
+    ]
+  },
+  "mcp-and-command-line": {
+    "title": "Local MCP server and command line",
+    "description": "Let Claude Desktop, Claude Code or another MCP client search your Soufflé meetings and dictations. The server is local, read-only and free.",
+    "intro": "Your transcripts can be read by the tools you already use. The server opens the database read-only and makes no network connection. The client you connect may send what it reads to its own AI provider.",
+    "steps": [
+      "Open Settings → System → MCP server and copy the configuration.",
+      "Paste it into your MCP client, then restart the client.",
+      "Ask it to find a recent meeting."
     ]
   },
   "troubleshooting": {

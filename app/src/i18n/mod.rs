@@ -67,7 +67,7 @@ impl UiLocale {
     /// The interface language for a language tag such as `fr-CA` or
     /// `pt_PT`: only the language counts, whatever the region or script.
     pub fn from_tag(tag: &str) -> Option<Self> {
-        let language = tag.trim().split(['-', '_', '@', '.']).next()?;
+        let language = language_subtag(tag);
         Self::ALL.into_iter().find(|locale| {
             let code = locale.code();
             let base = code.split_once('-').map_or(code, |(base, _)| base);
@@ -93,10 +93,16 @@ impl UiLocale {
         if used_before || !saved.trim().is_empty() {
             return None;
         }
-        let supported = preferred
+        Some(Self::from_preferred(preferred))
+    }
+
+    /// The first of the user's preferred languages the interface has, English
+    /// when it has none of them.
+    pub fn from_preferred<S: AsRef<str>>(preferred: &[S]) -> Self {
+        preferred
             .iter()
-            .find_map(|tag| Self::from_tag(tag.as_ref()));
-        Some(supported.unwrap_or(Self::En))
+            .find_map(|tag| Self::from_tag(tag.as_ref()))
+            .unwrap_or(Self::En)
     }
 
     pub fn strings(self) -> &'static NativeStrings {
@@ -113,6 +119,32 @@ impl UiLocale {
             Self::Ru => &ru::STRINGS,
         }
     }
+}
+
+/// `fr` for a tag such as `fr-CA` or `fr_CA`.
+fn language_subtag(tag: &str) -> &str {
+    let tag = tag.trim();
+    tag.split_once(['-', '_', '@', '.'])
+        .map_or(tag, |(language, _)| language)
+}
+
+/// What the system calls the language of `tag` in the interface language, or
+/// its code when it has no name for it.
+pub fn language_name(tag: &str, locale: UiLocale) -> String {
+    let language = language_subtag(tag);
+    #[cfg(target_os = "macos")]
+    let name = {
+        use objc2_foundation::{NSLocale, NSString};
+        NSLocale::localeWithLocaleIdentifier(&NSString::from_str(locale.code()))
+            .localizedStringForLanguageCode(&NSString::from_str(language))
+            .map(|name| name.to_string())
+    };
+    #[cfg(not(target_os = "macos"))]
+    let name = {
+        let _ = locale;
+        None
+    };
+    name.unwrap_or_else(|| language.to_string())
 }
 
 /// The languages chosen in the macOS settings, preferred first.
@@ -261,6 +293,7 @@ pub struct NativeStrings {
     pub pill: PillStrings,
     pub notifications: NotificationStrings,
     pub messages: MessageStrings,
+    pub startup: StartupStrings,
 }
 
 /// Menu bar menu, and the notifications its copy item answers with.
@@ -285,8 +318,9 @@ pub struct TrayStrings {
 
 /// Floating recording pill. Each title is one line that is cut when it is too
 /// long: `dictating` has 96 pt (about 14 characters), `finalizing` and
-/// `reformulating` 104 pt (about 15), `loading`, `loading_listening` and
-/// `too_short` 380 pt (about 55).
+/// `reformulating` 104 pt (about 15), `loading`, `loading_listening`,
+/// `too_short`, `original_kept` and the reasons of a dictation that failed
+/// 380 pt (about 55).
 pub struct PillStrings {
     pub dictating: &'static str,
     pub loading: &'static str,
@@ -294,6 +328,23 @@ pub struct PillStrings {
     pub finalizing: &'static str,
     pub reformulating: &'static str,
     pub too_short: &'static str,
+    /// A rewrite was due and what was heard went out instead.
+    pub original_kept: &'static str,
+    /// The next six say why a dictation is not listening.
+    pub model_missing: &'static str,
+    pub model_not_ready: &'static str,
+    pub model_failed: &'static str,
+    pub microphone_denied: &'static str,
+    pub microphone_unavailable: &'static str,
+    pub dictation_failed: &'static str,
+    /// Holds `{term}`, the word learning just added. Shares its line with
+    /// `undo`, a button.
+    pub learned: &'static str,
+    pub undo: &'static str,
+    /// Holds `{style}`, a style as the settings name it, and `{app}`. Shares
+    /// its line with `use_style`, a button.
+    pub style_offer: &'static str,
+    pub use_style: &'static str,
     /// Dictated words when the pill does not show the text itself.
     pub words: Counted,
     /// The rest is only read by VoiceOver.
@@ -304,6 +355,7 @@ pub struct PillStrings {
     pub finalizing_a11y: &'static str,
     pub reformulating_a11y: &'static str,
     pub too_short_a11y: &'static str,
+    pub original_kept_a11y: &'static str,
     /// Holds `{key}`.
     pub shortcut_a11y: &'static str,
 }
@@ -327,6 +379,8 @@ pub struct MessageStrings {
     /// Title of a new meeting, in the date order of the language. Holds
     /// `{day}`, `{month}` and `{year}`, all numbers.
     pub meeting_title: &'static str,
+    /// A date, with the placeholders and the order of `meeting_title`.
+    pub date: &'static str,
     /// Holds `{version}`.
     pub updated_to: &'static str,
     /// Shown in the update dialog when a release has no notes.
@@ -342,6 +396,42 @@ pub struct MessageStrings {
     pub folder_picker_interrupted: &'static str,
     /// Holds `{error}`.
     pub export_interrupted: &'static str,
+    /// Holds `{error}`.
+    pub copy_failed: &'static str,
+    /// Holds `{error}`.
+    pub meeting_open_failed: &'static str,
+    /// Holds `{error}`.
+    pub meeting_rename_failed: &'static str,
+    /// Holds `{error}`.
+    pub history_delete_failed: &'static str,
+    /// Holds `{error}`.
+    pub notes_save_failed: &'static str,
+    /// Holds `{error}`.
+    pub participants_save_failed: &'static str,
+    /// Holds `{error}`.
+    pub dictionary_save_failed: &'static str,
+    /// Holds `{error}`.
+    pub recording_play_failed: &'static str,
+    /// Holds `{error}`.
+    pub sample_rate_reset_failed: &'static str,
+    /// Holds `{error}`.
+    pub folder_open_failed: &'static str,
+    /// Holds `{error}`.
+    pub page_open_failed: &'static str,
+    /// A click on an event that left the list in the meantime.
+    pub calendar_event_missing: &'static str,
+}
+
+/// The alert shown before the app quits because it could not start.
+pub struct StartupStrings {
+    /// Title of the alert.
+    pub failed: &'static str,
+    /// One reason per part that can fail to start.
+    pub audio: &'static str,
+    pub engine: &'static str,
+    pub database: &'static str,
+    /// Holds `{folder}`.
+    pub logs: &'static str,
 }
 
 #[cfg(test)]
@@ -392,6 +482,17 @@ mod tests {
                     finalizing,
                     reformulating,
                     too_short,
+                    original_kept,
+                    model_missing,
+                    model_not_ready,
+                    model_failed,
+                    microphone_denied,
+                    microphone_unavailable,
+                    dictation_failed,
+                    learned,
+                    undo,
+                    style_offer,
+                    use_style,
                     words,
                     stop_recording,
                     dictating_a11y,
@@ -400,6 +501,7 @@ mod tests {
                     finalizing_a11y,
                     reformulating_a11y,
                     too_short_a11y,
+                    original_kept_a11y,
                     shortcut_a11y,
                 },
             notifications:
@@ -416,6 +518,7 @@ mod tests {
             messages:
                 MessageStrings {
                     meeting_title,
+                    date,
                     updated_to,
                     see_release_notes,
                     dictation_copied,
@@ -424,6 +527,26 @@ mod tests {
                     folder_picker_failed,
                     folder_picker_interrupted,
                     export_interrupted,
+                    copy_failed,
+                    meeting_open_failed,
+                    meeting_rename_failed,
+                    history_delete_failed,
+                    notes_save_failed,
+                    participants_save_failed,
+                    dictionary_save_failed,
+                    recording_play_failed,
+                    sample_rate_reset_failed,
+                    folder_open_failed,
+                    page_open_failed,
+                    calendar_event_missing,
+                },
+            startup:
+                StartupStrings {
+                    failed,
+                    audio,
+                    engine,
+                    database,
+                    logs,
                 },
         } = strings;
         let mut texts: Vec<(&'static str, &'static [&'static str])> = [
@@ -443,6 +566,15 @@ mod tests {
             finalizing,
             reformulating,
             too_short,
+            original_kept,
+            model_missing,
+            model_not_ready,
+            model_failed,
+            microphone_denied,
+            microphone_unavailable,
+            dictation_failed,
+            undo,
+            use_style,
             stop_recording,
             dictating_a11y,
             meeting_a11y,
@@ -450,10 +582,16 @@ mod tests {
             finalizing_a11y,
             reformulating_a11y,
             too_short_a11y,
+            original_kept_a11y,
             meeting_started,
             see_release_notes,
             dictation_copied,
             choose_export_folder,
+            calendar_event_missing,
+            failed,
+            audio,
+            engine,
+            database,
         ]
         .into_iter()
         .map(|text| (*text, [].as_slice()))
@@ -478,14 +616,29 @@ mod tests {
                 .map(|form| (form, ["count"].as_slice())),
         );
         texts.extend([
+            (*learned, ["term"].as_slice()),
+            (*style_offer, ["style", "app"].as_slice()),
             (*shortcut_a11y, ["key"].as_slice()),
             (*meeting_starts_soon, ["minutes"].as_slice()),
             (*meeting_title, ["day", "month", "year"].as_slice()),
+            (*date, ["day", "month", "year"].as_slice()),
             (*updated_to, ["version"].as_slice()),
             (*dictation_copy_failed, ["error"].as_slice()),
             (*folder_picker_failed, ["error"].as_slice()),
             (*folder_picker_interrupted, ["error"].as_slice()),
             (*export_interrupted, ["error"].as_slice()),
+            (*copy_failed, ["error"].as_slice()),
+            (*meeting_open_failed, ["error"].as_slice()),
+            (*meeting_rename_failed, ["error"].as_slice()),
+            (*history_delete_failed, ["error"].as_slice()),
+            (*notes_save_failed, ["error"].as_slice()),
+            (*participants_save_failed, ["error"].as_slice()),
+            (*dictionary_save_failed, ["error"].as_slice()),
+            (*recording_play_failed, ["error"].as_slice()),
+            (*sample_rate_reset_failed, ["error"].as_slice()),
+            (*folder_open_failed, ["error"].as_slice()),
+            (*page_open_failed, ["error"].as_slice()),
+            (*logs, ["folder"].as_slice()),
         ]);
         texts
     }

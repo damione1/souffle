@@ -1,4 +1,4 @@
-import { AvatarShape, ButtonIntent, ControlSize, KitAvatar, KitDivider, KitIcon, KitMetrics, KitPressable, KitThemeContext, Tone } from "@kit";
+import { AvatarShape, ButtonIntent, ControlSize, ControlWidth, KitAvatar, KitDivider, KitIcon, KitKeyResult, KitMetrics, KitPressable, KitSegmentedControl, KitThemeContext, OptionRow, Ownership, SegmentedAppearance, Tone } from "@kit";
 import { LucideShapes } from "@kit-icons/shapes.slint";
 import { LucideAccount } from "@kit-icons/account.slint";
 import { LucideText } from "@kit-icons/text.slint";
@@ -22,6 +22,14 @@ export struct HistoryEntry {
     duration-label: string,
     has-summary: bool,
     summary-is-stale: bool,
+    // What a dictation was heard as, when `title` is its rewrite. Empty
+    // otherwise.
+    original: string,
+    // The rewrite ran out of time, so `title` is what was heard.
+    rewrite-timed-out: bool,
+    // The words a search matched when `title` does not show them. Empty
+    // otherwise.
+    excerpt: string,
 }
 
 export component TimelineItemRow inherits Rectangle {
@@ -30,22 +38,29 @@ export component TimelineItemRow inherits Rectangle {
     in property <bool> expanded: false;
     in property <bool> first: false;
 
-    // Driven by the parent list (`TimelineSection`), not owned locally: a
-    // plain `TouchArea` click doesn't grab keyboard focus in Slint, so a
-    // local `focus-lost`-based reset never fired when clicking a *different*
-    // row - only a single shared "which row is confirming" id one level up
-    // can be cleared by any other row's click. See `TimelineSection`'s
-    // `confirming-delete-id`.
+    // Driven by the parent list (`TimelineSection`), not owned locally: one
+    // row at most waits for a confirmation. See its `confirming-delete-id`.
     in property <bool> confirming-delete: false;
     callback opened();
     callback removed();
-    callback copy-requested();
+    callback copy-requested(string /* the version on screen */);
     callback confirm-delete-requested();
+    callback confirm-delete-cancelled();
 
     property <MeetingDeletePermission> delete-permission: ActionGuards.meeting-delete(root.entry.id, ActionGuards.revision);
     property <bool> delete-blocked: root.entry.kind == TimelineKind.meeting && root.delete-permission.blocked;
     property <bool> copied: false;
     property <bool> is-dictation: root.entry.kind == TimelineKind.dictation;
+    property <bool> has-original: root.is-dictation && root.entry.original != "";
+    property <bool> showing-original: false;
+    // An expanded dictation already shows its whole text.
+    property <bool> has-excerpt: root.entry.excerpt != "" && !(root.is-dictation && root.expanded);
+    // A folded row always reads as what went out.
+    property <string> shown-text: root.has-original && root.expanded && root.showing-original ? root.entry.original : root.entry.title;
+    property <[OptionRow]> version-options: [
+        { token: 0, generation: 0, label: @tr("history.item.versionOriginal"), description: "", disabled: false },
+        { token: 1, generation: 0, label: @tr("history.item.versionRewritten"), description: "", disabled: false },
+    ];
     // Action buttons also stay visible while navigating the row by keyboard.
     property <bool> actions-visible: root.confirming-delete || row-area.hovered || row-area.has-focus || copy-area.hovered || copy-area.has-focus || delete-area.hovered || delete-area.has-focus;
     property <bool> confirm-shown: root.confirming-delete && !root.delete-blocked;
@@ -83,6 +98,7 @@ export component TimelineItemRow inherits Rectangle {
             padding-inline: 0px;
             padding-block: 0px;
             accessible-name: root.entry.title;
+            description: root.entry.excerpt;
             activated => {
                 root.opened();
             }
@@ -110,24 +126,62 @@ export component TimelineItemRow inherits Rectangle {
                 }
             }
 
-            // Collapsed: one line + ellipsis if it does not fit.
-            // Expanded: same Text unwraps in place, so the hidden
-            // remainder appears under the first line instead of a
-            // second copy of the whole dictation.
-            AppText {
-                text: root.entry.title;
-                wrap: root.is-dictation && root.expanded ? word-wrap : no-wrap;
-                overflow: root.is-dictation && root.expanded ? clip : elide;
+            VerticalLayout {
                 horizontal-stretch: 1;
-                // A collapsed title shares the action row's visual
-                // axis. Expanded dictations still grow downward.
-                vertical-alignment: root.is-dictation && root.expanded ? top : center;
-                typography: root.is-dictation ? Typography.row-title : Typography.body-emphasis;
-                color: Theme.text-primary;
+                spacing: 10px;
+
+                VerticalLayout {
+                    spacing: 3px;
+
+                    // Collapsed: one line + ellipsis if it does not fit.
+                    // Expanded: same Text unwraps in place, so the hidden
+                    // remainder appears under the first line instead of a
+                    // second copy of the whole dictation.
+                    AppText {
+                        text: root.shown-text;
+                        wrap: root.is-dictation && root.expanded ? word-wrap : no-wrap;
+                        overflow: root.is-dictation && root.expanded ? clip : elide;
+                        // A collapsed title shares the action row's visual
+                        // axis. Expanded dictations still grow downward.
+                        vertical-alignment: root.is-dictation && root.expanded ? top : center;
+                        typography: root.is-dictation ? Typography.row-title : Typography.body-emphasis;
+                        color: Theme.text-primary;
+                    }
+
+                    if root.has-excerpt: excerpt := AppText {
+                        text: root.entry.excerpt;
+                        overflow: elide;
+                        typography: Typography.secondary;
+                        color: Theme.text-muted;
+                    }
+
+                    if root.is-dictation && root.expanded && root.entry.rewrite-timed-out: rewrite-note := AppText {
+                        text: @tr("history.item.rewriteTimedOut");
+                        wrap: word-wrap;
+                        typography: Typography.secondary;
+                        color: Theme.text-muted;
+                    }
+                }
+
+                if root.has-original && root.expanded: HorizontalLayout {
+                    alignment: start;
+
+                    KitSegmentedControl {
+                        ownership: Ownership.controlled;
+                        appearance: SegmentedAppearance.raised;
+                        control-width: ControlWidth.intrinsic;
+                        horizontal-stretch: 0;
+                        control-size: ControlSize.compact;
+                        label: @tr("history.item.version");
+                        options: root.version-options;
+                        selected: { present: true, token: root.showing-original ? 0 : 1 };
+                        chosen(row) => { root.showing-original = row.token == 0; }
+                    }
+                }
             }
 
             VerticalLayout {
-                alignment: start;
+                alignment: root.has-excerpt ? center : start;
                 vertical-stretch: 0;
                 // Trailing column (duration, time, copy, delete/confirm):
                 // only its children have widths, not the column itself,
@@ -170,7 +224,7 @@ export component TimelineItemRow inherits Rectangle {
                             text: root.copied ? @tr("history.item.copied") : @tr("history.item.copy");
                             leading-icon: LucideText.copy();
                             opacity: root.actions-visible ? 1 : 0;
-                            activated => { root.copy-requested(); root.copied = true; }
+                            activated => { root.copy-requested(root.shown-text); root.copied = true; }
                         }
                     }
 
@@ -220,8 +274,20 @@ export component TimelineItemRow inherits Rectangle {
                             text: root.confirm-shown ? @tr("history.item.confirm") : "";
                             activated => {
                                 if root.delete-blocked { return; }
-                                if root.confirming-delete { root.removed(); }
-                                else { root.confirm-delete-requested(); }
+                                if root.confirming-delete { root.removed(); return; }
+                                // Assistive technology presses without focusing.
+                                self.take-focus-quietly();
+                                root.confirm-delete-requested();
+                            }
+                            focus-observed(focused) => {
+                                if !focused && root.confirming-delete { root.confirm-delete-cancelled(); }
+                            }
+                            key-event(event) => {
+                                if event.text == Key.Escape && root.confirming-delete {
+                                    root.confirm-delete-cancelled();
+                                    return KitKeyResult.accept;
+                                }
+                                return KitKeyResult.reject;
                             }
                         }
 

@@ -109,10 +109,10 @@
           "p": "Apps, die simuliertes Einsetzen ablehnen (Terminals, geschützte Felder), können stattdessen simulierte Tastatureingaben erhalten. Bei aktivem automatischem Einsetzen bietet „Einsetzmethode“ unter Einstellungen → Oberfläche → Erweitert drei Möglichkeiten: „Zwischenablage (⌘V)“, „Simulierte Tastatureingabe“ oder „Zielfeld“, das über „Bedienungshilfen“ direkt in das aktive Feld schreibt."
         },
         {
-          "p": "Nach dem Diktat sind zwei Funktionen verfügbar, die du einzeln ausschalten kannst. <strong>Diktatüberarbeitung</strong> ist standardmäßig aktiv, wenn ein Anbieter verfügbar ist. Sie schickt das unbearbeitete Transkript mit einer anpassbaren Prompt-Vorlage (Bereinigung, Geschäftliche E-Mail, Stichpunkte, Ohne Füllwörter) durch ein lokales Sprachmodell und benötigt Apple Intelligence oder Ollama. <strong>Aus Korrekturen lernen</strong> steht standardmäßig auf „Automatisch“ und beobachtet das Feld kurz nach dem Einsetzen: Korrigierst du einen falsch verstandenen Namen von Hand, merkt sich Soufflé die Schreibweise unter „Wörterbuch“ in Einstellungen → Transkription. Dafür muss das automatische Einsetzen aktiv sein und gelingen. Der Modus „Vorschläge“ fragt vor dem Hinzufügen nach und schlägt auch während eines Meetings Korrekturen vor."
+          "p": "Nach dem Diktat sind zwei Funktionen verfügbar, die du einzeln ausschalten kannst. <strong>Diktatüberarbeitung</strong> ist standardmäßig aktiv, wenn ein Anbieter verfügbar ist. Ein Sprachmodell korrigiert den Text vor dem Einsetzen im Stil deiner Wahl. Dafür brauchst du Apple Intelligence oder Ollama. Siehe <a href=\"/de/docs/rewriting/\">Überarbeitung und Stile</a>. <strong>Aus Korrekturen lernen</strong> steht standardmäßig auf „Automatisch“ und beobachtet das Feld kurz nach dem Einsetzen: Machst du nach zwei Diktaten dieselbe Korrektur, merkt sich Soufflé die Schreibweise unter „Wörterbuch“ in Einstellungen → Transkription und bietet an, das zu widerrufen. Dafür muss das automatische Einsetzen aktiv sein und gelingen. Der Modus „Vorschläge“ fragt vor dem Hinzufügen nach und schlägt auch während eines Meetings Korrekturen vor."
         },
         {
-          "p": "<strong>Textbausteine</strong> findest du unter Einstellungen → Transkription: Beginne ein Diktat mit einer Auslösephrase, und Soufflé setzt stattdessen den hinterlegten Text ein. Groß- und Kleinschreibung sowie Akzente spielen keine Rolle, und eine KI-Überarbeitung findet dabei nicht statt. In der Menüleiste gibt es außerdem <em>Letztes Transkript kopieren</em>, wenn du das vorherige Diktat noch einmal brauchst, und <em>Kurzbefehl pausieren (1 h)</em>, wenn du die Taste für etwas anderes brauchst."
+          "p": "<strong>Textbausteine</strong> findest du unter Einstellungen → Transkription: Sprich eine Auslösephrase, und Soufflé setzt den vorbereiteten Text ein, auch mitten im Satz. Siehe <a href=\"/de/docs/vocabulary/\">Wortschatz und Textbausteine</a>. In der Menüleiste gibt es außerdem <em>Letztes Transkript kopieren</em>, wenn du das vorherige Diktat noch einmal brauchst, und <em>Kurzbefehl pausieren (1 h)</em>, wenn du die Taste für etwas anderes brauchst."
         },
         {
           "p": "Auf Wunsch bestätigen Töne beim Starten und Stoppen, dass der Kurzbefehl angekommen ist."
@@ -271,7 +271,7 @@
           "p": "Diese Verbindung richtest du selbst ein und entscheidest, welche Daten der Dienst erhält. Soufflé aktiviert von sich aus weder eine Freigabe noch eine Synchronisierung über die Cloud."
         },
         {
-          "p": "Mehr dazu: <a href=\"/de/docs/privacy-and-data/#mcp\">einen MCP-Client mit deinen Transkripten verbinden</a>."
+          "p": "Mehr dazu: <a href=\"/de/docs/mcp-and-command-line/\">einen MCP-Client mit deinen Transkripten verbinden</a>."
         }
       ]
     },
@@ -286,7 +286,7 @@
           "table": [
             [
               "Kyutai STT 1B FR/EN",
-              "Voreingestellt, aber nur für Französisch und Englisch. Etwa 2,4 GB, Metal-GPU über Candle. Schreibt fortlaufend mit, während du sprichst. Für Deutsch: Parakeet oder Whisper."
+              "Nur für Französisch und Englisch. Etwa 2,4 GB, Metal-GPU über Candle. Schreibt fortlaufend mit, während du sprichst. Für Deutsch: Parakeet oder Whisper."
             ],
             [
               "Kyutai STT 2.6B EN",
@@ -294,7 +294,7 @@
             ],
             [
               "Whisper Large V3 Turbo",
-              "Mehrsprachig, auch für Deutsch, etwa 1,6 GB, Metal über whisper.cpp. Live-Vorschau, die sich noch ändern kann, endgültiger Text beim Stoppen. In Meetings sind „Ich“ und „Andere“ getrennt."
+              "Voreingestellt. Mehrsprachig, auch für Deutsch, etwa 1,6 GB, Metal über whisper.cpp. Live-Vorschau, die sich noch ändern kann, endgültiger Text beim Stoppen. In Meetings sind „Ich“ und „Andere“ getrennt."
             ],
             [
               "Parakeet TDT 0.6B v3",
@@ -356,7 +356,7 @@
             ],
             [
               "Diktatüberarbeitung<br><span class=\"docs-tab\">KI</span>",
-              "Die Überarbeitung mit einem lokalen Sprachmodell und ihre Prompt-Vorlagen, die du bearbeiten kannst. Standardmäßig ein, wenn Apple Intelligence oder Ollama verfügbar ist."
+              "Die Überarbeitung mit einem lokalen Sprachmodell, ihre sechs Stile, die du bearbeiten kannst, und die Regeln für einzelne Apps. Standardmäßig ein, wenn Apple Intelligence oder Ollama verfügbar ist."
             ],
             [
               "Wörterbuch<br><span class=\"docs-tab\">Transkription</span>",
@@ -364,7 +364,7 @@
             ],
             [
               "Textbausteine<br><span class=\"docs-tab\">Transkription</span>",
-              "Auslösephrasen, die zu Beginn eines Diktats durch einen vorbereiteten Text ersetzt werden. Bei einem Treffer entfällt die Überarbeitung."
+              "Auslösephrasen, die durch einen vorbereiteten Text ersetzt werden, zu Beginn eines Diktats oder an jeder Stelle. Die Überarbeitung verändert diesen Text nie."
             ],
             [
               "Bevorzugte Reihenfolge<br><span class=\"docs-tab\">Audio</span>",
@@ -666,7 +666,7 @@
           "table": [
             [
               "<code>--engine, --model, --backend</code>",
-              "IDs aus <code>--list-engines</code> und <code>--list-models</code>. Ohne diese Optionen wird das in der App ausgewählte Modell verwendet (oder das voreingestellte Modell mit einer Warnung, wenn sich die Einstellungen nicht lesen lassen; es versteht nur Französisch und Englisch). Mit einer dieser Optionen wird die gesicherte Auswahl ignoriert: Als Engine gilt dann <code>kyutai</code>, als Modell das erste der Engine und als Backend das empfohlene. Gib für Deutsch deshalb eine passende Engine an."
+              "IDs aus <code>--list-engines</code> und <code>--list-models</code>. Ohne diese Optionen wird das in der App ausgewählte Modell verwendet (oder das voreingestellte Modell mit einer Warnung, wenn sich die Einstellungen nicht lesen lassen). Mit einer dieser Optionen wird die gesicherte Auswahl ignoriert: Als Engine gilt dann <code>whisper</code>, als Modell das erste der Engine und als Backend das empfohlene."
             ],
             [
               "<code>--repeat N</code>",
@@ -843,6 +843,9 @@
       "blocks": [
         {
           "p": "Copyright © 2026 Damien Goehrig. Veröffentlicht unter der GNU General Public License v3.0 oder neuer. Du darfst Soufflé frei verwenden, untersuchen, verändern und weitergeben, sofern abgeleitete Werke unter derselben Lizenz veröffentlicht werden."
+        },
+        {
+          "p": "Das Wörterbuch erkennt häufige Wörter mithilfe von zwei Wortlisten: Lexique 3.83 von Boris New, Christophe Pallier und weiteren Mitwirkenden (<a href=\"http://www.lexique.org/\">lexique.org</a>, <a href=\"https://creativecommons.org/licenses/by-sa/4.0/\">CC BY-SA 4.0</a>) für Französisch und SCOWL von Kevin Atkinson und weiteren Mitwirkenden (<a href=\"http://wordlist.aspell.net/\">wordlist.aspell.net</a>) für Englisch. Beide wurden gefiltert und gekürzt."
         }
       ]
     },
@@ -1071,6 +1074,177 @@
           "p": "Der Workflow baut, signiert und notarisiert die App und hinterlässt einen Release-Entwurf, der vor der Veröffentlichung geprüft wird. Die vollständige Checkliste steht in <a href=\"https://github.com/damione1/souffle/blob/master/docs/engineering/ci.md\">docs/engineering/ci.md</a>, die Kurzfassung in <a href=\"https://github.com/damione1/souffle/blob/master/CONTRIBUTING.md\">CONTRIBUTING.md</a>."
         }
       ]
+    },
+    {
+      "id": "rewrite",
+      "h": "Ein Diktat überarbeiten",
+      "icon": "pencil",
+      "blocks": [
+        {
+          "p": "Wenn du stoppst, kann Soufflé den erkannten Text an ein Sprachmodell geben und die korrigierte Fassung einsetzen. <strong>Diktat mit KI überarbeiten</strong> unter Einstellungen → KI schaltet das ein oder aus. Die Option ist standardmäßig aktiv und braucht Apple Intelligence oder Ollama. Ohne beides wird der Text so eingesetzt, wie er erkannt wurde."
+        },
+        {
+          "p": "Für Französisch und Englisch gibt es eigene Anweisungen mit Beispielen in derselben Sprache. Alle anderen Sprachen nutzen allgemeine Anweisungen, ebenso ein Stil, dessen Text du geändert hast."
+        },
+        {
+          "p": "Öffne im Verlauf ein überarbeitetes Diktat, um zwischen <em>Überarbeitet</em> und <em>Original</em> zu wechseln."
+        }
+      ]
+    },
+    {
+      "id": "rewrite-styles",
+      "h": "Sechs Stile",
+      "icon": "layers",
+      "blocks": [
+        {
+          "p": "Ein Stil ist ein Text mit Anweisungen, den du unter Einstellungen → KI ändern kannst. <strong>Überarbeitungsvorlage</strong> legt fest, welcher überall gilt. Das verlangt jeder Stil vom Modell."
+        },
+        {
+          "table": [
+            [
+              "Bereinigung",
+              "Rechtschreibung, Grammatik und Zeichensetzung korrigieren, Zurückgenommenes streichen und deine Wörter behalten."
+            ],
+            [
+              "Geschäftliche E-Mail",
+              "Eine klare geschäftliche E-Mail schreiben."
+            ],
+            [
+              "Stichpunkte",
+              "Eine Liste mit einem Gedanken pro Zeile erstellen."
+            ],
+            [
+              "Ohne Füllwörter",
+              "Füllwörter, abgebrochene Sätze und Wiederholungen streichen und den Rest behalten."
+            ],
+            [
+              "Chat-Nachricht",
+              "Eine kurze Nachricht in natürlichem Ton schreiben."
+            ],
+            [
+              "Code",
+              "Bezeichner, Dateipfade und Befehle unverändert lassen und nur die Sätze darum herum korrigieren."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rewrite-apps",
+      "h": "Ein Stil pro App",
+      "icon": "sliders",
+      "blocks": [
+        {
+          "p": "<strong>Regeln pro App</strong> unter Einstellungen → KI geben einer App ihren eigenen Stil. Vier sind vorbereitet, alle sind ausgeschaltet."
+        },
+        {
+          "table": [
+            [
+              "Slack",
+              "Chat-Nachricht"
+            ],
+            [
+              "Mail",
+              "Geschäftliche E-Mail"
+            ],
+            [
+              "Xcode, Visual Studio Code",
+              "Code"
+            ]
+          ]
+        },
+        {
+          "p": "Nach dem ersten überarbeiteten Diktat in einer dieser Apps fragt das Overlay, ob ihr Stil verwendet werden soll. <strong>Aktivieren</strong> schaltet die Regel ein. Reagierst du nicht, verschwindet die Frage, die Regel bleibt aus und Soufflé fragt nicht noch einmal."
+        },
+        {
+          "p": "Für jede Regel wählst du <em>Globale Einstellung</em>, <em>Immer überarbeiten</em> oder <em>Unverändert einsetzen</em>. Es gilt die erste aktive Regel, die passt. Ihr Muster wird mit dem Namen verglichen, den die App macOS meldet. Er kann vom Namen unter dem Symbol abweichen: Ändere das Muster, wenn eine Regel nicht greift."
+        }
+      ]
+    },
+    {
+      "id": "rewrite-limits",
+      "h": "Wann das Original eingesetzt wird",
+      "icon": "warning",
+      "blocks": [
+        {
+          "p": "Soufflé prüft die Antwort vor dem Einsetzen. Wenn das Modell nicht antwortet, wenn ein französisches oder englisches Diktat in einer anderen Sprache zurückkommt oder wenn bei „Bereinigung“ oder „Ohne Füllwörter“ ein Teil des Textes verloren geht, wird das Original eingesetzt und das Overlay meldet <em>Nicht überarbeitet, Originaltext beibehalten</em>. Bei einem Stil, den du geändert oder selbst erstellt hast, werden weder die Sprache noch fehlender Text geprüft. Diese Prüfungen finden nicht jeden Fehler."
+        },
+        {
+          "p": "Bei einem Diktat von bis zu 50 Wörtern wartet Soufflé höchstens 3 Sekunden, für je 50 weitere Wörter 1 Sekunde mehr und nie länger als 8 Sekunden. Danach wird das Original eingesetzt. Öffnest du das Diktat im Verlauf, steht dort, dass das Zeitlimit überschritten wurde."
+        },
+        {
+          "p": "Das Ergebnis kann falsch sein. Mit „Bereinigung“ und Apple Intelligence wurde aus „send it to Mark sorry to Alice before noon“ der Text „Send it to Mark. Sorry to Alice before noon.“ Lies den Text durch, bevor du ihn abschickst."
+        }
+      ]
+    },
+    {
+      "id": "dictionary",
+      "h": "Wörterbuch",
+      "icon": "file",
+      "blocks": [
+        {
+          "p": "Das <strong>Wörterbuch</strong> unter Einstellungen → Transkription enthält Namen und Fachbegriffe in deiner Schreibweise. Kommt ein Begriff anders an, fülle das Feld <em>Aussprache (optional)</em> aus: Trage ein, was Soufflé geschrieben hat, mehrere Formen durch Kommas getrennt. Diese Formen werden genau ersetzt."
+        },
+        {
+          "p": "Andere Wörter werden nach Schreibweise und Klang mit deinen Begriffen verglichen. Ein häufiges französisches oder englisches Wort wird nie ersetzt, nur weil es ähnlich aussieht oder klingt. Der Vergleich nach Klang gilt nur für lateinische Buchstaben: Ein Begriff in einer anderen Schrift wird nach der Schreibweise verglichen."
+        },
+        {
+          "p": "<strong>Aus Korrekturen lernen</strong> füllt das Wörterbuch für dich. Im Modus <em>Automatisch</em> kommt ein Begriff hinzu, sobald du nach zwei Diktaten dieselbe Korrektur gemacht hast, und das Overlay meldet es mit der Schaltfläche <em>Widerrufen</em>. Der Modus <em>Vorschläge</em> fragt zuerst und schlägt auch während eines Meetings Korrekturen vor. Das automatische Einsetzen muss aktiv sein, denn Soufflé beobachtet das Feld kurz nach dem Einsetzen."
+        }
+      ]
+    },
+    {
+      "id": "snippets",
+      "h": "Textbausteine",
+      "icon": "clipboard",
+      "blocks": [
+        {
+          "p": "<strong>Textbausteine</strong> unter Einstellungen → Transkription ersetzen eine gesprochene Phrase durch einen vorbereiteten Text, zum Beispiel eine Adresse oder eine Signatur. Groß- und Kleinschreibung, Akzente und Satzzeichen spielen keine Rolle."
+        },
+        {
+          "p": "Mit <em>Überall im Diktat, nicht nur am Anfang</em> wirkt die Phrase auch mitten im Satz. Ohne diese Option zählt sie nur am Anfang. Textbausteine, die vor dieser Option angelegt wurden, zählen weiter nur am Anfang, bis du sie änderst."
+        },
+        {
+          "p": "<code>{date}</code>, <code>{time}</code> und <code>{clipboard}</code> werden beim Diktieren durch Datum, Uhrzeit und Inhalt der Zwischenablage ersetzt. Der Inhalt der Zwischenablage wird eingesetzt, aber nicht im Verlauf gespeichert."
+        },
+        {
+          "p": "Die Überarbeitung verändert den Text eines Textbausteins nie. Geht dabei einer verloren, wird das ursprüngliche Diktat mit seinen Textbausteinen eingesetzt. Ein Diktat, das nur aus Textbausteinen besteht, wird nicht überarbeitet."
+        }
+      ]
+    },
+    {
+      "id": "vocabulary-engines",
+      "h": "Was jedes Sprachmodell mit deinen Wörtern macht",
+      "icon": "mic",
+      "blocks": [
+        {
+          "p": "Kein Spracherkennungsmodell bekommt dein Wörterbuch. Korrigiert wird der Text, den das Modell schreibt. Ein Begriff muss also nah genug an seiner Schreibweise, seinem Klang oder seiner Aussprache ankommen. Auch die Überarbeitung erhält Begriffe aus deinem Wörterbuch."
+        },
+        {
+          "table": [
+            [
+              "Kyutai STT 1B FR/EN<br>Kyutai STT 2.6B EN",
+              "Schreiben Wort für Wort. Ein Begriff aus einem Wort wird sofort korrigiert, ein Begriff aus mehreren Wörtern am Ende des Diktats."
+            ],
+            [
+              "Whisper Large V3 Turbo<br>Parakeet TDT 0.6B v3<br>Apple Speech",
+              "Vorschau und endgültiger Text werden beide korrigiert."
+            ]
+          ]
+        },
+        {
+          "p": "<strong>Korrektur per Wörterbuch</strong> unter Einstellungen → Audio schaltet die Korrektur ab, ohne deine Begriffe zu löschen."
+        }
+      ]
+    },
+    {
+      "id": "connected-tools",
+      "h": "MCP-Server und Kommandozeile",
+      "blocks": [
+        {
+          "p": "MCP-Server und Kommandozeile haben jetzt <a href=\"/de/docs/mcp-and-command-line/\">eine eigene Anleitung</a>. Der Server baut selbst keine Netzwerkverbindung auf, aber der verbundene Client kann das Gelesene an seinen eigenen KI-Anbieter senden."
+        }
+      ]
     }
   ],
   "startHere": "Neu bei Soufflé?",
@@ -1081,7 +1255,7 @@
   "quickStart": "Schnellstart",
   "nextSteps": "Nächste Schritte",
   "updated": "Aktualisiert am",
-  "updatedDate": "26. November 2026",
+  "updatedDate": "22. Dezember 2026",
   "readGuide": "Anleitung:",
   "experimental": "Experimentell"
 }

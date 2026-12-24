@@ -23,6 +23,7 @@ pub(crate) fn project_model_deletion_error(
         LibError::ActiveModel => crate::ModelDeletionError::ActiveModel,
         LibError::OperationFailed { .. } => crate::ModelDeletionError::OperationFailed,
     };
+    tracing::error!("Model not deleted: {}", crate::failures::log_safe(error));
     window.set_settings_model_delete_error_kind(kind);
     window.set_settings_model_delete_error(error.to_string().into());
 }
@@ -173,8 +174,9 @@ pub(crate) fn perm_state_to_slint(state: PermState) -> AccessState {
         PermState::Unsupported => AccessState::Unsupported,
         PermState::NoDevice => AccessState::NoDevice,
         // TCC already grants it: "refused" would send the user to a switch
-        // that is on. The repair notice carries the relaunch instead.
-        PermState::GrantedStale => AccessState::Unknown,
+        // that is on. The relaunch is offered on the microphone row, and by
+        // the repair notice for Accessibility.
+        PermState::GrantedStale => AccessState::GrantedStale,
     }
 }
 
@@ -243,7 +245,7 @@ pub fn theme_from_slint(theme: AppTheme) -> Theme {
 /// The language of the saved `locale` setting, whatever its region.
 pub fn locale_to_slint(locale: &str) -> AppLocale {
     if !locale.is_empty() && UiLocale::from_tag(locale).is_none() {
-        eprintln!("unknown locale {locale:?}, falling back to en");
+        tracing::warn!("Unknown language in the settings, using English");
     }
     UiLocale::from_setting(locale).into()
 }

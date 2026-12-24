@@ -15,6 +15,7 @@ use std::sync::atomic::{AtomicU32, AtomicU64};
 use tracing::{info, warn};
 
 use crate::audio::AudioCapture;
+use crate::startup_failure::StartupFailure;
 use crate::state::{AppState, AudioCommand};
 use crate::{
     commands, constants, db, debug, engine, logging, permissions, pipeline, power, settings,
@@ -74,40 +75,27 @@ pub fn bootstrap(used_before: bool) -> Arc<AppState> {
     let dropped_counter = Arc::new(AtomicU64::new(0));
     let audio_gone_reason = Arc::new(Mutex::new(None));
 
-    let (cmd_tx, audio_rx) = match AudioCapture::spawn(
+    let (cmd_tx, audio_rx) = AudioCapture::spawn(
         Arc::clone(&audio_rms),
         Arc::clone(&dropped_counter),
         Arc::clone(&audio_gone_reason),
-    ) {
-        Ok(channels) => channels,
-        Err(e) => {
-            tracing::error!("Fatal: {e}");
-            std::process::exit(1);
-        }
-    };
+    )
+    .unwrap_or_else(|e| StartupFailure::Audio(e).show_and_exit());
 
-    let engine_actor = match pipeline::EngineActorHandle::spawn(
+    let engine_actor = pipeline::EngineActorHandle::spawn(
         audio_rx,
         dropped_counter,
         audio_gone_reason,
         Box::new(engine::create_engine),
-    ) {
-        Ok(actor) => Arc::new(actor),
-        Err(e) => {
-            tracing::error!("Fatal: {e}");
-            std::process::exit(1);
-        }
-    };
+    )
+    .map(Arc::new)
+    .unwrap_or_else(|e| StartupFailure::Engine(e).show_and_exit());
     engine_actor.delete_engine_input_capture_after_sessions(engine_input_capture);
 
     let db_path = constants::app_data_dir().join(crate::constants::DB_FILENAME);
-    let database = match db::Database::open(&db_path) {
-        Ok(db) => Arc::new(db),
-        Err(e) => {
-            tracing::error!("Fatal: Failed to open database: {e}");
-            std::process::exit(1);
-        }
-    };
+    let database = db::Database::open(&db_path)
+        .map(Arc::new)
+        .unwrap_or_else(|e| StartupFailure::Database(e).show_and_exit());
     match database.recover_unfinished_meetings() {
         Ok(0) => {}
         Ok(n) => info!(

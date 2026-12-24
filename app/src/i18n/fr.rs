@@ -1,5 +1,6 @@
 use super::{
-    Counted, MessageStrings, NativeStrings, Notice, NotificationStrings, PillStrings, TrayStrings,
+    Counted, MessageStrings, NativeStrings, Notice, NotificationStrings, PillStrings,
+    StartupStrings, TrayStrings,
 };
 
 #[rustfmt::skip]
@@ -39,6 +40,17 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
         finalizing: "Finalisation…",
         reformulating: "Reformulation…",
         too_short: "Trop court, parlez un peu plus longtemps",
+        original_kept: "Non reformulé, texte d'origine conservé",
+        model_missing: "Aucun modèle, téléchargez-en un dans Paramètres",
+        model_not_ready: "Le modèle n'est pas encore prêt, réessayez bientôt",
+        model_failed: "Erreur du modèle, réessayez depuis Paramètres",
+        microphone_denied: "Accès au micro refusé, ouvrez Soufflé",
+        microphone_unavailable: "Le micro ne répond pas, dictée arrêtée",
+        dictation_failed: "La dictée n'a pas pu démarrer, réessayez",
+        learned: "« {term} » ajouté au dictionnaire",
+        undo: "Annuler",
+        style_offer: "Retoucher avec « {style} » dans {app} ?",
+        use_style: "Activer",
         words: Counted::ZeroOneOther {
             one: "{count} mot",
             other: "{count} mots",
@@ -50,6 +62,7 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
         finalizing_a11y: "Finalisation de la dictée",
         reformulating_a11y: "Reformulation",
         too_short_a11y: "Dictée trop courte, rien n'a été collé",
+        original_kept_a11y: "La reformulation n'a pas abouti, le texte d'origine est conservé",
         shortcut_a11y: "Raccourci de dictée : {key}",
     },
     notifications: NotificationStrings {
@@ -82,6 +95,7 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
     },
     messages: MessageStrings {
         meeting_title: "Réunion {day}/{month}/{year}",
+        date: "{day}/{month}/{year}",
         updated_to: "Mis à jour vers v{version}.",
         see_release_notes: "Voir les notes de version sur GitHub.",
         dictation_copied: "Texte de la dictée copié dans le presse-papiers.",
@@ -90,5 +104,24 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
         folder_picker_failed: "Ouvrir le sélecteur de dossier : {error}",
         folder_picker_interrupted: "Sélecteur de dossier interrompu : {error}",
         export_interrupted: "Suivi de l'export interrompu : {error}",
+        copy_failed: "Copie impossible : {error}",
+        meeting_open_failed: "Impossible d'ouvrir la réunion : {error}",
+        meeting_rename_failed: "Impossible de renommer la réunion : {error}",
+        history_delete_failed: "Impossible de supprimer cet élément : {error}",
+        notes_save_failed: "Impossible d'enregistrer les notes : {error}",
+        participants_save_failed: "Impossible de modifier les participants : {error}",
+        dictionary_save_failed: "Impossible d'ajouter le mot au dictionnaire : {error}",
+        recording_play_failed: "Impossible de lire l'enregistrement : {error}",
+        sample_rate_reset_failed: "Impossible de réinitialiser la fréquence du microphone : {error}",
+        folder_open_failed: "Impossible d'ouvrir le dossier : {error}",
+        page_open_failed: "Impossible d'ouvrir la page web : {error}",
+        calendar_event_missing: "Cet événement n'est plus dans la liste.",
+    },
+    startup: StartupStrings {
+        failed: "Soufflé n'a pas pu démarrer",
+        audio: "La capture audio n'a pas pu démarrer. Quittez quelques autres apps, puis rouvrez Soufflé.",
+        engine: "Le moteur de transcription n'a pas pu démarrer. Quittez quelques autres apps, puis rouvrez Soufflé.",
+        database: "Impossible d'ouvrir la base de données qui contient vos réunions, vos dictées et vos paramètres. Rien n'a été supprimé.",
+        logs: "Les fichiers journaux, avec les détails, sont dans ce dossier :\n{folder}",
     },
 };

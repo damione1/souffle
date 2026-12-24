@@ -6,8 +6,8 @@ use crate::audio::{AudioInputDevice, InputPriority};
 use crate::constants::OLLAMA_DEFAULT_URL;
 use crate::db::Database;
 use crate::engine::{
-    CANDLE_BACKEND_ID, KYUTAI_ENGINE_ID, KYUTAI_MODEL_ID, TranscriptionProfileSelection,
-    resolve_transcription_profile,
+    DEFAULT_BACKEND_ID, DEFAULT_ENGINE_ID, DEFAULT_MODEL_ID, TranscriptionProfileSelection,
+    default_transcription_profile, resolve_transcription_profile,
 };
 use crate::summary::SummaryProviderChoice;
 
@@ -28,6 +28,9 @@ pub const LAST_UPDATE_CHECK_AT_KEY: &str = "last_update_check_at";
 /// Last user-dragged pill origin (JSON `[x, y]` in AppKit points). Not a
 /// preference: the overlay re-clamps it when the screen changes.
 pub const PILL_POSITION_KEY: &str = "pill_position";
+/// Ids of the app rules whose style was already proposed (JSON list). Not a
+/// preference: whatever the answer was, it says not to propose again.
+const PROPOSED_APP_STYLES_KEY: &str = "proposed_app_styles";
 const SHORTCUT_TOGGLE_KEY: &str = "shortcut_toggle";
 const SHORTCUT_PUSH_TO_TALK_KEY: &str = "shortcut_push_to_talk";
 // Read only when `dictionary_learning_mode` was never stored.
@@ -532,9 +535,9 @@ persisted_settings!(AppSettings, APP_SETTING_FIELDS {
     detailed_logging: "detailed_logging" => false;
     clamshell_audio_device: CLAMSHELL_AUDIO_DEVICE_KEY => None, save save_clamshell_audio_device;
     input_priority: INPUT_PRIORITY_KEY => InputPriority::default();
-    transcription_engine_id: TRANSCRIPTION_ENGINE_ID_KEY => KYUTAI_ENGINE_ID.to_string();
-    transcription_model_id: TRANSCRIPTION_MODEL_ID_KEY => KYUTAI_MODEL_ID.to_string();
-    transcription_backend_id: TRANSCRIPTION_BACKEND_ID_KEY => CANDLE_BACKEND_ID.to_string();
+    transcription_engine_id: TRANSCRIPTION_ENGINE_ID_KEY => DEFAULT_ENGINE_ID.to_string();
+    transcription_model_id: TRANSCRIPTION_MODEL_ID_KEY => DEFAULT_MODEL_ID.to_string();
+    transcription_backend_id: TRANSCRIPTION_BACKEND_ID_KEY => DEFAULT_BACKEND_ID.to_string();
     filler_removal: "filler_removal" => true;
     dictionary_correction: "dictionary_correction" => true;
     capture_system_audio: "capture_system_audio" => true;
@@ -765,10 +768,6 @@ impl AppSettings {
         normalized.locale = normalized.locale.trim().to_string();
         normalized.ollama_url = normalized.ollama_url.trim().to_string();
         normalized.ollama_model = normalized.ollama_model.trim().to_string();
-        normalized.transcription_engine_id = normalized.transcription_engine_id.trim().to_string();
-        normalized.transcription_model_id = normalized.transcription_model_id.trim().to_string();
-        normalized.transcription_backend_id =
-            normalized.transcription_backend_id.trim().to_string();
         normalized.clamshell_audio_device = normalized
             .clamshell_audio_device
             .as_ref()
@@ -781,30 +780,16 @@ impl AppSettings {
             normalized.ollama_url = OLLAMA_DEFAULT_URL.to_string();
         }
 
-        if normalized.transcription_engine_id.is_empty() {
-            normalized.transcription_engine_id = KYUTAI_ENGINE_ID.to_string();
-        }
-
-        if normalized.transcription_model_id.is_empty() {
-            normalized.transcription_model_id = KYUTAI_MODEL_ID.to_string();
-        }
-        if normalized.transcription_backend_id.is_empty() {
-            normalized.transcription_backend_id = CANDLE_BACKEND_ID.to_string();
-        }
-
-        if let Ok(profile) = resolve_transcription_profile(
+        // Also trims the ids and completes the blank ones.
+        let profile = resolve_transcription_profile(
             Some(&normalized.transcription_engine_id),
             Some(&normalized.transcription_model_id),
             Some(&normalized.transcription_backend_id),
-        ) {
-            normalized.transcription_engine_id = profile.engine_id;
-            normalized.transcription_model_id = profile.model_id;
-            normalized.transcription_backend_id = profile.backend_id;
-        } else {
-            normalized.transcription_engine_id = KYUTAI_ENGINE_ID.to_string();
-            normalized.transcription_model_id = KYUTAI_MODEL_ID.to_string();
-            normalized.transcription_backend_id = CANDLE_BACKEND_ID.to_string();
-        }
+        )
+        .unwrap_or_else(|_| default_transcription_profile());
+        normalized.transcription_engine_id = profile.engine_id;
+        normalized.transcription_model_id = profile.model_id;
+        normalized.transcription_backend_id = profile.backend_id;
 
         if !(MIN_PASTE_DELAY_MS..=MAX_PASTE_DELAY_MS).contains(&normalized.paste_delay_ms) {
             normalized.paste_delay_ms = Self::default().paste_delay_ms;
@@ -1069,6 +1054,28 @@ pub fn push_to_talk_changed_at(db: &Database) -> Result<Option<i64>, String> {
 
 pub(crate) fn record_push_to_talk_change(db: &Database, now: i64) -> Result<(), String> {
     write_json_setting(db, SHORTCUT_PUSH_TO_TALK_CHANGED_AT_KEY, &now)
+}
+
+pub(crate) fn proposed_app_styles(db: &Database) -> Result<Vec<AppBranchId>, String> {
+    Ok(read_json_setting(db, PROPOSED_APP_STYLES_KEY)?.unwrap_or_default())
+}
+
+/// `false` when the style of `rule` was already proposed, so two dictations
+/// that end together cannot both propose it.
+pub(crate) fn record_app_style_proposed(db: &Database, rule: &AppBranchId) -> Result<bool, String> {
+    let mut first = false;
+    db.with_settings_transaction(|transaction| {
+        let mut proposed: Vec<AppBranchId> =
+            read_json_setting_in_transaction(transaction, PROPOSED_APP_STYLES_KEY)?
+                .unwrap_or_default();
+        first = !proposed.contains(rule);
+        if first {
+            proposed.push(rule.clone());
+            write_json_setting_in_transaction(transaction, PROPOSED_APP_STYLES_KEY, &proposed)?;
+        }
+        Ok::<(), String>(())
+    })?;
+    Ok(first)
 }
 
 /// The calendar-integration toggle alone: one key read, no migration. The
@@ -1700,15 +1707,41 @@ mod tests {
 
     #[test]
     fn sanitize_falls_back_to_default_for_unknown_engine() {
-        // sanitized() silently corrects unknown engines to the Kyutai default
         let s = AppSettings {
             transcription_engine_id: "nonexistent".to_string(),
             ..AppSettings::default()
         };
         let clean = s.sanitize_for_save().unwrap();
-        assert_eq!(clean.transcription_engine_id, "kyutai");
-        assert_eq!(clean.transcription_model_id, "stt-1b-en_fr");
-        assert_eq!(clean.transcription_backend_id, "candle");
+        assert_eq!(clean.transcription_engine_id, "whisper");
+        assert_eq!(clean.transcription_model_id, "turbo");
+        assert_eq!(clean.transcription_backend_id, "whisper-rs");
+    }
+
+    // SOU-371 AC1, AC4
+    #[test]
+    fn a_blank_model_is_completed_from_its_engine_or_the_default() {
+        for (engine, expected) in [
+            ("", ["whisper", "turbo", "whisper-rs"]),
+            ("kyutai", ["kyutai", "stt-1b-en_fr", "candle"]),
+            ("parakeet", ["parakeet", "parakeet-tdt-0.6b-v3", "onnx-ort"]),
+        ] {
+            let clean = AppSettings {
+                transcription_engine_id: engine.into(),
+                transcription_model_id: " ".into(),
+                transcription_backend_id: String::new(),
+                ..AppSettings::default()
+            }
+            .sanitize_for_save()
+            .unwrap();
+            assert_eq!(
+                [
+                    clean.transcription_engine_id.as_str(),
+                    &clean.transcription_model_id,
+                    &clean.transcription_backend_id,
+                ],
+                expected
+            );
+        }
     }
 
     #[test]
@@ -1734,9 +1767,9 @@ mod tests {
             ..AppSettings::default()
         };
         let clean = s.sanitize_for_save().unwrap();
-        assert_eq!(clean.transcription_engine_id, "kyutai");
-        assert_eq!(clean.transcription_model_id, "stt-1b-en_fr");
-        assert_eq!(clean.transcription_backend_id, "candle");
+        assert_eq!(clean.transcription_engine_id, "whisper");
+        assert_eq!(clean.transcription_model_id, "turbo");
+        assert_eq!(clean.transcription_backend_id, "whisper-rs");
     }
 
     #[test]
@@ -2520,9 +2553,9 @@ mod tests {
             "input_priority",
             r#"{"priorities":["usb-mic"],"known":[{"uid":"usb-mic","name":"USB Mic","last_seen":1700000000}]}"#,
         ),
-        ("transcription_engine_id", r#""whisper""#),
-        ("transcription_model_id", r#""turbo""#),
-        ("transcription_backend_id", r#""whisper-rs""#),
+        ("transcription_engine_id", r#""kyutai""#),
+        ("transcription_model_id", r#""stt-2.6b-en""#),
+        ("transcription_backend_id", r#""candle""#),
         ("filler_removal", "false"),
         ("dictionary_correction", "false"),
         ("capture_system_audio", "false"),
@@ -2585,9 +2618,9 @@ mod tests {
                     last_seen: 1_700_000_000,
                 }],
             },
-            transcription_engine_id: "whisper".into(),
-            transcription_model_id: "turbo".into(),
-            transcription_backend_id: "whisper-rs".into(),
+            transcription_engine_id: "kyutai".into(),
+            transcription_model_id: "stt-2.6b-en".into(),
+            transcription_backend_id: "candle".into(),
             filler_removal: false,
             dictionary_correction: false,
             capture_system_audio: false,

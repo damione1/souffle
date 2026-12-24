@@ -21,6 +21,7 @@ private let kCornerRadiusMeet: CGFloat = 22
 private let kDictationWaveformBars: Int = 24
 private let kMeetingWaveformBars: Int = 3
 private let kMaxLiveLines: Int = 5
+private let kTextButtonHeight: CGFloat = 27
 private let kLiveTextAlpha: CGFloat = 0.70
 private let kLiveTextColor = NSColor.white.withAlphaComponent(kLiveTextAlpha)
 /// Words the engine heard but has not confirmed yet are drawn at this
@@ -39,6 +40,8 @@ private let kAccent = NSColor(red: 233 / 255, green: 174 / 255, blue: 85 / 255, 
     case loading = 3
     case finalizing = 4
     case notice = 5
+    case learned = 6
+    case styleOffer = 7
 
     /// The live tail stays readable after the stop, until the paste.
     var showsLiveText: Bool {
@@ -56,12 +59,17 @@ private let kAccent = NSColor(red: 233 / 255, green: 174 / 255, blue: 85 / 255, 
 
     /// The recording dot and Stop belong to a running recording.
     var showsRecordingControls: Bool {
-        !showsSpinner && self != .notice
+        !showsSpinner && !isSentence
     }
 
     /// One sentence across the pill.
     var isSentence: Bool {
-        self == .loading || self == .notice
+        self == .loading || self == .notice || hasTextButton
+    }
+
+    /// The sentence shares its row with a button that answers it.
+    var hasTextButton: Bool {
+        self == .learned || self == .styleOffer
     }
 }
 
@@ -307,6 +315,7 @@ private final class PillContentView: NSView {
     private let chipView = NSView()
     private let chipLabel = Typography.makeHUDLabel()
     private let stopButton = FirstMouseButton()
+    private let textButton = FirstMouseButton()
     private let waveform = WaveformView()
     private let spinner = NSProgressIndicator()
 
@@ -425,6 +434,17 @@ private final class PillContentView: NSView {
         stopButton.action = #selector(didTapStop)
         addSubview(stopButton)
 
+        textButton.isBordered = false
+        textButton.wantsLayer = true
+        textButton.layer?.backgroundColor = NSColor.white.withAlphaComponent(0.14).cgColor
+        textButton.layer?.cornerRadius = kTextButtonHeight / 2
+        textButton.target = self
+        textButton.action = #selector(didTapStop)
+        // The next notice takes the place of an answered one, under the
+        // same button: the rest of a double-click must not answer it.
+        textButton.ignoresMultiClick = true
+        addSubview(textButton)
+
         applyMode(.dictation, title: "Dictating", stopLabel: "Stop recording",
                   a11yLabel: "Dictation in progress", expanded: false)
     }
@@ -522,6 +542,8 @@ private final class PillContentView: NSView {
         }
 
         modeLabel.stringValue = title
+        // The sentence holds a word of any length and shares its row.
+        modeLabel.lineBreakMode = mode.hasTextButton ? .byTruncatingTail : .byClipping
 
         let showWave = mode.showsWaveform
         waveform.setBarCount(mode == .meeting ? kMeetingWaveformBars : kDictationWaveformBars)
@@ -541,6 +563,11 @@ private final class PillContentView: NSView {
         liveLabel.isHidden = !expanded || !mode.showsLiveText
         stopButton.isHidden = !mode.showsRecordingControls
         stopButton.setAccessibilityLabel(stopLabel)
+        textButton.isHidden = !mode.hasTextButton
+        textButton.attributedTitle = NSAttributedString(
+            string: stopLabel,
+            attributes: [.font: Typography.hud_label, .foregroundColor: NSColor.white]
+        )
         updateChipVisibility()
 
         setAccessibilityElement(true)
@@ -686,7 +713,7 @@ private final class PillContentView: NSView {
             )
         } else if currentMode.isSentence {
             // One sentence across the pill: a spinner, while loading, takes
-            // the place of the recording dot, and nothing else shares the row.
+            // the place of the recording dot, and only Undo shares the row.
             let spinnerSize: CGFloat = 16
             let showsSpinner = currentMode.showsSpinner
             spinner.frame = showsSpinner ? CGRect(
@@ -696,12 +723,25 @@ private final class PillContentView: NSView {
                 height: spinnerSize
             ) : .zero
             chipView.frame = .zero
+            var labelEnd = w - hPad
+            if textButton.isHidden {
+                textButton.frame = .zero
+            } else {
+                let textW = ceil(textButton.attributedTitle.size().width) + 24
+                textButton.frame = CGRect(
+                    x: labelEnd - textW,
+                    y: headerY + (rowH - kTextButtonHeight) / 2,
+                    width: textW,
+                    height: kTextButtonHeight
+                )
+                labelEnd -= textW + 12
+            }
             let labelX = showsSpinner ? hPad + spinnerSize + 8 : hPad
             let labelH: CGFloat = 16
             modeLabel.frame = CGRect(
                 x: labelX,
                 y: headerY + (rowH - labelH) / 2,
-                width: max(0, w - labelX - hPad),
+                width: max(0, labelEnd - labelX),
                 height: labelH
             )
             waveform.frame = .zero
@@ -767,27 +807,27 @@ private final class PillContentView: NSView {
         }
     }
 
-    /// Chrome clicks drag; only the Stop button is a real control. Child
+    private func button(at local: NSPoint) -> NSView? {
+        [stopButton, textButton].first { !$0.isHidden && $0.frame.contains(local) }
+    }
+
+    /// Chrome clicks drag; only Stop and Undo are real controls. Child
     /// views (blur, border, waveform) must not eat the first mouse-down.
     /// `point` is in `superview`'s (unflipped) coordinates, while `self` is
-    /// flipped (`isFlipped == true`), so convert before testing `stopButton.frame`.
+    /// flipped (`isFlipped == true`), so convert before testing button frames.
     override func hitTest(_ point: NSPoint) -> NSView? {
-        let local = convert(point, from: superview)
-        if !stopButton.isHidden, stopButton.frame.contains(local) {
-            return stopButton
-        }
-        return self
+        button(at: convert(point, from: superview)) ?? self
     }
 
     override func mouseDown(with event: NSEvent) {
         let loc = convert(event.locationInWindow, from: nil)
-        // `hitTest(_:)` already routes clicks inside `stopButton.frame` directly
-        // to `stopButton`. If `mouseDown(with:)` reaches `PillContentView` for a
-        // point inside `stopButton.frame`, `NSControl` forwarded the event up the
-        // responder chain via `super.mouseDown(with:)`; calling
-        // `stopButton.mouseDown(with:)` here would bounce the event back down to
-        // `stopButton` and cause infinite responder-chain recursion.
-        if !stopButton.isHidden, stopButton.frame.contains(loc) {
+        // `hitTest(_:)` already routes clicks inside a button's frame directly
+        // to that button. If `mouseDown(with:)` reaches `PillContentView` for a
+        // point inside it, `NSControl` forwarded the event up the responder
+        // chain via `super.mouseDown(with:)`; calling the button's
+        // `mouseDown(with:)` here would bounce the event back down to it and
+        // cause infinite responder-chain recursion.
+        if button(at: loc) != nil {
             return
         }
         window?.performDrag(with: event)

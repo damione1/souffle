@@ -510,6 +510,26 @@ msgstr "Лише один раз. Далі все працює офлайн."
 msgid "onboarding.model.loading"
 msgstr "Запуск моделі…"
 
+#: ui/components/transcription_labels.slint:20
+msgid "onboarding.model.languages.names"
+msgstr "Мови: {}"
+
+#: ui/components/transcription_labels.slint:23
+msgid "onboarding.model.languages.ownAndTotal"
+msgstr "Мови: {} та інші (усього {})"
+
+#: ui/components/transcription_labels.slint:26
+msgid "onboarding.model.languages.total"
+msgstr "Мови: усього {}"
+
+#: ui/onboarding_view.slint:55
+msgid "onboarding.model.downloadSize"
+msgstr "Завантаження: {}"
+
+#: ui/onboarding_view.slint:406
+msgid "onboarding.model.languages.notUnderstood"
+msgstr "Ця модель не розуміє української мови."
+
 #: ui/onboarding_view.slint:453
 msgid "onboarding.shortcut.instructions"
 msgstr ""
@@ -556,10 +576,6 @@ msgstr "Soufflé"
 #: ui/idle_view.slint:106
 msgid "home.recordingNotifications"
 msgstr "Сповіщення про запис"
-
-#: ui/idle_view.slint:117
-msgid "home.paste.repair"
-msgstr "Відновити Доступність"
 
 #: ui/idle_view.slint:130
 msgid "home.reformulating"
@@ -678,6 +694,14 @@ msgstr "Завершення зустрічі несподівано перер�
 #: ui/components/error_labels.slint:26
 msgid "home.meeting.timeout"
 msgstr "Завершення зустрічі триває понад 30 секунд."
+
+#: ui/components/error_labels.slint:29
+msgid "home.microphone.denied"
+msgstr "Диктування неможливе: Soufflé не має дозволу «Мікрофон»."
+
+#: ui/components/error_labels.slint:32
+msgid "home.capture.restart"
+msgstr "Захоплення звуку зупинилося. Перезапустіть Soufflé, щоб записувати знову."
 
 #: ui/components/live_transcript_paragraph.slint:55
 msgid "recording.correct"
@@ -916,6 +940,22 @@ msgstr "Видалити"
 #: ui/components/timeline_item.slint:220
 msgid "history.item.confirm"
 msgstr "Підтвердити"
+
+#: ui/components/timeline_item.slint:152
+msgid "history.item.version"
+msgstr "Показана версія"
+
+#: ui/components/timeline_item.slint:57
+msgid "history.item.versionOriginal"
+msgstr "Оригінал"
+
+#: ui/components/timeline_item.slint:58
+msgid "history.item.versionRewritten"
+msgstr "Після редагування"
+
+#: ui/components/timeline_item.slint:162
+msgid "history.item.rewriteTimedOut"
+msgstr "Редагування: перевищено ліміт часу"
 
 #: ui/components/audio_player_section.slint:100
 msgid "meeting.player.empty"
@@ -1353,7 +1393,7 @@ msgstr "Копіювати"
 
 #: ui/components/summary_section.slint:307
 msgid "meeting.summary.outdated"
-msgstr "Підсумок застарів (після нього додано аудіо)"
+msgstr "Підсумок застарів (після нього зустріч змінено)"
 
 #: ui/components/summary_section.slint:315
 #: ui/components/summary_section.slint:316
@@ -1530,6 +1570,18 @@ msgstr ""
 "Не вдалося зберегти виправлення. Закрийте й знову відкрийте абзац, щоб "
 "повторити."
 
+#: ui/components/live_paragraph_editor.slint:36
+msgid "transcript.editor.meetingChanged"
+msgstr "Виправлення не збережено, бо зустріч тим часом продовжили або змінили. Скопіюйте свій текст і знову відкрийте абзац."
+
+#: ui/components/live_paragraph_editor.slint:37
+msgid "transcript.editor.saveFailedTextKept"
+msgstr "Не вдалося зберегти виправлення. Ваш текст на місці, спробуйте ще раз."
+
+#: ui/main_window.slint:1297
+msgid "transcript.editor.finishedDescription"
+msgstr "Часові позначки та мовці не зміняться. Наявний підсумок буде позначено як застарілий."
+
 #: ui/components/transcript_section.slint:24
 msgid "transcript.speaker.me"
 msgstr "Я"
@@ -1570,6 +1622,18 @@ msgstr "Скопійовано"
 #: ui/components/transcript_section.slint:132
 msgid "transcript.toolbar.copy"
 msgstr "Копіювати"
+
+#: ui/components/transcript_section.slint:133
+msgid "transcript.toolbar.undoCorrection"
+msgstr "Скасувати виправлення"
+
+#: ui/meeting_detail.slint:371
+msgid "transcript.undo.refused"
+msgstr "Виправлення вже не можна скасувати, бо зустріч відтоді змінилася."
+
+#: ui/meeting_detail.slint:372
+msgid "transcript.undo.failed"
+msgstr "Не вдалося скасувати виправлення. Спробуйте ще раз."
 
 #: ui/components/transcript_section.slint:173
 #: ui/components/transcript_section.slint:188
@@ -2197,66 +2261,92 @@ msgstr "Увімкнути звуки"
 msgid "settings.sounds.description"
 msgstr "Відтворювати звук на початку й наприкінці запису."
 
-#: ui/components/settings/snippets_section.slint:45
+#: ui/components/settings/snippets_section.slint:77
 msgid "settings.snippets.title"
 msgstr "ГОЛОСОВІ ФРАГМЕНТИ"
 
-#: ui/components/settings/snippets_section.slint:52
+#: ui/components/settings/snippets_section.slint:84
 msgid "settings.snippets.description"
-msgstr "Скажіть фразу-тригер на початку диктування"
+msgstr "Скажіть фразу-тригер під час диктування"
 
-#: ui/components/settings/snippets_section.slint:53
+#: ui/components/settings/snippets_section.slint:85
 msgid "settings.snippets.matchingHint"
-msgstr ""
-"Регістр і діакритичні знаки не враховуються. Якщо фрагмент збігається, "
-"редагування ШІ не застосовується."
+msgstr "Регістр, діакритичні знаки й пунктуація не враховуються. ШІ ніколи не змінює вставлений текст."
 
-#: ui/components/settings/snippets_section.slint:71
-#: ui/components/settings/snippets_section.slint:184
+#: ui/components/settings/snippets_section.slint:38
+msgid "settings.snippets.anywhere"
+msgstr "Будь-де в диктуванні, а не лише на початку"
+
+#: ui/components/settings/snippets_section.slint:43
+msgid "settings.snippets.tooCommon"
+msgstr "Ця фраза дуже поширена: фрагмент може вставитися випадково."
+
+#: ui/components/settings/snippets_section.slint:125
+msgid "settings.snippets.variables"
+msgstr "{0}, {1} і {2} замінюються під час диктування."
+
+#: ui/components/settings/snippets_section.slint:103
+#: ui/components/settings/snippets_section.slint:226
 msgid "settings.snippets.triggerColumn"
 msgstr "ТРИГЕР"
 
-#: ui/components/settings/snippets_section.slint:74
-#: ui/components/settings/snippets_section.slint:75
-#: ui/components/settings/snippets_section.slint:187
+#: ui/components/settings/snippets_section.slint:106
+#: ui/components/settings/snippets_section.slint:107
+#: ui/components/settings/snippets_section.slint:229
 msgid "settings.snippets.trigger"
 msgstr "Фраза-тригер"
 
-#: ui/components/settings/snippets_section.slint:82
-#: ui/components/settings/snippets_section.slint:189
+#: ui/components/settings/snippets_section.slint:114
+#: ui/components/settings/snippets_section.slint:231
 msgid "settings.snippets.expansionColumn"
 msgstr "ТЕКСТ ФРАГМЕНТА"
 
-#: ui/components/settings/snippets_section.slint:85
+#: ui/components/settings/snippets_section.slint:117
 msgid "settings.snippets.expansion"
 msgstr "Текст для вставлення"
 
-#: ui/components/settings/snippets_section.slint:86
-#: ui/components/settings/snippets_section.slint:192
+#: ui/components/settings/snippets_section.slint:118
+#: ui/components/settings/snippets_section.slint:234
 msgid "settings.snippets.textLabel"
 msgstr "Текст голосового фрагмента"
 
-#: ui/components/settings/snippets_section.slint:99
+#: ui/components/settings/snippets_section.slint:141
 msgid "settings.snippets.add"
 msgstr "Додати фрагмент"
 
-#: ui/components/settings/snippets_section.slint:111
+#: ui/components/settings/snippets_section.slint:153
 msgid "settings.snippets.empty"
 msgstr "Немає фрагментів."
 
+#: ui/components/settings/snippets_section.slint:160
+msgid "settings.snippets.tryExample"
+msgstr "Виберіть приклад, щоб заповнити форму, а потім змініть його:"
+
 #: ui/components/settings/snippets_section.slint:169
+msgid "settings.snippets.emailTrigger"
+msgstr "моя електронна адреса"
+
+#: ui/components/settings/snippets_section.slint:169
+msgid "settings.snippets.emailText"
+msgstr "imya.prizvyshche@example.com"
+
+#: ui/components/settings/snippets_section.slint:170
+msgid "settings.snippets.dateTrigger"
+msgstr "встав дату"
+
+#: ui/components/settings/snippets_section.slint:211
 msgid "settings.snippets.edit"
 msgstr "Змінити"
 
-#: ui/components/settings/snippets_section.slint:174
+#: ui/components/settings/snippets_section.slint:216
 msgid "settings.snippets.delete"
 msgstr "Видалити"
 
-#: ui/components/settings/snippets_section.slint:202
+#: ui/components/settings/snippets_section.slint:257
 msgid "settings.snippets.cancel"
 msgstr "Скасувати"
 
-#: ui/components/settings/snippets_section.slint:207
+#: ui/components/settings/snippets_section.slint:262
 msgid "settings.snippets.save"
 msgstr "Зберегти"
 
@@ -2509,9 +2599,10 @@ msgstr "Навчання на виправленнях"
 msgid "settings.dictionary.learningHint"
 msgstr ""
 "У режимі «Пропозиції» Soufflé пропонує виправлення після вставлення та під час "
-"зустрічі. У режимі «Автоматично» Soufflé навчається лише після вставлення. "
-"Для цього автовставлення має бути ввімкнене й спрацювати. У будь-якому "
-"режимі ваші виправлення під час "
+"зустрічі. У режимі «Автоматично» Soufflé додає слово, коли ви зробили те саме "
+"виправлення після вставлення двох диктувань, і повідомляє про це з кнопкою "
+"«Скасувати». Для навчання після вставлення автовставлення має бути ввімкнене "
+"й спрацювати. У будь-якому режимі ваші виправлення під час "
 "зустрічі діють до її кінця, якщо ввімкнено «Виправлення за словником»."
 
 #: ui/components/settings/dictionary_section.slint:108
@@ -2578,6 +2669,14 @@ msgstr "напр. техніка"
 msgid "settings.dictionary.category"
 msgstr "Категорія (необов’язково)"
 
+#: ui/components/settings/dictionary_section.slint:244
+msgid "settings.dictionary.cancel"
+msgstr "Скасувати"
+
+#: ui/components/settings/dictionary_section.slint:249
+msgid "settings.dictionary.save"
+msgstr "Зберегти"
+
 #: ui/components/settings/dictionary_section.slint:234
 msgid "settings.dictionary.add"
 msgstr "Додати"
@@ -2585,6 +2684,14 @@ msgstr "Додати"
 #: ui/components/settings/dictionary_section.slint:251
 msgid "settings.dictionary.empty"
 msgstr "Немає записів."
+
+#: ui/components/settings/dictionary_section.slint:278
+msgid "settings.dictionary.tryExample"
+msgstr "Додайте імена й терміни, які розпізнаються неправильно: колегу, клієнта, продукт. Виберіть приклад, щоб заповнити форму:"
+
+#: ui/components/settings/dictionary_section.slint:334
+msgid "settings.dictionary.edit"
+msgstr "Змінити"
 
 #: ui/components/settings/dictionary_section.slint:311
 msgid "settings.dictionary.delete"
@@ -3248,6 +3355,7 @@ msgstr ""
 "Перевірте дозволи macOS ще раз, якщо вставлення або запис перестали "
 "працювати."
 
+#: ui/idle_view.slint:117
 #: ui/components/settings/permissions_section.slint:25
 msgid "settings.permissions.check"
 msgstr "Перевірити дозволи"
@@ -3332,7 +3440,7 @@ msgstr ""
 
 #: ui/components/onboarding/permissions_step.slint:55
 msgid "permissions.denied"
-msgstr "Відхилено. Щоб дозволити, відкрийте Системні параметри."
+msgstr "Відхилено. Надайте доступ у Системних параметрах, а потім перезапустіть Soufflé."
 
 #: ui/components/onboarding/permissions_step.slint:56
 msgid "permissions.noMicrophone"
@@ -3430,3 +3538,30 @@ msgstr "Повторити"
 #: ui/components/settings/about_section.slint:56
 msgid "update.dialog.download"
 msgstr "Завантажити оновлення"
+
+#: ui/components/settings/dictionary_section.slint:388
+msgid "settings.dictionary.review.badge"
+msgstr "На перевірку"
+
+#: ui/components/settings/dictionary_section.slint:405
+msgid "settings.dictionary.review.validate"
+msgstr "Підтвердити"
+
+#: ui/components/settings/dictionary_section.slint:406
+msgid "settings.dictionary.review.validateLabel"
+msgstr "Підтвердити {}"
+
+#: ui/idle_view.slint:151
+msgid "home.dictionaryReview.title"
+msgid_plural "home.dictionaryReview.title.plural"
+msgstr[0] "{n} слово у словнику на перевірку"
+msgstr[1] "{n} слова у словнику на перевірку"
+msgstr[2] "{n} слів у словнику на перевірку"
+
+#: ui/idle_view.slint:152
+msgid "home.dictionaryReview.hint"
+msgstr "Soufflé додав те, чого навчився з ваших виправлень. Словник виправляє ваші транскрипції: помилка, що повторюється, може походити з нього."
+
+#: ui/idle_view.slint:153
+msgid "home.dictionaryReview.open"
+msgstr "Відкрити словник"

@@ -5,7 +5,7 @@
     "intro": "Comece com um Mac compatível, instale o app e baixe um modelo de voz. O ditado não precisa de conta nem de provedor de IA. Adicione o áudio das reuniões quando precisar; os resumos locais são uma opção experimental, só em francês ou inglês.",
     "steps": [
       "Instale o Soufflé com o Homebrew ou com o DMG assinado do GitHub e abra-o em Aplicativos.",
-      "Conceda o acesso ao Microfone, escolha um modelo de voz e aguarde o primeiro download. Para português, escolha Parakeet TDT 0.6B v3 (670 MB) ou Whisper Large V3 Turbo (1,6 GB): o Kyutai 1B, modelo padrão, só reconhece francês e inglês.",
+      "Conceda o acesso ao Microfone, escolha um modelo de voz e aguarde o primeiro download. O modelo padrão, Whisper Large V3 Turbo (1,6 GB), reconhece português; o Parakeet TDT 0.6B v3 (670 MB) também. O Kyutai 1B só reconhece francês e inglês.",
       "Grave um ditado curto e confira o texto. Ative a colagem automática e conceda a permissão de Acessibilidade se quiser que o texto seja inserido no app que você estava usando."
     ]
   },
@@ -17,6 +17,26 @@
       "Coloque o cursor onde quer o texto e pressione o atalho de ditado. Defina Alternar gravação ou Segurar para falar em Ajustes → Interface.",
       "Fale e depois pare a gravação. Em português, com Parakeet ou Whisper, uma prévia aparece enquanto você fala e o texto final chega quando você para. O Kyutai mostra o texto de forma contínua, mas só em francês e inglês.",
       "Cole o texto copiado ou ative a colagem automática. Se um app recusar a inserção, verifique a permissão de Acessibilidade ou escolha Digitação simulada em Ajustes → Interface → Avançado."
+    ]
+  },
+  "rewriting": {
+    "title": "Reescrita e estilos",
+    "description": "Como o Soufflé reescreve um ditado: os seis estilos, um estilo por app e quando o texto original é colado no lugar.",
+    "intro": "Um modelo de linguagem pode corrigir um ditado antes de ele ser colado. O original fica no histórico.",
+    "steps": [
+      "Ative Refinar o ditado com IA em Ajustes → IA.",
+      "Escolha um estilo e dite.",
+      "Releia o resultado e abra o histórico para ver o original."
+    ]
+  },
+  "vocabulary": {
+    "title": "Vocabulário e trechos",
+    "description": "Ensine ao Soufflé seus nomes e termos técnicos, insira textos prontos por voz e veja o que cada modelo de voz faz com eles.",
+    "intro": "O dicionário corrige as palavras que você usa. Os trechos substituem uma frase que você diz por um texto pronto.",
+    "steps": [
+      "Adicione um termo em Ajustes → Transcrição.",
+      "Dite o termo e adicione uma pronúncia se ele ainda sair errado.",
+      "Crie um trecho para um texto que você digita com frequência."
     ]
   },
   "meetings": {
@@ -32,9 +52,9 @@
   "models": {
     "title": "Qual modelo de voz local usar em português",
     "description": "Compare Parakeet, Whisper, Kyutai e Apple Speech no Soufflé: idiomas, prévias ao vivo, espaço em disco e separação entre Eu e Outros.",
-    "intro": "Para transcrever em português no Soufflé, escolha Parakeet TDT 0.6B v3 (670 MB) ou Whisper Large V3 Turbo (1,6 GB). O Kyutai, modelo padrão, só reconhece francês e inglês. Parakeet e Whisper decodificam janelas de áudio durante a gravação, então as prévias podem mudar; ao parar, o áudio restante é finalizado. O Apple Speech oferece reconhecimento progressivo em sistemas compatíveis. Todos usam a mesma distinção entre Eu e Outros nas reuniões.",
+    "intro": "Para transcrever em português no Soufflé, use o Whisper Large V3 Turbo (1,6 GB), modelo padrão, ou o Parakeet TDT 0.6B v3 (670 MB). O Kyutai só reconhece francês e inglês. Parakeet e Whisper decodificam janelas de áudio durante a gravação, então as prévias podem mudar; ao parar, o áudio restante é finalizado. O Apple Speech oferece reconhecimento progressivo em sistemas compatíveis. Todos usam a mesma distinção entre Eu e Outros nas reuniões.",
     "steps": [
-      "Para ditar em português, comece com o Parakeet TDT 0.6B v3, o menor download, ou com o Whisper Large V3 Turbo. Os dois também separam Eu e Outros nas reuniões. Não fique no Kyutai STT 1B FR/EN, que só reconhece francês e inglês.",
+      "Para ditar em português, comece com o Whisper Large V3 Turbo, o modelo padrão, ou com o Parakeet TDT 0.6B v3, o menor download. Os dois também separam Eu e Outros nas reuniões. Não escolha o Kyutai STT 1B FR/EN, que só reconhece francês e inglês.",
       "Compare Parakeet, Whisper e, se disponível, Apple Speech com a sua própria voz. Parakeet e Whisper mostram prévias ao vivo que podem mudar e finalizam ao parar; todos podem manter Eu e Outros separados nas reuniões.",
       "Em Ajustes → Transcrição, escolha um modelo compatível com o seu idioma e espere o download terminar antes de ficar offline. O Apple Speech exige o macOS 26, um Mac compatível e recursos de idioma, gerenciados pelo sistema. Os arquivos do modelo selecionado podem ser apagados em Ajustes → Transcrição; se ele continuar selecionado, será baixado de novo na próxima abertura."
     ]
@@ -52,11 +72,21 @@
   "privacy-and-data": {
     "title": "Privacidade, dados locais e exportação",
     "description": "Veja quais conexões o Soufflé faz, onde ficam seus dados, como exportar ou apagar tudo e o que muda com um servidor Ollama remoto.",
-    "intro": "Depois de baixar o modelo, a transcrição roda no Mac, sem internet. Seus dados ficam em uma pasta que você controla. Este guia lista as conexões de rede, explica a exportação e a exclusão e mostra como clientes MCP ou a linha de comando podem usar suas transcrições.",
+    "intro": "Depois de baixar o modelo, a transcrição roda no Mac, sem internet. Seus dados ficam em uma pasta que você controla. Este guia lista as conexões de rede, explica a exportação e a exclusão e diz o que uma ferramenta conectada pode fazer com suas transcrições.",
     "steps": [
       "Mantenha o Ollama em localhost se quiser que os pedidos de resumo e de refinamento do ditado fiquem neste Mac. Um servidor remoto escolhido por você recebe o texto enviado para essas tarefas.",
       "Use Ajustes → Sistema → Dados para mostrar a pasta ou exportar tudo. Faça backup da pasta de dados antes de movê-la ou apagá-la.",
       "Exporte uma reunião para obter uma única transcrição ou use a exportação completa para levar tudo. Conecte um cliente MCP só quando quiser dar a ele acesso às suas transcrições locais."
+    ]
+  },
+  "mcp-and-command-line": {
+    "title": "Servidor MCP local e linha de comando",
+    "description": "Deixe o Claude Desktop, o Claude Code ou outro cliente MCP buscar nas suas reuniões e ditados do Soufflé. Servidor local, somente leitura e grátis.",
+    "intro": "As ferramentas que você já usa podem ler suas transcrições. O servidor abre o banco de dados somente para leitura e não se conecta à rede. O cliente que você conectar pode enviar o que lê ao próprio provedor de IA.",
+    "steps": [
+      "Abra Ajustes → Sistema → Servidor MCP e copie a configuração.",
+      "Cole no seu cliente MCP e reinicie o cliente.",
+      "Peça a ele para encontrar uma reunião recente."
     ]
   },
   "troubleshooting": {

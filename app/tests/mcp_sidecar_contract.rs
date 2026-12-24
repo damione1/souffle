@@ -10,7 +10,9 @@
 
 use chrono::Utc;
 use souffle_lib::db::Database;
+use souffle_lib::db::dictation::DictationRewrite;
 use souffle_lib::engine::{TranscriptionProfile, TranscriptionSegment};
+use souffle_lib::summary::PolishOutcome;
 use souffle_lib::transcript::{
     MeetingParticipant, MeetingRecordingSession, MeetingTranscript, StructuredActionItem,
     StructuredSummary,
@@ -300,7 +302,17 @@ fn every_shared_identifier_resolves_against_the_real_app_schema() {
         ),
         (
             table::DICTATION_ENTRIES,
-            &[col::ID, col::TEXT, col::TIMESTAMP][..],
+            &[
+                col::ID,
+                col::TEXT,
+                col::TIMESTAMP,
+                col::RAW_TEXT,
+                col::POLISH_OUTCOME,
+                col::POLISH_REASON,
+                col::POLISH_STYLE,
+                col::POLISH_PROVIDER,
+                col::POLISH_DURATION_MS,
+            ][..],
         ),
         (
             table::TEXT_SEARCH,
@@ -315,6 +327,44 @@ fn every_shared_identifier_resolves_against_the_real_app_schema() {
             panic!("shared identifiers drifted from app table {table}: {error}")
         });
     }
+}
+
+/// SOU-333: the app now keeps what a dictation was heard as next to its
+/// rewrite. The sidecar still answers the text that went out, in the shape
+/// its consumers know.
+#[test]
+fn sidecar_reads_the_pasted_text_of_a_rewritten_dictation() {
+    let dir = TempDir::new().unwrap();
+    let db_path = dir.path().join(souffle_schema::DB_FILENAME);
+
+    let app_db = Database::open(&db_path).unwrap();
+    app_db
+        .add_dictation_entry(
+            "dict-1",
+            "euh on se voit mardi",
+            "2026-01-01T09:00:00+00:00",
+        )
+        .unwrap();
+    app_db
+        .finish_dictation_entry(
+            "dict-1",
+            "euh on se voit mardi",
+            "On se voit mardi.",
+            &DictationRewrite::without_attempt(PolishOutcome::Changed),
+        )
+        .unwrap();
+    drop(app_db);
+
+    let sidecar = McpDb::open(&db_path).unwrap();
+    let dictations = sidecar.list_dictations(10).unwrap();
+    assert_eq!(
+        serde_json::to_value(&dictations).unwrap(),
+        serde_json::json!([{
+            "id": "dict-1",
+            "text": "On se voit mardi.",
+            "timestamp": "2026-01-01T09:00:00+00:00",
+        }])
+    );
 }
 
 #[test]
@@ -426,4 +476,93 @@ fn sidecar_searches_a_live_meeting_after_a_flush() {
             .unwrap()
             .is_ongoing
     );
+}
+
+/// SOU-349 AC1 and AC2: a paragraph of two segments corrected in the app.
+#[test]
+fn sidecar_reads_and_finds_a_corrected_paragraph() {
+    use souffle_lib::paragraph_correction::{CorrectedText, ParagraphSnapshot, SegmentText};
+
+    let dir = TempDir::new().unwrap();
+    let db_path = dir.path().join(souffle_schema::DB_FILENAME);
+    let app_db = Database::open(&db_path).unwrap();
+    let meeting = build_meeting("corrected", "Corrected meeting", false);
+    app_db.save_meeting(&meeting).unwrap();
+    let paragraph = ParagraphSnapshot {
+        meeting_id: meeting.id.clone(),
+        ended_at: meeting.ended_at.unwrap(),
+        segments: meeting
+            .segments
+            .iter()
+            .enumerate()
+            .map(|(position, segment)| SegmentText {
+                position,
+                text: segment.text.clone(),
+            })
+            .collect(),
+    };
+    let typed = "Hello from the contract test meeting. This checks format drift end to end.";
+    app_db
+        .store_correction(&paragraph.corrected(&CorrectedText::parse(typed).unwrap()))
+        .unwrap();
+
+    let sidecar = McpDb::open(&db_path).unwrap();
+    let detail = sidecar.get_meeting("corrected", IncludeSet::all()).unwrap();
+    let transcript = detail.transcript.unwrap();
+    assert!(transcript.contains(typed), "{transcript}");
+    assert!(sidecar.search_meetings("schema", 10).unwrap().is_empty());
+    assert_eq!(sidecar.search_meetings("format", 10).unwrap().len(), 1);
+}
+
+/// SOU-354: a correction that empties most segments of a paragraph.
+#[test]
+fn sidecar_keeps_a_paragraph_whole_when_a_correction_removes_words() {
+    use souffle_lib::engine::Speaker;
+    use souffle_lib::paragraph_correction::{CorrectedText, ParagraphSnapshot, SegmentText};
+
+    for (speaker, expected) in [
+        (None, "On va commencer par le budget"),
+        (Some(Speaker::Me), "Me: On va commencer par le budget"),
+    ] {
+        let dir = TempDir::new().unwrap();
+        let db_path = dir.path().join(souffle_schema::DB_FILENAME);
+        let app_db = Database::open(&db_path).unwrap();
+        let mut meeting = build_meeting("shortened", "Shortened meeting", false);
+        meeting.segments = "euh donc euh on va on va euh commencer par le budget"
+            .split(' ')
+            .enumerate()
+            .map(|(place, word)| TranscriptionSegment {
+                text: word.to_string(),
+                start_time: place as f64 * 0.6,
+                end_time: place as f64 * 0.6 + 0.5,
+                is_final: true,
+                language: None,
+                confidence: None,
+                speaker,
+            })
+            .collect();
+        meeting.recording_sessions[0].end_segment_index = meeting.segments.len() as u64;
+        app_db.save_meeting(&meeting).unwrap();
+        let paragraph = ParagraphSnapshot {
+            meeting_id: meeting.id.clone(),
+            ended_at: meeting.ended_at.unwrap(),
+            segments: meeting
+                .segments
+                .iter()
+                .enumerate()
+                .map(|(position, segment)| SegmentText {
+                    position,
+                    text: segment.text.clone(),
+                })
+                .collect(),
+        };
+        let typed = CorrectedText::parse("On va commencer par le budget").unwrap();
+        app_db
+            .store_correction(&paragraph.corrected(&typed))
+            .unwrap();
+
+        let sidecar = McpDb::open(&db_path).unwrap();
+        let detail = sidecar.get_meeting("shortened", IncludeSet::all()).unwrap();
+        assert_eq!(detail.transcript.unwrap(), expected);
+    }
 }

@@ -164,6 +164,8 @@ pub(crate) async fn launch_meeting(
     // meaningless: clear it so a later wake never misreports an
     // already-handled meeting as needing a resume prompt.
     state.clear_sleep_paused_meeting();
+    // Likewise, or the notes of this meeting could be saved in a dead one.
+    let _ = state.take_lost_meeting();
 
     if let Some(lease) = &write_lease {
         lease.set_phase(crate::meeting_access::MeetingDeleteBlockReason::Recording);
@@ -450,7 +452,7 @@ fn start_session_capture(
                     #[cfg(target_os = "macos")]
                     tap_cons: None,
                 })
-                .map_err(|e| format!("Audio start: {e}"))
+                .map_err(|_| crate::audio::capture::CAPTURE_WORKER_GONE.to_string())
         },
         // Stopped during the start: the actor still gets everything up to
         // here, then the EndOfStream the replayed stop waits for.
@@ -1239,7 +1241,8 @@ mod tests {
             }),
         )
         .unwrap();
-        let profile = default_transcription_profile();
+        // The mock captures at the rate Kyutai declares.
+        let profile = crate::engine::kyutai_1b_profile();
         assert!(actor.remembered_engine_info(&profile).is_none());
         let expected = super::capture_requirements_before_load(&actor, &profile)
             .expect("declared by the engine without a load");
@@ -1428,6 +1431,16 @@ mod tests {
         load_mock_model(&actor).unwrap();
         let (state, cmd_rx, _dir) = launch_state(actor);
         state.set_sleep_paused_meeting("slept".to_string());
+        *state.machine.lock().unwrap() = crate::state_machine::AppStateMachine::RecordingMeeting {
+            profile: default_transcription_profile(),
+            session_id: 0,
+            meeting_id: "dead".to_string(),
+        };
+        state.abort_active_session(
+            crate::state_machine::FailureSource::Model,
+            "engine gone".to_string(),
+        );
+        cmd_rx.try_iter().for_each(drop);
         let created_at = chrono::Utc::now() - chrono::Duration::hours(1);
 
         let session_id = crate::async_runtime::block_on(super::launch_meeting(
@@ -1465,6 +1478,7 @@ mod tests {
             None,
             "a recording that started makes the paused meeting stale"
         );
+        assert_eq!(state.take_lost_meeting(), None, "and the dead one too");
 
         audio_tx
             .send(crate::audio::AudioMessage::EndOfStream { session_id: 1 })

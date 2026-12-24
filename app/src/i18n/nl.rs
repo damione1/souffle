@@ -1,5 +1,6 @@
 use super::{
-    Counted, MessageStrings, NativeStrings, Notice, NotificationStrings, PillStrings, TrayStrings,
+    Counted, MessageStrings, NativeStrings, Notice, NotificationStrings, PillStrings,
+    StartupStrings, TrayStrings,
 };
 
 #[rustfmt::skip]
@@ -39,6 +40,17 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
         finalizing: "Afronden…",
         reformulating: "Bijschaven…",
         too_short: "Te kort, spreek iets langer",
+        original_kept: "Niet bijgeschaafd, oorspronkelijke tekst behouden",
+        model_missing: "Geen model, download er een in Instellingen",
+        model_not_ready: "Het model is nog niet gereed, probeer het zo weer",
+        model_failed: "Modelfout, probeer het opnieuw via Instellingen",
+        microphone_denied: "Geen microfoontoegang, open Soufflé",
+        microphone_unavailable: "De microfoon reageert niet, dictaat gestopt",
+        dictation_failed: "Het dictaat kon niet starten, probeer het opnieuw",
+        learned: "“{term}” toegevoegd aan de woordenlijst",
+        undo: "Herstel",
+        style_offer: "Bijschaven met “{style}” in {app}?",
+        use_style: "Schakel in",
         words: Counted::OneOther {
             one: "{count} woord",
             other: "{count} woorden",
@@ -50,6 +62,7 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
         finalizing_a11y: "Dictaat afronden",
         reformulating_a11y: "Bijschaven",
         too_short_a11y: "Dictaat te kort, er is niets geplakt",
+        original_kept_a11y: "Het bijschaven is niet gelukt, de oorspronkelijke tekst is behouden",
         shortcut_a11y: "Sneltoets voor dicteren: {key}",
     },
     notifications: NotificationStrings {
@@ -82,6 +95,7 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
     },
     messages: MessageStrings {
         meeting_title: "Vergadering {day}-{month}-{year}",
+        date: "{day}-{month}-{year}",
         updated_to: "Bijgewerkt naar v{version}.",
         see_release_notes: "Bekijk de release-opmerkingen op GitHub.",
         dictation_copied: "Tekst van het dictaat naar het klembord gekopieerd.",
@@ -90,5 +104,24 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
         folder_picker_failed: "Kan de mapkiezer niet openen: {error}",
         folder_picker_interrupted: "De mapkiezer is onderbroken: {error}",
         export_interrupted: "Het volgen van de export is onderbroken: {error}",
+        copy_failed: "Kopiëren mislukt: {error}",
+        meeting_open_failed: "Kan de vergadering niet openen: {error}",
+        meeting_rename_failed: "Kan de naam van de vergadering niet wijzigen: {error}",
+        history_delete_failed: "Kan dit item niet verwijderen: {error}",
+        notes_save_failed: "Kan de notities niet opslaan: {error}",
+        participants_save_failed: "Kan de deelnemers niet wijzigen: {error}",
+        dictionary_save_failed: "Kan het woord niet aan de woordenlijst toevoegen: {error}",
+        recording_play_failed: "Kan de opname niet afspelen: {error}",
+        sample_rate_reset_failed: "Kan de frequentie van de microfoon niet terugzetten: {error}",
+        folder_open_failed: "Kan de map niet openen: {error}",
+        page_open_failed: "Kan de webpagina niet openen: {error}",
+        calendar_event_missing: "Deze afspraak staat niet meer in de lijst.",
+    },
+    startup: StartupStrings {
+        failed: "Soufflé kan niet starten",
+        audio: "De audio-opname kan niet starten. Stop een paar andere apps en open Soufflé opnieuw.",
+        engine: "De transcriptie-engine kan niet starten. Stop een paar andere apps en open Soufflé opnieuw.",
+        database: "Kan de database met je vergaderingen, dictaten en instellingen niet openen. Er is niets verwijderd.",
+        logs: "De logbestanden met de details staan in deze map:\n{folder}",
     },
 };

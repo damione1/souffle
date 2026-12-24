@@ -109,10 +109,10 @@
           "p": "Les apps qui refusent un collage synthétique (terminaux, champs sécurisés) peuvent recevoir des frappes simulées à la place. Quand le collage automatique est actif, Méthode de collage, dans Paramètres → Interface → Avancé, propose trois choix : Presse-papiers (⌘V), Frappe simulée, ou Champ ciblé, qui écrit directement dans le champ focalisé via l'Accessibilité."
         },
         {
-          "p": "Vous pouvez activer ou désactiver séparément ces deux fonctions de dictée. L'option <strong>Retouche de la dictée</strong>, active par défaut quand un fournisseur est disponible, utilise un modèle de langage pour retoucher la transcription selon un gabarit modifiable (Nettoyage, E-mail professionnel, Puces, Sans hésitations) ; elle demande Apple Intelligence ou Ollama. L'option <strong>Apprentissage depuis les corrections</strong>, réglée sur Automatique par défaut, surveille le champ juste après un collage : corrigez à la main un nom mal entendu, et Soufflé garde cette orthographe pour la suite, dans le dictionnaire personnalisé sous Paramètres → Transcription. Il faut que le collage automatique soit activé et que le collage réussisse. Le mode Suggestions demande avant d'ajouter, et propose aussi des corrections pendant une réunion."
+          "p": "Vous pouvez activer ou désactiver séparément ces deux fonctions de dictée. L'option <strong>Retouche de la dictée</strong>, active par défaut quand un fournisseur est disponible, fait corriger le texte par un modèle de langage avant le collage, dans le style que vous choisissez ; elle demande Apple Intelligence ou Ollama. Voir <a href=\"/fr/docs/rewriting/\">Réécriture et styles</a>. L'option <strong>Apprentissage depuis les corrections</strong>, réglée sur Automatique par défaut, surveille le champ juste après un collage : faites la même correction après deux dictées, et Soufflé garde cette orthographe dans le dictionnaire personnalisé, dans Paramètres → Transcription, en vous proposant d'annuler. Il faut que le collage automatique soit activé et que le collage réussisse. Le mode Suggestions demande avant d'ajouter, et propose aussi des corrections pendant une réunion."
         },
         {
-          "p": "Les <strong>Extraits vocaux</strong> se trouvent dans Paramètres → Transcription : dites une phrase déclencheur en début de dictée et Soufflé colle l'expansion à la place, sans tenir compte de la casse ni des accents, et sans retouche par l’IA. Le menu de la barre des menus propose aussi <em>Copier la dernière transcription</em> quand vous en avez besoin, et <em>Suspendre le raccourci (1 h)</em> quand la touche doit servir à autre chose."
+          "p": "Les <strong>Extraits vocaux</strong> se trouvent dans Paramètres → Transcription : dites une phrase déclencheur et Soufflé insère le texte préparé, même au milieu d'une phrase. Voir <a href=\"/fr/docs/vocabulary/\">Vocabulaire et extraits</a>. Le menu de la barre des menus propose aussi <em>Copier la dernière transcription</em> quand vous en avez besoin, et <em>Suspendre le raccourci (1 h)</em> quand la touche doit servir à autre chose."
         },
         {
           "p": "Des sons de départ et d'arrêt, optionnels, confirment que le raccourci a été capté."
@@ -271,7 +271,7 @@
           "p": "Cette connexion est à configurer de votre côté. Vous choisissez les données partagées avec le service ; Soufflé n’active aucun partage ni synchronisation cloud automatiquement."
         },
         {
-          "p": "Pour aller plus loin : <a href=\"/fr/docs/privacy-and-data/#mcp\">connecter un client MCP à vos transcriptions</a>."
+          "p": "Pour aller plus loin : <a href=\"/fr/docs/mcp-and-command-line/\">connecter un client MCP à vos transcriptions</a>."
         }
       ]
     },
@@ -286,7 +286,7 @@
           "table": [
             [
               "Kyutai STT 1B FR/EN",
-              "Par défaut. Français et anglais, ~2,4 Go, GPU Metal via Candle. Affiche le texte pendant que vous parlez."
+              "Français et anglais seulement, ~2,4 Go, GPU Metal via Candle. Affiche le texte pendant que vous parlez."
             ],
             [
               "Kyutai STT 2.6B EN",
@@ -294,7 +294,7 @@
             ],
             [
               "Whisper Large V3 Turbo",
-              "Multilingue, ~1,6 Go, Metal via whisper.cpp. Aperçus révisables en direct puis texte final à l’arrêt ; séparation Moi/Eux en réunion."
+              "Par défaut. Multilingue, ~1,6 Go, Metal via whisper.cpp. Aperçus révisables en direct puis texte final à l’arrêt ; séparation Moi/Eux en réunion."
             ],
             [
               "Parakeet TDT 0.6B v3",
@@ -356,7 +356,7 @@
             ],
             [
               "Retouche de la dictée<br><span class=\"docs-tab\">IA</span>",
-              "Le modèle de langage retouche la dictée selon un gabarit modifiable. Cette option est activée par défaut quand Apple Intelligence ou Ollama est disponible."
+              "Le modèle de langage qui retouche la dictée, ses six styles, que vous pouvez modifier, et les règles pour chaque application. Active par défaut quand Apple Intelligence ou Ollama est disponible."
             ],
             [
               "Dictionnaire personnalisé<br><span class=\"docs-tab\">Transcription</span>",
@@ -364,7 +364,7 @@
             ],
             [
               "Extraits vocaux<br><span class=\"docs-tab\">Transcription</span>",
-              "Phrases déclencheurs qui se développent en un bloc de texte préparé en début de dictée. Si la phrase est reconnue, Soufflé colle le texte sans retouche."
+              "Phrases déclencheurs remplacées par un texte préparé, au début d'une dictée ou n'importe où dedans. La retouche ne modifie jamais ce texte."
             ],
             [
               "Ordre de préférence<br><span class=\"docs-tab\">Audio</span>",
@@ -666,7 +666,7 @@
           "table": [
             [
               "<code>--engine, --model, --backend</code>",
-              "Identifiants donnés par <code>--list-engines</code> et <code>--list-models</code>. Sans aucune de ces options, le modèle choisi dans l'app est utilisé (le modèle par défaut, avec un avertissement, si les réglages sont illisibles). Dès que l'une est donnée, le choix enregistré est ignoré : le moteur vaut <code>kyutai</code> par défaut, le modèle le premier du moteur, le backend celui recommandé."
+              "Identifiants donnés par <code>--list-engines</code> et <code>--list-models</code>. Sans aucune de ces options, le modèle choisi dans l'app est utilisé (le modèle par défaut, avec un avertissement, si les réglages sont illisibles). Dès que l'une est donnée, le choix enregistré est ignoré : le moteur vaut <code>whisper</code> par défaut, le modèle le premier du moteur, le backend celui recommandé."
             ],
             [
               "<code>--repeat N</code>",
@@ -843,6 +843,9 @@
       "blocks": [
         {
           "p": "Copyright © 2026 Damien Goehrig. Publié sous licence GNU General Public License v3.0 ou ultérieure. Vous êtes libre de l'utiliser, de l'étudier, de le modifier et de le redistribuer, à condition que les travaux dérivés soient publiés sous la même licence."
+        },
+        {
+          "p": "Le dictionnaire reconnaît les mots courants grâce à deux listes : Lexique 3.83, de Boris New, Christophe Pallier et leurs contributeurs (<a href=\"http://www.lexique.org/\">lexique.org</a>, <a href=\"https://creativecommons.org/licenses/by-sa/4.0/\">CC BY-SA 4.0</a>), pour le français, et SCOWL, de Kevin Atkinson et ses contributeurs (<a href=\"http://wordlist.aspell.net/\">wordlist.aspell.net</a>), pour l'anglais. Les deux ont été filtrées et réduites."
         }
       ]
     },
@@ -1071,6 +1074,177 @@
           "p": "Le workflow compile, signe et notarise l'app, puis laisse un brouillon de release à vérifier avant publication. La liste complète est dans <a href=\"https://github.com/damione1/souffle/blob/master/docs/engineering/ci.md\">docs/engineering/ci.md</a>, la version courte dans <a href=\"https://github.com/damione1/souffle/blob/master/CONTRIBUTING.md\">CONTRIBUTING.md</a>."
         }
       ]
+    },
+    {
+      "id": "rewrite",
+      "h": "Réécrire une dictée",
+      "icon": "pencil",
+      "blocks": [
+        {
+          "p": "À l'arrêt, Soufflé peut envoyer le texte entendu à un modèle de langage et coller la version corrigée. L'option <strong>Retoucher la dictée avec l'IA</strong>, dans Paramètres → IA, active ou coupe cette étape. Elle est active par défaut et demande Apple Intelligence ou Ollama. Sans l'un ni l'autre, le texte part tel qu'il a été entendu."
+        },
+        {
+          "p": "Le français et l'anglais ont des instructions écrites pour eux, avec des exemples dans la même langue. Les autres langues utilisent des instructions générales, tout comme un style dont vous avez modifié le texte."
+        },
+        {
+          "p": "Dans l'historique, ouvrez une dictée réécrite pour passer de <em>Réécrit</em> à <em>Original</em>."
+        }
+      ]
+    },
+    {
+      "id": "rewrite-styles",
+      "h": "Six styles",
+      "icon": "layers",
+      "blocks": [
+        {
+          "p": "Un style est un texte d'instructions, que vous pouvez modifier dans Paramètres → IA. <strong>Gabarit de retouche</strong> fixe celui qui sert partout. Voici ce que chacun demande au modèle."
+        },
+        {
+          "table": [
+            [
+              "Nettoyage",
+              "Corriger l'orthographe, les accords et la ponctuation, retirer ce que vous annulez, et garder vos mots."
+            ],
+            [
+              "E-mail professionnel",
+              "Rédiger un e-mail professionnel clair."
+            ],
+            [
+              "Puces",
+              "Faire une liste, avec une idée par ligne."
+            ],
+            [
+              "Sans hésitations",
+              "Retirer les hésitations, les faux départs et les mots répétés, et garder le reste."
+            ],
+            [
+              "Chat",
+              "Écrire un message court, sur un ton naturel."
+            ],
+            [
+              "Code",
+              "Laisser tels quels les identifiants, les chemins de fichiers et les commandes, et ne corriger que les phrases autour."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rewrite-apps",
+      "h": "Un style par application",
+      "icon": "sliders",
+      "blocks": [
+        {
+          "p": "Les <strong>Règles par application</strong>, dans Paramètres → IA, donnent à une application son propre style. Quatre sont prêtes, toutes désactivées."
+        },
+        {
+          "table": [
+            [
+              "Slack",
+              "Chat"
+            ],
+            [
+              "Mail",
+              "E-mail professionnel"
+            ],
+            [
+              "Xcode, Visual Studio Code",
+              "Code"
+            ]
+          ]
+        },
+        {
+          "p": "Après la première dictée réécrite dans l'une de ces applications, le bandeau demande s'il faut utiliser son style. <strong>Activer</strong> met la règle en marche. Si vous ne répondez pas, la question disparaît, la règle reste désactivée et Soufflé ne la repose pas."
+        },
+        {
+          "p": "Pour chaque règle, choisissez <em>Selon le réglage global</em>, <em>Toujours retoucher</em> ou <em>Coller tel quel</em>. La première règle active qui correspond l'emporte. Son motif est comparé au nom que l'application donne à macOS, qui peut différer de celui affiché sous son icône : changez le motif si une règle reste sans effet."
+        }
+      ]
+    },
+    {
+      "id": "rewrite-limits",
+      "h": "Quand l'original est collé",
+      "icon": "warning",
+      "blocks": [
+        {
+          "p": "Soufflé vérifie la réponse avant de la coller. Si le modèle ne répond pas, si une dictée en français ou en anglais revient dans une autre langue, ou si Nettoyage ou Sans hésitations perd une partie du texte, l'original part et le bandeau indique <em>Non reformulé, texte d'origine conservé</em>. Pour un style que vous avez modifié ou créé, ni la langue ni les pertes de texte ne sont vérifiées. Ces contrôles n'attrapent pas toutes les erreurs."
+        },
+        {
+          "p": "Soufflé attend jusqu'à 3 secondes pour une dictée de 50 mots ou moins, plus 1 seconde par tranche de 50 mots au-delà, et jamais plus de 8 secondes. Ensuite, l'original est collé. Quand vous ouvrez cette dictée dans l'historique, elle indique que le délai a été dépassé."
+        },
+        {
+          "p": "Le résultat peut être faux. Avec Nettoyage et Apple Intelligence, « le budget est de trois mille euros non attends cinq mille euros pour le trimestre » est devenu « Le budget est de trois mille euros, mais cinq mille euros pour le trimestre. » Relisez avant d'envoyer."
+        }
+      ]
+    },
+    {
+      "id": "dictionary",
+      "h": "Dictionnaire personnalisé",
+      "icon": "file",
+      "blocks": [
+        {
+          "p": "Le <strong>Dictionnaire personnalisé</strong>, dans Paramètres → Transcription, contient les noms et les termes techniques à écrire à votre façon. Remplissez <em>Prononciation facultative</em> quand un terme sort sous une autre forme : écrivez ce que Soufflé a écrit, avec des virgules entre plusieurs formes. Ces formes sont remplacées à l'identique."
+        },
+        {
+          "p": "Les autres mots sont comparés à vos termes par l'orthographe et par le son. Un mot courant du français ou de l'anglais n'est jamais remplacé parce qu'il ressemble à un terme. La comparaison par le son ne couvre que les lettres latines : un terme dans un autre alphabet est comparé par l'orthographe."
+        },
+        {
+          "p": "L'option <strong>Apprentissage depuis les corrections</strong> remplit le dictionnaire pour vous. En mode <em>Automatique</em>, un terme est ajouté quand vous avez fait la même correction après deux dictées, et le bandeau vous le signale avec un bouton <em>Annuler</em>. Le mode <em>Suggestions</em> demande d'abord, et propose aussi des corrections pendant une réunion. Le collage automatique doit être activé, car Soufflé surveille le champ juste après un collage."
+        }
+      ]
+    },
+    {
+      "id": "snippets",
+      "h": "Extraits vocaux",
+      "icon": "clipboard",
+      "blocks": [
+        {
+          "p": "Les <strong>Extraits vocaux</strong>, dans Paramètres → Transcription, remplacent une phrase que vous dites par un texte préparé, comme une adresse ou une signature. La casse, les accents et la ponctuation ne comptent pas."
+        },
+        {
+          "p": "Avec <em>N'importe où dans la dictée, pas seulement au début</em>, la phrase marche aussi au milieu d'une autre. Sans cette option, elle ne compte qu'au début. Les extraits créés avant cette option ne comptent qu'au début tant que vous ne les modifiez pas."
+        },
+        {
+          "p": "<code>{date}</code>, <code>{time}</code> et <code>{clipboard}</code> sont remplacés par la date, l'heure et le contenu du presse-papiers au moment de la dictée. Le contenu du presse-papiers est collé, mais il n'est pas gardé dans l'historique."
+        },
+        {
+          "p": "La réécriture ne change jamais le texte d'un extrait. Si elle en perd un, la dictée d'origine part avec ses extraits. Une dictée faite seulement d'extraits n'est pas réécrite."
+        }
+      ]
+    },
+    {
+      "id": "vocabulary-engines",
+      "h": "Ce que chaque modèle vocal fait de vos mots",
+      "icon": "mic",
+      "blocks": [
+        {
+          "p": "Aucun modèle vocal ne reçoit votre dictionnaire. La correction porte sur le texte que le modèle écrit : un terme doit donc sortir assez proche de son orthographe, de sa sonorité ou de sa prononciation. La réécriture reçoit aussi des termes de votre dictionnaire."
+        },
+        {
+          "table": [
+            [
+              "Kyutai STT 1B FR/EN<br>Kyutai STT 2.6B EN",
+              "Écrivent mot à mot. Un terme d'un seul mot est corrigé dès qu'il apparaît, un terme de plusieurs mots à la fin de la dictée."
+            ],
+            [
+              "Whisper Large V3 Turbo<br>Parakeet TDT 0.6B v3<br>Apple Speech",
+              "L'aperçu et le texte final sont tous deux corrigés."
+            ]
+          ]
+        },
+        {
+          "p": "L'option <strong>Correction par dictionnaire</strong>, dans Paramètres → Audio, coupe la correction sans effacer vos termes."
+        }
+      ]
+    },
+    {
+      "id": "connected-tools",
+      "h": "Serveur MCP et ligne de commande",
+      "blocks": [
+        {
+          "p": "Le serveur MCP et la ligne de commande ont maintenant <a href=\"/fr/docs/mcp-and-command-line/\">leur propre guide</a>. Le serveur n'ouvre lui-même aucune connexion réseau, mais le client que vous connectez peut envoyer ce qu'il lit à son propre fournisseur d'IA."
+        }
+      ]
     }
   ],
   "startHere": "Première utilisation ?",
@@ -1081,7 +1255,7 @@
   "quickStart": "Pour commencer",
   "nextSteps": "Pour aller plus loin",
   "updated": "Mis à jour le",
-  "updatedDate": "26 novembre 2026",
+  "updatedDate": "22 décembre 2026",
   "readGuide": "Guide :",
   "experimental": "Expérimental"
 }
