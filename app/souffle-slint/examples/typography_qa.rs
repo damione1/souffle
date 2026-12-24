@@ -9,6 +9,7 @@
 //! |detail-transcript-long-{editor[-changed|-error],corrected,undo-refused} (with SOU276_MOCKUP=1)
 //! SOU276_LANG=fr|en, SOU276_DARK=0|1, SOU276_WIDTH=680|1040, SOU276_HEIGHT=820.
 //! SOU276_MOCKUP=1 applies the design board data (typography_qa/mockup.rs).
+//! SOU276_MODEL=<model id> selects that transcription model, with SOU276_MOCKUP=1.
 //! SOU276_INPUT="click:520,40;key:right" replays pointer clicks and keys
 //! (left, right, tab, escape, enter) before the snapshot, one every 400 ms;
 //! "drag:80,200,300,260" drags between two points; "wait:0" skips a slot.
@@ -48,6 +49,9 @@ mod live_view;
 #[allow(dead_code)]
 #[path = "../src/microphone_list.rs"]
 mod microphone_list;
+#[allow(dead_code)]
+#[path = "../src/model_ui.rs"]
+mod model_ui;
 #[allow(dead_code)]
 #[path = "../src/settings_kit.rs"]
 mod settings_kit;
@@ -249,10 +253,10 @@ fn main() {
     window.set_dictation_shortcut("⌘ ⌥ ⇧ D".into());
     window.set_header_model_label("Apple Speech & Inter".into());
     window.set_model_runtime_phase(TranscriptionPhase::Ready);
-    window.set_settings_selected_model_label("Apple Speech — Français & English".into());
+    window.set_settings_selected_model_label("Apple Speech Français & English".into());
     window.set_settings_model_labels(strings(&[
-        "Apple Speech — Français & English",
-        "Whisper — Large v3",
+        "Apple Speech Français & English",
+        "Whisper Large V3 Turbo",
     ]));
     window.set_settings_summary_model_labels(strings(&[
         "Apple Intelligence",
@@ -400,8 +404,8 @@ fn main() {
     window.set_onboarding_device_labels(strings(&["Microphone — Équipe & USB"]));
     window.set_onboarding_selected_device_index(0);
     window.set_onboarding_model_labels(strings(&[
-        "Apple Speech — Français & English",
-        "Whisper — Large v3",
+        "Apple Speech Français & English",
+        "Whisper Large V3 Turbo",
     ]));
     window.set_onboarding_selected_model_index(0);
     window.set_onboarding_toggle_shortcut_label("⌘ ⌥ ⇧ D".into());

@@ -606,6 +606,30 @@ mod tests {
         );
     }
 
+    // SOU-409 AC5
+    #[test]
+    fn whisper_q5_downloads_the_pinned_revision() {
+        use crate::engine::{
+            WHISPER_ENGINE_ID, WHISPER_MODEL_TURBO_Q5_ID, resolve_transcription_artifact,
+            resolve_transcription_profile,
+        };
+        let profile = resolve_transcription_profile(
+            Some(WHISPER_ENGINE_ID),
+            Some(WHISPER_MODEL_TURBO_Q5_ID),
+            None,
+        )
+        .unwrap();
+        let artifact = resolve_transcription_artifact(&profile).unwrap();
+        assert_eq!(
+            hf_download_url(
+                &artifact.repository,
+                &artifact.required_files[0],
+                artifact.revision.as_deref(),
+            ),
+            "https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-large-v3-turbo-q5_0.bin"
+        );
+    }
+
     #[test]
     fn delete_model_files_nonexistent_dir_ok() {
         assert!(delete_model_files(std::path::Path::new("/nonexistent/delete/test")).is_ok());

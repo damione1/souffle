@@ -101,6 +101,36 @@ impl From<souffle_lib::engine::TranscriptionUnavailableReason>
     }
 }
 
+impl From<souffle_lib::engine::ModelStrength> for crate::ModelStrength {
+    fn from(strength: souffle_lib::engine::ModelStrength) -> Self {
+        use souffle_lib::engine::ModelStrength as Domain;
+        match strength {
+            Domain::WritesWhileSpeaking => Self::WritesWhileSpeaking,
+            Domain::ManyLanguages => Self::ManyLanguages,
+            Domain::LargeEnglishModel => Self::LargeEnglishModel,
+            Domain::FewWrongWords => Self::FewWrongWords,
+            Domain::LighterThanTurbo => Self::LighterThanTurbo,
+            Domain::LessMemoryThanTurbo => Self::LessMemoryThanTurbo,
+            Domain::FasterThanWhisper => Self::FasterThanWhisper,
+            Domain::ManagedByMacos => Self::ManagedByMacos,
+        }
+    }
+}
+
+impl From<souffle_lib::engine::ModelLimit> for crate::ModelLimit {
+    fn from(limit: souffle_lib::engine::ModelLimit) -> Self {
+        use souffle_lib::engine::ModelLimit as Domain;
+        match limit {
+            Domain::FrenchAndEnglishOnly => Self::FrenchAndEnglishOnly,
+            Domain::HeavyAndMaySkipWords => Self::HeavyAndMaySkipWords,
+            Domain::HeavierThanQ5 => Self::HeavierThanQ5,
+            Domain::SlowerAndMaySkipSentences => Self::SlowerAndMaySkipSentences,
+            Domain::MoreWrongWordsThanWhisper => Self::MoreWrongWordsThanWhisper,
+            Domain::MacLanguageOnly => Self::MacLanguageOnly,
+        }
+    }
+}
+
 impl From<crate::TranscriptionUnavailableReason>
     for souffle_lib::engine::TranscriptionUnavailableReason
 {

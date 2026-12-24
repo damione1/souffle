@@ -1191,6 +1191,64 @@ msgstr "Prova altre parole chiave: la ricerca comprende tutte le trascrizioni."
 msgid "transcription.appleSpeech.languageAndRegion"
 msgstr "Apple Speech: {} [{}]"
 
+#: ui/components/transcription_labels.slint
+msgid "transcription.model.strength.writesWhileSpeaking"
+msgstr "Scrive mentre parli"
+
+#: ui/components/transcription_labels.slint
+msgid "transcription.model.strength.manyLanguages"
+msgid_plural "transcription.model.strength.manyLanguages.plural"
+msgstr[0] "Capisce {n} lingua"
+msgstr[1] "Capisce {n} lingue"
+
+#: ui/components/transcription_labels.slint
+msgid "transcription.model.strength.largeEnglishModel"
+msgstr "Modello grande solo per l'inglese"
+
+#: ui/components/transcription_labels.slint
+msgid "transcription.model.strength.fewWrongWords"
+msgstr "Pochi errori nei nostri test in francese e inglese"
+
+#: ui/components/transcription_labels.slint
+msgid "transcription.model.strength.lighterThanTurbo"
+msgstr "Versione leggera di Turbo: occupa circa 3 volte meno spazio"
+
+#: ui/components/transcription_labels.slint
+msgid "transcription.model.strength.lessMemoryThanTurbo"
+msgstr "Usa circa 2 volte meno memoria di Turbo"
+
+#: ui/components/transcription_labels.slint
+msgid "transcription.model.strength.fasterThanWhisper"
+msgstr "Più veloce di Whisper nei nostri test"
+
+#: ui/components/transcription_labels.slint
+msgid "transcription.model.strength.managedByMacos"
+msgstr "macOS installa e gestisce il modello"
+
+#: ui/components/transcription_labels.slint
+msgid "transcription.model.limit.frenchAndEnglishOnly"
+msgstr "Solo francese e inglese"
+
+#: ui/components/transcription_labels.slint
+msgid "transcription.model.limit.heavyAndMaySkipWords"
+msgstr "Molto pesante; può saltare parole se parli a lungo senza pause"
+
+#: ui/components/transcription_labels.slint
+msgid "transcription.model.limit.heavierThanQ5"
+msgstr "Richiede più spazio e memoria della versione Q5"
+
+#: ui/components/transcription_labels.slint
+msgid "transcription.model.limit.slowerAndMaySkipSentences"
+msgstr "Un po' più lento; può saltare frasi se parli a lungo senza pause"
+
+#: ui/components/transcription_labels.slint
+msgid "transcription.model.limit.moreWrongWordsThanWhisper"
+msgstr "Più parole sbagliate di Whisper nei nostri test"
+
+#: ui/components/transcription_labels.slint
+msgid "transcription.model.limit.macLanguageOnly"
+msgstr "Una sola lingua alla volta, quella del tuo Mac"
+
 #: ui/components/transcription_labels.slint:17
 msgid "transcription.appleSpeech.name"
 msgstr "Apple Speech"

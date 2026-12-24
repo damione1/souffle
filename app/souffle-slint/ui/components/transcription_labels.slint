@@ -5,6 +5,11 @@ export struct SpeechName { locale: AppLocale, name: string }
 export enum LanguageSummary { unknown, names, own-and-total, total }
 export struct ModelLanguages { summary: LanguageSummary, names: string, total: int, understood: bool }
 
+export enum ModelStrength { writes-while-speaking, many-languages, large-english-model, few-wrong-words, lighter-than-turbo, less-memory-than-turbo, faster-than-whisper, managed-by-macos }
+export enum ModelLimit { french-and-english-only, heavy-and-may-skip-words, heavier-than-q5, slower-and-may-skip-sentences, more-wrong-words-than-whisper, mac-language-only }
+// No strengths when the model is not known.
+export struct ModelHighlights { strengths: [ModelStrength], limit: ModelLimit, languages: int }
+
 // Names are open catalogue data localized by Foundation. Copy and formatting
 // stay here so the picker, popup and header all follow the active UI language.
 export global TranscriptionLabels {
@@ -14,6 +19,8 @@ export global TranscriptionLabels {
     pure callback name-in([SpeechName], AppLocale) -> string;
     // Model id, interface language.
     pure callback languages-of(string, AppLocale) -> ModelLanguages;
+    // Model id.
+    pure callback highlights-of(string) -> ModelHighlights;
     // Model id. Zero when the size is not known.
     pure callback download-megabytes-of(string) -> float;
 
@@ -28,6 +35,34 @@ export global TranscriptionLabels {
             return @tr("onboarding.model.languages.total", languages.total);
         }
         return "";
+    }
+
+    public pure function strength-label(strength: ModelStrength, languages: int) -> string {
+        if strength == ModelStrength.writes-while-speaking { return @tr("transcription.model.strength.writesWhileSpeaking"); }
+        if strength == ModelStrength.many-languages { return @tr("transcription.model.strength.manyLanguages" | "transcription.model.strength.manyLanguages.plural" % languages); }
+        if strength == ModelStrength.large-english-model { return @tr("transcription.model.strength.largeEnglishModel"); }
+        if strength == ModelStrength.few-wrong-words { return @tr("transcription.model.strength.fewWrongWords"); }
+        if strength == ModelStrength.lighter-than-turbo { return @tr("transcription.model.strength.lighterThanTurbo"); }
+        if strength == ModelStrength.less-memory-than-turbo { return @tr("transcription.model.strength.lessMemoryThanTurbo"); }
+        if strength == ModelStrength.faster-than-whisper { return @tr("transcription.model.strength.fasterThanWhisper"); }
+        if strength == ModelStrength.managed-by-macos { return @tr("transcription.model.strength.managedByMacos"); }
+        return "";
+    }
+    public pure function limit-label(limit: ModelLimit) -> string {
+        if limit == ModelLimit.french-and-english-only { return @tr("transcription.model.limit.frenchAndEnglishOnly"); }
+        if limit == ModelLimit.heavy-and-may-skip-words { return @tr("transcription.model.limit.heavyAndMaySkipWords"); }
+        if limit == ModelLimit.heavier-than-q5 { return @tr("transcription.model.limit.heavierThanQ5"); }
+        if limit == ModelLimit.slower-and-may-skip-sentences { return @tr("transcription.model.limit.slowerAndMaySkipSentences"); }
+        if limit == ModelLimit.more-wrong-words-than-whisper { return @tr("transcription.model.limit.moreWrongWordsThanWhisper"); }
+        if limit == ModelLimit.mac-language-only { return @tr("transcription.model.limit.macLanguageOnly"); }
+        return "";
+    }
+    // The main strength and the limit under a name in the list; empty for an
+    // option that is not a model.
+    public pure function option-description(model-id: string) -> string {
+        let highlights = self.highlights-of(model-id);
+        if highlights.strengths.length == 0 { return ""; }
+        return "+ " + self.strength-label(highlights.strengths[0], highlights.languages) + "\n\u{2212} " + self.limit-label(highlights.limit);
     }
 
     public pure function speech-label() -> string {

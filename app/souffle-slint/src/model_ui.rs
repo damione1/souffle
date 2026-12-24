@@ -5,7 +5,9 @@
 //! builds the picker's flat option list and formats display strings - port
 //! of `features/transcription/catalog.ts`'s pure functions.
 
-use crate::{LanguageSummary, MainWindow, ModelLanguages};
+use crate::{
+    LanguageSummary, MainWindow, ModelHighlights, ModelLanguages, ModelLimit, ModelStrength,
+};
 use slint::{ComponentHandle, Model};
 use souffle_lib::engine::{
     TranscriptionCatalog, TranscriptionModelDescriptor, TranscriptionProfileSelection,
@@ -21,6 +23,7 @@ pub struct FlatModelOption {
     pub model_id: String,
     pub backend_id: String,
     pub label: String,
+    pub highlights: souffle_lib::engine::ModelHighlights,
     /// Language tags, as the catalogue gives them.
     pub languages: Vec<String>,
     /// As the catalogue gives it; `None` when the system provides the model.
@@ -79,8 +82,9 @@ pub fn list_available_model_options(catalog: &TranscriptionCatalog) -> Vec<FlatM
                         label: if engine.id == souffle_lib::engine::APPLE_SPEECH_ENGINE_ID {
                             "__APPLE_SPEECH_SYSTEM__".into()
                         } else {
-                            format!("{} \u{2014} {}", engine.label, model.label)
+                            format!("{} {}", engine.label, model.label)
                         },
+                        highlights: model.highlights.clone(),
                         languages: model.supported_languages.clone(),
                         download_size_bytes: model.download_size_bytes,
                     })
@@ -122,8 +126,8 @@ pub fn model_languages(tags: &[String], locale: UiLocale) -> ModelLanguages {
     }
 }
 
-/// The answers depend on the model and the interface language alone, so the
-/// wizard follows a change of either by itself.
+/// The answers depend on the model and the interface language alone, so both
+/// pickers follow a change of either by themselves.
 pub fn wire_model_details(window: &MainWindow, options: &[FlatModelOption]) {
     let labels = window.global::<crate::TranscriptionLabels>();
     let languages: HashMap<String, Vec<String>> = options
@@ -134,6 +138,26 @@ pub fn wire_model_details(window: &MainWindow, options: &[FlatModelOption]) {
         languages
             .get(model.as_str())
             .map(|tags| model_languages(tags, locale.into()))
+            .unwrap_or_default()
+    });
+    let highlights: HashMap<String, (Vec<ModelStrength>, ModelLimit, i32)> = options
+        .iter()
+        .map(|option| {
+            let strengths = option.highlights.strengths.iter().map(|&s| s.into());
+            let languages =
+                i32::try_from(option.languages.len()).expect("a language count fits Slint");
+            let limit = option.highlights.limit.into();
+            (option.key(), (strengths.collect(), limit, languages))
+        })
+        .collect();
+    labels.on_highlights_of(move |model| {
+        highlights
+            .get(model.as_str())
+            .map(|(strengths, limit, languages)| ModelHighlights {
+                strengths: slint::VecModel::from_slice(strengths),
+                limit: *limit,
+                languages: *languages,
+            })
             .unwrap_or_default()
     });
     // Decimal megabytes, the unit of every download size in the app.
@@ -168,7 +192,7 @@ pub fn needs_download(phase: Option<TranscriptionRuntimePhase>) -> bool {
 }
 
 /// Port of `findTranscriptionModel(...)?.label` - the bare model label
-/// ("STT 1B FR/EN"), not `list_available_model_options`'s "Engine — Model"
+/// ("STT 1B FR/EN"), not `list_available_model_options`'s "Engine Model"
 /// (that combined form is for the settings picker, which needs to
 /// disambiguate engines; `App.svelte`'s `StatusChip` reads this instead).
 pub fn model_short_label(
@@ -319,6 +343,7 @@ pub fn populate_options(
         });
     window.set_settings_model_files_deletable(files_deletable);
     let options = list_available_model_options(catalog);
+    wire_model_details(window, &options);
     let labels: Vec<slint::SharedString> =
         options.iter().map(|o| o.label.as_str().into()).collect();
     window.set_settings_model_labels(std::rc::Rc::new(slint::VecModel::from(labels)).into());
@@ -457,7 +482,7 @@ mod tests {
     fn each_model_understands_exactly_its_interface_languages() {
         use souffle_lib::engine::{
             KYUTAI_MODEL_2_6B_ID, KYUTAI_MODEL_ID, PARAKEET_MODEL_TDT_06B_V3_ID,
-            WHISPER_MODEL_TURBO_ID,
+            WHISPER_MODEL_TURBO_ID, WHISPER_MODEL_TURBO_Q5_ID,
         };
         let catalog = souffle_lib::commands::transcription_catalog_from_settings(
             &souffle_lib::settings::AppSettings::default(),
@@ -468,6 +493,7 @@ mod tests {
             (KYUTAI_MODEL_ID, &[UiLocale::En, UiLocale::Fr][..]),
             (KYUTAI_MODEL_2_6B_ID, &[UiLocale::En]),
             (WHISPER_MODEL_TURBO_ID, &UiLocale::ALL),
+            (WHISPER_MODEL_TURBO_Q5_ID, &UiLocale::ALL),
             (PARAKEET_MODEL_TDT_06B_V3_ID, &UiLocale::ALL),
         ] {
             let option = options.iter().find(|o| o.model_id == model).unwrap();

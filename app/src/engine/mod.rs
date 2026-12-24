@@ -17,6 +17,7 @@ pub const KYUTAI_MODEL_ID: &str = "stt-1b-en_fr";
 pub const KYUTAI_MODEL_2_6B_ID: &str = "stt-2.6b-en";
 pub const WHISPER_ENGINE_ID: &str = "whisper";
 pub const WHISPER_MODEL_TURBO_ID: &str = "turbo";
+pub const WHISPER_MODEL_TURBO_Q5_ID: &str = "turbo-q5";
 pub const PARAKEET_ENGINE_ID: &str = "parakeet";
 pub const PARAKEET_MODEL_TDT_06B_V3_ID: &str = "parakeet-tdt-0.6b-v3";
 pub const CANDLE_BACKEND_ID: &str = "candle";
@@ -36,6 +37,7 @@ pub const DEFAULT_BACKEND_ID: &str = WHISPER_RS_BACKEND_ID;
 const KYUTAI_1B_CANDLE_ARTIFACT_ID: &str = "hf-candle-stt-1b-en-fr";
 const KYUTAI_2_6B_CANDLE_ARTIFACT_ID: &str = "hf-candle-stt-2-6b-en";
 const WHISPER_TURBO_GGML_ARTIFACT_ID: &str = "hf-ggml-large-v3-turbo";
+const WHISPER_TURBO_Q5_GGML_ARTIFACT_ID: &str = "hf-ggml-large-v3-turbo-q5-0";
 const PARAKEET_TDT_06B_V3_ONNX_ARTIFACT_ID: &str = "hf-onnx-parakeet-tdt-0-6b-v3";
 
 /// The languages of https://github.com/openai/whisper/blob/main/whisper/tokenizer.py
@@ -190,6 +192,7 @@ pub struct TranscriptionModelDescriptor {
     #[serde(default)]
     pub localized_labels: std::collections::BTreeMap<String, String>,
     pub description: String,
+    pub highlights: ModelHighlights,
     pub download_size_bytes: Option<u64>,
     pub recommended_memory_bytes: Option<u64>,
     pub supported_languages: Vec<String>,
@@ -201,6 +204,52 @@ pub struct TranscriptionModelDescriptor {
     pub unavailable_reason: Option<TranscriptionUnavailableReason>,
     pub backends: Vec<TranscriptionRuntimeBackendDescriptor>,
     pub recommended_backend_id: String,
+}
+
+/// What both model pickers say of a model: one or two strengths, the most
+/// telling one first, and its main limit. The wording is translated in
+/// `transcription_labels.slint`.
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, PartialEq, Eq)]
+pub struct ModelHighlights {
+    pub strengths: Vec<ModelStrength>,
+    pub limit: ModelLimit,
+}
+
+/// Each claim needs a source: the code, the official model card or our own
+/// measurements (named here when it is not the code).
+#[derive(Debug, Clone, Copy, serde::Serialize, serde::Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum ModelStrength {
+    WritesWhileSpeaking,
+    /// Shown with the number of `supported_languages`.
+    ManyLanguages,
+    /// Model card: 2.6B parameters against 1B, English only.
+    LargeEnglishModel,
+    /// Measured, SOU-409: 2.1% of wrong French words, 1.1% of English ones.
+    FewWrongWords,
+    /// 574 MB against 1.62 GB.
+    LighterThanTurbo,
+    /// Measured on short dictations, SOU-409: 873 MB against 2,004 MB.
+    LessMemoryThanTurbo,
+    /// Measured, SOU-409: median of 0.9 s with the model load, against 2.1 s
+    /// for Turbo already loaded.
+    FasterThanWhisper,
+    ManagedByMacos,
+}
+
+#[derive(Debug, Clone, Copy, serde::Serialize, serde::Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum ModelLimit {
+    FrenchAndEnglishOnly,
+    /// 5.62 GB, and no pause detector.
+    HeavyAndMaySkipWords,
+    HeavierThanQ5,
+    /// Measured, SOU-409: 7% slower than Turbo, and 52 wrong words out of 543
+    /// in speech without a pause, against 23.
+    SlowerAndMaySkipSentences,
+    /// Measured on the same sounds, build cd9bbe1c: 3.4% against 2.3%.
+    MoreWrongWordsThanWhisper,
+    MacLanguageOnly,
 }
 
 #[derive(Debug, Clone, Copy, serde::Serialize, serde::Deserialize, PartialEq, Eq)]
@@ -520,7 +569,10 @@ pub fn transcription_engine_catalog() -> Vec<TranscriptionEngineDescriptor> {
             id: WHISPER_ENGINE_ID.to_string(),
             label: "Whisper".to_string(),
             description: "Multilingual speech recognition family with strong batch transcription support.".to_string(),
-            models: vec![whisper_turbo_model_descriptor()],
+            models: vec![
+                whisper_turbo_model_descriptor(),
+                whisper_turbo_q5_model_descriptor(),
+            ],
         },
         TranscriptionEngineDescriptor {
             id: PARAKEET_ENGINE_ID.to_string(),
@@ -746,6 +798,13 @@ fn apple_speech_model_for_availability(
         description:
             "Assets managed by macOS; installation may be required. No app-managed model download."
                 .into(),
+        highlights: ModelHighlights {
+            strengths: vec![
+                ModelStrength::WritesWhileSpeaking,
+                ModelStrength::ManagedByMacos,
+            ],
+            limit: ModelLimit::MacLanguageOnly,
+        },
         download_size_bytes: None,
         recommended_memory_bytes: None,
         supported_languages: availability
@@ -798,6 +857,10 @@ fn kyutai_1b_model_descriptor() -> TranscriptionModelDescriptor {
         localized_labels: Default::default(),
         description: "Fast Kyutai streaming model tuned for French and English dictation."
             .to_string(),
+        highlights: ModelHighlights {
+            strengths: vec![ModelStrength::WritesWhileSpeaking],
+            limit: ModelLimit::FrenchAndEnglishOnly,
+        },
         download_size_bytes: Some(2_400_000_000),
         recommended_memory_bytes: Some(4_000_000_000),
         supported_languages: vec!["fr".to_string(), "en".to_string()],
@@ -823,6 +886,10 @@ fn kyutai_2_6b_model_descriptor() -> TranscriptionModelDescriptor {
         localized_labels: Default::default(),
         description: "Larger Kyutai streaming model optimized for English. This checkpoint has no pause detector, so uninterrupted speech can lose about 2.5 seconds every 28 seconds unless a quiet gap lets the cache refresh."
             .to_string(),
+        highlights: ModelHighlights {
+            strengths: vec![ModelStrength::LargeEnglishModel, ModelStrength::WritesWhileSpeaking],
+            limit: ModelLimit::HeavyAndMaySkipWords,
+        },
         download_size_bytes: Some(5_620_000_000),
         recommended_memory_bytes: Some(10_000_000_000),
         supported_languages: vec!["en".to_string()],
@@ -896,6 +963,10 @@ fn whisper_turbo_model_descriptor() -> TranscriptionModelDescriptor {
         description:
             "Fast multilingual Whisper model. Batch transcription with Metal acceleration."
                 .to_string(),
+        highlights: ModelHighlights {
+            strengths: vec![ModelStrength::FewWrongWords, ModelStrength::ManyLanguages],
+            limit: ModelLimit::HeavierThanQ5,
+        },
         download_size_bytes: Some(1_620_000_000),
         recommended_memory_bytes: Some(3_000_000_000),
         supported_languages: WHISPER_LARGE_V3_LANGUAGES.map(String::from).to_vec(),
@@ -913,13 +984,55 @@ fn whisper_turbo_model_descriptor() -> TranscriptionModelDescriptor {
         },
         available_in_app: true,
         availability_note: None,
-        backends: vec![whisper_rs_backend()],
+        backends: vec![whisper_rs_backend(ModelArtifactDescriptor {
+            id: WHISPER_TURBO_GGML_ARTIFACT_ID.to_string(),
+            label: "Hugging Face".to_string(),
+            description: "GGML F16 weights for whisper-large-v3-turbo.".to_string(),
+            provider: "huggingface".to_string(),
+            repository: "ggerganov/whisper.cpp".to_string(),
+            revision: None,
+            file_format: "ggml".to_string(),
+            download_size_bytes: Some(1_620_000_000),
+            required_files: vec!["ggml-large-v3-turbo.bin".to_string()],
+        })],
         unavailable_reason: None,
         recommended_backend_id: WHISPER_RS_BACKEND_ID.to_string(),
     }
 }
 
-fn whisper_rs_backend() -> TranscriptionRuntimeBackendDescriptor {
+/// The same model as Turbo with 5-bit weights: only the file differs.
+fn whisper_turbo_q5_model_descriptor() -> TranscriptionModelDescriptor {
+    const SIZE_BYTES: u64 = 574_041_195;
+    TranscriptionModelDescriptor {
+        id: WHISPER_MODEL_TURBO_Q5_ID.to_string(),
+        label: "Large V3 Turbo Q5".to_string(),
+        description:
+            "Smaller download of Large V3 Turbo, with 5-bit weights. Batch transcription with Metal acceleration."
+                .to_string(),
+        highlights: ModelHighlights {
+            strengths: vec![ModelStrength::LighterThanTurbo, ModelStrength::LessMemoryThanTurbo],
+            limit: ModelLimit::SlowerAndMaySkipSentences,
+        },
+        download_size_bytes: Some(SIZE_BYTES),
+        // Peak of 1.08 GB on ten minutes of speech, with the margin that Turbo
+        // has over its own peak (2.24 GB).
+        recommended_memory_bytes: Some(1_500_000_000),
+        backends: vec![whisper_rs_backend(ModelArtifactDescriptor {
+            id: WHISPER_TURBO_Q5_GGML_ARTIFACT_ID.to_string(),
+            label: "Hugging Face".to_string(),
+            description: "GGML Q5_0 weights for whisper-large-v3-turbo.".to_string(),
+            provider: "huggingface".to_string(),
+            repository: "ggerganov/whisper.cpp".to_string(),
+            revision: Some("5359861c739e955e79d9a303bcbc70fb988958b1".to_string()),
+            file_format: "ggml".to_string(),
+            download_size_bytes: Some(SIZE_BYTES),
+            required_files: vec!["ggml-large-v3-turbo-q5_0.bin".to_string()],
+        })],
+        ..whisper_turbo_model_descriptor()
+    }
+}
+
+fn whisper_rs_backend(artifact: ModelArtifactDescriptor) -> TranscriptionRuntimeBackendDescriptor {
     TranscriptionRuntimeBackendDescriptor {
         id: WHISPER_RS_BACKEND_ID.to_string(),
         label: "whisper.cpp".to_string(),
@@ -928,17 +1041,7 @@ fn whisper_rs_backend() -> TranscriptionRuntimeBackendDescriptor {
         available_in_app: true,
         availability_note: None,
         assets: ModelAssetSource::Files {
-            artifacts: vec![ModelArtifactDescriptor {
-                id: WHISPER_TURBO_GGML_ARTIFACT_ID.to_string(),
-                label: "Hugging Face".to_string(),
-                description: "GGML F16 weights for whisper-large-v3-turbo.".to_string(),
-                provider: "huggingface".to_string(),
-                repository: "ggerganov/whisper.cpp".to_string(),
-                revision: None,
-                file_format: "ggml".to_string(),
-                download_size_bytes: Some(1_620_000_000),
-                required_files: vec!["ggml-large-v3-turbo.bin".to_string()],
-            }],
+            artifacts: vec![artifact],
         },
     }
 }
@@ -949,6 +1052,10 @@ fn parakeet_tdt_06b_v3_model_descriptor() -> TranscriptionModelDescriptor {
         label: "TDT 0.6B v3".to_string(),
         localized_labels: Default::default(),
         description: "Multilingual Parakeet model (25 languages incl. French and English) with punctuation and capitalization. Quantized int8, CPU inference.".to_string(),
+        highlights: ModelHighlights {
+            strengths: vec![ModelStrength::FasterThanWhisper, ModelStrength::ManyLanguages],
+            limit: ModelLimit::MoreWrongWordsThanWhisper,
+        },
         download_size_bytes: Some(672_000_000),
         recommended_memory_bytes: Some(3_000_000_000),
         supported_languages: PARAKEET_TDT_06B_V3_LANGUAGES.map(String::from).to_vec(),
@@ -1141,6 +1248,52 @@ mod tests {
         assert_eq!(p.engine_id, WHISPER_ENGINE_ID);
         assert_eq!(p.model_id, WHISPER_MODEL_TURBO_ID);
         assert_eq!(p.backend_id, WHISPER_RS_BACKEND_ID);
+    }
+
+    // SOU-409 AC2, AC3: a profile saved without a model id gets the first one.
+    #[test]
+    fn whisper_offers_turbo_first_then_q5() {
+        let cat = transcription_engine_catalog();
+        let whisper = cat.iter().find(|e| e.id == WHISPER_ENGINE_ID).unwrap();
+        let ids: Vec<_> = whisper.models.iter().map(|m| m.id.as_str()).collect();
+        assert_eq!(ids, [WHISPER_MODEL_TURBO_ID, WHISPER_MODEL_TURBO_Q5_ID]);
+        let p = resolve_transcription_profile(Some(WHISPER_ENGINE_ID), None, None).unwrap();
+        assert_eq!(p.model_id, WHISPER_MODEL_TURBO_ID);
+    }
+
+    // SOU-409
+    #[test]
+    fn every_model_has_its_own_highlights() {
+        let catalog = transcription_engine_catalog();
+        let models: Vec<_> = catalog.iter().flat_map(|engine| &engine.models).collect();
+        for (index, model) in models.iter().enumerate() {
+            let strengths = &model.highlights.strengths;
+            assert!((1..=2).contains(&strengths.len()), "{}", model.id);
+            for other in &models[..index] {
+                assert_ne!(
+                    model.highlights, other.highlights,
+                    "{} {}",
+                    model.id, other.id
+                );
+            }
+        }
+    }
+
+    // SOU-409 AC1, AC2
+    #[test]
+    fn each_whisper_model_has_its_own_file() {
+        let artifact = |model| {
+            let profile =
+                resolve_transcription_profile(Some(WHISPER_ENGINE_ID), Some(model), None).unwrap();
+            resolve_transcription_artifact(&profile).unwrap()
+        };
+        let turbo = artifact(WHISPER_MODEL_TURBO_ID);
+        assert_eq!(turbo.required_files, ["ggml-large-v3-turbo.bin"]);
+        assert_eq!(turbo.download_size_bytes, Some(1_620_000_000));
+        let q5 = artifact(WHISPER_MODEL_TURBO_Q5_ID);
+        assert_eq!(q5.required_files, ["ggml-large-v3-turbo-q5_0.bin"]);
+        assert_eq!(q5.download_size_bytes, Some(574_041_195));
+        assert_ne!(q5.id, turbo.id);
     }
 
     #[test]

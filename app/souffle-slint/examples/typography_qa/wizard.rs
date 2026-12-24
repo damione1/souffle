@@ -2,9 +2,10 @@
 //! surfaces draw one state each. Without SOU276_SNAPSHOT the window is
 //! clickable: the buttons walk through the steps with simulated permissions,
 //! download and shortcut capture. Nothing is saved or requested from macOS.
-use super::{audio_ui, model, strings};
+use super::{audio_ui, model, model_ui, strings};
 use slint::{ComponentHandle, Model, SharedString, Timer, TimerMode};
-use souffle_lib::i18n::{UiLocale, language_name};
+use souffle_lib::engine::{KYUTAI_MODEL_2_6B_ID, TranscriptionCatalog};
+use souffle_lib::i18n::UiLocale;
 use souffle_slint::*;
 use std::{cell::Cell, rc::Rc, time::Duration};
 
@@ -30,6 +31,32 @@ fn step_index(step: OnboardingStep) -> usize {
 
 fn is_english(window: &MainWindow) -> bool {
     window.get_settings_locale() == AppLocale::En
+}
+
+/// The app's own catalogue, on SOU276_MODEL=<model id> or the default model.
+pub(super) fn catalog() -> TranscriptionCatalog {
+    let settings = souffle_lib::settings::AppSettings::default();
+    let mut catalog =
+        souffle_lib::commands::transcription_catalog_from_settings(&settings).unwrap();
+    if let Ok(id) = std::env::var("SOU276_MODEL") {
+        let selection = model_ui::list_available_model_options(&catalog)
+            .iter()
+            .find(|option| option.model_id == id)
+            .unwrap_or_else(|| panic!("SOU276_MODEL: {id} is not offered"))
+            .selection();
+        catalog.selected_engine_id = selection.engine_id;
+        catalog.selected_model_id = selection.model_id;
+        catalog.selected_backend_id = selection.backend_id;
+    }
+    catalog
+}
+
+fn select_model(window: &MainWindow, id: &str) {
+    let index = model_ui::list_available_model_options(&catalog())
+        .iter()
+        .position(|option| option.model_id == id)
+        .expect("the model is offered");
+    window.set_onboarding_selected_model_index(index as i32);
 }
 
 /// The rows `onboarding_ui::populate_permission_rows` sends. macOS never
@@ -95,23 +122,20 @@ pub(super) fn apply(window: &MainWindow, surface: &str) {
     window.set_onboarding_selected_device_index(0);
     window.set_onboarding_audio_level(0.6);
     window.set_onboarding_audio_levels(model(levels(0)));
-    window.set_onboarding_model_labels(strings(&["Kyutai STT 1B · FR + EN · streaming"]));
-    window.set_onboarding_model_ids(strings(&["kyutai"]));
-    window.set_onboarding_selected_model_index(0);
-    window
-        .global::<TranscriptionLabels>()
-        .on_languages_of(|_, locale| ModelLanguages {
-            summary: LanguageSummary::Names,
-            names: ["fr", "en"]
-                .map(|tag| language_name(tag, locale.into()))
-                .join(", ")
-                .into(),
-            total: 2,
-            understood: matches!(UiLocale::from(locale), UiLocale::Fr | UiLocale::En),
-        });
-    window
-        .global::<TranscriptionLabels>()
-        .on_download_megabytes_of(|_| 2400.);
+    let catalog = catalog();
+    let options = model_ui::list_available_model_options(&catalog);
+    let selected = model_ui::selected_profile(&catalog);
+    model_ui::populate_options(window, &catalog, 15, &[0, 15]);
+    window.set_onboarding_model_labels(model(
+        options
+            .iter()
+            .map(|option| option.label.as_str().into())
+            .collect(),
+    ));
+    window.set_onboarding_model_ids(model(
+        options.iter().map(|option| option.key().into()).collect(),
+    ));
+    select_model(window, &selected.model_id);
     window.set_onboarding_model_needs_download(true);
     window.set_onboarding_model_phase(ModelPhase::Pick);
     window.set_onboarding_toggle_shortcut_label(shortcut_label(window).into());
@@ -181,14 +205,13 @@ pub(super) fn apply(window: &MainWindow, surface: &str) {
         (OnboardingStep::Model, "") | (OnboardingStep::Model, "downloading") => downloading(),
         (OnboardingStep::Model, "pick") => {}
         (OnboardingStep::Model, "language-missing") => {
-            window.set_onboarding_model_labels(strings(&["Kyutai STT 2.6B · EN · streaming"]));
+            select_model(window, KYUTAI_MODEL_2_6B_ID);
+            // Every downloadable model knows English: force the state in that interface too.
             window
                 .global::<TranscriptionLabels>()
                 .on_languages_of(|_, locale| ModelLanguages {
-                    summary: LanguageSummary::Names,
-                    names: language_name("en", locale.into()).into(),
-                    total: 1,
                     understood: false,
+                    ..model_ui::model_languages(&["en".into()], locale.into())
                 });
         }
         (OnboardingStep::Model, "loading") => {

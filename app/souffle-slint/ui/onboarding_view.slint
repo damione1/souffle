@@ -5,6 +5,7 @@ import { LucideDevelopment } from "@kit-icons/development.slint";
 import { LucideCommunication } from "@kit-icons/communication.slint";
 import { LucideSecurity } from "@kit-icons/security.slint";
 import { CatalogPicker } from "components/catalog_picker.slint";
+import { ModelHighlightList, ModelPicker } from "components/model_choice.slint";
 import { ErrorLabels } from "components/error_labels.slint";
 import { ClosedSettingsPicker, SettingsOptions } from "components/settings/settings_options.slint";
 import { PermissionsStep, PermissionRow } from "components/onboarding/permissions_step.slint";
@@ -391,7 +392,7 @@ export component OnboardingView inherits Rectangle {
                                         typography: Typography.timeline-heading;
                                         color: Theme.text-muted;
                                     }
-                                    CatalogPicker {
+                                    ModelPicker {
                                         width: parent.width;
                                         model: root.model-labels;
                                         option-values: root.model-ids;
@@ -402,6 +403,10 @@ export component OnboardingView inherits Rectangle {
                                         trigger-elevation: ElevationLevel.xs;
                                         selected-index(index) => { root.model-picked(index); }
                                     }
+                                }
+                                // The ready step no longer names the model.
+                                if root.model-phase != ModelPhase.ready: ModelHighlightList {
+                                    model-id: root.model-ids[root.selected-model-index];
                                 }
                                 if root.languages-text != "" || root.download-size-text != "": model-details := AppText {
                                     text: root.languages-text + (root.languages-text != "" && root.download-size-text != "" ? " · " : "") + root.download-size-text;
