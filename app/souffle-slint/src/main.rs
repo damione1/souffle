@@ -629,7 +629,9 @@ fn stopped_by_sleep(handle: &AppHandle, meeting_id: &str) -> bool {
 }
 
 /// Loads a meeting and pushes it into MeetingDetail's properties - mirrors
-/// `controller.svelte.ts`'s `openMeeting`/`loadMeeting` effect.
+/// `controller.svelte.ts`'s `openMeeting`/`loadMeeting` effect. The notes are
+/// left out: a summary that arrives comes through here while the user may be
+/// typing, and only [`open_meeting_detail`] fills them.
 fn populate_meeting_detail(window: &MainWindow, handle: &AppHandle, meeting: &MeetingTranscript) {
     compression_ui::populate(window, meeting);
     window.set_active_meeting_id(meeting.id.clone().into());
@@ -646,8 +648,6 @@ fn populate_meeting_detail(window: &MainWindow, handle: &AppHandle, meeting: &Me
     window.set_meeting_detail_export_error("".into());
     window.set_meeting_detail_audio_export_error("".into());
     participants_ui::show_detail(window, &meeting.participants);
-    window.set_meeting_detail_notes(meeting.notes.clone().unwrap_or_default().into());
-    window.set_meeting_detail_notes_save_state(NotesSaveState::Idle);
     window.set_meeting_detail_transcript_segment_count(meeting.segments.len() as i32);
 
     let summary_text = meeting.summary.clone().unwrap_or_default();
@@ -1895,6 +1895,8 @@ fn open_meeting_detail(
     unmount_transcript(window, transcript_state);
     participants_ui::close_detail_editor(window);
     populate_meeting_detail(window, handle, &meeting);
+    window.set_meeting_detail_notes(meeting.notes.clone().unwrap_or_default().into());
+    window.set_meeting_detail_notes_save_state(NotesSaveState::Idle);
     if let Some(message) = unsaved_notes {
         window.set_meeting_detail_export_error(message);
     }
