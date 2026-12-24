@@ -112,6 +112,14 @@ impl Database {
             0
         };
 
+        // Step 1 stores the version a new database is created for; databases of
+        // former versions have 0. Until it is reached the creation is not
+        // finished, and the database is still new.
+        let created_for: i64 = conn
+            .pragma_query_value(None, "user_version", |row| row.get(0))
+            .map_err(|e| format!("Query the creation version: {e}"))?;
+        let created = current_version == 0 || current_version < created_for;
+
         if current_version < schema::SCHEMA_VERSION {
             let update_version_sql = format!("UPDATE {VERSION_TABLE} SET {VERSION} = ?1");
             info!(
@@ -134,7 +142,8 @@ impl Database {
                         [],
                     )
                     .map_err(|e| format!("Insert schema version row: {e}"))?;
-                    Ok(())
+                    tx.pragma_update(None, "user_version", schema::SCHEMA_VERSION)
+                        .map_err(|e| format!("Record the creation version: {e}"))
                 })?;
             }
 
@@ -330,7 +339,7 @@ impl Database {
             // A new database has no model to keep: it starts on the default.
             if current_version < 23 {
                 migration_step(&mut conn, 23, |tx| {
-                    if current_version == 0 {
+                    if created {
                         return Ok(());
                     }
                     schema::keep_kyutai_in_v23(tx)
@@ -339,7 +348,7 @@ impl Database {
             info!("Schema migration complete");
         }
 
-        Ok(current_version == 0)
+        Ok(created)
     }
 }
 

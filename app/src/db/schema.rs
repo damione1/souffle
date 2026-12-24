@@ -1478,7 +1478,7 @@ mod tests {
     }
 
     /// What step `.0` changes, as a query that is true once it ran. `.1` puts
-    /// in place the rows a step needs to have something to change.
+    /// in place what a step needs to have something to change.
     const STEPS: [(i64, &str, &str); super::SCHEMA_VERSION as usize] = [
         (1, "", "SELECT COUNT(*) FROM pragma_table_info('meetings')"),
         (
@@ -1580,7 +1580,7 @@ mod tests {
         ),
         (
             23,
-            "",
+            "PRAGMA user_version = 0",
             "SELECT COUNT(*) FROM settings WHERE key='transcription_engine_id' AND value='\"kyutai\"'",
         ),
     ];
@@ -1652,7 +1652,7 @@ mod tests {
         db.conn
             .lock()
             .unwrap()
-            .execute_batch("UPDATE schema_version SET version = 22")
+            .execute_batch("UPDATE schema_version SET version = 22; PRAGMA user_version = 0;")
             .unwrap();
     }
 
@@ -1666,6 +1666,27 @@ mod tests {
                 selected_model(&Database::open(&path).unwrap()),
                 WHISPER_TURBO
             );
+        }
+    }
+
+    // SOU-371 AC1: a first launch that was interrupted leaves no model to keep.
+    #[test]
+    fn a_new_profile_interrupted_at_any_step_still_starts_on_whisper() {
+        for version in 1..=super::SCHEMA_VERSION {
+            let dir = TempDir::new().unwrap();
+            let path = dir.path().join("test.db");
+            let conn = Connection::open(&path).unwrap();
+            conn.execute_batch(&create_schema_version()).unwrap();
+            fail_step(&conn, version);
+            assert!(Database::open(&path).is_err(), "v{version}");
+            let_steps_pass(&conn);
+            for _ in 0..2 {
+                assert_eq!(
+                    selected_model(&Database::open(&path).unwrap()),
+                    WHISPER_TURBO,
+                    "v{version}"
+                );
+            }
         }
     }
 

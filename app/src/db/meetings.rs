@@ -669,19 +669,23 @@ impl Database {
 
     pub fn save_meeting_notes(&self, id: &str, notes: Option<&str>) -> Result<(), String> {
         let conn = self.conn.acquire()?;
-        conn.execute(
-            &format!(
-                "UPDATE {MEETINGS}
+        let updated = conn
+            .execute(
+                &format!(
+                    "UPDATE {MEETINGS}
              SET {NOTES} = ?1,
                  {SUMMARY_IS_STALE} = CASE
                    WHEN {SUMMARY} IS NOT NULL AND {NOTES} IS DISTINCT FROM ?1 THEN 1
                    ELSE {SUMMARY_IS_STALE}
                  END
              WHERE {ID} = ?2"
-            ),
-            params![notes, id],
-        )
-        .map_err(|e| format!("Update meeting notes: {e}"))?;
+                ),
+                params![notes, id],
+            )
+            .map_err(|e| format!("Update meeting notes: {e}"))?;
+        if updated == 0 {
+            return Err("This meeting no longer exists".into());
+        }
         Ok(())
     }
 
@@ -1842,6 +1846,16 @@ mod tests {
         let loaded = db.load_meeting("m1").unwrap();
         assert_eq!(loaded.edited_transcript.as_deref(), Some("corrigé"));
         assert!(!loaded.summary_is_stale);
+    }
+
+    #[test]
+    fn save_meeting_notes_refuses_a_meeting_that_no_longer_exists() {
+        let (db, _dir) = test_db();
+        assert!(
+            db.save_meeting_notes("gone", Some("remember this"))
+                .is_err()
+        );
+        assert!(!db.meeting_exists("gone").unwrap());
     }
 
     #[test]
