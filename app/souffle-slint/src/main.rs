@@ -4989,6 +4989,9 @@ fn wire_callbacks(
             handle.next_dictation.previous_is_ending();
             paste_line.join()
         });
+        let stopped_by_sleep = (mode == RecordingMode::Meeting)
+            .then(|| wake_resume_ui::refuse(&handle))
+            .flatten();
         let started = dictation_started_for_stop.get();
         let focused_app = souffle_lib::commands::frontmost_app_name().unwrap_or(None);
         let weak = weak.clone();
@@ -4999,7 +5002,8 @@ fn wire_callbacks(
         souffle_lib::async_runtime::spawn(async move {
             let handle_for_refresh = handle.clone();
             if mode == RecordingMode::Meeting {
-                let stopped = match stop_meeting(handle.clone()).await {
+                let stopping = stop_meeting(handle.clone()).await;
+                let stopped = match stopping.or_else(|error| stopped_by_sleep.ok_or(error)) {
                     Ok(meeting_id) => {
                         let finalized = wait_for_meeting_finalization(&handle, &meeting_id).await;
                         Ok((meeting_id, finalized))

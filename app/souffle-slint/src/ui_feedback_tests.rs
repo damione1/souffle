@@ -8,6 +8,7 @@ use slint::platform::{
 use slint::{ComponentHandle, LogicalPosition};
 use souffle_lib::audio::{AudioInputDevice, InputPriority, KnownDevice, TransportType};
 use souffle_lib::engine::{Speaker, TranscriptionSegment};
+use souffle_lib::native::bridge::NativeAction;
 use souffle_lib::state::{AppState, MeetingAccumulator};
 use souffle_lib::state_machine::{AppStateMachine, FailureSource, StateAction};
 use std::cell::RefCell;
@@ -1493,12 +1494,35 @@ impl LiveSession {
         }
     }
 
-    fn refresh(&self) {
+    fn act(&self, action: NativeAction) {
         crate::dispatch_native_action(
             &self.window,
             &self.state,
             &crate::StartupPresentationGate::new(),
-            souffle_lib::native::bridge::NativeAction::RefreshRuntime,
+            action,
+        );
+    }
+
+    fn refresh(&self) {
+        self.act(NativeAction::RefreshRuntime);
+    }
+
+    /// The app's own callbacks.
+    fn wire(&self) {
+        let window = &self.window;
+        let cache =
+            crate::settings_values::SettingsCache::with_observed(window, Default::default());
+        let io =
+            crate::settings_io::SettingsIoCoordinator::new(Arc::clone(&self.state), cache.clone());
+        let drafts = crate::settings_drafts::SettingsDraftController::new(window, Rc::clone(&io));
+        crate::wire_callbacks(
+            window,
+            Arc::clone(&self.state),
+            crate::permissions_ui::PermissionController::new(window, Rc::default()),
+            cache,
+            io,
+            drafts,
+            Arc::new(Mutex::new(crate::live_transcript::LiveTranscript::new())),
         );
     }
 }
@@ -1560,21 +1584,8 @@ fn a_meeting_that_dies_while_it_stops_keeps_its_notes_too() {
 fn notes_typed_while_a_meeting_stops_are_stored() {
     alone(|| {
         let live = LiveSession::new(RecordingMode::Meeting);
+        live.wire();
         let window = &live.window;
-        let cache =
-            crate::settings_values::SettingsCache::with_observed(window, Default::default());
-        let io =
-            crate::settings_io::SettingsIoCoordinator::new(Arc::clone(&live.state), cache.clone());
-        let drafts = crate::settings_drafts::SettingsDraftController::new(window, Rc::clone(&io));
-        crate::wire_callbacks(
-            window,
-            Arc::clone(&live.state),
-            crate::permissions_ui::PermissionController::new(window, Rc::default()),
-            cache,
-            io,
-            drafts,
-            Arc::new(Mutex::new(crate::live_transcript::LiveTranscript::new())),
-        );
 
         window.set_live_notes("typed before the stop".into());
         window.invoke_stop_requested();
@@ -1584,6 +1595,43 @@ fn notes_typed_while_a_meeting_stops_are_stored() {
         });
         assert_eq!(window.get_meeting_status_message(), "");
         assert_eq!(window.get_meeting_detail_notes(), "typed during the stop");
+        let stored = live.state.db.load_meeting(LiveSession::MEETING).unwrap();
+        assert_eq!(stored.notes.as_deref(), Some("typed during the stop"));
+    });
+}
+
+/// A wake resumes the meeting that the sleep stopped (SOU-295), unless the
+/// user presses Stop while that stop still ends.
+#[test]
+fn a_meeting_stopped_as_the_mac_wakes_up_is_not_recorded_again() {
+    alone(|| {
+        let live = LiveSession::new(RecordingMode::Meeting);
+        live.wire();
+        let window = &live.window;
+        let resumes = Rc::new(std::cell::Cell::new(0));
+        let counter = Rc::clone(&resumes);
+        window.on_meeting_detail_resume(move || counter.set(counter.get() + 1));
+        let machine = || live.state.current_machine_state().unwrap();
+
+        let last_save = live.state.meeting_flush_lock.lock().unwrap();
+        souffle_lib::commands::handle_system_will_sleep(&live.state);
+        settle_until("the sleep stops the meeting", || {
+            matches!(machine(), AppStateMachine::Stopping { .. })
+        });
+        live.act(NativeAction::SystemWokeUp);
+        window.invoke_stop_requested();
+        window.set_live_notes("typed during the stop".into());
+        drop(last_save);
+        settle_until("the meeting is saved", || {
+            matches!(machine(), AppStateMachine::Ready { .. })
+        });
+        live.refresh();
+        settle_until("the recording view closes", || {
+            window.get_recording_mode() == RecordingMode::Idle
+        });
+
+        assert_eq!(resumes.get(), 0, "the user has ended this meeting");
+        assert_eq!(window.get_meeting_status_message(), "");
         let stored = live.state.db.load_meeting(LiveSession::MEETING).unwrap();
         assert_eq!(stored.notes.as_deref(), Some("typed during the stop"));
     });
