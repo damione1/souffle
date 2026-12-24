@@ -48,6 +48,7 @@ pub mod state;
 pub mod state_machine;
 pub mod style_proposal;
 pub mod summary;
+pub mod system_sleep;
 pub mod thread_qos;
 pub mod transcript;
 pub mod tray;

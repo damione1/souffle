@@ -68,6 +68,9 @@ pub enum NativeAction {
     /// Learning or its undo wrote to the dictionary or to the suggestions. The
     /// UI re-reads both lists, which Settings may be showing.
     DictionaryChanged,
+    /// The Mac is about to sleep. The UI ends the dictation in progress through
+    /// its own stop, which alone knows the text; it may only get to it on wake.
+    SystemWillSleep,
     /// The Mac woke from sleep (SOU-295). The UI checks
     /// `commands::peek_sleep_paused_meeting` and resumes the meeting the
     /// sleep stopped, the port of the Svelte-era `SystemWokeUp` event.

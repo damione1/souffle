@@ -41,6 +41,37 @@ impl EventLoopProxy for TestProxy {
     }
 }
 
+const ALONE: &str = "SOUFFLE_TEST_ALONE";
+
+fn is_alone() -> bool {
+    std::env::var_os(ALONE).is_some()
+}
+
+/// Runs a test body in a process of its own, where worker threads reach the
+/// window as they do in the app: the event loop they post to is process-wide.
+pub(crate) fn alone<F: FnOnce()>(test: F) {
+    if is_alone() {
+        return test();
+    }
+    let path = std::any::type_name::<F>();
+    let name = path
+        .strip_suffix("::{{closure}}")
+        .and_then(|path| path.split_once("::"))
+        .map(|(_crate, name)| name)
+        .expect("a closure written in the test itself");
+    let run = std::process::Command::new(std::env::current_exe().unwrap())
+        .args(["--exact", name, "--nocapture"])
+        .env(ALONE, "1")
+        .output()
+        .unwrap();
+    let said = String::from_utf8_lossy(&run.stdout);
+    assert!(
+        run.status.success() && said.contains("1 passed"),
+        "{name}: {said}{}",
+        String::from_utf8_lossy(&run.stderr)
+    );
+}
+
 struct TestPlatform {
     registering: std::cell::Cell<bool>,
 }
@@ -49,7 +80,7 @@ impl Platform for TestPlatform {
     /// None while the platform registers: that proxy would serve every test
     /// thread. Later calls ask for the one of this thread.
     fn new_event_loop_proxy(&self) -> Option<Box<dyn EventLoopProxy>> {
-        if self.registering.replace(false) {
+        if self.registering.replace(false) && !is_alone() {
             return None;
         }
         Some(Box::new(TestProxy(EVENTS.with(|events| events.0.clone()))))
@@ -1327,7 +1358,7 @@ pub(crate) fn state_in(directory: &std::path::Path) -> Arc<AppState> {
 }
 
 /// A database read ends on a worker thread.
-fn settle_until(what: &str, reached: impl Fn() -> bool) {
+pub(crate) fn settle_until(what: &str, reached: impl Fn() -> bool) {
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
     while !reached() {
         assert!(std::time::Instant::now() < deadline, "never: {what}");
@@ -1535,7 +1566,12 @@ fn a_dictation_that_dies_closes_its_view_and_keeps_its_text_for_recovery() {
         let stopped =
             souffle_lib::async_runtime::block_on(crate::stop_dictation(Arc::clone(&state)));
         let transcript = Arc::new(Mutex::new(crate::live_transcript::LiveTranscript::new()));
-        crate::settle_stopped_dictation(&weak.unwrap(), &transcript, stopped);
+        crate::settle_stopped_dictation(
+            &weak.unwrap(),
+            &transcript,
+            crate::DictationEndIntent::Finalize,
+            stopped,
+        );
     });
 
     live.state
