@@ -13,7 +13,7 @@ enum Source {
     Written,
 }
 
-/// What "personne" stands for.
+/// What "personne" or "quelqu'un" stands for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Personne {
     Nobody,
@@ -104,13 +104,14 @@ impl Clause {
     }
 
     fn personne(&self, index: usize) -> Option<Personne> {
-        (self.word(index) == "personne").then(|| {
-            if self.is_noun(index) || matches!(self.before(index, 1), "par" | "en") {
-                Personne::Somebody
-            } else {
-                Personne::Nobody
+        match self.word(index) {
+            "quelqu" => Some(Personne::Somebody),
+            "personne" if self.is_noun(index) || matches!(self.before(index, 1), "par" | "en") => {
+                Some(Personne::Somebody)
             }
-        })
+            "personne" => Some(Personne::Nobody),
+            _ => None,
+        }
     }
 
     /// Whether the word at `index` denies the words around it.
@@ -392,7 +393,7 @@ fn is_other_denial(word: &str, source: Source) -> bool {
     }
 }
 
-/// How often "personne" is `meaning`.
+/// How often `meaning` is said.
 fn count(clauses: &[Clause], meaning: Personne) -> usize {
     clauses
         .iter()

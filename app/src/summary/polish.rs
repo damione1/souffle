@@ -2688,6 +2688,19 @@ mod tests {
         }
     }
 
+    /// SOU-399 AC1
+    #[test]
+    fn nobody_never_becomes_somebody_with_another_verb() {
+        assert_every_style_pastes_the_dictation(&[(
+            "personne est venu au rendez-vous ce matin",
+            "Quelqu'un est passé au rendez-vous ce matin.",
+        )]);
+        assert_every_style_pastes_the_rewrite(&[(
+            "personne est venu mais quelqu'un a appelé ce matin",
+            "Personne n'est venu, mais quelqu'un a appelé ce matin.",
+        )]);
+    }
+
     /// SOU-399 AC5
     #[test]
     fn a_polite_rewording_without_the_negated_word_is_no_flip() {
