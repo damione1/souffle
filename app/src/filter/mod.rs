@@ -1,11 +1,12 @@
 mod audio_vad;
 pub use audio_vad::{SharedVadEngine, speech_span};
 pub(crate) mod learned_pair;
-mod lexicon;
+pub(crate) mod lexicon;
 pub mod pasted_zone;
 pub mod session_terms;
 pub mod soundex;
 mod text_dictionary;
+pub(crate) use text_dictionary::elision_len;
 pub(crate) mod text_filler;
 mod text_whitespace;
 
@@ -665,6 +666,19 @@ mod tests {
                 correct_dictation(dictionary.clone(), &word_by_word(&chain, dictated)),
                 expected
             );
+        }
+    }
+
+    /// SOU-393
+    #[test]
+    fn ordinary_words_close_to_an_alias_of_several_words_are_kept() {
+        let sentence = "Elle a visé le studio du premier étage.";
+        for pronunciation in [None, Some("vise studio")] {
+            let dictionary = vec![dictionary_entry("Visual Studio Code", pronunciation)];
+            let chain = dictionary_chain(dictionary.clone());
+            for live in [chain.apply(sentence), word_by_word(&chain, sentence)] {
+                assert_eq!(correct_dictation(dictionary.clone(), &live), sentence);
+            }
         }
     }
 
