@@ -30,6 +30,7 @@ pub mod meeting_access;
 pub mod models;
 mod modifier_shortcut;
 pub mod native;
+pub mod next_dictation;
 pub mod ort_runtime;
 pub mod paragraph_correction;
 pub mod participants;
