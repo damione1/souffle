@@ -12,9 +12,10 @@ use crate::settings::{
     PolishTemplateId,
 };
 
+use super::polish_fidelity::check_is_rewrite;
 use super::polish_prompt::{
-    REQUEST_REMINDERS, check_answer, closing_rule, polish_request, shipped_style_skip,
-    strip_answer_labels,
+    check_answer, closing_rule, latitude, polish_request, shipped_style_skip, strip_answer_labels,
+    strip_copied_instructions,
 };
 use super::polish_repair::repair_answer;
 use super::{
@@ -653,7 +654,7 @@ fn strip_prompt_leakage(output: &str, transcript: &str, prompt: &str) -> String 
     let said = marker_words(transcript);
     let prompt = marker_words(prompt);
     let mut cut = output.len();
-    for marker in PROMPT_LEAK_MARKERS.iter().chain(&REQUEST_REMINDERS) {
+    for marker in PROMPT_LEAK_MARKERS {
         if let Some(idx) = find_prompt_copy(output, marker, &said, &prompt) {
             cut = cut.min(idx);
         }
@@ -707,7 +708,7 @@ pub(super) fn normalized_words(text: &str) -> Vec<String> {
 }
 
 /// Returns whether a normalized token is removable speech filler.
-fn is_filler_word(word: &str) -> bool {
+pub(super) fn is_filler_word(word: &str) -> bool {
     matches!(word, "um" | "uh" | "erm" | "euh" | "hum" | "hmm" | "like")
 }
 
@@ -895,6 +896,23 @@ fn contains_negation(text: &str, words: &[String]) -> bool {
     words.iter().any(|word| is_explicit_negation_word(word))
         || words.windows(2).any(is_english_contraction)
         || (contains_french_n_apostrophe(text) && words.iter().any(|word| word == "n"))
+}
+
+/// Whether `answered` denies something and `said` nothing. "Ne" alone does not
+/// count: speech drops it, as in "j'ai plus le temps".
+pub(super) fn gains_negation(said: &[String], answered: &[String]) -> bool {
+    let denies = |words: &[String]| {
+        words
+            .iter()
+            .any(|word| word != "ne" && is_explicit_negation_word(word))
+            || words.windows(2).any(is_english_contraction)
+    };
+    // The recognizer may write "dont" for "don't".
+    let is_unmarked = |word: &String| {
+        word.strip_suffix('t')
+            .is_some_and(|stem| is_english_contraction(&[stem.to_string(), "t".to_string()]))
+    };
+    denies(answered) && !denies(said) && !said.iter().any(is_unmarked)
 }
 
 fn is_negation_component(word: &str) -> bool {
@@ -1460,6 +1478,10 @@ fn judge_polish_response(
         None => text,
     };
     let text = strip_prompt_leakage(&text, input, prompt);
+    let text = match instructed_in {
+        Some(language) => strip_copied_instructions(language, &text, input, prompt),
+        None => text,
+    };
     let text = match closing_rule(template_id, template_prompt) {
         Some(rule) => match repair_answer(rule, instructed_in, input, &text) {
             Ok(text) => text,
@@ -1477,6 +1499,11 @@ fn judge_polish_response(
     };
     if text.trim().is_empty() {
         return kept(PolishOutcome::Error(PolishFailure::EmptyResponse));
+    }
+    if let Some((latitude, language)) = latitude(template_id, template_prompt).zip(instructed_in)
+        && let Err(rejection) = check_is_rewrite(latitude, language, input, &text)
+    {
+        return kept(PolishOutcome::Rejected(rejection));
     }
     let outcome = if text.trim() == input.trim() {
         PolishOutcome::Unchanged
