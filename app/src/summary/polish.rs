@@ -2740,6 +2740,18 @@ mod tests {
         ]);
     }
 
+    /// SOU-377 AC6, SOU-388 AC6: one check accepts it, the next must too.
+    #[test]
+    fn thanks_may_be_written_out_by_a_style_that_rephrases() {
+        let said = "merci pour le fichier on se voit pour le point";
+        let answer = "Je vous remercie pour le fichier. Je pourrai vous voir pour le point.";
+        assert_eq!(
+            judge_shipped(TEMPLATE_EMAIL, said, answer),
+            (answer.to_string(), PolishOutcome::Changed)
+        );
+        assert_eq!(judge_shipped(TEMPLATE_CLEAN, said, answer).0, said);
+    }
+
     /// SOU-399 AC5
     #[test]
     fn a_polite_rewording_without_the_negated_word_is_no_flip() {

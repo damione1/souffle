@@ -220,11 +220,13 @@ fn keeps_opening(
     if words_that_stand(said).len() < said.len() {
         return true;
     }
-    let is_kept = is_among(opening, answered);
     let keeps_wording = match latitude {
         Latitude::Correct => true,
         Latitude::Rephrase => false,
     };
+    let is_thanks = |word: &String| word.starts_with("remerci");
+    let is_kept = is_among(opening, answered)
+        || (!keeps_wording && opening == "merci" && answered.iter().any(is_thanks));
     if keeps_wording && is_kept && is_content(new_opening) && !is_among(new_opening, said) {
         return false;
     }
