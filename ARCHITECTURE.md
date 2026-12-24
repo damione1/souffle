@@ -29,7 +29,7 @@ The backend does not know about Slint. The UI calls backend functions directly (
 | `state`, `state_machine` | `AppState` (every shared handle) and `AppStateMachine`, the single authority on what the app is doing. |
 | `audio` | Capture (`capture.rs`), system audio tap, mixer and echo cancellation, resampler, device watching, meeting recorder. |
 | `pipeline` | The engine actor (`actor.rs`) and its session modes, health and meeting idle detection. |
-| `engine` | The `TranscriptionEngine` trait and its implementations: Kyutai, Whisper, Parakeet, Apple Speech. |
+| `engine` | The `TranscriptionEngine` trait and its implementations: Kyutai, Whisper, Parakeet, Cohere, Apple Speech. |
 | `filter` | Audio filters (Silero VAD) and text filters (dictionary, fillers, whitespace). |
 | `commands` | Everything the UI can ask for: start and stop sessions, settings, meetings, models, data. |
 | `session` | What a recording session does below its commands: the capture and engine start and stop sequences, the per-segment callbacks, the stop a system sleep asks for. |
