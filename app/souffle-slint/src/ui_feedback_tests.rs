@@ -672,6 +672,7 @@ fn model_step() -> MainWindow {
             model_id: model_id.into(),
             backend_id: "backend".into(),
             label: model_id.into(),
+            advised_instead: None,
             highlights: souffle_lib::engine::ModelHighlights {
                 strengths: vec![
                     souffle_lib::engine::ModelStrength::LighterThanTurbo,
@@ -763,6 +764,7 @@ fn both_pickers_say_the_same_of_every_model() {
         "Kyutai STT 2.6B EN",
         "Whisper Large V3 Turbo",
         "Whisper Large V3 Turbo Q5",
+        "Parakeet Ultra",
         "Parakeet TDT 0.6B v3",
         "Cohere Transcribe 2.0 Nano",
     ] {
@@ -822,6 +824,118 @@ fn both_pickers_say_the_same_of_every_model() {
     );
     for row in rows.rows.iter() {
         assert_eq!(row.description.lines().count(), 2, "{}", row.label);
+    }
+}
+
+// SOU-425 AC4: both screens and the list mark v3 as deprecated and advise
+// Ultra, in each interface language, and say it of no other model.
+#[test]
+fn both_pickers_mark_parakeet_v3_as_deprecated_and_advise_ultra() {
+    use crate::{CatalogChoices, OnboardingStep, SettingsTab, model_ui};
+    use slint::Model;
+    use souffle_lib::engine::PARAKEET_MODEL_TDT_06B_V3_ID;
+    use souffle_lib::i18n::UiLocale;
+    let window = main_window();
+    let settings = souffle_lib::settings::AppSettings::default();
+    let mut catalog =
+        souffle_lib::commands::transcription_catalog_from_settings(&settings).unwrap();
+    let options = model_ui::list_available_model_options(&catalog);
+    model_ui::populate_options(&window, &catalog, 15, &[0, 15]);
+    window.set_onboarding_model_labels(window.get_settings_model_labels());
+    window.set_onboarding_model_ids(window.get_settings_model_ids());
+    window.set_onboarding_step(OnboardingStep::Model);
+    window.set_settings_tab(SettingsTab::Transcription);
+    window.set_settings_open(true);
+    for (locale, badge, advice, name) in [
+        (
+            UiLocale::En,
+            "Deprecated",
+            "We recommend Parakeet Ultra instead.",
+            "Parakeet TDT 0.6B v3 (deprecated)",
+        ),
+        (
+            UiLocale::Fr,
+            "Déprécié",
+            "Nous conseillons Parakeet Ultra à la place.",
+            "Parakeet TDT 0.6B v3 (déprécié)",
+        ),
+        (
+            UiLocale::De,
+            "Veraltet",
+            "Wir empfehlen stattdessen Parakeet Ultra.",
+            "Parakeet TDT 0.6B v3 (veraltet)",
+        ),
+        (
+            UiLocale::Es,
+            "Obsoleto",
+            "Recomendamos Parakeet Ultra en su lugar.",
+            "Parakeet TDT 0.6B v3 (obsoleto)",
+        ),
+        (
+            UiLocale::It,
+            "Obsoleto",
+            "Consigliamo Parakeet Ultra al suo posto.",
+            "Parakeet TDT 0.6B v3 (obsoleto)",
+        ),
+        (
+            UiLocale::PtBr,
+            "Descontinuado",
+            "Recomendamos o Parakeet Ultra no lugar dele.",
+            "Parakeet TDT 0.6B v3 (descontinuado)",
+        ),
+        (
+            UiLocale::Nl,
+            "Verouderd",
+            "We raden in plaats daarvan Parakeet Ultra aan.",
+            "Parakeet TDT 0.6B v3 (verouderd)",
+        ),
+        (
+            UiLocale::Pl,
+            "Przestarzały",
+            "Zamiast niego polecamy Parakeet Ultra.",
+            "Parakeet TDT 0.6B v3 (przestarzały)",
+        ),
+        (
+            UiLocale::Ru,
+            "Устарела",
+            "Вместо неё рекомендуем Parakeet Ultra.",
+            "Parakeet TDT 0.6B v3 (устарела)",
+        ),
+        (
+            UiLocale::Uk,
+            "Застаріла",
+            "Натомість радимо Parakeet Ultra.",
+            "Parakeet TDT 0.6B v3 (застаріла)",
+        ),
+    ] {
+        for (index, option) in options.iter().enumerate() {
+            let selection = option.selection();
+            catalog.selected_engine_id = selection.engine_id;
+            catalog.selected_model_id = selection.model_id;
+            catalog.selected_backend_id = selection.backend_id;
+            model_ui::populate_options(&window, &catalog, 15, &[0, 15]);
+            window.set_onboarding_selected_model_index(index as i32);
+            let deprecated = option.model_id == PARAKEET_MODEL_TDT_06B_V3_ID;
+            for wizard in [false, true] {
+                window.set_onboarding_open(wizard);
+                show_locale(&window, locale);
+                for text in [badge, advice] {
+                    let shown = count_labelled(&window, AccessibleRole::Text, text);
+                    let context = format!("{} {locale:?} wizard={wizard}: {text}", option.label);
+                    assert_eq!(shown, usize::from(deprecated), "{context}");
+                }
+            }
+            let rows = window.global::<CatalogChoices>().invoke_snapshot(
+                window.get_settings_model_labels(),
+                window.get_settings_model_ids(),
+                window.get_settings_selected_model_id(),
+                -1,
+            );
+            let row = rows.rows.row_data(index).unwrap();
+            let marked: Vec<_> = rows.rows.iter().filter(|row| row.label == name).collect();
+            assert_eq!(marked.len(), 1, "{locale:?}");
+            assert_eq!(row.label == name, deprecated, "{locale:?} {}", option.label);
+        }
     }
 }
 

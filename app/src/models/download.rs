@@ -630,6 +630,36 @@ mod tests {
         );
     }
 
+    // SOU-425 AC2
+    #[test]
+    fn parakeet_ultra_downloads_the_pinned_revision() {
+        use crate::engine::{
+            PARAKEET_ENGINE_ID, PARAKEET_MODEL_ULTRA_ID, resolve_transcription_artifact,
+            resolve_transcription_profile,
+        };
+        let profile = resolve_transcription_profile(
+            Some(PARAKEET_ENGINE_ID),
+            Some(PARAKEET_MODEL_ULTRA_ID),
+            None,
+        )
+        .unwrap();
+        let artifact = resolve_transcription_artifact(&profile).unwrap();
+        let urls: Vec<_> = artifact
+            .required_files
+            .iter()
+            .map(|file| hf_download_url(&artifact.repository, file, artifact.revision.as_deref()))
+            .collect();
+        let base = "https://huggingface.co/damgoe/parakeet-ultra-onnx-int8/resolve/3e80cb29da4443dcbbf81fb7c747ac288d9a69ef";
+        assert_eq!(
+            urls,
+            [
+                format!("{base}/encoder-model.int8.onnx"),
+                format!("{base}/decoder_joint-model.int8.onnx"),
+                format!("{base}/vocab.txt"),
+            ]
+        );
+    }
+
     // SOU-423 AC5
     #[test]
     fn cohere_nano_downloads_the_pinned_revision() {

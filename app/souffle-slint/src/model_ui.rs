@@ -10,7 +10,8 @@ use crate::{
 };
 use slint::{ComponentHandle, Model};
 use souffle_lib::engine::{
-    TranscriptionCatalog, TranscriptionModelDescriptor, TranscriptionProfileSelection,
+    ModelLifecycle, TranscriptionCatalog, TranscriptionEngineDescriptor,
+    TranscriptionModelDescriptor, TranscriptionProfileSelection,
     TranscriptionRuntimeBackendDescriptor, TranscriptionRuntimePhase,
 };
 use souffle_lib::i18n::{UiLocale, language_name};
@@ -23,6 +24,8 @@ pub struct FlatModelOption {
     pub model_id: String,
     pub backend_id: String,
     pub label: String,
+    /// Full name of the model to take instead, when this one is deprecated.
+    pub advised_instead: Option<String>,
     pub highlights: souffle_lib::engine::ModelHighlights,
     /// Language tags, as the catalogue gives them.
     pub languages: Vec<String>,
@@ -63,6 +66,27 @@ pub fn model_available(model: &TranscriptionModelDescriptor) -> bool {
     model.available_in_app && model.backends.iter().any(backend_available)
 }
 
+fn full_name(
+    engine: &TranscriptionEngineDescriptor,
+    model: &TranscriptionModelDescriptor,
+) -> String {
+    format!("{} {}", engine.label, model.label)
+}
+
+fn advised_instead(
+    engine: &TranscriptionEngineDescriptor,
+    model: &TranscriptionModelDescriptor,
+) -> Option<String> {
+    match &model.lifecycle {
+        ModelLifecycle::Current => None,
+        ModelLifecycle::Deprecated { advised_model_id } => engine
+            .models
+            .iter()
+            .find(|candidate| candidate.id == *advised_model_id)
+            .map(|advised| full_name(engine, advised)),
+    }
+}
+
 /// Port of `listAvailableModelOptions()`.
 pub fn list_available_model_options(catalog: &TranscriptionCatalog) -> Vec<FlatModelOption> {
     catalog
@@ -82,8 +106,9 @@ pub fn list_available_model_options(catalog: &TranscriptionCatalog) -> Vec<FlatM
                         label: if engine.id == souffle_lib::engine::APPLE_SPEECH_ENGINE_ID {
                             "__APPLE_SPEECH_SYSTEM__".into()
                         } else {
-                            format!("{} {}", engine.label, model.label)
+                            full_name(engine, model)
                         },
+                        advised_instead: advised_instead(engine, model),
                         highlights: model.highlights.clone(),
                         languages: model.supported_languages.clone(),
                         download_size_bytes: model.download_size_bytes,
@@ -158,6 +183,16 @@ pub fn wire_model_details(window: &MainWindow, options: &[FlatModelOption]) {
                 limit: *limit,
                 languages: *languages,
             })
+            .unwrap_or_default()
+    });
+    let advised: HashMap<String, String> = options
+        .iter()
+        .filter_map(|option| Some((option.key(), option.advised_instead.clone()?)))
+        .collect();
+    labels.on_advised_instead_of(move |model| {
+        advised
+            .get(model.as_str())
+            .map(Into::into)
             .unwrap_or_default()
     });
     // Decimal megabytes, the unit of every download size in the app.
@@ -482,7 +517,8 @@ mod tests {
     fn each_model_understands_exactly_its_interface_languages() {
         use souffle_lib::engine::{
             COHERE_MODEL_TRANSCRIBE_2_NANO_ID, KYUTAI_MODEL_2_6B_ID, KYUTAI_MODEL_ID,
-            PARAKEET_MODEL_TDT_06B_V3_ID, WHISPER_MODEL_TURBO_ID, WHISPER_MODEL_TURBO_Q5_ID,
+            PARAKEET_MODEL_TDT_06B_V3_ID, PARAKEET_MODEL_ULTRA_ID, WHISPER_MODEL_TURBO_ID,
+            WHISPER_MODEL_TURBO_Q5_ID,
         };
         let catalog = souffle_lib::commands::transcription_catalog_from_settings(
             &souffle_lib::settings::AppSettings::default(),
@@ -498,6 +534,7 @@ mod tests {
             (KYUTAI_MODEL_2_6B_ID, &[UiLocale::En]),
             (WHISPER_MODEL_TURBO_ID, &UiLocale::ALL),
             (WHISPER_MODEL_TURBO_Q5_ID, &UiLocale::ALL),
+            (PARAKEET_MODEL_ULTRA_ID, &UiLocale::ALL),
             (PARAKEET_MODEL_TDT_06B_V3_ID, &UiLocale::ALL),
             (COHERE_MODEL_TRANSCRIBE_2_NANO_ID, &without_russian),
         ] {

@@ -1253,8 +1253,24 @@ msgid "transcription.model.limit.moreWrongWordsThanWhisper"
 msgstr "Więcej błędnych słów niż Whisper w naszych testach"
 
 #: ui/components/transcription_labels.slint
+msgid "transcription.model.limit.fewerLanguagesThanWhisper"
+msgstr "Mniej języków niż Whisper"
+
+#: ui/components/transcription_labels.slint
 msgid "transcription.model.limit.macLanguageOnly"
 msgstr "Jeden język naraz, ten z twojego Maca"
+
+#: ui/components/model_choice.slint
+msgid "transcription.model.deprecated"
+msgstr "Przestarzały"
+
+#: ui/components/model_choice.slint
+msgid "transcription.model.deprecated.advice"
+msgstr "Zamiast niego polecamy {}."
+
+#: ui/components/transcription_labels.slint
+msgid "transcription.model.deprecated.name"
+msgstr "{} (przestarzały)"
 
 #: ui/components/transcription_labels.slint
 msgid "transcription.model.limit.noRussianAndMaySwitchLanguage"

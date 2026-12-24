@@ -20,6 +20,7 @@ pub const WHISPER_ENGINE_ID: &str = "whisper";
 pub const WHISPER_MODEL_TURBO_ID: &str = "turbo";
 pub const WHISPER_MODEL_TURBO_Q5_ID: &str = "turbo-q5";
 pub const PARAKEET_ENGINE_ID: &str = "parakeet";
+pub const PARAKEET_MODEL_ULTRA_ID: &str = "parakeet-ultra";
 pub const PARAKEET_MODEL_TDT_06B_V3_ID: &str = "parakeet-tdt-0.6b-v3";
 pub const COHERE_ENGINE_ID: &str = "cohere";
 pub const COHERE_MODEL_TRANSCRIBE_2_NANO_ID: &str = "transcribe-2.0-nano";
@@ -41,6 +42,7 @@ const KYUTAI_1B_CANDLE_ARTIFACT_ID: &str = "hf-candle-stt-1b-en-fr";
 const KYUTAI_2_6B_CANDLE_ARTIFACT_ID: &str = "hf-candle-stt-2-6b-en";
 const WHISPER_TURBO_GGML_ARTIFACT_ID: &str = "hf-ggml-large-v3-turbo";
 const WHISPER_TURBO_Q5_GGML_ARTIFACT_ID: &str = "hf-ggml-large-v3-turbo-q5-0";
+const PARAKEET_ULTRA_ONNX_ARTIFACT_ID: &str = "hf-onnx-parakeet-ultra";
 const PARAKEET_TDT_06B_V3_ONNX_ARTIFACT_ID: &str = "hf-onnx-parakeet-tdt-0-6b-v3";
 const COHERE_TRANSCRIBE_2_NANO_ONNX_ARTIFACT_ID: &str = "hf-onnx-cohere-transcribe-2-0-nano";
 
@@ -56,7 +58,8 @@ const WHISPER_LARGE_V3_LANGUAGES: [&str; 100] = [
     "ha", "ba", "jw", "su", "yue",
 ];
 
-/// The languages of https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3
+/// The languages of https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3, which
+/// are also those of https://huggingface.co/moondream/parakeet-ultra
 const PARAKEET_TDT_06B_V3_LANGUAGES: [&str; 25] = [
     "bg", "hr", "cs", "da", "nl", "en", "et", "fi", "fr", "de", "el", "hu", "it", "lv", "lt", "mt",
     "pl", "pt", "ro", "sk", "sl", "es", "sv", "ru", "uk",
@@ -201,6 +204,8 @@ pub struct TranscriptionModelDescriptor {
     #[serde(default)]
     pub localized_labels: std::collections::BTreeMap<String, String>,
     pub description: String,
+    #[serde(default)]
+    pub lifecycle: ModelLifecycle,
     pub highlights: ModelHighlights,
     pub download_size_bytes: Option<u64>,
     pub recommended_memory_bytes: Option<u64>,
@@ -213,6 +218,17 @@ pub struct TranscriptionModelDescriptor {
     pub unavailable_reason: Option<TranscriptionUnavailableReason>,
     pub backends: Vec<TranscriptionRuntimeBackendDescriptor>,
     pub recommended_backend_id: String,
+}
+
+/// Whether the app still advises a model. A deprecated one can still be
+/// downloaded and used, and a saved choice keeps it.
+#[derive(Debug, Clone, Default, serde::Serialize, serde::Deserialize, PartialEq, Eq)]
+#[serde(tag = "status", rename_all = "snake_case")]
+pub enum ModelLifecycle {
+    #[default]
+    Current,
+    /// `advised_model_id` is a model of the same engine.
+    Deprecated { advised_model_id: String },
 }
 
 /// What both model pickers say of a model: one or two strengths, the most
@@ -241,7 +257,8 @@ pub enum ModelStrength {
     /// Measured on short dictations, SOU-409: 873 MB against 2,004 MB.
     LessMemoryThanTurbo,
     /// Measured, SOU-409: median of 0.9 s with the model load, against 2.1 s
-    /// for Turbo already loaded.
+    /// for Turbo already loaded. Ultra, SOU-425: median of 0.7 s on seven
+    /// sounds, against 3.2 s for Turbo, both with the model load.
     FasterThanWhisper,
     ManagedByMacos,
 }
@@ -258,6 +275,8 @@ pub enum ModelLimit {
     SlowerAndMaySkipSentences,
     /// Measured on the same sounds, build cd9bbe1c: 3.4% against 2.3%.
     MoreWrongWordsThanWhisper,
+    /// 25 against 100, from their `supported_languages`.
+    FewerLanguagesThanWhisper,
     MacLanguageOnly,
     /// Model card for the languages. Measured, SOU-412: 3 of 65 sounds under
     /// 4 s came out in another language.
@@ -590,7 +609,10 @@ pub fn transcription_engine_catalog() -> Vec<TranscriptionEngineDescriptor> {
             id: PARAKEET_ENGINE_ID.to_string(),
             label: "Parakeet".to_string(),
             description: "NVIDIA speech recognition family with fast multilingual transcription, punctuation, and capitalization.".to_string(),
-            models: vec![parakeet_tdt_06b_v3_model_descriptor()],
+            models: vec![
+                parakeet_ultra_model_descriptor(),
+                parakeet_tdt_06b_v3_model_descriptor(),
+            ],
         },
         TranscriptionEngineDescriptor {
             id: COHERE_ENGINE_ID.to_string(),
@@ -640,12 +662,15 @@ pub fn resolve_transcription_profile(
     let model_id = model_id
         .map(str::trim)
         .filter(|value| !value.is_empty())
-        .unwrap_or_else(|| {
-            engine
+        .unwrap_or_else(|| match engine.id.as_str() {
+            // Listed after Ultra, but the engine alone has always meant v3: a
+            // saved engine without a model must not change model by itself.
+            PARAKEET_ENGINE_ID => PARAKEET_MODEL_TDT_06B_V3_ID,
+            _ => engine
                 .models
                 .first()
                 .map(|model| model.id.as_str())
-                .unwrap_or(DEFAULT_MODEL_ID)
+                .unwrap_or(DEFAULT_MODEL_ID),
         });
     let model = engine
         .models
@@ -819,6 +844,7 @@ fn apple_speech_model_for_availability(
         description:
             "Assets managed by macOS; installation may be required. No app-managed model download."
                 .into(),
+        lifecycle: ModelLifecycle::Current,
         highlights: ModelHighlights {
             strengths: vec![
                 ModelStrength::WritesWhileSpeaking,
@@ -878,6 +904,7 @@ fn kyutai_1b_model_descriptor() -> TranscriptionModelDescriptor {
         localized_labels: Default::default(),
         description: "Fast Kyutai streaming model tuned for French and English dictation."
             .to_string(),
+        lifecycle: ModelLifecycle::Current,
         highlights: ModelHighlights {
             strengths: vec![ModelStrength::WritesWhileSpeaking],
             limit: ModelLimit::FrenchAndEnglishOnly,
@@ -907,6 +934,7 @@ fn kyutai_2_6b_model_descriptor() -> TranscriptionModelDescriptor {
         localized_labels: Default::default(),
         description: "Larger Kyutai streaming model optimized for English. This checkpoint has no pause detector, so uninterrupted speech can lose about 2.5 seconds every 28 seconds unless a quiet gap lets the cache refresh."
             .to_string(),
+        lifecycle: ModelLifecycle::Current,
         highlights: ModelHighlights {
             strengths: vec![ModelStrength::LargeEnglishModel, ModelStrength::WritesWhileSpeaking],
             limit: ModelLimit::HeavyAndMaySkipWords,
@@ -984,6 +1012,7 @@ fn whisper_turbo_model_descriptor() -> TranscriptionModelDescriptor {
         description:
             "Fast multilingual Whisper model. Batch transcription with Metal acceleration."
                 .to_string(),
+        lifecycle: ModelLifecycle::Current,
         highlights: ModelHighlights {
             strengths: vec![ModelStrength::FewWrongWords, ModelStrength::ManyLanguages],
             limit: ModelLimit::HeavierThanQ5,
@@ -1030,6 +1059,7 @@ fn whisper_turbo_q5_model_descriptor() -> TranscriptionModelDescriptor {
         description:
             "Smaller download of Large V3 Turbo, with 5-bit weights. Batch transcription with Metal acceleration."
                 .to_string(),
+        lifecycle: ModelLifecycle::Current,
         highlights: ModelHighlights {
             strengths: vec![ModelStrength::LighterThanTurbo, ModelStrength::LessMemoryThanTurbo],
             limit: ModelLimit::SlowerAndMaySkipSentences,
@@ -1067,12 +1097,41 @@ fn whisper_rs_backend(artifact: ModelArtifactDescriptor) -> TranscriptionRuntime
     }
 }
 
+/// The same architecture, vocabulary and files as v3, with other weights.
+fn parakeet_ultra_model_descriptor() -> TranscriptionModelDescriptor {
+    const SIZE_BYTES: u64 = 632_049_297;
+    TranscriptionModelDescriptor {
+        id: PARAKEET_MODEL_ULTRA_ID.to_string(),
+        label: "Ultra".to_string(),
+        description: "Parakeet v3 post-trained by Moondream (25 languages incl. French and English) with punctuation and capitalization. Quantized int8, CPU inference.".to_string(),
+        lifecycle: ModelLifecycle::Current,
+        highlights: ModelHighlights {
+            strengths: vec![ModelStrength::FasterThanWhisper, ModelStrength::ManyLanguages],
+            limit: ModelLimit::FewerLanguagesThanWhisper,
+        },
+        download_size_bytes: Some(SIZE_BYTES),
+        backends: vec![parakeet_ort_backend(ModelArtifactDescriptor {
+            id: PARAKEET_ULTRA_ONNX_ARTIFACT_ID.to_string(),
+            description: "Unofficial ONNX conversion (int8) of Moondream Parakeet Ultra. Credits in docs/licenses/parakeet-CC-BY-4.0.md."
+                .to_string(),
+            repository: "damgoe/parakeet-ultra-onnx-int8".to_string(),
+            revision: Some("3e80cb29da4443dcbbf81fb7c747ac288d9a69ef".to_string()),
+            download_size_bytes: Some(SIZE_BYTES),
+            ..parakeet_tdt_06b_v3_artifact()
+        })],
+        ..parakeet_tdt_06b_v3_model_descriptor()
+    }
+}
+
 fn parakeet_tdt_06b_v3_model_descriptor() -> TranscriptionModelDescriptor {
     TranscriptionModelDescriptor {
         id: PARAKEET_MODEL_TDT_06B_V3_ID.to_string(),
         label: "TDT 0.6B v3".to_string(),
         localized_labels: Default::default(),
         description: "Multilingual Parakeet model (25 languages incl. French and English) with punctuation and capitalization. Quantized int8, CPU inference.".to_string(),
+        lifecycle: ModelLifecycle::Deprecated {
+            advised_model_id: PARAKEET_MODEL_ULTRA_ID.to_string(),
+        },
         highlights: ModelHighlights {
             strengths: vec![ModelStrength::FasterThanWhisper, ModelStrength::ManyLanguages],
             limit: ModelLimit::MoreWrongWordsThanWhisper,
@@ -1094,13 +1153,33 @@ fn parakeet_tdt_06b_v3_model_descriptor() -> TranscriptionModelDescriptor {
         },
         available_in_app: true,
         availability_note: None,
-        backends: vec![parakeet_ort_backend()],
+        backends: vec![parakeet_ort_backend(parakeet_tdt_06b_v3_artifact())],
         unavailable_reason: None,
         recommended_backend_id: ORT_BACKEND_ID.to_string(),
     }
 }
 
-fn parakeet_ort_backend() -> TranscriptionRuntimeBackendDescriptor {
+fn parakeet_tdt_06b_v3_artifact() -> ModelArtifactDescriptor {
+    ModelArtifactDescriptor {
+        id: PARAKEET_TDT_06B_V3_ONNX_ARTIFACT_ID.to_string(),
+        label: "Hugging Face".to_string(),
+        description: "Community ONNX export (int8) of NVIDIA parakeet-tdt-0.6b-v3.".to_string(),
+        provider: "huggingface".to_string(),
+        repository: "istupakov/parakeet-tdt-0.6b-v3-onnx".to_string(),
+        revision: None,
+        file_format: "onnx".to_string(),
+        download_size_bytes: Some(672_000_000),
+        required_files: vec![
+            "encoder-model.int8.onnx".to_string(),
+            "decoder_joint-model.int8.onnx".to_string(),
+            "vocab.txt".to_string(),
+        ],
+    }
+}
+
+fn parakeet_ort_backend(
+    artifact: ModelArtifactDescriptor,
+) -> TranscriptionRuntimeBackendDescriptor {
     TranscriptionRuntimeBackendDescriptor {
         id: ORT_BACKEND_ID.to_string(),
         label: "ONNX Runtime".to_string(),
@@ -1110,22 +1189,7 @@ fn parakeet_ort_backend() -> TranscriptionRuntimeBackendDescriptor {
         available_in_app: true,
         availability_note: None,
         assets: ModelAssetSource::Files {
-            artifacts: vec![ModelArtifactDescriptor {
-                id: PARAKEET_TDT_06B_V3_ONNX_ARTIFACT_ID.to_string(),
-                label: "Hugging Face".to_string(),
-                description: "Community ONNX export (int8) of NVIDIA parakeet-tdt-0.6b-v3."
-                    .to_string(),
-                provider: "huggingface".to_string(),
-                repository: "istupakov/parakeet-tdt-0.6b-v3-onnx".to_string(),
-                revision: None,
-                file_format: "onnx".to_string(),
-                download_size_bytes: Some(672_000_000),
-                required_files: vec![
-                    "encoder-model.int8.onnx".to_string(),
-                    "decoder_joint-model.int8.onnx".to_string(),
-                    "vocab.txt".to_string(),
-                ],
-            }],
+            artifacts: vec![artifact],
         },
     }
 }
@@ -1247,6 +1311,40 @@ mod tests {
             whisper_turbo_model_descriptor().supported_languages,
             runtime
         );
+    }
+
+    // SOU-425 AC1, AC4, AC5
+    #[test]
+    fn parakeet_offers_ultra_first_and_only_deprecates_v3() {
+        let catalog = transcription_engine_catalog();
+        let parakeet = catalog.iter().find(|e| e.id == PARAKEET_ENGINE_ID).unwrap();
+        let ids: Vec<_> = parakeet.models.iter().map(|m| m.id.as_str()).collect();
+        assert_eq!(ids, [PARAKEET_MODEL_ULTRA_ID, PARAKEET_MODEL_TDT_06B_V3_ID]);
+        for model in catalog.iter().flat_map(|engine| &engine.models) {
+            let expected = if model.id == PARAKEET_MODEL_TDT_06B_V3_ID {
+                ModelLifecycle::Deprecated {
+                    advised_model_id: PARAKEET_MODEL_ULTRA_ID.into(),
+                }
+            } else {
+                ModelLifecycle::Current
+            };
+            assert_eq!(model.lifecycle, expected, "{}", model.id);
+        }
+        assert_eq!(
+            default_transcription_profile().model_id,
+            WHISPER_MODEL_TURBO_ID
+        );
+    }
+
+    // SOU-425 AC3, AC6
+    #[test]
+    fn parakeet_v3_stays_selectable_and_is_what_the_engine_alone_means() {
+        for model in [Some(PARAKEET_MODEL_TDT_06B_V3_ID), Some(""), None] {
+            let profile =
+                resolve_transcription_profile(Some(PARAKEET_ENGINE_ID), model, None).unwrap();
+            assert_eq!(profile.model_id, PARAKEET_MODEL_TDT_06B_V3_ID, "{model:?}");
+            assert!(create_engine(&profile).is_ok());
+        }
     }
 
     #[test]
@@ -1735,6 +1833,12 @@ mod tests {
             resolve_transcription_profile(
                 Some(PARAKEET_ENGINE_ID),
                 Some(PARAKEET_MODEL_TDT_06B_V3_ID),
+                Some(ORT_BACKEND_ID),
+            )
+            .unwrap(),
+            resolve_transcription_profile(
+                Some(PARAKEET_ENGINE_ID),
+                Some(PARAKEET_MODEL_ULTRA_ID),
                 Some(ORT_BACKEND_ID),
             )
             .unwrap(),

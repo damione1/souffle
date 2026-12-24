@@ -1,5 +1,5 @@
 import { AppText, Typography } from "@typography";
-import { KitIcon, KitThemeContext } from "@kit";
+import { KitBadge, KitIcon, KitThemeContext, Tone } from "@kit";
 import { LucideMath } from "@kit-icons/math.slint";
 import { CatalogPicker } from "catalog_picker.slint";
 import { ModelHighlights, TranscriptionLabels } from "transcription_labels.slint";
@@ -43,7 +43,32 @@ component HighlightLine inherits HorizontalLayout {
 export component ModelHighlightList inherits VerticalLayout {
     in property <string> model-id;
     property <ModelHighlights> highlights: TranscriptionLabels.highlights-of(root.model-id);
+    property <string> advised-instead: TranscriptionLabels.advised-instead-of(root.model-id);
     spacing: 4px;
+    if root.advised-instead != "": HorizontalLayout {
+        spacing: 8px;
+        padding-bottom: 4px;
+        VerticalLayout {
+            horizontal-stretch: 0;
+            alignment: center;
+            KitBadge {
+                text: @tr("transcription.model.deprecated");
+                tone: Tone.warning;
+                subtle: true;
+                preferred-height: 24px;
+            }
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            AppText {
+                text: @tr("transcription.model.deprecated.advice", root.advised-instead);
+                typography: Typography.hint;
+                color: Theme.text-secondary;
+                wrap: word-wrap;
+            }
+        }
+    }
     for strength in root.highlights.strengths: HighlightLine {
         strength: true;
         text: TranscriptionLabels.strength-label(strength, root.highlights.languages);
