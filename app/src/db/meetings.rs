@@ -403,8 +403,9 @@ impl Database {
     /// segments) are deleted unless audio was already recorded for them, in
     /// which case the header is kept so `get_meeting_audio` can still find
     /// it: a finalized header with no transcript is more useful than an
-    /// orphaned `.ogg` no `meetings` row points to. Everything else gets its
-    /// crashed session closed off and `ended_at`/`duration_seconds`
+    /// orphaned `.ogg` no `meetings` row points to. Notes keep a meeting too:
+    /// they exist nowhere else. Everything else gets its crashed session closed
+    /// off and `ended_at`/`duration_seconds`
     /// recomputed from the full session list, then is rewritten (which also
     /// rebuilds FTS). Returns the number of meetings salvaged. This global
     /// recovery runs at startup before runtime actions are available. Runtime
@@ -457,7 +458,11 @@ impl Database {
             return Ok(0);
         }
         if meeting.segments.is_empty() {
-            if !has_recorded_audio(id)? {
+            let has_notes = meeting
+                .notes
+                .as_deref()
+                .is_some_and(|notes| !notes.trim().is_empty());
+            if !has_recorded_audio(id)? && !has_notes {
                 self.delete_meeting(id)?;
                 return Ok(0);
             }
@@ -1726,6 +1731,38 @@ mod tests {
         let recovered = db.recover_unfinished_meetings_with(&|_| Ok(false)).unwrap();
         assert_eq!(recovered, 0, "a pruned shell is not a salvaged meeting");
         assert!(!db.meeting_exists(id).unwrap(), "empty shell pruned");
+    }
+
+    /// SOU-397: a crash before the first words, or a resume that fails.
+    #[test]
+    fn recover_unfinished_keeps_a_meeting_that_only_has_notes() {
+        let (db, _dir) = test_db();
+        let no_audio = |_: &str| Ok(false);
+        for (id, notes) in [("typed", Some("call Camille")), ("blank", Some("  \n"))] {
+            let mut shell = sample_meeting(id);
+            shell.segments.clear();
+            shell.ended_at = None;
+            shell.notes = notes.map(str::to_string);
+            db.upsert_meeting_header(&shell).unwrap();
+        }
+
+        assert_eq!(db.recover_unfinished_meetings_with(&no_audio).unwrap(), 1);
+        assert!(!db.meeting_exists("blank").unwrap(), "nothing was typed");
+        let kept = db.load_meeting("typed").unwrap();
+        assert_eq!(kept.notes.as_deref(), Some("call Camille"));
+        assert!(kept.ended_at.is_some(), "it is over");
+
+        let mut resumed = kept;
+        resumed.ended_at = None;
+        db.upsert_meeting_header(&resumed).unwrap();
+        assert_eq!(
+            db.recover_unfinished_meeting_with("typed", &no_audio)
+                .unwrap(),
+            1
+        );
+        let kept = db.load_meeting("typed").unwrap();
+        assert_eq!(kept.notes.as_deref(), Some("call Camille"));
+        assert!(kept.ended_at.is_some());
     }
 
     #[test]
