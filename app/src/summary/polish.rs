@@ -1,6 +1,8 @@
 use std::collections::HashSet;
+use std::sync::OnceLock;
 use std::time::Instant;
 
+use regex::Regex;
 use serde::Deserialize;
 use unicode_normalization::{UnicodeNormalization, char::is_combining_mark};
 
@@ -727,6 +729,18 @@ pub(super) fn starts_with_self_correction(words: &[String]) -> bool {
                     | ("never", "mind")
             )
     )
+}
+
+/// The text before and after the last command that takes something back,
+/// whatever marks the recognizer put in it: "non, attends".
+pub(super) fn split_at_last_self_correction(text: &str) -> Option<(&str, &str)> {
+    static WORD: OnceLock<Regex> = OnceLock::new();
+    let word = WORD.get_or_init(|| Regex::new(r"[\p{L}\p{N}]+").expect("word regex"));
+    let words: Vec<_> = word.find_iter(text).collect();
+    let command = words.windows(2).rev().find(|pair| {
+        starts_with_self_correction(&[pair[0], pair[1]].map(|word| word.as_str().to_lowercase()))
+    })?;
+    Some((&text[..command[0].start()], &text[command[1].end()..]))
 }
 
 /// Recognizes a standalone correction command with no replacement content.
@@ -2602,6 +2616,48 @@ mod tests {
         assert_every_style_pastes_the_dictation(&[
             ("combien font douze fois quinze", "Cela fait 180."),
             ("how much is twelve times fifteen", "That makes 180."),
+        ]);
+    }
+
+    /// SOU-388 AC6, SOU-399 AC5: the recognizers write "Non, pardon,".
+    #[test]
+    fn a_negation_taken_back_between_commas_may_go() {
+        let said = "Il vient pas lundi, non, pardon, il vient mardi matin.";
+        assert_every_style_pastes_the_rewrite(&[
+            (said, "Il vient mardi matin."),
+            // What Apple Intelligence answers.
+            (said, "Il ne vient pas lundi, il vient mardi matin."),
+            (
+                "Il vient pas mardi. Non, attends, il vient mardi matin.",
+                "Il vient mardi matin.",
+            ),
+        ]);
+        let bare = "il vient pas lundi non pardon il vient mardi matin";
+        for said in [said, bare] {
+            assert_every_style_pastes_the_dictation(&[
+                (said, "Il ne vient pas mardi matin."),
+                (said, "Il vient lundi, il ne vient pas mardi matin."),
+                (said, "Il ne vient pas mardi matin, il vient lundi."),
+            ]);
+        }
+    }
+
+    /// SOU-399 AC1, AC2
+    #[test]
+    fn a_correction_takes_back_no_negation_said_earlier() {
+        assert_every_style_pastes_the_dictation(&[
+            (
+                "Personne est venu hier. On se voit jeudi, non attends, vendredi.",
+                "Une personne est venue hier. On se voit vendredi.",
+            ),
+            (
+                "personne est venu hier on se voit jeudi non attends vendredi",
+                "Une personne est venue hier, on se voit vendredi.",
+            ),
+            (
+                "Il vient pas à la réunion. On se voit jeudi, non attends, vendredi.",
+                "Il vient à la réunion. On se voit vendredi.",
+            ),
         ]);
     }
 
