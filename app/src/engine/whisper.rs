@@ -402,6 +402,10 @@ impl TranscriptionEngine for WhisperEngine {
         super::batch_windows::VAD_HOLD_SECONDS
     }
 
+    fn emission_delay_seconds(&self) -> f64 {
+        super::batch_windows::MAX_CUT_SECONDS
+    }
+
     fn normalize_text(&self, text: &str) -> String {
         strip_special_tokens(text)
     }

@@ -977,25 +977,7 @@ impl EngineActor {
                 duration_ms = filters_start.elapsed().as_millis(),
                 "Audio filter chain built"
             );
-            // Bounded window (in engine frames) to keep feeding the engine
-            // after VAD gates speech, so the emission-delayed tail word
-            // drains instead of staying stuck behind the next utterance.
-            let drain_window_frames = vad_hold_frames(
-                (engine.emission_delay_seconds() + 0.5).max(engine.minimum_vad_hold_seconds()),
-                sample_rate,
-                info.audio.chunk_size_samples,
-            );
-            let lookback_frames = vad_hold_frames(
-                VAD_LOOKBACK_SECONDS.max(engine.minimum_vad_hold_seconds()),
-                sample_rate,
-                info.audio.chunk_size_samples,
-            );
-            Box::new(SingleMode::new(
-                audio_filters,
-                drain_window_frames,
-                lookback_frames,
-                sample_rate,
-            ))
+            Box::new(SingleMode::for_engine(audio_filters, engine.as_ref()))
         };
 
         // Capture already started while setup ran (SOU-260). Claiming this
@@ -1338,6 +1320,26 @@ struct SingleMode {
 }
 
 impl SingleMode {
+    fn for_engine(audio_filters: AudioFilterChain, engine: &dyn TranscriptionEngine) -> Self {
+        let audio = engine.audio_requirements();
+        let hold_frames =
+            |seconds| vad_hold_frames(seconds, audio.sample_rate_hz, audio.chunk_size_samples);
+        // Bounded window (in engine frames) to keep feeding the engine
+        // after VAD gates speech, so the emission-delayed tail word
+        // drains instead of staying stuck behind the next utterance.
+        let drain_window_frames = hold_frames(
+            (engine.emission_delay_seconds() + 0.5).max(engine.minimum_vad_hold_seconds()),
+        );
+        let lookback_frames =
+            hold_frames(VAD_LOOKBACK_SECONDS.max(engine.minimum_vad_hold_seconds()));
+        Self::new(
+            audio_filters,
+            drain_window_frames,
+            lookback_frames,
+            audio.sample_rate_hz,
+        )
+    }
+
     fn new(
         audio_filters: AudioFilterChain,
         drain_window_frames: usize,
@@ -5151,6 +5153,53 @@ mod tests {
         let segments = mode.step(&mut engine, chunk_size).unwrap();
         assert!(segments.is_some());
         assert_eq!(segments.unwrap()[0].text, "speech");
+    }
+
+    /// The noise of a room can hide a pause from the window cutter. A word said
+    /// before it must be final before the gate closes: from then on the silence
+    /// that is dropped is added to the time of whatever comes out.
+    #[test]
+    fn a_word_said_before_a_long_noisy_pause_keeps_its_time() {
+        use crate::engine::TranscriptionEngine;
+        use crate::engine::mock::BatchSourceDecoder;
+
+        let tone = |amplitude: f32| -> Vec<f32> {
+            (0..1600)
+                .map(|i| (i as f32 * 0.4).sin() * amplitude)
+                .collect()
+        };
+        let word = tone(0.03);
+        let noise = [&tone(0.003)[..800], &tone(0.01)[..800]].concat();
+        for engine in [
+            Box::new(crate::engine::whisper::WhisperEngine::new()) as Box<dyn TranscriptionEngine>,
+            Box::new(crate::engine::parakeet::ParakeetEngine::new()),
+        ] {
+            let speech = Arc::new(std::sync::atomic::AtomicBool::new(true));
+            let chain = crate::filter::AudioFilterChain::new(vec![Box::new(ToggleVad(
+                Arc::clone(&speech),
+            ))]);
+            let mut mode = SingleMode::for_engine(chain, engine.as_ref());
+            let mut decoder = BatchSourceDecoder::mono(Instant::now());
+            decoder.set_preview_enabled(false);
+            let mut finals = Vec::new();
+            for (frames, said, samples) in
+                [(10, true, &word), (600, false, &noise), (70, true, &word)]
+            {
+                speech.store(said, Ordering::SeqCst);
+                for _ in 0..frames {
+                    mode.ingest(AudioChunk {
+                        queue_permit: None,
+                        session_id: 1,
+                        samples: samples.clone(),
+                        captured_at: Instant::now(),
+                        speaker: None,
+                    });
+                    finals.extend(mode.step(&mut decoder, 1600).unwrap().unwrap_or_default());
+                }
+            }
+            assert!(mode.vad_evicted > 0, "the pause outlasts what is replayed");
+            assert_eq!(finals[0].start_time, 0.0);
+        }
     }
 
     #[test]
