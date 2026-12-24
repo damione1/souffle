@@ -34,7 +34,7 @@ const DICTATION_ENTROPY_THRESHOLD: f32 = 2.8;
 const DICTATION_LOGPROB_THRESHOLD: f32 = -1.25;
 
 /// From this probability on, a detected language is trusted over the one heard
-/// before. Single words and noisy windows are misread well below it, and a
+/// before. Below it a single word or a noisy window is often misread, and a
 /// window decoded in the wrong language comes out translated.
 const SURE_LANGUAGE_PROBABILITY: f32 = 0.9;
 
