@@ -9,6 +9,7 @@ use super::dictation_language::{OpeningWord, opening_word};
 use super::polish::{
     gains_negation, is_filler_word, normalized_words, starts_with_self_correction,
 };
+use super::polish_polarity::{flips_negation, says_nobody};
 use crate::filter::learned_pair::PHONETIC_SIMILARITY_FLOOR;
 use crate::lid::LanguageCode;
 
@@ -52,7 +53,7 @@ fn is_content(word: &str) -> bool {
 
 /// `word`, another form of it, or the way it was heard: "GitHub" is among
 /// "guite hub".
-fn is_among(word: &str, words: &[String]) -> bool {
+pub(super) fn is_among(word: &str, words: &[String]) -> bool {
     if words.iter().any(|other| other == word) {
         return true;
     }
@@ -84,11 +85,14 @@ pub(super) fn check_is_rewrite(
     if answered.is_empty() {
         return Ok(());
     }
+    if language == LanguageCode::Fr && said != answered && flips_negation(transcript, answer) {
+        return Err(PolishRejection::ContentDropped);
+    }
     let is_rewrite = keeps_opening(latitude, language, transcript, &said, answer, &answered)
         && (said == answered
             || (keeps_the_words(&said, &answered)
                 && adds_little(latitude, &said, &answered)
-                && keeps_question_and_polarity(transcript, &said, answer, &answered)));
+                && keeps_question_and_polarity(language, transcript, &said, answer, &answered)));
     if is_rewrite {
         Ok(())
     } else {
@@ -120,13 +124,15 @@ fn adds_little(latitude: Latitude, said: &[String], answered: &[String]) -> bool
 /// A question that became a statement was answered, and a "not" nobody said is
 /// a refusal.
 fn keeps_question_and_polarity(
+    language: LanguageCode,
     transcript: &str,
     said: &[String],
     answer: &str,
     answered: &[String],
 ) -> bool {
     let answers_question = transcript.contains('?') && !answer.contains('?');
-    !answers_question && !gains_negation(said, answered)
+    let says_nobody = language == LanguageCode::Fr && says_nobody(transcript);
+    !answers_question && (says_nobody || !gains_negation(said, answered))
 }
 
 /// A request opens on its verb: "Résume" is neither "Veuillez résumer" nor

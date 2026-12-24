@@ -1516,12 +1516,13 @@ fn judge_polish_response(
 #[cfg(test)]
 mod tests {
     use super::{
-        PROMPT_LEAK_MARKERS, SUPERSEDED_CLEAN_PROMPTS, TEMPLATE_BULLETS, TEMPLATE_CLEAN,
-        TEMPLATE_EMAIL, TEMPLATE_NO_FILLERS, build_polish_user_prompt, clamp_polish_expansion,
-        default_polish_templates, early_polish_dictation_result, effective_template_prompt,
-        guard_polish_content, is_blank_for_polish, is_own_app_name, judge_polish_response,
-        merge_polish_templates, parse_polish_response, polish_request, strip_invisible_chars,
-        strip_prompt_leakage, superseded_default_prompts,
+        PROMPT_LEAK_MARKERS, SUPERSEDED_CLEAN_PROMPTS, TEMPLATE_BULLETS, TEMPLATE_CHAT,
+        TEMPLATE_CLEAN, TEMPLATE_CODE, TEMPLATE_EMAIL, TEMPLATE_NO_FILLERS,
+        build_polish_user_prompt, clamp_polish_expansion, default_polish_templates,
+        early_polish_dictation_result, effective_template_prompt, guard_polish_content,
+        is_blank_for_polish, is_own_app_name, judge_polish_response, merge_polish_templates,
+        parse_polish_response, polish_request, strip_invisible_chars, strip_prompt_leakage,
+        superseded_default_prompts,
     };
     use crate::filter::DictionaryEntry;
     use crate::lid::LanguageCode;
@@ -2406,6 +2407,180 @@ mod tests {
             input,
             raw,
         )
+    }
+
+    const SHIPPED: [&str; 6] = [
+        TEMPLATE_CLEAN,
+        TEMPLATE_EMAIL,
+        TEMPLATE_BULLETS,
+        TEMPLATE_NO_FILLERS,
+        TEMPLATE_CHAT,
+        TEMPLATE_CODE,
+    ];
+
+    fn assert_every_style_pastes_the_dictation(cases: &[(&str, &str)]) {
+        for (input, answer) in cases {
+            for style in SHIPPED {
+                let (text, outcome) = judge_shipped(style, input, answer);
+                assert_eq!(text, *input, "{style}: {answer}");
+                assert!(
+                    matches!(outcome, PolishOutcome::Rejected(_)),
+                    "{style}: {answer}"
+                );
+            }
+        }
+    }
+
+    fn assert_every_style_pastes_the_rewrite(cases: &[(&str, &str)]) {
+        for (input, answer) in cases {
+            for style in SHIPPED {
+                assert_eq!(
+                    judge_shipped(style, input, answer),
+                    ((*answer).to_string(), PolishOutcome::Changed),
+                    "{style}: {input}"
+                );
+            }
+        }
+    }
+
+    /// SOU-399 AC1, AC4
+    #[test]
+    fn nobody_never_becomes_somebody() {
+        assert_every_style_pastes_the_dictation(&[
+            (
+                "personne est venu au rendez-vous on fait quoi maintenant",
+                "Une personne est venue au rendez-vous, on fait quoi maintenant ?",
+            ),
+            (
+                "personne est venu au rendez-vous on fait quoi maintenant",
+                "Quelqu'un est venu au rendez-vous, on fait quoi maintenant ?",
+            ),
+            (
+                "personne est venu ce matin j'ai pas compris pourquoi",
+                "Une personne est venue ce matin, je n'ai pas compris pourquoi.",
+            ),
+            (
+                "j'ai pas le temps ce matin et personne a répondu au téléphone",
+                "Je n'ai pas le temps ce matin et une personne a répondu au téléphone.",
+            ),
+        ]);
+    }
+
+    /// SOU-399 AC1, AC5
+    #[test]
+    fn nobody_may_be_written_in_full() {
+        assert_every_style_pastes_the_rewrite(&[
+            (
+                "personne est venu au rendez-vous on fait quoi maintenant",
+                "Personne n'est venu au rendez-vous, on fait quoi maintenant ?",
+            ),
+            (
+                "personne à part Paul est venu au rendez-vous",
+                "Personne, à part Paul, n'est venu au rendez-vous.",
+            ),
+        ]);
+    }
+
+    /// SOU-399 AC1, AC5
+    #[test]
+    fn a_style_that_rephrases_may_say_nobody_in_other_words() {
+        for style in [TEMPLATE_EMAIL, TEMPLATE_BULLETS, TEMPLATE_CHAT] {
+            let answer = "Aucune personne n'est venue au rendez-vous ce matin.";
+            assert_eq!(
+                judge_shipped(style, "personne est venu au rendez-vous ce matin", answer),
+                (answer.to_string(), PolishOutcome::Changed)
+            );
+        }
+    }
+
+    /// SOU-399 AC2, AC4
+    #[test]
+    fn a_negation_said_without_ne_never_becomes_an_affirmation() {
+        assert_every_style_pastes_the_dictation(&[
+            (
+                "j'ai rien vu dans le dossier partagé",
+                "J'ai vu dans le dossier partagé.",
+            ),
+            (
+                "il vient pas à la réunion de demain",
+                "Il vient à la réunion de demain.",
+            ),
+            (
+                "y a aucun problème avec la livraison",
+                "Il y a un problème avec la livraison.",
+            ),
+            (
+                "je l'ai pas vu ce matin j'ai pas le temps de chercher",
+                "Je l'ai vu ce matin, je n'ai pas le temps de chercher.",
+            ),
+            (
+                "on peut pas livrer la commande lundi matin",
+                "On peut livrer la commande lundi matin.",
+            ),
+        ]);
+    }
+
+    /// SOU-399 AC2, AC5
+    #[test]
+    fn a_negation_said_without_ne_may_be_written_in_full() {
+        assert_every_style_pastes_the_rewrite(&[
+            (
+                "j'ai rien vu dans le dossier partagé",
+                "Je n'ai rien vu dans le dossier partagé.",
+            ),
+            (
+                "il vient pas à la réunion de demain",
+                "Il ne vient pas à la réunion de demain.",
+            ),
+            (
+                "y a aucun problème avec la livraison",
+                "Il n'y a aucun problème avec la livraison.",
+            ),
+            (
+                "ce matin rien a changé dans le dossier partagé",
+                "Ce matin, rien n'a changé dans le dossier partagé.",
+            ),
+        ]);
+    }
+
+    /// SOU-399 AC3
+    #[test]
+    fn somebody_never_becomes_nobody() {
+        assert_every_style_pastes_the_dictation(&[
+            (
+                "une personne est venue au rendez-vous ce matin",
+                "Personne n'est venu au rendez-vous ce matin.",
+            ),
+            (
+                "cette personne est venue ce matin j'ai pas pu la voir",
+                "Personne n'est venu ce matin, je n'ai pas pu la voir.",
+            ),
+        ]);
+        assert_every_style_pastes_the_rewrite(&[
+            (
+                "une personne est venue au rendez-vous ce matin",
+                "Une personne est venue au rendez-vous ce matin.",
+            ),
+            (
+                "cette personne est venue ce matin j'ai pas pu la voir",
+                "Cette personne est venue ce matin, je n'ai pas pu la voir.",
+            ),
+            (
+                "la même personne est venue et on compte dix euros par personne",
+                "La même personne est venue et on compte 10 euros par personne.",
+            ),
+        ]);
+    }
+
+    /// SOU-399 AC5
+    #[test]
+    fn a_polite_rewording_without_the_negated_word_is_no_flip() {
+        let (text, outcome) = judge_shipped(
+            TEMPLATE_EMAIL,
+            "n'oublie pas de rappeler le plombier et de lui demander combien ça va coûter",
+            "Veuillez rappeler le plombier et lui demander combien cela va coûter.",
+        );
+        assert_eq!(outcome, PolishOutcome::Changed, "{text}");
     }
 
     #[test]
