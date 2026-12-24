@@ -46,6 +46,10 @@ fn spelled_out(text: &str) -> Vec<String> {
             let elided = token
                 .strip_prefix(['n', 'N'])
                 .and_then(|rest| rest.strip_prefix(['\'', '’']));
+            // Without its accent it would be the article.
+            if token.to_lowercase() == "là" {
+                return vec!["là".to_string()];
+            }
             let mut words = normalized_words(elided.unwrap_or(token));
             if elided.is_some() {
                 words.insert(0, "ne".to_string());
@@ -122,13 +126,8 @@ impl Clause {
     /// Whether the clause denies something, in any wording.
     fn denies(&self, source: Source) -> bool {
         (0..self.words.len()).any(|index| {
-            self.is_denial(index)
-                || match self.word(index) {
-                    "ne" | "ni" | "non" | "sans" | "nul" | "nulle" | "guere" | "impossible"
-                    | "incapable" | "inutile" | "absent" | "absente" | "manque" | "ignore" => true,
-                    "plus" => source == Source::Dictated,
-                    _ => false,
-                }
+            let word = self.word(index);
+            word == "ne" || self.is_denial(index) || is_other_denial(word, source)
         })
     }
 
@@ -158,9 +157,15 @@ impl Clause {
             .rev()
             .map(String::as_str)
             .find(|word| !is_grammar(word));
+        // "Y en a pas": nothing more follows, or only the next clause.
+        let has_object = self.words[index.saturating_sub(3)..index]
+            .iter()
+            .any(|word| word == "en");
         let after = self.words[index + 1..]
             .iter()
-            .map(String::as_str)
+            .enumerate()
+            .take_while(|(distance, word)| !has_object && !is_subject(word, *distance))
+            .map(|(_, word)| word.as_str())
             .find(|word| !is_grammar(word) && !is_auxiliary(word) && !is_modal(word));
         let verb = before.filter(|word| !is_auxiliary(word));
         match self.word(index) {
@@ -177,6 +182,16 @@ impl Clause {
                 None => after.into_iter().collect(),
             },
         }
+    }
+}
+
+/// Opens another clause, `distance` words after a negation. "Personne nous a
+/// appelés" has an object there.
+fn is_subject(word: &str, distance: usize) -> bool {
+    match word {
+        "je" | "j" | "tu" | "il" | "ils" | "elle" | "elles" | "on" => true,
+        "nous" | "vous" => distance > 0,
+        _ => false,
     }
 }
 
@@ -256,8 +271,6 @@ fn is_grammar(word: &str) -> bool {
                 | "leur"
                 | "en"
                 | "ce"
-                | "ca"
-                | "cela"
                 | "de"
                 | "du"
                 | "des"
@@ -287,7 +300,6 @@ fn is_grammar(word: &str) -> bool {
                 | "par"
                 | "dans"
                 | "avec"
-                | "bien"
                 | "encore"
                 | "forcement"
                 | "meme"
@@ -362,6 +374,16 @@ fn is_modal(word: &str) -> bool {
     )
 }
 
+/// Denies as well, but is not looked for: a rewrite may drop it for good.
+fn is_other_denial(word: &str, source: Source) -> bool {
+    match word {
+        "ni" | "non" | "sans" | "nul" | "nulle" | "guere" | "impossible" | "incapable"
+        | "inutile" | "absent" | "absente" | "manque" | "ignore" => true,
+        "plus" => source == Source::Dictated,
+        _ => false,
+    }
+}
+
 /// How often "personne" is `meaning`.
 fn count(clauses: &[Clause], meaning: Personne) -> usize {
     clauses
@@ -377,13 +399,31 @@ fn count(clauses: &[Clause], meaning: Personne) -> usize {
 fn affirms_what_was_denied(denying: &[Clause], other: &[Clause], source: Source) -> bool {
     // "Personne, à part Paul, n'est venu" puts the verb in another clause.
     let keeps_nobody = count(other, Personne::Nobody) >= count(denying, Personne::Nobody);
+    // "Y en a pas" names nothing to look for.
+    let denials = |clause: &Clause| {
+        (0..clause.words.len())
+            .filter(|index| clause.is_denial(*index))
+            .count()
+    };
+    let wordings = |clause: &Clause| {
+        (0..clause.words.len())
+            .filter(|index| {
+                clause.is_denial(*index) || is_other_denial(clause.word(*index), source)
+            })
+            .count()
+    };
+    let loses_a_denial =
+        other.iter().map(wordings).sum::<usize>() < denying.iter().map(denials).sum::<usize>();
     denying.iter().any(|clause| {
         (0..clause.words.len())
             .filter(|index| clause.is_denial(*index))
             .filter(|index| !(keeps_nobody && clause.word(*index) == "personne"))
             .any(|index| {
-                let denied: Vec<bool> = clause
-                    .denied(index)
+                let words = clause.denied(index);
+                if words.is_empty() {
+                    return loses_a_denial;
+                }
+                let denied: Vec<bool> = words
                     .into_iter()
                     .flat_map(|word| {
                         other
@@ -489,6 +529,71 @@ mod tests {
             ("fais le premier pas demain", "Fais demain le premier pas."),
         ] {
             assert!(!flips_negation(said, written), "{said} / {written}");
+        }
+    }
+
+    /// A dictation without punctuation runs one clause into the next.
+    #[test]
+    fn the_next_clause_says_nothing_of_a_negation() {
+        for (said, written) in [
+            (
+                "il est pas là je le rappelle demain",
+                "Il n'est pas là, je le rappelle demain.",
+            ),
+            (
+                "il est pas là marc arrive demain",
+                "Il n'est pas là, Marc arrive demain.",
+            ),
+            (
+                "y en a pas on doit en commander",
+                "Il n'y en a pas, on doit en commander.",
+            ),
+            (
+                "y en a pas marc doit en commander",
+                "Il n'y en a pas, Marc doit en commander.",
+            ),
+            (
+                "c'est pas ça je voulais dire lundi",
+                "Ce n'est pas ça, je voulais dire lundi.",
+            ),
+            (
+                "j'en vois aucun tu peux regarder",
+                "Je n'en vois aucun, tu peux regarder.",
+            ),
+            (
+                "c'est pas bien marc doit le savoir",
+                "Ce n'est pas bien, Marc doit le savoir.",
+            ),
+            (
+                "personne nous a rappelés on attend",
+                "Personne ne nous a rappelés, on attend.",
+            ),
+        ] {
+            assert!(!flips_negation(said, written), "{said} / {written}");
+        }
+        for (said, written) in [
+            (
+                "il est pas là je le rappelle demain",
+                "Il est là, je le rappelle demain.",
+            ),
+            (
+                "y en a pas on doit en commander",
+                "Il y en a, on doit en commander.",
+            ),
+            (
+                "c'est pas ça je voulais dire lundi",
+                "C'est ça, je voulais dire lundi.",
+            ),
+            (
+                "j'en vois aucun tu peux regarder",
+                "J'en vois un, tu peux regarder.",
+            ),
+            (
+                "personne nous a rappelés on attend",
+                "On nous a rappelés, on attend.",
+            ),
+        ] {
+            assert!(flips_negation(said, written), "{said} / {written}");
         }
     }
 
