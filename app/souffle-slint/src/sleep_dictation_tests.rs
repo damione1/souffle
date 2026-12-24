@@ -10,7 +10,7 @@ use souffle_lib::engine::{
 };
 use souffle_lib::native::bridge::NativeAction;
 use souffle_lib::settings::AppSettings;
-use souffle_lib::state::AppState;
+use souffle_lib::state::{AppState, AudioCommand};
 use souffle_lib::state_machine::AppStateMachine;
 use std::cell::Cell;
 use std::rc::Rc;
@@ -51,7 +51,7 @@ struct Dictation {
     microphone: crossbeam_channel::Sender<AudioMessage>,
     starts: Rc<Cell<u32>>,
     /// Kept open: a stop fails once the capture thread is gone.
-    _capture: crossbeam_channel::Receiver<souffle_lib::state::AudioCommand>,
+    capture: crossbeam_channel::Receiver<AudioCommand>,
     _dir: tempfile::TempDir,
 }
 
@@ -143,7 +143,7 @@ impl Dictation {
             live,
             microphone,
             starts: Rc::default(),
-            _capture: capture,
+            capture,
             _dir: dir,
         }
     }
@@ -211,6 +211,31 @@ impl Dictation {
         self.microphone
             .send(AudioMessage::EndOfStream { session_id })
             .unwrap();
+    }
+
+    /// Plays the capture thread: a stop ends the audio of the open session.
+    fn wait_for_the_microphone_to_close(&self) {
+        let open = Cell::new(None);
+        settle_until("the microphone closes", || {
+            match self.capture.try_recv() {
+                Ok(AudioCommand::Start { session_id, .. }) => open.set(Some(session_id)),
+                Ok(AudioCommand::Stop) => {
+                    if let Some(session_id) = open.take() {
+                        self.finish_the_drain(session_id);
+                        return true;
+                    }
+                }
+                Ok(
+                    AudioCommand::ConfirmStart { .. }
+                    | AudioCommand::Discard { .. }
+                    | AudioCommand::SetClamshellDevice(_)
+                    | AudioCommand::SetInputPolicy { .. }
+                    | AudioCommand::RefreshInputRoute,
+                )
+                | Err(_) => {}
+            }
+            false
+        });
     }
 
     fn wait_for_the_view_to_close(&self) {
@@ -459,6 +484,39 @@ fn a_dictation_asked_for_after_a_sleep_is_pasted() {
         });
         assert_eq!(*INSERTED.lock().unwrap(), [ALL_WORDS]);
         assert_eq!(dictation.history(), [ALL_WORDS]);
+    });
+}
+
+/// SOU-389 AC5: Escape, pressed for a dictation that waits, can land once it
+/// starts, before or after the engine has answered.
+#[test]
+fn an_escape_during_the_start_closes_the_microphone_and_pastes_nothing() {
+    alone(|| {
+        for engine_answered in [false, true] {
+            let dictation = Dictation::at_rest(hearing_engine());
+            let at_rest = Arc::strong_count(&dictation.state);
+            dictation.act(NativeAction::ToggleDictation);
+            if engine_answered {
+                // The interface has not heard of it yet.
+                while !matches!(
+                    dictation.state.current_machine_state().unwrap(),
+                    AppStateMachine::RecordingDictation { .. }
+                ) {
+                    std::thread::yield_now();
+                }
+                dictation.send_speech();
+            }
+            dictation.act(NativeAction::CancelDictation);
+
+            dictation.wait_for_the_microphone_to_close();
+            dictation.wait_for_the_view_to_close();
+            settle_until("every task of the dictation is over", || {
+                Arc::strong_count(&dictation.state) == at_rest
+            });
+            assert_eq!(dictation.window.get_dictation_recovery_text(), "");
+            assert!(dictation.history().is_empty());
+            assert!(INSERTED.lock().unwrap().is_empty());
+        }
     });
 }
 

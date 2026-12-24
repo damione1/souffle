@@ -4832,6 +4832,11 @@ fn wire_callbacks(
     let dictation_hud_for_start = Arc::clone(&dictation_hud);
     let dictation_started = Rc::new(Cell::new(tauri_handle.system_sleep.mark()));
     let dictation_started_for_stop = Rc::clone(&dictation_started);
+    // Escape landed while the dictation was starting: the stop replayed once
+    // it has started discards it.
+    let discard_start = Rc::new(Cell::new(false));
+    let discard_start_for_stop = Rc::clone(&discard_start);
+    let discard_start_for_cancel = Rc::clone(&discard_start);
     window.on_dictate_requested(move || {
         let Some(window) = weak.upgrade() else {
             return;
@@ -4840,6 +4845,7 @@ fn wire_callbacks(
             return;
         }
         dictation_started.set(handle.system_sleep.mark());
+        discard_start.set(false);
         let focused_app = souffle_lib::commands::frontmost_app_name().unwrap_or(None);
         show_recording_starting(
             &window,
@@ -4961,6 +4967,13 @@ fn wire_callbacks(
                     }
                 });
             }
+            return;
+        }
+        if discard_start_for_stop.take()
+            && let Some(current) = weak.upgrade()
+            && current.get_recording_mode() == RecordingMode::Dictation
+        {
+            current.invoke_cancel_dictation_requested();
             return;
         }
         if stop_in_flight_for_request.swap(true, Ordering::AcqRel) {
@@ -5204,6 +5217,14 @@ fn wire_callbacks(
     let value_cancel = live_state.clone();
     let dictation_hud_for_cancel = Arc::clone(&dictation_hud);
     window.on_cancel_dictation_requested(move || {
+        if let Some(current) = weak.upgrade()
+            && current.get_recording_starting()
+            && current.get_recording_mode() == RecordingMode::Dictation
+        {
+            discard_start_for_cancel.set(true);
+            current.invoke_stop_requested();
+            return;
+        }
         if stop_in_flight_for_cancel.swap(true, Ordering::AcqRel) {
             return;
         }
