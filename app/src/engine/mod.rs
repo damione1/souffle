@@ -42,7 +42,7 @@ const KYUTAI_2_6B_CANDLE_ARTIFACT_ID: &str = "hf-candle-stt-2-6b-en";
 const WHISPER_TURBO_GGML_ARTIFACT_ID: &str = "hf-ggml-large-v3-turbo";
 const WHISPER_TURBO_Q5_GGML_ARTIFACT_ID: &str = "hf-ggml-large-v3-turbo-q5-0";
 const PARAKEET_TDT_06B_V3_ONNX_ARTIFACT_ID: &str = "hf-onnx-parakeet-tdt-0-6b-v3";
-const COHERE_TRANSCRIBE_2_NANO_ONNX_ARTIFACT_ID: &str = "onnx-cohere-transcribe-2-0-nano";
+const COHERE_TRANSCRIBE_2_NANO_ONNX_ARTIFACT_ID: &str = "hf-onnx-cohere-transcribe-2-0-nano";
 
 /// The languages of https://github.com/openai/whisper/blob/main/whisper/tokenizer.py
 /// that `large-v3-turbo` knows.
@@ -153,9 +153,7 @@ pub struct ModelArtifactDescriptor {
     pub label: String,
     pub description: String,
     pub provider: String,
-    /// `None` while the files are not published: the model then only runs from
-    /// files put in its folder by hand.
-    pub repository: Option<String>,
+    pub repository: String,
     pub revision: Option<String>,
     pub file_format: String,
     pub download_size_bytes: Option<u64>,
@@ -968,7 +966,7 @@ fn kyutai_candle_backend(
                 label: "Hugging Face".to_string(),
                 description: artifact_description.to_string(),
                 provider: "huggingface".to_string(),
-                repository: Some(repository.to_string()),
+                repository: repository.to_string(),
                 revision: None,
                 file_format: "safetensors".to_string(),
                 download_size_bytes,
@@ -1012,7 +1010,7 @@ fn whisper_turbo_model_descriptor() -> TranscriptionModelDescriptor {
             label: "Hugging Face".to_string(),
             description: "GGML F16 weights for whisper-large-v3-turbo.".to_string(),
             provider: "huggingface".to_string(),
-            repository: Some("ggerganov/whisper.cpp".to_string()),
+            repository: "ggerganov/whisper.cpp".to_string(),
             revision: None,
             file_format: "ggml".to_string(),
             download_size_bytes: Some(1_620_000_000),
@@ -1045,7 +1043,7 @@ fn whisper_turbo_q5_model_descriptor() -> TranscriptionModelDescriptor {
             label: "Hugging Face".to_string(),
             description: "GGML Q5_0 weights for whisper-large-v3-turbo.".to_string(),
             provider: "huggingface".to_string(),
-            repository: Some("ggerganov/whisper.cpp".to_string()),
+            repository: "ggerganov/whisper.cpp".to_string(),
             revision: Some("5359861c739e955e79d9a303bcbc70fb988958b1".to_string()),
             file_format: "ggml".to_string(),
             download_size_bytes: Some(SIZE_BYTES),
@@ -1118,7 +1116,7 @@ fn parakeet_ort_backend() -> TranscriptionRuntimeBackendDescriptor {
                 description: "Community ONNX export (int8) of NVIDIA parakeet-tdt-0.6b-v3."
                     .to_string(),
                 provider: "huggingface".to_string(),
-                repository: Some("istupakov/parakeet-tdt-0.6b-v3-onnx".to_string()),
+                repository: "istupakov/parakeet-tdt-0.6b-v3-onnx".to_string(),
                 revision: None,
                 file_format: "onnx".to_string(),
                 download_size_bytes: Some(672_000_000),
@@ -1172,12 +1170,12 @@ fn cohere_transcribe_2_nano_model_descriptor() -> TranscriptionModelDescriptor {
             assets: ModelAssetSource::Files {
                 artifacts: vec![ModelArtifactDescriptor {
                     id: COHERE_TRANSCRIBE_2_NANO_ONNX_ARTIFACT_ID.to_string(),
-                    label: "Not published".to_string(),
+                    label: "Hugging Face".to_string(),
                     description: "ONNX conversion (int8) of CohereLabs/cohere-transcribe-2.0-nano."
                         .to_string(),
                     provider: "huggingface".to_string(),
-                    repository: None,
-                    revision: None,
+                    repository: "damgoe/cohere-transcribe-2.0-nano-onnx-int8".to_string(),
+                    revision: Some("c34bf692ae11a1c134899d7ebecf25485557eff1".to_string()),
                     file_format: "onnx".to_string(),
                     download_size_bytes: Some(SIZE_BYTES),
                     required_files: vec![
@@ -1535,15 +1533,14 @@ mod tests {
         assert!(!artifact.required_files.iter().any(|f| f == "config.json"));
     }
 
-    // SOU-423 AC2, AC5
+    // SOU-423 AC2
     #[test]
-    fn cohere_nano_runs_on_its_own_files_and_has_no_download_source_yet() {
+    fn cohere_nano_runs_on_its_own_files() {
         let profile = resolve_transcription_profile(Some(COHERE_ENGINE_ID), None, None).unwrap();
         assert_eq!(profile.model_id, COHERE_MODEL_TRANSCRIBE_2_NANO_ID);
         assert_eq!(profile.backend_id, ORT_BACKEND_ID);
         assert!(create_engine(&profile).is_ok());
         let artifact = resolve_transcription_artifact(&profile).unwrap();
-        assert_eq!(artifact.repository, None);
         assert_eq!(
             artifact.required_files,
             [
@@ -1584,10 +1581,7 @@ mod tests {
         )
         .unwrap();
         let artifact = resolve_transcription_artifact(&profile).unwrap();
-        assert_eq!(
-            artifact.repository.as_deref(),
-            Some("kyutai/stt-2.6b-en-candle")
-        );
+        assert_eq!(artifact.repository, "kyutai/stt-2.6b-en-candle");
     }
 
     #[test]
