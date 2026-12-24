@@ -134,6 +134,10 @@ fn empty_preview(offset: f64) -> TranscriptionSegment {
 const MIN_CUT_SAMPLES: usize = SAMPLE_RATE as usize * 4;
 const MAX_CUT_SAMPLES: usize = SAMPLE_RATE as usize * 7;
 
+/// The longest a word waits in the buffer: a noisy or quiet room can hide
+/// every pause, and only the hard cut then ends the window.
+pub(super) const MAX_CUT_SECONDS: f64 = MAX_CUT_SAMPLES as f64 / SAMPLE_RATE as f64;
+
 /// 10 ms frames at 16 kHz.
 const FRAME_SAMPLES: usize = SAMPLE_RATE as usize / 100;
 /// RMS below this in a 10 ms frame counts as silence for a normal voice.

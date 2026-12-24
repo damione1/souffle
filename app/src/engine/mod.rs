@@ -356,10 +356,11 @@ pub trait TranscriptionEngine {
         1.0
     }
     /// Seconds by which this engine's emitted words lag behind the audio
-    /// that produced them (e.g. Kyutai's ASR delay). Used to size the
-    /// single-stream VAD drain window: how long to keep feeding audio to
-    /// the engine after speech stops, so a trailing word doesn't stay stuck
-    /// behind the next utterance. 0 for engines with no such lag.
+    /// that produced them (e.g. Kyutai's ASR delay, or the longest window of
+    /// a batch engine). Used to size the single-stream VAD drain window: how
+    /// long to keep feeding audio to the engine after speech stops, so a
+    /// trailing word doesn't stay stuck behind the next utterance. 0 for
+    /// engines with no such lag.
     fn emission_delay_seconds(&self) -> f64 {
         0.0
     }
