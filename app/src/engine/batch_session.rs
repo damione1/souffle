@@ -6,10 +6,22 @@ use crate::filter::{
 };
 use std::time::Instant;
 
+/// What is known of the language of a window before it is decoded.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum WindowLanguage<'a> {
+    Unknown,
+    /// Heard earlier in the session. The speaker may have changed since.
+    Heard(&'a str),
+    /// Decode in this language without listening for another one.
+    Fixed(&'a str),
+}
+
 #[derive(Default)]
 pub(super) struct Lane {
     pcm: Vec<f32>,
     consumed: usize,
+    /// The language the caller asked for, kept for the windows cut at flush.
+    chosen: Option<String>,
     language: Option<String>,
     preview: PreviewPolicy,
     speech_gate: Option<AudioFilterChain>,
@@ -40,6 +52,7 @@ impl Lane {
         self.preview.reset();
         if !preserve {
             self.consumed = 0;
+            self.chosen = None;
             self.language = None;
         }
         if let Some(gate) = &mut self.speech_gate {
@@ -95,20 +108,22 @@ fn normalize_window_timestamps(segments: &mut [TranscriptionSegment], samples: u
         segment.end_time = end;
     }
 }
-/// Cache auto-detected language only from a window that kept real speech.
-/// A filtered leading hallucination must not lock the session to the
-/// wrong language for later windows.
+/// Remember the language of a window for the uncertain ones that follow, only
+/// when that window kept real speech: a filtered hallucination says nothing
+/// about the session. Decoders report only a language worth remembering.
 pub(super) fn remember_detected_language(
     cached: &mut Option<String>,
     requested: Option<&str>,
     detected: Option<String>,
     surviving_segments: &[TranscriptionSegment],
 ) {
-    if requested.is_some() || cached.is_some() || surviving_segments.is_empty() {
+    if requested.is_some() || surviving_segments.is_empty() {
         return;
     }
-    if let Some(lang) = detected {
-        tracing::info!(language = %lang, "Whisper auto-detected language, caching for session");
+    if let Some(lang) = detected
+        && cached.as_ref() != Some(&lang)
+    {
+        tracing::info!(language = %lang, "Session language heard");
         *cached = Some(lang);
     }
 }
@@ -168,7 +183,7 @@ impl BatchSession {
         &mut self,
         pcm: &[f32],
         language: Option<&str>,
-        mut decode: impl FnMut(&[f32], &[f32], Option<&str>) -> DecodeResult,
+        mut decode: impl FnMut(&[f32], &[f32], WindowLanguage<'_>) -> DecodeResult,
     ) -> Result<Vec<TranscriptionSegment>, EngineError> {
         let Self::Mono(lane) = self else {
             return Err(EngineError::InferenceError(
@@ -176,6 +191,7 @@ impl BatchSession {
             ));
         };
         lane.pcm.extend_from_slice(pcm);
+        lane.chosen = language.map(str::to_owned);
         let (mut segments, finalized) = Self::finals(lane, None, language, &mut decode)?;
         if !finalized {
             segments.extend(Self::preview(
@@ -192,7 +208,7 @@ impl BatchSession {
         &mut self,
         mic: &[f32],
         system: &[f32],
-        decode: impl FnMut(&[f32], &[f32], Option<&str>) -> DecodeResult,
+        decode: impl FnMut(&[f32], &[f32], WindowLanguage<'_>) -> DecodeResult,
     ) -> Result<Vec<TranscriptionSegment>, EngineError> {
         self.dual_at(mic, system, Instant::now(), decode)
     }
@@ -201,7 +217,7 @@ impl BatchSession {
         mic: &[f32],
         system: &[f32],
         now: Instant,
-        mut decode: impl FnMut(&[f32], &[f32], Option<&str>) -> DecodeResult,
+        mut decode: impl FnMut(&[f32], &[f32], WindowLanguage<'_>) -> DecodeResult,
     ) -> Result<Vec<TranscriptionSegment>, EngineError> {
         let Self::Dual {
             me,
@@ -248,7 +264,7 @@ impl BatchSession {
         lane: &mut Lane,
         speaker: Option<Speaker>,
         language: Option<&str>,
-        decode: &mut impl FnMut(&[f32], &[f32], Option<&str>) -> DecodeResult,
+        decode: &mut impl FnMut(&[f32], &[f32], WindowLanguage<'_>) -> DecodeResult,
     ) -> Result<(Vec<TranscriptionSegment>, bool), EngineError> {
         let windows = drain_ready_windows(&mut lane.pcm);
         let finalized = !windows.is_empty();
@@ -276,15 +292,19 @@ impl BatchSession {
         language: Option<&str>,
         pcm: &[f32],
         original: &[f32],
-        decode: &mut impl FnMut(&[f32], &[f32], Option<&str>) -> DecodeResult,
+        decode: &mut impl FnMut(&[f32], &[f32], WindowLanguage<'_>) -> DecodeResult,
     ) -> Result<Vec<TranscriptionSegment>, EngineError> {
         let offset = lane.consumed as f64 / SAMPLE_RATE as f64;
         lane.consumed += original.len();
         if !Lane::speech(&mut lane.speech_gate, original) {
             return Ok(vec![]);
         }
-        let (mut segments, detected) =
-            decode(pcm, original, language.or(lane.language.as_deref()))?;
+        let known = match (language, lane.language.as_deref()) {
+            (Some(chosen), _) => WindowLanguage::Fixed(chosen),
+            (None, Some(heard)) => WindowLanguage::Heard(heard),
+            (None, None) => WindowLanguage::Unknown,
+        };
+        let (mut segments, detected) = decode(pcm, original, known)?;
         normalize_window_timestamps(&mut segments, original.len());
         remember_detected_language(&mut lane.language, language, detected, &segments);
         for s in &mut segments {
@@ -299,9 +319,13 @@ impl BatchSession {
         speaker: Option<Speaker>,
         language: Option<&str>,
         now: Instant,
-        decode: &mut impl FnMut(&[f32], &[f32], Option<&str>) -> DecodeResult,
+        decode: &mut impl FnMut(&[f32], &[f32], WindowLanguage<'_>) -> DecodeResult,
     ) -> Option<TranscriptionSegment> {
-        let lang = language.or(lane.language.as_deref());
+        // Listening for a change of language costs an encoder pass: a preview
+        // stays in the session language and its final settles it.
+        let lang = language
+            .or(lane.language.as_deref())
+            .map_or(WindowLanguage::Unknown, WindowLanguage::Fixed);
         let gate = &mut lane.speech_gate;
         lane.preview
             .decode(&lane.pcm, lane.consumed, now, |pcm, offset| {
@@ -324,13 +348,13 @@ impl BatchSession {
     pub fn flush(
         &mut self,
         minimum: usize,
-        mut decode: impl FnMut(&[f32], &[f32], Option<&str>) -> DecodeResult,
+        mut decode: impl FnMut(&[f32], &[f32], WindowLanguage<'_>) -> DecodeResult,
     ) -> Result<Vec<TranscriptionSegment>, EngineError> {
         fn lane(
             lane: &mut Lane,
             speaker: Option<Speaker>,
             minimum: usize,
-            decode: &mut impl FnMut(&[f32], &[f32], Option<&str>) -> DecodeResult,
+            decode: &mut impl FnMut(&[f32], &[f32], WindowLanguage<'_>) -> DecodeResult,
         ) -> Result<Vec<TranscriptionSegment>, EngineError> {
             if lane.pcm.is_empty() {
                 return Ok(vec![]);
@@ -347,10 +371,11 @@ impl BatchSession {
                 })
                 .into_iter()
                 .collect();
+            let chosen = lane.chosen.clone();
             out.extend(BatchSession::finish_window(
                 lane,
                 speaker,
-                None,
+                chosen.as_deref(),
                 &pcm,
                 &pcm[..len],
                 decode,
@@ -427,8 +452,9 @@ mod tests {
         };
         let original = [0.1; 3200];
         let padded = [0.1; 16000];
-        let mut decoder =
-            |_: &[f32], _: &[f32], _: Option<&str>| Ok((vec![timed_segment(0.05, 30.0)], None));
+        let mut decoder = |_: &[f32], _: &[f32], _: WindowLanguage<'_>| {
+            Ok((vec![timed_segment(0.05, 30.0)], None))
+        };
         let finals = BatchSession::finish_window(
             &mut lane,
             Some(Speaker::Them),
@@ -451,8 +477,9 @@ mod tests {
             pcm: vec![0.1; 2 * SAMPLE_RATE as usize],
             ..Lane::default()
         };
-        let mut decoder =
-            |_: &[f32], _: &[f32], _: Option<&str>| Ok((vec![timed_segment(0.25, 30.0)], None));
+        let mut decoder = |_: &[f32], _: &[f32], _: WindowLanguage<'_>| {
+            Ok((vec![timed_segment(0.25, 30.0)], None))
+        };
         let preview = BatchSession::preview(
             &mut lane,
             Some(Speaker::Me),
@@ -492,7 +519,7 @@ mod tests {
         session.dual(&[0.1; 3200], &[0.2; 3200], decode).unwrap();
         let out = session
             .flush(8000, |a, b, l| {
-                requested.push(l.map(str::to_owned));
+                requested.push(name(l));
                 decode(a, b, l)
             })
             .unwrap();
@@ -503,7 +530,7 @@ mod tests {
         let mut requested = Vec::new();
         let out = session
             .flush(8000, |a, b, l| {
-                requested.push(l.map(str::to_owned));
+                requested.push(name(l));
                 decode(a, b, l)
             })
             .unwrap();
@@ -511,20 +538,80 @@ mod tests {
         assert!(out.iter().all(|s| s.start_time == 0.0));
     }
 
-    fn decode(pcm: &[f32], _: &[f32], language: Option<&str>) -> DecodeResult {
+    #[test]
+    fn the_chosen_language_holds_to_the_last_window() {
+        for seconds in [1, 8] {
+            let mut session = BatchSession::default();
+            session.set_preview_enabled(false);
+            let speech = vec![0.1; seconds * SAMPLE_RATE as usize];
+            let mut requested = Vec::new();
+            session
+                .transcribe(&speech, Some("fr"), |a, b, l| {
+                    requested.push(l == WindowLanguage::Fixed("fr"));
+                    decode(a, b, l)
+                })
+                .unwrap();
+            session
+                .flush(8000, |a, b, l| {
+                    requested.push(l == WindowLanguage::Fixed("fr"));
+                    decode(a, b, l)
+                })
+                .unwrap();
+            assert!(!requested.is_empty());
+            assert!(requested.iter().all(|fixed| *fixed), "{seconds} s");
+        }
+    }
+
+    #[test]
+    fn a_heard_language_is_a_hint_for_finals_and_fixed_for_previews() {
+        let mut lane = Lane {
+            pcm: vec![0.1; 2 * SAMPLE_RATE as usize],
+            language: Some("en".into()),
+            ..Lane::default()
+        };
+        let mut decoder = |_: &[f32], _: &[f32], language: WindowLanguage<'_>| {
+            let detected = match language {
+                WindowLanguage::Heard(heard) => {
+                    assert_eq!(heard, "en");
+                    Some("fr".into())
+                }
+                WindowLanguage::Fixed(session) => {
+                    assert_eq!(session, "en");
+                    None
+                }
+                WindowLanguage::Unknown => panic!("the session language is lost"),
+            };
+            Ok((vec![timed_segment(0.0, 1.0)], detected))
+        };
+        let now = Instant::now();
+        assert!(BatchSession::preview(&mut lane, None, None, now, &mut decoder).is_some());
+        assert_eq!(lane.language.as_deref(), Some("en"));
+        let pcm = std::mem::take(&mut lane.pcm);
+        BatchSession::finish_window(&mut lane, None, None, &pcm, &pcm, &mut decoder).unwrap();
+        assert_eq!(lane.language.as_deref(), Some("fr"), "the lane follows");
+    }
+
+    fn name(language: WindowLanguage<'_>) -> Option<String> {
+        match language {
+            WindowLanguage::Unknown => None,
+            WindowLanguage::Heard(name) | WindowLanguage::Fixed(name) => Some(name.to_owned()),
+        }
+    }
+
+    fn decode(pcm: &[f32], _: &[f32], language: WindowLanguage<'_>) -> DecodeResult {
         let start = pcm.iter().position(|s| *s != 0.0).unwrap_or(0);
-        let name = if pcm[start] > 0.15 { "Them" } else { "Me" };
+        let source = if pcm[start] > 0.15 { "Them" } else { "Me" };
         Ok((
             vec![TranscriptionSegment {
-                text: name.into(),
+                text: source.into(),
                 start_time: start as f64 / SAMPLE_RATE as f64,
                 end_time: pcm.len() as f64 / SAMPLE_RATE as f64,
                 is_final: true,
                 speaker: None,
-                language: language.map(str::to_owned),
+                language: name(language),
                 confidence: None,
             }],
-            Some(name.into()),
+            Some(source.into()),
         ))
     }
 
