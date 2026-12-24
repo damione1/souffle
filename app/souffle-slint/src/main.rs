@@ -29,10 +29,14 @@ mod meeting_idle_ui;
 mod mic_stall_ui;
 mod microphone_list;
 mod model_ui;
+#[cfg(test)]
+mod next_dictation_tests;
+mod next_dictation_ui;
 mod onboarding_flags;
 mod onboarding_level;
 mod onboarding_ui;
 mod participants_ui;
+mod paste_line;
 mod pending_notes;
 #[cfg(test)]
 mod pending_notes_tests;
@@ -87,6 +91,8 @@ mod live_transcript;
 mod live_view;
 use live_transcript::LiveTranscript;
 use live_view::{LiveTranscriptState, push_dictation_words, push_live_blocks};
+use next_dictation_ui::PreviousEnding;
+use paste_line::{PasteLine, PasteTurn};
 use souffle_lib::transcript::{MeetingCalendarContext, MeetingTranscript};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -3023,6 +3029,52 @@ fn settle_stopped_dictation(
     set_recording_idle(window);
 }
 
+/// The end of a stop, as one main-thread turn: the view closes and a dictation
+/// asked for meanwhile starts, or `say` tells why it does not.
+fn settle_ended_dictation(
+    window: &MainWindow,
+    handle: &AppHandle,
+    live_state: &LiveTranscriptState,
+    stopped: Result<(), String>,
+    microphone_silent: bool,
+    say: impl FnOnce(DictationFailure),
+) {
+    let ending = match &stopped {
+        Ok(()) if microphone_silent => PreviousEnding::AlreadyExplained,
+        Ok(()) => PreviousEnding::Well,
+        Err(error) => failed_ending(handle, error),
+    };
+    settle_stopped_dictation(window, live_state, stopped);
+    next_dictation_ui::previous_ended(window, handle, ending, say);
+}
+
+fn failed_ending(handle: &AppHandle, error: &str) -> PreviousEnding {
+    PreviousEnding::Failed(
+        handle
+            .current_machine_state()
+            .map_or(DictationFailure::Unknown, |machine| {
+                dictation_start_failure(error, &machine)
+            }),
+    )
+}
+
+/// [`say_dictation_failed`] from the main thread, where the pill is not held.
+fn say_dictation_failed_later(handle: AppHandle) -> impl FnOnce(DictationFailure) {
+    move |failure| {
+        souffle_lib::async_runtime::spawn(async move { say_dictation_failed(&handle, failure) });
+    }
+}
+
+/// The hold key went up before its dictation could start: nothing was heard,
+/// and the pill says so.
+fn say_released_too_soon(handle: AppHandle) {
+    souffle_lib::async_runtime::spawn(async move {
+        let nudge = DictationHud::show(&handle, PillHoldKind::TooShort);
+        tokio::time::sleep(DICTATION_TOO_SHORT_NUDGE).await;
+        drop(nudge);
+    });
+}
+
 async fn stop_meeting(handle: AppHandle) -> Result<String, String> {
     souffle_lib::commands::stop_meeting_recording(handle).await
 }
@@ -3143,6 +3195,7 @@ async fn finalize_dictation(
     raw_text: String,
     focused_app: Option<String>,
     hud: Option<&DictationHud>,
+    paste_turn: Option<PasteTurn>,
 ) -> Result<Option<PolishOutcome>, DictationFinalizeError> {
     let raw_text = raw_text.trim().to_string();
     if raw_text.is_empty() {
@@ -3155,6 +3208,12 @@ async fn finalize_dictation(
         outcome,
         settings,
     } = settle_dictation(&handle, raw_text, focused_app.clone(), hud).await?;
+
+    // Held until this text is out, whichever way.
+    let mut paste_turn = paste_turn;
+    if let Some(turn) = &mut paste_turn {
+        turn.wait().await;
+    }
 
     if settings.auto_paste {
         if let Err(error) = souffle_lib::commands::paste_text(
@@ -4758,7 +4817,15 @@ fn wire_callbacks(
             if let Err(e) = weak.upgrade_in_event_loop(move |window| {
                 match settle_recording_start(&window, result) {
                     Ok(()) => recording_started(&window, &handle, &pending_stop),
-                    Err(e) => window.set_transcription_status_message(e.into()),
+                    Err(e) => {
+                        window.set_transcription_status_message(e.into());
+                        next_dictation_ui::previous_ended(
+                            &window,
+                            &handle,
+                            PreviousEnding::AlreadyExplained,
+                            say_dictation_failed_later(Arc::clone(&handle)),
+                        );
+                    }
                 }
             }) {
                 tracing::warn!("upgrade_in_event_loop failed (dictate): {}", log_safe(e));
@@ -4780,6 +4847,8 @@ fn wire_callbacks(
             return;
         };
         if window.get_recording_mode() != RecordingMode::Idle {
+            // Someone who asks for a meeting no longer wants the dictation.
+            next_dictation_ui::cancel(&handle);
             return;
         }
         show_recording_starting(
@@ -4832,6 +4901,7 @@ fn wire_callbacks(
     let pending_stop_for_request = Arc::clone(&pending_stop);
     let handle_for_stop_request = tauri_handle.clone();
     let dictation_hud_for_stop = Arc::clone(&dictation_hud);
+    let paste_line = PasteLine::default();
     window.on_stop_requested(move || {
         // The session does not exist yet: stopping now would fail and
         // leave the start to complete into a recording nobody asked for.
@@ -4845,6 +4915,8 @@ fn wire_callbacks(
             pending_stop_for_request.store(true, Ordering::Release);
             current.set_recording_stop_pending(true);
             if current.get_recording_mode() == RecordingMode::Dictation {
+                next_dictation_ui::cancel(&handle_for_stop_request);
+                handle_for_stop_request.next_dictation.previous_is_ending();
                 // The HUD stops inviting the user to speak right away, and
                 // stays up while the model finishes loading and what was
                 // said is transcribed (SOU-326).
@@ -4860,6 +4932,7 @@ fn wire_callbacks(
             return;
         }
         if stop_in_flight_for_request.swap(true, Ordering::AcqRel) {
+            next_dictation_ui::cancel(&handle_for_stop_request);
             return;
         }
         let Some(current) = weak.upgrade() else {
@@ -4867,6 +4940,10 @@ fn wire_callbacks(
             return;
         };
         let mode = current.get_recording_mode();
+        let paste_turn = (mode == RecordingMode::Dictation).then(|| {
+            handle.next_dictation.previous_is_ending();
+            paste_line.join()
+        });
         let live_notes = current.get_live_notes().to_string();
         let focused_app = souffle_lib::commands::frontmost_app_name().unwrap_or(None);
         let weak = weak.clone();
@@ -4965,7 +5042,17 @@ fn wire_callbacks(
                 let live_state = live_state_for_closure.clone();
                 let refresh_handle = handle_for_refresh.clone();
                 if let Err(e) = weak.upgrade_in_event_loop(move |window| {
-                    settle_stopped_dictation(&window, &live_state, stopped);
+                    // The next dictation may start and stop while this one is
+                    // still being polished; its stop must not be swallowed.
+                    stop_in_flight.store(false, Ordering::Release);
+                    settle_ended_dictation(
+                        &window,
+                        &refresh_handle,
+                        &live_state,
+                        stopped,
+                        microphone_silent,
+                        say_dictation_failed_later(Arc::clone(&refresh_handle)),
+                    );
                     sync_dictation_finalizing(&window);
                     refresh_timeline(&window, &refresh_handle);
                 }) {
@@ -4974,9 +5061,6 @@ fn wire_callbacks(
                         log_safe(e)
                     );
                 }
-                // The next dictation may start and stop while this one is
-                // still being polished; its stop must not be swallowed.
-                stop_in_flight.store(false, Ordering::Release);
                 if microphone_silent {
                     say_dictation_failed(&handle, DictationFailure::MicrophoneUnavailable);
                     return;
@@ -4984,14 +5068,22 @@ fn wire_callbacks(
                 if stop_failed {
                     return;
                 }
+                // Nothing to paste: the next dictation need not wait for the
+                // nudge below.
+                let paste_turn = paste_turn.filter(|_| !raw_text.trim().is_empty());
                 if too_short && let Some(hud) = &hud {
                     hud.set(PillHoldKind::TooShort);
                     tokio::time::sleep(DICTATION_TOO_SHORT_NUDGE).await;
                 }
                 let notify_handle = Arc::clone(&handle);
-                let result =
-                    finalize_dictation(handle, raw_text.clone(), focused_app.clone(), hud.as_ref())
-                        .await;
+                let result = finalize_dictation(
+                    handle,
+                    raw_text.clone(),
+                    focused_app.clone(),
+                    hud.as_ref(),
+                    paste_turn,
+                )
+                .await;
                 // The pill hides now, unless it has to say that the rewrite
                 // did not land.
                 let notice = hud.filter(|_| {
@@ -5069,6 +5161,7 @@ fn wire_callbacks(
             stop_in_flight_for_cancel.store(false, Ordering::Release);
             return;
         }
+        handle.next_dictation.previous_is_ending();
         let weak = weak.clone();
         let handle = handle.clone();
         let stop_in_flight = Arc::clone(&stop_in_flight_for_cancel);
@@ -5078,8 +5171,13 @@ fn wire_callbacks(
             // A cancelled dictation pastes nothing: the HUD goes with the
             // recording.
             drop(take_dictation_hud(&dictation_hud));
-            let result = stop_dictation(handle).await;
+            let result = stop_dictation(Arc::clone(&handle)).await;
             if let Err(error) = weak.upgrade_in_event_loop(move |window| {
+                stop_in_flight.store(false, Ordering::Release);
+                let ending = match &result {
+                    Ok(()) => PreviousEnding::Well,
+                    Err(error) => failed_ending(&handle, error),
+                };
                 match dictation_transcript_disposition(DictationEndIntent::Cancel, result.is_ok()) {
                     DictationTranscriptDisposition::Clear => {
                         let value = live_state_for_closure.clone();
@@ -5095,13 +5193,18 @@ fn wire_callbacks(
                         window.set_transcription_status_message(error.into());
                     }
                 }
+                next_dictation_ui::previous_ended(
+                    &window,
+                    &handle,
+                    ending,
+                    say_dictation_failed_later(Arc::clone(&handle)),
+                );
             }) {
                 tracing::warn!(
                     "upgrade_in_event_loop failed (cancel dictation): {}",
                     log_safe(error)
                 );
             }
-            stop_in_flight.store(false, Ordering::Release);
         });
     });
 
@@ -7675,23 +7778,27 @@ fn dispatch_native_action(
         NativeAction::SystemWokeUp => wake_resume_ui::system_woke(window, handle),
         NativeAction::ToggleDictation => match window.get_recording_mode() {
             RecordingMode::Idle => window.invoke_dictate_requested(),
-            RecordingMode::Dictation => window.invoke_stop_requested(),
+            RecordingMode::Dictation => next_dictation_ui::toggled(window, handle),
             // A meeting owns the recording session (SOU-044): the toggle
             // shortcut must not start dictation on top of it.
             RecordingMode::Meeting => {}
         },
-        NativeAction::PttStart => {
-            if window.get_recording_mode() == RecordingMode::Idle {
-                window.invoke_dictate_requested();
-            }
-        }
+        NativeAction::PttStart => match window.get_recording_mode() {
+            RecordingMode::Idle => window.invoke_dictate_requested(),
+            RecordingMode::Dictation => next_dictation_ui::hold_pressed(handle),
+            RecordingMode::Meeting => {}
+        },
         NativeAction::PttStop => {
-            if window.get_recording_mode() == RecordingMode::Dictation {
+            if next_dictation_ui::cancel(handle) {
+                say_released_too_soon(Arc::clone(handle));
+            } else if window.get_recording_mode() == RecordingMode::Dictation {
                 window.invoke_stop_requested();
             }
         }
         NativeAction::CancelDictation => {
-            if window.get_recording_mode() == RecordingMode::Dictation {
+            if !next_dictation_ui::cancel(handle)
+                && window.get_recording_mode() == RecordingMode::Dictation
+            {
                 window.invoke_cancel_dictation_requested();
             }
         }
@@ -7701,7 +7808,9 @@ fn dispatch_native_action(
             }
         }
         NativeAction::StopDictation => {
-            if window.get_recording_mode() == RecordingMode::Dictation {
+            if !next_dictation_ui::cancel(handle)
+                && window.get_recording_mode() == RecordingMode::Dictation
+            {
                 window.invoke_stop_requested();
             }
         }
