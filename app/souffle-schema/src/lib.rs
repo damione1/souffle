@@ -133,21 +133,6 @@ impl rusqlite::ToSql for SearchSource {
         Ok(rusqlite::types::ToSqlOutput::from(self.as_str()))
     }
 }
-#[cfg(test)]
-mod search_source_tests {
-    use super::*;
-    #[test]
-    fn shared_source_keeps_disk_and_json_encodings() {
-        for source in [SearchSource::Meeting, SearchSource::Dictation] {
-            let wire = serde_json::to_string(&source).unwrap();
-            assert_eq!(wire, format!("\"{}\"", source.as_str()));
-            assert_eq!(SearchSource::parse(source.as_str()), Some(source));
-            assert_eq!(serde_json::from_str::<SearchSource>(&wire).unwrap(), source);
-        }
-        assert_eq!(SearchSource::parse("unknown"), None);
-        assert_eq!(Speaker::parse("spk:legacy"), None);
-    }
-}
 
 /// A lossy, extractive first pass over a meeting. Exact citations use the transcript.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, specta::Type, schemars::JsonSchema)]
@@ -173,4 +158,20 @@ impl CompactTranscript {
 /// Conservative estimate shared by summary budgets and MCP responses.
 pub fn estimate_tokens(text: &str) -> usize {
     (text.split_whitespace().count() as f32 * 1.8).ceil() as usize
+}
+
+#[cfg(test)]
+mod search_source_tests {
+    use super::*;
+    #[test]
+    fn shared_source_keeps_disk_and_json_encodings() {
+        for source in [SearchSource::Meeting, SearchSource::Dictation] {
+            let wire = serde_json::to_string(&source).unwrap();
+            assert_eq!(wire, format!("\"{}\"", source.as_str()));
+            assert_eq!(SearchSource::parse(source.as_str()), Some(source));
+            assert_eq!(serde_json::from_str::<SearchSource>(&wire).unwrap(), source);
+        }
+        assert_eq!(SearchSource::parse("unknown"), None);
+        assert_eq!(Speaker::parse("spk:legacy"), None);
+    }
 }
