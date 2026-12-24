@@ -248,7 +248,8 @@ pub enum ModelStrength {
     /// Measured on short dictations, SOU-409: 873 MB against 2,004 MB.
     LessMemoryThanTurbo,
     /// Measured, SOU-409: median of 0.9 s with the model load, against 2.1 s
-    /// for Turbo already loaded.
+    /// for Turbo already loaded. Ultra, SOU-425: median of 0.7 s on seven
+    /// sounds, against 3.2 s for Turbo, both with the model load.
     FasterThanWhisper,
     ManagedByMacos,
 }
