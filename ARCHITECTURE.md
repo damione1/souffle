@@ -33,6 +33,7 @@ The backend does not know about Slint. The UI calls backend functions directly (
 | `filter` | Audio filters (Silero VAD) and text filters (dictionary, fillers, whitespace). |
 | `commands` | Everything the UI can ask for: start and stop sessions, settings, meetings, models, data. |
 | `session` | What a recording session does below its commands: the capture and engine start and stop sequences, the per-segment callbacks, the stop a system sleep asks for. |
+| `next_dictation` | The one dictation asked for while the previous one is still ending: the interface starts it as soon as it can, and a release, Escape, a sleep or a quit forgets it. |
 | `db` | SQLite access: schema, migrations, meetings, dictation, search. |
 | `summary` | Local summaries and compaction (experimental). |
 | `native`, `pill`, `tray` | AppKit integration: app delegate, shortcuts, single instance, the floating overlay, the menu bar item. |

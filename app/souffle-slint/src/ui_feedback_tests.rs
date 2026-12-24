@@ -68,7 +68,7 @@ impl Platform for TestPlatform {
 
 thread_local!(static CLOCK: std::cell::Cell<u64> = const { std::cell::Cell::new(0) });
 
-fn settle() {
+pub(crate) fn settle() {
     let window = TEST_WINDOW
         .with(|slot| slot.borrow().clone())
         .expect("no test window");
@@ -87,7 +87,7 @@ fn settle() {
     }
 }
 
-fn main_window() -> MainWindow {
+pub(crate) fn main_window() -> MainWindow {
     let _ = slint::platform::set_platform(Box::new(TestPlatform {
         registering: std::cell::Cell::new(true),
     }));
@@ -1307,7 +1307,7 @@ fn a_dictionary_suggestion_is_not_accepted_while_an_entry_is_being_edited() {
     slint::select_bundled_translation("fr").expect("bundled translation");
 }
 
-fn state_in(directory: &std::path::Path) -> Arc<AppState> {
+pub(crate) fn state_in(directory: &std::path::Path) -> Arc<AppState> {
     let db = souffle_lib::db::Database::open(&directory.join("editor.db")).unwrap();
     let (_audio_tx, audio_rx) = crossbeam_channel::unbounded();
     let actor = souffle_lib::pipeline::EngineActorHandle::spawn(
@@ -1327,7 +1327,7 @@ fn state_in(directory: &std::path::Path) -> Arc<AppState> {
 }
 
 /// A database read ends on a worker thread.
-fn settle_until(what: &str, reached: impl Fn() -> bool) {
+pub(crate) fn settle_until(what: &str, reached: impl Fn() -> bool) {
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
     while !reached() {
         assert!(std::time::Instant::now() < deadline, "never: {what}");
