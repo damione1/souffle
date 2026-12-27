@@ -3799,6 +3799,7 @@ fn wire_onboarding_callbacks(
     });
 
     let ob_for_model_pick = ob.clone();
+    let settings_io_for_model_pick = settings_io.clone();
     let weak = window.as_weak();
     let handle = tauri_handle.clone();
     let permissions_for_model_pick = permissions.clone();
@@ -3811,7 +3812,23 @@ fn wire_onboarding_callbacks(
             return;
         }
         guard.pick_model(position);
+        let TranscriptionProfileSelection {
+            engine_id,
+            model_id,
+            backend_id,
+        } = guard.model_options[position].selection();
         drop(guard);
+        // Kept if the wizard is closed before its Continue, like the language.
+        settings_io_for_model_pick.submit(
+            souffle_lib::commands::SettingsSaveLane::General,
+            move |settings| {
+                settings.transcription_engine_id = engine_id;
+                settings.transcription_model_id = model_id;
+                settings.transcription_backend_id = backend_id;
+                settings.transcription_model_suggested = false;
+            },
+            |_, outcome| log_settings_save_outcome("onboarding model choice", outcome),
+        );
         if let Some(window) = weak.upgrade() {
             window.set_onboarding_selected_model_index(index);
             show_onboarding_step(
@@ -4093,6 +4110,7 @@ fn wire_onboarding_callbacks(
                 settings_io_for_continue.submit(
                     souffle_lib::commands::SettingsSaveLane::General,
                     move |settings| {
+                        settings.transcription_model_suggested = false;
                         settings.auto_paste = onboarding_flags::decide_auto_paste_on_finish(
                             recovery_only,
                             settings.auto_paste,

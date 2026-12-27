@@ -977,14 +977,12 @@ fn only_the_wizard_marks_the_recommended_model() {
             catalog.selected_backend_id = selection.backend_id;
             model_ui::populate_options(&window, &catalog, 15, &[0, 15]);
             window.set_onboarding_selected_model_index(index as i32);
-            window.set_onboarding_open(false);
-            show_locale(&window, locale);
-            assert_eq!(
-                count_labelled(&window, AccessibleRole::Text, badge),
-                0,
-                "{locale:?} {}",
-                option.label
-            );
+            if option.recommended_for.contains(&locale) {
+                window.set_onboarding_open(false);
+                show_locale(&window, locale);
+                let shown = count_labelled(&window, AccessibleRole::Text, badge);
+                assert_eq!(shown, 0, "{locale:?}");
+            }
             window.set_onboarding_open(true);
             show_locale(&window, locale);
             if count_labelled(&window, AccessibleRole::Text, badge) == 1 {
@@ -993,6 +991,37 @@ fn only_the_wizard_marks_the_recommended_model() {
         }
         let recommended = model_ui::recommended_index(&options, locale).unwrap();
         assert_eq!(marked, [recommended], "{locale:?}");
+
+        // The last model of the list is selected: the only mark is in the list.
+        for (wizard, expected) in [(true, 1), (false, 0)] {
+            window.set_onboarding_open(wizard);
+            settle();
+            let id = if wizard {
+                "OnboardingView::model-picker"
+            } else {
+                "ModelSection::model-picker"
+            };
+            let trigger = ElementHandle::find_by_element_id(&window, id)
+                .next()
+                .unwrap()
+                .query_descendants()
+                .match_accessible_role(AccessibleRole::Combobox)
+                .find_first()
+                .unwrap();
+            trigger.invoke_accessible_expand_action();
+            settle();
+            assert!(
+                count_labelled(&window, AccessibleRole::ListItem, "GigaAM v4") > 0,
+                "{locale:?} wizard={wizard}: the list is open"
+            );
+            assert_eq!(
+                count_labelled(&window, AccessibleRole::Text, badge),
+                expected,
+                "{locale:?} wizard={wizard}"
+            );
+            trigger.invoke_accessible_default_action();
+            settle();
+        }
     }
 }
 

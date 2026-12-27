@@ -12,10 +12,11 @@ import { Theme } from "../theme.slint";
 export component ModelPicker inherits CatalogPicker {
     row-height: 68px * KitThemeContext.current.text-scale;
     popup-height: 440px;
-    // Room for the longest name, the Russian one of Apple Speech.
-    popup-width: max(root.width, 530px);
     // Only the wizard sets it: the settings recommend no model.
     in property <int> recommended-index: -1;
+    // Room for the longest name, the Russian one of Apple Speech, and for the
+    // mark beside a limit.
+    popup-width: max(root.width, root.recommended-index >= 0 ? 650px : 530px);
     items: root.recommended-index >= 0 && root.recommended-index < root.options.length ? [{
         token: root.options[root.recommended-index].token,
         kind: OptionItemKind.option,
