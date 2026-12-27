@@ -5,17 +5,17 @@
     "intro": "Parti da un Mac supportato, installa l'app, poi scarica un modello vocale che riconosce l'italiano. Per dettare non servono né account né servizi AI. L'audio delle riunioni si aggiunge quando serve. I riepiloghi sono una funzione sperimentale da attivare, disponibile solo in francese o in inglese.",
     "steps": [
       "Installa Soufflé con Homebrew o con il DMG firmato da GitHub, poi aprilo dalla cartella Applicazioni.",
-      "Concedi il permesso Microfono, poi tieni Whisper, il modello predefinito, o scegli Parakeet: riconoscono entrambi l'italiano, Kyutai no. Attendi la fine del primo download.",
+      "Concedi il permesso Microfono, poi scegli un modello. Per l'italiano, Soufflé propone Cohere Transcribe 2.0 Nano (519 MB). Anche Parakeet Ultra (632 MB) e Whisper Large V3 Turbo (1,6 GB) capiscono l'italiano, Kyutai no. Attendi la fine del primo download.",
       "Registra una breve dettatura e controlla il testo. Se vuoi che venga inserito nell'app che stavi usando, attiva l'opzione per incollare automaticamente e concedi il permesso Accessibilità."
     ]
   },
   "dictation": {
     "title": "Dettatura vocale nelle app del Mac con Soufflé",
     "description": "Detta in locale nelle app del Mac: scorciatoie da tastiera, Premi per parlare, overlay, inserimento del testo e rifinitura facoltativa con l'AI.",
-    "intro": "Soufflé registra la tua voce con una scorciatoia globale e la trasforma in testo sul Mac. Puoi copiare il risultato o inserirlo nell'app che stavi usando, senza passare a un editor separato. Per dettare in italiano scegli Parakeet o Whisper.",
+    "intro": "Soufflé registra la tua voce con una scorciatoia globale e la trasforma in testo sul Mac. Puoi copiare il risultato o inserirlo nell'app che stavi usando, senza passare a un editor separato. Per dettare in italiano scegli Cohere, Parakeet o Whisper.",
     "steps": [
       "Porta il cursore dove vuoi il testo, poi premi la scorciatoia di dettatura. Imposta “Avvia o interrompi registrazione” o “Premi per parlare” in Impostazioni → Interfaccia.",
-      "Parla, poi interrompi la registrazione. Whisper e Parakeet, i modelli per l'italiano, mostrano un'anteprima e danno il testo finale quando interrompi. Kyutai scrive mentre parli, ma solo in francese e in inglese.",
+      "Parla, poi interrompi la registrazione. Whisper, Parakeet e Cohere, che capiscono l'italiano, mostrano un'anteprima e danno il testo finale quando interrompi. Kyutai (francese e inglese) e GigaAM (russo e inglese) scrivono mentre parli.",
       "Incolla il testo copiato, o attiva l'opzione per incollare automaticamente. Se un'app rifiuta l'inserimento, controlla il permesso Accessibilità o scegli “Digitazione simulata” in Impostazioni → Interfaccia → Avanzate."
     ]
   },
@@ -42,20 +42,20 @@
   "meetings": {
     "title": "Trascrivere riunioni sul Mac, senza bot",
     "description": "Trascrivi le riunioni in locale sul Mac: microfono e audio di sistema, voci Io e Altri separate, nessun bot nella chiamata e sessioni da riprendere.",
-    "intro": "Soufflé trascrive le riunioni sul Mac senza far entrare nessun bot nella chiamata: unisce il tuo microfono all'audio riprodotto dal Mac. Kyutai, Whisper, Parakeet e, se disponibile, Apple Speech separano “Io” da “Altri”. La distinzione riguarda microfono e audio di sistema: non identifica per nome chi partecipa a distanza.",
+    "intro": "Soufflé trascrive le riunioni sul Mac senza far entrare nessun bot nella chiamata: unisce il tuo microfono all'audio riprodotto dal Mac. Kyutai, GigaAM, Whisper, Parakeet, Cohere e, se disponibile, Apple Speech separano “Io” da “Altri”. La distinzione riguarda microfono e audio di sistema: non identifica per nome chi partecipa a distanza.",
     "steps": [
-      "Per acquisire l'audio di sistema usa macOS 14.4 o versioni successive e concedi il permesso corrispondente. Per una riunione in italiano scegli Parakeet o Whisper. Apple Speech richiede inoltre hardware compatibile con macOS 26 e le risorse linguistiche.",
+      "Per acquisire l'audio di sistema usa macOS 14.4 o versioni successive e concedi il permesso corrispondente. Per una riunione in italiano scegli Cohere, Parakeet o Whisper. Apple Speech richiede inoltre hardware compatibile con macOS 26 e le risorse linguistiche.",
       "Avvia una riunione dalla schermata principale o da un evento del calendario. Controlla che l'audio di sistema sia attivo: “Solo microfono” significa che le voci degli altri partecipanti non vengono acquisite.",
       "Interrompi la riunione e rileggi la trascrizione. Usa “Riprendi” per aggiungere un'altra sessione, oppure esporta il risultato. Per provare i riepiloghi sperimentali, solo in francese o in inglese, e la versione compatta, attiva prima Impostazioni → AI → Riepiloghi delle riunioni."
     ]
   },
   "models": {
     "title": "Quale modello vocale scegliere per l'italiano",
-    "description": "Parakeet o Whisper per dettare e trascrivere in italiano sul Mac: lingue, anteprime in tempo reale, spazio su disco e voci Io e Altri nelle riunioni.",
-    "intro": "Per l'italiano, in Soufflé scegli Parakeet TDT 0.6B v3 (circa 670 MB) o Whisper Large V3 Turbo (circa 1,6 GB). Entrambi funzionano in locale su Mac con Apple Silicon. Elaborano l'audio a finestre durante la registrazione, quindi le anteprime possono cambiare quando arriva altro contesto; quando interrompi, viene completato l'audio rimanente. Kyutai scrive in streaming, ma solo in francese e in inglese. Sui sistemi compatibili, Apple Speech offre il riconoscimento progressivo. Nelle riunioni tutti distinguono allo stesso modo “Io” e “Altri”.",
+    "description": "Quale modello per dettare in italiano sul Mac: Cohere, Parakeet o Whisper. Lingue, anteprime, spazio su disco e voci Io e Altri nelle riunioni.",
+    "intro": "Per l'italiano, Soufflé propone Cohere Transcribe 2.0 Nano. Anche Parakeet e Whisper capiscono l'italiano. Tutti e tre funzionano in locale su Mac con Apple Silicon. Elaborano l'audio a finestre durante la registrazione, quindi le anteprime possono cambiare quando arriva altro contesto; quando interrompi, viene completato l'audio rimanente. Kyutai e GigaAM scrivono in streaming, ma non capiscono l'italiano. Sui sistemi compatibili, Apple Speech offre il riconoscimento progressivo. Nelle riunioni tutti distinguono allo stesso modo “Io” e “Altri”.",
     "steps": [
-      "Per l'italiano usa Whisper, il modello predefinito, o Parakeet, il più leggero. Kyutai riconosce solo francese e inglese. Nelle riunioni, sia Parakeet sia Whisper separano “Io” da “Altri”.",
-      "Confronta Parakeet e Whisper con la tua voce e il tuo microfono: mostrano anteprime che possono cambiare e il testo finale quando interrompi. Apple Speech è un'altra opzione, se il tuo Mac e la tua lingua sono supportati. Tutti mantengono separate le voci “Io” e “Altri” nelle riunioni.",
+      "Comincia dal modello che Soufflé propone: per l'italiano, Cohere Transcribe 2.0 Nano (519 MB). In una nuova installazione, la proposta segue la lingua dell'interfaccia. Se usi già Soufflé, il tuo modello non cambia. Puoi scegliere anche Parakeet Ultra (632 MB) o Whisper Large V3 Turbo (1,6 GB), che copre più lingue. Tutti separano “Io” da “Altri” nelle riunioni.",
+      "Confronta Cohere, Parakeet e Whisper con la tua voce e il tuo microfono: mostrano anteprime che possono cambiare e il testo finale quando interrompi. Per vedere il testo in streaming, scegli Kyutai STT 1B FR/EN in francese o in inglese, o GigaAM v4 in russo o in inglese. Apple Speech è un'altra opzione, se il tuo Mac e la tua lingua sono supportati. Tutti mantengono separate le voci “Io” e “Altri” nelle riunioni.",
       "In Impostazioni → Trascrizione, scegli un modello che supporti la tua lingua e attendi la fine del download prima di lavorare offline. Apple Speech richiede hardware compatibile con macOS 26 e risorse linguistiche gestite da macOS. Puoi eliminare i file del modello selezionato in Impostazioni → Trascrizione: se resta selezionato, viene scaricato di nuovo al prossimo avvio."
     ]
   },
@@ -95,7 +95,7 @@
     "intro": "Parti dal sintomo e controlla il permesso, il modello o il servizio da cui dipende. Quasi tutti i problemi di registrazione e inserimento si possono individuare senza eliminare i dati.",
     "steps": [
       "Apri Impostazioni → Sistema → Permessi → Verifica permessi e controlla, secondo il caso, Microfono, Audio di sistema e Accessibilità. Premi “Ripara” se la voce Accessibilità non è più valida dopo un aggiornamento.",
-      "Controlla l'ordine di preferenza dei microfoni, il modello vocale e il servizio AI. Per l'italiano il modello deve essere Parakeet o Whisper. Audio di sistema assente, trascrizione mescolata e riepilogo non disponibile hanno requisiti diversi.",
+      "Controlla l'ordine di preferenza dei microfoni, il modello vocale e il servizio AI. Per l'italiano il modello deve essere Cohere, Parakeet o Whisper. Audio di sistema assente, trascrizione mescolata e riepilogo non disponibile hanno requisiti diversi.",
       "Se il problema resta, raccogli i log recenti e descrivi in una segnalazione su GitHub la versione di macOS, il modello di Mac e i dispositivi audio. Conserva un backup prima di rimuovere i dati dell'app."
     ]
   },

@@ -49,6 +49,9 @@
     {%- if s.more %}{% set target = guides | guideForSection(s.id) %}
     <a class="more-link t-2xs" href="{{ docs }}{{ target.slug }}/#{{ s.id }}">{{ s.more }}{{ icon("arrow", 14) }}</a>
     {%- endif %}
+    {%- if s.id == "models" %}
+    <a class="more-link t-2xs" href="{{ home if locale.hasBenchmark else "/" }}benchmark/"{% if not locale.hasBenchmark %} hreflang="en"{% endif %}>{{ t.models.results }}{% if not locale.hasBenchmark %} (English){% endif %}{{ icon("arrow", 14) }}</a>
+    {%- endif %}
   </div>
 </section>
 {%- endfor %}

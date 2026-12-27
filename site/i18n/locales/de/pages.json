@@ -66,8 +66,24 @@
             "v": "100 Sprachen, darunter Deutsch. Zeigt eine Vorschau, dann den endgültigen Text, wenn du stoppst. 1,6 GB."
           },
           {
+            "k": "Whisper Large V3 Turbo Q5",
+            "v": "Versteht 100 Sprachen. Leichte Version von Turbo: etwa 3-mal weniger Speicherplatz. 574 MB."
+          },
+          {
+            "k": "Parakeet Ultra",
+            "v": "Versteht 25 Sprachen. Schneller als Whisper in unseren Tests auf Französisch und Englisch. 632 MB."
+          },
+          {
             "k": "Parakeet TDT 0.6B v3",
-            "v": "25 Sprachen, darunter Deutsch. Zeigt eine Vorschau, dann den endgültigen Text, wenn du stoppst. 670 MB."
+            "v": "25 Sprachen, darunter Deutsch. Zeigt eine Vorschau, dann den endgültigen Text, wenn du stoppst. 672 MB. Veraltet."
+          },
+          {
+            "k": "Cohere Transcribe 2.0 Nano",
+            "v": "Versteht 14 Sprachen. Kein Russisch/Ukrainisch; einzelne Wörter evtl. in anderer Sprache. 519 MB."
+          },
+          {
+            "k": "GigaAM v4",
+            "v": "Schreibt mit, während du sprichst. Nur Russisch und Englisch: kein Französisch, kein Ukrainisch. 278 MB."
           },
           {
             "k": "Apple Speech",
@@ -103,7 +119,7 @@
           },
           {
             "k": "Speicherplatz",
-            "v": "670 MB bis 5,6 GB, je nach Modell"
+            "v": "278 MB bis 5,6 GB, je nach Modell"
           },
           {
             "k": "Berechtigungen",
@@ -122,7 +138,7 @@
         "body": "Gut zu wissen, bevor du die App lädst.",
         "facts": [
           "Soufflé läuft nur auf Macs mit Apple Silicon. Für Intel-Macs, Windows oder Linux gibt es keine Version.",
-          "Whisper und Parakeet schreiben nicht Wort für Wort mit. Sie zeigen eine Vorschau und legen den Text fest, wenn du stoppst.",
+          "Whisper, Parakeet und Cohere schreiben nicht Wort für Wort mit. Sie zeigen eine Vorschau und legen den Text fest, wenn du stoppst.",
           "Das Transkriptionsmodell kennt dein Wörterbuch nicht. Damit ein Begriff korrigiert wird, muss das Ergebnis ähnlich geschrieben sein oder ähnlich klingen.",
           "Aus deinen Korrekturen lernt Soufflé nur, wenn es den Text selbst eingesetzt hat.",
           "Die Überarbeitung braucht Apple Intelligence oder Ollama, und die Prüfung fängt nicht jeden Fehler ab."
@@ -243,7 +259,7 @@
           },
           {
             "k": "Speicherplatz",
-            "v": "670 MB bis 5,6 GB, je nach Transkriptionsmodell"
+            "v": "278 MB bis 5,6 GB, je nach Transkriptionsmodell"
           },
           {
             "k": "Berechtigungen",

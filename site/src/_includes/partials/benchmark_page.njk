@@ -1,0 +1,35 @@
+{% from "icons.njk" import icon %}
+{% set root = "/" + locale.dir %}
+{% set b = t.benchmark[benchmarkPage] %}
+{% set common = t.benchmark.common %}
+<article>
+  <header class="sheet docs-heading">
+    {% include "partials/benchmark_crumbs.njk" %}
+    <h1 class="t-l">{{ b.h1 }}</h1>
+    {%- for text in b.answer %}
+    <p class="t-s measure bm-gap">{{ text | benchmarkText(locale) | safe }}</p>{% endfor %}
+    <ul class="bm-notice t-xs">{% for item in common.notice %}<li>{{ item }}</li>{% endfor %}<li>{{ b.review }}</li></ul>
+    {% include "partials/benchmark_byline.njk" %}
+  </header>
+  {%- for section in b.sections %}
+  <section class="band" id="{{ section.id }}">
+    <div class="sheet bm-part">
+      <h2 class="t-m">{{ section.h }}</h2>
+      {% include "partials/benchmark_blocks.njk" %}
+    </div>
+  </section>
+  {%- endfor %}
+</article>
+<nav class="band" aria-labelledby="read-next">
+  <div class="sheet bm-part">
+    <h2 class="t-m" id="read-next">{{ common.next }}</h2>
+    <div class="more-links">
+      {%- for page in benchmarkTopics %}{% if page != benchmarkPage %}
+      <a class="more-link t-xs" href="{{ root }}{{ benchmarkPaths[page] }}">{{ t.benchmark[page].link }}{{ icon("arrow", 14) }}</a>
+      {%- endif %}{% endfor %}
+      <a class="more-link t-xs" href="{{ root }}benchmark/">{{ t.models.results }}{{ icon("arrow", 14) }}</a>
+      <a class="more-link t-xs" href="{{ root }}benchmark/study/">{{ t.benchmark.ranking.toStudy }}{{ icon("arrow", 14) }}</a>
+      <a class="more-link t-xs" href="{{ site.benchmarkRepo }}">{{ common.repo }}{{ icon("arrow", 14) }}</a>
+    </div>
+  </div>
+</nav>

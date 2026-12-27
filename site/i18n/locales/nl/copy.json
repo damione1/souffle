@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Soufflé: lokaal dicteren en transcriberen op je Mac",
-    "description": "Gratis opensource-app om te dicteren en vergaderingen te transcriberen op je Mac. Spraakherkenning in het Nederlands met Parakeet of Whisper, lokaal.",
+    "description": "Gratis opensource-app om te dicteren en vergaderingen te transcriberen op je Mac. Lokale spraakherkenning in het Nederlands, zonder account of bot.",
     "docsTitle": "Soufflé-documentatie: installatie en handleidingen",
     "imageAlt": "Soufflé op macOS: het venster van een lopende vergadering met een transcript dat meeloopt, naast de slogan “Dicteer en transcribeer je vergaderingen, op je Mac.”",
     "docsDescription": "Installeer Soufflé, stel dicteren en vergaderingen in op je Mac, kies een spraakmodel voor Nederlands en vind hulp bij privacy, export en problemen.",
@@ -25,7 +25,7 @@
     "download": "Download",
     "menu": "Menu",
     "copy": "Kopieer",
-    "downloadGithub": "Download op GitHub",
+    "downloadGithub": "Download",
     "contact": "Contact",
     "language": "Taal"
   },
@@ -36,7 +36,7 @@
       "vergaderingen, op je Mac."
     ],
     "sub": "Met Soufflé dicteer je in je apps en transcribeer je vergaderingen op je Mac. Experimentele samenvattingen, alleen in het Frans of Engels, zijn optioneel. Gratis en open source, zonder account of API-sleutel. Met de standaardinstellingen blijft je tekst op je Mac.",
-    "cta": "Download op GitHub",
+    "cta": "Download",
     "note": "Gratis en open source",
     "caption": "Het transcript van een lopende vergadering houdt jou en de rest uit elkaar. Zonder virtueel audioapparaat en zonder iets te uploaden.",
     "category": "Offline dicteren en vergaderingen transcriberen op je Mac"
@@ -46,12 +46,12 @@
       "id": "dictation",
       "mock": "dictation",
       "title": "Lokaal dicteren in je Mac-apps.",
-      "body": "Dicteer in het Nederlands met Whisper, het standaardmodel, of met Parakeet. Je ziet een livevoorbeeld terwijl je praat. Zodra je stopt, staat de definitieve tekst er. Een lokale AI-stap kan de formulering daarna nog bijschaven. Kyutai herkent alleen Frans en Engels en is dus niet geschikt voor Nederlandse spraak naar tekst.",
+      "body": "Soufflé stelt een model voor jouw taal voor. Bij de meeste modellen zie je een livevoorbeeld terwijl je praat. Zodra je stopt, staat de definitieve tekst er. Een lokale AI-stap kan de formulering daarna nog bijschaven.",
       "bullets": [
         "Een livevoorbeeld tijdens het spreken, dat kan veranderen tot je stopt",
         "Druk één keer om te starten en te stoppen, of houd de sneltoets ingedrukt om te praten, ook met één losse speciale toets",
         "Een lokaal taalmodel schaaft de formulering bij als er een AI-engine beschikbaar is, met prompts die je zelf kunt aanpassen",
-        "Parakeet herkent 25 talen, waaronder Nederlands, zonder dat je van taal hoeft te wisselen"
+        "Nederlands, Engels en nog veel meer talen met hetzelfde model"
       ],
       "overlayAfter": true
     },
@@ -59,7 +59,7 @@
       "id": "meetings",
       "mock": "home",
       "title": "Transcripten van vergaderingen: jouw stem, los van de rest.",
-      "body": "Soufflé legt systeemaudio vast en houdt <em class=\"me\">Ik</em> en <em class=\"them\">Anderen</em> gescheiden met Kyutai, Whisper, Parakeet of, waar beschikbaar, Apple Speech. Een virtueel audioapparaat is niet nodig en er komt geen bot in het gesprek. Je krijgt een melding als een vergadering uit je agenda begint, de app merkt wanneer het gesprek voorbij lijkt en biedt aan om verder op te nemen als je Mac uit de sluimerstand komt.",
+      "body": "Soufflé legt systeemaudio vast en houdt <em class=\"me\">Ik</em> en <em class=\"them\">Anderen</em> gescheiden met Kyutai, GigaAM, Whisper, Parakeet, Cohere of, waar beschikbaar, Apple Speech. Een virtueel audioapparaat is niet nodig en er komt geen bot in het gesprek. Je krijgt een melding als een vergadering uit je agenda begint, de app merkt wanneer het gesprek voorbij lijkt en biedt aan om verder op te nemen als je Mac uit de sluimerstand komt.",
       "bullets": [
         "Bewaar desgewenst de audio als Opus, met een bewaartermijn, en speel die af door op het transcript te klikken",
         "Stop en kies later Hervat: één vergadering kan uit meerdere sessies bestaan",
@@ -132,53 +132,51 @@
     "wrong": "Dit resultaat is fout: de teruggenomen naam staat er nog. Lees de tekst na voordat je hem verstuurt. Het origineel blijft in de geschiedenis."
   },
   "models": {
-    "title": "Kies je lokale spraakmodel.",
-    "sub": "Kies Parakeet of Whisper als je Nederlands spreekt. Kyutai herkent alleen Frans en Engels. Alle vier de modellen die je downloadt, draaien lokaal. Kyutai schrijft de tekst direct mee, Whisper en Parakeet tonen een livevoorbeeld dat kan veranderen en ronden de tekst af als je stopt. Op geschikte Macs met macOS 26 is Apple Speech een andere lokale optie, met taalbestanden die macOS beheert.",
-    "cards": [
-      {
-        "name": "Kyutai STT 1B FR/EN",
-        "desc": "Alleen Frans en Engels, met tekst terwijl je praat. Dicteer je in het Nederlands, kies dan Parakeet of Whisper.",
-        "chips": [
-          "2,4 GB",
-          "Direct meeschrijven",
-          "Metal · Candle",
-          "FR + EN"
-        ]
-      },
-      {
-        "name": "Kyutai STT 2.6B EN",
-        "desc": "Alleen Engels, met tekst terwijl je praat. Merkbaar hogere kwaliteit als je de schijfruimte en het geduld hebt.",
-        "chips": [
-          "5,6 GB",
-          "Direct meeschrijven",
-          "Metal · Candle",
-          "EN"
-        ]
-      },
-      {
-        "name": "Whisper Large V3 Turbo",
-        "tag": "Standaard",
-        "featured": true,
-        "desc": "Meertalig, ook Nederlands, via whisper.cpp op de GPU. Toont een livevoorbeeld en rondt het transcript af als je stopt.",
-        "chips": [
-          "1,6 GB",
-          "Livevoorbeeld",
-          "Metal · whisper.cpp",
-          "Meertalig"
-        ]
-      },
-      {
-        "name": "Parakeet TDT 0.6B v3",
-        "tag": "Kleinste",
-        "desc": "25 talen, waaronder Nederlands, met leestekens en hoofdletters. Snel op de CPU. Toont een livevoorbeeld en rondt de tekst af als je stopt.",
-        "chips": [
-          "670 MB int8",
-          "Livevoorbeeld",
-          "CPU · ONNX",
-          "25 talen"
-        ]
-      }
-    ]
+    "title": "In welke taal dicteer je?",
+    "sub": "Soufflé stelt een model voor jouw taal voor, en je kunt altijd een ander kiezen. Ze draaien allemaal op je Mac.",
+    "choose": "Dicteertaal",
+    "other": "Andere taal",
+    "brief": { "pt-BR": "Portugees" },
+    "advice": "Ons advies",
+    "others": "Andere keuzes",
+    "size": "Grootte",
+    "wait": "Wachttijd",
+    "wrong": "Foute woorden per 100",
+    "sizeOf": "om te downloaden",
+    "waitOf": "wachttijd na je laatste woord",
+    "wrongOf": "foute woorden per 100",
+    "why": {
+      "nano": "Licht en snel: de definitieve tekst komt bijna meteen als je stopt met praten. Daarom raden we het aan, niet omdat het de minste fouten maakt.",
+      "parakeet-ultra": "Verstaat 25 talen, met minder foute woorden dan Whisper in onze test in het Oekraïens. In onze tests in het Frans en het Engels komt de definitieve tekst snel.",
+      "gigaam": "Gemaakt voor Russisch. De tekst verschijnt terwijl je praat."
+    },
+    "gaps": "Als het verschil klein is, zegt de test niet welk model beter is.",
+    "digits": "GigaAM en Whisper schrijven getallen vaak in cijfers. Tel je dat als fout, dan doen beide Parakeet-modellen het beter dan zij.",
+    "waitIn": "Wachttijd gemeten in het Frans en het Engels.",
+    "waitEnglish": "#: alleen in het Engels.",
+    "note": "Gemeten met synthetische stemmen op één Mac, door de ontwikkelaar van Soufflé. Verwacht meer foute woorden met echte stemmen.",
+    "unreviewed": "De testzinnen in deze taal zijn nog niet nagekeken door iemand die de taal spreekt.",
+    "keep": "Gebruik je Soufflé al, dan verandert je model niet.",
+    "results": "Bekijk de uitgebreide resultaten",
+    "live": "Schrijft terwijl je praat",
+    "deprecated": "Verouderd",
+    "languages": {
+      "en": "Engels",
+      "fr": "Frans",
+      "de": "Duits",
+      "es": "Spaans",
+      "it": "Italiaans",
+      "pt-BR": "Portugees (Brazilië)",
+      "nl": "Nederlands",
+      "pl": "Pools",
+      "uk": "Oekraïens",
+      "ru": "Russisch"
+    },
+    "units": {
+      "mb": "# MB",
+      "gb": "# GB",
+      "s": "# s"
+    }
   },
   "owndata": {
     "title": "Alles blijft van jou.",
@@ -216,11 +214,11 @@
       },
       {
         "q": "Welke talen kan ik spreken?",
-        "a": "Dat hangt van het model af. Kyutai is gemaakt voor Frans en Engels, Parakeet kent 25 talen, waaronder Nederlands, en Whisper nog meer. De app toont de lijst voordat je kiest."
+        "a": "Dat hangt van het model af. Kyutai is gemaakt voor Frans en Engels, GigaAM kent Russisch en Engels, Cohere 14 talen en Parakeet 25, allebei met Nederlands, en Whisper nog meer. De app toont de lijst voordat je kiest."
       },
       {
         "q": "Werkt het offline?",
-        "a": "Ja, zodra het spraakmodel is gedownload. Dat neemt 670 MB tot 5,6 GB in beslag."
+        "a": "Ja, zodra het spraakmodel is gedownload. Dat neemt 278 MB tot 5,6 GB in beslag."
       },
       {
         "q": "Werkt het op een Intel-Mac of op Windows?",
@@ -245,7 +243,7 @@
       },
       {
         "k": "Schijfruimte",
-        "v": "670 MB tot 5,6 GB, afhankelijk van het gekozen model"
+        "v": "278 MB tot 5,6 GB, afhankelijk van het gekozen model"
       },
       {
         "k": "Samenvattingen",
@@ -282,7 +280,7 @@
   "cta": {
     "title": "Probeer het bij je volgende vergadering.",
     "sub": "Download het <code>.dmg</code>-bestand, kies één keer een model en de rest gebeurt op je Mac.",
-    "primary": "Download op GitHub",
+    "primary": "Download",
     "secondary": "Broncode op GitHub"
   },
   "footer": {

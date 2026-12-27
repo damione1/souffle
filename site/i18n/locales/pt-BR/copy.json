@@ -25,7 +25,7 @@
     "download": "Baixar",
     "menu": "Menu",
     "copy": "Copiar",
-    "downloadGithub": "Baixar no GitHub",
+    "downloadGithub": "Baixar",
     "contact": "Contato",
     "language": "Idioma"
   },
@@ -36,7 +36,7 @@
       "reuniões, no seu Mac."
     ],
     "sub": "O Soufflé escreve nos seus apps o que você dita e transcreve suas reuniões no próprio Mac, com resumos experimentais opcionais em francês ou inglês. Grátis e open source, sem conta nem chave de API. Com os ajustes padrão, o texto fica no Mac.",
-    "cta": "Baixar no GitHub",
+    "cta": "Baixar",
     "note": "Grátis e open source",
     "caption": "A transcrição de uma reunião ao vivo, com a sua voz separada da dos outros. Sem dispositivo de áudio virtual, sem nada enviado.",
     "category": "Ditado offline e transcrição de reuniões no Mac"
@@ -46,9 +46,9 @@
       "id": "dictation",
       "mock": "dictation",
       "title": "Ditado local nos apps do seu Mac.",
-      "body": "Com Parakeet ou Whisper, você dita em português: uma prévia aparece enquanto você fala, e o texto é finalizado quando você para. Uma etapa local pode melhorar a redação antes de você usar o texto.",
+      "body": "O Soufflé sugere um modelo para o seu idioma. Com a maioria dos modelos, uma prévia aparece enquanto você fala, e o texto é finalizado quando você para. Uma etapa local pode melhorar a redação antes de você usar o texto.",
       "bullets": [
-        "Whisper, o modelo padrão, e Parakeet reconhecem português; o Kyutai, só francês e inglês",
+        "Prévia enquanto você fala, texto final quando você para",
         "Pressione uma vez para iniciar e parar, ou segure para falar, até com uma única tecla modificadora",
         "Um LLM local melhora a redação quando há um provedor disponível, com prompts editáveis",
         "Depois de baixar o modelo, digitar por voz funciona sem internet"
@@ -59,7 +59,7 @@
       "id": "meetings",
       "mock": "home",
       "title": "Reuniões transcritas: sua voz separada da dos outros.",
-      "body": "A captura do áudio do sistema separa <em class=\"me\">Eu</em> de <em class=\"them\">Outros</em> com Parakeet, Whisper, Kyutai ou Apple Speech, quando disponível, sem dispositivo de áudio virtual e sem bot na chamada. O Soufflé avisa quando uma reunião do calendário começa, percebe quando ela parece ter terminado e propõe retomar a gravação quando o Mac sai do repouso.",
+      "body": "A captura do áudio do sistema separa <em class=\"me\">Eu</em> de <em class=\"them\">Outros</em> com Cohere, Parakeet, Whisper, Kyutai, GigaAM ou Apple Speech, quando disponível, sem dispositivo de áudio virtual e sem bot na chamada. O Soufflé avisa quando uma reunião do calendário começa, percebe quando ela parece ter terminado e propõe retomar a gravação quando o Mac sai do repouso.",
       "bullets": [
         "Áudio Opus opcional com prazo de retenção, reproduzido com um clique na transcrição",
         "Pare e use Retomar mais tarde: uma reunião pode ter várias sessões",
@@ -132,53 +132,51 @@
     "wrong": "Este está errado: o nome retificado continua lá. Releia antes de enviar. O original fica no histórico."
   },
   "models": {
-    "title": "Escolha seu modelo de voz local.",
-    "sub": "Para transcrever em português, use o Whisper, modelo padrão, ou o Parakeet: os dois mostram prévias ao vivo, que podem mudar, e finalizam o texto quando você para. O Kyutai só reconhece francês e inglês. Os quatro modelos disponíveis para download rodam localmente. O Apple Speech é outra opção local em Macs compatíveis que rodam o macOS 26, com recursos de idioma gerenciados pelo sistema.",
-    "cards": [
-      {
-        "name": "Kyutai STT 1B FR/EN",
-        "desc": "Só francês e inglês, com o texto aparecendo continuamente enquanto você fala. Para português, escolha Parakeet ou Whisper.",
-        "chips": [
-          "2,4 GB",
-          "Texto contínuo",
-          "Metal · Candle",
-          "FR + EN"
-        ]
-      },
-      {
-        "name": "Kyutai STT 2.6B EN",
-        "desc": "Só inglês, com texto contínuo e qualidade bem superior, se você tiver espaço em disco e paciência.",
-        "chips": [
-          "5,6 GB",
-          "Texto contínuo",
-          "Metal · Candle",
-          "EN"
-        ]
-      },
-      {
-        "name": "Whisper Large V3 Turbo",
-        "tag": "Padrão",
-        "featured": true,
-        "desc": "Multilíngue, inclui português, roda na GPU com whisper.cpp. Mostra prévias ao vivo e finaliza a transcrição quando você para.",
-        "chips": [
-          "1,6 GB",
-          "Prévias ao vivo",
-          "Metal · whisper.cpp",
-          "Multilíngue"
-        ]
-      },
-      {
-        "name": "Parakeet TDT 0.6B v3",
-        "tag": "O menor",
-        "desc": "25 idiomas, incluindo português, com pontuação e maiúsculas, rápido na CPU. Mostra prévias ao vivo e finaliza quando você para.",
-        "chips": [
-          "670 MB int8",
-          "Prévias ao vivo",
-          "CPU · ONNX",
-          "25 idiomas"
-        ]
-      }
-    ]
+    "title": "Em que idioma você dita?",
+    "sub": "O Soufflé sugere um modelo para o seu idioma, e você pode escolher outro quando quiser. Todos rodam no seu Mac.",
+    "choose": "Idioma do ditado",
+    "other": "Outro idioma",
+    "brief": { "pt-BR": "Português" },
+    "advice": "Nossa sugestão",
+    "others": "Outras opções",
+    "size": "Tamanho",
+    "wait": "Espera",
+    "wrong": "Palavras erradas a cada 100",
+    "sizeOf": "para baixar",
+    "waitOf": "de espera após a última palavra",
+    "wrongOf": "palavras erradas a cada 100",
+    "why": {
+      "nano": "Leve e rápido: o texto final chega quase na hora quando você para de falar. É por isso que o sugerimos, não por ser o que menos erra.",
+      "parakeet-ultra": "Entende 25 idiomas, com menos palavras erradas que o Whisper no nosso teste em ucraniano. Nos nossos testes em francês e inglês, o texto final chega rápido.",
+      "gigaam": "Feito para o russo. O texto aparece enquanto você fala."
+    },
+    "gaps": "Quando a diferença é pequena, o teste não diz qual modelo é melhor.",
+    "digits": "O GigaAM e o Whisper costumam escrever os números em algarismos. Se isso contar como erro, os dois modelos Parakeet passam à frente.",
+    "waitIn": "Espera medida em francês e inglês.",
+    "waitEnglish": "#: só em inglês.",
+    "note": "Medido com vozes sintéticas em um único Mac, pelo desenvolvedor do Soufflé. Com vozes reais, espere mais palavras erradas.",
+    "unreviewed": "As frases de teste neste idioma ainda não foram revisadas por alguém que o fala.",
+    "keep": "Se você já usa o Soufflé, seu modelo não muda.",
+    "results": "Ver os resultados detalhados",
+    "live": "Escreve enquanto você fala",
+    "deprecated": "Descontinuado",
+    "languages": {
+      "en": "Inglês",
+      "fr": "Francês",
+      "de": "Alemão",
+      "es": "Espanhol",
+      "it": "Italiano",
+      "pt-BR": "Português (Brasil)",
+      "nl": "Holandês",
+      "pl": "Polonês",
+      "uk": "Ucraniano",
+      "ru": "Russo"
+    },
+    "units": {
+      "mb": "# MB",
+      "gb": "# GB",
+      "s": "# s"
+    }
   },
   "owndata": {
     "title": "Tudo continua seu, para levar aonde quiser.",
@@ -216,11 +214,11 @@
       },
       {
         "q": "Em que idiomas posso falar?",
-        "a": "Depende do modelo. O Kyutai é feito para francês e inglês, o Parakeet cobre 25 idiomas, incluindo português, e o Whisper cobre mais. O app mostra a lista antes da escolha."
+        "a": "Depende do modelo. O Kyutai é feito para francês e inglês, o GigaAM cobre russo e inglês, o Cohere 14 idiomas e o Parakeet 25, os dois com português, e o Whisper cobre mais. O app mostra a lista antes da escolha."
       },
       {
         "q": "Funciona offline?",
-        "a": "Sim, depois de baixar o modelo de voz. Ele ocupa de 670 MB a 5,6 GB."
+        "a": "Sim, depois de baixar o modelo de voz. Ele ocupa de 278 MB a 5,6 GB."
       },
       {
         "q": "Funciona em um Mac com Intel ou no Windows?",
@@ -245,7 +243,7 @@
       },
       {
         "k": "Disco",
-        "v": "De 670 MB a 5,6 GB, conforme o modelo escolhido"
+        "v": "De 278 MB a 5,6 GB, conforme o modelo escolhido"
       },
       {
         "k": "Resumos",
@@ -282,7 +280,7 @@
   "cta": {
     "title": "Experimente na sua próxima reunião.",
     "sub": "Baixe o <code>.dmg</code>, escolha um modelo uma vez, e o resto acontece no seu Mac.",
-    "primary": "Baixar no GitHub",
+    "primary": "Baixar",
     "secondary": "Código no GitHub"
   },
   "footer": {

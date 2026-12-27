@@ -16,7 +16,7 @@
           "p": "Ou téléchargez le <code>.dmg</code> depuis la <a href=\"https://github.com/damione1/souffle/releases/latest\">dernière version</a> et glissez Soufflé dans Applications. Chaque build est signé et notarisé : l'app s'ouvre normalement, sans clic droit et sans avertissement Gatekeeper."
         },
         {
-          "p": "Au premier lancement, l'assistant télécharge un modèle de transcription, entre 670 Mo et 5,6 Go selon celui que vous choisissez. Ce téléchargement est le seul moment où Soufflé a besoin du réseau pour transcrire."
+          "p": "Au premier lancement, l'assistant télécharge un modèle de transcription, entre 278 Mo et 5,6 Go selon celui que vous choisissez. Ce téléchargement est le seul moment où Soufflé a besoin du réseau pour transcrire."
         }
       ]
     },
@@ -40,7 +40,7 @@
             ],
             [
               "Disque",
-              "De 670 Mo à 5,6 Go pour le modèle de transcription, téléchargé à la première utilisation."
+              "De 278 Mo à 5,6 Go pour le modèle de transcription, téléchargé à la première utilisation."
             ],
             [
               "Résumés",
@@ -164,7 +164,7 @@
       "h": "Réunions",
       "blocks": [
         {
-          "p": "Une réunion enregistre votre microphone et, sur macOS 14.4+, l’audio système. Kyutai, Whisper, Parakeet et Apple Speech lorsqu’il est disponible conservent <em>Moi</em> et <em>Eux</em> séparément. Cette séparation distingue les sources, sans identifier chaque participant distant. Whisper et Parakeet affichent des aperçus qui peuvent être révisés avant le texte définitif."
+          "p": "Une réunion enregistre votre microphone et, sur macOS 14.4+, l’audio système. Kyutai, GigaAM, Whisper, Parakeet, Cohere et Apple Speech lorsqu’il est disponible conservent <em>Moi</em> et <em>Eux</em> séparément. Cette séparation distingue les sources, sans identifier chaque participant distant. Whisper, Parakeet et Cohere affichent des aperçus qui peuvent être révisés avant le texte définitif."
         },
         {
           "p": "Le cycle de vie est pensé pour ne rien demander : l'app vous notifie au début d'une réunion du calendrier, et les événements du jour ont un bouton de démarrage sur l'accueil. Elle détecte que la réunion semble terminée et s'arrête d'elle-même après vous avoir prévenu, et récupère ou sauve la session si le moteur cale ou si le micro disparaît. Quand le Mac se met en veille, l'enregistrement est fermé proprement, et Soufflé propose de le reprendre au réveil. Une réunion arrêtée peut aussi être reprise à la main avec <em>Reprendre</em>, qui ajoute une session à la même réunion. Si un micro ne répond plus, un bandeau le signale et propose <em>Redémarrer Soufflé</em>."
@@ -294,11 +294,27 @@
             ],
             [
               "Whisper Large V3 Turbo",
-              "Par défaut. Multilingue, ~1,6 Go, Metal via whisper.cpp. Aperçus révisables en direct puis texte final à l’arrêt ; séparation Moi/Eux en réunion."
+              "Multilingue, ~1,6 Go, Metal via whisper.cpp. Aperçus révisables en direct puis texte final à l’arrêt ; séparation Moi/Eux en réunion."
+            ],
+            [
+              "Whisper Large V3 Turbo Q5",
+              "Version légère de Turbo, avec des poids sur 5 bits. Multilingue, ~574 Mo, Metal via whisper.cpp. Un peu plus lente, avec des oublis possibles en longue parole sans pause."
+            ],
+            [
+              "Parakeet Ultra",
+              "25 langues avec ponctuation et majuscules, ~632 Mo en int8, inférence CPU via ONNX Runtime. Prend la suite de Parakeet TDT 0.6B v3."
             ],
             [
               "Parakeet TDT 0.6B v3",
-              "25 langues avec ponctuation et majuscules, ~670 Mo en int8, inférence CPU via ONNX Runtime. Aperçus révisables en direct puis texte final à l’arrêt ; séparation Moi/Eux en réunion."
+              "Déprécié. Nous conseillons Parakeet Ultra à la place. 25 langues avec ponctuation et majuscules, ~672 Mo en int8, inférence CPU via ONNX Runtime. Aperçus révisables en direct puis texte final à l’arrêt ; séparation Moi/Eux en réunion."
+            ],
+            [
+              "Cohere Transcribe 2.0 Nano",
+              "14 langues avec ponctuation et majuscules, ~519 Mo en int8, inférence CPU via ONNX Runtime. Ni russe ni ukrainien, et un mot seul peut sortir dans une autre langue."
+            ],
+            [
+              "GigaAM v4",
+              "Russe et anglais seulement, ~278 Mo en int8, inférence CPU via ONNX Runtime. Écrit pendant que vous parlez ; ni français, ni ukrainien."
             ],
             [
               "Apple Speech",
@@ -307,7 +323,7 @@
           ]
         },
         {
-          "p": "Kyutai produit le texte en continu. Whisper et Parakeet décodent des fenêtres audio pendant l’enregistrement : les aperçus peuvent changer avec le contexte, puis l’arrêt finalise l’audio restant. Apple Speech fournit une reconnaissance progressive sur les systèmes compatibles. Tous distinguent les sources Moi/Eux en réunion."
+          "p": "Kyutai et GigaAM produisent le texte en continu. Whisper, Parakeet et Cohere décodent des fenêtres audio pendant l’enregistrement : les aperçus peuvent changer avec le contexte, puis l’arrêt finalise l’audio restant. Apple Speech fournit une reconnaissance progressive sur les systèmes compatibles. Tous distinguent les sources Moi/Eux en réunion."
         },
         {
           "p": "Apple Speech transcrit l’audio. C’est une fonction distincte d’Apple Intelligence, utilisé pour la retouche facultative de la dictée et les résumés de réunion expérimentaux."
@@ -1223,11 +1239,11 @@
         {
           "table": [
             [
-              "Kyutai STT 1B FR/EN<br>Kyutai STT 2.6B EN",
+              "Kyutai STT 1B FR/EN<br>Kyutai STT 2.6B EN<br>GigaAM v4",
               "Écrivent mot à mot. Un terme d'un seul mot est corrigé dès qu'il apparaît, un terme de plusieurs mots à la fin de la dictée."
             ],
             [
-              "Whisper Large V3 Turbo<br>Parakeet TDT 0.6B v3<br>Apple Speech",
+              "Whisper Large V3 Turbo<br>Whisper Large V3 Turbo Q5<br>Parakeet Ultra<br>Parakeet TDT 0.6B v3<br>Cohere Transcribe 2.0 Nano<br>Apple Speech",
               "L'aperçu et le texte final sont tous deux corrigés."
             ]
           ]
