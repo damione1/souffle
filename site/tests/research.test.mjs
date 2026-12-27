@@ -43,7 +43,7 @@ test('the old address of the study leads to the new one, and is gone everywhere 
 
 test('every internal link of the results pages leads to a page and to an existing anchor', async () => {
   const pages = (await readdir(output, { recursive: true })).filter((name) => /^(?:fr\/)?(?:index|(?:benchmark|research)\/.*index)\.html$/.test(name));
-  assert.equal(pages.length, 14);
+  assert.ok(pages.length >= 14, String(pages.length));
   for (const file of pages) {
     for (const [, path, anchor] of (await read(output, file)).matchAll(/<a [^>]*href="(\/[^"#]*)(?:#([^"]*))?"/g)) {
       const target = await page(output, path).catch(() => assert.fail(`${file} links to ${path}`));
@@ -53,12 +53,13 @@ test('every internal link of the results pages leads to a page and to an existin
 });
 
 test('the study page is dated, versioned and honest about what it is', async () => {
+  const { current } = loadStudies().find(({ slug }) => slug === 'synthetic-speech-benchmark');
   for (const [code, dir] of Object.entries(languages)) {
     const html = await page(output, dir, 'research/synthetic-speech-benchmark');
     const [article] = [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/gs)].map((match) => JSON.parse(match[1])).filter((schema) => schema['@type'] === 'Article');
-    assert.deepEqual([article.datePublished, article.dateModified, article.version, article.inLanguage, article.author.name], ['2026-12-27', '2026-12-27', '1.0', code, 'Damien Goehrig']);
+    assert.deepEqual([article.datePublished, article.dateModified, article.version, article.inLanguage, article.author.name], ['2026-12-27', current.date, current.version, code, 'Damien Goehrig']);
     assert.ok(html.includes('<meta property="og:type" content="article">'));
-    assert.ok((await read(output, 'sitemap.xml')).includes(`<loc>https://usesouffle.app/${dir}research/synthetic-speech-benchmark/</loc>\n    <lastmod>2026-12-27</lastmod>`));
+    assert.ok((await read(output, 'sitemap.xml')).includes(`<loc>https://usesouffle.app/${dir}research/synthetic-speech-benchmark/</loc>\n    <lastmod>${current.date}</lastmod>`));
     for (const path of ['research', 'research/synthetic-speech-benchmark']) {
       const other = await page(output, dir, path);
       assert.doesNotMatch(other, /ScholarlyArticle|affiliation/i);
@@ -68,8 +69,9 @@ test('the study page is dated, versioned and honest about what it is', async () 
   }
 });
 
-test('with one dataset, the Benchmark offers no choice of dataset', async () => {
-  for (const dir of Object.values(languages)) assert.doesNotMatch(await page(output, dir, 'benchmark'), /bm-datasets/);
+test('the Benchmark offers a choice of dataset only when there are several', async () => {
+  const datasets = loadStudies().filter(({ texts }) => texts.en.benchmark).length;
+  for (const dir of Object.values(languages)) assert.equal((await page(output, dir, 'benchmark')).includes('bm-datasets'), datasets > 1);
 });
 
 // Invented for this test: accuracy only, in two languages, with another suggested model order.
@@ -88,10 +90,12 @@ const inventedText = (language, prefix) => ({
 });
 
 async function withInvented(t, status) {
+  const slug = 'synthetic-speech-benchmark';
   const root = await mkdtemp(join(tmpdir(), 'site-research-'));
   t.after(() => rm(root, { recursive: true, force: true }));
   const research = join(root, 'research'), dir = join(research, 'invented-dataset');
-  await cp(join(site, 'research'), research, { recursive: true });
+  // Only the first study, so that the ones published later do not matter here.
+  await cp(join(site, 'research', slug), join(research, slug), { recursive: true });
   await mkdir(dir);
   const save = (name, value) => writeFile(join(dir, name), JSON.stringify(value));
   await save('publication.json', { status, versions: [{ version: '1.0', date: '2027-01-02' }, { version: '1.1', date: '2027-02-03' }],
@@ -108,8 +112,9 @@ async function withInvented(t, status) {
 
 test('a second dataset needs only its directory, and never mixes with the first', async (t) => {
   const { publish, root } = await withInvented(t, 'published');
-  await build(localesDir(), join(root, 'alone'));
   const both = await publish('both');
+  await rm(join(root, 'research/invented-dataset'), { recursive: true });
+  await publish('alone');
   const added = 'research/invented-dataset', results = 'benchmark/invented-dataset';
   const sitemap = await read(both, 'sitemap.xml');
   for (const [code, dir] of Object.entries(languages)) {

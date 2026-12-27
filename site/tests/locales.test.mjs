@@ -63,7 +63,7 @@ test('every language goes live from its own directory alone', async (t) => {
   }
   const urls = sitemap.match(/<loc>/g).length;
   const translated = sitemap.match(/<loc>[^<]*\/(?:benchmark|research)\//g).length;
-  assert.equal(translated, 12);
+  assert.ok(translated >= 12, String(translated));
   assert.equal(sitemap.match(/<xhtml:link /g).length, (urls - translated) * (registry.length + 1) + translated * 3);
   assert.ok(sitemap.includes(`hreflang="pt-BR" href="${url('pt-br/', 'docs/')}"`));
 });
