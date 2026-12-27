@@ -1,0 +1,159 @@
+/* Models section of the home page, benchmark ranking and full study. One ink
+   draws every mark: the models are named beside it, never told by colour. */
+.bm-gap { margin-top: 20px; }
+.bm-part { padding-block: clamp(36px, 5vw, 72px); display: flex; flex-direction: column; gap: 18px; }
+.bm-part .more-link { margin-top: 6px; }
+.bm-crumbs { margin-bottom: 16px; }
+.bm-byline { margin-top: 16px; }
+.bm-crumbs a, .bm-byline a, .bm-part .answers h3 a { text-decoration: underline; text-underline-offset: 3px; }
+.bm-n { white-space: nowrap; }
+.bm-sub { display: block; font-size: 13px; font-weight: 400; color: var(--fg-2); }
+.bm-name { font-weight: 700; }
+.bm-tag { padding: 1px 6px; border: 1px solid var(--rule); font-size: 12px; font-weight: 500; white-space: nowrap; }
+.bm-list, .bm-notice:is(ul) { padding-left: 20px; list-style: square; display: flex; flex-direction: column; gap: 8px; }
+.bm-notice { margin-top: 24px; padding-block: 16px; border-block: 2px solid var(--ink); max-width: 78ch; }
+.bm-notice p + p { margin-top: 10px; }
+
+/* ─── Dictation language ─── */
+.bm-dictation { margin-top: clamp(22px, 2.6vw, 34px); }
+.bm-part .bm-dictation { margin-top: 6px; }
+.bm-picker { margin: clamp(16px, 2vw, 24px) 0 20px; display: flex; width: fit-content; max-width: 100%; border: 1px solid var(--ink); background: var(--paper); }
+.bm-label + .bm-picker { margin-top: 6px; }
+.bm-picker button, .bm-face { font: inherit; font-size: 16px; font-weight: 600; line-height: 1.2; height: 44px; padding: 0 16px; color: var(--ink); background: none; white-space: nowrap; }
+.bm-picker button { flex: none; border: 0; border-right: 1px solid var(--ink); border-radius: 0; cursor: pointer; }
+.bm-code { display: none; }
+.bm-choose { position: relative; flex: none; width: 200px; }
+.bm-choose select { position: absolute; inset: 0; width: 100%; height: 100%; font-size: 16px; opacity: 0; cursor: pointer; }
+.bm-face { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.bm-face svg { flex: none; }
+.bm-picker button:hover, .bm-choose select:hover + .bm-face { color: var(--ox); }
+.bm-picker button[aria-pressed="true"], .bm-choose select + .bm-face.is-on { color: var(--paper); background: var(--ink); }
+.bm-picker button:focus-visible, .bm-choose select:focus-visible + .bm-face { position: relative; z-index: 1; outline: 3px solid var(--ox); outline-offset: 2px; }
+.bm-choose select:focus-visible { z-index: 2; }
+@media (forced-colors: active) { .bm-picker button[aria-pressed="true"], .bm-face.is-on { forced-color-adjust: none; color: HighlightText; background: Highlight; } }
+@media (scripting: none) { .bm-picker, .bm-label { display: none; } }
+.bm-stack { display: grid; }
+.bm-stack > * { grid-area: 1 / 1; min-width: 0; }
+.bm-stack > [data-off] { display: none; }
+.bm-panel { display: flex; flex-direction: column; gap: 12px; }
+
+/* ─── Suggested model beside the other choices ─── */
+.bm-choice {
+  display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  column-gap: clamp(22px, 2.8vw, 40px); align-content: start; align-self: start;
+  border-block: 2px solid var(--ink);
+}
+.bm-best { align-self: stretch; display: flex; flex-direction: column; gap: 16px; padding: clamp(20px, 2.6vw, 36px); background: var(--ink); color: var(--paper); }
+.bm-advice { color: var(--amber); font-weight: 600; }
+.bm-figures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: auto 0 0; padding-top: 18px; border-top: 1px solid color-mix(in srgb, var(--paper) 35%, transparent); }
+.bm-figures > div { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: 4px; }
+.bm-figures dt { line-height: 1.35; }
+.bm-scope { opacity: .8; }
+.bm-figures dd { margin: 0; font-size: clamp(24px, 2.6vw, 34px); font-weight: 800; line-height: 1.1; letter-spacing: -0.02em; white-space: nowrap; }
+.bm-others { width: 100%; border-collapse: collapse; margin-block: 14px; }
+.bm-others th, .bm-others td { padding: 12px 0 12px 14px; text-align: right; vertical-align: baseline; border-top: 1px solid var(--rule); }
+.bm-figures dt, .bm-others thead th { text-wrap: balance; }
+.bm-others thead th { padding-top: 6px; border-top: 0; vertical-align: bottom; font-size: 13.5px; line-height: 1.3; font-weight: 500; color: var(--fg-2); }
+.bm-others th:first-child { padding-left: 0; text-align: left; font-weight: 700; color: var(--ink); }
+.bm-others thead th:first-child { font-size: 16px; }
+.bm-others thead th:last-child { width: 8.5em; }
+.bm-others td { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.bm-others td:last-child { font-weight: 700; }
+.bm-gaps { font-weight: 600; padding-bottom: 14px; }
+.bm-gaps + .bm-gaps { font-weight: 400; margin-top: -6px; }
+.bm-unreviewed { padding: 12px 0; border-top: 1px solid var(--rule); }
+
+/* ─── Charts that are their own table ─── */
+.bm-chart { width: 100%; border-collapse: collapse; font-size: 15px; line-height: 1.4; margin-top: 8px; }
+.bm-chart caption, .bm-table caption { text-align: left; font-weight: 700; padding-bottom: 12px; max-width: 72ch; }
+.bm-chart th, .bm-chart td { padding: 11px 14px 11px 0; text-align: left; vertical-align: middle; font-weight: 400; border-top: 1px solid var(--rule-faint); }
+.bm-chart thead th { border-top: 0; font-size: 13.5px; color: var(--fg-2); vertical-align: bottom; }
+.bm-chart tbody th { width: 25%; }
+.bm-chart .bm-plot-cell { width: 34%; padding-right: 30px; }
+.bm-chart .bm-axis-cell { padding-right: 30px; }
+.bm-chart .is-start { background: color-mix(in srgb, var(--amber) 24%, transparent); }
+.bm-chart .is-start th { padding-left: 8px; }
+.bm-axis, .bm-plot { position: relative; display: block; }
+.bm-axis { height: 1.4em; }
+.bm-axis span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+.bm-axis span:first-child { transform: none; }
+.bm-plot { height: 22px; }
+.bm-plot i { position: absolute; }
+.bm-rule { top: -11px; bottom: -11px; width: 1px; background: var(--rule-faint); }
+.bm-rule.is-key { background: var(--ink); opacity: 0.55; }
+.bm-interval { top: 10px; height: 2px; background: var(--ink); }
+.bm-range { top: 6px; height: 10px; min-width: 4px; border-radius: 3px; background: var(--ink); }
+.bm-bar { top: 5px; left: 0; height: 12px; min-width: 3px; border-radius: 0 4px 4px 0; background: var(--ink); }
+.bm-dot { top: 6px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 2px var(--paper); }
+.bm-key { display: none; }
+
+/* ─── Wide tables ─── */
+.bm-figure { margin-block: 10px 14px; }
+.bm-scroll { overflow-x: auto; }
+.bm-table { border-collapse: collapse; min-width: 100%; font-size: 13.5px; line-height: 1.4; }
+.bm-table th, .bm-table td { padding: 8px 16px 8px 0; text-align: left; vertical-align: top; border-top: 1px solid var(--rule-faint); min-width: 96px; font-weight: 400; }
+.bm-table thead th { color: var(--fg-2); vertical-align: bottom; border-top: 0; }
+.bm-table tbody th { min-width: 150px; }
+.bm-details { border-top: 1px solid var(--rule); }
+.bm-details:last-of-type { border-bottom: 1px solid var(--rule); }
+.bm-details summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; padding: 12px 0; cursor: pointer; }
+.bm-details summary::before { content: "+"; width: 14px; font-weight: 700; }
+.bm-details[open] summary::before { content: "−"; }
+.bm-details .bm-scroll { padding-bottom: 18px; }
+.bm-references { padding-left: 24px; display: flex; flex-direction: column; gap: 8px; overflow-wrap: anywhere; }
+
+@media (max-width: 1080px) {
+  .bm-choice { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 780px) {
+  .bm-chart, .bm-chart tbody, .bm-chart caption, .bm-chart thead, .bm-chart thead tr { display: block; }
+  .bm-chart thead th:not(.bm-axis-cell) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .bm-chart .bm-axis-cell { display: block; width: 100%; padding: 0 16px; }
+  .bm-chart tbody tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 12px; padding: 14px 0; border-top: 1px solid var(--rule); }
+  .bm-chart tbody th, .bm-chart tbody td { width: auto; padding: 0; border: 0; }
+  .bm-chart tbody th { grid-column: 1 / -1; }
+  .bm-chart .bm-plot-cell { grid-column: 1 / -1; width: auto; padding: 0 16px; }
+  .bm-table caption { max-width: calc(100vw - 48px); }
+  .bm-key { display: block; font-size: 13px; color: var(--fg-2); }
+  .bm-chart .bm-n { white-space: normal; }
+  .bm-rule { top: 0; bottom: 0; }
+}
+@media (max-width: 560px) {
+  .bm-picker { width: auto; }
+  .bm-picker button, .bm-face { font-size: 14px; padding: 0 10px; }
+  .bm-choose { flex: 1; width: auto; min-width: 0; }
+  .bm-figures { gap: 12px; }
+  .bm-others { font-size: 15px; }
+  .bm-others th, .bm-others td { padding-left: 10px; }
+  .bm-others thead th:last-child { width: 6.2em; }
+}
+@media (max-width: 430px) {
+  .bm-picker button, .bm-face { padding: 0 6px; }
+  .bm-face { gap: 4px; }
+}
+@media (max-width: 380px) {
+  .bm-best { padding-inline: 14px; }
+  .bm-figures { gap: 8px; }
+  .bm-figures dt, .bm-others thead th { font-size: 12.5px; overflow-wrap: anywhere; hyphens: auto; }
+  .bm-figures dd { font-size: 20px; }
+  .bm-others { font-size: 14px; }
+  .bm-others th, .bm-others td { padding-left: 7px; }
+  .bm-others thead th:last-child { width: 5em; }
+}
+/* The longest names of these two languages do not fit three in a row here. */
+@media (max-width: 359px) {
+  .bm-picker:lang(uk) .bm-word, .bm-picker:lang(ru) .bm-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .bm-picker:lang(uk) .bm-code, .bm-picker:lang(ru) .bm-code { display: inline; }
+  .bm-picker:lang(uk) button, .bm-picker:lang(ru) button { position: relative; min-width: 48px; }
+}
+@media print {
+  .margin-band, .margin-run, .docs-side, .bm-picker, .bm-label, body > footer { display: none; }
+  .docs { display: block; padding: 0; }
+  .bm-scroll { overflow: visible; }
+  .bm-table { font-size: 8px; }
+  .bm-table .bm-sub, .bm-table .bm-tag { font-size: inherit; }
+  .bm-table th, .bm-table td, .bm-table tbody th { min-width: 0; padding-right: 6px; }
+  .bm-chart tr, .bm-table tr { break-inside: avoid; }
+  .bm-plot i { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  h2, h3, caption { break-after: avoid; }
+}

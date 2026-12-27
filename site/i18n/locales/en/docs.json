@@ -16,7 +16,7 @@
           "p": "Or download the <code>.dmg</code> from the <a href=\"https://github.com/damione1/souffle/releases/latest\">latest release</a> and drag Soufflé into Applications. Every build is signed and notarized, so it opens normally: no right-click detour, no Gatekeeper warning."
         },
         {
-          "p": "On first launch the setup wizard downloads a speech model, between 670 MB and 5.6 GB depending on which one you pick. That download is the only moment Soufflé needs the network in order to transcribe."
+          "p": "On first launch the setup wizard downloads a speech model, between 278 MB and 5.6 GB depending on which one you pick. That download is the only moment Soufflé needs the network in order to transcribe."
         }
       ]
     },
@@ -40,7 +40,7 @@
             ],
             [
               "Disk",
-              "670 MB to 5.6 GB for the speech model, downloaded on first use."
+              "278 MB to 5.6 GB for the speech model, downloaded on first use."
             ],
             [
               "Summaries",
@@ -164,7 +164,7 @@
       "h": "Meetings",
       "blocks": [
         {
-          "p": "A meeting records your microphone and, on macOS 14.4+, system audio. Kyutai, Whisper, Parakeet and available Apple Speech keep <em>Me</em> and <em>Them</em> separate. This is source separation, not identification of individual remote speakers. Whisper and Parakeet display previews that can be revised before the final text."
+          "p": "A meeting records your microphone and, on macOS 14.4+, system audio. Kyutai, GigaAM, Whisper, Parakeet, Cohere and available Apple Speech keep <em>Me</em> and <em>Them</em> separate. This is source separation, not identification of individual remote speakers. Whisper, Parakeet and Cohere display previews that can be revised before the final text."
         },
         {
           "p": "The lifecycle is meant to be hands-off: the app notifies you when a calendar meeting begins, and today's events have a start button on Home. It detects when the meeting seems over and stops on its own after warning you, and recovers or salvages the session if the engine stalls or the microphone disappears. When the Mac goes to sleep the recording is closed cleanly, and Soufflé offers to resume it on wake. A stopped meeting can also be picked up by hand with <em>Resume</em>, which adds another session to the same meeting. If a microphone stops responding, a banner says so and offers <em>Restart Soufflé</em>."
@@ -294,11 +294,27 @@
             ],
             [
               "Whisper Large V3 Turbo",
-              "Default. Multilingual, ~1.6 GB, Metal via whisper.cpp. Revisable live previews, then final text when you stop; separate Me/Them in meetings."
+              "Multilingual, ~1.6 GB, Metal via whisper.cpp. Revisable live previews, then final text when you stop; separate Me/Them in meetings."
+            ],
+            [
+              "Whisper Large V3 Turbo Q5",
+              "Light version of Turbo with 5-bit weights. Multilingual, ~574 MB, Metal via whisper.cpp. A bit slower, and it may skip sentences in long nonstop speech."
+            ],
+            [
+              "Parakeet Ultra",
+              "25 languages with punctuation and capitalization, ~632 MB int8, CPU inference via ONNX Runtime. Takes over from Parakeet TDT 0.6B v3."
             ],
             [
               "Parakeet TDT 0.6B v3",
-              "25 languages with punctuation and capitalization, ~670 MB int8, CPU inference via ONNX Runtime. Revisable live previews, then final text on stop; separate Me/Them in meetings."
+              "Deprecated. We recommend Parakeet Ultra instead. 25 languages with punctuation and capitalization, ~672 MB int8, CPU inference via ONNX Runtime. Revisable live previews, then final text on stop; separate Me/Them in meetings."
+            ],
+            [
+              "Cohere Transcribe 2.0 Nano",
+              "14 languages with punctuation and capitalization, ~519 MB int8, CPU inference via ONNX Runtime. No Russian or Ukrainian, and a lone word may come out in another language."
+            ],
+            [
+              "GigaAM v4",
+              "Russian and English only, ~278 MB int8, CPU inference via ONNX Runtime. Writes text while you speak; no French, no Ukrainian."
             ],
             [
               "Apple Speech",
@@ -307,7 +323,7 @@
           ]
         },
         {
-          "p": "Kyutai streams text directly. Whisper and Parakeet decode audio windows while recording, so previews may change as more context arrives; stopping finalizes the remaining audio. Apple Speech provides progressive recognition on supported systems. All use the same Me/Them source distinction for meetings."
+          "p": "Kyutai and GigaAM stream text directly. Whisper, Parakeet and Cohere decode audio windows while recording, so previews may change as more context arrives; stopping finalizes the remaining audio. Apple Speech provides progressive recognition on supported systems. All use the same Me/Them source distinction for meetings."
         },
         {
           "p": "Apple Speech transcribes audio. It is separate from Apple Intelligence, which is used for optional dictation polish and experimental meeting summaries."
@@ -1223,11 +1239,11 @@
         {
           "table": [
             [
-              "Kyutai STT 1B FR/EN<br>Kyutai STT 2.6B EN",
+              "Kyutai STT 1B FR/EN<br>Kyutai STT 2.6B EN<br>GigaAM v4",
               "Write word by word. A one-word term is corrected as it appears, a term of several words once the dictation ends."
             ],
             [
-              "Whisper Large V3 Turbo<br>Parakeet TDT 0.6B v3<br>Apple Speech",
+              "Whisper Large V3 Turbo<br>Whisper Large V3 Turbo Q5<br>Parakeet Ultra<br>Parakeet TDT 0.6B v3<br>Cohere Transcribe 2.0 Nano<br>Apple Speech",
               "The preview and the final text are both corrected."
             ]
           ]

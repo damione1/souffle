@@ -8,9 +8,11 @@ const root = dirname(fileURLToPath(import.meta.url));
 // Tests build the site from fixture languages through this override.
 export const localesDir = () => process.env.SITE_LOCALES_DIR || join(root, "locales");
 export const requiredFiles = ["copy.json", "docs.json", "guides.json", "contact.json", "pages.json"];
+// The benchmark pages exist only in the languages that have this file.
+export const benchmarkFile = "benchmark.json";
 
 // Values the templates or scripts act on: identical in every language.
-const structuralKeys = new Set(["id", "icon", "mock", "kind", "who", "colour", "presence"]);
+const structuralKeys = new Set(["id", "icon", "mock", "kind", "who", "colour", "presence", "figure"]);
 
 export const readCatalogue = () => JSON.parse(readFileSync(join(root, "guides.json"), "utf8"));
 
@@ -29,6 +31,7 @@ const matches = (text, pattern) => [...text.matchAll(pattern)].map((match) => ma
 const tags = (text) => matches(text, /<(\/?[a-z][a-z0-9]*)/gi).join(" ");
 const codes = (text) => matches(text, /<code>(.*?)<\/code>/gs).join("\n");
 const links = (text) => matches(text, /href="([^"]*)"/g);
+const names = (text) => [...new Set(matches(text, /\{(\w+)\}/g))].join(" ");
 const localLinks = (text, dir) => links(text).map((href) => href.replace(/^\//, () => `/${dir}`)).sort();
 const commands = (text) => text.split("\n").filter((line) => !line.startsWith("#")).join("\n");
 
@@ -48,6 +51,7 @@ export function compare(reference, candidate, { file, dir = "" }) {
       if (commands(value) !== commands(text)) problems.push(`${file}: ${path} may only translate its # comment lines`);
     } else {
       if (tags(value) !== tags(text)) problems.push(`${file}: ${path} must keep the HTML tags of the English copy`);
+      if (names(value) !== names(text)) problems.push(`${file}: ${path} must keep the {names} of the English copy`);
       if (codes(value) !== codes(text)) problems.push(`${file}: ${path} must keep the <code> contents of the English copy`);
       if (localLinks(value, dir).join("\n") !== links(text).join("\n")) problems.push(`${file}: ${path} must keep the links of the English copy${dir ? `, with internal ones under /${dir}` : ""}`);
     }
@@ -59,7 +63,8 @@ export function compare(reference, candidate, { file, dir = "" }) {
 
 function readLocale(dir, code) {
   const read = {};
-  for (const file of requiredFiles) {
+  const optional = existsSync(join(dir, code, benchmarkFile)) ? [benchmarkFile] : [];
+  for (const file of [...requiredFiles, ...optional]) {
     try { read[file] = JSON.parse(readFileSync(join(dir, code, file), "utf8")); }
     catch (error) { throw new Error(`Language "${code}": cannot read ${file}: ${error.message}`); }
   }
@@ -88,7 +93,8 @@ export function loadLocales(dir = localesDir()) {
   const reference = readLocale(dir, defaultCode);
   return active.map((language) => {
     const files = language.code === defaultCode ? reference : readLocale(dir, language.code);
-    const problems = requiredFiles.flatMap((file) =>
+    if (files[benchmarkFile] && !reference[benchmarkFile]) throw new Error(`Language "${language.code}": ${benchmarkFile} needs an English reference`);
+    const problems = Object.keys(files).flatMap((file) =>
       compare(reference[file], files[file], { file, dir: language.dir }));
     if (problems.length) {
       const shown = problems.slice(0, 40).map((problem) => `  - ${problem}`).join("\n");
@@ -106,9 +112,11 @@ export function loadLocales(dir = localesDir()) {
       guides: files["guides.json"],
       contact: files["contact.json"],
       pages: files["pages.json"],
+      benchmark: files[benchmarkFile],
+      hasBenchmark: Boolean(files[benchmarkFile]),
     };
   });
 }
 
 /** The metadata templates need, without the texts. */
-export const describe = ({ copy, docs, guides, contact, pages, ogFile, ...language }) => language;
+export const describe = ({ copy, docs, guides, contact, pages, benchmark, ogFile, ...language }) => language;

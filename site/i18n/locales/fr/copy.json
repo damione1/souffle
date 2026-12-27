@@ -25,7 +25,7 @@
     "download": "Télécharger",
     "menu": "Menu",
     "copy": "Copier",
-    "downloadGithub": "Télécharger sur GitHub",
+    "downloadGithub": "Télécharger",
     "contact": "Contact",
     "language": "Langue"
   },
@@ -36,7 +36,7 @@
       "réunions, sur votre Mac."
     ],
     "sub": "Dictez dans vos apps Mac et transcrivez vos réunions, sans envoyer votre voix nulle part. Gratuit et open source : pas de compte, pas d'abonnement, pas de limite de mots. Le texte reste local avec les réglages par défaut.",
-    "cta": "Télécharger sur GitHub",
+    "cta": "Télécharger",
     "note": "Gratuit et open source",
     "caption": "Une transcription de réunion en direct : votre voix d'un côté, celle des autres de l'autre. Sans pilote audio virtuel, sans rien envoyer.",
     "category": "Dictée et transcription de réunions hors ligne sur Mac"
@@ -46,7 +46,7 @@
       "id": "dictation",
       "mock": "dictation",
       "title": "La dictée locale dans toutes vos apps Mac.",
-      "body": "Whisper, le modèle par défaut, affiche un aperçu pendant que vous parlez encore, puis fixe le texte à l'arrêt, ponctué et avec les majuscules. Un passage local peut en polir la formulation avant que vous l'utilisiez, et ce même modèle gère le français, l'anglais et bien d'autres langues sans que vous ayez à basculer.",
+      "body": "La plupart des modèles affichent un aperçu pendant que vous parlez encore, puis fixent le texte à l'arrêt, ponctué et avec les majuscules. Un passage local peut en polir la formulation avant que vous l'utilisiez, et Soufflé propose un modèle selon la langue que vous parlez.",
       "bullets": [
         "Un aperçu pendant que vous parlez, le texte final à l'arrêt",
         "Un appui pour lancer et arrêter, ou maintenu tant que vous parlez, y compris sur un modificateur seul",
@@ -59,7 +59,7 @@
       "id": "meetings",
       "mock": "home",
       "title": "Réunions : votre voix séparée de celle des autres.",
-      "body": "La capture de l’audio système sépare <em class=\"me\">Moi</em> de <em class=\"them\">Eux</em> avec Kyutai, Whisper, Parakeet ou Apple Speech lorsqu’il est disponible, sans pilote audio virtuel. L’app vous notifie au début d’une réunion du calendrier, remarque quand elle semble terminée et propose de reprendre après le réveil du Mac.",
+      "body": "La capture de l’audio système sépare <em class=\"me\">Moi</em> de <em class=\"them\">Eux</em> avec Kyutai, GigaAM, Whisper, Parakeet, Cohere ou Apple Speech lorsqu’il est disponible, sans pilote audio virtuel. L’app vous notifie au début d’une réunion du calendrier, remarque quand elle semble terminée et propose de reprendre après le réveil du Mac.",
       "bullets": [
         "L'enregistrement audio est optionnel : vous choisissez combien de temps le garder, et vous le réécoutez en cliquant dans la transcription",
         "Cliquez sur « Reprendre » pour ajouter une session à la même réunion",
@@ -132,53 +132,51 @@
     "wrong": "Celui-ci est faux : le montant annulé est toujours là. Relisez avant d'envoyer. L'original reste dans l'historique."
   },
   "models": {
-    "title": "Choisissez votre modèle de transcription local.",
-    "sub": "Quatre modèles téléchargeables tournent en local. Kyutai affiche le texte en continu ; Whisper et Parakeet proposent des aperçus révisables puis finalisent à l’arrêt. Apple Speech est une autre option locale sur les Mac compatibles sous macOS 26, avec des ressources linguistiques gérées par le système.",
-    "cards": [
-      {
-        "name": "Kyutai STT 1B FR/EN",
-        "desc": "Français et anglais seulement, affichés au fil de la parole.",
-        "chips": [
-          "2,4 Go",
-          "Au fil de la parole",
-          "Metal · Candle",
-          "FR + EN"
-        ]
-      },
-      {
-        "name": "Kyutai STT 2.6B EN",
-        "desc": "Anglais seulement, au fil de la parole, nettement meilleur si vous avez le disque et la patience.",
-        "chips": [
-          "5,6 Go",
-          "Au fil de la parole",
-          "Metal · Candle",
-          "EN"
-        ]
-      },
-      {
-        "name": "Whisper Large V3 Turbo",
-        "tag": "Par défaut",
-        "featured": true,
-        "desc": "Multilingue, via whisper.cpp sur le GPU. Affiche des aperçus en direct puis finalise la transcription à l’arrêt.",
-        "chips": [
-          "1,6 Go",
-          "Aperçus en direct",
-          "Metal · whisper.cpp",
-          "Multilingue"
-        ]
-      },
-      {
-        "name": "Parakeet TDT 0.6B v3",
-        "tag": "Le plus léger",
-        "desc": "25 langues avec ponctuation et majuscules, rapide sur CPU. Affiche des aperçus en direct puis finalise à l’arrêt.",
-        "chips": [
-          "670 Mo int8",
-          "Aperçus en direct",
-          "CPU · ONNX",
-          "25 langues"
-        ]
-      }
-    ]
+    "title": "Dans quelle langue dictez-vous ?",
+    "sub": "Soufflé propose un modèle selon votre langue, et vous pouvez en choisir un autre à tout moment. Tous tournent sur votre Mac.",
+    "choose": "Langue de dictée",
+    "other": "Autre langue",
+    "brief": { "pt-BR": "Portugais" },
+    "advice": "Notre conseil",
+    "others": "Autres choix",
+    "size": "Taille",
+    "wait": "Attente",
+    "wrong": "Mots faux sur 100",
+    "sizeOf": "à télécharger",
+    "waitOf": "d'attente après le dernier mot",
+    "wrongOf": "mots faux sur 100",
+    "why": {
+      "nano": "Léger et rapide : le texte final arrive presque tout de suite quand vous arrêtez de parler. C'est pour cela que nous le conseillons, pas parce qu'il ferait le moins d'erreurs.",
+      "parakeet-ultra": "Comprend 25 langues, avec moins de mots faux que Whisper dans notre essai en ukrainien. Dans nos essais en français et en anglais, le texte final arrive vite.",
+      "gigaam": "Fait pour le russe. Le texte s'affiche pendant que vous parlez."
+    },
+    "gaps": "Quand l'écart est petit, l'essai ne départage pas les modèles.",
+    "digits": "GigaAM et Whisper écrivent souvent les nombres en chiffres. Si on compte cela comme une faute, les deux modèles Parakeet passent devant.",
+    "waitIn": "Attente mesurée en français et en anglais.",
+    "waitEnglish": "# : en anglais seulement.",
+    "note": "Mesuré avec des voix synthétiques, sur un seul Mac, par le développeur de Soufflé. Attendez-vous à plus de mots faux avec de vraies voix.",
+    "unreviewed": "Les phrases d'essai dans cette langue n'ont pas été relues par une personne qui la parle.",
+    "keep": "Si vous utilisez déjà Soufflé, votre modèle ne change pas.",
+    "results": "Voir les résultats en dix langues",
+    "live": "Écrit pendant que vous parlez",
+    "deprecated": "Déprécié",
+    "languages": {
+      "en": "Anglais",
+      "fr": "Français",
+      "de": "Allemand",
+      "es": "Espagnol",
+      "it": "Italien",
+      "pt-BR": "Portugais brésilien",
+      "nl": "Néerlandais",
+      "pl": "Polonais",
+      "uk": "Ukrainien",
+      "ru": "Russe"
+    },
+    "units": {
+      "mb": "# Mo",
+      "gb": "# Go",
+      "s": "# s"
+    }
   },
   "owndata": {
     "title": "Tout reste à vous, et vous pouvez tout emporter.",
@@ -216,11 +214,11 @@
       },
       {
         "q": "Quelles langues puis-je parler ?",
-        "a": "Cela dépend du modèle. Kyutai est fait pour le français et l'anglais, Parakeet couvre 25 langues et Whisper davantage. L'app affiche la liste avant votre choix."
+        "a": "Cela dépend du modèle. Kyutai est fait pour le français et l'anglais, GigaAM couvre le russe et l'anglais, Cohere 14 langues, Parakeet 25 et Whisper davantage. L'app affiche la liste avant votre choix."
       },
       {
         "q": "Est-ce que ça marche hors ligne ?",
-        "a": "Oui, une fois le modèle vocal téléchargé. Il prend de 670 Mo à 5,6 Go."
+        "a": "Oui, une fois le modèle vocal téléchargé. Il prend de 278 Mo à 5,6 Go."
       },
       {
         "q": "Est-ce que ça marche sur un Mac Intel ou sous Windows ?",
@@ -245,7 +243,7 @@
       },
       {
         "k": "Disque",
-        "v": "670 Mo à 5,6 Go, selon le modèle choisi"
+        "v": "278 Mo à 5,6 Go, selon le modèle choisi"
       },
       {
         "k": "Résumés",
@@ -282,7 +280,7 @@
   "cta": {
     "title": "Essayez-le à votre prochaine réunion.",
     "sub": "Téléchargez le <code>.dmg</code>, choisissez un modèle une fois, et le reste se passe sur votre Mac.",
-    "primary": "Télécharger sur GitHub",
+    "primary": "Télécharger",
     "secondary": "Code source sur GitHub"
   },
   "footer": {

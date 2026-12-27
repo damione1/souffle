@@ -66,8 +66,24 @@
             "v": "100 talen, waaronder Nederlands. Toont een voorbeeld en daarna de definitieve tekst als je stopt. 1,6 GB."
           },
           {
+            "k": "Whisper Large V3 Turbo Q5",
+            "v": "Verstaat 100 talen. Lichte versie van Turbo: ongeveer 3 keer minder schijfruimte. 574 MB."
+          },
+          {
+            "k": "Parakeet Ultra",
+            "v": "Verstaat 25 talen. Sneller dan Whisper in onze tests in het Frans en het Engels. 632 MB."
+          },
+          {
             "k": "Parakeet TDT 0.6B v3",
-            "v": "25 talen, waaronder Nederlands. Toont een voorbeeld en daarna de definitieve tekst als je stopt. 670 MB."
+            "v": "25 talen, waaronder Nederlands. Toont een voorbeeld en daarna de definitieve tekst als je stopt. 672 MB. Verouderd."
+          },
+          {
+            "k": "Cohere Transcribe 2.0 Nano",
+            "v": "Verstaat 14 talen. Geen Russisch of Oekraïens; los woord soms in andere taal. 519 MB."
+          },
+          {
+            "k": "GigaAM v4",
+            "v": "Schrijft terwijl je praat. Alleen Russisch en Engels: geen Frans, geen Oekraïens. 278 MB."
           },
           {
             "k": "Apple Speech",
@@ -103,7 +119,7 @@
           },
           {
             "k": "Schijfruimte",
-            "v": "670 MB tot 5,6 GB, afhankelijk van het model"
+            "v": "278 MB tot 5,6 GB, afhankelijk van het model"
           },
           {
             "k": "Toestemmingen",
@@ -122,7 +138,7 @@
         "body": "Goed om te weten voordat je de app downloadt.",
         "facts": [
           "Soufflé werkt alleen op Macs met Apple Silicon. Er is geen versie voor Intel-Macs, Windows of Linux.",
-          "Whisper en Parakeet schrijven niet woord voor woord mee. Ze tonen een voorbeeld en leggen de tekst vast als je stopt.",
+          "Whisper, Parakeet en Cohere schrijven niet woord voor woord mee. Ze tonen een voorbeeld en leggen de tekst vast als je stopt.",
           "Het spraakmodel krijgt je woordenlijst niet te zien. Een term wordt alleen verbeterd als de spelling of de klank er dicht genoeg bij zit.",
           "Leren van je correcties werkt alleen als Soufflé de tekst zelf invoegt.",
           "Voor het bijschaven is Apple Intelligence of Ollama nodig, en de controle haalt niet elke fout eruit."
@@ -243,7 +259,7 @@
           },
           {
             "k": "Schijfruimte",
-            "v": "670 MB tot 5,6 GB, afhankelijk van het spraakmodel"
+            "v": "278 MB tot 5,6 GB, afhankelijk van het spraakmodel"
           },
           {
             "k": "Toestemmingen",

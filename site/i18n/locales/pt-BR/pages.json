@@ -66,8 +66,24 @@
             "v": "100 idiomas, incluindo português. Mostra uma prévia e, quando você para, o texto final. 1,6 GB."
           },
           {
+            "k": "Whisper Large V3 Turbo Q5",
+            "v": "Entende 100 idiomas. Versão leve do Turbo: ocupa cerca de 3 vezes menos espaço. 574 MB."
+          },
+          {
+            "k": "Parakeet Ultra",
+            "v": "Entende 25 idiomas. Mais rápido que o Whisper em nossos testes em francês e inglês. 632 MB."
+          },
+          {
             "k": "Parakeet TDT 0.6B v3",
-            "v": "25 idiomas, incluindo português. Mostra uma prévia e, quando você para, o texto final. 670 MB."
+            "v": "25 idiomas, incluindo português. Mostra uma prévia e, quando você para, o texto final. 672 MB. Descontinuado."
+          },
+          {
+            "k": "Cohere Transcribe 2.0 Nano",
+            "v": "Entende 14 idiomas. Sem russo nem ucraniano; palavra isolada pode sair em outro idioma. 519 MB."
+          },
+          {
+            "k": "GigaAM v4",
+            "v": "Escreve enquanto você fala. Só russo e inglês: sem francês nem ucraniano. 278 MB."
           },
           {
             "k": "Apple Speech",
@@ -103,7 +119,7 @@
           },
           {
             "k": "Disco",
-            "v": "De 670 MB a 5,6 GB, conforme o modelo"
+            "v": "De 278 MB a 5,6 GB, conforme o modelo"
           },
           {
             "k": "Permissões",
@@ -122,7 +138,7 @@
         "body": "Melhor saber antes de baixar.",
         "facts": [
           "Só roda em Macs com Apple Silicon. Não há versão para Macs com Intel, Windows ou Linux.",
-          "Whisper e Parakeet não escrevem palavra por palavra. Eles mostram uma prévia e finalizam o texto quando você para.",
+          "Whisper, Parakeet e Cohere não escrevem palavra por palavra. Eles mostram uma prévia e finalizam o texto quando você para.",
           "Seu dicionário não é enviado ao modelo de voz. Um termo só é corrigido se o que foi transcrito se parecer com ele na grafia ou no som.",
           "O Soufflé só aprende com suas correções quando é o próprio app que insere o texto.",
           "A reescrita precisa da Apple Intelligence ou do Ollama, e as verificações não pegam todos os erros."
@@ -243,7 +259,7 @@
           },
           {
             "k": "Disco",
-            "v": "De 670 MB a 5,6 GB, conforme o modelo de voz"
+            "v": "De 278 MB a 5,6 GB, conforme o modelo de voz"
           },
           {
             "k": "Permissões",

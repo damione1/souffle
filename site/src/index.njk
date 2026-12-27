@@ -85,22 +85,14 @@ tags: sitemap
 {# ── THE DENSE FACTUAL HALF ── #}
 <section id="models" class="band">
   <div class="sheet act">
-    <h2 class="bill-3" data-act-watch="models">{{ t.models.title }}</h2>
-    <p class="t-s measure" style="margin-top:20px">{{ t.models.sub }}</p>
+    <h2 class="bill-3" data-act-watch="models"><label id="dictation-question" for="dictation-language">{{ t.models.title }}</label></h2>
 
-    <div class="bill-list" style="margin-top:clamp(22px,2.6vw,34px)">
-      {%- for m in t.models.cards %}
-      <div class="bill-row{% if m.featured %} is-billed{% endif %}">
-        <p class="bill-name"><span class="t-m">{{ m.name }}</span>{% if m.tag %}<span class="t-3xs dim bill-tag">{{ m.tag }}</span>{% endif %}</p>
-        <p class="t-xs">{{ m.desc }}</p>
-        <div class="specs">
-          {%- for c in m.chips %}<span class="spec">{{ c }}</span>{% endfor %}
-        </div>
-      </div>
-      {%- endfor %}
-    </div>
+    {% include "partials/dictation_models.njk" %}
     {% set modelGuide = guides | guideForSection("models") %}
-    <a class="more-link t-2xs" href="{{ docs }}{{ modelGuide.slug }}/">{{ t.docs.readGuide }} {{ modelGuide[locale.code].title }}{{ icon("arrow", 14) }}</a>
+    <div class="more-links">
+      <a class="more-link t-2xs" href="{{ "/" + locale.dir if locale.hasBenchmark else "/" }}benchmark/"{% if not locale.hasBenchmark %} hreflang="en"{% endif %}>{{ t.models.results }}{% if not locale.hasBenchmark %} (English){% endif %}{{ icon("arrow", 14) }}</a>
+      <a class="more-link t-2xs" href="{{ docs }}{{ modelGuide.slug }}/">{{ t.docs.readGuide }} {{ modelGuide[locale.code].title }}{{ icon("arrow", 14) }}</a>
+    </div>
   </div>
 </section>
 

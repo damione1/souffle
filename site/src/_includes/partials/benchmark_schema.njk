@@ -1,0 +1,44 @@
+{% set b = t.benchmark[benchmarkPage] %}
+{% set home = site.url + "/" + locale.dir %}
+{% set author = { "@type": "Person", "name": site.author, "url": site.authorUrl } %}
+{% set crumbs = [
+  { "@type": "ListItem", "position": 1, "name": t.nav.home, "item": home },
+  { "@type": "ListItem", "position": 2, "name": t.benchmark.common.results, "item": home + "benchmark/" }
+] %}
+{% if benchmarkPage != "ranking" %}
+{% set crumbs = (crumbs.push({ "@type": "ListItem", "position": 3, "name": b.h1, "item": site.url + page.url }), crumbs) %}
+{% set article = {
+  "@context": "https://schema.org",
+  "@type": "Article",
+  "headline": b.h1,
+  "description": pageDescription,
+  "url": site.url + page.url,
+  "mainEntityOfPage": site.url + page.url,
+  "image": site.url + locale.ogImage,
+  "datePublished": site.benchmarkPublished,
+  "inLanguage": locale.htmlLang,
+  "author": author
+} %}
+<script type="application/ld+json">{{ article | jsonld | safe }}</script>
+{% endif %}
+{% set trail = { "@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": crumbs } %}
+<script type="application/ld+json">{{ trail | jsonld | safe }}</script>
+{% if benchmarkPage == "study" and locale.code == "en" %}
+{% set dataset = {
+  "@context": "https://schema.org",
+  "@type": "Dataset",
+  "name": "Soufflé speech benchmark, December 2026",
+  "description": "Sentences, accepted spellings, scoring rules, raw model outputs, error rates with intervals and memory records for eight local speech recognition models, tested inside the Soufflé app on one Mac, in up to ten languages. All voices are synthetic and the audio is not included. The study was made by the developer of Soufflé with the help of AI tools.",
+  "url": site.url + page.url,
+  "sameAs": site.benchmarkRepo,
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "isAccessibleForFree": true,
+  "creator": author,
+  "datePublished": site.benchmarkPublished,
+  "inLanguage": ["en", "fr", "de", "es", "it", "pt-BR", "nl", "pl", "uk", "ru"],
+  "measurementTechnique": "Word error rate on synthetic speech, with bootstrap 95% intervals",
+  "variableMeasured": ["Word error rate", "Peak memory"],
+  "distribution": { "@type": "DataDownload", "encodingFormat": "application/zip", "contentUrl": site.benchmarkRepo + "/archive/refs/heads/main.zip" }
+} %}
+<script type="application/ld+json">{{ dataset | jsonld | safe }}</script>
+{% endif %}

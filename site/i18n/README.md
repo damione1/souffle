@@ -16,9 +16,10 @@ under the lower-case code (`/pt-br/`), with the English slugs.
 | `guides.json` | Guides, keyed by slug |
 | `contact.json` | Contact page and form messages |
 | `pages.json` | Dictation and meetings pages, `/dictation/` and `/meetings/` |
+| `benchmark.json` | Optional results, study and comparisons, `/benchmark/` and every page under it. Without it, the language has neither page and links to the English results |
 | `og.png` | Optional social image, 1200 x 630. English is used without it |
 
-The five JSON files are required. Copy them from `locales/en/` and translate the
+The first five JSON files are required. Copy them from `locales/en/` and translate the
 values. The build stops, and names each path, when a file differs from English in
 anything but its text.
 
@@ -32,8 +33,9 @@ anything but its text.
 - Links stay the same, except that internal ones take the language directory:
   `href="/docs/"` becomes `href="/de/docs/"`, or `href="/pt-br/docs/"`.
 - In `code` values, only lines starting with `#` may be translated.
-- There are no placeholders and no plural forms: write the sentence for the
-  number it contains.
+- There are no plural forms: write the sentence for the number it contains.
+- In `benchmark.json`, keep every `{name}`: the number comes from
+  `src/_data/benchmark.json`. So do `#` and `@` in the labels and units.
 - No em-dashes.
 - `hero.titleLines` is two short lines that the page fits to its width: the
   longer line sets the size, so keep them short and close in length. Keep

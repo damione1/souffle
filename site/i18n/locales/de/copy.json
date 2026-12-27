@@ -25,7 +25,7 @@
     "download": "Download",
     "menu": "Menü",
     "copy": "Kopieren",
-    "downloadGithub": "Download auf GitHub",
+    "downloadGithub": "Download",
     "contact": "Kontakt",
     "language": "Sprache"
   },
@@ -36,7 +36,7 @@
       "Meetings auf deinem Mac."
     ],
     "sub": "Mit Soufflé diktierst du direkt in deine Apps und transkribierst Meetings auf deinem Mac, auf Wunsch mit experimentellen Zusammenfassungen. Kostenlos und Open Source, ohne Konto oder API-Schlüssel. Mit den Standardeinstellungen bleibt der Text lokal.",
-    "cta": "Download auf GitHub",
+    "cta": "Download",
     "note": "Kostenlos und Open Source",
     "caption": "Ein Live-Transkript, das dich von allen anderen trennt. Ohne virtuelles Audiogerät, ohne Upload.",
     "category": "Offline diktieren und Meetings transkribieren am Mac"
@@ -46,12 +46,12 @@
       "id": "dictation",
       "mock": "dictation",
       "title": "Lokal in deinen Mac-Apps diktieren.",
-      "body": "Sprache zu Text, direkt auf deinem Mac: Für Deutsch wählst du Parakeet oder Whisper. Beide zeigen schon während des Sprechens eine Live-Vorschau, die sich noch ändern kann. Der endgültige Text steht fest, sobald du stoppst, mit Satzzeichen und Großschreibung. Auf Wunsch überarbeitet ein lokales Sprachmodell noch die Formulierung.",
+      "body": "Sprache zu Text, direkt auf deinem Mac: Soufflé schlägt ein Modell für deine Sprache vor. Die meisten zeigen schon während des Sprechens eine Live-Vorschau, die sich noch ändern kann. Der endgültige Text steht fest, sobald du stoppst, mit Satzzeichen und Großschreibung. Auf Wunsch überarbeitet ein lokales Sprachmodell noch die Formulierung.",
       "bullets": [
         "Live-Vorschau beim Sprechen, endgültiger Text beim Stoppen",
         "Einmal drücken zum Starten und Stoppen oder beim Sprechen gedrückt halten, auch mit einer einzelnen Sondertaste",
         "Ein lokales Sprachmodell überarbeitet den Text, wenn ein Anbieter verfügbar ist, mit anpassbaren Prompts",
-        "Whisper versteht viele Sprachen, Parakeet 25, darunter Deutsch"
+        "Deutsch, Englisch und viele weitere Sprachen mit demselben Modell"
       ],
       "overlayAfter": true
     },
@@ -59,7 +59,7 @@
       "id": "meetings",
       "mock": "home",
       "title": "Meeting-Transkripte: deine Stimme, getrennt von den anderen.",
-      "body": "Soufflé nimmt das Systemaudio direkt auf und trennt <em class=\"me\">Ich</em> und <em class=\"them\">Andere</em>, ob mit Parakeet, Whisper, Kyutai oder, falls verfügbar, Apple Speech. Ein virtuelles Audiogerät brauchst du nicht, und kein Bot tritt dem Meeting bei. Die App meldet sich, wenn ein Meeting aus deinem Kalender beginnt, merkt, wenn es vorbei zu sein scheint, und bietet nach dem Ruhezustand an, die Aufnahme fortzusetzen.",
+      "body": "Soufflé nimmt das Systemaudio direkt auf und trennt <em class=\"me\">Ich</em> und <em class=\"them\">Andere</em>, ob mit Cohere, Parakeet, Whisper, Kyutai, GigaAM oder, falls verfügbar, Apple Speech. Ein virtuelles Audiogerät brauchst du nicht, und kein Bot tritt dem Meeting bei. Die App meldet sich, wenn ein Meeting aus deinem Kalender beginnt, merkt, wenn es vorbei zu sein scheint, und bietet nach dem Ruhezustand an, die Aufnahme fortzusetzen.",
       "bullets": [
         "Auf Wunsch mit Opus-Audio und einstellbarer Aufbewahrungsdauer, abspielbar per Klick ins Transkript",
         "Stoppen und später mit „Fortsetzen“ weitermachen: Ein Meeting kann mehrere Aufnahmen enthalten",
@@ -132,53 +132,51 @@
     "wrong": "Dieses Ergebnis ist falsch: Der zurückgenommene Name steht noch da. Lies den Text durch, bevor du ihn abschickst. Das Original bleibt im Verlauf."
   },
   "models": {
-    "title": "Wähle dein lokales Transkriptionsmodell.",
-    "sub": "Vier Modelle zum Herunterladen laufen lokal auf deinem Mac. Für Deutsch eignen sich Parakeet und Whisper: Beide zeigen eine Live-Vorschau, die sich noch ändern kann, und legen den Text beim Stoppen fest. Kyutai schreibt fortlaufend mit, versteht aber nur Französisch und Englisch. Apple Speech ist eine weitere lokale Option auf kompatiblen Macs mit macOS 26, die Sprachdaten dafür verwaltet das System.",
-    "cards": [
-      {
-        "name": "Kyutai STT 1B FR/EN",
-        "desc": "Nur Französisch und Englisch, fortlaufend beim Sprechen. Für Deutsch: Parakeet oder Whisper.",
-        "chips": [
-          "2,4 GB",
-          "Fortlaufend",
-          "Metal · Candle",
-          "FR + EN"
-        ]
-      },
-      {
-        "name": "Kyutai STT 2.6B EN",
-        "desc": "Nur Englisch, fortlaufend, mit deutlich höherer Qualität, wenn du genug Speicherplatz und Geduld hast.",
-        "chips": [
-          "5,6 GB",
-          "Fortlaufend",
-          "Metal · Candle",
-          "EN"
-        ]
-      },
-      {
-        "name": "Whisper Large V3 Turbo",
-        "tag": "Standard",
-        "featured": true,
-        "desc": "Mehrsprachig, auch für Deutsch, über whisper.cpp auf der GPU. Zeigt eine Live-Vorschau und legt das Transkript fest, wenn du stoppst.",
-        "chips": [
-          "1,6 GB",
-          "Live-Vorschau",
-          "Metal · whisper.cpp",
-          "Mehrsprachig"
-        ]
-      },
-      {
-        "name": "Parakeet TDT 0.6B v3",
-        "tag": "Kleinstes",
-        "desc": "25 Sprachen, darunter Deutsch, mit Satzzeichen und Großschreibung, schnell auf der CPU. Zeigt eine Live-Vorschau und legt den Text beim Stoppen fest.",
-        "chips": [
-          "670 MB int8",
-          "Live-Vorschau",
-          "CPU · ONNX",
-          "25 Sprachen"
-        ]
-      }
-    ]
+    "title": "In welcher Sprache diktierst du?",
+    "sub": "Soufflé schlägt ein Modell für deine Sprache vor. Du kannst jederzeit ein anderes wählen. Alle laufen auf deinem Mac.",
+    "choose": "Diktiersprache",
+    "other": "Andere Sprache",
+    "brief": { "pt-BR": "Portugiesisch" },
+    "advice": "Unser Rat",
+    "others": "Andere Modelle",
+    "size": "Größe",
+    "wait": "Wartezeit",
+    "wrong": "Falsche Wörter pro 100",
+    "sizeOf": "zum Herunterladen",
+    "waitOf": "Wartezeit nach dem letzten Wort",
+    "wrongOf": "falsche Wörter pro 100",
+    "why": {
+      "nano": "Leicht und schnell: Der fertige Text kommt fast sofort, wenn du aufhörst zu sprechen. Deshalb empfehlen wir es, nicht als Modell mit den wenigsten Fehlern.",
+      "parakeet-ultra": "Versteht 25 Sprachen, mit weniger falschen Wörtern als Whisper in unserem Test auf Ukrainisch. In unseren Tests auf Französisch und Englisch kommt der fertige Text schnell.",
+      "gigaam": "Für Russisch gemacht. Der Text erscheint, während du sprichst."
+    },
+    "gaps": "Ist der Abstand klein, zeigt der Test nicht, welches Modell besser ist.",
+    "digits": "GigaAM und Whisper schreiben Zahlen oft in Ziffern. Zählt man das als Fehler, liegen beide Parakeet-Modelle vor ihnen.",
+    "waitIn": "Wartezeit auf Französisch und Englisch gemessen.",
+    "waitEnglish": "#: nur auf Englisch.",
+    "note": "Gemessen mit synthetischen Stimmen auf einem einzigen Mac, vom Entwickler von Soufflé. Mit echten Stimmen sind mehr falsche Wörter zu erwarten.",
+    "unreviewed": "Die Testsätze in dieser Sprache hat noch niemand geprüft, der sie spricht.",
+    "keep": "Wenn du Soufflé schon benutzt, bleibt dein Modell unverändert.",
+    "results": "Ausführliche Ergebnisse ansehen",
+    "live": "Schreibt mit, während du sprichst",
+    "deprecated": "Veraltet",
+    "languages": {
+      "en": "Englisch",
+      "fr": "Französisch",
+      "de": "Deutsch",
+      "es": "Spanisch",
+      "it": "Italienisch",
+      "pt-BR": "Portugiesisch (Brasilien)",
+      "nl": "Niederländisch",
+      "pl": "Polnisch",
+      "uk": "Ukrainisch",
+      "ru": "Russisch"
+    },
+    "units": {
+      "mb": "# MB",
+      "gb": "# GB",
+      "s": "# s"
+    }
   },
   "owndata": {
     "title": "Alles gehört dir und lässt sich mitnehmen.",
@@ -216,11 +214,11 @@
       },
       {
         "q": "Welche Sprachen kann ich sprechen?",
-        "a": "Das hängt vom Modell ab. Kyutai ist für Französisch und Englisch gemacht, Parakeet kann 25 Sprachen, darunter Deutsch, und Whisper noch mehr. Die App zeigt dir die Liste vor der Auswahl."
+        "a": "Das hängt vom Modell ab. Kyutai ist für Französisch und Englisch gemacht, GigaAM für Russisch und Englisch. Cohere kann 14 Sprachen, Parakeet 25, beide auch Deutsch, und Whisper noch mehr. Die App zeigt dir die Liste vor der Auswahl."
       },
       {
         "q": "Funktioniert es offline?",
-        "a": "Ja, sobald das Sprachmodell geladen ist. Es belegt 670 MB bis 5,6 GB."
+        "a": "Ja, sobald das Sprachmodell geladen ist. Es belegt 278 MB bis 5,6 GB."
       },
       {
         "q": "Läuft es auf einem Intel-Mac oder unter Windows?",
@@ -245,7 +243,7 @@
       },
       {
         "k": "Speicherplatz",
-        "v": "670 MB bis 5,6 GB, je nach Modell"
+        "v": "278 MB bis 5,6 GB, je nach Modell"
       },
       {
         "k": "Zusammenfassungen",
@@ -282,7 +280,7 @@
   "cta": {
     "title": "Probier es in deinem nächsten Meeting aus.",
     "sub": "Lade die <code>.dmg</code>, wähle einmal ein Modell, und alles Weitere passiert auf deinem Mac.",
-    "primary": "Download auf GitHub",
+    "primary": "Download",
     "secondary": "Quellcode auf GitHub"
   },
   "footer": {

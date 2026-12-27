@@ -13,7 +13,9 @@ export default {
     locale: localeFor,
     t: bundleFor,
     guide: (data) => data.docPage?.guide,
-    translationPath: (data) => data.isContact ? "contact/" : data.docPage ? `docs/${data.docPage.guide.slug}/` : data.isDocs ? "docs/" : data.landing ? `${data.landing}/` : "",
+    // Languages this page exists in.
+    pageLocales: (data) => data.benchmarkPage ? data.benchmarkLocales : data.locales,
+    translationPath: (data) => data.benchmarkPage ? data.benchmarkPaths[data.benchmarkPage] : data.isContact ? "contact/" : data.docPage ? `docs/${data.docPage.guide.slug}/` : data.isDocs ? "docs/" : data.landing ? `${data.landing}/` : "",
     pageTitle: (data) => {
       const t = bundleFor(data);
       if (!t) return "";
@@ -24,6 +26,7 @@ export default {
         return title.includes(data.site.name) ? title : `${title} | ${data.site.name}`;
       }
       if (data.landing) return t.pages[data.landing].title;
+      if (data.benchmarkPage) return t.benchmark[data.benchmarkPage].title;
       return data.isDocs ? t.meta.docsTitle : t.meta.title;
     },
     pageDescription: (data) => {
@@ -33,6 +36,7 @@ export default {
       if (data.isNotFound) return t.notFound.description;
       if (data.docPage) return data.docPage.guide[localeFor(data).code].description;
       if (data.landing) return t.pages[data.landing].description;
+      if (data.benchmarkPage) return t.benchmark[data.benchmarkPage].description;
       return data.isDocs ? t.meta.docsDescription : t.meta.description;
     },
   },

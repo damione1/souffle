@@ -16,7 +16,7 @@
           "p": "Of download het <code>.dmg</code>-bestand van de <a href=\"https://github.com/damione1/souffle/releases/latest\">nieuwste release</a> en sleep Soufflé naar de map Apps. Elke build is ondertekend en genotariseerd en opent dus gewoon: geen omweg via de rechtermuisknop, geen waarschuwing van Gatekeeper."
         },
         {
-          "p": "Als je de app voor het eerst opent, downloadt de installatieassistent een spraakmodel van 670 MB tot 5,6 GB, afhankelijk van je keuze. Voor Nederlands kies je Parakeet of Whisper. Alleen voor die download heeft Soufflé het netwerk nodig om te kunnen transcriberen."
+          "p": "Als je de app voor het eerst opent, downloadt de installatieassistent een spraakmodel van 278 MB tot 5,6 GB, afhankelijk van je keuze. Voor Nederlands stelt Soufflé Cohere Transcribe 2.0 Nano voor. Alleen voor die download heeft Soufflé het netwerk nodig om te kunnen transcriberen."
         }
       ]
     },
@@ -40,7 +40,7 @@
             ],
             [
               "Schijfruimte",
-              "670 MB tot 5,6 GB voor het spraakmodel, dat bij het eerste gebruik wordt gedownload."
+              "278 MB tot 5,6 GB voor het spraakmodel, dat bij het eerste gebruik wordt gedownload."
             ],
             [
               "Samenvattingen",
@@ -91,7 +91,7 @@
       "h": "Eerste gebruik",
       "blocks": [
         {
-          "p": "Een installatieassistent helpt je met de toestemmingen die Soufflé nodig heeft, de microfoon (je keuze komt boven aan de voorkeursvolgorde), het spraakmodel dat je wilt downloaden en de sneltoets voor dicteren. Spreek je Nederlands, houd dan het standaardmodel Whisper of kies Parakeet, niet Kyutai. De standaardsneltoets is <kbd>⌘ ⇧ Space</kbd>."
+          "p": "Een installatieassistent helpt je met de toestemmingen die Soufflé nodig heeft, de microfoon (je keuze komt boven aan de voorkeursvolgorde), het spraakmodel dat je wilt downloaden en de sneltoets voor dicteren. Soufflé stelt een model voor op basis van de taal van de interface: voor Nederlands is dat Cohere Transcribe 2.0 Nano. De standaardsneltoets is <kbd>⌘ ⇧ Space</kbd>."
         },
         {
           "p": "Als je de eerste configuratie afrondt en Toegankelijkheid is toegestaan, staat automatisch plakken aan: zodra je stopt met dicteren, gaat de tekst rechtstreeks naar de app waarin je bezig was. Zonder die toestemming blijft automatisch plakken uit. De stap voor de sneltoets heeft ook een schakelaar Open na inloggen, die standaard uitstaat. Alles kun je later wijzigen in Instellingen."
@@ -164,7 +164,7 @@
       "h": "Vergaderingen",
       "blocks": [
         {
-          "p": "Soufflé neemt een vergadering op vanaf je Mac, zonder bot in het gesprek. Vanaf macOS 14.4 legt de app naast je microfoon ook de systeemaudio vast. Kyutai, Whisper, Parakeet en, waar beschikbaar, Apple Speech houden <em>Ik</em> en <em>Anderen</em> gescheiden. Dat scheidt de geluidsbronnen, maar herkent geen afzonderlijke sprekers op afstand. Whisper en Parakeet tonen een livevoorbeeld dat nog kan veranderen vóór de definitieve tekst."
+          "p": "Soufflé neemt een vergadering op vanaf je Mac, zonder bot in het gesprek. Vanaf macOS 14.4 legt de app naast je microfoon ook de systeemaudio vast. Kyutai, GigaAM, Whisper, Parakeet, Cohere en, waar beschikbaar, Apple Speech houden <em>Ik</em> en <em>Anderen</em> gescheiden. Dat scheidt de geluidsbronnen, maar herkent geen afzonderlijke sprekers op afstand. Whisper, Parakeet en Cohere tonen een livevoorbeeld dat nog kan veranderen vóór de definitieve tekst."
         },
         {
           "p": "Je hoeft er zo min mogelijk naar om te kijken: de app waarschuwt je als een vergadering uit je agenda begint, en de activiteiten van vandaag hebben een startknop op het startscherm. Soufflé merkt wanneer de vergadering voorbij lijkt en stopt na een waarschuwing vanzelf. Loopt de engine vast of valt de microfoon weg, dan herstelt of redt de app de sessie. Als de Mac in de sluimerstand gaat, wordt de opname netjes afgesloten en biedt Soufflé na het ontwaken aan om verder te gaan. Je kunt een gestopte vergadering ook zelf voortzetten met <em>Hervat</em>, die een nieuwe sessie aan dezelfde vergadering toevoegt. Reageert een microfoon niet meer, dan zie je een melding met de knop <em>Start Soufflé opnieuw</em>."
@@ -280,7 +280,7 @@
       "h": "Spraakmodellen",
       "blocks": [
         {
-          "p": "Gebruik in Soufflé Whisper, het standaardmodel, of Parakeet als je Nederlands spreekt. Kyutai herkent alleen Frans en Engels. De spraakherkenning draait lokaal. Modellen die je downloadt, komen van Hugging Face. Apple Speech gebruikt taalbestanden die macOS installeert en beheert. Kies een engine in Instellingen → Transcriptie als er geen opname loopt."
+          "p": "Voor Nederlands stelt Soufflé Cohere Transcribe 2.0 Nano (519 MB) voor. Parakeet Ultra (632 MB) en Whisper Large V3 Turbo (1,6 GB) verstaan ook Nederlands. Bij een nieuwe installatie volgt het voorstel de taal van de interface. Gebruik je Soufflé al, dan verandert je model niet. De spraakherkenning draait lokaal. Modellen die je downloadt, komen van Hugging Face. Apple Speech gebruikt taalbestanden die macOS installeert en beheert. Kies een engine in Instellingen → Transcriptie als er geen opname loopt."
         },
         {
           "table": [
@@ -294,11 +294,27 @@
             ],
             [
               "Whisper Large V3 Turbo",
-              "Standaard. Meertalig, ook Nederlands, ~1,6 GB, Metal via whisper.cpp. Een livevoorbeeld dat kan veranderen, en de definitieve tekst als je stopt. Ik en Anderen gescheiden in vergaderingen."
+              "Meertalig, ook Nederlands, ~1,6 GB, Metal via whisper.cpp. Een livevoorbeeld dat kan veranderen, en de definitieve tekst als je stopt. Ik en Anderen gescheiden in vergaderingen."
+            ],
+            [
+              "Whisper Large V3 Turbo Q5",
+              "Verstaat 100 talen. ~574 MB, Metal, whisper.cpp. Gebruikt ongeveer 2 keer minder geheugen dan Turbo. Iets trager; kan zinnen overslaan bij lang praten zonder pauze."
+            ],
+            [
+              "Parakeet Ultra",
+              "Verstaat 25 talen. ~632 MB int8, CPU, ONNX Runtime. Sneller dan Whisper in onze tests in het Frans en het Engels. Minder talen dan Whisper."
             ],
             [
               "Parakeet TDT 0.6B v3",
-              "25 talen, waaronder Nederlands, automatisch herkend, met leestekens en hoofdletters. ~670 MB int8, draait op de CPU via ONNX Runtime. Een livevoorbeeld dat kan veranderen, en de definitieve tekst als je stopt. Ik en Anderen gescheiden in vergaderingen."
+              "Verouderd. We raden in plaats daarvan Parakeet Ultra aan. 25 talen, waaronder Nederlands, automatisch herkend, met leestekens en hoofdletters. ~672 MB int8, draait op de CPU via ONNX Runtime. Een livevoorbeeld dat kan veranderen, en de definitieve tekst als je stopt. Ik en Anderen gescheiden in vergaderingen."
+            ],
+            [
+              "Cohere Transcribe 2.0 Nano",
+              "Verstaat 14 talen. ~519 MB int8, CPU, ONNX Runtime. Geen Russisch of Oekraïens; los woord soms in andere taal."
+            ],
+            [
+              "GigaAM v4",
+              "Schrijft terwijl je praat. ~278 MB int8, CPU, ONNX Runtime. Alleen Russisch en Engels: geen Frans, geen Oekraïens."
             ],
             [
               "Apple Speech",
@@ -307,7 +323,7 @@
           ]
         },
         {
-          "p": "Kyutai schrijft de tekst direct mee. Whisper en Parakeet verwerken tijdens de opname stukken audio, zodat het livevoorbeeld kan veranderen als er meer context is. Als je stopt, wordt de resterende audio verwerkt. Apple Speech herkent de tekst geleidelijk op ondersteunde systemen. Alle engines maken in vergaderingen hetzelfde onderscheid tussen Ik en Anderen."
+          "p": "Kyutai en GigaAM schrijven de tekst direct mee. Whisper, Parakeet en Cohere verwerken tijdens de opname stukken audio, zodat het livevoorbeeld kan veranderen als er meer context is. Als je stopt, wordt de resterende audio verwerkt. Apple Speech herkent de tekst geleidelijk op ondersteunde systemen. Alle engines maken in vergaderingen hetzelfde onderscheid tussen Ik en Anderen."
         },
         {
           "p": "Apple Speech transcribeert audio. Het staat los van Apple Intelligence, dat wordt gebruikt voor het optionele bijschaven van dictaten en voor experimentele samenvattingen van vergaderingen in het Frans of Engels."
@@ -1223,11 +1239,11 @@
         {
           "table": [
             [
-              "Kyutai STT 1B FR/EN<br>Kyutai STT 2.6B EN",
+              "Kyutai STT 1B FR/EN<br>Kyutai STT 2.6B EN<br>GigaAM v4",
               "Schrijven woord voor woord. Een term van één woord wordt verbeterd zodra hij verschijnt, een term van meer woorden aan het einde van het dictaat."
             ],
             [
-              "Whisper Large V3 Turbo<br>Parakeet TDT 0.6B v3<br>Apple Speech",
+              "Whisper Large V3 Turbo<br>Whisper Large V3 Turbo Q5<br>Parakeet Ultra<br>Parakeet TDT 0.6B v3<br>Cohere Transcribe 2.0 Nano<br>Apple Speech",
               "Zowel het voorbeeld als de definitieve tekst wordt verbeterd."
             ]
           ]

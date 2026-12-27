@@ -66,8 +66,24 @@
             "v": "100 languages. Shows a preview, then the final text when you stop. 1.6 GB."
           },
           {
+            "k": "Whisper Large V3 Turbo Q5",
+            "v": "100 languages. Shows a preview, then the final text when you stop. 574 MB."
+          },
+          {
+            "k": "Parakeet Ultra",
+            "v": "25 languages. Shows a preview, then the final text when you stop. 632 MB."
+          },
+          {
             "k": "Parakeet TDT 0.6B v3",
-            "v": "25 languages. Shows a preview, then the final text when you stop. 670 MB."
+            "v": "25 languages. Shows a preview, then the final text when you stop. 672 MB. Deprecated."
+          },
+          {
+            "k": "Cohere Transcribe 2.0 Nano",
+            "v": "14 languages, without Russian or Ukrainian. Shows a preview, then the final text when you stop. 519 MB."
+          },
+          {
+            "k": "GigaAM v4",
+            "v": "Russian and English only. Text appears as you speak. 278 MB."
           },
           {
             "k": "Apple Speech",
@@ -103,7 +119,7 @@
           },
           {
             "k": "Disk",
-            "v": "670 MB to 5.6 GB, depending on the model"
+            "v": "278 MB to 5.6 GB, depending on the model"
           },
           {
             "k": "Permissions",
@@ -122,7 +138,7 @@
         "body": "Better to know before you download.",
         "facts": [
           "It runs on Apple Silicon Macs only. There is no build for Intel Macs, Windows or Linux.",
-          "Whisper and Parakeet do not write word by word. They show a preview and settle the text when you stop.",
+          "Whisper, Parakeet and Cohere do not write word by word. They show a preview and settle the text when you stop.",
           "Your dictionary is not given to the speech model. A term has to come out close to its spelling or its sound to be corrected.",
           "Learning from your corrections only works when Soufflé inserts the text itself.",
           "The rewrite needs Apple Intelligence or Ollama, and its checks do not catch every mistake."
@@ -243,7 +259,7 @@
           },
           {
             "k": "Disk",
-            "v": "670 MB to 5.6 GB, depending on the speech model"
+            "v": "278 MB to 5.6 GB, depending on the speech model"
           },
           {
             "k": "Permissions",

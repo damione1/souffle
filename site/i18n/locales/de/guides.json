@@ -1,11 +1,11 @@
 {
   "getting-started": {
     "title": "Erste Schritte mit Soufflé auf dem Mac",
-    "description": "Soufflé auf einem Mac mit Apple Silicon installieren, Berechtigungen erteilen, Parakeet oder Whisper für Deutsch laden und das erste Diktat aufnehmen.",
+    "description": "Soufflé auf einem Mac mit Apple Silicon installieren, Berechtigungen erteilen, ein Sprachmodell für Deutsch laden und das erste Diktat aufnehmen.",
     "intro": "Du brauchst einen kompatiblen Mac, die App und ein Transkriptionsmodell. Zum Diktieren ist weder ein Konto noch ein KI-Anbieter nötig. Meeting-Audio richtest du bei Bedarf ein. Lokale Zusammenfassungen sind experimentell, müssen eigens aktiviert werden und entstehen derzeit nur auf Französisch oder Englisch.",
     "steps": [
       "Installiere Soufflé mit Homebrew oder der signierten DMG von GitHub und öffne es dann aus dem Ordner „Programme“.",
-      "Erteile die Berechtigung „Mikrofon“ und behalte für Deutsch das voreingestellte Whisper (1,6 GB) oder wähle Parakeet (670 MB). Kyutai 1B versteht nur Französisch und Englisch. Warte dann, bis der erste Download abgeschlossen ist.",
+      "Erteile die Berechtigung „Mikrofon“ und wähle ein Modell. Für Deutsch schlägt Soufflé Cohere Transcribe 2.0 Nano (519 MB) vor. Parakeet Ultra (632 MB) und Whisper Large V3 Turbo (1,6 GB) gehen auch. Kyutai 1B versteht nur Französisch und Englisch. Warte dann, bis der erste Download abgeschlossen ist.",
       "Nimm ein kurzes Diktat auf und prüfe den Text. Soll er direkt in die gerade genutzte App eingesetzt werden, aktiviere das automatische Einsetzen und erteile die Berechtigung „Bedienungshilfen“."
     ]
   },
@@ -15,7 +15,7 @@
     "intro": "Per Tastaturkurzbefehl nimmt Soufflé deine Stimme auf und macht daraus direkt auf deinem Mac Text. Du kannst das Ergebnis kopieren oder in die gerade genutzte App einsetzen lassen, ohne in einen eigenen Editor zu wechseln.",
     "steps": [
       "Setze den Cursor an die gewünschte Stelle und drücke deinen Diktat-Kurzbefehl. „Aufnahme umschalten“ oder „Gedrückt halten zum Sprechen“ legst du unter Einstellungen → Oberfläche fest.",
-      "Sprich und stoppe dann die Aufnahme. Parakeet und Whisper zeigen beim Sprechen eine Live-Vorschau und legen den Text beim Stoppen fest. Kyutai schreibt fortlaufend mit, aber nur auf Französisch und Englisch.",
+      "Sprich und stoppe dann die Aufnahme. Cohere, Parakeet und Whisper zeigen beim Sprechen eine Live-Vorschau und legen den Text beim Stoppen fest. Kyutai (Französisch und Englisch) und GigaAM (Russisch und Englisch) schreiben fortlaufend mit.",
       "Setze den kopierten Text selbst ein oder aktiviere das automatische Einsetzen. Nimmt eine App den Text nicht an, prüfe die Berechtigung „Bedienungshilfen“ oder wähle „Simulierte Tastatureingabe“ unter Einstellungen → Oberfläche → Erweitert."
     ]
   },
@@ -42,20 +42,20 @@
   "meetings": {
     "title": "Meetings auf dem Mac lokal transkribieren",
     "description": "Meetings ohne Bot und ohne Cloud transkribieren: Mikrofon und Systemaudio aufnehmen, „Ich“ und „Andere“ trennen, Aufnahmen später fortsetzen.",
-    "intro": "Bei einem Meeting nimmt Soufflé dein Mikrofon und den Ton auf, den dein Mac abspielt. Kein Bot tritt der Besprechung bei. Parakeet, Whisper, Kyutai und, falls verfügbar, Apple Speech trennen „Ich“ und „Andere“. Unterschieden werden dabei Mikrofon und Systemaudio, nicht die einzelnen Personen am anderen Ende.",
+    "intro": "Bei einem Meeting nimmt Soufflé dein Mikrofon und den Ton auf, den dein Mac abspielt. Kein Bot tritt der Besprechung bei. Cohere, Parakeet, Whisper, Kyutai, GigaAM und, falls verfügbar, Apple Speech trennen „Ich“ und „Andere“. Unterschieden werden dabei Mikrofon und Systemaudio, nicht die einzelnen Personen am anderen Ende.",
     "steps": [
-      "Für die Aufnahme des Systemaudios brauchst du macOS 14.4 oder neuer und die passende Berechtigung. Wähle eine lokale Engine: Für Deutsch eignen sich Parakeet und Whisper. Apple Speech setzt zusätzlich einen kompatiblen Mac mit macOS 26 und passende Sprachdaten voraus.",
+      "Für die Aufnahme des Systemaudios brauchst du macOS 14.4 oder neuer und die passende Berechtigung. Wähle eine lokale Engine: Für Deutsch eignen sich Cohere, Parakeet und Whisper. Apple Speech setzt zusätzlich einen kompatiblen Mac mit macOS 26 und passende Sprachdaten voraus.",
       "Starte ein Meeting auf der Startseite oder über einen Kalendertermin. Prüfe, ob das Systemaudio aktiv ist: „Nur Mikrofon“ bedeutet, dass die anderen Teilnehmenden nicht aufgenommen werden.",
       "Stoppe das Meeting und prüfe das Transkript. Mit „Fortsetzen“ hängst du eine weitere Aufnahme an, oder du exportierst das Ergebnis. Für experimentelle Zusammenfassungen (nur auf Französisch oder Englisch) und Kompaktversionen aktivierst du zuerst Einstellungen → KI → Zusammenfassungen."
     ]
   },
   "models": {
     "title": "Lokales Transkriptionsmodell für Soufflé wählen",
-    "description": "Modelle für Soufflé im Vergleich: Sprachen, Live-Vorschau, Speicherbedarf und die Trennung von „Ich“ und „Andere“. Für Deutsch: Parakeet oder Whisper.",
-    "intro": "Für Deutsch wählst du in Soufflé Parakeet oder Whisper. Beide Modelle laufen lokal auf deinem Mac und zeigen während der Aufnahme eine Live-Vorschau, die sich noch ändern kann. Der endgültige Text steht fest, sobald du die Aufnahme stoppst. Kyutai schreibt fortlaufend mit, versteht aber nur Französisch und Englisch. Apple Speech erkennt Sprache auf kompatiblen Systemen schrittweise. Alle trennen in Meetings „Ich“ und „Andere“.",
+    "description": "Modelle für Soufflé im Vergleich: Sprachen, Live-Vorschau, Speicherbedarf und die Trennung von „Ich“ und „Andere“. Für Deutsch: Cohere, Parakeet oder Whisper.",
+    "intro": "Für Deutsch schlägt Soufflé Cohere Transcribe 2.0 Nano vor. Parakeet und Whisper verstehen ebenfalls Deutsch. Alle drei Modelle laufen lokal auf deinem Mac und zeigen während der Aufnahme eine Live-Vorschau, die sich noch ändern kann. Der endgültige Text steht fest, sobald du die Aufnahme stoppst. Kyutai und GigaAM schreiben fortlaufend mit, verstehen aber kein Deutsch. Apple Speech erkennt Sprache auf kompatiblen Systemen schrittweise. Alle trennen in Meetings „Ich“ und „Andere“.",
     "steps": [
-      "Beginne für Deutsch mit dem voreingestellten Whisper (1,6 GB) oder mit Parakeet (670 MB). Parakeet ist am kleinsten und läuft schnell auf der CPU, Whisper nutzt die GPU und versteht mehr Sprachen. Beide trennen in Meetings auch „Ich“ und „Andere“.",
-      "Diktierst du nur auf Französisch oder Englisch, ist Kyutai STT 1B FR/EN mit fortlaufendem Text eine Alternative. Auf kompatiblen Macs kannst du auch Apple Speech vergleichen. „Ich“ und „Andere“ bleiben in Meetings mit jeder Engine getrennt.",
+      "Beginne mit dem Modell, das Soufflé vorschlägt: für Deutsch Cohere Transcribe 2.0 Nano (519 MB). Bei einer neuen Installation richtet sich der Vorschlag nach der Sprache der Oberfläche. Nutzt du Soufflé schon, bleibt dein Modell unverändert. Du kannst auch Parakeet Ultra (632 MB) oder Whisper Large V3 Turbo (1,6 GB) wählen. Whisper versteht die meisten Sprachen. Alle trennen in Meetings auch „Ich“ und „Andere“.",
+      "Willst du den Text fortlaufend sehen, wähle Kyutai STT 1B FR/EN für Französisch oder Englisch, oder GigaAM v4 für Russisch oder Englisch. Auf kompatiblen Macs kannst du auch Apple Speech vergleichen. „Ich“ und „Andere“ bleiben in Meetings mit jeder Engine getrennt.",
       "Wähle unter Einstellungen → Transkription ein Modell, das deine Sprache unterstützt, und warte, bis der Download abgeschlossen ist, bevor du offline gehst. Apple Speech setzt einen kompatiblen Mac mit macOS 26 und passende Sprachdaten voraus, die macOS verwaltet. Die Dateien des ausgewählten Modells kannst du unter Einstellungen → Transkription löschen. Bleibt es ausgewählt, wird es beim nächsten Start erneut heruntergeladen."
     ]
   },

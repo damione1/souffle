@@ -1,21 +1,21 @@
 {
   "getting-started": {
     "title": "Pierwsze kroki z Soufflé na Macu",
-    "description": "Zainstaluj Soufflé na Macu z Apple Silicon, nadaj uprawnienia, pobierz model Parakeet lub Whisper i podyktuj pierwszy tekst po polsku.",
+    "description": "Zainstaluj Soufflé na Macu z Apple Silicon, nadaj uprawnienia, pobierz model mowy i podyktuj pierwszy tekst po polsku.",
     "intro": "Potrzebujesz zgodnego Maca, aplikacji i jednego modelu mowy. Dyktowanie nie wymaga konta ani dostawcy AI. Nagrywanie dźwięku spotkań dodasz, gdy będzie potrzebne, a lokalne podsumowania to eksperymentalna opcja, którą włącza się osobno i która tworzy tekst tylko po francusku lub angielsku.",
     "steps": [
       "Zainstaluj Soufflé przez Homebrew lub z podpisanego pliku DMG z GitHuba, a potem otwórz aplikację z folderu Aplikacje.",
-      "Nadaj uprawnienie Mikrofon, wybierz model mowy i poczekaj na jego pierwsze pobranie. Do języka polskiego zostaw domyślny model Whisper lub wybierz Parakeet: Kyutai 1B obsługuje tylko francuski i angielski.",
+      "Nadaj uprawnienie Mikrofon, wybierz model mowy i poczekaj na jego pierwsze pobranie. Do języka polskiego Soufflé proponuje Cohere Transcribe 2.0 Nano (519 MB). Parakeet Ultra (632 MB) i Whisper Large V3 Turbo (1,6 GB) też rozumieją polski. Kyutai 1B obsługuje tylko francuski i angielski.",
       "Nagraj krótkie dyktowanie i sprawdź tekst. Jeśli ma trafiać prosto do używanej aplikacji, włącz automatyczne wklejanie i nadaj uprawnienie Dostępność."
     ]
   },
   "dictation": {
     "title": "Dyktowanie po polsku w aplikacjach na Macu",
     "description": "Dyktuj lokalnie w aplikacjach na Macu. Ustaw skrót klawiszowy, tryb „Przytrzymaj i mów”, nakładkę oraz automatyczne wklejanie tekstu.",
-    "intro": "Soufflé nagrywa Twój głos po naciśnięciu globalnego skrótu i zamienia go na tekst na Twoim Macu. Do dyktowania po polsku wybierz model Parakeet lub Whisper. Wynik możesz skopiować lub wstawić do używanej aplikacji, bez przechodzenia do osobnego edytora.",
+    "intro": "Soufflé nagrywa Twój głos po naciśnięciu globalnego skrótu i zamienia go na tekst na Twoim Macu. Do dyktowania po polsku wybierz model Cohere, Parakeet lub Whisper. Wynik możesz skopiować lub wstawić do używanej aplikacji, bez przechodzenia do osobnego edytora.",
     "steps": [
       "Ustaw kursor tam, gdzie ma się pojawić tekst, i naciśnij skrót dyktowania. Skróty „Włącz lub wyłącz nagrywanie” oraz „Przytrzymaj i mów” ustawisz w sekcji Ustawienia → Interfejs.",
-      "Mów, a potem zatrzymaj nagrywanie. Parakeet i Whisper pokazują podgląd na żywo i podają ostateczny tekst po zatrzymaniu. Kyutai, tylko dla francuskiego i angielskiego, wypisuje tekst na bieżąco.",
+      "Mów, a potem zatrzymaj nagrywanie. Cohere, Parakeet i Whisper pokazują podgląd na żywo i podają ostateczny tekst po zatrzymaniu. Kyutai (francuski i angielski) oraz GigaAM (rosyjski i angielski) wypisują tekst na bieżąco.",
       "Wklej skopiowany tekst lub włącz automatyczne wklejanie. Jeśli aplikacja odrzuca tekst, sprawdź uprawnienie Dostępność albo wybierz opcję „Symulacja pisania” w sekcji Ustawienia → Interfejs → Zaawansowane."
     ]
   },
@@ -42,20 +42,20 @@
   "meetings": {
     "title": "Lokalna transkrypcja spotkań na Macu",
     "description": "Transkrybuj spotkania na Macu bez chmury i bota. Nagrywaj mikrofon i dźwięk systemowy z podziałem Ja/Inni, wznawiaj sesje i eksportuj tekst.",
-    "intro": "Spotkanie łączy Twój mikrofon z dźwiękiem odtwarzanym na Macu, a do rozmowy nie dołącza żaden bot. Parakeet, Whisper, Kyutai i dostępne Apple Speech oddzielają Twój głos (Ja) od pozostałych (Inni). To podział na mikrofon i dźwięk systemowy: nie rozpoznaje poszczególnych osób po imieniu.",
+    "intro": "Spotkanie łączy Twój mikrofon z dźwiękiem odtwarzanym na Macu, a do rozmowy nie dołącza żaden bot. Cohere, Parakeet, Whisper, Kyutai, GigaAM i dostępne Apple Speech oddzielają Twój głos (Ja) od pozostałych (Inni). To podział na mikrofon i dźwięk systemowy: nie rozpoznaje poszczególnych osób po imieniu.",
     "steps": [
-      "Do nagrywania dźwięku systemowego potrzebujesz macOS 14.4 lub nowszego i odpowiedniego uprawnienia. Wybierz lokalny silnik, dla polskiego Parakeet lub Whisper. Apple Speech wymaga dodatkowo zgodnego Maca z macOS 26 i zasobów językowych.",
+      "Do nagrywania dźwięku systemowego potrzebujesz macOS 14.4 lub nowszego i odpowiedniego uprawnienia. Wybierz lokalny silnik, dla polskiego Cohere, Parakeet lub Whisper. Apple Speech wymaga dodatkowo zgodnego Maca z macOS 26 i zasobów językowych.",
       "Rozpocznij spotkanie na ekranie głównym lub z wydarzenia w kalendarzu. Sprawdź, czy dźwięk systemowy jest aktywny: oznaczenie „Tylko mikrofon” mówi, że pozostałe osoby nie są nagrywane.",
       "Zatrzymaj spotkanie i przejrzyj transkrypcję. Kliknij „Wznów”, aby dodać kolejną sesję, albo wyeksportuj wynik. Aby wypróbować eksperymentalne podsumowania (tylko po francusku lub angielsku) i skracanie, włącz najpierw Ustawienia → AI → Podsumowania spotkań."
     ]
   },
   "models": {
     "title": "Jaki model rozpoznawania mowy wybrać do polskiego?",
-    "description": "Do języka polskiego wybierz Parakeet lub Whisper. Porównaj modele w Soufflé: języki, podgląd na żywo, podział Ja/Inni, rozmiar i działanie offline.",
-    "intro": "Do dyktowania i transkrypcji po polsku wybierz w Soufflé model Parakeet TDT 0.6B v3 lub Whisper Large V3 Turbo. Whisper jest modelem domyślnym. Kyutai STT 1B FR/EN obsługuje tylko francuski i angielski. Parakeet i Whisper przetwarzają dźwięk fragmentami już podczas nagrywania, więc podgląd może się zmieniać wraz z kontekstem, a po zatrzymaniu powstaje ostateczny tekst. Kyutai wypisuje tekst na bieżąco. Apple Speech rozpoznaje mowę stopniowo na zgodnych systemach. Na spotkaniach wszystkie stosują ten sam podział Ja/Inni.",
+    "description": "Do języka polskiego: Cohere, Parakeet lub Whisper. Porównaj modele w Soufflé: języki, podgląd na żywo, podział Ja/Inni i rozmiar.",
+    "intro": "Do języka polskiego Soufflé proponuje Cohere Transcribe 2.0 Nano. Parakeet i Whisper też rozumieją polski. Cohere, Parakeet i Whisper przetwarzają dźwięk fragmentami już podczas nagrywania, więc podgląd może się zmieniać wraz z kontekstem, a po zatrzymaniu powstaje ostateczny tekst. Kyutai (francuski i angielski) oraz GigaAM (rosyjski i angielski) wypisują tekst na bieżąco. Apple Speech rozpoznaje mowę stopniowo na zgodnych systemach. Na spotkaniach wszystkie stosują ten sam podział Ja/Inni.",
     "steps": [
-      "Do polskiego zacznij od domyślnego modelu Whisper (1,6 GB), który działa na GPU. Parakeet jest najmniejszy (670 MB) i szybki na CPU. Oba same rozpoznają język, pokazują podgląd na żywo i na spotkaniach stosują podział Ja/Inni.",
-      "Jeśli dyktujesz po francusku lub angielsku, możesz użyć Kyutai STT 1B FR/EN, który wypisuje tekst na bieżąco. Dostępność Apple Speech zależy od Maca oraz jego języka i regionu. Te modele również stosują na spotkaniach podział Ja/Inni.",
+      "Zacznij od modelu, który proponuje Soufflé: do polskiego to Cohere Transcribe 2.0 Nano (519 MB). W nowej instalacji propozycja zależy od języka interfejsu. Jeśli już używasz Soufflé, Twój model się nie zmieni. Możesz też wybrać Parakeet Ultra (632 MB) lub Whisper Large V3 Turbo (1,6 GB), który obsługuje więcej języków. Wszystkie stosują na spotkaniach podział Ja/Inni.",
+      "Jeśli chcesz widzieć tekst na bieżąco, wybierz Kyutai STT 1B FR/EN do francuskiego lub angielskiego albo GigaAM v4 do rosyjskiego lub angielskiego. Dostępność Apple Speech zależy od Maca oraz jego języka i regionu. Te modele również stosują na spotkaniach podział Ja/Inni.",
       "W sekcji Ustawienia → Transkrypcja wybierz model obsługujący Twój język i poczekaj na zakończenie pobierania, zanim przejdziesz w tryb offline. Apple Speech wymaga zgodnego Maca z macOS 26 i zasobów językowych, którymi zarządza macOS. Pliki wybranego modelu usuniesz w sekcji Ustawienia → Transkrypcja. Jeśli model pozostanie wybrany, zostanie pobrany ponownie przy następnym uruchomieniu."
     ]
   },
@@ -95,7 +95,7 @@
     "intro": "Zacznij od objawu i sprawdź uprawnienie, model lub dostawcę, od którego zależy dana funkcja. Większość problemów z nagrywaniem i wklejaniem da się wyjaśnić bez usuwania danych.",
     "steps": [
       "Otwórz Ustawienia → System → Uprawnienia → Sprawdź uprawnienia i w razie potrzeby sprawdź uprawnienia Mikrofon, Dźwięk systemowy i Dostępność. Kliknij „Napraw”, jeśli wpis Dostępność przestał działać po uaktualnieniu.",
-      "Sprawdź kolejność mikrofonów, model mowy i dostawcę AI. Do polskiego potrzebujesz modelu Parakeet lub Whisper. Brak dźwięku systemowego, wymieszana transkrypcja i niedostępne podsumowanie mają różne przyczyny.",
+      "Sprawdź kolejność mikrofonów, model mowy i dostawcę AI. Do polskiego wybierz model Cohere, Parakeet lub Whisper. Brak dźwięku systemowego, wymieszana transkrypcja i niedostępne podsumowanie mają różne przyczyny.",
       "Jeśli problem nie ustępuje, zbierz ostatnie logi i opisz w zgłoszeniu na GitHubie wersję macOS, model Maca i urządzenia audio. Zrób kopię zapasową, zanim usuniesz dane aplikacji."
     ]
   },

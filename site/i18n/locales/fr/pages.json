@@ -66,8 +66,24 @@
             "v": "100 langues. Montre un aperçu, puis le texte final à l'arrêt. 1,6 Go."
           },
           {
+            "k": "Whisper Large V3 Turbo Q5",
+            "v": "100 langues. Montre un aperçu, puis le texte final à l'arrêt. 574 Mo."
+          },
+          {
+            "k": "Parakeet Ultra",
+            "v": "25 langues. Montre un aperçu, puis le texte final à l'arrêt. 632 Mo."
+          },
+          {
             "k": "Parakeet TDT 0.6B v3",
-            "v": "25 langues. Montre un aperçu, puis le texte final à l'arrêt. 670 Mo."
+            "v": "25 langues. Montre un aperçu, puis le texte final à l'arrêt. 672 Mo. Déprécié."
+          },
+          {
+            "k": "Cohere Transcribe 2.0 Nano",
+            "v": "14 langues, sans le russe ni l'ukrainien. Montre un aperçu, puis le texte final à l'arrêt. 519 Mo."
+          },
+          {
+            "k": "GigaAM v4",
+            "v": "Russe et anglais seulement. Le texte s'affiche pendant que vous parlez. 278 Mo."
           },
           {
             "k": "Apple Speech",
@@ -103,7 +119,7 @@
           },
           {
             "k": "Disque",
-            "v": "De 670 Mo à 5,6 Go, selon le modèle"
+            "v": "De 278 Mo à 5,6 Go, selon le modèle"
           },
           {
             "k": "Permissions",
@@ -122,7 +138,7 @@
         "body": "Autant le savoir avant de télécharger.",
         "facts": [
           "Elle ne tourne que sur les Mac Apple Silicon. Il n'existe pas de version pour les Mac Intel, Windows ou Linux.",
-          "Whisper et Parakeet n'écrivent pas mot à mot. Ils montrent un aperçu et fixent le texte à l'arrêt.",
+          "Whisper, Parakeet et Cohere n'écrivent pas mot à mot. Ils montrent un aperçu et fixent le texte à l'arrêt.",
           "Votre dictionnaire n'est pas transmis au modèle vocal. Pour être corrigé, un terme doit sortir proche de son orthographe ou de sa sonorité.",
           "L'apprentissage de vos corrections ne marche que si Soufflé insère lui-même le texte.",
           "La réécriture demande Apple Intelligence ou Ollama, et ses contrôles ne rattrapent pas toutes les erreurs."
@@ -243,7 +259,7 @@
           },
           {
             "k": "Disque",
-            "v": "De 670 Mo à 5,6 Go, selon le modèle vocal"
+            "v": "De 278 Mo à 5,6 Go, selon le modèle vocal"
           },
           {
             "k": "Permissions",

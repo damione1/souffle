@@ -16,7 +16,7 @@
           "p": "Oder lade die <code>.dmg</code> der <a href=\"https://github.com/damione1/souffle/releases/latest\">neuesten Version</a> und ziehe Soufflé in den Ordner „Programme“. Jede Version ist signiert und notarisiert und öffnet sich ganz normal: ohne Umweg über den Rechtsklick und ohne Gatekeeper-Warnung."
         },
         {
-          "p": "Beim ersten Start lädt der Einrichtungsassistent ein Transkriptionsmodell, je nach Auswahl zwischen 670 MB und 5,6 GB. Nur für diesen Download braucht Soufflé zum Transkribieren das Netzwerk."
+          "p": "Beim ersten Start lädt der Einrichtungsassistent ein Transkriptionsmodell, je nach Auswahl zwischen 278 MB und 5,6 GB. Nur für diesen Download braucht Soufflé zum Transkribieren das Netzwerk."
         }
       ]
     },
@@ -40,7 +40,7 @@
             ],
             [
               "Speicherplatz",
-              "670 MB bis 5,6 GB für das Transkriptionsmodell, das bei der ersten Verwendung geladen wird."
+              "278 MB bis 5,6 GB für das Transkriptionsmodell, das bei der ersten Verwendung geladen wird."
             ],
             [
               "Zusammenfassungen",
@@ -91,7 +91,7 @@
       "h": "Erster Start",
       "blocks": [
         {
-          "p": "Der Einrichtungsassistent führt durch die nötigen Berechtigungen, das gewünschte Mikrofon (deine Auswahl steht dann in der bevorzugten Reihenfolge ganz oben), das Transkriptionsmodell und den Kurzbefehl für das Diktat. Für Deutsch wählst du Parakeet oder Whisper. Der voreingestellte Kurzbefehl ist <kbd>⌘ ⇧ Space</kbd>."
+          "p": "Der Einrichtungsassistent führt durch die nötigen Berechtigungen, das gewünschte Mikrofon (deine Auswahl steht dann in der bevorzugten Reihenfolge ganz oben), das Transkriptionsmodell und den Kurzbefehl für das Diktat. Soufflé schlägt ein Modell für die Sprache der Oberfläche vor, für Deutsch Cohere Transcribe 2.0 Nano. Der voreingestellte Kurzbefehl ist <kbd>⌘ ⇧ Space</kbd>."
         },
         {
           "p": "Nach der ersten Einrichtung ist das automatische Einsetzen aktiv, wenn du die Berechtigung „Bedienungshilfen“ erteilt hast: Sobald du das Diktat stoppst, landet der Text direkt in der App, in der du gerade warst. Ohne sie bleibt es aus. Beim Schritt für den Kurzbefehl gibt es außerdem den Schalter „Bei der Anmeldung öffnen“, der standardmäßig aus ist. All das kannst du später unter „Einstellungen“ ändern."
@@ -164,7 +164,7 @@
       "h": "Meetings",
       "blocks": [
         {
-          "p": "Ein Meeting nimmt dein Mikrofon und ab macOS 14.4 auch das Systemaudio auf. Parakeet, Whisper, Kyutai und, falls verfügbar, Apple Speech halten <em>Ich</em> und <em>Andere</em> auseinander. Getrennt werden dabei die Audioquellen, nicht die einzelnen Personen am anderen Ende. Whisper und Parakeet zeigen eine Live-Vorschau, die sich bis zum endgültigen Text noch ändern kann."
+          "p": "Ein Meeting nimmt dein Mikrofon und ab macOS 14.4 auch das Systemaudio auf. Cohere, Parakeet, Whisper, Kyutai, GigaAM und, falls verfügbar, Apple Speech halten <em>Ich</em> und <em>Andere</em> auseinander. Getrennt werden dabei die Audioquellen, nicht die einzelnen Personen am anderen Ende. Whisper, Parakeet und Cohere zeigen eine Live-Vorschau, die sich bis zum endgültigen Text noch ändern kann."
         },
         {
           "p": "Um den Ablauf musst du dich kaum kümmern: Die App meldet sich, wenn ein Meeting aus dem Kalender beginnt, und die heutigen Termine haben auf der Startseite eine Starttaste. Soufflé erkennt, wenn das Meeting vorbei zu sein scheint, und stoppt nach einer Warnung von selbst. Hängt die Engine oder verschwindet das Mikrofon, wird die Aufnahme wiederhergestellt oder das Vorhandene gerettet. Geht der Mac in den Ruhezustand, wird die Aufnahme sauber abgeschlossen, und Soufflé bietet beim Aufwachen an, sie fortzusetzen. Auch ein gestopptes Meeting lässt sich mit <em>Fortsetzen</em> wieder aufnehmen: Damit kommt eine weitere Aufnahme zum selben Meeting hinzu. Reagiert ein Mikrofon nicht mehr, erscheint ein Hinweis mit der Taste <em>Soufflé neu starten</em>."
@@ -280,13 +280,13 @@
       "h": "Transkriptionsmodelle",
       "blocks": [
         {
-          "p": "Die Spracherkennung läuft lokal. Für Deutsch wählst du Parakeet (670 MB) oder Whisper (1,6 GB). Modelle zum Herunterladen kommen von Hugging Face. Apple Speech verwendet Sprachdaten, die macOS installiert und verwaltet. Die Engine wählst du unter Einstellungen → Transkription, solange keine Aufnahme läuft."
+          "p": "Die Spracherkennung läuft lokal. Für Deutsch schlägt Soufflé Cohere Transcribe 2.0 Nano (519 MB) vor. Parakeet Ultra (632 MB) und Whisper Large V3 Turbo (1,6 GB) verstehen ebenfalls Deutsch. Bei einer neuen Installation richtet sich der Vorschlag nach der Sprache der Oberfläche. Nutzt du Soufflé schon, bleibt dein Modell unverändert. Modelle zum Herunterladen kommen von Hugging Face. Apple Speech verwendet Sprachdaten, die macOS installiert und verwaltet. Die Engine wählst du unter Einstellungen → Transkription, solange keine Aufnahme läuft."
         },
         {
           "table": [
             [
               "Kyutai STT 1B FR/EN",
-              "Nur für Französisch und Englisch. Etwa 2,4 GB, Metal-GPU über Candle. Schreibt fortlaufend mit, während du sprichst. Für Deutsch: Parakeet oder Whisper."
+              "Nur für Französisch und Englisch. Etwa 2,4 GB, Metal-GPU über Candle. Schreibt fortlaufend mit, während du sprichst. Für Deutsch: Cohere, Parakeet oder Whisper."
             ],
             [
               "Kyutai STT 2.6B EN",
@@ -294,11 +294,27 @@
             ],
             [
               "Whisper Large V3 Turbo",
-              "Voreingestellt. Mehrsprachig, auch für Deutsch, etwa 1,6 GB, Metal über whisper.cpp. Live-Vorschau, die sich noch ändern kann, endgültiger Text beim Stoppen. In Meetings sind „Ich“ und „Andere“ getrennt."
+              "Mehrsprachig, auch für Deutsch, etwa 1,6 GB, Metal über whisper.cpp. Live-Vorschau, die sich noch ändern kann, endgültiger Text beim Stoppen. In Meetings sind „Ich“ und „Andere“ getrennt."
+            ],
+            [
+              "Whisper Large V3 Turbo Q5",
+              "Versteht 100 Sprachen. ~574 MB, Metal, whisper.cpp. Braucht etwa 2-mal weniger Arbeitsspeicher als Turbo. Etwas langsamer; Lücken möglich bei langem Reden ohne Pause."
+            ],
+            [
+              "Parakeet Ultra",
+              "Versteht 25 Sprachen. ~632 MB int8, CPU, ONNX Runtime. Schneller als Whisper in unseren Tests auf Französisch und Englisch. Weniger Sprachen als Whisper."
             ],
             [
               "Parakeet TDT 0.6B v3",
-              "25 Sprachen, darunter Deutsch, mit Satzzeichen und Großschreibung, etwa 670 MB int8, läuft über ONNX Runtime auf der CPU. Live-Vorschau, die sich noch ändern kann, endgültiger Text beim Stoppen. In Meetings sind „Ich“ und „Andere“ getrennt."
+              "Veraltet. Wir empfehlen stattdessen Parakeet Ultra. 25 Sprachen, darunter Deutsch, mit Satzzeichen und Großschreibung, etwa 672 MB int8, läuft über ONNX Runtime auf der CPU. Live-Vorschau, die sich noch ändern kann, endgültiger Text beim Stoppen. In Meetings sind „Ich“ und „Andere“ getrennt."
+            ],
+            [
+              "Cohere Transcribe 2.0 Nano",
+              "Versteht 14 Sprachen. ~519 MB int8, CPU, ONNX Runtime. Kein Russisch/Ukrainisch; einzelne Wörter evtl. in anderer Sprache."
+            ],
+            [
+              "GigaAM v4",
+              "Schreibt mit, während du sprichst. ~278 MB int8, CPU, ONNX Runtime. Nur Russisch und Englisch: kein Französisch, kein Ukrainisch."
             ],
             [
               "Apple Speech",
@@ -307,7 +323,7 @@
           ]
         },
         {
-          "p": "Kyutai schreibt den Text direkt mit. Whisper und Parakeet werten während der Aufnahme Audioabschnitte aus, deshalb kann sich die Vorschau mit mehr Kontext noch ändern. Beim Stoppen wird das restliche Audio verarbeitet und der Text festgelegt. Apple Speech erkennt Sprache auf unterstützten Systemen schrittweise. In Meetings trennen alle auf dieselbe Weise „Ich“ und „Andere“."
+          "p": "Kyutai und GigaAM schreiben den Text direkt mit. Whisper, Parakeet und Cohere werten während der Aufnahme Audioabschnitte aus, deshalb kann sich die Vorschau mit mehr Kontext noch ändern. Beim Stoppen wird das restliche Audio verarbeitet und der Text festgelegt. Apple Speech erkennt Sprache auf unterstützten Systemen schrittweise. In Meetings trennen alle auf dieselbe Weise „Ich“ und „Andere“."
         },
         {
           "p": "Apple Speech transkribiert Audio. Es ist unabhängig von Apple Intelligence, das für die optionale Diktatüberarbeitung und experimentelle Zusammenfassungen (nur auf Französisch oder Englisch) verwendet wird."
@@ -1223,11 +1239,11 @@
         {
           "table": [
             [
-              "Kyutai STT 1B FR/EN<br>Kyutai STT 2.6B EN",
+              "Kyutai STT 1B FR/EN<br>Kyutai STT 2.6B EN<br>GigaAM v4",
               "Schreiben Wort für Wort. Ein Begriff aus einem Wort wird sofort korrigiert, ein Begriff aus mehreren Wörtern am Ende des Diktats."
             ],
             [
-              "Whisper Large V3 Turbo<br>Parakeet TDT 0.6B v3<br>Apple Speech",
+              "Whisper Large V3 Turbo<br>Whisper Large V3 Turbo Q5<br>Parakeet Ultra<br>Parakeet TDT 0.6B v3<br>Cohere Transcribe 2.0 Nano<br>Apple Speech",
               "Vorschau und endgültiger Text werden beide korrigiert."
             ]
           ]

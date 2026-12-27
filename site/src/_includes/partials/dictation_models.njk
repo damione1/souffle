@@ -1,0 +1,42 @@
+{% macro rows(list, words) %}
+        {%- for m in list %}
+        <tr><th scope="row">{{ m.name }}{% if m.deprecated %} <span class="bm-tag">{{ words.deprecated }}</span>{% endif %}{% if m.live %}<span class="bm-sub">{{ words.live }}</span>{% endif %}</th><td>{{ m.size }}</td><td>{{ m.wait }}</td><td>{{ m.wrong }}</td></tr>
+        {%- endfor %}
+{%- endmacro %}
+{% macro head(title, words) %}<thead><tr><th scope="col">{{ title }}</th><th scope="col">{{ words.size }}</th><th scope="col">{{ words.wait }}</th><th scope="col">{{ words.wrong }}</th></tr></thead>{% endmacro %}
+<div data-dictation="data-off">
+  {% include "partials/dictation_picker.njk" %}
+  <div class="bm-stack">
+  {%- for l in t | dictationModels(locale) %}
+  <div class="bm-choice" data-dictation-panel="{{ l.code }}"{% if not l.current %} data-off{% endif %}>
+    <div class="bm-best">
+      <p class="t-2xs bm-advice">{{ t.models.advice }} · {{ l.name }}</p>
+      <h3 class="t-m" data-best="{{ l.best.key }}">{{ l.best.name }}</h3>
+      <p class="t-xs">{{ l.best.why }}</p>
+      <dl class="bm-figures">
+        {%- for item in [[l.best.size, t.models.sizeOf], [l.best.wait, t.models.waitOf], [l.best.wrong, t.models.wrongOf]] %}
+        <div><dt class="t-2xs">{{ item[1] }}</dt><dd>{{ item[0] }}</dd></div>
+        {%- endfor %}
+      </dl>
+      <p class="t-2xs bm-scope">{{ t.models.waitIn }}{% if l.waitEnglish %} {{ t.models.waitEnglish | replace("#", l.waitEnglish) }}{% endif %}</p>
+    </div>
+    <div class="bm-rest">
+      <table class="bm-others t-xs">
+        {{ head(t.models.others, t.models) }}
+        <tbody>{{ rows(l.others, t.models) }}</tbody>
+      </table>
+      <p class="t-2xs bm-gaps">{{ t.models.gaps }}</p>
+      {%- if l.best.key == "gigaam" %}
+      <p class="t-2xs bm-gaps">{{ t.models.digits }}</p>
+      {%- endif %}
+      {%- if not l.reviewed %}
+      <p class="t-2xs dim bm-unreviewed">{{ t.models.unreviewed }}</p>
+      {%- endif %}
+    </div>
+  </div>
+  {%- endfor %}
+  </div>
+</div>
+<p class="t-xs measure bm-gap">{{ t.models.sub }}</p>
+<p class="t-2xs dim measure" style="margin-top:12px">{{ t.models.note }}</p>
+<p class="t-2xs dim measure" style="margin-top:8px">{{ t.models.keep }}</p>
