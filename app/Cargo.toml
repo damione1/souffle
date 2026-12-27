@@ -205,6 +205,22 @@ souffle-mcp = { path = "souffle-mcp" }
 souffle = { path = ".", features = ["test-support"] }
 serde_json = "1"
 
+# Every window checks the digest of the 18 embedded fonts, and each headless UI
+# test opens at least one. Unoptimized, that costs about 0.2 s per window.
+[profile.dev.package.sha2]
+opt-level = 3
+
+# The headless UI tests spend most of their time walking and laying out the
+# element tree. Assertions and overflow checks stay on.
+[profile.dev.package.i-slint-core]
+opt-level = 1
+
+[profile.dev.package.i-slint-renderer-software]
+opt-level = 1
+
+[profile.dev.package.i-slint-backend-testing]
+opt-level = 1
+
 [profile.release]
 strip = true
 lto = true
