@@ -8,6 +8,8 @@ on:
   pull_request:
   merge_group:
   workflow_dispatch:
+  # Called every night by nightly.yml.
+  workflow_call:
 
 # Checkout-only workflow: pin the GITHUB_TOKEN down instead of inheriting
 # the default scope (same convention as release.yml / deploy-site.yml).
@@ -21,8 +23,31 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  changes:
+    name: Changed files
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      app: ${{ steps.diff.outputs.app }}
+    steps:
+      - uses: actions/checkout@v6.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # A pull request is checked out as its merge commit, whose first parent
+      # is the base branch. Other events have no base and run every check.
+      - id: diff
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || github.event_name == 'push' && github.event.before || '' }}
+        # Names bash to get pipefail: a failed script must not skip the checks.
+        shell: bash
+        run: ./scripts/ci/app-changed.sh "$BASE" | tee -a "$GITHUB_OUTPUT"
+
   quick:
     name: Quick checks
+    needs: changes
+    if: needs.changes.outputs.app == 'true'
     runs-on: ubuntu-latest
     # Aim for five minutes, including a cold cache. A timeout is a failure,
     # never a substitute for completing the checks within this budget.
@@ -55,12 +80,15 @@ jobs:
   native:
     name: Full native checks
     # Daily PRs into develop use Quick checks. Compile and test the whole app
-    # before promotion to master, or explicitly via Run workflow on any ref.
+    # before promotion to master, every night, or via Run workflow on any ref.
+    needs: changes
     if: >-
+      needs.changes.outputs.app == 'true' && (
       github.event_name == 'workflow_dispatch' ||
+      github.event_name == 'schedule' ||
       github.base_ref == 'master' ||
       github.ref == 'refs/heads/master' ||
-      github.event.merge_group.base_ref == 'refs/heads/master'
+      github.event.merge_group.base_ref == 'refs/heads/master')
     runs-on: macos-latest
     # Cold native builds have exceeded 50 minutes before tests even started.
     timeout-minutes: 75

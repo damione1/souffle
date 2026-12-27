@@ -1,8 +1,8 @@
 # Continuous integration
 
-Every PR runs **Quick checks** on Linux. The target is about five minutes,
-with seven minutes as the maximum job budget, including a cold dependency
-cache. A timeout fails the job; it does not count as validation.
+Every PR that touches something outside `site/` runs **Quick checks** on Linux.
+The target is about five minutes, with seven minutes as the maximum job budget,
+including a cold dependency cache. A timeout fails the job; it does not count as validation.
 
 | Event | Checks |
 |---|---|
@@ -11,6 +11,12 @@ cache. A timeout fails the job; it does not count as validation.
 | PR or merge queue into `master` | Quick checks and Full native checks |
 | Push to `master` | Quick checks and Full native checks |
 | Manual **Contracts → Run workflow** on a selected branch | Quick checks and Full native checks |
+| Every night on `develop`, when the app changed | Quick checks and Full native checks |
+| PR or push that only changes `site/` | None: the site tests run when `master` deploys it |
+
+`scripts/ci/app-changed.sh` decides whether the app changed: anything outside
+`site/` counts. **Nightly checks** compares `develop` with its last green
+night, so a red night runs again the next one, even without a new commit.
 
 Quick checks run workspace-wide formatting, the sidecar target-directory
 regression check, and Clippy plus all tests for `souffle-schema`,
@@ -43,8 +49,8 @@ feature graph. `cargo run --example summary_bench` remains available.
 Before promoting to `master`, wait for both checks on that PR. Branch
 protection is managed separately; adding this workflow does not prohibit
 merging a failing PR. For native validation earlier in development, run the
-relevant local tests or launch **Contracts → Run workflow**. There is no
-scheduled native build and no native rebuild on each push to `develop`.
+relevant local tests or launch **Contracts → Run workflow**. There is
+no native rebuild on each push to `develop`: the nightly run covers it.
 
 Caches are an optimization, not a prerequisite for the quick budget. Pushes
 to `develop` save the small Linux cache. Native runs on `master`, or a manual
