@@ -1,0 +1,44 @@
+name: Nightly checks
+
+# Full native checks on develop, so a problem shows up the next morning rather
+# than on the day of a release.
+on:
+  schedule:
+    - cron: "17 7 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  changes:
+    name: Changes since the last green night
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      app: ${{ steps.diff.outputs.app }}
+    steps:
+      - uses: actions/checkout@v6.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # A night without app changes ends green too, so its commit is as good a
+      # starting point as a tested one.
+      - id: diff
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          last=$(gh run list --workflow nightly.yml --branch "$GITHUB_REF_NAME" --status success --limit 1 --json headSha --jq '.[0].headSha // empty')
+          echo "Last green night: ${last:-none}"
+          ./scripts/ci/app-changed.sh "$last" | tee -a "$GITHUB_OUTPUT"
+
+  contracts:
+    name: Contracts
+    needs: changes
+    if: needs.changes.outputs.app == 'true'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/contracts.yml
