@@ -871,12 +871,12 @@ mod tests {
             "--transcribe-file",
             "in.wav",
             "--backend",
-            "whisper-rs",
+            "onnx-ort",
         ])
         .unwrap();
         let (profile, source) = resolve_cli_profile(&cli).unwrap();
         assert_eq!(profile, default_transcription_profile());
-        assert_eq!(profile.engine_id, "whisper");
+        assert_eq!(profile.engine_id, "cohere");
         assert_eq!(source.as_str(), "flags");
     }
 
