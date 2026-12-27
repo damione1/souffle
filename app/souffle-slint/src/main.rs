@@ -61,6 +61,8 @@ mod sleep_dictation_tests;
 mod sleep_dictation_ui;
 mod style_offer_ui;
 mod summary;
+#[cfg(test)]
+mod test_frames;
 mod timeline;
 mod transcript;
 mod transcript_selection;
@@ -8816,16 +8818,9 @@ mod tests {
             window
                 .window()
                 .set_size(slint::PhysicalSize::new(width, 2400));
-            let mut pixels = vec![
-                slint::platform::software_renderer::Rgb565Pixel::default();
-                width as usize * 2400
-            ];
             for _ in 0..3 {
                 slint::platform::update_timers_and_animations();
-                adapter.request_redraw();
-                adapter.draw_if_needed(|renderer| {
-                    renderer.render(&mut pixels, width as usize);
-                });
+                crate::test_frames::draw(&adapter);
             }
             let rows: Vec<_> =
                 ElementHandle::find_by_element_id(&window, "CompactLine::row-text").collect();
@@ -8863,14 +8858,9 @@ mod tests {
         let adapter = TEST_SOFTWARE_WINDOW
             .with(|slot| slot.borrow().clone())
             .unwrap();
-        let mut pixels =
-            vec![slint::platform::software_renderer::Rgb565Pixel::default(); 1200 * 4000];
         for _ in 0..3 {
             slint::platform::update_timers_and_animations();
-            adapter.request_redraw();
-            adapter.draw_if_needed(|renderer| {
-                renderer.render(&mut pixels, 1200);
-            });
+            crate::test_frames::draw(&adapter);
         }
         let button = ElementHandle::find_by_element_id(&window, "AboutSection::update-button")
             .next()
@@ -9257,15 +9247,10 @@ mod tests {
         let adapter = TEST_SOFTWARE_WINDOW
             .with(|slot| slot.borrow().clone())
             .unwrap();
-        let mut pixels =
-            vec![slint::platform::software_renderer::Rgb565Pixel::default(); 1040 * 1280];
-        let mut settle = || {
+        let settle = || {
             for _ in 0..3 {
                 slint::platform::update_timers_and_animations();
-                adapter.request_redraw();
-                adapter.draw_if_needed(|renderer| {
-                    renderer.render(&mut pixels, 1040);
-                });
+                crate::test_frames::draw(&adapter);
             }
         };
         let directory = tempfile::tempdir().unwrap();
@@ -9929,14 +9914,9 @@ mod tests {
             .window()
             .set_size(slint::PhysicalSize::new(1040, 1200));
         let render = || {
-            let mut pixels =
-                vec![slint::platform::software_renderer::Rgb565Pixel::default(); 1040 * 1200];
             for _ in 0..3 {
                 slint::platform::update_timers_and_animations();
-                adapter.request_redraw();
-                adapter.draw_if_needed(|renderer| {
-                    renderer.render(&mut pixels, 1040);
-                });
+                crate::test_frames::draw(&adapter);
             }
         };
         let element = |id: &str| {

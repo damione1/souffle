@@ -1,7 +1,7 @@
 //! The real window paths behind the settings focus ring and the microphone rows.
 use crate::{MainWindow, RecordingMode, SettingsTab, ShortcutField, audio_ui, microphone_list};
 use i_slint_backend_testing::{AccessibleRole, ElementHandle, ElementQuery, ElementRoot};
-use slint::platform::software_renderer::{MinimalSoftwareWindow, Rgb565Pixel};
+use slint::platform::software_renderer::MinimalSoftwareWindow;
 use slint::platform::{
     EventLoopProxy, Key, Platform, PointerEventButton, WindowAdapter, WindowEvent,
 };
@@ -104,18 +104,13 @@ fn settle() {
     let window = TEST_WINDOW
         .with(|slot| slot.borrow().clone())
         .expect("no test window");
-    let size = window.size();
-    let mut frame = vec![Rgb565Pixel::default(); (size.width * size.height) as usize];
     for _ in 0..8 {
         CLOCK.with(|clock| clock.set(clock.get() + 100));
         while let Some(event) = EVENTS.with(|events| events.1.try_recv().ok()) {
             event();
         }
         slint::platform::update_timers_and_animations();
-        window.request_redraw();
-        window.draw_if_needed(|renderer| {
-            renderer.render(&mut frame, size.width as usize);
-        });
+        crate::test_frames::draw(&window);
     }
 }
 
