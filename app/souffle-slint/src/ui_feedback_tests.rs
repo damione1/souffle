@@ -992,7 +992,10 @@ fn only_the_wizard_marks_the_recommended_model() {
         let recommended = model_ui::recommended_index(&options, locale).unwrap();
         assert_eq!(marked, [recommended], "{locale:?}");
 
-        // The last model of the list is selected: the only mark is in the list.
+        // Another model is selected, so the only mark is in the list.
+        let last = options.len() - 1;
+        let other = if recommended == last { last - 1 } else { last };
+        window.set_onboarding_selected_model_index(other as i32);
         for (wizard, expected) in [(true, 1), (false, 0)] {
             window.set_onboarding_open(wizard);
             settle();
