@@ -120,7 +120,17 @@ impl GrammarData {
         if self.ready.load(Ordering::Acquire) {
             return true;
         }
-        let ready = autoreleasepool(|_| {
+        let ready = self.is_listed();
+        if ready {
+            self.ready.store(true, Ordering::Release);
+        } else if !self.requested.swap(true, Ordering::AcqRel) {
+            std::thread::spawn(|| self.request());
+        }
+        ready
+    }
+
+    fn is_listed(&self) -> bool {
+        autoreleasepool(|_| {
             // SAFETY: a class method with these types in the framework, and
             // the statics are constants of the framework.
             unsafe {
@@ -132,17 +142,11 @@ impl GrammarData {
                 schemes.containsObject(NLTagSchemeLexicalClass)
                     && schemes.containsObject(NLTagSchemeLemma)
             }
-        });
-        if ready {
-            self.ready.store(true, Ordering::Release);
-        } else if !self.requested.swap(true, Ordering::AcqRel) {
-            std::thread::spawn(|| self.request());
-        }
-        ready
+        })
     }
 
-    /// A refused request, offline for example, is made again by the next
-    /// dictation.
+    /// A request macOS refuses is made again by the next dictation, one it never
+    /// answers by the next launch.
     fn request(&'static self) {
         const AVAILABLE: isize = 0;
         tracing::info!(language = self.tag, "Asking macOS for grammar data");
@@ -223,34 +227,84 @@ pub(super) fn opening_word(language: LanguageCode, text: &str) -> Option<Opening
     })
 }
 
-/// The tests of French and English verbs need the data of both languages, which
-/// a new Mac downloads.
 #[cfg(test)]
-pub(super) fn wait_for_grammar_data() {
-    use std::io::Write;
-    use std::time::{Duration, Instant};
+pub(super) use grammar_data_for_tests::wait_for_grammar_data;
 
-    const LIMIT: Duration = Duration::from_secs(120);
-    let started = Instant::now();
-    for language in [LanguageCode::Fr, LanguageCode::En] {
-        let data = GrammarData::of(language);
-        let mut waited = false;
-        while !data.is_ready() {
-            waited = true;
-            assert!(
-                started.elapsed() < LIMIT,
-                "macOS did not bring the {} grammar data in {LIMIT:?}",
-                data.tag
-            );
-            std::thread::sleep(Duration::from_millis(200));
+/// The tests of French and English verbs need the data of both languages, which
+/// a new Mac downloads. macOS answers a request only to a process with a
+/// running main loop. The app has one, a test binary has none, so the tests ask
+/// through `osascript`.
+#[cfg(test)]
+mod grammar_data_for_tests {
+    use std::io::Write;
+    use std::process::Command;
+    use std::sync::OnceLock;
+
+    use super::{GrammarData, opening_word};
+    use crate::lid::LanguageCode;
+
+    const ATTEMPTS: usize = 2;
+    const SECONDS_PER_ATTEMPT: &str = "70";
+    const REQUEST: &str = r"
+ObjC.import('NaturalLanguage');
+function run([language, seconds]) {
+  const word = 0, schemes = ['LexicalClass', 'Lemma'], answers = [];
+  const start = Date.now(), elapsed = () => (Date.now() - start) / 1000;
+  const listed = () => ObjC.deepUnwrap(
+    $.NLTagger.availableTagSchemesForUnitLanguage(word, language));
+  const before = listed();
+  for (const scheme of schemes)
+    $.NLTagger.requestAssetsForLanguageTagSchemeCompletionHandler(
+      language, scheme, (result, error) => { answers.push(scheme + '=' + result); });
+  while (answers.length < schemes.length && elapsed() < Number(seconds))
+    $.NSRunLoop.mainRunLoop.runUntilDate($.NSDate.dateWithTimeIntervalSinceNow(0.2));
+  return 'before [' + before + '] answers [' + answers + '] after ' + elapsed()
+    + ' s [' + listed() + ']';
+}";
+
+    pub(in crate::summary) fn wait_for_grammar_data() {
+        static OUTCOME: OnceLock<Result<(), String>> = OnceLock::new();
+        let outcome = OUTCOME.get_or_init(|| {
+            [LanguageCode::Fr, LanguageCode::En]
+                .into_iter()
+                .try_for_each(bring)
+        });
+        if let Err(evidence) = outcome {
+            panic!("macOS did not bring the grammar data: {evidence}");
         }
+    }
+
+    fn bring(language: LanguageCode) -> Result<(), String> {
+        let data = GrammarData::of(language);
+        let mut evidence = format!("{}:", data.tag);
+        for _ in 0..ATTEMPTS {
+            if data.is_listed() {
+                break;
+            }
+            let output = Command::new("/usr/bin/osascript")
+                .args(["-l", "JavaScript", "-e", REQUEST])
+                .args([data.tag, SECONDS_PER_ATTEMPT])
+                .output()
+                .map_err(|error| error.to_string())?;
+            evidence.push_str(&String::from_utf8_lossy(&output.stdout));
+            evidence.push_str(&String::from_utf8_lossy(&output.stderr));
+        }
+        let listed = data.is_listed();
+        if !listed {
+            // Tag anyway, to tell a missing download from a stale list.
+            data.ready.store(true, std::sync::atomic::Ordering::Release);
+        }
+        let verb = match language {
+            LanguageCode::Fr => "Traduis cette phrase en anglais.",
+            LanguageCode::En => "Translate this sentence into French.",
+        };
+        evidence.push_str(&format!(
+            " listed here: {listed}, {:?}",
+            opening_word(language, verb)
+        ));
         // Straight to stderr: the test harness hides the output of a pass.
-        let _ = writeln!(
-            std::io::stderr(),
-            "grammar data {}: downloaded={waited} after {:?}",
-            data.tag,
-            started.elapsed()
-        );
+        let _ = writeln!(std::io::stderr(), "grammar data {evidence}");
+        if listed { Ok(()) } else { Err(evidence) }
     }
 }
 

@@ -299,6 +299,9 @@ mod tests {
             ("Resume ce texte.", "Résume ce texte.", true),
             ("Demandes à Paul.", "Demande à Paul.", true),
             ("Meme si je viens.", "Même si je viens.", true),
+            ("Marche de Noël.", "Marché de Noël.", false),
+            ("Traduis ce texte.", "Traduce ce texte.", true),
+            ("Propose un titre.", "Un titre.", true),
         ] {
             assert_eq!(
                 keeps_opening(
