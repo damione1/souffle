@@ -160,11 +160,18 @@ pub(super) fn check_is_rewrite(
     if language == LanguageCode::Fr && said != answered && flips_negation(transcript, answer) {
         return Err(PolishRejection::ContentDropped);
     }
-    let is_rewrite = keeps_opening(latitude, language, transcript, &said, answer, &answered)
-        && (said == answered
-            || (keeps_the_words(&said, &answered)
-                && adds_little(latitude, &said, &answered)
-                && keeps_question_and_polarity(language, transcript, &said, answer, &answered)));
+    let is_rewrite = keeps_opening(
+        latitude,
+        language,
+        transcript,
+        &said,
+        answer,
+        &answered,
+        opening_word,
+    ) && (said == answered
+        || (keeps_the_words(&said, &answered)
+            && adds_little(latitude, &said, &answered)
+            && keeps_question_and_polarity(language, transcript, &said, answer, &answered)));
     if is_rewrite {
         Ok(())
     } else {
@@ -217,6 +224,7 @@ fn keeps_opening(
     said: &[String],
     answer: &str,
     answered: &[String],
+    read: impl Fn(LanguageCode, &str) -> Option<OpeningWord>,
 ) -> bool {
     let (Some(opening), Some(new_opening)) = (said.first(), answered.first()) else {
         return true;
@@ -243,19 +251,21 @@ fn keeps_opening(
     {
         return false;
     }
-    let Some(spoken) = opening_word(language, transcript).filter(|word| word.is_verb) else {
+    let Some(spoken) = read(language, transcript).filter(|word| word.is_verb != Some(false)) else {
         return true;
     };
-    if keeps_wording && !is_kept && said.contains(new_opening) {
+    if spoken.is_verb == Some(true) && keeps_wording && !is_kept && said.contains(new_opening) {
         return false;
     }
-    opening_word(language, answer).is_none_or(|written| {
+    read(language, answer).is_none_or(|written| {
         !is_among(new_opening, std::slice::from_ref(opening)) || is_form_of(&spoken, &written)
     })
 }
 
 /// Whether `written` is `spoken` in another spelling or conjugation. Only a
 /// verb the system knows can tell: its dictionary form is then another word.
+/// Without the system's data only the accent that makes a noun of the verb is
+/// refused, "Résume" turned into "Résumé".
 fn is_form_of(spoken: &OpeningWord, written: &OpeningWord) -> bool {
     if spoken.text == written.text {
         return true;
@@ -266,5 +276,43 @@ fn is_form_of(spoken: &OpeningWord, written: &OpeningWord) -> bool {
     match &spoken.lemma {
         Some(lemma) if *lemma != spoken.text => written.lemma.as_ref() == Some(lemma),
         Some(_) | None => true,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Latitude, OpeningWord, keeps_opening, normalized_words};
+    use crate::lid::LanguageCode;
+
+    #[test]
+    fn without_grammar_data_only_a_final_accent_is_refused() {
+        let without_data = |_: LanguageCode, text: &str| {
+            Some(OpeningWord {
+                text: text.split(' ').next()?.to_lowercase(),
+                is_verb: None,
+                lemma: None,
+            })
+        };
+        for (text, answer, kept) in [
+            ("Résume ce texte.", "Résumé ce texte.", false),
+            ("Résume ce texte.", "Résume ce texte.", true),
+            ("Resume ce texte.", "Résume ce texte.", true),
+            ("Demandes à Paul.", "Demande à Paul.", true),
+            ("Meme si je viens.", "Même si je viens.", true),
+        ] {
+            assert_eq!(
+                keeps_opening(
+                    Latitude::Correct,
+                    LanguageCode::Fr,
+                    text,
+                    &normalized_words(text),
+                    answer,
+                    &normalized_words(answer),
+                    without_data,
+                ),
+                kept,
+                "{text} {answer}"
+            );
+        }
     }
 }

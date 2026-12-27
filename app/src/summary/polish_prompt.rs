@@ -1036,6 +1036,7 @@ mod tests {
 
     #[tokio::test]
     async fn the_verb_of_a_request_keeps_its_language_and_its_meaning() {
+        crate::summary::dictation_language::wait_for_grammar_data();
         for (template_id, text, answer) in [
             (
                 TEMPLATE_CLEAN,
