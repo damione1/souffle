@@ -8,7 +8,7 @@ converted files or this app.
   `180301a192bb45bc2b2ca122e0d4aab24ffe7a96`.
 - Files used by the app:
   <https://huggingface.co/damgoe/gigaam-v4-streaming-onnx-int8>, revision
-  `0000000000000000000000000000000000000000`.
+  `c7db75832de7ca690a6e643b9cd1757db56040ce`.
 - Changes: exported from safetensors to ONNX in streaming mode, only the head
   that writes punctuation kept, encoder weights reduced to 8 bits. No training.
 - The first version of the app's engine for this model was written by

@@ -51,7 +51,7 @@ const COHERE_TRANSCRIBE_2_NANO_ONNX_ARTIFACT_ID: &str = "hf-onnx-cohere-transcri
 const GIGAAM_V4_RNNT_STREAM_ARTIFACT_ID: &str = "hf-onnx-gigaam-v4-streaming-int8";
 const GIGAAM_V4_RNNT_STREAM_REPOSITORY: &str = "damgoe/gigaam-v4-streaming-onnx-int8";
 const GIGAAM_V4_RNNT_STREAM_BYTES: u64 = 278_096_886;
-const GIGAAM_V4_RNNT_STREAM_REVISION: &str = "0000000000000000000000000000000000000000";
+const GIGAAM_V4_RNNT_STREAM_REVISION: &str = "c7db75832de7ca690a6e643b9cd1757db56040ce";
 
 /// The languages of https://github.com/openai/whisper/blob/main/whisper/tokenizer.py
 /// that `large-v3-turbo` knows.
