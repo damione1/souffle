@@ -244,17 +244,9 @@ mod tests {
         let window = TEST_WINDOW
             .with(|slot| slot.borrow().clone())
             .expect("no test window");
-        let size = window.size();
-        let mut frame = vec![
-            slint::platform::software_renderer::Rgb565Pixel::default();
-            (size.width * size.height) as usize
-        ];
         for _ in 0..count {
             slint::platform::update_timers_and_animations();
-            window.request_redraw();
-            window.draw_if_needed(|renderer| {
-                renderer.render(&mut frame, size.width as usize);
-            });
+            crate::test_frames::draw(&window);
         }
     }
 
@@ -395,11 +387,13 @@ mod tests {
             let last = rows.last().unwrap();
             let end = last.absolute_position().y + last.size().height;
             assert!(first <= top + 0.6, "{context}: blank above the first row");
-            let at_end = self.has_timestamp(&crate::timeline::format_duration(
-                (self.paragraphs() - 1) as f64 * 20.0,
-            ));
+            let at_end = || {
+                self.has_timestamp(&crate::timeline::format_duration(
+                    (self.paragraphs() - 1) as f64 * 20.0,
+                ))
+            };
             assert!(
-                end >= bottom - 0.6 || at_end,
+                end >= bottom - 0.6 || at_end(),
                 "{context}: blank below the last mounted row ({end} < {bottom})"
             );
         }
@@ -495,9 +489,9 @@ mod tests {
                 .collect()
         };
         let mut boundaries = std::collections::BTreeSet::new();
+        let mut before = positions(&fixture);
         for step in [12.0f32, -12.0, 67.0, -67.0] {
             for _ in 0..40 {
-                let before = positions(&fixture);
                 let top = fixture.window.get_meeting_detail_transcript_scroll_top();
                 fixture
                     .window
@@ -516,7 +510,8 @@ mod tests {
                     }
                 }
                 assert!(tracked > 0, "a paragraph stays on screen across a step");
-                boundaries.extend(after.into_keys());
+                boundaries.extend(after.keys().cloned());
+                before = after;
                 fixture.assert_gapless(&format!("after a scroll of {step}"));
             }
         }

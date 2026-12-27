@@ -7,7 +7,8 @@ use crate::constants::OLLAMA_DEFAULT_URL;
 use crate::db::Database;
 use crate::engine::{
     DEFAULT_BACKEND_ID, DEFAULT_ENGINE_ID, DEFAULT_MODEL_ID, TranscriptionProfileSelection,
-    default_transcription_profile, resolve_transcription_profile,
+    fallback_transcription_profile, recommended_transcription_profile,
+    resolve_transcription_profile, transcription_engine_catalog,
 };
 use crate::summary::SummaryProviderChoice;
 
@@ -412,6 +413,9 @@ pub struct AppSettings {
     pub transcription_engine_id: String,
     pub transcription_model_id: String,
     pub transcription_backend_id: String,
+    /// The first-run wizard may still change the saved model with the
+    /// interface language: the app proposed it and nobody picked one.
+    pub transcription_model_suggested: bool,
     pub filler_removal: bool,
     pub dictionary_correction: bool,
     /// Meeting mode: capture system audio (other participants) alongside
@@ -538,6 +542,7 @@ persisted_settings!(AppSettings, APP_SETTING_FIELDS {
     transcription_engine_id: TRANSCRIPTION_ENGINE_ID_KEY => DEFAULT_ENGINE_ID.to_string();
     transcription_model_id: TRANSCRIPTION_MODEL_ID_KEY => DEFAULT_MODEL_ID.to_string();
     transcription_backend_id: TRANSCRIPTION_BACKEND_ID_KEY => DEFAULT_BACKEND_ID.to_string();
+    transcription_model_suggested: "transcription_model_suggested" => false;
     filler_removal: "filler_removal" => true;
     dictionary_correction: "dictionary_correction" => true;
     capture_system_audio: "capture_system_audio" => true;
@@ -625,6 +630,19 @@ fn load_summary_templates(
     Ok(())
 }
 
+fn has_stored_model(db: &Database) -> Result<bool, String> {
+    for key in [
+        TRANSCRIPTION_ENGINE_ID_KEY,
+        TRANSCRIPTION_MODEL_ID_KEY,
+        TRANSCRIPTION_BACKEND_ID_KEY,
+    ] {
+        if db.get_setting(key)?.is_some() {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
 /// Stored as a bare device id; no device means no row.
 fn save_clamshell_audio_device(settings: &AppSettings) -> serde_json::Result<Option<String>> {
     settings
@@ -656,8 +674,9 @@ impl AppSettings {
     }
 
     /// On a first launch, save the interface language that matches the user's
-    /// preferred languages. The snapshot keeps its language if the save fails,
-    /// so it always agrees with what is stored.
+    /// preferred languages, with the model recommended for it when no model is
+    /// stored yet. The snapshot stays as it was if the save fails, so it always
+    /// agrees with what is stored.
     pub(crate) fn adopt_first_launch_locale<S: AsRef<str>>(
         &mut self,
         db: &Database,
@@ -671,6 +690,14 @@ impl AppSettings {
         };
         let mut detected = self.clone();
         detected.locale = locale.code().to_string();
+        if !has_stored_model(db)? {
+            let profile =
+                recommended_transcription_profile(&transcription_engine_catalog(), locale);
+            detected.transcription_engine_id = profile.engine_id;
+            detected.transcription_model_id = profile.model_id;
+            detected.transcription_backend_id = profile.backend_id;
+            detected.transcription_model_suggested = true;
+        }
         detected.save(db)?;
         *self = detected;
         Ok(())
@@ -786,7 +813,7 @@ impl AppSettings {
             Some(&normalized.transcription_model_id),
             Some(&normalized.transcription_backend_id),
         )
-        .unwrap_or_else(|_| default_transcription_profile());
+        .unwrap_or_else(|_| fallback_transcription_profile());
         normalized.transcription_engine_id = profile.engine_id;
         normalized.transcription_model_id = profile.model_id;
         normalized.transcription_backend_id = profile.backend_id;
@@ -1238,6 +1265,93 @@ mod tests {
         assert_eq!(super::AppSettings::load(&db).unwrap().locale, "de");
     }
 
+    const TURBO: [&str; 3] = ["whisper", "turbo", "whisper-rs"];
+
+    fn model_ids(settings: &super::AppSettings) -> [&str; 3] {
+        [
+            &settings.transcription_engine_id,
+            &settings.transcription_model_id,
+            &settings.transcription_backend_id,
+        ]
+    }
+
+    // SOU-427 AC1
+    #[test]
+    fn a_first_launch_saves_the_model_of_its_language() {
+        for (language, expected) in [
+            ("fr-CA", ["cohere", "transcribe-2.0-nano", "onnx-ort"]),
+            ("ja-JP", ["cohere", "transcribe-2.0-nano", "onnx-ort"]),
+            ("ru-RU", ["gigaam", "gigaam-v4-e2e-rnnt", "onnx-ort"]),
+            ("uk-UA", ["parakeet", "parakeet-ultra", "onnx-ort"]),
+        ] {
+            let (db, _dir) = crate::test_helpers::fixtures::test_db();
+            let mut settings = super::AppSettings::load(&db).unwrap();
+            settings
+                .adopt_first_launch_locale(&db, false, &[language])
+                .unwrap();
+            for settings in [settings, super::AppSettings::load(&db).unwrap()] {
+                assert_eq!(model_ids(&settings), expected, "{language}");
+                assert!(settings.transcription_model_suggested, "{language}");
+            }
+        }
+    }
+
+    // SOU-427 AC6: a first launch that stopped before its language was saved.
+    #[test]
+    fn an_interrupted_first_launch_keeps_the_model_already_saved() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let path = dir.path().join("test.db");
+        drop(crate::db::Database::open(&path).unwrap());
+        rusqlite::Connection::open(&path)
+            .unwrap()
+            .execute_batch("UPDATE schema_version SET version = 23; PRAGMA user_version = 23;")
+            .unwrap();
+
+        let db = crate::db::Database::open(&path).unwrap();
+        let mut settings = super::AppSettings::load(&db).unwrap();
+        settings
+            .adopt_first_launch_locale(&db, false, &["ru-RU"])
+            .unwrap();
+
+        assert_eq!(settings.locale, "ru");
+        assert_eq!(model_ids(&settings), TURBO);
+        assert!(!settings.transcription_model_suggested);
+    }
+
+    // SOU-427 AC5
+    #[test]
+    fn saving_another_language_keeps_the_model() {
+        let (db, _dir) = crate::test_helpers::fixtures::test_db();
+        let mut settings = super::AppSettings::load(&db).unwrap();
+        settings
+            .adopt_first_launch_locale(&db, false, &["fr-FR"])
+            .unwrap();
+        let before = model_ids(&settings).map(String::from);
+        settings.locale = "ru".into();
+        settings.save(&db).unwrap();
+        let after = super::AppSettings::load(&db).unwrap();
+        assert_eq!(after.locale, "ru");
+        assert_eq!(model_ids(&after), before);
+    }
+
+    // SOU-427 AC6: a saved choice that cannot run falls back to the model it
+    // always fell back to, not to the default of new profiles.
+    #[test]
+    fn a_saved_model_that_cannot_run_falls_back_to_whisper_turbo() {
+        for engine in ["retired-engine", "apple-speech"] {
+            let (db, _dir) = crate::test_helpers::fixtures::test_db();
+            for (key, value) in [
+                ("transcription_engine_id", engine),
+                ("transcription_model_id", "retired-model"),
+                ("transcription_backend_id", "retired-backend"),
+            ] {
+                db.set_setting(key, &format!("\"{value}\"")).unwrap();
+            }
+            let settings = super::AppSettings::load(&db).unwrap();
+            assert_eq!(model_ids(&settings), TURBO, "{engine}");
+        }
+    }
+
     #[test]
     fn upgrade_of_a_used_install_saves_no_locale() {
         let (db, _dir) = crate::test_helpers::fixtures::test_db();
@@ -1307,6 +1421,7 @@ mod tests {
             transcription_engine_id: "kyutai".into(),
             transcription_model_id: "stt-1b-en_fr".into(),
             transcription_backend_id: "candle".into(),
+            transcription_model_suggested: true,
             filler_removal: true,
             dictionary_correction: true,
             capture_system_audio: true,
@@ -1721,7 +1836,8 @@ mod tests {
     #[test]
     fn a_blank_model_is_completed_from_its_engine_or_the_default() {
         for (engine, expected) in [
-            ("", ["whisper", "turbo", "whisper-rs"]),
+            ("", ["cohere", "transcribe-2.0-nano", "onnx-ort"]),
+            ("whisper", ["whisper", "turbo", "whisper-rs"]),
             ("kyutai", ["kyutai", "stt-1b-en_fr", "candle"]),
             ("parakeet", ["parakeet", "parakeet-tdt-0.6b-v3", "onnx-ort"]),
             ("cohere", ["cohere", "transcribe-2.0-nano", "onnx-ort"]),
@@ -2490,7 +2606,7 @@ mod tests {
 
     /// Every key `AppSettings` persists, in the `settings` table. A renamed key
     /// silently resets that setting for every user on upgrade.
-    const PERSISTED_APP_SETTING_KEYS: [&str; 41] = [
+    const PERSISTED_APP_SETTING_KEYS: [&str; 42] = [
         "auto_paste",
         "auto_update_check_enabled",
         "autostart_enabled",
@@ -2530,12 +2646,13 @@ mod tests {
         "transcription_backend_id",
         "transcription_engine_id",
         "transcription_model_id",
+        "transcription_model_suggested",
         "window_height",
         "window_width",
     ];
 
     /// Rows as an earlier version wrote them, every value away from its default.
-    const STORED_APP_SETTING_ROWS: [(&str, &str); 41] = [
+    const STORED_APP_SETTING_ROWS: [(&str, &str); 42] = [
         ("window_width", "900"),
         ("window_height", "700"),
         ("theme", r#""dark""#),
@@ -2557,6 +2674,7 @@ mod tests {
         ("transcription_engine_id", r#""kyutai""#),
         ("transcription_model_id", r#""stt-2.6b-en""#),
         ("transcription_backend_id", r#""candle""#),
+        ("transcription_model_suggested", "true"),
         ("filler_removal", "false"),
         ("dictionary_correction", "false"),
         ("capture_system_audio", "false"),
@@ -2622,6 +2740,7 @@ mod tests {
             transcription_engine_id: "kyutai".into(),
             transcription_model_id: "stt-2.6b-en".into(),
             transcription_backend_id: "candle".into(),
+            transcription_model_suggested: true,
             filler_removal: false,
             dictionary_correction: false,
             capture_system_audio: false,

@@ -13,6 +13,7 @@ use souffle_lib::engine::{
     ModelLifecycle, TranscriptionCatalog, TranscriptionEngineDescriptor,
     TranscriptionModelDescriptor, TranscriptionProfileSelection,
     TranscriptionRuntimeBackendDescriptor, TranscriptionRuntimePhase,
+    recommended_transcription_profile,
 };
 use souffle_lib::i18n::{UiLocale, language_name};
 use souffle_lib::models::DownloadProgress;
@@ -31,6 +32,8 @@ pub struct FlatModelOption {
     pub languages: Vec<String>,
     /// As the catalogue gives it; `None` when the system provides the model.
     pub download_size_bytes: Option<u64>,
+    /// Interface languages the wizard recommends this model for.
+    pub recommended_for: Vec<UiLocale>,
 }
 
 impl FlatModelOption {
@@ -89,6 +92,8 @@ fn advised_instead(
 
 /// Port of `listAvailableModelOptions()`.
 pub fn list_available_model_options(catalog: &TranscriptionCatalog) -> Vec<FlatModelOption> {
+    let recommended =
+        UiLocale::ALL.map(|locale| recommended_transcription_profile(&catalog.engines, locale));
     catalog
         .engines
         .iter()
@@ -112,10 +117,24 @@ pub fn list_available_model_options(catalog: &TranscriptionCatalog) -> Vec<FlatM
                         highlights: model.highlights.clone(),
                         languages: model.supported_languages.clone(),
                         download_size_bytes: model.download_size_bytes,
+                        recommended_for: UiLocale::ALL
+                            .into_iter()
+                            .zip(&recommended)
+                            .filter(|(_, profile)| {
+                                profile.engine_id == engine.id && profile.model_id == model.id
+                            })
+                            .map(|(locale, _)| locale)
+                            .collect(),
                     })
                 })
         })
         .collect()
+}
+
+pub fn recommended_index(options: &[FlatModelOption], locale: UiLocale) -> Option<usize> {
+    options
+        .iter()
+        .position(|option| option.recommended_for.contains(&locale))
 }
 
 pub fn find_option<'a>(options: &'a [FlatModelOption], key: &str) -> Option<&'a FlatModelOption> {
@@ -194,6 +213,22 @@ pub fn wire_model_details(window: &MainWindow, options: &[FlatModelOption]) {
             .get(model.as_str())
             .map(Into::into)
             .unwrap_or_default()
+    });
+    let recommended: HashMap<String, Vec<UiLocale>> = options
+        .iter()
+        .map(|option| (option.key(), option.recommended_for.clone()))
+        .collect();
+    labels.on_recommended_index(move |models, locale| {
+        models
+            .iter()
+            .position(|model| {
+                recommended
+                    .get(model.as_str())
+                    .is_some_and(|locales| locales.contains(&locale.into()))
+            })
+            .map_or(-1, |index| {
+                i32::try_from(index).expect("a model index fits Slint")
+            })
     });
     // Decimal megabytes, the unit of every download size in the app.
     let megabytes: HashMap<String, f32> = options
@@ -550,30 +585,38 @@ mod tests {
         }
     }
 
-    // SOU-371 AC1, AC5: what the wizard lists and preselects on a new profile.
+    // SOU-427 AC1, AC7, AC8: what the wizard recommends, with its own size and
+    // languages.
     #[test]
-    fn a_new_profile_is_offered_whisper_with_its_size_and_languages() {
+    fn one_model_is_recommended_per_language_with_its_size_and_languages() {
         let catalog = souffle_lib::commands::transcription_catalog_from_settings(
             &souffle_lib::settings::AppSettings::default(),
         )
         .unwrap();
-        let selected = selected_profile(&catalog);
         let options = list_available_model_options(&catalog);
-        let option = options.iter().find(|o| o.selection() == selected).unwrap();
-        assert_eq!(option.engine_id, souffle_lib::engine::WHISPER_ENGINE_ID);
         for locale in UiLocale::ALL {
-            let languages = model_languages(&option.languages, locale);
-            assert!(languages.understood, "{locale:?}");
-            assert_eq!(languages.total, 100);
+            let recommended: Vec<_> = options
+                .iter()
+                .filter(|option| option.recommended_for.contains(&locale))
+                .collect();
+            let [option] = recommended[..] else {
+                panic!("{locale:?}: {} models", recommended.len());
+            };
+            let profile = recommended_transcription_profile(&catalog.engines, locale);
+            assert_eq!(option.selection(), profile.selection(), "{locale:?}");
+            assert!(
+                model_languages(&option.languages, locale).understood,
+                "{locale:?}"
+            );
+            let model = catalog
+                .engines
+                .iter()
+                .flat_map(|engine| &engine.models)
+                .find(|model| model.id == profile.model_id)
+                .unwrap();
+            assert!(model.download_size_bytes.is_some(), "{locale:?}");
+            assert_eq!(option.download_size_bytes, model.download_size_bytes);
         }
-        let model = catalog
-            .engines
-            .iter()
-            .flat_map(|engine| &engine.models)
-            .find(|model| model.id == selected.model_id)
-            .unwrap();
-        assert_eq!(model.download_size_bytes, Some(1_620_000_000));
-        assert_eq!(option.download_size_bytes, model.download_size_bytes);
     }
 
     // SOU-384 AC4: a model already on disk is only loaded.

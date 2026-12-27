@@ -1512,14 +1512,9 @@ mod tests {
             .window()
             .set_size(slint::PhysicalSize::new(1280, 1400));
         let adapter = SOFTWARE_WINDOW.with(|slot| slot.borrow().clone()).unwrap();
-        let mut pixels =
-            vec![slint::platform::software_renderer::Rgb565Pixel::default(); 1280 * 1400];
         for _ in 0..3 {
             pump();
-            adapter.request_redraw();
-            adapter.draw_if_needed(|renderer| {
-                renderer.render(&mut pixels, 1280);
-            });
+            crate::test_frames::draw(&adapter);
         }
     }
 

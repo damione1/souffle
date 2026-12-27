@@ -24,6 +24,9 @@ export global TranscriptionLabels {
     // Model id. The full name of the model to take instead; empty unless the
     // model is deprecated.
     pure callback advised-instead-of(string) -> string;
+    // Model ids, interface language. The position of the model recommended for
+    // that language; -1 when it is not in the list.
+    pure callback recommended-index([string], AppLocale) -> int;
     // Model id. Zero when the size is not known.
     pure callback download-megabytes-of(string) -> float;
 
