@@ -1057,6 +1057,10 @@ msgid "transcription.model.limit.macLanguageOnly"
 msgstr "Une seule langue à la fois, celle de votre Mac"
 
 #: ui/components/model_choice.slint
+msgid "transcription.model.recommended"
+msgstr "Recommandé"
+
+#: ui/components/model_choice.slint
 msgid "transcription.model.deprecated"
 msgstr "Déprécié"
 

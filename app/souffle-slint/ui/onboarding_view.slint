@@ -49,6 +49,7 @@ export component OnboardingView inherits Rectangle {
     in property <[string]> model-ids;
     in property <int> selected-model-index;
     property <ModelLanguages> model-languages: TranscriptionLabels.languages-of(root.model-ids[root.selected-model-index], root.locale);
+    property <int> recommended-model-index: TranscriptionLabels.recommended-index(root.model-ids, root.locale);
     // The model is not on this Mac yet.
     in property <bool> model-needs-download;
     property <float> download-megabytes: root.model-needs-download && root.model-phase == ModelPhase.pick
@@ -397,6 +398,7 @@ export component OnboardingView inherits Rectangle {
                                         model: root.model-labels;
                                         option-values: root.model-ids;
                                         selection: self.selection-at(root.selected-model-index);
+                                        recommended-index: root.recommended-model-index;
                                         control-label: @tr("onboarding.model.title");
                                         enabled: !root.busy && root.model-phase == ModelPhase.pick;
                                         full-ink-when-disabled: true;
@@ -407,6 +409,7 @@ export component OnboardingView inherits Rectangle {
                                 // The ready step no longer names the model.
                                 if root.model-phase != ModelPhase.ready: ModelHighlightList {
                                     model-id: root.model-ids[root.selected-model-index];
+                                    recommended: root.selected-model-index == root.recommended-model-index;
                                 }
                                 if root.languages-text != "" || root.download-size-text != "": model-details := AppText {
                                     text: root.languages-text + (root.languages-text != "" && root.download-size-text != "" ? " · " : "") + root.download-size-text;

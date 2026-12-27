@@ -682,6 +682,7 @@ fn model_step() -> MainWindow {
             },
             languages: languages.iter().map(|tag| tag.to_string()).collect(),
             download_size_bytes,
+            recommended_for: Vec::new(),
         },
     );
     crate::model_ui::wire_model_details(&window, &options);
@@ -937,6 +938,61 @@ fn both_pickers_mark_parakeet_v3_as_deprecated_and_advise_ultra() {
             assert_eq!(marked.len(), 1, "{locale:?}");
             assert_eq!(row.label == name, deprecated, "{locale:?} {}", option.label);
         }
+    }
+}
+
+// SOU-427 AC7: in each language the wizard marks one model, the settings none.
+#[test]
+fn only_the_wizard_marks_the_recommended_model() {
+    use crate::{OnboardingStep, SettingsTab, model_ui};
+    use souffle_lib::i18n::UiLocale;
+    let window = main_window();
+    let settings = souffle_lib::settings::AppSettings::default();
+    let mut catalog =
+        souffle_lib::commands::transcription_catalog_from_settings(&settings).unwrap();
+    let options = model_ui::list_available_model_options(&catalog);
+    model_ui::populate_options(&window, &catalog, 15, &[0, 15]);
+    window.set_onboarding_model_labels(window.get_settings_model_labels());
+    window.set_onboarding_model_ids(window.get_settings_model_ids());
+    window.set_onboarding_step(OnboardingStep::Model);
+    window.set_settings_tab(SettingsTab::Transcription);
+    window.set_settings_open(true);
+    for (locale, badge) in [
+        (UiLocale::En, "Recommended"),
+        (UiLocale::Fr, "Recommandé"),
+        (UiLocale::De, "Empfohlen"),
+        (UiLocale::Es, "Recomendado"),
+        (UiLocale::It, "Consigliato"),
+        (UiLocale::PtBr, "Recomendado"),
+        (UiLocale::Nl, "Aanbevolen"),
+        (UiLocale::Pl, "Zalecany"),
+        (UiLocale::Uk, "Рекомендовано"),
+        (UiLocale::Ru, "Рекомендуется"),
+    ] {
+        let mut marked = Vec::new();
+        for (index, option) in options.iter().enumerate() {
+            let selection = option.selection();
+            catalog.selected_engine_id = selection.engine_id;
+            catalog.selected_model_id = selection.model_id;
+            catalog.selected_backend_id = selection.backend_id;
+            model_ui::populate_options(&window, &catalog, 15, &[0, 15]);
+            window.set_onboarding_selected_model_index(index as i32);
+            window.set_onboarding_open(false);
+            show_locale(&window, locale);
+            assert_eq!(
+                count_labelled(&window, AccessibleRole::Text, badge),
+                0,
+                "{locale:?} {}",
+                option.label
+            );
+            window.set_onboarding_open(true);
+            show_locale(&window, locale);
+            if count_labelled(&window, AccessibleRole::Text, badge) == 1 {
+                marked.push(index);
+            }
+        }
+        let recommended = model_ui::recommended_index(&options, locale).unwrap();
+        assert_eq!(marked, [recommended], "{locale:?}");
     }
 }
 
