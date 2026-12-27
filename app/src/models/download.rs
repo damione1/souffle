@@ -606,6 +606,115 @@ mod tests {
         );
     }
 
+    // SOU-409 AC5
+    #[test]
+    fn whisper_q5_downloads_the_pinned_revision() {
+        use crate::engine::{
+            WHISPER_ENGINE_ID, WHISPER_MODEL_TURBO_Q5_ID, resolve_transcription_artifact,
+            resolve_transcription_profile,
+        };
+        let profile = resolve_transcription_profile(
+            Some(WHISPER_ENGINE_ID),
+            Some(WHISPER_MODEL_TURBO_Q5_ID),
+            None,
+        )
+        .unwrap();
+        let artifact = resolve_transcription_artifact(&profile).unwrap();
+        assert_eq!(
+            hf_download_url(
+                &artifact.repository,
+                &artifact.required_files[0],
+                artifact.revision.as_deref(),
+            ),
+            "https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-large-v3-turbo-q5_0.bin"
+        );
+    }
+
+    // SOU-425 AC2
+    #[test]
+    fn parakeet_ultra_downloads_the_pinned_revision() {
+        use crate::engine::{
+            PARAKEET_ENGINE_ID, PARAKEET_MODEL_ULTRA_ID, resolve_transcription_artifact,
+            resolve_transcription_profile,
+        };
+        let profile = resolve_transcription_profile(
+            Some(PARAKEET_ENGINE_ID),
+            Some(PARAKEET_MODEL_ULTRA_ID),
+            None,
+        )
+        .unwrap();
+        let artifact = resolve_transcription_artifact(&profile).unwrap();
+        let urls: Vec<_> = artifact
+            .required_files
+            .iter()
+            .map(|file| hf_download_url(&artifact.repository, file, artifact.revision.as_deref()))
+            .collect();
+        let base = "https://huggingface.co/damgoe/parakeet-ultra-onnx-int8/resolve/3e80cb29da4443dcbbf81fb7c747ac288d9a69ef";
+        assert_eq!(
+            urls,
+            [
+                format!("{base}/encoder-model.int8.onnx"),
+                format!("{base}/decoder_joint-model.int8.onnx"),
+                format!("{base}/vocab.txt"),
+            ]
+        );
+    }
+
+    // SOU-423 AC5
+    #[test]
+    fn cohere_nano_downloads_the_pinned_revision() {
+        use crate::engine::{
+            COHERE_ENGINE_ID, resolve_transcription_artifact, resolve_transcription_profile,
+        };
+        let profile = resolve_transcription_profile(Some(COHERE_ENGINE_ID), None, None).unwrap();
+        let artifact = resolve_transcription_artifact(&profile).unwrap();
+        let urls: Vec<String> = artifact
+            .required_files
+            .iter()
+            .map(|file| hf_download_url(&artifact.repository, file, artifact.revision.as_deref()))
+            .collect();
+        let base = "https://huggingface.co/damgoe/cohere-transcribe-2.0-nano-onnx-int8/resolve/c34bf692ae11a1c134899d7ebecf25485557eff1";
+        assert_eq!(
+            urls,
+            [
+                format!("{base}/encoder_model_quantized.onnx"),
+                format!("{base}/decoder_model_merged_quantized.onnx"),
+                format!("{base}/tokenizer.json"),
+            ]
+        );
+    }
+
+    // SOU-416 AC4
+    #[test]
+    fn gigaam_downloads_its_five_files_at_a_pinned_revision() {
+        use crate::engine::{
+            GIGAAM_ENGINE_ID, resolve_transcription_artifact, resolve_transcription_profile,
+        };
+        let profile = resolve_transcription_profile(Some(GIGAAM_ENGINE_ID), None, None).unwrap();
+        let artifact = resolve_transcription_artifact(&profile).unwrap();
+        let revision = artifact.revision.as_deref().unwrap();
+        assert!(revision.len() == 40 && revision.chars().all(|c| c.is_ascii_hexdigit()));
+        assert!(revision.chars().any(|c| c != '0'), "revision not set yet");
+        let urls: Vec<_> = artifact
+            .required_files
+            .iter()
+            .map(|file| hf_download_url(&artifact.repository, file, Some(revision)))
+            .collect();
+        let base = format!(
+            "https://huggingface.co/damgoe/gigaam-v4-streaming-onnx-int8/resolve/{revision}"
+        );
+        assert_eq!(
+            urls,
+            [
+                format!("{base}/frontend.onnx"),
+                format!("{base}/step.onnx"),
+                format!("{base}/decoder.onnx"),
+                format!("{base}/joint.onnx"),
+                format!("{base}/pieces.txt"),
+            ]
+        );
+    }
+
     #[test]
     fn delete_model_files_nonexistent_dir_ok() {
         assert!(delete_model_files(std::path::Path::new("/nonexistent/delete/test")).is_ok());

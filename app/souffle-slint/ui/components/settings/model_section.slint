@@ -1,9 +1,11 @@
 import { FieldSetAppearance, AlertActions, AlertSeverity, KitBadge, KitFieldSet, KitProgress, KitThemeContext, KitThemes, ProgressIntent, Tone } from "@kit";
 import { CatalogPicker } from "../catalog_picker.slint";
+import { ModelHighlightList, ModelPicker } from "../model_choice.slint";
 import { SettingsNoticeRow } from "settings_notice_row.slint";
 import { ModelDeleteRow } from "model_delete_row.slint";
 import { ModelDeletionError, TranscriptionPhase, TranscriptionUnavailableReason, SystemSettingsPane } from "../../types.slint";
 import { BannerAlert, CompactButton, SettingsFieldRow } from "../app_controls.slint";
+import { Theme } from "../../theme.slint";
 
 // The download/switch state machine lives in Rust (`model_ui.rs`); this
 // component only displays the pushed state and forwards the chosen value.
@@ -41,6 +43,8 @@ export component ModelSection inherits KitFieldSet {
     appearance: FieldSetAppearance.card;
 
     SettingsFieldRow {
+        // Full width, so that a model name is never cut.
+        orientation: Orientation.vertical;
         focus-requested => { model-picker.take-focus(); }
         private property <bool> control-focused: model-picker.has-focus;
         changed control-focused => {
@@ -51,36 +55,45 @@ export component ModelSection inherits KitFieldSet {
             ? @tr("settings.model.recording")
             : @tr("settings.model.description");
 
-        HorizontalLayout {
-            spacing: root.theme.spacing.unit * 2;
-            alignment: end;
-            VerticalLayout {
-                alignment: center;
-                horizontal-stretch: 0;
-                KitBadge {
-                    text: root.model-phase == TranscriptionPhase.download-required ? @tr("settings.model.downloadRequired")
-                        : root.model-phase == TranscriptionPhase.downloading ? @tr("settings.model.downloading")
-                        : root.model-phase == TranscriptionPhase.load-required ? @tr("settings.model.loadRequired")
-                        : root.model-phase == TranscriptionPhase.loading ? @tr("settings.model.loading")
-                        : root.model-phase == TranscriptionPhase.ready ? @tr("settings.model.ready")
-                        : root.model-phase == TranscriptionPhase.unloading ? @tr("settings.model.unloading")
-                        : root.model-phase == TranscriptionPhase.failed ? @tr("settings.model.error")
-                        : root.model-phase == TranscriptionPhase.audio-failed ? @tr("settings.model.captureError")
-                        : "";
-                    tone: root.ready ? Tone.accent : Tone.warning;
-                    subtle: true;
-                    dot: root.ready;
-                    preferred-height: 24px;
+        VerticalLayout {
+            spacing: root.theme.spacing.unit * 3;
+            HorizontalLayout {
+                spacing: root.theme.spacing.unit * 2;
+                Rectangle {
+                    preferred-width: Theme.settings-control-width;
+                    horizontal-stretch: 1;
+                    height: Theme.settings-control-height;
+                    model-picker := ModelPicker {
+                        combo-width: parent.width;
+                        control-label: @tr("settings.model.selector");
+                        model: root.model-labels;
+                        option-values: root.model-ids;
+                        current-value: root.selected-model-id;
+                        enabled: !root.busy && !root.capture-busy;
+                        value-chosen(value) => { root.model-changed(value); }
+                    }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    horizontal-stretch: 0;
+                    KitBadge {
+                        text: root.model-phase == TranscriptionPhase.download-required ? @tr("settings.model.downloadRequired")
+                            : root.model-phase == TranscriptionPhase.downloading ? @tr("settings.model.downloading")
+                            : root.model-phase == TranscriptionPhase.load-required ? @tr("settings.model.loadRequired")
+                            : root.model-phase == TranscriptionPhase.loading ? @tr("settings.model.loading")
+                            : root.model-phase == TranscriptionPhase.ready ? @tr("settings.model.ready")
+                            : root.model-phase == TranscriptionPhase.unloading ? @tr("settings.model.unloading")
+                            : root.model-phase == TranscriptionPhase.failed ? @tr("settings.model.error")
+                            : root.model-phase == TranscriptionPhase.audio-failed ? @tr("settings.model.captureError")
+                            : "";
+                        tone: root.ready ? Tone.accent : Tone.warning;
+                        subtle: true;
+                        dot: root.ready;
+                        preferred-height: 24px;
+                    }
                 }
             }
-            model-picker := CatalogPicker {
-                control-label: @tr("settings.model.selector");
-                model: root.model-labels;
-                option-values: root.model-ids;
-                current-value: root.selected-model-id;
-                enabled: !root.busy && !root.capture-busy;
-                value-chosen(value) => { root.model-changed(value); }
-            }
+            ModelHighlightList { model-id: root.selected-model-id; }
         }
     }
 

@@ -1,6 +1,8 @@
 pub mod apple_speech;
 mod batch_session;
 pub mod batch_windows;
+pub mod cohere;
+pub mod gigaam;
 mod hallucination;
 pub mod kyutai;
 pub mod parakeet;
@@ -12,13 +14,21 @@ pub mod mock;
 
 use std::path::{Path, PathBuf};
 
+use crate::i18n::UiLocale;
+
 pub const KYUTAI_ENGINE_ID: &str = "kyutai";
 pub const KYUTAI_MODEL_ID: &str = "stt-1b-en_fr";
 pub const KYUTAI_MODEL_2_6B_ID: &str = "stt-2.6b-en";
 pub const WHISPER_ENGINE_ID: &str = "whisper";
 pub const WHISPER_MODEL_TURBO_ID: &str = "turbo";
+pub const WHISPER_MODEL_TURBO_Q5_ID: &str = "turbo-q5";
 pub const PARAKEET_ENGINE_ID: &str = "parakeet";
+pub const PARAKEET_MODEL_ULTRA_ID: &str = "parakeet-ultra";
 pub const PARAKEET_MODEL_TDT_06B_V3_ID: &str = "parakeet-tdt-0.6b-v3";
+pub const COHERE_ENGINE_ID: &str = "cohere";
+pub const COHERE_MODEL_TRANSCRIBE_2_NANO_ID: &str = "transcribe-2.0-nano";
+pub const GIGAAM_ENGINE_ID: &str = "gigaam";
+pub const GIGAAM_MODEL_V4_E2E_RNNT_ID: &str = "gigaam-v4-e2e-rnnt";
 pub const CANDLE_BACKEND_ID: &str = "candle";
 pub const WHISPER_RS_BACKEND_ID: &str = "whisper-rs";
 pub const CTRANSLATE2_BACKEND_ID: &str = "ctranslate2";
@@ -27,16 +37,24 @@ pub const APPLE_SPEECH_ENGINE_ID: &str = "apple-speech";
 pub const APPLE_SPEECH_MODEL_ID: &str = "system-locale";
 pub const APPLE_SPEECH_BACKEND_ID: &str = "speech-analyzer";
 
-/// What a new profile starts on. A profile that already exists keeps its own
-/// model: changing these needs a schema step like `keep_kyutai_in_v23`.
-pub const DEFAULT_ENGINE_ID: &str = WHISPER_ENGINE_ID;
-pub const DEFAULT_MODEL_ID: &str = WHISPER_MODEL_TURBO_ID;
-pub const DEFAULT_BACKEND_ID: &str = WHISPER_RS_BACKEND_ID;
+/// What the command line and a new profile use when nothing chose a model. A
+/// profile that already exists keeps its own model: changing these needs a
+/// schema step like `keep_whisper_in_v24`.
+pub const DEFAULT_ENGINE_ID: &str = COHERE_ENGINE_ID;
+pub const DEFAULT_MODEL_ID: &str = COHERE_MODEL_TRANSCRIBE_2_NANO_ID;
+pub const DEFAULT_BACKEND_ID: &str = ORT_BACKEND_ID;
 
 const KYUTAI_1B_CANDLE_ARTIFACT_ID: &str = "hf-candle-stt-1b-en-fr";
 const KYUTAI_2_6B_CANDLE_ARTIFACT_ID: &str = "hf-candle-stt-2-6b-en";
 const WHISPER_TURBO_GGML_ARTIFACT_ID: &str = "hf-ggml-large-v3-turbo";
+const WHISPER_TURBO_Q5_GGML_ARTIFACT_ID: &str = "hf-ggml-large-v3-turbo-q5-0";
+const PARAKEET_ULTRA_ONNX_ARTIFACT_ID: &str = "hf-onnx-parakeet-ultra";
 const PARAKEET_TDT_06B_V3_ONNX_ARTIFACT_ID: &str = "hf-onnx-parakeet-tdt-0-6b-v3";
+const COHERE_TRANSCRIBE_2_NANO_ONNX_ARTIFACT_ID: &str = "hf-onnx-cohere-transcribe-2-0-nano";
+const GIGAAM_V4_RNNT_STREAM_ARTIFACT_ID: &str = "hf-onnx-gigaam-v4-streaming-int8";
+const GIGAAM_V4_RNNT_STREAM_REPOSITORY: &str = "damgoe/gigaam-v4-streaming-onnx-int8";
+const GIGAAM_V4_RNNT_STREAM_BYTES: u64 = 278_096_886;
+const GIGAAM_V4_RNNT_STREAM_REVISION: &str = "c7db75832de7ca690a6e643b9cd1757db56040ce";
 
 /// The languages of https://github.com/openai/whisper/blob/main/whisper/tokenizer.py
 /// that `large-v3-turbo` knows.
@@ -50,10 +68,16 @@ const WHISPER_LARGE_V3_LANGUAGES: [&str; 100] = [
     "ha", "ba", "jw", "su", "yue",
 ];
 
-/// The languages of https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3
+/// The languages of https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3, which
+/// are also those of https://huggingface.co/moondream/parakeet-ultra
 const PARAKEET_TDT_06B_V3_LANGUAGES: [&str; 25] = [
     "bg", "hr", "cs", "da", "nl", "en", "et", "fi", "fr", "de", "el", "hu", "it", "lv", "lt", "mt",
     "pl", "pt", "ro", "sk", "sl", "es", "sv", "ru", "uk",
+];
+
+/// The languages of https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano
+const COHERE_TRANSCRIBE_2_LANGUAGES: [&str; 14] = [
+    "ar", "de", "el", "en", "es", "fr", "it", "ja", "ko", "nl", "pl", "pt", "vi", "zh",
 ];
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize, PartialEq, Eq)]
@@ -190,6 +214,9 @@ pub struct TranscriptionModelDescriptor {
     #[serde(default)]
     pub localized_labels: std::collections::BTreeMap<String, String>,
     pub description: String,
+    #[serde(default)]
+    pub lifecycle: ModelLifecycle,
+    pub highlights: ModelHighlights,
     pub download_size_bytes: Option<u64>,
     pub recommended_memory_bytes: Option<u64>,
     pub supported_languages: Vec<String>,
@@ -201,6 +228,71 @@ pub struct TranscriptionModelDescriptor {
     pub unavailable_reason: Option<TranscriptionUnavailableReason>,
     pub backends: Vec<TranscriptionRuntimeBackendDescriptor>,
     pub recommended_backend_id: String,
+}
+
+/// Whether the app still advises a model. A deprecated one can still be
+/// downloaded and used, and a saved choice keeps it.
+#[derive(Debug, Clone, Default, serde::Serialize, serde::Deserialize, PartialEq, Eq)]
+#[serde(tag = "status", rename_all = "snake_case")]
+pub enum ModelLifecycle {
+    #[default]
+    Current,
+    /// `advised_model_id` is a model of the same engine.
+    Deprecated { advised_model_id: String },
+}
+
+/// What both model pickers say of a model: one or two strengths, the most
+/// telling one first, and its main limit. The wording is translated in
+/// `transcription_labels.slint`.
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, PartialEq, Eq)]
+pub struct ModelHighlights {
+    pub strengths: Vec<ModelStrength>,
+    pub limit: ModelLimit,
+}
+
+/// Each claim needs a source: the code, the official model card or our own
+/// measurements (named here when it is not the code).
+#[derive(Debug, Clone, Copy, serde::Serialize, serde::Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum ModelStrength {
+    WritesWhileSpeaking,
+    /// Shown with the number of `supported_languages`.
+    ManyLanguages,
+    /// Model card: 2.6B parameters against 1B, English only.
+    LargeEnglishModel,
+    /// Measured, SOU-409: 2.1% of wrong French words, 1.1% of English ones.
+    FewWrongWords,
+    /// 574 MB against 1.62 GB.
+    LighterThanTurbo,
+    /// Measured on short dictations, SOU-409: 873 MB against 2,004 MB.
+    LessMemoryThanTurbo,
+    /// Measured, SOU-409: median of 0.9 s with the model load, against 2.1 s
+    /// for Turbo already loaded. Ultra, SOU-425: median of 0.7 s on seven
+    /// sounds, against 3.2 s for Turbo, both with the model load.
+    FasterThanWhisper,
+    ManagedByMacos,
+}
+
+#[derive(Debug, Clone, Copy, serde::Serialize, serde::Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum ModelLimit {
+    FrenchAndEnglishOnly,
+    /// Model card: it was trained for these two languages.
+    RussianAndEnglishOnly,
+    /// 5.62 GB, and no pause detector.
+    HeavyAndMaySkipWords,
+    HeavierThanQ5,
+    /// Measured, SOU-409: 7% slower than Turbo, and 52 wrong words out of 543
+    /// in speech without a pause, against 23.
+    SlowerAndMaySkipSentences,
+    /// Measured on the same sounds, build cd9bbe1c: 3.4% against 2.3%.
+    MoreWrongWordsThanWhisper,
+    /// 25 against 100, from their `supported_languages`.
+    FewerLanguagesThanWhisper,
+    MacLanguageOnly,
+    /// Model card for the languages. Measured, SOU-412: 3 of 65 sounds under
+    /// 4 s came out in another language.
+    NoRussianAndMaySwitchLanguage,
 }
 
 #[derive(Debug, Clone, Copy, serde::Serialize, serde::Deserialize, PartialEq, Eq)]
@@ -318,6 +410,10 @@ pub trait TranscriptionEngine {
         audio: &[f32],
         language: Option<&str>,
     ) -> Result<Vec<TranscriptionSegment>, EngineError>;
+    /// True if the last single or dual call only buffered audio without running inference.
+    fn buffered_only(&self) -> bool {
+        false
+    }
     fn flush(&mut self) -> Result<Vec<TranscriptionSegment>, EngineError>;
     /// Optional batch snapshots are suppressed during catch-up and stop.
     /// All inference still runs synchronously on the existing actor thread.
@@ -520,13 +616,31 @@ pub fn transcription_engine_catalog() -> Vec<TranscriptionEngineDescriptor> {
             id: WHISPER_ENGINE_ID.to_string(),
             label: "Whisper".to_string(),
             description: "Multilingual speech recognition family with strong batch transcription support.".to_string(),
-            models: vec![whisper_turbo_model_descriptor()],
+            models: vec![
+                whisper_turbo_model_descriptor(),
+                whisper_turbo_q5_model_descriptor(),
+            ],
         },
         TranscriptionEngineDescriptor {
             id: PARAKEET_ENGINE_ID.to_string(),
             label: "Parakeet".to_string(),
             description: "NVIDIA speech recognition family with fast multilingual transcription, punctuation, and capitalization.".to_string(),
-            models: vec![parakeet_tdt_06b_v3_model_descriptor()],
+            models: vec![
+                parakeet_ultra_model_descriptor(),
+                parakeet_tdt_06b_v3_model_descriptor(),
+            ],
+        },
+        TranscriptionEngineDescriptor {
+            id: COHERE_ENGINE_ID.to_string(),
+            label: "Cohere".to_string(),
+            description: "Cohere speech recognition family with multilingual transcription, punctuation, and capitalization.".to_string(),
+            models: vec![cohere_transcribe_2_nano_model_descriptor()],
+        },
+        TranscriptionEngineDescriptor {
+            id: GIGAAM_ENGINE_ID.to_string(),
+            label: "GigaAM".to_string(),
+            description: "Streaming speech recognition for Russian and English.".to_string(),
+            models: vec![gigaam_v4_e2e_rnnt_model_descriptor()],
         },
         TranscriptionEngineDescriptor {
             id: APPLE_SPEECH_ENGINE_ID.into(), label: "Apple Speech".into(),
@@ -539,6 +653,55 @@ pub fn transcription_engine_catalog() -> Vec<TranscriptionEngineDescriptor> {
 pub fn default_transcription_profile() -> TranscriptionProfile {
     resolve_transcription_selection(&TranscriptionProfileSelection::default())
         .expect("default transcription profile must resolve")
+}
+
+/// What replaces a saved choice this app or this Mac cannot run, and a
+/// recommended model that is not available. It knows every interface language.
+pub fn fallback_transcription_profile() -> TranscriptionProfile {
+    resolve_transcription_profile(
+        Some(WHISPER_ENGINE_ID),
+        Some(WHISPER_MODEL_TURBO_ID),
+        Some(WHISPER_RS_BACKEND_ID),
+    )
+    .expect("the Whisper Turbo profile must resolve")
+}
+
+/// The only place that ties an interface language to a model. Measured,
+/// SOU-427: none has 2 points more wrong words than Whisper Turbo or Parakeet
+/// Ultra on 160 short synthetic sentences per language, which does not make
+/// it better than them.
+fn recommended_model(locale: UiLocale) -> [&'static str; 3] {
+    match locale {
+        UiLocale::Ru => [
+            GIGAAM_ENGINE_ID,
+            GIGAAM_MODEL_V4_E2E_RNNT_ID,
+            ORT_BACKEND_ID,
+        ],
+        UiLocale::Uk => [PARAKEET_ENGINE_ID, PARAKEET_MODEL_ULTRA_ID, ORT_BACKEND_ID],
+        UiLocale::En
+        | UiLocale::Fr
+        | UiLocale::De
+        | UiLocale::Es
+        | UiLocale::It
+        | UiLocale::PtBr
+        | UiLocale::Nl
+        | UiLocale::Pl => [
+            COHERE_ENGINE_ID,
+            COHERE_MODEL_TRANSCRIBE_2_NANO_ID,
+            ORT_BACKEND_ID,
+        ],
+    }
+}
+
+/// The model the first-run wizard proposes for an interface language, among
+/// those `engines` can run.
+pub fn recommended_transcription_profile(
+    engines: &[TranscriptionEngineDescriptor],
+    locale: UiLocale,
+) -> TranscriptionProfile {
+    let [engine, model, backend] = recommended_model(locale);
+    resolve_in_catalog(engines, Some(engine), Some(model), Some(backend))
+        .unwrap_or_else(|_| fallback_transcription_profile())
 }
 
 /// What a meeting saved without a profile was recorded with: Kyutai was the
@@ -557,7 +720,20 @@ pub fn resolve_transcription_profile(
     model_id: Option<&str>,
     backend_id: Option<&str>,
 ) -> Result<TranscriptionProfile, String> {
-    let catalog = transcription_engine_catalog();
+    resolve_in_catalog(
+        &transcription_engine_catalog(),
+        engine_id,
+        model_id,
+        backend_id,
+    )
+}
+
+fn resolve_in_catalog(
+    catalog: &[TranscriptionEngineDescriptor],
+    engine_id: Option<&str>,
+    model_id: Option<&str>,
+    backend_id: Option<&str>,
+) -> Result<TranscriptionProfile, String> {
     let engine_id = engine_id
         .map(str::trim)
         .filter(|value| !value.is_empty())
@@ -570,12 +746,15 @@ pub fn resolve_transcription_profile(
     let model_id = model_id
         .map(str::trim)
         .filter(|value| !value.is_empty())
-        .unwrap_or_else(|| {
-            engine
+        .unwrap_or_else(|| match engine.id.as_str() {
+            // Listed after Ultra, but the engine alone has always meant v3: a
+            // saved engine without a model must not change model by itself.
+            PARAKEET_ENGINE_ID => PARAKEET_MODEL_TDT_06B_V3_ID,
+            _ => engine
                 .models
                 .first()
                 .map(|model| model.id.as_str())
-                .unwrap_or(DEFAULT_MODEL_ID)
+                .unwrap_or(DEFAULT_MODEL_ID),
         });
     let model = engine
         .models
@@ -686,6 +865,8 @@ pub fn create_engine(
         (KYUTAI_ENGINE_ID, CANDLE_BACKEND_ID) => Ok(Box::new(kyutai::KyutaiEngine::new())),
         (WHISPER_ENGINE_ID, WHISPER_RS_BACKEND_ID) => Ok(Box::new(whisper::WhisperEngine::new())),
         (PARAKEET_ENGINE_ID, ORT_BACKEND_ID) => Ok(Box::new(parakeet::ParakeetEngine::new())),
+        (COHERE_ENGINE_ID, ORT_BACKEND_ID) => Ok(Box::new(cohere::CohereEngine::new())),
+        (GIGAAM_ENGINE_ID, ORT_BACKEND_ID) => Ok(Box::new(gigaam::GigaAmEngine::new())),
         (APPLE_SPEECH_ENGINE_ID, APPLE_SPEECH_BACKEND_ID) => {
             resolve_transcription_selection(&profile.selection())?;
             Ok(Box::new(apple_speech::AppleSpeechEngine::default()))
@@ -718,7 +899,10 @@ pub fn declared_capture(profile: &TranscriptionProfile) -> Option<DeclaredCaptur
     };
     let audio = match (profile.engine_id.as_str(), profile.backend_id.as_str()) {
         (KYUTAI_ENGINE_ID, CANDLE_BACKEND_ID) => kyutai_audio_requirements(),
-        (WHISPER_ENGINE_ID, WHISPER_RS_BACKEND_ID) | (PARAKEET_ENGINE_ID, ORT_BACKEND_ID) => batch,
+        (WHISPER_ENGINE_ID, WHISPER_RS_BACKEND_ID)
+        | (PARAKEET_ENGINE_ID, ORT_BACKEND_ID)
+        | (COHERE_ENGINE_ID, ORT_BACKEND_ID) => batch,
+        (GIGAAM_ENGINE_ID, ORT_BACKEND_ID) => gigaam_audio_requirements(),
         _ => return None,
     };
     Some(DeclaredCapture {
@@ -746,6 +930,14 @@ fn apple_speech_model_for_availability(
         description:
             "Assets managed by macOS; installation may be required. No app-managed model download."
                 .into(),
+        lifecycle: ModelLifecycle::Current,
+        highlights: ModelHighlights {
+            strengths: vec![
+                ModelStrength::WritesWhileSpeaking,
+                ModelStrength::ManagedByMacos,
+            ],
+            limit: ModelLimit::MacLanguageOnly,
+        },
         download_size_bytes: None,
         recommended_memory_bytes: None,
         supported_languages: availability
@@ -798,6 +990,11 @@ fn kyutai_1b_model_descriptor() -> TranscriptionModelDescriptor {
         localized_labels: Default::default(),
         description: "Fast Kyutai streaming model tuned for French and English dictation."
             .to_string(),
+        lifecycle: ModelLifecycle::Current,
+        highlights: ModelHighlights {
+            strengths: vec![ModelStrength::WritesWhileSpeaking],
+            limit: ModelLimit::FrenchAndEnglishOnly,
+        },
         download_size_bytes: Some(2_400_000_000),
         recommended_memory_bytes: Some(4_000_000_000),
         supported_languages: vec!["fr".to_string(), "en".to_string()],
@@ -823,6 +1020,11 @@ fn kyutai_2_6b_model_descriptor() -> TranscriptionModelDescriptor {
         localized_labels: Default::default(),
         description: "Larger Kyutai streaming model optimized for English. This checkpoint has no pause detector, so uninterrupted speech can lose about 2.5 seconds every 28 seconds unless a quiet gap lets the cache refresh."
             .to_string(),
+        lifecycle: ModelLifecycle::Current,
+        highlights: ModelHighlights {
+            strengths: vec![ModelStrength::LargeEnglishModel, ModelStrength::WritesWhileSpeaking],
+            limit: ModelLimit::HeavyAndMaySkipWords,
+        },
         download_size_bytes: Some(5_620_000_000),
         recommended_memory_bytes: Some(10_000_000_000),
         supported_languages: vec!["en".to_string()],
@@ -896,6 +1098,11 @@ fn whisper_turbo_model_descriptor() -> TranscriptionModelDescriptor {
         description:
             "Fast multilingual Whisper model. Batch transcription with Metal acceleration."
                 .to_string(),
+        lifecycle: ModelLifecycle::Current,
+        highlights: ModelHighlights {
+            strengths: vec![ModelStrength::FewWrongWords, ModelStrength::ManyLanguages],
+            limit: ModelLimit::HeavierThanQ5,
+        },
         download_size_bytes: Some(1_620_000_000),
         recommended_memory_bytes: Some(3_000_000_000),
         supported_languages: WHISPER_LARGE_V3_LANGUAGES.map(String::from).to_vec(),
@@ -913,13 +1120,56 @@ fn whisper_turbo_model_descriptor() -> TranscriptionModelDescriptor {
         },
         available_in_app: true,
         availability_note: None,
-        backends: vec![whisper_rs_backend()],
+        backends: vec![whisper_rs_backend(ModelArtifactDescriptor {
+            id: WHISPER_TURBO_GGML_ARTIFACT_ID.to_string(),
+            label: "Hugging Face".to_string(),
+            description: "GGML F16 weights for whisper-large-v3-turbo.".to_string(),
+            provider: "huggingface".to_string(),
+            repository: "ggerganov/whisper.cpp".to_string(),
+            revision: None,
+            file_format: "ggml".to_string(),
+            download_size_bytes: Some(1_620_000_000),
+            required_files: vec!["ggml-large-v3-turbo.bin".to_string()],
+        })],
         unavailable_reason: None,
         recommended_backend_id: WHISPER_RS_BACKEND_ID.to_string(),
     }
 }
 
-fn whisper_rs_backend() -> TranscriptionRuntimeBackendDescriptor {
+/// The same model as Turbo with 5-bit weights: only the file differs.
+fn whisper_turbo_q5_model_descriptor() -> TranscriptionModelDescriptor {
+    const SIZE_BYTES: u64 = 574_041_195;
+    TranscriptionModelDescriptor {
+        id: WHISPER_MODEL_TURBO_Q5_ID.to_string(),
+        label: "Large V3 Turbo Q5".to_string(),
+        description:
+            "Smaller download of Large V3 Turbo, with 5-bit weights. Batch transcription with Metal acceleration."
+                .to_string(),
+        lifecycle: ModelLifecycle::Current,
+        highlights: ModelHighlights {
+            strengths: vec![ModelStrength::LighterThanTurbo, ModelStrength::LessMemoryThanTurbo],
+            limit: ModelLimit::SlowerAndMaySkipSentences,
+        },
+        download_size_bytes: Some(SIZE_BYTES),
+        // Peak of 1.08 GB on ten minutes of speech, with the margin that Turbo
+        // has over its own peak (2.24 GB).
+        recommended_memory_bytes: Some(1_500_000_000),
+        backends: vec![whisper_rs_backend(ModelArtifactDescriptor {
+            id: WHISPER_TURBO_Q5_GGML_ARTIFACT_ID.to_string(),
+            label: "Hugging Face".to_string(),
+            description: "GGML Q5_0 weights for whisper-large-v3-turbo.".to_string(),
+            provider: "huggingface".to_string(),
+            repository: "ggerganov/whisper.cpp".to_string(),
+            revision: Some("5359861c739e955e79d9a303bcbc70fb988958b1".to_string()),
+            file_format: "ggml".to_string(),
+            download_size_bytes: Some(SIZE_BYTES),
+            required_files: vec!["ggml-large-v3-turbo-q5_0.bin".to_string()],
+        })],
+        ..whisper_turbo_model_descriptor()
+    }
+}
+
+fn whisper_rs_backend(artifact: ModelArtifactDescriptor) -> TranscriptionRuntimeBackendDescriptor {
     TranscriptionRuntimeBackendDescriptor {
         id: WHISPER_RS_BACKEND_ID.to_string(),
         label: "whisper.cpp".to_string(),
@@ -928,18 +1178,34 @@ fn whisper_rs_backend() -> TranscriptionRuntimeBackendDescriptor {
         available_in_app: true,
         availability_note: None,
         assets: ModelAssetSource::Files {
-            artifacts: vec![ModelArtifactDescriptor {
-                id: WHISPER_TURBO_GGML_ARTIFACT_ID.to_string(),
-                label: "Hugging Face".to_string(),
-                description: "GGML F16 weights for whisper-large-v3-turbo.".to_string(),
-                provider: "huggingface".to_string(),
-                repository: "ggerganov/whisper.cpp".to_string(),
-                revision: None,
-                file_format: "ggml".to_string(),
-                download_size_bytes: Some(1_620_000_000),
-                required_files: vec!["ggml-large-v3-turbo.bin".to_string()],
-            }],
+            artifacts: vec![artifact],
         },
+    }
+}
+
+/// The same architecture, vocabulary and files as v3, with other weights.
+fn parakeet_ultra_model_descriptor() -> TranscriptionModelDescriptor {
+    const SIZE_BYTES: u64 = 632_049_297;
+    TranscriptionModelDescriptor {
+        id: PARAKEET_MODEL_ULTRA_ID.to_string(),
+        label: "Ultra".to_string(),
+        description: "Parakeet v3 post-trained by Moondream (25 languages incl. French and English) with punctuation and capitalization. Quantized int8, CPU inference.".to_string(),
+        lifecycle: ModelLifecycle::Current,
+        highlights: ModelHighlights {
+            strengths: vec![ModelStrength::FasterThanWhisper, ModelStrength::ManyLanguages],
+            limit: ModelLimit::FewerLanguagesThanWhisper,
+        },
+        download_size_bytes: Some(SIZE_BYTES),
+        backends: vec![parakeet_ort_backend(ModelArtifactDescriptor {
+            id: PARAKEET_ULTRA_ONNX_ARTIFACT_ID.to_string(),
+            description: "Unofficial ONNX conversion (int8) of Moondream Parakeet Ultra. Credits in docs/licenses/parakeet-CC-BY-4.0.md."
+                .to_string(),
+            repository: "damgoe/parakeet-ultra-onnx-int8".to_string(),
+            revision: Some("3e80cb29da4443dcbbf81fb7c747ac288d9a69ef".to_string()),
+            download_size_bytes: Some(SIZE_BYTES),
+            ..parakeet_tdt_06b_v3_artifact()
+        })],
+        ..parakeet_tdt_06b_v3_model_descriptor()
     }
 }
 
@@ -949,6 +1215,13 @@ fn parakeet_tdt_06b_v3_model_descriptor() -> TranscriptionModelDescriptor {
         label: "TDT 0.6B v3".to_string(),
         localized_labels: Default::default(),
         description: "Multilingual Parakeet model (25 languages incl. French and English) with punctuation and capitalization. Quantized int8, CPU inference.".to_string(),
+        lifecycle: ModelLifecycle::Deprecated {
+            advised_model_id: PARAKEET_MODEL_ULTRA_ID.to_string(),
+        },
+        highlights: ModelHighlights {
+            strengths: vec![ModelStrength::FasterThanWhisper, ModelStrength::ManyLanguages],
+            limit: ModelLimit::MoreWrongWordsThanWhisper,
+        },
         download_size_bytes: Some(672_000_000),
         recommended_memory_bytes: Some(3_000_000_000),
         supported_languages: PARAKEET_TDT_06B_V3_LANGUAGES.map(String::from).to_vec(),
@@ -966,13 +1239,33 @@ fn parakeet_tdt_06b_v3_model_descriptor() -> TranscriptionModelDescriptor {
         },
         available_in_app: true,
         availability_note: None,
-        backends: vec![parakeet_ort_backend()],
+        backends: vec![parakeet_ort_backend(parakeet_tdt_06b_v3_artifact())],
         unavailable_reason: None,
         recommended_backend_id: ORT_BACKEND_ID.to_string(),
     }
 }
 
-fn parakeet_ort_backend() -> TranscriptionRuntimeBackendDescriptor {
+fn parakeet_tdt_06b_v3_artifact() -> ModelArtifactDescriptor {
+    ModelArtifactDescriptor {
+        id: PARAKEET_TDT_06B_V3_ONNX_ARTIFACT_ID.to_string(),
+        label: "Hugging Face".to_string(),
+        description: "Community ONNX export (int8) of NVIDIA parakeet-tdt-0.6b-v3.".to_string(),
+        provider: "huggingface".to_string(),
+        repository: "istupakov/parakeet-tdt-0.6b-v3-onnx".to_string(),
+        revision: None,
+        file_format: "onnx".to_string(),
+        download_size_bytes: Some(672_000_000),
+        required_files: vec![
+            "encoder-model.int8.onnx".to_string(),
+            "decoder_joint-model.int8.onnx".to_string(),
+            "vocab.txt".to_string(),
+        ],
+    }
+}
+
+fn parakeet_ort_backend(
+    artifact: ModelArtifactDescriptor,
+) -> TranscriptionRuntimeBackendDescriptor {
     TranscriptionRuntimeBackendDescriptor {
         id: ORT_BACKEND_ID.to_string(),
         label: "ONNX Runtime".to_string(),
@@ -982,20 +1275,138 @@ fn parakeet_ort_backend() -> TranscriptionRuntimeBackendDescriptor {
         available_in_app: true,
         availability_note: None,
         assets: ModelAssetSource::Files {
+            artifacts: vec![artifact],
+        },
+    }
+}
+
+fn cohere_transcribe_2_nano_model_descriptor() -> TranscriptionModelDescriptor {
+    const SIZE_BYTES: u64 = 519_045_076;
+    TranscriptionModelDescriptor {
+        id: COHERE_MODEL_TRANSCRIBE_2_NANO_ID.to_string(),
+        label: "Transcribe 2.0 Nano".to_string(),
+        localized_labels: Default::default(),
+        description: "Multilingual Cohere model (14 languages incl. French and English) with punctuation and capitalization. Quantized int8, CPU inference.".to_string(),
+        lifecycle: ModelLifecycle::Current,
+        highlights: ModelHighlights {
+            strengths: vec![ModelStrength::ManyLanguages],
+            limit: ModelLimit::NoRussianAndMaySwitchLanguage,
+        },
+        download_size_bytes: Some(SIZE_BYTES),
+        recommended_memory_bytes: Some(3_000_000_000),
+        supported_languages: COHERE_TRANSCRIBE_2_LANGUAGES.map(String::from).to_vec(),
+        capabilities: TranscriptionCapabilities {
+            supports_streaming: false,
+            supports_batch_transcription: true,
+            supports_language_auto_detect: true,
+            supports_word_timestamps: false,
+            supports_partial_results: true,
+        },
+        audio_input: AudioInputRequirements {
+            sample_rate_hz: batch_windows::SAMPLE_RATE,
+            channels: 1,
+            chunk_size_samples: batch_windows::CHUNK_SAMPLES as u32,
+        },
+        available_in_app: true,
+        availability_note: None,
+        backends: vec![TranscriptionRuntimeBackendDescriptor {
+            id: ORT_BACKEND_ID.to_string(),
+            label: "ONNX Runtime".to_string(),
+            description:
+                "ONNX Runtime via parakeet-rs, sharing the app's bundled dynamic runtime."
+                    .to_string(),
+            recommended: true,
+            available_in_app: true,
+            availability_note: None,
+            assets: ModelAssetSource::Files {
+                artifacts: vec![ModelArtifactDescriptor {
+                    id: COHERE_TRANSCRIBE_2_NANO_ONNX_ARTIFACT_ID.to_string(),
+                    label: "Hugging Face".to_string(),
+                    description: "ONNX conversion (int8) of CohereLabs/cohere-transcribe-2.0-nano."
+                        .to_string(),
+                    provider: "huggingface".to_string(),
+                    repository: "damgoe/cohere-transcribe-2.0-nano-onnx-int8".to_string(),
+                    revision: Some("c34bf692ae11a1c134899d7ebecf25485557eff1".to_string()),
+                    file_format: "onnx".to_string(),
+                    download_size_bytes: Some(SIZE_BYTES),
+                    required_files: vec![
+                        "encoder_model_quantized.onnx".to_string(),
+                        "decoder_model_merged_quantized.onnx".to_string(),
+                        "tokenizer.json".to_string(),
+                    ],
+                }],
+            },
+        }],
+        unavailable_reason: None,
+        recommended_backend_id: ORT_BACKEND_ID.to_string(),
+    }
+}
+
+fn gigaam_audio_requirements() -> AudioInputRequirements {
+    AudioInputRequirements {
+        sample_rate_hz: gigaam::SAMPLE_RATE,
+        channels: 1,
+        chunk_size_samples: gigaam::CHUNK_SAMPLES as u32,
+    }
+}
+
+fn gigaam_v4_e2e_rnnt_model_descriptor() -> TranscriptionModelDescriptor {
+    TranscriptionModelDescriptor {
+        id: GIGAAM_MODEL_V4_E2E_RNNT_ID.to_string(),
+        label: "v4".to_string(),
+        localized_labels: Default::default(),
+        description:
+            "Russian and English with punctuation and capitalization. Quantized int8, CPU inference."
+                .to_string(),
+        lifecycle: ModelLifecycle::Current,
+        highlights: ModelHighlights {
+            strengths: vec![ModelStrength::WritesWhileSpeaking],
+            limit: ModelLimit::RussianAndEnglishOnly,
+        },
+        download_size_bytes: Some(GIGAAM_V4_RNNT_STREAM_BYTES),
+        recommended_memory_bytes: Some(2_000_000_000),
+        supported_languages: vec!["ru".to_string(), "en".to_string()],
+        capabilities: TranscriptionCapabilities {
+            supports_streaming: true,
+            supports_batch_transcription: false,
+            supports_language_auto_detect: true,
+            supports_word_timestamps: true,
+            supports_partial_results: true,
+        },
+        audio_input: gigaam_audio_requirements(),
+        available_in_app: true,
+        availability_note: None,
+        unavailable_reason: None,
+        backends: vec![gigaam_ort_backend()],
+        recommended_backend_id: ORT_BACKEND_ID.to_string(),
+    }
+}
+
+fn gigaam_ort_backend() -> TranscriptionRuntimeBackendDescriptor {
+    TranscriptionRuntimeBackendDescriptor {
+        id: ORT_BACKEND_ID.to_string(),
+        label: "ONNX Runtime".to_string(),
+        description: "CPU inference with the bundled ONNX Runtime.".to_string(),
+        recommended: true,
+        available_in_app: true,
+        availability_note: None,
+        assets: ModelAssetSource::Files {
             artifacts: vec![ModelArtifactDescriptor {
-                id: PARAKEET_TDT_06B_V3_ONNX_ARTIFACT_ID.to_string(),
+                id: GIGAAM_V4_RNNT_STREAM_ARTIFACT_ID.to_string(),
                 label: "Hugging Face".to_string(),
-                description: "Community ONNX export (int8) of NVIDIA parakeet-tdt-0.6b-v3."
+                description: "Unofficial streaming ONNX conversion (int8) of GigaAM v4. Credits in docs/licenses/gigaam-MIT.md."
                     .to_string(),
                 provider: "huggingface".to_string(),
-                repository: "istupakov/parakeet-tdt-0.6b-v3-onnx".to_string(),
-                revision: None,
+                repository: GIGAAM_V4_RNNT_STREAM_REPOSITORY.to_string(),
+                revision: Some(GIGAAM_V4_RNNT_STREAM_REVISION.to_string()),
                 file_format: "onnx".to_string(),
-                download_size_bytes: Some(672_000_000),
+                download_size_bytes: Some(GIGAAM_V4_RNNT_STREAM_BYTES),
                 required_files: vec![
-                    "encoder-model.int8.onnx".to_string(),
-                    "decoder_joint-model.int8.onnx".to_string(),
-                    "vocab.txt".to_string(),
+                    "frontend.onnx".to_string(),
+                    "step.onnx".to_string(),
+                    "decoder.onnx".to_string(),
+                    "joint.onnx".to_string(),
+                    "pieces.txt".to_string(),
                 ],
             }],
         },
@@ -1058,6 +1469,36 @@ mod tests {
             whisper_turbo_model_descriptor().supported_languages,
             runtime
         );
+    }
+
+    // SOU-425 AC1, AC4, AC5
+    #[test]
+    fn parakeet_offers_ultra_first_and_only_deprecates_v3() {
+        let catalog = transcription_engine_catalog();
+        let parakeet = catalog.iter().find(|e| e.id == PARAKEET_ENGINE_ID).unwrap();
+        let ids: Vec<_> = parakeet.models.iter().map(|m| m.id.as_str()).collect();
+        assert_eq!(ids, [PARAKEET_MODEL_ULTRA_ID, PARAKEET_MODEL_TDT_06B_V3_ID]);
+        for model in catalog.iter().flat_map(|engine| &engine.models) {
+            let expected = if model.id == PARAKEET_MODEL_TDT_06B_V3_ID {
+                ModelLifecycle::Deprecated {
+                    advised_model_id: PARAKEET_MODEL_ULTRA_ID.into(),
+                }
+            } else {
+                ModelLifecycle::Current
+            };
+            assert_eq!(model.lifecycle, expected, "{}", model.id);
+        }
+    }
+
+    // SOU-425 AC3, AC6
+    #[test]
+    fn parakeet_v3_stays_selectable_and_is_what_the_engine_alone_means() {
+        for model in [Some(PARAKEET_MODEL_TDT_06B_V3_ID), Some(""), None] {
+            let profile =
+                resolve_transcription_profile(Some(PARAKEET_ENGINE_ID), model, None).unwrap();
+            assert_eq!(profile.model_id, PARAKEET_MODEL_TDT_06B_V3_ID, "{model:?}");
+            assert!(create_engine(&profile).is_ok());
+        }
     }
 
     #[test]
@@ -1135,12 +1576,133 @@ mod tests {
         assert_eq!(segment.speaker, None);
     }
 
+    const NANO: [&str; 3] = [
+        COHERE_ENGINE_ID,
+        COHERE_MODEL_TRANSCRIBE_2_NANO_ID,
+        ORT_BACKEND_ID,
+    ];
+    const TURBO: [&str; 3] = [
+        WHISPER_ENGINE_ID,
+        WHISPER_MODEL_TURBO_ID,
+        WHISPER_RS_BACKEND_ID,
+    ];
+
+    fn ids(profile: &TranscriptionProfile) -> [&str; 3] {
+        [&profile.engine_id, &profile.model_id, &profile.backend_id]
+    }
+
     #[test]
-    fn default_profile_uses_whisper_turbo() {
-        let p = default_transcription_profile();
-        assert_eq!(p.engine_id, WHISPER_ENGINE_ID);
+    fn default_profile_uses_cohere_nano() {
+        assert_eq!(ids(&default_transcription_profile()), NANO);
+    }
+
+    // SOU-427 AC1, AC2
+    #[test]
+    fn each_interface_language_is_recommended_a_model_that_knows_it() {
+        let catalog = transcription_engine_catalog();
+        for locale in UiLocale::ALL {
+            let expected = match locale {
+                UiLocale::Ru => [
+                    GIGAAM_ENGINE_ID,
+                    GIGAAM_MODEL_V4_E2E_RNNT_ID,
+                    ORT_BACKEND_ID,
+                ],
+                UiLocale::Uk => [PARAKEET_ENGINE_ID, PARAKEET_MODEL_ULTRA_ID, ORT_BACKEND_ID],
+                UiLocale::En
+                | UiLocale::Fr
+                | UiLocale::De
+                | UiLocale::Es
+                | UiLocale::It
+                | UiLocale::PtBr
+                | UiLocale::Nl
+                | UiLocale::Pl => NANO,
+            };
+            let profile = recommended_transcription_profile(&catalog, locale);
+            assert_eq!(ids(&profile), expected, "{locale:?}");
+            for profile in [profile, fallback_transcription_profile()] {
+                let model = catalog
+                    .iter()
+                    .flat_map(|engine| &engine.models)
+                    .find(|model| model.id == profile.model_id)
+                    .unwrap();
+                assert!(
+                    model
+                        .supported_languages
+                        .iter()
+                        .any(|tag| UiLocale::from_tag(tag) == Some(locale)),
+                    "{} does not know {locale:?}",
+                    model.id
+                );
+                assert_eq!(model.lifecycle, ModelLifecycle::Current, "{}", model.id);
+            }
+        }
+    }
+
+    // SOU-427 AC3
+    #[test]
+    fn a_recommended_model_this_mac_cannot_run_is_replaced_by_whisper_turbo() {
+        let catalog = transcription_engine_catalog();
+        for locale in UiLocale::ALL {
+            let [engine_id, model_id, _] = recommended_model(locale);
+            let mut missing = catalog.clone();
+            missing.retain(|engine| engine.id != engine_id);
+            let mut unavailable = catalog.clone();
+            unavailable
+                .iter_mut()
+                .flat_map(|engine| &mut engine.models)
+                .filter(|model| model.id == model_id)
+                .for_each(|model| model.available_in_app = false);
+            for catalog in [missing, unavailable] {
+                let profile = recommended_transcription_profile(&catalog, locale);
+                assert_eq!(ids(&profile), TURBO, "{locale:?}");
+            }
+        }
+    }
+
+    // SOU-409 AC2, AC3: a profile saved without a model id gets the first one.
+    #[test]
+    fn whisper_offers_turbo_first_then_q5() {
+        let cat = transcription_engine_catalog();
+        let whisper = cat.iter().find(|e| e.id == WHISPER_ENGINE_ID).unwrap();
+        let ids: Vec<_> = whisper.models.iter().map(|m| m.id.as_str()).collect();
+        assert_eq!(ids, [WHISPER_MODEL_TURBO_ID, WHISPER_MODEL_TURBO_Q5_ID]);
+        let p = resolve_transcription_profile(Some(WHISPER_ENGINE_ID), None, None).unwrap();
         assert_eq!(p.model_id, WHISPER_MODEL_TURBO_ID);
-        assert_eq!(p.backend_id, WHISPER_RS_BACKEND_ID);
+    }
+
+    // SOU-409
+    #[test]
+    fn every_model_has_its_own_highlights() {
+        let catalog = transcription_engine_catalog();
+        let models: Vec<_> = catalog.iter().flat_map(|engine| &engine.models).collect();
+        for (index, model) in models.iter().enumerate() {
+            let strengths = &model.highlights.strengths;
+            assert!((1..=2).contains(&strengths.len()), "{}", model.id);
+            for other in &models[..index] {
+                assert_ne!(
+                    model.highlights, other.highlights,
+                    "{} {}",
+                    model.id, other.id
+                );
+            }
+        }
+    }
+
+    // SOU-409 AC1, AC2
+    #[test]
+    fn each_whisper_model_has_its_own_file() {
+        let artifact = |model| {
+            let profile =
+                resolve_transcription_profile(Some(WHISPER_ENGINE_ID), Some(model), None).unwrap();
+            resolve_transcription_artifact(&profile).unwrap()
+        };
+        let turbo = artifact(WHISPER_MODEL_TURBO_ID);
+        assert_eq!(turbo.required_files, ["ggml-large-v3-turbo.bin"]);
+        assert_eq!(turbo.download_size_bytes, Some(1_620_000_000));
+        let q5 = artifact(WHISPER_MODEL_TURBO_Q5_ID);
+        assert_eq!(q5.required_files, ["ggml-large-v3-turbo-q5_0.bin"]);
+        assert_eq!(q5.download_size_bytes, Some(574_041_195));
+        assert_ne!(q5.id, turbo.id);
     }
 
     #[test]
@@ -1151,6 +1713,7 @@ mod tests {
         assert!(kyutai.models.iter().any(|m| m.id == KYUTAI_MODEL_2_6B_ID));
         assert!(cat.iter().any(|e| e.id == WHISPER_ENGINE_ID));
         assert!(cat.iter().any(|e| e.id == PARAKEET_ENGINE_ID));
+        assert!(cat.iter().any(|e| e.id == GIGAAM_ENGINE_ID));
     }
 
     #[test]
@@ -1172,9 +1735,7 @@ mod tests {
     #[test]
     fn resolve_profile_defaults() {
         let p = resolve_transcription_profile(None, None, None).unwrap();
-        assert_eq!(p.engine_id, WHISPER_ENGINE_ID);
-        assert_eq!(p.model_id, WHISPER_MODEL_TURBO_ID);
-        assert_eq!(p.backend_id, WHISPER_RS_BACKEND_ID);
+        assert_eq!(ids(&p), NANO);
     }
 
     #[test]
@@ -1257,6 +1818,44 @@ mod tests {
     }
 
     #[test]
+    fn resolve_profile_gigaam_v4_e2e_rnnt() {
+        let p = resolve_transcription_profile(
+            Some(GIGAAM_ENGINE_ID),
+            Some(GIGAAM_MODEL_V4_E2E_RNNT_ID),
+            Some(ORT_BACKEND_ID),
+        )
+        .unwrap();
+        assert_eq!(p.engine_id, GIGAAM_ENGINE_ID);
+        assert_eq!(p.model_id, GIGAAM_MODEL_V4_E2E_RNNT_ID);
+        assert_eq!(p.backend_id, ORT_BACKEND_ID);
+    }
+
+    #[test]
+    fn gigaam_artifact_has_streaming_graphs() {
+        let profile = resolve_transcription_profile(Some(GIGAAM_ENGINE_ID), None, None).unwrap();
+        let artifact = resolve_transcription_artifact(&profile).unwrap();
+        assert_eq!(artifact.file_format, "onnx");
+        assert_eq!(artifact.repository, GIGAAM_V4_RNNT_STREAM_REPOSITORY);
+        assert_eq!(
+            artifact.revision.as_deref(),
+            Some(GIGAAM_V4_RNNT_STREAM_REVISION)
+        );
+        for file in [
+            "frontend.onnx",
+            "step.onnx",
+            "decoder.onnx",
+            "joint.onnx",
+            "pieces.txt",
+        ] {
+            assert!(
+                artifact.required_files.iter().any(|f| f == file),
+                "missing {file}"
+            );
+        }
+        assert!(!artifact.required_files.iter().any(|f| f == "config.json"));
+    }
+
+    #[test]
     fn create_engine_parakeet() {
         let profile = resolve_transcription_profile(
             Some(PARAKEET_ENGINE_ID),
@@ -1298,6 +1897,24 @@ mod tests {
         assert!(!artifact.required_files.iter().any(|f| f == "config.json"));
     }
 
+    // SOU-423 AC2
+    #[test]
+    fn cohere_nano_runs_on_its_own_files() {
+        let profile = resolve_transcription_profile(Some(COHERE_ENGINE_ID), None, None).unwrap();
+        assert_eq!(profile.model_id, COHERE_MODEL_TRANSCRIBE_2_NANO_ID);
+        assert_eq!(profile.backend_id, ORT_BACKEND_ID);
+        assert!(create_engine(&profile).is_ok());
+        let artifact = resolve_transcription_artifact(&profile).unwrap();
+        assert_eq!(
+            artifact.required_files,
+            [
+                "encoder_model_quantized.onnx",
+                "decoder_model_merged_quantized.onnx",
+                "tokenizer.json",
+            ]
+        );
+    }
+
     #[test]
     fn resolve_profile_trims_whitespace() {
         let p = resolve_transcription_profile(
@@ -1314,9 +1931,7 @@ mod tests {
     #[test]
     fn resolve_profile_empty_uses_defaults() {
         let p = resolve_transcription_profile(Some(""), Some(""), Some("")).unwrap();
-        assert_eq!(p.engine_id, WHISPER_ENGINE_ID);
-        assert_eq!(p.model_id, WHISPER_MODEL_TURBO_ID);
-        assert_eq!(p.backend_id, WHISPER_RS_BACKEND_ID);
+        assert_eq!(ids(&p), NANO);
     }
 
     #[test]
@@ -1467,6 +2082,7 @@ mod tests {
     fn declared_capture_matches_what_each_engine_reports() {
         let profiles = [
             kyutai_1b_profile(),
+            resolve_transcription_profile(Some(GIGAAM_ENGINE_ID), None, None).unwrap(),
             resolve_transcription_profile(
                 Some(KYUTAI_ENGINE_ID),
                 Some(KYUTAI_MODEL_2_6B_ID),
@@ -1482,6 +2098,18 @@ mod tests {
             resolve_transcription_profile(
                 Some(PARAKEET_ENGINE_ID),
                 Some(PARAKEET_MODEL_TDT_06B_V3_ID),
+                Some(ORT_BACKEND_ID),
+            )
+            .unwrap(),
+            resolve_transcription_profile(
+                Some(PARAKEET_ENGINE_ID),
+                Some(PARAKEET_MODEL_ULTRA_ID),
+                Some(ORT_BACKEND_ID),
+            )
+            .unwrap(),
+            resolve_transcription_profile(
+                Some(COHERE_ENGINE_ID),
+                Some(COHERE_MODEL_TRANSCRIBE_2_NANO_ID),
                 Some(ORT_BACKEND_ID),
             )
             .unwrap(),

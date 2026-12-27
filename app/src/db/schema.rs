@@ -602,6 +602,68 @@ pub fn keep_kyutai_in_v23(conn: &Connection) -> Result<(), String> {
     Ok(())
 }
 
+/// Whisper Turbo was the default until this version, so what a profile relied
+/// on without storing it is stored now, resolved as that version did it. Rows
+/// it could not read are left alone: it loaded no model with them either. A
+/// missing row meant the default, an empty one the first choice of the engine.
+/// The list is the catalogue of that time, that first choice first, and must
+/// not follow the current one.
+pub fn keep_whisper_in_v24(conn: &Connection) -> Result<(), String> {
+    const KEYS: [&str; 3] = [
+        "transcription_engine_id",
+        "transcription_model_id",
+        "transcription_backend_id",
+    ];
+    const WHISPER_TURBO: [&str; 3] = ["whisper", "turbo", "whisper-rs"];
+    const MODELS: [[&str; 3]; 9] = [
+        WHISPER_TURBO,
+        ["whisper", "turbo-q5", "whisper-rs"],
+        ["kyutai", "stt-1b-en_fr", "candle"],
+        ["kyutai", "stt-2.6b-en", "candle"],
+        ["parakeet", "parakeet-tdt-0.6b-v3", "onnx-ort"],
+        ["parakeet", "parakeet-ultra", "onnx-ort"],
+        ["cohere", "transcribe-2.0-nano", "onnx-ort"],
+        ["gigaam", "gigaam-v4-e2e-rnnt", "onnx-ort"],
+        ["apple-speech", "system-locale", "speech-analyzer"],
+    ];
+
+    let mut stored = WHISPER_TURBO.map(String::from);
+    for (key, id) in KEYS.into_iter().zip(&mut stored) {
+        let row = conn
+            .query_row("SELECT value FROM settings WHERE key = ?1", [key], |row| {
+                row.get::<_, String>(0)
+            })
+            .optional()
+            .map_err(|e| format!("Read the stored model: {e}"))?;
+        if let Some(row) = row {
+            let Ok(value) = serde_json::from_str::<String>(&row) else {
+                return Ok(());
+            };
+            *id = value.trim().to_string();
+        }
+    }
+    if stored[0].is_empty() {
+        stored[0] = WHISPER_TURBO[0].to_string();
+    }
+    let model = MODELS
+        .into_iter()
+        .find(|model| {
+            stored
+                .iter()
+                .zip(model)
+                .all(|(id, known)| id.is_empty() || id == known)
+        })
+        .unwrap_or(WHISPER_TURBO);
+    for (key, id) in KEYS.into_iter().zip(model) {
+        conn.execute(
+            "INSERT OR REPLACE INTO settings (key, value) VALUES (?1, ?2)",
+            params![key, format!("\"{id}\"")],
+        )
+        .map_err(|e| format!("Keep the model of an existing profile: {e}"))?;
+    }
+    Ok(())
+}
+
 pub fn migrate_snippets_to_v15(conn: &Connection) -> Result<(), String> {
     conn.execute_batch(CREATE_SNIPPETS)
         .map_err(|e| format!("Create snippets table: {e}"))?;
@@ -1583,6 +1645,11 @@ mod tests {
             "PRAGMA user_version = 0",
             "SELECT COUNT(*) FROM settings WHERE key='transcription_engine_id' AND value='\"kyutai\"'",
         ),
+        (
+            24,
+            "PRAGMA user_version = 0; UPDATE schema_version SET version = 23",
+            "SELECT COUNT(*) FROM settings WHERE key='transcription_engine_id' AND value='\"whisper\"'",
+        ),
     ];
 
     /// Makes the step to `version` fail once all its changes are written.
@@ -1623,6 +1690,7 @@ mod tests {
 
     const KYUTAI_1B: [&str; 3] = ["kyutai", "stt-1b-en_fr", "candle"];
     const WHISPER_TURBO: [&str; 3] = ["whisper", "turbo", "whisper-rs"];
+    const COHERE_NANO: [&str; 3] = ["cohere", "transcribe-2.0-nano", "onnx-ort"];
     const MODEL_KEYS: [&str; 3] = [
         "transcription_engine_id",
         "transcription_model_id",
@@ -1638,8 +1706,8 @@ mod tests {
         ]
     }
 
-    /// The database of a v22 app that stored `rows` as its model.
-    fn v22_database(path: &std::path::Path, rows: [Option<&str>; 3]) {
+    /// The database of an app at `version` that stored `rows` as its model.
+    fn older_database(path: &std::path::Path, version: i64, rows: [Option<&str>; 3]) {
         let db = Database::open(path).unwrap();
         for (key, value) in MODEL_KEYS.into_iter().zip(rows) {
             match value {
@@ -1652,26 +1720,26 @@ mod tests {
         db.conn
             .lock()
             .unwrap()
-            .execute_batch("UPDATE schema_version SET version = 22; PRAGMA user_version = 0;")
+            .execute_batch(&format!(
+                "UPDATE schema_version SET version = {version}; PRAGMA user_version = 0;"
+            ))
             .unwrap();
     }
 
-    // SOU-371 AC1
+    // SOU-427: the default of a new profile no language has decided for.
     #[test]
-    fn a_new_profile_starts_on_whisper_and_stays_there() {
+    fn a_new_profile_starts_on_nano_and_stays_there() {
         let dir = TempDir::new().unwrap();
         let path = dir.path().join("test.db");
         for _ in 0..2 {
-            assert_eq!(
-                selected_model(&Database::open(&path).unwrap()),
-                WHISPER_TURBO
-            );
+            assert_eq!(selected_model(&Database::open(&path).unwrap()), COHERE_NANO);
         }
     }
 
-    // SOU-371 AC1: a first launch that was interrupted leaves no model to keep.
+    // A first launch interrupted while the database was created leaves no
+    // model to keep.
     #[test]
-    fn a_new_profile_interrupted_at_any_step_still_starts_on_whisper() {
+    fn a_new_profile_interrupted_at_any_step_still_starts_on_nano() {
         for version in 1..=super::SCHEMA_VERSION {
             let dir = TempDir::new().unwrap();
             let path = dir.path().join("test.db");
@@ -1683,7 +1751,7 @@ mod tests {
             for _ in 0..2 {
                 assert_eq!(
                     selected_model(&Database::open(&path).unwrap()),
-                    WHISPER_TURBO,
+                    COHERE_NANO,
                     "v{version}"
                 );
             }
@@ -1714,7 +1782,7 @@ mod tests {
         for (rows, expected) in cases {
             let dir = TempDir::new().unwrap();
             let path = dir.path().join("test.db");
-            v22_database(&path, rows);
+            older_database(&path, 22, rows);
             for _ in 0..2 {
                 assert_eq!(
                     selected_model(&Database::open(&path).unwrap()),
@@ -1725,16 +1793,102 @@ mod tests {
         }
     }
 
+    // SOU-427 AC6: what v23 ran on, including what it made of missing,
+    // partial and unreadable rows.
+    #[test]
+    fn a_v23_profile_keeps_the_model_it_ran_on() {
+        let english = ["kyutai", "stt-2.6b-en", "candle"];
+        let q5 = ["whisper", "turbo-q5", "whisper-rs"];
+        let ultra = ["parakeet", "parakeet-ultra", "onnx-ort"];
+        let v3 = ["parakeet", "parakeet-tdt-0.6b-v3", "onnx-ort"];
+        let gigaam = ["gigaam", "gigaam-v4-e2e-rnnt", "onnx-ort"];
+        let mut cases = vec![
+            ([None; 3], WHISPER_TURBO),
+            ([Some(""); 3], WHISPER_TURBO),
+            ([Some(" "), None, None], WHISPER_TURBO),
+            ([Some(""), Some("turbo-q5"), Some("")], q5),
+            ([None, Some("turbo-q5"), None], q5),
+            ([Some("whisper"), None, None], WHISPER_TURBO),
+            ([Some(" whisper "), Some(" turbo-q5 "), None], q5),
+            ([Some("kyutai"), Some(""), Some("")], KYUTAI_1B),
+            ([Some("parakeet"), Some(""), Some("")], v3),
+            ([Some("parakeet"), Some("parakeet-ultra"), Some("")], ultra),
+            ([Some("cohere"), Some(""), Some("")], COHERE_NANO),
+            ([Some("gigaam"), Some(""), Some("")], gigaam),
+            ([Some("kyutai"), None, None], WHISPER_TURBO),
+            ([Some("parakeet"), None, None], WHISPER_TURBO),
+            (
+                [Some("parakeet"), Some("parakeet-ultra"), None],
+                WHISPER_TURBO,
+            ),
+            ([Some("cohere"), None, None], WHISPER_TURBO),
+            ([Some("gigaam"), None, Some("")], WHISPER_TURBO),
+            ([Some("retired-engine"), None, None], WHISPER_TURBO),
+            ([Some("parakeet"), Some("turbo"), None], WHISPER_TURBO),
+            (
+                [Some("whisper"), Some("turbo-q5"), Some("ctranslate2")],
+                WHISPER_TURBO,
+            ),
+        ];
+        for model in [
+            KYUTAI_1B,
+            english,
+            WHISPER_TURBO,
+            q5,
+            ultra,
+            v3,
+            COHERE_NANO,
+            gigaam,
+        ] {
+            cases.push((model.map(Some), model));
+        }
+        for (rows, expected) in cases {
+            let dir = TempDir::new().unwrap();
+            let path = dir.path().join("test.db");
+            older_database(&path, 23, rows);
+            for _ in 0..2 {
+                let db = Database::open(&path).unwrap();
+                assert_eq!(selected_model(&db), expected, "{rows:?}");
+                for (key, value) in MODEL_KEYS.into_iter().zip(expected) {
+                    let stored = db.get_setting(key).unwrap();
+                    assert_eq!(stored, Some(format!("\"{value}\"")), "{rows:?}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_v23_profile_with_an_unreadable_model_is_left_alone() {
+        let dir = TempDir::new().unwrap();
+        let path = dir.path().join("test.db");
+        older_database(&path, 23, [None; 3]);
+        rusqlite::Connection::open(&path)
+            .unwrap()
+            .execute(
+                "INSERT INTO settings (key, value) VALUES ('transcription_engine_id', 'whisper')",
+                [],
+            )
+            .unwrap();
+        let db = Database::open(&path).unwrap();
+        assert!(crate::settings::AppSettings::load(&db).is_err());
+        assert_eq!(
+            MODEL_KEYS.map(|key| db.get_setting(key).unwrap()),
+            [Some("whisper".into()), None, None]
+        );
+    }
+
     // SOU-371 AC2: whether this Mac can run it is not decided here.
     #[test]
     fn an_existing_profile_on_apple_speech_keeps_its_rows() {
         let dir = TempDir::new().unwrap();
         let path = dir.path().join("test.db");
         let apple = ["apple-speech", "system-locale", "speech-analyzer"];
-        v22_database(&path, apple.map(Some));
-        let db = Database::open(&path).unwrap();
-        for (key, value) in MODEL_KEYS.into_iter().zip(apple) {
-            assert_eq!(db.get_setting(key).unwrap(), Some(format!("\"{value}\"")));
+        for version in [22, 23] {
+            older_database(&path, version, apple.map(Some));
+            let db = Database::open(&path).unwrap();
+            for (key, value) in MODEL_KEYS.into_iter().zip(apple) {
+                assert_eq!(db.get_setting(key).unwrap(), Some(format!("\"{value}\"")));
+            }
         }
     }
 
@@ -1778,8 +1932,8 @@ mod tests {
                 // Stop one step earlier, where the seeded table exists.
                 fail_step(&conn, version - 1);
                 assert!(Database::open(&path).is_err());
-                conn.execute_batch(seed).unwrap();
                 let_steps_pass(&conn);
+                conn.execute_batch(seed).unwrap();
             }
             fail_step(&conn, version);
             drop(conn);

@@ -174,6 +174,7 @@ pub struct MockEngine {
     silence_handling: SilenceHandling,
     diarize: bool,
     loaded: bool,
+    pub buffered_only: bool,
     pub transcribe_responses: VecDeque<Result<Vec<TranscriptionSegment>, EngineError>>,
     pub dual_transcribe_responses: VecDeque<Result<Vec<TranscriptionSegment>, EngineError>>,
     pub flush_responses: VecDeque<Result<Vec<TranscriptionSegment>, EngineError>>,
@@ -232,6 +233,7 @@ impl MockEngine {
             diarize: false,
             silence_handling: SilenceHandling::Gate,
             loaded: false,
+            buffered_only: false,
             transcribe_responses: VecDeque::new(),
             dual_transcribe_responses: VecDeque::new(),
             flush_responses: VecDeque::new(),
@@ -357,6 +359,10 @@ impl MockEngine {
 }
 
 impl TranscriptionEngine for MockEngine {
+    fn buffered_only(&self) -> bool {
+        self.buffered_only
+    }
+
     fn load_model(&mut self, _path: &Path) -> Result<(), EngineError> {
         self.loaded = true;
         Ok(())

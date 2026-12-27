@@ -127,7 +127,12 @@ async fn check(window: MainWindow, mtm: MainThreadMarker) {
     let native = show_transparent(&window, mtm).await;
     wait(500).await;
     assert_unseen(&native);
-    assert!(!native.isZoomed());
+    let visible = native.screen().expect("a screen").visibleFrame().size;
+    assert!(
+        !native.isZoomed(),
+        "the window starts zoomed: {:?} on a screen with {visible:?} free",
+        native.frame().size
+    );
     let middle = |y: f32| LogicalPosition::new(WIDTH as f32 / 2., y);
     let mut failures = Vec::new();
     let mut expect = |holds: bool, what: String| {
@@ -255,6 +260,11 @@ fn main() {
         .expect("winit backend");
     let window = settings_kit::new_window().expect("main window");
     window_chrome::wire(&window);
+    // The preferred size of the interface replaces the one of the attributes,
+    // and fills a small screen: the window would start zoomed.
+    window
+        .window()
+        .set_size(slint::LogicalSize::new(WIDTH as f32, HEIGHT as f32));
     let driven = window.clone_strong();
     slint::spawn_local(check(driven, mtm)).expect("event loop");
     slint::run_event_loop_until_quit().expect("event loop");

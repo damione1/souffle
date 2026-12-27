@@ -1,7 +1,7 @@
 //! The real window paths behind the settings focus ring and the microphone rows.
 use crate::{MainWindow, RecordingMode, SettingsTab, ShortcutField, audio_ui, microphone_list};
 use i_slint_backend_testing::{AccessibleRole, ElementHandle, ElementQuery, ElementRoot};
-use slint::platform::software_renderer::{MinimalSoftwareWindow, Rgb565Pixel};
+use slint::platform::software_renderer::MinimalSoftwareWindow;
 use slint::platform::{
     EventLoopProxy, Key, Platform, PointerEventButton, WindowAdapter, WindowEvent,
 };
@@ -104,18 +104,13 @@ fn settle() {
     let window = TEST_WINDOW
         .with(|slot| slot.borrow().clone())
         .expect("no test window");
-    let size = window.size();
-    let mut frame = vec![Rgb565Pixel::default(); (size.width * size.height) as usize];
     for _ in 0..8 {
         CLOCK.with(|clock| clock.set(clock.get() + 100));
         while let Some(event) = EVENTS.with(|events| events.1.try_recv().ok()) {
             event();
         }
         slint::platform::update_timers_and_animations();
-        window.request_redraw();
-        window.draw_if_needed(|renderer| {
-            renderer.render(&mut frame, size.width as usize);
-        });
+        crate::test_frames::draw(&window);
     }
 }
 
@@ -672,8 +667,17 @@ fn model_step() -> MainWindow {
             model_id: model_id.into(),
             backend_id: "backend".into(),
             label: model_id.into(),
+            advised_instead: None,
+            highlights: souffle_lib::engine::ModelHighlights {
+                strengths: vec![
+                    souffle_lib::engine::ModelStrength::LighterThanTurbo,
+                    souffle_lib::engine::ModelStrength::LessMemoryThanTurbo,
+                ],
+                limit: souffle_lib::engine::ModelLimit::SlowerAndMaySkipSentences,
+            },
             languages: languages.iter().map(|tag| tag.to_string()).collect(),
             download_size_bytes,
+            recommended_for: Vec::new(),
         },
     );
     crate::model_ui::wire_model_details(&window, &options);
@@ -733,6 +737,296 @@ fn the_wizard_names_the_languages_of_the_chosen_model() {
         for text in [ENGLISH, FRENCH, POLISH] {
             let expected = usize::from(alert == Some(text));
             assert_eq!(shown(text), expected, "{model} {locale:?}: {text}");
+        }
+    }
+}
+
+// SOU-409: both pickers name every offered model in full and show the same
+// strengths and limit, worded in each interface language.
+#[test]
+fn both_pickers_say_the_same_of_every_model() {
+    use crate::{
+        CatalogChoices, ModelPhase, OnboardingStep, SettingsTab, TranscriptionLabels, model_ui,
+    };
+    use slint::Model;
+    use souffle_lib::i18n::UiLocale;
+    let window = main_window();
+    let settings = souffle_lib::settings::AppSettings::default();
+    let mut catalog =
+        souffle_lib::commands::transcription_catalog_from_settings(&settings).unwrap();
+    let options = model_ui::list_available_model_options(&catalog);
+    for name in [
+        "Kyutai STT 1B FR/EN",
+        "Kyutai STT 2.6B EN",
+        "Whisper Large V3 Turbo",
+        "Whisper Large V3 Turbo Q5",
+        "Parakeet Ultra",
+        "Parakeet TDT 0.6B v3",
+        "Cohere Transcribe 2.0 Nano",
+        "GigaAM v4",
+    ] {
+        assert!(options.iter().any(|option| option.label == name), "{name}");
+    }
+    model_ui::populate_options(&window, &catalog, 15, &[0, 15]);
+    window.set_onboarding_model_labels(window.get_settings_model_labels());
+    window.set_onboarding_model_ids(window.get_settings_model_ids());
+    window.set_onboarding_step(OnboardingStep::Model);
+    window.set_settings_tab(SettingsTab::Transcription);
+    window.set_settings_open(true);
+    let lines = |key: String| {
+        let labels = window.global::<TranscriptionLabels>();
+        let highlights = labels.invoke_highlights_of(key.into());
+        let mut lines: Vec<_> = highlights
+            .strengths
+            .iter()
+            .map(|strength| labels.invoke_strength_label(strength, highlights.languages))
+            .collect();
+        lines.push(labels.invoke_limit_label(highlights.limit));
+        lines
+    };
+    for locale in UiLocale::ALL {
+        slint::select_bundled_translation(locale.code()).unwrap();
+        for option in &options {
+            let lines = lines(option.key());
+            assert!(lines.len() >= 2, "{}", option.label);
+            assert!(lines.iter().all(|line| !line.is_empty()), "{locale:?}");
+        }
+    }
+    show_locale(&window, UiLocale::Fr);
+    for (index, option) in options.iter().enumerate() {
+        let selection = option.selection();
+        catalog.selected_engine_id = selection.engine_id;
+        catalog.selected_model_id = selection.model_id;
+        catalog.selected_backend_id = selection.backend_id;
+        model_ui::populate_options(&window, &catalog, 15, &[0, 15]);
+        window.set_onboarding_selected_model_index(index as i32);
+        for wizard in [false, true] {
+            window.set_onboarding_open(wizard);
+            settle();
+            for line in lines(option.key()) {
+                let shown = count_labelled(&window, AccessibleRole::Text, &line);
+                assert_eq!(shown, 1, "{} wizard={wizard}: {line}", option.label);
+            }
+        }
+    }
+    window.set_onboarding_model_phase(ModelPhase::Ready);
+    settle();
+    let last = lines(options.last().unwrap().key());
+    assert_eq!(count_labelled(&window, AccessibleRole::Text, &last[0]), 0);
+    let rows = window.global::<CatalogChoices>().invoke_snapshot(
+        window.get_settings_model_labels(),
+        window.get_settings_model_ids(),
+        window.get_settings_selected_model_id(),
+        -1,
+    );
+    for row in rows.rows.iter() {
+        assert_eq!(row.description.lines().count(), 2, "{}", row.label);
+    }
+}
+
+// SOU-425 AC4: both screens and the list mark v3 as deprecated and advise
+// Ultra, in each interface language, and say it of no other model.
+#[test]
+fn both_pickers_mark_parakeet_v3_as_deprecated_and_advise_ultra() {
+    use crate::{CatalogChoices, OnboardingStep, SettingsTab, model_ui};
+    use slint::Model;
+    use souffle_lib::engine::PARAKEET_MODEL_TDT_06B_V3_ID;
+    use souffle_lib::i18n::UiLocale;
+    let window = main_window();
+    let settings = souffle_lib::settings::AppSettings::default();
+    let mut catalog =
+        souffle_lib::commands::transcription_catalog_from_settings(&settings).unwrap();
+    let options = model_ui::list_available_model_options(&catalog);
+    model_ui::populate_options(&window, &catalog, 15, &[0, 15]);
+    window.set_onboarding_model_labels(window.get_settings_model_labels());
+    window.set_onboarding_model_ids(window.get_settings_model_ids());
+    window.set_onboarding_step(OnboardingStep::Model);
+    window.set_settings_tab(SettingsTab::Transcription);
+    window.set_settings_open(true);
+    for (locale, badge, advice, name) in [
+        (
+            UiLocale::En,
+            "Deprecated",
+            "We recommend Parakeet Ultra instead.",
+            "Parakeet TDT 0.6B v3 (deprecated)",
+        ),
+        (
+            UiLocale::Fr,
+            "Déprécié",
+            "Nous conseillons Parakeet Ultra à la place.",
+            "Parakeet TDT 0.6B v3 (déprécié)",
+        ),
+        (
+            UiLocale::De,
+            "Veraltet",
+            "Wir empfehlen stattdessen Parakeet Ultra.",
+            "Parakeet TDT 0.6B v3 (veraltet)",
+        ),
+        (
+            UiLocale::Es,
+            "Obsoleto",
+            "Recomendamos Parakeet Ultra en su lugar.",
+            "Parakeet TDT 0.6B v3 (obsoleto)",
+        ),
+        (
+            UiLocale::It,
+            "Obsoleto",
+            "Consigliamo Parakeet Ultra al suo posto.",
+            "Parakeet TDT 0.6B v3 (obsoleto)",
+        ),
+        (
+            UiLocale::PtBr,
+            "Descontinuado",
+            "Recomendamos o Parakeet Ultra no lugar dele.",
+            "Parakeet TDT 0.6B v3 (descontinuado)",
+        ),
+        (
+            UiLocale::Nl,
+            "Verouderd",
+            "We raden in plaats daarvan Parakeet Ultra aan.",
+            "Parakeet TDT 0.6B v3 (verouderd)",
+        ),
+        (
+            UiLocale::Pl,
+            "Przestarzały",
+            "Zamiast niego polecamy Parakeet Ultra.",
+            "Parakeet TDT 0.6B v3 (przestarzały)",
+        ),
+        (
+            UiLocale::Ru,
+            "Устарела",
+            "Вместо неё рекомендуем Parakeet Ultra.",
+            "Parakeet TDT 0.6B v3 (устарела)",
+        ),
+        (
+            UiLocale::Uk,
+            "Застаріла",
+            "Натомість радимо Parakeet Ultra.",
+            "Parakeet TDT 0.6B v3 (застаріла)",
+        ),
+    ] {
+        for (index, option) in options.iter().enumerate() {
+            let selection = option.selection();
+            catalog.selected_engine_id = selection.engine_id;
+            catalog.selected_model_id = selection.model_id;
+            catalog.selected_backend_id = selection.backend_id;
+            model_ui::populate_options(&window, &catalog, 15, &[0, 15]);
+            window.set_onboarding_selected_model_index(index as i32);
+            let deprecated = option.model_id == PARAKEET_MODEL_TDT_06B_V3_ID;
+            for wizard in [false, true] {
+                window.set_onboarding_open(wizard);
+                show_locale(&window, locale);
+                for text in [badge, advice] {
+                    let shown = count_labelled(&window, AccessibleRole::Text, text);
+                    let context = format!("{} {locale:?} wizard={wizard}: {text}", option.label);
+                    assert_eq!(shown, usize::from(deprecated), "{context}");
+                }
+            }
+            let rows = window.global::<CatalogChoices>().invoke_snapshot(
+                window.get_settings_model_labels(),
+                window.get_settings_model_ids(),
+                window.get_settings_selected_model_id(),
+                -1,
+            );
+            let row = rows.rows.row_data(index).unwrap();
+            let marked: Vec<_> = rows.rows.iter().filter(|row| row.label == name).collect();
+            assert_eq!(marked.len(), 1, "{locale:?}");
+            assert_eq!(row.label == name, deprecated, "{locale:?} {}", option.label);
+        }
+    }
+}
+
+// SOU-427 AC7: in each language the wizard marks one model, the settings none.
+#[test]
+fn only_the_wizard_marks_the_recommended_model() {
+    use crate::{OnboardingStep, SettingsTab, model_ui};
+    use souffle_lib::i18n::UiLocale;
+    let window = main_window();
+    let settings = souffle_lib::settings::AppSettings::default();
+    let mut catalog =
+        souffle_lib::commands::transcription_catalog_from_settings(&settings).unwrap();
+    let options = model_ui::list_available_model_options(&catalog);
+    model_ui::populate_options(&window, &catalog, 15, &[0, 15]);
+    window.set_onboarding_model_labels(window.get_settings_model_labels());
+    window.set_onboarding_model_ids(window.get_settings_model_ids());
+    window.set_onboarding_step(OnboardingStep::Model);
+    window.set_settings_tab(SettingsTab::Transcription);
+    window.set_settings_open(true);
+    let narrow = 680.0;
+    window
+        .window()
+        .set_size(slint::LogicalSize::new(narrow, 760.0));
+    for (locale, badge) in [
+        (UiLocale::En, "Recommended"),
+        (UiLocale::Fr, "Recommandé"),
+        (UiLocale::De, "Empfohlen"),
+        (UiLocale::Es, "Recomendado"),
+        (UiLocale::It, "Consigliato"),
+        (UiLocale::PtBr, "Recomendado"),
+        (UiLocale::Nl, "Aanbevolen"),
+        (UiLocale::Pl, "Zalecany"),
+        (UiLocale::Uk, "Рекомендовано"),
+        (UiLocale::Ru, "Рекомендуется"),
+    ] {
+        let mut marked = Vec::new();
+        for (index, option) in options.iter().enumerate() {
+            let selection = option.selection();
+            catalog.selected_engine_id = selection.engine_id;
+            catalog.selected_model_id = selection.model_id;
+            catalog.selected_backend_id = selection.backend_id;
+            model_ui::populate_options(&window, &catalog, 15, &[0, 15]);
+            window.set_onboarding_selected_model_index(index as i32);
+            if option.recommended_for.contains(&locale) {
+                window.set_onboarding_open(false);
+                show_locale(&window, locale);
+                let shown = count_labelled(&window, AccessibleRole::Text, badge);
+                assert_eq!(shown, 0, "{locale:?}");
+            }
+            window.set_onboarding_open(true);
+            show_locale(&window, locale);
+            if count_labelled(&window, AccessibleRole::Text, badge) == 1 {
+                marked.push(index);
+            }
+        }
+        let recommended = model_ui::recommended_index(&options, locale).unwrap();
+        assert_eq!(marked, [recommended], "{locale:?}");
+
+        // Another model is selected, so the only mark is in the list.
+        let last = options.len() - 1;
+        let other = if recommended == last { last - 1 } else { last };
+        window.set_onboarding_selected_model_index(other as i32);
+        for (wizard, expected) in [(true, 1), (false, 0)] {
+            window.set_onboarding_open(wizard);
+            settle();
+            let id = if wizard {
+                "OnboardingView::model-picker"
+            } else {
+                "ModelSection::model-picker"
+            };
+            let trigger = ElementHandle::find_by_element_id(&window, id)
+                .next()
+                .unwrap()
+                .query_descendants()
+                .match_accessible_role(AccessibleRole::Combobox)
+                .find_first()
+                .unwrap();
+            trigger.invoke_accessible_expand_action();
+            settle();
+            assert!(
+                count_labelled(&window, AccessibleRole::ListItem, "GigaAM v4") > 0,
+                "{locale:?} wizard={wizard}: the list is open"
+            );
+            assert_eq!(
+                count_labelled(&window, AccessibleRole::Text, badge),
+                expected,
+                "{locale:?} wizard={wizard}"
+            );
+            for mark in ElementHandle::find_by_accessible_label(&window, badge) {
+                let right = mark.absolute_position().x + mark.size().width;
+                assert!(right <= narrow, "{locale:?}: the mark fits a narrow window");
+            }
+            trigger.invoke_accessible_default_action();
+            settle();
         }
     }
 }

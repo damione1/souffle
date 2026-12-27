@@ -49,7 +49,7 @@ pub fn resolve_resource(filename: &str) -> Option<PathBuf> {
 
 /// The ONNX Runtime environment of this process, created from the bundled
 /// dylib (load-dynamic mode) on first use. Every session (VAD filter,
-/// Parakeet) is built in it: ONNX Runtime allows one environment per process.
+/// Parakeet, Cohere) is built in it: ONNX Runtime allows one environment per process.
 /// The first outcome is kept, so a failed load is reported to every caller.
 pub fn environment() -> Result<Environment, OrtUnavailable> {
     static ENVIRONMENT: OnceLock<Result<Environment, OrtUnavailable>> = OnceLock::new();

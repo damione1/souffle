@@ -610,16 +610,9 @@ mod tests {
         let window = TEST_WINDOW
             .with(|w| w.borrow().clone())
             .expect("no test window");
-        let mut frame = vec![
-            slint::platform::software_renderer::Rgb565Pixel::default();
-            (WIDTH * HEIGHT) as usize
-        ];
         for _ in 0..3 {
             slint::platform::update_timers_and_animations();
-            window.request_redraw();
-            window.draw_if_needed(|renderer| {
-                renderer.render(&mut frame, WIDTH as usize);
-            });
+            crate::test_frames::draw(&window);
         }
     }
 

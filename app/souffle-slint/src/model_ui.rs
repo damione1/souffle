@@ -5,11 +5,15 @@
 //! builds the picker's flat option list and formats display strings - port
 //! of `features/transcription/catalog.ts`'s pure functions.
 
-use crate::{LanguageSummary, MainWindow, ModelLanguages};
+use crate::{
+    LanguageSummary, MainWindow, ModelHighlights, ModelLanguages, ModelLimit, ModelStrength,
+};
 use slint::{ComponentHandle, Model};
 use souffle_lib::engine::{
-    TranscriptionCatalog, TranscriptionModelDescriptor, TranscriptionProfileSelection,
+    ModelLifecycle, TranscriptionCatalog, TranscriptionEngineDescriptor,
+    TranscriptionModelDescriptor, TranscriptionProfileSelection,
     TranscriptionRuntimeBackendDescriptor, TranscriptionRuntimePhase,
+    recommended_transcription_profile,
 };
 use souffle_lib::i18n::{UiLocale, language_name};
 use souffle_lib::models::DownloadProgress;
@@ -21,10 +25,15 @@ pub struct FlatModelOption {
     pub model_id: String,
     pub backend_id: String,
     pub label: String,
+    /// Full name of the model to take instead, when this one is deprecated.
+    pub advised_instead: Option<String>,
+    pub highlights: souffle_lib::engine::ModelHighlights,
     /// Language tags, as the catalogue gives them.
     pub languages: Vec<String>,
     /// As the catalogue gives it; `None` when the system provides the model.
     pub download_size_bytes: Option<u64>,
+    /// Interface languages the wizard recommends this model for.
+    pub recommended_for: Vec<UiLocale>,
 }
 
 impl FlatModelOption {
@@ -60,8 +69,31 @@ pub fn model_available(model: &TranscriptionModelDescriptor) -> bool {
     model.available_in_app && model.backends.iter().any(backend_available)
 }
 
+fn full_name(
+    engine: &TranscriptionEngineDescriptor,
+    model: &TranscriptionModelDescriptor,
+) -> String {
+    format!("{} {}", engine.label, model.label)
+}
+
+fn advised_instead(
+    engine: &TranscriptionEngineDescriptor,
+    model: &TranscriptionModelDescriptor,
+) -> Option<String> {
+    match &model.lifecycle {
+        ModelLifecycle::Current => None,
+        ModelLifecycle::Deprecated { advised_model_id } => engine
+            .models
+            .iter()
+            .find(|candidate| candidate.id == *advised_model_id)
+            .map(|advised| full_name(engine, advised)),
+    }
+}
+
 /// Port of `listAvailableModelOptions()`.
 pub fn list_available_model_options(catalog: &TranscriptionCatalog) -> Vec<FlatModelOption> {
+    let recommended =
+        UiLocale::ALL.map(|locale| recommended_transcription_profile(&catalog.engines, locale));
     catalog
         .engines
         .iter()
@@ -79,14 +111,30 @@ pub fn list_available_model_options(catalog: &TranscriptionCatalog) -> Vec<FlatM
                         label: if engine.id == souffle_lib::engine::APPLE_SPEECH_ENGINE_ID {
                             "__APPLE_SPEECH_SYSTEM__".into()
                         } else {
-                            format!("{} \u{2014} {}", engine.label, model.label)
+                            full_name(engine, model)
                         },
+                        advised_instead: advised_instead(engine, model),
+                        highlights: model.highlights.clone(),
                         languages: model.supported_languages.clone(),
                         download_size_bytes: model.download_size_bytes,
+                        recommended_for: UiLocale::ALL
+                            .into_iter()
+                            .zip(&recommended)
+                            .filter(|(_, profile)| {
+                                profile.engine_id == engine.id && profile.model_id == model.id
+                            })
+                            .map(|(locale, _)| locale)
+                            .collect(),
                     })
                 })
         })
         .collect()
+}
+
+pub fn recommended_index(options: &[FlatModelOption], locale: UiLocale) -> Option<usize> {
+    options
+        .iter()
+        .position(|option| option.recommended_for.contains(&locale))
 }
 
 pub fn find_option<'a>(options: &'a [FlatModelOption], key: &str) -> Option<&'a FlatModelOption> {
@@ -122,8 +170,8 @@ pub fn model_languages(tags: &[String], locale: UiLocale) -> ModelLanguages {
     }
 }
 
-/// The answers depend on the model and the interface language alone, so the
-/// wizard follows a change of either by itself.
+/// The answers depend on the model and the interface language alone, so both
+/// pickers follow a change of either by themselves.
 pub fn wire_model_details(window: &MainWindow, options: &[FlatModelOption]) {
     let labels = window.global::<crate::TranscriptionLabels>();
     let languages: HashMap<String, Vec<String>> = options
@@ -135,6 +183,52 @@ pub fn wire_model_details(window: &MainWindow, options: &[FlatModelOption]) {
             .get(model.as_str())
             .map(|tags| model_languages(tags, locale.into()))
             .unwrap_or_default()
+    });
+    let highlights: HashMap<String, (Vec<ModelStrength>, ModelLimit, i32)> = options
+        .iter()
+        .map(|option| {
+            let strengths = option.highlights.strengths.iter().map(|&s| s.into());
+            let languages =
+                i32::try_from(option.languages.len()).expect("a language count fits Slint");
+            let limit = option.highlights.limit.into();
+            (option.key(), (strengths.collect(), limit, languages))
+        })
+        .collect();
+    labels.on_highlights_of(move |model| {
+        highlights
+            .get(model.as_str())
+            .map(|(strengths, limit, languages)| ModelHighlights {
+                strengths: slint::VecModel::from_slice(strengths),
+                limit: *limit,
+                languages: *languages,
+            })
+            .unwrap_or_default()
+    });
+    let advised: HashMap<String, String> = options
+        .iter()
+        .filter_map(|option| Some((option.key(), option.advised_instead.clone()?)))
+        .collect();
+    labels.on_advised_instead_of(move |model| {
+        advised
+            .get(model.as_str())
+            .map(Into::into)
+            .unwrap_or_default()
+    });
+    let recommended: HashMap<String, Vec<UiLocale>> = options
+        .iter()
+        .map(|option| (option.key(), option.recommended_for.clone()))
+        .collect();
+    labels.on_recommended_index(move |models, locale| {
+        models
+            .iter()
+            .position(|model| {
+                recommended
+                    .get(model.as_str())
+                    .is_some_and(|locales| locales.contains(&locale.into()))
+            })
+            .map_or(-1, |index| {
+                i32::try_from(index).expect("a model index fits Slint")
+            })
     });
     // Decimal megabytes, the unit of every download size in the app.
     let megabytes: HashMap<String, f32> = options
@@ -168,7 +262,7 @@ pub fn needs_download(phase: Option<TranscriptionRuntimePhase>) -> bool {
 }
 
 /// Port of `findTranscriptionModel(...)?.label` - the bare model label
-/// ("STT 1B FR/EN"), not `list_available_model_options`'s "Engine — Model"
+/// ("STT 1B FR/EN"), not `list_available_model_options`'s "Engine Model"
 /// (that combined form is for the settings picker, which needs to
 /// disambiguate engines; `App.svelte`'s `StatusChip` reads this instead).
 pub fn model_short_label(
@@ -319,6 +413,7 @@ pub fn populate_options(
         });
     window.set_settings_model_files_deletable(files_deletable);
     let options = list_available_model_options(catalog);
+    wire_model_details(window, &options);
     let labels: Vec<slint::SharedString> =
         options.iter().map(|o| o.label.as_str().into()).collect();
     window.set_settings_model_labels(std::rc::Rc::new(slint::VecModel::from(labels)).into());
@@ -456,19 +551,28 @@ mod tests {
     #[test]
     fn each_model_understands_exactly_its_interface_languages() {
         use souffle_lib::engine::{
-            KYUTAI_MODEL_2_6B_ID, KYUTAI_MODEL_ID, PARAKEET_MODEL_TDT_06B_V3_ID,
-            WHISPER_MODEL_TURBO_ID,
+            COHERE_MODEL_TRANSCRIBE_2_NANO_ID, GIGAAM_MODEL_V4_E2E_RNNT_ID, KYUTAI_MODEL_2_6B_ID,
+            KYUTAI_MODEL_ID, PARAKEET_MODEL_TDT_06B_V3_ID, PARAKEET_MODEL_ULTRA_ID,
+            WHISPER_MODEL_TURBO_ID, WHISPER_MODEL_TURBO_Q5_ID,
         };
         let catalog = souffle_lib::commands::transcription_catalog_from_settings(
             &souffle_lib::settings::AppSettings::default(),
         )
         .unwrap();
         let options = list_available_model_options(&catalog);
+        let without_russian = UiLocale::ALL
+            .into_iter()
+            .filter(|locale| !matches!(locale, UiLocale::Ru | UiLocale::Uk))
+            .collect::<Vec<_>>();
         for (model, understood) in [
             (KYUTAI_MODEL_ID, &[UiLocale::En, UiLocale::Fr][..]),
             (KYUTAI_MODEL_2_6B_ID, &[UiLocale::En]),
             (WHISPER_MODEL_TURBO_ID, &UiLocale::ALL),
+            (WHISPER_MODEL_TURBO_Q5_ID, &UiLocale::ALL),
+            (PARAKEET_MODEL_ULTRA_ID, &UiLocale::ALL),
             (PARAKEET_MODEL_TDT_06B_V3_ID, &UiLocale::ALL),
+            (COHERE_MODEL_TRANSCRIBE_2_NANO_ID, &without_russian),
+            (GIGAAM_MODEL_V4_E2E_RNNT_ID, &[UiLocale::En, UiLocale::Ru]),
         ] {
             let option = options.iter().find(|o| o.model_id == model).unwrap();
             for locale in UiLocale::ALL {
@@ -481,30 +585,38 @@ mod tests {
         }
     }
 
-    // SOU-371 AC1, AC5: what the wizard lists and preselects on a new profile.
+    // SOU-427 AC1, AC7, AC8: what the wizard recommends, with its own size and
+    // languages.
     #[test]
-    fn a_new_profile_is_offered_whisper_with_its_size_and_languages() {
+    fn one_model_is_recommended_per_language_with_its_size_and_languages() {
         let catalog = souffle_lib::commands::transcription_catalog_from_settings(
             &souffle_lib::settings::AppSettings::default(),
         )
         .unwrap();
-        let selected = selected_profile(&catalog);
         let options = list_available_model_options(&catalog);
-        let option = options.iter().find(|o| o.selection() == selected).unwrap();
-        assert_eq!(option.engine_id, souffle_lib::engine::WHISPER_ENGINE_ID);
         for locale in UiLocale::ALL {
-            let languages = model_languages(&option.languages, locale);
-            assert!(languages.understood, "{locale:?}");
-            assert_eq!(languages.total, 100);
+            let recommended: Vec<_> = options
+                .iter()
+                .filter(|option| option.recommended_for.contains(&locale))
+                .collect();
+            let [option] = recommended[..] else {
+                panic!("{locale:?}: {} models", recommended.len());
+            };
+            let profile = recommended_transcription_profile(&catalog.engines, locale);
+            assert_eq!(option.selection(), profile.selection(), "{locale:?}");
+            assert!(
+                model_languages(&option.languages, locale).understood,
+                "{locale:?}"
+            );
+            let model = catalog
+                .engines
+                .iter()
+                .flat_map(|engine| &engine.models)
+                .find(|model| model.id == profile.model_id)
+                .unwrap();
+            assert!(model.download_size_bytes.is_some(), "{locale:?}");
+            assert_eq!(option.download_size_bytes, model.download_size_bytes);
         }
-        let model = catalog
-            .engines
-            .iter()
-            .flat_map(|engine| &engine.models)
-            .find(|model| model.id == selected.model_id)
-            .unwrap();
-        assert_eq!(model.download_size_bytes, Some(1_620_000_000));
-        assert_eq!(option.download_size_bytes, model.download_size_bytes);
     }
 
     // SOU-384 AC4: a model already on disk is only loaded.
