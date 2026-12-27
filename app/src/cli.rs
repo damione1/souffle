@@ -17,7 +17,7 @@ use std::path::{Path, PathBuf};
 use crate::constants::{SAMPLE_RATE_F64, SILENCE_SUFFIX_SAMPLES};
 use crate::engine::{
     TranscriptionEngine, TranscriptionProfile, TranscriptionSegment, collapse_whitespace,
-    default_transcription_profile, resolve_transcription_profile, transcription_engine_catalog,
+    fallback_transcription_profile, resolve_transcription_profile, transcription_engine_catalog,
 };
 use clap::{Parser, ValueEnum};
 
@@ -387,7 +387,7 @@ fn init_cli_logging(quiet: bool) {
 
 /// Resolve the profile to run: explicit flags win outright; otherwise fall
 /// back to the user's persisted selection in `souffle.db`; if that can't be
-/// read, fall back to the hardcoded default profile and say so on stderr.
+/// read, use the fallback profile and say so on stderr.
 fn resolve_cli_profile(cli: &CliArgs) -> Result<(TranscriptionProfile, ProfileSource), String> {
     if cli.engine.is_some() || cli.model.is_some() || cli.backend.is_some() {
         let profile = resolve_transcription_profile(
@@ -402,9 +402,9 @@ fn resolve_cli_profile(cli: &CliArgs) -> Result<(TranscriptionProfile, ProfileSo
         Ok(profile) => Ok((profile, ProfileSource::PersistedSettings)),
         Err(e) => {
             eprintln!(
-                "Warning: could not read persisted transcription settings ({e}); using the default profile instead."
+                "Warning: could not read persisted transcription settings ({e}); using the fallback profile instead."
             );
-            Ok((default_transcription_profile(), ProfileSource::Default))
+            Ok((fallback_transcription_profile(), ProfileSource::Default))
         }
     }
 }
@@ -875,7 +875,7 @@ mod tests {
         ])
         .unwrap();
         let (profile, source) = resolve_cli_profile(&cli).unwrap();
-        assert_eq!(profile, default_transcription_profile());
+        assert_eq!(profile, crate::engine::default_transcription_profile());
         assert_eq!(profile.engine_id, "cohere");
         assert_eq!(source.as_str(), "flags");
     }

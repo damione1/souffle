@@ -632,9 +632,9 @@ fn load_summary_templates(
 
 fn has_stored_model(db: &Database) -> Result<bool, String> {
     for key in [
-        "transcription_engine_id",
-        "transcription_model_id",
-        "transcription_backend_id",
+        TRANSCRIPTION_ENGINE_ID_KEY,
+        TRANSCRIPTION_MODEL_ID_KEY,
+        TRANSCRIPTION_BACKEND_ID_KEY,
     ] {
         if db.get_setting(key)?.is_some() {
             return Ok(true);

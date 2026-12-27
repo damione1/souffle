@@ -604,9 +604,10 @@ pub fn keep_kyutai_in_v23(conn: &Connection) -> Result<(), String> {
 
 /// Whisper Turbo was the default until this version, so what a profile relied
 /// on without storing it is stored now, resolved as that version did it. Rows
-/// it could not read are left alone: it loaded no model with them either. The
-/// list is the catalogue of that time and must not follow the current one. The
-/// first model of an engine is the one it used when none was named.
+/// it could not read are left alone: it loaded no model with them either. A
+/// missing row meant the default, an empty one the first choice of the engine.
+/// The list is the catalogue of that time, that first choice first, and must
+/// not follow the current one.
 pub fn keep_whisper_in_v24(conn: &Connection) -> Result<(), String> {
     const KEYS: [&str; 3] = [
         "transcription_engine_id",
@@ -626,7 +627,7 @@ pub fn keep_whisper_in_v24(conn: &Connection) -> Result<(), String> {
         ["apple-speech", "system-locale", "speech-analyzer"],
     ];
 
-    let mut stored = [const { String::new() }; 3];
+    let mut stored = WHISPER_TURBO.map(String::from);
     for (key, id) in KEYS.into_iter().zip(&mut stored) {
         let row = conn
             .query_row("SELECT value FROM settings WHERE key = ?1", [key], |row| {
@@ -1805,14 +1806,23 @@ mod tests {
             ([None; 3], WHISPER_TURBO),
             ([Some(""); 3], WHISPER_TURBO),
             ([Some(" "), None, None], WHISPER_TURBO),
+            ([Some(""), Some("turbo-q5"), Some("")], q5),
             ([None, Some("turbo-q5"), None], q5),
             ([Some("whisper"), None, None], WHISPER_TURBO),
-            ([Some("kyutai"), None, None], KYUTAI_1B),
-            ([Some("parakeet"), None, None], v3),
-            ([Some("parakeet"), Some(""), Some("")], v3),
-            ([Some("cohere"), None, None], COHERE_NANO),
-            ([Some("gigaam"), None, None], gigaam),
             ([Some(" whisper "), Some(" turbo-q5 "), None], q5),
+            ([Some("kyutai"), Some(""), Some("")], KYUTAI_1B),
+            ([Some("parakeet"), Some(""), Some("")], v3),
+            ([Some("parakeet"), Some("parakeet-ultra"), Some("")], ultra),
+            ([Some("cohere"), Some(""), Some("")], COHERE_NANO),
+            ([Some("gigaam"), Some(""), Some("")], gigaam),
+            ([Some("kyutai"), None, None], WHISPER_TURBO),
+            ([Some("parakeet"), None, None], WHISPER_TURBO),
+            (
+                [Some("parakeet"), Some("parakeet-ultra"), None],
+                WHISPER_TURBO,
+            ),
+            ([Some("cohere"), None, None], WHISPER_TURBO),
+            ([Some("gigaam"), None, Some("")], WHISPER_TURBO),
             ([Some("retired-engine"), None, None], WHISPER_TURBO),
             ([Some("parakeet"), Some("turbo"), None], WHISPER_TURBO),
             (
