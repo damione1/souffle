@@ -16,7 +16,7 @@
           "p": "O descarga el <code>.dmg</code> de la <a href=\"https://github.com/damione1/souffle/releases/latest\">última versión</a> y arrastra Soufflé a Aplicaciones. Cada versión está firmada y notarizada, así que se abre con normalidad: sin rodeos con el clic derecho ni avisos de Gatekeeper."
         },
         {
-          "p": "La primera vez que abres la app, el asistente de configuración descarga un modelo de voz de entre 670 MB y 5,6 GB, según el que elijas. Para español, elige Parakeet o Whisper. Esa descarga es el único momento en que Soufflé necesita la red para poder transcribir."
+          "p": "La primera vez que abres la app, el asistente de configuración descarga un modelo de voz de entre 278 MB y 5,6 GB, según el que elijas. Para español, Soufflé propone Cohere Transcribe 2.0 Nano. Esa descarga es el único momento en que Soufflé necesita la red para poder transcribir."
         }
       ]
     },
@@ -40,7 +40,7 @@
             ],
             [
               "Disco",
-              "De 670 MB a 5,6 GB para el modelo de voz, que se descarga la primera vez que se usa."
+              "De 278 MB a 5,6 GB para el modelo de voz, que se descarga la primera vez que se usa."
             ],
             [
               "Resúmenes",
@@ -164,7 +164,7 @@
       "h": "Reuniones",
       "blocks": [
         {
-          "p": "Ningún bot entra en la llamada: una reunión graba tu micrófono y, en macOS 14.4+, el audio del sistema. Parakeet, Whisper, Kyutai y Apple Speech, si está disponible, mantienen separados <em>Yo</em> y <em>Otros</em>. Se separan las fuentes de audio, no se identifica a cada persona remota. Whisper y Parakeet muestran vistas previas que pueden cambiar antes del texto final."
+          "p": "Ningún bot entra en la llamada: una reunión graba tu micrófono y, en macOS 14.4+, el audio del sistema. Cohere, Parakeet, Whisper, Kyutai, GigaAM y Apple Speech, si está disponible, mantienen separados <em>Yo</em> y <em>Otros</em>. Se separan las fuentes de audio, no se identifica a cada persona remota. Whisper, Parakeet y Cohere muestran vistas previas que pueden cambiar antes del texto final."
         },
         {
           "p": "El proceso está pensado para que no tengas que ocuparte de él: la app te avisa cuando empieza una reunión del calendario y los eventos de hoy aparecen en Inicio con un botón para empezar a grabar. Detecta cuándo la reunión parece haber terminado y se detiene sola tras avisarte; si el motor se bloquea o el micrófono desaparece, recupera la sesión o salva lo grabado. Cuando tu Mac entra en reposo, la grabación se cierra correctamente y Soufflé ofrece reanudarla al despertar. También puedes retomar a mano una reunión detenida con <em>Reanudar</em>, que añade otra sesión a la misma reunión. Si un micrófono deja de responder, un aviso lo indica y ofrece <em>Reiniciar Soufflé</em>."
@@ -280,7 +280,7 @@
       "h": "Modelos de voz",
       "blocks": [
         {
-          "p": "Para transcribir en español con Soufflé, elige Parakeet TDT 0.6B v3 o Whisper Large V3 Turbo. Kyutai solo admite francés e inglés. El reconocimiento de voz se ejecuta en tu Mac: los modelos descargables proceden de Hugging Face y Apple Speech usa recursos de idioma que instala y gestiona macOS. Elige el motor en Ajustes → Transcripción cuando no haya ninguna grabación activa."
+          "p": "Para español, Soufflé propone Cohere Transcribe 2.0 Nano (519 MB). Parakeet Ultra (632 MB) y Whisper Large V3 Turbo (1,6 GB) también lo entienden. En una instalación nueva, la propuesta depende del idioma de la interfaz. Si ya usas Soufflé, tu modelo no cambia. El reconocimiento de voz se ejecuta en tu Mac: los modelos descargables proceden de Hugging Face y Apple Speech usa recursos de idioma que instala y gestiona macOS. Elige el motor en Ajustes → Transcripción cuando no haya ninguna grabación activa."
         },
         {
           "table": [
@@ -294,11 +294,27 @@
             ],
             [
               "Whisper Large V3 Turbo",
-              "Predeterminado. Multilingüe, español incluido, ~1,6 GB, Metal mediante whisper.cpp. Vistas previas revisables y texto final al detener; Yo/Otros por separado en las reuniones."
+              "Multilingüe, español incluido, ~1,6 GB, Metal mediante whisper.cpp. Vistas previas revisables y texto final al detener; Yo/Otros por separado en las reuniones."
+            ],
+            [
+              "Whisper Large V3 Turbo Q5",
+              "Entiende 100 idiomas. ~574 MB, Metal, whisper.cpp. Usa unas 2 veces menos memoria que Turbo. Algo más lento; puede omitir frases si hablas mucho sin pausas."
+            ],
+            [
+              "Parakeet Ultra",
+              "Entiende 25 idiomas. ~632 MB int8, CPU, ONNX Runtime. Más rápido que Whisper en nuestras pruebas en francés e inglés. Menos idiomas que Whisper."
             ],
             [
               "Parakeet TDT 0.6B v3",
-              "25 idiomas, español incluido, con puntuación y mayúsculas, ~670 MB int8, inferencia en la CPU mediante ONNX Runtime. Vistas previas revisables y texto final al detener; Yo/Otros por separado en las reuniones."
+              "Obsoleto. Recomendamos Parakeet Ultra en su lugar. 25 idiomas, español incluido, con puntuación y mayúsculas, ~672 MB int8, inferencia en la CPU mediante ONNX Runtime. Vistas previas revisables y texto final al detener; Yo/Otros por separado en las reuniones."
+            ],
+            [
+              "Cohere Transcribe 2.0 Nano",
+              "Entiende 14 idiomas. ~519 MB int8, CPU, ONNX Runtime. Sin ruso ni ucraniano; palabras sueltas a veces en otro idioma."
+            ],
+            [
+              "GigaAM v4",
+              "Escribe mientras hablas. ~278 MB int8, CPU, ONNX Runtime. Solo ruso e inglés: ni francés ni ucraniano."
             ],
             [
               "Apple Speech",
@@ -307,7 +323,7 @@
           ]
         },
         {
-          "p": "Whisper y Parakeet descodifican el audio por tramos durante la grabación, así que la vista previa puede cambiar a medida que llega más contexto; al detener, completan el audio restante. Kyutai escribe el texto en tiempo real, en francés e inglés. Apple Speech ofrece reconocimiento progresivo en los sistemas compatibles. En las reuniones, todos distinguen igual las fuentes Yo/Otros."
+          "p": "Whisper, Parakeet y Cohere descodifican el audio por tramos durante la grabación, así que la vista previa puede cambiar a medida que llega más contexto; al detener, completan el audio restante. Kyutai (francés e inglés) y GigaAM (ruso e inglés) escriben el texto en tiempo real. Apple Speech ofrece reconocimiento progresivo en los sistemas compatibles. En las reuniones, todos distinguen igual las fuentes Yo/Otros."
         },
         {
           "p": "Apple Speech transcribe audio. Es independiente de Apple Intelligence, que se usa para el pulido opcional del dictado y los resúmenes experimentales de reuniones."
@@ -1223,11 +1239,11 @@
         {
           "table": [
             [
-              "Kyutai STT 1B FR/EN<br>Kyutai STT 2.6B EN",
+              "Kyutai STT 1B FR/EN<br>Kyutai STT 2.6B EN<br>GigaAM v4",
               "Escriben palabra por palabra. Un término de una sola palabra se corrige en cuanto aparece; uno de varias palabras, al terminar el dictado."
             ],
             [
-              "Whisper Large V3 Turbo<br>Parakeet TDT 0.6B v3<br>Apple Speech",
+              "Whisper Large V3 Turbo<br>Whisper Large V3 Turbo Q5<br>Parakeet Ultra<br>Parakeet TDT 0.6B v3<br>Cohere Transcribe 2.0 Nano<br>Apple Speech",
               "Se corrigen tanto la vista previa como el texto final."
             ]
           ]

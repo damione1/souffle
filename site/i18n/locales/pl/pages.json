@@ -66,8 +66,24 @@
             "v": "100 języków, w tym polski. Pokazuje podgląd, a po zatrzymaniu ostateczny tekst. 1,6 GB."
           },
           {
+            "k": "Whisper Large V3 Turbo Q5",
+            "v": "Rozumie 100 języków. Lekka wersja Turbo: zajmuje około 3 razy mniej miejsca. 574 MB."
+          },
+          {
+            "k": "Parakeet Ultra",
+            "v": "Rozumie 25 języków. Szybszy niż Whisper w naszych testach po francusku i angielsku. 632 MB."
+          },
+          {
             "k": "Parakeet TDT 0.6B v3",
-            "v": "25 języków, w tym polski. Pokazuje podgląd, a po zatrzymaniu ostateczny tekst. 670 MB."
+            "v": "25 języków, w tym polski. Pokazuje podgląd, a po zatrzymaniu ostateczny tekst. 672 MB. Przestarzały."
+          },
+          {
+            "k": "Cohere Transcribe 2.0 Nano",
+            "v": "Rozumie 14 języków. Bez rosyjskiego i ukraińskiego; jedno słowo może wyjść w innym języku. 519 MB."
+          },
+          {
+            "k": "GigaAM v4",
+            "v": "Pisze, gdy mówisz. Tylko rosyjski i angielski: bez francuskiego i ukraińskiego. 278 MB."
           },
           {
             "k": "Apple Speech",
@@ -103,7 +119,7 @@
           },
           {
             "k": "Dysk",
-            "v": "Od 670 MB do 5,6 GB, w zależności od modelu"
+            "v": "Od 278 MB do 5,6 GB, w zależności od modelu"
           },
           {
             "k": "Uprawnienia",
@@ -122,7 +138,7 @@
         "body": "Lepiej wiedzieć o tym przed pobraniem.",
         "facts": [
           "Soufflé działa tylko na Macach z Apple Silicon. Nie ma wersji dla Maców z procesorem Intel ani dla systemów Windows i Linux.",
-          "Whisper i Parakeet nie piszą słowo po słowie. Pokazują podgląd, a ostateczny tekst podają po zatrzymaniu.",
+          "Whisper, Parakeet i Cohere nie piszą słowo po słowie. Pokazują podgląd, a ostateczny tekst podają po zatrzymaniu.",
           "Model mowy nie zna Twojego słownika. Aby termin został poprawiony, rozpoznany tekst musi być do niego podobny w pisowni lub brzmieniu.",
           "Uczenie się na podstawie poprawek działa tylko wtedy, gdy to Soufflé wstawia tekst.",
           "Wygładzanie wymaga Apple Intelligence lub Ollama, a kontrola wyniku nie wychwytuje każdego błędu."
@@ -243,7 +259,7 @@
           },
           {
             "k": "Dysk",
-            "v": "Od 670 MB do 5,6 GB, w zależności od modelu mowy"
+            "v": "Od 278 MB do 5,6 GB, w zależności od modelu mowy"
           },
           {
             "k": "Uprawnienia",

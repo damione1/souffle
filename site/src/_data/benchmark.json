@@ -1,0 +1,4221 @@
+{
+ "sources": {
+  "resultats-precision.json": "dbd42af885b30034abb8b75ce10efb4cddf1b05c232151fd2d297162cb7117da",
+  "resultats-secondaires.json": "a86b6f5235b03be3fb9cfdeb5b285ea0f7cbb22e958ca0a5ba388a5051048529",
+  "resultats-precision-descriptions.json": "73279ba35a535d852a212de4abb1acf133aab0d20279c3c4a5329fb16fafd84e",
+  "resultats-precision-erreurs.json": "2fe2e3907fe6a8629e966df3d13eae408cdb82fef9cc98e933da978c04414e41",
+  "resultats-dictee.json": "4d528fc80c6c18c80ec95e5e17797ec62014acebca1d5c35144512fbae9d0925",
+  "resultats-reecriture.json": "5ff552c3ce2f13e40efa8e1d40daf698ec2a7a97756ed483d5fee9d9f6755d41",
+  "resume.json": "bb611ee41aa925f6f6a2117abb8e1a498e71f6f46f94e926409104b75183b1f8"
+ },
+ "models": [
+  {
+   "key": "nano",
+   "name": "Cohere Transcribe 2.0 Nano",
+   "megabytes": 519
+  },
+  {
+   "key": "parakeet-ultra",
+   "name": "Parakeet Ultra",
+   "megabytes": 632
+  },
+  {
+   "key": "parakeet-v3-nouveau",
+   "name": "Parakeet TDT 0.6B v3",
+   "megabytes": 672,
+   "deprecated": true
+  },
+  {
+   "key": "gigaam",
+   "name": "GigaAM v4",
+   "megabytes": 278,
+   "live": true
+  },
+  {
+   "key": "whisper-turbo",
+   "name": "Whisper Large V3 Turbo",
+   "megabytes": 1620
+  },
+  {
+   "key": "whisper-q5",
+   "name": "Whisper Large V3 Turbo Q5",
+   "megabytes": 574
+  },
+  {
+   "key": "kyutai-1b",
+   "name": "Kyutai STT 1B FR/EN",
+   "megabytes": 2400,
+   "live": true
+  },
+  {
+   "key": "kyutai-2.6b-en",
+   "name": "Kyutai STT 2.6B EN",
+   "megabytes": 5620,
+   "live": true
+  }
+ ],
+ "facts": {
+  "languages": {
+   "value": 10,
+   "digits": 0
+  },
+  "sentences": {
+   "value": 160,
+   "digits": 0
+  },
+  "clips": {
+   "value": 1640,
+   "digits": 0
+  },
+  "outputsClean": {
+   "value": 8692,
+   "digits": 0
+  },
+  "emptyClean": {
+   "value": 0,
+   "digits": 0
+  },
+  "outputsVariants": {
+   "value": 16960,
+   "digits": 0
+  },
+  "emptyVariants": {
+   "value": 41,
+   "digits": 0
+  },
+  "emptyTurbo": {
+   "value": 20,
+   "digits": 0
+  },
+  "emptyQ5": {
+   "value": 21,
+   "digits": 0
+  },
+  "waitFast": {
+   "value": 0.081,
+   "digits": 1
+  },
+  "waitNano": {
+   "value": 0.081,
+   "digits": 2
+  },
+  "waitUltra": {
+   "value": 0.085,
+   "digits": 2
+  },
+  "waitKyutai": {
+   "value": 0.436,
+   "digits": 1
+  },
+  "waitTurbo": {
+   "value": 1.337,
+   "digits": 1
+  },
+  "waitQ5": {
+   "value": 1.514,
+   "digits": 1
+  },
+  "waitKyutaiLarge": {
+   "value": 2.852,
+   "digits": 1
+  },
+  "waitCount": {
+   "value": 156,
+   "digits": 0
+  },
+  "waitCountSmall": {
+   "value": 76,
+   "digits": 0
+  },
+  "highestBound": {
+   "value": 0.7874188121406013,
+   "digits": 2
+  },
+  "ukrainianGap": {
+   "value": 2.4955436720142603,
+   "digits": 1
+  },
+  "quietMin": {
+   "value": 4.892086330935252,
+   "digits": 1
+  },
+  "quietMax": {
+   "value": 14.973262032085561,
+   "digits": 1
+  },
+  "quietOthersMax": {
+   "value": 2.4955436720142603,
+   "digits": 2
+  },
+  "memoryNanoMin": {
+   "value": 1448.6,
+   "digits": 0
+  },
+  "memoryNanoMax": {
+   "value": 1808.4,
+   "digits": 0
+  },
+  "memoryQ5Min": {
+   "value": 1222.3,
+   "digits": 0
+  },
+  "memoryQ5Max": {
+   "value": 1241.4,
+   "digits": 0
+  },
+  "memoryTurboMin": {
+   "value": 2352.6,
+   "digits": 0
+  },
+  "memoryTurboMax": {
+   "value": 2367.9,
+   "digits": 0
+  },
+  "endNano": {
+   "value": 25,
+   "digits": 0
+  },
+  "endNanoOf": {
+   "value": 1280,
+   "digits": 0
+  },
+  "autoNanoMax": {
+   "value": 0.14388489208633093,
+   "digits": 2
+  },
+  "strictGigaam": {
+   "value": 7.9086115992970125,
+   "digits": 1
+  },
+  "strictParakeet": {
+   "value": 3.4270650263620386,
+   "digits": 2
+  },
+  "rewriteShortDone": {
+   "value": 10,
+   "digits": 0
+  },
+  "rewriteShortRuns": {
+   "value": 10,
+   "digits": 0
+  },
+  "rewriteLongDone": {
+   "value": 0,
+   "digits": 0
+  },
+  "rewriteLongRuns": {
+   "value": 6,
+   "digits": 0
+  },
+  "ollamaMin": {
+   "value": 1127.8,
+   "digits": 0
+  },
+  "ollamaMax": {
+   "value": 1133.3,
+   "digits": 0
+  },
+  "ollamaRssMin": {
+   "value": 5798,
+   "digits": 0
+  },
+  "ollamaRssMax": {
+   "value": 5820.9,
+   "digits": 0
+  }
+ },
+ "languages": [
+  {
+   "code": "en",
+   "start": "nano",
+   "verdict": "within-margin",
+   "reviewed": true,
+   "rows": [
+    {
+     "key": "nano",
+     "rate": 0.6064690026954178,
+     "low": 0.13513513513513514,
+     "high": 1.153324287652646,
+     "errors": 9,
+     "words": 1484,
+     "strict": 3.0997304582210243,
+     "noNumbers": 0.7293354943273906,
+     "noFlagged": 0.47716428084526247,
+     "spelled": 0.6064690026954178,
+     "versusStart": null,
+     "quiet": {
+      "gap": -0.1347708894878706,
+      "low": -0.8152173913043478,
+      "high": 0.5376344086021505
+     },
+     "noise": {
+      "gap": -0.33692722371967654,
+      "low": -0.9478672985781991,
+      "high": 0.26230369309925394
+     },
+     "long": [
+      [
+       1,
+       64
+      ],
+      [
+       1,
+       67
+      ],
+      [
+       0,
+       63
+      ],
+      [
+       0,
+       67
+      ]
+     ]
+    },
+    {
+     "key": "parakeet-ultra",
+     "rate": 0.7412398921832885,
+     "low": 0.2679169457468185,
+     "high": 1.2995896032831737,
+     "errors": 11,
+     "words": 1484,
+     "strict": 5.256064690026954,
+     "noNumbers": 0.6482982171799028,
+     "noFlagged": 0.7498295841854125,
+     "spelled": 0.7412398921832885,
+     "versusStart": {
+      "gap": 0.1347708894878706,
+      "low": -0.5513534066874213,
+      "high": 0.8736853102070937,
+      "p": 1,
+      "more": false
+     },
+     "quiet": {
+      "gap": 0.20215633423180593,
+      "low": -0.4140786749482402,
+      "high": 0.8638161108569126
+     },
+     "noise": {
+      "gap": -0.2695417789757412,
+      "low": -0.6675567423230975,
+      "high": 0.06684491978609626
+     },
+     "long": [
+      [
+       0,
+       64
+      ],
+      [
+       0,
+       67
+      ],
+      [
+       1,
+       63
+      ],
+      [
+       0,
+       67
+      ]
+     ]
+    },
+    {
+     "key": "parakeet-v3-nouveau",
+     "rate": 1.3477088948787062,
+     "low": 0.8230170810079487,
+     "high": 1.9125683060109289,
+     "errors": 20,
+     "words": 1484,
+     "strict": 3.0997304582210243,
+     "noNumbers": 1.4586709886547813,
+     "noFlagged": 1.3633265167007498,
+     "spelled": 1.3477088948787062,
+     "versusStart": {
+      "gap": 0.7412398921832885,
+      "low": 0.06756756756756757,
+      "high": 1.4198782961460445,
+      "p": 0.2464,
+      "more": false
+     },
+     "quiet": {
+      "gap": 1.8194070080862534,
+      "low": 0.4002535112237828,
+      "high": 3.443677345475116
+     },
+     "noise": {
+      "gap": -0.876010781671159,
+      "low": -1.432493749097868,
+      "high": -0.2699055330634278
+     },
+     "long": [
+      [
+       6,
+       64
+      ],
+      [
+       0,
+       67
+      ],
+      [
+       0,
+       63
+      ],
+      [
+       0,
+       67
+      ]
+     ]
+    },
+    {
+     "key": "gigaam",
+     "rate": 1.5498652291105122,
+     "low": 0.7279826685435554,
+     "high": 2.5119231769680326,
+     "errors": 23,
+     "words": 1484,
+     "strict": 7.412398921832884,
+     "noNumbers": 1.7828200972447326,
+     "noFlagged": 1.5678254942058623,
+     "spelled": 1.5498652291105122,
+     "versusStart": {
+      "gap": 0.9433962264150944,
+      "low": -0.06680026720106881,
+      "high": 2.032554774700289,
+      "p": 0.45239999999999997,
+      "more": false
+     },
+     "quiet": {
+      "gap": 0,
+      "low": -0.40187541862022774,
+      "high": 0.4032258064516129
+     },
+     "noise": {
+      "gap": -0.6064690026954178,
+      "low": -1.3559322033898304,
+      "high": 0.06729475100942127
+     },
+     "long": [
+      [
+       0,
+       64
+      ],
+      [
+       0,
+       67
+      ],
+      [
+       0,
+       63
+      ],
+      [
+       0,
+       67
+      ]
+     ]
+    },
+    {
+     "key": "whisper-turbo",
+     "rate": 0.6738544474393531,
+     "low": 0.2032520325203252,
+     "high": 1.2261580381471389,
+     "errors": 10,
+     "words": 1484,
+     "strict": 6.2668463611859835,
+     "noNumbers": 0.8103727714748784,
+     "noFlagged": 0.6816632583503749,
+     "spelled": 0.6738544474393531,
+     "versusStart": {
+      "gap": 0.0673854447439353,
+      "low": -0.5398201784000852,
+      "high": 0.6752308520539444,
+      "p": 1,
+      "more": false
+     },
+     "quiet": {
+      "gap": 11.118598382749326,
+      "low": 8.036861236589496,
+      "high": 14.432422205293014
+     },
+     "noise": {
+      "gap": -0.4716981132075472,
+      "low": -0.9364548494983278,
+      "high": -0.13218770654329148
+     },
+     "long": [
+      [
+       0,
+       64
+      ],
+      [
+       2,
+       67
+      ],
+      [
+       0,
+       63
+      ],
+      [
+       0,
+       67
+      ]
+     ]
+    },
+    {
+     "key": "whisper-q5",
+     "rate": 0.5390835579514824,
+     "low": 0.13559092370584722,
+     "high": 1.0142159378799813,
+     "errors": 8,
+     "words": 1484,
+     "strict": 6.132075471698113,
+     "noNumbers": 0.6482982171799028,
+     "noFlagged": 0.5453306066803,
+     "spelled": 0.5390835579514824,
+     "versusStart": {
+      "gap": -0.0673854447439353,
+      "low": -0.6077077668485501,
+      "high": 0.46886251120061617,
+      "p": 1,
+      "more": false
+     },
+     "quiet": {
+      "gap": 11.118598382749326,
+      "low": 8.073133178483547,
+      "high": 14.457851581173383
+     },
+     "noise": {
+      "gap": -0.33692722371967654,
+      "low": -0.6849667641334699,
+      "high": -0.06666666666666667
+     },
+     "long": [
+      [
+       1,
+       64
+      ],
+      [
+       2,
+       67
+      ],
+      [
+       0,
+       63
+      ],
+      [
+       0,
+       67
+      ]
+     ]
+    },
+    {
+     "key": "kyutai-1b",
+     "rate": 0.8086253369272237,
+     "low": 0.26524320621146386,
+     "high": 1.4696304373452784,
+     "errors": 12,
+     "words": 1484,
+     "strict": 5.32345013477089,
+     "noNumbers": 0.8103727714748784,
+     "noFlagged": 0.6816632583503749,
+     "spelled": 0.8086253369272237,
+     "versusStart": {
+      "gap": 0.20215633423180593,
+      "low": -0.48547911979515035,
+      "high": 0.9396130910795496,
+      "p": 1,
+      "more": false
+     },
+     "quiet": {
+      "gap": 0.2695417789757412,
+      "low": 0,
+      "high": 0.6060606060606061
+     },
+     "noise": {
+      "gap": 0.4716981132075472,
+      "low": -0.06775067750677506,
+      "high": 1.1348654139609882
+     },
+     "long": [
+      [
+       0,
+       64
+      ],
+      [
+       0,
+       67
+      ],
+      [
+       0,
+       63
+      ],
+      [
+       0,
+       67
+      ]
+     ]
+    },
+    {
+     "key": "kyutai-2.6b-en",
+     "rate": 0.8086253369272237,
+     "low": 0.13614703880190607,
+     "high": 1.6227455006079698,
+     "errors": 12,
+     "words": 1484,
+     "strict": 3.975741239892183,
+     "noNumbers": 0.9724473257698542,
+     "noFlagged": 0.8179959100204499,
+     "spelled": 0.6738544474393531,
+     "versusStart": {
+      "gap": 0.20215633423180593,
+      "low": -0.6702637781816219,
+      "high": 1.152561920750638,
+      "p": 1,
+      "more": false
+     },
+     "quiet": {
+      "gap": 2.4258760107816713,
+      "low": 1.5593220338983051,
+      "high": 3.3864811755687274
+     },
+     "noise": {
+      "gap": 0.6738544474393531,
+      "low": 0.1985440105890139,
+      "high": 1.2916603079029025
+     },
+     "long": [
+      [
+       0,
+       64
+      ],
+      [
+       0,
+       67
+      ],
+      [
+       0,
+       63
+      ],
+      [
+       0,
+       67
+      ]
+     ]
+    }
+   ],
+   "versus": {
+    "whisper-turbo": {
+     "gap": -0.0673854447439353,
+     "low": -0.6752308520539446,
+     "high": 0.5398201784000851
+    },
+    "parakeet-ultra": {
+     "gap": -0.1347708894878706,
+     "low": -0.8736853102070942,
+     "high": 0.5513534066874212
+    }
+   },
+   "secondary": {
+    "onePoint": true,
+    "ratio": {
+     "whisper-turbo": {
+      "ratio": 0.9,
+      "low": 0.25,
+      "high": 2.6666666666666665
+     },
+     "parakeet-ultra": {
+      "ratio": 0.8181818181818182,
+      "low": 0.1875,
+      "high": 2.5
+     }
+    },
+    "corrected": true,
+    "oneByOne": true,
+    "unflagged": true,
+    "signs": {
+     "whisper-turbo": {
+      "more": 4,
+      "fewer": 5,
+      "p": 1
+     },
+     "parakeet-ultra": {
+      "more": 5,
+      "fewer": 7,
+      "p": 0.7744140625
+     }
+    },
+    "noNames": {
+     "whisper-turbo": {
+      "gap": 0.0757002271006813,
+      "low": -0.52951077726153,
+      "high": 0.689668394330442
+     },
+     "parakeet-ultra": {
+      "gap": 0.0757002271006813,
+      "low": -0.6696428571428571,
+      "high": 0.8308314094352072
+     }
+    },
+    "voices": [
+     {
+      "voice": "F1",
+      "words": 369,
+      "errors": {
+       "whisper-turbo": 3,
+       "whisper-q5": 1,
+       "parakeet-ultra": 4,
+       "parakeet-v3-nouveau": 5,
+       "nano": 4,
+       "gigaam": 8,
+       "kyutai-1b": 4,
+       "kyutai-2.6b-en": 2
+      }
+     },
+     {
+      "voice": "H1",
+      "words": 375,
+      "errors": {
+       "whisper-turbo": 2,
+       "whisper-q5": 2,
+       "parakeet-ultra": 2,
+       "parakeet-v3-nouveau": 3,
+       "nano": 2,
+       "gigaam": 10,
+       "kyutai-1b": 4,
+       "kyutai-2.6b-en": 4
+      }
+     },
+     {
+      "voice": "F2",
+      "words": 371,
+      "errors": {
+       "whisper-turbo": 3,
+       "whisper-q5": 3,
+       "parakeet-ultra": 3,
+       "parakeet-v3-nouveau": 8,
+       "nano": 3,
+       "gigaam": 2,
+       "kyutai-1b": 2,
+       "kyutai-2.6b-en": 2
+      }
+     },
+     {
+      "voice": "H2",
+      "words": 369,
+      "errors": {
+       "whisper-turbo": 2,
+       "whisper-q5": 2,
+       "parakeet-ultra": 2,
+       "parakeet-v3-nouveau": 4,
+       "nano": 0,
+       "gigaam": 3,
+       "kyutai-1b": 2,
+       "kyutai-2.6b-en": 4
+      }
+     }
+    ]
+   }
+  },
+  {
+   "code": "fr",
+   "start": "nano",
+   "verdict": "within-margin",
+   "reviewed": true,
+   "rows": [
+    {
+     "key": "nano",
+     "rate": 0.8934269304403318,
+     "low": 0.3826530612244898,
+     "high": 1.4857881136950903,
+     "errors": 14,
+     "words": 1567,
+     "strict": 3.190810465858328,
+     "noNumbers": 1.075268817204301,
+     "noFlagged": 0.8430609597924773,
+     "spelled": 0.8934269304403318,
+     "versusStart": null,
+     "quiet": {
+      "gap": 0.574345883854499,
+      "low": -0.19455252918287938,
+      "high": 1.3776045467456992
+     },
+     "noise": {
+      "gap": -0.4467134652201659,
+      "low": -0.9721637522326657,
+      "high": 0
+     },
+     "long": [
+      [
+       0,
+       67
+      ],
+      [
+       0,
+       71
+      ],
+      [
+       0,
+       75
+      ],
+      [
+       0,
+       74
+      ]
+     ]
+    },
+    {
+     "key": "parakeet-ultra",
+     "rate": 0.8934269304403318,
+     "low": 0.4490057729313663,
+     "high": 1.3592453091201768,
+     "errors": 14,
+     "words": 1567,
+     "strict": 5.360561582641991,
+     "noNumbers": 0.9216589861751152,
+     "noFlagged": 0.7782101167315175,
+     "spelled": 0.8934269304403318,
+     "versusStart": {
+      "gap": 0,
+      "low": -0.6321212470143639,
+      "high": 0.5795328380055894,
+      "p": 1,
+      "more": false
+     },
+     "quiet": {
+      "gap": 1.5315890236119976,
+      "low": 0.8301272412081557,
+      "high": 2.2929936305732483
+     },
+     "noise": {
+      "gap": 0,
+      "low": -0.3883620987988347,
+      "high": 0.44557606619987267
+     },
+     "long": [
+      [
+       0,
+       67
+      ],
+      [
+       1,
+       71
+      ],
+      [
+       0,
+       75
+      ],
+      [
+       1,
+       74
+      ]
+     ]
+    },
+    {
+     "key": "parakeet-v3-nouveau",
+     "rate": 1.723037651563497,
+     "low": 1.1003058315226266,
+     "high": 2.3748395378690628,
+     "errors": 27,
+     "words": 1567,
+     "strict": 4.211869814932993,
+     "noNumbers": 1.6897081413210446,
+     "noFlagged": 1.6212710765239948,
+     "spelled": 1.6592214422463305,
+     "versusStart": {
+      "gap": 0.8296107211231653,
+      "low": 0.18999366687777075,
+      "high": 1.5247776365946633,
+      "p": 0.07900000000000001,
+      "more": false
+     },
+     "quiet": {
+      "gap": 1.148691767708998,
+      "low": 0.32175032175032175,
+      "high": 1.9820971867007673
+     },
+     "noise": {
+      "gap": -0.2552648372686662,
+      "low": -0.9138679840952917,
+      "high": 0.45016077170418006
+     },
+     "long": [
+      [
+       0,
+       67
+      ],
+      [
+       2,
+       71
+      ],
+      [
+       2,
+       75
+      ],
+      [
+       1,
+       74
+      ]
+     ]
+    },
+    {
+     "key": "whisper-turbo",
+     "rate": 0.8934269304403318,
+     "low": 0.43832185347526614,
+     "high": 1.4603174603174602,
+     "errors": 14,
+     "words": 1567,
+     "strict": 7.211231652839821,
+     "noNumbers": 1.075268817204301,
+     "noFlagged": 0.8430609597924773,
+     "spelled": 0.8296107211231653,
+     "versusStart": {
+      "gap": 0,
+      "low": -0.7096888731543765,
+      "high": 0.7152145643693107,
+      "p": 1,
+      "more": false
+     },
+     "quiet": {
+      "gap": 9.444798978940652,
+      "low": 7.21966127097594,
+      "high": 11.795617042688633
+     },
+     "noise": {
+      "gap": 0.1276324186343331,
+      "low": -0.5085823267641449,
+      "high": 0.7590132827324478
+     },
+     "long": [
+      [
+       1,
+       67
+      ],
+      [
+       1,
+       71
+      ],
+      [
+       0,
+       75
+      ],
+      [
+       0,
+       74
+      ]
+     ]
+    },
+    {
+     "key": "whisper-q5",
+     "rate": 0.9572431397574984,
+     "low": 0.447563182794996,
+     "high": 1.5654351909830932,
+     "errors": 15,
+     "words": 1567,
+     "strict": 7.147415443522655,
+     "noNumbers": 1.152073732718894,
+     "noFlagged": 0.9079118028534371,
+     "spelled": 0.8934269304403318,
+     "versusStart": {
+      "gap": 0.06381620931716656,
+      "low": -0.6502056342341869,
+      "high": 0.8243762015480465,
+      "p": 1,
+      "more": false
+     },
+     "quiet": {
+      "gap": 9.444798978940652,
+      "low": 7.156670024286094,
+      "high": 11.837930887370245
+     },
+     "noise": {
+      "gap": -0.06381620931716656,
+      "low": -0.7083065035415326,
+      "high": 0.5141388174807198
+     },
+     "long": [
+      [
+       1,
+       67
+      ],
+      [
+       2,
+       71
+      ],
+      [
+       0,
+       75
+      ],
+      [
+       0,
+       74
+      ]
+     ]
+    },
+    {
+     "key": "kyutai-1b",
+     "rate": 1.3401403956604978,
+     "low": 0.8201892744479495,
+     "high": 1.9084273157078921,
+     "errors": 21,
+     "words": 1567,
+     "strict": 7.211231652839821,
+     "noNumbers": 1.5360983102918586,
+     "noFlagged": 1.297016861219196,
+     "spelled": 1.3401403956604978,
+     "versusStart": {
+      "gap": 0.4467134652201659,
+      "low": -0.25957170668397145,
+      "high": 1.1749539115886984,
+      "p": 1,
+      "more": false
+     },
+     "quiet": {
+      "gap": 0.7657945118059988,
+      "low": 0.130036899308909,
+      "high": 1.4877152325582328
+     },
+     "noise": {
+      "gap": 0.3828972559029994,
+      "low": -0.1893939393939394,
+      "high": 1.0236888088257339
+     },
+     "long": [
+      [
+       0,
+       67
+      ],
+      [
+       1,
+       71
+      ],
+      [
+       0,
+       75
+      ],
+      [
+       0,
+       74
+      ]
+     ]
+    }
+   ],
+   "versus": {
+    "whisper-turbo": {
+     "gap": 0,
+     "low": -0.7152145643693107,
+     "high": 0.7096888731543762
+    },
+    "parakeet-ultra": {
+     "gap": 0,
+     "low": -0.5795328380055895,
+     "high": 0.6321212470143637
+    }
+   },
+   "secondary": {
+    "onePoint": true,
+    "ratio": {
+     "whisper-turbo": {
+      "ratio": 1,
+      "low": 0.4,
+      "high": 2.3333333333333335
+     },
+     "parakeet-ultra": {
+      "ratio": 1,
+      "low": 0.45,
+      "high": 2
+     }
+    },
+    "corrected": true,
+    "oneByOne": true,
+    "unflagged": true,
+    "signs": {
+     "whisper-turbo": {
+      "more": 7,
+      "fewer": 9,
+      "p": 0.803619384765625
+     },
+     "parakeet-ultra": {
+      "more": 6,
+      "fewer": 8,
+      "p": 0.79052734375
+     }
+    },
+    "noNames": {
+     "whisper-turbo": {
+      "gap": 0.07147962830593281,
+      "low": -0.7087297877366788,
+      "high": 0.8645533141210374
+     },
+     "parakeet-ultra": {
+      "gap": 0.35739814152966404,
+      "low": -0.211864406779661,
+      "high": 0.9887180331796128
+     }
+    },
+    "voices": [
+     {
+      "voice": "F1",
+      "words": 385,
+      "errors": {
+       "whisper-turbo": 7,
+       "whisper-q5": 6,
+       "parakeet-ultra": 2,
+       "parakeet-v3-nouveau": 7,
+       "nano": 1,
+       "kyutai-1b": 8
+      }
+     },
+     {
+      "voice": "H1",
+      "words": 397,
+      "errors": {
+       "whisper-turbo": 4,
+       "whisper-q5": 4,
+       "parakeet-ultra": 5,
+       "parakeet-v3-nouveau": 10,
+       "nano": 5,
+       "kyutai-1b": 7
+      }
+     },
+     {
+      "voice": "F2",
+      "words": 390,
+      "errors": {
+       "whisper-turbo": 2,
+       "whisper-q5": 2,
+       "parakeet-ultra": 4,
+       "parakeet-v3-nouveau": 6,
+       "nano": 7,
+       "kyutai-1b": 3
+      }
+     },
+     {
+      "voice": "H2",
+      "words": 395,
+      "errors": {
+       "whisper-turbo": 1,
+       "whisper-q5": 3,
+       "parakeet-ultra": 3,
+       "parakeet-v3-nouveau": 4,
+       "nano": 1,
+       "kyutai-1b": 3
+      }
+     }
+    ]
+   }
+  },
+  {
+   "code": "de",
+   "start": "nano",
+   "verdict": "within-margin",
+   "reviewed": false,
+   "rows": [
+    {
+     "key": "nano",
+     "rate": 0.7601935038009675,
+     "low": 0.3441156228492774,
+     "high": 1.2508904054643104,
+     "errors": 11,
+     "words": 1447,
+     "strict": 3.04077401520387,
+     "noNumbers": 0.8950366151342555,
+     "noFlagged": 0.6346967559943583,
+     "spelled": 0.7601935038009675,
+     "versusStart": null,
+     "quiet": {
+      "gap": 0.0691085003455425,
+      "low": -0.20964727096802568,
+      "high": 0.3523670297623129
+     },
+     "noise": {
+      "gap": 0.2073255010366275,
+      "low": -0.20804438280166435,
+      "high": 0.6387622286115232
+     },
+     "long": [
+      [
+       1,
+       62
+      ],
+      [
+       3,
+       65
+      ],
+      [
+       0,
+       68
+      ],
+      [
+       0,
+       65
+      ]
+     ]
+    },
+    {
+     "key": "parakeet-ultra",
+     "rate": 1.3130615065653075,
+     "low": 0.6872852233676976,
+     "high": 2.0408163265306123,
+     "errors": 19,
+     "words": 1447,
+     "strict": 4.42294402211472,
+     "noNumbers": 1.2205044751830756,
+     "noFlagged": 1.1283497884344147,
+     "spelled": 1.3130615065653075,
+     "versusStart": {
+      "gap": 0.55286800276434,
+      "low": -0.06863535829304532,
+      "high": 1.2465589924038676,
+      "p": 0.0982,
+      "more": false
+     },
+     "quiet": {
+      "gap": 0.3455425017277125,
+      "low": -0.2728512960436562,
+      "high": 1.0273972602739727
+     },
+     "noise": {
+      "gap": 0.7601935038009675,
+      "low": 0.06854009595613433,
+      "high": 1.517267556697841
+     },
+     "long": [
+      [
+       2,
+       62
+      ],
+      [
+       4,
+       65
+      ],
+      [
+       0,
+       68
+      ],
+      [
+       0,
+       65
+      ]
+     ]
+    },
+    {
+     "key": "parakeet-v3-nouveau",
+     "rate": 2.073255010366275,
+     "low": 1.2145544238208468,
+     "high": 3.0282174810736406,
+     "errors": 30,
+     "words": 1447,
+     "strict": 4.768486523842433,
+     "noNumbers": 1.790073230268511,
+     "noFlagged": 1.9040902679830747,
+     "spelled": 1.93503800967519,
+     "versusStart": {
+      "gap": 1.3130615065653075,
+      "low": 0.6139154160982264,
+      "high": 2.1408839779005526,
+      "p": 0.0004,
+      "more": true
+     },
+     "quiet": {
+      "gap": -0.2073255010366275,
+      "low": -1.0211899753372986,
+      "high": 0.5445974295290684
+     },
+     "noise": {
+      "gap": 0.138217000691085,
+      "low": -0.6930247388262655,
+      "high": 0.9537110006653998
+     },
+     "long": [
+      [
+       2,
+       62
+      ],
+      [
+       4,
+       65
+      ],
+      [
+       2,
+       68
+      ],
+      [
+       0,
+       65
+      ]
+     ]
+    },
+    {
+     "key": "whisper-turbo",
+     "rate": 1.5894955079474775,
+     "low": 0.8185538881309686,
+     "high": 2.484911844053361,
+     "errors": 23,
+     "words": 1447,
+     "strict": 5.044920525224603,
+     "noNumbers": 1.871440195280716,
+     "noFlagged": 1.4809590973201692,
+     "spelled": 1.5894955079474775,
+     "versusStart": {
+      "gap": 0.82930200414651,
+      "low": 0.1406445051311931,
+      "high": 1.5972222222222223,
+      "p": 0.0516,
+      "more": false
+     },
+     "quiet": {
+      "gap": 5.597788527988943,
+      "low": 3.408316291751875,
+      "high": 8.083675464556007
+     },
+     "noise": {
+      "gap": 0,
+      "low": -1.1748445058742225,
+      "high": 1.0445864431783989
+     },
+     "long": [
+      [
+       3,
+       62
+      ],
+      [
+       2,
+       65
+      ],
+      [
+       4,
+       68
+      ],
+      [
+       0,
+       65
+      ]
+     ]
+    },
+    {
+     "key": "whisper-q5",
+     "rate": 1.65860400829302,
+     "low": 0.837404047452896,
+     "high": 2.578038435071322,
+     "errors": 24,
+     "words": 1447,
+     "strict": 5.044920525224603,
+     "noNumbers": 1.9528071602929211,
+     "noFlagged": 1.5514809590973202,
+     "spelled": 1.520387007601935,
+     "versusStart": {
+      "gap": 0.8984105044920525,
+      "low": 0.1420429342215627,
+      "high": 1.7106628164695998,
+      "p": 0.0516,
+      "more": false
+     },
+     "quiet": {
+      "gap": 5.597788527988943,
+      "low": 3.389770702008301,
+      "high": 8.050081357040167
+     },
+     "noise": {
+      "gap": 0.3455425017277125,
+      "low": -0.8977900552486188,
+      "high": 1.4986376021798364
+     },
+     "long": [
+      [
+       4,
+       62
+      ],
+      [
+       1,
+       65
+      ],
+      [
+       5,
+       68
+      ],
+      [
+       0,
+       65
+      ]
+     ]
+    }
+   ],
+   "versus": {
+    "whisper-turbo": {
+     "gap": -0.82930200414651,
+     "low": -1.5972222222222223,
+     "high": -0.14064450513119311
+    },
+    "parakeet-ultra": {
+     "gap": -0.55286800276434,
+     "low": -1.2465589924038678,
+     "high": 0.0686353582930453
+    }
+   },
+   "secondary": {
+    "onePoint": true,
+    "ratio": {
+     "whisper-turbo": {
+      "ratio": 0.4782608695652174,
+      "low": 0.25,
+      "high": 0.85
+     },
+     "parakeet-ultra": {
+      "ratio": 0.5789473684210527,
+      "low": 0.28,
+      "high": 1.0666666666666667
+     }
+    },
+    "corrected": true,
+    "oneByOne": true,
+    "unflagged": true,
+    "signs": {
+     "whisper-turbo": {
+      "more": 2,
+      "fewer": 7,
+      "p": 0.1796875
+     },
+     "parakeet-ultra": {
+      "more": 4,
+      "fewer": 9,
+      "p": 0.266845703125
+     }
+    },
+    "noNames": {
+     "whisper-turbo": {
+      "gap": -1.0132501948558068,
+      "low": -1.8633540372670807,
+      "high": -0.3081664098613251
+     },
+     "parakeet-ultra": {
+      "gap": -0.5455962587685113,
+      "low": -1.2708498808578237,
+      "high": 0.07837144262093551
+     }
+    },
+    "voices": [
+     {
+      "voice": "F1",
+      "words": 365,
+      "errors": {
+       "whisper-turbo": 3,
+       "whisper-q5": 3,
+       "parakeet-ultra": 2,
+       "parakeet-v3-nouveau": 8,
+       "nano": 2
+      }
+     },
+     {
+      "voice": "H1",
+      "words": 360,
+      "errors": {
+       "whisper-turbo": 4,
+       "whisper-q5": 3,
+       "parakeet-ultra": 5,
+       "parakeet-v3-nouveau": 7,
+       "nano": 4
+      }
+     },
+     {
+      "voice": "F2",
+      "words": 365,
+      "errors": {
+       "whisper-turbo": 13,
+       "whisper-q5": 15,
+       "parakeet-ultra": 6,
+       "parakeet-v3-nouveau": 8,
+       "nano": 4
+      }
+     },
+     {
+      "voice": "H2",
+      "words": 357,
+      "errors": {
+       "whisper-turbo": 3,
+       "whisper-q5": 3,
+       "parakeet-ultra": 6,
+       "parakeet-v3-nouveau": 7,
+       "nano": 1
+      }
+     }
+    ]
+   }
+  },
+  {
+   "code": "es",
+   "start": "nano",
+   "verdict": "within-margin",
+   "reviewed": false,
+   "rows": [
+    {
+     "key": "nano",
+     "rate": 0.4817618719889883,
+     "low": 0.13550135501355012,
+     "high": 0.948509485094851,
+     "errors": 7,
+     "words": 1453,
+     "strict": 3.165863730213352,
+     "noNumbers": 0.5838198498748958,
+     "noFlagged": 0.4817618719889883,
+     "spelled": 0.4817618719889883,
+     "versusStart": null,
+     "quiet": {
+      "gap": 0.13764624913971094,
+      "low": -0.34483353561314584,
+      "high": 0.6081389869896975
+     },
+     "noise": {
+      "gap": -0.3441156228492774,
+      "low": -0.82930200414651,
+      "high": 0.06882312456985547
+     },
+     "long": [
+      [
+       0,
+       69
+      ],
+      [
+       1,
+       69
+      ],
+      [
+       2,
+       63
+      ],
+      [
+       0,
+       69
+      ]
+     ]
+    },
+    {
+     "key": "parakeet-ultra",
+     "rate": 0.6194081211286993,
+     "low": 0.21366761498340445,
+     "high": 1.0803876371382561,
+     "errors": 9,
+     "words": 1453,
+     "strict": 4.40467997247075,
+     "noNumbers": 0.5838198498748958,
+     "noFlagged": 0.6194081211286993,
+     "spelled": 0.6194081211286993,
+     "versusStart": {
+      "gap": 0.13764624913971094,
+      "low": -0.28188865398167723,
+      "high": 0.5487062598326229,
+      "p": 0.5904,
+      "more": false
+     },
+     "quiet": {
+      "gap": 0.6194081211286993,
+      "low": 0,
+      "high": 1.2793404446978678
+     },
+     "noise": {
+      "gap": -0.06882312456985547,
+      "low": -0.6882312456985548,
+      "high": 0.5594503467141675
+     },
+     "long": [
+      [
+       0,
+       69
+      ],
+      [
+       2,
+       69
+      ],
+      [
+       0,
+       63
+      ],
+      [
+       0,
+       69
+      ]
+     ]
+    },
+    {
+     "key": "parakeet-v3-nouveau",
+     "rate": 1.5141087405368203,
+     "low": 0.8754208754208754,
+     "high": 2.2519893344562236,
+     "errors": 22,
+     "words": 1453,
+     "strict": 3.372333103922918,
+     "noNumbers": 1.3344453711426187,
+     "noFlagged": 1.5141087405368203,
+     "spelled": 1.5141087405368203,
+     "versusStart": {
+      "gap": 1.032346868547832,
+      "low": 0.40899098978619547,
+      "high": 1.774774333724985,
+      "p": 0.0018,
+      "more": true
+     },
+     "quiet": {
+      "gap": 1.307639366827254,
+      "low": -0.6198453901840282,
+      "high": 3.924416962035219
+     },
+     "noise": {
+      "gap": -1.1011699931176875,
+      "low": -1.8582563576072304,
+      "high": -0.4118050789293068
+     },
+     "long": [
+      [
+       0,
+       69
+      ],
+      [
+       2,
+       69
+      ],
+      [
+       1,
+       63
+      ],
+      [
+       0,
+       69
+      ]
+     ]
+    },
+    {
+     "key": "whisper-turbo",
+     "rate": 1.307639366827254,
+     "low": 0.4778156996587031,
+     "high": 2.361111111111111,
+     "errors": 19,
+     "words": 1453,
+     "strict": 6.813489332415692,
+     "noNumbers": 1.58465387823186,
+     "noFlagged": 1.307639366827254,
+     "spelled": 1.307639366827254,
+     "versusStart": {
+      "gap": 0.8258774948382657,
+      "low": 0.26737967914438504,
+      "high": 1.592797783933518,
+      "p": 0.0016,
+      "more": true
+     },
+     "quiet": {
+      "gap": 11.424638678596008,
+      "low": 8.310626702997276,
+      "high": 14.683465934681792
+     },
+     "noise": {
+      "gap": -0.5505849965588437,
+      "low": -1.825874773978065,
+      "high": 0.6949512124469794
+     },
+     "long": [
+      [
+       0,
+       69
+      ],
+      [
+       3,
+       69
+      ],
+      [
+       1,
+       63
+      ],
+      [
+       0,
+       69
+      ]
+     ]
+    },
+    {
+     "key": "whisper-q5",
+     "rate": 1.1011699931176875,
+     "low": 0.47585867533177667,
+     "high": 1.951260573211792,
+     "errors": 16,
+     "words": 1453,
+     "strict": 6.400550584996559,
+     "noNumbers": 1.3344453711426187,
+     "noFlagged": 1.1011699931176875,
+     "spelled": 1.1011699931176875,
+     "versusStart": {
+      "gap": 0.6194081211286993,
+      "low": 0.20380434782608695,
+      "high": 1.171605789110958,
+      "p": 0.0018,
+      "more": true
+     },
+     "quiet": {
+      "gap": 11.493461803165864,
+      "low": 8.493069656151992,
+      "high": 14.691328477297752
+     },
+     "noise": {
+      "gap": -0.27529249827942187,
+      "low": -1.375539485256042,
+      "high": 0.845680871429551
+     },
+     "long": [
+      [
+       0,
+       69
+      ],
+      [
+       1,
+       69
+      ],
+      [
+       1,
+       63
+      ],
+      [
+       0,
+       69
+      ]
+     ]
+    }
+   ],
+   "versus": {
+    "whisper-turbo": {
+     "gap": -0.8258774948382657,
+     "low": -1.592797783933518,
+     "high": -0.26737967914438504
+    },
+    "parakeet-ultra": {
+     "gap": -0.13764624913971094,
+     "low": -0.548706259832623,
+     "high": 0.28188865398167723
+    }
+   },
+   "secondary": {
+    "onePoint": true,
+    "ratio": {
+     "whisper-turbo": {
+      "ratio": 0.3684210526315789,
+      "low": 0.15789473684210525,
+      "high": 0.6363636363636364
+     },
+     "parakeet-ultra": {
+      "ratio": 0.7777777777777778,
+      "low": 0.25,
+      "high": 1.8
+     }
+    },
+    "corrected": true,
+    "oneByOne": true,
+    "unflagged": true,
+    "signs": {
+     "whisper-turbo": {
+      "more": 0,
+      "fewer": 7,
+      "p": 0.015625
+     },
+     "parakeet-ultra": {
+      "more": 2,
+      "fewer": 5,
+      "p": 0.453125
+     }
+    },
+    "noNames": {
+     "whisper-turbo": {
+      "gap": -0.9302325581395349,
+      "low": -1.796875,
+      "high": -0.301858419633991
+     },
+     "parakeet-ultra": {
+      "gap": -0.15503875968992248,
+      "low": -0.6187281360217796,
+      "high": 0.3177124702144559
+     }
+    },
+    "voices": [
+     {
+      "voice": "F1",
+      "words": 361,
+      "errors": {
+       "whisper-turbo": 10,
+       "whisper-q5": 10,
+       "parakeet-ultra": 3,
+       "parakeet-v3-nouveau": 7,
+       "nano": 6
+      }
+     },
+     {
+      "voice": "H1",
+      "words": 375,
+      "errors": {
+       "whisper-turbo": 0,
+       "whisper-q5": 0,
+       "parakeet-ultra": 4,
+       "parakeet-v3-nouveau": 4,
+       "nano": 0
+      }
+     },
+     {
+      "voice": "F2",
+      "words": 345,
+      "errors": {
+       "whisper-turbo": 2,
+       "whisper-q5": 2,
+       "parakeet-ultra": 0,
+       "parakeet-v3-nouveau": 6,
+       "nano": 0
+      }
+     },
+     {
+      "voice": "H2",
+      "words": 372,
+      "errors": {
+       "whisper-turbo": 7,
+       "whisper-q5": 4,
+       "parakeet-ultra": 2,
+       "parakeet-v3-nouveau": 5,
+       "nano": 1
+      }
+     }
+    ]
+   }
+  },
+  {
+   "code": "it",
+   "start": "nano",
+   "verdict": "within-margin",
+   "reviewed": false,
+   "rows": [
+    {
+     "key": "nano",
+     "rate": 0.6474820143884892,
+     "low": 0.21022389849268064,
+     "high": 1.2292118582791034,
+     "errors": 9,
+     "words": 1390,
+     "strict": 3.0215827338129495,
+     "noNumbers": 0.7679180887372014,
+     "noFlagged": 0.580130529369108,
+     "spelled": 0.6474820143884892,
+     "versusStart": null,
+     "quiet": {
+      "gap": 0.935251798561151,
+      "low": 0.2152080344332855,
+      "high": 1.766797462491608
+     },
+     "noise": {
+      "gap": 0.14388489208633093,
+      "low": -0.5673859535206801,
+      "high": 0.8577708786472248
+     },
+     "long": [
+      [
+       0,
+       61
+      ],
+      [
+       1,
+       65
+      ],
+      [
+       0,
+       67
+      ],
+      [
+       0,
+       64
+      ]
+     ]
+    },
+    {
+     "key": "parakeet-ultra",
+     "rate": 0.6474820143884892,
+     "low": 0.21535866460814013,
+     "high": 1.1747646036375168,
+     "errors": 9,
+     "words": 1390,
+     "strict": 4.532374100719425,
+     "noNumbers": 0.5119453924914675,
+     "noFlagged": 0.580130529369108,
+     "spelled": 0.6474820143884892,
+     "versusStart": {
+      "gap": 0,
+      "low": -0.5065123010130246,
+      "high": 0.5046863734679163,
+      "p": 1,
+      "more": false
+     },
+     "quiet": {
+      "gap": 1.9424460431654675,
+      "low": 1.1379800853485065,
+      "high": 2.8449943412486625
+     },
+     "noise": {
+      "gap": 0.3597122302158273,
+      "low": -0.2148997134670487,
+      "high": 0.9993040685224837
+     },
+     "long": [
+      [
+       0,
+       61
+      ],
+      [
+       1,
+       65
+      ],
+      [
+       0,
+       67
+      ],
+      [
+       0,
+       64
+      ]
+     ]
+    },
+    {
+     "key": "parakeet-v3-nouveau",
+     "rate": 1.4388489208633093,
+     "low": 0.78125,
+     "high": 2.204836415362731,
+     "errors": 20,
+     "words": 1390,
+     "strict": 4.244604316546763,
+     "noNumbers": 1.1945392491467577,
+     "noFlagged": 1.305293691080493,
+     "spelled": 1.4388489208633093,
+     "versusStart": {
+      "gap": 0.7913669064748201,
+      "low": 0.07209675475649766,
+      "high": 1.5691868758915835,
+      "p": 0.14,
+      "more": false
+     },
+     "quiet": {
+      "gap": 1.1510791366906474,
+      "low": 0.28245113570041813,
+      "high": 2.0336605890603088
+     },
+     "noise": {
+      "gap": -0.3597122302158273,
+      "low": -1.158580738595221,
+      "high": 0.426143935355689
+     },
+     "long": [
+      [
+       0,
+       61
+      ],
+      [
+       2,
+       65
+      ],
+      [
+       0,
+       67
+      ],
+      [
+       1,
+       64
+      ]
+     ]
+    },
+    {
+     "key": "whisper-turbo",
+     "rate": 1.2949640287769784,
+     "low": 0.4294840876064897,
+     "high": 2.308814931278192,
+     "errors": 18,
+     "words": 1390,
+     "strict": 5.39568345323741,
+     "noNumbers": 1.2798634812286689,
+     "noFlagged": 1.305293691080493,
+     "spelled": 1.2949640287769784,
+     "versusStart": {
+      "gap": 0.6474820143884892,
+      "low": -0.2180232558139535,
+      "high": 1.6642547033285093,
+      "p": 0.5874,
+      "more": false
+     },
+     "quiet": {
+      "gap": 4.892086330935252,
+      "low": 2.9618774599909363,
+      "high": 6.903978596482244
+     },
+     "noise": {
+      "gap": 0.07194244604316546,
+      "low": -0.9142698160480381,
+      "high": 1.0271460014673515
+     },
+     "long": [
+      [
+       0,
+       61
+      ],
+      [
+       1,
+       65
+      ],
+      [
+       0,
+       67
+      ],
+      [
+       3,
+       64
+      ]
+     ]
+    },
+    {
+     "key": "whisper-q5",
+     "rate": 1.2949640287769784,
+     "low": 0.4294840876064897,
+     "high": 2.308814931278192,
+     "errors": 18,
+     "words": 1390,
+     "strict": 5.39568345323741,
+     "noNumbers": 1.2798634812286689,
+     "noFlagged": 1.305293691080493,
+     "spelled": 1.2949640287769784,
+     "versusStart": {
+      "gap": 0.6474820143884892,
+      "low": -0.2180232558139535,
+      "high": 1.6642547033285093,
+      "p": 0.5874,
+      "more": false
+     },
+     "quiet": {
+      "gap": 5.0359712230215825,
+      "low": 3.0956966608138976,
+      "high": 7.029014097685733
+     },
+     "noise": {
+      "gap": 0.07194244604316546,
+      "low": -0.9299164979523872,
+      "high": 1.0563752756312197
+     },
+     "long": [
+      [
+       1,
+       61
+      ],
+      [
+       1,
+       65
+      ],
+      [
+       0,
+       67
+      ],
+      [
+       3,
+       64
+      ]
+     ]
+    }
+   ],
+   "versus": {
+    "whisper-turbo": {
+     "gap": -0.6474820143884892,
+     "low": -1.6642547033285093,
+     "high": 0.2180232558139535
+    },
+    "parakeet-ultra": {
+     "gap": 0,
+     "low": -0.5046863734679163,
+     "high": 0.5065123010130246
+    }
+   },
+   "secondary": {
+    "onePoint": true,
+    "ratio": {
+     "whisper-turbo": {
+      "ratio": 0.5,
+      "low": 0.15,
+      "high": 1.4
+     },
+     "parakeet-ultra": {
+      "ratio": 1,
+      "low": 0.35714285714285715,
+      "high": 2.5
+     }
+    },
+    "corrected": true,
+    "oneByOne": true,
+    "unflagged": true,
+    "signs": {
+     "whisper-turbo": {
+      "more": 4,
+      "fewer": 6,
+      "p": 0.75390625
+     },
+     "parakeet-ultra": {
+      "more": 4,
+      "fewer": 4,
+      "p": 1
+     }
+    },
+    "noNames": {
+     "whisper-turbo": {
+      "gap": -0.5695687550854354,
+      "low": -1.7017828200972447,
+      "high": 0.40551500405515006
+     },
+     "parakeet-ultra": {
+      "gap": 0.08136696501220504,
+      "low": -0.4838709677419355,
+      "high": 0.6482982171799028
+     }
+    },
+    "voices": [
+     {
+      "voice": "F1",
+      "words": 342,
+      "errors": {
+       "whisper-turbo": 1,
+       "whisper-q5": 1,
+       "parakeet-ultra": 2,
+       "parakeet-v3-nouveau": 6,
+       "nano": 1
+      }
+     },
+     {
+      "voice": "H1",
+      "words": 353,
+      "errors": {
+       "whisper-turbo": 3,
+       "whisper-q5": 3,
+       "parakeet-ultra": 0,
+       "parakeet-v3-nouveau": 3,
+       "nano": 0
+      }
+     },
+     {
+      "voice": "F2",
+      "words": 349,
+      "errors": {
+       "whisper-turbo": 6,
+       "whisper-q5": 6,
+       "parakeet-ultra": 4,
+       "parakeet-v3-nouveau": 3,
+       "nano": 2
+      }
+     },
+     {
+      "voice": "H2",
+      "words": 346,
+      "errors": {
+       "whisper-turbo": 8,
+       "whisper-q5": 8,
+       "parakeet-ultra": 3,
+       "parakeet-v3-nouveau": 8,
+       "nano": 6
+      }
+     }
+    ]
+   }
+  },
+  {
+   "code": "pt-BR",
+   "start": "nano",
+   "verdict": "within-margin",
+   "reviewed": false,
+   "rows": [
+    {
+     "key": "nano",
+     "rate": 1.021798365122616,
+     "low": 0.5301436414624834,
+     "high": 1.6282225237449117,
+     "errors": 15,
+     "words": 1468,
+     "strict": 4.836512261580381,
+     "noNumbers": 1.2468827930174564,
+     "noFlagged": 0.7790368271954674,
+     "spelled": 1.021798365122616,
+     "versusStart": null,
+     "quiet": {
+      "gap": 0,
+      "low": -0.4084411164057182,
+      "high": 0.34223134839151265
+     },
+     "noise": {
+      "gap": -0.0681198910081744,
+      "low": -0.5460750853242321,
+      "high": 0.3453098332614248
+     },
+     "long": [
+      [
+       0,
+       67
+      ],
+      [
+       0,
+       65
+      ],
+      [
+       2,
+       67
+      ],
+      [
+       0,
+       64
+      ]
+     ]
+    },
+    {
+     "key": "parakeet-ultra",
+     "rate": 1.0899182561307903,
+     "low": 0.558600943271614,
+     "high": 1.6783663245356788,
+     "errors": 16,
+     "words": 1468,
+     "strict": 7.220708446866485,
+     "noNumbers": 1.2468827930174564,
+     "noFlagged": 0.7790368271954674,
+     "spelled": 1.0899182561307903,
+     "versusStart": {
+      "gap": 0.0681198910081744,
+      "low": -0.4067796610169492,
+      "high": 0.47978067169294036,
+      "p": 0.8744,
+      "more": false
+     },
+     "quiet": {
+      "gap": 0.4087193460490463,
+      "low": 0,
+      "high": 0.8801624915368991
+     },
+     "noise": {
+      "gap": 0.8174386920980926,
+      "low": 0.2012072434607646,
+      "high": 1.592797783933518
+     },
+     "long": [
+      [
+       0,
+       67
+      ],
+      [
+       2,
+       65
+      ],
+      [
+       2,
+       67
+      ],
+      [
+       2,
+       64
+      ]
+     ]
+    },
+    {
+     "key": "parakeet-v3-nouveau",
+     "rate": 2.111716621253406,
+     "low": 1.3386880856760375,
+     "high": 2.985074626865672,
+     "errors": 31,
+     "words": 1468,
+     "strict": 8.446866485013624,
+     "noNumbers": 2.3275145469659186,
+     "noFlagged": 1.841359773371105,
+     "spelled": 2.043596730245232,
+     "versusStart": {
+      "gap": 1.0899182561307903,
+      "low": 0.3424657534246575,
+      "high": 1.8754186202277294,
+      "p": 0.012,
+      "more": true
+     },
+     "quiet": {
+      "gap": 0,
+      "low": -0.8152173913043478,
+      "high": 0.7549759780370625
+     },
+     "noise": {
+      "gap": -0.5449591280653951,
+      "low": -1.2995896032831737,
+      "high": 0.2031144211238998
+     },
+     "long": [
+      [
+       0,
+       67
+      ],
+      [
+       2,
+       65
+      ],
+      [
+       1,
+       67
+      ],
+      [
+       1,
+       64
+      ]
+     ]
+    },
+    {
+     "key": "whisper-turbo",
+     "rate": 2.1798365122615806,
+     "low": 1.1280129813629114,
+     "high": 3.494097217731911,
+     "errors": 32,
+     "words": 1468,
+     "strict": 8.787465940054496,
+     "noNumbers": 2.2443890274314215,
+     "noFlagged": 1.9830028328611897,
+     "spelled": 2.111716621253406,
+     "versusStart": {
+      "gap": 1.1580381471389645,
+      "low": 0.20201680329540356,
+      "high": 2.3384171249352703,
+      "p": 0.0364,
+      "more": true
+     },
+     "quiet": {
+      "gap": 9.60490463215259,
+      "low": 6.4471344176982655,
+      "high": 13.064440991619785
+     },
+     "noise": {
+      "gap": -0.3405994550408719,
+      "low": -1.314878892733564,
+      "high": 0.6056629552591867
+     },
+     "long": [
+      [
+       0,
+       67
+      ],
+      [
+       2,
+       65
+      ],
+      [
+       0,
+       67
+      ],
+      [
+       1,
+       64
+      ]
+     ]
+    },
+    {
+     "key": "whisper-q5",
+     "rate": 2.111716621253406,
+     "low": 1.1830201809324983,
+     "high": 3.2011134307585247,
+     "errors": 31,
+     "words": 1468,
+     "strict": 8.719346049046322,
+     "noNumbers": 2.3275145469659186,
+     "noFlagged": 1.9121813031161472,
+     "spelled": 2.043596730245232,
+     "versusStart": {
+      "gap": 1.0899182561307903,
+      "low": 0.33421344323625796,
+      "high": 1.9808743169398908,
+      "p": 0.012,
+      "more": true
+     },
+     "quiet": {
+      "gap": 10.217983651226158,
+      "low": 6.816554002226548,
+      "high": 13.861419452847034
+     },
+     "noise": {
+      "gap": -0.4087193460490463,
+      "low": -1.1897056759549975,
+      "high": 0.34318269192215783
+     },
+     "long": [
+      [
+       0,
+       67
+      ],
+      [
+       0,
+       65
+      ],
+      [
+       0,
+       67
+      ],
+      [
+       1,
+       64
+      ]
+     ]
+    }
+   ],
+   "versus": {
+    "whisper-turbo": {
+     "gap": -1.1580381471389645,
+     "low": -2.338417124935271,
+     "high": -0.2020168032954036
+    },
+    "parakeet-ultra": {
+     "gap": -0.0681198910081744,
+     "low": -0.47978067169294036,
+     "high": 0.4067796610169492
+    }
+   },
+   "secondary": {
+    "onePoint": true,
+    "ratio": {
+     "whisper-turbo": {
+      "ratio": 0.46875,
+      "low": 0.25,
+      "high": 0.8620689655172413
+     },
+     "parakeet-ultra": {
+      "ratio": 0.9375,
+      "low": 0.6,
+      "high": 1.5
+     }
+    },
+    "corrected": true,
+    "oneByOne": true,
+    "unflagged": true,
+    "signs": {
+     "whisper-turbo": {
+      "more": 4,
+      "fewer": 11,
+      "p": 0.11846923828125
+     },
+     "parakeet-ultra": {
+      "more": 3,
+      "fewer": 5,
+      "p": 0.7265625
+     }
+    },
+    "noNames": {
+     "whisper-turbo": {
+      "gap": -1.2355212355212355,
+      "low": -2.558139534883721,
+      "high": -0.15503875968992248
+     },
+     "parakeet-ultra": {
+      "gap": 0.07722007722007722,
+      "low": -0.373720090627332,
+      "high": 0.5490196078431373
+     }
+    },
+    "voices": [
+     {
+      "voice": "F1",
+      "words": 364,
+      "errors": {
+       "whisper-turbo": 6,
+       "whisper-q5": 7,
+       "parakeet-ultra": 3,
+       "parakeet-v3-nouveau": 2,
+       "nano": 4
+      }
+     },
+     {
+      "voice": "H1",
+      "words": 371,
+      "errors": {
+       "whisper-turbo": 16,
+       "whisper-q5": 12,
+       "parakeet-ultra": 3,
+       "parakeet-v3-nouveau": 11,
+       "nano": 2
+      }
+     },
+     {
+      "voice": "F2",
+      "words": 346,
+      "errors": {
+       "whisper-turbo": 5,
+       "whisper-q5": 5,
+       "parakeet-ultra": 7,
+       "parakeet-v3-nouveau": 10,
+       "nano": 5
+      }
+     },
+     {
+      "voice": "H2",
+      "words": 387,
+      "errors": {
+       "whisper-turbo": 5,
+       "whisper-q5": 7,
+       "parakeet-ultra": 3,
+       "parakeet-v3-nouveau": 8,
+       "nano": 4
+      }
+     }
+    ]
+   }
+  },
+  {
+   "code": "nl",
+   "start": "nano",
+   "verdict": "within-margin",
+   "reviewed": false,
+   "rows": [
+    {
+     "key": "nano",
+     "rate": 1.4198782961460445,
+     "low": 0.6807351940095303,
+     "high": 2.2479564032697548,
+     "errors": 21,
+     "words": 1479,
+     "strict": 3.8539553752535496,
+     "noNumbers": 1.597444089456869,
+     "noFlagged": 1.440329218106996,
+     "spelled": 1.4198782961460445,
+     "versusStart": null,
+     "quiet": {
+      "gap": 0.2704530087897228,
+      "low": -0.6085295627279889,
+      "high": 1.147098515519568
+     },
+     "noise": {
+      "gap": 0,
+      "low": -0.7518796992481203,
+      "high": 0.7348029392117569
+     },
+     "long": [
+      [
+       0,
+       62
+      ],
+      [
+       0,
+       70
+      ],
+      [
+       0,
+       64
+      ],
+      [
+       0,
+       65
+      ]
+     ]
+    },
+    {
+     "key": "parakeet-ultra",
+     "rate": 2.501690331304936,
+     "low": 1.5710382513661203,
+     "high": 3.5278357937946145,
+     "errors": 37,
+     "words": 1479,
+     "strict": 5.003380662609872,
+     "noNumbers": 2.635782747603834,
+     "noFlagged": 2.5377229080932784,
+     "spelled": 2.501690331304936,
+     "versusStart": {
+      "gap": 1.0818120351588911,
+      "low": 0.13253371893062538,
+      "high": 2.1206096752816435,
+      "p": 0.1086,
+      "more": false
+     },
+     "quiet": {
+      "gap": 1.0141987829614605,
+      "low": 0.2054794520547945,
+      "high": 1.8024032042723632
+     },
+     "noise": {
+      "gap": 0,
+      "low": -0.7412398921832885,
+      "high": 0.7323812694185526
+     },
+     "long": [
+      [
+       0,
+       62
+      ],
+      [
+       0,
+       70
+      ],
+      [
+       0,
+       64
+      ],
+      [
+       0,
+       65
+      ]
+     ]
+    },
+    {
+     "key": "parakeet-v3-nouveau",
+     "rate": 3.3806626098715347,
+     "low": 2.3904382470119523,
+     "high": 4.468592950993828,
+     "errors": 50,
+     "words": 1479,
+     "strict": 5.611899932386748,
+     "noNumbers": 3.3546325878594248,
+     "noFlagged": 3.3607681755829906,
+     "spelled": 3.3806626098715347,
+     "versusStart": {
+      "gap": 1.9607843137254901,
+      "low": 1.0183299389002036,
+      "high": 2.984109624292331,
+      "p": 0.0004,
+      "more": true
+     },
+     "quiet": {
+      "gap": 1.2846517917511833,
+      "low": 0.274720560839298,
+      "high": 2.3365266879904034
+     },
+     "noise": {
+      "gap": -1.0141987829614605,
+      "low": -1.8230925050641458,
+      "high": -0.2042205582028591
+     },
+     "long": [
+      [
+       0,
+       62
+      ],
+      [
+       1,
+       70
+      ],
+      [
+       1,
+       64
+      ],
+      [
+       0,
+       65
+      ]
+     ]
+    },
+    {
+     "key": "whisper-turbo",
+     "rate": 2.028397565922921,
+     "low": 0.958904109589041,
+     "high": 3.2863849765258215,
+     "errors": 30,
+     "words": 1479,
+     "strict": 5.882352941176471,
+     "noNumbers": 1.9968051118210863,
+     "noFlagged": 1.989026063100137,
+     "spelled": 2.028397565922921,
+     "versusStart": {
+      "gap": 0.6085192697768763,
+      "low": -0.5494599901816397,
+      "high": 1.8944840279870963,
+      "p": 0.7288,
+      "more": false
+     },
+     "quiet": {
+      "gap": 12.57606490872211,
+      "low": 9.414830357797367,
+      "high": 15.980477041737034
+     },
+     "noise": {
+      "gap": 1.555104800540906,
+      "low": -0.46885465505693236,
+      "high": 4.229195088676671
+     },
+     "long": [
+      [
+       0,
+       62
+      ],
+      [
+       0,
+       70
+      ],
+      [
+       0,
+       64
+      ],
+      [
+       0,
+       65
+      ]
+     ]
+    },
+    {
+     "key": "whisper-q5",
+     "rate": 1.7579445571331982,
+     "low": 0.8742434431741762,
+     "high": 2.7777777777777777,
+     "errors": 26,
+     "words": 1479,
+     "strict": 5.476673427991886,
+     "noNumbers": 2.07667731629393,
+     "noFlagged": 1.7146776406035664,
+     "spelled": 1.7579445571331982,
+     "versusStart": {
+      "gap": 0.3380662609871535,
+      "low": -0.6793593717672095,
+      "high": 1.3708019191226868,
+      "p": 0.7288,
+      "more": false
+     },
+     "quiet": {
+      "gap": 13.184584178498985,
+      "low": 10.013436403696415,
+      "high": 16.59810732910148
+     },
+     "noise": {
+      "gap": 1.4198782961460445,
+      "low": -0.20325547747002892,
+      "high": 3.830221887282022
+     },
+     "long": [
+      [
+       0,
+       62
+      ],
+      [
+       0,
+       70
+      ],
+      [
+       2,
+       64
+      ],
+      [
+       0,
+       65
+      ]
+     ]
+    }
+   ],
+   "versus": {
+    "whisper-turbo": {
+     "gap": -0.6085192697768763,
+     "low": -1.8944840279870967,
+     "high": 0.5494599901816396
+    },
+    "parakeet-ultra": {
+     "gap": -1.0818120351588911,
+     "low": -2.1206096752816435,
+     "high": -0.13253371893062543
+    }
+   },
+   "secondary": {
+    "onePoint": true,
+    "ratio": {
+     "whisper-turbo": {
+      "ratio": 0.7,
+      "low": 0.3333333333333333,
+      "high": 1.4736842105263157
+     },
+     "parakeet-ultra": {
+      "ratio": 0.5675675675675675,
+      "low": 0.2894736842105263,
+      "high": 0.9444444444444444
+     }
+    },
+    "corrected": true,
+    "oneByOne": true,
+    "unflagged": true,
+    "signs": {
+     "whisper-turbo": {
+      "more": 8,
+      "fewer": 10,
+      "p": 0.8145294189453125
+     },
+     "parakeet-ultra": {
+      "more": 6,
+      "fewer": 18,
+      "p": 0.022655844688415527
+     }
+    },
+    "noNames": {
+     "whisper-turbo": {
+      "gap": -0.6838905775075987,
+      "low": -2.0737327188940093,
+      "high": 0.5319148936170213
+     },
+     "parakeet-ultra": {
+      "gap": -0.6838905775075987,
+      "low": -1.7557587226424227,
+      "high": 0.3110419906687403
+     }
+    },
+    "voices": [
+     {
+      "voice": "F1",
+      "words": 366,
+      "errors": {
+       "whisper-turbo": 11,
+       "whisper-q5": 6,
+       "parakeet-ultra": 9,
+       "parakeet-v3-nouveau": 13,
+       "nano": 10
+      }
+     },
+     {
+      "voice": "H1",
+      "words": 373,
+      "errors": {
+       "whisper-turbo": 7,
+       "whisper-q5": 7,
+       "parakeet-ultra": 11,
+       "parakeet-v3-nouveau": 14,
+       "nano": 10
+      }
+     },
+     {
+      "voice": "F2",
+      "words": 370,
+      "errors": {
+       "whisper-turbo": 9,
+       "whisper-q5": 9,
+       "parakeet-ultra": 6,
+       "parakeet-v3-nouveau": 7,
+       "nano": 0
+      }
+     },
+     {
+      "voice": "H2",
+      "words": 370,
+      "errors": {
+       "whisper-turbo": 3,
+       "whisper-q5": 4,
+       "parakeet-ultra": 11,
+       "parakeet-v3-nouveau": 16,
+       "nano": 1
+      }
+     }
+    ]
+   }
+  },
+  {
+   "code": "pl",
+   "start": "nano",
+   "verdict": "within-margin",
+   "reviewed": false,
+   "rows": [
+    {
+     "key": "nano",
+     "rate": 1.4642549526270456,
+     "low": 0.7048303034063412,
+     "high": 2.297872340425532,
+     "errors": 17,
+     "words": 1161,
+     "strict": 4.220499569336779,
+     "noNumbers": 1.6684045881126173,
+     "noFlagged": 1.2411347517730495,
+     "spelled": 1.4642549526270456,
+     "versusStart": null,
+     "quiet": {
+      "gap": 1.205857019810508,
+      "low": 0.2575107296137339,
+      "high": 2.1739603435879964
+     },
+     "noise": {
+      "gap": 0.4306632213608958,
+      "low": -0.34782608695652173,
+      "high": 1.2523109856962138
+     },
+     "long": [
+      [
+       2,
+       53
+      ],
+      [
+       1,
+       56
+      ],
+      [
+       0,
+       53
+      ],
+      [
+       2,
+       58
+      ]
+     ]
+    },
+    {
+     "key": "parakeet-ultra",
+     "rate": 2.153316106804479,
+     "low": 1.2831479897348161,
+     "high": 3.140916808149406,
+     "errors": 25,
+     "words": 1161,
+     "strict": 7.407407407407407,
+     "noNumbers": 2.0855057351407718,
+     "noFlagged": 1.8617021276595744,
+     "spelled": 2.153316106804479,
+     "versusStart": {
+      "gap": 0.6890611541774333,
+      "low": -0.3490477605798029,
+      "high": 1.7767627646245834,
+      "p": 0.7218,
+      "more": false
+     },
+     "quiet": {
+      "gap": 1.7226528854435832,
+      "low": 0.6920415224913494,
+      "high": 2.787566989157925
+     },
+     "noise": {
+      "gap": 0.602928509905254,
+      "low": -0.08453085376162299,
+      "high": 1.2909055935814127
+     },
+     "long": [
+      [
+       2,
+       53
+      ],
+      [
+       1,
+       56
+      ],
+      [
+       0,
+       53
+      ],
+      [
+       0,
+       58
+      ]
+     ]
+    },
+    {
+     "key": "parakeet-v3-nouveau",
+     "rate": 3.1869078380706286,
+     "low": 2.0425097698653927,
+     "high": 4.517823561260715,
+     "errors": 37,
+     "words": 1161,
+     "strict": 6.890611541774333,
+     "noNumbers": 3.0239833159541187,
+     "noFlagged": 2.925531914893617,
+     "spelled": 3.1869078380706286,
+     "versusStart": {
+      "gap": 1.7226528854435832,
+      "low": 0.5181235386946939,
+      "high": 3.0434782608695654,
+      "p": 0.0152,
+      "more": true
+     },
+     "quiet": {
+      "gap": 1.8949181739879415,
+      "low": 0.4306632213608958,
+      "high": 3.362088037839487
+     },
+     "noise": {
+      "gap": -0.08613264427217916,
+      "low": -1.4899211218229622,
+      "high": 1.1414526228664903
+     },
+     "long": [
+      [
+       2,
+       53
+      ],
+      [
+       1,
+       56
+      ],
+      [
+       0,
+       53
+      ],
+      [
+       1,
+       58
+      ]
+     ]
+    },
+    {
+     "key": "whisper-turbo",
+     "rate": 1.3781223083548666,
+     "low": 0.7725321888412017,
+     "high": 2.049530315969257,
+     "errors": 16,
+     "words": 1161,
+     "strict": 8.09646856158484,
+     "noNumbers": 1.5641293013555788,
+     "noFlagged": 1.2411347517730495,
+     "spelled": 1.3781223083548666,
+     "versusStart": {
+      "gap": -0.08613264427217916,
+      "low": -0.7874188121406015,
+      "high": 0.5932329178706457,
+      "p": 1,
+      "more": false
+     },
+     "quiet": {
+      "gap": 11.627906976744185,
+      "low": 8.474250325945242,
+      "high": 15.095986038394415
+     },
+     "noise": {
+      "gap": 0.7751937984496124,
+      "low": -0.08787346221441125,
+      "high": 1.7301038062283738
+     },
+     "long": [
+      [
+       1,
+       53
+      ],
+      [
+       0,
+       56
+      ],
+      [
+       0,
+       53
+      ],
+      [
+       1,
+       58
+      ]
+     ]
+    },
+    {
+     "key": "whisper-q5",
+     "rate": 1.2919896640826873,
+     "low": 0.6926406926406926,
+     "high": 1.9524617996604414,
+     "errors": 15,
+     "words": 1161,
+     "strict": 8.09646856158484,
+     "noNumbers": 1.4598540145985401,
+     "noFlagged": 1.1524822695035462,
+     "spelled": 1.2919896640826873,
+     "versusStart": {
+      "gap": -0.17226528854435832,
+      "low": -0.8628127696289906,
+      "high": 0.4366812227074236,
+      "p": 1,
+      "more": false
+     },
+     "quiet": {
+      "gap": 12.058570198105082,
+      "low": 8.650437562212637,
+      "high": 16.00338879138845
+     },
+     "noise": {
+      "gap": 1.2919896640826873,
+      "low": 0.2561912894961571,
+      "high": 2.4390243902439024
+     },
+     "long": [
+      [
+       1,
+       53
+      ],
+      [
+       1,
+       56
+      ],
+      [
+       0,
+       53
+      ],
+      [
+       2,
+       58
+      ]
+     ]
+    }
+   ],
+   "versus": {
+    "whisper-turbo": {
+     "gap": 0.08613264427217916,
+     "low": -0.5932329178706459,
+     "high": 0.7874188121406013
+    },
+    "parakeet-ultra": {
+     "gap": -0.6890611541774333,
+     "low": -1.776762764624585,
+     "high": 0.3490477605798028
+    }
+   },
+   "secondary": {
+    "onePoint": true,
+    "ratio": {
+     "whisper-turbo": {
+      "ratio": 1.0625,
+      "low": 0.6153846153846154,
+      "high": 1.75
+     },
+     "parakeet-ultra": {
+      "ratio": 0.68,
+      "low": 0.3333333333333333,
+      "high": 1.25
+     }
+    },
+    "corrected": true,
+    "oneByOne": true,
+    "unflagged": true,
+    "signs": {
+     "whisper-turbo": {
+      "more": 8,
+      "fewer": 8,
+      "p": 1
+     },
+     "parakeet-ultra": {
+      "more": 8,
+      "fewer": 13,
+      "p": 0.38331031799316406
+     }
+    },
+    "noNames": {
+     "whisper-turbo": {
+      "gap": 0,
+      "low": -0.6883158548765475,
+      "high": 0.770026867235721
+     },
+     "parakeet-ultra": {
+      "gap": -0.5888125613346418,
+      "low": -1.7509727626459144,
+      "high": 0.5797241611302664
+     }
+    },
+    "voices": [
+     {
+      "voice": "F1",
+      "words": 291,
+      "errors": {
+       "whisper-turbo": 2,
+       "whisper-q5": 2,
+       "parakeet-ultra": 8,
+       "parakeet-v3-nouveau": 7,
+       "nano": 8
+      }
+     },
+     {
+      "voice": "H1",
+      "words": 291,
+      "errors": {
+       "whisper-turbo": 6,
+       "whisper-q5": 6,
+       "parakeet-ultra": 4,
+       "parakeet-v3-nouveau": 5,
+       "nano": 2
+      }
+     },
+     {
+      "voice": "F2",
+      "words": 285,
+      "errors": {
+       "whisper-turbo": 4,
+       "whisper-q5": 3,
+       "parakeet-ultra": 7,
+       "parakeet-v3-nouveau": 9,
+       "nano": 4
+      }
+     },
+     {
+      "voice": "H2",
+      "words": 294,
+      "errors": {
+       "whisper-turbo": 4,
+       "whisper-q5": 4,
+       "parakeet-ultra": 6,
+       "parakeet-v3-nouveau": 16,
+       "nano": 3
+      }
+     }
+    ]
+   }
+  },
+  {
+   "code": "uk",
+   "start": "parakeet-ultra",
+   "verdict": "within-margin",
+   "reviewed": false,
+   "rows": [
+    {
+     "key": "parakeet-ultra",
+     "rate": 2.584670231729055,
+     "low": 1.511077560686797,
+     "high": 3.8530507053368845,
+     "errors": 29,
+     "words": 1122,
+     "strict": 6.862745098039215,
+     "noNumbers": 2.813852813852814,
+     "noFlagged": 2.436823104693141,
+     "spelled": 2.584670231729055,
+     "versusStart": null,
+     "quiet": {
+      "gap": 2.4955436720142603,
+      "low": 0.8857395925597874,
+      "high": 4.2727272727272725
+     },
+     "noise": {
+      "gap": 1.9607843137254901,
+      "low": 0.3561887800534283,
+      "high": 3.8121412996280832
+     },
+     "long": [
+      [
+       2,
+       52
+      ],
+      [
+       2,
+       54
+      ],
+      [
+       3,
+       50
+      ],
+      [
+       0,
+       52
+      ]
+     ]
+    },
+    {
+     "key": "parakeet-v3-nouveau",
+     "rate": 3.7433155080213902,
+     "low": 2.242102238937911,
+     "high": 5.565494043546313,
+     "errors": 42,
+     "words": 1122,
+     "strict": 4.723707664884135,
+     "noNumbers": 3.896103896103896,
+     "noFlagged": 3.6101083032490973,
+     "spelled": 3.7433155080213902,
+     "versusStart": {
+      "gap": 1.1586452762923352,
+      "low": 0,
+      "high": 2.4866785079928952,
+      "p": 0.0612,
+      "more": false
+     },
+     "quiet": {
+      "gap": 1.0695187165775402,
+      "low": -1.0535557506584723,
+      "high": 3.043867502238138
+     },
+     "noise": {
+      "gap": 1.7825311942959001,
+      "low": -0.3584309754568687,
+      "high": 4.079874965652164
+     },
+     "long": [
+      [
+       4,
+       52
+      ],
+      [
+       2,
+       54
+      ],
+      [
+       6,
+       50
+      ],
+      [
+       0,
+       52
+      ]
+     ]
+    },
+    {
+     "key": "whisper-turbo",
+     "rate": 5.080213903743315,
+     "low": 3.54924578527063,
+     "high": 6.784180302076778,
+     "errors": 57,
+     "words": 1122,
+     "strict": 11.58645276292335,
+     "noNumbers": 5.9523809523809526,
+     "noFlagged": 4.963898916967509,
+     "spelled": 5.080213903743315,
+     "versusStart": {
+      "gap": 2.4955436720142603,
+      "low": 0.9098561800944267,
+      "high": 4.181494661921708,
+      "p": 0.006,
+      "more": true
+     },
+     "quiet": {
+      "gap": 14.438502673796792,
+      "low": 10.60063469811031,
+      "high": 18.509031322284024
+     },
+     "noise": {
+      "gap": 4.81283422459893,
+      "low": 2.7050199822170833,
+      "high": 7.059874888293119
+     },
+     "long": [
+      [
+       2,
+       52
+      ],
+      [
+       5,
+       54
+      ],
+      [
+       7,
+       50
+      ],
+      [
+       0,
+       52
+      ]
+     ]
+    },
+    {
+     "key": "whisper-q5",
+     "rate": 4.991087344028521,
+     "low": 3.5198099533575276,
+     "high": 6.594399277326106,
+     "errors": 56,
+     "words": 1122,
+     "strict": 11.58645276292335,
+     "noNumbers": 5.8441558441558445,
+     "noFlagged": 4.873646209386282,
+     "spelled": 4.991087344028521,
+     "versusStart": {
+      "gap": 2.406417112299465,
+      "low": 0.8825930751497094,
+      "high": 4.057734955482775,
+      "p": 0.006,
+      "more": true
+     },
+     "quiet": {
+      "gap": 14.973262032085561,
+      "low": 10.841176627911864,
+      "high": 19.439425296820716
+     },
+     "noise": {
+      "gap": 4.991087344028521,
+      "low": 2.6954177897574123,
+      "high": 7.441089580298356
+     },
+     "long": [
+      [
+       4,
+       52
+      ],
+      [
+       5,
+       54
+      ],
+      [
+       7,
+       50
+      ],
+      [
+       0,
+       52
+      ]
+     ]
+    }
+   ],
+   "versus": {
+    "whisper-turbo": {
+     "gap": -2.4955436720142603,
+     "low": -4.181494661921708,
+     "high": -0.9098561800944276
+    }
+   },
+   "secondary": {
+    "onePoint": true,
+    "ratio": {
+     "whisper-turbo": {
+      "ratio": 0.5087719298245614,
+      "low": 0.30434782608695654,
+      "high": 0.7777777777777778
+     }
+    },
+    "corrected": true,
+    "oneByOne": true,
+    "unflagged": true,
+    "signs": {
+     "whisper-turbo": {
+      "more": 10,
+      "fewer": 23,
+      "p": 0.03508203336969018
+     }
+    },
+    "noNames": {
+     "whisper-turbo": {
+      "gap": -2.026342451874367,
+      "low": -3.7267863404127426,
+      "high": -0.4127860585362741
+     }
+    },
+    "voices": [
+     {
+      "voice": "F1",
+      "words": 275,
+      "errors": {
+       "whisper-turbo": 9,
+       "whisper-q5": 10,
+       "parakeet-ultra": 3,
+       "parakeet-v3-nouveau": 5
+      }
+     },
+     {
+      "voice": "H1",
+      "words": 284,
+      "errors": {
+       "whisper-turbo": 19,
+       "whisper-q5": 17,
+       "parakeet-ultra": 7,
+       "parakeet-v3-nouveau": 18
+      }
+     },
+     {
+      "voice": "F2",
+      "words": 282,
+      "errors": {
+       "whisper-turbo": 20,
+       "whisper-q5": 18,
+       "parakeet-ultra": 14,
+       "parakeet-v3-nouveau": 18
+      }
+     },
+     {
+      "voice": "H2",
+      "words": 281,
+      "errors": {
+       "whisper-turbo": 9,
+       "whisper-q5": 11,
+       "parakeet-ultra": 5,
+       "parakeet-v3-nouveau": 1
+      }
+     }
+    ]
+   }
+  },
+  {
+   "code": "ru",
+   "start": "gigaam",
+   "verdict": "within-margin",
+   "reviewed": false,
+   "rows": [
+    {
+     "key": "parakeet-ultra",
+     "rate": 0.8787346221441125,
+     "low": 0.3527336860670194,
+     "high": 1.4991181657848325,
+     "errors": 10,
+     "words": 1138,
+     "strict": 3.7785588752196837,
+     "noNumbers": 0.9594882729211087,
+     "noFlagged": 0.8787346221441125,
+     "spelled": 0.8787346221441125,
+     "versusStart": {
+      "gap": 0.43936731107205623,
+      "low": -0.26455026455026454,
+      "high": 1.1669921008612107,
+      "p": 0.28,
+      "more": false
+     },
+     "quiet": {
+      "gap": 2.460456942003515,
+      "low": 1.3297577879124813,
+      "high": 3.7952897538739983
+     },
+     "noise": {
+      "gap": 2.0210896309314585,
+      "low": 0.9734083304668689,
+      "high": 3.1623931623931623
+     },
+     "long": [
+      [
+       1,
+       51
+      ],
+      [
+       1,
+       55
+      ],
+      [
+       0,
+       51
+      ],
+      [
+       0,
+       55
+      ]
+     ]
+    },
+    {
+     "key": "parakeet-v3-nouveau",
+     "rate": 1.5817223198594024,
+     "low": 0.8480868750429821,
+     "high": 2.4302508375837584,
+     "errors": 18,
+     "words": 1138,
+     "strict": 3.4270650263620386,
+     "noNumbers": 1.5991471215351811,
+     "noFlagged": 1.5817223198594024,
+     "spelled": 1.5817223198594024,
+     "versusStart": {
+      "gap": 1.1423550087873462,
+      "low": 0.25838682370506644,
+      "high": 2.097931455614075,
+      "p": 0.0664,
+      "more": false
+     },
+     "quiet": {
+      "gap": 1.2302284710017575,
+      "low": 0,
+      "high": 2.6525198938992043
+     },
+     "noise": {
+      "gap": 0.5272407732864675,
+      "low": -0.6066253141341942,
+      "high": 1.694915254237288
+     },
+     "long": [
+      [
+       0,
+       51
+      ],
+      [
+       1,
+       55
+      ],
+      [
+       0,
+       51
+      ],
+      [
+       0,
+       55
+      ]
+     ]
+    },
+    {
+     "key": "gigaam",
+     "rate": 0.43936731107205623,
+     "low": 0.08658008658008658,
+     "high": 0.9507552194704713,
+     "errors": 5,
+     "words": 1138,
+     "strict": 7.9086115992970125,
+     "noNumbers": 0.21321961620469082,
+     "noFlagged": 0.43936731107205623,
+     "spelled": 0.351493848857645,
+     "versusStart": null,
+     "quiet": {
+      "gap": -0.1757469244288225,
+      "low": -0.5381165919282511,
+      "high": 0
+     },
+     "noise": {
+      "gap": 0.08787346221441125,
+      "low": -0.4397537379067722,
+      "high": 0.6008842013587765
+     },
+     "long": [
+      [
+       0,
+       51
+      ],
+      [
+       0,
+       55
+      ],
+      [
+       1,
+       51
+      ],
+      [
+       0,
+       55
+      ]
+     ]
+    },
+    {
+     "key": "whisper-turbo",
+     "rate": 1.8453427065026362,
+     "low": 0.70420986782613,
+     "high": 3.200761320571008,
+     "errors": 21,
+     "words": 1138,
+     "strict": 8.523725834797892,
+     "noNumbers": 2.1321961620469083,
+     "noFlagged": 1.8453427065026362,
+     "spelled": 1.757469244288225,
+     "versusStart": {
+      "gap": 1.40597539543058,
+      "low": 0.1762037047799488,
+      "high": 2.8021015761821366,
+      "p": 0.0702,
+      "more": false
+     },
+     "quiet": {
+      "gap": 11.599297012302285,
+      "low": 8.527810251485672,
+      "high": 14.847247910606978
+     },
+     "noise": {
+      "gap": -0.351493848857645,
+      "low": -1.5071591209704847,
+      "high": 0.7978723404255319
+     },
+     "long": [
+      [
+       0,
+       51
+      ],
+      [
+       0,
+       55
+      ],
+      [
+       0,
+       51
+      ],
+      [
+       0,
+       55
+      ]
+     ]
+    },
+    {
+     "key": "whisper-q5",
+     "rate": 1.8453427065026362,
+     "low": 0.704225352112676,
+     "high": 3.205699020480855,
+     "errors": 21,
+     "words": 1138,
+     "strict": 8.347978910369068,
+     "noNumbers": 2.1321961620469083,
+     "noFlagged": 1.8453427065026362,
+     "spelled": 1.757469244288225,
+     "versusStart": {
+      "gap": 1.40597539543058,
+      "low": 0.1759014951627089,
+      "high": 2.8045574057844,
+      "p": 0.0702,
+      "more": false
+     },
+     "quiet": {
+      "gap": 11.24780316344464,
+      "low": 8.136482939632545,
+      "high": 14.529316830672329
+     },
+     "noise": {
+      "gap": -0.1757469244288225,
+      "low": -1.3937890313832084,
+      "high": 1.047166184600739
+     },
+     "long": [
+      [
+       0,
+       51
+      ],
+      [
+       0,
+       55
+      ],
+      [
+       0,
+       51
+      ],
+      [
+       0,
+       55
+      ]
+     ]
+    }
+   ],
+   "versus": {
+    "whisper-turbo": {
+     "gap": -1.40597539543058,
+     "low": -2.8021015761821366,
+     "high": -0.1762037047799489
+    },
+    "parakeet-ultra": {
+     "gap": -0.43936731107205623,
+     "low": -1.166992100861211,
+     "high": 0.26455026455026454
+    }
+   },
+   "secondary": {
+    "onePoint": true,
+    "ratio": {
+     "whisper-turbo": {
+      "ratio": 0.23809523809523808,
+      "low": 0.037037037037037035,
+      "high": 0.7692307692307693
+     },
+     "parakeet-ultra": {
+      "ratio": 0.5,
+      "low": 0.07692307692307693,
+      "high": 1.5
+     }
+    },
+    "corrected": true,
+    "oneByOne": true,
+    "unflagged": true,
+    "signs": {
+     "whisper-turbo": {
+      "more": 4,
+      "fewer": 10,
+      "p": 0.1795654296875
+     },
+     "parakeet-ultra": {
+      "more": 4,
+      "fewer": 9,
+      "p": 0.266845703125
+     }
+    },
+    "noNames": {
+     "whisper-turbo": {
+      "gap": -1.4970059880239521,
+      "low": -3.0959984288157663,
+      "high": -0.10069987399231817
+     },
+     "parakeet-ultra": {
+      "gap": -0.2994011976047904,
+      "low": -1.095617529880478,
+      "high": 0.49359560886343135
+     }
+    },
+    "voices": [
+     {
+      "voice": "F1",
+      "words": 279,
+      "errors": {
+       "whisper-turbo": 14,
+       "whisper-q5": 13,
+       "parakeet-ultra": 6,
+       "parakeet-v3-nouveau": 8,
+       "gigaam": 2
+      }
+     },
+     {
+      "voice": "H1",
+      "words": 289,
+      "errors": {
+       "whisper-turbo": 1,
+       "whisper-q5": 2,
+       "parakeet-ultra": 2,
+       "parakeet-v3-nouveau": 7,
+       "gigaam": 0
+      }
+     },
+     {
+      "voice": "F2",
+      "words": 287,
+      "errors": {
+       "whisper-turbo": 6,
+       "whisper-q5": 6,
+       "parakeet-ultra": 1,
+       "parakeet-v3-nouveau": 3,
+       "gigaam": 1
+      }
+     },
+     {
+      "voice": "H2",
+      "words": 283,
+      "errors": {
+       "whisper-turbo": 0,
+       "whisper-q5": 0,
+       "parakeet-ultra": 1,
+       "parakeet-v3-nouveau": 0,
+       "gigaam": 2
+      }
+     }
+    ]
+   }
+  }
+ ],
+ "wait": [
+  {
+   "key": "nano",
+   "median": 81,
+   "p95": 117,
+   "count": 156
+  },
+  {
+   "key": "parakeet-ultra",
+   "median": 85,
+   "p95": 114,
+   "count": 156
+  },
+  {
+   "key": "parakeet-v3-nouveau",
+   "median": 99,
+   "p95": 132,
+   "count": 156
+  },
+  {
+   "key": "gigaam",
+   "median": 97,
+   "p95": 106,
+   "count": 76
+  },
+  {
+   "key": "whisper-turbo",
+   "median": 1337,
+   "p95": 2040,
+   "count": 156
+  },
+  {
+   "key": "whisper-q5",
+   "median": 1514,
+   "p95": 2194,
+   "count": 156
+  },
+  {
+   "key": "kyutai-1b",
+   "median": 436,
+   "p95": 445,
+   "count": 156
+  },
+  {
+   "key": "kyutai-2.6b-en",
+   "median": 2852,
+   "p95": 2871,
+   "count": 76
+  }
+ ],
+ "memory": [
+  {
+   "key": "nano",
+   "short": {
+    "min": 1250,
+    "max": 1838.1,
+    "runs": 5
+   },
+   "long": {
+    "min": 1448.6,
+    "max": 1808.4,
+    "runs": 3
+   }
+  },
+  {
+   "key": "parakeet-ultra",
+   "short": {
+    "min": 1705,
+    "max": 1785.2,
+    "runs": 5
+   },
+   "long": {
+    "min": 1700.4,
+    "max": 1775.9,
+    "runs": 3
+   }
+  },
+  {
+   "key": "parakeet-v3-nouveau",
+   "short": {
+    "min": 1648.9,
+    "max": 1847.5,
+    "runs": 5
+   },
+   "long": {
+    "min": 1795.7,
+    "max": 1850.4,
+    "runs": 3
+   }
+  },
+  {
+   "key": "gigaam",
+   "short": {
+    "min": 1028.3,
+    "max": 1101.8,
+    "runs": 5
+   },
+   "long": {
+    "min": 1056.2,
+    "max": 1065.7,
+    "runs": 3
+   }
+  },
+  {
+   "key": "whisper-turbo",
+   "short": {
+    "min": 2305,
+    "max": 2333.5,
+    "runs": 5
+   },
+   "long": {
+    "min": 2352.6,
+    "max": 2367.9,
+    "runs": 3
+   }
+  },
+  {
+   "key": "whisper-q5",
+   "short": {
+    "min": 1180.1,
+    "max": 1223.9,
+    "runs": 5
+   },
+   "long": {
+    "min": 1222.3,
+    "max": 1241.4,
+    "runs": 3
+   }
+  },
+  {
+   "key": "kyutai-1b",
+   "short": {
+    "min": 3007.5,
+    "max": 3044,
+    "runs": 5
+   },
+   "long": {
+    "min": 3067.4,
+    "max": 3084.2,
+    "runs": 3
+   }
+  },
+  {
+   "key": "kyutai-2.6b-en",
+   "short": {
+    "min": 6345.2,
+    "max": 6368.1,
+    "runs": 5
+   },
+   "long": {
+    "min": 6386.7,
+    "max": 6387.7,
+    "runs": 3
+   }
+  }
+ ],
+ "endWords": [
+  {
+   "key": "nano",
+   "sentences": 1280,
+   "errors": 103,
+   "added": 25,
+   "addedErrors": 40
+  },
+  {
+   "key": "parakeet-ultra",
+   "sentences": 1600,
+   "errors": 179,
+   "added": 17,
+   "addedErrors": 21
+  },
+  {
+   "key": "parakeet-v3-nouveau",
+   "sentences": 1600,
+   "errors": 297,
+   "added": 70,
+   "addedErrors": 79
+  },
+  {
+   "key": "gigaam",
+   "sentences": 320,
+   "errors": 28,
+   "added": 0,
+   "addedErrors": 0
+  },
+  {
+   "key": "whisper-turbo",
+   "sentences": 1600,
+   "errors": 240,
+   "added": 45,
+   "addedErrors": 77
+  },
+  {
+   "key": "whisper-q5",
+   "sentences": 1600,
+   "errors": 230,
+   "added": 44,
+   "addedErrors": 76
+  },
+  {
+   "key": "kyutai-1b",
+   "sentences": 320,
+   "errors": 33,
+   "added": 0,
+   "addedErrors": 0
+  },
+  {
+   "key": "kyutai-2.6b-en",
+   "sentences": 160,
+   "errors": 12,
+   "added": 0,
+   "addedErrors": 0
+  }
+ ],
+ "autoLanguage": [
+  {
+   "key": "nano",
+   "languages": {
+    "en": {
+     "auto": 0.6064690026954178,
+     "set": 0.6738544474393531,
+     "gap": -0.0673854447439353,
+     "low": -0.2051983584131327,
+     "high": 0
+    },
+    "fr": {
+     "auto": 0.8934269304403318,
+     "set": 0.8934269304403318,
+     "gap": 0,
+     "low": -0.38071065989847713,
+     "high": 0.3248862897985705
+    },
+    "de": {
+     "auto": 0.7601935038009675,
+     "set": 0.7601935038009675,
+     "gap": 0,
+     "low": 0,
+     "high": 0
+    },
+    "es": {
+     "auto": 0.4817618719889883,
+     "set": 0.3441156228492774,
+     "gap": 0.13764624913971094,
+     "low": -0.1366120218579235,
+     "high": 0.4158004158004158
+    },
+    "it": {
+     "auto": 0.6474820143884892,
+     "set": 0.5035971223021583,
+     "gap": 0.14388489208633093,
+     "low": -0.1430615164520744,
+     "high": 0.4347904909039315
+    },
+    "pt-BR": {
+     "auto": 1.021798365122616,
+     "set": 0.885558583106267,
+     "gap": 0.1362397820163488,
+     "low": 0,
+     "high": 0.4160887656033287
+    },
+    "nl": {
+     "auto": 1.4198782961460445,
+     "set": 1.4198782961460445,
+     "gap": 0,
+     "low": -0.6089412947101381,
+     "high": 0.6207110878262523
+    },
+    "pl": {
+     "auto": 1.4642549526270456,
+     "set": 1.4642549526270456,
+     "gap": 0,
+     "low": -0.34995625546806647,
+     "high": 0.4370629370629371
+    }
+   }
+  },
+  {
+   "key": "whisper-turbo",
+   "languages": {
+    "en": {
+     "auto": 0.6064690026954178,
+     "set": 0.6064690026954178,
+     "gap": 0,
+     "low": 0,
+     "high": 0
+    },
+    "fr": {
+     "auto": 0.8934269304403318,
+     "set": 0.8934269304403318,
+     "gap": 0,
+     "low": 0,
+     "high": 0
+    },
+    "de": {
+     "auto": 1.5894955079474775,
+     "set": 1.5894955079474775,
+     "gap": 0,
+     "low": 0,
+     "high": 0
+    },
+    "es": {
+     "auto": 1.307639366827254,
+     "set": 1.307639366827254,
+     "gap": 0,
+     "low": 0,
+     "high": 0
+    },
+    "it": {
+     "auto": 1.2949640287769784,
+     "set": 1.2949640287769784,
+     "gap": 0,
+     "low": 0,
+     "high": 0
+    },
+    "pt-BR": {
+     "auto": 2.043596730245232,
+     "set": 2.043596730245232,
+     "gap": 0,
+     "low": 0,
+     "high": 0
+    },
+    "nl": {
+     "auto": 2.028397565922921,
+     "set": 1.2170385395537526,
+     "gap": 0.8113590263691683,
+     "low": 0,
+     "high": 1.8132975151108126
+    },
+    "pl": {
+     "auto": 1.3781223083548666,
+     "set": 1.3781223083548666,
+     "gap": 0,
+     "low": 0,
+     "high": 0
+    },
+    "uk": {
+     "auto": 4.901960784313726,
+     "set": 4.278074866310161,
+     "gap": 0.6238859180035651,
+     "low": 0,
+     "high": 1.532947121190912
+    },
+    "ru": {
+     "auto": 1.8453427065026362,
+     "set": 1.8453427065026362,
+     "gap": 0,
+     "low": 0,
+     "high": 0
+    }
+   }
+  },
+  {
+   "key": "whisper-q5",
+   "languages": {
+    "en": {
+     "auto": 0.4716981132075472,
+     "set": 0.4716981132075472,
+     "gap": 0,
+     "low": 0,
+     "high": 0
+    },
+    "fr": {
+     "auto": 0.9572431397574984,
+     "set": 0.9572431397574984,
+     "gap": 0,
+     "low": 0,
+     "high": 0
+    },
+    "de": {
+     "auto": 1.65860400829302,
+     "set": 1.65860400829302,
+     "gap": 0,
+     "low": 0,
+     "high": 0
+    },
+    "es": {
+     "auto": 1.1011699931176875,
+     "set": 1.1011699931176875,
+     "gap": 0,
+     "low": 0,
+     "high": 0
+    },
+    "it": {
+     "auto": 1.2949640287769784,
+     "set": 1.2949640287769784,
+     "gap": 0,
+     "low": 0,
+     "high": 0
+    },
+    "pt-BR": {
+     "auto": 2.111716621253406,
+     "set": 2.111716621253406,
+     "gap": 0,
+     "low": 0,
+     "high": 0
+    },
+    "nl": {
+     "auto": 1.7579445571331982,
+     "set": 1.2846517917511833,
+     "gap": 0.47329276538201487,
+     "low": 0,
+     "high": 1.2048394515772398
+    },
+    "pl": {
+     "auto": 1.2919896640826873,
+     "set": 1.2919896640826873,
+     "gap": 0,
+     "low": 0,
+     "high": 0
+    },
+    "uk": {
+     "auto": 4.81283422459893,
+     "set": 4.09982174688057,
+     "gap": 0.7130124777183601,
+     "low": 0.08920606601248884,
+     "high": 1.5246636771300448
+    },
+    "ru": {
+     "auto": 1.8453427065026362,
+     "set": 1.8453427065026362,
+     "gap": 0,
+     "low": 0,
+     "high": 0
+    }
+   }
+  }
+ ],
+ "rewrite": {
+  "app": [
+   {
+    "key": "whisper-turbo",
+    "off": {
+     "min": 2326.9,
+     "max": 2332.1,
+     "runs": 5
+    },
+    "on": {
+     "min": 2325.1,
+     "max": 2333.8,
+     "runs": 5
+    }
+   },
+   {
+    "key": "nano",
+    "off": {
+     "min": 1262.6,
+     "max": 1907.9,
+     "runs": 5
+    },
+    "on": {
+     "min": 1243.9,
+     "max": 1900.6,
+     "runs": 5
+    }
+   }
+  ],
+  "ollama": {
+   "footprint": {
+    "min": 1127.8,
+    "max": 1133.3,
+    "runs": 10
+   },
+   "rss": {
+    "min": 5798,
+    "max": 5820.9,
+    "runs": 10
+   }
+  },
+  "released": {
+   "footprint": {
+    "min": 15.2,
+    "max": 15.3,
+    "runs": 3
+   },
+   "rss": {
+    "min": 39.8,
+    "max": 40.4,
+    "runs": 3
+   }
+  },
+  "short": {
+   "done": 10,
+   "runs": 10
+  },
+  "long": {
+   "done": 0,
+   "runs": 6
+  }
+ }
+}

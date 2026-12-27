@@ -1,11 +1,11 @@
 {
   "getting-started": {
     "title": "Aan de slag met Soufflé op je Mac",
-    "description": "Installeer Soufflé op een Mac met Apple Silicon, geef de nodige toestemmingen, download Parakeet of Whisper voor Nederlands en maak je eerste dictaat.",
+    "description": "Installeer Soufflé op een Mac met Apple Silicon, geef de nodige toestemmingen, download een spraakmodel voor Nederlands en maak je eerste dictaat.",
     "intro": "Soufflé werkt alleen op een Mac met Apple Silicon, vanaf macOS 13. Installeer de app en download daarna één spraakmodel. Om te dicteren heb je geen account of AI-aanbieder nodig. Audio van vergaderingen voeg je toe als je die nodig hebt. Lokale samenvattingen zijn experimenteel, optioneel en alleen in het Frans of Engels.",
     "steps": [
       "Installeer Soufflé met Homebrew of met de ondertekende DMG van GitHub en open de app vanuit de map Apps.",
-      "Geef de toestemming Microfoon, kies een spraakmodel en wacht tot het voor de eerste keer is gedownload. Gebruik voor Nederlands het standaardmodel Whisper (meertalig, ~1,6 GB) of kies Parakeet (25 talen, ~670 MB). Kyutai 1B herkent alleen Frans en Engels.",
+      "Geef de toestemming Microfoon, kies een spraakmodel en wacht tot het voor de eerste keer is gedownload. Voor Nederlands stelt Soufflé Cohere Transcribe 2.0 Nano (519 MB) voor. Parakeet Ultra (632 MB) en Whisper Large V3 Turbo (1,6 GB) verstaan ook Nederlands. Kyutai 1B herkent alleen Frans en Engels.",
       "Neem een kort dictaat op en controleer de tekst. Schakel automatisch plakken in en geef toestemming voor Toegankelijkheid als je de tekst wilt invoegen in de app die je gebruikte."
     ]
   },
@@ -15,7 +15,7 @@
     "intro": "Soufflé neemt je stem op met een sneltoets die overal werkt en zet die op je Mac om in tekst. Je kunt het resultaat kopiëren of invoegen in de app die je gebruikte, zonder naar een aparte editor te gaan.",
     "steps": [
       "Zet de cursor waar je de tekst wilt en druk op je sneltoets voor dicteren. Stel Opname aan/uit of Push-to-talk in via Instellingen → Interface.",
-      "Spreek en stop daarna de opname. Voor Nederlands gebruik je Parakeet of Whisper: ze tonen een livevoorbeeld en geven de definitieve tekst als je stopt. Kyutai schrijft de tekst mee terwijl je praat, maar alleen in het Frans en Engels.",
+      "Spreek en stop daarna de opname. Voor Nederlands gebruik je Cohere, Parakeet of Whisper: ze tonen een livevoorbeeld en geven de definitieve tekst als je stopt. Kyutai (Frans en Engels) en GigaAM (Russisch en Engels) schrijven de tekst mee terwijl je praat.",
       "Plak de gekopieerde tekst of schakel automatisch plakken in. Weigert een app de tekst, controleer dan de toestemming Toegankelijkheid of kies Gesimuleerd typen in Instellingen → Interface → Geavanceerd."
     ]
   },
@@ -42,20 +42,20 @@
   "meetings": {
     "title": "Vergaderingen lokaal transcriberen op je Mac",
     "description": "Neem een vergadering op zonder bot en transcribeer die lokaal op je Mac. Soufflé legt systeemaudio vast en houdt Ik en Anderen gescheiden.",
-    "intro": "Een vergadering combineert je microfoon met de audio die je Mac afspeelt, zonder bot in het gesprek. Kyutai, Whisper, Parakeet en, waar beschikbaar, Apple Speech houden Ik en Anderen gescheiden. Dat is een onderscheid tussen microfoon en systeemaudio. De app maakt geen onderscheid tussen de afzonderlijke sprekers aan de andere kant van het gesprek.",
+    "intro": "Een vergadering combineert je microfoon met de audio die je Mac afspeelt, zonder bot in het gesprek. Kyutai, GigaAM, Whisper, Parakeet, Cohere en, waar beschikbaar, Apple Speech houden Ik en Anderen gescheiden. Dat is een onderscheid tussen microfoon en systeemaudio. De app maakt geen onderscheid tussen de afzonderlijke sprekers aan de andere kant van het gesprek.",
     "steps": [
-      "Gebruik macOS 14.4 of nieuwer om systeemaudio vast te leggen en geef de bijbehorende toestemming. Kies een lokale engine: Parakeet of Whisper voor een Nederlandse vergadering. Apple Speech vereist daarnaast een ondersteunde Mac met macOS 26 en taalbestanden.",
+      "Gebruik macOS 14.4 of nieuwer om systeemaudio vast te leggen en geef de bijbehorende toestemming. Kies een lokale engine: Cohere, Parakeet of Whisper voor een Nederlandse vergadering. Apple Speech vereist daarnaast een ondersteunde Mac met macOS 26 en taalbestanden.",
       "Start een vergadering vanaf het startscherm of vanuit een agenda-activiteit. Controleer of systeemaudio actief is: Alleen microfoon betekent dat de andere deelnemers niet worden vastgelegd.",
       "Stop de vergadering en bekijk het transcript. Kies Hervat om een sessie toe te voegen, of exporteer het resultaat. Wil je experimentele samenvattingen (alleen in het Frans of Engels) en compacte versies proberen, schakel dan eerst Instellingen → AI → Vergaderingen samenvatten in."
     ]
   },
   "models": {
     "title": "Spraakmodel kiezen voor Nederlands op je Mac",
-    "description": "Kies Parakeet of Whisper voor Nederlandse spraakherkenning in Soufflé. Vergelijk talen, opslag en Ik/Anderen. Kyutai werkt alleen in Frans en Engels.",
-    "intro": "Kies in Soufflé Parakeet of Whisper als je Nederlands spreekt. Whisper is het standaardmodel. Kyutai herkent alleen Frans en Engels en schrijft de tekst direct mee. Whisper en Parakeet verwerken tijdens de opname stukken audio, zodat het livevoorbeeld kan veranderen als er meer context is. Als je stopt, wordt de resterende audio verwerkt. Apple Speech herkent de tekst geleidelijk op ondersteunde systemen. Alle engines maken in vergaderingen hetzelfde onderscheid tussen Ik en Anderen.",
+    "description": "Kies een model voor Nederlandse spraakherkenning in Soufflé: Cohere, Parakeet of Whisper. Vergelijk talen, opslag en Ik/Anderen.",
+    "intro": "Voor Nederlands stelt Soufflé Cohere Transcribe 2.0 Nano voor. Parakeet en Whisper verstaan ook Nederlands. Kyutai (Frans en Engels) en GigaAM (Russisch en Engels) schrijven de tekst direct mee. Whisper, Parakeet en Cohere verwerken tijdens de opname stukken audio, zodat het livevoorbeeld kan veranderen als er meer context is. Als je stopt, wordt de resterende audio verwerkt. Apple Speech herkent de tekst geleidelijk op ondersteunde systemen. Alle engines maken in vergaderingen hetzelfde onderscheid tussen Ik en Anderen.",
     "steps": [
-      "Begin voor Nederlands met het standaardmodel Whisper Large V3 Turbo, of met Parakeet TDT 0.6B v3: 25 talen, automatisch herkend, en de kleinste download. Kies Kyutai STT 1B FR/EN alleen als je in het Frans of Engels dicteert. Alle drie houden in vergaderingen Ik en Anderen gescheiden.",
-      "Vergelijk Parakeet met Whisper, en met Apple Speech als dat jouw taal op je Mac ondersteunt. Whisper en Parakeet tonen een livevoorbeeld dat kan veranderen en ronden de tekst af als je stopt. Alle drie kunnen in vergaderingen Ik en Anderen gescheiden houden.",
+      "Begin met het model dat Soufflé voorstelt: voor Nederlands is dat Cohere Transcribe 2.0 Nano (519 MB). Bij een nieuwe installatie volgt het voorstel de taal van de interface. Gebruik je Soufflé al, dan verandert je model niet. Je kunt ook Parakeet Ultra (632 MB) kiezen, of Whisper Large V3 Turbo (1,6 GB), dat meer talen kent. Ze houden in vergaderingen allemaal Ik en Anderen gescheiden.",
+      "Vergelijk Cohere, Parakeet en Whisper, en ook Apple Speech als dat jouw taal op je Mac ondersteunt. Whisper, Parakeet en Cohere tonen een livevoorbeeld dat kan veranderen en ronden de tekst af als je stopt. Allemaal kunnen ze in vergaderingen Ik en Anderen gescheiden houden.",
       "Kies in Instellingen → Transcriptie een model dat je taal ondersteunt en wacht tot de download klaar is voordat je offline gaat. Apple Speech vereist een ondersteunde Mac met macOS 26 en taalbestanden, die macOS beheert. De bestanden van het geselecteerde model kun je verwijderen in Instellingen → Transcriptie. Blijft het model geselecteerd, dan wordt het bij de volgende start opnieuw gedownload."
     ]
   },

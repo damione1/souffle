@@ -25,7 +25,7 @@
     "download": "Download",
     "menu": "Menu",
     "copy": "Copy",
-    "downloadGithub": "Download on GitHub",
+    "downloadGithub": "Download",
     "contact": "Contact",
     "language": "Language"
   },
@@ -36,7 +36,7 @@
       "meetings, on your Mac."
     ],
     "sub": "Dictate into your Mac apps and transcribe your meetings, without sending audio anywhere. Free and open source: no account, no subscription, no word limit. Text stays local with the default settings.",
-    "cta": "Download on GitHub",
+    "cta": "Download",
     "note": "Free and open source",
     "caption": "A live meeting transcript, separating you from everyone else. No virtual audio device, nothing uploaded.",
     "category": "Offline dictation and meeting transcription for Mac"
@@ -46,7 +46,7 @@
       "id": "dictation",
       "mock": "dictation",
       "title": "Local dictation in your Mac apps.",
-      "body": "The default model, Whisper, shows a live preview while you are still talking, then settles the text, punctuated and capitalised, when you stop. A local pass can tidy the phrasing before you use it, and that same model handles French, English and many other languages without you switching anything.",
+      "body": "Most models show a live preview while you are still talking, then settle the text, punctuated and capitalised, when you stop. A local pass can tidy the phrasing before you use it, and Soufflé suggests a model for the language you speak.",
       "bullets": [
         "A live preview as you speak, the final text when you stop",
         "Press once to start and stop, or hold to talk, including on a lone modifier key",
@@ -59,7 +59,7 @@
       "id": "meetings",
       "mock": "home",
       "title": "Meeting transcripts: your voice, separated from the others.",
-      "body": "System-audio capture separates <em class=\"me\">Me</em> from <em class=\"them\">Them</em> with Kyutai, Whisper, Parakeet or available Apple Speech, without a virtual audio device. Recording notifies you when a calendar meeting begins, notices when the meeting seems over, and offers to resume after your Mac wakes.",
+      "body": "System-audio capture separates <em class=\"me\">Me</em> from <em class=\"them\">Them</em> with Kyutai, GigaAM, Whisper, Parakeet, Cohere or available Apple Speech, without a virtual audio device. Recording notifies you when a calendar meeting begins, notices when the meeting seems over, and offers to resume after your Mac wakes.",
       "bullets": [
         "Optional Opus audio with a retention policy, replayable by clicking the transcript",
         "Stop, then Resume later: one meeting can hold several sessions",
@@ -132,53 +132,51 @@
     "wrong": "This one is wrong: the name that was taken back is still there. Reread before you send. The original stays in the history."
   },
   "models": {
-    "title": "Choose your local speech model.",
-    "sub": "Four downloadable checkpoints run locally. Kyutai streams text directly; Whisper and Parakeet show revisable live previews and finalize on stop. Apple Speech is another local option on compatible macOS 26 Macs, using system-managed language assets.",
-    "cards": [
-      {
-        "name": "Kyutai STT 1B FR/EN",
-        "desc": "French and English only, streaming as you talk.",
-        "chips": [
-          "2.4 GB",
-          "Streaming",
-          "Metal · Candle",
-          "FR + EN"
-        ]
-      },
-      {
-        "name": "Kyutai STT 2.6B EN",
-        "desc": "English only, streaming, noticeably higher quality if you have the disk and the patience.",
-        "chips": [
-          "5.6 GB",
-          "Streaming",
-          "Metal · Candle",
-          "EN"
-        ]
-      },
-      {
-        "name": "Whisper Large V3 Turbo",
-        "tag": "Default",
-        "featured": true,
-        "desc": "Multilingual, through whisper.cpp on the GPU. Shows live previews and finalizes the transcript when you stop.",
-        "chips": [
-          "1.6 GB",
-          "Live previews",
-          "Metal · whisper.cpp",
-          "Multilingual"
-        ]
-      },
-      {
-        "name": "Parakeet TDT 0.6B v3",
-        "tag": "Smallest",
-        "desc": "25 languages with punctuation and capitalization, fast on the CPU. Shows live previews and finalizes when you stop.",
-        "chips": [
-          "670 MB int8",
-          "Live previews",
-          "CPU · ONNX",
-          "25 languages"
-        ]
-      }
-    ]
+    "title": "What language do you dictate in?",
+    "sub": "Soufflé suggests a model for your language, and you can choose another one at any time. They all run on your Mac.",
+    "choose": "Dictation language",
+    "other": "Other language",
+    "brief": { "pt-BR": "Portuguese" },
+    "advice": "Our advice",
+    "others": "Other choices",
+    "size": "Size",
+    "wait": "Wait",
+    "wrong": "Wrong words per 100",
+    "sizeOf": "to download",
+    "waitOf": "wait after your last word",
+    "wrongOf": "wrong words per 100",
+    "why": {
+      "nano": "Light and fast: the final text arrives almost as soon as you stop talking. We suggest it for that, not as the model with the fewest errors.",
+      "parakeet-ultra": "Understands 25 languages, with fewer wrong words than Whisper in our Ukrainian test. In our tests in French and English, the final text arrives fast.",
+      "gigaam": "Made for Russian. The text appears while you speak."
+    },
+    "gaps": "When the gap is small, the test does not separate the models.",
+    "digits": "GigaAM and Whisper often write numbers as digits. If that counts as an error, both Parakeet models come out ahead.",
+    "waitIn": "Wait measured in French and English.",
+    "waitEnglish": "#: in English only.",
+    "note": "Measured with synthetic voices on a single Mac, by the developer of Soufflé. Expect more wrong words with real voices.",
+    "unreviewed": "The test sentences in this language have not been reviewed by a person who speaks it.",
+    "keep": "If you already use Soufflé, it keeps the model you have.",
+    "results": "See the results in ten languages",
+    "live": "Writes while you speak",
+    "deprecated": "Deprecated",
+    "languages": {
+      "en": "English",
+      "fr": "French",
+      "de": "German",
+      "es": "Spanish",
+      "it": "Italian",
+      "pt-BR": "Brazilian Portuguese",
+      "nl": "Dutch",
+      "pl": "Polish",
+      "uk": "Ukrainian",
+      "ru": "Russian"
+    },
+    "units": {
+      "mb": "# MB",
+      "gb": "# GB",
+      "s": "# s"
+    }
   },
   "owndata": {
     "title": "Everything stays yours to take with you.",
@@ -216,11 +214,11 @@
       },
       {
         "q": "Which languages can I speak?",
-        "a": "It depends on the model. Kyutai is made for French and English, Parakeet covers 25 languages, and Whisper covers more. The app shows the list before you choose."
+        "a": "It depends on the model. Kyutai is made for French and English, GigaAM covers Russian and English, Cohere covers 14 languages, Parakeet covers 25, and Whisper covers more. The app shows the list before you choose."
       },
       {
         "q": "Does it work offline?",
-        "a": "Yes, once the speech model is downloaded. The model takes 670 MB to 5.6 GB."
+        "a": "Yes, once the speech model is downloaded. The model takes 278 MB to 5.6 GB."
       },
       {
         "q": "Does it work on an Intel Mac or on Windows?",
@@ -245,7 +243,7 @@
       },
       {
         "k": "Disk",
-        "v": "670 MB to 5.6 GB, for the model you pick"
+        "v": "278 MB to 5.6 GB, for the model you pick"
       },
       {
         "k": "Summaries",
@@ -282,7 +280,7 @@
   "cta": {
     "title": "Try it on your next meeting.",
     "sub": "Download the <code>.dmg</code>, pick a model once, and the rest happens on your Mac.",
-    "primary": "Download on GitHub",
+    "primary": "Download",
     "secondary": "Source on GitHub"
   },
   "footer": {

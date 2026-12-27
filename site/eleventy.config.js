@@ -9,6 +9,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, loadLocales, readCatalogue } from "./i18n/load.js";
+import { dictationModels, byline, dictationShortcuts, figure, fill } from "./lib/benchmark.js";
 
 const srcDir = join(dirname(fileURLToPath(import.meta.url)), "src");
 const iconNames = new Set([...readFileSync(join(srcDir, "_includes/icons.njk"), "utf8").matchAll(/name == "([^"]+)"/g)].map((match) => match[1]));
@@ -98,6 +99,13 @@ export default function (eleventyConfig) {
   eleventyConfig.addFilter("get", (obj, path) =>
     String(path).split(".").reduce((acc, k) => (acc == null ? acc : acc[k]), obj),
   );
+
+  eleventyConfig.addFilter("dictationModels", dictationModels);
+
+  eleventyConfig.addFilter("dictationShortcuts", dictationShortcuts);
+  eleventyConfig.addFilter("benchmarkFigure", figure);
+  eleventyConfig.addFilter("benchmarkText", fill);
+  eleventyConfig.addFilter("benchmarkByline", byline);
 
   // Serializes a plain object to a JSON-LD-safe string (escapes "<" so a
   // stray "</script>" inside copy can't break out of the script tag).

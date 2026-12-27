@@ -30,12 +30,12 @@ test('the header, tray and settings window use the same settings name', () => {
   }
 });
 
-test('the model cards and guide name the app models and the demo uses a bare model label', () => {
+test('the dictation page and guide name the app models and the demo uses a bare model label', () => {
   const engine = readFileSync(new URL('../../app/src/engine/mod.rs', import.meta.url), 'utf8');
   const models = [...engine.matchAll(/TranscriptionModelDescriptor\s*\{\s*id:[^,]+,\s*label: "([^"]+)"/g)]
     .map((match) => match[1]);
-  for (const { code, copy, docs } of locales) {
-    const names = copy.models.cards.map(({ name }) => name);
+  for (const { code, copy, docs, pages } of locales) {
+    const names = pages.dictation.sections.find(({ id }) => id === 'models').rows.map(({ k }) => k).slice(0, -1);
     const table = docs.sections.find(({ id }) => id === 'models').blocks.find(({ table }) => table).table;
     assert.deepEqual(table.map(([name]) => name), [...names, 'Apple Speech'], code);
     for (const name of names) {

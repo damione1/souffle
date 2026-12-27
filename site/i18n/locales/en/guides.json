@@ -5,7 +5,7 @@
     "intro": "Start with a supported Mac, install the app, then download one speech model. Dictation needs no account or AI provider. Add meeting audio as needed; local summaries are an experimental opt-in.",
     "steps": [
       "Install Soufflé with Homebrew or the signed DMG from GitHub, then open it from Applications.",
-      "Grant Microphone access, choose a speech model and wait for its first download. The default, Whisper Large V3 Turbo (1.6 GB), is multilingual. Choose Kyutai 1B instead to stream French or English text as you speak.",
+      "Grant Microphone access, choose a speech model and wait for its first download. Soufflé suggests one for your language. Whisper Large V3 Turbo (1.6 GB) covers the most languages. Choose Kyutai 1B instead to stream French or English text as you speak.",
       "Record a short dictation and check the text. Enable auto-paste and grant Accessibility access if you want the text inserted into the app you were using."
     ]
   },
@@ -15,7 +15,7 @@
     "intro": "Soufflé records your voice from a global shortcut and turns it into text on your Mac. You can copy the result or insert it into the app you were using, without switching to a separate editor.",
     "steps": [
       "Put the cursor where you want the text, then press your dictation shortcut. Set Toggle recording or Push to talk in Settings → Interface.",
-      "Speak, then stop the recording. Kyutai streams text while you speak; Whisper and Parakeet produce the result once you stop.",
+      "Speak, then stop the recording. Kyutai and GigaAM stream text while you speak; Whisper, Parakeet and Cohere show a preview, then the final text once you stop.",
       "Paste the copied text, or enable auto-paste. If an app rejects insertion, check Accessibility access or choose Simulated typing in Settings → Interface → Advanced."
     ]
   },
@@ -42,7 +42,7 @@
   "meetings": {
     "title": "Transcribe meetings locally on Mac",
     "description": "Record local meeting transcripts, capture Mac system audio, keep Me/Them sources separate across engines and resume sessions in Soufflé.",
-    "intro": "A meeting combines your microphone with the audio playing on your Mac. Kyutai, Whisper, Parakeet and available Apple Speech separate Me from Them. This distinguishes microphone and system audio; it does not identify each remote participant by name.",
+    "intro": "A meeting combines your microphone with the audio playing on your Mac. Kyutai, GigaAM, Whisper, Parakeet, Cohere and available Apple Speech separate Me from Them. This distinguishes microphone and system audio; it does not identify each remote participant by name.",
     "steps": [
       "Use macOS 14.4 or later for system-audio capture and grant the relevant permission. Choose a local engine; Apple Speech additionally requires supported macOS 26 hardware and language assets.",
       "Start a meeting from Home or a calendar event. Check that system audio is active; Mic only means the other participants are not being captured.",
@@ -51,11 +51,11 @@
   },
   "models": {
     "title": "Choose a local speech model for Soufflé",
-    "description": "Compare local Kyutai, Whisper, Parakeet and Apple Speech in Soufflé: languages, live previews, storage and Me/Them meeting source separation on Apple Silicon.",
-    "intro": "Kyutai streams text directly. Whisper and Parakeet decode audio windows while recording, so previews may change as more context arrives; stopping finalizes the remaining audio. Apple Speech provides progressive recognition on supported systems. All use the same Me/Them source distinction for meetings.",
+    "description": "Compare the local speech models in Soufflé: Cohere, Parakeet, GigaAM, Whisper, Kyutai and Apple Speech. Languages, live previews, size and Me/Them.",
+    "intro": "Kyutai and GigaAM stream text directly. Whisper, Parakeet and Cohere decode audio windows while recording, so previews may change as more context arrives; stopping finalizes the remaining audio. Apple Speech provides progressive recognition on supported systems. All use the same Me/Them source distinction for meetings.",
     "steps": [
-      "Start with Whisper Large V3 Turbo, the default: it is multilingual. For dictation that streams as you speak, in French or English only, choose Kyutai STT 1B FR/EN. Both are also suitable for Me/Them separation in meetings.",
-      "For other languages, compare Whisper, Parakeet and available Apple Speech. Whisper and Parakeet show revisable live previews and finalize at stop; all can keep Me/Them sources separate in meetings.",
+      "Start with the model Soufflé suggests. On a new install, it follows the interface language. If you already use Soufflé, your model does not change. Whisper Large V3 Turbo covers the most languages. For text that streams as you speak, choose Kyutai STT 1B FR/EN in French or English, or GigaAM v4 in Russian or English. All are also suitable for Me/Them separation in meetings.",
+      "For other languages, compare Whisper, Parakeet, Cohere and available Apple Speech. Whisper, Parakeet and Cohere show revisable live previews and finalize at stop; all can keep Me/Them sources separate in meetings.",
       "In Settings → Transcription, choose a model that supports your language and let it finish downloading before you go offline. Apple Speech requires supported macOS 26 hardware and language assets; macOS manages those assets. The selected model's files can be deleted in Settings → Transcription; if it stays selected, it is downloaded again at the next launch."
     ]
   },

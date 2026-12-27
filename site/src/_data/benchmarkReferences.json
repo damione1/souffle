@@ -1,0 +1,85 @@
+[
+  {
+    "text": "V. Srivastav, S. Zheng, E. Bezzam, E. Le Bihan, et al. Open ASR Leaderboard: Towards Reproducible and Transparent Multilingual and Long-Form Speech Recognition Evaluation. 2025.",
+    "url": "https://arxiv.org/abs/2510.06961",
+    "label": "arXiv:2510.06961"
+  },
+  {
+    "text": "S. Gandhi, P. von Platen, A. M. Rush. ESB: A Benchmark For Multi-Domain End-to-End Speech Recognition. 2022.",
+    "url": "https://arxiv.org/abs/2210.13352",
+    "label": "arXiv:2210.13352"
+  },
+  {
+    "text": "A. Conneau, M. Ma, S. Khanuja, Y. Zhang, et al. FLEURS: Few-shot Learning Evaluation of Universal Representations of Speech. 2022.",
+    "url": "https://arxiv.org/abs/2205.12446",
+    "label": "arXiv:2205.12446"
+  },
+  {
+    "text": "V. Pratap, Q. Xu, A. Sriram, G. Synnaeve, et al. MLS: A Large-Scale Multilingual Dataset for Speech Research. 2020.",
+    "url": "https://arxiv.org/abs/2012.03411",
+    "label": "arXiv:2012.03411"
+  },
+  {
+    "text": "C. Wang, M. Rivière, A. Lee, A. Wu, et al. VoxPopuli: A Large-Scale Multilingual Speech Corpus for Representation Learning, Semi-Supervised Learning and Interpretation. 2021.",
+    "url": "https://arxiv.org/abs/2101.00390",
+    "label": "arXiv:2101.00390"
+  },
+  {
+    "text": "R. Ardila, M. Branson, K. Davis, M. Henretty, et al. Common Voice: A Massively-Multilingual Speech Corpus. 2019.",
+    "url": "https://arxiv.org/abs/1912.06670",
+    "label": "arXiv:1912.06670"
+  },
+  {
+    "text": "N. Y. Tuncer, M. S. Türkel, F. N. Korkmaz, A. T. Bayrak. Synthetic Twins: Closing the Gap Between TTS Test Sets and Real Recordings in Turkish ASR Evaluation. 2026.",
+    "url": "https://arxiv.org/abs/2611.30694",
+    "label": "arXiv:2611.30694"
+  },
+  {
+    "text": "K. Manohar, L. G. Pillai, E. Sherly. What is lost in Normalization? Exploring Pitfalls in Multilingual ASR Model Evaluations. 2024.",
+    "url": "https://arxiv.org/abs/2409.02449",
+    "label": "arXiv:2409.02449"
+  },
+  {
+    "text": "M. Bisani, H. Ney. Bootstrap estimates for confidence intervals in ASR performance evaluation. ICASSP, 2004.",
+    "url": "https://doi.org/10.1109/ICASSP.2004.1326009",
+    "label": "doi:10.1109/ICASSP.2004.1326009"
+  },
+  {
+    "text": "Z. Liu, F. Peng. Statistical Testing on ASR Performance via Blockwise Bootstrap. 2019.",
+    "url": "https://arxiv.org/abs/1912.09508",
+    "label": "arXiv:1912.09508"
+  },
+  {
+    "text": "A. Koenecke, A. Nam, E. Lake, J. Nudell, et al. Racial disparities in automated speech recognition. PNAS 117(14), 7684-7689, 2020.",
+    "url": "https://doi.org/10.1073/pnas.1915768117",
+    "label": "doi:10.1073/pnas.1915768117"
+  },
+  {
+    "text": "A. Koenecke, A. S. G. Choi, K. X. Mei, H. Schellmann, M. Sloane. Careless Whisper: Speech-to-Text Hallucination Harms. ACM FAccT, 2024.",
+    "url": "https://doi.org/10.1145/3630106.3658996",
+    "label": "doi:10.1145/3630106.3658996"
+  },
+  {
+    "text": "A. Radford, J. W. Kim, T. Xu, G. Brockman, et al. Robust Speech Recognition via Large-Scale Weak Supervision. 2022.",
+    "url": "https://arxiv.org/abs/2212.04356",
+    "label": "arXiv:2212.04356"
+  },
+  {
+    "text": "J. Mack, E. Ranjan, S. Cassini, B. Venkitesh, et al. cohere-transcribe-2.0: Robust speech recognition with timestamps. 2026.",
+    "url": "https://arxiv.org/abs/2612.19230",
+    "label": "arXiv:2612.19230"
+  },
+  {
+    "text": "A. Kutsakov, A. Maximenko, G. Gospodinov, P. Bogomolov, et al. GigaAM: Efficient Self-Supervised Learner for Speech Recognition. 2025.",
+    "url": "https://arxiv.org/abs/2506.01192",
+    "label": "arXiv:2506.01192"
+  },
+  {
+    "text": "N. Zeghidour, E. Kharitonov, M. Orsini, V. Volhejn, et al. Streaming Sequence-to-Sequence Learning with Delayed Streams Modeling. 2025.",
+    "url": "https://arxiv.org/abs/2509.08753",
+    "label": "arXiv:2509.08753"
+  },
+  {
+    "text": "S. Holm. A Simple Sequentially Rejective Multiple Test Procedure. Scandinavian Journal of Statistics 6, 65-70, 1979."
+  }
+]

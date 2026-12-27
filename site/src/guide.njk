@@ -18,6 +18,9 @@ tags: sitemap
     {%- if t.pages[guide.slug] %}
     <p><a class="more-link t-2xs" style="margin-top:0" href="/{{ locale.dir }}{{ guide.slug }}/">{{ t.pages[guide.slug].linkLabel }}{{ icon("arrow", 14) }}</a></p>
     {%- endif %}
+    {%- if guide.slug == "models" %}
+    <p><a class="more-link t-2xs" style="margin-top:0" href="/{{ locale.dir if locale.hasBenchmark }}benchmark/"{% if not locale.hasBenchmark %} hreflang="en"{% endif %}>{{ t.models.results }}{% if not locale.hasBenchmark %} (English){% endif %}{{ icon("arrow", 14) }}</a></p>
+    {%- endif %}
     <p class="t-2xs dim">{{ t.docs.updated }} <time datetime="2026-12-22">{{ t.docs.updatedDate }}</time></p>
   </header>
   <div class="docs">

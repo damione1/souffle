@@ -1,0 +1,879 @@
+{
+  "ranking": {
+    "title": "Local speech models in Soufflé for Mac: 10-language test",
+    "description": "Compare eight local speech models inside Soufflé, on one Mac: wrong words in ten languages, wait after you speak, memory. Synthetic voices, with limits.",
+    "h1": "Which speech model suits you?",
+    "lede": "We tested the models you can use in Soufflé, in ten languages. Here is what the test shows, and what it does not show.",
+    "notice": [
+      "The voices are synthetic. Real voices are harder, so expect more wrong words.",
+      "Everything ran on a single Mac.",
+      "We did not evaluate the accuracy of long dictations.",
+      "I make Soufflé. I decided on this study and its rules. AI tools helped prepare it and ran the measurements. Nobody outside has reviewed it.",
+      "I checked the French and English sentences and clips. Nobody who speaks the other eight languages has checked them yet."
+    ],
+    "accuracy": {
+      "h": "Wrong words, by language",
+      "p": "The dot is the result. The line around it shows how far it could move with other sentences and the same voices. When two lines overlap a lot, do not read the order of the models as a ranking.",
+      "reviewed": "The author read these sentences and listened to the clips before seeing the results.",
+      "notReviewed": "Nobody who speaks this language has checked these sentences yet.",
+      "readH": "How to read this",
+      "read": [
+        "The models always appear in the same order. It is not a ranking.",
+        "\"Not clearly separated\" means that the test cannot say which one is better. It does not mean that they are the same.",
+        "\"At the limit\" means that the result could tip either way with another random draw.",
+        "Do not compare two languages with each other. The words and the voices are different."
+      ]
+    },
+    "advice": {
+      "nano": "Soufflé suggests <strong>Cohere Transcribe 2.0 Nano</strong>. In our test it was not worse by 2 points or more than Whisper Large V3 Turbo and Parakeet Ultra. In our tests in French and English, its text arrives much sooner than with Whisper.",
+      "parakeet-ultra": "Soufflé suggests <strong>Parakeet Ultra</strong>. In our test it made {ukrainianGap} points fewer errors than Whisper Large V3 Turbo. In our tests in French and English, its text arrives much sooner than with Whisper. Cohere Transcribe 2.0 Nano does not know this language.",
+      "gigaam": "Soufflé suggests <strong>GigaAM v4</strong>. In our test it was not worse by 2 points or more than Whisper Large V3 Turbo and Parakeet Ultra. This depends on how we count: if numbers written in digits were wrong, our rule would pick Parakeet Ultra."
+    },
+    "wait": {
+      "h": "Waiting after you speak",
+      "p": [
+        "This is the time between the end of your voice and the final text. It is where the models differ most: about {waitFast} s for Cohere Transcribe 2.0 Nano and Parakeet Ultra, {waitTurbo} s for Whisper Large V3 Turbo.",
+        "These times come from a first, exploratory test, in French and English only. GigaAM v4 and Kyutai STT 2.6B EN were timed in English only. Pasting and AI rewriting are not included. Your Mac may be slower."
+      ]
+    },
+    "memory": {
+      "h": "Memory during a dictation",
+      "p": [
+        "Highest memory of the whole app during a dictation of about ten minutes, three times per model. We give the lowest and highest values, not an average.",
+        "Cohere Transcribe 2.0 Nano varies a lot from one launch to the next: {memoryNanoMin} to {memoryNanoMax} MB."
+      ]
+    },
+    "needs": {
+      "h": "Choose by need",
+      "p": "Soufflé suggests a model for your language. You may prefer another one.",
+      "items": [
+        {
+          "k": "I want the text right away",
+          "v": "Cohere Transcribe 2.0 Nano or Parakeet Ultra, from our times measured in French and English. With a very short sound, Cohere Transcribe 2.0 Nano may write in another language."
+        },
+        {
+          "k": "I want to see the words while I speak",
+          "v": "Kyutai STT 1B FR/EN in French and English, GigaAM v4 in Russian and English."
+        },
+        {
+          "k": "My microphone is weak",
+          "v": "Cohere Transcribe 2.0 Nano or Parakeet Ultra. With very quiet sound, both Whisper models lost {quietMin} to {quietMax} points in Soufflé. The cause may be the way the app sets the volume, not Whisper itself."
+        },
+        {
+          "k": "My Mac has little memory",
+          "v": "GigaAM v4 in Russian or English, Whisper Large V3 Turbo Q5 in the other languages. Q5 used {memoryQ5Min} to {memoryQ5Max} MB, against {memoryTurboMin} to {memoryTurboMax} MB for Turbo, but it answers a little later in French and English. It may skip sentences when you speak for a long time without a pause."
+        },
+        {
+          "k": "My language is not in this list",
+          "v": "Whisper Large V3 Turbo understands 100 languages. We tested only ten of them."
+        }
+      ]
+    },
+    "compare": {
+      "h": "Go further on one question",
+      "p": "Three pages take the same results from one angle each."
+    },
+    "limits": {
+      "h": "What this test does not say",
+      "items": [
+        "It does not say how many errors you will get with your voice, your accent, your microphone or a noisy room.",
+        "It does not say that one model is better than another when the gap is small.",
+        "It covers one powerful Mac (M4 Pro, 48 GB). On another Mac, times may change.",
+        "It uses files, not live dictation, to count errors.",
+        "It says nothing about long dictations: we did not evaluate their accuracy.",
+        "Some models add words that nobody said at the end of a sentence, like \"thank you\". Cohere Transcribe 2.0 Nano did it in {endNano} sentences out of {endNanoOf}, and the Whisper and Parakeet models do it too."
+      ]
+    },
+    "toStudy": "Read the full study",
+    "toModels": "Back to the models"
+  },
+  "common": {
+    "results": "Results",
+    "byline": "@, developer of Soufflé. Published on #.",
+    "repo": "Data and code on GitHub",
+    "next": "Read next",
+    "notice": [
+      "All voices are synthetic. Real voices are harder, so expect more wrong words.",
+      "Everything ran on a single powerful Mac (M4 Pro, 48 GB).",
+      "We did not evaluate the accuracy of long dictations.",
+      "I make Soufflé, the app tested here. I decided on this study and its rules. AI tools helped prepare it and ran the measurements. Nobody outside has reviewed it."
+    ]
+  },
+  "nano": {
+    "title": "Cohere Transcribe 2.0 Nano vs Parakeet and Whisper on Mac",
+    "description": "We tested Cohere Transcribe 2.0 Nano, Parakeet and Whisper in eight languages: errors, wait, memory and words nobody said. Synthetic voices, one Mac.",
+    "h1": "Cohere Transcribe 2.0 Nano, Parakeet or Whisper?",
+    "link": "Cohere Transcribe 2.0 Nano, Parakeet or Whisper",
+    "teaser": "Where the test separates Nano from the others, and where it does not.",
+    "answer": [
+      "If you dictate in one of the eight languages we tested with it, Cohere Transcribe 2.0 Nano is a reasonable model to start with. The final text comes about {waitFast} s after your last word, against {waitTurbo} s for Whisper Large V3 Turbo, in our tests in French and English. Parakeet Ultra also needs about {waitFast} s.",
+      "On errors, the answer is less simple. Nano made fewer errors than Whisper Large V3 Turbo in Spanish and Brazilian Portuguese. In the other six languages, and against Parakeet Ultra everywhere, the test does not clearly separate the models."
+    ],
+    "review": "I checked the French and English sentences and clips. Nobody who speaks the other six languages has checked theirs yet.",
+    "sections": [
+      {
+        "id": "whisper",
+        "h": "Errors: Nano and Whisper",
+        "blocks": [
+          {
+            "p": "The chart shows how many more errors Whisper Large V3 Turbo made than Nano. Spanish and Brazilian Portuguese are the two clear cases. German is at the limit: another random draw could tip the result either way. In English, French, Italian, Dutch and Polish, we cannot say which one is better."
+          },
+          {
+            "figure": "against:whisper-turbo"
+          },
+          {
+            "p": "The last column takes into account the number of models we compared. This is why a line can stay on the right of zero without a clear result."
+          },
+          {
+            "p": "Whisper Large V3 Turbo Q5, the smaller file, gives the same reading in all eight languages. We did not test the full Whisper Large V3, only its Turbo version."
+          }
+        ]
+      },
+      {
+        "id": "parakeet",
+        "h": "Errors: Nano and Parakeet",
+        "blocks": [
+          {
+            "p": "The test does not clearly separate Nano and Parakeet Ultra in any of the eight languages. This does not mean that they are the same. It means that our sentences were not enough to tell."
+          },
+          {
+            "figure": "against:parakeet-ultra"
+          },
+          {
+            "p": "We can say one more thing: in these eight languages, Nano was not worse by 2 points or more than Parakeet Ultra, nor than Whisper Large V3 Turbo. That margin is wide when models make so few errors."
+          },
+          {
+            "p": "Parakeet TDT 0.6B v3 is an older model, marked as deprecated in Soufflé. It made more errors than Nano in German, Spanish, Brazilian Portuguese, Dutch and Polish. In English, French and Italian, the test does not separate them."
+          }
+        ]
+      },
+      {
+        "id": "wait",
+        "h": "The wait after you speak",
+        "blocks": [
+          {
+            "p": "This is the time between the end of your voice and the final text, with the model already loaded. It comes from a first, exploratory test in French and English. We did not time the other languages. Pasting and AI rewriting are not included."
+          },
+          {
+            "figure": "wait:nano,parakeet-ultra,parakeet-v3-nouveau,whisper-turbo,whisper-q5"
+          }
+        ]
+      },
+      {
+        "id": "memory",
+        "h": "Nano's memory changes from one launch to the next",
+        "blocks": [
+          {
+            "p": "During three dictations of about ten minutes, the highest memory of the app with Nano went from {memoryNanoMin} to {memoryNanoMax} MB. With Parakeet Ultra, it went from {memoryUltraMin} to {memoryUltraMax} MB. The two ranges overlap, so memory is not a good reason to choose between them."
+          },
+          {
+            "figure": "memory:nano,parakeet-ultra,parakeet-v3-nouveau,whisper-turbo,whisper-q5"
+          }
+        ]
+      },
+      {
+        "id": "added-words",
+        "h": "Words nobody said",
+        "blocks": [
+          {
+            "p": "Nano sometimes adds words at the end of a sentence that is otherwise right, like \"thank you\". It did so in {endNano} sentences out of {endNanoOf}. The Parakeet and Whisper models do it too."
+          },
+          {
+            "p": "Read the table model by model. Parakeet and Whisper were tested in ten languages, Nano in eight, so the counts cannot be compared directly. We did this analysis after seeing the results: it is exploratory."
+          },
+          {
+            "figure": "endWords:nano,parakeet-ultra,parakeet-v3-nouveau,whisper-turbo,whisper-q5"
+          }
+        ]
+      },
+      {
+        "id": "another-model",
+        "h": "When to choose another model",
+        "blocks": [
+          {
+            "list": [
+              "<strong>You speak Russian or Ukrainian.</strong> Nano does not know these languages. Soufflé suggests GigaAM v4 in Russian and <a href=\"/benchmark/parakeet-vs-whisper/\">Parakeet Ultra in Ukrainian</a>.",
+              "<strong>You want to see the words while you speak.</strong> Nano shows a preview, then the final text when you stop. Kyutai STT 1B FR/EN writes as you go, in French and English.",
+              "<strong>Your Mac has little memory.</strong> Whisper Large V3 Turbo Q5 used {memoryQ5Min} to {memoryQ5Max} MB on the same long dictations. In our tests in French and English, its final text came later. It may also skip sentences when you speak for a long time without a pause.",
+              "<strong>You often say a single short word.</strong> With a very short sound, Nano may write in another language.",
+              "<strong>Your language is not one of Nano's 14.</strong> Parakeet Ultra knows 25 languages and Whisper Large V3 Turbo 100. We tested only ten."
+            ]
+          }
+        ]
+      },
+      {
+        "id": "limits",
+        "h": "What to keep in mind",
+        "blocks": [
+          {
+            "list": [
+              "Nano was our planned model before the test, and our rule protects it: it keeps its place unless another model is clearly better. This is a product choice, not a neutral contest.",
+              "Some errors are only a matter of spelling, and they mostly count against Parakeet and Whisper.",
+              "I converted the Nano and Parakeet Ultra files used here. The results apply to these files inside Soufflé, not to the original models in general.",
+              "Errors were counted on short sentences read from files, not on live dictation."
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "versus": {
+    "title": "Parakeet vs Whisper for Mac dictation: what we measured",
+    "description": "Parakeet Ultra or Whisper Large V3 Turbo on a Mac? Fewer errors for Parakeet in Ukrainian, no winner named elsewhere. Wait, memory and limits.",
+    "h1": "Parakeet or Whisper for dictation on a Mac?",
+    "link": "Parakeet or Whisper",
+    "teaser": "A clear result in Ukrainian, the wait in French and English, and what we did not compare.",
+    "answer": [
+      "In Ukrainian, choose Parakeet Ultra first: it made {ukrainianGap} points fewer errors than Whisper Large V3 Turbo in our test (95% interval: {ukrainianGapLow} to {ukrainianGapHigh}).",
+      "In the nine other languages we tested, we did not look for the better of the two, so we name no winner on errors. The wait may decide for you: the final text comes after about {waitFast} s with Parakeet Ultra and {waitTurbo} s with Whisper Large V3 Turbo, in our tests in French and English."
+    ],
+    "review": "I checked the French and English sentences and clips. Nobody who speaks the other eight languages, Ukrainian included, has checked theirs yet.",
+    "sections": [
+      {
+        "id": "ukrainian",
+        "h": "Ukrainian: the direct comparison",
+        "blocks": [
+          {
+            "p": "In Ukrainian, Parakeet Ultra was our starting model, so every other model was compared with it on the same clips. Both Whisper files made more errors. For Parakeet TDT 0.6B v3, the older version, the test does not conclude."
+          },
+          {
+            "figure": "accuracy:uk"
+          }
+        ]
+      },
+      {
+        "id": "other-languages",
+        "h": "The nine other languages: no direct answer",
+        "blocks": [
+          {
+            "p": "In eight of them, we compared Parakeet and Whisper with Cohere Transcribe 2.0 Nano, the model Soufflé suggests there, and not with each other. In Russian, we checked one thing only: Parakeet Ultra is not worse by 2 points or more than Whisper Large V3 Turbo. This does not say which one is better."
+          },
+          {
+            "p": "The table gives the rate of each model, with its 95% interval. Do not subtract one column from another to find a winner. A difference needs its own interval, and we did not compute it. Do not compare two rows either: the words and the voices are different."
+          },
+          {
+            "figure": "rates:parakeet-ultra,whisper-turbo,parakeet-v3-nouveau,whisper-q5"
+          }
+        ]
+      },
+      {
+        "id": "wait",
+        "h": "The wait, in French and English",
+        "blocks": [
+          {
+            "p": "Both families can show a preview while you speak. The final text comes when you stop. We measured that last wait in French and English, in a first, exploratory test. We did not time the other languages, and a smaller Mac may be slower."
+          },
+          {
+            "figure": "wait:parakeet-ultra,parakeet-v3-nouveau,whisper-turbo,whisper-q5"
+          }
+        ]
+      },
+      {
+        "id": "memory",
+        "h": "Memory and download size",
+        "blocks": [
+          {
+            "p": "On a dictation of about ten minutes, the app used {memoryUltraMin} to {memoryUltraMax} MB with Parakeet Ultra and {memoryTurboMin} to {memoryTurboMax} MB with Whisper Large V3 Turbo. Whisper is not always the heavier one: its Q5 version used {memoryQ5Min} to {memoryQ5Max} MB. There were three runs per model, so this is a description, not a proof."
+          },
+          {
+            "figure": "memory:parakeet-ultra,parakeet-v3-nouveau,whisper-turbo,whisper-q5"
+          }
+        ]
+      },
+      {
+        "id": "low-volume",
+        "h": "Very quiet sound: the case of Whisper in Soufflé",
+        "blocks": [
+          {
+            "p": "We played the same clips 30 dB lower. Depending on the language, the two Whisper models lost {quietMin} to {quietMax} points, and Parakeet Ultra {quietUltraMin} to {quietUltraMax}."
+          },
+          {
+            "p": "The cause may be Soufflé. The app raises quiet sound for some models, but not for Whisper. Do not read this as a defect of Whisper itself."
+          },
+          {
+            "figure": "quiet:parakeet-ultra,whisper-turbo,parakeet-v3-nouveau,whisper-q5"
+          }
+        ]
+      },
+      {
+        "id": "choose",
+        "h": "How to choose",
+        "blocks": [
+          {
+            "list": [
+              "<strong>Parakeet Ultra</strong> if you dictate in Ukrainian, or if a short wait matters most to you, from our times in French and English. It knows 25 languages.",
+              "<strong>Whisper Large V3 Turbo</strong> if Parakeet does not know your language. It understands 100 languages. We tested only ten.",
+              "<strong>Whisper Large V3 Turbo Q5</strong> if your Mac has little memory. In our tests in French and English, its final text came later. It may skip sentences when you speak for a long time without a pause.",
+              "<strong>Neither of them, perhaps.</strong> In eight languages, Soufflé suggests <a href=\"/benchmark/cohere-transcribe-nano/\">Cohere Transcribe 2.0 Nano</a>. In Russian, it suggests GigaAM v4."
+            ]
+          }
+        ]
+      },
+      {
+        "id": "limits",
+        "h": "What to keep in mind",
+        "blocks": [
+          {
+            "list": [
+              "\"Whisper\" here means Large V3 Turbo and its Q5 version. We did not test the full Whisper Large V3.",
+              "In Ukrainian, Parakeet Ultra was our planned model before the test. The rule was written before the results, but I chose it.",
+              "Some errors are only a matter of spelling, and they mostly count against Parakeet and Whisper.",
+              "I converted the Parakeet Ultra file used here. The results apply to these files inside Soufflé, not to the original models in general.",
+              "Errors were counted on short sentences read from files, not on live dictation."
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "french": {
+    "title": "Which local speech model for French dictation? 6 tested",
+    "description": "Six local speech models tested in French on a Mac: wrong words, language setting, quiet sound, wait and memory. Synthetic voices, limits included.",
+    "h1": "Which local model for dictation in French?",
+    "link": "Dictation in French",
+    "teaser": "Six models on the same French sentences, and how to choose when errors do not decide.",
+    "answer": [
+      "Soufflé suggests Cohere Transcribe 2.0 Nano in French, mostly for its short wait. Errors do not decide: Nano, Parakeet Ultra and Whisper Large V3 Turbo each made {frenchErrors} errors on {frenchWords} words, and our test does not clearly separate any of the five other models from Nano.",
+      "So choose by what matters to you: the final text right away, the words while you speak, or less memory."
+    ],
+    "review": "I read these sentences and listened to the clips before seeing the results.",
+    "sections": [
+      {
+        "id": "errors",
+        "h": "Wrong words in French",
+        "blocks": [
+          {
+            "p": "Whisper Large V3 Turbo Q5 made {frenchErrorsQ5} errors, against {frenchErrorsKyutai} for Kyutai STT 1B and {frenchErrorsV3} for Parakeet TDT 0.6B v3. These gaps with Nano are too small, or too uncertain, for a conclusion."
+          },
+          {
+            "figure": "accuracy:fr"
+          },
+          {
+            "p": "The same number of errors does not mean the same text. The models do not always go wrong on the same sentences."
+          }
+        ]
+      },
+      {
+        "id": "counting",
+        "h": "Accents, numbers: what counts as an error",
+        "blocks": [
+          {
+            "p": "A missing or wrong accent counts as an error. Capitals and punctuation do not count. A time or a number may be written in digits or in words when both are correct."
+          },
+          {
+            "p": "The strict rule accepts a single text and counts a number written in digits as wrong. All six rates go up with it. We publish it to show how much the count matters. It has no interval here, so do not use it to choose a model."
+          },
+          {
+            "figure": "detail:fr"
+          }
+        ]
+      },
+      {
+        "id": "language-setting",
+        "h": "Should you set the language to French?",
+        "blocks": [
+          {
+            "p": "In our test, it changed nothing clear. We ran three models with automatic language, then with French set. The rates stayed the same. In Dutch, though, the Whisper models translated a few sentences into English when the language was automatic."
+          },
+          {
+            "figure": "autoIn:fr"
+          },
+          {
+            "p": "Each of these sentences is in French, sometimes with a borrowed English word. We did not test going from one language to the other in the middle of a dictation."
+          }
+        ]
+      },
+      {
+        "id": "sound",
+        "h": "Weak microphone and noise, in French",
+        "blocks": [
+          {
+            "p": "With the sound 30 dB lower, both Whisper models lost {frenchQuietWhisper} points in Soufflé. The cause may be the way the app sets the volume, not Whisper itself. With a steady noise added under the voice, we saw no clear change for any of the six models."
+          },
+          {
+            "figure": "soundIn:fr"
+          }
+        ]
+      },
+      {
+        "id": "wait",
+        "h": "The wait after you speak",
+        "blocks": [
+          {
+            "p": "These times mix French and English clips: we do not have a separate time for French. They come from a first, exploratory test. Pasting and AI rewriting are not included."
+          },
+          {
+            "figure": "wait:nano,parakeet-ultra,parakeet-v3-nouveau,whisper-turbo,whisper-q5,kyutai-1b"
+          }
+        ]
+      },
+      {
+        "id": "memory",
+        "h": "Memory",
+        "blocks": [
+          {
+            "p": "Among these six models, Whisper Large V3 Turbo Q5 used the least memory on a long dictation, and Kyutai STT 1B the most. The values do not depend on the language of this page: they describe the whole app, on one Mac."
+          },
+          {
+            "figure": "memory:nano,parakeet-ultra,parakeet-v3-nouveau,whisper-turbo,whisper-q5,kyutai-1b"
+          }
+        ]
+      },
+      {
+        "id": "choose",
+        "h": "How to choose in French",
+        "blocks": [
+          {
+            "list": [
+              "<strong>The final text right away:</strong> Cohere Transcribe 2.0 Nano or Parakeet Ultra. With a very short sound, Nano may write in another language.",
+              "<strong>The words while you speak:</strong> Kyutai STT 1B FR/EN. It is made for French and English.",
+              "<strong>Less memory:</strong> Whisper Large V3 Turbo Q5, with a longer wait. It may skip sentences when you speak for a long time without a pause.",
+              "<strong>Several languages:</strong> Nano knows 14, Parakeet Ultra 25 and Whisper Large V3 Turbo 100. See <a href=\"/benchmark/cohere-transcribe-nano/\">how Nano does in other languages</a>."
+            ]
+          }
+        ]
+      },
+      {
+        "id": "limits",
+        "h": "What to keep in mind",
+        "blocks": [
+          {
+            "list": [
+              "There are {sentences} sentences and four voices, without a regional accent. The test says nothing about a Quebec, Belgian, Swiss or African accent.",
+              "The sentences are short and clean. With so few errors, one or two sentences can change the order.",
+              "Nano was our planned model before the test, and our rule protects it. This is a product choice.",
+              "I converted the Nano and Parakeet Ultra files used here. The results apply to these files inside Soufflé."
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "labels": {
+    "to": "to",
+    "percent": "#%",
+    "seconds": "# s",
+    "megabytes": "# MB",
+    "none": "n/a",
+    "yes": "yes",
+    "no": "no",
+    "start": "Suggested",
+    "deprecated": "Deprecated",
+    "model": "Model",
+    "language": "Language",
+    "chart": "Chart",
+    "rate": "Wrong words",
+    "interval": "95% interval",
+    "versusStart": "Compared with the suggested model",
+    "isStart": "Suggested model",
+    "notSeparated": "Not clearly separated",
+    "borderline": "At the limit",
+    "more": "More errors in this test",
+    "accuracyCaption": "Wrong words, in percent",
+    "waitCaption": "Wait between the end of speech and the final text, measured in French and English",
+    "median": "Typical wait (median)",
+    "p95": "Slow case (95th percentile)",
+    "measures": "Measurements",
+    "memoryCaption": "Highest memory of the app during a dictation",
+    "memoryLong": "609 s dictation",
+    "memoryShort": "35 s dictation",
+    "download": "Download",
+    "gapTurboCaption": "Starting model minus Whisper Large V3 Turbo, in points. Left of zero: fewer errors for the starting model. The second dark line is the 2-point margin.",
+    "gapUltraCaption": "Starting model minus Parakeet Ultra, in points. Left of zero: fewer errors for the starting model. The second dark line is the 2-point margin.",
+    "gapPoints": "Difference",
+    "review": "Sentences",
+    "reviewed": "Reviewed by the author",
+    "notReviewed": "Not reviewed",
+    "detailCaption": "All rates",
+    "errorsWords": "Errors / words",
+    "versusStartPoints": "Difference with the starting model (points)",
+    "corrected": "Corrected p",
+    "strict": "Strict rule",
+    "noNumbers": "Without numbers",
+    "noFlagged": "Without flagged clips",
+    "spelled": "With 8 missed spellings",
+    "quietCaption": "Change in the error rate at low volume (-30 dB), in points, with 95% interval",
+    "noiseCaption": "Change in the error rate with pink noise 10 dB below the voice, in points, with 95% interval",
+    "endCaption": "Words nobody said at the end of otherwise correct sentences, clean clips",
+    "endSentences": "Sentences with added words",
+    "sentences": "Sentences",
+    "endErrors": "Errors from these words",
+    "allErrors": "All errors",
+    "autoCaption": "Error rate with automatic language / with the language set. Below: the difference in points",
+    "rewriteCaption": "Highest memory during a 35 s dictation, AI rewriting off and on",
+    "process": "Process",
+    "app": "Soufflé",
+    "rewriteOff": "Rewriting off",
+    "rewriteOn": "Rewriting on",
+    "ollamaFootprint": "Ollama, physical footprint",
+    "ollamaRss": "Ollama, resident set size (RSS)",
+    "secondaryCaption": "The eight secondary analyses, declared before the results were opened",
+    "secondaryHead": [
+      "B1. Holds with a 1-point margin",
+      "B2. Error ratio with Turbo",
+      "B2. Error ratio with Ultra",
+      "B3. Holds after correction",
+      "B5. Same decision on 96 sentences",
+      "B6. Same decision without flagged clips",
+      "B7. Sentences with more / fewer errors than Turbo",
+      "B7. Sentences with more / fewer errors than Ultra",
+      "B8. Difference with Turbo without names",
+      "B8. Difference with Ultra without names"
+    ],
+    "voicesCaption": "B4. Errors by voice",
+    "voice": "Voice",
+    "words": "Words",
+    "female": "Female",
+    "male": "Male",
+    "longCaption": "Four longer texts per language: errors / words for each text",
+    "modelsCaption": "Models and tested files",
+    "form": "Tested file",
+    "tested": "Languages",
+    "forms": {
+      "nano": "ONNX, int8, converted by the author",
+      "parakeet-ultra": "ONNX, int8, converted by the author",
+      "parakeet-v3-nouveau": "ONNX, int8",
+      "gigaam": "ONNX, int8, streaming by 640 ms, converted by the author",
+      "whisper-turbo": "whisper.cpp",
+      "whisper-q5": "whisper.cpp, 5-bit weights",
+      "kyutai-1b": "candle",
+      "kyutai-2.6b-en": "candle"
+    },
+    "captionOf": "#: @",
+    "perModelCaption": "@, compared with Cohere Transcribe 2.0 Nano, in points. Right of zero: more errors for @.",
+    "reading": "Reading",
+    "ratesCaption": "Wrong words in percent, with the 95% interval of each rate",
+    "autoInCaption": "Wrong words with automatic language, then with the language set",
+    "automatic": "Automatic",
+    "set": "Language set",
+    "changePoints": "Change (points)",
+    "soundInCaption": "Change in the error rate, in points, with 95% interval",
+    "quietHead": "Sound 30 dB lower",
+    "noiseHead": "Noise 10 dB below the voice"
+  },
+  "study": {
+    "title": "Speech recognition benchmark on Mac: method and data",
+    "description": "Method, results with intervals, limits and conflict of interest of the study that compares speech recognition models inside Soufflé for Mac.",
+    "contents": "Contents",
+    "h1": "Comparing on-device speech recognition models for dictation on macOS: a benchmark on synthetic voices",
+    "notice": [
+      "<strong>About this study.</strong> I am an independent developer and I make Soufflé, the app tested here. I decided on this study and its rules. AI tools helped prepare it and ran the measurements. They use only synthetic voices, with no human recording. The main study uses a single speech generator; the first study also used macOS voices. The sentences, scoring rules, scripts and analysis were prepared with the help of AI tools.",
+      "I reviewed the French and English sentences myself, and listened to their clips, on 26 December 2026, before the results were opened. Nobody who speaks the other eight languages has reviewed them. This work has not been peer reviewed. Expect more errors with real speech, and the order of close models may differ."
+    ],
+    "sections": [
+      {
+        "id": "abstract",
+        "h": "Abstract",
+        "blocks": [
+          {
+            "p": "I compare open speech recognition models as they run inside Soufflé, an open source dictation app for macOS. <strong>All speech in this study is synthetic.</strong> The results describe how the models behave on clean, generated speech, not their accuracy for real users. A first, exploratory study in French and English guided the design. A second study uses {sentences} parallel sentences in each of {languages} languages, with scoring rules, hypotheses and a decision rule frozen before measurement."
+          },
+          {
+            "p": "In all ten languages, the model planned as the starting point keeps its place: Cohere Transcribe 2.0 Nano in eight languages, GigaAM v4 in Russian and Parakeet Ultra in Ukrainian. It was not worse by 2 points or more than Whisper Large V3 Turbo and Parakeet Ultra (in Ukrainian, than Whisper Large V3 Turbo). The highest upper bound of the 95% intervals is {highestBound} points. This does not make the starting models more accurate: many gaps are too small to separate the models. The clearest difference is the wait after speech, about {waitFast} s against {waitTurbo} s for Whisper Large V3 Turbo, and it comes from the exploratory study, in French and English."
+          }
+        ]
+      },
+      {
+        "id": "introduction",
+        "h": "1. Introduction",
+        "blocks": [
+          {
+            "p": "A dictation app must suggest a model. Published error rates help, but they rarely cover the exact converted files, the computer or the audio handling of a given app. I ask one practical question for each language: which model should the app start with, and is the difference clear, within a set margin, or not proven?"
+          },
+          {
+            "p": "The contributions are modest: a parallel set of short dictation sentences in ten languages, scoring rules written before measurement, and results for models as shipped in one app. I propose no new model and no new metric."
+          }
+        ]
+      },
+      {
+        "id": "related",
+        "h": "2. Related work",
+        "blocks": [
+          {
+            "p": "The Open ASR Leaderboard [1] compares many systems with shared text normalization and speed measures. It follows earlier work such as ESB [2]. FLEURS [3], Multilingual LibriSpeech [4], VoxPopuli [5] and Common Voice [6] provide real recordings in many languages."
+          },
+          {
+            "p": "Tuncer et al. [7] study Turkish test sets made with speech synthesis. They conclude that such sets support coarse comparisons, but do not separate close systems or give absolute accuracy. The generator used here is not among the engines they tested. Their findings limit what I claim."
+          },
+          {
+            "p": "Text normalization can change measured error rates [8]. Bootstrap resampling is an established way to give intervals for error rates [9], and resampling in blocks accounts for dependent utterances, for example from one speaker [10]. This study does not do so: four voices are too few to resample. Error rates can also differ strongly between groups of speakers [11], which synthetic voices cannot show, and some systems invent text [12]."
+          },
+          {
+            "p": "The models come from work on Whisper [13], Cohere Transcribe 2.0 [14], GigaAM [15] and delayed-streams models by Kyutai [16], as well as Parakeet models."
+          }
+        ]
+      },
+      {
+        "id": "method",
+        "h": "3. Method",
+        "blocks": [
+          {
+            "h": "Two studies"
+          },
+          {
+            "p": "The <strong>exploratory</strong> study ran on 24 and 25 December 2026. Some of its rules were adjusted after reading its results, so it cannot confirm a hypothesis. Only its response times are published here. The <strong>second</strong> study uses new sentences and a protocol frozen on 25 December 2026, before measurement. It was frozen on my computer, not in a public register, and no third party dated it."
+          },
+          {
+            "p": "Errors are counted on files given to the app's transcription command, with a new process for each clip. Live dictation takes another path."
+          },
+          {
+            "h": "Models"
+          },
+          {
+            "figure": "models"
+          },
+          {
+            "p": "The language is detected automatically. Results apply to these files inside Soufflé, not to the original models in general."
+          },
+          {
+            "h": "Sentences and voices"
+          },
+          {
+            "p": "Each language has {sentences} invented sentences: 32 short, 32 long, 32 with numbers, 24 with names, 20 with borrowed English words and 20 with varied punctuation. Four longer texts per language, about half a minute each, are only described. Two female and two male voices share the sentences, and each sentence is read once. This gives {clips} clips. The generator is ElevenLabs, model eleven_v4, with default settings."
+          },
+          {
+            "p": "Most name, borrowed-word and punctuation sentences were generated in groups and then cut, so I do not compare sentence types with each other. An automatic check flagged 25 clips. All were kept, and rates are also given without them."
+          },
+          {
+            "h": "Scoring"
+          },
+          {
+            "p": "The word error rate is the number of replaced, missing and added words divided by the number of expected words. Case and punctuation are ignored; accents count. Accepted spellings, for example \"14:30\" and its spoken form, were listed before measurement. The strict rule accepts a single text and counts a number written in digits as wrong. It does not decide."
+          },
+          {
+            "h": "Analysis and decision rule"
+          },
+          {
+            "p": "Models are compared on the same clips. Sentences are resampled 10,000 times within each type, which gives a 95% interval. <strong>Each interval holds for the four voices of that language</strong>, not for other voices. The Holm procedure [17] corrects for the number of models compared."
+          },
+          {
+            "p": "Each language has a starting model, chosen in advance: Cohere Transcribe 2.0 Nano where it knows the language, GigaAM v4 in Russian, Parakeet Ultra in Ukrainian. Outside Russian, it keeps its place unless another model is at least 1 point better, with a corrected p below 0.05, and with each voice removed in turn. In Russian, GigaAM v4 must prove itself, and Parakeet Ultra is the fallback. This is a product choice that favors the fast starting model, not a neutral test."
+          },
+          {
+            "p": "The result is \"not worse by 2 points or more\" when the upper end of the 95% interval is below 2 points. A simulation run before the results showed the cost of this rule: a starting model with twice as many errors as its rivals would still keep its place about half of the time, depending on the assumptions."
+          },
+          {
+            "h": "Hypotheses"
+          },
+          {
+            "list": [
+              "H1: Cohere Transcribe 2.0 Nano is not worse by 2 points or more than Whisper Large V3 Turbo and Parakeet Ultra, in the eight languages it knows.",
+              "H2: GigaAM v4 is not worse by 2 points or more than both, in Russian.",
+              "H3: Parakeet Ultra is not worse by 2 points or more than Whisper Large V3 Turbo, in Russian and Ukrainian."
+            ]
+          },
+          {
+            "h": "Time and memory"
+          },
+          {
+            "p": "The response time is the real time elapsed from the end of the audio to the final text, with the model loaded and the audio sent at speaking pace. It is measured in a small program that uses the app's engine, so shortcuts, rewriting and pasting are not included. Memory is the highest physical footprint of the real app during a dictation through a virtual microphone."
+          },
+          {
+            "p": "Everything ran on one MacBook Pro (M4 Pro, 14 cores, 48 GB, macOS 27.0)."
+          }
+        ]
+      },
+      {
+        "id": "results",
+        "h": "4. Results by language",
+        "blocks": [
+          {
+            "p": "The three hypotheses pass, in every language they cover. The starting model stays in all ten languages and no model was excluded. The code marks no conclusion as fragile when one voice is removed, which is a sign of stability but not a proof. Negative numbers mean fewer errors for the starting model."
+          },
+          {
+            "figure": "gapTurbo"
+          },
+          {
+            "figure": "gapUltra"
+          },
+          {
+            "list": [
+              "The starting model does not always make the fewest errors. Whisper Large V3 Turbo Q5 makes one fewer in English and two fewer in Polish. In French, Cohere Transcribe 2.0 Nano, Parakeet Ultra and Whisper Large V3 Turbo make the same number.",
+              "<strong>German.</strong> The corrected p of the gap between Cohere Transcribe 2.0 Nano and both Whisper models is at the limit of 0.05. A second program, written by an AI tool, falls on the other side with most random draws. I draw no conclusion from it.",
+              "<strong>Russian.</strong> The choice depends on the scoring rule. With the strict rule, which does not decide, GigaAM v4 has {strictGigaam}% errors and Parakeet Ultra would replace it.",
+              "<strong>Ukrainian.</strong> \"Not worse by 2 points or more\" does not mean close: Parakeet Ultra makes {ukrainianGap} points fewer errors than Whisper Large V3 Turbo."
+            ]
+          },
+          {
+            "h": "All rates"
+          },
+          {
+            "p": "Do not compare two languages with each other. The strict rule, the rates without numbers and without flagged clips are published to show how much the level depends on the count. The last column accepts 8 correct spellings that were missing from the list. They were judged after the results were opened, without model names, by an automatic tool and not by a person."
+          },
+          {
+            "figure": "languages"
+          }
+        ]
+      },
+      {
+        "id": "variants",
+        "h": "5. Low volume and noise",
+        "blocks": [
+          {
+            "p": "The same clips were played 30 dB lower, then with pink noise. At low volume, both Whisper models lose {quietMin} to {quietMax} points inside Soufflé, and the other models lose {quietOthersMax} points at most. The app raises quiet sound for some engines but not for Whisper, so this may come from the app. I do not present it as a defect of Whisper."
+          },
+          {
+            "figure": "quiet"
+          },
+          {
+            "figure": "noise"
+          },
+          {
+            "p": "No model returned an empty text on the {outputsClean} outputs from clean clips. On the {outputsVariants} outputs from modified clips, {emptyVariants} were empty, all at low volume: {emptyTurbo} for Whisper Large V3 Turbo and {emptyQ5} for its Q5 version."
+          }
+        ]
+      },
+      {
+        "id": "end-of-sentence",
+        "h": "6. Words nobody said",
+        "blocks": [
+          {
+            "p": "Some errors are words added at the end of a sentence that is otherwise right, such as \"thank you\" or \"yeah\". This analysis was written after the results were opened: it is exploratory."
+          },
+          {
+            "figure": "endWords"
+          }
+        ]
+      },
+      {
+        "id": "language",
+        "h": "7. Automatic language",
+        "blocks": [
+          {
+            "p": "Setting the language instead of detecting it changes little for Cohere Transcribe 2.0 Nano: at most {autoNanoMax} points. The Whisper models translated a few Dutch sentences into English when the language was automatic. For Whisper, this pass and the main one differ by a few texts, so its rates can differ slightly from section 4."
+          },
+          {
+            "figure": "autoLanguage"
+          }
+        ]
+      },
+      {
+        "id": "time",
+        "h": "8. Response time",
+        "blocks": [
+          {
+            "p": "These times come from the exploratory study, in French and English. Most models have {waitCount} measurements on 39 different clips. GigaAM v4 and Kyutai STT 2.6B EN have {waitCountSmall}, in English only."
+          },
+          {
+            "figure": "wait"
+          }
+        ]
+      },
+      {
+        "id": "memory",
+        "h": "9. Memory",
+        "blocks": [
+          {
+            "p": "Three runs per model at 609 s and five at 35 s. The table gives the lowest and highest values. Cohere Transcribe 2.0 Nano has two states that depend on the launch, so a single number would mislead: {memoryNanoMin} to {memoryNanoMax} MB on the long dictation. With three runs, a gap between two models is a description, not a proof."
+          },
+          {
+            "figure": "memory"
+          }
+        ]
+      },
+      {
+        "id": "rewriting",
+        "h": "10. AI rewriting",
+        "blocks": [
+          {
+            "p": "When rewriting is on, a language model runs in Ollama, outside the app. I tested qwen2.5:7b with Ollama 0.40.17. On a 35 s dictation, rewriting finished {rewriteShortDone} times out of {rewriteShortRuns}. <strong>On a 609 s dictation, it finished {rewriteLongDone} times out of {rewriteLongRuns}</strong>: the app stops waiting after 8 seconds and returns the full text without rewriting. The memory of a complete rewrite of a long dictation is therefore not measured."
+          },
+          {
+            "figure": "rewriting"
+          },
+          {
+            "p": "Both values are given for Ollama because each one misses something: the footprint can leave out model weights read from a file, and the RSS leaves out compressed memory. They must not be added together."
+          }
+        ]
+      },
+      {
+        "id": "secondary",
+        "h": "11. Secondary analyses",
+        "blocks": [
+          {
+            "p": "These eight analyses were listed before the results were opened. None changes a decision. B5 keeps the 96 sentences generated one at a time. B7 counts the sentences where the starting model makes more, or fewer, errors than the reference; its p values are not corrected."
+          },
+          {
+            "figure": "secondary"
+          },
+          {
+            "figure": "voices"
+          },
+          {
+            "h": "Longer texts"
+          },
+          {
+            "p": "These texts were only described and do not enter the decision."
+          },
+          {
+            "figure": "longTexts"
+          }
+        ]
+      },
+      {
+        "id": "limits",
+        "h": "12. Limits",
+        "blocks": [
+          {
+            "list": [
+              "<strong>Synthetic voices only.</strong> No hesitation, regional accent, room or real microphone. Real error rates are likely to be higher.",
+              "<strong>Few voices, one generator.</strong> Four voices per language in the main study. Its style may help some models more than others. According to [7], synthetic speech does not separate close systems.",
+              "<strong>Eight languages not reviewed.</strong> A wrong or odd sentence may remain in them.",
+              "<strong>Files, not live dictation,</strong> for the error rates.",
+              "<strong>A wide margin and a protected starting model.</strong> Two points is a lot when error rates are near 1 to 2%.",
+              "<strong>Short, clean sentences.</strong> With almost no errors, the margin is easily met, which proves little.",
+              "<strong>Long dictations not evaluated.</strong> The decision comes from single sentences. The longer texts, about half a minute each, are only described.",
+              "<strong>Accepted spellings.</strong> Some errors are only a matter of writing, and they mostly count against Parakeet and Whisper. A check done by an AI tool removed them for all models: the ten choices stay the same.",
+              "<strong>One powerful computer.</strong> Times and memory may change on a smaller Mac.",
+              "<strong>Converted files.</strong> I do not measure what the conversion changed.",
+              "<strong>No correction across the ten languages.</strong> Each decision is taken on its own."
+            ]
+          }
+        ]
+      },
+      {
+        "id": "deviations",
+        "h": "13. Changes from the protocol",
+        "blocks": [
+          {
+            "list": [
+              "The memory series has five runs in random order instead of three, except at 609 s, where it keeps three runs.",
+              "Memory during a real dictation and memory with AI rewriting were added after the first plan.",
+              "Where the protocol text and the frozen code differ, the code decides. These cases were listed before the results were opened. No threshold changed.",
+              "Integrity checks showed the number of empty texts before the results were opened. No error rate was known.",
+              "The eight secondary analyses were declared on 26 December, before the results were opened. The analyses of added words and missed spellings were written after.",
+              "The results were opened once, on 26 December 2026. The calculation was then redone by a second program, written by an AI tool. It found the same decisions, and the same errors once the frozen scoring rules were applied."
+            ]
+          }
+        ]
+      },
+      {
+        "id": "reproduce",
+        "h": "14. Data and code",
+        "blocks": [
+          {
+            "p": "The sentences, accepted spellings, scoring code, model outputs and file hashes are in a public repository: <a href=\"https://github.com/damione1/souffle-benchmark\">github.com/damione1/souffle-benchmark</a>. The audio files are not included because of the terms of the speech generator. The figures can be computed again from the model outputs, but the measurements cannot be repeated exactly."
+          }
+        ]
+      },
+      {
+        "id": "interest",
+        "h": "15. Conflict of interest",
+        "blocks": [
+          {
+            "p": "I develop Soufflé and choose the models it suggests. I approved the main rules before measurement: the 2-point margin and the starting model for Russian. GigaAM for Russian was also my stated preference before any measurement. I converted three of the tested models for this app. The sentences, scoring rules, scripts and analysis were prepared with the help of AI tools. The date of the freeze rests on a local file, so readers have to trust me on that point."
+          }
+        ]
+      },
+      {
+        "id": "references",
+        "h": "References",
+        "blocks": [
+          {
+            "references": true
+          }
+        ]
+      }
+    ]
+  }
+}
