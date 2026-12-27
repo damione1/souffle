@@ -957,6 +957,10 @@ fn only_the_wizard_marks_the_recommended_model() {
     window.set_onboarding_step(OnboardingStep::Model);
     window.set_settings_tab(SettingsTab::Transcription);
     window.set_settings_open(true);
+    let narrow = 680.0;
+    window
+        .window()
+        .set_size(slint::LogicalSize::new(narrow, 760.0));
     for (locale, badge) in [
         (UiLocale::En, "Recommended"),
         (UiLocale::Fr, "Recommandé"),
@@ -1022,6 +1026,10 @@ fn only_the_wizard_marks_the_recommended_model() {
                 expected,
                 "{locale:?} wizard={wizard}"
             );
+            for mark in ElementHandle::find_by_accessible_label(&window, badge) {
+                let right = mark.absolute_position().x + mark.size().width;
+                assert!(right <= narrow, "{locale:?}: the mark fits a narrow window");
+            }
             trigger.invoke_accessible_default_action();
             settle();
         }
