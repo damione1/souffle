@@ -240,8 +240,10 @@ mod grammar_data_for_tests {
     use std::process::Command;
     use std::sync::OnceLock;
 
-    const ATTEMPTS: usize = 2;
-    const SECONDS_PER_ATTEMPT: &str = "70";
+    /// Short attempts: on GitHub the process that asked never saw the lemmas
+    /// arrive, the next one had them at once.
+    const ATTEMPTS: usize = 6;
+    const SECONDS_PER_ATTEMPT: &str = "20";
     const IN_NEW_PROCESS: &str = "SOUFFLE_TEST_HAS_GRAMMAR_DATA";
     const REQUEST: &str = r"
 ObjC.import('NaturalLanguage');
