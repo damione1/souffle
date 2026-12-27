@@ -1,12 +1,13 @@
+{#- `study` is the one the numbers come from, or nothing for the main one. #}
 {%- for block in section.blocks %}
 {%- if block.h %}
 <h3 class="t-s">{{ block.h }}</h3>{% endif %}
 {%- if block.p %}
-<p class="docs-p t-xs measure">{{ block.p | benchmarkText(locale) | safe }}</p>{% endif %}
+<p class="docs-p t-xs measure">{{ block.p | benchmarkText(locale, study) | safe }}</p>{% endif %}
 {%- if block.list %}
-<ul class="bm-list docs-p t-xs measure">{% for item in block.list %}<li>{{ item | benchmarkText(locale) | safe }}</li>{% endfor %}</ul>{% endif %}
+<ul class="bm-list docs-p t-xs measure">{% for item in block.list %}<li>{{ item | benchmarkText(locale, study) | safe }}</li>{% endfor %}</ul>{% endif %}
 {%- if block.figure %}
-<div class="bm-figure">{{ block.figure | benchmarkFigure(t, locale) | safe }}</div>{% endif %}
+<div class="bm-figure">{{ block.figure | benchmarkFigure(t, locale, study) | safe }}</div>{% endif %}
 {%- if block.references %}
-<ol class="bm-references docs-p t-2xs measure" lang="en">{% for item in benchmarkReferences %}<li id="ref-{{ loop.index }}">{{ item.text }}{% if item.url %} <a href="{{ item.url }}">{{ item.label }}</a>{% endif %}</li>{% endfor %}</ol>{% endif %}
+<ol class="bm-references docs-p t-2xs measure" lang="en">{% for item in study.references %}<li id="ref-{{ loop.index }}">{{ item.text }}{% if item.url %} <a href="{{ item.url }}">{{ item.label }}</a>{% endif %}</li>{% endfor %}</ol>{% endif %}
 {%- endfor %}

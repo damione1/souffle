@@ -14,6 +14,22 @@
 .bm-notice { margin-top: 24px; padding-block: 16px; border-block: 2px solid var(--ink); max-width: 78ch; }
 .bm-notice p + p { margin-top: 10px; }
 
+/* ─── What was tested ─── */
+.bm-intro { margin-top: 20px; }
+.bm-counts { display: flex; flex-wrap: wrap; gap: 14px clamp(24px, 4vw, 56px); margin: 22px 0 0; }
+.bm-counts > div { display: flex; flex-direction: column-reverse; justify-content: flex-end; }
+.bm-counts dd { margin: 0; font-size: clamp(28px, 3.4vw, 44px); font-weight: 800; line-height: 1.1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.bm-counts dt { color: var(--fg-2); }
+.bm-datasets { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 18px; margin-top: 22px; }
+.bm-datasets a { padding: 9px 0; text-decoration: underline; text-underline-offset: 3px; }
+.bm-datasets a[aria-current] { padding-inline: 12px; color: var(--paper); background: var(--ink); text-decoration: none; }
+.bm-study { display: flex; flex-direction: column; gap: 14px; padding-block: 22px 28px; border-top: 2px solid var(--ink); }
+.bm-study + .bm-study { margin-top: 12px; }
+.bm-study h3 a { text-decoration: underline; text-underline-offset: 3px; }
+.bm-study .bm-counts { margin-top: 0; }
+.bm-study h4 { font-weight: 700; }
+.bm-cite { overflow-wrap: anywhere; }
+
 /* ─── Dictation language ─── */
 .bm-dictation { margin-top: clamp(22px, 2.6vw, 34px); }
 .bm-part .bm-dictation { margin-top: 6px; }
@@ -119,6 +135,7 @@
   .bm-rule { top: 0; bottom: 0; }
 }
 @media (max-width: 560px) {
+  .bm-counts { display: grid; grid-template-columns: auto auto auto; justify-content: space-between; gap: 14px; }
   .bm-picker { width: auto; }
   .bm-picker button, .bm-face { font-size: 14px; padding: 0 10px; }
   .bm-choose { flex: 1; width: auto; min-width: 0; }

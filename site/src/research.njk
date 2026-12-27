@@ -1,0 +1,69 @@
+---
+pagination: { data: benchmarkLocales, size: 1, alias: loc, addAllPagesToCollections: true }
+permalink: "{{ loc.dir }}research/index.html"
+layout: layouts/base.njk
+researchPage: studies
+tags: sitemap
+---
+{% from "icons.njk" import icon %}
+{% set root = "/" + locale.dir %}
+{% set r = t.research %}
+<div class="sheet docs-heading">
+  {% include "partials/benchmark_crumbs.njk" %}
+  <h1 class="t-l">{{ r.h1 }}</h1>
+  <p class="t-s measure bm-gap">{{ r.lede }}</p>
+</div>
+<section class="band" id="studies">
+  <div class="sheet bm-part">
+    <h2 class="t-m">{{ r.studies }}</h2>
+    {%- for study in studies %}
+    {% set text = study.texts[locale.code] %}
+    <article class="bm-study">
+      <h3 class="t-s"><a href="{{ root }}{{ study.path }}">{{ text.h1 }}</a></h3>
+      <p class="t-2xs dim">{{ r.version }} {{ study.current.version }}, <time datetime="{{ study.current.date }}">{{ study.current.date | longDate(locale) }}</time></p>
+      {%- if study.results %}{% include "partials/benchmark_counts.njk" %}{% endif %}
+      <p class="t-xs measure"><strong>{{ text.caution }}</strong></p>
+      {%- if text.figure %}
+      <div class="bm-figure">{{ text.figure | benchmarkFigure(t, locale, study) | safe }}</div>
+      {%- endif %}
+      <h4 class="t-xs">{{ r.findings }}</h4>
+      <ul class="bm-list t-xs measure">{% for item in text.findings %}<li>{{ item | benchmarkText(locale, study) | safe }}</li>{% endfor %}</ul>
+      <div class="kv t-xs">
+        <div><span class="dim">{{ r.dataset }}</span><span>{{ text.dataset | benchmarkText(locale, study) | safe }}</span></div>
+        <div><span class="dim">{{ r.topics }}</span><span>{{ text.topics | join(", ") }}</span></div>
+      </div>
+      <div class="more-links">
+        <a class="more-link t-xs" href="{{ root }}{{ study.path }}">{{ r.read }}{{ icon("arrow", 14) }}</a>
+        {%- if study.benchmarkPath %}
+        <a class="more-link t-xs" href="{{ root }}{{ study.benchmarkPath }}">{{ r.compare }}{{ icon("arrow", 14) }}</a>
+        {%- endif %}
+        {%- if study.data.repository %}
+        <a class="more-link t-xs" href="{{ study.data.repository }}">{{ t.benchmark.common.repo }}{{ icon("arrow", 14) }}</a>
+        {%- endif %}
+      </div>
+    </article>
+    {%- endfor %}
+    <p class="t-xs measure">{{ r.ongoing }}</p>
+  </div>
+</section>
+<section class="band" id="rules">
+  <div class="sheet bm-part">
+    <h2 class="t-m">{{ r.rules.h }}</h2>
+    <ul class="bm-list t-xs measure">{% for item in r.rules.items %}<li>{{ item | safe }}</li>{% endfor %}</ul>
+  </div>
+</section>
+<section class="band" id="who">
+  <div class="sheet bm-part">
+    <h2 class="t-m">{{ r.who.h }}</h2>
+    {%- for paragraph in r.who.p %}
+    <p class="t-xs measure">{{ paragraph }}</p>
+    {%- endfor %}
+  </div>
+</section>
+<section class="band" id="benchmark">
+  <div class="sheet bm-part">
+    <h2 class="t-m">{{ r.roles.h }}</h2>
+    <p class="t-xs measure">{{ r.roles.p }}</p>
+    <a class="more-link t-xs" style="align-self:flex-start" href="{{ root }}benchmark/">{{ t.models.results }}{{ icon("arrow", 14) }}</a>
+  </div>
+</section>

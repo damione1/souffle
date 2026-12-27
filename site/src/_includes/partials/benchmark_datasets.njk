@@ -1,0 +1,15 @@
+{#
+  One page per dataset, so that two of them never share a chart. The choice shows
+  only when there is one.
+#}
+{% set listed = [] %}
+{%- for entry in studies %}{% if entry.benchmarkPath %}{% set listed = (listed.push(entry), listed) %}{% endif %}{% endfor %}
+{%- if listed.length > 1 %}
+<nav class="bm-datasets t-xs" aria-label="{{ r.datasets }}">
+  <span class="t-2xs">{{ r.datasets }}</span>
+  {%- for entry in listed %}
+  <a href="/{{ locale.dir }}{{ entry.benchmarkPath }}"{% if entry.slug == study.slug %} aria-current="page"{% endif %}>{{ entry.texts[locale.code].name }}</a>
+  {%- endfor %}
+</nav>
+<p class="t-2xs measure bm-datasets-note">{{ r.datasetsNote }}</p>
+{%- endif %}

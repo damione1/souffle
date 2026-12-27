@@ -1,0 +1,41 @@
+{
+  "title": "Research on local speech recognition for Mac | Soufflé",
+  "description": "Studies of speech recognition models that run on a Mac: results with intervals, method, limits and data. By the developer of Soufflé, not peer reviewed.",
+  "h1": "Research",
+  "lede": "We measure speech recognition models that run on your own computer. The results, the method and the limits are public, and you do not need Soufflé to use them.",
+  "studies": "Published studies",
+  "ongoing": "In progress: the accuracy of the same models on recordings of real people, from the public FLEURS dataset.",
+  "findings": "Main results",
+  "dataset": "Data used",
+  "topics": "Topics",
+  "version": "Version",
+  "read": "Read the study",
+  "compare": "Compare the models",
+  "rules": {
+    "h": "How we work",
+    "items": [
+      "<strong>Rules first.</strong> The sentences, the counting rules and the decision rule are fixed before the main measurements. An analysis added after the results is marked as exploratory.",
+      "<strong>Changes are listed.</strong> Each study says what changed from its protocol.",
+      "<strong>Results and explanations stay apart.</strong> An error rate comes with its interval. A possible cause is given as possible, not as proven.",
+      "<strong>Data are open when their terms allow it.</strong> The study says what is missing, and why.",
+      "<strong>No silent change.</strong> A correction to a published study gets a new version, a date and a note."
+    ]
+  },
+  "roles": {
+    "h": "Benchmark or study?",
+    "p": "The Benchmark helps you choose a model, with the latest published results. A study is dated. It explains one experiment: its question, its method and what it cannot say."
+  },
+  "who": {
+    "h": "Who makes these studies",
+    "p": [
+      "I am Damien Goehrig, an independent developer, and I make Soufflé, the app in which the models are tested. I decide on the studies and their rules. I also choose the models that Soufflé suggests, so I have an interest in the results.",
+      "AI tools help prepare the studies and run the measurements. This work has not been peer reviewed, and nobody outside has reviewed it. Each study says what a person checked."
+    ]
+  },
+  "record": "Citation and versions",
+  "cite": "To cite this study",
+  "history": "Versions",
+  "related": "Other studies",
+  "toResults": "Go to the results",
+  "contents": "Contents"
+}

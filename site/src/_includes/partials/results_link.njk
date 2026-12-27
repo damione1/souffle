@@ -1,0 +1,7 @@
+{#
+  The Benchmark and Research pages exist in some languages only. The others link
+  to the English page, and say so.
+#}
+{% macro resultsLink(path, label, locale, class, arrow, current) -%}
+<a {% if class %}class="{{ class }}" {% endif %}href="/{{ locale.dir if locale.hasBenchmark }}{{ path }}"{% if not locale.hasBenchmark %} hreflang="en"{% endif %}{% if current %} aria-current="page"{% endif %}>{{ label }}{% if not locale.hasBenchmark %} (English){% endif %}{{ arrow }}</a>
+{%- endmacro %}

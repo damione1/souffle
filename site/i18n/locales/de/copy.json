@@ -19,6 +19,7 @@
     "models": "Modelle",
     "privacy": "Datenschutz",
     "docs": "Anleitungen",
+    "research": "Forschung",
     "github": "GitHub",
     "home": "Startseite",
     "releases": "Versionen",
@@ -158,6 +159,13 @@
     "unreviewed": "Die Testsätze in dieser Sprache hat noch niemand geprüft, der sie spricht.",
     "keep": "Wenn du Soufflé schon benutzt, bleibt dein Modell unverändert.",
     "results": "Ausführliche Ergebnisse ansehen",
+    "tested": "Wir messen die Sprachmodelle in Soufflé, und diese Tests fließen in unsere Empfehlung ein. Methode, Ergebnisse und Grenzen sind öffentlich.",
+    "counts": {
+      "models": "Getestete Modelle",
+      "languages": "Sprachen",
+      "outputs": "Ausgewertete Transkriptionen"
+    },
+    "research": "Unsere Studien ansehen",
     "live": "Schreibt mit, während du sprichst",
     "deprecated": "Veraltet",
     "languages": {

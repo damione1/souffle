@@ -1,6 +1,6 @@
 ---
-pagination: { data: benchmarkLocales, size: 1, alias: loc, addAllPagesToCollections: true }
-permalink: "{{ loc.dir }}benchmark/index.html"
+pagination: { data: benchmarkPages, size: 1, alias: resultPage, addAllPagesToCollections: true }
+permalink: "{{ resultPage.loc.dir }}{{ resultPage.study.benchmarkPath }}index.html"
 layout: layouts/base.njk
 benchmarkPage: ranking
 tags: sitemap
@@ -8,29 +8,40 @@ tags: sitemap
 {% from "icons.njk" import icon %}
 {% set root = "/" + locale.dir %}
 {% set r = t.benchmark.ranking %}
+{% set text = study.texts[locale.code].benchmark %}
+{% set choice = locale | dictationChoice(study) %}
 <div class="sheet docs-heading">
   {% include "partials/benchmark_crumbs.njk" %}
   <h1 class="t-l">{{ r.h1 }}</h1>
-  <p class="t-s measure bm-gap">{{ r.lede }}</p>
-  <ul class="bm-notice t-xs">{% for item in r.notice %}<li>{{ item }}</li>{% endfor %}</ul>
+  <p class="t-s measure bm-gap">{{ text.lede }}</p>
+  {% include "partials/benchmark_datasets.njk" %}
+  {% include "partials/benchmark_counts.njk" %}
+  <ul class="bm-notice t-xs">{% for item in text.caution %}<li>{{ item }}</li>{% endfor %}</ul>
+  {% include "partials/benchmark_byline.njk" %}
+  <div class="more-links">
+    <a class="more-link t-2xs" href="#limits">{{ r.toLimits }}{{ icon("arrow", 14) }}</a>
+    <a class="more-link t-2xs" href="{{ root }}{{ study.path }}">{{ r.toStudy }}{{ icon("arrow", 14) }}</a>
+  </div>
 </div>
 <section class="band" id="accuracy">
   <div class="sheet bm-part">
     <h2 class="t-m">{{ r.accuracy.h }}</h2>
-    <p class="t-xs measure">{{ r.accuracy.p }}</p>
     <div class="bm-dictation" data-dictation="hidden">
       <label class="t-2xs bm-label" id="dictation-question" for="dictation-language">{{ t.models.choose }}</label>
       {% include "partials/dictation_picker.njk" %}
-      {%- for l in benchmark.languages %}
-      <div class="bm-panel" data-dictation-panel="{{ l.code }}"{% if l.code != locale.code %} hidden{% endif %}>
+      {%- for l in study.results.languages %}
+      <div class="bm-panel" data-dictation-panel="{{ l.code }}"{% if l.code != choice.current %} hidden{% endif %}>
         <h3 class="t-s">{{ t.models.languages[l.code] }}</h3>
-        <p class="t-xs measure" data-best="{{ l.start }}">{{ r.advice[l.start] | benchmarkText(locale) | safe }}</p>
-        <p class="t-2xs dim measure">{{ r.accuracy.reviewed if l.reviewed else r.accuracy.notReviewed }}</p>
-        {{ "accuracy" | benchmarkFigure(t, locale, l.code) | safe }}
+        {{ "accuracy" | benchmarkFigure(t, locale, study, l.code) | safe }}
+        <p class="t-xs measure" data-best="{{ l.start }}">{{ text.advice[l.start] | benchmarkText(locale, study) | safe }}</p>
+        {%- if l.reviewed != null %}
+        <p class="t-2xs dim measure">{{ text.reviewed if l.reviewed else text.notReviewed }}</p>
+        {%- endif %}
       </div>
       {%- endfor %}
     </div>
     <h3 class="t-s">{{ r.accuracy.readH }}</h3>
+    <p class="t-xs measure">{{ text.interval }}</p>
     <ul class="bm-list t-xs measure">{% for item in r.accuracy.read %}<li>{{ item }}</li>{% endfor %}</ul>
   </div>
 </section>
@@ -38,11 +49,16 @@ tags: sitemap
 <section class="band" id="{{ part }}">
   <div class="sheet bm-part">
     <h2 class="t-m">{{ r[part].h }}</h2>
-    {%- for text in r[part].p %}<p class="t-xs measure">{{ text | benchmarkText(locale) | safe }}</p>{% endfor %}
-    {{ part | benchmarkFigure(t, locale) | safe }}
+    {%- if study.results[part] %}
+    {{ part | benchmarkFigure(t, locale, study) | safe }}
+    {%- for paragraph in text[part] %}<p class="t-xs measure">{{ paragraph | benchmarkText(locale, study) | safe }}</p>{% endfor %}
+    {%- else %}
+    <p class="t-xs measure">{{ r.notMeasured }}</p>
+    {%- endif %}
   </div>
 </section>
 {%- endfor %}
+{%- if study.main %}
 <section class="band" id="needs">
   <div class="sheet bm-part">
     <h2 class="t-m">{{ r.needs.h }}</h2>
@@ -65,13 +81,16 @@ tags: sitemap
     </div>
   </div>
 </section>
+{%- endif %}
 <section class="band" id="limits">
   <div class="sheet bm-part">
     <h2 class="t-m">{{ r.limits.h }}</h2>
-    <ul class="bm-list t-xs measure">{% for item in r.limits.items %}<li>{{ item | benchmarkText(locale) | safe }}</li>{% endfor %}</ul>
+    <ul class="bm-list t-xs measure">{% for item in text.notice %}<li>{{ item }}</li>{% endfor %}{% for item in text.limits %}<li>{{ item | benchmarkText(locale, study) | safe }}</li>{% endfor %}</ul>
     <div class="more-links">
-      <a class="more-link t-xs" href="{{ root }}benchmark/study/">{{ r.toStudy }}{{ icon("arrow", 14) }}</a>
-      <a class="more-link t-xs" href="{{ site.benchmarkRepo }}">{{ t.benchmark.common.repo }}{{ icon("arrow", 14) }}</a>
+      <a class="more-link t-xs" href="{{ root }}{{ study.path }}">{{ r.toStudy }}{{ icon("arrow", 14) }}</a>
+      {%- if study.data.repository %}
+      <a class="more-link t-xs" href="{{ study.data.repository }}">{{ t.benchmark.common.repo }}{{ icon("arrow", 14) }}</a>
+      {%- endif %}
       <a class="more-link t-xs" href="{{ root }}#models">{{ r.toModels }}{{ icon("arrow", 14) }}</a>
     </div>
   </div>

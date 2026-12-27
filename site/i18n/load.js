@@ -4,12 +4,15 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import registry, { defaultCode } from "./registry.js";
 
+export { defaultCode };
+
 const root = dirname(fileURLToPath(import.meta.url));
 // Tests build the site from fixture languages through this override.
 export const localesDir = () => process.env.SITE_LOCALES_DIR || join(root, "locales");
 export const requiredFiles = ["copy.json", "docs.json", "guides.json", "contact.json", "pages.json"];
-// The benchmark pages exist only in the languages that have this file.
+// The Benchmark and Research pages exist only in the languages that have both files.
 export const benchmarkFile = "benchmark.json";
+export const researchFile = "research.json";
 
 // Values the templates or scripts act on: identical in every language.
 const structuralKeys = new Set(["id", "icon", "mock", "kind", "who", "colour", "presence", "figure"]);
@@ -63,7 +66,8 @@ export function compare(reference, candidate, { file, dir = "" }) {
 
 function readLocale(dir, code) {
   const read = {};
-  const optional = existsSync(join(dir, code, benchmarkFile)) ? [benchmarkFile] : [];
+  const optional = [benchmarkFile, researchFile].filter((file) => existsSync(join(dir, code, file)));
+  if (optional.length === 1) throw new Error(`Language "${code}": ${benchmarkFile} and ${researchFile} go together`);
   for (const file of [...requiredFiles, ...optional]) {
     try { read[file] = JSON.parse(readFileSync(join(dir, code, file), "utf8")); }
     catch (error) { throw new Error(`Language "${code}": cannot read ${file}: ${error.message}`); }
@@ -113,10 +117,11 @@ export function loadLocales(dir = localesDir()) {
       contact: files["contact.json"],
       pages: files["pages.json"],
       benchmark: files[benchmarkFile],
+      research: files[researchFile],
       hasBenchmark: Boolean(files[benchmarkFile]),
     };
   });
 }
 
 /** The metadata templates need, without the texts. */
-export const describe = ({ copy, docs, guides, contact, pages, benchmark, ogFile, ...language }) => language;
+export const describe = ({ copy, docs, guides, contact, pages, benchmark, research, ogFile, ...language }) => language;

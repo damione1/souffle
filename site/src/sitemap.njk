@@ -6,8 +6,8 @@ eleventyExcludeFromCollections: true
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
   {%- for entry in collections.sitemap %}
   <url>
-    <loc>{{ site.url }}{{ entry.url }}</loc>{% if entry.data.benchmarkPage %}
-    <lastmod>{{ site.benchmarkPublished }}</lastmod>{% endif %}
+    <loc>{{ site.url }}{{ entry.url }}</loc>{% set source = entry.data.study or (studies | mainStudy if entry.data.benchmarkPage) %}{% if source %}
+    <lastmod>{{ source.current.date }}</lastmod>{% endif %}
     {%- for language in entry.data.pageLocales %}
     <xhtml:link rel="alternate" hreflang="{{ language.htmlLang }}" href="{{ site.url }}/{{ language.dir }}{{ entry.data.translationPath }}"/>
     {%- endfor %}

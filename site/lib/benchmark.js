@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-/** Charts and tables of the benchmark, drawn from src/_data/benchmark.json. */
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
+/**
+ * Charts, tables and numbers drawn from the results of one study. Without a
+ * study, they come from the main one: a page never mixes two of them.
+ */
+import { mainSlug, readResults } from "./research.js";
 
-const source = fileURLToPath(new URL("../src/_data/benchmark.json", import.meta.url));
-const load = () => JSON.parse(readFileSync(source, "utf8"));
+const isMain = (study) => !study || study.slug === mainSlug;
+const load = (study) => study?.results ?? readResults(mainSlug);
 const turbo = "whisper-turbo";
 const ultra = "parakeet-ultra";
 // The response times cover French and English, except for these models.
@@ -14,8 +16,22 @@ const numberIn = (locale) => (value, digits = 0) => new Intl.NumberFormat(locale
   minimumFractionDigits: digits, maximumFractionDigits: digits, signDisplay: "negative",
 }).format(value).replace("-", "\u{2212}");
 
-/** The page's language, then the first other one in the order of the site. */
-export const dictationShortcuts = ({ code }) => [code, ...["en", "fr"].filter((other) => other !== code)].slice(0, 2);
+/**
+ * Languages of a study, for the picker: the one shown first, two shortcuts and
+ * all of them. The page's own language comes first when the study covers it.
+ */
+export function dictationChoice({ code }, study) {
+  const codes = load(study).languages.map((language) => language.code);
+  const current = codes.includes(code) ? code : codes[0];
+  return { codes, current, shortcuts: [...new Set([current, "en", "fr"])].filter((other) => codes.includes(other)).slice(0, 2) };
+}
+
+/** What was tested, in three numbers. */
+export function counts(locale, study) {
+  const { models, languages, facts } = load(study);
+  const number = numberIn(locale);
+  return { models: number(models.length), languages: number(languages.length), outputs: number(facts.outputsClean.value) };
+}
 
 /** What the models section shows for each dictation language, the page's own first. */
 export function dictationModels(t, locale) {
@@ -39,8 +55,8 @@ export function dictationModels(t, locale) {
   }).sort((a, b) => b.current - a.current);
 }
 
-function tools(t, locale) {
-  const data = load();
+function tools(t, locale, study) {
+  const data = load(study);
   const words = { ...t.benchmark.labels, languages: t.models.languages };
   const number = numberIn(locale);
   const signed = (value, digits = 2) => (Number(value.toFixed(digits)) > 0 ? "+" : "") + number(value, digits);
@@ -49,7 +65,7 @@ function tools(t, locale) {
   const title = (caption, code) => words.captionOf.replace("#", caption).replace("@", words.languages[code]);
   // A p value is never zero.
   const chance = (value) => value < 0.001 ? `&lt; ${number(0.001, 3)}` : number(value, 3);
-  return { data, words, number, signed, chance, model, title,
+  return { prefix: isMain(study) ? "" : `${study.slug}-`, data, words, number, signed, chance, model, title,
     between: (low, high, show) => `${show(low)} ${words.to} ${show(high)}`,
     language: (code) => data.languages.find((entry) => entry.code === code),
     name: (key, start) => `<span class="bm-name">${model(key).name}</span>${key === start ? tag(words.start) : ""}${model(key).deprecated ? tag(words.deprecated) : ""}`,
@@ -91,9 +107,12 @@ function chart({ id, caption, first, plotted, head, rows, min = 0, max, ticks, l
 
 const steps = (max, step) => Array.from({ length: Math.floor(max / step) + 1 }, (_, index) => index * step);
 
-// Another random draw can move a value this close to 0.05 to the other side:
-// the second program of the study saw it happen in German.
-function verdict({ gap, p }, words) {
+// A study can state its own reading, by the name of its label. The rule below is
+// the one of the main study. Another random draw can move a value this close to
+// 0.05 to the other side: the second program of the study saw it happen in German.
+function verdict({ gap, p, verdict: stated }, words) {
+  if (stated) return { more: `<strong>${words.more}</strong>`, fewer: `<strong>${words.fewer}</strong>` }[stated] ?? words[stated];
+  if (gap < 0 && p < 0.05) throw new Error("A model that makes fewer errors than the suggested one needs a stated verdict");
   if (gap <= 0 || p >= 0.06) return words.notSeparated;
   return p > 0.04 ? words.borderline : `<strong>${words.more}</strong>`;
 }
@@ -175,12 +194,13 @@ ${figures.detail(tool, code)}
 </details>`).join("\n"),
   detail({ words, percent, signed, chance, between, name, number, title, language }, code) {
     const { rows, start } = language(code);
+    const extra = ["strict", "noNumbers", "noFlagged", "spelled"].filter((key) => rows.some((row) => row[key] !== undefined));
     return table({ id: `detail-${code}`, caption: title(words.detailCaption, code),
-      head: [words.model, words.errorsWords, words.rate, words.interval, words.versusStartPoints, words.corrected, words.strict, words.noNumbers, words.noFlagged, words.spelled],
+      head: [words.model, words.errorsWords, words.rate, words.interval, words.versusStartPoints, words.corrected, ...extra.map((key) => words[key])],
       rows: rows.map((row) => [name(row.key, start), `${number(row.errors)} / ${number(row.words)}`, percent(row.rate), between(row.low, row.high, percent),
         row.versusStart ? `${signed(row.versusStart.gap)} (${between(row.versusStart.low, row.versusStart.high, signed)})` : words.isStart,
         row.versusStart ? chance(row.versusStart.p) : words.none,
-        percent(row.strict), percent(row.noNumbers), percent(row.noFlagged), percent(row.spelled)]) });
+        ...extra.map((key) => row[key] === undefined ? words.none : percent(row[key]))]) });
   },
   soundIn({ words, signed, between, name, language }, code) {
     const change = (value) => `${signed(value.gap)}<br><span class="bm-sub">${between(value.low, value.high, signed)}</span>`;
@@ -264,16 +284,20 @@ ${figures.detail(tool, code)}
 };
 
 /** A text file names a figure as "id" or "id:argument". */
-export function figure(reference, t, locale, given) {
+export function figure(reference, t, locale, study, given) {
   const [id, argument = given] = reference.split(":");
   if (!Object.hasOwn(figures, id)) throw new Error(`Unknown benchmark figure: ${id}`);
-  return figures[id](tools(t, locale), argument);
+  const tool = tools(t, locale, study);
+  const html = figures[id](tool, argument);
+  // The research page can show the same figure for two studies.
+  return tool.prefix ? html.replace(/ (id|aria-labelledby)="/g, `$&${tool.prefix}`) : html;
 }
 
+export const longDate = (day, locale) => new Intl.DateTimeFormat(locale.ogLocale.replace("_", "-"), { dateStyle: "long", timeZone: "UTC" }).format(new Date(day));
+
 /** The author, linked, and the publication date in the language of the page. */
-export function byline(text, locale, { author, authorUrl, benchmarkPublished }) {
-  const date = new Intl.DateTimeFormat(locale.ogLocale.replace("_", "-"), { dateStyle: "long", timeZone: "UTC" }).format(new Date(benchmarkPublished));
-  return text.replace("@", () => `<a href="${authorUrl}">${author}</a>`).replace("#", () => `<time datetime="${benchmarkPublished}">${date}</time>`);
+export function byline(text, locale, { author, authorUrl }, published) {
+  return text.replace("@", () => `<a href="${authorUrl}">${author}</a>`).replace("#", () => `<time datetime="${published}">${longDate(published, locale)}</time>`);
 }
 
 /** Numbers read from one row of the data, for the sentences of a single page. */
@@ -295,9 +319,9 @@ function rowFacts({ languages, memory }) {
 }
 
 /** Fills each {name} with the number of that name and links each [n] to its reference. */
-export function fill(text, locale) {
-  const data = load();
-  const facts = { ...data.facts, ...rowFacts(data) };
+export function fill(text, locale, study) {
+  const data = load(study);
+  const facts = { ...data.facts, ...(isMain(study) ? rowFacts(data) : {}) };
   const number = numberIn(locale);
   return text.replace(/\{(\w+)\}/g, (_, name) => {
     if (!facts[name]) throw new Error(`Unknown benchmark number: ${name}`);

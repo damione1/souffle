@@ -45,8 +45,8 @@ export async function fixtureLocales(codes) {
 }
 
 /** Builds the site from `dir` into `output`, never into _site, without the network. */
-export function build(dir, output) {
-  const env = { ...process.env, SITE_LOCALES_DIR: dir, GA_MEASUREMENT_ID: 'G-TEST123',
+export function build(dir, output, variables = {}) {
+  const env = { ...process.env, SITE_LOCALES_DIR: dir, ...variables, GA_MEASUREMENT_ID: 'G-TEST123',
     NODE_OPTIONS: `--import ${new URL('./offline-release.mjs', import.meta.url).href}` };
   return promisify(execFile)(process.execPath, ['node_modules/@11ty/eleventy/cmd.cjs', '--quiet', `--output=${output}`], { cwd: site, env });
 }

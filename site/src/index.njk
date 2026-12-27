@@ -6,6 +6,7 @@ isHome: true
 tags: sitemap
 ---
 {% from "icons.njk" import icon %}
+{% from "partials/results_link.njk" import resultsLink %}
 {% from "partials/copyline.njk" import copyline %}
 {% from "mocks/mocks.njk" import meeting, dictation, home, outcomes, overlay %}
 {% set docs = "/" + locale.dir + "docs/" %}
@@ -50,8 +51,27 @@ tags: sitemap
   </div>
 </section>
 
-{# ── THE ACTS ── #}
 <div class="screen-band" aria-hidden="true"></div>
+
+{# ── THE MEASUREMENTS: which model for your language, and what the tests say ── #}
+<section id="models" class="band">
+  <div class="sheet act">
+    <h2 class="bill-3" data-act-watch="models"><label id="dictation-question" for="dictation-language">{{ t.models.title }}</label></h2>
+    <div class="bm-intro">
+      <p class="t-s measure">{{ t.models.tested }}</p>
+      {% include "partials/benchmark_counts.njk" %}
+    </div>
+    {% include "partials/dictation_models.njk" %}
+    {% set modelGuide = guides | guideForSection("models") %}
+    <div class="more-links">
+      {{ resultsLink("benchmark/", t.models.results, locale, "more-link t-2xs", icon("arrow", 14)) }}
+      {{ resultsLink("research/", t.models.research, locale, "more-link t-2xs", icon("arrow", 14)) }}
+      <a class="more-link t-2xs" href="{{ docs }}{{ modelGuide.slug }}/">{{ t.docs.readGuide }} {{ modelGuide[locale.code].title }}{{ icon("arrow", 14) }}</a>
+    </div>
+  </div>
+</section>
+
+{# ── THE ACTS ── #}
 <section id="features" class="band">
   <div class="sheet">
     {%- for f in t.features %}
@@ -83,19 +103,6 @@ tags: sitemap
 {% include "partials/rewrite-section.njk" %}
 
 {# ── THE DENSE FACTUAL HALF ── #}
-<section id="models" class="band">
-  <div class="sheet act">
-    <h2 class="bill-3" data-act-watch="models"><label id="dictation-question" for="dictation-language">{{ t.models.title }}</label></h2>
-
-    {% include "partials/dictation_models.njk" %}
-    {% set modelGuide = guides | guideForSection("models") %}
-    <div class="more-links">
-      <a class="more-link t-2xs" href="{{ "/" + locale.dir if locale.hasBenchmark else "/" }}benchmark/"{% if not locale.hasBenchmark %} hreflang="en"{% endif %}>{{ t.models.results }}{% if not locale.hasBenchmark %} (English){% endif %}{{ icon("arrow", 14) }}</a>
-      <a class="more-link t-2xs" href="{{ docs }}{{ modelGuide.slug }}/">{{ t.docs.readGuide }} {{ modelGuide[locale.code].title }}{{ icon("arrow", 14) }}</a>
-    </div>
-  </div>
-</section>
-
 <section id="privacy" class="band">
   <div class="sheet act">
     <h2 class="bill-3" data-act-watch="privacy">{{ t.privacy.title }}</h2>

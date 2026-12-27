@@ -7,13 +7,14 @@
   "dictation-language". Without JavaScript nothing here shows, and the page's own
   language is the one displayed.
 #}
+{% set choice = locale | dictationChoice(study) %}
 <div class="bm-picker" role="group" aria-labelledby="dictation-question" data-dictation-picker>
-  {%- for code in locale | dictationShortcuts %}
-  <button type="button" data-dictation-shortcut="{{ code }}" aria-pressed="{{ "true" if code == locale.code else "false" }}"><span class="bm-word">{{ t.models.brief[code] or t.models.languages[code] }}</span><span class="bm-code" aria-hidden="true">{{ code | truncate(2, true, "") | upper }}</span></button>
+  {%- for code in choice.shortcuts %}
+  <button type="button" data-dictation-shortcut="{{ code }}" aria-pressed="{{ "true" if code == choice.current else "false" }}"><span class="bm-word">{{ t.models.brief[code] or t.models.languages[code] }}</span><span class="bm-code" aria-hidden="true">{{ code | truncate(2, true, "") | upper }}</span></button>
   {%- endfor %}
   <div class="bm-choose">
     <select id="dictation-language" aria-label="{{ t.models.choose }}, {{ t.models.other }}" autocomplete="off">
-      {%- for code, name in t.models.languages %}<option{% if t.models.brief[code] %} data-brief="{{ t.models.brief[code] }}"{% endif %} value="{{ code }}"{% if code == locale.code %} selected{% endif %}>{{ name }}</option>{% endfor %}
+      {%- for code in choice.codes %}<option{% if t.models.brief[code] %} data-brief="{{ t.models.brief[code] }}"{% endif %} value="{{ code }}"{% if code == choice.current %} selected{% endif %}>{{ t.models.languages[code] }}</option>{% endfor %}
     </select>
     <span class="bm-face" aria-hidden="true"><span data-dictation-face="{{ t.models.other }}">{{ t.models.other }}</span><svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1.5 3.5 5 7l3.5-3.5"/></svg></span>
   </div>

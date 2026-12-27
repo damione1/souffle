@@ -1,0 +1,41 @@
+{
+  "title": "Recherche sur la reconnaissance vocale locale | Soufflé",
+  "description": "Études de modèles vocaux sur Mac : résultats avec intervalles, méthode, limites, données. Par le développeur de Soufflé, sans évaluation par des pairs.",
+  "h1": "Recherche",
+  "lede": "Nous mesurons des modèles de reconnaissance vocale qui tournent sur votre ordinateur. Les résultats, la méthode et les limites sont publics, et vous n'avez pas besoin de Soufflé pour vous en servir.",
+  "studies": "Études publiées",
+  "ongoing": "En cours : la justesse des mêmes modèles sur des enregistrements de vraies personnes, avec le jeu de données public FLEURS.",
+  "findings": "Résultats principaux",
+  "dataset": "Données utilisées",
+  "topics": "Sujets",
+  "version": "Version",
+  "read": "Lire l'étude",
+  "compare": "Comparer les modèles",
+  "rules": {
+    "h": "Comment nous travaillons",
+    "items": [
+      "<strong>Les règles d'abord.</strong> Les phrases, les règles de comptage et la règle de décision sont fixées avant les mesures principales. Une analyse ajoutée après les résultats est marquée comme exploratoire.",
+      "<strong>Les changements sont listés.</strong> Chaque étude dit ce qui a changé par rapport à son protocole.",
+      "<strong>Les résultats et les explications restent séparés.</strong> Un taux d'erreur vient avec son intervalle. Une cause possible est donnée comme possible, pas comme prouvée.",
+      "<strong>Les données sont ouvertes quand leurs conditions le permettent.</strong> L'étude dit ce qui manque, et pourquoi.",
+      "<strong>Pas de changement en silence.</strong> Une correction dans une étude publiée donne une nouvelle version, une date et une note."
+    ]
+  },
+  "roles": {
+    "h": "Benchmark ou étude ?",
+    "p": "Le Benchmark vous aide à choisir un modèle, avec les derniers résultats publiés. Une étude est datée. Elle explique une expérience : sa question, sa méthode et ce qu'elle ne peut pas dire."
+  },
+  "who": {
+    "h": "Qui fait ces études",
+    "p": [
+      "Je suis Damien Goehrig, développeur indépendant, et je fais Soufflé, l'app dans laquelle les modèles sont essayés. Je décide des études et de leurs règles. Je choisis aussi les modèles que Soufflé propose : j'ai donc un intérêt dans les résultats.",
+      "Des outils d'IA aident à préparer les études et lancent les mesures. Ce travail n'a pas été évalué par des pairs, et personne d'extérieur ne l'a relu. Chaque étude dit ce qu'une personne a vérifié."
+    ]
+  },
+  "record": "Citation et versions",
+  "cite": "Pour citer cette étude",
+  "history": "Versions",
+  "related": "Autres études",
+  "toResults": "Aller aux résultats",
+  "contents": "Sommaire"
+}
