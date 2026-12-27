@@ -1250,6 +1250,10 @@ msgid "transcription.model.limit.frenchAndEnglishOnly"
 msgstr "Лише французька й англійська"
 
 #: ui/components/transcription_labels.slint
+msgid "transcription.model.limit.russianAndEnglishOnly"
+msgstr "Лише російська й англійська: без французької та української"
+
+#: ui/components/transcription_labels.slint
 msgid "transcription.model.limit.heavyAndMaySkipWords"
 msgstr "Великий файл; можливі пропуски в довгій промові без пауз"
 

@@ -516,9 +516,9 @@ mod tests {
     #[test]
     fn each_model_understands_exactly_its_interface_languages() {
         use souffle_lib::engine::{
-            COHERE_MODEL_TRANSCRIBE_2_NANO_ID, KYUTAI_MODEL_2_6B_ID, KYUTAI_MODEL_ID,
-            PARAKEET_MODEL_TDT_06B_V3_ID, PARAKEET_MODEL_ULTRA_ID, WHISPER_MODEL_TURBO_ID,
-            WHISPER_MODEL_TURBO_Q5_ID,
+            COHERE_MODEL_TRANSCRIBE_2_NANO_ID, GIGAAM_MODEL_V4_E2E_RNNT_ID, KYUTAI_MODEL_2_6B_ID,
+            KYUTAI_MODEL_ID, PARAKEET_MODEL_TDT_06B_V3_ID, PARAKEET_MODEL_ULTRA_ID,
+            WHISPER_MODEL_TURBO_ID, WHISPER_MODEL_TURBO_Q5_ID,
         };
         let catalog = souffle_lib::commands::transcription_catalog_from_settings(
             &souffle_lib::settings::AppSettings::default(),
@@ -537,6 +537,7 @@ mod tests {
             (PARAKEET_MODEL_ULTRA_ID, &UiLocale::ALL),
             (PARAKEET_MODEL_TDT_06B_V3_ID, &UiLocale::ALL),
             (COHERE_MODEL_TRANSCRIBE_2_NANO_ID, &without_russian),
+            (GIGAAM_MODEL_V4_E2E_RNNT_ID, &[UiLocale::En, UiLocale::Ru]),
         ] {
             let option = options.iter().find(|o| o.model_id == model).unwrap();
             for locale in UiLocale::ALL {

@@ -1022,6 +1022,10 @@ msgid "transcription.model.limit.frenchAndEnglishOnly"
 msgstr "French and English only"
 
 #: ui/components/transcription_labels.slint
+msgid "transcription.model.limit.russianAndEnglishOnly"
+msgstr "Russian and English only: no French, no Ukrainian"
+
+#: ui/components/transcription_labels.slint
 msgid "transcription.model.limit.heavyAndMaySkipWords"
 msgstr "Heavy download; may skip words in long nonstop speech"
 

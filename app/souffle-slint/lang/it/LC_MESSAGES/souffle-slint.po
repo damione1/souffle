@@ -1230,6 +1230,10 @@ msgid "transcription.model.limit.frenchAndEnglishOnly"
 msgstr "Solo francese e inglese"
 
 #: ui/components/transcription_labels.slint
+msgid "transcription.model.limit.russianAndEnglishOnly"
+msgstr "Solo russo e inglese: né francese né ucraino"
+
+#: ui/components/transcription_labels.slint
 msgid "transcription.model.limit.heavyAndMaySkipWords"
 msgstr "Molto pesante; può saltare parole se parli a lungo senza pause"
 

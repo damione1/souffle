@@ -117,6 +117,7 @@ unicode-normalization = "0.1"
 # the bundled libonnxruntime 1.24: ort refuses a library older than its level.
 ort = { version = "=2.0.0-rc.15", default-features = false, features = ["load-dynamic", "api-24", "tracing"] }
 parakeet-rs = { version = "=0.5.0", default-features = false, features = ["load-dynamic", "cohere"] }
+realfft = "3.5"
 strsim = "0.11"
 regex = "1"
 
