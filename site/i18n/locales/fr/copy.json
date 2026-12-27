@@ -19,6 +19,7 @@
     "models": "Modèles",
     "privacy": "Confidentialité",
     "docs": "Docs",
+    "research": "Recherche",
     "github": "GitHub",
     "home": "Accueil",
     "releases": "Versions",
@@ -158,6 +159,13 @@
     "unreviewed": "Les phrases d'essai dans cette langue n'ont pas été relues par une personne qui la parle.",
     "keep": "Si vous utilisez déjà Soufflé, votre modèle ne change pas.",
     "results": "Voir les résultats en dix langues",
+    "tested": "Nous mesurons les modèles vocaux dans Soufflé, et ces essais guident nos conseils. La méthode, les résultats et les limites sont publics.",
+    "counts": {
+      "models": "Modèles essayés",
+      "languages": "Langues",
+      "outputs": "Transcriptions comptées"
+    },
+    "research": "Voir nos études",
     "live": "Écrit pendant que vous parlez",
     "deprecated": "Déprécié",
     "languages": {

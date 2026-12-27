@@ -1,3 +1,4 @@
+{% from "partials/results_link.njk" import resultsLink %}
 {% set docs = "/" + locale.dir + "docs/" %}
 {#
   The strip along the bottom edge of the sheet: imprint left, the rest of
@@ -9,6 +10,7 @@
     <div class="foot-links">
       <a href="/{{ locale.dir }}contact/">{{ t.nav.contact }}</a>
       <a href="{{ docs }}">{{ t.footer.docs }}</a>
+      {{ resultsLink("research/", t.nav.research, locale) }}
       <a href="{{ site.releases }}">{{ t.footer.releases }}</a>
       <a href="{{ site.issues }}">{{ t.footer.issues }}</a>
       <a href="{{ site.repo }}">{{ t.footer.github }}</a>

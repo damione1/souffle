@@ -21,7 +21,7 @@
   {% endif %}
   <meta property="og:title" content="{{ pageTitle | escape }}">
   <meta property="og:description" content="{{ pageDescription | escape }}">
-  <meta property="og:type" content="{{ "article" if benchmarkPage and benchmarkPage != "ranking" else "website" }}">
+  <meta property="og:type" content="{{ "article" if researchPage == "study" or (benchmarkPage and benchmarkPage != "ranking") else "website" }}">
   <meta property="og:url" content="{{ site.url }}{{ page.url }}">
   <meta property="og:image" content="{{ site.url }}{{ locale.ogImage }}">
   <meta property="og:image:width" content="1200">
@@ -61,8 +61,8 @@
   } %}
   <script type="application/ld+json">{{ app | jsonld | safe }}</script>
   {%- endif %}
-  {% if benchmarkPage %}{% include "partials/benchmark_schema.njk" %}{% endif %}
-  {% if benchmarkPage or isHome %}<link rel="stylesheet" href="{{ '/css/benchmark.css' | bust }}">{% endif %}
+  {% if benchmarkPage or researchPage %}{% include "partials/benchmark_schema.njk" %}{% endif %}
+  {% if benchmarkPage or researchPage or isHome %}<link rel="stylesheet" href="{{ '/css/benchmark.css' | bust }}">{% endif %}
   {% if isContact %}<link rel="stylesheet" href="{{ '/css/contact.css' | bust }}">{% endif %}
   {% if locale.script == "extended" %}<link rel="stylesheet" href="{{ '/css/inter-faces.css' | bust }}">
   <link rel="stylesheet" href="{{ '/css/inter.css' | bust }}">{% endif %}
@@ -73,7 +73,7 @@
   {% include "partials/footer.njk" %}
   <script src="{{ '/js/site.js' | bust }}" defer></script>
   {% if isHome %}<script src="{{ '/js/mocks.js' | bust }}" defer></script>{% endif %}
-  {% if benchmarkPage or isHome %}<script src="{{ '/js/benchmark.js' | bust }}" defer></script>{% endif %}
+  {% if benchmarkPage or researchPage or isHome %}<script src="{{ '/js/benchmark.js' | bust }}" defer></script>{% endif %}
   {% if isContact %}<script src="{{ '/js/contact.js' | bust }}" defer></script>{% endif %}
 </body>
 </html>

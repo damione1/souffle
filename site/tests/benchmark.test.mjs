@@ -9,8 +9,9 @@ import registry from '../i18n/registry.js';
 import { site } from './fixtures.mjs';
 
 const locales = loadLocales();
-const paths = ['benchmark', 'benchmark/study', 'benchmark/cohere-transcribe-nano', 'benchmark/parakeet-vs-whisper', 'benchmark/french'];
-const data = JSON.parse(await readFile(join(site, 'src/_data/benchmark.json'), 'utf8'));
+const study = 'research/synthetic-speech-benchmark';
+const paths = ['benchmark', 'research', study, 'benchmark/cohere-transcribe-nano', 'benchmark/parakeet-vs-whisper', 'benchmark/french'];
+const data = JSON.parse(await readFile(join(site, 'research/synthetic-speech-benchmark/results.json'), 'utf8'));
 const page = async (dir, path) => (await readFile(join(site, '_site', dir, path, 'index.html'), 'utf8')).replaceAll('&#39;', "'");
 const suggested = { uk: 'parakeet-ultra', ru: 'gigaam' };
 const panels = (html) => html.split('data-dictation-panel="').slice(1).map((part) => ({
@@ -62,9 +63,9 @@ test('every home page shows its own language and the model suggested for it', as
 test('the benchmark pages exist only in the languages that have their texts', async () => {
   for (const { code, dir, hasBenchmark } of locales) {
     const home = await page(dir, '');
-    assert.ok(home.includes(`href="/${hasBenchmark ? dir : ''}benchmark/"`), code);
+    for (const path of ['benchmark', 'research']) assert.ok(home.includes(`href="/${hasBenchmark ? dir : ''}${path}/"`), code);
     if (!hasBenchmark) {
-      await assert.rejects(page(dir, 'benchmark'), code);
+      for (const path of paths) await assert.rejects(page(dir, path), code);
       continue;
     }
     checkPreselection(await page(dir, 'benchmark'), code, `${code} ranking`);
@@ -75,7 +76,7 @@ test('the benchmark pages exist only in the languages that have their texts', as
       for (const other of ['en', 'fr']) assert.ok(html.includes(`hreflang="${other}" href="${url(other === 'en' ? '' : 'fr/')}">`), `${path} to ${other}`);
       assert.ok(html.includes(`hreflang="x-default" href="${url('')}">`), path);
       const schemas = [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/gs)].map((match) => JSON.parse(match[1]));
-      const types = ['BreadcrumbList', ...(path === 'benchmark' ? [] : ['Article']), ...(path === 'benchmark/study' && code === 'en' ? ['Dataset'] : [])];
+      const types = ['BreadcrumbList', ...(['benchmark', 'research'].includes(path) ? [] : ['Article']), ...(path === study && code === 'en' ? ['Dataset'] : [])];
       assert.deepEqual(schemas.map((schema) => schema['@type']).sort(), types.sort(), `${code} ${path}`);
       assert.equal(html.match(/<h1[ >]/g).length, 1, path);
       assert.equal(html.match(/rel="alternate" hreflang/g).length, locales.filter((locale) => locale.hasBenchmark).length + 1, path);
@@ -101,6 +102,23 @@ test('the home, models guide and dictation pages link to the results, in English
       const expected = hasBenchmark ? [`/${dir}benchmark/`, false, copy.models.results] : ['/benchmark/', true, `${copy.models.results} (English)`];
       assert.deepEqual(links, [expected], `${code} ${path}`);
     }
+  }
+});
+
+test('the menu, the footer and the home page lead to the studies, in English where there is no translation', async () => {
+  for (const { code, dir, hasBenchmark, copy } of locales) {
+    const home = await page(dir, '');
+    const links = [...home.matchAll(/<a [^>]*href="([^"]*research\/)"([^>]*)>([^<]*)/g)].map(([, href, attributes, label]) => [href, attributes.includes('hreflang="en"'), label.trim()]);
+    const expected = (label) => hasBenchmark ? [`/${dir}research/`, false, label] : ['/research/', true, `${label} (English)`];
+    assert.deepEqual(links, [copy.nav.research, copy.models.research, copy.nav.research].map(expected), code);
+    const contact = await page(dir, 'contact');
+    assert.equal(contact.split(`href="${expected('')[0]}"`).length, 3, `${code} contact`);
+    // The figures come before the features, with the warning that changes how to read them.
+    const section = home.slice(home.indexOf('id="models"'), home.indexOf('id="features"'));
+    assert.ok(section.includes(copy.models.note) && section.includes(copy.models.tested), code);
+    const shown = [...section.matchAll(/<dt class="t-2xs">[^<]*<\/dt><dd>([^<]*)<\/dd><\/div>/g)].slice(0, 3).map((match) => Number(match[1].replace(/\D/g, '')));
+    assert.deepEqual(shown, [data.models.length, data.languages.length, data.facts.outputsClean.value], code);
+    assert.ok(home.indexOf('class="act-solid"') < home.indexOf('id="models"'), `${code} download first`);
   }
 });
 

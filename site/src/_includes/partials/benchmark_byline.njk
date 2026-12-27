@@ -1,1 +1,1 @@
-<p class="t-2xs dim bm-byline">{{ t.benchmark.common.byline | benchmarkByline(locale, site) | safe }}</p>
+<p class="t-2xs dim bm-byline">{{ t.benchmark.common.byline | benchmarkByline(locale, site, (study or studies | mainStudy).published) | safe }}</p>

@@ -11,6 +11,5 @@
   "ollama": "https://ollama.com/",
   "rust": "https://rustup.rs/",
   "authorUrl": "https://damiengoehrig.ca/",
-  "benchmarkRepo": "https://github.com/damione1/souffle-benchmark",
-  "benchmarkPublished": "2026-12-27"
+  "mainStudy": "synthetic-speech-benchmark"
 }

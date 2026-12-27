@@ -16,7 +16,8 @@ under the lower-case code (`/pt-br/`), with the English slugs.
 | `guides.json` | Guides, keyed by slug |
 | `contact.json` | Contact page and form messages |
 | `pages.json` | Dictation and meetings pages, `/dictation/` and `/meetings/` |
-| `benchmark.json` | Optional results, study and comparisons, `/benchmark/` and every page under it. Without it, the language has neither page and links to the English results |
+| `benchmark.json` | Optional results and comparisons, `/benchmark/` and every page under it, and the labels of the charts |
+| `research.json` | Optional `/research/` page and the labels of the study pages. It goes with `benchmark.json`: without both, the language has none of these pages and links to the English ones. With both, each study in `research/` needs its text in that language too |
 | `og.png` | Optional social image, 1200 x 630. English is used without it |
 
 The first five JSON files are required. Copy them from `locales/en/` and translate the
@@ -35,7 +36,7 @@ anything but its text.
 - In `code` values, only lines starting with `#` may be translated.
 - There are no plural forms: write the sentence for the number it contains.
 - In `benchmark.json`, keep every `{name}`: the number comes from
-  `src/_data/benchmark.json`. So do `#` and `@` in the labels and units.
+  `research/synthetic-speech-benchmark/results.json`. So do `#` and `@` in the labels and units.
 - No em-dashes.
 - `hero.titleLines` is two short lines that the page fits to its width: the
   longer line sets the size, so keep them short and close in length. Keep

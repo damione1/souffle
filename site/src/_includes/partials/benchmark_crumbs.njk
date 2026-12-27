@@ -1,1 +1,6 @@
-<nav class="t-2xs bm-crumbs" aria-label="{{ t.docs.breadcrumb }}"><a href="/{{ locale.dir }}">{{ t.nav.home }}</a> / {% if benchmarkPage == "ranking" %}<span aria-current="page">{{ t.benchmark.common.results }}</span>{% else %}<a href="/{{ locale.dir }}benchmark/">{{ t.benchmark.common.results }}</a>{% endif %}</nav>
+<nav class="t-2xs bm-crumbs" aria-label="{{ t.docs.breadcrumb }}"><a href="/{{ locale.dir }}">{{ t.nav.home }}</a> /
+{%- if researchPage == "studies" %} <span aria-current="page">{{ t.nav.research }}</span>
+{%- elif researchPage %} <a href="/{{ locale.dir }}research/">{{ t.nav.research }}</a>
+{%- elif benchmarkPage == "ranking" %} <span aria-current="page">{{ t.benchmark.common.results }}</span>
+{%- else %} <a href="/{{ locale.dir }}benchmark/">{{ t.benchmark.common.results }}</a>
+{%- endif %}</nav>

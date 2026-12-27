@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "eleventy --serve",
-    "build": "eleventy",
+    "build": "rm -rf _site && eleventy",
     "test": "npm run build && node --test tests/*.test.mjs"
   },
   "devDependencies": {

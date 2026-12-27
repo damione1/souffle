@@ -9,7 +9,8 @@ import { readFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, loadLocales, readCatalogue } from "./i18n/load.js";
-import { dictationModels, byline, dictationShortcuts, figure, fill } from "./lib/benchmark.js";
+import { byline, counts, dictationChoice, dictationModels, figure, fill, longDate } from "./lib/benchmark.js";
+import { benchmarkPages, studyPages } from "./lib/research.js";
 
 const srcDir = join(dirname(fileURLToPath(import.meta.url)), "src");
 const iconNames = new Set([...readFileSync(join(srcDir, "_includes/icons.njk"), "utf8").matchAll(/name == "([^"]+)"/g)].map((match) => match[1]));
@@ -61,6 +62,8 @@ export default function (eleventyConfig) {
   eleventyConfig.addPassthroughCopy({'node_modules/web-vitals/dist/web-vitals.js':webVitalsUrl.slice(1)});
   eleventyConfig.addPassthroughCopy({'node_modules/web-vitals/LICENSE':'js/vendor/web-vitals-LICENSE.txt'});
   eleventyConfig.addGlobalData("guidePages", guidePages);
+  eleventyConfig.addGlobalData("studyPages", studyPages);
+  eleventyConfig.addGlobalData("benchmarkPages", benchmarkPages);
   eleventyConfig.addPassthroughCopy({ "src/css": "css" });
   eleventyConfig.addPassthroughCopy({ "src/js": "js" });
   eleventyConfig.addPassthroughCopy({ "src/fonts": "fonts" });
@@ -73,9 +76,11 @@ export default function (eleventyConfig) {
     if (ogFile) eleventyConfig.addPassthroughCopy({ [relative(".", ogFile)]: ogImage.slice(1) });
   }
   eleventyConfig.addWatchTarget("./i18n/");
+  eleventyConfig.addWatchTarget("./research/");
   // Drawn into images by scripts/og-images.mjs, never published.
   if (process.env.SITE_OG) eleventyConfig.addTemplate("og.njk", readFileSync("./i18n/og.njk", "utf8"));
   eleventyConfig.addPassthroughCopy({ "src/_headers": "_headers" });
+  eleventyConfig.addPassthroughCopy({ "src/_redirects": "_redirects" });
   eleventyConfig.addPassthroughCopy({ "src/robots.txt": "robots.txt" });
 
   eleventyConfig.addFilter("guideSections", (sections, ids) =>
@@ -102,7 +107,14 @@ export default function (eleventyConfig) {
 
   eleventyConfig.addFilter("dictationModels", dictationModels);
 
-  eleventyConfig.addFilter("dictationShortcuts", dictationShortcuts);
+  eleventyConfig.addFilter("dictationChoice", dictationChoice);
+  eleventyConfig.addFilter("benchmarkCounts", counts);
+  eleventyConfig.addFilter("longDate", longDate);
+  eleventyConfig.addFilter("versioned", (article, { current, links }) => {
+    const doi = links.map(({ url }) => url).filter((url) => url.startsWith("https://doi.org/"));
+    return { ...article, version: current.version, dateModified: current.date, ...(doi.length ? { sameAs: doi } : {}) };
+  });
+  eleventyConfig.addFilter("mainStudy", (studies) => studies.find(({ main }) => main));
   eleventyConfig.addFilter("benchmarkFigure", figure);
   eleventyConfig.addFilter("benchmarkText", fill);
   eleventyConfig.addFilter("benchmarkByline", byline);
