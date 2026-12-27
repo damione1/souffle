@@ -85,7 +85,7 @@ use souffle_lib::db::timeline::TimelineScope;
 use souffle_lib::engine::{
     TranscriptionProfileSelection, TranscriptionRuntimePhase, TranscriptionSegment,
 };
-use souffle_lib::i18n;
+use souffle_lib::i18n::{self, UiLocale};
 use souffle_lib::lock_ext::MutexExt;
 use souffle_lib::native::bridge::{AppView, NativeAction};
 use souffle_lib::permissions::{PermState, PermissionKind as DomainPermissionKind};
@@ -3411,9 +3411,40 @@ struct OnboardingState {
     selected_device: String,
     model_options: Vec<model_ui::FlatModelOption>,
     selected_model_index: Option<usize>,
+    /// The app proposed the model and nobody picked one.
+    model_follows_language: bool,
     toggle_shortcut: String,
     pending_modifier: Option<String>,
     level: onboarding_level::LevelMonitor,
+}
+
+impl OnboardingState {
+    fn preselect_model(
+        &mut self,
+        catalog: &souffle_lib::engine::TranscriptionCatalog,
+        settings: &AppSettings,
+    ) {
+        self.model_options = model_ui::list_available_model_options(catalog);
+        self.selected_model_index = self.model_options.iter().position(|option| {
+            option.engine_id == catalog.selected_engine_id
+                && option.model_id == catalog.selected_model_id
+        });
+        self.model_follows_language = settings.transcription_model_suggested && !self.recovery_only;
+        self.follow_language(UiLocale::from_setting(&settings.locale));
+    }
+
+    fn follow_language(&mut self, locale: UiLocale) {
+        if self.model_follows_language
+            && let Some(index) = model_ui::recommended_index(&self.model_options, locale)
+        {
+            self.selected_model_index = Some(index);
+        }
+    }
+
+    fn pick_model(&mut self, index: usize) {
+        self.selected_model_index = Some(index);
+        self.model_follows_language = false;
+    }
 }
 
 /// The microphone the wizard preselects: the top of the preference order, or
@@ -3505,12 +3536,8 @@ fn initialize_onboarding(
     guard.recovery_only = startup.setup_flags.setup_done;
     guard.devices = startup.devices.clone();
     guard.selected_device = preferred_microphone(&startup.settings);
-    guard.model_options = model_ui::list_available_model_options(&startup.catalog);
+    guard.preselect_model(&startup.catalog, &startup.settings);
     model_ui::wire_model_details(window, &guard.model_options);
-    guard.selected_model_index = guard.model_options.iter().position(|option| {
-        option.engine_id == startup.catalog.selected_engine_id
-            && option.model_id == startup.catalog.selected_model_id
-    });
     guard.toggle_shortcut = startup.shortcuts.toggle.clone();
     drop(guard);
 
@@ -3696,7 +3723,11 @@ fn wire_onboarding_callbacks(
 
     let weak = window.as_weak();
     let settings_io_for_locale = settings_io.clone();
+    let ob_for_locale = ob.clone();
     window.on_onboarding_locale_changed(move |locale| {
+        // Every step before the model one: the choice is shown there, and
+        // saved with its Continue.
+        ob_for_locale.borrow_mut().follow_language(locale.into());
         if let Some(window) = weak.upgrade() {
             window.set_settings_locale(locale);
             select_app_locale(&window, locale);
@@ -3768,6 +3799,7 @@ fn wire_onboarding_callbacks(
     });
 
     let ob_for_model_pick = ob.clone();
+    let settings_io_for_model_pick = settings_io.clone();
     let weak = window.as_weak();
     let handle = tauri_handle.clone();
     let permissions_for_model_pick = permissions.clone();
@@ -3779,8 +3811,24 @@ fn wire_onboarding_callbacks(
         if position >= guard.model_options.len() {
             return;
         }
-        guard.selected_model_index = Some(position);
+        guard.pick_model(position);
+        let TranscriptionProfileSelection {
+            engine_id,
+            model_id,
+            backend_id,
+        } = guard.model_options[position].selection();
         drop(guard);
+        // Kept if the wizard is closed before its Continue, like the language.
+        settings_io_for_model_pick.submit(
+            souffle_lib::commands::SettingsSaveLane::General,
+            move |settings| {
+                settings.transcription_engine_id = engine_id;
+                settings.transcription_model_id = model_id;
+                settings.transcription_backend_id = backend_id;
+                settings.transcription_model_suggested = false;
+            },
+            |_, outcome| log_settings_save_outcome("onboarding model choice", outcome),
+        );
         if let Some(window) = weak.upgrade() {
             window.set_onboarding_selected_model_index(index);
             show_onboarding_step(
@@ -4012,6 +4060,7 @@ fn wire_onboarding_callbacks(
                 let Some((engine_id, model_id, backend_id, selection)) = selection else {
                     return;
                 };
+                let suggested = ob_for_continue.borrow().model_follows_language;
                 let transition = ModelTransition::begin(selection);
                 window.set_onboarding_busy(true);
                 window.set_onboarding_continue_enabled(false);
@@ -4024,6 +4073,7 @@ fn wire_onboarding_callbacks(
                         settings.transcription_engine_id = engine_id;
                         settings.transcription_model_id = model_id;
                         settings.transcription_backend_id = backend_id;
+                        settings.transcription_model_suggested = suggested;
                     },
                     move |_, outcome| {
                         if !transition.is_current() {
@@ -4060,6 +4110,7 @@ fn wire_onboarding_callbacks(
                 settings_io_for_continue.submit(
                     souffle_lib::commands::SettingsSaveLane::General,
                     move |settings| {
+                        settings.transcription_model_suggested = false;
                         settings.auto_paste = onboarding_flags::decide_auto_paste_on_finish(
                             recovery_only,
                             settings.auto_paste,
@@ -7240,6 +7291,7 @@ fn wire_callbacks(
                 settings.transcription_engine_id = engine_id;
                 settings.transcription_model_id = model_id;
                 settings.transcription_backend_id = backend_id;
+                settings.transcription_model_suggested = false;
             },
             move |_, outcome| {
                 if revision != latest_revision.get() {
@@ -8642,6 +8694,7 @@ mod tests {
     use slint::platform::{Platform, WindowAdapter, software_renderer::MinimalSoftwareWindow};
     use slint::{ComponentHandle, Model};
     use souffle_lib::commands::{SettingsSaveError, SettingsSaveOutcome};
+    use souffle_lib::i18n::UiLocale;
     use souffle_lib::settings::{AppSettings, ShortcutSettings};
     use souffle_lib::state::AppState;
     use std::cell::{Cell, RefCell};
@@ -10500,6 +10553,83 @@ mod tests {
 
             assert!(window.window().is_visible());
             assert!(gate.dispatch_or_defer(None));
+        }
+    }
+
+    fn wizard_on(settings: &AppSettings, recovery_only: bool) -> OnboardingState {
+        let catalog = souffle_lib::commands::transcription_catalog_from_settings(settings).unwrap();
+        let mut onboarding = OnboardingState {
+            recovery_only,
+            ..OnboardingState::default()
+        };
+        onboarding.preselect_model(&catalog, settings);
+        onboarding
+    }
+
+    fn preselected(onboarding: &OnboardingState) -> &str {
+        &onboarding.model_options[onboarding.selected_model_index.unwrap()].model_id
+    }
+
+    // SOU-427 AC1, AC4
+    #[test]
+    fn the_wizard_proposes_the_model_of_the_language_until_one_is_picked() {
+        let settings = AppSettings {
+            transcription_model_suggested: true,
+            ..AppSettings::default()
+        };
+        let mut onboarding = wizard_on(&settings, false);
+        for locale in UiLocale::ALL {
+            onboarding.follow_language(locale);
+            let expected = souffle_lib::engine::recommended_transcription_profile(
+                &souffle_lib::engine::transcription_engine_catalog(),
+                locale,
+            );
+            assert_eq!(preselected(&onboarding), expected.model_id, "{locale:?}");
+        }
+
+        let picked = onboarding
+            .model_options
+            .iter()
+            .position(|option| option.model_id == souffle_lib::engine::WHISPER_MODEL_TURBO_ID)
+            .unwrap();
+        onboarding.pick_model(picked);
+        for locale in UiLocale::ALL {
+            onboarding.follow_language(locale);
+            assert_eq!(onboarding.selected_model_index, Some(picked), "{locale:?}");
+        }
+    }
+
+    // SOU-427: a language saved without its model, by a wizard that was closed.
+    #[test]
+    fn a_wizard_closed_after_a_language_change_reopens_on_the_model_of_that_language() {
+        let settings = AppSettings {
+            locale: "ru".into(),
+            transcription_model_suggested: true,
+            ..AppSettings::default()
+        };
+        assert_eq!(
+            preselected(&wizard_on(&settings, false)),
+            souffle_lib::engine::GIGAAM_MODEL_V4_E2E_RNNT_ID
+        );
+    }
+
+    // SOU-427 AC6
+    #[test]
+    fn the_wizard_keeps_a_model_nobody_proposed() {
+        let saved = AppSettings {
+            transcription_engine_id: souffle_lib::engine::WHISPER_ENGINE_ID.into(),
+            transcription_model_id: souffle_lib::engine::WHISPER_MODEL_TURBO_ID.into(),
+            transcription_backend_id: souffle_lib::engine::WHISPER_RS_BACKEND_ID.into(),
+            ..AppSettings::default()
+        };
+        let proposed = AppSettings {
+            transcription_model_suggested: true,
+            ..saved.clone()
+        };
+        for mut onboarding in [wizard_on(&saved, false), wizard_on(&proposed, true)] {
+            assert_eq!(preselected(&onboarding), saved.transcription_model_id);
+            onboarding.follow_language(UiLocale::Ru);
+            assert_eq!(preselected(&onboarding), saved.transcription_model_id);
         }
     }
 

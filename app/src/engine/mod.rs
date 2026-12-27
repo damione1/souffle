@@ -14,6 +14,8 @@ pub mod mock;
 
 use std::path::{Path, PathBuf};
 
+use crate::i18n::UiLocale;
+
 pub const KYUTAI_ENGINE_ID: &str = "kyutai";
 pub const KYUTAI_MODEL_ID: &str = "stt-1b-en_fr";
 pub const KYUTAI_MODEL_2_6B_ID: &str = "stt-2.6b-en";
@@ -35,11 +37,12 @@ pub const APPLE_SPEECH_ENGINE_ID: &str = "apple-speech";
 pub const APPLE_SPEECH_MODEL_ID: &str = "system-locale";
 pub const APPLE_SPEECH_BACKEND_ID: &str = "speech-analyzer";
 
-/// What a new profile starts on. A profile that already exists keeps its own
-/// model: changing these needs a schema step like `keep_kyutai_in_v23`.
-pub const DEFAULT_ENGINE_ID: &str = WHISPER_ENGINE_ID;
-pub const DEFAULT_MODEL_ID: &str = WHISPER_MODEL_TURBO_ID;
-pub const DEFAULT_BACKEND_ID: &str = WHISPER_RS_BACKEND_ID;
+/// What the command line and a new profile use when nothing chose a model. A
+/// profile that already exists keeps its own model: changing these needs a
+/// schema step like `keep_whisper_in_v24`.
+pub const DEFAULT_ENGINE_ID: &str = COHERE_ENGINE_ID;
+pub const DEFAULT_MODEL_ID: &str = COHERE_MODEL_TRANSCRIBE_2_NANO_ID;
+pub const DEFAULT_BACKEND_ID: &str = ORT_BACKEND_ID;
 
 const KYUTAI_1B_CANDLE_ARTIFACT_ID: &str = "hf-candle-stt-1b-en-fr";
 const KYUTAI_2_6B_CANDLE_ARTIFACT_ID: &str = "hf-candle-stt-2-6b-en";
@@ -652,6 +655,55 @@ pub fn default_transcription_profile() -> TranscriptionProfile {
         .expect("default transcription profile must resolve")
 }
 
+/// What replaces a saved choice this app or this Mac cannot run, and a
+/// recommended model that is not available. It knows every interface language.
+pub fn fallback_transcription_profile() -> TranscriptionProfile {
+    resolve_transcription_profile(
+        Some(WHISPER_ENGINE_ID),
+        Some(WHISPER_MODEL_TURBO_ID),
+        Some(WHISPER_RS_BACKEND_ID),
+    )
+    .expect("the Whisper Turbo profile must resolve")
+}
+
+/// The only place that ties an interface language to a model. Measured,
+/// SOU-427: none has 2 points more wrong words than Whisper Turbo or Parakeet
+/// Ultra on 160 short synthetic sentences per language, which does not make
+/// it better than them.
+fn recommended_model(locale: UiLocale) -> [&'static str; 3] {
+    match locale {
+        UiLocale::Ru => [
+            GIGAAM_ENGINE_ID,
+            GIGAAM_MODEL_V4_E2E_RNNT_ID,
+            ORT_BACKEND_ID,
+        ],
+        UiLocale::Uk => [PARAKEET_ENGINE_ID, PARAKEET_MODEL_ULTRA_ID, ORT_BACKEND_ID],
+        UiLocale::En
+        | UiLocale::Fr
+        | UiLocale::De
+        | UiLocale::Es
+        | UiLocale::It
+        | UiLocale::PtBr
+        | UiLocale::Nl
+        | UiLocale::Pl => [
+            COHERE_ENGINE_ID,
+            COHERE_MODEL_TRANSCRIBE_2_NANO_ID,
+            ORT_BACKEND_ID,
+        ],
+    }
+}
+
+/// The model the first-run wizard proposes for an interface language, among
+/// those `engines` can run.
+pub fn recommended_transcription_profile(
+    engines: &[TranscriptionEngineDescriptor],
+    locale: UiLocale,
+) -> TranscriptionProfile {
+    let [engine, model, backend] = recommended_model(locale);
+    resolve_in_catalog(engines, Some(engine), Some(model), Some(backend))
+        .unwrap_or_else(|_| fallback_transcription_profile())
+}
+
 /// What a meeting saved without a profile was recorded with: Kyutai was the
 /// only engine then. Not the default, which may change.
 pub(crate) fn kyutai_1b_profile() -> TranscriptionProfile {
@@ -668,7 +720,20 @@ pub fn resolve_transcription_profile(
     model_id: Option<&str>,
     backend_id: Option<&str>,
 ) -> Result<TranscriptionProfile, String> {
-    let catalog = transcription_engine_catalog();
+    resolve_in_catalog(
+        &transcription_engine_catalog(),
+        engine_id,
+        model_id,
+        backend_id,
+    )
+}
+
+fn resolve_in_catalog(
+    catalog: &[TranscriptionEngineDescriptor],
+    engine_id: Option<&str>,
+    model_id: Option<&str>,
+    backend_id: Option<&str>,
+) -> Result<TranscriptionProfile, String> {
     let engine_id = engine_id
         .map(str::trim)
         .filter(|value| !value.is_empty())
@@ -1423,10 +1488,6 @@ mod tests {
             };
             assert_eq!(model.lifecycle, expected, "{}", model.id);
         }
-        assert_eq!(
-            default_transcription_profile().model_id,
-            WHISPER_MODEL_TURBO_ID
-        );
     }
 
     // SOU-425 AC3, AC6
@@ -1515,12 +1576,87 @@ mod tests {
         assert_eq!(segment.speaker, None);
     }
 
+    const NANO: [&str; 3] = [
+        COHERE_ENGINE_ID,
+        COHERE_MODEL_TRANSCRIBE_2_NANO_ID,
+        ORT_BACKEND_ID,
+    ];
+    const TURBO: [&str; 3] = [
+        WHISPER_ENGINE_ID,
+        WHISPER_MODEL_TURBO_ID,
+        WHISPER_RS_BACKEND_ID,
+    ];
+
+    fn ids(profile: &TranscriptionProfile) -> [&str; 3] {
+        [&profile.engine_id, &profile.model_id, &profile.backend_id]
+    }
+
     #[test]
-    fn default_profile_uses_whisper_turbo() {
-        let p = default_transcription_profile();
-        assert_eq!(p.engine_id, WHISPER_ENGINE_ID);
-        assert_eq!(p.model_id, WHISPER_MODEL_TURBO_ID);
-        assert_eq!(p.backend_id, WHISPER_RS_BACKEND_ID);
+    fn default_profile_uses_cohere_nano() {
+        assert_eq!(ids(&default_transcription_profile()), NANO);
+    }
+
+    // SOU-427 AC1, AC2
+    #[test]
+    fn each_interface_language_is_recommended_a_model_that_knows_it() {
+        let catalog = transcription_engine_catalog();
+        for locale in UiLocale::ALL {
+            let expected = match locale {
+                UiLocale::Ru => [
+                    GIGAAM_ENGINE_ID,
+                    GIGAAM_MODEL_V4_E2E_RNNT_ID,
+                    ORT_BACKEND_ID,
+                ],
+                UiLocale::Uk => [PARAKEET_ENGINE_ID, PARAKEET_MODEL_ULTRA_ID, ORT_BACKEND_ID],
+                UiLocale::En
+                | UiLocale::Fr
+                | UiLocale::De
+                | UiLocale::Es
+                | UiLocale::It
+                | UiLocale::PtBr
+                | UiLocale::Nl
+                | UiLocale::Pl => NANO,
+            };
+            let profile = recommended_transcription_profile(&catalog, locale);
+            assert_eq!(ids(&profile), expected, "{locale:?}");
+            for profile in [profile, fallback_transcription_profile()] {
+                let model = catalog
+                    .iter()
+                    .flat_map(|engine| &engine.models)
+                    .find(|model| model.id == profile.model_id)
+                    .unwrap();
+                assert!(
+                    model
+                        .supported_languages
+                        .iter()
+                        .any(|tag| UiLocale::from_tag(tag) == Some(locale)),
+                    "{} does not know {locale:?}",
+                    model.id
+                );
+                assert_eq!(model.lifecycle, ModelLifecycle::Current, "{}", model.id);
+            }
+        }
+    }
+
+    // SOU-427 AC3
+    #[test]
+    fn a_recommended_model_this_mac_cannot_run_is_replaced_by_whisper_turbo() {
+        let catalog = transcription_engine_catalog();
+        for locale in UiLocale::ALL {
+            let [engine_id, model_id, _] = recommended_model(locale);
+            let mut missing = catalog.clone();
+            missing.retain(|engine| engine.id != engine_id);
+            let mut unavailable = catalog.clone();
+            unavailable
+                .iter_mut()
+                .flat_map(|engine| &mut engine.models)
+                .filter(|model| model.id == model_id)
+                .for_each(|model| model.available_in_app = false);
+            for catalog in [missing, unavailable] {
+                let profile = recommended_transcription_profile(&catalog, locale);
+                assert_eq!(ids(&profile), TURBO, "{locale:?}");
+            }
+        }
     }
 
     // SOU-409 AC2, AC3: a profile saved without a model id gets the first one.
@@ -1599,9 +1735,7 @@ mod tests {
     #[test]
     fn resolve_profile_defaults() {
         let p = resolve_transcription_profile(None, None, None).unwrap();
-        assert_eq!(p.engine_id, WHISPER_ENGINE_ID);
-        assert_eq!(p.model_id, WHISPER_MODEL_TURBO_ID);
-        assert_eq!(p.backend_id, WHISPER_RS_BACKEND_ID);
+        assert_eq!(ids(&p), NANO);
     }
 
     #[test]
@@ -1797,9 +1931,7 @@ mod tests {
     #[test]
     fn resolve_profile_empty_uses_defaults() {
         let p = resolve_transcription_profile(Some(""), Some(""), Some("")).unwrap();
-        assert_eq!(p.engine_id, WHISPER_ENGINE_ID);
-        assert_eq!(p.model_id, WHISPER_MODEL_TURBO_ID);
-        assert_eq!(p.backend_id, WHISPER_RS_BACKEND_ID);
+        assert_eq!(ids(&p), NANO);
     }
 
     #[test]

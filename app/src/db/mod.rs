@@ -345,6 +345,15 @@ impl Database {
                     schema::keep_kyutai_in_v23(tx)
                 })?;
             }
+
+            if current_version < 24 {
+                migration_step(&mut conn, 24, |tx| {
+                    if created {
+                        return Ok(());
+                    }
+                    schema::keep_whisper_in_v24(tx)
+                })?;
+            }
             info!("Schema migration complete");
         }
 
