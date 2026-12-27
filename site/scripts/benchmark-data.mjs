@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Writes src/_data/benchmark.json from the result files of the benchmark. Every
-// result shown on the benchmark pages comes from that one file.
+// Writes results.json of the synthetic speech study from its result files. Every
+// result shown on the pages of this study comes from that one file. The study is
+// published: a different output needs a new version, see research/README.md.
 //   node scripts/benchmark-data.mjs <study 2 results> <study 1 resume.json>
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -150,5 +151,5 @@ const facts = {
   ollamaRssMin: whole(rewrite.ollama.rss.min), ollamaRssMax: whole(rewrite.ollama.rss.max),
 };
 
-const file = new URL("../src/_data/benchmark.json", import.meta.url);
+const file = new URL("../research/synthetic-speech-benchmark/results.json", import.meta.url);
 writeFileSync(file, `${JSON.stringify({ sources, models, facts, languages, wait, memory, endWords, autoLanguage, rewrite }, null, 1)}\n`);

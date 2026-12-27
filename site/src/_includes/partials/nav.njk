@@ -1,4 +1,5 @@
 {% from "icons.njk" import icon, logo %}
+{% from "partials/results_link.njk" import resultsLink %}
 {% set home = "/" + locale.dir %}
 {% set docs = home + "docs/" %}
 {#
@@ -16,11 +17,12 @@
       <a href="{{ docs }}">{{ t.nav.docs }}</a>
       <a href="{{ site.releases }}">{{ t.nav.releases }}</a>
     {% else %}
-      <a href="#features" data-act="features">{{ t.nav.features }}</a>
       <a href="#models" data-act="models">{{ t.nav.models }}</a>
+      <a href="#features" data-act="features">{{ t.nav.features }}</a>
       <a href="#privacy" data-act="privacy">{{ t.nav.privacy }}</a>
       <a href="{{ docs }}">{{ t.nav.docs }}</a>
     {% endif %}
+    {{ resultsLink("research/", t.nav.research, locale, current=researchPage == "studies") }}
     <a href="{{ home }}contact/"{% if isContact %} aria-current="page"{% endif %}>{{ t.nav.contact }}</a>
     <a href="{{ site.repo }}">{{ t.nav.github }}</a>
   </div>
@@ -28,7 +30,7 @@
     <summary><span class="unseen">{{ t.nav.language }}:</span> {{ locale.code }}{{ icon("chevron", 12) }}</summary>
     <ul>
       {%- for language in locales %}
-      <li><a href="/{{ language.dir }}{{ translationPath if not benchmarkPage or language.hasBenchmark }}" lang="{{ language.htmlLang }}" hreflang="{{ language.htmlLang }}"{% if locale.code == language.code %} aria-current="true"{% endif %}>{{ language.label }}</a></li>
+      <li><a href="/{{ language.dir }}{{ translationPath if language.hasBenchmark or not (benchmarkPage or researchPage) }}" lang="{{ language.htmlLang }}" hreflang="{{ language.htmlLang }}"{% if locale.code == language.code %} aria-current="true"{% endif %}>{{ language.label }}</a></li>
       {%- endfor %}
     </ul>
   </details>

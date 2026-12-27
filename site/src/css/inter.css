@@ -29,3 +29,10 @@
 @media (max-width: 1080px) {
   .margin-run.is-open .run-acts a { font-size: 13px; letter-spacing: 0.05em; }
 }
+
+/* Same as in site.css, which this sheet follows: menus on one line. */
+@media (min-width: 1081px) and (max-width: 1200px) {
+  .run-acts a { letter-spacing: 0.04em; }
+  .run-acts a[data-act].is-playing { font-size: 12.5px; letter-spacing: 0.02em; }
+  .run-acts:lang(ru) a { padding-inline: 4px; letter-spacing: 0; }
+}

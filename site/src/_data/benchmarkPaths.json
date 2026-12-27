@@ -1,6 +1,4 @@
 {
-  "ranking": "benchmark/",
-  "study": "benchmark/study/",
   "nano": "benchmark/cohere-transcribe-nano/",
   "versus": "benchmark/parakeet-vs-whisper/",
   "french": "benchmark/french/"

@@ -1,0 +1,64 @@
+---
+pagination: { data: studyPages, size: 1, alias: resultPage, addAllPagesToCollections: true }
+permalink: "{{ resultPage.loc.dir }}{{ resultPage.study.path }}index.html"
+layout: layouts/base.njk
+researchPage: study
+tags: sitemap
+---
+{% from "icons.njk" import icon %}
+{% set r = t.research %}
+{% set s = study.texts[locale.code] %}
+{% set root = "/" + locale.dir %}
+<div class="docs">
+  <aside class="docs-side">
+    <details class="docs-navigation" open>
+      <summary class="t-2xs">{{ r.contents }}</summary>
+      <nav class="docs-menu" aria-label="{{ r.contents }}">
+        <div class="docs-group t-2xs">{% for section in s.sections %}<a href="#{{ section.id }}">{{ section.h }}</a>{% endfor %}<a href="#record">{{ r.record }}</a></div>
+      </nav>
+    </details>
+  </aside>
+  <article class="docs-body">
+    <header class="docs-lede">
+      {% include "partials/benchmark_crumbs.njk" %}
+      <h1 class="t-m">{{ s.h1 }}</h1>
+      {% include "partials/benchmark_byline.njk" %}
+      <!--record-->
+      {%- if study.results %}{% include "partials/benchmark_counts.njk" %}{% endif %}
+      <div class="more-links">
+        <a class="more-link t-2xs" href="#results">{{ r.toResults }}{{ icon("arrow", 14) }}</a>
+        {%- if study.benchmarkPath %}
+        <a class="more-link t-2xs" href="{{ root }}{{ study.benchmarkPath }}">{{ r.compare }}{{ icon("arrow", 14) }}</a>
+        {%- endif %}
+        <a class="more-link t-2xs" href="#record">{{ r.version }} {{ study.current.version }}{{ icon("arrow", 14) }}</a>
+      </div>
+      <!--/record-->
+      <div class="bm-notice t-xs">{% for text in s.notice %}<p>{{ text | safe }}</p>{% endfor %}</div>
+      {%- if study.data.repository %}
+      <p><a class="more-link t-2xs" style="margin-top:0" href="{{ study.data.repository }}">{{ t.benchmark.common.repo }}{{ icon("arrow", 14) }}</a></p>
+      {%- endif %}
+    </header>
+    {%- for section in s.sections %}
+    <section class="docs-section" id="{{ section.id }}">
+      <h2 class="t-m">{{ section.h }}</h2>
+      {% include "partials/benchmark_blocks.njk" %}
+    </section>
+    {%- endfor %}
+    <!--record-->
+    <section class="docs-section" id="record">
+      <h2 class="t-m">{{ r.record }}</h2>
+      <h3 class="t-s">{{ r.cite }}</h3>
+      <p class="docs-p t-xs measure bm-cite">{{ site.author }}. {{ s.h1 }}. {{ r.version }} {{ study.current.version }}, {{ study.current.date | longDate(locale) }}. {{ site.url }}{{ page.url }}</p>
+      {%- if study.links.length %}
+      <ul class="bm-list docs-p t-xs measure">{% for link in study.links %}<li><a href="{{ link.url }}">{{ link.label }}</a></li>{% endfor %}</ul>
+      {%- endif %}
+      <h3 class="t-s">{{ r.history }}</h3>
+      <ul class="bm-list docs-p t-xs measure">{% for entry in study.versions | reverse %}<li><strong>{{ entry.version }}</strong>, <time datetime="{{ entry.date }}">{{ entry.date | longDate(locale) }}</time>. {{ s.versions[entry.version] }}</li>{% endfor %}</ul>
+      {%- if studies.length > 1 %}
+      <h3 class="t-s">{{ r.related }}</h3>
+      <ul class="bm-list docs-p t-xs measure">{% for entry in studies %}{% if entry.slug != study.slug %}<li><a href="{{ root }}{{ entry.path }}">{{ entry.texts[locale.code].h1 }}</a></li>{% endif %}{% endfor %}</ul>
+      {%- endif %}
+    </section>
+    <!--/record-->
+  </article>
+</div>

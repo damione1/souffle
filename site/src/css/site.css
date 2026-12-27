@@ -604,6 +604,14 @@ html { scrollbar-color: var(--ink) var(--paper); }
 .docs-section-heading { display: flex; align-items: baseline; gap: 12px; }
 .docs-section-heading > svg { flex-shrink: 0; align-self: flex-start; margin-top: 0.12em; }
 
+/* The longest menus need the room of their own margins to stay on one line. */
+@media (min-width: 1081px) and (max-width: 1200px) {
+  .margin-run { gap: 14px; }
+  .run-acts { gap: 0; }
+  .run-acts a { padding-inline: 5px; letter-spacing: 0.06em; }
+  .run-acts a[data-act].is-playing { font-size: 13px; letter-spacing: 0.04em; }
+}
+
 /* ─── Narrow ─── */
 @media (max-width: 1080px) {
   :root { --gut: 22px; }

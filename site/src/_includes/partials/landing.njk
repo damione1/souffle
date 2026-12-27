@@ -1,5 +1,6 @@
 {% from "icons.njk" import icon %}
 {% from "partials/copyline.njk" import copyline %}
+{% from "partials/results_link.njk" import resultsLink %}
 {% set p = t.pages[landing] %}
 {% set home = "/" + locale.dir %}
 {% set docs = home + "docs/" %}
@@ -50,7 +51,7 @@
     <a class="more-link t-2xs" href="{{ docs }}{{ target.slug }}/#{{ s.id }}">{{ s.more }}{{ icon("arrow", 14) }}</a>
     {%- endif %}
     {%- if s.id == "models" %}
-    <a class="more-link t-2xs" href="{{ home if locale.hasBenchmark else "/" }}benchmark/"{% if not locale.hasBenchmark %} hreflang="en"{% endif %}>{{ t.models.results }}{% if not locale.hasBenchmark %} (English){% endif %}{{ icon("arrow", 14) }}</a>
+    {{ resultsLink("benchmark/", t.models.results, locale, "more-link t-2xs", icon("arrow", 14)) }}
     {%- endif %}
   </div>
 </section>

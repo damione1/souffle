@@ -62,9 +62,9 @@ test('every language goes live from its own directory alone', async (t) => {
     assert.ok(!sitemap.includes(`${language.dir}404`));
   }
   const urls = sitemap.match(/<loc>/g).length;
-  const benchmark = sitemap.match(/<loc>[^<]*\/benchmark\//g).length;
-  assert.equal(benchmark, 10);
-  assert.equal(sitemap.match(/<xhtml:link /g).length, (urls - benchmark) * (registry.length + 1) + benchmark * 3);
+  const translated = sitemap.match(/<loc>[^<]*\/(?:benchmark|research)\//g).length;
+  assert.equal(translated, 12);
+  assert.equal(sitemap.match(/<xhtml:link /g).length, (urls - translated) * (registry.length + 1) + translated * 3);
   assert.ok(sitemap.includes(`hreflang="pt-BR" href="${url('pt-br/', 'docs/')}"`));
 });
 
@@ -121,7 +121,7 @@ test('an incomplete or altered language stops the build and names the problem', 
 
 test('the dictation and meetings pages have their own texts', async () => {
   const strings = (value) => [...leaves(value)].map(([, text]) => text).filter((text) => typeof text === 'string');
-  const { models: tested } = JSON.parse(await readFile(join(site, 'src/_data/benchmark.json'), 'utf8'));
+  const { models: tested } = JSON.parse(await readFile(join(site, 'research/synthetic-speech-benchmark/results.json'), 'utf8'));
   for (const { code, copy, docs, guides, pages: own } of loadLocales()) {
     assert.deepEqual(Object.keys(own), landings, code);
     for (const page of landings) {
