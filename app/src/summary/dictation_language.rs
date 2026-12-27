@@ -228,95 +228,100 @@ pub(super) fn opening_word(language: LanguageCode, text: &str) -> Option<Opening
 }
 
 #[cfg(test)]
-pub(super) use grammar_data_for_tests::wait_for_grammar_data;
+pub(super) use grammar_data_for_tests::checked_in_new_process;
 
-/// The tests of French and English verbs need the data of both languages, which
-/// a new Mac downloads. macOS answers a request only to a process with a
-/// running main loop. The app has one, a test binary has none, so the tests ask
-/// through `osascript`.
+/// The tests of French verbs need the French data, which a Mac set up in
+/// another language downloads. Only a process with a running main loop, as the
+/// app has, sees the data arrive. A test binary has none, so `osascript` asks
+/// for the data, then the test runs in a process started after the download.
 #[cfg(test)]
 mod grammar_data_for_tests {
     use std::io::Write;
     use std::process::Command;
     use std::sync::OnceLock;
 
-    use super::{GrammarData, opening_word};
-    use crate::lid::LanguageCode;
-
     const ATTEMPTS: usize = 2;
     const SECONDS_PER_ATTEMPT: &str = "70";
+    const IN_NEW_PROCESS: &str = "SOUFFLE_TEST_HAS_GRAMMAR_DATA";
     const REQUEST: &str = r"
 ObjC.import('NaturalLanguage');
 function run([language, seconds]) {
-  const word = 0, schemes = ['LexicalClass', 'Lemma'], answers = [];
+  const word = 0, schemes = ['LexicalClass', 'Lemma'], events = [];
   const start = Date.now(), elapsed = () => (Date.now() - start) / 1000;
   const listed = () => ObjC.deepUnwrap(
     $.NLTagger.availableTagSchemesForUnitLanguage(word, language));
-  const before = listed();
+  const ready = () => schemes.every(scheme => listed().includes(scheme));
+  events.push('before: ' + listed());
   for (const scheme of schemes)
     $.NLTagger.requestAssetsForLanguageTagSchemeCompletionHandler(
-      language, scheme, (result, error) => { answers.push(scheme + '=' + result); });
-  while (answers.length < schemes.length && elapsed() < Number(seconds))
+      language, scheme, (result, error) => {
+        events.push(scheme + ' answered ' + result + ' at ' + elapsed() + ' s');
+      });
+  while (!ready() && elapsed() < Number(seconds))
     $.NSRunLoop.mainRunLoop.runUntilDate($.NSDate.dateWithTimeIntervalSinceNow(0.2));
-  return 'before [' + before + '] answers [' + answers + '] after ' + elapsed()
-    + ' s [' + listed() + ']';
+  events.push('after ' + elapsed() + ' s: ' + listed());
+  return (ready() ? 'ready' : 'missing') + ' | ' + events.join(' | ');
 }";
 
-    pub(in crate::summary) fn wait_for_grammar_data() {
-        static OUTCOME: OnceLock<Result<(), String>> = OnceLock::new();
-        let outcome = OUTCOME.get_or_init(|| {
-            [LanguageCode::Fr, LanguageCode::En]
-                .into_iter()
-                .try_for_each(bring)
-        });
-        if let Err(evidence) = outcome {
-            panic!("macOS did not bring the grammar data: {evidence}");
+    /// Runs `test` again in a new process once macOS has the French data, and
+    /// fails when either does. False in that process, where the test goes on.
+    pub(in crate::summary) fn checked_in_new_process(test: &str) -> bool {
+        if std::env::var_os(IN_NEW_PROCESS).is_some() {
+            return false;
         }
+        static DATA: OnceLock<Result<(), String>> = OnceLock::new();
+        if let Err(evidence) = DATA.get_or_init(|| bring("fr")) {
+            panic!("macOS did not bring the French grammar data: {evidence}");
+        }
+        let binary = std::env::current_exe().expect("path of the test binary");
+        let output = Command::new(binary)
+            .args([test, "--exact", "--nocapture"])
+            .env(IN_NEW_PROCESS, "1")
+            .output()
+            .expect("start the test binary");
+        let said = String::from_utf8_lossy(&output.stdout);
+        assert!(
+            output.status.success() && said.contains("1 passed"),
+            "{test} in a new process: {said}{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        true
     }
 
-    fn bring(language: LanguageCode) -> Result<(), String> {
-        let data = GrammarData::of(language);
-        let mut evidence = format!("{}:", data.tag);
+    fn bring(language: &str) -> Result<(), String> {
+        let mut evidence = String::new();
         for _ in 0..ATTEMPTS {
-            if data.is_listed() {
-                break;
-            }
             let output = Command::new("/usr/bin/osascript")
                 .args(["-l", "JavaScript", "-e", REQUEST])
-                .args([data.tag, SECONDS_PER_ATTEMPT])
+                .args([language, SECONDS_PER_ATTEMPT])
                 .output()
                 .map_err(|error| error.to_string())?;
-            evidence.push_str(&String::from_utf8_lossy(&output.stdout));
+            let answer = String::from_utf8_lossy(&output.stdout);
+            evidence.push_str(&answer);
             evidence.push_str(&String::from_utf8_lossy(&output.stderr));
+            if answer.starts_with("ready") {
+                // Straight to stderr: the test harness hides the output of a pass.
+                let _ = writeln!(std::io::stderr(), "grammar data {language}: {evidence}");
+                return Ok(());
+            }
         }
-        let listed = data.is_listed();
-        if !listed {
-            // Tag anyway, to tell a missing download from a stale list.
-            data.ready.store(true, std::sync::atomic::Ordering::Release);
-        }
-        let verb = match language {
-            LanguageCode::Fr => "Traduis cette phrase en anglais.",
-            LanguageCode::En => "Translate this sentence into French.",
-        };
-        evidence.push_str(&format!(
-            " listed here: {listed}, {:?}",
-            opening_word(language, verb)
-        ));
-        // Straight to stderr: the test harness hides the output of a pass.
-        let _ = writeln!(std::io::stderr(), "grammar data {evidence}");
-        if listed { Ok(()) } else { Err(evidence) }
+        Err(evidence)
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::DictationLanguage::{self, Other, Supported, Unsure};
-    use super::{opening_word, wait_for_grammar_data};
+    use super::{checked_in_new_process, opening_word};
     use crate::lid::LanguageCode::{En, Fr};
 
     #[test]
     fn the_verb_a_request_opens_on_is_known_by_its_dictionary_form() {
-        wait_for_grammar_data();
+        if checked_in_new_process(
+            "summary::dictation_language::tests::the_verb_a_request_opens_on_is_known_by_its_dictionary_form",
+        ) {
+            return;
+        }
         let traduis = opening_word(Fr, "Traduis cette phrase en anglais.").unwrap();
         assert_eq!(traduis.is_verb, Some(true));
         assert_eq!(traduis.text, "traduis");

@@ -1036,7 +1036,11 @@ mod tests {
 
     #[tokio::test]
     async fn the_verb_of_a_request_keeps_its_language_and_its_meaning() {
-        crate::summary::dictation_language::wait_for_grammar_data();
+        if crate::summary::dictation_language::checked_in_new_process(
+            "summary::polish_prompt::tests::the_verb_of_a_request_keeps_its_language_and_its_meaning",
+        ) {
+            return;
+        }
         for (template_id, text, answer) in [
             (
                 TEMPLATE_CLEAN,
