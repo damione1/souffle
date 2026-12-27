@@ -210,6 +210,17 @@ serde_json = "1"
 [profile.dev.package.sha2]
 opt-level = 3
 
+# The headless UI tests spend most of their time walking and laying out the
+# element tree. Assertions and overflow checks stay on.
+[profile.dev.package.i-slint-core]
+opt-level = 1
+
+[profile.dev.package.i-slint-renderer-software]
+opt-level = 1
+
+[profile.dev.package.i-slint-backend-testing]
+opt-level = 1
+
 [profile.release]
 strip = true
 lto = true
