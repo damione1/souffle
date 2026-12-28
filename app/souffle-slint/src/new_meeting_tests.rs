@@ -38,6 +38,7 @@ impl Starts {
             io,
             drafts,
             Arc::clone(&live),
+            crate::dictation_output::fake::FakeOutput::another_app(),
         );
         let starts = Self { fixture, live };
         starts.nothing_records();

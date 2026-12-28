@@ -38,6 +38,7 @@ impl Dictation {
             io,
             drafts,
             Arc::clone(&live),
+            crate::dictation_output::fake::FakeOutput::another_app(),
         );
         let starts = Rc::new(Cell::new(0));
         let count = Rc::clone(&starts);

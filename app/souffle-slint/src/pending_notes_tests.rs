@@ -54,6 +54,7 @@ impl Notes {
             Rc::clone(&io),
             Rc::clone(&drafts),
             Arc::new(Mutex::new(crate::live_transcript::LiveTranscript::new())),
+            crate::dictation_output::fake::FakeOutput::another_app(),
         );
         let notes = Self {
             fixture,
