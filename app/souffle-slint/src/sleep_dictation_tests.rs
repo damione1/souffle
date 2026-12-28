@@ -1,5 +1,6 @@
 //! SOU-398: the Mac goes to sleep during a dictation. The sleep is always the
 //! handler's call, and the microphone is the test's own channel.
+use crate::dictation_output::fake::{FakeOutput, Sent};
 use crate::ui_feedback_tests::{alone, main_window, settle_until};
 use crate::{AppHandle, DictationDelivery, MainWindow, RecordingMode};
 use slint::ComponentHandle;
@@ -8,6 +9,7 @@ use souffle_lib::engine::mock::MockEngine;
 use souffle_lib::engine::{
     TranscriptionEngine, TranscriptionSegment, default_transcription_profile,
 };
+use souffle_lib::frontmost::{FrontmostApp, FrontmostProcess};
 use souffle_lib::native::bridge::NativeAction;
 use souffle_lib::settings::AppSettings;
 use souffle_lib::state::{AppState, AudioCommand};
@@ -19,9 +21,6 @@ use std::sync::{Arc, Mutex};
 const SPOKEN: &str = "on se voit";
 const LAST_WORDS: &str = "mardi";
 const ALL_WORDS: &str = "on se voit mardi";
-
-/// What went to the app in front, which a test must not type into.
-pub(crate) static INSERTED: Mutex<Vec<String>> = Mutex::new(Vec::new());
 
 fn segment(text: &str, start_time: f64) -> TranscriptionSegment {
     TranscriptionSegment {
@@ -50,6 +49,7 @@ struct Dictation {
     live: crate::LiveTranscriptState,
     microphone: crossbeam_channel::Sender<AudioMessage>,
     starts: Rc<Cell<u32>>,
+    output: Arc<FakeOutput>,
     /// Kept open: a stop fails once the capture thread is gone.
     capture: crossbeam_channel::Receiver<AudioCommand>,
     _dir: tempfile::TempDir,
@@ -57,7 +57,11 @@ struct Dictation {
 
 impl Dictation {
     fn speaking() -> Self {
-        let dictation = Self::with_engine(hearing_engine());
+        Self::speaking_to(FakeOutput::another_app())
+    }
+
+    fn speaking_to(output: Arc<FakeOutput>) -> Self {
+        let dictation = Self::started(Self::with_output(hearing_engine(), output));
         dictation.speak();
         dictation
     }
@@ -68,7 +72,10 @@ impl Dictation {
 
     /// In progress, with a count in place of the next start.
     fn with_engine(engine: MockEngine) -> Self {
-        let dictation = Self::at_rest(engine);
+        Self::started(Self::at_rest(engine))
+    }
+
+    fn started(dictation: Self) -> Self {
         let count = Rc::clone(&dictation.starts);
         dictation
             .window
@@ -88,10 +95,15 @@ impl Dictation {
 
     /// Not started: a shortcut goes through the real start.
     fn at_rest(engine: MockEngine) -> Self {
+        Self::with_output(engine, FakeOutput::another_app())
+    }
+
+    fn with_output(engine: MockEngine, output: Arc<FakeOutput>) -> Self {
         let window = main_window();
         let dir = tempfile::tempdir().unwrap();
         let db = souffle_lib::db::Database::open(&dir.path().join("sleep.db")).unwrap();
         AppSettings {
+            auto_paste: true,
             feedback_sounds_enabled: false,
             dictation_polish_enabled: false,
             filler_removal: false,
@@ -136,6 +148,7 @@ impl Dictation {
             io,
             drafts,
             Arc::clone(&live),
+            Arc::<FakeOutput>::clone(&output),
         );
         Self {
             window,
@@ -143,6 +156,7 @@ impl Dictation {
             live,
             microphone,
             starts: Rc::default(),
+            output,
             capture,
             _dir: dir,
         }
@@ -254,7 +268,7 @@ impl Dictation {
     fn assert_offered(&self, text: &str) {
         assert_eq!(self.window.get_dictation_recovery_text(), text);
         assert_eq!(self.history(), [text]);
-        assert!(INSERTED.lock().unwrap().is_empty());
+        assert_eq!(self.output.sent(), []);
     }
 }
 
@@ -372,10 +386,14 @@ fn a_sleep_before_the_paste_withholds_it() {
     let delivery = souffle_lib::async_runtime::block_on(crate::finalize_dictation(
         Arc::clone(&dictation.state),
         ALL_WORDS.into(),
-        None,
+        FrontmostApp {
+            process: FrontmostProcess::Unknown,
+            name: None,
+        },
         None,
         None,
         started,
+        &*dictation.output,
     ));
     assert_eq!(delivery, Ok(DictationDelivery::Withheld));
     assert_eq!(dictation.history(), [ALL_WORDS]);
@@ -479,11 +497,58 @@ fn a_dictation_asked_for_after_a_sleep_is_pasted() {
         dictation.finish_the_drain(session);
         dictation.wait_for_the_view_to_close();
         assert_eq!(dictation.window.get_dictation_recovery_text(), "");
-        settle_until("the text is pasted", || {
-            !INSERTED.lock().unwrap().is_empty()
-        });
-        assert_eq!(*INSERTED.lock().unwrap(), [ALL_WORDS]);
+        settle_until("the text is pasted", || !dictation.output.sent().is_empty());
+        assert_eq!(dictation.output.sent()[0], Sent::Pasted(ALL_WORDS.into()));
         assert_eq!(dictation.history(), [ALL_WORDS]);
+    });
+}
+
+/// SOU-432: however a dictation is stopped, its text goes the same way, and only
+/// another app is followed for corrections. The menu bar sends the action of the
+/// toggle shortcut.
+#[test]
+fn every_way_to_stop_delivers_the_text_the_same_way() {
+    alone(|| {
+        type Stop = fn(&Dictation);
+        let stops: [(&str, Stop); 4] = [
+            ("the Stop button", |dictation| {
+                dictation.window.invoke_stop_requested();
+            }),
+            ("the toggle shortcut", |dictation| {
+                dictation.act(NativeAction::ToggleDictation);
+            }),
+            ("the hold shortcut", |dictation| {
+                dictation.act(NativeAction::PttStop);
+            }),
+            ("the pill", |dictation| {
+                dictation.act(NativeAction::StopDictation);
+            }),
+        ];
+        let pasted = Sent::Pasted(ALL_WORDS.into());
+        let learning = Sent::Learning {
+            pasted: ALL_WORDS.into(),
+            target_app: Some("Notes".into()),
+        };
+        for (process, name, expected) in [
+            (FrontmostProcess::Own, "Soufflé", vec![pasted.clone()]),
+            (FrontmostProcess::Other(1), "Notes", vec![pasted, learning]),
+        ] {
+            for (way, stop) in stops {
+                let dictation = Dictation::speaking_to(FakeOutput::with(process, name));
+                let at_rest = Arc::strong_count(&dictation.output);
+                let session = dictation.session();
+                stop(&dictation);
+                dictation.finish_the_drain(session);
+                dictation.wait_for_the_view_to_close();
+                settle_until("the text has gone out", || {
+                    !dictation.output.sent().is_empty()
+                        && Arc::strong_count(&dictation.output) == at_rest
+                });
+                assert_eq!(dictation.output.sent(), expected, "{way}, {name} in front");
+                assert_eq!(dictation.history(), [ALL_WORDS], "{way}");
+                assert_eq!(dictation.window.get_dictation_recovery_text(), "", "{way}");
+            }
+        }
     });
 }
 
@@ -515,7 +580,7 @@ fn an_escape_during_the_start_closes_the_microphone_and_pastes_nothing() {
             });
             assert_eq!(dictation.window.get_dictation_recovery_text(), "");
             assert!(dictation.history().is_empty());
-            assert!(INSERTED.lock().unwrap().is_empty());
+            assert_eq!(dictation.output.sent(), []);
         }
     });
 }

@@ -1817,6 +1817,7 @@ impl LiveSession {
             io,
             drafts,
             Arc::new(Mutex::new(crate::live_transcript::LiveTranscript::new())),
+            crate::dictation_output::fake::FakeOutput::another_app(),
         );
     }
 }
