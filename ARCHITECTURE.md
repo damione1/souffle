@@ -117,6 +117,10 @@ When it changes, `sync_transition` sends `NativeAction::RefreshRuntime` and the 
    - for a meeting, final segments are kept in the `MeetingAccumulator` and appended to SQLite in small batches (`Database::append_segments`, threshold `MEETING_FLUSH_THRESHOLD`). Each append also reindexes the meeting for full-text search, so a live meeting is searchable.
 5. **Stop.** Stopping drains the audio queue up to the end of the stream, flushes the engine, and saves the whole meeting (`Database::save_meeting`).
 
+### The end of a dictation
+
+There is one stop path. The Stop button, the toggle and hold shortcuts, the overlay and the menu bar all reach the window's `on_stop_requested`, and nothing after it depends on which one was used. A dictation that lived through a sleep keeps its text in the window. Otherwise `destination` in `souffle-slint/src/dictation_output.rs` decides between copying the text, pasting it, and pasting it then learning from the corrections. It looks at the settings, at the app in front at the stop, and at whether a snippet put clipboard text in the dictation, which is never learned from. The paste itself lands in whichever app is active when it is sent. Soufflé is a valid target for a paste, but it is never followed for corrections, because it must never query its own accessibility tree: a request from a worker thread can meet Slint updating that tree on the main one, and the app panics. `app/src/ax_text.rs` enforces this for every caller, by asking NSWorkspace for the frontmost process and sending requests to that process only.
+
 ### What survives a failure
 
 - The meeting header is written before the first segment (`upsert_meeting_header`), so a crash leaves a meeting row with no end time that can be recovered.

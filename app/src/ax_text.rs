@@ -3,13 +3,19 @@
 //!
 //! The text of a secure field (a password) is never requested.
 //!
-//! AXUIElement calls are documented to run on the main thread. Tauri commands
-//! may arrive on a worker; we invoke AX anyway and treat failure as
-//! `None`/`false`. Do **not** `dispatch_sync` onto the main thread from here —
-//! if the main thread is waiting on this command, that deadlocks.
+//! No request may reach Soufflé itself, not even one that asks the system which
+//! app has the focus. Sent from a worker, it can meet Slint's AccessKit adapter
+//! updating its tree on the UI thread, and that panics (SOU-321, SOU-432). So
+//! [`focused_app_and_element`], the only way to reach a field, takes the
+//! frontmost app from NSWorkspace and asks that process alone.
+//!
+//! NSWorkspace is read on the main thread. Never call this module with an
+//! `AppState` lock held, or from a thread the main thread waits for.
 
 #[cfg(target_os = "macos")]
 use crate::edit_tracking::{FieldFocus, FieldSecurity, PastedField};
+#[cfg(any(test, target_os = "macos"))]
+use crate::frontmost::FrontmostProcess;
 
 /// Currently selected text in the focused UI element, if any.
 pub fn selected_text() -> Result<Option<String>, String> {
@@ -181,23 +187,22 @@ fn macos_set_selected_text(text: &str) -> Result<bool, String> {
     ))
 }
 
-/// Resolve the focused application, check its PID, then ask that same
-/// application for its focused child. Never query our own AX provider: Slint's
-/// AccessKit adapter can be updating its tree on the UI thread at the same time.
-/// An unreadable PID fails closed before any child or value request.
+/// Nothing is asked when Soufflé or an unknown app is in front. The answer comes
+/// from the process that was in front, even if another one, ours included, has
+/// taken its place since.
 #[cfg(any(test, target_os = "macos"))]
 fn focused_child_of_external_app<App, Child>(
-    own_pid: u32,
-    resolve_app: impl FnOnce() -> Option<App>,
-    get_pid: impl FnOnce(&App) -> Option<i32>,
+    frontmost: FrontmostProcess,
+    app_of_process: impl FnOnce(i32) -> Option<App>,
     focused_child: impl FnOnce(&App) -> Option<Child>,
-) -> Option<Child> {
-    let app = resolve_app()?;
-    let pid = get_pid(&app)?;
-    if pid <= 0 || u32::try_from(pid).ok()? == own_pid {
-        return None;
-    }
-    focused_child(&app)
+) -> Option<(App, Child)> {
+    let pid = match frontmost {
+        FrontmostProcess::Other(pid) => pid,
+        FrontmostProcess::Own | FrontmostProcess::Unknown => return None,
+    };
+    let app = app_of_process(pid)?;
+    let child = focused_child(&app)?;
+    Some((app, child))
 }
 
 #[cfg(target_os = "macos")]
@@ -208,31 +213,16 @@ fn focused_element() -> Option<AxObject> {
     focused_app_and_element().map(|(_, element)| element)
 }
 
-/// System-wide focused application → PID → that application's focused child.
-///
 /// Create/Copy AXUIElement and CFTypeRef values are wrapped in `CFRetained`
 /// so they are released on drop (no leaks).
 #[cfg(target_os = "macos")]
 fn focused_app_and_element() -> Option<(AxObject, AxObject)> {
-    use accessibility_sys::{
-        AXUIElementCreateSystemWide, AXUIElementGetPid, kAXErrorSuccess,
-        kAXFocusedApplicationAttribute, kAXFocusedUIElementAttribute,
-    };
+    use accessibility_sys::{AXUIElementCreateApplication, kAXFocusedUIElementAttribute};
 
-    let system_raw = unsafe { AXUIElementCreateSystemWide() };
-    let system = retain_created(system_raw)?;
     focused_child_of_external_app(
-        std::process::id(),
-        || copy_attribute(&system, kAXFocusedApplicationAttribute),
-        |app| {
-            let mut pid = 0;
-            let err = unsafe { AXUIElementGetPid(as_ax(app), &mut pid) };
-            (err == kAXErrorSuccess).then_some(pid)
-        },
-        |app| {
-            let element = copy_attribute(app, kAXFocusedUIElementAttribute)?;
-            Some((app.clone(), element))
-        },
+        crate::main_thread::on_main(|| crate::frontmost::current().process),
+        |pid| retain_created(unsafe { AXUIElementCreateApplication(pid) }),
+        |app| copy_attribute(app, kAXFocusedUIElementAttribute),
     )
 }
 
@@ -333,7 +323,7 @@ fn set_string_attribute(
 
 #[cfg(test)]
 mod tests {
-    use super::{focused_child_of_external_app, nonempty_ax_string};
+    use super::{FrontmostProcess, focused_child_of_external_app, nonempty_ax_string};
 
     #[cfg(target_os = "macos")]
     #[test]
@@ -357,58 +347,37 @@ mod tests {
     }
 
     #[test]
-    fn own_or_unreadable_ax_target_never_queries_child_or_value() {
-        use std::cell::Cell;
-        for pid in [Some(42), None, Some(0), Some(-1)] {
-            let child_queries = Cell::new(0);
-            let value_queries = Cell::new(0);
-            let result = focused_child_of_external_app(
-                42,
-                || Some(7),
-                |_| pid,
-                |_| {
-                    child_queries.set(child_queries.get() + 1);
-                    value_queries.set(value_queries.get() + 1);
-                    Some("value")
-                },
+    fn no_request_is_made_when_we_or_an_unknown_app_are_in_front() {
+        for frontmost in [FrontmostProcess::Own, FrontmostProcess::Unknown] {
+            let answer = focused_child_of_external_app(
+                frontmost,
+                |_| -> Option<()> { panic!("{frontmost:?}: no app may be asked") },
+                |_| -> Option<()> { panic!("{frontmost:?}: no field may be asked") },
             );
-            assert_eq!(result, None);
-            assert_eq!(child_queries.get(), 0);
-            assert_eq!(value_queries.get(), 0);
+            assert_eq!(answer, None);
         }
     }
 
     #[test]
-    fn external_ax_child_is_queried_from_pinned_application() {
-        use std::cell::Cell;
-        let global_focus = Cell::new(7);
-        let result = focused_child_of_external_app(
-            42,
-            || Some(global_focus.get()),
-            |app| {
-                assert_eq!(*app, 7);
-                global_focus.set(9);
-                Some(43)
-            },
-            |app| Some(*app),
+    fn only_the_process_that_was_in_front_is_asked() {
+        assert_eq!(
+            focused_child_of_external_app(FrontmostProcess::Other(43), Some, |app| Some(app + 1)),
+            Some((43, 44))
         );
-        assert_eq!(global_focus.get(), 9);
-        assert_eq!(result, Some(7));
     }
 
     #[test]
     fn stubs_return_none_without_ax() {
-        let selected = super::selected_text().unwrap();
         if cfg!(not(target_os = "macos")) {
             let applied = super::set_selected_text("hi").unwrap();
-            assert!(selected.is_none());
+            assert!(super::selected_text().unwrap().is_none());
             assert!(!applied);
             return;
         }
-        // Do not call set_selected_text when trusted — that would mutate the
-        // focused UI during `cargo test`. Reads are Ok(None) when untrusted.
+        // Nothing is called when trusted: it would touch the focused app, and
+        // wait for a main run loop that `cargo test` does not have.
         if !crate::permissions::accessibility_granted() {
-            assert!(selected.is_none());
+            assert!(super::selected_text().unwrap().is_none());
             let err = super::set_selected_text("hi").unwrap_err();
             assert!(err.contains("Accessibility"));
         }

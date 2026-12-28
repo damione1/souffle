@@ -16,6 +16,7 @@ mod audio_ui;
 mod command_shortcut;
 mod data_ui;
 mod detail_edit;
+mod dictation_output;
 mod edit_learning;
 #[cfg(test)]
 mod failures_tests;
@@ -87,6 +88,7 @@ use souffle_lib::db::timeline::TimelineScope;
 use souffle_lib::engine::{
     TranscriptionProfileSelection, TranscriptionRuntimePhase, TranscriptionSegment,
 };
+use souffle_lib::frontmost::FrontmostApp;
 use souffle_lib::i18n::{self, UiLocale};
 use souffle_lib::lock_ext::MutexExt;
 use souffle_lib::native::bridge::{AppView, NativeAction};
@@ -101,6 +103,7 @@ use souffle_lib::system_sleep::SleepMark;
 use souffle_slint::failures::{RepeatedFailure, UserAction, log_safe};
 mod live_transcript;
 mod live_view;
+use dictation_output::{Destination, DictationOutput, destination};
 use live_transcript::LiveTranscript;
 use live_view::{LiveTranscriptState, push_dictation_words, push_live_blocks};
 use next_dictation_ui::PreviousEnding;
@@ -3238,16 +3241,17 @@ enum DictationDelivery {
 async fn finalize_dictation(
     handle: AppHandle,
     raw_text: String,
-    focused_app: Option<String>,
+    target: FrontmostApp,
     hud: Option<&DictationHud>,
     paste_turn: Option<PasteTurn>,
     started: SleepMark,
+    output: &dyn DictationOutput,
 ) -> Result<DictationDelivery, DictationFinalizeError> {
     let raw_text = raw_text.trim().to_string();
     if raw_text.is_empty() {
         return Ok(DictationDelivery::NothingDictated);
     }
-    let settled = settle_dictation(&handle, raw_text, focused_app.clone(), hud).await?;
+    let settled = settle_dictation(&handle, raw_text, target.name.clone(), hud).await?;
 
     // Held until this text is out, whichever way.
     let mut paste_turn = paste_turn;
@@ -3257,23 +3261,15 @@ async fn finalize_dictation(
     if handle.system_sleep.slept_since(started) {
         return Ok(DictationDelivery::Withheld);
     }
-    insert_dictation(handle, settled, focused_app).map(DictationDelivery::Inserted)
+    insert_dictation(handle, settled, target, output).map(DictationDelivery::Inserted)
 }
 
 fn insert_dictation(
     handle: AppHandle,
     dictation: SettledDictation,
-    focused_app: Option<String>,
+    target: FrontmostApp,
+    output: &dyn DictationOutput,
 ) -> Result<PolishOutcome, DictationFinalizeError> {
-    // A test must not type into the app in front.
-    #[cfg(test)]
-    sleep_dictation_tests::INSERTED
-        .lock()
-        .unwrap()
-        .push(dictation.text.pasted.clone());
-    if cfg!(test) {
-        return Ok(dictation.outcome);
-    }
     let SettledDictation {
         entry_id,
         heard,
@@ -3281,32 +3277,28 @@ fn insert_dictation(
         outcome,
         settings,
     } = dictation;
-    if settings.auto_paste {
-        if let Err(error) = souffle_lib::commands::paste_text(
-            text.pasted.clone(),
-            settings.paste_delay_ms,
-            settings.paste_method,
-        ) {
-            return Err(paste_failure(error, || {
-                souffle_lib::commands::copy_text(text.pasted)
-            }));
+    let destination = destination(settings.auto_paste, target.process, text.holds_clipboard());
+    match destination {
+        Destination::Clipboard => output.copy(text.pasted.clone())?,
+        Destination::Paste | Destination::PasteAndStopLearning | Destination::PasteAndLearn => {
+            if let Err(error) = output.paste(text.pasted.clone(), &settings) {
+                return Err(paste_failure(error, || output.copy(text.pasted)));
+            }
         }
-        // Words of the clipboard must not reach the dictionary, which the
-        // rewrite reads.
-        if !text.holds_clipboard() {
-            edit_learning::schedule(
-                handle,
-                settings.dictionary_learning_mode,
-                edit_learning::PastedDictation {
-                    entry_id,
-                    pasted: text.pasted,
-                    heard,
-                    target_app: focused_app,
-                },
-            );
-        }
-    } else {
-        souffle_lib::commands::copy_text(text.pasted)?;
+    }
+    match destination {
+        Destination::Clipboard | Destination::Paste => {}
+        Destination::PasteAndStopLearning => output.stop_learning(),
+        Destination::PasteAndLearn => output.learn(
+            handle,
+            settings.dictionary_learning_mode,
+            edit_learning::PastedDictation {
+                entry_id,
+                pasted: text.pasted,
+                heard,
+                target_app: target.name,
+            },
+        ),
     }
     Ok(outcome)
 }
@@ -4853,6 +4845,7 @@ fn settings_capture_action_allowed(state: &souffle_lib::state::AppState) -> bool
 /// Milestone 3 wires the real Timeline (this function); milestones 4-6 wire
 /// dictate/meeting start and opening a meeting's detail. Until then those
 /// two callbacks only log - no fabricated state change on click.
+#[allow(clippy::too_many_arguments)]
 fn wire_callbacks(
     window: &MainWindow,
     tauri_handle: AppHandle,
@@ -4861,6 +4854,7 @@ fn wire_callbacks(
     settings_io: Rc<settings_io::SettingsIoCoordinator>,
     settings_drafts: Rc<settings_drafts::SettingsDraftController>,
     live_state: LiveTranscriptState,
+    dictation_output: Arc<dyn DictationOutput>,
 ) {
     let lists_models = lists_ui::SettingsListModels::install(window);
     let app_branches = app_branch_ui::register(
@@ -5069,7 +5063,8 @@ fn wire_callbacks(
             .then(|| wake_resume_ui::refuse(&handle))
             .flatten();
         let started = dictation_started_for_stop.get();
-        let focused_app = souffle_lib::commands::frontmost_app_name().unwrap_or(None);
+        let target = dictation_output.frontmost();
+        let output = Arc::clone(&dictation_output);
         let weak = weak.clone();
         let handle = handle.clone();
         let stop_in_flight = Arc::clone(&stop_in_flight_for_request);
@@ -5165,7 +5160,7 @@ fn wire_callbacks(
                         |settings| {
                             souffle_lib::summary::dictation_polish_applies(
                                 &settings,
-                                focused_app.as_deref(),
+                                target.name.as_deref(),
                             )
                         },
                     );
@@ -5214,10 +5209,11 @@ fn wire_callbacks(
                 let result = finalize_dictation(
                     handle,
                     raw_text.clone(),
-                    focused_app.clone(),
+                    target.clone(),
                     hud.as_ref(),
                     paste_turn,
                     started,
+                    &*output,
                 )
                 .await;
                 // The pill hides now, unless it has to say that the rewrite
@@ -5232,7 +5228,7 @@ fn wire_callbacks(
                     style_offer_ui::schedule(
                         weak.clone(),
                         Arc::clone(&notify_handle),
-                        focused_app,
+                        target.name,
                         *outcome,
                     );
                 }
@@ -8182,6 +8178,7 @@ fn main() {
         settings_io.clone(),
         settings_drafts,
         live_state,
+        Arc::new(dictation_output::SystemOutput),
     );
     // The home reminder counts the words to review.
     window.invoke_settings_dictionary_reload_requested();
@@ -9014,6 +9011,7 @@ mod tests {
             io.clone(),
             drafts.clone(),
             Arc::new(Mutex::new(LiveTranscript::new())),
+            crate::dictation_output::fake::FakeOutput::another_app(),
         );
         super::wire_update_dialogs(&window, state.clone(), io.clone(), drafts);
         let profile = default_transcription_profile();
