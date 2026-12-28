@@ -57,9 +57,7 @@ fn normalize_localized_name(name: &str) -> Option<String> {
 
 #[cfg(target_os = "macos")]
 fn macos_frontmost() -> Option<FrontmostApp> {
-    // AppKit generally wants the main thread. This runs from a Tauri command
-    // thread; NSWorkspace.frontmostApplication is often OK off-main for a
-    // name read. Return None on failure rather than panicking the command.
+    // `None` on failure rather than a panic in the caller.
     std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         let app = objc2_app_kit::NSWorkspace::sharedWorkspace().frontmostApplication()?;
         Some(FrontmostApp {

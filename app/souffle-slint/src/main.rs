@@ -3279,24 +3279,26 @@ fn insert_dictation(
     } = dictation;
     let destination = destination(settings.auto_paste, target.process, text.holds_clipboard());
     match destination {
-        Destination::Clipboard => output.copy(text.pasted)?,
-        Destination::Paste | Destination::PasteAndLearn => {
+        Destination::Clipboard => output.copy(text.pasted.clone())?,
+        Destination::Paste | Destination::PasteAndStopLearning | Destination::PasteAndLearn => {
             if let Err(error) = output.paste(text.pasted.clone(), &settings) {
                 return Err(paste_failure(error, || output.copy(text.pasted)));
             }
-            if destination == Destination::PasteAndLearn {
-                output.learn(
-                    handle,
-                    settings.dictionary_learning_mode,
-                    edit_learning::PastedDictation {
-                        entry_id,
-                        pasted: text.pasted,
-                        heard,
-                        target_app: target.name,
-                    },
-                );
-            }
         }
+    }
+    match destination {
+        Destination::Clipboard | Destination::Paste => {}
+        Destination::PasteAndStopLearning => output.stop_learning(),
+        Destination::PasteAndLearn => output.learn(
+            handle,
+            settings.dictionary_learning_mode,
+            edit_learning::PastedDictation {
+                entry_id,
+                pasted: text.pasted,
+                heard,
+                target_app: target.name,
+            },
+        ),
     }
     Ok(outcome)
 }

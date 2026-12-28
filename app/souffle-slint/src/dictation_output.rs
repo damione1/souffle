@@ -1,6 +1,6 @@
 //! Where the text of a finished dictation goes (SOU-432). Every way to stop a
-//! dictation meets in `on_stop_requested`; only the app in front at that moment
-//! and the settings change what follows, and [`destination`] says how.
+//! dictation meets in `on_stop_requested`; [`destination`] then says what to do
+//! with the text, whichever way was used.
 
 use souffle_lib::frontmost::{FrontmostApp, FrontmostProcess};
 use souffle_lib::settings::{AppSettings, DictionaryLearningMode};
@@ -11,7 +11,10 @@ use crate::edit_learning::{self, PastedDictation};
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Destination {
     Clipboard,
+    /// Paste, and leave the learning from an earlier paste alone.
     Paste,
+    /// Paste, and end the learning from an earlier paste.
+    PasteAndStopLearning,
     /// Paste, then learn from what the user corrects there.
     PasteAndLearn,
 }
@@ -24,12 +27,14 @@ pub(crate) fn destination(
     if !auto_paste {
         return Destination::Clipboard;
     }
+    // Words of the clipboard must not reach the dictionary, which the rewrite
+    // reads.
+    if holds_clipboard {
+        return Destination::Paste;
+    }
     match in_front {
         // Our own fields take a paste, but we never read our own interface.
-        FrontmostProcess::Own | FrontmostProcess::Unknown => Destination::Paste,
-        // Words of the clipboard must not reach the dictionary, which the
-        // rewrite reads.
-        FrontmostProcess::Other(_) if holds_clipboard => Destination::Paste,
+        FrontmostProcess::Own | FrontmostProcess::Unknown => Destination::PasteAndStopLearning,
         FrontmostProcess::Other(_) => Destination::PasteAndLearn,
     }
 }
@@ -41,6 +46,7 @@ pub(crate) trait DictationOutput: Send + Sync {
     fn paste(&self, text: String, settings: &AppSettings) -> Result<(), String>;
     fn copy(&self, text: String) -> Result<(), String>;
     fn learn(&self, handle: AppHandle, mode: DictionaryLearningMode, dictation: PastedDictation);
+    fn stop_learning(&self);
 }
 
 pub(crate) struct SystemOutput;
@@ -61,6 +67,10 @@ impl DictationOutput for SystemOutput {
     fn learn(&self, handle: AppHandle, mode: DictionaryLearningMode, dictation: PastedDictation) {
         edit_learning::schedule(handle, mode, dictation);
     }
+
+    fn stop_learning(&self) {
+        edit_learning::cancel_pending();
+    }
 }
 
 #[cfg(test)]
@@ -76,6 +86,7 @@ pub(crate) mod fake {
             pasted: String,
             target_app: Option<String>,
         },
+        LearningStopped,
     }
 
     /// Records what would have left for the app in front.
@@ -129,6 +140,10 @@ pub(crate) mod fake {
                 target_app: dictation.target_app,
             });
         }
+
+        fn stop_learning(&self) {
+            self.record(Sent::LearningStopped);
+        }
     }
 }
 
@@ -143,8 +158,9 @@ mod tests {
         for (auto_paste, in_front, holds_clipboard, expected) in [
             (true, Other(1), false, Destination::PasteAndLearn),
             (true, Other(1), true, Destination::Paste),
-            (true, Own, false, Destination::Paste),
-            (true, Unknown, false, Destination::Paste),
+            (true, Own, false, Destination::PasteAndStopLearning),
+            (true, Own, true, Destination::Paste),
+            (true, Unknown, false, Destination::PasteAndStopLearning),
             (false, Other(1), false, Destination::Clipboard),
             (false, Own, false, Destination::Clipboard),
         ] {

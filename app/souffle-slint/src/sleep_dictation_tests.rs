@@ -530,7 +530,11 @@ fn every_way_to_stop_delivers_the_text_the_same_way() {
             target_app: Some("Notes".into()),
         };
         for (process, name, expected) in [
-            (FrontmostProcess::Own, "Soufflé", vec![pasted.clone()]),
+            (
+                FrontmostProcess::Own,
+                "Soufflé",
+                vec![pasted.clone(), Sent::LearningStopped],
+            ),
             (FrontmostProcess::Other(1), "Notes", vec![pasted, learning]),
         ] {
             for (way, stop) in stops {

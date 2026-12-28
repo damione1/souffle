@@ -5,8 +5,9 @@
 //!
 //! No request may reach Soufflé itself, not even one that asks the system which
 //! app has the focus. Sent from a worker, it can meet Slint's AccessKit adapter
-//! updating its tree on the UI thread, and that panics (SOU-321, SOU-432). So [`focused_app_and_element`], the only way to reach a
-//! field, takes the frontmost app from NSWorkspace and asks that process alone.
+//! updating its tree on the UI thread, and that panics (SOU-321, SOU-432). So
+//! [`focused_app_and_element`], the only way to reach a field, takes the
+//! frontmost app from NSWorkspace and asks that process alone.
 //!
 //! NSWorkspace is read on the main thread. Never call this module with an
 //! `AppState` lock held, or from a thread the main thread waits for.
