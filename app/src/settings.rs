@@ -20,7 +20,7 @@ const TRANSCRIPTION_ENGINE_ID_KEY: &str = "transcription_engine_id";
 const TRANSCRIPTION_MODEL_ID_KEY: &str = "transcription_model_id";
 const TRANSCRIPTION_BACKEND_ID_KEY: &str = "transcription_backend_id";
 const CALENDAR_INTEGRATION_ENABLED_KEY: &str = "calendar_integration_enabled";
-const EXTERNAL_DICTATION_ENABLED_KEY: &str = "external_dictation_enabled";
+pub(crate) const EXTERNAL_DICTATION_ENABLED_KEY: &str = "external_dictation_enabled";
 /// Unix seconds when the push-to-talk key was last set or changed, for the
 /// pill's shortcut chip. Not a preference: nothing in Settings edits it.
 const SHORTCUT_PUSH_TO_TALK_CHANGED_AT_KEY: &str = "shortcut_push_to_talk_changed_at";
