@@ -765,7 +765,7 @@
           "table": [
             [
               "<code>0</code>",
-              "O texto foi entregue."
+              "O texto foi entregue. Com <code>--dictate-stop</code> e <code>--dictate-cancel</code>, o pedido foi concluído, mesmo que não houvesse nada para parar: <code>active</code> é então <code>false</code>."
             ],
             [
               "<code>1</code> <code>failed</code>",
@@ -777,11 +777,11 @@
             ],
             [
               "<code>4</code> <code>too_old</code>",
-              "A versão do Soufflé em execução não conhece esses comandos."
+              "A versão do Soufflé em execução não conhece esses comandos ou fechou a conexão antes da primeira mensagem."
             ],
             [
               "<code>5</code> <code>not_allowed</code>",
-              "A opção está desativada."
+              "A opção está desativada. Se foi desativada durante o ditado, o texto está no histórico."
             ],
             [
               "<code>6</code> <code>busy</code>",

@@ -765,7 +765,7 @@
           "table": [
             [
               "<code>0</code>",
-              "De tekst is afgeleverd."
+              "De tekst is afgeleverd. Met <code>--dictate-stop</code> en <code>--dictate-cancel</code> is de aanvraag gelukt, ook als er niets te stoppen was: <code>active</code> is dan <code>false</code>."
             ],
             [
               "<code>1</code> <code>failed</code>",
@@ -777,11 +777,11 @@
             ],
             [
               "<code>4</code> <code>too_old</code>",
-              "De actieve versie van Soufflé kent deze opdrachten niet."
+              "De actieve versie van Soufflé kent deze opdrachten niet, of heeft de verbinding verbroken vóór het eerste bericht."
             ],
             [
               "<code>5</code> <code>not_allowed</code>",
-              "De instelling staat uit."
+              "De instelling staat uit. Is die tijdens het dictaat uitgezet, dan staat de tekst in de geschiedenis."
             ],
             [
               "<code>6</code> <code>busy</code>",
