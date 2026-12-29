@@ -1,0 +1,405 @@
+//! The messages, declared once for the app and for the command.
+
+use serde::{Deserialize, Serialize};
+
+use crate::app_events::DictationFailure;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub(super) enum Version {
+    #[serde(rename = "2.0")]
+    V2,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub(super) enum Method {
+    #[serde(rename = "dictation.start")]
+    Start,
+    #[serde(rename = "dictation.stop")]
+    Stop,
+    #[serde(rename = "dictation.cancel")]
+    Cancel,
+}
+
+/// Chosen by the program, and sent back with the answer.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(untagged)]
+pub(super) enum RequestId {
+    Number(serde_json::Number),
+    Text(String),
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub(super) struct Request {
+    pub jsonrpc: Version,
+    pub id: RequestId,
+    pub method: Method,
+}
+
+/// Where a dictation is. The order is the one a dictation goes through.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Phase {
+    Loading,
+    Recording,
+    Finalizing,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(tag = "method", content = "params")]
+pub(super) enum Notification {
+    #[serde(rename = "dictation.state")]
+    State { state: Phase },
+    /// As heard: the dictionary, the snippets and the rewrite only apply to
+    /// the final text.
+    #[serde(rename = "dictation.partial")]
+    Partial {
+        confirmed: String,
+        provisional: String,
+    },
+}
+
+/// Why a program gets no text. Programs read the names and the exit statuses:
+/// neither may change.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ErrorCode {
+    Failed,
+    NotRunning,
+    TooOld,
+    NotAllowed,
+    Busy,
+    Cancelled,
+    NothingHeard,
+    Interrupted,
+}
+
+impl ErrorCode {
+    pub(crate) const fn exit_status(self) -> i32 {
+        match self {
+            Self::Failed => 1,
+            Self::NotRunning => 3,
+            Self::TooOld => 4,
+            Self::NotAllowed => 5,
+            Self::Busy => 6,
+            Self::Cancelled => 7,
+            Self::NothingHeard => 8,
+            Self::Interrupted => 9,
+        }
+    }
+
+    const fn explanation(self) -> &'static str {
+        match self {
+            Self::Failed => "The dictation failed. Soufflé may say more in its window.",
+            Self::NotRunning => "Soufflé is not running. Open it, then try again.",
+            Self::TooOld => "The running Soufflé is too old for this command. Update it.",
+            Self::NotAllowed => {
+                "Soufflé does not let other programs start a dictation. Turn it on in Soufflé: Settings, System, \"Let other programs start a dictation\"."
+            }
+            Self::Busy => "Soufflé is already recording.",
+            Self::Cancelled => "The dictation was cancelled.",
+            Self::NothingHeard => "Nothing was heard.",
+            Self::Interrupted => {
+                "The Mac went to sleep during the dictation. What was heard is in the Soufflé history."
+            }
+        }
+    }
+}
+
+/// An error as a program receives it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub(super) struct ErrorObject {
+    code: i64,
+    pub message: String,
+    pub data: ErrorData,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub(super) struct ErrorData {
+    pub code: ErrorCode,
+}
+
+impl ErrorObject {
+    pub fn new(code: ErrorCode, message: impl Into<String>) -> Self {
+        Self {
+            // The range JSON-RPC leaves to servers.
+            code: -32000 - i64::from(code.exit_status()),
+            message: message.into(),
+            data: ErrorData { code },
+        }
+    }
+
+    fn standard(rpc_code: i64, code: ErrorCode, message: &str) -> Self {
+        Self {
+            code: rpc_code,
+            message: message.into(),
+            data: ErrorData { code },
+        }
+    }
+}
+
+impl From<ErrorCode> for ErrorObject {
+    fn from(code: ErrorCode) -> Self {
+        Self::new(code, code.explanation())
+    }
+}
+
+impl From<DictationFailure> for ErrorObject {
+    fn from(failure: DictationFailure) -> Self {
+        let message = match failure {
+            DictationFailure::ModelMissing => "The speech model is not downloaded.",
+            DictationFailure::ModelNotReady => "The speech model is not ready yet.",
+            DictationFailure::ModelFailed => "The speech model failed.",
+            DictationFailure::MicrophoneDenied => "Soufflé may not use the microphone.",
+            DictationFailure::MicrophoneUnavailable => "The microphone does not answer.",
+            DictationFailure::Unknown => ErrorCode::Failed.explanation(),
+        };
+        Self::new(ErrorCode::Failed, message)
+    }
+}
+
+/// The result of `dictation.start`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub(super) struct Dictated {
+    pub text: String,
+}
+
+/// The result of `dictation.stop` and `dictation.cancel`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub(super) struct Ended {
+    /// Whether a dictation a program started was in progress.
+    pub active: bool,
+}
+
+/// A request that cannot be served, with its id when it was readable.
+#[derive(Debug, PartialEq)]
+pub(super) struct BadRequest {
+    pub id: Option<RequestId>,
+    pub error: ErrorObject,
+}
+
+impl Request {
+    pub fn parse(line: &[u8]) -> Result<Self, BadRequest> {
+        let invalid = |id| BadRequest {
+            id,
+            error: ErrorObject::standard(-32600, ErrorCode::Failed, "Invalid JSON-RPC request."),
+        };
+        let mut value: serde_json::Value =
+            serde_json::from_slice(line).map_err(|_| BadRequest {
+                id: None,
+                error: ErrorObject::standard(-32700, ErrorCode::Failed, "The request is not JSON."),
+            })?;
+        let Some(id) = value
+            .get_mut("id")
+            .and_then(|id| serde_json::from_value::<RequestId>(id.take()).ok())
+        else {
+            return Err(invalid(None));
+        };
+        let field = |name: &str| value.get(name).cloned().unwrap_or_default();
+        let Ok(jsonrpc) = serde_json::from_value(field("jsonrpc")) else {
+            return Err(invalid(Some(id)));
+        };
+        let serde_json::Value::String(method) = field("method") else {
+            return Err(invalid(Some(id)));
+        };
+        match serde_json::from_value(method.into()) {
+            Ok(method) => Ok(Self {
+                jsonrpc,
+                id,
+                method,
+            }),
+            // A program written for a later version asks for what this one
+            // does not have.
+            Err(_) => Err(BadRequest {
+                id: Some(id),
+                error: ErrorObject::standard(
+                    -32601,
+                    ErrorCode::TooOld,
+                    "This version of Soufflé does not know this request.",
+                ),
+            }),
+        }
+    }
+}
+
+#[derive(Serialize)]
+struct Envelope<T> {
+    jsonrpc: Version,
+    #[serde(flatten)]
+    body: T,
+}
+
+#[derive(Serialize)]
+struct Success<T> {
+    id: RequestId,
+    result: T,
+}
+
+#[derive(Serialize)]
+struct Failure<'a> {
+    id: Option<RequestId>,
+    error: &'a ErrorObject,
+}
+
+fn line(body: impl Serialize) -> String {
+    let message = Envelope {
+        jsonrpc: Version::V2,
+        body,
+    };
+    let mut line = serde_json::to_string(&message).expect("messages hold only strings and numbers");
+    line.push('\n');
+    line
+}
+
+/// Each function returns one line, with its end.
+pub(super) fn notification(notification: &Notification) -> String {
+    line(notification)
+}
+
+pub(super) fn success(id: RequestId, result: impl Serialize) -> String {
+    line(Success { id, result })
+}
+
+pub(super) fn failure(id: Option<RequestId>, error: &ErrorObject) -> String {
+    line(Failure { id, error })
+}
+
+pub(super) fn request(request: &Request) -> String {
+    let mut line = serde_json::to_string(request).expect("requests hold only strings and numbers");
+    line.push('\n');
+    line
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::{Value, json};
+
+    fn value(line: &str) -> Value {
+        assert_eq!(line.matches('\n').count(), 1, "one line: {line:?}");
+        assert!(line.ends_with('\n'));
+        serde_json::from_str(line).unwrap()
+    }
+
+    #[test]
+    fn the_codes_and_exit_statuses_programs_rely_on() {
+        for (code, name, exit_status) in [
+            (ErrorCode::Failed, "failed", 1),
+            (ErrorCode::NotRunning, "not_running", 3),
+            (ErrorCode::TooOld, "too_old", 4),
+            (ErrorCode::NotAllowed, "not_allowed", 5),
+            (ErrorCode::Busy, "busy", 6),
+            (ErrorCode::Cancelled, "cancelled", 7),
+            (ErrorCode::NothingHeard, "nothing_heard", 8),
+            (ErrorCode::Interrupted, "interrupted", 9),
+        ] {
+            assert_eq!(code.exit_status(), exit_status, "{name}");
+            let sent = value(&failure(None, &code.into()));
+            assert_eq!(sent["error"]["data"]["code"], name);
+            assert_eq!(sent["error"]["code"], -32000 - exit_status);
+            assert_eq!(sent["id"], Value::Null);
+            assert_ne!(sent["error"]["message"], "");
+        }
+    }
+
+    #[test]
+    fn a_refused_program_is_told_which_setting_to_switch_on() {
+        let refusal = ErrorObject::from(ErrorCode::NotAllowed);
+        let labels = include_str!("../../souffle-slint/lang/en/LC_MESSAGES/souffle-slint.po");
+        let label = "Let other programs start a dictation";
+        assert!(refusal.message.contains(label));
+        assert!(labels.contains(&format!("msgstr \"{label}\"")));
+    }
+
+    #[test]
+    fn messages_are_json_rpc_on_one_line() {
+        assert_eq!(
+            value(&notification(&Notification::State {
+                state: Phase::Recording
+            })),
+            json!({"jsonrpc": "2.0", "method": "dictation.state", "params": {"state": "recording"}})
+        );
+        assert_eq!(
+            value(&notification(&Notification::Partial {
+                confirmed: "on se voit\nmardi".into(),
+                provisional: "\"midi\"".into(),
+            })),
+            json!({
+                "jsonrpc": "2.0",
+                "method": "dictation.partial",
+                "params": {"confirmed": "on se voit\nmardi", "provisional": "\"midi\""},
+            })
+        );
+        assert_eq!(
+            value(&success(
+                RequestId::Text("a".into()),
+                Dictated {
+                    text: "mardi".into()
+                }
+            )),
+            json!({"jsonrpc": "2.0", "id": "a", "result": {"text": "mardi"}})
+        );
+        assert_eq!(
+            value(&request(&Request {
+                jsonrpc: Version::V2,
+                id: RequestId::Number(1.into()),
+                method: Method::Stop,
+            })),
+            json!({"jsonrpc": "2.0", "id": 1, "method": "dictation.stop"})
+        );
+    }
+
+    #[test]
+    fn a_request_is_read_with_its_id() {
+        for (name, method) in [
+            ("dictation.start", Method::Start),
+            ("dictation.stop", Method::Stop),
+            ("dictation.cancel", Method::Cancel),
+        ] {
+            for id in [json!(7), json!("seven")] {
+                let sent = json!({"jsonrpc": "2.0", "id": id, "method": name, "params": {}});
+                let read = Request::parse(sent.to_string().as_bytes()).unwrap();
+                assert_eq!(read.method, method);
+                assert_eq!(serde_json::to_value(read.id).unwrap(), id);
+            }
+        }
+    }
+
+    #[test]
+    fn an_unreadable_request_says_why() {
+        for (line, rpc_code, id, code) in [
+            ("{", -32700, Value::Null, "failed"),
+            ("[]", -32600, Value::Null, "failed"),
+            (
+                r#"{"jsonrpc":"2.0","method":"dictation.start"}"#,
+                -32600,
+                Value::Null,
+                "failed",
+            ),
+            (
+                r#"{"jsonrpc":"2.0","id":null,"method":"dictation.start"}"#,
+                -32600,
+                Value::Null,
+                "failed",
+            ),
+            (
+                r#"{"jsonrpc":"1.0","id":1,"method":"dictation.start"}"#,
+                -32600,
+                json!(1),
+                "failed",
+            ),
+            (r#"{"jsonrpc":"2.0","id":1}"#, -32600, json!(1), "failed"),
+            (
+                r#"{"jsonrpc":"2.0","id":1,"method":"meeting.start"}"#,
+                -32601,
+                json!(1),
+                "too_old",
+            ),
+        ] {
+            let BadRequest { id: read_id, error } = Request::parse(line.as_bytes()).unwrap_err();
+            let sent = value(&failure(read_id, &error));
+            assert_eq!(sent["error"]["code"], rpc_code, "{line}");
+            assert_eq!(sent["error"]["data"]["code"], code, "{line}");
+            assert_eq!(sent["id"], id, "{line}");
+        }
+    }
+}

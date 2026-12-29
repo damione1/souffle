@@ -1,5 +1,6 @@
 //! SOU-398: the Mac goes to sleep during a dictation. The sleep is always the
 //! handler's call, and the microphone is the test's own channel.
+use crate::dictation_output::Recipient;
 use crate::dictation_output::fake::{FakeOutput, Sent};
 use crate::ui_feedback_tests::{alone, main_window, settle_until};
 use crate::{AppHandle, DictationDelivery, MainWindow, RecordingMode};
@@ -18,11 +19,11 @@ use std::cell::Cell;
 use std::rc::Rc;
 use std::sync::{Arc, Mutex};
 
-const SPOKEN: &str = "on se voit";
-const LAST_WORDS: &str = "mardi";
-const ALL_WORDS: &str = "on se voit mardi";
+pub(crate) const SPOKEN: &str = "on se voit";
+pub(crate) const LAST_WORDS: &str = "mardi";
+pub(crate) const ALL_WORDS: &str = "on se voit mardi";
 
-fn segment(text: &str, start_time: f64) -> TranscriptionSegment {
+pub(crate) fn segment(text: &str, start_time: f64) -> TranscriptionSegment {
     TranscriptionSegment {
         text: text.into(),
         start_time,
@@ -36,22 +37,22 @@ fn segment(text: &str, start_time: f64) -> TranscriptionSegment {
 
 /// Hears [`SPOKEN`], and [`LAST_WORDS`] only once the microphone's end has
 /// reached it.
-fn hearing_engine() -> MockEngine {
+pub(crate) fn hearing_engine() -> MockEngine {
     MockEngine::new()
         .with_transcribe_response(Ok(vec![segment(SPOKEN, 0.0)]), 1)
         .with_flush_response(Ok(vec![segment(LAST_WORDS, 1.0)]))
 }
 
 /// The real recording callbacks on a real session of a scripted engine.
-struct Dictation {
-    window: MainWindow,
-    state: AppHandle,
+pub(crate) struct Dictation {
+    pub(crate) window: MainWindow,
+    pub(crate) state: AppHandle,
     live: crate::LiveTranscriptState,
     microphone: crossbeam_channel::Sender<AudioMessage>,
     starts: Rc<Cell<u32>>,
-    output: Arc<FakeOutput>,
+    pub(crate) output: Arc<FakeOutput>,
     /// Kept open: a stop fails once the capture thread is gone.
-    capture: crossbeam_channel::Receiver<AudioCommand>,
+    pub(crate) capture: crossbeam_channel::Receiver<AudioCommand>,
     _dir: tempfile::TempDir,
 }
 
@@ -94,7 +95,7 @@ impl Dictation {
     }
 
     /// Not started: a shortcut goes through the real start.
-    fn at_rest(engine: MockEngine) -> Self {
+    pub(crate) fn at_rest(engine: MockEngine) -> Self {
         Self::with_output(engine, FakeOutput::another_app())
     }
 
@@ -162,7 +163,7 @@ impl Dictation {
         }
     }
 
-    fn speak(&self) {
+    pub(crate) fn speak(&self) {
         self.send_speech();
         settle_until("the first words are shown", || {
             self.window.get_live_text().trim() == SPOKEN
@@ -181,7 +182,7 @@ impl Dictation {
             .unwrap();
     }
 
-    fn session(&self) -> u64 {
+    pub(crate) fn session(&self) -> u64 {
         match self.state.current_machine_state().unwrap() {
             AppStateMachine::RecordingDictation { session_id, .. } => session_id,
             AppStateMachine::Idle
@@ -196,7 +197,7 @@ impl Dictation {
         }
     }
 
-    fn act(&self, action: NativeAction) {
+    pub(crate) fn act(&self, action: NativeAction) {
         crate::dispatch_native_action(
             &self.window,
             &self.state,
@@ -206,12 +207,12 @@ impl Dictation {
     }
 
     /// The handler, then the action it sends to the UI.
-    fn sleep(&self) {
+    pub(crate) fn sleep(&self) {
         souffle_lib::commands::handle_system_will_sleep(&self.state);
         self.act(NativeAction::SystemWillSleep);
     }
 
-    fn wait_for_the_drain(&self) {
+    pub(crate) fn wait_for_the_drain(&self) {
         settle_until("the stop drains", || {
             matches!(
                 self.state.current_machine_state().unwrap(),
@@ -221,14 +222,14 @@ impl Dictation {
     }
 
     /// The microphone's end reaches the engine, so the drain can finish.
-    fn finish_the_drain(&self, session_id: u64) {
+    pub(crate) fn finish_the_drain(&self, session_id: u64) {
         self.microphone
             .send(AudioMessage::EndOfStream { session_id })
             .unwrap();
     }
 
     /// Plays the capture thread: a stop ends the audio of the open session.
-    fn wait_for_the_microphone_to_close(&self) {
+    pub(crate) fn wait_for_the_microphone_to_close(&self) {
         let open = Cell::new(None);
         settle_until("the microphone closes", || {
             match self.capture.try_recv() {
@@ -252,7 +253,7 @@ impl Dictation {
         });
     }
 
-    fn wait_for_the_view_to_close(&self) {
+    pub(crate) fn wait_for_the_view_to_close(&self) {
         settle_until("the recording view closes", || {
             self.window.get_recording_mode() == RecordingMode::Idle
         });
@@ -260,7 +261,7 @@ impl Dictation {
         assert_eq!(self.window.get_live_text(), "");
     }
 
-    fn history(&self) -> Vec<String> {
+    pub(crate) fn history(&self) -> Vec<String> {
         let entries = self.state.db.list_dictation_entries(10).unwrap();
         entries.into_iter().map(|entry| entry.text).collect()
     }
@@ -391,7 +392,7 @@ fn a_sleep_before_the_paste_withholds_it() {
             name: None,
         },
         None,
-        None,
+        Recipient::FrontApp(None),
         started,
         &*dictation.output,
     ));

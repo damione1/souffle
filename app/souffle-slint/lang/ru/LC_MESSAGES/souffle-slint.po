@@ -3323,6 +3323,18 @@ msgstr "Проверьте разрешения macOS ещё раз, если в
 msgid "settings.permissions.check"
 msgstr "Проверить разрешения"
 
+#: ui/components/settings/external_dictation_section.slint:10
+msgid "settings.externalDictation.title"
+msgstr "ДРУГИЕ ПРОГРАММЫ"
+
+#: ui/components/settings/external_dictation_section.slint:19
+msgid "settings.externalDictation.allow"
+msgstr "Разрешить другим программам начинать диктовку"
+
+#: ui/components/settings/external_dictation_section.slint:20
+msgid "settings.externalDictation.description"
+msgstr "Скрипт или другое приложение может начать, остановить и отменить диктовку командой souffle. Текст получает эта программа, и он не вставляется."
+
 #: ui/components/settings/summarization_section.slint:8
 msgid "settings.summaries.experimental"
 msgstr "ЭКСПЕРИМЕНТ"

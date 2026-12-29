@@ -20,6 +20,7 @@ const TRANSCRIPTION_ENGINE_ID_KEY: &str = "transcription_engine_id";
 const TRANSCRIPTION_MODEL_ID_KEY: &str = "transcription_model_id";
 const TRANSCRIPTION_BACKEND_ID_KEY: &str = "transcription_backend_id";
 const CALENDAR_INTEGRATION_ENABLED_KEY: &str = "calendar_integration_enabled";
+const EXTERNAL_DICTATION_ENABLED_KEY: &str = "external_dictation_enabled";
 /// Unix seconds when the push-to-talk key was last set or changed, for the
 /// pill's shortcut chip. Not a preference: nothing in Settings edits it.
 const SHORTCUT_PUSH_TO_TALK_CHANGED_AT_KEY: &str = "shortcut_push_to_talk_changed_at";
@@ -453,6 +454,8 @@ pub struct AppSettings {
     /// value is a fallback only: `get_settings` overwrites it with the state
     /// the system reports, and an absent key means "never asked", not "on".
     pub autostart_enabled: bool,
+    /// Whether other programs may start a dictation and receive its text.
+    pub external_dictation_enabled: bool,
     /// Opt-in recording of meeting audio to compressed files on disk, and
     /// for how long they're kept. Off by default.
     pub meeting_audio_retention: MeetingAudioRetention,
@@ -557,6 +560,7 @@ persisted_settings!(AppSettings, APP_SETTING_FIELDS {
     model_unload_timeout_minutes: "model_unload_timeout_minutes" => 60;
     meeting_autostop_enabled: "meeting_autostop_enabled" => true;
     autostart_enabled: "autostart_enabled" => false;
+    external_dictation_enabled: EXTERNAL_DICTATION_ENABLED_KEY => false;
     meeting_audio_retention: "meeting_audio_retention" => MeetingAudioRetention::default();
     dictation_polish_enabled: "dictation_polish_enabled" => true;
     dictation_polish_template_id: "dictation_polish_template_id" =>
@@ -1115,6 +1119,14 @@ pub fn calendar_integration_enabled(db: &Database) -> Result<bool, String> {
     )
 }
 
+/// Reads the one key: another program's request must not wait for the rest.
+pub fn external_dictation_enabled(db: &Database) -> Result<bool, String> {
+    Ok(
+        read_json_setting::<bool>(db, EXTERNAL_DICTATION_ENABLED_KEY)?
+            .unwrap_or(AppSettings::default().external_dictation_enabled),
+    )
+}
+
 fn conflicting_pair(left: &str, right: &str) -> bool {
     !left.is_empty() && left == right
 }
@@ -1435,6 +1447,7 @@ mod tests {
             model_unload_timeout_minutes: 15,
             meeting_autostop_enabled: false,
             autostart_enabled: true,
+            external_dictation_enabled: true,
             meeting_audio_retention: MeetingAudioRetention::Keep30d,
             dictation_polish_enabled: true,
             dictation_polish_template_id: "email".into(),
@@ -2606,7 +2619,7 @@ mod tests {
 
     /// Every key `AppSettings` persists, in the `settings` table. A renamed key
     /// silently resets that setting for every user on upgrade.
-    const PERSISTED_APP_SETTING_KEYS: [&str; 42] = [
+    const PERSISTED_APP_SETTING_KEYS: [&str; 43] = [
         "auto_paste",
         "auto_update_check_enabled",
         "autostart_enabled",
@@ -2624,6 +2637,7 @@ mod tests {
         "dictation_polish_templates",
         "dictionary_correction",
         "dictionary_learning_mode",
+        "external_dictation_enabled",
         "feedback_sounds_enabled",
         "filler_removal",
         "input_priority",
@@ -2652,7 +2666,7 @@ mod tests {
     ];
 
     /// Rows as an earlier version wrote them, every value away from its default.
-    const STORED_APP_SETTING_ROWS: [(&str, &str); 42] = [
+    const STORED_APP_SETTING_ROWS: [(&str, &str); 43] = [
         ("window_width", "900"),
         ("window_height", "700"),
         ("theme", r#""dark""#),
@@ -2689,6 +2703,7 @@ mod tests {
         ("model_unload_timeout_minutes", "15"),
         ("meeting_autostop_enabled", "false"),
         ("autostart_enabled", "true"),
+        ("external_dictation_enabled", "true"),
         ("meeting_audio_retention", r#""keep_30d""#),
         ("dictation_polish_enabled", "false"),
         ("dictation_polish_template_id", r#""email""#),
@@ -2755,6 +2770,7 @@ mod tests {
             model_unload_timeout_minutes: 15,
             meeting_autostop_enabled: false,
             autostart_enabled: true,
+            external_dictation_enabled: true,
             meeting_audio_retention: MeetingAudioRetention::Keep30d,
             dictation_polish_enabled: false,
             dictation_polish_template_id: crate::summary::TEMPLATE_EMAIL.into(),

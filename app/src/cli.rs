@@ -1,5 +1,6 @@
 //! Headless CLI mode: transcription of a WAV file, meeting compaction and
-//! summaries, the AEC diagnostic replay and the engine and model lists.
+//! summaries, the AEC diagnostic replay, the engine and model lists, and the
+//! dictations asked of the running app.
 //!
 //! Transcription drives the same engine trait
 //! (`crate::engine::TranscriptionEngine`) used by the app, on the calling
@@ -15,6 +16,7 @@
 use std::path::{Path, PathBuf};
 
 use crate::constants::{SAMPLE_RATE_F64, SILENCE_SUFFIX_SAMPLES};
+use crate::dictation_client::command::{self, DictationCommand, OutputFormat};
 use crate::engine::{
     TranscriptionEngine, TranscriptionProfile, TranscriptionSegment, collapse_whitespace,
     fallback_transcription_profile, resolve_transcription_profile, transcription_engine_catalog,
@@ -33,10 +35,20 @@ enum SummaryProviderArg {
     Ollama,
 }
 
+/// The actions a dictation command cannot be combined with.
+const OTHER_ACTIONS: [&str; 6] = [
+    "compact_meeting",
+    "summarize_meeting",
+    "transcribe_file",
+    "aec_replay",
+    "list_models",
+    "list_engines",
+];
+
 #[derive(Parser, Debug, Clone)]
 #[command(
     name = "souffle",
-    about = "Soufflé headless CLI: transcription, meeting compaction and summaries",
+    about = "Soufflé headless CLI: transcription, dictation, meeting compaction and summaries",
     disable_help_subcommand = true
 )]
 struct CliArgs {
@@ -81,8 +93,23 @@ struct CliArgs {
     backend: Option<String>,
 
     /// Emit machine-readable JSON instead of text (--aec-replay always prints JSON).
+    /// With --dictate, --dictate-stop and --dictate-cancel, one JSON-RPC message per line.
     #[arg(long)]
     json: bool,
+
+    /// Dictate in the running app and print the final text, instead of pasting
+    /// it. Allow it first in Settings, System. Stops with --dictate-stop, the
+    /// shortcut or the overlay.
+    #[arg(long, conflicts_with_all = OTHER_ACTIONS, conflicts_with_all = ["dictate_stop", "dictate_cancel"])]
+    dictate: bool,
+
+    /// Stop the dictation started by --dictate, which prints its text.
+    #[arg(long, conflicts_with_all = OTHER_ACTIONS, conflicts_with = "dictate_cancel")]
+    dictate_stop: bool,
+
+    /// Cancel the dictation started by --dictate and discard its text.
+    #[arg(long, conflicts_with_all = OTHER_ACTIONS)]
+    dictate_cancel: bool,
 
     /// Run the transcription N times to measure performance. The model is
     /// loaded once; the engine's internal state is reset between runs.
@@ -106,6 +133,19 @@ impl CliArgs {
             || self.aec_replay.is_some()
             || self.list_models
             || self.list_engines
+            || self.dictation().is_some()
+    }
+
+    fn dictation(&self) -> Option<DictationCommand> {
+        if self.dictate {
+            Some(DictationCommand::Dictate)
+        } else if self.dictate_stop {
+            Some(DictationCommand::Stop)
+        } else if self.dictate_cancel {
+            Some(DictationCommand::Cancel)
+        } else {
+            None
+        }
     }
 }
 
@@ -135,7 +175,13 @@ fn dispatch(args: Vec<String>) -> Option<i32> {
         Ok(_) => return None,
         Err(e) => {
             let _ = e.print();
-            return Some(if e.exit_code() == 0 { 0 } else { 1 });
+            if e.exit_code() == 0 {
+                return Some(0);
+            }
+            if promises_json_errors(&args) {
+                return Some(command::report_invalid_arguments(&mut std::io::stdout()));
+            }
+            return Some(1);
         }
     };
 
@@ -158,7 +204,16 @@ fn has_headless_flag(args: &[String]) -> bool {
             || a == "--list-engines"
             || a == "--aec-replay"
             || a.starts_with("--aec-replay=")
+            || DICTATION_FLAGS.contains(&a.as_str())
     })
+}
+
+const DICTATION_FLAGS: [&str; 3] = ["--dictate", "--dictate-stop", "--dictate-cancel"];
+
+/// A dictation command with `--json` ends on a JSON line whatever happens, and
+/// here clap has not read the arguments.
+fn promises_json_errors(args: &[String]) -> bool {
+    args.iter().any(|a| a == "--json") && args.iter().any(|a| DICTATION_FLAGS.contains(&a.as_str()))
 }
 
 /// Where the resolved transcription profile came from — surfaced in output so
@@ -277,6 +332,20 @@ fn run_meeting_action(cli: &CliArgs) -> i32 {
 
 fn run(cli: CliArgs) -> i32 {
     init_cli_logging(cli.json);
+    if let Some(command) = cli.dictation() {
+        let format = if cli.json {
+            OutputFormat::Json
+        } else {
+            OutputFormat::Text
+        };
+        return command::run(
+            command,
+            format,
+            &crate::native::single_instance::socket_path(),
+            &mut std::io::stdout(),
+            &mut std::io::stderr(),
+        );
+    }
     if cli.compact_meeting.is_some() || cli.summarize_meeting.is_some() {
         return run_meeting_action(&cli);
     }
@@ -305,7 +374,7 @@ fn run(cli: CliArgs) -> i32 {
 
     let Some(wav_path) = cli.transcribe_file.clone() else {
         eprintln!(
-            "No action requested. Use --transcribe-file, --summarize-meeting, --compact-meeting, --aec-replay, --list-models or --list-engines."
+            "No action requested. Use --transcribe-file, --summarize-meeting, --compact-meeting, --aec-replay, --dictate, --dictate-stop, --dictate-cancel, --list-models or --list-engines."
         );
         return 1;
     };
@@ -805,6 +874,55 @@ mod tests {
             ])
             .is_err()
         );
+    }
+
+    /// SOU-433 AC5: a flag missed here opens the app. Parsed and never run: the
+    /// command would talk to the Soufflé of whoever runs the tests.
+    #[test]
+    fn each_dictation_flag_is_a_command_of_its_own() {
+        for (flag, command) in [
+            ("--dictate", DictationCommand::Dictate),
+            ("--dictate-stop", DictationCommand::Stop),
+            ("--dictate-cancel", DictationCommand::Cancel),
+        ] {
+            for args in [vec!["souffle", flag], vec!["souffle", flag, "--json"]] {
+                let raw: Vec<String> = args.iter().map(ToString::to_string).collect();
+                assert!(has_headless_flag(&raw), "{flag}");
+                let cli = CliArgs::try_parse_from(&args).unwrap();
+                assert!(cli.is_headless(), "{flag}");
+                assert_eq!(cli.dictation(), Some(command), "{flag}");
+                assert_eq!(cli.json, args.len() == 3);
+                assert_eq!(promises_json_errors(&raw), cli.json);
+            }
+            for other in [
+                &["--list-engines"][..],
+                &["--list-models"],
+                &["--transcribe-file", "x.wav"],
+                &["--aec-replay", "x.wav"],
+                &["--summarize-meeting", "id"],
+                &["--compact-meeting", "id"],
+                &["--dictate"],
+                &["--dictate-stop"],
+                &["--dictate-cancel"],
+            ] {
+                if other == [flag] {
+                    continue;
+                }
+                let args = [&["souffle", flag], other].concat();
+                assert!(CliArgs::try_parse_from(args).is_err(), "{flag} {other:?}");
+            }
+        }
+    }
+
+    /// Refused by the parser, before anything reaches a socket.
+    #[test]
+    fn invalid_dictation_arguments_fail() {
+        for json in [&["--json"][..], &[]] {
+            let args = ["souffle", "--dictate", "--dictate-stop"]
+                .iter()
+                .chain(json);
+            assert_eq!(dispatch(args.map(ToString::to_string).collect()), Some(1));
+        }
     }
 
     #[test]

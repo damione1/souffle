@@ -116,6 +116,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 | NativeAction::StopMeeting
                 | NativeAction::StopDictation
                 | NativeAction::CancelDictation
+                | NativeAction::DictationClient(_)
                 | NativeAction::Navigate(_)
                 | NativeAction::EnableAppRule(_)
                 | NativeAction::ShowMainWindow

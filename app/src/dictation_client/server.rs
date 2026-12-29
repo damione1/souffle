@@ -1,0 +1,514 @@
+//! Serves the programs that ask for a dictation, each on a thread of its own:
+//! a dictation keeps its connection open, and the listener has second launches
+//! and the MCP sidecar to answer meanwhile.
+//!
+//! A connection carries one request. Whatever the program does, it holds
+//! bounded memory, one of a few connections, and no thread of the app.
+
+use std::io::{Error, ErrorKind, Read, Result, Write};
+use std::net::Shutdown;
+use std::os::unix::net::UnixStream;
+use std::sync::OnceLock;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::time::{Duration, Instant};
+
+use tracing::warn;
+
+use super::protocol::{
+    BadRequest, Dictated, Ended, ErrorCode, ErrorObject, Method, Request, RequestId, failure,
+    notification, success,
+};
+use super::session::Mailed;
+use super::{ClientDictation, ClientRequest, Permit};
+
+/// Longest request, and most a program may send after it.
+const MAX_REQUEST_BYTES: usize = 4096;
+const MAX_CONNECTIONS: usize = 8;
+/// How long a program has to send its request.
+const REQUEST_BUDGET: Duration = Duration::from_secs(2);
+/// How long the interface has to answer a stop or a cancel.
+const REPLY_BUDGET: Duration = Duration::from_secs(5);
+/// How long a program has to read one message. Past it, it counts as gone.
+const WRITE_BUDGET: Duration = Duration::from_secs(5);
+/// Written at once, so the budget is checked between two waits.
+const WRITE_CHUNK: usize = 4096;
+
+/// The app behind the socket.
+pub struct Host {
+    permit: Box<dyn Fn() -> Option<Permit> + Send + Sync>,
+    submit: Box<dyn Fn(ClientRequest) + Send + Sync>,
+}
+
+impl Host {
+    /// `permit` is asked for every request, before `submit` hands it to the
+    /// interface.
+    pub fn new(
+        permit: impl Fn() -> Option<Permit> + Send + Sync + 'static,
+        submit: impl Fn(ClientRequest) + Send + Sync + 'static,
+    ) -> Self {
+        Self {
+            permit: Box::new(permit),
+            submit: Box::new(submit),
+        }
+    }
+}
+
+/// Answers a stop or a cancel: whether there was a dictation to end.
+#[derive(Debug, Clone)]
+pub struct ClientReply(crossbeam_channel::Sender<bool>);
+
+impl ClientReply {
+    pub fn send(&self, active: bool) {
+        let _ = self.0.try_send(active);
+    }
+}
+
+impl PartialEq for ClientReply {
+    fn eq(&self, other: &Self) -> bool {
+        self.0.same_channel(&other.0)
+    }
+}
+
+#[derive(Default)]
+pub struct DictationServer {
+    /// Set once the app has started: the socket listens before that.
+    host: OnceLock<Host>,
+    connections: AtomicUsize,
+}
+
+struct Connection<'a>(&'a AtomicUsize);
+
+impl<'a> Connection<'a> {
+    fn open(connections: &'a AtomicUsize) -> Option<Self> {
+        let already_open = connections.fetch_add(1, Ordering::AcqRel);
+        // Counted either way: a refused one is dropped here.
+        let connection = Self(connections);
+        (already_open < MAX_CONNECTIONS).then_some(connection)
+    }
+}
+
+impl Drop for Connection<'_> {
+    fn drop(&mut self) {
+        self.0.fetch_sub(1, Ordering::AcqRel);
+    }
+}
+
+impl DictationServer {
+    pub const fn new() -> Self {
+        Self {
+            host: OnceLock::new(),
+            connections: AtomicUsize::new(0),
+        }
+    }
+
+    pub fn set_host(&self, host: Host) {
+        let _ = self.host.set(host);
+    }
+
+    /// Returns at once. `first` is the byte already read from `stream`.
+    pub fn serve(&'static self, stream: UnixStream, first: u8) {
+        let Some(connection) = Connection::open(&self.connections) else {
+            let error = ErrorObject::new(
+                ErrorCode::Failed,
+                "Too many programs are connected to Soufflé.",
+            );
+            // A few bytes into an empty buffer: the listener does not wait.
+            let _ = send(&stream, &failure(None, &error));
+            return;
+        };
+        let spawned = std::thread::Builder::new()
+            .name("dictation-client".into())
+            .spawn(move || {
+                let _connection = connection;
+                // Every way out has told the program why: it reads a silent
+                // close as a version that knows nothing of dictations.
+                let _ = self.answer(&stream, first);
+                let _ = stream.shutdown(Shutdown::Both);
+            });
+        if let Err(error) = spawned {
+            warn!("Could not serve a program: {error}");
+        }
+    }
+
+    /// A program's connection to this server, which has sent `sent`.
+    #[cfg(feature = "test-support")]
+    pub fn connect(&'static self, sent: &[u8]) -> UnixStream {
+        let (mut program, app) = UnixStream::pair().expect("a pair of sockets");
+        program.write_all(&sent[1..]).expect("room for a request");
+        self.serve(app, sent[0]);
+        program
+    }
+
+    fn answer(&self, stream: &UnixStream, first: u8) -> Result<()> {
+        let request = read_request(stream, first).and_then(|line| Request::parse(&line));
+        let Request { id, method, .. } = match request {
+            Ok(request) => request,
+            Err(BadRequest { id, error }) => return send(stream, &failure(id, &error)),
+        };
+        let Some(host) = self.host.get() else {
+            let error = ErrorObject::new(ErrorCode::Failed, "Soufflé is still starting.");
+            return send(stream, &failure(Some(id), &error));
+        };
+        let Some(permit) = (host.permit)() else {
+            return send(stream, &failure(Some(id), &ErrorCode::NotAllowed.into()));
+        };
+        match method {
+            Method::Start => host.dictate(stream, id, permit),
+            Method::Stop => host.end(stream, id, |reply| ClientRequest::Stop(permit, reply)),
+            Method::Cancel => host.end(stream, id, |reply| ClientRequest::Cancel(permit, reply)),
+        }
+    }
+}
+
+impl Host {
+    /// Relays one dictation to its program until it is answered or gone.
+    fn dictate(&self, stream: &UnixStream, id: RequestId, permit: Permit) -> Result<()> {
+        let (dictation, mailbox) = ClientDictation::open();
+        let watched = stream.try_clone().and_then(|connection| {
+            let leaver = mailbox.leaver();
+            std::thread::Builder::new()
+                .name("dictation-client-watch".into())
+                .spawn(move || {
+                    wait_for_hang_up(&connection);
+                    leaver.leave();
+                })
+        });
+        if let Err(error) = watched {
+            warn!("Could not watch a program's connection: {error}");
+            return send(stream, &failure(Some(id), &ErrorCode::Failed.into()));
+        }
+        (self.submit)(ClientRequest::Start(permit, dictation));
+        loop {
+            match mailbox.next() {
+                Mailed::Notification(message) => {
+                    if send(stream, &notification(&message)).is_err() {
+                        mailbox.leaver().leave();
+                    }
+                }
+                Mailed::Answer(Ok(text)) => return send(stream, &success(id, Dictated { text })),
+                Mailed::Answer(Err(error)) => return send(stream, &failure(Some(id), &error)),
+                Mailed::Left => {
+                    (self.submit)(ClientRequest::Left(mailbox.id()));
+                    return Ok(());
+                }
+            }
+        }
+    }
+
+    fn end(
+        &self,
+        stream: &UnixStream,
+        id: RequestId,
+        request: impl FnOnce(ClientReply) -> ClientRequest,
+    ) -> Result<()> {
+        let (reply, answer) = crossbeam_channel::bounded(1);
+        (self.submit)(request(ClientReply(reply)));
+        match answer.recv_timeout(REPLY_BUDGET) {
+            Ok(active) => send(stream, &success(id, Ended { active })),
+            Err(_) => send(stream, &failure(Some(id), &ErrorCode::Failed.into())),
+        }
+    }
+}
+
+/// macOS refuses to set a timeout on a connection the other side has closed.
+/// Reading or writing then returns at once, so the refusal is ignored below.
+fn read_request(mut stream: &UnixStream, first: u8) -> std::result::Result<Vec<u8>, BadRequest> {
+    let bad = |message: &str| BadRequest {
+        id: None,
+        error: ErrorObject::new(ErrorCode::Failed, message),
+    };
+    let deadline = Instant::now() + REQUEST_BUDGET;
+    let mut line = vec![first];
+    let mut chunk = [0; 512];
+    loop {
+        if let Some(end) = line.iter().position(|byte| *byte == b'\n') {
+            line.truncate(end);
+            return Ok(line);
+        }
+        if line.len() > MAX_REQUEST_BYTES {
+            return Err(bad("The request is too long."));
+        }
+        let left = deadline.saturating_duration_since(Instant::now());
+        if left.is_zero() {
+            return Err(bad("The request did not end in time."));
+        }
+        let _ = stream.set_read_timeout(Some(left));
+        match stream.read(&mut chunk) {
+            Ok(0) => return Err(bad("The request does not end with a new line.")),
+            Ok(read) => line.extend_from_slice(&chunk[..read]),
+            Err(error) if error.kind() == ErrorKind::Interrupted => {}
+            Err(_) => return Err(bad("The request did not end in time.")),
+        }
+    }
+}
+
+/// Returns once the program has closed its side, or sends what no program has
+/// a reason to send.
+fn wait_for_hang_up(mut stream: &UnixStream) {
+    let _ = stream.set_read_timeout(None);
+    let mut unexpected = 0;
+    let mut chunk = [0; 512];
+    while unexpected <= MAX_REQUEST_BYTES {
+        match stream.read(&mut chunk) {
+            Ok(0) => return,
+            Ok(read) => unexpected += read,
+            Err(error) if error.kind() == ErrorKind::Interrupted => {}
+            Err(_) => return,
+        }
+    }
+}
+
+fn send(mut stream: &UnixStream, line: &str) -> Result<()> {
+    let deadline = Instant::now() + WRITE_BUDGET;
+    let mut rest = line.as_bytes();
+    while !rest.is_empty() {
+        let left = deadline.saturating_duration_since(Instant::now());
+        if left.is_zero() {
+            return Err(ErrorKind::TimedOut.into());
+        }
+        let _ = stream.set_write_timeout(Some(left));
+        match stream.write(&rest[..rest.len().min(WRITE_CHUNK)]) {
+            Ok(0) => return Err(ErrorKind::WriteZero.into()),
+            Ok(written) => rest = &rest[written..],
+            Err(error) if error.kind() == ErrorKind::Interrupted => {}
+            Err(error) => return Err(Error::from(error.kind())),
+        }
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+pub(crate) mod tests {
+    use super::*;
+    use crate::dictation_client::{Phase, permit};
+    use crate::test_helpers::fixtures::{sample_segment, test_db};
+    use crossbeam_channel::{Receiver, unbounded};
+    use serde_json::{Value, json};
+    use std::io::{BufRead, BufReader};
+
+    const PATIENCE: Duration = Duration::from_secs(10);
+
+    /// A server whose requests reach the test instead of the interface.
+    pub(crate) fn server(allowed: bool) -> (&'static DictationServer, Receiver<ClientRequest>) {
+        let (submit, submitted) = unbounded();
+        let server = DictationServer::new();
+        server.set_host(Host::new(
+            move || allowed.then(permit::granted),
+            move |request| submit.send(request).unwrap(),
+        ));
+        (Box::leak(Box::new(server)), submitted)
+    }
+
+    pub(crate) fn dictation(submitted: &Receiver<ClientRequest>) -> ClientDictation {
+        match submitted.recv_timeout(PATIENCE).unwrap() {
+            ClientRequest::Start(_, dictation) => dictation,
+            other @ (ClientRequest::Stop(..)
+            | ClientRequest::Cancel(..)
+            | ClientRequest::Left(_)) => panic!("not a start: {other:?}"),
+        }
+    }
+
+    fn request(method: &str) -> String {
+        let mut line = json!({"jsonrpc": "2.0", "id": 1, "method": method}).to_string();
+        line.push('\n');
+        line
+    }
+
+    /// A program connected to `server`, which has sent `sent`.
+    fn program(server: &'static DictationServer, sent: &[u8]) -> BufReader<UnixStream> {
+        let (mut program, app) = UnixStream::pair().unwrap();
+        // Before the server can close its side: macOS refuses it afterwards.
+        program.set_read_timeout(Some(PATIENCE)).unwrap();
+        program.write_all(&sent[1..]).unwrap();
+        server.serve(app, sent[0]);
+        BufReader::new(program)
+    }
+
+    fn next(program: &mut BufReader<UnixStream>) -> Value {
+        let mut line = String::new();
+        program.read_line(&mut line).unwrap();
+        serde_json::from_str(&line).unwrap()
+    }
+
+    fn assert_closed(program: &mut BufReader<UnixStream>) {
+        let mut rest = Vec::new();
+        program.read_to_end(&mut rest).unwrap();
+        assert_eq!(rest, b"");
+    }
+
+    #[test]
+    fn a_program_follows_its_dictation_and_receives_the_text() {
+        let (server, submitted) = server(true);
+        let mut program = program(server, request("dictation.start").as_bytes());
+        let dictation = dictation(&submitted);
+
+        for (phase, name) in [(Phase::Loading, "loading"), (Phase::Recording, "recording")] {
+            dictation.enter(phase);
+            let state = next(&mut program);
+            assert_eq!(state["method"], "dictation.state");
+            assert_eq!(state["params"], json!({"state": name}));
+        }
+        let feed = dictation.feed();
+        feed.hear(&sample_segment("on se voit", 0.0, 1.0));
+        let partial = next(&mut program);
+        assert_eq!(partial["method"], "dictation.partial");
+        assert_eq!(
+            partial["params"],
+            json!({"confirmed": "on se voit", "provisional": ""})
+        );
+        dictation.deliver("On se voit.".into());
+        assert_eq!(
+            next(&mut program),
+            json!({"jsonrpc": "2.0", "id": 1, "result": {"text": "On se voit."}})
+        );
+        assert_closed(&mut program);
+        assert!(
+            submitted.is_empty(),
+            "a program that was answered did not leave"
+        );
+    }
+
+    /// AC7, on the setting itself: nothing reaches the interface, which alone
+    /// opens the microphone.
+    #[test]
+    fn no_request_reaches_the_app_while_the_setting_is_off() {
+        let (db, _dir) = test_db();
+        let (submit, submitted) = unbounded();
+        let server: &'static DictationServer = Box::leak(Box::new(DictationServer::new()));
+        server.set_host(Host::new(
+            move || Permit::read(&db),
+            move |request| submit.send(request).unwrap(),
+        ));
+        for method in ["dictation.start", "dictation.stop", "dictation.cancel"] {
+            let mut program = program(server, request(method).as_bytes());
+            let refusal = next(&mut program);
+            assert_eq!(refusal["error"]["data"]["code"], "not_allowed", "{method}");
+            assert_closed(&mut program);
+        }
+        assert!(submitted.is_empty());
+    }
+
+    #[test]
+    fn a_program_that_hangs_up_is_reported_once() {
+        let (server, submitted) = server(true);
+        let program = program(server, request("dictation.start").as_bytes());
+        let dictation = dictation(&submitted);
+        dictation.enter(Phase::Loading);
+        drop(program);
+        assert_eq!(
+            submitted.recv_timeout(PATIENCE).unwrap(),
+            ClientRequest::Left(dictation.id())
+        );
+        assert!(dictation.has_left());
+        dictation.deliver("mardi".into());
+        assert!(submitted.recv_timeout(Duration::from_millis(50)).is_err());
+    }
+
+    #[test]
+    fn a_program_that_stops_reading_counts_as_gone_and_never_slows_the_engine() {
+        let (server, submitted) = server(true);
+        let _program = program(server, request("dictation.start").as_bytes());
+        let dictation = dictation(&submitted);
+        let feed = dictation.feed();
+        let word = "anticonstitutionnellement ".repeat(4000);
+        let heard = Instant::now();
+        for _ in 0..20 {
+            feed.hear(&sample_segment(&word, 0.0, 1.0));
+        }
+        assert!(heard.elapsed() < WRITE_BUDGET, "the engine waited");
+        assert_eq!(
+            submitted.recv_timeout(WRITE_BUDGET + PATIENCE).unwrap(),
+            ClientRequest::Left(dictation.id())
+        );
+    }
+
+    #[test]
+    fn a_stop_and_a_cancel_say_whether_a_dictation_was_in_progress() {
+        let (server, submitted) = server(true);
+        for active in [true, false] {
+            let mut stop = program(server, request("dictation.stop").as_bytes());
+            let ClientRequest::Stop(_, reply) = submitted.recv_timeout(PATIENCE).unwrap() else {
+                panic!("not a stop");
+            };
+            reply.send(active);
+            assert_eq!(next(&mut stop)["result"], json!({"active": active}));
+
+            let mut cancel = program(server, request("dictation.cancel").as_bytes());
+            let ClientRequest::Cancel(_, reply) = submitted.recv_timeout(PATIENCE).unwrap() else {
+                panic!("not a cancel");
+            };
+            reply.send(active);
+            assert_eq!(next(&mut cancel)["result"], json!({"active": active}));
+        }
+    }
+
+    #[test]
+    fn a_request_the_app_loses_is_a_failure() {
+        let (server, submitted) = server(true);
+        for method in ["dictation.start", "dictation.stop", "dictation.cancel"] {
+            let mut program = program(server, request(method).as_bytes());
+            drop(submitted.recv_timeout(PATIENCE).unwrap());
+            assert_eq!(
+                next(&mut program)["error"]["data"]["code"],
+                "failed",
+                "{method}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_request_made_before_the_app_has_started_is_answered() {
+        let server: &'static DictationServer = Box::leak(Box::new(DictationServer::new()));
+        let mut program = program(server, request("dictation.start").as_bytes());
+        assert_eq!(next(&mut program)["error"]["data"]["code"], "failed");
+    }
+
+    #[test]
+    fn a_bad_request_is_answered_and_reaches_nobody() {
+        let (server, submitted) = server(true);
+        // Under what the connection holds, or the test would wait on itself.
+        let endless = vec![b'{'; MAX_REQUEST_BYTES + 512];
+        for (sent, says) in [
+            (&b"{}\n"[..], "Invalid"),
+            (b"{\"jsonrpc\"\n", "not JSON"),
+            (&endless[..], "too long"),
+        ] {
+            let mut program = program(server, sent);
+            let answer = next(&mut program);
+            assert_eq!(answer["error"]["data"]["code"], "failed");
+            let message = answer["error"]["message"].as_str().unwrap();
+            assert!(message.contains(says), "{message}");
+        }
+        assert!(submitted.is_empty());
+    }
+
+    #[test]
+    fn a_request_that_never_ends_frees_its_connection() {
+        let (server, submitted) = server(true);
+        let mut program = program(server, b"{\"jsonrpc\":");
+        assert_eq!(next(&mut program)["error"]["data"]["code"], "failed");
+        assert_closed(&mut program);
+        assert!(submitted.is_empty());
+    }
+
+    #[test]
+    fn only_so_many_programs_connect_at_once_and_each_frees_its_place() {
+        let (server, submitted) = server(true);
+        let programs: Vec<_> = (0..MAX_CONNECTIONS)
+            .map(|_| program(server, request("dictation.start").as_bytes()))
+            .collect();
+        let dictations: Vec<_> = programs.iter().map(|_| dictation(&submitted)).collect();
+
+        let mut refused = program(server, request("dictation.start").as_bytes());
+        assert_eq!(next(&mut refused)["error"]["data"]["code"], "failed");
+        assert_closed(&mut refused);
+
+        drop(programs);
+        drop(dictations);
+        let deadline = Instant::now() + PATIENCE;
+        while server.connections.load(Ordering::Acquire) > 0 {
+            assert!(Instant::now() < deadline, "a connection is never freed");
+            std::thread::yield_now();
+        }
+    }
+}

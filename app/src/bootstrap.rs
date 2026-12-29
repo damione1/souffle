@@ -15,6 +15,8 @@ use std::sync::atomic::{AtomicU32, AtomicU64};
 use tracing::{info, warn};
 
 use crate::audio::AudioCapture;
+use crate::dictation_client::{Permit, server::Host};
+use crate::native::bridge::{self, NativeAction};
 use crate::startup_failure::StartupFailure;
 use crate::state::{AppState, AudioCommand};
 use crate::{
@@ -113,6 +115,11 @@ pub fn bootstrap(used_before: bool) -> Arc<AppState> {
             .upgrade()
             .map_or(0, |state| commands::flush_live_meeting_segments(&state))
     });
+    let permit_state = Arc::downgrade(&state);
+    crate::native::single_instance::on_dictation_request(Host::new(
+        move || Permit::read(&permit_state.upgrade()?.db),
+        |request| bridge::dispatch(NativeAction::DictationClient(request)),
+    ));
 
     // Launch Services must resolve this binary before TCC looks it up, or
     // System Settings shows the row of a previous build. Registering is not
