@@ -309,10 +309,11 @@ pub async fn stop_transcription(state: Arc<AppState>) -> Result<DictationDrain, 
     let ended = state.apply_transition(StateAction::StopComplete)?;
     // An engine whose session died just before the stop reached it has nothing
     // left to drain, and answers that all went well.
-    let drain = if stop_result.is_err() || matches!(ended, AppStateMachine::Error { .. }) {
-        DictationDrain::Failed
-    } else {
+    let session_died = matches!(ended, AppStateMachine::Error { .. });
+    let drain = if stop_result.is_ok_and(|summary| !summary.last_pass_failed) && !session_died {
         DictationDrain::Complete
+    } else {
+        DictationDrain::Failed
     };
 
     // The last words of the final pass may have been held back by the
@@ -1308,6 +1309,10 @@ mod tests {
 
         impl Fixture {
             fn new() -> Self {
+                Self::with_engine(MockEngine::new())
+            }
+
+            fn with_engine(engine: MockEngine) -> Self {
                 let dir = tempfile::tempdir().unwrap();
                 let db = crate::db::Database::open(&dir.path().join("test.db")).unwrap();
                 crate::settings::AppSettings {
@@ -1321,7 +1326,7 @@ mod tests {
                     .unwrap();
 
                 let (audio, audio_rx) = crossbeam_channel::unbounded();
-                let engine = Mutex::new(Some(MockEngine::new()));
+                let engine = Mutex::new(Some(engine));
                 let actor = crate::pipeline::EngineActorHandle::spawn(
                     audio_rx,
                     Arc::new(AtomicU64::new(0)),
@@ -1544,6 +1549,61 @@ mod tests {
                 crate::async_runtime::block_on(stop_transcription(state)),
                 Ok(DictationDrain::Failed)
             );
+        }
+
+        #[test]
+        fn a_meeting_ends_well_even_if_the_engine_fails_on_the_end_of_its_audio() {
+            use crate::engine::EngineError;
+            use crate::test_helpers::fixtures::sample_segment;
+            let _guard = crate::audio::capture::status_test_support::LOCK
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner());
+            let fixture = Fixture::with_engine(
+                MockEngine::new()
+                    .with_transcribe_response(Ok(vec![sample_segment("on se voit", 0.0, 1.0)]), 1)
+                    .with_transcribe_response(Err(EngineError::InferenceError("lost".into())), 1)
+                    .with_flush_response(Ok(vec![sample_segment("mardi", 2.0, 3.0)])),
+            );
+            let state = &fixture.state;
+            StartPath::NewMeeting.run(Arc::clone(state)).unwrap();
+            let frame = crate::constants::MIMI_FRAME_SIZE;
+            for samples in [frame, frame / 2] {
+                fixture
+                    .audio
+                    .send(AudioMessage::Chunk(crate::audio::AudioChunk {
+                        queue_permit: None,
+                        session_id: 1,
+                        samples: vec![0.1; samples],
+                        captured_at: Instant::now(),
+                        speaker: None,
+                    }))
+                    .unwrap();
+            }
+            let meeting = crate::async_runtime::block_on(super::super::stop_meeting_recording(
+                Arc::clone(state),
+            ))
+            .unwrap();
+            fixture
+                .audio
+                .send(AudioMessage::EndOfStream { session_id: 1 })
+                .unwrap();
+
+            let deadline = Instant::now() + Duration::from_secs(5);
+            while matches!(
+                state.current_machine_state().unwrap(),
+                AppStateMachine::Stopping { .. }
+            ) {
+                assert!(Instant::now() < deadline, "the meeting never ended");
+                std::thread::yield_now();
+            }
+            assert!(matches!(
+                state.current_machine_state().unwrap(),
+                AppStateMachine::Ready { .. }
+            ));
+            let saved = state.db.load_meeting(&meeting).unwrap();
+            let heard: Vec<_> = saved.segments.iter().map(|s| s.text.as_str()).collect();
+            assert_eq!(heard, ["on se voit", "mardi"]);
+            assert!(saved.ended_at.is_some());
         }
 
         /// SOU-389 AC5: nobody is there to speak after a sleep or a quit.

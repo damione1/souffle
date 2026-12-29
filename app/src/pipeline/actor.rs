@@ -61,6 +61,9 @@ pub struct SessionSummary {
     pub skipped_chunks: u64,
     /// Chunks the capture callback dropped because the channel was full.
     pub dropped_chunks: u64,
+    /// The engine failed on some of the audio left at the stop, and its words
+    /// are missing.
+    pub last_pass_failed: bool,
 }
 
 /// Snapshot of settings the actor needs to build filter chains for a session.
@@ -2159,7 +2162,10 @@ fn finish_session(
         Ok(segments) => {
             emit_step(engine, text_filters, segments, on_segment, on_step_end);
         }
-        Err(e) => error!("Transcribe error draining withheld audio: {e}"),
+        Err(e) => {
+            error!("Transcribe error draining withheld audio: {e}");
+            summary.last_pass_failed = true;
+        }
     }
 
     // Process all buffered audio through the engine (frame by frame).
@@ -2176,6 +2182,7 @@ fn finish_session(
             }
             Err(e) => {
                 error!("Transcribe error during drain: {e}");
+                summary.last_pass_failed = true;
                 break;
             }
         }
@@ -2186,7 +2193,10 @@ fn finish_session(
         Ok(segments) => {
             emit_step(engine, text_filters, segments, on_segment, on_step_end);
         }
-        Err(e) => error!("Transcribe error on partial frame: {e}"),
+        Err(e) => {
+            error!("Transcribe error on partial frame: {e}");
+            summary.last_pass_failed = true;
+        }
     }
 
     // Flush engine (e.g. feeds silence to extract remaining buffered tokens)
@@ -4906,8 +4916,12 @@ mod tests {
         assert!(mode.lookback.is_empty());
     }
 
-    #[test]
-    fn finish_session_drains_withheld_audio_before_buffered_frames() {
+    /// The end of a session with audio in each of the places a stop can leave
+    /// some, which the engine is given in the order of `responses`: withheld,
+    /// buffered, less than a frame. Returns the words heard.
+    fn finish_with_audio_left(
+        responses: [Result<&str, &str>; 3],
+    ) -> (Result<SessionSummary, String>, Vec<String>) {
         use std::sync::atomic::AtomicBool;
 
         let chunk_size = MIMI_FRAME_SIZE;
@@ -4928,11 +4942,11 @@ mod tests {
         let mut engine = MockEngine::new();
         engine
             .transcribe_responses
-            .push_back(Ok(vec![seg("withheld")]));
-        engine
-            .transcribe_responses
-            .push_back(Ok(vec![seg("buffered")]));
-        engine.transcribe_responses.push_back(Ok(vec![seg("tail")]));
+            .extend(responses.map(|response| {
+                response
+                    .map(|text| vec![seg(text)])
+                    .map_err(|error| crate::engine::EngineError::InferenceError(error.into()))
+            }));
 
         mode.ingest(make_chunk(chunk_size));
         assert!(matches!(mode.step(&mut engine, chunk_size), Ok(None)));
@@ -4950,7 +4964,7 @@ mod tests {
         let mut summary = SessionSummary::default();
 
         let mut audio = super::SessionAudio::new(&audio_rx, std::collections::VecDeque::new());
-        finish_session(
+        let finished = finish_session(
             &mut audio,
             &mut engine,
             &cb,
@@ -4959,25 +4973,57 @@ mod tests {
             &text_filters,
             &mut mode,
             &mut summary,
-        )
-        .unwrap();
+        );
 
-        let texts: Vec<String> = collected
+        let texts = collected
             .lock()
             .unwrap()
             .iter()
             .map(|s| s.text.clone())
             .collect();
+        (
+            finished.map(|()| summary).map_err(|(_, error)| error),
+            texts,
+        )
+    }
+
+    #[test]
+    fn finish_session_drains_withheld_audio_before_buffered_frames() {
+        let (finished, texts) =
+            finish_with_audio_left([Ok("withheld"), Ok("buffered"), Ok("tail")]);
+        assert!(!finished.unwrap().last_pass_failed);
         assert_eq!(
             texts,
-            vec![
-                "withheld".to_string(),
-                "buffered".to_string(),
-                "tail".to_string()
-            ],
+            ["withheld", "buffered", "tail"],
             "withheld audio from the lookback ring must reach the engine \
              before newer buffered audio, not after it"
         );
+    }
+
+    /// The session still ends well: only the summary tells.
+    #[test]
+    fn a_failure_on_any_audio_left_at_the_stop_is_in_the_summary() {
+        for (place, responses, heard) in [
+            (
+                "withheld",
+                [Err("lost"), Ok("buffered"), Ok("tail")],
+                ["buffered", "tail"],
+            ),
+            (
+                "buffered",
+                [Ok("withheld"), Err("lost"), Ok("tail")],
+                ["withheld", "tail"],
+            ),
+            (
+                "less than a frame",
+                [Ok("withheld"), Ok("buffered"), Err("lost")],
+                ["withheld", "buffered"],
+            ),
+        ] {
+            let (finished, texts) = finish_with_audio_left(responses);
+            assert!(finished.unwrap().last_pass_failed, "{place}");
+            assert_eq!(texts, heard, "{place}");
+        }
     }
 
     #[test]

@@ -169,11 +169,20 @@ impl Dictation {
     }
 
     pub(crate) fn send_speech(&self) {
+        self.send_audio(souffle_lib::constants::MIMI_FRAME_SIZE);
+    }
+
+    /// Too short for the engine to be given it before the stop.
+    pub(crate) fn send_the_end_of_a_word(&self) {
+        self.send_audio(souffle_lib::constants::MIMI_FRAME_SIZE / 2);
+    }
+
+    fn send_audio(&self, samples: usize) {
         self.microphone
             .send(AudioMessage::Chunk(AudioChunk {
                 queue_permit: None,
                 session_id: self.session(),
-                samples: vec![0.1; souffle_lib::constants::MIMI_FRAME_SIZE],
+                samples: vec![0.1; samples],
                 captured_at: std::time::Instant::now(),
                 speaker: None,
             }))

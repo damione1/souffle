@@ -582,6 +582,17 @@ fn app_failing_to_drain() -> App {
     app
 }
 
+/// Its engine fails on the end of the audio, and then ends well.
+fn app_missing_the_end(speak: bool) -> App {
+    let engine = if speak {
+        MockEngine::new().with_transcribe_response(Ok(vec![segment(SPOKEN, 0.0)]), 1)
+    } else {
+        MockEngine::new()
+    };
+    let failure = EngineError::InferenceError("no end".into());
+    App::new(engine.with_transcribe_response(Err(failure), 1))
+}
+
 /// What a program is told of a dictation whose last pass fails.
 fn error_of_a_failed_drain(app: &App, speak: bool, stop: impl FnOnce()) -> String {
     let at_rest = Arc::strong_count(&app.dictation.output);
@@ -633,25 +644,57 @@ fn a_last_pass_that_fails_during_a_sleep_is_a_failure() {
 }
 
 #[test]
+fn a_program_is_told_that_the_engine_failed_on_the_end_of_the_audio() {
+    alone(|| {
+        for speak in [true, false] {
+            let app = app_missing_the_end(speak);
+            let error = error_of_a_failed_drain(&app, speak, || {
+                app.dictation.send_the_end_of_a_word();
+                app.dictation.window.invoke_stop_requested();
+            });
+            assert_eq!(error, "failed");
+            let heard: &[&str] = if speak { &[SPOKEN] } else { &[] };
+            assert_eq!(app.dictation.history(), heard);
+        }
+    });
+}
+
+/// The user dictates, and the end is missing.
+fn assert_pasted_as_heard(app: &App, speak: bool, stop: impl FnOnce()) {
+    let at_rest = Arc::strong_count(&app.dictation.output);
+    app.dictation.act(NativeAction::ToggleDictation);
+    app.wait_for_the_start();
+    if speak {
+        app.dictation.speak();
+    }
+    app.end(stop);
+    settle_until("the dictation is over", || {
+        Arc::strong_count(&app.dictation.output) == at_rest
+    });
+    let heard: &[&str] = if speak { &[SPOKEN] } else { &[] };
+    let pasted = heard.first().map(|text| Sent::Pasted((*text).into()));
+    assert_eq!(app.dictation.output.sent().first(), pasted.as_ref());
+    assert_eq!(app.dictation.history(), heard);
+    assert_eq!(app.dictation.window.get_dictation_recovery_text(), "");
+}
+
+#[test]
 fn the_users_dictation_whose_last_pass_fails_is_pasted_as_heard() {
     alone(|| {
         for speak in [true, false] {
             let app = app_failing_to_drain();
-            let at_rest = Arc::strong_count(&app.dictation.output);
-            app.dictation.act(NativeAction::ToggleDictation);
-            app.wait_for_the_start();
-            if speak {
-                app.dictation.speak();
-            }
-            app.end(|| app.dictation.act(NativeAction::ToggleDictation));
-            settle_until("the dictation is over", || {
-                Arc::strong_count(&app.dictation.output) == at_rest
+            assert_pasted_as_heard(&app, speak, || {
+                app.dictation.act(NativeAction::ToggleDictation);
             });
-            let heard: &[&str] = if speak { &[SPOKEN] } else { &[] };
-            let pasted = heard.first().map(|text| Sent::Pasted((*text).into()));
-            assert_eq!(app.dictation.output.sent().first(), pasted.as_ref());
-            assert_eq!(app.dictation.history(), heard);
-            assert_eq!(app.dictation.window.get_dictation_recovery_text(), "");
+            let app = app_missing_the_end(speak);
+            assert_pasted_as_heard(&app, speak, || {
+                app.dictation.send_the_end_of_a_word();
+                app.dictation.act(NativeAction::ToggleDictation);
+            });
+            assert!(matches!(
+                app.dictation.state.current_machine_state().unwrap(),
+                AppStateMachine::Ready { .. }
+            ));
         }
     });
 }
