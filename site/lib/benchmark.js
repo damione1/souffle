@@ -117,6 +117,8 @@ function verdict({ gap, p, verdict: stated }, words) {
   return p > 0.04 ? words.borderline : `<strong>${words.more}</strong>`;
 }
 
+const reversed = ({ gap, low, high }) => ({ gap: -gap, low: -high, high: -low });
+
 const figures = {
   accuracy({ words, percent, between, name, language, title }, code) {
     const { rows, start } = language(code);
@@ -186,6 +188,100 @@ const figures = {
       })),
     });
   },
+  /** A reference minus the suggested model, against the 2-point margin. */
+  margin({ data, words, signed, between, name, model }, reference) {
+    const list = data.languages.filter(({ versus }) => versus[reference]).map((language) => ({ ...language, value: reversed(language.versus[reference]) }));
+    const max = Math.ceil(Math.max(...list.map(({ value }) => value.high)));
+    return chart({
+      id: `margin-${reference}`, caption: words.marginCaption.replaceAll("@", model(reference).name), first: words.language, plotted: words.chart,
+      head: [words.gapPoints, words.interval], min: -3, max, ticks: steps(max + 2, 2).map((value) => value - 2), lines: [-2, 0], show: (value) => signed(value, 0), kind: "interval",
+      rows: list.map(({ code, start, value }) => ({
+        label: `<span class="bm-name">${words.languages[code]}</span> <span class="bm-sub">${name(start)}</span>`,
+        low: value.low, high: value.high, point: value.gap, cells: [nowrap(signed(value.gap)), nowrap(between(value.low, value.high, signed))],
+      })),
+    });
+  },
+  /** In each language, the other model with the fewest errors against the suggested one. */
+  closest({ data, words, signed, percent, between, model }) {
+    return chart({
+      id: "closest", caption: words.closestCaption, first: words.language, plotted: words.chart,
+      head: [words.start, words.closestOther, words.gapPoints, words.interval], min: -2, max: 4, ticks: [-2, 0, 2, 4], lines: [0], show: (value) => signed(value, 0), kind: "interval",
+      rows: data.languages.map(({ code, start, closest, rows }) => {
+        const of = (key) => rows.find((row) => row.key === key);
+        const value = of(closest).versusStart;
+        const shown = (key) => `${model(key).name}<br>${nowrap(percent(of(key).rate))}`;
+        return { label: `<span class="bm-name">${words.languages[code]}</span>`, low: value.low, high: value.high, point: value.gap,
+          cells: [shown(start), shown(closest), nowrap(signed(value.gap)), nowrap(between(value.low, value.high, signed))] };
+      }),
+    });
+  },
+  clips({ data, words, number, percent }) {
+    return table({
+      id: "clips-table", caption: words.clipsCaption, head: [words.language, words.clips, words.sentences, words.hours, words.withNumbers, words.flagged],
+      rows: data.languages.map(({ code, clips, sentences, hours, withNumbers, flagged }) => [words.languages[code], number(clips), number(sentences), number(hours, 2), number(withNumbers), `${number(flagged)} (${percent(100 * flagged / clips, 0)})`]),
+    });
+  },
+  everyLanguage: (tool) => tool.data.languages.map(({ code }) => `<details class="bm-details"${["en", "fr"].includes(code) ? " open" : ""}>
+<summary><h3 class="t-s">${tool.words.languages[code]}</h3></summary>
+${figures.accuracy(tool, code)}
+${figures.detail(tool, code)}
+</details>`).join("\n"),
+  level({ data, words, number, percent, signed, between, model }) {
+    return table({
+      id: "level-table", caption: words.levelCaption, head: [words.language, words.clips, words.model, words.raised, words.original, words.changePoints, words.interval, words.emptyTexts],
+      rows: data.level.flatMap(({ code, sets }) => sets.flatMap(({ set, clips, rows }) => rows.map((row) => [words.languages[code], `${words.levelSets[set]} (${number(clips)})`,
+        model(row.key).name, percent(row.raised), percent(row.original), signed(row.gap), between(row.low, row.high, signed), percent(row.empty, 1)]))),
+    });
+  },
+  endShare({ data, words, percent, signed, model }) {
+    return table({
+      id: "end-share", caption: words.endShareCaption.replaceAll("@", model(turbo).name), head: [words.language, model(turbo).name, words.start, words.gapPoints, words.gapWithoutEnd],
+      rows: data.end.map((row) => [words.languages[row.code], percent(row.turbo, 1), `${model(row.start).name}<br>${percent(row.suggested, 1)}`, signed(row.gap), signed(row.gapWithoutEnd)]),
+    });
+  },
+  strictGaps({ data, words, signed, between, model }) {
+    const shown = (value) => value ? `${signed(value.gap)}<br>${nowrap(between(value.low, value.high, signed))}` : words.isStart;
+    return table({
+      id: "strict-gaps", caption: words.strictGapsCaption, head: [words.language, words.start, `${model(turbo).name}, ${words.strictLower}`, `${model(ultra).name}, ${words.strictLower}`, words.turboUltra.replace("@", model(turbo).name).replace("#", model(ultra).name)],
+      rows: data.strictGaps.map(({ code, start, versus, turboUltra }) => [words.languages[code], model(start).name, shown(versus[turbo]), shown(versus[ultra]), shown(turboUltra)]),
+    });
+  },
+  singlePiece({ data, words, number, percent, signed, between, model }) {
+    return table({
+      id: "single-piece", caption: words.singlePieceCaption, head: [words.model, words.scoring, words.byPieces, words.inOnePiece, words.changePoints, words.interval, words.betterWorse],
+      rows: data.singlePiece.models.map(({ rule, key, pieces, single, gap, low, high, better, worse }) => [model(key).name, words.scoringRules[rule], percent(pieces), percent(single), signed(gap), nowrap(between(low, high, signed)), `${number(better)} / ${number(worse)}`]),
+    });
+  },
+  singlePiecePairs({ data, words, signed, between, model }) {
+    const shown = ({ gap, low, high }) => `${signed(gap)}<br>${nowrap(between(low, high, signed))}`;
+    return table({
+      id: "single-piece-pairs", caption: words.singlePiecePairsCaption, head: [words.models, words.scoring, words.byPieces, words.inOnePiece],
+      rows: data.singlePiece.pairs.map(({ rule, one, other, pieces, single }) => [words.minus.replace("@", model(one).name).replace("#", model(other).name), words.scoringRules[rule], shown(pieces), shown(single)]),
+    });
+  },
+  published({ data, words, percent, model }) {
+    const labs = ["cohere", "moondream", "nvidia"];
+    return table({
+      id: "published-rates", caption: words.publishedCaption, head: [words.language, words.model, words.inSouffle, ...labs.map((lab) => words.publishedBy[lab])],
+      rows: data.published.map((row) => [words.languages[row.code], model(row.key).name, percent(row.here), ...labs.map((lab) => row[lab] === undefined ? words.none : percent(row[lab]))]),
+    });
+  },
+  gender({ data, words, percent, model }) {
+    return table({
+      id: "gender-table", caption: words.genderCaption, head: [words.language, words.model, words.men, words.women],
+      rows: data.gender.flatMap(({ code, rows }) => rows.map(({ key, men, women }) => [words.languages[code], model(key).name, percent(men), percent(women)])),
+    });
+  },
+  /** Two studies in one table, never averaged. */
+  sideBySide({ data, words, percent, signed, between, model }) {
+    const shown = ({ gap, low, high }) => `${signed(gap)}<br>${nowrap(between(low, high, signed))}`;
+    return table({
+      id: "side-by-side", caption: words.sideBySideCaption.replaceAll("@", model(turbo).name), head: [words.language, words.start, words.rateSynthetic, words.rateReal, words.gapSynthetic, words.gapReal],
+      rows: data.sideBySide.map(({ code, start, synthetic, real }) => [words.languages[code], model(start).name, percent(synthetic.rate), percent(real.rate), shown(reversed(synthetic.versus)), shown(reversed(real.versus))]),
+    });
+  },
+  marginTurbo: (tool) => figures.margin(tool, turbo),
+  marginUltra: (tool) => figures.margin(tool, ultra),
   gapTurbo: (tool) => figures.forest(tool, turbo),
   gapUltra: (tool) => figures.forest(tool, ultra),
   languages: (tool) => tool.data.languages.map(({ code, reviewed }) => `<details class="bm-details"${reviewed ? " open" : ""}>
@@ -194,7 +290,7 @@ ${figures.detail(tool, code)}
 </details>`).join("\n"),
   detail({ words, percent, signed, chance, between, name, number, title, language }, code) {
     const { rows, start } = language(code);
-    const extra = ["strict", "noNumbers", "noFlagged", "spelled"].filter((key) => rows.some((row) => row[key] !== undefined));
+    const extra = ["strict", "noNumbers", "noFlagged", "noDoubtful", "spelled"].filter((key) => rows.some((row) => row[key] !== undefined));
     return table({ id: `detail-${code}`, caption: title(words.detailCaption, code),
       head: [words.model, words.errorsWords, words.rate, words.interval, words.versusStartPoints, words.corrected, ...extra.map((key) => words[key])],
       rows: rows.map((row) => [name(row.key, start), `${number(row.errors)} / ${number(row.words)}`, percent(row.rate), between(row.low, row.high, percent),
