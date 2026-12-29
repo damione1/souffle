@@ -1,0 +1,76 @@
+{
+  "status": "published",
+  "versions": [
+    {
+      "version": "1.0",
+      "date": "2026-12-29"
+    }
+  ],
+  "links": [
+    {
+      "label": "github.com/damione1/souffle-benchmark",
+      "url": "https://github.com/damione1/souffle-benchmark"
+    }
+  ],
+  "data": {
+    "name": "Soufflé speech benchmark on FLEURS, December 2026",
+    "description": "Scoring rules, raw model outputs and error rates with intervals for eight local speech recognition models, tested inside the Soufflé app on one Mac, on the FLEURS test recordings in ten languages. The audio is not included. The study was made by the developer of Soufflé with the help of AI tools. The expected texts come from FLEURS, by Conneau et al., under CC BY 4.0.",
+    "license": "https://creativecommons.org/licenses/by/4.0/",
+    "repository": "https://github.com/damione1/souffle-benchmark/tree/fleurs-read-speech-v1.0/studies/fleurs-read-speech",
+    "download": "https://github.com/damione1/souffle-benchmark/archive/refs/tags/fleurs-read-speech-v1.0.zip",
+    "measurementTechnique": "Word error rate on read speech, with bootstrap 95% intervals",
+    "variableMeasured": [
+      "Word error rate"
+    ]
+  },
+  "references": [
+    {
+      "text": "A. Conneau, M. Ma, S. Khanuja, Y. Zhang, et al. FLEURS: Few-shot Learning Evaluation of Universal Representations of Speech. 2022.",
+      "url": "https://arxiv.org/abs/2205.12446",
+      "label": "arXiv:2205.12446"
+    },
+    {
+      "text": "N. Goyal, C. Gao, V. Chaudhary, P.-J. Chen, et al. The FLORES-101 Evaluation Benchmark for Low-Resource and Multilingual Machine Translation. 2021.",
+      "url": "https://arxiv.org/abs/2106.03193",
+      "label": "arXiv:2106.03193"
+    },
+    {
+      "text": "V. Srivastav, S. Zheng, E. Bezzam, E. Le Bihan, et al. Open ASR Leaderboard: Towards Reproducible and Transparent Multilingual and Long-Form Speech Recognition Evaluation. 2025.",
+      "url": "https://arxiv.org/abs/2510.06961",
+      "label": "arXiv:2510.06961"
+    },
+    {
+      "text": "A. Radford, J. W. Kim, T. Xu, G. Brockman, et al. Robust Speech Recognition via Large-Scale Weak Supervision. 2022.",
+      "url": "https://arxiv.org/abs/2212.04356",
+      "label": "arXiv:2212.04356"
+    },
+    {
+      "text": "J. Mack, E. Ranjan, S. Cassini, B. Venkitesh, et al. cohere-transcribe-2.0: Robust speech recognition with timestamps. 2026.",
+      "url": "https://arxiv.org/abs/2612.19230",
+      "label": "arXiv:2612.19230"
+    },
+    {
+      "text": "A. Kutsakov, A. Maximenko, G. Gospodinov, P. Bogomolov, et al. GigaAM: Efficient Self-Supervised Learner for Speech Recognition. 2025.",
+      "url": "https://arxiv.org/abs/2506.01192",
+      "label": "arXiv:2506.01192"
+    },
+    {
+      "text": "N. Zeghidour, E. Kharitonov, M. Orsini, V. Volhejn, et al. Streaming Sequence-to-Sequence Learning with Delayed Streams Modeling. 2025.",
+      "url": "https://arxiv.org/abs/2509.08753",
+      "label": "arXiv:2509.08753"
+    },
+    {
+      "text": "M. Bisani, H. Ney. Bootstrap estimates for confidence intervals in ASR performance evaluation. ICASSP, 2004.",
+      "url": "https://doi.org/10.1109/ICASSP.2004.1326009",
+      "label": "doi:10.1109/ICASSP.2004.1326009"
+    },
+    {
+      "text": "Z. Liu, F. Peng. Statistical Testing on ASR Performance via Blockwise Bootstrap. 2019.",
+      "url": "https://arxiv.org/abs/1912.09508",
+      "label": "arXiv:1912.09508"
+    },
+    {
+      "text": "S. Holm. A Simple Sequentially Rejective Multiple Test Procedure. Scandinavian Journal of Statistics 6, 65-70, 1979."
+    }
+  ]
+}

@@ -1,0 +1,405 @@
+{
+  "name": "Vraies voix, phrases lues",
+  "title": "Reconnaissance vocale sur des phrases lues par de vraies personnes (FLEURS)",
+  "description": "Huit modèles de reconnaissance vocale dans Soufflé, sur des phrases lues par de vraies personnes, en dix langues : méthode, résultats, intervalles, limites et rôle de l'IA.",
+  "h1": "Comparer des modèles de reconnaissance vocale locaux dans Soufflé : un essai sur des phrases lues par de vraies personnes (FLEURS)",
+  "caution": "Phrases lues, avec un son ramené au même niveau : la dictée libre et les micros faibles peuvent donner plus de fautes.",
+  "findings": [
+    "Dans les dix langues, le modèle que Soufflé propose a gardé sa place : aucun autre modèle n'a été nettement meilleur selon la règle fixée d'avance. Cela ne veut pas dire qu'il est le meilleur.",
+    "En français, le test ne départage pas Cohere Transcribe 2.0 Nano et Parakeet Ultra. En anglais, il ne départage pas Cohere Transcribe 2.0 Nano et Kyutai STT 2.6B EN.",
+    "Le résultat principal porte sur des sons ramenés à 0,05 RMS. Ce que Soufflé fait des sons au niveau d'origine est mesuré à part, en anglais et en français seulement : les fautes montent beaucoup sur les voix très faibles.",
+    "Pour certains modèles, Soufflé décode le son par morceaux. Dans un test exploratoire en français, décoder chaque son d'un seul tenant a donné moins de fautes avec les trois modèles essayés. Cela ne dit pas que l'app doit changer."
+  ],
+  "figure": "closest",
+  "dataset": "{clips} enregistrements de vraies personnes qui lisent des phrases, tirés de la partie test de FLEURS, en {languages} langues.",
+  "topics": [
+    "Reconnaissance vocale",
+    "Dictée",
+    "macOS",
+    "Parole lue",
+    "FLEURS"
+  ],
+  "versions": {
+    "1.0": "Première publication."
+  },
+  "notice": [
+    "<strong>À propos de cette étude.</strong> Je suis développeur indépendant et je crée Soufflé, l'app testée ici. Des outils d'IA ont préparé le protocole, les règles de comptage, les programmes et l'analyse, ont lancé les mesures et ont écrit la première version de cette page. Ce travail n'a pas été relu par des pairs.",
+    "Elle complète l'<a href=\"/fr/research/synthetic-speech-benchmark/\">étude sur voix synthétiques</a> et ne la remplace pas. Les règles ont été figées avant ces mesures, en connaissant déjà les résultats de l'étude sur voix synthétiques. Personne n'a écouté les sons."
+  ],
+  "sections": [
+    {
+      "id": "abstract",
+      "h": "Résumé",
+      "blocks": [
+        {
+          "p": "Je compare {models} modèles de reconnaissance vocale tels qu'ils tournent dans Soufflé, une app de dictée pour macOS. Ils transcrivent {clips} enregistrements de vraies personnes, qui lisent des phrases dans {languages} langues. Les sons viennent de la partie test du jeu public FLEURS [1]. Les règles ont été figées avant les mesures, mais après les résultats d'une <a href=\"/fr/research/synthetic-speech-benchmark/\">étude sur voix synthétiques</a>."
+        },
+        {
+          "p": "<strong>Le résultat principal porte sur des sons ramenés à 0,05 RMS. Ce que Soufflé fait des sons au niveau d'origine est mesuré à part, en anglais et en français seulement.</strong>"
+        },
+        {
+          "p": "Dans les dix langues, le modèle que Soufflé propose garde sa place : aucun autre modèle n'est nettement meilleur selon la règle fixée d'avance. Il n'est pas pire de 2 points ou plus que les modèles de référence. Cela ne veut pas dire qu'il est le meilleur. En français, le test ne départage pas Cohere Transcribe 2.0 Nano et Parakeet Ultra. En anglais, il ne départage pas Cohere Transcribe 2.0 Nano et Kyutai STT 2.6B EN."
+        },
+        {
+          "p": "L'étude mesure des modèles dans Soufflé, pas des modèles seuls. L'app découpe le son pour certains d'entre eux, ce qui peut ajouter des fautes. Dans un test exploratoire sur les sons français, décoder chaque son d'un seul tenant a donné moins de fautes avec les trois modèles essayés. Certains modèles ont aussi pu voir FLEURS pendant leur entraînement. Cette étude complète celle sur voix synthétiques et ne l'arbitre pas. Elle ne mesure que la justesse, sur des phrases lues, avec un seul Mac."
+        }
+      ]
+    },
+    {
+      "id": "introduction",
+      "h": "1. Pourquoi cette étude",
+      "blocks": [
+        {
+          "p": "L'<a href=\"/fr/research/synthetic-speech-benchmark/\">étude sur voix synthétiques</a> utilise des phrases écrites pour elle, mais ses voix sont synthétiques. Celle-ci utilise de vraies personnes, mais ses phrases et ses sons sont publics. Chacune a la faiblesse que l'autre évite. Je pose une question : le modèle proposé dans chaque langue après l'étude sur voix synthétiques garde-t-il sa place sur des phrases lues par de vraies personnes ?"
+        },
+        {
+          "p": "Ce n'est pas une confirmation indépendante. L'app, l'auteur, les modèles et une partie des règles sont les mêmes."
+        }
+      ]
+    },
+    {
+      "id": "method",
+      "h": "2. Méthode",
+      "blocks": [
+        {
+          "p": "Le protocole, les programmes, les sons préparés et le plan de mesure ont été figés le 27 décembre 2026, avant qu'un modèle ait transcrit un son de FLEURS. Ils l'ont été sur mon ordinateur, pas dans un registre public, et aucun tiers ne les a datés. Les résultats de l'étude sur voix synthétiques et des résultats FLEURS publiés pour certains modèles étaient déjà connus."
+        },
+        {
+          "h": "Enregistrements"
+        },
+        {
+          "p": "J'utilise toute la partie test de <a href=\"https://huggingface.co/datasets/google/fleurs\">FLEURS</a> pour {languages} langues : {clips} enregistrements, {hours} heures. Des personnes lisent des phrases de type Wikipédia, qui viennent de FLORES-101 [2]. L'espagnol est celui d'Amérique latine et le portugais celui du Brésil. La même phrase est souvent lue plusieurs fois, trois au plus. Aucun enregistrement n'a été retiré, même quand son texte semble faux."
+        },
+        {
+          "figure": "clips"
+        },
+        {
+          "h": "Niveau du son"
+        },
+        {
+          "p": "Beaucoup d'enregistrements sont très faibles : en anglais, {quietEnglish} sur {clipsEnglish} sont sous −45 dB. Soufflé ignore les sons trop faibles avant même d'appeler certains modèles. Pour le résultat principal, un seul gain par enregistrement amène la parole à 0,05 RMS, une mesure de son niveau : {levelUp} sons ont été montés et {levelDown} baissés. La crête reste sous 0,98 : {peakLimited} sons n'atteignent donc pas ce niveau. Cette préparation ne filtre, ne coupe et n'ajoute rien, et le bruit change autant que la voix. La commande de transcription ajoute ensuite 1,5 seconde de silence à la fin. En anglais et en français, les sons d'origine ont aussi été mesurés sans ce gain, avec trois modèles : {outputsOriginal} transcriptions, en plus des {outputsClean} du résultat principal."
+        },
+        {
+          "h": "Comment Soufflé découpe le son"
+        },
+        {
+          "p": "Pour les modèles Whisper, Parakeet et Cohere, Soufflé décode le son morceau par morceau. Il coupe au premier silence trouvé entre 4 et 7 secondes. Sans silence, il coupe à 7 secondes, même au milieu d'un mot. {longClips} des {clips} enregistrements durent plus de 7 secondes, et la plupart sont donc coupés au moins une fois. Les plus courts peuvent l'être aussi. Les modèles GigaAM et Kyutai travaillent en continu, sans ce découpage. <strong>La comparaison vaut donc dans Soufflé, pas pour les modèles seuls.</strong>"
+        },
+        {
+          "h": "Modèles"
+        },
+        {
+          "p": "Les modèles viennent des travaux sur Whisper [4], Cohere Transcribe 2.0 [5], GigaAM [6] et Kyutai [7], ainsi que de Parakeet. L'app et les fichiers convertis des modèles sont ceux de l'étude sur voix synthétiques. Chaque enregistrement est donné à la commande de transcription de l'app, avec un nouveau processus et la langue automatique. Chaque modèle est testé dans les langues qu'il connaît. Cohere Transcribe 2.0 Nano tourne en mode mot à mot, comme dans l'app."
+        },
+        {
+          "h": "Exposition possible à FLEURS"
+        },
+        {
+          "p": "FLEURS est public et sert souvent de test. Un modèle a pu le voir à l'entraînement, ou ses réglages ont pu être choisis en le regardant. Ce n'est pas vérifiable de l'extérieur, et je n'affirme pas qu'un modèle a été entraîné dessus. Voici ce que disaient les pages officielles le 27 décembre 2026."
+        },
+        {
+          "list": [
+            "<strong>Whisper Large V3 Turbo et Q5 :</strong> les sources d'entraînement ne sont pas listées. L'article [4] publie des résultats FLEURS.",
+            "<strong>Parakeet TDT 0.6B v3 :</strong> la <a href=\"https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3\">fiche du modèle</a> liste ses sources sans FLEURS, et utilise FLEURS comme test.",
+            "<strong>Parakeet Ultra :</strong> la <a href=\"https://huggingface.co/moondream/parakeet-ultra\">fiche du modèle</a> ne décrit pas les données d'entraînement ajoutées, et met en avant un gain sur FLEURS.",
+            "<strong>Cohere Transcribe 2.0 Nano :</strong> la <a href=\"https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano\">fiche du modèle</a> ne décrit pas ses sources, et donne des résultats FLEURS.",
+            "<strong>GigaAM v4 et modèles Kyutai :</strong> FLEURS n'est pas cité. Cela ne veut pas dire qu'il n'a pas été utilisé."
+          ]
+        },
+        {
+          "h": "Comptage"
+        },
+        {
+          "p": "Le taux d'erreur est le nombre de mots remplacés, manquants et ajoutés, divisé par le nombre de mots attendus. La règle principale change de la même façon le texte attendu et le texte obtenu : majuscules et ponctuation ignorées, accents comptés, nombres, dates, heures et unités courantes ramenés à une seule écriture. L'Open ASR Leaderboard [3] a un but semblable. La règle stricte garde « 25 » et « vingt-cinq » comme différents. Deux autres taux laissent de côté les phrases avec des nombres, ou les enregistrements signalés."
+        },
+        {
+          "p": "Un enregistrement est signalé quand Whisper Large V3 Turbo, Parakeet Ultra et le modèle proposé font la même faute au même endroit. En ukrainien, Parakeet Ultra est le modèle proposé : deux modèles suffisent donc. Le texte attendu est alors peut-être faux, mais ce n'est pas une preuve. Cela concerne {flaggedMin} à {flaggedMax} % des enregistrements selon la langue. Le taux sans eux peut avantager le modèle proposé, qui sert à les signaler."
+        },
+        {
+          "h": "Règle de lecture"
+        },
+        {
+          "p": "Les modèles sont comparés sur les mêmes sons. Les phrases, avec toutes leurs lectures, sont tirées au hasard 10 000 fois [8], ce qui donne un intervalle à 95 %. La marge est de 2 points, comme dans l'étude sur voix synthétiques."
+        },
+        {
+          "p": "Un autre modèle est nettement meilleur que le modèle proposé si trois conditions sont vraies. Son avance est d'au moins 1 point. Sa valeur p est sous 0,05, une fois corrigée par la procédure de Holm [10] selon le nombre d'autres modèles de la langue. Son avance est encore d'au moins 1 point, avec un intervalle qui laisse zéro dehors, sans les phrases avec des nombres, et elle va dans le même sens pour les hommes et les femmes."
+        },
+        {
+          "p": "Le contrôle entre hommes et femmes demande au moins 100 sons de chaque. Il n'est donc possible qu'en français, anglais, espagnol, polonais et russe. Dans les autres langues, FLEURS n'a que des hommes, ou trop peu d'hommes."
+        },
+        {
+          "p": "Chaque langue a ensuite une issue parmi trois."
+        },
+        {
+          "list": [
+            "<strong>Accord :</strong> aucune des deux autres issues ne s'applique, aucun modèle n'est nettement meilleur, et tout l'intervalle laisse le modèle proposé à moins de 2 points derrière Whisper Large V3 Turbo et Parakeet Ultra. Cela se lit langue par langue, sans la correction de Holm.",
+            "<strong>Désaccord :</strong> un modèle est nettement meilleur, ou tout l'intervalle met le modèle proposé 2 points ou plus derrière, ou il rend plus de 2 % de textes vides ou d'échecs.",
+            "<strong>Non départagé :</strong> tout le reste, y compris une avance qui remplit les deux premières conditions mais pas la troisième."
+          ]
+        },
+        {
+          "h": "Hypothèses"
+        },
+        {
+          "list": [
+            "H1 : Cohere Transcribe 2.0 Nano n'est pas pire de 2 points ou plus que Whisper Large V3 Turbo et Parakeet Ultra, dans les huit langues de cette étude qu'il connaît.",
+            "H2 : GigaAM v4 n'est pas pire de 2 points ou plus que ces deux modèles, en russe.",
+            "H3 : Parakeet Ultra n'est pas pire de 2 points ou plus que Whisper Large V3 Turbo, en russe et en ukrainien."
+          ]
+        },
+        {
+          "p": "Chaque hypothèse doit passer au seuil de 0,025 après la correction de Holm, dans sa famille : huit langues pour H1, deux pour H3. H2 n'a qu'une langue, et c'est sa plus grande valeur p qui compte."
+        }
+      ]
+    },
+    {
+      "id": "results",
+      "h": "3. Résultats prévus",
+      "blocks": [
+        {
+          "p": "Ces résultats portent sur des sons ramenés à 0,05 RMS. Les trois hypothèses passent : p corrigée de {firstP} pour H1 dans chaque langue et de {thirdP} pour H3, p de {secondP} pour H2. De plus, l'issue est « accord » dans les dix langues : le modèle proposé garde sa place. Au pire, les intervalles le placent {highestBound} point derrière un modèle de référence, pour une marge de 2. Le graphique place le modèle proposé face à l'autre modèle qui fait le moins de fautes. Quand le trait touche zéro, le test ne départage pas les deux modèles."
+        },
+        {
+          "figure": "closest"
+        },
+        {
+          "list": [
+            "<strong>Anglais.</strong> Kyutai STT 2.6B EN fait un peu moins de fautes que Cohere Transcribe 2.0 Nano, mais le test ne les départage pas. Les écarts avec Whisper Large V3 Turbo et Parakeet Ultra ne sont plus visibles avec la règle stricte. Chez les hommes, Kyutai STT 2.6B EN et GigaAM v4 font moins de fautes que Cohere Transcribe 2.0 Nano.",
+            "<strong>Français.</strong> Cohere Transcribe 2.0 Nano et Parakeet Ultra ne sont pas départagés avec la règle principale. Cela ne veut pas dire qu'ils sont égaux. Avec la règle stricte, Parakeet Ultra fait plus de fautes.",
+            "<strong>Allemand, espagnol, italien, polonais, portugais et ukrainien.</strong> Le modèle proposé fait moins de fautes que le plus proche, de moins de 1 point.",
+            "<strong>Polonais et portugais.</strong> L'écart avec Parakeet Ultra n'est plus visible avec la règle stricte. À part cela, chez les femmes en polonais, Parakeet Ultra fait un peu moins de fautes avec la règle principale.",
+            "<strong>Néerlandais.</strong> Cohere Transcribe 2.0 Nano fait moins de fautes que chacun des autres, de plus de 1 point. Pour trois des quatre, l'intervalle commence sous 1 point.",
+            "<strong>Russe.</strong> GigaAM v4 fait moins de fautes que les autres dans Soufflé. Le son n'est pas découpé pour lui, alors qu'il l'est pour les autres."
+          ]
+        },
+        {
+          "h": "Face aux modèles de référence"
+        },
+        {
+          "figure": "marginTurbo"
+        },
+        {
+          "figure": "marginUltra"
+        },
+        {
+          "h": "Tous les taux"
+        },
+        {
+          "p": "Ne comparez pas deux langues entre elles, ni ces taux avec ceux publiés ailleurs : le comptage change beaucoup le chiffre. La partie 6 part d'une telle comparaison, avec cette réserve."
+        },
+        {
+          "p": "« Plus de fautes » veut dire au moins 1 point de plus. « De moins de 1 point » est un écart plus petit. Dans les deux cas, l'intervalle laisse zéro dehors et la valeur p corrigée est sous 0,05. Cette correction couvre tous les autres modèles de la langue face au modèle proposé, que les tableaux appellent modèle de départ. Kyutai STT 1B FR/EN a rendu {emptyEnglish} textes vides en anglais et {emptyFrench} en français. Les autres modèles n'en ont rendu aucun."
+        },
+        {
+          "figure": "everyLanguage"
+        },
+        {
+          "h": "Analyses secondaires prévues"
+        },
+        {
+          "p": "Ces analyses étaient dans le protocole et ne décident de rien. FLEURS ne dit pas combien de personnes parlent : les taux des hommes et des femmes ne décrivent donc que ces sons."
+        },
+        {
+          "figure": "strictGaps"
+        },
+        {
+          "figure": "gender"
+        }
+      ]
+    },
+    {
+      "id": "original-level",
+      "h": "4. Sons au niveau d'origine",
+      "blocks": [
+        {
+          "p": "Cette partie était prévue, mais elle ne décide de rien. Elle mélange le modèle et le filtre de Soufflé, qui ignore les sons trop faibles : ce n'est pas une mesure des modèles. Sur les voix très faibles, les fautes montent beaucoup. En anglais, la perte visible vient des sons sous −45 dB. En français, seulement {quietFrench} sons sur {clipsFrench} sont aussi faibles, donc leurs chiffres sont peu précis. En français, une perte plus petite existe aussi au-dessus de ce niveau."
+        },
+        {
+          "p": "Si votre micro est très faible, n'attendez pas les taux du résultat principal."
+        },
+        {
+          "figure": "level"
+        }
+      ]
+    },
+    {
+      "id": "both-studies",
+      "h": "5. Les deux études côte à côte",
+      "blocks": [
+        {
+          "p": "Le modèle proposé après l'étude sur voix synthétiques n'est nettement battu dans aucune des deux. Les taux de fautes sont plus hauts ici, et les écarts avec Whisper Large V3 Turbo sont plus grands. Les voix ne sont pas le seul changement : les phrases, la durée des sons et le comptage diffèrent aussi. La différence entre les colonnes n'est donc pas l'effet des vraies voix. En français, une partie de l'écart avec Whisper Large V3 Turbo disparaît quand chaque son est décodé d'un seul tenant (partie 6)."
+        },
+        {
+          "figure": "sideBySide"
+        }
+      ]
+    },
+    {
+      "id": "exploratory",
+      "h": "6. Exploratoire : regardé après les scores",
+      "blocks": [
+        {
+          "p": "<strong>Tout ce qui suit a été choisi après avoir vu les scores de la partie 3.</strong> Cette partie décrit et donne des pistes. Elle ne confirme rien."
+        },
+        {
+          "h": "Les mêmes sons d'un seul tenant, en français"
+        },
+        {
+          "p": "Les taux français sont ici plus hauts que ceux d'un autre test public, <a href=\"https://models.handy.computer/languages/fr\">celui de Handy</a>, pour des modèles de mêmes noms. Ses fichiers, son programme et ses textes attendus peuvent être différents. Le comptage ne semble pas expliquer tout l'écart. Les {clipsFrench} sons français sont donc aussi passés dans une version d'essai de l'app qui décode chaque son en une fois, avec Cohere Transcribe 2.0 Nano, Parakeet Ultra et Whisper Large V3 Turbo. Le protocole de ce test a été figé le 28 décembre 2026, avant ses mesures. Il peut montrer un effet sur ces sons, pas sur d'autres, et ne remplace pas le résultat principal, qui mesure Soufflé tel qu'il est."
+        },
+        {
+          "p": "Le test mesure le passage à un seul morceau dans Soufflé, pas la coupe toute seule. Le filtre de silence, la détection de langue de Whisper, la courte pause ajoutée autour du son, les filtres contre le texte inventé et une règle sur les bruits de souffle pour Cohere Transcribe 2.0 Nano changent en même temps. Les résultats par morceaux sont ceux de la partie 3, pas de nouvelles mesures. Comme fixé d'avance, un son est écarté quand un modèle en reçoit plus de 30 secondes. Cela en retire un : il en reste {singleClips}, et les taux par morceaux diffèrent donc un peu de la partie 3. En réalité, aucun modèle n'a recoupé ce son, et les écarts sont les mêmes au centième avec les {clipsFrench} sons."
+        },
+        {
+          "p": "La question vient des scores de la partie 3, mais la lecture a été fixée avant les résultats de ce test, pour chaque modèle :"
+        },
+        {
+          "list": [
+            "Si tout l'intervalle est du même côté de zéro et que la valeur p corrigée est sous 0,05, le décodage par morceaux ajoute des fautes, ou en évite. Je dis si l'écart atteint 1 point.",
+            "Sinon, aucun effet n'est montré. Si tout l'intervalle reste à moins de 1 point, un effet de 1 point ou plus est peu probable.",
+            "Si une règle de comptage plus courante va dans l'autre sens, le résultat est dit fragile."
+          ]
+        },
+        {
+          "p": "<strong>Sur ces sons, les trois modèles font moins de fautes d'un seul tenant, de plus de 1 point.</strong> Tout l'intervalle dépasse 1 point à chaque fois, avec la règle principale et avec la règle courante. Pour chaque règle, la valeur p corrigée couvre les trois modèles et vaut 0,0003."
+        },
+        {
+          "p": "La règle courante compare avec le texte simplifié fourni par FLEURS. Elle ignore les majuscules et la ponctuation, et compte « quinze » pour « 15 » comme une faute. <strong>Après les résultats, une relecture par des outils d'IA a montré qu'elle efface aussi les mots entre parenthèses et la marque <code>&lt;unk&gt;</code>.</strong> D'un seul tenant, Cohere Transcribe 2.0 Nano écrit des parenthèses dans {parenthesesSingle} textes, contre {parenthesesPieces} par morceaux : des mots qu'il avait écrits étaient donc comptés comme manquants. Cet effacement cache des fautes de Parakeet Ultra. Je garde les chiffres prévus et j'ajoute la même règle sans cet effacement. Cet ajout favorise le modèle proposé : il ne décide donc de rien."
+        },
+        {
+          "figure": "singlePiece"
+        },
+        {
+          "p": "D'un seul tenant, le test ne départage pas Cohere Transcribe 2.0 Nano et Parakeet Ultra : leur ordre dépend de la règle de comptage. Whisper Large V3 Turbo fait toujours plus de fautes que les deux, mais son écart avec Cohere Transcribe 2.0 Nano passe de {turboBehindPieces} à {turboBehindSingle} point avec la règle principale. Une partie de l'avance du modèle proposé dans la partie 3 dépend donc de la façon dont Soufflé décode le son."
+        },
+        {
+          "figure": "singlePiecePairs"
+        },
+        {
+          "p": "Un seul morceau apporte aussi de nouveaux défauts :"
+        },
+        {
+          "list": [
+            "Parakeet Ultra écrit la marque <code>&lt;unk&gt;</code> dans {unknownSingle} sons, contre {unknownPieces} par morceaux. La règle principale la compte comme une faute. Sans elle, son taux d'un seul tenant passerait de {ultraSingle} % à {ultraSingleClean} %.",
+            "Cohere Transcribe 2.0 Nano répète aussitôt des mots dans 2 sons, contre 1 par morceaux.",
+            "Whisper Large V3 Turbo recommence sa phrase à la fin d'un son.",
+            "Whisper Large V3 Turbo a pris un son pour de l'anglais et a rendu tout le texte en anglais."
+          ]
+        },
+        {
+          "p": "L'idée venait de scores déjà vus sur ces mêmes sons : il faut d'autres sons pour la confirmer. Le test couvre trois modèles, en français. <strong>Il ne dit pas que l'app doit changer :</strong> pendant une dictée, le texte arrive au fil de la parole, et tout décoder à la fin changerait cela. Cette attente n'a pas été mesurée."
+        },
+        {
+          "h": "Nos taux et ceux des labos"
+        },
+        {
+          "p": "Cette comparaison a été ajoutée après les résultats. Trois labos publient des taux sur la partie test de FLEURS dans les fiches de leurs modèles : <a href=\"https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano\">Cohere</a>, <a href=\"https://huggingface.co/moondream/parakeet-ultra\">Moondream</a> et <a href=\"https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3\">NVIDIA</a>. Je les ai repris le 28 décembre 2026, sans refaire leurs mesures. Les fiches de Whisper Large V3 Turbo, de GigaAM v4 et des modèles Kyutai ne donnent pas de taux sur FLEURS."
+        },
+        {
+          "p": "<strong>Dans Soufflé, tous les taux sont plus hauts que ceux des labos</strong>, de {labGapMin} à {labGapMax} points. Une partie peut venir du comptage, car chaque labo a le sien : pour Parakeet Ultra en néerlandais, Cohere donne {ultraDutchCohere} % et Moondream {ultraDutchMoondream} %. Le niveau du son, la langue automatique et le découpage par Soufflé peuvent aussi compter. Ce tableau ne permet pas de séparer ces causes."
+        },
+        {
+          "figure": "published"
+        },
+        {
+          "p": "Cohere Transcribe 2.0 Nano a un taux plus bas que Parakeet Ultra dans ses huit langues, chez Cohere comme ici. Mais Cohere mesure là son propre modèle, et ici l'écart n'est pas départagé en français."
+        },
+        {
+          "p": "En français, d'un seul tenant et avec la règle principale, les taux se rapprochent de ceux des labos : {nanoSingle} % pour Cohere Transcribe 2.0 Nano, contre {nanoFrenchCohere} % chez Cohere, et {ultraSingle} % pour Parakeet Ultra, contre {ultraFrenchCohere} % chez Cohere et {ultraFrenchMoondream} % chez Moondream. Cela va dans le sens d'un effet du décodage par morceaux, sans le prouver : le comptage et d'autres réglages sont différents."
+        },
+        {
+          "h": "Mots ajoutés à la fin"
+        },
+        {
+          "p": "Dans {endLanguages} langues, Whisper Large V3 Turbo ajoute des mots absents du texte attendu à la fin de {endMin} à {endMax} % des enregistrements, comme « gracias » ou « vielen dank ». En anglais, c'est {turboEndEnglish} %. Le compte était prévu, sa lecture ne l'était pas. Ces mots sont des fautes, car Soufflé les rend bien quand il transcrit un fichier. Sans eux, l'écart avec le modèle proposé baisse beaucoup dans plusieurs langues. Personne n'a écouté les sons, et la dictée au micro n'a pas été vérifiée."
+        },
+        {
+          "figure": "endShare"
+        },
+        {
+          "h": "Une marque pour les signes inconnus"
+        },
+        {
+          "p": "Parakeet Ultra écrit la marque <code>&lt;unk&gt;</code> dans {unknownRussian} sons russes sur {clipsRussian} et dans {unknownUkrainian} sons ukrainiens sur {clipsUkrainian}. La règle principale compte chaque marque comme une faute. Parakeet Ultra est le modèle proposé en ukrainien : sans la marque, son taux passerait de {ultraUkrainian} % à {ultraUkrainianClean} %. Parakeet TDT 0.6B v3 l'écrit aussi, moins souvent. Personne n'a vérifié si la marque arrive dans le texte collé en dictée."
+        },
+        {
+          "h": "Écarts en faveur du modèle proposé"
+        },
+        {
+          "p": "La règle de l'écart net a été écrite pour un modèle qui battrait le modèle proposé. Dans la partie 3, « Plus de fautes » utilise ses deux premières conditions dans l'autre sens. C'est une description, pas un test prévu."
+        }
+      ]
+    },
+    {
+      "id": "limits",
+      "h": "7. Limites",
+      "blocks": [
+        {
+          "list": [
+            "<strong>Des modèles dans Soufflé.</strong> L'app découpe le son pour les modèles Whisper, Parakeet et Cohere, pas pour GigaAM et Kyutai. L'ordre des modèles pourrait changer sans ce découpage.",
+            "<strong>Des taux français plus hauts que dans un autre test.</strong> Sur les mêmes sons français, trois modèles font moins de fautes quand Soufflé décode chaque fichier d'un seul tenant (partie 6). Cela ne dit pas quelle part vient des coupes elles-mêmes, ni pourquoi les taux diffèrent de ceux de l'autre test. L'effet dans les autres langues et pour les autres modèles n'a pas été mesuré.",
+            "<strong>Niveau du son changé.</strong> Monter une voix faible monte aussi son bruit, et les modèles peuvent y réagir différemment.",
+            "<strong>Exposition possible à FLEURS.</strong> On ne peut ni la prouver ni l'écarter.",
+            "<strong>Des sons non écoutés.</strong> Certains textes attendus ne correspondent sans doute pas à ce qui a été lu.",
+            "<strong>Des lecteurs inconnus.</strong> FLEURS ne dit pas qui parle. Si peu de personnes ont lu beaucoup de phrases, les intervalles sont trop étroits [9].",
+            "<strong>Des phrases lues seulement.</strong> Les hésitations et les corrections de la dictée libre n'ont pas été étudiées.",
+            "<strong>Le comptage.</strong> Quelques dixièmes de point entre deux modèles peuvent venir des règles de comptage.",
+            "<strong>La justesse seulement, sur un seul Mac.</strong> Ni le temps de réponse ni la mémoire ne sont mesurés ici."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "deviations",
+      "h": "8. Écarts et ajouts",
+      "blocks": [
+        {
+          "list": [
+            "Aucune règle, aucun seuil et aucun programme du résultat principal n'a changé après le gel du 27 décembre 2026. Aucune mesure ne manque et aucune n'a été refaite.",
+            "Ajoutés le 28 décembre 2026, après avoir vu les scores : la lecture des écarts en faveur du modèle proposé, les écarts sans les mots de la fin et le compte de la marque des signes inconnus.",
+            "Un deuxième programme, lui aussi écrit par un outil d'IA, donne les mêmes taux stricts, à trois fautes près, pour huit couples langue et modèle, dans quatre langues. Il ne vérifie pas la règle principale.",
+            "Le 28 décembre 2026, un troisième programme a donc recompté la règle principale sur les {outputsClean} transcriptions. Un autre outil d'IA l'a écrit à partir de la seule description des règles, sans voir le premier programme ni les résultats. Hors russe, ses taux diffèrent de 0,39 point au plus.",
+            "En russe, ses taux étaient plus hauts de 0,80 à 1,11 point. Il comptait « ё » et « е » comme deux lettres différentes. Le programme de l'étude les compte comme la même, ce que le protocole ne disait pas. Avec cette règle, la différence en russe est de 0,15 point au plus.",
+            "Ce recomptage ne change la conclusion dans aucune langue. Deux détails bougent. En français, il place Cohere Transcribe 2.0 Nano juste devant Parakeet Ultra (+0,40 point, intervalle de 0,01 à 0,81), alors que le résultat principal ne les départage pas. En anglais, trois écarts en faveur de Cohere Transcribe 2.0 Nano passent juste au-dessus de 1 point. Les chiffres de l'étude restent ceux du premier programme.",
+            "Ajoutés aussi le 28 décembre 2026, après avoir vu les scores : la vérification des taux français, le test d'un seul tenant et la comparaison avec les taux des labos.",
+            "Dans le test d'un seul tenant, aucune règle n'a changé après le gel et aucune mesure n'a été refaite. Son protocole avait oublié la règle sur les bruits de souffle. Il disait aussi que la pause ajoutée était rare dans le décodage par morceaux, ce qui était faux. Les taux sans la marque des signes inconnus n'étaient pas prévus.",
+            "La règle courante du test d'un seul tenant avait un défaut, trouvé après ses résultats par une relecture avec des outils d'IA : elle efface les mots entre parenthèses et la marque des signes inconnus. Les chiffres prévus restent dans la partie 6. La règle adaptée, à côté, a été ajoutée le 28 décembre 2026."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "reproduce",
+      "h": "9. Données et code",
+      "blocks": [
+        {
+          "p": "Le protocole, le code de comptage, les sorties des modèles, les résultats et les empreintes des fichiers sont dans un dépôt public : <a href=\"https://github.com/damione1/souffle-benchmark\">github.com/damione1/souffle-benchmark</a>. Les copies publiées ne contiennent ni les notes de travail, ni les heures, ni les chemins de fichiers de mon ordinateur. Quand un fichier a été changé ainsi, les empreintes de l'original et de la copie sont données, mais le lecteur ne peut pas vérifier l'original lui-même. Les sons n'y sont pas copiés : ils se téléchargent depuis FLEURS."
+        },
+        {
+          "p": "FLEURS est publié par ses auteurs [1] sous licence <a href=\"https://creativecommons.org/licenses/by/4.0/\">CC BY 4.0</a>. La version utilisée est <code>70bb2e84</code>. Le niveau des sons a été changé pour le résultat principal. Les textes attendus, et les sorties des modèles tirées de ces sons, sont dans un dossier à part avec cette attribution. Les auteurs n'ont ni relu ni approuvé cette étude."
+        }
+      ]
+    },
+    {
+      "id": "interest",
+      "h": "10. Conflit d'intérêts et rôle de l'IA",
+      "blocks": [
+        {
+          "p": "Je développe Soufflé et je choisis les modèles que l'app propose. J'ai converti trois des modèles essayés pour cette app. Le protocole a été écrit en connaissant les résultats de l'étude sur voix synthétiques. Avant le gel, les règles de comptage ont été essayées sur les textes de cette étude puis ajustées : une première version ajoutait jusqu'à 1 point aux modèles qui écrivent les nombres en chiffres, et presque rien à Cohere Transcribe 2.0 Nano. La date du gel repose sur un fichier local : il faut me faire confiance sur ce point."
+        },
+        {
+          "p": "Des outils d'IA ont préparé le protocole, les règles de comptage, les programmes et l'analyse, ont lancé les mesures et ont écrit la première version de cette page. J'ai choisi de mesurer tout le jeu de test, dans les dix langues. Des outils d'IA ont proposé les autres choix. Je les ai regardés et validés avant les mesures. Personne d'extérieur n'a relu ce travail."
+        }
+      ]
+    },
+    {
+      "id": "references",
+      "h": "Références",
+      "blocks": [
+        {
+          "references": true
+        }
+      ]
+    }
+  ]
+}

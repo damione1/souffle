@@ -43,7 +43,9 @@ tags: sitemap
       </div>
     </article>
     {%- endfor %}
+    {%- if r.ongoing %}
     <p class="t-xs measure">{{ r.ongoing }}</p>
+    {%- endif %}
   </div>
 </section>
 <section class="band" id="rules">

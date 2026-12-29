@@ -18,11 +18,13 @@
     "Voix synthétiques"
   ],
   "versions": {
-    "1.0": "Première publication. Cette page était d'abord à l'adresse /fr/benchmark/study/, qui mène toujours ici. Le texte et les chiffres n'ont pas changé."
+    "1.0": "Première publication. Cette page était d'abord à l'adresse /fr/benchmark/study/, qui mène toujours ici. Le texte et les chiffres n'ont pas changé.",
+    "1.1": "Ajout d'un renvoi vers l'étude sur des phrases lues par de vraies personnes et d'une précision sur le découpage du son. Les chiffres et les conclusions n'ont pas changé."
   },
   "notice": [
     "<strong>À propos de cette étude.</strong> Je suis développeur indépendant et je fais Soufflé, l'app essayée ici. J'ai décidé de cette étude et de ses règles. Des outils d'IA ont aidé à la préparer et ont lancé les mesures. Elles n'utilisent que des voix synthétiques, sans aucun enregistrement humain. L'étude principale utilise un seul générateur de voix ; la première étude utilisait aussi des voix de macOS. Les phrases, les règles de comptage, les scripts et l'analyse ont été préparés avec l'aide d'outils d'IA.",
-    "J'ai relu moi-même les phrases en français et en anglais, et écouté leurs sons, le 26 décembre 2026, avant l'ouverture des résultats. Personne qui parle les huit autres langues ne les a relues. Ce travail n'a pas été évalué par des pairs. Avec de vraies voix, attendez-vous à plus de fautes, et l'ordre de modèles proches peut changer."
+    "J'ai relu moi-même les phrases en français et en anglais, et écouté leurs sons, le 26 décembre 2026, avant l'ouverture des résultats. Personne qui parle les huit autres langues ne les a relues. Ce travail n'a pas été évalué par des pairs. Avec de vraies voix, attendez-vous à plus de fautes, et l'ordre de modèles proches peut changer.",
+    "<strong>Ajout du 29 décembre 2026.</strong> Une autre étude mesure les mêmes modèles sur des phrases lues par de vraies personnes, avec le jeu de données public FLEURS. Elle complète celle-ci et ne la remplace pas. Les chiffres et les conclusions de cette page n'ont pas changé. <a href=\"/fr/research/fleurs-read-speech-benchmark/\">Lire l'étude sur des phrases lues par de vraies personnes</a>."
   ],
   "sections": [
     {
@@ -290,7 +292,8 @@
             "<strong>Écritures acceptées.</strong> Certaines fautes sont de pure écriture, et elles comptent surtout contre Parakeet et Whisper. Un contrôle, fait par un outil d'IA, les a retirées à tous les modèles : les dix choix restent les mêmes.",
             "<strong>Un seul ordinateur puissant.</strong> Le temps et la mémoire peuvent changer sur un Mac plus petit.",
             "<strong>Fichiers convertis.</strong> Je ne mesure pas ce que la conversion a changé.",
-            "<strong>Aucune correction entre les dix langues.</strong> Chaque décision est prise seule."
+            "<strong>Aucune correction entre les dix langues.</strong> Chaque décision est prise seule.",
+            "<strong>Son découpé.</strong> Pour Whisper, Parakeet et Cohere, Soufflé découpe le son en morceaux de 7 secondes au plus. Cela peut changer le nombre de fautes. L'effet n'est pas mesuré ici. Précision ajoutée le 29 décembre 2026."
           ]
         }
       ]

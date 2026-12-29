@@ -18,11 +18,13 @@
     "Synthetic speech"
   ],
   "versions": {
-    "1.0": "First publication. This page was first at /benchmark/study/, and that address still leads here. The text and the numbers have not changed."
+    "1.0": "First publication. This page was first at /benchmark/study/, and that address still leads here. The text and the numbers have not changed.",
+    "1.1": "Added a link to the study on real read speech and a clarification about how the sound is cut. The numbers and conclusions have not changed."
   },
   "notice": [
     "<strong>About this study.</strong> I am an independent developer and I make Soufflé, the app tested here. I decided on this study and its rules. AI tools helped prepare it and ran the measurements. They use only synthetic voices, with no human recording. The main study uses a single speech generator; the first study also used macOS voices. The sentences, scoring rules, scripts and analysis were prepared with the help of AI tools.",
-    "I reviewed the French and English sentences myself, and listened to their clips, on 26 December 2026, before the results were opened. Nobody who speaks the other eight languages has reviewed them. This work has not been peer reviewed. Expect more errors with real speech, and the order of close models may differ."
+    "I reviewed the French and English sentences myself, and listened to their clips, on 26 December 2026, before the results were opened. Nobody who speaks the other eight languages has reviewed them. This work has not been peer reviewed. Expect more errors with real speech, and the order of close models may differ.",
+    "<strong>Added on 29 December 2026.</strong> Another study measures the same models on real read speech, with the public FLEURS dataset. It adds to this one and does not replace it. The numbers and conclusions on this page have not changed. <a href=\"/research/fleurs-read-speech-benchmark/\">Read the study on real read speech</a>."
   ],
   "sections": [
     {
@@ -290,7 +292,8 @@
             "<strong>Accepted spellings.</strong> Some errors are only a matter of writing, and they mostly count against Parakeet and Whisper. A check done by an AI tool removed them for all models: the ten choices stay the same.",
             "<strong>One powerful computer.</strong> Times and memory may change on a smaller Mac.",
             "<strong>Converted files.</strong> I do not measure what the conversion changed.",
-            "<strong>No correction across the ten languages.</strong> Each decision is taken on its own."
+            "<strong>No correction across the ten languages.</strong> Each decision is taken on its own.",
+            "<strong>Sound cut into pieces.</strong> For Whisper, Parakeet and Cohere, Soufflé cuts the sound into pieces of 7 seconds at most. This can change the number of errors. The effect is not measured here. Clarification added on 29 December 2026."
           ]
         }
       ]
