@@ -8,7 +8,7 @@ use std::collections::VecDeque;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard};
 
-use super::protocol::{ErrorCode, ErrorObject, Notification, Phase};
+use super::protocol::{ErrorCode, ErrorObject, Notification, Phase, Words};
 use crate::app_events::DictationFailure;
 use crate::engine::TranscriptionSegment;
 
@@ -22,7 +22,7 @@ impl DictationId {
     }
 }
 
-pub(super) type Answer = Result<String, ErrorObject>;
+pub(super) type Answer = Result<Words, ErrorObject>;
 
 #[derive(Default)]
 struct Mail {
@@ -119,7 +119,7 @@ impl ClientDictation {
     }
 
     pub fn deliver(&self, text: String) {
-        self.shared().answer(Ok(text));
+        self.shared().answer(Ok(Words(text)));
     }
 
     pub fn refuse(&self, code: ErrorCode) {
@@ -203,8 +203,8 @@ impl Mailbox {
             }
             if std::mem::take(&mut mail.partial_due) {
                 return Mailed::Notification(Notification::Partial {
-                    confirmed: mail.confirmed.clone(),
-                    provisional: mail.provisional.clone(),
+                    confirmed: Words(mail.confirmed.clone()),
+                    provisional: Words(mail.provisional.clone()),
                 });
             }
             if let Some(answer) = mail.answer.take() {
@@ -250,8 +250,8 @@ mod tests {
 
     fn partial(confirmed: &str, provisional: &str) -> Mailed {
         Mailed::Notification(Notification::Partial {
-            confirmed: confirmed.into(),
-            provisional: provisional.into(),
+            confirmed: Words(confirmed.into()),
+            provisional: Words(provisional.into()),
         })
     }
 
@@ -265,7 +265,7 @@ mod tests {
         dictation.deliver("mardi".into());
         assert_eq!(mailbox.next(), state(Phase::Loading));
         assert_eq!(mailbox.next(), state(Phase::Finalizing));
-        assert_eq!(mailbox.next(), Mailed::Answer(Ok("mardi".into())));
+        assert_eq!(mailbox.next(), Mailed::Answer(Ok(Words("mardi".into()))));
     }
 
     #[test]
@@ -321,10 +321,13 @@ mod tests {
     }
 
     #[test]
-    fn printing_a_dictation_shows_no_word() {
-        let (dictation, _mailbox) = ClientDictation::open();
+    fn printing_a_dictation_or_its_messages_shows_no_word() {
+        let (dictation, mailbox) = ClientDictation::open();
         dictation.feed().hear(&sample_segment("secret", 0.0, 1.0));
         dictation.deliver("secret".into());
-        assert!(!format!("{dictation:?}").contains("secret"));
+        let (state, partial, answer) = (mailbox.next(), mailbox.next(), mailbox.next());
+        assert_eq!(answer, Mailed::Answer(Ok(Words("secret".into()))));
+        let printed = format!("{dictation:?} {state:?} {partial:?} {answer:?}");
+        assert!(!printed.contains("secret"), "{printed}");
     }
 }

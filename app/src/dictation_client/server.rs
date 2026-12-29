@@ -1,19 +1,19 @@
-//! Serves the programs that ask for a dictation, each on a thread of its own:
-//! a dictation keeps its connection open, and the listener has second launches
-//! and the MCP sidecar to answer meanwhile.
+//! Serves the programs that ask for a dictation, each on the thread of its
+//! connection, which stays open for the whole dictation.
 //!
 //! A connection carries one request. Whatever the program does, it holds
-//! bounded memory, one of a few connections, and no thread of the app.
+//! bounded memory, one of a few places, and no thread of the app.
 
 use std::io::{Error, ErrorKind, Read, Result, Write};
 use std::net::Shutdown;
 use std::os::unix::net::UnixStream;
 use std::sync::OnceLock;
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::AtomicUsize;
 use std::time::{Duration, Instant};
 
 use tracing::warn;
 
+use super::place::Place;
 use super::protocol::{
     BadRequest, Dictated, Ended, ErrorCode, ErrorObject, Method, Request, RequestId, failure,
     notification, success,
@@ -73,31 +73,23 @@ impl PartialEq for ClientReply {
 pub struct DictationServer {
     /// Set once the app has started: the socket listens before that.
     host: OnceLock<Host>,
-    connections: AtomicUsize,
+    places_taken: AtomicUsize,
 }
 
-struct Connection<'a>(&'a AtomicUsize);
-
-impl<'a> Connection<'a> {
-    fn open(connections: &'a AtomicUsize) -> Option<Self> {
-        let already_open = connections.fetch_add(1, Ordering::AcqRel);
-        // Counted either way: a refused one is dropped here.
-        let connection = Self(connections);
-        (already_open < MAX_CONNECTIONS).then_some(connection)
-    }
+/// Whether a request may begin with `byte`. JSON allows space before a value.
+pub(crate) const fn opens_request(byte: u8) -> bool {
+    byte == b'{' || is_space(byte)
 }
 
-impl Drop for Connection<'_> {
-    fn drop(&mut self) {
-        self.0.fetch_sub(1, Ordering::AcqRel);
-    }
+const fn is_space(byte: u8) -> bool {
+    matches!(byte, b' ' | b'\t' | b'\r' | b'\n')
 }
 
 impl DictationServer {
     pub const fn new() -> Self {
         Self {
             host: OnceLock::new(),
-            connections: AtomicUsize::new(0),
+            places_taken: AtomicUsize::new(0),
         }
     }
 
@@ -105,29 +97,16 @@ impl DictationServer {
         let _ = self.host.set(host);
     }
 
-    /// Returns at once. `first` is the byte already read from `stream`.
-    pub fn serve(&'static self, stream: UnixStream, first: u8) {
-        let Some(connection) = Connection::open(&self.connections) else {
-            let error = ErrorObject::new(
-                ErrorCode::Failed,
-                "Too many programs are connected to Soufflé.",
-            );
-            // A few bytes into an empty buffer: the listener does not wait.
-            let _ = send(&stream, &failure(None, &error));
-            return;
+    /// Returns once the program has its answer or is gone. `first` is the byte
+    /// already read from `stream`.
+    pub fn serve(&'static self, stream: &UnixStream, first: u8) {
+        let Some(_place) = Place::take(&self.places_taken, MAX_CONNECTIONS) else {
+            return refuse(stream);
         };
-        let spawned = std::thread::Builder::new()
-            .name("dictation-client".into())
-            .spawn(move || {
-                let _connection = connection;
-                // Every way out has told the program why: it reads a silent
-                // close as a version that knows nothing of dictations.
-                let _ = self.answer(&stream, first);
-                let _ = stream.shutdown(Shutdown::Both);
-            });
-        if let Err(error) = spawned {
-            warn!("Could not serve a program: {error}");
-        }
+        // Every way out has told the program why: it reads a silent close as a
+        // version that knows nothing of dictations.
+        let _ = self.answer(stream, first);
+        let _ = stream.shutdown(Shutdown::Both);
     }
 
     /// A program's connection to this server, which has sent `sent`.
@@ -135,7 +114,8 @@ impl DictationServer {
     pub fn connect(&'static self, sent: &[u8]) -> UnixStream {
         let (mut program, app) = UnixStream::pair().expect("a pair of sockets");
         program.write_all(&sent[1..]).expect("room for a request");
-        self.serve(app, sent[0]);
+        let first = sent[0];
+        std::thread::spawn(move || self.serve(&app, first));
         program
     }
 
@@ -158,6 +138,16 @@ impl DictationServer {
             Method::Cancel => host.end(stream, id, |reply| ClientRequest::Cancel(permit, reply)),
         }
     }
+}
+
+/// For a program that finds no place.
+pub(crate) fn refuse(stream: &UnixStream) {
+    let error = ErrorObject::new(
+        ErrorCode::Failed,
+        "Too many programs are connected to Soufflé.",
+    );
+    // A few bytes into an empty buffer: this does not wait.
+    let _ = send(stream, &failure(None, &error));
 }
 
 impl Host {
@@ -221,12 +211,15 @@ fn read_request(mut stream: &UnixStream, first: u8) -> std::result::Result<Vec<u
     let mut line = vec![first];
     let mut chunk = [0; 512];
     loop {
-        if let Some(end) = line.iter().position(|byte| *byte == b'\n') {
+        let space = line.iter().take_while(|byte| is_space(**byte)).count();
+        line.drain(..space);
+        let end = line.iter().position(|byte| *byte == b'\n');
+        if end.unwrap_or(line.len()) > MAX_REQUEST_BYTES {
+            return Err(bad("The request is too long."));
+        }
+        if let Some(end) = end {
             line.truncate(end);
             return Ok(line);
-        }
-        if line.len() > MAX_REQUEST_BYTES {
-            return Err(bad("The request is too long."));
         }
         let left = deadline.saturating_duration_since(Instant::now());
         if left.is_zero() {
@@ -285,6 +278,7 @@ pub(crate) mod tests {
     use crossbeam_channel::{Receiver, unbounded};
     use serde_json::{Value, json};
     use std::io::{BufRead, BufReader};
+    use std::sync::atomic::Ordering;
 
     const PATIENCE: Duration = Duration::from_secs(10);
 
@@ -320,7 +314,8 @@ pub(crate) mod tests {
         // Before the server can close its side: macOS refuses it afterwards.
         program.set_read_timeout(Some(PATIENCE)).unwrap();
         program.write_all(&sent[1..]).unwrap();
-        server.serve(app, sent[0]);
+        let first = sent[0];
+        std::thread::spawn(move || server.serve(&app, first));
         BufReader::new(program)
     }
 
@@ -468,10 +463,13 @@ pub(crate) mod tests {
         let (server, submitted) = server(true);
         // Under what the connection holds, or the test would wait on itself.
         let endless = vec![b'{'; MAX_REQUEST_BYTES + 512];
+        let mut long = request("dictation.start").into_bytes();
+        long.splice(1..1, vec![b' '; MAX_REQUEST_BYTES]);
         for (sent, says) in [
             (&b"{}\n"[..], "Invalid"),
             (b"{\"jsonrpc\"\n", "not JSON"),
             (&endless[..], "too long"),
+            (&long[..], "too long"),
         ] {
             let mut program = program(server, sent);
             let answer = next(&mut program);
@@ -479,6 +477,21 @@ pub(crate) mod tests {
             let message = answer["error"]["message"].as_str().unwrap();
             assert!(message.contains(says), "{message}");
         }
+        assert!(submitted.is_empty());
+    }
+
+    /// All it may hold but its end, which comes in a later read.
+    #[test]
+    fn a_request_just_too_long_is_refused_however_it_arrives() {
+        let (server, submitted) = server(true);
+        let mut sent = request("dictation.start").trim_end().as_bytes().to_vec();
+        sent.resize(MAX_REQUEST_BYTES, b' ');
+        let mut program = program(server, &sent);
+        std::thread::sleep(Duration::from_millis(50));
+        program.get_mut().write_all(b"  \n").unwrap();
+        let answer = next(&mut program);
+        let message = answer["error"]["message"].as_str().unwrap();
+        assert!(message.contains("too long"), "{message}");
         assert!(submitted.is_empty());
     }
 
@@ -505,10 +518,27 @@ pub(crate) mod tests {
 
         drop(programs);
         drop(dictations);
+        assert_every_place_is_freed(server);
+    }
+
+    fn assert_every_place_is_freed(server: &DictationServer) {
         let deadline = Instant::now() + PATIENCE;
-        while server.connections.load(Ordering::Acquire) > 0 {
-            assert!(Instant::now() < deadline, "a connection is never freed");
+        while server.places_taken.load(Ordering::Acquire) > 0 {
+            assert!(Instant::now() < deadline, "a place is never freed");
             std::thread::yield_now();
         }
+    }
+
+    #[test]
+    fn space_may_come_before_a_request() {
+        let (server, submitted) = server(true);
+        for space in [" ", "\t", "\r\n", "\n \n"] {
+            let sent = format!("{space}{}", request("dictation.start"));
+            let mut program = program(server, sent.as_bytes());
+            dictation(&submitted).deliver("mardi".into());
+            assert_eq!(next(&mut program)["result"]["text"], "mardi", "{space:?}");
+        }
+        let mut blank = program(server, b" \n");
+        assert_eq!(next(&mut blank)["error"]["data"]["code"], "failed");
     }
 }

@@ -44,17 +44,28 @@ pub enum Phase {
     Finalizing,
 }
 
+/// What was dictated. Printing it shows none of it.
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(transparent)]
+pub(super) struct Words(pub String);
+
+impl std::fmt::Debug for Words {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "Words({} bytes)", self.0.len())
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(tag = "method", content = "params")]
 pub(super) enum Notification {
     #[serde(rename = "dictation.state")]
     State { state: Phase },
-    /// As heard: the dictionary, the snippets and the rewrite only apply to
-    /// the final text.
+    /// What the recording view shows, with the dictionary applied. The snippets
+    /// and the rewrite only apply to the final text.
     #[serde(rename = "dictation.partial")]
     Partial {
-        confirmed: String,
-        provisional: String,
+        confirmed: Words,
+        provisional: Words,
     },
 }
 
@@ -160,7 +171,7 @@ impl From<DictationFailure> for ErrorObject {
 /// The result of `dictation.start`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub(super) struct Dictated {
-    pub text: String,
+    pub text: Words,
 }
 
 /// The result of `dictation.stop` and `dictation.cancel`.
@@ -201,6 +212,14 @@ impl Request {
         let serde_json::Value::String(method) = field("method") else {
             return Err(invalid(Some(id)));
         };
+        // No request has parameters yet: they are only checked for the shape
+        // JSON-RPC gives them.
+        if value
+            .get("params")
+            .is_some_and(|params| !params.is_object() && !params.is_array())
+        {
+            return Err(invalid(Some(id)));
+        }
         match serde_json::from_value(method.into()) {
             Ok(method) => Ok(Self {
                 jsonrpc,
@@ -217,6 +236,36 @@ impl Request {
                     "This version of Soufflé does not know this request.",
                 ),
             }),
+        }
+    }
+}
+
+/// A message as the command receives it.
+pub(super) enum Message {
+    Notification,
+    Result(serde_json::Value),
+    Error(ErrorObject),
+}
+
+impl Message {
+    /// `None` for anything but one JSON-RPC message, meant for the request
+    /// `id`.
+    pub fn parse(line: &[u8], id: &RequestId) -> Option<Self> {
+        use serde_json::{Map, Value, from_slice, from_value, to_value};
+
+        let mut fields: Map<String, Value> = from_slice(line).ok()?;
+        let mut field = |name: &str| fields.remove(name);
+        from_value::<Version>(field("jsonrpc")?).ok()?;
+        let read_id = field("id");
+        let is_ours = read_id.is_some() && read_id == to_value(id).ok();
+        match (field("method"), field("result"), field("error")) {
+            (Some(Value::String(_)), None, None) if read_id.is_none() => Some(Self::Notification),
+            (None, Some(result), None) if is_ours => Some(Self::Result(result)),
+            // The app answers so before it has read which request it is.
+            (None, None, Some(error)) if is_ours || read_id == Some(Value::Null) => {
+                from_value(error).ok().map(Self::Error)
+            }
+            _ => None,
         }
     }
 }
@@ -320,8 +369,8 @@ mod tests {
         );
         assert_eq!(
             value(&notification(&Notification::Partial {
-                confirmed: "on se voit\nmardi".into(),
-                provisional: "\"midi\"".into(),
+                confirmed: Words("on se voit\nmardi".into()),
+                provisional: Words("\"midi\"".into()),
             })),
             json!({
                 "jsonrpc": "2.0",
@@ -333,7 +382,7 @@ mod tests {
             value(&success(
                 RequestId::Text("a".into()),
                 Dictated {
-                    text: "mardi".into()
+                    text: Words("mardi".into())
                 }
             )),
             json!({"jsonrpc": "2.0", "id": "a", "result": {"text": "mardi"}})
@@ -388,6 +437,12 @@ mod tests {
                 "failed",
             ),
             (r#"{"jsonrpc":"2.0","id":1}"#, -32600, json!(1), "failed"),
+            (
+                r#"{"jsonrpc":"2.0","id":1,"method":"dictation.start","params":7}"#,
+                -32600,
+                json!(1),
+                "failed",
+            ),
             (
                 r#"{"jsonrpc":"2.0","id":1,"method":"meeting.start"}"#,
                 -32601,

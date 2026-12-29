@@ -1,21 +1,22 @@
 //! `souffle --dictate`, `--dictate-stop` and `--dictate-cancel`: ask the
 //! running app, never open it.
 
-use std::io::{BufRead, BufReader, Error, ErrorKind, Write};
+use std::io::{BufRead, BufReader, Error, ErrorKind, Read, Write};
 use std::os::unix::net::UnixStream;
 use std::path::Path;
 use std::time::Duration;
 
-use serde::Deserialize;
-use serde_json::Value;
-
 use super::protocol::{
-    Dictated, Ended, ErrorCode, ErrorObject, Method, Request, RequestId, Version, failure, request,
+    Dictated, Ended, ErrorCode, ErrorObject, Message, Method, Request, RequestId, Version, Words,
+    failure, request,
 };
 
 /// How long the app has to say anything. A dictation then lasts as long as it
 /// lasts.
 const FIRST_ANSWER_BUDGET: Duration = Duration::from_secs(15);
+
+/// Longest message read. Days of speech stay far below it.
+const MAX_LINE_BYTES: u64 = 16 * 1024 * 1024;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum DictationCommand {
@@ -47,16 +48,29 @@ fn id() -> RequestId {
     RequestId::Number(1.into())
 }
 
-#[derive(Deserialize)]
-struct Incoming {
-    result: Option<Value>,
-    error: Option<ErrorObject>,
-}
-
 /// The app's last line, and the result it holds.
 struct Answer {
     line: String,
-    result: Value,
+    outcome: Outcome,
+}
+
+enum Outcome {
+    Dictated(Words),
+    Ended { active: bool },
+}
+
+impl Outcome {
+    /// `None` when `result` is not what `command` asks for.
+    fn read(command: DictationCommand, result: serde_json::Value) -> Option<Self> {
+        match command {
+            DictationCommand::Dictate => serde_json::from_value(result)
+                .ok()
+                .map(|Dictated { text }| Self::Dictated(text)),
+            DictationCommand::Stop | DictationCommand::Cancel => serde_json::from_value(result)
+                .ok()
+                .map(|Ended { active }| Self::Ended { active }),
+        }
+    }
 }
 
 /// Returns the exit status.
@@ -74,7 +88,7 @@ pub(crate) fn run(
     let printed = answer.and_then(|answer| {
         let line = match format {
             OutputFormat::Json => answer.line,
-            OutputFormat::Text => told(command, answer.result, err)?,
+            OutputFormat::Text => told(answer.outcome, err),
         };
         print(out, &line).map_err(|_| unwritable())
     });
@@ -106,23 +120,17 @@ fn report(
 }
 
 /// What the command prints of a result, without `--json`.
-fn told(
-    command: DictationCommand,
-    result: Value,
-    err: &mut dyn Write,
-) -> Result<String, ErrorObject> {
-    match command {
-        DictationCommand::Dictate => {
-            let Dictated { mut text } = serde_json::from_value(result).map_err(|_| unreadable())?;
+fn told(outcome: Outcome, err: &mut dyn Write) -> String {
+    match outcome {
+        Outcome::Dictated(Words(mut text)) => {
             text.push('\n');
-            Ok(text)
+            text
         }
-        DictationCommand::Stop | DictationCommand::Cancel => {
-            let Ended { active } = serde_json::from_value(result).map_err(|_| unreadable())?;
+        Outcome::Ended { active } => {
             if !active {
                 let _ = writeln!(err, "No dictation started by a program is in progress.");
             }
-            Ok(String::new())
+            String::new()
         }
     }
 }
@@ -171,9 +179,14 @@ fn ask(
         return Err(lost(&error, answered));
     }
     loop {
-        let mut line = String::new();
-        match connection.read_line(&mut line) {
-            Ok(_) if line.ends_with('\n') => {}
+        let mut line = Vec::new();
+        let mut bounded = connection.by_ref().take(MAX_LINE_BYTES);
+        match bounded.read_until(b'\n', &mut line) {
+            Ok(_) if line.ends_with(b"\n") => {}
+            // An old version does not say a word.
+            Ok(read) if read > 0 && !answered || read as u64 == MAX_LINE_BYTES => {
+                return Err(unreadable());
+            }
             Ok(_) => return Err(lost(&ErrorKind::UnexpectedEof.into(), answered)),
             Err(error) => return Err(lost(&error, answered)),
         }
@@ -183,19 +196,15 @@ fn ask(
             // is left to read is already here.
             let _ = connection.get_ref().set_read_timeout(None);
         }
-        let incoming: Incoming = serde_json::from_str(&line).map_err(|_| unreadable())?;
-        match incoming {
-            Incoming {
-                error: Some(error), ..
-            } => return Err(error),
-            Incoming {
-                result: Some(result),
-                ..
-            } => return Ok(Answer { line, result }),
-            Incoming {
-                result: None,
-                error: None,
-            } => on_line(&line).map_err(|_| unwritable())?,
+        let message = Message::parse(&line, &id()).ok_or_else(unreadable)?;
+        let line = String::from_utf8(line).map_err(|_| unreadable())?;
+        match message {
+            Message::Error(error) => return Err(error),
+            Message::Result(result) => {
+                let outcome = Outcome::read(command, result).ok_or_else(unreadable)?;
+                return Ok(Answer { line, outcome });
+            }
+            Message::Notification => on_line(&line).map_err(|_| unwritable())?,
         }
     }
 }

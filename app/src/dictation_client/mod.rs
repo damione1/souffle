@@ -9,6 +9,7 @@
 pub(crate) mod command;
 mod owner;
 mod permit;
+pub(crate) mod place;
 mod protocol;
 pub(crate) mod server;
 mod session;

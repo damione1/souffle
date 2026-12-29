@@ -7,18 +7,21 @@
 //! more uncertain FFI surface for no real benefit over a local socket, since
 //! both processes are always the same user on the same machine.
 
-use std::io::{Read, Write};
-use std::os::fd::IntoRawFd;
+use std::io::{ErrorKind, Read, Write};
+use std::os::fd::{AsRawFd, IntoRawFd};
+use std::os::unix::fs::PermissionsExt;
 use std::os::unix::net::{UnixListener, UnixStream};
-use std::path::PathBuf;
-use std::sync::OnceLock;
-use std::time::Duration;
+use std::path::{Path, PathBuf};
+use std::sync::atomic::AtomicUsize;
+use std::sync::{Arc, OnceLock};
+use std::time::{Duration, Instant};
 
 use souffle_schema::{FLUSH_LIVE_MEETING_REQUEST, SOCKET_FILENAME};
 use tracing::warn;
 
 use crate::constants::app_data_dir;
-use crate::dictation_client::server::{DictationServer, Host};
+use crate::dictation_client::place::Place;
+use crate::dictation_client::server::{self, DictationServer, Host};
 use crate::native::bridge::{self, NativeAction};
 
 fn lock_path() -> PathBuf {
@@ -29,8 +32,11 @@ pub(crate) fn socket_path() -> PathBuf {
     app_data_dir().join(SOCKET_FILENAME)
 }
 
-/// Longest wait for a client to finish writing its request.
-const REQUEST_READ_TIMEOUT: Duration = Duration::from_millis(500);
+/// How long a client has to say what it wants. The MCP sidecar waits two
+/// seconds for its reply.
+const REQUEST_READ_BUDGET: Duration = Duration::from_millis(500);
+/// Clients that have not said yet what they want.
+const MAX_UNREAD: usize = 32;
 
 type FlushHandler = Box<dyn Fn() -> usize + Send + Sync>;
 
@@ -84,9 +90,7 @@ pub fn acquire_or_notify_existing() -> bool {
 }
 
 fn start_socket_listener() {
-    let path = socket_path();
-    let _ = std::fs::remove_file(&path);
-    let listener = match UnixListener::bind(&path) {
+    let listener = match bind(&socket_path()) {
         Ok(l) => l,
         Err(e) => {
             warn!(
@@ -98,18 +102,115 @@ fn start_socket_listener() {
     std::thread::Builder::new()
         .name("single-instance-listener".into())
         .spawn(move || {
-            listen(&listener, &DICTATION_SERVER, || {
+            let reception = Box::leak(Box::new(Reception::new(&DICTATION_SERVER, || {
                 bridge::dispatch(NativeAction::ShowMainWindow);
-            });
+            })));
+            reception.listen(&listener);
         })
         .expect("failed to spawn single-instance listener thread");
 }
 
-fn listen(listener: &UnixListener, dictations: &'static DictationServer, show: impl Fn()) {
-    for stream in listener.incoming().flatten() {
-        match serve_request(stream, dictations) {
-            Request::Show => show(),
-            Request::FlushLiveMeeting | Request::Dictation => {}
+/// Only this user's programs reach the socket.
+fn bind(path: &Path) -> std::io::Result<UnixListener> {
+    let _ = std::fs::remove_file(path);
+    let listener = UnixListener::bind(path)?;
+    std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o600))?;
+    Ok(listener)
+}
+
+/// The user a client runs as.
+fn user_of(stream: &UnixStream) -> Option<libc::uid_t> {
+    let (mut user, mut group) = (0, 0);
+    // SAFETY: the descriptor is open for as long as `stream` is borrowed, and
+    // both pointers are to live variables.
+    let read = unsafe { libc::getpeereid(stream.as_raw_fd(), &raw mut user, &raw mut group) };
+    (read == 0).then_some(user)
+}
+
+type Work = Box<dyn FnOnce() + Send>;
+
+fn spawn(work: Work) -> std::io::Result<()> {
+    std::thread::Builder::new()
+        .name("single-instance-client".into())
+        .spawn(work)
+        .map(drop)
+}
+
+/// Serves each client on a thread of its own, so that none waits for another.
+struct Reception {
+    dictations: &'static DictationServer,
+    show: Box<dyn Fn() + Send + Sync>,
+    unread: AtomicUsize,
+    /// The only user served.
+    user: libc::uid_t,
+    spawn: fn(Work) -> std::io::Result<()>,
+}
+
+impl Reception {
+    fn new(dictations: &'static DictationServer, show: impl Fn() + Send + Sync + 'static) -> Self {
+        Self {
+            dictations,
+            show: Box::new(show),
+            unread: AtomicUsize::new(0),
+            // SAFETY: it has no precondition and cannot fail.
+            user: unsafe { libc::geteuid() },
+            spawn,
+        }
+    }
+
+    fn listen(&'static self, listener: &UnixListener) {
+        for stream in listener.incoming().flatten() {
+            if user_of(&stream) == Some(self.user) {
+                self.receive(stream);
+            }
+        }
+    }
+
+    /// Returns at once.
+    fn receive(&'static self, stream: UnixStream) {
+        let stream = Arc::new(stream);
+        let received = Place::take(&self.unread, MAX_UNREAD).is_some_and(|place| {
+            let stream = Arc::clone(&stream);
+            let served = (self.spawn)(Box::new(move || {
+                let request = Request::read(&stream);
+                drop(place);
+                self.serve(&stream, request);
+            }));
+            if let Err(error) = &served {
+                warn!("Could not serve a client on a thread of its own: {error}");
+            }
+            served.is_ok()
+        });
+        if !received {
+            self.receive_without_waiting(&stream);
+        }
+    }
+
+    fn serve(&'static self, mut stream: &UnixStream, request: Request) {
+        match request {
+            Request::Show => (self.show)(),
+            Request::FlushLiveMeeting => {
+                let written = FLUSH_HANDLER.get().map_or(0, |flush| flush());
+                let _ = stream.write_all(written.to_string().as_bytes());
+            }
+            Request::Dictation(first) => self.dictations.serve(stream, first),
+        }
+    }
+
+    /// No thread is left to wait on. What has already arrived says what the
+    /// client wants. A client that has yet to write may be a second launch or a
+    /// program: it gets the window of the one and the answer of the other.
+    fn receive_without_waiting(&'static self, stream: &UnixStream) {
+        if stream.set_nonblocking(true).is_err() {
+            return;
+        }
+        let opening = opening(stream);
+        if opening.is_empty() {
+            server::refuse(stream);
+        }
+        match Request::from(&opening[..]) {
+            Request::Dictation(_) => server::refuse(stream),
+            request @ (Request::Show | Request::FlushLiveMeeting) => self.serve(stream, request),
         }
     }
 }
@@ -118,31 +219,54 @@ fn listen(listener: &UnixListener, dictations: &'static DictationServer, show: i
 enum Request {
     Show,
     FlushLiveMeeting,
-    /// Now served on a thread of its own.
-    Dictation,
+    /// Its first byte. The rest is still to be read.
+    Dictation(u8),
+}
+
+impl Request {
+    fn read(stream: &UnixStream) -> Self {
+        Self::from(&opening(stream)[..])
+    }
 }
 
 /// A second launch writes a show request and hangs up; the MCP sidecar sends a
 /// flush request and waits for the reply; a JSON object is about a dictation.
 /// Anything else raises the window, as every connection did before the sidecar
 /// used this socket.
-fn serve_request(mut stream: UnixStream, dictations: &'static DictationServer) -> Request {
-    let mut request = Vec::new();
-    let _ = stream.set_read_timeout(Some(REQUEST_READ_TIMEOUT));
-    let _ = (&mut stream).take(1).read_to_end(&mut request);
-    if let [first @ b'{'] = request[..] {
-        dictations.serve(stream, first);
-        return Request::Dictation;
+impl From<&[u8]> for Request {
+    fn from(opening: &[u8]) -> Self {
+        match opening {
+            [first, ..] if server::opens_request(*first) => Self::Dictation(*first),
+            FLUSH_LIVE_MEETING_REQUEST => Self::FlushLiveMeeting,
+            _ => Self::Show,
+        }
     }
-    let _ = (&mut stream)
-        .take(FLUSH_LIVE_MEETING_REQUEST.len() as u64)
-        .read_to_end(&mut request);
-    if request != FLUSH_LIVE_MEETING_REQUEST {
-        return Request::Show;
+}
+
+/// Enough of what the client writes to tell its request: one byte when that
+/// byte begins a JSON object, or else one more than a flush request.
+fn opening(mut stream: &UnixStream) -> Vec<u8> {
+    let deadline = Instant::now() + REQUEST_READ_BUDGET;
+    let mut opening = Vec::new();
+    let mut byte = [0];
+    while opening.len() <= FLUSH_LIVE_MEETING_REQUEST.len() {
+        let left = deadline.saturating_duration_since(Instant::now());
+        if left.is_zero() {
+            break;
+        }
+        // macOS refuses this once the client has hung up. What it wrote is
+        // then read at once.
+        let _ = stream.set_read_timeout(Some(left));
+        match stream.read(&mut byte) {
+            Ok(1..) => opening.push(byte[0]),
+            Err(error) if error.kind() == ErrorKind::Interrupted => {}
+            Ok(0) | Err(_) => break,
+        }
+        if opening.first().copied().is_some_and(server::opens_request) {
+            break;
+        }
     }
-    let written = FLUSH_HANDLER.get().map_or(0, |flush| flush());
-    let _ = stream.write_all(written.to_string().as_bytes());
-    Request::FlushLiveMeeting
+    opening
 }
 
 fn notify_existing_instance() {
@@ -165,31 +289,35 @@ mod tests {
     use serde_json::{Value, json};
     use std::io::{BufRead, BufReader};
 
-    fn assert_flushes(dictations: &'static DictationServer) {
-        on_flush_request(|| 3);
-        let (mut client, server) = UnixStream::pair().unwrap();
-        client.write_all(FLUSH_LIVE_MEETING_REQUEST).unwrap();
-        client.shutdown(std::net::Shutdown::Write).unwrap();
+    const PATIENCE: Duration = Duration::from_secs(10);
+    const START: &[u8] = b"{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"dictation.start\"}\n";
 
-        assert_eq!(serve_request(server, dictations), Request::FlushLiveMeeting);
+    /// What the app writes to `client` before it hangs up.
+    fn told(mut client: UnixStream) -> String {
         let mut reply = String::new();
         client.read_to_string(&mut reply).unwrap();
-        assert_eq!(reply, "3");
+        reply
     }
 
     #[test]
-    fn flush_request_runs_the_handler_and_replies_without_raising_the_window() {
-        assert_flushes(server(true).0);
+    fn a_flush_request_runs_the_handler_and_replies_without_raising_the_window() {
+        let socket = Socket::with(server(true).0);
+        socket.assert_flushes();
+        assert!(socket.shown.is_empty());
     }
 
     #[test]
     fn any_other_request_raises_the_window() {
-        let dictations = server(true).0;
-        for request in [&b"show"[..], b"", b"flush-live-meeting-and-more"] {
-            let (mut client, server) = UnixStream::pair().unwrap();
-            client.write_all(request).unwrap();
-            client.shutdown(std::net::Shutdown::Write).unwrap();
-            assert_eq!(serve_request(server, dictations), Request::Show);
+        let socket = Socket::with(server(true).0);
+        for request in [
+            &b"show"[..],
+            b"",
+            b"f",
+            b"flush-live-meeting-and-more",
+            b"flush-live-meetinG",
+        ] {
+            drop(socket.sending(request));
+            socket.assert_shown();
         }
     }
 
@@ -197,24 +325,122 @@ mod tests {
     #[test]
     fn a_long_dictation_leaves_the_flush_and_the_second_launch_as_they_were() {
         let (dictations, submitted) = server(true);
-        let (mut program, app) = UnixStream::pair().unwrap();
-        program
-            .write_all(b"{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"dictation.start\"}\n")
-            .unwrap();
-        assert_eq!(serve_request(app, dictations), Request::Dictation);
+        let socket = Socket::with(dictations);
+        let program = socket.sending(START);
         let dictation = dictation(&submitted);
 
-        assert_flushes(dictations);
-        let (mut launch, app) = UnixStream::pair().unwrap();
-        launch.write_all(b"show").unwrap();
-        drop(launch);
-        assert_eq!(serve_request(app, dictations), Request::Show);
+        socket.assert_flushes();
+        drop(socket.sending(b"show"));
+        socket.assert_shown();
 
         assert!(!dictation.has_left());
         dictation.deliver("mardi".into());
-        let mut answer = String::new();
-        program.read_to_string(&mut answer).unwrap();
-        assert!(answer.contains("mardi"));
+        assert!(told(program).contains("mardi"));
+        assert!(socket.shown.is_empty());
+    }
+
+    /// Each of them would hold the others up for as long as it may stay silent.
+    #[test]
+    fn silent_clients_delay_neither_the_flush_nor_the_second_launch() {
+        let socket = Socket::with(server(true).0);
+        let connected = Instant::now();
+        let silent: Vec<_> = (0..10)
+            .map(|client| socket.sending(if client % 2 == 0 { b"" } else { b"flush" }))
+            .collect();
+        socket.assert_flushes();
+        drop(socket.sending(b"show"));
+        socket.assert_shown();
+        assert!(connected.elapsed() < 4 * REQUEST_READ_BUDGET);
+        drop(silent);
+    }
+
+    #[test]
+    fn a_client_that_writes_slowly_is_not_given_more_time() {
+        let socket = Socket::with(server(true).0);
+        let mut slow = socket.sending(b"");
+        let connected = Instant::now();
+        std::thread::spawn(move || {
+            for byte in FLUSH_LIVE_MEETING_REQUEST {
+                std::thread::sleep(REQUEST_READ_BUDGET / 2);
+                if slow.write_all(&[*byte]).is_err() {
+                    break;
+                }
+            }
+        });
+        socket.assert_shown();
+        assert!(connected.elapsed() < 4 * REQUEST_READ_BUDGET);
+    }
+
+    #[test]
+    fn space_before_a_request_does_not_raise_the_window() {
+        let (dictations, submitted) = server(true);
+        let socket = Socket::with(dictations);
+        for space in [&b" "[..], b"\t", b"\r\n", b"\n"] {
+            let program = socket.sending(&[space, START].concat());
+            dictation(&submitted).deliver("mardi".into());
+            assert!(told(program).contains("mardi"), "{space:?}");
+        }
+        assert!(told(socket.sending(b"\n")).contains("failed"));
+        assert!(socket.shown.is_empty());
+    }
+
+    #[test]
+    fn a_client_no_thread_can_serve_is_still_answered() {
+        let no_thread = |reception| Reception {
+            spawn: |_| Err(ErrorKind::WouldBlock.into()),
+            ..reception
+        };
+        let no_place = |reception| Reception {
+            unread: AtomicUsize::new(MAX_UNREAD),
+            ..reception
+        };
+        let shortages: [&dyn Fn(Reception) -> Reception; 2] = [&no_thread, &no_place];
+        on_flush_request(|| 3);
+        for shortage in shortages {
+            let (dictations, submitted) = server(true);
+            let (show, shown) = unbounded();
+            let reception = Reception::new(dictations, move || show.send(()).unwrap());
+            let reception: &'static Reception = Box::leak(Box::new(shortage(reception)));
+            for (request, reply, raises) in [
+                (FLUSH_LIVE_MEETING_REQUEST, "3", false),
+                (b"show", "", true),
+                (START, "\"failed\"", false),
+                (b"", "\"failed\"", true),
+            ] {
+                let (mut client, app) = UnixStream::pair().unwrap();
+                client.write_all(request).unwrap();
+                reception.receive(app);
+                let told = told(client);
+                assert!(told.contains(reply) && told.is_empty() == reply.is_empty());
+                assert_eq!(shown.try_recv().is_ok(), raises, "{reply}");
+            }
+            assert!(submitted.is_empty());
+        }
+    }
+
+    #[test]
+    fn a_program_of_another_user_is_not_served() {
+        let (dictations, submitted) = server(true);
+        let socket = Socket::received_by(dictations, |reception| Reception {
+            user: reception.user + 1,
+            ..reception
+        });
+        for request in [FLUSH_LIVE_MEETING_REQUEST, b"show", START] {
+            assert_eq!(told(socket.sending(request)), "");
+        }
+        assert!(submitted.is_empty());
+        assert!(socket.shown.is_empty());
+    }
+
+    #[test]
+    fn only_the_user_may_connect_to_the_socket() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("s");
+        // As left behind by an app that is gone.
+        drop(UnixListener::bind(&path).unwrap());
+        let _listener = bind(&path).unwrap();
+        let mode = std::fs::metadata(&path).unwrap().permissions().mode();
+        assert_eq!(mode & 0o777, 0o600);
     }
 
     /// A socket of the test's own, and the command run against it.
@@ -230,7 +456,7 @@ mod tests {
         ) -> Self {
             let dir = tempfile::tempdir().unwrap();
             let path = dir.path().join("s");
-            let listener = UnixListener::bind(&path).unwrap();
+            let listener = bind(&path).unwrap();
             let (show, shown) = unbounded();
             std::thread::spawn(move || serve(listener, show));
             Self {
@@ -241,9 +467,41 @@ mod tests {
         }
 
         fn with(dictations: &'static DictationServer) -> Self {
+            Self::received_by(dictations, |reception| reception)
+        }
+
+        fn received_by(
+            dictations: &'static DictationServer,
+            change: impl FnOnce(Reception) -> Reception + Send + 'static,
+        ) -> Self {
             Self::served_by(move |listener, show| {
-                listen(&listener, dictations, || show.send(()).unwrap());
+                let reception = Reception::new(dictations, move || show.send(()).unwrap());
+                let reception: &'static Reception = Box::leak(Box::new(change(reception)));
+                reception.listen(&listener);
             })
+        }
+
+        /// A client that has sent `request` and stays connected.
+        fn sending(&self, request: &[u8]) -> UnixStream {
+            let mut client = UnixStream::connect(&self.path).unwrap();
+            // Before the app can close its side: macOS refuses it afterwards.
+            client.set_read_timeout(Some(PATIENCE)).unwrap();
+            // The app may have nothing to do with it.
+            let _ = client.write_all(request);
+            client
+        }
+
+        fn assert_flushes(&self) {
+            on_flush_request(|| 3);
+            let client = self.sending(FLUSH_LIVE_MEETING_REQUEST);
+            client.shutdown(std::net::Shutdown::Write).unwrap();
+            assert_eq!(told(client), "3");
+        }
+
+        fn assert_shown(&self) {
+            self.shown
+                .recv_timeout(PATIENCE)
+                .expect("the window is raised");
         }
 
         fn command(&self, command: DictationCommand, format: OutputFormat) -> Ran {
@@ -467,6 +725,82 @@ mod tests {
             let ran = socket.command(DictationCommand::Dictate, format);
             ran.assert_failed(format, "failed", 1);
         }
+    }
+
+    /// Answers every command with `line`, as another program could.
+    fn assert_unreadable(line: &[u8], commands: &[DictationCommand]) {
+        let line = line.to_vec();
+        let socket = Socket::served_by(move |listener, _| {
+            for mut stream in listener.incoming().flatten() {
+                BufReader::new(&stream)
+                    .read_line(&mut String::new())
+                    .unwrap();
+                // The command hangs up on an endless line.
+                let _ = stream.write_all(&line);
+            }
+        });
+        for command in commands {
+            for format in EVERY_FORMAT {
+                socket
+                    .command(*command, format)
+                    .assert_failed(format, "failed", 1);
+            }
+        }
+    }
+
+    #[test]
+    fn an_answer_that_is_not_one_is_a_failure() {
+        let text = json!({"text": "mardi"});
+        let ended = json!({"active": true});
+        let error = json!({"code": -32006, "message": "", "data": {"code": "busy"}});
+        for answer in [
+            json!({}),
+            json!([]),
+            json!({"result": {}}),
+            json!({"jsonrpc": "2.0"}),
+            json!({"jsonrpc": "2.0", "id": 1, "result": {}}),
+            json!({"jsonrpc": "2.0", "id": 1, "result": null}),
+            json!({"jsonrpc": "2.0", "id": 1, "result": "mardi"}),
+            json!({"jsonrpc": "2.0", "id": 1, "error": {}}),
+            json!({"jsonrpc": "2.0", "id": 1, "error": {"code": 1, "message": ""}}),
+            json!({"jsonrpc": "2.0", "id": 2, "error": error}),
+            json!({"jsonrpc": "2.0", "error": error}),
+            json!({"id": 1, "error": error}),
+        ] {
+            assert_unreadable(format!("{answer}\n").as_bytes(), &EVERY_COMMAND);
+        }
+        for (result, commands) in [(&text, &EVERY_COMMAND[..1]), (&ended, &EVERY_COMMAND[1..])] {
+            for answer in [
+                json!({"id": 1, "result": result}),
+                json!({"jsonrpc": "1.0", "id": 1, "result": result}),
+                json!({"jsonrpc": "2.0", "result": result}),
+                json!({"jsonrpc": "2.0", "id": null, "result": result}),
+                json!({"jsonrpc": "2.0", "id": "1", "result": result}),
+                json!({"jsonrpc": "2.0", "id": 1, "result": result, "error": error}),
+                json!({"jsonrpc": "2.0", "id": 1, "result": result, "method": "dictation.state"}),
+            ] {
+                assert_unreadable(format!("{answer}\n").as_bytes(), commands);
+            }
+        }
+        let answers =
+            |result| format!("{}\n", json!({"jsonrpc": "2.0", "id": 1, "result": result}));
+        assert_unreadable(answers(&text).as_bytes(), &EVERY_COMMAND[1..]);
+        assert_unreadable(answers(&ended).as_bytes(), &EVERY_COMMAND[..1]);
+    }
+
+    #[test]
+    fn a_line_that_is_not_text_or_never_ends_is_a_failure() {
+        assert_unreadable(b"mardi\n", &EVERY_COMMAND);
+        assert_unreadable(b"{\"jsonrpc\":\"2.0\",\"id\"", &EVERY_COMMAND);
+        let result = |text: &[u8]| {
+            let (before, after) = (
+                &b"{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"text\":\""[..],
+                b"\"}}\n",
+            );
+            [before, text, after].concat()
+        };
+        assert_unreadable(&result(b"\xff"), &EVERY_COMMAND[..1]);
+        assert_unreadable(&result(&vec![b'a'; 16 << 20]), &EVERY_COMMAND[..1]);
     }
 
     #[test]
