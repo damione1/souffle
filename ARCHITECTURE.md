@@ -59,8 +59,9 @@ grep -rhoE '\.name\("[a-z-]+"' app/src app/souffle-slint/src | sort -u
 | `meeting-recorder` | `audio/recorder.rs` | Opus encoding of meeting audio when retention is on. |
 | `native-action-receiver` | `souffle-slint/src/main.rs` | Forwards `NativeAction`s from the backend onto the Slint event loop. |
 | `global-hotkey-events`, `tray-icon-events`, `tray-menu-events` | `native/shortcuts.rs`, `tray.rs` | Event loops of the shortcut and menu bar libraries. |
-| `single-instance-listener` | `native/single_instance.rs` | The local Unix socket: a second launch reopens the window, the MCP sidecar asks for a live meeting flush, and a dictation request goes to a thread of its own. |
-| `dictation-client`, `dictation-client-watch` | `dictation_client/server.rs` | One connection of another program: the first reads its request and is the only one to write to it, the second waits for it to hang up. At most eight connections at once. |
+| `single-instance-listener` | `native/single_instance.rs` | The local Unix socket. Accepts each client of the same user and hands it to a thread of its own. |
+| `single-instance-client` | `native/single_instance.rs` | One client: a second launch reopens the window, the MCP sidecar asks for a live meeting flush, and another program asks for a dictation. It has half a second to say which, and is the only thread to write to it. |
+| `dictation-client-watch` | `dictation_client/server.rs` | Waits for a program that dictates to hang up. At most eight programs at once. |
 | `apple-ai-helper` | `apple_intelligence/dictation_helper.rs` | The helper process that rewrites dictations: start, requests, deadline, idle stop. Started by the first dictation that is rewritten; `apple-ai-requests` and `apple-ai-answers` hold the two pipes of a running process. |
 | tokio runtime | `async_runtime.rs` | Two workers for the calendar, retention and update check schedulers, plus `spawn_blocking` for slow commands. |
 
@@ -127,8 +128,11 @@ There is one stop path. The Stop button, the toggle and hold shortcuts, the over
 
 `souffle --dictate` connects to the running app over the `single-instance-listener` socket and sends a JSON-RPC 2.0 request, one object per line. The connection stays open: it carries the states and the words heard so far, then the final text or an error.
 
-- **Permission.** `Permit::read` is the only way to build the proof a `ClientRequest` needs, and it reads the `external_dictation_enabled` setting for each request. Without it, the request never reaches the interface, which alone opens the microphone. The command checks nothing itself.
-- **Recipient.** `AppState::dictation_owner` ties a program to the one dictation that starts for it. The stop path takes it as the `Recipient` of the text, in place of the app in front. A program that leaves stays the recipient: its dictation stops, the text goes to the history, and nothing is pasted. A program can only stop or cancel a dictation that a program started.
+- **Permission.** `DictationClients::permit` is the only way to build the proof a `ClientRequest` needs, and it reads the `external_dictation_enabled` setting for each request. Without it, the request never reaches the interface, which alone starts a dictation. The command checks nothing itself.
+- **Withdrawal.** Switching the setting off counts at once, in memory, before it is saved. Every permit becomes void, every program still waiting gets `not_allowed`, wherever its dictation is, and the one in progress stops: its text goes to the history. If the save fails, the permission stays off until the app quits and the switch shows it off, but the next launch reads the stored value. Switching it on counts once it is saved.
+- **Microphone.** A dictation can still load a model, or wait for the capture thread, after its program is gone or no longer allowed. So `AudioCommand::Start` carries a `StillWanted`, which the capture thread checks right before it opens the microphone, and before it reopens one.
+- **Recipient.** `AppState::dictation_owner` ties a program to the one dictation that starts for it. The stop path takes it as the `Recipient` of the text, in place of the app in front. A program that leaves stays the recipient: its dictation stops, the text goes to the history, and nothing is pasted. A program can only stop or cancel a dictation that a program started. After a cancel or a sleep, it hears no other word, not even the last ones the engine still gives.
+- **Requests that wait.** The interface may be too busy to act on a stop or a cancel. After five seconds the program is told that it failed, and the request can no longer act: another dictation may be in progress by then. Until the interface has got to it, it keeps its place among the eight, so nothing piles up.
 - **No waiting.** The engine and the interface write into the mailbox of a `ClientDictation`, never to the socket. A slow program gets the latest words instead of every update, and one that stops reading for five seconds counts as gone.
 
 ### What survives a failure
