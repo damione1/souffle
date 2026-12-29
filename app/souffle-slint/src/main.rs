@@ -85,7 +85,7 @@ use slint::Model;
 use souffle_lib::app_events::{DictationFailure, PillHoldKind};
 use souffle_lib::audio::AudioInputDevice;
 use souffle_lib::calendar::CalendarEvent;
-use souffle_lib::commands::{PolishedDictation, SettingsSaveOutcome};
+use souffle_lib::commands::{DictationDrain, PolishedDictation, SettingsSaveOutcome};
 use souffle_lib::db::dictation::DictationRewrite;
 use souffle_lib::db::timeline::TimelineScope;
 use souffle_lib::dictation_client::{ClientFeed, ErrorCode, Phase};
@@ -3005,7 +3005,7 @@ fn default_meeting_title(messages: &i18n::MessageStrings, day: chrono::NaiveDate
     )
 }
 
-async fn stop_dictation(handle: AppHandle) -> Result<(), String> {
+async fn stop_dictation(handle: AppHandle) -> Result<DictationDrain, String> {
     souffle_lib::commands::stop_transcription(handle).await
 }
 
@@ -5197,6 +5197,8 @@ fn wire_callbacks(
                 }
                 let before_stop = handle.current_machine_state();
                 let stopped = stop_dictation(handle.clone()).await;
+                let drain_failed = stopped == Ok(DictationDrain::Failed);
+                let stopped = stopped.map(|_| ());
                 let raw_text = match stopped {
                     Ok(()) => read_live_dictation_text(weak.clone()).await,
                     Err(_) => String::new(),
@@ -5258,6 +5260,11 @@ fn wire_callbacks(
                     recipient.failed(DictationFailure::MicrophoneUnavailable);
                     say_dictation_failed(&handle, DictationFailure::MicrophoneUnavailable);
                     return;
+                }
+                // A program could not tell a truncated text from a whole one. The
+                // words heard still go to the history below.
+                if drain_failed {
+                    recipient.failed(DictationFailure::Unknown);
                 }
                 if interrupted {
                     recipient.interrupted();
@@ -5403,7 +5410,7 @@ fn wire_callbacks(
             // A cancelled dictation pastes nothing: the HUD goes with the
             // recording.
             drop(take_dictation_hud(&dictation_hud));
-            let result = stop_dictation(Arc::clone(&handle)).await;
+            let result = stop_dictation(Arc::clone(&handle)).await.map(|_| ());
             if let Err(error) = weak.upgrade_in_event_loop(move |window| {
                 stop_in_flight.store(false, Ordering::Release);
                 let ending = match &result {

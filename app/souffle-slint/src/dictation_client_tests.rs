@@ -11,6 +11,7 @@ use crossbeam_channel::Receiver;
 use serde_json::{Value, json};
 use slint::ComponentHandle;
 use souffle_lib::dictation_client::{ClientRequest, DictationServer, Host};
+use souffle_lib::engine::EngineError;
 use souffle_lib::engine::mock::MockEngine;
 use souffle_lib::frontmost::{FrontmostApp, FrontmostProcess};
 use souffle_lib::native::bridge::NativeAction;
@@ -566,6 +567,92 @@ fn a_dictation_without_a_word_is_nothing_heard() {
         assert_eq!(program.error(), "nothing_heard");
         assert_eq!(app.dictation.output.sent(), []);
         assert!(app.dictation.history().is_empty());
+    });
+}
+
+/// Its engine hears [`SPOKEN`] if anything is said, and fails on its last pass.
+fn app_failing_to_drain() -> App {
+    let engine = MockEngine::new()
+        .with_transcribe_response(Ok(vec![segment(SPOKEN, 0.0)]), 1)
+        .with_flush_response(Err(EngineError::InferenceError("no last pass".into())));
+    let app = App::new(engine);
+    let state = &app.dictation.state;
+    // As in the running app, which the engine tells that its session died.
+    state.engine_actor.attach_app(Arc::clone(state));
+    app
+}
+
+/// What a program is told of a dictation whose last pass fails.
+fn error_of_a_failed_drain(app: &App, speak: bool, stop: impl FnOnce()) -> String {
+    let at_rest = Arc::strong_count(&app.dictation.output);
+    let program = app.dictating();
+    if speak {
+        app.dictation.speak();
+    }
+    app.end(stop);
+    let error = program.error();
+    settle_until("the dictation is over", || {
+        Arc::strong_count(&app.dictation.output) == at_rest
+    });
+    assert_eq!(app.dictation.output.sent(), []);
+    error
+}
+
+#[test]
+fn a_program_is_not_given_the_words_heard_before_the_last_pass_failed() {
+    alone(|| {
+        let app = app_failing_to_drain();
+        let window = &app.dictation.window;
+        let error = error_of_a_failed_drain(&app, true, || window.invoke_stop_requested());
+        assert_eq!(error, "failed");
+        assert_eq!(app.dictation.history(), [SPOKEN]);
+        assert_eq!(window.get_dictation_recovery_text(), "");
+    });
+}
+
+#[test]
+fn a_last_pass_that_fails_is_not_nothing_heard() {
+    alone(|| {
+        let app = app_failing_to_drain();
+        let window = &app.dictation.window;
+        let error = error_of_a_failed_drain(&app, false, || window.invoke_stop_requested());
+        assert_eq!(error, "failed");
+        assert!(app.dictation.history().is_empty());
+    });
+}
+
+#[test]
+fn a_last_pass_that_fails_during_a_sleep_is_a_failure() {
+    alone(|| {
+        let app = app_failing_to_drain();
+        let error = error_of_a_failed_drain(&app, true, || app.dictation.sleep());
+        assert_eq!(error, "failed");
+        assert_eq!(app.dictation.history(), [SPOKEN]);
+        assert_eq!(app.dictation.window.get_dictation_recovery_text(), SPOKEN);
+    });
+}
+
+#[test]
+fn the_users_dictation_whose_last_pass_fails_is_pasted_as_heard() {
+    alone(|| {
+        for speak in [true, false] {
+            let app = app_failing_to_drain();
+            let at_rest = Arc::strong_count(&app.dictation.output);
+            app.dictation.act(NativeAction::ToggleDictation);
+            app.wait_for_the_start();
+            if speak {
+                app.dictation.speak();
+            }
+            app.end(|| app.dictation.act(NativeAction::ToggleDictation));
+            settle_until("the dictation is over", || {
+                Arc::strong_count(&app.dictation.output) == at_rest
+            });
+            let heard: &[&str] = if speak { &[SPOKEN] } else { &[] };
+            let pasted = heard.first().map(|text| Sent::Pasted((*text).into()));
+            assert_eq!(app.dictation.output.sent().first(), pasted.as_ref());
+            assert_eq!(app.dictation.history(), heard);
+            assert_eq!(app.dictation.window.get_dictation_recovery_text(), "");
+        }
     });
 }
 

@@ -251,12 +251,20 @@ pub async fn start_transcription_loading_model(
     Ok(())
 }
 
+/// Whether the engine got through all that was said before the stop.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DictationDrain {
+    Complete,
+    /// The last words may be missing.
+    Failed,
+}
+
 /// Stop streaming transcription.
 ///
 /// Awaits the drain so the frontend's assembled transcript (used for clipboard
-/// and dictation history) is complete before this resolves. The drain runs in
-/// `spawn_blocking`, so awaiting it does not freeze the window.
-pub async fn stop_transcription(state: Arc<AppState>) -> Result<(), String> {
+/// and dictation history) is as complete as it gets before this resolves. The
+/// drain runs in `spawn_blocking`, so awaiting it does not freeze the window.
+pub async fn stop_transcription(state: Arc<AppState>) -> Result<DictationDrain, String> {
     let current_state = state.current_machine_state()?;
     let is_dictation = matches!(current_state, AppStateMachine::RecordingDictation { .. });
     let is_stopping_dictation = matches!(
@@ -293,12 +301,19 @@ pub async fn stop_transcription(state: Arc<AppState>) -> Result<(), String> {
         crate::async_runtime::spawn_blocking(move || stop_pipeline_blocking(&actor, &audio))
             .await
             .map_err(|e| format!("Join stop task: {e}"))?;
-    if let Err(e) = stop_result {
+    if let Err(e) = &stop_result {
         warn!("Pipeline stop failed: {e}");
     }
 
     // Transition to Ready even if pipeline stop failed
-    state.apply_transition(StateAction::StopComplete)?;
+    let ended = state.apply_transition(StateAction::StopComplete)?;
+    // An engine whose session died just before the stop reached it has nothing
+    // left to drain, and answers that all went well.
+    let drain = if stop_result.is_err() || matches!(ended, AppStateMachine::Error { .. }) {
+        DictationDrain::Failed
+    } else {
+        DictationDrain::Complete
+    };
 
     // The last words of the final pass may have been held back by the
     // live-text throttle: show them now if the pill is still up for the
@@ -313,7 +328,7 @@ pub async fn stop_transcription(state: Arc<AppState>) -> Result<(), String> {
     }
 
     info!("Streaming transcription stopped");
-    Ok(())
+    Ok(drain)
 }
 
 /// Start meeting recording with live transcription.
@@ -686,7 +701,9 @@ pub fn finalize_recording_before_quit(state: &Arc<AppState>, budget: Duration) {
         }
         Ok(AppStateMachine::RecordingDictation { .. }) => {
             info!("Quit during a dictation: stopping it first");
-            stop_off_thread(|state| crate::async_runtime::block_on(stop_transcription(state)))
+            stop_off_thread(|state| {
+                crate::async_runtime::block_on(stop_transcription(state)).map(|_| ())
+            })
         }
         Ok(
             AppStateMachine::Idle
@@ -1231,7 +1248,7 @@ mod tests {
         use crate::engine::{TranscriptionEngine, default_transcription_profile};
         use crate::progress::ProgressChannel;
         use crate::state::{AppState, AudioCommand};
-        use crate::state_machine::{AppStateMachine, FailureSource};
+        use crate::state_machine::{AppStateMachine, FailureSource, StateAction};
 
         #[derive(Debug, Clone, Copy)]
         enum StartPath {
@@ -1462,6 +1479,71 @@ mod tests {
         #[test]
         fn a_resumed_meeting_that_dies_as_the_engine_answers_is_released() {
             assert_refused_start_is_released(StartPath::ResumedMeeting);
+        }
+
+        /// SOU-433: the engine is idle by the time the stop reaches it, and
+        /// answers that all went well.
+        #[test]
+        fn a_session_that_dies_as_it_is_stopped_was_not_drained() {
+            use super::super::{DictationDrain, stop_transcription};
+            for (dies, expected) in [
+                (false, DictationDrain::Complete),
+                (true, DictationDrain::Failed),
+            ] {
+                let mut fixture = Fixture::new();
+                // The stop waits for this capture thread before the engine.
+                let (commands, capture) = crossbeam_channel::bounded(0);
+                Arc::get_mut(&mut fixture.state).unwrap().audio_cmd_sender = commands;
+                let state = &fixture.state;
+                state
+                    .apply_transition(StateAction::StartDictation { session_id: 1 })
+                    .unwrap();
+
+                let stopped = Arc::clone(state);
+                let stop = std::thread::spawn(move || {
+                    crate::async_runtime::block_on(stop_transcription(stopped))
+                });
+                let deadline = Instant::now() + Duration::from_secs(5);
+                while !matches!(
+                    state.current_machine_state().unwrap(),
+                    AppStateMachine::Stopping { .. }
+                ) {
+                    assert!(Instant::now() < deadline, "the stop never began");
+                    std::thread::yield_now();
+                }
+                if dies {
+                    state
+                        .apply_transition(StateAction::Fail {
+                            source: FailureSource::Model,
+                            message: "engine gone".into(),
+                        })
+                        .unwrap();
+                }
+                assert!(matches!(
+                    capture.recv_timeout(Duration::from_secs(5)),
+                    Ok(AudioCommand::Stop)
+                ));
+                assert_eq!(stop.join().unwrap(), Ok(expected));
+            }
+        }
+
+        #[test]
+        fn a_stop_that_fails_was_not_drained() {
+            use super::super::{DictationDrain, stop_transcription};
+            let Fixture {
+                state,
+                commands,
+                audio: _audio,
+                _dir,
+            } = Fixture::new();
+            state
+                .apply_transition(StateAction::StartDictation { session_id: 1 })
+                .unwrap();
+            drop(commands);
+            assert_eq!(
+                crate::async_runtime::block_on(stop_transcription(state)),
+                Ok(DictationDrain::Failed)
+            );
         }
 
         /// SOU-389 AC5: nobody is there to speak after a sleep or a quit.
