@@ -1236,6 +1236,7 @@ mod tests {
         #[derive(Debug, Clone, Copy)]
         enum StartPath {
             Dictation,
+            DictationLoadingTheModel,
             NewMeeting,
             ResumedMeeting,
         }
@@ -1249,6 +1250,15 @@ mod tests {
                     match self {
                         Self::Dictation => {
                             super::super::start_transcription(state, channel, false).await
+                        }
+                        Self::DictationLoadingTheModel => {
+                            super::super::start_transcription_loading_model(
+                                state,
+                                default_transcription_profile().selection(),
+                                channel,
+                                false,
+                            )
+                            .await
                         }
                         Self::NewMeeting => {
                             super::super::start_meeting_recording(
@@ -1387,6 +1397,56 @@ mod tests {
             assert!(!fixture.state.capture_start.start_in_flight());
             assert!(!crate::commands::settings_capture_busy(&fixture.state).unwrap());
             assert!(fixture.state.meeting_accumulator.lock().unwrap().is_none());
+        }
+
+        /// Whether the capture thread would open the microphone for `path`,
+        /// before and after `leave`. `None` if it opens whatever happens.
+        fn opens(path: StartPath, fixture: &Fixture, leave: impl Fn()) -> Option<[bool; 2]> {
+            // Loading depends on the models of this Mac, and comes after the
+            // microphone.
+            if path.run(Arc::clone(&fixture.state)).is_ok() {
+                fixture.end_engine_session();
+            }
+            let wanted = fixture
+                .commands
+                .try_iter()
+                .find_map(|command| match command {
+                    AudioCommand::Start { wanted, .. } => Some(wanted),
+                    AudioCommand::Stop
+                    | AudioCommand::ConfirmStart { .. }
+                    | AudioCommand::Discard { .. }
+                    | AudioCommand::SetClamshellDevice(_)
+                    | AudioCommand::SetInputPolicy { .. }
+                    | AudioCommand::RefreshInputRoute => None,
+                })
+                .expect("the start got as far as capturing")?;
+            let before = wanted.check();
+            leave();
+            Some([before, wanted.check()])
+        }
+
+        /// SOU-433: the model can take seconds to load, during which a program
+        /// leaves or the user switches the setting off.
+        #[test]
+        fn every_start_for_a_program_leaves_the_microphone_closed_once_it_is_gone() {
+            let _guard = crate::audio::capture::status_test_support::LOCK
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner());
+            for path in [StartPath::Dictation, StartPath::DictationLoadingTheModel] {
+                let fixture = Fixture::new();
+                let owner = &fixture.state.dictation_owner;
+                let (program, leave) = crate::dictation_client::asked_by_a_program();
+                assert_eq!(owner.start_for(program, || drop(owner.begin())), Ok(()));
+                assert_eq!(
+                    opens(path, &fixture, leave),
+                    Some([true, false]),
+                    "{path:?}"
+                );
+
+                let fixture = Fixture::new();
+                fixture.state.dictation_owner.begin();
+                assert_eq!(opens(path, &fixture, || {}), None, "{path:?}, by the user");
+            }
         }
 
         #[test]

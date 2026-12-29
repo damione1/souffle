@@ -4931,10 +4931,10 @@ mod worker_survival_tests {
     /// The start of a program's dictation, and a function that makes the program
     /// leave.
     fn start_for_a_program(session_id: u64) -> (AudioCommand, impl Fn() + Send + 'static) {
-        let (still_wanted, leave) = crate::dictation_client::asked_by_a_program();
+        let (program, leave) = crate::dictation_client::asked_by_a_program();
         let mut command = start(session_id);
         if let AudioCommand::Start { wanted, .. } = &mut command {
-            *wanted = Some(still_wanted);
+            *wanted = Some(program.still_wanted());
         }
         (command, leave)
     }
