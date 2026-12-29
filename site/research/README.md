@@ -36,7 +36,8 @@ Copy the files of `synthetic-speech-benchmark/` and replace the content.
    The record in `tests/published/` keeps the fingerprint of the numbers and every
    visible line. Commit it.
 5. Update the sentence about work in progress (`ongoing` in
-   `i18n/locales/<code>/research.json`).
+   `i18n/locales/<code>/research.json`), or remove it in each language when
+   nothing is in progress.
 
 ## Correct a published study
 

@@ -1,0 +1,135 @@
+{
+ "read": "2026-12-28",
+ "sources": {
+  "cohere": {
+   "url": "https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano",
+   "version": "d99838e261282b5198596c33d7a106ca66230ff0"
+  },
+  "moondream": {
+   "url": "https://huggingface.co/moondream/parakeet-ultra",
+   "version": "73175eb7aeb0d82f1e2a6b53b3aabc10a90bcd0b"
+  },
+  "nvidia": {
+   "url": "https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3",
+   "version": "541d1f99c6b0c3cd0b11a95167540bb8edefd82b"
+  }
+ },
+ "rates": {
+  "nano": {
+   "en": {
+    "cohere": 3.95
+   },
+   "fr": {
+    "cohere": 4.31
+   },
+   "de": {
+    "cohere": 3.68
+   },
+   "es": {
+    "cohere": 2.68
+   },
+   "it": {
+    "cohere": 1.73
+   },
+   "pt-BR": {
+    "cohere": 3.55
+   },
+   "nl": {
+    "cohere": 4.8
+   },
+   "pl": {
+    "cohere": 5.44
+   }
+  },
+  "parakeet-ultra": {
+   "en": {
+    "cohere": 4.18,
+    "moondream": 3.55
+   },
+   "fr": {
+    "cohere": 4.34,
+    "moondream": 4.32
+   },
+   "de": {
+    "cohere": 4.35,
+    "moondream": 3.61
+   },
+   "es": {
+    "cohere": 2.79,
+    "moondream": 2.72
+   },
+   "it": {
+    "cohere": 2.12,
+    "moondream": 2
+   },
+   "pt-BR": {
+    "cohere": 3.84,
+    "moondream": 3.96
+   },
+   "nl": {
+    "cohere": 6.57,
+    "moondream": 5.46
+   },
+   "pl": {
+    "cohere": 5.93,
+    "moondream": 5.54
+   },
+   "uk": {
+    "moondream": 4.75
+   },
+   "ru": {
+    "moondream": 5.21
+   }
+  },
+  "parakeet-v3-nouveau": {
+   "en": {
+    "cohere": 4.84,
+    "moondream": 4.25,
+    "nvidia": 4.85
+   },
+   "fr": {
+    "cohere": 4.81,
+    "moondream": 4.81,
+    "nvidia": 5.15
+   },
+   "de": {
+    "cohere": 5.01,
+    "moondream": 4.13,
+    "nvidia": 5.04
+   },
+   "es": {
+    "cohere": 3.43,
+    "moondream": 3.12,
+    "nvidia": 3.45
+   },
+   "it": {
+    "cohere": 2.75,
+    "moondream": 2.61,
+    "nvidia": 3
+   },
+   "pt-BR": {
+    "cohere": 4.6,
+    "moondream": 4.65,
+    "nvidia": 4.76
+   },
+   "nl": {
+    "cohere": 7.49,
+    "moondream": 6.18,
+    "nvidia": 7.48
+   },
+   "pl": {
+    "cohere": 7.14,
+    "moondream": 6.7,
+    "nvidia": 7.31
+   },
+   "uk": {
+    "moondream": 5.94,
+    "nvidia": 6.79
+   },
+   "ru": {
+    "moondream": 5.91,
+    "nvidia": 5.51
+   }
+  }
+ }
+}

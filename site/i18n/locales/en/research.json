@@ -4,7 +4,6 @@
   "h1": "Research",
   "lede": "We measure speech recognition models that run on your own computer. The results, the method and the limits are public, and you do not need Soufflé to use them.",
   "studies": "Published studies",
-  "ongoing": "In progress: the accuracy of the same models on recordings of real people, from the public FLEURS dataset.",
   "findings": "Main results",
   "dataset": "Data used",
   "topics": "Topics",
@@ -23,7 +22,7 @@
   },
   "roles": {
     "h": "Benchmark or study?",
-    "p": "The Benchmark helps you choose a model, with the latest published results. A study is dated. It explains one experiment: its question, its method and what it cannot say."
+    "p": "The Benchmark helps you choose a model, with the results of the study on synthetic voices. A study is dated. It explains one experiment: its question, its method and what it cannot say."
   },
   "who": {
     "h": "Who makes these studies",

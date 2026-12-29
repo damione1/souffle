@@ -4,7 +4,6 @@
   "h1": "Recherche",
   "lede": "Nous mesurons des modèles de reconnaissance vocale qui tournent sur votre ordinateur. Les résultats, la méthode et les limites sont publics, et vous n'avez pas besoin de Soufflé pour vous en servir.",
   "studies": "Études publiées",
-  "ongoing": "En cours : la justesse des mêmes modèles sur des enregistrements de vraies personnes, avec le jeu de données public FLEURS.",
   "findings": "Résultats principaux",
   "dataset": "Données utilisées",
   "topics": "Sujets",
@@ -23,7 +22,7 @@
   },
   "roles": {
     "h": "Benchmark ou étude ?",
-    "p": "Le Benchmark vous aide à choisir un modèle, avec les derniers résultats publiés. Une étude est datée. Elle explique une expérience : sa question, sa méthode et ce qu'elle ne peut pas dire."
+    "p": "Le Benchmark vous aide à choisir un modèle, avec les résultats de l'étude sur voix synthétiques. Une étude est datée. Elle explique une expérience : sa question, sa méthode et ce qu'elle ne peut pas dire."
   },
   "who": {
     "h": "Qui fait ces études",
