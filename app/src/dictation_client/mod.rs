@@ -6,19 +6,34 @@
 //! own, [`session`] carries one dictation between the app and its program, and
 //! [`command`] is the `souffle --dictate` side.
 
+mod clients;
 pub(crate) mod command;
 mod owner;
-mod permit;
 pub(crate) mod place;
 mod protocol;
+mod reply;
 pub(crate) mod server;
 mod session;
 
+pub use clients::{Consent, DictationClients, Permit};
 pub use owner::DictationOwner;
-pub use permit::Permit;
 pub use protocol::{ErrorCode, Phase};
-pub use server::{ClientReply, DictationServer, Host};
-pub use session::{ClientDictation, ClientFeed, DictationId};
+pub use reply::ClientReply;
+pub use server::{DictationServer, Host};
+pub use session::{ClientDictation, ClientFeed, DictationId, StillWanted};
+
+/// For the capture thread's tests: whether a program still waits for its
+/// dictation, and a function that makes it leave. The dictation lasts as long
+/// as that function does.
+#[cfg(test)]
+pub(crate) fn asked_by_a_program() -> (StillWanted, impl Fn() + Send + 'static) {
+    let (dictation, mailbox) = ClientDictation::open();
+    let (wanted, leaver) = (dictation.still_wanted(), mailbox.leaver());
+    (wanted, move || {
+        let _asked = &dictation;
+        leaver.leave();
+    })
+}
 
 /// What a program asks of the interface, which alone starts and ends
 /// dictations. No variant that acts can be built without a [`Permit`].

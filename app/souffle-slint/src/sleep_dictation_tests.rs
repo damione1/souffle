@@ -53,7 +53,7 @@ pub(crate) struct Dictation {
     pub(crate) output: Arc<FakeOutput>,
     /// Kept open: a stop fails once the capture thread is gone.
     pub(crate) capture: crossbeam_channel::Receiver<AudioCommand>,
-    _dir: tempfile::TempDir,
+    dir: tempfile::TempDir,
 }
 
 impl Dictation {
@@ -103,15 +103,14 @@ impl Dictation {
         let window = main_window();
         let dir = tempfile::tempdir().unwrap();
         let db = souffle_lib::db::Database::open(&dir.path().join("sleep.db")).unwrap();
-        AppSettings {
+        let settings = AppSettings {
             auto_paste: true,
             feedback_sounds_enabled: false,
             dictation_polish_enabled: false,
             filler_removal: false,
             ..AppSettings::default()
-        }
-        .save(&db)
-        .unwrap();
+        };
+        settings.save(&db).unwrap();
         let (microphone, audio) = crossbeam_channel::unbounded();
         let engine = Mutex::new(Some(engine));
         let actor = souffle_lib::pipeline::EngineActorHandle::spawn(
@@ -135,8 +134,7 @@ impl Dictation {
         *state.machine.lock().unwrap() = AppStateMachine::Ready { profile };
         let state = Arc::new(state);
 
-        let cache =
-            crate::settings_values::SettingsCache::with_observed(&window, Default::default());
+        let cache = crate::settings_values::SettingsCache::with_observed(&window, settings);
         let io = crate::settings_io::SettingsIoCoordinator::new(Arc::clone(&state), cache.clone());
         let live: crate::LiveTranscriptState =
             Arc::new(Mutex::new(crate::live_transcript::LiveTranscript::new()));
@@ -159,7 +157,7 @@ impl Dictation {
             starts: Rc::default(),
             output,
             capture,
-            _dir: dir,
+            dir,
         }
     }
 
@@ -170,7 +168,7 @@ impl Dictation {
         });
     }
 
-    fn send_speech(&self) {
+    pub(crate) fn send_speech(&self) {
         self.microphone
             .send(AudioMessage::Chunk(AudioChunk {
                 queue_permit: None,
@@ -229,11 +227,18 @@ impl Dictation {
     }
 
     /// Plays the capture thread: a stop ends the audio of the open session.
-    pub(crate) fn wait_for_the_microphone_to_close(&self) {
+    /// Returns whether the microphone had opened for it.
+    pub(crate) fn wait_for_the_microphone_to_close(&self) -> bool {
         let open = Cell::new(None);
+        let opened = Cell::new(false);
         settle_until("the microphone closes", || {
             match self.capture.try_recv() {
-                Ok(AudioCommand::Start { session_id, .. }) => open.set(Some(session_id)),
+                Ok(AudioCommand::Start {
+                    session_id, wanted, ..
+                }) => {
+                    open.set(Some(session_id));
+                    opened.set(wanted.is_none_or(|wanted| wanted.check()));
+                }
                 Ok(AudioCommand::Stop) => {
                     if let Some(session_id) = open.take() {
                         self.finish_the_drain(session_id);
@@ -251,6 +256,14 @@ impl Dictation {
             }
             false
         });
+        opened.get()
+    }
+
+    pub(crate) fn sql(&self, sql: &str) {
+        rusqlite::Connection::open(self.dir.path().join("sleep.db"))
+            .unwrap()
+            .execute_batch(sql)
+            .unwrap();
     }
 
     pub(crate) fn wait_for_the_view_to_close(&self) {
@@ -578,7 +591,7 @@ fn an_escape_during_the_start_closes_the_microphone_and_pastes_nothing() {
             }
             dictation.act(NativeAction::CancelDictation);
 
-            dictation.wait_for_the_microphone_to_close();
+            assert!(dictation.wait_for_the_microphone_to_close());
             dictation.wait_for_the_view_to_close();
             settle_until("every task of the dictation is over", || {
                 Arc::strong_count(&dictation.state) == at_rest

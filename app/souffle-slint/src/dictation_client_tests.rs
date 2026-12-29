@@ -10,7 +10,7 @@ use std::sync::Arc;
 use crossbeam_channel::Receiver;
 use serde_json::{Value, json};
 use slint::ComponentHandle;
-use souffle_lib::dictation_client::{ClientRequest, DictationServer, Host, Permit};
+use souffle_lib::dictation_client::{ClientRequest, DictationServer, Host};
 use souffle_lib::engine::mock::MockEngine;
 use souffle_lib::frontmost::{FrontmostApp, FrontmostProcess};
 use souffle_lib::native::bridge::NativeAction;
@@ -41,11 +41,11 @@ impl App {
     /// As installed, and as updated.
     fn refusing_programs(engine: MockEngine) -> Self {
         let dictation = Dictation::at_rest(engine);
-        let db = Arc::clone(&dictation.state.db);
         let (weak, state) = (dictation.window.as_weak(), Arc::clone(&dictation.state));
+        let app = Arc::clone(&state);
         let server: &'static DictationServer = Box::leak(Box::default());
         server.set_host(Host::new(
-            move || Permit::read(&db),
+            move || app.dictation_clients.permit(&app.db),
             move |request| {
                 let state = Arc::clone(&state);
                 weak.upgrade_in_event_loop(move |window| {
@@ -105,16 +105,24 @@ fn allow_programs(dictation: &Dictation) {
 /// A program asking for a dictation, and its requests, which wait for the test
 /// to hand them to the app.
 fn asking(dictation: &Dictation) -> (Program, impl Fn() -> ClientRequest + use<>) {
+    asking_for(dictation, "dictation.start", DictationServer::new())
+}
+
+fn asking_for(
+    dictation: &Dictation,
+    method: &str,
+    server: DictationServer,
+) -> (Program, impl Fn() -> ClientRequest + use<>) {
     allow_programs(dictation);
-    let db = Arc::clone(&dictation.state.db);
+    let app = Arc::clone(&dictation.state);
     let (submit, submitted) = crossbeam_channel::unbounded();
-    let server: &'static DictationServer = Box::leak(Box::default());
+    let server: &'static DictationServer = Box::leak(Box::new(server));
     server.set_host(Host::new(
-        move || Permit::read(&db),
+        move || app.dictation_clients.permit(&app.db),
         move |request| submit.send(request).unwrap(),
     ));
-    let start = b"{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"dictation.start\"}\n";
-    let program = Program::reading(server.connect(start));
+    let request = json!({"jsonrpc": "2.0", "id": 1, "method": method});
+    let program = Program::reading(server.connect(format!("{request}\n").as_bytes()));
     (program, move || {
         submitted
             .recv_timeout(std::time::Duration::from_secs(10))
@@ -175,6 +183,15 @@ impl Program {
         let answer = self.answer();
         let code = answer["error"]["data"]["code"].as_str();
         code.unwrap_or_else(|| panic!("no error: {answer}")).into()
+    }
+
+    /// As [`Self::error`], for a dictation that ended before [`LAST_WORDS`]:
+    /// the engine still had them to give.
+    fn error_without_the_last_words(self, code: &str) {
+        let told = Value::Array(self.conversation());
+        let answer = told.as_array().unwrap().last().expect("an answer");
+        assert_eq!(answer["error"]["data"]["code"], code, "{told}");
+        assert!(!told.to_string().contains(LAST_WORDS), "{told}");
     }
 }
 
@@ -260,7 +277,7 @@ fn a_program_that_leaves_ends_its_dictation_which_stays_in_the_history() {
 
 /// AC4: its departure is a stop, kept until the start settles.
 #[test]
-fn a_program_that_leaves_during_the_start_closes_the_microphone() {
+fn a_program_that_leaves_during_the_start_opens_no_microphone() {
     alone(|| {
         let dictation = Dictation::at_rest(MockEngine::new());
         let (program, next_request) = asking(&dictation);
@@ -270,7 +287,8 @@ fn a_program_that_leaves_during_the_start_closes_the_microphone() {
         dictation.act(NativeAction::DictationClient(next_request()));
         assert!(dictation.window.get_recording_stop_pending());
 
-        dictation.wait_for_the_microphone_to_close();
+        let opened = dictation.wait_for_the_microphone_to_close();
+        assert!(!opened, "nobody waits for this dictation");
         dictation.wait_for_the_view_to_close();
         assert_eq!(dictation.output.sent(), []);
         assert!(dictation.history().is_empty());
@@ -434,9 +452,86 @@ fn a_cancelled_dictation_reaches_nobody() {
             let program = app.dictating();
             app.dictation.speak();
             app.end(|| cancel(&app));
-            assert_eq!(program.error(), "cancelled", "{way}");
+            program.error_without_the_last_words("cancelled");
             assert_eq!(app.dictation.output.sent(), [], "{way}");
             assert!(app.dictation.history().is_empty(), "{way}");
+        }
+    });
+}
+
+/// The interface no longer holds the program by then: the stop has taken it.
+#[test]
+fn a_sleep_during_the_last_words_keeps_them_from_the_program() {
+    alone(|| {
+        let app = App::new(hearing_engine());
+        let program = app.dictating();
+        app.dictation.speak();
+        let session = app.dictation.session();
+        app.dictation.window.invoke_stop_requested();
+        app.dictation.wait_for_the_drain();
+        app.dictation.sleep();
+        app.dictation.finish_the_drain(session);
+        app.dictation.wait_for_the_view_to_close();
+        program.error_without_the_last_words("interrupted");
+        assert_eq!(app.dictation.history(), [ALL_WORDS]);
+    });
+}
+
+/// The cancelled dictation still has to start before it can end.
+#[test]
+fn a_program_that_cancels_during_the_start_leaves_the_users_next_dictation_alone() {
+    alone(|| {
+        let dictation = Dictation::at_rest(hearing_twice());
+        let (program, next_request) = asking(&dictation);
+        dictation.act(NativeAction::DictationClient(next_request()));
+        assert!(dictation.window.get_recording_starting());
+        dictation.act(NativeAction::StopDictation);
+        dictation.act(NativeAction::ToggleDictation);
+        let (canceller, cancel) =
+            asking_for(&dictation, "dictation.cancel", DictationServer::new());
+        dictation.act(NativeAction::DictationClient(cancel()));
+        assert_eq!(canceller.answer()["result"], json!({"active": true}));
+
+        let opened = dictation.wait_for_the_microphone_to_close();
+        assert!(!opened, "the dictation was cancelled first");
+        program.error_without_the_last_words("cancelled");
+
+        let window = &dictation.window;
+        settle_until("the user's dictation has started", || {
+            window.get_recording_mode() == RecordingMode::Dictation
+                && !window.get_recording_starting()
+                && !dictation.state.next_dictation.is_previous_ending()
+        });
+        dictation.speak();
+        dictation.act(NativeAction::ToggleDictation);
+        assert!(dictation.wait_for_the_microphone_to_close());
+        dictation.wait_for_the_view_to_close();
+        settle_until("the text is pasted", || !dictation.output.sent().is_empty());
+        assert_eq!(dictation.output.sent()[0], Sent::Pasted(ALL_WORDS.into()));
+        assert_eq!(dictation.history(), [ALL_WORDS]);
+    });
+}
+
+/// The interface was busy for longer than the program could wait.
+#[test]
+fn a_stop_or_a_cancel_given_up_does_not_end_the_next_dictation() {
+    alone(|| {
+        for method in ["dictation.stop", "dictation.cancel"] {
+            let app = App::new(hearing_twice());
+            let first = app.dictating();
+            let hasty = DictationServer::giving_up_after(std::time::Duration::ZERO);
+            let (program, late_request) = asking_for(&app.dictation, method, hasty);
+            assert_eq!(program.error(), "failed", "{method}");
+            app.dictation.speak();
+            app.end(|| app.dictation.window.invoke_stop_requested());
+            assert_eq!(first.text(), ALL_WORDS);
+
+            let second = app.dictating();
+            app.dictation
+                .act(NativeAction::DictationClient(late_request()));
+            app.dictation.speak();
+            app.end(|| app.dictation.window.invoke_stop_requested());
+            assert_eq!(second.text(), ALL_WORDS, "{method}");
         }
     });
 }
@@ -482,7 +577,7 @@ fn a_dictation_the_sleep_interrupts_is_an_error_for_its_program() {
         let program = app.dictating();
         app.dictation.speak();
         app.end(|| app.dictation.sleep());
-        assert_eq!(program.error(), "interrupted");
+        program.error_without_the_last_words("interrupted");
         assert_eq!(
             app.dictation.window.get_dictation_recovery_text(),
             ALL_WORDS
@@ -539,6 +634,196 @@ fn a_dictation_that_cannot_start_says_why_and_frees_the_app() {
     });
 }
 
+fn switch(dictation: &Dictation, enabled: bool) {
+    let window = &dictation.window;
+    window.invoke_settings_external_dictation_enabled_changed(enabled);
+}
+
+/// AC7: the requests were allowed when they were made.
+#[test]
+fn requests_waiting_when_the_setting_is_switched_off_do_nothing() {
+    alone(|| {
+        let dictation = Dictation::at_rest(MockEngine::new());
+        let (start, start_request) = asking(&dictation);
+        let (start_request, ends) = (
+            start_request(),
+            ["dictation.stop", "dictation.cancel"].map(|method| {
+                let (program, request) = asking_for(&dictation, method, DictationServer::new());
+                (program, request())
+            }),
+        );
+        switch(&dictation, false);
+        assert_eq!(start.error(), "not_allowed");
+        dictation.act(NativeAction::DictationClient(start_request));
+        for (program, request) in ends {
+            dictation.act(NativeAction::DictationClient(request));
+            assert_eq!(program.error(), "not_allowed");
+        }
+        assert_eq!(dictation.window.get_recording_mode(), RecordingMode::Idle);
+        assert!(dictation.capture.is_empty());
+    });
+}
+
+/// AC7: the start is on its way to the capture thread.
+#[test]
+fn switching_the_setting_off_during_the_start_keeps_the_microphone_closed() {
+    alone(|| {
+        let dictation = Dictation::at_rest(MockEngine::new());
+        let (program, next_request) = asking(&dictation);
+        dictation.act(NativeAction::DictationClient(next_request()));
+        assert!(dictation.window.get_recording_starting());
+        switch(&dictation, false);
+
+        let opened = dictation.wait_for_the_microphone_to_close();
+        assert!(!opened, "the setting is off");
+        assert_eq!(program.error(), "not_allowed");
+        dictation.wait_for_the_view_to_close();
+        assert_eq!(dictation.output.sent(), []);
+        assert!(dictation.history().is_empty());
+    });
+}
+
+/// AC7: the text stays the user's, in the history.
+#[test]
+fn switching_the_setting_off_ends_a_programs_dictation_without_its_text() {
+    alone(|| {
+        let app = App::new(hearing_twice());
+        let at_rest = Arc::strong_count(&app.dictation.output);
+        let program = app.dictating();
+        app.dictation.speak();
+        let session = app.dictation.session();
+        switch(&app.dictation, false);
+        app.dictation.wait_for_the_drain();
+        // Without waiting for the engine.
+        program.error_without_the_last_words("not_allowed");
+        app.dictation.finish_the_drain(session);
+        app.dictation.wait_for_the_view_to_close();
+        settle_until("the dictation is over", || {
+            Arc::strong_count(&app.dictation.output) == at_rest
+        });
+        assert_eq!(app.dictation.history(), [ALL_WORDS]);
+        assert_eq!(app.dictation.output.sent(), []);
+
+        app.dictation.act(NativeAction::ToggleDictation);
+        app.wait_for_the_start();
+        switch(&app.dictation, false);
+        app.dictation.speak();
+        app.end(|| app.dictation.act(NativeAction::ToggleDictation));
+        settle_until("the user's own text is pasted", || {
+            !app.dictation.output.sent().is_empty()
+        });
+        assert_eq!(
+            app.dictation.output.sent()[0],
+            Sent::Pasted(ALL_WORDS.into())
+        );
+    });
+}
+
+/// AC7: the recording was over, its text was still being prepared.
+#[test]
+fn switching_the_setting_off_before_the_answer_withholds_the_text() {
+    alone(|| {
+        let dictation = Dictation::at_rest(MockEngine::new());
+        let (program, next_request) = asking(&dictation);
+        let ClientRequest::Start(_, asked) = next_request() else {
+            panic!("not a start");
+        };
+        switch(&dictation, false);
+        souffle_lib::async_runtime::block_on(crate::finalize_dictation(
+            Arc::clone(&dictation.state),
+            ALL_WORDS.into(),
+            FrontmostApp {
+                process: FrontmostProcess::Unknown,
+                name: None,
+            },
+            None,
+            Recipient::Program(asked),
+            dictation.state.system_sleep.mark(),
+            &*dictation.output,
+        ))
+        .unwrap();
+        assert_eq!(program.error(), "not_allowed");
+        assert_eq!(dictation.output.sent(), []);
+        assert_eq!(dictation.history(), [ALL_WORDS]);
+    });
+}
+
+/// Off holds until the app quits, and the switch says so. The next launch can
+/// only read what is stored, which the save error is about.
+#[test]
+fn switching_the_setting_off_counts_even_if_it_cannot_be_saved() {
+    alone(|| {
+        let app = App::new(MockEngine::new());
+        let window = &app.dictation.window;
+        for change in ["INSERT", "UPDATE"] {
+            app.dictation.sql(&format!(
+                "CREATE TRIGGER refuse_{change} BEFORE {change} ON settings
+                 BEGIN SELECT RAISE(ABORT, 'refused by the test'); END"
+            ));
+        }
+        switch(&app.dictation, false);
+        settle_until("the save fails", || {
+            !window.get_settings_save_error().is_empty()
+        });
+        assert!(window.get_settings_external_dictation_withdrawn());
+        assert_eq!(app.program("dictation.start").error(), "not_allowed");
+        assert!(app.dictation.capture.is_empty());
+
+        app.dictation
+            .sql("DROP TRIGGER refuse_INSERT; DROP TRIGGER refuse_UPDATE;");
+        switch(&app.dictation, true);
+        let state = &app.dictation.state;
+        settle_until("the setting is saved", || {
+            !state.dictation_clients.is_withdrawn()
+        });
+        assert!(!window.get_settings_external_dictation_withdrawn());
+        app.dictating();
+    });
+}
+
+/// Its cleanup asks for no permission. The setting is off in the database only,
+/// as another writer would leave it.
+#[test]
+fn a_program_that_leaves_ends_its_dictation_with_the_setting_off() {
+    alone(|| {
+        let app = App::new(hearing_engine());
+        let program = app.dictating();
+        app.dictation.speak();
+        app.dictation
+            .sql("UPDATE settings SET value = 'false' WHERE key = 'external_dictation_enabled'");
+        assert_eq!(app.program("dictation.stop").error(), "not_allowed");
+        app.end(|| program.leave());
+        assert_eq!(app.dictation.history(), [ALL_WORDS]);
+        assert_eq!(app.dictation.output.sent(), []);
+    });
+}
+
+#[test]
+fn a_program_hears_the_words_as_the_dictionary_writes_them() {
+    alone(|| {
+        let app = App::new(hearing_engine());
+        let db = &app.dictation.state.db;
+        db.add_dictionary_entry("Voigt", Some("voit"), None)
+            .unwrap();
+        let program = app.dictating();
+        let session = app.dictation.session();
+        app.dictation.send_speech();
+        settle_until("the first words are shown", || {
+            !app.dictation.window.get_live_text().is_empty()
+        });
+        app.dictation.window.invoke_stop_requested();
+        app.dictation.wait_for_the_drain();
+        app.dictation.finish_the_drain(session);
+        let told = program.conversation();
+        let partial = told
+            .iter()
+            .find(|message| message["method"] == "dictation.partial")
+            .expect("a partial text");
+        assert_eq!(partial["params"]["confirmed"], "on se Voigt");
+        assert_eq!(told.last().unwrap()["result"]["text"], "on se Voigt mardi");
+    });
+}
+
 /// AC7, down to the capture thread. The switch in Settings opens the door, and
 /// closes it again.
 #[test]
@@ -552,7 +837,8 @@ fn the_microphone_stays_closed_until_the_user_allows_other_programs() {
         assert!(app.dictation.capture.is_empty());
         assert_eq!(window.get_recording_mode(), RecordingMode::Idle);
 
-        let allowed = || Permit::read(&app.dictation.state.db).is_some();
+        let state = &app.dictation.state;
+        let allowed = || state.dictation_clients.permit(&state.db).is_some();
         window.invoke_settings_external_dictation_enabled_changed(true);
         settle_until("the setting is saved", allowed);
         assert!(window.get_settings_external_dictation_enabled());

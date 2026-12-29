@@ -4,28 +4,29 @@
 //! their text goes elsewhere: see `Recipient`. A program acts on the
 //! dictations programs started, never on the user's own nor on a meeting.
 
-use souffle_lib::dictation_client::{ClientDictation, ClientRequest, ErrorCode};
+use std::rc::Rc;
 
+use slint::ComponentHandle;
+use souffle_lib::commands::SettingsSaveLane;
+use souffle_lib::dictation_client::{ClientDictation, ClientRequest, ErrorCode, Permit};
+
+use crate::settings_io::SettingsIoCoordinator;
+use crate::settings_values::{SettingsCommitStatus, save_outcome_commit_status};
 use crate::{AppHandle, MainWindow, RecordingMode};
 
 /// `NativeAction::DictationClient`.
 pub fn requested(window: &MainWindow, handle: &AppHandle, request: ClientRequest) {
     match request {
         ClientRequest::Start(_, program) => start(window, handle, program),
-        ClientRequest::Stop(_, reply) => {
-            let active = is_recording_for_a_program(window, handle);
-            if active {
-                stop(window, handle);
-            }
-            reply.send(active);
+        ClientRequest::Stop(permit, reply) => {
+            reply.answer(|| end(window, handle, &permit, |_| stop(window, handle)))
         }
-        ClientRequest::Cancel(_, reply) => {
-            let active = is_recording_for_a_program(window, handle);
-            if active {
-                window.invoke_cancel_dictation_requested();
-            }
-            reply.send(active);
-        }
+        ClientRequest::Cancel(permit, reply) => reply.answer(|| {
+            end(window, handle, &permit, |program| {
+                cancel(window, handle, program);
+            })
+        }),
+        // Needs no permit: it only closes the microphone.
         ClientRequest::Left(program) => {
             if handle.dictation_owner.is_current(program) {
                 stop(window, handle);
@@ -35,8 +36,8 @@ pub fn requested(window: &MainWindow, handle: &AppHandle, request: ClientRequest
 }
 
 fn start(window: &MainWindow, handle: &AppHandle, program: ClientDictation) {
-    // Its departure may have come first, with nothing to stop yet.
-    if program.has_left() {
+    // It left, or the user switched the setting off, before the app got here.
+    if program.is_over() {
         return;
     }
     let recording = window.get_recording_mode() != RecordingMode::Idle
@@ -55,9 +56,28 @@ fn start(window: &MainWindow, handle: &AppHandle, program: ClientDictation) {
     }
 }
 
-fn is_recording_for_a_program(window: &MainWindow, handle: &AppHandle) -> bool {
-    window.get_recording_mode() == RecordingMode::Dictation
-        && handle.dictation_owner.current().is_some()
+fn end(
+    window: &MainWindow,
+    handle: &AppHandle,
+    permit: &Permit,
+    end: impl FnOnce(&ClientDictation),
+) -> Result<bool, ErrorCode> {
+    if !permit.is_valid() {
+        return Err(ErrorCode::NotAllowed);
+    }
+    let program = in_progress(window, handle);
+    if let Some(program) = &program {
+        end(program);
+    }
+    Ok(program.is_some())
+}
+
+/// The program of the dictation in progress, unless it is the user's own.
+fn in_progress(window: &MainWindow, handle: &AppHandle) -> Option<ClientDictation> {
+    handle
+        .dictation_owner
+        .current()
+        .filter(|_| window.get_recording_mode() == RecordingMode::Dictation)
 }
 
 /// A second stop would call off the dictation the user already asked for next.
@@ -65,4 +85,51 @@ fn stop(window: &MainWindow, handle: &AppHandle) {
     if !handle.next_dictation.is_previous_ending() {
         window.invoke_stop_requested();
     }
+}
+
+/// Likewise when the dictation still has to start before it can stop: that stop
+/// then discards it.
+fn cancel(window: &MainWindow, handle: &AppHandle, program: &ClientDictation) {
+    program.call_off();
+    if !handle.next_dictation.is_previous_ending() {
+        window.invoke_cancel_dictation_requested();
+    }
+}
+
+/// The switch in Settings. Off counts at once, and stays off until the app quits
+/// even if it cannot be saved. On counts once it is saved.
+pub fn wire_switch(window: &MainWindow, handle: &AppHandle, io: &Rc<SettingsIoCoordinator>) {
+    let (weak, handle, io) = (window.as_weak(), handle.clone(), Rc::clone(io));
+    window.on_settings_external_dictation_enabled_changed(move |enabled| {
+        let Some(window) = weak.upgrade() else {
+            return;
+        };
+        let consent = enabled.then(|| handle.dictation_clients.consent());
+        if !enabled {
+            handle.dictation_clients.withdraw();
+            if in_progress(&window, &handle).is_some() {
+                stop(&window, &handle);
+            }
+        }
+        window.set_settings_external_dictation_enabled(enabled);
+        window.set_settings_external_dictation_withdrawn(!enabled);
+        let (weak, handle) = (weak.clone(), handle.clone());
+        io.submit(
+            SettingsSaveLane::General,
+            move |settings| settings.external_dictation_enabled = enabled,
+            move |_, outcome| {
+                crate::log_settings_save_outcome("settings", outcome);
+                if let Some(consent) = consent
+                    && save_outcome_commit_status(outcome) == SettingsCommitStatus::Committed
+                {
+                    consent.saved();
+                }
+                if let Some(window) = weak.upgrade() {
+                    window.set_settings_external_dictation_withdrawn(
+                        handle.dictation_clients.is_withdrawn(),
+                    );
+                }
+            },
+        );
+    });
 }

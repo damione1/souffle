@@ -15,7 +15,7 @@ use std::sync::atomic::{AtomicU32, AtomicU64};
 use tracing::{info, warn};
 
 use crate::audio::AudioCapture;
-use crate::dictation_client::{Permit, server::Host};
+use crate::dictation_client::server::Host;
 use crate::native::bridge::{self, NativeAction};
 use crate::startup_failure::StartupFailure;
 use crate::state::{AppState, AudioCommand};
@@ -117,7 +117,10 @@ pub fn bootstrap(used_before: bool) -> Arc<AppState> {
     });
     let permit_state = Arc::downgrade(&state);
     crate::native::single_instance::on_dictation_request(Host::new(
-        move || Permit::read(&permit_state.upgrade()?.db),
+        move || {
+            let state = permit_state.upgrade()?;
+            state.dictation_clients.permit(&state.db)
+        },
         |request| bridge::dispatch(NativeAction::DictationClient(request)),
     ));
 

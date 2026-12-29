@@ -6,7 +6,7 @@
 
 use std::collections::VecDeque;
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Arc, Condvar, Mutex, MutexGuard};
+use std::sync::{Arc, Condvar, Mutex, MutexGuard, Weak};
 
 use super::protocol::{ErrorCode, ErrorObject, Notification, Phase, Words};
 use crate::app_events::DictationFailure;
@@ -35,6 +35,9 @@ struct Mail {
     /// Stays set once the connection has taken the answer.
     answered: bool,
     left: bool,
+    /// The program hears no other word.
+    hushed: bool,
+    called_off: bool,
 }
 
 impl Mail {
@@ -46,9 +49,18 @@ impl Mail {
             self.phases_due.push_back(phase);
         }
     }
+
+    fn hush(&mut self) {
+        self.hushed = true;
+        self.partial_due = false;
+    }
+
+    fn is_over(&self) -> bool {
+        self.left || self.answered
+    }
 }
 
-struct Shared {
+pub(super) struct Shared {
     id: DictationId,
     mail: Mutex<Mail>,
     changed: Condvar,
@@ -64,12 +76,32 @@ impl Shared {
         self.changed.notify_all();
     }
 
-    /// The first answer wins.
+    /// The first answer wins. No word goes out ahead of an error.
     fn answer(&self, answer: Answer) {
         self.update(|mail| {
             if !mail.answered {
+                if answer.is_err() {
+                    mail.hush();
+                }
                 mail.answered = true;
                 mail.answer = Some(answer);
+            }
+        });
+    }
+
+    pub(super) fn hush(&self) {
+        self.update(Mail::hush);
+    }
+
+    /// Nothing more goes out but the refusal, not even an answer that the
+    /// connection has not taken yet.
+    pub(super) fn withdraw(&self) {
+        self.update(|mail| {
+            mail.hush();
+            mail.phases_due.clear();
+            if !mail.answered || mail.answer.is_some() {
+                mail.answered = true;
+                mail.answer = Some(Err(ErrorCode::NotAllowed.into()));
             }
         });
     }
@@ -109,9 +141,32 @@ impl ClientDictation {
         self.shared().id
     }
 
-    /// The program is gone: nobody waits for this dictation.
-    pub fn has_left(&self) -> bool {
-        self.shared().mail().left
+    /// The program is gone, or has its answer: it no longer waits for this
+    /// dictation.
+    pub fn is_over(&self) -> bool {
+        self.shared().mail().is_over()
+    }
+
+    pub fn still_wanted(&self) -> StillWanted {
+        StillWanted(Arc::clone(&self.0.0))
+    }
+
+    /// The program hears no other word of this dictation. It is still answered.
+    pub fn hush(&self) {
+        self.shared().hush();
+    }
+
+    /// A program cancels the dictation while it starts: it is to be discarded
+    /// once it can be stopped.
+    pub fn call_off(&self) {
+        self.shared().update(|mail| {
+            mail.hush();
+            mail.called_off = true;
+        });
+    }
+
+    pub fn is_called_off(&self) -> bool {
+        self.shared().mail().called_off
     }
 
     pub fn enter(&self, phase: Phase) {
@@ -158,6 +213,9 @@ impl ClientFeed {
     pub fn hear(&self, segment: &TranscriptionSegment) {
         let text = segment.text.trim();
         self.0.update(|mail| {
+            if mail.hushed || mail.is_over() {
+                return;
+            }
             if segment.is_final {
                 mail.provisional.clear();
                 if !text.is_empty() {
@@ -172,6 +230,18 @@ impl ClientFeed {
             mail.enter(Phase::Recording);
             mail.partial_due = true;
         });
+    }
+}
+
+/// For the capture thread, which asks right before it opens the microphone:
+/// whether the program may still hear anything of this dictation.
+#[derive(Clone)]
+pub struct StillWanted(Arc<Shared>);
+
+impl StillWanted {
+    pub fn check(&self) -> bool {
+        let mail = self.0.mail();
+        !mail.hushed && !mail.is_over()
     }
 }
 
@@ -220,6 +290,10 @@ impl Mailbox {
 
     pub fn leaver(&self) -> Leaver {
         Leaver(Arc::clone(&self.0))
+    }
+
+    pub fn shared(&self) -> Weak<Shared> {
+        Arc::downgrade(&self.0)
     }
 }
 
@@ -313,9 +387,9 @@ mod tests {
     fn a_program_that_left_is_told_nothing_more() {
         let (dictation, mailbox) = ClientDictation::open();
         dictation.enter(Phase::Loading);
-        assert!(!dictation.has_left());
+        assert!(!dictation.is_over());
         mailbox.leaver().leave();
-        assert!(dictation.has_left());
+        assert!(dictation.is_over());
         dictation.deliver("mardi".into());
         assert_eq!(mailbox.next(), Mailed::Left);
     }
@@ -329,5 +403,58 @@ mod tests {
         assert_eq!(answer, Mailed::Answer(Ok(Words("secret".into()))));
         let printed = format!("{dictation:?} {state:?} {partial:?} {answer:?}");
         assert!(!printed.contains("secret"), "{printed}");
+    }
+
+    /// The connection may not have sent the last words yet, and the engine
+    /// still has some to give while it drains.
+    #[test]
+    fn a_hushed_program_hears_no_other_word_and_is_still_answered() {
+        let (dictation, mailbox) = ClientDictation::open();
+        let feed = dictation.feed();
+        dictation.enter(Phase::Recording);
+        feed.hear(&sample_segment("on se voit", 0.0, 1.0));
+        dictation.hush();
+        feed.hear(&sample_segment("mardi", 1.0, 2.0));
+        dictation.refuse(ErrorCode::Interrupted);
+        assert_eq!(mailbox.next(), state(Phase::Recording));
+        assert_eq!(
+            mailbox.next(),
+            Mailed::Answer(Err(ErrorCode::Interrupted.into()))
+        );
+    }
+
+    #[test]
+    fn an_error_is_not_preceded_by_a_word() {
+        let (dictation, mailbox) = ClientDictation::open();
+        dictation.enter(Phase::Recording);
+        dictation
+            .feed()
+            .hear(&sample_segment("on se voit", 0.0, 1.0));
+        dictation.refuse(ErrorCode::Failed);
+        assert_eq!(mailbox.next(), state(Phase::Recording));
+        assert_eq!(
+            mailbox.next(),
+            Mailed::Answer(Err(ErrorCode::Failed.into()))
+        );
+    }
+
+    #[test]
+    fn a_microphone_is_wanted_while_the_program_can_hear_from_it() {
+        type End = fn(&ClientDictation, &Mailbox);
+        let ends: [(&str, End); 4] = [
+            ("gone", |_, mailbox| mailbox.leaver().leave()),
+            ("answered", |dictation, _| {
+                dictation.refuse(ErrorCode::Failed)
+            }),
+            ("asleep", |dictation, _| dictation.hush()),
+            ("cancelled", |dictation, _| dictation.call_off()),
+        ];
+        for (way, end) in ends {
+            let (dictation, mailbox) = ClientDictation::open();
+            let wanted = dictation.still_wanted();
+            assert!(wanted.check(), "{way}");
+            end(&dictation, &mailbox);
+            assert!(!wanted.check(), "{way}");
+        }
     }
 }

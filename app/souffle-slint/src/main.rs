@@ -5091,7 +5091,11 @@ fn wire_callbacks(
             }
             return;
         }
-        if discard_start_for_stop.take()
+        let called_off = handle_for_stop_request
+            .dictation_owner
+            .current()
+            .is_some_and(|program| program.is_called_off());
+        if (discard_start_for_stop.take() || called_off)
             && let Some(current) = weak.upgrade()
             && current.get_recording_mode() == RecordingMode::Dictation
         {
@@ -5366,6 +5370,9 @@ fn wire_callbacks(
     let value_cancel = live_state.clone();
     let dictation_hud_for_cancel = Arc::clone(&dictation_hud);
     window.on_cancel_dictation_requested(move || {
+        if let Some(program) = handle.dictation_owner.current() {
+            program.hush();
+        }
         if let Some(current) = weak.upgrade()
             && current.get_recording_starting()
             && current.get_recording_mode() == RecordingMode::Dictation
@@ -6432,18 +6439,7 @@ fn wire_callbacks(
         }
     });
 
-    let weak = window.as_weak();
-    let settings_io_for_external_dictation = settings_io.clone();
-    window.on_settings_external_dictation_enabled_changed(move |enabled| {
-        save_settings_field(
-            &settings_io_for_external_dictation,
-            souffle_lib::commands::SettingsSaveLane::General,
-            move |settings| settings.external_dictation_enabled = enabled,
-        );
-        if let Some(window) = weak.upgrade() {
-            window.set_settings_external_dictation_enabled(enabled);
-        }
-    });
+    dictation_client_ui::wire_switch(window, &tauri_handle, &settings_io);
 
     let weak = window.as_weak();
     let settings_io_for_logging = settings_io.clone();

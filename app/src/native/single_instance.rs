@@ -333,7 +333,7 @@ mod tests {
         drop(socket.sending(b"show"));
         socket.assert_shown();
 
-        assert!(!dictation.has_left());
+        assert!(!dictation.is_over());
         dictation.deliver("mardi".into());
         assert!(told(program).contains("mardi"));
         assert!(socket.shown.is_empty());
@@ -811,7 +811,7 @@ mod tests {
             for format in EVERY_FORMAT {
                 let submitted = submitted.clone();
                 let app = std::thread::spawn(move || match submitted.recv().unwrap() {
-                    ClientRequest::Stop(_, reply) => reply.send(active),
+                    ClientRequest::Stop(_, reply) => reply.answer(|| Ok(active)),
                     other @ (ClientRequest::Start(..)
                     | ClientRequest::Cancel(..)
                     | ClientRequest::Left(_)) => panic!("not a stop: {other:?}"),

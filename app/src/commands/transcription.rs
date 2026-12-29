@@ -81,7 +81,7 @@ pub async fn start_transcription(
     }
     let session_id = next_audio_session_id(&state)?;
     state.compression.recording_started();
-    state.capture_start.begin(session_id);
+    begin_dictation_capture(&state, session_id);
     crate::pill::reset_live_text();
 
     let on_segment: SegmentCallback = build_dictation_on_segment(channel);
@@ -115,6 +115,15 @@ pub async fn start_transcription(
 
     info!("Streaming transcription active");
     Ok(())
+}
+
+fn begin_dictation_capture(state: &AppState, session_id: u64) {
+    state.capture_start.begin(session_id);
+    if let Some(program) = state.dictation_owner.current() {
+        state
+            .capture_start
+            .open_only_while(session_id, program.still_wanted());
+    }
 }
 
 /// The engine answered for `session_id`: `action` makes the machine record,
@@ -204,7 +213,7 @@ pub async fn start_transcription_loading_model(
     }
     let session_id = next_audio_session_id(&state)?;
     state.compression.recording_started();
-    state.capture_start.begin(session_id);
+    begin_dictation_capture(&state, session_id);
     crate::pill::reset_live_text();
     // The cue means "listening": it plays when capture starts, not once the
     // model has loaded and the user is mid-sentence. Already stopped (a
@@ -792,6 +801,7 @@ pub fn notify_paste_failed(
 /// fires from the AppKit notification callback on the main thread.
 pub fn handle_system_will_sleep(state: &Arc<AppState>) {
     state.system_sleep.began();
+    state.dictation_clients.hush();
     crate::native::bridge::dispatch(crate::native::bridge::NativeAction::SystemWillSleep);
     // Nobody is there to speak once the previous dictation has ended.
     let forgotten = state.next_dictation.cancel();

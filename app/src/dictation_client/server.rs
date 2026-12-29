@@ -19,7 +19,7 @@ use super::protocol::{
     notification, success,
 };
 use super::session::Mailed;
-use super::{ClientDictation, ClientRequest, Permit};
+use super::{ClientReply, ClientRequest, Permit};
 
 /// Longest request, and most a program may send after it.
 const MAX_REQUEST_BYTES: usize = 4096;
@@ -53,27 +53,18 @@ impl Host {
     }
 }
 
-/// Answers a stop or a cancel: whether there was a dictation to end.
-#[derive(Debug, Clone)]
-pub struct ClientReply(crossbeam_channel::Sender<bool>);
-
-impl ClientReply {
-    pub fn send(&self, active: bool) {
-        let _ = self.0.try_send(active);
-    }
-}
-
-impl PartialEq for ClientReply {
-    fn eq(&self, other: &Self) -> bool {
-        self.0.same_channel(&other.0)
-    }
-}
-
-#[derive(Default)]
 pub struct DictationServer {
     /// Set once the app has started: the socket listens before that.
     host: OnceLock<Host>,
+    /// Programs connected, and requests the interface has not got to yet.
     places_taken: AtomicUsize,
+    reply_budget: Duration,
+}
+
+impl Default for DictationServer {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 /// Whether a request may begin with `byte`. JSON allows space before a value.
@@ -90,6 +81,15 @@ impl DictationServer {
         Self {
             host: OnceLock::new(),
             places_taken: AtomicUsize::new(0),
+            reply_budget: REPLY_BUDGET,
+        }
+    }
+
+    #[cfg(any(test, feature = "test-support"))]
+    pub fn giving_up_after(reply_budget: Duration) -> Self {
+        Self {
+            reply_budget,
+            ..Self::new()
         }
     }
 
@@ -100,13 +100,14 @@ impl DictationServer {
     /// Returns once the program has its answer or is gone. `first` is the byte
     /// already read from `stream`.
     pub fn serve(&'static self, stream: &UnixStream, first: u8) {
-        let Some(_place) = Place::take(&self.places_taken, MAX_CONNECTIONS) else {
+        let Some(place) = Place::take(&self.places_taken, MAX_CONNECTIONS) else {
             return refuse(stream);
         };
         // Every way out has told the program why: it reads a silent close as a
         // version that knows nothing of dictations.
-        let _ = self.answer(stream, first);
+        let _ = self.answer(stream, first, place.clone());
         let _ = stream.shutdown(Shutdown::Both);
+        drop(place);
     }
 
     /// A program's connection to this server, which has sent `sent`.
@@ -119,7 +120,7 @@ impl DictationServer {
         program
     }
 
-    fn answer(&self, stream: &UnixStream, first: u8) -> Result<()> {
+    fn answer(&self, stream: &UnixStream, first: u8, place: Place) -> Result<()> {
         let request = read_request(stream, first).and_then(|line| Request::parse(&line));
         let Request { id, method, .. } = match request {
             Ok(request) => request,
@@ -132,10 +133,20 @@ impl DictationServer {
         let Some(permit) = (host.permit)() else {
             return send(stream, &failure(Some(id), &ErrorCode::NotAllowed.into()));
         };
-        match method {
-            Method::Start => host.dictate(stream, id, permit),
-            Method::Stop => host.end(stream, id, |reply| ClientRequest::Stop(permit, reply)),
-            Method::Cancel => host.end(stream, id, |reply| ClientRequest::Cancel(permit, reply)),
+        let permit = permit.holding(place);
+        let end = |request: fn(Permit, ClientReply) -> ClientRequest| {
+            let (reply, awaited) = ClientReply::open();
+            (host.submit)(request(permit.clone(), reply));
+            awaited.wait(self.reply_budget)
+        };
+        let ended = match method {
+            Method::Start => return host.dictate(stream, id, permit),
+            Method::Stop => end(ClientRequest::Stop),
+            Method::Cancel => end(ClientRequest::Cancel),
+        };
+        match ended {
+            Ok(active) => send(stream, &success(id, Ended { active })),
+            Err(code) => send(stream, &failure(Some(id), &code.into())),
         }
     }
 }
@@ -153,7 +164,9 @@ pub(crate) fn refuse(stream: &UnixStream) {
 impl Host {
     /// Relays one dictation to its program until it is answered or gone.
     fn dictate(&self, stream: &UnixStream, id: RequestId, permit: Permit) -> Result<()> {
-        let (dictation, mailbox) = ClientDictation::open();
+        let Some((dictation, mailbox)) = permit.open() else {
+            return send(stream, &failure(Some(id), &ErrorCode::NotAllowed.into()));
+        };
         let watched = stream.try_clone().and_then(|connection| {
             let leaver = mailbox.leaver();
             std::thread::Builder::new()
@@ -182,20 +195,6 @@ impl Host {
                     return Ok(());
                 }
             }
-        }
-    }
-
-    fn end(
-        &self,
-        stream: &UnixStream,
-        id: RequestId,
-        request: impl FnOnce(ClientReply) -> ClientRequest,
-    ) -> Result<()> {
-        let (reply, answer) = crossbeam_channel::bounded(1);
-        (self.submit)(request(ClientReply(reply)));
-        match answer.recv_timeout(REPLY_BUDGET) {
-            Ok(active) => send(stream, &success(id, Ended { active })),
-            Err(_) => send(stream, &failure(Some(id), &ErrorCode::Failed.into())),
         }
     }
 }
@@ -273,7 +272,7 @@ fn send(mut stream: &UnixStream, line: &str) -> Result<()> {
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
-    use crate::dictation_client::{Phase, permit};
+    use crate::dictation_client::{ClientDictation, DictationClients, Phase, clients};
     use crate::test_helpers::fixtures::{sample_segment, test_db};
     use crossbeam_channel::{Receiver, unbounded};
     use serde_json::{Value, json};
@@ -284,10 +283,16 @@ pub(crate) mod tests {
 
     /// A server whose requests reach the test instead of the interface.
     pub(crate) fn server(allowed: bool) -> (&'static DictationServer, Receiver<ClientRequest>) {
+        hosted(DictationServer::new(), allowed)
+    }
+
+    fn hosted(
+        server: DictationServer,
+        allowed: bool,
+    ) -> (&'static DictationServer, Receiver<ClientRequest>) {
         let (submit, submitted) = unbounded();
-        let server = DictationServer::new();
         server.set_host(Host::new(
-            move || allowed.then(permit::granted),
+            move || allowed.then(clients::granted),
             move |request| submit.send(request).unwrap(),
         ));
         (Box::leak(Box::new(server)), submitted)
@@ -371,7 +376,7 @@ pub(crate) mod tests {
         let (submit, submitted) = unbounded();
         let server: &'static DictationServer = Box::leak(Box::new(DictationServer::new()));
         server.set_host(Host::new(
-            move || Permit::read(&db),
+            move || DictationClients::default().permit(&db),
             move |request| submit.send(request).unwrap(),
         ));
         for method in ["dictation.start", "dictation.stop", "dictation.cancel"] {
@@ -394,7 +399,7 @@ pub(crate) mod tests {
             submitted.recv_timeout(PATIENCE).unwrap(),
             ClientRequest::Left(dictation.id())
         );
-        assert!(dictation.has_left());
+        assert!(dictation.is_over());
         dictation.deliver("mardi".into());
         assert!(submitted.recv_timeout(Duration::from_millis(50)).is_err());
     }
@@ -425,14 +430,14 @@ pub(crate) mod tests {
             let ClientRequest::Stop(_, reply) = submitted.recv_timeout(PATIENCE).unwrap() else {
                 panic!("not a stop");
             };
-            reply.send(active);
+            reply.answer(|| Ok(active));
             assert_eq!(next(&mut stop)["result"], json!({"active": active}));
 
             let mut cancel = program(server, request("dictation.cancel").as_bytes());
             let ClientRequest::Cancel(_, reply) = submitted.recv_timeout(PATIENCE).unwrap() else {
                 panic!("not a cancel");
             };
-            reply.send(active);
+            reply.answer(|| Ok(active));
             assert_eq!(next(&mut cancel)["result"], json!({"active": active}));
         }
     }
@@ -527,6 +532,37 @@ pub(crate) mod tests {
             assert!(Instant::now() < deadline, "a place is never freed");
             std::thread::yield_now();
         }
+    }
+
+    /// While the interface is stuck, programs that ask again and again do not
+    /// pile up work for it.
+    #[test]
+    fn a_request_given_up_keeps_its_place_until_the_app_gets_to_it() {
+        let hasty = DictationServer::giving_up_after(Duration::ZERO);
+        let (server, submitted) = hosted(hasty, true);
+        let failed = |program: &mut BufReader<UnixStream>| {
+            assert_eq!(next(program)["error"]["data"]["code"], "failed");
+            assert_closed(program);
+        };
+        for method in ["dictation.stop", "dictation.cancel"]
+            .into_iter()
+            .cycle()
+            .take(3 * MAX_CONNECTIONS)
+        {
+            failed(&mut program(server, request(method).as_bytes()));
+        }
+        let queued: Vec<_> = submitted.try_iter().collect();
+        assert_eq!(queued.len(), MAX_CONNECTIONS);
+
+        for request in queued {
+            match request {
+                ClientRequest::Stop(_, reply) | ClientRequest::Cancel(_, reply) => {
+                    reply.answer(|| panic!("a request given up still acts"));
+                }
+                ClientRequest::Start(..) | ClientRequest::Left(_) => panic!("not asked for"),
+            }
+        }
+        assert_every_place_is_freed(server);
     }
 
     #[test]
