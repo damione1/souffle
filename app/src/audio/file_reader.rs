@@ -21,6 +21,11 @@ use super::Resampler;
 
 const BLOCK_FRAMES: u32 = 16_384;
 
+/// Bounds on what a header may announce, since a block is reserved for it. No
+/// recording comes near them.
+const MAX_CHANNELS: u16 = 64;
+const SOURCE_RATES: std::ops::RangeInclusive<f64> = 1_000.0..=768_000.0;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AudioFileError {
     /// macOS cannot open the file or decode what it holds.
@@ -35,11 +40,17 @@ pub struct AudioFile {
     channels: u16,
     source_rate: f64,
     total_frames: u64,
+    /// Compressed files only announce an estimate.
+    length_is_exact: bool,
 }
 
 pub struct AudioFileReader {
     audio: AudioFile,
+    rate: u32,
     frames_read: u64,
+    samples_given: u64,
+    /// Samples to drop from the start, which the resampler adds.
+    lead: usize,
     /// One decoded block, interleaved.
     block: Vec<f32>,
     /// `None` once the end was reached and its tail given out.
@@ -125,9 +136,9 @@ impl AudioFile {
         let source_rate = format.mSampleRate;
         let channels = u16::try_from(format.mChannelsPerFrame)
             .ok()
-            .filter(|channels| *channels > 0)
+            .filter(|channels| (1..=MAX_CHANNELS).contains(channels))
             .ok_or(AudioFileError::Unreadable)?;
-        if !(1.0..=f64::from(u32::MAX)).contains(&source_rate) {
+        if !SOURCE_RATES.contains(&source_rate) {
             return Err(AudioFileError::Unreadable);
         }
         let total_frames = u64::try_from(total_frames).unwrap_or(0);
@@ -140,6 +151,7 @@ impl AudioFile {
             channels,
             source_rate,
             total_frames,
+            length_is_exact: format.mFormatID == kAudioFormatLinearPCM,
         })
     }
 
@@ -149,15 +161,15 @@ impl AudioFile {
 
     /// The audio comes out mono, at `rate`.
     pub fn decoded_at(self, rate: u32) -> AudioFileReader {
+        let source_rate = self.source_rate.round() as u32;
+        let resampler = Resampler::new(source_rate, self.channels, rate, 1.0);
         AudioFileReader {
+            rate,
             frames_read: 0,
+            samples_given: 0,
+            lead: resampler.delay(),
             block: vec![0.0; BLOCK_FRAMES as usize * usize::from(self.channels)],
-            resampler: Some(Resampler::new(
-                self.source_rate.round() as u32,
-                self.channels,
-                rate,
-                1.0,
-            )),
+            resampler: Some(resampler),
             audio: self,
         }
     }
@@ -196,19 +208,32 @@ impl AudioFileReader {
         if status != 0 {
             return Err(AudioFileError::Unreadable);
         }
-        if frames == 0 {
-            let tail = resampler.flush();
-            self.resampler = None;
-            return if self.frames_read == 0 {
-                Err(AudioFileError::Empty)
-            } else {
-                Ok(Some(tail))
-            };
+        if frames > 0 {
+            self.frames_read += u64::from(frames);
+            let samples = resampler.process(&self.block[..frames as usize * channels]);
+            return Ok(Some(self.after_the_lead(samples)));
         }
-        self.frames_read += u64::from(frames);
-        Ok(Some(
-            resampler.process(&self.block[..frames as usize * channels]),
-        ))
+        let tail = resampler.drain();
+        self.resampler = None;
+        if self.frames_read == 0 {
+            return Err(AudioFileError::Empty);
+        }
+        if self.audio.length_is_exact && self.frames_read < self.audio.total_frames {
+            return Err(AudioFileError::Unreadable);
+        }
+        let whole = self.frames_read as f64 * f64::from(self.rate) / self.audio.source_rate;
+        let missing = (whole.ceil() as u64).saturating_sub(self.samples_given);
+        let mut tail = self.after_the_lead(tail);
+        tail.truncate(usize::try_from(missing).unwrap_or(usize::MAX));
+        Ok(Some(tail))
+    }
+
+    fn after_the_lead(&mut self, mut samples: Vec<f32>) -> Vec<f32> {
+        let dropped = self.lead.min(samples.len());
+        samples.drain(..dropped);
+        self.lead -= dropped;
+        self.samples_given += samples.len() as u64;
+        samples
     }
 }
 
@@ -246,6 +271,8 @@ fn interleaved_floats(sample_rate: f64, channels: u16) -> AudioStreamBasicDescri
 mod tests {
     use std::path::{Path, PathBuf};
 
+    use rubato::{FftFixedInOut, Resampler as _};
+
     use super::{AudioFile, AudioFileError, BLOCK_FRAMES};
 
     const TONE_HZ: f64 = 440.0;
@@ -278,6 +305,42 @@ mod tests {
             }
         }
         writer.finalize().unwrap();
+    }
+
+    fn write_samples(path: &Path, rate: u32, samples: &[f32]) {
+        let spec = hound::WavSpec {
+            channels: 1,
+            sample_rate: rate,
+            bits_per_sample: 32,
+            sample_format: hound::SampleFormat::Float,
+        };
+        let mut writer = hound::WavWriter::create(path, spec).unwrap();
+        for sample in samples {
+            writer.write_sample(*sample).unwrap();
+        }
+        writer.finalize().unwrap();
+    }
+
+    /// The header of a 16-bit WAV that announces `channels` at `rate`, and
+    /// four frames of silence.
+    fn write_header(path: &Path, rate: u32, channels: u16) {
+        let frame = u32::from(channels) * 2;
+        let data = frame * 4;
+        let mut wav = Vec::new();
+        wav.extend(b"RIFF");
+        wav.extend((36 + data).to_le_bytes());
+        wav.extend(b"WAVEfmt ");
+        wav.extend(16u32.to_le_bytes());
+        wav.extend(1u16.to_le_bytes());
+        wav.extend(channels.to_le_bytes());
+        wav.extend(rate.to_le_bytes());
+        wav.extend(rate.saturating_mul(frame).to_le_bytes());
+        wav.extend((frame as u16).to_le_bytes());
+        wav.extend(16u16.to_le_bytes());
+        wav.extend(b"data");
+        wav.extend(data.to_le_bytes());
+        wav.resize(wav.len() + data as usize, 0);
+        std::fs::write(path, wav).unwrap();
     }
 
     fn decode(path: &Path) -> Result<Vec<f32>, AudioFileError> {
@@ -323,6 +386,93 @@ mod tests {
             write_tone(&path, rate, channels, 1.0);
             assert_eq!(AudioFile::open(&path).unwrap().duration_seconds(), 1.0);
             assert_is_the_tone(&name, &decode(&path).unwrap(), 1.0);
+        }
+    }
+
+    #[test]
+    fn a_click_on_the_first_or_the_last_sample_is_heard_where_it_is() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("click.wav");
+        for rate in [8_000, 11_025, 16_000, 44_100, 48_000] {
+            let chunk = if rate == RATE {
+                1_024
+            } else {
+                FftFixedInOut::<f32>::new(rate as usize, RATE as usize, 1_024, 1)
+                    .unwrap()
+                    .input_frames_next()
+            };
+            for frames in [
+                chunk * 8,
+                chunk * 8 + 1,
+                chunk * 8 + chunk / 2,
+                chunk * 9 - 1,
+                100,
+            ] {
+                let expected = frames as f64 * f64::from(RATE) / f64::from(rate);
+                for at_end in [false, true] {
+                    let mut samples = vec![0.0f32; frames];
+                    samples[if at_end { frames - 1 } else { 0 }] = 1.0;
+                    write_samples(&path, rate, &samples);
+
+                    let heard = decode(&path).unwrap();
+
+                    let case = format!("{rate} Hz, {frames} frames, at the end: {at_end}");
+                    assert_eq!(heard.len(), expected.ceil() as usize, "{case}");
+                    let loudest = (0..heard.len())
+                        .max_by(|a, b| heard[*a].abs().total_cmp(&heard[*b].abs()))
+                        .unwrap();
+                    let place = if at_end { heard.len() - 1 } else { 0 };
+                    assert!(loudest.abs_diff(place) <= 2, "{case}: heard at {loudest}");
+                    let level = heard[loudest].abs();
+                    assert!(level > 0.1, "{case}: level {level}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_wav_cut_short_while_it_is_read_never_passes_for_a_whole_one() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("cut.wav");
+        for rate in [RATE, 48_000] {
+            write_tone(&path, rate, 1, 60.0);
+            let mut reader = AudioFile::open(&path).unwrap().decoded_at(RATE);
+            assert!(reader.next_block().unwrap().is_some());
+            let file = std::fs::OpenOptions::new().write(true).open(&path).unwrap();
+            file.set_len(44 + u64::from(BLOCK_FRAMES) * 2).unwrap();
+            let end = loop {
+                match reader.next_block() {
+                    Ok(Some(_)) => {}
+                    end @ (Ok(None) | Err(_)) => break end,
+                }
+            };
+            assert_eq!(end, Err(AudioFileError::Unreadable), "{rate} Hz");
+        }
+    }
+
+    #[test]
+    fn a_header_out_of_bounds_is_refused_before_anything_is_reserved_for_it() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("header.wav");
+        for (rate, channels) in [
+            (1, 1),
+            (999, 1),
+            (16_000, u16::MAX),
+            (16_000, 65),
+            (4_000_000_000, 1),
+        ] {
+            write_header(&path, rate, channels);
+            let opened = AudioFile::open(&path).err();
+            assert_eq!(
+                opened,
+                Some(AudioFileError::Unreadable),
+                "{rate} Hz, {channels} channels"
+            );
+        }
+        for (rate, channels) in [(8_000, 1), (11_025, 2), (192_000, 8), (48_000, 32)] {
+            write_header(&path, rate, channels);
+            let opened = AudioFile::open(&path).err();
+            assert_eq!(opened, None, "{rate} Hz, {channels} channels");
         }
     }
 
