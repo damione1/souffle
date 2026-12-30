@@ -207,6 +207,7 @@ The binary of the bundle is both the app and the `souffle` command. `cli::try_ru
 - **Any other path**, in the bundle or a bare `cargo run` binary, is the app. macOS adds arguments of its own, so unknown ones are ignored. It only acts as a command for a domain in first place, `--app` or a `--json` typed before a domain (refused, with what to type), `--help`, `--version`, or one of the options published before the commands.
 
 `Action` is the only list of what can run. The published options, such as `--transcribe-file`, turn into the same actions and stay out of the help. The help is what a program or an AI agent has to go by, so what a command waits for, prints and exits with belongs there first.
+
 ## Database
 
 SQLite in WAL mode, opened by `Database::open` in `app/src/db/mod.rs`. The schema is versioned by `SCHEMA_VERSION` in `souffle-schema`, and `app/src/db/migrate.rs` upgrades older databases step by step. Full-text search uses the FTS5 table `text_search`. Settings live in the same database.
