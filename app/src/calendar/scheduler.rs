@@ -135,10 +135,9 @@ async fn run(
             }
         };
 
-        let machine = state
+        let recording = state
             .current_machine_state()
-            .unwrap_or(AppStateMachine::Idle);
-        let recording = machine.is_recording();
+            .is_ok_and(|machine| machine.is_recording());
 
         let selected = settings.calendar_selected_ids.clone();
         let only_with_others = settings.calendar_only_with_others;
@@ -191,6 +190,10 @@ async fn run(
         // The mic-capture read only happens with a nudge already pending, so
         // an ordinary event costs nothing beyond the pass itself.
         if !due_autostart.is_empty() && meeting_app_is_capturing_mic().await {
+            // A file may have started or ended during the read.
+            let machine = state
+                .current_machine_state()
+                .unwrap_or(AppStateMachine::Idle);
             for event in due_autostart {
                 fired_autostart.insert((event.id.clone(), event.start.timestamp()));
                 notify(
