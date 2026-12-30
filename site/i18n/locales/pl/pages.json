@@ -93,6 +93,17 @@
         "more": "Porównaj modele"
       },
       {
+        "id": "cli",
+        "title": "Dyktowanie ze skryptu lub innej aplikacji",
+        "body": "Gdy Soufflé jest otwarte, polecenie <code>souffle --dictate</code> rozpoczyna dyktowanie i zwraca tekst, gdy je zatrzymasz. Domyślnie jest to wyłączone: włącz opcję <em>Zezwalaj innym programom na rozpoczynanie dyktowania</em> w oknie Ustawienia, na karcie <em>System</em>.",
+        "facts": [
+          "Tekst trafia do programu, który o niego poprosił. Nie jest wklejany ani kopiowany.",
+          "Nakładka, słownik, wstawki głosowe i wygładzanie działają jak przy każdym dyktowaniu.",
+          "Program może podać aplikację, dla której przeznaczony jest tekst. Obowiązuje wtedy reguła utworzona dla tej aplikacji."
+        ],
+        "more": "Skonfiguruj wiersz polecenia"
+      },
+      {
         "id": "privacy",
         "title": "Co opuszcza Twojego Maca",
         "body": "Twój głos nie. Aplikacja nawiązuje kilka połączeń, ale żadne z nich nie przesyła dźwięku.",

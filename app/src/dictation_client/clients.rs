@@ -2,9 +2,9 @@ use std::sync::{Arc, Mutex, MutexGuard, Weak};
 
 use tracing::warn;
 
-use super::ErrorCode;
 use super::place::Place;
 use super::session::{ClientDictation, Mailbox, Shared};
+use super::{AppName, ErrorCode};
 use crate::db::Database;
 
 /// Whether other programs may dictate, and the dictations they have open.
@@ -127,12 +127,12 @@ impl Permit {
     }
 
     /// `None` once the permit is void.
-    pub(super) fn open(&self) -> Option<(ClientDictation, Mailbox)> {
+    pub(super) fn open(&self, app: Option<AppName>) -> Option<(ClientDictation, Mailbox)> {
         let mut access = locked(&self.access);
         if access.withdrawals != self.withdrawals {
             return None;
         }
-        let (dictation, mailbox) = ClientDictation::open();
+        let (dictation, mailbox) = ClientDictation::open(app);
         access.dictations.retain(|open| open.strong_count() > 0);
         access.dictations.push(mailbox.shared());
         Some((dictation, mailbox))
@@ -220,7 +220,7 @@ mod tests {
 
         clients.withdraw();
         assert!(!permit.is_valid());
-        assert!(permit.open().is_none());
+        assert!(permit.open(None).is_none());
         assert_eq!(clients.permit(&db), None, "the database still says yes");
 
         clients.consent().saved();
@@ -247,11 +247,11 @@ mod tests {
         let (db, _dir) = test_db();
         store(&db, true);
         let clients = DictationClients::default();
-        let (queued, queued_mailbox) = clients.permit(&db).unwrap().open().unwrap();
-        let (heard, heard_mailbox) = clients.permit(&db).unwrap().open().unwrap();
+        let (queued, queued_mailbox) = clients.permit(&db).unwrap().open(None).unwrap();
+        let (heard, heard_mailbox) = clients.permit(&db).unwrap().open(None).unwrap();
         heard.enter(Phase::Loading);
         heard.feed().hear(&sample_segment("on se voit", 0.0, 1.0));
-        let (ended, ended_mailbox) = clients.permit(&db).unwrap().open().unwrap();
+        let (ended, ended_mailbox) = clients.permit(&db).unwrap().open(None).unwrap();
         ended.deliver("mardi".into());
 
         clients.withdraw();

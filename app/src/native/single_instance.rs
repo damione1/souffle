@@ -610,8 +610,8 @@ mod tests {
         }
     }
 
-    const EVERY_COMMAND: [DictationCommand; 3] = [
-        DictationCommand::Dictate,
+    const EVERY_COMMAND: [DictationCommand<'static>; 3] = [
+        DictationCommand::Dictate(None),
         DictationCommand::Stop,
         DictationCommand::Cancel,
     ];
@@ -619,18 +619,20 @@ mod tests {
 
     /// SOU-433 AC1.
     #[test]
-    fn the_command_prints_the_final_text_alone() {
+    fn the_command_names_its_app_and_prints_the_final_text_alone() {
         let (dictations, submitted) = server(true);
         let socket = Socket::with(dictations);
         std::thread::spawn(move || {
             let dictation = dictation(&submitted);
+            assert_eq!(dictation.app().unwrap().as_str(), "Herdr");
             dictation.enter(Phase::Loading);
             dictation
                 .feed()
                 .hear(&sample_segment("on se voit", 0.0, 1.0));
             dictation.deliver("On se voit mardi.".into());
         });
-        let ran = socket.command(DictationCommand::Dictate, OutputFormat::Text);
+        let app = "Herdr".parse().unwrap();
+        let ran = socket.command(DictationCommand::Dictate(Some(&app)), OutputFormat::Text);
         assert_eq!((ran.status, ran.out.as_str()), (0, "On se voit mardi.\n"));
         assert_eq!(ran.err, "");
         assert!(socket.shown.is_empty());
@@ -657,7 +659,7 @@ mod tests {
         let path = socket.path.clone();
         let command = std::thread::spawn(move || {
             let mut out = Lines(sent, Vec::new());
-            let command = DictationCommand::Dictate;
+            let command = DictationCommand::Dictate(None);
             run(
                 command,
                 OutputFormat::Json,
@@ -760,7 +762,7 @@ mod tests {
             for format in EVERY_FORMAT {
                 let submitted = submitted.clone();
                 let app = std::thread::spawn(move || dictation(&submitted).refuse(code));
-                let ran = socket.command(DictationCommand::Dictate, format);
+                let ran = socket.command(DictationCommand::Dictate(None), format);
                 ran.assert_failed(format, name, status);
                 app.join().unwrap();
             }
@@ -782,7 +784,7 @@ mod tests {
                     .write_all(b"{\"jsonrpc\":\"2.0\",\"method\":\"dictation.state\",\"params\":{\"state\":\"loading\"}}\n")
                     .unwrap();
             });
-            let ran = socket.command(DictationCommand::Dictate, format);
+            let ran = socket.command(DictationCommand::Dictate(None), format);
             ran.assert_failed(format, "failed", 1);
         }
     }
@@ -882,26 +884,29 @@ mod tests {
         for (message, command) in [
             (
                 with("method", json!("meeting.state")),
-                DictationCommand::Dictate,
+                DictationCommand::Dictate(None),
             ),
             (
                 with("params", json!({"state": "paused"})),
-                DictationCommand::Dictate,
+                DictationCommand::Dictate(None),
             ),
             (
                 with("params", json!(["loading"])),
-                DictationCommand::Dictate,
+                DictationCommand::Dictate(None),
             ),
-            (with("params", Value::Null), DictationCommand::Dictate),
+            (with("params", Value::Null), DictationCommand::Dictate(None)),
             (
                 with("jsonrpc", json!({"2.0": null})),
-                DictationCommand::Dictate,
+                DictationCommand::Dictate(None),
             ),
-            (partial(json!(7)), DictationCommand::Dictate),
-            (partial(json!(["on", "se"])), DictationCommand::Dictate),
+            (partial(json!(7)), DictationCommand::Dictate(None)),
+            (
+                partial(json!(["on", "se"])),
+                DictationCommand::Dictate(None),
+            ),
             (
                 partial(json!({"confirmed": "on"})),
-                DictationCommand::Dictate,
+                DictationCommand::Dictate(None),
             ),
             (news.clone(), DictationCommand::Stop),
             (news.clone(), DictationCommand::Cancel),
@@ -981,7 +986,7 @@ mod tests {
         let socket = Socket::with(dictations);
         let path = socket.path.clone();
         let command = std::thread::spawn(move || {
-            let command = DictationCommand::Dictate;
+            let command = DictationCommand::Dictate(None);
             run(
                 command,
                 OutputFormat::Json,

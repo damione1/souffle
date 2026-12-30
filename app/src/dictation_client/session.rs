@@ -8,6 +8,7 @@ use std::collections::VecDeque;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, Weak};
 
+use super::app_name::AppName;
 use super::protocol::{ErrorCode, ErrorObject, Notification, Phase, Words};
 use crate::app_events::DictationFailure;
 use crate::engine::TranscriptionSegment;
@@ -69,6 +70,7 @@ impl Mail {
 
 pub(super) struct Shared {
     id: DictationId,
+    app: Option<AppName>,
     mail: Mutex<Mail>,
     changed: Condvar,
 }
@@ -133,9 +135,10 @@ impl Drop for Unanswered {
 }
 
 impl ClientDictation {
-    pub(super) fn open() -> (Self, Mailbox) {
+    pub(super) fn open(app: Option<AppName>) -> (Self, Mailbox) {
         let shared = Arc::new(Shared {
             id: DictationId::next(),
+            app,
             mail: Mutex::default(),
             changed: Condvar::new(),
         });
@@ -151,6 +154,11 @@ impl ClientDictation {
 
     pub fn id(&self) -> DictationId {
         self.shared().id
+    }
+
+    /// The app the program named, whose style the text is rewritten in.
+    pub fn app(&self) -> Option<&AppName> {
+        self.shared().app.as_ref()
     }
 
     /// The program is gone, or has its answer: it no longer waits for this
@@ -354,7 +362,7 @@ mod tests {
 
     #[test]
     fn a_program_hears_of_each_phase_once_and_in_order() {
-        let (dictation, mailbox) = ClientDictation::open();
+        let (dictation, mailbox) = ClientDictation::open(None);
         dictation.enter(Phase::Loading);
         dictation.enter(Phase::Finalizing);
         dictation.enter(Phase::Recording);
@@ -367,7 +375,7 @@ mod tests {
 
     #[test]
     fn a_slow_program_gets_the_latest_words_only() {
-        let (dictation, mailbox) = ClientDictation::open();
+        let (dictation, mailbox) = ClientDictation::open(None);
         let feed = dictation.feed();
         feed.hear(&provisional("on"));
         feed.hear(&sample_segment(" on se ", 0.0, 1.0));
@@ -381,7 +389,7 @@ mod tests {
 
     #[test]
     fn the_first_answer_is_the_only_one() {
-        let (dictation, mailbox) = ClientDictation::open();
+        let (dictation, mailbox) = ClientDictation::open(None);
         dictation.refuse(ErrorCode::NothingHeard);
         dictation.deliver("late".into());
         drop(dictation);
@@ -393,7 +401,7 @@ mod tests {
 
     #[test]
     fn a_dictation_the_app_drops_is_a_failure_even_while_the_engine_listens() {
-        let (dictation, mailbox) = ClientDictation::open();
+        let (dictation, mailbox) = ClientDictation::open(None);
         let other = dictation.clone();
         let feed = dictation.feed();
         drop(dictation);
@@ -408,7 +416,7 @@ mod tests {
 
     #[test]
     fn a_program_that_left_is_told_nothing_more() {
-        let (dictation, mailbox) = ClientDictation::open();
+        let (dictation, mailbox) = ClientDictation::open(None);
         dictation.enter(Phase::Loading);
         assert!(!dictation.is_over());
         mailbox.leaver().leave();
@@ -419,7 +427,7 @@ mod tests {
 
     #[test]
     fn printing_a_dictation_or_its_messages_shows_no_word() {
-        let (dictation, mailbox) = ClientDictation::open();
+        let (dictation, mailbox) = ClientDictation::open(Some("secret app".parse().unwrap()));
         dictation.feed().hear(&sample_segment("secret", 0.0, 1.0));
         dictation.deliver("secret".into());
         let (state, partial, answer) = (mailbox.next(), mailbox.next(), mailbox.next());
@@ -432,7 +440,7 @@ mod tests {
     /// still has some to give while it drains.
     #[test]
     fn a_hushed_program_hears_no_other_word_and_is_still_answered() {
-        let (dictation, mailbox) = ClientDictation::open();
+        let (dictation, mailbox) = ClientDictation::open(None);
         let feed = dictation.feed();
         dictation.enter(Phase::Recording);
         feed.hear(&sample_segment("on se voit", 0.0, 1.0));
@@ -448,7 +456,7 @@ mod tests {
 
     #[test]
     fn an_error_is_not_preceded_by_a_word() {
-        let (dictation, mailbox) = ClientDictation::open();
+        let (dictation, mailbox) = ClientDictation::open(None);
         dictation.enter(Phase::Recording);
         dictation
             .feed()
@@ -473,7 +481,7 @@ mod tests {
             ("cancelled", |dictation, _| dictation.call_off()),
         ];
         for (way, end) in ends {
-            let (dictation, mailbox) = ClientDictation::open();
+            let (dictation, mailbox) = ClientDictation::open(None);
             let wanted = dictation.still_wanted();
             assert!(wanted.check(), "{way}");
             end(&dictation, &mailbox);

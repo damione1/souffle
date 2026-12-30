@@ -93,6 +93,17 @@
         "more": "Vergelijk de modellen"
       },
       {
+        "id": "cli",
+        "title": "Dicteren vanuit een script of een andere app",
+        "body": "Als Soufflé open is, start de opdracht <code>souffle --dictate</code> een dictaat en krijg je de tekst terug zodra je stopt. Dit staat standaard uit: zet <em>Andere programma’s een dictaat laten starten</em> aan in Instellingen, <em>Systeem</em>.",
+        "facts": [
+          "De tekst gaat naar het programma dat erom vroeg. Die wordt niet geplakt en niet gekopieerd.",
+          "De overlay, de woordenlijst, de spraakfragmenten en het bijschaven werken zoals bij elk dictaat.",
+          "Een programma kan de app noemen waarvoor de tekst bedoeld is. Dan geldt de regel die je voor die app hebt gemaakt."
+        ],
+        "more": "Stel de opdrachtregel in"
+      },
+      {
         "id": "privacy",
         "title": "Wat je Mac verlaat",
         "body": "Je stem niet. De app maakt een paar verbindingen, en via geen daarvan wordt audio verstuurd.",

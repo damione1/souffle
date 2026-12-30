@@ -323,6 +323,41 @@ mod tests {
         }
     }
 
+    /// SOU-438 AC6: the name can come from a program, which claims what it wants.
+    #[test]
+    fn a_rewrite_does_not_log_the_name_of_its_app() {
+        use crate::settings::{AppBranchRule, AppBranchTarget};
+
+        let (db, _dir) = crate::test_helpers::fixtures::test_db();
+        let closed = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let rule = AppBranchRule {
+            enabled: true,
+            ..AppBranchRule::new("desk".into(), AppBranchTarget::Global)
+        };
+        let settings = AppSettings {
+            dictation_polish_enabled: true,
+            dictation_app_branches: vec![rule],
+            summary_provider: SummaryProviderChoice::Ollama,
+            ollama_url: format!("http://{}", closed.local_addr().unwrap()),
+            ..AppSettings::default()
+        };
+        drop(closed);
+        for app in ["Zephyr Desk", "Zephyr"] {
+            let captured = logged(|| {
+                crate::async_runtime::block_on(attempt_polish(
+                    &db,
+                    &settings,
+                    "on se voit mardi à midi devant la gare",
+                    Some(app),
+                    Instant::now() + Duration::from_secs(3),
+                    &OnceLock::new(),
+                ));
+            });
+            assert!(captured.contains("App branch"), "{captured}");
+            assert!(!captured.contains("Zephyr"), "{captured}");
+        }
+    }
+
     #[test]
     fn the_wait_grows_with_the_dictation_up_to_eight_seconds() {
         for (words, seconds) in [
