@@ -637,13 +637,13 @@
     },
     {
       "id": "cli",
-      "h": "Kommandozeile ohne Oberfläche",
+      "h": "Befehlszeile ohne Oberfläche",
       "blocks": [
         {
-          "p": "Das Programm <code>souffle</code> kann eine Datei transkribieren, die Leistung eines Modells messen und ein gesichertes Meeting zusammenfassen oder komprimieren, ohne die App zu öffnen. Es liegt im App-Paket und wird nicht zu deinem <code>PATH</code> hinzugefügt. Rufe es mit vollständigem Pfad auf oder lege einmalig einen symbolischen Link an."
+          "p": "Das Programm <code>souffle</code> kann eine Datei transkribieren, die Leistung eines Modells messen und ein gesichertes Meeting zusammenfassen oder komprimieren, ohne die App zu öffnen. Es liegt im App-Paket. Um es im Terminal zu verwenden, öffne Einstellungen → System → Befehlszeile und klicke auf <em>Befehl installieren</em>: Soufflé legt einen Link in <code>/usr/local/bin</code> an, und macOS fragt eventuell nach einem Administratorpasswort. <em>Deinstallieren</em> entfernt diesen Link. Du kannst ihn auch selbst anlegen oder das Programm mit vollständigem Pfad aufrufen."
         },
         {
-          "code": "# Direkt ausführen\n\"/Applications/Soufflé.app/Contents/MacOS/souffle\" engines list\n\n# Oder als Befehl `souffle` verfügbar machen\nln -s \"/Applications/Soufflé.app/Contents/MacOS/souffle\" /usr/local/bin/souffle"
+          "code": "# Oder den Link selbst anlegen\nsudo mkdir -p /usr/local/bin\nsudo ln -s \"/Applications/Soufflé.app/Contents/MacOS/souffle\" /usr/local/bin/souffle\n\n# Oder mit vollständigem Pfad ausführen\n\"/Applications/Soufflé.app/Contents/MacOS/souffle\" engines list"
         },
         {
           "p": "Über den Link aufgerufen, listet <code>souffle</code> allein die Befehle auf. Ein unvollständiger Befehl zeigt, was folgen kann, und <code>--help</code> nach einem Befehl erklärt, was er braucht, was er ausgibt und welche Exit-Codes er hat: Diese Hilfe reicht auch einem KI-Agenten. Mit vollständigem Pfad und ohne Befehl aufgerufen, <strong>öffnet es die App</strong>."
@@ -753,7 +753,7 @@
           "p": "<code>souffle meeting summarize</code> gibt das gesicherte Meeting als JSON aus (eingerückt, wenn <code>--json</code> fehlt). <code>souffle meeting compact</code> braucht ein gestopptes Meeting. Gibt es eine aktuelle Kompaktversion, wird sie zurückgegeben. Andernfalls wird sie erstellt, und falls nötig wird zuerst das Komprimierungsmodell heruntergeladen (etwa 713 MB). Ausgegeben wird der Kompakttext oder mit <code>--json</code> ein Objekt mit <code>text</code>, <code>model</code>, <code>rate</code>, <code>generated_at</code>, <code>is_stale</code>, <code>source_sha256</code> und <code>approx_tokens</code>."
         },
         {
-          "p": "<strong>Diktat aus einem anderen Programm.</strong> Standardmäßig aus: Aktiviere <em>Anderen Programmen erlauben, ein Diktat zu starten</em> in den Einstellungen unter <em>System</em>. Soufflé muss geöffnet sein. Es ist ein Diktat wie jedes andere, mit Overlay, Wörterbuch, Textbausteinen, Überarbeitung und Verlauf, aber der Text geht an den Befehl: Er wird weder eingesetzt noch kopiert. Auch das Tastenkürzel und das Overlay stoppen es. Wird der Befehl beendet, zum Beispiel mit Ctrl+C, stoppt die Aufnahme und der Text bleibt im Verlauf. <code>souffle dictate stop</code> und <code>souffle dictate cancel</code> wirken nur auf ein so gestartetes Diktat."
+          "p": "<strong>Diktat aus einem anderen Programm.</strong> Standardmäßig aus: Aktiviere <em>Anderen Programmen erlauben, ein Diktat zu starten</em> in den Einstellungen unter <em>System</em>, <em>Befehlszeile</em>. Soufflé muss geöffnet sein. Es ist ein Diktat wie jedes andere, mit Overlay, Wörterbuch, Textbausteinen, Überarbeitung und Verlauf, aber der Text geht an den Befehl: Er wird weder eingesetzt noch kopiert. Auch das Tastenkürzel und das Overlay stoppen es. Wird der Befehl beendet, zum Beispiel mit Ctrl+C, stoppt die Aufnahme und der Text bleibt im Verlauf. <code>souffle dictate stop</code> und <code>souffle dictate cancel</code> wirken nur auf ein so gestartetes Diktat."
         },
         {
           "code": "souffle dictate start\nsouffle dictate start --app \"Visual Studio Code\"\nsouffle dictate start --json\nsouffle dictate stop\nsouffle dictate cancel"

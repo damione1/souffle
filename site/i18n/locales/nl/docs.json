@@ -640,10 +640,10 @@
       "h": "Opdrachtregel zonder interface",
       "blocks": [
         {
-          "p": "Het programma <code>souffle</code> kan een bestand transcriberen, een model testen op snelheid en een bewaarde vergadering samenvatten of comprimeren zonder de app te openen. Het zit in de appbundel en wordt niet aan je <code>PATH</code> toegevoegd. Roep het dus aan met het volledige pad of maak één keer een symbolische link."
+          "p": "Het programma <code>souffle</code> kan een bestand transcriberen, een model testen op snelheid en een bewaarde vergadering samenvatten of comprimeren zonder de app te openen. Het zit in de appbundel. Wil je het in een terminal gebruiken, open dan Instellingen → Systeem → Opdrachtregel en klik op <em>Installeer de opdracht</em>: Soufflé maakt een link in <code>/usr/local/bin</code>, en macOS vraagt mogelijk om een beheerderswachtwoord. <em>Verwijder</em> haalt die link weer weg. Je kunt de link ook zelf maken, of het programma met het volledige pad aanroepen."
         },
         {
-          "code": "# Rechtstreeks uitvoeren\n\"/Applications/Soufflé.app/Contents/MacOS/souffle\" engines list\n\n# Of beschikbaar maken als opdracht `souffle`\nln -s \"/Applications/Soufflé.app/Contents/MacOS/souffle\" /usr/local/bin/souffle"
+          "code": "# Of maak de link zelf\nsudo mkdir -p /usr/local/bin\nsudo ln -s \"/Applications/Soufflé.app/Contents/MacOS/souffle\" /usr/local/bin/souffle\n\n# Of voer het uit met het volledige pad\n\"/Applications/Soufflé.app/Contents/MacOS/souffle\" engines list"
         },
         {
           "p": "Roep je het via de link aan, dan toont <code>souffle</code> zonder iets erachter de lijst met opdrachten. Een onvolledige opdracht toont wat erop kan volgen, en <code>--help</code> na een opdracht legt uit wat die nodig heeft, wat de uitvoer is en welke afsluitcodes er zijn: die hulptekst is genoeg voor een AI-agent. Roep je het met het volledige pad en zonder opdracht aan, dan <strong>opent het de app</strong>."
@@ -753,7 +753,7 @@
           "p": "<code>souffle meeting summarize</code> geeft de bewaarde vergadering als JSON (ingesprongen zonder <code>--json</code>). <code>souffle meeting compact</code> heeft een gestopte vergadering nodig. Is er een actuele compacte versie, dan krijg je die. Anders wordt die gegenereerd, waarbij het compressiemodel eerst wordt gedownload als het ontbreekt (ongeveer 713 MB). De opdracht geeft de compacte tekst, of met <code>--json</code> een object met <code>text</code>, <code>model</code>, <code>rate</code>, <code>generated_at</code>, <code>is_stale</code>, <code>source_sha256</code> en <code>approx_tokens</code>."
         },
         {
-          "p": "<strong>Dicteren vanuit een ander programma.</strong> Standaard uit: zet <em>Andere programma’s een dictaat laten starten</em> aan in Instellingen, <em>Systeem</em>. Soufflé moet open zijn. Het is een dictaat zoals elk ander, met de overlay, de woordenlijst, de spraakfragmenten, het bijschaven en de geschiedenis, maar de tekst gaat naar de opdracht: die wordt niet geplakt en niet gekopieerd. De sneltoets en de overlay stoppen het ook. Wordt de opdracht gesloten, bijvoorbeeld met Ctrl+C, dan stopt de opname en blijft de tekst in de geschiedenis. <code>souffle dictate stop</code> en <code>souffle dictate cancel</code> werken alleen op een dictaat dat zo is gestart."
+          "p": "<strong>Dicteren vanuit een ander programma.</strong> Standaard uit: zet <em>Andere programma’s een dictaat laten starten</em> aan in Instellingen, <em>Systeem</em>, <em>Opdrachtregel</em>. Soufflé moet open zijn. Het is een dictaat zoals elk ander, met de overlay, de woordenlijst, de spraakfragmenten, het bijschaven en de geschiedenis, maar de tekst gaat naar de opdracht: die wordt niet geplakt en niet gekopieerd. De sneltoets en de overlay stoppen het ook. Wordt de opdracht gesloten, bijvoorbeeld met Ctrl+C, dan stopt de opname en blijft de tekst in de geschiedenis. <code>souffle dictate stop</code> en <code>souffle dictate cancel</code> werken alleen op een dictaat dat zo is gestart."
         },
         {
           "code": "souffle dictate start\nsouffle dictate start --app \"Visual Studio Code\"\nsouffle dictate start --json\nsouffle dictate stop\nsouffle dictate cancel"

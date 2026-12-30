@@ -95,7 +95,7 @@
       {
         "id": "cli",
         "title": "Dicter depuis un script ou une autre app",
-        "body": "Quand Soufflé est ouvert, la commande <code>souffle dictate start</code> lance une dictée et rend le texte quand vous l'arrêtez. C'est désactivé par défaut : activez <em>Autoriser d'autres programmes à lancer une dictée</em> dans Paramètres, <em>Système</em>.",
+        "body": "Quand Soufflé est ouvert, la commande <code>souffle dictate start</code> lance une dictée et rend le texte quand vous l'arrêtez. C'est désactivé par défaut : activez <em>Autoriser d'autres programmes à lancer une dictée</em> dans Paramètres, <em>Système</em>, <em>Ligne de commande</em>.",
         "facts": [
           "Le texte va au programme qui l'a demandé. Il n'est ni collé ni copié.",
           "Le bandeau, le dictionnaire, les extraits vocaux et la réécriture fonctionnent comme pour toute dictée.",

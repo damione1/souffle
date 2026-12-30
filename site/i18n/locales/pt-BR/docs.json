@@ -640,10 +640,10 @@
       "h": "CLI sem interface gráfica",
       "blocks": [
         {
-          "p": "O binário <code>souffle</code> pode transcrever um arquivo, medir o desempenho de um modelo e resumir ou compactar uma reunião salva sem abrir o app. Ele vem dentro do pacote do app e não é adicionado ao seu <code>PATH</code>, então chame-o pelo caminho completo ou crie um link simbólico uma vez."
+          "p": "O binário <code>souffle</code> pode transcrever um arquivo, medir o desempenho de um modelo e resumir ou compactar uma reunião salva sem abrir o app. Ele vem dentro do pacote do app. Para usá-lo em um terminal, abra Ajustes → Sistema → Linha de comando e clique em <em>Instalar o comando</em>: o Soufflé adiciona um link em <code>/usr/local/bin</code>, e o macOS pode pedir uma senha de administrador. <em>Desinstalar</em> remove esse link. Você também pode criá-lo por conta própria ou chamar o binário pelo caminho completo."
         },
         {
-          "code": "# Executar diretamente\n\"/Applications/Soufflé.app/Contents/MacOS/souffle\" engines list\n\n# Ou disponibilizar como comando `souffle`\nln -s \"/Applications/Soufflé.app/Contents/MacOS/souffle\" /usr/local/bin/souffle"
+          "code": "# Ou criar o link por conta própria\nsudo mkdir -p /usr/local/bin\nsudo ln -s \"/Applications/Soufflé.app/Contents/MacOS/souffle\" /usr/local/bin/souffle\n\n# Ou executar pelo caminho completo\n\"/Applications/Soufflé.app/Contents/MacOS/souffle\" engines list"
         },
         {
           "p": "Chamado pelo link, <code>souffle</code> sozinho lista os comandos. Um comando incompleto lista o que pode vir em seguida, e <code>--help</code> depois de qualquer comando explica do que ele precisa, o que ele escreve e seus códigos de saída: essa ajuda basta para um agente de IA. Chamado pelo caminho completo e sem comando, ele <strong>abre o app</strong>."
@@ -753,7 +753,7 @@
           "p": "<code>souffle meeting summarize</code> exibe a reunião salva como JSON (indentado sem <code>--json</code>). <code>souffle meeting compact</code> precisa de uma reunião parada. Retorna a versão compacta atual, se houver; caso contrário, gera uma, baixando antes o modelo de compressão se ele faltar (cerca de 713 MB). Exibe o texto compacto ou, com <code>--json</code>, um objeto com <code>text</code>, <code>model</code>, <code>rate</code>, <code>generated_at</code>, <code>is_stale</code>, <code>source_sha256</code> e <code>approx_tokens</code>."
         },
         {
-          "p": "<strong>Ditado a partir de outro programa.</strong> Desativado por padrão: ative <em>Permitir que outros programas iniciem um ditado</em> em Ajustes, <em>Sistema</em>. O Soufflé precisa estar aberto. É um ditado como qualquer outro, com o painel flutuante, o dicionário, os trechos de voz, o refinamento e o histórico, mas o texto vai para o comando: não é colado nem copiado. O atalho e o painel flutuante também o param. Se o comando for fechado, com Ctrl+C por exemplo, a gravação para e o texto fica no histórico. <code>souffle dictate stop</code> e <code>souffle dictate cancel</code> só agem sobre um ditado iniciado assim."
+          "p": "<strong>Ditado a partir de outro programa.</strong> Desativado por padrão: ative <em>Permitir que outros programas iniciem um ditado</em> em Ajustes, <em>Sistema</em>, <em>Linha de comando</em>. O Soufflé precisa estar aberto. É um ditado como qualquer outro, com o painel flutuante, o dicionário, os trechos de voz, o refinamento e o histórico, mas o texto vai para o comando: não é colado nem copiado. O atalho e o painel flutuante também o param. Se o comando for fechado, com Ctrl+C por exemplo, a gravação para e o texto fica no histórico. <code>souffle dictate stop</code> e <code>souffle dictate cancel</code> só agem sobre um ditado iniciado assim."
         },
         {
           "code": "souffle dictate start\nsouffle dictate start --app \"Visual Studio Code\"\nsouffle dictate start --json\nsouffle dictate stop\nsouffle dictate cancel"
