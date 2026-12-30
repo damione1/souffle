@@ -12,9 +12,14 @@ export global FileTranscriptionUi {
     in property <bool> cancelling;
     in property <bool> drag-hovered;
     in-out property <FileTranscriptionProblem> problem;
+    // The finished file, until the history shows its text.
+    in property <string> finished-id;
+    // The filters or the page of the history hide that text.
+    in property <bool> ready;
 
     callback browse-requested();
     callback cancel-requested();
+    callback text-requested();
 
     public function open-dialog() {
         root.problem = FileTranscriptionProblem.none;

@@ -71,6 +71,7 @@ Fichier file-error 0 1040 860
 Fichier file-home 0 1040 860
 Fichier file-home-text 0 1040 1180
 Fichier file-home-error 0 1040 860
+Fichier file-home-ready 0 1040 860
 "
 
 count=0

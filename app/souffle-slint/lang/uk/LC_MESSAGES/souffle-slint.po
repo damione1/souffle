@@ -1611,6 +1611,14 @@ msgstr "Транскрибування файлу {}, {}"
 msgid "home.file.running"
 msgstr "Триває транскрибування аудіофайлу. Диктування та зустрічі знову будуть доступні, коли воно завершиться або ви його скасуєте."
 
+#: ui/components/action_hero.slint
+msgid "home.file.ready"
+msgstr "Текст готовий. Натисніть, щоб показати його."
+
+#: ui/components/action_hero.slint
+msgid "home.file.readyLabel"
+msgstr "Показати текст файлу {}"
+
 #: ui/components/settings/settings_options.slint
 msgid "home.filter.files"
 msgstr "Файли"

@@ -22,7 +22,7 @@ use crate::ui_feedback_tests::{
 };
 use crate::{
     AppHandle, FileTranscriptionPhase, FileTranscriptionProblem, FileTranscriptionUi, MainWindow,
-    RecordingMode, SettingsTab, TimelineKind,
+    RecordingMode, SettingsTab, TimelineFilter, TimelineKind,
 };
 
 struct Home {
@@ -92,6 +92,21 @@ impl Home {
                 || true,
             )
             .unwrap();
+    }
+
+    /// The transcription of a file ends while the user looks at the history.
+    fn finishes(&self) {
+        self.add_transcript();
+        self.transcribing();
+        let profile = souffle_lib::engine::default_transcription_profile();
+        *self.state.machine.lock().unwrap() = AppStateMachine::Ready { profile };
+        let ended = FileTranscriptionEvent::Ended(Ok("f1".into()));
+        show_event(&self.window, &self.state, ended);
+        settle();
+    }
+
+    fn count(&self, role: AccessibleRole, label: &str) -> usize {
+        count_labelled(&self.window, role, label)
     }
 
     fn events(&self, events: &[WindowEvent]) {
@@ -417,6 +432,120 @@ fn a_finished_file_closes_the_dialog_and_shows_its_text() {
     settle();
     assert_eq!(home.state.db.list_file_transcripts().unwrap(), []);
     assert_eq!(home.window.get_expanded_dictation_id(), "");
+}
+
+const READY: &str = "Show the text of Interview.m4a";
+
+#[derive(Debug, Clone, Copy)]
+enum Hides {
+    Search,
+    Day,
+    Kind,
+    Page,
+}
+
+impl Hides {
+    fn apply(self, home: &Home) {
+        let window = &home.window;
+        match self {
+            Self::Search => {
+                window.set_search_query("budget".into());
+                window.invoke_search_changed("budget".into());
+            }
+            Self::Day => {
+                window.set_date_filter(slint_kit::ui::CivilDateView {
+                    year: 2024,
+                    month: 2,
+                    day: 1,
+                });
+                window.invoke_date_filter_changed();
+            }
+            Self::Kind => window.invoke_filter_changed(TimelineFilter::Dictation),
+            Self::Page => {
+                window.set_timeline_page(1);
+                window.invoke_timeline_page_changed(1);
+            }
+        }
+    }
+
+    fn still_applies(self, home: &Home) -> bool {
+        let window = &home.window;
+        match self {
+            Self::Search => window.get_search_query() == "budget",
+            Self::Day => window.get_date_filter().year == 2024,
+            Self::Kind => window.get_kind_filter() == TimelineFilter::Dictation,
+            Self::Page => window.get_timeline_page() == 1,
+        }
+    }
+}
+
+#[test]
+fn a_text_the_history_hides_is_announced_by_the_card_which_shows_it() {
+    alone(|| {
+        for hides in [Hides::Search, Hides::Day, Hides::Kind, Hides::Page] {
+            let home = Home::ready();
+            for minute in 0..40 {
+                let at = format!("2024-02-01T10:{minute:02}:00Z");
+                let text = format!("budget {minute}");
+                let db = &home.state.db;
+                db.add_dictation_entry(&format!("d{minute}"), &text, &at)
+                    .unwrap();
+            }
+            crate::refresh_timeline(&home.window, &home.state);
+            settle();
+            hides.apply(&home);
+            home.window.set_expanded_dictation_id("d3".into());
+            settle();
+
+            home.finishes();
+            settle_until("the card says the text is ready", || {
+                home.count(AccessibleRole::Button, READY) == 1
+            });
+            assert_eq!(home.count(AccessibleRole::Text, "Interview.m4a"), 1);
+            assert!(hides.still_applies(&home), "{hides:?} is reset by surprise");
+            assert_eq!(home.window.get_expanded_dictation_id(), "d3");
+
+            click(&home.window, &home.button(READY));
+            assert!(!hides.still_applies(&home), "{hides:?}");
+            assert_eq!(
+                home.count(AccessibleRole::Text, "hello from the file"),
+                1,
+                "{hides:?}"
+            );
+            assert!(!home.ui().get_dialog_open());
+            home.button("Transcribe a file");
+        }
+    });
+}
+
+#[test]
+fn a_text_the_history_comes_to_show_leaves_the_card() {
+    let home = Home::ready();
+    Hides::Kind.apply(&home);
+    home.finishes();
+    home.button(READY);
+
+    home.window.invoke_filter_changed(TimelineFilter::File);
+    settle();
+    home.button("Transcribe a file");
+    assert_eq!(home.count(AccessibleRole::Text, "hello from the file"), 1);
+    assert_eq!(home.window.get_kind_filter(), TimelineFilter::File);
+}
+
+/// A search answers later than the file ends.
+#[test]
+fn a_text_the_search_finds_is_unfolded_and_not_announced() {
+    alone(|| {
+        let home = Home::ready();
+        home.window.set_search_query("hello".into());
+        home.finishes();
+        settle_until("the text is unfolded", || {
+            assert_eq!(home.count(AccessibleRole::Button, READY), 0);
+            home.window.get_expanded_dictation_id() == "f1"
+        });
+        home.button("Transcribe a file");
+        assert_eq!(home.window.get_search_query(), "hello");
+    });
 }
 
 #[test]

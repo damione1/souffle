@@ -5,7 +5,7 @@
 //! |permissions|update|whats-new|specimen|hud-{dictation,meeting,polishing,loading,finalizing,learned,style-offer}[-compact]
 //! |empty|error|loading|detail-{empty,error,loading}
 //! |alerts|search|search-empty|detail-{transcript,no-summary,no-provider,no-audio}|update-{downloading,failed}
-//! |file[-preparing|-running|-error]|file-home[-text|-error] (with SOU276_MOCKUP=1)
+//! |file[-preparing|-running|-error]|file-home[-text|-ready|-error] (with SOU276_MOCKUP=1)
 //! |live-editor[-error|-loading]|settings-suggestions[-empty|-error|-loading]
 //! |detail-transcript-long-{editor[-changed|-error],corrected,undo-refused} (with SOU276_MOCKUP=1)
 //! SOU276_LANG=<bundled language>, SOU276_DARK=0|1, SOU276_WIDTH=680|1040, SOU276_HEIGHT=820.

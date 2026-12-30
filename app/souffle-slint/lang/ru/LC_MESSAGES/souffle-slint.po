@@ -1585,6 +1585,14 @@ msgstr "Расшифровка файла {}, {}"
 msgid "home.file.running"
 msgstr "Идёт расшифровка аудиофайла. Диктовка и встречи снова станут доступны, когда она закончится или вы её отмените."
 
+#: ui/components/action_hero.slint
+msgid "home.file.ready"
+msgstr "Текст готов. Нажмите, чтобы показать его."
+
+#: ui/components/action_hero.slint
+msgid "home.file.readyLabel"
+msgstr "Показать текст файла {}"
+
 #: ui/components/settings/settings_options.slint
 msgid "home.filter.files"
 msgstr "Файлы"

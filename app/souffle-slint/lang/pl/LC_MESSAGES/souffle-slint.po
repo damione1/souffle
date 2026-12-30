@@ -1593,6 +1593,14 @@ msgstr "Transkrypcja pliku {}, {}"
 msgid "home.file.running"
 msgstr "Trwa transkrypcja pliku audio. Dyktowanie i spotkania będą znów dostępne po jej zakończeniu lub anulowaniu."
 
+#: ui/components/action_hero.slint
+msgid "home.file.ready"
+msgstr "Tekst jest gotowy. Kliknij, aby go pokazać."
+
+#: ui/components/action_hero.slint
+msgid "home.file.readyLabel"
+msgstr "Pokaż tekst z pliku {}"
+
 #: ui/components/settings/settings_options.slint
 msgid "home.filter.files"
 msgstr "Pliki"

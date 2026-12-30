@@ -5,8 +5,8 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use slint::ComponentHandle;
 use slint::winit_030::winit::event::WindowEvent;
+use slint::{ComponentHandle, Model};
 use souffle_lib::app_events::DictationFailure;
 use souffle_lib::commands::{
     FILE_TRANSCRIPTION_RUNNING, FileTranscriptionEvent, FileTranscriptionFailure,
@@ -16,6 +16,7 @@ use souffle_slint::failures::log_safe;
 
 use crate::{
     AppHandle, FileTranscriptionPhase, FileTranscriptionProblem, FileTranscriptionUi, MainWindow,
+    TimelineFilter,
 };
 
 pub fn wire(window: &MainWindow, handle: &AppHandle) {
@@ -54,6 +55,14 @@ pub fn wire(window: &MainWindow, handle: &AppHandle) {
             window
                 .global::<FileTranscriptionUi>()
                 .set_cancelling(accepted);
+        }
+    });
+
+    let weak = window.as_weak();
+    let handle = Arc::clone(handle);
+    ui.on_text_requested(move || {
+        if let Some(window) = weak.upgrade() {
+            show_text(&window, &handle);
         }
     });
 }
@@ -106,13 +115,50 @@ pub fn show_event(window: &MainWindow, handle: &AppHandle, event: FileTranscript
             match outcome {
                 Ok(id) => {
                     ui.set_dialog_open(false);
-                    window.set_expanded_dictation_id(id.into());
+                    ui.set_finished_id(id.into());
                     crate::refresh_timeline(window, handle);
                 }
                 Err(failure) => show_problem(window, problem(failure)),
             }
         }
     }
+}
+
+/// Unfolds the text of the finished file once the history shows it. Until then
+/// the card says it is ready: what the user chose to see stays as it is.
+pub fn history_shown(window: &MainWindow) {
+    let ui = window.global::<FileTranscriptionUi>();
+    let id = ui.get_finished_id();
+    if id.is_empty() {
+        return;
+    }
+    let shown = window
+        .get_timeline_groups()
+        .iter()
+        .any(|day| day.entries.iter().any(|entry| entry.id == id));
+    ui.set_ready(!shown);
+    if shown {
+        ui.set_finished_id("".into());
+        window.set_expanded_dictation_id(id);
+    }
+}
+
+/// Clears what hides the text of the finished file.
+fn show_text(window: &MainWindow, handle: &AppHandle) {
+    let ui = window.global::<FileTranscriptionUi>();
+    window.set_search_query("".into());
+    window.set_date_filter(Default::default());
+    window.set_kind_filter(TimelineFilter::All);
+    // Newer entries may have pushed it to a later page.
+    for page in 0.. {
+        window.set_timeline_page(page);
+        crate::refresh_timeline(window, handle);
+        if !ui.get_ready() || page + 1 >= window.get_timeline_page_count() {
+            break;
+        }
+    }
+    ui.set_finished_id("".into());
+    ui.set_ready(false);
 }
 
 /// What a shortcut was told during the file is no longer true.

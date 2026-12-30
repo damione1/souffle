@@ -453,6 +453,7 @@ fn refresh_timeline(window: &MainWindow, tauri_handle: &AppHandle) {
         let page = history_page(db, &scope, timeline::requested_page(window));
         window.set_timeline_has_matches(!page.groups.is_empty());
         timeline::show_page(window, page);
+        file_transcription_ui::history_shown(window);
         window.set_timeline_is_empty(history_is_empty(db));
     } else {
         search_timeline(window, tauri_handle, scope, search_query);
@@ -504,6 +505,7 @@ fn search_timeline(
             if let Some(window) = weak.upgrade() {
                 window.set_timeline_has_matches(found.total > 0);
                 timeline::show_found(&window, found);
+                file_transcription_ui::history_shown(&window);
                 window.set_timeline_is_empty(is_empty);
             }
         });

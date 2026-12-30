@@ -1579,6 +1579,14 @@ msgstr "{} wordt getranscribeerd, {}"
 msgid "home.file.running"
 msgstr "Er wordt een audiobestand getranscribeerd. Dicteren en vergaderingen zijn weer beschikbaar zodra dit klaar is of je het annuleert."
 
+#: ui/components/action_hero.slint
+msgid "home.file.ready"
+msgstr "De tekst is klaar. Klik om hem te tonen."
+
+#: ui/components/action_hero.slint
+msgid "home.file.readyLabel"
+msgstr "Toon de tekst van {}"
+
 #: ui/components/settings/settings_options.slint
 msgid "home.filter.files"
 msgstr "Bestanden"

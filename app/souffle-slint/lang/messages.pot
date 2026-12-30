@@ -1579,6 +1579,14 @@ msgstr ""
 msgid "home.file.running"
 msgstr ""
 
+#: ui/components/action_hero.slint
+msgid "home.file.ready"
+msgstr ""
+
+#: ui/components/action_hero.slint
+msgid "home.file.readyLabel"
+msgstr ""
+
 #: ui/components/settings/settings_options.slint
 msgid "home.filter.files"
 msgstr ""

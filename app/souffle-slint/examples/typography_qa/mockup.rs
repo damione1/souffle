@@ -253,6 +253,21 @@ fn audio_file(window: &MainWindow, surface: &str) {
             ui.set_problem(FileTranscriptionProblem::NoSpeech);
         }
         "file-home-text" => window.set_expanded_dictation_id("file".into()),
+        "file-home-ready" => {
+            window.set_kind_filter(TimelineFilter::Meeting);
+            let days = window.get_timeline_groups();
+            let days = days.iter().map(|day| TimelineDayGroup {
+                entries: model(
+                    day.entries
+                        .iter()
+                        .filter(|entry| entry.kind == TimelineKind::Meeting)
+                        .collect(),
+                ),
+                ..day
+            });
+            window.set_timeline_groups(model(days.collect()));
+            ui.set_ready(true);
+        }
         _ => {}
     }
 }

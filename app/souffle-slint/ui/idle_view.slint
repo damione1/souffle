@@ -177,6 +177,11 @@ export component IdleView inherits Rectangle {
             actions-enabled: root.dictation-recovery-text == "" && !root.dictation-finalizing;
             dictate-requested => { root.dictate-requested(); }
             meeting-requested => { root.meeting-requested(); }
+            file-text-requested => {
+                timeline-section.dismiss-delete-confirmation();
+                history-scroll.content-y = 0px;
+                FileTranscriptionUi.text-requested();
+            }
         }
 
         if !root.timeline-is-empty || root.search-query != "": HorizontalLayout {

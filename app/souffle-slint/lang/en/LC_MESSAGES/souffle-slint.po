@@ -1333,6 +1333,14 @@ msgstr "Transcribing {}, {}"
 msgid "home.file.running"
 msgstr "An audio file is being transcribed. Dictation and meetings are available again when it ends or when you cancel it."
 
+#: ui/components/action_hero.slint
+msgid "home.file.ready"
+msgstr "The text is ready. Click to show it."
+
+#: ui/components/action_hero.slint
+msgid "home.file.readyLabel"
+msgstr "Show the text of {}"
+
 #: ui/components/settings/settings_options.slint
 msgid "home.filter.files"
 msgstr "Files"

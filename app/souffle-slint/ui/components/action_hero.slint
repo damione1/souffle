@@ -135,8 +135,12 @@ export component ActionHero inherits HorizontalLayout {
     in property <bool> actions-enabled: true;
     private property <bool> can-start: root.model-ready && root.actions-enabled && !FileTranscriptionUi.active;
 
+    // The card has a finished text to show.
+    private property <bool> file-ready: FileTranscriptionUi.ready && !FileTranscriptionUi.active;
+
     callback dictate-requested();
     callback meeting-requested();
+    callback file-text-requested();
 
     private property <length> column-width: (root.width - root.spacing) / 2;
     private property <length> compact-height: max(dictate.natural-height, file.natural-height, (meeting.natural-height - root.spacing) / 2);
@@ -181,13 +185,20 @@ export component ActionHero inherits HorizontalLayout {
                 width: 100%;
                 height: 100%;
                 trailing-width: FileTranscriptionUi.active ? KitThemeContext.current.spacing.unit * 11 : 0px;
-                disabled: !root.can-start && !FileTranscriptionUi.active;
+                disabled: !root.can-start && !FileTranscriptionUi.active && !root.file-ready;
                 accessible-name: FileTranscriptionUi.active
                     ? @tr("home.file.progressLabel", FileTranscriptionUi.file-name, FileTranscriptionUi.percent())
+                    : root.file-ready ? @tr("home.file.readyLabel", FileTranscriptionUi.file-name)
                     : @tr("home.actions.transcribeFile");
-                activated => { FileTranscriptionUi.open-dialog(); }
-                title: FileTranscriptionUi.active ? FileTranscriptionUi.file-name : @tr("home.actions.transcribeFile");
-                title-is-file-name: FileTranscriptionUi.active;
+                activated => {
+                    if root.file-ready {
+                        root.file-text-requested();
+                    } else {
+                        FileTranscriptionUi.open-dialog();
+                    }
+                }
+                title: self.title-is-file-name ? FileTranscriptionUi.file-name : @tr("home.actions.transcribeFile");
+                title-is-file-name: FileTranscriptionUi.active || root.file-ready;
                 glyph: LucideFiles.file-headphone();
 
                 // The dialog hands the focus back to the card that opened it.
@@ -203,7 +214,7 @@ export component ActionHero inherits HorizontalLayout {
                 }
 
                 if !FileTranscriptionUi.active: AppText {
-                    text: @tr("home.actions.transcribeFileHint");
+                    text: root.file-ready ? @tr("home.file.ready") : @tr("home.actions.transcribeFileHint");
                     typography: Typography.content;
                     color: Theme.text-muted;
                     wrap: word-wrap;

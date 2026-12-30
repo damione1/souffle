@@ -1579,6 +1579,14 @@ msgstr "Trascrizione di {}, {}"
 msgid "home.file.running"
 msgstr "È in corso la trascrizione di un file audio. Dettatura e riunioni torneranno disponibili al termine o se la annulli."
 
+#: ui/components/action_hero.slint
+msgid "home.file.ready"
+msgstr "Il testo è pronto. Fai clic per vederlo."
+
+#: ui/components/action_hero.slint
+msgid "home.file.readyLabel"
+msgstr "Mostra il testo di {}"
+
 #: ui/components/settings/settings_options.slint
 msgid "home.filter.files"
 msgstr "File"
