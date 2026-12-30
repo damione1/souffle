@@ -37,6 +37,8 @@ pub(crate) fn socket_path() -> PathBuf {
 const REQUEST_READ_BUDGET: Duration = Duration::from_millis(500);
 /// Clients that have not said yet what they want.
 const MAX_UNREAD: usize = 32;
+/// Flushes running, or waiting for the one that holds the database.
+const MAX_FLUSHES: usize = 8;
 
 type FlushHandler = Box<dyn Fn() -> usize + Send + Sync>;
 
@@ -140,7 +142,9 @@ fn spawn(work: Work) -> std::io::Result<()> {
 struct Reception {
     dictations: &'static DictationServer,
     show: Box<dyn Fn() + Send + Sync>,
+    flush: FlushHandler,
     unread: AtomicUsize,
+    flushing: AtomicUsize,
     /// The only user served.
     user: libc::uid_t,
     spawn: fn(Work) -> std::io::Result<()>,
@@ -151,7 +155,9 @@ impl Reception {
         Self {
             dictations,
             show: Box::new(show),
+            flush: Box::new(|| FLUSH_HANDLER.get().map_or(0, |flush| flush())),
             unread: AtomicUsize::new(0),
+            flushing: AtomicUsize::new(0),
             // SAFETY: it has no precondition and cannot fail.
             user: unsafe { libc::geteuid() },
             spawn,
@@ -166,23 +172,25 @@ impl Reception {
         }
     }
 
-    /// Returns at once.
+    /// Returns at once, unless clients that have yet to write hold every place:
+    /// this one's request is then read here, for as long as any other's.
     fn receive(&'static self, stream: UnixStream) {
         let stream = Arc::new(stream);
-        let received = Place::take(&self.unread, MAX_UNREAD).is_some_and(|place| {
-            let stream = Arc::clone(&stream);
-            let served = (self.spawn)(Box::new(move || {
-                let request = Request::read(&stream);
-                drop(place);
-                self.serve(&stream, request);
-            }));
-            if let Err(error) = &served {
-                warn!("Could not serve a client on a thread of its own: {error}");
+        let place = Place::take(&self.unread, MAX_UNREAD);
+        let already_read = place.is_none().then(|| Request::read(&stream));
+        let client = Arc::clone(&stream);
+        let served = (self.spawn)(Box::new(move || {
+            let request = already_read.unwrap_or_else(|| Request::read(&client));
+            drop(place);
+            self.serve(&client, request);
+        }));
+        if let Err(error) = served {
+            warn!("Could not serve a client on a thread of its own: {error}");
+            match already_read.unwrap_or_else(|| Request::read(&stream)) {
+                Request::Show => (self.show)(),
+                Request::FlushLiveMeeting => {}
+                Request::Dictation(_) => server::refuse(&stream),
             }
-            served.is_ok()
-        });
-        if !received {
-            self.receive_without_waiting(&stream);
         }
     }
 
@@ -190,32 +198,19 @@ impl Reception {
         match request {
             Request::Show => (self.show)(),
             Request::FlushLiveMeeting => {
-                let written = FLUSH_HANDLER.get().map_or(0, |flush| flush());
+                // Without an answer, the sidecar reads what is already saved.
+                let Some(_place) = Place::take(&self.flushing, MAX_FLUSHES) else {
+                    return;
+                };
+                let written = (self.flush)();
                 let _ = stream.write_all(written.to_string().as_bytes());
             }
             Request::Dictation(first) => self.dictations.serve(stream, first),
         }
     }
-
-    /// No thread is left to wait on. What has already arrived says what the
-    /// client wants. A client that has yet to write may be a second launch or a
-    /// program: it gets the window of the one and the answer of the other.
-    fn receive_without_waiting(&'static self, stream: &UnixStream) {
-        if stream.set_nonblocking(true).is_err() {
-            return;
-        }
-        let opening = opening(stream);
-        if opening.is_empty() {
-            server::refuse(stream);
-        }
-        match Request::from(&opening[..]) {
-            Request::Dictation(_) => server::refuse(stream),
-            request @ (Request::Show | Request::FlushLiveMeeting) => self.serve(stream, request),
-        }
-    }
 }
 
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Request {
     Show,
     FlushLiveMeeting,
@@ -384,38 +379,103 @@ mod tests {
         assert!(socket.shown.is_empty());
     }
 
+    /// The accept thread serves it, and runs no flush: the sidecar then reads
+    /// what is already saved.
     #[test]
-    fn a_client_no_thread_can_serve_is_still_answered() {
-        let no_thread = |reception| Reception {
+    fn a_client_no_thread_can_serve_is_not_kept_waiting() {
+        let (dictations, submitted) = server(true);
+        let (show, shown) = unbounded();
+        let reception: &'static Reception = Box::leak(Box::new(Reception {
             spawn: |_| Err(ErrorKind::WouldBlock.into()),
-            ..reception
+            flush: Box::new(|| panic!("a flush on the accept thread")),
+            ..Reception::new(dictations, move || show.send(()).unwrap())
+        }));
+        for (request, reply, raises) in [
+            (FLUSH_LIVE_MEETING_REQUEST, "", false),
+            (b"show", "", true),
+            (START, "\"failed\"", false),
+            (b"", "", true),
+        ] {
+            let (mut client, app) = UnixStream::pair().unwrap();
+            client.write_all(request).unwrap();
+            reception.receive(app);
+            let told = told(client);
+            assert!(told.contains(reply) && told.is_empty() == reply.is_empty());
+            assert_eq!(shown.try_recv().is_ok(), raises, "{request:?}");
+        }
+        assert!(submitted.is_empty());
+    }
+
+    /// Flushes that wait for `release`, and a word for each that began.
+    fn paused_flush() -> (FlushHandler, Receiver<()>, crossbeam_channel::Sender<()>) {
+        let (begin, begun) = unbounded();
+        let (release, released) = unbounded::<()>();
+        let flush = move || {
+            begin.send(()).unwrap();
+            let _ = released.recv();
+            3
         };
-        let no_place = |reception| Reception {
+        (Box::new(flush), begun, release)
+    }
+
+    /// A database that does not answer holds every flush up.
+    #[test]
+    fn flushes_wait_in_a_limited_number_and_hold_nobody_up() {
+        let (flush, begun, release) = paused_flush();
+        let socket =
+            Socket::received_by(server(true).0, |reception| Reception { flush, ..reception });
+        let waiting: Vec<_> = (0..MAX_FLUSHES)
+            .map(|_| {
+                let client = socket.sending(FLUSH_LIVE_MEETING_REQUEST);
+                begun.recv_timeout(PATIENCE).unwrap();
+                client
+            })
+            .collect();
+        assert_eq!(told(socket.sending(FLUSH_LIVE_MEETING_REQUEST)), "");
+        assert!(begun.is_empty());
+        drop(socket.sending(b"show"));
+        socket.assert_shown();
+
+        drop(release);
+        for client in waiting {
+            assert_eq!(told(client), "3");
+        }
+        assert_eq!(told(socket.sending(FLUSH_LIVE_MEETING_REQUEST)), "3");
+        assert!(socket.shown.is_empty());
+    }
+
+    /// As when silent clients hold them all.
+    #[test]
+    fn with_no_place_left_every_client_is_still_served_for_what_it_asks() {
+        let (dictations, submitted) = server(true);
+        let (flush, begun, release) = paused_flush();
+        let socket = Socket::received_by(dictations, |reception| Reception {
+            flush,
             unread: AtomicUsize::new(MAX_UNREAD),
             ..reception
+        });
+        let flushing = socket.sending(FLUSH_LIVE_MEETING_REQUEST);
+        begun.recv_timeout(PATIENCE).unwrap();
+        drop(socket.sending(b"show"));
+        socket.assert_shown();
+
+        let in_two_parts = |request: &[u8], cut: usize| {
+            let mut client = socket.sending(&request[..cut]);
+            std::thread::sleep(REQUEST_READ_BUDGET / 5);
+            client.write_all(&request[cut..]).unwrap();
+            client
         };
-        let shortages: [&dyn Fn(Reception) -> Reception; 2] = [&no_thread, &no_place];
-        on_flush_request(|| 3);
-        for shortage in shortages {
-            let (dictations, submitted) = server(true);
-            let (show, shown) = unbounded();
-            let reception = Reception::new(dictations, move || show.send(()).unwrap());
-            let reception: &'static Reception = Box::leak(Box::new(shortage(reception)));
-            for (request, reply, raises) in [
-                (FLUSH_LIVE_MEETING_REQUEST, "3", false),
-                (b"show", "", true),
-                (START, "\"failed\"", false),
-                (b"", "\"failed\"", true),
-            ] {
-                let (mut client, app) = UnixStream::pair().unwrap();
-                client.write_all(request).unwrap();
-                reception.receive(app);
-                let told = told(client);
-                assert!(told.contains(reply) && told.is_empty() == reply.is_empty());
-                assert_eq!(shown.try_recv().is_ok(), raises, "{reply}");
-            }
-            assert!(submitted.is_empty());
-        }
+        let split_flush = in_two_parts(FLUSH_LIVE_MEETING_REQUEST, 6);
+        let late_program = in_two_parts(START, 0);
+        dictation(&submitted).deliver("mardi".into());
+        assert!(told(late_program).contains("mardi"));
+        drop(release);
+        assert_eq!(told(flushing), "3");
+        assert_eq!(told(split_flush), "3");
+        assert!(socket.shown.is_empty());
+
+        drop(in_two_parts(b"show", 2));
+        socket.assert_shown();
     }
 
     #[test]
