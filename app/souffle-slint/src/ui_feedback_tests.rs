@@ -1828,6 +1828,49 @@ impl LiveSession {
     }
 }
 
+/// SOU-440 AC1 and AC7: off until asked for, meetings after dictations.
+#[test]
+fn the_switches_that_pause_media_are_saved_and_shown_where_they_can_work() {
+    alone(|| {
+        const DICTATION: &str = "Pause what plays while you dictate";
+        const MEETINGS: &str = "Also when a meeting starts";
+        let live = LiveSession::new(RecordingMode::Idle);
+        live.wire();
+        let window = &live.window;
+        show_locale(window, souffle_lib::i18n::UiLocale::En);
+        let stored = || {
+            let settings = souffle_lib::settings::AppSettings::load(&live.state.db).unwrap();
+            let asked = (
+                settings.pause_media_during_dictation,
+                settings.pause_media_during_meetings,
+            );
+            crate::media_pause_ui::populate(window, &settings);
+            asked
+        };
+        let shown = || {
+            settle();
+            [DICTATION, MEETINGS].map(|label| count_labelled(window, AccessibleRole::Switch, label))
+        };
+        let toggle = |label| click(window, &labelled(window, AccessibleRole::Switch, &[label]));
+        window.set_settings_open(true);
+        window.set_settings_tab(SettingsTab::Audio);
+
+        assert_eq!(stored(), (false, false));
+        assert_eq!(shown(), [1, 0]);
+        toggle(DICTATION);
+        settle_until("dictations are saved", || stored() == (true, false));
+        assert_eq!(shown(), [1, 1]);
+        toggle(MEETINGS);
+        settle_until("meetings are saved", || stored() == (true, true));
+        toggle(DICTATION);
+        settle_until("both are off", || !stored().0);
+        assert_eq!(shown(), [1, 0]);
+
+        window.set_settings_pause_media_supported(false);
+        assert_eq!(shown(), [0, 0]);
+    });
+}
+
 /// SOU-372 AC1 and AC2.
 #[test]
 fn a_meeting_that_dies_closes_its_view_keeps_its_notes_and_says_why() {
