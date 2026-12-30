@@ -36,9 +36,9 @@ enum SummaryProviderArg {
 }
 
 const ROOT_HELP: &str = r#"A dictation, from start to end:
-  souffle dictate start   Records and waits: run it in the background. When the dictation
-                          ends, it prints the text.
-  souffle dictate stop    Ends the dictation. `start` then prints the text.
+  souffle dictate start   Records while someone speaks, and waits: run it in the background.
+                          When the dictation ends, it prints the text.
+  souffle dictate stop    Ends the dictation, once they have finished speaking.
   Soufflé must be open, with "Let other programs start a dictation" turned on in its
   Settings, System.
 
@@ -51,9 +51,11 @@ Add --help to any command to see what it needs, what it prints and its exit code
 
 const DICTATE_HELP: &str = r#"`start` does not return before the dictation ends, so keep it in the background:
   souffle dictate start > text.txt &
+Someone speaks. Once they have finished:
   souffle dictate stop
   wait
   cat text.txt
+A stop sent before the dictation has begun ends nothing, and `start` goes on waiting.
 
 `souffle dictate start --help` says what to turn on in Soufflé first."#;
 
@@ -506,7 +508,7 @@ fn read(launch: Launch, args: &[String]) -> Reading {
             kept.split(rest).next().unwrap_or(kept)
         });
     Reading::Refused {
-        message: format!("{}\n\n{}", reason.trim_end(), choices_at(args)),
+        message: format!("{}\n\n{}", reason.trim_end(), choices_at(args).trim_end()),
         json: promises_json_errors(args),
     }
 }
@@ -1445,7 +1447,7 @@ mod tests {
             for flag in ["--help", "-h"] {
                 assert!(help(launch, &[flag]).contains("Usage: souffle <COMMAND>"));
                 for command in COMMANDS {
-                    let shown = help(launch, &[&command[..], &[flag]].concat());
+                    let shown = help(launch, &[command, &[flag]].concat());
                     let usage = format!(
                         "Usage: souffle {}",
                         command[..command.len().min(2)].join(" ")
