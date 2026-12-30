@@ -7,11 +7,12 @@
 use std::rc::Rc;
 
 use slint::ComponentHandle;
+use souffle_lib::app_events::DictationFailure;
 use souffle_lib::commands::{SettingsSaveLane, SettingsSaveOutcome};
 use souffle_lib::dictation_client::{ClientDictation, ClientRequest, ErrorCode, Permit};
 
 use crate::settings_io::SettingsIoCoordinator;
-use crate::{AppHandle, MainWindow, RecordingMode};
+use crate::{AppHandle, MainWindow, RecordingMode, file_transcription_ui};
 
 /// `NativeAction::DictationClient`.
 pub fn requested(window: &MainWindow, handle: &AppHandle, request: ClientRequest) {
@@ -51,6 +52,11 @@ fn start(window: &MainWindow, handle: &AppHandle, program: ClientDictation) {
             .is_ok_and(|machine| machine.is_recording());
     if recording {
         program.refuse(ErrorCode::Busy);
+        return;
+    }
+    // Before the handler, which would tell the user, who asked for nothing.
+    if file_transcription_ui::is_transcribing(handle) {
+        program.fail(DictationFailure::FileTranscribing);
         return;
     }
     if let Err(program) = handle

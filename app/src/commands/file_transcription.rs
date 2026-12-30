@@ -625,7 +625,7 @@ mod tests {
         state: Arc<AppState>,
         counts: Arc<Counts>,
         capture: Receiver<AudioCommand>,
-        _audio: Sender<AudioMessage>,
+        audio: Sender<AudioMessage>,
         dir: tempfile::TempDir,
     }
 
@@ -677,7 +677,7 @@ mod tests {
                 state: Arc::new(state),
                 counts,
                 capture,
-                _audio: audio,
+                audio,
                 dir,
             }
         }
@@ -1241,6 +1241,44 @@ mod tests {
         drop(opener);
         ending(&events).unwrap();
         fixture.dictate().expect("a dictation starts again");
+    }
+
+    #[test]
+    fn a_file_goes_on_through_a_sleep() {
+        let (gate, hears, opener) = Gate::new();
+        let fixture = Fixture::new(Script::HearsAt(gate));
+        let events = fixture.start(fixture.sound(1));
+        hears.recv_timeout(PATIENCE).unwrap();
+        crate::commands::handle_system_will_sleep(&fixture.state);
+        assert!(fixture.machine().is_transcribing_file());
+        drop(opener);
+        ending(&events).unwrap();
+        assert_eq!(fixture.files().len(), 1);
+        assert!(fixture.capture.is_empty());
+    }
+
+    #[test]
+    fn what_the_engine_fails_on_in_a_file_is_not_missing_from_the_next_dictation() {
+        let _guard = crate::audio::capture::status_test_support::LOCK
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        let fixture = Fixture::new(Script::Fails);
+        assert_eq!(
+            fixture.run(fixture.sound(1)),
+            Err(FileTranscriptionFailure::Failed)
+        );
+        fixture.load_model();
+        fixture.dictate().unwrap();
+        fixture
+            .audio
+            .send(AudioMessage::EndOfStream { session_id: 1 })
+            .unwrap();
+        assert_eq!(
+            crate::async_runtime::block_on(crate::commands::stop_transcription(Arc::clone(
+                &fixture.state
+            ))),
+            Ok(crate::commands::DictationDrain::Complete)
+        );
     }
 
     /// The start looked at the machine before the file took it.

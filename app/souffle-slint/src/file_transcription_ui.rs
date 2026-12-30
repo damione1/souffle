@@ -240,7 +240,7 @@ pub fn refuses_meeting(window: &MainWindow, handle: &AppHandle) -> bool {
     refused
 }
 
-fn is_transcribing(handle: &AppHandle) -> bool {
+pub fn is_transcribing(handle: &AppHandle) -> bool {
     handle
         .current_machine_state()
         .is_ok_and(|machine| machine.is_transcribing_file())
