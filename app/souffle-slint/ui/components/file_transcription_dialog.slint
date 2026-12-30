@@ -93,7 +93,7 @@ export component FileTranscriptionDialog inherits KitDialog {
     close-label: @tr("settings.permissionsDialog.close");
     title: @tr("home.actions.transcribeFile");
     description: @tr("file.dialog.description");
-    actions: FileTranscriptionUi.active
+    actions: FileTranscriptionUi.has-file
         ? [{token: 1, text: FileTranscriptionUi.cancelling ? @tr("file.dialog.cancelling") : @tr("file.dialog.cancel"), intent: ButtonIntent.secondary, disabled: FileTranscriptionUi.cancelling}]
         : [];
 
@@ -101,10 +101,10 @@ export component FileTranscriptionDialog inherits KitDialog {
     action-activated(token) => { FileTranscriptionUi.cancel-requested(); }
 
     // The control that had the focus is gone: Escape still has to reach the dialog.
-    private property <bool> active: FileTranscriptionUi.active;
-    changed active => { root.take-scope-focus(); }
+    private property <bool> has-file: FileTranscriptionUi.has-file;
+    changed has-file => { root.take-scope-focus(); }
 
-    if !FileTranscriptionUi.active: AudioDropArea {
+    if !FileTranscriptionUi.has-file: AudioDropArea {
         modal-layer: root.modal-layer;
         label: @tr("file.dialog.drop");
         action: @tr("file.dialog.choose");
@@ -114,7 +114,7 @@ export component FileTranscriptionDialog inherits KitDialog {
         activated => { FileTranscriptionUi.browse-requested(); }
     }
 
-    if FileTranscriptionUi.active: KitProgress {
+    if FileTranscriptionUi.has-file: KitProgress {
         label: FileTranscriptionUi.file-name;
         value: FileTranscriptionUi.progress;
         value-text: self.mode == ProgressMode.determinate ? FileTranscriptionUi.percent() : "";

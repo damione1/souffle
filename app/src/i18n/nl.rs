@@ -69,7 +69,7 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
     notifications: NotificationStrings {
         meeting_starts_soon: "Begint over {minutes} min. Open Soufflé om de vergadering te transcriberen.",
         meeting_started: "Je vergadering is begonnen en de microfoon is in gebruik. Opname starten?",
-        meeting_started_during_file: "Je vergadering is begonnen, maar er wordt een audiobestand getranscribeerd. Annuleer dat in Soufflé om op te nemen.",
+        meeting_started_during_file: "Je vergadering is begonnen, maar er wordt een audiobestand getranscribeerd. Annuleer de transcriptie in Soufflé om op te nemen.",
         meeting_silent: Notice {
             title: "Vergadering lijkt afgelopen",
             body: "Al een tijdje geen spraak gedetecteerd. De opname stopt binnenkort.",
@@ -80,7 +80,7 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
         },
         dictation_during_file: Notice {
             title: "Dictaat niet gestart",
-            body: "Er wordt een audiobestand getranscribeerd. Annuleer dat in Soufflé om te dicteren.",
+            body: "Er wordt een audiobestand getranscribeerd. Annuleer de transcriptie in Soufflé om te dicteren.",
         },
         paste_not_allowed: Notice {
             title: "Gekopieerd. Druk op ⌘V",

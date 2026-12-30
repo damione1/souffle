@@ -70,7 +70,7 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
     notifications: NotificationStrings {
         meeting_starts_soon: "Початок через {minutes} хв. Відкрийте Soufflé, щоб транскрибувати зустріч.",
         meeting_started: "Зустріч почалася, і мікрофон використовується. Почати запис?",
-        meeting_started_during_file: "Зустріч почалася, але триває транскрибування аудіофайлу. Скасуйте його в Soufflé, щоб почати запис.",
+        meeting_started_during_file: "Зустріч почалася, але триває транскрибування аудіофайлу. Скасуйте транскрибування в Soufflé, щоб почати запис.",
         meeting_silent: Notice {
             title: "Схоже, зустріч закінчилася",
             body: "Мовлення давно не виявлено. Запис незабаром зупиниться.",
@@ -81,7 +81,7 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
         },
         dictation_during_file: Notice {
             title: "Диктування не почалося",
-            body: "Триває транскрибування аудіофайлу. Скасуйте його в Soufflé, щоб диктувати.",
+            body: "Триває транскрибування аудіофайлу. Скасуйте транскрибування в Soufflé, щоб диктувати.",
         },
         paste_not_allowed: Notice {
             title: "Скопійовано. Натисніть ⌘V",

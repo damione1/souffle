@@ -4,6 +4,8 @@ import { FileTranscriptionPhase, FileTranscriptionProblem } from "types.slint";
 export global FileTranscriptionUi {
     in-out property <bool> dialog-open;
     in property <FileTranscriptionPhase> phase;
+    // From the choice of the file to its end.
+    out property <bool> has-file: root.phase != FileTranscriptionPhase.idle;
     // Nothing can be recorded meanwhile.
     out property <bool> active: root.phase == FileTranscriptionPhase.preparing || root.phase == FileTranscriptionPhase.running;
     in property <string> file-name;

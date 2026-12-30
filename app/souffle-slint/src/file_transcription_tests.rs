@@ -318,6 +318,13 @@ fn home_does_not_announce_a_file_before_recordings_are_refused() {
         let drop = home.dropped("Interview.wav");
         file_transcription_ui::window_event(&home.window, &home.state, &drop);
         assert!(!home.ui().get_active());
+        let area = "Drop an audio file here or click to choose one";
+        assert_eq!(home.count(AccessibleRole::Button, area), 0);
+        assert_eq!(
+            home.count(AccessibleRole::ProgressIndicator, "Interview.wav"),
+            1,
+            "the dialog does not say that it took the file"
+        );
 
         let problem = || home.ui().get_problem() != FileTranscriptionProblem::None;
         settle_until("the file is refused", problem);

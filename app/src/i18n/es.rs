@@ -69,7 +69,7 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
     notifications: NotificationStrings {
         meeting_starts_soon: "Empieza en {minutes} min. Abre Soufflé para transcribir la reunión.",
         meeting_started: "La reunión ha empezado y el micrófono está en uso. ¿Iniciar la grabación?",
-        meeting_started_during_file: "La reunión ha empezado, pero se está transcribiendo un archivo de audio. Cancélalo en Soufflé para grabar.",
+        meeting_started_during_file: "La reunión ha empezado, pero se está transcribiendo un archivo de audio. Cancela la transcripción en Soufflé para grabar.",
         meeting_silent: Notice {
             title: "La reunión parece haber terminado",
             body: "No se detecta voz desde hace un rato. La grabación se detendrá pronto.",
@@ -80,7 +80,7 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
         },
         dictation_during_file: Notice {
             title: "El dictado no ha empezado",
-            body: "Se está transcribiendo un archivo de audio. Cancélalo en Soufflé para dictar.",
+            body: "Se está transcribiendo un archivo de audio. Cancela la transcripción en Soufflé para dictar.",
         },
         paste_not_allowed: Notice {
             title: "Copiado. Pulsa ⌘V",

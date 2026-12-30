@@ -69,7 +69,7 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
     notifications: NotificationStrings {
         meeting_starts_soon: "Starts in {minutes} min. Open Soufflé to transcribe the meeting.",
         meeting_started: "Your meeting started and the microphone is in use. Start recording?",
-        meeting_started_during_file: "Your meeting started, but an audio file is being transcribed. Cancel it in Soufflé to record.",
+        meeting_started_during_file: "Your meeting started, but an audio file is being transcribed. Cancel the transcription in Soufflé to record.",
         meeting_silent: Notice {
             title: "Meeting seems to be over",
             body: "No speech detected for a while. Recording will stop soon.",
@@ -80,7 +80,7 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
         },
         dictation_during_file: Notice {
             title: "Dictation didn't start",
-            body: "An audio file is being transcribed. Cancel it in Soufflé to dictate.",
+            body: "An audio file is being transcribed. Cancel the transcription in Soufflé to dictate.",
         },
         paste_not_allowed: Notice {
             title: "Copied. Press ⌘V",
