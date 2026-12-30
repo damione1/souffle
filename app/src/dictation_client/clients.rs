@@ -91,6 +91,11 @@ pub struct Consent {
 }
 
 impl Consent {
+    /// The user has not taken it back.
+    pub fn stands(&self) -> bool {
+        locked(&self.access).withdrawals == self.withdrawals
+    }
+
     pub fn saved(self) {
         let mut access = locked(&self.access);
         if access.withdrawals == self.withdrawals {
@@ -191,6 +196,16 @@ mod tests {
             db.set_setting("external_dictation_enabled", value).unwrap();
             assert_eq!(DictationClients::default().permit(&db), None, "{value}");
         }
+    }
+
+    /// The app reads its settings all at once: its switch then shows off.
+    #[test]
+    fn settings_the_app_cannot_read_permit_nothing() {
+        let (db, _dir) = test_db();
+        store(&db, true);
+        db.set_setting("theme", "{").unwrap();
+        assert!(AppSettings::load(&db).is_err());
+        assert_eq!(DictationClients::default().permit(&db), None);
     }
 
     /// Before the switch is saved, and even if it never is.

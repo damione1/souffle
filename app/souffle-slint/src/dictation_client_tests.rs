@@ -10,7 +10,7 @@ use std::sync::Arc;
 use crossbeam_channel::Receiver;
 use serde_json::{Value, json};
 use slint::ComponentHandle;
-use souffle_lib::dictation_client::{ClientRequest, DictationServer, Host};
+use souffle_lib::dictation_client::{ClientRequest, DictationClients, DictationServer, Host};
 use souffle_lib::engine::EngineError;
 use souffle_lib::engine::mock::MockEngine;
 use souffle_lib::frontmost::{FrontmostApp, FrontmostProcess};
@@ -996,6 +996,47 @@ fn switching_the_setting_off_counts_even_if_it_cannot_be_saved() {
     });
 }
 
+/// What the switch in Settings shows.
+fn shows_on(window: &crate::MainWindow) -> bool {
+    window.get_settings_external_dictation_enabled()
+        && !window.get_settings_external_dictation_withdrawn()
+}
+
+/// The yes is stored, but the app fails to read its settings back: the switch
+/// returns to off.
+#[test]
+fn a_yes_the_switch_does_not_show_lets_no_program_in() {
+    alone(|| {
+        let app = App::refusing_programs(MockEngine::new());
+        let (window, state) = (&app.dictation.window, &app.dictation.state);
+        for change in ["INSERT", "UPDATE"] {
+            app.dictation.sql(&format!(
+                "CREATE TRIGGER spoil_{change} AFTER {change} ON settings
+                 BEGIN UPDATE settings SET value = '{{' WHERE key = 'theme'; END"
+            ));
+        }
+        switch(&app.dictation, true);
+        settle_until("the settings are found unreadable", || {
+            window.get_settings_save_error_unavailable()
+        });
+        app.dictation.sql(
+            "DROP TRIGGER spoil_INSERT; DROP TRIGGER spoil_UPDATE;
+             DELETE FROM settings WHERE key = 'theme';",
+        );
+        assert!(DictationClients::default().permit(&state.db).is_some());
+        assert!(!shows_on(window));
+        assert_eq!(app.program("dictation.start").error(), "not_allowed");
+        assert!(app.dictation.capture.is_empty());
+
+        switch(&app.dictation, true);
+        settle_until("the setting is saved", || {
+            state.dictation_clients.permit(&state.db).is_some()
+        });
+        assert!(shows_on(window));
+        app.dictating();
+    });
+}
+
 /// Its cleanup asks for no permission. The setting is off in the database only,
 /// as another writer would leave it.
 #[test]
@@ -1061,9 +1102,13 @@ fn the_microphone_stays_closed_until_the_user_allows_other_programs() {
         app.end(|| window.invoke_stop_requested());
         assert_eq!(program.error(), "nothing_heard");
 
+        // What the app will find when it next opens.
+        let allowed_from_now_on = || DictationClients::default().permit(&state.db).is_some();
+        assert!(allowed_from_now_on());
         window.invoke_settings_external_dictation_enabled_changed(false);
-        settle_until("the setting is saved", || !allowed());
         assert_eq!(app.program("dictation.start").error(), "not_allowed");
+        settle_until("the setting is saved", || !allowed_from_now_on());
+        assert!(!shows_on(window));
         assert!(matches!(
             app.dictation.state.current_machine_state().unwrap(),
             AppStateMachine::Ready { .. }

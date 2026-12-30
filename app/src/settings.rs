@@ -1119,12 +1119,9 @@ pub fn calendar_integration_enabled(db: &Database) -> Result<bool, String> {
     )
 }
 
-/// Reads the one key: another program's request must not wait for the rest.
+/// Reads every setting, as the app does: when it cannot, its switch shows off.
 pub fn external_dictation_enabled(db: &Database) -> Result<bool, String> {
-    Ok(
-        read_json_setting::<bool>(db, EXTERNAL_DICTATION_ENABLED_KEY)?
-            .unwrap_or(AppSettings::default().external_dictation_enabled),
-    )
+    AppSettings::load_read_only(db).map(|settings| settings.external_dictation_enabled)
 }
 
 fn conflicting_pair(left: &str, right: &str) -> bool {

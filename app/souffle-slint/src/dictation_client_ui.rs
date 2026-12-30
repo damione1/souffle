@@ -7,11 +7,10 @@
 use std::rc::Rc;
 
 use slint::ComponentHandle;
-use souffle_lib::commands::SettingsSaveLane;
+use souffle_lib::commands::{SettingsSaveLane, SettingsSaveOutcome};
 use souffle_lib::dictation_client::{ClientDictation, ClientRequest, ErrorCode, Permit};
 
 use crate::settings_io::SettingsIoCoordinator;
-use crate::settings_values::{SettingsCommitStatus, save_outcome_commit_status};
 use crate::{AppHandle, MainWindow, RecordingMode};
 
 /// `NativeAction::DictationClient`.
@@ -96,8 +95,25 @@ fn cancel(window: &MainWindow, handle: &AppHandle, program: &ClientDictation) {
     }
 }
 
+/// No program may dictate from here on.
+fn withdraw(window: &MainWindow, handle: &AppHandle) {
+    handle.dictation_clients.withdraw();
+    if in_progress(window, handle).is_some() {
+        stop(window, handle);
+    }
+}
+
+/// What the switch shows after a save is what was read back.
+fn reads_back_on(outcome: &SettingsSaveOutcome) -> bool {
+    match outcome {
+        SettingsSaveOutcome::Observed { settings, .. } => settings.external_dictation_enabled,
+        SettingsSaveOutcome::Unavailable { .. } => false,
+    }
+}
+
 /// The switch in Settings. Off counts at once, and stays off until the app quits
-/// even if it cannot be saved. On counts once it is saved.
+/// even if it cannot be saved. On counts once it is saved and read back.
+/// Otherwise the switch returns to off, and programs are refused.
 pub fn wire_switch(window: &MainWindow, handle: &AppHandle, io: &Rc<SettingsIoCoordinator>) {
     let (weak, handle, io) = (window.as_weak(), handle.clone(), Rc::clone(io));
     window.on_settings_external_dictation_enabled_changed(move |enabled| {
@@ -106,10 +122,7 @@ pub fn wire_switch(window: &MainWindow, handle: &AppHandle, io: &Rc<SettingsIoCo
         };
         let consent = enabled.then(|| handle.dictation_clients.consent());
         if !enabled {
-            handle.dictation_clients.withdraw();
-            if in_progress(&window, &handle).is_some() {
-                stop(&window, &handle);
-            }
+            withdraw(&window, &handle);
         }
         window.set_settings_external_dictation_enabled(enabled);
         window.set_settings_external_dictation_withdrawn(!enabled);
@@ -119,16 +132,19 @@ pub fn wire_switch(window: &MainWindow, handle: &AppHandle, io: &Rc<SettingsIoCo
             move |settings| settings.external_dictation_enabled = enabled,
             move |_, outcome| {
                 crate::log_settings_save_outcome("settings", outcome);
-                if let Some(consent) = consent
-                    && save_outcome_commit_status(outcome) == SettingsCommitStatus::Committed
-                {
-                    consent.saved();
+                let Some(window) = weak.upgrade() else {
+                    return;
+                };
+                if let Some(consent) = consent {
+                    if reads_back_on(outcome) {
+                        consent.saved();
+                    } else if consent.stands() {
+                        withdraw(&window, &handle);
+                    }
                 }
-                if let Some(window) = weak.upgrade() {
-                    window.set_settings_external_dictation_withdrawn(
-                        handle.dictation_clients.is_withdrawn(),
-                    );
-                }
+                window.set_settings_external_dictation_withdrawn(
+                    handle.dictation_clients.is_withdrawn(),
+                );
             },
         );
     });
