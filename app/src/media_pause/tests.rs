@@ -478,12 +478,18 @@ mod script {
         }
     }
 
-    /// Players publish their final position late.
+    /// Until they pause, players can go on giving the position they started
+    /// from. The one they stopped at comes late.
     #[test]
     fn it_resumes_a_media_whose_position_settled_after_the_pause() {
         let media = Media::playing();
-        let mut holder = media.paused();
-        media.becomes(false, PLAYER, "Song", 10.4);
+        let mut holder = media.holder(30, NEVER).unwrap().unwrap();
+        holder.order("pause");
+        wait_for(vec!["1".to_string()], || media.sent());
+        std::thread::sleep(Duration::from_millis(300));
+        media.becomes(false, PLAYER, "Song", 95.0);
+        wait_for(READS_TO_HOLD, || lines(&media.path("reads")).len());
+        media.becomes(false, PLAYER, "Song", 95.4);
         holder.order("resume");
         holder.finish();
         assert_eq!(media.sent(), ["1", "0"]);
