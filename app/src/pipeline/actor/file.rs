@@ -81,17 +81,6 @@ impl EngineActor {
             return Err(FileFailure::Cancelled);
         }
 
-        let requirements = self
-            .engine
-            .as_ref()
-            .ok_or_else(|| FileFailure::Engine("No model loaded".into()))?
-            .audio_requirements();
-        let rate = requirements.sample_rate_hz;
-        let frame_len = requirements.chunk_size_samples.max(1) as usize;
-
-        // Only tells whether anyone speaks: every frame reaches the engine.
-        let mut voice = (job.detector)(job.pipeline_config.vad_model_path.as_deref(), rate)
-            .map_err(FileFailure::NoDetector)?;
         let text_filters =
             build_text_filters(&job.pipeline_config, job.dictionary_entries, &[], &[]);
 
@@ -109,6 +98,15 @@ impl EngineActor {
             with_autorelease_pool(|| self.drop_engine());
             return Err(FileFailure::Engine(error));
         }
+
+        // Apple Speech may settle on another rate at each reset.
+        let requirements = engine.audio_requirements();
+        let rate = requirements.sample_rate_hz;
+        let frame_len = requirements.chunk_size_samples.max(1) as usize;
+
+        // Only tells whether anyone speaks: every frame reaches the engine.
+        let mut voice = (job.detector)(job.pipeline_config.vad_model_path.as_deref(), rate)
+            .map_err(FileFailure::NoDetector)?;
 
         let mut audio = job.audio.decoded_at(rate);
         let mut pending: Vec<f32> = Vec::new();
@@ -144,6 +142,9 @@ impl EngineActor {
                     return Err(FileFailure::Cancelled);
                 }
                 heard_speech = heard_speech || voice.process(frame);
+                if let Some(error) = voice.failure() {
+                    return Err(FileFailure::NoDetector(error.into()));
+                }
                 let segments =
                     with_autorelease_pool(|| catch_engine(|| engine.transcribe(frame, None)))
                         .map_err(FileFailure::Engine)?;
@@ -155,6 +156,9 @@ impl EngineActor {
             if at_end {
                 break;
             }
+        }
+        if given_up() {
+            return Err(FileFailure::Cancelled);
         }
         let segments = with_autorelease_pool(|| catch_engine(|| engine.flush()))
             .map_err(FileFailure::Engine)?;
@@ -198,7 +202,7 @@ mod tests {
     use crate::constants::SAMPLE_RATE;
     use crate::engine::mock::{BrokenReset, MockEngine};
     use crate::engine::{EngineError, default_transcription_profile};
-    use crate::filter::load_speech_detector;
+    use crate::filter::{AudioFilter, AudioFilterChain, AudioFilterKind, load_speech_detector};
     use crate::i18n::UiLocale;
     use crate::test_helpers::speech::hears_sound;
 
@@ -407,6 +411,131 @@ mod tests {
         );
         assert!(fed.lock().unwrap().is_empty());
         assert!(actor.loaded_engine_info().is_some());
+    }
+
+    /// Lets everything through, as Silero does when it breaks.
+    struct BreaksWhileRunning(bool);
+
+    impl AudioFilter for BreaksWhileRunning {
+        fn kind(&self) -> AudioFilterKind {
+            AudioFilterKind::SileroVad
+        }
+        fn process(&mut self, _: &[f32]) -> bool {
+            self.0 = true;
+            true
+        }
+        fn reset(&mut self) {}
+        fn failure(&self) -> Option<&str> {
+            self.0.then_some("broken")
+        }
+    }
+
+    #[test]
+    fn a_speech_detector_that_breaks_during_a_file_does_not_let_made_up_text_through() {
+        let engine = MockEngine::new().with_flush_response(Ok(vec![segment("Thank you.", true)]));
+        let (actor, _audio) = actor(engine);
+        let dir = tempfile::tempdir().unwrap();
+        let ended = outcome(run_with(&actor, dir.path(), &[0; 48_000], |_, _| {
+            Ok(AudioFilterChain::new(vec![Box::new(BreaksWhileRunning(
+                false,
+            ))]))
+        }));
+        assert_eq!(ended, Err(FileFailure::NoDetector("broken".into())));
+    }
+
+    /// Its reset settles on `rate`, as Apple Speech may, and it cancels its
+    /// own job once it has heard `cancels_at` samples.
+    struct Fickle {
+        inner: MockEngine,
+        rate: u32,
+        settled: bool,
+        heard: usize,
+        cancels_at: usize,
+        running: Option<Sender<Infallible>>,
+    }
+
+    impl TranscriptionEngine for Fickle {
+        fn load_model(&mut self, path: &Path) -> Result<(), EngineError> {
+            self.inner.load_model(path)
+        }
+        fn unload_model(&mut self) -> Result<(), EngineError> {
+            self.inner.unload_model()
+        }
+        fn reset_state(&mut self) -> Result<(), EngineError> {
+            self.settled = true;
+            self.inner.reset_state()
+        }
+        fn audio_requirements(&self) -> crate::engine::AudioInputRequirements {
+            let rate = if self.settled { self.rate } else { SAMPLE_RATE };
+            crate::engine::AudioInputRequirements {
+                sample_rate_hz: rate,
+                channels: 1,
+                chunk_size_samples: rate / 10,
+            }
+        }
+        fn transcribe(
+            &mut self,
+            audio: &[f32],
+            language: Option<&str>,
+        ) -> Result<Vec<TranscriptionSegment>, EngineError> {
+            self.heard += audio.len();
+            if self.heard >= self.cancels_at {
+                self.running = None;
+            }
+            self.inner.transcribe(audio, language)
+        }
+        fn flush(&mut self) -> Result<Vec<TranscriptionSegment>, EngineError> {
+            self.inner.flush()
+        }
+    }
+
+    /// The final flush can take long: it is not started for nothing.
+    #[test]
+    fn a_file_cancelled_during_its_last_piece_of_audio_does_not_wait_for_the_last_words() {
+        let samples = [1_000; 4_800];
+        let all_heard =
+            (samples.len() + SILENCE_SUFFIX_SAMPLES).next_multiple_of(SAMPLE_RATE as usize / 10);
+        let (running, cancelled) = crossbeam_channel::bounded(0);
+        let (actor, _audio) = actor_loading(vec![Box::new(Fickle {
+            inner: MockEngine::new().with_flush_response(Ok(vec![segment("bonjour", true)])),
+            rate: SAMPLE_RATE,
+            settled: false,
+            heard: 0,
+            cancels_at: all_heard,
+            running: Some(running),
+        })]);
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("take.wav");
+        write(&path, &samples);
+        let mut events = send(&actor, &path, hears_sound, cancelled);
+        let ended = events.pop();
+        assert!(
+            matches!(ended, Some(FileEvent::Ended(Err(FileFailure::Cancelled)))),
+            "{ended:?}"
+        );
+        assert!(
+            matches!(events.pop(), Some(FileEvent::Progress(1.0))),
+            "cancelled too early"
+        );
+    }
+
+    #[test]
+    fn a_file_is_heard_at_the_rate_the_engine_settles_on() {
+        let inner = MockEngine::new();
+        let fed = inner.fed_audio_handle();
+        let (actor, _audio) = actor_loading(vec![Box::new(Fickle {
+            inner,
+            rate: SAMPLE_RATE / 2,
+            settled: false,
+            heard: 0,
+            cancels_at: usize::MAX,
+            running: None,
+        })]);
+        let dir = tempfile::tempdir().unwrap();
+        run(&actor, dir.path(), &vec![1_000; SAMPLE_RATE as usize]);
+        let sound = fed.lock().unwrap().iter().filter(|s| **s > 0.01).count();
+        let expected = SAMPLE_RATE as usize / 2;
+        assert!(sound.abs_diff(expected) < expected / 20, "{sound}");
     }
 
     #[test]
