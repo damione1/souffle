@@ -1849,6 +1849,8 @@ fn the_switches_that_pause_media_are_saved_and_shown_where_they_can_work() {
                 settings.pause_media_during_meetings,
             );
             crate::media_pause_ui::populate(window, &settings);
+            // Depends on the build and on the version of macOS.
+            window.set_settings_pause_media_supported(true);
             asked
         };
         let shown = || {
@@ -1872,6 +1874,7 @@ fn the_switches_that_pause_media_are_saved_and_shown_where_they_can_work() {
 
         window.set_settings_pause_media_supported(false);
         assert_eq!(shown(), [0, 0]);
+        assert!(cfg!(feature = "private-media") || !souffle_lib::media_pause::supported());
     });
 }
 
