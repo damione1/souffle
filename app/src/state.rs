@@ -220,6 +220,7 @@ pub struct AppState {
     /// A dictation asked for while the previous one is ending. Here rather
     /// than in the UI: a system sleep and a quit cancel it too.
     pub next_dictation: crate::next_dictation::NextDictation,
+    pub file_transcription: crate::commands::FileTranscriptionSlot,
     pub system_sleep: crate::system_sleep::SystemSleep,
 }
 
@@ -254,6 +255,7 @@ impl AppState {
             modifier_toggle_shortcut: std::sync::Arc::new(std::sync::RwLock::new(None)),
             capture_start: crate::audio::start_gate::CaptureStartGate::new(),
             next_dictation: crate::next_dictation::NextDictation::default(),
+            file_transcription: crate::commands::FileTranscriptionSlot::default(),
             system_sleep: crate::system_sleep::SystemSleep::default(),
         }
     }

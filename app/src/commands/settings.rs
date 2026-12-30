@@ -193,10 +193,10 @@ fn save_settings_with_effects(
             .acquire()
             .map_err(|message| SettingsSaveError::NotCommitted { message })?;
         settings
-            .save_prepared_with_recording_guard(db, starting || machine.is_recording())
+            .save_prepared_with_recording_guard(db, starting || machine.holds_engine())
             .map_err(|error| match error {
                 PreparedSettingsSaveError::ModelChangeRejected => SettingsSaveError::Rejected {
-                    message: "Cannot change the transcription model while recording".into(),
+                    message: "Cannot change the transcription model while it is in use".into(),
                 },
                 PreparedSettingsSaveError::Persistence { message } => {
                     SettingsSaveError::NotCommitted { message }
@@ -638,23 +638,30 @@ mod tests {
             transcription_backend_id: "candle".into(),
             ..initial
         };
-        let effects_applied = Cell::new(false);
-        let result = save_settings_with_effects(
-            &db,
-            &Mutex::new(recording_machine()),
-            candidate.clone(),
-            &crate::audio::start_gate::CaptureStartGate::new(),
-            |_| {
-                effects_applied.set(true);
-                Ok(())
+        for machine in [
+            recording_machine(),
+            AppStateMachine::TranscribingFile {
+                profile: default_transcription_profile(),
             },
-        );
+        ] {
+            let effects_applied = Cell::new(false);
+            let result = save_settings_with_effects(
+                &db,
+                &Mutex::new(machine),
+                candidate.clone(),
+                &crate::audio::start_gate::CaptureStartGate::new(),
+                |_| {
+                    effects_applied.set(true);
+                    Ok(())
+                },
+            );
 
-        assert!(matches!(result, Err(SettingsSaveError::Rejected { .. })));
-        assert!(!effects_applied.get());
-        let mut after = db.get_all_settings().expect("read rejected settings");
-        after.sort();
-        assert_eq!(after, before, "a machine refusal must change no key");
+            assert!(matches!(result, Err(SettingsSaveError::Rejected { .. })));
+            assert!(!effects_applied.get());
+            let mut after = db.get_all_settings().expect("read rejected settings");
+            after.sort();
+            assert_eq!(after, before, "a machine refusal must change no key");
+        }
 
         let result = save_settings_with_effects(
             &db,

@@ -4,6 +4,7 @@ use std::time::Duration;
 use tracing::{info, warn};
 use uuid::Uuid;
 
+use super::file_transcription::{cancel_file_transcription, refuse_during_file};
 use crate::i18n::{Notice, NotificationStrings, UiLocale};
 use crate::lock_ext::MutexExt;
 use crate::pipeline::SegmentCallback;
@@ -11,8 +12,8 @@ use crate::progress::ProgressChannel;
 use crate::session::power::{SleepStop, sleep_stop};
 use crate::session::segment::{build_dictation_on_segment, persist_unflushed_segments};
 use crate::session::start::{
-    PipelineMode, capture_requirements_before_load, launch_meeting, next_audio_session_id,
-    start_dictation_loading_blocking, start_pipeline_blocking,
+    PipelineMode, begin_capture, capture_requirements_before_load, launch_meeting,
+    next_audio_session_id, start_dictation_loading_blocking, start_pipeline_blocking,
 };
 use crate::session::stop::stop_pipeline_blocking;
 use crate::settings::AppSettings;
@@ -70,6 +71,7 @@ pub async fn start_transcription(
     info!("Starting streaming transcription");
 
     let machine = state.current_machine_state()?;
+    refuse_during_file(&machine)?;
     if !machine.is_model_ready() {
         return Err("Model not loaded".into());
     }
@@ -81,7 +83,7 @@ pub async fn start_transcription(
     }
     let session_id = next_audio_session_id(&state)?;
     state.compression.recording_started();
-    state.capture_start.begin(session_id);
+    begin_capture(&state, session_id)?;
     crate::pill::reset_live_text();
 
     let on_segment: SegmentCallback = build_dictation_on_segment(channel);
@@ -187,6 +189,7 @@ pub async fn start_transcription_loading_model(
     channel: ProgressChannel<crate::engine::TranscriptionSegment>,
     cancel_on_escape: bool,
 ) -> Result<(), String> {
+    refuse_during_file(&state.current_machine_state()?)?;
     let profile = crate::engine::resolve_transcription_selection(&selection)?;
     let Some(expected) = capture_requirements_before_load(&state.engine_actor, &profile) else {
         let load_state = Arc::clone(&state);
@@ -204,7 +207,7 @@ pub async fn start_transcription_loading_model(
     }
     let session_id = next_audio_session_id(&state)?;
     state.compression.recording_started();
-    state.capture_start.begin(session_id);
+    begin_capture(&state, session_id)?;
     crate::pill::reset_live_text();
     // The cue means "listening": it plays when capture starts, not once the
     // model has loaded and the user is mid-sentence. Already stopped (a
@@ -319,6 +322,7 @@ pub async fn start_meeting_recording(
     info!("Starting meeting recording");
 
     let machine = state.current_machine_state()?;
+    refuse_during_file(&machine)?;
     if !machine.is_model_ready() {
         return Err("Model not loaded".into());
     }
@@ -387,6 +391,7 @@ pub async fn resume_meeting_recording(
     info!(meeting_id = %meeting_id, "Resuming meeting recording");
 
     let machine = state.current_machine_state()?;
+    refuse_during_file(&machine)?;
     if !machine.is_model_ready() {
         return Err("Model not loaded".into());
     }
@@ -650,6 +655,7 @@ pub fn finalize_recording_before_quit(state: &Arc<AppState>, budget: Duration) {
     };
 
     state.next_dictation.close();
+    cancel_file_transcription(state);
     halt_starting_capture(state);
     wait_while(&|| state.capture_start.start_in_flight());
 
@@ -686,6 +692,7 @@ pub fn finalize_recording_before_quit(state: &Arc<AppState>, budget: Duration) {
             | AppStateMachine::Loading { .. }
             | AppStateMachine::Ready { .. }
             | AppStateMachine::Stopping { .. }
+            | AppStateMachine::TranscribingFile { .. }
             | AppStateMachine::Unloading { .. }
             | AppStateMachine::Error { .. },
         ) => Ok(()),

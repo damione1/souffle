@@ -161,6 +161,7 @@ pub fn download_model(
     }
 
     let machine = state.current_machine_state()?;
+    super::refuse_during_file(&machine)?;
     if machine.is_recording() {
         return Err("Cannot switch models while recording".into());
     }
@@ -250,6 +251,7 @@ pub fn load_model(
     }
 
     let machine = state.current_machine_state()?;
+    super::refuse_during_file(&machine)?;
     if machine.is_recording() {
         return Err("Cannot load the model while recording".into());
     }
@@ -437,7 +439,7 @@ fn validate_model_deletion(
     if model_delete_blocked_by_transition(machine) {
         return Err(ModelDeletionError::TransitionBusy);
     }
-    if machine.is_recording() && machine.active_profile() == Some(profile) {
+    if machine.holds_engine() && machine.active_profile() == Some(profile) {
         return Err(ModelDeletionError::ActiveModel);
     }
 
@@ -452,7 +454,8 @@ fn validate_file_removal(
     if model_delete_blocked_by_transition(machine) {
         return Err(ModelDeletionError::TransitionBusy);
     }
-    if machine.is_model_ready() && machine.active_profile() == Some(profile) {
+    let in_use = machine.is_model_ready() || machine.is_transcribing_file();
+    if in_use && machine.active_profile() == Some(profile) {
         return Err(ModelDeletionError::ActiveModel);
     }
 
@@ -477,6 +480,7 @@ fn model_delete_blocked_by_transition(machine: &AppStateMachine) -> bool {
         | AppStateMachine::RecordingDictation { .. }
         | AppStateMachine::RecordingMeeting { .. }
         | AppStateMachine::Stopping { .. }
+        | AppStateMachine::TranscribingFile { .. }
         | AppStateMachine::Error {
             recovery: ErrorRecovery::RetryFromIdle | ErrorRecovery::RetryFromDownloaded { .. },
             ..

@@ -44,6 +44,7 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
         model_missing: "Aucun modèle, téléchargez-en un dans Paramètres",
         model_not_ready: "Le modèle n'est pas encore prêt, réessayez bientôt",
         model_failed: "Erreur du modèle, réessayez depuis Paramètres",
+        file_transcribing: "Transcription d'un fichier en cours, attendez la fin",
         microphone_denied: "Accès au micro refusé, ouvrez Soufflé",
         microphone_unavailable: "Le micro ne répond pas, dictée arrêtée",
         dictation_failed: "La dictée n'a pas pu démarrer, réessayez",
@@ -68,6 +69,7 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
     notifications: NotificationStrings {
         meeting_starts_soon: "Commence dans {minutes} min. Ouvrez Soufflé pour transcrire la réunion.",
         meeting_started: "La réunion a commencé et le micro est utilisé. Démarrer l'enregistrement ?",
+        meeting_started_during_file: "La réunion a commencé, mais un fichier audio est en cours de transcription. Annulez-la dans Soufflé pour enregistrer.",
         meeting_silent: Notice {
             title: "Réunion probablement terminée",
             body: "Aucune parole détectée depuis un moment. L'enregistrement va bientôt s'arrêter.",

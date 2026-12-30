@@ -330,10 +330,11 @@ pub struct PillStrings {
     pub too_short: &'static str,
     /// A rewrite was due and what was heard went out instead.
     pub original_kept: &'static str,
-    /// The next six say why a dictation is not listening.
+    /// The next seven say why a dictation is not listening.
     pub model_missing: &'static str,
     pub model_not_ready: &'static str,
     pub model_failed: &'static str,
+    pub file_transcribing: &'static str,
     pub microphone_denied: &'static str,
     pub microphone_unavailable: &'static str,
     pub dictation_failed: &'static str,
@@ -366,6 +367,8 @@ pub struct NotificationStrings {
     pub meeting_starts_soon: &'static str,
     /// Body. The title is the event's own.
     pub meeting_started: &'static str,
+    /// Same moment, while an audio file keeps the meeting from being recorded.
+    pub meeting_started_during_file: &'static str,
     pub meeting_silent: Notice,
     pub meeting_too_long: Notice,
     pub paste_not_allowed: Notice,
@@ -486,6 +489,7 @@ mod tests {
                     model_missing,
                     model_not_ready,
                     model_failed,
+                    file_transcribing,
                     microphone_denied,
                     microphone_unavailable,
                     dictation_failed,
@@ -508,6 +512,7 @@ mod tests {
                 NotificationStrings {
                     meeting_starts_soon,
                     meeting_started,
+                    meeting_started_during_file,
                     meeting_silent,
                     meeting_too_long,
                     paste_not_allowed,
@@ -570,6 +575,7 @@ mod tests {
             model_missing,
             model_not_ready,
             model_failed,
+            file_transcribing,
             microphone_denied,
             microphone_unavailable,
             dictation_failed,
@@ -584,6 +590,7 @@ mod tests {
             too_short_a11y,
             original_kept_a11y,
             meeting_started,
+            meeting_started_during_file,
             see_release_notes,
             dictation_copied,
             choose_export_folder,

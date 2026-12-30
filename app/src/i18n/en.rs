@@ -44,6 +44,7 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
         model_missing: "No model yet, download one in Settings",
         model_not_ready: "The model is not ready yet, try again shortly",
         model_failed: "Model error, try again from Settings",
+        file_transcribing: "A file is being transcribed, wait until it ends",
         microphone_denied: "No microphone access, open Soufflé",
         microphone_unavailable: "The microphone is not responding, dictation stopped",
         dictation_failed: "The dictation could not start, try again",
@@ -68,6 +69,7 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
     notifications: NotificationStrings {
         meeting_starts_soon: "Starts in {minutes} min. Open Soufflé to transcribe the meeting.",
         meeting_started: "Your meeting started and the microphone is in use. Start recording?",
+        meeting_started_during_file: "Your meeting started, but an audio file is being transcribed. Cancel it in Soufflé to record.",
         meeting_silent: Notice {
             title: "Meeting seems to be over",
             body: "No speech detected for a while. Recording will stop soon.",

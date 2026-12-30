@@ -398,6 +398,7 @@ fn recording_kind(machine: &AppStateMachine) -> Option<Recording> {
         | AppStateMachine::Loading { .. }
         | AppStateMachine::Ready { .. }
         | AppStateMachine::Stopping { .. }
+        | AppStateMachine::TranscribingFile { .. }
         | AppStateMachine::Unloading { .. }
         | AppStateMachine::Error { .. } => None,
     }
@@ -656,6 +657,7 @@ fn hud_stop_target(machine: &AppStateMachine) -> Option<HudStopTarget> {
         | AppStateMachine::Downloaded { .. }
         | AppStateMachine::Loading { .. }
         | AppStateMachine::Ready { .. }
+        | AppStateMachine::TranscribingFile { .. }
         | AppStateMachine::Unloading { .. }
         | AppStateMachine::Error { .. } => None,
     }
@@ -691,6 +693,7 @@ fn failure_text(failure: DictationFailure, strings: &PillStrings) -> &'static st
         DictationFailure::ModelMissing => strings.model_missing,
         DictationFailure::ModelNotReady => strings.model_not_ready,
         DictationFailure::ModelFailed => strings.model_failed,
+        DictationFailure::FileTranscribing => strings.file_transcribing,
         DictationFailure::MicrophoneDenied => strings.microphone_denied,
         DictationFailure::MicrophoneUnavailable => strings.microphone_unavailable,
         DictationFailure::Unknown => strings.dictation_failed,
@@ -1916,10 +1919,11 @@ mod tests {
         hud.assert_shown_once();
     }
 
-    const FAILURES: [DictationFailure; 6] = [
+    const FAILURES: [DictationFailure; 7] = [
         DictationFailure::ModelMissing,
         DictationFailure::ModelNotReady,
         DictationFailure::ModelFailed,
+        DictationFailure::FileTranscribing,
         DictationFailure::MicrophoneDenied,
         DictationFailure::MicrophoneUnavailable,
         DictationFailure::Unknown,

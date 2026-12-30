@@ -26,6 +26,8 @@ pub(crate) fn sleep_stop(machine: &AppStateMachine) -> Option<SleepStop> {
         | AppStateMachine::Ready { .. }
         // Its own stop closes the microphone.
         | AppStateMachine::Stopping { .. }
+        // The file waits on disk: its transcription goes on after the wake.
+        | AppStateMachine::TranscribingFile { .. }
         | AppStateMachine::Unloading { .. }
         | AppStateMachine::Error { .. } => None,
     }
