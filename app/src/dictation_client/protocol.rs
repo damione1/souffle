@@ -4,10 +4,17 @@ use serde::{Deserialize, Serialize};
 
 use crate::app_events::DictationFailure;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 pub(super) enum Version {
     #[serde(rename = "2.0")]
     V2,
+}
+
+impl Version {
+    /// Serde would also take the map `{"2.0": null}` for the variant.
+    fn is(read: Option<&serde_json::Value>) -> bool {
+        read.is_some_and(|version| version == "2.0")
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -55,7 +62,7 @@ impl std::fmt::Debug for Words {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "method", content = "params")]
 pub(super) enum Notification {
     #[serde(rename = "dictation.state")]
@@ -205,11 +212,10 @@ impl Request {
         else {
             return Err(invalid(None));
         };
-        let field = |name: &str| value.get(name).cloned().unwrap_or_default();
-        let Ok(jsonrpc) = serde_json::from_value(field("jsonrpc")) else {
+        if !Version::is(value.get("jsonrpc")) {
             return Err(invalid(Some(id)));
-        };
-        let serde_json::Value::String(method) = field("method") else {
+        }
+        let Some(serde_json::Value::String(method)) = value.get("method").cloned() else {
             return Err(invalid(Some(id)));
         };
         // No request has parameters yet: they are only checked for the shape
@@ -222,7 +228,7 @@ impl Request {
         }
         match serde_json::from_value(method.into()) {
             Ok(method) => Ok(Self {
-                jsonrpc,
+                jsonrpc: Version::V2,
                 id,
                 method,
             }),
@@ -248,19 +254,26 @@ pub(super) enum Message {
 }
 
 impl Message {
-    /// `None` for anything but one JSON-RPC message, meant for the request
-    /// `id`.
+    /// `None` for anything but one of our messages, meant for the request `id`.
+    /// Fields go by name: serde would also take a list of their values.
     pub fn parse(line: &[u8], id: &RequestId) -> Option<Self> {
-        use serde_json::{Map, Value, from_slice, from_value, to_value};
+        use serde_json::{Map, Value, from_slice, from_value, json, to_value};
 
         let mut fields: Map<String, Value> = from_slice(line).ok()?;
+        if !Version::is(fields.get("jsonrpc")) {
+            return None;
+        }
         let mut field = |name: &str| fields.remove(name);
-        from_value::<Version>(field("jsonrpc")?).ok()?;
         let read_id = field("id");
         let is_ours = read_id.is_some() && read_id == to_value(id).ok();
         match (field("method"), field("result"), field("error")) {
-            (Some(Value::String(_)), None, None) if read_id.is_none() => Some(Self::Notification),
-            (None, Some(result), None) if is_ours => Some(Self::Result(result)),
+            (Some(method @ Value::String(_)), None, None) if read_id.is_none() => {
+                let params = field("params").filter(Value::is_object)?;
+                from_value::<Notification>(json!({"method": method, "params": params}))
+                    .ok()
+                    .map(|_| Self::Notification)
+            }
+            (None, Some(result @ Value::Object(_)), None) if is_ours => Some(Self::Result(result)),
             // The app answers so before it has read which request it is.
             (None, None, Some(error)) if is_ours || read_id == Some(Value::Null) => {
                 from_value(error).ok().map(Self::Error)
@@ -432,6 +445,12 @@ mod tests {
             ),
             (
                 r#"{"jsonrpc":"1.0","id":1,"method":"dictation.start"}"#,
+                -32600,
+                json!(1),
+                "failed",
+            ),
+            (
+                r#"{"jsonrpc":{"2.0":null},"id":1,"method":"dictation.start"}"#,
                 -32600,
                 json!(1),
                 "failed",

@@ -204,7 +204,10 @@ fn ask(
                 let outcome = Outcome::read(command, result).ok_or_else(unreadable)?;
                 return Ok(Answer { line, outcome });
             }
-            Message::Notification => on_line(&line).map_err(|_| unwritable())?,
+            Message::Notification if command == DictationCommand::Dictate => {
+                on_line(&line).map_err(|_| unwritable())?;
+            }
+            Message::Notification => return Err(unreadable()),
         }
     }
 }

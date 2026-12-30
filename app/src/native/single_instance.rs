@@ -789,6 +789,79 @@ mod tests {
     }
 
     #[test]
+    fn an_answer_without_its_named_field_or_its_version_is_a_failure() {
+        for (result, fields, commands) in [
+            (
+                json!({"text": "mardi"}),
+                json!(["mardi"]),
+                &EVERY_COMMAND[..1],
+            ),
+            (json!({"active": true}), json!([true]), &EVERY_COMMAND[1..]),
+        ] {
+            for answer in [
+                json!({"jsonrpc": "2.0", "id": 1, "result": fields}),
+                json!({"jsonrpc": {"2.0": null}, "id": 1, "result": result}),
+            ] {
+                assert_unreadable(format!("{answer}\n").as_bytes(), commands);
+            }
+        }
+    }
+
+    /// The other side then says nothing more, and stays there.
+    #[test]
+    fn a_message_that_is_no_news_of_the_dictation_does_not_keep_the_command_waiting() {
+        let news = json!({
+            "jsonrpc": "2.0", "method": "dictation.state", "params": {"state": "loading"},
+        });
+        let with = |field: &str, value: Value| {
+            let mut message = news.clone();
+            message[field] = value;
+            message
+        };
+        let partial = |params: Value| json!({"jsonrpc": "2.0", "method": "dictation.partial", "params": params});
+        for (message, command) in [
+            (
+                with("method", json!("meeting.state")),
+                DictationCommand::Dictate,
+            ),
+            (
+                with("params", json!({"state": "paused"})),
+                DictationCommand::Dictate,
+            ),
+            (
+                with("params", json!(["loading"])),
+                DictationCommand::Dictate,
+            ),
+            (with("params", Value::Null), DictationCommand::Dictate),
+            (
+                with("jsonrpc", json!({"2.0": null})),
+                DictationCommand::Dictate,
+            ),
+            (partial(json!(7)), DictationCommand::Dictate),
+            (partial(json!(["on", "se"])), DictationCommand::Dictate),
+            (
+                partial(json!({"confirmed": "on"})),
+                DictationCommand::Dictate,
+            ),
+            (news.clone(), DictationCommand::Stop),
+            (news.clone(), DictationCommand::Cancel),
+        ] {
+            let sent = format!("{message}\n");
+            let socket = Socket::served_by(move |listener, _| {
+                let (mut stream, _) = listener.accept().unwrap();
+                stream.write_all(sent.as_bytes()).unwrap();
+                let _ = stream.read_to_end(&mut Vec::new());
+            });
+            let (end, ended) = unbounded();
+            let path = socket.path.clone();
+            std::thread::spawn(move || end.send(Ran::on(&path, command, OutputFormat::Json)));
+            let ran = ended.recv_timeout(PATIENCE);
+            let ran = ran.unwrap_or_else(|_| panic!("still waiting after {message}"));
+            ran.assert_failed(OutputFormat::Json, "failed", 1);
+        }
+    }
+
+    #[test]
     fn a_line_that_is_not_text_or_never_ends_is_a_failure() {
         assert_unreadable(b"mardi\n", &EVERY_COMMAND);
         assert_unreadable(b"{\"jsonrpc\":\"2.0\",\"id\"", &EVERY_COMMAND);
