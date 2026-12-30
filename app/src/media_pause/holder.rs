@@ -2,7 +2,7 @@
 
 use std::io::{BufRead, BufReader, Write};
 use std::os::unix::process::CommandExt;
-use std::process::{Child, ChildStdin, Command, Stdio};
+use std::process::{Child, ChildStdin, Command, ExitStatus, Stdio};
 use std::time::{Duration, Instant};
 
 #[cfg(feature = "private-media")]
@@ -53,26 +53,34 @@ impl Holder {
         let orders = process.stdin.take();
         match (answer, orders) {
             (Ok(line), Some(orders)) if !line.is_empty() => match line.trim().parse() {
-                Ok(player) => Ok(Some(Self {
+                Ok(player) if player > 0 => Ok(Some(Self {
                     process,
                     orders,
                     player,
                 })),
-                Err(_) => {
+                Ok(_) | Err(_) => {
                     end(process);
                     Err("unexpected answer".into())
                 }
             },
-            (Ok(_), _) => match process.wait() {
-                Ok(status) if status.success() => Ok(None),
-                Ok(status) => Err(status.to_string()),
-                Err(error) => Err(error.to_string()),
-            },
+            (Ok(_), orders) => {
+                drop(orders);
+                match exit_within(process, READ_LIMIT) {
+                    Some(status) if status.success() => Ok(None),
+                    Some(status) => Err(status.to_string()),
+                    None => Err("no answer and no end".into()),
+                }
+            }
             (Err(error), _) => {
                 end(process);
                 Err(error)
             }
         }
+    }
+
+    /// `false` once it gave up what it was to hold.
+    pub(super) fn is_running(&mut self) -> bool {
+        matches!(self.process.try_wait(), Ok(None))
     }
 
     pub(super) fn order(&mut self, order: &str) {
@@ -85,21 +93,26 @@ impl Holder {
     /// may be the only one that knows what to resume.
     pub(super) fn finish(self) {
         let Self {
-            mut process,
-            orders,
-            ..
+            process, orders, ..
         } = self;
         drop(orders);
-        let deadline = Instant::now() + EXIT_LIMIT;
-        while matches!(process.try_wait(), Ok(None)) {
-            if Instant::now() >= deadline {
-                tracing::warn!("Media holder did not end by itself");
-                end(process);
-                return;
-            }
-            std::thread::sleep(Duration::from_millis(10));
+        exit_within(process, EXIT_LIMIT);
+    }
+}
+
+/// How it ended, or `None` when it had to be killed.
+fn exit_within(mut process: Child, limit: Duration) -> Option<ExitStatus> {
+    let deadline = Instant::now() + limit;
+    while Instant::now() < deadline {
+        match process.try_wait() {
+            Ok(Some(status)) => return Some(status),
+            Ok(None) => std::thread::sleep(Duration::from_millis(10)),
+            Err(_) => break,
         }
     }
+    tracing::warn!("Media holder did not end by itself");
+    end(process);
+    None
 }
 
 fn end(mut process: Child) {

@@ -4,14 +4,13 @@
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
-use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use crossbeam_channel::Sender;
 
 use super::holder::{self, Holder};
-use super::keeper::{Keeper, Surroundings};
+use super::keeper::{Keeper, Surroundings, Timing};
 use super::{Event, Recording};
 
 const PLAYER: i32 = 4242;
@@ -38,22 +37,29 @@ mod keeping {
     const MUSIC: &str = "/Applications/Spotify.app";
     const CALL: &str = "/Applications/zoom.us.app";
 
-    struct FakeMac {
+    /// What the Mac answers at the moment.
+    struct Now {
         wanted: Vec<Recording>,
         player: Option<PathBuf>,
         on_microphone: Option<Vec<Option<PathBuf>>>,
-        on_speakers: Arc<AtomicBool>,
-        next_dictation: Arc<AtomicBool>,
+        on_speakers: Option<bool>,
+        next_dictation: bool,
+        /// Told once, while the output is being read.
+        ends_meanwhile: Option<Sender<Event>>,
+    }
+
+    struct FakeMac {
+        now: Arc<Mutex<Now>>,
         script: &'static str,
         log: PathBuf,
     }
 
     impl Surroundings for FakeMac {
         fn wants_pause(&self, recording: Recording) -> bool {
-            self.wanted.contains(&recording)
+            self.now.lock().unwrap().wanted.contains(&recording)
         }
         fn next_dictation_waits(&self) -> bool {
-            self.next_dictation.load(Ordering::SeqCst)
+            self.now.lock().unwrap().next_dictation
         }
         fn holder_command(&self) -> Option<Command> {
             let mut command = Command::new("/bin/sh");
@@ -61,52 +67,66 @@ mod keeping {
             Some(command)
         }
         fn apps_on_microphone(&self) -> Option<Vec<Option<PathBuf>>> {
-            self.on_microphone.clone()
+            self.now.lock().unwrap().on_microphone.clone()
         }
         fn app_of(&self, pid: i32) -> Option<PathBuf> {
             assert_eq!(pid, PLAYER);
-            self.player.clone()
+            self.now.lock().unwrap().player.clone()
         }
-        fn plays_on_speakers(&self) -> bool {
-            self.on_speakers.load(Ordering::SeqCst)
+        fn plays_on_speakers(&self) -> Option<bool> {
+            let mut now = self.now.lock().unwrap();
+            if let Some(events) = now.ends_meanwhile.take() {
+                events.send(Event::Ended).unwrap();
+            }
+            now.on_speakers
         }
     }
 
     const OBEYS: &str = r#"echo start >> "$1"; echo 4242
         while read order; do echo "$order" >> "$1"; done; echo end >> "$1""#;
+    const FOREVER: Duration = Duration::from_secs(60);
+    const SOON: Timing = Timing {
+        grace: Duration::ZERO,
+        latest_start: FOREVER,
+    };
 
     struct Desk {
         events: Sender<Event>,
         keeper: std::thread::JoinHandle<()>,
-        on_speakers: Arc<AtomicBool>,
-        next_dictation: Arc<AtomicBool>,
+        now: Arc<Mutex<Now>>,
         log: PathBuf,
         _dir: tempfile::TempDir,
     }
 
     impl Desk {
-        fn new(grace: Duration, change: impl FnOnce(&mut FakeMac)) -> Self {
+        fn new(grace: Duration, change: impl FnOnce(&mut Now)) -> Self {
+            Self::with(Timing { grace, ..SOON }, OBEYS, change)
+        }
+
+        fn with(timing: Timing, script: &'static str, change: impl FnOnce(&mut Now)) -> Self {
             let dir = tempfile::tempdir().unwrap();
-            let mut mac = FakeMac {
+            let log = dir.path().join("log");
+            let mut now = Now {
                 wanted: vec![Recording::Dictation, Recording::Meeting],
                 player: Some(MUSIC.into()),
                 on_microphone: Some(Vec::new()),
-                on_speakers: Arc::default(),
-                next_dictation: Arc::default(),
-                script: OBEYS,
-                log: dir.path().join("log"),
+                on_speakers: Some(false),
+                next_dictation: false,
+                ends_meanwhile: None,
             };
-            change(&mut mac);
-            let on_speakers = Arc::clone(&mac.on_speakers);
-            let next_dictation = Arc::clone(&mac.next_dictation);
-            let log = mac.log.clone();
+            change(&mut now);
+            let now = Arc::new(Mutex::new(now));
+            let mac = FakeMac {
+                now: Arc::clone(&now),
+                script,
+                log: log.clone(),
+            };
             let (events, inbox) = crossbeam_channel::unbounded();
-            let keeper = std::thread::spawn(move || Keeper::new(mac, grace).run(&inbox));
+            let keeper = std::thread::spawn(move || Keeper::new(mac, timing).run(&inbox));
             Self {
                 events,
                 keeper,
-                on_speakers,
-                next_dictation,
+                now,
                 log,
                 _dir: dir,
             }
@@ -116,8 +136,21 @@ mod keeping {
             Self::new(Duration::from_millis(20), |_| {})
         }
 
+        fn change(&self, change: impl FnOnce(&mut Now)) {
+            change(&mut self.now.lock().unwrap());
+        }
+
         fn begins(&self, id: u64, recording: Recording) {
-            self.events.send(Event::Began { id, recording }).unwrap();
+            self.begins_asked(id, recording, Instant::now());
+        }
+
+        fn begins_asked(&self, id: u64, recording: Recording, asked: Instant) {
+            let began = Event::Began {
+                id,
+                recording,
+                asked,
+            };
+            self.events.send(began).unwrap();
         }
 
         fn ends(&self) {
@@ -139,7 +172,7 @@ mod keeping {
         }
     }
 
-    fn left_alone(recording: Recording, change: impl FnOnce(&mut FakeMac)) {
+    fn left_alone(recording: Recording, change: impl FnOnce(&mut Now)) {
         let desk = Desk::new(Duration::ZERO, change);
         desk.begins(1, recording);
         desk.saw(&["start", "end"]);
@@ -169,7 +202,7 @@ mod keeping {
             (vec![], Recording::Meeting),
             (vec![Recording::Dictation], Recording::Meeting),
         ] {
-            let desk = Desk::new(Duration::ZERO, |mac| mac.wanted = wanted);
+            let desk = Desk::new(Duration::ZERO, |now| now.wanted = wanted);
             desk.begins(1, recording);
             desk.ends();
             assert!(desk.close().is_empty(), "{recording:?}");
@@ -185,8 +218,8 @@ mod keeping {
             Some(vec![None]),
             None,
         ] {
-            left_alone(Recording::Dictation, |mac| {
-                mac.on_microphone = on_microphone
+            left_alone(Recording::Dictation, |now| {
+                now.on_microphone = on_microphone
             });
         }
     }
@@ -194,8 +227,8 @@ mod keeping {
     /// SOU-440 AC12.
     #[test]
     fn a_meeting_pauses_the_music_and_not_the_call_of_another_app() {
-        let desk = Desk::new(Duration::ZERO, |mac| {
-            mac.on_microphone = Some(vec![Some(CALL.into())]);
+        let desk = Desk::new(Duration::ZERO, |now| {
+            now.on_microphone = Some(vec![Some(CALL.into())]);
         });
         desk.begins(1, Recording::Meeting);
         desk.saw(&["start", "pause"]);
@@ -204,14 +237,41 @@ mod keeping {
     /// SOU-440 AC13.
     #[test]
     fn a_meeting_leaves_alone_an_app_in_the_call_or_unknown() {
-        left_alone(Recording::Meeting, |mac| {
-            mac.on_microphone = Some(vec![Some(CALL.into()), Some(MUSIC.into())]);
+        left_alone(Recording::Meeting, |now| {
+            now.on_microphone = Some(vec![Some(CALL.into()), Some(MUSIC.into())]);
         });
-        left_alone(Recording::Meeting, |mac| {
-            mac.on_microphone = Some(vec![Some(CALL.into()), None]);
+        left_alone(Recording::Meeting, |now| {
+            now.on_microphone = Some(vec![Some(CALL.into()), None]);
         });
-        left_alone(Recording::Meeting, |mac| mac.on_microphone = None);
-        left_alone(Recording::Meeting, |mac| mac.player = None);
+        left_alone(Recording::Meeting, |now| now.on_microphone = None);
+        left_alone(Recording::Meeting, |now| now.player = None);
+    }
+
+    /// SOU-440 AC4, AC15: a call can start during the recording.
+    #[test]
+    fn what_was_paused_stays_so_when_a_call_started_meanwhile() {
+        let (music, call) = (|| Some(MUSIC.into()), || Some(CALL.into()));
+        for (recording, on_microphone, player, order) in [
+            (Recording::Dictation, Some(vec![]), music(), "resume"),
+            (Recording::Dictation, Some(vec![call()]), music(), "leave"),
+            (Recording::Dictation, Some(vec![None]), music(), "leave"),
+            (Recording::Dictation, None, music(), "leave"),
+            (Recording::Meeting, Some(vec![call()]), music(), "resume"),
+            (Recording::Meeting, Some(vec![music()]), music(), "leave"),
+            (Recording::Meeting, Some(vec![None]), music(), "leave"),
+            (Recording::Meeting, None, music(), "leave"),
+            (Recording::Meeting, Some(vec![]), None, "leave"),
+        ] {
+            let desk = Desk::quick();
+            desk.begins(1, recording);
+            desk.saw(&["start", "pause"]);
+            desk.change(|now| {
+                now.on_microphone = on_microphone;
+                now.player = player;
+            });
+            desk.ends();
+            desk.saw(&["start", "pause", order, "end"]);
+        }
     }
 
     /// SOU-440 AC7.
@@ -228,26 +288,89 @@ mod keeping {
         desk.saw(&["start", "pause", "resume", "end"]);
     }
 
-    /// SOU-440 AC7: the previous one can take longer than the grace to end.
+    /// SOU-440 AC7: the previous one can take longer than the grace to end, and
+    /// the next one is told some time after it stopped waiting.
     #[test]
     fn a_dictation_that_waits_for_the_previous_one_keeps_its_pause() {
-        let desk = Desk::quick();
-        desk.next_dictation.store(true, Ordering::SeqCst);
+        let desk = Desk::new(Duration::from_secs(1), |now| now.next_dictation = true);
         desk.begins(1, Recording::Dictation);
         desk.saw(&["start", "pause"]);
         desk.ends();
-        std::thread::sleep(Duration::from_millis(300));
+        std::thread::sleep(Duration::from_millis(1300));
+        desk.change(|now| now.next_dictation = false);
+        std::thread::sleep(Duration::from_millis(400));
         desk.saw(&["start", "pause"]);
-
-        desk.next_dictation.store(false, Ordering::SeqCst);
+        desk.begins(2, Recording::Dictation);
+        std::thread::sleep(Duration::from_millis(1300));
+        desk.saw(&["start", "pause"]);
+        desk.ends();
         desk.saw(&["start", "pause", "resume", "end"]);
+    }
+
+    #[test]
+    fn a_dictation_that_waited_and_never_starts_gives_the_media_back() {
+        let desk = Desk::new(Duration::from_millis(20), |now| now.next_dictation = true);
+        desk.begins(1, Recording::Dictation);
+        desk.saw(&["start", "pause"]);
+        desk.ends();
+        desk.change(|now| now.next_dictation = false);
+        desk.saw(&["start", "pause", "resume", "end"]);
+    }
+
+    /// SOU-440 AC1: switched off between the two.
+    #[test]
+    fn a_dictation_whose_switch_is_off_does_not_inherit_a_pause() {
+        let desk = Desk::new(FOREVER, |_| {});
+        desk.begins(1, Recording::Dictation);
+        desk.saw(&["start", "pause"]);
+        desk.ends();
+        desk.change(|now| now.wanted.clear());
+        desk.begins(2, Recording::Dictation);
+        desk.saw(&["start", "pause", "resume", "end"]);
+    }
+
+    /// The process ends by itself when it could not hold the media.
+    #[test]
+    fn a_pause_its_process_gave_up_is_not_handed_to_the_next_dictation() {
+        let timing = Timing {
+            grace: FOREVER,
+            ..SOON
+        };
+        let gives_up = r#"echo start >> "$1"; echo 4242; read order; echo "$order" >> "$1""#;
+        let desk = Desk::with(timing, gives_up, |_| {});
+        desk.begins(1, Recording::Dictation);
+        desk.saw(&["start", "pause"]);
+        std::thread::sleep(Duration::from_millis(300));
+        desk.ends();
+        desk.begins(2, Recording::Dictation);
+        desk.saw(&["start", "pause", "start", "pause"]);
+    }
+
+    /// SOU-440 AC14: what plays by then may be what the meeting records.
+    #[test]
+    fn a_start_handled_late_pauses_nothing() {
+        let late = Duration::from_millis(300);
+        let timing = || Timing {
+            grace: FOREVER,
+            latest_start: late,
+        };
+        let desk = Desk::with(timing(), OBEYS, |_| {});
+        desk.begins_asked(1, Recording::Meeting, Instant::now() - 2 * late);
+        desk.ends();
+        assert!(desk.close().is_empty(), "late before the reading");
+
+        let slow_to_read = r#"echo start >> "$1"; sleep 0.6; echo 4242
+            while read order; do echo "$order" >> "$1"; done; echo end >> "$1""#;
+        let desk = Desk::with(timing(), slow_to_read, |_| {});
+        desk.begins(1, Recording::Meeting);
+        desk.saw(&["start", "end"]);
     }
 
     /// A video paused for a dictation may be what the meeting records.
     #[test]
     fn a_meeting_right_after_a_dictation_starts_from_its_own_reading() {
-        let desk = Desk::new(Duration::from_secs(60), |mac| {
-            mac.wanted = vec![Recording::Dictation];
+        let desk = Desk::new(Duration::from_secs(60), |now| {
+            now.wanted = vec![Recording::Dictation];
         });
         desk.begins(1, Recording::Dictation);
         desk.saw(&["start", "pause"]);
@@ -273,9 +396,7 @@ mod keeping {
     /// SOU-440 AC14: what starts to play later may be what it records.
     #[test]
     fn a_meeting_that_paused_nothing_does_not_look_again() {
-        let desk = Desk::new(Duration::ZERO, |mac| {
-            mac.script = r#"echo start >> "$1""#;
-        });
+        let desk = Desk::with(SOON, r#"echo start >> "$1""#, |_| {});
         desk.begins(1, Recording::Meeting);
         desk.saw(&["start"]);
         desk.begins(2, Recording::Dictation);
@@ -294,31 +415,59 @@ mod keeping {
     }
 
     #[test]
-    fn a_recording_over_before_the_reading_pauses_nothing() {
-        let desk = Desk::new(Duration::ZERO, |mac| {
-            mac.script = r#"echo start >> "$1"; sleep 0.3; echo 4242
-                while read order; do echo "$order" >> "$1"; done; echo end >> "$1""#;
-        });
+    fn a_recording_over_before_the_pause_pauses_nothing() {
+        let slow_to_read = r#"echo start >> "$1"; sleep 0.3; echo 4242
+            while read order; do echo "$order" >> "$1"; done; echo end >> "$1""#;
+        let desk = Desk::with(SOON, slow_to_read, |_| {});
         desk.begins(1, Recording::Dictation);
         desk.ends();
         assert_eq!(desk.close(), ["start", "end"]);
+
+        let desk = Desk::new(Duration::ZERO, |_| {});
+        desk.change(|now| now.ends_meanwhile = Some(desk.events.clone()));
+        desk.begins(1, Recording::Dictation);
+        desk.saw(&["start", "end"]);
     }
 
     /// SOU-440 AC11.
     #[test]
     fn nothing_resumes_aloud_when_the_headphones_came_off() {
         for (before, after, order) in [
-            (false, true, "leave"),
-            (true, true, "resume"),
-            (true, false, "resume"),
+            (Some(false), Some(true), "leave"),
+            (Some(true), Some(true), "resume"),
+            (Some(true), Some(false), "resume"),
+            (Some(true), None, "leave"),
+            (Some(false), None, "leave"),
+            (None, Some(true), "leave"),
+            (None, Some(false), "resume"),
         ] {
-            let desk = Desk::quick();
-            desk.on_speakers.store(before, Ordering::SeqCst);
+            let desk = Desk::new(Duration::from_millis(20), |now| now.on_speakers = before);
             desk.begins(1, Recording::Dictation);
             desk.saw(&["start", "pause"]);
-            desk.on_speakers.store(after, Ordering::SeqCst);
+            desk.change(|now| now.on_speakers = after);
             desk.ends();
             desk.saw(&["start", "pause", order, "end"]);
+        }
+    }
+
+    /// The process exits soon after: there is no second to wait for.
+    #[test]
+    fn a_quit_gives_back_at_once_through_the_same_rules() {
+        for (on_speakers, order) in [(Some(false), "resume"), (Some(true), "leave")] {
+            for ends_first in [true, false] {
+                let desk = Desk::new(FOREVER, |_| {});
+                desk.begins(1, Recording::Dictation);
+                desk.saw(&["start", "pause"]);
+                desk.change(|now| now.on_speakers = on_speakers);
+                let mut told = [Event::Quitting, Event::Ended];
+                if ends_first {
+                    told.reverse();
+                }
+                for event in told {
+                    desk.events.send(event).unwrap();
+                }
+                desk.saw(&["start", "pause", order, "end"]);
+            }
         }
     }
 
@@ -329,14 +478,18 @@ mod keeping {
         for script in [
             r#"echo $$ >> "$1"; exit 1"#,
             r#"echo $$ >> "$1"; echo nonsense; exec sleep 60"#,
+            r#"echo $$ >> "$1"; echo 0; read order; echo "$order" >> "$1""#,
             r#"echo $$ >> "$1"; exec sleep 60"#,
+            r#"echo $$ >> "$1"; exec sleep 60 >&-"#,
         ] {
-            let desk = Desk::new(Duration::ZERO, |mac| mac.script = script);
+            let asked = Instant::now();
+            let desk = Desk::with(SOON, script, |_| {});
             desk.begins(1, Recording::Dictation);
             desk.ends();
             desk.begins(2, Recording::Dictation);
             desk.ends();
             let started = desk.close();
+            assert!(asked.elapsed() < Duration::from_secs(30), "{script}");
             assert_eq!(started.len(), 2, "{script}");
             for pid in started {
                 // SAFETY: signal 0 only asks whether the process exists.
@@ -350,8 +503,11 @@ mod keeping {
 /// The shipped script, with `run` replaced so it never loads MediaRemote.
 #[cfg(feature = "private-media")]
 mod script {
+    use serde_json::{Value, json};
+
     use super::*;
 
+    /// `atRead` changes what one reading finds, counted from 0.
     const FAKE_MEDIA: &str = r"
         function fakeMedia(folder, hangsAfter) {
             const utf8 = $.NSUTF8StringEncoding;
@@ -359,45 +515,61 @@ mod script {
                 $.NSString.stringWithContentsOfFileEncodingError(folder + name, utf8, null)) || '';
             const save = (name, text) =>
                 $(text).writeToFileAtomicallyEncodingError(folder + name, true, utf8, null);
+            const media = () => JSON.parse(load('media'));
             let reads = 0;
             return {
+                pid: () => media().recipient,
                 read() {
                     if (reads === hangsAfter) $.NSThread.sleepForTimeInterval(60);
+                    const now = Object.assign(media(), media().atRead[reads]);
+                    if (now.elapsed === 'nan') now.elapsed = NaN;
                     reads += 1;
-                    const now = JSON.parse(load('media'));
                     save('reads', load('reads') + 'read\n');
                     return now;
                 },
                 send(command) {
                     save('sent', load('sent') + command + '\n');
-                    const now = JSON.parse(load('media'));
+                    const now = media();
                     now.playing = command === 0;
                     save('media', JSON.stringify(now));
+                    return now.obeys;
                 },
             };
         }";
 
-    /// Reads made once the pause is confirmed and its position known.
-    const READS_TO_HOLD: usize = 4;
+    /// What each reading is for.
+    const BEFORE_THE_PAUSE: usize = 1;
+    const CONFIRMATION: usize = 2;
+    const SETTLED: usize = 3;
+    const BEFORE_THE_RESUME: usize = 4;
     const NEVER: i32 = -1;
 
     struct Media(tempfile::TempDir);
 
     impl Media {
-        fn playing() -> Self {
+        fn new(change: Value) -> Self {
             let media = Self(tempfile::tempdir().unwrap());
-            media.becomes(true, PLAYER, "Song", 10.0);
+            media.becomes(change);
             media
+        }
+
+        fn playing() -> Self {
+            Self::new(json!({}))
         }
 
         fn path(&self, name: &str) -> PathBuf {
             self.0.path().join(name)
         }
 
-        fn becomes(&self, playing: bool, pid: i32, title: &str, elapsed: f64) {
-            let now = serde_json::json!({
-                "playing": playing, "pid": pid, "title": title, "elapsed": elapsed,
+        /// A song that plays, apart from `change`.
+        fn becomes(&self, change: Value) {
+            let mut now = json!({
+                "playing": true, "pid": PLAYER, "recipient": PLAYER, "obeys": true,
+                "title": "Song", "identifier": null, "elapsed": 10.0, "atRead": {},
             });
+            for (name, value) in change.as_object().unwrap() {
+                now[name] = value.clone();
+            }
             let next = self.path("next");
             std::fs::write(&next, now.to_string()).unwrap();
             std::fs::rename(next, self.path("media")).unwrap();
@@ -409,28 +581,41 @@ mod script {
         }
 
         fn holder(&self, limit: u32, hangs_after: i32) -> Result<Option<Holder>, String> {
-            let shipped = holder::SCRIPT.unwrap();
             let folder = format!("{}/", self.0.path().display());
-            Holder::start(holder::running(&format!(
-                "{shipped}{FAKE_MEDIA}
-                function run() {{ hold(fakeMedia('{folder}', {hangs_after}), {limit}); }}"
-            )))
+            running(&format!(
+                "{FAKE_MEDIA}
+                function run() {{ hold(() => fakeMedia('{folder}', {hangs_after}), {limit}); }}"
+            ))
         }
 
-        fn paused(&self) -> Holder {
+        fn held(&self) -> Holder {
             let mut holder = self.holder(30, NEVER).unwrap().unwrap();
             holder.order("pause");
-            wait_for(READS_TO_HOLD, || lines(&self.path("reads")).len());
+            wait_for(SETTLED + 1, || lines(&self.path("reads")).len());
             assert_eq!(self.sent(), ["1"]);
             holder
         }
+
+        /// What was sent once both orders were given.
+        fn paused_then_resumed(&self) -> Vec<String> {
+            let mut holder = self.holder(30, NEVER).unwrap().unwrap();
+            holder.order("pause");
+            holder.order("resume");
+            holder.finish();
+            self.sent()
+        }
+    }
+
+    fn running(end: &str) -> Result<Option<Holder>, String> {
+        let shipped = holder::SCRIPT.unwrap();
+        Holder::start(holder::running(&format!("{shipped}{end}")))
     }
 
     /// SOU-440 AC2, AC4.
     #[test]
     fn it_names_the_player_then_pauses_and_resumes_it() {
         let media = Media::playing();
-        let mut holder = media.paused();
+        let mut holder = media.held();
         assert_eq!(holder.player, PLAYER);
         holder.order("resume");
         holder.finish();
@@ -439,42 +624,94 @@ mod script {
 
     /// SOU-440 AC3.
     #[test]
-    fn it_sends_nothing_when_nothing_plays() {
-        let media = Media::playing();
-        media.becomes(false, PLAYER, "Song", 10.0);
-        assert!(media.holder(30, NEVER).unwrap().is_none());
-        assert!(media.sent().is_empty());
+    fn it_sends_nothing_when_nothing_plays_that_it_could_find_again() {
+        for change in [
+            json!({"playing": false}),
+            json!({"title": null}),
+            json!({"pid": 0, "recipient": 0}),
+        ] {
+            let media = Media::new(change.clone());
+            assert!(media.holder(30, NEVER).unwrap().is_none(), "{change}");
+            assert!(media.sent().is_empty(), "{change}");
+        }
+    }
+
+    /// SOU-440 AC5: at every reading, down to the last.
+    #[test]
+    fn it_sends_nothing_more_once_the_item_is_another_one() {
+        for (reading, sent) in [
+            (BEFORE_THE_PAUSE, &[][..]),
+            (CONFIRMATION, &["1"]),
+            (SETTLED, &["1"]),
+            (BEFORE_THE_RESUME, &["1"]),
+        ] {
+            for change in [
+                json!({"pid": 7}),
+                json!({"title": "Other song"}),
+                json!({"identifier": "other"}),
+            ] {
+                let media = Media::new(json!({"atRead": {reading.to_string(): change}}));
+                assert_eq!(media.paused_then_resumed(), sent, "{change} at {reading}");
+            }
+        }
     }
 
     #[test]
-    fn it_sends_nothing_when_the_player_changed_before_the_order() {
-        for (playing, pid) in [(false, PLAYER), (true, 7)] {
-            let media = Media::playing();
-            let mut holder = media.holder(30, NEVER).unwrap().unwrap();
-            media.becomes(playing, pid, "Song", 10.0);
-            holder.order("pause");
-            holder.order("resume");
-            holder.finish();
-            assert!(media.sent().is_empty());
-        }
+    fn it_sends_nothing_to_a_player_that_is_no_longer_the_one_it_read() {
+        let media = Media::new(json!({"recipient": 7}));
+        assert!(media.paused_then_resumed().is_empty());
+
+        let media = Media::playing();
+        let mut holder = media.held();
+        media.becomes(json!({"playing": false, "recipient": 7}));
+        holder.order("resume");
+        holder.finish();
+        assert_eq!(media.sent(), ["1"]);
+    }
+
+    /// SOU-440 AC5: the media stops all the same, by another hand.
+    #[test]
+    fn it_does_not_own_a_pause_that_was_refused() {
+        let media = Media::new(json!({"obeys": false}));
+        assert_eq!(media.paused_then_resumed(), ["1"]);
     }
 
     /// SOU-440 AC5.
     #[test]
     fn it_leaves_a_media_the_person_touched() {
-        for (what, playing, pid, title, elapsed) in [
-            ("started again", true, PLAYER, "Song", 10.0),
-            ("listened to, then stopped", false, PLAYER, "Song", 12.0),
-            ("moved back", false, PLAYER, "Song", 1.0),
-            ("changed", false, PLAYER, "Other song", 10.0),
-            ("left for another player", false, 7, "Song", 10.0),
+        for (what, change) in [
+            ("started again", json!({"playing": true})),
+            ("listened to, then stopped", json!({"elapsed": 12.0})),
+            ("moved back", json!({"elapsed": 1.0})),
+            ("without its position", json!({"elapsed": null})),
         ] {
             let media = Media::playing();
-            let mut holder = media.paused();
-            media.becomes(playing, pid, title, elapsed);
+            let mut holder = media.held();
+            let mut now = json!({"playing": false});
+            now.as_object_mut()
+                .unwrap()
+                .extend(change.as_object().unwrap().clone());
+            media.becomes(now);
             holder.order("resume");
             holder.finish();
             assert_eq!(media.sent(), ["1"], "{what}");
+        }
+    }
+
+    /// A live stream has none, and then only its two names tell it.
+    #[test]
+    fn without_a_position_it_resumes_only_what_it_can_name_twice() {
+        for (change, sent) in [
+            (json!({"elapsed": null, "identifier": "7"}), &["1", "0"][..]),
+            (json!({"elapsed": null}), &["1"]),
+            (
+                json!({"elapsed": null, "identifier": "7", "title": null}),
+                &["1"],
+            ),
+            (json!({"elapsed": "nan", "identifier": "7"}), &["1"]),
+        ] {
+            let media = Media::new(change.clone());
+            assert_eq!(media.paused_then_resumed(), sent, "{change}");
         }
     }
 
@@ -482,24 +719,19 @@ mod script {
     /// from. The one they stopped at comes late.
     #[test]
     fn it_resumes_a_media_whose_position_settled_after_the_pause() {
-        let media = Media::playing();
-        let mut holder = media.holder(30, NEVER).unwrap().unwrap();
-        holder.order("pause");
-        wait_for(vec!["1".to_string()], || media.sent());
-        std::thread::sleep(Duration::from_millis(300));
-        media.becomes(false, PLAYER, "Song", 95.0);
-        wait_for(READS_TO_HOLD, || lines(&media.path("reads")).len());
-        media.becomes(false, PLAYER, "Song", 95.4);
-        holder.order("resume");
-        holder.finish();
-        assert_eq!(media.sent(), ["1", "0"]);
+        let late = json!({"elapsed": 95.0});
+        let drift = json!({"elapsed": 95.4});
+        let media = Media::new(json!({"atRead": {
+            SETTLED.to_string(): late, BEFORE_THE_RESUME.to_string(): drift,
+        }}));
+        assert_eq!(media.paused_then_resumed(), ["1", "0"]);
     }
 
     /// SOU-440 AC11.
     #[test]
     fn it_leaves_the_media_paused_when_told_to() {
         let media = Media::playing();
-        let mut holder = media.paused();
+        let mut holder = media.held();
         holder.order("leave");
         holder.finish();
         assert_eq!(media.sent(), ["1"]);
@@ -509,7 +741,7 @@ mod script {
     #[test]
     fn it_gives_the_media_back_when_the_app_is_gone() {
         let media = Media::playing();
-        drop(media.paused());
+        drop(media.held());
         wait_for(vec!["1".to_string(), "0".to_string()], || media.sent());
 
         let never_ordered = Media::playing();
@@ -531,19 +763,25 @@ mod script {
     /// SOU-440 AC19.
     #[test]
     fn a_call_that_hangs_ends_it_in_every_phase() {
-        let media = Media::playing();
-        let error = media.holder(1, 0).err().unwrap();
-        assert!(error.contains("signal: 14"), "{error}");
+        let hung = [
+            running("function run() { hold(() => $.NSThread.sleepForTimeInterval(60), 1); }"),
+            Media::playing().holder(1, 0),
+        ];
+        for started in hung {
+            let error = started.err().unwrap();
+            assert!(error.contains("signal: 14"), "{error}");
+        }
 
-        for hangs_after in [1, 2, 3] {
+        for hangs_at in [BEFORE_THE_PAUSE, CONFIRMATION, SETTLED, BEFORE_THE_RESUME] {
             let media = Media::playing();
+            let hangs_after = i32::try_from(hangs_at).unwrap();
             let mut holder = media.holder(3, hangs_after).unwrap().unwrap();
             holder.order("pause");
             let asked = Instant::now();
             holder.finish();
             assert!(
                 asked.elapsed() < Duration::from_secs(8),
-                "hung after {hangs_after} reads"
+                "hung at reading {hangs_at}"
             );
         }
     }

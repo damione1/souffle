@@ -10,7 +10,7 @@ use tracing::{info, warn};
 use super::holder::Holder;
 use super::{Event, Recording};
 
-/// How often a pause kept for a dictation that waits looks again.
+/// How often a pause about to end looks for a dictation that waits.
 const NEXT_DICTATION_CHECK: Duration = Duration::from_millis(100);
 
 /// What the keeper asks the app and the Mac.
@@ -22,64 +22,89 @@ pub(super) trait Surroundings {
     /// that belongs to no app. `None` altogether when they cannot be read.
     fn apps_on_microphone(&self) -> Option<Vec<Option<PathBuf>>>;
     fn app_of(&self, pid: i32) -> Option<PathBuf>;
-    fn plays_on_speakers(&self) -> bool;
+    /// `None` when the output cannot be read.
+    fn plays_on_speakers(&self) -> Option<bool>;
+}
+
+pub(super) struct Timing {
+    /// From the end of a recording until the media comes back.
+    pub(super) grace: Duration,
+    /// A start handled later than this pauses nothing: what plays by then may
+    /// have been started for the recording.
+    pub(super) latest_start: Duration,
 }
 
 struct Paused {
     holder: Holder,
-    on_speakers: bool,
+    recording: Recording,
+    on_speakers: Option<bool>,
 }
 
 pub(super) struct Keeper<S> {
     surroundings: S,
-    grace: Duration,
+    timing: Timing,
     /// The recording in progress, whether or not something is paused for it.
     recording: Option<u64>,
     paused: Option<Paused>,
 }
 
 impl<S: Surroundings> Keeper<S> {
-    pub(super) fn new(surroundings: S, grace: Duration) -> Self {
+    pub(super) fn new(surroundings: S, timing: Timing) -> Self {
         Self {
             surroundings,
-            grace,
+            timing,
             recording: None,
             paused: None,
         }
     }
 
     pub(super) fn run(mut self, events: &Receiver<Event>) {
-        let mut give_back_at = None;
+        let mut grace = self.timing.grace;
+        let mut give_back_at: Option<Instant> = None;
         loop {
             let event = match give_back_at {
-                Some(at) => events.recv_deadline(at),
+                Some(at) => events.recv_deadline(at.min(Instant::now() + NEXT_DICTATION_CHECK)),
                 None => events.recv().map_err(RecvTimeoutError::from),
             };
             match event {
                 // A dictation refused during a meeting must not touch what
                 // the meeting holds.
                 Ok(Event::Began { .. }) if self.recording.is_some() => {}
-                Ok(Event::Began { id, recording }) => {
+                Ok(Event::Began {
+                    id,
+                    recording,
+                    asked,
+                }) => {
                     self.recording = Some(id);
+                    grace = self.timing.grace;
                     give_back_at = None;
+                    let wanted = self.surroundings.wants_pause(recording);
                     // What a dictation paused may be what the meeting records.
-                    if recording == Recording::Meeting {
+                    if recording == Recording::Meeting || !wanted {
                         self.give_back();
                     }
-                    if self.paused.is_none() {
-                        self.paused = self.pause(recording, events);
+                    // Its process ends early when it could not hold the media.
+                    self.paused.take_if(|paused| !paused.holder.is_running());
+                    if wanted && self.paused.is_none() {
+                        self.paused = self.pause(recording, asked, events);
                     }
                 }
                 Ok(Event::StartFailed { id }) if self.recording != Some(id) => {}
                 Ok(Event::StartFailed { .. } | Event::Ended) => {
                     if self.recording.take().is_some() && self.paused.is_some() {
-                        give_back_at = Some(Instant::now() + self.grace);
+                        give_back_at = Some(Instant::now() + grace);
                     }
                 }
+                Ok(Event::Quitting) => {
+                    grace = Duration::ZERO;
+                    give_back_at = give_back_at.map(|_| Instant::now());
+                }
+                // Once it no longer waits, its start is on its way.
+                Err(RecvTimeoutError::Timeout) if self.surroundings.next_dictation_waits() => {
+                    give_back_at = Some(Instant::now() + grace);
+                }
                 Err(RecvTimeoutError::Timeout) => {
-                    if self.surroundings.next_dictation_waits() {
-                        give_back_at = Some(Instant::now() + NEXT_DICTATION_CHECK);
-                    } else {
+                    if give_back_at.is_some_and(|at| at <= Instant::now()) {
                         give_back_at = None;
                         self.give_back();
                     }
@@ -89,14 +114,24 @@ impl<S: Surroundings> Keeper<S> {
         }
     }
 
-    fn pause(&self, recording: Recording, events: &Receiver<Event>) -> Option<Paused> {
-        if !self.surroundings.wants_pause(recording) {
+    fn pause(
+        &self,
+        recording: Recording,
+        asked: Instant,
+        events: &Receiver<Event>,
+    ) -> Option<Paused> {
+        let too_late = || {
+            (asked.elapsed() > self.timing.latest_start)
+                .then_some("the recording began too long ago")
+        };
+        if let Some(reason) = too_late() {
+            info!(?recording, reason, "Media left playing");
             return None;
         }
         let mut holder = match Holder::start(self.surroundings.holder_command()?) {
             Ok(Some(holder)) => holder,
             Ok(None) => {
-                info!(?recording, "Nothing plays, nothing to pause");
+                info!(?recording, "Nothing plays that can be paused");
                 return None;
             }
             Err(error) => {
@@ -104,24 +139,28 @@ impl<S: Surroundings> Keeper<S> {
                 return None;
             }
         };
+        let on_speakers = self.surroundings.plays_on_speakers();
         let kept_playing = self
-            .reason_to_keep_playing(recording, holder.player)
+            .reason_to_leave_alone(recording, holder.player)
+            .or_else(too_late)
             .or_else(|| (!events.is_empty()).then_some("the recording is already over"));
         if let Some(reason) = kept_playing {
             info!(?recording, reason, "Media left playing");
             holder.finish();
             return None;
         }
-        let on_speakers = self.surroundings.plays_on_speakers();
         holder.order("pause");
-        info!(?recording, "Media paused");
+        info!(?recording, "Asked for the media to pause");
         Some(Paused {
             holder,
+            recording,
             on_speakers,
         })
     }
 
-    fn reason_to_keep_playing(&self, recording: Recording, player: i32) -> Option<&'static str> {
+    /// Asked before the pause and again before the media comes back: a call
+    /// can have started meanwhile.
+    fn reason_to_leave_alone(&self, recording: Recording, player: i32) -> Option<&'static str> {
         let Some(on_microphone) = self.surroundings.apps_on_microphone() else {
             return Some("the apps on the microphone are unknown");
         };
@@ -142,18 +181,38 @@ impl<S: Surroundings> Keeper<S> {
         }
     }
 
+    /// Headphones came off: the room did not ask for the music.
+    fn reason_to_stay_silent(&self, on_speakers_before: Option<bool>) -> Option<&'static str> {
+        match self.surroundings.plays_on_speakers() {
+            Some(false) => None,
+            Some(true) if on_speakers_before == Some(true) => None,
+            Some(true) => Some("the sound moved to the speakers of the Mac"),
+            None => Some("the sound output is unknown"),
+        }
+    }
+
     fn give_back(&mut self) {
         let Some(Paused {
             mut holder,
+            recording,
             on_speakers,
         }) = self.paused.take()
         else {
             return;
         };
-        // Headphones came off: the room did not ask for the music.
-        let now_aloud = !on_speakers && self.surroundings.plays_on_speakers();
-        holder.order(if now_aloud { "leave" } else { "resume" });
-        info!(now_aloud, "Media given back");
+        let left_paused = self
+            .reason_to_leave_alone(recording, holder.player)
+            .or_else(|| self.reason_to_stay_silent(on_speakers));
+        match left_paused {
+            Some(reason) => {
+                holder.order("leave");
+                info!(?recording, reason, "Media left paused");
+            }
+            None => {
+                holder.order("resume");
+                info!(?recording, "Asked for the media to resume");
+            }
+        }
         holder.finish();
     }
 }

@@ -8,7 +8,7 @@
 
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, OnceLock, Weak};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use crossbeam_channel::Sender;
 
@@ -23,6 +23,7 @@ mod tests;
 
 /// Chained dictations keep the media paused across this gap.
 const GRACE: Duration = Duration::from_secs(1);
+const LATEST_START: Duration = Duration::from_secs(1);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Recording {
@@ -32,9 +33,16 @@ pub(crate) enum Recording {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Event {
-    Began { id: u64, recording: Recording },
-    StartFailed { id: u64 },
+    Began {
+        id: u64,
+        recording: Recording,
+        asked: Instant,
+    },
+    StartFailed {
+        id: u64,
+    },
     Ended,
+    Quitting,
 }
 
 /// Whether this build and this Mac can pause what plays. Before macOS 14.4
@@ -56,7 +64,11 @@ impl MediaPause {
             return;
         }
         let (events, inbox) = crossbeam_channel::unbounded();
-        let keeper = keeper::Keeper::new(ThisMac(Arc::downgrade(state)), GRACE);
+        let timing = keeper::Timing {
+            grace: GRACE,
+            latest_start: LATEST_START,
+        };
+        let keeper = keeper::Keeper::new(ThisMac(Arc::downgrade(state)), timing);
         match std::thread::Builder::new()
             .name("media-pause".into())
             .spawn(move || keeper.run(&inbox))
@@ -72,7 +84,11 @@ impl MediaPause {
     /// starts, then by [`Self::recording_ended`].
     pub(crate) fn recording_starts(&self, recording: Recording) -> StartingPause {
         let id = self.last_id.fetch_add(1, Ordering::Relaxed);
-        self.send(Event::Began { id, recording });
+        self.send(Event::Began {
+            id,
+            recording,
+            asked: Instant::now(),
+        });
         StartingPause {
             id,
             events: self.events.get().cloned(),
@@ -83,6 +99,12 @@ impl MediaPause {
     /// recordings that paused nothing.
     pub(crate) fn recording_ended(&self) {
         self.send(Event::Ended);
+    }
+
+    /// The media comes back without the usual second, while the app is still
+    /// there to check the microphone and the headphones.
+    pub(crate) fn app_quits(&self) {
+        self.send(Event::Quitting);
     }
 
     fn send(&self, event: Event) {
@@ -154,7 +176,7 @@ impl keeper::Surroundings for ThisMac {
         mic_capture_probe::app_of_process(pid)
     }
 
-    fn plays_on_speakers(&self) -> bool {
+    fn plays_on_speakers(&self) -> Option<bool> {
         output_route::plays_on_builtin_speakers()
     }
 }

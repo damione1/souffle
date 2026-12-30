@@ -99,17 +99,15 @@ fn output_address(selector: u32) -> AudioObjectPropertyAddress {
 /// than headphones or an external device. Built-in transport covers both
 /// the speakers and the headphone jack; the data source ('ispk' vs 'hdpn')
 /// tells them apart. If the device doesn't report one, assume speakers.
-fn output_is_builtin_speakers(device: AudioObjectID) -> bool {
+fn output_is_builtin_speakers(device: AudioObjectID) -> Result<bool, String> {
     let mut transport: u32 = 0;
-    if get_property(
+    get_property(
         device,
         global_address(kAudioDevicePropertyTransportType),
         &mut transport,
-    )
-    .is_err()
-        || transport != kAudioDeviceTransportTypeBuiltIn
-    {
-        return false;
+    )?;
+    if transport != kAudioDeviceTransportTypeBuiltIn {
+        return Ok(false);
     }
 
     let mut source: u32 = 0;
@@ -118,13 +116,16 @@ fn output_is_builtin_speakers(device: AudioObjectID) -> bool {
         output_address(kAudioDevicePropertyDataSource),
         &mut source,
     ) {
-        Ok(()) => source == DATA_SOURCE_INTERNAL_SPEAKER,
-        Err(_) => true,
+        Ok(()) => Ok(source == DATA_SOURCE_INTERNAL_SPEAKER),
+        Err(_) => Ok(true),
     }
 }
 
-pub(crate) fn plays_on_builtin_speakers() -> bool {
-    default_output_device().is_ok_and(output_is_builtin_speakers)
+/// `None` when the output cannot be read.
+pub(crate) fn plays_on_builtin_speakers() -> Option<bool> {
+    default_output_device()
+        .and_then(output_is_builtin_speakers)
+        .ok()
 }
 
 /// Whether the default output device is muted. Treated as not muted if the
@@ -184,7 +185,7 @@ pub fn output_can_leak_into_mic() -> bool {
         return false;
     };
 
-    let is_speakers = output_is_builtin_speakers(device);
+    let is_speakers = output_is_builtin_speakers(device).unwrap_or(false);
     if !is_speakers {
         return false;
     }
@@ -194,7 +195,13 @@ pub fn output_can_leak_into_mic() -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::can_leak;
+    use super::{can_leak, output_is_builtin_speakers};
+
+    /// SOU-440 AC11: not the same as an output that is not the speakers.
+    #[test]
+    fn an_output_that_cannot_be_read_is_an_error() {
+        assert!(output_is_builtin_speakers(0).is_err());
+    }
 
     #[test]
     fn speakers_unmuted_audible_can_leak() {

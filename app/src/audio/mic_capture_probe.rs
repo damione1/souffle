@@ -83,12 +83,12 @@ const CALL_PROCESS: (&str, &str) = (
 );
 
 /// Listens for "Siri" and the dictation of macOS, with no call going on.
-#[cfg(target_os = "macos")]
 const SPEECH_SERVICE: &str = "com.apple.CoreSpeech";
 
 /// The app of each process that uses the microphone, Soufflé and the speech
 /// service of macOS left out; `None` for a process that belongs to no app.
-/// `None` altogether when the processes cannot be listed (before macOS 14.4).
+/// `None` altogether when the processes cannot be listed (before macOS 14.4),
+/// or when one of them does not say whether it uses the microphone.
 pub(crate) fn apps_on_microphone() -> Option<Vec<Option<PathBuf>>> {
     #[cfg(target_os = "macos")]
     {
@@ -101,6 +101,25 @@ pub(crate) fn apps_on_microphone() -> Option<Vec<Option<PathBuf>>> {
     {
         None
     }
+}
+
+/// `None` as soon as one cannot be read: it may be the one in a call.
+fn using_microphone<P: Copy>(
+    processes: &[P],
+    uses_it: impl Fn(P) -> Option<bool>,
+) -> Option<Vec<P>> {
+    let mut found = Vec::new();
+    for process in processes {
+        if uses_it(*process)? {
+            found.push(*process);
+        }
+    }
+    Some(found)
+}
+
+/// Soufflé itself and the speech service of macOS are not another app.
+fn is_another_app(bundle_id: Option<&str>, pid: Option<i32>) -> bool {
+    bundle_id != Some(SPEECH_SERVICE) && pid != i32::try_from(std::process::id()).ok()
 }
 
 /// The app a process belongs to.
@@ -162,16 +181,13 @@ mod macos {
         if processes.is_empty() {
             return None;
         }
+        let on_microphone = super::using_microphone(&processes, running_input)?;
         Some(
-            processes
+            on_microphone
                 .into_iter()
-                .filter(|process| process_is_running_input(*process))
-                .filter(|process| {
-                    process_bundle_id(*process).as_deref() != Some(super::SPEECH_SERVICE)
-                })
-                .map(process_pid)
-                .filter(|pid| *pid != i32::try_from(std::process::id()).ok())
-                .map(|pid| super::app_of_process(pid?))
+                .map(|process| (process_bundle_id(process), process_pid(process)))
+                .filter(|(bundle_id, pid)| super::is_another_app(bundle_id.as_deref(), *pid))
+                .map(|(_, pid)| super::app_of_process(pid?))
                 .collect(),
         )
     }
@@ -199,12 +215,17 @@ mod macos {
     }
 
     fn process_is_running_input(process_id: AudioObjectID) -> bool {
+        running_input(process_id) == Some(true)
+    }
+
+    fn running_input(process_id: AudioObjectID) -> Option<bool> {
         let mut running: u32 = 0;
         get_property(
             process_id,
             global_address(kAudioProcessPropertyIsRunningInput),
             &mut running,
-        ) && running != 0
+        )
+        .then_some(running != 0)
     }
 
     fn process_bundle_id(process_id: AudioObjectID) -> Option<String> {
@@ -243,7 +264,8 @@ mod tests {
     use std::path::Path;
 
     use super::{
-        KNOWN_MEETING_APPS, app_around, app_of_process, meeting_app_label, mic_capture_in_progress,
+        KNOWN_MEETING_APPS, SPEECH_SERVICE, app_around, app_of_process, is_another_app,
+        meeting_app_label, mic_capture_in_progress, using_microphone,
     };
 
     /// SOU-440 AC12, AC13: the app that plays and the one on the microphone
@@ -273,6 +295,32 @@ mod tests {
             ),
             None
         );
+    }
+
+    /// SOU-440 AC8, AC13.
+    #[test]
+    fn one_process_that_cannot_be_read_makes_the_answer_unknown() {
+        let uses_it = |process| match process {
+            "call" => Some(true),
+            "idle" => Some(false),
+            _ => None,
+        };
+        assert_eq!(
+            using_microphone(&["idle", "call"], uses_it),
+            Some(vec!["call"])
+        );
+        assert_eq!(using_microphone(&["idle"], uses_it), Some(vec![]));
+        assert_eq!(using_microphone(&["idle", "unreadable"], uses_it), None);
+    }
+
+    /// SOU-440 AC8.
+    #[test]
+    fn souffle_and_the_speech_service_are_not_another_app() {
+        let own = i32::try_from(std::process::id()).ok();
+        assert!(!is_another_app(Some("com.souffle.desktop"), own));
+        assert!(!is_another_app(Some(SPEECH_SERVICE), Some(1)));
+        assert!(is_another_app(Some("us.zoom.xos"), Some(1)));
+        assert!(is_another_app(None, None), "a process that says nothing");
     }
 
     #[test]
