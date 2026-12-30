@@ -302,14 +302,25 @@ fn a_dead_link_to_a_souffle_is_replaced() {
 
 #[test]
 fn a_missing_folder_is_created_for_everyone() {
-    let mac = Mac::new();
-    std::fs::remove_dir_all(mac.folder().parent().unwrap()).unwrap();
-    let command = mac.command(&mac.souffle());
-    assert_eq!(command.state(), CommandState::Absent);
-    assert_eq!(command.apply(CommandAction::Install), Ok(ChangeEnd::Done));
-    assert!(matches!(command.state(), CommandState::Installed(_)));
-    let mode = mac.folder().metadata().unwrap().permissions().mode();
-    assert_eq!(mode & 0o777, 0o755);
+    for missing in ["usr local/bin", "usr local"] {
+        for with_rights in [false, true] {
+            let mac = Mac::new();
+            std::fs::remove_dir_all(mac.0.path().join(missing)).unwrap();
+            let command = mac.command(&mac.souffle());
+            let state = command.state();
+            assert_eq!(state, CommandState::Absent);
+            let ended = if with_rights {
+                let (_, change) = command.change(&state).unwrap();
+                change.run_in_shell(&as_root())
+            } else {
+                command.apply(CommandAction::Install)
+            };
+            assert_eq!(ended, Ok(ChangeEnd::Done), "{missing}, {with_rights}");
+            assert!(matches!(command.state(), CommandState::Installed(_)));
+            let mode = mac.folder().metadata().unwrap().permissions().mode();
+            assert_eq!(mode & 0o777, 0o755);
+        }
+    }
 }
 
 /// The disk changed after the page was read.
