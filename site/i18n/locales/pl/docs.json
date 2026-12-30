@@ -643,7 +643,7 @@
           "p": "Program <code>souffle</code> może transkrybować plik, zmierzyć wydajność modelu oraz podsumować lub skrócić zapisane spotkanie bez otwierania aplikacji. Jest częścią pakietu aplikacji. Aby używać go w terminalu, otwórz Ustawienia → System → Wiersz poleceń i kliknij <em>Zainstaluj polecenie</em>: Soufflé doda dowiązanie w <code>/usr/local/bin</code>, a macOS może poprosić o hasło administratora. <em>Odinstaluj</em> usuwa to dowiązanie. Możesz też utworzyć je samodzielnie albo wywoływać program pełną ścieżką."
         },
         {
-          "code": "# Albo utwórz dowiązanie samodzielnie\nsudo mkdir -p /usr/local/bin\nsudo ln -s \"/Applications/Soufflé.app/Contents/MacOS/souffle\" /usr/local/bin/souffle\n\n# Albo uruchom pełną ścieżką\n\"/Applications/Soufflé.app/Contents/MacOS/souffle\" engines list"
+          "code": "# Albo utwórz dowiązanie samodzielnie\nsudo mkdir -p /usr/local/bin\nsudo ln -s \"/Applications/Soufflé.app/Contents/MacOS/souffle\" /usr/local/bin/\n\n# Albo uruchom pełną ścieżką\n\"/Applications/Soufflé.app/Contents/MacOS/souffle\" engines list"
         },
         {
           "p": "Wywołane przez dowiązanie samo <code>souffle</code> wyświetla listę poleceń. Niepełne polecenie pokazuje, co może po nim nastąpić, a <code>--help</code> po dowolnym poleceniu wyjaśnia, czego ono wymaga, co wypisuje i jakie ma kody wyjścia: ta pomoc wystarczy agentowi AI. Wywołane pełną ścieżką i bez polecenia <strong>otwiera aplikację</strong>."
@@ -882,6 +882,9 @@
       "id": "uninstall",
       "h": "Odinstalowanie",
       "blocks": [
+        {
+          "p": "Jeśli polecenie <code>souffle</code> jest zainstalowane, odinstaluj je przed usunięciem aplikacji: Ustawienia → System → Wiersz poleceń."
+        },
         {
           "p": "Po instalacji przez Homebrew:"
         },

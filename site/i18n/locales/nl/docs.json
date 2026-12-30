@@ -643,7 +643,7 @@
           "p": "Het programma <code>souffle</code> kan een bestand transcriberen, een model testen op snelheid en een bewaarde vergadering samenvatten of comprimeren zonder de app te openen. Het zit in de appbundel. Wil je het in een terminal gebruiken, open dan Instellingen → Systeem → Opdrachtregel en klik op <em>Installeer de opdracht</em>: Soufflé maakt een link in <code>/usr/local/bin</code>, en macOS vraagt mogelijk om een beheerderswachtwoord. <em>Verwijder</em> haalt die link weer weg. Je kunt de link ook zelf maken, of het programma met het volledige pad aanroepen."
         },
         {
-          "code": "# Of maak de link zelf\nsudo mkdir -p /usr/local/bin\nsudo ln -s \"/Applications/Soufflé.app/Contents/MacOS/souffle\" /usr/local/bin/souffle\n\n# Of voer het uit met het volledige pad\n\"/Applications/Soufflé.app/Contents/MacOS/souffle\" engines list"
+          "code": "# Of maak de link zelf\nsudo mkdir -p /usr/local/bin\nsudo ln -s \"/Applications/Soufflé.app/Contents/MacOS/souffle\" /usr/local/bin/\n\n# Of voer het uit met het volledige pad\n\"/Applications/Soufflé.app/Contents/MacOS/souffle\" engines list"
         },
         {
           "p": "Roep je het via de link aan, dan toont <code>souffle</code> zonder iets erachter de lijst met opdrachten. Een onvolledige opdracht toont wat erop kan volgen, en <code>--help</code> na een opdracht legt uit wat die nodig heeft, wat de uitvoer is en welke afsluitcodes er zijn: die hulptekst is genoeg voor een AI-agent. Roep je het met het volledige pad en zonder opdracht aan, dan <strong>opent het de app</strong>."
@@ -882,6 +882,9 @@
       "id": "uninstall",
       "h": "Verwijderen",
       "blocks": [
+        {
+          "p": "Heb je de opdracht <code>souffle</code> geïnstalleerd, verwijder die dan onder Instellingen → Systeem → Opdrachtregel voordat je de app verwijdert."
+        },
         {
           "p": "Geïnstalleerd met Homebrew:"
         },

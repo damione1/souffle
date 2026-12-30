@@ -643,7 +643,7 @@
           "p": "Das Programm <code>souffle</code> kann eine Datei transkribieren, die Leistung eines Modells messen und ein gesichertes Meeting zusammenfassen oder komprimieren, ohne die App zu öffnen. Es liegt im App-Paket. Um es im Terminal zu verwenden, öffne Einstellungen → System → Befehlszeile und klicke auf <em>Befehl installieren</em>: Soufflé legt einen Link in <code>/usr/local/bin</code> an, und macOS fragt eventuell nach einem Administratorpasswort. <em>Deinstallieren</em> entfernt diesen Link. Du kannst ihn auch selbst anlegen oder das Programm mit vollständigem Pfad aufrufen."
         },
         {
-          "code": "# Oder den Link selbst anlegen\nsudo mkdir -p /usr/local/bin\nsudo ln -s \"/Applications/Soufflé.app/Contents/MacOS/souffle\" /usr/local/bin/souffle\n\n# Oder mit vollständigem Pfad ausführen\n\"/Applications/Soufflé.app/Contents/MacOS/souffle\" engines list"
+          "code": "# Oder den Link selbst anlegen\nsudo mkdir -p /usr/local/bin\nsudo ln -s \"/Applications/Soufflé.app/Contents/MacOS/souffle\" /usr/local/bin/\n\n# Oder mit vollständigem Pfad ausführen\n\"/Applications/Soufflé.app/Contents/MacOS/souffle\" engines list"
         },
         {
           "p": "Über den Link aufgerufen, listet <code>souffle</code> allein die Befehle auf. Ein unvollständiger Befehl zeigt, was folgen kann, und <code>--help</code> nach einem Befehl erklärt, was er braucht, was er ausgibt und welche Exit-Codes er hat: Diese Hilfe reicht auch einem KI-Agenten. Mit vollständigem Pfad und ohne Befehl aufgerufen, <strong>öffnet es die App</strong>."
@@ -882,6 +882,9 @@
       "id": "uninstall",
       "h": "Deinstallieren",
       "blocks": [
+        {
+          "p": "Wenn du den Befehl <code>souffle</code> installiert hast, deinstalliere ihn unter Einstellungen → System → Befehlszeile, bevor du die App löschst."
+        },
         {
           "p": "Mit Homebrew installiert:"
         },

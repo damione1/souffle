@@ -643,7 +643,7 @@
           "p": "El binario <code>souffle</code> puede transcribir un archivo, medir el rendimiento de un modelo y resumir o compactar una reunión guardada sin abrir la app. Está dentro del paquete de la app. Para usarlo desde un terminal, abre Ajustes → Sistema → Línea de comandos y pulsa <em>Instalar el comando</em>: Soufflé añade un enlace en <code>/usr/local/bin</code>, y macOS puede pedir una contraseña de administrador. <em>Desinstalar</em> quita ese enlace. También puedes crearlo tú, o ejecutar el binario con la ruta completa."
         },
         {
-          "code": "# O crear tú el enlace\nsudo mkdir -p /usr/local/bin\nsudo ln -s \"/Applications/Soufflé.app/Contents/MacOS/souffle\" /usr/local/bin/souffle\n\n# O ejecutarlo con la ruta completa\n\"/Applications/Soufflé.app/Contents/MacOS/souffle\" engines list"
+          "code": "# O crear tú el enlace\nsudo mkdir -p /usr/local/bin\nsudo ln -s \"/Applications/Soufflé.app/Contents/MacOS/souffle\" /usr/local/bin/\n\n# O ejecutarlo con la ruta completa\n\"/Applications/Soufflé.app/Contents/MacOS/souffle\" engines list"
         },
         {
           "p": "Si lo llamas mediante el enlace, <code>souffle</code> por sí solo muestra la lista de comandos. Un comando incompleto muestra lo que puede seguir, y <code>--help</code> después de cualquier comando explica qué necesita, qué escribe y sus códigos de salida: esa ayuda le basta a un agente de IA. Si lo llamas con la ruta completa y sin comando, <strong>abre la app</strong>."
@@ -882,6 +882,9 @@
       "id": "uninstall",
       "h": "Desinstalar",
       "blocks": [
+        {
+          "p": "Si instalaste el comando <code>souffle</code>, desinstálalo en Ajustes → Sistema → Línea de comandos antes de eliminar la app."
+        },
         {
           "p": "Si la instalaste con Homebrew:"
         },

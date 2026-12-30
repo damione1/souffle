@@ -643,7 +643,7 @@
           "p": "Le binaire <code>souffle</code> peut transcrire un fichier, mesurer les performances d'un modèle, et résumer ou compacter une réunion enregistrée sans ouvrir l'app. Il est livré à l'intérieur du bundle. Pour l'utiliser depuis un terminal, ouvrez Paramètres → Système → Ligne de commande et cliquez sur <em>Installer la commande</em> : Soufflé ajoute un lien dans <code>/usr/local/bin</code>, et macOS peut demander un mot de passe d'administrateur. <em>Désinstaller</em> retire ce lien. Vous pouvez aussi le créer vous-même, ou appeler le binaire par son chemin complet."
         },
         {
-          "code": "# Ou créer le lien vous-même\nsudo mkdir -p /usr/local/bin\nsudo ln -s \"/Applications/Soufflé.app/Contents/MacOS/souffle\" /usr/local/bin/souffle\n\n# Ou l'appeler par son chemin complet\n\"/Applications/Soufflé.app/Contents/MacOS/souffle\" engines list"
+          "code": "# Ou créer le lien vous-même\nsudo mkdir -p /usr/local/bin\nsudo ln -s \"/Applications/Soufflé.app/Contents/MacOS/souffle\" /usr/local/bin/\n\n# Ou l'appeler par son chemin complet\n\"/Applications/Soufflé.app/Contents/MacOS/souffle\" engines list"
         },
         {
           "p": "Appelé par le lien, <code>souffle</code> seul liste les commandes. Une commande incomplète liste ce qui peut suivre, et <code>--help</code> après n'importe quelle commande explique ce qu'il lui faut, ce qu'elle écrit et ses codes de sortie : cette aide suffit à un agent IA. Appelé par son chemin complet sans commande, il <strong>ouvre l'app</strong>."
@@ -882,6 +882,9 @@
       "id": "uninstall",
       "h": "Désinstallation",
       "blocks": [
+        {
+          "p": "Si vous avez installé la commande <code>souffle</code>, désinstallez-la sous Paramètres → Système → Ligne de commande avant de supprimer l'app."
+        },
         {
           "p": "Installé avec Homebrew :"
         },
