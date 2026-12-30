@@ -15,6 +15,7 @@ use super::recorder::{MeetingRecorder, interleave_stereo};
 use super::resampler::Resampler;
 use crate::audio::device::AudioInputDevice;
 use crate::audio::priority::{InputPriority, ResolveInputParams, resolve_input};
+use crate::dictation_client::StillWanted;
 use crate::state::AudioCommand;
 
 /// Last `SystemAudioStatus` emitted for the current meeting session. The
@@ -2318,6 +2319,14 @@ struct StartParams {
     /// with retention off.
     record_path: Option<PathBuf>,
     meeting_audio_diagnostic: bool,
+    wanted: Option<StillWanted>,
+}
+
+impl StartParams {
+    /// Whether the microphone may still open for this session.
+    fn is_wanted(&self) -> bool {
+        self.wanted.as_ref().is_none_or(StillWanted::check)
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -3000,6 +3009,7 @@ impl AudioCapture {
                             record_path,
                             meeting_audio_diagnostic,
                             meeting_lease,
+                            wanted,
                             #[cfg(target_os = "macos")]
                             tap,
                             #[cfg(target_os = "macos")]
@@ -3014,6 +3024,7 @@ impl AudioCapture {
                                 diarize,
                                 record_path,
                                 meeting_audio_diagnostic,
+                                wanted,
                                 #[cfg(target_os = "macos")]
                                 tap,
                                 #[cfg(target_os = "macos")]
@@ -3265,9 +3276,28 @@ impl AudioCapture {
         diarize: bool,
         record_path: Option<PathBuf>,
         meeting_audio_diagnostic: bool,
+        wanted: Option<StillWanted>,
         #[cfg(target_os = "macos")] tap: Option<crate::audio::system_tap::TapHandle>,
         #[cfg(target_os = "macos")] tap_cons: Option<ringbuf::HeapCons<f32>>,
     ) -> Result<(), String> {
+        let params = StartParams {
+            session_id,
+            target_sample_rate,
+            mic_gain,
+            capture_system_audio,
+            diarize,
+            record_path: record_path.clone(),
+            meeting_audio_diagnostic,
+            wanted,
+        };
+        // The session stays open, without a microphone: the stop on its way
+        // still ends it.
+        if !params.is_wanted() {
+            self.active_session_id.store(0, Ordering::Release);
+            self.release_capture_stream();
+            self.active_params = Some(params);
+            return Ok(());
+        }
         let is_new_session = self
             .active_params
             .as_ref()
@@ -3330,15 +3360,7 @@ impl AudioCapture {
 
         // Stored before any fallible step so a failed (re)build is retried
         // by the next mic health check instead of killing the session.
-        self.active_params = Some(StartParams {
-            session_id,
-            target_sample_rate,
-            mic_gain,
-            capture_system_audio,
-            diarize,
-            record_path,
-            meeting_audio_diagnostic,
-        });
+        self.active_params = Some(params);
         self.stream_failed
             .store(false, std::sync::atomic::Ordering::Relaxed);
         self.mic_device_name = None;
@@ -3958,6 +3980,9 @@ impl AudioCapture {
         let Some(params) = self.active_params.clone() else {
             return;
         };
+        if !params.is_wanted() {
+            return;
+        }
 
         #[cfg(all(target_os = "macos", feature = "experimental-native-aec"))]
         if let Some(CaptureStream::Apple(native)) = self.stream.as_mut()
@@ -4053,6 +4078,7 @@ impl AudioCapture {
             params.diarize,
             params.record_path.clone(),
             params.meeting_audio_diagnostic,
+            params.wanted.clone(),
             #[cfg(target_os = "macos")]
             None,
             #[cfg(target_os = "macos")]
@@ -4788,7 +4814,7 @@ impl AudioCapture {
 mod worker_survival_tests {
     use super::{
         AudioCapture, AudioChunk, AudioMessage, AudioReceiver, DICTATION_ABORT_AFTER_FAILURES,
-        MIC_CHECK_INTERVAL, MicStallKind, offer_chunk, status_test_support,
+        DICTATION_TICK, MIC_CHECK_INTERVAL, MicStallKind, offer_chunk, status_test_support,
     };
     use crate::engine::default_transcription_profile;
     use crate::engine::mock::MockEngine;
@@ -4834,6 +4860,7 @@ mod worker_survival_tests {
             record_path: None,
             meeting_audio_diagnostic: false,
             meeting_lease: None,
+            wanted: None,
             #[cfg(target_os = "macos")]
             tap: None,
             #[cfg(target_os = "macos")]
@@ -4872,13 +4899,7 @@ mod worker_survival_tests {
 
     fn assert_session_runs(worker: &Worker, session: u64) {
         worker.commands.send(start(session)).unwrap();
-        worker.commands.send(AudioCommand::Stop).unwrap();
-        match worker.audio.recv_timeout(WAIT).expect("the session ends") {
-            AudioMessage::EndOfStream { session_id } => assert_eq!(session_id, session),
-            other @ (AudioMessage::Chunk(_)
-            | AudioMessage::DiarizedPair { .. }
-            | AudioMessage::SessionFailed { .. }) => panic!("expected a clean stop, got {other:?}"),
-        }
+        assert_ends_without_a_failure(worker, session);
     }
 
     #[test]
@@ -4905,6 +4926,77 @@ mod worker_survival_tests {
             1 + DICTATION_ABORT_AFTER_FAILURES
         );
         assert_session_runs(&worker, 2);
+    }
+
+    /// The start of a program's dictation, and a function that makes the program
+    /// leave.
+    fn start_for_a_program(session_id: u64) -> (AudioCommand, impl Fn() + Send + 'static) {
+        let (program, leave) = crate::dictation_client::asked_by_a_program();
+        let mut command = start(session_id);
+        if let AudioCommand::Start { wanted, .. } = &mut command {
+            *wanted = Some(program.still_wanted());
+        }
+        (command, leave)
+    }
+
+    fn assert_ends_without_a_failure(worker: &Worker, session: u64) {
+        worker.commands.send(AudioCommand::Stop).unwrap();
+        match worker.audio.recv_timeout(WAIT).expect("the session ends") {
+            AudioMessage::EndOfStream { session_id } => assert_eq!(session_id, session),
+            other @ (AudioMessage::Chunk(_)
+            | AudioMessage::DiarizedPair { .. }
+            | AudioMessage::SessionFailed { .. }) => panic!("expected a clean stop, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn the_microphone_stays_closed_for_a_program_that_left_and_opens_for_the_next() {
+        let _guard = status_test_support::LOCK
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        let opened = Arc::new(Mutex::new(Vec::new()));
+        let opens = Arc::clone(&opened);
+        let worker = worker(move |capture| {
+            capture.scripted_start = Some(Box::new(move |_, session| {
+                opens.lock().unwrap().push(session);
+                Ok(())
+            }));
+        });
+
+        let (command, leave) = start_for_a_program(1);
+        leave();
+        worker.commands.send(command).unwrap();
+        // Past several of the checks that reopen a microphone.
+        std::thread::sleep(MIC_CHECK_INTERVAL + 4 * DICTATION_TICK);
+        assert_ends_without_a_failure(&worker, 1);
+
+        let (command, _stay) = start_for_a_program(2);
+        worker.commands.send(command).unwrap();
+        assert_ends_without_a_failure(&worker, 2);
+        assert_session_runs(&worker, 3);
+        assert_eq!(*opened.lock().unwrap(), [2, 3]);
+    }
+
+    #[test]
+    fn a_microphone_that_failed_is_not_reopened_once_its_program_left() {
+        let _guard = status_test_support::LOCK
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        let attempts = Arc::new(AtomicU32::new(0));
+        let counted = Arc::clone(&attempts);
+        let (command, leave) = start_for_a_program(1);
+        let worker = worker(move |capture| {
+            capture.scripted_start = Some(Box::new(move |capture, _| {
+                counted.fetch_add(1, Ordering::SeqCst);
+                leave();
+                unplugged(capture)
+            }));
+        });
+
+        worker.commands.send(command).unwrap();
+        std::thread::sleep(4 * DICTATION_TICK);
+        assert_ends_without_a_failure(&worker, 1);
+        assert_eq!(attempts.load(Ordering::SeqCst), 1);
     }
 
     #[test]

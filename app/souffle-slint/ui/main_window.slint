@@ -250,6 +250,9 @@ export component MainWindow inherits Window {
     // The gear opens Transcription; the homepage calendar CTA opens Meetings.
     in-out property <SettingsTab> settings-tab: SettingsTab.transcription;
     in property <bool> settings-autostart-enabled;
+    in property <bool> settings-external-dictation-enabled;
+    // Switched off in this run, whatever is stored: saving it may have failed.
+    in property <bool> settings-external-dictation-withdrawn;
     in property <bool> settings-detailed-logging;
     in property <bool> settings-copying-diagnostics;
     in property <AppTheme> settings-theme;
@@ -452,6 +455,7 @@ export component MainWindow inherits Window {
     in-out property <bool> quit-confirmation-open: false;
     callback quit-confirmed();
     callback settings-autostart-changed(bool);
+    callback settings-external-dictation-enabled-changed(bool);
     callback settings-detailed-logging-changed(bool);
     callback settings-copy-diagnostics-requested();
     callback settings-theme-changed(AppTheme);
@@ -1015,6 +1019,7 @@ export component MainWindow inherits Window {
                 height: 100%;
                 tab <=> root.settings-tab;
                 autostart-enabled: root.settings-autostart-enabled;
+                external-dictation-enabled: root.settings-external-dictation-enabled && !root.settings-external-dictation-withdrawn;
                 detailed-logging: root.settings-detailed-logging;
                 copying-diagnostics: root.settings-copying-diagnostics;
                 app-theme: root.settings-theme;
@@ -1187,6 +1192,7 @@ export component MainWindow inherits Window {
                     root.settings-tab-changed();
                 }
                 autostart-changed(value) => { root.settings-autostart-changed(value); }
+                external-dictation-enabled-changed(value) => { root.settings-external-dictation-enabled-changed(value); }
                 permissions-review-requested => { root.settings-permissions-dialog-open = true; }
                 detailed-logging-changed(value) => { root.settings-detailed-logging-changed(value); }
                 copy-diagnostics-requested => { root.settings-copy-diagnostics-requested(); }

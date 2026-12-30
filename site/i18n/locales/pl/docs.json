@@ -417,6 +417,10 @@
             [
               "Automatyczne sprawdzanie<br><span class=\"docs-tab\">System</span>",
               "Przy uruchomieniu, a potem mniej więcej raz dziennie, pyta GitHuba, czy jest nowsza wersja. Wyłączysz to w sekcji O aplikacji. Uaktualnienie jest pobierane dopiero po kliknięciu <em>Pobierz uaktualnienie</em>, a instalowane po kliknięciu <em>Zainstaluj i uruchom ponownie</em>. Jeśli trwa spotkanie, trzeba je najpierw zatrzymać."
+            ],
+            [
+              "Zezwalaj innym programom na rozpoczynanie dyktowania<br><span class=\"docs-tab\">System</span>",
+              "Domyślnie wyłączone. Pozwala skryptowi lub innej aplikacji rozpocząć, zatrzymać i anulować dyktowanie z <a href=\"#cli\">wiersza polecenia</a>. Ten program otrzymuje tekst, który nie jest wklejany."
             ]
           ]
         }
@@ -639,7 +643,7 @@
           "code": "# Uruchom bezpośrednio\n\"/Applications/Soufflé.app/Contents/MacOS/souffle\" --list-engines\n\n# Albo udostępnij jako polecenie `souffle`\nln -s \"/Applications/Soufflé.app/Contents/MacOS/souffle\" /usr/local/bin/souffle"
         },
         {
-          "p": "Działa bez interfejsu tylko wtedy, gdy wiersz polecenia zawiera jedno z sześciu poniższych działań. Wszystko inne <strong>otwiera aplikację</strong>, także samo <code>souffle --help</code> lub nieznana opcja. Aby wyświetlić pomoc, dodaj działanie: <code>souffle --list-engines --help</code>. Nie ma podpoleceń ani opcji <code>--version</code>."
+          "p": "Działa bez interfejsu tylko wtedy, gdy wiersz polecenia zawiera jedno z dziewięciu poniższych działań. Wszystko inne <strong>otwiera aplikację</strong>, także samo <code>souffle --help</code> lub nieznana opcja. Aby wyświetlić pomoc, dodaj działanie: <code>souffle --list-engines --help</code>. Nie ma podpoleceń ani opcji <code>--version</code>."
         },
         {
           "table": [
@@ -666,6 +670,18 @@
             [
               "<code>--aec-replay &lt;WAV&gt;</code>",
               "Narzędzie dla programistów do usuwania echa. Odtwarza bezstratne nagranie stereo float32 48 kHz (mikrofon po lewej, dźwięk systemowy po prawej) i zawsze wypisuje metryki w formacie JSON. Aplikacja zapisuje taki plik tylko wtedy, gdy uruchomiono ją z <code>SOUFFLE_AEC_DIAGNOSTIC=1</code>, a przechowywanie dźwięku spotkań jest włączone."
+            ],
+            [
+              "<code>--dictate</code>",
+              "Dyktuje przez otwartą aplikację i wyświetla tekst."
+            ],
+            [
+              "<code>--dictate-stop</code>",
+              "Zatrzymuje to dyktowanie: tekst trafia do polecenia, które je rozpoczęło."
+            ],
+            [
+              "<code>--dictate-cancel</code>",
+              "Anuluje to dyktowanie: tekst przepada."
             ]
           ]
         },
@@ -732,6 +748,58 @@
         },
         {
           "p": "<code>--summarize-meeting</code> wypisuje zapisane spotkanie jako JSON (z wcięciami, jeśli nie podano <code>--json</code>). <code>--compact-meeting</code> wymaga zatrzymanego spotkania. Zwraca aktualną wersję skróconą, jeśli istnieje, a w innym razie ją generuje i w razie potrzeby najpierw pobiera model kompresji (około 713 MB). Wypisuje skrócony tekst, a z opcją <code>--json</code> obiekt z polami <code>text</code>, <code>model</code>, <code>rate</code>, <code>generated_at</code>, <code>is_stale</code>, <code>source_sha256</code> i <code>approx_tokens</code>."
+        },
+        {
+          "p": "<strong>Dyktowanie z innego programu.</strong> Domyślnie wyłączone: włącz opcję <em>Zezwalaj innym programom na rozpoczynanie dyktowania</em> w oknie Ustawienia, na karcie <em>System</em>. Soufflé musi być otwarte. To dyktowanie jak każde inne, z nakładką, słownikiem, wstawkami głosowymi, wygładzaniem i historią, ale tekst trafia do polecenia: nie jest wklejany ani kopiowany. Skrót i nakładka też je zatrzymują. Gdy polecenie zostanie zamknięte, na przykład przez Ctrl+C, nagrywanie się zatrzymuje, a tekst zostaje w historii. <code>--dictate-stop</code> i <code>--dictate-cancel</code> działają tylko na dyktowanie rozpoczęte w ten sposób."
+        },
+        {
+          "code": "souffle --dictate\nsouffle --dictate --json\nsouffle --dictate-stop\nsouffle --dictate-cancel"
+        },
+        {
+          "p": "Z opcją <code>--json</code> każdy wiersz to komunikat JSON-RPC 2.0, wypisywany od razu: stan (<code>loading</code>, <code>recording</code>, <code>finalizing</code>), słowa usłyszane do tej pory, bez wstawek głosowych i wygładzania, a potem gotowy tekst lub błąd. Bez tej opcji na stdout trafia tylko tekst, a przyczyna błędu na stderr. Każdy błąd ma własny kod i kod wyjścia:"
+        },
+        {
+          "code": "{\"jsonrpc\":\"2.0\",\"method\":\"dictation.state\",\"params\":{\"state\":\"recording\"}}\n{\"jsonrpc\":\"2.0\",\"method\":\"dictation.partial\",\"params\":{\"confirmed\":\"see you\",\"provisional\":\"tues\"}}\n{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"text\":\"See you Tuesday.\"}}"
+        },
+        {
+          "table": [
+            [
+              "<code>0</code>",
+              "Tekst został dostarczony. Z opcją <code>--dictate-stop</code> lub <code>--dictate-cancel</code> żądanie się powiodło, nawet jeśli nie było czego zatrzymać: <code>active</code> ma wtedy wartość <code>false</code>."
+            ],
+            [
+              "<code>1</code> <code>failed</code>",
+              "Dyktowanie się nie powiodło."
+            ],
+            [
+              "<code>3</code> <code>not_running</code>",
+              "Soufflé nie jest otwarte."
+            ],
+            [
+              "<code>4</code> <code>too_old</code>",
+              "Uruchomiona wersja Soufflé nie zna tych poleceń albo zamknęła połączenie przed pierwszym komunikatem."
+            ],
+            [
+              "<code>5</code> <code>not_allowed</code>",
+              "Ustawienie jest wyłączone. Jeśli wyłączono je podczas dyktowania, rozpoznany tekst, o ile jakiś jest, trafi do historii, gdy Soufflé zakończy jego przetwarzanie."
+            ],
+            [
+              "<code>6</code> <code>busy</code>",
+              "Soufflé już nagrywa."
+            ],
+            [
+              "<code>7</code> <code>cancelled</code>",
+              "Dyktowanie zostało anulowane."
+            ],
+            [
+              "<code>8</code> <code>nothing_heard</code>",
+              "Nic nie usłyszano."
+            ],
+            [
+              "<code>9</code> <code>interrupted</code>",
+              "Mac został uśpiony podczas dyktowania. Tekst jest w historii."
+            ]
+          ]
         },
         {
           "p": "<strong>Logi i kody wyjścia.</strong> Wyniki trafiają na stdout, a logi na stderr. <code>SOUFFLE_LOG</code> ustawia filtr logów. Domyślnie to <code>souffle=info,warn</code>, a z opcją <code>--json</code> <code>souffle=warn,warn</code>."

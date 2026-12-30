@@ -417,6 +417,10 @@
             [
               "Automatische Prüfung<br><span class=\"docs-tab\">System</span>",
               "Fragt beim Start und danach etwa einmal am Tag bei GitHub nach, ob es eine neuere Version gibt. Unter „Info“ kannst du das abschalten. Ein Update wird erst geladen, wenn du auf <em>Update laden</em> klickst, und mit <em>Installieren und neu starten</em> installiert. Läuft gerade ein Meeting, wirst du vorher gebeten, es zu stoppen."
+            ],
+            [
+              "Anderen Programmen erlauben, ein Diktat zu starten<br><span class=\"docs-tab\">System</span>",
+              "Standardmäßig aus. Damit kann ein Skript oder eine andere App über die <a href=\"#cli\">Befehlszeile</a> ein Diktat starten, stoppen und abbrechen. Das Programm erhält den Text, der nicht eingesetzt wird."
             ]
           ]
         }
@@ -639,7 +643,7 @@
           "code": "# Direkt ausführen\n\"/Applications/Soufflé.app/Contents/MacOS/souffle\" --list-engines\n\n# Oder als Befehl `souffle` verfügbar machen\nln -s \"/Applications/Soufflé.app/Contents/MacOS/souffle\" /usr/local/bin/souffle"
         },
         {
-          "p": "Ohne Oberfläche läuft es nur, wenn die Befehlszeile eine der sechs Aktionen unten enthält. Alles andere <strong>öffnet die App</strong>, auch <code>souffle --help</code> allein oder eine unbekannte Option. Um die Hilfe anzuzeigen, füge eine Aktion hinzu: <code>souffle --list-engines --help</code>. Unterbefehle und <code>--version</code> gibt es nicht."
+          "p": "Ohne Oberfläche läuft es nur, wenn die Befehlszeile eine der neun Aktionen unten enthält. Alles andere <strong>öffnet die App</strong>, auch <code>souffle --help</code> allein oder eine unbekannte Option. Um die Hilfe anzuzeigen, füge eine Aktion hinzu: <code>souffle --list-engines --help</code>. Unterbefehle und <code>--version</code> gibt es nicht."
         },
         {
           "table": [
@@ -666,6 +670,18 @@
             [
               "<code>--aec-replay &lt;WAV&gt;</code>",
               "Entwicklungswerkzeug für die Echounterdrückung. Spielt eine verlustfreie Stereoaufnahme in float32 mit 48 kHz ab (Mikrofon links, Systemaudio rechts) und gibt immer Messwerte als JSON aus. Die App schreibt eine solche Datei nur, wenn sie mit <code>SOUFFLE_AEC_DIAGNOSTIC=1</code> gestartet wurde und die Aufbewahrung von Meeting-Audio aktiv ist."
+            ],
+            [
+              "<code>--dictate</code>",
+              "Diktiert über die geöffnete App und gibt den Text aus."
+            ],
+            [
+              "<code>--dictate-stop</code>",
+              "Stoppt dieses Diktat: Der Text geht an den Befehl, der es gestartet hat."
+            ],
+            [
+              "<code>--dictate-cancel</code>",
+              "Bricht dieses Diktat ab: Der Text geht verloren."
             ]
           ]
         },
@@ -732,6 +748,58 @@
         },
         {
           "p": "<code>--summarize-meeting</code> gibt das gesicherte Meeting als JSON aus (eingerückt, wenn <code>--json</code> fehlt). <code>--compact-meeting</code> braucht ein gestopptes Meeting. Gibt es eine aktuelle Kompaktversion, wird sie zurückgegeben. Andernfalls wird sie erstellt, und falls nötig wird zuerst das Komprimierungsmodell heruntergeladen (etwa 713 MB). Ausgegeben wird der Kompakttext oder mit <code>--json</code> ein Objekt mit <code>text</code>, <code>model</code>, <code>rate</code>, <code>generated_at</code>, <code>is_stale</code>, <code>source_sha256</code> und <code>approx_tokens</code>."
+        },
+        {
+          "p": "<strong>Diktat aus einem anderen Programm.</strong> Standardmäßig aus: Aktiviere <em>Anderen Programmen erlauben, ein Diktat zu starten</em> in den Einstellungen unter <em>System</em>. Soufflé muss geöffnet sein. Es ist ein Diktat wie jedes andere, mit Overlay, Wörterbuch, Textbausteinen, Überarbeitung und Verlauf, aber der Text geht an den Befehl: Er wird weder eingesetzt noch kopiert. Auch das Tastenkürzel und das Overlay stoppen es. Wird der Befehl beendet, zum Beispiel mit Ctrl+C, stoppt die Aufnahme und der Text bleibt im Verlauf. <code>--dictate-stop</code> und <code>--dictate-cancel</code> wirken nur auf ein so gestartetes Diktat."
+        },
+        {
+          "code": "souffle --dictate\nsouffle --dictate --json\nsouffle --dictate-stop\nsouffle --dictate-cancel"
+        },
+        {
+          "p": "Mit <code>--json</code> ist jede Zeile eine JSON-RPC-2.0-Nachricht, die sofort ausgegeben wird: der Zustand (<code>loading</code>, <code>recording</code>, <code>finalizing</code>), die bisher gehörten Wörter ohne Textbausteine und Überarbeitung, dann der fertige Text oder ein Fehler. Ohne die Option geht nur der Text an stdout und der Grund eines Fehlers an stderr. Jeder Fehler hat einen eigenen Code und Exit-Code:"
+        },
+        {
+          "code": "{\"jsonrpc\":\"2.0\",\"method\":\"dictation.state\",\"params\":{\"state\":\"recording\"}}\n{\"jsonrpc\":\"2.0\",\"method\":\"dictation.partial\",\"params\":{\"confirmed\":\"see you\",\"provisional\":\"tues\"}}\n{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"text\":\"See you Tuesday.\"}}"
+        },
+        {
+          "table": [
+            [
+              "<code>0</code>",
+              "Der Text wurde geliefert. Mit <code>--dictate-stop</code> und <code>--dictate-cancel</code> war die Anfrage erfolgreich, auch wenn es nichts zu beenden gab: <code>active</code> ist dann <code>false</code>."
+            ],
+            [
+              "<code>1</code> <code>failed</code>",
+              "Das Diktat ist fehlgeschlagen."
+            ],
+            [
+              "<code>3</code> <code>not_running</code>",
+              "Soufflé ist nicht geöffnet."
+            ],
+            [
+              "<code>4</code> <code>too_old</code>",
+              "Die laufende Version von Soufflé kennt diese Befehle nicht, oder sie hat die Verbindung vor ihrer ersten Nachricht geschlossen."
+            ],
+            [
+              "<code>5</code> <code>not_allowed</code>",
+              "Die Einstellung ist aus. Wurde sie während des Diktats ausgeschaltet, kommt der erkannte Text, falls vorhanden, in den Verlauf, sobald Soufflé ihn fertig verarbeitet hat."
+            ],
+            [
+              "<code>6</code> <code>busy</code>",
+              "Soufflé nimmt bereits auf."
+            ],
+            [
+              "<code>7</code> <code>cancelled</code>",
+              "Das Diktat wurde abgebrochen."
+            ],
+            [
+              "<code>8</code> <code>nothing_heard</code>",
+              "Es wurde nichts gehört."
+            ],
+            [
+              "<code>9</code> <code>interrupted</code>",
+              "Der Mac ist während des Diktats in den Ruhezustand gegangen. Der Text ist im Verlauf."
+            ]
+          ]
         },
         {
           "p": "<strong>Protokolle und Exit-Codes.</strong> Ergebnisse gehen an stdout, Protokolle an stderr. <code>SOUFFLE_LOG</code> legt den Protokollfilter fest. Standard ist <code>souffle=info,warn</code> oder mit <code>--json</code> <code>souffle=warn,warn</code>."
