@@ -643,65 +643,65 @@
           "p": "Програма <code>souffle</code> може розпізнати файл, виміряти швидкість моделі, а також створити підсумок або стислу версію збереженої зустрічі, не відкриваючи застосунку. Вона міститься в пакеті застосунку й не додається до <code>PATH</code>, тому викликайте її за повним шляхом або один раз створіть символьне посилання."
         },
         {
-          "code": "# Прямий запуск\n\"/Applications/Soufflé.app/Contents/MacOS/souffle\" --list-engines\n\n# Або команда `souffle` через символьне посилання\nln -s \"/Applications/Soufflé.app/Contents/MacOS/souffle\" /usr/local/bin/souffle"
+          "code": "# Прямий запуск\n\"/Applications/Soufflé.app/Contents/MacOS/souffle\" engines list\n\n# Або команда `souffle` через символьне посилання\nln -s \"/Applications/Soufflé.app/Contents/MacOS/souffle\" /usr/local/bin/souffle"
         },
         {
-          "p": "Без інтерфейсу програма працює, лише якщо командний рядок містить одну із дев’яти наведених нижче дій. Усе інше <strong>відкриває застосунок</strong>, зокрема просто <code>souffle --help</code> або самий лише невідомий прапорець. Щоб вивести довідку, додайте дію: <code>souffle --list-engines --help</code>. Підкоманд і <code>--version</code> немає."
+          "p": "Якщо викликати її за посиланням, <code>souffle</code> без аргументів виводить список команд. Неповна команда показує, що може йти далі, а <code>--help</code> після будь-якої команди пояснює, що їй потрібно, що вона виводить і які має коди завершення: ШІ-агенту досить цієї довідки. Якщо викликати її за повним шляхом без команди, програма <strong>відкриває застосунок</strong>."
         },
         {
           "table": [
             [
-              "<code>--list-engines</code>",
-              "Виводить ідентифікатори та назви рушіїв."
-            ],
-            [
-              "<code>--list-models</code>",
-              "Виводить усі поєднання рушія, моделі та обчислювальної платформи зі станом установлення."
-            ],
-            [
-              "<code>--transcribe-file &lt;WAV&gt;</code>",
-              "Розпізнає файл WAV і виводить текст."
-            ],
-            [
-              "<code>--summarize-meeting &lt;ID&gt;</code>",
-              "Створює підсумок збереженої зустрічі (французькою або англійською), зберігає його разом із нею та виводить зустріч."
-            ],
-            [
-              "<code>--compact-meeting &lt;ID&gt;</code>",
-              "Зберігає та виводить стислу версію стенограми зупиненої зустрічі (експериментально)."
-            ],
-            [
-              "<code>--aec-replay &lt;WAV&gt;</code>",
-              "Інструмент розробника для придушення відлуння. Відтворює стереозапис без втрат float32 48 кГц (мікрофон ліворуч, системний звук праворуч) і завжди виводить показники в JSON. Застосунок створює такий файл, лише якщо його запущено з <code>SOUFFLE_AEC_DIAGNOSTIC=1</code>, коли ввімкнено зберігання аудіо зустрічей."
-            ],
-            [
-              "<code>--dictate</code>",
+              "<code>souffle dictate start</code>",
               "Диктує через відкритий застосунок і виводить текст."
             ],
             [
-              "<code>--dictate-stop</code>",
+              "<code>souffle dictate stop</code>",
               "Зупиняє це диктування: текст отримує команда, яка його почала."
             ],
             [
-              "<code>--dictate-cancel</code>",
+              "<code>souffle dictate cancel</code>",
               "Скасовує це диктування: текст втрачається."
+            ],
+            [
+              "<code>souffle transcribe &lt;WAV&gt;</code>",
+              "Розпізнає файл WAV і виводить текст."
+            ],
+            [
+              "<code>souffle meeting summarize &lt;ID&gt;</code>",
+              "Створює підсумок збереженої зустрічі (французькою або англійською), зберігає його разом із нею та виводить зустріч."
+            ],
+            [
+              "<code>souffle meeting compact &lt;ID&gt;</code>",
+              "Зберігає та виводить стислу версію стенограми зупиненої зустрічі (експериментально)."
+            ],
+            [
+              "<code>souffle models list</code>",
+              "Виводить усі поєднання рушія, моделі та обчислювальної платформи зі станом установлення."
+            ],
+            [
+              "<code>souffle engines list</code>",
+              "Виводить ідентифікатори та назви рушіїв."
+            ],
+            [
+              "<code>souffle --aec-replay &lt;WAV&gt;</code>",
+              "Інструмент розробника для придушення відлуння. Відтворює стереозапис без втрат float32 48 кГц (мікрофон ліворуч, системний звук праворуч) і завжди виводить показники в JSON. Застосунок створює такий файл, лише якщо його запущено з <code>SOUFFLE_AEC_DIAGNOSTIC=1</code>, коли ввімкнено зберігання аудіо зустрічей."
             ]
           ]
         },
         {
-          "p": "<code>--compact-meeting</code> і <code>--summarize-meeting</code> не можна поєднувати ні між собою, ні з іншими діями. <code>--aec-replay</code> не можна поєднувати з <code>--transcribe-file</code> або зі списком. Якщо вказано обидва списки, діє <code>--list-engines</code>, а список має перевагу над <code>--transcribe-file</code>. Параметр, який не стосується дії, ігнорується, крім <code>--app</code>: без <code>--dictate</code> він відхиляється."
+          "p": "Кожна команда приймає лише власні параметри. Параметри попередніх версій, <code>--transcribe-file</code>, <code>--summarize-meeting</code>, <code>--compact-meeting</code>, <code>--list-models</code> і <code>--list-engines</code>, досі працюють, але в довідці їх більше немає."
         },
         {
           "p": "<strong>Транскрибування.</strong> Файл WAV має бути монофонічним, 16-бітним PCM або 32-бітним float; будь-яка частота дискретизації перетворюється. Інші джерела спершу конвертуйте, наприклад командою <code>ffmpeg -i input.m4a -ac 1 output.wav</code>. Модель розпізнавання вже має бути завантажена. Виводиться текст самого рушія, без словника застосунку та фільтрів слів-паразитів."
         },
         {
-          "code": "souffle --list-models --json\nsouffle --transcribe-file audio.wav\nsouffle --transcribe-file audio.wav --json\nsouffle --transcribe-file audio.wav --engine whisper --repeat 5"
+          "code": "souffle models list --json\nsouffle transcribe audio.wav\nsouffle transcribe audio.wav --json\nsouffle transcribe audio.wav --engine whisper --repeat 5"
         },
         {
           "table": [
             [
               "<code>--engine, --model, --backend</code>",
-              "Ідентифікатори з <code>--list-engines</code> і <code>--list-models</code>. Якщо не вказано жодного, використовується модель, вибрана в застосунку (або стандартна з попередженням, якщо параметри не вдалося прочитати). Якщо вказано хоча б один, збережений вибір ігнорується: стандартний рушій <code>whisper</code>, модель перша для рушія, платформа рекомендована."
+              "Ідентифікатори з <code>souffle engines list</code> і <code>souffle models list</code>. Якщо не вказано жодного, використовується модель, вибрана в застосунку (або стандартна з попередженням, якщо параметри не вдалося прочитати). Якщо вказано хоча б один, збережений вибір ігнорується: стандартний рушій <code>cohere</code>, модель перша для рушія, платформа рекомендована."
             ],
             [
               "<code>--repeat N</code>",
@@ -723,7 +723,7 @@
           "p": "<strong>Дії із зустрічами.</strong> Ідентифікатори зустрічей надає інструмент MCP <code>list_meetings</code>. Обидві дії експериментальні й працюють незалежно від того, чи ввімкнено в застосунку «Підсумки зустрічей». Підсумки створюються лише французькою або англійською. Перевизначення діють для одного запуску й не зберігаються."
         },
         {
-          "code": "souffle --summarize-meeting MEETING_ID\nsouffle --summarize-meeting MEETING_ID --summary-provider ollama --json\nsouffle --summarize-meeting MEETING_ID --summary-model qwen2.5:7b --summary-compression on\nsouffle --compact-meeting MEETING_ID --json\nsouffle --summarize-meeting MEETING_ID --database /path/to/copy.db"
+          "code": "souffle meeting summarize MEETING_ID\nsouffle meeting summarize MEETING_ID --summary-provider ollama --json\nsouffle meeting summarize MEETING_ID --summary-model qwen2.5:7b --summary-compression on\nsouffle meeting compact MEETING_ID --json\nsouffle meeting summarize MEETING_ID --database /path/to/copy.db"
         },
         {
           "table": [
@@ -750,19 +750,19 @@
           ]
         },
         {
-          "p": "<code>--summarize-meeting</code> виводить збережену зустріч у форматі JSON (з відступами, якщо немає <code>--json</code>). Для <code>--compact-meeting</code> зустріч має бути зупинена. Команда повертає актуальну стислу версію, якщо вона є, інакше створює її, спершу завантаживши модель стиснення, якщо її немає (близько 713 МБ). Виводиться стислий текст, а з <code>--json</code> об’єкт із полями <code>text</code>, <code>model</code>, <code>rate</code>, <code>generated_at</code>, <code>is_stale</code>, <code>source_sha256</code> і <code>approx_tokens</code>."
+          "p": "<code>souffle meeting summarize</code> виводить збережену зустріч у форматі JSON (з відступами, якщо немає <code>--json</code>). Для <code>souffle meeting compact</code> зустріч має бути зупинена. Команда повертає актуальну стислу версію, якщо вона є, інакше створює її, спершу завантаживши модель стиснення, якщо її немає (близько 713 МБ). Виводиться стислий текст, а з <code>--json</code> об’єкт із полями <code>text</code>, <code>model</code>, <code>rate</code>, <code>generated_at</code>, <code>is_stale</code>, <code>source_sha256</code> і <code>approx_tokens</code>."
         },
         {
-          "p": "<strong>Диктування з іншої програми.</strong> Стандартно вимкнено: увімкніть <em>Дозволити іншим програмам починати диктування</em> у вікні «Параметри», вкладка <em>Система</em>. Soufflé має бути відкритий. Це таке саме диктування, як і будь-яке інше, зі спливною панеллю, словником, фрагментами, редагуванням та історією, але текст отримує команда: він не вставляється й не копіюється. Комбінація клавіш і спливна панель теж його зупиняють. Якщо команду закрито, наприклад через Ctrl+C, запис зупиняється, а текст лишається в історії. <code>--dictate-stop</code> і <code>--dictate-cancel</code> діють лише на диктування, розпочате так."
+          "p": "<strong>Диктування з іншої програми.</strong> Стандартно вимкнено: увімкніть <em>Дозволити іншим програмам починати диктування</em> у вікні «Параметри», вкладка <em>Система</em>. Soufflé має бути відкритий. Це таке саме диктування, як і будь-яке інше, зі спливною панеллю, словником, фрагментами, редагуванням та історією, але текст отримує команда: він не вставляється й не копіюється. Комбінація клавіш і спливна панель теж його зупиняють. Якщо команду закрито, наприклад через Ctrl+C, запис зупиняється, а текст лишається в історії. <code>souffle dictate stop</code> і <code>souffle dictate cancel</code> діють лише на диктування, розпочате так."
         },
         {
-          "code": "souffle --dictate\nsouffle --dictate --app \"Visual Studio Code\"\nsouffle --dictate --json\nsouffle --dictate-stop\nsouffle --dictate-cancel"
+          "code": "souffle dictate start\nsouffle dictate start --app \"Visual Studio Code\"\nsouffle dictate start --json\nsouffle dictate stop\nsouffle dictate cancel"
         },
         {
           "table": [
             [
               "<code>--app &lt;NAME&gt;</code>",
-              "Застосунок, для якого призначено текст, лише разом із <code>--dictate</code>. До тексту застосовується правило цього застосунку, хоч би який застосунок був на передньому плані. Створіть це правило в блоці <strong>Правила для застосунків</strong> (Параметри → ШІ) зі зразком, який є в цій назві. Якщо жодне активне правило не підходить, діє загальний стиль. Довжина назви: від 1 до 100 символів."
+              "Застосунок, для якого призначено текст, лише разом із <code>souffle dictate start</code>. До тексту застосовується правило цього застосунку, хоч би який застосунок був на передньому плані. Створіть це правило в блоці <strong>Правила для застосунків</strong> (Параметри → ШІ) зі зразком, який є в цій назві. Якщо жодне активне правило не підходить, діє загальний стиль. Довжина назви: від 1 до 100 символів."
             ]
           ]
         },
@@ -776,7 +776,7 @@
           "table": [
             [
               "<code>0</code>",
-              "Текст доставлено. З <code>--dictate-stop</code> і <code>--dictate-cancel</code> запит виконано, навіть якщо не було чого зупиняти: <code>active</code> тоді дорівнює <code>false</code>."
+              "Текст доставлено. З <code>souffle dictate stop</code> і <code>souffle dictate cancel</code> запит виконано, навіть якщо не було чого зупиняти: <code>active</code> тоді дорівнює <code>false</code>."
             ],
             [
               "<code>1</code> <code>failed</code>",

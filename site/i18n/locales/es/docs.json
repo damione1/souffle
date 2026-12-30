@@ -643,65 +643,65 @@
           "p": "El binario <code>souffle</code> puede transcribir un archivo, medir el rendimiento de un modelo y resumir o compactar una reunión guardada sin abrir la app. Está dentro del paquete de la app y no se añade a tu <code>PATH</code>, así que ejecútalo con la ruta completa o crea una vez un enlace simbólico."
         },
         {
-          "code": "# Ejecutar directamente\n\"/Applications/Soufflé.app/Contents/MacOS/souffle\" --list-engines\n\n# O hacerlo disponible como el comando `souffle`\nln -s \"/Applications/Soufflé.app/Contents/MacOS/souffle\" /usr/local/bin/souffle"
+          "code": "# Ejecutar directamente\n\"/Applications/Soufflé.app/Contents/MacOS/souffle\" engines list\n\n# O hacerlo disponible como el comando `souffle`\nln -s \"/Applications/Soufflé.app/Contents/MacOS/souffle\" /usr/local/bin/souffle"
         },
         {
-          "p": "Solo se ejecuta sin interfaz cuando la línea de comandos contiene una de las nueve acciones siguientes. Cualquier otra cosa <strong>abre la app</strong>, incluido <code>souffle --help</code> por sí solo o una opción desconocida aislada. Para mostrar la ayuda, añade una acción: <code>souffle --list-engines --help</code>. No hay subcomandos ni <code>--version</code>."
+          "p": "Si lo llamas mediante el enlace, <code>souffle</code> por sí solo muestra la lista de comandos. Un comando incompleto muestra lo que puede seguir, y <code>--help</code> después de cualquier comando explica qué necesita, qué escribe y sus códigos de salida: esa ayuda le basta a un agente de IA. Si lo llamas con la ruta completa y sin comando, <strong>abre la app</strong>."
         },
         {
           "table": [
             [
-              "<code>--list-engines</code>",
-              "Muestra los identificadores y nombres de los motores."
-            ],
-            [
-              "<code>--list-models</code>",
-              "Muestra todas las combinaciones de motor, modelo y backend, con su estado de instalación."
-            ],
-            [
-              "<code>--transcribe-file &lt;WAV&gt;</code>",
-              "Transcribe un archivo WAV e imprime el texto."
-            ],
-            [
-              "<code>--summarize-meeting &lt;ID&gt;</code>",
-              "Resume una reunión guardada, guarda el resumen con ella e imprime la reunión."
-            ],
-            [
-              "<code>--compact-meeting &lt;ID&gt;</code>",
-              "Guarda e imprime la versión compacta de una reunión detenida (experimental)."
-            ],
-            [
-              "<code>--aec-replay &lt;WAV&gt;</code>",
-              "Herramienta de desarrollo para la cancelación de eco. Reproduce una grabación sin pérdida, estéreo, float32 y a 48 kHz (micrófono a la izquierda, audio del sistema a la derecha) y siempre imprime métricas en JSON. La app solo escribe un archivo así cuando se inicia con <code>SOUFFLE_AEC_DIAGNOSTIC=1</code> y la conservación del audio de reuniones está activada."
-            ],
-            [
-              "<code>--dictate</code>",
+              "<code>souffle dictate start</code>",
               "Dicta con la app abierta y muestra el texto."
             ],
             [
-              "<code>--dictate-stop</code>",
+              "<code>souffle dictate stop</code>",
               "Detiene ese dictado: el texto va al comando que lo inició."
             ],
             [
-              "<code>--dictate-cancel</code>",
+              "<code>souffle dictate cancel</code>",
               "Cancela ese dictado: el texto se pierde."
+            ],
+            [
+              "<code>souffle transcribe &lt;WAV&gt;</code>",
+              "Transcribe un archivo WAV e imprime el texto."
+            ],
+            [
+              "<code>souffle meeting summarize &lt;ID&gt;</code>",
+              "Resume una reunión guardada, guarda el resumen con ella e imprime la reunión."
+            ],
+            [
+              "<code>souffle meeting compact &lt;ID&gt;</code>",
+              "Guarda e imprime la versión compacta de una reunión detenida (experimental)."
+            ],
+            [
+              "<code>souffle models list</code>",
+              "Muestra todas las combinaciones de motor, modelo y backend, con su estado de instalación."
+            ],
+            [
+              "<code>souffle engines list</code>",
+              "Muestra los identificadores y nombres de los motores."
+            ],
+            [
+              "<code>souffle --aec-replay &lt;WAV&gt;</code>",
+              "Herramienta de desarrollo para la cancelación de eco. Reproduce una grabación sin pérdida, estéreo, float32 y a 48 kHz (micrófono a la izquierda, audio del sistema a la derecha) y siempre imprime métricas en JSON. La app solo escribe un archivo así cuando se inicia con <code>SOUFFLE_AEC_DIAGNOSTIC=1</code> y la conservación del audio de reuniones está activada."
             ]
           ]
         },
         {
-          "p": "<code>--compact-meeting</code> y <code>--summarize-meeting</code> no se pueden combinar entre sí ni con ninguna otra acción. <code>--aec-replay</code> no se puede combinar con <code>--transcribe-file</code> ni con una lista. Si se indican las dos listas, prevalece <code>--list-engines</code>, y una lista tiene prioridad sobre <code>--transcribe-file</code>. Una opción que no corresponde a la acción se ignora, salvo <code>--app</code>, que se rechaza sin <code>--dictate</code>."
+          "p": "Cada comando solo acepta sus propias opciones. Las opciones de versiones anteriores, <code>--transcribe-file</code>, <code>--summarize-meeting</code>, <code>--compact-meeting</code>, <code>--list-models</code> y <code>--list-engines</code>, siguen funcionando, pero la ayuda ya no las muestra."
         },
         {
           "p": "<strong>Transcripción.</strong> El WAV debe ser mono, PCM de 16 bits o float de 32 bits; cualquier frecuencia de muestreo se remuestrea. Convierte antes las demás fuentes, por ejemplo con <code>ffmpeg -i input.m4a -ac 1 output.wav</code>. El modelo de voz ya debe estar descargado. El texto es el que produce el motor, sin el diccionario ni los filtros de muletillas de la app."
         },
         {
-          "code": "souffle --list-models --json\nsouffle --transcribe-file audio.wav\nsouffle --transcribe-file audio.wav --json\nsouffle --transcribe-file audio.wav --engine whisper --repeat 5"
+          "code": "souffle models list --json\nsouffle transcribe audio.wav\nsouffle transcribe audio.wav --json\nsouffle transcribe audio.wav --engine whisper --repeat 5"
         },
         {
           "table": [
             [
               "<code>--engine, --model, --backend</code>",
-              "Identificadores de <code>--list-engines</code> y <code>--list-models</code>. Si no indicas ninguno, se usa el modelo seleccionado en la app (el predeterminado, con un aviso, si no se pueden leer los ajustes). Si indicas alguno, se ignora la selección guardada: el motor pasa a ser <code>whisper</code>; el modelo, el primero de ese motor; y el backend, el recomendado."
+              "Identificadores de <code>souffle engines list</code> y <code>souffle models list</code>. Si no indicas ninguno, se usa el modelo seleccionado en la app (el predeterminado, con un aviso, si no se pueden leer los ajustes). Si indicas alguno, se ignora la selección guardada: el motor pasa a ser <code>cohere</code>; el modelo, el primero de ese motor; y el backend, el recomendado."
             ],
             [
               "<code>--repeat N</code>",
@@ -723,7 +723,7 @@
           "p": "<strong>Acciones sobre reuniones.</strong> Los identificadores de reunión se obtienen con la herramienta MCP <code>list_meetings</code>. Ambas acciones son experimentales y funcionan con la opción “Resúmenes de reuniones” activada o no en la app. Los valores indicados se aplican a una sola ejecución y no se guardan."
         },
         {
-          "code": "souffle --summarize-meeting MEETING_ID\nsouffle --summarize-meeting MEETING_ID --summary-provider ollama --json\nsouffle --summarize-meeting MEETING_ID --summary-model qwen2.5:7b --summary-compression on\nsouffle --compact-meeting MEETING_ID --json\nsouffle --summarize-meeting MEETING_ID --database /path/to/copy.db"
+          "code": "souffle meeting summarize MEETING_ID\nsouffle meeting summarize MEETING_ID --summary-provider ollama --json\nsouffle meeting summarize MEETING_ID --summary-model qwen2.5:7b --summary-compression on\nsouffle meeting compact MEETING_ID --json\nsouffle meeting summarize MEETING_ID --database /path/to/copy.db"
         },
         {
           "table": [
@@ -750,19 +750,19 @@
           ]
         },
         {
-          "p": "<code>--summarize-meeting</code> imprime la reunión guardada como JSON (con sangría si no se usa <code>--json</code>). <code>--compact-meeting</code> necesita una reunión detenida. Devuelve la versión compacta actual si existe; si no, la genera, y antes descarga el modelo de compresión si falta (unos 713 MB). Imprime el texto compacto o, con <code>--json</code>, un objeto con <code>text</code>, <code>model</code>, <code>rate</code>, <code>generated_at</code>, <code>is_stale</code>, <code>source_sha256</code> y <code>approx_tokens</code>."
+          "p": "<code>souffle meeting summarize</code> imprime la reunión guardada como JSON (con sangría si no se usa <code>--json</code>). <code>souffle meeting compact</code> necesita una reunión detenida. Devuelve la versión compacta actual si existe; si no, la genera, y antes descarga el modelo de compresión si falta (unos 713 MB). Imprime el texto compacto o, con <code>--json</code>, un objeto con <code>text</code>, <code>model</code>, <code>rate</code>, <code>generated_at</code>, <code>is_stale</code>, <code>source_sha256</code> y <code>approx_tokens</code>."
         },
         {
-          "p": "<strong>Dictado desde otro programa.</strong> Desactivado de forma predeterminada: activa <em>Permitir que otros programas inicien un dictado</em> en Ajustes, <em>Sistema</em>. Soufflé debe estar abierto. Es un dictado como cualquier otro, con el panel flotante, el diccionario, los textos rápidos, el pulido y el historial, pero el texto va al comando: ni se pega ni se copia. El atajo y el panel flotante también lo detienen. Si se cierra el comando, por ejemplo con Ctrl+C, la grabación se detiene y el texto queda en el historial. <code>--dictate-stop</code> y <code>--dictate-cancel</code> solo actúan sobre un dictado iniciado así."
+          "p": "<strong>Dictado desde otro programa.</strong> Desactivado de forma predeterminada: activa <em>Permitir que otros programas inicien un dictado</em> en Ajustes, <em>Sistema</em>. Soufflé debe estar abierto. Es un dictado como cualquier otro, con el panel flotante, el diccionario, los textos rápidos, el pulido y el historial, pero el texto va al comando: ni se pega ni se copia. El atajo y el panel flotante también lo detienen. Si se cierra el comando, por ejemplo con Ctrl+C, la grabación se detiene y el texto queda en el historial. <code>souffle dictate stop</code> y <code>souffle dictate cancel</code> solo actúan sobre un dictado iniciado así."
         },
         {
-          "code": "souffle --dictate\nsouffle --dictate --app \"Visual Studio Code\"\nsouffle --dictate --json\nsouffle --dictate-stop\nsouffle --dictate-cancel"
+          "code": "souffle dictate start\nsouffle dictate start --app \"Visual Studio Code\"\nsouffle dictate start --json\nsouffle dictate stop\nsouffle dictate cancel"
         },
         {
           "table": [
             [
               "<code>--app &lt;NAME&gt;</code>",
-              "La app a la que va destinado el texto, solo con <code>--dictate</code>. El texto sigue la regla de esa app, sea cual sea la que esté en primer plano. Crea la regla en <strong>Reglas por app</strong>, en Ajustes → IA, con un patrón que aparezca en este nombre. Si ninguna regla activa coincide, se aplica el estilo general. El nombre tiene de 1 a 100 caracteres."
+              "La app a la que va destinado el texto, solo con <code>souffle dictate start</code>. El texto sigue la regla de esa app, sea cual sea la que esté en primer plano. Crea la regla en <strong>Reglas por app</strong>, en Ajustes → IA, con un patrón que aparezca en este nombre. Si ninguna regla activa coincide, se aplica el estilo general. El nombre tiene de 1 a 100 caracteres."
             ]
           ]
         },
@@ -776,7 +776,7 @@
           "table": [
             [
               "<code>0</code>",
-              "El texto se ha entregado. Con <code>--dictate-stop</code> y <code>--dictate-cancel</code>, la petición se ha completado, aunque no hubiera nada que detener: <code>active</code> es entonces <code>false</code>."
+              "El texto se ha entregado. Con <code>souffle dictate stop</code> y <code>souffle dictate cancel</code>, la petición se ha completado, aunque no hubiera nada que detener: <code>active</code> es entonces <code>false</code>."
             ],
             [
               "<code>1</code> <code>failed</code>",

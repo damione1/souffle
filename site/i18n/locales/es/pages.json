@@ -95,7 +95,7 @@
       {
         "id": "cli",
         "title": "Dictar desde un script u otra app",
-        "body": "Con Soufflé abierto, el comando <code>souffle --dictate</code> inicia un dictado y devuelve el texto cuando lo detienes. Está desactivado de forma predeterminada: activa <em>Permitir que otros programas inicien un dictado</em> en Ajustes, <em>Sistema</em>.",
+        "body": "Con Soufflé abierto, el comando <code>souffle dictate start</code> inicia un dictado y devuelve el texto cuando lo detienes. Está desactivado de forma predeterminada: activa <em>Permitir que otros programas inicien un dictado</em> en Ajustes, <em>Sistema</em>.",
         "facts": [
           "El texto va al programa que lo pidió. Ni se pega ni se copia.",
           "El panel flotante, el diccionario, los textos rápidos y la reescritura funcionan como en cualquier dictado.",

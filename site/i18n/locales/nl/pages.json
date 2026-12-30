@@ -95,7 +95,7 @@
       {
         "id": "cli",
         "title": "Dicteren vanuit een script of een andere app",
-        "body": "Als Soufflé open is, start de opdracht <code>souffle --dictate</code> een dictaat en krijg je de tekst terug zodra je stopt. Dit staat standaard uit: zet <em>Andere programma’s een dictaat laten starten</em> aan in Instellingen, <em>Systeem</em>.",
+        "body": "Als Soufflé open is, start de opdracht <code>souffle dictate start</code> een dictaat en krijg je de tekst terug zodra je stopt. Dit staat standaard uit: zet <em>Andere programma’s een dictaat laten starten</em> aan in Instellingen, <em>Systeem</em>.",
         "facts": [
           "De tekst gaat naar het programma dat erom vroeg. Die wordt niet geplakt en niet gekopieerd.",
           "De overlay, de woordenlijst, de spraakfragmenten en het bijschaven werken zoals bij elk dictaat.",
