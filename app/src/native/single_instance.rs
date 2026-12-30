@@ -970,7 +970,7 @@ mod tests {
         }
     }
 
-    /// `souffle --dictate --json | head -1`.
+    /// `souffle dictate start --json | head -1`.
     #[test]
     fn a_closed_output_ends_the_command_and_lets_the_app_know() {
         struct Closed;

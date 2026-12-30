@@ -247,7 +247,7 @@ use crate::main_thread::on_main_with;
 
 /// Walk `.../Name.app/Contents/MacOS/<exe>` up to the `.app` bundle.
 /// A bare debug binary (`target/debug/souffle`) has no bundle to register.
-fn app_bundle_path_from_exe(exe: &Path) -> Option<&Path> {
+pub(crate) fn app_bundle_path_from_exe(exe: &Path) -> Option<&Path> {
     let macos_dir = exe.parent()?;
     if macos_dir.file_name()?.to_str() != Some("MacOS") {
         return None;
