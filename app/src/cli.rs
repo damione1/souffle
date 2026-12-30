@@ -16,6 +16,7 @@
 use std::path::{Path, PathBuf};
 
 use crate::constants::{SAMPLE_RATE_F64, SILENCE_SUFFIX_SAMPLES};
+use crate::dictation_client::AppName;
 use crate::dictation_client::command::{self, DictationCommand, OutputFormat};
 use crate::engine::{
     TranscriptionEngine, TranscriptionProfile, TranscriptionSegment, collapse_whitespace,
@@ -103,6 +104,13 @@ struct CliArgs {
     #[arg(long, conflicts_with_all = OTHER_ACTIONS, conflicts_with_all = ["dictate_stop", "dictate_cancel"])]
     dictate: bool,
 
+    /// With --dictate, the name of the app the text is for. It is rewritten as
+    /// the per-app rule for that app says, whichever app is in front.
+    // Without the conflicts, clap waives `requires` next to an action that
+    // excludes --dictate.
+    #[arg(long, value_name = "NAME", requires = "dictate", conflicts_with_all = OTHER_ACTIONS, conflicts_with_all = ["dictate_stop", "dictate_cancel"])]
+    app: Option<AppName>,
+
     /// Stop the dictation started by --dictate, which prints its text.
     #[arg(long, conflicts_with_all = OTHER_ACTIONS, conflicts_with = "dictate_cancel")]
     dictate_stop: bool,
@@ -136,9 +144,9 @@ impl CliArgs {
             || self.dictation().is_some()
     }
 
-    fn dictation(&self) -> Option<DictationCommand> {
+    fn dictation(&self) -> Option<DictationCommand<'_>> {
         if self.dictate {
-            Some(DictationCommand::Dictate)
+            Some(DictationCommand::Dictate(self.app.as_ref()))
         } else if self.dictate_stop {
             Some(DictationCommand::Stop)
         } else if self.dictate_cancel {
@@ -204,6 +212,9 @@ fn has_headless_flag(args: &[String]) -> bool {
             || a == "--list-engines"
             || a == "--aec-replay"
             || a.starts_with("--aec-replay=")
+            // No action, but refused without one rather than left to open the app.
+            || a == "--app"
+            || a.starts_with("--app=")
             || DICTATION_FLAGS.contains(&a.as_str())
     })
 }
@@ -881,7 +892,7 @@ mod tests {
     #[test]
     fn each_dictation_flag_is_a_command_of_its_own() {
         for (flag, command) in [
-            ("--dictate", DictationCommand::Dictate),
+            ("--dictate", DictationCommand::Dictate(None)),
             ("--dictate-stop", DictationCommand::Stop),
             ("--dictate-cancel", DictationCommand::Cancel),
         ] {
@@ -914,14 +925,46 @@ mod tests {
         }
     }
 
+    /// SOU-438.
+    #[test]
+    fn only_a_dictation_that_starts_takes_the_name_of_an_app() {
+        let named = |others: &[&str]| {
+            CliArgs::try_parse_from([&["souffle", "--app", "Herdr"], others].concat())
+        };
+        let cli = named(&["--dictate", "--json"]).unwrap();
+        let app = "Herdr".parse().unwrap();
+        assert_eq!(cli.dictation(), Some(DictationCommand::Dictate(Some(&app))));
+        assert!(!format!("{cli:?}").contains("Herdr"));
+        for others in [
+            &[][..],
+            &["--dictate-stop"],
+            &["--dictate-cancel"],
+            &["--list-engines"],
+            &["--list-models"],
+            &["--transcribe-file", "x.wav"],
+            &["--aec-replay", "x.wav"],
+            &["--summarize-meeting", "id"],
+            &["--compact-meeting", "id"],
+        ] {
+            assert!(named(others).is_err(), "{others:?}");
+        }
+        for alone in [&["--app", "Herdr"][..], &["--app=Herdr"]] {
+            let args = [&["souffle"], alone].concat();
+            let args = args.into_iter().map(String::from).collect();
+            assert_eq!(dispatch(args), Some(1), "{alone:?}");
+        }
+    }
+
     /// Refused by the parser, before anything reaches a socket.
     #[test]
     fn invalid_dictation_arguments_fail() {
-        for json in [&["--json"][..], &[]] {
-            let args = ["souffle", "--dictate", "--dictate-stop"]
-                .iter()
-                .chain(json);
-            assert_eq!(dispatch(args.map(ToString::to_string).collect()), Some(1));
+        let too_long = format!("--app={}", "a".repeat(101));
+        for invalid in ["--dictate-stop", "--app", "--app=", too_long.as_str()] {
+            for json in [&["--json"][..], &[]] {
+                let args = ["souffle", "--dictate", invalid].into_iter();
+                let args = args.chain(json.iter().copied()).map(String::from).collect();
+                assert_eq!(dispatch(args), Some(1), "{invalid}");
+            }
         }
     }
 

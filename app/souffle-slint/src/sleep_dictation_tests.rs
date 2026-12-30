@@ -174,24 +174,19 @@ impl Dictation {
     }
 
     pub(crate) fn send_speech(&self) {
-        self.send_speech_to(self.session());
-    }
-
-    /// As [`Self::send_speech`], once a stop has ended the recording.
-    pub(crate) fn send_speech_to(&self, session_id: u64) {
-        self.send_audio(session_id, souffle_lib::constants::MIMI_FRAME_SIZE);
+        self.send_audio(souffle_lib::constants::MIMI_FRAME_SIZE);
     }
 
     /// Too short for the engine to be given it before the stop.
     pub(crate) fn send_the_end_of_a_word(&self) {
-        self.send_audio(self.session(), souffle_lib::constants::MIMI_FRAME_SIZE / 2);
+        self.send_audio(souffle_lib::constants::MIMI_FRAME_SIZE / 2);
     }
 
-    fn send_audio(&self, session_id: u64, samples: usize) {
+    fn send_audio(&self, samples: usize) {
         self.microphone
             .send(AudioMessage::Chunk(AudioChunk {
                 queue_permit: None,
-                session_id,
+                session_id: self.session(),
                 samples: vec![0.1; samples],
                 captured_at: std::time::Instant::now(),
                 speaker: None,
@@ -237,21 +232,6 @@ impl Dictation {
                 AppStateMachine::Stopping { .. }
             )
         });
-    }
-
-    /// As [`Self::wait_for_the_drain`], once the engine knows of the stop too.
-    pub(crate) fn wait_for_the_engine_to_stop(&self) {
-        settle_until("the microphone is told to stop", || {
-            self.capture
-                .try_iter()
-                .any(|command| matches!(command, AudioCommand::Stop))
-        });
-        // The engine is told right after. It takes one command between two
-        // waits for audio, so its second answer comes after the stop.
-        for _ in 0..2 {
-            let busy = self.state.engine_actor.debug_transcribe(Vec::new());
-            assert_eq!(busy.unwrap_err(), "Recording session active");
-        }
     }
 
     /// The engine is so late that what the microphone heard finds no room.

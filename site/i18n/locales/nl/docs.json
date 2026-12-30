@@ -689,7 +689,7 @@
           ]
         },
         {
-          "p": "<code>--compact-meeting</code> en <code>--summarize-meeting</code> kun je niet combineren met elkaar of met een andere actie. <code>--aec-replay</code> kun je niet combineren met <code>--transcribe-file</code> of een lijst. Als je beide lijsten opgeeft, wint <code>--list-engines</code>, en een lijst gaat voor <code>--transcribe-file</code>. Een optie die niet bij de actie hoort, wordt genegeerd."
+          "p": "<code>--compact-meeting</code> en <code>--summarize-meeting</code> kun je niet combineren met elkaar of met een andere actie. <code>--aec-replay</code> kun je niet combineren met <code>--transcribe-file</code> of een lijst. Als je beide lijsten opgeeft, wint <code>--list-engines</code>, en een lijst gaat voor <code>--transcribe-file</code>. Een optie die niet bij de actie hoort, wordt genegeerd, behalve <code>--app</code>, die zonder <code>--dictate</code> wordt geweigerd."
         },
         {
           "p": "<strong>Transcriptie.</strong> Het WAV-bestand moet mono zijn, met 16-bits PCM of 32-bits float. Elke samplefrequentie wordt omgezet. Converteer andere bronnen eerst, bijvoorbeeld met <code>ffmpeg -i input.m4a -ac 1 output.wav</code>. Het spraakmodel moet al zijn gedownload. De tekst is de directe uitvoer van de engine, zonder de woordenlijst van de app en zonder filter voor stopwoordjes."
@@ -756,7 +756,15 @@
           "p": "<strong>Dicteren vanuit een ander programma.</strong> Standaard uit: zet <em>Andere programma’s een dictaat laten starten</em> aan in Instellingen, <em>Systeem</em>. Soufflé moet open zijn. Het is een dictaat zoals elk ander, met de overlay, de woordenlijst, de spraakfragmenten, het bijschaven en de geschiedenis, maar de tekst gaat naar de opdracht: die wordt niet geplakt en niet gekopieerd. De sneltoets en de overlay stoppen het ook. Wordt de opdracht gesloten, bijvoorbeeld met Ctrl+C, dan stopt de opname en blijft de tekst in de geschiedenis. <code>--dictate-stop</code> en <code>--dictate-cancel</code> werken alleen op een dictaat dat zo is gestart."
         },
         {
-          "code": "souffle --dictate\nsouffle --dictate --json\nsouffle --dictate-stop\nsouffle --dictate-cancel"
+          "code": "souffle --dictate\nsouffle --dictate --app \"Visual Studio Code\"\nsouffle --dictate --json\nsouffle --dictate-stop\nsouffle --dictate-cancel"
+        },
+        {
+          "table": [
+            [
+              "<code>--app &lt;NAME&gt;</code>",
+              "De app waarvoor de tekst bedoeld is, alleen met <code>--dictate</code>. De tekst volgt de regel voor die app, welke app er ook op de voorgrond staat. Maak die regel onder <strong>Regels per app</strong>, in Instellingen → AI, met een patroon dat in deze naam voorkomt. Past geen enkele actieve regel, dan geldt de algemene stijl. De naam heeft 1 tot 100 tekens."
+            ]
+          ]
         },
         {
           "p": "Met <code>--json</code> is elke regel een JSON-RPC 2.0-bericht, dat meteen wordt getoond: de status (<code>loading</code>, <code>recording</code>, <code>finalizing</code>), de woorden die tot dan toe zijn gehoord, zonder spraakfragmenten of bijschaven, en daarna de definitieve tekst of een fout. Zonder die optie gaat alleen de tekst naar stdout en de reden van een fout naar stderr. Elke fout heeft een eigen code en afsluitcode:"

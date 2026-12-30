@@ -6,6 +6,7 @@
 //! own, [`session`] carries one dictation between the app and its program, and
 //! [`command`] is the `souffle --dictate` side.
 
+mod app_name;
 mod clients;
 pub(crate) mod command;
 mod owner;
@@ -15,6 +16,7 @@ mod reply;
 pub(crate) mod server;
 mod session;
 
+pub use app_name::AppName;
 pub use clients::{Consent, DictationClients, Permit};
 pub use owner::DictationOwner;
 pub use protocol::{ErrorCode, Phase};
@@ -26,7 +28,7 @@ pub use session::{ClientDictation, ClientFeed, DictationId, StillWanted};
 /// its program leave. The program waits as long as that function lasts.
 #[cfg(test)]
 pub(crate) fn asked_by_a_program() -> (ClientDictation, impl Fn() + Send + 'static) {
-    let (dictation, mailbox) = ClientDictation::open();
+    let (dictation, mailbox) = ClientDictation::open(None);
     let (asked, leaver) = (dictation.clone(), mailbox.leaver());
     (dictation, move || {
         let _asked = &asked;

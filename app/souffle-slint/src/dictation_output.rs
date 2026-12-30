@@ -4,7 +4,7 @@
 //! whichever way was used.
 
 use souffle_lib::app_events::DictationFailure;
-use souffle_lib::dictation_client::{ClientDictation, ErrorCode};
+use souffle_lib::dictation_client::{AppName, ClientDictation, ErrorCode};
 use souffle_lib::frontmost::{FrontmostApp, FrontmostProcess};
 use souffle_lib::settings::{AppSettings, DictionaryLearningMode};
 
@@ -22,6 +22,16 @@ pub(crate) enum Recipient {
 }
 
 impl Recipient {
+    /// The app whose style the text is rewritten in: the one its program named,
+    /// else the one in front.
+    pub(crate) fn style_app<'a>(&'a self, in_front: &'a FrontmostApp) -> Option<&'a str> {
+        let named = match self {
+            Self::FrontApp(_) => None,
+            Self::Program(program) => program.app(),
+        };
+        named.map(AppName::as_str).or(in_front.name.as_deref())
+    }
+
     /// Returns once this dictation may go out.
     pub(crate) async fn wait_for_turn(&mut self) {
         match self {
