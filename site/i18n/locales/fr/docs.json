@@ -118,7 +118,7 @@
           "p": "Des sons de départ et d'arrêt, optionnels, confirment que le raccourci a été capté."
         },
         {
-          "p": "L'option <strong>Mettre en pause ce qui joue pendant une dictée</strong>, dans Paramètres → Audio, est désactivée par défaut. Elle met en pause la musique ou la vidéo en cours et la relance à la fin de la dictée. Elle ne fait rien quand une autre app utilise le micro, et ne relance jamais ce que vous avez touché entre-temps. L'option <strong>Aussi au début d'une réunion</strong> fait de même dès le début d'une réunion, sauf si l'app qui joue est aussi celle de l'appel. Une vidéo ou un webinaire que vous voulez enregistrer serait donc mis en pause aussi. Les deux demandent macOS 14.4 ou plus récent."
+          "p": "L'option <strong>Mettre en pause ce qui joue pendant une dictée</strong>, dans Paramètres → Audio, est désactivée par défaut. Au début d'une dictée, elle met en pause la musique ou la vidéo en cours, sauf si une autre app utilise le micro. Une seconde après la fin, elle vérifie à nouveau : la lecture reprend seulement si vous n'y avez pas touché, si aucune autre app n'utilise le micro et si le son n'est pas passé sur les haut-parleurs du Mac. L'option <strong>Aussi au début d'une réunion</strong> fait de même pour une réunion, sauf si l'app qui joue utilise le micro au début ou à la fin. Une vidéo ou un webinaire que vous voulez enregistrer serait donc mis en pause aussi. Les deux demandent macOS 14.4 ou plus récent."
         }
       ]
     },

@@ -118,7 +118,7 @@
           "p": "Optionele geluiden bij het starten en stoppen bevestigen dat de sneltoets werkte."
         },
         {
-          "p": "De optie <strong>Pauzeer wat er speelt tijdens het dicteren</strong>, in Instellingen → Audio, staat standaard uit. Ze pauzeert de muziek of video en laat die na het dicteren verdergaan. Ze doet niets zolang een andere app de microfoon gebruikt, en hervat nooit iets wat je intussen zelf hebt bediend. De optie <strong>Ook bij het begin van een vergadering</strong> doet hetzelfde vanaf het begin van een vergadering, behalve als de app die speelt ook die van het gesprek is. Een video of webinar die je wilt opnemen, wordt dus ook gepauzeerd. Beide vereisen macOS 14.4 of nieuwer."
+          "p": "De optie <strong>Pauzeer wat er speelt tijdens het dicteren</strong>, in Instellingen → Audio, staat standaard uit. Bij het begin van een dictaat pauzeert ze de muziek of video, behalve als een andere app de microfoon gebruikt. Een seconde na het einde controleert ze opnieuw: het afspelen gaat alleen verder als je het niet zelf hebt bediend, als geen andere app de microfoon gebruikt en als het geluid niet naar de luidsprekers van de Mac is overgegaan. De optie <strong>Ook bij het begin van een vergadering</strong> doet hetzelfde voor een vergadering, behalve als de app die speelt aan het begin of het einde de microfoon gebruikt. Een video of webinar die je wilt opnemen, wordt dus ook gepauzeerd. Beide vereisen macOS 14.4 of nieuwer."
         }
       ]
     },

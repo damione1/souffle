@@ -1984,7 +1984,7 @@ msgstr "Wiedergabe beim Diktieren pausieren"
 
 #: ui/components/settings/audio_section.slint:126
 msgid "settings.audio.pauseMediaHint"
-msgstr "Musik oder Video läuft weiter, sobald das Diktat endet."
+msgstr "Die Wiedergabe läuft nach dem Diktat weiter, außer du hast sie selbst bedient oder eine andere App verwendet das Mikrofon."
 
 #: ui/components/settings/audio_section.slint:145
 #: ui/components/settings/audio_section.slint:153
@@ -1993,7 +1993,7 @@ msgstr "Auch beim Start eines Meetings"
 
 #: ui/components/settings/audio_section.slint:146
 msgid "settings.audio.pauseMediaMeetingsHint"
-msgstr "Die Wiedergabe läuft nach dem Meeting weiter. Auch ein Video oder Webinar, das du aufnehmen willst, würde pausiert."
+msgstr "Die Wiedergabe läuft nach dem Meeting weiter, außer ihre App verwendet das Mikrofon. Auch ein Video oder Webinar, das du aufnehmen willst, würde pausiert."
 
 #: ui/components/settings/audio_section.slint:123
 #: ui/components/settings/audio_section.slint:127

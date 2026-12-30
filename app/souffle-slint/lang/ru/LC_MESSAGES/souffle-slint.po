@@ -1990,7 +1990,7 @@ msgstr "Приостанавливать воспроизведение во в�
 
 #: ui/components/settings/audio_section.slint:126
 msgid "settings.audio.pauseMediaHint"
-msgstr "Музыка или видео продолжится, когда диктовка закончится."
+msgstr "Воспроизведение продолжится после диктовки, если вы не меняли его сами и микрофон не использует другое приложение."
 
 #: ui/components/settings/audio_section.slint:145
 #: ui/components/settings/audio_section.slint:153
@@ -1999,7 +1999,7 @@ msgstr "Также в начале встречи"
 
 #: ui/components/settings/audio_section.slint:146
 msgid "settings.audio.pauseMediaMeetingsHint"
-msgstr "Воспроизведение продолжится после встречи. Видео или вебинар, который вы хотите записать, тоже будет приостановлен."
+msgstr "Воспроизведение продолжится после встречи, если его приложение не использует микрофон. Видео или вебинар, который вы хотите записать, тоже будет приостановлен."
 
 #: ui/components/settings/audio_section.slint:123
 #: ui/components/settings/audio_section.slint:127

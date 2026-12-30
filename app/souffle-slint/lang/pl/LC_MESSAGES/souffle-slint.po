@@ -1998,7 +1998,7 @@ msgstr "Wstrzymuj odtwarzanie podczas dyktowania"
 
 #: ui/components/settings/audio_section.slint:126
 msgid "settings.audio.pauseMediaHint"
-msgstr "Muzyka lub film wraca po zakończeniu dyktowania."
+msgstr "Odtwarzanie wraca po dyktowaniu, chyba że zmienisz je samodzielnie albo inna aplikacja używa mikrofonu."
 
 #: ui/components/settings/audio_section.slint:145
 #: ui/components/settings/audio_section.slint:153
@@ -2007,7 +2007,7 @@ msgstr "Także na początku spotkania"
 
 #: ui/components/settings/audio_section.slint:146
 msgid "settings.audio.pauseMediaMeetingsHint"
-msgstr "Odtwarzanie wraca po zakończeniu spotkania. Film lub webinar, który chcesz nagrać, też zostanie wstrzymany."
+msgstr "Odtwarzanie wraca po spotkaniu, chyba że jego aplikacja używa mikrofonu. Film lub webinar, który chcesz nagrać, też zostanie wstrzymany."
 
 #: ui/components/settings/audio_section.slint:123
 #: ui/components/settings/audio_section.slint:127

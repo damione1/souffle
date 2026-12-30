@@ -118,7 +118,7 @@
           "p": "Opcjonalne dźwięki rozpoczęcia i zakończenia potwierdzają, że skrót zadziałał."
         },
         {
-          "p": "Opcja <strong>Wstrzymuj odtwarzanie podczas dyktowania</strong>, w sekcji Ustawienia → Dźwięk, jest domyślnie wyłączona. Wstrzymuje muzykę lub film i wznawia je po zakończeniu dyktowania. Nie robi nic, gdy inna aplikacja używa mikrofonu, i nigdy nie wznawia tego, co w międzyczasie zmienisz samodzielnie. Opcja <strong>Także na początku spotkania</strong> działa tak samo od początku spotkania, chyba że aplikacja, która odtwarza, prowadzi też rozmowę. Film lub webinar, który chcesz nagrać, też zostanie więc wstrzymany. Obie wymagają systemu macOS 14.4 lub nowszego."
+          "p": "Opcja <strong>Wstrzymuj odtwarzanie podczas dyktowania</strong>, w sekcji Ustawienia → Dźwięk, jest domyślnie wyłączona. Na początku dyktowania wstrzymuje muzykę lub film, chyba że inna aplikacja używa mikrofonu. Sekundę po zakończeniu sprawdza ponownie: odtwarzanie wraca tylko wtedy, gdy nie zmienisz go samodzielnie, żadna inna aplikacja nie używa mikrofonu, a dźwięk nie przeszedł na głośniki Maca. Opcja <strong>Także na początku spotkania</strong> działa tak samo podczas spotkania, chyba że aplikacja, która odtwarza, używa mikrofonu na jego początku lub końcu. Film lub webinar, który chcesz nagrać, też zostanie więc wstrzymany. Obie wymagają systemu macOS 14.4 lub nowszego."
         }
       ]
     },

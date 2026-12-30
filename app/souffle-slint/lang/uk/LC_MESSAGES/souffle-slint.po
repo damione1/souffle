@@ -2021,7 +2021,7 @@ msgstr "Призупиняти відтворення під час диктув
 
 #: ui/components/settings/audio_section.slint:126
 msgid "settings.audio.pauseMediaHint"
-msgstr "Музика або відео продовжиться після завершення диктування."
+msgstr "Відтворення продовжиться після диктування, якщо ви не змінювали його самі й мікрофон не використовує інший застосунок."
 
 #: ui/components/settings/audio_section.slint:145
 #: ui/components/settings/audio_section.slint:153
@@ -2030,7 +2030,7 @@ msgstr "Також на початку зустрічі"
 
 #: ui/components/settings/audio_section.slint:146
 msgid "settings.audio.pauseMediaMeetingsHint"
-msgstr "Відтворення продовжиться після зустрічі. Відео або вебінар, який ви хочете записати, теж буде призупинено."
+msgstr "Відтворення продовжиться після зустрічі, якщо його застосунок не використовує мікрофон. Відео або вебінар, який ви хочете записати, теж буде призупинено."
 
 #: ui/components/settings/audio_section.slint:123
 #: ui/components/settings/audio_section.slint:127

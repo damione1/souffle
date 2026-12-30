@@ -1984,7 +1984,7 @@ msgstr "Pauzeer wat er speelt tijdens het dicteren"
 
 #: ui/components/settings/audio_section.slint:126
 msgid "settings.audio.pauseMediaHint"
-msgstr "De muziek of video gaat verder als het dictaat stopt."
+msgstr "Het afspelen gaat na het dicteren verder, behalve als je het zelf hebt bediend of als een andere app de microfoon gebruikt."
 
 #: ui/components/settings/audio_section.slint:145
 #: ui/components/settings/audio_section.slint:153
@@ -1993,7 +1993,7 @@ msgstr "Ook bij het begin van een vergadering"
 
 #: ui/components/settings/audio_section.slint:146
 msgid "settings.audio.pauseMediaMeetingsHint"
-msgstr "Het afspelen gaat verder na de vergadering. Een video of webinar die je wilt opnemen, wordt ook gepauzeerd."
+msgstr "Het afspelen gaat na de vergadering verder, behalve als de app ervan de microfoon gebruikt. Een video of webinar die je wilt opnemen, wordt ook gepauzeerd."
 
 #: ui/components/settings/audio_section.slint:123
 #: ui/components/settings/audio_section.slint:127

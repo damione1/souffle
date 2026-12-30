@@ -118,7 +118,7 @@
           "p": "Auf Wunsch bestätigen Töne beim Starten und Stoppen, dass der Kurzbefehl angekommen ist."
         },
         {
-          "p": "Die Option <strong>Wiedergabe beim Diktieren pausieren</strong> unter Einstellungen → Audio ist standardmäßig aus. Sie pausiert Musik oder Video und setzt die Wiedergabe nach dem Diktat fort. Sie tut nichts, solange eine andere App das Mikrofon verwendet, und startet nie etwas, das du zwischendurch selbst bedient hast. Die Option <strong>Auch beim Start eines Meetings</strong> macht dasselbe ab dem Beginn eines Meetings, außer die abspielende App ist auch die des Anrufs. Ein Video oder Webinar, das du aufnehmen willst, würde also ebenfalls pausiert. Beide brauchen macOS 14.4 oder neuer."
+          "p": "Die Option <strong>Wiedergabe beim Diktieren pausieren</strong> unter Einstellungen → Audio ist standardmäßig aus. Beim Start eines Diktats pausiert sie Musik oder Video, außer eine andere App verwendet das Mikrofon. Eine Sekunde nach dem Ende prüft sie erneut: Die Wiedergabe läuft nur weiter, wenn du sie nicht selbst bedient hast, keine andere App das Mikrofon verwendet und der Ton nicht auf die Lautsprecher des Mac gewechselt hat. Die Option <strong>Auch beim Start eines Meetings</strong> macht dasselbe für ein Meeting, außer die abspielende App verwendet bei dessen Start oder Ende das Mikrofon. Ein Video oder Webinar, das du aufnehmen willst, würde also ebenfalls pausiert. Beide brauchen macOS 14.4 oder neuer."
         }
       ]
     },

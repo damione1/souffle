@@ -1715,7 +1715,7 @@ msgstr "Mettre en pause ce qui joue pendant une dictée"
 
 #: ui/components/settings/audio_section.slint:126
 msgid "settings.audio.pauseMediaHint"
-msgstr "La musique ou la vidéo reprend quand la dictée se termine."
+msgstr "La musique ou la vidéo reprend après la dictée, sauf si vous y avez touché ou si une autre app utilise le micro."
 
 #: ui/components/settings/audio_section.slint:145
 #: ui/components/settings/audio_section.slint:153
@@ -1724,7 +1724,7 @@ msgstr "Aussi au début d'une réunion"
 
 #: ui/components/settings/audio_section.slint:146
 msgid "settings.audio.pauseMediaMeetingsHint"
-msgstr "La lecture reprend à la fin de la réunion. Une vidéo ou un webinaire à enregistrer serait mis en pause aussi."
+msgstr "La lecture reprend après la réunion, sauf si son app utilise le micro. Une vidéo ou un webinaire à enregistrer serait mis en pause aussi."
 
 #: ui/components/settings/app_branches_section.slint:40
 msgid "settings.appRules.title"
