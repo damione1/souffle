@@ -3371,7 +3371,7 @@ async fn settle_dictation(
 
     let entry_id =
         souffle_lib::commands::add_dictation_entry(Arc::clone(handle), raw_text.clone())?;
-    let settings = souffle_lib::commands::get_settings(Arc::clone(handle))?;
+    let settings = souffle_lib::commands::get_stored_settings(Arc::clone(handle))?;
     // Voice snippets: only what was said around them is rewritten. An
     // unreadable snippet store must not block the dictation from finishing.
     let snippets = souffle_lib::commands::list_snippets(Arc::clone(handle)).unwrap_or_else(|e| {
@@ -5238,7 +5238,7 @@ fn wire_callbacks(
                 let finalizing = !interrupted
                     && stopped.is_ok()
                     && !raw_text.trim().is_empty()
-                    && souffle_lib::commands::get_settings(Arc::clone(&handle)).is_ok_and(
+                    && souffle_lib::commands::get_stored_settings(Arc::clone(&handle)).is_ok_and(
                         |settings| {
                             souffle_lib::summary::dictation_polish_applies(
                                 &settings,
