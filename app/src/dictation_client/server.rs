@@ -15,11 +15,11 @@ use tracing::warn;
 
 use super::place::Place;
 use super::protocol::{
-    BadRequest, Dictated, Ended, ErrorCode, ErrorObject, Method, Notification, Request, RequestId,
+    BadRequest, Call, Dictated, Ended, ErrorCode, ErrorObject, Notification, Request, RequestId,
     failure, notification, success,
 };
 use super::session::Mailed;
-use super::{ClientReply, ClientRequest, Permit};
+use super::{AppName, ClientReply, ClientRequest, Permit};
 
 /// Longest request, and most a program may send after it.
 const MAX_REQUEST_BYTES: usize = 4096;
@@ -122,7 +122,7 @@ impl DictationServer {
 
     fn answer(&self, stream: &UnixStream, first: u8, place: Place) -> Result<()> {
         let request = read_request(stream, first).and_then(|line| Request::parse(&line));
-        let Request { id, method, .. } = match request {
+        let Request { id, call } = match request {
             Ok(request) => request,
             Err(BadRequest { id, error }) => return send(stream, &failure(id, &error)),
         };
@@ -141,10 +141,10 @@ impl DictationServer {
             (host.submit)(request(permit.clone(), reply));
             awaited.wait(self.reply_budget)
         };
-        let ended = match method {
-            Method::Start => return host.dictate(stream, id, permit),
-            Method::Stop => end(ClientRequest::Stop),
-            Method::Cancel => end(ClientRequest::Cancel),
+        let ended = match call {
+            Call::Start { app } => return host.dictate(stream, id, permit, app),
+            Call::Stop => end(ClientRequest::Stop),
+            Call::Cancel => end(ClientRequest::Cancel),
         };
         match ended {
             Ok(active) => send(stream, &success(id, Ended { active })),
@@ -165,8 +165,14 @@ pub(crate) fn refuse(stream: &UnixStream) {
 
 impl Host {
     /// Relays one dictation to its program until it is answered or gone.
-    fn dictate(&self, stream: &UnixStream, id: RequestId, permit: Permit) -> Result<()> {
-        let Some((dictation, mailbox)) = permit.open() else {
+    fn dictate(
+        &self,
+        stream: &UnixStream,
+        id: RequestId,
+        permit: Permit,
+        app: Option<AppName>,
+    ) -> Result<()> {
+        let Some((dictation, mailbox)) = permit.open(app) else {
             return send(stream, &failure(Some(id), &ErrorCode::NotAllowed.into()));
         };
         let watched = stream.try_clone().and_then(|connection| {
@@ -347,6 +353,13 @@ pub(crate) mod tests {
         line
     }
 
+    fn start_for(app: &Value) -> String {
+        let start = json!({
+            "jsonrpc": "2.0", "id": 1, "method": "dictation.start", "params": {"app": app},
+        });
+        format!("{start}\n")
+    }
+
     /// A program connected to `server`, which has sent `sent`.
     fn program(server: &'static DictationServer, sent: &[u8]) -> BufReader<UnixStream> {
         let (mut program, app) = UnixStream::pair().unwrap();
@@ -402,8 +415,24 @@ pub(crate) mod tests {
         );
     }
 
+    /// SOU-438 AC5: only the interface opens the microphone.
+    #[test]
+    fn a_start_with_an_invalid_name_does_not_reach_the_app() {
+        let (server, submitted) = server(true);
+        for name in [json!(""), json!("a".repeat(101)), json!(7)] {
+            let mut program = program(server, start_for(&name).as_bytes());
+            let refusal = next(&mut program);
+            assert_eq!(refusal["error"]["data"]["code"], "failed", "{name}");
+            assert_closed(&mut program);
+        }
+        assert!(submitted.is_empty());
+        let _program = program(server, start_for(&json!("Herdr")).as_bytes());
+        let dictation = dictation(&submitted);
+        assert_eq!(dictation.app().unwrap().as_str(), "Herdr");
+    }
+
     /// AC7, on the setting itself: nothing reaches the interface, which alone
-    /// opens the microphone.
+    /// opens the microphone. SOU-438 AC6: whatever name the program gives.
     #[test]
     fn no_request_reaches_the_app_while_the_setting_is_off() {
         let (db, _dir) = test_db();
@@ -413,10 +442,15 @@ pub(crate) mod tests {
             move || DictationClients::default().permit(&db),
             move |request| submit.send(request).unwrap(),
         ));
-        for method in ["dictation.start", "dictation.stop", "dictation.cancel"] {
-            let mut program = program(server, request(method).as_bytes());
+        for request in [
+            request("dictation.start"),
+            start_for(&json!("Soufflé")),
+            request("dictation.stop"),
+            request("dictation.cancel"),
+        ] {
+            let mut program = program(server, request.as_bytes());
             let refusal = next(&mut program);
-            assert_eq!(refusal["error"]["data"]["code"], "not_allowed", "{method}");
+            assert_eq!(refusal["error"]["data"]["code"], "not_allowed", "{request}");
             assert_closed(&mut program);
         }
         assert!(submitted.is_empty());

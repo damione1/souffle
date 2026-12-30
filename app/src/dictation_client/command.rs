@@ -6,9 +6,10 @@ use std::os::unix::net::UnixStream;
 use std::path::Path;
 use std::time::Duration;
 
+use super::AppName;
 use super::protocol::{
-    Dictated, Ended, ErrorCode, ErrorObject, Message, Method, Request, RequestId, Version, Words,
-    failure, request,
+    Call, Dictated, Ended, ErrorCode, ErrorObject, Message, Request, RequestId, Words, failure,
+    request,
 };
 
 /// How long the app has to say anything. A dictation then lasts as long as it
@@ -19,18 +20,18 @@ const FIRST_ANSWER_BUDGET: Duration = Duration::from_secs(15);
 const MAX_LINE_BYTES: u64 = 16 * 1024 * 1024;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum DictationCommand {
-    Dictate,
+pub(crate) enum DictationCommand<'a> {
+    Dictate(Option<&'a AppName>),
     Stop,
     Cancel,
 }
 
-impl DictationCommand {
-    fn method(self) -> Method {
+impl DictationCommand<'_> {
+    fn call(self) -> Call {
         match self {
-            Self::Dictate => Method::Start,
-            Self::Stop => Method::Stop,
-            Self::Cancel => Method::Cancel,
+            Self::Dictate(app) => Call::Start { app: app.cloned() },
+            Self::Stop => Call::Stop,
+            Self::Cancel => Call::Cancel,
         }
     }
 }
@@ -63,7 +64,7 @@ impl Outcome {
     /// `None` when `result` is not what `command` asks for.
     fn read(command: DictationCommand, result: serde_json::Value) -> Option<Self> {
         match command {
-            DictationCommand::Dictate => serde_json::from_value(result)
+            DictationCommand::Dictate(_) => serde_json::from_value(result)
                 .ok()
                 .map(|Dictated { text }| Self::Dictated(text)),
             DictationCommand::Stop | DictationCommand::Cancel => serde_json::from_value(result)
@@ -167,9 +168,8 @@ fn ask(
         ErrorObject::new(ErrorCode::Failed, message)
     })?;
     let sent = request(&Request {
-        jsonrpc: Version::V2,
         id: id(),
-        method: command.method(),
+        call: command.call(),
     });
     let _ = stream.set_read_timeout(Some(FIRST_ANSWER_BUDGET));
     let mut connection = BufReader::new(stream);
@@ -204,7 +204,7 @@ fn ask(
                 let outcome = Outcome::read(command, result).ok_or_else(unreadable)?;
                 return Ok(Answer { line, outcome });
             }
-            Message::Notification if command == DictationCommand::Dictate => {
+            Message::Notification if matches!(command, DictationCommand::Dictate(_)) => {
                 on_line(&line).map_err(|_| unwritable())?;
             }
             Message::Notification => return Err(unreadable()),

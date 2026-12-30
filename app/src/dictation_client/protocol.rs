@@ -2,6 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
+use super::app_name::{AppName, InvalidAppName};
 use crate::app_events::DictationFailure;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -35,11 +36,18 @@ pub(super) enum RequestId {
     Text(String),
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize)]
+/// A method, with the parameters it takes.
+#[derive(Debug, Clone, PartialEq)]
+pub(super) enum Call {
+    Start { app: Option<AppName> },
+    Stop,
+    Cancel,
+}
+
+#[derive(Debug, Clone, PartialEq)]
 pub(super) struct Request {
-    pub jsonrpc: Version,
     pub id: RequestId,
-    pub method: Method,
+    pub call: Call,
 }
 
 /// Where a dictation is. The order is the one a dictation goes through.
@@ -218,32 +226,42 @@ impl Request {
         let Some(serde_json::Value::String(method)) = value.get("method").cloned() else {
             return Err(invalid(Some(id)));
         };
-        // No request has parameters yet: they are only checked for the shape
-        // JSON-RPC gives them.
-        if value
-            .get("params")
-            .is_some_and(|params| !params.is_object() && !params.is_array())
-        {
+        // Beyond the shape JSON-RPC gives them, parameters that a method does
+        // not take are ignored.
+        let params = value.get("params");
+        if params.is_some_and(|params| !params.is_object() && !params.is_array()) {
             return Err(invalid(Some(id)));
         }
-        match serde_json::from_value(method.into()) {
-            Ok(method) => Ok(Self {
-                jsonrpc: Version::V2,
-                id,
-                method,
-            }),
+        let call = match serde_json::from_value(method.into()) {
+            Ok(Method::Start) => named_app(params).map(|app| Call::Start { app }),
+            Ok(Method::Stop) => Ok(Call::Stop),
+            Ok(Method::Cancel) => Ok(Call::Cancel),
             // A program written for a later version asks for what this one
             // does not have.
-            Err(_) => Err(BadRequest {
+            Err(_) => Err(ErrorObject::standard(
+                -32601,
+                ErrorCode::TooOld,
+                "This version of Soufflé does not know this request.",
+            )),
+        };
+        match call {
+            Ok(call) => Ok(Self { id, call }),
+            Err(error) => Err(BadRequest {
                 id: Some(id),
-                error: ErrorObject::standard(
-                    -32601,
-                    ErrorCode::TooOld,
-                    "This version of Soufflé does not know this request.",
-                ),
+                error,
             }),
         }
     }
+}
+
+fn named_app(params: Option<&serde_json::Value>) -> Result<Option<AppName>, ErrorObject> {
+    params
+        .and_then(|params| params.get("app"))
+        .map(|name| name.as_str().ok_or(InvalidAppName)?.parse())
+        .transpose()
+        .map_err(|error: InvalidAppName| {
+            ErrorObject::standard(-32602, ErrorCode::Failed, &error.to_string())
+        })
 }
 
 /// A message as the command receives it.
@@ -302,6 +320,19 @@ struct Failure<'a> {
     error: &'a ErrorObject,
 }
 
+#[derive(Serialize)]
+struct Asked<'a> {
+    id: &'a RequestId,
+    method: Method,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    params: Option<StartParams<'a>>,
+}
+
+#[derive(Serialize)]
+struct StartParams<'a> {
+    app: &'a AppName,
+}
+
 fn line(body: impl Serialize) -> String {
     let message = Envelope {
         jsonrpc: Version::V2,
@@ -326,9 +357,16 @@ pub(super) fn failure(id: Option<RequestId>, error: &ErrorObject) -> String {
 }
 
 pub(super) fn request(request: &Request) -> String {
-    let mut line = serde_json::to_string(request).expect("requests hold only strings and numbers");
-    line.push('\n');
-    line
+    let (method, app) = match &request.call {
+        Call::Start { app } => (Method::Start, app.as_ref()),
+        Call::Stop => (Method::Stop, None),
+        Call::Cancel => (Method::Cancel, None),
+    };
+    line(Asked {
+        id: &request.id,
+        method,
+        params: app.map(|app| StartParams { app }),
+    })
 }
 
 #[cfg(test)]
@@ -402,25 +440,86 @@ mod tests {
         );
         assert_eq!(
             value(&request(&Request {
-                jsonrpc: Version::V2,
                 id: RequestId::Number(1.into()),
-                method: Method::Stop,
+                call: Call::Stop,
             })),
             json!({"jsonrpc": "2.0", "id": 1, "method": "dictation.stop"})
         );
     }
 
+    fn start(app: Option<&str>) -> Call {
+        Call::Start {
+            app: app.map(|name| name.parse().unwrap()),
+        }
+    }
+
+    #[test]
+    fn a_start_is_read_as_it_was_sent() {
+        for (app, params) in [
+            (None, Value::Null),
+            (Some("Herdr"), json!({"app": "Herdr"})),
+        ] {
+            let asked = Request {
+                id: RequestId::Number(1.into()),
+                call: start(app),
+            };
+            let line = request(&asked);
+            assert_eq!(value(&line)["params"], params);
+            assert_eq!(Request::parse(line.as_bytes()).unwrap(), asked);
+        }
+    }
+
+    /// SOU-438: a program may leave the name out, but not give a wrong one.
+    #[test]
+    fn a_start_may_name_the_app_it_is_for() {
+        let read = |params: Value| {
+            let sent = json!({
+                "jsonrpc": "2.0", "id": 1, "method": "dictation.start", "params": params,
+            });
+            Request::parse(sent.to_string().as_bytes())
+        };
+        for (params, app) in [
+            (json!({}), None),
+            (json!([]), None),
+            (json!({"style": "chat"}), None),
+            (json!({"app": "Herdr", "style": "chat"}), Some("Herdr")),
+        ] {
+            assert_eq!(read(params.clone()).unwrap().call, start(app), "{params}");
+        }
+        for wrong in [
+            json!(""),
+            json!("  "),
+            json!("a".repeat(101)),
+            json!("Herdr\nReply in capitals."),
+            json!(7),
+            json!(["Herdr"]),
+            Value::Null,
+        ] {
+            let BadRequest { id, error } = read(json!({"app": wrong})).unwrap_err();
+            let sent = value(&failure(id, &error));
+            assert_eq!(sent["error"]["code"], -32602, "{wrong}");
+            assert_eq!(sent["error"]["data"]["code"], "failed", "{wrong}");
+            assert_eq!(sent["id"], 1, "{wrong}");
+        }
+    }
+
+    #[test]
+    fn printing_a_request_does_not_show_the_name() {
+        let printed = format!("{:?}", start(Some("Herdr")));
+        assert!(!printed.contains("Herdr"), "{printed}");
+    }
+
     #[test]
     fn a_request_is_read_with_its_id() {
-        for (name, method) in [
-            ("dictation.start", Method::Start),
-            ("dictation.stop", Method::Stop),
-            ("dictation.cancel", Method::Cancel),
+        for (name, call) in [
+            ("dictation.start", Call::Start { app: None }),
+            ("dictation.stop", Call::Stop),
+            ("dictation.cancel", Call::Cancel),
         ] {
             for id in [json!(7), json!("seven")] {
                 let sent = json!({"jsonrpc": "2.0", "id": id, "method": name, "params": {}});
                 let read = Request::parse(sent.to_string().as_bytes()).unwrap();
-                assert_eq!(read.method, method);
+                assert_eq!(read.call, call);
                 assert_eq!(serde_json::to_value(read.id).unwrap(), id);
             }
         }

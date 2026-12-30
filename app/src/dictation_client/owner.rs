@@ -94,7 +94,7 @@ mod tests {
     #[test]
     fn a_program_owns_the_dictation_it_asked_for_and_no_other() {
         let owner = DictationOwner::default();
-        let (dictation, _mailbox) = ClientDictation::open();
+        let (dictation, _mailbox) = ClientDictation::open(None);
         let id = dictation.id();
         owner
             .start_for(dictation, || assert!(owner.begin().is_some()))
@@ -109,7 +109,7 @@ mod tests {
     #[test]
     fn a_start_that_does_not_happen_gives_the_program_back() {
         let owner = DictationOwner::default();
-        let (dictation, _mailbox) = ClientDictation::open();
+        let (dictation, _mailbox) = ClientDictation::open(None);
         let id = dictation.id();
         let refused = owner.start_for(dictation, || {}).unwrap_err();
         assert_eq!(refused.id(), id);
@@ -119,7 +119,7 @@ mod tests {
     #[test]
     fn a_dictation_nobody_ended_leaves_no_owner_to_the_next() {
         let owner = DictationOwner::default();
-        let (dictation, _mailbox) = ClientDictation::open();
+        let (dictation, _mailbox) = ClientDictation::open(None);
         owner
             .start_for(dictation, || {
                 owner.begin();

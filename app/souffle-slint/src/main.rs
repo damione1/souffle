@@ -3302,7 +3302,8 @@ async fn finalize_dictation(
     if raw_text.is_empty() {
         return Ok(DictationDelivery::NothingDictated);
     }
-    let settled = settle_dictation(&handle, raw_text, target.name.clone(), hud).await?;
+    let style_app = recipient.style_app(&target).map(str::to_owned);
+    let settled = settle_dictation(&handle, raw_text, style_app, hud).await?;
 
     recipient.wait_for_turn().await;
     if handle.system_sleep.slept_since(started) {
@@ -4970,10 +4971,14 @@ fn wire_callbacks(
         if window.get_recording_mode() != RecordingMode::Idle {
             return;
         }
-        let program = handle.dictation_owner.begin().map(|program| program.feed());
+        let program = handle.dictation_owner.begin();
         dictation_started.set(handle.system_sleep.mark());
         discard_start.set(false);
-        let focused_app = souffle_lib::commands::frontmost_app_name().unwrap_or(None);
+        let style_app = match program.as_ref().and_then(|program| program.app()) {
+            Some(app) => Some(app.as_str().to_owned()),
+            None => souffle_lib::commands::frontmost_app_name().unwrap_or(None),
+        };
+        let program = program.map(|program| program.feed());
         show_recording_starting(
             &window,
             &live_state_dict,
@@ -5018,7 +5023,7 @@ fn wire_callbacks(
         // Beside the start, never before it: the microphone comes first.
         souffle_lib::async_runtime::spawn(souffle_lib::commands::prewarm_dictation_polish(
             prewarm_handle,
-            focused_app,
+            style_app,
         ));
     });
 
@@ -5242,7 +5247,7 @@ fn wire_callbacks(
                         |settings| {
                             souffle_lib::summary::dictation_polish_applies(
                                 &settings,
-                                target.name.as_deref(),
+                                recipient.style_app(&target),
                             )
                         },
                     );

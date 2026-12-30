@@ -2,10 +2,11 @@
 //! from the program's connection to the end of the dictation, but the
 //! microphone, the engine and what leaves for the app in front.
 
-use std::io::{BufRead, BufReader};
-use std::net::Shutdown;
+use std::io::{BufRead, BufReader, Read, Write};
+use std::net::{Shutdown, TcpListener, TcpStream};
 use std::os::unix::net::UnixStream;
-use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex};
 
 use crossbeam_channel::Receiver;
 use serde_json::{Value, json};
@@ -15,8 +16,12 @@ use souffle_lib::engine::EngineError;
 use souffle_lib::engine::mock::MockEngine;
 use souffle_lib::frontmost::{FrontmostApp, FrontmostProcess};
 use souffle_lib::native::bridge::NativeAction;
-use souffle_lib::settings::AppSettings;
+use souffle_lib::settings::{
+    AppBranchPolish, AppBranchRule, AppBranchTarget, AppSettings, DictationPolishTemplate,
+    PolishTemplateId,
+};
 use souffle_lib::state_machine::AppStateMachine;
+use souffle_lib::summary::SummaryProviderChoice;
 
 use crate::dictation_output::Recipient;
 use crate::dictation_output::fake::Sent;
@@ -64,7 +69,15 @@ impl App {
     }
 
     fn program(&self, method: &str) -> Program {
-        let request = json!({"jsonrpc": "2.0", "id": 1, "method": method});
+        self.asking(&json!({"jsonrpc": "2.0", "id": 1, "method": method}))
+    }
+
+    fn program_naming(&self, app: &str) -> Program {
+        let (method, params) = ("dictation.start", json!({"app": app}));
+        self.asking(&json!({"jsonrpc": "2.0", "id": 1, "method": method, "params": params}))
+    }
+
+    fn asking(&self, request: &Value) -> Program {
         Program::reading(self.server.connect(format!("{request}\n").as_bytes()))
     }
 
@@ -1198,5 +1211,165 @@ fn the_microphone_stays_closed_until_the_user_allows_other_programs() {
             app.dictation.state.current_machine_state().unwrap(),
             AppStateMachine::Ready { .. }
         ));
+    });
+}
+
+/// No app of the Mac that runs the tests is called this: the start of a
+/// dictation looks at the one really in front.
+const NAMED: &str = "Zephyr Desk";
+
+/// The styles the user has: theirs for every app, that of Notes, which is in
+/// front, and that of [`NAMED`].
+const STYLES: [&str; 3] = ["GENERAL", "FRONT", "NAMED"];
+
+/// An Ollama that puts the style it is asked for ahead of the dictation.
+#[derive(Default)]
+struct Rewriter {
+    requests: AtomicUsize,
+    /// Held by a test to keep a rewrite waiting.
+    turn: Mutex<()>,
+}
+
+impl Rewriter {
+    fn serving(
+        dictation: &Dictation,
+        everywhere: bool,
+        in_front: AppBranchPolish,
+        named: AppBranchPolish,
+    ) -> Arc<Self> {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let rule = |pattern: &str, style: &str, polish| AppBranchRule {
+            enabled: true,
+            polish,
+            ..AppBranchRule::new(
+                pattern.into(),
+                AppBranchTarget::Template(PolishTemplateId(style.into())),
+            )
+        };
+        let db = &dictation.state.db;
+        AppSettings {
+            dictation_polish_enabled: everywhere,
+            dictation_polish_template_id: "GENERAL".into(),
+            dictation_polish_templates: STYLES
+                .map(|style| DictationPolishTemplate {
+                    id: style.into(),
+                    label: style.into(),
+                    prompt: format!("Write in the {style} style."),
+                })
+                .into(),
+            dictation_app_branches: vec![
+                rule("notes", "FRONT", in_front),
+                rule("zephyr", "NAMED", named),
+            ],
+            summary_provider: SummaryProviderChoice::Ollama,
+            ollama_url: format!("http://{}", listener.local_addr().unwrap()),
+            ..AppSettings::load(db).unwrap()
+        }
+        .save(db)
+        .unwrap();
+        let rewriter = Arc::new(Self::default());
+        let serving = Arc::clone(&rewriter);
+        std::thread::spawn(move || {
+            for connection in listener.incoming() {
+                serving.answer(BufReader::new(connection.unwrap()));
+            }
+        });
+        rewriter
+    }
+
+    fn answer(&self, mut connection: BufReader<TcpStream>) {
+        self.requests.fetch_add(1, Ordering::SeqCst);
+        let mut head = String::new();
+        while !head.ends_with("\r\n\r\n") {
+            assert_ne!(connection.read_line(&mut head).unwrap(), 0);
+        }
+        let head = head.to_lowercase();
+        let length = head.split("content-length: ").nth(1).map_or(0, |rest| {
+            rest.lines().next().unwrap().parse::<usize>().unwrap()
+        });
+        let mut body = vec![0; length];
+        connection.read_exact(&mut body).unwrap();
+        let answer = if head.starts_with("get /api/tags ") {
+            json!({"models": [{"name": "qwen2.5:7b"}]})
+        } else if head.starts_with("post /api/generate ") {
+            drop(self.turn.lock().unwrap());
+            let request: Value = serde_json::from_slice(&body).unwrap();
+            let prompt = request["prompt"].as_str().unwrap();
+            // Without a prompt, it is only asked to load the model.
+            let style = STYLES.iter().find(|style| prompt.contains(**style));
+            let text = style.map(|style| format!("{style} {ALL_WORDS}"));
+            json!({"response": text.unwrap_or_default(), "done": true})
+        } else {
+            json!({})
+        };
+        let answer = format!("{answer}\n");
+        write!(
+            connection.get_mut(),
+            "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{answer}",
+            answer.len()
+        )
+        .unwrap();
+    }
+}
+
+/// SOU-438 AC1 to AC4, AC6 for the history, and AC7 for the dictation that
+/// follows.
+#[test]
+fn a_program_gets_the_style_of_the_app_it_names() {
+    alone(|| {
+        use AppBranchPolish::{Always, Never};
+        for (named, rule, expected) in [
+            (Some(NAMED), Always, "NAMED on se voit mardi"),
+            (Some(NAMED), Never, ALL_WORDS),
+            (Some("Other"), Always, "GENERAL on se voit mardi"),
+            (None, Always, "FRONT on se voit mardi"),
+        ] {
+            let app = App::new(hearing_twice());
+            let at_rest = Arc::strong_count(&app.dictation.output);
+            let rewriter = Rewriter::serving(&app.dictation, true, Always, rule);
+            let program = match named {
+                Some(name) => app.program_naming(name),
+                None => app.program("dictation.start"),
+            };
+            app.wait_for_the_start();
+            app.dictation.speak();
+            app.end(|| app.dictation.window.invoke_stop_requested());
+            assert_eq!(program.text(), expected, "{named:?} {rule:?}");
+            if rule == Never {
+                assert_eq!(rewriter.requests.load(Ordering::SeqCst), 0);
+            }
+
+            app.dictation.act(NativeAction::ToggleDictation);
+            app.wait_for_the_start();
+            app.dictation.speak();
+            app.end(|| app.dictation.act(NativeAction::ToggleDictation));
+            settle_until("both dictations are over", || {
+                Arc::strong_count(&app.dictation.output) == at_rest
+            });
+            let pasted = Sent::Pasted("FRONT on se voit mardi".into());
+            assert_eq!(app.dictation.output.sent()[0], pasted, "after {named:?}");
+
+            let history = app.dictation.state.db.list_dictation_entries(10).unwrap();
+            assert_eq!(history.len(), 2);
+            assert!(!format!("{history:?}").contains(NAMED), "{history:?}");
+        }
+    });
+}
+
+/// SOU-438: only the app the program names has its dictations rewritten.
+#[test]
+fn the_window_says_that_the_text_of_a_named_app_is_being_rewritten() {
+    alone(|| {
+        let app = App::new(hearing_engine());
+        let (never, always) = (AppBranchPolish::Never, AppBranchPolish::Always);
+        let rewriter = Rewriter::serving(&app.dictation, false, never, always);
+        let program = app.program_naming(NAMED);
+        app.wait_for_the_start();
+        app.dictation.speak();
+        let turn = rewriter.turn.lock().unwrap();
+        app.end(|| app.dictation.window.invoke_stop_requested());
+        assert!(app.dictation.window.get_dictation_finalizing());
+        drop(turn);
+        assert_eq!(program.text(), "NAMED on se voit mardi");
     });
 }
