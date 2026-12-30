@@ -442,13 +442,6 @@ mod tests {
             })),
             json!({"jsonrpc": "2.0", "method": "dictation.state", "params": {"state": "recording"}})
         );
-        // Searched as it is by the background steps of `souffle dictate start --help`.
-        assert!(
-            notification(&Notification::State {
-                state: Phase::Recording
-            })
-            .contains(r#""state":"recording""#)
-        );
         assert_eq!(
             value(&notification(&Notification::Partial {
                 confirmed: Words("on se voit\nmardi".into()),

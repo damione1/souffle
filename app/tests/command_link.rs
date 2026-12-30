@@ -5,7 +5,6 @@ use std::os::unix::fs::symlink;
 use std::os::unix::net::UnixListener;
 use std::path::PathBuf;
 use std::process::{Command, Output, Stdio};
-use std::time::{Duration, Instant};
 
 /// Its `main` starts like the one of the app.
 const BINARY: &str = env!("CARGO_BIN_EXE_souffle-summary-bench");
@@ -154,97 +153,6 @@ fn a_wrong_dictation_command_answers_one_json_line_and_nothing_else() {
             let unheard = unheard.stderr(writer).output().unwrap();
             assert_eq!(text(&unheard.stdout), INVALID, "{line:?}");
             assert_eq!(unheard.status.code(), Some(1), "{line:?}");
-        }
-    }
-}
-
-/// Plays the dictation `$CASE` says, and writes in `$DIR/calls` what it is asked.
-const FAKE: &str = r#"#!/bin/sh
-echo "$*" >> "$DIR/calls"
-state() { echo '{"jsonrpc":"2.0","method":"dictation.state","params":{"state":"'"$1"'"}}'; }
-case "$2 $CASE" in
-"stop "*)
-    [ -e "$DIR/recording" ] || echo "too early" >> "$DIR/calls"
-    touch "$DIR/stopped" ;;
-"start refused") echo '{"error":"busy"}'; exit 6 ;;
-"start "*)
-    state loading; sleep 0.8; touch "$DIR/recording"; state recording
-    [ "$CASE" = late ] && { echo '{"error":"interrupted"}'; exit 9; }
-    for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30; do
-        [ -e "$DIR/stopped" ] && { state finalizing; echo '{"text":"See you"}'; exit 0; }
-        sleep 0.1
-    done
-    exit 99 ;;
-esac
-"#;
-
-/// The help is copied as it is, by people and by AI agents.
-#[test]
-fn the_background_steps_of_the_help_work_in_sh_and_zsh() {
-    use std::os::unix::fs::PermissionsExt;
-    let installed = Installed::new();
-    let help = installed.run(installed.link(), &["dictate", "start", "--help"]);
-    let help = text(&help.stdout);
-    let (_, steps) = help.split_once("\nIn the background").unwrap();
-    let (steps, _) = steps.split_once("\n\n").unwrap();
-    let mut script: String = steps
-        .lines()
-        .filter_map(|line| match line.strip_prefix("  ") {
-            Some(step) => Some(format!("{step}\n")),
-            None => line
-                .starts_with("Someone speaks.")
-                .then(|| "sleep 0.3\n".into()),
-        })
-        .collect();
-    assert_eq!(script.matches("sleep 0.3").count(), 1, "{script}");
-    script += "exit $code\n";
-
-    for shell in ["/bin/sh", "/bin/zsh"] {
-        for (case, calls, code, answer) in [
-            (
-                "normal",
-                "dictate start --json\ndictate stop\n",
-                0,
-                r#"{"text":"See you"}"#,
-            ),
-            (
-                "refused",
-                "dictate start --json\n",
-                6,
-                r#"{"error":"busy"}"#,
-            ),
-            (
-                "late",
-                "dictate start --json\n",
-                9,
-                r#"{"error":"interrupted"}"#,
-            ),
-        ] {
-            let dir = tempfile::tempdir().unwrap();
-            let fake = dir.path().join("souffle");
-            std::fs::write(&fake, FAKE).unwrap();
-            std::fs::set_permissions(&fake, PermissionsExt::from_mode(0o755)).unwrap();
-            let mut running = Command::new(shell)
-                .args(["-c", &script])
-                .env("PATH", format!("{}:/usr/bin:/bin", dir.path().display()))
-                .env("DIR", dir.path())
-                .env("CASE", case)
-                .stdout(Stdio::piped())
-                .stderr(Stdio::piped())
-                .spawn()
-                .unwrap();
-            // Wrong steps can wait forever.
-            let deadline = Instant::now() + Duration::from_secs(20);
-            while running.try_wait().unwrap().is_none() && Instant::now() < deadline {
-                std::thread::sleep(Duration::from_millis(50));
-            }
-            let _ = running.kill();
-            let ran = running.wait_with_output().unwrap();
-            let asked = std::fs::read_to_string(dir.path().join("calls")).unwrap();
-            assert_eq!(asked, calls, "{shell} {case}");
-            assert_eq!(ran.status.code(), Some(code), "{shell} {case}: {ran:?}");
-            assert_eq!(text(&ran.stdout), format!("{answer}\n"), "{shell} {case}");
-            assert_eq!(text(&ran.stderr), "", "{shell} {case}");
         }
     }
 }

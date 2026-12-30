@@ -206,8 +206,7 @@ The binary of the bundle is both the app and the `souffle` command. `cli::try_ru
 - **A link outside of a bundle** is a command, and never opens the app. Without arguments it prints its help, and what it does not know is an error. Before it runs anything, it starts itself again by the real path: through the link, macOS gives no bundle identifier, so a link to Nightly would use the data and the socket of the released app, and the libraries in `Contents/Frameworks` are not found.
 - **Any other path**, in the bundle or a bare `cargo run` binary, is the app. macOS adds arguments of its own, so unknown ones are ignored. It only acts as a command for a domain in first place, `--app` or a `--json` typed before a domain (refused, with what to type), `--help`, `--version`, or one of the options published before the commands.
 
-`Action` is the only list of what can run. The published options, such as `--transcribe-file`, turn into the same actions and stay out of the help. The help is what a program or an AI agent has to go by, so what a command waits for, prints and exits with belongs there first. It is copied as it is: a test runs the background steps of `souffle dictate start --help` in sh and zsh.
-
+`Action` is the only list of what can run. The published options, such as `--transcribe-file`, turn into the same actions and stay out of the help. The help is what a program or an AI agent has to go by, so what a command waits for, prints and exits with belongs there first.
 ## Database
 
 SQLite in WAL mode, opened by `Database::open` in `app/src/db/mod.rs`. The schema is versioned by `SCHEMA_VERSION` in `souffle-schema`, and `app/src/db/migrate.rs` upgrades older databases step by step. Full-text search uses the FTS5 table `text_search`. Settings live in the same database.

@@ -41,8 +41,8 @@ const ROOT_HELP: &str = r#"A dictation, from start to end:
   souffle dictate stop    Ends the dictation, from another terminal or program. The shortcut
                           of Soufflé ends it too.
   Soufflé must be open, with "Let other programs start a dictation" turned on in its
-  Settings, System. To run `start` in the background, follow the steps of
-  `souffle dictate start --help`: a `stop` sent too early ends nothing.
+  Settings, System. Before you run `start` in the background, read the rules in
+  `souffle dictate start --help`.
 
 More examples:
   souffle transcribe recording.wav
@@ -55,7 +55,7 @@ const DICTATE_HELP: &str = r#"The simplest way is to run `souffle dictate start`
 dictation ends, by the shortcut of Soufflé or by `stop` from another terminal or program, then
 prints the text.
 
-`souffle dictate start --help` says what to turn on in Soufflé first, and has the steps to run
+`souffle dictate start --help` says what to turn on in Soufflé first, and has the rules to run
 it in the background."#;
 
 const START_HELP: &str = r#"Before the first dictation:
@@ -85,22 +85,16 @@ Examples:
   souffle dictate start
   souffle dictate start --app "Visual Studio Code"
 
-In the background, from a script: a `stop` sent too early ends nothing, and one sent after a
-`start` that failed can end the dictation of another program. So keep all these steps, in one
-sh or zsh. Start, then wait until it records or has ended:
-  out=$(mktemp)
-  souffle dictate start --json > "$out" &
-  pid=$!
-  until grep -q '"state":"recording"' "$out" || ! kill -0 "$pid" 2>/dev/null
-  do sleep 0.2; done
-Someone speaks. Once they have finished, stop it, unless it has ended by itself:
-  kill -0 "$pid" 2>/dev/null && souffle dictate stop
-  wait "$pid"; code=$?
-  tail -n 1 "$out"; rm -f "$out"
-`code` is the exit code of `start`, and the line printed holds the text or the error."#;
+In the background:
+  - Keep the process of `start`: its output and its exit code are the result.
+  - Send `stop` once the person has finished speaking. Sent before the dictation has begun, it
+    ends nothing: with --json, the "recording" state says that it has begun.
+  - `stop` ends the dictation of any program. Do not send it once `start` has ended, or after
+    its "finalizing" state.
+  - If `stop` fails, end the process of `start` (SIGTERM): this ends its own dictation only."#;
 
 const STOP_HELP: &str = r#"It returns without waiting for the text, which `souffle dictate start` prints when it is ready.
-It only ends a dictation that `souffle dictate start` or another program started."#;
+It ends the dictation of any program, not only yours, but never one started in Soufflé itself."#;
 
 const CANCEL_HELP: &str = r#"`souffle dictate start` then ends without a text, with the exit code 7.
 It only ends a dictation that `souffle dictate start` or another program started."#;
@@ -590,9 +584,20 @@ fn from_the_command(args: &[String]) -> &[String] {
 /// What can be typed after the last command that `args` name before they go
 /// wrong.
 fn choices_at(args: &[String]) -> String {
+    let command = from_the_command(args);
+    let misplaced: Vec<&str> = args
+        .iter()
+        .take(args.len() - command.len())
+        .skip(1)
+        .filter_map(|arg| option_name(arg).strip_prefix("--"))
+        .collect();
+    let mut command: Vec<&str> = command.iter().map(String::as_str).collect();
+    if command.is_empty() && misplaced.contains(&"app") {
+        // The only one that takes it.
+        command = vec!["dictate", "start"];
+    }
     let mut level = CliArgs::command();
     level.build();
-    let command = from_the_command(args);
     for word in command {
         let Some(next) = level.find_subcommand(word).cloned() else {
             break;
@@ -601,8 +606,18 @@ fn choices_at(args: &[String]) -> String {
     }
     let name = level.get_bin_name().unwrap_or("souffle").to_owned();
     let mut more = format!("To know more: {name} --help");
-    if command.len() + 1 < args.len() {
-        more = format!("Options go after the command: souffle dictate start --app NAME\n{more}");
+    let options: String = level
+        .get_arguments()
+        .filter(|arg| !arg.is_hide_set())
+        .filter(|arg| arg.get_long().is_some_and(|long| misplaced.contains(&long)))
+        .map(|arg| format!(" {arg}"))
+        .collect();
+    if !options.is_empty() {
+        let values: String = level
+            .get_positionals()
+            .map(|arg| format!(" {arg}"))
+            .collect();
+        more = format!("Options go after the command: {name}{values}{options}\n{more}");
     }
     level.after_help(more).render_help().to_string()
 }
@@ -1229,6 +1244,7 @@ fn list_models(json: bool) -> i32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::dictation_client::Phase;
     use crate::engine::mock::MockEngine;
 
     fn segment(text: &str) -> TranscriptionSegment {
@@ -1548,6 +1564,7 @@ mod tests {
             assert!(message.contains(next), "{line:?}: {message}");
             assert_eq!(message.matches("Usage: ").count(), 1, "{message}");
             assert_eq!(message.matches("--help").count(), 2, "{message}");
+            assert!(!message.contains("Options go after"), "{message}");
             assert!(!json);
             assert_eq!(dispatch(Launch::Command, &args(line)), Some(1), "{line:?}");
         }
@@ -1601,20 +1618,28 @@ mod tests {
     fn an_option_typed_before_its_command_is_refused_with_what_to_type() {
         for launch in LAUNCHES {
             for (line, next) in [
-                (&["--app=Mail"][..], "souffle dictate start --app NAME"),
-                (&["--app", "Mail"], "souffle dictate start --app NAME"),
+                (&["--app=Mail"][..], "dictate start --app <NAME>"),
+                (&["--app", "Mail"], "dictate start --app <NAME>"),
                 (
-                    &["--app", "Mail", "dictate", "start"],
-                    "souffle dictate start [",
+                    &["--json", "--app", "Mail", "dictate", "start"],
+                    "dictate start --app <NAME> --json",
                 ),
-                (&["--json", "dictate", "start"], "souffle dictate start ["),
-                (&["--json", "models", "list"], "souffle models list ["),
+                (&["--json", "dictate", "stop"], "dictate stop --json"),
+                (&["--json=true", "models", "list"], "models list --json"),
+                (
+                    &["--json", "transcribe", "x.wav"],
+                    "transcribe <WAV> --json",
+                ),
             ] {
                 let (message, _) = refusal(launch, line);
                 assert!(message.starts_with("error: "), "{message}");
-                assert!(message.contains(next), "{line:?}: {message}");
-                assert!(message.contains("Options go after the command"));
+                let next = format!("\nOptions go after the command: souffle {next}\n");
+                assert!(message.contains(&next), "{line:?}: {message}");
             }
+            // It does not take the option, wherever it is.
+            let (message, _) = refusal(launch, &["--app", "Mail", "dictate", "stop"]);
+            assert!(message.contains("Usage: souffle dictate stop"));
+            assert!(!message.contains("Options go after"), "{message}");
         }
     }
 
@@ -1648,10 +1673,27 @@ mod tests {
             label,
             "\n  0  ",
             "\n  6  Soufflé is already recording, or transcribing",
-            "SIGTERM",
         ] {
             assert!(start.contains(said), "{said}: {start}");
         }
+        let rules = start.split_whitespace().collect::<Vec<_>>().join(" ");
+        let sent = |state| serde_json::to_string(&state).unwrap();
+        for rule in [
+            "Keep the process of `start`: its output and its exit code are the result.".into(),
+            format!(
+                "Sent before the dictation has begun, it ends nothing: with --json, the {} state",
+                sent(Phase::Recording)
+            ),
+            format!(
+                "ends the dictation of any program. Do not send it once `start` has ended, or after its {} state.",
+                sent(Phase::Finalizing)
+            ),
+            "If `stop` fails, end the process of `start` (SIGTERM)".into(),
+        ] {
+            assert!(rules.contains(&rule), "{rule}: {start}");
+        }
+        let stop = help(Launch::Command, &["dictate", "stop", "--help"]);
+        assert!(stop.contains("ends the dictation of any program"), "{stop}");
         for code in ErrorCode::ALL {
             let line = format!("\n  {}  ", code.exit_status());
             assert!(start.contains(&line), "{code:?}: {start}");
