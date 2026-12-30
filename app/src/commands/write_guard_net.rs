@@ -32,6 +32,7 @@ const GUARDED: &[&str] = &[
     "save_meeting_export",
     "save_settings_observed_in_lane",
     "save_shortcuts",
+    "start_file_transcription",
     "start_meeting_recording",
     "start_transcription",
     "start_transcription_loading_model",
@@ -82,6 +83,10 @@ const EXEMPT_WRITES: &[(&str, &str)] = &[
         "edits the live meeting itself, validated against the accumulator under live_edit_lock",
     ),
     (
+        "cancel_file_transcription",
+        "ends its own job, which gives the machine back itself",
+    ),
+    (
         "cancel_update_download",
         "update download is independent of capture; install is the guarded step",
     ),
@@ -116,6 +121,10 @@ const EXEMPT_WRITES: &[(&str, &str)] = &[
     (
         "delete_dictionary_entry",
         "dictionary catalog: the running pipeline keeps its snapshot, the next one rereads it",
+    ),
+    (
+        "delete_file_transcript",
+        "history of finished file transcriptions, independent of the audio lifecycle",
     ),
     (
         "delete_snippet",

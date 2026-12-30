@@ -5,9 +5,10 @@
 //! |permissions|update|whats-new|specimen|hud-{dictation,meeting,polishing,loading,finalizing,learned,style-offer}[-compact]
 //! |empty|error|loading|detail-{empty,error,loading}
 //! |alerts|search|search-empty|detail-{transcript,no-summary,no-provider,no-audio}|update-{downloading,failed}
+//! |file[-preparing|-running|-error]|file-home[-text|-ready|-error] (with SOU276_MOCKUP=1)
 //! |live-editor[-error|-loading]|settings-suggestions[-empty|-error|-loading]
 //! |detail-transcript-long-{editor[-changed|-error],corrected,undo-refused} (with SOU276_MOCKUP=1)
-//! SOU276_LANG=fr|en, SOU276_DARK=0|1, SOU276_WIDTH=680|1040, SOU276_HEIGHT=820.
+//! SOU276_LANG=<bundled language>, SOU276_DARK=0|1, SOU276_WIDTH=680|1040, SOU276_HEIGHT=820.
 //! SOU276_MOCKUP=1 applies the design board data (typography_qa/mockup.rs).
 //! SOU276_MODEL=<model id> selects that transcription model, with SOU276_MOCKUP=1.
 //! SOU276_INPUT="click:520,40;key:right" replays pointer clicks and keys
@@ -20,6 +21,7 @@
 //! meeting on detail-transcript-long, SOU276_TRANSCRIPT_LAYOUT=text for the
 //! text layout), SOU276_LIST_ROWS=<n> (settings-transcription-long),
 //! SOU276_HISTORY_DAYS=<n> (home), SOU276_COMPACT_LINES=<n> (detail),
+//! SOU276_FILE_WORDS=<n> (file-home-text),
 //! SOU276_DICTATION_WORDS=<n> (dictation, streamed).
 //! SOU276_SCROLL_BENCH=1 scrolls that list and prints the cost of each step
 //! (typography_qa/scroll_bench.rs): SOU276_SCROLL_BENCH_FRAMES=<steps a pass>,

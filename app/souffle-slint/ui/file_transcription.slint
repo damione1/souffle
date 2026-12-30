@@ -1,0 +1,47 @@
+import { FileTranscriptionPhase, FileTranscriptionProblem } from "types.slint";
+
+// The audio file being transcribed, shown by the home card and its dialog.
+export global FileTranscriptionUi {
+    in-out property <bool> dialog-open;
+    in property <FileTranscriptionPhase> phase;
+    // From the choice of the file to its end.
+    out property <bool> has-file: root.phase != FileTranscriptionPhase.idle;
+    // Nothing can be recorded meanwhile.
+    out property <bool> active: root.phase == FileTranscriptionPhase.preparing || root.phase == FileTranscriptionPhase.running;
+    in property <string> file-name;
+    // From 0 to 1.
+    in property <float> progress;
+    in property <bool> cancelling;
+    in property <bool> drag-hovered;
+    in-out property <FileTranscriptionProblem> problem;
+    // The finished file, until the history shows its text.
+    in property <string> finished-id;
+    // The filters or the page of the history hide that text.
+    in property <bool> ready;
+
+    callback browse-requested();
+    callback cancel-requested();
+    callback text-requested();
+
+    public function open-dialog() {
+        root.problem = FileTranscriptionProblem.none;
+        root.dialog-open = true;
+    }
+
+    public pure function percent() -> string {
+        return Math.round(root.progress * 100) + "%";
+    }
+
+    public pure function problem-message(problem: FileTranscriptionProblem) -> string {
+        if problem == FileTranscriptionProblem.unreadable { return @tr("file.error.unreadable"); }
+        if problem == FileTranscriptionProblem.empty { return @tr("file.error.empty"); }
+        if problem == FileTranscriptionProblem.no-speech { return @tr("file.error.noSpeech"); }
+        if problem == FileTranscriptionProblem.model-missing { return @tr("home.model.notDownloaded"); }
+        if problem == FileTranscriptionProblem.model-failed { return @tr("home.model.error"); }
+        if problem == FileTranscriptionProblem.no-detector { return @tr("file.error.noDetector"); }
+        if problem == FileTranscriptionProblem.busy { return @tr("file.error.busy"); }
+        if problem == FileTranscriptionProblem.failed { return @tr("file.error.failed"); }
+        if problem == FileTranscriptionProblem.not-saved { return @tr("file.error.notSaved"); }
+        return "";
+    }
+}

@@ -8,6 +8,7 @@
     "featureList": [
       "Dettatura in qualsiasi app del Mac",
       "Trascrizione delle riunioni senza bot",
+      "Trascrizione di file audio",
       "Dizionario che impara dalle tue correzioni",
       "Frammenti vocali",
       "Esportazione in Markdown, JSON, SRT e VTT",
@@ -66,6 +67,18 @@
         "Interrompi, poi premi Riprendi quando vuoi: una riunione può contenere più sessioni",
         "Se il motore si blocca o il microfono sparisce, Soufflé riprende la sessione o salva ciò che può",
         "Tutto raggruppato per giorno, con un filtro per un singolo giorno. La ricerca trova quello che è stato detto in una riunione, non solo il titolo."
+      ]
+    },
+    {
+      "id": "files",
+      "mock": "file",
+      "title": "File audio trasformati in testo, sul tuo Mac.",
+      "body": "Un memo vocale, un'intervista, una chiamata registrata altrove: apri il file in Soufflé e leggi il testo. Il modello vocale che usi già fa il lavoro sul tuo Mac, e il testo entra nella cronologia con il nome del file.",
+      "bullets": [
+        "WAV, M4A e MP3. Il file viene solo letto: non viene mai modificato e il suo audio non viene copiato",
+        "Un file alla volta. Dettatura e riunioni aspettano la fine, e puoi annullare",
+        "Un unico testo continuo, senza distinguere le voci. Non viene riscritto",
+        "La ricerca lo trova dal nome del file o da quello che è stato detto"
       ]
     },
     {
@@ -316,12 +329,22 @@
     "notesText": "Angela segue le comunicazioni con il cliente. La prova generale in staging è andata bene. Tyrell deve ancora approvare la comunicazione dell'incidente.",
     "dictate": "Detta",
     "press": "Premi",
+    "file": "Trascrivi un file",
+    "fileHint": "Audio in WAV, M4A o MP3",
+    "fileDescription": "Il file viene letto su questo Mac e non viene mai modificato. Il testo finisce nella cronologia.",
+    "fileDrop": "Trascina qui un file audio",
+    "fileChoose": "o fai clic per sceglierne uno",
+    "filePreparing": "Preparazione del file e del modello…",
+    "fileExclusive": "Dettatura e riunioni non sono disponibili fino al termine. Puoi chiudere questa finestra: l’avanzamento resta visibile nella schermata iniziale.",
+    "fileCancel": "Annulla la trascrizione",
     "meeting": "Avvia riunione",
     "meetingHint": "Trascrivi in tempo reale con audio di sistema",
     "search": "Cerca trascrizioni e riunioni",
+    "date": "GG/MM/AAAA",
     "upcoming": "In programma oggi",
     "today": "Oggi",
     "now": "In corso",
+    "next": "Prossima",
     "autopaste": "Incollato automaticamente nell'ultima app usata quando interrompi",
     "decisions": "Decisioni",
     "actionItems": "Azioni da svolgere",
@@ -355,10 +378,18 @@
       },
       {
         "title": "Punto con Angela",
-        "time": "14:30–15:00"
+        "time": "14:30–15:00",
+        "next": true
       }
     ],
     "timeline": [
+      {
+        "title": "Call con Shama.m4a",
+        "kind": "file",
+        "duration": "6:42",
+        "at": "10:38",
+        "text": "Grazie per aver richiamato. Abbiamo rivisto il report del pentest: due problemi sono risolti, l'ultimo aspetta la rotazione delle chiavi. Tyrell vuole la versione definitiva prima di giovedì, quindi Darlene la manda stasera."
+      },
       {
         "title": "Team prodotto",
         "kind": "meeting",
@@ -486,8 +517,6 @@
     "demoLabel": "Dimostrazione: dati di fantasia",
     "statusRecording": "Registrazione",
     "filterAll": "Tutto",
-    "filterMeetings": "Riunioni",
-    "filterDictations": "Dettature",
     "history": "Cronologia",
     "resume": "Riprendi",
     "export": "Esporta",

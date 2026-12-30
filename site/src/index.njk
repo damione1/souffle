@@ -8,7 +8,7 @@ tags: sitemap
 {% from "icons.njk" import icon %}
 {% from "partials/results_link.njk" import resultsLink %}
 {% from "partials/copyline.njk" import copyline %}
-{% from "mocks/mocks.njk" import meeting, dictation, home, outcomes, overlay %}
+{% from "mocks/mocks.njk" import meeting, dictation, home, file, outcomes, overlay %}
 {% set docs = "/" + locale.dir + "docs/" %}
 
 {#
@@ -20,6 +20,7 @@ tags: sitemap
 {% macro plate(name, t) %}
   {%- if name == "home" %}{{ home(t) }}
   {%- elif name == "dictation" %}{{ dictation(t) }}
+  {%- elif name == "file" %}{{ file(t) }}
   {%- elif name == "outcomes" %}{{ outcomes(t) }}
   {%- else %}{{ meeting(t) }}{% endif %}
 {% endmacro %}

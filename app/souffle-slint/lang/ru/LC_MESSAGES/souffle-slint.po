@@ -589,15 +589,15 @@ msgstr "Поиск по расшифровкам и встречам"
 msgid "home.searchPlaceholder"
 msgstr "Поиск по расшифровкам и встречам"
 
-#: ui/idle_view.slint:188
+#: ui/components/settings/settings_options.slint
 msgid "home.filter.all"
 msgstr "Все"
 
-#: ui/idle_view.slint:197
+#: ui/components/settings/settings_options.slint
 msgid "home.filter.meetings"
 msgstr "Встречи"
 
-#: ui/idle_view.slint:206
+#: ui/components/settings/settings_options.slint
 msgid "home.filter.dictations"
 msgstr "Диктовки"
 
@@ -1568,6 +1568,102 @@ msgstr "Начать запись встречи"
 #: ui/components/action_hero.slint:135
 msgid "home.actions.startMeetingHint"
 msgstr "Расшифровка с системным звуком"
+
+#: ui/components/action_hero.slint
+msgid "home.actions.transcribeFile"
+msgstr "Расшифровать файл"
+
+#: ui/components/action_hero.slint
+msgid "home.actions.transcribeFileHint"
+msgstr "Аудио WAV, M4A или MP3"
+
+#: ui/components/action_hero.slint
+msgid "home.file.progressLabel"
+msgstr "Расшифровка файла {}, {}"
+
+#: ui/components/error_labels.slint
+msgid "home.file.running"
+msgstr "Идёт расшифровка аудиофайла. Диктовка и встречи снова станут доступны, когда она закончится или вы её отмените."
+
+#: ui/components/action_hero.slint
+msgid "home.file.ready"
+msgstr "Текст готов. Нажмите, чтобы показать его."
+
+#: ui/components/action_hero.slint
+msgid "home.file.readyLabel"
+msgstr "Показать текст файла {}"
+
+#: ui/components/settings/settings_options.slint
+msgid "home.filter.files"
+msgstr "Файлы"
+
+#: ui/components/history_filter.slint
+msgid "home.filter.label"
+msgstr "Фильтр истории"
+
+#: ui/components/file_transcription_dialog.slint
+msgid "file.dialog.description"
+msgstr "Файл читается на этом Mac и никогда не изменяется. Текст появится в вашей истории."
+
+#: ui/components/file_transcription_dialog.slint
+msgid "file.dialog.drop"
+msgstr "Перетащите сюда аудиофайл"
+
+#: ui/components/file_transcription_dialog.slint
+msgid "file.dialog.choose"
+msgstr "или нажмите, чтобы выбрать его"
+
+#: ui/components/file_transcription_dialog.slint
+msgid "file.dialog.preparing"
+msgstr "Подготовка файла и модели…"
+
+#: ui/components/file_transcription_dialog.slint
+msgid "file.dialog.exclusive"
+msgstr "Диктовка и встречи недоступны до завершения расшифровки. Это окно можно закрыть: ход расшифровки останется на главном экране."
+
+#: ui/components/file_transcription_dialog.slint
+msgid "file.dialog.cancel"
+msgstr "Отменить расшифровку"
+
+#: ui/components/file_transcription_dialog.slint
+msgid "file.dialog.cancelling"
+msgstr "Отмена…"
+
+#: ui/components/update_copy.slint
+msgid "file.wait"
+msgstr "Идёт расшифровка аудиофайла. Дождитесь её окончания или отмените её."
+
+#: ui/idle_view.slint
+msgid "file.error.title"
+msgstr "Файл не расшифрован"
+
+#: ui/file_transcription.slint
+msgid "file.error.unreadable"
+msgstr "Этот файл не удаётся прочитать как аудио. Выберите файл WAV, M4A или MP3."
+
+#: ui/file_transcription.slint
+msgid "file.error.empty"
+msgstr "В этом файле нет звука."
+
+#: ui/file_transcription.slint
+msgid "file.error.noSpeech"
+msgstr "В этом файле не найдена речь."
+
+#: ui/file_transcription.slint
+msgid "file.error.noDetector"
+msgstr "Не удалось загрузить детектор речи, поэтому этот файл не расшифрован. Перезапустите Soufflé и повторите попытку."
+
+#: ui/file_transcription.slint
+msgid "file.error.busy"
+msgstr "Идёт диктовка, встреча или смена модели. Повторите попытку, когда она закончится."
+
+#: ui/file_transcription.slint
+msgid "file.error.failed"
+msgstr "Расшифровка остановилась до конца файла. В историю ничего не добавлено. Повторите попытку."
+
+#: ui/file_transcription.slint
+msgid "file.error.notSaved"
+msgstr "Не удалось добавить текст в историю. Проверьте свободное место на этом Mac и повторите попытку."
 
 #: ui/components/participants_editor.slint:36
 msgid "meeting.participant.organizerSelf"
@@ -3130,6 +3226,13 @@ msgstr[0] "{n} диктовка"
 msgstr[1] "{n} диктовки"
 msgstr[2] "{n} диктовок"
 
+#: ui/components/settings/data_section.slint
+msgid "settings.data.fileCount"
+msgid_plural "settings.data.fileCount.plural"
+msgstr[0] "{n} расшифровка файла"
+msgstr[1] "{n} расшифровки файлов"
+msgstr[2] "{n} расшифровок файлов"
+
 #: ui/components/settings/data_section.slint:93
 msgid "settings.data.audioSize"
 msgstr "Аудиозаписи: {}"
@@ -3149,7 +3252,7 @@ msgstr "Экспорт данных"
 
 #: ui/components/settings/data_section.slint:127
 msgid "settings.data.exportHint"
-msgstr "Экспортировать встречи, диктовки и журнал в папку."
+msgstr "Экспортировать встречи, диктовки, расшифровки файлов и журнал в папку."
 
 #: ui/components/settings/data_section.slint:131
 msgid "settings.data.exporting"

@@ -5,6 +5,7 @@ use tracing::warn;
 
 use crate::app_events::{DictationFailure, PillHoldKind};
 use crate::db::dictionary::LearnedAlias;
+use crate::i18n::{Notice, NotificationStrings};
 use crate::pill::{PillNotice, StyleOffer};
 use crate::state::AppState;
 use crate::style_proposal::StyleProposal;
@@ -47,9 +48,24 @@ pub fn pill_dictation_failed(
     state: &Arc<AppState>,
     failure: DictationFailure,
 ) -> Result<(), String> {
+    let notices = &crate::i18n::current().strings().notifications;
+    if let Some(notice) = unseen_refusal(notices, failure, crate::pill::is_hidden()) {
+        crate::native::notifications::notify(notice.title, notice.body);
+    }
     crate::pill::hold_failure(state, failure);
     crate::pill::sync(state, &state.current_machine_state()?);
     Ok(())
+}
+
+/// A file can keep the shortcut from answering for a long time, and a hidden
+/// pill says nothing.
+fn unseen_refusal(
+    strings: &'static NotificationStrings,
+    failure: DictationFailure,
+    pill_hidden: bool,
+) -> Option<&'static Notice> {
+    (pill_hidden && failure == DictationFailure::FileTranscribing)
+        .then_some(&strings.dictation_during_file)
 }
 
 /// Say on the pill what automatic learning added, with a button to undo it.
@@ -95,4 +111,33 @@ async fn say_notice(state: Arc<AppState>, notice: PillNotice) -> Result<(), Stri
     }
     crate::pill::sync(&state, &state.current_machine_state()?);
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::i18n::UiLocale;
+
+    #[test]
+    fn a_dictation_refused_during_a_file_is_notified_only_when_the_overlay_is_hidden() {
+        for locale in UiLocale::ALL {
+            let strings = &locale.strings().notifications;
+            let refused = |failure, hidden| unseen_refusal(strings, failure, hidden);
+            assert_eq!(
+                refused(DictationFailure::FileTranscribing, true),
+                Some(&strings.dictation_during_file)
+            );
+            assert_eq!(refused(DictationFailure::FileTranscribing, false), None);
+            for other in [
+                DictationFailure::ModelMissing,
+                DictationFailure::ModelNotReady,
+                DictationFailure::ModelFailed,
+                DictationFailure::MicrophoneDenied,
+                DictationFailure::MicrophoneUnavailable,
+                DictationFailure::Unknown,
+            ] {
+                assert_eq!(refused(other, true), None, "{other:?}");
+            }
+        }
+    }
 }

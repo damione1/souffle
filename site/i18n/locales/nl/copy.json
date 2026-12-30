@@ -8,6 +8,7 @@
     "featureList": [
       "Dicteren in elke Mac-app",
       "Vergaderingen transcriberen zonder bot",
+      "Audiobestanden transcriberen",
       "Woordenlijst die van je correcties leert",
       "Spraakfragmenten",
       "Export naar Markdown, JSON, SRT en VTT",
@@ -66,6 +67,18 @@
         "Stop en kies later Hervat: één vergadering kan uit meerdere sessies bestaan",
         "Herstelt of redt de sessie als de engine vastloopt of de microfoon wegvalt",
         "Alles gegroepeerd per dag, met een filter voor één dag. De zoekfunctie vindt wat er in een vergadering is gezegd, niet alleen de titel."
+      ]
+    },
+    {
+      "id": "files",
+      "mock": "file",
+      "title": "Audiobestanden, omgezet in tekst op je Mac.",
+      "body": "Een spraakmemo, een interview, een gesprek dat je ergens anders hebt opgenomen: open het bestand in Soufflé en lees de tekst. Het spraakmodel dat je al gebruikt, doet het werk op je Mac, en de tekst komt in je geschiedenis onder de naam van het bestand.",
+      "bullets": [
+        "WAV, M4A en MP3. Het bestand wordt alleen gelezen: het wordt nooit gewijzigd en de audio wordt niet gekopieerd",
+        "Eén bestand tegelijk. Dicteren en vergaderingen wachten tot het klaar is, en je kunt annuleren",
+        "Eén doorlopende tekst, zonder onderscheid tussen stemmen. Die wordt niet herschreven",
+        "De zoekfunctie vindt de tekst op bestandsnaam of op wat er is gezegd"
       ]
     },
     {
@@ -316,12 +329,22 @@
     "notesText": "Angela doet de communicatie met de klant. De proefrun op staging is geslaagd. Tyrell moet de bekendmaking nog goedkeuren.",
     "dictate": "Dicteer",
     "press": "Druk op",
+    "file": "Transcribeer een bestand",
+    "fileHint": "Audio in WAV, M4A of MP3",
+    "fileDescription": "Het bestand wordt op deze Mac gelezen en nooit gewijzigd. De tekst komt in je geschiedenis.",
+    "fileDrop": "Zet hier een audiobestand neer",
+    "fileChoose": "of klik om er een te kiezen",
+    "filePreparing": "Bestand en model worden voorbereid…",
+    "fileExclusive": "Dicteren en vergaderingen zijn niet beschikbaar tot dit klaar is. Je kunt dit venster sluiten: de voortgang blijft zichtbaar op het beginscherm.",
+    "fileCancel": "Annuleer transcriptie",
     "meeting": "Start vergadering",
     "meetingHint": "Transcribeer live met systeemaudio",
     "search": "Zoek dictaten en vergaderingen",
+    "date": "DD-MM-JJJJ",
     "upcoming": "Vandaag gepland",
     "today": "Vandaag",
     "now": "Bezig",
+    "next": "Volgende",
     "autopaste": "Wordt na het stoppen automatisch in je laatste app geplakt",
     "decisions": "Besluiten",
     "actionItems": "Actiepunten",
@@ -355,10 +378,18 @@
       },
       {
         "title": "1-op-1 met Angela",
-        "time": "14:30–15:00"
+        "time": "14:30–15:00",
+        "next": true
       }
     ],
     "timeline": [
+      {
+        "title": "Gesprek met Shama.m4a",
+        "kind": "file",
+        "duration": "6:42",
+        "at": "10:38",
+        "text": "Bedankt voor het terugbellen. We hebben het pentestrapport doorgenomen: twee punten zijn opgelost, het laatste wacht op de sleutelrotatie. Tyrell wil de definitieve versie vóór donderdag, dus Darlene stuurt die vanavond."
+      },
       {
         "title": "Productoverleg",
         "kind": "meeting",
@@ -486,8 +517,6 @@
     "demoLabel": "Demonstratie met fictieve gegevens",
     "statusRecording": "Opname",
     "filterAll": "Alles",
-    "filterMeetings": "Vergaderingen",
-    "filterDictations": "Dictaten",
     "history": "Geschiedenis",
     "resume": "Hervat",
     "export": "Exporteer",

@@ -5,6 +5,7 @@ pub mod device;
 pub mod device_watch;
 pub(crate) mod diagnostic;
 pub mod feedback;
+mod file_reader;
 pub mod level_probe;
 pub mod mic_capture_probe;
 pub mod mixer;
@@ -22,5 +23,6 @@ pub mod system_tap;
 
 pub use capture::{AudioCapture, AudioChunk, AudioMessage};
 pub use device::{AudioInputDevice, TransportType};
+pub use file_reader::{AudioFile, AudioFileError, AudioFileReader};
 pub use priority::{InputPriority, KnownDevice, ResolveInputParams, resolve_input, touch_known};
 pub use resampler::Resampler;

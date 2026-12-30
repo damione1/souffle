@@ -49,6 +49,16 @@
       "Stoppe das Meeting und prüfe das Transkript. Mit „Fortsetzen“ hängst du eine weitere Aufnahme an, oder du exportierst das Ergebnis. Für experimentelle Zusammenfassungen (nur auf Französisch oder Englisch) und Kompaktversionen aktivierst du zuerst Einstellungen → KI → Zusammenfassungen."
     ]
   },
+  "audio-files": {
+    "title": "Audiodatei auf dem Mac transkribieren",
+    "description": "Mach auf deinem Mac aus einer WAV-, M4A- oder MP3-Aufnahme Text: Datei in Soufflé ablegen, Fortschritt verfolgen, Text im Verlauf finden.",
+    "intro": "Soufflé transkribiert auch eine Aufnahme, die du schon hast, etwa eine Sprachnotiz oder ein Interview. Die Datei wird auf deinem Mac gelesen und nie verändert, und der Text landet in deinem Verlauf.",
+    "steps": [
+      "Klicke auf der Startseite auf „Datei transkribieren“ und lege deine Audiodatei im Fenster ab, oder klicke, um sie auszuwählen.",
+      "Warte bis zum Ende. Diktate und Meetings sind so lange nicht verfügbar, und du kannst abbrechen.",
+      "Lies den Text im Verlauf und kopiere ihn dorthin, wo du ihn brauchst."
+    ]
+  },
   "models": {
     "title": "Lokales Transkriptionsmodell für Soufflé wählen",
     "description": "Modelle für Soufflé im Vergleich: Sprachen, Live-Vorschau, Speicherbedarf und die Trennung von „Ich“ und „Andere“. Für Deutsch: Cohere, Parakeet oder Whisper.",

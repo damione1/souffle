@@ -586,15 +586,15 @@ msgstr "Cerca nelle trascrizioni e nelle riunioni"
 msgid "home.searchPlaceholder"
 msgstr "Cerca trascrizioni e riunioni"
 
-#: ui/idle_view.slint:188
+#: ui/components/settings/settings_options.slint
 msgid "home.filter.all"
 msgstr "Tutto"
 
-#: ui/idle_view.slint:197
+#: ui/components/settings/settings_options.slint
 msgid "home.filter.meetings"
 msgstr "Riunioni"
 
-#: ui/idle_view.slint:206
+#: ui/components/settings/settings_options.slint
 msgid "home.filter.dictations"
 msgstr "Dettature"
 
@@ -1562,6 +1562,102 @@ msgstr "Avvia riunione"
 #: ui/components/action_hero.slint:135
 msgid "home.actions.startMeetingHint"
 msgstr "Trascrivi in tempo reale con audio di sistema"
+
+#: ui/components/action_hero.slint
+msgid "home.actions.transcribeFile"
+msgstr "Trascrivi un file"
+
+#: ui/components/action_hero.slint
+msgid "home.actions.transcribeFileHint"
+msgstr "Audio in WAV, M4A o MP3"
+
+#: ui/components/action_hero.slint
+msgid "home.file.progressLabel"
+msgstr "Trascrizione di {}, {}"
+
+#: ui/components/error_labels.slint
+msgid "home.file.running"
+msgstr "È in corso la trascrizione di un file audio. Dettatura e riunioni torneranno disponibili al termine o se la annulli."
+
+#: ui/components/action_hero.slint
+msgid "home.file.ready"
+msgstr "Il testo è pronto. Fai clic per vederlo."
+
+#: ui/components/action_hero.slint
+msgid "home.file.readyLabel"
+msgstr "Mostra il testo di {}"
+
+#: ui/components/settings/settings_options.slint
+msgid "home.filter.files"
+msgstr "File"
+
+#: ui/components/history_filter.slint
+msgid "home.filter.label"
+msgstr "Filtra la cronologia"
+
+#: ui/components/file_transcription_dialog.slint
+msgid "file.dialog.description"
+msgstr "Il file viene letto su questo Mac e non viene mai modificato. Il testo finisce nella cronologia."
+
+#: ui/components/file_transcription_dialog.slint
+msgid "file.dialog.drop"
+msgstr "Trascina qui un file audio"
+
+#: ui/components/file_transcription_dialog.slint
+msgid "file.dialog.choose"
+msgstr "o fai clic per sceglierne uno"
+
+#: ui/components/file_transcription_dialog.slint
+msgid "file.dialog.preparing"
+msgstr "Preparazione del file e del modello…"
+
+#: ui/components/file_transcription_dialog.slint
+msgid "file.dialog.exclusive"
+msgstr "Dettatura e riunioni non sono disponibili fino al termine. Puoi chiudere questa finestra: l’avanzamento resta visibile nella schermata iniziale."
+
+#: ui/components/file_transcription_dialog.slint
+msgid "file.dialog.cancel"
+msgstr "Annulla la trascrizione"
+
+#: ui/components/file_transcription_dialog.slint
+msgid "file.dialog.cancelling"
+msgstr "Annullamento…"
+
+#: ui/components/update_copy.slint
+msgid "file.wait"
+msgstr "È in corso la trascrizione di un file audio. Attendi la fine o annullala."
+
+#: ui/idle_view.slint
+msgid "file.error.title"
+msgstr "Il file non è stato trascritto"
+
+#: ui/file_transcription.slint
+msgid "file.error.unreadable"
+msgstr "Impossibile leggere questo file come audio. Scegli un file WAV, M4A o MP3."
+
+#: ui/file_transcription.slint
+msgid "file.error.empty"
+msgstr "Questo file non contiene audio."
+
+#: ui/file_transcription.slint
+msgid "file.error.noSpeech"
+msgstr "Nessun parlato trovato in questo file."
+
+#: ui/file_transcription.slint
+msgid "file.error.noDetector"
+msgstr "Impossibile caricare il rilevamento del parlato: questo file non è stato trascritto. Riavvia Soufflé e riprova."
+
+#: ui/file_transcription.slint
+msgid "file.error.busy"
+msgstr "È in corso una dettatura, una riunione o un cambio di modello. Riprova al termine."
+
+#: ui/file_transcription.slint
+msgid "file.error.failed"
+msgstr "La trascrizione si è interrotta prima della fine del file. Non è stato aggiunto nulla alla cronologia. Riprova."
+
+#: ui/file_transcription.slint
+msgid "file.error.notSaved"
+msgstr "Impossibile aggiungere il testo alla cronologia. Controlla lo spazio libero su questo Mac e riprova."
 
 #: ui/components/participants_editor.slint:36
 msgid "meeting.participant.organizerSelf"
@@ -3120,6 +3216,12 @@ msgid_plural "settings.data.dictationCount.plural"
 msgstr[0] "{n} dettatura"
 msgstr[1] "{n} dettature"
 
+#: ui/components/settings/data_section.slint
+msgid "settings.data.fileCount"
+msgid_plural "settings.data.fileCount.plural"
+msgstr[0] "{n} trascrizione di file"
+msgstr[1] "{n} trascrizioni di file"
+
 #: ui/components/settings/data_section.slint:93
 msgid "settings.data.audioSize"
 msgstr "Registrazioni audio: {}"
@@ -3139,7 +3241,7 @@ msgstr "Esporta dati"
 
 #: ui/components/settings/data_section.slint:127
 msgid "settings.data.exportHint"
-msgstr "Esporta riunioni, dettature e log in una cartella."
+msgstr "Esporta riunioni, dettature, trascrizioni di file e log in una cartella."
 
 #: ui/components/settings/data_section.slint:131
 msgid "settings.data.exporting"

@@ -85,6 +85,31 @@ fn take_full_debug_capture(
     slot.take()
 }
 
+/// Saves the first seconds of a session's input at `path`, once per session.
+pub(crate) fn save_debug_capture(path: &Path, session_start: bool, audio: &[f32]) {
+    let Ok(mut samples) = DEBUG_SAMPLES.lock() else {
+        return;
+    };
+    let full = take_full_debug_capture(&mut samples, &DEBUG_WAV_WRITTEN, session_start, audio);
+    drop(samples);
+    let Some(capture) = full else {
+        return;
+    };
+    let spec = hound::WavSpec {
+        channels: 1,
+        sample_rate: SAMPLE_RATE,
+        bits_per_sample: 32,
+        sample_format: hound::SampleFormat::Float,
+    };
+    if let Ok(mut writer) = hound::WavWriter::create(path, spec) {
+        for sample in capture {
+            let _ = writer.write_sample(sample);
+        }
+        let _ = writer.finalize();
+        debug!(path = %path.display(), "Saved engine input audio");
+    }
+}
+
 /// Drop the samples buffered for a debug capture that was never written.
 pub(crate) fn discard_debug_capture() {
     if let Ok(mut samples) = DEBUG_SAMPLES.lock() {
@@ -483,6 +508,7 @@ pub struct KyutaiEngine {
     /// and system audio (Them) legs are transcribed as independent batch lanes
     /// of one model. Takes effect on the next `reset_state`.
     diarize: bool,
+    input_capture: bool,
 }
 
 impl Default for KyutaiEngine {
@@ -496,7 +522,12 @@ impl KyutaiEngine {
         Self {
             model: None,
             diarize: false,
+            input_capture: true,
         }
+    }
+
+    fn saves_input(&self) -> bool {
+        self.input_capture && crate::debug::transcription_debug_enabled()
     }
 
     /// moshi batch size for the current mode: 2 lanes when diarizing, else 1.
@@ -1516,37 +1547,17 @@ impl TranscriptionEngine for KyutaiEngine {
         _language: Option<&str>,
     ) -> Result<Vec<TranscriptionSegment>, EngineError> {
         let debug_enabled = crate::debug::transcription_debug_enabled();
+        let saves_input = self.saves_input();
         let model = self.model.as_mut().ok_or(EngineError::NotInitialized)?;
 
         model.integrity.ensure_ready()?;
 
-        // Debug: save the first 3s of audio of each session to WAV, once
-        if debug_enabled {
-            let Ok(mut dbg) = DEBUG_SAMPLES.lock() else {
-                return Ok(Vec::new());
-            };
-            let session_start = FRAME_COUNT.load(Ordering::Relaxed) == 0;
-            if let Some(buf) =
-                take_full_debug_capture(&mut dbg, &DEBUG_WAV_WRITTEN, session_start, audio)
-            {
-                drop(dbg);
-                let path = crate::debug::engine_input_capture_path();
-                if let Ok(mut w) = hound::WavWriter::create(
-                    &path,
-                    hound::WavSpec {
-                        channels: 1,
-                        sample_rate: SAMPLE_RATE,
-                        bits_per_sample: 32,
-                        sample_format: hound::SampleFormat::Float,
-                    },
-                ) {
-                    for &s in buf.iter() {
-                        let _ = w.write_sample(s);
-                    }
-                    let _ = w.finalize();
-                    debug!(path = %path.display(), "Saved engine input audio");
-                }
-            }
+        if saves_input {
+            save_debug_capture(
+                &crate::debug::engine_input_capture_path(),
+                FRAME_COUNT.load(Ordering::Relaxed) == 0,
+                audio,
+            );
         }
 
         // Log audio amplitude reaching the engine
@@ -1665,6 +1676,10 @@ impl TranscriptionEngine for KyutaiEngine {
         self.diarize = enabled;
     }
 
+    fn set_input_capture(&mut self, allowed: bool) {
+        self.input_capture = allowed;
+    }
+
     fn transcribe_dual(
         &mut self,
         me: &[f32],
@@ -1741,6 +1756,19 @@ impl TranscriptionEngine for KyutaiEngine {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_session_that_may_not_be_saved_is_not_whatever_the_setting() {
+        let was = crate::debug::transcription_debug_enabled();
+        crate::debug::set_transcription_debug(true);
+        let mut engine = super::KyutaiEngine::new();
+        let by_default = engine.saves_input();
+        engine.set_input_capture(false);
+        let refused = engine.saves_input();
+        crate::debug::set_transcription_debug(was);
+        assert!(by_default);
+        assert!(!refused);
+    }
+
     #[test]
     fn debug_capture_is_taken_once_per_session() {
         let written = AtomicBool::new(false);
