@@ -316,12 +316,22 @@
     "notesText": "Angela cuida da comunicação com o cliente. O teste geral passou em staging. Tyrell ainda precisa aprovar o comunicado.",
     "dictate": "Ditar",
     "press": "Pressione",
+    "file": "Transcrever um arquivo",
+    "fileHint": "Áudio WAV, M4A ou MP3",
+    "fileDescription": "O arquivo é lido neste Mac e nunca é alterado. O texto vai para o seu histórico.",
+    "fileDrop": "Solte um arquivo de áudio aqui",
+    "fileChoose": "ou clique para escolher um",
+    "filePreparing": "Preparando o arquivo e o modelo…",
+    "fileExclusive": "O ditado e as reuniões ficam indisponíveis até o fim. Você pode fechar esta janela: o progresso continua visível na tela inicial.",
+    "fileCancel": "Cancelar a transcrição",
     "meeting": "Iniciar reunião",
     "meetingHint": "Transcrever ao vivo com áudio do sistema",
     "search": "Buscar transcrições e reuniões",
+    "date": "DD/MM/AAAA",
     "upcoming": "Ainda hoje",
     "today": "Hoje",
     "now": "Em andamento",
+    "next": "A seguir",
     "autopaste": "Ao parar, o texto é colado automaticamente no último app",
     "decisions": "Decisões",
     "actionItems": "Ações",
@@ -355,10 +365,18 @@
       },
       {
         "title": "Conversa com Angela",
-        "time": "14:30–15:00"
+        "time": "14:30–15:00",
+        "next": true
       }
     ],
     "timeline": [
+      {
+        "title": "Chamada com Shama.m4a",
+        "kind": "file",
+        "duration": "6:42",
+        "at": "10:38",
+        "text": "Valeu por retornar a ligação. Revisamos o relatório do pentest: duas falhas estão corrigidas, e a última espera a troca das chaves. O Tyrell quer a versão final antes de quinta, então a Darlene envia hoje à noite."
+      },
       {
         "title": "Alinhamento de produto",
         "kind": "meeting",
@@ -486,8 +504,6 @@
     "demoLabel": "Demonstração com dados fictícios",
     "statusRecording": "Gravando",
     "filterAll": "Tudo",
-    "filterMeetings": "Reuniões",
-    "filterDictations": "Ditados",
     "history": "Histórico",
     "resume": "Retomar",
     "export": "Exportar",

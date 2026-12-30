@@ -75,45 +75,84 @@
 {% endcall %}
 {% endmacro %}
 
-{# ── Home: action cards, search and filters, today's calendar, the timeline ── #}
+{# ── Home: action cards, search and filters, today's calendar, the history ── #}
+{% macro homeCards(t, file) %}
+<div class="hero-grid">
+  <div class="action is-row" data-idle>
+    <span class="action-icon accent">{{ icon("mic", 20) }}</span>
+    <span class="action-body">
+      <span class="action-title">{{ t.mock.dictate }}</span>
+      <span class="action-sub">{{ t.mock.press }}<span class="kbd">⌘ ⇧ Space</span></span>
+    </span>
+  </div>
+  <div class="action is-row"{% if file %} data-file-card{% endif %}>
+    <span class="action-icon accent">{{ icon("fileaudio", 20) }}</span>
+    <span class="action-body">
+      <span class="action-title">{{ t.mock.file }}</span>
+      <span class="action-sub">{{ t.mock.fileHint }}</span>
+    </span>
+    {%- if file %}
+    <span class="action-body is-running" aria-hidden="true">
+      <span class="action-file">{{ file.title }}</span>
+      <span class="action-progress"><span class="m-bar"><i data-bar></i></span><span class="mono" data-percent>0%</span></span>
+    </span>
+    <span class="action-cancel" aria-hidden="true">{{ icon("close", 14) }}</span>
+    {%- endif %}
+  </div>
+  <div class="action is-tall" data-idle>
+    <span class="action-icon secondary">{{ icon("users", 20) }}</span>
+    <span class="action-body">
+      <span class="action-title">{{ t.mock.meeting }}</span>
+      <span class="action-sub">{{ t.mock.meetingHint }}</span>
+    </span>
+  </div>
+</div>
+{% endmacro %}
+
+{% macro homeSearch(t) %}
+<div class="m-searchrow">
+  <div class="m-search">{{ icon("search", 15) }}<span>{{ t.mock.search }}</span></div>
+  <div class="m-date"><span class="m-date-field">{{ t.mock.date }}</span><span class="m-date-btn">{{ icon("date", 16) }}</span></div>
+  <div class="m-select"><span>{{ t.mock.filterAll }}</span>{{ icon("down", 15) }}</div>
+</div>
+{% endmacro %}
+
+{# A file row opened in place shows its text under its name. #}
+{% macro historyRow(i, open = false) %}
+{% set glyphs = { meeting: "users", dictation: "filetext", file: "fileaudio" } %}
+<div class="m-row{% if open %} is-open{% endif %}"{% if open %} data-file-row{% endif %}>
+  <span class="m-row-icon {{ 'accent' if i.kind == 'meeting' else 'muted' }}">
+    {{ icon(glyphs[i.kind], 15) }}
+  </span>
+  <span class="m-row-title">{{ i.title }}</span>
+  <span class="m-row-meta">
+    {%- if i.summary %}<span class="m-spark">{{ icon("sparkle", 14) }}</span>{% endif %}
+    {%- if i.duration %}<span class="mono m-duration">{{ i.duration }}</span>{% endif %}
+    <span class="mono">{{ i.at }}</span>
+    <span class="m-chev">{{ icon("chevron", 14) }}</span>
+  </span>
+  {%- if open %}
+  <p class="m-row-text">{{ i.text }}</p>
+  {%- endif %}
+</div>
+{% endmacro %}
+
 {% macro home(t) %}
 {% call win(t.mock.winHome, t) %}
   <div class="m-stack home-stack">
-    <div class="hero-grid">
-      <div class="action">
-        <span class="action-icon accent">{{ icon("mic", 20) }}</span>
-        <span class="action-body">
-          <span class="action-title">{{ t.mock.dictate }}</span>
-          <span class="action-sub">{{ t.mock.press }}<span class="kbd">⌘ ⇧ Space</span></span>
-        </span>
-      </div>
-      <div class="action">
-        <span class="action-icon secondary">{{ icon("users", 20) }}</span>
-        <span class="action-body">
-          <span class="action-title">{{ t.mock.meeting }}</span>
-          <span class="action-sub">{{ t.mock.meetingHint }}</span>
-        </span>
-      </div>
-    </div>
-
-    <div class="m-searchrow">
-      <div class="m-search">{{ icon("search", 15) }}<span>{{ t.mock.search }}</span></div>
-      <div class="m-chips">
-        <span class="m-chip is-on">{{ t.mock.filterAll }}</span>
-        <span class="m-chip">{{ t.mock.filterMeetings }}</span>
-        <span class="m-chip">{{ t.mock.filterDictations }}</span>
-      </div>
-    </div>
+    {{ homeCards(t) }}
+    {{ homeSearch(t) }}
 
     <section class="m-section">
       <p class="mock-subtitle">{{ t.mock.upcoming }}</p>
       <div class="m-card m-list" data-nosnippet>
         {%- for e in t.mock.events %}
-        <div class="m-row{% if e.now %} is-now{% endif %}">
-          <span class="m-row-icon secondary">{{ icon("calendar", 15) }}</span>
+        <div class="m-row{% if e.now or e.next %} has-tag{% endif %}">
+          <span class="m-row-icon secondary">{{ icon("event", 15) }}</span>
           <span class="m-row-main">
             <span class="m-row-title">{{ e.title }}</span>
-            {%- if e.now %}<span class="now-tag"><i></i>{{ t.mock.now }}</span>{% endif %}
+            {%- if e.now %}<span class="now-tag"><i></i>{{ t.mock.now }}</span>
+            {%- elif e.next %}<span class="now-tag is-next">{{ t.mock.next }}</span>{% endif %}
           </span>
           {%- if e.people %}<span class="m-row-meta">{{ icon("users", 13) }}{{ e.people }}</span>{% endif %}
           <span class="m-row-meta"><span class="mono">{{ e.time }}</span></span>
@@ -126,24 +165,58 @@
     <section class="m-section">
       <p class="mock-subtitle">{{ t.mock.today }}</p>
       <div class="m-card m-list" data-nosnippet>
-        {%- for i in t.mock.timeline %}
-        <div class="m-row">
-          <span class="m-row-icon {{ 'accent' if i.kind == 'meeting' else 'muted' }}">
-            {{ icon("users", 15) if i.kind == "meeting" else icon("file", 15) }}
-          </span>
-          <span class="m-row-title">{{ i.title }}</span>
-          <span class="m-row-meta">
-            {%- if i.summary %}<span class="m-spark">{{ icon("sparkle", 14) }}</span>{% endif %}
-            {%- if i.duration %}<span class="mono m-duration">{{ i.duration }}</span>{% endif %}
-            <span class="mono">{{ i.at }}</span>
-            <span class="m-chev">{{ icon("chevron", 14) }}</span>
-          </span>
-        </div>
-        {%- endfor %}
+        {%- for i in t.mock.timeline %}{{ historyRow(i) }}{% endfor %}
       </div>
     </section>
   </div>
 {% endcall %}
+{% endmacro %}
+
+{# ── File: an audio file dropped on the dialog, then its text in the history ──
+   The markup is the finished state. mocks.js hides the row and opens the
+   dialog to play the scene. #}
+{% macro file(t) %}
+{% for i in t.mock.timeline %}{% if i.kind == "file" %}
+{% call win(t.mock.winHome + " · " + t.mock.file, t, "file") %}
+  <div class="m-stack home-stack" data-stack>
+    {{ homeCards(t, i) }}
+    {{ homeSearch(t) }}
+    <section class="m-section">
+      <p class="mock-subtitle">{{ t.mock.today }}</p>
+      <div class="m-card m-list" data-nosnippet>
+        {%- for row in t.mock.timeline %}{{ historyRow(row, row.kind == "file") }}{% endfor %}
+      </div>
+    </section>
+  </div>
+  <div class="m-scrim" data-nosnippet aria-hidden="true">
+    <div class="m-dialog">
+      <div class="m-dialog-head">
+        <p class="m-dialog-title">{{ t.mock.file }}</p>
+        <span class="m-dialog-close">{{ icon("close", 13) }}</span>
+      </div>
+      <p class="m-dialog-sub">{{ t.mock.fileDescription }}</p>
+      <div class="m-drop">
+        <span class="action-icon accent">{{ icon("fileaudio", 20) }}</span>
+        <b>{{ t.mock.fileDrop }}</b>
+        <span>{{ t.mock.fileChoose }}</span>
+        <small>{{ t.mock.fileHint }}</small>
+      </div>
+      <div class="m-dialog-run">
+        <p class="m-dialog-file"><span>{{ i.title }}</span><span data-percent>0%</span></p>
+        <span class="m-bar"><i data-bar></i></span>
+        <p class="m-dialog-note is-preparing">{{ t.mock.filePreparing }}</p>
+        <p class="m-dialog-note">{{ t.mock.fileExclusive }}</p>
+        <span class="m-btn">{{ t.mock.fileCancel }}</span>
+      </div>
+    </div>
+    <div class="m-drag">
+      <span class="m-drag-icon">{{ icon("fileaudio", 22, 1.6) }}</span>
+      <span class="m-drag-name">{{ i.title }}</span>
+      <svg class="m-drag-cursor" width="18" height="22" viewBox="0 0 18 22" aria-hidden="true"><path d="M2 1.5v16l4-3.6 2.6 6 3-1.3-2.6-5.8h5.4Z" fill="#17110b" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></svg>
+    </div>
+  </div>
+{% endcall %}
+{% endif %}{% endfor %}
 {% endmacro %}
 
 {# ── Meeting reading view: summary first, notes, transcript excerpt ── #}

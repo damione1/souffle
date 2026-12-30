@@ -316,12 +316,22 @@
     "notesText": "Angela owns the client comms. The dry run passed on staging. Tyrell still has to sign off on the disclosure.",
     "dictate": "Dictate",
     "press": "Press",
+    "file": "Transcribe a file",
+    "fileHint": "WAV, M4A or MP3 audio",
+    "fileDescription": "The file is read on this Mac and never changed. The text goes to your history.",
+    "fileDrop": "Drop an audio file here",
+    "fileChoose": "or click to choose one",
+    "filePreparing": "Preparing the file and the model…",
+    "fileExclusive": "Dictation and meetings are unavailable until this ends. You can close this window: the progress stays on the home screen.",
+    "fileCancel": "Cancel transcription",
     "meeting": "Start meeting",
     "meetingHint": "Transcribe live with system audio",
     "search": "Search transcriptions and meetings",
+    "date": "MM/DD/YYYY",
     "upcoming": "Upcoming today",
     "today": "Today",
     "now": "In progress",
+    "next": "Up next",
     "autopaste": "Automatically pasted to your last app upon stopping",
     "decisions": "Decisions",
     "actionItems": "Action items",
@@ -355,10 +365,18 @@
       },
       {
         "title": "1:1 with Angela",
-        "time": "14:30–15:00"
+        "time": "14:30–15:00",
+        "next": true
       }
     ],
     "timeline": [
+      {
+        "title": "Call with Shama.m4a",
+        "kind": "file",
+        "duration": "6:42",
+        "at": "10:38",
+        "text": "Thanks for calling back. We went through the pentest report: two findings are fixed, and the last one waits for the key rotation. Tyrell wants the final version before Thursday, so Darlene will send it tonight."
+      },
       {
         "title": "Product sync",
         "kind": "meeting",
@@ -486,8 +504,6 @@
     "demoLabel": "Demonstration: fictional data",
     "statusRecording": "Recording",
     "filterAll": "All",
-    "filterMeetings": "Meetings",
-    "filterDictations": "Dictations",
     "history": "History",
     "resume": "Resume",
     "export": "Export",

@@ -316,12 +316,22 @@
     "notesText": "Angela übernimmt die Kommunikation mit dem Kunden. Der Testlauf auf Staging war erfolgreich. Tyrell muss die Offenlegung noch freigeben.",
     "dictate": "Diktieren",
     "press": "Drücke",
+    "file": "Datei transkribieren",
+    "fileHint": "WAV, M4A oder MP3",
+    "fileDescription": "Die Datei wird auf diesem Mac gelesen und nie verändert. Der Text landet in deinem Verlauf.",
+    "fileDrop": "Lege eine Audiodatei hier ab",
+    "fileChoose": "oder klicke, um eine auszuwählen",
+    "filePreparing": "Datei und Modell werden vorbereitet …",
+    "fileExclusive": "Diktate und Meetings sind bis zum Ende nicht verfügbar. Du kannst dieses Fenster schließen: Der Fortschritt bleibt auf der Startseite sichtbar.",
+    "fileCancel": "Transkription abbrechen",
     "meeting": "Meeting starten",
     "meetingHint": "Live mit Systemaudio transkribieren",
     "search": "Transkripte und Meetings suchen",
+    "date": "TT.MM.JJJJ",
     "upcoming": "Heute anstehend",
     "today": "Heute",
     "now": "Läuft gerade",
+    "next": "Als Nächstes",
     "autopaste": "Wird beim Stoppen automatisch in deine letzte App eingesetzt",
     "decisions": "Entscheidungen",
     "actionItems": "Aufgaben",
@@ -355,10 +365,18 @@
       },
       {
         "title": "1:1 mit Angela",
-        "time": "14:30–15:00"
+        "time": "14:30–15:00",
+        "next": true
       }
     ],
     "timeline": [
+      {
+        "title": "Anruf mit Shama.m4a",
+        "kind": "file",
+        "duration": "6:42",
+        "at": "10:38",
+        "text": "Danke für den Rückruf. Wir sind den Pentest-Bericht durchgegangen: Zwei Punkte sind behoben, der letzte wartet auf die Schlüsselrotation. Tyrell will die endgültige Fassung vor Donnerstag, also schickt Darlene sie heute Abend."
+      },
       {
         "title": "Produktabstimmung",
         "kind": "meeting",
@@ -486,8 +504,6 @@
     "demoLabel": "Demo mit fiktiven Daten",
     "statusRecording": "Aufnahme",
     "filterAll": "Alle",
-    "filterMeetings": "Meetings",
-    "filterDictations": "Diktate",
     "history": "Verlauf",
     "resume": "Fortsetzen",
     "export": "Exportieren",

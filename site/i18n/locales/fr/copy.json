@@ -316,12 +316,22 @@
     "notesText": "Angela gère les communications client. Le test à blanc a fonctionné en préproduction. Tyrell doit encore valider la divulgation.",
     "dictate": "Dicter",
     "press": "Appuyez sur",
+    "file": "Transcrire un fichier",
+    "fileHint": "Audio WAV, M4A ou MP3",
+    "fileDescription": "Le fichier est lu sur ce Mac et n’est jamais modifié. Le texte rejoint votre historique.",
+    "fileDrop": "Déposez un fichier audio ici",
+    "fileChoose": "ou cliquez pour en choisir un",
+    "filePreparing": "Préparation du fichier et du modèle…",
+    "fileExclusive": "La dictée et les réunions sont indisponibles jusqu’à la fin. Vous pouvez fermer cette fenêtre : la progression reste visible sur l’accueil.",
+    "fileCancel": "Annuler la transcription",
     "meeting": "Démarrer une réunion",
     "meetingHint": "Transcrire en direct avec l’audio système",
     "search": "Rechercher transcriptions et réunions",
+    "date": "JJ/MM/AAAA",
     "upcoming": "À venir aujourd'hui",
     "today": "Aujourd'hui",
     "now": "En cours",
+    "next": "Suivant",
     "autopaste": "Collé automatiquement dans votre dernière app à l’arrêt",
     "decisions": "Décisions",
     "actionItems": "Actions",
@@ -355,10 +365,18 @@
       },
       {
         "title": "Rencontre avec Angela",
-        "time": "14:30–15:00"
+        "time": "14:30–15:00",
+        "next": true
       }
     ],
     "timeline": [
+      {
+        "title": "Appel avec Shama.m4a",
+        "kind": "file",
+        "duration": "6:42",
+        "at": "10:38",
+        "text": "Merci d'avoir rappelé. On a relu le rapport du test d'intrusion : deux points sont corrigés, le dernier attend le changement des clés. Tyrell veut la version finale avant jeudi, donc Darlene l'envoie ce soir."
+      },
       {
         "title": "Point produit",
         "kind": "meeting",
@@ -486,8 +504,6 @@
     "demoLabel": "Démonstration : données fictives",
     "statusRecording": "Enregistrement",
     "filterAll": "Tout",
-    "filterMeetings": "Réunions",
-    "filterDictations": "Dictées",
     "history": "Historique",
     "resume": "Reprendre",
     "export": "Exporter",

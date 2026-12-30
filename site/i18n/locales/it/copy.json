@@ -316,12 +316,22 @@
     "notesText": "Angela segue le comunicazioni con il cliente. La prova generale in staging è andata bene. Tyrell deve ancora approvare la comunicazione dell'incidente.",
     "dictate": "Detta",
     "press": "Premi",
+    "file": "Trascrivi un file",
+    "fileHint": "Audio in WAV, M4A o MP3",
+    "fileDescription": "Il file viene letto su questo Mac e non viene mai modificato. Il testo finisce nella cronologia.",
+    "fileDrop": "Trascina qui un file audio",
+    "fileChoose": "o fai clic per sceglierne uno",
+    "filePreparing": "Preparazione del file e del modello…",
+    "fileExclusive": "Dettatura e riunioni non sono disponibili fino al termine. Puoi chiudere questa finestra: l’avanzamento resta visibile nella schermata iniziale.",
+    "fileCancel": "Annulla la trascrizione",
     "meeting": "Avvia riunione",
     "meetingHint": "Trascrivi in tempo reale con audio di sistema",
     "search": "Cerca trascrizioni e riunioni",
+    "date": "GG/MM/AAAA",
     "upcoming": "In programma oggi",
     "today": "Oggi",
     "now": "In corso",
+    "next": "Prossima",
     "autopaste": "Incollato automaticamente nell'ultima app usata quando interrompi",
     "decisions": "Decisioni",
     "actionItems": "Azioni da svolgere",
@@ -355,10 +365,18 @@
       },
       {
         "title": "Punto con Angela",
-        "time": "14:30–15:00"
+        "time": "14:30–15:00",
+        "next": true
       }
     ],
     "timeline": [
+      {
+        "title": "Call con Shama.m4a",
+        "kind": "file",
+        "duration": "6:42",
+        "at": "10:38",
+        "text": "Grazie per aver richiamato. Abbiamo rivisto il report del pentest: due problemi sono risolti, l'ultimo aspetta la rotazione delle chiavi. Tyrell vuole la versione definitiva prima di giovedì, quindi Darlene la manda stasera."
+      },
       {
         "title": "Team prodotto",
         "kind": "meeting",
@@ -486,8 +504,6 @@
     "demoLabel": "Dimostrazione: dati di fantasia",
     "statusRecording": "Registrazione",
     "filterAll": "Tutto",
-    "filterMeetings": "Riunioni",
-    "filterDictations": "Dettature",
     "history": "Cronologia",
     "resume": "Riprendi",
     "export": "Esporta",

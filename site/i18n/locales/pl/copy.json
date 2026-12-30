@@ -316,12 +316,22 @@
     "notesText": "Angela odpowiada za komunikację z klientem. Próba na środowisku testowym przeszła. Tyrell musi jeszcze zatwierdzić komunikat o luce.",
     "dictate": "Dyktuj",
     "press": "Naciśnij",
+    "file": "Transkrybuj plik",
+    "fileHint": "Dźwięk WAV, M4A lub MP3",
+    "fileDescription": "Plik jest odczytywany na tym Macu i nigdy nie jest zmieniany. Tekst trafia do historii.",
+    "fileDrop": "Upuść tutaj plik audio",
+    "fileChoose": "lub kliknij, aby go wybrać",
+    "filePreparing": "Przygotowywanie pliku i modelu…",
+    "fileExclusive": "Dyktowanie i spotkania są niedostępne do zakończenia transkrypcji. Możesz zamknąć to okno: postęp pozostanie widoczny na ekranie głównym.",
+    "fileCancel": "Anuluj transkrypcję",
     "meeting": "Rozpocznij spotkanie",
     "meetingHint": "Transkrybuj na żywo z dźwiękiem systemowym",
     "search": "Szukaj transkrypcji i spotkań",
+    "date": "DD.MM.RRRR",
     "upcoming": "Dziś w planie",
     "today": "Dzisiaj",
     "now": "W toku",
+    "next": "Następne",
     "autopaste": "Po zatrzymaniu tekst wklei się w ostatnio używanej aplikacji",
     "decisions": "Decyzje",
     "actionItems": "Zadania",
@@ -355,10 +365,18 @@
       },
       {
         "title": "1:1 z Angelą",
-        "time": "14:30–15:00"
+        "time": "14:30–15:00",
+        "next": true
       }
     ],
     "timeline": [
+      {
+        "title": "Rozmowa z Shamą.m4a",
+        "kind": "file",
+        "duration": "6:42",
+        "at": "10:38",
+        "text": "Dzięki za telefon. Przejrzeliśmy raport z testów penetracyjnych: dwie luki są naprawione, a ostatnia czeka na rotację kluczy. Tyrell chce mieć ostateczną wersję przed czwartkiem, więc Darlene wyśle ją dziś wieczorem."
+      },
       {
         "title": "Spotkanie produktowe",
         "kind": "meeting",
@@ -486,8 +504,6 @@
     "demoLabel": "Demonstracja: dane fikcyjne",
     "statusRecording": "Nagrywanie",
     "filterAll": "Wszystko",
-    "filterMeetings": "Spotkania",
-    "filterDictations": "Dyktowania",
     "history": "Historia",
     "resume": "Wznów",
     "export": "Eksportuj",

@@ -316,12 +316,22 @@
     "notesText": "Angela se encarga de hablar con el cliente. El ensayo en staging salió bien. Falta que Tyrell apruebe el comunicado.",
     "dictate": "Dictar",
     "press": "Pulsa",
+    "file": "Transcribir un archivo",
+    "fileHint": "Audio WAV, M4A o MP3",
+    "fileDescription": "El archivo se lee en este Mac y nunca se modifica. El texto se guarda en tu historial.",
+    "fileDrop": "Suelta aquí un archivo de audio",
+    "fileChoose": "o haz clic para elegir uno",
+    "filePreparing": "Preparando el archivo y el modelo…",
+    "fileExclusive": "El dictado y las reuniones no están disponibles hasta que termine. Puedes cerrar esta ventana: el progreso sigue visible en el inicio.",
+    "fileCancel": "Cancelar la transcripción",
     "meeting": "Iniciar reunión",
     "meetingHint": "En tiempo real, con el audio del sistema",
     "search": "Buscar transcripciones y reuniones",
+    "date": "DD/MM/AAAA",
     "upcoming": "Próximas reuniones de hoy",
     "today": "Hoy",
     "now": "En curso",
+    "next": "A continuación",
     "autopaste": "Se pega automáticamente en tu última app al detener",
     "decisions": "Decisiones",
     "actionItems": "Tareas",
@@ -355,10 +365,18 @@
       },
       {
         "title": "Reunión con Angela",
-        "time": "14:30–15:00"
+        "time": "14:30–15:00",
+        "next": true
       }
     ],
     "timeline": [
+      {
+        "title": "Llamada con Shama.m4a",
+        "kind": "file",
+        "duration": "6:42",
+        "at": "10:38",
+        "text": "Gracias por devolver la llamada. Hemos repasado el informe del pentest: dos fallos están corregidos y el último espera a la rotación de claves. Tyrell quiere la versión final antes del jueves, así que Darlene la enviará esta noche."
+      },
       {
         "title": "Reunión semanal",
         "kind": "meeting",
@@ -486,8 +504,6 @@
     "demoLabel": "Demostración: datos ficticios",
     "statusRecording": "Grabación",
     "filterAll": "Todo",
-    "filterMeetings": "Reuniones",
-    "filterDictations": "Dictados",
     "history": "Historial",
     "resume": "Reanudar",
     "export": "Exportar",
