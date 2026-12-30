@@ -558,6 +558,11 @@
   document.querySelectorAll('[data-mock="file"]').forEach(function (el) { scenes.push(new AudioFile(el)); });
   document.querySelectorAll('[data-mock="overlay"]').forEach(function (el) { scenes.push(new Overlay(el)); });
 
+  if (REDUCED || !("IntersectionObserver" in window)) {
+    scenes.forEach(function (s) { s.still(); });
+    return;
+  }
+
   function reserveAll() {
     scenes.forEach(function (s) { if (s.reserve) s.reserve(); });
   }
@@ -567,17 +572,17 @@
     document.fonts.ready.then(reserveAll).catch(function () {});
   }
 
-  if (REDUCED || !("IntersectionObserver" in window)) {
-    scenes.forEach(function (s) { s.still(); });
-    return;
+  function sync(scene) {
+    if (scene.inView && !document.hidden) scene.play();
+    else scene.stop();
   }
 
   var io = new IntersectionObserver(function (entries) {
     entries.forEach(function (e) {
       var scene = e.target.__scene;
       if (!scene) return;
-      if (e.isIntersecting) scene.play();
-      else scene.stop();
+      scene.inView = e.isIntersecting;
+      sync(scene);
     });
   }, { threshold: 0.25 });
 
@@ -592,7 +597,5 @@
     }, 150);
   });
 
-  document.addEventListener("visibilitychange", function () {
-    scenes.forEach(function (s) { if (document.hidden) s.stop(); });
-  });
+  document.addEventListener("visibilitychange", function () { scenes.forEach(sync); });
 })();

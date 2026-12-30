@@ -214,6 +214,7 @@
 
 /* ─── File: the dialog over the home page ─── */
 .m-row.is-open { flex-wrap: wrap; row-gap: 4px; }
+.m-row.is-open .m-row-title { white-space: normal; }
 .m-row-text {
   flex-basis: 100%; margin: 0; padding-left: 44px;
   font-size: 13px; line-height: 1.6; color: var(--m-t2);
@@ -648,7 +649,12 @@
   .hero-grid .action.is-tall { grid-area: auto; flex-direction: row; align-items: center; min-height: 66px; padding: 10px 13px; }
 }
 
+/* The title of a row matters more than its duration. */
+@media (max-width: 430px) {
+  .m-row:not(.is-open) .m-duration { display: none; }
+}
+
 @media (max-width: 374px) {
-  .m-date-btn { display: none; }
+  .m-date-btn, .m-chev { display: none; }
   .tr-head, .notes-head { flex-wrap: wrap; }
 }
