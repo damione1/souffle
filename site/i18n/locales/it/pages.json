@@ -95,7 +95,7 @@
       {
         "id": "cli",
         "title": "Dettare da uno script o da un'altra app",
-        "body": "Con Soufflé aperto, il comando <code>souffle dictate start</code> avvia una dettatura e restituisce il testo quando la interrompi. È disattivato per impostazione predefinita: attiva <em>Consenti ad altri programmi di avviare una dettatura</em> in Impostazioni, <em>Sistema</em>.",
+        "body": "Con Soufflé aperto, il comando <code>souffle dictate start</code> avvia una dettatura e restituisce il testo quando la interrompi. È disattivato per impostazione predefinita: attiva <em>Consenti ad altri programmi di avviare una dettatura</em> in Impostazioni, <em>Sistema</em>, <em>Riga di comando</em>.",
         "facts": [
           "Il testo va al programma che l'ha chiesto. Non viene né incollato né copiato.",
           "Overlay, dizionario, frammenti vocali e riscrittura funzionano come in ogni dettatura.",

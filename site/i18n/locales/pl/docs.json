@@ -640,10 +640,10 @@
       "h": "Wiersz poleceń bez interfejsu",
       "blocks": [
         {
-          "p": "Program <code>souffle</code> może transkrybować plik, zmierzyć wydajność modelu oraz podsumować lub skrócić zapisane spotkanie bez otwierania aplikacji. Jest częścią pakietu aplikacji i nie trafia do zmiennej <code>PATH</code>, więc wywołuj go pełną ścieżką albo utwórz raz dowiązanie symboliczne."
+          "p": "Program <code>souffle</code> może transkrybować plik, zmierzyć wydajność modelu oraz podsumować lub skrócić zapisane spotkanie bez otwierania aplikacji. Jest częścią pakietu aplikacji. Aby używać go w terminalu, otwórz Ustawienia → System → Wiersz poleceń i kliknij <em>Zainstaluj polecenie</em>: Soufflé doda dowiązanie w <code>/usr/local/bin</code>, a macOS może poprosić o hasło administratora. <em>Odinstaluj</em> usuwa to dowiązanie. Możesz też utworzyć je samodzielnie albo wywoływać program pełną ścieżką."
         },
         {
-          "code": "# Uruchom bezpośrednio\n\"/Applications/Soufflé.app/Contents/MacOS/souffle\" engines list\n\n# Albo udostępnij jako polecenie `souffle`\nln -s \"/Applications/Soufflé.app/Contents/MacOS/souffle\" /usr/local/bin/souffle"
+          "code": "# Albo utwórz dowiązanie samodzielnie\nsudo mkdir -p /usr/local/bin\nsudo ln -s \"/Applications/Soufflé.app/Contents/MacOS/souffle\" /usr/local/bin/\n\n# Albo uruchom pełną ścieżką\n\"/Applications/Soufflé.app/Contents/MacOS/souffle\" engines list"
         },
         {
           "p": "Wywołane przez dowiązanie samo <code>souffle</code> wyświetla listę poleceń. Niepełne polecenie pokazuje, co może po nim nastąpić, a <code>--help</code> po dowolnym poleceniu wyjaśnia, czego ono wymaga, co wypisuje i jakie ma kody wyjścia: ta pomoc wystarczy agentowi AI. Wywołane pełną ścieżką i bez polecenia <strong>otwiera aplikację</strong>."
@@ -753,7 +753,7 @@
           "p": "<code>souffle meeting summarize</code> wypisuje zapisane spotkanie jako JSON (z wcięciami, jeśli nie podano <code>--json</code>). <code>souffle meeting compact</code> wymaga zatrzymanego spotkania. Zwraca aktualną wersję skróconą, jeśli istnieje, a w innym razie ją generuje i w razie potrzeby najpierw pobiera model kompresji (około 713 MB). Wypisuje skrócony tekst, a z opcją <code>--json</code> obiekt z polami <code>text</code>, <code>model</code>, <code>rate</code>, <code>generated_at</code>, <code>is_stale</code>, <code>source_sha256</code> i <code>approx_tokens</code>."
         },
         {
-          "p": "<strong>Dyktowanie z innego programu.</strong> Domyślnie wyłączone: włącz opcję <em>Zezwalaj innym programom na rozpoczynanie dyktowania</em> w oknie Ustawienia, na karcie <em>System</em>. Soufflé musi być otwarte. To dyktowanie jak każde inne, z nakładką, słownikiem, wstawkami głosowymi, wygładzaniem i historią, ale tekst trafia do polecenia: nie jest wklejany ani kopiowany. Skrót i nakładka też je zatrzymują. Gdy polecenie zostanie zamknięte, na przykład przez Ctrl+C, nagrywanie się zatrzymuje, a tekst zostaje w historii. <code>souffle dictate stop</code> i <code>souffle dictate cancel</code> działają tylko na dyktowanie rozpoczęte w ten sposób."
+          "p": "<strong>Dyktowanie z innego programu.</strong> Domyślnie wyłączone: włącz opcję <em>Zezwalaj innym programom na rozpoczynanie dyktowania</em> w oknie Ustawienia, na karcie <em>System</em>, w sekcji <em>Wiersz poleceń</em>. Soufflé musi być otwarte. To dyktowanie jak każde inne, z nakładką, słownikiem, wstawkami głosowymi, wygładzaniem i historią, ale tekst trafia do polecenia: nie jest wklejany ani kopiowany. Skrót i nakładka też je zatrzymują. Gdy polecenie zostanie zamknięte, na przykład przez Ctrl+C, nagrywanie się zatrzymuje, a tekst zostaje w historii. <code>souffle dictate stop</code> i <code>souffle dictate cancel</code> działają tylko na dyktowanie rozpoczęte w ten sposób."
         },
         {
           "code": "souffle dictate start\nsouffle dictate start --app \"Visual Studio Code\"\nsouffle dictate start --json\nsouffle dictate stop\nsouffle dictate cancel"
@@ -882,6 +882,9 @@
       "id": "uninstall",
       "h": "Odinstalowanie",
       "blocks": [
+        {
+          "p": "Jeśli polecenie <code>souffle</code> jest zainstalowane, odinstaluj je przed usunięciem aplikacji: Ustawienia → System → Wiersz poleceń."
+        },
         {
           "p": "Po instalacji przez Homebrew:"
         },

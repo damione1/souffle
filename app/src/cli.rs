@@ -41,7 +41,7 @@ const ROOT_HELP: &str = r#"A dictation, from start to end:
   souffle dictate stop    Ends the dictation, from another terminal or program. The shortcut
                           of Soufflé ends it too.
   Soufflé must be open, with "Let other programs start a dictation" turned on in its
-  Settings, System. Before you run `start` in the background, read the rules in
+  Settings, System, Command line. Before you run `start` in the background, read the rules in
   `souffle dictate start --help`.
 
 More examples:
@@ -60,8 +60,8 @@ it in the background."#;
 
 const START_HELP: &str = r#"Before the first dictation:
   Soufflé must be open: this command never opens it.
-  In Soufflé, open Settings, System, and turn on "Let other programs start a dictation".
-  It is off by default.
+  In Soufflé, open Settings, System, Command line, and turn on
+  "Let other programs start a dictation". It is off by default.
 
 While it runs:
   This command waits until the dictation ends, however long it lasts. Silence does not end
@@ -1646,11 +1646,12 @@ mod tests {
         let labels = include_str!("../souffle-slint/lang/en/LC_MESSAGES/souffle-slint.po");
         let label = "Let other programs start a dictation";
         assert!(labels.contains(&format!("msgstr \"{label}\"")));
+        assert!(labels.contains("msgstr \"COMMAND LINE\""));
         for said in [
             "waits until the dictation ends",
             "printed here, not by `stop`",
             "souffle dictate stop",
-            "Settings, System",
+            "Settings, System, Command line",
             label,
             "\n  0  ",
             "\n  6  Soufflé is already recording, or transcribing",
@@ -1681,7 +1682,12 @@ mod tests {
             assert!(start.contains(&line), "{code:?}: {start}");
         }
         let root = help(Launch::Command, &[]);
-        for said in ["souffle dictate start", "souffle dictate stop", label] {
+        for said in [
+            "souffle dictate start",
+            "souffle dictate stop",
+            "Settings, System, Command line",
+            label,
+        ] {
             assert!(root.contains(said), "{said}: {root}");
         }
     }

@@ -640,10 +640,10 @@
       "h": "Línea de comandos sin interfaz",
       "blocks": [
         {
-          "p": "El binario <code>souffle</code> puede transcribir un archivo, medir el rendimiento de un modelo y resumir o compactar una reunión guardada sin abrir la app. Está dentro del paquete de la app y no se añade a tu <code>PATH</code>, así que ejecútalo con la ruta completa o crea una vez un enlace simbólico."
+          "p": "El binario <code>souffle</code> puede transcribir un archivo, medir el rendimiento de un modelo y resumir o compactar una reunión guardada sin abrir la app. Está dentro del paquete de la app. Para usarlo desde un terminal, abre Ajustes → Sistema → Línea de comandos y pulsa <em>Instalar el comando</em>: Soufflé añade un enlace en <code>/usr/local/bin</code>, y macOS puede pedir una contraseña de administrador. <em>Desinstalar</em> quita ese enlace. También puedes crearlo tú, o ejecutar el binario con la ruta completa."
         },
         {
-          "code": "# Ejecutar directamente\n\"/Applications/Soufflé.app/Contents/MacOS/souffle\" engines list\n\n# O hacerlo disponible como el comando `souffle`\nln -s \"/Applications/Soufflé.app/Contents/MacOS/souffle\" /usr/local/bin/souffle"
+          "code": "# O crear tú el enlace\nsudo mkdir -p /usr/local/bin\nsudo ln -s \"/Applications/Soufflé.app/Contents/MacOS/souffle\" /usr/local/bin/\n\n# O ejecutarlo con la ruta completa\n\"/Applications/Soufflé.app/Contents/MacOS/souffle\" engines list"
         },
         {
           "p": "Si lo llamas mediante el enlace, <code>souffle</code> por sí solo muestra la lista de comandos. Un comando incompleto muestra lo que puede seguir, y <code>--help</code> después de cualquier comando explica qué necesita, qué escribe y sus códigos de salida: esa ayuda le basta a un agente de IA. Si lo llamas con la ruta completa y sin comando, <strong>abre la app</strong>."
@@ -753,7 +753,7 @@
           "p": "<code>souffle meeting summarize</code> imprime la reunión guardada como JSON (con sangría si no se usa <code>--json</code>). <code>souffle meeting compact</code> necesita una reunión detenida. Devuelve la versión compacta actual si existe; si no, la genera, y antes descarga el modelo de compresión si falta (unos 713 MB). Imprime el texto compacto o, con <code>--json</code>, un objeto con <code>text</code>, <code>model</code>, <code>rate</code>, <code>generated_at</code>, <code>is_stale</code>, <code>source_sha256</code> y <code>approx_tokens</code>."
         },
         {
-          "p": "<strong>Dictado desde otro programa.</strong> Desactivado de forma predeterminada: activa <em>Permitir que otros programas inicien un dictado</em> en Ajustes, <em>Sistema</em>. Soufflé debe estar abierto. Es un dictado como cualquier otro, con el panel flotante, el diccionario, los textos rápidos, el pulido y el historial, pero el texto va al comando: ni se pega ni se copia. El atajo y el panel flotante también lo detienen. Si se cierra el comando, por ejemplo con Ctrl+C, la grabación se detiene y el texto queda en el historial. <code>souffle dictate stop</code> y <code>souffle dictate cancel</code> solo actúan sobre un dictado iniciado así."
+          "p": "<strong>Dictado desde otro programa.</strong> Desactivado de forma predeterminada: activa <em>Permitir que otros programas inicien un dictado</em> en Ajustes, <em>Sistema</em>, <em>Línea de comandos</em>. Soufflé debe estar abierto. Es un dictado como cualquier otro, con el panel flotante, el diccionario, los textos rápidos, el pulido y el historial, pero el texto va al comando: ni se pega ni se copia. El atajo y el panel flotante también lo detienen. Si se cierra el comando, por ejemplo con Ctrl+C, la grabación se detiene y el texto queda en el historial. <code>souffle dictate stop</code> y <code>souffle dictate cancel</code> solo actúan sobre un dictado iniciado así."
         },
         {
           "code": "souffle dictate start\nsouffle dictate start --app \"Visual Studio Code\"\nsouffle dictate start --json\nsouffle dictate stop\nsouffle dictate cancel"
@@ -882,6 +882,9 @@
       "id": "uninstall",
       "h": "Desinstalar",
       "blocks": [
+        {
+          "p": "Si instalaste el comando <code>souffle</code>, desinstálalo en Ajustes → Sistema → Línea de comandos antes de eliminar la app."
+        },
         {
           "p": "Si la instalaste con Homebrew:"
         },

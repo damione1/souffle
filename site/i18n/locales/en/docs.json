@@ -640,10 +640,10 @@
       "h": "Headless CLI",
       "blocks": [
         {
-          "p": "The <code>souffle</code> binary can transcribe a file, benchmark a model, and summarize or compact a stored meeting without opening the app. It ships inside the app bundle and is not added to your <code>PATH</code>, so invoke it by full path or symlink it once."
+          "p": "The <code>souffle</code> binary can transcribe a file, benchmark a model, and summarize or compact a stored meeting without opening the app. It ships inside the app bundle. To use it from a terminal, open Settings → System → Command line and press <em>Install the command</em>: Soufflé adds a link in <code>/usr/local/bin</code>, and macOS may ask for an administrator password. <em>Uninstall</em> removes that link. You can also create it yourself, or call the binary by its full path."
         },
         {
-          "code": "# Run directly\n\"/Applications/Soufflé.app/Contents/MacOS/souffle\" engines list\n\n# Or expose it as a `souffle` command\nln -s \"/Applications/Soufflé.app/Contents/MacOS/souffle\" /usr/local/bin/souffle"
+          "code": "# Or create the link yourself\nsudo mkdir -p /usr/local/bin\nsudo ln -s \"/Applications/Soufflé.app/Contents/MacOS/souffle\" /usr/local/bin/\n\n# Or run it by its full path\n\"/Applications/Soufflé.app/Contents/MacOS/souffle\" engines list"
         },
         {
           "p": "Called through the link, <code>souffle</code> alone lists the commands. An incomplete command lists what can follow it, and <code>--help</code> after any command explains what it needs, what it prints and its exit codes: that help is enough for an AI agent. Called by its full path without a command, it <strong>opens the app</strong>."
@@ -753,7 +753,7 @@
           "p": "<code>souffle meeting summarize</code> prints the saved meeting as JSON (indented without <code>--json</code>). <code>souffle meeting compact</code> needs a stopped meeting. It returns the current compact if there is one, otherwise it generates it, downloading the compression model first if missing (about 713 MB). It prints the compact text, or with <code>--json</code> an object with <code>text</code>, <code>model</code>, <code>rate</code>, <code>generated_at</code>, <code>is_stale</code>, <code>source_sha256</code> and <code>approx_tokens</code>."
         },
         {
-          "p": "<strong>Dictation from another program.</strong> Off by default: turn on <em>Let other programs start a dictation</em> in Settings, <em>System</em>. Soufflé must be open. The dictation is like any other, with the overlay, the dictionary, the snippets, the polish and the history, but the text goes to the command: it is neither pasted nor copied. The shortcut and the overlay stop it too. If the command is closed, with Ctrl+C for example, the recording stops and the text stays in the history. <code>souffle dictate stop</code> and <code>souffle dictate cancel</code> only act on a dictation started this way."
+          "p": "<strong>Dictation from another program.</strong> Off by default: turn on <em>Let other programs start a dictation</em> in Settings, <em>System</em>, <em>Command line</em>. Soufflé must be open. The dictation is like any other, with the overlay, the dictionary, the snippets, the polish and the history, but the text goes to the command: it is neither pasted nor copied. The shortcut and the overlay stop it too. If the command is closed, with Ctrl+C for example, the recording stops and the text stays in the history. <code>souffle dictate stop</code> and <code>souffle dictate cancel</code> only act on a dictation started this way."
         },
         {
           "code": "souffle dictate start\nsouffle dictate start --app \"Visual Studio Code\"\nsouffle dictate start --json\nsouffle dictate stop\nsouffle dictate cancel"
@@ -882,6 +882,9 @@
       "id": "uninstall",
       "h": "Uninstall",
       "blocks": [
+        {
+          "p": "If you installed the <code>souffle</code> command, uninstall it under Settings → System → Command line before you delete the app."
+        },
         {
           "p": "Installed with Homebrew:"
         },

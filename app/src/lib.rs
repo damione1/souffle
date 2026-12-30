@@ -9,6 +9,7 @@ pub mod bootstrap;
 pub mod calendar;
 pub mod cli;
 pub mod clipboard;
+pub mod command_link;
 pub mod commands;
 pub mod constants;
 pub mod db;

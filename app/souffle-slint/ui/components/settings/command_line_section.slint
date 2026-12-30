@@ -1,0 +1,72 @@
+import { AppText, Typography } from "@typography";
+import { FieldSetAppearance, ChoiceLabelPosition, ControlWidth, KitSwitch, Ownership, KitFieldSet, KitThemeContext, KitThemes } from "@kit";
+import { CommandLineUi } from "../../command_line.slint";
+import { Theme } from "../../theme.slint";
+import { CompactButton, SettingsFieldRow } from "../app_controls.slint";
+
+export component CommandLineSection inherits KitFieldSet {
+    // The page of this card is on screen.
+    in property <bool> shown;
+    in property <bool> external-dictation-enabled;
+
+    callback external-dictation-enabled-changed(bool);
+
+    theme: KitThemeContext.current;
+    legend: @tr("settings.commandLine.title");
+    appearance: FieldSetAppearance.card;
+
+    init => { if root.shown { CommandLineUi.refresh-requested(); } }
+    changed shown => { if root.shown { CommandLineUi.refresh-requested(); } }
+
+    if CommandLineUi.has-action: SettingsFieldRow {
+        focus-requested => { command-button.take-focus(); }
+        private property <bool> control-focused: command-button.has-focus;
+        changed control-focused => {
+            if self.control-focused { self.ensure-visible(KitThemes.scroll-behavior(self.theme)); }
+        }
+        label: @tr("settings.commandLine.command");
+        description: CommandLineUi.description();
+
+        command-button := CompactButton {
+            text: CommandLineUi.action-label(CommandLineUi.action());
+            disabled: CommandLineUi.busy;
+            activated => { CommandLineUi.action-requested(CommandLineUi.action()); }
+        }
+    }
+    if !CommandLineUi.has-action: SettingsFieldRow {
+        label: @tr("settings.commandLine.command");
+        description: CommandLineUi.description();
+    }
+
+    if CommandLineUi.error != "": VerticalLayout {
+        padding-left: 20px;
+        padding-right: 20px;
+        padding-bottom: 12px;
+        AppText {
+            text: CommandLineUi.error;
+            color: Theme.danger;
+            typography: Typography.small;
+            wrap: word-wrap;
+        }
+    }
+
+    SettingsFieldRow {
+        focus-requested => { external-dictation-switch.take-focus(); }
+        private property <bool> control-focused: external-dictation-switch.has-focus;
+        changed control-focused => {
+            if self.control-focused { self.ensure-visible(KitThemes.scroll-behavior(self.theme)); }
+        }
+        label: @tr("settings.externalDictation.allow");
+        description: @tr("settings.externalDictation.description");
+
+        external-dictation-switch := KitSwitch {
+            label-position: ChoiceLabelPosition.start;
+            padding-inline: 0px;
+            ownership: Ownership.controlled;
+            control-width: ControlWidth.intrinsic;
+            accessible-label: @tr("settings.externalDictation.allow");
+            checked: root.external-dictation-enabled;
+            toggled(new) => { root.external-dictation-enabled-changed(new); }
+        }
+    }
+}

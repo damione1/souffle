@@ -1240,6 +1240,44 @@ fn settings(window: &MainWindow) {
         "{\n  \"souffle\": { \"command\": \"souffle-mcp\" }\n}".into(),
     );
     window.set_settings_mcp_claude_code_command("claude mcp add souffle -- souffle-mcp".into());
+    command_line(window);
+}
+
+/// SOU276_COMMAND=absent|installed|other-copy|gone|broken|taken|unreadable
+/// |temporary|other-copy-temporary|busy|error|refused.
+fn command_line(window: &MainWindow) {
+    let ui = window.global::<CommandLineUi>();
+    let wanted = std::env::var("SOU276_COMMAND").unwrap_or_default();
+    let (state, detail) = match wanted.as_str() {
+        "installed" => (CommandLinkState::Installed, ""),
+        "other-copy" | "other-copy-temporary" => (
+            CommandLinkState::OtherCopy,
+            "/Applications/Soufflé Nightly.app",
+        ),
+        "gone" => (
+            CommandLinkState::Gone,
+            "/Applications/Soufflé Nightly 0.22.0.app",
+        ),
+        "broken" => (CommandLinkState::Broken, "/opt/tools/souffle"),
+        "taken" => (CommandLinkState::Taken, ""),
+        "unreadable" => (
+            CommandLinkState::Unreadable,
+            "Permission denied (os error 13)",
+        ),
+        _ => (CommandLinkState::Absent, ""),
+    };
+    ui.set_state(state);
+    ui.set_detail(detail.into());
+    ui.set_temporary(wanted.ends_with("temporary"));
+    ui.set_busy(wanted == "busy");
+    if wanted == "error" {
+        let failed = souffle_slint::failures::UserAction::ChangeCommand;
+        ui.set_error(failed.failed("ln: /usr/local/bin/souffle: Read-only file system"));
+    }
+    if wanted == "refused" {
+        let messages = &souffle_lib::i18n::current().strings().messages;
+        ui.set_error(messages.command_change_folder.into());
+    }
 }
 
 const LONG_SUGGESTION_ROWS: i64 = 12;

@@ -13,6 +13,9 @@ mod action_guards;
 mod app_branch_ui;
 mod audio_player;
 mod audio_ui;
+#[cfg(test)]
+mod command_link_tests;
+mod command_link_ui;
 mod command_shortcut;
 mod data_ui;
 mod detail_edit;
@@ -91,6 +94,7 @@ use slint::Model;
 use souffle_lib::app_events::{DictationFailure, PillHoldKind};
 use souffle_lib::audio::AudioInputDevice;
 use souffle_lib::calendar::{CalendarEvent, TodayCalendar};
+use souffle_lib::command_link::CommandLink;
 use souffle_lib::commands::{
     DictationDrain, FILE_TRANSCRIPTION_RUNNING, PolishedDictation, SettingsSaveOutcome,
 };
@@ -8339,6 +8343,8 @@ fn main() {
         live_state,
         Arc::new(dictation_output::SystemOutput),
     );
+    let double_click = Duration::from_secs_f64(objc2_app_kit::NSEvent::doubleClickInterval());
+    command_link_ui::wire(&window, CommandLink::of_this_app(), double_click);
     // The home reminder counts the words to review.
     window.invoke_settings_dictionary_reload_requested();
     let startup_app_handle = handle.clone();

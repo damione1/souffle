@@ -640,10 +640,10 @@
       "h": "Ligne de commande",
       "blocks": [
         {
-          "p": "Le binaire <code>souffle</code> peut transcrire un fichier, mesurer les performances d'un modèle, et résumer ou compacter une réunion enregistrée sans ouvrir l'app. Il est livré à l'intérieur du bundle et n'est pas ajouté à votre <code>PATH</code> : appelez-le par son chemin complet, ou faites-en un lien symbolique une bonne fois."
+          "p": "Le binaire <code>souffle</code> peut transcrire un fichier, mesurer les performances d'un modèle, et résumer ou compacter une réunion enregistrée sans ouvrir l'app. Il est livré à l'intérieur du bundle. Pour l'utiliser depuis un terminal, ouvrez Paramètres → Système → Ligne de commande et cliquez sur <em>Installer la commande</em> : Soufflé ajoute un lien dans <code>/usr/local/bin</code>, et macOS peut demander un mot de passe d'administrateur. <em>Désinstaller</em> retire ce lien. Vous pouvez aussi le créer vous-même, ou appeler le binaire par son chemin complet."
         },
         {
-          "code": "# Appel direct\n\"/Applications/Soufflé.app/Contents/MacOS/souffle\" engines list\n\n# Ou en faire une commande `souffle`\nln -s \"/Applications/Soufflé.app/Contents/MacOS/souffle\" /usr/local/bin/souffle"
+          "code": "# Ou créer le lien vous-même\nsudo mkdir -p /usr/local/bin\nsudo ln -s \"/Applications/Soufflé.app/Contents/MacOS/souffle\" /usr/local/bin/\n\n# Ou l'appeler par son chemin complet\n\"/Applications/Soufflé.app/Contents/MacOS/souffle\" engines list"
         },
         {
           "p": "Appelé par le lien, <code>souffle</code> seul liste les commandes. Une commande incomplète liste ce qui peut suivre, et <code>--help</code> après n'importe quelle commande explique ce qu'il lui faut, ce qu'elle écrit et ses codes de sortie : cette aide suffit à un agent IA. Appelé par son chemin complet sans commande, il <strong>ouvre l'app</strong>."
@@ -753,7 +753,7 @@
           "p": "<code>souffle meeting summarize</code> affiche la réunion enregistrée en JSON (indenté sans <code>--json</code>). <code>souffle meeting compact</code> demande une réunion arrêtée. Il renvoie le compact à jour s'il existe, sinon il le génère, en téléchargeant d'abord le modèle de compression s'il manque (environ 713 Mo). Il affiche le texte compact, ou avec <code>--json</code> un objet avec <code>text</code>, <code>model</code>, <code>rate</code>, <code>generated_at</code>, <code>is_stale</code>, <code>source_sha256</code> et <code>approx_tokens</code>."
         },
         {
-          "p": "<strong>Dictée depuis un autre programme.</strong> Désactivée par défaut : activez <em>Autoriser d'autres programmes à lancer une dictée</em> dans Paramètres, <em>Système</em>. Soufflé doit être ouvert. C'est une dictée comme une autre, avec le bandeau, le dictionnaire, les extraits vocaux, la retouche et l'historique, mais le texte va à la commande : il n'est ni collé ni copié. Le raccourci et le bandeau l'arrêtent aussi. Si la commande est fermée, avec Ctrl+C par exemple, l'enregistrement s'arrête et le texte reste dans l'historique. <code>souffle dictate stop</code> et <code>souffle dictate cancel</code> n'agissent que sur une dictée lancée ainsi."
+          "p": "<strong>Dictée depuis un autre programme.</strong> Désactivée par défaut : activez <em>Autoriser d'autres programmes à lancer une dictée</em> dans Paramètres, <em>Système</em>, <em>Ligne de commande</em>. Soufflé doit être ouvert. C'est une dictée comme une autre, avec le bandeau, le dictionnaire, les extraits vocaux, la retouche et l'historique, mais le texte va à la commande : il n'est ni collé ni copié. Le raccourci et le bandeau l'arrêtent aussi. Si la commande est fermée, avec Ctrl+C par exemple, l'enregistrement s'arrête et le texte reste dans l'historique. <code>souffle dictate stop</code> et <code>souffle dictate cancel</code> n'agissent que sur une dictée lancée ainsi."
         },
         {
           "code": "souffle dictate start\nsouffle dictate start --app \"Visual Studio Code\"\nsouffle dictate start --json\nsouffle dictate stop\nsouffle dictate cancel"
@@ -882,6 +882,9 @@
       "id": "uninstall",
       "h": "Désinstallation",
       "blocks": [
+        {
+          "p": "Si vous avez installé la commande <code>souffle</code>, désinstallez-la sous Paramètres → Système → Ligne de commande avant de supprimer l'app."
+        },
         {
           "p": "Installé avec Homebrew :"
         },

@@ -3433,15 +3433,66 @@ msgstr "Controleer de macOS-toestemmingen opnieuw als plakken of opnemen niet me
 msgid "settings.permissions.check"
 msgstr "Controleer toestemmingen"
 
-#: ui/components/settings/external_dictation_section.slint:10
-msgid "settings.externalDictation.title"
-msgstr "ANDERE PROGRAMMA’S"
+#: ui/components/settings/command_line_section.slint:15
+msgid "settings.commandLine.title"
+msgstr "OPDRACHTREGEL"
 
-#: ui/components/settings/external_dictation_section.slint:19
+#: ui/components/settings/command_line_section.slint:27
+#: ui/components/settings/command_line_section.slint:37
+msgid "settings.commandLine.command"
+msgstr "De opdracht souffle"
+
+#: ui/command_line.slint:30
+msgid "settings.commandLine.uninstall"
+msgstr "Verwijder"
+
+#: ui/command_line.slint:31
+msgid "settings.commandLine.replace"
+msgstr "Vervang"
+
+#: ui/command_line.slint:32
+msgid "settings.commandLine.install"
+msgstr "Installeer de opdracht"
+
+#: ui/command_line.slint:36
+msgid "settings.commandLine.installed"
+msgstr "Geïnstalleerd. Typ souffle in een nieuwe terminal om te zien wat de opdracht kan."
+
+#: ui/command_line.slint:37
+msgid "settings.commandLine.broken"
+msgstr "/usr/local/bin/souffle is een link naar iets dat niet meer bestaat: {}. Soufflé laat die ongemoeid. Verwijder de link zelf om de opdracht te installeren."
+
+#: ui/command_line.slint:38
+msgid "settings.commandLine.taken"
+msgstr "/usr/local/bin/souffle bestaat al en is geen link naar Soufflé. Soufflé laat dit ongemoeid. Verwijder het zelf om de opdracht te installeren."
+
+#: ui/command_line.slint:39
+msgid "settings.commandLine.unreadable"
+msgstr "/usr/local/bin/souffle kan niet worden gelezen: {}"
+
+#: ui/command_line.slint:41
+msgid "settings.commandLine.gone"
+msgstr "De opdracht leidt naar een kopie van Soufflé die niet meer bestaat: {}"
+
+#: ui/command_line.slint:41
+msgid "settings.commandLine.otherCopy"
+msgstr "De opdracht leidt naar een andere kopie van Soufflé: {}"
+
+#: ui/command_line.slint:42
+#: ui/command_line.slint:44
+msgid "settings.commandLine.temporary"
+msgstr "Soufflé draait vanaf de schijfkopie of vanuit een tijdelijke kopie van macOS. Verplaats de app naar de map Programma’s en open die daar om de opdracht te installeren."
+
+#: ui/command_line.slint:44
+msgid "settings.commandLine.absent"
+msgstr "Voegt souffle toe aan je terminal, met een link in /usr/local/bin. macOS vraagt mogelijk om een beheerderswachtwoord."
+
+#: ui/components/settings/command_line_section.slint:59
+#: ui/components/settings/command_line_section.slint:67
 msgid "settings.externalDictation.allow"
 msgstr "Andere programma’s een dictaat laten starten"
 
-#: ui/components/settings/external_dictation_section.slint:20
+#: ui/components/settings/command_line_section.slint:60
 msgid "settings.externalDictation.description"
 msgstr "Een script of een andere app kan met de opdracht souffle een dictaat starten, stoppen en annuleren. Die krijgt de tekst, die niet wordt geplakt."
 

@@ -106,12 +106,17 @@ pub(crate) fn settle() {
         .expect("no test window");
     for _ in 0..8 {
         CLOCK.with(|clock| clock.set(clock.get() + 100));
-        while let Some(event) = EVENTS.with(|events| events.1.try_recv().ok()) {
-            event();
-        }
-        slint::platform::update_timers_and_animations();
+        run_events();
         crate::test_frames::draw(&window);
     }
+}
+
+/// Runs what waits for the event loop, at the time it is for the window.
+pub(crate) fn run_events() {
+    while let Some(event) = EVENTS.with(|events| events.1.try_recv().ok()) {
+        event();
+    }
+    slint::platform::update_timers_and_animations();
 }
 
 /// Lets `time` pass for the timers of the window.
@@ -168,6 +173,12 @@ fn centre(element: &ElementHandle) -> LogicalPosition {
 }
 
 pub(crate) fn click(window: &MainWindow, element: &ElementHandle) {
+    tap(window, element);
+    settle();
+}
+
+/// A click after which no time passes.
+pub(crate) fn tap(window: &MainWindow, element: &ElementHandle) {
     let position = centre(element);
     for event in [
         WindowEvent::PointerMoved { position },
@@ -182,7 +193,6 @@ pub(crate) fn click(window: &MainWindow, element: &ElementHandle) {
     ] {
         window.window().dispatch_event(event);
     }
-    settle();
 }
 
 pub(crate) fn press(window: &MainWindow, key: impl Into<slint::SharedString>) {

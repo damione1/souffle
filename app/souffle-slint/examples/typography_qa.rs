@@ -23,6 +23,7 @@
 //! SOU276_HISTORY_DAYS=<n> (home), SOU276_COMPACT_LINES=<n> (detail),
 //! SOU276_FILE_WORDS=<n> (file-home-text),
 //! SOU276_DICTATION_WORDS=<n> (dictation, streamed).
+//! SOU276_COMMAND=<state> (settings-system, the command line section).
 //! SOU276_SCROLL_BENCH=1 scrolls that list and prints the cost of each step
 //! (typography_qa/scroll_bench.rs): SOU276_SCROLL_BENCH_FRAMES=<steps a pass>,
 //! SOU276_SCROLL_BENCH_INTERVAL_MS=<ms>, SOU276_SCROLL_BENCH_WHEEL=1 (wheel
@@ -220,6 +221,7 @@ fn main() {
     souffle_lib::native::appearance::apply_resolved(dark);
     let window = settings_kit::new_window().unwrap();
     slint::select_bundled_translation(&lang).unwrap();
+    souffle_lib::i18n::remember(&lang);
     window.global::<SettingsOptions>().invoke_localize();
     let proof = typography::initialize(&window).unwrap();
     for row in proof {

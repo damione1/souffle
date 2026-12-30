@@ -3444,15 +3444,66 @@ msgstr "Проверьте разрешения macOS ещё раз, если в
 msgid "settings.permissions.check"
 msgstr "Проверить разрешения"
 
-#: ui/components/settings/external_dictation_section.slint:10
-msgid "settings.externalDictation.title"
-msgstr "ДРУГИЕ ПРОГРАММЫ"
+#: ui/components/settings/command_line_section.slint:15
+msgid "settings.commandLine.title"
+msgstr "КОМАНДНАЯ СТРОКА"
 
-#: ui/components/settings/external_dictation_section.slint:19
+#: ui/components/settings/command_line_section.slint:27
+#: ui/components/settings/command_line_section.slint:37
+msgid "settings.commandLine.command"
+msgstr "Команда souffle"
+
+#: ui/command_line.slint:30
+msgid "settings.commandLine.uninstall"
+msgstr "Удалить"
+
+#: ui/command_line.slint:31
+msgid "settings.commandLine.replace"
+msgstr "Заменить"
+
+#: ui/command_line.slint:32
+msgid "settings.commandLine.install"
+msgstr "Установить команду"
+
+#: ui/command_line.slint:36
+msgid "settings.commandLine.installed"
+msgstr "Установлено. Введите souffle в новом окне терминала, чтобы увидеть, что умеет команда."
+
+#: ui/command_line.slint:37
+msgid "settings.commandLine.broken"
+msgstr "/usr/local/bin/souffle является ссылкой на то, чего больше нет: {}. Soufflé её не изменяет. Удалите её самостоятельно, чтобы установить команду."
+
+#: ui/command_line.slint:38
+msgid "settings.commandLine.taken"
+msgstr "/usr/local/bin/souffle уже существует и не является ссылкой на Soufflé. Soufflé ничего здесь не изменяет. Удалите этот объект самостоятельно, чтобы установить команду."
+
+#: ui/command_line.slint:39
+msgid "settings.commandLine.unreadable"
+msgstr "Не удаётся прочитать /usr/local/bin/souffle: {}"
+
+#: ui/command_line.slint:41
+msgid "settings.commandLine.gone"
+msgstr "Команда ведёт к копии Soufflé, которой больше нет: {}"
+
+#: ui/command_line.slint:41
+msgid "settings.commandLine.otherCopy"
+msgstr "Команда ведёт к другой копии Soufflé: {}"
+
+#: ui/command_line.slint:42
+#: ui/command_line.slint:44
+msgid "settings.commandLine.temporary"
+msgstr "Soufflé запущен с образа диска или из временной копии, созданной macOS. Переместите приложение в папку «Программы» и откройте его оттуда, чтобы установить команду."
+
+#: ui/command_line.slint:44
+msgid "settings.commandLine.absent"
+msgstr "Добавляет souffle в терминал через ссылку в /usr/local/bin. macOS может запросить пароль администратора."
+
+#: ui/components/settings/command_line_section.slint:59
+#: ui/components/settings/command_line_section.slint:67
 msgid "settings.externalDictation.allow"
 msgstr "Разрешить другим программам начинать диктовку"
 
-#: ui/components/settings/external_dictation_section.slint:20
+#: ui/components/settings/command_line_section.slint:60
 msgid "settings.externalDictation.description"
 msgstr "Скрипт или другое приложение может начать, остановить и отменить диктовку командой souffle. Текст получает эта программа, и он не вставляется."
 
