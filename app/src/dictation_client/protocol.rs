@@ -100,6 +100,25 @@ pub enum ErrorCode {
 }
 
 impl ErrorCode {
+    pub(crate) const ALL: [Self; 8] = [
+        Self::Failed,
+        Self::NotRunning,
+        Self::TooOld,
+        Self::NotAllowed,
+        Self::Busy,
+        Self::Cancelled,
+        Self::NothingHeard,
+        Self::Interrupted,
+    ];
+
+    /// Those a stop or a cancel can end with.
+    pub(crate) const OF_A_REQUEST: [Self; 4] = [
+        Self::Failed,
+        Self::NotRunning,
+        Self::TooOld,
+        Self::NotAllowed,
+    ];
+
     pub(crate) const fn exit_status(self) -> i32 {
         match self {
             Self::Failed => 1,
@@ -113,7 +132,7 @@ impl ErrorCode {
         }
     }
 
-    const fn explanation(self) -> &'static str {
+    pub(super) const fn explanation(self) -> &'static str {
         match self {
             Self::Failed => "The dictation failed. Soufflé may say more in its window.",
             Self::NotRunning => "Soufflé is not running. Open it, then try again.",
@@ -385,7 +404,7 @@ mod tests {
 
     #[test]
     fn the_codes_and_exit_statuses_programs_rely_on() {
-        for (code, name, exit_status) in [
+        let relied_on = [
             (ErrorCode::Failed, "failed", 1),
             (ErrorCode::NotRunning, "not_running", 3),
             (ErrorCode::TooOld, "too_old", 4),
@@ -394,7 +413,9 @@ mod tests {
             (ErrorCode::Cancelled, "cancelled", 7),
             (ErrorCode::NothingHeard, "nothing_heard", 8),
             (ErrorCode::Interrupted, "interrupted", 9),
-        ] {
+        ];
+        assert_eq!(relied_on.map(|(code, ..)| code), ErrorCode::ALL);
+        for (code, name, exit_status) in relied_on {
             assert_eq!(code.exit_status(), exit_status, "{name}");
             let sent = value(&failure(None, &code.into()));
             assert_eq!(sent["error"]["data"]["code"], name);

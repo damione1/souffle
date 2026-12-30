@@ -1,5 +1,5 @@
-//! `souffle --dictate`, `--dictate-stop` and `--dictate-cancel`: ask the
-//! running app, never open it.
+//! `souffle dictate start`, `stop` and `cancel`: ask the running app, never
+//! open it.
 
 use std::io::{BufRead, BufReader, Error, ErrorKind, Read, Write};
 use std::os::unix::net::UnixStream;
@@ -97,6 +97,21 @@ pub(crate) fn run(
         Ok(()) => 0,
         Err(error) => report(&error, format, out, err),
     }
+}
+
+/// For the help of the commands.
+pub(crate) fn exit_codes(success: &str, errors: &[ErrorCode]) -> String {
+    let mut text = format!("Exit codes:\n  0  {success}");
+    for error in errors {
+        // The message of a busy app says which of the two it is.
+        let explanation = if *error == ErrorCode::Busy {
+            "Soufflé is already recording, or transcribing an audio file."
+        } else {
+            error.explanation()
+        };
+        text += &format!("\n  {}  {explanation}", error.exit_status());
+    }
+    text + "\nA wrong command line also ends with 1."
 }
 
 /// Also for what the command line parser refuses.

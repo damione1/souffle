@@ -643,65 +643,65 @@
           "p": "The <code>souffle</code> binary can transcribe a file, benchmark a model, and summarize or compact a stored meeting without opening the app. It ships inside the app bundle and is not added to your <code>PATH</code>, so invoke it by full path or symlink it once."
         },
         {
-          "code": "# Run directly\n\"/Applications/Soufflé.app/Contents/MacOS/souffle\" --list-engines\n\n# Or expose it as a `souffle` command\nln -s \"/Applications/Soufflé.app/Contents/MacOS/souffle\" /usr/local/bin/souffle"
+          "code": "# Run directly\n\"/Applications/Soufflé.app/Contents/MacOS/souffle\" engines list\n\n# Or expose it as a `souffle` command\nln -s \"/Applications/Soufflé.app/Contents/MacOS/souffle\" /usr/local/bin/souffle"
         },
         {
-          "p": "It runs headless only when the command line contains one of the nine actions below. Anything else <strong>opens the app</strong>, including a bare <code>souffle --help</code> or an unknown flag on its own. To print the help, add an action: <code>souffle --list-engines --help</code>. There are no subcommands and no <code>--version</code>."
+          "p": "Called through the link, <code>souffle</code> alone lists the commands. An incomplete command lists what can follow it, and <code>--help</code> after any command explains what it needs, what it prints and its exit codes: that help is enough for an AI agent. Called by its full path without a command, it <strong>opens the app</strong>."
         },
         {
           "table": [
             [
-              "<code>--list-engines</code>",
-              "List the engine ids and labels."
-            ],
-            [
-              "<code>--list-models</code>",
-              "List every engine, model and backend combination with its install status."
-            ],
-            [
-              "<code>--transcribe-file &lt;WAV&gt;</code>",
-              "Transcribe a WAV file and print the text."
-            ],
-            [
-              "<code>--summarize-meeting &lt;ID&gt;</code>",
-              "Summarize a stored meeting, save the summary with it and print the meeting."
-            ],
-            [
-              "<code>--compact-meeting &lt;ID&gt;</code>",
-              "Save and print a compact transcript of a stopped meeting (experimental)."
-            ],
-            [
-              "<code>--aec-replay &lt;WAV&gt;</code>",
-              "Developer tool for echo cancellation. Replays a lossless stereo float32 48 kHz recording (microphone left, system audio right) and always prints JSON metrics. The app writes such a file only when started with <code>SOUFFLE_AEC_DIAGNOSTIC=1</code> while meeting audio retention is on."
-            ],
-            [
-              "<code>--dictate</code>",
+              "<code>souffle dictate start</code>",
               "Dictate through the running app and print the text."
             ],
             [
-              "<code>--dictate-stop</code>",
+              "<code>souffle dictate stop</code>",
               "Stop that dictation: its text goes to the command that started it."
             ],
             [
-              "<code>--dictate-cancel</code>",
+              "<code>souffle dictate cancel</code>",
               "Cancel that dictation: its text is lost."
+            ],
+            [
+              "<code>souffle transcribe &lt;WAV&gt;</code>",
+              "Transcribe a WAV file and print the text."
+            ],
+            [
+              "<code>souffle meeting summarize &lt;ID&gt;</code>",
+              "Summarize a stored meeting, save the summary with it and print the meeting."
+            ],
+            [
+              "<code>souffle meeting compact &lt;ID&gt;</code>",
+              "Save and print a compact transcript of a stopped meeting (experimental)."
+            ],
+            [
+              "<code>souffle models list</code>",
+              "List every engine, model and backend combination with its install status."
+            ],
+            [
+              "<code>souffle engines list</code>",
+              "List the engine ids and labels."
+            ],
+            [
+              "<code>souffle --aec-replay &lt;WAV&gt;</code>",
+              "Developer tool for echo cancellation. Replays a lossless stereo float32 48 kHz recording (microphone left, system audio right) and always prints JSON metrics. The app writes such a file only when started with <code>SOUFFLE_AEC_DIAGNOSTIC=1</code> while meeting audio retention is on."
             ]
           ]
         },
         {
-          "p": "<code>--compact-meeting</code> and <code>--summarize-meeting</code> cannot be combined with each other or with any other action. <code>--aec-replay</code> cannot be combined with <code>--transcribe-file</code> or a list. If both lists are given, <code>--list-engines</code> wins, and a list takes precedence over <code>--transcribe-file</code>. An option that does not apply to the action is ignored, except <code>--app</code>, which is refused without <code>--dictate</code>."
+          "p": "Each command only accepts its own options. The options of earlier versions, <code>--transcribe-file</code>, <code>--summarize-meeting</code>, <code>--compact-meeting</code>, <code>--list-models</code> and <code>--list-engines</code>, still work, but the help no longer lists them."
         },
         {
           "p": "<strong>Transcription.</strong> The WAV must be mono, 16-bit PCM or 32-bit float; any sample rate is resampled. Convert other sources first, for example with <code>ffmpeg -i input.m4a -ac 1 output.wav</code>. The speech model must already be downloaded. The text is the engine's own output, without the app's dictionary or filler filters."
         },
         {
-          "code": "souffle --list-models --json\nsouffle --transcribe-file audio.wav\nsouffle --transcribe-file audio.wav --json\nsouffle --transcribe-file audio.wav --engine whisper --repeat 5"
+          "code": "souffle models list --json\nsouffle transcribe audio.wav\nsouffle transcribe audio.wav --json\nsouffle transcribe audio.wav --engine whisper --repeat 5"
         },
         {
           "table": [
             [
               "<code>--engine, --model, --backend</code>",
-              "Ids from <code>--list-engines</code> and <code>--list-models</code>. Without any of them, the model selected in the app is used (the default model, with a warning, if the settings cannot be read). With any of them, the saved selection is ignored: the engine defaults to <code>whisper</code>, the model to the engine's first one, the backend to the recommended one."
+              "Ids from <code>souffle engines list</code> and <code>souffle models list</code>. Without any of them, the model selected in the app is used (the default model, with a warning, if the settings cannot be read). With any of them, the saved selection is ignored: the engine defaults to <code>cohere</code>, the model to the engine's first one, the backend to the recommended one."
             ],
             [
               "<code>--repeat N</code>",
@@ -723,7 +723,7 @@
           "p": "<strong>Meeting actions.</strong> Meeting ids come from the MCP tool <code>list_meetings</code>. Both actions are experimental and work whether or not Summarization is enabled in the app. Overrides apply to one run and are not saved."
         },
         {
-          "code": "souffle --summarize-meeting MEETING_ID\nsouffle --summarize-meeting MEETING_ID --summary-provider ollama --json\nsouffle --summarize-meeting MEETING_ID --summary-model qwen2.5:7b --summary-compression on\nsouffle --compact-meeting MEETING_ID --json\nsouffle --summarize-meeting MEETING_ID --database /path/to/copy.db"
+          "code": "souffle meeting summarize MEETING_ID\nsouffle meeting summarize MEETING_ID --summary-provider ollama --json\nsouffle meeting summarize MEETING_ID --summary-model qwen2.5:7b --summary-compression on\nsouffle meeting compact MEETING_ID --json\nsouffle meeting summarize MEETING_ID --database /path/to/copy.db"
         },
         {
           "table": [
@@ -750,19 +750,19 @@
           ]
         },
         {
-          "p": "<code>--summarize-meeting</code> prints the saved meeting as JSON (indented without <code>--json</code>). <code>--compact-meeting</code> needs a stopped meeting. It returns the current compact if there is one, otherwise it generates it, downloading the compression model first if missing (about 713 MB). It prints the compact text, or with <code>--json</code> an object with <code>text</code>, <code>model</code>, <code>rate</code>, <code>generated_at</code>, <code>is_stale</code>, <code>source_sha256</code> and <code>approx_tokens</code>."
+          "p": "<code>souffle meeting summarize</code> prints the saved meeting as JSON (indented without <code>--json</code>). <code>souffle meeting compact</code> needs a stopped meeting. It returns the current compact if there is one, otherwise it generates it, downloading the compression model first if missing (about 713 MB). It prints the compact text, or with <code>--json</code> an object with <code>text</code>, <code>model</code>, <code>rate</code>, <code>generated_at</code>, <code>is_stale</code>, <code>source_sha256</code> and <code>approx_tokens</code>."
         },
         {
-          "p": "<strong>Dictation from another program.</strong> Off by default: turn on <em>Let other programs start a dictation</em> in Settings, <em>System</em>. Soufflé must be open. The dictation is like any other, with the overlay, the dictionary, the snippets, the polish and the history, but the text goes to the command: it is neither pasted nor copied. The shortcut and the overlay stop it too. If the command is closed, with Ctrl+C for example, the recording stops and the text stays in the history. <code>--dictate-stop</code> and <code>--dictate-cancel</code> only act on a dictation started this way."
+          "p": "<strong>Dictation from another program.</strong> Off by default: turn on <em>Let other programs start a dictation</em> in Settings, <em>System</em>. Soufflé must be open. The dictation is like any other, with the overlay, the dictionary, the snippets, the polish and the history, but the text goes to the command: it is neither pasted nor copied. The shortcut and the overlay stop it too. If the command is closed, with Ctrl+C for example, the recording stops and the text stays in the history. <code>souffle dictate stop</code> and <code>souffle dictate cancel</code> only act on a dictation started this way."
         },
         {
-          "code": "souffle --dictate\nsouffle --dictate --app \"Visual Studio Code\"\nsouffle --dictate --json\nsouffle --dictate-stop\nsouffle --dictate-cancel"
+          "code": "souffle dictate start\nsouffle dictate start --app \"Visual Studio Code\"\nsouffle dictate start --json\nsouffle dictate stop\nsouffle dictate cancel"
         },
         {
           "table": [
             [
               "<code>--app &lt;NAME&gt;</code>",
-              "The app the text is for, with <code>--dictate</code> only. The text follows the rule for that app, whichever one is in front. Create that rule under <strong>Per-app rules</strong> in Settings → AI, with a pattern found in this name. If no active rule matches, the style used everywhere applies. The name has 1 to 100 characters."
+              "The app the text is for, with <code>souffle dictate start</code> only. The text follows the rule for that app, whichever one is in front. Create that rule under <strong>Per-app rules</strong> in Settings → AI, with a pattern found in this name. If no active rule matches, the style used everywhere applies. The name has 1 to 100 characters."
             ]
           ]
         },
@@ -776,7 +776,7 @@
           "table": [
             [
               "<code>0</code>",
-              "The text was delivered. With <code>--dictate-stop</code> and <code>--dictate-cancel</code>, the request succeeded, even if there was nothing to end: <code>active</code> is then <code>false</code>."
+              "The text was delivered. With <code>souffle dictate stop</code> and <code>souffle dictate cancel</code>, the request succeeded, even if there was nothing to end: <code>active</code> is then <code>false</code>."
             ],
             [
               "<code>1</code> <code>failed</code>",

@@ -121,15 +121,15 @@ Settings → AI exposes explicit compression-model removal even with Summarizati
 ## CLI and MCP
 
 ```sh
-souffle --compact-meeting MEETING_ID --json
-souffle --summarize-meeting MEETING_ID --summary-compression on \
+souffle meeting compact MEETING_ID --json
+souffle meeting summarize MEETING_ID --summary-compression on \
   --summary-provider ollama --summary-model qwen2.5:7b --json
 # Use --database /path/to/fixture.db (or SOUFFLE_DB) for an alternate database.
 ```
 
 CLI overrides apply to this invocation, not saved preferences.
 `--summary-compression on|off` overrides the compression switch. A summary run
-never downloads the compression model; `--compact-meeting` does when it needs
+never downloads the compression model; `meeting compact` does when it needs
 it, and it requires a stopped meeting. `--summary-provider` only picks the model
 when `--summary-model` is absent. `--model` still selects the transcription
 model; summaries use `--summary-model`. See the full

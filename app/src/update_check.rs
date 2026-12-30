@@ -33,10 +33,14 @@ pub fn is_local_build() -> bool {
 }
 
 pub fn current_version() -> String {
+    version_label().to_string()
+}
+
+pub(crate) fn version_label() -> &'static str {
     if is_local_build() {
-        return LOCAL_BUILD.to_string();
+        return LOCAL_BUILD;
     }
-    env!("CARGO_PKG_VERSION").to_string()
+    env!("CARGO_PKG_VERSION")
 }
 
 /// Lightweight check against the latest GitHub release. Network failures are

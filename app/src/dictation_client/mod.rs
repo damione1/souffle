@@ -4,7 +4,7 @@
 //! open for the whole dictation: it follows it there, and receives the text
 //! instead of the app in front. [`server`] reads requests on threads of their
 //! own, [`session`] carries one dictation between the app and its program, and
-//! [`command`] is the `souffle --dictate` side.
+//! [`command`] is the `souffle dictate` side.
 
 mod app_name;
 mod clients;

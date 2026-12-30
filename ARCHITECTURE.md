@@ -10,7 +10,7 @@ The Cargo workspace lives in `app/`.
 
 | Crate | Path | Role |
 |---|---|---|
-| `souffle` (lib `souffle_lib`) | `app/src` | The backend: audio capture, engines, pipeline, state machine, database, commands, native macOS surfaces. Also the headless CLI (`cli.rs`). |
+| `souffle` (lib `souffle_lib`) | `app/src` | The backend: audio capture, engines, pipeline, state machine, database, commands, native macOS surfaces. Also the command line (`cli.rs`). |
 | `souffle-slint` | `app/souffle-slint` | The app binary: Slint UI (`ui/*.slint`), its Rust controllers (`src/`), translations (`lang/`). |
 | `souffle-schema` | `app/souffle-schema` | What the app and the MCP sidecar must agree on: SQL identifiers, `SCHEMA_VERSION`, shared row shapes, the paragraph grouper, socket and database file names. |
 | `souffle-mcp` | `app/souffle-mcp` | The MCP server shipped in the bundle. Reads the database read-only over stdio. |
@@ -38,7 +38,7 @@ The backend does not know about Slint. The UI calls backend functions directly (
 | `media_pause` | Pauses the music or video that plays during a dictation or from the start of a meeting, and gives it back. Off by default. |
 | `db` | SQLite access: schema, migrations, meetings, dictation, search. |
 | `summary` | Local summaries and compaction (experimental). |
-| `dictation_client` | Dictations another program asks for over the local socket: the JSON-RPC messages, the permission, the connections, and the `souffle --dictate` command. |
+| `dictation_client` | Dictations another program asks for over the local socket: the JSON-RPC messages, the permission, the connections, and the `souffle dictate` commands. |
 | `native`, `pill`, `tray` | AppKit integration: app delegate, shortcuts, single instance, the floating overlay, the menu bar item. |
 | `main_thread`, `async_runtime` | Hopping onto the AppKit main thread, and the small shared tokio runtime. |
 
@@ -139,13 +139,13 @@ The text goes through the text filters and the dictionary like a dictation, is n
 
 ### A dictation for another program
 
-`souffle --dictate` connects to the running app over the `single-instance-listener` socket and sends a JSON-RPC 2.0 request, one object per line. The connection stays open: it carries the states and the words heard so far, then the final text or an error.
+`souffle dictate start` connects to the running app over the `single-instance-listener` socket and sends a JSON-RPC 2.0 request, one object per line. The connection stays open: it carries the states and the words heard so far, then the final text or an error.
 
 - **Permission.** `DictationClients::permit` is the only way to build the proof a `ClientRequest` needs, and it reads the `external_dictation_enabled` setting for each request. Without it, the request never reaches the interface, which alone starts a dictation. The command checks nothing itself.
 - **Withdrawal.** Switching the setting off counts at once, in memory, before it is saved. Every permit becomes void, every program still waiting gets `not_allowed`, wherever its dictation is, and the one in progress stops: its text goes to the history. If the save fails, the permission stays off until the app quits and the switch shows it off, but the next launch reads the stored value. Switching it on counts once it is saved and read back. When the app cannot read its settings, the switch shows off and every program is refused.
 - **Microphone.** A dictation can still load a model, or wait for the capture thread, after its program is gone or no longer allowed. So `AudioCommand::Start` carries a `StillWanted`, which the capture thread checks right before it opens the microphone, and before it reopens one.
 - **Recipient.** `AppState::dictation_owner` ties a program to the one dictation that starts for it. The stop path takes it as the `Recipient` of the text, in place of the app in front. A program that leaves stays the recipient: its dictation stops, the text goes to the history, and nothing is pasted. A program can only stop or cancel a dictation that a program started. After a cancel or a sleep, it hears no other word, not even the last ones the engine still gives. Its right to the text is checked before each chunk is written, so only the chunk being written can still go out.
-- **Style.** A program can name the app it dictates for (`--app`, `params.app`). The name is an `AppName`, checked where the request is read, and stays in the `ClientDictation`. `Recipient::style_app` gives it to the rewrite in place of the name of the app in front, so the per-app rules apply as if the cursor were in that app. It is a claim that nobody checks: it plays no part in the permission, and goes neither in the logs nor in the history. It has to be one line, because the prompt of the rewrite holds it.
+- **Style.** A program can name the app it dictates for (`souffle dictate start --app`, `params.app`). The name is an `AppName`, checked where the request is read, and stays in the `ClientDictation`. `Recipient::style_app` gives it to the rewrite in place of the name of the app in front, so the per-app rules apply as if the cursor were in that app. It is a claim that nobody checks: it plays no part in the permission, and goes neither in the logs nor in the history. It has to be one line, because the prompt of the rewrite holds it.
 - **Missing words.** A program gets `failed` when some audio of its dictation was lost, or when the engine failed on any of it. The words heard go to the history.
 - **Requests that wait.** The interface may be too busy to act on a stop or a cancel. Five seconds after its request was received, the program is told that it failed, and the request can no longer act: another dictation may be in progress by then. Until the interface has got to it, it keeps its place among the eight, so nothing piles up.
 - **No waiting.** The engine and the interface write into the mailbox of a `ClientDictation`, never to the socket. A slow program gets the latest words instead of every update, and one that stops reading for five seconds counts as gone.
@@ -198,6 +198,15 @@ Known limits:
 - A player that takes more than two seconds to pause stays paused.
 
 The end of a recording is told by `AppState::sync_transition` (stopping or error), by `halt_starting_capture`, and by the drop of `StartingPause` when a start fails. A new way to end a recording must go through one of them.
+
+## The command line
+
+The binary of the bundle is both the app and the `souffle` command. `cli::try_run_headless` comes first in `main` and tells them apart by the path the process was started by, which macOS does not resolve:
+
+- **A link outside of a bundle** is a command, and never opens the app. Without arguments it prints its help, and what it does not know is an error. Before it runs anything, it starts itself again by the real path: through the link, macOS gives no bundle identifier, so a link to Nightly would use the data and the socket of the released app, and the libraries in `Contents/Frameworks` are not found.
+- **Any other path**, in the bundle or a bare `cargo run` binary, is the app. macOS adds arguments of its own, so unknown ones are ignored. It only acts as a command for a domain in first place, `--app` or a `--json` typed before a domain (refused, with what to type), `--help`, `--version`, or one of the options published before the commands.
+
+`Action` is the only list of what can run. The published options, such as `--transcribe-file`, turn into the same actions and stay out of the help. The help is what a program or an AI agent has to go by, so what a command waits for, prints and exits with belongs there first.
 
 ## Database
 

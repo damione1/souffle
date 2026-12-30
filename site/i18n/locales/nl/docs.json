@@ -643,65 +643,65 @@
           "p": "Het programma <code>souffle</code> kan een bestand transcriberen, een model testen op snelheid en een bewaarde vergadering samenvatten of comprimeren zonder de app te openen. Het zit in de appbundel en wordt niet aan je <code>PATH</code> toegevoegd. Roep het dus aan met het volledige pad of maak één keer een symbolische link."
         },
         {
-          "code": "# Rechtstreeks uitvoeren\n\"/Applications/Soufflé.app/Contents/MacOS/souffle\" --list-engines\n\n# Of beschikbaar maken als opdracht `souffle`\nln -s \"/Applications/Soufflé.app/Contents/MacOS/souffle\" /usr/local/bin/souffle"
+          "code": "# Rechtstreeks uitvoeren\n\"/Applications/Soufflé.app/Contents/MacOS/souffle\" engines list\n\n# Of beschikbaar maken als opdracht `souffle`\nln -s \"/Applications/Soufflé.app/Contents/MacOS/souffle\" /usr/local/bin/souffle"
         },
         {
-          "p": "Het werkt alleen zonder interface als de opdrachtregel een van de negen acties hieronder bevat. Al het andere <strong>opent de app</strong>, ook alleen <code>souffle --help</code> of een losse onbekende optie. Wil je de hulptekst zien, voeg dan een actie toe: <code>souffle --list-engines --help</code>. Er zijn geen subopdrachten en er is geen <code>--version</code>."
+          "p": "Roep je het via de link aan, dan toont <code>souffle</code> zonder iets erachter de lijst met opdrachten. Een onvolledige opdracht toont wat erop kan volgen, en <code>--help</code> na een opdracht legt uit wat die nodig heeft, wat de uitvoer is en welke afsluitcodes er zijn: die hulptekst is genoeg voor een AI-agent. Roep je het met het volledige pad en zonder opdracht aan, dan <strong>opent het de app</strong>."
         },
         {
           "table": [
             [
-              "<code>--list-engines</code>",
-              "Toont de id’s en namen van de engines."
-            ],
-            [
-              "<code>--list-models</code>",
-              "Toont elke combinatie van engine, model en backend, met de installatiestatus."
-            ],
-            [
-              "<code>--transcribe-file &lt;WAV&gt;</code>",
-              "Transcribeert een WAV-bestand en toont de tekst."
-            ],
-            [
-              "<code>--summarize-meeting &lt;ID&gt;</code>",
-              "Vat een bewaarde vergadering samen in het Frans of Engels, bewaart de samenvatting erbij en toont de vergadering."
-            ],
-            [
-              "<code>--compact-meeting &lt;ID&gt;</code>",
-              "Bewaart en toont een compact transcript van een gestopte vergadering (experimenteel)."
-            ],
-            [
-              "<code>--aec-replay &lt;WAV&gt;</code>",
-              "Hulpmiddel voor ontwikkelaars voor echo-onderdrukking. Speelt een verliesvrije stereo-opname in float32 op 48 kHz opnieuw af (microfoon links, systeemaudio rechts) en geeft altijd meetwaarden in JSON. De app schrijft zo’n bestand alleen als die is gestart met <code>SOUFFLE_AEC_DIAGNOSTIC=1</code> terwijl het bewaren van vergaderaudio aanstaat."
-            ],
-            [
-              "<code>--dictate</code>",
+              "<code>souffle dictate start</code>",
               "Dicteert via de geopende app en toont de tekst."
             ],
             [
-              "<code>--dictate-stop</code>",
+              "<code>souffle dictate stop</code>",
               "Stopt dat dictaat: de tekst gaat naar de opdracht die het heeft gestart."
             ],
             [
-              "<code>--dictate-cancel</code>",
+              "<code>souffle dictate cancel</code>",
               "Annuleert dat dictaat: de tekst gaat verloren."
+            ],
+            [
+              "<code>souffle transcribe &lt;WAV&gt;</code>",
+              "Transcribeert een WAV-bestand en toont de tekst."
+            ],
+            [
+              "<code>souffle meeting summarize &lt;ID&gt;</code>",
+              "Vat een bewaarde vergadering samen in het Frans of Engels, bewaart de samenvatting erbij en toont de vergadering."
+            ],
+            [
+              "<code>souffle meeting compact &lt;ID&gt;</code>",
+              "Bewaart en toont een compact transcript van een gestopte vergadering (experimenteel)."
+            ],
+            [
+              "<code>souffle models list</code>",
+              "Toont elke combinatie van engine, model en backend, met de installatiestatus."
+            ],
+            [
+              "<code>souffle engines list</code>",
+              "Toont de id’s en namen van de engines."
+            ],
+            [
+              "<code>souffle --aec-replay &lt;WAV&gt;</code>",
+              "Hulpmiddel voor ontwikkelaars voor echo-onderdrukking. Speelt een verliesvrije stereo-opname in float32 op 48 kHz opnieuw af (microfoon links, systeemaudio rechts) en geeft altijd meetwaarden in JSON. De app schrijft zo’n bestand alleen als die is gestart met <code>SOUFFLE_AEC_DIAGNOSTIC=1</code> terwijl het bewaren van vergaderaudio aanstaat."
             ]
           ]
         },
         {
-          "p": "<code>--compact-meeting</code> en <code>--summarize-meeting</code> kun je niet combineren met elkaar of met een andere actie. <code>--aec-replay</code> kun je niet combineren met <code>--transcribe-file</code> of een lijst. Als je beide lijsten opgeeft, wint <code>--list-engines</code>, en een lijst gaat voor <code>--transcribe-file</code>. Een optie die niet bij de actie hoort, wordt genegeerd, behalve <code>--app</code>, die zonder <code>--dictate</code> wordt geweigerd."
+          "p": "Elke opdracht accepteert alleen zijn eigen opties. De opties van eerdere versies, <code>--transcribe-file</code>, <code>--summarize-meeting</code>, <code>--compact-meeting</code>, <code>--list-models</code> en <code>--list-engines</code>, werken nog, maar staan niet meer in de hulptekst."
         },
         {
           "p": "<strong>Transcriptie.</strong> Het WAV-bestand moet mono zijn, met 16-bits PCM of 32-bits float. Elke samplefrequentie wordt omgezet. Converteer andere bronnen eerst, bijvoorbeeld met <code>ffmpeg -i input.m4a -ac 1 output.wav</code>. Het spraakmodel moet al zijn gedownload. De tekst is de directe uitvoer van de engine, zonder de woordenlijst van de app en zonder filter voor stopwoordjes."
         },
         {
-          "code": "souffle --list-models --json\nsouffle --transcribe-file audio.wav\nsouffle --transcribe-file audio.wav --json\nsouffle --transcribe-file audio.wav --engine whisper --repeat 5"
+          "code": "souffle models list --json\nsouffle transcribe audio.wav\nsouffle transcribe audio.wav --json\nsouffle transcribe audio.wav --engine whisper --repeat 5"
         },
         {
           "table": [
             [
               "<code>--engine, --model, --backend</code>",
-              "Id’s uit <code>--list-engines</code> en <code>--list-models</code>. Geef je geen van deze opties op, dan wordt het model gebruikt dat in de app is geselecteerd (of het standaardmodel, met een waarschuwing, als de instellingen niet kunnen worden gelezen). Geef je er wel een op, dan wordt de bewaarde selectie genegeerd: de engine is dan standaard <code>whisper</code>, het model het eerste van die engine en de backend de aanbevolen backend."
+              "Id’s uit <code>souffle engines list</code> en <code>souffle models list</code>. Geef je geen van deze opties op, dan wordt het model gebruikt dat in de app is geselecteerd (of het standaardmodel, met een waarschuwing, als de instellingen niet kunnen worden gelezen). Geef je er wel een op, dan wordt de bewaarde selectie genegeerd: de engine is dan standaard <code>cohere</code>, het model het eerste van die engine en de backend de aanbevolen backend."
             ],
             [
               "<code>--repeat N</code>",
@@ -723,7 +723,7 @@
           "p": "<strong>Acties voor vergaderingen.</strong> De id’s van vergaderingen krijg je met de MCP-tool <code>list_meetings</code>. Beide acties zijn experimenteel en werken ook als Vergaderingen samenvatten in de app uitstaat. Afwijkende opties gelden voor één keer en worden niet bewaard."
         },
         {
-          "code": "souffle --summarize-meeting MEETING_ID\nsouffle --summarize-meeting MEETING_ID --summary-provider ollama --json\nsouffle --summarize-meeting MEETING_ID --summary-model qwen2.5:7b --summary-compression on\nsouffle --compact-meeting MEETING_ID --json\nsouffle --summarize-meeting MEETING_ID --database /path/to/copy.db"
+          "code": "souffle meeting summarize MEETING_ID\nsouffle meeting summarize MEETING_ID --summary-provider ollama --json\nsouffle meeting summarize MEETING_ID --summary-model qwen2.5:7b --summary-compression on\nsouffle meeting compact MEETING_ID --json\nsouffle meeting summarize MEETING_ID --database /path/to/copy.db"
         },
         {
           "table": [
@@ -750,19 +750,19 @@
           ]
         },
         {
-          "p": "<code>--summarize-meeting</code> geeft de bewaarde vergadering als JSON (ingesprongen zonder <code>--json</code>). <code>--compact-meeting</code> heeft een gestopte vergadering nodig. Is er een actuele compacte versie, dan krijg je die. Anders wordt die gegenereerd, waarbij het compressiemodel eerst wordt gedownload als het ontbreekt (ongeveer 713 MB). De opdracht geeft de compacte tekst, of met <code>--json</code> een object met <code>text</code>, <code>model</code>, <code>rate</code>, <code>generated_at</code>, <code>is_stale</code>, <code>source_sha256</code> en <code>approx_tokens</code>."
+          "p": "<code>souffle meeting summarize</code> geeft de bewaarde vergadering als JSON (ingesprongen zonder <code>--json</code>). <code>souffle meeting compact</code> heeft een gestopte vergadering nodig. Is er een actuele compacte versie, dan krijg je die. Anders wordt die gegenereerd, waarbij het compressiemodel eerst wordt gedownload als het ontbreekt (ongeveer 713 MB). De opdracht geeft de compacte tekst, of met <code>--json</code> een object met <code>text</code>, <code>model</code>, <code>rate</code>, <code>generated_at</code>, <code>is_stale</code>, <code>source_sha256</code> en <code>approx_tokens</code>."
         },
         {
-          "p": "<strong>Dicteren vanuit een ander programma.</strong> Standaard uit: zet <em>Andere programma’s een dictaat laten starten</em> aan in Instellingen, <em>Systeem</em>. Soufflé moet open zijn. Het is een dictaat zoals elk ander, met de overlay, de woordenlijst, de spraakfragmenten, het bijschaven en de geschiedenis, maar de tekst gaat naar de opdracht: die wordt niet geplakt en niet gekopieerd. De sneltoets en de overlay stoppen het ook. Wordt de opdracht gesloten, bijvoorbeeld met Ctrl+C, dan stopt de opname en blijft de tekst in de geschiedenis. <code>--dictate-stop</code> en <code>--dictate-cancel</code> werken alleen op een dictaat dat zo is gestart."
+          "p": "<strong>Dicteren vanuit een ander programma.</strong> Standaard uit: zet <em>Andere programma’s een dictaat laten starten</em> aan in Instellingen, <em>Systeem</em>. Soufflé moet open zijn. Het is een dictaat zoals elk ander, met de overlay, de woordenlijst, de spraakfragmenten, het bijschaven en de geschiedenis, maar de tekst gaat naar de opdracht: die wordt niet geplakt en niet gekopieerd. De sneltoets en de overlay stoppen het ook. Wordt de opdracht gesloten, bijvoorbeeld met Ctrl+C, dan stopt de opname en blijft de tekst in de geschiedenis. <code>souffle dictate stop</code> en <code>souffle dictate cancel</code> werken alleen op een dictaat dat zo is gestart."
         },
         {
-          "code": "souffle --dictate\nsouffle --dictate --app \"Visual Studio Code\"\nsouffle --dictate --json\nsouffle --dictate-stop\nsouffle --dictate-cancel"
+          "code": "souffle dictate start\nsouffle dictate start --app \"Visual Studio Code\"\nsouffle dictate start --json\nsouffle dictate stop\nsouffle dictate cancel"
         },
         {
           "table": [
             [
               "<code>--app &lt;NAME&gt;</code>",
-              "De app waarvoor de tekst bedoeld is, alleen met <code>--dictate</code>. De tekst volgt de regel voor die app, welke app er ook op de voorgrond staat. Maak die regel onder <strong>Regels per app</strong>, in Instellingen → AI, met een patroon dat in deze naam voorkomt. Past geen enkele actieve regel, dan geldt de algemene stijl. De naam heeft 1 tot 100 tekens."
+              "De app waarvoor de tekst bedoeld is, alleen met <code>souffle dictate start</code>. De tekst volgt de regel voor die app, welke app er ook op de voorgrond staat. Maak die regel onder <strong>Regels per app</strong>, in Instellingen → AI, met een patroon dat in deze naam voorkomt. Past geen enkele actieve regel, dan geldt de algemene stijl. De naam heeft 1 tot 100 tekens."
             ]
           ]
         },
@@ -776,7 +776,7 @@
           "table": [
             [
               "<code>0</code>",
-              "De tekst is afgeleverd. Met <code>--dictate-stop</code> en <code>--dictate-cancel</code> is de aanvraag gelukt, ook als er niets te stoppen was: <code>active</code> is dan <code>false</code>."
+              "De tekst is afgeleverd. Met <code>souffle dictate stop</code> en <code>souffle dictate cancel</code> is de aanvraag gelukt, ook als er niets te stoppen was: <code>active</code> is dan <code>false</code>."
             ],
             [
               "<code>1</code> <code>failed</code>",
