@@ -1,5 +1,5 @@
 import { ControlSize, KitSelect, KitStrings, Ownership, OptionRow, SelectionRef } from "@kit";
-import { AppLocale, AppTheme, PasteMethod, AudioRetention, SummaryProvider, SettingsTab } from "../../types.slint";
+import { AppLocale, AppTheme, PasteMethod, AudioRetention, SummaryProvider, SettingsTab, TimelineFilter } from "../../types.slint";
 import { Theme } from "../../theme.slint";
 
 export struct SettingsOptionList { rows: [OptionRow], selected: SelectionRef }
@@ -88,6 +88,16 @@ export global SettingsOptions {
         if value == SummaryProvider.apple-intelligence { return @tr("settings.ai.appleEngine"); }
         if value == SummaryProvider.ollama { return @tr("settings.ai.ollamaServer"); }
         if value == SummaryProvider.auto { return @tr("settings.ai.automatic"); }
+        return "";
+    }
+
+    pure callback filter-options(TimelineFilter) -> SettingsOptionList;
+    pure callback filter-value(OptionRow, TimelineFilter) -> TimelineFilter;
+    public pure function filter-label(value: TimelineFilter) -> string {
+        if value == TimelineFilter.all { return @tr("home.filter.all"); }
+        if value == TimelineFilter.meeting { return @tr("home.filter.meetings"); }
+        if value == TimelineFilter.dictation { return @tr("home.filter.dictations"); }
+        if value == TimelineFilter.file { return @tr("home.filter.files"); }
         return "";
     }
 

@@ -39,6 +39,7 @@ fn view_outlived_session(
         | AppStateMachine::RecordingDictation { .. }
         | AppStateMachine::RecordingMeeting { .. }
         | AppStateMachine::Stopping { .. }
+        | AppStateMachine::TranscribingFile { .. }
         | AppStateMachine::Unloading { .. } => false,
     }
 }

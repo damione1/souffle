@@ -590,15 +590,15 @@ msgstr "Szukaj transkrypcji i spotkań"
 msgid "home.searchPlaceholder"
 msgstr "Szukaj transkrypcji i spotkań"
 
-#: ui/idle_view.slint:188
+#: ui/components/settings/settings_options.slint
 msgid "home.filter.all"
 msgstr "Wszystko"
 
-#: ui/idle_view.slint:197
+#: ui/components/settings/settings_options.slint
 msgid "home.filter.meetings"
 msgstr "Spotkania"
 
-#: ui/idle_view.slint:206
+#: ui/components/settings/settings_options.slint
 msgid "home.filter.dictations"
 msgstr "Dyktowania"
 
@@ -1576,6 +1576,102 @@ msgstr "Rozpocznij spotkanie"
 #: ui/components/action_hero.slint:135
 msgid "home.actions.startMeetingHint"
 msgstr "Transkrybuj na żywo z dźwiękiem systemowym"
+
+#: ui/components/action_hero.slint
+msgid "home.actions.transcribeFile"
+msgstr "Transkrybuj plik"
+
+#: ui/components/action_hero.slint
+msgid "home.actions.transcribeFileHint"
+msgstr "Dźwięk WAV, M4A lub MP3"
+
+#: ui/components/action_hero.slint
+msgid "home.file.progressLabel"
+msgstr "Transkrypcja pliku {}, {}"
+
+#: ui/components/error_labels.slint
+msgid "home.file.running"
+msgstr "Trwa transkrypcja pliku audio. Dyktowanie i spotkania będą znów dostępne po jej zakończeniu lub anulowaniu."
+
+#: ui/components/action_hero.slint
+msgid "home.file.ready"
+msgstr "Tekst jest gotowy. Kliknij, aby go pokazać."
+
+#: ui/components/action_hero.slint
+msgid "home.file.readyLabel"
+msgstr "Pokaż tekst z pliku {}"
+
+#: ui/components/settings/settings_options.slint
+msgid "home.filter.files"
+msgstr "Pliki"
+
+#: ui/components/history_filter.slint
+msgid "home.filter.label"
+msgstr "Filtruj historię"
+
+#: ui/components/file_transcription_dialog.slint
+msgid "file.dialog.description"
+msgstr "Plik jest odczytywany na tym Macu i nigdy nie jest zmieniany. Tekst trafia do historii."
+
+#: ui/components/file_transcription_dialog.slint
+msgid "file.dialog.drop"
+msgstr "Upuść tutaj plik audio"
+
+#: ui/components/file_transcription_dialog.slint
+msgid "file.dialog.choose"
+msgstr "lub kliknij, aby go wybrać"
+
+#: ui/components/file_transcription_dialog.slint
+msgid "file.dialog.preparing"
+msgstr "Przygotowywanie pliku i modelu…"
+
+#: ui/components/file_transcription_dialog.slint
+msgid "file.dialog.exclusive"
+msgstr "Dyktowanie i spotkania są niedostępne do zakończenia transkrypcji. Możesz zamknąć to okno: postęp pozostanie widoczny na ekranie głównym."
+
+#: ui/components/file_transcription_dialog.slint
+msgid "file.dialog.cancel"
+msgstr "Anuluj transkrypcję"
+
+#: ui/components/file_transcription_dialog.slint
+msgid "file.dialog.cancelling"
+msgstr "Anulowanie…"
+
+#: ui/components/update_copy.slint
+msgid "file.wait"
+msgstr "Trwa transkrypcja pliku audio. Poczekaj na jej zakończenie lub ją anuluj."
+
+#: ui/idle_view.slint
+msgid "file.error.title"
+msgstr "Plik nie został przetranskrybowany"
+
+#: ui/file_transcription.slint
+msgid "file.error.unreadable"
+msgstr "Nie można odczytać tego pliku jako dźwięku. Wybierz plik WAV, M4A lub MP3."
+
+#: ui/file_transcription.slint
+msgid "file.error.empty"
+msgstr "Ten plik nie zawiera dźwięku."
+
+#: ui/file_transcription.slint
+msgid "file.error.noSpeech"
+msgstr "W tym pliku nie znaleziono mowy."
+
+#: ui/file_transcription.slint
+msgid "file.error.noDetector"
+msgstr "Nie udało się wczytać wykrywania mowy, więc ten plik nie został przetranskrybowany. Uruchom ponownie Soufflé i spróbuj jeszcze raz."
+
+#: ui/file_transcription.slint
+msgid "file.error.busy"
+msgstr "Trwa dyktowanie, spotkanie lub zmiana modelu. Spróbuj ponownie po zakończeniu."
+
+#: ui/file_transcription.slint
+msgid "file.error.failed"
+msgstr "Transkrypcja zatrzymała się przed końcem pliku. Do historii nic nie dodano. Spróbuj ponownie."
+
+#: ui/file_transcription.slint
+msgid "file.error.notSaved"
+msgstr "Nie udało się dodać tekstu do historii. Sprawdź wolne miejsce na tym Macu i spróbuj ponownie."
 
 #: ui/components/participants_editor.slint:36
 msgid "meeting.participant.organizerSelf"
@@ -3159,6 +3255,13 @@ msgstr[0] "{n} dyktowanie"
 msgstr[1] "{n} dyktowania"
 msgstr[2] "{n} dyktowań"
 
+#: ui/components/settings/data_section.slint
+msgid "settings.data.fileCount"
+msgid_plural "settings.data.fileCount.plural"
+msgstr[0] "{n} transkrypcja pliku"
+msgstr[1] "{n} transkrypcje plików"
+msgstr[2] "{n} transkrypcji plików"
+
 #: ui/components/settings/data_section.slint:93
 msgid "settings.data.audioSize"
 msgstr "Nagrania dźwiękowe: {}"
@@ -3178,7 +3281,7 @@ msgstr "Eksportuj dane"
 
 #: ui/components/settings/data_section.slint:127
 msgid "settings.data.exportHint"
-msgstr "Eksportuj spotkania, dyktowania i log do folderu."
+msgstr "Eksportuj spotkania, dyktowania, transkrypcje plików i log do folderu."
 
 #: ui/components/settings/data_section.slint:131
 msgid "settings.data.exporting"

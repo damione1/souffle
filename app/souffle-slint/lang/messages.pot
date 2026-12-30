@@ -586,15 +586,15 @@ msgstr ""
 msgid "home.searchPlaceholder"
 msgstr ""
 
-#: ui/idle_view.slint:188
+#: ui/components/settings/settings_options.slint
 msgid "home.filter.all"
 msgstr ""
 
-#: ui/idle_view.slint:197
+#: ui/components/settings/settings_options.slint
 msgid "home.filter.meetings"
 msgstr ""
 
-#: ui/idle_view.slint:206
+#: ui/components/settings/settings_options.slint
 msgid "home.filter.dictations"
 msgstr ""
 
@@ -1561,6 +1561,102 @@ msgstr ""
 
 #: ui/components/action_hero.slint:135
 msgid "home.actions.startMeetingHint"
+msgstr ""
+
+#: ui/components/action_hero.slint
+msgid "home.actions.transcribeFile"
+msgstr ""
+
+#: ui/components/action_hero.slint
+msgid "home.actions.transcribeFileHint"
+msgstr ""
+
+#: ui/components/action_hero.slint
+msgid "home.file.progressLabel"
+msgstr ""
+
+#: ui/components/error_labels.slint
+msgid "home.file.running"
+msgstr ""
+
+#: ui/components/action_hero.slint
+msgid "home.file.ready"
+msgstr ""
+
+#: ui/components/action_hero.slint
+msgid "home.file.readyLabel"
+msgstr ""
+
+#: ui/components/settings/settings_options.slint
+msgid "home.filter.files"
+msgstr ""
+
+#: ui/components/history_filter.slint
+msgid "home.filter.label"
+msgstr ""
+
+#: ui/components/file_transcription_dialog.slint
+msgid "file.dialog.description"
+msgstr ""
+
+#: ui/components/file_transcription_dialog.slint
+msgid "file.dialog.drop"
+msgstr ""
+
+#: ui/components/file_transcription_dialog.slint
+msgid "file.dialog.choose"
+msgstr ""
+
+#: ui/components/file_transcription_dialog.slint
+msgid "file.dialog.preparing"
+msgstr ""
+
+#: ui/components/file_transcription_dialog.slint
+msgid "file.dialog.exclusive"
+msgstr ""
+
+#: ui/components/file_transcription_dialog.slint
+msgid "file.dialog.cancel"
+msgstr ""
+
+#: ui/components/file_transcription_dialog.slint
+msgid "file.dialog.cancelling"
+msgstr ""
+
+#: ui/components/update_copy.slint
+msgid "file.wait"
+msgstr ""
+
+#: ui/idle_view.slint
+msgid "file.error.title"
+msgstr ""
+
+#: ui/file_transcription.slint
+msgid "file.error.unreadable"
+msgstr ""
+
+#: ui/file_transcription.slint
+msgid "file.error.empty"
+msgstr ""
+
+#: ui/file_transcription.slint
+msgid "file.error.noSpeech"
+msgstr ""
+
+#: ui/file_transcription.slint
+msgid "file.error.noDetector"
+msgstr ""
+
+#: ui/file_transcription.slint
+msgid "file.error.busy"
+msgstr ""
+
+#: ui/file_transcription.slint
+msgid "file.error.failed"
+msgstr ""
+
+#: ui/file_transcription.slint
+msgid "file.error.notSaved"
 msgstr ""
 
 #: ui/components/participants_editor.slint:36
@@ -3135,6 +3231,12 @@ msgstr[1] ""
 #: ui/components/settings/data_section.slint:87
 msgid "settings.data.dictationCount"
 msgid_plural "settings.data.dictationCount.plural"
+msgstr[0] ""
+msgstr[1] ""
+
+#: ui/components/settings/data_section.slint
+msgid "settings.data.fileCount"
+msgid_plural "settings.data.fileCount.plural"
 msgstr[0] ""
 msgstr[1] ""
 

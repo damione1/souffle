@@ -31,11 +31,12 @@ use tracing::warn;
 use crate::app_events::CalendarMeetingNudgeKind;
 use crate::audio::mic_capture_probe;
 use crate::calendar::{CalendarEvent, TodayCalendar};
-use crate::i18n::{self, UiLocale};
+use crate::i18n::{self, NotificationStrings, UiLocale};
 use crate::native::bridge::{self, NativeAction};
 use crate::permissions::PermState;
 use crate::settings::{self, AppSettings};
 use crate::state::AppState;
+use crate::state_machine::AppStateMachine;
 
 /// One occurrence of a (possibly recurring) event: the event identifier is
 /// shared across occurrences, so the start timestamp disambiguates.
@@ -136,8 +137,7 @@ async fn run(
 
         let recording = state
             .current_machine_state()
-            .map(|machine| machine.is_recording())
-            .unwrap_or(false);
+            .is_ok_and(|machine| machine.is_recording());
 
         let selected = settings.calendar_selected_ids.clone();
         let only_with_others = settings.calendar_only_with_others;
@@ -190,12 +190,16 @@ async fn run(
         // The mic-capture read only happens with a nudge already pending, so
         // an ordinary event costs nothing beyond the pass itself.
         if !due_autostart.is_empty() && meeting_app_is_capturing_mic().await {
+            // A file may have started or ended during the read.
+            let machine = state
+                .current_machine_state()
+                .unwrap_or(AppStateMachine::Idle);
             for event in due_autostart {
                 fired_autostart.insert((event.id.clone(), event.start.timestamp()));
                 notify(
                     &event,
                     UiLocale::from_setting(&settings.locale),
-                    CalendarMeetingNudgeKind::Autostart,
+                    autostart_kind(&machine),
                     0,
                 );
             }
@@ -338,15 +342,33 @@ fn notify(
     kind: CalendarMeetingNudgeKind,
     starts_in_seconds: u32,
 ) {
-    let strings = &locale.strings().notifications;
-    let body = match kind {
+    let body = nudge_body(kind, &locale.strings().notifications, starts_in_seconds);
+    crate::native::notifications::notify(&event.title, &body);
+}
+
+fn autostart_kind(machine: &AppStateMachine) -> CalendarMeetingNudgeKind {
+    if machine.is_transcribing_file() {
+        CalendarMeetingNudgeKind::AutostartDuringFile
+    } else {
+        CalendarMeetingNudgeKind::Autostart
+    }
+}
+
+fn nudge_body(
+    kind: CalendarMeetingNudgeKind,
+    strings: &NotificationStrings,
+    starts_in_seconds: u32,
+) -> String {
+    match kind {
         CalendarMeetingNudgeKind::Reminder => {
             let minutes = starts_in_seconds.div_ceil(60).max(1);
             i18n::fill(strings.meeting_starts_soon, &[("minutes", &minutes)])
         }
         CalendarMeetingNudgeKind::Autostart => strings.meeting_started.to_string(),
-    };
-    crate::native::notifications::notify(&event.title, &body);
+        CalendarMeetingNudgeKind::AutostartDuringFile => {
+            strings.meeting_started_during_file.to_string()
+        }
+    }
 }
 
 #[cfg(test)]
@@ -493,6 +515,22 @@ mod tests {
         fired.insert(("a".to_string(), started.start.timestamp()));
         let due = due_autostart_nudges(now, &[started], &fired);
         assert!(due.is_empty());
+    }
+
+    #[test]
+    fn a_meeting_that_starts_during_a_file_says_what_keeps_it_from_recording() {
+        let profile = crate::engine::default_transcription_profile;
+        let said = |machine: &AppStateMachine| {
+            let strings = &UiLocale::En.strings().notifications;
+            nudge_body(autostart_kind(machine), strings, 0)
+        };
+        let ready = said(&AppStateMachine::Ready { profile: profile() });
+        assert!(ready.ends_with("Start recording?"), "{ready}");
+        let during = said(&AppStateMachine::TranscribingFile { profile: profile() });
+        assert!(
+            during.contains("audio file is being transcribed"),
+            "{during}"
+        );
     }
 
     fn inputs<'a>(

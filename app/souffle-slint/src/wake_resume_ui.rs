@@ -72,6 +72,7 @@ pub fn wake_resume_step(
         | AppStateMachine::Stopping { .. }
         | AppStateMachine::Loading { .. }
         | AppStateMachine::Unloading { .. }
+        | AppStateMachine::TranscribingFile { .. }
         | AppStateMachine::Downloading { .. } => WakeResumeStep::Wait(meeting_id),
         // The resume path loads the model if it has to, and reports its own
         // failure in the detail, next to the Resume button.

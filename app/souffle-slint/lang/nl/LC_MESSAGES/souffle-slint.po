@@ -586,15 +586,15 @@ msgstr "Zoek dictaten en vergaderingen"
 msgid "home.searchPlaceholder"
 msgstr "Zoek dictaten en vergaderingen"
 
-#: ui/idle_view.slint:188
+#: ui/components/settings/settings_options.slint
 msgid "home.filter.all"
 msgstr "Alles"
 
-#: ui/idle_view.slint:197
+#: ui/components/settings/settings_options.slint
 msgid "home.filter.meetings"
 msgstr "Vergaderingen"
 
-#: ui/idle_view.slint:206
+#: ui/components/settings/settings_options.slint
 msgid "home.filter.dictations"
 msgstr "Dictaten"
 
@@ -1562,6 +1562,102 @@ msgstr "Start vergadering"
 #: ui/components/action_hero.slint:135
 msgid "home.actions.startMeetingHint"
 msgstr "Transcribeer live met systeemaudio"
+
+#: ui/components/action_hero.slint
+msgid "home.actions.transcribeFile"
+msgstr "Transcribeer een bestand"
+
+#: ui/components/action_hero.slint
+msgid "home.actions.transcribeFileHint"
+msgstr "Audio in WAV, M4A of MP3"
+
+#: ui/components/action_hero.slint
+msgid "home.file.progressLabel"
+msgstr "{} wordt getranscribeerd, {}"
+
+#: ui/components/error_labels.slint
+msgid "home.file.running"
+msgstr "Er wordt een audiobestand getranscribeerd. Dicteren en vergaderingen zijn weer beschikbaar zodra dit klaar is of je het annuleert."
+
+#: ui/components/action_hero.slint
+msgid "home.file.ready"
+msgstr "De tekst is klaar. Klik om hem te tonen."
+
+#: ui/components/action_hero.slint
+msgid "home.file.readyLabel"
+msgstr "Toon de tekst van {}"
+
+#: ui/components/settings/settings_options.slint
+msgid "home.filter.files"
+msgstr "Bestanden"
+
+#: ui/components/history_filter.slint
+msgid "home.filter.label"
+msgstr "Geschiedenis filteren"
+
+#: ui/components/file_transcription_dialog.slint
+msgid "file.dialog.description"
+msgstr "Het bestand wordt op deze Mac gelezen en nooit gewijzigd. De tekst komt in je geschiedenis."
+
+#: ui/components/file_transcription_dialog.slint
+msgid "file.dialog.drop"
+msgstr "Zet hier een audiobestand neer"
+
+#: ui/components/file_transcription_dialog.slint
+msgid "file.dialog.choose"
+msgstr "of klik om er een te kiezen"
+
+#: ui/components/file_transcription_dialog.slint
+msgid "file.dialog.preparing"
+msgstr "Bestand en model worden voorbereid…"
+
+#: ui/components/file_transcription_dialog.slint
+msgid "file.dialog.exclusive"
+msgstr "Dicteren en vergaderingen zijn niet beschikbaar tot dit klaar is. Je kunt dit venster sluiten: de voortgang blijft zichtbaar op het beginscherm."
+
+#: ui/components/file_transcription_dialog.slint
+msgid "file.dialog.cancel"
+msgstr "Annuleer transcriptie"
+
+#: ui/components/file_transcription_dialog.slint
+msgid "file.dialog.cancelling"
+msgstr "Annuleren…"
+
+#: ui/components/update_copy.slint
+msgid "file.wait"
+msgstr "Er wordt een audiobestand getranscribeerd. Wacht tot het klaar is of annuleer het."
+
+#: ui/idle_view.slint
+msgid "file.error.title"
+msgstr "Het bestand is niet getranscribeerd"
+
+#: ui/file_transcription.slint
+msgid "file.error.unreadable"
+msgstr "Dit bestand kan niet als audio worden gelezen. Kies een WAV-, M4A- of MP3-bestand."
+
+#: ui/file_transcription.slint
+msgid "file.error.empty"
+msgstr "Dit bestand bevat geen geluid."
+
+#: ui/file_transcription.slint
+msgid "file.error.noSpeech"
+msgstr "Er is geen spraak gevonden in dit bestand."
+
+#: ui/file_transcription.slint
+msgid "file.error.noDetector"
+msgstr "De spraakdetectie kon niet worden geladen, dus dit bestand is niet getranscribeerd. Start Soufflé opnieuw en probeer het nog eens."
+
+#: ui/file_transcription.slint
+msgid "file.error.busy"
+msgstr "Er loopt een dictaat, een vergadering of een modelwissel. Probeer het daarna opnieuw."
+
+#: ui/file_transcription.slint
+msgid "file.error.failed"
+msgstr "De transcriptie is vóór het einde van het bestand gestopt. Er is niets aan je geschiedenis toegevoegd. Probeer het opnieuw."
+
+#: ui/file_transcription.slint
+msgid "file.error.notSaved"
+msgstr "De tekst kon niet aan je geschiedenis worden toegevoegd. Controleer de vrije ruimte op deze Mac en probeer het opnieuw."
 
 #: ui/components/participants_editor.slint:36
 msgid "meeting.participant.organizerSelf"
@@ -3138,6 +3234,12 @@ msgid_plural "settings.data.dictationCount.plural"
 msgstr[0] "{n} dictaat"
 msgstr[1] "{n} dictaten"
 
+#: ui/components/settings/data_section.slint
+msgid "settings.data.fileCount"
+msgid_plural "settings.data.fileCount.plural"
+msgstr[0] "{n} bestandstranscriptie"
+msgstr[1] "{n} bestandstranscripties"
+
 #: ui/components/settings/data_section.slint:93
 msgid "settings.data.audioSize"
 msgstr "Audio-opnamen: {}"
@@ -3157,7 +3259,7 @@ msgstr "Exporteer gegevens"
 
 #: ui/components/settings/data_section.slint:127
 msgid "settings.data.exportHint"
-msgstr "Exporteer vergaderingen, dictaten en logboek naar een map."
+msgstr "Exporteer vergaderingen, dictaten, bestandstranscripties en logboek naar een map."
 
 #: ui/components/settings/data_section.slint:131
 msgid "settings.data.exporting"

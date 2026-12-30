@@ -44,6 +44,7 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
         model_missing: "Немає моделі, завантажте її в «Параметрах»",
         model_not_ready: "Модель ще не готова, повторіть трохи згодом",
         model_failed: "Помилка моделі, повторіть у «Параметрах»",
+        file_transcribing: "Триває транскрибування файлу, дочекайтеся кінця",
         microphone_denied: "Немає доступу до мікрофона, відкрийте Soufflé",
         microphone_unavailable: "Мікрофон не відповідає, диктування зупинено",
         dictation_failed: "Не вдалося почати диктування, повторіть спробу",
@@ -69,6 +70,7 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
     notifications: NotificationStrings {
         meeting_starts_soon: "Початок через {minutes} хв. Відкрийте Soufflé, щоб транскрибувати зустріч.",
         meeting_started: "Зустріч почалася, і мікрофон використовується. Почати запис?",
+        meeting_started_during_file: "Зустріч почалася, але триває транскрибування аудіофайлу. Скасуйте транскрибування в Soufflé, щоб почати запис.",
         meeting_silent: Notice {
             title: "Схоже, зустріч закінчилася",
             body: "Мовлення давно не виявлено. Запис незабаром зупиниться.",
@@ -76,6 +78,10 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
         meeting_too_long: Notice {
             title: "Досягнуто максимальної тривалості",
             body: "Запис зустрічі досяг максимальної тривалості й зупиняється.",
+        },
+        dictation_during_file: Notice {
+            title: "Диктування не почалося",
+            body: "Триває транскрибування аудіофайлу. Скасуйте транскрибування в Soufflé, щоб диктувати.",
         },
         paste_not_allowed: Notice {
             title: "Скопійовано. Натисніть ⌘V",

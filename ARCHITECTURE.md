@@ -27,8 +27,8 @@ The backend does not know about Slint. The UI calls backend functions directly (
 |---|---|
 | `bootstrap` | Brings up the whole app: database, audio thread, engine actor, tray, overlay, schedulers. Returns the shared `Arc<AppState>`. When the audio thread, the engine actor or the database cannot start, `startup_failure` logs the error, shows an alert and exits. |
 | `state`, `state_machine` | `AppState` (every shared handle) and `AppStateMachine`, the single authority on what the app is doing. |
-| `audio` | Capture (`capture.rs`), system audio tap, mixer and echo cancellation, resampler, device watching, meeting recorder. |
-| `pipeline` | The engine actor (`actor.rs`) and its session modes, health and meeting idle detection. |
+| `audio` | Capture (`capture.rs`), system audio tap, mixer and echo cancellation, resampler, device watching, meeting recorder, and the reader of the audio files the user chooses (`file_reader.rs`). |
+| `pipeline` | The engine actor (`actor.rs`), its session modes and its audio file job (`actor/file.rs`), health and meeting idle detection. |
 | `engine` | The `TranscriptionEngine` trait and its implementations: Kyutai, Whisper, Parakeet, Cohere, GigaAM, Apple Speech. |
 | `filter` | Audio filters (Silero VAD) and text filters (dictionary, fillers, whitespace). |
 | `commands` | Everything the UI can ask for: start and stop sessions, settings, meetings, models, data. |
@@ -67,7 +67,7 @@ grep -rhoE '\.name\("[a-z-]+"' app/src app/souffle-slint/src | sort -u
 | `media-pause` | `media_pause/mod.rs` (`MediaPause::install`) | What Soufflé paused, and the process that holds it. Commands only send it events, so no recording waits for a pause. |
 | tokio runtime | `async_runtime.rs` | Two workers for the calendar, retention and update check schedulers, plus `spawn_blocking` for slow commands. |
 
-Short-lived named threads (`model-download`, `feedback-sound`, `mic-open`, `ort-warm`, `quit-*`, and others) do one job and exit. CoreAudio also calls into Rust from its own real-time threads; those callbacks never block and never take a lock that another thread may hold for long.
+Short-lived named threads (`model-download`, `file-transcription`, `feedback-sound`, `mic-open`, `ort-warm`, `quit-*`, and others) do one job and exit. CoreAudio also calls into Rust from its own real-time threads; those callbacks never block and never take a lock that another thread may hold for long.
 
 ### Channels
 
@@ -105,7 +105,7 @@ Related rules:
 
 ## The state machine is the authority
 
-`AppStateMachine` (`app/src/state_machine.rs`) is a single enum: idle, downloading, loading, ready, recording a dictation or a meeting, stopping, error, and so on. Transitions are validated by `AppStateMachine::transition`. Nothing keeps its own copy of "is recording" or "is the model loaded": the UI, the overlay, the menu bar item and the commands all read the machine.
+`AppStateMachine` (`app/src/state_machine.rs`) is a single enum: idle, downloading, loading, ready, recording a dictation or a meeting, transcribing an audio file, stopping, error, and so on. Transitions are validated by `AppStateMachine::transition`. Nothing keeps its own copy of "is recording" or "is the model loaded": the UI, the overlay, the menu bar item and the commands all read the machine.
 
 When it changes, `sync_transition` sends `NativeAction::RefreshRuntime` and the UI re-reads a snapshot instead of trusting an event payload. Commands that start or stop something check the machine first (`apply_guarded_transition` runs the check and the change under one lock), so a button that is still visible cannot start a second session.
 
@@ -125,6 +125,17 @@ When it changes, `sync_transition` sends `NativeAction::RefreshRuntime` and the 
 ### The end of a dictation
 
 There is one stop path. The Stop button, the toggle and hold shortcuts, the overlay and the menu bar all reach the window's `on_stop_requested`, and nothing after it depends on which one was used. A dictation that lived through a sleep keeps its text in the window. Otherwise `destination` in `souffle-slint/src/dictation_output.rs` decides between copying the text, pasting it, and pasting it then learning from the corrections. It looks at the settings, at the app in front at the stop, and at whether a snippet put clipboard text in the dictation, which is never learned from. The paste itself lands in whichever app is active when it is sent. Soufflé is a valid target for a paste, but it is never followed for corrections, because it must never query its own accessibility tree: a request from a worker thread can meet Slint updating that tree on the main one, and the app panics. `app/src/ax_text.rs` enforces this for every caller, by asking NSWorkspace for the frontmost process and sending requests to that process only.
+
+### An audio file
+
+A file chosen on Home (`commands/file_transcription.rs`) holds the machine in `TranscribingFile` from just before it opens to the end of its job. The state is exclusive: no recording starts, no model changes, and a shortcut pressed meanwhile says why on the overlay, or in a notification when the overlay is hidden. Nothing yields to anything, so there is no session to pause. A program that asks for a dictation meanwhile is answered `busy`, and the user is told nothing.
+
+- The `file-transcription` thread drives the job. It claims the machine before it opens the file, which can be slow, and Home announces the file only then: it never says that nothing can be recorded while a shortcut still could. Until the engine takes the job, giving the machine back restores the state it was in (`GiveUpFile`), so a file that cannot be read changes nothing. The claim is made inside the capture start boundary, and a recording looks at the machine again once its own start is announced (`begin_capture`): one of the two always sees the other.
+- `engine-actor` loads the selected model if it has to, then decodes the file block by block with ExtAudioFile and feeds every frame to the engine. Silero only tells whether anyone speaks at all; without it the job fails, because an engine makes up text from silence. Detailed logging never saves this audio (`set_input_capture`).
+- Cancel closes a channel the engine thread looks at before each frame. During the model load, which nothing can interrupt, the machine goes to `Loading` instead and the load ends like any other. A quit stops the job the same way. A cancel and the text are decided between once, just before the database commits (`starts_saving`): a cancel that was accepted saves nothing.
+- Whatever the end, the machine is given back by the drop of one guard (`ExclusiveState`), to `Ready` or `Downloaded` depending on what the engine holds.
+
+The text goes through the text filters and the dictionary like a dictation, is never rewritten, and is saved in `file_transcripts` with the name and the duration of the file. The audio is not kept.
 
 ### A dictation for another program
 

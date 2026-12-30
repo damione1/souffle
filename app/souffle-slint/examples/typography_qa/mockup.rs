@@ -88,7 +88,7 @@ fn event(title: &str, range: &str, people: i32, phase: UpcomingPhase) -> Upcomin
 }
 
 fn home(window: &MainWindow, surface: &str) {
-    use TimelineKind::{Dictation, Meeting};
+    use TimelineKind::{Dictation, File, Meeting};
     // First launch keeps the calendar disconnected and the history empty.
     if surface == "empty" {
         return;
@@ -155,6 +155,17 @@ fn home(window: &MainWindow, surface: &str) {
                         false,
                     )
                 },
+                HistoryEntry {
+                    text: file_text().into(),
+                    ..entry(
+                        File,
+                        "file",
+                        "Entretien client Martin.m4a",
+                        "18:27",
+                        "09:21",
+                        false,
+                    )
+                },
                 entry(Meeting, "c", "Point produit hebdo", "28:05", "09:00", true),
                 entry(
                     Dictation,
@@ -203,6 +214,61 @@ fn home(window: &MainWindow, surface: &str) {
         window.set_mic_stall_device("MacBook Pro Microphone".into());
         window.set_dictation_recovery_text("Pensez à relancer le fournisseur pour la facture de mars et à confirmer la date du comité avec Camille avant vendredi.".into());
         window.set_meeting_status_message("MEETING_FINALIZATION_TIMEOUT".into());
+    }
+}
+
+/// What was heard in the audio file of the history: a few sentences, or
+/// `SOU276_FILE_WORDS` words.
+fn file_text() -> String {
+    const TEXT: &str = "Merci d'avoir pris le temps de nous recevoir. On voulait revenir sur \
+        la livraison du mois dernier et voir avec vous ce qui a bien marché, et ce qu'on peut \
+        simplifier pour la suite. Le premier point, c'est le délai entre la commande et la \
+        confirmation : trois jours, c'est trop long pour vos équipes.";
+    let wanted = std::env::var("SOU276_FILE_WORDS")
+        .ok()
+        .and_then(|value| value.parse::<usize>().ok());
+    match wanted {
+        Some(count) => TEXT
+            .split_whitespace()
+            .cycle()
+            .take(count)
+            .collect::<Vec<_>>()
+            .join(" "),
+        None => TEXT.split_whitespace().collect::<Vec<_>>().join(" "),
+    }
+}
+
+/// An audio file being transcribed, or one that gave no text.
+fn audio_file(window: &MainWindow, surface: &str) {
+    let ui = window.global::<FileTranscriptionUi>();
+    ui.set_dialog_open(!surface.starts_with("file-home"));
+    ui.set_file_name("Entretien client Martin.m4a".into());
+    match surface {
+        "file-preparing" => ui.set_phase(FileTranscriptionPhase::Preparing),
+        "file-running" | "file-home" => {
+            ui.set_phase(FileTranscriptionPhase::Running);
+            ui.set_progress(0.42);
+        }
+        "file-error" | "file-home-error" => {
+            ui.set_problem(FileTranscriptionProblem::NoSpeech);
+        }
+        "file-home-text" => window.set_expanded_dictation_id("file".into()),
+        "file-home-ready" => {
+            window.set_kind_filter(TimelineFilter::Meeting);
+            let days = window.get_timeline_groups();
+            let days = days.iter().map(|day| TimelineDayGroup {
+                entries: model(
+                    day.entries
+                        .iter()
+                        .filter(|entry| entry.kind == TimelineKind::Meeting)
+                        .collect(),
+                ),
+                ..day
+            });
+            window.set_timeline_groups(model(days.collect()));
+            ui.set_ready(true);
+        }
+        _ => {}
     }
 }
 
@@ -417,6 +483,9 @@ fn permission_rows(states: [AccessState; 4]) -> Vec<PermissionRow> {
 
 fn dialogs(window: &MainWindow, surface: &str) {
     use AccessState::{Denied, Granted, Unknown};
+    if surface == "file" || surface.starts_with("file-") {
+        audio_file(window, surface);
+    }
     if surface == "permissions" {
         window.set_onboarding_permission_rows(model(permission_rows([
             Granted, Granted, Denied, Unknown,

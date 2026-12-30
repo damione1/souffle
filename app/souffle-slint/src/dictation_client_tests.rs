@@ -10,9 +10,12 @@ use std::sync::Arc;
 use crossbeam_channel::Receiver;
 use serde_json::{Value, json};
 use slint::ComponentHandle;
+use souffle_lib::commands::{
+    FileTranscriptionEvent, FileTranscriptionFailure, start_file_transcription,
+};
 use souffle_lib::dictation_client::{ClientRequest, DictationClients, DictationServer, Host};
-use souffle_lib::engine::EngineError;
 use souffle_lib::engine::mock::MockEngine;
+use souffle_lib::engine::{EngineError, default_transcription_profile};
 use souffle_lib::frontmost::{FrontmostApp, FrontmostProcess};
 use souffle_lib::native::bridge::NativeAction;
 use souffle_lib::settings::AppSettings;
@@ -1210,5 +1213,113 @@ fn the_microphone_stays_closed_until_the_user_allows_other_programs() {
             app.dictation.state.current_machine_state().unwrap(),
             AppStateMachine::Ready { .. }
         ));
+    });
+}
+
+/// A file being transcribed (SOU-435) has the app to itself.
+fn transcribe_a_file(dictation: &Dictation) {
+    *dictation.state.machine.lock().unwrap() = AppStateMachine::TranscribingFile {
+        profile: default_transcription_profile(),
+    };
+    dictation
+        .window
+        .global::<crate::FileTranscriptionUi>()
+        .on_cancel_requested(|| panic!("the file was cancelled"));
+}
+
+fn assert_the_file_goes_on_alone(dictation: &Dictation) {
+    let window = &dictation.window;
+    let machine = dictation.state.current_machine_state().unwrap();
+    assert!(machine.is_transcribing_file(), "{machine:?}");
+    assert_eq!(window.get_recording_mode(), RecordingMode::Idle);
+    assert_eq!(window.get_transcription_status_message(), "");
+}
+
+fn end_the_file(dictation: &Dictation) {
+    *dictation.state.machine.lock().unwrap() = AppStateMachine::Ready {
+        profile: default_transcription_profile(),
+    };
+}
+
+#[test]
+fn a_program_is_refused_during_a_file_and_the_user_hears_nothing_of_it() {
+    alone(|| {
+        let app = App::new(hearing_engine());
+        transcribe_a_file(&app.dictation);
+
+        let refusal = app.program("dictation.start").answer();
+        assert_eq!(
+            refusal["error"],
+            json!({
+                "code": -32006,
+                "message": "Soufflé is transcribing an audio file.",
+                "data": {"code": "busy"},
+            })
+        );
+        for method in ["dictation.stop", "dictation.cancel"] {
+            let answer = app.program(method).answer();
+            assert_eq!(answer["result"], json!({"active": false}), "{method}");
+        }
+        assert_the_file_goes_on_alone(&app.dictation);
+        assert!(app.dictation.capture.is_empty(), "the microphone opened");
+
+        end_the_file(&app.dictation);
+        app.dictation.act(NativeAction::ToggleDictation);
+        app.wait_for_the_start();
+        app.dictation.speak();
+        app.end(|| app.dictation.act(NativeAction::ToggleDictation));
+        settle_until("the text is pasted", || {
+            !app.dictation.output.sent().is_empty()
+        });
+        assert_eq!(
+            app.dictation.output.sent()[0],
+            Sent::Pasted(ALL_WORDS.into())
+        );
+    });
+}
+
+#[test]
+fn a_file_is_refused_during_a_programs_dictation_which_goes_on() {
+    alone(|| {
+        let app = App::new(hearing_engine());
+        let program = app.dictating();
+        let (events, ended) = crossbeam_channel::bounded(1);
+        start_file_transcription(&app.dictation.state, "Interview.wav".into(), move |event| {
+            events.send(event).unwrap();
+        })
+        .unwrap();
+        assert_eq!(
+            ended.recv_timeout(std::time::Duration::from_secs(10)),
+            Ok(FileTranscriptionEvent::Ended(Err(
+                FileTranscriptionFailure::Busy
+            )))
+        );
+        app.dictation.speak();
+        app.end(|| app.dictation.window.invoke_stop_requested());
+        assert_eq!(program.text(), ALL_WORDS);
+    });
+}
+
+/// The file goes on after the wake, and the program is told of the sleep.
+#[test]
+fn a_sleep_during_a_file_interrupts_the_program_that_waits_and_not_the_file() {
+    alone(|| {
+        let app = App::new(hearing_engine());
+        transcribe_a_file(&app.dictation);
+        let (program, next_request) = asking(&app.dictation);
+        let start = next_request();
+        app.dictation.sleep();
+        app.dictation.act(NativeAction::SystemWokeUp);
+        app.dictation.act(NativeAction::DictationClient(start));
+        assert_eq!(program.error(), "interrupted");
+        assert_eq!(app.program("dictation.start").error(), "busy");
+        assert_the_file_goes_on_alone(&app.dictation);
+        assert!(app.dictation.capture.is_empty(), "the microphone opened");
+
+        end_the_file(&app.dictation);
+        let program = app.dictating();
+        app.dictation.speak();
+        app.end(|| app.dictation.window.invoke_stop_requested());
+        assert_eq!(program.text(), ALL_WORDS);
     });
 }

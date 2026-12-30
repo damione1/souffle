@@ -1,0 +1,128 @@
+import { ButtonIntent, ControlSize, ControlWidth, DialogTabPolicy, KitDialog, KitFieldError, KitPressable, KitProgress, KitText, KitThemeContext, KitThemes, ProgressMode, TypographyRole } from "@kit";
+import { LucideFiles } from "@kit-icons/files.slint";
+import { AppText, Typography } from "@typography";
+import { Theme } from "../theme.slint";
+import { FileTranscriptionPhase } from "../types.slint";
+import { FileTranscriptionUi } from "../file_transcription.slint";
+import { CaptureIcon } from "action_hero.slint";
+
+// The kit's drop zone spreads its icon and texts over its height; here they
+// stay together in the middle.
+component AudioDropArea inherits KitPressable {
+    in property <string> label;
+    in property <string> action;
+    in property <string> hint;
+    in property <string> error;
+    in property <bool> drag-hovered;
+
+    intent: ButtonIntent.quiet;
+    control-width: ControlWidth.fill;
+    corner-radius: KitThemeContext.current.shape.radius-container;
+    focus-ring: KitThemes.inset-focus(KitThemeContext.current);
+    padding-inline: 0px;
+    padding-block: 0px;
+    accessible-name: root.label + " " + root.action;
+    description: root.error == "" ? root.hint : root.error;
+    min-height: max(200px, content.preferred-height);
+    border-width: root.drag-hovered ? KitThemeContext.current.shape.border-width-strong : KitThemeContext.current.shape.border-width;
+    border-color: root.error != "" ? Theme.danger : root.drag-hovered ? Theme.accent : KitThemeContext.current.border-strong;
+    background: root.drag-hovered ? KitThemeContext.current.hover
+        : root.pressed ? root.recipe.pressed-fill
+        : root.hovered ? root.recipe.hover-fill
+        : KitThemeContext.current.canvas;
+
+    content := VerticalLayout {
+        padding: KitThemeContext.current.spacing.unit * 5;
+        spacing: KitThemeContext.current.spacing.unit * 1.5;
+        alignment: center;
+
+        HorizontalLayout {
+            alignment: center;
+            padding-bottom: KitThemeContext.current.spacing.unit * 2;
+            CaptureIcon {
+                fill: Theme.accent-tint;
+                ink: Theme.accent;
+                fallback-icon: LucideFiles.file-headphone();
+            }
+        }
+        AppText {
+            text: root.label;
+            typography: Typography.body-emphasis;
+            color: Theme.text-primary;
+            horizontal-alignment: center;
+            wrap: word-wrap;
+        }
+        AppText {
+            text: root.action;
+            typography: Typography.content;
+            color: Theme.text-primary;
+            horizontal-alignment: center;
+            wrap: word-wrap;
+        }
+        AppText {
+            text: root.hint;
+            typography: Typography.content;
+            color: Theme.text-muted;
+            horizontal-alignment: center;
+            wrap: word-wrap;
+        }
+        if root.error != "": HorizontalLayout {
+            alignment: center;
+            KitFieldError { text: root.error; }
+        }
+    }
+}
+
+export component FileTranscriptionDialog inherits KitDialog {
+    // A recording shows on the page this dialog covers.
+    in property <bool> recording;
+    changed recording => { if root.recording { FileTranscriptionUi.dialog-open = false; } }
+
+    tab-policy: DialogTabPolicy.native;
+    modal-layer: 1;
+    quiet-initial-focus: true;
+    close-control-size: ControlSize.compact;
+    stacked-header: true;
+    panel-width: 470px;
+    inset: 26px;
+    content-gap: 16px;
+    overlay-body-scrollbar: true;
+    title-size: Typography.preview.size;
+    title-weight: Typography.dialog-strong.weight;
+    description-size: Typography.field-label.size;
+    close-label: @tr("settings.permissionsDialog.close");
+    title: @tr("home.actions.transcribeFile");
+    description: @tr("file.dialog.description");
+    actions: FileTranscriptionUi.has-file
+        ? [{token: 1, text: FileTranscriptionUi.cancelling ? @tr("file.dialog.cancelling") : @tr("file.dialog.cancel"), intent: ButtonIntent.secondary, disabled: FileTranscriptionUi.cancelling}]
+        : [];
+
+    dismiss(reason) => { FileTranscriptionUi.dialog-open = false; }
+    action-activated(token) => { FileTranscriptionUi.cancel-requested(); }
+
+    // The control that had the focus is gone: Escape still has to reach the dialog.
+    private property <bool> has-file: FileTranscriptionUi.has-file;
+    changed has-file => { root.take-scope-focus(); }
+
+    if !FileTranscriptionUi.has-file: AudioDropArea {
+        modal-layer: root.modal-layer;
+        label: @tr("file.dialog.drop");
+        action: @tr("file.dialog.choose");
+        hint: @tr("home.actions.transcribeFileHint");
+        error: FileTranscriptionUi.problem-message(FileTranscriptionUi.problem);
+        drag-hovered: FileTranscriptionUi.drag-hovered;
+        activated => { FileTranscriptionUi.browse-requested(); }
+    }
+
+    if FileTranscriptionUi.has-file: KitProgress {
+        label: FileTranscriptionUi.file-name;
+        value: FileTranscriptionUi.progress;
+        value-text: self.mode == ProgressMode.determinate ? FileTranscriptionUi.percent() : "";
+        mode: FileTranscriptionUi.phase == FileTranscriptionPhase.running ? ProgressMode.determinate : ProgressMode.indeterminate;
+        caption: self.mode == ProgressMode.indeterminate ? @tr("file.dialog.preparing") : "";
+    }
+    if FileTranscriptionUi.active: KitText {
+        text: @tr("file.dialog.exclusive");
+        role: TypographyRole.caption;
+    }
+}

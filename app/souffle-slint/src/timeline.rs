@@ -60,6 +60,7 @@ fn history_entry(item: &TimelineItem, excerpt: Option<&str>) -> HistoryEntry {
             TimelineKind::Meeting,
             format_duration(item.duration_seconds),
         ),
+        SearchSource::File => (TimelineKind::File, format_duration(item.duration_seconds)),
     };
     HistoryEntry {
         kind,
@@ -70,18 +71,19 @@ fn history_entry(item: &TimelineItem, excerpt: Option<&str>) -> HistoryEntry {
         has_summary: item.has_summary,
         summary_is_stale: item.summary_is_stale,
         original: item.original.clone().unwrap_or_default().into(),
+        text: item.text.clone().unwrap_or_default().into(),
         rewrite_timed_out: item.rewrite == Some(PolishOutcome::TimedOut),
         excerpt: excerpt.unwrap_or_default().into(),
     }
 }
 
-/// Which history rows the kind filter ("all" | "meeting" | "dictation")
-/// keeps, as the database filters them.
+/// Which history rows the kind filter keeps, as the database filters them.
 pub fn timeline_source(kind_filter: TimelineFilter) -> Option<SearchSource> {
     match kind_filter {
         TimelineFilter::All => None,
         TimelineFilter::Meeting => Some(SearchSource::Meeting),
         TimelineFilter::Dictation => Some(SearchSource::Dictation),
+        TimelineFilter::File => Some(SearchSource::File),
     }
 }
 
@@ -1109,6 +1111,7 @@ mod tests {
                     source: SearchSource::Dictation,
                     id: format!("m{index}"),
                     title: String::new(),
+                    text: None,
                     original: None,
                     rewrite: None,
                     at: day_start(date(2026, 3, day_of(index))),
@@ -1274,6 +1277,29 @@ mod tests {
         assert_eq!(window.get_timeline_page(), 1);
     }
 
+    fn choose_filter(window: &MainWindow, filter: TimelineFilter) {
+        let options = window.global::<crate::SettingsOptions>();
+        let label = options.invoke_filter_label(filter);
+        ElementHandle::find_by_element_type_name(window, "HistoryFilter")
+            .next()
+            .expect("the history filter")
+            .query_descendants()
+            .match_accessible_role(AccessibleRole::Combobox)
+            .find_first()
+            .expect("its trigger")
+            .invoke_accessible_expand_action();
+        settle();
+        window
+            .root_element()
+            .query_descendants()
+            .match_accessible_role(AccessibleRole::ListItem)
+            .match_predicate(move |option| option.accessible_label().as_ref() == Some(&label))
+            .find_first()
+            .expect("the option")
+            .invoke_accessible_default_action();
+        settle();
+    }
+
     #[test]
     fn a_filter_or_a_search_starts_again_on_the_first_page() {
         let window = timeline_window();
@@ -1290,10 +1316,7 @@ mod tests {
         window.set_timeline_page(2);
         show_numbered(&window, 0..23, 10);
         settle();
-        let chips: Vec<_> =
-            ElementHandle::find_by_element_type_name(&window, "KitChipButton").collect();
-        assert_eq!(chips.len(), 3);
-        chips[1].invoke_accessible_default_action();
+        choose_filter(&window, TimelineFilter::Meeting);
         assert_eq!(
             *seen.borrow(),
             [0],
@@ -1431,6 +1454,7 @@ mod tests {
             source: SearchSource::Dictation,
             id: "d1".into(),
             title: "on se voit mardi".into(),
+            text: None,
             original: None,
             rewrite,
             at: Utc::now(),
@@ -1675,10 +1699,7 @@ mod tests {
     #[test]
     fn a_filter_cancels_a_pending_deletion() {
         let window = window_with_a_pending_deletion();
-        ElementHandle::find_by_element_type_name(&window, "KitChipButton")
-            .nth(1)
-            .expect("the meetings filter")
-            .invoke_accessible_default_action();
+        choose_filter(&window, TimelineFilter::Meeting);
         assert!(!asks_to_confirm(&window), "the kind of entry");
 
         let window = window_with_a_pending_deletion();

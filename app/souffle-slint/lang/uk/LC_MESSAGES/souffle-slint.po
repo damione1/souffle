@@ -595,15 +595,15 @@ msgstr "Пошук у стенограмах і зустрічах"
 msgid "home.searchPlaceholder"
 msgstr "Пошук у стенограмах і зустрічах"
 
-#: ui/idle_view.slint:188
+#: ui/components/settings/settings_options.slint
 msgid "home.filter.all"
 msgstr "Усі"
 
-#: ui/idle_view.slint:197
+#: ui/components/settings/settings_options.slint
 msgid "home.filter.meetings"
 msgstr "Зустрічі"
 
-#: ui/idle_view.slint:206
+#: ui/components/settings/settings_options.slint
 msgid "home.filter.dictations"
 msgstr "Диктування"
 
@@ -1594,6 +1594,102 @@ msgstr "Почати зустріч"
 #: ui/components/action_hero.slint:135
 msgid "home.actions.startMeetingHint"
 msgstr "Транскрибувати наживо із системним звуком"
+
+#: ui/components/action_hero.slint
+msgid "home.actions.transcribeFile"
+msgstr "Транскрибувати файл"
+
+#: ui/components/action_hero.slint
+msgid "home.actions.transcribeFileHint"
+msgstr "Аудіо WAV, M4A або MP3"
+
+#: ui/components/action_hero.slint
+msgid "home.file.progressLabel"
+msgstr "Транскрибування файлу {}, {}"
+
+#: ui/components/error_labels.slint
+msgid "home.file.running"
+msgstr "Триває транскрибування аудіофайлу. Диктування та зустрічі знову будуть доступні, коли воно завершиться або ви його скасуєте."
+
+#: ui/components/action_hero.slint
+msgid "home.file.ready"
+msgstr "Текст готовий. Натисніть, щоб показати його."
+
+#: ui/components/action_hero.slint
+msgid "home.file.readyLabel"
+msgstr "Показати текст файлу {}"
+
+#: ui/components/settings/settings_options.slint
+msgid "home.filter.files"
+msgstr "Файли"
+
+#: ui/components/history_filter.slint
+msgid "home.filter.label"
+msgstr "Фільтр історії"
+
+#: ui/components/file_transcription_dialog.slint
+msgid "file.dialog.description"
+msgstr "Файл читається на цьому Mac і ніколи не змінюється. Текст з’явиться у вашій історії."
+
+#: ui/components/file_transcription_dialog.slint
+msgid "file.dialog.drop"
+msgstr "Перетягніть сюди аудіофайл"
+
+#: ui/components/file_transcription_dialog.slint
+msgid "file.dialog.choose"
+msgstr "або натисніть, щоб вибрати його"
+
+#: ui/components/file_transcription_dialog.slint
+msgid "file.dialog.preparing"
+msgstr "Підготовка файлу та моделі…"
+
+#: ui/components/file_transcription_dialog.slint
+msgid "file.dialog.exclusive"
+msgstr "Диктування та зустрічі недоступні до завершення. Це вікно можна закрити: перебіг буде видно на головному екрані."
+
+#: ui/components/file_transcription_dialog.slint
+msgid "file.dialog.cancel"
+msgstr "Скасувати транскрибування"
+
+#: ui/components/file_transcription_dialog.slint
+msgid "file.dialog.cancelling"
+msgstr "Скасування…"
+
+#: ui/components/update_copy.slint
+msgid "file.wait"
+msgstr "Триває транскрибування аудіофайлу. Дочекайтеся завершення або скасуйте його."
+
+#: ui/idle_view.slint
+msgid "file.error.title"
+msgstr "Файл не транскрибовано"
+
+#: ui/file_transcription.slint
+msgid "file.error.unreadable"
+msgstr "Цей файл не вдається прочитати як аудіо. Виберіть файл WAV, M4A або MP3."
+
+#: ui/file_transcription.slint
+msgid "file.error.empty"
+msgstr "У цьому файлі немає звуку."
+
+#: ui/file_transcription.slint
+msgid "file.error.noSpeech"
+msgstr "У цьому файлі не знайдено мовлення."
+
+#: ui/file_transcription.slint
+msgid "file.error.noDetector"
+msgstr "Не вдалося завантажити детектор мовлення, тому цей файл не транскрибовано. Перезапустіть Soufflé і повторіть спробу."
+
+#: ui/file_transcription.slint
+msgid "file.error.busy"
+msgstr "Триває диктування, зустріч або зміна моделі. Повторіть спробу після завершення."
+
+#: ui/file_transcription.slint
+msgid "file.error.failed"
+msgstr "Транскрибування зупинилося до кінця файлу. До історії нічого не додано. Повторіть спробу."
+
+#: ui/file_transcription.slint
+msgid "file.error.notSaved"
+msgstr "Не вдалося додати текст до історії. Перевірте вільне місце на цьому Mac і повторіть спробу."
 
 #: ui/components/participants_editor.slint:36
 msgid "meeting.participant.organizerSelf"
@@ -3246,6 +3342,13 @@ msgstr[0] "{n} диктування"
 msgstr[1] "{n} диктування"
 msgstr[2] "{n} диктувань"
 
+#: ui/components/settings/data_section.slint
+msgid "settings.data.fileCount"
+msgid_plural "settings.data.fileCount.plural"
+msgstr[0] "{n} транскрипція файлу"
+msgstr[1] "{n} транскрипції файлів"
+msgstr[2] "{n} транскрипцій файлів"
+
 #: ui/components/settings/data_section.slint:93
 msgid "settings.data.audioSize"
 msgstr "Аудіозаписи: {}"
@@ -3265,7 +3368,7 @@ msgstr "Експортувати дані"
 
 #: ui/components/settings/data_section.slint:127
 msgid "settings.data.exportHint"
-msgstr "Експортувати зустрічі, диктування та журнал у папку."
+msgstr "Експортувати зустрічі, диктування, транскрипції файлів і журнал у папку."
 
 #: ui/components/settings/data_section.slint:131
 msgid "settings.data.exporting"

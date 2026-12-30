@@ -2,10 +2,10 @@ use std::collections::HashMap;
 
 use souffle_schema::sql::{
     column::{
-        DURATION_SECONDS, ID, POLISH_OUTCOME, POLISH_REASON, RAW_TEXT, STARTED_AT, SUMMARY,
-        SUMMARY_IS_STALE, TEXT, TIMESTAMP, TITLE,
+        DURATION_SECONDS, FILE_NAME, ID, POLISH_OUTCOME, POLISH_REASON, RAW_TEXT, STARTED_AT,
+        SUMMARY, SUMMARY_IS_STALE, TEXT, TIMESTAMP, TITLE,
     },
-    table::{DICTATION_ENTRIES, MEETINGS},
+    table::{DICTATION_ENTRIES, FILE_TRANSCRIPTS, MEETINGS},
 };
 
 use chrono::{DateTime, Utc};
@@ -18,13 +18,16 @@ use super::Database;
 use super::dictation::original_text;
 use super::search::{ContentQuery, IndexRow, SearchSource};
 
-/// One home history row, dictation or meeting, in the shape both share.
+/// One home history row, dictation, meeting or audio file, in the shape they
+/// share.
 #[derive(Debug, Clone, PartialEq)]
 pub struct TimelineItem {
     pub source: SearchSource,
     pub id: String,
-    /// The meeting title, or the dictated text.
+    /// The meeting title, the dictated text, or the name of the audio file.
     pub title: String,
+    /// What was heard in an audio file. `None` for the other kinds.
+    pub text: Option<String>,
     /// What a dictation was heard as, when `title` is its rewrite or its
     /// snippet expansion.
     pub original: Option<String>,
@@ -70,29 +73,35 @@ impl TimelineScope {
     }
 }
 
-/// Dictations and meetings as one list. Timestamps are compared as instants
+/// Dictations, meetings and audio files as one list. Timestamps are compared as instants
 /// and read back in one UTC spelling, since rows written by different
 /// versions do not all spell the offset the same way. A row whose timestamp
 /// SQLite cannot read is left out of the list and of its count alike.
 fn timeline_union() -> String {
     format!(
         "SELECT kind, {ID}, title, strftime('%Y-%m-%dT%H:%M:%fZ', at), duration, has_summary,
-                stale, raw, outcome, reason, julianday(at) AS instant
+                stale, raw, outcome, reason, heard, julianday(at) AS instant
          FROM (
            SELECT '{meeting}' AS kind, {ID}, {TITLE} AS title, {STARTED_AT} AS at,
                   {DURATION_SECONDS} AS duration, {SUMMARY} IS NOT NULL AS has_summary,
-                  {SUMMARY_IS_STALE} AS stale, NULL AS raw, NULL AS outcome, NULL AS reason
+                  {SUMMARY_IS_STALE} AS stale, NULL AS raw, NULL AS outcome, NULL AS reason,
+                  NULL AS heard
            FROM {MEETINGS}
            UNION ALL
            SELECT '{dictation}', {ID}, {TEXT}, {TIMESTAMP}, 0.0, 0, 0, {RAW_TEXT},
-                  {POLISH_OUTCOME}, {POLISH_REASON}
+                  {POLISH_OUTCOME}, {POLISH_REASON}, NULL
            FROM {DICTATION_ENTRIES}
+           UNION ALL
+           SELECT '{file}', {ID}, {FILE_NAME}, {TIMESTAMP}, {DURATION_SECONDS}, 0, 0, NULL, NULL,
+                  NULL, {TEXT}
+           FROM {FILE_TRANSCRIPTS}
          )
          WHERE julianday(at) IS NOT NULL AND (?1 IS NULL OR kind = ?1)
            AND (?2 IS NULL OR julianday(at) >= julianday(?2))
            AND (?3 IS NULL OR julianday(at) < julianday(?3))",
         meeting = SearchSource::Meeting.as_str(),
         dictation = SearchSource::Dictation.as_str(),
+        file = SearchSource::File.as_str(),
     )
 }
 
@@ -141,6 +150,7 @@ impl Database {
                     source,
                     id: row.get(1)?,
                     title,
+                    text: row.get(10)?,
                     original,
                     rewrite: outcome,
                     at: at.with_timezone(&Utc),

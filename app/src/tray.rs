@@ -310,6 +310,8 @@ pub fn sync(state: &AppState, machine: &AppStateMachine) {
 
     let dictating = matches!(machine, AppStateMachine::RecordingDictation { .. });
     let meeting = matches!(machine, AppStateMachine::RecordingMeeting { .. });
+    let dictation_enabled = !meeting && !machine.is_transcribing_file();
+    let meeting_enabled = !machine.is_transcribing_file();
     let has_history = has_dictation_history(state);
     let is_paused = state.ptt_is_paused();
 
@@ -329,8 +331,9 @@ pub fn sync(state: &AppState, machine: &AppStateMachine) {
             strings.start_dictation
         });
         // A meeting owns the recording session; this item must not offer to
-        // start dictation on top of it (SOU-044).
-        handles.dictation.set_enabled(!meeting);
+        // start dictation on top of it (SOU-044). Nor can a file share it.
+        handles.dictation.set_enabled(dictation_enabled);
+        handles.meeting.set_enabled(meeting_enabled);
         handles.meeting.set_text(if meeting {
             strings.stop_meeting
         } else {

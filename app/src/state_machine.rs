@@ -42,6 +42,11 @@ pub enum AppStateMachine {
         profile: TranscriptionProfile,
         was_recording: RecordingKind,
     },
+    /// An audio file has the engine to itself, from before its model loads:
+    /// nothing can be recorded until it ends or is cancelled.
+    TranscribingFile {
+        profile: TranscriptionProfile,
+    },
     Unloading {
         profile: TranscriptionProfile,
         next_profile: Option<TranscriptionProfile>,
@@ -68,6 +73,15 @@ pub enum ErrorRecovery {
     RetryFromReady { profile: TranscriptionProfile },
 }
 
+/// What the engine holds when a file transcription gives the machine back.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum EngineAfterFile {
+    Loaded,
+    /// Cancelled while the model was loading, which goes on.
+    Loading,
+    Unloaded,
+}
+
 /// Internal-only actions that drive state transitions.
 pub enum StateAction {
     StartDownload {
@@ -87,6 +101,16 @@ pub enum StateAction {
     },
     StopRecording,
     StopComplete,
+    StartFile {
+        profile: TranscriptionProfile,
+    },
+    EndFile {
+        engine: EngineAfterFile,
+    },
+    /// The file ended before the engine was asked for anything.
+    GiveUpFile {
+        before: Box<AppStateMachine>,
+    },
     Unload {
         next_profile: Option<TranscriptionProfile>,
     },
@@ -118,6 +142,7 @@ impl AppStateMachine {
             | Self::RecordingDictation { .. }
             | Self::RecordingMeeting { .. }
             | Self::Stopping { .. }
+            | Self::TranscribingFile { .. }
             | Self::Unloading { .. } => "Not recording".into(),
         }
     }
@@ -215,6 +240,20 @@ impl AppStateMachine {
                 message,
                 recovery: ErrorRecovery::RetryFromReady { profile },
             }),
+
+            // --- Audio file ---
+            // The job loads its own model, whatever the machine last knew of.
+            (Idle | Downloaded { .. } | Ready { .. } | Error { .. }, StartFile { profile }) => {
+                Ok(TranscribingFile { profile })
+            }
+            (TranscribingFile { profile }, EndFile { engine }) => Ok(match engine {
+                EngineAfterFile::Loaded => Ready { profile },
+                EngineAfterFile::Loading => Loading { profile },
+                EngineAfterFile::Unloaded => Downloaded { profile },
+            }),
+            (TranscribingFile { .. }, GiveUpFile { before }) => Ok(*before),
+            // The idle timer won over the job, which loads the model again.
+            (transcribing @ TranscribingFile { .. }, EngineGone) => Ok(transcribing),
 
             // --- Unload / model swap ---
             (Ready { profile }, Unload { next_profile }) => Ok(Unloading {
@@ -327,9 +366,19 @@ impl AppStateMachine {
             | AppStateMachine::Downloaded { .. }
             | AppStateMachine::Loading { .. }
             | AppStateMachine::Ready { .. }
+            | AppStateMachine::TranscribingFile { .. }
             | AppStateMachine::Unloading { .. }
             | AppStateMachine::Error { .. } => false,
         }
+    }
+
+    pub fn is_transcribing_file(&self) -> bool {
+        matches!(self, AppStateMachine::TranscribingFile { .. })
+    }
+
+    /// A recording or an audio file needs the model as it is.
+    pub fn holds_engine(&self) -> bool {
+        self.is_recording() || self.is_transcribing_file()
     }
 
     /// The meeting being recorded, or finalized after a stop.
@@ -350,6 +399,7 @@ impl AppStateMachine {
                 was_recording: RecordingKind::Dictation,
                 ..
             }
+            | AppStateMachine::TranscribingFile { .. }
             | AppStateMachine::Unloading { .. }
             | AppStateMachine::Error { .. } => None,
         }
@@ -378,6 +428,7 @@ impl AppStateMachine {
             | AppStateMachine::RecordingDictation { profile, .. }
             | AppStateMachine::RecordingMeeting { profile, .. }
             | AppStateMachine::Stopping { profile, .. }
+            | AppStateMachine::TranscribingFile { profile }
             | AppStateMachine::Unloading { profile, .. } => Some(profile),
             AppStateMachine::Idle | AppStateMachine::Error { .. } => None,
         }
@@ -394,6 +445,7 @@ impl AppStateMachine {
             AppStateMachine::RecordingDictation { .. } => "recording_dictation",
             AppStateMachine::RecordingMeeting { .. } => "recording_meeting",
             AppStateMachine::Stopping { .. } => "stopping",
+            AppStateMachine::TranscribingFile { .. } => "transcribing_file",
             AppStateMachine::Unloading { .. } => "unloading",
             AppStateMachine::Error { .. } => "error",
         }
@@ -418,7 +470,8 @@ impl AppStateMachine {
             AppStateMachine::Ready { profile }
             | AppStateMachine::RecordingDictation { profile, .. }
             | AppStateMachine::RecordingMeeting { profile, .. }
-            | AppStateMachine::Stopping { profile, .. } => {
+            | AppStateMachine::Stopping { profile, .. }
+            | AppStateMachine::TranscribingFile { profile } => {
                 transcription_runtime_phase(downloaded, profile == selected)
             }
             AppStateMachine::Unloading { .. } => TranscriptionRuntimePhase::Unloading,
@@ -828,6 +881,148 @@ mod tests {
         ] {
             let name = state.variant_name();
             assert!(state.transition(StateAction::EngineGone).is_err(), "{name}");
+        }
+    }
+
+    fn every_state() -> [AppStateMachine; 10] {
+        let profile = test_profile();
+        [
+            AppStateMachine::Idle,
+            AppStateMachine::Downloaded {
+                profile: profile.clone(),
+            },
+            AppStateMachine::Ready {
+                profile: profile.clone(),
+            },
+            AppStateMachine::Error {
+                source: FailureSource::AudioCapture,
+                message: "microphone lost".into(),
+                recovery: ErrorRecovery::RetryFromReady {
+                    profile: profile.clone(),
+                },
+            },
+            AppStateMachine::Downloading {
+                profile: profile.clone(),
+            },
+            AppStateMachine::Loading {
+                profile: profile.clone(),
+            },
+            AppStateMachine::RecordingDictation {
+                profile: profile.clone(),
+                session_id: 1,
+            },
+            AppStateMachine::RecordingMeeting {
+                profile: profile.clone(),
+                session_id: 1,
+                meeting_id: "m1".into(),
+            },
+            AppStateMachine::Stopping {
+                profile: profile.clone(),
+                was_recording: RecordingKind::Dictation,
+            },
+            AppStateMachine::Unloading {
+                profile,
+                next_profile: None,
+            },
+        ]
+    }
+
+    #[test]
+    fn a_file_starts_only_when_nothing_uses_the_engine() {
+        for state in every_state() {
+            let name = state.variant_name();
+            let started = state.transition(StateAction::StartFile {
+                profile: other_profile(),
+            });
+            if ["idle", "downloaded", "ready", "error"].contains(&name) {
+                let started = started.unwrap();
+                assert!(started.is_transcribing_file(), "{name}");
+                assert_eq!(started.active_profile(), Some(&other_profile()));
+                assert!(started.holds_engine());
+                assert!(!started.is_recording());
+                assert!(!started.is_model_ready());
+            } else {
+                assert!(started.is_err(), "{name}");
+            }
+        }
+    }
+
+    #[test]
+    fn nothing_but_its_own_end_takes_the_app_from_a_file() {
+        let transcribing = AppStateMachine::TranscribingFile {
+            profile: test_profile(),
+        };
+        let refused = [
+            StateAction::StartDownload {
+                profile: test_profile(),
+            },
+            StateAction::StartLoad {
+                profile: other_profile(),
+            },
+            StateAction::LoadComplete,
+            StateAction::StartDictation { session_id: 1 },
+            StateAction::StartMeeting {
+                session_id: 1,
+                meeting_id: "m1".into(),
+            },
+            StateAction::StopRecording,
+            StateAction::StopComplete,
+            StateAction::StartFile {
+                profile: test_profile(),
+            },
+            StateAction::Unload { next_profile: None },
+            StateAction::Recover,
+        ];
+        for (index, action) in refused.into_iter().enumerate() {
+            let after = transcribing.clone().transition(action);
+            assert!(after.is_err(), "action {index} was accepted");
+        }
+        assert!(
+            transcribing
+                .transition(StateAction::EngineGone)
+                .unwrap()
+                .is_transcribing_file()
+        );
+    }
+
+    #[test]
+    fn the_end_of_a_file_says_what_the_engine_holds() {
+        for (engine, expected) in [
+            (EngineAfterFile::Loaded, "ready"),
+            (EngineAfterFile::Loading, "loading"),
+            (EngineAfterFile::Unloaded, "downloaded"),
+        ] {
+            let ended = AppStateMachine::TranscribingFile {
+                profile: test_profile(),
+            }
+            .transition(StateAction::EndFile { engine })
+            .unwrap();
+            assert_eq!(ended.variant_name(), expected);
+            assert_eq!(ended.active_profile(), Some(&test_profile()));
+        }
+        for state in every_state() {
+            let name = state.variant_name();
+            let ended = state.transition(StateAction::EndFile {
+                engine: EngineAfterFile::Loaded,
+            });
+            assert!(ended.is_err(), "{name}");
+        }
+    }
+
+    #[test]
+    fn a_file_given_up_gives_back_the_state_it_found() {
+        let give_up = |machine: AppStateMachine| {
+            machine.transition(StateAction::GiveUpFile {
+                before: Box::new(AppStateMachine::Idle),
+            })
+        };
+        let transcribing = AppStateMachine::TranscribingFile {
+            profile: test_profile(),
+        };
+        assert_eq!(give_up(transcribing).unwrap().variant_name(), "idle");
+        for state in every_state() {
+            let name = state.variant_name();
+            assert!(give_up(state).is_err(), "{name}");
         }
     }
 

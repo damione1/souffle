@@ -84,7 +84,8 @@ export component DataSection inherits VerticalLayout {
             AppText {
                 text: SizeLabels.storage(root.stats.database-kib)
                     + " · " + @tr("settings.data.meetingCount" | "settings.data.meetingCount.plural" % root.stats.meetings)
-                    + " · " + @tr("settings.data.dictationCount" | "settings.data.dictationCount.plural" % root.stats.dictations);
+                    + " · " + @tr("settings.data.dictationCount" | "settings.data.dictationCount.plural" % root.stats.dictations)
+                    + " · " + @tr("settings.data.fileCount" | "settings.data.fileCount.plural" % root.stats.files);
                 typography: Typography.secondary;
                 color: Theme.text-muted;
                 wrap: word-wrap;

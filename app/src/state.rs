@@ -223,6 +223,7 @@ pub struct AppState {
     /// A dictation asked for while the previous one is ending. Here rather
     /// than in the UI: a system sleep and a quit cancel it too.
     pub next_dictation: crate::next_dictation::NextDictation,
+    pub file_transcription: crate::commands::FileTranscriptionSlot,
     pub dictation_owner: crate::dictation_client::DictationOwner,
     pub dictation_clients: crate::dictation_client::DictationClients,
     pub system_sleep: crate::system_sleep::SystemSleep,
@@ -261,6 +262,7 @@ impl AppState {
             modifier_toggle_shortcut: std::sync::Arc::new(std::sync::RwLock::new(None)),
             capture_start: crate::audio::start_gate::CaptureStartGate::new(),
             next_dictation: crate::next_dictation::NextDictation::default(),
+            file_transcription: crate::commands::FileTranscriptionSlot::default(),
             dictation_owner: crate::dictation_client::DictationOwner::default(),
             dictation_clients: crate::dictation_client::DictationClients::default(),
             system_sleep: crate::system_sleep::SystemSleep::default(),
@@ -360,6 +362,24 @@ impl AppState {
     pub fn unload_idle_model(&self) {
         if let Err(e) = self.apply_transition(StateAction::EngineGone) {
             warn!("Idle model unload: failed to apply transition: {e}");
+        }
+    }
+
+    /// For the end of a state that refuses `EngineGone`: the engine may have
+    /// been released meanwhile.
+    pub(crate) fn notice_lost_engine(&self) {
+        let counts_on_the_engine = self.current_machine_state().is_ok_and(|machine| {
+            matches!(
+                machine,
+                AppStateMachine::Ready { .. }
+                    | AppStateMachine::Error {
+                        recovery: crate::state_machine::ErrorRecovery::RetryFromReady { .. },
+                        ..
+                    }
+            )
+        });
+        if counts_on_the_engine && self.engine_actor.loaded_engine_info().is_none() {
+            self.unload_idle_model();
         }
     }
 
