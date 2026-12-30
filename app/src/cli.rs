@@ -87,10 +87,11 @@ Examples:
 
 In the background:
   - Keep the process of `start`: its output and its exit code are the result.
-  - Send `stop` once the person has finished speaking. Sent before the dictation has begun, it
-    ends nothing: with --json, the "recording" state says that it has begun.
+  - Send `stop` once the person has finished speaking. With --json, wait for the "recording"
+    state first: an earlier `stop` can end nothing, or cut the dictation short.
   - `stop` ends the dictation of any program. Do not send it once `start` has ended, or after
-    its "finalizing" state.
+    its "finalizing" state. When several programs dictate, the person should end the dictation
+    with the shortcut or the overlay, since `stop` can reach the next one.
   - If `stop` fails, end the process of `start` (SIGTERM): this ends its own dictation only."#;
 
 const STOP_HELP: &str = r#"It returns without waiting for the text, which `souffle dictate start` prints when it is ready.
@@ -585,17 +586,6 @@ fn from_the_command(args: &[String]) -> &[String] {
 /// wrong.
 fn choices_at(args: &[String]) -> String {
     let command = from_the_command(args);
-    let misplaced: Vec<&str> = args
-        .iter()
-        .take(args.len() - command.len())
-        .skip(1)
-        .filter_map(|arg| option_name(arg).strip_prefix("--"))
-        .collect();
-    let mut command: Vec<&str> = command.iter().map(String::as_str).collect();
-    if command.is_empty() && misplaced.contains(&"app") {
-        // The only one that takes it.
-        command = vec!["dictate", "start"];
-    }
     let mut level = CliArgs::command();
     level.build();
     for word in command {
@@ -606,18 +596,8 @@ fn choices_at(args: &[String]) -> String {
     }
     let name = level.get_bin_name().unwrap_or("souffle").to_owned();
     let mut more = format!("To know more: {name} --help");
-    let options: String = level
-        .get_arguments()
-        .filter(|arg| !arg.is_hide_set())
-        .filter(|arg| arg.get_long().is_some_and(|long| misplaced.contains(&long)))
-        .map(|arg| format!(" {arg}"))
-        .collect();
-    if !options.is_empty() {
-        let values: String = level
-            .get_positionals()
-            .map(|arg| format!(" {arg}"))
-            .collect();
-        more = format!("Options go after the command: {name}{values}{options}\n{more}");
+    if command.len() + 1 < args.len() {
+        more.insert_str(0, "Options go after the command.\n");
     }
     level.after_help(more).render_help().to_string()
 }
@@ -1564,7 +1544,6 @@ mod tests {
             assert!(message.contains(next), "{line:?}: {message}");
             assert_eq!(message.matches("Usage: ").count(), 1, "{message}");
             assert_eq!(message.matches("--help").count(), 2, "{message}");
-            assert!(!message.contains("Options go after"), "{message}");
             assert!(!json);
             assert_eq!(dispatch(Launch::Command, &args(line)), Some(1), "{line:?}");
         }
@@ -1617,29 +1596,31 @@ mod tests {
     #[test]
     fn an_option_typed_before_its_command_is_refused_with_what_to_type() {
         for launch in LAUNCHES {
-            for (line, next) in [
-                (&["--app=Mail"][..], "dictate start --app <NAME>"),
-                (&["--app", "Mail"], "dictate start --app <NAME>"),
+            for (line, usage) in [
                 (
-                    &["--json", "--app", "Mail", "dictate", "start"],
-                    "dictate start --app <NAME> --json",
+                    &["--json", "dictate", "cancel", "--help"][..],
+                    "souffle dictate cancel [OPTIONS]",
                 ),
-                (&["--json", "dictate", "stop"], "dictate stop --json"),
-                (&["--json=true", "models", "list"], "models list --json"),
-                (
-                    &["--json", "transcribe", "x.wav"],
-                    "transcribe <WAV> --json",
-                ),
+                (&["--app", "Mail"], "souffle <COMMAND>"),
+                (&["--app", "--list-models"], "souffle <COMMAND>"),
             ] {
                 let (message, _) = refusal(launch, line);
                 assert!(message.starts_with("error: "), "{message}");
-                let next = format!("\nOptions go after the command: souffle {next}\n");
-                assert!(message.contains(&next), "{line:?}: {message}");
+                assert!(message.contains("\nOptions go after the command.\n"));
+                // Whoever copies a line of it only gets a help.
+                let commands: Vec<_> = message
+                    .lines()
+                    .filter(|line| line.contains("souffle "))
+                    .collect();
+                let name = usage.rsplit_once(' ').unwrap().0;
+                assert_eq!(
+                    commands,
+                    [
+                        format!("Usage: {usage}"),
+                        format!("To know more: {name} --help")
+                    ]
+                );
             }
-            // It does not take the option, wherever it is.
-            let (message, _) = refusal(launch, &["--app", "Mail", "dictate", "stop"]);
-            assert!(message.contains("Usage: souffle dictate stop"));
-            assert!(!message.contains("Options go after"), "{message}");
         }
     }
 
@@ -1681,13 +1662,14 @@ mod tests {
         for rule in [
             "Keep the process of `start`: its output and its exit code are the result.".into(),
             format!(
-                "Sent before the dictation has begun, it ends nothing: with --json, the {} state",
+                "With --json, wait for the {} state first: an earlier `stop` can end nothing, or cut the dictation short.",
                 sent(Phase::Recording)
             ),
             format!(
                 "ends the dictation of any program. Do not send it once `start` has ended, or after its {} state.",
                 sent(Phase::Finalizing)
             ),
+            "When several programs dictate, the person should end the dictation with the shortcut or the overlay".into(),
             "If `stop` fails, end the process of `start` (SIGTERM)".into(),
         ] {
             assert!(rules.contains(&rule), "{rule}: {start}");
