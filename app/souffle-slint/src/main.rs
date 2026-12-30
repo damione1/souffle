@@ -76,6 +76,8 @@ mod translation_tests;
 mod typography;
 #[cfg(test)]
 mod ui_feedback_tests;
+#[cfg(test)]
+mod upcoming_tests;
 mod update_ui;
 mod wake_resume_ui;
 mod window_chrome;
@@ -84,7 +86,7 @@ use settings_values::SettingsCache;
 use slint::Model;
 use souffle_lib::app_events::{DictationFailure, PillHoldKind};
 use souffle_lib::audio::AudioInputDevice;
-use souffle_lib::calendar::CalendarEvent;
+use souffle_lib::calendar::{CalendarEvent, TodayCalendar};
 use souffle_lib::commands::{FILE_TRANSCRIPTION_RUNNING, PolishedDictation, SettingsSaveOutcome};
 use souffle_lib::db::dictation::DictationRewrite;
 use souffle_lib::db::timeline::TimelineScope;
@@ -1071,37 +1073,53 @@ fn load_calendars_if_enabled(
     .expect("slint event loop not running");
 }
 
-fn apply_upcoming(
+/// Today's meetings as last read from the calendar, and the timer that moves
+/// their rows from "up next" to "in progress" to over.
+#[derive(Default)]
+struct Upcoming {
+    events: Rc<RefCell<Vec<CalendarEvent>>>,
+    timer: slint::Timer,
+}
+
+thread_local! {
+    // UI thread only. The timer needs an owner that outlives `wire_callbacks`:
+    // a dropped `slint::Timer` never fires.
+    static UPCOMING: Upcoming = Upcoming::default();
+}
+
+const UPCOMING_REFRESH: Duration = Duration::from_secs(30);
+
+/// Shows what `refresh_upcoming` or the reminder task read, unless it is
+/// outdated. Nothing else fills or empties the list.
+fn show_today(
     window: &MainWindow,
-    events: &[CalendarEvent],
+    handle: &AppHandle,
+    today: &TodayCalendar,
     cache: &Rc<RefCell<Vec<CalendarEvent>>>,
 ) {
-    *cache.borrow_mut() = events.to_vec();
-    let rows = timeline::upcoming_rows(events, chrono::Utc::now());
-    window.set_upcoming_events(std::rc::Rc::new(slint::VecModel::from(rows)).into());
+    if !handle.today.accept(today) {
+        return;
+    }
+    window.set_settings_calendar_permission(settings_ui::perm_state_to_slint(today.permission));
+    *cache.borrow_mut() = today.events.clone();
+    timeline::refresh_upcoming_rows(window, &today.events, chrono::Utc::now());
 }
 
 /// Port of calendar/controller.svelte.ts `refresh()`. EventKit stays off
 /// the UI thread (`list_todays_calendar_events` is spawn_blocking inside).
+/// The saved setting tells whether the calendar is on: the window can lag.
 fn refresh_upcoming(
     window: &MainWindow,
     handle: &AppHandle,
     cache: Rc<RefCell<Vec<CalendarEvent>>>,
 ) {
-    if !window.get_settings_calendar_enabled() {
-        apply_upcoming(window, &[], &cache);
-        return;
-    }
     let handle = handle.clone();
     let weak = window.as_weak();
     slint::spawn_local(async move {
-        match souffle_lib::commands::list_todays_calendar_events(handle).await {
+        match souffle_lib::commands::list_todays_calendar_events(handle.clone()).await {
             Ok(today) => {
                 if let Some(window) = weak.upgrade() {
-                    window.set_settings_calendar_permission(settings_ui::perm_state_to_slint(
-                        today.permission,
-                    ));
-                    apply_upcoming(&window, &today.events, &cache);
+                    show_today(&window, &handle, &today, &cache);
                 }
             }
             Err(e) => tracing::warn!("Failed to load today's calendar: {}", log_safe(e)),
@@ -4903,8 +4921,7 @@ fn wire_callbacks(
         }
     });
     detail_edit::wire_callbacks(window, tauri_handle.clone(), transcript_state.clone());
-    let upcoming_cache: Rc<RefCell<Vec<CalendarEvent>>> = Rc::new(RefCell::new(Vec::new()));
-    let upcoming_timer: Rc<RefCell<Option<slint::Timer>>> = Rc::new(RefCell::new(None));
+    let upcoming_cache = UPCOMING.with(|upcoming| Rc::clone(&upcoming.events));
 
     // SOU-258: a stop (PTT release, tray, shortcut) that lands while a start
     // is still in flight is replayed once the start settles, not dropped.
@@ -5981,27 +5998,22 @@ fn wire_callbacks(
         });
     });
 
-    refresh_upcoming(window, &tauri_handle, upcoming_cache.clone());
     {
         let weak = window.as_weak();
         let cache = upcoming_cache.clone();
-        let timer = slint::Timer::default();
-        timer.start(
-            slint::TimerMode::Repeated,
-            Duration::from_secs(30),
-            move || {
-                let Some(window) = weak.upgrade() else {
-                    return;
-                };
-                let events = cache.borrow().clone();
-                if events.is_empty() {
-                    return;
-                }
-                let rows = timeline::upcoming_rows(&events, chrono::Utc::now());
-                window.set_upcoming_events(std::rc::Rc::new(slint::VecModel::from(rows)).into());
-            },
-        );
-        *upcoming_timer.borrow_mut() = Some(timer);
+        UPCOMING.with(|upcoming| {
+            upcoming
+                .timer
+                .start(slint::TimerMode::Repeated, UPCOMING_REFRESH, move || {
+                    if let Some(window) = weak.upgrade() {
+                        timeline::refresh_upcoming_rows(
+                            &window,
+                            &cache.borrow(),
+                            chrono::Utc::now(),
+                        );
+                    }
+                });
+        });
     }
 
     // SOU-188: Settings shell. `settings_state` caches the full `AppSettings`
@@ -6266,6 +6278,7 @@ fn wire_callbacks(
     let upcoming_for_close = upcoming_cache.clone();
     let handle_for_close = tauri_handle.clone();
     let settings_io_for_close = settings_io.clone();
+    let settings_state_for_close = settings_state.clone();
     let permissions_for_close = permissions.clone();
     window.on_settings_closed(move || {
         permissions_for_close.sync_activity();
@@ -6274,6 +6287,7 @@ fn wire_callbacks(
         let upcoming = upcoming_for_close.clone();
         let handle = handle_for_close.clone();
         let io = settings_io_for_close.clone();
+        let settings_state = settings_state_for_close.clone();
         let permissions = permissions_for_close.clone();
         settings_drafts_for_close.flush_explicit(move |result| {
             if !io.accepts_close(close_token) {
@@ -6293,6 +6307,12 @@ fn wire_callbacks(
                         window.set_settings_recording_field(ShortcutField::None);
                         window.set_settings_shortcut_error("".into());
                         window.set_settings_shortcut_notice(ShortcutNotice::None);
+                        // A switch still being saved at the close told nothing.
+                        if let Some(settings) = settings_state.known_snapshot() {
+                            window.set_settings_calendar_enabled(
+                                settings.calendar_integration_enabled,
+                            );
+                        }
                         refresh_upcoming(&window, &handle, upcoming);
                     }
                 }
@@ -6457,6 +6477,7 @@ fn wire_callbacks(
     window.on_settings_calendar_enabled_changed(move |enabled| {
         if !enabled {
             let weak = weak.clone();
+            let handle = handle.clone();
             let upcoming = upcoming_for_enable.clone();
             save_settings_field_then(
                 &settings_io_for_calendar_enabled,
@@ -6478,7 +6499,7 @@ fn wire_callbacks(
                                 &[],
                                 souffle_lib::calendar::authorization_state(),
                             );
-                            apply_upcoming(&window, &[], &upcoming);
+                            refresh_upcoming(&window, &handle, upcoming);
                         }
                     }
                 },
@@ -6533,7 +6554,7 @@ fn wire_callbacks(
                             &[],
                             souffle_lib::calendar::authorization_state(),
                         );
-                        apply_upcoming(&window, &[], &upcoming_for_enable);
+                        refresh_upcoming(&window, &handle, upcoming_for_enable);
                         return;
                     }
                     load_calendars_if_enabled(&window, &settings_state, publication_io);
@@ -8013,6 +8034,10 @@ fn dispatch_native_action(
             }
         }),
         NativeAction::DictionaryChanged => window.invoke_settings_dictionary_reload_requested(),
+        NativeAction::TodayCalendarRead(today) => {
+            let cache = UPCOMING.with(|upcoming| Rc::clone(&upcoming.events));
+            show_today(window, handle, &today, &cache);
+        }
         NativeAction::MicStallChanged => MIC_STALL_BANNER.with(|slot| {
             if let Some(banner) = slot.borrow().as_ref() {
                 banner.borrow_mut().project(
@@ -8061,6 +8086,7 @@ fn spawn_native_action_receiver(
 ) {
     let (tx, rx) = crossbeam_channel::unbounded();
     souffle_lib::native::bridge::set_sink(tx);
+    souffle_lib::calendar::scheduler::spawn(handle.clone());
     std::thread::Builder::new()
         .name("native-action-receiver".into())
         .spawn(move || {

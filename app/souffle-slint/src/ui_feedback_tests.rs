@@ -114,6 +114,12 @@ pub(crate) fn settle() {
     }
 }
 
+/// Lets `time` pass for the timers of the window.
+pub(crate) fn elapse(time: std::time::Duration) {
+    CLOCK.with(|clock| clock.set(clock.get() + time.as_millis() as u64));
+    settle();
+}
+
 pub(crate) fn main_window() -> MainWindow {
     let _ = slint::platform::set_platform(Box::new(TestPlatform {
         registering: std::cell::Cell::new(true),

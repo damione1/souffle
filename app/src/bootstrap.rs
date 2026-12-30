@@ -56,7 +56,7 @@ pub fn acquire_single_instance() -> bool {
 }
 
 /// Bring up the whole application: audio thread, engine actor, database,
-/// global shortcuts, tray, pill, calendar/update schedulers. Returns the
+/// global shortcuts, tray, pill, retention/update schedulers. Returns the
 /// shared state the UI layer drives everything else through.
 ///
 /// `used_before`: whether the first-run setup was already completed or
@@ -172,13 +172,14 @@ pub fn bootstrap(used_before: bool) -> Arc<AppState> {
     // IO dead mid-session; wake tells the UI to offer a resume. Must run on
     // the main thread (required by NSWorkspace) — this whole function does.
     let will_sleep_state = Arc::clone(&state);
+    let did_wake_state = Arc::clone(&state);
     power::install_sleep_observers(
         move || commands::handle_system_will_sleep(&will_sleep_state),
-        || {
+        move || {
             commands::handle_system_did_wake();
             // Timers do not advance during sleep; re-plan reminders and
             // re-evaluate audio retention now.
-            crate::calendar::scheduler::wake();
+            crate::calendar::scheduler::wake(&did_wake_state);
             crate::audio::retention::scheduler::wake();
         },
     );
@@ -226,7 +227,6 @@ pub fn bootstrap(used_before: bool) -> Arc<AppState> {
         warn!("Failed to set up tray: {e}");
     }
 
-    crate::calendar::scheduler::spawn(Arc::clone(&state));
     crate::audio::retention::scheduler::spawn(Arc::clone(&state));
     crate::update_check::scheduler::spawn(Arc::clone(&state));
 

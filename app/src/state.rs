@@ -222,6 +222,7 @@ pub struct AppState {
     pub next_dictation: crate::next_dictation::NextDictation,
     pub file_transcription: crate::commands::FileTranscriptionSlot,
     pub system_sleep: crate::system_sleep::SystemSleep,
+    pub today: crate::calendar::TodayReads,
 }
 
 impl AppState {
@@ -257,6 +258,7 @@ impl AppState {
             next_dictation: crate::next_dictation::NextDictation::default(),
             file_transcription: crate::commands::FileTranscriptionSlot::default(),
             system_sleep: crate::system_sleep::SystemSleep::default(),
+            today: crate::calendar::TodayReads::default(),
         }
     }
 

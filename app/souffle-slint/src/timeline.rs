@@ -272,7 +272,7 @@ pub fn show_groups(window: &crate::MainWindow, groups: Vec<TimelineDayGroup>) {
 
 /// Brings `model` to `target` with row-level changes: rows whose `key` is
 /// already there stay (and are passed to `update`), the others are inserted
-/// or removed. Both lists are in the same order, newest first.
+/// or removed. Both lists are in the same order.
 fn sync_rows<T: Clone + 'static, K: PartialEq>(
     model: &slint::VecModel<T>,
     target: Vec<T>,
@@ -342,10 +342,14 @@ pub fn occurrence_key(event: &CalendarEvent) -> String {
 /// injected so a 30s poll can refresh "en cours" / "suivant" without the
 /// UI parsing timestamps.
 pub fn upcoming_rows(events: &[CalendarEvent], now: DateTime<Utc>) -> Vec<UpcomingEvent> {
+    // Calendar gives the meetings of a same time in any order.
+    let mut events: Vec<&CalendarEvent> = events.iter().collect();
+    events.sort_by_key(|event| (event.start, event.id.as_str()));
+
     let first_upcoming = events
         .iter()
         .find(|event| event.start > now)
-        .map(occurrence_key);
+        .map(|event| occurrence_key(event));
 
     events
         .iter()
@@ -368,6 +372,35 @@ pub fn upcoming_rows(events: &[CalendarEvent], now: DateTime<Utc>) -> Vec<Upcomi
             }
         })
         .collect()
+}
+
+/// Brings the rows on screen to `events` at `now`. A row that did not change
+/// is not written: writing it draws the list again. A row never passes from a
+/// meeting to another: its start button may be held.
+pub fn refresh_upcoming_rows(
+    window: &crate::MainWindow,
+    events: &[CalendarEvent],
+    now: DateTime<Utc>,
+) {
+    use slint::Model;
+    let rows = upcoming_rows(events, now);
+    let shown = window.get_upcoming_events();
+    match shown
+        .as_any()
+        .downcast_ref::<slint::VecModel<UpcomingEvent>>()
+    {
+        Some(model) => sync_rows(
+            model,
+            rows,
+            |row| row.id.clone(),
+            |index, current, row| {
+                if *current != row {
+                    shown.set_row_data(index, row);
+                }
+            },
+        ),
+        None => window.set_upcoming_events(std::rc::Rc::new(slint::VecModel::from(rows)).into()),
+    }
 }
 
 #[cfg(test)]

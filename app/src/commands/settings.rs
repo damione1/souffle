@@ -212,6 +212,11 @@ fn apply_settings_effects(
     settings: &AppSettings,
     lane: SettingsSaveLane,
 ) -> Result<(), SettingsEffectFailure> {
+    // Toggling the calendar integration (or its lead time, or the selected
+    // calendars) takes effect now: the scheduler parks between passes. Before
+    // the effects that can fail: the settings are saved whatever they answer,
+    // and nothing read under the previous ones may be shown any more.
+    crate::calendar::scheduler::wake(state);
     #[cfg(target_os = "macos")]
     apply_autostart_effect(lane, settings.autostart_enabled, |enabled| {
         crate::autostart::set_enabled(enabled)
@@ -237,9 +242,6 @@ fn apply_settings_effects(
         });
     crate::pill::set_hidden(settings.pill_hidden);
     crate::pill::set_live_echo(settings.pill_echo);
-    // Toggling the calendar integration (or its lead time, or the selected
-    // calendars) takes effect now: the scheduler parks between passes.
-    crate::calendar::scheduler::wake();
     // A changed retention policy is swept with at once.
     crate::audio::retention::scheduler::wake();
     // A locale change must relabel the tray menu immediately. Hide/show of

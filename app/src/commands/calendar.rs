@@ -13,32 +13,26 @@ pub async fn list_calendars() -> Result<Vec<CalendarInfo>, String> {
         .map_err(|e| format!("Calendar query failed: {e}"))?
 }
 
-/// Today's timed events for the home view. Missing permission is a state the
-/// UI renders, not an error, so it comes back inside the payload.
+/// Today's timed events for the home view, none when the integration is off.
+/// Missing permission is a state the UI renders, not an error, so it comes back
+/// inside the payload.
 pub async fn list_todays_calendar_events(state: Arc<AppState>) -> Result<TodayCalendar, String> {
-    let settings = AppSettings::load(&state.db)?;
-
-    let permission = calendar::authorization_state();
-    if permission != PermState::Granted {
-        return Ok(TodayCalendar {
-            permission,
-            events: Vec::new(),
-        });
-    }
-
-    let events = crate::async_runtime::spawn_blocking(move || {
-        calendar::fetch_todays_events(
+    let rank = state.today.begin();
+    crate::async_runtime::spawn_blocking(move || {
+        let source = &state.today.source;
+        let settings = AppSettings::load_read_only(&state.db)?;
+        let permission = source.authorization();
+        if !settings.calendar_integration_enabled || permission != PermState::Granted {
+            return Ok(TodayCalendar::new(rank, permission, Vec::new()));
+        }
+        let events = source.events(
             &settings.calendar_selected_ids,
             settings.calendar_only_with_others,
-        )
+        )?;
+        Ok(TodayCalendar::new(rank, source.authorization(), events))
     })
     .await
-    .map_err(|e| format!("Calendar query failed: {e}"))??;
-
-    Ok(TodayCalendar {
-        permission: PermState::Granted,
-        events,
-    })
+    .map_err(|e| format!("Calendar query failed: {e}"))?
 }
 
 /// Open the macOS System Settings to the Calendars privacy pane.
