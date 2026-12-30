@@ -18,28 +18,21 @@ pub async fn list_calendars() -> Result<Vec<CalendarInfo>, String> {
 /// inside the payload.
 pub async fn list_todays_calendar_events(state: Arc<AppState>) -> Result<TodayCalendar, String> {
     let rank = state.today.begin();
-    let settings = AppSettings::load(&state.db)?;
-
-    let permission = state.today.source.authorization();
-    if !settings.calendar_integration_enabled || permission != PermState::Granted {
-        return Ok(TodayCalendar::new(rank, permission, Vec::new()));
-    }
-
-    let source = Arc::clone(&state.today.source);
-    let events = crate::async_runtime::spawn_blocking(move || {
-        source.events(
+    crate::async_runtime::spawn_blocking(move || {
+        let source = &state.today.source;
+        let settings = AppSettings::load_read_only(&state.db)?;
+        let permission = source.authorization();
+        if !settings.calendar_integration_enabled || permission != PermState::Granted {
+            return Ok(TodayCalendar::new(rank, permission, Vec::new()));
+        }
+        let events = source.events(
             &settings.calendar_selected_ids,
             settings.calendar_only_with_others,
-        )
+        )?;
+        Ok(TodayCalendar::new(rank, source.authorization(), events))
     })
     .await
-    .map_err(|e| format!("Calendar query failed: {e}"))??;
-
-    Ok(TodayCalendar::new(
-        rank,
-        state.today.source.authorization(),
-        events,
-    ))
+    .map_err(|e| format!("Calendar query failed: {e}"))?
 }
 
 /// Open the macOS System Settings to the Calendars privacy pane.

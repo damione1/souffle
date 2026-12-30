@@ -17,6 +17,7 @@ use std::rc::Rc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Mutex};
+use std::thread::ThreadId;
 use std::time::{Duration, Instant};
 
 /// The list on screen, with the title of every row written or added since.
@@ -32,34 +33,43 @@ struct Home {
     window: MainWindow,
     state: AppHandle,
     settings_io: Rc<crate::settings_io::SettingsIoCoordinator>,
+    /// Who holds the events while the home reads nothing.
+    idle_holders: usize,
     _dir: tempfile::TempDir,
 }
 
 impl Home {
     fn new() -> Self {
-        let dir = tempfile::tempdir().unwrap();
-        Self::wired(state_in(dir.path()), AppSettings::default(), dir)
+        Self::with(&FakeCalendar::with(&[]), false)
     }
 
     /// The app just started with the integration on: the window learns it from
     /// the settings later. The reminder task runs, and reaches the window as it
     /// does in the app.
     fn started(calendar: &Arc<FakeCalendar>) -> Self {
+        let home = Self::with(calendar, true);
+        home.start_the_task();
+        home
+    }
+
+    fn start_the_task(&self) {
+        crate::spawn_native_action_receiver(
+            self.window.as_weak(),
+            Arc::clone(&self.state),
+            Arc::new(StartupPresentationGate::new()),
+        );
+    }
+
+    fn with(calendar: &Arc<FakeCalendar>, enabled: bool) -> Self {
         let dir = tempfile::tempdir().unwrap();
         let mut state = state_in(dir.path());
         Arc::get_mut(&mut state).unwrap().today.source = Arc::clone(calendar) as _;
         let settings = AppSettings {
-            calendar_integration_enabled: true,
+            calendar_integration_enabled: enabled,
             ..Default::default()
         };
         settings.save(&state.db).unwrap();
-        let home = Self::wired(state, settings, dir);
-        crate::spawn_native_action_receiver(
-            home.window.as_weak(),
-            Arc::clone(&home.state),
-            Arc::new(StartupPresentationGate::new()),
-        );
-        home
+        Self::wired(state, settings, dir)
     }
 
     fn wired(state: AppHandle, settings: AppSettings, dir: tempfile::TempDir) -> Self {
@@ -82,6 +92,7 @@ impl Home {
             window,
             state,
             settings_io: io,
+            idle_holders: holders(),
             _dir: dir,
         }
     }
@@ -96,6 +107,11 @@ impl Home {
     }
 
     fn watch(&self) -> WatchedRows {
+        if self.titles().is_empty() {
+            // Nothing was shown yet: the list has no model to write to.
+            self.window
+                .set_upcoming_events(ModelRc::new(VecModel::default()));
+        }
         let rows = self.window.get_upcoming_events();
         let written: Rc<RefCell<Vec<String>>> = Rc::default();
         let sink = Rc::clone(&written);
@@ -117,6 +133,11 @@ impl Home {
         crate::refresh_upcoming(&self.window, &self.state, cache);
     }
 
+    /// Until what the home reads by itself is shown, or dropped.
+    fn settle_on_its_reads(&self) {
+        settle_until("the end of its reads", || holders() == self.idle_holders);
+    }
+
     /// Until it is saved: the window is not told yet.
     fn save_the_calendar_off(&self) {
         self.window.invoke_settings_calendar_enabled_changed(false);
@@ -127,6 +148,18 @@ impl Home {
             std::thread::yield_now();
         }
         assert!(self.window.get_settings_calendar_enabled());
+    }
+
+    /// The next result shown tells it again, whatever its meetings.
+    fn forget_the_access(&self) {
+        self.window
+            .set_settings_calendar_permission(AccessState::Unknown);
+    }
+
+    fn settle_on_access(&self) {
+        settle_until("a result shown", || {
+            self.window.get_settings_calendar_permission() == AccessState::Granted
+        });
     }
 
     fn titles(&self) -> Vec<String> {
@@ -191,6 +224,11 @@ impl Home {
             })
             .find_all()
     }
+}
+
+/// Who holds the events shown: a read of the home does until it ends.
+fn holders() -> usize {
+    UPCOMING.with(|upcoming| Rc::strong_count(&upcoming.events))
 }
 
 /// From `start` to `end`, in minutes after `now`.
@@ -266,6 +304,7 @@ fn a_calendar_turned_off_stays_empty() {
     assert_eq!(home.phases(), ELEVEN);
 
     home.refresh();
+    home.settle_on_its_reads();
     assert_eq!(home.phases(), []);
     let rows = home.open_at(morning, &[]);
     elapse(UPCOMING_REFRESH);
@@ -289,10 +328,12 @@ fn a_start_button_held_during_an_update_still_starts_its_meeting() {
 
 /// A made-up calendar, whose changes are announced as those of the Mac are.
 struct FakeCalendar {
+    /// It can be slow to answer: nothing asks it from the thread of the window.
+    window_thread: ThreadId,
     access: Mutex<PermState>,
     events: Mutex<Result<Vec<CalendarEvent>, String>>,
-    /// Midnight, and the meetings of the day it opens.
-    next_day: Mutex<Option<(DateTime<Utc>, Vec<CalendarEvent>)>>,
+    /// The meetings of the day that begins during the next read.
+    next_day: Mutex<Option<Vec<CalendarEvent>>>,
     held: Mutex<VecDeque<Receiver<()>>>,
     reads: AtomicUsize,
     on_change: Mutex<Option<Box<dyn Fn() + Send + Sync>>>,
@@ -301,6 +342,7 @@ struct FakeCalendar {
 impl FakeCalendar {
     fn with(events: &[CalendarEvent]) -> Arc<Self> {
         Arc::new(Self {
+            window_thread: std::thread::current().id(),
             access: Mutex::new(PermState::Granted),
             events: Mutex::new(Ok(events.to_vec())),
             next_day: Mutex::default(),
@@ -324,6 +366,12 @@ impl FakeCalendar {
         self.announce();
     }
 
+    /// The next read finds the last meetings of a day that ends meanwhile. The
+    /// task then reads again by itself, which outdates nothing.
+    fn end_the_day_in_the_next_read(&self, next_day: &[CalendarEvent]) {
+        *self.next_day.lock().unwrap() = Some(next_day.to_vec());
+    }
+
     /// The next read finds its events, then waits for the answer to end.
     fn hold_next_read(&self) -> Sender<()> {
         let (release, held) = channel();
@@ -340,24 +388,31 @@ impl FakeCalendar {
     }
 }
 
+/// How long a day lasts once it is about to end.
+const TO_MIDNIGHT: TimeDelta = TimeDelta::milliseconds(20);
+
 impl CalendarSource for FakeCalendar {
     fn authorization(&self) -> PermState {
+        assert_ne!(std::thread::current().id(), self.window_thread);
         *self.access.lock().unwrap()
     }
 
     fn day_end(&self) -> DateTime<Utc> {
-        let now = Utc::now();
-        match &*self.next_day.lock().unwrap() {
-            Some((midnight, _)) if now < *midnight => *midnight,
-            _ => now + TimeDelta::days(1),
-        }
+        let ending = self.next_day.lock().unwrap().is_some();
+        Utc::now()
+            + if ending {
+                TO_MIDNIGHT
+            } else {
+                TimeDelta::days(1)
+            }
     }
 
     fn events(&self, _: &[String], _: bool) -> Result<Vec<CalendarEvent>, String> {
-        let found = match &*self.next_day.lock().unwrap() {
-            Some((midnight, events)) if Utc::now() >= *midnight => Ok(events.clone()),
-            _ => self.events.lock().unwrap().clone(),
-        };
+        assert_ne!(std::thread::current().id(), self.window_thread);
+        let found = self.events.lock().unwrap().clone();
+        if let Some(next_day) = self.next_day.lock().unwrap().take() {
+            self.set(&next_day);
+        }
         let held = self.held.lock().unwrap().pop_front();
         self.reads.fetch_add(1, Ordering::SeqCst);
         if let Some(held) = held {
@@ -371,7 +426,8 @@ impl CalendarSource for FakeCalendar {
     }
 }
 
-/// Time for whatever is still on its way to reach the window.
+/// A failed read of the task tells nobody that it ended: this only leaves time
+/// for what it should not have sent.
 fn linger() {
     let end = Instant::now() + Duration::from_millis(150);
     settle_until("the end of the wait", || Instant::now() >= end);
@@ -391,7 +447,8 @@ fn the_list_is_there_at_launch_from_the_only_read_of_the_reminder_task() {
         let settings = AppSettings::load_read_only(&home.state.db).unwrap();
         crate::project_startup_settings(&home.window, &settings, &Rc::default());
         assert!(home.window.get_settings_calendar_enabled());
-        linger();
+        elapse(Duration::ZERO);
+        home.settle_on_its_reads();
         assert_eq!(home.titles(), ["standup"]);
         assert_eq!(calendar.reads(), 1);
     });
@@ -434,9 +491,10 @@ fn the_list_follows_the_calendar_and_costs_no_other_read() {
         assert_eq!(calendar.reads(), 4, "one for the start and each change");
 
         let rows = home.watch();
+        home.forget_the_access();
         calendar.announce();
-        calendar.settle_on_reads(5);
-        linger();
+        home.settle_on_access();
+        assert_eq!(calendar.reads(), 5);
         assert_eq!(*rows.written.borrow(), [""; 0], "the same meetings");
         assert!(home.shows(&rows));
 
@@ -445,10 +503,14 @@ fn the_list_follows_the_calendar_and_costs_no_other_read() {
         calendar.settle_on_reads(6);
         linger();
         assert_eq!(home.titles(), ["standup"], "a failed read says nothing");
+        home.refresh();
+        home.settle_on_its_reads();
+        assert_eq!(calendar.reads(), 7);
+        assert_eq!(home.titles(), ["standup"], "nor does one of the home");
 
         calendar.change(&[]);
         home.settle_on(&[]);
-        assert_eq!(calendar.reads(), 7);
+        assert_eq!(calendar.reads(), 8);
     });
 }
 
@@ -462,21 +524,20 @@ fn a_new_day_brings_its_own_meetings() {
         let home = Home::started(&calendar);
         home.settle_on(&["monday"]);
 
-        let midnight = Utc::now() + TimeDelta::milliseconds(300);
-        *calendar.next_day.lock().unwrap() = Some((midnight, day("tuesday")));
+        calendar.end_the_day_in_the_next_read(&day("tuesday"));
         calendar.announce();
         home.settle_on(&["tuesday"]);
+        assert_eq!(calendar.reads(), 3, "monday again, then tuesday");
 
-        calendar.set(&day("tuesday"));
-        let midnight = Utc::now() + TimeDelta::milliseconds(300);
-        *calendar.next_day.lock().unwrap() = Some((midnight, day("wednesday")));
+        calendar.end_the_day_in_the_next_read(&day("wednesday"));
         let release = calendar.hold_next_read();
-        let reads = calendar.reads();
         calendar.announce();
-        calendar.settle_on_reads(reads + 1);
-        settle_until("midnight", || Utc::now() >= midnight);
+        calendar.settle_on_reads(4);
+        let midnight = Utc::now() + TO_MIDNIGHT;
+        settle_until("midnight", || Utc::now() > midnight);
         release.send(()).unwrap();
         home.settle_on(&["wednesday"]);
+        assert_eq!(calendar.reads(), 5);
     });
 }
 
@@ -505,33 +566,38 @@ fn what_was_being_read_before_a_change_is_never_shown() {
 fn a_slow_read_never_replaces_a_later_one() {
     alone(|| {
         let now = Utc::now();
-        let calendar = FakeCalendar::with(&[meeting(now, "first", 60, 90)]);
+        let day = |title| [meeting(now, title, 60, 90)];
+        let calendar = FakeCalendar::with(&day("first"));
+        calendar.end_the_day_in_the_next_read(&day("second"));
         let slow_task = calendar.hold_next_read();
         let home = Home::started(&calendar);
         home.window.set_settings_calendar_enabled(true);
         let rows = home.watch();
         calendar.settle_on_reads(1);
-
-        calendar.set(&[meeting(now, "second", 60, 90)]);
         home.refresh();
         home.settle_on(&["second"]);
-        slow_task.send(()).unwrap();
-        linger();
-        assert_eq!(*rows.written.borrow(), ["second"], "the task came last");
 
+        calendar.end_the_day_in_the_next_read(&day("third"));
+        let next_task = calendar.hold_next_read();
+        slow_task.send(()).unwrap();
+        calendar.settle_on_reads(3);
         let slow_home = calendar.hold_next_read();
         home.refresh();
-        calendar.settle_on_reads(3);
-        calendar.set(&[meeting(now, "third", 60, 90)]);
-        home.refresh();
-        home.settle_on(&["third"]);
+        calendar.settle_on_reads(4);
+        calendar.set(&day("fourth"));
+        next_task.send(()).unwrap();
+        home.settle_on(&["fourth"]);
+        assert_eq!(*rows.written.borrow(), ["second", "fourth"], "not the task");
+
         slow_home.send(()).unwrap();
-        linger();
-        assert_eq!(*rows.written.borrow(), ["second", "third"]);
+        home.settle_on_its_reads();
+        assert_eq!(*rows.written.borrow(), ["second", "fourth"], "nor the home");
+        assert_eq!(home.titles(), ["fourth"]);
+        assert_eq!(calendar.reads(), 5);
     });
 }
 
-fn switch_the_calendar_off_during_a_read(settings_open: bool) {
+fn switch_the_calendar_off_during_a_read(then_close: bool) {
     let now = Utc::now();
     let standup = meeting(now, "standup", 60, 90);
     let calendar = FakeCalendar::with(std::slice::from_ref(&standup));
@@ -539,23 +605,23 @@ fn switch_the_calendar_off_during_a_read(settings_open: bool) {
     home.window.set_settings_calendar_enabled(true);
     home.settle_on(&["standup"]);
     let rows = home.watch();
-    if settings_open {
-        home.settings_io.begin_open();
-    }
+    home.settings_io.begin_open();
 
     let release = calendar.hold_next_read();
     calendar.change(&[standup, meeting(now, "review", 120, 150)]);
     calendar.settle_on_reads(2);
     home.save_the_calendar_off();
-    if settings_open {
-        home.settle_on(&[]);
-    } else {
-        home.refresh();
-        linger();
+    if then_close {
+        home.window.invoke_settings_closed();
     }
-    release.send(()).unwrap();
     home.settle_on(&[]);
-    linger();
+    home.settle_on_its_reads();
+    assert!(!home.window.get_settings_calendar_enabled());
+
+    // The task then learns that the calendar is off, after what it was reading.
+    home.forget_the_access();
+    release.send(()).unwrap();
+    home.settle_on_access();
     assert_eq!(home.titles(), [""; 0]);
     assert_eq!(*rows.written.borrow(), [""; 0], "nothing came back");
     assert_eq!(calendar.reads(), 2);
@@ -564,17 +630,16 @@ fn switch_the_calendar_off_during_a_read(settings_open: bool) {
 /// SOU-437 AC4.
 #[test]
 fn a_calendar_switched_off_during_a_read_stays_off() {
-    alone(|| switch_the_calendar_off_during_a_read(true));
-}
-
-/// SOU-437 AC4: settings closed before the switch is saved refresh the list with
-/// a window that still believes the calendar is on, and empty nothing later.
-#[test]
-fn a_calendar_switched_off_as_the_settings_close_stays_off() {
     alone(|| switch_the_calendar_off_during_a_read(false));
 }
 
-/// SOU-437 AC4: the refresh of the settings that close began before the save, so
+/// SOU-437 AC4: settings closed before the switch is saved.
+#[test]
+fn a_calendar_switched_off_as_the_settings_close_stays_off() {
+    alone(|| switch_the_calendar_off_during_a_read(true));
+}
+
+/// SOU-437 AC4: the read of the settings that close began before the save, so
 /// only the reminder task can tell that the calendar is off.
 #[test]
 fn a_calendar_switched_off_once_the_settings_are_closed_empties_the_list() {
@@ -588,11 +653,75 @@ fn a_calendar_switched_off_once_the_settings_are_closed_empties_the_list() {
         home.refresh();
         calendar.settle_on_reads(2);
         home.save_the_calendar_off();
-        release.send(()).unwrap();
         home.settle_on(&[]);
-        linger();
+        release.send(()).unwrap();
+        home.settle_on_its_reads();
         assert_eq!(home.titles(), [""; 0]);
         assert_eq!(calendar.reads(), 2);
+    });
+}
+
+/// SOU-437 AC1 and AC5: settings closed before the window is told that the
+/// switch is saved, and told that they are closed after the task has read.
+#[test]
+fn a_calendar_switched_on_as_the_settings_close_keeps_its_meetings() {
+    alone(|| {
+        let calendar = FakeCalendar::with(&[meeting(Utc::now(), "standup", 60, 90)]);
+        let home = Home::with(&calendar, false);
+        home.start_the_task();
+        home.settings_io.begin_open();
+
+        // What the switch does once the access is granted: asking for it here
+        // would ask the user of this Mac.
+        let lane = souffle_lib::commands::SettingsSaveLane::General;
+        home.settings_io.submit(
+            lane,
+            |settings| settings.calendar_integration_enabled = true,
+            |order, _| assert!(!order.publishes_to_open_window(), "closed since"),
+        );
+        let (finish, slow) = channel::<()>();
+        home.settings_io.submit(
+            lane,
+            move |_| {
+                let _ = slow.recv();
+            },
+            |_, _| {},
+        );
+        home.window.invoke_settings_closed();
+        home.settle_on(&["standup"]);
+        let rows = home.watch();
+
+        // From here no read can bring back a list emptied by the close.
+        *calendar.events.lock().unwrap() = Err("no answer".into());
+        finish.send(()).unwrap();
+        settle_until("the settings are closed", || {
+            home.settings_io.is_idle_for_test()
+        });
+        home.settle_on_its_reads();
+        assert_eq!(home.titles(), ["standup"]);
+        assert_eq!(*rows.written.borrow(), [""; 0]);
+        assert!(home.window.get_settings_calendar_enabled());
+    });
+}
+
+/// SOU-437 AC6: Calendar gives the meetings of a same time in any order.
+#[test]
+fn meetings_at_the_same_time_keep_their_places() {
+    alone(|| {
+        let now = Utc::now();
+        let [standup, review, demo] =
+            ["standup", "review", "demo"].map(|title| meeting(now, title, 60, 90));
+        let calendar = FakeCalendar::with(&[standup.clone(), review.clone(), demo.clone()]);
+        let home = Home::started(&calendar);
+        settle_until("the meetings", || home.titles().len() == 3);
+        let (titles, phases, rows) = (home.titles(), home.phases(), home.watch());
+
+        home.forget_the_access();
+        calendar.change(&[demo, standup, review]);
+        home.settle_on_access();
+        assert_eq!(home.titles(), titles);
+        assert_eq!(home.phases(), phases);
+        assert_eq!(*rows.written.borrow(), [""; 0]);
     });
 }
 

@@ -340,10 +340,14 @@ pub fn occurrence_key(event: &CalendarEvent) -> String {
 /// injected so a 30s poll can refresh "en cours" / "suivant" without the
 /// UI parsing timestamps.
 pub fn upcoming_rows(events: &[CalendarEvent], now: DateTime<Utc>) -> Vec<UpcomingEvent> {
+    // Calendar gives the meetings of a same time in any order.
+    let mut events: Vec<&CalendarEvent> = events.iter().collect();
+    events.sort_by_key(|event| (event.start, event.id.as_str()));
+
     let first_upcoming = events
         .iter()
         .find(|event| event.start > now)
-        .map(occurrence_key);
+        .map(|event| occurrence_key(event));
 
     events
         .iter()

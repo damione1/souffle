@@ -1081,17 +1081,8 @@ thread_local! {
 
 const UPCOMING_REFRESH: Duration = Duration::from_secs(30);
 
-fn apply_upcoming(
-    window: &MainWindow,
-    events: &[CalendarEvent],
-    cache: &Rc<RefCell<Vec<CalendarEvent>>>,
-) {
-    *cache.borrow_mut() = events.to_vec();
-    timeline::refresh_upcoming_rows(window, events, chrono::Utc::now());
-}
-
 /// Shows what `refresh_upcoming` or the reminder task read, unless it is
-/// outdated.
+/// outdated. Nothing else fills or empties the list.
 fn show_today(
     window: &MainWindow,
     handle: &AppHandle,
@@ -1102,20 +1093,18 @@ fn show_today(
         return;
     }
     window.set_settings_calendar_permission(settings_ui::perm_state_to_slint(today.permission));
-    apply_upcoming(window, &today.events, cache);
+    *cache.borrow_mut() = today.events.clone();
+    timeline::refresh_upcoming_rows(window, &today.events, chrono::Utc::now());
 }
 
 /// Port of calendar/controller.svelte.ts `refresh()`. EventKit stays off
 /// the UI thread (`list_todays_calendar_events` is spawn_blocking inside).
+/// The saved setting tells whether the calendar is on: the window can lag.
 fn refresh_upcoming(
     window: &MainWindow,
     handle: &AppHandle,
     cache: Rc<RefCell<Vec<CalendarEvent>>>,
 ) {
-    if !window.get_settings_calendar_enabled() {
-        apply_upcoming(window, &[], &cache);
-        return;
-    }
     let handle = handle.clone();
     let weak = window.as_weak();
     slint::spawn_local(async move {
@@ -5981,7 +5970,6 @@ fn wire_callbacks(
         });
     });
 
-    refresh_upcoming(window, &tauri_handle, upcoming_cache.clone());
     {
         let weak = window.as_weak();
         let cache = upcoming_cache.clone();
@@ -6262,6 +6250,7 @@ fn wire_callbacks(
     let upcoming_for_close = upcoming_cache.clone();
     let handle_for_close = tauri_handle.clone();
     let settings_io_for_close = settings_io.clone();
+    let settings_state_for_close = settings_state.clone();
     let permissions_for_close = permissions.clone();
     window.on_settings_closed(move || {
         permissions_for_close.sync_activity();
@@ -6270,6 +6259,7 @@ fn wire_callbacks(
         let upcoming = upcoming_for_close.clone();
         let handle = handle_for_close.clone();
         let io = settings_io_for_close.clone();
+        let settings_state = settings_state_for_close.clone();
         let permissions = permissions_for_close.clone();
         settings_drafts_for_close.flush_explicit(move |result| {
             if !io.accepts_close(close_token) {
@@ -6289,6 +6279,12 @@ fn wire_callbacks(
                         window.set_settings_recording_field(ShortcutField::None);
                         window.set_settings_shortcut_error("".into());
                         window.set_settings_shortcut_notice(ShortcutNotice::None);
+                        // A switch still being saved at the close told nothing.
+                        if let Some(settings) = settings_state.known_snapshot() {
+                            window.set_settings_calendar_enabled(
+                                settings.calendar_integration_enabled,
+                            );
+                        }
                         refresh_upcoming(&window, &handle, upcoming);
                     }
                 }
@@ -6453,6 +6449,7 @@ fn wire_callbacks(
     window.on_settings_calendar_enabled_changed(move |enabled| {
         if !enabled {
             let weak = weak.clone();
+            let handle = handle.clone();
             let upcoming = upcoming_for_enable.clone();
             save_settings_field_then(
                 &settings_io_for_calendar_enabled,
@@ -6474,7 +6471,7 @@ fn wire_callbacks(
                                 &[],
                                 souffle_lib::calendar::authorization_state(),
                             );
-                            apply_upcoming(&window, &[], &upcoming);
+                            refresh_upcoming(&window, &handle, upcoming);
                         }
                     }
                 },
@@ -6529,7 +6526,7 @@ fn wire_callbacks(
                             &[],
                             souffle_lib::calendar::authorization_state(),
                         );
-                        apply_upcoming(&window, &[], &upcoming_for_enable);
+                        refresh_upcoming(&window, &handle, upcoming_for_enable);
                         return;
                     }
                     load_calendars_if_enabled(&window, &settings_state, publication_io);
