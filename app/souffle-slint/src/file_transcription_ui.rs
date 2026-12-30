@@ -92,6 +92,8 @@ fn show_file(window: &MainWindow, path: &Path) {
     let ui = window.global::<FileTranscriptionUi>();
     let name = path.file_name().unwrap_or_default().to_string_lossy();
     ui.set_file_name(name.as_ref().into());
+    ui.set_finished_id("".into());
+    ui.set_ready(false);
     ui.set_problem(FileTranscriptionProblem::None);
     ui.set_progress(0.0);
     ui.set_cancelling(false);
@@ -106,7 +108,11 @@ pub fn show_event(window: &MainWindow, handle: &AppHandle, event: FileTranscript
     let ui = window.global::<FileTranscriptionUi>();
     match event {
         FileTranscriptionEvent::Preparing => ui.set_phase(FileTranscriptionPhase::Preparing),
-        FileTranscriptionEvent::Running => ui.set_phase(FileTranscriptionPhase::Running),
+        FileTranscriptionEvent::Running => {
+            ui.set_phase(FileTranscriptionPhase::Running);
+            // The end of the load changes no state that would ask for it.
+            crate::refresh_model_runtime(window.as_weak(), Arc::clone(handle));
+        }
         FileTranscriptionEvent::Progress(progress) => ui.set_progress(progress),
         FileTranscriptionEvent::Ended(outcome) => {
             ui.set_phase(FileTranscriptionPhase::Idle);

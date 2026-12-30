@@ -6,7 +6,8 @@ use crate::progress::ProgressChannel;
 
 use crate::engine::{
     TranscriptionCatalog, TranscriptionProfile, TranscriptionProfileSelection,
-    TranscriptionRuntimeStatus, resolve_transcription_selection, transcription_engine_catalog,
+    TranscriptionRuntimePhase, TranscriptionRuntimeStatus, resolve_transcription_selection,
+    transcription_engine_catalog,
 };
 use crate::models;
 use crate::settings::AppSettings;
@@ -69,7 +70,14 @@ pub fn get_model_status(
 
     // Derive phase from the state machine
     let machine = state.current_machine_state()?;
-    let phase = machine.runtime_phase(&profile, models::model_exists(&profile));
+    let mut phase = machine.runtime_phase(&profile, models::model_exists(&profile));
+    // A file holds the state from before the load of its model.
+    if phase == TranscriptionRuntimePhase::Ready
+        && machine.is_transcribing_file()
+        && state.engine_actor.loaded_engine_info().is_none()
+    {
+        phase = TranscriptionRuntimePhase::Loading;
+    }
 
     Ok(TranscriptionRuntimeStatus {
         profile: profile.clone(),

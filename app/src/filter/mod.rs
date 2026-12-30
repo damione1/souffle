@@ -40,6 +40,10 @@ pub trait AudioFilter: Send {
     fn kind(&self) -> AudioFilterKind;
     fn process(&mut self, audio: &[f32]) -> bool;
     fn reset(&mut self);
+    /// Why it forwards audio that it could not judge.
+    fn failure(&self) -> Option<&str> {
+        None
+    }
 }
 
 /// Text-level transform applied AFTER engine transcription.
@@ -71,6 +75,10 @@ impl AudioFilterChain {
         for f in &mut self.filters {
             f.reset();
         }
+    }
+
+    pub fn failure(&self) -> Option<&str> {
+        self.filters.iter().find_map(|f| f.failure())
     }
 }
 

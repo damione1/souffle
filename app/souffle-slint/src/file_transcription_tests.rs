@@ -539,6 +539,40 @@ fn a_text_the_history_comes_to_show_leaves_the_card() {
     assert_eq!(home.window.get_kind_filter(), TimelineFilter::File);
 }
 
+/// The card would show the name of the second file and open the first text.
+#[test]
+fn another_file_that_fails_withdraws_the_text_that_was_ready() {
+    alone(|| {
+        let home = Home::ready();
+        Hides::Kind.apply(&home);
+        home.finishes();
+        home.button(READY);
+
+        home.ui().invoke_open_dialog();
+        home.event(home.dropped("Notes.wav"));
+        let problem = || home.ui().get_problem() != FileTranscriptionProblem::None;
+        settle_until("the file is refused", problem);
+        home.ui().set_dialog_open(false);
+        settle();
+
+        click(&home.window, &home.button("Transcribe a file"));
+        assert!(home.ui().get_dialog_open());
+        assert!(Hides::Kind.still_applies(&home));
+        assert_eq!(home.window.get_expanded_dictation_id(), "");
+    });
+}
+
+/// The engine of the test has no model: the window learns it only by asking.
+#[test]
+fn the_model_is_looked_at_again_when_the_file_runs() {
+    let home = Home::ready();
+    home.transcribing();
+    show_event(&home.window, &home.state, FileTranscriptionEvent::Running);
+    settle_until("the model is looked at again", || {
+        home.window.get_model_runtime_phase() == crate::TranscriptionPhase::Loading
+    });
+}
+
 /// A search answers later than the file ends.
 #[test]
 fn a_text_the_search_finds_is_unfolded_and_not_announced() {

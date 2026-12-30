@@ -436,22 +436,23 @@ fn settled(failure: FileFailure) -> FileTranscriptionFailure {
 }
 
 fn finish_model_load(state: &AppState, events: &Receiver<FileEvent>) {
-    let action = match events.recv() {
-        Ok(FileEvent::ModelLoaded) => StateAction::LoadComplete,
-        Ok(FileEvent::Ended(Err(FileFailure::ModelLoad(message)))) => StateAction::Fail {
-            source: FailureSource::Model,
-            message,
-        },
-        Ok(FileEvent::Ended(_) | FileEvent::Started | FileEvent::Progress(_)) | Err(_) => {
-            StateAction::Fail {
-                source: FailureSource::Model,
-                message: "Engine actor disconnected".into(),
-            }
-        }
+    let failed = |message| StateAction::Fail {
+        source: FailureSource::Model,
+        message,
     };
+    let mut action = failed("Engine actor disconnected".into());
+    // To the end of the job, which can still lose the engine it has loaded.
+    for event in events {
+        match event {
+            FileEvent::ModelLoaded => action = StateAction::LoadComplete,
+            FileEvent::Ended(Err(FileFailure::ModelLoad(message))) => action = failed(message),
+            FileEvent::Ended(_) | FileEvent::Started | FileEvent::Progress(_) => {}
+        }
+    }
     if let Err(error) = state.apply_transition(action) {
         warn!("Model load after a cancelled file refused: {error}");
     }
+    state.notice_lost_engine();
 }
 
 #[cfg(test)]
@@ -466,7 +467,7 @@ mod tests {
     use crate::audio::AudioMessage;
     use crate::engine::{
         AudioInputRequirements, EngineError, TranscriptionEngine, TranscriptionProfileSelection,
-        TranscriptionSegment, default_transcription_profile,
+        TranscriptionRuntimePhase, TranscriptionSegment, default_transcription_profile,
     };
     use crate::progress::ProgressChannel;
     use crate::state::AudioCommand;
@@ -1131,6 +1132,57 @@ mod tests {
             Err(FileTranscriptionFailure::NotSaved)
         );
         fixture.assert_free("not saved");
+    }
+
+    /// The cancel is seen here after the engine has gone past its last look at
+    /// it, and the reset before the file, or the one after it, fails.
+    #[test]
+    fn a_model_lost_after_a_cancelled_load_is_not_announced_as_ready() {
+        for lost_at in [1, 2] {
+            let fixture = Fixture::new(Script::LosesItsModelAt(lost_at));
+            let (pipeline_config, dictionary_entries) = filters(&fixture.state).unwrap();
+            let profile = default_transcription_profile();
+            let (_running, cancelled) = crossbeam_channel::bounded(0);
+            let events = fixture.state.engine_actor.transcribe_file(FileJob {
+                audio: AudioFile::open(&fixture.sound(1)).unwrap(),
+                profile: profile.clone(),
+                location: found(&profile).unwrap(),
+                pipeline_config,
+                detector: hears_sound,
+                dictionary_entries,
+                cancelled,
+            });
+            *fixture.state.machine.lock().unwrap() = AppStateMachine::Loading { profile };
+
+            finish_model_load(&fixture.state, &events);
+
+            assert!(fixture.state.engine_actor.loaded_engine_info().is_none());
+            assert!(
+                matches!(fixture.machine(), AppStateMachine::Downloaded { .. }),
+                "reset {lost_at}: {:?}",
+                fixture.machine()
+            );
+        }
+    }
+
+    #[test]
+    fn the_model_of_a_file_is_ready_once_it_is_loaded() {
+        let (gate, loads, opener) = Gate::new();
+        let fixture = Fixture::new(Script::LoadsAt(gate));
+        let phase = || {
+            let selection = TranscriptionProfileSelection::default();
+            crate::commands::get_model_status(Arc::clone(&fixture.state), selection)
+                .unwrap()
+                .phase
+        };
+        let events = fixture.start(fixture.sound(1));
+        loads.recv_timeout(PATIENCE).unwrap();
+        assert!(fixture.machine().is_transcribing_file());
+        assert_eq!(phase(), TranscriptionRuntimePhase::Loading);
+        drop(opener);
+        while events.recv_timeout(PATIENCE).unwrap() != FileTranscriptionEvent::Running {}
+        assert_eq!(phase(), TranscriptionRuntimePhase::Ready);
+        ending(&events).unwrap();
     }
 
     #[test]
