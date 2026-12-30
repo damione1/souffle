@@ -78,6 +78,10 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
             title: "Maximale Dauer erreicht",
             body: "Die Meeting-Aufnahme hat die maximale Dauer erreicht und wird gestoppt.",
         },
+        dictation_during_file: Notice {
+            title: "Diktat nicht gestartet",
+            body: "Eine Audiodatei wird transkribiert. Brich das in Soufflé ab, um zu diktieren.",
+        },
         paste_not_allowed: Notice {
             title: "Kopiert. Drücke ⌘V",
             body: "Für das automatische Einsetzen ist die Berechtigung „Bedienungshilfen“ nötig.",

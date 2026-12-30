@@ -674,7 +674,7 @@ pub fn set_hidden(hidden: bool) {
     PILL_HIDDEN.store(hidden, Ordering::SeqCst);
 }
 
-fn is_hidden() -> bool {
+pub fn is_hidden() -> bool {
     PILL_HIDDEN.load(Ordering::SeqCst)
 }
 

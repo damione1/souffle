@@ -78,6 +78,10 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
             title: "Duração máxima atingida",
             body: "A gravação da reunião atingiu a duração máxima e está sendo encerrada.",
         },
+        dictation_during_file: Notice {
+            title: "O ditado não começou",
+            body: "Um arquivo de áudio está sendo transcrito. Cancele a transcrição no Soufflé para ditar.",
+        },
         paste_not_allowed: Notice {
             title: "Copiado. Pressione ⌘V",
             body: "A permissão de Acessibilidade é necessária para colar automaticamente.",
