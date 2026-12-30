@@ -2,6 +2,7 @@ use std::sync::{Arc, Mutex, MutexGuard, Weak};
 
 use tracing::warn;
 
+use super::ErrorCode;
 use super::place::Place;
 use super::session::{ClientDictation, Mailbox, Shared};
 use crate::db::Database;
@@ -73,12 +74,12 @@ impl DictationClients {
         }
     }
 
-    /// The Mac goes to sleep: no program hears another word of the dictation it
+    /// The Mac goes to sleep: no program gets another word of the dictation it
     /// interrupts.
     pub fn hush(&self) {
         let dictations = locked(&self.0).dictations.clone();
         for dictation in dictations.iter().filter_map(Weak::upgrade) {
-            dictation.hush();
+            dictation.lose(ErrorCode::Interrupted);
         }
     }
 }
@@ -162,8 +163,8 @@ pub(super) fn granted() -> Permit {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::dictation_client::Phase;
     use crate::dictation_client::session::Mailed;
-    use crate::dictation_client::{ErrorCode, Phase};
     use crate::settings::AppSettings;
     use crate::test_helpers::fixtures::{sample_segment, test_db};
 

@@ -15,8 +15,8 @@ use tracing::warn;
 
 use super::place::Place;
 use super::protocol::{
-    BadRequest, Dictated, Ended, ErrorCode, ErrorObject, Method, Request, RequestId, failure,
-    notification, success,
+    BadRequest, Dictated, Ended, ErrorCode, ErrorObject, Method, Notification, Request, RequestId,
+    failure, notification, success,
 };
 use super::session::Mailed;
 use super::{ClientReply, ClientRequest, Permit};
@@ -181,14 +181,26 @@ impl Host {
             return send(stream, &failure(Some(id), &ErrorCode::Failed.into()));
         }
         (self.submit)(ClientRequest::Start(permit, dictation));
+        let send_words = |line: &str| send_unless(stream, line, || mailbox.lost());
         loop {
             match mailbox.next() {
                 Mailed::Notification(message) => {
-                    if send(stream, &notification(&message)).is_err() {
+                    let line = notification(&message);
+                    let sent = match message {
+                        Notification::State { .. } => send(stream, &line),
+                        Notification::Partial { .. } => send_words(&line).map(drop),
+                    };
+                    if sent.is_err() {
                         mailbox.leaver().leave();
                     }
                 }
-                Mailed::Answer(Ok(text)) => return send(stream, &success(id, Dictated { text })),
+                Mailed::Answer(Ok(text)) => {
+                    let line = success(id.clone(), Dictated { text });
+                    return match send_words(&line)? {
+                        None => Ok(()),
+                        Some(reason) => send(stream, &failure(Some(id), &reason.into())),
+                    };
+                }
                 Mailed::Answer(Err(error)) => return send(stream, &failure(Some(id), &error)),
                 Mailed::Left => {
                     (self.submit)(ClientRequest::Left(mailbox.id()));
@@ -250,10 +262,27 @@ fn wait_for_hang_up(mut stream: &UnixStream) {
     }
 }
 
-fn send(mut stream: &UnixStream, line: &str) -> Result<()> {
+fn send(stream: &UnixStream, line: &str) -> Result<()> {
+    send_unless(stream, line, || None).map(drop)
+}
+
+/// Writes `line`, or returns the reason `lost` gives not to begin. A reason
+/// that comes later cuts the line short, which is an error. Only the chunk being
+/// written by then can still go out.
+fn send_unless(
+    mut stream: &UnixStream,
+    line: &str,
+    lost: impl Fn() -> Option<ErrorCode>,
+) -> Result<Option<ErrorCode>> {
     let deadline = Instant::now() + WRITE_BUDGET;
     let mut rest = line.as_bytes();
     while !rest.is_empty() {
+        if let Some(reason) = lost() {
+            if rest.len() == line.len() {
+                return Ok(Some(reason));
+            }
+            return Err(ErrorKind::PermissionDenied.into());
+        }
         let left = deadline.saturating_duration_since(Instant::now());
         if left.is_zero() {
             return Err(ErrorKind::TimedOut.into());
@@ -266,7 +295,7 @@ fn send(mut stream: &UnixStream, line: &str) -> Result<()> {
             Err(error) => return Err(Error::from(error.kind())),
         }
     }
-    Ok(())
+    Ok(None)
 }
 
 #[cfg(test)]
@@ -277,6 +306,7 @@ pub(crate) mod tests {
     use crossbeam_channel::{Receiver, unbounded};
     use serde_json::{Value, json};
     use std::io::{BufRead, BufReader};
+    use std::sync::Arc;
     use std::sync::atomic::Ordering;
 
     const PATIENCE: Duration = Duration::from_secs(10);
@@ -498,6 +528,90 @@ pub(crate) mod tests {
         let message = answer["error"]["message"].as_str().unwrap();
         assert!(message.contains("too long"), "{message}");
         assert!(submitted.is_empty());
+    }
+
+    type Loss = fn(&DictationClients, &ClientDictation);
+
+    /// The ways a program loses its right to the text, each with what it is
+    /// told.
+    const LOSSES: [(&str, Loss); 3] = [
+        ("not_allowed", |clients, _| clients.withdraw()),
+        ("interrupted", |clients, _| clients.hush()),
+        ("cancelled", |_, dictation| dictation.call_off()),
+    ];
+
+    /// A server that lets programs in as the app does, and one of its
+    /// dictations.
+    fn dictating() -> (
+        BufReader<UnixStream>,
+        ClientDictation,
+        Arc<DictationClients>,
+    ) {
+        let (db, dir) = test_db();
+        db.set_setting("external_dictation_enabled", "true")
+            .unwrap();
+        let clients = Arc::new(DictationClients::default());
+        let registry = Arc::clone(&clients);
+        let (submit, submitted) = unbounded();
+        let server: &'static DictationServer = Box::leak(Box::new(DictationServer::new()));
+        server.set_host(Host::new(
+            move || {
+                let _dir = &dir;
+                registry.permit(&db)
+            },
+            // The test no longer listens once it has its dictation.
+            move |request| {
+                let _ = submit.send(request);
+            },
+        ));
+        let program = program(server, request("dictation.start").as_bytes());
+        (program, dictation(&submitted), clients)
+    }
+
+    #[test]
+    fn a_text_on_its_way_out_stops_once_the_program_may_no_longer_have_it() {
+        let text = "on se voit mardi ".repeat(1 << 16);
+        for (code, lose) in LOSSES {
+            for partial in [true, false] {
+                let (mut program, dictation, clients) = dictating();
+                if partial {
+                    dictation.feed().hear(&sample_segment(&text, 0.0, 1.0));
+                    assert_eq!(next(&mut program)["method"], "dictation.state");
+                } else {
+                    dictation.deliver(text.clone());
+                }
+                // It has begun, and waits for the program to read the rest.
+                assert!(!program.fill_buf().unwrap().is_empty());
+                lose(&clients, &dictation);
+                let mut received = Vec::new();
+                program.read_to_end(&mut received).unwrap();
+                assert!(
+                    received.len() < text.len() / 2 && !received.contains(&b'\n'),
+                    "{code}, partial: {partial}, {} bytes",
+                    received.len()
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn a_text_not_sent_yet_gives_way_to_the_reason_the_program_lost_it() {
+        for (code, lose) in LOSSES {
+            let (mut program, dictation, clients) = dictating();
+            lose(&clients, &dictation);
+            dictation.deliver("mardi".into());
+            assert_eq!(next(&mut program)["error"]["data"]["code"], code);
+            assert_closed(&mut program);
+        }
+    }
+
+    /// Words are missing, whatever else happened.
+    #[test]
+    fn a_failure_is_told_as_such_to_a_program_the_sleep_interrupted() {
+        let (mut program, dictation, clients) = dictating();
+        clients.hush();
+        dictation.refuse(ErrorCode::Failed);
+        assert_eq!(next(&mut program)["error"]["data"]["code"], "failed");
     }
 
     #[test]

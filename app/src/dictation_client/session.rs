@@ -37,6 +37,8 @@ struct Mail {
     left: bool,
     /// The program hears no other word.
     hushed: bool,
+    /// Why it may not have the text either, even one on its way out.
+    lost: Option<ErrorCode>,
     called_off: bool,
 }
 
@@ -53,6 +55,11 @@ impl Mail {
     fn hush(&mut self) {
         self.hushed = true;
         self.partial_due = false;
+    }
+
+    fn lose(&mut self, reason: ErrorCode) {
+        self.hush();
+        self.lost.get_or_insert(reason);
     }
 
     fn is_over(&self) -> bool {
@@ -89,8 +96,12 @@ impl Shared {
         });
     }
 
-    pub(super) fn hush(&self) {
-        self.update(Mail::hush);
+    pub(super) fn lose(&self, reason: ErrorCode) {
+        self.update(|mail| mail.lose(reason));
+    }
+
+    fn lost(&self) -> Option<ErrorCode> {
+        self.mail().lost
     }
 
     /// Nothing more goes out but the refusal, not even an answer that the
@@ -98,6 +109,7 @@ impl Shared {
     pub(super) fn withdraw(&self) {
         self.update(|mail| {
             mail.hush();
+            mail.lost = Some(ErrorCode::NotAllowed);
             mail.phases_due.clear();
             if !mail.answered || mail.answer.is_some() {
                 mail.answered = true;
@@ -151,16 +163,22 @@ impl ClientDictation {
         StillWanted(Arc::clone(&self.0.0))
     }
 
-    /// The program hears no other word of this dictation. It is still answered.
+    /// The dictation is cancelled: the program hears no other word of it. It is
+    /// still answered.
     pub fn hush(&self) {
-        self.shared().hush();
+        self.shared().lose(ErrorCode::Cancelled);
+    }
+
+    /// Why the program may no longer have the text, if so.
+    pub fn lost(&self) -> Option<ErrorCode> {
+        self.shared().lost()
     }
 
     /// A program cancels the dictation while it starts: it is to be discarded
     /// once it can be stopped.
     pub fn call_off(&self) {
         self.shared().update(|mail| {
-            mail.hush();
+            mail.lose(ErrorCode::Cancelled);
             mail.called_off = true;
         });
     }
@@ -286,6 +304,11 @@ impl Mailbox {
                 .wait(mail)
                 .unwrap_or_else(|poisoned| poisoned.into_inner());
         }
+    }
+
+    /// Why the program may no longer have the text, if so.
+    pub fn lost(&self) -> Option<ErrorCode> {
+        self.0.lost()
     }
 
     pub fn leaver(&self) -> Leaver {
