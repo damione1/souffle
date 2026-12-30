@@ -23,7 +23,13 @@ pub struct FileTranscript {
 }
 
 impl Database {
-    pub fn add_file_transcript(&self, transcript: &FileTranscript) -> Result<(), String> {
+    /// Asks `keep` once everything is ready to be committed, and saves nothing
+    /// if it refuses. Returns its answer.
+    pub fn add_file_transcript(
+        &self,
+        transcript: &FileTranscript,
+        keep: impl FnOnce() -> bool,
+    ) -> Result<bool, String> {
         let mut conn = self.conn.acquire()?;
         let tx = conn
             .transaction()
@@ -51,7 +57,11 @@ impl Database {
             params![transcript.text, SearchSource::File, transcript.id],
         )
         .map_err(|e| format!("FTS insert: {e}"))?;
-        tx.commit().map_err(|e| format!("Commit: {e}"))
+        if !keep() {
+            return Ok(false);
+        }
+        tx.commit().map_err(|e| format!("Commit: {e}"))?;
+        Ok(true)
     }
 
     pub fn count_file_transcripts(&self) -> Result<u32, String> {
@@ -136,7 +146,7 @@ mod tests {
         let (db, _dir) = test_db();
         db.add_dictation_entry("d", "une dictée", "2026-03-02T10:00:00Z")
             .unwrap();
-        db.add_file_transcript(&transcript("f", "on relance le fournisseur"))
+        db.add_file_transcript(&transcript("f", "on relance le fournisseur"), || true)
             .unwrap();
 
         let rows = db
@@ -163,11 +173,23 @@ mod tests {
         assert_eq!(db.count_timeline(&TimelineScope::default()).unwrap(), 1);
     }
 
+    #[test]
+    fn a_transcript_refused_just_before_the_commit_leaves_nothing() {
+        let (db, _dir) = test_db();
+        let text = transcript("f", "on relance le fournisseur");
+        assert_eq!(db.add_file_transcript(&text, || false), Ok(false));
+        assert_eq!(db.list_file_transcripts().unwrap(), []);
+        assert!(found(&db, "fournisseur").is_empty());
+
+        assert_eq!(db.add_file_transcript(&text, || true), Ok(true));
+        assert_eq!(db.list_file_transcripts().unwrap(), [text]);
+    }
+
     /// SOU-435 AC6.
     #[test]
     fn a_file_is_found_by_its_name_and_by_what_was_said_in_it() {
         let (db, _dir) = test_db();
-        db.add_file_transcript(&transcript("f", "on relance le fournisseur"))
+        db.add_file_transcript(&transcript("f", "on relance le fournisseur"), || true)
             .unwrap();
 
         let by_name = found(&db, "martin");

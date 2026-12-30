@@ -1636,6 +1636,10 @@ msgid "file.error.noSpeech"
 msgstr "No se encontró ninguna voz en este archivo."
 
 #: ui/file_transcription.slint
+msgid "file.error.noDetector"
+msgstr "No se pudo cargar la detección de voz, así que este archivo no se transcribió. Reinicia Soufflé y reinténtalo."
+
+#: ui/file_transcription.slint
 msgid "file.error.busy"
 msgstr "Hay un dictado, una reunión o un cambio de modelo en curso. Reinténtalo cuando termine."
 

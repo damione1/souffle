@@ -294,7 +294,7 @@ mod tests {
             text: "Merci d'être venus.".into(),
             timestamp: "2026-07-01T08:00:00Z".into(),
         };
-        db.add_file_transcript(&transcript).unwrap();
+        db.add_file_transcript(&transcript, || true).unwrap();
 
         let dest = TempDir::new().unwrap();
         let outcome = run_archive_export(&db, dest.path(), fixed_now(), |_, _| {}).unwrap();

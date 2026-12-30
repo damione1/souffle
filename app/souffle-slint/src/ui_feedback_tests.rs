@@ -1893,6 +1893,12 @@ fn notes_typed_while_a_meeting_stops_are_stored() {
             window.get_recording_mode() == RecordingMode::Idle
         });
         assert_eq!(window.get_meeting_status_message(), "");
+        settle_until("the engine this meeting never had is missed", || {
+            matches!(
+                live.state.current_machine_state().unwrap(),
+                AppStateMachine::Downloaded { .. }
+            )
+        });
         assert_eq!(window.get_meeting_detail_notes(), "typed during the stop");
         let stored = live.state.db.load_meeting(LiveSession::MEETING).unwrap();
         assert_eq!(stored.notes.as_deref(), Some("typed during the stop"));
@@ -1922,7 +1928,7 @@ fn a_meeting_stopped_as_the_mac_wakes_up_is_not_recorded_again() {
         window.set_live_notes("typed during the stop".into());
         drop(last_save);
         settle_until("the meeting is saved", || {
-            matches!(machine(), AppStateMachine::Ready { .. })
+            !matches!(machine(), AppStateMachine::Stopping { .. })
         });
         live.refresh();
         settle_until("the recording view closes", || {

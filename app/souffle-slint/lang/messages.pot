@@ -1636,6 +1636,10 @@ msgid "file.error.noSpeech"
 msgstr ""
 
 #: ui/file_transcription.slint
+msgid "file.error.noDetector"
+msgstr ""
+
+#: ui/file_transcription.slint
 msgid "file.error.busy"
 msgstr ""
 

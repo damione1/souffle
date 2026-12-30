@@ -47,18 +47,19 @@ pub fn wire(window: &MainWindow, handle: &AppHandle) {
     });
 
     let weak = window.as_weak();
-    let handle = Arc::clone(handle);
+    let cancel_handle = Arc::clone(handle);
     ui.on_cancel_requested(move || {
+        let accepted = cancel_file_transcription(&cancel_handle);
         if let Some(window) = weak.upgrade() {
-            window.global::<FileTranscriptionUi>().set_cancelling(true);
+            window
+                .global::<FileTranscriptionUi>()
+                .set_cancelling(accepted);
         }
-        cancel_file_transcription(&handle);
     });
 }
 
 fn begin(window: &MainWindow, handle: &AppHandle, path: PathBuf) {
-    let ui = window.global::<FileTranscriptionUi>();
-    if ui.get_active() {
+    if !is_idle(window) {
         return;
     }
     show_file(window, &path);
@@ -85,12 +86,17 @@ fn show_file(window: &MainWindow, path: &Path) {
     ui.set_problem(FileTranscriptionProblem::None);
     ui.set_progress(0.0);
     ui.set_cancelling(false);
-    ui.set_phase(FileTranscriptionPhase::Preparing);
+    ui.set_phase(FileTranscriptionPhase::Starting);
+}
+
+fn is_idle(window: &MainWindow) -> bool {
+    window.global::<FileTranscriptionUi>().get_phase() == FileTranscriptionPhase::Idle
 }
 
 pub fn show_event(window: &MainWindow, handle: &AppHandle, event: FileTranscriptionEvent) {
     let ui = window.global::<FileTranscriptionUi>();
     match event {
+        FileTranscriptionEvent::Preparing => ui.set_phase(FileTranscriptionPhase::Preparing),
         FileTranscriptionEvent::Running => ui.set_phase(FileTranscriptionPhase::Running),
         FileTranscriptionEvent::Progress(progress) => ui.set_progress(progress),
         FileTranscriptionEvent::Ended(outcome) => {
@@ -131,6 +137,7 @@ fn problem(failure: FileTranscriptionFailure) -> FileTranscriptionProblem {
         FileTranscriptionFailure::NoSpeech => FileTranscriptionProblem::NoSpeech,
         FileTranscriptionFailure::ModelMissing => FileTranscriptionProblem::ModelMissing,
         FileTranscriptionFailure::ModelFailed => FileTranscriptionProblem::ModelFailed,
+        FileTranscriptionFailure::NoDetector => FileTranscriptionProblem::NoDetector,
         FileTranscriptionFailure::Busy => FileTranscriptionProblem::Busy,
         FileTranscriptionFailure::Failed => FileTranscriptionProblem::Failed,
         FileTranscriptionFailure::NotSaved => FileTranscriptionProblem::NotSaved,
@@ -160,7 +167,7 @@ fn show_drag(window: &MainWindow, over: bool) {
 
 fn takes_drop(window: &MainWindow) -> bool {
     let ui = window.global::<FileTranscriptionUi>();
-    ui.get_dialog_open() && !ui.get_active()
+    ui.get_dialog_open() && is_idle(window)
 }
 
 /// Whether an audio file keeps a dictation from starting. Home says so, and

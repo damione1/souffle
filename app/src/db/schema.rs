@@ -1861,14 +1861,14 @@ mod tests {
             super::SCHEMA_VERSION
         );
         assert_eq!(history(&db), before);
-        db.add_file_transcript(&crate::db::file_transcripts::FileTranscript {
+        let transcript = crate::db::file_transcripts::FileTranscript {
             id: "f1".into(),
             file_name: "Entretien.m4a".into(),
             duration_seconds: 61.0,
             text: "bonjour".into(),
             timestamp: "2026-12-02T09:00:00Z".into(),
-        })
-        .unwrap();
+        };
+        db.add_file_transcript(&transcript, || true).unwrap();
         assert_eq!(db.list_file_transcripts().unwrap().len(), 1);
         assert_eq!(history(&db), before);
     }

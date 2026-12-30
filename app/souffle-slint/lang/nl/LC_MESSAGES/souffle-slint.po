@@ -1636,6 +1636,10 @@ msgid "file.error.noSpeech"
 msgstr "Er is geen spraak gevonden in dit bestand."
 
 #: ui/file_transcription.slint
+msgid "file.error.noDetector"
+msgstr "De spraakdetectie kon niet worden geladen, dus dit bestand is niet getranscribeerd. Start Soufflé opnieuw en probeer het nog eens."
+
+#: ui/file_transcription.slint
 msgid "file.error.busy"
 msgstr "Er loopt een dictaat, een vergadering of een modelwissel. Probeer het daarna opnieuw."
 

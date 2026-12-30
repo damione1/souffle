@@ -293,6 +293,7 @@ pub async fn stop_transcription(state: Arc<AppState>) -> Result<(), String> {
 
     // Transition to Ready even if pipeline stop failed
     state.apply_transition(StateAction::StopComplete)?;
+    state.notice_lost_engine();
 
     // The last words of the final pass may have been held back by the
     // live-text throttle: show them now if the pill is still up for the
@@ -580,6 +581,7 @@ pub async fn stop_meeting_recording(state: Arc<AppState>) -> Result<String, Stri
         if let Err(e) = state.apply_transition(StateAction::StopComplete) {
             warn!("Failed to complete stop transition: {e}");
         }
+        state.notice_lost_engine();
         if let Some(err) = pipeline_err {
             warn!("Pipeline stop failed (meeting saved anyway): {err}");
         }
@@ -1399,6 +1401,49 @@ mod tests {
         #[test]
         fn a_resumed_meeting_that_dies_as_the_engine_answers_is_released() {
             assert_refused_start_is_released(StartPath::ResumedMeeting);
+        }
+
+        /// The next start would load the model again.
+        #[test]
+        fn a_recording_that_ends_well_leaves_its_engine_ready() {
+            let _guard = crate::audio::capture::status_test_support::LOCK
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner());
+            let left = [
+                StartPath::Dictation,
+                StartPath::NewMeeting,
+                StartPath::ResumedMeeting,
+            ]
+            .map(|path| {
+                let fixture = Fixture::new();
+                let state = &fixture.state;
+                state.engine_actor.attach_app(Arc::clone(state));
+                fixture.start(path, || {}).unwrap();
+                let held = Arc::strong_count(state);
+                fixture
+                    .audio
+                    .send(AudioMessage::EndOfStream { session_id: 1 })
+                    .unwrap();
+                crate::async_runtime::block_on(async {
+                    let state = Arc::clone(state);
+                    match path {
+                        StartPath::Dictation => super::super::stop_transcription(state).await,
+                        StartPath::NewMeeting | StartPath::ResumedMeeting => {
+                            super::super::stop_meeting_recording(state)
+                                .await
+                                .map(|_| ())
+                        }
+                    }
+                })
+                .unwrap();
+                let deadline = Instant::now() + Duration::from_secs(5);
+                while Arc::strong_count(state) > held {
+                    assert!(Instant::now() < deadline, "{path:?} never stopped");
+                    std::thread::sleep(Duration::from_millis(2));
+                }
+                state.current_machine_state().unwrap().variant_name()
+            });
+            assert_eq!(left, ["ready"; 3]);
         }
 
         /// SOU-389 AC5: nobody is there to speak after a sleep or a quit.

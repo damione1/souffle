@@ -348,6 +348,24 @@ impl AppState {
         }
     }
 
+    /// For the end of a state that refuses `EngineGone`: the engine may have
+    /// been released meanwhile.
+    pub(crate) fn notice_lost_engine(&self) {
+        let counts_on_the_engine = self.current_machine_state().is_ok_and(|machine| {
+            matches!(
+                machine,
+                AppStateMachine::Ready { .. }
+                    | AppStateMachine::Error {
+                        recovery: crate::state_machine::ErrorRecovery::RetryFromReady { .. },
+                        ..
+                    }
+            )
+        });
+        if counts_on_the_engine && self.engine_actor.loaded_engine_info().is_none() {
+            self.unload_idle_model();
+        }
+    }
+
     /// A session died mid-recording: stop audio capture, salvage any
     /// in-progress meeting to the DB, and fail the state machine so the UI
     /// leaves the recording state. Called by the engine actor after it emits

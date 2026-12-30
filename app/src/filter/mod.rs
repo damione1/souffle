@@ -171,6 +171,20 @@ pub fn load_vad_engine(model_path: &Path) -> Result<SharedVadEngine, String> {
     audio_vad::load_engine(model_path)
 }
 
+/// How a job that cannot do without speech detection gets it, from the path of
+/// the model and the rate of its audio.
+pub type SpeechDetectorLoader = fn(Option<&Path>, u32) -> Result<AudioFilterChain, String>;
+
+pub fn load_speech_detector(
+    model_path: Option<&Path>,
+    source_sample_rate: u32,
+) -> Result<AudioFilterChain, String> {
+    let engine = load_vad_engine(model_path.ok_or("Silero VAD model not found")?)?;
+    Ok(AudioFilterChain::new(vec![Box::new(
+        audio_vad::SileroVadFilter::from_engine(engine, source_sample_rate),
+    )]))
+}
+
 /// Build the session's audio gate. `shared_vad` is an engine already loaded
 /// from `config.vad_model_path` (see [`load_vad_engine`]); when given it is
 /// reset and reused, otherwise a new ONNX session is built for this call.

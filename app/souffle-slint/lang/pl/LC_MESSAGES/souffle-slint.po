@@ -1650,6 +1650,10 @@ msgid "file.error.noSpeech"
 msgstr "W tym pliku nie znaleziono mowy."
 
 #: ui/file_transcription.slint
+msgid "file.error.noDetector"
+msgstr "Nie udało się wczytać wykrywania mowy, więc ten plik nie został przetranskrybowany. Uruchom ponownie Soufflé i spróbuj jeszcze raz."
+
+#: ui/file_transcription.slint
 msgid "file.error.busy"
 msgstr "Trwa dyktowanie, spotkanie lub zmiana modelu. Spróbuj ponownie po zakończeniu."
 

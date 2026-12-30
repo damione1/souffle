@@ -1642,6 +1642,10 @@ msgid "file.error.noSpeech"
 msgstr "В этом файле не найдена речь."
 
 #: ui/file_transcription.slint
+msgid "file.error.noDetector"
+msgstr "Не удалось загрузить детектор речи, поэтому этот файл не расшифрован. Перезапустите Soufflé и повторите попытку."
+
+#: ui/file_transcription.slint
 msgid "file.error.busy"
 msgstr "Идёт диктовка, встреча или смена модели. Повторите попытку, когда она закончится."
 

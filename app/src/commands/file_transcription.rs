@@ -12,6 +12,7 @@ use tracing::{info, warn};
 use crate::audio::{AudioFile, AudioFileError};
 use crate::db::file_transcripts::FileTranscript;
 use crate::engine::{ModelLocation, TranscriptionProfile};
+use crate::filter::{SpeechDetectorLoader, load_speech_detector};
 use crate::pipeline::{FileEvent, FileFailure, FileJob};
 use crate::settings::AppSettings;
 use crate::state::AppState;
@@ -30,6 +31,8 @@ pub(crate) fn refuse_during_file(machine: &AppStateMachine) -> Result<(), String
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum FileTranscriptionEvent {
+    /// The state machine refuses recordings from now on.
+    Preparing,
     /// The model is ready and the transcription begins.
     Running,
     /// Share of the file already transcribed, from 0 to 1.
@@ -47,6 +50,8 @@ pub enum FileTranscriptionFailure {
     NoSpeech,
     ModelMissing,
     ModelFailed,
+    /// Nothing can tell speech from noise.
+    NoDetector,
     /// Something is recording, starting to, or changing the model.
     Busy,
     Failed,
@@ -73,6 +78,8 @@ enum Slot {
     /// Dropping the sender cancels the job.
     Running(Sender<Infallible>),
     Cancelled,
+    /// Too late to cancel.
+    Saving,
 }
 
 impl FileTranscriptionSlot {
@@ -88,7 +95,7 @@ impl FileTranscriptionSlot {
                 *slot = Slot::Running(sender);
                 Some(cancelled)
             }
-            Slot::Running(_) | Slot::Cancelled => None,
+            Slot::Running(_) | Slot::Cancelled | Slot::Saving => None,
         }
     }
 
@@ -100,22 +107,37 @@ impl FileTranscriptionSlot {
         matches!(*self.slot(), Slot::Cancelled)
     }
 
-    fn cancel(&self) {
+    /// Decides once between the text and a cancel: `true` saves the text, and
+    /// no cancel is accepted any more.
+    fn starts_saving(&self) -> bool {
         let mut slot = self.slot();
-        *slot = match std::mem::take(&mut *slot) {
+        let saves = matches!(*slot, Slot::Running(_));
+        if saves {
+            *slot = Slot::Saving;
+        }
+        saves
+    }
+
+    fn cancel(&self) -> bool {
+        let mut slot = self.slot();
+        match std::mem::replace(&mut *slot, Slot::Cancelled) {
             Slot::Running(sender) => {
                 drop(sender);
-                Slot::Cancelled
+                true
             }
-            nothing @ (Slot::Free | Slot::Cancelled) => nothing,
-        };
+            nothing @ (Slot::Free | Slot::Cancelled | Slot::Saving) => {
+                *slot = nothing;
+                false
+            }
+        }
     }
 }
 
 /// The transcription stops at the next piece of audio; its `Ended` event
-/// follows. Nothing to cancel is not an error.
-pub fn cancel_file_transcription(state: &AppState) {
-    state.file_transcription.cancel();
+/// follows. `false` when there is nothing to cancel, or when the text is
+/// already being saved.
+pub fn cancel_file_transcription(state: &AppState) -> bool {
+    state.file_transcription.cancel()
 }
 
 /// Deletes a file's transcript, never the file.
@@ -130,37 +152,36 @@ pub fn start_file_transcription(
     path: PathBuf,
     on_event: impl Fn(FileTranscriptionEvent) + Send + 'static,
 ) -> Result<(), FileTranscriptionFailure> {
-    spawn_transcription(state, path, selected_model, on_event)
+    spawn_transcription(state, path, on_disk, load_speech_detector, on_event)
 }
 
-fn selected_model(
-    state: &AppState,
-) -> Result<(TranscriptionProfile, ModelLocation), FileTranscriptionFailure> {
+fn selected_profile(state: &AppState) -> Result<TranscriptionProfile, FileTranscriptionFailure> {
     let settings = AppSettings::load_read_only(&state.db).map_err(|error| {
         warn!("File transcription: settings load failed: {error}");
         FileTranscriptionFailure::Failed
     })?;
-    let profile = crate::engine::resolve_transcription_profile(
+    crate::engine::resolve_transcription_profile(
         Some(&settings.transcription_engine_id),
         Some(&settings.transcription_model_id),
         Some(&settings.transcription_backend_id),
     )
-    .map_err(|_| FileTranscriptionFailure::ModelMissing)?;
-    if !crate::models::model_exists(&profile) {
-        return Err(FileTranscriptionFailure::ModelMissing);
-    }
-    let location = crate::models::model_location(&profile)
-        .map_err(|_| FileTranscriptionFailure::ModelMissing)?;
-    Ok((profile, location))
+    .map_err(|_| FileTranscriptionFailure::ModelMissing)
 }
 
-type ModelChoice =
-    fn(&AppState) -> Result<(TranscriptionProfile, ModelLocation), FileTranscriptionFailure>;
+fn on_disk(profile: &TranscriptionProfile) -> Located {
+    if !crate::models::model_exists(profile) {
+        return Err(FileTranscriptionFailure::ModelMissing);
+    }
+    crate::models::model_location(profile).map_err(|_| FileTranscriptionFailure::ModelMissing)
+}
+
+type Located = Result<ModelLocation, FileTranscriptionFailure>;
 
 fn spawn_transcription(
     state: &Arc<AppState>,
     path: PathBuf,
-    model: ModelChoice,
+    find_model: impl Fn(&TranscriptionProfile) -> Located + Send + 'static,
+    detector: SpeechDetectorLoader,
     on_event: impl Fn(FileTranscriptionEvent) + Send + 'static,
 ) -> Result<(), FileTranscriptionFailure> {
     let cancelled = state
@@ -175,7 +196,8 @@ fn spawn_transcription(
             let ended = transcribe(
                 &job_state,
                 &path,
-                model,
+                &find_model,
+                detector,
                 &cancelled,
                 &on_event,
                 &mut unfinished_load,
@@ -199,20 +221,26 @@ fn spawn_transcription(
 }
 
 /// Holds the state machine in `TranscribingFile`, and gives it back when dropped.
-struct ExclusiveState<'a>(&'a AppState);
+struct ExclusiveState<'a> {
+    state: &'a AppState,
+    /// What the machine goes back to until the engine is asked for something.
+    before: Option<AppStateMachine>,
+}
 
 impl<'a> ExclusiveState<'a> {
     fn claim(
         state: &'a AppState,
         profile: &TranscriptionProfile,
     ) -> Result<Self, FileTranscriptionFailure> {
+        let mut before = None;
         // Inside the boundary, a recording that is starting is either seen
         // here or sees the file.
         let claimed = state.capture_start.with_start_boundary(|starting| {
             if starting {
                 return Err("A recording is starting".to_string());
             }
-            state.transition_unsynced(|_| {
+            state.transition_unsynced(|machine| {
+                before = Some(machine.clone());
                 Ok(StateAction::StartFile {
                     profile: profile.clone(),
                 })
@@ -220,7 +248,7 @@ impl<'a> ExclusiveState<'a> {
         });
         match claimed {
             Ok(machine) => {
-                let hold = Self(state);
+                let hold = Self { state, before };
                 state.sync_transition(&machine);
                 Ok(hold)
             }
@@ -231,64 +259,95 @@ impl<'a> ExclusiveState<'a> {
         }
     }
 
+    fn engine_is_asked(&mut self) {
+        self.before = None;
+    }
+
     /// Cancelled while the model loads, which nothing can interrupt: the
     /// machine goes on as after any other load.
     fn leave_loading(self) {
-        end_file(self.0, EngineAfterFile::Loading);
+        self.end(StateAction::EndFile {
+            engine: EngineAfterFile::Loading,
+        });
+    }
+
+    fn end(&self, action: StateAction) {
+        let holds = self
+            .state
+            .current_machine_state()
+            .is_ok_and(|machine| machine.is_transcribing_file());
+        if holds && let Err(error) = self.state.apply_transition(action) {
+            warn!("End of a file transcription refused: {error}");
+        }
+        self.state.notice_lost_engine();
     }
 }
 
 impl Drop for ExclusiveState<'_> {
     fn drop(&mut self) {
-        let engine = if self.0.engine_actor.loaded_engine_info().is_some() {
+        let engine = if self.state.engine_actor.loaded_engine_info().is_some() {
             EngineAfterFile::Loaded
         } else {
             EngineAfterFile::Unloaded
         };
-        end_file(self.0, engine);
-    }
-}
-
-fn end_file(state: &AppState, engine: EngineAfterFile) {
-    let holds = state
-        .current_machine_state()
-        .is_ok_and(|machine| machine.is_transcribing_file());
-    if holds && let Err(error) = state.apply_transition(StateAction::EndFile { engine }) {
-        warn!("End of a file transcription refused: {error}");
+        let action = match self.before.take() {
+            Some(before) => StateAction::GiveUpFile {
+                before: Box::new(before),
+            },
+            None => StateAction::EndFile { engine },
+        };
+        self.end(action);
     }
 }
 
 fn transcribe(
     state: &Arc<AppState>,
     path: &Path,
-    model: ModelChoice,
+    find_model: &impl Fn(&TranscriptionProfile) -> Located,
+    detector: SpeechDetectorLoader,
     cancelled: &Receiver<Infallible>,
     on_event: &impl Fn(FileTranscriptionEvent),
     unfinished_load: &mut Option<Receiver<FileEvent>>,
 ) -> Result<String, FileTranscriptionFailure> {
+    let profile = selected_profile(state)?;
+    let mut hold = ExclusiveState::claim(state, &profile)?;
+    on_event(FileTranscriptionEvent::Preparing);
+
     let audio = AudioFile::open(path)?;
     let duration_seconds = audio.duration_seconds();
-    let (profile, location) = model(state)?;
+    let location = find_model(&profile)?;
     let (pipeline_config, dictionary_entries) = filters(state).map_err(|error| {
         warn!("File transcription: filters unavailable: {error}");
         FileTranscriptionFailure::Failed
     })?;
+    if state.file_transcription.is_cancelled() {
+        return Err(FileTranscriptionFailure::Cancelled);
+    }
 
-    let hold = ExclusiveState::claim(state, &profile)?;
     let events = state.engine_actor.transcribe_file(FileJob {
         audio,
         profile,
         location,
         pipeline_config,
+        detector,
         dictionary_entries,
         cancelled: cancelled.clone(),
     });
 
+    // The engine may still be busy with something else: a file cancelled until
+    // it answers leaves no load to wait for.
+    match events.recv() {
+        Ok(FileEvent::Started) => hold.engine_is_asked(),
+        Ok(FileEvent::Ended(Err(failure))) => return Err(settled(failure)),
+        Ok(FileEvent::Ended(Ok(_)) | FileEvent::ModelLoaded | FileEvent::Progress(_)) | Err(_) => {
+            return Err(FileTranscriptionFailure::ModelFailed);
+        }
+    }
     crossbeam_channel::select! {
         recv(events) -> event => match event {
             Ok(FileEvent::ModelLoaded) => {}
             Ok(FileEvent::Ended(Err(failure))) => return Err(settled(failure)),
-            Ok(FileEvent::Ended(Ok(_)) | FileEvent::Progress(_)) | Err(_) => {
+            Ok(FileEvent::Ended(Ok(_)) | FileEvent::Started | FileEvent::Progress(_)) | Err(_) => {
                 return Err(FileTranscriptionFailure::ModelFailed);
             }
         },
@@ -311,7 +370,7 @@ fn transcribe(
                 }
             }
             Ok(FileEvent::Ended(outcome)) => break outcome.map_err(settled)?,
-            Ok(FileEvent::ModelLoaded) => {}
+            Ok(FileEvent::Started | FileEvent::ModelLoaded) => {}
             Err(_) => return Err(FileTranscriptionFailure::Failed),
         }
     };
@@ -326,14 +385,18 @@ fn transcribe(
         text: super::correct_dictation_text(Arc::clone(state), text),
         timestamp: chrono::Utc::now().to_rfc3339(),
     };
-    if state.file_transcription.is_cancelled() {
-        return Err(FileTranscriptionFailure::Cancelled);
+    let saved = state
+        .db
+        .add_file_transcript(&transcript, || state.file_transcription.starts_saving())
+        .map_err(|error| {
+            warn!("File transcript not saved: {error}");
+            FileTranscriptionFailure::NotSaved
+        })?;
+    if saved {
+        Ok(transcript.id)
+    } else {
+        Err(FileTranscriptionFailure::Cancelled)
     }
-    state.db.add_file_transcript(&transcript).map_err(|error| {
-        warn!("File transcript not saved: {error}");
-        FileTranscriptionFailure::NotSaved
-    })?;
-    Ok(transcript.id)
 }
 
 fn filters(
@@ -359,6 +422,10 @@ fn settled(failure: FileFailure) -> FileTranscriptionFailure {
             FileTranscriptionFailure::ModelFailed
         }
         FileFailure::Audio(error) => error.into(),
+        FileFailure::NoDetector(error) => {
+            warn!("File transcription: no speech detector: {error}");
+            FileTranscriptionFailure::NoDetector
+        }
         FileFailure::NoSpeech => FileTranscriptionFailure::NoSpeech,
         FileFailure::Engine(error) => {
             warn!("File transcription: engine failed: {error}");
@@ -375,10 +442,12 @@ fn finish_model_load(state: &AppState, events: &Receiver<FileEvent>) {
             source: FailureSource::Model,
             message,
         },
-        Ok(FileEvent::Ended(_) | FileEvent::Progress(_)) | Err(_) => StateAction::Fail {
-            source: FailureSource::Model,
-            message: "Engine actor disconnected".into(),
-        },
+        Ok(FileEvent::Ended(_) | FileEvent::Started | FileEvent::Progress(_)) | Err(_) => {
+            StateAction::Fail {
+                source: FailureSource::Model,
+                message: "Engine actor disconnected".into(),
+            }
+        }
     };
     if let Err(error) = state.apply_transition(action) {
         warn!("Model load after a cancelled file refused: {error}");
@@ -401,7 +470,8 @@ mod tests {
     };
     use crate::progress::ProgressChannel;
     use crate::state::AudioCommand;
-    use crate::state_machine::RecordingKind;
+    use crate::state_machine::{ErrorRecovery, RecordingKind};
+    use crate::test_helpers::speech::hears_sound;
 
     const RATE: u32 = 16_000;
     const FRAME: u32 = 1_600;
@@ -438,11 +508,24 @@ mod tests {
         LoadsAt(Gate),
         HearsAt(Gate),
         TakesItsTime,
+        /// Reset number `n` fails, and all the later ones of that engine.
+        LosesItsModelAt(usize),
+        /// Every reset but the first waits.
+        GetsReadyAgainAt(Gate),
     }
 
     struct ScriptedEngine {
         script: Script,
-        frames: Arc<AtomicUsize>,
+        counts: Arc<Counts>,
+        lost: bool,
+    }
+
+    /// Shared by the engines a fixture loads one after the other.
+    #[derive(Default)]
+    struct Counts {
+        loads: AtomicUsize,
+        resets: AtomicUsize,
+        frames: AtomicUsize,
     }
 
     impl TranscriptionEngine for ScriptedEngine {
@@ -454,7 +537,9 @@ mod tests {
                 | Script::Fails
                 | Script::Panics
                 | Script::HearsAt(_)
-                | Script::TakesItsTime => {}
+                | Script::TakesItsTime
+                | Script::LosesItsModelAt(_)
+                | Script::GetsReadyAgainAt(_) => {}
             }
             Ok(())
         }
@@ -464,7 +549,24 @@ mod tests {
         }
 
         fn reset_state(&mut self) -> Result<(), EngineError> {
-            Ok(())
+            let reset = self.counts.resets.fetch_add(1, Ordering::SeqCst) + 1;
+            match &self.script {
+                Script::LosesItsModelAt(at) => self.lost |= reset == *at,
+                Script::GetsReadyAgainAt(gate) if reset > 1 => gate.pass(),
+                Script::GetsReadyAgainAt(_)
+                | Script::Says(_)
+                | Script::CannotLoad
+                | Script::Fails
+                | Script::Panics
+                | Script::LoadsAt(_)
+                | Script::HearsAt(_)
+                | Script::TakesItsTime => {}
+            }
+            if self.lost {
+                Err(EngineError::NotInitialized)
+            } else {
+                Ok(())
+            }
         }
 
         fn audio_requirements(&self) -> AudioInputRequirements {
@@ -480,13 +582,17 @@ mod tests {
             _: &[f32],
             _: Option<&str>,
         ) -> Result<Vec<TranscriptionSegment>, EngineError> {
-            self.frames.fetch_add(1, Ordering::SeqCst);
+            self.counts.frames.fetch_add(1, Ordering::SeqCst);
             match &self.script {
                 Script::Fails => return Err(EngineError::OutOfMemory),
                 Script::Panics => panic!("scripted engine crash"),
                 Script::HearsAt(gate) => gate.pass(),
                 Script::TakesItsTime => std::thread::sleep(Duration::from_millis(20)),
-                Script::Says(_) | Script::CannotLoad | Script::LoadsAt(_) => {}
+                Script::Says(_)
+                | Script::CannotLoad
+                | Script::LoadsAt(_)
+                | Script::LosesItsModelAt(_)
+                | Script::GetsReadyAgainAt(_) => {}
             }
             Ok(vec![])
         }
@@ -499,7 +605,9 @@ mod tests {
                 | Script::Panics
                 | Script::LoadsAt(_)
                 | Script::HearsAt(_)
-                | Script::TakesItsTime => "bonjour",
+                | Script::TakesItsTime
+                | Script::LosesItsModelAt(_)
+                | Script::GetsReadyAgainAt(_) => "bonjour",
             };
             Ok(vec![TranscriptionSegment {
                 text: text.into(),
@@ -515,7 +623,7 @@ mod tests {
 
     struct Fixture {
         state: Arc<AppState>,
-        frames: Arc<AtomicUsize>,
+        counts: Arc<Counts>,
         capture: Receiver<AudioCommand>,
         _audio: Sender<AudioMessage>,
         dir: tempfile::TempDir,
@@ -536,17 +644,19 @@ mod tests {
             db.save_meeting(&crate::test_helpers::fixtures::sample_meeting("m1"))
                 .unwrap();
 
-            let frames = Arc::new(AtomicUsize::new(0));
-            let engine_frames = Arc::clone(&frames);
+            let counts = Arc::new(Counts::default());
+            let engine_counts = Arc::clone(&counts);
             let (audio, audio_rx) = crossbeam_channel::unbounded();
             let actor = crate::pipeline::EngineActorHandle::spawn(
                 audio_rx,
                 Arc::new(AtomicU64::new(0)),
                 Arc::new(Mutex::new(None)),
                 Box::new(move |_| {
+                    engine_counts.loads.fetch_add(1, Ordering::SeqCst);
                     Ok(Box::new(ScriptedEngine {
                         script: script.clone(),
-                        frames: Arc::clone(&engine_frames),
+                        counts: Arc::clone(&engine_counts),
+                        lost: false,
                     }))
                 }),
             )
@@ -565,7 +675,7 @@ mod tests {
             };
             Self {
                 state: Arc::new(state),
-                frames,
+                counts,
                 capture,
                 _audio: audio,
                 dir,
@@ -599,7 +709,7 @@ mod tests {
             path: PathBuf,
         ) -> Result<Receiver<FileTranscriptionEvent>, FileTranscriptionFailure> {
             let (events, received) = crossbeam_channel::unbounded();
-            spawn_transcription(&self.state, path, on_disk, move |event| {
+            spawn_transcription(&self.state, path, found, hears_sound, move |event| {
                 let _ = events.send(event);
             })
             .map(|()| received)
@@ -659,20 +769,17 @@ mod tests {
         }
     }
 
-    fn on_disk(
-        _: &AppState,
-    ) -> Result<(TranscriptionProfile, ModelLocation), FileTranscriptionFailure> {
-        Ok((
-            default_transcription_profile(),
-            ModelLocation::Files(PathBuf::from("/tmp")),
-        ))
+    fn found(_: &TranscriptionProfile) -> Located {
+        Ok(ModelLocation::Files(PathBuf::from("/tmp")))
     }
 
     fn ending(events: &Receiver<FileTranscriptionEvent>) -> Ending {
         loop {
             match events.recv_timeout(PATIENCE).expect("the file never ended") {
                 FileTranscriptionEvent::Ended(ending) => return ending,
-                FileTranscriptionEvent::Running | FileTranscriptionEvent::Progress(_) => {}
+                FileTranscriptionEvent::Preparing
+                | FileTranscriptionEvent::Running
+                | FileTranscriptionEvent::Progress(_) => {}
             }
         }
     }
@@ -699,15 +806,21 @@ mod tests {
         let id = loop {
             match events.recv_timeout(PATIENCE).unwrap() {
                 FileTranscriptionEvent::Ended(ending) => break ending.unwrap(),
-                event @ (FileTranscriptionEvent::Running | FileTranscriptionEvent::Progress(_)) => {
-                    seen.push(event);
-                }
+                event @ (FileTranscriptionEvent::Preparing
+                | FileTranscriptionEvent::Running
+                | FileTranscriptionEvent::Progress(_)) => seen.push(event),
             }
         };
 
-        assert_eq!(seen.first(), Some(&FileTranscriptionEvent::Running));
+        assert_eq!(
+            seen[..2],
+            [
+                FileTranscriptionEvent::Preparing,
+                FileTranscriptionEvent::Running
+            ]
+        );
         assert_eq!(seen.last(), Some(&FileTranscriptionEvent::Progress(1.0)));
-        assert!(seen.len() > 2, "progress in one step: {seen:?}");
+        assert!(seen.len() > 3, "progress in one step: {seen:?}");
         let files = fixture.files();
         assert_eq!(files.len(), 1);
         assert_eq!(files[0].id, id);
@@ -759,20 +872,231 @@ mod tests {
     }
 
     #[test]
-    fn a_file_without_readable_sound_never_takes_the_app() {
+    fn a_file_without_readable_sound_leaves_the_app_as_it_was() {
+        let profile = default_transcription_profile;
         let fixture = Fixture::new(Script::Says("bonjour"));
         let damaged = fixture.dir.path().join("damaged.mp3");
         std::fs::write(&damaged, "not a sound").unwrap();
-        let before = format!("{:?}", fixture.machine());
-        for (path, failure) in [
-            (damaged, FileTranscriptionFailure::Unreadable),
-            (fixture.sound(0), FileTranscriptionFailure::Empty),
+        for before in [
+            AppStateMachine::Idle,
+            AppStateMachine::Downloaded { profile: profile() },
+            AppStateMachine::Error {
+                source: FailureSource::Model,
+                message: "damaged".into(),
+                recovery: ErrorRecovery::RetryFromDownloaded { profile: profile() },
+            },
         ] {
-            assert_eq!(fixture.run(path), Err(failure));
-            assert_eq!(format!("{:?}", fixture.machine()), before);
-            assert_eq!(fixture.files(), []);
+            for (path, failure) in [
+                (damaged.clone(), FileTranscriptionFailure::Unreadable),
+                (fixture.sound(0), FileTranscriptionFailure::Empty),
+            ] {
+                *fixture.state.machine.lock().unwrap() = before.clone();
+                assert_eq!(fixture.run(path), Err(failure));
+                assert_eq!(format!("{:?}", fixture.machine()), format!("{before:?}"));
+                assert_eq!(fixture.files(), []);
+            }
         }
-        assert!(fixture.state.engine_actor.loaded_engine_info().is_none());
+        assert_eq!(fixture.counts.loads.load(Ordering::SeqCst), 0);
+    }
+
+    #[test]
+    fn without_a_speech_detector_a_file_says_so_and_saves_nothing() {
+        let fixture = Fixture::new(Script::Says("Thank you."));
+        let (events, received) = crossbeam_channel::unbounded();
+        spawn_transcription(
+            &fixture.state,
+            fixture.sound(1),
+            found,
+            load_speech_detector,
+            move |event| {
+                let _ = events.send(event);
+            },
+        )
+        .unwrap();
+        assert_eq!(ending(&received), Err(FileTranscriptionFailure::NoDetector));
+        assert_eq!(fixture.files(), []);
+        fixture.assert_free("no detector");
+    }
+
+    /// The reset before the file fails, or the one that follows it.
+    #[test]
+    fn after_the_engine_is_lost_a_dictation_and_another_file_both_work() {
+        let _guard = crate::audio::capture::status_test_support::LOCK
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        for (lost_at, first) in [(1, Err(FileTranscriptionFailure::Failed)), (2, Ok(()))] {
+            for dictates in [true, false] {
+                let fixture = Fixture::new(Script::LosesItsModelAt(lost_at));
+                fixture
+                    .state
+                    .engine_actor
+                    .attach_app(Arc::clone(&fixture.state));
+                let case = format!("reset {lost_at}, then a dictation: {dictates}");
+
+                assert_eq!(fixture.run(fixture.sound(1)).map(|_| ()), first, "{case}");
+                eventually(&format!("{case}: a lost engine is still announced"), || {
+                    fixture.counts.resets.load(Ordering::SeqCst) >= lost_at
+                        && fixture.state.engine_actor.loaded_engine_info().is_none()
+                        && matches!(fixture.machine(), AppStateMachine::Downloaded { .. })
+                });
+
+                if dictates {
+                    fixture.load_model();
+                    fixture.dictate().expect(&case);
+                } else {
+                    fixture.run(fixture.sound(1)).expect(&case);
+                }
+            }
+        }
+    }
+
+    /// The engine is dropped while the machine still stops the dictation, and
+    /// cannot take the news.
+    #[test]
+    fn a_dictation_that_ends_without_an_engine_is_not_announced_as_ready() {
+        let fixture = Fixture::new(Script::Says("bonjour"));
+        *fixture.state.machine.lock().unwrap() = AppStateMachine::RecordingDictation {
+            profile: default_transcription_profile(),
+            session_id: 1,
+        };
+        crate::async_runtime::block_on(crate::commands::stop_transcription(Arc::clone(
+            &fixture.state,
+        )))
+        .unwrap();
+        assert!(
+            matches!(fixture.machine(), AppStateMachine::Downloaded { .. }),
+            "{:?}",
+            fixture.machine()
+        );
+    }
+
+    /// Home goes by this event.
+    #[test]
+    fn a_file_is_announced_once_no_recording_can_start() {
+        let fixture = Fixture::new(Script::Says("bonjour"));
+        let state = Arc::clone(&fixture.state);
+        let (starts, start) = crossbeam_channel::unbounded();
+        spawn_transcription(
+            &fixture.state,
+            fixture.sound(1),
+            found,
+            hears_sound,
+            move |event| {
+                if event == FileTranscriptionEvent::Preparing {
+                    let _ = starts.send(crate::session::start::begin_capture(&state, 1));
+                    state.capture_start.abandon(1);
+                }
+            },
+        )
+        .unwrap();
+        assert_eq!(
+            start.recv_timeout(PATIENCE).unwrap(),
+            Err(FILE_TRANSCRIPTION_RUNNING.into())
+        );
+    }
+
+    #[test]
+    fn a_file_cancelled_before_its_job_is_sent_loads_no_model() {
+        for while_it_opens in [false, true] {
+            let fixture = Fixture::new(Script::Says("bonjour"));
+            let before = format!("{:?}", fixture.machine());
+            let state = Arc::clone(&fixture.state);
+            let just_before = Arc::clone(&fixture.state);
+            let (events, received) = crossbeam_channel::unbounded();
+            spawn_transcription(
+                &fixture.state,
+                fixture.sound(1),
+                move |profile| {
+                    if !while_it_opens {
+                        cancel_file_transcription(&just_before);
+                    }
+                    found(profile)
+                },
+                hears_sound,
+                move |event| {
+                    if while_it_opens && event == FileTranscriptionEvent::Preparing {
+                        cancel_file_transcription(&state);
+                    }
+                    let _ = events.send(event);
+                },
+            )
+            .unwrap();
+            assert_eq!(ending(&received), Err(FileTranscriptionFailure::Cancelled));
+            assert_eq!(format!("{:?}", fixture.machine()), before);
+            // Whatever was sent to the engine is over once this answers.
+            let _ = fixture.state.engine_actor.debug_transcribe(vec![]);
+            assert_eq!(
+                fixture.counts.loads.load(Ordering::SeqCst),
+                0,
+                "cancelled while it opens: {while_it_opens}"
+            );
+            assert_eq!(format!("{:?}", fixture.machine()), before);
+        }
+    }
+
+    /// The engine still gets ready again after the file before.
+    #[test]
+    fn a_file_cancelled_while_the_engine_is_busy_never_announces_a_load() {
+        let (gate, resets, opener) = Gate::new();
+        let fixture = Fixture::new(Script::GetsReadyAgainAt(gate));
+        fixture.run(fixture.sound(1)).unwrap();
+        resets.recv_timeout(PATIENCE).unwrap();
+        let events = fixture.start(fixture.sound(1));
+        eventually("the second file never took the app", || {
+            fixture.machine().is_transcribing_file()
+        });
+        // Its job waits behind the reset.
+        std::thread::sleep(Duration::from_millis(100));
+        cancel_file_transcription(&fixture.state);
+        std::thread::sleep(Duration::from_millis(100));
+        assert!(
+            !matches!(fixture.machine(), AppStateMachine::Loading { .. }),
+            "a loaded model is announced as loading"
+        );
+        drop(opener);
+        assert_eq!(ending(&events), Err(FileTranscriptionFailure::Cancelled));
+        assert!(matches!(fixture.machine(), AppStateMachine::Ready { .. }));
+        assert_eq!(fixture.files().len(), 1);
+        assert_eq!(fixture.counts.loads.load(Ordering::SeqCst), 1);
+    }
+
+    #[test]
+    fn a_text_being_saved_is_no_longer_cancelled_nor_a_cancelled_one_saved() {
+        let slot = FileTranscriptionSlot::default();
+        assert!(!slot.cancel(), "nothing runs");
+        let cancelled = slot.occupy().unwrap();
+        assert!(slot.starts_saving());
+        assert!(!slot.cancel());
+        assert!(slot.occupy().is_none(), "another file starts too early");
+        slot.free();
+        drop(cancelled);
+
+        let cancelled = slot.occupy().unwrap();
+        assert!(slot.cancel());
+        assert_eq!(
+            cancelled.try_recv(),
+            Err(crossbeam_channel::TryRecvError::Disconnected)
+        );
+        assert!(!slot.starts_saving());
+    }
+
+    #[test]
+    fn cancelling_while_the_text_waits_to_be_saved_keeps_nothing() {
+        let fixture = Fixture::new(Script::Says("bonjour"));
+        let busy = rusqlite::Connection::open(fixture.dir.path().join("test.db")).unwrap();
+        busy.execute_batch("BEGIN IMMEDIATE").unwrap();
+        let events = fixture.start(fixture.sound(1));
+        while events.recv_timeout(PATIENCE).unwrap() != FileTranscriptionEvent::Progress(1.0) {}
+        // Long enough to be waiting for the database.
+        std::thread::sleep(Duration::from_millis(300));
+        assert!(fixture.machine().is_transcribing_file());
+
+        cancel_file_transcription(&fixture.state);
+        busy.execute_batch("ROLLBACK").unwrap();
+
+        assert_eq!(ending(&events), Err(FileTranscriptionFailure::Cancelled));
+        assert_eq!(fixture.files(), []);
+        fixture.assert_free("cancelled before the commit");
     }
 
     #[test]
@@ -821,7 +1145,7 @@ mod tests {
         drop(opener);
 
         assert_eq!(ending(&events), Err(FileTranscriptionFailure::Cancelled));
-        assert_eq!(fixture.frames.load(Ordering::SeqCst), 1);
+        assert_eq!(fixture.counts.frames.load(Ordering::SeqCst), 1);
         assert_eq!(fixture.files(), []);
         fixture.assert_free("cancelled");
     }
@@ -831,12 +1155,19 @@ mod tests {
         let fixture = Fixture::new(Script::Says("bonjour"));
         let (events, received) = crossbeam_channel::unbounded();
         let state = Arc::clone(&fixture.state);
-        spawn_transcription(&fixture.state, fixture.sound(1), on_disk, move |event| {
+        let cancel_at_the_end = move |event| {
             if event == FileTranscriptionEvent::Progress(1.0) {
                 cancel_file_transcription(&state);
             }
             let _ = events.send(event);
-        })
+        };
+        spawn_transcription(
+            &fixture.state,
+            fixture.sound(1),
+            found,
+            hears_sound,
+            cancel_at_the_end,
+        )
         .unwrap();
         assert_eq!(ending(&received), Err(FileTranscriptionFailure::Cancelled));
         assert_eq!(fixture.files(), []);
@@ -858,7 +1189,7 @@ mod tests {
         eventually("the loaded model was never announced", || {
             matches!(fixture.machine(), AppStateMachine::Ready { .. })
         });
-        assert_eq!(fixture.frames.load(Ordering::SeqCst), 0);
+        assert_eq!(fixture.counts.frames.load(Ordering::SeqCst), 0);
         fixture.assert_free("cancelled while loading");
     }
 
@@ -972,7 +1303,7 @@ mod tests {
             "a recording is starting"
         );
         fixture.state.capture_start.abandon(1);
-        assert_eq!(fixture.frames.load(Ordering::SeqCst), 0);
+        assert_eq!(fixture.counts.frames.load(Ordering::SeqCst), 0);
         assert!(fixture.run(fixture.sound(1)).is_ok());
     }
 
@@ -982,7 +1313,7 @@ mod tests {
         // A minute of audio takes this engine 12 seconds.
         let events = fixture.start(fixture.sound(60));
         eventually("the file never began", || {
-            fixture.frames.load(Ordering::SeqCst) > 0
+            fixture.counts.frames.load(Ordering::SeqCst) > 0
         });
         let quit = Instant::now();
         fixture.state.engine_actor.shutdown().unwrap();

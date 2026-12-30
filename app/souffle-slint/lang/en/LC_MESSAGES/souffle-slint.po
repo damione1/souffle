@@ -1390,6 +1390,10 @@ msgid "file.error.noSpeech"
 msgstr "No speech was found in this file."
 
 #: ui/file_transcription.slint
+msgid "file.error.noDetector"
+msgstr "Speech detection could not be loaded, so this file was not transcribed. Restart Soufflé, then try again."
+
+#: ui/file_transcription.slint
 msgid "file.error.busy"
 msgstr "A dictation, a meeting or a model change is in progress. Try again once it ends."
 

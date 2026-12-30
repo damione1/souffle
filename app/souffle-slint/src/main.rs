@@ -3139,14 +3139,16 @@ async fn wait_for_meeting_finalization(handle: &AppHandle, meeting_id: &str) -> 
                 was_recording: RecordingKind::Meeting { meeting_id: active },
                 ..
             } if active == meeting_id => {}
-            // A file can only take the machine once the meeting gave it back.
-            AppStateMachine::Ready { .. } | AppStateMachine::TranscribingFile { .. } => {
+            // The meeting gave the machine back. Since then a file took it, or
+            // the engine was found lost.
+            AppStateMachine::Ready { .. }
+            | AppStateMachine::TranscribingFile { .. }
+            | AppStateMachine::Downloaded { .. } => {
                 return Ok(());
             }
             AppStateMachine::Error { message, .. } => return Err(message),
             AppStateMachine::Idle
             | AppStateMachine::Downloading { .. }
-            | AppStateMachine::Downloaded { .. }
             | AppStateMachine::Loading { .. }
             | AppStateMachine::RecordingDictation { .. }
             | AppStateMachine::RecordingMeeting { .. }

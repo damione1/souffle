@@ -59,10 +59,11 @@ export enum TimelineFilter { all, meeting, dictation, file }
 
 // Where the transcription of an audio file stands. `preparing` covers the
 // opening of the file and the loading of the speech model.
-export enum FileTranscriptionPhase { idle, preparing, running }
+// A file is `starting` until recordings are refused.
+export enum FileTranscriptionPhase { idle, starting, preparing, running }
 
 // Why an audio file gave no text.
-export enum FileTranscriptionProblem { none, unreadable, empty, no-speech, model-missing, model-failed, busy, failed, not-saved }
+export enum FileTranscriptionProblem { none, unreadable, empty, no-speech, model-missing, model-failed, no-detector, busy, failed, not-saved }
 
 export enum NotesSaveState { idle, pending, saved }
 

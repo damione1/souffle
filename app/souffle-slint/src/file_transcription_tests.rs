@@ -2,7 +2,6 @@
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::sync::{Arc, Mutex};
-use std::time::{Duration, Instant};
 
 use i_slint_backend_testing::{AccessibleRole, ElementHandle, ElementRoot};
 use slint::ComponentHandle;
@@ -18,7 +17,8 @@ use souffle_lib::state_machine::AppStateMachine;
 
 use crate::file_transcription_ui::{self, show_event};
 use crate::ui_feedback_tests::{
-    alone, click, count_labelled, labelled, main_window, press, rings, settle, state_in, surrounds,
+    alone, click, count_labelled, labelled, main_window, press, rings, settle, settle_until,
+    state_in, surrounds,
 };
 use crate::{
     AppHandle, FileTranscriptionPhase, FileTranscriptionProblem, FileTranscriptionUi, MainWindow,
@@ -81,13 +81,16 @@ impl Home {
     fn add_transcript(&self) {
         self.state
             .db
-            .add_file_transcript(&souffle_lib::db::file_transcripts::FileTranscript {
-                id: "f1".into(),
-                file_name: "Interview.m4a".into(),
-                duration_seconds: 61.0,
-                text: "hello from the file".into(),
-                timestamp: chrono::Utc::now().to_rfc3339(),
-            })
+            .add_file_transcript(
+                &souffle_lib::db::file_transcripts::FileTranscript {
+                    id: "f1".into(),
+                    file_name: "Interview.m4a".into(),
+                    duration_seconds: 61.0,
+                    text: "hello from the file".into(),
+                    timestamp: chrono::Utc::now().to_rfc3339(),
+                },
+                || true,
+            )
             .unwrap();
     }
 
@@ -291,6 +294,21 @@ fn a_drop_counts_only_on_the_open_dialog() {
     assert_eq!(home.ui().get_file_name(), "Interview.m4a");
 }
 
+/// Until the state refuses recordings, a shortcut still starts one.
+#[test]
+fn home_does_not_announce_a_file_before_recordings_are_refused() {
+    alone(|| {
+        let home = Home::ready();
+        home.ui().invoke_open_dialog();
+        let drop = home.dropped("Interview.wav");
+        file_transcription_ui::window_event(&home.window, &home.state, &drop);
+        assert!(!home.ui().get_active());
+
+        let problem = || home.ui().get_problem() != FileTranscriptionProblem::None;
+        settle_until("the file is refused", problem);
+    });
+}
+
 /// Two dropped at once: the first is taken. It holds no sound, and the dialog
 /// says so and takes another one.
 #[test]
@@ -299,12 +317,9 @@ fn a_dropped_file_that_is_not_audio_is_explained_in_the_dialog() {
         let home = Home::ready();
         home.ui().invoke_open_dialog();
         home.events(&[home.dropped("Interview.wav"), home.dropped("other.wav")]);
-        let deadline = Instant::now() + Duration::from_secs(10);
-        while home.ui().get_active() {
-            assert!(Instant::now() < deadline, "the file never ended");
-            std::thread::sleep(Duration::from_millis(5));
-            settle();
-        }
+        let problem = || home.ui().get_problem() != FileTranscriptionProblem::None;
+        settle_until("the file is refused", problem);
+        assert!(!home.ui().get_active());
         assert_eq!(home.ui().get_file_name(), "Interview.wav");
         assert_eq!(
             home.ui().get_problem(),
@@ -451,6 +466,7 @@ fn every_failure_has_its_own_message() {
         FileTranscriptionFailure::NoSpeech,
         FileTranscriptionFailure::ModelMissing,
         FileTranscriptionFailure::ModelFailed,
+        FileTranscriptionFailure::NoDetector,
         FileTranscriptionFailure::Busy,
         FileTranscriptionFailure::Failed,
         FileTranscriptionFailure::NotSaved,

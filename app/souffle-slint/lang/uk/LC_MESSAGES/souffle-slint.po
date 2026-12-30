@@ -1668,6 +1668,10 @@ msgid "file.error.noSpeech"
 msgstr "У цьому файлі не знайдено мовлення."
 
 #: ui/file_transcription.slint
+msgid "file.error.noDetector"
+msgstr "Не вдалося завантажити детектор мовлення, тому цей файл не транскрибовано. Перезапустіть Soufflé і повторіть спробу."
+
+#: ui/file_transcription.slint
 msgid "file.error.busy"
 msgstr "Триває диктування, зустріч або зміна моделі. Повторіть спробу після завершення."
 

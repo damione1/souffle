@@ -1636,6 +1636,10 @@ msgid "file.error.noSpeech"
 msgstr "Nessun parlato trovato in questo file."
 
 #: ui/file_transcription.slint
+msgid "file.error.noDetector"
+msgstr "Impossibile caricare il rilevamento del parlato: questo file non è stato trascritto. Riavvia Soufflé e riprova."
+
+#: ui/file_transcription.slint
 msgid "file.error.busy"
 msgstr "È in corso una dettatura, una riunione o un cambio di modello. Riprova al termine."
 

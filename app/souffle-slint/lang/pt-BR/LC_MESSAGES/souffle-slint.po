@@ -1636,6 +1636,10 @@ msgid "file.error.noSpeech"
 msgstr "Nenhuma fala foi encontrada neste arquivo."
 
 #: ui/file_transcription.slint
+msgid "file.error.noDetector"
+msgstr "Não foi possível carregar a detecção de fala, então este arquivo não foi transcrito. Reinicie o Soufflé e tente de novo."
+
+#: ui/file_transcription.slint
 msgid "file.error.busy"
 msgstr "Há um ditado, uma reunião ou uma troca de modelo em andamento. Tente de novo quando terminar."
 

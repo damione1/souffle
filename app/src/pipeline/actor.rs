@@ -730,7 +730,7 @@ impl EngineActor {
 
     fn drop_engine(&mut self) {
         if let Some(mut engine) = self.engine.take() {
-            if let Err(e) = engine.unload_model() {
+            if let Err(e) = catch_engine(|| engine.unload_model()) {
                 warn!("Engine unload failed: {e}");
             }
             drop(engine);
@@ -864,7 +864,7 @@ impl EngineActor {
         };
         engine.set_diarization(false);
         let start = Instant::now();
-        match engine.reset_state() {
+        match catch_engine(|| engine.reset_state()) {
             Ok(()) => {
                 info!(
                     duration_ms = start.elapsed().as_millis(),
@@ -873,8 +873,11 @@ impl EngineActor {
                 self.state_fresh_for = Some(false);
             }
             Err(e) => {
-                warn!("Idle pre-warm reset_state failed: {e}");
-                self.state_fresh_for = None;
+                warn!("Idle pre-warm reset_state failed, dropping the engine: {e}");
+                self.drop_engine();
+                if let Some(app) = &self.app {
+                    app.unload_idle_model();
+                }
             }
         }
     }
@@ -917,6 +920,7 @@ impl EngineActor {
 
         engine.set_diarization(diarize);
         engine.set_dictation_decoding(config.dictation);
+        engine.set_input_capture(true);
         let on_step_end = config.on_step_end;
 
         // The idle pre-warm (see `prewarm_single_stream`) keeps the engine
@@ -2388,7 +2392,7 @@ mod tests {
         }
     }
 
-    fn session_config() -> SessionConfig {
+    pub(super) fn session_config() -> SessionConfig {
         SessionConfig {
             pipeline_config: noop_filter_config(),
             dictionary_entries: vec![],

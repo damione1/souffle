@@ -4,7 +4,8 @@ import { FileTranscriptionPhase, FileTranscriptionProblem } from "types.slint";
 export global FileTranscriptionUi {
     in-out property <bool> dialog-open;
     in property <FileTranscriptionPhase> phase;
-    out property <bool> active: root.phase != FileTranscriptionPhase.idle;
+    // Nothing can be recorded meanwhile.
+    out property <bool> active: root.phase == FileTranscriptionPhase.preparing || root.phase == FileTranscriptionPhase.running;
     in property <string> file-name;
     // From 0 to 1.
     in property <float> progress;
@@ -30,6 +31,7 @@ export global FileTranscriptionUi {
         if problem == FileTranscriptionProblem.no-speech { return @tr("file.error.noSpeech"); }
         if problem == FileTranscriptionProblem.model-missing { return @tr("home.model.notDownloaded"); }
         if problem == FileTranscriptionProblem.model-failed { return @tr("home.model.error"); }
+        if problem == FileTranscriptionProblem.no-detector { return @tr("file.error.noDetector"); }
         if problem == FileTranscriptionProblem.busy { return @tr("file.error.busy"); }
         if problem == FileTranscriptionProblem.failed { return @tr("file.error.failed"); }
         if problem == FileTranscriptionProblem.not-saved { return @tr("file.error.notSaved"); }

@@ -84,3 +84,26 @@ pub mod fixtures {
         }
     }
 }
+
+pub mod speech {
+    use std::path::Path;
+
+    use crate::filter::{AudioFilter, AudioFilterChain, AudioFilterKind};
+
+    struct HearsSound;
+
+    impl AudioFilter for HearsSound {
+        fn kind(&self) -> AudioFilterKind {
+            AudioFilterKind::SileroVad
+        }
+        fn process(&mut self, audio: &[f32]) -> bool {
+            audio.iter().any(|sample| *sample != 0.0)
+        }
+        fn reset(&mut self) {}
+    }
+
+    /// A speech detector for which every sound is a voice.
+    pub fn hears_sound(_: Option<&Path>, _: u32) -> Result<AudioFilterChain, String> {
+        Ok(AudioFilterChain::new(vec![Box::new(HearsSound)]))
+    }
+}

@@ -107,6 +107,10 @@ pub enum StateAction {
     EndFile {
         engine: EngineAfterFile,
     },
+    /// The file ended before the engine was asked for anything.
+    GiveUpFile {
+        before: Box<AppStateMachine>,
+    },
     Unload {
         next_profile: Option<TranscriptionProfile>,
     },
@@ -247,6 +251,7 @@ impl AppStateMachine {
                 EngineAfterFile::Loading => Loading { profile },
                 EngineAfterFile::Unloaded => Downloaded { profile },
             }),
+            (TranscribingFile { .. }, GiveUpFile { before }) => Ok(*before),
             // The idle timer won over the job, which loads the model again.
             (transcribing @ TranscribingFile { .. }, EngineGone) => Ok(transcribing),
 
@@ -1001,6 +1006,23 @@ mod tests {
                 engine: EngineAfterFile::Loaded,
             });
             assert!(ended.is_err(), "{name}");
+        }
+    }
+
+    #[test]
+    fn a_file_given_up_gives_back_the_state_it_found() {
+        let give_up = |machine: AppStateMachine| {
+            machine.transition(StateAction::GiveUpFile {
+                before: Box::new(AppStateMachine::Idle),
+            })
+        };
+        let transcribing = AppStateMachine::TranscribingFile {
+            profile: test_profile(),
+        };
+        assert_eq!(give_up(transcribing).unwrap().variant_name(), "idle");
+        for state in every_state() {
+            let name = state.variant_name();
+            assert!(give_up(state).is_err(), "{name}");
         }
     }
 

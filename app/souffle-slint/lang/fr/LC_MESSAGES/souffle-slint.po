@@ -1398,6 +1398,10 @@ msgid "file.error.noSpeech"
 msgstr "Aucune parole n’a été trouvée dans ce fichier."
 
 #: ui/file_transcription.slint
+msgid "file.error.noDetector"
+msgstr "La détection de la parole n’a pas pu être chargée : ce fichier n’a pas été transcrit. Redémarrez Soufflé, puis réessayez."
+
+#: ui/file_transcription.slint
 msgid "file.error.busy"
 msgstr "Une dictée, une réunion ou un changement de modèle est en cours. Réessayez quand ce sera terminé."
 

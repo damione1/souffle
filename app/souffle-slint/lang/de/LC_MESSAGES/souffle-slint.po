@@ -1636,6 +1636,10 @@ msgid "file.error.noSpeech"
 msgstr "In dieser Datei wurde keine Sprache gefunden."
 
 #: ui/file_transcription.slint
+msgid "file.error.noDetector"
+msgstr "Die Erkennung gesprochener Sprache konnte nicht geladen werden, daher wurde diese Datei nicht transkribiert. Starte Soufflé neu und versuche es erneut."
+
+#: ui/file_transcription.slint
 msgid "file.error.busy"
 msgstr "Gerade läuft ein Diktat, ein Meeting oder ein Modellwechsel. Versuche es danach erneut."
 
