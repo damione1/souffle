@@ -74,7 +74,8 @@ pub enum SystemAudioReason {
     /// that: a wedged coreaudiod returns the same error while permission is
     /// still granted. Do not assign this from an error-string prefix.
     PermissionDenied,
-    /// `capture_system_audio` is off in the settings, so no tap was tried.
+    /// Only read from meetings stored when a setting could turn the capture
+    /// off.
     Disabled,
     /// The OS is too old for process taps (macOS < 14.4, or not macOS).
     Unsupported,

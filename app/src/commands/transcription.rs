@@ -98,6 +98,7 @@ pub async fn start_transcription(
             &pipeline_state.db,
             &pipeline_state.capture_start,
             pipeline_state.vad_model_path.clone(),
+            pipeline_state.system_audio,
             pipeline_state.aec_diagnostic,
             session_id,
             PipelineMode::Dictation,
@@ -946,6 +947,7 @@ mod failed_start_recovery {
             Arc::new(std::sync::atomic::AtomicU32::new(0)),
         );
         state.recordings_root = dir.path().join("recordings");
+        state.system_audio.mount = || Err("no tap in a test".into());
         *state.machine.lock().unwrap() = AppStateMachine::Ready {
             profile: crate::engine::default_transcription_profile(),
         };
@@ -1359,7 +1361,6 @@ mod tests {
                 let dir = tempfile::tempdir().unwrap();
                 let db = crate::db::Database::open(&dir.path().join("test.db")).unwrap();
                 crate::settings::AppSettings {
-                    capture_system_audio: false,
                     feedback_sounds_enabled: false,
                     ..Default::default()
                 }
@@ -1399,6 +1400,7 @@ mod tests {
                 );
                 state.recordings_root = dir.path().join("recordings");
                 state.vad_model_path = None;
+                state.system_audio.mount = || Err("no tap in a test".into());
                 *state.machine.lock().unwrap() = AppStateMachine::Ready { profile };
                 Self {
                     state: Arc::new(state),

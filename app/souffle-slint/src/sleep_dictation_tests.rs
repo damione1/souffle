@@ -110,7 +110,6 @@ impl Dictation {
             auto_paste: true,
             feedback_sounds_enabled: false,
             dictation_polish_enabled: false,
-            filler_removal: false,
             ..AppSettings::default()
         };
         settings.save(&db).unwrap();

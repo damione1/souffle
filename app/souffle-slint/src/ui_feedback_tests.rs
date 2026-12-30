@@ -1842,6 +1842,73 @@ impl LiveSession {
     }
 }
 
+/// SOU-446 AC1 and AC2.
+#[test]
+fn the_audio_page_keeps_three_switches_and_the_lid_choice_under_the_microphones() {
+    let window = main_window();
+    show_locale(&window, souffle_lib::i18n::UiLocale::En);
+    window.set_settings_open(true);
+    window.set_settings_tab(SettingsTab::Audio);
+    window.set_settings_pause_media_supported(true);
+    window.set_settings_pause_media_during_dictation(true);
+    let devices = ["Desk", "Studio"].map(|name| AudioInputDevice {
+        uid: name.to_lowercase(),
+        name: name.into(),
+        transport: TransportType::Usb,
+        is_default: false,
+    });
+    let list = microphone_list::build_microphone_list(&devices, &InputPriority::default());
+    audio_ui::populate_microphones(&window, &list);
+    audio_ui::populate_clamshell_picker(&window, &devices, Some("desk"));
+    let chosen = Rc::new(RefCell::new(Vec::new()));
+    let log = Rc::clone(&chosen);
+    window.on_settings_clamshell_device_changed(move |uid| log.borrow_mut().push(uid));
+    settle();
+
+    let switches = ElementQuery::from_root(&window)
+        .match_accessible_role(AccessibleRole::Switch)
+        .find_all();
+    let labels: Vec<_> = switches
+        .iter()
+        .filter_map(ElementHandle::accessible_label)
+        .collect();
+    assert_eq!(
+        labels,
+        [
+            "Auto-stop meetings",
+            "Pause what plays while you dictate",
+            "Also when a meeting starts"
+        ]
+    );
+
+    let pickers = || {
+        ElementQuery::from_root(&window)
+            .match_inherits("CatalogPicker")
+            .find_all()
+    };
+    assert!(
+        pickers().is_empty(),
+        "a Mac without a lid has no such choice"
+    );
+    window.set_settings_is_laptop(true);
+    settle();
+    let [picker] = &pickers()[..] else {
+        panic!("one choice on a laptop");
+    };
+    let list = ElementHandle::find_by_element_id(&window, "MicrophoneSection::priority-list")
+        .next()
+        .expect("the preference order");
+    let below = |upper: &ElementHandle, lower: &ElementHandle| {
+        upper.absolute_position().y + upper.size().height <= lower.absolute_position().y
+    };
+    assert!(below(&list, picker) && below(picker, &switches[0]));
+
+    click(&window, picker);
+    press(&window, Key::DownArrow);
+    press(&window, Key::Return);
+    assert_eq!(*chosen.borrow(), ["studio"]);
+}
+
 /// SOU-440 AC1 and AC7: off until asked for, meetings after dictations.
 #[test]
 fn the_switches_that_pause_media_are_saved_and_shown_where_they_can_work() {

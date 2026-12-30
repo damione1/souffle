@@ -1329,9 +1329,6 @@
               "Se corrigen tanto la vista previa como el texto final."
             ]
           ]
-        },
-        {
-          "p": "<strong>Corrección con diccionario</strong>, en Ajustes → Audio, desactiva la corrección sin borrar tus términos."
         }
       ]
     },
@@ -1392,7 +1389,7 @@
           "p": "Al terminar, la ventana se cierra y el texto se abre en el historial, en Inicio, con el nombre del archivo y su duración. Si una búsqueda o un filtro lo oculta, la tarjeta de Inicio dice <em>El texto está listo. Haz clic para verlo.</em> Si el archivo no contiene voz, no se guarda nada."
         },
         {
-          "p": "Tu diccionario corrige el texto cuando Corrección con diccionario está activada. Los titubeos en inglés y francés, como “uh” y “euh”, se quitan cuando Eliminación de titubeos está activada. El texto no se reescribe, los textos rápidos no se aplican y no se pega nada en otra app: usa <em>Copiar</em> en su fila. Las voces no se separan en Yo y Otros como en una reunión."
+          "p": "Tu diccionario corrige el texto. Los titubeos en inglés y francés, como “uh” y “euh”, se quitan. El texto no se reescribe, los textos rápidos no se aplican y no se pega nada en otra app: usa <em>Copiar</em> en su fila. Las voces no se separan en Yo y Otros como en una reunión."
         },
         {
           "p": "La búsqueda lo encuentra por nombre de archivo y por contenido, y el filtro <em>Archivos</em> muestra solo los archivos. Forma parte del historial que se exporta desde Ajustes → Sistema → Datos. El servidor MCP no lo lee."

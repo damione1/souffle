@@ -183,6 +183,10 @@ pub struct AppState {
     /// Silero model every session gates its audio with. Fixtures feeding
     /// synthetic audio set it to `None` so nothing is gated.
     pub vad_model_path: Option<std::path::PathBuf>,
+    /// Tells a starting meeting whether it can capture system audio. Every
+    /// fixture that starts one replaces `mount`: the real one opens a tap on
+    /// this Mac, and macOS may ask its user for the permission.
+    pub system_audio: crate::session::start::SystemAudioAccess,
     /// Developer pre-AEC capture, read once from the environment.
     pub aec_diagnostic: bool,
     /// Latest audio RMS level (0.0-1.0), stored as f32 bits in AtomicU32
@@ -249,6 +253,7 @@ impl AppState {
             compression: crate::summary::compress::CompressionService::shared(),
             recordings_root: crate::audio::recorder::recordings_root(),
             vad_model_path: crate::filter::resolve_vad_model_path(),
+            system_audio: crate::session::start::SystemAudioAccess::REAL,
             aec_diagnostic: crate::audio::diagnostic::enabled_by_env(),
             audio_rms,
             machine: Mutex::new(AppStateMachine::Idle),
