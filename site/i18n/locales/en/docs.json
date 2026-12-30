@@ -785,7 +785,7 @@
             ],
             [
               "<code>6</code> <code>busy</code>",
-              "Soufflé is already recording."
+              "Soufflé is already recording, or transcribing an audio file."
             ],
             [
               "<code>7</code> <code>cancelled</code>",
