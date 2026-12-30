@@ -303,7 +303,6 @@ const READ_ONLY: &[&str] = &[
     "get_shortcuts",
     "get_stored_settings",
     "get_system_audio_status",
-    "get_system_audio_support",
     "get_transcription_catalog",
     "get_update_download_status",
     "get_update_install_block",

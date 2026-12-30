@@ -1937,70 +1937,43 @@ msgstr ""
 msgid "update.blocked.unloading"
 msgstr ""
 
-#: ui/components/settings/audio_section.slint:31
+#: ui/components/settings/audio_section.slint:17
 msgid "settings.audio.title"
 msgstr ""
 
-#: ui/components/settings/audio_section.slint:40
-#: ui/components/settings/audio_section.slint:48
-msgid "settings.audio.captureSystemAudio"
-msgstr ""
-
-#: ui/components/settings/audio_section.slint:41
-msgid "settings.audio.captureSystemAudioHint"
-msgstr ""
-
-#: ui/components/settings/audio_section.slint:60
-#: ui/components/settings/audio_section.slint:68
+#: ui/components/settings/audio_section.slint:26
+#: ui/components/settings/audio_section.slint:34
 msgid "settings.audio.autoStop"
 msgstr ""
 
-#: ui/components/settings/audio_section.slint:61
+#: ui/components/settings/audio_section.slint:27
 msgid "settings.audio.autoStopHint"
 msgstr ""
 
-#: ui/components/settings/audio_section.slint:80
-#: ui/components/settings/audio_section.slint:88
-msgid "settings.audio.removeHesitations"
-msgstr ""
-
-#: ui/components/settings/audio_section.slint:81
-msgid "settings.audio.removeHesitationsHint"
-msgstr ""
-
-#: ui/components/settings/audio_section.slint:100
-#: ui/components/settings/audio_section.slint:108
-msgid "settings.audio.dictionaryCorrection"
-msgstr ""
-
-#: ui/components/settings/audio_section.slint:101
-msgid "settings.audio.dictionaryCorrectionHint"
-msgstr ""
-
-#: ui/components/settings/audio_section.slint:125
-#: ui/components/settings/audio_section.slint:133
+#: ui/components/settings/audio_section.slint:46
+#: ui/components/settings/audio_section.slint:54
 msgid "settings.audio.pauseMedia"
 msgstr ""
 
-#: ui/components/settings/audio_section.slint:126
+#: ui/components/settings/audio_section.slint:47
 msgid "settings.audio.pauseMediaHint"
 msgstr ""
 
-#: ui/components/settings/audio_section.slint:145
-#: ui/components/settings/audio_section.slint:153
+#: ui/components/settings/audio_section.slint:66
+#: ui/components/settings/audio_section.slint:74
 msgid "settings.audio.pauseMediaMeetings"
 msgstr ""
 
-#: ui/components/settings/audio_section.slint:146
+#: ui/components/settings/audio_section.slint:67
 msgid "settings.audio.pauseMediaMeetingsHint"
 msgstr ""
 
-#: ui/components/settings/audio_section.slint:123
-#: ui/components/settings/audio_section.slint:127
+#: ui/components/settings/microphone_section.slint:183
+#: ui/components/settings/microphone_section.slint:187
 msgid "settings.audio.closedLidMicrophone"
 msgstr ""
 
-#: ui/components/settings/audio_section.slint:124
+#: ui/components/settings/microphone_section.slint:184
 msgid "settings.audio.closedLidHint"
 msgstr ""
 
@@ -2560,67 +2533,67 @@ msgstr ""
 msgid "settings.modelDelete.busy"
 msgstr ""
 
-#: ui/components/settings/microphone_section.slint:54
+#: ui/components/settings/microphone_section.slint:55
 msgid "settings.microphone.defaultSuffix"
 msgstr ""
 
-#: ui/components/settings/microphone_section.slint:55
+#: ui/components/settings/microphone_section.slint:56
 msgid "settings.microphone.unpluggedSuffix"
 msgstr ""
 
-#: ui/components/settings/microphone_section.slint:70
+#: ui/components/settings/microphone_section.slint:71
 msgid "settings.microphone.moveUp"
 msgstr ""
 
-#: ui/components/settings/microphone_section.slint:79
+#: ui/components/settings/microphone_section.slint:80
 msgid "settings.microphone.moveDown"
 msgstr ""
 
-#: ui/components/settings/microphone_section.slint:95
+#: ui/components/settings/microphone_section.slint:96
 msgid "settings.microphone.remove"
 msgstr ""
 
-#: ui/components/settings/microphone_section.slint:106
+#: ui/components/settings/microphone_section.slint:107
 msgid "settings.microphone.justNow"
 msgstr ""
 
-#: ui/components/settings/microphone_section.slint:108
+#: ui/components/settings/microphone_section.slint:109
 msgid "settings.microphone.minutesAgo"
 msgstr ""
 
-#: ui/components/settings/microphone_section.slint:109
+#: ui/components/settings/microphone_section.slint:110
 msgid "settings.microphone.hoursAgo"
 msgstr ""
 
-#: ui/components/settings/microphone_section.slint:110
+#: ui/components/settings/microphone_section.slint:111
 msgid "settings.microphone.daysAgo"
 msgstr ""
 
-#: ui/components/settings/microphone_section.slint:119
+#: ui/components/settings/microphone_section.slint:129
 msgid "settings.microphone.highRate"
 msgstr ""
 
-#: ui/components/settings/microphone_section.slint:126
+#: ui/components/settings/microphone_section.slint:137
 msgid "settings.microphone.title"
 msgstr ""
 
-#: ui/components/settings/microphone_section.slint:134
+#: ui/components/settings/microphone_section.slint:145
 msgid "settings.microphone.preferenceOrder"
 msgstr ""
 
-#: ui/components/settings/microphone_section.slint:135
+#: ui/components/settings/microphone_section.slint:146
 msgid "settings.microphone.preferenceHint"
 msgstr ""
 
-#: ui/components/settings/microphone_section.slint:170
+#: ui/components/settings/microphone_section.slint:202
 msgid "settings.microphone.recording"
 msgstr ""
 
-#: ui/components/settings/microphone_section.slint:175
+#: ui/components/settings/microphone_section.slint:207
 msgid "settings.microphone.resetting"
 msgstr ""
 
-#: ui/components/settings/microphone_section.slint:175
+#: ui/components/settings/microphone_section.slint:207
 msgid "settings.microphone.reset"
 msgstr ""
 

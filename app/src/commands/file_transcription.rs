@@ -636,7 +636,6 @@ mod tests {
             let dir = tempfile::tempdir().unwrap();
             let db = crate::db::Database::open(&dir.path().join("test.db")).unwrap();
             AppSettings {
-                capture_system_audio: false,
                 feedback_sounds_enabled: false,
                 ..Default::default()
             }
@@ -671,6 +670,7 @@ mod tests {
             );
             state.recordings_root = dir.path().join("recordings");
             state.vad_model_path = None;
+            state.system_audio_probe = || Err("no tap in a test".into());
             *state.machine.lock().unwrap() = AppStateMachine::Downloaded {
                 profile: default_transcription_profile(),
             };

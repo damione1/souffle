@@ -6,9 +6,10 @@ import { FieldSetAppearance, AlertActions, AlertSeverity,
 import { LucideArrows } from "@kit-icons/arrows.slint";
 import { LucideFiles } from "@kit-icons/files.slint";
 import { PickerLabels } from "../picker_labels.slint";
+import { CatalogPicker } from "../catalog_picker.slint";
 import { SettingsNoticeRow } from "settings_notice_row.slint";
 import { Theme } from "../../theme.slint";
-import { BannerAlert, CompactButton } from "../app_controls.slint";
+import { BannerAlert, CompactButton, SettingsFieldRow } from "../app_controls.slint";
 
 // microphone_list.rs merges the connected and remembered devices in priority order.
 export struct MicrophoneRow {
@@ -117,12 +118,20 @@ export component MicrophoneSection inherits KitFieldSet {
     in property <string> sample-rate-error;
     in property <bool> capture-busy;
     in property <[MicrophoneRow]> microphones;
+    // Rust supplies the clamshell device identities.
+    in property <bool> is-laptop;
+    in property <[string]> clamshell-device-labels;
+    in property <[string]> clamshell-device-ids;
+    in property <int> default-device-index: -1;
+    in property <string> clamshell-device-id;
+    in property <string> clamshell-device-label;
     private property <length> device-row-height: 61px;
     private property <string> rate-warning: @tr("settings.microphone.highRate", root.sample-rate-hz / 1000);
 
     callback reset-sample-rate-requested();
     callback move-device-requested(string, int);
     callback remove-device-requested(string);
+    callback clamshell-device-changed(string);
 
     theme: KitThemeContext.current;
     legend: @tr("settings.microphone.title");
@@ -162,6 +171,26 @@ export component MicrophoneSection inherits KitFieldSet {
                 move-requested(uid, direction) => { root.move-device-requested(uid, direction); }
                 remove-requested(uid) => { root.remove-device-requested(uid); }
             }
+        }
+    }
+
+    if root.is-laptop: SettingsFieldRow {
+        focus-requested => { clamshell-picker.take-focus(); }
+        private property <bool> control-focused: clamshell-picker.has-focus;
+        changed control-focused => {
+            if self.control-focused { self.ensure-visible(KitThemes.scroll-behavior(self.theme)); }
+        }
+        label: @tr("settings.audio.closedLidMicrophone");
+        description: @tr("settings.audio.closedLidHint");
+
+        clamshell-picker := CatalogPicker {
+            control-label: @tr("settings.audio.closedLidMicrophone");
+            model: root.clamshell-device-labels;
+            option-values: root.clamshell-device-ids;
+            default-device-index: root.default-device-index;
+            current-value: root.clamshell-device-id;
+            unavailable-label: PickerLabels.display(root.clamshell-device-label);
+            value-chosen(value) => { root.clamshell-device-changed(value); }
         }
     }
 

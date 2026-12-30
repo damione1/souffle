@@ -301,11 +301,7 @@ export component MainWindow inherits Window {
     in property <[string]> settings-clamshell-device-labels;
     in property <string> settings-clamshell-device-label;
     in property <string> settings-clamshell-device-id;
-    in property <bool> settings-system-audio-supported;
-    in property <bool> settings-capture-system-audio;
     in property <bool> settings-meeting-autostop-enabled;
-    in property <bool> settings-filler-removal;
-    in property <bool> settings-dictionary-correction;
     in property <bool> settings-pause-media-supported;
     in property <bool> settings-pause-media-during-dictation;
     in property <bool> settings-pause-media-during-meetings;
@@ -489,10 +485,7 @@ export component MainWindow inherits Window {
     callback settings-move-device-requested(string, int);
     callback settings-remove-device-requested(string);
     callback settings-clamshell-device-changed(string);
-    callback settings-capture-system-audio-changed(bool);
     callback settings-meeting-autostop-enabled-changed(bool);
-    callback settings-filler-removal-changed(bool);
-    callback settings-dictionary-correction-changed(bool);
     callback settings-pause-media-during-dictation-changed(bool);
     callback settings-pause-media-during-meetings-changed(bool);
     callback settings-meeting-audio-retention-changed(AudioRetention);
@@ -1073,11 +1066,7 @@ export component MainWindow inherits Window {
                 clamshell-device-labels: root.settings-clamshell-device-labels;
                 clamshell-device-label: root.settings-clamshell-device-label;
                 clamshell-device-id: root.settings-clamshell-device-id;
-                system-audio-supported: root.settings-system-audio-supported;
-                capture-system-audio: root.settings-capture-system-audio;
                 meeting-autostop-enabled: root.settings-meeting-autostop-enabled;
-                filler-removal: root.settings-filler-removal;
-                dictionary-correction: root.settings-dictionary-correction;
                 pause-media-supported: root.settings-pause-media-supported;
                 pause-media-during-dictation: root.settings-pause-media-during-dictation;
                 pause-media-during-meetings: root.settings-pause-media-during-meetings;
@@ -1232,10 +1221,7 @@ export component MainWindow inherits Window {
                 move-device-requested(uid, direction) => { root.settings-move-device-requested(uid, direction); }
                 remove-device-requested(uid) => { root.settings-remove-device-requested(uid); }
                 clamshell-device-changed(value) => { root.settings-clamshell-device-changed(value); }
-                capture-system-audio-changed(value) => { root.settings-capture-system-audio-changed(value); }
                 meeting-autostop-enabled-changed(value) => { root.settings-meeting-autostop-enabled-changed(value); }
-                filler-removal-changed(value) => { root.settings-filler-removal-changed(value); }
-                dictionary-correction-changed(value) => { root.settings-dictionary-correction-changed(value); }
                 pause-media-during-dictation-changed(value) => { root.settings-pause-media-during-dictation-changed(value); }
                 pause-media-during-meetings-changed(value) => { root.settings-pause-media-during-meetings-changed(value); }
                 meeting-audio-retention-changed(value) => { root.settings-meeting-audio-retention-changed(value); }

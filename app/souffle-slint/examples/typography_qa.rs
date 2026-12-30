@@ -24,6 +24,7 @@
 //! SOU276_FILE_WORDS=<n> (file-home-text),
 //! SOU276_DICTATION_WORDS=<n> (dictation, streamed).
 //! SOU276_COMMAND=<state> (settings-system, the command line section).
+//! SOU276_DESKTOP=1 (settings-audio on a Mac without a lid).
 //! SOU276_SCROLL_BENCH=1 scrolls that list and prints the cost of each step
 //! (typography_qa/scroll_bench.rs): SOU276_SCROLL_BENCH_FRAMES=<steps a pass>,
 //! SOU276_SCROLL_BENCH_INTERVAL_MS=<ms>, SOU276_SCROLL_BENCH_WHEEL=1 (wheel

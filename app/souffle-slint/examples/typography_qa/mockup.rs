@@ -1189,12 +1189,8 @@ fn settings(window: &MainWindow) {
     }
     let list = microphone_list::build_microphone_list(&devices, &priority);
     audio_ui::populate_microphones(window, &list);
-    window.set_settings_is_laptop(true);
-    window.set_settings_system_audio_supported(true);
-    window.set_settings_capture_system_audio(true);
+    window.set_settings_is_laptop(std::env::var("SOU276_DESKTOP").as_deref() != Ok("1"));
     window.set_settings_meeting_autostop_enabled(true);
-    window.set_settings_filler_removal(true);
-    window.set_settings_dictionary_correction(true);
     window.set_settings_pause_media_supported(true);
     window.set_settings_pause_media_during_dictation(true);
 

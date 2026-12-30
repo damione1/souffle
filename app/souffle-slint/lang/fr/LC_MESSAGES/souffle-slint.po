@@ -1656,73 +1656,45 @@ msgstr "Attendez la fin du chargement du modèle."
 msgid "update.blocked.unloading"
 msgstr "Attendez la fin du déchargement du modèle."
 
-#: ui/components/settings/audio_section.slint:31
+#: ui/components/settings/audio_section.slint:17
 msgid "settings.audio.title"
 msgstr "AUDIO"
 
-#: ui/components/settings/audio_section.slint:123
-#: ui/components/settings/audio_section.slint:127
+#: ui/components/settings/microphone_section.slint:183
+#: ui/components/settings/microphone_section.slint:187
 msgid "settings.audio.closedLidMicrophone"
 msgstr "Microphone quand le capot est fermé"
 
-#: ui/components/settings/audio_section.slint:124
+#: ui/components/settings/microphone_section.slint:184
 msgid "settings.audio.closedLidHint"
 msgstr ""
 "Utiliser ce microphone à la place quand le capot est fermé avec un écran "
 "externe connecté."
 
-#: ui/components/settings/audio_section.slint:40
-#: ui/components/settings/audio_section.slint:48
-msgid "settings.audio.captureSystemAudio"
-msgstr "Capturer l'audio système"
-
-#: ui/components/settings/audio_section.slint:41
-msgid "settings.audio.captureSystemAudioHint"
-msgstr ""
-"Inclure le son des haut-parleurs (l'autre côté d'un appel) dans les réunions."
-
-#: ui/components/settings/audio_section.slint:60
-#: ui/components/settings/audio_section.slint:68
+#: ui/components/settings/audio_section.slint:26
+#: ui/components/settings/audio_section.slint:34
 msgid "settings.audio.autoStop"
 msgstr "Arrêt automatique des réunions"
 
-#: ui/components/settings/audio_section.slint:61
+#: ui/components/settings/audio_section.slint:27
 msgid "settings.audio.autoStopHint"
 msgstr "Arrête la réunion après 10 minutes de silence, puis 2 minutes pour annuler, et dans tous les cas au bout de 4 heures. Désactivé, aucune de ces limites ne s'applique."
 
-#: ui/components/settings/audio_section.slint:80
-#: ui/components/settings/audio_section.slint:88
-msgid "settings.audio.removeHesitations"
-msgstr "Suppression des hésitations"
-
-#: ui/components/settings/audio_section.slint:81
-msgid "settings.audio.removeHesitationsHint"
-msgstr "Retirer les \"euh\", \"hum\" et autres marqueurs d'hésitation."
-
-#: ui/components/settings/audio_section.slint:100
-#: ui/components/settings/audio_section.slint:108
-msgid "settings.audio.dictionaryCorrection"
-msgstr "Correction par dictionnaire"
-
-#: ui/components/settings/audio_section.slint:101
-msgid "settings.audio.dictionaryCorrectionHint"
-msgstr "Appliquer automatiquement les corrections du dictionnaire personnel."
-
-#: ui/components/settings/audio_section.slint:125
-#: ui/components/settings/audio_section.slint:133
+#: ui/components/settings/audio_section.slint:46
+#: ui/components/settings/audio_section.slint:54
 msgid "settings.audio.pauseMedia"
 msgstr "Mettre en pause ce qui joue pendant une dictée"
 
-#: ui/components/settings/audio_section.slint:126
+#: ui/components/settings/audio_section.slint:47
 msgid "settings.audio.pauseMediaHint"
 msgstr "La musique ou la vidéo reprend après la dictée, sauf si vous y avez touché ou si une autre app utilise le micro."
 
-#: ui/components/settings/audio_section.slint:145
-#: ui/components/settings/audio_section.slint:153
+#: ui/components/settings/audio_section.slint:66
+#: ui/components/settings/audio_section.slint:74
 msgid "settings.audio.pauseMediaMeetings"
 msgstr "Aussi au début d'une réunion"
 
-#: ui/components/settings/audio_section.slint:146
+#: ui/components/settings/audio_section.slint:67
 msgid "settings.audio.pauseMediaMeetingsHint"
 msgstr "La lecture reprend après la réunion, sauf si son app utilise le micro. Une vidéo ou un webinaire à enregistrer serait mis en pause aussi."
 
@@ -2193,68 +2165,68 @@ msgstr "Ouvrir Soufflé automatiquement au démarrage du Mac."
 msgid "settings.startup.launchAtLoginLabel"
 msgstr "Lancer Soufflé à l'ouverture de session"
 
-#: ui/components/settings/microphone_section.slint:54
+#: ui/components/settings/microphone_section.slint:55
 msgid "settings.microphone.defaultSuffix"
 msgstr " · par défaut"
 
-#: ui/components/settings/microphone_section.slint:55
+#: ui/components/settings/microphone_section.slint:56
 msgid "settings.microphone.unpluggedSuffix"
 msgstr " · débranché {}"
 
-#: ui/components/settings/microphone_section.slint:70
+#: ui/components/settings/microphone_section.slint:71
 msgid "settings.microphone.moveUp"
 msgstr "Monter {}"
 
-#: ui/components/settings/microphone_section.slint:79
+#: ui/components/settings/microphone_section.slint:80
 msgid "settings.microphone.moveDown"
 msgstr "Descendre {}"
 
-#: ui/components/settings/microphone_section.slint:95
+#: ui/components/settings/microphone_section.slint:96
 msgid "settings.microphone.remove"
 msgstr "Supprimer {}"
 
-#: ui/components/settings/microphone_section.slint:106
+#: ui/components/settings/microphone_section.slint:107
 msgid "settings.microphone.justNow"
 msgstr "à l'instant"
 
-#: ui/components/settings/microphone_section.slint:108
+#: ui/components/settings/microphone_section.slint:109
 msgid "settings.microphone.minutesAgo"
 msgstr "il y a {} min"
 
-#: ui/components/settings/microphone_section.slint:109
+#: ui/components/settings/microphone_section.slint:110
 msgid "settings.microphone.hoursAgo"
 msgstr "il y a {} h"
 
-#: ui/components/settings/microphone_section.slint:110
+#: ui/components/settings/microphone_section.slint:111
 msgid "settings.microphone.daysAgo"
 msgstr "il y a {} j"
 
-#: ui/components/settings/microphone_section.slint:126
+#: ui/components/settings/microphone_section.slint:137
 msgid "settings.microphone.title"
 msgstr "MICROPHONE"
 
-#: ui/components/settings/microphone_section.slint:170
+#: ui/components/settings/microphone_section.slint:202
 msgid "settings.microphone.recording"
 msgstr ""
 "Terminez l'enregistrement avant de réinitialiser la fréquence du microphone."
 
-#: ui/components/settings/microphone_section.slint:175
+#: ui/components/settings/microphone_section.slint:207
 msgid "settings.microphone.resetting"
 msgstr "Réinitialisation…"
 
-#: ui/components/settings/microphone_section.slint:175
+#: ui/components/settings/microphone_section.slint:207
 msgid "settings.microphone.reset"
 msgstr "Réinitialiser à 48 kHz"
 
-#: ui/components/settings/microphone_section.slint:134
+#: ui/components/settings/microphone_section.slint:145
 msgid "settings.microphone.preferenceOrder"
 msgstr "Ordre de préférence"
 
-#: ui/components/settings/microphone_section.slint:135
+#: ui/components/settings/microphone_section.slint:146
 msgid "settings.microphone.preferenceHint"
 msgstr "Soufflé écoute le premier micro branché de la liste. Descendez ceux que vous ne voulez pas utiliser."
 
-#: ui/components/settings/microphone_section.slint:119
+#: ui/components/settings/microphone_section.slint:129
 msgid "settings.microphone.highRate"
 msgstr "Le microphone est réglé sur {} kHz. Cette fréquence élevée peut perturber les appels en visioconférence pendant l'enregistrement."
 
@@ -2343,7 +2315,7 @@ msgstr "Apprentissage depuis les corrections"
 
 #: ui/components/settings/dictionary_section.slint:76
 msgid "settings.dictionary.learningHint"
-msgstr "Le mode « Suggestions » propose des corrections après un collage et pendant une réunion. Le mode « Automatique » ajoute un terme quand vous avez fait la même correction après le collage de deux dictées, et vous le signale avec un bouton « Annuler ». L'apprentissage après collage demande que le collage automatique soit activé et réussisse. Quel que soit le mode, vos corrections en réunion s'appliquent à la suite de celle-ci si « Correction par dictionnaire » est activée."
+msgstr "Le mode « Suggestions » propose des corrections après un collage et pendant une réunion. Le mode « Automatique » ajoute un terme quand vous avez fait la même correction après le collage de deux dictées, et vous le signale avec un bouton « Annuler ». L'apprentissage après collage demande que le collage automatique soit activé et réussisse. Quel que soit le mode, vos corrections en réunion s'appliquent à la suite de celle-ci."
 
 #: ui/components/settings/dictionary_section.slint:108
 msgid "settings.dictionary.suggestions.title"

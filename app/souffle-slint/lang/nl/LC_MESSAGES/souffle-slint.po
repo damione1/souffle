@@ -1937,70 +1937,43 @@ msgstr "Wacht tot het model is geladen."
 msgid "update.blocked.unloading"
 msgstr "Wacht tot het model is vrijgegeven."
 
-#: ui/components/settings/audio_section.slint:31
+#: ui/components/settings/audio_section.slint:17
 msgid "settings.audio.title"
 msgstr "AUDIO"
 
-#: ui/components/settings/audio_section.slint:40
-#: ui/components/settings/audio_section.slint:48
-msgid "settings.audio.captureSystemAudio"
-msgstr "Leg systeemaudio vast"
-
-#: ui/components/settings/audio_section.slint:41
-msgid "settings.audio.captureSystemAudioHint"
-msgstr "Neem het geluid van de luidsprekers (de andere kant van een gesprek) op in vergaderingen."
-
-#: ui/components/settings/audio_section.slint:60
-#: ui/components/settings/audio_section.slint:68
+#: ui/components/settings/audio_section.slint:26
+#: ui/components/settings/audio_section.slint:34
 msgid "settings.audio.autoStop"
 msgstr "Vergaderingen automatisch stoppen"
 
-#: ui/components/settings/audio_section.slint:61
+#: ui/components/settings/audio_section.slint:27
 msgid "settings.audio.autoStopHint"
 msgstr "Na 10 minuten stilte krijg je een waarschuwing. Je hebt dan 2 minuten om te kiezen of je wilt doorgaan. De opname stopt uiterlijk na 4 uur. Zet deze optie uit om beide limieten op te heffen."
 
-#: ui/components/settings/audio_section.slint:80
-#: ui/components/settings/audio_section.slint:88
-msgid "settings.audio.removeHesitations"
-msgstr "Aarzelingen verwijderen"
-
-#: ui/components/settings/audio_section.slint:81
-msgid "settings.audio.removeHesitationsHint"
-msgstr "Verwijder “uh”, “hm” en andere aarzelingen."
-
-#: ui/components/settings/audio_section.slint:100
-#: ui/components/settings/audio_section.slint:108
-msgid "settings.audio.dictionaryCorrection"
-msgstr "Correctie met woordenlijst"
-
-#: ui/components/settings/audio_section.slint:101
-msgid "settings.audio.dictionaryCorrectionHint"
-msgstr "Pas correcties uit de persoonlijke woordenlijst automatisch toe."
-
-#: ui/components/settings/audio_section.slint:125
-#: ui/components/settings/audio_section.slint:133
+#: ui/components/settings/audio_section.slint:46
+#: ui/components/settings/audio_section.slint:54
 msgid "settings.audio.pauseMedia"
 msgstr "Pauzeer wat er speelt tijdens het dicteren"
 
-#: ui/components/settings/audio_section.slint:126
+#: ui/components/settings/audio_section.slint:47
 msgid "settings.audio.pauseMediaHint"
 msgstr "Het afspelen gaat na het dicteren verder, behalve als je het zelf hebt bediend of als een andere app de microfoon gebruikt."
 
-#: ui/components/settings/audio_section.slint:145
-#: ui/components/settings/audio_section.slint:153
+#: ui/components/settings/audio_section.slint:66
+#: ui/components/settings/audio_section.slint:74
 msgid "settings.audio.pauseMediaMeetings"
 msgstr "Ook bij het begin van een vergadering"
 
-#: ui/components/settings/audio_section.slint:146
+#: ui/components/settings/audio_section.slint:67
 msgid "settings.audio.pauseMediaMeetingsHint"
 msgstr "Het afspelen gaat na de vergadering verder, behalve als de app ervan de microfoon gebruikt. Een video of webinar die je wilt opnemen, wordt ook gepauzeerd."
 
-#: ui/components/settings/audio_section.slint:123
-#: ui/components/settings/audio_section.slint:127
+#: ui/components/settings/microphone_section.slint:183
+#: ui/components/settings/microphone_section.slint:187
 msgid "settings.audio.closedLidMicrophone"
 msgstr "Microfoon bij gesloten klep"
 
-#: ui/components/settings/audio_section.slint:124
+#: ui/components/settings/microphone_section.slint:184
 msgid "settings.audio.closedLidHint"
 msgstr "Gebruik in plaats daarvan deze microfoon als de klep dicht is en er een extern beeldscherm is aangesloten."
 
@@ -2560,67 +2533,67 @@ msgstr "Bevestig"
 msgid "settings.modelDelete.busy"
 msgstr "Wacht tot de bewerking van het model klaar is voordat je het verwijdert."
 
-#: ui/components/settings/microphone_section.slint:54
+#: ui/components/settings/microphone_section.slint:55
 msgid "settings.microphone.defaultSuffix"
 msgstr " · standaard"
 
-#: ui/components/settings/microphone_section.slint:55
+#: ui/components/settings/microphone_section.slint:56
 msgid "settings.microphone.unpluggedSuffix"
 msgstr " · losgekoppeld {}"
 
-#: ui/components/settings/microphone_section.slint:70
+#: ui/components/settings/microphone_section.slint:71
 msgid "settings.microphone.moveUp"
 msgstr "Zet {} hoger"
 
-#: ui/components/settings/microphone_section.slint:79
+#: ui/components/settings/microphone_section.slint:80
 msgid "settings.microphone.moveDown"
 msgstr "Zet {} lager"
 
-#: ui/components/settings/microphone_section.slint:95
+#: ui/components/settings/microphone_section.slint:96
 msgid "settings.microphone.remove"
 msgstr "Verwijder {}"
 
-#: ui/components/settings/microphone_section.slint:106
+#: ui/components/settings/microphone_section.slint:107
 msgid "settings.microphone.justNow"
 msgstr "zojuist"
 
-#: ui/components/settings/microphone_section.slint:108
+#: ui/components/settings/microphone_section.slint:109
 msgid "settings.microphone.minutesAgo"
 msgstr "{} min geleden"
 
-#: ui/components/settings/microphone_section.slint:109
+#: ui/components/settings/microphone_section.slint:110
 msgid "settings.microphone.hoursAgo"
 msgstr "{} u geleden"
 
-#: ui/components/settings/microphone_section.slint:110
+#: ui/components/settings/microphone_section.slint:111
 msgid "settings.microphone.daysAgo"
 msgstr "{} d geleden"
 
-#: ui/components/settings/microphone_section.slint:119
+#: ui/components/settings/microphone_section.slint:129
 msgid "settings.microphone.highRate"
 msgstr "De microfoon is ingesteld op {} kHz. Deze hoge frequentie kan videogesprekken verstoren tijdens het opnemen."
 
-#: ui/components/settings/microphone_section.slint:126
+#: ui/components/settings/microphone_section.slint:137
 msgid "settings.microphone.title"
 msgstr "MICROFOON"
 
-#: ui/components/settings/microphone_section.slint:134
+#: ui/components/settings/microphone_section.slint:145
 msgid "settings.microphone.preferenceOrder"
 msgstr "Voorkeursvolgorde"
 
-#: ui/components/settings/microphone_section.slint:135
+#: ui/components/settings/microphone_section.slint:146
 msgid "settings.microphone.preferenceHint"
 msgstr "Soufflé luistert naar de eerste aangesloten microfoon in de lijst. Zet microfoons die je niet wilt gebruiken lager."
 
-#: ui/components/settings/microphone_section.slint:170
+#: ui/components/settings/microphone_section.slint:202
 msgid "settings.microphone.recording"
 msgstr "Rond de opname af voordat je de samplefrequentie van de microfoon terugzet."
 
-#: ui/components/settings/microphone_section.slint:175
+#: ui/components/settings/microphone_section.slint:207
 msgid "settings.microphone.resetting"
 msgstr "Terugzetten…"
 
-#: ui/components/settings/microphone_section.slint:175
+#: ui/components/settings/microphone_section.slint:207
 msgid "settings.microphone.reset"
 msgstr "Zet terug op 48 kHz"
 
@@ -2709,7 +2682,7 @@ msgstr "Leer van correcties"
 
 #: ui/components/settings/dictionary_section.slint:76
 msgid "settings.dictionary.learningHint"
-msgstr "In de stand “Suggesties” stelt Soufflé correcties voor na het plakken en tijdens een vergadering. In de stand “Automatisch” voegt Soufflé een term toe zodra je na het plakken van twee dictaten dezelfde correctie hebt gemaakt, en meldt dat met een knop “Herstel”. Leren na het plakken werkt alleen als automatisch plakken aanstaat en lukt. In elke stand gelden je correcties tijdens een vergadering voor de rest van die vergadering als “Correctie met woordenlijst” aanstaat."
+msgstr "In de stand “Suggesties” stelt Soufflé correcties voor na het plakken en tijdens een vergadering. In de stand “Automatisch” voegt Soufflé een term toe zodra je na het plakken van twee dictaten dezelfde correctie hebt gemaakt, en meldt dat met een knop “Herstel”. Leren na het plakken werkt alleen als automatisch plakken aanstaat en lukt. In elke stand gelden je correcties tijdens een vergadering voor de rest van die vergadering."
 
 #: ui/components/settings/dictionary_section.slint:108
 msgid "settings.dictionary.suggestions.title"

@@ -1,60 +1,21 @@
 import { FieldSetAppearance,
-    ChoiceLabelPosition, ControlWidth, KitFieldRow, KitFieldSet, KitSwitch, KitThemeContext, KitThemes, Ownership
+    ChoiceLabelPosition, ControlWidth, KitFieldSet, KitSwitch, KitThemeContext, KitThemes, Ownership
 } from "@kit";
-import { PickerLabels } from "../picker_labels.slint";
-import { CatalogPicker } from "../catalog_picker.slint";
-import { SettingsAdvancedBlock } from "settings_advanced_block.slint";
-import { Theme } from "../../theme.slint";
 import { SettingsFieldRow } from "../app_controls.slint";
 
-// Rust supplies the clamshell device identities.
 export component AudioSection inherits KitFieldSet {
-    in property <bool> is-laptop;
-    in property <[string]> clamshell-device-labels;
-    in property <[string]> clamshell-device-ids;
-    in property <int> default-device-index: -1;
-    in property <string> clamshell-device-id;
-    in property <string> clamshell-device-label;
-    in property <bool> system-audio-supported;
-    in property <bool> capture-system-audio;
     in property <bool> meeting-autostop-enabled;
-    in property <bool> filler-removal;
-    in property <bool> dictionary-correction;
     in property <bool> pause-media-supported;
     in property <bool> pause-media-during-dictation;
     in property <bool> pause-media-during-meetings;
 
-    callback clamshell-device-changed(string);
-    callback capture-system-audio-changed(bool);
     callback meeting-autostop-enabled-changed(bool);
-    callback filler-removal-changed(bool);
-    callback dictionary-correction-changed(bool);
     callback pause-media-during-dictation-changed(bool);
     callback pause-media-during-meetings-changed(bool);
 
     theme: KitThemeContext.current;
     legend: @tr("settings.audio.title");
     appearance: FieldSetAppearance.card;
-
-    if root.system-audio-supported: SettingsFieldRow {
-        focus-requested => { system-audio-switch.take-focus(); }
-        private property <bool> control-focused: system-audio-switch.has-focus;
-        changed control-focused => {
-            if self.control-focused { self.ensure-visible(KitThemes.scroll-behavior(self.theme)); }
-        }
-        label: @tr("settings.audio.captureSystemAudio");
-        description: @tr("settings.audio.captureSystemAudioHint");
-
-        system-audio-switch := KitSwitch {
-            label-position: ChoiceLabelPosition.start;
-            padding-inline: 0px;
-            ownership: Ownership.controlled;
-            control-width: ControlWidth.intrinsic;
-            accessible-label: @tr("settings.audio.captureSystemAudio");
-            checked: root.capture-system-audio;
-            toggled(new) => { root.capture-system-audio-changed(new); }
-        }
-    }
 
     SettingsFieldRow {
         focus-requested => { autostop-switch.take-focus(); }
@@ -73,46 +34,6 @@ export component AudioSection inherits KitFieldSet {
             accessible-label: @tr("settings.audio.autoStop");
             checked: root.meeting-autostop-enabled;
             toggled(new) => { root.meeting-autostop-enabled-changed(new); }
-        }
-    }
-
-    SettingsFieldRow {
-        focus-requested => { filler-switch.take-focus(); }
-        private property <bool> control-focused: filler-switch.has-focus;
-        changed control-focused => {
-            if self.control-focused { self.ensure-visible(KitThemes.scroll-behavior(self.theme)); }
-        }
-        label: @tr("settings.audio.removeHesitations");
-        description: @tr("settings.audio.removeHesitationsHint");
-
-        filler-switch := KitSwitch {
-            label-position: ChoiceLabelPosition.start;
-            padding-inline: 0px;
-            ownership: Ownership.controlled;
-            control-width: ControlWidth.intrinsic;
-            accessible-label: @tr("settings.audio.removeHesitations");
-            checked: root.filler-removal;
-            toggled(new) => { root.filler-removal-changed(new); }
-        }
-    }
-
-    SettingsFieldRow {
-        focus-requested => { dictionary-switch.take-focus(); }
-        private property <bool> control-focused: dictionary-switch.has-focus;
-        changed control-focused => {
-            if self.control-focused { self.ensure-visible(KitThemes.scroll-behavior(self.theme)); }
-        }
-        label: @tr("settings.audio.dictionaryCorrection");
-        description: @tr("settings.audio.dictionaryCorrectionHint");
-
-        dictionary-switch := KitSwitch {
-            label-position: ChoiceLabelPosition.start;
-            padding-inline: 0px;
-            ownership: Ownership.controlled;
-            control-width: ControlWidth.intrinsic;
-            accessible-label: @tr("settings.audio.dictionaryCorrection");
-            checked: root.dictionary-correction;
-            toggled(new) => { root.dictionary-correction-changed(new); }
         }
     }
 
@@ -153,30 +74,6 @@ export component AudioSection inherits KitFieldSet {
             accessible-label: @tr("settings.audio.pauseMediaMeetings");
             checked: root.pause-media-during-meetings;
             toggled(new) => { root.pause-media-during-meetings-changed(new); }
-        }
-    }
-
-    if root.is-laptop: SettingsAdvancedBlock {
-
-        clamshell-field := KitFieldRow {
-            orientation: Theme.settings-field-orientation(self.width);
-            focus-requested => { clamshell-picker.take-focus(); }
-            private property <bool> control-focused: clamshell-picker.has-focus;
-            changed control-focused => {
-                if self.control-focused { self.ensure-visible(KitThemes.scroll-behavior(self.theme)); }
-            }
-            label: @tr("settings.audio.closedLidMicrophone");
-            description: @tr("settings.audio.closedLidHint");
-
-            clamshell-picker := CatalogPicker {
-                control-label: @tr("settings.audio.closedLidMicrophone");
-                model: root.clamshell-device-labels;
-                option-values: root.clamshell-device-ids;
-                default-device-index: root.default-device-index;
-                current-value: root.clamshell-device-id;
-                unavailable-label: PickerLabels.display(root.clamshell-device-label);
-                value-chosen(value) => { root.clamshell-device-changed(value); }
-            }
         }
     }
 }

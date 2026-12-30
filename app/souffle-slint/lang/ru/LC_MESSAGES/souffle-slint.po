@@ -1943,70 +1943,43 @@ msgstr "Дождитесь окончания загрузки модели."
 msgid "update.blocked.unloading"
 msgstr "Дождитесь окончания выгрузки модели."
 
-#: ui/components/settings/audio_section.slint:31
+#: ui/components/settings/audio_section.slint:17
 msgid "settings.audio.title"
 msgstr "АУДИО"
 
-#: ui/components/settings/audio_section.slint:40
-#: ui/components/settings/audio_section.slint:48
-msgid "settings.audio.captureSystemAudio"
-msgstr "Записывать системный звук"
-
-#: ui/components/settings/audio_section.slint:41
-msgid "settings.audio.captureSystemAudioHint"
-msgstr "Записывать во время встреч и звук динамиков, то есть речь собеседников."
-
-#: ui/components/settings/audio_section.slint:60
-#: ui/components/settings/audio_section.slint:68
+#: ui/components/settings/audio_section.slint:26
+#: ui/components/settings/audio_section.slint:34
 msgid "settings.audio.autoStop"
 msgstr "Автоостановка встреч"
 
-#: ui/components/settings/audio_section.slint:61
+#: ui/components/settings/audio_section.slint:27
 msgid "settings.audio.autoStopHint"
 msgstr "Останавливает встречу после 10 минут тишины (ещё 2 минуты на отмену) и в любом случае через 4 часа. Если параметр выключен, ограничений нет."
 
-#: ui/components/settings/audio_section.slint:80
-#: ui/components/settings/audio_section.slint:88
-msgid "settings.audio.removeHesitations"
-msgstr "Удаление запинок"
-
-#: ui/components/settings/audio_section.slint:81
-msgid "settings.audio.removeHesitationsHint"
-msgstr "Убирать «um», «euh» и другие заполнители пауз в английской и французской речи."
-
-#: ui/components/settings/audio_section.slint:100
-#: ui/components/settings/audio_section.slint:108
-msgid "settings.audio.dictionaryCorrection"
-msgstr "Исправление по словарю"
-
-#: ui/components/settings/audio_section.slint:101
-msgid "settings.audio.dictionaryCorrectionHint"
-msgstr "Автоматически применять исправления из личного словаря."
-
-#: ui/components/settings/audio_section.slint:125
-#: ui/components/settings/audio_section.slint:133
+#: ui/components/settings/audio_section.slint:46
+#: ui/components/settings/audio_section.slint:54
 msgid "settings.audio.pauseMedia"
 msgstr "Приостанавливать воспроизведение во время диктовки"
 
-#: ui/components/settings/audio_section.slint:126
+#: ui/components/settings/audio_section.slint:47
 msgid "settings.audio.pauseMediaHint"
 msgstr "Воспроизведение продолжится после диктовки, если вы не меняли его сами и микрофон не использует другое приложение."
 
-#: ui/components/settings/audio_section.slint:145
-#: ui/components/settings/audio_section.slint:153
+#: ui/components/settings/audio_section.slint:66
+#: ui/components/settings/audio_section.slint:74
 msgid "settings.audio.pauseMediaMeetings"
 msgstr "Также в начале встречи"
 
-#: ui/components/settings/audio_section.slint:146
+#: ui/components/settings/audio_section.slint:67
 msgid "settings.audio.pauseMediaMeetingsHint"
 msgstr "Воспроизведение продолжится после встречи, если его приложение не использует микрофон. Видео или вебинар, который вы хотите записать, тоже будет приостановлен."
 
-#: ui/components/settings/audio_section.slint:123
-#: ui/components/settings/audio_section.slint:127
+#: ui/components/settings/microphone_section.slint:183
+#: ui/components/settings/microphone_section.slint:187
 msgid "settings.audio.closedLidMicrophone"
 msgstr "Микрофон при закрытой крышке"
 
-#: ui/components/settings/audio_section.slint:124
+#: ui/components/settings/microphone_section.slint:184
 msgid "settings.audio.closedLidHint"
 msgstr "Использовать этот микрофон, когда крышка закрыта и подключён внешний дисплей."
 
@@ -2566,67 +2539,67 @@ msgstr "Подтвердить"
 msgid "settings.modelDelete.busy"
 msgstr "Дождитесь окончания операции с моделью, прежде чем её удалять."
 
-#: ui/components/settings/microphone_section.slint:54
+#: ui/components/settings/microphone_section.slint:55
 msgid "settings.microphone.defaultSuffix"
 msgstr " · по умолчанию"
 
-#: ui/components/settings/microphone_section.slint:55
+#: ui/components/settings/microphone_section.slint:56
 msgid "settings.microphone.unpluggedSuffix"
 msgstr " · отключён {}"
 
-#: ui/components/settings/microphone_section.slint:70
+#: ui/components/settings/microphone_section.slint:71
 msgid "settings.microphone.moveUp"
 msgstr "Переместить вверх: {}"
 
-#: ui/components/settings/microphone_section.slint:79
+#: ui/components/settings/microphone_section.slint:80
 msgid "settings.microphone.moveDown"
 msgstr "Переместить вниз: {}"
 
-#: ui/components/settings/microphone_section.slint:95
+#: ui/components/settings/microphone_section.slint:96
 msgid "settings.microphone.remove"
 msgstr "Удалить: {}"
 
-#: ui/components/settings/microphone_section.slint:106
+#: ui/components/settings/microphone_section.slint:107
 msgid "settings.microphone.justNow"
 msgstr "только что"
 
-#: ui/components/settings/microphone_section.slint:108
+#: ui/components/settings/microphone_section.slint:109
 msgid "settings.microphone.minutesAgo"
 msgstr "{} мин назад"
 
-#: ui/components/settings/microphone_section.slint:109
+#: ui/components/settings/microphone_section.slint:110
 msgid "settings.microphone.hoursAgo"
 msgstr "{} ч назад"
 
-#: ui/components/settings/microphone_section.slint:110
+#: ui/components/settings/microphone_section.slint:111
 msgid "settings.microphone.daysAgo"
 msgstr "{} дн. назад"
 
-#: ui/components/settings/microphone_section.slint:119
+#: ui/components/settings/microphone_section.slint:129
 msgid "settings.microphone.highRate"
 msgstr "Микрофон работает на частоте {} кГц. Такая высокая частота может мешать видеозвонкам во время записи."
 
-#: ui/components/settings/microphone_section.slint:126
+#: ui/components/settings/microphone_section.slint:137
 msgid "settings.microphone.title"
 msgstr "МИКРОФОН"
 
-#: ui/components/settings/microphone_section.slint:134
+#: ui/components/settings/microphone_section.slint:145
 msgid "settings.microphone.preferenceOrder"
 msgstr "Порядок выбора"
 
-#: ui/components/settings/microphone_section.slint:135
+#: ui/components/settings/microphone_section.slint:146
 msgid "settings.microphone.preferenceHint"
 msgstr "Soufflé использует первый подключённый микрофон из списка. Переместите вниз те, которыми не хотите пользоваться."
 
-#: ui/components/settings/microphone_section.slint:170
+#: ui/components/settings/microphone_section.slint:202
 msgid "settings.microphone.recording"
 msgstr "Завершите запись, прежде чем сбрасывать частоту микрофона."
 
-#: ui/components/settings/microphone_section.slint:175
+#: ui/components/settings/microphone_section.slint:207
 msgid "settings.microphone.resetting"
 msgstr "Сброс…"
 
-#: ui/components/settings/microphone_section.slint:175
+#: ui/components/settings/microphone_section.slint:207
 msgid "settings.microphone.reset"
 msgstr "Сбросить до 48 кГц"
 
@@ -2715,7 +2688,7 @@ msgstr "Учиться на исправлениях"
 
 #: ui/components/settings/dictionary_section.slint:76
 msgid "settings.dictionary.learningHint"
-msgstr "«Предложения»: Soufflé предлагает исправления после вставки и во время встречи. «Автоматически»: слово добавляется, когда вы сделали одно и то же исправление после вставки двух диктовок, и Soufflé сообщает об этом с кнопкой «Отменить». Чтобы учиться после вставки, автовставка должна быть включена и сработать. В любом режиме ваши исправления во время встречи применяются до её конца, если включён параметр «Исправление по словарю»."
+msgstr "«Предложения»: Soufflé предлагает исправления после вставки и во время встречи. «Автоматически»: слово добавляется, когда вы сделали одно и то же исправление после вставки двух диктовок, и Soufflé сообщает об этом с кнопкой «Отменить». Чтобы учиться после вставки, автовставка должна быть включена и сработать. В любом режиме ваши исправления во время встречи применяются до её конца."
 
 #: ui/components/settings/dictionary_section.slint:108
 msgid "settings.dictionary.suggestions.title"

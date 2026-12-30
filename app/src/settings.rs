@@ -417,11 +417,6 @@ pub struct AppSettings {
     /// The first-run wizard may still change the saved model with the
     /// interface language: the app proposed it and nobody picked one.
     pub transcription_model_suggested: bool,
-    pub filler_removal: bool,
-    pub dictionary_correction: bool,
-    /// Meeting mode: capture system audio (other participants) alongside
-    /// the microphone via a Core Audio tap.
-    pub capture_system_audio: bool,
     /// Calendar integration is opt-in: it reads the user's calendar, so it
     /// stays off until explicitly enabled (which triggers the TCC prompt).
     pub calendar_integration_enabled: bool,
@@ -550,9 +545,6 @@ persisted_settings!(AppSettings, APP_SETTING_FIELDS {
     transcription_model_id: TRANSCRIPTION_MODEL_ID_KEY => DEFAULT_MODEL_ID.to_string();
     transcription_backend_id: TRANSCRIPTION_BACKEND_ID_KEY => DEFAULT_BACKEND_ID.to_string();
     transcription_model_suggested: "transcription_model_suggested" => false;
-    filler_removal: "filler_removal" => true;
-    dictionary_correction: "dictionary_correction" => true;
-    capture_system_audio: "capture_system_audio" => true;
     calendar_integration_enabled: CALENDAR_INTEGRATION_ENABLED_KEY => false;
     calendar_selected_ids: "calendar_selected_ids" => Vec::new();
     calendar_reminder_minutes: "calendar_reminder_minutes" => 2;
@@ -671,8 +663,8 @@ impl AppSettings {
     ) -> crate::filter::PipelineConfig {
         crate::filter::PipelineConfig {
             vad_model_path,
-            filler_removal_enabled: self.filler_removal,
-            dictionary_correction_enabled: self.dictionary_correction,
+            filler_removal_enabled: true,
+            dictionary_correction_enabled: true,
             ui_locale: crate::i18n::UiLocale::from_setting(&self.locale),
         }
     }
@@ -1446,9 +1438,6 @@ mod tests {
             transcription_model_id: "stt-1b-en_fr".into(),
             transcription_backend_id: "candle".into(),
             transcription_model_suggested: true,
-            filler_removal: true,
-            dictionary_correction: true,
-            capture_system_audio: true,
             calendar_integration_enabled: true,
             calendar_selected_ids: vec!["cal-1".into(), "cal-2".into()],
             calendar_reminder_minutes: 5,
@@ -2659,7 +2648,7 @@ mod tests {
 
     /// Every key `AppSettings` persists, in the `settings` table. A renamed key
     /// silently resets that setting for every user on upgrade.
-    const PERSISTED_APP_SETTING_KEYS: [&str; 45] = [
+    const PERSISTED_APP_SETTING_KEYS: [&str; 42] = [
         "auto_paste",
         "auto_update_check_enabled",
         "autostart_enabled",
@@ -2667,7 +2656,6 @@ mod tests {
         "calendar_only_with_others",
         "calendar_reminder_minutes",
         "calendar_selected_ids",
-        "capture_system_audio",
         "clamshell_audio_device",
         "default_summary_template_id",
         "detailed_logging",
@@ -2675,11 +2663,9 @@ mod tests {
         "dictation_polish_enabled",
         "dictation_polish_template_id",
         "dictation_polish_templates",
-        "dictionary_correction",
         "dictionary_learning_mode",
         "external_dictation_enabled",
         "feedback_sounds_enabled",
-        "filler_removal",
         "input_priority",
         "last_seen_version",
         "locale",
@@ -2708,7 +2694,7 @@ mod tests {
     ];
 
     /// Rows as an earlier version wrote them, every value away from its default.
-    const STORED_APP_SETTING_ROWS: [(&str, &str); 45] = [
+    const STORED_APP_SETTING_ROWS: [(&str, &str); 42] = [
         ("window_width", "900"),
         ("window_height", "700"),
         ("theme", r#""dark""#),
@@ -2731,9 +2717,6 @@ mod tests {
         ("transcription_model_id", r#""stt-2.6b-en""#),
         ("transcription_backend_id", r#""candle""#),
         ("transcription_model_suggested", "true"),
-        ("filler_removal", "false"),
-        ("dictionary_correction", "false"),
-        ("capture_system_audio", "false"),
         ("calendar_integration_enabled", "true"),
         ("calendar_selected_ids", r#"["cal-1","cal-2"]"#),
         ("calendar_reminder_minutes", "5"),
@@ -2800,9 +2783,6 @@ mod tests {
             transcription_model_id: "stt-2.6b-en".into(),
             transcription_backend_id: "candle".into(),
             transcription_model_suggested: true,
-            filler_removal: false,
-            dictionary_correction: false,
-            capture_system_audio: false,
             calendar_integration_enabled: true,
             calendar_selected_ids: vec!["cal-1".into(), "cal-2".into()],
             calendar_reminder_minutes: 5,
@@ -2893,6 +2873,32 @@ mod tests {
                     Some(raw),
                     "{key}"
                 );
+            }
+        }
+    }
+
+    /// Whoever had turned these off gets them on, and keeps everything else.
+    #[test]
+    fn rows_of_the_removed_switches_change_nothing() {
+        const REMOVED: [(&str, &str); 3] = [
+            ("filler_removal", "false"),
+            ("dictionary_correction", "false"),
+            ("capture_system_audio", "false"),
+        ];
+        let (db, _dir) = test_db();
+        seed_rows(&db, &STORED_APP_SETTING_ROWS);
+        seed_rows(&db, &REMOVED);
+
+        let loaded = AppSettings::load(&db).expect("load settings");
+        assert_eq!(loaded, stored_app_settings());
+        let filters = loaded.pipeline_config(None);
+        assert!(filters.filler_removal_enabled);
+        assert!(filters.dictionary_correction_enabled);
+
+        loaded.save_prepared(&db).expect("save settings");
+        for (key, raw) in STORED_APP_SETTING_ROWS.into_iter().chain(REMOVED) {
+            if !MERGED_ON_LOAD.contains(&key) {
+                assert_eq!(db.get_setting(key).unwrap().as_deref(), Some(raw), "{key}");
             }
         }
     }

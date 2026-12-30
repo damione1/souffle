@@ -1665,10 +1665,10 @@ fn should_rebuild_mic(
 
 /// Keep the meeting tap/mixer across a mic rebuild of the same session.
 /// Tearing them down first meant a failed reopen also killed system audio,
-/// after which the `capture_system_audio` *setting* still counted as a
+/// after which the `capture_system_audio` *request* still counted as a
 /// fallback and the session recorded silence.
 ///
-/// `tap_owned` is a live `TapHandle`, not the setting. A `MeetingState`
+/// `tap_owned` is a live `TapHandle`, not the request. A `MeetingState`
 /// whose `spawn_tap` failed (`tap: None`) must fall through and retry —
 /// unless `tap_retry_ready` is false, which rate-limits the 5s spawn.
 fn should_reuse_meeting(

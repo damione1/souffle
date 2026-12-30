@@ -451,8 +451,8 @@ pub(super) async fn exercise(w: &MainWindow, path: &Path) {
 }
 
 /// Presses an option of an open picker, runs `held`, then releases. The
-/// testing backend reports the items of a popup that opens upward relative to
-/// that popup, so its origin is rebuilt from the trigger it sits above.
+/// testing backend can report the items of a popup relative to that popup, so
+/// its origin is rebuilt from the trigger: under it when there is room.
 fn click_option(
     w: &MainWindow,
     trigger: &ElementHandle,
@@ -471,10 +471,14 @@ fn click_option(
     let popup_relative = origin.x == 0. && origin.y == 0.;
     let gap = 4.;
     let (x, y) = if popup_relative {
-        (
-            anchor.x + local.x,
-            anchor.y - gap - surface.size().height + local.y,
-        )
+        let below = anchor.y + trigger.size().height + gap;
+        let window_height = w.window().size().height as f32 / w.window().scale_factor();
+        let top = if below + surface.size().height <= window_height {
+            below
+        } else {
+            anchor.y - gap - surface.size().height
+        };
+        (anchor.x + local.x, top + local.y)
     } else {
         (local.x, local.y)
     };
@@ -495,13 +499,7 @@ fn click_option(
 fn clamshell_popup(w: &MainWindow, page: &ElementHandle) {
     let devices = sample_devices(3);
     audio_ui::populate_clamshell_picker(w, &devices, Some("fixture-0"));
-    // The clamshell choice sits in the collapsed "Avancé" block.
-    let advanced = reveal(w, page, "KitCollapse::trigger");
-    assert_eq!(advanced.accessible_expanded(), Some(false));
-    advanced.invoke_accessible_default_action();
-    settle(w);
-    assert_eq!(advanced.accessible_expanded(), Some(true));
-    let id = "AudioSection::clamshell-picker";
+    let id = "MicrophoneSection::clamshell-picker";
     let picker = reveal(w, page, id);
     let trigger = picker
         .query_descendants()
@@ -559,13 +557,17 @@ fn clamshell_popup(w: &MainWindow, page: &ElementHandle) {
 
 async fn audio(w: &MainWindow, path: &Path) {
     w.set_settings_tab(SettingsTab::Audio);
-    w.set_settings_is_laptop(true);
-    w.set_settings_system_audio_supported(true);
     w.set_settings_meeting_autostop_enabled(true);
     w.set_settings_sample_rate_hz(96_000);
     w.set_settings_sample_rate_high(true);
     settle(w);
     let page = id(w, "SettingsView::audio-page");
+    assert!(
+        items(w, "CatalogPicker").is_empty(),
+        "no lid, no microphone to choose for it"
+    );
+    w.set_settings_is_laptop(true);
+    settle(w);
     clamshell_popup(w, &page);
     for n in [0, 1, 100, 1000] {
         let devices = sample_devices(n);
@@ -640,14 +642,11 @@ async fn audio(w: &MainWindow, path: &Path) {
     println!("end of list {mounted:?}");
     assert!(mounted.contains(&Some(999)));
     frame(w, path, "last");
-    advanced_block_keyboard(w, &page);
+    clamshell_keyboard(w, &page);
 }
 
-/// Runs last: once the block is closed, Space lands on whatever Tab reached.
-fn advanced_block_keyboard(w: &MainWindow, page: &ElementHandle) {
-    let advanced = reveal(w, page, "KitCollapse::trigger");
-    assert_eq!(advanced.accessible_expanded(), Some(true));
-    let trigger = reveal(w, page, "AudioSection::clamshell-picker")
+fn clamshell_keyboard(w: &MainWindow, page: &ElementHandle) {
+    let trigger = reveal(w, page, "MicrophoneSection::clamshell-picker")
         .query_descendants()
         .match_inherits("KitSelectTrigger")
         .find_first()
@@ -661,21 +660,6 @@ fn advanced_block_keyboard(w: &MainWindow, page: &ElementHandle) {
         "Space opens the focused picker"
     );
     send_key(w, Key::Escape.into());
-    send_key(w, Key::Backtab.into());
-    send_key(w, " ".into());
-    assert_eq!(
-        advanced.accessible_expanded(),
-        Some(false),
-        "Shift+Tab reaches the block header"
-    );
-    send_key(w, Key::Tab.into());
-    send_key(w, " ".into());
-    assert_ne!(
-        trigger.accessible_expanded(),
-        Some(true),
-        "a closed block keeps its picker out of the focus order"
-    );
-    println!("advanced block: closed, its picker is out of the focus order");
 }
 
 fn press_at(w: &MainWindow, item: &ElementHandle) -> slint::LogicalPosition {
@@ -722,7 +706,6 @@ async fn audio_actions(w: &MainWindow, path: &Path) {
     let en = w.get_settings_locale() == crate::AppLocale::En;
     w.set_settings_tab(SettingsTab::Audio);
     w.set_settings_is_laptop(true);
-    w.set_settings_system_audio_supported(true);
     w.set_settings_meeting_autostop_enabled(true);
     w.set_settings_sample_rate_hz(96_000);
     w.set_settings_sample_rate_high(true);
@@ -747,10 +730,7 @@ async fn audio_actions(w: &MainWindow, path: &Path) {
             l5.borrow_mut().push("reset-rate".into())
         });
     }
-    record!(on_settings_capture_system_audio_changed, "system-audio");
     record!(on_settings_meeting_autostop_enabled_changed, "autostop");
-    record!(on_settings_filler_removal_changed, "filler");
-    record!(on_settings_dictionary_correction_changed, "dictionary");
 
     let model = Rc::new(slint::VecModel::from(vec![
         microphone("a", true, true, false),
@@ -892,28 +872,16 @@ async fn audio_actions(w: &MainWindow, path: &Path) {
     w.set_settings_sample_rate_high(false);
     settle(w);
 
-    for (name, setter) in [
-        ("system-audio", "AudioSection::system-audio-switch"),
-        ("autostop", "AudioSection::autostop-switch"),
-        ("filler", "AudioSection::filler-switch"),
-        ("dictionary", "AudioSection::dictionary-switch"),
-    ] {
-        let control = reveal(w, &page, setter);
-        let before = control.accessible_checked();
-        control.invoke_accessible_default_action();
-        let expected = format!("{name} {:?}", before != Some(true));
-        assert_eq!(log.borrow().as_slice(), [expected.as_str()], "{name}");
-        assert_eq!(
-            control.accessible_checked(),
-            before,
-            "{name} stays controlled"
-        );
-        log.borrow_mut().clear();
-    }
+    let control = reveal(w, &page, "AudioSection::autostop-switch");
+    let before = control.accessible_checked();
+    control.invoke_accessible_default_action();
+    let expected = format!("autostop {:?}", before != Some(true));
+    assert_eq!(log.borrow().as_slice(), [expected.as_str()]);
+    assert_eq!(control.accessible_checked(), before, "it stays controlled");
     frame(w, path, "controls");
     println!(
         "audio actions: {} gestures observed with exact UID, bounds and ownership",
-        15
+        12
     );
 }
 

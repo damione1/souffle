@@ -123,11 +123,6 @@ fn reset_input_sample_rate_with(
     super::settings_guard::with_capture_idle(capture_start, machine, || reset(device_uid))
 }
 
-/// Whether system-audio capture (Core Audio process taps) is available on this OS
-pub fn get_system_audio_support() -> bool {
-    crate::platform::system_audio_capture_supported()
-}
-
 /// Whether this Mac has a battery (i.e. is a laptop). Gates the
 /// clamshell-microphone setting in the UI — meaningless on a desktop Mac.
 pub fn is_laptop() -> bool {

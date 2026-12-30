@@ -2278,11 +2278,7 @@ fn start_recording_timers(window: &MainWindow, autosave: LiveNotesAutosave) -> R
     // The live "Audio système" label and the mic-only banner of a meeting
     // being recorded. The capture thread only publishes a snapshot (the
     // Tauri UI read the same one through `get_system_audio_status` after a
-    // reload), so poll it while a meeting records. This used to be
-    // `settings-system-audio-supported && settings-capture-system-audio`,
-    // i.e. what Settings asked for, not what the tap did - and the first flag
-    // is only filled in once the Settings panel has been opened, so a meeting
-    // started straight from Home always claimed system audio was unavailable.
+    // reload), so poll it while a meeting records.
     let system_audio = slint::Timer::default();
     let weak = window.as_weak();
     system_audio.start(
@@ -6296,18 +6292,9 @@ fn wire_callbacks(
             token,
             "Settings platform capabilities",
             souffle_lib::async_runtime::spawn_blocking(|| {
-                Ok::<_, String>((
-                    souffle_lib::commands::is_laptop(),
-                    souffle_lib::commands::get_system_audio_support(),
-                ))
+                Ok::<_, String>(souffle_lib::commands::is_laptop())
             }),
-            |window, (is_laptop, system_audio_supported)| {
-                settings_ui::populate_platform_capabilities(
-                    window,
-                    is_laptop,
-                    system_audio_supported,
-                );
-            },
+            |window, is_laptop| window.set_settings_is_laptop(is_laptop),
         );
         let shortcuts_handle = handle.clone();
         let shortcuts_state = shortcuts_state_for_open.clone();
@@ -6775,19 +6762,6 @@ fn wire_callbacks(
     });
 
     let weak = window.as_weak();
-    let settings_io_for_system_audio = settings_io.clone();
-    window.on_settings_capture_system_audio_changed(move |enabled| {
-        save_settings_field(
-            &settings_io_for_system_audio,
-            souffle_lib::commands::SettingsSaveLane::General,
-            move |settings| settings.capture_system_audio = enabled,
-        );
-        if let Some(window) = weak.upgrade() {
-            window.set_settings_capture_system_audio(enabled);
-        }
-    });
-
-    let weak = window.as_weak();
     let settings_io_for_autostop_enabled = settings_io.clone();
     window.on_settings_meeting_autostop_enabled_changed(move |enabled| {
         save_settings_field(
@@ -6797,32 +6771,6 @@ fn wire_callbacks(
         );
         if let Some(window) = weak.upgrade() {
             window.set_settings_meeting_autostop_enabled(enabled);
-        }
-    });
-
-    let weak = window.as_weak();
-    let settings_io_for_filler = settings_io.clone();
-    window.on_settings_filler_removal_changed(move |enabled| {
-        save_settings_field(
-            &settings_io_for_filler,
-            souffle_lib::commands::SettingsSaveLane::General,
-            move |settings| settings.filler_removal = enabled,
-        );
-        if let Some(window) = weak.upgrade() {
-            window.set_settings_filler_removal(enabled);
-        }
-    });
-
-    let weak = window.as_weak();
-    let settings_io_for_dictionary = settings_io.clone();
-    window.on_settings_dictionary_correction_changed(move |enabled| {
-        save_settings_field(
-            &settings_io_for_dictionary,
-            souffle_lib::commands::SettingsSaveLane::General,
-            move |settings| settings.dictionary_correction = enabled,
-        );
-        if let Some(window) = weak.upgrade() {
-            window.set_settings_dictionary_correction(enabled);
         }
     });
 
@@ -9451,6 +9399,7 @@ mod tests {
             Arc::new(std::sync::atomic::AtomicU32::new(0)),
         );
         state.recordings_root = directory.path().join("recordings");
+        state.system_audio_probe = || Err("no tap in a test".into());
         *state.machine.lock().unwrap() = souffle_lib::state_machine::AppStateMachine::Ready {
             profile: profile.clone(),
         };
