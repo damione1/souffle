@@ -1825,6 +1825,8 @@ mod tests {
         let (profile, source) = resolve_cli_profile(&transcription).unwrap();
         assert_eq!(profile, crate::engine::default_transcription_profile());
         assert_eq!(profile.engine_id, "cohere");
+        let help = help(Launch::Command, &["transcribe", "--help"]);
+        assert!(help.contains(&format!("`{}` unless given", profile.engine_id)));
         assert_eq!(source.as_str(), "flags");
     }
 
