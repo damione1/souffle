@@ -1329,9 +1329,6 @@
               "The preview and the final text are both corrected."
             ]
           ]
-        },
-        {
-          "p": "<strong>Dictionary correction</strong>, in Settings → Audio, turns the correction off without deleting your terms."
         }
       ]
     },
@@ -1392,7 +1389,7 @@
           "p": "At the end the window closes and the text opens in the history, on Home, with the name of the file and its duration. If a search or a filter hides it, the card on Home says <em>The text is ready. Click to show it.</em> A file without speech saves nothing."
         },
         {
-          "p": "Your dictionary corrects the text when Dictionary correction is on. Hesitations in English and French, such as “uh” and “euh”, are removed when Hesitation removal is on. The text is not rewritten, voice snippets do not apply, and nothing is pasted into another app: use <em>Copy</em> on its row. The voices are not separated into Me and Them as in a meeting."
+          "p": "Your dictionary corrects the text. Hesitations in English and French, such as “uh” and “euh”, are removed. The text is not rewritten, voice snippets do not apply, and nothing is pasted into another app: use <em>Copy</em> on its row. The voices are not separated into Me and Them as in a meeting."
         },
         {
           "p": "Search finds it by file name and by content, and the <em>Files</em> filter shows only files. It is part of the archive exported from Settings → System → Data. The MCP server does not read it."

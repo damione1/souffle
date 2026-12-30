@@ -1329,9 +1329,6 @@
               "L'aperçu et le texte final sont tous deux corrigés."
             ]
           ]
-        },
-        {
-          "p": "L'option <strong>Correction par dictionnaire</strong>, dans Paramètres → Audio, coupe la correction sans effacer vos termes."
         }
       ]
     },
@@ -1392,7 +1389,7 @@
           "p": "À la fin, la fenêtre se ferme et le texte s'ouvre dans l'historique, sur l'accueil, avec le nom du fichier et sa durée. Si une recherche ou un filtre le cache, la carte de l'accueil affiche <em>Le texte est prêt. Cliquez pour l’afficher.</em> Si le fichier ne contient pas de parole, rien n'est enregistré."
         },
         {
-          "p": "Votre dictionnaire corrige le texte quand Correction par dictionnaire est activée. Les hésitations en français et en anglais, comme « euh » et « uh », sont retirées quand Suppression des hésitations est activée. Le texte n'est pas réécrit, les extraits vocaux ne s'appliquent pas, et rien n'est collé dans une autre app : utilisez <em>Copier</em> sur sa ligne. Les voix ne sont pas séparées en Moi et Eux comme dans une réunion."
+          "p": "Votre dictionnaire corrige le texte. Les hésitations en français et en anglais, comme « euh » et « uh », sont retirées. Le texte n'est pas réécrit, les extraits vocaux ne s'appliquent pas, et rien n'est collé dans une autre app : utilisez <em>Copier</em> sur sa ligne. Les voix ne sont pas séparées en Moi et Eux comme dans une réunion."
         },
         {
           "p": "La recherche le trouve par nom de fichier et par contenu, et le filtre <em>Fichiers</em> ne montre que les fichiers. Il fait partie de l'archive exportée depuis Paramètres → Système → Données. Le serveur MCP ne le lit pas."

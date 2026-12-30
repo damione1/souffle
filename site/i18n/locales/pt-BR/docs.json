@@ -1329,9 +1329,6 @@
               "A prévia e o texto final são corrigidos."
             ]
           ]
-        },
-        {
-          "p": "<strong>Correção por dicionário</strong>, em Ajustes → Áudio, desativa a correção sem apagar seus termos."
         }
       ]
     },
@@ -1392,7 +1389,7 @@
           "p": "No fim, a janela se fecha e o texto se abre no histórico, na tela inicial, com o nome do arquivo e a duração. Se uma busca ou um filtro o esconder, o cartão da tela inicial mostra <em>O texto está pronto. Clique para exibir.</em> Se o arquivo não tiver fala, nada é salvo."
         },
         {
-          "p": "Seu dicionário corrige o texto quando Correção por dicionário está ativada. As hesitações em inglês e francês, como “uh” e “euh”, são removidas quando Remoção de hesitações está ativada. O texto não é reescrito, os trechos de voz não se aplicam, e nada é colado em outro app: use <em>Copiar</em> na linha dele. As vozes não são separadas em Eu e Outros como em uma reunião."
+          "p": "Seu dicionário corrige o texto. As hesitações em inglês e francês, como “uh” e “euh”, são removidas. O texto não é reescrito, os trechos de voz não se aplicam, e nada é colado em outro app: use <em>Copiar</em> na linha dele. As vozes não são separadas em Eu e Outros como em uma reunião."
         },
         {
           "p": "A busca o encontra pelo nome do arquivo e pelo conteúdo, e o filtro <em>Arquivos</em> mostra só os arquivos. O texto faz parte do histórico exportado em Ajustes → Sistema → Dados. O servidor MCP não o lê."
