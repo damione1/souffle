@@ -20,6 +20,9 @@ mod dictation_output;
 mod edit_learning;
 #[cfg(test)]
 mod failures_tests;
+#[cfg(test)]
+mod file_transcription_tests;
+mod file_transcription_ui;
 mod ia_ui;
 mod keyboard_layout;
 mod lists_ui;
@@ -82,7 +85,7 @@ use slint::Model;
 use souffle_lib::app_events::{DictationFailure, PillHoldKind};
 use souffle_lib::audio::AudioInputDevice;
 use souffle_lib::calendar::CalendarEvent;
-use souffle_lib::commands::{PolishedDictation, SettingsSaveOutcome};
+use souffle_lib::commands::{FILE_TRANSCRIPTION_RUNNING, PolishedDictation, SettingsSaveOutcome};
 use souffle_lib::db::dictation::DictationRewrite;
 use souffle_lib::db::timeline::TimelineScope;
 use souffle_lib::engine::{
@@ -814,6 +817,9 @@ fn wire_timeline_item_removed(window: &MainWindow, handle: AppHandle) {
             TimelineKind::Dictation => {
                 souffle_lib::commands::delete_dictation_entry(Arc::clone(&handle), id.to_string())
             }
+            TimelineKind::File => {
+                souffle_lib::commands::delete_file_transcript(Arc::clone(&handle), id.to_string())
+            }
             TimelineKind::Meeting => match action_guards::delete_from_handler(&handle, &id) {
                 Ok(()) => Ok(()),
                 Err(souffle_lib::meeting_access::MeetingDeleteError::Blocked(_)) => return,
@@ -827,7 +833,7 @@ fn wire_timeline_item_removed(window: &MainWindow, handle: AppHandle) {
             window.set_meeting_status_message(UserAction::DeleteHistoryItem.failed(error));
         } else {
             window.set_meeting_status_message("".into());
-            if kind == TimelineKind::Dictation && window.get_expanded_dictation_id() == id {
+            if kind != TimelineKind::Meeting && window.get_expanded_dictation_id() == id {
                 window.set_expanded_dictation_id("".into());
             }
             refresh_timeline(&window, &handle);
@@ -2297,6 +2303,7 @@ fn recording_meeting_id(handle: &AppHandle) -> Option<String> {
         | Ok(souffle_lib::state_machine::AppStateMachine::Ready { .. })
         | Ok(souffle_lib::state_machine::AppStateMachine::RecordingDictation { .. })
         | Ok(souffle_lib::state_machine::AppStateMachine::Stopping { .. })
+        | Ok(souffle_lib::state_machine::AppStateMachine::TranscribingFile { .. })
         | Ok(souffle_lib::state_machine::AppStateMachine::Unloading { .. })
         | Ok(souffle_lib::state_machine::AppStateMachine::Error { .. })
         | Err(_) => None,
@@ -2820,6 +2827,7 @@ fn dictation_start_failure(error: &str, machine: &AppStateMachine) -> DictationF
         MODEL_NOT_DOWNLOADED => DictationFailure::ModelMissing,
         MODEL_PREPARING => DictationFailure::ModelNotReady,
         MODEL_ERROR => DictationFailure::ModelFailed,
+        FILE_TRANSCRIPTION_RUNNING => DictationFailure::FileTranscribing,
         MICROPHONE_DENIED => DictationFailure::MicrophoneDenied,
         CAPTURE_WORKER_GONE => DictationFailure::MicrophoneUnavailable,
         _ => match machine {
@@ -2835,6 +2843,7 @@ fn dictation_start_failure(error: &str, machine: &AppStateMachine) -> DictationF
             | AppStateMachine::RecordingDictation { .. }
             | AppStateMachine::RecordingMeeting { .. }
             | AppStateMachine::Stopping { .. }
+            | AppStateMachine::TranscribingFile { .. }
             | AppStateMachine::Unloading { .. } => DictationFailure::Unknown,
         },
     }
@@ -3130,7 +3139,10 @@ async fn wait_for_meeting_finalization(handle: &AppHandle, meeting_id: &str) -> 
                 was_recording: RecordingKind::Meeting { meeting_id: active },
                 ..
             } if active == meeting_id => {}
-            AppStateMachine::Ready { .. } => return Ok(()),
+            // A file can only take the machine once the meeting gave it back.
+            AppStateMachine::Ready { .. } | AppStateMachine::TranscribingFile { .. } => {
+                return Ok(());
+            }
             AppStateMachine::Error { message, .. } => return Err(message),
             AppStateMachine::Idle
             | AppStateMachine::Downloading { .. }
@@ -4911,7 +4923,13 @@ fn wire_callbacks(
         let Some(window) = weak.upgrade() else {
             return;
         };
-        if window.get_recording_mode() != RecordingMode::Idle {
+        if window.get_recording_mode() != RecordingMode::Idle
+            || file_transcription_ui::refuses_dictation(
+                &window,
+                &handle,
+                say_dictation_failed_later(Arc::clone(&handle)),
+            )
+        {
             return;
         }
         dictation_started.set(handle.system_sleep.mark());
@@ -4969,6 +4987,9 @@ fn wire_callbacks(
         if window.get_recording_mode() != RecordingMode::Idle {
             // Someone who asks for a meeting no longer wants the dictation.
             next_dictation_ui::cancel(&handle);
+            return;
+        }
+        if file_transcription_ui::refuses_meeting(&window, &handle) {
             return;
         }
         new_meeting::begin(&window, &live_state_req, &pending_stop_meeting, &handle);
@@ -5895,6 +5916,7 @@ fn wire_callbacks(
     );
 
     window_chrome::wire(window);
+    file_transcription_ui::wire(window, &tauri_handle);
     participants_ui::wire(window, &tauri_handle);
 
     wire_meeting_detail_rename(window, tauri_handle.clone());
@@ -5931,7 +5953,9 @@ fn wire_callbacks(
             window.set_meeting_status_message(messages().calendar_event_missing.into());
             return;
         };
-        if window.get_recording_mode() != RecordingMode::Idle {
+        if window.get_recording_mode() != RecordingMode::Idle
+            || file_transcription_ui::refuses_meeting(&window, &handle)
+        {
             return;
         }
         new_meeting::begin(&window, &live_state_cal, &pending_stop_cal, &handle);
@@ -8142,7 +8166,7 @@ fn main() {
     wire_main_window_close(&window, settings_io.clone());
     let permissions =
         permissions_ui::PermissionController::new(&window, window_activity.visible_cell());
-    wire_window_activity(&window, &window_activity, &permissions);
+    wire_window_activity(&window, &window_activity, &permissions, Arc::clone(&handle));
 
     refresh_timeline(&window, &handle);
     let onboarding_state = wire_onboarding_callbacks(
@@ -8326,6 +8350,7 @@ fn wire_window_activity(
     window: &MainWindow,
     activity: &Rc<WindowActivity>,
     permissions: &Rc<permissions_ui::PermissionController>,
+    handle: AppHandle,
 ) {
     use slint::winit_030::{
         EventResult, WinitWindowAccessor,
@@ -8359,6 +8384,9 @@ fn wire_window_activity(
     let weak_window = window.as_weak();
     let modifiers = std::cell::Cell::new(ModifiersState::empty());
     window.window().on_winit_window_event(move |_, event| {
+        if let Some(window) = weak_window.upgrade() {
+            file_transcription_ui::window_event(&window, &handle, event);
+        }
         if let WindowEvent::ModifiersChanged(changed) = event {
             modifiers.set(changed.state());
         }

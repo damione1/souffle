@@ -586,15 +586,15 @@ msgstr "Transkripte und Meetings suchen"
 msgid "home.searchPlaceholder"
 msgstr "Transkripte und Meetings suchen"
 
-#: ui/idle_view.slint:188
+#: ui/components/settings/settings_options.slint
 msgid "home.filter.all"
 msgstr "Alle"
 
-#: ui/idle_view.slint:197
+#: ui/components/settings/settings_options.slint
 msgid "home.filter.meetings"
 msgstr "Meetings"
 
-#: ui/idle_view.slint:206
+#: ui/components/settings/settings_options.slint
 msgid "home.filter.dictations"
 msgstr "Diktate"
 
@@ -1562,6 +1562,90 @@ msgstr "Meeting starten"
 #: ui/components/action_hero.slint:135
 msgid "home.actions.startMeetingHint"
 msgstr "Live mit Systemaudio transkribieren"
+
+#: ui/components/action_hero.slint
+msgid "home.actions.transcribeFile"
+msgstr "Datei transkribieren"
+
+#: ui/components/action_hero.slint
+msgid "home.actions.transcribeFileHint"
+msgstr "WAV, M4A oder MP3"
+
+#: ui/components/action_hero.slint
+msgid "home.file.progressLabel"
+msgstr "{} wird transkribiert, {}"
+
+#: ui/components/error_labels.slint
+msgid "home.file.running"
+msgstr "Eine Audiodatei wird transkribiert. Diktate und Meetings sind wieder verfügbar, sobald sie fertig ist oder du abbrichst."
+
+#: ui/components/settings/settings_options.slint
+msgid "home.filter.files"
+msgstr "Dateien"
+
+#: ui/components/history_filter.slint
+msgid "home.filter.label"
+msgstr "Verlauf filtern"
+
+#: ui/components/file_transcription_dialog.slint
+msgid "file.dialog.description"
+msgstr "Die Datei wird auf diesem Mac gelesen und nie verändert. Der Text landet in deinem Verlauf."
+
+#: ui/components/file_transcription_dialog.slint
+msgid "file.dialog.drop"
+msgstr "Lege eine Audiodatei hier ab"
+
+#: ui/components/file_transcription_dialog.slint
+msgid "file.dialog.choose"
+msgstr "oder klicke, um eine auszuwählen"
+
+#: ui/components/file_transcription_dialog.slint
+msgid "file.dialog.preparing"
+msgstr "Datei und Modell werden vorbereitet …"
+
+#: ui/components/file_transcription_dialog.slint
+msgid "file.dialog.exclusive"
+msgstr "Diktate und Meetings sind bis zum Ende nicht verfügbar. Du kannst dieses Fenster schließen: Der Fortschritt bleibt auf der Startseite sichtbar."
+
+#: ui/components/file_transcription_dialog.slint
+msgid "file.dialog.cancel"
+msgstr "Transkription abbrechen"
+
+#: ui/components/file_transcription_dialog.slint
+msgid "file.dialog.cancelling"
+msgstr "Wird abgebrochen …"
+
+#: ui/components/update_copy.slint
+msgid "file.wait"
+msgstr "Eine Audiodatei wird transkribiert. Warte, bis sie fertig ist, oder brich ab."
+
+#: ui/idle_view.slint
+msgid "file.error.title"
+msgstr "Die Datei wurde nicht transkribiert"
+
+#: ui/file_transcription.slint
+msgid "file.error.unreadable"
+msgstr "Diese Datei lässt sich nicht als Audio lesen. Wähle eine WAV-, M4A- oder MP3-Datei."
+
+#: ui/file_transcription.slint
+msgid "file.error.empty"
+msgstr "Diese Datei enthält keinen Ton."
+
+#: ui/file_transcription.slint
+msgid "file.error.noSpeech"
+msgstr "In dieser Datei wurde keine Sprache gefunden."
+
+#: ui/file_transcription.slint
+msgid "file.error.busy"
+msgstr "Gerade läuft ein Diktat, ein Meeting oder ein Modellwechsel. Versuche es danach erneut."
+
+#: ui/file_transcription.slint
+msgid "file.error.failed"
+msgstr "Die Transkription wurde vor dem Ende der Datei unterbrochen. Deinem Verlauf wurde nichts hinzugefügt. Versuche es erneut."
+
+#: ui/file_transcription.slint
+msgid "file.error.notSaved"
+msgstr "Der Text konnte nicht in deinen Verlauf aufgenommen werden. Prüfe den freien Speicherplatz auf diesem Mac und versuche es erneut."
 
 #: ui/components/participants_editor.slint:36
 msgid "meeting.participant.organizerSelf"

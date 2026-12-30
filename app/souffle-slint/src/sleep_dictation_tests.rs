@@ -191,6 +191,7 @@ impl Dictation {
             | AppStateMachine::Ready { .. }
             | AppStateMachine::RecordingMeeting { .. }
             | AppStateMachine::Stopping { .. }
+            | AppStateMachine::TranscribingFile { .. }
             | AppStateMachine::Unloading { .. }
             | AppStateMachine::Error { .. } => panic!("no dictation is recording"),
         }

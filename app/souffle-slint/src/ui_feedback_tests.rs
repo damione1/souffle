@@ -100,7 +100,7 @@ impl Platform for TestPlatform {
 
 thread_local!(static CLOCK: std::cell::Cell<u64> = const { std::cell::Cell::new(0) });
 
-fn settle() {
+pub(crate) fn settle() {
     let window = TEST_WINDOW
         .with(|slot| slot.borrow().clone())
         .expect("no test window");
@@ -130,7 +130,11 @@ pub(crate) fn main_window() -> MainWindow {
     window
 }
 
-fn labelled(window: &MainWindow, role: AccessibleRole, labels: &[&str]) -> ElementHandle {
+pub(crate) fn labelled(
+    window: &MainWindow,
+    role: AccessibleRole,
+    labels: &[&str],
+) -> ElementHandle {
     window
         .root_element()
         .query_descendants()
@@ -157,7 +161,7 @@ fn centre(element: &ElementHandle) -> LogicalPosition {
     LogicalPosition::new(origin.x + size.width / 2., origin.y + size.height / 2.)
 }
 
-fn click(window: &MainWindow, element: &ElementHandle) {
+pub(crate) fn click(window: &MainWindow, element: &ElementHandle) {
     let position = centre(element);
     for event in [
         WindowEvent::PointerMoved { position },
@@ -175,7 +179,7 @@ fn click(window: &MainWindow, element: &ElementHandle) {
     settle();
 }
 
-fn press(window: &MainWindow, key: impl Into<slint::SharedString>) {
+pub(crate) fn press(window: &MainWindow, key: impl Into<slint::SharedString>) {
     let text = key.into();
     window
         .window()
@@ -186,7 +190,7 @@ fn press(window: &MainWindow, key: impl Into<slint::SharedString>) {
     settle();
 }
 
-fn rings(window: &MainWindow) -> Vec<ElementHandle> {
+pub(crate) fn rings(window: &MainWindow) -> Vec<ElementHandle> {
     ElementQuery::from_root(window)
         .match_inherits("FocusOutline")
         .find_all()
@@ -195,7 +199,7 @@ fn rings(window: &MainWindow) -> Vec<ElementHandle> {
         .collect()
 }
 
-fn surrounds(ring: &ElementHandle, element: &ElementHandle) -> bool {
+pub(crate) fn surrounds(ring: &ElementHandle, element: &ElementHandle) -> bool {
     let origin = ring.absolute_position();
     let size = ring.size();
     let point = centre(element);
@@ -696,7 +700,7 @@ fn model_step() -> MainWindow {
     window
 }
 
-fn show_locale(window: &MainWindow, locale: souffle_lib::i18n::UiLocale) {
+pub(crate) fn show_locale(window: &MainWindow, locale: souffle_lib::i18n::UiLocale) {
     slint::select_bundled_translation(locale.code()).expect("bundled translation");
     window.set_settings_locale(locale.into());
     settle();
@@ -1252,7 +1256,7 @@ fn a_model_without_known_languages_shows_neither_line_nor_alert() {
     assert!(shown.is_empty());
 }
 
-fn count_labelled(window: &MainWindow, role: AccessibleRole, label: &str) -> usize {
+pub(crate) fn count_labelled(window: &MainWindow, role: AccessibleRole, label: &str) -> usize {
     let label = label.to_string();
     window
         .root_element()

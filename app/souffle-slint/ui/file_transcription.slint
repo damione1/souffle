@@ -1,0 +1,38 @@
+import { FileTranscriptionPhase, FileTranscriptionProblem } from "types.slint";
+
+// The audio file being transcribed, shown by the home card and its dialog.
+export global FileTranscriptionUi {
+    in-out property <bool> dialog-open;
+    in property <FileTranscriptionPhase> phase;
+    out property <bool> active: root.phase != FileTranscriptionPhase.idle;
+    in property <string> file-name;
+    // From 0 to 1.
+    in property <float> progress;
+    in property <bool> cancelling;
+    in property <bool> drag-hovered;
+    in-out property <FileTranscriptionProblem> problem;
+
+    callback browse-requested();
+    callback cancel-requested();
+
+    public function open-dialog() {
+        root.problem = FileTranscriptionProblem.none;
+        root.dialog-open = true;
+    }
+
+    public pure function percent() -> string {
+        return Math.round(root.progress * 100) + "%";
+    }
+
+    public pure function problem-message(problem: FileTranscriptionProblem) -> string {
+        if problem == FileTranscriptionProblem.unreadable { return @tr("file.error.unreadable"); }
+        if problem == FileTranscriptionProblem.empty { return @tr("file.error.empty"); }
+        if problem == FileTranscriptionProblem.no-speech { return @tr("file.error.noSpeech"); }
+        if problem == FileTranscriptionProblem.model-missing { return @tr("home.model.notDownloaded"); }
+        if problem == FileTranscriptionProblem.model-failed { return @tr("home.model.error"); }
+        if problem == FileTranscriptionProblem.busy { return @tr("file.error.busy"); }
+        if problem == FileTranscriptionProblem.failed { return @tr("file.error.failed"); }
+        if problem == FileTranscriptionProblem.not-saved { return @tr("file.error.notSaved"); }
+        return "";
+    }
+}

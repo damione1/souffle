@@ -2,6 +2,10 @@ import { CompressionUi, CompactLine } from "compression.slint";
 export { CompressionUi, CompactLine }
 import { SummarizationUi } from "summarization.slint";
 export { SummarizationUi }
+import { FileTranscriptionUi } from "file_transcription.slint";
+export { FileTranscriptionUi }
+export { FileTranscriptionPhase, FileTranscriptionProblem } from "types.slint";
+import { FileTranscriptionDialog } from "components/file_transcription_dialog.slint";
 import { CompressionModelPhase, CompactJobPhase } from "types.slint";
 export { CompressionModelPhase, CompactJobPhase, CompressionFailureReason, SummaryFailureReason } from "types.slint";
 import { AppText, AppTextInput, Typography, TypographyStyle } from "@typography";
@@ -926,7 +930,7 @@ export component MainWindow inherits Window {
                 summary-available-model-ids: root.meeting-detail-summary-available-model-ids;
                 summary-selected-model-id <=> root.meeting-detail-summary-selected-model-id;
                 // Resuming appends to the transcript the summary is being built from.
-                can-resume: root.meeting-detail-can-resume && !root.meeting-detail-summary-is-generating;
+                can-resume: root.meeting-detail-can-resume && !root.meeting-detail-summary-is-generating && !FileTranscriptionUi.active;
                 resume-error: root.meeting-detail-resume-error;
                 wake-resume-notice: root.wake-resume-notice;
                 wake-resume-notice-dismissed => { root.wake-resume-notice-dismissed(); }
@@ -1361,6 +1365,16 @@ export component MainWindow inherits Window {
         notice: root.detail-edit-notice;
         close-requested => { root.detail-paragraph-edit-cancelled(); }
         save-requested(text) => { root.detail-paragraph-edit-saved(text); }
+    }
+
+    private property <bool> file-dialog-visited;
+    private property <bool> file-dialog-open: FileTranscriptionUi.dialog-open;
+    changed file-dialog-open => { if root.file-dialog-open { root.file-dialog-visited = true; } }
+    if root.file-dialog-open || root.file-dialog-visited: FileTranscriptionDialog {
+        state: { open: root.file-dialog-open, topmost: root.file-dialog-open && !root.settings-permissions-dialog-open && !root.whats-new-open && !root.update-available-open && !root.quit-confirmation-open, busy: false };
+        width: 100%;
+        height: 100%;
+        recording: root.recording-mode != RecordingMode.idle || root.recording-starting;
     }
 
     SettingsPermissionsDialog {

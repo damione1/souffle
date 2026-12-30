@@ -5,6 +5,7 @@ import { SettingsNoticeRow } from "settings_notice_row.slint";
 import { ModelDeleteRow } from "model_delete_row.slint";
 import { ModelDeletionError, TranscriptionPhase, TranscriptionUnavailableReason, SystemSettingsPane } from "../../types.slint";
 import { BannerAlert, CompactButton, SettingsFieldRow } from "../app_controls.slint";
+import { FileTranscriptionUi } from "../../file_transcription.slint";
 import { Theme } from "../../theme.slint";
 
 // The download/switch state machine lives in Rust (`model_ui.rs`); this
@@ -53,6 +54,8 @@ export component ModelSection inherits KitFieldSet {
         label: @tr("settings.model.selector");
         description: root.capture-busy
             ? @tr("settings.model.recording")
+            : FileTranscriptionUi.active
+            ? @tr("file.wait")
             : @tr("settings.model.description");
 
         VerticalLayout {
@@ -69,7 +72,7 @@ export component ModelSection inherits KitFieldSet {
                         model: root.model-labels;
                         option-values: root.model-ids;
                         current-value: root.selected-model-id;
-                        enabled: !root.busy && !root.capture-busy;
+                        enabled: !root.busy && !root.capture-busy && !FileTranscriptionUi.active;
                         value-chosen(value) => { root.model-changed(value); }
                     }
                 }

@@ -586,15 +586,15 @@ msgstr "Buscar transcrições e reuniões"
 msgid "home.searchPlaceholder"
 msgstr "Buscar transcrições e reuniões"
 
-#: ui/idle_view.slint:188
+#: ui/components/settings/settings_options.slint
 msgid "home.filter.all"
 msgstr "Tudo"
 
-#: ui/idle_view.slint:197
+#: ui/components/settings/settings_options.slint
 msgid "home.filter.meetings"
 msgstr "Reuniões"
 
-#: ui/idle_view.slint:206
+#: ui/components/settings/settings_options.slint
 msgid "home.filter.dictations"
 msgstr "Ditados"
 
@@ -1562,6 +1562,90 @@ msgstr "Iniciar reunião"
 #: ui/components/action_hero.slint:135
 msgid "home.actions.startMeetingHint"
 msgstr "Transcrever ao vivo com áudio do sistema"
+
+#: ui/components/action_hero.slint
+msgid "home.actions.transcribeFile"
+msgstr "Transcrever um arquivo"
+
+#: ui/components/action_hero.slint
+msgid "home.actions.transcribeFileHint"
+msgstr "Áudio WAV, M4A ou MP3"
+
+#: ui/components/action_hero.slint
+msgid "home.file.progressLabel"
+msgstr "Transcrevendo {}, {}"
+
+#: ui/components/error_labels.slint
+msgid "home.file.running"
+msgstr "Um arquivo de áudio está sendo transcrito. O ditado e as reuniões voltam a ficar disponíveis quando a transcrição terminar ou for cancelada."
+
+#: ui/components/settings/settings_options.slint
+msgid "home.filter.files"
+msgstr "Arquivos"
+
+#: ui/components/history_filter.slint
+msgid "home.filter.label"
+msgstr "Filtrar o histórico"
+
+#: ui/components/file_transcription_dialog.slint
+msgid "file.dialog.description"
+msgstr "O arquivo é lido neste Mac e nunca é alterado. O texto vai para o seu histórico."
+
+#: ui/components/file_transcription_dialog.slint
+msgid "file.dialog.drop"
+msgstr "Solte um arquivo de áudio aqui"
+
+#: ui/components/file_transcription_dialog.slint
+msgid "file.dialog.choose"
+msgstr "ou clique para escolher um"
+
+#: ui/components/file_transcription_dialog.slint
+msgid "file.dialog.preparing"
+msgstr "Preparando o arquivo e o modelo…"
+
+#: ui/components/file_transcription_dialog.slint
+msgid "file.dialog.exclusive"
+msgstr "O ditado e as reuniões ficam indisponíveis até o fim. Você pode fechar esta janela: o progresso continua visível na tela inicial."
+
+#: ui/components/file_transcription_dialog.slint
+msgid "file.dialog.cancel"
+msgstr "Cancelar a transcrição"
+
+#: ui/components/file_transcription_dialog.slint
+msgid "file.dialog.cancelling"
+msgstr "Cancelando…"
+
+#: ui/components/update_copy.slint
+msgid "file.wait"
+msgstr "Um arquivo de áudio está sendo transcrito. Aguarde o fim ou cancele a transcrição."
+
+#: ui/idle_view.slint
+msgid "file.error.title"
+msgstr "O arquivo não foi transcrito"
+
+#: ui/file_transcription.slint
+msgid "file.error.unreadable"
+msgstr "Não é possível ler este arquivo como áudio. Escolha um arquivo WAV, M4A ou MP3."
+
+#: ui/file_transcription.slint
+msgid "file.error.empty"
+msgstr "Este arquivo não contém som."
+
+#: ui/file_transcription.slint
+msgid "file.error.noSpeech"
+msgstr "Nenhuma fala foi encontrada neste arquivo."
+
+#: ui/file_transcription.slint
+msgid "file.error.busy"
+msgstr "Há um ditado, uma reunião ou uma troca de modelo em andamento. Tente de novo quando terminar."
+
+#: ui/file_transcription.slint
+msgid "file.error.failed"
+msgstr "A transcrição parou antes do fim do arquivo. Nada foi adicionado ao seu histórico. Tente de novo."
+
+#: ui/file_transcription.slint
+msgid "file.error.notSaved"
+msgstr "Não foi possível adicionar o texto ao seu histórico. Verifique o espaço livre neste Mac e tente de novo."
 
 #: ui/components/participants_editor.slint:36
 msgid "meeting.participant.organizerSelf"

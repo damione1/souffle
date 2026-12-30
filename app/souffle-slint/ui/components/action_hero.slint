@@ -1,17 +1,13 @@
 import { AppText, Typography } from "@typography";
-import { AvatarShape, ButtonIntent, ButtonRecipe, ControlSize, IconGlyph, KitAvatar, KitKeycap, KitPressable, KitThemeContext, KitThemes, SurfaceLevel } from "@kit";
+import { AvatarShape, ButtonIntent, ButtonRecipe, ControlSize, IconGlyph, KitAvatar, KitIconButton, KitKeycap, KitPressable, KitProgress, KitThemeContext, KitThemes, ProgressMode, SurfaceLevel } from "@kit";
 import { LucideAccount } from "@kit-icons/account.slint";
 import { LucideCommunication } from "@kit-icons/communication.slint";
+import { LucideFiles } from "@kit-icons/files.slint";
+import { FileTranscriptionUi } from "../file_transcription.slint";
 import { Theme } from "../theme.slint";
+import { FileTranscriptionPhase } from "../types.slint";
 
-component CaptureAction inherits KitPressable {
-    in property <IconGlyph> glyph;
-    in property <color> ink;
-    in property <color> tint;
-    in property <string> title;
-    in property <length> subtitle-height;
-    out property <length> natural-subtitle-height: subtitle-content.preferred-height;
-
+component CaptureCard inherits KitPressable {
     private property <ButtonRecipe> base: KitThemes.button-recipe(KitThemeContext.current, ButtonIntent.outline, ControlSize.medium);
     intent: ButtonIntent.outline;
     recipe: {
@@ -32,7 +28,6 @@ component CaptureAction inherits KitPressable {
     };
     padding-block: 0px;
     padding-inline: 0px;
-    min-height: content.preferred-height;
 
     // The kit drops a faded disabled button's shadow because its fill is then
     // translucent. This card's disabled fill stays opaque, so it keeps it.
@@ -46,6 +41,27 @@ component CaptureAction inherits KitPressable {
         drop-shadow-color: root.recipe.shadow.color;
     }
 
+    Rectangle {
+        opacity: root.disabled ? Theme.disabled-opacity : 1;
+        @children
+    }
+}
+
+export component CaptureIcon inherits KitAvatar {
+    shape: AvatarShape.rounded;
+    size: KitThemeContext.current.spacing.unit * 10;
+    bordered: false;
+    decorative: true;
+}
+
+component CaptureAction inherits CaptureCard {
+    in property <IconGlyph> glyph;
+    in property <color> ink;
+    in property <color> tint;
+    in property <string> title;
+    out property <length> natural-height: content.preferred-height;
+    min-height: root.natural-height;
+
     content := VerticalLayout {
         padding: KitThemeContext.current.spacing.unit * 5;
         spacing: KitThemeContext.current.spacing.unit * 3.5;
@@ -53,11 +69,7 @@ component CaptureAction inherits KitPressable {
 
         HorizontalLayout {
             alignment: start;
-            KitAvatar {
-                shape: AvatarShape.rounded;
-                size: KitThemeContext.current.spacing.unit * 10;
-                bordered: false;
-                decorative: true;
+            CaptureIcon {
                 fill: root.tint;
                 ink: root.ink;
                 fallback-icon: root.glyph;
@@ -70,17 +82,49 @@ component CaptureAction inherits KitPressable {
                 text: root.title;
                 typography: Typography.hero-title;
                 color: Theme.text-primary;
+                wrap: word-wrap;
             }
+            @children
+        }
+    }
+}
 
-            VerticalLayout {
-                height: root.subtitle-height;
-                alignment: start;
-                subtitle-content := HorizontalLayout {
-                    alignment: start;
-                    spacing: KitThemeContext.current.spacing.unit * 2;
-                    @children
-                }
+component CompactCaptureAction inherits CaptureCard {
+    in property <IconGlyph> glyph;
+    in property <string> title;
+    in property <bool> title-is-file-name;
+    // Kept clear for a control laid over the end of the card.
+    in property <length> trailing-width;
+    out property <length> natural-height: content.preferred-height;
+    min-height: root.natural-height;
+
+    content := HorizontalLayout {
+        padding: KitThemeContext.current.spacing.unit * 4;
+        padding-right: self.padding + root.trailing-width;
+        spacing: KitThemeContext.current.spacing.unit * 3.5;
+
+        VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 0;
+            CaptureIcon {
+                fill: Theme.accent-tint;
+                ink: Theme.accent;
+                fallback-icon: root.glyph;
             }
+        }
+
+        VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 1;
+            spacing: KitThemeContext.current.spacing.unit * 0.75;
+            AppText {
+                text: root.title;
+                typography: root.title-is-file-name ? Typography.body-emphasis : Typography.hero-title;
+                color: Theme.text-primary;
+                wrap: root.title-is-file-name ? no-wrap : word-wrap;
+                overflow: root.title-is-file-name ? elide : clip;
+            }
+            @children
         }
     }
 }
@@ -89,42 +133,126 @@ export component ActionHero inherits HorizontalLayout {
     in property <string> dictation-shortcut;
     in property <bool> model-ready: true;
     in property <bool> actions-enabled: true;
-    property <bool> can-start: root.model-ready && root.actions-enabled;
+    private property <bool> can-start: root.model-ready && root.actions-enabled && !FileTranscriptionUi.active;
 
     callback dictate-requested();
     callback meeting-requested();
 
+    private property <length> column-width: (root.width - root.spacing) / 2;
+    private property <length> compact-height: max(dictate.natural-height, file.natural-height, (meeting.natural-height - root.spacing) / 2);
+
     spacing: KitThemeContext.current.spacing.unit * 4;
-    property <length> subtitle-height: max(dictate.natural-subtitle-height, meeting.natural-subtitle-height);
 
-    dictate := CaptureAction {
-        width: (root.width - root.spacing) / 2;
-        subtitle-height: root.subtitle-height;
-        disabled: !root.can-start;
-        accessible-name: @tr("home.actions.dictateLabel");
-        activated => { root.dictate-requested(); }
-        title: @tr("home.actions.dictate");
-        glyph: LucideCommunication.mic();
-        ink: Theme.accent;
-        tint: Theme.accent-tint;
+    VerticalLayout {
+        width: root.column-width;
+        spacing: root.spacing;
 
-        AppText {
-            text: root.dictation-shortcut == "" ? @tr("home.actions.setShortcut") : @tr("home.actions.press");
-            typography: Typography.content;
-            color: Theme.text-muted;
-            vertical-alignment: center;
+        dictate := CompactCaptureAction {
+            width: root.column-width;
+            height: root.compact-height;
+            disabled: !root.can-start;
+            accessible-name: @tr("home.actions.dictateLabel");
+            description: FileTranscriptionUi.active ? @tr("home.file.running") : "";
+            activated => { root.dictate-requested(); }
+            title: @tr("home.actions.dictate");
+            glyph: LucideCommunication.mic();
+
+            HorizontalLayout {
+                alignment: start;
+                spacing: KitThemeContext.current.spacing.unit * 2;
+                AppText {
+                    text: root.dictation-shortcut == "" ? @tr("home.actions.setShortcut") : @tr("home.actions.press");
+                    typography: Typography.content;
+                    color: Theme.text-muted;
+                    vertical-alignment: center;
+                    wrap: word-wrap;
+                }
+                if root.dictation-shortcut != "": VerticalLayout {
+                    alignment: center;
+                    KitKeycap { text: root.dictation-shortcut; }
+                }
+            }
         }
-        if root.dictation-shortcut != "": VerticalLayout {
-            alignment: center;
-            KitKeycap { text: root.dictation-shortcut; }
+
+        Rectangle {
+            height: root.compact-height;
+
+            file := CompactCaptureAction {
+                width: 100%;
+                height: 100%;
+                trailing-width: FileTranscriptionUi.active ? KitThemeContext.current.spacing.unit * 11 : 0px;
+                disabled: !root.can-start && !FileTranscriptionUi.active;
+                accessible-name: FileTranscriptionUi.active
+                    ? @tr("home.file.progressLabel", FileTranscriptionUi.file-name, FileTranscriptionUi.percent())
+                    : @tr("home.actions.transcribeFile");
+                activated => { FileTranscriptionUi.open-dialog(); }
+                title: FileTranscriptionUi.active ? FileTranscriptionUi.file-name : @tr("home.actions.transcribeFile");
+                title-is-file-name: FileTranscriptionUi.active;
+                glyph: LucideFiles.file-headphone();
+
+                // The dialog hands the focus back to the card that opened it.
+                private property <bool> dialog-open: FileTranscriptionUi.dialog-open;
+                changed dialog-open => { if !self.dialog-open { regain-focus.start(); } }
+                regain-focus := Timer {
+                    interval: 0ms;
+                    running: false;
+                    triggered => {
+                        self.stop();
+                        file.take-focus-quietly();
+                    }
+                }
+
+                if !FileTranscriptionUi.active: AppText {
+                    text: @tr("home.actions.transcribeFileHint");
+                    typography: Typography.content;
+                    color: Theme.text-muted;
+                    wrap: word-wrap;
+                }
+                if FileTranscriptionUi.active: HorizontalLayout {
+                    spacing: KitThemeContext.current.spacing.unit * 2.5;
+                    VerticalLayout {
+                        alignment: center;
+                        horizontal-stretch: 1;
+                        KitProgress {
+                            value: FileTranscriptionUi.progress;
+                            mode: FileTranscriptionUi.phase == FileTranscriptionPhase.running ? ProgressMode.determinate : ProgressMode.indeterminate;
+                            accessible-role: none;
+                        }
+                    }
+                    if FileTranscriptionUi.phase == FileTranscriptionPhase.running: AppText {
+                        text: FileTranscriptionUi.percent();
+                        typography: Typography.mono;
+                        color: Theme.text-muted;
+                        horizontal-stretch: 0;
+                    }
+                }
+            }
+
+            if FileTranscriptionUi.active: HorizontalLayout {
+                alignment: end;
+                padding-right: KitThemeContext.current.spacing.unit * 3;
+                VerticalLayout {
+                    alignment: center;
+                    KitIconButton {
+                        accessible-name: @tr("file.dialog.cancel");
+                        glyph: KitThemeContext.current.icons.close;
+                        disabled: FileTranscriptionUi.cancelling;
+                        activated => {
+                            file.take-focus-quietly();
+                            FileTranscriptionUi.cancel-requested();
+                        }
+                    }
+                }
+            }
         }
     }
 
     meeting := CaptureAction {
-        width: (root.width - root.spacing) / 2;
-        subtitle-height: root.subtitle-height;
+        width: root.column-width;
+        height: 2 * root.compact-height + root.spacing;
         disabled: !root.can-start;
         accessible-name: @tr("home.actions.startMeeting");
+        description: FileTranscriptionUi.active ? @tr("home.file.running") : "";
         activated => { root.meeting-requested(); }
         title: @tr("home.actions.startMeeting");
         glyph: LucideAccount.users();
@@ -135,7 +263,6 @@ export component ActionHero inherits HorizontalLayout {
             text: @tr("home.actions.startMeetingHint");
             typography: Typography.content;
             color: Theme.text-muted;
-            vertical-alignment: center;
             wrap: word-wrap;
         }
     }
