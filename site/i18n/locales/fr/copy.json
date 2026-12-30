@@ -8,6 +8,7 @@
     "featureList": [
       "Dictée dans toutes les apps Mac",
       "Transcription de réunions sans bot",
+      "Transcription de fichiers audio",
       "Dictionnaire qui apprend de vos corrections",
       "Extraits vocaux",
       "Export en Markdown, JSON, SRT et VTT",
@@ -66,6 +67,18 @@
         "Cliquez sur « Reprendre » pour ajouter une session à la même réunion",
         "Si le moteur cale ou que le micro lâche, la réunion n'est pas perdue : Soufflé reprend ou sauve ce qu'il peut",
         "Tout est groupé par jour, avec un filtre pour un seul jour. La recherche trouve ce qui a été dit en réunion, pas seulement le titre."
+      ]
+    },
+    {
+      "id": "files",
+      "mock": "file",
+      "title": "Vos fichiers audio, transcrits sur votre Mac.",
+      "body": "Un mémo vocal, un entretien, un appel enregistré ailleurs : ouvrez le fichier dans Soufflé et lisez le texte. Le modèle vocal que vous utilisez déjà fait le travail sur votre Mac, et le texte rejoint votre historique sous le nom du fichier.",
+      "bullets": [
+        "WAV, M4A et MP3. Le fichier est seulement lu : il n'est jamais modifié, et son audio n'est pas copié",
+        "Un fichier à la fois. La dictée et les réunions attendent la fin, et vous pouvez annuler",
+        "Un seul texte continu, sans distinguer les voix. Il n'est pas réécrit",
+        "La recherche le retrouve par le nom du fichier ou par ce qui y est dit"
       ]
     },
     {

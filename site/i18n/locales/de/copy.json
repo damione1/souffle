@@ -8,6 +8,7 @@
     "featureList": [
       "Diktieren in jeder Mac-App",
       "Meeting-Transkription ohne Bot",
+      "Transkription von Audiodateien",
       "Wörterbuch, das aus deinen Korrekturen lernt",
       "Textbausteine per Sprache",
       "Export als Markdown, JSON, SRT und VTT",
@@ -66,6 +67,18 @@
         "Stoppen und später mit „Fortsetzen“ weitermachen: Ein Meeting kann mehrere Aufnahmen enthalten",
         "Hängt die Engine oder verschwindet das Mikrofon, läuft die Aufnahme weiter oder Soufflé rettet, was schon da ist",
         "Alles nach Tagen gruppiert, mit einem Filter für einen einzelnen Tag. Die Suche findet, was in einem Meeting gesagt wurde, nicht nur seinen Titel."
+      ]
+    },
+    {
+      "id": "files",
+      "mock": "file",
+      "title": "Audiodateien, auf deinem Mac transkribiert.",
+      "body": "Eine Sprachnotiz, ein Interview, ein Gespräch, das du woanders aufgenommen hast: Öffne die Datei in Soufflé und lies den Text. Das Sprachmodell, das du ohnehin nutzt, erledigt die Arbeit auf deinem Mac, und der Text steht unter dem Namen der Datei in deinem Verlauf.",
+      "bullets": [
+        "WAV, M4A und MP3. Die Datei wird nur gelesen: Sie wird nie verändert, und ihr Audio wird nicht kopiert",
+        "Eine Datei nach der anderen. Diktate und Meetings warten bis zum Ende, und du kannst abbrechen",
+        "Ein durchgehender Text, ohne die Stimmen zu unterscheiden. Er wird nicht umformuliert",
+        "Die Suche findet ihn über den Dateinamen oder über das, was gesagt wurde"
       ]
     },
     {

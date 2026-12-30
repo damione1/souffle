@@ -8,6 +8,7 @@
     "featureList": [
       "Dictation in any Mac app",
       "Meeting transcription without a bot",
+      "Audio file transcription",
       "Custom dictionary that learns from corrections",
       "Voice snippets",
       "Export to Markdown, JSON, SRT and VTT",
@@ -66,6 +67,18 @@
         "Stop, then Resume later: one meeting can hold several sessions",
         "Recovers or salvages the session if the engine stalls or the mic disappears",
         "Everything grouped by day, with a filter for a single day. Search finds what was said in a meeting, not only its title."
+      ]
+    },
+    {
+      "id": "files",
+      "mock": "file",
+      "title": "Audio files, turned into text on your Mac.",
+      "body": "A voice memo, an interview, a call you recorded somewhere else: open it in Soufflé and read it. The speech model you already use does the work on your Mac, and the text joins your history under the name of the file.",
+      "bullets": [
+        "WAV, M4A and MP3. The file is only read: it is never changed, and its audio is not copied",
+        "One file at a time. Dictation and meetings wait until it ends, and you can cancel it",
+        "One continuous text, without telling the speakers apart. It is not rewritten",
+        "Search finds it by the name of the file or by what was said in it"
       ]
     },
     {

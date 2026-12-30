@@ -8,6 +8,7 @@
     "featureList": [
       "Dettatura in qualsiasi app del Mac",
       "Trascrizione delle riunioni senza bot",
+      "Trascrizione di file audio",
       "Dizionario che impara dalle tue correzioni",
       "Frammenti vocali",
       "Esportazione in Markdown, JSON, SRT e VTT",
@@ -66,6 +67,18 @@
         "Interrompi, poi premi Riprendi quando vuoi: una riunione può contenere più sessioni",
         "Se il motore si blocca o il microfono sparisce, Soufflé riprende la sessione o salva ciò che può",
         "Tutto raggruppato per giorno, con un filtro per un singolo giorno. La ricerca trova quello che è stato detto in una riunione, non solo il titolo."
+      ]
+    },
+    {
+      "id": "files",
+      "mock": "file",
+      "title": "File audio trasformati in testo, sul tuo Mac.",
+      "body": "Un memo vocale, un'intervista, una chiamata registrata altrove: apri il file in Soufflé e leggi il testo. Il modello vocale che usi già fa il lavoro sul tuo Mac, e il testo entra nella cronologia con il nome del file.",
+      "bullets": [
+        "WAV, M4A e MP3. Il file viene solo letto: non viene mai modificato e il suo audio non viene copiato",
+        "Un file alla volta. Dettatura e riunioni aspettano la fine, e puoi annullare",
+        "Un unico testo continuo, senza distinguere le voci. Non viene riscritto",
+        "La ricerca lo trova dal nome del file o da quello che è stato detto"
       ]
     },
     {

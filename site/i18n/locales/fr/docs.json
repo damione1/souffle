@@ -61,7 +61,7 @@
           "table": [
             [
               "Microphone",
-              "Enregistre votre voix pour la transcrire. Nécessaire à tout le reste."
+              "Enregistre votre voix pour la transcrire. Nécessaire pour dicter et pour enregistrer une réunion."
             ],
             [
               "Audio système",
@@ -469,7 +469,7 @@
           "table": [
             [
               "<code>souffle.db</code>",
-              "SQLite : réunions, transcriptions, notes, résumés, historique de dictée, dictionnaire personnalisé et vos réglages."
+              "SQLite : réunions, transcriptions, notes, résumés, historique de dictée, texte de vos fichiers audio, dictionnaire personnalisé et vos réglages."
             ],
             [
               "<code>models/</code>",
@@ -1033,7 +1033,7 @@
       "icon": "target",
       "blocks": [
         {
-          "p": "<code>AppStateMachine</code> (<code>app/src/state_machine.rs</code>) est la seule autorité sur ce que fait l'app : au repos, en téléchargement, en chargement, prête, en dictée ou en réunion, en arrêt, ou en erreur. Personne d'autre n'en garde une copie. À chaque changement, l'interface relit un instantané, et les commandes la consultent avant de démarrer ou d'arrêter quoi que ce soit."
+          "p": "<code>AppStateMachine</code> (<code>app/src/state_machine.rs</code>) est la seule autorité sur ce que fait l'app : au repos, en téléchargement, en chargement, prête, en dictée ou en réunion, en transcription d'un fichier, en arrêt, ou en erreur. Personne d'autre n'en garde une copie. À chaque changement, l'interface relit un instantané, et les commandes la consultent avant de démarrer ou d'arrêter quoi que ce soit."
         }
       ]
     },
@@ -1329,6 +1329,61 @@
           "p": "Le serveur MCP et la ligne de commande ont maintenant <a href=\"/fr/docs/mcp-and-command-line/\">leur propre guide</a>. Le serveur n'ouvre lui-même aucune connexion réseau, mais le client que vous connectez peut envoyer ce qu'il lit à son propre fournisseur d'IA."
         }
       ]
+    },
+    {
+      "id": "files",
+      "h": "Lancer une transcription",
+      "blocks": [
+        {
+          "p": "Sur l'accueil, cliquez sur <em>Transcrire un fichier</em>. Une fenêtre s'ouvre : déposez-y un fichier audio, ou cliquez sur la zone pour en choisir un dans la fenêtre de fichiers de macOS. Un fichier déposé sur l'accueil quand cette fenêtre est fermée ne fait rien. Si vous déposez plusieurs fichiers, Soufflé prend le premier."
+        },
+        {
+          "table": [
+            [
+              "Formats",
+              "WAV, M4A et MP3."
+            ],
+            [
+              "Modèle vocal",
+              "Celui qui est choisi dans Paramètres → Transcription, déjà téléchargé. Il détermine les langues comprises."
+            ],
+            [
+              "Votre fichier",
+              "Il est lu sur ce Mac et n'est jamais modifié. Soufflé ne garde pas de copie de son audio."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "files-progress",
+      "h": "Pendant la transcription",
+      "blocks": [
+        {
+          "p": "La fenêtre montre la progression. Vous pouvez la fermer : la progression et un bouton pour annuler restent sur l'accueil."
+        },
+        {
+          "p": "Rien d'autre ne peut enregistrer jusqu'à la fin. La dictée, les réunions et les boutons de démarrage des événements du calendrier sont indisponibles, et le raccourci de dictée répond par un message. Vous ne pouvez pas non plus changer de modèle vocal ni installer une mise à jour. À l'inverse, un fichier ne peut pas démarrer pendant une dictée ou une réunion."
+        },
+        {
+          "p": "<em>Annuler la transcription</em> l'arrête et n'enregistre rien. Quitter Soufflé avant la fin a le même effet : votre fichier est intact, recommencez quand vous voulez."
+        }
+      ]
+    },
+    {
+      "id": "files-text",
+      "h": "Où va le texte",
+      "blocks": [
+        {
+          "p": "À la fin, la fenêtre se ferme et le texte s'ouvre dans l'historique, sur l'accueil, avec le nom du fichier et sa durée. Si une recherche ou un filtre le cache, la carte de l'accueil affiche <em>Le texte est prêt. Cliquez pour l’afficher.</em> Si le fichier ne contient pas de parole, rien n'est enregistré."
+        },
+        {
+          "p": "Votre dictionnaire corrige le texte quand Correction par dictionnaire est activé. Le texte n'est pas réécrit, les extraits vocaux ne s'appliquent pas, et rien n'est collé dans une autre app : utilisez <em>Copier</em> sur sa ligne. Les voix ne sont pas séparées en Moi et Eux comme dans une réunion."
+        },
+        {
+          "p": "La recherche le trouve par nom de fichier et par contenu, et le filtre <em>Fichiers</em> ne montre que les fichiers. Il fait partie de l'archive exportée depuis Paramètres → Système → Données. Le serveur MCP ne le lit pas."
+        }
+      ]
     }
   ],
   "startHere": "Première utilisation ?",
@@ -1339,7 +1394,7 @@
   "quickStart": "Pour commencer",
   "nextSteps": "Pour aller plus loin",
   "updated": "Mis à jour le",
-  "updatedDate": "22 décembre 2026",
+  "updatedDate": "29 décembre 2026",
   "readGuide": "Guide :",
   "experimental": "Expérimental"
 }

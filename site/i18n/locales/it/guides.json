@@ -49,6 +49,16 @@
       "Interrompi la riunione e rileggi la trascrizione. Usa “Riprendi” per aggiungere un'altra sessione, oppure esporta il risultato. Per provare i riepiloghi sperimentali, solo in francese o in inglese, e la versione compatta, attiva prima Impostazioni → AI → Riepiloghi delle riunioni."
     ]
   },
+  "audio-files": {
+    "title": "Trascrivere un file audio sul Mac",
+    "description": "Trasforma una registrazione WAV, M4A o MP3 in testo sul tuo Mac: trascina il file in Soufflé, segui l'avanzamento e ritrova il testo nella cronologia.",
+    "intro": "Soufflé trascrive anche una registrazione che hai già, come un memo vocale o un'intervista. Il file viene letto sul tuo Mac e non viene mai modificato, e il testo finisce nella cronologia.",
+    "steps": [
+      "Nella schermata principale, fai clic su “Trascrivi un file”, poi trascina il file audio nella finestra o fai clic per sceglierlo.",
+      "Attendi la fine. Fino ad allora dettatura e riunioni non sono disponibili, e puoi annullare.",
+      "Leggi il testo nella cronologia e copialo dove ti serve."
+    ]
+  },
   "models": {
     "title": "Quale modello vocale scegliere per l'italiano",
     "description": "Quale modello per dettare in italiano sul Mac: Cohere, Parakeet o Whisper. Lingue, anteprime, spazio su disco e voci Io e Altri nelle riunioni.",

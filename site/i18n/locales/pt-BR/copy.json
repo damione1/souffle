@@ -8,6 +8,7 @@
     "featureList": [
       "Ditado em qualquer app do Mac",
       "Transcrição de reuniões sem bot",
+      "Transcrição de arquivos de áudio",
       "Dicionário que aprende com suas correções",
       "Trechos de voz",
       "Exportação em Markdown, JSON, SRT e VTT",
@@ -66,6 +67,18 @@
         "Pare e use Retomar mais tarde: uma reunião pode ter várias sessões",
         "Recupera ou salva a sessão se o motor travar ou o microfone sumir",
         "Tudo agrupado por dia, com filtro para um único dia. A busca encontra o que foi dito em uma reunião, não só o título."
+      ]
+    },
+    {
+      "id": "files",
+      "mock": "file",
+      "title": "Arquivos de áudio viram texto no seu Mac.",
+      "body": "Uma nota de voz, uma entrevista, uma chamada gravada em outro lugar: abra o arquivo no Soufflé e leia o texto. O modelo de voz que você já usa faz o trabalho no seu Mac, e o texto entra no histórico com o nome do arquivo.",
+      "bullets": [
+        "WAV, M4A e MP3. O arquivo é apenas lido: nunca é alterado, e o áudio dele não é copiado",
+        "Um arquivo por vez. O ditado e as reuniões esperam até o fim, e você pode cancelar",
+        "Um único texto corrido, sem distinguir as vozes. Ele não é reescrito",
+        "A busca o encontra pelo nome do arquivo ou pelo que foi dito nele"
       ]
     },
     {

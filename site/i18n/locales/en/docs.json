@@ -61,7 +61,7 @@
           "table": [
             [
               "Microphone",
-              "Records your voice so it can be transcribed. Needed for everything."
+              "Records your voice so it can be transcribed. Needed to dictate and to record a meeting."
             ],
             [
               "System audio",
@@ -469,7 +469,7 @@
           "table": [
             [
               "<code>souffle.db</code>",
-              "SQLite: meetings, transcripts, notes, summaries, dictation history, the custom dictionary and your settings."
+              "SQLite: meetings, transcripts, notes, summaries, dictation history, the text of your audio files, the custom dictionary and your settings."
             ],
             [
               "<code>models/</code>",
@@ -1033,7 +1033,7 @@
       "icon": "target",
       "blocks": [
         {
-          "p": "<code>AppStateMachine</code> (<code>app/src/state_machine.rs</code>) is the single authority on what the app is doing: idle, downloading, loading, ready, recording a dictation or a meeting, stopping, or in error. Nothing else keeps its own copy. When it changes, the interface re-reads a snapshot, and commands check it before they start or stop anything."
+          "p": "<code>AppStateMachine</code> (<code>app/src/state_machine.rs</code>) is the single authority on what the app is doing: idle, downloading, loading, ready, recording a dictation or a meeting, transcribing a file, stopping, or in error. Nothing else keeps its own copy. When it changes, the interface re-reads a snapshot, and commands check it before they start or stop anything."
         }
       ]
     },
@@ -1329,6 +1329,61 @@
           "p": "The MCP server and the command line now have <a href=\"/docs/mcp-and-command-line/\">their own guide</a>. The server makes no network connection of its own, but the client you connect can send what it reads to its own AI provider."
         }
       ]
+    },
+    {
+      "id": "files",
+      "h": "Start a transcription",
+      "blocks": [
+        {
+          "p": "On Home, click <em>Transcribe a file</em>. A window opens: drop an audio file in it, or click the area to choose one in the macOS file window. A file dropped on Home while this window is closed does nothing. If you drop several files, Soufflé takes the first."
+        },
+        {
+          "table": [
+            [
+              "Formats",
+              "WAV, M4A and MP3."
+            ],
+            [
+              "Speech model",
+              "The one selected in Settings → Transcription, already downloaded. It decides which languages are understood."
+            ],
+            [
+              "Your file",
+              "It is read on this Mac and never changed. Soufflé does not keep a copy of its audio."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "files-progress",
+      "h": "While it runs",
+      "blocks": [
+        {
+          "p": "The window shows the progress. You can close it: the progress and a button to cancel stay on Home."
+        },
+        {
+          "p": "Nothing else can record until the end. Dictation, meetings and the start buttons of calendar events are unavailable, and the dictation shortcut answers with a message. You cannot change the speech model or install an update either. In the other direction, a file cannot start during a dictation or a meeting."
+        },
+        {
+          "p": "<em>Cancel transcription</em> stops it and saves nothing. Quitting Soufflé before the end does the same: your file is intact, start again when you want."
+        }
+      ]
+    },
+    {
+      "id": "files-text",
+      "h": "Where the text goes",
+      "blocks": [
+        {
+          "p": "At the end the window closes and the text opens in the history, on Home, with the name of the file and its duration. If a search or a filter hides it, the card on Home says <em>The text is ready. Click to show it.</em> A file without speech saves nothing."
+        },
+        {
+          "p": "Your dictionary corrects the text when Dictionary correction is on. The text is not rewritten, voice snippets do not apply, and nothing is pasted into another app: use <em>Copy</em> on its row. The voices are not separated into Me and Them as in a meeting."
+        },
+        {
+          "p": "Search finds it by file name and by content, and the <em>Files</em> filter shows only files. It is part of the archive exported from Settings → System → Data. The MCP server does not read it."
+        }
+      ]
     }
   ],
   "startHere": "New to Soufflé?",
@@ -1339,7 +1394,7 @@
   "quickStart": "Start here",
   "nextSteps": "Next steps",
   "updated": "Updated",
-  "updatedDate": "December 22, 2026",
+  "updatedDate": "December 29, 2026",
   "readGuide": "Guide:",
   "experimental": "Experimental"
 }

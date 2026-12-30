@@ -61,7 +61,7 @@
           "table": [
             [
               "Microfone",
-              "Grava sua voz para que ela seja transcrita. Necessário para tudo."
+              "Grava sua voz para que ela seja transcrita. Necessário para ditar e para gravar uma reunião."
             ],
             [
               "Áudio do sistema",
@@ -469,7 +469,7 @@
           "table": [
             [
               "<code>souffle.db</code>",
-              "SQLite: reuniões, transcrições, notas, resumos, histórico de ditados, dicionário personalizado e seus ajustes."
+              "SQLite: reuniões, transcrições, notas, resumos, histórico de ditados, texto dos seus arquivos de áudio, dicionário personalizado e seus ajustes."
             ],
             [
               "<code>models/</code>",
@@ -1033,7 +1033,7 @@
       "icon": "target",
       "blocks": [
         {
-          "p": "<code>AppStateMachine</code> (<code>app/src/state_machine.rs</code>) é a única autoridade sobre o que o app está fazendo: ocioso, baixando, carregando, pronto, gravando um ditado ou uma reunião, parando ou em erro. Nada mais guarda uma cópia própria. Quando ela muda, a interface relê um snapshot, e os comandos a consultam antes de iniciar ou parar qualquer coisa."
+          "p": "<code>AppStateMachine</code> (<code>app/src/state_machine.rs</code>) é a única autoridade sobre o que o app está fazendo: ocioso, baixando, carregando, pronto, gravando um ditado ou uma reunião, transcrevendo um arquivo, parando ou em erro. Nada mais guarda uma cópia própria. Quando ela muda, a interface relê um snapshot, e os comandos a consultam antes de iniciar ou parar qualquer coisa."
         }
       ]
     },
@@ -1329,6 +1329,61 @@
           "p": "O servidor MCP e a linha de comando agora têm <a href=\"/pt-br/docs/mcp-and-command-line/\">um guia próprio</a>. O servidor não faz nenhuma conexão de rede própria, mas o cliente que você conectar pode enviar o que lê ao próprio provedor de IA."
         }
       ]
+    },
+    {
+      "id": "files",
+      "h": "Iniciar uma transcrição",
+      "blocks": [
+        {
+          "p": "Na tela inicial, clique em <em>Transcrever um arquivo</em>. Uma janela se abre: solte nela um arquivo de áudio ou clique na área para escolher um na janela de arquivos do macOS. Soltar um arquivo na tela inicial com essa janela fechada não faz nada. Se você soltar vários, o Soufflé usa o primeiro."
+        },
+        {
+          "table": [
+            [
+              "Formatos",
+              "WAV, M4A e MP3."
+            ],
+            [
+              "Modelo de voz",
+              "O que está selecionado em Ajustes → Transcrição, já baixado. Ele define os idiomas reconhecidos."
+            ],
+            [
+              "Seu arquivo",
+              "É lido neste Mac e nunca é alterado. O Soufflé não guarda uma cópia do áudio dele."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "files-progress",
+      "h": "Durante a transcrição",
+      "blocks": [
+        {
+          "p": "A janela mostra o progresso. Você pode fechá-la: o progresso e um botão para cancelar continuam na tela inicial."
+        },
+        {
+          "p": "Nada mais pode gravar até o fim. O ditado, as reuniões e os botões de início dos eventos do calendário ficam indisponíveis, e o atalho de ditado responde com uma mensagem. Também não dá para trocar o modelo de voz nem instalar uma atualização. No sentido inverso, um arquivo não pode começar durante um ditado ou uma reunião."
+        },
+        {
+          "p": "<em>Cancelar a transcrição</em> interrompe tudo e não salva nada. Sair do Soufflé antes do fim faz o mesmo: seu arquivo continua intacto, comece de novo quando quiser."
+        }
+      ]
+    },
+    {
+      "id": "files-text",
+      "h": "Para onde vai o texto",
+      "blocks": [
+        {
+          "p": "No fim, a janela se fecha e o texto se abre no histórico, na tela inicial, com o nome do arquivo e a duração. Se uma busca ou um filtro o esconder, o cartão da tela inicial mostra <em>O texto está pronto. Clique para exibir.</em> Se o arquivo não tiver fala, nada é salvo."
+        },
+        {
+          "p": "Seu dicionário corrige o texto quando Correção por dicionário está ativada. O texto não é reescrito, os trechos de voz não se aplicam, e nada é colado em outro app: use <em>Copiar</em> na linha dele. As vozes não são separadas em Eu e Outros como em uma reunião."
+        },
+        {
+          "p": "A busca o encontra pelo nome do arquivo e pelo conteúdo, e o filtro <em>Arquivos</em> mostra só os arquivos. O texto faz parte do histórico exportado em Ajustes → Sistema → Dados. O servidor MCP não o lê."
+        }
+      ]
     }
   ],
   "startHere": "Primeira vez com o Soufflé?",
@@ -1339,7 +1394,7 @@
   "quickStart": "Comece aqui",
   "nextSteps": "Próximos passos",
   "updated": "Atualizado em",
-  "updatedDate": "22 de dezembro de 2026",
+  "updatedDate": "29 de dezembro de 2026",
   "readGuide": "Guia:",
   "experimental": "Experimental"
 }

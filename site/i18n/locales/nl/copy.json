@@ -8,6 +8,7 @@
     "featureList": [
       "Dicteren in elke Mac-app",
       "Vergaderingen transcriberen zonder bot",
+      "Audiobestanden transcriberen",
       "Woordenlijst die van je correcties leert",
       "Spraakfragmenten",
       "Export naar Markdown, JSON, SRT en VTT",
@@ -66,6 +67,18 @@
         "Stop en kies later Hervat: één vergadering kan uit meerdere sessies bestaan",
         "Herstelt of redt de sessie als de engine vastloopt of de microfoon wegvalt",
         "Alles gegroepeerd per dag, met een filter voor één dag. De zoekfunctie vindt wat er in een vergadering is gezegd, niet alleen de titel."
+      ]
+    },
+    {
+      "id": "files",
+      "mock": "file",
+      "title": "Audiobestanden, omgezet in tekst op je Mac.",
+      "body": "Een spraakmemo, een interview, een gesprek dat je ergens anders hebt opgenomen: open het bestand in Soufflé en lees de tekst. Het spraakmodel dat je al gebruikt, doet het werk op je Mac, en de tekst komt in je geschiedenis onder de naam van het bestand.",
+      "bullets": [
+        "WAV, M4A en MP3. Het bestand wordt alleen gelezen: het wordt nooit gewijzigd en de audio wordt niet gekopieerd",
+        "Eén bestand tegelijk. Dicteren en vergaderingen wachten tot het klaar is, en je kunt annuleren",
+        "Eén doorlopende tekst, zonder onderscheid tussen stemmen. Die wordt niet herschreven",
+        "De zoekfunctie vindt de tekst op bestandsnaam of op wat er is gezegd"
       ]
     },
     {
