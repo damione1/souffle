@@ -141,7 +141,7 @@ fn build_harness(mock: MockEngine) -> Harness {
     state.vad_model_path = None;
     // Without a tap the session stays in single-stream mode, away from the
     // diarized dual-lane path.
-    state.system_audio_probe = || Err("no tap in a test".into());
+    state.system_audio.mount = || Err("no tap in a test".into());
     let state = Arc::new(state);
     bring_to_ready(&state, &actor);
 

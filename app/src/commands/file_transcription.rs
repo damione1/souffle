@@ -670,7 +670,7 @@ mod tests {
             );
             state.recordings_root = dir.path().join("recordings");
             state.vad_model_path = None;
-            state.system_audio_probe = || Err("no tap in a test".into());
+            state.system_audio.mount = || Err("no tap in a test".into());
             *state.machine.lock().unwrap() = AppStateMachine::Downloaded {
                 profile: default_transcription_profile(),
             };

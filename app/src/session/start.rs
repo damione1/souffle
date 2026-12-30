@@ -126,7 +126,7 @@ pub(crate) async fn launch_meeting(
             &pipeline_state.db,
             &pipeline_state.capture_start,
             pipeline_state.vad_model_path.clone(),
-            pipeline_state.system_audio_probe,
+            pipeline_state.system_audio,
             pipeline_state.aec_diagnostic,
             session_id,
             PipelineMode::Meeting,
@@ -228,10 +228,28 @@ fn apply_system_audio_plan(plan: SystemAudioPlan) -> bool {
     plan == SystemAudioPlan::Attempt
 }
 
-/// Mount a tap and take it down again, to learn whether one comes up. macOS
-/// asks for the permission here when it was never answered.
+/// What a starting meeting asks this Mac about system audio.
+#[derive(Clone, Copy)]
+pub struct SystemAudioAccess {
+    /// Whether this macOS has process taps at all.
+    pub supported: fn() -> bool,
+    /// Mounts a tap and takes it down again. macOS asks for the permission
+    /// here when it was never answered.
+    pub mount: fn() -> Result<(), String>,
+    /// Whether the permission is surely refused, asked once a tap came up.
+    pub refused: fn() -> bool,
+}
+
+impl SystemAudioAccess {
+    pub(crate) const REAL: Self = Self {
+        supported: crate::platform::system_audio_capture_supported,
+        mount: probe_system_tap,
+        refused: crate::permissions::system_audio_refused,
+    };
+}
+
 #[cfg(target_os = "macos")]
-pub(crate) fn probe_system_tap() -> Result<(), String> {
+fn probe_system_tap() -> Result<(), String> {
     use ringbuf::traits::Split;
     let (tap_prod, _tap_cons) =
         ringbuf::HeapRb::<f32>::new(crate::audio::mixer::MIX_RATE as usize * 2).split();
@@ -245,28 +263,29 @@ pub(crate) fn probe_system_tap() -> Result<(), String> {
 }
 
 #[cfg(not(target_os = "macos"))]
-pub(crate) fn probe_system_tap() -> Result<(), String> {
+fn probe_system_tap() -> Result<(), String> {
     Err("Process taps need macOS".into())
 }
 
-/// Report the outcome of the system-audio probe, then hand back the tap. A
-/// failure goes through the shared helper, which stores the snapshot for a
-/// later `get_system_audio_status` read (SOU-119). Generic over the tap so
-/// the reporting can be tested without CoreAudio.
+/// Whether system audio can be captured. A "no" goes through the shared
+/// helper, which stores the snapshot for a later `get_system_audio_status`
+/// read (SOU-119).
 #[cfg(target_os = "macos")]
-fn report_probe_outcome<T>(outcome: Result<T, String>) -> Option<T> {
-    match outcome {
-        Ok(tap) => Some(tap),
-        Err(reason) => {
-            tracing::warn!("System audio tap probe failed, downgrading to mic only: {reason}");
-            crate::audio::capture::emit_system_audio_status(
-                false,
-                Some(crate::audio::system_tap::failure_reason(&reason)),
-                Some(reason),
-            );
-            None
-        }
-    }
+fn system_audio_comes_up(access: SystemAudioAccess) -> bool {
+    let (reason_code, reason) = match (access.mount)() {
+        Ok(()) if (access.refused)() => (
+            SystemAudioReason::PermissionDenied,
+            "The system audio permission is refused".to_string(),
+        ),
+        Ok(()) => return true,
+        Err(reason) => (crate::audio::system_tap::failure_reason(&reason), reason),
+    };
+    warn!(
+        ?reason_code,
+        "No system audio, downgrading to mic only: {reason}"
+    );
+    crate::audio::capture::emit_system_audio_status(false, Some(reason_code), Some(reason));
+    false
 }
 
 /// Decide whether the session even tries to capture system audio. A skipped
@@ -308,7 +327,7 @@ pub(crate) fn start_pipeline_blocking(
     db: &Database,
     capture_start: &CaptureStartGate,
     vad_model_path: Option<std::path::PathBuf>,
-    system_audio_probe: fn() -> Result<(), String>,
+    system_audio: SystemAudioAccess,
     aec_diagnostic: bool,
     session_id: u64,
     mode: PipelineMode,
@@ -323,10 +342,8 @@ pub(crate) fn start_pipeline_blocking(
     // Zero the tallies before the first status of this session is built, so
     // a previous meeting's samples cannot be read as this one's (SOU-119).
     crate::audio::capture::begin_system_audio_session(session_id);
-    let capture_system_audio = apply_system_audio_plan(system_audio_plan(
-        mode,
-        crate::platform::system_audio_capture_supported(),
-    ));
+    let capture_system_audio =
+        apply_system_audio_plan(system_audio_plan(mode, (system_audio.supported)()));
 
     // SOU-082: learn whether a tap will come up *before* committing the
     // engine to dual-lane diarization. The probe must not stay alive across
@@ -336,9 +353,9 @@ pub(crate) fn start_pipeline_blocking(
     // dictation-without-tap fine). Drop the probe; `start_meeting` opens
     // the mic first, then spawns the real tap.
     #[cfg(target_os = "macos")]
-    let tap_alive = !capture_system_audio || report_probe_outcome(system_audio_probe()).is_some();
+    let tap_alive = !capture_system_audio || system_audio_comes_up(system_audio);
     #[cfg(not(target_os = "macos"))]
-    let tap_alive = !capture_system_audio || system_audio_probe().is_ok();
+    let tap_alive = !capture_system_audio || (system_audio.mount)().is_ok();
 
     let info = engine_actor
         .loaded_engine_info()
@@ -599,18 +616,20 @@ pub(crate) fn capture_requirements_before_load(
 #[cfg(test)]
 mod tests {
     #[cfg(target_os = "macos")]
-    use super::report_probe_outcome;
+    use super::system_audio_comes_up;
     use super::{
-        PipelineMode, SystemAudioPlan, SystemAudioReason, apply_system_audio_plan,
-        capture_and_diarize_after_probe, system_audio_plan,
+        PipelineMode, SystemAudioAccess, SystemAudioPlan, SystemAudioReason,
+        apply_system_audio_plan, capture_and_diarize_after_probe, system_audio_plan,
     };
     use crate::engine::default_transcription_profile;
     use crate::test_helpers::fixtures::test_db;
     use std::sync::{Arc, Mutex};
 
-    fn no_tap() -> Result<(), String> {
-        Err("no tap in a test".into())
-    }
+    const NO_TAP: SystemAudioAccess = SystemAudioAccess {
+        supported: || true,
+        mount: || Err("no tap in a test".into()),
+        refused: || panic!("only a mounted tap is worth the question"),
+    };
 
     #[test]
     fn tap_probe_failure_downgrades_to_single_stream() {
@@ -635,8 +654,7 @@ mod tests {
     /// SOU-119 AC1/AC2: the defect was here, in the caller, not in the
     /// helper: this path emitted `SystemAudioStatus` straight on the
     /// AppHandle and stored nothing, so a webview that reloaded right after
-    /// found `None`. `report_probe_outcome` is the whole failure branch of
-    /// the probe, generic only so it can run without CoreAudio.
+    /// found `None`.
     #[cfg(target_os = "macos")]
     #[test]
     fn probe_failure_is_stored_for_a_reloaded_webview() {
@@ -645,11 +663,10 @@ mod tests {
             .unwrap();
         crate::audio::capture::status_test_support::reset();
 
-        let outcome = report_probe_outcome::<()>(Err(
-            "AudioHardwareCreateProcessTap failed (560227702)".into(),
-        ));
-
-        assert!(outcome.is_none());
+        assert!(!system_audio_comes_up(SystemAudioAccess {
+            mount: || Err("AudioHardwareCreateProcessTap failed (560227702)".into()),
+            ..NO_TAP
+        }));
         let stored = crate::commands::get_system_audio_status().expect("status must be stored");
         assert!(!stored.active);
         assert_eq!(
@@ -772,9 +789,12 @@ mod tests {
                     diagnostic,
                 ),
             };
-            let probe: fn() -> Result<(), String> = match mode {
-                PipelineMode::Dictation => || panic!("a dictation opened a tap"),
-                PipelineMode::Meeting => no_tap,
+            let system_audio = match mode {
+                PipelineMode::Dictation => SystemAudioAccess {
+                    mount: || panic!("a dictation opened a tap"),
+                    ..NO_TAP
+                },
+                PipelineMode::Meeting => NO_TAP,
             };
             let (_audio_tx, audio_rx) = crossbeam_channel::unbounded();
             let reset = Duration::from_millis(400);
@@ -813,7 +833,7 @@ mod tests {
                         &db,
                         &gate,
                         None,
-                        probe,
+                        system_audio,
                         diagnostic,
                         7,
                         mode,
@@ -1378,7 +1398,7 @@ mod tests {
             Arc::new(std::sync::atomic::AtomicU32::new(0)),
         );
         state.recordings_root = dir.path().join("recordings");
-        state.system_audio_probe = no_tap;
+        state.system_audio = NO_TAP;
         (Arc::new(state), cmd_rx, dir)
     }
 
@@ -1431,20 +1451,86 @@ mod tests {
     }
 
     /// The row of the setting that used to turn system audio off is ignored:
-    /// a meeting always asks for a tap, and records without one.
+    /// a meeting captures it unless the tap fails or the refusal is certain.
     #[cfg(target_os = "macos")]
     #[test]
-    fn a_meeting_captures_system_audio_whenever_a_tap_comes_up() {
+    fn a_meeting_captures_system_audio_unless_it_surely_cannot() {
+        use crate::permissions::PermState::{Denied, Granted, Unknown};
+        use crate::permissions::system_audio_refused_with;
         use crate::state::AudioCommand;
+
+        const MOUNTED: SystemAudioAccess = SystemAudioAccess {
+            mount: || Ok(()),
+            ..NO_TAP
+        };
+        let refused_by = |refused| SystemAudioAccess { refused, ..MOUNTED };
+        let cases = [
+            (
+                "macOS without taps",
+                SystemAudioAccess {
+                    supported: || false,
+                    mount: || panic!("this macOS has no tap to mount"),
+                    ..NO_TAP
+                },
+                Some(SystemAudioReason::Unsupported),
+            ),
+            ("no tap", NO_TAP, Some(SystemAudioReason::ProbeFailed)),
+            (
+                "refused",
+                refused_by(|| {
+                    system_audio_refused_with(|| Some(Denied), || Some(Denied), || Some(Denied))
+                }),
+                Some(SystemAudioReason::PermissionDenied),
+            ),
+            (
+                "refused in the prompt of the probe",
+                refused_by(|| {
+                    system_audio_refused_with(|| Some(Unknown), || Some(Denied), || Some(Unknown))
+                }),
+                Some(SystemAudioReason::PermissionDenied),
+            ),
+            (
+                "granted",
+                refused_by(|| {
+                    system_audio_refused_with(|| Some(Granted), || panic!("no helper"), || None)
+                }),
+                None,
+            ),
+            (
+                "not answered yet",
+                refused_by(|| {
+                    system_audio_refused_with(|| Some(Unknown), || Some(Unknown), || None)
+                }),
+                None,
+            ),
+            (
+                "no answer from the helper",
+                refused_by(|| system_audio_refused_with(|| Some(Denied), || None, || None)),
+                None,
+            ),
+            (
+                "stale refusal, fresh grant",
+                refused_by(|| {
+                    system_audio_refused_with(|| Some(Denied), || Some(Granted), || None)
+                }),
+                None,
+            ),
+            (
+                "allowed to record the screen",
+                refused_by(|| {
+                    system_audio_refused_with(|| Some(Denied), || Some(Denied), || Some(Granted))
+                }),
+                None,
+            ),
+        ];
 
         let _guard = crate::audio::capture::status_test_support::LOCK
             .lock()
             .unwrap();
-        let tap: fn() -> Result<(), String> = || Ok(());
-        for (probe, captured) in [(tap, true), (no_tap, false)] {
+        for (case, access, mic_only) in cases {
             let (actor, audio_tx) = loaded_actor();
             let (mut state, cmd_rx, _dir) = launch_state(actor);
-            Arc::get_mut(&mut state).unwrap().system_audio_probe = probe;
+            Arc::get_mut(&mut state).unwrap().system_audio = access;
             state
                 .db
                 .set_setting("capture_system_audio", "false")
@@ -1456,19 +1542,23 @@ mod tests {
                 None,
                 crate::progress::ProgressChannel::new(|_| {}),
             ))
-            .expect("the meeting records either way");
+            .unwrap_or_else(|error| panic!("{case}: the meeting must record: {error}"));
 
             let AudioCommand::Start {
                 capture_system_audio,
+                diarize,
                 ..
             } = cmd_rx.try_recv().unwrap()
             else {
-                panic!("capture is asked to start first");
+                panic!("{case}: capture is asked to start first");
             };
-            assert_eq!(capture_system_audio, captured);
+            let heard = mic_only.is_none();
+            assert_eq!((capture_system_audio, diarize), (heard, heard), "{case}");
             assert_eq!(
-                crate::commands::get_system_audio_status().and_then(|status| status.reason_code),
-                (!captured).then_some(SystemAudioReason::ProbeFailed)
+                crate::commands::get_system_audio_status()
+                    .map(|status| (status.active, status.reason_code)),
+                mic_only.map(|reason| (false, Some(reason))),
+                "{case}: the capture thread reports a leg that runs"
             );
 
             audio_tx

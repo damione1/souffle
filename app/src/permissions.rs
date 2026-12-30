@@ -227,6 +227,45 @@ pub fn microphone_snapshot_state(live: PermState, observed_grant: bool) -> PermS
     }
 }
 
+/// Whether macOS surely refuses system audio to this app, read without
+/// prompting. A mounted tap does not tell: after a refusal it comes up and
+/// delivers silence. Any doubt counts as not refused, because believing a
+/// wrong refusal would lose the other participants.
+pub fn system_audio_refused() -> bool {
+    refused_within(REFUSAL_READ_LIMIT, || {
+        system_audio_refused_with(
+            audio_capture_preflight,
+            fresh_audio_capture_preflight,
+            screen_capture_preflight,
+        )
+    })
+}
+
+/// Only a fresh process can tell a refusal from a cached leftover (SOU-130,
+/// SOU-308). The audio list does not decide for an app allowed to record the
+/// screen: macOS lets that one record the audio too.
+pub(crate) fn system_audio_refused_with(
+    in_process: impl FnOnce() -> Option<PermState>,
+    fresh: impl FnOnce() -> Option<PermState>,
+    screen: impl FnOnce() -> Option<PermState>,
+) -> bool {
+    match in_process() {
+        Some(PermState::Granted) | None => false,
+        Some(_) => fresh() == Some(PermState::Denied) && screen() != Some(PermState::Granted),
+    }
+}
+
+/// No answer in time, or no thread to ask from, is not a refusal.
+fn refused_within(limit: Duration, read: impl FnOnce() -> bool + Send + 'static) -> bool {
+    let (answer, answered) = std::sync::mpsc::channel();
+    let _ = std::thread::Builder::new()
+        .name("system-audio-refused".into())
+        .spawn(move || {
+            let _ = answer.send(read());
+        });
+    answered.recv_timeout(limit).unwrap_or(false)
+}
+
 fn system_audio_supported() -> bool {
     crate::platform::system_audio_capture_supported()
 }
@@ -516,6 +555,7 @@ fn accessibility_state_with(
 
 const TCC_SERVICE_ACCESSIBILITY: &str = "kTCCServiceAccessibility";
 const TCC_SERVICE_AUDIO_CAPTURE: &str = "kTCCServiceAudioCapture";
+const TCC_SERVICE_SCREEN_CAPTURE: &str = "kTCCServiceScreenCapture";
 const TCC_SERVICE_MICROPHONE: &str = "kTCCServiceMicrophone";
 
 /// Each turns the app's own executable into a one-shot reader of one TCC
@@ -529,6 +569,9 @@ const MICROPHONE_PREFLIGHT_HELPER_ARG: &str = "--internal-tcc-preflight-micropho
 /// wedged one; the in-process answer stands in.
 #[cfg(all(target_os = "macos", feature = "private-tcc"))]
 const PREFLIGHT_HELPER_DEADLINE: Duration = Duration::from_secs(1);
+
+/// Above the deadline of the helper: only a tccd that hangs reaches it.
+const REFUSAL_READ_LIMIT: Duration = Duration::from_secs(2);
 
 // Away from 0/1/2 and from clap's and a panic's codes, so no crash or
 // argument error is ever read as a verdict.
@@ -1056,6 +1099,10 @@ fn tcc_preflight(_service: &str) -> Option<PermState> {
 
 fn audio_capture_preflight() -> Option<PermState> {
     tcc_preflight(TCC_SERVICE_AUDIO_CAPTURE)
+}
+
+fn screen_capture_preflight() -> Option<PermState> {
+    tcc_preflight(TCC_SERVICE_SCREEN_CAPTURE)
 }
 
 /// `TCCAccessRequest(service, NULL, completion)` — the AudioCap / Hyprnote
@@ -1988,6 +2035,48 @@ mod tests {
                 cached
             );
         }
+    }
+
+    #[test]
+    fn only_a_fresh_refusal_without_screen_access_counts_as_refused() {
+        use PermState::{Denied, Granted, Unknown};
+
+        for (in_process, fresh, screen, refused) in [
+            (Some(Denied), Some(Denied), Some(Denied), true),
+            (Some(Unknown), Some(Denied), Some(Unknown), true),
+            (Some(Denied), Some(Denied), None, true),
+            (Some(Denied), Some(Denied), Some(Granted), false),
+            (Some(Denied), Some(Granted), Some(Denied), false),
+            (Some(Denied), Some(Unknown), Some(Denied), false),
+            (Some(Denied), None, Some(Denied), false),
+            (Some(Unknown), Some(Unknown), Some(Unknown), false),
+        ] {
+            assert_eq!(
+                system_audio_refused_with(|| in_process, || fresh, || screen),
+                refused,
+                "in process {in_process:?}, fresh {fresh:?}, screen {screen:?}"
+            );
+        }
+        for in_process in [Some(Granted), None] {
+            assert!(
+                !system_audio_refused_with(
+                    || in_process,
+                    || panic!("{in_process:?} starts no helper"),
+                    || None
+                ),
+                "{in_process:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_permission_read_that_hangs_is_not_a_refusal() {
+        let (_never, wait) = std::sync::mpsc::channel::<()>();
+        assert!(!refused_within(Duration::from_millis(20), move || {
+            let _ = wait.recv();
+            true
+        }));
+        assert!(refused_within(Duration::from_secs(5), || true));
     }
 
     /// AC8: a missing `TCCAccessPreflight` reads as "not determined". It must

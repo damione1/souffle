@@ -9399,7 +9399,7 @@ mod tests {
             Arc::new(std::sync::atomic::AtomicU32::new(0)),
         );
         state.recordings_root = directory.path().join("recordings");
-        state.system_audio_probe = || Err("no tap in a test".into());
+        state.system_audio.mount = || Err("no tap in a test".into());
         *state.machine.lock().unwrap() = souffle_lib::state_machine::AppStateMachine::Ready {
             profile: profile.clone(),
         };

@@ -4179,7 +4179,7 @@ impl AudioCapture {
     }
 
     /// A process tap that is still owned by this session. The system-audio
-    /// *setting* is not enough: a rebuild may have already dropped the tap.
+    /// *request* is not enough: a rebuild may have already dropped the tap.
     /// Ownership, not IOProc liveness — a zombie handle still counts.
     fn tap_is_live(&self) -> bool {
         #[cfg(target_os = "macos")]
