@@ -368,6 +368,22 @@ pub fn upcoming_rows(events: &[CalendarEvent], now: DateTime<Utc>) -> Vec<Upcomi
         .collect()
 }
 
+/// Brings the rows on screen to `now`. A row that did not change is not
+/// written: writing it draws the list again.
+pub fn refresh_upcoming_rows(
+    window: &crate::MainWindow,
+    events: &[CalendarEvent],
+    now: DateTime<Utc>,
+) {
+    use slint::Model;
+    let shown = window.get_upcoming_events();
+    for (index, row) in upcoming_rows(events, now).into_iter().enumerate() {
+        if shown.row_data(index).is_some_and(|current| current != row) {
+            shown.set_row_data(index, row);
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

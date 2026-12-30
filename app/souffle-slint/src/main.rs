@@ -76,6 +76,8 @@ mod translation_tests;
 mod typography;
 #[cfg(test)]
 mod ui_feedback_tests;
+#[cfg(test)]
+mod upcoming_tests;
 mod update_ui;
 mod wake_resume_ui;
 mod window_chrome;
@@ -1066,6 +1068,22 @@ fn load_calendars_if_enabled(
     })
     .expect("slint event loop not running");
 }
+
+/// Today's meetings as last read from the calendar, and the timer that moves
+/// their rows from "up next" to "in progress" to over.
+#[derive(Default)]
+struct Upcoming {
+    events: Rc<RefCell<Vec<CalendarEvent>>>,
+    timer: slint::Timer,
+}
+
+thread_local! {
+    // UI thread only. The timer needs an owner that outlives `wire_callbacks`:
+    // a dropped `slint::Timer` never fires.
+    static UPCOMING: Upcoming = Upcoming::default();
+}
+
+const UPCOMING_REFRESH: Duration = Duration::from_secs(30);
 
 fn apply_upcoming(
     window: &MainWindow,
@@ -4926,8 +4944,7 @@ fn wire_callbacks(
         }
     });
     detail_edit::wire_callbacks(window, tauri_handle.clone(), transcript_state.clone());
-    let upcoming_cache: Rc<RefCell<Vec<CalendarEvent>>> = Rc::new(RefCell::new(Vec::new()));
-    let upcoming_timer: Rc<RefCell<Option<slint::Timer>>> = Rc::new(RefCell::new(None));
+    let upcoming_cache = UPCOMING.with(|upcoming| Rc::clone(&upcoming.events));
 
     // SOU-258: a stop (PTT release, tray, shortcut) that lands while a start
     // is still in flight is replayed once the start settles, not dropped.
@@ -6047,23 +6064,19 @@ fn wire_callbacks(
     {
         let weak = window.as_weak();
         let cache = upcoming_cache.clone();
-        let timer = slint::Timer::default();
-        timer.start(
-            slint::TimerMode::Repeated,
-            Duration::from_secs(30),
-            move || {
-                let Some(window) = weak.upgrade() else {
-                    return;
-                };
-                let events = cache.borrow().clone();
-                if events.is_empty() {
-                    return;
-                }
-                let rows = timeline::upcoming_rows(&events, chrono::Utc::now());
-                window.set_upcoming_events(std::rc::Rc::new(slint::VecModel::from(rows)).into());
-            },
-        );
-        *upcoming_timer.borrow_mut() = Some(timer);
+        UPCOMING.with(|upcoming| {
+            upcoming
+                .timer
+                .start(slint::TimerMode::Repeated, UPCOMING_REFRESH, move || {
+                    if let Some(window) = weak.upgrade() {
+                        timeline::refresh_upcoming_rows(
+                            &window,
+                            &cache.borrow(),
+                            chrono::Utc::now(),
+                        );
+                    }
+                });
+        });
     }
 
     // SOU-188: Settings shell. `settings_state` caches the full `AppSettings`
