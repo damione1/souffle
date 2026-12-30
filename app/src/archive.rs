@@ -1,5 +1,6 @@
 //! Full data archive export: writes every meeting (transcript + JSON), all
-//! dictation history, and a manifest into a dated folder. Called from
+//! dictation history, the text of every audio file, and a manifest into a
+//! dated folder. Called from
 //! `commands::data::export_archive` on a background thread, since walking the
 //! whole meeting history and writing many small files can take a while.
 
@@ -31,6 +32,7 @@ pub struct ArchiveManifest {
     /// that failed to export (see `errors`).
     pub meeting_count: u32,
     pub dictation_count: u32,
+    pub file_count: u32,
     /// Meetings that failed to load/render and were skipped. The archive is
     /// still written for every other meeting; this is not a fatal error.
     pub errors: u32,
@@ -85,11 +87,18 @@ pub fn run_archive_export(
     fs::write(archive_dir.join("dictations.json"), dictations_json)
         .map_err(|e| format!("Write dictations.json: {e}"))?;
 
+    let files = db.list_file_transcripts()?;
+    let files_json =
+        serde_json::to_string_pretty(&files).map_err(|e| format!("Serialize files: {e}"))?;
+    fs::write(archive_dir.join("files.json"), files_json)
+        .map_err(|e| format!("Write files.json: {e}"))?;
+
     let manifest = ArchiveManifest {
         app_version: crate::update_check::current_version(),
         schema_version: crate::db::schema::SCHEMA_VERSION,
         meeting_count: meetings.len() as u32,
         dictation_count: dictation_entries.len() as u32,
+        file_count: files.len() as u32,
         errors,
         exported_at: now,
     };
@@ -271,6 +280,29 @@ mod tests {
         let read_back: Vec<crate::db::dictation::DictationEntry> =
             serde_json::from_str(&dictations).unwrap();
         assert_eq!(read_back, db.list_dictation_entries(i64::MAX).unwrap());
+    }
+
+    /// SOU-435 AC8.
+    #[test]
+    fn export_holds_the_text_of_the_audio_files() {
+        let (db, _db_dir) = test_db();
+        let transcript = crate::db::file_transcripts::FileTranscript {
+            id: "f1".into(),
+            file_name: "Entretien.m4a".into(),
+            duration_seconds: 62.5,
+            text: "Merci d'être venus.".into(),
+            timestamp: "2026-07-01T08:00:00Z".into(),
+        };
+        db.add_file_transcript(&transcript).unwrap();
+
+        let dest = TempDir::new().unwrap();
+        let outcome = run_archive_export(&db, dest.path(), fixed_now(), |_, _| {}).unwrap();
+        assert_eq!(outcome.manifest.file_count, 1);
+        assert_eq!(outcome.manifest.dictation_count, 0);
+        let files = fs::read_to_string(outcome.archive_dir.join("files.json")).unwrap();
+        let exported: Vec<crate::db::file_transcripts::FileTranscript> =
+            serde_json::from_str(&files).unwrap();
+        assert_eq!(exported, [transcript]);
     }
 
     #[test]

@@ -1,6 +1,7 @@
 pub mod compression;
 pub mod dictation;
 pub mod dictionary;
+pub mod file_transcripts;
 pub mod meetings;
 pub mod migrate;
 pub mod schema;
@@ -352,6 +353,13 @@ impl Database {
                         return Ok(());
                     }
                     schema::keep_whisper_in_v24(tx)
+                })?;
+            }
+
+            if current_version < 25 {
+                migration_step(&mut conn, 25, |tx| {
+                    tx.execute_batch(&schema::create_file_transcripts())
+                        .map_err(|e| format!("Schema migration v25 (file transcripts): {e}"))
                 })?;
             }
             info!("Schema migration complete");

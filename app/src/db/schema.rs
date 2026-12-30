@@ -1,11 +1,14 @@
 use souffle_schema::sql::{
     column::{
-        CONFIDENCE, CONTENT, DURATION_SECONDS, EDITED_TRANSCRIPT, END_TIME, ENDED_AT, ID, IS_FINAL,
-        LANGUAGE, MEETING_ID, RECORDING_SESSIONS, SORT_ORDER, SOURCE_ID, SOURCE_TYPE, START_TIME,
-        STARTED_AT, SUMMARY, SUMMARY_GENERATED_AT, SUMMARY_IS_STALE, SUMMARY_MODEL, TEXT,
-        TIMESTAMP, TITLE, TRANSCRIPTION_PROFILE, VERSION,
+        CONFIDENCE, CONTENT, DURATION_SECONDS, EDITED_TRANSCRIPT, END_TIME, ENDED_AT, FILE_NAME,
+        ID, IS_FINAL, LANGUAGE, MEETING_ID, RECORDING_SESSIONS, SORT_ORDER, SOURCE_ID, SOURCE_TYPE,
+        START_TIME, STARTED_AT, SUMMARY, SUMMARY_GENERATED_AT, SUMMARY_IS_STALE, SUMMARY_MODEL,
+        TEXT, TIMESTAMP, TITLE, TRANSCRIPTION_PROFILE, VERSION,
     },
-    table::{DICTATION_ENTRIES, MEETINGS, SCHEMA_VERSION as VERSION_TABLE, SEGMENTS, TEXT_SEARCH},
+    table::{
+        DICTATION_ENTRIES, FILE_TRANSCRIPTS, MEETINGS, SCHEMA_VERSION as VERSION_TABLE, SEGMENTS,
+        TEXT_SEARCH,
+    },
 };
 
 use chrono::{DateTime, Utc};
@@ -96,6 +99,21 @@ pub fn create_dictation_entries() -> String {
         "
     CREATE TABLE IF NOT EXISTS {DICTATION_ENTRIES} (
         {ID} TEXT PRIMARY KEY,
+        {TEXT} TEXT NOT NULL,
+        {TIMESTAMP} TEXT NOT NULL
+    );
+"
+    )
+}
+
+/// The text of the audio files the user had transcribed. The audio is not kept.
+pub fn create_file_transcripts() -> String {
+    format!(
+        "
+    CREATE TABLE IF NOT EXISTS {FILE_TRANSCRIPTS} (
+        {ID} TEXT PRIMARY KEY,
+        {FILE_NAME} TEXT NOT NULL,
+        {DURATION_SECONDS} REAL NOT NULL,
         {TEXT} TEXT NOT NULL,
         {TIMESTAMP} TEXT NOT NULL
     );
@@ -1650,6 +1668,11 @@ mod tests {
             "PRAGMA user_version = 0; UPDATE schema_version SET version = 23",
             "SELECT COUNT(*) FROM settings WHERE key='transcription_engine_id' AND value='\"whisper\"'",
         ),
+        (
+            25,
+            "",
+            "SELECT COUNT(*) FROM pragma_table_info('file_transcripts')",
+        ),
     ];
 
     /// Makes the step to `version` fail once all its changes are written.
@@ -1791,6 +1814,63 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[test]
+    fn a_v24_history_is_unchanged_and_takes_audio_files() {
+        let dir = TempDir::new().unwrap();
+        let path = dir.path().join("test.db");
+        let history = |db: &Database| {
+            let read = |text: &str| {
+                let found = db.search_text(text, 10).unwrap();
+                found
+                    .into_iter()
+                    .map(|hit| hit.source_id)
+                    .collect::<Vec<_>>()
+            };
+            (
+                serde_json::to_value(db.load_meeting("m1").unwrap()).unwrap(),
+                format!("{:?}", db.list_dictation_entries(10).unwrap()),
+                read("segment"),
+                read("fournisseur"),
+                db.get_all_settings().unwrap(),
+            )
+        };
+        let before = {
+            let db = Database::open(&path).unwrap();
+            db.save_meeting(&crate::test_helpers::fixtures::sample_meeting("m1"))
+                .unwrap();
+            db.add_dictation_entry("d1", "relancer le fournisseur", "2026-12-01T09:00:00Z")
+                .unwrap();
+            let before = history(&db);
+            db.conn
+                .lock()
+                .unwrap()
+                .execute_batch(
+                    "DROP TABLE file_transcripts; UPDATE schema_version SET version = 24;
+                     PRAGMA user_version = 24;",
+                )
+                .unwrap();
+            before
+        };
+        assert_eq!((before.2.len(), before.3.len()), (1, 1));
+
+        let db = Database::open(&path).unwrap();
+        assert_eq!(
+            stored_version(&db.conn.lock().unwrap()),
+            super::SCHEMA_VERSION
+        );
+        assert_eq!(history(&db), before);
+        db.add_file_transcript(&crate::db::file_transcripts::FileTranscript {
+            id: "f1".into(),
+            file_name: "Entretien.m4a".into(),
+            duration_seconds: 61.0,
+            text: "bonjour".into(),
+            timestamp: "2026-12-02T09:00:00Z".into(),
+        })
+        .unwrap();
+        assert_eq!(db.list_file_transcripts().unwrap().len(), 1);
+        assert_eq!(history(&db), before);
     }
 
     // SOU-427 AC6: what v23 ran on, including what it made of missing,
