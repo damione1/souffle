@@ -61,7 +61,7 @@
           "table": [
             [
               "Micrófono",
-              "Graba tu voz para poder transcribirla. Hace falta para todo."
+              "Graba tu voz para poder transcribirla. Hace falta para dictar y para grabar una reunión."
             ],
             [
               "Audio del sistema",
@@ -472,7 +472,7 @@
           "table": [
             [
               "<code>souffle.db</code>",
-              "SQLite: reuniones, transcripciones, notas, resúmenes, historial de dictados, diccionario personalizado y ajustes."
+              "SQLite: reuniones, transcripciones, notas, resúmenes, historial de dictados, texto de tus archivos de audio, diccionario personalizado y ajustes."
             ],
             [
               "<code>models/</code>",
@@ -788,7 +788,7 @@
             ],
             [
               "<code>6</code> <code>busy</code>",
-              "Soufflé ya está grabando."
+              "Soufflé ya está grabando o transcribiendo un archivo de audio."
             ],
             [
               "<code>7</code> <code>cancelled</code>",
@@ -1036,7 +1036,7 @@
       "icon": "target",
       "blocks": [
         {
-          "p": "<code>AppStateMachine</code> (<code>app/src/state_machine.rs</code>) es la única autoridad sobre lo que hace la app: inactiva, descargando, cargando, lista, grabando un dictado o una reunión, deteniéndose o en error. Nada más guarda su propia copia. Cuando cambia, la interfaz vuelve a leer una instantánea, y los comandos la consultan antes de iniciar o detener nada."
+          "p": "<code>AppStateMachine</code> (<code>app/src/state_machine.rs</code>) es la única autoridad sobre lo que hace la app: inactiva, descargando, cargando, lista, grabando un dictado o una reunión, transcribiendo un archivo, deteniéndose o en error. Nada más guarda su propia copia. Cuando cambia, la interfaz vuelve a leer una instantánea, y los comandos la consultan antes de iniciar o detener nada."
         }
       ]
     },
@@ -1332,6 +1332,61 @@
           "p": "El servidor MCP y la línea de comandos tienen ahora <a href=\"/es/docs/mcp-and-command-line/\">su propia guía</a>. El servidor no hace conexiones de red propias, pero el cliente que conectes puede enviar lo que lee a su propio proveedor de IA."
         }
       ]
+    },
+    {
+      "id": "files",
+      "h": "Iniciar una transcripción",
+      "blocks": [
+        {
+          "p": "En Inicio, haz clic en <em>Transcribir un archivo</em>. Se abre una ventana: suelta en ella un archivo de audio o haz clic en la zona para elegir uno en la ventana de archivos de macOS. Si sueltas un archivo en Inicio con esta ventana cerrada, no pasa nada. Si sueltas varios, Soufflé toma el primero."
+        },
+        {
+          "table": [
+            [
+              "Formatos",
+              "WAV, M4A y MP3."
+            ],
+            [
+              "Modelo de voz",
+              "El que está seleccionado en Ajustes → Transcripción, ya descargado. De él dependen los idiomas que se entienden."
+            ],
+            [
+              "Tu archivo",
+              "Se lee en este Mac y nunca se modifica. Soufflé no guarda ninguna copia de su audio."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "files-progress",
+      "h": "Mientras se transcribe",
+      "blocks": [
+        {
+          "p": "La ventana muestra el progreso. Puedes cerrarla: el progreso y un botón para cancelar siguen en Inicio."
+        },
+        {
+          "p": "Nada más puede grabar hasta que termine. El dictado, las reuniones y los botones de inicio de los eventos del calendario no están disponibles, y el atajo de dictado responde con un mensaje. Tampoco puedes cambiar el modelo de voz ni instalar una actualización. A la inversa, un archivo no puede empezar durante un dictado o una reunión."
+        },
+        {
+          "p": "<em>Cancelar la transcripción</em> la detiene y no guarda nada. Salir de Soufflé antes del final hace lo mismo: tu archivo sigue intacto, empieza de nuevo cuando quieras."
+        }
+      ]
+    },
+    {
+      "id": "files-text",
+      "h": "Dónde queda el texto",
+      "blocks": [
+        {
+          "p": "Al terminar, la ventana se cierra y el texto se abre en el historial, en Inicio, con el nombre del archivo y su duración. Si una búsqueda o un filtro lo oculta, la tarjeta de Inicio dice <em>El texto está listo. Haz clic para verlo.</em> Si el archivo no contiene voz, no se guarda nada."
+        },
+        {
+          "p": "Tu diccionario corrige el texto cuando Corrección con diccionario está activada. Los titubeos en inglés y francés, como “uh” y “euh”, se quitan cuando Eliminación de titubeos está activada. El texto no se reescribe, los textos rápidos no se aplican y no se pega nada en otra app: usa <em>Copiar</em> en su fila. Las voces no se separan en Yo y Otros como en una reunión."
+        },
+        {
+          "p": "La búsqueda lo encuentra por nombre de archivo y por contenido, y el filtro <em>Archivos</em> muestra solo los archivos. Forma parte del historial que se exporta desde Ajustes → Sistema → Datos. El servidor MCP no lo lee."
+        }
+      ]
     }
   ],
   "startHere": "¿Aún no conoces Soufflé?",
@@ -1342,7 +1397,7 @@
   "quickStart": "Empieza aquí",
   "nextSteps": "Próximos pasos",
   "updated": "Actualizado",
-  "updatedDate": "22 de diciembre de 2026",
+  "updatedDate": "29 de diciembre de 2026",
   "readGuide": "Guía:",
   "experimental": "Experimental"
 }

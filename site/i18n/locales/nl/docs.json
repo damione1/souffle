@@ -61,7 +61,7 @@
           "table": [
             [
               "Microfoon",
-              "Neemt je stem op om die te transcriberen. Overal voor nodig."
+              "Neemt je stem op om die te transcriberen. Nodig om te dicteren en om een vergadering op te nemen."
             ],
             [
               "Systeemaudio",
@@ -472,7 +472,7 @@
           "table": [
             [
               "<code>souffle.db</code>",
-              "SQLite: vergaderingen, transcripten, notities, samenvattingen, dicteergeschiedenis, de persoonlijke woordenlijst en je instellingen."
+              "SQLite: vergaderingen, transcripten, notities, samenvattingen, dicteergeschiedenis, de tekst van je audiobestanden, de persoonlijke woordenlijst en je instellingen."
             ],
             [
               "<code>models/</code>",
@@ -788,7 +788,7 @@
             ],
             [
               "<code>6</code> <code>busy</code>",
-              "Soufflé neemt al op."
+              "Soufflé neemt al op of transcribeert een audiobestand."
             ],
             [
               "<code>7</code> <code>cancelled</code>",
@@ -1036,7 +1036,7 @@
       "icon": "target",
       "blocks": [
         {
-          "p": "<code>AppStateMachine</code> (<code>app/src/state_machine.rs</code>) bepaalt als enige wat de app doet: inactief, downloaden, laden, gereed, een dictaat of vergadering opnemen, stoppen, of een fout. Niets anders houdt een eigen kopie bij. Als de toestand verandert, leest de interface opnieuw een momentopname, en commando’s controleren die voordat ze iets starten of stoppen."
+          "p": "<code>AppStateMachine</code> (<code>app/src/state_machine.rs</code>) bepaalt als enige wat de app doet: inactief, downloaden, laden, gereed, een dictaat of vergadering opnemen, een bestand transcriberen, stoppen, of een fout. Niets anders houdt een eigen kopie bij. Als de toestand verandert, leest de interface opnieuw een momentopname, en commando’s controleren die voordat ze iets starten of stoppen."
         }
       ]
     },
@@ -1332,6 +1332,61 @@
           "p": "De MCP-server en de opdrachtregel hebben nu <a href=\"/nl/docs/mcp-and-command-line/\">een eigen handleiding</a>. De server maakt zelf geen netwerkverbinding, maar de client die je verbindt, kan wat die leest naar de eigen AI-aanbieder sturen."
         }
       ]
+    },
+    {
+      "id": "files",
+      "h": "Een transcriptie starten",
+      "blocks": [
+        {
+          "p": "Klik op het startscherm op <em>Transcribeer een bestand</em>. Er opent een venster: zet er een audiobestand in neer, of klik op het vlak om er een te kiezen in het bestandsvenster van macOS. Een bestand dat je op het startscherm neerzet terwijl dit venster dicht is, doet niets. Zet je er meerdere neer, dan neemt Soufflé het eerste."
+        },
+        {
+          "table": [
+            [
+              "Formaten",
+              "WAV, M4A en MP3."
+            ],
+            [
+              "Spraakmodel",
+              "Het model dat is geselecteerd in Instellingen → Transcriptie en al is gedownload. Het bepaalt welke talen worden verstaan."
+            ],
+            [
+              "Je bestand",
+              "Het wordt op deze Mac gelezen en nooit gewijzigd. Soufflé bewaart geen kopie van de audio."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "files-progress",
+      "h": "Tijdens de transcriptie",
+      "blocks": [
+        {
+          "p": "Het venster toont de voortgang. Je kunt het sluiten: de voortgang en een knop om te annuleren blijven op het startscherm."
+        },
+        {
+          "p": "Tot het einde kan er niets anders worden opgenomen. Dicteren, vergaderingen en de startknoppen van agenda-activiteiten zijn niet beschikbaar, en de dicteersneltoets geeft een melding. Je kunt ook niet van spraakmodel wisselen of een update installeren. Omgekeerd kan een bestand niet starten tijdens een dictaat of een vergadering."
+        },
+        {
+          "p": "<em>Annuleer transcriptie</em> stopt het en bewaart niets. Soufflé eerder afsluiten heeft hetzelfde effect: je bestand is intact, begin opnieuw wanneer je wilt."
+        }
+      ]
+    },
+    {
+      "id": "files-text",
+      "h": "Waar de tekst komt",
+      "blocks": [
+        {
+          "p": "Aan het einde sluit het venster en opent de tekst in de geschiedenis op het startscherm, met de naam en de duur van het bestand. Als een zoekopdracht of filter de tekst verbergt, staat er op de kaart op het startscherm <em>De tekst is klaar. Klik om hem te tonen.</em> Als het bestand geen spraak bevat, wordt er niets bewaard."
+        },
+        {
+          "p": "Je woordenlijst verbetert de tekst als Correctie met woordenlijst aanstaat. Engelse en Franse aarzelingen, zoals “uh” en “euh”, worden verwijderd als Aarzelingen verwijderen aanstaat. De tekst wordt niet herschreven, spraakfragmenten werken hier niet, en er wordt niets in een andere app geplakt: gebruik <em>Kopieer</em> op de regel. De stemmen worden niet gescheiden in Ik en Anderen zoals bij een vergadering."
+        },
+        {
+          "p": "De zoekfunctie vindt de tekst op bestandsnaam en op inhoud, en het filter <em>Bestanden</em> toont alleen bestanden. De tekst zit in het archief dat je exporteert via Instellingen → Systeem → Gegevens. De MCP-server leest die niet."
+        }
+      ]
     }
   ],
   "startHere": "Nieuw bij Soufflé?",
@@ -1342,7 +1397,7 @@
   "quickStart": "Begin hier",
   "nextSteps": "Volgende stappen",
   "updated": "Bijgewerkt",
-  "updatedDate": "22 december 2026",
+  "updatedDate": "29 december 2026",
   "readGuide": "Handleiding:",
   "experimental": "Experimenteel"
 }

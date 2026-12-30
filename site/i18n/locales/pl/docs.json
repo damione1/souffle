@@ -61,7 +61,7 @@
           "table": [
             [
               "Mikrofon",
-              "Nagrywa Twój głos do transkrypcji. Potrzebny do wszystkiego."
+              "Nagrywa Twój głos do transkrypcji. Potrzebny do dyktowania i do nagrywania spotkań."
             ],
             [
               "Dźwięk systemowy",
@@ -472,7 +472,7 @@
           "table": [
             [
               "<code>souffle.db</code>",
-              "SQLite: spotkania, transkrypcje, notatki, podsumowania, historia dyktowania, własny słownik i ustawienia."
+              "SQLite: spotkania, transkrypcje, notatki, podsumowania, historia dyktowania, tekst Twoich plików audio, własny słownik i ustawienia."
             ],
             [
               "<code>models/</code>",
@@ -788,7 +788,7 @@
             ],
             [
               "<code>6</code> <code>busy</code>",
-              "Soufflé już nagrywa."
+              "Soufflé już nagrywa lub transkrybuje plik audio."
             ],
             [
               "<code>7</code> <code>cancelled</code>",
@@ -1036,7 +1036,7 @@
       "icon": "target",
       "blocks": [
         {
-          "p": "<code>AppStateMachine</code> (<code>app/src/state_machine.rs</code>) jako jedyna określa, co robi aplikacja: bezczynność, pobieranie, ładowanie, gotowość, nagrywanie dyktowania lub spotkania, zatrzymywanie albo błąd. Nic innego nie trzyma własnej kopii. Po każdej zmianie interfejs ponownie odczytuje migawkę stanu, a polecenia sprawdzają ją, zanim cokolwiek rozpoczną lub zatrzymają."
+          "p": "<code>AppStateMachine</code> (<code>app/src/state_machine.rs</code>) jako jedyna określa, co robi aplikacja: bezczynność, pobieranie, ładowanie, gotowość, nagrywanie dyktowania lub spotkania, transkrypcja pliku, zatrzymywanie albo błąd. Nic innego nie trzyma własnej kopii. Po każdej zmianie interfejs ponownie odczytuje migawkę stanu, a polecenia sprawdzają ją, zanim cokolwiek rozpoczną lub zatrzymają."
         }
       ]
     },
@@ -1332,6 +1332,61 @@
           "p": "Serwer MCP i wiersz poleceń mają teraz <a href=\"/pl/docs/mcp-and-command-line/\">osobny poradnik</a>. Sam serwer nie nawiązuje połączeń sieciowych, ale podłączony klient może wysyłać odczytane dane do własnego dostawcy AI."
         }
       ]
+    },
+    {
+      "id": "files",
+      "h": "Rozpoczynanie transkrypcji",
+      "blocks": [
+        {
+          "p": "Na ekranie głównym kliknij <em>Transkrybuj plik</em>. Otworzy się okno: upuść w nim plik audio albo kliknij pole, aby wybrać plik w oknie systemu macOS. Plik upuszczony na ekranie głównym, gdy to okno jest zamknięte, niczego nie uruchamia. Jeśli upuścisz kilka plików, Soufflé weźmie pierwszy."
+        },
+        {
+          "table": [
+            [
+              "Formaty",
+              "WAV, M4A i MP3."
+            ],
+            [
+              "Model mowy",
+              "Wybrany w sekcji Ustawienia → Transkrypcja i już pobrany. Od niego zależy, które języki są rozumiane."
+            ],
+            [
+              "Twój plik",
+              "Jest odczytywany na tym Macu i nigdy nie jest zmieniany. Soufflé nie przechowuje kopii jego dźwięku."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "files-progress",
+      "h": "W trakcie transkrypcji",
+      "blocks": [
+        {
+          "p": "Okno pokazuje postęp. Możesz je zamknąć: postęp i przycisk anulowania zostają na ekranie głównym."
+        },
+        {
+          "p": "Do końca nic innego nie może nagrywać. Dyktowanie, spotkania i przyciski startu przy wydarzeniach z kalendarza są niedostępne, a skrót dyktowania odpowiada komunikatem. Nie można też zmienić modelu mowy ani zainstalować aktualizacji. I odwrotnie: transkrypcja pliku nie ruszy podczas dyktowania ani spotkania."
+        },
+        {
+          "p": "<em>Anuluj transkrypcję</em> zatrzymuje ją i niczego nie zapisuje. Zamknięcie Soufflé przed końcem działa tak samo: plik pozostaje nienaruszony, zacznij od nowa, kiedy chcesz."
+        }
+      ]
+    },
+    {
+      "id": "files-text",
+      "h": "Gdzie trafia tekst",
+      "blocks": [
+        {
+          "p": "Na koniec okno się zamyka, a tekst otwiera się w historii na ekranie głównym, z nazwą pliku i czasem trwania. Jeśli ukrywa go wyszukiwanie lub filtr, karta na ekranie głównym pokazuje <em>Tekst jest gotowy. Kliknij, aby go pokazać.</em> Jeśli w pliku nie ma mowy, nic się nie zapisuje."
+        },
+        {
+          "p": "Twój słownik poprawia tekst, gdy włączona jest opcja „Poprawki ze słownika”. Angielskie i francuskie wtrącenia, takie jak „uh” i „euh”, są usuwane, gdy włączona jest opcja „Usuwanie wtrąceń”. Tekst nie jest przeredagowywany, wstawki głosowe nie działają i nic nie jest wklejane do innej aplikacji: użyj <em>Kopiuj</em> w jego wierszu. Głosy nie są rozdzielane na Ja i Inni jak podczas spotkania."
+        },
+        {
+          "p": "Wyszukiwanie znajduje go po nazwie pliku i po treści, a filtr <em>Pliki</em> pokazuje tylko pliki. Tekst wchodzi w skład archiwum eksportowanego w sekcji Ustawienia → System → Dane. Serwer MCP go nie odczytuje."
+        }
+      ]
     }
   ],
   "startHere": "Pierwszy raz z Soufflé?",
@@ -1342,7 +1397,7 @@
   "quickStart": "Zacznij tutaj",
   "nextSteps": "Co dalej",
   "updated": "Aktualizacja:",
-  "updatedDate": "22 grudnia 2026",
+  "updatedDate": "29 grudnia 2026",
   "readGuide": "Poradnik:",
   "experimental": "Eksperymentalne"
 }
