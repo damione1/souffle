@@ -88,6 +88,7 @@ pub fn populate(window: &MainWindow, settings: &AppSettings) {
     window.set_settings_filler_removal(settings.filler_removal);
     window.set_settings_dictionary_correction(settings.dictionary_correction);
 
+    crate::media_pause_ui::populate(window, settings);
     crate::compression_ui::populate_settings(window, settings);
     let bounds = SettingsOptions::current();
     window.set_settings_paste_delay_min(bounds.paste_delay_ms_min as i32);

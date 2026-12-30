@@ -14,7 +14,7 @@ use std::ffi::c_void;
 use std::ptr::NonNull;
 
 use objc2_core_audio::{
-    AudioObjectGetPropertyData, AudioObjectID, AudioObjectPropertyAddress,
+    AudioObjectGetPropertyData, AudioObjectHasProperty, AudioObjectID, AudioObjectPropertyAddress,
     kAudioDevicePropertyDataSource, kAudioDevicePropertyDeviceUID, kAudioDevicePropertyMute,
     kAudioDevicePropertyTransportType, kAudioDevicePropertyVolumeScalar,
     kAudioDeviceTransportTypeBuiltIn, kAudioHardwarePropertyDefaultOutputDevice,
@@ -98,29 +98,40 @@ fn output_address(selector: u32) -> AudioObjectPropertyAddress {
 /// Whether the default output device routes to the built-in speakers rather
 /// than headphones or an external device. Built-in transport covers both
 /// the speakers and the headphone jack; the data source ('ispk' vs 'hdpn')
-/// tells them apart. If the device doesn't report one, assume speakers.
-fn output_is_builtin_speakers(device: AudioObjectID) -> bool {
+/// tells them apart. If the device doesn't have one, assume speakers. `None`
+/// when it has one that can't be read.
+fn output_is_builtin_speakers(device: AudioObjectID) -> Result<Option<bool>, String> {
     let mut transport: u32 = 0;
-    if get_property(
+    get_property(
         device,
         global_address(kAudioDevicePropertyTransportType),
         &mut transport,
-    )
-    .is_err()
-        || transport != kAudioDeviceTransportTypeBuiltIn
-    {
-        return false;
+    )?;
+    if transport != kAudioDeviceTransportTypeBuiltIn {
+        return Ok(Some(false));
     }
 
+    let mut address = output_address(kAudioDevicePropertyDataSource);
     let mut source: u32 = 0;
-    match get_property(
-        device,
-        output_address(kAudioDevicePropertyDataSource),
-        &mut source,
-    ) {
-        Ok(()) => source == DATA_SOURCE_INTERNAL_SPEAKER,
-        Err(_) => true,
+    let read = get_property(device, address, &mut source).map(|()| source);
+    Ok(is_internal_speaker(read.ok(), || unsafe {
+        AudioObjectHasProperty(device, NonNull::from(&mut address))
+    }))
+}
+
+fn is_internal_speaker(source: Option<u32>, has_source: impl FnOnce() -> bool) -> Option<bool> {
+    match source {
+        Some(source) => Some(source == DATA_SOURCE_INTERNAL_SPEAKER),
+        None => (!has_source()).then_some(true),
     }
+}
+
+/// `None` when the output cannot be read.
+pub(crate) fn plays_on_builtin_speakers() -> Option<bool> {
+    default_output_device()
+        .and_then(output_is_builtin_speakers)
+        .ok()
+        .flatten()
 }
 
 /// Whether the default output device is muted. Treated as not muted if the
@@ -180,7 +191,8 @@ pub fn output_can_leak_into_mic() -> bool {
         return false;
     };
 
-    let is_speakers = output_is_builtin_speakers(device);
+    let is_speakers =
+        output_is_builtin_speakers(device).is_ok_and(|speakers| speakers.unwrap_or(true));
     if !is_speakers {
         return false;
     }
@@ -190,7 +202,29 @@ pub fn output_can_leak_into_mic() -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::can_leak;
+    use super::{
+        DATA_SOURCE_INTERNAL_SPEAKER, can_leak, is_internal_speaker, output_is_builtin_speakers,
+    };
+
+    /// SOU-440 AC11: not the same as an output that is not the speakers.
+    #[test]
+    fn an_output_that_cannot_be_read_is_an_error() {
+        assert!(output_is_builtin_speakers(0).is_err());
+    }
+
+    /// SOU-440 AC11.
+    #[test]
+    fn only_a_device_without_a_data_source_is_assumed_to_be_the_speakers() {
+        let headphones = u32::from_be_bytes(*b"hdpn");
+        for (source, has_one, speakers) in [
+            (Some(DATA_SOURCE_INTERNAL_SPEAKER), true, Some(true)),
+            (Some(headphones), true, Some(false)),
+            (None, false, Some(true)),
+            (None, true, None),
+        ] {
+            assert_eq!(is_internal_speaker(source, || has_one), speakers);
+        }
+    }
 
     #[test]
     fn speakers_unmuted_audible_can_leak() {

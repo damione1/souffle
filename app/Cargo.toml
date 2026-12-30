@@ -179,7 +179,7 @@ image = { version = "0.25", default-features = false, features = ["png"] }
 accessibility-sys = "0.2"
 
 [features]
-default = ["private-tcc"]
+default = ["private-tcc", "private-media"]
 # Shared capture implementation alone never changes the app's backend.
 native-voice = ["dep:objc2-avf-audio"]
 # Explicit experimental build only; dictation keeps CPAL.
@@ -199,6 +199,11 @@ test-support = []
 # mounting a short-lived tap, which answers the same question by doing the
 # thing.
 private-tcc = []
+
+# Pausing what plays (`src/media_pause`) goes through MediaRemote, a private
+# framework Apple can close further. Off means the setting is not shown and
+# nothing is ever paused.
+private-media = []
 
 [dev-dependencies]
 tempfile = "3"

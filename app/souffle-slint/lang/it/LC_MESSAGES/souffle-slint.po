@@ -1977,6 +1977,24 @@ msgstr "Correzione con dizionario"
 msgid "settings.audio.dictionaryCorrectionHint"
 msgstr "Applica automaticamente le correzioni del dizionario personale."
 
+#: ui/components/settings/audio_section.slint:125
+#: ui/components/settings/audio_section.slint:133
+msgid "settings.audio.pauseMedia"
+msgstr "Metti in pausa la riproduzione durante la dettatura"
+
+#: ui/components/settings/audio_section.slint:126
+msgid "settings.audio.pauseMediaHint"
+msgstr "La musica o il video riprende dopo la dettatura, a meno che tu li abbia toccati o che un'altra app stia usando il microfono."
+
+#: ui/components/settings/audio_section.slint:145
+#: ui/components/settings/audio_section.slint:153
+msgid "settings.audio.pauseMediaMeetings"
+msgstr "Anche all'inizio di una riunione"
+
+#: ui/components/settings/audio_section.slint:146
+msgid "settings.audio.pauseMediaMeetingsHint"
+msgstr "La riproduzione riprende dopo la riunione, a meno che la sua app stia usando il microfono. Anche un video o un webinar che vuoi registrare verrebbe messo in pausa."
+
 #: ui/components/settings/audio_section.slint:123
 #: ui/components/settings/audio_section.slint:127
 msgid "settings.audio.closedLidMicrophone"

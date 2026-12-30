@@ -90,6 +90,9 @@ export component SettingsView inherits KitAppShell {
     in property <bool> meeting-autostop-enabled;
     in property <bool> filler-removal;
     in property <bool> dictionary-correction;
+    in property <bool> pause-media-supported;
+    in property <bool> pause-media-during-dictation;
+    in property <bool> pause-media-during-meetings;
     in property <DataStats> data-stats;
     in property <AudioRetention> meeting-audio-retention;
     in property <bool> data-exporting;
@@ -239,6 +242,8 @@ export component SettingsView inherits KitAppShell {
     callback meeting-autostop-enabled-changed(bool);
     callback filler-removal-changed(bool);
     callback dictionary-correction-changed(bool);
+    callback pause-media-during-dictation-changed(bool);
+    callback pause-media-during-meetings-changed(bool);
     callback meeting-audio-retention-changed(AudioRetention);
     callback data-export-requested();
     callback data-reveal-requested();
@@ -569,11 +574,16 @@ export component SettingsView inherits KitAppShell {
                                     meeting-autostop-enabled: root.meeting-autostop-enabled;
                                     filler-removal: root.filler-removal;
                                     dictionary-correction: root.dictionary-correction;
+                                    pause-media-supported: root.pause-media-supported;
+                                    pause-media-during-dictation: root.pause-media-during-dictation;
+                                    pause-media-during-meetings: root.pause-media-during-meetings;
                                     clamshell-device-changed(value) => { root.clamshell-device-changed(value); }
                                     capture-system-audio-changed(value) => { root.capture-system-audio-changed(value); }
                                     meeting-autostop-enabled-changed(value) => { root.meeting-autostop-enabled-changed(value); }
                                     filler-removal-changed(value) => { root.filler-removal-changed(value); }
                                     dictionary-correction-changed(value) => { root.dictionary-correction-changed(value); }
+                                    pause-media-during-dictation-changed(value) => { root.pause-media-during-dictation-changed(value); }
+                                    pause-media-during-meetings-changed(value) => { root.pause-media-during-meetings-changed(value); }
                                 }
                         }
 

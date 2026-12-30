@@ -116,6 +116,9 @@
         },
         {
           "p": "Optional start and stop sounds confirm the shortcut landed."
+        },
+        {
+          "p": "<strong>Pause what plays while you dictate</strong>, in Settings → Audio, is off by default. When a dictation starts, it pauses the music or video that plays, unless another app is using the microphone. One second after the end, it checks again: the media resumes only if you have not touched it, if no other app is using the microphone, and if the sound has not moved to the speakers of the Mac. <strong>Also when a meeting starts</strong> does the same for a meeting, unless the app that plays is using the microphone when it starts or ends. A video or webinar you want to record would be paused too. Both need macOS 14.4 or later."
         }
       ]
     },

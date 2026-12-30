@@ -32,6 +32,7 @@ mod lists_ui;
 mod live_edit;
 mod lost_session_ui;
 mod markdown;
+mod media_pause_ui;
 mod meeting_idle_ui;
 mod mic_stall_ui;
 mod microphone_list;
@@ -6820,6 +6821,8 @@ fn wire_callbacks(
             window.set_settings_dictionary_correction(enabled);
         }
     });
+
+    media_pause_ui::install(window, &settings_io);
 
     let weak = window.as_weak();
     let settings_state_for_move = settings_state.clone();

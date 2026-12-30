@@ -304,6 +304,9 @@ export component MainWindow inherits Window {
     in property <bool> settings-meeting-autostop-enabled;
     in property <bool> settings-filler-removal;
     in property <bool> settings-dictionary-correction;
+    in property <bool> settings-pause-media-supported;
+    in property <bool> settings-pause-media-during-dictation;
+    in property <bool> settings-pause-media-during-meetings;
     in property <DataStats> settings-data-stats;
     in property <AudioRetention> settings-meeting-audio-retention;
     in property <bool> settings-data-exporting;
@@ -488,6 +491,8 @@ export component MainWindow inherits Window {
     callback settings-meeting-autostop-enabled-changed(bool);
     callback settings-filler-removal-changed(bool);
     callback settings-dictionary-correction-changed(bool);
+    callback settings-pause-media-during-dictation-changed(bool);
+    callback settings-pause-media-during-meetings-changed(bool);
     callback settings-meeting-audio-retention-changed(AudioRetention);
     callback settings-data-export-requested();
     callback settings-data-reveal-requested();
@@ -1071,6 +1076,9 @@ export component MainWindow inherits Window {
                 meeting-autostop-enabled: root.settings-meeting-autostop-enabled;
                 filler-removal: root.settings-filler-removal;
                 dictionary-correction: root.settings-dictionary-correction;
+                pause-media-supported: root.settings-pause-media-supported;
+                pause-media-during-dictation: root.settings-pause-media-during-dictation;
+                pause-media-during-meetings: root.settings-pause-media-during-meetings;
                 data-stats: root.settings-data-stats;
                 meeting-audio-retention: root.settings-meeting-audio-retention;
                 data-exporting: root.settings-data-exporting;
@@ -1226,6 +1234,8 @@ export component MainWindow inherits Window {
                 meeting-autostop-enabled-changed(value) => { root.settings-meeting-autostop-enabled-changed(value); }
                 filler-removal-changed(value) => { root.settings-filler-removal-changed(value); }
                 dictionary-correction-changed(value) => { root.settings-dictionary-correction-changed(value); }
+                pause-media-during-dictation-changed(value) => { root.settings-pause-media-during-dictation-changed(value); }
+                pause-media-during-meetings-changed(value) => { root.settings-pause-media-during-meetings-changed(value); }
                 meeting-audio-retention-changed(value) => { root.settings-meeting-audio-retention-changed(value); }
                 data-export-requested => { root.settings-data-export-requested(); }
                 data-reveal-requested => { root.settings-data-reveal-requested(); }

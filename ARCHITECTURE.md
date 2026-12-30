@@ -1,6 +1,6 @@
 # Architecture
 
-Soufflé is a macOS app for Apple Silicon written in Rust, with a native [Slint](https://slint.dev/) interface and a small amount of Swift for the floating recording overlay, Apple Speech and Apple Intelligence. Everything runs in one process except the read-only MCP sidecar and the [Apple Intelligence helpers](#apple-intelligence-helpers).
+Soufflé is a macOS app for Apple Silicon written in Rust, with a native [Slint](https://slint.dev/) interface and a small amount of Swift for the floating recording overlay, Apple Speech and Apple Intelligence. Everything runs in one process except the read-only MCP sidecar, the [Apple Intelligence helpers](#apple-intelligence-helpers) and the process that [holds a media pause](#pausing-what-plays).
 
 This document describes the parts that are expensive to rediscover: who owns what, which thread does what, and the rules that keep the app from freezing or losing a transcript. It names files and symbols, never line numbers. For how to build and check a change, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
@@ -35,6 +35,7 @@ The backend does not know about Slint. The UI calls backend functions directly (
 | `session` | What a recording session does below its commands: the capture and engine start and stop sequences, the per-segment callbacks, the stop a system sleep asks for. |
 | `system_sleep` | Counts the Mac's sleeps, so a dictation that lived through one offers its text instead of pasting it. |
 | `next_dictation` | The one dictation asked for while the previous one is still ending: the interface starts it as soon as it can, and a release, Escape, a sleep or a quit forgets it. |
+| `media_pause` | Pauses the music or video that plays during a dictation or from the start of a meeting, and gives it back. Off by default. |
 | `db` | SQLite access: schema, migrations, meetings, dictation, search. |
 | `summary` | Local summaries and compaction (experimental). |
 | `dictation_client` | Dictations another program asks for over the local socket: the JSON-RPC messages, the permission, the connections, and the `souffle --dictate` command. |
@@ -63,6 +64,7 @@ grep -rhoE '\.name\("[a-z-]+"' app/src app/souffle-slint/src | sort -u
 | `single-instance-client` | `native/single_instance.rs` | One client: a second launch reopens the window, the MCP sidecar asks for a live meeting flush, and another program asks for a dictation. It has half a second to say which, and is the only thread to write to it. |
 | `dictation-client-watch` | `dictation_client/server.rs` | Waits for a program that dictates to hang up. At most eight programs at once. |
 | `apple-ai-helper` | `apple_intelligence/dictation_helper.rs` | The helper process that rewrites dictations: start, requests, deadline, idle stop. Started by the first dictation that is rewritten; `apple-ai-requests` and `apple-ai-answers` hold the two pipes of a running process. |
+| `media-pause` | `media_pause/mod.rs` (`MediaPause::install`) | What Soufflé paused, and the process that holds it. Commands only send it events, so no recording waits for a pause. |
 | tokio runtime | `async_runtime.rs` | Two workers for the calendar, retention and update check schedulers, plus `spawn_blocking` for slow commands. |
 
 Short-lived named threads (`model-download`, `file-transcription`, `feedback-sound`, `mic-open`, `ort-warm`, `quit-*`, and others) do one job and exit. CoreAudio also calls into Rust from its own real-time threads; those callbacks never block and never take a lock that another thread may hold for long.
@@ -163,6 +165,39 @@ A Swift `fatalError` cannot be caught from Rust, so FoundationModels only ever r
 - **Dictations** share one process, because someone is waiting to paste. It starts when a dictation begins in an app whose dictations are rewritten, loads the model while the user speaks, stays for the next dictation and stops after five idle minutes. A rewrite gets one attempt and a budget that depends on its length (`polish_time_budget`); past it, the process is killed, the text goes out as heard and the next dictation starts another process.
 
 A helper watches for the end of the app itself (`end_with_parent`), so none outlives a quit, a crash or a forced quit.
+
+## Pausing what plays
+
+macOS has no public way to know what another app plays, or to pause it. `media_pause` uses MediaRemote, a private framework. Since macOS 15.4 it tells ordinary apps that nothing plays, but it still answers Apple's own programs, so the pause goes through `/usr/bin/osascript` running `media_pause/holder.js`. The script is compiled into the binary, takes no argument and gets an empty environment.
+
+**If Apple closes this too**, the script fails or reads that nothing plays. No command is sent, recordings work as before, and the switches in Settings → Audio stop having an effect. The log says why each time (`Nothing plays`, `Cannot tell what plays`, `Media left playing`, `Did not ask for the media to resume`), and what was asked otherwise: nothing says that a player obeyed. The `private-media` cargo feature of `souffle-slint` removes the script and its switches from the app: take it out of `default`.
+
+Rules that must hold:
+
+- **One owner, one way back.** Each pause is one process. It resumes the media on `resume`, and also when its input closes, which is what a crash of Soufflé does. A process that is gone holds nothing, and is not handed to the next dictation.
+- **The same item, from the first reading to the last command.** Player, title and `UniqueIdentifier` must not change, and the player is read again right before each command. An item with no title and no identifier is not paused. `ContentItemIdentifier` is no help: an app can get a new one each time it publishes (measured on a test player).
+- **It resumes only what it paused.** Not after a command that was refused, nor when the media plays, or stands elsewhere: the person touched it. Without a position, as in a live stream, both the title and the identifier are needed.
+- **It does not outlive Soufflé.** Between two waits for the app it has five seconds, loading the framework included, after which its own `alarm` ends it.
+- **Never a toggle.** The play/pause key would start a player that was already paused.
+- **A call is never paused, nor joined by music.** The microphone is read before the pause and again before the media comes back. For a dictation, any other app on it means no command, and that rule also covers the pause it keeps from an earlier recording. For a meeting, the app that plays and every process on the microphone must be known, and the player must not be among them. One process that cannot be read makes the whole answer unknown.
+- **A meeting reads once, at its start.** What plays later may be what the person records, and a resumed meeting pauses nothing for the same reason. A start handled more than a second late pauses nothing either.
+- **Nothing comes back aloud.** Headphones that came off, or an output that cannot be read, leave the media paused.
+- **Nothing is checked before the process can act on the answer.** That takes about a second after the pause, so the last checks wait 1.5 s from it, except on a quit.
+
+Known limits:
+
+- When Soufflé crashes or is killed, the process checks the media but neither the microphone nor the headphones. A normal quit goes through the usual rules, unless the app exits first.
+- A call or an unplugged headphone goes unseen between the last checks and the resume. They are normally milliseconds apart, but longer when the player took more than half a second to pause, or on a quit within a second of the pause.
+- On a quit during a meeting, the media can come back just before the recording closes: a short burst of it may be recorded.
+- A dictation asked for in the last moments of the second, or slow to start after it waited, can find the media already back: a short burst is heard, then it is paused again.
+- A meeting that starts within a second of a very short dictation may pause nothing: giving back the first pause makes its start too late.
+- Only the built-in speakers of the Mac count as aloud: from Bluetooth headphones to a Bluetooth speaker, the media comes back.
+- A built-in output with no data source counts as the speakers. Headphones that come off are then not noticed.
+- Someone who moves the position during the second that follows the pause is not noticed: a late position from the player looks the same. Nor is someone who plays and stops again within a second of where it stood.
+- A command goes to whoever is the player at that instant, a few microseconds after it was read.
+- A player that takes more than two seconds to pause stays paused.
+
+The end of a recording is told by `AppState::sync_transition` (stopping or error), by `halt_starting_capture`, and by the drop of `StartingPause` when a start fails. A new way to end a recording must go through one of them.
 
 ## Database
 

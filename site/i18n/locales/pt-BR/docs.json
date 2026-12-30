@@ -116,6 +116,9 @@
         },
         {
           "p": "Sons opcionais de início e fim confirmam que o atalho funcionou."
+        },
+        {
+          "p": "A opção <strong>Pausar o que está tocando durante um ditado</strong>, em Ajustes → Áudio, vem desativada por padrão. No início de um ditado, ela pausa a música ou o vídeo, a não ser que outro app esteja usando o microfone. Um segundo depois do fim, ela verifica de novo: a reprodução só volta se você não mexeu nela, se nenhum outro app está usando o microfone e se o som não passou para os alto-falantes do Mac. A opção <strong>Também no início de uma reunião</strong> faz o mesmo em uma reunião, a não ser que o app que está tocando esteja usando o microfone no início ou no fim. Um vídeo ou webinar que você queira gravar também seria pausado. As duas exigem o macOS 14.4 ou posterior."
         }
       ]
     },

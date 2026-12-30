@@ -437,6 +437,10 @@ pub struct AppSettings {
     pub auto_update_check_enabled: bool,
     /// Audible start/stop cues for dictation sessions.
     pub feedback_sounds_enabled: bool,
+    /// Pause the music or video that plays during a dictation.
+    pub pause_media_during_dictation: bool,
+    /// The same from the start of a meeting; only with the one above.
+    pub pause_media_during_meetings: bool,
     /// When true, the floating recording HUD is not shown.
     pub pill_hidden: bool,
     /// When false, the dictation HUD shows a word count instead of the
@@ -554,6 +558,8 @@ persisted_settings!(AppSettings, APP_SETTING_FIELDS {
     calendar_reminder_minutes: "calendar_reminder_minutes" => 2;
     calendar_only_with_others: "calendar_only_with_others" => false;
     feedback_sounds_enabled: "feedback_sounds_enabled" => true;
+    pause_media_during_dictation: "pause_media_during_dictation" => false;
+    pause_media_during_meetings: "pause_media_during_meetings" => false;
     pill_hidden: "pill_hidden" => false;
     pill_echo: "pill_echo" => true;
     auto_update_check_enabled: "auto_update_check_enabled" => true;
@@ -675,6 +681,15 @@ impl AppSettings {
         let mut settings = Self::load_read_only(db)?;
         Self::migrate_audio_device_preferences(&mut settings, db)?;
         Ok(settings)
+    }
+
+    pub(crate) fn pauses_media_for(&self, recording: crate::media_pause::Recording) -> bool {
+        use crate::media_pause::Recording;
+        self.pause_media_during_dictation
+            && match recording {
+                Recording::Dictation => true,
+                Recording::Meeting => self.pause_media_during_meetings,
+            }
     }
 
     /// On a first launch, save the interface language that matches the user's
@@ -1439,6 +1454,8 @@ mod tests {
             calendar_reminder_minutes: 5,
             calendar_only_with_others: true,
             feedback_sounds_enabled: false,
+            pause_media_during_dictation: true,
+            pause_media_during_meetings: true,
             pill_hidden: true,
             pill_echo: false,
             model_unload_timeout_minutes: 15,
@@ -1464,6 +1481,32 @@ mod tests {
         assert_eq!(loaded, expected);
         #[cfg(target_os = "macos")]
         assert!(!loaded.input_priority.known.is_empty());
+    }
+
+    /// SOU-440 AC1, AC9.
+    #[test]
+    fn media_is_paused_only_where_it_was_asked_for() {
+        use crate::media_pause::Recording::{Dictation, Meeting};
+        assert!(!AppSettings::default().pauses_media_for(Dictation));
+        for (dictations, meetings, expected) in [
+            (false, false, (false, false)),
+            (false, true, (false, false)),
+            (true, false, (true, false)),
+            (true, true, (true, true)),
+        ] {
+            let settings = AppSettings {
+                pause_media_during_dictation: dictations,
+                pause_media_during_meetings: meetings,
+                ..AppSettings::default()
+            };
+            assert_eq!(
+                (
+                    settings.pauses_media_for(Dictation),
+                    settings.pauses_media_for(Meeting)
+                ),
+                expected
+            );
+        }
     }
 
     #[test]
@@ -2616,7 +2659,7 @@ mod tests {
 
     /// Every key `AppSettings` persists, in the `settings` table. A renamed key
     /// silently resets that setting for every user on upgrade.
-    const PERSISTED_APP_SETTING_KEYS: [&str; 43] = [
+    const PERSISTED_APP_SETTING_KEYS: [&str; 45] = [
         "auto_paste",
         "auto_update_check_enabled",
         "autostart_enabled",
@@ -2648,6 +2691,8 @@ mod tests {
         "ollama_url",
         "paste_delay_ms",
         "paste_method",
+        "pause_media_during_dictation",
+        "pause_media_during_meetings",
         "pill_echo",
         "pill_hidden",
         "summary_compression_enabled",
@@ -2663,7 +2708,7 @@ mod tests {
     ];
 
     /// Rows as an earlier version wrote them, every value away from its default.
-    const STORED_APP_SETTING_ROWS: [(&str, &str); 43] = [
+    const STORED_APP_SETTING_ROWS: [(&str, &str); 45] = [
         ("window_width", "900"),
         ("window_height", "700"),
         ("theme", r#""dark""#),
@@ -2695,6 +2740,8 @@ mod tests {
         ("calendar_only_with_others", "true"),
         ("auto_update_check_enabled", "false"),
         ("feedback_sounds_enabled", "false"),
+        ("pause_media_during_dictation", "true"),
+        ("pause_media_during_meetings", "true"),
         ("pill_hidden", "true"),
         ("pill_echo", "false"),
         ("model_unload_timeout_minutes", "15"),
@@ -2762,6 +2809,8 @@ mod tests {
             calendar_only_with_others: true,
             auto_update_check_enabled: false,
             feedback_sounds_enabled: false,
+            pause_media_during_dictation: true,
+            pause_media_during_meetings: true,
             pill_hidden: true,
             pill_echo: false,
             model_unload_timeout_minutes: 15,

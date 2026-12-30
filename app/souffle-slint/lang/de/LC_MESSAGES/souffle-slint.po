@@ -1977,6 +1977,24 @@ msgstr "Korrektur per Wörterbuch"
 msgid "settings.audio.dictionaryCorrectionHint"
 msgstr "Korrekturen aus deinem Wörterbuch automatisch anwenden."
 
+#: ui/components/settings/audio_section.slint:125
+#: ui/components/settings/audio_section.slint:133
+msgid "settings.audio.pauseMedia"
+msgstr "Wiedergabe beim Diktieren pausieren"
+
+#: ui/components/settings/audio_section.slint:126
+msgid "settings.audio.pauseMediaHint"
+msgstr "Die Wiedergabe läuft nach dem Diktat weiter, außer du hast sie selbst bedient oder eine andere App verwendet das Mikrofon."
+
+#: ui/components/settings/audio_section.slint:145
+#: ui/components/settings/audio_section.slint:153
+msgid "settings.audio.pauseMediaMeetings"
+msgstr "Auch beim Start eines Meetings"
+
+#: ui/components/settings/audio_section.slint:146
+msgid "settings.audio.pauseMediaMeetingsHint"
+msgstr "Die Wiedergabe läuft nach dem Meeting weiter, außer ihre App verwendet das Mikrofon. Auch ein Video oder Webinar, das du aufnehmen willst, würde pausiert."
+
 #: ui/components/settings/audio_section.slint:123
 #: ui/components/settings/audio_section.slint:127
 msgid "settings.audio.closedLidMicrophone"

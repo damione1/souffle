@@ -1699,6 +1699,24 @@ msgstr "Dictionary correction"
 msgid "settings.audio.dictionaryCorrectionHint"
 msgstr "Automatically apply corrections from the personal dictionary."
 
+#: ui/components/settings/audio_section.slint:125
+#: ui/components/settings/audio_section.slint:133
+msgid "settings.audio.pauseMedia"
+msgstr "Pause what plays while you dictate"
+
+#: ui/components/settings/audio_section.slint:126
+msgid "settings.audio.pauseMediaHint"
+msgstr "The music or video resumes after the dictation, unless you touched it or another app is using the microphone."
+
+#: ui/components/settings/audio_section.slint:145
+#: ui/components/settings/audio_section.slint:153
+msgid "settings.audio.pauseMediaMeetings"
+msgstr "Also when a meeting starts"
+
+#: ui/components/settings/audio_section.slint:146
+msgid "settings.audio.pauseMediaMeetingsHint"
+msgstr "What plays resumes after the meeting, unless its app is using the microphone. A video or webinar you want to record would be paused too."
+
 #: ui/components/settings/app_branches_section.slint:40
 msgid "settings.appRules.title"
 msgstr "POLISH BY APPLICATION"

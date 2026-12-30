@@ -1,5 +1,5 @@
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use tracing::{info, warn};
 use uuid::Uuid;
@@ -7,6 +7,7 @@ use uuid::Uuid;
 use super::file_transcription::{cancel_file_transcription, refuse_during_file};
 use crate::i18n::{Notice, NotificationStrings, UiLocale};
 use crate::lock_ext::MutexExt;
+use crate::media_pause::{Recording, StartingPause};
 use crate::pipeline::SegmentCallback;
 use crate::progress::ProgressChannel;
 use crate::session::power::{SleepStop, sleep_stop};
@@ -84,6 +85,7 @@ pub async fn start_transcription(
     let session_id = next_audio_session_id(&state)?;
     state.compression.recording_started();
     begin_dictation_capture(&state, session_id)?;
+    let media_pause = pause_media(&state, Recording::Dictation, Instant::now());
     crate::pill::reset_live_text();
 
     let on_segment: SegmentCallback = build_dictation_on_segment(channel);
@@ -113,10 +115,20 @@ pub async fn start_transcription(
     }
 
     dictation_session_started(&state, session_id, cancel_on_escape)?;
+    media_pause.recording_started();
     play_dictation_start_feedback(&state);
 
     info!("Streaming transcription active");
     Ok(())
+}
+
+fn pause_media(state: &AppState, recording: Recording, asked: Instant) -> StartingPause {
+    let pause = state.media_pause.recording_starts(recording, asked);
+    // Stopped before it began: that stop told the end of nothing.
+    if state.capture_start.stop_requested() {
+        state.media_pause.recording_ended();
+    }
+    pause
 }
 
 fn begin_dictation_capture(state: &AppState, session_id: u64) -> Result<(), String> {
@@ -218,6 +230,7 @@ pub async fn start_transcription_loading_model(
     let session_id = next_audio_session_id(&state)?;
     state.compression.recording_started();
     begin_dictation_capture(&state, session_id)?;
+    let media_pause = pause_media(&state, Recording::Dictation, Instant::now());
     crate::pill::reset_live_text();
     // The cue means "listening": it plays when capture starts, not once the
     // model has loaded and the user is mid-sentence. Already stopped (a
@@ -251,6 +264,7 @@ pub async fn start_transcription_loading_model(
     }
 
     dictation_session_started(&state, session_id, cancel_on_escape)?;
+    media_pause.recording_started();
     info!("Streaming transcription active");
     Ok(())
 }
@@ -347,6 +361,7 @@ pub async fn start_meeting_recording(
     // The title is not logged: started from a calendar event it is the event
     // title, which routinely carries a client or a colleague's name.
     info!("Starting meeting recording");
+    let asked = Instant::now();
 
     let machine = state.current_machine_state()?;
     refuse_during_file(&machine)?;
@@ -394,7 +409,19 @@ pub async fn start_meeting_recording(
         persisted_new_count: 0,
     };
 
-    let session_id = launch_meeting(&state, accumulator, event_description, channel).await?;
+    // Only here: a resumed meeting pauses nothing, since what plays by then
+    // was started on purpose and may be what the person wants to record.
+    // The launch opens the capture gate before it first waits, unless a file
+    // took the engine: only past that point is there a recording to pause for.
+    let (session_id, media_pause) = tokio::join!(
+        biased;
+        launch_meeting(&state, accumulator, event_description, channel),
+        async {
+            let begun = state.capture_start.start_in_flight();
+            begun.then(|| pause_media(&state, Recording::Meeting, asked))
+        }
+    );
+    let session_id = session_id?;
 
     capture_session_started(
         &state,
@@ -404,6 +431,9 @@ pub async fn start_meeting_recording(
             meeting_id,
         },
     )?;
+    if let Some(media_pause) = media_pause {
+        media_pause.recording_started();
+    }
 
     info!("Meeting recording started");
     Ok(())
@@ -628,6 +658,7 @@ pub fn halt_starting_capture(state: &AppState) -> bool {
         let _ = state.audio_cmd_sender.send(AudioCommand::Stop);
     });
     if halted {
+        state.media_pause.recording_ended();
         info!("Stop during the recording start: capture stopped, the engine will catch up");
     }
     halted
@@ -683,6 +714,7 @@ pub fn finalize_recording_before_quit(state: &Arc<AppState>, budget: Duration) {
     };
 
     state.next_dictation.close();
+    state.media_pause.app_quits();
     cancel_file_transcription(state);
     halt_starting_capture(state);
     wait_while(&|| state.capture_start.start_in_flight());
@@ -1497,6 +1529,168 @@ mod tests {
         #[test]
         fn a_resumed_meeting_that_dies_as_the_engine_answers_is_released() {
             assert_refused_start_is_released(StartPath::ResumedMeeting);
+        }
+
+        /// What the media pause was told since `watch`, without the time.
+        fn told(events: &crossbeam_channel::Receiver<crate::media_pause::Event>) -> Vec<String> {
+            use crate::media_pause::Event;
+            let event = |event| match event {
+                Event::Began { id, recording, .. } => format!("{recording:?} {id} began"),
+                Event::StartFailed { id } => format!("{id} failed"),
+                Event::Ended => "ended".into(),
+                Event::Quitting => "quitting".into(),
+            };
+            events.try_iter().map(event).collect()
+        }
+
+        /// SOU-440 AC4, AC10, AC16: nobody reads the events here, and the
+        /// start does not mind.
+        #[test]
+        fn a_dictation_and_a_new_meeting_pause_what_plays_and_a_resumed_one_does_not() {
+            let _guard = crate::audio::capture::status_test_support::LOCK
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner());
+            for (path, began) in [
+                (StartPath::Dictation, Some("Dictation 0 began")),
+                (StartPath::NewMeeting, Some("Meeting 0 began")),
+                (StartPath::ResumedMeeting, None),
+            ] {
+                let was_told = |told: &[String], event: &str| told.iter().any(|told| told == event);
+                let fixture = Fixture::new();
+                let events = fixture.state.media_pause.watch();
+                fixture.start(path, || {}).unwrap();
+                assert_eq!(told(&events), Vec::from_iter(began), "{path:?}");
+                fixture.end_engine_session();
+
+                let fixture = Fixture::new();
+                let events = fixture.state.media_pause.watch();
+                fixture
+                    .start(path, || {
+                        assert!(super::super::halt_starting_capture(&fixture.state));
+                    })
+                    .unwrap();
+                let stopped_early = told(&events);
+                assert!(stopped_early.ends_with(&["ended".into()]), "{path:?}");
+                assert!(began.is_none_or(|began| was_told(&stopped_early, began)));
+                fixture.end_engine_session();
+
+                let fixture = Fixture::new();
+                let events = fixture.state.media_pause.watch();
+                fixture
+                    .start(path, || fixture.session_dies())
+                    .expect_err("the session died while it was starting");
+                let failed = told(&events);
+                assert!(was_told(&failed, "ended"), "{path:?}");
+                assert_eq!(was_told(&failed, "0 failed"), began.is_some(), "{path:?}");
+                fixture.end_engine_session();
+            }
+        }
+
+        /// SOU-440 AC4: the start that loads the model first, or fails to.
+        #[test]
+        fn a_dictation_that_loads_its_model_pauses_what_plays_too() {
+            let _guard = crate::audio::capture::status_test_support::LOCK
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner());
+            let fixture = Fixture::new();
+            let events = fixture.state.media_pause.watch();
+            // Fails where the default model is not on disk.
+            let started = StartPath::DictationLoadingTheModel.run(Arc::clone(&fixture.state));
+            let told = told(&events);
+            assert!(told.starts_with(&["Dictation 0 began".into()]), "{told:?}");
+            assert_eq!(told.contains(&"0 failed".into()), started.is_err());
+        }
+
+        /// SOU-440: a key released before the start opened the microphone.
+        #[test]
+        fn a_dictation_stopped_before_it_begins_is_told_as_over() {
+            let _guard = crate::audio::capture::status_test_support::LOCK
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner());
+            let fixture = Fixture::new();
+            super::super::announce_dictation_start(&fixture.state);
+            assert!(super::super::halt_starting_capture(&fixture.state));
+            let events = fixture.state.media_pause.watch();
+            StartPath::Dictation
+                .run(Arc::clone(&fixture.state))
+                .unwrap();
+            assert_eq!(told(&events), ["Dictation 0 began", "ended"]);
+            fixture.end_engine_session();
+        }
+
+        /// SOU-440 AC17, and a file that has the engine to itself.
+        #[test]
+        fn a_recording_refused_during_a_meeting_or_a_file_touches_no_media() {
+            let profile = default_transcription_profile;
+            let meeting = AppStateMachine::RecordingMeeting {
+                profile: profile(),
+                session_id: 1,
+                meeting_id: "weekly".into(),
+            };
+            let file = AppStateMachine::TranscribingFile { profile: profile() };
+            for (busy, path) in [
+                (&meeting, StartPath::Dictation),
+                (&file, StartPath::Dictation),
+                (&file, StartPath::DictationLoadingTheModel),
+                (&file, StartPath::NewMeeting),
+            ] {
+                let fixture = Fixture::new();
+                *fixture.state.machine.lock().unwrap() = busy.clone();
+                let events = fixture.state.media_pause.watch();
+                path.run(Arc::clone(&fixture.state)).expect_err("refused");
+                assert!(events.is_empty(), "{path:?}");
+            }
+        }
+
+        /// SOU-440: the file took the engine after the first check, while the
+        /// header of the meeting was being saved.
+        #[test]
+        fn a_meeting_a_file_refuses_at_its_last_check_touches_no_media() {
+            let fixture = Fixture::new();
+            let events = fixture.state.media_pause.watch();
+            fixture
+                .start(StartPath::NewMeeting, || {
+                    *fixture.state.machine.lock().unwrap() = AppStateMachine::TranscribingFile {
+                        profile: default_transcription_profile(),
+                    };
+                })
+                .expect_err("refused");
+            assert!(told(&events).is_empty());
+        }
+
+        /// SOU-440 AC14: its header and the capture gate can take seconds.
+        #[test]
+        fn a_meeting_tells_when_it_was_asked_for_and_not_when_it_began() {
+            use crate::media_pause::{Event, LATEST_START};
+            let _guard = crate::audio::capture::status_test_support::LOCK
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner());
+            let fixture = Fixture::new();
+            let events = fixture.state.media_pause.watch();
+            let mut opened = None;
+            fixture
+                .start(StartPath::NewMeeting, || {
+                    std::thread::sleep(LATEST_START);
+                    opened = Some(Instant::now());
+                })
+                .unwrap();
+            let Some(Event::Began { asked, .. }) = events.try_iter().next() else {
+                panic!("the start was not told");
+            };
+            assert!(opened.unwrap() - asked >= LATEST_START);
+        }
+
+        /// SOU-440 AC11: told before the stop, which gives the media back.
+        #[test]
+        fn a_quit_is_told_to_the_media_pause_first() {
+            let _guard = crate::audio::capture::status_test_support::LOCK
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner());
+            let fixture = Fixture::new();
+            fixture.start(StartPath::Dictation, || {}).unwrap();
+            let events = fixture.state.media_pause.watch();
+            super::super::finalize_recording_before_quit(&fixture.state, Duration::from_secs(5));
+            assert_eq!(told(&events), ["quitting", "ended"]);
         }
 
         /// The next start would load the model again.
