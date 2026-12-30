@@ -784,6 +784,34 @@ fn the_users_dictation_whose_last_audio_was_lost_is_pasted_as_heard() {
     });
 }
 
+/// The Mac fell asleep between the request and the interface.
+#[test]
+fn a_start_queued_across_a_sleep_is_interrupted_and_leaves_the_app_free() {
+    alone(|| {
+        let dictation = Dictation::at_rest(hearing_engine());
+        let (program, next_request) = asking(&dictation);
+        let start = next_request();
+        dictation.sleep();
+        dictation.act(NativeAction::SystemWokeUp);
+        dictation.act(NativeAction::DictationClient(start));
+        assert_eq!(dictation.window.get_recording_mode(), RecordingMode::Idle);
+        assert!(dictation.capture.is_empty());
+        assert_eq!(program.error(), "interrupted");
+
+        dictation.act(NativeAction::ToggleDictation);
+        settle_until("the user's dictation has started", || {
+            dictation.window.get_recording_mode() == RecordingMode::Dictation
+                && !dictation.window.get_recording_starting()
+        });
+        dictation.speak();
+        dictation.act(NativeAction::ToggleDictation);
+        assert!(dictation.wait_for_the_microphone_to_close());
+        dictation.wait_for_the_view_to_close();
+        settle_until("the text is pasted", || !dictation.output.sent().is_empty());
+        assert_eq!(dictation.output.sent()[0], Sent::Pasted(ALL_WORDS.into()));
+    });
+}
+
 /// The text is offered in the app, as for any dictation the sleep interrupts.
 #[test]
 fn a_dictation_the_sleep_interrupts_is_an_error_for_its_program() {

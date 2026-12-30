@@ -39,6 +39,12 @@ fn start(window: &MainWindow, handle: &AppHandle, program: ClientDictation) {
     if program.is_over() {
         return;
     }
+    // The Mac went to sleep before the app got here: the capture thread would
+    // open no microphone.
+    if let Some(reason) = program.lost() {
+        program.refuse(reason);
+        return;
+    }
     let recording = window.get_recording_mode() != RecordingMode::Idle
         || handle
             .current_machine_state()
