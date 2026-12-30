@@ -686,7 +686,7 @@
           ]
         },
         {
-          "p": "<code>--compact-meeting</code> und <code>--summarize-meeting</code> lassen sich weder miteinander noch mit einer anderen Aktion kombinieren. <code>--aec-replay</code> lässt sich nicht mit <code>--transcribe-file</code> oder einer Liste kombinieren. Sind beide Listen angegeben, gewinnt <code>--list-engines</code>, und eine Liste hat Vorrang vor <code>--transcribe-file</code>. Optionen, die nicht zur Aktion passen, werden ignoriert."
+          "p": "<code>--compact-meeting</code> und <code>--summarize-meeting</code> lassen sich weder miteinander noch mit einer anderen Aktion kombinieren. <code>--aec-replay</code> lässt sich nicht mit <code>--transcribe-file</code> oder einer Liste kombinieren. Sind beide Listen angegeben, gewinnt <code>--list-engines</code>, und eine Liste hat Vorrang vor <code>--transcribe-file</code>. Optionen, die nicht zur Aktion passen, werden ignoriert, außer <code>--app</code>, das ohne <code>--dictate</code> abgelehnt wird."
         },
         {
           "p": "<strong>Transkription.</strong> Die WAV-Datei muss mono sein und 16-Bit-PCM oder 32-Bit-Float verwenden. Jede Abtastrate wird umgerechnet. Wandle andere Quellen vorher um, zum Beispiel mit <code>ffmpeg -i input.m4a -ac 1 output.wav</code>. Das Transkriptionsmodell muss bereits heruntergeladen sein. Der Text ist die direkte Ausgabe der Engine, ohne das Wörterbuch und die Filter für Fülllaute der App."
@@ -753,7 +753,15 @@
           "p": "<strong>Diktat aus einem anderen Programm.</strong> Standardmäßig aus: Aktiviere <em>Anderen Programmen erlauben, ein Diktat zu starten</em> in den Einstellungen unter <em>System</em>. Soufflé muss geöffnet sein. Es ist ein Diktat wie jedes andere, mit Overlay, Wörterbuch, Textbausteinen, Überarbeitung und Verlauf, aber der Text geht an den Befehl: Er wird weder eingesetzt noch kopiert. Auch das Tastenkürzel und das Overlay stoppen es. Wird der Befehl beendet, zum Beispiel mit Ctrl+C, stoppt die Aufnahme und der Text bleibt im Verlauf. <code>--dictate-stop</code> und <code>--dictate-cancel</code> wirken nur auf ein so gestartetes Diktat."
         },
         {
-          "code": "souffle --dictate\nsouffle --dictate --json\nsouffle --dictate-stop\nsouffle --dictate-cancel"
+          "code": "souffle --dictate\nsouffle --dictate --app \"Visual Studio Code\"\nsouffle --dictate --json\nsouffle --dictate-stop\nsouffle --dictate-cancel"
+        },
+        {
+          "table": [
+            [
+              "<code>--app &lt;NAME&gt;</code>",
+              "Die App, für die der Text bestimmt ist, nur zusammen mit <code>--dictate</code>. Für den Text gilt die Regel dieser App, egal welche im Vordergrund ist. Lege sie unter Einstellungen → KI bei <strong>Regeln pro App</strong> an, mit einem Muster, das in diesem Namen vorkommt. Passt keine aktive Regel, gilt der allgemeine Stil. Der Name hat 1 bis 100 Zeichen."
+            ]
+          ]
         },
         {
           "p": "Mit <code>--json</code> ist jede Zeile eine JSON-RPC-2.0-Nachricht, die sofort ausgegeben wird: der Zustand (<code>loading</code>, <code>recording</code>, <code>finalizing</code>), die bisher gehörten Wörter ohne Textbausteine und Überarbeitung, dann der fertige Text oder ein Fehler. Ohne die Option geht nur der Text an stdout und der Grund eines Fehlers an stderr. Jeder Fehler hat einen eigenen Code und Exit-Code:"

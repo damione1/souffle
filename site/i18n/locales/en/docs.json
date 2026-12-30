@@ -686,7 +686,7 @@
           ]
         },
         {
-          "p": "<code>--compact-meeting</code> and <code>--summarize-meeting</code> cannot be combined with each other or with any other action. <code>--aec-replay</code> cannot be combined with <code>--transcribe-file</code> or a list. If both lists are given, <code>--list-engines</code> wins, and a list takes precedence over <code>--transcribe-file</code>. An option that does not apply to the action is ignored."
+          "p": "<code>--compact-meeting</code> and <code>--summarize-meeting</code> cannot be combined with each other or with any other action. <code>--aec-replay</code> cannot be combined with <code>--transcribe-file</code> or a list. If both lists are given, <code>--list-engines</code> wins, and a list takes precedence over <code>--transcribe-file</code>. An option that does not apply to the action is ignored, except <code>--app</code>, which is refused without <code>--dictate</code>."
         },
         {
           "p": "<strong>Transcription.</strong> The WAV must be mono, 16-bit PCM or 32-bit float; any sample rate is resampled. Convert other sources first, for example with <code>ffmpeg -i input.m4a -ac 1 output.wav</code>. The speech model must already be downloaded. The text is the engine's own output, without the app's dictionary or filler filters."
@@ -753,7 +753,15 @@
           "p": "<strong>Dictation from another program.</strong> Off by default: turn on <em>Let other programs start a dictation</em> in Settings, <em>System</em>. Soufflé must be open. The dictation is like any other, with the overlay, the dictionary, the snippets, the polish and the history, but the text goes to the command: it is neither pasted nor copied. The shortcut and the overlay stop it too. If the command is closed, with Ctrl+C for example, the recording stops and the text stays in the history. <code>--dictate-stop</code> and <code>--dictate-cancel</code> only act on a dictation started this way."
         },
         {
-          "code": "souffle --dictate\nsouffle --dictate --json\nsouffle --dictate-stop\nsouffle --dictate-cancel"
+          "code": "souffle --dictate\nsouffle --dictate --app \"Visual Studio Code\"\nsouffle --dictate --json\nsouffle --dictate-stop\nsouffle --dictate-cancel"
+        },
+        {
+          "table": [
+            [
+              "<code>--app &lt;NAME&gt;</code>",
+              "The app the text is for, with <code>--dictate</code> only. The text follows the rule for that app, whichever one is in front. Create that rule under <strong>Per-app rules</strong> in Settings → AI, with a pattern found in this name. If no active rule matches, the style used everywhere applies. The name has 1 to 100 characters."
+            ]
+          ]
         },
         {
           "p": "With <code>--json</code>, each line is a JSON-RPC 2.0 message, written as it arrives: the state (<code>loading</code>, <code>recording</code>, <code>finalizing</code>), the words heard so far, before snippets and polish, then the final text or an error. Without it, only the text goes to stdout, and the reason of a failure to stderr. Each error has a code and an exit code of its own:"

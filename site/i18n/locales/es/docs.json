@@ -686,7 +686,7 @@
           ]
         },
         {
-          "p": "<code>--compact-meeting</code> y <code>--summarize-meeting</code> no se pueden combinar entre sí ni con ninguna otra acción. <code>--aec-replay</code> no se puede combinar con <code>--transcribe-file</code> ni con una lista. Si se indican las dos listas, prevalece <code>--list-engines</code>, y una lista tiene prioridad sobre <code>--transcribe-file</code>. Una opción que no corresponde a la acción se ignora."
+          "p": "<code>--compact-meeting</code> y <code>--summarize-meeting</code> no se pueden combinar entre sí ni con ninguna otra acción. <code>--aec-replay</code> no se puede combinar con <code>--transcribe-file</code> ni con una lista. Si se indican las dos listas, prevalece <code>--list-engines</code>, y una lista tiene prioridad sobre <code>--transcribe-file</code>. Una opción que no corresponde a la acción se ignora, salvo <code>--app</code>, que se rechaza sin <code>--dictate</code>."
         },
         {
           "p": "<strong>Transcripción.</strong> El WAV debe ser mono, PCM de 16 bits o float de 32 bits; cualquier frecuencia de muestreo se remuestrea. Convierte antes las demás fuentes, por ejemplo con <code>ffmpeg -i input.m4a -ac 1 output.wav</code>. El modelo de voz ya debe estar descargado. El texto es el que produce el motor, sin el diccionario ni los filtros de muletillas de la app."
@@ -753,7 +753,15 @@
           "p": "<strong>Dictado desde otro programa.</strong> Desactivado de forma predeterminada: activa <em>Permitir que otros programas inicien un dictado</em> en Ajustes, <em>Sistema</em>. Soufflé debe estar abierto. Es un dictado como cualquier otro, con el panel flotante, el diccionario, los textos rápidos, el pulido y el historial, pero el texto va al comando: ni se pega ni se copia. El atajo y el panel flotante también lo detienen. Si se cierra el comando, por ejemplo con Ctrl+C, la grabación se detiene y el texto queda en el historial. <code>--dictate-stop</code> y <code>--dictate-cancel</code> solo actúan sobre un dictado iniciado así."
         },
         {
-          "code": "souffle --dictate\nsouffle --dictate --json\nsouffle --dictate-stop\nsouffle --dictate-cancel"
+          "code": "souffle --dictate\nsouffle --dictate --app \"Visual Studio Code\"\nsouffle --dictate --json\nsouffle --dictate-stop\nsouffle --dictate-cancel"
+        },
+        {
+          "table": [
+            [
+              "<code>--app &lt;NAME&gt;</code>",
+              "La app a la que va destinado el texto, solo con <code>--dictate</code>. El texto sigue la regla de esa app, sea cual sea la que esté en primer plano. Crea la regla en <strong>Reglas por app</strong>, en Ajustes → IA, con un patrón que aparezca en este nombre. Si ninguna regla activa coincide, se aplica el estilo general. El nombre tiene de 1 a 100 caracteres."
+            ]
+          ]
         },
         {
           "p": "Con <code>--json</code>, cada línea es un mensaje JSON-RPC 2.0, escrito en cuanto llega: el estado (<code>loading</code>, <code>recording</code>, <code>finalizing</code>), las palabras oídas hasta el momento, sin textos rápidos ni pulido, y después el texto final o un error. Sin esa opción, solo el texto va a stdout, y el motivo de un fallo, a stderr. Cada error tiene su código y su código de salida:"

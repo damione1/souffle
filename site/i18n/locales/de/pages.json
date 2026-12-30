@@ -93,6 +93,17 @@
         "more": "Modelle vergleichen"
       },
       {
+        "id": "cli",
+        "title": "Diktieren aus einem Skript oder einer anderen App",
+        "body": "Ist Soufflé geöffnet, startet der Befehl <code>souffle --dictate</code> ein Diktat und gibt den Text aus, sobald du stoppst. Das ist standardmäßig aus: Aktiviere <em>Anderen Programmen erlauben, ein Diktat zu starten</em> in den Einstellungen unter <em>System</em>.",
+        "facts": [
+          "Der Text geht an das Programm, das ihn angefordert hat. Er wird weder eingesetzt noch kopiert.",
+          "Overlay, Wörterbuch, Textbausteine und Überarbeitung funktionieren wie bei jedem Diktat.",
+          "Ein Programm kann die App nennen, für die der Text bestimmt ist. Dann gilt deine Regel für diese App."
+        ],
+        "more": "Die Befehlszeile einrichten"
+      },
+      {
         "id": "privacy",
         "title": "Was deinen Mac verlässt",
         "body": "Deine Stimme nicht. Die App baut ein paar Verbindungen auf, und keine davon überträgt Audio.",

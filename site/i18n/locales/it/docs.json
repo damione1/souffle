@@ -686,7 +686,7 @@
           ]
         },
         {
-          "p": "<code>--compact-meeting</code> e <code>--summarize-meeting</code> non si possono combinare tra loro né con altre azioni. <code>--aec-replay</code> non si può combinare con <code>--transcribe-file</code> o con un elenco. Se indichi entrambi gli elenchi, prevale <code>--list-engines</code>, e un elenco ha la precedenza su <code>--transcribe-file</code>. Un'opzione che non riguarda l'azione viene ignorata."
+          "p": "<code>--compact-meeting</code> e <code>--summarize-meeting</code> non si possono combinare tra loro né con altre azioni. <code>--aec-replay</code> non si può combinare con <code>--transcribe-file</code> o con un elenco. Se indichi entrambi gli elenchi, prevale <code>--list-engines</code>, e un elenco ha la precedenza su <code>--transcribe-file</code>. Un'opzione che non riguarda l'azione viene ignorata, tranne <code>--app</code>, che viene rifiutata senza <code>--dictate</code>."
         },
         {
           "p": "<strong>Trascrizione.</strong> Il file WAV deve essere mono, PCM a 16 bit o float a 32 bit; qualsiasi frequenza di campionamento viene convertita. Converti prima gli altri formati, per esempio con <code>ffmpeg -i input.m4a -ac 1 output.wav</code>. Il modello vocale deve essere già scaricato. Il testo è quello prodotto dal motore, senza il dizionario né i filtri per gli intercalari dell'app."
@@ -753,7 +753,15 @@
           "p": "<strong>Dettatura da un altro programma.</strong> Disattivata per impostazione predefinita: attiva <em>Consenti ad altri programmi di avviare una dettatura</em> in Impostazioni, <em>Sistema</em>. Soufflé deve essere aperto. È una dettatura come le altre, con overlay, dizionario, frammenti vocali, rifinitura e cronologia, ma il testo va al comando: non viene né incollato né copiato. Anche la scorciatoia e l'overlay la interrompono. Se il comando viene chiuso, per esempio con Ctrl+C, la registrazione si interrompe e il testo resta nella cronologia. <code>--dictate-stop</code> e <code>--dictate-cancel</code> agiscono solo su una dettatura avviata così."
         },
         {
-          "code": "souffle --dictate\nsouffle --dictate --json\nsouffle --dictate-stop\nsouffle --dictate-cancel"
+          "code": "souffle --dictate\nsouffle --dictate --app \"Visual Studio Code\"\nsouffle --dictate --json\nsouffle --dictate-stop\nsouffle --dictate-cancel"
+        },
+        {
+          "table": [
+            [
+              "<code>--app &lt;NAME&gt;</code>",
+              "L'app a cui è destinato il testo, solo con <code>--dictate</code>. Il testo segue la regola di quell'app, qualunque sia quella in primo piano. Crea la regola in <strong>Regole per app</strong>, in Impostazioni → AI, con un testo contenuto in questo nome. Se nessuna regola attiva corrisponde, vale lo stile generale. Il nome ha da 1 a 100 caratteri."
+            ]
+          ]
         },
         {
           "p": "Con <code>--json</code>, ogni riga è un messaggio JSON-RPC 2.0, scritto appena arriva: lo stato (<code>loading</code>, <code>recording</code>, <code>finalizing</code>), le parole sentite fino a quel momento, senza frammenti vocali né rifinitura, poi il testo finale o un errore. Senza questa opzione, solo il testo va su stdout e il motivo di un errore su stderr. Ogni errore ha un suo codice e un suo codice di uscita:"
