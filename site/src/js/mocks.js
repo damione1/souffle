@@ -485,7 +485,7 @@
   };
 
   /* ── File: drop, progress, then the text in the history ───────── */
-  var FILE_STATES = ["is-pending", "is-pressed", "is-dialog", "is-dragging", "is-over", "is-busy", "is-preparing", "is-leaving"];
+  var FILE_STATES = ["is-pending", "is-pressed", "is-dialog", "is-dragging", "is-over", "is-busy", "is-preparing", "is-done", "is-leaving"];
 
   function AudioFile(root) {
     this.root = root;
@@ -496,6 +496,8 @@
   }
   // The window keeps the height of its last state, so nothing below it moves.
   AudioFile.prototype.reserve = function () {
+    // A closing row has no height worth keeping; the next play measures again.
+    if (this.root.classList.contains("is-leaving")) return;
     var pending = this.root.classList.contains("is-pending");
     this.root.classList.remove("is-pending");
     this.stack.style.minHeight = "";
@@ -516,6 +518,7 @@
     var self = this;
     this.run.clear(); this.run.stopped = false;
     this.state(["is-pending"], FILE_STATES);
+    this.reserve();
     this.progress(0);
 
     // 1. a click on the card opens the dialog.
@@ -538,9 +541,9 @@
         clearInterval(id);
         // 4. the text is in the history, opened under the name of the file.
         self.run.after(350, function () {
-          self.state([], ["is-dialog", "is-busy", "is-pending"]);
+          self.state(["is-done"], ["is-dialog", "is-busy", "is-pending"]);
           self.run.after(4600, function () { self.state(["is-leaving"]); });
-          self.run.after(4900, function () { self.play(); });
+          self.run.after(4950, function () { self.play(); });
         });
       });
     });
