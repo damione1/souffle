@@ -217,11 +217,13 @@ mod keeping {
     /// SOU-440 AC7.
     #[test]
     fn chained_dictations_keep_one_pause() {
-        let desk = Desk::new(Duration::from_millis(400), |_| {});
+        let desk = Desk::new(Duration::from_secs(2), |_| {});
         for id in 1..=3 {
             desk.begins(id, Recording::Dictation);
             desk.saw(&["start", "pause"]);
             desk.ends();
+            std::thread::sleep(Duration::from_millis(200));
+            desk.saw(&["start", "pause"]);
         }
         desk.saw(&["start", "pause", "resume", "end"]);
     }
@@ -266,6 +268,19 @@ mod keeping {
         desk.saw(&["start", "pause"]);
         desk.ends();
         desk.saw(&["start", "pause", "resume", "end"]);
+    }
+
+    /// SOU-440 AC14: what starts to play later may be what it records.
+    #[test]
+    fn a_meeting_that_paused_nothing_does_not_look_again() {
+        let desk = Desk::new(Duration::ZERO, |mac| {
+            mac.script = r#"echo start >> "$1""#;
+        });
+        desk.begins(1, Recording::Meeting);
+        desk.saw(&["start"]);
+        desk.begins(2, Recording::Dictation);
+        desk.ends();
+        assert_eq!(desk.close(), ["start"]);
     }
 
     /// SOU-440 AC4.
@@ -556,7 +571,7 @@ mod ends {
     use super::*;
     use crate::engine::default_transcription_profile;
     use crate::state::AppState;
-    use crate::state_machine::{AppStateMachine, FailureSource, StateAction};
+    use crate::state_machine::{AppStateMachine, EngineAfterFile, FailureSource, StateAction};
 
     fn app() -> (AppState, tempfile::TempDir) {
         let (db, dir) = crate::test_helpers::fixtures::test_db();
@@ -587,6 +602,13 @@ mod ends {
             },
             StateAction::StopRecording,
             StateAction::StopComplete,
+            StateAction::StartFile { profile: profile() },
+            StateAction::EndFile {
+                engine: EngineAfterFile::Loaded,
+            },
+            StateAction::GiveUpFile {
+                before: Box::new(AppStateMachine::Idle),
+            },
             StateAction::Unload { next_profile: None },
             StateAction::UnloadComplete,
             StateAction::EngineGone,
@@ -630,5 +652,22 @@ mod ends {
             }
             assert_eq!(exits, 2, "a stop and a failure");
         }
+    }
+
+    /// It plays nothing and hears nothing.
+    #[test]
+    fn a_file_transcription_tells_nothing() {
+        let (state, _dir) = app();
+        let events = state.media_pause.watch();
+        let profile = default_transcription_profile();
+        state
+            .apply_transition(StateAction::StartFile { profile })
+            .unwrap();
+        state
+            .apply_transition(StateAction::EndFile {
+                engine: EngineAfterFile::Loaded,
+            })
+            .unwrap();
+        assert!(events.is_empty());
     }
 }
