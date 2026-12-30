@@ -49,6 +49,16 @@
       "Arrêtez la réunion et relisez la transcription. Cliquez sur « Reprendre » pour ajouter une session ou exportez le résultat. Pour essayer résumés et compaction expérimentaux, activez d'abord Paramètres → IA → Résumés de réunion."
     ]
   },
+  "audio-files": {
+    "title": "Transcrire un fichier audio sur Mac",
+    "description": "Transformez un enregistrement WAV, M4A ou MP3 en texte sur votre Mac : déposez le fichier dans Soufflé, suivez la progression, retrouvez le texte.",
+    "intro": "Soufflé peut transcrire un enregistrement que vous avez déjà, comme un mémo vocal ou un entretien. Le fichier est lu sur votre Mac et n'est jamais modifié, et le texte rejoint votre historique.",
+    "steps": [
+      "Sur l'accueil, cliquez sur Transcrire un fichier, puis déposez votre fichier audio dans la fenêtre ou cliquez pour le choisir.",
+      "Attendez la fin. La dictée et les réunions sont indisponibles jusque-là, et vous pouvez annuler.",
+      "Lisez le texte dans l'historique et copiez-le là où vous en avez besoin."
+    ]
+  },
   "models": {
     "title": "Choisir un modèle vocal local pour Soufflé",
     "description": "Comparez les modèles vocaux locaux de Soufflé : Cohere, Parakeet, GigaAM, Whisper, Kyutai et Apple Speech. Langues, aperçus, taille et Moi/Eux.",

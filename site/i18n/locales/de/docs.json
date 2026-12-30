@@ -61,7 +61,7 @@
           "table": [
             [
               "Mikrofon",
-              "Nimmt deine Stimme für die Transkription auf. Für alles erforderlich."
+              "Nimmt deine Stimme für die Transkription auf. Zum Diktieren und zum Aufnehmen von Meetings erforderlich."
             ],
             [
               "Systemaudio",
@@ -469,7 +469,7 @@
           "table": [
             [
               "<code>souffle.db</code>",
-              "SQLite: Meetings, Transkripte, Notizen, Zusammenfassungen, Diktatverlauf, das Wörterbuch und deine Einstellungen."
+              "SQLite: Meetings, Transkripte, Notizen, Zusammenfassungen, Diktatverlauf, der Text deiner Audiodateien, das Wörterbuch und deine Einstellungen."
             ],
             [
               "<code>models/</code>",
@@ -785,7 +785,7 @@
             ],
             [
               "<code>6</code> <code>busy</code>",
-              "Soufflé nimmt bereits auf."
+              "Soufflé nimmt bereits auf oder transkribiert eine Audiodatei."
             ],
             [
               "<code>7</code> <code>cancelled</code>",
@@ -1033,7 +1033,7 @@
       "icon": "target",
       "blocks": [
         {
-          "p": "<code>AppStateMachine</code> (<code>app/src/state_machine.rs</code>) entscheidet allein, was die App gerade tut: Leerlauf, Download, Laden, bereit, Aufnahme eines Diktats oder Meetings, Stoppen oder Fehler. Nichts anderes führt eine eigene Kopie. Bei einer Änderung liest die Oberfläche eine neue Momentaufnahme, und Befehle prüfen den Zustand, bevor sie etwas starten oder stoppen."
+          "p": "<code>AppStateMachine</code> (<code>app/src/state_machine.rs</code>) entscheidet allein, was die App gerade tut: Leerlauf, Download, Laden, bereit, Aufnahme eines Diktats oder Meetings, Transkription einer Datei, Stoppen oder Fehler. Nichts anderes führt eine eigene Kopie. Bei einer Änderung liest die Oberfläche eine neue Momentaufnahme, und Befehle prüfen den Zustand, bevor sie etwas starten oder stoppen."
         }
       ]
     },
@@ -1329,6 +1329,61 @@
           "p": "MCP-Server und Kommandozeile haben jetzt <a href=\"/de/docs/mcp-and-command-line/\">eine eigene Anleitung</a>. Der Server baut selbst keine Netzwerkverbindung auf, aber der verbundene Client kann das Gelesene an seinen eigenen KI-Anbieter senden."
         }
       ]
+    },
+    {
+      "id": "files",
+      "h": "Transkription starten",
+      "blocks": [
+        {
+          "p": "Klicke auf der Startseite auf <em>Datei transkribieren</em>. Ein Fenster öffnet sich: Lege dort eine Audiodatei ab oder klicke auf die Fläche, um eine im Dateifenster von macOS auszuwählen. Legst du eine Datei auf der Startseite ab, während dieses Fenster geschlossen ist, passiert nichts. Bei mehreren Dateien nimmt Soufflé die erste."
+        },
+        {
+          "table": [
+            [
+              "Formate",
+              "WAV, M4A und MP3."
+            ],
+            [
+              "Sprachmodell",
+              "Das Modell, das unter Einstellungen → Transkription ausgewählt und schon heruntergeladen ist. Es bestimmt, welche Sprachen verstanden werden."
+            ],
+            [
+              "Deine Datei",
+              "Sie wird auf diesem Mac gelesen und nie verändert. Soufflé behält keine Kopie ihres Audios."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "files-progress",
+      "h": "Während der Transkription",
+      "blocks": [
+        {
+          "p": "Das Fenster zeigt den Fortschritt. Du kannst es schließen: Der Fortschritt und eine Taste zum Abbrechen bleiben auf der Startseite."
+        },
+        {
+          "p": "Bis zum Ende kann nichts anderes aufnehmen. Diktate, Meetings und die Starttasten der Kalendertermine sind nicht verfügbar, und der Kurzbefehl zum Diktieren antwortet mit einer Meldung. Du kannst auch das Sprachmodell nicht wechseln und kein Update installieren. Umgekehrt startet keine Datei, solange ein Diktat oder ein Meeting läuft."
+        },
+        {
+          "p": "<em>Transkription abbrechen</em> beendet sie und speichert nichts. Dasselbe gilt, wenn du Soufflé vorher beendest: Deine Datei bleibt unversehrt, fang einfach neu an."
+        }
+      ]
+    },
+    {
+      "id": "files-text",
+      "h": "Wo der Text landet",
+      "blocks": [
+        {
+          "p": "Am Ende schließt sich das Fenster, und der Text klappt im Verlauf auf der Startseite auf, mit dem Namen der Datei und ihrer Dauer. Verdeckt ihn eine Suche oder ein Filter, steht auf der Karte der Startseite <em>Der Text ist fertig. Klicke, um ihn anzuzeigen.</em> Enthält die Datei keine Sprache, wird nichts gespeichert."
+        },
+        {
+          "p": "Dein Wörterbuch korrigiert den Text, wenn „Korrektur per Wörterbuch“ eingeschaltet ist. Englische und französische Fülllaute wie „uh“ und „euh“ werden entfernt, wenn „Fülllaute entfernen“ eingeschaltet ist. Der Text wird nicht umformuliert, Textbausteine greifen nicht, und nichts wird in eine andere App eingesetzt: Nimm dafür <em>Kopieren</em> in seiner Zeile. Die Stimmen werden nicht wie bei einem Meeting in Ich und Andere getrennt."
+        },
+        {
+          "p": "Die Suche findet ihn über den Dateinamen und den Inhalt, und der Filter <em>Dateien</em> zeigt nur Dateien. Er gehört zum Archiv, das du unter Einstellungen → System → Daten exportierst. Der MCP-Server liest ihn nicht."
+        }
+      ]
     }
   ],
   "startHere": "Neu bei Soufflé?",
@@ -1339,7 +1394,7 @@
   "quickStart": "Schnellstart",
   "nextSteps": "Nächste Schritte",
   "updated": "Aktualisiert am",
-  "updatedDate": "22. Dezember 2026",
+  "updatedDate": "29. Dezember 2026",
   "readGuide": "Anleitung:",
   "experimental": "Experimentell"
 }

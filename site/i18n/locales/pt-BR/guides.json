@@ -49,6 +49,16 @@
       "Pare a reunião e revise a transcrição. Use “Retomar” para adicionar outra sessão ou exporte o resultado. Para testar os resumos experimentais, só em francês ou inglês, e a compactação, ative antes Ajustes → IA → Resumos de reuniões."
     ]
   },
+  "audio-files": {
+    "title": "Transcrever um arquivo de áudio no Mac",
+    "description": "Transforme uma gravação WAV, M4A ou MP3 em texto no seu Mac: solte o arquivo no Soufflé, acompanhe o progresso e encontre o texto no histórico.",
+    "intro": "O Soufflé também transcreve uma gravação que você já tem, como uma nota de voz ou uma entrevista. O arquivo é lido no seu Mac e nunca é alterado, e o texto vai para o seu histórico.",
+    "steps": [
+      "Na tela inicial, clique em “Transcrever um arquivo” e solte seu arquivo de áudio na janela, ou clique para escolhê-lo.",
+      "Espere até o fim. Enquanto isso, o ditado e as reuniões ficam indisponíveis, e você pode cancelar.",
+      "Leia o texto no histórico e copie-o para onde precisar."
+    ]
+  },
   "models": {
     "title": "Qual modelo de voz local usar em português",
     "description": "Compare os modelos de voz do Soufflé: Cohere, Parakeet, Whisper, Kyutai, GigaAM e Apple Speech. Idiomas, prévias, tamanho e separação entre Eu e Outros.",

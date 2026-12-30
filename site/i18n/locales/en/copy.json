@@ -8,6 +8,7 @@
     "featureList": [
       "Dictation in any Mac app",
       "Meeting transcription without a bot",
+      "Audio file transcription",
       "Custom dictionary that learns from corrections",
       "Voice snippets",
       "Export to Markdown, JSON, SRT and VTT",
@@ -66,6 +67,18 @@
         "Stop, then Resume later: one meeting can hold several sessions",
         "Recovers or salvages the session if the engine stalls or the mic disappears",
         "Everything grouped by day, with a filter for a single day. Search finds what was said in a meeting, not only its title."
+      ]
+    },
+    {
+      "id": "files",
+      "mock": "file",
+      "title": "Audio files, turned into text on your Mac.",
+      "body": "A voice memo, an interview, a call you recorded somewhere else: open it in Soufflé and read it. The speech model you already use does the work on your Mac, and the text joins your history under the name of the file.",
+      "bullets": [
+        "WAV, M4A and MP3. The file is only read: it is never changed, and its audio is not copied",
+        "One file at a time. Dictation and meetings wait until it ends, and you can cancel it",
+        "One continuous text, without telling the speakers apart. It is not rewritten",
+        "Search finds it by the name of the file or by what was said in it"
       ]
     },
     {
@@ -316,12 +329,22 @@
     "notesText": "Angela owns the client comms. The dry run passed on staging. Tyrell still has to sign off on the disclosure.",
     "dictate": "Dictate",
     "press": "Press",
+    "file": "Transcribe a file",
+    "fileHint": "WAV, M4A or MP3 audio",
+    "fileDescription": "The file is read on this Mac and never changed. The text goes to your history.",
+    "fileDrop": "Drop an audio file here",
+    "fileChoose": "or click to choose one",
+    "filePreparing": "Preparing the file and the model…",
+    "fileExclusive": "Dictation and meetings are unavailable until this ends. You can close this window: the progress stays on the home screen.",
+    "fileCancel": "Cancel transcription",
     "meeting": "Start meeting",
     "meetingHint": "Transcribe live with system audio",
     "search": "Search transcriptions and meetings",
+    "date": "MM/DD/YYYY",
     "upcoming": "Upcoming today",
     "today": "Today",
     "now": "In progress",
+    "next": "Up next",
     "autopaste": "Automatically pasted to your last app upon stopping",
     "decisions": "Decisions",
     "actionItems": "Action items",
@@ -355,10 +378,18 @@
       },
       {
         "title": "1:1 with Angela",
-        "time": "14:30–15:00"
+        "time": "14:30–15:00",
+        "next": true
       }
     ],
     "timeline": [
+      {
+        "title": "Call with Shama.m4a",
+        "kind": "file",
+        "duration": "6:42",
+        "at": "10:38",
+        "text": "Thanks for calling back. We went through the pentest report: two findings are fixed, and the last one waits for the key rotation. Tyrell wants the final version before Thursday, so Darlene will send it tonight."
+      },
       {
         "title": "Product sync",
         "kind": "meeting",
@@ -486,8 +517,6 @@
     "demoLabel": "Demonstration: fictional data",
     "statusRecording": "Recording",
     "filterAll": "All",
-    "filterMeetings": "Meetings",
-    "filterDictations": "Dictations",
     "history": "History",
     "resume": "Resume",
     "export": "Export",

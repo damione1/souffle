@@ -8,6 +8,7 @@
     "featureList": [
       "Dyktowanie w każdej aplikacji na Macu",
       "Transkrypcja spotkań bez bota",
+      "Transkrypcja plików audio",
       "Słownik, który uczy się z Twoich poprawek",
       "Wstawki głosowe",
       "Eksport do formatów Markdown, JSON, SRT i VTT",
@@ -66,6 +67,18 @@
         "Zatrzymaj, a później kliknij „Wznów”: jedno spotkanie może mieć kilka sesji",
         "Odzyskuje sesję lub ratuje nagrany tekst, gdy silnik się zatnie albo zniknie mikrofon",
         "Wszystko pogrupowane według dni, z filtrem jednego dnia. Wyszukiwanie znajduje to, co padło na spotkaniu, a nie tylko jego tytuł."
+      ]
+    },
+    {
+      "id": "files",
+      "mock": "file",
+      "title": "Pliki audio zamienione w tekst na Twoim Macu",
+      "body": "Notatka głosowa, wywiad, rozmowa nagrana gdzie indziej: otwórz plik w Soufflé i przeczytaj tekst. Pracę wykonuje na Twoim Macu model mowy, którego już używasz, a tekst trafia do historii pod nazwą pliku.",
+      "bullets": [
+        "WAV, M4A i MP3. Plik jest tylko odczytywany: nigdy nie jest zmieniany, a jego dźwięk nie jest kopiowany",
+        "Jeden plik naraz. Dyktowanie i spotkania czekają do końca, a transkrypcję możesz anulować",
+        "Jeden ciągły tekst, bez rozróżniania głosów. Nie jest przeredagowywany",
+        "Wyszukiwanie znajdzie go po nazwie pliku albo po tym, co w nim powiedziano"
       ]
     },
     {
@@ -316,12 +329,22 @@
     "notesText": "Angela odpowiada za komunikację z klientem. Próba na środowisku testowym przeszła. Tyrell musi jeszcze zatwierdzić komunikat o luce.",
     "dictate": "Dyktuj",
     "press": "Naciśnij",
+    "file": "Transkrybuj plik",
+    "fileHint": "Dźwięk WAV, M4A lub MP3",
+    "fileDescription": "Plik jest odczytywany na tym Macu i nigdy nie jest zmieniany. Tekst trafia do historii.",
+    "fileDrop": "Upuść tutaj plik audio",
+    "fileChoose": "lub kliknij, aby go wybrać",
+    "filePreparing": "Przygotowywanie pliku i modelu…",
+    "fileExclusive": "Dyktowanie i spotkania są niedostępne do zakończenia transkrypcji. Możesz zamknąć to okno: postęp pozostanie widoczny na ekranie głównym.",
+    "fileCancel": "Anuluj transkrypcję",
     "meeting": "Rozpocznij spotkanie",
     "meetingHint": "Transkrybuj na żywo z dźwiękiem systemowym",
     "search": "Szukaj transkrypcji i spotkań",
+    "date": "DD.MM.RRRR",
     "upcoming": "Dziś w planie",
     "today": "Dzisiaj",
     "now": "W toku",
+    "next": "Następne",
     "autopaste": "Po zatrzymaniu tekst wklei się w ostatnio używanej aplikacji",
     "decisions": "Decyzje",
     "actionItems": "Zadania",
@@ -355,10 +378,18 @@
       },
       {
         "title": "1:1 z Angelą",
-        "time": "14:30–15:00"
+        "time": "14:30–15:00",
+        "next": true
       }
     ],
     "timeline": [
+      {
+        "title": "Rozmowa z Shamą.m4a",
+        "kind": "file",
+        "duration": "6:42",
+        "at": "10:38",
+        "text": "Dzięki za telefon. Przejrzeliśmy raport z testów penetracyjnych: dwie luki są naprawione, a ostatnia czeka na rotację kluczy. Tyrell chce mieć ostateczną wersję przed czwartkiem, więc Darlene wyśle ją dziś wieczorem."
+      },
       {
         "title": "Spotkanie produktowe",
         "kind": "meeting",
@@ -486,8 +517,6 @@
     "demoLabel": "Demonstracja: dane fikcyjne",
     "statusRecording": "Nagrywanie",
     "filterAll": "Wszystko",
-    "filterMeetings": "Spotkania",
-    "filterDictations": "Dyktowania",
     "history": "Historia",
     "resume": "Wznów",
     "export": "Eksportuj",
