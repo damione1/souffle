@@ -9,14 +9,10 @@
 //! the reminder window can re-fire one reminder for the same occurrence.
 //! That rare duplicate is accepted over persisting scheduler state.
 //!
-//! SOU-191 note: before this ticket, each tick also emitted
-//! [`crate::app_events::UpcomingMeeting`]/`TodayCalendarUpdated` for an
-//! in-app one-click-start banner and a live-updating home list. Nothing in
-//! the Slint shell ever listened for either (grepped project-wide, no
-//! `.listen(` anywhere), so both were already inert; the system notification
-//! below is the one part of this that was ever actually reaching the user,
-//! and it still does. The banner/live-list UI itself is a pre-existing gap,
-//! not something this ticket removed.
+//! Each pass also hands what it found to the home list
+//! ([`NativeAction::TodayCalendarRead`]), which reads the calendar itself only
+//! when the settings change or close. An in-app one-click-start banner is
+//! still a gap.
 //!
 //! SOU-285: the task no longer ticks. With the integration off it parks on
 //! [`CALENDAR_CHANGED`] and does nothing until a settings save (or a wake
@@ -34,8 +30,9 @@ use tracing::warn;
 
 use crate::app_events::CalendarMeetingNudgeKind;
 use crate::audio::mic_capture_probe;
-use crate::calendar::{self, CalendarEvent};
+use crate::calendar::{CalendarEvent, TodayCalendar};
 use crate::i18n::{self, UiLocale};
+use crate::native::bridge::{self, NativeAction};
 use crate::permissions::PermState;
 use crate::settings::{self, AppSettings};
 use crate::state::AppState;
@@ -65,13 +62,17 @@ const RETRY_AFTER_ERROR: Duration = Duration::from_secs(60);
 /// busy, so a signal raised mid-pass is not lost.
 static CALENDAR_CHANGED: Notify = Notify::const_new();
 
-/// Ask the scheduler to re-read its settings and re-fetch now.
-pub fn wake() {
+/// Ask the scheduler to re-read its settings and re-fetch now. What is being
+/// read meanwhile will not be shown.
+pub fn wake(state: &AppState) {
+    state.today.outdate();
     CALENDAR_CHANGED.notify_one();
 }
 
+/// To call once the bridge has its sink: an earlier pass would find nobody to
+/// tell, and the next one can be [`MAX_SLEEP`] away.
 pub fn spawn(state: Arc<AppState>) {
-    crate::async_runtime::spawn(run(state));
+    crate::async_runtime::spawn(run(state, notify));
 }
 
 /// Sleep for `duration`, or less if [`wake`] is called.
@@ -82,17 +83,28 @@ async fn sleep_or_wake(duration: Duration) {
     }
 }
 
-async fn run(state: Arc<AppState>) {
+async fn run(
+    state: Arc<AppState>,
+    notify: impl Fn(&CalendarEvent, UiLocale, CalendarMeetingNudgeKind, u32) + Send + Sync,
+) {
     let mut fired_reminders: HashSet<OccurrenceKey> = HashSet::new();
     let mut fired_autostart: HashSet<OccurrenceKey> = HashSet::new();
 
     loop {
+        let rank = state.today.begin();
+        let source = Arc::clone(&state.today.source);
+        let hand_over = |permission, events| {
+            bridge::dispatch(NativeAction::TodayCalendarRead(TodayCalendar::new(
+                rank, permission, events,
+            )));
+        };
         // One key first: a disabled integration must not cost a full
         // settings read (let alone the migrating `AppSettings::load`, which
         // enumerates CoreAudio devices).
         match settings::calendar_integration_enabled(&state.db) {
             Ok(true) => {}
             Ok(false) => {
+                hand_over(source.authorization(), Vec::new());
                 CALENDAR_CHANGED.notified().await;
                 continue;
             }
@@ -104,11 +116,14 @@ async fn run(state: Arc<AppState>) {
         }
         // Revoked mid-session (or not granted yet): go quiet until a
         // settings save or the safety cap, instead of erroring every pass.
-        if calendar::authorization_state() != PermState::Granted {
+        let permission = source.authorization();
+        if permission != PermState::Granted {
+            hand_over(permission, Vec::new());
             sleep_or_wake(MAX_SLEEP.to_std().unwrap_or(RETRY_AFTER_ERROR)).await;
             continue;
         }
-        calendar::observe_store_changes(wake);
+        let observer = Arc::clone(&state);
+        source.observe_changes(Box::new(move || wake(&observer)));
 
         let settings = match AppSettings::load_read_only(&state.db) {
             Ok(settings) => settings,
@@ -126,8 +141,11 @@ async fn run(state: Arc<AppState>) {
 
         let selected = settings.calendar_selected_ids.clone();
         let only_with_others = settings.calendar_only_with_others;
+        // Before the read: one that midnight interrupts is due again at once.
+        let day_end = source.day_end();
+        let reader = Arc::clone(&source);
         let events = match crate::async_runtime::spawn_blocking(move || {
-            calendar::fetch_todays_events(&selected, only_with_others)
+            reader.events(&selected, only_with_others)
         })
         .await
         {
@@ -189,12 +207,14 @@ async fn run(state: Arc<AppState>) {
             &events,
             WakeInputs {
                 reminder_minutes: settings.calendar_reminder_minutes,
-                day_end: calendar::local_day_end(),
+                day_end,
                 fired_reminders: &fired_reminders,
                 fired_autostart: &fired_autostart,
             },
         );
-        sleep_or_wake(duration_until(now, deadline)).await;
+        // Last: the access can be slow to answer, and nothing due waits for it.
+        hand_over(source.authorization(), events);
+        sleep_or_wake(duration_until(Utc::now(), deadline)).await;
     }
 }
 
@@ -347,6 +367,75 @@ mod tests {
             url: None,
             description: None,
         }
+    }
+
+    /// Tells what was sent by the time the task asks for the access again.
+    struct SlowAccess {
+        events: Vec<CalendarEvent>,
+        read: std::sync::atomic::AtomicBool,
+        sent: Arc<std::sync::Mutex<Vec<String>>>,
+        asked_again: crossbeam_channel::Sender<Vec<String>>,
+    }
+
+    impl crate::calendar::CalendarSource for SlowAccess {
+        fn authorization(&self) -> PermState {
+            if self.read.load(std::sync::atomic::Ordering::SeqCst) {
+                let _ = self.asked_again.send(self.sent.lock().unwrap().clone());
+            }
+            PermState::Granted
+        }
+
+        fn day_end(&self) -> DateTime<Utc> {
+            Utc::now() + chrono::Duration::days(1)
+        }
+
+        fn events(&self, _: &[String], _: bool) -> Result<Vec<CalendarEvent>, String> {
+            self.read.store(true, std::sync::atomic::Ordering::SeqCst);
+            Ok(self.events.clone())
+        }
+
+        fn observe_changes(&self, _: Box<dyn Fn() + Send + Sync>) {}
+    }
+
+    /// SOU-437 AC8.
+    #[test]
+    fn a_reminder_waits_for_nothing_the_home_list_needs() {
+        let (db, _dir) = crate::test_helpers::fixtures::test_db();
+        AppSettings {
+            calendar_integration_enabled: true,
+            ..Default::default()
+        }
+        .save(&db)
+        .unwrap();
+        let (_audio, audio) = crossbeam_channel::unbounded();
+        let actor = crate::pipeline::EngineActorHandle::spawn(
+            audio,
+            Arc::default(),
+            Arc::default(),
+            Box::new(|_| Err("No engine in the reminder fixture".into())),
+        )
+        .unwrap();
+        let (commands, _commands) = crossbeam_channel::unbounded();
+        let mut state = AppState::new(commands, Arc::new(actor), Arc::new(db), Arc::default());
+        let sent = Arc::<std::sync::Mutex<Vec<String>>>::default();
+        let (asked_again, answers) = crossbeam_channel::unbounded();
+        state.today.source = Arc::new(SlowAccess {
+            events: vec![event("standup", Utc::now() + chrono::Duration::seconds(90))],
+            read: Default::default(),
+            sent: Arc::clone(&sent),
+            asked_again,
+        });
+
+        let task = crate::async_runtime::spawn(run(
+            Arc::new(state),
+            move |event: &CalendarEvent, _, kind, _| {
+                assert!(matches!(kind, CalendarMeetingNudgeKind::Reminder));
+                sent.lock().unwrap().push(event.id.clone());
+            },
+        ));
+        let sent_by_then = answers.recv_timeout(Duration::from_secs(10));
+        task.abort();
+        assert_eq!(sent_by_then.unwrap(), ["standup"]);
     }
 
     #[test]
