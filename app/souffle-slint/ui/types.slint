@@ -180,5 +180,11 @@ export enum CompressionFailureReason { cancelled, interrupted-by-recording, capt
 export enum SummaryFailureReason { database, empty-transcript, provider, generation, meeting-in-use }
 export enum CompactJobPhase { idle, waiting-for-model, queued, compressing, failed, source-changed, interrupted-by-recording }
 
+// Mirrors souffle_lib::command_link::CommandState. `unread` until the page
+// that shows it has asked.
+export enum CommandLinkState { unread, absent, installed, other-copy, broken, taken, unreadable }
+// Mirrors souffle_lib::command_link::CommandAction.
+export enum CommandLinkAction { install, replace, uninstall }
+
 // Sizes in KiB. Nothing shows until the figures are loaded.
 export struct DataStats { loaded: bool, database-kib: float, recordings-kib: float, meetings: int, dictations: int, files: int }

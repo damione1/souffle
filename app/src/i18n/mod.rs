@@ -425,6 +425,12 @@ pub struct MessageStrings {
     pub page_open_failed: &'static str,
     /// A click on an event that left the list in the meantime.
     pub calendar_event_missing: &'static str,
+    /// Holds `{error}`.
+    pub command_change_failed: &'static str,
+    /// The link was no longer what the button was about.
+    pub command_change_outdated: &'static str,
+    /// Why macOS asks for a password, in its own window.
+    pub command_change_prompt: &'static str,
 }
 
 /// The alert shown before the app quits because it could not start.
@@ -547,6 +553,9 @@ mod tests {
                     folder_open_failed,
                     page_open_failed,
                     calendar_event_missing,
+                    command_change_failed,
+                    command_change_outdated,
+                    command_change_prompt,
                 },
             startup:
                 StartupStrings {
@@ -598,6 +607,8 @@ mod tests {
             dictation_copied,
             choose_export_folder,
             calendar_event_missing,
+            command_change_outdated,
+            command_change_prompt,
             failed,
             audio,
             engine,
@@ -649,6 +660,7 @@ mod tests {
             (*sample_rate_reset_failed, ["error"].as_slice()),
             (*folder_open_failed, ["error"].as_slice()),
             (*page_open_failed, ["error"].as_slice()),
+            (*command_change_failed, ["error"].as_slice()),
             (*logs, ["folder"].as_slice()),
         ]);
         texts

@@ -3050,15 +3050,62 @@ msgstr "Recheck macOS permissions if pasting or recording stops working."
 msgid "settings.permissions.check"
 msgstr "Check permissions"
 
-#: ui/components/settings/external_dictation_section.slint:10
-msgid "settings.externalDictation.title"
-msgstr "OTHER PROGRAMS"
+#: ui/components/settings/command_line_section.slint:15
+msgid "settings.commandLine.title"
+msgstr "COMMAND LINE"
 
-#: ui/components/settings/external_dictation_section.slint:19
+#: ui/components/settings/command_line_section.slint:27
+#: ui/components/settings/command_line_section.slint:37
+msgid "settings.commandLine.command"
+msgstr "The souffle command"
+
+#: ui/command_line.slint:28
+msgid "settings.commandLine.uninstall"
+msgstr "Uninstall"
+
+#: ui/command_line.slint:29
+msgid "settings.commandLine.replace"
+msgstr "Replace"
+
+#: ui/command_line.slint:30
+msgid "settings.commandLine.install"
+msgstr "Install the command"
+
+#: ui/command_line.slint:34
+msgid "settings.commandLine.installed"
+msgstr "Installed. Type souffle in a new terminal to see what it can do."
+
+#: ui/command_line.slint:35
+msgid "settings.commandLine.broken"
+msgstr "/usr/local/bin/souffle is a link to something that is gone: {}. Soufflé leaves it as it is. Remove it yourself to install the command."
+
+#: ui/command_line.slint:36
+msgid "settings.commandLine.taken"
+msgstr "/usr/local/bin/souffle already exists and is not a link to Soufflé. Soufflé leaves it as it is. Remove it yourself to install the command."
+
+#: ui/command_line.slint:37
+msgid "settings.commandLine.unreadable"
+msgstr "/usr/local/bin/souffle cannot be read: {}"
+
+#: ui/command_line.slint:39
+msgid "settings.commandLine.otherCopy"
+msgstr "The command leads to another copy of Soufflé: {}"
+
+#: ui/command_line.slint:40
+#: ui/command_line.slint:42
+msgid "settings.commandLine.temporary"
+msgstr "Soufflé is running from its disk image or from a temporary copy made by macOS. Move it to the Applications folder and open it from there to install the command."
+
+#: ui/command_line.slint:42
+msgid "settings.commandLine.absent"
+msgstr "Adds souffle to your terminal, with a link in /usr/local/bin. macOS may ask for an administrator password."
+
+#: ui/components/settings/command_line_section.slint:59
+#: ui/components/settings/command_line_section.slint:67
 msgid "settings.externalDictation.allow"
 msgstr "Let other programs start a dictation"
 
-#: ui/components/settings/external_dictation_section.slint:20
+#: ui/components/settings/command_line_section.slint:60
 msgid "settings.externalDictation.description"
 msgstr "A script or another app can start, stop and cancel a dictation with the souffle command. It receives the text, which is not pasted."
 

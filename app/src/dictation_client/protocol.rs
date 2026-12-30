@@ -138,7 +138,7 @@ impl ErrorCode {
             Self::NotRunning => "Soufflé is not running. Open it, then try again.",
             Self::TooOld => "The running Soufflé is too old for this command. Update it.",
             Self::NotAllowed => {
-                "Soufflé does not let other programs start a dictation. Turn it on in Soufflé: Settings, System, \"Let other programs start a dictation\"."
+                "Soufflé does not let other programs start a dictation. Turn it on in Soufflé: Settings, System, Command line, \"Let other programs start a dictation\"."
             }
             Self::Busy => "Soufflé is already recording.",
             Self::Cancelled => "The dictation was cancelled.",
@@ -431,7 +431,10 @@ mod tests {
         let labels = include_str!("../../souffle-slint/lang/en/LC_MESSAGES/souffle-slint.po");
         let label = "Let other programs start a dictation";
         assert!(refusal.message.contains(label));
-        assert!(labels.contains(&format!("msgstr \"{label}\"")));
+        assert!(refusal.message.contains("Settings, System, Command line"));
+        for shown in [label, "COMMAND LINE"] {
+            assert!(labels.contains(&format!("msgstr \"{shown}\"")));
+        }
     }
 
     #[test]

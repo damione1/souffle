@@ -4,7 +4,7 @@ import { SummarizationSection } from "components/settings/summarization_section.
 import { SummarizationUi } from "summarization.slint";
 import { AutostartSection } from "components/settings/autostart_section.slint";
 import { PermissionsSection } from "components/settings/permissions_section.slint";
-import { ExternalDictationSection } from "components/settings/external_dictation_section.slint";
+import { CommandLineSection } from "components/settings/command_line_section.slint";
 import { DiagnosticsSection } from "components/settings/diagnostics_section.slint";
 import { InterfaceSection } from "components/settings/interface_section.slint";
 import { FeedbackSoundsSection } from "components/settings/feedback_sounds_section.slint";
@@ -669,9 +669,10 @@ export component SettingsView inherits KitAppShell {
                                     review-requested => { root.permissions-review-requested(); }
                                 }
 
-                                if system-page.mounted: ExternalDictationSection {
-                                    enabled: root.external-dictation-enabled;
-                                    enabled-changed(value) => { root.external-dictation-enabled-changed(value); }
+                                if system-page.mounted: CommandLineSection {
+                                    shown: system-page.active;
+                                    external-dictation-enabled: root.external-dictation-enabled;
+                                    external-dictation-enabled-changed(value) => { root.external-dictation-enabled-changed(value); }
                                 }
 
                                 if system-page.mounted: DiagnosticsSection {

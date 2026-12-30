@@ -39,6 +39,7 @@ The backend does not know about Slint. The UI calls backend functions directly (
 | `db` | SQLite access: schema, migrations, meetings, dictation, search. |
 | `summary` | Local summaries and compaction (experimental). |
 | `dictation_client` | Dictations another program asks for over the local socket: the JSON-RPC messages, the permission, the connections, and the `souffle dictate` commands. |
+| `command_link` | Installs, replaces and uninstalls `/usr/local/bin/souffle` from Settings. The only code that asks for the rights of an administrator. |
 | `native`, `pill`, `tray` | AppKit integration: app delegate, shortcuts, single instance, the floating overlay, the menu bar item. |
 | `main_thread`, `async_runtime` | Hopping onto the AppKit main thread, and the small shared tokio runtime. |
 
@@ -207,6 +208,18 @@ The binary of the bundle is both the app and the `souffle` command. `cli::try_ru
 - **Any other path**, in the bundle or a bare `cargo run` binary, is the app. macOS adds arguments of its own, so unknown ones are ignored. It only acts as a command for a domain in first place, `--app` or a `--json` typed before a domain (refused, with what to type), `--help`, `--version`, or one of the options published before the commands.
 
 `Action` is the only list of what can run. The published options, such as `--transcribe-file`, turn into the same actions and stay out of the help. The help is what a program or an AI agent has to go by, so what a command waits for, prints and exits with belongs there first.
+
+### Installing the command
+
+Settings, System, Command line makes that link in `/usr/local/bin`, a folder that belongs to root on most Macs. `command_link` keeps these rules:
+
+- **The disk is the only state.** `CommandState` is read when the page shows and after each change, and each state allows one action at most. The page only shows that action.
+- **A link is ours if it leads to a Soufflé.** The proof is the `CFBundleIdentifier` of the bundle it leads to, released or Nightly, and never a name. Without it there is no `SouffleLink`, so nothing to replace or remove: a file, a folder, a link to anything else and a broken link are left alone. A broken link proves nothing, even if its text looks like ours.
+- **What runs as root trusts nothing the app saw.** `CHANGE` is one short script. It checks that the path still holds the text that was proven, or still holds nothing, then creates, replaces or removes this one link. It never forces, never follows the link and never removes anything but a link. The same script runs without a password where the user may write.
+- **The password belongs to macOS.** `/usr/bin/osascript` opens the prompt with an empty environment. The paths are its arguments, and go to the shell through `quoted form of`. A prompt the user closes is not an error.
+- **The app must stay where it is.** An app on a read-only volume, as a disk image and a translocated app are, is refused.
+
+Between the check and the change there are a few milliseconds in which another program with rights on that folder could swap the path. Standard tools offer no way to compare and replace in one step.
 
 ## Database
 

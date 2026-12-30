@@ -3568,15 +3568,62 @@ msgstr ""
 msgid "settings.permissions.check"
 msgstr "Перевірити дозволи"
 
-#: ui/components/settings/external_dictation_section.slint:10
-msgid "settings.externalDictation.title"
-msgstr "ІНШІ ПРОГРАМИ"
+#: ui/components/settings/command_line_section.slint:15
+msgid "settings.commandLine.title"
+msgstr "КОМАНДНИЙ РЯДОК"
 
-#: ui/components/settings/external_dictation_section.slint:19
+#: ui/components/settings/command_line_section.slint:27
+#: ui/components/settings/command_line_section.slint:37
+msgid "settings.commandLine.command"
+msgstr "Команда souffle"
+
+#: ui/command_line.slint:28
+msgid "settings.commandLine.uninstall"
+msgstr "Видалити"
+
+#: ui/command_line.slint:29
+msgid "settings.commandLine.replace"
+msgstr "Замінити"
+
+#: ui/command_line.slint:30
+msgid "settings.commandLine.install"
+msgstr "Установити команду"
+
+#: ui/command_line.slint:34
+msgid "settings.commandLine.installed"
+msgstr "Установлено. Введіть souffle у новому вікні термінала, щоб побачити, що вміє команда."
+
+#: ui/command_line.slint:35
+msgid "settings.commandLine.broken"
+msgstr "/usr/local/bin/souffle є посиланням на те, чого вже немає: {}. Soufflé його не змінює. Видаліть його самостійно, щоб установити команду."
+
+#: ui/command_line.slint:36
+msgid "settings.commandLine.taken"
+msgstr "/usr/local/bin/souffle уже існує і не є посиланням на Soufflé. Soufflé цього не змінює. Видаліть цей об’єкт самостійно, щоб установити команду."
+
+#: ui/command_line.slint:37
+msgid "settings.commandLine.unreadable"
+msgstr "Не вдається прочитати /usr/local/bin/souffle: {}"
+
+#: ui/command_line.slint:39
+msgid "settings.commandLine.otherCopy"
+msgstr "Команда веде до іншої копії Soufflé: {}"
+
+#: ui/command_line.slint:40
+#: ui/command_line.slint:42
+msgid "settings.commandLine.temporary"
+msgstr "Soufflé запущено з образу диска або з тимчасової копії, створеної macOS. Перемістіть програму до папки «Програми» й відкрийте її звідти, щоб установити команду."
+
+#: ui/command_line.slint:42
+msgid "settings.commandLine.absent"
+msgstr "Додає souffle до термінала через посилання в /usr/local/bin. macOS може запитати пароль адміністратора."
+
+#: ui/components/settings/command_line_section.slint:59
+#: ui/components/settings/command_line_section.slint:67
 msgid "settings.externalDictation.allow"
 msgstr "Дозволити іншим програмам починати диктування"
 
-#: ui/components/settings/external_dictation_section.slint:20
+#: ui/components/settings/command_line_section.slint:60
 msgid "settings.externalDictation.description"
 msgstr "Скрипт або інша програма може почати, зупинити чи скасувати диктування командою souffle. Текст отримує вона, і він не вставляється."
 

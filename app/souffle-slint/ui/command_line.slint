@@ -1,0 +1,44 @@
+import { CommandLinkAction, CommandLinkState } from "types.slint";
+
+// The `souffle` command, as `command_link_ui.rs` reads it from the disk.
+export global CommandLineUi {
+    in property <CommandLinkState> state;
+    // The other copy, where a broken link leads, or why it cannot be read.
+    in property <string> detail;
+    // No link to this copy of the app would last.
+    in property <bool> temporary;
+    // A change is in progress: macOS may be asking for a password.
+    in property <bool> busy;
+    in property <string> error;
+
+    out property <bool> has-action: root.state == CommandLinkState.installed
+        || (!root.temporary && (root.state == CommandLinkState.absent || root.state == CommandLinkState.other-copy));
+
+    callback refresh-requested();
+    callback action-requested(CommandLinkAction);
+
+    // Only called with `has-action`.
+    public pure function action() -> CommandLinkAction {
+        return root.state == CommandLinkState.installed ? CommandLinkAction.uninstall
+            : root.state == CommandLinkState.other-copy ? CommandLinkAction.replace
+            : CommandLinkAction.install;
+    }
+
+    public pure function action-label(action: CommandLinkAction) -> string {
+        return action == CommandLinkAction.uninstall ? @tr("settings.commandLine.uninstall")
+            : action == CommandLinkAction.replace ? @tr("settings.commandLine.replace")
+            : @tr("settings.commandLine.install");
+    }
+
+    public pure function description() -> string {
+        if root.state == CommandLinkState.installed { return @tr("settings.commandLine.installed"); }
+        if root.state == CommandLinkState.broken { return @tr("settings.commandLine.broken", root.detail); }
+        if root.state == CommandLinkState.taken { return @tr("settings.commandLine.taken"); }
+        if root.state == CommandLinkState.unreadable { return @tr("settings.commandLine.unreadable", root.detail); }
+        if root.state == CommandLinkState.other-copy {
+            return @tr("settings.commandLine.otherCopy", root.detail)
+                + (root.temporary ? "\n" + @tr("settings.commandLine.temporary") : "");
+        }
+        return root.temporary ? @tr("settings.commandLine.temporary") : @tr("settings.commandLine.absent");
+    }
+}

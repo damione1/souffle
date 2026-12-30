@@ -6,6 +6,9 @@ use std::os::unix::net::UnixListener;
 use std::path::PathBuf;
 use std::process::{Command, Output, Stdio};
 
+use souffle_lib::command_link::{ChangeEnd, CommandAction, CommandLink, CommandState};
+use souffle_lib::constants::APP_IDENTIFIER;
+
 /// Its `main` starts like the one of the app.
 const BINARY: &str = env!("CARGO_BIN_EXE_souffle-summary-bench");
 const IDENTIFIER: &str = "com.souffle.linktest";
@@ -19,17 +22,27 @@ impl Installed {
         // The path of a socket has about 100 bytes at most.
         let home = tempfile::Builder::new().tempdir_in("/tmp").unwrap();
         let installed = Self { home };
-        let contents = installed.binary();
-        let contents = contents.ancestors().nth(2).unwrap();
-        std::fs::create_dir_all(contents.join("MacOS")).unwrap();
-        std::fs::copy(BINARY, installed.binary()).unwrap();
-        let plist = format!(
-            r#"<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>CFBundleExecutable</key><string>souffle</string><key>CFBundleIdentifier</key><string>{IDENTIFIER}</string></dict></plist>"#
-        );
-        std::fs::write(contents.join("Info.plist"), plist).unwrap();
+        installed.create_app();
         symlink(installed.binary(), installed.link()).unwrap();
         std::fs::create_dir_all(installed.data()).unwrap();
         installed
+    }
+
+    fn create_app(&self) {
+        std::fs::create_dir_all(self.contents().join("MacOS")).unwrap();
+        std::fs::copy(BINARY, self.binary()).unwrap();
+        self.identify(IDENTIFIER);
+    }
+
+    fn identify(&self, identifier: &str) {
+        let plist = format!(
+            r#"<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>CFBundleExecutable</key><string>souffle</string><key>CFBundleIdentifier</key><string>{identifier}</string></dict></plist>"#
+        );
+        std::fs::write(self.contents().join("Info.plist"), plist).unwrap();
+    }
+
+    fn contents(&self) -> PathBuf {
+        self.binary().ancestors().nth(2).unwrap().to_path_buf()
     }
 
     fn binary(&self) -> PathBuf {
@@ -105,6 +118,32 @@ fn the_link_lists_its_commands_and_refuses_the_others() {
     assert_eq!(refused.status.code(), Some(1), "{refused:?}");
     assert!(text(&refused.stderr).contains("\n  dictate  "));
     assert_eq!(text(&refused.stdout), "");
+}
+
+/// SOU-445 AC2, AC6. The app has its real identifier while the link is made,
+/// and never while a program runs from it.
+#[test]
+fn the_link_that_settings_make_runs_the_command_and_outlives_an_update() {
+    let installed = Installed::new();
+    std::fs::remove_file(installed.link()).unwrap();
+    let command = CommandLink::new(installed.link(), installed.binary(), |_| {
+        panic!("a password was asked for")
+    });
+    installed.identify(APP_IDENTIFIER);
+    assert_eq!(command.apply(CommandAction::Install), Ok(ChangeEnd::Done));
+    assert!(matches!(command.state(), CommandState::Installed(_)));
+
+    for _ in 0..2 {
+        installed.identify(IDENTIFIER);
+        let listed = installed.run(installed.link(), &[]);
+        assert_eq!(listed.status.code(), Some(0), "{listed:?}");
+        assert!(text(&listed.stdout).contains("\n  dictate  "));
+
+        std::fs::remove_dir_all(installed.contents()).unwrap();
+        installed.create_app();
+        installed.identify(APP_IDENTIFIER);
+        assert!(matches!(command.state(), CommandState::Installed(_)));
+    }
 }
 
 #[test]

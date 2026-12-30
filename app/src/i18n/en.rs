@@ -122,6 +122,9 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
         folder_open_failed: "Could not open the folder: {error}",
         page_open_failed: "Could not open the web page: {error}",
         calendar_event_missing: "This event is no longer in the list.",
+        command_change_failed: "Could not change the souffle command: {error}",
+        command_change_outdated: "The souffle command was changed in the meantime. Nothing was done.",
+        command_change_prompt: "Soufflé wants to change the souffle command in /usr/local/bin.",
     },
     startup: StartupStrings {
         failed: "Soufflé could not start",

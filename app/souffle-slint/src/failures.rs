@@ -82,6 +82,7 @@ pub enum UserAction {
     ResetSampleRate,
     OpenDataFolder,
     OpenWebPage,
+    ChangeCommand,
 }
 
 impl UserAction {
@@ -99,6 +100,7 @@ impl UserAction {
             Self::ResetSampleRate => messages.sample_rate_reset_failed,
             Self::OpenDataFolder => messages.folder_open_failed,
             Self::OpenWebPage => messages.page_open_failed,
+            Self::ChangeCommand => messages.command_change_failed,
         }
     }
 

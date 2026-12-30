@@ -3455,15 +3455,62 @@ msgstr "Sprawdź ponownie uprawnienia macOS, jeśli wklejanie lub nagrywanie prz
 msgid "settings.permissions.check"
 msgstr "Sprawdź uprawnienia"
 
-#: ui/components/settings/external_dictation_section.slint:10
-msgid "settings.externalDictation.title"
-msgstr "INNE PROGRAMY"
+#: ui/components/settings/command_line_section.slint:15
+msgid "settings.commandLine.title"
+msgstr "WIERSZ POLECEŃ"
 
-#: ui/components/settings/external_dictation_section.slint:19
+#: ui/components/settings/command_line_section.slint:27
+#: ui/components/settings/command_line_section.slint:37
+msgid "settings.commandLine.command"
+msgstr "Polecenie souffle"
+
+#: ui/command_line.slint:28
+msgid "settings.commandLine.uninstall"
+msgstr "Odinstaluj"
+
+#: ui/command_line.slint:29
+msgid "settings.commandLine.replace"
+msgstr "Zastąp"
+
+#: ui/command_line.slint:30
+msgid "settings.commandLine.install"
+msgstr "Zainstaluj polecenie"
+
+#: ui/command_line.slint:34
+msgid "settings.commandLine.installed"
+msgstr "Zainstalowano. Wpisz souffle w nowym oknie terminala, aby zobaczyć, co potrafi to polecenie."
+
+#: ui/command_line.slint:35
+msgid "settings.commandLine.broken"
+msgstr "/usr/local/bin/souffle to dowiązanie do czegoś, co już nie istnieje: {}. Soufflé go nie zmienia. Usuń je samodzielnie, aby zainstalować polecenie."
+
+#: ui/command_line.slint:36
+msgid "settings.commandLine.taken"
+msgstr "/usr/local/bin/souffle już istnieje i nie jest dowiązaniem do Soufflé. Soufflé tego nie zmienia. Usuń ten element samodzielnie, aby zainstalować polecenie."
+
+#: ui/command_line.slint:37
+msgid "settings.commandLine.unreadable"
+msgstr "Nie można odczytać /usr/local/bin/souffle: {}"
+
+#: ui/command_line.slint:39
+msgid "settings.commandLine.otherCopy"
+msgstr "Polecenie prowadzi do innej kopii Soufflé: {}"
+
+#: ui/command_line.slint:40
+#: ui/command_line.slint:42
+msgid "settings.commandLine.temporary"
+msgstr "Soufflé działa z obrazu dysku lub z tymczasowej kopii utworzonej przez macOS. Przenieś aplikację do folderu Aplikacje i otwórz ją stamtąd, aby zainstalować polecenie."
+
+#: ui/command_line.slint:42
+msgid "settings.commandLine.absent"
+msgstr "Dodaje souffle do terminala za pomocą dowiązania w /usr/local/bin. macOS może poprosić o hasło administratora."
+
+#: ui/components/settings/command_line_section.slint:59
+#: ui/components/settings/command_line_section.slint:67
 msgid "settings.externalDictation.allow"
 msgstr "Zezwalaj innym programom na rozpoczynanie dyktowania"
 
-#: ui/components/settings/external_dictation_section.slint:20
+#: ui/components/settings/command_line_section.slint:60
 msgid "settings.externalDictation.description"
 msgstr "Skrypt lub inna aplikacja może rozpocząć, zatrzymać i anulować dyktowanie poleceniem souffle. Otrzymuje tekst, który nie jest wklejany."
 

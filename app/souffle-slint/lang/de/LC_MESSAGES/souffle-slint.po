@@ -3433,15 +3433,62 @@ msgstr "Prüfe die macOS-Berechtigungen erneut, wenn Einsetzen oder Aufnehmen ni
 msgid "settings.permissions.check"
 msgstr "Berechtigungen prüfen"
 
-#: ui/components/settings/external_dictation_section.slint:10
-msgid "settings.externalDictation.title"
-msgstr "ANDERE PROGRAMME"
+#: ui/components/settings/command_line_section.slint:15
+msgid "settings.commandLine.title"
+msgstr "BEFEHLSZEILE"
 
-#: ui/components/settings/external_dictation_section.slint:19
+#: ui/components/settings/command_line_section.slint:27
+#: ui/components/settings/command_line_section.slint:37
+msgid "settings.commandLine.command"
+msgstr "Der Befehl souffle"
+
+#: ui/command_line.slint:28
+msgid "settings.commandLine.uninstall"
+msgstr "Deinstallieren"
+
+#: ui/command_line.slint:29
+msgid "settings.commandLine.replace"
+msgstr "Ersetzen"
+
+#: ui/command_line.slint:30
+msgid "settings.commandLine.install"
+msgstr "Befehl installieren"
+
+#: ui/command_line.slint:34
+msgid "settings.commandLine.installed"
+msgstr "Installiert. Gib souffle in einem neuen Terminal ein, um zu sehen, was der Befehl kann."
+
+#: ui/command_line.slint:35
+msgid "settings.commandLine.broken"
+msgstr "/usr/local/bin/souffle ist ein Link auf etwas, das es nicht mehr gibt: {}. Soufflé lässt ihn unverändert. Entferne ihn selbst, um den Befehl zu installieren."
+
+#: ui/command_line.slint:36
+msgid "settings.commandLine.taken"
+msgstr "/usr/local/bin/souffle existiert bereits und ist kein Link auf Soufflé. Soufflé lässt das unverändert. Entferne es selbst, um den Befehl zu installieren."
+
+#: ui/command_line.slint:37
+msgid "settings.commandLine.unreadable"
+msgstr "/usr/local/bin/souffle kann nicht gelesen werden: {}"
+
+#: ui/command_line.slint:39
+msgid "settings.commandLine.otherCopy"
+msgstr "Der Befehl führt zu einer anderen Kopie von Soufflé: {}"
+
+#: ui/command_line.slint:40
+#: ui/command_line.slint:42
+msgid "settings.commandLine.temporary"
+msgstr "Soufflé läuft vom Disk-Image oder aus einer temporären Kopie von macOS. Bewege die App in den Ordner „Programme“ und öffne sie dort, um den Befehl zu installieren."
+
+#: ui/command_line.slint:42
+msgid "settings.commandLine.absent"
+msgstr "Macht souffle im Terminal verfügbar, über einen Link in /usr/local/bin. macOS fragt eventuell nach einem Administratorpasswort."
+
+#: ui/components/settings/command_line_section.slint:59
+#: ui/components/settings/command_line_section.slint:67
 msgid "settings.externalDictation.allow"
 msgstr "Anderen Programmen erlauben, ein Diktat zu starten"
 
-#: ui/components/settings/external_dictation_section.slint:20
+#: ui/components/settings/command_line_section.slint:60
 msgid "settings.externalDictation.description"
 msgstr "Ein Skript oder eine andere App kann mit dem Befehl souffle ein Diktat starten, stoppen und abbrechen. Der Text geht an dieses Programm und wird nicht eingesetzt."
 
