@@ -72,7 +72,7 @@ pub fn wake(state: &AppState) {
 /// To call once the bridge has its sink: an earlier pass would find nobody to
 /// tell, and the next one can be [`MAX_SLEEP`] away.
 pub fn spawn(state: Arc<AppState>) {
-    crate::async_runtime::spawn(run(state));
+    crate::async_runtime::spawn(run(state, notify));
 }
 
 /// Sleep for `duration`, or less if [`wake`] is called.
@@ -83,7 +83,10 @@ async fn sleep_or_wake(duration: Duration) {
     }
 }
 
-async fn run(state: Arc<AppState>) {
+async fn run(
+    state: Arc<AppState>,
+    notify: impl Fn(&CalendarEvent, UiLocale, CalendarMeetingNudgeKind, u32) + Send + Sync,
+) {
     let mut fired_reminders: HashSet<OccurrenceKey> = HashSet::new();
     let mut fired_autostart: HashSet<OccurrenceKey> = HashSet::new();
 
@@ -159,8 +162,6 @@ async fn run(state: Arc<AppState>) {
             }
         };
 
-        hand_over(source.authorization(), events.clone());
-
         let now = Utc::now();
         prune_fired(&mut fired_reminders, now);
         prune_fired(&mut fired_autostart, now);
@@ -211,7 +212,9 @@ async fn run(state: Arc<AppState>) {
                 fired_autostart: &fired_autostart,
             },
         );
-        sleep_or_wake(duration_until(now, deadline)).await;
+        // Last: the access can be slow to answer, and nothing due waits for it.
+        hand_over(source.authorization(), events);
+        sleep_or_wake(duration_until(Utc::now(), deadline)).await;
     }
 }
 
@@ -364,6 +367,75 @@ mod tests {
             url: None,
             description: None,
         }
+    }
+
+    /// Tells what was sent by the time the task asks for the access again.
+    struct SlowAccess {
+        events: Vec<CalendarEvent>,
+        read: std::sync::atomic::AtomicBool,
+        sent: Arc<std::sync::Mutex<Vec<String>>>,
+        asked_again: crossbeam_channel::Sender<Vec<String>>,
+    }
+
+    impl crate::calendar::CalendarSource for SlowAccess {
+        fn authorization(&self) -> PermState {
+            if self.read.load(std::sync::atomic::Ordering::SeqCst) {
+                let _ = self.asked_again.send(self.sent.lock().unwrap().clone());
+            }
+            PermState::Granted
+        }
+
+        fn day_end(&self) -> DateTime<Utc> {
+            Utc::now() + chrono::Duration::days(1)
+        }
+
+        fn events(&self, _: &[String], _: bool) -> Result<Vec<CalendarEvent>, String> {
+            self.read.store(true, std::sync::atomic::Ordering::SeqCst);
+            Ok(self.events.clone())
+        }
+
+        fn observe_changes(&self, _: Box<dyn Fn() + Send + Sync>) {}
+    }
+
+    /// SOU-437 AC8.
+    #[test]
+    fn a_reminder_waits_for_nothing_the_home_list_needs() {
+        let (db, _dir) = crate::test_helpers::fixtures::test_db();
+        AppSettings {
+            calendar_integration_enabled: true,
+            ..Default::default()
+        }
+        .save(&db)
+        .unwrap();
+        let (_audio, audio) = crossbeam_channel::unbounded();
+        let actor = crate::pipeline::EngineActorHandle::spawn(
+            audio,
+            Arc::default(),
+            Arc::default(),
+            Box::new(|_| Err("No engine in the reminder fixture".into())),
+        )
+        .unwrap();
+        let (commands, _commands) = crossbeam_channel::unbounded();
+        let mut state = AppState::new(commands, Arc::new(actor), Arc::new(db), Arc::default());
+        let sent = Arc::<std::sync::Mutex<Vec<String>>>::default();
+        let (asked_again, answers) = crossbeam_channel::unbounded();
+        state.today.source = Arc::new(SlowAccess {
+            events: vec![event("standup", Utc::now() + chrono::Duration::seconds(90))],
+            read: Default::default(),
+            sent: Arc::clone(&sent),
+            asked_again,
+        });
+
+        let task = crate::async_runtime::spawn(run(
+            Arc::new(state),
+            move |event: &CalendarEvent, _, kind, _| {
+                assert!(matches!(kind, CalendarMeetingNudgeKind::Reminder));
+                sent.lock().unwrap().push(event.id.clone());
+            },
+        ));
+        let sent_by_then = answers.recv_timeout(Duration::from_secs(10));
+        task.abort();
+        assert_eq!(sent_by_then.unwrap(), ["standup"]);
     }
 
     #[test]
