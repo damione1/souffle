@@ -18,6 +18,7 @@ use std::sync::Mutex;
 
 use crossbeam_channel::Sender;
 
+use crate::calendar::TodayCalendar;
 use crate::dictation_client::ClientRequest;
 use crate::settings::AppBranchId;
 
@@ -72,6 +73,9 @@ pub enum NativeAction {
     /// dictionary or to the suggestions. The UI re-reads both lists, which
     /// Settings may be showing, and the home reminder.
     DictionaryChanged,
+    /// The reminder task read today's events. The home list shows them unless
+    /// they are outdated by then (`TodayReads::accept`).
+    TodayCalendarRead(TodayCalendar),
     /// The Mac is about to sleep. The UI ends the dictation in progress through
     /// its own stop, which alone knows the text; it may only get to it on wake.
     SystemWillSleep,

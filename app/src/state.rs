@@ -226,6 +226,7 @@ pub struct AppState {
     pub dictation_owner: crate::dictation_client::DictationOwner,
     pub dictation_clients: crate::dictation_client::DictationClients,
     pub system_sleep: crate::system_sleep::SystemSleep,
+    pub today: crate::calendar::TodayReads,
 }
 
 impl AppState {
@@ -262,6 +263,7 @@ impl AppState {
             dictation_owner: crate::dictation_client::DictationOwner::default(),
             dictation_clients: crate::dictation_client::DictationClients::default(),
             system_sleep: crate::system_sleep::SystemSleep::default(),
+            today: crate::calendar::TodayReads::default(),
         }
     }
 
