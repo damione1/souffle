@@ -699,72 +699,52 @@ fn the_users_dictation_whose_last_pass_fails_is_pasted_as_heard() {
     });
 }
 
-/// Its engine hears [`SPOKEN`] in one frame and fails on another: the one
-/// before, or the one that comes while the stop waits for the end of the audio.
-fn app_skipping_a_frame(stopping: bool) -> App {
-    let heard = Ok(vec![segment(SPOKEN, 0.0)]);
+/// Its engine fails on a frame, then hears [`SPOKEN`] in the next one.
+fn app_skipping_a_frame() -> App {
     let skipped = Err(EngineError::InferenceError("one frame".into()));
-    let [first, second] = if stopping {
-        [heard, skipped]
-    } else {
-        [skipped, heard]
-    };
     App::new(
         MockEngine::new()
-            .with_transcribe_response(first, 1)
-            .with_transcribe_response(second, 1),
+            .with_transcribe_response(skipped, 1)
+            .with_transcribe_response(Ok(vec![segment(SPOKEN, 0.0)]), 1),
     )
 }
 
-fn end_skipping_a_frame(app: &App, stopping: bool) {
-    if !stopping {
-        app.dictation.send_speech();
-    }
+fn speak_past_a_skipped_frame(app: &App) {
+    app.dictation.send_speech();
     app.dictation.speak();
-    let session = app.dictation.session();
-    app.end(|| {
-        app.dictation.window.invoke_stop_requested();
-        if stopping {
-            app.dictation.wait_for_the_engine_to_stop();
-            app.dictation.send_speech_to(session);
-        }
-    });
 }
 
 #[test]
 fn a_program_is_told_that_the_engine_skipped_a_frame() {
     alone(|| {
-        for stopping in [false, true] {
-            let app = app_skipping_a_frame(stopping);
-            let program = app.dictating();
-            end_skipping_a_frame(&app, stopping);
-            assert_eq!(program.error(), "failed", "stopping: {stopping}");
-            assert_eq!(app.dictation.history(), [SPOKEN]);
-            assert_eq!(app.dictation.output.sent(), []);
-        }
+        let app = app_skipping_a_frame();
+        let error = error_of_a_failed_drain(&app, false, || {
+            speak_past_a_skipped_frame(&app);
+            app.dictation.window.invoke_stop_requested();
+        });
+        assert_eq!(error, "failed");
+        assert_eq!(app.dictation.history(), [SPOKEN]);
     });
 }
 
 #[test]
 fn the_users_dictation_with_a_skipped_frame_is_pasted_as_heard() {
     alone(|| {
-        for stopping in [false, true] {
-            let app = app_skipping_a_frame(stopping);
-            let at_rest = Arc::strong_count(&app.dictation.output);
-            app.dictation.act(NativeAction::ToggleDictation);
-            app.wait_for_the_start();
-            end_skipping_a_frame(&app, stopping);
-            settle_until("the dictation is over", || {
-                Arc::strong_count(&app.dictation.output) == at_rest
-            });
-            assert_eq!(
-                app.dictation.output.sent().first(),
-                Some(&Sent::Pasted(SPOKEN.into())),
-                "stopping: {stopping}"
-            );
-            assert_eq!(app.dictation.history(), [SPOKEN]);
-            assert_eq!(app.dictation.window.get_dictation_recovery_text(), "");
-        }
+        let app = app_skipping_a_frame();
+        let at_rest = Arc::strong_count(&app.dictation.output);
+        app.dictation.act(NativeAction::ToggleDictation);
+        app.wait_for_the_start();
+        speak_past_a_skipped_frame(&app);
+        app.end(|| app.dictation.window.invoke_stop_requested());
+        settle_until("the dictation is over", || {
+            Arc::strong_count(&app.dictation.output) == at_rest
+        });
+        assert_eq!(
+            app.dictation.output.sent().first(),
+            Some(&Sent::Pasted(SPOKEN.into()))
+        );
+        assert_eq!(app.dictation.history(), [SPOKEN]);
+        assert_eq!(app.dictation.window.get_dictation_recovery_text(), "");
     });
 }
 
@@ -809,12 +789,16 @@ fn a_program_is_told_that_the_end_of_its_audio_was_lost() {
         for (way, end) in LOSING_ENDS {
             for speak in [true, false] {
                 let app = app_hearing(speak);
+                let at_rest = Arc::strong_count(&app.dictation.output);
                 let program = app.dictating();
                 if speak {
                     app.dictation.speak();
                 }
                 end_losing_audio(&app, end);
                 assert_eq!(program.error(), "failed", "{way}, speech: {speak}");
+                settle_until("the dictation is over", || {
+                    Arc::strong_count(&app.dictation.output) == at_rest
+                });
                 let heard: &[&str] = if speak { &[ALL_WORDS] } else { &[] };
                 assert_eq!(app.dictation.history(), heard, "{way}");
                 assert_eq!(app.dictation.output.sent(), [], "{way}");
@@ -1140,12 +1124,16 @@ fn a_yes_the_switch_does_not_show_lets_no_program_in() {
 fn a_program_that_leaves_ends_its_dictation_with_the_setting_off() {
     alone(|| {
         let app = App::new(hearing_engine());
+        let at_rest = Arc::strong_count(&app.dictation.output);
         let program = app.dictating();
         app.dictation.speak();
         app.dictation
             .sql("UPDATE settings SET value = 'false' WHERE key = 'external_dictation_enabled'");
         assert_eq!(app.program("dictation.stop").error(), "not_allowed");
         app.end(|| program.leave());
+        settle_until("the dictation is over", || {
+            Arc::strong_count(&app.dictation.output) == at_rest
+        });
         assert_eq!(app.dictation.history(), [ALL_WORDS]);
         assert_eq!(app.dictation.output.sent(), []);
     });
