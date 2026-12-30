@@ -3,7 +3,7 @@
 //! made of two files.
 
 use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::process::{Command, Stdio};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -88,6 +88,7 @@ mod keeping {
     const SOON: Timing = Timing {
         grace: Duration::ZERO,
         latest_start: FOREVER,
+        settling: Duration::ZERO,
     };
 
     struct Desk {
@@ -274,6 +275,72 @@ mod keeping {
         }
     }
 
+    /// SOU-440 AC21: a meeting goes along with a call, a dictation does not.
+    #[test]
+    fn a_dictation_that_keeps_the_pause_of_a_meeting_applies_its_own_rule() {
+        let desk = Desk::new(Duration::from_millis(300), |_| {});
+        desk.begins(1, Recording::Meeting);
+        desk.saw(&["start", "pause"]);
+        desk.ends();
+        desk.begins(2, Recording::Dictation);
+        desk.change(|now| now.on_microphone = Some(vec![Some(CALL.into())]));
+        desk.ends();
+        desk.saw(&["start", "pause", "leave", "end"]);
+    }
+
+    /// SOU-440 AC11, AC21: an order given earlier would wait in the pipe while
+    /// a call starts or the headphones come off.
+    #[test]
+    fn nothing_is_checked_before_the_holder_can_act_on_it() {
+        let call: fn(&mut Now) = |now| now.on_microphone = Some(vec![Some(CALL.into())]);
+        let headphones_off: fn(&mut Now) = |now| now.on_speakers = Some(true);
+        for meeting_follows in [false, true] {
+            for (change, order) in [
+                (call, "leave"),
+                (headphones_off, "leave"),
+                (|_| {}, "resume"),
+            ] {
+                let timing = Timing {
+                    settling: Duration::from_millis(600),
+                    ..SOON
+                };
+                let desk = Desk::with(timing, OBEYS, |_| {});
+                desk.begins(1, Recording::Dictation);
+                desk.saw(&["start", "pause"]);
+                desk.ends();
+                let mut told = vec!["start", "pause", order, "end"];
+                if meeting_follows {
+                    desk.begins(2, Recording::Meeting);
+                    told.extend(["start", "pause"]);
+                }
+                std::thread::sleep(Duration::from_millis(200));
+                desk.change(change);
+                desk.saw(&told);
+            }
+        }
+    }
+
+    /// SOU-440 AC7.
+    #[test]
+    fn a_dictation_that_starts_before_the_pause_settled_keeps_it() {
+        for waits in [false, true] {
+            let timing = Timing {
+                settling: Duration::from_secs(1),
+                ..SOON
+            };
+            let desk = Desk::with(timing, OBEYS, |now| now.next_dictation = waits);
+            desk.begins(1, Recording::Dictation);
+            desk.saw(&["start", "pause"]);
+            desk.ends();
+            std::thread::sleep(Duration::from_millis(250));
+            desk.change(|now| now.next_dictation = false);
+            std::thread::sleep(Duration::from_millis(250));
+            desk.begins(2, Recording::Dictation);
+            std::thread::sleep(Duration::from_millis(800));
+            desk.saw(&["start", "pause"]);
+        }
+    }
+
     /// SOU-440 AC7.
     #[test]
     fn chained_dictations_keep_one_pause() {
@@ -353,6 +420,7 @@ mod keeping {
         let timing = || Timing {
             grace: FOREVER,
             latest_start: late,
+            ..SOON
         };
         let desk = Desk::with(timing(), OBEYS, |_| {});
         desk.begins_asked(1, Recording::Meeting, Instant::now() - 2 * late);
@@ -453,7 +521,12 @@ mod keeping {
     fn a_quit_gives_back_at_once_through_the_same_rules() {
         for (on_speakers, order) in [(Some(false), "resume"), (Some(true), "leave")] {
             for ends_first in [true, false] {
-                let desk = Desk::new(FOREVER, |_| {});
+                let timing = Timing {
+                    grace: FOREVER,
+                    settling: FOREVER,
+                    ..SOON
+                };
+                let desk = Desk::with(timing, OBEYS, |_| {});
                 desk.begins(1, Recording::Dictation);
                 desk.saw(&["start", "pause"]);
                 desk.change(|now| now.on_speakers = on_speakers);
@@ -494,6 +567,22 @@ mod keeping {
                 let gone = unsafe { libc::kill(pid.parse().unwrap(), 0) } == -1;
                 assert!(gone, "{script}");
             }
+        }
+    }
+
+    /// A security tool can refuse the signal.
+    #[test]
+    fn a_process_that_cannot_be_killed_sees_its_input_close_and_is_not_waited_for() {
+        for (script, ends) in [("read order", true), ("exec sleep 5", false)] {
+            let process = Command::new("/bin/sh")
+                .args(["-c", script])
+                .stdin(Stdio::piped())
+                .spawn()
+                .unwrap();
+            let asked = Instant::now();
+            let refused = |_: &mut _| Err(std::io::ErrorKind::PermissionDenied.into());
+            assert_eq!(holder::end(process, refused).is_some(), ends, "{script}");
+            assert!(asked.elapsed() < Duration::from_secs(4), "{script}");
         }
     }
 }
@@ -652,6 +741,9 @@ mod script {
                 assert_eq!(media.paused_then_resumed(), sent, "{change} at {reading}");
             }
         }
+        let paused_by_hand = json!({"playing": false});
+        let media = Media::new(json!({"atRead": {BEFORE_THE_PAUSE.to_string(): paused_by_hand}}));
+        assert!(media.paused_then_resumed().is_empty());
     }
 
     #[test]

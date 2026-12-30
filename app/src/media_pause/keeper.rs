@@ -32,12 +32,16 @@ pub(super) struct Timing {
     /// A start handled later than this pauses nothing: what plays by then may
     /// have been started for the recording.
     pub(super) latest_start: Duration,
+    /// From the order to pause until the holder can act on the next one: what
+    /// is checked earlier may have changed by then.
+    pub(super) settling: Duration,
 }
 
 struct Paused {
     holder: Holder,
     recording: Recording,
     on_speakers: Option<bool>,
+    settled_at: Instant,
 }
 
 pub(super) struct Keeper<S> {
@@ -62,7 +66,10 @@ impl<S: Surroundings> Keeper<S> {
         let mut grace = self.timing.grace;
         let mut give_back_at: Option<Instant> = None;
         loop {
-            let event = match give_back_at {
+            let due = give_back_at
+                .zip(self.paused.as_ref())
+                .map(|(at, paused)| at.max(paused.settled_at));
+            let event = match due {
                 Some(at) => events.recv_deadline(at.min(Instant::now() + NEXT_DICTATION_CHECK)),
                 None => events.recv().map_err(RecvTimeoutError::from),
             };
@@ -85,7 +92,9 @@ impl<S: Surroundings> Keeper<S> {
                     }
                     // Its process ends early when it could not hold the media.
                     self.paused.take_if(|paused| !paused.holder.is_running());
-                    if wanted && self.paused.is_none() {
+                    if let Some(paused) = &mut self.paused {
+                        paused.recording = recording;
+                    } else if wanted {
                         self.paused = self.pause(recording, asked, events);
                     }
                 }
@@ -98,13 +107,16 @@ impl<S: Surroundings> Keeper<S> {
                 Ok(Event::Quitting) => {
                     grace = Duration::ZERO;
                     give_back_at = give_back_at.map(|_| Instant::now());
+                    if let Some(paused) = &mut self.paused {
+                        paused.settled_at = Instant::now();
+                    }
                 }
                 // Once it no longer waits, its start is on its way.
                 Err(RecvTimeoutError::Timeout) if self.surroundings.next_dictation_waits() => {
                     give_back_at = Some(Instant::now() + grace);
                 }
                 Err(RecvTimeoutError::Timeout) => {
-                    if give_back_at.is_some_and(|at| at <= Instant::now()) {
+                    if due.is_some_and(|at| at <= Instant::now()) {
                         give_back_at = None;
                         self.give_back();
                     }
@@ -155,6 +167,7 @@ impl<S: Surroundings> Keeper<S> {
             holder,
             recording,
             on_speakers,
+            settled_at: Instant::now() + self.timing.settling,
         })
     }
 
@@ -196,17 +209,19 @@ impl<S: Surroundings> Keeper<S> {
             mut holder,
             recording,
             on_speakers,
+            settled_at,
         }) = self.paused.take()
         else {
             return;
         };
+        std::thread::sleep(settled_at.saturating_duration_since(Instant::now()));
         let left_paused = self
             .reason_to_leave_alone(recording, holder.player)
             .or_else(|| self.reason_to_stay_silent(on_speakers));
         match left_paused {
             Some(reason) => {
                 holder.order("leave");
-                info!(?recording, reason, "Media left paused");
+                info!(?recording, reason, "Did not ask for the media to resume");
             }
             None => {
                 holder.order("resume");

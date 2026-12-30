@@ -23,7 +23,10 @@ mod tests;
 
 /// Chained dictations keep the media paused across this gap.
 const GRACE: Duration = Duration::from_secs(1);
-const LATEST_START: Duration = Duration::from_secs(1);
+pub(crate) const LATEST_START: Duration = Duration::from_secs(1);
+/// The second `holder.js` gives the position, and half of one for the player
+/// to pause.
+const SETTLING: Duration = Duration::from_millis(1500);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Recording {
@@ -67,6 +70,7 @@ impl MediaPause {
         let timing = keeper::Timing {
             grace: GRACE,
             latest_start: LATEST_START,
+            settling: SETTLING,
         };
         let keeper = keeper::Keeper::new(ThisMac(Arc::downgrade(state)), timing);
         match std::thread::Builder::new()
@@ -80,14 +84,14 @@ impl MediaPause {
         }
     }
 
-    /// A recording is starting. Its end is told by [`StartingPause`] while it
-    /// starts, then by [`Self::recording_ended`].
-    pub(crate) fn recording_starts(&self, recording: Recording) -> StartingPause {
+    /// A recording `asked` for then is starting. Its end is told by
+    /// [`StartingPause`] while it starts, then by [`Self::recording_ended`].
+    pub(crate) fn recording_starts(&self, recording: Recording, asked: Instant) -> StartingPause {
         let id = self.last_id.fetch_add(1, Ordering::Relaxed);
         self.send(Event::Began {
             id,
             recording,
-            asked: Instant::now(),
+            asked,
         });
         StartingPause {
             id,

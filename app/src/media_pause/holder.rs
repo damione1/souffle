@@ -2,7 +2,7 @@
 
 use std::io::{BufRead, BufReader, Write};
 use std::os::unix::process::CommandExt;
-use std::process::{Child, ChildStdin, Command, ExitStatus, Stdio};
+use std::process::{Child, Command, ExitStatus, Stdio};
 use std::time::{Duration, Instant};
 
 #[cfg(feature = "private-media")]
@@ -15,6 +15,8 @@ const READ_LIMIT: Duration = Duration::from_secs(3);
 /// Above what the script allows itself, so only a process its own alarm
 /// failed to end is killed.
 const EXIT_LIMIT: Duration = Duration::from_secs(10);
+/// macOS can refuse to kill it. Its own alarm is then what is left.
+const KILL_LIMIT: Duration = Duration::from_secs(2);
 
 pub(super) fn command() -> Option<Command> {
     SCRIPT.map(running)
@@ -33,7 +35,6 @@ pub(super) fn running(script: &str) -> Command {
 
 pub(super) struct Holder {
     process: Child,
-    orders: ChildStdin,
     /// The process that plays.
     pub(super) player: i32,
 }
@@ -49,30 +50,21 @@ impl Holder {
             .process_group(0)
             .spawn()
             .map_err(|error| format!("start: {error}"))?;
-        let answer = read_line(&mut process);
-        let orders = process.stdin.take();
-        match (answer, orders) {
-            (Ok(line), Some(orders)) if !line.is_empty() => match line.trim().parse() {
-                Ok(player) if player > 0 => Ok(Some(Self {
-                    process,
-                    orders,
-                    player,
-                })),
+        match read_line(&mut process) {
+            Ok(line) if !line.is_empty() => match line.trim().parse() {
+                Ok(player) if player > 0 => Ok(Some(Self { process, player })),
                 Ok(_) | Err(_) => {
-                    end(process);
+                    end(process, Child::kill);
                     Err("unexpected answer".into())
                 }
             },
-            (Ok(_), orders) => {
-                drop(orders);
-                match exit_within(process, READ_LIMIT) {
-                    Some(status) if status.success() => Ok(None),
-                    Some(status) => Err(status.to_string()),
-                    None => Err("no answer and no end".into()),
-                }
-            }
-            (Err(error), _) => {
-                end(process);
+            Ok(_) => match exit_within(process, READ_LIMIT) {
+                Some(status) if status.success() => Ok(None),
+                Some(status) => Err(status.to_string()),
+                None => Err("no answer and no end".into()),
+            },
+            Err(error) => {
+                end(process, Child::kill);
                 Err(error)
             }
         }
@@ -84,24 +76,41 @@ impl Holder {
     }
 
     pub(super) fn order(&mut self, order: &str) {
-        // A holder that is gone shows when it is waited for.
-        let _ = writeln!(self.orders, "{order}");
+        if let Some(orders) = &mut self.process.stdin {
+            // A holder that is gone shows when it is waited for.
+            let _ = writeln!(orders, "{order}");
+        }
     }
 
     /// Closes its input and waits for it to act on it, so that the next
     /// reading sees the result. It is never killed before its own alarm: it
     /// may be the only one that knows what to resume.
     pub(super) fn finish(self) {
-        let Self {
-            process, orders, ..
-        } = self;
-        drop(orders);
-        exit_within(process, EXIT_LIMIT);
+        exit_within(self.process, EXIT_LIMIT);
     }
 }
 
-/// How it ended, or `None` when it had to be killed.
+/// How it ended once its input closed, or `None` when it had to be killed.
 fn exit_within(mut process: Child, limit: Duration) -> Option<ExitStatus> {
+    drop(process.stdin.take());
+    let status = ended_within(&mut process, limit);
+    if status.is_none() {
+        tracing::warn!("Media holder did not end by itself");
+        end(process, Child::kill);
+    }
+    status
+}
+
+pub(super) fn end(
+    mut process: Child,
+    kill: impl FnOnce(&mut Child) -> std::io::Result<()>,
+) -> Option<ExitStatus> {
+    drop(process.stdin.take());
+    let _ = kill(&mut process);
+    ended_within(&mut process, KILL_LIMIT)
+}
+
+fn ended_within(process: &mut Child, limit: Duration) -> Option<ExitStatus> {
     let deadline = Instant::now() + limit;
     while Instant::now() < deadline {
         match process.try_wait() {
@@ -110,14 +119,7 @@ fn exit_within(mut process: Child, limit: Duration) -> Option<ExitStatus> {
             Err(_) => break,
         }
     }
-    tracing::warn!("Media holder did not end by itself");
-    end(process);
     None
-}
-
-fn end(mut process: Child) {
-    let _ = process.kill();
-    let _ = process.wait();
 }
 
 fn read_line(process: &mut Child) -> Result<String, String> {

@@ -1,5 +1,5 @@
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use tracing::{info, warn};
 use uuid::Uuid;
@@ -85,7 +85,7 @@ pub async fn start_transcription(
     let session_id = next_audio_session_id(&state)?;
     state.compression.recording_started();
     begin_dictation_capture(&state, session_id)?;
-    let media_pause = pause_media(&state, Recording::Dictation);
+    let media_pause = pause_media(&state, Recording::Dictation, Instant::now());
     crate::pill::reset_live_text();
 
     let on_segment: SegmentCallback = build_dictation_on_segment(channel);
@@ -122,8 +122,8 @@ pub async fn start_transcription(
     Ok(())
 }
 
-fn pause_media(state: &AppState, recording: Recording) -> StartingPause {
-    let pause = state.media_pause.recording_starts(recording);
+fn pause_media(state: &AppState, recording: Recording, asked: Instant) -> StartingPause {
+    let pause = state.media_pause.recording_starts(recording, asked);
     // Stopped before it began: that stop told the end of nothing.
     if state.capture_start.stop_requested() {
         state.media_pause.recording_ended();
@@ -230,7 +230,7 @@ pub async fn start_transcription_loading_model(
     let session_id = next_audio_session_id(&state)?;
     state.compression.recording_started();
     begin_dictation_capture(&state, session_id)?;
-    let media_pause = pause_media(&state, Recording::Dictation);
+    let media_pause = pause_media(&state, Recording::Dictation, Instant::now());
     crate::pill::reset_live_text();
     // The cue means "listening": it plays when capture starts, not once the
     // model has loaded and the user is mid-sentence. Already stopped (a
@@ -361,6 +361,7 @@ pub async fn start_meeting_recording(
     // The title is not logged: started from a calendar event it is the event
     // title, which routinely carries a client or a colleague's name.
     info!("Starting meeting recording");
+    let asked = Instant::now();
 
     let machine = state.current_machine_state()?;
     refuse_during_file(&machine)?;
@@ -417,7 +418,7 @@ pub async fn start_meeting_recording(
         launch_meeting(&state, accumulator, event_description, channel),
         async {
             let begun = state.capture_start.start_in_flight();
-            begun.then(|| pause_media(&state, Recording::Meeting))
+            begun.then(|| pause_media(&state, Recording::Meeting, asked))
         }
     );
     let session_id = session_id?;
@@ -1655,6 +1656,28 @@ mod tests {
                 })
                 .expect_err("refused");
             assert!(told(&events).is_empty());
+        }
+
+        /// SOU-440 AC14: its header and the capture gate can take seconds.
+        #[test]
+        fn a_meeting_tells_when_it_was_asked_for_and_not_when_it_began() {
+            use crate::media_pause::{Event, LATEST_START};
+            let _guard = crate::audio::capture::status_test_support::LOCK
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner());
+            let fixture = Fixture::new();
+            let events = fixture.state.media_pause.watch();
+            let mut opened = None;
+            fixture
+                .start(StartPath::NewMeeting, || {
+                    std::thread::sleep(LATEST_START);
+                    opened = Some(Instant::now());
+                })
+                .unwrap();
+            let Some(Event::Began { asked, .. }) = events.try_iter().next() else {
+                panic!("the start was not told");
+            };
+            assert!(opened.unwrap() - asked >= LATEST_START);
         }
 
         /// SOU-440 AC11: told before the stop, which gives the media back.

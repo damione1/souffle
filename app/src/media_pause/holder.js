@@ -34,8 +34,8 @@ function mediaRemote() {
                 playing: Boolean(request.localIsPlaying),
                 pid: pid(),
                 title: field('Title'),
-                // Not `ContentItemIdentifier`: most players get a new one each
-                // time they publish, a pause included (measured).
+                // Not `ContentItemIdentifier`: an app can get a new one each
+                // time it publishes, a pause included.
                 identifier: field('UniqueIdentifier'),
                 elapsed: elapsed === null ? null : Number(elapsed),
             };
