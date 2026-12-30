@@ -2948,6 +2948,18 @@ msgstr "Recheck macOS permissions if pasting or recording stops working."
 msgid "settings.permissions.check"
 msgstr "Check permissions"
 
+#: ui/components/settings/external_dictation_section.slint:10
+msgid "settings.externalDictation.title"
+msgstr "OTHER PROGRAMS"
+
+#: ui/components/settings/external_dictation_section.slint:19
+msgid "settings.externalDictation.allow"
+msgstr "Let other programs start a dictation"
+
+#: ui/components/settings/external_dictation_section.slint:20
+msgid "settings.externalDictation.description"
+msgstr "A script or another app can start, stop and cancel a dictation with the souffle command. It receives the text, which is not pasted."
+
 #: ui/components/settings/summarization_section.slint:8
 msgid "settings.summaries.experimental"
 msgstr "EXPERIMENTAL"

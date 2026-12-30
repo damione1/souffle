@@ -4,6 +4,7 @@ import { SummarizationSection } from "components/settings/summarization_section.
 import { SummarizationUi } from "summarization.slint";
 import { AutostartSection } from "components/settings/autostart_section.slint";
 import { PermissionsSection } from "components/settings/permissions_section.slint";
+import { ExternalDictationSection } from "components/settings/external_dictation_section.slint";
 import { DiagnosticsSection } from "components/settings/diagnostics_section.slint";
 import { InterfaceSection } from "components/settings/interface_section.slint";
 import { FeedbackSoundsSection } from "components/settings/feedback_sounds_section.slint";
@@ -34,6 +35,7 @@ export component SettingsView inherits KitAppShell {
     private property <length> column-width: min(root.width - 2 * KitLayoutMetrics.space(KitThemeContext.current, LayoutSpace.roomy), Theme.settings-content-width);
     in-out property <SettingsTab> tab: SettingsTab.transcription;
     in property <bool> autostart-enabled;
+    in property <bool> external-dictation-enabled;
     in property <bool> detailed-logging;
     // Virtualized live-log slice + spacers, owned by main.rs (SOU-224).
     in property <bool> copying-diagnostics: false;
@@ -209,6 +211,7 @@ export component SettingsView inherits KitAppShell {
 
     callback close-requested();
     callback autostart-changed(bool);
+    callback external-dictation-enabled-changed(bool);
     callback tab-changed();
     callback permissions-review-requested();
     callback detailed-logging-changed(bool);
@@ -664,6 +667,11 @@ export component SettingsView inherits KitAppShell {
 
                                 if system-page.mounted: PermissionsSection {
                                     review-requested => { root.permissions-review-requested(); }
+                                }
+
+                                if system-page.mounted: ExternalDictationSection {
+                                    enabled: root.external-dictation-enabled;
+                                    enabled-changed(value) => { root.external-dictation-enabled-changed(value); }
                                 }
 
                                 if system-page.mounted: DiagnosticsSection {

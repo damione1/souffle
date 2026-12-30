@@ -19,6 +19,7 @@ use std::sync::Mutex;
 use crossbeam_channel::Sender;
 
 use crate::calendar::TodayCalendar;
+use crate::dictation_client::ClientRequest;
 use crate::settings::AppBranchId;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -49,6 +50,8 @@ pub enum NativeAction {
     StopDictation,
     /// Escape pressed during a cancelable toggle dictation (SOU-117).
     CancelDictation,
+    /// Another program starts, ends or leaves a dictation (SOU-433).
+    DictationClient(ClientRequest),
     /// The user accepted the style the pill proposed: switch its rule on.
     EnableAppRule(AppBranchId),
     Navigate(AppView),

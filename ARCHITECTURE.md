@@ -38,6 +38,7 @@ The backend does not know about Slint. The UI calls backend functions directly (
 | `media_pause` | Pauses the music or video that plays during a dictation or from the start of a meeting, and gives it back. Off by default. |
 | `db` | SQLite access: schema, migrations, meetings, dictation, search. |
 | `summary` | Local summaries and compaction (experimental). |
+| `dictation_client` | Dictations another program asks for over the local socket: the JSON-RPC messages, the permission, the connections, and the `souffle --dictate` command. |
 | `native`, `pill`, `tray` | AppKit integration: app delegate, shortcuts, single instance, the floating overlay, the menu bar item. |
 | `main_thread`, `async_runtime` | Hopping onto the AppKit main thread, and the small shared tokio runtime. |
 
@@ -59,7 +60,9 @@ grep -rhoE '\.name\("[a-z-]+"' app/src app/souffle-slint/src | sort -u
 | `meeting-recorder` | `audio/recorder.rs` | Opus encoding of meeting audio when retention is on. |
 | `native-action-receiver` | `souffle-slint/src/main.rs` | Forwards `NativeAction`s from the backend onto the Slint event loop. |
 | `global-hotkey-events`, `tray-icon-events`, `tray-menu-events` | `native/shortcuts.rs`, `tray.rs` | Event loops of the shortcut and menu bar libraries. |
-| `single-instance-listener` | `native/single_instance.rs` | The local Unix socket: a second launch reopens the window, and the MCP sidecar asks for a live meeting flush. |
+| `single-instance-listener` | `native/single_instance.rs` | The local Unix socket. Accepts each client of the same user and hands it to a thread of its own. While 32 of them have yet to say what they want, it reads the next request itself, for half a second at most. |
+| `single-instance-client` | `native/single_instance.rs` | One client: a second launch reopens the window, the MCP sidecar asks for a live meeting flush, and another program asks for a dictation. It has half a second to say which, and is the only thread to write to it. |
+| `dictation-client-watch` | `dictation_client/server.rs` | Waits for a program that dictates to hang up. At most eight programs at once. |
 | `apple-ai-helper` | `apple_intelligence/dictation_helper.rs` | The helper process that rewrites dictations: start, requests, deadline, idle stop. Started by the first dictation that is rewritten; `apple-ai-requests` and `apple-ai-answers` hold the two pipes of a running process. |
 | `media-pause` | `media_pause/mod.rs` (`MediaPause::install`) | What Soufflé paused, and the process that holds it. Commands only send it events, so no recording waits for a pause. |
 | tokio runtime | `async_runtime.rs` | Two workers for the calendar, retention and update check schedulers, plus `spawn_blocking` for slow commands. |
@@ -123,12 +126,24 @@ When it changes, `sync_transition` sends `NativeAction::RefreshRuntime` and the 
 
 There is one stop path. The Stop button, the toggle and hold shortcuts, the overlay and the menu bar all reach the window's `on_stop_requested`, and nothing after it depends on which one was used. A dictation that lived through a sleep keeps its text in the window. Otherwise `destination` in `souffle-slint/src/dictation_output.rs` decides between copying the text, pasting it, and pasting it then learning from the corrections. It looks at the settings, at the app in front at the stop, and at whether a snippet put clipboard text in the dictation, which is never learned from. The paste itself lands in whichever app is active when it is sent. Soufflé is a valid target for a paste, but it is never followed for corrections, because it must never query its own accessibility tree: a request from a worker thread can meet Slint updating that tree on the main one, and the app panics. `app/src/ax_text.rs` enforces this for every caller, by asking NSWorkspace for the frontmost process and sending requests to that process only.
 
+### A dictation for another program
+
+`souffle --dictate` connects to the running app over the `single-instance-listener` socket and sends a JSON-RPC 2.0 request, one object per line. The connection stays open: it carries the states and the words heard so far, then the final text or an error.
+
+- **Permission.** `DictationClients::permit` is the only way to build the proof a `ClientRequest` needs, and it reads the `external_dictation_enabled` setting for each request. Without it, the request never reaches the interface, which alone starts a dictation. The command checks nothing itself.
+- **Withdrawal.** Switching the setting off counts at once, in memory, before it is saved. Every permit becomes void, every program still waiting gets `not_allowed`, wherever its dictation is, and the one in progress stops: its text goes to the history. If the save fails, the permission stays off until the app quits and the switch shows it off, but the next launch reads the stored value. Switching it on counts once it is saved and read back. When the app cannot read its settings, the switch shows off and every program is refused.
+- **Microphone.** A dictation can still load a model, or wait for the capture thread, after its program is gone or no longer allowed. So `AudioCommand::Start` carries a `StillWanted`, which the capture thread checks right before it opens the microphone, and before it reopens one.
+- **Recipient.** `AppState::dictation_owner` ties a program to the one dictation that starts for it. The stop path takes it as the `Recipient` of the text, in place of the app in front. A program that leaves stays the recipient: its dictation stops, the text goes to the history, and nothing is pasted. A program can only stop or cancel a dictation that a program started. After a cancel or a sleep, it hears no other word, not even the last ones the engine still gives. Its right to the text is checked before each chunk is written, so only the chunk being written can still go out.
+- **Missing words.** A program gets `failed` when some audio of its dictation was lost, or when the engine failed on any of it. The words heard go to the history.
+- **Requests that wait.** The interface may be too busy to act on a stop or a cancel. Five seconds after its request was received, the program is told that it failed, and the request can no longer act: another dictation may be in progress by then. Until the interface has got to it, it keeps its place among the eight, so nothing piles up.
+- **No waiting.** The engine and the interface write into the mailbox of a `ClientDictation`, never to the socket. A slow program gets the latest words instead of every update, and one that stops reading for five seconds counts as gone.
+
 ### What survives a failure
 
 - The meeting header is written before the first segment (`upsert_meeting_header`), so a crash leaves a meeting row with no end time that can be recovered.
 - A crash loses at most the final segments of one unflushed batch.
 - If a session dies while recording (engine failure, microphone lost), `AppState::abort_active_session` stops capture, saves the accumulated meeting to history, and moves the machine to its error state.
-- Before the MCP sidecar reads an ongoing meeting, it asks the app over the local socket to flush what it still holds in memory.
+- Before the MCP sidecar reads an ongoing meeting, it asks the app over the local socket to flush what it still holds in memory. At most eight of these requests wait or run at once. Past that, the sidecar gets no answer and reads what is already saved.
 
 ## Apple Intelligence helpers
 

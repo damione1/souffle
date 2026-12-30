@@ -3465,6 +3465,18 @@ msgstr ""
 msgid "settings.permissions.check"
 msgstr "Перевірити дозволи"
 
+#: ui/components/settings/external_dictation_section.slint:10
+msgid "settings.externalDictation.title"
+msgstr "ІНШІ ПРОГРАМИ"
+
+#: ui/components/settings/external_dictation_section.slint:19
+msgid "settings.externalDictation.allow"
+msgstr "Дозволити іншим програмам починати диктування"
+
+#: ui/components/settings/external_dictation_section.slint:20
+msgid "settings.externalDictation.description"
+msgstr "Скрипт або інша програма може почати, зупинити чи скасувати диктування командою souffle. Текст отримує вона, і він не вставляється."
+
 #: ui/components/settings/summarization_section.slint:8
 msgid "settings.summaries.experimental"
 msgstr "ЕКСПЕРИМЕНТАЛЬНО"

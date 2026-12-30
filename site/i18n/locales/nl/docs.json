@@ -420,6 +420,10 @@
             [
               "Automatisch zoeken<br><span class=\"docs-tab\">Systeem</span>",
               "Vraagt GitHub bij het openen, en daarna ongeveer één keer per dag, of er een nieuwere release is. Je schakelt dit uit onder Over. Een update wordt pas gedownload als je op <em>Download update</em> klikt, en geïnstalleerd met <em>Installeer en start opnieuw</em>. Loopt er een vergadering, dan vraagt de app je die eerst te stoppen."
+            ],
+            [
+              "Andere programma’s een dictaat laten starten<br><span class=\"docs-tab\">Systeem</span>",
+              "Standaard uit. Hiermee kan een script of een andere app een dictaat starten, stoppen en annuleren via de <a href=\"#cli\">opdrachtregel</a>. Dat programma krijgt de tekst, die niet wordt geplakt."
             ]
           ]
         }
@@ -642,7 +646,7 @@
           "code": "# Rechtstreeks uitvoeren\n\"/Applications/Soufflé.app/Contents/MacOS/souffle\" --list-engines\n\n# Of beschikbaar maken als opdracht `souffle`\nln -s \"/Applications/Soufflé.app/Contents/MacOS/souffle\" /usr/local/bin/souffle"
         },
         {
-          "p": "Het werkt alleen zonder interface als de opdrachtregel een van de zes acties hieronder bevat. Al het andere <strong>opent de app</strong>, ook alleen <code>souffle --help</code> of een losse onbekende optie. Wil je de hulptekst zien, voeg dan een actie toe: <code>souffle --list-engines --help</code>. Er zijn geen subopdrachten en er is geen <code>--version</code>."
+          "p": "Het werkt alleen zonder interface als de opdrachtregel een van de negen acties hieronder bevat. Al het andere <strong>opent de app</strong>, ook alleen <code>souffle --help</code> of een losse onbekende optie. Wil je de hulptekst zien, voeg dan een actie toe: <code>souffle --list-engines --help</code>. Er zijn geen subopdrachten en er is geen <code>--version</code>."
         },
         {
           "table": [
@@ -669,6 +673,18 @@
             [
               "<code>--aec-replay &lt;WAV&gt;</code>",
               "Hulpmiddel voor ontwikkelaars voor echo-onderdrukking. Speelt een verliesvrije stereo-opname in float32 op 48 kHz opnieuw af (microfoon links, systeemaudio rechts) en geeft altijd meetwaarden in JSON. De app schrijft zo’n bestand alleen als die is gestart met <code>SOUFFLE_AEC_DIAGNOSTIC=1</code> terwijl het bewaren van vergaderaudio aanstaat."
+            ],
+            [
+              "<code>--dictate</code>",
+              "Dicteert via de geopende app en toont de tekst."
+            ],
+            [
+              "<code>--dictate-stop</code>",
+              "Stopt dat dictaat: de tekst gaat naar de opdracht die het heeft gestart."
+            ],
+            [
+              "<code>--dictate-cancel</code>",
+              "Annuleert dat dictaat: de tekst gaat verloren."
             ]
           ]
         },
@@ -735,6 +751,58 @@
         },
         {
           "p": "<code>--summarize-meeting</code> geeft de bewaarde vergadering als JSON (ingesprongen zonder <code>--json</code>). <code>--compact-meeting</code> heeft een gestopte vergadering nodig. Is er een actuele compacte versie, dan krijg je die. Anders wordt die gegenereerd, waarbij het compressiemodel eerst wordt gedownload als het ontbreekt (ongeveer 713 MB). De opdracht geeft de compacte tekst, of met <code>--json</code> een object met <code>text</code>, <code>model</code>, <code>rate</code>, <code>generated_at</code>, <code>is_stale</code>, <code>source_sha256</code> en <code>approx_tokens</code>."
+        },
+        {
+          "p": "<strong>Dicteren vanuit een ander programma.</strong> Standaard uit: zet <em>Andere programma’s een dictaat laten starten</em> aan in Instellingen, <em>Systeem</em>. Soufflé moet open zijn. Het is een dictaat zoals elk ander, met de overlay, de woordenlijst, de spraakfragmenten, het bijschaven en de geschiedenis, maar de tekst gaat naar de opdracht: die wordt niet geplakt en niet gekopieerd. De sneltoets en de overlay stoppen het ook. Wordt de opdracht gesloten, bijvoorbeeld met Ctrl+C, dan stopt de opname en blijft de tekst in de geschiedenis. <code>--dictate-stop</code> en <code>--dictate-cancel</code> werken alleen op een dictaat dat zo is gestart."
+        },
+        {
+          "code": "souffle --dictate\nsouffle --dictate --json\nsouffle --dictate-stop\nsouffle --dictate-cancel"
+        },
+        {
+          "p": "Met <code>--json</code> is elke regel een JSON-RPC 2.0-bericht, dat meteen wordt getoond: de status (<code>loading</code>, <code>recording</code>, <code>finalizing</code>), de woorden die tot dan toe zijn gehoord, zonder spraakfragmenten of bijschaven, en daarna de definitieve tekst of een fout. Zonder die optie gaat alleen de tekst naar stdout en de reden van een fout naar stderr. Elke fout heeft een eigen code en afsluitcode:"
+        },
+        {
+          "code": "{\"jsonrpc\":\"2.0\",\"method\":\"dictation.state\",\"params\":{\"state\":\"recording\"}}\n{\"jsonrpc\":\"2.0\",\"method\":\"dictation.partial\",\"params\":{\"confirmed\":\"see you\",\"provisional\":\"tues\"}}\n{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"text\":\"See you Tuesday.\"}}"
+        },
+        {
+          "table": [
+            [
+              "<code>0</code>",
+              "De tekst is afgeleverd. Met <code>--dictate-stop</code> en <code>--dictate-cancel</code> is de aanvraag gelukt, ook als er niets te stoppen was: <code>active</code> is dan <code>false</code>."
+            ],
+            [
+              "<code>1</code> <code>failed</code>",
+              "Het dictaat is mislukt."
+            ],
+            [
+              "<code>3</code> <code>not_running</code>",
+              "Soufflé is niet open."
+            ],
+            [
+              "<code>4</code> <code>too_old</code>",
+              "De actieve versie van Soufflé kent deze opdrachten niet, of heeft de verbinding verbroken vóór het eerste bericht."
+            ],
+            [
+              "<code>5</code> <code>not_allowed</code>",
+              "De instelling staat uit. Is die tijdens het dictaat uitgezet, dan komt eventueel herkende tekst in de geschiedenis zodra Soufflé die heeft verwerkt."
+            ],
+            [
+              "<code>6</code> <code>busy</code>",
+              "Soufflé neemt al op."
+            ],
+            [
+              "<code>7</code> <code>cancelled</code>",
+              "Het dictaat is geannuleerd."
+            ],
+            [
+              "<code>8</code> <code>nothing_heard</code>",
+              "Er is niets gehoord."
+            ],
+            [
+              "<code>9</code> <code>interrupted</code>",
+              "De Mac ging tijdens het dictaat in de sluimerstand. De tekst staat in de geschiedenis."
+            ]
+          ]
         },
         {
           "p": "<strong>Logboek en afsluitcodes.</strong> Resultaten gaan naar stdout, logregels naar stderr. <code>SOUFFLE_LOG</code> stelt het logfilter in. De standaard is <code>souffle=info,warn</code>, of <code>souffle=warn,warn</code> met <code>--json</code>."

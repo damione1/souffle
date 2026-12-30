@@ -55,6 +55,7 @@ use souffle_lib::settings::{
 /// "Interface" tabs' fields are populated so far.
 pub fn populate(window: &MainWindow, settings: &AppSettings) {
     window.set_settings_autostart_enabled(settings.autostart_enabled);
+    window.set_settings_external_dictation_enabled(settings.external_dictation_enabled);
     window.set_settings_detailed_logging(settings.detailed_logging);
 
     window.set_settings_theme(theme_to_slint(settings.theme));

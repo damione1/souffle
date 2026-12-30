@@ -3331,6 +3331,18 @@ msgstr "Prüfe die macOS-Berechtigungen erneut, wenn Einsetzen oder Aufnehmen ni
 msgid "settings.permissions.check"
 msgstr "Berechtigungen prüfen"
 
+#: ui/components/settings/external_dictation_section.slint:10
+msgid "settings.externalDictation.title"
+msgstr "ANDERE PROGRAMME"
+
+#: ui/components/settings/external_dictation_section.slint:19
+msgid "settings.externalDictation.allow"
+msgstr "Anderen Programmen erlauben, ein Diktat zu starten"
+
+#: ui/components/settings/external_dictation_section.slint:20
+msgid "settings.externalDictation.description"
+msgstr "Ein Skript oder eine andere App kann mit dem Befehl souffle ein Diktat starten, stoppen und abbrechen. Der Text geht an dieses Programm und wird nicht eingesetzt."
+
 #: ui/components/settings/summarization_section.slint:8
 msgid "settings.summaries.experimental"
 msgstr "EXPERIMENTELL"

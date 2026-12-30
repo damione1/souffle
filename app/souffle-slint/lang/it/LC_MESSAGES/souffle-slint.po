@@ -3331,6 +3331,18 @@ msgstr "Verifica di nuovo i permessi di macOS se l'app smette di incollare o reg
 msgid "settings.permissions.check"
 msgstr "Verifica permessi"
 
+#: ui/components/settings/external_dictation_section.slint:10
+msgid "settings.externalDictation.title"
+msgstr "ALTRI PROGRAMMI"
+
+#: ui/components/settings/external_dictation_section.slint:19
+msgid "settings.externalDictation.allow"
+msgstr "Consenti ad altri programmi di avviare una dettatura"
+
+#: ui/components/settings/external_dictation_section.slint:20
+msgid "settings.externalDictation.description"
+msgstr "Uno script o un'altra app può avviare, interrompere e annullare una dettatura con il comando souffle. Riceve il testo, che non viene incollato."
+
 #: ui/components/settings/summarization_section.slint:8
 msgid "settings.summaries.experimental"
 msgstr "SPERIMENTALE"

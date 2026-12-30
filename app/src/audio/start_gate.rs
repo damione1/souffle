@@ -19,6 +19,8 @@ use std::sync::Mutex;
 
 use chrono::{DateTime, Utc};
 
+use crate::dictation_client::StillWanted;
+
 /// Shared by the start path (worker thread) and the UI's stop handler.
 #[derive(Default)]
 pub struct CaptureStartGate {
@@ -30,7 +32,6 @@ pub struct CaptureStartGate {
     boundary: Mutex<()>,
 }
 
-#[derive(Debug)]
 struct StartingSession {
     session_id: u64,
     capture_running: bool,
@@ -38,6 +39,8 @@ struct StartingSession {
     halted_at: Option<DateTime<Utc>>,
     /// The engine answered: the session exists and stops the normal way.
     settled: bool,
+    /// Set for a dictation another program asked for.
+    wanted: Option<StillWanted>,
 }
 
 impl CaptureStartGate {
@@ -83,12 +86,29 @@ impl CaptureStartGate {
                 capture_running: false,
                 halted_at: stopped.then(Utc::now),
                 settled: false,
+                wanted: None,
             });
         });
         // Publish before waiting: Stop can remember its timestamp while a
         // reset/rebind/install is finishing. Pipeline setup starts only after
         // that effect releases the boundary, and start_capture observes halt.
         let _boundary = self.boundary.lock().unwrap_or_else(|p| p.into_inner());
+    }
+
+    /// The microphone only opens for `session_id` while `wanted` says so.
+    pub fn open_only_while(&self, session_id: u64, wanted: StillWanted) {
+        self.with_state(|state| {
+            if let Some(session) = state.as_mut().filter(|s| s.session_id == session_id) {
+                session.wanted = Some(wanted);
+            }
+        });
+    }
+
+    pub fn wanted(&self, session_id: u64) -> Option<StillWanted> {
+        self.with_state(|state| {
+            let session = state.as_ref().filter(|s| s.session_id == session_id);
+            session.and_then(|session| session.wanted.clone())
+        })
     }
 
     /// Start capture for `session_id` with `start`. If the user already
