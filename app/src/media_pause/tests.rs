@@ -369,14 +369,12 @@ mod keeping {
     /// A video paused for a dictation may be what the meeting records.
     #[test]
     fn a_meeting_right_after_a_dictation_starts_from_its_own_reading() {
-        let desk = Desk::new(Duration::from_secs(60), |now| {
-            now.wanted = vec![Recording::Dictation];
-        });
+        let desk = Desk::new(FOREVER, |_| {});
         desk.begins(1, Recording::Dictation);
         desk.saw(&["start", "pause"]);
         desk.ends();
         desk.begins(2, Recording::Meeting);
-        desk.saw(&["start", "pause", "resume", "end"]);
+        desk.saw(&["start", "pause", "resume", "end", "start", "pause"]);
     }
 
     /// SOU-440 AC14, AC17.
@@ -719,12 +717,17 @@ mod script {
     /// from. The one they stopped at comes late.
     #[test]
     fn it_resumes_a_media_whose_position_settled_after_the_pause() {
-        let late = json!({"elapsed": 95.0});
-        let drift = json!({"elapsed": 95.4});
-        let media = Media::new(json!({"atRead": {
-            SETTLED.to_string(): late, BEFORE_THE_RESUME.to_string(): drift,
-        }}));
-        assert_eq!(media.paused_then_resumed(), ["1", "0"]);
+        let media = Media::playing();
+        let mut holder = media.holder(30, NEVER).unwrap().unwrap();
+        holder.order("pause");
+        wait_for(vec!["1".to_string()], || media.sent());
+        std::thread::sleep(Duration::from_millis(300));
+        media.becomes(json!({"playing": false, "elapsed": 95.0}));
+        wait_for(SETTLED + 1, || lines(&media.path("reads")).len());
+        media.becomes(json!({"playing": false, "elapsed": 95.4}));
+        holder.order("resume");
+        holder.finish();
+        assert_eq!(media.sent(), ["1", "0"]);
     }
 
     /// SOU-440 AC11.
