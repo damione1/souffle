@@ -1958,7 +1958,8 @@ fn a_dictation_that_dies_closes_its_view_and_keeps_its_text_for_recovery() {
     let state = Arc::clone(&live.state);
     window.on_stop_requested(move || {
         let stopped =
-            souffle_lib::async_runtime::block_on(crate::stop_dictation(Arc::clone(&state)));
+            souffle_lib::async_runtime::block_on(crate::stop_dictation(Arc::clone(&state)))
+                .map(|_| ());
         let transcript = Arc::new(Mutex::new(crate::live_transcript::LiveTranscript::new()));
         crate::settle_stopped_dictation(
             &weak.unwrap(),

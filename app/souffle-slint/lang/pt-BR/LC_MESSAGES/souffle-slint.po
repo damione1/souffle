@@ -3415,6 +3415,18 @@ msgstr "Verifique novamente as permissões do macOS se a colagem ou a gravação
 msgid "settings.permissions.check"
 msgstr "Verificar permissões"
 
+#: ui/components/settings/external_dictation_section.slint:10
+msgid "settings.externalDictation.title"
+msgstr "OUTROS PROGRAMAS"
+
+#: ui/components/settings/external_dictation_section.slint:19
+msgid "settings.externalDictation.allow"
+msgstr "Permitir que outros programas iniciem um ditado"
+
+#: ui/components/settings/external_dictation_section.slint:20
+msgid "settings.externalDictation.description"
+msgstr "Um script ou outro app pode iniciar, parar e cancelar um ditado com o comando souffle. Ele recebe o texto, que não é colado."
+
 #: ui/components/settings/summarization_section.slint:8
 msgid "settings.summaries.experimental"
 msgstr "EXPERIMENTAL"

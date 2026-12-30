@@ -3049,6 +3049,18 @@ msgstr ""
 msgid "settings.permissions.check"
 msgstr "Vérifier les permissions"
 
+#: ui/components/settings/external_dictation_section.slint:10
+msgid "settings.externalDictation.title"
+msgstr "AUTRES PROGRAMMES"
+
+#: ui/components/settings/external_dictation_section.slint:19
+msgid "settings.externalDictation.allow"
+msgstr "Autoriser d'autres programmes à lancer une dictée"
+
+#: ui/components/settings/external_dictation_section.slint:20
+msgid "settings.externalDictation.description"
+msgstr "Un script ou une autre app peut lancer, arrêter et annuler une dictée avec la commande souffle. Il reçoit le texte, qui n'est pas collé."
+
 #: ui/components/settings/summarization_section.slint:8
 msgid "settings.summaries.experimental"
 msgstr "EXPÉRIMENTAL"

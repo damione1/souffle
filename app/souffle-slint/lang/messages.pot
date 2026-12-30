@@ -3415,6 +3415,18 @@ msgstr ""
 msgid "settings.permissions.check"
 msgstr ""
 
+#: ui/components/settings/external_dictation_section.slint:10
+msgid "settings.externalDictation.title"
+msgstr ""
+
+#: ui/components/settings/external_dictation_section.slint:19
+msgid "settings.externalDictation.allow"
+msgstr ""
+
+#: ui/components/settings/external_dictation_section.slint:20
+msgid "settings.externalDictation.description"
+msgstr ""
+
 #: ui/components/settings/summarization_section.slint:8
 msgid "settings.summaries.experimental"
 msgstr ""

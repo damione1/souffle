@@ -89,6 +89,11 @@ impl Database {
 
         if let Some(obj) = values.as_object() {
             for (key, value) in obj {
+                // Only the switch in Settings lets other programs dictate, and
+                // no version that wrote this file had it.
+                if key == crate::settings::EXTERNAL_DICTATION_ENABLED_KEY {
+                    continue;
+                }
                 // Store each value as JSON string
                 let value_str = serde_json::to_string(value)
                     .map_err(|e| format!("Serialize setting value: {e}"))?;
@@ -191,6 +196,22 @@ mod tests {
         // No settings.json in temp dir — migration should succeed silently
         let result = db.migrate_settings_json(dir.path());
         assert!(result.is_ok());
+    }
+
+    /// The file is read again at each launch while an older backup stays next
+    /// to it.
+    #[test]
+    fn settings_json_cannot_let_other_programs_dictate() {
+        let (db, dir) = test_db();
+        std::fs::write(dir.path().join("settings.json.bak"), "{}").unwrap();
+        std::fs::write(
+            dir.path().join("settings.json"),
+            r#"{"external_dictation_enabled": true, "auto_paste": false}"#,
+        )
+        .unwrap();
+        db.migrate_settings_json(dir.path()).unwrap();
+        assert_eq!(crate::settings::external_dictation_enabled(&db), Ok(false));
+        assert!(!crate::settings::AppSettings::load(&db).unwrap().auto_paste);
     }
 
     #[test]

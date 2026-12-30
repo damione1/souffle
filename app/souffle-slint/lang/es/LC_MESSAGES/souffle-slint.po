@@ -3415,6 +3415,18 @@ msgstr "Vuelve a comprobar los permisos de macOS si el pegado o la grabación de
 msgid "settings.permissions.check"
 msgstr "Comprobar los permisos"
 
+#: ui/components/settings/external_dictation_section.slint:10
+msgid "settings.externalDictation.title"
+msgstr "OTROS PROGRAMAS"
+
+#: ui/components/settings/external_dictation_section.slint:19
+msgid "settings.externalDictation.allow"
+msgstr "Permitir que otros programas inicien un dictado"
+
+#: ui/components/settings/external_dictation_section.slint:20
+msgid "settings.externalDictation.description"
+msgstr "Un script u otra app puede iniciar, detener y cancelar un dictado con el comando souffle. Recibe el texto, que no se pega."
+
 #: ui/components/settings/summarization_section.slint:8
 msgid "settings.summaries.experimental"
 msgstr "EXPERIMENTAL"

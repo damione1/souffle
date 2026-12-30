@@ -3415,6 +3415,18 @@ msgstr "Controleer de macOS-toestemmingen opnieuw als plakken of opnemen niet me
 msgid "settings.permissions.check"
 msgstr "Controleer toestemmingen"
 
+#: ui/components/settings/external_dictation_section.slint:10
+msgid "settings.externalDictation.title"
+msgstr "ANDERE PROGRAMMA’S"
+
+#: ui/components/settings/external_dictation_section.slint:19
+msgid "settings.externalDictation.allow"
+msgstr "Andere programma’s een dictaat laten starten"
+
+#: ui/components/settings/external_dictation_section.slint:20
+msgid "settings.externalDictation.description"
+msgstr "Een script of een andere app kan met de opdracht souffle een dictaat starten, stoppen en annuleren. Die krijgt de tekst, die niet wordt geplakt."
+
 #: ui/components/settings/summarization_section.slint:8
 msgid "settings.summaries.experimental"
 msgstr "EXPERIMENTEEL"

@@ -442,6 +442,7 @@ fn start_session_capture(
     info: &crate::pipeline::EngineInfo,
     legs: CaptureLegs,
 ) -> Result<(), String> {
+    let wanted = capture_start.wanted(session_id);
     capture_start.start_capture(
         session_id,
         || {
@@ -455,6 +456,7 @@ fn start_session_capture(
                     record_path: legs.record_path,
                     meeting_audio_diagnostic: legs.meeting_audio_diagnostic,
                     meeting_lease: legs.meeting_lease,
+                    wanted,
                     // No pre-spawned tap: start_meeting opens the mic first,
                     // then the tap (see the disposable probe in
                     // `start_pipeline_blocking`).

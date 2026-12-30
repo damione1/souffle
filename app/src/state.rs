@@ -32,6 +32,9 @@ pub enum AudioCommand {
         meeting_audio_diagnostic: bool,
         /// Keeps deletion refused through queued capture start and Ogg finish.
         meeting_lease: Option<crate::meeting_access::MeetingLease>,
+        /// For a dictation another program asked for: the microphone stays
+        /// closed once that program no longer waits for it.
+        wanted: Option<crate::dictation_client::StillWanted>,
         /// The pre-spawned system audio tap, if any (macOS only).
         #[cfg(target_os = "macos")]
         tap: Option<crate::audio::system_tap::TapHandle>,
@@ -221,6 +224,8 @@ pub struct AppState {
     /// than in the UI: a system sleep and a quit cancel it too.
     pub next_dictation: crate::next_dictation::NextDictation,
     pub file_transcription: crate::commands::FileTranscriptionSlot,
+    pub dictation_owner: crate::dictation_client::DictationOwner,
+    pub dictation_clients: crate::dictation_client::DictationClients,
     pub system_sleep: crate::system_sleep::SystemSleep,
     pub today: crate::calendar::TodayReads,
 }
@@ -257,6 +262,8 @@ impl AppState {
             capture_start: crate::audio::start_gate::CaptureStartGate::new(),
             next_dictation: crate::next_dictation::NextDictation::default(),
             file_transcription: crate::commands::FileTranscriptionSlot::default(),
+            dictation_owner: crate::dictation_client::DictationOwner::default(),
+            dictation_clients: crate::dictation_client::DictationClients::default(),
             system_sleep: crate::system_sleep::SystemSleep::default(),
             today: crate::calendar::TodayReads::default(),
         }

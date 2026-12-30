@@ -5,7 +5,7 @@ use std::time::Duration;
 use crossbeam_channel::Sender;
 
 use crate::constants::STOP_REPLY_TIMEOUT_SECS;
-use crate::pipeline::EngineActorHandle;
+use crate::pipeline::{EngineActorHandle, SessionSummary};
 use crate::state::AudioCommand;
 
 /// Blocking core of stopping a recording session, run via `spawn_blocking`.
@@ -15,7 +15,7 @@ use crate::state::AudioCommand;
 pub(crate) fn stop_pipeline_blocking(
     engine_actor: &EngineActorHandle,
     audio_cmd_sender: &Sender<AudioCommand>,
-) -> Result<(), String> {
+) -> Result<SessionSummary, String> {
     // Audio thread drops the cpal stream, flushes the resampler tail, and
     // sends EndOfStream as the final message of this session.
     audio_cmd_sender
@@ -38,7 +38,7 @@ pub(crate) fn stop_pipeline_blocking(
         );
     }
 
-    Ok(())
+    Ok(summary)
 }
 
 #[cfg(test)]
@@ -137,7 +137,7 @@ mod tests {
             stop.join().unwrap()
         });
 
-        assert_eq!(result, Ok(()));
+        assert!(!result.unwrap().last_pass_failed);
         assert!(cmd_rx.is_empty(), "one stop, nothing else");
         assert_eq!(
             *fed.lock().unwrap(),

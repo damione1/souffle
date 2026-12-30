@@ -42,7 +42,7 @@ pub use settings::*;
 pub use settings_guard::{SettingsCaptureError, settings_capture_busy};
 pub use snippets::*;
 pub use transcription::{
-    announce_dictation_start, clear_sleep_paused_meeting, copy_text,
+    DictationDrain, announce_dictation_start, clear_sleep_paused_meeting, copy_text,
     dictation_captures_while_loading, dictation_start_finished, finalize_recording_before_quit,
     flush_live_meeting_segments, halt_starting_capture, handle_system_did_wake,
     handle_system_will_sleep, notify_paste_failed, paste_text, peek_sleep_paused_meeting,
