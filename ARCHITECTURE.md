@@ -204,9 +204,9 @@ The end of a recording is told by `AppState::sync_transition` (stopping or error
 The binary of the bundle is both the app and the `souffle` command. `cli::try_run_headless` comes first in `main` and tells them apart by the path the process was started by, which macOS does not resolve:
 
 - **A link outside of a bundle** is a command, and never opens the app. Without arguments it prints its help, and what it does not know is an error. Before it runs anything, it starts itself again by the real path: through the link, macOS gives no bundle identifier, so a link to Nightly would use the data and the socket of the released app, and the libraries in `Contents/Frameworks` are not found.
-- **Any other path**, in the bundle or a bare `cargo run` binary, is the app. macOS adds arguments of its own, so unknown ones are ignored. It only acts as a command for a domain in first place, `--help`, `--version`, or one of the options published before the commands.
+- **Any other path**, in the bundle or a bare `cargo run` binary, is the app. macOS adds arguments of its own, so unknown ones are ignored. It only acts as a command for a domain in first place, `--app` or a `--json` typed before a domain (refused, with what to type), `--help`, `--version`, or one of the options published before the commands.
 
-`Action` is the only list of what can run. The published options, such as `--transcribe-file`, turn into the same actions and stay out of the help. The help is what a program or an AI agent has to go by, so what a command waits for, prints and exits with belongs there first.
+`Action` is the only list of what can run. The published options, such as `--transcribe-file`, turn into the same actions and stay out of the help. The help is what a program or an AI agent has to go by, so what a command waits for, prints and exits with belongs there first. It is copied as it is: a test runs the background steps of `souffle dictate start --help` in sh and zsh.
 
 ## Database
 

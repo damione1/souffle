@@ -36,11 +36,13 @@ enum SummaryProviderArg {
 }
 
 const ROOT_HELP: &str = r#"A dictation, from start to end:
-  souffle dictate start   Records while someone speaks, and waits: run it in the background.
-                          When the dictation ends, it prints the text.
-  souffle dictate stop    Ends the dictation, once they have finished speaking.
+  souffle dictate start   Records while someone speaks, waits until the dictation ends, then
+                          prints the text.
+  souffle dictate stop    Ends the dictation, from another terminal or program. The shortcut
+                          of Soufflé ends it too.
   Soufflé must be open, with "Let other programs start a dictation" turned on in its
-  Settings, System.
+  Settings, System. To run `start` in the background, follow the steps of
+  `souffle dictate start --help`: a `stop` sent too early ends nothing.
 
 More examples:
   souffle transcribe recording.wav
@@ -49,15 +51,12 @@ More examples:
 Add --help to any command to see what it needs, what it prints and its exit codes:
   souffle dictate start --help"#;
 
-const DICTATE_HELP: &str = r#"`start` does not return before the dictation ends, so keep it in the background:
-  souffle dictate start > text.txt &
-Someone speaks. Once they have finished:
-  souffle dictate stop
-  wait
-  cat text.txt
-A stop sent before the dictation has begun ends nothing, and `start` goes on waiting.
+const DICTATE_HELP: &str = r#"The simplest way is to run `souffle dictate start` in the foreground. It waits until the
+dictation ends, by the shortcut of Soufflé or by `stop` from another terminal or program, then
+prints the text.
 
-`souffle dictate start --help` says what to turn on in Soufflé first."#;
+`souffle dictate start --help` says what to turn on in Soufflé first, and has the steps to run
+it in the background."#;
 
 const START_HELP: &str = r#"Before the first dictation:
   Soufflé must be open: this command never opens it.
@@ -70,8 +69,8 @@ While it runs:
     souffle dictate stop      from another process
     souffle dictate cancel    from another process, and the text is lost
     the dictation shortcut of Soufflé, or its overlay
-  Interrupting this command (Ctrl+C) stops the recording, and prints nothing: the text goes
-  to the history of Soufflé.
+  Ctrl+C when it runs in the foreground, or ending its process (SIGTERM), stops the recording
+  too, without a result: the text goes to the history of Soufflé.
 
 Output:
   The text is printed here, not by `stop`: on stdout, followed by a line break and nothing
@@ -85,7 +84,20 @@ Output:
 Examples:
   souffle dictate start
   souffle dictate start --app "Visual Studio Code"
-  souffle dictate start > text.txt &"#;
+
+In the background, from a script: a `stop` sent too early ends nothing, and one sent after a
+`start` that failed can end the dictation of another program. So keep all these steps, in one
+sh or zsh. Start, then wait until it records or has ended:
+  out=$(mktemp)
+  souffle dictate start --json > "$out" &
+  pid=$!
+  until grep -q '"state":"recording"' "$out" || ! kill -0 "$pid" 2>/dev/null
+  do sleep 0.2; done
+Someone speaks. Once they have finished, stop it, unless it has ended by itself:
+  kill -0 "$pid" 2>/dev/null && souffle dictate stop
+  wait "$pid"; code=$?
+  tail -n 1 "$out"; rm -f "$out"
+`code` is the exit code of `start`, and the line printed holds the text or the error."#;
 
 const STOP_HELP: &str = r#"It returns without waiting for the text, which `souffle dictate start` prints when it is ready.
 It only ends a dictation that `souffle dictate start` or another program started."#;
@@ -97,7 +109,8 @@ const TRANSCRIBE_HELP: &str = r#"The WAV file must be mono, 16-bit PCM or 32-bit
 file: ffmpeg -i input.m4a -ac 1 output.wav
 The speech model must already be downloaded, from Soufflé. Soufflé does not have to be open.
 Without --engine, --model and --backend, the model chosen in Soufflé is used. With any of
-them, that choice is ignored.
+them, that choice is ignored: the engine is then `cohere` unless given, and the model and the
+backend the default ones of the engine.
 
 Output, on stdout:
   The engine and the timings, an empty line, then the text.
@@ -116,7 +129,8 @@ Exit codes:
 const MEETING_HELP: &str =
     r#"The id of a meeting comes from the `list_meetings` tool of the Soufflé MCP server."#;
 
-const SUMMARIZE_HELP: &str = r#"It waits until the summary is written. The options change this run only, not the settings of
+const SUMMARIZE_HELP: &str = r#"Apple Intelligence, or Ollama with a model, must be ready to use.
+It waits until the summary is written. The options change this run only, not the settings of
 Soufflé. The id of a meeting comes from the `list_meetings` tool of the Soufflé MCP server.
 
 Output, on stdout:
@@ -145,16 +159,25 @@ Exit codes:
 
 const LIST_MODELS_HELP: &str = r#"Prints one line per engine, model and backend: their ids, then "installed" or "not installed".
 With --json, an array of objects: engine, model, backend, installed.
-The ids are the values of --engine, --model and --backend of `souffle transcribe`."#;
+The ids are the values of --engine, --model and --backend of `souffle transcribe`.
+
+Exit codes:
+  0  The list was printed
+  1  Wrong command line"#;
 
 const LIST_ENGINES_HELP: &str = r#"Prints one line per engine: its id, then its name. With --json, an array of objects: id, label.
-The id is the value of --engine of `souffle transcribe`."#;
+The id is the value of --engine of `souffle transcribe`.
+
+Exit codes:
+  0  The list was printed
+  1  Wrong command line"#;
 
 /// Dictate, transcribe audio files and summarize meetings with Soufflé, on this Mac
 #[derive(Parser, Debug)]
 #[command(
     name = "souffle",
     version = crate::update_check::version_label(),
+    propagate_version = true,
     override_usage = "souffle <COMMAND>",
     after_help = ROOT_HELP,
     disable_help_subcommand = true,
@@ -218,7 +241,8 @@ enum DictateAction {
     },
 }
 
-const ENDED: &str = "Done, even when there was no such dictation: stderr then says so.";
+const ENDED: &str =
+    r#"Done. With no such dictation, stderr says so, or "active" is false with --json."#;
 
 #[derive(Args, Debug, PartialEq, Eq)]
 struct Transcription {
@@ -460,7 +484,8 @@ fn dispatch(launch: Launch, args: &[String]) -> Option<i32> {
 }
 
 fn refuse(message: &str, json: bool) -> i32 {
-    eprintln!("{message}");
+    // Its reader may be gone while the one of stdout still waits for the answer.
+    let _ = writeln!(std::io::stderr(), "{message}");
     if json {
         command::report_invalid_arguments(&mut std::io::stdout())
     } else {
@@ -497,6 +522,9 @@ fn read(launch: Launch, args: &[String]) -> Reading {
         },
         Err(error) => error,
     };
+    if error.kind() == ErrorKind::DisplayVersion {
+        return Reading::Help(CliArgs::command().render_version());
+    }
     if !error.use_stderr() || error.kind() == ErrorKind::DisplayHelpOnMissingArgumentOrSubcommand {
         return Reading::Help(error.to_string());
     }
@@ -516,9 +544,8 @@ fn read(launch: Launch, args: &[String]) -> Reading {
 /// macOS adds arguments of its own when it starts the app, such as
 /// `-psn_0_123456`: one that is not ours never prevents it from opening.
 fn asks_for_a_command(args: &[String]) -> bool {
-    let args = args.get(1..).unwrap_or_default();
     let is_ours = |arg: &String| {
-        let name = arg.split_once('=').map_or(arg.as_str(), |(name, _)| name);
+        let name = option_name(arg);
         matches!(
             name,
             "-h" | "--help"
@@ -530,10 +557,34 @@ fn asks_for_a_command(args: &[String]) -> bool {
                 | "--aec-replay"
                 | "--list-models"
                 | "--list-engines"
+                | "--app"
         ) || name.starts_with("--dictate") // Never published: refused, not opened.
     };
-    let is_domain = |word: &String| CliArgs::command().find_subcommand(word).is_some();
-    args.first().is_some_and(is_domain) || args.iter().any(is_ours)
+    from_the_command(args)
+        .first()
+        .is_some_and(|word| is_domain(word))
+        || args.iter().skip(1).any(is_ours)
+}
+
+fn is_domain(word: &str) -> bool {
+    CliArgs::command().find_subcommand(word).is_some()
+}
+
+fn option_name(arg: &str) -> &str {
+    arg.split_once('=').map_or(arg, |(name, _)| name)
+}
+
+/// What `args` ask for, past the options of a command typed before it. They are
+/// refused there, and the answer is about that command.
+fn from_the_command(args: &[String]) -> &[String] {
+    let mut rest = args.get(1..).unwrap_or_default();
+    loop {
+        rest = match rest {
+            [app, name, rest @ ..] if app == "--app" && !is_domain(name) => rest,
+            [option, rest @ ..] if matches!(option_name(option), "--app" | "--json") => rest,
+            _ => return rest,
+        };
+    }
 }
 
 /// What can be typed after the last command that `args` name before they go
@@ -541,23 +592,28 @@ fn asks_for_a_command(args: &[String]) -> bool {
 fn choices_at(args: &[String]) -> String {
     let mut level = CliArgs::command();
     level.build();
-    for word in args.iter().skip(1) {
+    let command = from_the_command(args);
+    for word in command {
         let Some(next) = level.find_subcommand(word).cloned() else {
             break;
         };
         level = next;
     }
     let name = level.get_bin_name().unwrap_or("souffle").to_owned();
-    level
-        .after_help(format!("To know more: {name} --help"))
-        .render_help()
-        .to_string()
+    let mut more = format!("To know more: {name} --help");
+    if command.len() + 1 < args.len() {
+        more = format!("Options go after the command: souffle dictate start --app NAME\n{more}");
+    }
+    level.after_help(more).render_help().to_string()
 }
 
 /// A dictation command with `--json` ends on a JSON line whatever happens, and
 /// here clap has not read the arguments.
 fn promises_json_errors(args: &[String]) -> bool {
-    args.get(1).is_some_and(|domain| domain == "dictate") && args.iter().any(|a| a == "--json")
+    from_the_command(args)
+        .first()
+        .is_some_and(|domain| domain == "dictate")
+        && args.iter().any(|arg| option_name(arg) == "--json")
 }
 
 /// Where the resolved transcription profile came from — surfaced in output so
@@ -1459,6 +1515,10 @@ mod tests {
             for flag in ["--version", "-V"] {
                 let version = format!("souffle {}\n", crate::update_check::current_version());
                 assert_eq!(help(launch, &[flag]), version);
+                assert_eq!(help(launch, &["dictate", flag]), version);
+                for command in COMMANDS {
+                    assert_eq!(help(launch, &[command, &[flag]].concat()), version);
+                }
             }
         }
     }
@@ -1507,19 +1567,54 @@ mod tests {
                 &["dictate", "start", "--json", "--app"],
                 &["dictate", "start", "--json", "--app="],
                 &["dictate", "start", "--json", &too_long],
+                &["dictate", "stop", "--json=true"],
+                &["--json", "dictate", "stop"],
+                &["--json=true", "dictate", "stop"],
+                &["--json", "--app=Mail", "dictate", "start"],
+                &["--app", "Mail", "dictate", "start", "--json"],
+                &["--app", "dictate", "start", "--json"],
             ] {
                 assert!(refusal(launch, line).1, "{line:?}");
                 assert_eq!(dispatch(launch, &args(line)), Some(1), "{line:?}");
                 let text: Vec<_> = line
                     .iter()
                     .copied()
-                    .filter(|arg| *arg != "--json")
+                    .filter(|arg| !arg.starts_with("--json"))
                     .collect();
-                if text != ["dictate"] && text != ["dictate", "start"] {
+                if ![
+                    &["dictate"][..],
+                    &["dictate", "start"],
+                    &["dictate", "stop"],
+                ]
+                .contains(&text.as_slice())
+                {
                     assert!(!refusal(launch, &text).1, "{text:?}");
                 }
             }
             assert!(!refusal(launch, &["models", "list", "--json", "x"]).1);
+            assert!(!refusal(launch, &["transcribe", "dictate", "--json", "x"]).1);
+        }
+    }
+
+    /// SOU-444 AC6: by the path in the bundle, the app does not open either.
+    #[test]
+    fn an_option_typed_before_its_command_is_refused_with_what_to_type() {
+        for launch in LAUNCHES {
+            for (line, next) in [
+                (&["--app=Mail"][..], "souffle dictate start --app NAME"),
+                (&["--app", "Mail"], "souffle dictate start --app NAME"),
+                (
+                    &["--app", "Mail", "dictate", "start"],
+                    "souffle dictate start [",
+                ),
+                (&["--json", "dictate", "start"], "souffle dictate start ["),
+                (&["--json", "models", "list"], "souffle models list ["),
+            ] {
+                let (message, _) = refusal(launch, line);
+                assert!(message.starts_with("error: "), "{message}");
+                assert!(message.contains(next), "{line:?}: {message}");
+                assert!(message.contains("Options go after the command"));
+            }
         }
     }
 
@@ -1552,6 +1647,8 @@ mod tests {
             "Settings, System",
             label,
             "\n  0  ",
+            "\n  6  Soufflé is already recording, or transcribing",
+            "SIGTERM",
         ] {
             assert!(start.contains(said), "{said}: {start}");
         }
@@ -1693,6 +1790,14 @@ mod tests {
             pairs.extend([meeting[0], meeting[1], replay].map(|action| (action, other)));
         }
         for launch in LAUNCHES {
+            for json in [false, true] {
+                let option = if json { &["--json"][..] } else { &[] };
+                let wav = "x.wav".into();
+                assert_eq!(
+                    action(launch, &[replay, option].concat()),
+                    Action::ReplayAec { wav, json }
+                );
+            }
             for (one, other) in &pairs {
                 refusal(launch, &[*one, *other].concat());
                 refusal(launch, &[*other, *one].concat());
