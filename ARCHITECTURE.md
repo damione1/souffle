@@ -191,7 +191,8 @@ Known limits:
 - On a quit during a meeting, the media can come back just before the recording closes: a short burst of it may be recorded.
 - A dictation asked for in the last moments of the second, or slow to start after it waited, can find the media already back: a short burst is heard, then it is paused again.
 - A meeting that starts within a second of a very short dictation may pause nothing: giving back the first pause makes its start too late.
-- A built-in output that does not say what is plugged into it counts as the speakers. Headphones that come off are then not noticed.
+- Only the built-in speakers of the Mac count as aloud: from Bluetooth headphones to a Bluetooth speaker, the media comes back.
+- A built-in output with no data source counts as the speakers. Headphones that come off are then not noticed.
 - Someone who moves the position during the second that follows the pause is not noticed: a late position from the player looks the same. Nor is someone who plays and stops again within a second of where it stood.
 - A command goes to whoever is the player at that instant, a few microseconds after it was read.
 - A player that takes more than two seconds to pause stays paused.
