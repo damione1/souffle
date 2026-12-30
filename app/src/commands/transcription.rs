@@ -255,7 +255,7 @@ pub async fn start_transcription_loading_model(
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DictationDrain {
     Complete,
-    /// The last words may be missing.
+    /// Some words may be missing.
     Failed,
 }
 
@@ -310,7 +310,7 @@ pub async fn stop_transcription(state: Arc<AppState>) -> Result<DictationDrain, 
     // An engine whose session died just before the stop reached it has nothing
     // left to drain, and answers that all went well.
     let session_died = matches!(ended, AppStateMachine::Error { .. });
-    let drain = if stop_result.is_ok_and(|summary| !summary.last_pass_failed) && !session_died {
+    let drain = if stop_result.is_ok_and(|summary| summary.is_complete()) && !session_died {
         DictationDrain::Complete
     } else {
         DictationDrain::Failed
@@ -1240,7 +1240,7 @@ mod tests {
 
     mod start_outcome {
         use std::path::PathBuf;
-        use std::sync::atomic::{AtomicU32, AtomicU64};
+        use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};
         use std::sync::{Arc, Mutex};
         use std::time::{Duration, Instant};
 
@@ -1304,6 +1304,7 @@ mod tests {
             state: Arc<AppState>,
             commands: crossbeam_channel::Receiver<AudioCommand>,
             audio: crossbeam_channel::Sender<AudioMessage>,
+            lost_audio: Arc<AtomicU64>,
             _dir: tempfile::TempDir,
         }
 
@@ -1327,9 +1328,10 @@ mod tests {
 
                 let (audio, audio_rx) = crossbeam_channel::unbounded();
                 let engine = Mutex::new(Some(engine));
+                let lost_audio = Arc::new(AtomicU64::new(0));
                 let actor = crate::pipeline::EngineActorHandle::spawn(
                     audio_rx,
-                    Arc::new(AtomicU64::new(0)),
+                    Arc::clone(&lost_audio),
                     Arc::new(Mutex::new(None)),
                     Box::new(move |_| {
                         engine
@@ -1360,6 +1362,7 @@ mod tests {
                     state: Arc::new(state),
                     commands,
                     audio,
+                    lost_audio,
                     _dir: dir,
                 }
             }
@@ -1539,6 +1542,7 @@ mod tests {
                 state,
                 commands,
                 audio: _audio,
+                lost_audio: _,
                 _dir,
             } = Fixture::new();
             state
@@ -1551,19 +1555,13 @@ mod tests {
             );
         }
 
-        #[test]
-        fn a_meeting_ends_well_even_if_the_engine_fails_on_the_end_of_its_audio() {
-            use crate::engine::EngineError;
-            use crate::test_helpers::fixtures::sample_segment;
+        /// What is saved of a meeting that hears one frame and a half, and whose
+        /// audio then ends with `end`.
+        fn words_of_a_meeting(engine: MockEngine, end: impl FnOnce(&Fixture)) -> Vec<String> {
             let _guard = crate::audio::capture::status_test_support::LOCK
                 .lock()
                 .unwrap_or_else(|poisoned| poisoned.into_inner());
-            let fixture = Fixture::with_engine(
-                MockEngine::new()
-                    .with_transcribe_response(Ok(vec![sample_segment("on se voit", 0.0, 1.0)]), 1)
-                    .with_transcribe_response(Err(EngineError::InferenceError("lost".into())), 1)
-                    .with_flush_response(Ok(vec![sample_segment("mardi", 2.0, 3.0)])),
-            );
+            let fixture = Fixture::with_engine(engine);
             let state = &fixture.state;
             StartPath::NewMeeting.run(Arc::clone(state)).unwrap();
             let frame = crate::constants::MIMI_FRAME_SIZE;
@@ -1583,12 +1581,9 @@ mod tests {
                 Arc::clone(state),
             ))
             .unwrap();
-            fixture
-                .audio
-                .send(AudioMessage::EndOfStream { session_id: 1 })
-                .unwrap();
+            end(&fixture);
 
-            let deadline = Instant::now() + Duration::from_secs(5);
+            let deadline = Instant::now() + Duration::from_secs(10);
             while matches!(
                 state.current_machine_state().unwrap(),
                 AppStateMachine::Stopping { .. }
@@ -1601,9 +1596,45 @@ mod tests {
                 AppStateMachine::Ready { .. }
             ));
             let saved = state.db.load_meeting(&meeting).unwrap();
-            let heard: Vec<_> = saved.segments.iter().map(|s| s.text.as_str()).collect();
-            assert_eq!(heard, ["on se voit", "mardi"]);
             assert!(saved.ended_at.is_some());
+            saved.segments.into_iter().map(|s| s.text).collect()
+        }
+
+        fn end_of_the_meeting_audio(fixture: &Fixture) {
+            fixture
+                .audio
+                .send(AudioMessage::EndOfStream { session_id: 1 })
+                .unwrap();
+        }
+
+        #[test]
+        fn a_meeting_ends_well_even_if_the_engine_fails_on_the_end_of_its_audio() {
+            use crate::engine::EngineError;
+            use crate::test_helpers::fixtures::sample_segment;
+            let engine = MockEngine::new()
+                .with_transcribe_response(Ok(vec![sample_segment("on se voit", 0.0, 1.0)]), 1)
+                .with_transcribe_response(Err(EngineError::InferenceError("lost".into())), 1)
+                .with_flush_response(Ok(vec![sample_segment("mardi", 2.0, 3.0)]));
+            let heard = words_of_a_meeting(engine, end_of_the_meeting_audio);
+            assert_eq!(heard, ["on se voit", "mardi"]);
+        }
+
+        #[test]
+        fn a_meeting_ends_well_even_if_the_end_of_its_audio_is_lost() {
+            use crate::test_helpers::fixtures::sample_segment;
+            let ends: [fn(&Fixture); 2] = [
+                |fixture| {
+                    fixture.lost_audio.fetch_add(1, Ordering::Relaxed);
+                    end_of_the_meeting_audio(fixture);
+                },
+                |_| {},
+            ];
+            for end in ends {
+                let engine = MockEngine::new()
+                    .with_transcribe_response(Ok(vec![sample_segment("on se voit", 0.0, 1.0)]), 1)
+                    .with_flush_response(Ok(vec![sample_segment("mardi", 2.0, 3.0)]));
+                assert_eq!(words_of_a_meeting(engine, end), ["on se voit", "mardi"]);
+            }
         }
 
         /// SOU-389 AC5: nobody is there to speak after a sleep or a quit.

@@ -699,6 +699,91 @@ fn the_users_dictation_whose_last_pass_fails_is_pasted_as_heard() {
     });
 }
 
+type LosingEnd = fn(&App, u64);
+
+/// The ways the end of the audio is lost, once the stop drains.
+const LOSING_ENDS: [(&str, LosingEnd); 2] = [
+    ("its last samples found no room", |app, session| {
+        app.dictation.lose_audio();
+        app.dictation.finish_the_drain(session);
+    }),
+    ("the microphone never said it was over", |_, _| {}),
+];
+
+fn end_losing_audio(app: &App, end: LosingEnd) {
+    let session = app.dictation.session();
+    app.dictation.window.invoke_stop_requested();
+    app.dictation.wait_for_the_drain();
+    end(app, session);
+    // The engine gives up on the marker after a few seconds.
+    settle_until("the drain is over", || {
+        matches!(
+            app.dictation.state.current_machine_state().unwrap(),
+            AppStateMachine::Ready { .. }
+        )
+    });
+    app.dictation.wait_for_the_view_to_close();
+}
+
+/// Its engine hears [`ALL_WORDS`], or nothing: it knows of no loss.
+fn app_hearing(speak: bool) -> App {
+    App::new(if speak {
+        hearing_engine()
+    } else {
+        MockEngine::new()
+    })
+}
+
+#[test]
+fn a_program_is_told_that_the_end_of_its_audio_was_lost() {
+    alone(|| {
+        for (way, end) in LOSING_ENDS {
+            for speak in [true, false] {
+                let app = app_hearing(speak);
+                let program = app.dictating();
+                if speak {
+                    app.dictation.speak();
+                }
+                end_losing_audio(&app, end);
+                assert_eq!(program.error(), "failed", "{way}, speech: {speak}");
+                let heard: &[&str] = if speak { &[ALL_WORDS] } else { &[] };
+                assert_eq!(app.dictation.history(), heard, "{way}");
+                assert_eq!(app.dictation.output.sent(), [], "{way}");
+            }
+        }
+    });
+}
+
+#[test]
+fn the_users_dictation_whose_last_audio_was_lost_is_pasted_as_heard() {
+    alone(|| {
+        for (way, end) in LOSING_ENDS {
+            for speak in [true, false] {
+                let app = app_hearing(speak);
+                let at_rest = Arc::strong_count(&app.dictation.output);
+                app.dictation.act(NativeAction::ToggleDictation);
+                app.wait_for_the_start();
+                if speak {
+                    app.dictation.speak();
+                }
+                end_losing_audio(&app, end);
+                settle_until("the dictation is over", || {
+                    Arc::strong_count(&app.dictation.output) == at_rest
+                });
+                let heard: &[&str] = if speak { &[ALL_WORDS] } else { &[] };
+                let pasted = heard.first().map(|text| Sent::Pasted((*text).into()));
+                assert_eq!(
+                    app.dictation.output.sent().first(),
+                    pasted.as_ref(),
+                    "{way}"
+                );
+                assert_eq!(app.dictation.history(), heard, "{way}");
+                assert_eq!(app.dictation.window.get_dictation_recovery_text(), "");
+            }
+        }
+    });
+}
+
 /// The text is offered in the app, as for any dictation the sleep interrupts.
 #[test]
 fn a_dictation_the_sleep_interrupts_is_an_error_for_its_program() {

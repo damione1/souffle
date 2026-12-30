@@ -64,6 +64,16 @@ pub struct SessionSummary {
     /// The engine failed on some of the audio left at the stop, and its words
     /// are missing.
     pub last_pass_failed: bool,
+    /// The capture never said that it was over: the end of its audio may be
+    /// missing.
+    pub end_marker_missing: bool,
+}
+
+impl SessionSummary {
+    /// Whether the engine got through all that the microphone heard.
+    pub fn is_complete(&self) -> bool {
+        self.dropped_chunks == 0 && !self.last_pass_failed && !self.end_marker_missing
+    }
 }
 
 /// Snapshot of settings the actor needs to build filter chains for a session.
@@ -1910,6 +1920,7 @@ fn run_session_loop(
         {
             warn!("End-of-stream marker never arrived; finishing session anyway");
             let (reply, _) = pending_stop.take().expect("pending_stop checked above");
+            summary.end_marker_missing = true;
             summary.dropped_chunks = health.dropped_chunks();
             if let Err((source, error)) = finish_session(
                 audio,
@@ -2148,7 +2159,12 @@ fn finish_session(
                     capture_failure.get_or_insert(reason);
                 }
             }
-            AudioMessage::EndOfStream { .. } => {}
+            AudioMessage::EndOfStream { session_id: eos_id } => {
+                // The engine took longer than the wait to get here.
+                if eos_id == session_id {
+                    summary.end_marker_missing = false;
+                }
+            }
         }
     }
     if drained > 0 && crate::debug::transcription_debug_enabled() {
@@ -3882,6 +3898,36 @@ mod tests {
         assert_eq!(summary.frames_processed, 2);
         let segments = collected.lock().unwrap();
         assert_eq!(segments.iter().filter(|s| s.text == "late").count(), 2);
+    }
+
+    /// Both markers come late to the engine. Only the first says that nothing
+    /// is missing.
+    #[test]
+    fn the_end_is_missing_only_if_its_marker_never_reaches_the_queue() {
+        for marked in [true, false] {
+            let mock = MockEngine::new().with_transcribe_response(Ok(vec![seg("slow")]), 1);
+            let (actor, audio_tx) = spawn_with_mock(mock);
+            let slow_step: super::SegmentCallback = Box::new(|_| {
+                std::thread::sleep(super::EOS_WAIT + Duration::from_millis(100));
+            });
+            actor
+                .start_session(1, session_config(), slow_step)
+                .expect("start");
+            let microphone = std::thread::spawn(move || {
+                // The stop is already waiting for the marker.
+                std::thread::sleep(Duration::from_millis(100));
+                audio_tx.send(audio_chunk(1)).unwrap();
+                audio_tx
+                    .send(end_of_stream(if marked { 1 } else { 9 }))
+                    .unwrap();
+                audio_tx
+            });
+            let summary = actor.stop_session(super::EOS_WAIT * 4).expect("stop");
+            drop(microphone.join().unwrap());
+            assert_eq!(summary.frames_processed, 1);
+            assert_eq!(summary.end_marker_missing, !marked);
+            assert_eq!(summary.is_complete(), marked);
+        }
     }
 
     #[test]

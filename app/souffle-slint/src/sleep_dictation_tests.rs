@@ -17,6 +17,7 @@ use souffle_lib::state::{AppState, AudioCommand};
 use souffle_lib::state_machine::AppStateMachine;
 use std::cell::Cell;
 use std::rc::Rc;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
 pub(crate) const SPOKEN: &str = "on se voit";
@@ -53,6 +54,8 @@ pub(crate) struct Dictation {
     pub(crate) output: Arc<FakeOutput>,
     /// Kept open: a stop fails once the capture thread is gone.
     pub(crate) capture: crossbeam_channel::Receiver<AudioCommand>,
+    /// Counts what the capture thread could not hand to the engine.
+    lost_audio: Arc<AtomicU64>,
     dir: tempfile::TempDir,
 }
 
@@ -113,9 +116,10 @@ impl Dictation {
         settings.save(&db).unwrap();
         let (microphone, audio) = crossbeam_channel::unbounded();
         let engine = Mutex::new(Some(engine));
+        let lost_audio = Arc::new(AtomicU64::new(0));
         let actor = souffle_lib::pipeline::EngineActorHandle::spawn(
             audio,
-            Arc::default(),
+            Arc::clone(&lost_audio),
             Arc::default(),
             Box::new(move |_| {
                 let engine: Box<dyn TranscriptionEngine> =
@@ -157,6 +161,7 @@ impl Dictation {
             starts: Rc::default(),
             output,
             capture,
+            lost_audio,
             dir,
         }
     }
@@ -226,6 +231,11 @@ impl Dictation {
                 AppStateMachine::Stopping { .. }
             )
         });
+    }
+
+    /// The engine is so late that what the microphone heard finds no room.
+    pub(crate) fn lose_audio(&self) {
+        self.lost_audio.fetch_add(1, Ordering::Relaxed);
     }
 
     /// The microphone's end reaches the engine, so the drain can finish.
