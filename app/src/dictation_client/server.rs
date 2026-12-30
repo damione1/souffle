@@ -126,6 +126,8 @@ impl DictationServer {
             Ok(request) => request,
             Err(BadRequest { id, error }) => return send(stream, &failure(id, &error)),
         };
+        // Before the setting is read, which may take a while.
+        let deadline = Instant::now() + self.reply_budget;
         let Some(host) = self.host.get() else {
             let error = ErrorObject::new(ErrorCode::Failed, "Soufflé is still starting.");
             return send(stream, &failure(Some(id), &error));
@@ -135,7 +137,7 @@ impl DictationServer {
         };
         let permit = permit.holding(place);
         let end = |request: fn(Permit, ClientReply) -> ClientRequest| {
-            let (reply, awaited) = ClientReply::open();
+            let (reply, awaited) = ClientReply::open(deadline);
             (host.submit)(request(permit.clone(), reply));
             awaited.wait(self.reply_budget)
         };
@@ -528,6 +530,37 @@ pub(crate) mod tests {
         let message = answer["error"]["message"].as_str().unwrap();
         assert!(message.contains("too long"), "{message}");
         assert!(submitted.is_empty());
+    }
+
+    /// Reading the setting took all the time the program had.
+    #[test]
+    fn a_stop_or_a_cancel_the_app_takes_too_late_does_nothing() {
+        for method in ["dictation.stop", "dictation.cancel"] {
+            let budget = Duration::from_millis(50);
+            let server: &'static DictationServer =
+                Box::leak(Box::new(DictationServer::giving_up_after(budget)));
+            let (acted, has_acted) = unbounded();
+            server.set_host(Host::new(
+                move || {
+                    std::thread::sleep(2 * budget);
+                    Some(clients::granted())
+                },
+                move |request| match request {
+                    ClientRequest::Stop(_, reply) | ClientRequest::Cancel(_, reply) => {
+                        reply.answer(|| {
+                            acted.send(()).unwrap();
+                            Ok(true)
+                        });
+                    }
+                    other @ (ClientRequest::Start(..) | ClientRequest::Left(_)) => {
+                        panic!("not an end: {other:?}")
+                    }
+                },
+            ));
+            let answer = next(&mut program(server, request(method).as_bytes()));
+            assert!(has_acted.is_empty(), "{method}");
+            assert_eq!(answer["error"]["data"]["code"], "failed", "{method}");
+        }
     }
 
     type Loss = fn(&DictationClients, &ClientDictation);
