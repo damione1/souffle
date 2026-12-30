@@ -781,7 +781,7 @@
             ],
             [
               "<code>5</code> <code>not_allowed</code>",
-              "The setting is off. If it was turned off during the dictation, the text is in the history."
+              "The setting is off. If it was turned off during the dictation, any recognised text goes to the history once Soufflé has finished processing it."
             ],
             [
               "<code>6</code> <code>busy</code>",

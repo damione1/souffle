@@ -781,7 +781,7 @@
             ],
             [
               "<code>5</code> <code>not_allowed</code>",
-              "Die Einstellung ist aus. Wurde sie während des Diktats ausgeschaltet, steht der Text im Verlauf."
+              "Die Einstellung ist aus. Wurde sie während des Diktats ausgeschaltet, kommt der erkannte Text, falls vorhanden, in den Verlauf, sobald Soufflé ihn fertig verarbeitet hat."
             ],
             [
               "<code>6</code> <code>busy</code>",

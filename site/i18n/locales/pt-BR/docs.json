@@ -781,7 +781,7 @@
             ],
             [
               "<code>5</code> <code>not_allowed</code>",
-              "A opção está desativada. Se foi desativada durante o ditado, o texto está no histórico."
+              "A opção está desativada. Se foi desativada durante o ditado, o texto reconhecido, se houver, vai para o histórico assim que o Soufflé termina de processá-lo."
             ],
             [
               "<code>6</code> <code>busy</code>",

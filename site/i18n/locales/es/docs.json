@@ -781,7 +781,7 @@
             ],
             [
               "<code>5</code> <code>not_allowed</code>",
-              "El ajuste está desactivado. Si se desactivó durante el dictado, el texto está en el historial."
+              "El ajuste está desactivado. Si se desactivó durante el dictado, el texto reconocido, si lo hay, pasa al historial cuando Soufflé termina de procesarlo."
             ],
             [
               "<code>6</code> <code>busy</code>",

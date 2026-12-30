@@ -781,7 +781,7 @@
             ],
             [
               "<code>5</code> <code>not_allowed</code>",
-              "L'impostazione è disattivata. Se è stata disattivata durante la dettatura, il testo è nella cronologia."
+              "L'impostazione è disattivata. Se è stata disattivata durante la dettatura, l'eventuale testo riconosciuto va nella cronologia quando Soufflé ha finito di elaborarlo."
             ],
             [
               "<code>6</code> <code>busy</code>",

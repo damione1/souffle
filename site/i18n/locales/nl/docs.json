@@ -781,7 +781,7 @@
             ],
             [
               "<code>5</code> <code>not_allowed</code>",
-              "De instelling staat uit. Is die tijdens het dictaat uitgezet, dan staat de tekst in de geschiedenis."
+              "De instelling staat uit. Is die tijdens het dictaat uitgezet, dan komt eventueel herkende tekst in de geschiedenis zodra Soufflé die heeft verwerkt."
             ],
             [
               "<code>6</code> <code>busy</code>",

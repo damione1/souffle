@@ -781,7 +781,7 @@
             ],
             [
               "<code>5</code> <code>not_allowed</code>",
-              "Ustawienie jest wyłączone. Jeśli wyłączono je podczas dyktowania, tekst jest w historii."
+              "Ustawienie jest wyłączone. Jeśli wyłączono je podczas dyktowania, rozpoznany tekst, o ile jakiś jest, trafi do historii, gdy Soufflé zakończy jego przetwarzanie."
             ],
             [
               "<code>6</code> <code>busy</code>",

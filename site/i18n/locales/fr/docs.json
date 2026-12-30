@@ -781,7 +781,7 @@
             ],
             [
               "<code>5</code> <code>not_allowed</code>",
-              "Le réglage est désactivé. S'il l'a été pendant la dictée, le texte est dans l'historique."
+              "Le réglage est désactivé. S'il l'a été pendant la dictée, le texte reconnu, s'il y en a, va dans l'historique une fois que Soufflé a fini de le traiter."
             ],
             [
               "<code>6</code> <code>busy</code>",
