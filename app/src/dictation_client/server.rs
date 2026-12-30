@@ -222,12 +222,14 @@ fn read_request(mut stream: &UnixStream, first: u8) -> std::result::Result<Vec<u
     };
     let deadline = Instant::now() + REQUEST_BUDGET;
     let mut line = vec![first];
+    let mut skipped = 0;
     let mut chunk = [0; 512];
     loop {
         let space = line.iter().take_while(|byte| is_space(**byte)).count();
         line.drain(..space);
+        skipped += space;
         let end = line.iter().position(|byte| *byte == b'\n');
-        if end.unwrap_or(line.len()) > MAX_REQUEST_BYTES {
+        if skipped + end.unwrap_or(line.len()) > MAX_REQUEST_BYTES {
             return Err(bad("The request is too long."));
         }
         if let Some(end) = end {
@@ -530,6 +532,32 @@ pub(crate) mod tests {
         let message = answer["error"]["message"].as_str().unwrap();
         assert!(message.contains("too long"), "{message}");
         assert!(submitted.is_empty());
+    }
+
+    #[test]
+    fn space_before_a_request_counts_in_its_length_however_it_arrives() {
+        let (server, submitted) = server(true);
+        let sent = request("dictation.start");
+        let room = MAX_REQUEST_BYTES - sent.trim_end().len();
+        for first_part in [1, room / 2, room] {
+            for (space, fits) in [(room, true), (room + 1, false)] {
+                let mut program = program(server, &vec![b' '; first_part]);
+                std::thread::sleep(Duration::from_millis(50));
+                let mut rest = vec![b' '; space - first_part];
+                rest.extend_from_slice(sent.as_bytes());
+                program.get_mut().write_all(&rest).unwrap();
+                if fits {
+                    dictation(&submitted).refuse(ErrorCode::Busy);
+                }
+                let answer = next(&mut program);
+                let code = if fits { "busy" } else { "failed" };
+                assert_eq!(
+                    answer["error"]["data"]["code"], code,
+                    "{space} {first_part}"
+                );
+                assert!(submitted.is_empty());
+            }
+        }
     }
 
     /// Reading the setting took all the time the program had.
