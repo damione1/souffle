@@ -116,6 +116,9 @@
         },
         {
           "p": "Los sonidos opcionales de inicio y fin confirman que el atajo ha funcionado."
+        },
+        {
+          "p": "La opción <strong>Pausar lo que suena durante un dictado</strong>, en Ajustes → Audio, está desactivada de forma predeterminada. Pausa la música o el vídeo y lo reanuda al terminar el dictado. No hace nada mientras otra app usa el micrófono, y nunca reanuda algo que hayas tocado entretanto. La opción <strong>También al empezar una reunión</strong> hace lo mismo desde el inicio de una reunión, salvo si la app que suena es también la de la llamada. Un vídeo o un seminario web que quieras grabar también se pausaría. Ambas necesitan macOS 14.4 o posterior."
         }
       ]
     },

@@ -116,6 +116,9 @@
         },
         {
           "p": "Suoni di inizio e fine facoltativi confermano che la scorciatoia ha funzionato."
+        },
+        {
+          "p": "L'opzione <strong>Metti in pausa la riproduzione durante la dettatura</strong>, in Impostazioni → Audio, è disattivata per impostazione predefinita. Mette in pausa la musica o il video e li fa ripartire al termine della dettatura. Non fa nulla quando un'altra app usa il microfono, e non fa mai ripartire ciò che hai toccato nel frattempo. L'opzione <strong>Anche all'inizio di una riunione</strong> fa lo stesso dall'inizio di una riunione, a meno che l'app in riproduzione sia anche quella della chiamata. Verrebbe quindi messo in pausa anche un video o un webinar che vuoi registrare. Entrambe richiedono macOS 14.4 o versioni successive."
         }
       ]
     },

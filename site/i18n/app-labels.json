@@ -69,6 +69,8 @@
     {"en": "Preference order", "msgid": "settings.microphone.preferenceOrder"},
     {"en": "Microphone when lid is closed", "msgid": "settings.audio.closedLidMicrophone"},
     {"en": "Auto-stop meetings", "msgid": "settings.audio.autoStop"},
+    {"en": "Pause what plays while you dictate", "msgid": "settings.audio.pauseMedia"},
+    {"en": "Also when a meeting starts", "msgid": "settings.audio.pauseMediaMeetings"},
     {"en": "Unload delay", "msgid": "settings.model.unloadDelay"},
     {"en": "Never", "msgid": "picker.never", "paths": ["docs.sections.14.blocks.1.table.12.1"]},
     {"en": "Delete downloaded model", "msgid": "settings.modelDelete.title"},

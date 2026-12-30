@@ -222,6 +222,7 @@ pub struct AppState {
     pub next_dictation: crate::next_dictation::NextDictation,
     pub system_sleep: crate::system_sleep::SystemSleep,
     pub today: crate::calendar::TodayReads,
+    pub media_pause: crate::media_pause::MediaPause,
 }
 
 impl AppState {
@@ -257,6 +258,7 @@ impl AppState {
             next_dictation: crate::next_dictation::NextDictation::default(),
             system_sleep: crate::system_sleep::SystemSleep::default(),
             today: crate::calendar::TodayReads::default(),
+            media_pause: crate::media_pause::MediaPause::default(),
         }
     }
 
@@ -327,6 +329,12 @@ impl AppState {
     }
 
     pub(crate) fn sync_transition(&self, new_state: &AppStateMachine) {
+        if matches!(
+            new_state,
+            AppStateMachine::Stopping { .. } | AppStateMachine::Error { .. }
+        ) {
+            self.media_pause.recording_ended();
+        }
         crate::native::bridge::dispatch(crate::native::bridge::NativeAction::RefreshRuntime);
         crate::pill::sync(self, new_state);
         crate::tray::sync(self, new_state);

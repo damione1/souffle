@@ -123,6 +123,10 @@ fn output_is_builtin_speakers(device: AudioObjectID) -> bool {
     }
 }
 
+pub(crate) fn plays_on_builtin_speakers() -> bool {
+    default_output_device().is_ok_and(output_is_builtin_speakers)
+}
+
 /// Whether the default output device is muted. Treated as not muted if the
 /// property can't be read (not every device implements it).
 fn output_is_muted(device: AudioObjectID) -> bool {

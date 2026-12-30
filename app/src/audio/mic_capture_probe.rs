@@ -12,6 +12,10 @@
 //! here: it reports any open stream on the device, including a silent one, and
 //! says nothing about which app owns it.
 
+use std::ffi::OsStr;
+use std::os::unix::ffi::OsStrExt;
+use std::path::{Path, PathBuf};
+
 /// Bundle ids treated as meeting / huddle clients, with their display label.
 pub const KNOWN_MEETING_APPS: &[(&str, &str)] = &[
     ("us.zoom.xos", "Zoom"),
@@ -71,8 +75,60 @@ pub fn mic_capture_in_progress() -> Option<MicCapture> {
     }
 }
 
+/// macOS holds the microphone of FaceTime and iPhone calls in this process,
+/// outside any app.
+const CALL_PROCESS: (&str, &str) = (
+    "/usr/libexec/avconferenced",
+    "/System/Applications/FaceTime.app",
+);
+
+/// Listens for "Siri" and the dictation of macOS, with no call going on.
+#[cfg(target_os = "macos")]
+const SPEECH_SERVICE: &str = "com.apple.CoreSpeech";
+
+/// The app of each process that uses the microphone, Soufflé and the speech
+/// service of macOS left out; `None` for a process that belongs to no app.
+/// `None` altogether when the processes cannot be listed (before macOS 14.4).
+pub(crate) fn apps_on_microphone() -> Option<Vec<Option<PathBuf>>> {
+    #[cfg(target_os = "macos")]
+    {
+        if !crate::platform::system_audio_capture_supported() {
+            return None;
+        }
+        crate::platform::with_autorelease_pool(macos::apps_on_microphone)
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        None
+    }
+}
+
+/// The app a process belongs to.
+pub(crate) fn app_of_process(pid: i32) -> Option<PathBuf> {
+    let mut path = [0u8; libc::PROC_PIDPATHINFO_MAXSIZE as usize];
+    // SAFETY: the buffer is writable for the length given with it.
+    let length = unsafe { libc::proc_pidpath(pid, path.as_mut_ptr().cast(), path.len() as u32) };
+    let path = path.get(..usize::try_from(length).ok()?)?;
+    app_around(Path::new(OsStr::from_bytes(path)))
+}
+
+/// The outermost bundle: a browser opens the microphone from a helper app
+/// inside its own.
+fn app_around(executable: &Path) -> Option<PathBuf> {
+    let (process, app) = CALL_PROCESS;
+    if executable == Path::new(process) {
+        return Some(app.into());
+    }
+    executable
+        .ancestors()
+        .filter(|path| path.extension().is_some_and(|extension| extension == "app"))
+        .last()
+        .map(Path::to_path_buf)
+}
+
 #[cfg(target_os = "macos")]
 mod macos {
+    use std::path::PathBuf;
     use std::ptr::NonNull;
 
     use objc2_app_kit::NSRunningApplication;
@@ -95,6 +151,29 @@ mod macos {
         )
         .into_iter()
         .find_map(meeting_app_for_process)
+    }
+
+    pub(super) fn apps_on_microphone() -> Option<Vec<Option<PathBuf>>> {
+        let processes = audio_object_ids(
+            kAudioObjectSystemObject as AudioObjectID,
+            global_address(kAudioHardwarePropertyProcessObjectList),
+        );
+        // The Mac always has some: none at all is a failed read.
+        if processes.is_empty() {
+            return None;
+        }
+        Some(
+            processes
+                .into_iter()
+                .filter(|process| process_is_running_input(*process))
+                .filter(|process| {
+                    process_bundle_id(*process).as_deref() != Some(super::SPEECH_SERVICE)
+                })
+                .map(process_pid)
+                .filter(|pid| *pid != i32::try_from(std::process::id()).ok())
+                .map(|pid| super::app_of_process(pid?))
+                .collect(),
+        )
     }
 
     fn meeting_app_for_process(process_id: AudioObjectID) -> Option<&'static str> {
@@ -144,23 +223,63 @@ mod macos {
     /// Some processes expose no bundle id on the audio object; fall back to
     /// resolving the pid through AppKit.
     fn bundle_id_for_pid(process_id: AudioObjectID) -> Option<String> {
+        NSRunningApplication::runningApplicationWithProcessIdentifier(process_pid(process_id)?)
+            .and_then(|app| app.bundleIdentifier().map(|id| id.to_string()))
+    }
+
+    fn process_pid(process_id: AudioObjectID) -> Option<i32> {
         let mut pid: i32 = 0;
-        if !get_property(
+        (get_property(
             process_id,
             global_address(kAudioProcessPropertyPID),
             &mut pid,
-        ) || pid <= 0
-        {
-            return None;
-        }
-        NSRunningApplication::runningApplicationWithProcessIdentifier(pid)
-            .and_then(|app| app.bundleIdentifier().map(|id| id.to_string()))
+        ) && pid > 0)
+            .then_some(pid)
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{KNOWN_MEETING_APPS, meeting_app_label, mic_capture_in_progress};
+    use std::path::Path;
+
+    use super::{
+        KNOWN_MEETING_APPS, app_around, app_of_process, meeting_app_label, mic_capture_in_progress,
+    };
+
+    /// SOU-440 AC12, AC13: the app that plays and the one on the microphone
+    /// are compared by bundle, and both can be helpers.
+    #[test]
+    fn a_process_belongs_to_the_outermost_app_around_it() {
+        let app = |path| app_around(Path::new(path));
+        let bundle = |path| Some(Path::new(path).to_path_buf());
+        assert_eq!(
+            app("/Applications/Spotify.app/Contents/MacOS/Spotify"),
+            bundle("/Applications/Spotify.app")
+        );
+        assert_eq!(
+            app(
+                "/Applications/Google Chrome.app/Contents/Frameworks/Google Chrome Framework.framework/Versions/A/Helpers/Google Chrome Helper.app/Contents/MacOS/Google Chrome Helper"
+            ),
+            bundle("/Applications/Google Chrome.app")
+        );
+        assert_eq!(
+            app("/usr/libexec/avconferenced"),
+            bundle("/System/Applications/FaceTime.app")
+        );
+        // Safari and every web view play and listen from here.
+        assert_eq!(
+            app(
+                "/System/Library/Frameworks/WebKit.framework/Versions/A/XPCServices/com.apple.WebKit.GPU.xpc/Contents/MacOS/com.apple.WebKit.GPU"
+            ),
+            None
+        );
+    }
+
+    #[test]
+    fn a_process_outside_any_app_or_gone_has_none() {
+        assert_eq!(app_of_process(1), None, "launchd");
+        assert_eq!(app_of_process(-1), None);
+    }
 
     #[test]
     fn known_bundles_resolve_to_labels() {

@@ -1887,6 +1887,24 @@ msgstr "Исправление по словарю"
 msgid "settings.audio.dictionaryCorrectionHint"
 msgstr "Автоматически применять исправления из личного словаря."
 
+#: ui/components/settings/audio_section.slint:125
+#: ui/components/settings/audio_section.slint:133
+msgid "settings.audio.pauseMedia"
+msgstr "Приостанавливать воспроизведение во время диктовки"
+
+#: ui/components/settings/audio_section.slint:126
+msgid "settings.audio.pauseMediaHint"
+msgstr "Музыка или видео продолжится, когда диктовка закончится."
+
+#: ui/components/settings/audio_section.slint:145
+#: ui/components/settings/audio_section.slint:153
+msgid "settings.audio.pauseMediaMeetings"
+msgstr "Также в начале встречи"
+
+#: ui/components/settings/audio_section.slint:146
+msgid "settings.audio.pauseMediaMeetingsHint"
+msgstr "Воспроизведение продолжится после встречи. Видео или вебинар, который вы хотите записать, тоже будет приостановлен."
+
 #: ui/components/settings/audio_section.slint:123
 #: ui/components/settings/audio_section.slint:127
 msgid "settings.audio.closedLidMicrophone"

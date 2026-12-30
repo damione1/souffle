@@ -1126,6 +1126,8 @@ fn settings(window: &MainWindow) {
     window.set_settings_meeting_autostop_enabled(true);
     window.set_settings_filler_removal(true);
     window.set_settings_dictionary_correction(true);
+    window.set_settings_pause_media_supported(true);
+    window.set_settings_pause_media_during_dictation(true);
 
     // Interface
     window.set_settings_auto_paste(true);

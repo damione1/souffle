@@ -107,6 +107,7 @@ pub fn bootstrap(used_before: bool) -> Arc<AppState> {
 
     let state = Arc::new(AppState::new(cmd_tx, engine_actor, database, audio_rms));
     state.engine_actor.attach_app(Arc::clone(&state));
+    state.media_pause.install(&state);
     let flush_state = Arc::downgrade(&state);
     crate::native::single_instance::on_flush_request(move || {
         flush_state

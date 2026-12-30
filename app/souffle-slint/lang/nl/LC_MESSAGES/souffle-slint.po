@@ -1881,6 +1881,24 @@ msgstr "Correctie met woordenlijst"
 msgid "settings.audio.dictionaryCorrectionHint"
 msgstr "Pas correcties uit de persoonlijke woordenlijst automatisch toe."
 
+#: ui/components/settings/audio_section.slint:125
+#: ui/components/settings/audio_section.slint:133
+msgid "settings.audio.pauseMedia"
+msgstr "Pauzeer wat er speelt tijdens het dicteren"
+
+#: ui/components/settings/audio_section.slint:126
+msgid "settings.audio.pauseMediaHint"
+msgstr "De muziek of video gaat verder als het dictaat stopt."
+
+#: ui/components/settings/audio_section.slint:145
+#: ui/components/settings/audio_section.slint:153
+msgid "settings.audio.pauseMediaMeetings"
+msgstr "Ook bij het begin van een vergadering"
+
+#: ui/components/settings/audio_section.slint:146
+msgid "settings.audio.pauseMediaMeetingsHint"
+msgstr "Het afspelen gaat verder na de vergadering. Een video of webinar die je wilt opnemen, wordt ook gepauzeerd."
+
 #: ui/components/settings/audio_section.slint:123
 #: ui/components/settings/audio_section.slint:127
 msgid "settings.audio.closedLidMicrophone"

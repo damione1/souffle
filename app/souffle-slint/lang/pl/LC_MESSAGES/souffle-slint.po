@@ -1895,6 +1895,24 @@ msgstr "Poprawki ze słownika"
 msgid "settings.audio.dictionaryCorrectionHint"
 msgstr "Automatycznie stosuj poprawki z własnego słownika."
 
+#: ui/components/settings/audio_section.slint:125
+#: ui/components/settings/audio_section.slint:133
+msgid "settings.audio.pauseMedia"
+msgstr "Wstrzymuj odtwarzanie podczas dyktowania"
+
+#: ui/components/settings/audio_section.slint:126
+msgid "settings.audio.pauseMediaHint"
+msgstr "Muzyka lub film wraca po zakończeniu dyktowania."
+
+#: ui/components/settings/audio_section.slint:145
+#: ui/components/settings/audio_section.slint:153
+msgid "settings.audio.pauseMediaMeetings"
+msgstr "Także na początku spotkania"
+
+#: ui/components/settings/audio_section.slint:146
+msgid "settings.audio.pauseMediaMeetingsHint"
+msgstr "Odtwarzanie wraca po zakończeniu spotkania. Film lub webinar, który chcesz nagrać, też zostanie wstrzymany."
+
 #: ui/components/settings/audio_section.slint:123
 #: ui/components/settings/audio_section.slint:127
 msgid "settings.audio.closedLidMicrophone"
