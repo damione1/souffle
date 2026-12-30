@@ -11,6 +11,9 @@
 //! calendar queries).
 
 pub mod scheduler;
+mod today;
+
+pub use today::{CalendarSource, ReadRank, TodayReads};
 
 use chrono::{DateTime, Duration as ChronoDuration, Local, TimeZone, Utc};
 use serde::{Deserialize, Serialize};
@@ -28,7 +31,7 @@ pub struct CalendarInfo {
 }
 
 /// One occurrence of a calendar event (recurring events arrive pre-expanded).
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct CalendarEvent {
     /// EKEvent identifier — shared by all occurrences of a recurring event,
     /// so dedup keys must combine it with `start`.
@@ -49,10 +52,31 @@ pub struct CalendarEvent {
 
 /// Today's events plus the permission state, so the UI can render the
 /// no-permission case without string-matching errors.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct TodayCalendar {
+    rank: ReadRank,
     pub permission: PermState,
     pub events: Vec<CalendarEvent>,
+}
+
+impl TodayCalendar {
+    /// `permission` is the one held once the events are read: withdrawn in the
+    /// meantime, it leaves none to show.
+    pub(crate) fn new(rank: ReadRank, permission: PermState, events: Vec<CalendarEvent>) -> Self {
+        let events = match permission {
+            PermState::Granted => events,
+            PermState::Denied
+            | PermState::Unknown
+            | PermState::Unsupported
+            | PermState::NoDevice
+            | PermState::GrantedStale => Vec::new(),
+        };
+        Self {
+            rank,
+            permission,
+            events,
+        }
+    }
 }
 
 /// Local-midnight to next local-midnight around `now`, as epoch seconds.

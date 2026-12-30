@@ -221,6 +221,7 @@ pub struct AppState {
     /// than in the UI: a system sleep and a quit cancel it too.
     pub next_dictation: crate::next_dictation::NextDictation,
     pub system_sleep: crate::system_sleep::SystemSleep,
+    pub today: crate::calendar::TodayReads,
 }
 
 impl AppState {
@@ -255,6 +256,7 @@ impl AppState {
             capture_start: crate::audio::start_gate::CaptureStartGate::new(),
             next_dictation: crate::next_dictation::NextDictation::default(),
             system_sleep: crate::system_sleep::SystemSleep::default(),
+            today: crate::calendar::TodayReads::default(),
         }
     }
 

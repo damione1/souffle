@@ -83,7 +83,7 @@ use settings_values::SettingsCache;
 use slint::Model;
 use souffle_lib::app_events::{DictationFailure, PillHoldKind};
 use souffle_lib::audio::AudioInputDevice;
-use souffle_lib::calendar::CalendarEvent;
+use souffle_lib::calendar::{CalendarEvent, TodayCalendar};
 use souffle_lib::commands::{PolishedDictation, SettingsSaveOutcome};
 use souffle_lib::db::dictation::DictationRewrite;
 use souffle_lib::db::timeline::TimelineScope;
@@ -1087,8 +1087,22 @@ fn apply_upcoming(
     cache: &Rc<RefCell<Vec<CalendarEvent>>>,
 ) {
     *cache.borrow_mut() = events.to_vec();
-    let rows = timeline::upcoming_rows(events, chrono::Utc::now());
-    window.set_upcoming_events(std::rc::Rc::new(slint::VecModel::from(rows)).into());
+    timeline::refresh_upcoming_rows(window, events, chrono::Utc::now());
+}
+
+/// Shows what `refresh_upcoming` or the reminder task read, unless it is
+/// outdated.
+fn show_today(
+    window: &MainWindow,
+    handle: &AppHandle,
+    today: &TodayCalendar,
+    cache: &Rc<RefCell<Vec<CalendarEvent>>>,
+) {
+    if !handle.today.accept(today) {
+        return;
+    }
+    window.set_settings_calendar_permission(settings_ui::perm_state_to_slint(today.permission));
+    apply_upcoming(window, &today.events, cache);
 }
 
 /// Port of calendar/controller.svelte.ts `refresh()`. EventKit stays off
@@ -1105,13 +1119,10 @@ fn refresh_upcoming(
     let handle = handle.clone();
     let weak = window.as_weak();
     slint::spawn_local(async move {
-        match souffle_lib::commands::list_todays_calendar_events(handle).await {
+        match souffle_lib::commands::list_todays_calendar_events(handle.clone()).await {
             Ok(today) => {
                 if let Some(window) = weak.upgrade() {
-                    window.set_settings_calendar_permission(settings_ui::perm_state_to_slint(
-                        today.permission,
-                    ));
-                    apply_upcoming(&window, &today.events, &cache);
+                    show_today(&window, &handle, &today, &cache);
                 }
             }
             Err(e) => tracing::warn!("Failed to load today's calendar: {}", log_safe(e)),
@@ -7998,6 +8009,10 @@ fn dispatch_native_action(
             }
         }),
         NativeAction::DictionaryChanged => window.invoke_settings_dictionary_reload_requested(),
+        NativeAction::TodayCalendarRead(today) => {
+            let cache = UPCOMING.with(|upcoming| Rc::clone(&upcoming.events));
+            show_today(window, handle, &today, &cache);
+        }
         NativeAction::MicStallChanged => MIC_STALL_BANNER.with(|slot| {
             if let Some(banner) = slot.borrow().as_ref() {
                 banner.borrow_mut().project(
@@ -8046,6 +8061,7 @@ fn spawn_native_action_receiver(
 ) {
     let (tx, rx) = crossbeam_channel::unbounded();
     souffle_lib::native::bridge::set_sink(tx);
+    souffle_lib::calendar::scheduler::spawn(handle.clone());
     std::thread::Builder::new()
         .name("native-action-receiver".into())
         .spawn(move || {
