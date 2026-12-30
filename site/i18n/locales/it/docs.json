@@ -1378,7 +1378,7 @@
           "p": "Al termine la finestra si chiude e il testo si apre nella cronologia, nella schermata principale, con il nome del file e la sua durata. Se una ricerca o un filtro lo nasconde, il riquadro nella schermata principale mostra <em>Il testo è pronto. Fai clic per vederlo.</em> Se il file non contiene parlato, non viene salvato nulla."
         },
         {
-          "p": "Il tuo dizionario corregge il testo quando Correzione con dizionario è attiva. Il testo non viene riscritto, i frammenti vocali non si applicano e nulla viene incollato in un'altra app: usa <em>Copia</em> sulla sua riga. Le voci non sono separate in Io e Altri come in una riunione."
+          "p": "Il tuo dizionario corregge il testo quando Correzione con dizionario è attiva. Le esitazioni in inglese e in francese, come “uh” ed “euh”, vengono tolte quando Rimozione delle esitazioni è attiva. Il testo non viene riscritto, i frammenti vocali non si applicano e nulla viene incollato in un'altra app: usa <em>Copia</em> sulla sua riga. Le voci non sono separate in Io e Altri come in una riunione."
         },
         {
           "p": "La ricerca lo trova per nome del file e per contenuto, e il filtro <em>File</em> mostra solo i file. Fa parte dell'archivio esportato da Impostazioni → Sistema → Dati. Il server MCP non lo legge."

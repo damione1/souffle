@@ -1378,7 +1378,7 @@
           "p": "Aan het einde sluit het venster en opent de tekst in de geschiedenis op het startscherm, met de naam en de duur van het bestand. Als een zoekopdracht of filter de tekst verbergt, staat er op de kaart op het startscherm <em>De tekst is klaar. Klik om hem te tonen.</em> Als het bestand geen spraak bevat, wordt er niets bewaard."
         },
         {
-          "p": "Je woordenlijst verbetert de tekst als Correctie met woordenlijst aanstaat. De tekst wordt niet herschreven, spraakfragmenten werken hier niet, en er wordt niets in een andere app geplakt: gebruik <em>Kopieer</em> op de regel. De stemmen worden niet gescheiden in Ik en Anderen zoals bij een vergadering."
+          "p": "Je woordenlijst verbetert de tekst als Correctie met woordenlijst aanstaat. Engelse en Franse aarzelingen, zoals “uh” en “euh”, worden verwijderd als Aarzelingen verwijderen aanstaat. De tekst wordt niet herschreven, spraakfragmenten werken hier niet, en er wordt niets in een andere app geplakt: gebruik <em>Kopieer</em> op de regel. De stemmen worden niet gescheiden in Ik en Anderen zoals bij een vergadering."
         },
         {
           "p": "De zoekfunctie vindt de tekst op bestandsnaam en op inhoud, en het filter <em>Bestanden</em> toont alleen bestanden. De tekst zit in het archief dat je exporteert via Instellingen → Systeem → Gegevens. De MCP-server leest die niet."

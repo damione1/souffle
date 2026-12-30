@@ -9,7 +9,7 @@ import { build, fixtureLocales, site } from './fixtures.mjs';
 
 const added = registry.map(({ code }) => code).filter((code) => code !== 'en' && code !== 'fr');
 const landings = ['dictation', 'meetings'];
-const pages = ['', 'contact/', 'docs/', 'docs/summaries/', 'docs/mcp-and-command-line/', ...landings.map((page) => `${page}/`)];
+const pages = ['', 'contact/', 'docs/', 'docs/summaries/', 'docs/mcp-and-command-line/', 'docs/audio-files/', ...landings.map((page) => `${page}/`)];
 
 test('every language goes live from its own directory alone', async (t) => {
   const fixture = await fixtureLocales(added);

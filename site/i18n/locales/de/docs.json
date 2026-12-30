@@ -1378,7 +1378,7 @@
           "p": "Am Ende schließt sich das Fenster, und der Text klappt im Verlauf auf der Startseite auf, mit dem Namen der Datei und ihrer Dauer. Verdeckt ihn eine Suche oder ein Filter, steht auf der Karte der Startseite <em>Der Text ist fertig. Klicke, um ihn anzuzeigen.</em> Enthält die Datei keine Sprache, wird nichts gespeichert."
         },
         {
-          "p": "Dein Wörterbuch korrigiert den Text, wenn „Korrektur per Wörterbuch“ eingeschaltet ist. Der Text wird nicht umformuliert, Textbausteine greifen nicht, und nichts wird in eine andere App eingesetzt: Nimm dafür <em>Kopieren</em> in seiner Zeile. Die Stimmen werden nicht wie bei einem Meeting in Ich und Andere getrennt."
+          "p": "Dein Wörterbuch korrigiert den Text, wenn „Korrektur per Wörterbuch“ eingeschaltet ist. Englische und französische Fülllaute wie „uh“ und „euh“ werden entfernt, wenn „Fülllaute entfernen“ eingeschaltet ist. Der Text wird nicht umformuliert, Textbausteine greifen nicht, und nichts wird in eine andere App eingesetzt: Nimm dafür <em>Kopieren</em> in seiner Zeile. Die Stimmen werden nicht wie bei einem Meeting in Ich und Andere getrennt."
         },
         {
           "p": "Die Suche findet ihn über den Dateinamen und den Inhalt, und der Filter <em>Dateien</em> zeigt nur Dateien. Er gehört zum Archiv, das du unter Einstellungen → System → Daten exportierst. Der MCP-Server liest ihn nicht."

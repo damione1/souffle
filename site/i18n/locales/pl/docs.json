@@ -1378,7 +1378,7 @@
           "p": "Na koniec okno się zamyka, a tekst otwiera się w historii na ekranie głównym, z nazwą pliku i czasem trwania. Jeśli ukrywa go wyszukiwanie lub filtr, karta na ekranie głównym pokazuje <em>Tekst jest gotowy. Kliknij, aby go pokazać.</em> Jeśli w pliku nie ma mowy, nic się nie zapisuje."
         },
         {
-          "p": "Twój słownik poprawia tekst, gdy włączona jest opcja „Poprawki ze słownika”. Tekst nie jest przeredagowywany, wstawki głosowe nie działają i nic nie jest wklejane do innej aplikacji: użyj <em>Kopiuj</em> w jego wierszu. Głosy nie są rozdzielane na Ja i Inni jak podczas spotkania."
+          "p": "Twój słownik poprawia tekst, gdy włączona jest opcja „Poprawki ze słownika”. Angielskie i francuskie wtrącenia, takie jak „uh” i „euh”, są usuwane, gdy włączona jest opcja „Usuwanie wtrąceń”. Tekst nie jest przeredagowywany, wstawki głosowe nie działają i nic nie jest wklejane do innej aplikacji: użyj <em>Kopiuj</em> w jego wierszu. Głosy nie są rozdzielane na Ja i Inni jak podczas spotkania."
         },
         {
           "p": "Wyszukiwanie znajduje go po nazwie pliku i po treści, a filtr <em>Pliki</em> pokazuje tylko pliki. Tekst wchodzi w skład archiwum eksportowanego w sekcji Ustawienia → System → Dane. Serwer MCP go nie odczytuje."

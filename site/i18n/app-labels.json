@@ -66,6 +66,7 @@
     {"en": "Undo", "field": "undo", "source": "src/i18n/en.rs", "paths": ["docs.sections.39.blocks.2.p"]},
     {"en": "Optional pronunciation", "msgid": "settings.dictionary.pronunciation"},
     {"en": "Dictionary correction", "msgid": "settings.audio.dictionaryCorrection"},
+    {"en": "Hesitation removal", "msgid": "settings.audio.removeHesitations"},
     {"en": "Anywhere in the dictation, not only at the start", "msgid": "settings.snippets.anywhere"},
     {"en": "Preference order", "msgid": "settings.microphone.preferenceOrder"},
     {"en": "Microphone when lid is closed", "msgid": "settings.audio.closedLidMicrophone"},
