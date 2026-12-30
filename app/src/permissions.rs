@@ -242,8 +242,8 @@ pub fn system_audio_refused() -> bool {
 }
 
 /// Only a fresh process can tell a refusal from a cached leftover (SOU-130,
-/// SOU-308). The audio list does not decide for an app allowed to record the
-/// screen: macOS lets that one record the audio too.
+/// SOU-308). An app allowed to record the screen stays in doubt: System
+/// Settings describes that permission as covering the audio too.
 pub(crate) fn system_audio_refused_with(
     in_process: impl FnOnce() -> Option<PermState>,
     fresh: impl FnOnce() -> Option<PermState>,
