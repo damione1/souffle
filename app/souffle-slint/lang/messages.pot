@@ -3204,6 +3204,12 @@ msgid_plural "settings.data.dictationCount.plural"
 msgstr[0] ""
 msgstr[1] ""
 
+#: ui/components/settings/data_section.slint
+msgid "settings.data.fileCount"
+msgid_plural "settings.data.fileCount.plural"
+msgstr[0] ""
+msgstr[1] ""
+
 #: ui/components/settings/data_section.slint:93
 msgid "settings.data.audioSize"
 msgstr ""

@@ -2803,7 +2803,7 @@ msgstr "Export data"
 
 #: ui/components/settings/data_section.slint:127
 msgid "settings.data.exportHint"
-msgstr "Export meetings, dictations and log to a folder."
+msgstr "Export meetings, dictations, file transcripts and log to a folder."
 
 #: ui/components/settings/data_section.slint:131
 msgid "settings.data.exporting"
@@ -2868,6 +2868,12 @@ msgid "settings.data.dictationCount"
 msgid_plural "settings.data.dictationCount.plural"
 msgstr[0] "{n} dictation"
 msgstr[1] "{n} dictations"
+
+#: ui/components/settings/data_section.slint
+msgid "settings.data.fileCount"
+msgid_plural "settings.data.fileCount.plural"
+msgstr[0] "{n} file transcript"
+msgstr[1] "{n} file transcripts"
 
 #: ui/components/settings/data_section.slint:93
 msgid "settings.data.audioSize"

@@ -3204,6 +3204,12 @@ msgid_plural "settings.data.dictationCount.plural"
 msgstr[0] "{n} dettatura"
 msgstr[1] "{n} dettature"
 
+#: ui/components/settings/data_section.slint
+msgid "settings.data.fileCount"
+msgid_plural "settings.data.fileCount.plural"
+msgstr[0] "{n} trascrizione di file"
+msgstr[1] "{n} trascrizioni di file"
+
 #: ui/components/settings/data_section.slint:93
 msgid "settings.data.audioSize"
 msgstr "Registrazioni audio: {}"
@@ -3223,7 +3229,7 @@ msgstr "Esporta dati"
 
 #: ui/components/settings/data_section.slint:127
 msgid "settings.data.exportHint"
-msgstr "Esporta riunioni, dettature e log in una cartella."
+msgstr "Esporta riunioni, dettature, trascrizioni di file e log in una cartella."
 
 #: ui/components/settings/data_section.slint:131
 msgid "settings.data.exporting"

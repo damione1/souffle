@@ -3204,6 +3204,12 @@ msgid_plural "settings.data.dictationCount.plural"
 msgstr[0] "{n} Diktat"
 msgstr[1] "{n} Diktate"
 
+#: ui/components/settings/data_section.slint
+msgid "settings.data.fileCount"
+msgid_plural "settings.data.fileCount.plural"
+msgstr[0] "{n} Dateitranskript"
+msgstr[1] "{n} Dateitranskripte"
+
 #: ui/components/settings/data_section.slint:93
 msgid "settings.data.audioSize"
 msgstr "Audioaufnahmen: {}"
@@ -3223,7 +3229,7 @@ msgstr "Daten exportieren"
 
 #: ui/components/settings/data_section.slint:127
 msgid "settings.data.exportHint"
-msgstr "Meetings, Diktate und Protokoll in einen Ordner exportieren."
+msgstr "Meetings, Diktate, Dateitranskripte und Protokoll in einen Ordner exportieren."
 
 #: ui/components/settings/data_section.slint:131
 msgid "settings.data.exporting"

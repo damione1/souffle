@@ -3312,6 +3312,13 @@ msgstr[0] "{n} диктування"
 msgstr[1] "{n} диктування"
 msgstr[2] "{n} диктувань"
 
+#: ui/components/settings/data_section.slint
+msgid "settings.data.fileCount"
+msgid_plural "settings.data.fileCount.plural"
+msgstr[0] "{n} транскрипція файлу"
+msgstr[1] "{n} транскрипції файлів"
+msgstr[2] "{n} транскрипцій файлів"
+
 #: ui/components/settings/data_section.slint:93
 msgid "settings.data.audioSize"
 msgstr "Аудіозаписи: {}"
@@ -3331,7 +3338,7 @@ msgstr "Експортувати дані"
 
 #: ui/components/settings/data_section.slint:127
 msgid "settings.data.exportHint"
-msgstr "Експортувати зустрічі, диктування та журнал у папку."
+msgstr "Експортувати зустрічі, диктування, транскрипції файлів і журнал у папку."
 
 #: ui/components/settings/data_section.slint:131
 msgid "settings.data.exporting"

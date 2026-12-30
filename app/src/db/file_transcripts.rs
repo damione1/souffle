@@ -54,6 +54,16 @@ impl Database {
         tx.commit().map_err(|e| format!("Commit: {e}"))
     }
 
+    pub fn count_file_transcripts(&self) -> Result<u32, String> {
+        let conn = self.conn.acquire()?;
+        conn.query_row(
+            &format!("SELECT COUNT(*) FROM {FILE_TRANSCRIPTS}"),
+            [],
+            |row| row.get(0),
+        )
+        .map_err(|e| format!("Count file transcripts: {e}"))
+    }
+
     /// Every file transcript, newest first.
     pub fn list_file_transcripts(&self) -> Result<Vec<FileTranscript>, String> {
         let conn = self.conn.acquire()?;
@@ -145,6 +155,7 @@ mod tests {
             during: None,
         };
         assert_eq!(db.count_timeline(&files).unwrap(), 1);
+        assert_eq!(db.count_file_transcripts().unwrap(), 1);
 
         db.delete_file_transcript("f").unwrap();
         assert_eq!(db.count_timeline(&files).unwrap(), 0);

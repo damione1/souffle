@@ -20,6 +20,7 @@ pub struct DataStats {
     pub db_size_bytes: u64,
     pub meeting_count: u32,
     pub dictation_count: u32,
+    pub file_count: u32,
     pub recordings_size_bytes: u64,
 }
 

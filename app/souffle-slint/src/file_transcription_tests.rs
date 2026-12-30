@@ -4,7 +4,7 @@ use std::rc::Rc;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use i_slint_backend_testing::{AccessibleRole, ElementHandle};
+use i_slint_backend_testing::{AccessibleRole, ElementHandle, ElementRoot};
 use slint::ComponentHandle;
 use slint::platform::Key;
 use slint::winit_030::winit::event::WindowEvent;
@@ -22,7 +22,7 @@ use crate::ui_feedback_tests::{
 };
 use crate::{
     AppHandle, FileTranscriptionPhase, FileTranscriptionProblem, FileTranscriptionUi, MainWindow,
-    RecordingMode, TimelineKind,
+    RecordingMode, SettingsTab, TimelineKind,
 };
 
 struct Home {
@@ -402,6 +402,43 @@ fn a_finished_file_closes_the_dialog_and_shows_its_text() {
     settle();
     assert_eq!(home.state.db.list_file_transcripts().unwrap(), []);
     assert_eq!(home.window.get_expanded_dictation_id(), "");
+}
+
+#[test]
+fn settings_count_the_transcripts_of_files() {
+    let window = main_window();
+    slint::select_bundled_translation("en").expect("bundled translation");
+    window.set_settings_open(true);
+    window.set_settings_tab(SettingsTab::System);
+    for (files, expected) in [
+        (0, "1 meeting · 2 dictations · 0 file transcripts"),
+        (1, "1 meeting · 2 dictations · 1 file transcript"),
+        (5, "1 meeting · 2 dictations · 5 file transcripts"),
+    ] {
+        crate::data_ui::populate_stats(
+            &window,
+            &souffle_lib::archive::DataStats {
+                db_size_bytes: 4096,
+                meeting_count: 1,
+                dictation_count: 2,
+                file_count: files,
+                recordings_size_bytes: 0,
+            },
+        );
+        settle();
+        let shown = window
+            .root_element()
+            .query_descendants()
+            .match_predicate(|element| {
+                element
+                    .accessible_label()
+                    .is_some_and(|text| text.contains("1 meeting"))
+            })
+            .find_first()
+            .and_then(|line| line.accessible_label())
+            .unwrap_or_default();
+        assert!(shown.ends_with(expected), "{shown}");
+    }
 }
 
 #[test]

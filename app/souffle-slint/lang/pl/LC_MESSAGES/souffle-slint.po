@@ -3225,6 +3225,13 @@ msgstr[0] "{n} dyktowanie"
 msgstr[1] "{n} dyktowania"
 msgstr[2] "{n} dyktowań"
 
+#: ui/components/settings/data_section.slint
+msgid "settings.data.fileCount"
+msgid_plural "settings.data.fileCount.plural"
+msgstr[0] "{n} transkrypcja pliku"
+msgstr[1] "{n} transkrypcje plików"
+msgstr[2] "{n} transkrypcji plików"
+
 #: ui/components/settings/data_section.slint:93
 msgid "settings.data.audioSize"
 msgstr "Nagrania dźwiękowe: {}"
@@ -3244,7 +3251,7 @@ msgstr "Eksportuj dane"
 
 #: ui/components/settings/data_section.slint:127
 msgid "settings.data.exportHint"
-msgstr "Eksportuj spotkania, dyktowania i log do folderu."
+msgstr "Eksportuj spotkania, dyktowania, transkrypcje plików i log do folderu."
 
 #: ui/components/settings/data_section.slint:131
 msgid "settings.data.exporting"
