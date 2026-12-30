@@ -3442,44 +3442,48 @@ msgstr ""
 msgid "settings.commandLine.command"
 msgstr ""
 
-#: ui/command_line.slint:28
+#: ui/command_line.slint:30
 msgid "settings.commandLine.uninstall"
 msgstr ""
 
-#: ui/command_line.slint:29
+#: ui/command_line.slint:31
 msgid "settings.commandLine.replace"
 msgstr ""
 
-#: ui/command_line.slint:30
+#: ui/command_line.slint:32
 msgid "settings.commandLine.install"
 msgstr ""
 
-#: ui/command_line.slint:34
+#: ui/command_line.slint:36
 msgid "settings.commandLine.installed"
 msgstr ""
 
-#: ui/command_line.slint:35
+#: ui/command_line.slint:37
 msgid "settings.commandLine.broken"
 msgstr ""
 
-#: ui/command_line.slint:36
+#: ui/command_line.slint:38
 msgid "settings.commandLine.taken"
 msgstr ""
 
-#: ui/command_line.slint:37
+#: ui/command_line.slint:39
 msgid "settings.commandLine.unreadable"
 msgstr ""
 
-#: ui/command_line.slint:39
+#: ui/command_line.slint:41
+msgid "settings.commandLine.gone"
+msgstr ""
+
+#: ui/command_line.slint:41
 msgid "settings.commandLine.otherCopy"
 msgstr ""
 
-#: ui/command_line.slint:40
 #: ui/command_line.slint:42
+#: ui/command_line.slint:44
 msgid "settings.commandLine.temporary"
 msgstr ""
 
-#: ui/command_line.slint:42
+#: ui/command_line.slint:44
 msgid "settings.commandLine.absent"
 msgstr ""
 

@@ -221,6 +221,7 @@ fn main() {
     souffle_lib::native::appearance::apply_resolved(dark);
     let window = settings_kit::new_window().unwrap();
     slint::select_bundled_translation(&lang).unwrap();
+    souffle_lib::i18n::remember(&lang);
     window.global::<SettingsOptions>().invoke_localize();
     let proof = typography::initialize(&window).unwrap();
     for row in proof {

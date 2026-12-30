@@ -3577,44 +3577,48 @@ msgstr "КОМАНДНИЙ РЯДОК"
 msgid "settings.commandLine.command"
 msgstr "Команда souffle"
 
-#: ui/command_line.slint:28
+#: ui/command_line.slint:30
 msgid "settings.commandLine.uninstall"
 msgstr "Видалити"
 
-#: ui/command_line.slint:29
+#: ui/command_line.slint:31
 msgid "settings.commandLine.replace"
 msgstr "Замінити"
 
-#: ui/command_line.slint:30
+#: ui/command_line.slint:32
 msgid "settings.commandLine.install"
 msgstr "Установити команду"
 
-#: ui/command_line.slint:34
+#: ui/command_line.slint:36
 msgid "settings.commandLine.installed"
 msgstr "Установлено. Введіть souffle у новому вікні термінала, щоб побачити, що вміє команда."
 
-#: ui/command_line.slint:35
+#: ui/command_line.slint:37
 msgid "settings.commandLine.broken"
 msgstr "/usr/local/bin/souffle є посиланням на те, чого вже немає: {}. Soufflé його не змінює. Видаліть його самостійно, щоб установити команду."
 
-#: ui/command_line.slint:36
+#: ui/command_line.slint:38
 msgid "settings.commandLine.taken"
 msgstr "/usr/local/bin/souffle уже існує і не є посиланням на Soufflé. Soufflé цього не змінює. Видаліть цей об’єкт самостійно, щоб установити команду."
 
-#: ui/command_line.slint:37
+#: ui/command_line.slint:39
 msgid "settings.commandLine.unreadable"
 msgstr "Не вдається прочитати /usr/local/bin/souffle: {}"
 
-#: ui/command_line.slint:39
+#: ui/command_line.slint:41
+msgid "settings.commandLine.gone"
+msgstr "Команда веде до копії Soufflé, якої вже немає: {}"
+
+#: ui/command_line.slint:41
 msgid "settings.commandLine.otherCopy"
 msgstr "Команда веде до іншої копії Soufflé: {}"
 
-#: ui/command_line.slint:40
 #: ui/command_line.slint:42
+#: ui/command_line.slint:44
 msgid "settings.commandLine.temporary"
 msgstr "Soufflé запущено з образу диска або з тимчасової копії, створеної macOS. Перемістіть програму до папки «Програми» й відкрийте її звідти, щоб установити команду."
 
-#: ui/command_line.slint:42
+#: ui/command_line.slint:44
 msgid "settings.commandLine.absent"
 msgstr "Додає souffle до термінала через посилання в /usr/local/bin. macOS може запитати пароль адміністратора."
 

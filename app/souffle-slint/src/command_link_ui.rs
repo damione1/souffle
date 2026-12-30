@@ -4,6 +4,7 @@
 use std::cell::Cell;
 use std::rc::Rc;
 use std::sync::Arc;
+use std::time::Duration;
 
 use slint::{ComponentHandle, SharedString};
 use souffle_lib::command_link::{ChangeEnd, CommandAction, CommandLink, CommandState};
@@ -33,6 +34,7 @@ impl Reading {
                 CommandLinkState::OtherCopy,
                 link.app().display().to_string(),
             ),
+            CommandState::Gone(link) => (CommandLinkState::Gone, link.app().display().to_string()),
             CommandState::Broken(target) => {
                 (CommandLinkState::Broken, target.display().to_string())
             }
@@ -45,7 +47,8 @@ impl Reading {
     }
 }
 
-pub fn wire(window: &MainWindow, command: CommandLink) {
+/// `double_click` is the longest time between two clicks of one double click.
+pub fn wire(window: &MainWindow, command: CommandLink, double_click: Duration) {
     let command = Arc::new(command);
     // Only what started last knows the state.
     let started = Rc::new(Cell::new(0_u64));
@@ -105,7 +108,6 @@ pub fn wire(window: &MainWindow, command: CommandLink) {
                 return;
             };
             let ui = window.global::<CommandLineUi>();
-            ui.set_busy(false);
             let ended = match ended {
                 Ok((ended, reading)) => {
                     reading.show(&ui);
@@ -114,6 +116,14 @@ pub fn wire(window: &MainWindow, command: CommandLink) {
                 Err(error) => Err(error.to_string()),
             };
             ui.set_error(what_to_say(ended));
+            // The button now offers the opposite action, and the second click
+            // of a double click may still come.
+            let weak = window.as_weak();
+            slint::Timer::single_shot(double_click, move || {
+                if let Some(window) = weak.upgrade() {
+                    window.global::<CommandLineUi>().set_busy(false);
+                }
+            });
         })
         .expect("slint event loop not running");
     });
@@ -133,13 +143,11 @@ fn asked(action: CommandLinkAction) -> CommandAction {
 }
 
 fn what_to_say(ended: Result<ChangeEnd, String>) -> SharedString {
+    let messages = &i18n::current().strings().messages;
     match ended {
         Ok(ChangeEnd::Done | ChangeEnd::Cancelled) => SharedString::default(),
-        Ok(ChangeEnd::Outdated) => i18n::current()
-            .strings()
-            .messages
-            .command_change_outdated
-            .into(),
+        Ok(ChangeEnd::Outdated) => messages.command_change_outdated.into(),
+        Ok(ChangeEnd::FolderRefused) => messages.command_change_folder.into(),
         Err(error) => UserAction::ChangeCommand.failed(error),
     }
 }

@@ -3442,44 +3442,48 @@ msgstr "LÍNEA DE COMANDOS"
 msgid "settings.commandLine.command"
 msgstr "El comando souffle"
 
-#: ui/command_line.slint:28
+#: ui/command_line.slint:30
 msgid "settings.commandLine.uninstall"
 msgstr "Desinstalar"
 
-#: ui/command_line.slint:29
+#: ui/command_line.slint:31
 msgid "settings.commandLine.replace"
 msgstr "Reemplazar"
 
-#: ui/command_line.slint:30
+#: ui/command_line.slint:32
 msgid "settings.commandLine.install"
 msgstr "Instalar el comando"
 
-#: ui/command_line.slint:34
+#: ui/command_line.slint:36
 msgid "settings.commandLine.installed"
 msgstr "Instalado. Escribe souffle en un terminal nuevo para ver lo que puede hacer."
 
-#: ui/command_line.slint:35
+#: ui/command_line.slint:37
 msgid "settings.commandLine.broken"
 msgstr "/usr/local/bin/souffle es un enlace a algo que ya no existe: {}. Soufflé no lo toca. Elimínalo tú para instalar el comando."
 
-#: ui/command_line.slint:36
+#: ui/command_line.slint:38
 msgid "settings.commandLine.taken"
 msgstr "/usr/local/bin/souffle ya existe y no es un enlace a Soufflé. Soufflé no lo toca. Elimínalo tú para instalar el comando."
 
-#: ui/command_line.slint:37
+#: ui/command_line.slint:39
 msgid "settings.commandLine.unreadable"
 msgstr "No se puede leer /usr/local/bin/souffle: {}"
 
-#: ui/command_line.slint:39
+#: ui/command_line.slint:41
+msgid "settings.commandLine.gone"
+msgstr "El comando lleva a una copia de Soufflé que ya no existe: {}"
+
+#: ui/command_line.slint:41
 msgid "settings.commandLine.otherCopy"
 msgstr "El comando lleva a otra copia de Soufflé: {}"
 
-#: ui/command_line.slint:40
 #: ui/command_line.slint:42
+#: ui/command_line.slint:44
 msgid "settings.commandLine.temporary"
 msgstr "Soufflé se ha abierto desde su imagen de disco o desde una copia temporal creada por macOS. Muévelo a la carpeta Aplicaciones y ábrelo desde ahí para instalar el comando."
 
-#: ui/command_line.slint:42
+#: ui/command_line.slint:44
 msgid "settings.commandLine.absent"
 msgstr "Añade souffle a tu terminal, con un enlace en /usr/local/bin. macOS puede pedir una contraseña de administrador."
 

@@ -427,8 +427,10 @@ pub struct MessageStrings {
     pub calendar_event_missing: &'static str,
     /// Holds `{error}`.
     pub command_change_failed: &'static str,
-    /// The link was no longer what the button was about.
+    /// The link, or this app, was no longer what the button was about.
     pub command_change_outdated: &'static str,
+    /// `/usr/local/bin` is a link, or belongs to someone else than root.
+    pub command_change_folder: &'static str,
     /// Why macOS asks for a password, in its own window.
     pub command_change_prompt: &'static str,
 }
@@ -555,6 +557,7 @@ mod tests {
                     calendar_event_missing,
                     command_change_failed,
                     command_change_outdated,
+                    command_change_folder,
                     command_change_prompt,
                 },
             startup:
@@ -608,6 +611,7 @@ mod tests {
             choose_export_folder,
             calendar_event_missing,
             command_change_outdated,
+            command_change_folder,
             command_change_prompt,
             failed,
             audio,

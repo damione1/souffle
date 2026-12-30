@@ -3,16 +3,18 @@ import { CommandLinkAction, CommandLinkState } from "types.slint";
 // The `souffle` command, as `command_link_ui.rs` reads it from the disk.
 export global CommandLineUi {
     in property <CommandLinkState> state;
-    // The other copy, where a broken link leads, or why it cannot be read.
+    // The other copy, the one that is gone, where a broken link leads, or why
+    // it cannot be read.
     in property <string> detail;
     // No link to this copy of the app would last.
     in property <bool> temporary;
-    // A change is in progress: macOS may be asking for a password.
+    // A change is in progress, or has just ended. macOS may be asking for a password.
     in property <bool> busy;
     in property <string> error;
 
+    property <bool> replaces: root.state == CommandLinkState.other-copy || root.state == CommandLinkState.gone;
     out property <bool> has-action: root.state == CommandLinkState.installed
-        || (!root.temporary && (root.state == CommandLinkState.absent || root.state == CommandLinkState.other-copy));
+        || (!root.temporary && (root.state == CommandLinkState.absent || root.replaces));
 
     callback refresh-requested();
     callback action-requested(CommandLinkAction);
@@ -20,7 +22,7 @@ export global CommandLineUi {
     // Only called with `has-action`.
     public pure function action() -> CommandLinkAction {
         return root.state == CommandLinkState.installed ? CommandLinkAction.uninstall
-            : root.state == CommandLinkState.other-copy ? CommandLinkAction.replace
+            : root.replaces ? CommandLinkAction.replace
             : CommandLinkAction.install;
     }
 
@@ -35,8 +37,8 @@ export global CommandLineUi {
         if root.state == CommandLinkState.broken { return @tr("settings.commandLine.broken", root.detail); }
         if root.state == CommandLinkState.taken { return @tr("settings.commandLine.taken"); }
         if root.state == CommandLinkState.unreadable { return @tr("settings.commandLine.unreadable", root.detail); }
-        if root.state == CommandLinkState.other-copy {
-            return @tr("settings.commandLine.otherCopy", root.detail)
+        if root.replaces {
+            return (root.state == CommandLinkState.gone ? @tr("settings.commandLine.gone", root.detail) : @tr("settings.commandLine.otherCopy", root.detail))
                 + (root.temporary ? "\n" + @tr("settings.commandLine.temporary") : "");
         }
         return root.temporary ? @tr("settings.commandLine.temporary") : @tr("settings.commandLine.absent");

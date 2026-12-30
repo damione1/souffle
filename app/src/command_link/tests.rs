@@ -30,7 +30,9 @@ impl Mac {
         let _ = std::fs::remove_dir_all(&contents);
         std::fs::create_dir_all(contents.join("MacOS")).unwrap();
         for program in ["souffle", "souffle-mcp"] {
-            std::fs::write(contents.join("MacOS").join(program), "").unwrap();
+            let program = contents.join("MacOS").join(program);
+            std::fs::write(&program, "").unwrap();
+            set_mode(&program, 0o755);
         }
         let plist = format!(
             r#"<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>CFBundleExecutable</key><string>souffle</string><key>CFBundleIdentifier</key><string>{identifier}</string></dict></plist>"#
@@ -50,6 +52,13 @@ impl Mac {
     fn link_to(&self, target: impl AsRef<Path>) {
         let _ = std::fs::remove_file(self.path());
         symlink(target, self.path()).unwrap();
+    }
+
+    /// Moves a folder, and leaves a link to it at its place.
+    fn redirect(&self, folder: &str) {
+        let (from, to) = (self.0.path().join(folder), self.0.path().join("elsewhere"));
+        std::fs::rename(&from, &to).unwrap();
+        symlink(&to, &from).unwrap();
     }
 
     /// The command of an app that may write in the folder.
@@ -74,7 +83,7 @@ impl Mac {
             *count.lock().unwrap() += 1;
             set_mode(&folder, 0o755);
             meanwhile();
-            let ended = change.run();
+            let ended = change.run_in_shell(&as_root());
             set_mode(&folder, 0o555);
             ended
         });
@@ -156,8 +165,16 @@ fn others(mac: &Mac) -> Vec<(&'static str, Put)> {
         ("a link to the MCP server", link(sidecar)),
         ("a link to a bundle", link(root.join("Soufflé Nightly.app"))),
         (
-            "a broken link",
-            link(root.join("Gone.app/Contents/MacOS/souffle")),
+            "a broken link to the MCP server",
+            link(root.join("Gone.app/Contents/MacOS/souffle-mcp")),
+        ),
+        (
+            "a broken link to no bundle",
+            link(root.join("gone/Contents/MacOS/souffle")),
+        ),
+        (
+            "a broken link from here",
+            link("Gone.app/Contents/MacOS/souffle".into()),
         ),
     ]
 }
@@ -194,7 +211,7 @@ fn the_state_is_what_the_disk_holds() {
     for (what, put) in others(&mac) {
         put();
         let state = command.state();
-        if what == "a broken link" {
+        if what.starts_with("a broken link") {
             assert!(matches!(state, CommandState::Broken(_)), "{state:?}");
         } else {
             assert_eq!(state, CommandState::Taken, "{what}");
@@ -261,6 +278,28 @@ fn the_command_is_installed_replaced_and_uninstalled() {
     }
 }
 
+/// People move and delete apps. Only the text of the link still names them.
+#[test]
+fn a_dead_link_to_a_souffle_is_replaced() {
+    for guarded in [false, true] {
+        let mac = Mac::new();
+        let souffle = mac.souffle();
+        let gone = mac.0.path().join("Soufflé Nightly 3.app");
+        mac.link_to(gone.join("Contents/MacOS/souffle"));
+        let command = if guarded {
+            mac.guarded(&souffle, || {}).0
+        } else {
+            mac.command(&souffle)
+        };
+        let CommandState::Gone(link) = command.state() else {
+            panic!("{:?}", command.state());
+        };
+        assert_eq!(link.app(), gone);
+        assert_eq!(command.apply(CommandAction::Replace), Ok(ChangeEnd::Done));
+        assert_eq!(mac.path().read_link().unwrap(), souffle);
+    }
+}
+
 #[test]
 fn a_missing_folder_is_created_for_everyone() {
     let mac = Mac::new();
@@ -278,10 +317,12 @@ fn a_missing_folder_is_created_for_everyone() {
 fn a_click_that_no_longer_fits_the_disk_does_nothing() {
     let mac = Mac::new();
     let (souffle, nightly) = (mac.souffle(), mac.nightly());
+    let gone = mac.0.path().join("Gone.app/Contents/MacOS/souffle");
     let command = mac.command(&souffle);
     for (target, fitting) in [
         (None, CommandAction::Install),
         (Some(&nightly), CommandAction::Replace),
+        (Some(&gone), CommandAction::Replace),
         (Some(&souffle), CommandAction::Uninstall),
     ] {
         clear(&mac.path());
@@ -344,6 +385,71 @@ fn what_took_the_path_during_the_password_is_left_alone() {
             set_mode(&mac.folder(), 0o755);
         }
     }
+}
+
+/// AC2: a link that leads nowhere is not an installation.
+#[test]
+fn an_app_that_left_during_the_password_is_not_linked() {
+    let leaves: [fn(&Path); 3] = [
+        |program| std::fs::remove_file(program).unwrap(),
+        |program| set_mode(program, 0o644),
+        |program| {
+            std::fs::remove_file(program).unwrap();
+            std::fs::create_dir(program).unwrap();
+        },
+    ];
+    for action in [CommandAction::Install, CommandAction::Replace] {
+        for (how, leave) in leaves.into_iter().enumerate() {
+            let mac = Mac::new();
+            let (souffle, nightly) = (mac.souffle(), mac.nightly());
+            if action == CommandAction::Replace {
+                mac.link_to(&nightly);
+            }
+            let before = content(&mac.folder());
+            let program = souffle.clone();
+            let (command, asked) = mac.guarded(&souffle, move || leave(&program));
+            let ended = command.apply(action);
+            assert_eq!(ended, Ok(ChangeEnd::Outdated), "{action:?}, {how}");
+            assert_eq!(*asked.lock().unwrap(), 1);
+            assert_eq!(content(&mac.folder()), before, "{action:?}, {how}");
+        }
+    }
+}
+
+/// The user agrees to a change in `/usr/local/bin`, not where a link leads.
+#[test]
+fn rights_are_only_used_in_a_folder_of_root() {
+    let refused = Ok(ChangeEnd::FolderRefused);
+    for folder in ["usr local", "usr local/bin"] {
+        for action in ACTIONS {
+            let mac = Mac::new();
+            let (souffle, nightly) = (mac.souffle(), mac.nightly());
+            match action {
+                CommandAction::Install => {}
+                CommandAction::Replace => mac.link_to(&nightly),
+                CommandAction::Uninstall => mac.link_to(&souffle),
+            }
+            mac.redirect(folder);
+            let before = content(&mac.folder());
+            let (command, asked) = mac.guarded(&souffle, || {});
+            assert_eq!(command.apply(action), refused, "{action:?}, {folder}");
+            assert_eq!(*asked.lock().unwrap(), 1);
+            assert_eq!(content(&mac.folder()), before, "{action:?}, {folder}");
+
+            // The rights of the user are enough here, and stay enough.
+            set_mode(&mac.folder(), 0o755);
+            let ended = mac.command(&souffle).apply(action);
+            assert_eq!(ended, Ok(ChangeEnd::Done), "{action:?}, {folder}");
+        }
+    }
+
+    // A real folder, of someone else than who runs the change.
+    let mac = Mac::new();
+    let foreign = "/usr/share/man/souffle".into();
+    let command = CommandLink::new(foreign, mac.souffle(), |change| {
+        change.run_in_shell(&as_root())
+    });
+    assert_eq!(command.apply(CommandAction::Install), refused);
 }
 
 /// AC3.
@@ -412,6 +518,10 @@ fn osascript_passes_every_path_as_it_is() {
     let ended = change.run_script(&ask_with(UNPRIVILEGED));
     assert_eq!(ended, Ok(ChangeEnd::Outdated));
     assert_eq!(std::fs::read_to_string(mac.path()).unwrap(), "mine");
+
+    mac.redirect("usr local/bin");
+    let ended = change.run_script(&ask_with(UNPRIVILEGED));
+    assert_eq!(ended, Ok(ChangeEnd::FolderRefused));
 }
 
 #[test]
@@ -437,7 +547,7 @@ fn the_link_outlives_an_update_of_the_app() {
     assert_eq!(command.apply(CommandAction::Install), Ok(ChangeEnd::Done));
     let app = mac.0.path().join(TRAPS);
     std::fs::rename(&app, mac.0.path().join("previous.app")).unwrap();
-    assert!(matches!(command.state(), CommandState::Broken(_)));
+    assert!(matches!(command.state(), CommandState::Gone(_)));
     let updated = mac.souffle();
     assert!(matches!(command.state(), CommandState::Installed(_)));
     assert_eq!(

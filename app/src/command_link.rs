@@ -1,9 +1,9 @@
 //! The `souffle` command: a link to the program of this app, that the user
 //! installs, replaces and uninstalls in Settings (SOU-445).
 //!
-//! `/usr/local/bin` belongs to root on most Macs. `CHANGE` is all that ever
-//! runs with the rights of an administrator. It checks the link once more, so
-//! nothing the app saw earlier is trusted.
+//! `/usr/local/bin` belongs to root on most Macs. `FOLDERS` then `CHANGE` are
+//! all that ever runs with the rights of an administrator. They check the disk
+//! once more, so nothing the app saw earlier is trusted.
 
 use std::ffi::{CString, OsStr};
 use std::io::{self, ErrorKind};
@@ -29,15 +29,17 @@ pub enum CommandState {
     Installed(SouffleLink),
     /// A link to another copy of Soufflé, Nightly included.
     OtherCopy(SouffleLink),
-    /// A link to something that is gone. Nothing proves that it was a Soufflé.
+    /// A link to a copy of Soufflé that is gone, as its text says.
+    Gone(SouffleLink),
+    /// A link to anything else that is gone.
     Broken(PathBuf),
     /// A file, a folder, or a link to anything else.
     Taken,
     Unreadable(String),
 }
 
-/// A link that leads to a copy of Soufflé. Only [`CommandState::read`] builds
-/// one, and only such a link can be replaced or removed.
+/// A link that leads to a copy of Soufflé, or did. Only [`CommandState::read`]
+/// builds one, and only such a link can be replaced or removed.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SouffleLink {
     /// What the link holds.
@@ -65,7 +67,9 @@ impl CommandState {
         let folder = link.parent().unwrap_or(Path::new("/"));
         let target = match folder.join(&text).canonicalize() {
             Ok(target) => target,
-            Err(error) if error.kind() == ErrorKind::NotFound => return Ok(Self::Broken(text)),
+            Err(error) if error.kind() == ErrorKind::NotFound => {
+                return Ok(Self::dead(text, program));
+            }
             Err(error) => return Err(error),
         };
         let Some(app) = souffle_app(&target)? else {
@@ -77,6 +81,19 @@ impl CommandState {
         } else {
             Self::OtherCopy(found)
         })
+    }
+
+    /// People move and delete apps, and each Nightly has a name of its own. No
+    /// bundle is left to identify, so the text has to be the path of a program
+    /// like ours.
+    fn dead(text: PathBuf, program: &Path) -> Self {
+        match app_bundle_path_from_exe(&text) {
+            Some(app) if text.is_absolute() && text.file_name() == program.file_name() => {
+                let app = app.to_path_buf();
+                Self::Gone(SouffleLink { text, app })
+            }
+            _ => Self::Broken(text),
+        }
     }
 }
 
@@ -152,8 +169,12 @@ pub enum ChangeEnd {
     Done,
     /// The user closed the window of macOS.
     Cancelled,
-    /// The path no longer held what the change was for: nothing was done.
+    /// The path no longer held what the change was for, or the new target was
+    /// no longer a program: nothing was done.
     Outdated,
+    /// The folder is not one where the rights of an administrator are used:
+    /// nothing was done.
+    FolderRefused,
 }
 
 type AsAdministrator = dyn Fn(&Change<'_>) -> Result<ChangeEnd, String> + Send + Sync;
@@ -219,7 +240,9 @@ impl CommandLink {
     fn change<'a>(&'a self, state: &'a CommandState) -> Option<(CommandAction, Change<'a>)> {
         let (action, seen) = match state {
             CommandState::Absent => (CommandAction::Install, None),
-            CommandState::OtherCopy(link) => (CommandAction::Replace, Some(link)),
+            CommandState::OtherCopy(link) | CommandState::Gone(link) => {
+                (CommandAction::Replace, Some(link))
+            }
             CommandState::Installed(link) => (CommandAction::Uninstall, Some(link)),
             CommandState::Broken(_) | CommandState::Taken | CommandState::Unreadable(_) => {
                 return None;
@@ -251,6 +274,9 @@ fn may_write_beside(link: &Path) -> bool {
 /// `$1` is the link, `$2` what it holds now (empty when nothing may be there),
 /// `$3` what it must hold (empty to remove it).
 const CHANGE: &str = r#"umask 022
+if [ -n "$3" ]; then
+    [ -f "$3" ] && [ -x "$3" ] || exit 64
+fi
 if [ -n "$2" ]; then
     [ -L "$1" ] && [ "$(/usr/bin/readlink "$1")" = "$2" ] || exit 64
     /bin/rm "$1" || exit
@@ -260,8 +286,21 @@ fi
 [ -n "$3" ] || exit 0
 /bin/mkdir -p "${1%/*}" && /bin/ln -sh "$3" "$1""#;
 
-/// The exit code of `CHANGE` when it finds something else at the path.
+/// Goes before `CHANGE` when it runs as root. `/usr/local` and its `bin` must
+/// be folders of root itself: a link, or a folder of someone else, would take
+/// the change to a place that the user did not agree to.
+const FOLDERS: &str = r#"for folder in "${1%/*/*}" "${1%/*}"; do
+    if [ -L "$folder" ] || [ -e "$folder" ]; then
+        [ ! -L "$folder" ] && [ -d "$folder" ] && [ -O "$folder" ] || exit 65
+    fi
+done
+"#;
+
+/// The exit code of `CHANGE` when the disk is not as expected.
 const OUTDATED: i32 = 64;
+
+/// The exit code of `FOLDERS`.
+const FOLDER_REFUSED: i32 = 65;
 
 /// The error of AppleScript for a window the user closed.
 const USER_CANCELLED: i32 = -128;
@@ -299,8 +338,12 @@ impl Change<'_> {
 
     /// With the rights of this process.
     pub fn run(&self) -> Result<ChangeEnd, String> {
+        self.run_in_shell(CHANGE)
+    }
+
+    fn run_in_shell(&self, script: &str) -> Result<ChangeEnd, String> {
         let mut shell = Command::new("/bin/sh");
-        shell.args(["-c", CHANGE, "sh"]).args(self.arguments());
+        shell.args(["-c", script, "sh"]).args(self.arguments());
         let ended = output_of(shell)?;
         match ended.status.code() {
             Some(code) => end_of(code, &String::from_utf8_lossy(&ended.stderr)),
@@ -322,7 +365,7 @@ impl Change<'_> {
         let mut ask = Command::new("/usr/bin/osascript");
         ask.args(["-e", script])
             .args(self.arguments())
-            .args([CHANGE, reason]);
+            .args([as_root().as_str(), reason]);
         let ended = output_of(ask)?;
         let answer = String::from_utf8_lossy(&ended.stdout);
         let (code, message) = answer.split_once('\n').unwrap_or((&answer, ""));
@@ -331,6 +374,10 @@ impl Change<'_> {
             Err(_) => Err(String::from_utf8_lossy(&ended.stderr).trim().to_string()),
         }
     }
+}
+
+fn as_root() -> String {
+    [FOLDERS, CHANGE].concat()
 }
 
 /// Nothing of the environment of the app reaches what may run as root.
@@ -347,6 +394,7 @@ fn end_of(code: i32, message: &str) -> Result<ChangeEnd, String> {
     match code {
         0 => Ok(ChangeEnd::Done),
         OUTDATED => Ok(ChangeEnd::Outdated),
+        FOLDER_REFUSED => Ok(ChangeEnd::FolderRefused),
         USER_CANCELLED => Ok(ChangeEnd::Cancelled),
         code if message.trim().is_empty() => Err(format!("exit code {code}")),
         _ => Err(message.trim().to_string()),

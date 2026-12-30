@@ -8,13 +8,16 @@ use std::rc::Rc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::mpsc::{Sender, channel};
 use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
 
 use i_slint_backend_testing::{AccessibleRole, ElementHandle, ElementRoot};
 use slint::ComponentHandle;
 use souffle_lib::command_link::{ChangeEnd, CommandLink};
 use souffle_lib::constants::{APP_IDENTIFIER, NIGHTLY_APP_IDENTIFIER};
 
-use crate::ui_feedback_tests::{alone, click, labelled, main_window, press, settle, settle_until};
+use crate::ui_feedback_tests::{
+    alone, click, labelled, main_window, press, run_events, settle, settle_until, tap,
+};
 use crate::{CommandLineUi, CommandLinkState, MainWindow, SettingsTab, command_link_ui};
 
 const INSTALL: [&str; 2] = ["Install the command", "Installer la commande"];
@@ -25,10 +28,12 @@ const ALLOW: [&str; 2] = [
     "Autoriser d'autres programmes à lancer une dictée",
 ];
 
+const DOUBLE_CLICK: Duration = Duration::from_millis(500);
+
 /// How the user, or macOS, answers the prompt.
 enum Answer {
     Agree,
-    Close,
+    End(ChangeEnd),
     Fail(&'static str),
 }
 
@@ -65,11 +70,11 @@ impl Mac {
                     protect(&folder, true);
                     ended
                 }
-                Answer::Close => Ok(ChangeEnd::Cancelled),
+                Answer::End(end) => Ok(end),
                 Answer::Fail(why) => Err(why.into()),
             }
         });
-        command_link_ui::wire(&window, command);
+        command_link_ui::wire(&window, command, DOUBLE_CLICK);
         Self {
             root,
             asked,
@@ -122,6 +127,21 @@ impl Mac {
             .find_first()
     }
 
+    /// Whether the page shows this text, whole.
+    fn reads(&self, text: &str) -> bool {
+        let text = text.to_string();
+        self.window
+            .root_element()
+            .query_descendants()
+            .match_predicate(move |element| {
+                element
+                    .accessible_label()
+                    .is_some_and(|label| label == text.as_str())
+            })
+            .find_first()
+            .is_some()
+    }
+
     fn has_no_button(&self) -> bool {
         [INSTALL, REPLACE, UNINSTALL]
             .iter()
@@ -164,6 +184,7 @@ fn app(root: &Path, place: &str, identifier: &str) -> PathBuf {
     std::fs::write(contents.join("Info.plist"), plist).unwrap();
     let program = contents.join("MacOS/souffle");
     std::fs::write(&program, "").unwrap();
+    protect(&program, false);
     program
 }
 
@@ -214,6 +235,34 @@ fn one_prompt_installs_the_command_while_settings_stay_usable() {
     });
 }
 
+/// AC2, where no password is needed: the change is over before the second click.
+#[test]
+fn a_double_click_installs_the_command_once() {
+    alone(|| {
+        let mac = Mac::new("Soufflé.app");
+        protect(&mac.root.path().join("bin"), false);
+        mac.open_settings();
+        mac.shows(CommandLinkState::Absent);
+        let install = mac.button(&INSTALL).unwrap();
+        tap(&mac.window, &install);
+        let deadline = Instant::now() + Duration::from_secs(10);
+        while mac.ui().get_state() != CommandLinkState::Installed {
+            assert!(Instant::now() < deadline, "never installed");
+            std::thread::yield_now();
+            run_events();
+        }
+        tap(&mac.window, &install);
+        mac.shows(CommandLinkState::Installed);
+        assert!(mac.path().is_symlink());
+        assert_eq!(mac.asked.load(Ordering::SeqCst), 0);
+
+        // A click of its own.
+        click(&mac.window, &install);
+        mac.shows(CommandLinkState::Absent);
+        assert!(mac.path().symlink_metadata().is_err());
+    });
+}
+
 /// AC3.
 #[test]
 fn a_closed_prompt_says_nothing_and_a_failure_says_why() {
@@ -230,15 +279,25 @@ fn a_closed_prompt_says_nothing_and_a_failure_says_why() {
         mac.click(&INSTALL);
         mac.wait_for_the_prompt(2);
         assert_eq!(mac.ui().get_error(), "");
-        mac.answers.send(Answer::Close).unwrap();
+        mac.answers.send(Answer::End(ChangeEnd::Cancelled)).unwrap();
         mac.shows(CommandLinkState::Absent);
         assert_eq!(mac.ui().get_error(), "");
         assert!(mac.button(&INSTALL).is_some());
         assert!(mac.path().symlink_metadata().is_err());
 
+        mac.click(&INSTALL);
+        mac.answers
+            .send(Answer::End(ChangeEnd::FolderRefused))
+            .unwrap();
+        mac.wait_for_the_prompt(3);
+        mac.shows(CommandLinkState::Absent);
+        let said = mac.ui().get_error();
+        assert!(said.starts_with("/usr/local/bin "), "{said}");
+        assert!(mac.reads(&said));
+
         // Taken by something else during the prompt.
         mac.click(&INSTALL);
-        mac.wait_for_the_prompt(3);
+        mac.wait_for_the_prompt(4);
         mac.put(|path| std::fs::write(path, "mine").unwrap());
         mac.answers.send(Answer::Agree).unwrap();
         mac.shows(CommandLinkState::Taken);
@@ -259,11 +318,20 @@ fn the_page_reads_the_disk_each_time_it_shows() {
         assert!(mac.ui().get_detail().ends_with("/Nightly.app"));
         assert!(mac.button(&REPLACE).is_some());
 
+        std::fs::remove_dir_all(mac.root.path().join("Nightly.app")).unwrap();
+        press(&mac.window, slint::platform::Key::Escape);
+        mac.open_settings();
+        mac.shows(CommandLinkState::Gone);
+        assert!(mac.ui().get_detail().ends_with("/Nightly.app"));
+        assert!(mac.reads(&mac.ui().invoke_description()));
+        assert!(mac.button(&REPLACE).is_some());
+
         mac.put(|path| std::fs::write(path, "mine").unwrap());
         mac.window.set_settings_tab(SettingsTab::Audio);
         settle();
         mac.window.set_settings_tab(SettingsTab::System);
         mac.shows(CommandLinkState::Taken);
+        assert!(mac.reads(&mac.ui().invoke_description()));
         assert!(mac.has_no_button());
 
         mac.put(|path| symlink("/gone/souffle", path).unwrap());
@@ -287,6 +355,19 @@ fn a_temporary_copy_offers_no_installation_and_says_why() {
         assert!(mac.has_no_button());
         let said = mac.ui().invoke_description();
         assert!(said.contains("Applications"), "{said}");
+        assert!(mac.reads(&said));
+
+        let link = |target: PathBuf| mac.put(|path| symlink(target, path).unwrap());
+        link(app(mac.root.path(), "Nightly.app", NIGHTLY_APP_IDENTIFIER));
+        press(&mac.window, slint::platform::Key::Escape);
+        mac.open_settings();
+        mac.shows(CommandLinkState::OtherCopy);
+        assert!(mac.has_no_button());
+        link("/Gone.app/Contents/MacOS/souffle".into());
+        press(&mac.window, slint::platform::Key::Escape);
+        mac.open_settings();
+        mac.shows(CommandLinkState::Gone);
+        assert!(mac.has_no_button());
     });
 }
 

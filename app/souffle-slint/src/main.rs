@@ -8343,7 +8343,8 @@ fn main() {
         live_state,
         Arc::new(dictation_output::SystemOutput),
     );
-    command_link_ui::wire(&window, CommandLink::of_this_app());
+    let double_click = Duration::from_secs_f64(objc2_app_kit::NSEvent::doubleClickInterval());
+    command_link_ui::wire(&window, CommandLink::of_this_app(), double_click);
     // The home reminder counts the words to review.
     window.invoke_settings_dictionary_reload_requested();
     let startup_app_handle = handle.clone();

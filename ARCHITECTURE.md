@@ -214,12 +214,13 @@ The binary of the bundle is both the app and the `souffle` command. `cli::try_ru
 Settings, System, Command line makes that link in `/usr/local/bin`, a folder that belongs to root on most Macs. `command_link` keeps these rules:
 
 - **The disk is the only state.** `CommandState` is read when the page shows and after each change, and each state allows one action at most. The page only shows that action.
-- **A link is ours if it leads to a Soufflé.** The proof is the `CFBundleIdentifier` of the bundle it leads to, released or Nightly, and never a name. Without it there is no `SouffleLink`, so nothing to replace or remove: a file, a folder, a link to anything else and a broken link are left alone. A broken link proves nothing, even if its text looks like ours.
-- **What runs as root trusts nothing the app saw.** `CHANGE` is one short script. It checks that the path still holds the text that was proven, or still holds nothing, then creates, replaces or removes this one link. It never forces, never follows the link and never removes anything but a link. The same script runs without a password where the user may write.
+- **A link is ours if it leads to a Soufflé.** The proof is the `CFBundleIdentifier` of the bundle it leads to, released or Nightly, and never a name. Without it there is no `SouffleLink`, so nothing to replace or remove: a file, a folder and a link to anything else are left alone. A dead link has no bundle to read, so only its text decides: the absolute path of a program like ours in an `.app` can be replaced, as another copy can, after a click on a page that shows that path. Any other dead link is left alone.
+- **What runs as root trusts nothing the app saw.** `CHANGE` is one short script. It checks that the new target is an executable file, and that the path still holds the text that was proven, or still holds nothing. Then it creates, replaces or removes this one link. It never forces and never follows the link. The same script runs without a password where the user may write.
+- **The rights stay in the folder the user agreed to.** As root, `FOLDERS` runs first. It refuses `/usr/local` or `/usr/local/bin` if one of them is a link or does not belong to root. It does not read their permissions: where root lets others write in `/usr/local`, they can still swap a folder after the check.
 - **The password belongs to macOS.** `/usr/bin/osascript` opens the prompt with an empty environment. The paths are its arguments, and go to the shell through `quoted form of`. A prompt the user closes is not an error.
 - **The app must stay where it is.** An app on a read-only volume, as a disk image and a translocated app are, is refused.
 
-Between the check and the change there are a few milliseconds in which another program with rights on that folder could swap the path. Standard tools offer no way to compare and replace in one step.
+Between the checks and the change there are a few milliseconds in which another program with rights on that folder could swap the path, and what it put there would be removed if it is a file. Standard tools offer no way to compare and replace in one step.
 
 ## Database
 

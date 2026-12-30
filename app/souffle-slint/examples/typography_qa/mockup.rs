@@ -1243,8 +1243,8 @@ fn settings(window: &MainWindow) {
     command_line(window);
 }
 
-/// SOU276_COMMAND=absent|installed|other-copy|broken|taken|unreadable|temporary
-/// |other-copy-temporary|busy|error.
+/// SOU276_COMMAND=absent|installed|other-copy|gone|broken|taken|unreadable
+/// |temporary|other-copy-temporary|busy|error|refused.
 fn command_line(window: &MainWindow) {
     let ui = window.global::<CommandLineUi>();
     let wanted = std::env::var("SOU276_COMMAND").unwrap_or_default();
@@ -1254,10 +1254,11 @@ fn command_line(window: &MainWindow) {
             CommandLinkState::OtherCopy,
             "/Applications/Soufflé Nightly.app",
         ),
-        "broken" => (
-            CommandLinkState::Broken,
-            "/Volumes/Soufflé/Soufflé.app/Contents/MacOS/souffle",
+        "gone" => (
+            CommandLinkState::Gone,
+            "/Applications/Soufflé Nightly 0.22.0.app",
         ),
+        "broken" => (CommandLinkState::Broken, "/opt/tools/souffle"),
         "taken" => (CommandLinkState::Taken, ""),
         "unreadable" => (
             CommandLinkState::Unreadable,
@@ -1272,6 +1273,10 @@ fn command_line(window: &MainWindow) {
     if wanted == "error" {
         let failed = souffle_slint::failures::UserAction::ChangeCommand;
         ui.set_error(failed.failed("ln: /usr/local/bin/souffle: Read-only file system"));
+    }
+    if wanted == "refused" {
+        let messages = &souffle_lib::i18n::current().strings().messages;
+        ui.set_error(messages.command_change_folder.into());
     }
 }
 

@@ -123,7 +123,8 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
         page_open_failed: "Kan de webpagina niet openen: {error}",
         calendar_event_missing: "Deze afspraak staat niet meer in de lijst.",
         command_change_failed: "Kan de opdracht souffle niet wijzigen: {error}",
-        command_change_outdated: "De opdracht souffle is intussen gewijzigd. Er is niets gedaan.",
+        command_change_outdated: "De opdracht souffle of de app is intussen gewijzigd. Er is niets gedaan.",
+        command_change_folder: "/usr/local/bin is geen standaardmap op deze Mac. Soufflé heeft niets gewijzigd. Je kunt de link zelf maken of verwijderen, in een terminal.",
         command_change_prompt: "Soufflé wil de opdracht souffle in /usr/local/bin wijzigen.",
     },
     startup: StartupStrings {

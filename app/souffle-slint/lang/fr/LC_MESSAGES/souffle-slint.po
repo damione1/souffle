@@ -3076,44 +3076,48 @@ msgstr "LIGNE DE COMMANDE"
 msgid "settings.commandLine.command"
 msgstr "La commande souffle"
 
-#: ui/command_line.slint:28
+#: ui/command_line.slint:30
 msgid "settings.commandLine.uninstall"
 msgstr "Désinstaller"
 
-#: ui/command_line.slint:29
+#: ui/command_line.slint:31
 msgid "settings.commandLine.replace"
 msgstr "Remplacer"
 
-#: ui/command_line.slint:30
+#: ui/command_line.slint:32
 msgid "settings.commandLine.install"
 msgstr "Installer la commande"
 
-#: ui/command_line.slint:34
+#: ui/command_line.slint:36
 msgid "settings.commandLine.installed"
 msgstr "Installée. Tapez souffle dans un nouveau terminal pour voir ce que la commande sait faire."
 
-#: ui/command_line.slint:35
+#: ui/command_line.slint:37
 msgid "settings.commandLine.broken"
 msgstr "/usr/local/bin/souffle est un lien vers un élément qui n'existe plus : {}. Soufflé n'y touche pas. Supprimez-le vous-même pour installer la commande."
 
-#: ui/command_line.slint:36
+#: ui/command_line.slint:38
 msgid "settings.commandLine.taken"
 msgstr "/usr/local/bin/souffle existe déjà et n'est pas un lien vers Soufflé. Soufflé n'y touche pas. Supprimez-le vous-même pour installer la commande."
 
-#: ui/command_line.slint:37
+#: ui/command_line.slint:39
 msgid "settings.commandLine.unreadable"
 msgstr "/usr/local/bin/souffle est illisible : {}"
 
-#: ui/command_line.slint:39
+#: ui/command_line.slint:41
+msgid "settings.commandLine.gone"
+msgstr "La commande mène à une copie de Soufflé qui n'existe plus : {}"
+
+#: ui/command_line.slint:41
 msgid "settings.commandLine.otherCopy"
 msgstr "La commande mène à une autre copie de Soufflé : {}"
 
-#: ui/command_line.slint:40
 #: ui/command_line.slint:42
+#: ui/command_line.slint:44
 msgid "settings.commandLine.temporary"
 msgstr "Soufflé est ouvert depuis son image disque ou depuis une copie temporaire créée par macOS. Déplacez-le dans le dossier Applications et ouvrez-le depuis ce dossier pour installer la commande."
 
-#: ui/command_line.slint:42
+#: ui/command_line.slint:44
 msgid "settings.commandLine.absent"
 msgstr "Ajoute souffle à votre terminal, avec un lien dans /usr/local/bin. macOS peut demander un mot de passe d'administrateur."
 

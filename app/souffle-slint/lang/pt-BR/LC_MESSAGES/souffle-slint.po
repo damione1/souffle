@@ -3442,44 +3442,48 @@ msgstr "LINHA DE COMANDO"
 msgid "settings.commandLine.command"
 msgstr "O comando souffle"
 
-#: ui/command_line.slint:28
+#: ui/command_line.slint:30
 msgid "settings.commandLine.uninstall"
 msgstr "Desinstalar"
 
-#: ui/command_line.slint:29
+#: ui/command_line.slint:31
 msgid "settings.commandLine.replace"
 msgstr "Substituir"
 
-#: ui/command_line.slint:30
+#: ui/command_line.slint:32
 msgid "settings.commandLine.install"
 msgstr "Instalar o comando"
 
-#: ui/command_line.slint:34
+#: ui/command_line.slint:36
 msgid "settings.commandLine.installed"
 msgstr "Instalado. Digite souffle em um novo terminal para ver o que ele faz."
 
-#: ui/command_line.slint:35
+#: ui/command_line.slint:37
 msgid "settings.commandLine.broken"
 msgstr "/usr/local/bin/souffle é um link para algo que não existe mais: {}. O Soufflé não mexe nele. Remova-o você mesmo para instalar o comando."
 
-#: ui/command_line.slint:36
+#: ui/command_line.slint:38
 msgid "settings.commandLine.taken"
 msgstr "/usr/local/bin/souffle já existe e não é um link para o Soufflé. O Soufflé não mexe nele. Remova-o você mesmo para instalar o comando."
 
-#: ui/command_line.slint:37
+#: ui/command_line.slint:39
 msgid "settings.commandLine.unreadable"
 msgstr "Não é possível ler /usr/local/bin/souffle: {}"
 
-#: ui/command_line.slint:39
+#: ui/command_line.slint:41
+msgid "settings.commandLine.gone"
+msgstr "O comando leva a uma cópia do Soufflé que não existe mais: {}"
+
+#: ui/command_line.slint:41
 msgid "settings.commandLine.otherCopy"
 msgstr "O comando leva a outra cópia do Soufflé: {}"
 
-#: ui/command_line.slint:40
 #: ui/command_line.slint:42
+#: ui/command_line.slint:44
 msgid "settings.commandLine.temporary"
 msgstr "O Soufflé está aberto a partir da imagem de disco ou de uma cópia temporária criada pelo macOS. Mova-o para a pasta Aplicativos e abra-o de lá para instalar o comando."
 
-#: ui/command_line.slint:42
+#: ui/command_line.slint:44
 msgid "settings.commandLine.absent"
 msgstr "Adiciona souffle ao seu terminal, com um link em /usr/local/bin. O macOS pode pedir uma senha de administrador."
 

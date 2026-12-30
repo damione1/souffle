@@ -182,7 +182,7 @@ export enum CompactJobPhase { idle, waiting-for-model, queued, compressing, fail
 
 // Mirrors souffle_lib::command_link::CommandState. `unread` until the page
 // that shows it has asked.
-export enum CommandLinkState { unread, absent, installed, other-copy, broken, taken, unreadable }
+export enum CommandLinkState { unread, absent, installed, other-copy, gone, broken, taken, unreadable }
 // Mirrors souffle_lib::command_link::CommandAction.
 export enum CommandLinkAction { install, replace, uninstall }
 

@@ -3464,44 +3464,48 @@ msgstr "WIERSZ POLECEŃ"
 msgid "settings.commandLine.command"
 msgstr "Polecenie souffle"
 
-#: ui/command_line.slint:28
+#: ui/command_line.slint:30
 msgid "settings.commandLine.uninstall"
 msgstr "Odinstaluj"
 
-#: ui/command_line.slint:29
+#: ui/command_line.slint:31
 msgid "settings.commandLine.replace"
 msgstr "Zastąp"
 
-#: ui/command_line.slint:30
+#: ui/command_line.slint:32
 msgid "settings.commandLine.install"
 msgstr "Zainstaluj polecenie"
 
-#: ui/command_line.slint:34
+#: ui/command_line.slint:36
 msgid "settings.commandLine.installed"
 msgstr "Zainstalowano. Wpisz souffle w nowym oknie terminala, aby zobaczyć, co potrafi to polecenie."
 
-#: ui/command_line.slint:35
+#: ui/command_line.slint:37
 msgid "settings.commandLine.broken"
 msgstr "/usr/local/bin/souffle to dowiązanie do czegoś, co już nie istnieje: {}. Soufflé go nie zmienia. Usuń je samodzielnie, aby zainstalować polecenie."
 
-#: ui/command_line.slint:36
+#: ui/command_line.slint:38
 msgid "settings.commandLine.taken"
 msgstr "/usr/local/bin/souffle już istnieje i nie jest dowiązaniem do Soufflé. Soufflé tego nie zmienia. Usuń ten element samodzielnie, aby zainstalować polecenie."
 
-#: ui/command_line.slint:37
+#: ui/command_line.slint:39
 msgid "settings.commandLine.unreadable"
 msgstr "Nie można odczytać /usr/local/bin/souffle: {}"
 
-#: ui/command_line.slint:39
+#: ui/command_line.slint:41
+msgid "settings.commandLine.gone"
+msgstr "Polecenie prowadzi do kopii Soufflé, która już nie istnieje: {}"
+
+#: ui/command_line.slint:41
 msgid "settings.commandLine.otherCopy"
 msgstr "Polecenie prowadzi do innej kopii Soufflé: {}"
 
-#: ui/command_line.slint:40
 #: ui/command_line.slint:42
+#: ui/command_line.slint:44
 msgid "settings.commandLine.temporary"
 msgstr "Soufflé działa z obrazu dysku lub z tymczasowej kopii utworzonej przez macOS. Przenieś aplikację do folderu Aplikacje i otwórz ją stamtąd, aby zainstalować polecenie."
 
-#: ui/command_line.slint:42
+#: ui/command_line.slint:44
 msgid "settings.commandLine.absent"
 msgstr "Dodaje souffle do terminala za pomocą dowiązania w /usr/local/bin. macOS może poprosić o hasło administratora."
 

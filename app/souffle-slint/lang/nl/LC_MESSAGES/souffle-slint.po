@@ -3442,44 +3442,48 @@ msgstr "OPDRACHTREGEL"
 msgid "settings.commandLine.command"
 msgstr "De opdracht souffle"
 
-#: ui/command_line.slint:28
+#: ui/command_line.slint:30
 msgid "settings.commandLine.uninstall"
 msgstr "Verwijder"
 
-#: ui/command_line.slint:29
+#: ui/command_line.slint:31
 msgid "settings.commandLine.replace"
 msgstr "Vervang"
 
-#: ui/command_line.slint:30
+#: ui/command_line.slint:32
 msgid "settings.commandLine.install"
 msgstr "Installeer de opdracht"
 
-#: ui/command_line.slint:34
+#: ui/command_line.slint:36
 msgid "settings.commandLine.installed"
 msgstr "Geïnstalleerd. Typ souffle in een nieuwe terminal om te zien wat de opdracht kan."
 
-#: ui/command_line.slint:35
+#: ui/command_line.slint:37
 msgid "settings.commandLine.broken"
 msgstr "/usr/local/bin/souffle is een link naar iets dat niet meer bestaat: {}. Soufflé laat die ongemoeid. Verwijder de link zelf om de opdracht te installeren."
 
-#: ui/command_line.slint:36
+#: ui/command_line.slint:38
 msgid "settings.commandLine.taken"
 msgstr "/usr/local/bin/souffle bestaat al en is geen link naar Soufflé. Soufflé laat dit ongemoeid. Verwijder het zelf om de opdracht te installeren."
 
-#: ui/command_line.slint:37
+#: ui/command_line.slint:39
 msgid "settings.commandLine.unreadable"
 msgstr "/usr/local/bin/souffle kan niet worden gelezen: {}"
 
-#: ui/command_line.slint:39
+#: ui/command_line.slint:41
+msgid "settings.commandLine.gone"
+msgstr "De opdracht leidt naar een kopie van Soufflé die niet meer bestaat: {}"
+
+#: ui/command_line.slint:41
 msgid "settings.commandLine.otherCopy"
 msgstr "De opdracht leidt naar een andere kopie van Soufflé: {}"
 
-#: ui/command_line.slint:40
 #: ui/command_line.slint:42
+#: ui/command_line.slint:44
 msgid "settings.commandLine.temporary"
 msgstr "Soufflé draait vanaf de schijfkopie of vanuit een tijdelijke kopie van macOS. Verplaats de app naar de map Programma’s en open die daar om de opdracht te installeren."
 
-#: ui/command_line.slint:42
+#: ui/command_line.slint:44
 msgid "settings.commandLine.absent"
 msgstr "Voegt souffle toe aan je terminal, met een link in /usr/local/bin. macOS vraagt mogelijk om een beheerderswachtwoord."
 
