@@ -699,6 +699,75 @@ fn the_users_dictation_whose_last_pass_fails_is_pasted_as_heard() {
     });
 }
 
+/// Its engine hears [`SPOKEN`] in one frame and fails on another: the one
+/// before, or the one that comes while the stop waits for the end of the audio.
+fn app_skipping_a_frame(stopping: bool) -> App {
+    let heard = Ok(vec![segment(SPOKEN, 0.0)]);
+    let skipped = Err(EngineError::InferenceError("one frame".into()));
+    let [first, second] = if stopping {
+        [heard, skipped]
+    } else {
+        [skipped, heard]
+    };
+    App::new(
+        MockEngine::new()
+            .with_transcribe_response(first, 1)
+            .with_transcribe_response(second, 1),
+    )
+}
+
+fn end_skipping_a_frame(app: &App, stopping: bool) {
+    if !stopping {
+        app.dictation.send_speech();
+    }
+    app.dictation.speak();
+    let session = app.dictation.session();
+    app.end(|| {
+        app.dictation.window.invoke_stop_requested();
+        if stopping {
+            app.dictation.wait_for_the_engine_to_stop();
+            app.dictation.send_speech_to(session);
+        }
+    });
+}
+
+#[test]
+fn a_program_is_told_that_the_engine_skipped_a_frame() {
+    alone(|| {
+        for stopping in [false, true] {
+            let app = app_skipping_a_frame(stopping);
+            let program = app.dictating();
+            end_skipping_a_frame(&app, stopping);
+            assert_eq!(program.error(), "failed", "stopping: {stopping}");
+            assert_eq!(app.dictation.history(), [SPOKEN]);
+            assert_eq!(app.dictation.output.sent(), []);
+        }
+    });
+}
+
+#[test]
+fn the_users_dictation_with_a_skipped_frame_is_pasted_as_heard() {
+    alone(|| {
+        for stopping in [false, true] {
+            let app = app_skipping_a_frame(stopping);
+            let at_rest = Arc::strong_count(&app.dictation.output);
+            app.dictation.act(NativeAction::ToggleDictation);
+            app.wait_for_the_start();
+            end_skipping_a_frame(&app, stopping);
+            settle_until("the dictation is over", || {
+                Arc::strong_count(&app.dictation.output) == at_rest
+            });
+            assert_eq!(
+                app.dictation.output.sent().first(),
+                Some(&Sent::Pasted(SPOKEN.into())),
+                "stopping: {stopping}"
+            );
+            assert_eq!(app.dictation.history(), [SPOKEN]);
+            assert_eq!(app.dictation.window.get_dictation_recovery_text(), "");
+        }
+    });
+}
+
 type LosingEnd = fn(&App, u64);
 
 /// The ways the end of the audio is lost, once the stop drains.

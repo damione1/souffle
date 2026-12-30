@@ -61,6 +61,9 @@ pub struct SessionSummary {
     pub skipped_chunks: u64,
     /// Chunks the capture callback dropped because the channel was full.
     pub dropped_chunks: u64,
+    /// Frames the engine failed on while it listened, and whose words are
+    /// missing.
+    pub failed_frames: u64,
     /// The engine failed on some of the audio left at the stop, and its words
     /// are missing.
     pub last_pass_failed: bool,
@@ -72,7 +75,10 @@ pub struct SessionSummary {
 impl SessionSummary {
     /// Whether the engine got through all that the microphone heard.
     pub fn is_complete(&self) -> bool {
-        self.dropped_chunks == 0 && !self.last_pass_failed && !self.end_marker_missing
+        self.dropped_chunks == 0
+            && self.failed_frames == 0
+            && !self.last_pass_failed
+            && !self.end_marker_missing
     }
 }
 
@@ -2077,6 +2083,7 @@ fn run_session_loop(
                             // means the engine is broken — abort instead of
                             // silently eating audio for the rest of the session.
                             consecutive_errors += 1;
+                            summary.failed_frames += 1;
                             error!("Transcribe error (frame skipped): {e}");
                             if consecutive_errors >= MAX_CONSECUTIVE_FRAME_ERRORS {
                                 if let Some((reply, _)) = pending_stop.take() {
@@ -3927,6 +3934,66 @@ mod tests {
             assert_eq!(summary.frames_processed, 1);
             assert_eq!(summary.end_marker_missing, !marked);
             assert_eq!(summary.is_complete(), marked);
+        }
+    }
+
+    /// The session goes on and ends well: only the summary tells.
+    #[test]
+    fn a_lone_frame_the_engine_fails_on_is_in_the_summary() {
+        for stopping in [false, true] {
+            let mock = MockEngine::new()
+                .with_transcribe_response(
+                    Err(crate::engine::EngineError::InferenceError("lost".into())),
+                    1,
+                )
+                .with_transcribe_response(Ok(vec![seg("after")]), 1);
+            let (actor, audio_tx) = spawn_with_mock(mock);
+            let (collected, cb) = collecting_callback();
+            actor.start_session(1, session_config(), cb).expect("start");
+
+            let (reply, stopped) = crossbeam_channel::bounded(1);
+            let stop = || {
+                actor
+                    .cmd_tx
+                    .send(super::EngineCommand::StopSession { reply })
+                    .unwrap();
+                // Commands are taken in order: this answer says that the stop
+                // now waits for the end of the audio.
+                let busy = actor.debug_transcribe(vec![]).unwrap_err();
+                assert_eq!(busy, "Recording session active");
+            };
+            let speak = || {
+                audio_tx.send(audio_chunk(1)).unwrap();
+                audio_tx.send(audio_chunk(1)).unwrap();
+                assert!(wait_for(
+                    || !collected.lock().unwrap().is_empty(),
+                    Duration::from_secs(5)
+                ));
+            };
+            if stopping {
+                stop();
+                speak();
+            } else {
+                speak();
+                stop();
+            }
+            audio_tx.send(end_of_stream(1)).unwrap();
+
+            let summary = stopped
+                .recv_timeout(Duration::from_secs(5))
+                .unwrap()
+                .expect("the session ends well");
+            assert_eq!(summary.failed_frames, 1, "stopping: {stopping}");
+            assert!(!summary.is_complete(), "stopping: {stopping}");
+            assert!(!summary.last_pass_failed);
+            assert_eq!(summary.frames_processed, 2);
+            let texts: Vec<_> = collected
+                .lock()
+                .unwrap()
+                .iter()
+                .map(|s| s.text.clone())
+                .collect();
+            assert_eq!(texts, ["after"]);
         }
     }
 

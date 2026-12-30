@@ -1620,6 +1620,18 @@ mod tests {
         }
 
         #[test]
+        fn a_meeting_goes_on_after_a_frame_the_engine_fails_on() {
+            use crate::engine::EngineError;
+            use crate::test_helpers::fixtures::sample_segment;
+            let engine = MockEngine::new()
+                .with_transcribe_response(Err(EngineError::InferenceError("lost".into())), 1)
+                .with_transcribe_response(Ok(vec![sample_segment("on se voit", 0.0, 1.0)]), 1)
+                .with_flush_response(Ok(vec![sample_segment("mardi", 2.0, 3.0)]));
+            let heard = words_of_a_meeting(engine, end_of_the_meeting_audio);
+            assert_eq!(heard, ["on se voit", "mardi"]);
+        }
+
+        #[test]
         fn a_meeting_ends_well_even_if_the_end_of_its_audio_is_lost() {
             use crate::test_helpers::fixtures::sample_segment;
             let ends: [fn(&Fixture); 2] = [
