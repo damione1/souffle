@@ -13,7 +13,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 use std::sync::Mutex;
 use std::sync::OnceLock;
-use std::sync::atomic::{AtomicU8, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
 use crossbeam_channel::{Receiver, RecvTimeoutError, Sender};
@@ -39,6 +39,9 @@ use super::idle::{
     publish_meeting_speech,
 };
 use super::{SegmentCallback, StepEndCallback};
+
+mod file;
+pub use file::{FileEvent, FileFailure, FileJob};
 
 /// Creates engines ON the actor thread. Production uses `crate::engine::create_engine`;
 /// tests inject factories that produce mock engines.
@@ -131,6 +134,10 @@ pub enum EngineCommand {
         samples: Vec<f32>,
         reply: Sender<Result<Vec<TranscriptionSegment>, String>>,
     },
+    TranscribeFile {
+        job: Box<FileJob>,
+        events: Sender<FileEvent>,
+    },
     /// Reconfigure the idle-unload timeout. `None` disables it. Fire-and-forget.
     SetUnloadTimeout(Option<Duration>),
     /// Register a live transcript correction for the active session's filter
@@ -158,6 +165,9 @@ pub struct EngineActorHandle {
     remembered_info: Arc<Mutex<Option<(TranscriptionProfile, EngineInfo)>>>,
     /// See [`EngineActorHandle::delete_engine_input_capture_after_sessions`].
     engine_input_capture: Arc<OnceLock<PathBuf>>,
+    /// Set at shutdown: a file being transcribed ends without waiting for its
+    /// caller to cancel it.
+    stopping: Arc<AtomicBool>,
 }
 
 /// A `StartSession` that has been handed to the actor but not answered yet.
@@ -232,6 +242,8 @@ impl EngineActorHandle {
         let actor_remembered_info = Arc::clone(&remembered_info);
         let engine_input_capture = Arc::new(OnceLock::new());
         let actor_engine_input_capture = Arc::clone(&engine_input_capture);
+        let stopping = Arc::new(AtomicBool::new(false));
+        let actor_stopping = Arc::clone(&stopping);
 
         let handle = std::thread::Builder::new()
             .name("engine-actor".into())
@@ -254,6 +266,7 @@ impl EngineActorHandle {
                     remembered_info: actor_remembered_info,
                     vad_engine: None,
                     engine_input_capture: actor_engine_input_capture,
+                    stopping: actor_stopping,
                 }
                 .run();
             })
@@ -265,6 +278,7 @@ impl EngineActorHandle {
             engine_info,
             remembered_info,
             engine_input_capture,
+            stopping,
         })
     }
 
@@ -409,6 +423,17 @@ impl EngineActorHandle {
         self.request(|reply| EngineCommand::StopSession { reply }, Some(timeout))
     }
 
+    /// Transcribe one audio file, loading its model first if it has to. The
+    /// events stop without `Ended` when the actor is gone.
+    pub fn transcribe_file(&self, job: FileJob) -> Receiver<FileEvent> {
+        let (events, received) = crossbeam_channel::unbounded();
+        let _ = self.cmd_tx.send(EngineCommand::TranscribeFile {
+            job: Box::new(job),
+            events,
+        });
+        received
+    }
+
     /// Feed raw samples through reset + transcribe, for diagnostics.
     pub fn debug_transcribe(&self, samples: Vec<f32>) -> Result<Vec<TranscriptionSegment>, String> {
         self.request(
@@ -437,6 +462,7 @@ impl EngineActorHandle {
             .lock()
             .map_err(|e| format!("Lock poisoned: {e}"))?;
         if let Some(handle) = guard.take() {
+            self.stopping.store(true, Ordering::Release);
             let _ = self.cmd_tx.send(EngineCommand::Shutdown);
             handle
                 .join()
@@ -490,6 +516,8 @@ struct EngineActor {
     vad_engine: Option<(PathBuf, u32, SharedVadEngine)>,
     /// Shared with [`EngineActorHandle::delete_engine_input_capture_after_sessions`].
     engine_input_capture: Arc<OnceLock<PathBuf>>,
+    /// Set by [`EngineActorHandle::shutdown`]: a file does not hold it back.
+    stopping: Arc<AtomicBool>,
 }
 
 /// Mutable filter state for an active session; rebuilt when live corrections arrive.
@@ -684,6 +712,7 @@ impl EngineActor {
                         self.idle_since = Some(Instant::now());
                     }
                 }
+                EngineCommand::TranscribeFile { job, events } => self.handle_file(*job, &events),
                 EngineCommand::SetUnloadTimeout(duration) => {
                     self.unload_timeout = duration;
                 }
@@ -720,7 +749,7 @@ impl EngineActor {
 
     fn drop_engine(&mut self) {
         if let Some(mut engine) = self.engine.take() {
-            if let Err(e) = engine.unload_model() {
+            if let Err(e) = catch_engine(|| engine.unload_model()) {
                 warn!("Engine unload failed: {e}");
             }
             drop(engine);
@@ -854,7 +883,7 @@ impl EngineActor {
         };
         engine.set_diarization(false);
         let start = Instant::now();
-        match engine.reset_state() {
+        match catch_engine(|| engine.reset_state()) {
             Ok(()) => {
                 info!(
                     duration_ms = start.elapsed().as_millis(),
@@ -863,8 +892,11 @@ impl EngineActor {
                 self.state_fresh_for = Some(false);
             }
             Err(e) => {
-                warn!("Idle pre-warm reset_state failed: {e}");
-                self.state_fresh_for = None;
+                warn!("Idle pre-warm reset_state failed, dropping the engine: {e}");
+                self.drop_engine();
+                if let Some(app) = &self.app {
+                    app.unload_idle_model();
+                }
             }
         }
     }
@@ -907,6 +939,7 @@ impl EngineActor {
 
         engine.set_diarization(diarize);
         engine.set_dictation_decoding(config.dictation);
+        engine.set_input_capture(true);
         let on_step_end = config.on_step_end;
 
         // The idle pre-warm (see `prewarm_single_stream`) keeps the engine
@@ -1902,6 +1935,10 @@ fn run_session_loop(
             Ok(EngineCommand::DebugTranscribe { reply, .. }) => {
                 let _ = reply.send(Err("Recording session active".into()));
             }
+            Ok(EngineCommand::TranscribeFile { events, .. }) => {
+                let busy = FileFailure::Engine("Recording session active".into());
+                let _ = events.send(FileEvent::Ended(Err(busy)));
+            }
             // No reply channel to report "busy" on; remember the latest
             // value and let the caller apply it once the session ends,
             // rather than silently dropping the setting change.
@@ -2388,7 +2425,7 @@ mod tests {
         }
     }
 
-    fn session_config() -> SessionConfig {
+    pub(super) fn session_config() -> SessionConfig {
         SessionConfig {
             pipeline_config: noop_filter_config(),
             dictionary_entries: vec![],
@@ -3075,6 +3112,7 @@ mod tests {
             engine_info: Arc::new(Mutex::new(None)),
             remembered_info: Arc::new(Mutex::new(None)),
             engine_input_capture: Arc::new(std::sync::OnceLock::new()),
+            stopping: Arc::default(),
         });
         let first_actor = Arc::clone(&actor);
         let first = std::thread::spawn(move || first_actor.shutdown().unwrap());
@@ -4365,6 +4403,7 @@ mod tests {
             | AppStateMachine::RecordingDictation { .. }
             | AppStateMachine::RecordingMeeting { .. }
             | AppStateMachine::Stopping { .. }
+            | AppStateMachine::TranscribingFile { .. }
             | AppStateMachine::Unloading { .. } => panic!("the failure must stay visible"),
         }
 

@@ -81,7 +81,7 @@ fn index_error(error: &rusqlite::Error) -> String {
 }
 
 impl Database {
-    /// Every meeting and dictation whose text matches `query`.
+    /// Every meeting, dictation and audio file whose text matches `query`.
     pub(super) fn search_content(
         &self,
         query: &ContentQuery,

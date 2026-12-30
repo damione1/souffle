@@ -164,6 +164,9 @@ impl From<ErrorCode> for ErrorObject {
 impl From<DictationFailure> for ErrorObject {
     fn from(failure: DictationFailure) -> Self {
         let message = match failure {
+            DictationFailure::FileTranscribing => {
+                return Self::new(ErrorCode::Busy, "Soufflé is transcribing an audio file.");
+            }
             DictationFailure::ModelMissing => "The speech model is not downloaded.",
             DictationFailure::ModelNotReady => "The speech model is not ready yet.",
             DictationFailure::ModelFailed => "The speech model failed.",

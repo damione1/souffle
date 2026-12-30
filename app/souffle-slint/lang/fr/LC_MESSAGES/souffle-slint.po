@@ -641,15 +641,15 @@ msgstr "Rechercher les transcriptions et réunions"
 msgid "home.searchPlaceholder"
 msgstr "Rechercher transcriptions et réunions"
 
-#: ui/idle_view.slint:188
+#: ui/components/settings/settings_options.slint
 msgid "home.filter.all"
 msgstr "Tout"
 
-#: ui/idle_view.slint:197
+#: ui/components/settings/settings_options.slint
 msgid "home.filter.meetings"
 msgstr "Réunions"
 
-#: ui/idle_view.slint:206
+#: ui/components/settings/settings_options.slint
 msgid "home.filter.dictations"
 msgstr "Dictées"
 
@@ -1324,6 +1324,102 @@ msgstr "Démarrer une réunion"
 #: ui/components/action_hero.slint:135
 msgid "home.actions.startMeetingHint"
 msgstr "Transcrire en direct avec l’audio système"
+
+#: ui/components/action_hero.slint
+msgid "home.actions.transcribeFile"
+msgstr "Transcrire un fichier"
+
+#: ui/components/action_hero.slint
+msgid "home.actions.transcribeFileHint"
+msgstr "Audio WAV, M4A ou MP3"
+
+#: ui/components/action_hero.slint
+msgid "home.file.progressLabel"
+msgstr "Transcription de {}, {}"
+
+#: ui/components/error_labels.slint
+msgid "home.file.running"
+msgstr "Un fichier audio est en cours de transcription. La dictée et les réunions seront de nouveau disponibles quand elle sera terminée ou annulée."
+
+#: ui/components/action_hero.slint
+msgid "home.file.ready"
+msgstr "Le texte est prêt. Cliquez pour l’afficher."
+
+#: ui/components/action_hero.slint
+msgid "home.file.readyLabel"
+msgstr "Afficher le texte de {}"
+
+#: ui/components/settings/settings_options.slint
+msgid "home.filter.files"
+msgstr "Fichiers"
+
+#: ui/components/history_filter.slint
+msgid "home.filter.label"
+msgstr "Filtrer l'historique"
+
+#: ui/components/file_transcription_dialog.slint
+msgid "file.dialog.description"
+msgstr "Le fichier est lu sur ce Mac et n’est jamais modifié. Le texte rejoint votre historique."
+
+#: ui/components/file_transcription_dialog.slint
+msgid "file.dialog.drop"
+msgstr "Déposez un fichier audio ici"
+
+#: ui/components/file_transcription_dialog.slint
+msgid "file.dialog.choose"
+msgstr "ou cliquez pour en choisir un"
+
+#: ui/components/file_transcription_dialog.slint
+msgid "file.dialog.preparing"
+msgstr "Préparation du fichier et du modèle…"
+
+#: ui/components/file_transcription_dialog.slint
+msgid "file.dialog.exclusive"
+msgstr "La dictée et les réunions sont indisponibles jusqu’à la fin. Vous pouvez fermer cette fenêtre : la progression reste visible sur l’accueil."
+
+#: ui/components/file_transcription_dialog.slint
+msgid "file.dialog.cancel"
+msgstr "Annuler la transcription"
+
+#: ui/components/file_transcription_dialog.slint
+msgid "file.dialog.cancelling"
+msgstr "Annulation…"
+
+#: ui/components/update_copy.slint
+msgid "file.wait"
+msgstr "Un fichier audio est en cours de transcription. Attendez la fin ou annulez-la."
+
+#: ui/idle_view.slint
+msgid "file.error.title"
+msgstr "Le fichier n’a pas été transcrit"
+
+#: ui/file_transcription.slint
+msgid "file.error.unreadable"
+msgstr "Ce fichier n’est pas lisible comme fichier audio. Choisissez un fichier WAV, M4A ou MP3."
+
+#: ui/file_transcription.slint
+msgid "file.error.empty"
+msgstr "Ce fichier ne contient aucun son."
+
+#: ui/file_transcription.slint
+msgid "file.error.noSpeech"
+msgstr "Aucune parole n’a été trouvée dans ce fichier."
+
+#: ui/file_transcription.slint
+msgid "file.error.noDetector"
+msgstr "La détection de la parole n’a pas pu être chargée : ce fichier n’a pas été transcrit. Redémarrez Soufflé, puis réessayez."
+
+#: ui/file_transcription.slint
+msgid "file.error.busy"
+msgstr "Une dictée, une réunion ou un changement de modèle est en cours. Réessayez quand ce sera terminé."
+
+#: ui/file_transcription.slint
+msgid "file.error.failed"
+msgstr "La transcription s’est arrêtée avant la fin du fichier. Rien n’a été ajouté à votre historique. Réessayez."
+
+#: ui/file_transcription.slint
+msgid "file.error.notSaved"
+msgstr "Le texte n’a pas pu être ajouté à votre historique. Vérifiez l’espace libre sur ce Mac, puis réessayez."
 
 #: ui/components/live_paragraph_editor.slint:11
 msgid "transcript.editor.title"
@@ -2734,7 +2830,7 @@ msgstr "Exporter les données"
 
 #: ui/components/settings/data_section.slint:127
 msgid "settings.data.exportHint"
-msgstr "Exporter réunions, dictées et journal dans un dossier."
+msgstr "Exporter réunions, dictées, transcriptions de fichiers et journal dans un dossier."
 
 #: ui/components/settings/data_section.slint:131
 msgid "settings.data.exporting"
@@ -2799,6 +2895,12 @@ msgid "settings.data.dictationCount"
 msgid_plural "settings.data.dictationCount.plural"
 msgstr[0] "{n} dictée"
 msgstr[1] "{n} dictées"
+
+#: ui/components/settings/data_section.slint
+msgid "settings.data.fileCount"
+msgid_plural "settings.data.fileCount.plural"
+msgstr[0] "{n} transcription de fichier"
+msgstr[1] "{n} transcriptions de fichiers"
 
 #: ui/components/settings/data_section.slint:93
 msgid "settings.data.audioSize"

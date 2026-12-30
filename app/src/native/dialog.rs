@@ -16,7 +16,7 @@
 use std::path::PathBuf;
 
 use objc2::MainThreadMarker;
-use objc2_app_kit::{NSAlert, NSAlertStyle, NSModalResponseOK, NSSavePanel};
+use objc2_app_kit::{NSAlert, NSAlertStyle, NSModalResponseOK, NSOpenPanel, NSSavePanel};
 use objc2_foundation::NSString;
 
 /// Show a native save panel. Returns `Ok(None)` if the user cancels.
@@ -60,6 +60,28 @@ pub fn pick_save_path(file_name: &str, extension: &str) -> Result<Option<PathBuf
         PathBuf::from(path.to_string()),
         extension,
     )))
+}
+
+/// Show a native open panel for one audio file. Returns `Ok(None)` if the
+/// user cancels.
+pub fn pick_audio_file() -> Result<Option<PathBuf>, String> {
+    let Some(mtm) = MainThreadMarker::new() else {
+        return Err("Open dialog must run on the main thread".into());
+    };
+    crate::tray::activate_app();
+
+    let panel = NSOpenPanel::openPanel(mtm);
+    // A type identifier is accepted here too, and covers every audio format.
+    #[allow(deprecated)]
+    panel.setAllowedFileTypes(Some(&objc2_foundation::NSArray::from_slice(&[
+        NSString::from_str("public.audio").as_ref(),
+    ])));
+    if panel.runModal() != NSModalResponseOK {
+        return Ok(None);
+    }
+    let path = panel.URL().and_then(|url| url.path());
+    path.map(|path| Some(PathBuf::from(path.to_string())))
+        .ok_or_else(|| "Open panel returned no file path".into())
 }
 
 /// Show a critical alert and wait until its only button is pressed. Works

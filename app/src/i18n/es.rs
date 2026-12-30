@@ -44,6 +44,7 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
         model_missing: "Sin modelo, descarga uno en Ajustes",
         model_not_ready: "El modelo aún no está listo, reinténtalo enseguida",
         model_failed: "Error del modelo, reinténtalo desde Ajustes",
+        file_transcribing: "Se está transcribiendo un archivo, espera al final",
         microphone_denied: "Sin acceso al micrófono, abre Soufflé",
         microphone_unavailable: "El micrófono no responde, dictado detenido",
         dictation_failed: "No se pudo iniciar el dictado, reinténtalo",
@@ -68,6 +69,7 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
     notifications: NotificationStrings {
         meeting_starts_soon: "Empieza en {minutes} min. Abre Soufflé para transcribir la reunión.",
         meeting_started: "La reunión ha empezado y el micrófono está en uso. ¿Iniciar la grabación?",
+        meeting_started_during_file: "La reunión ha empezado, pero se está transcribiendo un archivo de audio. Cancela la transcripción en Soufflé para grabar.",
         meeting_silent: Notice {
             title: "La reunión parece haber terminado",
             body: "No se detecta voz desde hace un rato. La grabación se detendrá pronto.",
@@ -75,6 +77,10 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
         meeting_too_long: Notice {
             title: "Duración máxima alcanzada",
             body: "La grabación de la reunión alcanzó la duración máxima y se está deteniendo.",
+        },
+        dictation_during_file: Notice {
+            title: "El dictado no ha empezado",
+            body: "Se está transcribiendo un archivo de audio. Cancela la transcripción en Soufflé para dictar.",
         },
         paste_not_allowed: Notice {
             title: "Copiado. Pulsa ⌘V",

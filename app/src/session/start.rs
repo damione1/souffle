@@ -117,8 +117,9 @@ pub(crate) async fn launch_meeting(
     let pipeline_state = Arc::clone(state);
     let acc = Arc::clone(&state.meeting_accumulator);
     state.compression.recording_started();
-    state.capture_start.begin(session_id);
+    let begun = begin_capture(state, session_id);
     let res = crate::async_runtime::spawn_blocking(move || {
+        begun?;
         start_pipeline_blocking(
             &pipeline_state.engine_actor,
             &pipeline_state.audio_cmd_sender,
@@ -172,6 +173,16 @@ pub(crate) async fn launch_meeting(
     }
 
     Ok(session_id)
+}
+
+/// Opens the capture start gate for `session_id`. A file that took the machine
+/// since the caller looked keeps it: past the gate, none can.
+pub(crate) fn begin_capture(state: &AppState, session_id: u64) -> Result<(), String> {
+    state.capture_start.begin(session_id);
+    state
+        .current_machine_state()
+        .and_then(|machine| crate::commands::refuse_during_file(&machine))
+        .inspect_err(|_| state.capture_start.abandon(session_id))
 }
 
 pub(crate) fn next_audio_session_id(state: &AppState) -> Result<u64, String> {

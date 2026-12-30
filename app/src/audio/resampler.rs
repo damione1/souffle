@@ -52,6 +52,13 @@ impl Resampler {
         }
     }
 
+    /// How far what comes out lags behind what went in, in output samples.
+    pub fn delay(&self) -> usize {
+        self.resampler
+            .as_ref()
+            .map_or(0, RubatoResampler::output_delay)
+    }
+
     /// Convert interleaved multi-channel samples to mono 24kHz f32 with gain
     pub fn process(&mut self, input: &[f32]) -> Vec<f32> {
         // Step 1: downmix to mono
@@ -138,6 +145,17 @@ impl Resampler {
             }
         }
         output
+    }
+
+    /// Like [`Self::flush`], followed by what the resampler still holds back
+    /// because of its delay.
+    pub fn drain(&mut self) -> Vec<f32> {
+        let mut tail = self.flush();
+        if let Some(resampler) = &self.resampler {
+            self.input_buffer = vec![0.0; resampler.input_frames_next()];
+            tail.extend(self.flush());
+        }
+        tail
     }
 }
 

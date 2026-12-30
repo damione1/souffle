@@ -1,5 +1,5 @@
 import { AppText, AppTextInput, Typography, TypographyStyle } from "@typography";
-import { AlertSeverity, ChipAppearance, CivilDateView, ControlSize, KitChipButton, KitPagination, KitScrollArea, KitSearchField, KitThemeContext, Ownership } from "@kit";
+import { AlertSeverity, CivilDateView, ControlSize, KitPagination, KitScrollArea, KitSearchField, KitThemeContext, Ownership } from "@kit";
 import { Theme } from "theme.slint";
 import { ActionHero } from "components/action_hero.slint";
 import { StatusBanner } from "components/status_banner.slint";
@@ -7,11 +7,13 @@ import { MicStallBanner } from "components/mic_stall_banner.slint";
 import { TimelineSection, TimelineDayGroup, UpcomingEvent } from "components/timeline_section.slint";
 import { DictationRecovery } from "components/dictation_recovery.slint";
 import { DateFilter } from "components/date_filter.slint";
+import { HistoryFilter } from "components/history_filter.slint";
 import { ErrorLabels } from "components/error_labels.slint";
-import { TimelineFilter, TimelineKind, AccessState, MicStall } from "types.slint";
+import { FileTranscriptionUi } from "file_transcription.slint";
+import { FileTranscriptionProblem, TimelineFilter, TimelineKind, AccessState, MicStall } from "types.slint";
 
 // Port of components/HomeView.svelte's idle branch. The hero, search, and
-// filter chips stay put; only the calendar + timeline list scrolls.
+// filters stay put; only the calendar + timeline list scrolls.
 export component IdleView inherits Rectangle {
     in property <string> dictation-shortcut;
     in property <bool> model-ready: true;
@@ -67,6 +69,9 @@ export component IdleView inherits Rectangle {
     callback permissions-check-requested();
     callback calendar-event-start-requested(string);
 
+    // The dialog shows its own problems while it is open.
+    private property <bool> file-problem-shown: FileTranscriptionUi.problem != FileTranscriptionProblem.none && !FileTranscriptionUi.dialog-open;
+
     // Wheel/trackpad anywhere on the page scrolls the history, like a web
     // page: history-scroll only spans the centred column, so the side
     // gutters (and the cards/search above it) used to swallow the scroll.
@@ -96,7 +101,7 @@ export component IdleView inherits Rectangle {
         spacing: KitThemeContext.current.spacing.unit * 6;
 
         if root.transcription-status-message != "" || root.mic-stall-visible || root.dictation-finalizing
-            || root.dictation-recovery-text != "" || root.meeting-status-message != "" || root.dictionary-reminder-count > 0: Rectangle {
+            || root.dictation-recovery-text != "" || root.meeting-status-message != "" || root.file-problem-shown || root.dictionary-reminder-count > 0: Rectangle {
             vertical-stretch: 0;
             height: min(notice-list.preferred-height - Theme.shadow-bleed, root.height * 0.45);
 
@@ -146,6 +151,13 @@ export component IdleView inherits Rectangle {
                         message: ErrorLabels.message(root.meeting-status-message);
                         dismissed => { root.dismiss-meeting-status(); }
                     }
+                    if root.file-problem-shown: StatusBanner {
+                        vertical-stretch: 0;
+                        severity: AlertSeverity.error;
+                        title: @tr("file.error.title");
+                        message: FileTranscriptionUi.problem-message(FileTranscriptionUi.problem);
+                        dismissed => { FileTranscriptionUi.problem = FileTranscriptionProblem.none; }
+                    }
                     if root.dictionary-reminder-count > 0: StatusBanner {
                         vertical-stretch: 0;
                         title: @tr("home.dictionaryReview.title" | "home.dictionaryReview.title.plural" % root.dictionary-reminder-count);
@@ -165,6 +177,11 @@ export component IdleView inherits Rectangle {
             actions-enabled: root.dictation-recovery-text == "" && !root.dictation-finalizing;
             dictate-requested => { root.dictate-requested(); }
             meeting-requested => { root.meeting-requested(); }
+            file-text-requested => {
+                timeline-section.dismiss-delete-confirmation();
+                history-scroll.content-y = 0px;
+                FileTranscriptionUi.text-requested();
+            }
         }
 
         if !root.timeline-is-empty || root.search-query != "": HorizontalLayout {
@@ -196,47 +213,11 @@ export component IdleView inherits Rectangle {
                 }
             }
 
-            HorizontalLayout {
-                horizontal-stretch: 0;
-                spacing: KitThemeContext.current.spacing.unit * 1.5;
-                alignment: center;
-                cross-axis-alignment: center;
-
-                KitChipButton {
-                    label: @tr("home.filter.all");
-                    appearance: ChipAppearance.solid;
-                    padding-inline: 14px;
-                    text-size: Typography.hint-emphasis.size;
-                    text-weight: Typography.hint-emphasis.weight;
-                    selected: root.kind-filter == TimelineFilter.all;
-                    activate => {
-                        timeline-section.dismiss-delete-confirmation();
-                        root.filter-changed(TimelineFilter.all);
-                    }
-                }
-                KitChipButton {
-                    label: @tr("home.filter.meetings");
-                    appearance: ChipAppearance.solid;
-                    padding-inline: 14px;
-                    text-size: Typography.hint-emphasis.size;
-                    text-weight: Typography.hint-emphasis.weight;
-                    selected: root.kind-filter == TimelineFilter.meeting;
-                    activate => {
-                        timeline-section.dismiss-delete-confirmation();
-                        root.filter-changed(TimelineFilter.meeting);
-                    }
-                }
-                KitChipButton {
-                    label: @tr("home.filter.dictations");
-                    appearance: ChipAppearance.solid;
-                    padding-inline: 14px;
-                    text-size: Typography.hint-emphasis.size;
-                    text-weight: Typography.hint-emphasis.weight;
-                    selected: root.kind-filter == TimelineFilter.dictation;
-                    activate => {
-                        timeline-section.dismiss-delete-confirmation();
-                        root.filter-changed(TimelineFilter.dictation);
-                    }
+            HistoryFilter {
+                filter: root.kind-filter;
+                filter-chosen(filter) => {
+                    timeline-section.dismiss-delete-confirmation();
+                    root.filter-changed(filter);
                 }
             }
         }
@@ -294,9 +275,9 @@ export component IdleView inherits Rectangle {
                             calendar-enabled: root.calendar-enabled;
                             calendar-permission: root.calendar-permission;
                             upcoming: root.upcoming;
-                            can-start-event: root.model-ready;
+                            can-start-event: root.model-ready && !FileTranscriptionUi.active;
                             item-opened(kind, id) => {
-                                if kind == TimelineKind.dictation {
+                                if kind != TimelineKind.meeting {
                                     root.expanded-dictation-id = root.expanded-dictation-id == id ? "" : id;
                                 } else {
                                     root.timeline-item-opened(kind, id);

@@ -44,6 +44,7 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
         model_missing: "Geen model, download er een in Instellingen",
         model_not_ready: "Het model is nog niet gereed, probeer het zo weer",
         model_failed: "Modelfout, probeer het opnieuw via Instellingen",
+        file_transcribing: "Er wordt een bestand getranscribeerd, wacht even",
         microphone_denied: "Geen microfoontoegang, open Soufflé",
         microphone_unavailable: "De microfoon reageert niet, dictaat gestopt",
         dictation_failed: "Het dictaat kon niet starten, probeer het opnieuw",
@@ -68,6 +69,7 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
     notifications: NotificationStrings {
         meeting_starts_soon: "Begint over {minutes} min. Open Soufflé om de vergadering te transcriberen.",
         meeting_started: "Je vergadering is begonnen en de microfoon is in gebruik. Opname starten?",
+        meeting_started_during_file: "Je vergadering is begonnen, maar er wordt een audiobestand getranscribeerd. Annuleer de transcriptie in Soufflé om op te nemen.",
         meeting_silent: Notice {
             title: "Vergadering lijkt afgelopen",
             body: "Al een tijdje geen spraak gedetecteerd. De opname stopt binnenkort.",
@@ -75,6 +77,10 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
         meeting_too_long: Notice {
             title: "Maximale duur bereikt",
             body: "De opname van de vergadering heeft de maximale duur bereikt en wordt gestopt.",
+        },
+        dictation_during_file: Notice {
+            title: "Dictaat niet gestart",
+            body: "Er wordt een audiobestand getranscribeerd. Annuleer de transcriptie in Soufflé om te dicteren.",
         },
         paste_not_allowed: Notice {
             title: "Gekopieerd. Druk op ⌘V",

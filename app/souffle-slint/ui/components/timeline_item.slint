@@ -25,6 +25,9 @@ export struct HistoryEntry {
     // What a dictation was heard as, when `title` is its rewrite. Empty
     // otherwise.
     original: string,
+    // What was heard in an audio file, whose `title` is its name. Empty
+    // otherwise.
+    text: string,
     // The rewrite ran out of time, so `title` is what was heard.
     rewrite-timed-out: bool,
     // The words a search matched when `title` does not show them. Empty
@@ -51,10 +54,14 @@ export component TimelineItemRow inherits Rectangle {
     property <bool> delete-blocked: root.entry.kind == TimelineKind.meeting && root.delete-permission.blocked;
     property <bool> copied: false;
     property <bool> is-dictation: root.entry.kind == TimelineKind.dictation;
+    property <bool> is-file: root.entry.kind == TimelineKind.file;
+    // Dictations and files show their whole text in place, meetings on a page.
+    property <bool> unfolds: root.is-dictation || root.is-file;
+    property <bool> unfolded: root.unfolds && root.expanded;
     property <bool> has-original: root.is-dictation && root.entry.original != "";
     property <bool> showing-original: false;
-    // An expanded dictation already shows its whole text.
-    property <bool> has-excerpt: root.entry.excerpt != "" && !(root.is-dictation && root.expanded);
+    // An unfolded row already shows its whole text.
+    property <bool> has-excerpt: root.entry.excerpt != "" && !root.unfolded;
     // A folded row always reads as what went out.
     property <string> shown-text: root.has-original && root.expanded && root.showing-original ? root.entry.original : root.entry.title;
     property <[OptionRow]> version-options: [
@@ -111,7 +118,7 @@ export component TimelineItemRow inherits Rectangle {
             spacing: 14px;
 
             VerticalLayout {
-                alignment: root.is-dictation && root.expanded ? start : center;
+                alignment: root.unfolded ? start : center;
                 horizontal-stretch: 0;
 
                 KitAvatar {
@@ -119,9 +126,9 @@ export component TimelineItemRow inherits Rectangle {
                     size: 32px;
                     bordered: false;
                     decorative: true;
-                    tone: root.is-dictation ? Tone.neutral : Tone.accent;
-                    muted: root.is-dictation;
-                    fallback-icon: root.is-dictation ? LucideFiles.file-text() : LucideAccount.users();
+                    tone: root.unfolds ? Tone.neutral : Tone.accent;
+                    muted: root.unfolds;
+                    fallback-icon: root.is-dictation ? LucideFiles.file-text() : root.is-file ? LucideFiles.file-headphone() : LucideAccount.users();
                     glyph-size: 16px;
                 }
             }
@@ -139,11 +146,11 @@ export component TimelineItemRow inherits Rectangle {
                     // second copy of the whole dictation.
                     AppText {
                         text: root.shown-text;
-                        wrap: root.is-dictation && root.expanded ? word-wrap : no-wrap;
-                        overflow: root.is-dictation && root.expanded ? clip : elide;
+                        wrap: root.unfolded ? word-wrap : no-wrap;
+                        overflow: root.unfolded ? clip : elide;
                         // A collapsed title shares the action row's visual
-                        // axis. Expanded dictations still grow downward.
-                        vertical-alignment: root.is-dictation && root.expanded ? top : center;
+                        // axis. Unfolded rows still grow downward.
+                        vertical-alignment: root.unfolded ? top : center;
                         typography: root.is-dictation ? Typography.row-title : Typography.body-emphasis;
                         color: Theme.text-primary;
                     }
@@ -153,6 +160,13 @@ export component TimelineItemRow inherits Rectangle {
                         overflow: elide;
                         typography: Typography.secondary;
                         color: Theme.text-muted;
+                    }
+
+                    if root.is-file && root.unfolded: file-text := AppText {
+                        text: root.entry.text;
+                        wrap: word-wrap;
+                        typography: Typography.body;
+                        color: Theme.text-secondary;
                     }
 
                     if root.is-dictation && root.expanded && root.entry.rewrite-timed-out: rewrite-note := AppText {
@@ -211,20 +225,20 @@ export component TimelineItemRow inherits Rectangle {
                     }
 
                     Rectangle {
-                        width: root.is-dictation ? copy-area.preferred-width + root.column-gap : 0px;
+                        width: root.unfolds ? copy-area.preferred-width + root.column-gap : 0px;
 
                         copy-area := CompactButton {
                             x: root.column-gap;
                             width: self.preferred-width;
                             height: root.control-height;
-                            visible: root.is-dictation;
-                            disabled: !root.is-dictation;
+                            visible: root.unfolds;
+                            disabled: !root.unfolds;
                             intent: ButtonIntent.quiet;
                             padding-inline: 8px;
                             text: root.copied ? @tr("history.item.copied") : @tr("history.item.copy");
                             leading-icon: LucideText.copy();
                             opacity: root.actions-visible ? 1 : 0;
-                            activated => { root.copy-requested(root.shown-text); root.copied = true; }
+                            activated => { root.copy-requested(root.is-file ? root.entry.text : root.shown-text); root.copied = true; }
                         }
                     }
 

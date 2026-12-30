@@ -224,6 +224,7 @@ fn blocked_reason(
         | AppStateMachine::Ready { .. }
         | AppStateMachine::RecordingDictation { .. }
         | AppStateMachine::RecordingMeeting { .. }
+        | AppStateMachine::TranscribingFile { .. }
         | AppStateMachine::Unloading { .. }
         | AppStateMachine::Error { .. } => None,
     };

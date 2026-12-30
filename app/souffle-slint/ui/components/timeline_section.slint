@@ -202,6 +202,7 @@ export component TimelineSection inherits VerticalLayout {
                                     accessible-name: @tr("history.timeline.start");
                                     control-size: ControlSize.compact;
                                     disabled: !root.can-start-event;
+                                    opacity: self.disabled ? Theme.disabled-opacity : 1;
                                     glyph: {stroke: LucideArrows.play().stroke, fill: LucideArrows.play().stroke, viewbox: LucideArrows.play().viewbox};
                                     activated => { root.event-start-requested(event.id); }
                                 }
@@ -328,7 +329,7 @@ export component TimelineSection inherits VerticalLayout {
                     first: entry-index == 0;
                     entry: entry;
                     is-live: entry.kind == TimelineKind.meeting && entry.id == root.live-meeting-id;
-                    expanded: entry.kind == TimelineKind.dictation && entry.id == root.expanded-dictation-id;
+                    expanded: entry.kind != TimelineKind.meeting && entry.id == root.expanded-dictation-id;
                     confirming-delete: root.confirming-delete-id == entry.id;
                     confirm-delete-requested => { root.confirming-delete-id = entry.id; }
                     confirm-delete-cancelled => { root.dismiss-delete-confirmation(); }

@@ -171,6 +171,7 @@ pub(crate) fn new_window() -> Result<MainWindow, slint::PlatformError> {
         invoke_provider_label,
         on_provider_value
     );
+    bind_options!(on_filter_options, invoke_filter_label, on_filter_value);
     bind_options!(on_tab_options, invoke_tab_label, on_tab_value);
     Ok(window)
 }

@@ -4,6 +4,7 @@ use std::time::Duration;
 use tracing::{info, warn};
 use uuid::Uuid;
 
+use super::file_transcription::{cancel_file_transcription, refuse_during_file};
 use crate::i18n::{Notice, NotificationStrings, UiLocale};
 use crate::lock_ext::MutexExt;
 use crate::pipeline::SegmentCallback;
@@ -11,8 +12,8 @@ use crate::progress::ProgressChannel;
 use crate::session::power::{SleepStop, sleep_stop};
 use crate::session::segment::{build_dictation_on_segment, persist_unflushed_segments};
 use crate::session::start::{
-    PipelineMode, capture_requirements_before_load, launch_meeting, next_audio_session_id,
-    start_dictation_loading_blocking, start_pipeline_blocking,
+    PipelineMode, begin_capture, capture_requirements_before_load, launch_meeting,
+    next_audio_session_id, start_dictation_loading_blocking, start_pipeline_blocking,
 };
 use crate::session::stop::stop_pipeline_blocking;
 use crate::settings::AppSettings;
@@ -70,6 +71,7 @@ pub async fn start_transcription(
     info!("Starting streaming transcription");
 
     let machine = state.current_machine_state()?;
+    refuse_during_file(&machine)?;
     if !machine.is_model_ready() {
         return Err("Model not loaded".into());
     }
@@ -81,7 +83,7 @@ pub async fn start_transcription(
     }
     let session_id = next_audio_session_id(&state)?;
     state.compression.recording_started();
-    begin_dictation_capture(&state, session_id);
+    begin_dictation_capture(&state, session_id)?;
     crate::pill::reset_live_text();
 
     let on_segment: SegmentCallback = build_dictation_on_segment(channel);
@@ -117,13 +119,14 @@ pub async fn start_transcription(
     Ok(())
 }
 
-fn begin_dictation_capture(state: &AppState, session_id: u64) {
-    state.capture_start.begin(session_id);
+fn begin_dictation_capture(state: &AppState, session_id: u64) -> Result<(), String> {
+    begin_capture(state, session_id)?;
     if let Some(program) = state.dictation_owner.current() {
         state
             .capture_start
             .open_only_while(session_id, program.still_wanted());
     }
+    Ok(())
 }
 
 /// The engine answered for `session_id`: `action` makes the machine record,
@@ -196,6 +199,7 @@ pub async fn start_transcription_loading_model(
     channel: ProgressChannel<crate::engine::TranscriptionSegment>,
     cancel_on_escape: bool,
 ) -> Result<(), String> {
+    refuse_during_file(&state.current_machine_state()?)?;
     let profile = crate::engine::resolve_transcription_selection(&selection)?;
     let Some(expected) = capture_requirements_before_load(&state.engine_actor, &profile) else {
         let load_state = Arc::clone(&state);
@@ -213,7 +217,7 @@ pub async fn start_transcription_loading_model(
     }
     let session_id = next_audio_session_id(&state)?;
     state.compression.recording_started();
-    begin_dictation_capture(&state, session_id);
+    begin_dictation_capture(&state, session_id)?;
     crate::pill::reset_live_text();
     // The cue means "listening": it plays when capture starts, not once the
     // model has loaded and the user is mid-sentence. Already stopped (a
@@ -307,6 +311,7 @@ pub async fn stop_transcription(state: Arc<AppState>) -> Result<DictationDrain, 
 
     // Transition to Ready even if pipeline stop failed
     let ended = state.apply_transition(StateAction::StopComplete)?;
+    state.notice_lost_engine();
     // An engine whose session died just before the stop reached it has nothing
     // left to drain, and answers that all went well.
     let session_died = matches!(ended, AppStateMachine::Error { .. });
@@ -344,6 +349,7 @@ pub async fn start_meeting_recording(
     info!("Starting meeting recording");
 
     let machine = state.current_machine_state()?;
+    refuse_during_file(&machine)?;
     if !machine.is_model_ready() {
         return Err("Model not loaded".into());
     }
@@ -412,6 +418,7 @@ pub async fn resume_meeting_recording(
     info!(meeting_id = %meeting_id, "Resuming meeting recording");
 
     let machine = state.current_machine_state()?;
+    refuse_during_file(&machine)?;
     if !machine.is_model_ready() {
         return Err("Model not loaded".into());
     }
@@ -600,6 +607,7 @@ pub async fn stop_meeting_recording(state: Arc<AppState>) -> Result<String, Stri
         if let Err(e) = state.apply_transition(StateAction::StopComplete) {
             warn!("Failed to complete stop transition: {e}");
         }
+        state.notice_lost_engine();
         if let Some(err) = pipeline_err {
             warn!("Pipeline stop failed (meeting saved anyway): {err}");
         }
@@ -675,6 +683,7 @@ pub fn finalize_recording_before_quit(state: &Arc<AppState>, budget: Duration) {
     };
 
     state.next_dictation.close();
+    cancel_file_transcription(state);
     halt_starting_capture(state);
     wait_while(&|| state.capture_start.start_in_flight());
 
@@ -713,6 +722,7 @@ pub fn finalize_recording_before_quit(state: &Arc<AppState>, budget: Duration) {
             | AppStateMachine::Loading { .. }
             | AppStateMachine::Ready { .. }
             | AppStateMachine::Stopping { .. }
+            | AppStateMachine::TranscribingFile { .. }
             | AppStateMachine::Unloading { .. }
             | AppStateMachine::Error { .. },
         ) => Ok(()),
@@ -1487,6 +1497,123 @@ mod tests {
         #[test]
         fn a_resumed_meeting_that_dies_as_the_engine_answers_is_released() {
             assert_refused_start_is_released(StartPath::ResumedMeeting);
+        }
+
+        /// The next start would load the model again.
+        #[test]
+        fn a_recording_that_ends_well_leaves_its_engine_ready() {
+            let _guard = crate::audio::capture::status_test_support::LOCK
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner());
+            let left = [
+                StartPath::Dictation,
+                StartPath::NewMeeting,
+                StartPath::ResumedMeeting,
+            ]
+            .map(|path| {
+                let fixture = Fixture::new();
+                let state = &fixture.state;
+                state.engine_actor.attach_app(Arc::clone(state));
+                fixture.start(path, || {}).unwrap();
+                let held = Arc::strong_count(state);
+                fixture
+                    .audio
+                    .send(AudioMessage::EndOfStream { session_id: 1 })
+                    .unwrap();
+                crate::async_runtime::block_on(async {
+                    let state = Arc::clone(state);
+                    match path {
+                        StartPath::Dictation | StartPath::DictationLoadingTheModel => {
+                            super::super::stop_transcription(state).await.map(|_| ())
+                        }
+                        StartPath::NewMeeting | StartPath::ResumedMeeting => {
+                            super::super::stop_meeting_recording(state)
+                                .await
+                                .map(|_| ())
+                        }
+                    }
+                })
+                .unwrap();
+                let deadline = Instant::now() + Duration::from_secs(5);
+                while Arc::strong_count(state) > held {
+                    assert!(Instant::now() < deadline, "{path:?} never stopped");
+                    std::thread::sleep(Duration::from_millis(2));
+                }
+                state.current_machine_state().unwrap().variant_name()
+            });
+            assert_eq!(left, ["ready"; 3]);
+        }
+
+        /// The engine breaks as it gets ready for the next dictation.
+        #[test]
+        fn an_engine_lost_after_a_dictation_changes_nothing_of_what_was_heard() {
+            use super::super::{DictationDrain, stop_transcription};
+            use crate::engine::EngineError;
+            use crate::engine::mock::BrokenReset;
+            let _guard = crate::audio::capture::status_test_support::LOCK
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner());
+            for (last_words, expected) in [
+                (Ok(vec![]), DictationDrain::Complete),
+                (
+                    Err(EngineError::InferenceError("lost".into())),
+                    DictationDrain::Failed,
+                ),
+            ] {
+                let engine = MockEngine::new()
+                    .with_transcribe_response(last_words, 1)
+                    .broken_from_reset(1, BrokenReset::Fails);
+                let fixture = Fixture::with_engine(engine);
+                let state = &fixture.state;
+                state.engine_actor.attach_app(Arc::clone(state));
+                fixture.start(StartPath::Dictation, || {}).unwrap();
+                fixture
+                    .audio
+                    .send(AudioMessage::Chunk(crate::audio::AudioChunk {
+                        queue_permit: None,
+                        session_id: 1,
+                        samples: vec![0.1; crate::constants::MIMI_FRAME_SIZE / 2],
+                        captured_at: Instant::now(),
+                        speaker: None,
+                    }))
+                    .unwrap();
+                fixture
+                    .audio
+                    .send(AudioMessage::EndOfStream { session_id: 1 })
+                    .unwrap();
+                let stopped = crate::async_runtime::block_on(stop_transcription(Arc::clone(state)));
+                assert_eq!(stopped, Ok(expected));
+                let deadline = Instant::now() + Duration::from_secs(5);
+                while state.current_machine_state().unwrap().variant_name() != "downloaded" {
+                    assert!(Instant::now() < deadline, "{expected:?}: still ready");
+                    std::thread::sleep(Duration::from_millis(2));
+                }
+            }
+        }
+
+        /// The start looked at the machine before the file took it.
+        #[test]
+        fn a_programs_dictation_is_refused_by_a_file_that_came_in_between() {
+            use super::super::begin_dictation_capture;
+            let fixture = Fixture::new();
+            let state = &fixture.state;
+            let (dictation, _leave) = crate::dictation_client::asked_by_a_program();
+            let owned = state.dictation_owner.start_for(dictation, || {
+                state.dictation_owner.begin();
+            });
+            assert!(owned.is_ok());
+            let profile = default_transcription_profile();
+            *state.machine.lock().unwrap() = AppStateMachine::TranscribingFile { profile };
+            assert_eq!(
+                begin_dictation_capture(state, 1),
+                Err(crate::commands::FILE_TRANSCRIPTION_RUNNING.into())
+            );
+            assert!(!state.capture_start.start_in_flight());
+
+            let profile = default_transcription_profile();
+            *state.machine.lock().unwrap() = AppStateMachine::Ready { profile };
+            assert_eq!(begin_dictation_capture(state, 2), Ok(()));
+            assert!(state.capture_start.wanted(2).is_some());
         }
 
         /// SOU-433: the engine is idle by the time the stop reaches it, and
