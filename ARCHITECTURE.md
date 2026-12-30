@@ -170,22 +170,28 @@ A helper watches for the end of the app itself (`end_with_parent`), so none outl
 
 macOS has no public way to know what another app plays, or to pause it. `media_pause` uses MediaRemote, a private framework. Since macOS 15.4 it tells ordinary apps that nothing plays, but it still answers Apple's own programs, so the pause goes through `/usr/bin/osascript` running `media_pause/holder.js`. The script is compiled into the binary, takes no argument and gets an empty environment.
 
-**If Apple closes this too**, the script fails or reads that nothing plays. No command is sent, recordings work as before, and the switches in Settings → Audio stop having an effect. The log says why each time (`Nothing plays`, `Cannot tell what plays`, `Media left playing`, `Media left paused`), and what was asked otherwise: nothing says that a player obeyed. The `private-media` cargo feature of `souffle-slint` removes the script and its switches from the app: take it out of `default`.
+**If Apple closes this too**, the script fails or reads that nothing plays. No command is sent, recordings work as before, and the switches in Settings → Audio stop having an effect. The log says why each time (`Nothing plays`, `Cannot tell what plays`, `Media left playing`, `Did not ask for the media to resume`), and what was asked otherwise: nothing says that a player obeyed. The `private-media` cargo feature of `souffle-slint` removes the script and its switches from the app: take it out of `default`.
 
 Rules that must hold:
 
 - **One owner, one way back.** Each pause is one process. It resumes the media on `resume`, and also when its input closes, which is what a crash of Soufflé does. A process that is gone holds nothing, and is not handed to the next dictation.
-- **The same item, from the first reading to the last command.** Player, title and `UniqueIdentifier` must not change, and the player is read again right before each command. An item with no title and no identifier is not paused. `ContentItemIdentifier` is no help: most players get a new one each time they publish.
+- **The same item, from the first reading to the last command.** Player, title and `UniqueIdentifier` must not change, and the player is read again right before each command. An item with no title and no identifier is not paused. `ContentItemIdentifier` is no help: an app can get a new one each time it publishes (measured on a test player).
 - **It resumes only what it paused.** Not after a command that was refused, nor when the media plays, or stands elsewhere: the person touched it. Without a position, as in a live stream, both the title and the identifier are needed.
 - **It does not outlive Soufflé.** Between two waits for the app it has five seconds, loading the framework included, after which its own `alarm` ends it.
 - **Never a toggle.** The play/pause key would start a player that was already paused.
-- **A call is never paused, nor joined by music.** The microphone is read before the pause and again before the media comes back. For a dictation, any other app on it means no command. For a meeting, the app that plays and every process on the microphone must be known, and the player must not be among them. One process that cannot be read makes the whole answer unknown.
+- **A call is never paused, nor joined by music.** The microphone is read before the pause and again before the media comes back. For a dictation, any other app on it means no command, and that rule also covers the pause it keeps from an earlier recording. For a meeting, the app that plays and every process on the microphone must be known, and the player must not be among them. One process that cannot be read makes the whole answer unknown.
 - **A meeting reads once, at its start.** What plays later may be what the person records, and a resumed meeting pauses nothing for the same reason. A start handled more than a second late pauses nothing either.
 - **Nothing comes back aloud.** Headphones that came off, or an output that cannot be read, leave the media paused.
+- **Nothing is checked before the process can act on the answer.** That takes about a second after the pause, so the last checks wait 1.5 s from it, except on a quit.
 
 Known limits:
 
 - When Soufflé crashes or is killed, the process checks the media but neither the microphone nor the headphones. A normal quit goes through the usual rules, unless the app exits first.
+- A call or an unplugged headphone goes unseen between the last checks and the resume. They are normally milliseconds apart, but longer when the player took more than half a second to pause, or on a quit within a second of the pause.
+- On a quit during a meeting, the media can come back just before the recording closes: a short burst of it may be recorded.
+- A dictation asked for in the last moments of the second, or slow to start after it waited, can find the media already back: a short burst is heard, then it is paused again.
+- A meeting that starts within a second of a very short dictation may pause nothing: giving back the first pause makes its start too late.
+- A built-in output that does not say what is plugged into it counts as the speakers. Headphones that come off are then not noticed.
 - Someone who moves the position during the second that follows the pause is not noticed: a late position from the player looks the same. Nor is someone who plays and stops again within a second of where it stood.
 - A command goes to whoever is the player at that instant, a few microseconds after it was read.
 - A player that takes more than two seconds to pause stays paused.
