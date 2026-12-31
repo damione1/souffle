@@ -31,7 +31,8 @@ extern_class!(
 );
 
 /// Below this the recognizer is guessing. Very short texts score low:
-/// "Ok, merci." reads as Italian at 0.38.
+/// "ok Thomas super weekend" is Polish at 0.16 for macOS 27, Danish at 0.22 for
+/// macOS 15.
 const CONFIDENT: f64 = 0.6;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -338,6 +339,8 @@ mod tests {
         assert_eq!(opening_word(Fr, "…"), None);
     }
 
+    /// Each macOS has its own recognizer: "Ok, merci." is Italian at 0.38 on
+    /// macOS 27 and French at 0.96 on macOS 15. These read the same on both.
     #[test]
     fn only_a_clear_french_or_english_text_is_supported() {
         for (text, language) in [
@@ -351,8 +354,8 @@ mod tests {
             ("va bene, grazie", Other),
             ("das Meeting ist am Donnerstag um drei", Other),
             ("зустріч у четвер о третій", Other),
-            ("Ok, merci.", Unsure),
-            ("non merci", Other),
+            ("merge la pull request de Thomas", Other),
+            ("ok Thomas super weekend", Unsure),
             ("review la pull request de Thomas", Unsure),
             ("la casa", Unsure),
             ("", Unsure),
