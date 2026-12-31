@@ -111,6 +111,12 @@ jobs:
           # The updater reads annotated tag notes, not the merge commit message.
           fetch-depth: 0
 
+      # This job can be run again long after the release is public.
+      - name: Stop unless the release is still a draft
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: ./scripts/ci/require-draft.sh "${GITHUB_REF_NAME}"
+
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@stable
         with:
@@ -185,6 +191,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          ./scripts/ci/require-draft.sh "${GITHUB_REF_NAME}"
           gh release upload "${GITHUB_REF_NAME}" \
             "app/target/release/bundle/dmg/Soufflé.dmg" \
             "app/target/release/bundle/updater/"*.tar.gz \

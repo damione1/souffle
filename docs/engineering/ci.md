@@ -107,6 +107,11 @@ manifest reads the annotation rather than the merge commit message. The Release
 workflow builds signed/notarized artifacts and leaves a draft: verify the DMG,
 updater signature, manifest version/URL and release notes before publishing it.
 
+Once a release is public its files never change: a new build has a new
+signature, which installed copies refuse. The `desktop` job stops when the
+release is no longer a draft, so running it again does nothing. Cut a new
+version instead.
+
 Installed copies learn about a release from two files, written and checked by
 `scripts/update_manifests.py`:
 
