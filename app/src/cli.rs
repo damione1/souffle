@@ -1,111 +1,441 @@
-//! Headless CLI mode: transcription of a WAV file, meeting compaction and
-//! summaries, the AEC diagnostic replay and the engine and model lists.
+//! The command line, by domains: `souffle dictate start`, `souffle transcribe`,
+//! `souffle meeting summarize`. Its help has to be enough to use it.
 //!
 //! Transcription drives the same engine trait
 //! (`crate::engine::TranscriptionEngine`) used by the app, on the calling
 //! thread, with no audio capture, window or speech model download. It doubles
-//! as a performance regression harness via `--repeat`. `--compact-meeting`
-//! may download the compression model.
+//! as a performance regression harness via `--repeat`. `meeting compact` may
+//! download the compression model.
 //!
-//! `try_run_headless` is called from `main` before the app boots. It must
-//! stay lenient about unrecognized arguments: macOS Finder/launchd can pass
-//! flags like `-psn_0_123456` to the binary, and those must fall through to
-//! the normal GUI launch rather than aborting the app.
+//! The binary is the app too: `try_run_headless` is called from `main` before
+//! the app boots, and [`Launch`] tells a command from an app that macOS starts.
 
+use std::io::Write;
 use std::path::{Path, PathBuf};
 
 use crate::constants::{SAMPLE_RATE_F64, SILENCE_SUFFIX_SAMPLES};
+use crate::dictation_client::command::{self, DictationCommand, OutputFormat};
+use crate::dictation_client::{AppName, ErrorCode};
 use crate::engine::{
     TranscriptionEngine, TranscriptionProfile, TranscriptionSegment, collapse_whitespace,
     fallback_transcription_profile, resolve_transcription_profile, transcription_engine_catalog,
 };
-use clap::{Parser, ValueEnum};
+use clap::error::ErrorKind;
+use clap::{Args, CommandFactory, Parser, Subcommand, ValueEnum};
 
-#[derive(Debug, Clone, Copy, ValueEnum)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
 enum CompressionOverride {
     On,
     Off,
 }
-#[derive(Debug, Clone, Copy, ValueEnum)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
 enum SummaryProviderArg {
     Auto,
     AppleIntelligence,
     Ollama,
 }
 
-#[derive(Parser, Debug, Clone)]
+const ROOT_HELP: &str = r#"A dictation, from start to end:
+  souffle dictate start   Records while someone speaks, waits until the dictation ends, then
+                          prints the text.
+  souffle dictate stop    Ends the dictation, from another terminal or program. The shortcut
+                          of Soufflé ends it too.
+  Soufflé must be open, with "Let other programs start a dictation" turned on in its
+  Settings, System, Command line. Before you run `start` in the background, read the rules in
+  `souffle dictate start --help`.
+
+More examples:
+  souffle transcribe recording.wav
+  souffle models list --json
+
+Add --help to any command to see what it needs, what it prints and its exit codes:
+  souffle dictate start --help"#;
+
+const DICTATE_HELP: &str = r#"The simplest way is to run `souffle dictate start` in the foreground. It waits until the
+dictation ends, by the shortcut of Soufflé or by `stop` from another terminal or program, then
+prints the text.
+
+`souffle dictate start --help` says what to turn on in Soufflé first, and has the rules to run
+it in the background."#;
+
+const START_HELP: &str = r#"Before the first dictation:
+  Soufflé must be open: this command never opens it.
+  In Soufflé, open Settings, System, Command line, and turn on
+  "Let other programs start a dictation". It is off by default.
+
+While it runs:
+  This command waits until the dictation ends, however long it lasts. Silence does not end
+  it. Any of these does:
+    souffle dictate stop      from another process
+    souffle dictate cancel    from another process, and the text is lost
+    the dictation shortcut of Soufflé, or its overlay
+  Ctrl+C when it runs in the foreground, or ending its process (SIGTERM), stops the recording
+  too, without a result: the text goes to the history of Soufflé.
+
+Output:
+  The text is printed here, not by `stop`: on stdout, followed by a line break and nothing
+  else. It is neither pasted nor copied. The reason of a failure goes to stderr.
+  With --json, stdout gets one JSON-RPC 2.0 message per line, and the last one holds the
+  text or the error:
+    {"jsonrpc":"2.0","method":"dictation.state","params":{"state":"recording"}}
+    {"jsonrpc":"2.0","method":"dictation.partial","params":{"confirmed":"see you","provisional":"tues"}}
+    {"jsonrpc":"2.0","id":1,"result":{"text":"See you Tuesday."}}
+
+Examples:
+  souffle dictate start
+  souffle dictate start --app "Visual Studio Code"
+
+In the background:
+  - Keep the process of `start`: its output and its exit code are the result.
+  - Send `stop` once the person has finished speaking. With --json, wait for the "recording"
+    state first: an earlier `stop` can end nothing, or cut the dictation short.
+  - `stop` ends the dictation of any program. Do not send it once `start` has ended, or after
+    its "finalizing" state. When several programs dictate, the person should end the dictation
+    with the shortcut or the overlay, since `stop` can reach the next one.
+  - If `stop` fails, end the process of `start` (SIGTERM): this ends its own dictation only."#;
+
+const STOP_HELP: &str = r#"It returns without waiting for the text, which `souffle dictate start` prints when it is ready.
+It ends the dictation of any program, not only yours, but never one started in Soufflé itself."#;
+
+const CANCEL_HELP: &str = r#"`souffle dictate start` then ends without a text, with the exit code 7.
+It only ends a dictation that `souffle dictate start` or another program started."#;
+
+const TRANSCRIBE_HELP: &str = r#"The WAV file must be mono, 16-bit PCM or 32-bit float, at any sample rate. To convert another
+file: ffmpeg -i input.m4a -ac 1 output.wav
+The speech model must already be downloaded, from Soufflé. Soufflé does not have to be open.
+Without --engine, --model and --backend, the model chosen in Soufflé is used. With any of
+them, that choice is ignored: the engine is then `cohere` unless given, and the model and the
+backend the default ones of the engine.
+
+Output, on stdout:
+  The engine and the timings, an empty line, then the text.
+  With --json, one object on one line: text, audio_seconds, engine, model, backend,
+  profile_source and runs.
+
+Examples:
+  souffle transcribe recording.wav --json
+  souffle transcribe recording.wav --engine whisper --repeat 5
+
+Exit codes:
+  0  The text was printed
+  1  Wrong command line, unknown or missing model, or unreadable file
+  2  The transcription failed"#;
+
+const MEETING_HELP: &str =
+    r#"The id of a meeting comes from the `list_meetings` tool of the Soufflé MCP server."#;
+
+const SUMMARIZE_HELP: &str = r#"Apple Intelligence, or Ollama with a model, must be ready to use.
+It waits until the summary is written. The options change this run only, not the settings of
+Soufflé. The id of a meeting comes from the `list_meetings` tool of the Soufflé MCP server.
+
+Output, on stdout:
+  The meeting with its summary, as JSON. With --json, on one line.
+
+Examples:
+  souffle meeting summarize MEETING_ID
+  souffle meeting summarize MEETING_ID --summary-provider ollama --json
+
+Exit codes:
+  0  The summary was saved
+  1  Wrong command line, unknown meeting, or the summary failed"#;
+
+const COMPACT_HELP: &str = r#"The meeting must be stopped. A compact transcript that is up to date is printed as it is.
+Otherwise it is written first, and the compression model is downloaded if it is missing
+(about 713 MB). The id of a meeting comes from the `list_meetings` tool of the Soufflé MCP
+server.
+
+Output, on stdout:
+  The compact transcript. With --json, an object that also holds model, rate, generated_at,
+  is_stale, source_sha256 and approx_tokens.
+
+Exit codes:
+  0  The compact transcript was printed
+  1  Wrong command line, unknown meeting, or the compaction failed"#;
+
+const LIST_MODELS_HELP: &str = r#"Prints one line per engine, model and backend: their ids, then "installed" or "not installed".
+With --json, an array of objects: engine, model, backend, installed.
+The ids are the values of --engine, --model and --backend of `souffle transcribe`.
+
+Exit codes:
+  0  The list was printed
+  1  Wrong command line"#;
+
+const LIST_ENGINES_HELP: &str = r#"Prints one line per engine: its id, then its name. With --json, an array of objects: id, label.
+The id is the value of --engine of `souffle transcribe`.
+
+Exit codes:
+  0  The list was printed
+  1  Wrong command line"#;
+
+/// Dictate, transcribe audio files and summarize meetings with Soufflé, on this Mac
+#[derive(Parser, Debug)]
 #[command(
     name = "souffle",
-    about = "Soufflé headless CLI: transcription, meeting compaction and summaries",
-    disable_help_subcommand = true
+    version = crate::update_check::version_label(),
+    propagate_version = true,
+    override_usage = "souffle <COMMAND>",
+    after_help = ROOT_HELP,
+    disable_help_subcommand = true,
+    arg_required_else_help = true,
+    args_conflicts_with_subcommands = true
 )]
 struct CliArgs {
-    /// Save a compact transcript for a stopped meeting, by id (downloads the compression model if missing).
-    #[arg(long, conflicts_with_all=["summarize_meeting","transcribe_file","aec_replay","list_models","list_engines"])]
-    compact_meeting: Option<String>,
-    /// Summarize a stored meeting, by id, and save the result.
-    #[arg(long, conflicts_with_all=["transcribe_file","aec_replay","list_models","list_engines"])]
-    summarize_meeting: Option<String>,
-    /// Database for --compact-meeting and --summarize-meeting only (default: SOUFFLE_DB, then the app database).
-    #[arg(long)]
-    database: Option<PathBuf>,
-    /// For this run only, turn compression of long transcripts before summarizing on or off.
-    #[arg(long, value_enum)]
-    summary_compression: Option<CompressionOverride>,
-    /// Summary model id, separate from the transcription --model.
-    #[arg(long)]
-    summary_model: Option<String>,
-    /// For this run only, the provider used to pick the summary model when --summary-model is not given.
-    #[arg(long, value_enum)]
-    summary_provider: Option<SummaryProviderArg>,
-    /// Transcribe a mono WAV file (16-bit PCM or 32-bit float) and exit. The speech model must be downloaded.
-    #[arg(long, value_name = "WAV")]
-    transcribe_file: Option<PathBuf>,
+    #[command(subcommand)]
+    action: Option<Action>,
+    #[command(flatten)]
+    published: PublishedOptions,
+}
 
-    /// Replay a lossless pre-AEC stereo diagnostic WAV (left mic, right tap).
-    /// The app records one per meeting when it is started with
-    /// SOUFFLE_AEC_DIAGNOSTIC=1 and meeting audio retention is on.
-    #[arg(long, value_name = "WAV", conflicts_with_all = ["transcribe_file", "list_models", "list_engines"])]
-    aec_replay: Option<PathBuf>,
+#[derive(Subcommand, Debug, PartialEq, Eq)]
+enum Action {
+    /// Record the microphone through Soufflé and get the text: start, stop, cancel
+    #[command(subcommand, after_help = DICTATE_HELP)]
+    Dictate(DictateAction),
+    /// Transcribe a WAV file and print the text
+    #[command(after_help = TRANSCRIBE_HELP)]
+    Transcribe(Transcription),
+    /// Work on a meeting stored in Soufflé: summarize, compact
+    #[command(subcommand, after_help = MEETING_HELP)]
+    Meeting(MeetingAction),
+    /// See the speech models and which ones are installed: list
+    #[command(subcommand)]
+    Models(ModelsAction),
+    /// See the speech engines: list
+    #[command(subcommand)]
+    Engines(EnginesAction),
+    /// A developer tool, only reached by its published option.
+    #[command(skip)]
+    ReplayAec { wav: PathBuf, json: bool },
+}
 
-    /// Override the selected transcription engine id.
-    #[arg(long)]
+#[derive(Subcommand, Debug, PartialEq, Eq)]
+enum DictateAction {
+    /// Start recording, wait until the dictation ends, then print its text
+    #[command(after_help = format!("{START_HELP}\n\n{}", command::exit_codes("The text was printed.", &ErrorCode::ALL)))]
+    Start {
+        /// Name of the app the text is for: its per-app rule sets the style of the text [default: the app in front]
+        #[arg(long, value_name = "NAME")]
+        app: Option<AppName>,
+        /// Print the states, the words heard so far and the result, as one JSON message per line
+        #[arg(long)]
+        json: bool,
+    },
+    /// End the dictation in progress and keep its text, which `start` prints
+    #[command(after_help = format!("{STOP_HELP}\n\n{}", command::exit_codes(ENDED, &ErrorCode::OF_A_REQUEST)))]
+    Stop {
+        /// Print the answer as one line of JSON, with "active": false when there was nothing to stop
+        #[arg(long)]
+        json: bool,
+    },
+    /// End the dictation in progress and drop its text
+    #[command(after_help = format!("{CANCEL_HELP}\n\n{}", command::exit_codes(ENDED, &ErrorCode::OF_A_REQUEST)))]
+    Cancel {
+        /// Print the answer as one line of JSON, with "active": false when there was nothing to cancel
+        #[arg(long)]
+        json: bool,
+    },
+}
+
+const ENDED: &str =
+    r#"Done. With no such dictation, stderr says so, or "active" is false with --json."#;
+
+#[derive(Args, Debug, PartialEq, Eq)]
+struct Transcription {
+    /// The file to transcribe
+    wav: PathBuf,
+    /// Engine id, from `souffle engines list`
+    #[arg(long, value_name = "ID")]
     engine: Option<String>,
-
-    /// Override the selected transcription model id.
-    #[arg(long)]
+    /// Model id, from `souffle models list`
+    #[arg(long, value_name = "ID")]
     model: Option<String>,
-
-    /// Override the selected transcription runtime backend id.
-    #[arg(long)]
+    /// Backend id, from `souffle models list`
+    #[arg(long, value_name = "ID")]
     backend: Option<String>,
-
-    /// Emit machine-readable JSON instead of text (--aec-replay always prints JSON).
+    /// Transcribe the file N times, to measure the speed. The model is loaded once
+    #[arg(long, value_name = "N", default_value_t = 1)]
+    repeat: u32,
+    /// Print JSON instead of text
     #[arg(long)]
     json: bool,
+}
 
-    /// Run the transcription N times to measure performance. The model is
-    /// loaded once; the engine's internal state is reset between runs.
-    #[arg(long, default_value_t = 1)]
+#[derive(Subcommand, Debug, PartialEq, Eq)]
+enum MeetingAction {
+    /// Summarize a meeting, save the summary with it and print the meeting
+    #[command(after_help = SUMMARIZE_HELP)]
+    Summarize {
+        #[command(flatten)]
+        meeting: StoredMeeting,
+        #[command(flatten)]
+        overrides: SummaryOverrides,
+    },
+    /// Save and print a shorter transcript of a stopped meeting (experimental)
+    #[command(after_help = COMPACT_HELP)]
+    Compact(StoredMeeting),
+}
+
+#[derive(Args, Debug, PartialEq, Eq)]
+struct StoredMeeting {
+    /// The id of the meeting
+    id: String,
+    /// Database to read and write [default: SOUFFLE_DB, then the one of Soufflé]
+    #[arg(long, value_name = "PATH")]
+    database: Option<PathBuf>,
+    /// Print the result as JSON on one line
+    #[arg(long)]
+    json: bool,
+}
+
+#[derive(Args, Debug, PartialEq, Eq)]
+struct SummaryOverrides {
+    /// Summary model: apple-intelligence, or the name of an Ollama model
+    #[arg(long, value_name = "ID")]
+    summary_model: Option<String>,
+    /// Provider that picks the model when --summary-model is not given
+    #[arg(long, value_enum, value_name = "PROVIDER")]
+    summary_provider: Option<SummaryProviderArg>,
+    /// Compress a long transcript before it is summarized
+    #[arg(long, value_enum, value_name = "SWITCH")]
+    summary_compression: Option<CompressionOverride>,
+}
+
+#[derive(Subcommand, Debug, PartialEq, Eq)]
+enum ModelsAction {
+    /// List every model and whether it is installed
+    #[command(after_help = LIST_MODELS_HELP)]
+    List {
+        /// Print JSON instead of text
+        #[arg(long)]
+        json: bool,
+    },
+}
+
+#[derive(Subcommand, Debug, PartialEq, Eq)]
+enum EnginesAction {
+    /// List every engine
+    #[command(after_help = LIST_ENGINES_HELP)]
+    List {
+        /// Print JSON instead of text
+        #[arg(long)]
+        json: bool,
+    },
+}
+
+impl Action {
+    fn json(&self) -> bool {
+        match self {
+            Self::Dictate(
+                DictateAction::Start { json, .. }
+                | DictateAction::Stop { json }
+                | DictateAction::Cancel { json },
+            )
+            | Self::Transcribe(Transcription { json, .. })
+            | Self::Meeting(
+                MeetingAction::Summarize {
+                    meeting: StoredMeeting { json, .. },
+                    ..
+                }
+                | MeetingAction::Compact(StoredMeeting { json, .. }),
+            )
+            | Self::Models(ModelsAction::List { json })
+            | Self::Engines(EnginesAction::List { json })
+            | Self::ReplayAec { json, .. } => *json,
+        }
+    }
+}
+
+/// The options of the versions that had no commands. Programs use them: they
+/// keep working, combinations included, and stay out of the help.
+#[derive(Args, Debug)]
+struct PublishedOptions {
+    #[arg(long, hide = true, conflicts_with_all = ["summarize_meeting", "transcribe_file", "aec_replay", "list_models", "list_engines"])]
+    compact_meeting: Option<String>,
+    #[arg(long, hide = true, conflicts_with_all = ["transcribe_file", "aec_replay", "list_models", "list_engines"])]
+    summarize_meeting: Option<String>,
+    #[arg(long, hide = true)]
+    database: Option<PathBuf>,
+    #[arg(long, hide = true, value_enum)]
+    summary_compression: Option<CompressionOverride>,
+    #[arg(long, hide = true)]
+    summary_model: Option<String>,
+    #[arg(long, hide = true, value_enum)]
+    summary_provider: Option<SummaryProviderArg>,
+    #[arg(long, hide = true, value_name = "WAV")]
+    transcribe_file: Option<PathBuf>,
+    #[arg(long, hide = true, value_name = "WAV", conflicts_with_all = ["transcribe_file", "list_models", "list_engines"])]
+    aec_replay: Option<PathBuf>,
+    #[arg(long, hide = true)]
+    engine: Option<String>,
+    #[arg(long, hide = true)]
+    model: Option<String>,
+    #[arg(long, hide = true)]
+    backend: Option<String>,
+    #[arg(long, hide = true)]
+    json: bool,
+    #[arg(long, hide = true, default_value_t = 1)]
     repeat: u32,
-
-    /// List every engine/model/backend combination and its install status, then exit.
-    #[arg(long)]
+    #[arg(long, hide = true)]
     list_models: bool,
-
-    /// List available engines and exit.
-    #[arg(long)]
+    #[arg(long, hide = true)]
     list_engines: bool,
 }
 
-impl CliArgs {
-    fn is_headless(&self) -> bool {
-        self.compact_meeting.is_some()
-            || self.summarize_meeting.is_some()
-            || self.transcribe_file.is_some()
-            || self.aec_replay.is_some()
-            || self.list_models
-            || self.list_engines
+impl PublishedOptions {
+    fn action(self) -> Option<Action> {
+        let json = self.json;
+        let database = self.database;
+        let meeting = |id| StoredMeeting { id, database, json };
+        if let Some(id) = self.compact_meeting {
+            Some(Action::Meeting(MeetingAction::Compact(meeting(id))))
+        } else if let Some(id) = self.summarize_meeting {
+            Some(Action::Meeting(MeetingAction::Summarize {
+                meeting: meeting(id),
+                overrides: SummaryOverrides {
+                    summary_model: self.summary_model,
+                    summary_provider: self.summary_provider,
+                    summary_compression: self.summary_compression,
+                },
+            }))
+        } else if let Some(wav) = self.aec_replay {
+            Some(Action::ReplayAec { wav, json })
+        } else if self.list_engines {
+            Some(Action::Engines(EnginesAction::List { json }))
+        } else if self.list_models {
+            Some(Action::Models(ModelsAction::List { json }))
+        } else {
+            self.transcribe_file.map(|wav| {
+                Action::Transcribe(Transcription {
+                    wav,
+                    engine: self.engine,
+                    model: self.model,
+                    backend: self.backend,
+                    repeat: self.repeat,
+                    json,
+                })
+            })
+        }
+    }
+}
+
+/// How this process was started.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Launch {
+    /// Through a link outside of the bundle.
+    Command,
+    /// By macOS, which uses the path in the bundle, or as a bare `cargo run`
+    /// binary.
+    App,
+}
+
+impl Launch {
+    /// `exe` is the path this process was started by: macOS does not resolve it.
+    fn by(exe: &Path) -> Self {
+        if exe.is_symlink() && crate::permissions::app_bundle_path_from_exe(exe).is_none() {
+            Self::Command
+        } else {
+            Self::App
+        }
     }
 }
 
@@ -120,45 +450,165 @@ pub fn try_run_headless() -> Option<i32> {
     if let Some(code) = crate::apple_intelligence::try_run_helper(&args) {
         return Some(code);
     }
-    dispatch(args)
+    let launch = std::env::current_exe().map_or(Launch::App, |exe| Launch::by(&exe));
+    dispatch(launch, &args)
 }
 
-/// Split out from `try_run_headless` so tests can drive it with a fixed
-/// argument vector instead of the real `std::env::args()`.
-fn dispatch(args: Vec<String>) -> Option<i32> {
-    if !has_headless_flag(&args) {
-        return None;
-    }
+#[derive(Debug, PartialEq, Eq)]
+enum Reading {
+    OpenApp,
+    Run(Action),
+    Help(String),
+    Refused { message: String, json: bool },
+}
 
-    let cli = match CliArgs::try_parse_from(&args) {
-        Ok(cli) if cli.is_headless() => cli,
-        Ok(_) => return None,
-        Err(e) => {
-            let _ = e.print();
-            return Some(if e.exit_code() == 0 { 0 } else { 1 });
+fn dispatch(launch: Launch, args: &[String]) -> Option<i32> {
+    match read(launch, args) {
+        Reading::OpenApp => None,
+        Reading::Run(action) => Some(match launch {
+            Launch::App => run(action),
+            Launch::Command => start_again_by_the_real_path(args),
+        }),
+        Reading::Help(text) => {
+            // The reader may have closed the pipe: `souffle | head -1`.
+            let _ = write!(std::io::stdout(), "{text}");
+            Some(0)
         }
-    };
-
-    Some(run(cli))
+        Reading::Refused { message, json } => Some(refuse(&message, json)),
+    }
 }
 
-/// Cheap pre-check over raw args, run before handing anything to clap. Only
-/// our own headless flags can trigger CLI parsing; every other argument shape
-/// (including whatever Finder/launchd hands the bundled binary) falls through
-/// to `None` untouched.
-fn has_headless_flag(args: &[String]) -> bool {
-    args.iter().any(|a| {
-        a == "--compact-meeting"
-            || a.starts_with("--compact-meeting=")
-            || a == "--summarize-meeting"
-            || a.starts_with("--summarize-meeting=")
-            || a == "--transcribe-file"
-            || a.starts_with("--transcribe-file=")
-            || a == "--list-models"
-            || a == "--list-engines"
-            || a == "--aec-replay"
-            || a.starts_with("--aec-replay=")
-    })
+fn refuse(message: &str, json: bool) -> i32 {
+    // Its reader may be gone while the one of stdout still waits for the answer.
+    let _ = writeln!(std::io::stderr(), "{message}");
+    if json {
+        command::report_invalid_arguments(&mut std::io::stdout())
+    } else {
+        1
+    }
+}
+
+/// Through a link, macOS does not say which bundle this is: a link to Nightly
+/// would talk to the released app, and the bundled libraries are not found. Only
+/// returns on a failure.
+fn start_again_by_the_real_path(args: &[String]) -> i32 {
+    use std::os::unix::process::CommandExt;
+    let error = match std::env::current_exe().and_then(|exe| exe.canonicalize()) {
+        Ok(binary) => std::process::Command::new(binary)
+            .args(args.iter().skip(1))
+            .exec(),
+        Err(error) => error,
+    };
+    refuse(
+        &format!("error: Soufflé cannot be started: {error}"),
+        promises_json_errors(args),
+    )
+}
+
+/// Runs nothing, so tests can read any command line.
+fn read(launch: Launch, args: &[String]) -> Reading {
+    if launch == Launch::App && !asks_for_a_command(args) {
+        return Reading::OpenApp;
+    }
+    let error = match CliArgs::try_parse_from(args) {
+        Ok(cli) => match cli.action.or_else(|| cli.published.action()) {
+            Some(action) => return Reading::Run(action),
+            None => CliArgs::command().error(ErrorKind::MissingSubcommand, "no command was given"),
+        },
+        Err(error) => error,
+    };
+    if error.kind() == ErrorKind::DisplayVersion {
+        return Reading::Help(CliArgs::command().render_version());
+    }
+    if !error.use_stderr() || error.kind() == ErrorKind::DisplayHelpOnMissingArgumentOrSubcommand {
+        return Reading::Help(error.to_string());
+    }
+    let error = error.to_string();
+    // The rest is a usage without the commands and the options to choose from.
+    let reason = ["\n\nUsage: ", "\n\nFor more information"]
+        .into_iter()
+        .fold(error.as_str(), |kept, rest| {
+            kept.split(rest).next().unwrap_or(kept)
+        });
+    Reading::Refused {
+        message: format!("{}\n\n{}", reason.trim_end(), choices_at(args).trim_end()),
+        json: promises_json_errors(args),
+    }
+}
+
+/// macOS adds arguments of its own when it starts the app, such as
+/// `-psn_0_123456`: one that is not ours never prevents it from opening.
+fn asks_for_a_command(args: &[String]) -> bool {
+    let is_ours = |arg: &String| {
+        let name = option_name(arg);
+        matches!(
+            name,
+            "-h" | "--help"
+                | "-V"
+                | "--version"
+                | "--compact-meeting"
+                | "--summarize-meeting"
+                | "--transcribe-file"
+                | "--aec-replay"
+                | "--list-models"
+                | "--list-engines"
+                | "--app"
+        ) || name.starts_with("--dictate") // Never published: refused, not opened.
+    };
+    from_the_command(args)
+        .first()
+        .is_some_and(|word| is_domain(word))
+        || args.iter().skip(1).any(is_ours)
+}
+
+fn is_domain(word: &str) -> bool {
+    CliArgs::command().find_subcommand(word).is_some()
+}
+
+fn option_name(arg: &str) -> &str {
+    arg.split_once('=').map_or(arg, |(name, _)| name)
+}
+
+/// What `args` ask for, past the options of a command typed before it. They are
+/// refused there, and the answer is about that command.
+fn from_the_command(args: &[String]) -> &[String] {
+    let mut rest = args.get(1..).unwrap_or_default();
+    loop {
+        rest = match rest {
+            [app, name, rest @ ..] if app == "--app" && !is_domain(name) => rest,
+            [option, rest @ ..] if matches!(option_name(option), "--app" | "--json") => rest,
+            _ => return rest,
+        };
+    }
+}
+
+/// What can be typed after the last command that `args` name before they go
+/// wrong.
+fn choices_at(args: &[String]) -> String {
+    let command = from_the_command(args);
+    let mut level = CliArgs::command();
+    level.build();
+    for word in command {
+        let Some(next) = level.find_subcommand(word).cloned() else {
+            break;
+        };
+        level = next;
+    }
+    let name = level.get_bin_name().unwrap_or("souffle").to_owned();
+    let mut more = format!("To know more: {name} --help");
+    if command.len() + 1 < args.len() {
+        more.insert_str(0, "Options go after the command.\n");
+    }
+    level.after_help(more).render_help().to_string()
+}
+
+/// A dictation command with `--json` ends on a JSON line whatever happens, and
+/// here clap has not read the arguments.
+fn promises_json_errors(args: &[String]) -> bool {
+    from_the_command(args)
+        .first()
+        .is_some_and(|domain| domain == "dictate")
+        && args.iter().any(|arg| option_name(arg) == "--json")
 }
 
 /// Where the resolved transcription profile came from — surfaced in output so
@@ -180,28 +630,15 @@ impl ProfileSource {
     }
 }
 
-fn run_meeting_action(cli: &CliArgs) -> i32 {
-    let result = (|| -> Result<serde_json::Value, String> {
-        use std::sync::{
-            Arc, Mutex,
-            atomic::{AtomicU32, AtomicU64},
-        };
-        let path = cli
-            .database
-            .clone()
-            .or_else(|| std::env::var_os("SOUFFLE_DB").map(PathBuf::from))
-            .unwrap_or_else(|| {
-                crate::constants::app_data_dir().join(crate::constants::DB_FILENAME)
-            });
-        let db = Arc::new(crate::db::Database::open(&path)?);
-        let mut settings = crate::settings::AppSettings::load_read_only(&db)?;
-        if let Some(value) = cli.summary_compression {
+impl SummaryOverrides {
+    fn apply(&self, settings: &mut crate::settings::AppSettings) {
+        if let Some(value) = self.summary_compression {
             settings.summary_compression_enabled = match value {
                 CompressionOverride::On => true,
                 CompressionOverride::Off => false,
             };
         }
-        if let Some(provider) = cli.summary_provider {
+        if let Some(provider) = self.summary_provider {
             settings.summary_provider = match provider {
                 SummaryProviderArg::Auto => crate::summary::SummaryProviderChoice::Auto,
                 SummaryProviderArg::AppleIntelligence => {
@@ -210,6 +647,25 @@ fn run_meeting_action(cli: &CliArgs) -> i32 {
                 SummaryProviderArg::Ollama => crate::summary::SummaryProviderChoice::Ollama,
             };
         }
+    }
+}
+
+fn run_meeting_action(action: &MeetingAction) -> i32 {
+    let (MeetingAction::Summarize { meeting, .. } | MeetingAction::Compact(meeting)) = action;
+    let result = (|| -> Result<serde_json::Value, String> {
+        use std::sync::{
+            Arc, Mutex,
+            atomic::{AtomicU32, AtomicU64},
+        };
+        let path = meeting
+            .database
+            .clone()
+            .or_else(|| std::env::var_os("SOUFFLE_DB").map(PathBuf::from))
+            .unwrap_or_else(|| {
+                crate::constants::app_data_dir().join(crate::constants::DB_FILENAME)
+            });
+        let db = Arc::new(crate::db::Database::open(&path)?);
+        let mut settings = crate::settings::AppSettings::load_read_only(&db)?;
         let (_audio, rx) = crossbeam_channel::unbounded();
         let actor = crate::pipeline::EngineActorHandle::spawn(
             rx,
@@ -225,15 +681,19 @@ fn run_meeting_action(cli: &CliArgs) -> i32 {
             Arc::new(AtomicU32::new(0)),
         ));
         crate::async_runtime::block_on(async {
-            if let Some(id) = &cli.compact_meeting {
-                let compact =
-                    crate::commands::generate_compact_transcript(state, id.clone(), false)
-                        .await
-                        .map_err(|error| error.to_string())?;
-                return serde_json::to_value(compact).map_err(|e| e.to_string());
-            }
-            let id = cli.summarize_meeting.as_ref().ok_or("No meeting action")?;
-            let model = match &cli.summary_model {
+            let id = &meeting.id;
+            let overrides = match action {
+                MeetingAction::Compact(_) => {
+                    let compact =
+                        crate::commands::generate_compact_transcript(state, id.clone(), false)
+                            .await
+                            .map_err(|error| error.to_string())?;
+                    return serde_json::to_value(compact).map_err(|e| e.to_string());
+                }
+                MeetingAction::Summarize { overrides, .. } => overrides,
+            };
+            overrides.apply(&mut settings);
+            let model = match &overrides.summary_model {
                 Some(model) => model.clone(),
                 None => {
                     let providers = crate::summary::check_providers(&settings.ollama_url).await;
@@ -256,7 +716,7 @@ fn run_meeting_action(cli: &CliArgs) -> i32 {
     })();
     match result {
         Ok(value) => {
-            if cli.json {
+            if meeting.json {
                 println!("{}", value);
             } else if let Some(text) = value.get("text").and_then(|v| v.as_str()) {
                 println!("{text}");
@@ -275,42 +735,63 @@ fn run_meeting_action(cli: &CliArgs) -> i32 {
     }
 }
 
-fn run(cli: CliArgs) -> i32 {
-    init_cli_logging(cli.json);
-    if cli.compact_meeting.is_some() || cli.summarize_meeting.is_some() {
-        return run_meeting_action(&cli);
+fn run(action: Action) -> i32 {
+    init_cli_logging(action.json());
+    match action {
+        Action::Dictate(action) => dictate(&action),
+        Action::Transcribe(transcription) => transcribe(&transcription),
+        Action::Meeting(action) => run_meeting_action(&action),
+        Action::Models(ModelsAction::List { json }) => list_models(json),
+        Action::Engines(EnginesAction::List { json }) => list_engines(json),
+        Action::ReplayAec { wav, .. } => replay_aec(&wav),
     }
-    if let Some(path) = &cli.aec_replay {
-        return match crate::audio::aec_replay::replay_file(path) {
-            Ok(metrics) => {
-                println!(
-                    "{}",
-                    serde_json::to_string_pretty(&metrics).expect("finite replay metrics")
-                );
-                0
-            }
-            Err(e) => {
-                eprintln!("AEC replay: {e}");
-                1
-            }
+}
+
+impl DictateAction {
+    fn command(&self) -> (DictationCommand<'_>, OutputFormat) {
+        let (command, json) = match self {
+            Self::Start { app, json } => (DictationCommand::Dictate(app.as_ref()), json),
+            Self::Stop { json } => (DictationCommand::Stop, json),
+            Self::Cancel { json } => (DictationCommand::Cancel, json),
         };
+        let format = if *json {
+            OutputFormat::Json
+        } else {
+            OutputFormat::Text
+        };
+        (command, format)
     }
+}
 
-    if cli.list_engines {
-        return list_engines(cli.json);
+fn dictate(action: &DictateAction) -> i32 {
+    let (command, format) = action.command();
+    command::run(
+        command,
+        format,
+        &crate::native::single_instance::socket_path(),
+        &mut std::io::stdout(),
+        &mut std::io::stderr(),
+    )
+}
+
+fn replay_aec(wav: &Path) -> i32 {
+    match crate::audio::aec_replay::replay_file(wav) {
+        Ok(metrics) => {
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&metrics).expect("finite replay metrics")
+            );
+            0
+        }
+        Err(e) => {
+            eprintln!("AEC replay: {e}");
+            1
+        }
     }
-    if cli.list_models {
-        return list_models(cli.json);
-    }
+}
 
-    let Some(wav_path) = cli.transcribe_file.clone() else {
-        eprintln!(
-            "No action requested. Use --transcribe-file, --summarize-meeting, --compact-meeting, --aec-replay, --list-models or --list-engines."
-        );
-        return 1;
-    };
-
-    let (profile, source) = match resolve_cli_profile(&cli) {
+fn transcribe(cli: &Transcription) -> i32 {
+    let (profile, source) = match resolve_cli_profile(cli) {
         Ok(v) => v,
         Err(e) => {
             eprintln!("Error: {e}");
@@ -320,13 +801,13 @@ fn run(cli: CliArgs) -> i32 {
 
     if !crate::models::model_exists(&profile) {
         eprintln!(
-            "Error: model '{} • {} • {}' is not downloaded. Download it from the app first, or run `souffle --list-models` to see what's installed.",
+            "Error: model '{} • {} • {}' is not downloaded. Download it from the app first, or run `souffle models list` to see what's installed.",
             profile.engine_label, profile.model_label, profile.backend_label
         );
         return 1;
     }
 
-    let wav = match load_wav(&wav_path) {
+    let wav = match load_wav(&cli.wav) {
         Ok(w) => w,
         Err(e) => {
             eprintln!("Error: {e}");
@@ -369,7 +850,7 @@ fn run(cli: CliArgs) -> i32 {
         }
     };
 
-    print_outcome(&cli, &profile, source, &outcome);
+    print_outcome(cli, &profile, source, &outcome);
     0
 }
 
@@ -388,7 +869,9 @@ fn init_cli_logging(quiet: bool) {
 /// Resolve the profile to run: explicit flags win outright; otherwise fall
 /// back to the user's persisted selection in `souffle.db`; if that can't be
 /// read, use the fallback profile and say so on stderr.
-fn resolve_cli_profile(cli: &CliArgs) -> Result<(TranscriptionProfile, ProfileSource), String> {
+fn resolve_cli_profile(
+    cli: &Transcription,
+) -> Result<(TranscriptionProfile, ProfileSource), String> {
     if cli.engine.is_some() || cli.model.is_some() || cli.backend.is_some() {
         let profile = resolve_transcription_profile(
             cli.engine.as_deref(),
@@ -616,7 +1099,7 @@ fn median(sorted: &[f64]) -> f64 {
 }
 
 fn print_outcome(
-    cli: &CliArgs,
+    cli: &Transcription,
     profile: &TranscriptionProfile,
     source: ProfileSource,
     outcome: &RunOutcome,
@@ -741,6 +1224,7 @@ fn list_models(json: bool) -> i32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::dictation_client::Phase;
     use crate::engine::mock::MockEngine;
 
     fn segment(text: &str) -> TranscriptionSegment {
@@ -788,77 +1272,573 @@ mod tests {
         path
     }
 
-    // ── has_headless_flag / dispatch ────────────────────────────────
+    // ── Launch / read / dispatch ────────────────────────────────────
+
+    fn args(line: &[&str]) -> Vec<String> {
+        [&["souffle"], line]
+            .concat()
+            .into_iter()
+            .map(String::from)
+            .collect()
+    }
+
+    const LAUNCHES: [Launch; 2] = [Launch::Command, Launch::App];
+
+    #[track_caller]
+    fn action(launch: Launch, line: &[&str]) -> Action {
+        match read(launch, &args(line)) {
+            Reading::Run(action) => action,
+            other @ (Reading::OpenApp | Reading::Help(_) | Reading::Refused { .. }) => {
+                panic!("{launch:?} {line:?}: {other:?}")
+            }
+        }
+    }
+
+    #[track_caller]
+    fn help(launch: Launch, line: &[&str]) -> String {
+        match read(launch, &args(line)) {
+            Reading::Help(text) => text,
+            other @ (Reading::OpenApp | Reading::Run(_) | Reading::Refused { .. }) => {
+                panic!("{launch:?} {line:?}: {other:?}")
+            }
+        }
+    }
+
+    #[track_caller]
+    fn refusal(launch: Launch, line: &[&str]) -> (String, bool) {
+        match read(launch, &args(line)) {
+            Reading::Refused { message, json } => (message, json),
+            other @ (Reading::OpenApp | Reading::Run(_) | Reading::Help(_)) => {
+                panic!("{launch:?} {line:?}: {other:?}")
+            }
+        }
+    }
+
+    /// SOU-444 AC4, AC7. The paths are those macOS gives, measured with a
+    /// bundle of our own: `open` always starts the binary in the bundle, even
+    /// through a link to the .app, and a link gives its own path.
+    #[test]
+    fn only_a_link_outside_of_a_bundle_is_a_command() {
+        use std::os::unix::fs::symlink;
+        let dir = tempfile::tempdir().unwrap();
+        // Launch Services writes the "é" in two characters.
+        for bundle in ["Soufflé.app", "Souffle\u{301} Nightly.app"] {
+            let bundle = dir.path().join(bundle);
+            let binary = bundle.join("Contents/MacOS/souffle");
+            std::fs::create_dir_all(binary.parent().unwrap()).unwrap();
+            std::fs::write(&binary, "").unwrap();
+            assert_eq!(Launch::by(&binary), Launch::App);
+
+            let bin = tempfile::tempdir().unwrap();
+            let link = bin.path().join("souffle");
+            symlink(&binary, &link).unwrap();
+            assert_eq!(Launch::by(&link), Launch::Command);
+            let other_name = bin.path().join("souffle-nightly");
+            symlink(&link, &other_name).unwrap();
+            assert_eq!(Launch::by(&other_name), Launch::Command);
+
+            let linked_app = bin.path().join("Linked.app");
+            symlink(&bundle, &linked_app).unwrap();
+            let binary = linked_app.join("Contents/MacOS/souffle");
+            assert_eq!(Launch::by(&binary), Launch::App);
+
+            // A package manager can fill a bundle with links to its store.
+            let stored = bin.path().join("Stored.app/Contents/MacOS/souffle");
+            std::fs::create_dir_all(stored.parent().unwrap()).unwrap();
+            symlink(&link, &stored).unwrap();
+            assert_eq!(Launch::by(&stored), Launch::App);
+        }
+        let built = dir.path().join("target/debug/souffle-slint");
+        std::fs::create_dir_all(built.parent().unwrap()).unwrap();
+        std::fs::write(&built, "").unwrap();
+        assert_eq!(Launch::by(&built), Launch::App);
+        assert_eq!(Launch::by(Path::new("/no/such/file")), Launch::App);
+    }
+
+    /// SOU-444 AC7.
+    #[test]
+    fn arguments_macos_adds_never_prevent_the_app_from_opening() {
+        for line in [
+            &[][..],
+            &["-psn_0_123456"],
+            &["-AppleLanguages", "(fr)"],
+            &["-NSDocumentRevisionsDebugMode", "YES"],
+            &["-ApplePersistenceIgnoreState", "YES"],
+            &["unknown"],
+            &["--unknown"],
+            &["--json"],
+            // A domain only counts in its place.
+            &["-psn_0_123456", "dictate"],
+        ] {
+            assert_eq!(read(Launch::App, &args(line)), Reading::OpenApp, "{line:?}");
+            assert_eq!(dispatch(Launch::App, &args(line)), None, "{line:?}");
+        }
+        assert_eq!(read(Launch::App, &[]), Reading::OpenApp);
+    }
+
+    /// SOU-444 AC1, AC2. Read and never run: the command would talk to the
+    /// Soufflé of whoever runs the tests.
+    #[test]
+    fn a_dictation_is_started_stopped_and_cancelled_by_its_own_commands() {
+        let app = "Herdr".parse().unwrap();
+        for launch in LAUNCHES {
+            for (line, command) in [
+                (&["dictate", "start"][..], DictationCommand::Dictate(None)),
+                (
+                    &["dictate", "start", "--app", "Herdr"],
+                    DictationCommand::Dictate(Some(&app)),
+                ),
+                (&["dictate", "stop"], DictationCommand::Stop),
+                (&["dictate", "cancel"], DictationCommand::Cancel),
+            ] {
+                for (json, format) in [
+                    (&[][..], OutputFormat::Text),
+                    (&["--json"], OutputFormat::Json),
+                ] {
+                    let action = action(launch, &[line, json].concat());
+                    assert_eq!(action.json(), format == OutputFormat::Json);
+                    assert!(!format!("{action:?}").contains("Herdr"));
+                    let Action::Dictate(action) = action else {
+                        panic!("{line:?}: {action:?}")
+                    };
+                    assert_eq!(action.command(), (command, format), "{line:?}");
+                }
+            }
+        }
+    }
+
+    /// SOU-444 AC3: what each command takes, and nothing else.
+    #[test]
+    fn an_option_is_only_taken_by_the_commands_that_use_it() {
+        let options: [(&[&str], &[&[&str]]); 11] = [
+            (&["--app", "Herdr"], &[&["dictate", "start"]]),
+            (&["--engine", "x"], &[&["transcribe", "x.wav"]]),
+            (&["--model", "x"], &[&["transcribe", "x.wav"]]),
+            (&["--backend", "x"], &[&["transcribe", "x.wav"]]),
+            (&["--repeat", "2"], &[&["transcribe", "x.wav"]]),
+            (
+                &["--summary-model", "x"],
+                &[&["meeting", "summarize", "id"]],
+            ),
+            (
+                &["--summary-provider", "ollama"],
+                &[&["meeting", "summarize", "id"]],
+            ),
+            (
+                &["--summary-compression", "on"],
+                &[&["meeting", "summarize", "id"]],
+            ),
+            (
+                &["--database", "x.db"],
+                &[
+                    &["meeting", "summarize", "id"],
+                    &["meeting", "compact", "id"],
+                ],
+            ),
+            (&["--json"], &COMMANDS),
+            (&["--aec-replay", "x.wav"], &[]),
+        ];
+        for command in COMMANDS {
+            for (option, takers) in options {
+                let line = [command, option].concat();
+                if takers.contains(&command) {
+                    action(Launch::Command, &line);
+                } else {
+                    refusal(Launch::Command, &line);
+                }
+                // The published options do not mix with the commands.
+                refusal(Launch::Command, &[option, command].concat());
+            }
+        }
+    }
+
+    const COMMANDS: [&[&str]; 8] = [
+        &["dictate", "start"],
+        &["dictate", "stop"],
+        &["dictate", "cancel"],
+        &["transcribe", "x.wav"],
+        &["meeting", "summarize", "id"],
+        &["meeting", "compact", "id"],
+        &["models", "list"],
+        &["engines", "list"],
+    ];
+
+    /// SOU-444 AC4, AC5.
+    #[test]
+    fn an_incomplete_command_lists_what_can_follow() {
+        for (line, next) in [
+            (
+                &[][..],
+                &["dictate", "transcribe", "meeting", "models", "engines"][..],
+            ),
+            (&["dictate"], &["start", "stop", "cancel"]),
+            (&["meeting"], &["summarize", "compact"]),
+            (&["models"], &["list"]),
+            (&["engines"], &["list"]),
+        ] {
+            let shown = help(Launch::Command, line);
+            for name in next {
+                let explained = shown.lines().any(|line| {
+                    line.trim_start()
+                        .strip_prefix(name)
+                        .is_some_and(|rest| rest.starts_with("  ") && rest.trim().len() > 10)
+                });
+                assert!(explained, "{name} in {shown}");
+            }
+            assert_eq!(dispatch(Launch::Command, &args(line)), Some(0));
+            assert_eq!(help(Launch::Command, &[line, &["--help"]].concat()), shown);
+            if !line.is_empty() {
+                assert_eq!(help(Launch::App, line), shown);
+            }
+        }
+    }
+
+    #[test]
+    fn help_and_version_never_open_the_app() {
+        for launch in LAUNCHES {
+            for flag in ["--help", "-h"] {
+                assert!(help(launch, &[flag]).contains("Usage: souffle <COMMAND>"));
+                for command in COMMANDS {
+                    let shown = help(launch, &[command, &[flag]].concat());
+                    let usage = format!(
+                        "Usage: souffle {}",
+                        command[..command.len().min(2)].join(" ")
+                    );
+                    let usage = usage.trim_end_matches(" x.wav");
+                    assert!(shown.contains(usage), "{shown}");
+                }
+            }
+            for flag in ["--version", "-V"] {
+                let version = format!("souffle {}\n", crate::update_check::current_version());
+                assert_eq!(help(launch, &[flag]), version);
+                assert_eq!(help(launch, &["dictate", flag]), version);
+                for command in COMMANDS {
+                    assert_eq!(help(launch, &[command, &[flag]].concat()), version);
+                }
+            }
+        }
+    }
+
+    /// SOU-444 AC6.
+    #[test]
+    fn what_a_command_does_not_know_is_refused_with_what_to_type() {
+        for (line, wrong, next) in [
+            (&["unknown"][..], "'unknown'", "  dictate "),
+            (&["--unknown"], "'--unknown'", "  dictate "),
+            (&["-psn_0_123456"], "'-p'", "  dictate "),
+            (&["--json"], "no command", "  dictate "),
+            (&["dictate", "unknown"], "'unknown'", "  start "),
+            (
+                &["dictate", "start", "--unknown"],
+                "'--unknown'",
+                "--app <NAME>",
+            ),
+            (&["dictate", "stop", "--app", "Herdr"], "'--app'", "--json"),
+            (&["transcribe"], "<WAV>", "--engine <ID>"),
+            (&["meeting", "summarize"], "<ID>", "--summary-model <ID>"),
+            (&["models", "lits"], "'list'", "  list "),
+        ] {
+            let (message, json) = refusal(Launch::Command, line);
+            assert!(message.starts_with("error: "), "{message}");
+            assert!(message.contains(wrong), "{line:?}: {message}");
+            assert!(message.contains(next), "{line:?}: {message}");
+            assert_eq!(message.matches("Usage: ").count(), 1, "{message}");
+            assert_eq!(message.matches("--help").count(), 2, "{message}");
+            assert!(!json);
+            assert_eq!(dispatch(Launch::Command, &args(line)), Some(1), "{line:?}");
+        }
+    }
+
+    /// SOU-433: with `--json`, a dictation command ends on a JSON line whatever
+    /// happens.
+    #[test]
+    fn a_wrong_dictation_command_with_json_is_answered_in_json() {
+        let too_long = format!("--app={}", "a".repeat(101));
+        for launch in LAUNCHES {
+            for line in [
+                &["dictate", "--json"][..],
+                &["dictate", "unknown", "--json"],
+                &["dictate", "--json", "start"],
+                &["dictate", "stop", "--json", "--app", "Herdr"],
+                &["dictate", "start", "--json", "--app"],
+                &["dictate", "start", "--json", "--app="],
+                &["dictate", "start", "--json", &too_long],
+                &["dictate", "stop", "--json=true"],
+                &["--json", "dictate", "stop"],
+                &["--json=true", "dictate", "stop"],
+                &["--json", "--app=Mail", "dictate", "start"],
+                &["--app", "Mail", "dictate", "start", "--json"],
+                &["--app", "dictate", "start", "--json"],
+            ] {
+                assert!(refusal(launch, line).1, "{line:?}");
+                assert_eq!(dispatch(launch, &args(line)), Some(1), "{line:?}");
+                let text: Vec<_> = line
+                    .iter()
+                    .copied()
+                    .filter(|arg| !arg.starts_with("--json"))
+                    .collect();
+                if ![
+                    &["dictate"][..],
+                    &["dictate", "start"],
+                    &["dictate", "stop"],
+                ]
+                .contains(&text.as_slice())
+                {
+                    assert!(!refusal(launch, &text).1, "{text:?}");
+                }
+            }
+            assert!(!refusal(launch, &["models", "list", "--json", "x"]).1);
+            assert!(!refusal(launch, &["transcribe", "dictate", "--json", "x"]).1);
+        }
+    }
+
+    /// SOU-444 AC6: by the path in the bundle, the app does not open either.
+    #[test]
+    fn an_option_typed_before_its_command_is_refused_with_what_to_type() {
+        for launch in LAUNCHES {
+            for (line, usage) in [
+                (
+                    &["--json", "dictate", "cancel", "--help"][..],
+                    "souffle dictate cancel [OPTIONS]",
+                ),
+                (&["--app", "Mail"], "souffle <COMMAND>"),
+                (&["--app", "--list-models"], "souffle <COMMAND>"),
+            ] {
+                let (message, _) = refusal(launch, line);
+                assert!(message.starts_with("error: "), "{message}");
+                assert!(message.contains("\nOptions go after the command.\n"));
+                // Whoever copies a line of it only gets a help.
+                let commands: Vec<_> = message
+                    .lines()
+                    .filter(|line| line.contains("souffle "))
+                    .collect();
+                let name = usage.rsplit_once(' ').unwrap().0;
+                assert_eq!(
+                    commands,
+                    [
+                        format!("Usage: {usage}"),
+                        format!("To know more: {name} --help")
+                    ]
+                );
+            }
+        }
+    }
+
+    /// SOU-444 AC10: never published, so refused rather than kept.
+    #[test]
+    fn the_dictation_options_that_were_never_published_are_refused() {
+        for launch in LAUNCHES {
+            for ending in ["", "-stop", "-cancel", "=x"] {
+                let option = format!("--dictate{ending}");
+                for line in [&[option.as_str()][..], &["--json", &option]] {
+                    let (message, _) = refusal(launch, line);
+                    assert!(message.contains("  dictate "), "{message}");
+                    assert_eq!(dispatch(launch, &args(line)), Some(1), "{line:?}");
+                }
+            }
+        }
+    }
+
+    /// SOU-444 AC9: the help is all that a program or a person has.
+    #[test]
+    fn the_help_of_a_dictation_is_enough_to_run_one() {
+        let start = help(Launch::Command, &["dictate", "start", "--help"]);
+        let labels = include_str!("../souffle-slint/lang/en/LC_MESSAGES/souffle-slint.po");
+        let label = "Let other programs start a dictation";
+        assert!(labels.contains(&format!("msgstr \"{label}\"")));
+        assert!(labels.contains("msgstr \"COMMAND LINE\""));
+        for said in [
+            "waits until the dictation ends",
+            "printed here, not by `stop`",
+            "souffle dictate stop",
+            "Settings, System, Command line",
+            label,
+            "\n  0  ",
+            "\n  6  Soufflé is already recording, or transcribing",
+        ] {
+            assert!(start.contains(said), "{said}: {start}");
+        }
+        let rules = start.split_whitespace().collect::<Vec<_>>().join(" ");
+        let sent = |state| serde_json::to_string(&state).unwrap();
+        for rule in [
+            "Keep the process of `start`: its output and its exit code are the result.".into(),
+            format!(
+                "With --json, wait for the {} state first: an earlier `stop` can end nothing, or cut the dictation short.",
+                sent(Phase::Recording)
+            ),
+            format!(
+                "ends the dictation of any program. Do not send it once `start` has ended, or after its {} state.",
+                sent(Phase::Finalizing)
+            ),
+            "When several programs dictate, the person should end the dictation with the shortcut or the overlay".into(),
+            "If `stop` fails, end the process of `start` (SIGTERM)".into(),
+        ] {
+            assert!(rules.contains(&rule), "{rule}: {start}");
+        }
+        let stop = help(Launch::Command, &["dictate", "stop", "--help"]);
+        assert!(stop.contains("ends the dictation of any program"), "{stop}");
+        for code in ErrorCode::ALL {
+            let line = format!("\n  {}  ", code.exit_status());
+            assert!(start.contains(&line), "{code:?}: {start}");
+        }
+        let root = help(Launch::Command, &[]);
+        for said in [
+            "souffle dictate start",
+            "souffle dictate stop",
+            "Settings, System, Command line",
+            label,
+        ] {
+            assert!(root.contains(said), "{said}: {root}");
+        }
+    }
+
+    /// SOU-444 AC8: they do what the commands do, and the help is silent on them.
+    #[test]
+    fn the_published_options_still_run_the_same_actions() {
+        for (published, command) in [
+            (&["--list-engines"][..], &["engines", "list"][..]),
+            (&["--list-models", "--json"], &["models", "list", "--json"]),
+            (&["--transcribe-file=x.wav"], &["transcribe", "x.wav"]),
+            (
+                &[
+                    "--json",
+                    "--transcribe-file",
+                    "x.wav",
+                    "--engine",
+                    "e",
+                    "--model",
+                    "m",
+                    "--backend",
+                    "b",
+                    "--repeat",
+                    "3",
+                ],
+                &[
+                    "transcribe",
+                    "x.wav",
+                    "--engine",
+                    "e",
+                    "--model",
+                    "m",
+                    "--backend",
+                    "b",
+                    "--repeat",
+                    "3",
+                    "--json",
+                ],
+            ),
+            (
+                &["--compact-meeting", "id", "--database", "x.db", "--json"],
+                &["meeting", "compact", "id", "--database", "x.db", "--json"],
+            ),
+            (
+                &[
+                    "--summarize-meeting",
+                    "id",
+                    "--summary-model",
+                    "m",
+                    "--summary-provider",
+                    "auto",
+                    "--summary-compression",
+                    "off",
+                    "--database",
+                    "x.db",
+                ],
+                &[
+                    "meeting",
+                    "summarize",
+                    "id",
+                    "--summary-model",
+                    "m",
+                    "--summary-provider",
+                    "auto",
+                    "--summary-compression",
+                    "off",
+                    "--database",
+                    "x.db",
+                ],
+            ),
+            // Without effect on the action, they were never refused.
+            (
+                &["--list-models", "--repeat", "2", "--database", "x.db"],
+                &["models", "list"],
+            ),
+            // Together, one wins.
+            (&["--list-models", "--list-engines"], &["engines", "list"]),
+            (
+                &["--transcribe-file", "x.wav", "--list-models"],
+                &["models", "list"],
+            ),
+            (
+                &["--transcribe-file", "x.wav", "--list-engines"],
+                &["engines", "list"],
+            ),
+        ] {
+            for launch in LAUNCHES {
+                assert_eq!(action(launch, published), action(launch, command));
+            }
+        }
+        for command in [
+            &[][..],
+            &["dictate"],
+            &["dictate", "start"],
+            &["transcribe"],
+            &["meeting"],
+        ] {
+            let shown = help(Launch::Command, &[command, &["--help"]].concat());
+            for published in [
+                "--compact",
+                "--summarize",
+                "--transcribe-file",
+                "--aec",
+                "--list",
+                "--dictate",
+            ] {
+                assert!(!shown.contains(published), "{published}: {shown}");
+            }
+        }
+    }
+
+    #[test]
+    fn published_actions_that_exclude_each_other_are_still_refused() {
+        let meeting = [
+            &["--compact-meeting", "id"][..],
+            &["--summarize-meeting", "id"],
+        ];
+        let replay = &["--aec-replay", "x.wav"][..];
+        let others = [
+            &["--transcribe-file", "y.wav"][..],
+            &["--list-models"],
+            &["--list-engines"],
+        ];
+        let mut pairs = vec![
+            (meeting[0], meeting[1]),
+            (meeting[0], replay),
+            (meeting[1], replay),
+        ];
+        for other in others {
+            pairs.extend([meeting[0], meeting[1], replay].map(|action| (action, other)));
+        }
+        for launch in LAUNCHES {
+            for json in [false, true] {
+                let option = if json { &["--json"][..] } else { &[] };
+                let wav = "x.wav".into();
+                assert_eq!(
+                    action(launch, &[replay, option].concat()),
+                    Action::ReplayAec { wav, json }
+                );
+            }
+            for (one, other) in &pairs {
+                refusal(launch, &[*one, *other].concat());
+                refusal(launch, &[*other, *one].concat());
+            }
+        }
+    }
 
     #[test]
     fn aec_replay_flag_dispatches_without_loading_models_or_settings() {
-        let args = vec!["souffle".into(), "--aec-replay=/missing/pre-aec.wav".into()];
-        assert!(has_headless_flag(&args));
-        assert_eq!(dispatch(args), Some(1));
-        assert!(
-            CliArgs::try_parse_from([
-                "souffle",
-                "--aec-replay",
-                "x.wav",
-                "--transcribe-file",
-                "y.wav"
-            ])
-            .is_err()
-        );
-    }
-
-    #[test]
-    fn has_headless_flag_detects_transcribe_file() {
-        let args = vec![
-            "souffle".to_string(),
-            "--transcribe-file".to_string(),
-            "x.wav".to_string(),
-        ];
-        assert!(has_headless_flag(&args));
-    }
-
-    #[test]
-    fn has_headless_flag_detects_equals_form() {
-        let args = vec!["souffle".to_string(), "--transcribe-file=x.wav".to_string()];
-        assert!(has_headless_flag(&args));
-    }
-
-    #[test]
-    fn has_headless_flag_detects_list_models() {
-        let args = vec!["souffle".to_string(), "--list-models".to_string()];
-        assert!(has_headless_flag(&args));
-    }
-
-    #[test]
-    fn has_headless_flag_detects_list_engines() {
-        let args = vec!["souffle".to_string(), "--list-engines".to_string()];
-        assert!(has_headless_flag(&args));
-    }
-
-    #[test]
-    fn has_headless_flag_false_for_normal_launch() {
-        let args = vec!["souffle".to_string()];
-        assert!(!has_headless_flag(&args));
-    }
-
-    #[test]
-    fn has_headless_flag_false_for_finder_psn_arg() {
-        // macOS Finder/launchd can pass a process-serial-number arg; this must
-        // never be mistaken for a headless request.
-        let args = vec!["souffle".to_string(), "-psn_0_123456".to_string()];
-        assert!(!has_headless_flag(&args));
-    }
-
-    #[test]
-    fn dispatch_returns_none_without_headless_flag() {
-        let args = vec!["souffle".to_string(), "-psn_0_123456".to_string()];
-        assert_eq!(dispatch(args), None);
-    }
-
-    #[test]
-    fn dispatch_returns_none_for_bare_launch() {
-        let args = vec!["souffle".to_string()];
-        assert_eq!(dispatch(args), None);
+        let line = args(&["--aec-replay=/missing/pre-aec.wav"]);
+        assert_eq!(dispatch(Launch::App, &line), Some(1));
     }
 
     // ── CliArgs parsing ─────────────────────────────────────────────
@@ -866,25 +1846,24 @@ mod tests {
     // SOU-371 AC4
     #[test]
     fn flags_without_an_engine_use_the_default_one() {
-        let cli = CliArgs::try_parse_from([
-            "souffle",
-            "--transcribe-file",
-            "in.wav",
-            "--backend",
-            "onnx-ort",
-        ])
-        .unwrap();
-        let (profile, source) = resolve_cli_profile(&cli).unwrap();
+        let Action::Transcribe(transcription) = action(
+            Launch::Command,
+            &["transcribe", "in.wav", "--backend", "onnx-ort"],
+        ) else {
+            panic!("a transcription")
+        };
+        let (profile, source) = resolve_cli_profile(&transcription).unwrap();
         assert_eq!(profile, crate::engine::default_transcription_profile());
         assert_eq!(profile.engine_id, "cohere");
+        let help = help(Launch::Command, &["transcribe", "--help"]);
+        assert!(help.contains(&format!("`{}` unless given", profile.engine_id)));
         assert_eq!(source.as_str(), "flags");
     }
 
     #[test]
-    fn parses_transcribe_file_with_overrides() {
-        let args = [
-            "souffle",
-            "--transcribe-file",
+    fn a_transcription_reads_its_options() {
+        let line = [
+            "transcribe",
             "in.wav",
             "--engine",
             "whisper",
@@ -892,66 +1871,28 @@ mod tests {
             "turbo",
             "--backend",
             "whisper-rs",
-            "--json",
-            "--repeat",
-            "3",
         ];
-        let cli = CliArgs::try_parse_from(args).unwrap();
-        assert_eq!(cli.transcribe_file, Some(PathBuf::from("in.wav")));
-        assert_eq!(cli.engine.as_deref(), Some("whisper"));
-        assert_eq!(cli.model.as_deref(), Some("turbo"));
-        assert_eq!(cli.backend.as_deref(), Some("whisper-rs"));
-        assert!(cli.json);
-        assert_eq!(cli.repeat, 3);
-        assert!(cli.is_headless());
-    }
-
-    #[test]
-    fn repeat_defaults_to_one() {
-        let cli = CliArgs::try_parse_from(["souffle", "--transcribe-file", "in.wav"]).unwrap();
-        assert_eq!(cli.repeat, 1);
-    }
-
-    #[test]
-    fn list_models_flag_is_headless() {
-        let cli = CliArgs::try_parse_from(["souffle", "--list-models"]).unwrap();
-        assert!(cli.is_headless());
-    }
-
-    #[test]
-    fn plain_parse_without_flags_is_not_headless() {
-        let cli = CliArgs::try_parse_from(["souffle"]).unwrap();
-        assert!(!cli.is_headless());
-    }
-
-    #[test]
-    fn compression_cli_actions_parse_overrides_without_stealing_finder_launch() {
-        let args = [
-            "souffle",
-            "--compact-meeting",
-            "fixture",
-            "--database",
-            "/tmp/fixture.db",
-            "--json",
-        ];
-        let cli = CliArgs::try_parse_from(args).unwrap();
-        assert!(cli.is_headless());
-        assert_eq!(cli.compact_meeting.as_deref(), Some("fixture"));
-        assert!(has_headless_flag(
-            &args.iter().map(|s| s.to_string()).collect::<Vec<_>>()
-        ));
-        assert!(
-            CliArgs::try_parse_from([
-                "souffle",
-                "--summarize-meeting",
+        let expected = Transcription {
+            wav: "in.wav".into(),
+            engine: Some("whisper".into()),
+            model: Some("turbo".into()),
+            backend: Some("whisper-rs".into()),
+            repeat: 1,
+            json: false,
+        };
+        assert_eq!(action(Launch::Command, &line), Action::Transcribe(expected));
+        refusal(
+            Launch::Command,
+            &[
+                "meeting",
+                "summarize",
                 "m",
                 "--summary-compression",
-                "maybe"
-            ])
-            .is_err()
+                "maybe",
+            ],
         );
-        assert!(!has_headless_flag(&["souffle".into(), "-psn_0_1".into()]));
     }
+
     // ── WAV loading ─────────────────────────────────────────────────
 
     #[test]

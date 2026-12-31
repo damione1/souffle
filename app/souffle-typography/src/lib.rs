@@ -248,7 +248,6 @@ pub const STYLES: &[TextStyle] = &[
     TextStyle::new("secondary", 12., Weight::Regular, 0.),
     TextStyle::new("secondary-emphasis", 12., Weight::SemiBold, 0.),
     TextStyle::new("hint", 12.5, Weight::Regular, 0.),
-    TextStyle::new("hint-emphasis", 12.5, Weight::SemiBold, 0.),
     TextStyle::new("content", 13., Weight::Regular, 0.),
     TextStyle::new("label", 13., Weight::Medium, 0.),
     TextStyle::new("section", 13., Weight::SemiBold, 0.),

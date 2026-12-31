@@ -20,6 +20,10 @@ path = "src/main.rs"
 workspace = true
 
 [features]
+default = ["private-media"]
+# Take it out of `default`, or build with `--no-default-features`, for an app
+# that does not contain the media pause at all.
+private-media = ["souffle_lib/private-media"]
 experimental-native-aec = ["souffle_lib/experimental-native-aec"]
 
 [dependencies]
@@ -50,7 +54,7 @@ slint-kit = "=0.10.1"
 # Same grapheme segmentation Slint's `character-count` uses; the live
 # transcript selection indexes characters with it.
 unicode-segmentation = "1"
-souffle_lib = { path = "..", package = "souffle" }
+souffle_lib = { path = "..", package = "souffle", default-features = false, features = ["private-tcc"] }
 # SOU-137: the paragraph grouper and its pause threshold, declared once for
 # the export, the summary, this UI and the MCP sidecar.
 souffle-schema = { path = "../souffle-schema" }
@@ -101,7 +105,7 @@ souffle-typography = { path = "../souffle-typography" }
 slint-kit-build = "=0.10.1"
 
 [dev-dependencies]
-souffle_lib = { path = "..", package = "souffle", features = ["test-support"] }
+souffle_lib = { path = "..", package = "souffle", default-features = false, features = ["test-support"] }
 tempfile = "3"
 # Captures the interface's own log lines through the real level filter.
 tracing-subscriber = { version = "0.3", default-features = false, features = ["env-filter", "fmt"] }

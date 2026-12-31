@@ -100,18 +100,29 @@ impl Platform for TestPlatform {
 
 thread_local!(static CLOCK: std::cell::Cell<u64> = const { std::cell::Cell::new(0) });
 
-fn settle() {
+pub(crate) fn settle() {
     let window = TEST_WINDOW
         .with(|slot| slot.borrow().clone())
         .expect("no test window");
     for _ in 0..8 {
         CLOCK.with(|clock| clock.set(clock.get() + 100));
-        while let Some(event) = EVENTS.with(|events| events.1.try_recv().ok()) {
-            event();
-        }
-        slint::platform::update_timers_and_animations();
+        run_events();
         crate::test_frames::draw(&window);
     }
+}
+
+/// Runs what waits for the event loop, at the time it is for the window.
+pub(crate) fn run_events() {
+    while let Some(event) = EVENTS.with(|events| events.1.try_recv().ok()) {
+        event();
+    }
+    slint::platform::update_timers_and_animations();
+}
+
+/// Lets `time` pass for the timers of the window.
+pub(crate) fn elapse(time: std::time::Duration) {
+    CLOCK.with(|clock| clock.set(clock.get() + time.as_millis() as u64));
+    settle();
 }
 
 pub(crate) fn main_window() -> MainWindow {
@@ -130,7 +141,11 @@ pub(crate) fn main_window() -> MainWindow {
     window
 }
 
-fn labelled(window: &MainWindow, role: AccessibleRole, labels: &[&str]) -> ElementHandle {
+pub(crate) fn labelled(
+    window: &MainWindow,
+    role: AccessibleRole,
+    labels: &[&str],
+) -> ElementHandle {
     window
         .root_element()
         .query_descendants()
@@ -157,7 +172,13 @@ fn centre(element: &ElementHandle) -> LogicalPosition {
     LogicalPosition::new(origin.x + size.width / 2., origin.y + size.height / 2.)
 }
 
-fn click(window: &MainWindow, element: &ElementHandle) {
+pub(crate) fn click(window: &MainWindow, element: &ElementHandle) {
+    tap(window, element);
+    settle();
+}
+
+/// A click after which no time passes.
+pub(crate) fn tap(window: &MainWindow, element: &ElementHandle) {
     let position = centre(element);
     for event in [
         WindowEvent::PointerMoved { position },
@@ -172,10 +193,9 @@ fn click(window: &MainWindow, element: &ElementHandle) {
     ] {
         window.window().dispatch_event(event);
     }
-    settle();
 }
 
-fn press(window: &MainWindow, key: impl Into<slint::SharedString>) {
+pub(crate) fn press(window: &MainWindow, key: impl Into<slint::SharedString>) {
     let text = key.into();
     window
         .window()
@@ -186,7 +206,7 @@ fn press(window: &MainWindow, key: impl Into<slint::SharedString>) {
     settle();
 }
 
-fn rings(window: &MainWindow) -> Vec<ElementHandle> {
+pub(crate) fn rings(window: &MainWindow) -> Vec<ElementHandle> {
     ElementQuery::from_root(window)
         .match_inherits("FocusOutline")
         .find_all()
@@ -195,7 +215,7 @@ fn rings(window: &MainWindow) -> Vec<ElementHandle> {
         .collect()
 }
 
-fn surrounds(ring: &ElementHandle, element: &ElementHandle) -> bool {
+pub(crate) fn surrounds(ring: &ElementHandle, element: &ElementHandle) -> bool {
     let origin = ring.absolute_position();
     let size = ring.size();
     let point = centre(element);
@@ -696,7 +716,7 @@ fn model_step() -> MainWindow {
     window
 }
 
-fn show_locale(window: &MainWindow, locale: souffle_lib::i18n::UiLocale) {
+pub(crate) fn show_locale(window: &MainWindow, locale: souffle_lib::i18n::UiLocale) {
     slint::select_bundled_translation(locale.code()).expect("bundled translation");
     window.set_settings_locale(locale.into());
     settle();
@@ -1252,7 +1272,7 @@ fn a_model_without_known_languages_shows_neither_line_nor_alert() {
     assert!(shown.is_empty());
 }
 
-fn count_labelled(window: &MainWindow, role: AccessibleRole, label: &str) -> usize {
+pub(crate) fn count_labelled(window: &MainWindow, role: AccessibleRole, label: &str) -> usize {
     let label = label.to_string();
     window
         .root_element()
@@ -1822,6 +1842,119 @@ impl LiveSession {
     }
 }
 
+/// SOU-446 AC1 and AC2.
+#[test]
+fn the_audio_page_keeps_three_switches_and_the_lid_choice_under_the_microphones() {
+    let window = main_window();
+    show_locale(&window, souffle_lib::i18n::UiLocale::En);
+    window.set_settings_open(true);
+    window.set_settings_tab(SettingsTab::Audio);
+    window.set_settings_pause_media_supported(true);
+    window.set_settings_pause_media_during_dictation(true);
+    let devices = ["Desk", "Studio"].map(|name| AudioInputDevice {
+        uid: name.to_lowercase(),
+        name: name.into(),
+        transport: TransportType::Usb,
+        is_default: false,
+    });
+    let list = microphone_list::build_microphone_list(&devices, &InputPriority::default());
+    audio_ui::populate_microphones(&window, &list);
+    audio_ui::populate_clamshell_picker(&window, &devices, Some("desk"));
+    let chosen = Rc::new(RefCell::new(Vec::new()));
+    let log = Rc::clone(&chosen);
+    window.on_settings_clamshell_device_changed(move |uid| log.borrow_mut().push(uid));
+    settle();
+
+    let switches = ElementQuery::from_root(&window)
+        .match_accessible_role(AccessibleRole::Switch)
+        .find_all();
+    let labels: Vec<_> = switches
+        .iter()
+        .filter_map(ElementHandle::accessible_label)
+        .collect();
+    assert_eq!(
+        labels,
+        [
+            "Auto-stop meetings",
+            "Pause what plays while you dictate",
+            "Also when a meeting starts"
+        ]
+    );
+
+    let pickers = || {
+        ElementQuery::from_root(&window)
+            .match_inherits("CatalogPicker")
+            .find_all()
+    };
+    assert!(
+        pickers().is_empty(),
+        "a Mac without a lid has no such choice"
+    );
+    window.set_settings_is_laptop(true);
+    settle();
+    let [picker] = &pickers()[..] else {
+        panic!("one choice on a laptop");
+    };
+    let list = ElementHandle::find_by_element_id(&window, "MicrophoneSection::priority-list")
+        .next()
+        .expect("the preference order");
+    let below = |upper: &ElementHandle, lower: &ElementHandle| {
+        upper.absolute_position().y + upper.size().height <= lower.absolute_position().y
+    };
+    assert!(below(&list, picker) && below(picker, &switches[0]));
+
+    click(&window, picker);
+    press(&window, Key::DownArrow);
+    press(&window, Key::Return);
+    assert_eq!(*chosen.borrow(), ["studio"]);
+}
+
+/// SOU-440 AC1 and AC7: off until asked for, meetings after dictations.
+#[test]
+fn the_switches_that_pause_media_are_saved_and_shown_where_they_can_work() {
+    alone(|| {
+        const DICTATION: &str = "Pause what plays while you dictate";
+        const MEETINGS: &str = "Also when a meeting starts";
+        let live = LiveSession::new(RecordingMode::Idle);
+        live.wire();
+        let window = &live.window;
+        show_locale(window, souffle_lib::i18n::UiLocale::En);
+        let stored = || {
+            let settings = souffle_lib::settings::AppSettings::load(&live.state.db).unwrap();
+            let asked = (
+                settings.pause_media_during_dictation,
+                settings.pause_media_during_meetings,
+            );
+            crate::media_pause_ui::populate(window, &settings);
+            // Depends on the build and on the version of macOS.
+            window.set_settings_pause_media_supported(true);
+            asked
+        };
+        let shown = || {
+            settle();
+            [DICTATION, MEETINGS].map(|label| count_labelled(window, AccessibleRole::Switch, label))
+        };
+        let toggle = |label| click(window, &labelled(window, AccessibleRole::Switch, &[label]));
+        window.set_settings_open(true);
+        window.set_settings_tab(SettingsTab::Audio);
+
+        assert_eq!(stored(), (false, false));
+        assert_eq!(shown(), [1, 0]);
+        toggle(DICTATION);
+        settle_until("dictations are saved", || stored() == (true, false));
+        assert_eq!(shown(), [1, 1]);
+        toggle(MEETINGS);
+        settle_until("meetings are saved", || stored() == (true, true));
+        toggle(DICTATION);
+        settle_until("both are off", || !stored().0);
+        assert_eq!(shown(), [1, 0]);
+
+        window.set_settings_pause_media_supported(false);
+        assert_eq!(shown(), [0, 0]);
+        assert!(cfg!(feature = "private-media") || !souffle_lib::media_pause::supported());
+    });
+}
+
 /// SOU-372 AC1 and AC2.
 #[test]
 fn a_meeting_that_dies_closes_its_view_keeps_its_notes_and_says_why() {
@@ -1889,6 +2022,12 @@ fn notes_typed_while_a_meeting_stops_are_stored() {
             window.get_recording_mode() == RecordingMode::Idle
         });
         assert_eq!(window.get_meeting_status_message(), "");
+        settle_until("the engine this meeting never had is missed", || {
+            matches!(
+                live.state.current_machine_state().unwrap(),
+                AppStateMachine::Downloaded { .. }
+            )
+        });
         assert_eq!(window.get_meeting_detail_notes(), "typed during the stop");
         let stored = live.state.db.load_meeting(LiveSession::MEETING).unwrap();
         assert_eq!(stored.notes.as_deref(), Some("typed during the stop"));
@@ -1918,7 +2057,7 @@ fn a_meeting_stopped_as_the_mac_wakes_up_is_not_recorded_again() {
         window.set_live_notes("typed during the stop".into());
         drop(last_save);
         settle_until("the meeting is saved", || {
-            matches!(machine(), AppStateMachine::Ready { .. })
+            !matches!(machine(), AppStateMachine::Stopping { .. })
         });
         live.refresh();
         settle_until("the recording view closes", || {
@@ -1942,7 +2081,8 @@ fn a_dictation_that_dies_closes_its_view_and_keeps_its_text_for_recovery() {
     let state = Arc::clone(&live.state);
     window.on_stop_requested(move || {
         let stopped =
-            souffle_lib::async_runtime::block_on(crate::stop_dictation(Arc::clone(&state)));
+            souffle_lib::async_runtime::block_on(crate::stop_dictation(Arc::clone(&state)))
+                .map(|_| ());
         let transcript = Arc::new(Mutex::new(crate::live_transcript::LiveTranscript::new()));
         crate::settle_stopped_dictation(
             &weak.unwrap(),

@@ -10,6 +10,7 @@ export global UpdateCopy {
         if reason == InstallBlockReason.starting { return @tr("update.blocked.starting"); }
         if reason == InstallBlockReason.recording-dictation { return @tr("update.blocked.dictation"); }
         if reason == InstallBlockReason.recording-meeting { return @tr("update.blocked.meeting"); }
+        if reason == InstallBlockReason.transcribing-file { return @tr("file.wait"); }
         if reason == InstallBlockReason.stopping { return @tr("update.blocked.stopping"); }
         if reason == InstallBlockReason.downloading { return @tr("update.blocked.downloading"); }
         if reason == InstallBlockReason.loading { return @tr("update.blocked.loading"); }

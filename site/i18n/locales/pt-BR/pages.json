@@ -93,6 +93,17 @@
         "more": "Comparar os modelos"
       },
       {
+        "id": "cli",
+        "title": "Ditar a partir de um script ou de outro app",
+        "body": "Com o Soufflé aberto, o comando <code>souffle dictate start</code> inicia um ditado e devolve o texto quando você para. Isso vem desativado por padrão: ative <em>Permitir que outros programas iniciem um ditado</em> em Ajustes, <em>Sistema</em>, <em>Linha de comando</em>.",
+        "facts": [
+          "O texto vai para o programa que o pediu. Não é colado nem copiado.",
+          "O painel flutuante, o dicionário, os trechos de voz e a reescrita funcionam como em qualquer ditado.",
+          "Um programa pode informar o app a que o texto se destina. Vale então a regra que você criou para esse app."
+        ],
+        "more": "Configurar a linha de comando"
+      },
+      {
         "id": "privacy",
         "title": "O que sai do seu Mac",
         "body": "Sua voz, não. O app faz algumas conexões, e nenhuma delas leva áudio.",

@@ -55,6 +55,7 @@ use souffle_lib::settings::{
 /// "Interface" tabs' fields are populated so far.
 pub fn populate(window: &MainWindow, settings: &AppSettings) {
     window.set_settings_autostart_enabled(settings.autostart_enabled);
+    window.set_settings_external_dictation_enabled(settings.external_dictation_enabled);
     window.set_settings_detailed_logging(settings.detailed_logging);
 
     window.set_settings_theme(theme_to_slint(settings.theme));
@@ -82,26 +83,15 @@ pub fn populate(window: &MainWindow, settings: &AppSettings) {
     window.set_settings_calendar_reminder_minutes(settings.calendar_reminder_minutes as i32);
     window.set_settings_calendar_only_with_others(settings.calendar_only_with_others);
 
-    window.set_settings_capture_system_audio(settings.capture_system_audio);
     window.set_settings_meeting_autostop_enabled(settings.meeting_autostop_enabled);
-    window.set_settings_filler_removal(settings.filler_removal);
-    window.set_settings_dictionary_correction(settings.dictionary_correction);
 
+    crate::media_pause_ui::populate(window, settings);
     crate::compression_ui::populate_settings(window, settings);
     let bounds = SettingsOptions::current();
     window.set_settings_paste_delay_min(bounds.paste_delay_ms_min as i32);
     window.set_settings_paste_delay_max(bounds.paste_delay_ms_max as i32);
     window.set_settings_calendar_reminder_minutes_min(bounds.calendar_reminder_minutes_min as i32);
     window.set_settings_calendar_reminder_minutes_max(bounds.calendar_reminder_minutes_max as i32);
-}
-
-pub fn populate_platform_capabilities(
-    window: &MainWindow,
-    is_laptop: bool,
-    system_audio_supported: bool,
-) {
-    window.set_settings_is_laptop(is_laptop);
-    window.set_settings_system_audio_supported(system_audio_supported);
 }
 
 pub fn dictionary_learning_to_slint(

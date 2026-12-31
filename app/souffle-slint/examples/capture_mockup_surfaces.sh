@@ -65,6 +65,13 @@ Dialogues whats-new 0 1040 860
 Dialogues update 0 1040 860
 Dialogues update-downloading 0 1040 860
 Dialogues update-failed 0 1040 860
+Fichier file 0 1040 860
+Fichier file-running 0 1040 860
+Fichier file-error 0 1040 860
+Fichier file-home 0 1040 860
+Fichier file-home-text 0 1040 1180
+Fichier file-home-error 0 1040 860
+Fichier file-home-ready 0 1040 860
 "
 
 count=0
@@ -73,7 +80,7 @@ while read -r board surface dark width height variant; do
     [[ -n "$board" ]] || continue
     name="$board"
     case "$board" in
-        Reunion-Etats | Dialogues) name="$board--$surface" ;;
+        Reunion-Etats | Dialogues | Fichier) name="$board--$surface" ;;
     esac
     [[ -z "$variant" ]] || name="$name--$variant"
     [[ -z "$filter" || "$filter" == "$board" || "$filter" == "$name" ]] || continue

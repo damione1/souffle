@@ -46,7 +46,7 @@ export enum CorrectionUndo { unavailable, available, running, refused, failed }
 export enum SpeakerRole { me, them }
 
 // A timeline entry's own kind - always one specific thing, never "all".
-export enum TimelineKind { meeting, dictation }
+export enum TimelineKind { meeting, dictation, file }
 
 // Which header a timeline day group gets. `earlier` groups are labelled
 // from their weekday/day/month fields; the wording is @tr() in
@@ -54,7 +54,16 @@ export enum TimelineKind { meeting, dictation }
 export enum TimelineDay { today, yesterday, earlier }
 
 // The Timeline's kind filter - a superset of TimelineKind with "all" added.
-export enum TimelineFilter { all, meeting, dictation }
+@rust-attr(derive(strum::VariantArray))
+export enum TimelineFilter { all, meeting, dictation, file }
+
+// Where the transcription of an audio file stands. `preparing` covers the
+// opening of the file and the loading of the speech model.
+// A file is `starting` until recordings are refused.
+export enum FileTranscriptionPhase { idle, starting, preparing, running }
+
+// Why an audio file gave no text.
+export enum FileTranscriptionProblem { none, unreadable, empty, no-speech, model-missing, model-failed, no-detector, busy, failed, not-saved }
 
 export enum NotesSaveState { idle, pending, saved }
 
@@ -74,7 +83,7 @@ export enum UpdatePhase { idle, downloading, ready, failed }
 // Mirrors souffle_lib::commands::updater::InstallBlockReason. Absence
 // ("install is allowed") is a separate `bool` on the Window, never a
 // variant here.
-export enum InstallBlockReason { runtime-busy, starting, recording-dictation, recording-meeting, stopping, downloading, loading, unloading }
+export enum InstallBlockReason { runtime-busy, starting, recording-dictation, recording-meeting, transcribing-file, stopping, downloading, loading, unloading }
 
 // Where Settings > "Mises à jour" is in its check -> download -> install
 // flow. Mirrors `update_ui::UpdateRow` (which carries the version, error,
@@ -171,5 +180,11 @@ export enum CompressionFailureReason { cancelled, interrupted-by-recording, capt
 export enum SummaryFailureReason { database, empty-transcript, provider, generation, meeting-in-use }
 export enum CompactJobPhase { idle, waiting-for-model, queued, compressing, failed, source-changed, interrupted-by-recording }
 
+// Mirrors souffle_lib::command_link::CommandState. `unread` until the page
+// that shows it has asked.
+export enum CommandLinkState { unread, absent, installed, other-copy, gone, broken, taken, unreadable }
+// Mirrors souffle_lib::command_link::CommandAction.
+export enum CommandLinkAction { install, replace, uninstall }
+
 // Sizes in KiB. Nothing shows until the figures are loaded.
-export struct DataStats { loaded: bool, database-kib: float, recordings-kib: float, meetings: int, dictations: int }
+export struct DataStats { loaded: bool, database-kib: float, recordings-kib: float, meetings: int, dictations: int, files: int }

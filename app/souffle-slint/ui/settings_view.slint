@@ -4,6 +4,7 @@ import { SummarizationSection } from "components/settings/summarization_section.
 import { SummarizationUi } from "summarization.slint";
 import { AutostartSection } from "components/settings/autostart_section.slint";
 import { PermissionsSection } from "components/settings/permissions_section.slint";
+import { CommandLineSection } from "components/settings/command_line_section.slint";
 import { DiagnosticsSection } from "components/settings/diagnostics_section.slint";
 import { InterfaceSection } from "components/settings/interface_section.slint";
 import { FeedbackSoundsSection } from "components/settings/feedback_sounds_section.slint";
@@ -34,6 +35,7 @@ export component SettingsView inherits KitAppShell {
     private property <length> column-width: min(root.width - 2 * KitLayoutMetrics.space(KitThemeContext.current, LayoutSpace.roomy), Theme.settings-content-width);
     in-out property <SettingsTab> tab: SettingsTab.transcription;
     in property <bool> autostart-enabled;
+    in property <bool> external-dictation-enabled;
     in property <bool> detailed-logging;
     // Virtualized live-log slice + spacers, owned by main.rs (SOU-224).
     in property <bool> copying-diagnostics: false;
@@ -83,11 +85,10 @@ export component SettingsView inherits KitAppShell {
     in property <[string]> clamshell-device-labels;
     in property <string> clamshell-device-label;
     in property <string> clamshell-device-id;
-    in property <bool> system-audio-supported;
-    in property <bool> capture-system-audio;
     in property <bool> meeting-autostop-enabled;
-    in property <bool> filler-removal;
-    in property <bool> dictionary-correction;
+    in property <bool> pause-media-supported;
+    in property <bool> pause-media-during-dictation;
+    in property <bool> pause-media-during-meetings;
     in property <DataStats> data-stats;
     in property <AudioRetention> meeting-audio-retention;
     in property <bool> data-exporting;
@@ -206,6 +207,7 @@ export component SettingsView inherits KitAppShell {
 
     callback close-requested();
     callback autostart-changed(bool);
+    callback external-dictation-enabled-changed(bool);
     callback tab-changed();
     callback permissions-review-requested();
     callback detailed-logging-changed(bool);
@@ -232,10 +234,9 @@ export component SettingsView inherits KitAppShell {
     callback move-device-requested(string, int);
     callback remove-device-requested(string);
     callback clamshell-device-changed(string);
-    callback capture-system-audio-changed(bool);
     callback meeting-autostop-enabled-changed(bool);
-    callback filler-removal-changed(bool);
-    callback dictionary-correction-changed(bool);
+    callback pause-media-during-dictation-changed(bool);
+    callback pause-media-during-meetings-changed(bool);
     callback meeting-audio-retention-changed(AudioRetention);
     callback data-export-requested();
     callback data-reveal-requested();
@@ -549,28 +550,26 @@ export component SettingsView inherits KitAppShell {
                                     sample-rate-error: root.sample-rate-error;
                                     capture-busy: root.capture-busy;
                                     microphones: root.microphones;
-                                    reset-sample-rate-requested => { root.reset-sample-rate-requested(); }
-                                    move-device-requested(uid, direction) => { root.move-device-requested(uid, direction); }
-                                    remove-device-requested(uid) => { root.remove-device-requested(uid); }
-                                }
-
-                                if audio-page.mounted: AudioSection {
                                     is-laptop: root.is-laptop;
                                     clamshell-device-labels: root.clamshell-device-labels;
                                     clamshell-device-ids: root.audio-device-ids;
                                     default-device-index: root.default-device-index;
                                     clamshell-device-id: root.clamshell-device-id;
                                     clamshell-device-label: root.clamshell-device-label;
-                                    system-audio-supported: root.system-audio-supported;
-                                    capture-system-audio: root.capture-system-audio;
-                                    meeting-autostop-enabled: root.meeting-autostop-enabled;
-                                    filler-removal: root.filler-removal;
-                                    dictionary-correction: root.dictionary-correction;
+                                    reset-sample-rate-requested => { root.reset-sample-rate-requested(); }
+                                    move-device-requested(uid, direction) => { root.move-device-requested(uid, direction); }
+                                    remove-device-requested(uid) => { root.remove-device-requested(uid); }
                                     clamshell-device-changed(value) => { root.clamshell-device-changed(value); }
-                                    capture-system-audio-changed(value) => { root.capture-system-audio-changed(value); }
+                                }
+
+                                if audio-page.mounted: AudioSection {
+                                    meeting-autostop-enabled: root.meeting-autostop-enabled;
+                                    pause-media-supported: root.pause-media-supported;
+                                    pause-media-during-dictation: root.pause-media-during-dictation;
+                                    pause-media-during-meetings: root.pause-media-during-meetings;
                                     meeting-autostop-enabled-changed(value) => { root.meeting-autostop-enabled-changed(value); }
-                                    filler-removal-changed(value) => { root.filler-removal-changed(value); }
-                                    dictionary-correction-changed(value) => { root.dictionary-correction-changed(value); }
+                                    pause-media-during-dictation-changed(value) => { root.pause-media-during-dictation-changed(value); }
+                                    pause-media-during-meetings-changed(value) => { root.pause-media-during-meetings-changed(value); }
                                 }
                         }
 
@@ -654,6 +653,12 @@ export component SettingsView inherits KitAppShell {
 
                                 if system-page.mounted: PermissionsSection {
                                     review-requested => { root.permissions-review-requested(); }
+                                }
+
+                                if system-page.mounted: CommandLineSection {
+                                    shown: system-page.active;
+                                    external-dictation-enabled: root.external-dictation-enabled;
+                                    external-dictation-enabled-changed(value) => { root.external-dictation-enabled-changed(value); }
                                 }
 
                                 if system-page.mounted: DiagnosticsSection {

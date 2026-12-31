@@ -61,7 +61,7 @@
           "table": [
             [
               "Microfoon",
-              "Neemt je stem op om die te transcriberen. Overal voor nodig."
+              "Neemt je stem op om die te transcriberen. Nodig om te dicteren en om een vergadering op te nemen."
             ],
             [
               "Systeemaudio",
@@ -116,6 +116,9 @@
         },
         {
           "p": "Optionele geluiden bij het starten en stoppen bevestigen dat de sneltoets werkte."
+        },
+        {
+          "p": "De optie <strong>Pauzeer wat er speelt tijdens het dicteren</strong>, in Instellingen → Audio, staat standaard uit. Bij het begin van een dictaat pauzeert ze de muziek of video, behalve als een andere app de microfoon gebruikt. Een seconde na het einde controleert ze opnieuw: het afspelen gaat alleen verder als je het niet zelf hebt bediend, als geen andere app de microfoon gebruikt en als het geluid niet naar de luidsprekers van de Mac is overgegaan. De optie <strong>Ook bij het begin van een vergadering</strong> doet hetzelfde voor een vergadering, behalve als de app die speelt aan het begin of het einde de microfoon gebruikt. Een video of webinar die je wilt opnemen, wordt dus ook gepauzeerd. Beide vereisen macOS 14.4 of nieuwer."
         }
       ]
     },
@@ -417,6 +420,10 @@
             [
               "Automatisch zoeken<br><span class=\"docs-tab\">Systeem</span>",
               "Vraagt GitHub bij het openen, en daarna ongeveer één keer per dag, of er een nieuwere release is. Je schakelt dit uit onder Over. Een update wordt pas gedownload als je op <em>Download update</em> klikt, en geïnstalleerd met <em>Installeer en start opnieuw</em>. Loopt er een vergadering, dan vraagt de app je die eerst te stoppen."
+            ],
+            [
+              "Andere programma’s een dictaat laten starten<br><span class=\"docs-tab\">Systeem</span>",
+              "Standaard uit. Hiermee kan een script of een andere app een dictaat starten, stoppen en annuleren via de <a href=\"#cli\">opdrachtregel</a>. Dat programma krijgt de tekst, die niet wordt geplakt."
             ]
           ]
         }
@@ -465,7 +472,7 @@
           "table": [
             [
               "<code>souffle.db</code>",
-              "SQLite: vergaderingen, transcripten, notities, samenvattingen, dicteergeschiedenis, de persoonlijke woordenlijst en je instellingen."
+              "SQLite: vergaderingen, transcripten, notities, samenvattingen, dicteergeschiedenis, de tekst van je audiobestanden, de persoonlijke woordenlijst en je instellingen."
             ],
             [
               "<code>models/</code>",
@@ -633,56 +640,68 @@
       "h": "Opdrachtregel zonder interface",
       "blocks": [
         {
-          "p": "Het programma <code>souffle</code> kan een bestand transcriberen, een model testen op snelheid en een bewaarde vergadering samenvatten of comprimeren zonder de app te openen. Het zit in de appbundel en wordt niet aan je <code>PATH</code> toegevoegd. Roep het dus aan met het volledige pad of maak één keer een symbolische link."
+          "p": "Het programma <code>souffle</code> kan een bestand transcriberen, een model testen op snelheid en een bewaarde vergadering samenvatten of comprimeren zonder de app te openen. Het zit in de appbundel. Wil je het in een terminal gebruiken, open dan Instellingen → Systeem → Opdrachtregel en klik op <em>Installeer de opdracht</em>: Soufflé maakt een link in <code>/usr/local/bin</code>, en macOS vraagt mogelijk om een beheerderswachtwoord. <em>Verwijder</em> haalt die link weer weg. Je kunt de link ook zelf maken, of het programma met het volledige pad aanroepen."
         },
         {
-          "code": "# Rechtstreeks uitvoeren\n\"/Applications/Soufflé.app/Contents/MacOS/souffle\" --list-engines\n\n# Of beschikbaar maken als opdracht `souffle`\nln -s \"/Applications/Soufflé.app/Contents/MacOS/souffle\" /usr/local/bin/souffle"
+          "code": "# Of maak de link zelf\nsudo mkdir -p /usr/local/bin\nsudo ln -s \"/Applications/Soufflé.app/Contents/MacOS/souffle\" /usr/local/bin/\n\n# Of voer het uit met het volledige pad\n\"/Applications/Soufflé.app/Contents/MacOS/souffle\" engines list"
         },
         {
-          "p": "Het werkt alleen zonder interface als de opdrachtregel een van de zes acties hieronder bevat. Al het andere <strong>opent de app</strong>, ook alleen <code>souffle --help</code> of een losse onbekende optie. Wil je de hulptekst zien, voeg dan een actie toe: <code>souffle --list-engines --help</code>. Er zijn geen subopdrachten en er is geen <code>--version</code>."
+          "p": "Roep je het via de link aan, dan toont <code>souffle</code> zonder iets erachter de lijst met opdrachten. Een onvolledige opdracht toont wat erop kan volgen, en <code>--help</code> na een opdracht legt uit wat die nodig heeft, wat de uitvoer is en welke afsluitcodes er zijn: die hulptekst is genoeg voor een AI-agent. Roep je het met het volledige pad en zonder opdracht aan, dan <strong>opent het de app</strong>."
         },
         {
           "table": [
             [
-              "<code>--list-engines</code>",
-              "Toont de id’s en namen van de engines."
+              "<code>souffle dictate start</code>",
+              "Dicteert via de geopende app en toont de tekst."
             ],
             [
-              "<code>--list-models</code>",
-              "Toont elke combinatie van engine, model en backend, met de installatiestatus."
+              "<code>souffle dictate stop</code>",
+              "Stopt dat dictaat: de tekst gaat naar de opdracht die het heeft gestart."
             ],
             [
-              "<code>--transcribe-file &lt;WAV&gt;</code>",
+              "<code>souffle dictate cancel</code>",
+              "Annuleert dat dictaat: de tekst gaat verloren."
+            ],
+            [
+              "<code>souffle transcribe &lt;WAV&gt;</code>",
               "Transcribeert een WAV-bestand en toont de tekst."
             ],
             [
-              "<code>--summarize-meeting &lt;ID&gt;</code>",
+              "<code>souffle meeting summarize &lt;ID&gt;</code>",
               "Vat een bewaarde vergadering samen in het Frans of Engels, bewaart de samenvatting erbij en toont de vergadering."
             ],
             [
-              "<code>--compact-meeting &lt;ID&gt;</code>",
+              "<code>souffle meeting compact &lt;ID&gt;</code>",
               "Bewaart en toont een compact transcript van een gestopte vergadering (experimenteel)."
             ],
             [
-              "<code>--aec-replay &lt;WAV&gt;</code>",
+              "<code>souffle models list</code>",
+              "Toont elke combinatie van engine, model en backend, met de installatiestatus."
+            ],
+            [
+              "<code>souffle engines list</code>",
+              "Toont de id’s en namen van de engines."
+            ],
+            [
+              "<code>souffle --aec-replay &lt;WAV&gt;</code>",
               "Hulpmiddel voor ontwikkelaars voor echo-onderdrukking. Speelt een verliesvrije stereo-opname in float32 op 48 kHz opnieuw af (microfoon links, systeemaudio rechts) en geeft altijd meetwaarden in JSON. De app schrijft zo’n bestand alleen als die is gestart met <code>SOUFFLE_AEC_DIAGNOSTIC=1</code> terwijl het bewaren van vergaderaudio aanstaat."
             ]
           ]
         },
         {
-          "p": "<code>--compact-meeting</code> en <code>--summarize-meeting</code> kun je niet combineren met elkaar of met een andere actie. <code>--aec-replay</code> kun je niet combineren met <code>--transcribe-file</code> of een lijst. Als je beide lijsten opgeeft, wint <code>--list-engines</code>, en een lijst gaat voor <code>--transcribe-file</code>. Een optie die niet bij de actie hoort, wordt genegeerd."
+          "p": "Elke opdracht accepteert alleen zijn eigen opties. De opties van eerdere versies, <code>--transcribe-file</code>, <code>--summarize-meeting</code>, <code>--compact-meeting</code>, <code>--list-models</code> en <code>--list-engines</code>, werken nog, maar staan niet meer in de hulptekst."
         },
         {
           "p": "<strong>Transcriptie.</strong> Het WAV-bestand moet mono zijn, met 16-bits PCM of 32-bits float. Elke samplefrequentie wordt omgezet. Converteer andere bronnen eerst, bijvoorbeeld met <code>ffmpeg -i input.m4a -ac 1 output.wav</code>. Het spraakmodel moet al zijn gedownload. De tekst is de directe uitvoer van de engine, zonder de woordenlijst van de app en zonder filter voor stopwoordjes."
         },
         {
-          "code": "souffle --list-models --json\nsouffle --transcribe-file audio.wav\nsouffle --transcribe-file audio.wav --json\nsouffle --transcribe-file audio.wav --engine whisper --repeat 5"
+          "code": "souffle models list --json\nsouffle transcribe audio.wav\nsouffle transcribe audio.wav --json\nsouffle transcribe audio.wav --engine whisper --repeat 5"
         },
         {
           "table": [
             [
               "<code>--engine, --model, --backend</code>",
-              "Id’s uit <code>--list-engines</code> en <code>--list-models</code>. Geef je geen van deze opties op, dan wordt het model gebruikt dat in de app is geselecteerd (of het standaardmodel, met een waarschuwing, als de instellingen niet kunnen worden gelezen). Geef je er wel een op, dan wordt de bewaarde selectie genegeerd: de engine is dan standaard <code>whisper</code>, het model het eerste van die engine en de backend de aanbevolen backend."
+              "Id’s uit <code>souffle engines list</code> en <code>souffle models list</code>. Geef je geen van deze opties op, dan wordt het model gebruikt dat in de app is geselecteerd (of het standaardmodel, met een waarschuwing, als de instellingen niet kunnen worden gelezen). Geef je er wel een op, dan wordt de bewaarde selectie genegeerd: de engine is dan standaard <code>cohere</code>, het model het eerste van die engine en de backend de aanbevolen backend."
             ],
             [
               "<code>--repeat N</code>",
@@ -704,7 +723,7 @@
           "p": "<strong>Acties voor vergaderingen.</strong> De id’s van vergaderingen krijg je met de MCP-tool <code>list_meetings</code>. Beide acties zijn experimenteel en werken ook als Vergaderingen samenvatten in de app uitstaat. Afwijkende opties gelden voor één keer en worden niet bewaard."
         },
         {
-          "code": "souffle --summarize-meeting MEETING_ID\nsouffle --summarize-meeting MEETING_ID --summary-provider ollama --json\nsouffle --summarize-meeting MEETING_ID --summary-model qwen2.5:7b --summary-compression on\nsouffle --compact-meeting MEETING_ID --json\nsouffle --summarize-meeting MEETING_ID --database /path/to/copy.db"
+          "code": "souffle meeting summarize MEETING_ID\nsouffle meeting summarize MEETING_ID --summary-provider ollama --json\nsouffle meeting summarize MEETING_ID --summary-model qwen2.5:7b --summary-compression on\nsouffle meeting compact MEETING_ID --json\nsouffle meeting summarize MEETING_ID --database /path/to/copy.db"
         },
         {
           "table": [
@@ -731,7 +750,67 @@
           ]
         },
         {
-          "p": "<code>--summarize-meeting</code> geeft de bewaarde vergadering als JSON (ingesprongen zonder <code>--json</code>). <code>--compact-meeting</code> heeft een gestopte vergadering nodig. Is er een actuele compacte versie, dan krijg je die. Anders wordt die gegenereerd, waarbij het compressiemodel eerst wordt gedownload als het ontbreekt (ongeveer 713 MB). De opdracht geeft de compacte tekst, of met <code>--json</code> een object met <code>text</code>, <code>model</code>, <code>rate</code>, <code>generated_at</code>, <code>is_stale</code>, <code>source_sha256</code> en <code>approx_tokens</code>."
+          "p": "<code>souffle meeting summarize</code> geeft de bewaarde vergadering als JSON (ingesprongen zonder <code>--json</code>). <code>souffle meeting compact</code> heeft een gestopte vergadering nodig. Is er een actuele compacte versie, dan krijg je die. Anders wordt die gegenereerd, waarbij het compressiemodel eerst wordt gedownload als het ontbreekt (ongeveer 713 MB). De opdracht geeft de compacte tekst, of met <code>--json</code> een object met <code>text</code>, <code>model</code>, <code>rate</code>, <code>generated_at</code>, <code>is_stale</code>, <code>source_sha256</code> en <code>approx_tokens</code>."
+        },
+        {
+          "p": "<strong>Dicteren vanuit een ander programma.</strong> Standaard uit: zet <em>Andere programma’s een dictaat laten starten</em> aan in Instellingen, <em>Systeem</em>, <em>Opdrachtregel</em>. Soufflé moet open zijn. Het is een dictaat zoals elk ander, met de overlay, de woordenlijst, de spraakfragmenten, het bijschaven en de geschiedenis, maar de tekst gaat naar de opdracht: die wordt niet geplakt en niet gekopieerd. De sneltoets en de overlay stoppen het ook. Wordt de opdracht gesloten, bijvoorbeeld met Ctrl+C, dan stopt de opname en blijft de tekst in de geschiedenis. <code>souffle dictate stop</code> en <code>souffle dictate cancel</code> werken alleen op een dictaat dat zo is gestart."
+        },
+        {
+          "code": "souffle dictate start\nsouffle dictate start --app \"Visual Studio Code\"\nsouffle dictate start --json\nsouffle dictate stop\nsouffle dictate cancel"
+        },
+        {
+          "table": [
+            [
+              "<code>--app &lt;NAME&gt;</code>",
+              "De app waarvoor de tekst bedoeld is, alleen met <code>souffle dictate start</code>. De tekst volgt de regel voor die app, welke app er ook op de voorgrond staat. Maak die regel onder <strong>Regels per app</strong>, in Instellingen → AI, met een patroon dat in deze naam voorkomt. Past geen enkele actieve regel, dan geldt de algemene stijl. De naam heeft 1 tot 100 tekens."
+            ]
+          ]
+        },
+        {
+          "p": "Met <code>--json</code> is elke regel een JSON-RPC 2.0-bericht, dat meteen wordt getoond: de status (<code>loading</code>, <code>recording</code>, <code>finalizing</code>), de woorden die tot dan toe zijn gehoord, zonder spraakfragmenten of bijschaven, en daarna de definitieve tekst of een fout. Zonder die optie gaat alleen de tekst naar stdout en de reden van een fout naar stderr. Elke fout heeft een eigen code en afsluitcode:"
+        },
+        {
+          "code": "{\"jsonrpc\":\"2.0\",\"method\":\"dictation.state\",\"params\":{\"state\":\"recording\"}}\n{\"jsonrpc\":\"2.0\",\"method\":\"dictation.partial\",\"params\":{\"confirmed\":\"see you\",\"provisional\":\"tues\"}}\n{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"text\":\"See you Tuesday.\"}}"
+        },
+        {
+          "table": [
+            [
+              "<code>0</code>",
+              "De tekst is afgeleverd. Met <code>souffle dictate stop</code> en <code>souffle dictate cancel</code> is de aanvraag gelukt, ook als er niets te stoppen was: <code>active</code> is dan <code>false</code>."
+            ],
+            [
+              "<code>1</code> <code>failed</code>",
+              "Het dictaat is mislukt."
+            ],
+            [
+              "<code>3</code> <code>not_running</code>",
+              "Soufflé is niet open."
+            ],
+            [
+              "<code>4</code> <code>too_old</code>",
+              "De actieve versie van Soufflé kent deze opdrachten niet, of heeft de verbinding verbroken vóór het eerste bericht."
+            ],
+            [
+              "<code>5</code> <code>not_allowed</code>",
+              "De instelling staat uit. Is die tijdens het dictaat uitgezet, dan komt eventueel herkende tekst in de geschiedenis zodra Soufflé die heeft verwerkt."
+            ],
+            [
+              "<code>6</code> <code>busy</code>",
+              "Soufflé neemt al op of transcribeert een audiobestand."
+            ],
+            [
+              "<code>7</code> <code>cancelled</code>",
+              "Het dictaat is geannuleerd."
+            ],
+            [
+              "<code>8</code> <code>nothing_heard</code>",
+              "Er is niets gehoord."
+            ],
+            [
+              "<code>9</code> <code>interrupted</code>",
+              "De Mac ging tijdens het dictaat in de sluimerstand. De tekst staat in de geschiedenis."
+            ]
+          ]
         },
         {
           "p": "<strong>Logboek en afsluitcodes.</strong> Resultaten gaan naar stdout, logregels naar stderr. <code>SOUFFLE_LOG</code> stelt het logfilter in. De standaard is <code>souffle=info,warn</code>, of <code>souffle=warn,warn</code> met <code>--json</code>."
@@ -803,6 +882,9 @@
       "id": "uninstall",
       "h": "Verwijderen",
       "blocks": [
+        {
+          "p": "Heb je de opdracht <code>souffle</code> geïnstalleerd, verwijder die dan onder Instellingen → Systeem → Opdrachtregel voordat je de app verwijdert."
+        },
         {
           "p": "Geïnstalleerd met Homebrew:"
         },
@@ -965,7 +1047,7 @@
       "icon": "target",
       "blocks": [
         {
-          "p": "<code>AppStateMachine</code> (<code>app/src/state_machine.rs</code>) bepaalt als enige wat de app doet: inactief, downloaden, laden, gereed, een dictaat of vergadering opnemen, stoppen, of een fout. Niets anders houdt een eigen kopie bij. Als de toestand verandert, leest de interface opnieuw een momentopname, en commando’s controleren die voordat ze iets starten of stoppen."
+          "p": "<code>AppStateMachine</code> (<code>app/src/state_machine.rs</code>) bepaalt als enige wat de app doet: inactief, downloaden, laden, gereed, een dictaat of vergadering opnemen, een bestand transcriberen, stoppen, of een fout. Niets anders houdt een eigen kopie bij. Als de toestand verandert, leest de interface opnieuw een momentopname, en commando’s controleren die voordat ze iets starten of stoppen."
         }
       ]
     },
@@ -1247,9 +1329,6 @@
               "Zowel het voorbeeld als de definitieve tekst wordt verbeterd."
             ]
           ]
-        },
-        {
-          "p": "<strong>Correctie met woordenlijst</strong>, in Instellingen → Audio, zet de correctie uit zonder je termen te verwijderen."
         }
       ]
     },
@@ -1259,6 +1338,61 @@
       "blocks": [
         {
           "p": "De MCP-server en de opdrachtregel hebben nu <a href=\"/nl/docs/mcp-and-command-line/\">een eigen handleiding</a>. De server maakt zelf geen netwerkverbinding, maar de client die je verbindt, kan wat die leest naar de eigen AI-aanbieder sturen."
+        }
+      ]
+    },
+    {
+      "id": "files",
+      "h": "Een transcriptie starten",
+      "blocks": [
+        {
+          "p": "Klik op het startscherm op <em>Transcribeer een bestand</em>. Er opent een venster: zet er een audiobestand in neer, of klik op het vlak om er een te kiezen in het bestandsvenster van macOS. Een bestand dat je op het startscherm neerzet terwijl dit venster dicht is, doet niets. Zet je er meerdere neer, dan neemt Soufflé het eerste."
+        },
+        {
+          "table": [
+            [
+              "Formaten",
+              "WAV, M4A en MP3."
+            ],
+            [
+              "Spraakmodel",
+              "Het model dat is geselecteerd in Instellingen → Transcriptie en al is gedownload. Het bepaalt welke talen worden verstaan."
+            ],
+            [
+              "Je bestand",
+              "Het wordt op deze Mac gelezen en nooit gewijzigd. Soufflé bewaart geen kopie van de audio."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "files-progress",
+      "h": "Tijdens de transcriptie",
+      "blocks": [
+        {
+          "p": "Het venster toont de voortgang. Je kunt het sluiten: de voortgang en een knop om te annuleren blijven op het startscherm."
+        },
+        {
+          "p": "Tot het einde kan er niets anders worden opgenomen. Dicteren, vergaderingen en de startknoppen van agenda-activiteiten zijn niet beschikbaar, en de dicteersneltoets geeft een melding. Je kunt ook niet van spraakmodel wisselen of een update installeren. Omgekeerd kan een bestand niet starten tijdens een dictaat of een vergadering."
+        },
+        {
+          "p": "<em>Annuleer transcriptie</em> stopt het en bewaart niets. Soufflé eerder afsluiten heeft hetzelfde effect: je bestand is intact, begin opnieuw wanneer je wilt."
+        }
+      ]
+    },
+    {
+      "id": "files-text",
+      "h": "Waar de tekst komt",
+      "blocks": [
+        {
+          "p": "Aan het einde sluit het venster en opent de tekst in de geschiedenis op het startscherm, met de naam en de duur van het bestand. Als een zoekopdracht of filter de tekst verbergt, staat er op de kaart op het startscherm <em>De tekst is klaar. Klik om hem te tonen.</em> Als het bestand geen spraak bevat, wordt er niets bewaard."
+        },
+        {
+          "p": "Je woordenlijst verbetert de tekst. Engelse en Franse aarzelingen, zoals “uh” en “euh”, worden verwijderd. De tekst wordt niet herschreven, spraakfragmenten werken hier niet, en er wordt niets in een andere app geplakt: gebruik <em>Kopieer</em> op de regel. De stemmen worden niet gescheiden in Ik en Anderen zoals bij een vergadering."
+        },
+        {
+          "p": "De zoekfunctie vindt de tekst op bestandsnaam en op inhoud, en het filter <em>Bestanden</em> toont alleen bestanden. De tekst zit in het archief dat je exporteert via Instellingen → Systeem → Gegevens. De MCP-server leest die niet."
         }
       ]
     }
@@ -1271,7 +1405,7 @@
   "quickStart": "Begin hier",
   "nextSteps": "Volgende stappen",
   "updated": "Bijgewerkt",
-  "updatedDate": "22 december 2026",
+  "updatedDate": "29 december 2026",
   "readGuide": "Handleiding:",
   "experimental": "Experimenteel"
 }

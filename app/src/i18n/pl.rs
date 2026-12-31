@@ -44,6 +44,7 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
         model_missing: "Brak modelu, pobierz go w Ustawieniach",
         model_not_ready: "Model nie jest jeszcze gotowy, spróbuj za chwilę",
         model_failed: "Błąd modelu, spróbuj ponownie w Ustawieniach",
+        file_transcribing: "Trwa transkrypcja pliku, poczekaj na jej koniec",
         microphone_denied: "Brak dostępu do mikrofonu, otwórz Soufflé",
         microphone_unavailable: "Mikrofon nie odpowiada, dyktowanie przerwane",
         dictation_failed: "Nie udało się zacząć dyktowania, spróbuj ponownie",
@@ -69,6 +70,7 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
     notifications: NotificationStrings {
         meeting_starts_soon: "Początek za {minutes} min. Otwórz Soufflé, aby transkrybować spotkanie.",
         meeting_started: "Spotkanie się rozpoczęło, a mikrofon jest w użyciu. Rozpocząć nagrywanie?",
+        meeting_started_during_file: "Spotkanie się rozpoczęło, ale trwa transkrypcja pliku audio. Anuluj ją w Soufflé, aby nagrywać.",
         meeting_silent: Notice {
             title: "Spotkanie chyba się skończyło",
             body: "Od pewnego czasu nie wykryto mowy. Nagrywanie wkrótce się zatrzyma.",
@@ -76,6 +78,10 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
         meeting_too_long: Notice {
             title: "Osiągnięto maksymalny czas trwania",
             body: "Nagrywanie spotkania osiągnęło maksymalny czas trwania i zostanie zatrzymane.",
+        },
+        dictation_during_file: Notice {
+            title: "Dyktowanie się nie rozpoczęło",
+            body: "Trwa transkrypcja pliku audio. Anuluj ją w Soufflé, aby dyktować.",
         },
         paste_not_allowed: Notice {
             title: "Skopiowano. Naciśnij ⌘V",
@@ -117,6 +123,10 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
         folder_open_failed: "Nie udało się otworzyć folderu: {error}",
         page_open_failed: "Nie udało się otworzyć strony internetowej: {error}",
         calendar_event_missing: "Tego wydarzenia nie ma już na liście.",
+        command_change_failed: "Nie udało się zmienić polecenia souffle: {error}",
+        command_change_outdated: "Polecenie souffle lub aplikacja zmieniły się w międzyczasie. Nic nie zrobiono.",
+        command_change_folder: "/usr/local/bin nie jest standardowym folderem na tym Macu. Niczego nie zmieniono. Możesz samodzielnie utworzyć lub usunąć dowiązanie w terminalu.",
+        command_change_prompt: "Soufflé chce zmienić polecenie souffle w /usr/local/bin.",
     },
     startup: StartupStrings {
         failed: "Nie udało się uruchomić Soufflé",

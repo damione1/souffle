@@ -418,6 +418,9 @@ pub trait TranscriptionEngine {
     /// Optional batch snapshots are suppressed during catch-up and stop.
     /// All inference still runs synchronously on the existing actor thread.
     fn set_preview_enabled(&mut self, _enabled: bool) {}
+    /// Whether detailed logging may save what this session hears. Set at every
+    /// session start; engines that save nothing ignore it.
+    fn set_input_capture(&mut self, _allowed: bool) {}
     /// Dictation sessions may use a stricter, slower decoding than meetings.
     /// Set at every session start; engines without such a mode ignore it.
     fn set_dictation_decoding(&mut self, _enabled: bool) {}

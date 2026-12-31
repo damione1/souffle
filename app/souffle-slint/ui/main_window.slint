@@ -2,6 +2,12 @@ import { CompressionUi, CompactLine } from "compression.slint";
 export { CompressionUi, CompactLine }
 import { SummarizationUi } from "summarization.slint";
 export { SummarizationUi }
+import { FileTranscriptionUi } from "file_transcription.slint";
+export { FileTranscriptionUi }
+export { FileTranscriptionPhase, FileTranscriptionProblem } from "types.slint";
+export { CommandLineUi } from "command_line.slint";
+export { CommandLinkAction, CommandLinkState } from "types.slint";
+import { FileTranscriptionDialog } from "components/file_transcription_dialog.slint";
 import { CompressionModelPhase, CompactJobPhase } from "types.slint";
 export { CompressionModelPhase, CompactJobPhase, CompressionFailureReason, SummaryFailureReason } from "types.slint";
 import { AppText, AppTextInput, Typography, TypographyStyle } from "@typography";
@@ -250,6 +256,9 @@ export component MainWindow inherits Window {
     // The gear opens Transcription; the homepage calendar CTA opens Meetings.
     in-out property <SettingsTab> settings-tab: SettingsTab.transcription;
     in property <bool> settings-autostart-enabled;
+    in property <bool> settings-external-dictation-enabled;
+    // Switched off in this run, whatever is stored: saving it may have failed.
+    in property <bool> settings-external-dictation-withdrawn;
     in property <bool> settings-detailed-logging;
     in property <bool> settings-copying-diagnostics;
     in property <AppTheme> settings-theme;
@@ -292,11 +301,10 @@ export component MainWindow inherits Window {
     in property <[string]> settings-clamshell-device-labels;
     in property <string> settings-clamshell-device-label;
     in property <string> settings-clamshell-device-id;
-    in property <bool> settings-system-audio-supported;
-    in property <bool> settings-capture-system-audio;
     in property <bool> settings-meeting-autostop-enabled;
-    in property <bool> settings-filler-removal;
-    in property <bool> settings-dictionary-correction;
+    in property <bool> settings-pause-media-supported;
+    in property <bool> settings-pause-media-during-dictation;
+    in property <bool> settings-pause-media-during-meetings;
     in property <DataStats> settings-data-stats;
     in property <AudioRetention> settings-meeting-audio-retention;
     in property <bool> settings-data-exporting;
@@ -452,6 +460,7 @@ export component MainWindow inherits Window {
     in-out property <bool> quit-confirmation-open: false;
     callback quit-confirmed();
     callback settings-autostart-changed(bool);
+    callback settings-external-dictation-enabled-changed(bool);
     callback settings-detailed-logging-changed(bool);
     callback settings-copy-diagnostics-requested();
     callback settings-theme-changed(AppTheme);
@@ -476,10 +485,9 @@ export component MainWindow inherits Window {
     callback settings-move-device-requested(string, int);
     callback settings-remove-device-requested(string);
     callback settings-clamshell-device-changed(string);
-    callback settings-capture-system-audio-changed(bool);
     callback settings-meeting-autostop-enabled-changed(bool);
-    callback settings-filler-removal-changed(bool);
-    callback settings-dictionary-correction-changed(bool);
+    callback settings-pause-media-during-dictation-changed(bool);
+    callback settings-pause-media-during-meetings-changed(bool);
     callback settings-meeting-audio-retention-changed(AudioRetention);
     callback settings-data-export-requested();
     callback settings-data-reveal-requested();
@@ -926,7 +934,7 @@ export component MainWindow inherits Window {
                 summary-available-model-ids: root.meeting-detail-summary-available-model-ids;
                 summary-selected-model-id <=> root.meeting-detail-summary-selected-model-id;
                 // Resuming appends to the transcript the summary is being built from.
-                can-resume: root.meeting-detail-can-resume && !root.meeting-detail-summary-is-generating;
+                can-resume: root.meeting-detail-can-resume && !root.meeting-detail-summary-is-generating && !FileTranscriptionUi.active;
                 resume-error: root.meeting-detail-resume-error;
                 wake-resume-notice: root.wake-resume-notice;
                 wake-resume-notice-dismissed => { root.wake-resume-notice-dismissed(); }
@@ -1015,6 +1023,7 @@ export component MainWindow inherits Window {
                 height: 100%;
                 tab <=> root.settings-tab;
                 autostart-enabled: root.settings-autostart-enabled;
+                external-dictation-enabled: root.settings-external-dictation-enabled && !root.settings-external-dictation-withdrawn;
                 detailed-logging: root.settings-detailed-logging;
                 copying-diagnostics: root.settings-copying-diagnostics;
                 app-theme: root.settings-theme;
@@ -1057,11 +1066,10 @@ export component MainWindow inherits Window {
                 clamshell-device-labels: root.settings-clamshell-device-labels;
                 clamshell-device-label: root.settings-clamshell-device-label;
                 clamshell-device-id: root.settings-clamshell-device-id;
-                system-audio-supported: root.settings-system-audio-supported;
-                capture-system-audio: root.settings-capture-system-audio;
                 meeting-autostop-enabled: root.settings-meeting-autostop-enabled;
-                filler-removal: root.settings-filler-removal;
-                dictionary-correction: root.settings-dictionary-correction;
+                pause-media-supported: root.settings-pause-media-supported;
+                pause-media-during-dictation: root.settings-pause-media-during-dictation;
+                pause-media-during-meetings: root.settings-pause-media-during-meetings;
                 data-stats: root.settings-data-stats;
                 meeting-audio-retention: root.settings-meeting-audio-retention;
                 data-exporting: root.settings-data-exporting;
@@ -1187,6 +1195,7 @@ export component MainWindow inherits Window {
                     root.settings-tab-changed();
                 }
                 autostart-changed(value) => { root.settings-autostart-changed(value); }
+                external-dictation-enabled-changed(value) => { root.settings-external-dictation-enabled-changed(value); }
                 permissions-review-requested => { root.settings-permissions-dialog-open = true; }
                 detailed-logging-changed(value) => { root.settings-detailed-logging-changed(value); }
                 copy-diagnostics-requested => { root.settings-copy-diagnostics-requested(); }
@@ -1212,10 +1221,9 @@ export component MainWindow inherits Window {
                 move-device-requested(uid, direction) => { root.settings-move-device-requested(uid, direction); }
                 remove-device-requested(uid) => { root.settings-remove-device-requested(uid); }
                 clamshell-device-changed(value) => { root.settings-clamshell-device-changed(value); }
-                capture-system-audio-changed(value) => { root.settings-capture-system-audio-changed(value); }
                 meeting-autostop-enabled-changed(value) => { root.settings-meeting-autostop-enabled-changed(value); }
-                filler-removal-changed(value) => { root.settings-filler-removal-changed(value); }
-                dictionary-correction-changed(value) => { root.settings-dictionary-correction-changed(value); }
+                pause-media-during-dictation-changed(value) => { root.settings-pause-media-during-dictation-changed(value); }
+                pause-media-during-meetings-changed(value) => { root.settings-pause-media-during-meetings-changed(value); }
                 meeting-audio-retention-changed(value) => { root.settings-meeting-audio-retention-changed(value); }
                 data-export-requested => { root.settings-data-export-requested(); }
                 data-reveal-requested => { root.settings-data-reveal-requested(); }
@@ -1361,6 +1369,16 @@ export component MainWindow inherits Window {
         notice: root.detail-edit-notice;
         close-requested => { root.detail-paragraph-edit-cancelled(); }
         save-requested(text) => { root.detail-paragraph-edit-saved(text); }
+    }
+
+    private property <bool> file-dialog-visited;
+    private property <bool> file-dialog-open: FileTranscriptionUi.dialog-open;
+    changed file-dialog-open => { if root.file-dialog-open { root.file-dialog-visited = true; } }
+    if root.file-dialog-open || root.file-dialog-visited: FileTranscriptionDialog {
+        state: { open: root.file-dialog-open, topmost: root.file-dialog-open && !root.settings-permissions-dialog-open && !root.whats-new-open && !root.update-available-open && !root.quit-confirmation-open, busy: false };
+        width: 100%;
+        height: 100%;
+        recording: root.recording-mode != RecordingMode.idle || root.recording-starting;
     }
 
     SettingsPermissionsDialog {

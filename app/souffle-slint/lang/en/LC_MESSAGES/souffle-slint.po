@@ -639,15 +639,15 @@ msgstr "Search transcripts and meetings"
 msgid "home.searchPlaceholder"
 msgstr "Search transcriptions and meetings"
 
-#: ui/idle_view.slint:188
+#: ui/components/settings/settings_options.slint
 msgid "home.filter.all"
 msgstr "All"
 
-#: ui/idle_view.slint:197
+#: ui/components/settings/settings_options.slint
 msgid "home.filter.meetings"
 msgstr "Meetings"
 
-#: ui/idle_view.slint:206
+#: ui/components/settings/settings_options.slint
 msgid "home.filter.dictations"
 msgstr "Dictations"
 
@@ -1317,6 +1317,102 @@ msgstr "Start meeting"
 msgid "home.actions.startMeetingHint"
 msgstr "Transcribe live with system audio"
 
+#: ui/components/action_hero.slint
+msgid "home.actions.transcribeFile"
+msgstr "Transcribe a file"
+
+#: ui/components/action_hero.slint
+msgid "home.actions.transcribeFileHint"
+msgstr "WAV, M4A or MP3 audio"
+
+#: ui/components/action_hero.slint
+msgid "home.file.progressLabel"
+msgstr "Transcribing {}, {}"
+
+#: ui/components/error_labels.slint
+msgid "home.file.running"
+msgstr "An audio file is being transcribed. Dictation and meetings are available again when it ends or when you cancel it."
+
+#: ui/components/action_hero.slint
+msgid "home.file.ready"
+msgstr "The text is ready. Click to show it."
+
+#: ui/components/action_hero.slint
+msgid "home.file.readyLabel"
+msgstr "Show the text of {}"
+
+#: ui/components/settings/settings_options.slint
+msgid "home.filter.files"
+msgstr "Files"
+
+#: ui/components/history_filter.slint
+msgid "home.filter.label"
+msgstr "Filter the history"
+
+#: ui/components/file_transcription_dialog.slint
+msgid "file.dialog.description"
+msgstr "The file is read on this Mac and never changed. The text goes to your history."
+
+#: ui/components/file_transcription_dialog.slint
+msgid "file.dialog.drop"
+msgstr "Drop an audio file here"
+
+#: ui/components/file_transcription_dialog.slint
+msgid "file.dialog.choose"
+msgstr "or click to choose one"
+
+#: ui/components/file_transcription_dialog.slint
+msgid "file.dialog.preparing"
+msgstr "Preparing the file and the model…"
+
+#: ui/components/file_transcription_dialog.slint
+msgid "file.dialog.exclusive"
+msgstr "Dictation and meetings are unavailable until this ends. You can close this window: the progress stays on the home screen."
+
+#: ui/components/file_transcription_dialog.slint
+msgid "file.dialog.cancel"
+msgstr "Cancel transcription"
+
+#: ui/components/file_transcription_dialog.slint
+msgid "file.dialog.cancelling"
+msgstr "Cancelling…"
+
+#: ui/components/update_copy.slint
+msgid "file.wait"
+msgstr "An audio file is being transcribed. Wait until it ends, or cancel it."
+
+#: ui/idle_view.slint
+msgid "file.error.title"
+msgstr "The file was not transcribed"
+
+#: ui/file_transcription.slint
+msgid "file.error.unreadable"
+msgstr "This file cannot be read as audio. Choose a WAV, M4A or MP3 file."
+
+#: ui/file_transcription.slint
+msgid "file.error.empty"
+msgstr "This file contains no sound."
+
+#: ui/file_transcription.slint
+msgid "file.error.noSpeech"
+msgstr "No speech was found in this file."
+
+#: ui/file_transcription.slint
+msgid "file.error.noDetector"
+msgstr "Speech detection could not be loaded, so this file was not transcribed. Restart Soufflé, then try again."
+
+#: ui/file_transcription.slint
+msgid "file.error.busy"
+msgstr "A dictation, a meeting or a model change is in progress. Try again once it ends."
+
+#: ui/file_transcription.slint
+msgid "file.error.failed"
+msgstr "The transcription stopped before the end of the file. Nothing was added to your history. Try again."
+
+#: ui/file_transcription.slint
+msgid "file.error.notSaved"
+msgstr "The text could not be added to your history. Check the free space on this Mac, then try again."
+
 #: ui/components/live_paragraph_editor.slint:11
 msgid "transcript.editor.title"
 msgstr "Correct paragraph"
@@ -1552,56 +1648,47 @@ msgstr "Wait for the model to finish loading."
 msgid "update.blocked.unloading"
 msgstr "Wait for the model to finish unloading."
 
-#: ui/components/settings/audio_section.slint:31
+#: ui/components/settings/audio_section.slint:17
 msgid "settings.audio.title"
 msgstr "AUDIO"
 
-#: ui/components/settings/audio_section.slint:123
-#: ui/components/settings/audio_section.slint:127
+#: ui/components/settings/microphone_section.slint:183
+#: ui/components/settings/microphone_section.slint:187
 msgid "settings.audio.closedLidMicrophone"
 msgstr "Microphone when lid is closed"
 
-#: ui/components/settings/audio_section.slint:124
+#: ui/components/settings/microphone_section.slint:184
 msgid "settings.audio.closedLidHint"
 msgstr ""
 "Use this microphone instead when the lid is closed with an external display "
 "connected."
 
-#: ui/components/settings/audio_section.slint:40
-#: ui/components/settings/audio_section.slint:48
-msgid "settings.audio.captureSystemAudio"
-msgstr "Capture system audio"
-
-#: ui/components/settings/audio_section.slint:41
-msgid "settings.audio.captureSystemAudioHint"
-msgstr "Include speaker sound (the other side of a call) in meetings."
-
-#: ui/components/settings/audio_section.slint:60
-#: ui/components/settings/audio_section.slint:68
+#: ui/components/settings/audio_section.slint:26
+#: ui/components/settings/audio_section.slint:34
 msgid "settings.audio.autoStop"
 msgstr "Auto-stop meetings"
 
-#: ui/components/settings/audio_section.slint:61
+#: ui/components/settings/audio_section.slint:27
 msgid "settings.audio.autoStopHint"
 msgstr "Stops the meeting after 10 minutes of silence, then 2 minutes to cancel, and in any case after 4 hours. When off, neither limit applies."
 
-#: ui/components/settings/audio_section.slint:80
-#: ui/components/settings/audio_section.slint:88
-msgid "settings.audio.removeHesitations"
-msgstr "Hesitation removal"
+#: ui/components/settings/audio_section.slint:46
+#: ui/components/settings/audio_section.slint:54
+msgid "settings.audio.pauseMedia"
+msgstr "Pause what plays while you dictate"
 
-#: ui/components/settings/audio_section.slint:81
-msgid "settings.audio.removeHesitationsHint"
-msgstr "Remove \"um\", \"uh\" and other hesitation markers."
+#: ui/components/settings/audio_section.slint:47
+msgid "settings.audio.pauseMediaHint"
+msgstr "The music or video resumes after the dictation, unless you touched it or another app is using the microphone."
 
-#: ui/components/settings/audio_section.slint:100
-#: ui/components/settings/audio_section.slint:108
-msgid "settings.audio.dictionaryCorrection"
-msgstr "Dictionary correction"
+#: ui/components/settings/audio_section.slint:66
+#: ui/components/settings/audio_section.slint:74
+msgid "settings.audio.pauseMediaMeetings"
+msgstr "Also when a meeting starts"
 
-#: ui/components/settings/audio_section.slint:101
-msgid "settings.audio.dictionaryCorrectionHint"
-msgstr "Automatically apply corrections from the personal dictionary."
+#: ui/components/settings/audio_section.slint:67
+msgid "settings.audio.pauseMediaMeetingsHint"
+msgstr "What plays resumes after the meeting, unless its app is using the microphone. A video or webinar you want to record would be paused too."
 
 #: ui/components/settings/app_branches_section.slint:40
 msgid "settings.appRules.title"
@@ -2066,67 +2153,67 @@ msgstr "Open Soufflé automatically at Mac startup."
 msgid "settings.startup.launchAtLoginLabel"
 msgstr "Launch Soufflé at login"
 
-#: ui/components/settings/microphone_section.slint:54
+#: ui/components/settings/microphone_section.slint:55
 msgid "settings.microphone.defaultSuffix"
 msgstr " · default"
 
-#: ui/components/settings/microphone_section.slint:55
+#: ui/components/settings/microphone_section.slint:56
 msgid "settings.microphone.unpluggedSuffix"
 msgstr " · unplugged {}"
 
-#: ui/components/settings/microphone_section.slint:70
+#: ui/components/settings/microphone_section.slint:71
 msgid "settings.microphone.moveUp"
 msgstr "Move up {}"
 
-#: ui/components/settings/microphone_section.slint:79
+#: ui/components/settings/microphone_section.slint:80
 msgid "settings.microphone.moveDown"
 msgstr "Move down {}"
 
-#: ui/components/settings/microphone_section.slint:95
+#: ui/components/settings/microphone_section.slint:96
 msgid "settings.microphone.remove"
 msgstr "Delete {}"
 
-#: ui/components/settings/microphone_section.slint:106
+#: ui/components/settings/microphone_section.slint:107
 msgid "settings.microphone.justNow"
 msgstr "just now"
 
-#: ui/components/settings/microphone_section.slint:108
+#: ui/components/settings/microphone_section.slint:109
 msgid "settings.microphone.minutesAgo"
 msgstr "{} min ago"
 
-#: ui/components/settings/microphone_section.slint:109
+#: ui/components/settings/microphone_section.slint:110
 msgid "settings.microphone.hoursAgo"
 msgstr "{} h ago"
 
-#: ui/components/settings/microphone_section.slint:110
+#: ui/components/settings/microphone_section.slint:111
 msgid "settings.microphone.daysAgo"
 msgstr "{} d ago"
 
-#: ui/components/settings/microphone_section.slint:126
+#: ui/components/settings/microphone_section.slint:137
 msgid "settings.microphone.title"
 msgstr "MICROPHONE"
 
-#: ui/components/settings/microphone_section.slint:170
+#: ui/components/settings/microphone_section.slint:202
 msgid "settings.microphone.recording"
 msgstr "Finish the recording before resetting the microphone sample rate."
 
-#: ui/components/settings/microphone_section.slint:175
+#: ui/components/settings/microphone_section.slint:207
 msgid "settings.microphone.resetting"
 msgstr "Resetting..."
 
-#: ui/components/settings/microphone_section.slint:175
+#: ui/components/settings/microphone_section.slint:207
 msgid "settings.microphone.reset"
 msgstr "Reset to 48 kHz"
 
-#: ui/components/settings/microphone_section.slint:134
+#: ui/components/settings/microphone_section.slint:145
 msgid "settings.microphone.preferenceOrder"
 msgstr "Preference order"
 
-#: ui/components/settings/microphone_section.slint:135
+#: ui/components/settings/microphone_section.slint:146
 msgid "settings.microphone.preferenceHint"
 msgstr "Soufflé listens to the first plugged-in mic in the list. Move down the ones you do not want to use."
 
-#: ui/components/settings/microphone_section.slint:119
+#: ui/components/settings/microphone_section.slint:129
 msgid "settings.microphone.highRate"
 msgstr "The microphone is set to {} kHz. This high rate can disrupt video calls while recording."
 
@@ -2215,7 +2302,7 @@ msgstr "Learn from corrections"
 
 #: ui/components/settings/dictionary_section.slint:76
 msgid "settings.dictionary.learningHint"
-msgstr "In Suggestions mode, Soufflé suggests corrections after pasting and during meetings. In Automatic mode, it adds a term once you have made the same correction after pasting two dictations, and tells you so with an Undo button. Learning after a paste requires auto-paste to be on and to succeed. In every mode, your corrections during a meeting apply to the rest of that meeting if “Dictionary correction” is on."
+msgstr "In Suggestions mode, Soufflé suggests corrections after pasting and during meetings. In Automatic mode, it adds a term once you have made the same correction after pasting two dictations, and tells you so with an Undo button. Learning after a paste requires auto-paste to be on and to succeed. In every mode, your corrections during a meeting apply to the rest of that meeting."
 
 #: ui/components/settings/dictionary_section.slint:108
 msgid "settings.dictionary.suggestions.title"
@@ -2719,7 +2806,7 @@ msgstr "Export data"
 
 #: ui/components/settings/data_section.slint:127
 msgid "settings.data.exportHint"
-msgstr "Export meetings, dictations and log to a folder."
+msgstr "Export meetings, dictations, file transcripts and log to a folder."
 
 #: ui/components/settings/data_section.slint:131
 msgid "settings.data.exporting"
@@ -2784,6 +2871,12 @@ msgid "settings.data.dictationCount"
 msgid_plural "settings.data.dictationCount.plural"
 msgstr[0] "{n} dictation"
 msgstr[1] "{n} dictations"
+
+#: ui/components/settings/data_section.slint
+msgid "settings.data.fileCount"
+msgid_plural "settings.data.fileCount.plural"
+msgstr[0] "{n} file transcript"
+msgstr[1] "{n} file transcripts"
 
 #: ui/components/settings/data_section.slint:93
 msgid "settings.data.audioSize"
@@ -2929,6 +3022,69 @@ msgstr "Recheck macOS permissions if pasting or recording stops working."
 #: ui/components/settings/permissions_section.slint:25
 msgid "settings.permissions.check"
 msgstr "Check permissions"
+
+#: ui/components/settings/command_line_section.slint:15
+msgid "settings.commandLine.title"
+msgstr "COMMAND LINE"
+
+#: ui/components/settings/command_line_section.slint:27
+#: ui/components/settings/command_line_section.slint:37
+msgid "settings.commandLine.command"
+msgstr "The souffle command"
+
+#: ui/command_line.slint:30
+msgid "settings.commandLine.uninstall"
+msgstr "Uninstall"
+
+#: ui/command_line.slint:31
+msgid "settings.commandLine.replace"
+msgstr "Replace"
+
+#: ui/command_line.slint:32
+msgid "settings.commandLine.install"
+msgstr "Install the command"
+
+#: ui/command_line.slint:36
+msgid "settings.commandLine.installed"
+msgstr "Installed. Type souffle in a new terminal to see what it can do."
+
+#: ui/command_line.slint:37
+msgid "settings.commandLine.broken"
+msgstr "/usr/local/bin/souffle is a link to something that is gone: {}. Soufflé leaves it as it is. Remove it yourself to install the command."
+
+#: ui/command_line.slint:38
+msgid "settings.commandLine.taken"
+msgstr "/usr/local/bin/souffle already exists and is not a link to Soufflé. Soufflé leaves it as it is. Remove it yourself to install the command."
+
+#: ui/command_line.slint:39
+msgid "settings.commandLine.unreadable"
+msgstr "/usr/local/bin/souffle cannot be read: {}"
+
+#: ui/command_line.slint:41
+msgid "settings.commandLine.gone"
+msgstr "The command leads to a copy of Soufflé that is gone: {}"
+
+#: ui/command_line.slint:41
+msgid "settings.commandLine.otherCopy"
+msgstr "The command leads to another copy of Soufflé: {}"
+
+#: ui/command_line.slint:42
+#: ui/command_line.slint:44
+msgid "settings.commandLine.temporary"
+msgstr "Soufflé is running from its disk image or from a temporary copy made by macOS. Move it to the Applications folder and open it from there to install the command."
+
+#: ui/command_line.slint:44
+msgid "settings.commandLine.absent"
+msgstr "Adds souffle to your terminal, with a link in /usr/local/bin. macOS may ask for an administrator password."
+
+#: ui/components/settings/command_line_section.slint:59
+#: ui/components/settings/command_line_section.slint:67
+msgid "settings.externalDictation.allow"
+msgstr "Let other programs start a dictation"
+
+#: ui/components/settings/command_line_section.slint:60
+msgid "settings.externalDictation.description"
+msgstr "A script or another app can start, stop and cancel a dictation with the souffle command. It receives the text, which is not pasted."
 
 #: ui/components/settings/summarization_section.slint:8
 msgid "settings.summaries.experimental"

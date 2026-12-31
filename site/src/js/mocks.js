@@ -9,6 +9,7 @@
      · the elapsed clock counts the way LiveSessionCard formats it
      · the live transcript commits a tentative tail into paragraphs,
        the way live-transcript.svelte.ts does
+     · an audio file goes from the drop area to the history
      · the overlay walks the PillApp states: dictating → the pill
        widens for live text → reformulating → paste
 
@@ -483,11 +484,84 @@
     this.step(3);
   };
 
+  /* ── File: drop, progress, then the text in the history ───────── */
+  var FILE_STATES = ["is-pending", "is-pressed", "is-dialog", "is-dragging", "is-over", "is-busy", "is-preparing", "is-done", "is-leaving"];
+
+  function AudioFile(root) {
+    this.root = root;
+    this.stack = root.querySelector("[data-stack]");
+    this.bars = Array.prototype.slice.call(root.querySelectorAll("[data-bar]"));
+    this.percents = Array.prototype.slice.call(root.querySelectorAll("[data-percent]"));
+    this.run = new Runner();
+  }
+  // The window keeps the height of its last state, so nothing below it moves.
+  AudioFile.prototype.reserve = function () {
+    // A closing row has no height worth keeping; the next play measures again.
+    if (this.root.classList.contains("is-leaving")) return;
+    var pending = this.root.classList.contains("is-pending");
+    this.root.classList.remove("is-pending");
+    this.stack.style.minHeight = "";
+    var h = this.stack.getBoundingClientRect().height;
+    if (pending) this.root.classList.add("is-pending");
+    if (h > 0) this.stack.style.minHeight = Math.ceil(h) + "px";
+  };
+  AudioFile.prototype.state = function (on, off) {
+    var list = this.root.classList;
+    (off || []).forEach(function (name) { list.remove(name); });
+    (on || []).forEach(function (name) { list.add(name); });
+  };
+  AudioFile.prototype.progress = function (n) {
+    this.bars.forEach(function (el) { el.style.width = n + "%"; });
+    this.percents.forEach(function (el) { el.textContent = n + "%"; });
+  };
+  AudioFile.prototype.play = function () {
+    var self = this;
+    this.run.clear(); this.run.stopped = false;
+    this.state(["is-pending"], FILE_STATES);
+    this.reserve();
+    this.progress(0);
+
+    // 1. a click on the card opens the dialog.
+    this.run.after(700, function () { self.state(["is-pressed"]); });
+    this.run.after(1000, function () { self.state(["is-dialog"], ["is-pressed"]); });
+    // 2. the file is dragged over the drop area, which lights up, and let go.
+    this.run.after(1900, function () { self.state(["is-dragging"]); });
+    this.run.after(2700, function () { self.state(["is-over"]); });
+    this.run.after(3300, function () {
+      self.state(["is-busy", "is-preparing"], ["is-dragging", "is-over"]);
+    });
+    // 3. the whole file is read, then the dialog closes on its own.
+    this.run.after(4100, function () {
+      self.state([], ["is-preparing"]);
+      var n = 0;
+      var id = self.run.every(120, function () {
+        n = Math.min(100, n + 3);
+        self.progress(n);
+        if (n < 100) return;
+        clearInterval(id);
+        // 4. the text is in the history, opened under the name of the file.
+        self.run.after(350, function () {
+          self.state(["is-done"], ["is-dialog", "is-busy", "is-pending"]);
+          self.run.after(4600, function () { self.state(["is-leaving"]); });
+          self.run.after(4950, function () { self.play(); });
+        });
+      });
+    });
+  };
+  AudioFile.prototype.stop = function () { this.run.stopped = true; this.run.clear(); };
+  AudioFile.prototype.still = function () { this.state([], FILE_STATES); };
+
   /* ── Wiring: only animate what is on screen ──────────────────── */
   var scenes = [];
   document.querySelectorAll('[data-mock="meeting"]').forEach(function (el) { scenes.push(new Meeting(el)); });
   document.querySelectorAll('[data-mock="dictation"]').forEach(function (el) { scenes.push(new Dictation(el)); });
+  document.querySelectorAll('[data-mock="file"]').forEach(function (el) { scenes.push(new AudioFile(el)); });
   document.querySelectorAll('[data-mock="overlay"]').forEach(function (el) { scenes.push(new Overlay(el)); });
+
+  if (REDUCED || !("IntersectionObserver" in window)) {
+    scenes.forEach(function (s) { s.still(); });
+    return;
+  }
 
   function reserveAll() {
     scenes.forEach(function (s) { if (s.reserve) s.reserve(); });
@@ -498,17 +572,17 @@
     document.fonts.ready.then(reserveAll).catch(function () {});
   }
 
-  if (REDUCED || !("IntersectionObserver" in window)) {
-    scenes.forEach(function (s) { s.still(); });
-    return;
+  function sync(scene) {
+    if (scene.inView && !document.hidden) scene.play();
+    else scene.stop();
   }
 
   var io = new IntersectionObserver(function (entries) {
     entries.forEach(function (e) {
       var scene = e.target.__scene;
       if (!scene) return;
-      if (e.isIntersecting) scene.play();
-      else scene.stop();
+      scene.inView = e.isIntersecting;
+      sync(scene);
     });
   }, { threshold: 0.25 });
 
@@ -523,7 +597,5 @@
     }, 150);
   });
 
-  document.addEventListener("visibilitychange", function () {
-    scenes.forEach(function (s) { if (document.hidden) s.stop(); });
-  });
+  document.addEventListener("visibilitychange", function () { scenes.forEach(sync); });
 })();

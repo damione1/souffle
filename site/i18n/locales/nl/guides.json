@@ -49,6 +49,16 @@
       "Stop de vergadering en bekijk het transcript. Kies Hervat om een sessie toe te voegen, of exporteer het resultaat. Wil je experimentele samenvattingen (alleen in het Frans of Engels) en compacte versies proberen, schakel dan eerst Instellingen → AI → Vergaderingen samenvatten in."
     ]
   },
+  "audio-files": {
+    "title": "Een audiobestand transcriberen op je Mac",
+    "description": "Maak op je Mac tekst van een WAV-, M4A- of MP3-opname: zet het bestand in Soufflé neer, volg de voortgang en vind de tekst in je geschiedenis.",
+    "intro": "Soufflé transcribeert ook een opname die je al hebt, zoals een spraakmemo of een interview. Het bestand wordt op je Mac gelezen en nooit gewijzigd, en de tekst komt in je geschiedenis.",
+    "steps": [
+      "Klik op het startscherm op “Transcribeer een bestand” en zet je audiobestand in het venster neer, of klik om het te kiezen.",
+      "Wacht tot het klaar is. Tot dan zijn dicteren en vergaderingen niet beschikbaar, en je kunt annuleren.",
+      "Lees de tekst in de geschiedenis en kopieer die naar waar je hem nodig hebt."
+    ]
+  },
   "models": {
     "title": "Spraakmodel kiezen voor Nederlands op je Mac",
     "description": "Kies een model voor Nederlandse spraakherkenning in Soufflé: Cohere, Parakeet of Whisper. Vergelijk talen, opslag en Ik/Anderen.",

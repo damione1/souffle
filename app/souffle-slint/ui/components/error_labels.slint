@@ -19,6 +19,9 @@ export global ErrorLabels {
         if error == "MODEL_ERROR" {
             return @tr("home.model.error");
         }
+        if error == "FILE_TRANSCRIPTION_RUNNING" {
+            return @tr("home.file.running");
+        }
         if error == "MEETING_FINALIZATION_UNEXPECTED_STATE" {
             return @tr("home.meeting.unexpectedState");
         }

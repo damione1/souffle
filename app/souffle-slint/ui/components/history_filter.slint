@@ -1,0 +1,20 @@
+import { ControlSize, KitSelect, Ownership } from "@kit";
+import { TimelineFilter } from "../types.slint";
+import { SettingsOptionList, SettingsOptions } from "settings/settings_options.slint";
+
+export component HistoryFilter inherits KitSelect {
+    in property <TimelineFilter> filter;
+    callback filter-chosen(TimelineFilter);
+    private property <SettingsOptionList> choices: SettingsOptions.filter-options(root.filter);
+
+    // The longest option of the ten languages, beside its check mark.
+    width: 180px;
+    popup-width: root.width;
+    horizontal-stretch: 0;
+    control-size: ControlSize.comfortable;
+    ownership: Ownership.controlled;
+    label: @tr("home.filter.label");
+    options: root.choices.rows;
+    selected: root.choices.selected;
+    chosen(row) => { root.filter-chosen(SettingsOptions.filter-value(row, root.filter)); }
+}

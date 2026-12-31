@@ -167,6 +167,13 @@ impl TranscriptionEngine for BatchPreviewDecoder {
     }
 }
 
+/// How `reset_state()` breaks, see `MockEngine::broken_from_reset`.
+#[derive(Debug, Clone, Copy)]
+pub enum BrokenReset {
+    Fails,
+    Panics,
+}
+
 /// A configurable mock engine for testing.
 /// Push responses into `transcribe_responses` and `flush_responses` queues;
 /// calls to `transcribe()` / `flush()` will pop from the front.
@@ -206,6 +213,7 @@ pub struct MockEngine {
     /// How long `reset_state()` blocks, to stand in for Kyutai's
     /// seconds-long diarized rebuild (SOU-260).
     reset_delay: Duration,
+    broken_reset: Option<(usize, BrokenReset)>,
     reset_barrier: Option<(
         crossbeam_channel::Sender<()>,
         crossbeam_channel::Receiver<()>,
@@ -219,6 +227,9 @@ pub struct MockEngine {
     /// Every `set_dictation_decoding()` value, in order. Shared with tests
     /// via `dictation_decoding_handle()`.
     dictation_decoding: Arc<Mutex<Vec<bool>>>,
+    /// Every `set_input_capture()` value, in order. Shared with tests via
+    /// `input_capture_handle()`.
+    input_capture: Arc<Mutex<Vec<bool>>>,
 }
 
 impl Default for MockEngine {
@@ -246,16 +257,25 @@ impl MockEngine {
             tail_drained_value: false,
             dual_calls: Vec::new(),
             reset_delay: Duration::ZERO,
+            broken_reset: None,
             reset_barrier: None,
             fed_audio: Arc::new(Mutex::new(Vec::new())),
             fed_dual: Arc::new(Mutex::new(Vec::new())),
             dictation_decoding: Arc::new(Mutex::new(Vec::new())),
+            input_capture: Arc::new(Mutex::new(Vec::new())),
         }
     }
 
     /// Make `reset_state()` block for `delay`, like a real engine rebuild.
     pub fn with_reset_delay(mut self, delay: Duration) -> Self {
         self.reset_delay = delay;
+        self
+    }
+
+    /// Every `reset_state()` from call number `first` on (1 is the first)
+    /// breaks, as in an engine whose rebuild ran out of memory.
+    pub fn broken_from_reset(mut self, first: usize, how: BrokenReset) -> Self {
+        self.broken_reset = Some((first, how));
         self
     }
 
@@ -279,6 +299,12 @@ impl MockEngine {
     /// before the mock is moved into the actor's factory closure.
     pub fn dictation_decoding_handle(&self) -> Arc<Mutex<Vec<bool>>> {
         Arc::clone(&self.dictation_decoding)
+    }
+
+    /// Clone of the log of every `set_input_capture()` value; call before the
+    /// mock is moved into the actor's factory closure.
+    pub fn input_capture_handle(&self) -> Arc<Mutex<Vec<bool>>> {
+        Arc::clone(&self.input_capture)
     }
 
     /// Clone of the log of every `transcribe_dual()` frame pair; call
@@ -406,8 +432,12 @@ impl TranscriptionEngine for MockEngine {
         if !self.reset_delay.is_zero() {
             std::thread::sleep(self.reset_delay);
         }
-        self.reset_state_count.fetch_add(1, Ordering::SeqCst);
-        Ok(())
+        let call = self.reset_state_count.fetch_add(1, Ordering::SeqCst) + 1;
+        match self.broken_reset {
+            Some((first, BrokenReset::Fails)) if call >= first => Err(EngineError::OutOfMemory),
+            Some((first, BrokenReset::Panics)) if call >= first => panic!("scripted reset crash"),
+            Some(_) | None => Ok(()),
+        }
     }
 
     fn reset_state_preserving_timeline(&mut self) -> Result<(), EngineError> {
@@ -446,6 +476,10 @@ impl TranscriptionEngine for MockEngine {
 
     fn set_dictation_decoding(&mut self, enabled: bool) {
         self.dictation_decoding.lock().unwrap().push(enabled);
+    }
+
+    fn set_input_capture(&mut self, allowed: bool) {
+        self.input_capture.lock().unwrap().push(allowed);
     }
 
     /// Emit a speaker-tagged segment for each lane that carries non-silent

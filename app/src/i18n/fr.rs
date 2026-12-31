@@ -44,6 +44,7 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
         model_missing: "Aucun modèle, téléchargez-en un dans Paramètres",
         model_not_ready: "Le modèle n'est pas encore prêt, réessayez bientôt",
         model_failed: "Erreur du modèle, réessayez depuis Paramètres",
+        file_transcribing: "Transcription d'un fichier en cours, attendez la fin",
         microphone_denied: "Accès au micro refusé, ouvrez Soufflé",
         microphone_unavailable: "Le micro ne répond pas, dictée arrêtée",
         dictation_failed: "La dictée n'a pas pu démarrer, réessayez",
@@ -68,6 +69,7 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
     notifications: NotificationStrings {
         meeting_starts_soon: "Commence dans {minutes} min. Ouvrez Soufflé pour transcrire la réunion.",
         meeting_started: "La réunion a commencé et le micro est utilisé. Démarrer l'enregistrement ?",
+        meeting_started_during_file: "La réunion a commencé, mais un fichier audio est en cours de transcription. Annulez la transcription dans Soufflé pour enregistrer.",
         meeting_silent: Notice {
             title: "Réunion probablement terminée",
             body: "Aucune parole détectée depuis un moment. L'enregistrement va bientôt s'arrêter.",
@@ -75,6 +77,10 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
         meeting_too_long: Notice {
             title: "Durée maximale atteinte",
             body: "L'enregistrement de la réunion a atteint la durée maximale et va s'arrêter.",
+        },
+        dictation_during_file: Notice {
+            title: "La dictée n'a pas démarré",
+            body: "Un fichier audio est en cours de transcription. Annulez la transcription dans Soufflé pour dicter.",
         },
         paste_not_allowed: Notice {
             title: "Copié. Appuyez sur ⌘V",
@@ -116,6 +122,10 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
         folder_open_failed: "Impossible d'ouvrir le dossier : {error}",
         page_open_failed: "Impossible d'ouvrir la page web : {error}",
         calendar_event_missing: "Cet événement n'est plus dans la liste.",
+        command_change_failed: "Impossible de modifier la commande souffle : {error}",
+        command_change_outdated: "La commande souffle ou l'app a changé entre-temps. Rien n'a été fait.",
+        command_change_folder: "/usr/local/bin n'est pas un dossier standard sur ce Mac : Soufflé n'a rien changé. Vous pouvez créer ou supprimer le lien vous-même, dans un terminal.",
+        command_change_prompt: "Soufflé veut modifier la commande souffle dans /usr/local/bin.",
     },
     startup: StartupStrings {
         failed: "Soufflé n'a pas pu démarrer",

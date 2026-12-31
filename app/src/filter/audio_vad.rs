@@ -162,6 +162,7 @@ pub struct SileroVadFilter {
     hangover_remaining: u32,
     onset_count: u32,
     in_speech: bool,
+    failure: Option<String>,
 }
 
 impl SileroVadFilter {
@@ -184,6 +185,7 @@ impl SileroVadFilter {
             hangover_remaining: 0,
             onset_count: 0,
             in_speech: false,
+            failure: None,
         };
         filter.reset();
         filter
@@ -225,6 +227,7 @@ impl SileroVadFilter {
             }
             Err(e) => {
                 tracing::warn!("VAD compute error: {e}");
+                self.failure = Some(e);
                 true // Fail open
             }
         };
@@ -310,6 +313,11 @@ impl AudioFilter for SileroVadFilter {
         self.hangover_remaining = 0;
         self.onset_count = 0;
         self.in_speech = false;
+        self.failure = None;
+    }
+
+    fn failure(&self) -> Option<&str> {
+        self.failure.as_deref()
     }
 }
 
@@ -330,5 +338,29 @@ mod tests {
         assert!(block_is_speech(false, [true, false, false]));
         assert!(!block_is_speech(false, [false, false]));
         assert!(block_is_speech(true, [false, false]));
+    }
+
+    /// A dictation keeps its audio, and a file is told.
+    #[test]
+    fn silero_that_breaks_while_running_lets_everything_through_and_says_so() {
+        let Some(model_path) = crate::filter::resolve_vad_model_path() else {
+            eprintln!("skipping: silero_vad_v4.onnx not found");
+            return;
+        };
+        if crate::ort_runtime::resolve_resource("libonnxruntime.dylib").is_none() {
+            eprintln!("skipping: libonnxruntime.dylib not found");
+            return;
+        }
+        crate::ort_runtime::ensure_ort_initialized_for_test();
+        let mut filter = SileroVadFilter::new(&model_path, VAD_SAMPLE_RATE).unwrap();
+        let silence = [0.0; VAD_FRAME_SAMPLES * ONSET_FRAMES as usize];
+        assert!(!filter.process(&silence));
+        assert_eq!(filter.failure(), None);
+
+        filter.engine.lock().unwrap().hidden.truncate(1);
+        assert!(filter.process(&silence));
+        assert!(filter.failure().is_some());
+        filter.reset();
+        assert_eq!(filter.failure(), None);
     }
 }

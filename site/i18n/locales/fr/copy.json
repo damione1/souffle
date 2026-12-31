@@ -8,6 +8,7 @@
     "featureList": [
       "Dictée dans toutes les apps Mac",
       "Transcription de réunions sans bot",
+      "Transcription de fichiers audio",
       "Dictionnaire qui apprend de vos corrections",
       "Extraits vocaux",
       "Export en Markdown, JSON, SRT et VTT",
@@ -66,6 +67,18 @@
         "Cliquez sur « Reprendre » pour ajouter une session à la même réunion",
         "Si le moteur cale ou que le micro lâche, la réunion n'est pas perdue : Soufflé reprend ou sauve ce qu'il peut",
         "Tout est groupé par jour, avec un filtre pour un seul jour. La recherche trouve ce qui a été dit en réunion, pas seulement le titre."
+      ]
+    },
+    {
+      "id": "files",
+      "mock": "file",
+      "title": "Vos fichiers audio, transcrits sur votre Mac.",
+      "body": "Un mémo vocal, un entretien, un appel enregistré ailleurs : ouvrez le fichier dans Soufflé et lisez le texte. Le modèle vocal que vous utilisez déjà fait le travail sur votre Mac, et le texte rejoint votre historique sous le nom du fichier.",
+      "bullets": [
+        "WAV, M4A et MP3. Le fichier est seulement lu : il n'est jamais modifié, et son audio n'est pas copié",
+        "Un fichier à la fois. La dictée et les réunions attendent la fin, et vous pouvez annuler",
+        "Un seul texte continu, sans distinguer les voix. Il n'est pas réécrit",
+        "La recherche le retrouve par le nom du fichier ou par ce qui y est dit"
       ]
     },
     {
@@ -316,12 +329,22 @@
     "notesText": "Angela gère les communications client. Le test à blanc a fonctionné en préproduction. Tyrell doit encore valider la divulgation.",
     "dictate": "Dicter",
     "press": "Appuyez sur",
+    "file": "Transcrire un fichier",
+    "fileHint": "Audio WAV, M4A ou MP3",
+    "fileDescription": "Le fichier est lu sur ce Mac et n’est jamais modifié. Le texte rejoint votre historique.",
+    "fileDrop": "Déposez un fichier audio ici",
+    "fileChoose": "ou cliquez pour en choisir un",
+    "filePreparing": "Préparation du fichier et du modèle…",
+    "fileExclusive": "La dictée et les réunions sont indisponibles jusqu’à la fin. Vous pouvez fermer cette fenêtre : la progression reste visible sur l’accueil.",
+    "fileCancel": "Annuler la transcription",
     "meeting": "Démarrer une réunion",
     "meetingHint": "Transcrire en direct avec l’audio système",
     "search": "Rechercher transcriptions et réunions",
+    "date": "JJ/MM/AAAA",
     "upcoming": "À venir aujourd'hui",
     "today": "Aujourd'hui",
     "now": "En cours",
+    "next": "Suivant",
     "autopaste": "Collé automatiquement dans votre dernière app à l’arrêt",
     "decisions": "Décisions",
     "actionItems": "Actions",
@@ -355,10 +378,18 @@
       },
       {
         "title": "Rencontre avec Angela",
-        "time": "14:30–15:00"
+        "time": "14:30–15:00",
+        "next": true
       }
     ],
     "timeline": [
+      {
+        "title": "Appel avec Shama.m4a",
+        "kind": "file",
+        "duration": "6:42",
+        "at": "10:38",
+        "text": "Merci d'avoir rappelé. On a relu le rapport du test d'intrusion : deux points sont corrigés, le dernier attend le changement des clés. Tyrell veut la version finale avant jeudi, donc Darlene l'envoie ce soir."
+      },
       {
         "title": "Point produit",
         "kind": "meeting",
@@ -486,8 +517,6 @@
     "demoLabel": "Démonstration : données fictives",
     "statusRecording": "Enregistrement",
     "filterAll": "Tout",
-    "filterMeetings": "Réunions",
-    "filterDictations": "Dictées",
     "history": "Historique",
     "resume": "Reprendre",
     "export": "Exporter",

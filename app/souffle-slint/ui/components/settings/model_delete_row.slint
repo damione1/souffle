@@ -1,5 +1,6 @@
 import { AppText, Typography } from "@typography";
 import { ButtonIntent, KitThemeContext } from "@kit";
+import { FileTranscriptionUi } from "../../file_transcription.slint";
 import { Theme } from "../../theme.slint";
 import { TranscriptionPhase, ModelDeletionError } from "../../types.slint";
 import { CompactButton, SettingsFieldRow } from "../app_controls.slint";
@@ -24,7 +25,7 @@ export component ModelDeleteRow inherits VerticalLayout {
     callback delete-requested();
 
     property <bool> confirming: false;
-    property <bool> can-delete: !root.capture-busy && !root.deleting
+    property <bool> can-delete: !root.capture-busy && !root.deleting && !FileTranscriptionUi.active
         && (root.model-phase == TranscriptionPhase.ready || root.model-phase == TranscriptionPhase.load-required);
 
     vertical-stretch: 0;
@@ -34,6 +35,7 @@ export component ModelDeleteRow inherits VerticalLayout {
         label: @tr("settings.modelDelete.title");
         description: root.deleting ? @tr("settings.modelDelete.deleting", root.model-label)
             : root.capture-busy ? @tr("settings.modelDelete.recording")
+            : FileTranscriptionUi.active ? @tr("file.wait")
             : !root.can-delete ? @tr("settings.modelDelete.unavailable")
             : root.confirming ? @tr("settings.modelDelete.confirmHint", root.model-label)
             : @tr("settings.modelDelete.description", root.model-label);

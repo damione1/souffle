@@ -22,6 +22,7 @@ pub fn populate_stats(window: &MainWindow, stats: &DataStats) {
         recordings_kib: kib(stats.recordings_size_bytes),
         meetings: i32::try_from(stats.meeting_count).unwrap_or(i32::MAX),
         dictations: i32::try_from(stats.dictation_count).unwrap_or(i32::MAX),
+        files: i32::try_from(stats.file_count).unwrap_or(i32::MAX),
     });
 }
 

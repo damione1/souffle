@@ -119,14 +119,8 @@ fn build_harness(mock: MockEngine) -> Harness {
     let tmp = TempDir::new().expect("tempdir");
     let db = Arc::new(Database::open(&tmp.path().join("test.db")).expect("open test db"));
 
-    // Test-friendly settings: no system-audio capture (keeps the session in
-    // single-stream mode, avoiding the diarized dual-lane path), no text
-    // filters (so the mock's fixed segment text round-trips unmodified), no
-    // auto-stop timers, no feedback sound playback.
+    // Test-friendly settings: no auto-stop timers, no feedback sound playback.
     AppSettings {
-        capture_system_audio: false,
-        filler_removal: false,
-        dictionary_correction: false,
         meeting_autostop_enabled: false,
         feedback_sounds_enabled: false,
         ..AppSettings::default()
@@ -145,6 +139,9 @@ fn build_harness(mock: MockEngine) -> Harness {
     // The synthetic chunks are not speech: without a voice gate they reach
     // the mock engine.
     state.vad_model_path = None;
+    // Without a tap the session stays in single-stream mode, away from the
+    // diarized dual-lane path.
+    state.system_audio.mount = || Err("no tap in a test".into());
     let state = Arc::new(state);
     bring_to_ready(&state, &actor);
 
@@ -271,21 +268,75 @@ async fn a_second_alias_saved_from_a_transcript_word_joins_the_first() {
 #[tokio::test]
 async fn a_finished_dictation_gets_its_alias_of_several_words_replaced() {
     let h = build_harness(MockEngine::new());
-    commands::add_dictionary_entry(h.state.clone(), "V6".into(), Some("vee six".into()), None)
-        .unwrap();
+    h.db.set_setting("dictionary_correction", "false").unwrap();
     let dictated = "le moteur vee six tourne";
     assert_eq!(
         commands::correct_dictation_text(h.state.clone(), dictated.into()),
         dictated,
-        "the harness turns dictionary correction off"
+        "an empty dictionary changes nothing"
     );
-    let mut settings = AppSettings::load(&h.db).unwrap();
-    settings.dictionary_correction = true;
-    settings.save(&h.db).unwrap();
+    commands::add_dictionary_entry(h.state.clone(), "V6".into(), Some("vee six".into()), None)
+        .unwrap();
     assert_eq!(
         commands::correct_dictation_text(h.state.clone(), dictated.into()),
         "le moteur V6 tourne"
     );
+}
+
+/// The rows of the settings that used to turn the text filters off are ignored.
+#[tokio::test]
+async fn dictations_and_meetings_always_go_through_the_text_filters() {
+    for meeting in [false, true] {
+        let h = build_harness(MockEngine::new().with_transcribe_response(
+            Ok(vec![TranscriptionSegment {
+                text: "euh le moteur vee six tourne".into(),
+                start_time: 0.0,
+                end_time: 1.0,
+                is_final: true,
+                language: Some("fr".into()),
+                confidence: Some(0.9),
+                speaker: None,
+            }]),
+            1,
+        ));
+        for key in ["filler_removal", "dictionary_correction"] {
+            h.db.set_setting(key, "false").unwrap();
+        }
+        commands::add_dictionary_entry(h.state.clone(), "V6".into(), Some("vee six".into()), None)
+            .unwrap();
+        let (collected, channel) = collecting_channel();
+        if meeting {
+            commands::start_meeting_recording(h.state.clone(), "Weekly".into(), None, channel)
+                .await
+                .unwrap();
+        } else {
+            commands::start_transcription(h.state.clone(), channel, false)
+                .await
+                .unwrap();
+        }
+        let session_id = match h.state.current_machine_state().unwrap() {
+            AppStateMachine::RecordingDictation { session_id, .. }
+            | AppStateMachine::RecordingMeeting { session_id, .. } => session_id,
+            other => panic!("expected a recording, got {other:?}"),
+        };
+        h.audio_msg_tx.send(audio_chunk(session_id)).unwrap();
+        h.finish_mock_capture(session_id);
+        if meeting {
+            commands::stop_meeting_recording(h.state.clone())
+                .await
+                .unwrap();
+        } else {
+            commands::stop_transcription(h.state.clone()).await.unwrap();
+        }
+        wait_until_ready(&h.state).await;
+        let texts: Vec<String> = collected
+            .lock()
+            .unwrap()
+            .iter()
+            .map(|segment| segment.text.clone())
+            .collect();
+        assert_eq!(texts, ["le moteur V6 tourne"], "meeting: {meeting}");
+    }
 }
 
 #[tokio::test]
@@ -307,7 +358,6 @@ async fn dictionary_learning_modes_keep_live_session_and_manual_aliases_immediat
             build_harness(MockEngine::new().with_transcribe_response(Ok(vec![segment.clone()]), 1));
         let mut settings = AppSettings::load(&h.db).unwrap();
         settings.dictionary_learning_mode = mode;
-        settings.dictionary_correction = true;
         settings.save(&h.db).unwrap();
         let (collected, channel) = collecting_channel();
         commands::start_meeting_recording(h.state.clone(), "Learning".into(), None, channel)

@@ -35,11 +35,13 @@ pub const FLUSH_LIVE_MEETING_REQUEST: &[u8] = b"flush-live-meeting";
 /// Version 23 stores the speech model of the profiles that relied on the
 /// former default. The sidecar does not read settings.
 /// Version 24 does the same for the default that followed.
+/// Version 25 adds the transcripts of audio files. The sidecar does not read
+/// them.
 ///
 /// Both the writer (`db::schema` in the app) and the reader (`souffle-mcp`)
 /// build against this number. The sidecar refuses to serve a database whose
 /// stored version is higher, because the columns it reads may have moved.
-pub const SCHEMA_VERSION: i64 = 24;
+pub const SCHEMA_VERSION: i64 = 25;
 
 /// Who produced a segment in a meeting: the microphone is the local user
 /// (`Me`), system audio is everyone else (`Them`). `None` = single-stream
@@ -111,12 +113,15 @@ pub struct StructuredSummary {
 pub enum SearchSource {
     Meeting,
     Dictation,
+    /// The transcript of an audio file.
+    File,
 }
 impl SearchSource {
     pub const fn as_str(self) -> &'static str {
         match self {
             Self::Meeting => "meeting",
             Self::Dictation => "dictation",
+            Self::File => "file",
         }
     }
     /// Legacy SQL strings are an open domain: unknown values are omitted.
@@ -124,6 +129,7 @@ impl SearchSource {
         match raw {
             "meeting" => Some(Self::Meeting),
             "dictation" => Some(Self::Dictation),
+            "file" => Some(Self::File),
             _ => None,
         }
     }
@@ -166,7 +172,11 @@ mod search_source_tests {
     use super::*;
     #[test]
     fn shared_source_keeps_disk_and_json_encodings() {
-        for source in [SearchSource::Meeting, SearchSource::Dictation] {
+        for source in [
+            SearchSource::Meeting,
+            SearchSource::Dictation,
+            SearchSource::File,
+        ] {
             let wire = serde_json::to_string(&source).unwrap();
             assert_eq!(wire, format!("\"{}\"", source.as_str()));
             assert_eq!(SearchSource::parse(source.as_str()), Some(source));

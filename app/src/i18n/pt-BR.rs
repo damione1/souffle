@@ -44,6 +44,7 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
         model_missing: "Nenhum modelo, baixe um em Ajustes",
         model_not_ready: "O modelo ainda não está pronto, tente em instantes",
         model_failed: "Erro no modelo, tente de novo em Ajustes",
+        file_transcribing: "Um arquivo está sendo transcrito, aguarde o fim",
         microphone_denied: "Sem acesso ao microfone, abra o Soufflé",
         microphone_unavailable: "O microfone não responde, ditado interrompido",
         dictation_failed: "Não foi possível iniciar o ditado, tente de novo",
@@ -68,6 +69,7 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
     notifications: NotificationStrings {
         meeting_starts_soon: "Começa em {minutes} min. Abra o Soufflé para transcrever a reunião.",
         meeting_started: "Sua reunião começou e o microfone está em uso. Iniciar a gravação?",
+        meeting_started_during_file: "Sua reunião começou, mas um arquivo de áudio está sendo transcrito. Cancele a transcrição no Soufflé para gravar.",
         meeting_silent: Notice {
             title: "A reunião parece ter terminado",
             body: "Nenhuma fala detectada há algum tempo. A gravação vai parar em breve.",
@@ -75,6 +77,10 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
         meeting_too_long: Notice {
             title: "Duração máxima atingida",
             body: "A gravação da reunião atingiu a duração máxima e está sendo encerrada.",
+        },
+        dictation_during_file: Notice {
+            title: "O ditado não começou",
+            body: "Um arquivo de áudio está sendo transcrito. Cancele a transcrição no Soufflé para ditar.",
         },
         paste_not_allowed: Notice {
             title: "Copiado. Pressione ⌘V",
@@ -116,6 +122,10 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
         folder_open_failed: "Não foi possível abrir a pasta: {error}",
         page_open_failed: "Não foi possível abrir a página da web: {error}",
         calendar_event_missing: "Este evento não está mais na lista.",
+        command_change_failed: "Não foi possível alterar o comando souffle: {error}",
+        command_change_outdated: "O comando souffle ou o app mudou nesse meio-tempo. Nada foi feito.",
+        command_change_folder: "/usr/local/bin não é uma pasta padrão neste Mac. O Soufflé não mudou nada. Você pode criar ou remover o link manualmente, em um terminal.",
+        command_change_prompt: "O Soufflé quer alterar o comando souffle em /usr/local/bin.",
     },
     startup: StartupStrings {
         failed: "Não foi possível iniciar o Soufflé",

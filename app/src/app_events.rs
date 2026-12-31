@@ -74,7 +74,8 @@ pub enum SystemAudioReason {
     /// that: a wedged coreaudiod returns the same error while permission is
     /// still granted. Do not assign this from an error-string prefix.
     PermissionDenied,
-    /// `capture_system_audio` is off in the settings, so no tap was tried.
+    /// Only read from meetings stored when a setting could turn the capture
+    /// off.
     Disabled,
     /// The OS is too old for process taps (macOS < 14.4, or not macOS).
     Unsupported,
@@ -162,6 +163,9 @@ pub enum CalendarMeetingNudgeKind {
     Reminder,
     /// At-event-time suggestion when the microphone is in use but no recording runs.
     Autostart,
+    /// Same moment, while an audio file is transcribed: the meeting cannot be
+    /// recorded before the user cancels it.
+    AutostartDuringFile,
 }
 
 /// Emitted by the calendar reminder scheduler shortly before a calendar
@@ -251,6 +255,8 @@ pub enum DictationFailure {
     /// Downloading, loading or unloading.
     ModelNotReady,
     ModelFailed,
+    /// An audio file has the engine to itself.
+    FileTranscribing,
     MicrophoneDenied,
     MicrophoneUnavailable,
     /// Anything else. The details are on Home and in the log.

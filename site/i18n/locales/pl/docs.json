@@ -61,7 +61,7 @@
           "table": [
             [
               "Mikrofon",
-              "Nagrywa Twój głos do transkrypcji. Potrzebny do wszystkiego."
+              "Nagrywa Twój głos do transkrypcji. Potrzebny do dyktowania i do nagrywania spotkań."
             ],
             [
               "Dźwięk systemowy",
@@ -116,6 +116,9 @@
         },
         {
           "p": "Opcjonalne dźwięki rozpoczęcia i zakończenia potwierdzają, że skrót zadziałał."
+        },
+        {
+          "p": "Opcja <strong>Wstrzymuj odtwarzanie podczas dyktowania</strong>, w sekcji Ustawienia → Dźwięk, jest domyślnie wyłączona. Na początku dyktowania wstrzymuje muzykę lub film, chyba że inna aplikacja używa mikrofonu. Sekundę po zakończeniu sprawdza ponownie: odtwarzanie wraca tylko wtedy, gdy nie zmienisz go samodzielnie, żadna inna aplikacja nie używa mikrofonu, a dźwięk nie przeszedł na głośniki Maca. Opcja <strong>Także na początku spotkania</strong> działa tak samo podczas spotkania, chyba że aplikacja, która odtwarza, używa mikrofonu na jego początku lub końcu. Film lub webinar, który chcesz nagrać, też zostanie więc wstrzymany. Obie wymagają systemu macOS 14.4 lub nowszego."
         }
       ]
     },
@@ -417,6 +420,10 @@
             [
               "Automatyczne sprawdzanie<br><span class=\"docs-tab\">System</span>",
               "Przy uruchomieniu, a potem mniej więcej raz dziennie, pyta GitHuba, czy jest nowsza wersja. Wyłączysz to w sekcji O aplikacji. Uaktualnienie jest pobierane dopiero po kliknięciu <em>Pobierz uaktualnienie</em>, a instalowane po kliknięciu <em>Zainstaluj i uruchom ponownie</em>. Jeśli trwa spotkanie, trzeba je najpierw zatrzymać."
+            ],
+            [
+              "Zezwalaj innym programom na rozpoczynanie dyktowania<br><span class=\"docs-tab\">System</span>",
+              "Domyślnie wyłączone. Pozwala skryptowi lub innej aplikacji rozpocząć, zatrzymać i anulować dyktowanie z <a href=\"#cli\">wiersza polecenia</a>. Ten program otrzymuje tekst, który nie jest wklejany."
             ]
           ]
         }
@@ -465,7 +472,7 @@
           "table": [
             [
               "<code>souffle.db</code>",
-              "SQLite: spotkania, transkrypcje, notatki, podsumowania, historia dyktowania, własny słownik i ustawienia."
+              "SQLite: spotkania, transkrypcje, notatki, podsumowania, historia dyktowania, tekst Twoich plików audio, własny słownik i ustawienia."
             ],
             [
               "<code>models/</code>",
@@ -633,56 +640,68 @@
       "h": "Wiersz poleceń bez interfejsu",
       "blocks": [
         {
-          "p": "Program <code>souffle</code> może transkrybować plik, zmierzyć wydajność modelu oraz podsumować lub skrócić zapisane spotkanie bez otwierania aplikacji. Jest częścią pakietu aplikacji i nie trafia do zmiennej <code>PATH</code>, więc wywołuj go pełną ścieżką albo utwórz raz dowiązanie symboliczne."
+          "p": "Program <code>souffle</code> może transkrybować plik, zmierzyć wydajność modelu oraz podsumować lub skrócić zapisane spotkanie bez otwierania aplikacji. Jest częścią pakietu aplikacji. Aby używać go w terminalu, otwórz Ustawienia → System → Wiersz poleceń i kliknij <em>Zainstaluj polecenie</em>: Soufflé doda dowiązanie w <code>/usr/local/bin</code>, a macOS może poprosić o hasło administratora. <em>Odinstaluj</em> usuwa to dowiązanie. Możesz też utworzyć je samodzielnie albo wywoływać program pełną ścieżką."
         },
         {
-          "code": "# Uruchom bezpośrednio\n\"/Applications/Soufflé.app/Contents/MacOS/souffle\" --list-engines\n\n# Albo udostępnij jako polecenie `souffle`\nln -s \"/Applications/Soufflé.app/Contents/MacOS/souffle\" /usr/local/bin/souffle"
+          "code": "# Albo utwórz dowiązanie samodzielnie\nsudo mkdir -p /usr/local/bin\nsudo ln -s \"/Applications/Soufflé.app/Contents/MacOS/souffle\" /usr/local/bin/\n\n# Albo uruchom pełną ścieżką\n\"/Applications/Soufflé.app/Contents/MacOS/souffle\" engines list"
         },
         {
-          "p": "Działa bez interfejsu tylko wtedy, gdy wiersz polecenia zawiera jedno z sześciu poniższych działań. Wszystko inne <strong>otwiera aplikację</strong>, także samo <code>souffle --help</code> lub nieznana opcja. Aby wyświetlić pomoc, dodaj działanie: <code>souffle --list-engines --help</code>. Nie ma podpoleceń ani opcji <code>--version</code>."
+          "p": "Wywołane przez dowiązanie samo <code>souffle</code> wyświetla listę poleceń. Niepełne polecenie pokazuje, co może po nim nastąpić, a <code>--help</code> po dowolnym poleceniu wyjaśnia, czego ono wymaga, co wypisuje i jakie ma kody wyjścia: ta pomoc wystarczy agentowi AI. Wywołane pełną ścieżką i bez polecenia <strong>otwiera aplikację</strong>."
         },
         {
           "table": [
             [
-              "<code>--list-engines</code>",
-              "Wyświetla identyfikatory i nazwy silników."
+              "<code>souffle dictate start</code>",
+              "Dyktuje przez otwartą aplikację i wyświetla tekst."
             ],
             [
-              "<code>--list-models</code>",
-              "Wyświetla wszystkie kombinacje silnika, modelu i backendu wraz ze stanem instalacji."
+              "<code>souffle dictate stop</code>",
+              "Zatrzymuje to dyktowanie: tekst trafia do polecenia, które je rozpoczęło."
             ],
             [
-              "<code>--transcribe-file &lt;WAV&gt;</code>",
+              "<code>souffle dictate cancel</code>",
+              "Anuluje to dyktowanie: tekst przepada."
+            ],
+            [
+              "<code>souffle transcribe &lt;WAV&gt;</code>",
               "Transkrybuje plik WAV i wypisuje tekst."
             ],
             [
-              "<code>--summarize-meeting &lt;ID&gt;</code>",
+              "<code>souffle meeting summarize &lt;ID&gt;</code>",
               "Podsumowuje zapisane spotkanie (po francusku lub angielsku), zapisuje przy nim podsumowanie i wypisuje spotkanie."
             ],
             [
-              "<code>--compact-meeting &lt;ID&gt;</code>",
+              "<code>souffle meeting compact &lt;ID&gt;</code>",
               "Zapisuje i wypisuje wersję skróconą transkrypcji zatrzymanego spotkania (eksperymentalne)."
             ],
             [
-              "<code>--aec-replay &lt;WAV&gt;</code>",
+              "<code>souffle models list</code>",
+              "Wyświetla wszystkie kombinacje silnika, modelu i backendu wraz ze stanem instalacji."
+            ],
+            [
+              "<code>souffle engines list</code>",
+              "Wyświetla identyfikatory i nazwy silników."
+            ],
+            [
+              "<code>souffle --aec-replay &lt;WAV&gt;</code>",
               "Narzędzie dla programistów do usuwania echa. Odtwarza bezstratne nagranie stereo float32 48 kHz (mikrofon po lewej, dźwięk systemowy po prawej) i zawsze wypisuje metryki w formacie JSON. Aplikacja zapisuje taki plik tylko wtedy, gdy uruchomiono ją z <code>SOUFFLE_AEC_DIAGNOSTIC=1</code>, a przechowywanie dźwięku spotkań jest włączone."
             ]
           ]
         },
         {
-          "p": "<code>--compact-meeting</code> i <code>--summarize-meeting</code> nie można łączyć ze sobą ani z żadnym innym działaniem. <code>--aec-replay</code> nie można łączyć z <code>--transcribe-file</code> ani z listą. Jeśli podasz obie listy, pierwszeństwo ma <code>--list-engines</code>, a lista ma pierwszeństwo przed <code>--transcribe-file</code>. Opcja, która nie dotyczy danego działania, jest pomijana."
+          "p": "Każde polecenie przyjmuje tylko własne opcje. Opcje z wcześniejszych wersji, <code>--transcribe-file</code>, <code>--summarize-meeting</code>, <code>--compact-meeting</code>, <code>--list-models</code> i <code>--list-engines</code>, nadal działają, ale pomoc już ich nie wymienia."
         },
         {
           "p": "<strong>Transkrypcja.</strong> Plik WAV musi być mono, 16-bitowy PCM lub 32-bitowy zmiennoprzecinkowy. Każda częstotliwość próbkowania jest przeliczana. Inne pliki najpierw przekonwertuj, na przykład poleceniem <code>ffmpeg -i input.m4a -ac 1 output.wav</code>. Model mowy musi być już pobrany. Tekst pochodzi wprost z silnika, bez słownika aplikacji i filtrów wtrąceń."
         },
         {
-          "code": "souffle --list-models --json\nsouffle --transcribe-file audio.wav\nsouffle --transcribe-file audio.wav --json\nsouffle --transcribe-file audio.wav --engine whisper --repeat 5"
+          "code": "souffle models list --json\nsouffle transcribe audio.wav\nsouffle transcribe audio.wav --json\nsouffle transcribe audio.wav --engine whisper --repeat 5"
         },
         {
           "table": [
             [
               "<code>--engine, --model, --backend</code>",
-              "Identyfikatory z <code>--list-engines</code> i <code>--list-models</code>. Bez tych opcji używany jest model wybrany w aplikacji (albo model domyślny, z ostrzeżeniem, jeśli nie da się odczytać ustawień). Jeśli podasz choć jedną z nich, zapisany wybór jest pomijany: domyślnym silnikiem jest wtedy <code>whisper</code>, modelem pierwszy model silnika, a backendem zalecany."
+              "Identyfikatory z <code>souffle engines list</code> i <code>souffle models list</code>. Bez tych opcji używany jest model wybrany w aplikacji (albo model domyślny, z ostrzeżeniem, jeśli nie da się odczytać ustawień). Jeśli podasz choć jedną z nich, zapisany wybór jest pomijany: domyślnym silnikiem jest wtedy <code>cohere</code>, modelem pierwszy model silnika, a backendem zalecany."
             ],
             [
               "<code>--repeat N</code>",
@@ -704,7 +723,7 @@
           "p": "<strong>Działania na spotkaniach.</strong> Identyfikatory spotkań podaje narzędzie MCP <code>list_meetings</code>. Oba działania są eksperymentalne i działają niezależnie od tego, czy w aplikacji włączono opcję „Podsumowania spotkań”. Zmiany podane w poleceniu dotyczą jednego uruchomienia i nie są zapisywane."
         },
         {
-          "code": "souffle --summarize-meeting MEETING_ID\nsouffle --summarize-meeting MEETING_ID --summary-provider ollama --json\nsouffle --summarize-meeting MEETING_ID --summary-model qwen2.5:7b --summary-compression on\nsouffle --compact-meeting MEETING_ID --json\nsouffle --summarize-meeting MEETING_ID --database /path/to/copy.db"
+          "code": "souffle meeting summarize MEETING_ID\nsouffle meeting summarize MEETING_ID --summary-provider ollama --json\nsouffle meeting summarize MEETING_ID --summary-model qwen2.5:7b --summary-compression on\nsouffle meeting compact MEETING_ID --json\nsouffle meeting summarize MEETING_ID --database /path/to/copy.db"
         },
         {
           "table": [
@@ -731,7 +750,67 @@
           ]
         },
         {
-          "p": "<code>--summarize-meeting</code> wypisuje zapisane spotkanie jako JSON (z wcięciami, jeśli nie podano <code>--json</code>). <code>--compact-meeting</code> wymaga zatrzymanego spotkania. Zwraca aktualną wersję skróconą, jeśli istnieje, a w innym razie ją generuje i w razie potrzeby najpierw pobiera model kompresji (około 713 MB). Wypisuje skrócony tekst, a z opcją <code>--json</code> obiekt z polami <code>text</code>, <code>model</code>, <code>rate</code>, <code>generated_at</code>, <code>is_stale</code>, <code>source_sha256</code> i <code>approx_tokens</code>."
+          "p": "<code>souffle meeting summarize</code> wypisuje zapisane spotkanie jako JSON (z wcięciami, jeśli nie podano <code>--json</code>). <code>souffle meeting compact</code> wymaga zatrzymanego spotkania. Zwraca aktualną wersję skróconą, jeśli istnieje, a w innym razie ją generuje i w razie potrzeby najpierw pobiera model kompresji (około 713 MB). Wypisuje skrócony tekst, a z opcją <code>--json</code> obiekt z polami <code>text</code>, <code>model</code>, <code>rate</code>, <code>generated_at</code>, <code>is_stale</code>, <code>source_sha256</code> i <code>approx_tokens</code>."
+        },
+        {
+          "p": "<strong>Dyktowanie z innego programu.</strong> Domyślnie wyłączone: włącz opcję <em>Zezwalaj innym programom na rozpoczynanie dyktowania</em> w oknie Ustawienia, na karcie <em>System</em>, w sekcji <em>Wiersz poleceń</em>. Soufflé musi być otwarte. To dyktowanie jak każde inne, z nakładką, słownikiem, wstawkami głosowymi, wygładzaniem i historią, ale tekst trafia do polecenia: nie jest wklejany ani kopiowany. Skrót i nakładka też je zatrzymują. Gdy polecenie zostanie zamknięte, na przykład przez Ctrl+C, nagrywanie się zatrzymuje, a tekst zostaje w historii. <code>souffle dictate stop</code> i <code>souffle dictate cancel</code> działają tylko na dyktowanie rozpoczęte w ten sposób."
+        },
+        {
+          "code": "souffle dictate start\nsouffle dictate start --app \"Visual Studio Code\"\nsouffle dictate start --json\nsouffle dictate stop\nsouffle dictate cancel"
+        },
+        {
+          "table": [
+            [
+              "<code>--app &lt;NAME&gt;</code>",
+              "Aplikacja, dla której przeznaczony jest tekst, tylko z <code>souffle dictate start</code>. Tekst podlega regule tej aplikacji, niezależnie od tego, która jest na pierwszym planie. Utwórz tę regułę w części <strong>Reguły dla aplikacji</strong>, w sekcji Ustawienia → AI, ze wzorcem zawartym w tej nazwie. Jeśli nie pasuje żadna aktywna reguła, obowiązuje styl ogólny. Nazwa ma od 1 do 100 znaków."
+            ]
+          ]
+        },
+        {
+          "p": "Z opcją <code>--json</code> każdy wiersz to komunikat JSON-RPC 2.0, wypisywany od razu: stan (<code>loading</code>, <code>recording</code>, <code>finalizing</code>), słowa usłyszane do tej pory, bez wstawek głosowych i wygładzania, a potem gotowy tekst lub błąd. Bez tej opcji na stdout trafia tylko tekst, a przyczyna błędu na stderr. Każdy błąd ma własny kod i kod wyjścia:"
+        },
+        {
+          "code": "{\"jsonrpc\":\"2.0\",\"method\":\"dictation.state\",\"params\":{\"state\":\"recording\"}}\n{\"jsonrpc\":\"2.0\",\"method\":\"dictation.partial\",\"params\":{\"confirmed\":\"see you\",\"provisional\":\"tues\"}}\n{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"text\":\"See you Tuesday.\"}}"
+        },
+        {
+          "table": [
+            [
+              "<code>0</code>",
+              "Tekst został dostarczony. Z opcją <code>souffle dictate stop</code> lub <code>souffle dictate cancel</code> żądanie się powiodło, nawet jeśli nie było czego zatrzymać: <code>active</code> ma wtedy wartość <code>false</code>."
+            ],
+            [
+              "<code>1</code> <code>failed</code>",
+              "Dyktowanie się nie powiodło."
+            ],
+            [
+              "<code>3</code> <code>not_running</code>",
+              "Soufflé nie jest otwarte."
+            ],
+            [
+              "<code>4</code> <code>too_old</code>",
+              "Uruchomiona wersja Soufflé nie zna tych poleceń albo zamknęła połączenie przed pierwszym komunikatem."
+            ],
+            [
+              "<code>5</code> <code>not_allowed</code>",
+              "Ustawienie jest wyłączone. Jeśli wyłączono je podczas dyktowania, rozpoznany tekst, o ile jakiś jest, trafi do historii, gdy Soufflé zakończy jego przetwarzanie."
+            ],
+            [
+              "<code>6</code> <code>busy</code>",
+              "Soufflé już nagrywa lub transkrybuje plik audio."
+            ],
+            [
+              "<code>7</code> <code>cancelled</code>",
+              "Dyktowanie zostało anulowane."
+            ],
+            [
+              "<code>8</code> <code>nothing_heard</code>",
+              "Nic nie usłyszano."
+            ],
+            [
+              "<code>9</code> <code>interrupted</code>",
+              "Mac został uśpiony podczas dyktowania. Tekst jest w historii."
+            ]
+          ]
         },
         {
           "p": "<strong>Logi i kody wyjścia.</strong> Wyniki trafiają na stdout, a logi na stderr. <code>SOUFFLE_LOG</code> ustawia filtr logów. Domyślnie to <code>souffle=info,warn</code>, a z opcją <code>--json</code> <code>souffle=warn,warn</code>."
@@ -803,6 +882,9 @@
       "id": "uninstall",
       "h": "Odinstalowanie",
       "blocks": [
+        {
+          "p": "Jeśli polecenie <code>souffle</code> jest zainstalowane, odinstaluj je przed usunięciem aplikacji: Ustawienia → System → Wiersz poleceń."
+        },
         {
           "p": "Po instalacji przez Homebrew:"
         },
@@ -965,7 +1047,7 @@
       "icon": "target",
       "blocks": [
         {
-          "p": "<code>AppStateMachine</code> (<code>app/src/state_machine.rs</code>) jako jedyna określa, co robi aplikacja: bezczynność, pobieranie, ładowanie, gotowość, nagrywanie dyktowania lub spotkania, zatrzymywanie albo błąd. Nic innego nie trzyma własnej kopii. Po każdej zmianie interfejs ponownie odczytuje migawkę stanu, a polecenia sprawdzają ją, zanim cokolwiek rozpoczną lub zatrzymają."
+          "p": "<code>AppStateMachine</code> (<code>app/src/state_machine.rs</code>) jako jedyna określa, co robi aplikacja: bezczynność, pobieranie, ładowanie, gotowość, nagrywanie dyktowania lub spotkania, transkrypcja pliku, zatrzymywanie albo błąd. Nic innego nie trzyma własnej kopii. Po każdej zmianie interfejs ponownie odczytuje migawkę stanu, a polecenia sprawdzają ją, zanim cokolwiek rozpoczną lub zatrzymają."
         }
       ]
     },
@@ -1247,9 +1329,6 @@
               "Poprawiany jest zarówno podgląd, jak i ostateczny tekst."
             ]
           ]
-        },
-        {
-          "p": "<strong>Poprawki ze słownika</strong> w sekcji Ustawienia → Dźwięk wyłącza poprawianie bez usuwania terminów."
         }
       ]
     },
@@ -1259,6 +1338,61 @@
       "blocks": [
         {
           "p": "Serwer MCP i wiersz poleceń mają teraz <a href=\"/pl/docs/mcp-and-command-line/\">osobny poradnik</a>. Sam serwer nie nawiązuje połączeń sieciowych, ale podłączony klient może wysyłać odczytane dane do własnego dostawcy AI."
+        }
+      ]
+    },
+    {
+      "id": "files",
+      "h": "Rozpoczynanie transkrypcji",
+      "blocks": [
+        {
+          "p": "Na ekranie głównym kliknij <em>Transkrybuj plik</em>. Otworzy się okno: upuść w nim plik audio albo kliknij pole, aby wybrać plik w oknie systemu macOS. Plik upuszczony na ekranie głównym, gdy to okno jest zamknięte, niczego nie uruchamia. Jeśli upuścisz kilka plików, Soufflé weźmie pierwszy."
+        },
+        {
+          "table": [
+            [
+              "Formaty",
+              "WAV, M4A i MP3."
+            ],
+            [
+              "Model mowy",
+              "Wybrany w sekcji Ustawienia → Transkrypcja i już pobrany. Od niego zależy, które języki są rozumiane."
+            ],
+            [
+              "Twój plik",
+              "Jest odczytywany na tym Macu i nigdy nie jest zmieniany. Soufflé nie przechowuje kopii jego dźwięku."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "files-progress",
+      "h": "W trakcie transkrypcji",
+      "blocks": [
+        {
+          "p": "Okno pokazuje postęp. Możesz je zamknąć: postęp i przycisk anulowania zostają na ekranie głównym."
+        },
+        {
+          "p": "Do końca nic innego nie może nagrywać. Dyktowanie, spotkania i przyciski startu przy wydarzeniach z kalendarza są niedostępne, a skrót dyktowania odpowiada komunikatem. Nie można też zmienić modelu mowy ani zainstalować aktualizacji. I odwrotnie: transkrypcja pliku nie ruszy podczas dyktowania ani spotkania."
+        },
+        {
+          "p": "<em>Anuluj transkrypcję</em> zatrzymuje ją i niczego nie zapisuje. Zamknięcie Soufflé przed końcem działa tak samo: plik pozostaje nienaruszony, zacznij od nowa, kiedy chcesz."
+        }
+      ]
+    },
+    {
+      "id": "files-text",
+      "h": "Gdzie trafia tekst",
+      "blocks": [
+        {
+          "p": "Na koniec okno się zamyka, a tekst otwiera się w historii na ekranie głównym, z nazwą pliku i czasem trwania. Jeśli ukrywa go wyszukiwanie lub filtr, karta na ekranie głównym pokazuje <em>Tekst jest gotowy. Kliknij, aby go pokazać.</em> Jeśli w pliku nie ma mowy, nic się nie zapisuje."
+        },
+        {
+          "p": "Twój słownik poprawia tekst. Angielskie i francuskie wtrącenia, takie jak „uh” i „euh”, są usuwane. Tekst nie jest przeredagowywany, wstawki głosowe nie działają i nic nie jest wklejane do innej aplikacji: użyj <em>Kopiuj</em> w jego wierszu. Głosy nie są rozdzielane na Ja i Inni jak podczas spotkania."
+        },
+        {
+          "p": "Wyszukiwanie znajduje go po nazwie pliku i po treści, a filtr <em>Pliki</em> pokazuje tylko pliki. Tekst wchodzi w skład archiwum eksportowanego w sekcji Ustawienia → System → Dane. Serwer MCP go nie odczytuje."
         }
       ]
     }
@@ -1271,7 +1405,7 @@
   "quickStart": "Zacznij tutaj",
   "nextSteps": "Co dalej",
   "updated": "Aktualizacja:",
-  "updatedDate": "22 grudnia 2026",
+  "updatedDate": "29 grudnia 2026",
   "readGuide": "Poradnik:",
   "experimental": "Eksperymentalne"
 }

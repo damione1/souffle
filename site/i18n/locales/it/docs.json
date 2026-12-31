@@ -61,7 +61,7 @@
           "table": [
             [
               "Microfono",
-              "Registra la tua voce per trascriverla. Serve per tutto."
+              "Registra la tua voce per trascriverla. Serve per dettare e per registrare una riunione."
             ],
             [
               "Audio di sistema",
@@ -116,6 +116,9 @@
         },
         {
           "p": "Suoni di inizio e fine facoltativi confermano che la scorciatoia ha funzionato."
+        },
+        {
+          "p": "L'opzione <strong>Metti in pausa la riproduzione durante la dettatura</strong>, in Impostazioni → Audio, è disattivata per impostazione predefinita. All'inizio di una dettatura mette in pausa la musica o il video, a meno che un'altra app stia usando il microfono. Un secondo dopo la fine controlla di nuovo: la riproduzione riprende solo se non l'hai toccata, se nessun'altra app sta usando il microfono e se l'audio non è passato agli altoparlanti del Mac. L'opzione <strong>Anche all'inizio di una riunione</strong> fa lo stesso per una riunione, a meno che l'app in riproduzione stia usando il microfono all'inizio o alla fine. Verrebbe quindi messo in pausa anche un video o un webinar che vuoi registrare. Entrambe richiedono macOS 14.4 o versioni successive."
         }
       ]
     },
@@ -417,6 +420,10 @@
             [
               "Verifica automatica<br><span class=\"docs-tab\">Sistema</span>",
               "Chiede a GitHub all'avvio, poi circa una volta al giorno, se esiste una release più recente. Puoi disattivarla in Informazioni. Un aggiornamento viene scaricato solo quando premi <em>Scarica aggiornamento</em>, e installato con <em>Installa e riavvia</em>, che ti chiede prima di interrompere una riunione in corso."
+            ],
+            [
+              "Consenti ad altri programmi di avviare una dettatura<br><span class=\"docs-tab\">Sistema</span>",
+              "Disattivata per impostazione predefinita. Permette a uno script o a un'altra app di avviare, interrompere e annullare una dettatura dalla <a href=\"#cli\">riga di comando</a>. Quel programma riceve il testo, che non viene incollato."
             ]
           ]
         }
@@ -465,7 +472,7 @@
           "table": [
             [
               "<code>souffle.db</code>",
-              "SQLite: riunioni, trascrizioni, note, riepiloghi, cronologia delle dettature, dizionario personalizzato e impostazioni."
+              "SQLite: riunioni, trascrizioni, note, riepiloghi, cronologia delle dettature, testo dei tuoi file audio, dizionario personalizzato e impostazioni."
             ],
             [
               "<code>models/</code>",
@@ -633,56 +640,68 @@
       "h": "Riga di comando",
       "blocks": [
         {
-          "p": "Il binario <code>souffle</code> può trascrivere un file, misurare le prestazioni di un modello e generare il riepilogo o la versione compatta di una riunione salvata, senza aprire l'app. È incluso nell'app e non viene aggiunto al <code>PATH</code>: richiamalo con il percorso completo o crea una volta un collegamento simbolico."
+          "p": "Il binario <code>souffle</code> può trascrivere un file, misurare le prestazioni di un modello e generare il riepilogo o la versione compatta di una riunione salvata, senza aprire l'app. È incluso nell'app. Per usarlo da un terminale, apri Impostazioni → Sistema → Riga di comando e premi <em>Installa il comando</em>: Soufflé aggiunge un collegamento in <code>/usr/local/bin</code>, e macOS può chiedere una password di amministratore. <em>Disinstalla</em> rimuove quel collegamento. Puoi anche crearlo tu, o richiamare il binario con il percorso completo."
         },
         {
-          "code": "# Esecuzione diretta\n\"/Applications/Soufflé.app/Contents/MacOS/souffle\" --list-engines\n\n# Oppure rendilo disponibile come comando `souffle`\nln -s \"/Applications/Soufflé.app/Contents/MacOS/souffle\" /usr/local/bin/souffle"
+          "code": "# Oppure crea tu il collegamento\nsudo mkdir -p /usr/local/bin\nsudo ln -s \"/Applications/Soufflé.app/Contents/MacOS/souffle\" /usr/local/bin/\n\n# Oppure eseguilo con il percorso completo\n\"/Applications/Soufflé.app/Contents/MacOS/souffle\" engines list"
         },
         {
-          "p": "Funziona senza interfaccia solo quando la riga di comando contiene una delle sei azioni qui sotto. Qualsiasi altra cosa <strong>apre l'app</strong>, compresi un semplice <code>souffle --help</code> o un'opzione sconosciuta da sola. Per mostrare l'aiuto, aggiungi un'azione: <code>souffle --list-engines --help</code>. Non ci sono sottocomandi né <code>--version</code>."
+          "p": "Richiamato tramite il collegamento, <code>souffle</code> da solo elenca i comandi. Un comando incompleto elenca ciò che può seguire, e <code>--help</code> dopo qualsiasi comando spiega che cosa gli serve, che cosa stampa e i suoi codici di uscita: questo aiuto basta a un agente IA. Richiamato con il percorso completo e senza comando, <strong>apre l'app</strong>."
         },
         {
           "table": [
             [
-              "<code>--list-engines</code>",
-              "Elenca gli id e i nomi dei motori."
+              "<code>souffle dictate start</code>",
+              "Detta con l'app aperta e stampa il testo."
             ],
             [
-              "<code>--list-models</code>",
-              "Elenca ogni combinazione di motore, modello e backend con il suo stato di installazione."
+              "<code>souffle dictate stop</code>",
+              "Interrompe quella dettatura: il testo va al comando che l'ha avviata."
             ],
             [
-              "<code>--transcribe-file &lt;WAV&gt;</code>",
+              "<code>souffle dictate cancel</code>",
+              "Annulla quella dettatura: il testo va perso."
+            ],
+            [
+              "<code>souffle transcribe &lt;WAV&gt;</code>",
               "Trascrive un file WAV e ne stampa il testo."
             ],
             [
-              "<code>--summarize-meeting &lt;ID&gt;</code>",
+              "<code>souffle meeting summarize &lt;ID&gt;</code>",
               "Genera il riepilogo di una riunione salvata, in francese o in inglese, lo salva con la riunione e stampa la riunione."
             ],
             [
-              "<code>--compact-meeting &lt;ID&gt;</code>",
+              "<code>souffle meeting compact &lt;ID&gt;</code>",
               "Salva e stampa la versione compatta di una riunione terminata (sperimentale)."
             ],
             [
-              "<code>--aec-replay &lt;WAV&gt;</code>",
+              "<code>souffle models list</code>",
+              "Elenca ogni combinazione di motore, modello e backend con il suo stato di installazione."
+            ],
+            [
+              "<code>souffle engines list</code>",
+              "Elenca gli id e i nomi dei motori."
+            ],
+            [
+              "<code>souffle --aec-replay &lt;WAV&gt;</code>",
               "Strumento di sviluppo per la cancellazione dell'eco. Rielabora una registrazione stereo float32 a 48 kHz senza perdita (microfono a sinistra, audio di sistema a destra) e stampa sempre metriche JSON. L'app scrive un file di questo tipo solo se viene avviata con <code>SOUFFLE_AEC_DIAGNOSTIC=1</code> mentre la conservazione dell'audio delle riunioni è attiva."
             ]
           ]
         },
         {
-          "p": "<code>--compact-meeting</code> e <code>--summarize-meeting</code> non si possono combinare tra loro né con altre azioni. <code>--aec-replay</code> non si può combinare con <code>--transcribe-file</code> o con un elenco. Se indichi entrambi gli elenchi, prevale <code>--list-engines</code>, e un elenco ha la precedenza su <code>--transcribe-file</code>. Un'opzione che non riguarda l'azione viene ignorata."
+          "p": "Ogni comando accetta solo le proprie opzioni. Le opzioni delle versioni precedenti, <code>--transcribe-file</code>, <code>--summarize-meeting</code>, <code>--compact-meeting</code>, <code>--list-models</code> e <code>--list-engines</code>, funzionano ancora, ma l'aiuto non le elenca più."
         },
         {
           "p": "<strong>Trascrizione.</strong> Il file WAV deve essere mono, PCM a 16 bit o float a 32 bit; qualsiasi frequenza di campionamento viene convertita. Converti prima gli altri formati, per esempio con <code>ffmpeg -i input.m4a -ac 1 output.wav</code>. Il modello vocale deve essere già scaricato. Il testo è quello prodotto dal motore, senza il dizionario né i filtri per gli intercalari dell'app."
         },
         {
-          "code": "souffle --list-models --json\nsouffle --transcribe-file audio.wav\nsouffle --transcribe-file audio.wav --json\nsouffle --transcribe-file audio.wav --engine whisper --repeat 5"
+          "code": "souffle models list --json\nsouffle transcribe audio.wav\nsouffle transcribe audio.wav --json\nsouffle transcribe audio.wav --engine whisper --repeat 5"
         },
         {
           "table": [
             [
               "<code>--engine, --model, --backend</code>",
-              "Gli id forniti da <code>--list-engines</code> e <code>--list-models</code>. Senza nessuna di queste opzioni viene usato il modello selezionato nell'app (quello predefinito, con un avviso, se non è possibile leggere le impostazioni). Con almeno una, la selezione salvata viene ignorata: il motore predefinito è <code>whisper</code>, il modello è il primo del motore e il backend è quello consigliato."
+              "Gli id forniti da <code>souffle engines list</code> e <code>souffle models list</code>. Senza nessuna di queste opzioni viene usato il modello selezionato nell'app (quello predefinito, con un avviso, se non è possibile leggere le impostazioni). Con almeno una, la selezione salvata viene ignorata: il motore predefinito è <code>cohere</code>, il modello è il primo del motore e il backend è quello consigliato."
             ],
             [
               "<code>--repeat N</code>",
@@ -704,7 +723,7 @@
           "p": "<strong>Azioni sulle riunioni.</strong> Gli id delle riunioni vengono dallo strumento MCP <code>list_meetings</code>. Entrambe le azioni sono sperimentali e funzionano anche se “Riepiloghi delle riunioni” non è attivo nell'app. I riepiloghi vengono generati solo in francese o in inglese. I valori indicati sulla riga di comando valgono per una sola esecuzione e non vengono salvati."
         },
         {
-          "code": "souffle --summarize-meeting MEETING_ID\nsouffle --summarize-meeting MEETING_ID --summary-provider ollama --json\nsouffle --summarize-meeting MEETING_ID --summary-model qwen2.5:7b --summary-compression on\nsouffle --compact-meeting MEETING_ID --json\nsouffle --summarize-meeting MEETING_ID --database /path/to/copy.db"
+          "code": "souffle meeting summarize MEETING_ID\nsouffle meeting summarize MEETING_ID --summary-provider ollama --json\nsouffle meeting summarize MEETING_ID --summary-model qwen2.5:7b --summary-compression on\nsouffle meeting compact MEETING_ID --json\nsouffle meeting summarize MEETING_ID --database /path/to/copy.db"
         },
         {
           "table": [
@@ -731,7 +750,67 @@
           ]
         },
         {
-          "p": "<code>--summarize-meeting</code> stampa la riunione salvata in JSON (con rientri se manca <code>--json</code>). <code>--compact-meeting</code> richiede una riunione terminata. Restituisce la versione compatta attuale, se esiste; altrimenti la genera, scaricando prima il modello di compressione se manca (circa 713 MB). Stampa il testo compatto oppure, con <code>--json</code>, un oggetto con <code>text</code>, <code>model</code>, <code>rate</code>, <code>generated_at</code>, <code>is_stale</code>, <code>source_sha256</code> e <code>approx_tokens</code>."
+          "p": "<code>souffle meeting summarize</code> stampa la riunione salvata in JSON (con rientri se manca <code>--json</code>). <code>souffle meeting compact</code> richiede una riunione terminata. Restituisce la versione compatta attuale, se esiste; altrimenti la genera, scaricando prima il modello di compressione se manca (circa 713 MB). Stampa il testo compatto oppure, con <code>--json</code>, un oggetto con <code>text</code>, <code>model</code>, <code>rate</code>, <code>generated_at</code>, <code>is_stale</code>, <code>source_sha256</code> e <code>approx_tokens</code>."
+        },
+        {
+          "p": "<strong>Dettatura da un altro programma.</strong> Disattivata per impostazione predefinita: attiva <em>Consenti ad altri programmi di avviare una dettatura</em> in Impostazioni, <em>Sistema</em>, <em>Riga di comando</em>. Soufflé deve essere aperto. È una dettatura come le altre, con overlay, dizionario, frammenti vocali, rifinitura e cronologia, ma il testo va al comando: non viene né incollato né copiato. Anche la scorciatoia e l'overlay la interrompono. Se il comando viene chiuso, per esempio con Ctrl+C, la registrazione si interrompe e il testo resta nella cronologia. <code>souffle dictate stop</code> e <code>souffle dictate cancel</code> agiscono solo su una dettatura avviata così."
+        },
+        {
+          "code": "souffle dictate start\nsouffle dictate start --app \"Visual Studio Code\"\nsouffle dictate start --json\nsouffle dictate stop\nsouffle dictate cancel"
+        },
+        {
+          "table": [
+            [
+              "<code>--app &lt;NAME&gt;</code>",
+              "L'app a cui è destinato il testo, solo con <code>souffle dictate start</code>. Il testo segue la regola di quell'app, qualunque sia quella in primo piano. Crea la regola in <strong>Regole per app</strong>, in Impostazioni → AI, con un testo contenuto in questo nome. Se nessuna regola attiva corrisponde, vale lo stile generale. Il nome ha da 1 a 100 caratteri."
+            ]
+          ]
+        },
+        {
+          "p": "Con <code>--json</code>, ogni riga è un messaggio JSON-RPC 2.0, scritto appena arriva: lo stato (<code>loading</code>, <code>recording</code>, <code>finalizing</code>), le parole sentite fino a quel momento, senza frammenti vocali né rifinitura, poi il testo finale o un errore. Senza questa opzione, solo il testo va su stdout e il motivo di un errore su stderr. Ogni errore ha un suo codice e un suo codice di uscita:"
+        },
+        {
+          "code": "{\"jsonrpc\":\"2.0\",\"method\":\"dictation.state\",\"params\":{\"state\":\"recording\"}}\n{\"jsonrpc\":\"2.0\",\"method\":\"dictation.partial\",\"params\":{\"confirmed\":\"see you\",\"provisional\":\"tues\"}}\n{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"text\":\"See you Tuesday.\"}}"
+        },
+        {
+          "table": [
+            [
+              "<code>0</code>",
+              "Il testo è stato consegnato. Con <code>souffle dictate stop</code> e <code>souffle dictate cancel</code>, la richiesta è riuscita, anche se non c'era nulla da interrompere: <code>active</code> vale allora <code>false</code>."
+            ],
+            [
+              "<code>1</code> <code>failed</code>",
+              "La dettatura non è riuscita."
+            ],
+            [
+              "<code>3</code> <code>not_running</code>",
+              "Soufflé non è aperto."
+            ],
+            [
+              "<code>4</code> <code>too_old</code>",
+              "La versione di Soufflé in esecuzione non conosce questi comandi, oppure ha chiuso la connessione prima del suo primo messaggio."
+            ],
+            [
+              "<code>5</code> <code>not_allowed</code>",
+              "L'impostazione è disattivata. Se è stata disattivata durante la dettatura, l'eventuale testo riconosciuto va nella cronologia quando Soufflé ha finito di elaborarlo."
+            ],
+            [
+              "<code>6</code> <code>busy</code>",
+              "Soufflé sta già registrando o trascrivendo un file audio."
+            ],
+            [
+              "<code>7</code> <code>cancelled</code>",
+              "La dettatura è stata annullata."
+            ],
+            [
+              "<code>8</code> <code>nothing_heard</code>",
+              "Non è stato sentito nulla."
+            ],
+            [
+              "<code>9</code> <code>interrupted</code>",
+              "Il Mac è andato in stop durante la dettatura. Il testo è nella cronologia."
+            ]
+          ]
         },
         {
           "p": "<strong>Log e codici di uscita.</strong> I risultati vanno su stdout, i log su stderr. <code>SOUFFLE_LOG</code> imposta il filtro dei log; il valore predefinito è <code>souffle=info,warn</code>, o <code>souffle=warn,warn</code> con <code>--json</code>."
@@ -803,6 +882,9 @@
       "id": "uninstall",
       "h": "Disinstallazione",
       "blocks": [
+        {
+          "p": "Se hai installato il comando <code>souffle</code>, disinstallalo da Impostazioni → Sistema → Riga di comando prima di eliminare l'app."
+        },
         {
           "p": "Se l'hai installato con Homebrew:"
         },
@@ -965,7 +1047,7 @@
       "icon": "target",
       "blocks": [
         {
-          "p": "<code>AppStateMachine</code> (<code>app/src/state_machine.rs</code>) è l'unica autorità su ciò che l'app sta facendo: inattiva, download, caricamento, pronta, registrazione di una dettatura o di una riunione, interruzione, errore. Nient'altro ne conserva una copia. Quando cambia, l'interfaccia rilegge uno snapshot, e i comandi la controllano prima di avviare o interrompere qualsiasi cosa."
+          "p": "<code>AppStateMachine</code> (<code>app/src/state_machine.rs</code>) è l'unica autorità su ciò che l'app sta facendo: inattiva, download, caricamento, pronta, registrazione di una dettatura o di una riunione, trascrizione di un file, interruzione, errore. Nient'altro ne conserva una copia. Quando cambia, l'interfaccia rilegge uno snapshot, e i comandi la controllano prima di avviare o interrompere qualsiasi cosa."
         }
       ]
     },
@@ -1247,9 +1329,6 @@
               "Vengono corretti sia l'anteprima sia il testo finale."
             ]
           ]
-        },
-        {
-          "p": "<strong>Correzione con dizionario</strong>, in Impostazioni → Audio, disattiva la correzione senza eliminare i tuoi termini."
         }
       ]
     },
@@ -1259,6 +1338,61 @@
       "blocks": [
         {
           "p": "Il server MCP e la riga di comando hanno ora <a href=\"/it/docs/mcp-and-command-line/\">una guida dedicata</a>. Il server non apre connessioni di rete proprie, ma il client che colleghi può inviare ciò che legge al proprio fornitore di AI."
+        }
+      ]
+    },
+    {
+      "id": "files",
+      "h": "Avviare una trascrizione",
+      "blocks": [
+        {
+          "p": "Nella schermata principale, fai clic su <em>Trascrivi un file</em>. Si apre una finestra: trascinaci un file audio, oppure fai clic sull'area per sceglierne uno nella finestra dei file di macOS. Se trascini un file sulla schermata principale mentre questa finestra è chiusa, non succede nulla. Se trascini più file, Soufflé prende il primo."
+        },
+        {
+          "table": [
+            [
+              "Formati",
+              "WAV, M4A e MP3."
+            ],
+            [
+              "Modello vocale",
+              "Quello selezionato in Impostazioni → Trascrizione, già scaricato. Da questo dipendono le lingue riconosciute."
+            ],
+            [
+              "Il tuo file",
+              "Viene letto su questo Mac e non viene mai modificato. Soufflé non conserva una copia del suo audio."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "files-progress",
+      "h": "Durante la trascrizione",
+      "blocks": [
+        {
+          "p": "La finestra mostra l'avanzamento. Puoi chiuderla: l'avanzamento e un pulsante per annullare restano nella schermata principale."
+        },
+        {
+          "p": "Fino al termine non si può registrare altro. La dettatura, le riunioni e i pulsanti di avvio degli eventi del calendario non sono disponibili, e la scorciatoia di dettatura risponde con un messaggio. Non puoi nemmeno cambiare modello vocale o installare un aggiornamento. Viceversa, un file non può partire durante una dettatura o una riunione."
+        },
+        {
+          "p": "<em>Annulla la trascrizione</em> la interrompe e non salva nulla. Uscire da Soufflé prima della fine ha lo stesso effetto: il tuo file è intatto, ricomincia quando vuoi."
+        }
+      ]
+    },
+    {
+      "id": "files-text",
+      "h": "Dove finisce il testo",
+      "blocks": [
+        {
+          "p": "Al termine la finestra si chiude e il testo si apre nella cronologia, nella schermata principale, con il nome del file e la sua durata. Se una ricerca o un filtro lo nasconde, il riquadro nella schermata principale mostra <em>Il testo è pronto. Fai clic per vederlo.</em> Se il file non contiene parlato, non viene salvato nulla."
+        },
+        {
+          "p": "Il tuo dizionario corregge il testo. Le esitazioni in inglese e in francese, come “uh” ed “euh”, vengono tolte. Il testo non viene riscritto, i frammenti vocali non si applicano e nulla viene incollato in un'altra app: usa <em>Copia</em> sulla sua riga. Le voci non sono separate in Io e Altri come in una riunione."
+        },
+        {
+          "p": "La ricerca lo trova per nome del file e per contenuto, e il filtro <em>File</em> mostra solo i file. Fa parte dell'archivio esportato da Impostazioni → Sistema → Dati. Il server MCP non lo legge."
         }
       ]
     }
@@ -1271,7 +1405,7 @@
   "quickStart": "Inizia da qui",
   "nextSteps": "Prossimi passi",
   "updated": "Aggiornato il",
-  "updatedDate": "22 dicembre 2026",
+  "updatedDate": "29 dicembre 2026",
   "readGuide": "Guida:",
   "experimental": "Sperimentale"
 }

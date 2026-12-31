@@ -49,6 +49,16 @@
       "Zatrzymaj spotkanie i przejrzyj transkrypcję. Kliknij „Wznów”, aby dodać kolejną sesję, albo wyeksportuj wynik. Aby wypróbować eksperymentalne podsumowania (tylko po francusku lub angielsku) i skracanie, włącz najpierw Ustawienia → AI → Podsumowania spotkań."
     ]
   },
+  "audio-files": {
+    "title": "Transkrypcja pliku audio na Macu",
+    "description": "Zamień nagranie WAV, M4A lub MP3 w tekst na swoim Macu: upuść plik w Soufflé, śledź postęp i znajdź tekst w historii.",
+    "intro": "Soufflé transkrybuje też nagranie, które już masz, na przykład notatkę głosową lub wywiad. Plik jest odczytywany na Twoim Macu i nigdy nie jest zmieniany, a tekst trafia do historii.",
+    "steps": [
+      "Na ekranie głównym kliknij „Transkrybuj plik”, a potem upuść plik audio w oknie albo kliknij, aby go wybrać.",
+      "Poczekaj do końca. Do tego czasu dyktowanie i spotkania są niedostępne, a transkrypcję możesz anulować.",
+      "Przeczytaj tekst w historii i skopiuj go tam, gdzie go potrzebujesz."
+    ]
+  },
   "models": {
     "title": "Jaki model rozpoznawania mowy wybrać do polskiego?",
     "description": "Do języka polskiego: Cohere, Parakeet lub Whisper. Porównaj modele w Soufflé: języki, podgląd na żywo, podział Ja/Inni i rozmiar.",

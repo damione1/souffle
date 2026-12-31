@@ -1,12 +1,67 @@
 //! Where the text of a finished dictation goes (SOU-432). Every way to stop a
-//! dictation meets in `on_stop_requested`; [`destination`] then says what to do
-//! with the text, whichever way was used.
+//! dictation meets in `on_stop_requested`, which settles the [`Recipient`];
+//! [`destination`] then says what to do with the text of the app in front,
+//! whichever way was used.
 
+use souffle_lib::app_events::DictationFailure;
+use souffle_lib::dictation_client::{AppName, ClientDictation, ErrorCode};
 use souffle_lib::frontmost::{FrontmostApp, FrontmostProcess};
 use souffle_lib::settings::{AppSettings, DictionaryLearningMode};
 
 use crate::AppHandle;
 use crate::edit_learning::{self, PastedDictation};
+use crate::paste_line::PasteTurn;
+
+/// Who gets the text of one dictation. Settled once, when its end is asked for:
+/// a program that leaves stays the recipient, and nothing is ever pasted in its
+/// place.
+pub(crate) enum Recipient {
+    FrontApp(Option<PasteTurn>),
+    /// Dropped without an answer, it is told that the dictation failed.
+    Program(ClientDictation),
+}
+
+impl Recipient {
+    /// The app whose style the text is rewritten in: the one its program named,
+    /// else the one in front.
+    pub(crate) fn style_app<'a>(&'a self, in_front: &'a FrontmostApp) -> Option<&'a str> {
+        let named = match self {
+            Self::FrontApp(_) => None,
+            Self::Program(program) => program.app(),
+        };
+        named.map(AppName::as_str).or(in_front.name.as_deref())
+    }
+
+    /// Returns once this dictation may go out.
+    pub(crate) async fn wait_for_turn(&mut self) {
+        match self {
+            Self::FrontApp(Some(turn)) => turn.wait().await,
+            Self::FrontApp(None) | Self::Program(_) => {}
+        }
+    }
+
+    /// Neither the next dictation nor the program has a text to wait for.
+    pub(crate) fn nothing_heard(&mut self) {
+        match self {
+            Self::FrontApp(turn) => drop(turn.take()),
+            Self::Program(program) => program.refuse(ErrorCode::NothingHeard),
+        }
+    }
+
+    pub(crate) fn interrupted(&self) {
+        match self {
+            Self::FrontApp(_) => {}
+            Self::Program(program) => program.refuse(ErrorCode::Interrupted),
+        }
+    }
+
+    pub(crate) fn failed(&self, failure: DictationFailure) {
+        match self {
+            Self::FrontApp(_) => {}
+            Self::Program(program) => program.fail(failure),
+        }
+    }
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Destination {

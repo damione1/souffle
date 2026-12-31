@@ -24,6 +24,7 @@ pub enum InstallBlockReason {
     Starting,
     RecordingDictation,
     RecordingMeeting,
+    TranscribingFile,
     Stopping,
     Downloading,
     Loading,
@@ -37,6 +38,7 @@ impl InstallBlockReason {
             Self::Starting => "starting",
             Self::RecordingDictation => "recording_dictation",
             Self::RecordingMeeting => "recording_meeting",
+            Self::TranscribingFile => "transcribing_file",
             Self::Stopping => "stopping",
             Self::Downloading => "downloading",
             Self::Loading => "loading",
@@ -113,6 +115,7 @@ pub fn install_blocked_reason(machine: &AppStateMachine) -> Option<InstallBlockR
     match machine {
         AppStateMachine::RecordingDictation { .. } => Some(InstallBlockReason::RecordingDictation),
         AppStateMachine::RecordingMeeting { .. } => Some(InstallBlockReason::RecordingMeeting),
+        AppStateMachine::TranscribingFile { .. } => Some(InstallBlockReason::TranscribingFile),
         AppStateMachine::Stopping { .. } => Some(InstallBlockReason::Stopping),
         AppStateMachine::Downloading { .. } => Some(InstallBlockReason::Downloading),
         AppStateMachine::Loading { .. } => Some(InstallBlockReason::Loading),
@@ -517,6 +520,10 @@ mod tests {
                 InstallBlockReason::RecordingMeeting,
             ),
             (
+                AppStateMachine::TranscribingFile { profile: p.clone() },
+                InstallBlockReason::TranscribingFile,
+            ),
+            (
                 AppStateMachine::Stopping {
                     profile: p.clone(),
                     was_recording: crate::state_machine::RecordingKind::Dictation,
@@ -551,6 +558,7 @@ mod tests {
             InstallBlockReason::Starting,
             InstallBlockReason::RecordingDictation,
             InstallBlockReason::RecordingMeeting,
+            InstallBlockReason::TranscribingFile,
             InstallBlockReason::Stopping,
             InstallBlockReason::Downloading,
             InstallBlockReason::Loading,

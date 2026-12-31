@@ -15,6 +15,8 @@ use std::sync::atomic::{AtomicU32, AtomicU64};
 use tracing::{info, warn};
 
 use crate::audio::AudioCapture;
+use crate::dictation_client::server::Host;
+use crate::native::bridge::{self, NativeAction};
 use crate::startup_failure::StartupFailure;
 use crate::state::{AppState, AudioCommand};
 use crate::{
@@ -56,7 +58,7 @@ pub fn acquire_single_instance() -> bool {
 }
 
 /// Bring up the whole application: audio thread, engine actor, database,
-/// global shortcuts, tray, pill, calendar/update schedulers. Returns the
+/// global shortcuts, tray, pill, retention/update schedulers. Returns the
 /// shared state the UI layer drives everything else through.
 ///
 /// `used_before`: whether the first-run setup was already completed or
@@ -107,12 +109,21 @@ pub fn bootstrap(used_before: bool) -> Arc<AppState> {
 
     let state = Arc::new(AppState::new(cmd_tx, engine_actor, database, audio_rms));
     state.engine_actor.attach_app(Arc::clone(&state));
+    state.media_pause.install(&state);
     let flush_state = Arc::downgrade(&state);
     crate::native::single_instance::on_flush_request(move || {
         flush_state
             .upgrade()
             .map_or(0, |state| commands::flush_live_meeting_segments(&state))
     });
+    let permit_state = Arc::downgrade(&state);
+    crate::native::single_instance::on_dictation_request(Host::new(
+        move || {
+            let state = permit_state.upgrade()?;
+            state.dictation_clients.permit(&state.db)
+        },
+        |request| bridge::dispatch(NativeAction::DictationClient(request)),
+    ));
 
     // Launch Services must resolve this binary before TCC looks it up, or
     // System Settings shows the row of a previous build. Registering is not
@@ -172,13 +183,14 @@ pub fn bootstrap(used_before: bool) -> Arc<AppState> {
     // IO dead mid-session; wake tells the UI to offer a resume. Must run on
     // the main thread (required by NSWorkspace) — this whole function does.
     let will_sleep_state = Arc::clone(&state);
+    let did_wake_state = Arc::clone(&state);
     power::install_sleep_observers(
         move || commands::handle_system_will_sleep(&will_sleep_state),
-        || {
+        move || {
             commands::handle_system_did_wake();
             // Timers do not advance during sleep; re-plan reminders and
             // re-evaluate audio retention now.
-            crate::calendar::scheduler::wake();
+            crate::calendar::scheduler::wake(&did_wake_state);
             crate::audio::retention::scheduler::wake();
         },
     );
@@ -226,7 +238,6 @@ pub fn bootstrap(used_before: bool) -> Arc<AppState> {
         warn!("Failed to set up tray: {e}");
     }
 
-    crate::calendar::scheduler::spawn(Arc::clone(&state));
     crate::audio::retention::scheduler::spawn(Arc::clone(&state));
     crate::update_check::scheduler::spawn(Arc::clone(&state));
 

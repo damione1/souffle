@@ -20,6 +20,7 @@ const TRANSCRIPTION_ENGINE_ID_KEY: &str = "transcription_engine_id";
 const TRANSCRIPTION_MODEL_ID_KEY: &str = "transcription_model_id";
 const TRANSCRIPTION_BACKEND_ID_KEY: &str = "transcription_backend_id";
 const CALENDAR_INTEGRATION_ENABLED_KEY: &str = "calendar_integration_enabled";
+pub(crate) const EXTERNAL_DICTATION_ENABLED_KEY: &str = "external_dictation_enabled";
 /// Unix seconds when the push-to-talk key was last set or changed, for the
 /// pill's shortcut chip. Not a preference: nothing in Settings edits it.
 const SHORTCUT_PUSH_TO_TALK_CHANGED_AT_KEY: &str = "shortcut_push_to_talk_changed_at";
@@ -416,11 +417,6 @@ pub struct AppSettings {
     /// The first-run wizard may still change the saved model with the
     /// interface language: the app proposed it and nobody picked one.
     pub transcription_model_suggested: bool,
-    pub filler_removal: bool,
-    pub dictionary_correction: bool,
-    /// Meeting mode: capture system audio (other participants) alongside
-    /// the microphone via a Core Audio tap.
-    pub capture_system_audio: bool,
     /// Calendar integration is opt-in: it reads the user's calendar, so it
     /// stays off until explicitly enabled (which triggers the TCC prompt).
     pub calendar_integration_enabled: bool,
@@ -436,6 +432,10 @@ pub struct AppSettings {
     pub auto_update_check_enabled: bool,
     /// Audible start/stop cues for dictation sessions.
     pub feedback_sounds_enabled: bool,
+    /// Pause the music or video that plays during a dictation.
+    pub pause_media_during_dictation: bool,
+    /// The same from the start of a meeting; only with the one above.
+    pub pause_media_during_meetings: bool,
     /// When true, the floating recording HUD is not shown.
     pub pill_hidden: bool,
     /// When false, the dictation HUD shows a word count instead of the
@@ -453,6 +453,8 @@ pub struct AppSettings {
     /// value is a fallback only: `get_settings` overwrites it with the state
     /// the system reports, and an absent key means "never asked", not "on".
     pub autostart_enabled: bool,
+    /// Whether other programs may start a dictation and receive its text.
+    pub external_dictation_enabled: bool,
     /// Opt-in recording of meeting audio to compressed files on disk, and
     /// for how long they're kept. Off by default.
     pub meeting_audio_retention: MeetingAudioRetention,
@@ -543,20 +545,20 @@ persisted_settings!(AppSettings, APP_SETTING_FIELDS {
     transcription_model_id: TRANSCRIPTION_MODEL_ID_KEY => DEFAULT_MODEL_ID.to_string();
     transcription_backend_id: TRANSCRIPTION_BACKEND_ID_KEY => DEFAULT_BACKEND_ID.to_string();
     transcription_model_suggested: "transcription_model_suggested" => false;
-    filler_removal: "filler_removal" => true;
-    dictionary_correction: "dictionary_correction" => true;
-    capture_system_audio: "capture_system_audio" => true;
     calendar_integration_enabled: CALENDAR_INTEGRATION_ENABLED_KEY => false;
     calendar_selected_ids: "calendar_selected_ids" => Vec::new();
     calendar_reminder_minutes: "calendar_reminder_minutes" => 2;
     calendar_only_with_others: "calendar_only_with_others" => false;
     feedback_sounds_enabled: "feedback_sounds_enabled" => true;
+    pause_media_during_dictation: "pause_media_during_dictation" => false;
+    pause_media_during_meetings: "pause_media_during_meetings" => false;
     pill_hidden: "pill_hidden" => false;
     pill_echo: "pill_echo" => true;
     auto_update_check_enabled: "auto_update_check_enabled" => true;
     model_unload_timeout_minutes: "model_unload_timeout_minutes" => 60;
     meeting_autostop_enabled: "meeting_autostop_enabled" => true;
     autostart_enabled: "autostart_enabled" => false;
+    external_dictation_enabled: EXTERNAL_DICTATION_ENABLED_KEY => false;
     meeting_audio_retention: "meeting_audio_retention" => MeetingAudioRetention::default();
     dictation_polish_enabled: "dictation_polish_enabled" => true;
     dictation_polish_template_id: "dictation_polish_template_id" =>
@@ -661,8 +663,8 @@ impl AppSettings {
     ) -> crate::filter::PipelineConfig {
         crate::filter::PipelineConfig {
             vad_model_path,
-            filler_removal_enabled: self.filler_removal,
-            dictionary_correction_enabled: self.dictionary_correction,
+            filler_removal_enabled: true,
+            dictionary_correction_enabled: true,
             ui_locale: crate::i18n::UiLocale::from_setting(&self.locale),
         }
     }
@@ -671,6 +673,15 @@ impl AppSettings {
         let mut settings = Self::load_read_only(db)?;
         Self::migrate_audio_device_preferences(&mut settings, db)?;
         Ok(settings)
+    }
+
+    pub(crate) fn pauses_media_for(&self, recording: crate::media_pause::Recording) -> bool {
+        use crate::media_pause::Recording;
+        self.pause_media_during_dictation
+            && match recording {
+                Recording::Dictation => true,
+                Recording::Meeting => self.pause_media_during_meetings,
+            }
     }
 
     /// On a first launch, save the interface language that matches the user's
@@ -1115,6 +1126,11 @@ pub fn calendar_integration_enabled(db: &Database) -> Result<bool, String> {
     )
 }
 
+/// Reads every setting, as the app does: when it cannot, its switch shows off.
+pub fn external_dictation_enabled(db: &Database) -> Result<bool, String> {
+    AppSettings::load_read_only(db).map(|settings| settings.external_dictation_enabled)
+}
+
 fn conflicting_pair(left: &str, right: &str) -> bool {
     !left.is_empty() && left == right
 }
@@ -1422,19 +1438,19 @@ mod tests {
             transcription_model_id: "stt-1b-en_fr".into(),
             transcription_backend_id: "candle".into(),
             transcription_model_suggested: true,
-            filler_removal: true,
-            dictionary_correction: true,
-            capture_system_audio: true,
             calendar_integration_enabled: true,
             calendar_selected_ids: vec!["cal-1".into(), "cal-2".into()],
             calendar_reminder_minutes: 5,
             calendar_only_with_others: true,
             feedback_sounds_enabled: false,
+            pause_media_during_dictation: true,
+            pause_media_during_meetings: true,
             pill_hidden: true,
             pill_echo: false,
             model_unload_timeout_minutes: 15,
             meeting_autostop_enabled: false,
             autostart_enabled: true,
+            external_dictation_enabled: true,
             meeting_audio_retention: MeetingAudioRetention::Keep30d,
             dictation_polish_enabled: true,
             dictation_polish_template_id: "email".into(),
@@ -1454,6 +1470,32 @@ mod tests {
         assert_eq!(loaded, expected);
         #[cfg(target_os = "macos")]
         assert!(!loaded.input_priority.known.is_empty());
+    }
+
+    /// SOU-440 AC1, AC9.
+    #[test]
+    fn media_is_paused_only_where_it_was_asked_for() {
+        use crate::media_pause::Recording::{Dictation, Meeting};
+        assert!(!AppSettings::default().pauses_media_for(Dictation));
+        for (dictations, meetings, expected) in [
+            (false, false, (false, false)),
+            (false, true, (false, false)),
+            (true, false, (true, false)),
+            (true, true, (true, true)),
+        ] {
+            let settings = AppSettings {
+                pause_media_during_dictation: dictations,
+                pause_media_during_meetings: meetings,
+                ..AppSettings::default()
+            };
+            assert_eq!(
+                (
+                    settings.pauses_media_for(Dictation),
+                    settings.pauses_media_for(Meeting)
+                ),
+                expected
+            );
+        }
     }
 
     #[test]
@@ -2614,7 +2656,6 @@ mod tests {
         "calendar_only_with_others",
         "calendar_reminder_minutes",
         "calendar_selected_ids",
-        "capture_system_audio",
         "clamshell_audio_device",
         "default_summary_template_id",
         "detailed_logging",
@@ -2622,10 +2663,9 @@ mod tests {
         "dictation_polish_enabled",
         "dictation_polish_template_id",
         "dictation_polish_templates",
-        "dictionary_correction",
         "dictionary_learning_mode",
+        "external_dictation_enabled",
         "feedback_sounds_enabled",
-        "filler_removal",
         "input_priority",
         "last_seen_version",
         "locale",
@@ -2637,6 +2677,8 @@ mod tests {
         "ollama_url",
         "paste_delay_ms",
         "paste_method",
+        "pause_media_during_dictation",
+        "pause_media_during_meetings",
         "pill_echo",
         "pill_hidden",
         "summary_compression_enabled",
@@ -2675,20 +2717,20 @@ mod tests {
         ("transcription_model_id", r#""stt-2.6b-en""#),
         ("transcription_backend_id", r#""candle""#),
         ("transcription_model_suggested", "true"),
-        ("filler_removal", "false"),
-        ("dictionary_correction", "false"),
-        ("capture_system_audio", "false"),
         ("calendar_integration_enabled", "true"),
         ("calendar_selected_ids", r#"["cal-1","cal-2"]"#),
         ("calendar_reminder_minutes", "5"),
         ("calendar_only_with_others", "true"),
         ("auto_update_check_enabled", "false"),
         ("feedback_sounds_enabled", "false"),
+        ("pause_media_during_dictation", "true"),
+        ("pause_media_during_meetings", "true"),
         ("pill_hidden", "true"),
         ("pill_echo", "false"),
         ("model_unload_timeout_minutes", "15"),
         ("meeting_autostop_enabled", "false"),
         ("autostart_enabled", "true"),
+        ("external_dictation_enabled", "true"),
         ("meeting_audio_retention", r#""keep_30d""#),
         ("dictation_polish_enabled", "false"),
         ("dictation_polish_template_id", r#""email""#),
@@ -2741,20 +2783,20 @@ mod tests {
             transcription_model_id: "stt-2.6b-en".into(),
             transcription_backend_id: "candle".into(),
             transcription_model_suggested: true,
-            filler_removal: false,
-            dictionary_correction: false,
-            capture_system_audio: false,
             calendar_integration_enabled: true,
             calendar_selected_ids: vec!["cal-1".into(), "cal-2".into()],
             calendar_reminder_minutes: 5,
             calendar_only_with_others: true,
             auto_update_check_enabled: false,
             feedback_sounds_enabled: false,
+            pause_media_during_dictation: true,
+            pause_media_during_meetings: true,
             pill_hidden: true,
             pill_echo: false,
             model_unload_timeout_minutes: 15,
             meeting_autostop_enabled: false,
             autostart_enabled: true,
+            external_dictation_enabled: true,
             meeting_audio_retention: MeetingAudioRetention::Keep30d,
             dictation_polish_enabled: false,
             dictation_polish_template_id: crate::summary::TEMPLATE_EMAIL.into(),
@@ -2831,6 +2873,32 @@ mod tests {
                     Some(raw),
                     "{key}"
                 );
+            }
+        }
+    }
+
+    /// Whoever had turned these off gets them on, and keeps everything else.
+    #[test]
+    fn rows_of_the_removed_switches_change_nothing() {
+        const REMOVED: [(&str, &str); 3] = [
+            ("filler_removal", "false"),
+            ("dictionary_correction", "false"),
+            ("capture_system_audio", "false"),
+        ];
+        let (db, _dir) = test_db();
+        seed_rows(&db, &STORED_APP_SETTING_ROWS);
+        seed_rows(&db, &REMOVED);
+
+        let loaded = AppSettings::load(&db).expect("load settings");
+        assert_eq!(loaded, stored_app_settings());
+        let filters = loaded.pipeline_config(None);
+        assert!(filters.filler_removal_enabled);
+        assert!(filters.dictionary_correction_enabled);
+
+        loaded.save_prepared(&db).expect("save settings");
+        for (key, raw) in STORED_APP_SETTING_ROWS.into_iter().chain(REMOVED) {
+            if !MERGED_ON_LOAD.contains(&key) {
+                assert_eq!(db.get_setting(key).unwrap().as_deref(), Some(raw), "{key}");
             }
         }
     }

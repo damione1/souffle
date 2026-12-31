@@ -69,14 +69,7 @@ pub fn save_dictionary_alias(
 /// of several words is whole even when the engine emitted one word at a
 /// time. A dictionary that cannot be read leaves the text as dictated.
 pub fn correct_dictation_text(state: Arc<AppState>, text: String) -> String {
-    let dictionary = AppSettings::load_read_only(&state.db).and_then(|settings| {
-        if settings.dictionary_correction {
-            state.db.list_dictionary_entries()
-        } else {
-            Ok(Vec::new())
-        }
-    });
-    match dictionary {
+    match state.db.list_dictionary_entries() {
         Ok(dictionary) => crate::filter::correct_dictation(dictionary, &text),
         Err(error) => {
             tracing::warn!("Dictionary pass skipped: {error}");

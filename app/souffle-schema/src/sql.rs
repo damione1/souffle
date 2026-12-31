@@ -8,6 +8,8 @@ pub mod table {
     pub const MEETINGS: &str = "meetings";
     pub const SEGMENTS: &str = "segments";
     pub const DICTATION_ENTRIES: &str = "dictation_entries";
+    /// Written and read by the app only.
+    pub const FILE_TRANSCRIPTS: &str = "file_transcripts";
     pub const TEXT_SEARCH: &str = "text_search";
 }
 
@@ -41,6 +43,8 @@ pub mod column {
     pub const SORT_ORDER: &str = "sort_order";
     pub const SPEAKER: &str = "speaker";
     pub const TIMESTAMP: &str = "timestamp";
+    /// The name of a transcribed audio file, without its folder.
+    pub const FILE_NAME: &str = "file_name";
     /// The dictation as heard, before a snippet or a rewrite replaced it.
     pub const RAW_TEXT: &str = "raw_text";
     pub const POLISH_OUTCOME: &str = "polish_outcome";

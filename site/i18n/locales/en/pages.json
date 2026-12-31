@@ -93,6 +93,17 @@
         "more": "Compare the models"
       },
       {
+        "id": "cli",
+        "title": "Dictate from a script or another app",
+        "body": "With Soufflé open, the <code>souffle dictate start</code> command starts a dictation and returns the text when you stop. This is off by default: turn on <em>Let other programs start a dictation</em> in Settings, <em>System</em>, <em>Command line</em>.",
+        "facts": [
+          "The text goes to the program that asked for it. It is neither pasted nor copied.",
+          "The overlay, the dictionary, the snippets and the rewrite work as in any dictation.",
+          "A program can name the app the text is for. The rule you made for that app then applies."
+        ],
+        "more": "Set up the command line"
+      },
+      {
         "id": "privacy",
         "title": "What leaves your Mac",
         "body": "Your voice does not. The app makes a few connections, and none of them carries audio.",

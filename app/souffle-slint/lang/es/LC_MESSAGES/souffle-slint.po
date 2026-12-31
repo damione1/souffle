@@ -586,15 +586,15 @@ msgstr "Buscar transcripciones y reuniones"
 msgid "home.searchPlaceholder"
 msgstr "Buscar transcripciones y reuniones"
 
-#: ui/idle_view.slint:188
+#: ui/components/settings/settings_options.slint
 msgid "home.filter.all"
 msgstr "Todo"
 
-#: ui/idle_view.slint:197
+#: ui/components/settings/settings_options.slint
 msgid "home.filter.meetings"
 msgstr "Reuniones"
 
-#: ui/idle_view.slint:206
+#: ui/components/settings/settings_options.slint
 msgid "home.filter.dictations"
 msgstr "Dictados"
 
@@ -1563,6 +1563,102 @@ msgstr "Iniciar reunión"
 msgid "home.actions.startMeetingHint"
 msgstr "En tiempo real, con el audio del sistema"
 
+#: ui/components/action_hero.slint
+msgid "home.actions.transcribeFile"
+msgstr "Transcribir un archivo"
+
+#: ui/components/action_hero.slint
+msgid "home.actions.transcribeFileHint"
+msgstr "Audio WAV, M4A o MP3"
+
+#: ui/components/action_hero.slint
+msgid "home.file.progressLabel"
+msgstr "Transcribiendo {}, {}"
+
+#: ui/components/error_labels.slint
+msgid "home.file.running"
+msgstr "Se está transcribiendo un archivo de audio. El dictado y las reuniones volverán a estar disponibles cuando termine o la canceles."
+
+#: ui/components/action_hero.slint
+msgid "home.file.ready"
+msgstr "El texto está listo. Haz clic para verlo."
+
+#: ui/components/action_hero.slint
+msgid "home.file.readyLabel"
+msgstr "Mostrar el texto de {}"
+
+#: ui/components/settings/settings_options.slint
+msgid "home.filter.files"
+msgstr "Archivos"
+
+#: ui/components/history_filter.slint
+msgid "home.filter.label"
+msgstr "Filtrar el historial"
+
+#: ui/components/file_transcription_dialog.slint
+msgid "file.dialog.description"
+msgstr "El archivo se lee en este Mac y nunca se modifica. El texto se guarda en tu historial."
+
+#: ui/components/file_transcription_dialog.slint
+msgid "file.dialog.drop"
+msgstr "Suelta aquí un archivo de audio"
+
+#: ui/components/file_transcription_dialog.slint
+msgid "file.dialog.choose"
+msgstr "o haz clic para elegir uno"
+
+#: ui/components/file_transcription_dialog.slint
+msgid "file.dialog.preparing"
+msgstr "Preparando el archivo y el modelo…"
+
+#: ui/components/file_transcription_dialog.slint
+msgid "file.dialog.exclusive"
+msgstr "El dictado y las reuniones no están disponibles hasta que termine. Puedes cerrar esta ventana: el progreso sigue visible en el inicio."
+
+#: ui/components/file_transcription_dialog.slint
+msgid "file.dialog.cancel"
+msgstr "Cancelar la transcripción"
+
+#: ui/components/file_transcription_dialog.slint
+msgid "file.dialog.cancelling"
+msgstr "Cancelando…"
+
+#: ui/components/update_copy.slint
+msgid "file.wait"
+msgstr "Se está transcribiendo un archivo de audio. Espera a que termine o cancélalo."
+
+#: ui/idle_view.slint
+msgid "file.error.title"
+msgstr "El archivo no se transcribió"
+
+#: ui/file_transcription.slint
+msgid "file.error.unreadable"
+msgstr "Este archivo no se puede leer como audio. Elige un archivo WAV, M4A o MP3."
+
+#: ui/file_transcription.slint
+msgid "file.error.empty"
+msgstr "Este archivo no contiene sonido."
+
+#: ui/file_transcription.slint
+msgid "file.error.noSpeech"
+msgstr "No se encontró ninguna voz en este archivo."
+
+#: ui/file_transcription.slint
+msgid "file.error.noDetector"
+msgstr "No se pudo cargar la detección de voz, así que este archivo no se transcribió. Reinicia Soufflé y reinténtalo."
+
+#: ui/file_transcription.slint
+msgid "file.error.busy"
+msgstr "Hay un dictado, una reunión o un cambio de modelo en curso. Reinténtalo cuando termine."
+
+#: ui/file_transcription.slint
+msgid "file.error.failed"
+msgstr "La transcripción se detuvo antes del final del archivo. No se añadió nada a tu historial. Reinténtalo."
+
+#: ui/file_transcription.slint
+msgid "file.error.notSaved"
+msgstr "No se pudo añadir el texto a tu historial. Comprueba el espacio libre en este Mac y reinténtalo."
+
 #: ui/components/participants_editor.slint:36
 msgid "meeting.participant.organizerSelf"
 msgstr "{} (organiza) (tú)"
@@ -1841,52 +1937,43 @@ msgstr "Espera a que el modelo termine de cargarse."
 msgid "update.blocked.unloading"
 msgstr "Espera a que se libere la memoria del modelo."
 
-#: ui/components/settings/audio_section.slint:31
+#: ui/components/settings/audio_section.slint:17
 msgid "settings.audio.title"
 msgstr "AUDIO"
 
-#: ui/components/settings/audio_section.slint:40
-#: ui/components/settings/audio_section.slint:48
-msgid "settings.audio.captureSystemAudio"
-msgstr "Capturar el audio del sistema"
-
-#: ui/components/settings/audio_section.slint:41
-msgid "settings.audio.captureSystemAudioHint"
-msgstr "Incluye en las reuniones el sonido de los altavoces (la otra parte de una llamada)."
-
-#: ui/components/settings/audio_section.slint:60
-#: ui/components/settings/audio_section.slint:68
+#: ui/components/settings/audio_section.slint:26
+#: ui/components/settings/audio_section.slint:34
 msgid "settings.audio.autoStop"
 msgstr "Detener reuniones automáticamente"
 
-#: ui/components/settings/audio_section.slint:61
+#: ui/components/settings/audio_section.slint:27
 msgid "settings.audio.autoStopHint"
 msgstr "Detiene la reunión tras 10 minutos de silencio, más 2 minutos para cancelar, y en cualquier caso a las 4 horas. Si se desactiva, no se aplica ninguno de estos límites."
 
-#: ui/components/settings/audio_section.slint:80
-#: ui/components/settings/audio_section.slint:88
-msgid "settings.audio.removeHesitations"
-msgstr "Eliminación de titubeos"
+#: ui/components/settings/audio_section.slint:46
+#: ui/components/settings/audio_section.slint:54
+msgid "settings.audio.pauseMedia"
+msgstr "Pausar lo que suena durante un dictado"
 
-#: ui/components/settings/audio_section.slint:81
-msgid "settings.audio.removeHesitationsHint"
-msgstr "Quita “hum”, “ah” y otras marcas de titubeo."
+#: ui/components/settings/audio_section.slint:47
+msgid "settings.audio.pauseMediaHint"
+msgstr "La música o el vídeo se reanuda tras el dictado, salvo si lo has tocado o si otra app está usando el micrófono."
 
-#: ui/components/settings/audio_section.slint:100
-#: ui/components/settings/audio_section.slint:108
-msgid "settings.audio.dictionaryCorrection"
-msgstr "Corrección con diccionario"
+#: ui/components/settings/audio_section.slint:66
+#: ui/components/settings/audio_section.slint:74
+msgid "settings.audio.pauseMediaMeetings"
+msgstr "También al empezar una reunión"
 
-#: ui/components/settings/audio_section.slint:101
-msgid "settings.audio.dictionaryCorrectionHint"
-msgstr "Aplica automáticamente las correcciones del diccionario personalizado."
+#: ui/components/settings/audio_section.slint:67
+msgid "settings.audio.pauseMediaMeetingsHint"
+msgstr "La reproducción se reanuda tras la reunión, salvo si su app está usando el micrófono. Un vídeo o un seminario web que quieras grabar también se pausaría."
 
-#: ui/components/settings/audio_section.slint:123
-#: ui/components/settings/audio_section.slint:127
+#: ui/components/settings/microphone_section.slint:183
+#: ui/components/settings/microphone_section.slint:187
 msgid "settings.audio.closedLidMicrophone"
 msgstr "Micrófono con la tapa cerrada"
 
-#: ui/components/settings/audio_section.slint:124
+#: ui/components/settings/microphone_section.slint:184
 msgid "settings.audio.closedLidHint"
 msgstr "Usa este micrófono en su lugar cuando la tapa está cerrada y hay una pantalla externa conectada."
 
@@ -2446,67 +2533,67 @@ msgstr "Confirmar"
 msgid "settings.modelDelete.busy"
 msgstr "Espera a que termine la operación del modelo antes de eliminarlo."
 
-#: ui/components/settings/microphone_section.slint:54
+#: ui/components/settings/microphone_section.slint:55
 msgid "settings.microphone.defaultSuffix"
 msgstr " · predeterminado"
 
-#: ui/components/settings/microphone_section.slint:55
+#: ui/components/settings/microphone_section.slint:56
 msgid "settings.microphone.unpluggedSuffix"
 msgstr " · desconectado {}"
 
-#: ui/components/settings/microphone_section.slint:70
+#: ui/components/settings/microphone_section.slint:71
 msgid "settings.microphone.moveUp"
 msgstr "Subir {}"
 
-#: ui/components/settings/microphone_section.slint:79
+#: ui/components/settings/microphone_section.slint:80
 msgid "settings.microphone.moveDown"
 msgstr "Bajar {}"
 
-#: ui/components/settings/microphone_section.slint:95
+#: ui/components/settings/microphone_section.slint:96
 msgid "settings.microphone.remove"
 msgstr "Eliminar {}"
 
-#: ui/components/settings/microphone_section.slint:106
+#: ui/components/settings/microphone_section.slint:107
 msgid "settings.microphone.justNow"
 msgstr "ahora mismo"
 
-#: ui/components/settings/microphone_section.slint:108
+#: ui/components/settings/microphone_section.slint:109
 msgid "settings.microphone.minutesAgo"
 msgstr "hace {} min"
 
-#: ui/components/settings/microphone_section.slint:109
+#: ui/components/settings/microphone_section.slint:110
 msgid "settings.microphone.hoursAgo"
 msgstr "hace {} h"
 
-#: ui/components/settings/microphone_section.slint:110
+#: ui/components/settings/microphone_section.slint:111
 msgid "settings.microphone.daysAgo"
 msgstr "hace {} d"
 
-#: ui/components/settings/microphone_section.slint:119
+#: ui/components/settings/microphone_section.slint:129
 msgid "settings.microphone.highRate"
 msgstr "El micrófono está configurado a {} kHz. Esta frecuencia alta puede afectar a las videollamadas durante la grabación."
 
-#: ui/components/settings/microphone_section.slint:126
+#: ui/components/settings/microphone_section.slint:137
 msgid "settings.microphone.title"
 msgstr "MICRÓFONO"
 
-#: ui/components/settings/microphone_section.slint:134
+#: ui/components/settings/microphone_section.slint:145
 msgid "settings.microphone.preferenceOrder"
 msgstr "Orden de preferencia"
 
-#: ui/components/settings/microphone_section.slint:135
+#: ui/components/settings/microphone_section.slint:146
 msgid "settings.microphone.preferenceHint"
 msgstr "Soufflé escucha el primer micrófono conectado de la lista. Baja los que no quieras usar."
 
-#: ui/components/settings/microphone_section.slint:170
+#: ui/components/settings/microphone_section.slint:202
 msgid "settings.microphone.recording"
 msgstr "Termina la grabación antes de restablecer la frecuencia del micrófono."
 
-#: ui/components/settings/microphone_section.slint:175
+#: ui/components/settings/microphone_section.slint:207
 msgid "settings.microphone.resetting"
 msgstr "Restableciendo…"
 
-#: ui/components/settings/microphone_section.slint:175
+#: ui/components/settings/microphone_section.slint:207
 msgid "settings.microphone.reset"
 msgstr "Restablecer a 48 kHz"
 
@@ -2595,7 +2682,7 @@ msgstr "Aprender de las correcciones"
 
 #: ui/components/settings/dictionary_section.slint:76
 msgid "settings.dictionary.learningHint"
-msgstr "El modo “Sugerencias” propone correcciones después de pegar y durante una reunión. El modo “Automático” añade un término cuando has hecho la misma corrección después de pegar dos dictados, y te avisa con un botón “Deshacer”. Para aprender después de pegar, el pegado automático debe estar activado y completarse. En cualquier modo, tus correcciones durante una reunión se aplican al resto de esa reunión si “Corrección con diccionario” está activada."
+msgstr "El modo “Sugerencias” propone correcciones después de pegar y durante una reunión. El modo “Automático” añade un término cuando has hecho la misma corrección después de pegar dos dictados, y te avisa con un botón “Deshacer”. Para aprender después de pegar, el pegado automático debe estar activado y completarse. En cualquier modo, tus correcciones durante una reunión se aplican al resto de esa reunión."
 
 #: ui/components/settings/dictionary_section.slint:108
 msgid "settings.dictionary.suggestions.title"
@@ -3120,6 +3207,12 @@ msgid_plural "settings.data.dictationCount.plural"
 msgstr[0] "{n} dictado"
 msgstr[1] "{n} dictados"
 
+#: ui/components/settings/data_section.slint
+msgid "settings.data.fileCount"
+msgid_plural "settings.data.fileCount.plural"
+msgstr[0] "{n} transcripción de archivo"
+msgstr[1] "{n} transcripciones de archivos"
+
 #: ui/components/settings/data_section.slint:93
 msgid "settings.data.audioSize"
 msgstr "Grabaciones de audio: {}"
@@ -3139,7 +3232,7 @@ msgstr "Exportar los datos"
 
 #: ui/components/settings/data_section.slint:127
 msgid "settings.data.exportHint"
-msgstr "Exporta reuniones, dictados y registro a una carpeta."
+msgstr "Exporta reuniones, dictados, transcripciones de archivos y registro a una carpeta."
 
 #: ui/components/settings/data_section.slint:131
 msgid "settings.data.exporting"
@@ -3312,6 +3405,69 @@ msgstr "Vuelve a comprobar los permisos de macOS si el pegado o la grabación de
 #: ui/components/settings/permissions_section.slint:25
 msgid "settings.permissions.check"
 msgstr "Comprobar los permisos"
+
+#: ui/components/settings/command_line_section.slint:15
+msgid "settings.commandLine.title"
+msgstr "LÍNEA DE COMANDOS"
+
+#: ui/components/settings/command_line_section.slint:27
+#: ui/components/settings/command_line_section.slint:37
+msgid "settings.commandLine.command"
+msgstr "El comando souffle"
+
+#: ui/command_line.slint:30
+msgid "settings.commandLine.uninstall"
+msgstr "Desinstalar"
+
+#: ui/command_line.slint:31
+msgid "settings.commandLine.replace"
+msgstr "Reemplazar"
+
+#: ui/command_line.slint:32
+msgid "settings.commandLine.install"
+msgstr "Instalar el comando"
+
+#: ui/command_line.slint:36
+msgid "settings.commandLine.installed"
+msgstr "Instalado. Escribe souffle en un terminal nuevo para ver lo que puede hacer."
+
+#: ui/command_line.slint:37
+msgid "settings.commandLine.broken"
+msgstr "/usr/local/bin/souffle es un enlace a algo que ya no existe: {}. Soufflé no lo toca. Elimínalo tú para instalar el comando."
+
+#: ui/command_line.slint:38
+msgid "settings.commandLine.taken"
+msgstr "/usr/local/bin/souffle ya existe y no es un enlace a Soufflé. Soufflé no lo toca. Elimínalo tú para instalar el comando."
+
+#: ui/command_line.slint:39
+msgid "settings.commandLine.unreadable"
+msgstr "No se puede leer /usr/local/bin/souffle: {}"
+
+#: ui/command_line.slint:41
+msgid "settings.commandLine.gone"
+msgstr "El comando lleva a una copia de Soufflé que ya no existe: {}"
+
+#: ui/command_line.slint:41
+msgid "settings.commandLine.otherCopy"
+msgstr "El comando lleva a otra copia de Soufflé: {}"
+
+#: ui/command_line.slint:42
+#: ui/command_line.slint:44
+msgid "settings.commandLine.temporary"
+msgstr "Soufflé se ha abierto desde su imagen de disco o desde una copia temporal creada por macOS. Muévelo a la carpeta Aplicaciones y ábrelo desde ahí para instalar el comando."
+
+#: ui/command_line.slint:44
+msgid "settings.commandLine.absent"
+msgstr "Añade souffle a tu terminal, con un enlace en /usr/local/bin. macOS puede pedir una contraseña de administrador."
+
+#: ui/components/settings/command_line_section.slint:59
+#: ui/components/settings/command_line_section.slint:67
+msgid "settings.externalDictation.allow"
+msgstr "Permitir que otros programas inicien un dictado"
+
+#: ui/components/settings/command_line_section.slint:60
+msgid "settings.externalDictation.description"
+msgstr "Un script u otra app puede iniciar, detener y cancelar un dictado con el comando souffle. Recibe el texto, que no se pega."
 
 #: ui/components/settings/summarization_section.slint:8
 msgid "settings.summaries.experimental"

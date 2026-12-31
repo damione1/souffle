@@ -13,19 +13,29 @@ mod action_guards;
 mod app_branch_ui;
 mod audio_player;
 mod audio_ui;
+#[cfg(test)]
+mod command_link_tests;
+mod command_link_ui;
 mod command_shortcut;
 mod data_ui;
 mod detail_edit;
+#[cfg(test)]
+mod dictation_client_tests;
+mod dictation_client_ui;
 mod dictation_output;
 mod edit_learning;
 #[cfg(test)]
 mod failures_tests;
+#[cfg(test)]
+mod file_transcription_tests;
+mod file_transcription_ui;
 mod ia_ui;
 mod keyboard_layout;
 mod lists_ui;
 mod live_edit;
 mod lost_session_ui;
 mod markdown;
+mod media_pause_ui;
 mod meeting_idle_ui;
 mod mic_stall_ui;
 mod microphone_list;
@@ -73,6 +83,8 @@ mod translation_tests;
 mod typography;
 #[cfg(test)]
 mod ui_feedback_tests;
+#[cfg(test)]
+mod upcoming_tests;
 mod update_ui;
 mod wake_resume_ui;
 mod window_chrome;
@@ -81,10 +93,14 @@ use settings_values::SettingsCache;
 use slint::Model;
 use souffle_lib::app_events::{DictationFailure, PillHoldKind};
 use souffle_lib::audio::AudioInputDevice;
-use souffle_lib::calendar::CalendarEvent;
-use souffle_lib::commands::{PolishedDictation, SettingsSaveOutcome};
+use souffle_lib::calendar::{CalendarEvent, TodayCalendar};
+use souffle_lib::command_link::CommandLink;
+use souffle_lib::commands::{
+    DictationDrain, FILE_TRANSCRIPTION_RUNNING, PolishedDictation, SettingsSaveOutcome,
+};
 use souffle_lib::db::dictation::DictationRewrite;
 use souffle_lib::db::timeline::TimelineScope;
+use souffle_lib::dictation_client::{ClientFeed, ErrorCode, Phase};
 use souffle_lib::engine::{
     TranscriptionProfileSelection, TranscriptionRuntimePhase, TranscriptionSegment,
 };
@@ -103,11 +119,11 @@ use souffle_lib::system_sleep::SleepMark;
 use souffle_slint::failures::{RepeatedFailure, UserAction, log_safe};
 mod live_transcript;
 mod live_view;
-use dictation_output::{Destination, DictationOutput, destination};
+use dictation_output::{Destination, DictationOutput, Recipient, destination};
 use live_transcript::LiveTranscript;
 use live_view::{LiveTranscriptState, push_dictation_words, push_live_blocks};
 use next_dictation_ui::PreviousEnding;
-use paste_line::{PasteLine, PasteTurn};
+use paste_line::PasteLine;
 use souffle_lib::transcript::{MeetingCalendarContext, MeetingTranscript};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -450,6 +466,7 @@ fn refresh_timeline(window: &MainWindow, tauri_handle: &AppHandle) {
         let page = history_page(db, &scope, timeline::requested_page(window));
         window.set_timeline_has_matches(!page.groups.is_empty());
         timeline::show_page(window, page);
+        file_transcription_ui::history_shown(window);
         window.set_timeline_is_empty(history_is_empty(db));
     } else {
         search_timeline(window, tauri_handle, scope, search_query);
@@ -501,6 +518,7 @@ fn search_timeline(
             if let Some(window) = weak.upgrade() {
                 window.set_timeline_has_matches(found.total > 0);
                 timeline::show_found(&window, found);
+                file_transcription_ui::history_shown(&window);
                 window.set_timeline_is_empty(is_empty);
             }
         });
@@ -814,6 +832,9 @@ fn wire_timeline_item_removed(window: &MainWindow, handle: AppHandle) {
             TimelineKind::Dictation => {
                 souffle_lib::commands::delete_dictation_entry(Arc::clone(&handle), id.to_string())
             }
+            TimelineKind::File => {
+                souffle_lib::commands::delete_file_transcript(Arc::clone(&handle), id.to_string())
+            }
             TimelineKind::Meeting => match action_guards::delete_from_handler(&handle, &id) {
                 Ok(()) => Ok(()),
                 Err(souffle_lib::meeting_access::MeetingDeleteError::Blocked(_)) => return,
@@ -827,7 +848,7 @@ fn wire_timeline_item_removed(window: &MainWindow, handle: AppHandle) {
             window.set_meeting_status_message(UserAction::DeleteHistoryItem.failed(error));
         } else {
             window.set_meeting_status_message("".into());
-            if kind == TimelineKind::Dictation && window.get_expanded_dictation_id() == id {
+            if kind != TimelineKind::Meeting && window.get_expanded_dictation_id() == id {
                 window.set_expanded_dictation_id("".into());
             }
             refresh_timeline(&window, &handle);
@@ -1063,37 +1084,53 @@ fn load_calendars_if_enabled(
     .expect("slint event loop not running");
 }
 
-fn apply_upcoming(
+/// Today's meetings as last read from the calendar, and the timer that moves
+/// their rows from "up next" to "in progress" to over.
+#[derive(Default)]
+struct Upcoming {
+    events: Rc<RefCell<Vec<CalendarEvent>>>,
+    timer: slint::Timer,
+}
+
+thread_local! {
+    // UI thread only. The timer needs an owner that outlives `wire_callbacks`:
+    // a dropped `slint::Timer` never fires.
+    static UPCOMING: Upcoming = Upcoming::default();
+}
+
+const UPCOMING_REFRESH: Duration = Duration::from_secs(30);
+
+/// Shows what `refresh_upcoming` or the reminder task read, unless it is
+/// outdated. Nothing else fills or empties the list.
+fn show_today(
     window: &MainWindow,
-    events: &[CalendarEvent],
+    handle: &AppHandle,
+    today: &TodayCalendar,
     cache: &Rc<RefCell<Vec<CalendarEvent>>>,
 ) {
-    *cache.borrow_mut() = events.to_vec();
-    let rows = timeline::upcoming_rows(events, chrono::Utc::now());
-    window.set_upcoming_events(std::rc::Rc::new(slint::VecModel::from(rows)).into());
+    if !handle.today.accept(today) {
+        return;
+    }
+    window.set_settings_calendar_permission(settings_ui::perm_state_to_slint(today.permission));
+    *cache.borrow_mut() = today.events.clone();
+    timeline::refresh_upcoming_rows(window, &today.events, chrono::Utc::now());
 }
 
 /// Port of calendar/controller.svelte.ts `refresh()`. EventKit stays off
 /// the UI thread (`list_todays_calendar_events` is spawn_blocking inside).
+/// The saved setting tells whether the calendar is on: the window can lag.
 fn refresh_upcoming(
     window: &MainWindow,
     handle: &AppHandle,
     cache: Rc<RefCell<Vec<CalendarEvent>>>,
 ) {
-    if !window.get_settings_calendar_enabled() {
-        apply_upcoming(window, &[], &cache);
-        return;
-    }
     let handle = handle.clone();
     let weak = window.as_weak();
     slint::spawn_local(async move {
-        match souffle_lib::commands::list_todays_calendar_events(handle).await {
+        match souffle_lib::commands::list_todays_calendar_events(handle.clone()).await {
             Ok(today) => {
                 if let Some(window) = weak.upgrade() {
-                    window.set_settings_calendar_permission(settings_ui::perm_state_to_slint(
-                        today.permission,
-                    ));
-                    apply_upcoming(&window, &today.events, &cache);
+                    show_today(&window, &handle, &today, &cache);
                 }
             }
             Err(e) => tracing::warn!("Failed to load today's calendar: {}", log_safe(e)),
@@ -2006,6 +2043,22 @@ fn live_segment_channel(
     })
 }
 
+/// The recording view, and the program that asked for this dictation if one did.
+fn dictation_segment_channel(
+    weak: slint::Weak<MainWindow>,
+    live_state: LiveTranscriptState,
+    program: Option<ClientFeed>,
+) -> ProgressChannel<TranscriptionSegment> {
+    let view = live_segment_channel(weak, live_state);
+    let Some(program) = program else {
+        return view;
+    };
+    ProgressChannel::new(move |segment| {
+        program.hear(&segment);
+        view.send(segment);
+    })
+}
+
 #[derive(Debug, PartialEq, Eq)]
 struct DictationTextBuffers {
     live: String,
@@ -2225,11 +2278,7 @@ fn start_recording_timers(window: &MainWindow, autosave: LiveNotesAutosave) -> R
     // The live "Audio système" label and the mic-only banner of a meeting
     // being recorded. The capture thread only publishes a snapshot (the
     // Tauri UI read the same one through `get_system_audio_status` after a
-    // reload), so poll it while a meeting records. This used to be
-    // `settings-system-audio-supported && settings-capture-system-audio`,
-    // i.e. what Settings asked for, not what the tap did - and the first flag
-    // is only filled in once the Settings panel has been opened, so a meeting
-    // started straight from Home always claimed system audio was unavailable.
+    // reload), so poll it while a meeting records.
     let system_audio = slint::Timer::default();
     let weak = window.as_weak();
     system_audio.start(
@@ -2297,6 +2346,7 @@ fn recording_meeting_id(handle: &AppHandle) -> Option<String> {
         | Ok(souffle_lib::state_machine::AppStateMachine::Ready { .. })
         | Ok(souffle_lib::state_machine::AppStateMachine::RecordingDictation { .. })
         | Ok(souffle_lib::state_machine::AppStateMachine::Stopping { .. })
+        | Ok(souffle_lib::state_machine::AppStateMachine::TranscribingFile { .. })
         | Ok(souffle_lib::state_machine::AppStateMachine::Unloading { .. })
         | Ok(souffle_lib::state_machine::AppStateMachine::Error { .. })
         | Err(_) => None,
@@ -2820,6 +2870,7 @@ fn dictation_start_failure(error: &str, machine: &AppStateMachine) -> DictationF
         MODEL_NOT_DOWNLOADED => DictationFailure::ModelMissing,
         MODEL_PREPARING => DictationFailure::ModelNotReady,
         MODEL_ERROR => DictationFailure::ModelFailed,
+        FILE_TRANSCRIPTION_RUNNING => DictationFailure::FileTranscribing,
         MICROPHONE_DENIED => DictationFailure::MicrophoneDenied,
         CAPTURE_WORKER_GONE => DictationFailure::MicrophoneUnavailable,
         _ => match machine {
@@ -2835,6 +2886,7 @@ fn dictation_start_failure(error: &str, machine: &AppStateMachine) -> DictationF
             | AppStateMachine::RecordingDictation { .. }
             | AppStateMachine::RecordingMeeting { .. }
             | AppStateMachine::Stopping { .. }
+            | AppStateMachine::TranscribingFile { .. }
             | AppStateMachine::Unloading { .. } => DictationFailure::Unknown,
         },
     }
@@ -2866,9 +2918,16 @@ async fn start_dictation(
     weak: slint::Weak<MainWindow>,
     live_state: LiveTranscriptState,
     hud: DictationHudSlot,
+    program: Option<ClientFeed>,
 ) -> Result<(), String> {
-    let started =
-        start_dictation_session(Arc::clone(&handle), weak, live_state, Arc::clone(&hud)).await;
+    let started = start_dictation_session(
+        Arc::clone(&handle),
+        weak,
+        live_state,
+        Arc::clone(&hud),
+        program,
+    )
+    .await;
     report_dictation_start(
         started,
         || handle.current_machine_state(),
@@ -2898,6 +2957,7 @@ async fn start_dictation_session(
     weak: slint::Weak<MainWindow>,
     live_state: LiveTranscriptState,
     hud: DictationHudSlot,
+    program: Option<ClientFeed>,
 ) -> Result<(), String> {
     edit_learning::cancel_pending();
     let load = model_load_required(&handle).await?;
@@ -2919,7 +2979,7 @@ async fn start_dictation_session(
     // the main thread - the global hot-key registration is AppKit/Carbon
     // work - so it is armed there right after, as
     // `start_transcription(.., true)` did inline.
-    let channel = live_segment_channel(weak, live_state);
+    let channel = dictation_segment_channel(weak, live_state, program);
     match load {
         None => {
             souffle_lib::commands::start_transcription(Arc::clone(&handle), channel, false).await
@@ -2977,7 +3037,7 @@ fn default_meeting_title(messages: &i18n::MessageStrings, day: chrono::NaiveDate
     )
 }
 
-async fn stop_dictation(handle: AppHandle) -> Result<(), String> {
+async fn stop_dictation(handle: AppHandle) -> Result<DictationDrain, String> {
     souffle_lib::commands::stop_transcription(handle).await
 }
 
@@ -3089,13 +3149,15 @@ fn settle_ended_dictation(
 }
 
 fn failed_ending(handle: &AppHandle, error: &str) -> PreviousEnding {
-    PreviousEnding::Failed(
-        handle
-            .current_machine_state()
-            .map_or(DictationFailure::Unknown, |machine| {
-                dictation_start_failure(error, &machine)
-            }),
-    )
+    PreviousEnding::Failed(dictation_failure(handle, error))
+}
+
+fn dictation_failure(handle: &AppHandle, error: &str) -> DictationFailure {
+    handle
+        .current_machine_state()
+        .map_or(DictationFailure::Unknown, |machine| {
+            dictation_start_failure(error, &machine)
+        })
 }
 
 /// [`say_dictation_failed`] from the main thread, where the pill is not held.
@@ -3130,11 +3192,16 @@ async fn wait_for_meeting_finalization(handle: &AppHandle, meeting_id: &str) -> 
                 was_recording: RecordingKind::Meeting { meeting_id: active },
                 ..
             } if active == meeting_id => {}
-            AppStateMachine::Ready { .. } => return Ok(()),
+            // The meeting gave the machine back. Since then a file took it, or
+            // the engine was found lost.
+            AppStateMachine::Ready { .. }
+            | AppStateMachine::TranscribingFile { .. }
+            | AppStateMachine::Downloaded { .. } => {
+                return Ok(());
+            }
             AppStateMachine::Error { message, .. } => return Err(message),
             AppStateMachine::Idle
             | AppStateMachine::Downloading { .. }
-            | AppStateMachine::Downloaded { .. }
             | AppStateMachine::Loading { .. }
             | AppStateMachine::RecordingDictation { .. }
             | AppStateMachine::RecordingMeeting { .. }
@@ -3231,19 +3298,22 @@ struct SettledDictation {
 enum DictationDelivery {
     NothingDictated,
     Inserted(PolishOutcome),
+    /// To the program that asked for the dictation.
+    HandedOver(PolishOutcome),
     /// The Mac slept meanwhile: the text is the user's to place.
     Withheld,
 }
 
 /// Persist raw text before the optional network polish, then insert the final
-/// text using the exact settings-owned paste contract. A polish failure never
-/// loses the raw dictation; insertion failures remain visible to the caller.
+/// text using the exact settings-owned paste contract, or hand it to the program
+/// that asked for it. A polish failure never loses the raw dictation; insertion
+/// failures remain visible to the caller.
 async fn finalize_dictation(
     handle: AppHandle,
     raw_text: String,
     target: FrontmostApp,
     hud: Option<&DictationHud>,
-    paste_turn: Option<PasteTurn>,
+    mut recipient: Recipient,
     started: SleepMark,
     output: &dyn DictationOutput,
 ) -> Result<DictationDelivery, DictationFinalizeError> {
@@ -3251,17 +3321,24 @@ async fn finalize_dictation(
     if raw_text.is_empty() {
         return Ok(DictationDelivery::NothingDictated);
     }
-    let settled = settle_dictation(&handle, raw_text, target.name.clone(), hud).await?;
+    let style_app = recipient.style_app(&target).map(str::to_owned);
+    let settled = settle_dictation(&handle, raw_text, style_app, hud).await?;
 
-    // Held until this text is out, whichever way.
-    let mut paste_turn = paste_turn;
-    if let Some(turn) = &mut paste_turn {
-        turn.wait().await;
-    }
+    recipient.wait_for_turn().await;
     if handle.system_sleep.slept_since(started) {
+        recipient.interrupted();
         return Ok(DictationDelivery::Withheld);
     }
-    insert_dictation(handle, settled, target, output).map(DictationDelivery::Inserted)
+    match recipient {
+        // The turn is held until this text is out, whichever way.
+        Recipient::FrontApp(_turn) => {
+            insert_dictation(handle, settled, target, output).map(DictationDelivery::Inserted)
+        }
+        Recipient::Program(program) => {
+            program.deliver(settled.text.pasted);
+            Ok(DictationDelivery::HandedOver(settled.outcome))
+        }
+    }
 }
 
 fn insert_dictation(
@@ -3314,7 +3391,7 @@ async fn settle_dictation(
 
     let entry_id =
         souffle_lib::commands::add_dictation_entry(Arc::clone(handle), raw_text.clone())?;
-    let settings = souffle_lib::commands::get_settings(Arc::clone(handle))?;
+    let settings = souffle_lib::commands::get_stored_settings(Arc::clone(handle))?;
     // Voice snippets: only what was said around them is rewritten. An
     // unreadable snippet store must not block the dictation from finishing.
     let snippets = souffle_lib::commands::list_snippets(Arc::clone(handle)).unwrap_or_else(|e| {
@@ -4887,8 +4964,7 @@ fn wire_callbacks(
         }
     });
     detail_edit::wire_callbacks(window, tauri_handle.clone(), transcript_state.clone());
-    let upcoming_cache: Rc<RefCell<Vec<CalendarEvent>>> = Rc::new(RefCell::new(Vec::new()));
-    let upcoming_timer: Rc<RefCell<Option<slint::Timer>>> = Rc::new(RefCell::new(None));
+    let upcoming_cache = UPCOMING.with(|upcoming| Rc::clone(&upcoming.events));
 
     // SOU-258: a stop (PTT release, tray, shortcut) that lands while a start
     // is still in flight is replayed once the start settles, not dropped.
@@ -4911,12 +4987,23 @@ fn wire_callbacks(
         let Some(window) = weak.upgrade() else {
             return;
         };
-        if window.get_recording_mode() != RecordingMode::Idle {
+        if window.get_recording_mode() != RecordingMode::Idle
+            || file_transcription_ui::refuses_dictation(
+                &window,
+                &handle,
+                say_dictation_failed_later(Arc::clone(&handle)),
+            )
+        {
             return;
         }
+        let program = handle.dictation_owner.begin();
         dictation_started.set(handle.system_sleep.mark());
         discard_start.set(false);
-        let focused_app = souffle_lib::commands::frontmost_app_name().unwrap_or(None);
+        let style_app = match program.as_ref().and_then(|program| program.app()) {
+            Some(app) => Some(app.as_str().to_owned()),
+            None => souffle_lib::commands::frontmost_app_name().unwrap_or(None),
+        };
+        let program = program.map(|program| program.feed());
         show_recording_starting(
             &window,
             &live_state_dict,
@@ -4932,12 +5019,19 @@ fn wire_callbacks(
         let pending_stop = Arc::clone(&pending_stop_dict);
         let hud = Arc::clone(&dictation_hud_for_start);
         souffle_lib::async_runtime::spawn(async move {
-            let result = start_dictation(handle.clone(), weak.clone(), live_state, hud).await;
+            let result =
+                start_dictation(handle.clone(), weak.clone(), live_state, hud, program).await;
             souffle_lib::commands::dictation_start_finished(&handle);
             if let Err(e) = weak.upgrade_in_event_loop(move |window| {
                 match settle_recording_start(&window, result) {
-                    Ok(()) => recording_started(&window, &handle, &pending_stop),
+                    Ok(()) => {
+                        handle.dictation_owner.enter(Phase::Recording);
+                        recording_started(&window, &handle, &pending_stop);
+                    }
                     Err(e) => {
+                        if let Some(program) = handle.dictation_owner.take() {
+                            program.fail(dictation_failure(&handle, &e));
+                        }
                         window.set_transcription_status_message(e.into());
                         next_dictation_ui::previous_ended(
                             &window,
@@ -4954,7 +5048,7 @@ fn wire_callbacks(
         // Beside the start, never before it: the microphone comes first.
         souffle_lib::async_runtime::spawn(souffle_lib::commands::prewarm_dictation_polish(
             prewarm_handle,
-            focused_app,
+            style_app,
         ));
     });
 
@@ -4969,6 +5063,9 @@ fn wire_callbacks(
         if window.get_recording_mode() != RecordingMode::Idle {
             // Someone who asks for a meeting no longer wants the dictation.
             next_dictation_ui::cancel(&handle);
+            return;
+        }
+        if file_transcription_ui::refuses_meeting(&window, &handle) {
             return;
         }
         new_meeting::begin(&window, &live_state_req, &pending_stop_meeting, &handle);
@@ -5025,6 +5122,11 @@ fn wire_callbacks(
             if current.get_recording_mode() == RecordingMode::Dictation {
                 next_dictation_ui::cancel(&handle_for_stop_request);
                 handle_for_stop_request.next_dictation.previous_is_ending();
+                if !discard_start_for_stop.get() {
+                    handle_for_stop_request
+                        .dictation_owner
+                        .enter(Phase::Finalizing);
+                }
                 // The HUD stops inviting the user to speak right away, and
                 // stays up while the model finishes loading and what was
                 // said is transcribed (SOU-326).
@@ -5039,7 +5141,11 @@ fn wire_callbacks(
             }
             return;
         }
-        if discard_start_for_stop.take()
+        let called_off = handle_for_stop_request
+            .dictation_owner
+            .current()
+            .is_some_and(|program| program.is_called_off());
+        if (discard_start_for_stop.take() || called_off)
             && let Some(current) = weak.upgrade()
             && current.get_recording_mode() == RecordingMode::Dictation
         {
@@ -5055,10 +5161,17 @@ fn wire_callbacks(
             return;
         };
         let mode = current.get_recording_mode();
-        let paste_turn = (mode == RecordingMode::Dictation).then(|| {
+        let mut recipient = Recipient::FrontApp(None);
+        if mode == RecordingMode::Dictation {
             handle.next_dictation.previous_is_ending();
-            paste_line.join()
-        });
+            recipient = match handle.dictation_owner.take() {
+                Some(program) => {
+                    program.enter(Phase::Finalizing);
+                    Recipient::Program(program)
+                }
+                None => Recipient::FrontApp(Some(paste_line.join())),
+            };
+        }
         let stopped_by_sleep = (mode == RecordingMode::Meeting)
             .then(|| wake_resume_ui::refuse(&handle))
             .flatten();
@@ -5134,6 +5247,8 @@ fn wire_callbacks(
                 }
                 let before_stop = handle.current_machine_state();
                 let stopped = stop_dictation(handle.clone()).await;
+                let drain_failed = stopped == Ok(DictationDrain::Failed);
+                let stopped = stopped.map(|_| ());
                 let raw_text = match stopped {
                     Ok(()) => read_live_dictation_text(weak.clone()).await,
                     Err(_) => String::new(),
@@ -5156,11 +5271,11 @@ fn wire_callbacks(
                 let finalizing = !interrupted
                     && stopped.is_ok()
                     && !raw_text.trim().is_empty()
-                    && souffle_lib::commands::get_settings(Arc::clone(&handle)).is_ok_and(
+                    && souffle_lib::commands::get_stored_settings(Arc::clone(&handle)).is_ok_and(
                         |settings| {
                             souffle_lib::summary::dictation_polish_applies(
                                 &settings,
-                                target.name.as_deref(),
+                                recipient.style_app(&target),
                             )
                         },
                     );
@@ -5192,15 +5307,27 @@ fn wire_callbacks(
                     );
                 }
                 if microphone_silent {
+                    recipient.failed(DictationFailure::MicrophoneUnavailable);
                     say_dictation_failed(&handle, DictationFailure::MicrophoneUnavailable);
                     return;
                 }
-                if stop_failed || interrupted {
+                // A program could not tell a truncated text from a whole one. The
+                // words heard still go to the history below.
+                if drain_failed {
+                    recipient.failed(DictationFailure::Unknown);
+                }
+                if interrupted {
+                    recipient.interrupted();
                     return;
                 }
-                // Nothing to paste: the next dictation need not wait for the
-                // nudge below.
-                let paste_turn = paste_turn.filter(|_| !raw_text.trim().is_empty());
+                if stop_failed {
+                    recipient.failed(DictationFailure::Unknown);
+                    return;
+                }
+                // Before the nudge below, which nobody has to wait for.
+                if raw_text.trim().is_empty() {
+                    recipient.nothing_heard();
+                }
                 if too_short && let Some(hud) = &hud {
                     hud.set(PillHoldKind::TooShort);
                     tokio::time::sleep(DICTATION_TOO_SHORT_NUDGE).await;
@@ -5211,7 +5338,7 @@ fn wire_callbacks(
                     raw_text.clone(),
                     target.clone(),
                     hud.as_ref(),
-                    paste_turn,
+                    recipient,
                     started,
                     &*output,
                 )
@@ -5219,7 +5346,11 @@ fn wire_callbacks(
                 // The pill hides now, unless it has to say that the rewrite
                 // did not land.
                 let notice = hud.filter(|_| {
-                    matches!(&result, Ok(DictationDelivery::Inserted(outcome)) if outcome.kept_original_after_attempt())
+                    matches!(
+                        &result,
+                        Ok(DictationDelivery::Inserted(outcome) | DictationDelivery::HandedOver(outcome))
+                            if outcome.kept_original_after_attempt()
+                    )
                 });
                 if let Some(hud) = &notice {
                     hud.set(PillHoldKind::OriginalKept);
@@ -5253,9 +5384,11 @@ fn wire_callbacks(
                 if let Err(e) = weak.upgrade_in_event_loop(move |window| {
                     sync_dictation_finalizing(&window);
                     let undelivered = match result {
-                        Ok(DictationDelivery::NothingDictated | DictationDelivery::Inserted(_)) => {
-                            false
-                        }
+                        Ok(
+                            DictationDelivery::NothingDictated
+                            | DictationDelivery::Inserted(_)
+                            | DictationDelivery::HandedOver(_),
+                        ) => false,
                         Ok(DictationDelivery::Withheld) => true,
                         Err(e) => {
                             tracing::error!(
@@ -5294,6 +5427,9 @@ fn wire_callbacks(
     let value_cancel = live_state.clone();
     let dictation_hud_for_cancel = Arc::clone(&dictation_hud);
     window.on_cancel_dictation_requested(move || {
+        if let Some(program) = handle.dictation_owner.current() {
+            program.hush();
+        }
         if let Some(current) = weak.upgrade()
             && current.get_recording_starting()
             && current.get_recording_mode() == RecordingMode::Dictation
@@ -5314,6 +5450,7 @@ fn wire_callbacks(
             return;
         }
         handle.next_dictation.previous_is_ending();
+        let program = handle.dictation_owner.take();
         let weak = weak.clone();
         let handle = handle.clone();
         let stop_in_flight = Arc::clone(&stop_in_flight_for_cancel);
@@ -5323,7 +5460,7 @@ fn wire_callbacks(
             // A cancelled dictation pastes nothing: the HUD goes with the
             // recording.
             drop(take_dictation_hud(&dictation_hud));
-            let result = stop_dictation(Arc::clone(&handle)).await;
+            let result = stop_dictation(Arc::clone(&handle)).await.map(|_| ());
             if let Err(error) = weak.upgrade_in_event_loop(move |window| {
                 stop_in_flight.store(false, Ordering::Release);
                 let ending = match &result {
@@ -5338,6 +5475,9 @@ fn wire_callbacks(
                     DictationTranscriptDisposition::RetainForRecovery => {}
                 }
                 set_recording_idle(&window);
+                if let Some(program) = program {
+                    program.refuse(ErrorCode::Cancelled);
+                }
                 match result {
                     Ok(()) => window.set_transcription_status_message("".into()),
                     Err(error) => {
@@ -5895,6 +6035,7 @@ fn wire_callbacks(
     );
 
     window_chrome::wire(window);
+    file_transcription_ui::wire(window, &tauri_handle);
     participants_ui::wire(window, &tauri_handle);
 
     wire_meeting_detail_rename(window, tauri_handle.clone());
@@ -5931,7 +6072,9 @@ fn wire_callbacks(
             window.set_meeting_status_message(messages().calendar_event_missing.into());
             return;
         };
-        if window.get_recording_mode() != RecordingMode::Idle {
+        if window.get_recording_mode() != RecordingMode::Idle
+            || file_transcription_ui::refuses_meeting(&window, &handle)
+        {
             return;
         }
         new_meeting::begin(&window, &live_state_cal, &pending_stop_cal, &handle);
@@ -5953,27 +6096,22 @@ fn wire_callbacks(
         });
     });
 
-    refresh_upcoming(window, &tauri_handle, upcoming_cache.clone());
     {
         let weak = window.as_weak();
         let cache = upcoming_cache.clone();
-        let timer = slint::Timer::default();
-        timer.start(
-            slint::TimerMode::Repeated,
-            Duration::from_secs(30),
-            move || {
-                let Some(window) = weak.upgrade() else {
-                    return;
-                };
-                let events = cache.borrow().clone();
-                if events.is_empty() {
-                    return;
-                }
-                let rows = timeline::upcoming_rows(&events, chrono::Utc::now());
-                window.set_upcoming_events(std::rc::Rc::new(slint::VecModel::from(rows)).into());
-            },
-        );
-        *upcoming_timer.borrow_mut() = Some(timer);
+        UPCOMING.with(|upcoming| {
+            upcoming
+                .timer
+                .start(slint::TimerMode::Repeated, UPCOMING_REFRESH, move || {
+                    if let Some(window) = weak.upgrade() {
+                        timeline::refresh_upcoming_rows(
+                            &window,
+                            &cache.borrow(),
+                            chrono::Utc::now(),
+                        );
+                    }
+                });
+        });
     }
 
     // SOU-188: Settings shell. `settings_state` caches the full `AppSettings`
@@ -6154,18 +6292,9 @@ fn wire_callbacks(
             token,
             "Settings platform capabilities",
             souffle_lib::async_runtime::spawn_blocking(|| {
-                Ok::<_, String>((
-                    souffle_lib::commands::is_laptop(),
-                    souffle_lib::commands::get_system_audio_support(),
-                ))
+                Ok::<_, String>(souffle_lib::commands::is_laptop())
             }),
-            |window, (is_laptop, system_audio_supported)| {
-                settings_ui::populate_platform_capabilities(
-                    window,
-                    is_laptop,
-                    system_audio_supported,
-                );
-            },
+            |window, is_laptop| window.set_settings_is_laptop(is_laptop),
         );
         let shortcuts_handle = handle.clone();
         let shortcuts_state = shortcuts_state_for_open.clone();
@@ -6238,6 +6367,7 @@ fn wire_callbacks(
     let upcoming_for_close = upcoming_cache.clone();
     let handle_for_close = tauri_handle.clone();
     let settings_io_for_close = settings_io.clone();
+    let settings_state_for_close = settings_state.clone();
     let permissions_for_close = permissions.clone();
     window.on_settings_closed(move || {
         permissions_for_close.sync_activity();
@@ -6246,6 +6376,7 @@ fn wire_callbacks(
         let upcoming = upcoming_for_close.clone();
         let handle = handle_for_close.clone();
         let io = settings_io_for_close.clone();
+        let settings_state = settings_state_for_close.clone();
         let permissions = permissions_for_close.clone();
         settings_drafts_for_close.flush_explicit(move |result| {
             if !io.accepts_close(close_token) {
@@ -6265,6 +6396,12 @@ fn wire_callbacks(
                         window.set_settings_recording_field(ShortcutField::None);
                         window.set_settings_shortcut_error("".into());
                         window.set_settings_shortcut_notice(ShortcutNotice::None);
+                        // A switch still being saved at the close told nothing.
+                        if let Some(settings) = settings_state.known_snapshot() {
+                            window.set_settings_calendar_enabled(
+                                settings.calendar_integration_enabled,
+                            );
+                        }
                         refresh_upcoming(&window, &handle, upcoming);
                     }
                 }
@@ -6356,6 +6493,8 @@ fn wire_callbacks(
         }
     });
 
+    dictation_client_ui::wire_switch(window, &tauri_handle, &settings_io);
+
     let weak = window.as_weak();
     let settings_io_for_logging = settings_io.clone();
     window.on_settings_detailed_logging_changed(move |enabled| {
@@ -6429,6 +6568,7 @@ fn wire_callbacks(
     window.on_settings_calendar_enabled_changed(move |enabled| {
         if !enabled {
             let weak = weak.clone();
+            let handle = handle.clone();
             let upcoming = upcoming_for_enable.clone();
             save_settings_field_then(
                 &settings_io_for_calendar_enabled,
@@ -6450,7 +6590,7 @@ fn wire_callbacks(
                                 &[],
                                 souffle_lib::calendar::authorization_state(),
                             );
-                            apply_upcoming(&window, &[], &upcoming);
+                            refresh_upcoming(&window, &handle, upcoming);
                         }
                     }
                 },
@@ -6505,7 +6645,7 @@ fn wire_callbacks(
                             &[],
                             souffle_lib::calendar::authorization_state(),
                         );
-                        apply_upcoming(&window, &[], &upcoming_for_enable);
+                        refresh_upcoming(&window, &handle, upcoming_for_enable);
                         return;
                     }
                     load_calendars_if_enabled(&window, &settings_state, publication_io);
@@ -6622,19 +6762,6 @@ fn wire_callbacks(
     });
 
     let weak = window.as_weak();
-    let settings_io_for_system_audio = settings_io.clone();
-    window.on_settings_capture_system_audio_changed(move |enabled| {
-        save_settings_field(
-            &settings_io_for_system_audio,
-            souffle_lib::commands::SettingsSaveLane::General,
-            move |settings| settings.capture_system_audio = enabled,
-        );
-        if let Some(window) = weak.upgrade() {
-            window.set_settings_capture_system_audio(enabled);
-        }
-    });
-
-    let weak = window.as_weak();
     let settings_io_for_autostop_enabled = settings_io.clone();
     window.on_settings_meeting_autostop_enabled_changed(move |enabled| {
         save_settings_field(
@@ -6647,31 +6774,7 @@ fn wire_callbacks(
         }
     });
 
-    let weak = window.as_weak();
-    let settings_io_for_filler = settings_io.clone();
-    window.on_settings_filler_removal_changed(move |enabled| {
-        save_settings_field(
-            &settings_io_for_filler,
-            souffle_lib::commands::SettingsSaveLane::General,
-            move |settings| settings.filler_removal = enabled,
-        );
-        if let Some(window) = weak.upgrade() {
-            window.set_settings_filler_removal(enabled);
-        }
-    });
-
-    let weak = window.as_weak();
-    let settings_io_for_dictionary = settings_io.clone();
-    window.on_settings_dictionary_correction_changed(move |enabled| {
-        save_settings_field(
-            &settings_io_for_dictionary,
-            souffle_lib::commands::SettingsSaveLane::General,
-            move |settings| settings.dictionary_correction = enabled,
-        );
-        if let Some(window) = weak.upgrade() {
-            window.set_settings_dictionary_correction(enabled);
-        }
-    });
+    media_pause_ui::install(window, &settings_io);
 
     let weak = window.as_weak();
     let settings_state_for_move = settings_state.clone();
@@ -7944,6 +8047,9 @@ fn dispatch_native_action(
                 window.invoke_stop_requested();
             }
         }
+        NativeAction::DictationClient(request) => {
+            dictation_client_ui::requested(window, handle, request);
+        }
         NativeAction::EnableAppRule(rule) => {
             window.invoke_settings_app_branch_enabled(rule.0.into(), true);
         }
@@ -7985,6 +8091,10 @@ fn dispatch_native_action(
             }
         }),
         NativeAction::DictionaryChanged => window.invoke_settings_dictionary_reload_requested(),
+        NativeAction::TodayCalendarRead(today) => {
+            let cache = UPCOMING.with(|upcoming| Rc::clone(&upcoming.events));
+            show_today(window, handle, &today, &cache);
+        }
         NativeAction::MicStallChanged => MIC_STALL_BANNER.with(|slot| {
             if let Some(banner) = slot.borrow().as_ref() {
                 banner.borrow_mut().project(
@@ -8033,6 +8143,7 @@ fn spawn_native_action_receiver(
 ) {
     let (tx, rx) = crossbeam_channel::unbounded();
     souffle_lib::native::bridge::set_sink(tx);
+    souffle_lib::calendar::scheduler::spawn(handle.clone());
     std::thread::Builder::new()
         .name("native-action-receiver".into())
         .spawn(move || {
@@ -8142,7 +8253,7 @@ fn main() {
     wire_main_window_close(&window, settings_io.clone());
     let permissions =
         permissions_ui::PermissionController::new(&window, window_activity.visible_cell());
-    wire_window_activity(&window, &window_activity, &permissions);
+    wire_window_activity(&window, &window_activity, &permissions, Arc::clone(&handle));
 
     refresh_timeline(&window, &handle);
     let onboarding_state = wire_onboarding_callbacks(
@@ -8180,6 +8291,8 @@ fn main() {
         live_state,
         Arc::new(dictation_output::SystemOutput),
     );
+    let double_click = Duration::from_secs_f64(objc2_app_kit::NSEvent::doubleClickInterval());
+    command_link_ui::wire(&window, CommandLink::of_this_app(), double_click);
     // The home reminder counts the words to review.
     window.invoke_settings_dictionary_reload_requested();
     let startup_app_handle = handle.clone();
@@ -8326,6 +8439,7 @@ fn wire_window_activity(
     window: &MainWindow,
     activity: &Rc<WindowActivity>,
     permissions: &Rc<permissions_ui::PermissionController>,
+    handle: AppHandle,
 ) {
     use slint::winit_030::{
         EventResult, WinitWindowAccessor,
@@ -8359,6 +8473,9 @@ fn wire_window_activity(
     let weak_window = window.as_weak();
     let modifiers = std::cell::Cell::new(ModifiersState::empty());
     window.window().on_winit_window_event(move |_, event| {
+        if let Some(window) = weak_window.upgrade() {
+            file_transcription_ui::window_event(&window, &handle, event);
+        }
         if let WindowEvent::ModifiersChanged(changed) = event {
             modifiers.set(changed.state());
         }
@@ -9282,6 +9399,7 @@ mod tests {
             Arc::new(std::sync::atomic::AtomicU32::new(0)),
         );
         state.recordings_root = directory.path().join("recordings");
+        state.system_audio.mount = || Err("no tap in a test".into());
         *state.machine.lock().unwrap() = souffle_lib::state_machine::AppStateMachine::Ready {
             profile: profile.clone(),
         };

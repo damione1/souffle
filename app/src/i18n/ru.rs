@@ -44,6 +44,7 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
         model_missing: "Нет модели, скачайте её в настройках",
         model_not_ready: "Модель ещё не готова, повторите чуть позже",
         model_failed: "Ошибка модели, повторите в настройках",
+        file_transcribing: "Идёт расшифровка файла, дождитесь окончания",
         microphone_denied: "Нет доступа к микрофону, откройте Soufflé",
         microphone_unavailable: "Микрофон не отвечает, диктовка остановлена",
         dictation_failed: "Не удалось начать диктовку, повторите попытку",
@@ -69,6 +70,7 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
     notifications: NotificationStrings {
         meeting_starts_soon: "Начало через {minutes} мин. Откройте Soufflé, чтобы расшифровать встречу.",
         meeting_started: "Встреча началась, микрофон используется. Начать запись?",
+        meeting_started_during_file: "Встреча началась, но идёт расшифровка аудиофайла. Отмените её в Soufflé, чтобы начать запись.",
         meeting_silent: Notice {
             title: "Похоже, встреча закончилась",
             body: "Речи давно не слышно. Запись скоро остановится.",
@@ -76,6 +78,10 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
         meeting_too_long: Notice {
             title: "Достигнута максимальная длительность",
             body: "Запись встречи достигла предельной длительности и останавливается.",
+        },
+        dictation_during_file: Notice {
+            title: "Диктовка не началась",
+            body: "Идёт расшифровка аудиофайла. Отмените её в Soufflé, чтобы диктовать.",
         },
         paste_not_allowed: Notice {
             title: "Скопировано. Нажмите ⌘V",
@@ -117,6 +123,10 @@ pub(super) static STRINGS: NativeStrings = NativeStrings {
         folder_open_failed: "Не удалось открыть папку: {error}",
         page_open_failed: "Не удалось открыть веб-страницу: {error}",
         calendar_event_missing: "Этого события больше нет в списке.",
+        command_change_failed: "Не удалось изменить команду souffle: {error}",
+        command_change_outdated: "Тем временем изменилась команда souffle или приложение. Ничего не сделано.",
+        command_change_folder: "/usr/local/bin на этом Mac не является стандартной папкой. Ничего не изменено. Вы можете самостоятельно создать или удалить ссылку в терминале.",
+        command_change_prompt: "Soufflé хочет изменить команду souffle в /usr/local/bin.",
     },
     startup: StartupStrings {
         failed: "Не удалось запустить Soufflé",

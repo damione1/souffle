@@ -61,7 +61,7 @@
           "table": [
             [
               "Microphone",
-              "Records your voice so it can be transcribed. Needed for everything."
+              "Records your voice so it can be transcribed. Needed to dictate and to record a meeting."
             ],
             [
               "System audio",
@@ -116,6 +116,9 @@
         },
         {
           "p": "Optional start and stop sounds confirm the shortcut landed."
+        },
+        {
+          "p": "<strong>Pause what plays while you dictate</strong>, in Settings → Audio, is off by default. When a dictation starts, it pauses the music or video that plays, unless another app is using the microphone. One second after the end, it checks again: the media resumes only if you have not touched it, if no other app is using the microphone, and if the sound has not moved to the speakers of the Mac. <strong>Also when a meeting starts</strong> does the same for a meeting, unless the app that plays is using the microphone when it starts or ends. A video or webinar you want to record would be paused too. Both need macOS 14.4 or later."
         }
       ]
     },
@@ -417,6 +420,10 @@
             [
               "Automatic check<br><span class=\"docs-tab\">System</span>",
               "Asks GitHub at launch, then about once a day, whether a newer release exists. Turn it off in About. An update is downloaded only when you press <em>Download update</em>, and installed with <em>Install and restart</em>, which asks you to stop a running meeting first."
+            ],
+            [
+              "Let other programs start a dictation<br><span class=\"docs-tab\">System</span>",
+              "Off by default. Lets a script or another app start, stop and cancel a dictation with the <a href=\"#cli\">command line</a>. That program receives the text, which is not pasted."
             ]
           ]
         }
@@ -465,7 +472,7 @@
           "table": [
             [
               "<code>souffle.db</code>",
-              "SQLite: meetings, transcripts, notes, summaries, dictation history, the custom dictionary and your settings."
+              "SQLite: meetings, transcripts, notes, summaries, dictation history, the text of your audio files, the custom dictionary and your settings."
             ],
             [
               "<code>models/</code>",
@@ -633,56 +640,68 @@
       "h": "Headless CLI",
       "blocks": [
         {
-          "p": "The <code>souffle</code> binary can transcribe a file, benchmark a model, and summarize or compact a stored meeting without opening the app. It ships inside the app bundle and is not added to your <code>PATH</code>, so invoke it by full path or symlink it once."
+          "p": "The <code>souffle</code> binary can transcribe a file, benchmark a model, and summarize or compact a stored meeting without opening the app. It ships inside the app bundle. To use it from a terminal, open Settings → System → Command line and press <em>Install the command</em>: Soufflé adds a link in <code>/usr/local/bin</code>, and macOS may ask for an administrator password. <em>Uninstall</em> removes that link. You can also create it yourself, or call the binary by its full path."
         },
         {
-          "code": "# Run directly\n\"/Applications/Soufflé.app/Contents/MacOS/souffle\" --list-engines\n\n# Or expose it as a `souffle` command\nln -s \"/Applications/Soufflé.app/Contents/MacOS/souffle\" /usr/local/bin/souffle"
+          "code": "# Or create the link yourself\nsudo mkdir -p /usr/local/bin\nsudo ln -s \"/Applications/Soufflé.app/Contents/MacOS/souffle\" /usr/local/bin/\n\n# Or run it by its full path\n\"/Applications/Soufflé.app/Contents/MacOS/souffle\" engines list"
         },
         {
-          "p": "It runs headless only when the command line contains one of the six actions below. Anything else <strong>opens the app</strong>, including a bare <code>souffle --help</code> or an unknown flag on its own. To print the help, add an action: <code>souffle --list-engines --help</code>. There are no subcommands and no <code>--version</code>."
+          "p": "Called through the link, <code>souffle</code> alone lists the commands. An incomplete command lists what can follow it, and <code>--help</code> after any command explains what it needs, what it prints and its exit codes: that help is enough for an AI agent. Called by its full path without a command, it <strong>opens the app</strong>."
         },
         {
           "table": [
             [
-              "<code>--list-engines</code>",
-              "List the engine ids and labels."
+              "<code>souffle dictate start</code>",
+              "Dictate through the running app and print the text."
             ],
             [
-              "<code>--list-models</code>",
-              "List every engine, model and backend combination with its install status."
+              "<code>souffle dictate stop</code>",
+              "Stop that dictation: its text goes to the command that started it."
             ],
             [
-              "<code>--transcribe-file &lt;WAV&gt;</code>",
+              "<code>souffle dictate cancel</code>",
+              "Cancel that dictation: its text is lost."
+            ],
+            [
+              "<code>souffle transcribe &lt;WAV&gt;</code>",
               "Transcribe a WAV file and print the text."
             ],
             [
-              "<code>--summarize-meeting &lt;ID&gt;</code>",
+              "<code>souffle meeting summarize &lt;ID&gt;</code>",
               "Summarize a stored meeting, save the summary with it and print the meeting."
             ],
             [
-              "<code>--compact-meeting &lt;ID&gt;</code>",
+              "<code>souffle meeting compact &lt;ID&gt;</code>",
               "Save and print a compact transcript of a stopped meeting (experimental)."
             ],
             [
-              "<code>--aec-replay &lt;WAV&gt;</code>",
+              "<code>souffle models list</code>",
+              "List every engine, model and backend combination with its install status."
+            ],
+            [
+              "<code>souffle engines list</code>",
+              "List the engine ids and labels."
+            ],
+            [
+              "<code>souffle --aec-replay &lt;WAV&gt;</code>",
               "Developer tool for echo cancellation. Replays a lossless stereo float32 48 kHz recording (microphone left, system audio right) and always prints JSON metrics. The app writes such a file only when started with <code>SOUFFLE_AEC_DIAGNOSTIC=1</code> while meeting audio retention is on."
             ]
           ]
         },
         {
-          "p": "<code>--compact-meeting</code> and <code>--summarize-meeting</code> cannot be combined with each other or with any other action. <code>--aec-replay</code> cannot be combined with <code>--transcribe-file</code> or a list. If both lists are given, <code>--list-engines</code> wins, and a list takes precedence over <code>--transcribe-file</code>. An option that does not apply to the action is ignored."
+          "p": "Each command only accepts its own options. The options of earlier versions, <code>--transcribe-file</code>, <code>--summarize-meeting</code>, <code>--compact-meeting</code>, <code>--list-models</code> and <code>--list-engines</code>, still work, but the help no longer lists them."
         },
         {
           "p": "<strong>Transcription.</strong> The WAV must be mono, 16-bit PCM or 32-bit float; any sample rate is resampled. Convert other sources first, for example with <code>ffmpeg -i input.m4a -ac 1 output.wav</code>. The speech model must already be downloaded. The text is the engine's own output, without the app's dictionary or filler filters."
         },
         {
-          "code": "souffle --list-models --json\nsouffle --transcribe-file audio.wav\nsouffle --transcribe-file audio.wav --json\nsouffle --transcribe-file audio.wav --engine whisper --repeat 5"
+          "code": "souffle models list --json\nsouffle transcribe audio.wav\nsouffle transcribe audio.wav --json\nsouffle transcribe audio.wav --engine whisper --repeat 5"
         },
         {
           "table": [
             [
               "<code>--engine, --model, --backend</code>",
-              "Ids from <code>--list-engines</code> and <code>--list-models</code>. Without any of them, the model selected in the app is used (the default model, with a warning, if the settings cannot be read). With any of them, the saved selection is ignored: the engine defaults to <code>whisper</code>, the model to the engine's first one, the backend to the recommended one."
+              "Ids from <code>souffle engines list</code> and <code>souffle models list</code>. Without any of them, the model selected in the app is used (the default model, with a warning, if the settings cannot be read). With any of them, the saved selection is ignored: the engine defaults to <code>cohere</code>, the model to the engine's first one, the backend to the recommended one."
             ],
             [
               "<code>--repeat N</code>",
@@ -704,7 +723,7 @@
           "p": "<strong>Meeting actions.</strong> Meeting ids come from the MCP tool <code>list_meetings</code>. Both actions are experimental and work whether or not Summarization is enabled in the app. Overrides apply to one run and are not saved."
         },
         {
-          "code": "souffle --summarize-meeting MEETING_ID\nsouffle --summarize-meeting MEETING_ID --summary-provider ollama --json\nsouffle --summarize-meeting MEETING_ID --summary-model qwen2.5:7b --summary-compression on\nsouffle --compact-meeting MEETING_ID --json\nsouffle --summarize-meeting MEETING_ID --database /path/to/copy.db"
+          "code": "souffle meeting summarize MEETING_ID\nsouffle meeting summarize MEETING_ID --summary-provider ollama --json\nsouffle meeting summarize MEETING_ID --summary-model qwen2.5:7b --summary-compression on\nsouffle meeting compact MEETING_ID --json\nsouffle meeting summarize MEETING_ID --database /path/to/copy.db"
         },
         {
           "table": [
@@ -731,7 +750,67 @@
           ]
         },
         {
-          "p": "<code>--summarize-meeting</code> prints the saved meeting as JSON (indented without <code>--json</code>). <code>--compact-meeting</code> needs a stopped meeting. It returns the current compact if there is one, otherwise it generates it, downloading the compression model first if missing (about 713 MB). It prints the compact text, or with <code>--json</code> an object with <code>text</code>, <code>model</code>, <code>rate</code>, <code>generated_at</code>, <code>is_stale</code>, <code>source_sha256</code> and <code>approx_tokens</code>."
+          "p": "<code>souffle meeting summarize</code> prints the saved meeting as JSON (indented without <code>--json</code>). <code>souffle meeting compact</code> needs a stopped meeting. It returns the current compact if there is one, otherwise it generates it, downloading the compression model first if missing (about 713 MB). It prints the compact text, or with <code>--json</code> an object with <code>text</code>, <code>model</code>, <code>rate</code>, <code>generated_at</code>, <code>is_stale</code>, <code>source_sha256</code> and <code>approx_tokens</code>."
+        },
+        {
+          "p": "<strong>Dictation from another program.</strong> Off by default: turn on <em>Let other programs start a dictation</em> in Settings, <em>System</em>, <em>Command line</em>. Soufflé must be open. The dictation is like any other, with the overlay, the dictionary, the snippets, the polish and the history, but the text goes to the command: it is neither pasted nor copied. The shortcut and the overlay stop it too. If the command is closed, with Ctrl+C for example, the recording stops and the text stays in the history. <code>souffle dictate stop</code> and <code>souffle dictate cancel</code> only act on a dictation started this way."
+        },
+        {
+          "code": "souffle dictate start\nsouffle dictate start --app \"Visual Studio Code\"\nsouffle dictate start --json\nsouffle dictate stop\nsouffle dictate cancel"
+        },
+        {
+          "table": [
+            [
+              "<code>--app &lt;NAME&gt;</code>",
+              "The app the text is for, with <code>souffle dictate start</code> only. The text follows the rule for that app, whichever one is in front. Create that rule under <strong>Per-app rules</strong> in Settings → AI, with a pattern found in this name. If no active rule matches, the style used everywhere applies. The name has 1 to 100 characters."
+            ]
+          ]
+        },
+        {
+          "p": "With <code>--json</code>, each line is a JSON-RPC 2.0 message, written as it arrives: the state (<code>loading</code>, <code>recording</code>, <code>finalizing</code>), the words heard so far, before snippets and polish, then the final text or an error. Without it, only the text goes to stdout, and the reason of a failure to stderr. Each error has a code and an exit code of its own:"
+        },
+        {
+          "code": "{\"jsonrpc\":\"2.0\",\"method\":\"dictation.state\",\"params\":{\"state\":\"recording\"}}\n{\"jsonrpc\":\"2.0\",\"method\":\"dictation.partial\",\"params\":{\"confirmed\":\"see you\",\"provisional\":\"tues\"}}\n{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"text\":\"See you Tuesday.\"}}"
+        },
+        {
+          "table": [
+            [
+              "<code>0</code>",
+              "The text was delivered. With <code>souffle dictate stop</code> and <code>souffle dictate cancel</code>, the request succeeded, even if there was nothing to end: <code>active</code> is then <code>false</code>."
+            ],
+            [
+              "<code>1</code> <code>failed</code>",
+              "The dictation failed."
+            ],
+            [
+              "<code>3</code> <code>not_running</code>",
+              "Soufflé is not open."
+            ],
+            [
+              "<code>4</code> <code>too_old</code>",
+              "The version of Soufflé that is running does not know these commands, or it closed the connection before its first message."
+            ],
+            [
+              "<code>5</code> <code>not_allowed</code>",
+              "The setting is off. If it was turned off during the dictation, any recognised text goes to the history once Soufflé has finished processing it."
+            ],
+            [
+              "<code>6</code> <code>busy</code>",
+              "Soufflé is already recording, or transcribing an audio file."
+            ],
+            [
+              "<code>7</code> <code>cancelled</code>",
+              "The dictation was cancelled."
+            ],
+            [
+              "<code>8</code> <code>nothing_heard</code>",
+              "Nothing was heard."
+            ],
+            [
+              "<code>9</code> <code>interrupted</code>",
+              "The Mac went to sleep during the dictation. The text is in the history."
+            ]
+          ]
         },
         {
           "p": "<strong>Logs and exit codes.</strong> Results go to stdout, logs to stderr. <code>SOUFFLE_LOG</code> sets the log filter; the default is <code>souffle=info,warn</code>, or <code>souffle=warn,warn</code> with <code>--json</code>."
@@ -803,6 +882,9 @@
       "id": "uninstall",
       "h": "Uninstall",
       "blocks": [
+        {
+          "p": "If you installed the <code>souffle</code> command, uninstall it under Settings → System → Command line before you delete the app."
+        },
         {
           "p": "Installed with Homebrew:"
         },
@@ -965,7 +1047,7 @@
       "icon": "target",
       "blocks": [
         {
-          "p": "<code>AppStateMachine</code> (<code>app/src/state_machine.rs</code>) is the single authority on what the app is doing: idle, downloading, loading, ready, recording a dictation or a meeting, stopping, or in error. Nothing else keeps its own copy. When it changes, the interface re-reads a snapshot, and commands check it before they start or stop anything."
+          "p": "<code>AppStateMachine</code> (<code>app/src/state_machine.rs</code>) is the single authority on what the app is doing: idle, downloading, loading, ready, recording a dictation or a meeting, transcribing a file, stopping, or in error. Nothing else keeps its own copy. When it changes, the interface re-reads a snapshot, and commands check it before they start or stop anything."
         }
       ]
     },
@@ -1247,9 +1329,6 @@
               "The preview and the final text are both corrected."
             ]
           ]
-        },
-        {
-          "p": "<strong>Dictionary correction</strong>, in Settings → Audio, turns the correction off without deleting your terms."
         }
       ]
     },
@@ -1259,6 +1338,61 @@
       "blocks": [
         {
           "p": "The MCP server and the command line now have <a href=\"/docs/mcp-and-command-line/\">their own guide</a>. The server makes no network connection of its own, but the client you connect can send what it reads to its own AI provider."
+        }
+      ]
+    },
+    {
+      "id": "files",
+      "h": "Start a transcription",
+      "blocks": [
+        {
+          "p": "On Home, click <em>Transcribe a file</em>. A window opens: drop an audio file in it, or click the area to choose one in the macOS file window. A file dropped on Home while this window is closed does nothing. If you drop several files, Soufflé takes the first."
+        },
+        {
+          "table": [
+            [
+              "Formats",
+              "WAV, M4A and MP3."
+            ],
+            [
+              "Speech model",
+              "The one selected in Settings → Transcription, already downloaded. It decides which languages are understood."
+            ],
+            [
+              "Your file",
+              "It is read on this Mac and never changed. Soufflé does not keep a copy of its audio."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "files-progress",
+      "h": "While it runs",
+      "blocks": [
+        {
+          "p": "The window shows the progress. You can close it: the progress and a button to cancel stay on Home."
+        },
+        {
+          "p": "Nothing else can record until the end. Dictation, meetings and the start buttons of calendar events are unavailable, and the dictation shortcut answers with a message. You cannot change the speech model or install an update either. In the other direction, a file cannot start during a dictation or a meeting."
+        },
+        {
+          "p": "<em>Cancel transcription</em> stops it and saves nothing. Quitting Soufflé before the end does the same: your file is intact, start again when you want."
+        }
+      ]
+    },
+    {
+      "id": "files-text",
+      "h": "Where the text goes",
+      "blocks": [
+        {
+          "p": "At the end the window closes and the text opens in the history, on Home, with the name of the file and its duration. If a search or a filter hides it, the card on Home says <em>The text is ready. Click to show it.</em> A file without speech saves nothing."
+        },
+        {
+          "p": "Your dictionary corrects the text. Hesitations in English and French, such as “uh” and “euh”, are removed. The text is not rewritten, voice snippets do not apply, and nothing is pasted into another app: use <em>Copy</em> on its row. The voices are not separated into Me and Them as in a meeting."
+        },
+        {
+          "p": "Search finds it by file name and by content, and the <em>Files</em> filter shows only files. It is part of the archive exported from Settings → System → Data. The MCP server does not read it."
         }
       ]
     }
@@ -1271,7 +1405,7 @@
   "quickStart": "Start here",
   "nextSteps": "Next steps",
   "updated": "Updated",
-  "updatedDate": "December 22, 2026",
+  "updatedDate": "December 29, 2026",
   "readGuide": "Guide:",
   "experimental": "Experimental"
 }

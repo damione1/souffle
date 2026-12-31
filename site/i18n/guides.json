@@ -46,6 +46,15 @@
     "icon": "users"
   },
   {
+    "slug": "audio-files",
+    "sections": [
+      "files",
+      "files-progress",
+      "files-text"
+    ],
+    "icon": "fileaudio"
+  },
+  {
     "slug": "models",
     "sections": [
       "models"

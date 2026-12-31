@@ -49,6 +49,16 @@
       "Stop the meeting and review the transcript. Choose Resume to add another session, or export the result. To try experimental summaries and compaction, first enable Settings → AI → Summarization."
     ]
   },
+  "audio-files": {
+    "title": "Transcribe an audio file on Mac",
+    "description": "Turn a WAV, M4A or MP3 recording into text on your Mac with Soufflé: drop the file, follow the progress, then find the text in your history.",
+    "intro": "Soufflé can transcribe a recording you already have, such as a voice memo or an interview. The file is read on your Mac and never changed, and the text goes to your history.",
+    "steps": [
+      "On Home, click Transcribe a file, then drop your audio file in the window or click to choose it.",
+      "Wait for the end. Dictation and meetings are unavailable until then, and you can cancel.",
+      "Read the text in the history and copy it where you need it."
+    ]
+  },
   "models": {
     "title": "Choose a local speech model for Soufflé",
     "description": "Compare the local speech models in Soufflé: Cohere, Parakeet, GigaAM, Whisper, Kyutai and Apple Speech. Languages, live previews, size and Me/Them.",

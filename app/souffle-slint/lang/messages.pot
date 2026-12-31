@@ -586,15 +586,15 @@ msgstr ""
 msgid "home.searchPlaceholder"
 msgstr ""
 
-#: ui/idle_view.slint:188
+#: ui/components/settings/settings_options.slint
 msgid "home.filter.all"
 msgstr ""
 
-#: ui/idle_view.slint:197
+#: ui/components/settings/settings_options.slint
 msgid "home.filter.meetings"
 msgstr ""
 
-#: ui/idle_view.slint:206
+#: ui/components/settings/settings_options.slint
 msgid "home.filter.dictations"
 msgstr ""
 
@@ -1563,6 +1563,102 @@ msgstr ""
 msgid "home.actions.startMeetingHint"
 msgstr ""
 
+#: ui/components/action_hero.slint
+msgid "home.actions.transcribeFile"
+msgstr ""
+
+#: ui/components/action_hero.slint
+msgid "home.actions.transcribeFileHint"
+msgstr ""
+
+#: ui/components/action_hero.slint
+msgid "home.file.progressLabel"
+msgstr ""
+
+#: ui/components/error_labels.slint
+msgid "home.file.running"
+msgstr ""
+
+#: ui/components/action_hero.slint
+msgid "home.file.ready"
+msgstr ""
+
+#: ui/components/action_hero.slint
+msgid "home.file.readyLabel"
+msgstr ""
+
+#: ui/components/settings/settings_options.slint
+msgid "home.filter.files"
+msgstr ""
+
+#: ui/components/history_filter.slint
+msgid "home.filter.label"
+msgstr ""
+
+#: ui/components/file_transcription_dialog.slint
+msgid "file.dialog.description"
+msgstr ""
+
+#: ui/components/file_transcription_dialog.slint
+msgid "file.dialog.drop"
+msgstr ""
+
+#: ui/components/file_transcription_dialog.slint
+msgid "file.dialog.choose"
+msgstr ""
+
+#: ui/components/file_transcription_dialog.slint
+msgid "file.dialog.preparing"
+msgstr ""
+
+#: ui/components/file_transcription_dialog.slint
+msgid "file.dialog.exclusive"
+msgstr ""
+
+#: ui/components/file_transcription_dialog.slint
+msgid "file.dialog.cancel"
+msgstr ""
+
+#: ui/components/file_transcription_dialog.slint
+msgid "file.dialog.cancelling"
+msgstr ""
+
+#: ui/components/update_copy.slint
+msgid "file.wait"
+msgstr ""
+
+#: ui/idle_view.slint
+msgid "file.error.title"
+msgstr ""
+
+#: ui/file_transcription.slint
+msgid "file.error.unreadable"
+msgstr ""
+
+#: ui/file_transcription.slint
+msgid "file.error.empty"
+msgstr ""
+
+#: ui/file_transcription.slint
+msgid "file.error.noSpeech"
+msgstr ""
+
+#: ui/file_transcription.slint
+msgid "file.error.noDetector"
+msgstr ""
+
+#: ui/file_transcription.slint
+msgid "file.error.busy"
+msgstr ""
+
+#: ui/file_transcription.slint
+msgid "file.error.failed"
+msgstr ""
+
+#: ui/file_transcription.slint
+msgid "file.error.notSaved"
+msgstr ""
+
 #: ui/components/participants_editor.slint:36
 msgid "meeting.participant.organizerSelf"
 msgstr ""
@@ -1841,52 +1937,43 @@ msgstr ""
 msgid "update.blocked.unloading"
 msgstr ""
 
-#: ui/components/settings/audio_section.slint:31
+#: ui/components/settings/audio_section.slint:17
 msgid "settings.audio.title"
 msgstr ""
 
-#: ui/components/settings/audio_section.slint:40
-#: ui/components/settings/audio_section.slint:48
-msgid "settings.audio.captureSystemAudio"
-msgstr ""
-
-#: ui/components/settings/audio_section.slint:41
-msgid "settings.audio.captureSystemAudioHint"
-msgstr ""
-
-#: ui/components/settings/audio_section.slint:60
-#: ui/components/settings/audio_section.slint:68
+#: ui/components/settings/audio_section.slint:26
+#: ui/components/settings/audio_section.slint:34
 msgid "settings.audio.autoStop"
 msgstr ""
 
-#: ui/components/settings/audio_section.slint:61
+#: ui/components/settings/audio_section.slint:27
 msgid "settings.audio.autoStopHint"
 msgstr ""
 
-#: ui/components/settings/audio_section.slint:80
-#: ui/components/settings/audio_section.slint:88
-msgid "settings.audio.removeHesitations"
+#: ui/components/settings/audio_section.slint:46
+#: ui/components/settings/audio_section.slint:54
+msgid "settings.audio.pauseMedia"
 msgstr ""
 
-#: ui/components/settings/audio_section.slint:81
-msgid "settings.audio.removeHesitationsHint"
+#: ui/components/settings/audio_section.slint:47
+msgid "settings.audio.pauseMediaHint"
 msgstr ""
 
-#: ui/components/settings/audio_section.slint:100
-#: ui/components/settings/audio_section.slint:108
-msgid "settings.audio.dictionaryCorrection"
+#: ui/components/settings/audio_section.slint:66
+#: ui/components/settings/audio_section.slint:74
+msgid "settings.audio.pauseMediaMeetings"
 msgstr ""
 
-#: ui/components/settings/audio_section.slint:101
-msgid "settings.audio.dictionaryCorrectionHint"
+#: ui/components/settings/audio_section.slint:67
+msgid "settings.audio.pauseMediaMeetingsHint"
 msgstr ""
 
-#: ui/components/settings/audio_section.slint:123
-#: ui/components/settings/audio_section.slint:127
+#: ui/components/settings/microphone_section.slint:183
+#: ui/components/settings/microphone_section.slint:187
 msgid "settings.audio.closedLidMicrophone"
 msgstr ""
 
-#: ui/components/settings/audio_section.slint:124
+#: ui/components/settings/microphone_section.slint:184
 msgid "settings.audio.closedLidHint"
 msgstr ""
 
@@ -2446,67 +2533,67 @@ msgstr ""
 msgid "settings.modelDelete.busy"
 msgstr ""
 
-#: ui/components/settings/microphone_section.slint:54
+#: ui/components/settings/microphone_section.slint:55
 msgid "settings.microphone.defaultSuffix"
 msgstr ""
 
-#: ui/components/settings/microphone_section.slint:55
+#: ui/components/settings/microphone_section.slint:56
 msgid "settings.microphone.unpluggedSuffix"
 msgstr ""
 
-#: ui/components/settings/microphone_section.slint:70
+#: ui/components/settings/microphone_section.slint:71
 msgid "settings.microphone.moveUp"
 msgstr ""
 
-#: ui/components/settings/microphone_section.slint:79
+#: ui/components/settings/microphone_section.slint:80
 msgid "settings.microphone.moveDown"
 msgstr ""
 
-#: ui/components/settings/microphone_section.slint:95
+#: ui/components/settings/microphone_section.slint:96
 msgid "settings.microphone.remove"
 msgstr ""
 
-#: ui/components/settings/microphone_section.slint:106
+#: ui/components/settings/microphone_section.slint:107
 msgid "settings.microphone.justNow"
 msgstr ""
 
-#: ui/components/settings/microphone_section.slint:108
+#: ui/components/settings/microphone_section.slint:109
 msgid "settings.microphone.minutesAgo"
 msgstr ""
 
-#: ui/components/settings/microphone_section.slint:109
+#: ui/components/settings/microphone_section.slint:110
 msgid "settings.microphone.hoursAgo"
 msgstr ""
 
-#: ui/components/settings/microphone_section.slint:110
+#: ui/components/settings/microphone_section.slint:111
 msgid "settings.microphone.daysAgo"
 msgstr ""
 
-#: ui/components/settings/microphone_section.slint:119
+#: ui/components/settings/microphone_section.slint:129
 msgid "settings.microphone.highRate"
 msgstr ""
 
-#: ui/components/settings/microphone_section.slint:126
+#: ui/components/settings/microphone_section.slint:137
 msgid "settings.microphone.title"
 msgstr ""
 
-#: ui/components/settings/microphone_section.slint:134
+#: ui/components/settings/microphone_section.slint:145
 msgid "settings.microphone.preferenceOrder"
 msgstr ""
 
-#: ui/components/settings/microphone_section.slint:135
+#: ui/components/settings/microphone_section.slint:146
 msgid "settings.microphone.preferenceHint"
 msgstr ""
 
-#: ui/components/settings/microphone_section.slint:170
+#: ui/components/settings/microphone_section.slint:202
 msgid "settings.microphone.recording"
 msgstr ""
 
-#: ui/components/settings/microphone_section.slint:175
+#: ui/components/settings/microphone_section.slint:207
 msgid "settings.microphone.resetting"
 msgstr ""
 
-#: ui/components/settings/microphone_section.slint:175
+#: ui/components/settings/microphone_section.slint:207
 msgid "settings.microphone.reset"
 msgstr ""
 
@@ -3120,6 +3207,12 @@ msgid_plural "settings.data.dictationCount.plural"
 msgstr[0] ""
 msgstr[1] ""
 
+#: ui/components/settings/data_section.slint
+msgid "settings.data.fileCount"
+msgid_plural "settings.data.fileCount.plural"
+msgstr[0] ""
+msgstr[1] ""
+
 #: ui/components/settings/data_section.slint:93
 msgid "settings.data.audioSize"
 msgstr ""
@@ -3311,6 +3404,69 @@ msgstr ""
 #: ui/idle_view.slint:117
 #: ui/components/settings/permissions_section.slint:25
 msgid "settings.permissions.check"
+msgstr ""
+
+#: ui/components/settings/command_line_section.slint:15
+msgid "settings.commandLine.title"
+msgstr ""
+
+#: ui/components/settings/command_line_section.slint:27
+#: ui/components/settings/command_line_section.slint:37
+msgid "settings.commandLine.command"
+msgstr ""
+
+#: ui/command_line.slint:30
+msgid "settings.commandLine.uninstall"
+msgstr ""
+
+#: ui/command_line.slint:31
+msgid "settings.commandLine.replace"
+msgstr ""
+
+#: ui/command_line.slint:32
+msgid "settings.commandLine.install"
+msgstr ""
+
+#: ui/command_line.slint:36
+msgid "settings.commandLine.installed"
+msgstr ""
+
+#: ui/command_line.slint:37
+msgid "settings.commandLine.broken"
+msgstr ""
+
+#: ui/command_line.slint:38
+msgid "settings.commandLine.taken"
+msgstr ""
+
+#: ui/command_line.slint:39
+msgid "settings.commandLine.unreadable"
+msgstr ""
+
+#: ui/command_line.slint:41
+msgid "settings.commandLine.gone"
+msgstr ""
+
+#: ui/command_line.slint:41
+msgid "settings.commandLine.otherCopy"
+msgstr ""
+
+#: ui/command_line.slint:42
+#: ui/command_line.slint:44
+msgid "settings.commandLine.temporary"
+msgstr ""
+
+#: ui/command_line.slint:44
+msgid "settings.commandLine.absent"
+msgstr ""
+
+#: ui/components/settings/command_line_section.slint:59
+#: ui/components/settings/command_line_section.slint:67
+msgid "settings.externalDictation.allow"
+msgstr ""
+
+#: ui/components/settings/command_line_section.slint:60
+msgid "settings.externalDictation.description"
 msgstr ""
 
 #: ui/components/settings/summarization_section.slint:8

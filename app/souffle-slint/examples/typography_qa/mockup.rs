@@ -88,7 +88,7 @@ fn event(title: &str, range: &str, people: i32, phase: UpcomingPhase) -> Upcomin
 }
 
 fn home(window: &MainWindow, surface: &str) {
-    use TimelineKind::{Dictation, Meeting};
+    use TimelineKind::{Dictation, File, Meeting};
     // First launch keeps the calendar disconnected and the history empty.
     if surface == "empty" {
         return;
@@ -155,6 +155,17 @@ fn home(window: &MainWindow, surface: &str) {
                         false,
                     )
                 },
+                HistoryEntry {
+                    text: file_text().into(),
+                    ..entry(
+                        File,
+                        "file",
+                        "Entretien client Martin.m4a",
+                        "18:27",
+                        "09:21",
+                        false,
+                    )
+                },
                 entry(Meeting, "c", "Point produit hebdo", "28:05", "09:00", true),
                 entry(
                     Dictation,
@@ -203,6 +214,61 @@ fn home(window: &MainWindow, surface: &str) {
         window.set_mic_stall_device("MacBook Pro Microphone".into());
         window.set_dictation_recovery_text("Pensez à relancer le fournisseur pour la facture de mars et à confirmer la date du comité avec Camille avant vendredi.".into());
         window.set_meeting_status_message("MEETING_FINALIZATION_TIMEOUT".into());
+    }
+}
+
+/// What was heard in the audio file of the history: a few sentences, or
+/// `SOU276_FILE_WORDS` words.
+fn file_text() -> String {
+    const TEXT: &str = "Merci d'avoir pris le temps de nous recevoir. On voulait revenir sur \
+        la livraison du mois dernier et voir avec vous ce qui a bien marché, et ce qu'on peut \
+        simplifier pour la suite. Le premier point, c'est le délai entre la commande et la \
+        confirmation : trois jours, c'est trop long pour vos équipes.";
+    let wanted = std::env::var("SOU276_FILE_WORDS")
+        .ok()
+        .and_then(|value| value.parse::<usize>().ok());
+    match wanted {
+        Some(count) => TEXT
+            .split_whitespace()
+            .cycle()
+            .take(count)
+            .collect::<Vec<_>>()
+            .join(" "),
+        None => TEXT.split_whitespace().collect::<Vec<_>>().join(" "),
+    }
+}
+
+/// An audio file being transcribed, or one that gave no text.
+fn audio_file(window: &MainWindow, surface: &str) {
+    let ui = window.global::<FileTranscriptionUi>();
+    ui.set_dialog_open(!surface.starts_with("file-home"));
+    ui.set_file_name("Entretien client Martin.m4a".into());
+    match surface {
+        "file-preparing" => ui.set_phase(FileTranscriptionPhase::Preparing),
+        "file-running" | "file-home" => {
+            ui.set_phase(FileTranscriptionPhase::Running);
+            ui.set_progress(0.42);
+        }
+        "file-error" | "file-home-error" => {
+            ui.set_problem(FileTranscriptionProblem::NoSpeech);
+        }
+        "file-home-text" => window.set_expanded_dictation_id("file".into()),
+        "file-home-ready" => {
+            window.set_kind_filter(TimelineFilter::Meeting);
+            let days = window.get_timeline_groups();
+            let days = days.iter().map(|day| TimelineDayGroup {
+                entries: model(
+                    day.entries
+                        .iter()
+                        .filter(|entry| entry.kind == TimelineKind::Meeting)
+                        .collect(),
+                ),
+                ..day
+            });
+            window.set_timeline_groups(model(days.collect()));
+            ui.set_ready(true);
+        }
+        _ => {}
     }
 }
 
@@ -417,6 +483,9 @@ fn permission_rows(states: [AccessState; 4]) -> Vec<PermissionRow> {
 
 fn dialogs(window: &MainWindow, surface: &str) {
     use AccessState::{Denied, Granted, Unknown};
+    if surface == "file" || surface.starts_with("file-") {
+        audio_file(window, surface);
+    }
     if surface == "permissions" {
         window.set_onboarding_permission_rows(model(permission_rows([
             Granted, Granted, Denied, Unknown,
@@ -1120,12 +1189,10 @@ fn settings(window: &MainWindow) {
     }
     let list = microphone_list::build_microphone_list(&devices, &priority);
     audio_ui::populate_microphones(window, &list);
-    window.set_settings_is_laptop(true);
-    window.set_settings_system_audio_supported(true);
-    window.set_settings_capture_system_audio(true);
+    window.set_settings_is_laptop(std::env::var("SOU276_DESKTOP").as_deref() != Ok("1"));
     window.set_settings_meeting_autostop_enabled(true);
-    window.set_settings_filler_removal(true);
-    window.set_settings_dictionary_correction(true);
+    window.set_settings_pause_media_supported(true);
+    window.set_settings_pause_media_during_dictation(true);
 
     // Interface
     window.set_settings_auto_paste(true);
@@ -1169,6 +1236,44 @@ fn settings(window: &MainWindow) {
         "{\n  \"souffle\": { \"command\": \"souffle-mcp\" }\n}".into(),
     );
     window.set_settings_mcp_claude_code_command("claude mcp add souffle -- souffle-mcp".into());
+    command_line(window);
+}
+
+/// SOU276_COMMAND=absent|installed|other-copy|gone|broken|taken|unreadable
+/// |temporary|other-copy-temporary|busy|error|refused.
+fn command_line(window: &MainWindow) {
+    let ui = window.global::<CommandLineUi>();
+    let wanted = std::env::var("SOU276_COMMAND").unwrap_or_default();
+    let (state, detail) = match wanted.as_str() {
+        "installed" => (CommandLinkState::Installed, ""),
+        "other-copy" | "other-copy-temporary" => (
+            CommandLinkState::OtherCopy,
+            "/Applications/Soufflé Nightly.app",
+        ),
+        "gone" => (
+            CommandLinkState::Gone,
+            "/Applications/Soufflé Nightly 0.22.0.app",
+        ),
+        "broken" => (CommandLinkState::Broken, "/opt/tools/souffle"),
+        "taken" => (CommandLinkState::Taken, ""),
+        "unreadable" => (
+            CommandLinkState::Unreadable,
+            "Permission denied (os error 13)",
+        ),
+        _ => (CommandLinkState::Absent, ""),
+    };
+    ui.set_state(state);
+    ui.set_detail(detail.into());
+    ui.set_temporary(wanted.ends_with("temporary"));
+    ui.set_busy(wanted == "busy");
+    if wanted == "error" {
+        let failed = souffle_slint::failures::UserAction::ChangeCommand;
+        ui.set_error(failed.failed("ln: /usr/local/bin/souffle: Read-only file system"));
+    }
+    if wanted == "refused" {
+        let messages = &souffle_lib::i18n::current().strings().messages;
+        ui.set_error(messages.command_change_folder.into());
+    }
 }
 
 const LONG_SUGGESTION_ROWS: i64 = 12;

@@ -330,10 +330,11 @@ pub struct PillStrings {
     pub too_short: &'static str,
     /// A rewrite was due and what was heard went out instead.
     pub original_kept: &'static str,
-    /// The next six say why a dictation is not listening.
+    /// The next seven say why a dictation is not listening.
     pub model_missing: &'static str,
     pub model_not_ready: &'static str,
     pub model_failed: &'static str,
+    pub file_transcribing: &'static str,
     pub microphone_denied: &'static str,
     pub microphone_unavailable: &'static str,
     pub dictation_failed: &'static str,
@@ -366,8 +367,12 @@ pub struct NotificationStrings {
     pub meeting_starts_soon: &'static str,
     /// Body. The title is the event's own.
     pub meeting_started: &'static str,
+    /// Same moment, while an audio file keeps the meeting from being recorded.
+    pub meeting_started_during_file: &'static str,
     pub meeting_silent: Notice,
     pub meeting_too_long: Notice,
+    /// Said only when the overlay that would say it is hidden.
+    pub dictation_during_file: Notice,
     pub paste_not_allowed: Notice,
     pub paste_not_allowed_saved: Notice,
     pub paste_failed: Notice,
@@ -420,6 +425,14 @@ pub struct MessageStrings {
     pub page_open_failed: &'static str,
     /// A click on an event that left the list in the meantime.
     pub calendar_event_missing: &'static str,
+    /// Holds `{error}`.
+    pub command_change_failed: &'static str,
+    /// The link, or this app, was no longer what the button was about.
+    pub command_change_outdated: &'static str,
+    /// `/usr/local/bin` is a link, or belongs to someone else than root.
+    pub command_change_folder: &'static str,
+    /// Why macOS asks for a password, in its own window.
+    pub command_change_prompt: &'static str,
 }
 
 /// The alert shown before the app quits because it could not start.
@@ -486,6 +499,7 @@ mod tests {
                     model_missing,
                     model_not_ready,
                     model_failed,
+                    file_transcribing,
                     microphone_denied,
                     microphone_unavailable,
                     dictation_failed,
@@ -508,8 +522,10 @@ mod tests {
                 NotificationStrings {
                     meeting_starts_soon,
                     meeting_started,
+                    meeting_started_during_file,
                     meeting_silent,
                     meeting_too_long,
+                    dictation_during_file,
                     paste_not_allowed,
                     paste_not_allowed_saved,
                     paste_failed,
@@ -539,6 +555,10 @@ mod tests {
                     folder_open_failed,
                     page_open_failed,
                     calendar_event_missing,
+                    command_change_failed,
+                    command_change_outdated,
+                    command_change_folder,
+                    command_change_prompt,
                 },
             startup:
                 StartupStrings {
@@ -570,6 +590,7 @@ mod tests {
             model_missing,
             model_not_ready,
             model_failed,
+            file_transcribing,
             microphone_denied,
             microphone_unavailable,
             dictation_failed,
@@ -584,10 +605,14 @@ mod tests {
             too_short_a11y,
             original_kept_a11y,
             meeting_started,
+            meeting_started_during_file,
             see_release_notes,
             dictation_copied,
             choose_export_folder,
             calendar_event_missing,
+            command_change_outdated,
+            command_change_folder,
+            command_change_prompt,
             failed,
             audio,
             engine,
@@ -603,6 +628,7 @@ mod tests {
             copy_not_verified,
             meeting_silent,
             meeting_too_long,
+            dictation_during_file,
             paste_not_allowed,
             paste_not_allowed_saved,
             paste_failed,
@@ -638,6 +664,7 @@ mod tests {
             (*sample_rate_reset_failed, ["error"].as_slice()),
             (*folder_open_failed, ["error"].as_slice()),
             (*page_open_failed, ["error"].as_slice()),
+            (*command_change_failed, ["error"].as_slice()),
             (*logs, ["folder"].as_slice()),
         ]);
         texts

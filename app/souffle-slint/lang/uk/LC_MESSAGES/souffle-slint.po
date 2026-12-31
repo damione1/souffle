@@ -595,15 +595,15 @@ msgstr "Пошук у стенограмах і зустрічах"
 msgid "home.searchPlaceholder"
 msgstr "Пошук у стенограмах і зустрічах"
 
-#: ui/idle_view.slint:188
+#: ui/components/settings/settings_options.slint
 msgid "home.filter.all"
 msgstr "Усі"
 
-#: ui/idle_view.slint:197
+#: ui/components/settings/settings_options.slint
 msgid "home.filter.meetings"
 msgstr "Зустрічі"
 
-#: ui/idle_view.slint:206
+#: ui/components/settings/settings_options.slint
 msgid "home.filter.dictations"
 msgstr "Диктування"
 
@@ -1595,6 +1595,102 @@ msgstr "Почати зустріч"
 msgid "home.actions.startMeetingHint"
 msgstr "Транскрибувати наживо із системним звуком"
 
+#: ui/components/action_hero.slint
+msgid "home.actions.transcribeFile"
+msgstr "Транскрибувати файл"
+
+#: ui/components/action_hero.slint
+msgid "home.actions.transcribeFileHint"
+msgstr "Аудіо WAV, M4A або MP3"
+
+#: ui/components/action_hero.slint
+msgid "home.file.progressLabel"
+msgstr "Транскрибування файлу {}, {}"
+
+#: ui/components/error_labels.slint
+msgid "home.file.running"
+msgstr "Триває транскрибування аудіофайлу. Диктування та зустрічі знову будуть доступні, коли воно завершиться або ви його скасуєте."
+
+#: ui/components/action_hero.slint
+msgid "home.file.ready"
+msgstr "Текст готовий. Натисніть, щоб показати його."
+
+#: ui/components/action_hero.slint
+msgid "home.file.readyLabel"
+msgstr "Показати текст файлу {}"
+
+#: ui/components/settings/settings_options.slint
+msgid "home.filter.files"
+msgstr "Файли"
+
+#: ui/components/history_filter.slint
+msgid "home.filter.label"
+msgstr "Фільтр історії"
+
+#: ui/components/file_transcription_dialog.slint
+msgid "file.dialog.description"
+msgstr "Файл читається на цьому Mac і ніколи не змінюється. Текст з’явиться у вашій історії."
+
+#: ui/components/file_transcription_dialog.slint
+msgid "file.dialog.drop"
+msgstr "Перетягніть сюди аудіофайл"
+
+#: ui/components/file_transcription_dialog.slint
+msgid "file.dialog.choose"
+msgstr "або натисніть, щоб вибрати його"
+
+#: ui/components/file_transcription_dialog.slint
+msgid "file.dialog.preparing"
+msgstr "Підготовка файлу та моделі…"
+
+#: ui/components/file_transcription_dialog.slint
+msgid "file.dialog.exclusive"
+msgstr "Диктування та зустрічі недоступні до завершення. Це вікно можна закрити: перебіг буде видно на головному екрані."
+
+#: ui/components/file_transcription_dialog.slint
+msgid "file.dialog.cancel"
+msgstr "Скасувати транскрибування"
+
+#: ui/components/file_transcription_dialog.slint
+msgid "file.dialog.cancelling"
+msgstr "Скасування…"
+
+#: ui/components/update_copy.slint
+msgid "file.wait"
+msgstr "Триває транскрибування аудіофайлу. Дочекайтеся завершення або скасуйте його."
+
+#: ui/idle_view.slint
+msgid "file.error.title"
+msgstr "Файл не транскрибовано"
+
+#: ui/file_transcription.slint
+msgid "file.error.unreadable"
+msgstr "Цей файл не вдається прочитати як аудіо. Виберіть файл WAV, M4A або MP3."
+
+#: ui/file_transcription.slint
+msgid "file.error.empty"
+msgstr "У цьому файлі немає звуку."
+
+#: ui/file_transcription.slint
+msgid "file.error.noSpeech"
+msgstr "У цьому файлі не знайдено мовлення."
+
+#: ui/file_transcription.slint
+msgid "file.error.noDetector"
+msgstr "Не вдалося завантажити детектор мовлення, тому цей файл не транскрибовано. Перезапустіть Soufflé і повторіть спробу."
+
+#: ui/file_transcription.slint
+msgid "file.error.busy"
+msgstr "Триває диктування, зустріч або зміна моделі. Повторіть спробу після завершення."
+
+#: ui/file_transcription.slint
+msgid "file.error.failed"
+msgstr "Транскрибування зупинилося до кінця файлу. До історії нічого не додано. Повторіть спробу."
+
+#: ui/file_transcription.slint
+msgid "file.error.notSaved"
+msgstr "Не вдалося додати текст до історії. Перевірте вільне місце на цьому Mac і повторіть спробу."
+
 #: ui/components/participants_editor.slint:36
 msgid "meeting.participant.organizerSelf"
 msgstr "{} (організатор) (ви)"
@@ -1875,55 +1971,45 @@ msgstr "Зачекайте, доки модель запуститься."
 msgid "update.blocked.unloading"
 msgstr "Зачекайте, доки модель вивантажиться."
 
-#: ui/components/settings/audio_section.slint:31
+#: ui/components/settings/audio_section.slint:17
 msgid "settings.audio.title"
 msgstr "АУДІО"
 
-#: ui/components/settings/audio_section.slint:40
-#: ui/components/settings/audio_section.slint:48
-msgid "settings.audio.captureSystemAudio"
-msgstr "Записувати системний звук"
-
-#: ui/components/settings/audio_section.slint:41
-msgid "settings.audio.captureSystemAudioHint"
-msgstr "Додавати до зустрічей звук із динаміків (іншу сторону дзвінка)."
-
-#: ui/components/settings/audio_section.slint:60
-#: ui/components/settings/audio_section.slint:68
+#: ui/components/settings/audio_section.slint:26
+#: ui/components/settings/audio_section.slint:34
 msgid "settings.audio.autoStop"
 msgstr "Автозупинка зустрічей"
 
-#: ui/components/settings/audio_section.slint:61
+#: ui/components/settings/audio_section.slint:27
 msgid "settings.audio.autoStopHint"
 msgstr ""
 "Зупиняє зустріч після 10 хвилин тиші та ще 2 хвилин на скасування, а "
 "найпізніше через 4 години. Якщо вимкнено, жодне з цих обмежень не діє."
 
-#: ui/components/settings/audio_section.slint:80
-#: ui/components/settings/audio_section.slint:88
-msgid "settings.audio.removeHesitations"
-msgstr "Вилучення вагань"
+#: ui/components/settings/audio_section.slint:46
+#: ui/components/settings/audio_section.slint:54
+msgid "settings.audio.pauseMedia"
+msgstr "Призупиняти відтворення під час диктування"
 
-#: ui/components/settings/audio_section.slint:81
-msgid "settings.audio.removeHesitationsHint"
-msgstr ""
-"Прибирати «um», «euh» та інші англійські й французькі звуки вагання."
+#: ui/components/settings/audio_section.slint:47
+msgid "settings.audio.pauseMediaHint"
+msgstr "Відтворення продовжиться після диктування, якщо ви не змінювали його самі й мікрофон не використовує інший застосунок."
 
-#: ui/components/settings/audio_section.slint:100
-#: ui/components/settings/audio_section.slint:108
-msgid "settings.audio.dictionaryCorrection"
-msgstr "Виправлення за словником"
+#: ui/components/settings/audio_section.slint:66
+#: ui/components/settings/audio_section.slint:74
+msgid "settings.audio.pauseMediaMeetings"
+msgstr "Також на початку зустрічі"
 
-#: ui/components/settings/audio_section.slint:101
-msgid "settings.audio.dictionaryCorrectionHint"
-msgstr "Автоматично застосовувати виправлення з власного словника."
+#: ui/components/settings/audio_section.slint:67
+msgid "settings.audio.pauseMediaMeetingsHint"
+msgstr "Відтворення продовжиться після зустрічі, якщо його застосунок не використовує мікрофон. Відео або вебінар, який ви хочете записати, теж буде призупинено."
 
-#: ui/components/settings/audio_section.slint:123
-#: ui/components/settings/audio_section.slint:127
+#: ui/components/settings/microphone_section.slint:183
+#: ui/components/settings/microphone_section.slint:187
 msgid "settings.audio.closedLidMicrophone"
 msgstr "Мікрофон, коли кришку закрито"
 
-#: ui/components/settings/audio_section.slint:124
+#: ui/components/settings/microphone_section.slint:184
 msgid "settings.audio.closedLidHint"
 msgstr ""
 "Використовувати натомість цей мікрофон, коли кришку закрито й під’єднано "
@@ -2526,71 +2612,71 @@ msgstr "Підтвердити"
 msgid "settings.modelDelete.busy"
 msgstr "Зачекайте, доки операція з моделлю завершиться, а потім видаліть її."
 
-#: ui/components/settings/microphone_section.slint:54
+#: ui/components/settings/microphone_section.slint:55
 msgid "settings.microphone.defaultSuffix"
 msgstr " · стандартно"
 
-#: ui/components/settings/microphone_section.slint:55
+#: ui/components/settings/microphone_section.slint:56
 msgid "settings.microphone.unpluggedSuffix"
 msgstr " · від’єднано {}"
 
-#: ui/components/settings/microphone_section.slint:70
+#: ui/components/settings/microphone_section.slint:71
 msgid "settings.microphone.moveUp"
 msgstr "Перемістити вгору: {}"
 
-#: ui/components/settings/microphone_section.slint:79
+#: ui/components/settings/microphone_section.slint:80
 msgid "settings.microphone.moveDown"
 msgstr "Перемістити вниз: {}"
 
-#: ui/components/settings/microphone_section.slint:95
+#: ui/components/settings/microphone_section.slint:96
 msgid "settings.microphone.remove"
 msgstr "Видалити: {}"
 
-#: ui/components/settings/microphone_section.slint:106
+#: ui/components/settings/microphone_section.slint:107
 msgid "settings.microphone.justNow"
 msgstr "щойно"
 
-#: ui/components/settings/microphone_section.slint:108
+#: ui/components/settings/microphone_section.slint:109
 msgid "settings.microphone.minutesAgo"
 msgstr "{} хв тому"
 
-#: ui/components/settings/microphone_section.slint:109
+#: ui/components/settings/microphone_section.slint:110
 msgid "settings.microphone.hoursAgo"
 msgstr "{} год тому"
 
-#: ui/components/settings/microphone_section.slint:110
+#: ui/components/settings/microphone_section.slint:111
 msgid "settings.microphone.daysAgo"
 msgstr "{} дн. тому"
 
-#: ui/components/settings/microphone_section.slint:119
+#: ui/components/settings/microphone_section.slint:129
 msgid "settings.microphone.highRate"
 msgstr ""
 "Для мікрофона встановлено {} кГц. Така висока частота може заважати "
 "відеодзвінкам під час запису."
 
-#: ui/components/settings/microphone_section.slint:126
+#: ui/components/settings/microphone_section.slint:137
 msgid "settings.microphone.title"
 msgstr "МІКРОФОН"
 
-#: ui/components/settings/microphone_section.slint:134
+#: ui/components/settings/microphone_section.slint:145
 msgid "settings.microphone.preferenceOrder"
 msgstr "Порядок пріоритету"
 
-#: ui/components/settings/microphone_section.slint:135
+#: ui/components/settings/microphone_section.slint:146
 msgid "settings.microphone.preferenceHint"
 msgstr ""
 "Soufflé слухає перший під’єднаний мікрофон зі списку. Перемістіть униз ті, "
 "які не хочете використовувати."
 
-#: ui/components/settings/microphone_section.slint:170
+#: ui/components/settings/microphone_section.slint:202
 msgid "settings.microphone.recording"
 msgstr "Завершіть запис, перш ніж скидати частоту мікрофона."
 
-#: ui/components/settings/microphone_section.slint:175
+#: ui/components/settings/microphone_section.slint:207
 msgid "settings.microphone.resetting"
 msgstr "Скидання…"
 
-#: ui/components/settings/microphone_section.slint:175
+#: ui/components/settings/microphone_section.slint:207
 msgid "settings.microphone.reset"
 msgstr "Скинути до 48 кГц"
 
@@ -2690,7 +2776,7 @@ msgstr ""
 "виправлення після вставлення двох диктувань, і повідомляє про це з кнопкою "
 "«Скасувати». Для навчання після вставлення автовставлення має бути ввімкнене "
 "й спрацювати. У будь-якому режимі ваші виправлення під час "
-"зустрічі діють до її кінця, якщо ввімкнено «Виправлення за словником»."
+"зустрічі діють до її кінця."
 
 #: ui/components/settings/dictionary_section.slint:108
 msgid "settings.dictionary.suggestions.title"
@@ -3228,6 +3314,13 @@ msgstr[0] "{n} диктування"
 msgstr[1] "{n} диктування"
 msgstr[2] "{n} диктувань"
 
+#: ui/components/settings/data_section.slint
+msgid "settings.data.fileCount"
+msgid_plural "settings.data.fileCount.plural"
+msgstr[0] "{n} транскрипція файлу"
+msgstr[1] "{n} транскрипції файлів"
+msgstr[2] "{n} транскрипцій файлів"
+
 #: ui/components/settings/data_section.slint:93
 msgid "settings.data.audioSize"
 msgstr "Аудіозаписи: {}"
@@ -3247,7 +3340,7 @@ msgstr "Експортувати дані"
 
 #: ui/components/settings/data_section.slint:127
 msgid "settings.data.exportHint"
-msgstr "Експортувати зустрічі, диктування та журнал у папку."
+msgstr "Експортувати зустрічі, диктування, транскрипції файлів і журнал у папку."
 
 #: ui/components/settings/data_section.slint:131
 msgid "settings.data.exporting"
@@ -3446,6 +3539,69 @@ msgstr ""
 #: ui/components/settings/permissions_section.slint:25
 msgid "settings.permissions.check"
 msgstr "Перевірити дозволи"
+
+#: ui/components/settings/command_line_section.slint:15
+msgid "settings.commandLine.title"
+msgstr "КОМАНДНИЙ РЯДОК"
+
+#: ui/components/settings/command_line_section.slint:27
+#: ui/components/settings/command_line_section.slint:37
+msgid "settings.commandLine.command"
+msgstr "Команда souffle"
+
+#: ui/command_line.slint:30
+msgid "settings.commandLine.uninstall"
+msgstr "Видалити"
+
+#: ui/command_line.slint:31
+msgid "settings.commandLine.replace"
+msgstr "Замінити"
+
+#: ui/command_line.slint:32
+msgid "settings.commandLine.install"
+msgstr "Установити команду"
+
+#: ui/command_line.slint:36
+msgid "settings.commandLine.installed"
+msgstr "Установлено. Введіть souffle у новому вікні термінала, щоб побачити, що вміє команда."
+
+#: ui/command_line.slint:37
+msgid "settings.commandLine.broken"
+msgstr "/usr/local/bin/souffle є посиланням на те, чого вже немає: {}. Soufflé його не змінює. Видаліть його самостійно, щоб установити команду."
+
+#: ui/command_line.slint:38
+msgid "settings.commandLine.taken"
+msgstr "/usr/local/bin/souffle уже існує і не є посиланням на Soufflé. Soufflé цього не змінює. Видаліть цей об’єкт самостійно, щоб установити команду."
+
+#: ui/command_line.slint:39
+msgid "settings.commandLine.unreadable"
+msgstr "Не вдається прочитати /usr/local/bin/souffle: {}"
+
+#: ui/command_line.slint:41
+msgid "settings.commandLine.gone"
+msgstr "Команда веде до копії Soufflé, якої вже немає: {}"
+
+#: ui/command_line.slint:41
+msgid "settings.commandLine.otherCopy"
+msgstr "Команда веде до іншої копії Soufflé: {}"
+
+#: ui/command_line.slint:42
+#: ui/command_line.slint:44
+msgid "settings.commandLine.temporary"
+msgstr "Soufflé запущено з образу диска або з тимчасової копії, створеної macOS. Перемістіть програму до папки «Програми» й відкрийте її звідти, щоб установити команду."
+
+#: ui/command_line.slint:44
+msgid "settings.commandLine.absent"
+msgstr "Додає souffle до термінала через посилання в /usr/local/bin. macOS може запитати пароль адміністратора."
+
+#: ui/components/settings/command_line_section.slint:59
+#: ui/components/settings/command_line_section.slint:67
+msgid "settings.externalDictation.allow"
+msgstr "Дозволити іншим програмам починати диктування"
+
+#: ui/components/settings/command_line_section.slint:60
+msgid "settings.externalDictation.description"
+msgstr "Скрипт або інша програма може почати, зупинити чи скасувати диктування командою souffle. Текст отримує вона, і він не вставляється."
 
 #: ui/components/settings/summarization_section.slint:8
 msgid "settings.summaries.experimental"
