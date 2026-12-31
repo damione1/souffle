@@ -266,7 +266,7 @@
           },
           {
             "k": "macOS",
-            "v": "14.4 o versioni successive per acquisire le voci degli altri. Nelle versioni precedenti viene registrato solo il tuo microfono."
+            "v": "15 o versioni successive"
           },
           {
             "k": "Disco",
@@ -290,7 +290,7 @@
         "facts": [
           "Solo Mac con Apple Silicon. Niente Mac Intel, niente Windows, niente Linux.",
           "L'etichetta Altri riunisce tutte le persone a distanza. Non ci sono nomi per chi parla.",
-          "Prima di macOS 14.4 le voci degli altri partecipanti non vengono acquisite.",
+          "Solo macOS 15 o versioni successive.",
           "I riepiloghi sono sperimentali. Una riunione lunga mette in difficoltà un piccolo modello che funziona su un Mac."
         ]
       }

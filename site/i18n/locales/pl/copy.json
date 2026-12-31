@@ -32,7 +32,7 @@
     "language": "Język"
   },
   "hero": {
-    "badge": "macOS 13+ · APPLE SILICON",
+    "badge": "macOS 15+ · APPLE SILICON",
     "titleLines": [
       "Dyktuj i transkrybuj",
       "spotkania na Macu."
@@ -231,7 +231,7 @@
       },
       {
         "q": "Czy do spotkania dołącza bot?",
-        "a": "Nie. Od macOS 14.4 Soufflé nagrywa dźwięk Maca, niezależnie od aplikacji do rozmów. W starszym systemie nagrywa tylko mikrofon. Uprzedź pozostałe osoby, że nagrywasz."
+        "a": "Nie. Soufflé nagrywa dźwięk Maca, niezależnie od aplikacji do rozmów. Uprzedź pozostałe osoby, że nagrywasz."
       },
       {
         "q": "W jakich językach mogę mówić?",
@@ -260,7 +260,7 @@
       },
       {
         "k": "macOS",
-        "v": "13+ do dyktowania, 14.4+ do nagrywania<br>pozostałych osób"
+        "v": "15 lub nowszy"
       },
       {
         "k": "Dysk",

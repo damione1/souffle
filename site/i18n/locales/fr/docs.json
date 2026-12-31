@@ -31,12 +31,8 @@
               "Apple Silicon. Il n'existe pas de version Intel."
             ],
             [
-              "macOS 13+",
-              "La dictée, et les réunions enregistrées depuis votre micro."
-            ],
-            [
-              "macOS 14.4+",
-              "Les réunions qui captent aussi les autres participants. La capture de l'audio système passe par le process tap de Core Audio, qui n'existe pas avant 14.4. Sur macOS 13, une réunion s'enregistre quand même et la transcription est marquée <em>Micro seul</em>."
+              "macOS 15+",
+              "La dictée, et les réunions qui captent aussi les autres participants."
             ],
             [
               "Disque",
@@ -65,7 +61,7 @@
             ],
             [
               "Audio système",
-              "Capte ce que disent les autres participants, sans pilote audio virtuel. Réunions sur macOS 14.4+."
+              "Capte ce que disent les autres participants, sans pilote audio virtuel."
             ],
             [
               "Accessibilité",
@@ -118,7 +114,7 @@
           "p": "Des sons de départ et d'arrêt, optionnels, confirment que le raccourci a été capté."
         },
         {
-          "p": "L'option <strong>Mettre en pause ce qui joue pendant une dictée</strong>, dans Paramètres → Audio, est désactivée par défaut. Au début d'une dictée, elle met en pause la musique ou la vidéo en cours, sauf si une autre app utilise le micro. Une seconde après la fin, elle vérifie à nouveau : la lecture reprend seulement si vous n'y avez pas touché, si aucune autre app n'utilise le micro et si le son n'est pas passé sur les haut-parleurs du Mac. L'option <strong>Aussi au début d'une réunion</strong> fait de même pour une réunion, sauf si l'app qui joue utilise le micro au début ou à la fin. Une vidéo ou un webinaire que vous voulez enregistrer serait donc mis en pause aussi. Les deux demandent macOS 14.4 ou plus récent."
+          "p": "L'option <strong>Mettre en pause ce qui joue pendant une dictée</strong>, dans Paramètres → Audio, est désactivée par défaut. Au début d'une dictée, elle met en pause la musique ou la vidéo en cours, sauf si une autre app utilise le micro. Une seconde après la fin, elle vérifie à nouveau : la lecture reprend seulement si vous n'y avez pas touché, si aucune autre app n'utilise le micro et si le son n'est pas passé sur les haut-parleurs du Mac. L'option <strong>Aussi au début d'une réunion</strong> fait de même pour une réunion, sauf si l'app qui joue utilise le micro au début ou à la fin. Une vidéo ou un webinaire que vous voulez enregistrer serait donc mis en pause aussi."
         }
       ]
     },
@@ -167,7 +163,7 @@
       "h": "Réunions",
       "blocks": [
         {
-          "p": "Une réunion enregistre votre microphone et, sur macOS 14.4+, l’audio système. Kyutai, GigaAM, Whisper, Parakeet, Cohere et Apple Speech lorsqu’il est disponible conservent <em>Moi</em> et <em>Eux</em> séparément. Cette séparation distingue les sources, sans identifier chaque participant distant. Whisper, Parakeet et Cohere affichent des aperçus qui peuvent être révisés avant le texte définitif."
+          "p": "Une réunion enregistre votre microphone et l’audio système. Kyutai, GigaAM, Whisper, Parakeet, Cohere et Apple Speech lorsqu’il est disponible conservent <em>Moi</em> et <em>Eux</em> séparément. Cette séparation distingue les sources, sans identifier chaque participant distant. Whisper, Parakeet et Cohere affichent des aperçus qui peuvent être révisés avant le texte définitif."
         },
         {
           "p": "Le cycle de vie est pensé pour ne rien demander : l'app vous notifie au début d'une réunion du calendrier, et les événements du jour ont un bouton de démarrage sur l'accueil. Elle détecte que la réunion semble terminée et s'arrête d'elle-même après vous avoir prévenu, et récupère ou sauve la session si le moteur cale ou si le micro disparaît. Quand le Mac se met en veille, l'enregistrement est fermé proprement, et Soufflé propose de le reprendre au réveil. Une réunion arrêtée peut aussi être reprise à la main avec <em>Reprendre</em>, qui ajoute une session à la même réunion. Si un micro ne répond plus, un bandeau le signale et propose <em>Redémarrer Soufflé</em>."
@@ -844,7 +840,7 @@
           "table": [
             [
               "Les autres participants n'apparaissent pas dans la transcription",
-              "La capture de l'audio système demande macOS 14.4 ou plus récent et la permission Audio système. Quand elle n'est pas disponible, la transcription est marquée <em>Micro seul</em> et n'enregistre que votre micro."
+              "La capture de l'audio système demande la permission Audio système. Quand elle n'est pas disponible, la transcription est marquée <em>Micro seul</em> et n'enregistre que votre micro."
             ],
             [
               "Un raccourci Appuyer pour parler à une touche ne fait rien",

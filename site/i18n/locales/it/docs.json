@@ -31,12 +31,8 @@
               "Apple Silicon. Non esiste una versione per Intel."
             ],
             [
-              "macOS 13+",
-              "Dettatura, e riunioni registrate dal microfono."
-            ],
-            [
-              "macOS 14.4+",
-              "Riunioni con anche le voci degli altri partecipanti. L'acquisizione dell'audio di sistema usa il process tap di Core Audio, che prima della 14.4 non esiste. Su macOS 13 la riunione viene comunque registrata, e la trascrizione riporta l'etichetta <em>Solo microfono</em>."
+              "macOS 15+",
+              "Dettatura, e riunioni con anche le voci degli altri partecipanti."
             ],
             [
               "Disco",
@@ -65,7 +61,7 @@
             ],
             [
               "Audio di sistema",
-              "Acquisisce ciò che dicono gli altri partecipanti, senza un dispositivo audio virtuale. Riunioni su macOS 14.4+."
+              "Acquisisce ciò che dicono gli altri partecipanti, senza un dispositivo audio virtuale."
             ],
             [
               "Accessibilità",
@@ -118,7 +114,7 @@
           "p": "Suoni di inizio e fine facoltativi confermano che la scorciatoia ha funzionato."
         },
         {
-          "p": "L'opzione <strong>Metti in pausa la riproduzione durante la dettatura</strong>, in Impostazioni → Audio, è disattivata per impostazione predefinita. All'inizio di una dettatura mette in pausa la musica o il video, a meno che un'altra app stia usando il microfono. Un secondo dopo la fine controlla di nuovo: la riproduzione riprende solo se non l'hai toccata, se nessun'altra app sta usando il microfono e se l'audio non è passato agli altoparlanti del Mac. L'opzione <strong>Anche all'inizio di una riunione</strong> fa lo stesso per una riunione, a meno che l'app in riproduzione stia usando il microfono all'inizio o alla fine. Verrebbe quindi messo in pausa anche un video o un webinar che vuoi registrare. Entrambe richiedono macOS 14.4 o versioni successive."
+          "p": "L'opzione <strong>Metti in pausa la riproduzione durante la dettatura</strong>, in Impostazioni → Audio, è disattivata per impostazione predefinita. All'inizio di una dettatura mette in pausa la musica o il video, a meno che un'altra app stia usando il microfono. Un secondo dopo la fine controlla di nuovo: la riproduzione riprende solo se non l'hai toccata, se nessun'altra app sta usando il microfono e se l'audio non è passato agli altoparlanti del Mac. L'opzione <strong>Anche all'inizio di una riunione</strong> fa lo stesso per una riunione, a meno che l'app in riproduzione stia usando il microfono all'inizio o alla fine. Verrebbe quindi messo in pausa anche un video o un webinar che vuoi registrare."
         }
       ]
     },
@@ -167,7 +163,7 @@
       "h": "Riunioni",
       "blocks": [
         {
-          "p": "Soufflé trascrive una riunione senza far entrare nessun bot nella chiamata: registra il microfono e, su macOS 14.4+, l'audio di sistema. Kyutai, GigaAM, Whisper, Parakeet, Cohere e, se disponibile, Apple Speech mantengono separati <em>Io</em> e <em>Altri</em>. È una separazione tra sorgenti audio, non un'identificazione delle singole voci a distanza. Per l'italiano usa Cohere, Parakeet o Whisper, che mostrano anteprime soggette a modifiche prima del testo finale."
+          "p": "Soufflé trascrive una riunione senza far entrare nessun bot nella chiamata: registra il microfono e l'audio di sistema. Kyutai, GigaAM, Whisper, Parakeet, Cohere e, se disponibile, Apple Speech mantengono separati <em>Io</em> e <em>Altri</em>. È una separazione tra sorgenti audio, non un'identificazione delle singole voci a distanza. Per l'italiano usa Cohere, Parakeet o Whisper, che mostrano anteprime soggette a modifiche prima del testo finale."
         },
         {
           "p": "Una riunione richiede pochi interventi: l'app ti avvisa quando inizia una riunione in calendario, e nella schermata principale ogni evento di oggi ha un pulsante di avvio. Rileva quando la riunione sembra terminata e si interrompe da sola dopo averti avvisato; se il motore si blocca o il microfono sparisce, riprende la sessione o salva ciò che può. Quando il Mac va in stop la registrazione viene chiusa correttamente, e alla riattivazione Soufflé propone di riprenderla. Puoi anche riprendere a mano una riunione interrotta con <em>Riprendi</em>, che aggiunge un'altra sessione alla stessa riunione. Se un microfono smette di rispondere, un avviso lo segnala e propone <em>Riavvia Soufflé</em>."
@@ -844,7 +840,7 @@
           "table": [
             [
               "Nella trascrizione mancano gli altri partecipanti",
-              "L'acquisizione dell'audio di sistema richiede macOS 14.4 o versioni successive e il permesso Audio di sistema. Se non è disponibile, la trascrizione riporta l'etichetta <em>Solo microfono</em> e contiene solo la tua voce."
+              "L'acquisizione dell'audio di sistema richiede il permesso Audio di sistema. Se non è disponibile, la trascrizione riporta l'etichetta <em>Solo microfono</em> e contiene solo la tua voce."
             ],
             [
               "Una scorciatoia a tasto singolo per “Premi per parlare” non fa nulla",

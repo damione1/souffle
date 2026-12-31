@@ -31,12 +31,8 @@
               "Mac z Apple Silicon (M1 lub nowszy). Nie ma wersji dla Maców z procesorem Intel."
             ],
             [
-              "macOS 13+",
-              "Dyktowanie oraz spotkania nagrywane z Twojego mikrofonu."
-            ],
-            [
-              "macOS 14.4+",
-              "Spotkania z nagrywaniem także pozostałych osób. Dźwięk systemowy jest nagrywany przez mechanizm process tap z Core Audio, którego nie ma przed wersją 14.4. W macOS 13 spotkanie nadal się nagrywa, a transkrypcja ma oznaczenie <em>Tylko mikrofon</em>."
+              "macOS 15+",
+              "Dyktowanie oraz spotkania z nagrywaniem także pozostałych osób."
             ],
             [
               "Dysk",
@@ -65,7 +61,7 @@
             ],
             [
               "Dźwięk systemowy",
-              "Nagrywa to, co mówią pozostałe osoby, bez wirtualnego urządzenia audio. Spotkania w macOS 14.4+."
+              "Nagrywa to, co mówią pozostałe osoby, bez wirtualnego urządzenia audio."
             ],
             [
               "Dostępność",
@@ -118,7 +114,7 @@
           "p": "Opcjonalne dźwięki rozpoczęcia i zakończenia potwierdzają, że skrót zadziałał."
         },
         {
-          "p": "Opcja <strong>Wstrzymuj odtwarzanie podczas dyktowania</strong>, w sekcji Ustawienia → Dźwięk, jest domyślnie wyłączona. Na początku dyktowania wstrzymuje muzykę lub film, chyba że inna aplikacja używa mikrofonu. Sekundę po zakończeniu sprawdza ponownie: odtwarzanie wraca tylko wtedy, gdy nie zmienisz go samodzielnie, żadna inna aplikacja nie używa mikrofonu, a dźwięk nie przeszedł na głośniki Maca. Opcja <strong>Także na początku spotkania</strong> działa tak samo podczas spotkania, chyba że aplikacja, która odtwarza, używa mikrofonu na jego początku lub końcu. Film lub webinar, który chcesz nagrać, też zostanie więc wstrzymany. Obie wymagają systemu macOS 14.4 lub nowszego."
+          "p": "Opcja <strong>Wstrzymuj odtwarzanie podczas dyktowania</strong>, w sekcji Ustawienia → Dźwięk, jest domyślnie wyłączona. Na początku dyktowania wstrzymuje muzykę lub film, chyba że inna aplikacja używa mikrofonu. Sekundę po zakończeniu sprawdza ponownie: odtwarzanie wraca tylko wtedy, gdy nie zmienisz go samodzielnie, żadna inna aplikacja nie używa mikrofonu, a dźwięk nie przeszedł na głośniki Maca. Opcja <strong>Także na początku spotkania</strong> działa tak samo podczas spotkania, chyba że aplikacja, która odtwarza, używa mikrofonu na jego początku lub końcu. Film lub webinar, który chcesz nagrać, też zostanie więc wstrzymany."
         }
       ]
     },
@@ -167,7 +163,7 @@
       "h": "Spotkania",
       "blocks": [
         {
-          "p": "Spotkanie nagrywa Twój mikrofon, a w macOS 14.4+ także dźwięk systemowy. Do rozmowy nie dołącza żaden bot. Cohere, Parakeet, Whisper, Kyutai, GigaAM i dostępne Apple Speech oddzielają Twój głos (<em>Ja</em>) od pozostałych (<em>Inni</em>). To podział na źródła dźwięku, a nie rozpoznawanie poszczególnych osób. Cohere, Parakeet i Whisper pokazują podgląd, który może się zmienić przed ostatecznym tekstem."
+          "p": "Spotkanie nagrywa Twój mikrofon i dźwięk systemowy. Do rozmowy nie dołącza żaden bot. Cohere, Parakeet, Whisper, Kyutai, GigaAM i dostępne Apple Speech oddzielają Twój głos (<em>Ja</em>) od pozostałych (<em>Inni</em>). To podział na źródła dźwięku, a nie rozpoznawanie poszczególnych osób. Cohere, Parakeet i Whisper pokazują podgląd, który może się zmienić przed ostatecznym tekstem."
         },
         {
           "p": "Spotkań nie trzeba pilnować: aplikacja powiadamia o rozpoczęciu spotkania z kalendarza, a dzisiejsze wydarzenia mają na ekranie głównym przycisk rozpoczęcia. Soufflé wykrywa, kiedy spotkanie prawdopodobnie się skończyło, i po ostrzeżeniu samo zatrzymuje nagrywanie, a gdy silnik się zatnie lub zniknie mikrofon, odzyskuje sesję albo ratuje to, co się da. Gdy Mac przechodzi w uśpienie, nagranie jest poprawnie zamykane, a po wybudzeniu aplikacja proponuje wznowienie. Zatrzymane spotkanie możesz też wznowić ręcznie przyciskiem <em>Wznów</em>, który dodaje do niego kolejną sesję. Jeśli mikrofon przestanie odpowiadać, pojawi się o tym komunikat z przyciskiem <em>Uruchom ponownie Soufflé</em>."
@@ -844,7 +840,7 @@
           "table": [
             [
               "W transkrypcji brakuje pozostałych osób",
-              "Nagrywanie dźwięku systemowego wymaga macOS 14.4 lub nowszego i uprawnienia Dźwięk systemowy. Gdy jest niedostępne, transkrypcja ma oznaczenie <em>Tylko mikrofon</em> i obejmuje tylko Twój mikrofon."
+              "Nagrywanie dźwięku systemowego wymaga uprawnienia Dźwięk systemowy. Gdy jest niedostępne, transkrypcja ma oznaczenie <em>Tylko mikrofon</em> i obejmuje tylko Twój mikrofon."
             ],
             [
               "Skrót „Przytrzymaj i mów” z jednym klawiszem nie działa",

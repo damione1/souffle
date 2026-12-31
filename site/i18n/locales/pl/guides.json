@@ -44,7 +44,7 @@
     "description": "Transkrybuj spotkania na Macu bez chmury i bota. Nagrywaj mikrofon i dźwięk systemowy z podziałem Ja/Inni, wznawiaj sesje i eksportuj tekst.",
     "intro": "Spotkanie łączy Twój mikrofon z dźwiękiem odtwarzanym na Macu, a do rozmowy nie dołącza żaden bot. Cohere, Parakeet, Whisper, Kyutai, GigaAM i dostępne Apple Speech oddzielają Twój głos (Ja) od pozostałych (Inni). To podział na mikrofon i dźwięk systemowy: nie rozpoznaje poszczególnych osób po imieniu.",
     "steps": [
-      "Do nagrywania dźwięku systemowego potrzebujesz macOS 14.4 lub nowszego i odpowiedniego uprawnienia. Wybierz lokalny silnik, dla polskiego Cohere, Parakeet lub Whisper. Apple Speech wymaga dodatkowo zgodnego Maca z macOS 26 i zasobów językowych.",
+      "Zezwól na nagrywanie dźwięku systemowego. Wybierz lokalny silnik, dla polskiego Cohere, Parakeet lub Whisper. Apple Speech wymaga dodatkowo zgodnego Maca z macOS 26 i zasobów językowych.",
       "Rozpocznij spotkanie na ekranie głównym lub z wydarzenia w kalendarzu. Sprawdź, czy dźwięk systemowy jest aktywny: oznaczenie „Tylko mikrofon” mówi, że pozostałe osoby nie są nagrywane.",
       "Zatrzymaj spotkanie i przejrzyj transkrypcję. Kliknij „Wznów”, aby dodać kolejną sesję, albo wyeksportuj wynik. Aby wypróbować eksperymentalne podsumowania (tylko po francusku lub angielsku) i skracanie, włącz najpierw Ustawienia → AI → Podsumowania spotkań."
     ]

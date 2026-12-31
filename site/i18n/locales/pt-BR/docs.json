@@ -31,12 +31,8 @@
               "Apple Silicon. Não há versão para Intel."
             ],
             [
-              "macOS 13+",
-              "Ditado e reuniões gravadas pelo seu microfone."
-            ],
-            [
-              "macOS 14.4+",
-              "Reuniões que também capturam os outros participantes. A captura do áudio do sistema usa o process tap do Core Audio, que não existe antes do macOS 14.4. No macOS 13, a reunião é gravada mesmo assim, e a transcrição recebe a indicação <em>Somente microfone</em>."
+              "macOS 15+",
+              "Ditado, e reuniões que também capturam os outros participantes."
             ],
             [
               "Disco",
@@ -65,7 +61,7 @@
             ],
             [
               "Áudio do sistema",
-              "Captura o que os outros participantes dizem, sem dispositivo de áudio virtual. Reuniões no macOS 14.4+."
+              "Captura o que os outros participantes dizem, sem dispositivo de áudio virtual."
             ],
             [
               "Acessibilidade",
@@ -118,7 +114,7 @@
           "p": "Sons opcionais de início e fim confirmam que o atalho funcionou."
         },
         {
-          "p": "A opção <strong>Pausar o que está tocando durante um ditado</strong>, em Ajustes → Áudio, vem desativada por padrão. No início de um ditado, ela pausa a música ou o vídeo, a não ser que outro app esteja usando o microfone. Um segundo depois do fim, ela verifica de novo: a reprodução só volta se você não mexeu nela, se nenhum outro app está usando o microfone e se o som não passou para os alto-falantes do Mac. A opção <strong>Também no início de uma reunião</strong> faz o mesmo em uma reunião, a não ser que o app que está tocando esteja usando o microfone no início ou no fim. Um vídeo ou webinar que você queira gravar também seria pausado. As duas exigem o macOS 14.4 ou posterior."
+          "p": "A opção <strong>Pausar o que está tocando durante um ditado</strong>, em Ajustes → Áudio, vem desativada por padrão. No início de um ditado, ela pausa a música ou o vídeo, a não ser que outro app esteja usando o microfone. Um segundo depois do fim, ela verifica de novo: a reprodução só volta se você não mexeu nela, se nenhum outro app está usando o microfone e se o som não passou para os alto-falantes do Mac. A opção <strong>Também no início de uma reunião</strong> faz o mesmo em uma reunião, a não ser que o app que está tocando esteja usando o microfone no início ou no fim. Um vídeo ou webinar que você queira gravar também seria pausado."
         }
       ]
     },
@@ -167,7 +163,7 @@
       "h": "Reuniões",
       "blocks": [
         {
-          "p": "O Soufflé grava o microfone e, no macOS 14.4+, o áudio do sistema no próprio Mac. Nenhum bot entra na chamada. Kyutai, GigaAM, Whisper, Parakeet, Cohere e Apple Speech, quando disponível, mantêm <em>Eu</em> e <em>Outros</em> separados. Isso separa as fontes de áudio, não identifica cada pessoa do outro lado. Whisper, Parakeet e Cohere mostram prévias que podem ser revisadas antes do texto final."
+          "p": "O Soufflé grava o microfone e o áudio do sistema no próprio Mac. Nenhum bot entra na chamada. Kyutai, GigaAM, Whisper, Parakeet, Cohere e Apple Speech, quando disponível, mantêm <em>Eu</em> e <em>Outros</em> separados. Isso separa as fontes de áudio, não identifica cada pessoa do outro lado. Whisper, Parakeet e Cohere mostram prévias que podem ser revisadas antes do texto final."
         },
         {
           "p": "A reunião foi pensada para correr sem a sua intervenção: o app avisa quando uma reunião do calendário começa, e os eventos do dia têm um botão de início na tela inicial. Ele percebe quando a reunião parece ter terminado e para sozinho depois de avisar, e recupera ou salva a sessão se o motor travar ou o microfone sumir. Quando o Mac entra em repouso, a gravação é encerrada corretamente, e o Soufflé propõe retomá-la quando ele desperta. Uma reunião parada também pode ser retomada manualmente com <em>Retomar</em>, que adiciona outra sessão à mesma reunião. Se um microfone deixa de responder, um aviso informa o problema e oferece <em>Reiniciar o Soufflé</em>."
@@ -844,7 +840,7 @@
           "table": [
             [
               "Os outros participantes não aparecem na transcrição",
-              "A captura do áudio do sistema exige macOS 14.4 ou posterior e a permissão Áudio do sistema. Quando ela não está disponível, a transcrição recebe a indicação <em>Somente microfone</em> e grava apenas o seu microfone."
+              "A captura do áudio do sistema exige a permissão Áudio do sistema. Quando ela não está disponível, a transcrição recebe a indicação <em>Somente microfone</em> e grava apenas o seu microfone."
             ],
             [
               "Um atalho Segurar para falar de uma só tecla não faz nada",

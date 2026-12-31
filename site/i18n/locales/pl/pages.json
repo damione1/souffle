@@ -266,7 +266,7 @@
           },
           {
             "k": "macOS",
-            "v": "14.4 lub nowszy, aby nagrywać drugą stronę. We wcześniejszych wersjach nagrywany jest tylko mikrofon."
+            "v": "15 lub nowszy"
           },
           {
             "k": "Dysk",
@@ -290,7 +290,7 @@
         "facts": [
           "Tylko komputery Mac z Apple Silicon. Bez Maców z procesorem Intel, bez systemów Windows i Linux.",
           "Oznaczenie Inni obejmuje wszystkie osoby po drugiej stronie. Soufflé nie podaje, jak nazywają się mówiący.",
-          "Przed macOS 14.4 druga strona rozmowy nie jest nagrywana.",
+          "Tylko macOS 15 lub nowszy.",
           "Podsumowania są eksperymentalne. Długie spotkanie to trudne zadanie dla małego modelu działającego na Macu."
         ]
       }

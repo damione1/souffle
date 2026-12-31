@@ -44,7 +44,7 @@
     "description": "Transcrivez les réunions en local, capturez l’audio système, séparez Moi/Eux avec les moteurs de Soufflé et reprenez une session sur Mac.",
     "intro": "Une réunion combine votre microphone et le son joué sur le Mac. Kyutai, GigaAM, Whisper, Parakeet, Cohere et Apple Speech lorsqu’il est disponible séparent Moi et Eux. Il s’agit de distinguer microphone et audio système, sans identifier chaque participant distant par son nom.",
     "steps": [
-      "Utilisez macOS 14.4 ou plus récent pour capturer l’audio système et accordez la permission correspondante. Choisissez un moteur local ; Apple Speech exige aussi un Mac et des ressources linguistiques compatibles sous macOS 26.",
+      "Accordez la permission de capturer l’audio système. Choisissez un moteur local ; Apple Speech exige aussi un Mac et des ressources linguistiques compatibles sous macOS 26.",
       "Lancez une réunion depuis l'accueil ou un événement du calendrier. Vérifiez que l'audio système est actif : Micro seul signifie que les autres participants ne sont pas capturés.",
       "Arrêtez la réunion et relisez la transcription. Cliquez sur « Reprendre » pour ajouter une session ou exportez le résultat. Pour essayer résumés et compaction expérimentaux, activez d'abord Paramètres → IA → Résumés de réunion."
     ]

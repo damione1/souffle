@@ -32,7 +32,7 @@
     "language": "Taal"
   },
   "hero": {
-    "badge": "macOS 13+ · APPLE SILICON",
+    "badge": "macOS 15+ · APPLE SILICON",
     "titleLines": [
       "Dicteer en transcribeer je",
       "vergaderingen, op je Mac."
@@ -231,7 +231,7 @@
       },
       {
         "q": "Komt er een bot in mijn vergaderingen?",
-        "a": "Nee. Vanaf macOS 14.4 neemt Soufflé het geluid van je Mac op, welke belapp je ook gebruikt. Op een oudere versie van macOS wordt alleen je microfoon opgenomen. Vertel de anderen dat je opneemt."
+        "a": "Nee. Soufflé neemt het geluid van je Mac op, welke belapp je ook gebruikt. Vertel de anderen dat je opneemt."
       },
       {
         "q": "Welke talen kan ik spreken?",
@@ -260,7 +260,7 @@
       },
       {
         "k": "macOS",
-        "v": "13+ om te dicteren, 14.4+ om ook<br>de andere deelnemers vast te leggen"
+        "v": "15 of nieuwer"
       },
       {
         "k": "Schijfruimte",

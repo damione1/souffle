@@ -31,12 +31,8 @@
               "Apple Silicon. Er is geen versie voor Intel."
             ],
             [
-              "macOS 13+",
-              "Dicteren, en vergaderingen die je via je microfoon opneemt."
-            ],
-            [
-              "macOS 14.4+",
-              "Vergaderingen waarin ook de andere deelnemers worden vastgelegd. Dat gebeurt met de Core Audio process tap, die vóór 14.4 niet bestaat. Op macOS 13 kun je een vergadering gewoon opnemen. Het transcript krijgt dan het label <em>Alleen microfoon</em>."
+              "macOS 15+",
+              "Dicteren, en vergaderingen waarin ook de andere deelnemers worden vastgelegd."
             ],
             [
               "Schijfruimte",
@@ -65,7 +61,7 @@
             ],
             [
               "Systeemaudio",
-              "Legt vast wat de andere deelnemers zeggen, zonder virtueel audioapparaat. Voor vergaderingen op macOS 14.4+."
+              "Legt vast wat de andere deelnemers zeggen, zonder virtueel audioapparaat."
             ],
             [
               "Toegankelijkheid",
@@ -118,7 +114,7 @@
           "p": "Optionele geluiden bij het starten en stoppen bevestigen dat de sneltoets werkte."
         },
         {
-          "p": "De optie <strong>Pauzeer wat er speelt tijdens het dicteren</strong>, in Instellingen → Audio, staat standaard uit. Bij het begin van een dictaat pauzeert ze de muziek of video, behalve als een andere app de microfoon gebruikt. Een seconde na het einde controleert ze opnieuw: het afspelen gaat alleen verder als je het niet zelf hebt bediend, als geen andere app de microfoon gebruikt en als het geluid niet naar de luidsprekers van de Mac is overgegaan. De optie <strong>Ook bij het begin van een vergadering</strong> doet hetzelfde voor een vergadering, behalve als de app die speelt aan het begin of het einde de microfoon gebruikt. Een video of webinar die je wilt opnemen, wordt dus ook gepauzeerd. Beide vereisen macOS 14.4 of nieuwer."
+          "p": "De optie <strong>Pauzeer wat er speelt tijdens het dicteren</strong>, in Instellingen → Audio, staat standaard uit. Bij het begin van een dictaat pauzeert ze de muziek of video, behalve als een andere app de microfoon gebruikt. Een seconde na het einde controleert ze opnieuw: het afspelen gaat alleen verder als je het niet zelf hebt bediend, als geen andere app de microfoon gebruikt en als het geluid niet naar de luidsprekers van de Mac is overgegaan. De optie <strong>Ook bij het begin van een vergadering</strong> doet hetzelfde voor een vergadering, behalve als de app die speelt aan het begin of het einde de microfoon gebruikt. Een video of webinar die je wilt opnemen, wordt dus ook gepauzeerd."
         }
       ]
     },
@@ -167,7 +163,7 @@
       "h": "Vergaderingen",
       "blocks": [
         {
-          "p": "Soufflé neemt een vergadering op vanaf je Mac, zonder bot in het gesprek. Vanaf macOS 14.4 legt de app naast je microfoon ook de systeemaudio vast. Kyutai, GigaAM, Whisper, Parakeet, Cohere en, waar beschikbaar, Apple Speech houden <em>Ik</em> en <em>Anderen</em> gescheiden. Dat scheidt de geluidsbronnen, maar herkent geen afzonderlijke sprekers op afstand. Whisper, Parakeet en Cohere tonen een livevoorbeeld dat nog kan veranderen vóór de definitieve tekst."
+          "p": "Soufflé neemt een vergadering op vanaf je Mac, zonder bot in het gesprek. De app legt naast je microfoon ook de systeemaudio vast. Kyutai, GigaAM, Whisper, Parakeet, Cohere en, waar beschikbaar, Apple Speech houden <em>Ik</em> en <em>Anderen</em> gescheiden. Dat scheidt de geluidsbronnen, maar herkent geen afzonderlijke sprekers op afstand. Whisper, Parakeet en Cohere tonen een livevoorbeeld dat nog kan veranderen vóór de definitieve tekst."
         },
         {
           "p": "Je hoeft er zo min mogelijk naar om te kijken: de app waarschuwt je als een vergadering uit je agenda begint, en de activiteiten van vandaag hebben een startknop op het startscherm. Soufflé merkt wanneer de vergadering voorbij lijkt en stopt na een waarschuwing vanzelf. Loopt de engine vast of valt de microfoon weg, dan herstelt of redt de app de sessie. Als de Mac in de sluimerstand gaat, wordt de opname netjes afgesloten en biedt Soufflé na het ontwaken aan om verder te gaan. Je kunt een gestopte vergadering ook zelf voortzetten met <em>Hervat</em>, die een nieuwe sessie aan dezelfde vergadering toevoegt. Reageert een microfoon niet meer, dan zie je een melding met de knop <em>Start Soufflé opnieuw</em>."
@@ -844,7 +840,7 @@
           "table": [
             [
               "De andere deelnemers ontbreken in het transcript",
-              "Voor systeemaudio heb je macOS 14.4 of nieuwer nodig en de toestemming Systeemaudio. Is systeemaudio niet beschikbaar, dan krijgt het transcript het label <em>Alleen microfoon</em> en wordt alleen je microfoon opgenomen."
+              "Voor systeemaudio heb je de toestemming Systeemaudio nodig. Is systeemaudio niet beschikbaar, dan krijgt het transcript het label <em>Alleen microfoon</em> en wordt alleen je microfoon opgenomen."
             ],
             [
               "Een sneltoets voor Push-to-talk met één toets doet niets",

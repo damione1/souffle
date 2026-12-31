@@ -42,9 +42,9 @@
   "meetings": {
     "title": "Transcrever reuniões no Mac, sem bot",
     "description": "Grave o microfone e o áudio do sistema, transcreva a reunião localmente e separe Eu e Outros. Nenhum bot entra na chamada.",
-    "intro": "O Soufflé grava o microfone e o áudio do sistema no próprio Mac. Nenhum bot entra na chamada. A captura dos outros participantes exige macOS 14.4 ou posterior. Cohere, Parakeet, Whisper, Kyutai, GigaAM e Apple Speech, quando disponível, separam Eu de Outros: isso distingue o microfone do áudio do sistema, sem identificar cada pessoa pelo nome.",
+    "intro": "O Soufflé grava o microfone e o áudio do sistema no próprio Mac. Nenhum bot entra na chamada. Cohere, Parakeet, Whisper, Kyutai, GigaAM e Apple Speech, quando disponível, separam Eu de Outros: isso distingue o microfone do áudio do sistema, sem identificar cada pessoa pelo nome.",
     "steps": [
-      "Use macOS 14.4 ou posterior para capturar o áudio do sistema e conceda a permissão correspondente. Para uma reunião em português, escolha Cohere, Parakeet ou Whisper; o Apple Speech exige também o macOS 26, um Mac compatível e recursos de idioma.",
+      "Conceda a permissão para capturar o áudio do sistema. Para uma reunião em português, escolha Cohere, Parakeet ou Whisper; o Apple Speech exige também o macOS 26, um Mac compatível e recursos de idioma.",
       "Inicie uma reunião na tela inicial ou a partir de um evento do calendário. Confira se o áudio do sistema está ativo; Somente microfone significa que os outros participantes não estão sendo capturados.",
       "Pare a reunião e revise a transcrição. Use “Retomar” para adicionar outra sessão ou exporte o resultado. Para testar os resumos experimentais, só em francês ou inglês, e a compactação, ative antes Ajustes → IA → Resumos de reuniões."
     ]

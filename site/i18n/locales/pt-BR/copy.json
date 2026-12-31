@@ -32,7 +32,7 @@
     "language": "Idioma"
   },
   "hero": {
-    "badge": "macOS 13+ · APPLE SILICON",
+    "badge": "macOS 15+ · APPLE SILICON",
     "titleLines": [
       "Dite e transcreva suas",
       "reuniões, no seu Mac."
@@ -231,7 +231,7 @@
       },
       {
         "q": "Um bot entra nas minhas reuniões?",
-        "a": "Não. A partir do macOS 14.4, o Soufflé grava o som do seu Mac, qualquer que seja o app de chamada. Em versões mais antigas do macOS, ele grava só o seu microfone. Avise aos outros que você está gravando."
+        "a": "Não. O Soufflé grava o som do seu Mac, qualquer que seja o app de chamada. Avise aos outros que você está gravando."
       },
       {
         "q": "Em que idiomas posso falar?",
@@ -260,7 +260,7 @@
       },
       {
         "k": "macOS",
-        "v": "13+ para ditado, 14.4+ para capturar<br>os outros participantes"
+        "v": "15 ou posterior"
       },
       {
         "k": "Disco",
