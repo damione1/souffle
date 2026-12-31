@@ -2222,7 +2222,7 @@ msgstr "Je sneltoets met één toets werkt pas als je toestemming voor Toegankel
 
 #: ui/components/accessibility_text.slint:43
 msgid "onboarding.shortcut.needsOverride"
-msgstr "Automatisch plakken heeft de toestemming “Opheffing systeem- en appbeveiliging” nodig en die ontbreekt nog. Je dictaat komt in de geschiedenis te staan."
+msgstr "Zonder de toestemming “Opheffing systeem- en appbeveiliging” komt je dictaat in de geschiedenis en wordt het niet geplakt."
 
 #: ui/components/settings/interface_section.slint:313
 msgid "settings.interface.checkPermissions"

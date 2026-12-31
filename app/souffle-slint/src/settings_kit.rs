@@ -43,6 +43,13 @@ fn meeting_export_rows(window: &MainWindow, audio: Option<(SharedString, bool)>)
 }
 
 pub(crate) fn new_window() -> Result<MainWindow, slint::PlatformError> {
+    new_window_naming(souffle_lib::platform::has_protection_override())
+}
+
+/// With the name the Accessibility permission has from macOS 27.3, or before.
+pub(crate) fn new_window_naming(
+    protection_override: bool,
+) -> Result<MainWindow, slint::PlatformError> {
     let window = MainWindow::new()?;
     // Slint otherwise displays the source (our key) on unsupported system
     // locales until the asynchronous settings projection completes.
@@ -51,7 +58,7 @@ pub(crate) fn new_window() -> Result<MainWindow, slint::PlatformError> {
     slint_kit::install(&window);
     window
         .global::<AccessibilityText>()
-        .set_protection_override(souffle_lib::platform::has_protection_override());
+        .set_protection_override(protection_override);
     refresh_calendar_today(&window);
 
     let weak = window.as_weak();
@@ -269,6 +276,22 @@ mod tests {
         drop(first);
         assert!(weak.upgrade().is_none());
         assert_eq!(other.get_shortcut_session(), 0);
+    }
+
+    #[test]
+    fn a_window_names_the_accessibility_permission_as_this_macos_does() {
+        i_slint_backend_testing::init_no_event_loop();
+        let named = |window: MainWindow| {
+            window
+                .global::<AccessibilityText>()
+                .get_protection_override()
+        };
+        assert!(!named(new_window_naming(false).unwrap()));
+        assert!(named(new_window_naming(true).unwrap()));
+        assert_eq!(
+            named(new_window().unwrap()),
+            souffle_lib::platform::has_protection_override()
+        );
     }
 
     #[test]

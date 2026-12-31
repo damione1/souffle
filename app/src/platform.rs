@@ -45,13 +45,13 @@ pub fn system_audio_capture_supported() -> bool {
 /// without the entitlement reserved for assistive technologies.
 #[cfg(target_os = "macos")]
 pub fn has_protection_override() -> bool {
-    use objc2_foundation::{NSOperatingSystemVersion, NSProcessInfo};
+    let version = objc2_foundation::NSProcessInfo::processInfo().operatingSystemVersion();
+    is_protection_override_version(version.majorVersion, version.minorVersion)
+}
 
-    NSProcessInfo::processInfo().isOperatingSystemAtLeastVersion(NSOperatingSystemVersion {
-        majorVersion: 27,
-        minorVersion: 3,
-        patchVersion: 0,
-    })
+#[cfg(target_os = "macos")]
+fn is_protection_override_version(major: isize, minor: isize) -> bool {
+    (major, minor) >= (27, 3)
 }
 
 #[cfg(not(target_os = "macos"))]
@@ -62,6 +62,25 @@ pub fn has_protection_override() -> bool {
 #[cfg(test)]
 mod tests {
     use super::with_autorelease_pool;
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn the_protection_override_starts_with_macos_27_3() {
+        for (major, minor, expected) in [
+            (13, 0, false),
+            (26, 9, false),
+            (27, 0, false),
+            (27, 2, false),
+            (27, 3, true),
+            (28, 0, true),
+        ] {
+            assert_eq!(
+                super::is_protection_override_version(major, minor),
+                expected,
+                "{major}.{minor}"
+            );
+        }
+    }
 
     #[test]
     fn autorelease_pool_passes_the_closure_result_through() {

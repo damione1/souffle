@@ -5374,13 +5374,8 @@ fn wire_callbacks(
                     paste_error: Some(error),
                     ..
                 }) = &result
-                    && let Err(e) = souffle_lib::commands::notify_paste_failed(
-                        notify_handle,
-                        error.clone(),
-                        true,
-                    )
                 {
-                    tracing::warn!("Paste failure notification failed: {}", log_safe(e));
+                    output.notify_paste_failed(notify_handle, error.clone());
                 }
                 if finalizing {
                     DICTATIONS_FINALIZING.fetch_sub(1, Ordering::AcqRel);
@@ -5399,8 +5394,11 @@ fn wire_callbacks(
                                 "Failed to finalize dictation: {}",
                                 log_safe(&e.status)
                             );
+                            // It may have arrived, and the text is on the
+                            // clipboard and in the history.
+                            let undelivered = e.status != PASTE_UNCONFIRMED;
                             window.set_transcription_status_message(e.status.into());
-                            true
+                            undelivered
                         }
                     };
                     if undelivered {

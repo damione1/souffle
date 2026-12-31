@@ -2222,7 +2222,7 @@ msgstr "Seu atalho de uma só tecla não funcionará até que a permissão de Ac
 
 #: ui/components/accessibility_text.slint:43
 msgid "onboarding.shortcut.needsOverride"
-msgstr "A colagem automática precisa da permissão “Ignorar a Proteção do Sistema e dos Apps”, que ainda não foi concedida. O texto irá para o seu histórico."
+msgstr "Sem a permissão “Ignorar a Proteção do Sistema e dos Apps”, o texto irá para o seu histórico em vez de ser colado."
 
 #: ui/components/settings/interface_section.slint:313
 msgid "settings.interface.checkPermissions"
